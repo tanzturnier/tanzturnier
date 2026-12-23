@@ -1,0 +1,1123 @@
+// Tests für Rundenablauf (src/kern/rundenablauf.*), Auslosung
+// (src/kern/auslosung.*) und die Absicherung von werteVorrunde bei Tänzen mit
+// verschieden vielen Startern. Alle Fälle sind SELBST KONSTRUIERT; die
+// Paarzahl-Grenzen stammen aus TSO F I 6.5.1.1 und der Tabelle 6.5.4.6.
+
+#include "testregelwerk.h"
+#include "kern/ablauf.h"
+#include "kern/auslosung.h"
+#include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
+#include "kern/vorrunde.h"
+
+#include <QRegularExpression>
+#include <QScopeGuard>
+#include <QFile>
+#include <QDir>
+#include <QtTest>
+
+#include <algorithm>
+#include <set>
+#include <string>
+#include <vector>
+
+using namespace tz;
+using Kreuze = std::vector<std::vector<std::vector<int>>>; // [tanz][starter][wr]
+using Liste = std::vector<int>;
+
+namespace sterntest {
+
+Turnier sternTurnier(const std::string &form, int paare, int einStern, int zweiSterne = 0)
+{
+    Turnier t;
+    t.turnierform = form;
+    t.turnierart = "Standard";
+    for (int i = 1; i <= paare; ++i) {
+        Meldung m;
+        m.starterId = i;
+        m.startnummer = 100 + i;
+        m.gesetztFuerRunde = i <= einStern ? 2 : i <= einStern + zweiSterne ? 3 : 0;
+        t.meldungen.push_back(m);
+    }
+    return t;
+}
+
+// Kreuzsummen absteigend nach Startnummer (kleinste Nummer = meiste Kreuze),
+// `letzter` bekommt die wenigsten.
+void setzeKreuze(Runde &r, int letzter = 0)
+{
+    r.eingabeart = Eingabeart::Kreuzsumme;
+    r.kreuzsummen.assign(r.startnummern.size(), 0);
+    for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+        r.kreuzsummen[i] = r.startnummern[i] == letzter ? 1 : 1000 - r.startnummern[i];
+}
+
+} // namespace sterntest
+using namespace sterntest;
+
+namespace {
+
+// Kurzform einer Rundenfolge, z. B. "V30/24 Z24/12 Z12/6 E6", General Look "G6".
+std::string kurz(const std::vector<GeplanteRunde> &folge)
+{
+    std::string s;
+    for (const auto &r : folge) {
+        if (!s.empty())
+            s += ' ';
+        if (r.generalLook)
+            s += 'G';
+        else if (r.art == Rundenart::Vorrunde)
+            s += 'V';
+        else if (r.art == Rundenart::Zwischenrunde)
+            s += 'Z';
+        else
+            s += 'E';
+        s += std::to_string(r.paare);
+        if (r.kreuze > 0)
+            s += '/' + std::to_string(r.kreuze);
+    }
+    return s;
+}
+
+int zwischenrunden(const std::vector<GeplanteRunde> &folge)
+{
+    return static_cast<int>(std::count_if(folge.begin(), folge.end(), [](const GeplanteRunde &r) {
+        return r.art == Rundenart::Zwischenrunde;
+    }));
+}
+
+// Ein Tanz, ein Wertungsrichter je Kreuz: Starter i bekommt summen[i] Kreuze.
+Vorrundenergebnis ergebnis(const Liste &summen)
+{
+    int wr = 1;
+    for (int s : summen)
+        wr = std::max(wr, s);
+    std::vector<std::vector<int>> tanz;
+    for (int summe : summen) {
+        std::vector<int> zeile(wr, 0);
+        for (int i = 0; i < summe; ++i)
+            zeile[i] = 1;
+        tanz.push_back(zeile);
+    }
+    return werteVorrunde({tanz}, 0);
+}
+
+Rundenlage lage(int vorrunde, int zwischenrunden, int meisterschaftsplaetze = 0)
+{
+    Rundenlage l;
+    l.paareDerVorrunde = vorrunde;
+    l.getanzteZwischenrunden = zwischenrunden;
+    l.meisterschaftsplaetze = meisterschaftsplaetze;
+    return l;
+}
+
+// Absteigende, paarweise verschiedene Kreuzsummen n-1 … 0.
+Liste verschieden(int n)
+{
+    Liste l;
+    for (int i = n - 1; i >= 0; --i)
+        l.push_back(i);
+    return l;
+}
+
+} // namespace
+
+class TstRundenablauf : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    // --- Rundenfolge (6.5.1.1, 6.5.4.1, 6.5.4.6) ---
+
+    void rundenfolge_data()
+    {
+        QTest::addColumn<int>("paare");
+        QTest::addColumn<QString>("erwartet");
+        QTest::newRow("1 Paar: kein Turnier") << 1 << "";
+        QTest::newRow("2: General Look") << 2 << "G2 E2";
+        QTest::newRow("6: General Look") << 6 << "G6 E6";
+        QTest::newRow("7") << 7 << "V7/6 E6";
+        QTest::newRow("12") << 12 << "V12/6 E6";
+        QTest::newRow("13") << 13 << "V13/12 Z12/6 E6";
+        QTest::newRow("24") << 24 << "V24/12 Z12/6 E6";
+        QTest::newRow("25") << 25 << "V25/18 Z18/12 Z12/6 E6";
+        QTest::newRow("29") << 29 << "V29/18 Z18/12 Z12/6 E6";
+        QTest::newRow("30") << 30 << "V30/24 Z24/12 Z12/6 E6";
+        QTest::newRow("48") << 48 << "V48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("49") << 49 << "V49/36 Z36/24 Z24/12 Z12/6 E6";
+        QTest::newRow("59") << 59 << "V59/36 Z36/24 Z24/12 Z12/6 E6";
+        QTest::newRow("60") << 60 << "V60/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("96") << 96 << "V96/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("97") << 97 << "V97/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("113") << 113 << "V113/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("114") << 114 << "V114/96 Z96/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("192") << 192 << "V192/96 Z96/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("193: jenseits der Tabelle") << 193 << "";
+    }
+
+    void rundenfolge()
+    {
+        QFETCH(int, paare);
+        QFETCH(QString, erwartet);
+        // Fassung bis 31.12.2026
+        QCOMPARE(QString::fromStdString(kurz(schlageRundenfolgeVor(paare, true, "2026"))), erwartet);
+    }
+
+    void rundenfolge2027_data()
+    {
+        QTest::addColumn<int>("paare");
+        QTest::addColumn<QString>("erwartet");
+        // TSO 2027 F I 6.5.4.6; ab 60 Paaren geändert, Fortsetzung über 48-24-12-6
+        QTest::newRow("59") << 59 << "V59/36 Z36/24 Z24/12 Z12/6 E6";
+        QTest::newRow("60") << 60 << "V60/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("79") << 79 << "V79/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("80") << 80 << "V80/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("96") << 96 << "V96/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("97") << 97 << "V97/80 Z80/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("114") << 114 << "V114/96 Z96/60 Z60/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("144") << 144 << "V144/120 Z120/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("192") << 192 << "V192/120 Z120/80 Z80/48 Z48/24 Z24/12 Z12/6 E6";
+        QTest::newRow("193") << 193 << "";
+    }
+
+    void rundenfolge2027()
+    {
+        QFETCH(int, paare);
+        QFETCH(QString, erwartet);
+        QCOMPARE(QString::fromStdString(kurz(schlageRundenfolgeVor(paare, true, "2027"))), erwartet);
+        // ohne Datum gilt die aktuelle Fassung
+        QCOMPARE(QString::fromStdString(kurz(schlageRundenfolgeVor(paare))), erwartet);
+    }
+
+    void zahlDerZwischenrundenNach6511()
+    {
+        // Fassung 2026: ab 49 Paaren dritte, ab 97 vierte Zwischenrunde
+        const std::string alt = "2026"; // Fassung (ADR 2026-12-19), nicht Datum
+        QCOMPARE(zwischenrunden(schlageRundenfolgeVor(48, true, alt)), 2);
+        QCOMPARE(zwischenrunden(schlageRundenfolgeVor(49, true, alt)), 3);
+        QCOMPARE(zwischenrunden(schlageRundenfolgeVor(96, true, alt)), 3);
+        QCOMPARE(zwischenrunden(schlageRundenfolgeVor(97, true, alt)), 4);
+        // Fassung 2027 (6.5.1.1): ab 49 dritte, ab 80 vierte (mindestens)
+        QCOMPARE(zwischenrunden(schlageRundenfolgeVor(48)), 2);
+        QCOMPARE(zwischenrunden(schlageRundenfolgeVor(49)), 3);
+        QCOMPARE(zwischenrunden(schlageRundenfolgeVor(79)), 3);
+        QCOMPARE(zwischenrunden(schlageRundenfolgeVor(80)), 4);
+        for (int n = 80; n <= 192; ++n)
+            QVERIFY(zwischenrunden(schlageRundenfolgeVor(n)) >= 4);
+    }
+
+    void endrundeOhneGeneralLook()
+    {
+        QCOMPARE(QString::fromStdString(kurz(schlageRundenfolgeVor(5, false))), QString("E5"));
+        // ab 7 Paaren ändert der Schalter nichts
+        QCOMPARE(kurz(schlageRundenfolgeVor(7, false)), kurz(schlageRundenfolgeVor(7)));
+    }
+
+    // ADR 2026-12-19: Regelwerksfassung je Veranstaltung, Datum bestimmt nur die Vorgabe.
+    void regelfassung()
+    {
+        // Dieselbe Paarzahl ≥ 60: Fassung entscheidet, nicht das heutige Datum.
+        for (int paare : {80, 144}) {
+            QVERIFY(kreuzvorgabeErsteRunde(paare, "2026") != kreuzvorgabeErsteRunde(paare, "2027"));
+        }
+        QCOMPARE(kreuzvorgabeErsteRunde(80, "2026"), 48);
+        QCOMPARE(kreuzvorgabeErsteRunde(80, "2027"), 60);
+        // Vorgabe aus dem Datum
+        QCOMPARE(fassungFuerDatum(Verband::DTV, "2026-12-19"), std::string("2026"));
+        QCOMPARE(fassungFuerDatum(Verband::DTV, "2026-12-31"), std::string("2026"));
+        QCOMPARE(fassungFuerDatum(Verband::DTV, "2027-01-01"), std::string("2027"));
+        QCOMPARE(fassungFuerDatum(Verband::DTV, ""), neuesteFassung(Verband::DTV));
+        // WDSF: seit 2026-12-20 liegen wdsf-2025/2026.json bei (Herkunft offen, siehe
+        // docs/uebergabe/wdsf-vorgaben.md); entfallen sie, gilt für 2026 wieder 2027.
+        QCOMPARE(fassungFuerDatum(Verband::WDSF, "2026-05-01"), std::string("2026"));
+        QCOMPARE(fassungFuerDatum(Verband::WDSF, "2027-05-01"), std::string("2027"));
+        QCOMPARE(fassungFuerDatum(Verband::WDSF, "2031-05-01"), std::string("2027")); // letzte vorhandene
+        QVERIFY(fassungsgrenze("2026-12-31", "2027-01-02"));
+        QVERIFY(!fassungsgrenze("2027-01-01", "2027-06-30"));
+        // „Solange es kein aktuelles Regelwerk gibt, gilt das letzte vorhandene“ (Nutzer 2026-12-19).
+        QCOMPARE(fassungFuerDatum(Verband::DTV, "2030-06-01"), std::string("2027"));
+        QVERIFY(!waehleFassungFuerDatum(Verband::DTV, "2030-06-01").ersatz); // 2027 trägt kein Ende
+        // TSO 2026 trägt kein gueltigAb (nach hinten unbegrenzt): 2025 → 2026 ohne Ersatz.
+        QCOMPARE(fassungFuerDatum(Verband::DTV, "2025-03-01"), std::string("2026"));
+        QVERIFY(!waehleFassungFuerDatum(Verband::DTV, "2025-03-01").ersatz);
+        {   // Vor der ältesten WDSF-Fassung (heute 2025, ab 2025-01-01) gilt die älteste, mit Hinweis
+            const Fassungswahl w = waehleFassungFuerDatum(Verband::WDSF, "2024-03-01");
+            QCOMPARE(w.kennung, std::string("2025"));
+            QVERIFY(w.ersatz);
+            QVERIFY(QString::fromStdString(w.hinweis).contains(QStringLiteral("älteste vorhandene")));
+        }
+        QVERIFY(pruefeFassungsfolge().empty()); // mitgelieferte Dateien überlappen nicht
+        Veranstaltung v;
+        v.datumVon = "2026-12-19";
+        belegeRegelwerkVor(v);
+        QCOMPARE(v.regelwerk.tso, std::string("2026"));
+        Veranstaltung w;
+        w.datumVon = "2027-03-01";
+        belegeRegelwerkVor(w);
+        QCOMPARE(w.regelwerk.tso, std::string("2027"));
+        // Gespeicherte Fassung gilt, auch wenn das Datum anderes sagt.
+        w.regelwerk.tso = "2026";
+        Turnier t;
+        t.turnierform = "OT";
+        QCOMPARE(regelnDesTurniers(w, t).fassung, std::string("2026"));
+        QCOMPARE(regelwerkVermerk(w, t), std::string("nach TSO 2026"));
+        // Verband entscheidet das Turnier.
+        t.zulassung = "WDSF Open";
+        QCOMPARE(regelwerkDesTurniers(w, t).verband, Verband::WDSF);
+        QCOMPARE(regelwerkDesTurniers(w, t).fassung, std::string("2027"));
+        QCOMPARE(regelwerkDatei(Verband::DTV, "2026"), std::string("dtv-tso-2026.json"));
+    }
+
+    void kreuzvorgabe()
+    {
+        QCOMPARE(kreuzvorgabeErsteRunde(6), 0);
+        QCOMPARE(kreuzvorgabeErsteRunde(7), 6);
+        QCOMPARE(kreuzvorgabeErsteRunde(24), 12);
+        QCOMPARE(kreuzvorgabeErsteRunde(25), 18);
+        QCOMPARE(kreuzvorgabeErsteRunde(113), 80);
+        QCOMPARE(kreuzvorgabeErsteRunde(114), 96);
+        QCOMPARE(kreuzvorgabeErsteRunde(193), 0);
+        // geänderte Zeilen der Fassung 2027 gegenüber 2026
+        QCOMPARE(kreuzvorgabeErsteRunde(144), 120);
+        QCOMPARE(kreuzvorgabeErsteRunde(144, "2026"), 96);
+        QCOMPARE(kreuzvorgabeErsteRunde(80), 60);
+        QCOMPARE(kreuzvorgabeErsteRunde(80, "2026"), 48);
+        QCOMPARE(kreuzvorgabeErsteRunde(79), 48);
+    }
+
+    // WDSF Open ohne Redance (regeln.runden.wdsfOpen der Fassung 2027). Belegt sind
+    // Management 1.2 (12 Paare direkt ins Finale) und 1.4 (19–24 direkt ins
+    // Halbfinale); die übrigen Zeilen folgen der Annahme aus
+    // docs/wdsf-regeln-abgleich.md c3/c5. Paarzahlen und Startnummern erfunden.
+    void wdsfOpenTabelle()
+    {
+        const Regelwerk *w = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(w);
+        // Kreuze je Runde, Endrunde als negative Paarzahl.
+        const auto plan = [&](int paare, int gesetzte) {
+            std::vector<int> z;
+            for (const GeplanteRunde &r : wdsfOpenRundenfolge(paare, gesetzte, *w))
+                z.push_back(r.art == Rundenart::Endrunde ? -r.paare : r.kreuze);
+            return z;
+        };
+        QCOMPARE(plan(6, 0), (std::vector<int>{-6}));
+        QVERIFY(plan(6, 1).empty()); // Freilos ohne Kreuzrunde passt nicht
+        QCOMPARE(plan(11, 0), (std::vector<int>{6, -6}));
+        QCOMPARE(plan(12, 0), (std::vector<int>{6, -6}));         // Management 1.2
+        QCOMPARE(plan(20, 0), (std::vector<int>{12, 6, -6}));     // Management 1.4
+        QCOMPARE(plan(24, 0), (std::vector<int>{12, 6, -6}));
+        QCOMPARE(plan(25, 0), (std::vector<int>{24, 12, 6, -6}));
+        QCOMPARE(plan(86, 0), (std::vector<int>{48, 24, 12, 6, -6}));
+        QCOMPARE(plan(86, 12), (std::vector<int>{36, 24, 12, 6, -6})); // Freilose vom ersten Ziel ab
+        QCOMPARE(wdsfOpenRundenfolge(86, 12, *w).front().paare, 74);
+        QCOMPARE(plan(192, 0).front(), 96);
+        QVERIFY(plan(193, 0).empty()); // Management 1.11: von Hand
+        QVERIFY(plan(12, 5).empty());  // weniger als 2 Kreuze: abgelehnt
+
+        Turnier t;
+        t.turnierform = "WDSF Open";
+        t.turnierart = "Latein";
+        QVERIFY(istWdsfOpenPaarturnier(t));
+        for (int i = 1; i <= 30; ++i) {
+            Meldung m;
+            m.startnummer = 100 + i;
+            m.anwesenheit = i <= 28 ? Anwesenheit::Anwesend : Anwesenheit::Offen;
+            m.gesetztFuerRunde = i <= 3 || i == 30 ? 2 : 0; // 101–103 anwesend, 130 nicht
+            t.meldungen.push_back(m);
+        }
+        QCOMPARE(wdsfGesetztePaare(t, true), (std::vector<int>{101, 102, 103}));
+        QCOMPARE(wdsfGesetztePaare(t, false), (std::vector<int>{101, 102, 103, 130}));
+        const auto feld = starterfeldErsteRunde(t, true, *w);
+        QCOMPARE(feld.size(), std::size_t(25));
+        QVERIFY(std::find(feld.begin(), feld.end(), 101) == feld.end());
+        {   // Check-in zeigt die Freilose (gemeldet, auch nicht anwesende)
+            Veranstaltung v;
+            v.datumVon = "2027-03-01";
+            t.ablauf.schritt = Ablaufschritt::Checkin;
+            const auto h = schrittHinweise(v, t, {}, "2027-03-01T08:00:00");
+            QVERIFY(std::any_of(h.begin(), h.end(), [](const std::string &s) {
+                return s.find("4 Paare haben ein Freilos") != std::string::npos
+                       && s.find("101, 102, 103, 130") != std::string::npos;
+            }));
+        }
+        std::string fehler;
+        QVERIFY2(legeErsteRundeAn(t, true, *w, &fehler), fehler.c_str());
+        QCOMPARE(t.runden.front().startnummern.size(), std::size_t(25));
+        QCOMPARE(t.runden.front().zuQualifizieren, 24 - 3); // 28 Paare: erstes Ziel 24, 3 Freilose
+        // Die Gesetzten steigen in der zweiten Runde ein (nur die anwesenden).
+        QCOMPARE(wdsfGesetzteInFolgerunde(t, 0, *w), (std::vector<int>{101, 102, 103}));
+        QVERIFY(wdsfGesetzteInFolgerunde(t, 1, *w).empty());
+        const auto rest = rundenplanDesTurniers(t, true, *w);
+        QVERIFY(!rest.empty());
+        QCOMPARE(rest.front().kreuze, 21);
+
+        // Andere Formen und DTV: gesetzte Paare ändern das Starterfeld nicht.
+        Turnier o = t;
+        o.runden.clear();
+        o.turnierform = "WDSF World Open";
+        QVERIFY(!istWdsfOpenPaarturnier(o));
+        QCOMPARE(starterfeldErsteRunde(o, true, *w).size(), std::size_t(28));
+        Turnier d = o;
+        d.turnierform = "OT";
+        QCOMPARE(starterfeldErsteRunde(d, true, tso("2027")).size(), std::size_t(28));
+        QVERIFY(wdsfGesetzteInFolgerunde(d, 0, tso("2027")).empty());
+    }
+
+    void sternchen6547()
+    {
+        QCOMPARE(kreuzvorgabeOhneGesetzte(24, 3), 21);
+        QCOMPARE(kreuzvorgabeOhneGesetzte(6, 9), 0);
+        QVERIFY(!pruefeSternchen("DM", 17, 2).empty());
+        QVERIFY(pruefeSternchen("DM", 18, 2).empty());
+        QVERIFY(pruefeSternchen("DM", 17, 0).empty());
+        QVERIFY(pruefeSternchen("OT", 10, 2).empty());
+        QVERIFY(pruefeSternchen("RLT", 12, 1, "2026").empty());
+    }
+
+    // --- Sternchenpaare im Ablauf (RND-07; TSO 2027 F I 4.2.4, 4.4.4, 6.5.4.7) ---
+    // Selbst konstruiert: Zahlen aus Tabelle 4.2.4.5 und 6.5.4.6 (PDF S. 45 f., 57).
+
+    void sternchenTabelleGeladen()
+    {
+        const auto &tab = tso("2027").regeln.sternchen.tabelle;
+        QCOMPARE(tab.size(), std::size_t(26));
+        QCOMPARE(tab.front().von, 18);
+        QCOMPARE(tab.front().einStern, 4);
+        QCOMPARE(tab.back().bis, 207);
+        QCOMPARE(tab.back().zweiSterne, 20);
+        QVERIFY(tso("2026").regeln.sternchen.tabelle.empty());
+    }
+
+    void sternchenDmEinstiegZwischenrunde()
+    {
+        // DM mit 48 Paaren: Tabelle 4.2.4.5 → 10 Paare mit einem Stern.
+        // 6.5.4.6: 48 Paare im Turnier → Kreuzvorgabe 24; 6.5.4.7: minus 10 → 14.
+        Turnier t = sternTurnier("DM", 48, 10);
+        const Regelwerk &w = tso("2027");
+        QVERIFY(sternchenWirksam(t, w, false));
+        QCOMPARE(sternchenPaareImTurnier(t, false), 48);
+        QVERIFY(sternchenHinweise(t, w).empty()); // Zahl passt zur Tabelle
+        std::string fehler;
+        QVERIFY2(legeErsteRundeAn(t, false, &fehler, "2027"), fehler.c_str());
+        const Runde &vr = t.runden.front();
+        QCOMPARE(vr.art, Rundenart::Vorrunde);
+        QCOMPARE(vr.startnummern.size(), std::size_t(38));
+        QVERIFY(std::find(vr.startnummern.begin(), vr.startnummern.end(), 101) == vr.startnummern.end());
+        QCOMPARE(vr.zuQualifizieren, 14);
+        QCOMPARE(sternchenPaareImTurnier(t, true), 48); // mit Runden: 38 + 10 gesetzte
+
+        setzeKreuze(t.runden[0]);
+        // 6.5.4.1: 14 von 38 ist weniger als die Hälfte, mit den 10 Gesetzten
+        // tanzen aber 24 die Zwischenrunde → zulässig.
+        const Schnittanalyse sa = schnittanalyse(t, 0, "2027");
+        bool gefunden = false;
+        for (const auto &o : sa.optionen)
+            if (o.paare == 14 && o.ziel == Rundenziel::Zwischenrunde) {
+                gefunden = true;
+                QCOMPARE(o.zulaessigkeit, Zulaessigkeit::Pflicht);
+            }
+        QVERIFY(gefunden);
+        QCOMPARE(sternchenInFolgerunde(t, 0, w).size(), std::size_t(10));
+        QCOMPARE(qualifizierte(t, 0, w).size(), std::size_t(24));
+
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 14, Rundenart::Zwischenrunde, &fehler, "2027"), fehler.c_str());
+        const Runde &zr = t.runden[1];
+        QCOMPARE(zr.startnummern.size(), std::size_t(24));
+        for (int nr = 101; nr <= 110; ++nr)
+            QVERIFY(std::find(zr.startnummern.begin(), zr.startnummern.end(), nr) != zr.startnummern.end());
+        QCOMPARE(zr.zuQualifizieren, 12); // keine zwei Sterne: 12 unverändert
+        {   // Eingesetzte Gesetzte sind kein Gleichstand am Teiler (6.5.4.3): die
+            // Hälfte-Regel gilt in der Zwischenrunde weiter (11 von 24 zu wenig).
+            setzeKreuze(t.runden[1]);
+            bool elf = false;
+            for (const auto &o : schnittanalyse(t, 1, "2027").optionen)
+                if (o.paare == 11 && o.ziel == Rundenziel::Zwischenrunde) {
+                    elf = true;
+                    QVERIFY2(o.begruendung.find("Hälfte") != std::string::npos, o.begruendung.c_str());
+                }
+            QVERIFY(elf);
+        }
+        // Keine Endrunde, solange Gesetzte ausstehen (hier: die Vorrunde neu schneiden).
+        {
+            Turnier u = t;
+            u.runden.resize(1);
+            QVERIFY(!legeNaechsteRundeAn(u, 0, 14, Rundenart::Endrunde, &fehler, "2027"));
+            QVERIFY2(fehler.find("Sternchenpaare aus") != std::string::npos, fehler.c_str());
+        }
+
+        // Ausgeschiedene der Vorrunde: Plätze 25–48 (alle 24 der ZR davor).
+        const auto ausVr = ausgeschiedenePaare(t, 0);
+        QCOMPARE(ausVr.size(), std::size_t(24));
+        QCOMPARE(ausVr.front().platzVon, 25);
+        QCOMPARE(ausVr.back().platzBis, 48);
+
+        // Sternchenpaar 101 scheidet in der Zwischenrunde als Schlechtestes aus.
+        setzeKreuze(t.runden[1], 101);
+        QVERIFY2(legeNaechsteRundeAn(t, 1, 12, Rundenart::Zwischenrunde, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(t.runden[2].zuQualifizieren, 6);
+        const auto ausZr = ausgeschiedenePaare(t, 1);
+        QCOMPARE(ausZr.size(), std::size_t(12));
+        QCOMPARE(ausZr.back().startnummer, 101);
+        QCOMPARE(ausZr.back().platzVon, 24);
+        QCOMPARE(ausZr.back().platzBis, 24);
+        // Gesamtergebnis: 101 auf Platz 24, zuletzt in der Zwischenrunde, 24 geschlagen.
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t, w);
+        const auto z = std::find_if(g.zeilen.begin(), g.zeilen.end(),
+                                    [](const Ergebniszeile &x) { return x.startnummer == 101; });
+        QVERIFY(z != g.zeilen.end());
+        QCOMPARE(z->platz.von, 24);
+        QCOMPARE(z->platz.bis, 24);
+        QCOMPARE(z->letzteRunde, 1);
+        QCOMPARE(z->geschlagen, 24);
+        QCOMPARE(g.zeilen.size(), std::size_t(48)); // kein Paar fällt heraus
+    }
+
+    void sternchenSperren()
+    {
+        std::string fehler;
+        // 23 Paare, 6 Sterne (geteilte Ranglistenplätze, 4.2.4.3): 12 − 6 = 6 →
+        // die Runde mit den Gesetzten wäre keine Zwischenrunde (Annahme STERN-5).
+        Turnier a = sternTurnier("DM", 23, 6);
+        QVERIFY(!legeErsteRundeAn(a, false, &fehler, "2027"));
+        QVERIFY2(fehler.find("keine Zwischenrunde") != std::string::npos, fehler.c_str());
+        QVERIFY(a.runden.empty());
+        const auto ha = sternchenHinweise(a, tso("2027"));
+        QVERIFY(std::any_of(ha.begin(), ha.end(), [](const std::string &s) { return s.find("nur 6") != std::string::npos; }));
+        // 20 Paare, ein Paar mit zwei Sternen: Runde 3 ist hier die Endrunde.
+        Turnier b = sternTurnier("DM", 20, 4, 1);
+        QVERIFY(!legeErsteRundeAn(b, false, &fehler, "2027"));
+        QVERIFY2(fehler.find("(105)") != std::string::npos, fehler.c_str());
+        // Wert außerhalb (z. B. Import): gesetzt für Runde 5 bei 48 Paaren.
+        Turnier c = sternTurnier("DM", 48, 10);
+        c.meldungen[0].gesetztFuerRunde = 5;
+        QVERIFY(!legeErsteRundeAn(c, false, &fehler, "2027"));
+        // Plan zur Anzeige: Tabelle nach 48 Paaren, Vorrunde ohne Gesetzte, 24 − 10.
+        const auto plan = rundenplanDesTurniers(sternTurnier("DM", 48, 10), false, tso("2027"));
+        QVERIFY(plan.size() >= 3);
+        QCOMPARE(plan[0].paare, 38);
+        QCOMPARE(plan[0].kreuze, 14);
+        QCOMPARE(plan[1].paare, 24);
+        QCOMPARE(plan[1].kreuze, 12);
+    }
+
+    void sternchenZweiSterneAb80()
+    {
+        // 80 Paare: Tabelle 4.2.4.5 → 8 Paare mit einem, 8 mit zwei Sternen.
+        // 6.5.4.6: 60, dann 48; 6.5.4.7: 60 − 8 = 52, 48 − 8 = 40.
+        Turnier t = sternTurnier("RLT", 80, 8, 8);
+        const Regelwerk &w = tso("2027");
+        QVERIFY(sternchenHinweise(t, w).empty());
+        std::string fehler;
+        QVERIFY2(legeErsteRundeAn(t, false, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(t.runden[0].startnummern.size(), std::size_t(64));
+        QCOMPARE(t.runden[0].zuQualifizieren, 52);
+        setzeKreuze(t.runden[0]);
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 52, Rundenart::Zwischenrunde, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(t.runden[1].startnummern.size(), std::size_t(60)); // 52 + 8 (ein Stern)
+        QVERIFY(std::find(t.runden[1].startnummern.begin(), t.runden[1].startnummern.end(), 109)
+                == t.runden[1].startnummern.end()); // zwei Sterne: noch nicht
+        QCOMPARE(t.runden[1].zuQualifizieren, 40);
+        setzeKreuze(t.runden[1]);
+        QVERIFY2(legeNaechsteRundeAn(t, 1, 40, Rundenart::Zwischenrunde, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(t.runden[2].startnummern.size(), std::size_t(48)); // 40 + 8 (zwei Sterne)
+        QVERIFY(std::find(t.runden[2].startnummern.begin(), t.runden[2].startnummern.end(), 109)
+                != t.runden[2].startnummern.end());
+        QCOMPARE(t.runden[2].zuQualifizieren, 24);
+    }
+
+    void sternchenMitCheckin()
+    {
+        // 20 Paare, 4 Sterne; Sternchenpaar 101 noch nicht eingecheckt.
+        Turnier t = sternTurnier("DM", 20, 4);
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = m.startnummer == 101 ? Anwesenheit::Offen : Anwesenheit::Anwesend;
+        const Regelwerk &w = tso("2027");
+        std::string fehler;
+        QVERIFY2(legeErsteRundeAn(t, true, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(t.runden[0].startnummern.size(), std::size_t(16));
+        QCOMPARE(t.runden[0].zuQualifizieren, 12 - 4); // Annahme STERN-1: 101 zählt mit
+        QCOMPARE(sternchenInFolgerunde(t, 0, w), (std::vector<int>{102, 103, 104}));
+        t.meldungen[0].anwesenheit = Anwesenheit::Anwesend; // checkt rechtzeitig ein
+        QCOMPARE(sternchenInFolgerunde(t, 0, w), (std::vector<int>{101, 102, 103, 104}));
+        {   // Check-in-Hinweis vor der ersten Runde
+            Turnier u = sternTurnier("DM", 20, 4);
+            for (Meldung &m : u.meldungen)
+                m.anwesenheit = m.startnummer == 101 ? Anwesenheit::Offen : Anwesenheit::Anwesend;
+            u.ablauf.schritt = Ablaufschritt::Checkin;
+            Veranstaltung v;
+            v.datumVon = "2027-03-01";
+            const auto h = schrittHinweise(v, u, {}, "2027-03-01T08:00:00");
+            QVERIFY(std::any_of(h.begin(), h.end(), [](const std::string &s) {
+                return s.find("4 Sternchenpaare tanzen nicht in der Vorrunde") != std::string::npos;
+            }));
+            QVERIFY(std::any_of(h.begin(), h.end(), [](const std::string &s) {
+                return s.find("Noch nicht eingecheckte Sternchenpaare (101)") != std::string::npos;
+            }));
+        }
+    }
+
+    void sternchenNurDmRltUndAbSchwelle()
+    {
+        const Regelwerk &w = tso("2027");
+        std::string fehler;
+        // OT: gesetzte Paare ändern nichts (Tabelle nach 48 Paaren: 24).
+        Turnier ot = sternTurnier("OT", 48, 10);
+        QVERIFY(!sternchenWirksam(ot, w, false));
+        QVERIFY(sternchenHinweise(ot, w).empty());
+        QVERIFY2(legeErsteRundeAn(ot, false, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(ot.runden[0].startnummern.size(), std::size_t(48));
+        QCOMPARE(ot.runden[0].zuQualifizieren, 24);
+        setzeKreuze(ot.runden[0]);
+        QVERIFY(sternchenInFolgerunde(ot, 0, w).empty());
+        QVERIFY2(legeNaechsteRundeAn(ot, 0, 24, Rundenart::Zwischenrunde, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(ot.runden[1].startnummern.size(), std::size_t(24));
+        QCOMPARE(ot.runden[1].zuQualifizieren, 12);
+
+        // DM unter 18 Paaren: Sterne wirken nicht, Hinweis.
+        Turnier dm = sternTurnier("DM", 17, 4);
+        QVERIFY(!sternchenWirksam(dm, w, false));
+        const auto h = sternchenHinweise(dm, w);
+        QCOMPARE(h.size(), std::size_t(1));
+        QVERIFY(h.front().find("erst ab 18") != std::string::npos);
+        QVERIFY2(legeErsteRundeAn(dm, false, &fehler, "2027"), fehler.c_str());
+        QCOMPARE(dm.runden[0].startnummern.size(), std::size_t(17));
+        QCOMPARE(dm.runden[0].zuQualifizieren, 12);
+
+        // TSO 2026: keine Sternchenregeln → unverändert.
+        Turnier alt = sternTurnier("DM", 48, 10);
+        QVERIFY(!sternchenWirksam(alt, tso("2026"), false));
+
+        // Tabelle 4.2.4.5: 30 Paare → 6 Sterne; gesetzt sind nur 2 → Hinweis.
+        const auto tab = sternchenHinweise(sternTurnier("DM", 30, 2), w);
+        QVERIFY(std::any_of(tab.begin(), tab.end(), [](const std::string &s) {
+            return s.find("Tabelle 4.2.4.5") != std::string::npos && s.find("6 Paare mit einem Stern") != std::string::npos;
+        }));
+        // Zwei Sterne unter 80 Paaren: Tabelle sieht keine vor.
+        const auto zwei = sternchenHinweise(sternTurnier("RLT", 30, 4, 2), w);
+        QVERIFY(std::any_of(zwei.begin(), zwei.end(), [](const std::string &s) {
+            return s.find("0 mit zwei Sternen") != std::string::npos;
+        }));
+    }
+
+    void mindestensHaelfteKommtWeiter()
+    {
+        // 6.5.4.1: jede Folgerunde mit mindestens der Hälfte der Paare der
+        // unmittelbar vorangehenden Runde; ausgenommen die Endrunde nach der
+        // zweiten Zwischenrunde.
+        // beide Fassungen: k = 0 aktuell (2027), k = 1 bis 31.12.2026
+        for (int k = 0; k < 2; ++k)
+        for (int n = 7; n <= 192; ++n) {
+            const auto f = schlageRundenfolgeVor(n, true, k ? "2026" : "");
+            int zr = 0;
+            for (std::size_t i = 1; i < f.size(); ++i) {
+                if (f[i].art == Rundenart::Zwischenrunde)
+                    ++zr;
+                if (f[i].art == Rundenart::Endrunde && zr >= 2)
+                    continue;
+                QVERIFY2(2 * f[i].paare >= f[i - 1].paare, qPrintable(QString::number(n)));
+            }
+            // Kreuze einer Runde = Zielgröße der Folgerunde (6.7.3)
+            for (std::size_t i = 0; i + 1 < f.size(); ++i)
+                QCOMPARE(f[i].kreuze, f[i + 1].paare);
+        }
+    }
+
+    // --- Nächste Runde (6.5.4.3, 6.5.4.4, 6.5.6) ---
+
+    void schnittOhneGleichheit()
+    {
+        const auto n = bestimmeNaechsteRunde(ergebnis(verschieden(12)), 6, lage(12, 0));
+        QCOMPARE(n.entscheidung, Entscheidung::Endrunde);
+        QCOMPARE(n.starter, (Liste{0, 1, 2, 3, 4, 5}));
+        QVERIFY(!n.platzgleichheitAmTeiler);
+        QVERIFY(!n.stichrundePflicht);
+    }
+
+    void gleichheitAmTeilerAlleKommenWeiter()
+    {
+        // 24 Paare, Teiler 12, Plätze 12 und 13 kreuzgleich → 13 in die Zwischenrunde
+        Liste s = verschieden(24);
+        s[12] = s[11];
+        const auto n = bestimmeNaechsteRunde(ergebnis(s), 12, lage(24, 0));
+        QCOMPARE(n.entscheidung, Entscheidung::Zwischenrunde);
+        QCOMPARE(static_cast<int>(n.starter.size()), 13);
+        QVERIFY(n.platzgleichheitAmTeiler);
+        QVERIFY(!n.stichrundePflicht);
+    }
+
+    // Seit 2026-12-19 stehen Endrundengröße und 6.5.4.4-Regeln in der Regeldatei
+    // (runden.gleichstand); eine geänderte Fassung rechnet ohne Codeänderung anders.
+    void endrundenregelnAusDenDaten()
+    {
+        Liste s = verschieden(14);
+        s[6] = s[5]; // Gleichstand auf Platz 6/7
+        const Regelwerk &dtv = tso("2027");
+        QCOMPARE(int(bestimmeNaechsteRunde(ergebnis(s), 6, lage(14, 1), dtv).starter.size()), 7); // 7er-Endrunde Pflicht
+        Regelwerk anders = dtv;
+        anders.regeln.runden.gleichstand.erweiterungNachZwischenrunde = false;
+        anders.regeln.runden.gleichstand.erweiterungBeiVorrundeHoechstens = 0;
+        anders.regeln.runden.gleichstand.groesstmoeglicheNachZwischenrunden = 0;
+        const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(14, 1), anders);
+        QCOMPARE(n.entscheidung, Entscheidung::Turnierleitung); // z. B. WDSF: die Chairperson entscheidet
+        anders.regeln.runden.zwischenrundenHoechstens = {{0, 1}};
+        QCOMPARE(hoechstzahlZwischenrunden(100, anders), 1);
+        QCOMPARE(hoechstzahlZwischenrunden(100, dtv), 4);
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        QCOMPARE(bestimmeNaechsteRunde(ergebnis(s), 6, lage(14, 1), *wdsf).entscheidung, Entscheidung::Turnierleitung);
+        QVERIFY(wdsf->regeln.runden.gleichstand.auswahlFormen.empty());
+    }
+
+    void gleichheitUnterhalbDesTeilersOhneFolgen()
+    {
+        // Gleichheit auf Platz 3/4 ändert am Schnitt bei 6 nichts
+        Liste s = verschieden(10);
+        s[3] = s[2];
+        const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(10, 0));
+        QCOMPARE(n.entscheidung, Entscheidung::Endrunde);
+        QCOMPARE(static_cast<int>(n.starter.size()), 6);
+        QVERIFY(!n.platzgleichheitAmTeiler);
+    }
+
+    void endrundeMitSiebenNachZwischenrunde()
+    {
+        Liste s = verschieden(12);
+        s[6] = s[5];
+        const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(30, 2));
+        QCOMPARE(n.entscheidung, Entscheidung::Endrunde);
+        QCOMPARE(static_cast<int>(n.starter.size()), 7);
+        QVERIFY(n.platzgleichheitAmTeiler);
+    }
+
+    void endrundeMitSiebenNachKleinerVorrunde()
+    {
+        Liste s = verschieden(9);
+        s[6] = s[5];
+        const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(9, 0));
+        QCOMPARE(n.entscheidung, Entscheidung::Endrunde);
+        QCOMPARE(static_cast<int>(n.starter.size()), 7);
+    }
+
+    void vorrunde12GleichheitBisAcht()
+    {
+        // Vorrunde mit 11 oder 12 Paaren, gleich bis Platz 8 → Zwischenrunde
+        for (int paare : {11, 12}) {
+            Liste s = verschieden(paare);
+            s[6] = s[5];
+            s[7] = s[5];
+            const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(paare, 0));
+            QCOMPARE(n.entscheidung, Entscheidung::Zwischenrunde);
+            QCOMPARE(static_cast<int>(n.starter.size()), 8);
+        }
+    }
+
+    void vorrunde10GleichheitBisAchtUngeregelt()
+    {
+        Liste s = verschieden(10);
+        s[6] = s[5];
+        s[7] = s[5];
+        const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(10, 0));
+        QCOMPARE(n.entscheidung, Entscheidung::Turnierleitung);
+        QCOMPARE(static_cast<int>(n.starter.size()), 8);
+        QCOMPARE(n.moeglicheSchnitte, (Liste{1, 2, 3, 4, 5, 8, 9, 10}));
+    }
+
+    void nachZweiterZwischenrundeHoechstensSechs()
+    {
+        // Plätze 5 bis 8 gleich → Endrunde mit 4 (größter möglicher Schnitt ≤ 6)
+        Liste s = verschieden(12);
+        s[5] = s[4];
+        s[6] = s[4];
+        s[7] = s[4];
+        const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(60, 3));
+        QCOMPARE(n.entscheidung, Entscheidung::Endrunde);
+        QCOMPARE(n.starter, (Liste{0, 1, 2, 3}));
+        QVERIFY(n.platzgleichheitAmTeiler);
+    }
+
+    void nachErsterZwischenrundeGleichheitBisAchtUngeregelt()
+    {
+        Liste s = verschieden(12);
+        s[6] = s[5];
+        s[7] = s[5];
+        const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(20, 1));
+        QCOMPARE(n.entscheidung, Entscheidung::Turnierleitung);
+        QCOMPARE(static_cast<int>(n.starter.size()), 8);
+    }
+
+    void stichrundeNurBeiMeisterschaftsqualifikation()
+    {
+        Liste s = verschieden(24);
+        s[12] = s[11];
+        s[13] = s[11];
+        const auto ohne = bestimmeNaechsteRunde(ergebnis(s), 12, lage(24, 0, 0));
+        QVERIFY(!ohne.stichrundePflicht);
+        QVERIFY(ohne.stichrundeStarter.empty());
+        const auto mit = bestimmeNaechsteRunde(ergebnis(s), 12, lage(24, 0, 12));
+        QVERIFY(mit.stichrundePflicht);
+        QCOMPARE(mit.stichrundeStarter, (Liste{11, 12, 13}));
+        // Gleichheit nur am Teiler, nicht am berechtigenden Platz 5 → keine Stichrunde
+        const auto anderer = bestimmeNaechsteRunde(ergebnis(s), 12, lage(24, 0, 5));
+        QVERIFY(!anderer.stichrundePflicht);
+    }
+
+    void stichrundeUnabhaengigVomTeiler()
+    {
+        // Gleichheit auf Platz 3/4, drei Plätze berechtigen, Schnitt bei 6 sauber
+        Liste s = verschieden(12);
+        s[3] = s[2];
+        const auto n = bestimmeNaechsteRunde(ergebnis(s), 6, lage(12, 0, 3));
+        QVERIFY(!n.platzgleichheitAmTeiler);
+        QVERIFY(n.stichrundePflicht);
+        QCOMPARE(n.stichrundeStarter, (Liste{2, 3}));
+    }
+
+    void teilerGroesserAlsFeld()
+    {
+        const auto n = bestimmeNaechsteRunde(ergebnis(verschieden(5)), 6, lage(5, 0));
+        QCOMPARE(n.entscheidung, Entscheidung::Endrunde);
+        QCOMPARE(static_cast<int>(n.starter.size()), 5);
+    }
+
+    // --- werteVorrunde mit ungleich langen Tänzen ---
+
+    void vorrundeErsterTanzKuerzer()
+    {
+        const Kreuze k = {{{1}, {1}}, {{1}, {1}, {1}}};
+        QCOMPARE(werteVorrunde(k, 1).kreuze, (Liste{2, 2, 1}));
+    }
+
+    void vorrundeSpaetererTanzKuerzer()
+    {
+        const Kreuze k = {{{1}, {1}, {1}}, {{1}, {1}}};
+        const auto e = werteVorrunde(k, 1);
+        QCOMPARE(e.kreuze, (Liste{2, 2, 1}));
+        QCOMPARE(e.reihenfolge.size(), std::size_t(3));
+    }
+
+    void vorrundeErsterTanzLeer()
+    {
+        const Kreuze k = {{}, {{1}, {0}}};
+        QCOMPARE(werteVorrunde(k, 1).kreuze, (Liste{1, 0}));
+    }
+
+    // --- Auslosung ---
+
+    void zufallSplitMix64Referenz()
+    {
+        // Bekannter erster Wert von SplitMix64 mit Startwert 0.
+        Zufall z(0);
+        QCOMPARE(z.naechste(), std::uint64_t(0xE220A8397B1DCDAFull));
+    }
+
+    void festesErgebnisFuerStartwert()
+    {
+        // Wert mit dieser Umsetzung erzeugt und eingefroren: ändert sich die
+        // Auslosung (anderer Compiler, andere Plattform, Codeänderung), fällt es auf.
+        const Auslosung erwartet = {
+            {{1, 4, 7}, {3, 5}, {2, 6}},
+            {{4, 5, 6}, {3, 7}, {1, 2}},
+        };
+        QCOMPARE(loseGruppen({1, 2, 3, 4, 5, 6, 7}, 2, 3, 2026), erwartet);
+    }
+
+    void jedesPaarGenauEinmalJeTanz()
+    {
+        Liste nummern;
+        for (int i = 101; i <= 123; ++i)
+            nummern.push_back(i);
+        const auto a = loseGruppen(nummern, 5, 3, 42);
+        QCOMPARE(a.size(), std::size_t(5));
+        for (const auto &tanz : a) {
+            QCOMPARE(tanz.size(), std::size_t(3));
+            std::multiset<int> alle;
+            std::size_t kleinste = nummern.size(), groesste = 0;
+            for (const auto &g : tanz) {
+                alle.insert(g.begin(), g.end());
+                kleinste = std::min(kleinste, g.size());
+                groesste = std::max(groesste, g.size());
+                QVERIFY(std::is_sorted(g.begin(), g.end()));
+            }
+            QCOMPARE(alle, (std::multiset<int>(nummern.begin(), nummern.end())));
+            QVERIFY(groesste - kleinste <= 1);
+        }
+    }
+
+    void gleicherStartwertGleichesErgebnis()
+    {
+        Liste nummern = verschieden(30);
+        QCOMPARE(loseGruppen(nummern, 5, 4, 7), loseGruppen(nummern, 5, 4, 7));
+        QVERIFY(loseGruppen(nummern, 5, 4, 7) != loseGruppen(nummern, 5, 4, 8));
+    }
+
+    void jeTanzNeuGemischt()
+    {
+        Liste nummern = verschieden(30);
+        const auto a = loseGruppen(nummern, 5, 3, 1);
+        bool verschiedene = false;
+        for (std::size_t t = 1; t < a.size(); ++t)
+            verschiedene = verschiedene || a[t] != a[0];
+        QVERIFY(verschiedene);
+
+        const auto fest = loseGruppen(nummern, 5, 3, 1, false);
+        for (const auto &tanz : fest)
+            QCOMPARE(tanz, fest[0]);
+    }
+
+    void mehrGruppenAlsPaare()
+    {
+        const auto a = loseGruppen({7, 8, 9}, 2, 5, 3);
+        for (const auto &tanz : a) {
+            QCOMPARE(tanz.size(), std::size_t(3));
+            for (const auto &g : tanz)
+                QCOMPARE(g.size(), std::size_t(1));
+        }
+    }
+
+    void keinePaare()
+    {
+        const auto a = loseGruppen({}, 3, 2, 3);
+        QCOMPARE(a.size(), std::size_t(3));
+        for (const auto &tanz : a)
+            QVERIFY(tanz.empty());
+    }
+
+    // --- Gespeicherte Auslosung --------------------------------------------
+
+    void auslosungPruefen()
+    {
+        const Liste nr = {11, 12, 13, 14};
+        const Auslosung gut = {{{11, 12}, {13, 14}}, {{14}, {13}, {12}, {11}}};
+        QVERIFY(pruefeAuslosung(gut, nr, 2).empty());
+        // Tanzzahl
+        QCOMPARE(pruefeAuslosung(gut, nr, 3).size(), std::size_t(1));
+        // fehlend, doppelt, fremd, leere Gruppe – je mit verständlicher Meldung
+        const Auslosung schlecht = {{{11, 12}, {12, 99}, {}}, {{11, 12, 13, 14}}};
+        const auto h = pruefeAuslosung(schlecht, nr, 2, {"Tango", "Rumba"});
+        auto enthaelt = [&](const std::string &s) {
+            return std::any_of(h.begin(), h.end(), [&](const std::string &x) { return x == s; });
+        };
+        QVERIFY(enthaelt("Tango: Nr. 12 ist mehrfach eingeteilt."));
+        QVERIFY(enthaelt("Tango: Nr. 99 tanzt in dieser Runde nicht."));
+        QVERIFY(enthaelt("Tango: Gruppe 3 ist leer."));
+        QVERIFY(enthaelt("Tango: Nr. 13 fehlt."));
+        QVERIFY(enthaelt("Tango: Nr. 14 fehlt."));
+        QCOMPARE(h.size(), std::size_t(5));
+    }
+
+    void auslosungDerRunde()
+    {
+        Turnier t;
+        t.taenze = {"Samba", "Jive"};
+        Runde r;
+        r.startnummern = {1, 2, 3, 4, 5};
+        QVERIFY(!hatAuslosung(r));
+        QVERIFY(!auslosungPasst(t, r));
+        r.auslosung.gruppen = loseGruppen(r.startnummern, 2, 2, 5);
+        r.auslosung.herkunft = Losherkunft::Ausgelost;
+        QVERIFY(hatAuslosung(r) && auslosungPasst(t, r));
+        // Starterfeld ändert sich: Auslosung bleibt, passt aber nicht mehr
+        r.startnummern = {1, 2, 3, 5, 6};
+        QVERIFY(hatAuslosung(r));
+        QVERIFY(!auslosungPasst(t, r));
+        // Anpassen: 4 gestrichen, 6 in die kleinste Gruppe angehängt, Rest unverändert
+        const Auslosung alt = r.auslosung.gruppen;
+        const Auslosung neu = passeAuslosungAn(alt, r.startnummern, 2);
+        QVERIFY(pruefeAuslosung(neu, r.startnummern, 2).empty());
+        for (std::size_t d = 0; d < 2; ++d) {
+            QCOMPARE(neu[d].size(), alt[d].size());
+            for (std::size_t g = 0; g < alt[d].size(); ++g)
+                for (int x : alt[d][g])
+                    if (x != 4)
+                        QVERIFY(std::find(neu[d][g].begin(), neu[d][g].end(), x) != neu[d][g].end());
+            QCOMPARE(neu[d][0].size() + neu[d][1].size(), std::size_t(5));
+        }
+        // Tanz dazu: übernimmt die Einteilung des ersten
+        const Auslosung drei = passeAuslosungAn(alt, {1, 2, 3, 4, 5}, 3);
+        QCOMPARE(drei.size(), std::size_t(3));
+        QCOMPARE(drei[2], drei[0]);
+    }
+
+    void externeAuslosung()
+    {
+        std::vector<std::string> fehler;
+        const auto g = leseGruppenZeilen({"12, 14 ; 16", "", "11\t13 15", "  17  "}, &fehler);
+        QVERIFY(fehler.empty());
+        QCOMPARE(g, (std::vector<std::vector<int>>{{12, 14, 16}, {11, 13, 15}, {17}}));
+        leseGruppenZeilen({"12 1a", "x", "-3"}, &fehler);
+        QCOMPARE(fehler.size(), std::size_t(3));
+        QCOMPARE(fehler[0], std::string("Zeile 1: „1a“ ist keine Startnummer."));
+        // Startreihenfolge (Formation): je Zeile eine Nummer, für alle Tänze gleich
+        fehler.clear();
+        const auto reihe = leseGruppenZeilen({"3", "1", "2"}, &fehler);
+        const Auslosung a = baueAuslosung({reihe}, 4, true);
+        QCOMPARE(a.size(), std::size_t(4));
+        QCOMPARE(a[3], (std::vector<std::vector<int>>{{3}, {1}, {2}}));
+        QVERIFY(pruefeAuslosung(a, {1, 2, 3}, 4).empty());
+        // je Tanz eigene Einteilung, eine fehlt
+        const Auslosung b = baueAuslosung({reihe}, 2, false);
+        QCOMPARE(pruefeAuslosung(b, {1, 2, 3}, 2).size(), std::size_t(1));
+    }
+
+    void ausgeschiedeneMitPlatzbereich()
+    {
+        Turnier t;
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.startnummern = {1, 2, 3, 4, 5, 6, 7, 8};
+        // 1 Tanz, 2 WR: Kreuze 2, 2, 1, 1, 1, 1, 1, 0
+        const int k[8][2] = {{1, 1}, {1, 1}, {1, 0}, {1, 0}, {0, 1}, {1, 0}, {0, 1}, {0, 0}};
+        vr.wertungen.assign(1, std::vector<std::vector<int>>(8, std::vector<int>(2)));
+        for (int i = 0; i < 8; ++i)
+            for (int w = 0; w < 2; ++w)
+                vr.wertungen[0][i][w] = k[i][w];
+        t.runden.push_back(vr);
+        QVERIFY(ausgeschiedenePaare(t, 0).empty()); // keine Folgerunde
+        Runde er;
+        er.startnummern = {1, 2, 3}; // Turnierleitung nimmt Nr. 3 aus der Gleichheit
+        t.runden.push_back(er);
+        const auto a = ausgeschiedenePaare(t, 0);
+        QCOMPARE(a.size(), std::size_t(5));
+        // Nr. 4–7 mit je 1 Kreuz teilen 4.–7.; Nr. 8 ohne Kreuz: 8.
+        for (int i = 0; i < 4; ++i) {
+            QCOMPARE(a[i].startnummer, 4 + i);
+            QCOMPARE(a[i].platzVon, 4);
+            QCOMPARE(a[i].platzBis, 7);
+        }
+        QCOMPARE(a[4].startnummer, 8);
+        QCOMPARE(a[4].platzVon, 8);
+        QCOMPARE(a[4].kreuze, 0);
+        QVERIFY(ausgeschiedenePaare(t, 1).empty()); // Endrunde
+        QCOMPARE(standardGruppenzahl(9), 2);
+        QCOMPARE(standardGruppenzahl(0), 1);
+    }
+
+    // ADR „Regelwerk als Daten, Verfahren als Code“: Der Kern fragt nie nach
+    // einer Fassungskennung. Erlaubt sind Kennungen nur in Kommentaren.
+    // Nutzer 2026-12-19: „TSO: es kann auch mehrere Versionen pro Jahr geben“ und
+    // „solange es kein aktuelles Regelwerk gibt, gilt immer das letzte vorhandene“.
+    // Künstliche Fassungen; danach werden die mitgelieferten neu angemeldet.
+    void mehrereFassungenJeJahr()
+    {
+        // Mitgelieferte Fassungen auch bei einem Fehlschlag mitten im Test
+        // wiederherstellen (Review-Fund 9); die Prüfung am Ende bleibt.
+        auto wiederherstellen = qScopeGuard([] {
+            entferneRegelwerke(Regelherkunft::Mitgeliefert);
+            meldeMitgelieferteRegelwerkeAn(nullptr, QStringLiteral(TZ_REGELWERK_ORDNER));
+        });
+        entferneRegelwerke(Regelherkunft::Mitgeliefert);
+        auto fassung = [](const char *verband, const char *k, const char *ab, const char *bis, std::string *fehler = nullptr) {
+            Regelwerk r;
+            r.verband = verband;
+            r.fassung = k;
+            r.anzeigename = std::string("Test ") + k;
+            r.gueltigAb = ab;
+            r.gueltigBis = bis;
+            return registriereRegelwerk(r, fehler);
+        };
+        // Drei Fassungen in einem Jahr; Kennungen bewusst keine Jahreszahl-Form,
+        // und alphabetisch anders sortiert als nach gültigAb.
+        QVERIFY(fassung("DTV", "z-fruehjahr", "2030-01-01", ""));
+        QVERIFY(fassung("DTV", "a-sommer", "2030-07-01", ""));
+        QVERIFY(fassung("DTV", "m-herbst", "2030-10-01", "2030-12-31"));
+        QCOMPARE(fassungFuerDatum(Verband::DTV, "2030-06-30"), std::string("z-fruehjahr"));
+        QCOMPARE(fassungFuerDatum(Verband::DTV, "2030-07-01"), std::string("a-sommer"));
+        QCOMPARE(fassungFuerDatum(Verband::DTV, "2030-11-15"), std::string("m-herbst"));
+        QCOMPARE(neuesteFassung(Verband::DTV), std::string("m-herbst"));
+        // Datumswechsel innerhalb des Jahres über eine Grenze → Rückfrage
+        QVERIFY(fassungsgrenze("2030-06-30", "2030-07-01"));
+        QVERIFY(!fassungsgrenze("2030-07-01", "2030-09-30"));
+        // Jüngste Fassung mit Ende in der Vergangenheit: gilt trotzdem weiter
+        Fassungswahl w = waehleFassungFuerDatum(Verband::DTV, "2031-02-01");
+        QCOMPARE(w.kennung, std::string("m-herbst"));
+        QVERIFY(w.ersatz);
+        QCOMPARE(QString::fromStdString(w.hinweis),
+                 QStringLiteral("Für den 01.02.2031 liegt keine eigene Fassung vor; es gilt die letzte vorhandene: Test m-herbst."));
+        // Vor der ältesten: die älteste, mit Hinweis
+        w = waehleFassungFuerDatum(Verband::DTV, "2029-05-05");
+        QCOMPARE(w.kennung, std::string("z-fruehjahr"));
+        QVERIFY(w.ersatz && QString::fromStdString(w.hinweis).contains(QStringLiteral("älteste")));
+        Veranstaltung v;
+        v.datumVon = "2031-03-01";
+        belegeRegelwerkVor(v);
+        QCOMPARE(v.regelwerk.tso, std::string("m-herbst")); // nie ohne Regelwerk
+        // Gleiches gültigAb → abgelehnt
+        std::string fehler;
+        QVERIFY(!fassung("DTV", "doppelt", "2030-07-01", "", &fehler));
+        QVERIFY(QString::fromStdString(fehler).contains(QStringLiteral("selben Tag")));
+        QVERIFY(pruefeFassungsfolge().empty());
+        // Lücke und Überlappung (WDSF): Lücke → die letzte vorher begonnene;
+        // Überlappung → das spätere gültigAb gewinnt, Warnung
+        QVERIFY(fassung("WDSF", "w1", "2030-01-01", "2030-03-31"));
+        QVERIFY(fassung("WDSF", "w2", "2030-06-01", "2030-09-30"));
+        QVERIFY(fassung("WDSF", "w3", "2030-09-01", ""));
+        w = waehleFassungFuerDatum(Verband::WDSF, "2030-05-01");
+        QCOMPARE(w.kennung, std::string("w1"));
+        QVERIFY(w.ersatz);
+        QCOMPARE(fassungFuerDatum(Verband::WDSF, "2030-09-15"), std::string("w3"));
+        const auto warnungen = pruefeFassungsfolge();
+        QCOMPARE(warnungen.size(), std::size_t(1));
+        QVERIFY(QString::fromStdString(warnungen.front()).contains(QStringLiteral("„w2“")));
+
+        entferneRegelwerke(Regelherkunft::Mitgeliefert);
+        QStringList m;
+        meldeMitgelieferteRegelwerkeAn(&m, QStringLiteral(TZ_REGELWERK_ORDNER));
+        QVERIFY2(m.isEmpty(), qPrintable(m.join(u'\n')));
+        QVERIFY(!fassungBekannt(Verband::DTV, "a-sommer"));
+        QCOMPARE(fassungFuerDatum(Verband::DTV, "2027-06-01"), std::string("2027"));
+    }
+
+    void keineFassungsvergleicheImKern()
+    {
+        const QDir d(QStringLiteral(TZ_QUELLEN "/kern"));
+        const QRegularExpression verboten(QStringLiteral(
+            "(==|!=|>=|<=|<|>)\\s*\"20\\d\\d|\"20\\d\\d\"\\s*(==|!=|>=|<=)|tsoAb20\\d\\d|\"unversioniert\""));
+        QStringList funde;
+        for (const QString &name : d.entryList({QStringLiteral("*.cpp"), QStringLiteral("*.h")}, QDir::Files)) {
+            QFile f(d.filePath(name));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            int nr = 0;
+            for (const QByteArray &zeile : f.readAll().split('\n')) {
+                ++nr;
+                QString z = QString::fromUtf8(zeile);
+                const int kommentar = z.indexOf(QStringLiteral("//"));
+                if (kommentar >= 0)
+                    z = z.left(kommentar);
+                if (verboten.match(z).hasMatch())
+                    funde << QStringLiteral("%1:%2: %3").arg(name).arg(nr).arg(z.trimmed());
+            }
+        }
+        QVERIFY2(funde.isEmpty(), qPrintable(funde.join(u'\n')));
+    }
+
+    // Kennungen sind freie Zeichenketten (mehrere Fassungen je Jahr): nirgends
+    // als Zahl lesen oder auf die ersten vier Zeichen kürzen.
+    void fassungskennungNieAlsJahreszahl()
+    {
+        const QRegularExpression verboten(QStringLiteral(
+            "(stoi|stol|atoi|toInt|toUInt)\\s*\\([^;]*(fassung|kennung|\\.tso\\b|\\.wdsf\\b)"
+            "|(fassung|kennung|\\.tso\\b|\\.wdsf\\b)[^;]*(\\.toInt\\(|\\.substr\\(\\s*0\\s*,\\s*4\\s*\\)|\\.left\\(\\s*4\\s*\\))"));
+        QStringList funde;
+        for (const char *ordner : {"kern", "daten", "druck", "html", "esv", "import", "app", "server"}) {
+            const QDir d(QStringLiteral(TZ_QUELLEN "/") + QLatin1String(ordner));
+            for (const QString &name : d.entryList({QStringLiteral("*.cpp"), QStringLiteral("*.h")}, QDir::Files)) {
+                QFile f(d.filePath(name));
+                QVERIFY(f.open(QIODevice::ReadOnly));
+                int nr = 0;
+                for (const QByteArray &zeile : f.readAll().split('\n')) {
+                    ++nr;
+                    QString z = QString::fromUtf8(zeile);
+                    const int kommentar = z.indexOf(QStringLiteral("//"));
+                    if (kommentar >= 0)
+                        z = z.left(kommentar);
+                    if (verboten.match(z).hasMatch())
+                        funde << QStringLiteral("%1/%2:%3: %4").arg(QLatin1String(ordner), name).arg(nr).arg(z.trimmed());
+                }
+            }
+        }
+        QVERIFY2(funde.isEmpty(), qPrintable(funde.join(u'\n')));
+    }
+};
+
+QTEST_APPLESS_MAIN(TstRundenablauf)
+#include "tst_rundenablauf.moc"

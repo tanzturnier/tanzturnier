@@ -1,0 +1,326 @@
+// Veranstaltungsweite Listen: Wertungsrichter, Panels, Offizielle,
+// Einsatzpläne, gesamte Startliste, Programm, Blanko-Endrundentabelle
+// (Medaillenspiegel: moderationslisten.cpp).
+#include "druck.h"
+#include "intern.h"
+
+#include "kern/stammdaten.h"
+
+#include <QDate>
+#include <QLocale>
+
+#include <algorithm>
+#include <map>
+
+namespace tz::druckintern {
+
+QString kurzTitel(const Turnier &t, int index)
+{
+    const QString b = bezeichnung(turnierBezeichnung(t));
+    return b.isEmpty() ? tx("Turnier %1").arg(index + 1) : b;
+}
+
+namespace {
+
+QString beginn(const Turnier &t)
+{
+    QStringList s;
+    const QDate d = QDate::fromString(q(t.datum), Qt::ISODate);
+    if (d.isValid())
+        s << (englisch() ? QLocale(QLocale::English).toString(d, QStringLiteral("d MMM"))
+                         : d.toString(QStringLiteral("dd.MM.")));
+    if (!t.uhrzeit.empty())
+        s << q(t.uhrzeit);
+    return s.join(u' ');
+}
+
+QString funktionaerName(const Veranstaltung &v, int id)
+{
+    const Funktionaer *f = findeFunktionaer(v, id);
+    return f ? q(f->name) : QString();
+}
+
+int einsaetze(const Veranstaltung &v, int wrId)
+{
+    int n = 0;
+    for (const auto &t : v.turniere)
+        n += std::count(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), wrId) > 0;
+    return n;
+}
+
+Dokument wertungsrichterliste(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::Wertungsrichterliste);
+    if (v.wertungsrichter.empty()) {
+        d.fehler = QStringLiteral("Es sind keine Wertungsrichter erfasst.");
+        return d;
+    }
+    Abschnitt a;
+    a.spalten = {{tx("Kennung"), 1.0, false, true}, {tx("Name"), 4},
+                 {tx("Verein"), 4},                 {tx("LTV"), 0.9},
+                 {tx("Nation"), 0.9},               {tx("Turniere"), 1.0, true}};
+    for (const auto &w : v.wertungsrichter)
+        a.zeilen.append({{q(w.kennung), q(w.name), q(w.verein.name), q(w.verein.ltv), q(w.verein.nation),
+                          QString::number(einsaetze(v, w.id))}});
+    a.hinweise << tx("%1 Wertungsrichter.").arg(v.wertungsrichter.size());
+    d.abschnitte << a;
+    return d;
+}
+
+Dokument panels(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::WertungsrichterPanels);
+    if (v.panels.empty()) {
+        d.fehler = QStringLiteral("Es sind keine Wertungsrichter-Panels angelegt.");
+        return d;
+    }
+    for (const auto &p : v.panels) {
+        Abschnitt a;
+        a.ueberschrift = p.name.empty() ? tx("Panel %1").arg(p.id) : q(p.name);
+        a.zusammenhalten = true;
+        a.spalten = {{tx("Kennung"), 1.0, false, true},
+                     {tx("Name"), 4},
+                     {tx("Verein"), 4},
+                     {tx("LTV"), 0.9}};
+        for (int id : p.wertungsrichterIds)
+            if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+                a.zeilen.append({{q(w->kennung), q(w->name), q(w->verein.name), q(w->verein.ltv)}});
+        a.hinweise << tx("%1 Wertungsrichter.").arg(a.zeilen.size());
+        d.abschnitte << a;
+    }
+    return d;
+}
+
+Dokument offizielle(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::Offizielle);
+    if (v.funktionaere.empty()) {
+        d.fehler = QStringLiteral("Es sind keine Turnierleiter oder Offiziellen erfasst.");
+        return d;
+    }
+    Abschnitt a;
+    a.spalten = {{tx("Funktion"), 2.5}, {tx("Name"), 4},
+                 {tx("Verein"), 4},      {tx("LTV"), 0.9}};
+    for (const auto &f : v.funktionaere)
+        a.zeilen.append({{begriffOderWert(f.funktion), q(f.name), q(f.verein.name), q(f.verein.ltv)}});
+    d.abschnitte << a;
+    return d;
+}
+
+QStringList turnierLegende(const Veranstaltung &v)
+{
+    QStringList l;
+    for (std::size_t i = 0; i < v.turniere.size(); ++i) {
+        const QString b = beginn(v.turniere[i]);
+        l << QStringLiteral("%1 = %2%3").arg(i + 1).arg(kurzTitel(v.turniere[i], static_cast<int>(i)),
+                                                      b.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(b));
+    }
+    return l;
+}
+
+Dokument wrEinsatzplan(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::WertungsrichterEinsatzplan);
+    if (v.wertungsrichter.empty() || v.turniere.empty()) {
+        d.fehler = v.turniere.empty() ? QStringLiteral("Die Veranstaltung hat noch keine Turniere.")
+                                      : QStringLiteral("Es sind keine Wertungsrichter erfasst.");
+        return d;
+    }
+    Abschnitt a;
+    a.gitter = true;
+    a.spalten = {{tx("WR"), 0.9, false, true}, {tx("Name"), 4.5}};
+    for (std::size_t i = 0; i < v.turniere.size(); ++i)
+        a.spalten.append({QString::number(i + 1), 0.55, false, true});
+    a.spalten.append({QStringLiteral("Σ"), 0.7, true});
+    for (const auto &w : v.wertungsrichter) {
+        Zeile z;
+        z.zellen << q(w.kennung) << q(w.name);
+        int n = 0;
+        for (const auto &t : v.turniere) {
+            const bool dabei = std::count(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), w.id) > 0;
+            z.zellen << (dabei ? QStringLiteral("x") : QString());
+            n += dabei;
+        }
+        z.zellen << QString::number(n);
+        a.zeilen << z;
+    }
+    a.hinweise << tx("Turniere: ") + turnierLegende(v).join(QStringLiteral("; "));
+    d.abschnitte << a;
+    return d;
+}
+
+Dokument tlEinsatzplan(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::EinsatzplanTurnierleitung);
+    if (v.turniere.empty()) {
+        d.fehler = QStringLiteral("Die Veranstaltung hat noch keine Turniere.");
+        return d;
+    }
+    Abschnitt a;
+    a.spalten = {{tx("Beginn"), 1.4},     {tx("Turnier"), 4},
+                 {tx("Turnierleiter"), 2.6}, {tx("Beisitzer"), 3.4},
+                 {tx("Protokoll"), 2.4},  {tx("Chairman"), 2.4}};
+    for (const auto &[tag, indizes] : turniereNachTagen(v))
+        for (int i : indizes) {
+            const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+            QStringList beisitzer;
+            for (int id : t.rollen.beisitzerIds)
+                beisitzer << funktionaerName(v, id);
+            a.zeilen.append({{beginn(t), kurzTitel(t, i), funktionaerName(v, t.rollen.turnierleiterId),
+                              beisitzer.join(QStringLiteral(", ")), funktionaerName(v, t.rollen.protokollId),
+                              funktionaerName(v, t.rollen.chairmanId)}});
+        }
+    d.abschnitte << a;
+    return d;
+}
+
+Dokument gesamteStartliste(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::GesamteStartliste);
+    struct Eintrag {
+        const Starter *s;
+        int nummer;
+        QStringList turniere;
+    };
+    std::map<int, Eintrag> nachStarter;
+    for (std::size_t ti = 0; ti < v.turniere.size(); ++ti)
+        for (const auto &m : v.turniere[ti].meldungen) {
+            const Starter *s = findeStarter(v, m.starterId);
+            if (!s)
+                continue;
+            auto &e = nachStarter.try_emplace(s->id, Eintrag{s, m.startnummer, {}}).first->second;
+            QString t = QString::number(ti + 1);
+            if (m.startnummer != e.nummer)
+                t += tx(" (Nr. %1)").arg(m.startnummer);
+            if (m.status == Meldestatus::Abgemeldet)
+                t += tx(" abgem.");
+            e.turniere << t;
+        }
+    if (nachStarter.empty()) {
+        d.fehler = QStringLiteral("Zu keinem Turnier ist ein Paar gemeldet.");
+        return d;
+    }
+    std::vector<Eintrag> liste;
+    for (auto &[id, e] : nachStarter) {
+        if (e.s->globaleNummer > 0)
+            e.nummer = e.s->globaleNummer;
+        liste.push_back(e);
+    }
+    std::sort(liste.begin(), liste.end(), [](const Eintrag &a, const Eintrag &b) { return a.nummer < b.nummer; });
+    Abschnitt a;
+    a.spalten = {{tx("Nr."), 0.7, true},
+                 {tx("Paar"), 5},
+                 {tx("Verein"), 3.6},
+                 {tx("LTV"), 0.9},
+                 {tx("Turniere"), 2.4}};
+    for (const auto &e : liste)
+        a.zeilen.append({{QString::number(e.nummer), paar(*e.s), q(e.s->verein.name), q(e.s->verein.ltv),
+                          e.turniere.join(QStringLiteral(", "))}});
+    a.hinweise << tx("%1 Starter.").arg(liste.size());
+    a.hinweise << tx("Turniere: ") + turnierLegende(v).join(QStringLiteral("; "));
+    d.abschnitte << a;
+    return d;
+}
+
+Dokument programm(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::Programm);
+    if (v.turniere.empty()) {
+        d.fehler = QStringLiteral("Die Veranstaltung hat noch keine Turniere.");
+        return d;
+    }
+    const QLocale deutsch(QLocale::German, QLocale::Germany);
+    for (const auto &[tag, indizes] : turniereNachTagen(v)) {
+        Abschnitt a;
+        const QDate dt = QDate::fromString(q(tag), Qt::ISODate);
+        a.ueberschrift = dt.isValid() ? (englisch() ? QLocale(QLocale::English).toString(dt, QStringLiteral("dddd, d MMMM yyyy"))
+                                                  : deutsch.toString(dt, QStringLiteral("dddd, d. MMMM yyyy")))
+                                      : tx("Ohne Datum");
+        a.spalten = {{tx("Beginn"), 0.9},
+                     {tx("Turnier"), 5},
+                     {tx("Fläche"), 1.2},
+                     {tx("Meldungen"), 1.2, true},
+                     {tx("WR"), 0.6, true}};
+        int summe = 0;
+        for (int i : indizes) {
+            const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+            int gemeldet = 0;
+            for (const auto &m : t.meldungen)
+                gemeldet += m.status != Meldestatus::Abgemeldet;
+            summe += gemeldet;
+            const Flaeche *f = findeFlaeche(v, t.flaecheId);
+            const bool aus = t.ablauf.zustand == Ablaufzustand::Ausgefallen;
+            a.zeilen.append({{q(t.uhrzeit), kurzTitel(t, i) + (aus ? tx(" – fällt aus") : QString()),
+                              f ? q(f->kuerzel) : QString(), QString::number(gemeldet),
+                              QString::number(t.wertungsrichterIds.size())}});
+        }
+        a.hinweise << tx("%1 Turniere, %2 Meldungen.").arg(indizes.size()).arg(summe);
+        d.abschnitte << a;
+    }
+    return d;
+}
+
+Dokument blanko(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::BlankoEndrundentabelle);
+    const int paare = 8, richter = 7, taenze = 5;
+    d.angabenLinks = ortAngaben(v, nullptr);
+    d.angabenRechts = turnierAngaben(nullptr);
+    for (int t = 0; t < taenze; ++t) {
+        Abschnitt a;
+        a.ueberschrift = tx("Tanz %1: ______________________").arg(t + 1);
+        a.zusammenhalten = true;
+        a.gitter = true;
+        a.zeilenFaktor = 1.3;
+        a.spalten.append({tx("Nr."), 1.0, true});
+        for (int k = 0; k < richter; ++k)
+            a.spalten.append({q(wrKennung(k)), 0.7, false, true});
+        for (int c = 1; c <= paare; ++c)
+            a.spalten.append({ausrechnungsTitel(c), 1.0, false, true});
+        a.spalten.append({tx("Platz"), 1.0, true});
+        a.spalten.append({tx("Summe"), 1.0, true});
+        for (int i = 0; i < paare; ++i)
+            a.zeilen.append(Zeile{});
+        d.abschnitte << a;
+    }
+    Abschnitt g;
+    g.ueberschrift = tx("Gesamtergebnis");
+    g.zusammenhalten = true;
+    g.gitter = true;
+    g.zeilenFaktor = 1.3;
+    g.spalten = {{tx("Nr."), 0.8, true}, {tx("Paar"), 5}};
+    for (int t = 0; t < taenze; ++t)
+        g.spalten.append({QString::number(t + 1), 0.7, false, true});
+    g.spalten.append({tx("Summe"), 1.0, true});
+    g.spalten.append({tx("Platz"), 1.0, true});
+    g.spalten.append({tx("Regel"), 1.0, false, true});
+    for (int i = 0; i < paare; ++i)
+        g.zeilen.append(Zeile{});
+    g.unterschriften << tx("Turnierleiter") << tx("Auswertung");
+    d.abschnitte << g;
+    return d;
+}
+
+} // namespace
+
+Dokument erzeugeVeranstaltungsliste(const Veranstaltung &v, Liste liste)
+{
+    switch (liste) {
+    case Liste::Wertungsrichterliste: return wertungsrichterliste(v);
+    case Liste::WertungsrichterPanels: return panels(v);
+    case Liste::Offizielle: return offizielle(v);
+    case Liste::WertungsrichterEinsatzplan: return wrEinsatzplan(v);
+    case Liste::EinsatzplanTurnierleitung: return tlEinsatzplan(v);
+    case Liste::GesamteStartliste: return gesamteStartliste(v);
+    case Liste::Programm: return programm(v);
+    case Liste::BlankoEndrundentabelle: return blanko(v);
+    case Liste::Medaillenspiegel: return medaillenspiegelInhalt(v);
+    case Liste::StartgeldAbrechnung: return startgeldabrechnungInhalt(v, true);
+    default: break;
+    }
+    Dokument d = kopf(v, -1, liste);
+    d.fehler = QStringLiteral("Keine veranstaltungsweite Liste.");
+    return d;
+}
+
+} // namespace tz::druckintern

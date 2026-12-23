@@ -1,0 +1,3553 @@
+#include "demo.h"
+#include "ablaufplanansicht.h"
+#include "digiseite.h"
+#include "druckoptionen.h"
+#include "stichrundendialog.h"
+#include "ajsdialog.h"
+#include <QPlainTextEdit>
+#include "kern/ajs.h"
+#include "exportdialoge.h"
+#include "liveexport.h"
+#include "upload/zugangsdaten.h"
+
+#include "daten/speicher.h"
+#include "druckdialog.h"
+#include "vorschau.h"
+#include "sicherungsdialog.h"
+#include <QJsonObject>
+#include <QAction>
+#include <QLabel>
+#include <QTreeWidget>
+#include "hauptfenster.h"
+#include "kern/regelfassung.h"
+#include "kern/auslosung.h"
+#include "kern/skating.h"
+#include "kern/stammdaten.h"
+#include "kern/equality.h"
+#include "kern/doppelstart.h"
+#include "esv/esv.h"
+#include "kern/stichrunde.h"
+#include "kern/verfahren.h"
+#include "druck/druck.h"
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QDateEdit>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDate>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QTimer>
+#include <QUuid>
+#include <QToolButton>
+#include <QTreeWidget>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QFile>
+#include <QFileInfo>
+#include <QHeaderView>
+#include <QLabel>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QStackedWidget>
+#include <QKeyEvent>
+#include <QKeySequence>
+#include <QShortcut>
+#include <QPixmap>
+#include <QTabWidget>
+#include <QDialog>
+#include <QTemporaryDir>
+#include <QJsonDocument>
+#include <QSettings>
+#include <QTextBrowser>
+
+#include <algorithm>
+#include <functional>
+#include <utility>
+
+namespace tz {
+
+// Mehrplatz Stufe 2a, Rumpf in netzselbsttest.cpp.
+void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe);
+void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // checkinselbsttest.cpp
+void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const QString &bildPfad,
+                        const std::function<void(bool, const QString &)> &pruefe); // designerselbsttest.cpp
+
+Veranstaltung demoVeranstaltung()
+{
+    Veranstaltung v;
+    v.titel = "Herbstpokal Musterstadt 2026";
+    v.datumVon = "2026-12-19";
+    v.datumBis = "2026-12-19";
+    v.turnierstaette = {"Sporthalle am Lindenpark", "Lindenallee 12", "12345", "Musterstadt"};
+    v.veranstalter.name = "TSC Blau-Gold Musterstadt";
+    v.veranstalter.ltv = "LTV Beispiel";
+    v.ausrichter = v.veranstalter;
+    v.startnummernModus = StartnummernModus::Einheitlich;
+    Flaeche flaeche;
+    flaeche.id = 1;
+    flaeche.kuerzel = "A";
+    flaeche.belag = "Parkett";
+    flaeche.laenge = 18;
+    flaeche.breite = 14;
+    flaeche.halle = "Große Halle";
+    v.flaechen.push_back(flaeche);
+
+    const char *const offizielle[][3] = {{"Turnierleiter", "Gerd Sommerfeld", "TSC Rheinufer"},
+                                         {"Beisitzer", "Karin Wendt", "Tanzclub Südstadt"},
+                                         {"Protokoll", "Bernd Ahlers", "TSC Blau-Gold Musterstadt"}};
+    for (int i = 0; i < 3; ++i) {
+        Funktionaer f;
+        f.id = i + 1;
+        f.funktion = offizielle[i][0];
+        f.name = offizielle[i][1];
+        f.verein.name = offizielle[i][2];
+        v.funktionaere.push_back(f);
+    }
+
+    Turnier t;
+    t.id = 1;
+    t.wettbewerbsart = "Einzel";
+    t.turnierform = "OT";
+    t.startgruppe = "Hauptgruppe";
+    t.startklasse = "C";
+    t.turnierart = "Standard";
+    t.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+    t.datum = "2026-12-19";
+    t.uhrzeit = "10:00";
+    t.zulassung = "offen";
+    t.flaecheId = 1;
+    t.rollen.turnierleiterId = 1;
+    t.rollen.beisitzerIds = {2};
+    t.rollen.protokollId = 3;
+
+    // Zentrale Liste: sieben Wertungsrichter, fünf davon in Turnier 1.
+    const char *const wr[][2] = {{"Petra Lindner", "Tanzclub Südstadt"},
+                                 {"Holger Brandt", "TSC Rheinufer"},
+                                 {"Sabine Ostermann", "TC Grün-Weiß Talheim"},
+                                 {"Frank Weidemann", "Tanzsportgemeinschaft Waldrand"},
+                                 {"Ulrike Haas", "Club Tanzkreis Bergdorf"},
+                                 {"Martin Kühl", "TSC Rheinufer"},
+                                 {"Doris Albers", "Tanzclub Südstadt"}};
+    for (int i = 0; i < 7; ++i) {
+        Wertungsrichter w;
+        w.id = i + 1;
+        w.kennung = wrKennung(i);
+        w.name = wr[i][0];
+        w.verein.name = wr[i][1];
+        v.wertungsrichter.push_back(w);
+        if (i < 5)
+            t.wertungsrichterIds.push_back(w.id);
+    }
+
+    const char *const paare[][5] = {
+        {"Lukas", "Berger", "Mia", "Vogt", "TSC Blau-Gold Musterstadt"},
+        {"Jonas", "Keller", "Lea", "Hartmann", "TC Rot-Weiß Beispielhausen"},
+        {"Felix", "Brandner", "Sophie", "Lorenz", "Tanzsportclub Am See"},
+        {"David", "Sommer", "Emma", "Kraus", "TSC Blau-Gold Musterstadt"},
+        {"Tim", "Albrecht", "Hannah", "Peters", "Grün-Gold-Club Nordheim"},
+        {"Paul", "Winter", "Clara", "Engel", "TC Rot-Weiß Beispielhausen"},
+        {"Moritz", "Frank", "Lina", "Schuster", "Tanzsportclub Am See"},
+        {"Niklas", "Roth", "Ida", "Baumann", "Grün-Gold-Club Nordheim"},
+        {"Erik", "Seidel", "Nora", "Fuchs", "TSC Blau-Gold Musterstadt"}};
+    constexpr int kPaare = 9;
+    Runde vorrunde;
+    vorrunde.art = Rundenart::Vorrunde;
+    vorrunde.zuQualifizieren = 6;
+    Runde r;
+    r.art = Rundenart::Endrunde;
+    auto neuerStarter = [&v](const char *const *p) {
+        Starter s;
+        s.id = naechsteId(v.starter);
+        s.partner.vorname = p[0];
+        s.partner.nachname = p[1];
+        s.partnerin.vorname = p[2];
+        s.partnerin.nachname = p[3];
+        s.verein.name = p[4];
+        s.globaleNummer = 10 + s.id;
+        v.starter.push_back(s);
+        return s.id;
+    };
+    for (int i = 0; i < kPaare; ++i) {
+        Meldung m;
+        m.starterId = neuerStarter(paare[i]);
+        m.startnummer = 10 + m.starterId;
+        m.anwesenheit = Anwesenheit::Anwesend;
+        t.meldungen.push_back(m);
+        vorrunde.startnummern.push_back(m.startnummer);
+        if (i < 6)
+            r.startnummern.push_back(m.startnummer);
+    }
+
+    // Vorrunde: jeder Wertungsrichter setzt je Tanz genau 6 Kreuze. Meist für
+    // Nr. 11–16; in einigen Fällen tauscht er eines davon gegen Nr. 17–19.
+    // So kommen Nr. 11–16 mit deutlichem Abstand weiter.
+    vorrunde.wertungen.assign(5, TanzWertungen(kPaare, std::vector<int>(5, 0)));
+    for (int d = 0; d < 5; ++d)
+        for (int w = 0; w < 5; ++w) {
+            auto &tanz = vorrunde.wertungen[static_cast<size_t>(d)];
+            for (int i = 0; i < 6; ++i)
+                tanz[static_cast<size_t>(i)][static_cast<size_t>(w)] = 1;
+            if ((w + d) % 3 == 0) {
+                tanz[static_cast<size_t>((w + 2 * d) % 6)][static_cast<size_t>(w)] = 0;
+                tanz[static_cast<size_t>(6 + (2 * w + d) % 3)][static_cast<size_t>(w)] = 1;
+            }
+        }
+    t.runden.push_back(vorrunde);
+
+    // Zielreihenfolge je Tanz (Index ins Starterfeld). Nr. 12 und 13 kommen
+    // auf dieselbe Summe; Regel 10 gibt Nr. 13 den zweiten Platz.
+    const int ziel[5][6] = {{1, 0, 2, 3, 4, 5},
+                            {0, 2, 1, 3, 4, 5},
+                            {0, 2, 1, 3, 5, 4},
+                            {0, 2, 1, 4, 3, 5},
+                            {0, 3, 4, 1, 2, 5}};
+    // Drei Wertungsrichter je Tanz werten genau so, zwei vertauschen je ein
+    // benachbartes Paar – so gibt es echte Mehrheiten statt Einstimmigkeit.
+    r.wertungen.assign(5, TanzWertungen(6, std::vector<int>(5, 0)));
+    for (int d = 0; d < 5; ++d) {
+        for (int w = 0; w < 5; ++w) {
+            int folge[6];
+            std::copy(std::begin(ziel[d]), std::end(ziel[d]), folge);
+            if (w == d % 5)
+                std::swap(folge[d % 5], folge[d % 5 + 1]);
+            if (w == (d + 2) % 5)
+                std::swap(folge[(d + 3) % 5], folge[(d + 3) % 5 + 1]);
+            for (int platz = 0; platz < 6; ++platz)
+                r.wertungen[static_cast<size_t>(d)][static_cast<size_t>(folge[platz])][static_cast<size_t>(w)] = platz + 1;
+        }
+    }
+    t.runden.push_back(r);
+    v.turniere.push_back(t);
+
+    // Turnier 2: Nr. 11 und 12 starten auch hier (dieselbe Nummer), dazu drei
+    // weitere Paare. Drei Wertungsrichter aus der zentralen Liste, noch keine Runde.
+    Turnier b;
+    b.id = 2;
+    b.wettbewerbsart = "Einzel";
+    b.turnierform = "OT";
+    b.startgruppe = "Hauptgruppe";
+    b.startklasse = "B";
+    b.turnierart = "Standard";
+    b.taenze = t.taenze;
+    b.datum = "2026-12-19";
+    b.uhrzeit = "14:30";
+    b.flaecheId = 1;
+    b.wertungsrichterIds = {1, 6, 7};
+    b.rollen.turnierleiterId = 1;
+    const char *const weitere[][5] = {{"Jan", "Wolff", "Marie", "Kaiser", "TC Rot-Weiß Beispielhausen"},
+                                      {"Ben", "Arnold", "Lotta", "Graf", "Tanzsportclub Am See"},
+                                      {"Max", "Pohl", "Frieda", "Busch", "Grün-Gold-Club Nordheim"}};
+    for (int id : {1, 2}) {
+        Meldung m;
+        m.starterId = id;
+        m.startnummer = 10 + id;
+        b.meldungen.push_back(m);
+    }
+    for (const auto &p : weitere) {
+        Meldung m;
+        m.starterId = neuerStarter(p);
+        m.startnummer = 10 + m.starterId;
+        b.meldungen.push_back(m);
+    }
+    v.turniere.push_back(b);
+    return v;
+}
+
+namespace {
+
+int fehlerzahl = 0;
+
+void pruefe(bool ok, const QString &was)
+{
+    if (ok) {
+        qInfo("  ok      %s", qPrintable(was));
+    } else {
+        ++fehlerzahl;
+        qWarning("  FEHLER  %s", qPrintable(was));
+    }
+}
+
+void warte()
+{
+    for (int i = 0; i < 5; ++i)
+        QApplication::processEvents();
+}
+
+// Vergleicht die angezeigte Ergebnistabelle mit einer eigenen Auswertung.
+bool vergleiche(const ErgebnisTabelle *tab, const Turnier &t, const Endergebnis &e)
+{
+    const Runde *r = endrunde(t);
+    const int n = static_cast<int>(r->startnummern.size());
+    const int nt = static_cast<int>(effektiveTaenze(t, *r).size());
+    if (tab->rowCount() != n || tab->columnCount() != 6 + nt) // … Summe, Regel, Geschl. (C 16.2.2)
+        return false;
+    double vorher = 0;
+    for (int z = 0; z < n; ++z) {
+        const int nr = tab->item(z, 1)->text().toInt();
+        const auto it = std::find(r->startnummern.begin(), r->startnummern.end(), nr);
+        if (it == r->startnummern.end())
+            return false;
+        const size_t i = static_cast<size_t>(it - r->startnummern.begin());
+        const Endplatz &p = e.plaetze[i];
+        const int gleich = static_cast<int>(std::count_if(e.plaetze.begin(), e.plaetze.end(),
+                                                          [&](const Endplatz &o) { return o.platz == p.platz; }));
+        if (p.platz < vorher || tab->item(z, 0)->text() != platzText(p.platz, gleich)
+            || tab->item(z, 3 + nt)->text() != zahlText(p.summe)
+            || !tab->item(z, 4 + nt)->text().startsWith(QString::number(p.regel)))
+            return false;
+        for (int d = 0; d < nt; ++d)
+            if (tab->item(z, 3 + d)->text() != zahlText(e.tanzplaetze[static_cast<size_t>(d)][i]))
+                return false;
+        // C 16.2.2: schlechtere, nicht gleiche Plätze der Endrunde (ohne Disqualifikation)
+        const int schlechter = static_cast<int>(
+            std::count_if(e.plaetze.begin(), e.plaetze.end(), [&](const Endplatz &o) { return o.platz > p.platz; }));
+        const int vorrunden = static_cast<int>(gesamtergebnisImTurnier(t).zeilen.size()) - n;
+        if (tab->item(z, 5 + nt)->text() != QString::number(schlechter + vorrunden))
+            return false;
+        vorher = p.platz;
+    }
+    return true;
+}
+
+void taste(QWidget *w, int ziffer)
+{
+    QKeyEvent druck(QEvent::KeyPress, Qt::Key_0 + ziffer, Qt::NoModifier, QString::number(ziffer));
+    QApplication::sendEvent(w, &druck);
+}
+
+void foto(Hauptfenster &f, const QString &pfad)
+{
+    warte();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete); // ersetzte Zellen-Widgets
+    warte();
+    const bool ok = f.grab().save(pfad);
+    pruefe(ok, QStringLiteral("Bildschirmfoto %1").arg(pfad));
+}
+
+void tasteCode(QWidget *w, int key, const QString &text = QString(), Qt::KeyboardModifiers mod = Qt::NoModifier)
+{
+    QKeyEvent druck(QEvent::KeyPress, key, mod, text);
+    QApplication::sendEvent(w, &druck);
+}
+
+// Equality-Paar (TSO 2027 Anhang 8, Paket 1): im Starterformular kennzeichnen,
+// Hinweis in einer Landesmeisterschaft (keine Sperre), Kennzeichen und Legende
+// in der Startliste (nur Dokument/Vorschau, kein Druck), Speichern/Laden.
+void equalityTest(Hauptfenster &f, const QString &verzeichnis)
+{
+    const Veranstaltung vorher = f.veranstaltung();
+    Veranstaltung v = vorher;
+    v.regelwerk.tso = "2027";
+    v.datumVon = v.datumBis = "2027-03-06";
+    for (Turnier &t : v.turniere) {
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "OT";
+        t.startgruppe = "Hauptgruppe";
+        t.datum = "2027-03-06";
+    }
+    v.turniere.at(1).turnierform = "LM";
+    f.setzeVeranstaltung(v);
+    StarterSeite *ss = f.starterSeite();
+    f.zeigeSeite(Seitenart::Starter);
+    warte();
+    ss->waehleStarter(1);
+    ss->equality()->setChecked(true);
+    warte();
+    const Starter *s = findeStarter(f.veranstaltung(), 1);
+    pruefe(s && istEquality(*s), QStringLiteral("Equality: Kennzeichen im Starterformular gesetzt"));
+    const QString hinweis = ss->zulassungHinweis()->text();
+    pruefe(!ss->zulassungHinweis()->isHidden() && hinweis.contains(QStringLiteral("nicht startberechtigt"))
+               && hinweis.contains(QStringLiteral("TSO")) && hinweis.contains(QStringLiteral("Mindestalter"))
+               && meldungVon(f.veranstaltung().turniere[1], 1) != nullptr,
+           QStringLiteral("Equality: Hinweis zur Landesmeisterschaft beim Melden, Meldung bleibt (keine Sperre): %1")
+               .arg(hinweis));
+    const Equalitystatus ot = equalityImTurnier(f.veranstaltung(), f.veranstaltung().turniere[0]);
+    const Equalitystatus lm = equalityImTurnier(f.veranstaltung(), f.veranstaltung().turniere[1]);
+    pruefe(ot.zulassung == Equalityzulassung::Ja && lm.zulassung == Equalityzulassung::Nein,
+           QStringLiteral("Equality: Offenes Turnier zugelassen, Landesmeisterschaft nicht (%1 / %2)")
+               .arg(QString::fromStdString(ot.zeile()), QString::fromStdString(lm.zeile())));
+    // Startliste als Dokument (Vorschau), deutsch und englisch.
+    Druckauftrag a{Liste::Startliste, 0};
+    const Dokument de = erzeuge(f.veranstaltung(), a);
+    a.sprache = DruckSprache::Englisch;
+    const Dokument en = erzeuge(f.veranstaltung(), a);
+    auto alles = [](const Dokument &d) {
+        QStringList l;
+        for (const Abschnitt &ab : d.abschnitte) {
+            l << ab.hinweise;
+            for (const Zeile &z : ab.zeilen)
+                l << z.zellen;
+        }
+        return l.join(u'\n');
+    };
+    pruefe(alles(de).contains(QStringLiteral(" (Equality)")) && alles(de).contains(QStringLiteral("ohne Aufstiegswertung"))
+               && alles(en).contains(QStringLiteral("no promotion")) && !alles(en).contains(QStringLiteral("Aufstieg")),
+           QStringLiteral("Equality: Kennzeichen und Legende in der Startliste (de/en)"));
+    const QString pfad = QDir(verzeichnis).filePath(QStringLiteral("equality.json"));
+    Veranstaltung geladen;
+    QString fehler;
+    const bool rund = speichere(f.veranstaltung(), pfad, &fehler) && lade(pfad, geladen, &fehler);
+    const Starter *g = rund ? findeStarter(geladen, 1) : nullptr;
+    const Starter *r = rund ? findeStarter(geladen, 2) : nullptr;
+    pruefe(g && istEquality(*g) && r && !istEquality(*r),
+           QStringLiteral("Equality: Kennzeichen übersteht Speichern/Laden %1").arg(fehler));
+    f.setzeVeranstaltung(vorher);
+}
+
+// Doppelstart (TSO F I 5.3, Paket 1): Jun II im Jugend-Turnier zulässig, Kin I
+// unzulässig (Hinweis im Starterformular, keine Sperre), Kennzeichen in der
+// Starterliste, Ist-Einstufung laut Startbuch im ESV-Export.
+void doppelstartTest(Hauptfenster &f)
+{
+    const Veranstaltung vorher = f.veranstaltung();
+    Veranstaltung v = vorher;
+    v.regelwerk.tso = "2027";
+    for (Turnier &t : v.turniere) {
+        t.wettbewerbsart = "Einzel";
+        t.turnierart = "Standard";
+        t.startgruppe = "Jug.";
+        t.startklasse = "B";
+    }
+    Startbuchstand jun;
+    jun.turnierart = "Standard";
+    jun.startgruppe = "Jun. II";
+    jun.startklasse = "B";
+    Startbuchstand kin = jun;
+    kin.startgruppe = "Kin. I";
+    findeStarter(v, 1)->startbuch = {jun};
+    findeStarter(v, 2)->startbuch = {kin};
+    f.setzeVeranstaltung(v);
+    StarterSeite *ss = f.starterSeite();
+    f.zeigeSeite(Seitenart::Starter);
+    warte();
+    ss->waehleStarter(1);
+    warte();
+    const QString h1 = ss->zulassungHinweis()->text();
+    ss->waehleStarter(2);
+    warte();
+    const QString h2 = ss->zulassungHinweis()->text();
+    pruefe(h1.contains(QStringLiteral("Doppelstart Jun II → Jugend zulässig (TSO F I 5.3.1)"))
+               && h2.contains(QStringLiteral("Doppelstart Kin I → Jugend nicht zulässig"))
+               && meldungVon(f.veranstaltung().turniere[0], 2) != nullptr,
+           QStringLiteral("Doppelstart: zulässig/unzulässig als Hinweis beim Melden, Meldung bleibt: %1 / %2").arg(h1, h2));
+    bool kennzeichen = false;
+    for (int z = 0; z < ss->liste()->rowCount(); ++z)
+        kennzeichen = kennzeichen || ss->liste()->item(z, 1)->text().contains(QStringLiteral("(Doppelstart)"));
+    pruefe(kennzeichen, QStringLiteral("Doppelstart: Kennzeichen in der Starterliste"));
+    const int nr = meldungVon(f.veranstaltung().turniere[0], 1)->startnummer;
+    esv::Optionen o;
+    const auto d = esv::erzeugeErgebnis(f.veranstaltung(), 0, o);
+    QString gruppe;
+    for (const QJsonValue &s : d.dokument.object().value(QStringLiteral("starter")).toArray())
+        if (s.toObject().value(QStringLiteral("startNr")).toInt() == nr)
+            gruppe = s.toObject().value(QStringLiteral("startgruppe")).toString();
+    pruefe(gruppe == QStringLiteral("JunII"), QStringLiteral("Doppelstart: ESV-Startgruppe = Einstufung laut Startbuch (%1)").arg(gruppe));
+    f.setzeVeranstaltung(vorher);
+}
+
+// Kombiniertes Turnier (TSO F I 6.1/6.2, 7.1.10): im Schritt „Prüfung“ zwei
+// Turniere verknüpfen, Genehmigung als Blocker, Partner gesperrt, Vermerk im
+// Turnierbericht, Lösen gibt die Meldungen zurück.
+void kombiniertTest(Hauptfenster &f)
+{
+    const Veranstaltung vorher = f.veranstaltung();
+    Veranstaltung v = vorher;
+    v.regelwerk.tso = "2027";
+    for (Turnier &t : v.turniere) {
+        t.wettbewerbsart = "Einzel";
+        t.turnierart = "Standard";
+        t.startklasse = "B";
+        t.runden.clear();
+        t.stichrunden.clear();
+        t.ablauf = {};
+    }
+    v.turniere[0].startgruppe = "Jug.";
+    v.turniere[1].startgruppe = "Jun. II";
+    v.turniere[0].turnierNummer = "5101";
+    v.turniere[1].turnierNummer = "5102";
+    // Ein Paar je Turnier (dasselbe Paar in beiden verhindert die Kombination).
+    auto &m1 = v.turniere[1].meldungen;
+    m1.erase(std::remove_if(m1.begin(), m1.end(),
+                            [&](const Meldung &m) {
+                                for (const Meldung &x : v.turniere[0].meldungen)
+                                    if (x.starterId == m.starterId || x.startnummer == m.startnummer)
+                                        return true;
+                                return false;
+                            }),
+             m1.end());
+    const std::size_t n0 = v.turniere[0].meldungen.size(), n1 = m1.size();
+    f.setzeVeranstaltung(v);
+    TurnierFenster *tf = f.oeffneTurnierfenster(0);
+    AblaufSeite *a = tf->ablauf();
+    a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+    QStringList meldungen;
+    a->setzeMeldung([&](const QString &, const QString &text) { meldungen << text; });
+    tf->reiter()->setCurrentWidget(a);
+    warte();
+    const int idx = a->kombiPartner()->findData(f.veranstaltung().turniere[1].id);
+    a->kombiPartner()->setCurrentIndex(idx);
+    a->kombiKnopf()->click();
+    warte();
+    const Turnier &t0 = f.veranstaltung().turniere[0];
+    const Turnier &t1 = f.veranstaltung().turniere[1];
+    pruefe(idx > 0 && t0.kombination.gesetzt() && t0.meldungen.size() == n0 + n1 && t1.meldungen.empty()
+               && t0.meldungen.back().ursprungTurnierId == t1.id,
+           QStringLiteral("Kombiniertes Turnier: über „Kombinieren“ verknüpft, Meldungen des Partners übernommen (%1+%2 → %3) %4")
+               .arg(n0).arg(n1).arg(t0.meldungen.size()).arg(meldungen.join(QStringLiteral(" | "))));
+    const bool gesperrt = !a->weiter() && a->sperrgrund()->toolTip().contains(QStringLiteral("6.2.7"));
+    pruefe(gesperrt, QStringLiteral("Kombiniertes Turnier: Start gesperrt, bis die Genehmigung eingetragen ist (TSO F I 6.2.7): %1")
+                         .arg(a->sperrgrund()->toolTip()));
+    a->kombiGenehmigtVon()->setText(QStringLiteral("LTV-Sportwart"));
+    a->kombiGenehmigtAm()->setText(QStringLiteral("13.03.2027"));
+    a->kombiKnopf()->click();
+    warte();
+    const QString text = a->kombiText()->text();
+    pruefe(f.veranstaltung().turniere[0].kombination.genehmigtVon == "LTV-Sportwart"
+               && !a->sperrgrund()->toolTip().contains(QStringLiteral("6.2.7")) && text.contains(QStringLiteral("zulässig"))
+               && text.contains(QStringLiteral("TSO F I 6.2.4")),
+           QStringLiteral("Kombiniertes Turnier: Genehmigung gespeichert, Prüfung „zulässig“ mit Fundstelle: %1").arg(text.left(200)));
+    Druckauftrag bericht;
+    bericht.liste = Liste::Turnierbericht;
+    bericht.turnierIndex = 0;
+    const Dokument d = erzeuge(f.veranstaltung(), bericht);
+    bool vermerk = false;
+    for (const Abschnitt &ab : d.abschnitte)
+        for (const QString &z : ab.kopfzeilen)
+            vermerk = vermerk || (z.contains(QStringLiteral("Kombiniertes Turnier")) && z.contains(QStringLiteral("LTV-Sportwart")));
+    pruefe(vermerk || !d.fehler.isEmpty(),
+           QStringLiteral("Kombiniertes Turnier: Vermerk der Genehmigung im Turnierbericht %1").arg(d.fehler));
+    // Partner: eigene Ablaufseite zeigt die Verknüpfung, „Weiter“ gesperrt.
+    TurnierFenster *tp = f.oeffneTurnierfenster(1);
+    AblaufSeite *p = tp->ablauf();
+    p->setzeMeldung([](const QString &, const QString &) {});
+    tp->reiter()->setCurrentWidget(p);
+    warte();
+    pruefe(!p->weiter() && !p->kombiPartner()->isEnabled() && !p->kombiKnopf()->isVisible()
+               && p->kombiText()->text().contains(QStringLiteral("kombiniert"), Qt::CaseInsensitive),
+           QStringLiteral("Kombiniertes Turnier: Partnerturnier zeigt die Verknüpfung, Ablauf dort gesperrt: %1")
+               .arg(p->kombiText()->text().left(160)));
+    f.schliesseTurnierfenster();
+    tf = f.oeffneTurnierfenster(0);
+    a = tf->ablauf();
+    a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+    a->setzeMeldung([](const QString &, const QString &) {});
+    tf->reiter()->setCurrentWidget(a);
+    warte();
+    a->kombiLoesenKnopf()->click();
+    warte();
+    pruefe(!f.veranstaltung().turniere[0].kombination.gesetzt() && f.veranstaltung().turniere[0].meldungen.size() == n0
+               && f.veranstaltung().turniere[1].meldungen.size() == n1,
+           QStringLiteral("Kombiniertes Turnier: „Kombination lösen“ gibt die Meldungen zurück"));
+    f.schliesseTurnierfenster();
+    f.setzeVeranstaltung(vorher);
+}
+
+// Zentrale Listen: Paar in zwei Turnieren, Startnummern in beiden Modi,
+// Wertungsrichter ankreuzen und Zuteilung kopieren, Speichern/Laden v2.
+void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &verzeichnis)
+{
+    f.setzeVeranstaltung(demo);
+    const Veranstaltung &v = f.veranstaltung();
+    const Turnier &a = v.turniere.at(0);
+    const Turnier &b = v.turniere.at(1);
+
+    // Paar in zwei Turnieren: ein Eintrag, zwei Meldungen, dieselbe Nummer.
+    const Meldung *ma = meldungVon(a, 1);
+    const Meldung *mb = meldungVon(b, 1);
+    pruefe(v.starter.size() == 12 && ma && mb && ma->startnummer == 11 && mb->startnummer == 11
+               && meldungVon(a, 2) && meldungVon(b, 2),
+           QStringLiteral("Demo: Paare Nr. 11 und 12 starten in beiden Turnieren mit derselben Nummer"));
+    StarterSeite *ss = f.starterSeite();
+    f.zeigeSeite(Seitenart::Starter);
+    warte();
+    ss->waehleStarter(1);
+    int angekreuzt = 0;
+    for (int i = 0; i < ss->teilnahme()->count(); ++i)
+        angekreuzt += ss->teilnahme()->item(i)->checkState() == Qt::Checked ? 1 : 0;
+    pruefe(ss->liste()->rowCount() == 12 && ss->teilnahme()->count() == 2 && angekreuzt == 2,
+           QStringLiteral("Starterliste: 12 Starter, Nr. 11 in beiden Turnieren angekreuzt"));
+    ss->suche()->setText(QStringLiteral("Wolff"));
+    int sichtbar = 0;
+    for (int z = 0; z < ss->liste()->rowCount(); ++z)
+        sichtbar += ss->liste()->isRowHidden(z) ? 0 : 1;
+    pruefe(sichtbar == 1, QStringLiteral("Suche „Wolff“ findet genau einen Starter"));
+    ss->suche()->clear();
+
+    // Einheitlich: neuer Starter, in Turnier 2 angekreuzt → nächste freie Nummer der
+    // Veranstaltung (23); in Turnier 1 angekreuzt → dieselbe Nummer.
+    const int neu = ss->neuerStarter();
+    ss->teilnahme()->item(1)->setCheckState(Qt::Checked);
+    ss->teilnahme()->item(0)->setCheckState(Qt::Checked);
+    const Meldung *n1 = meldungVon(v.turniere[0], neu);
+    const Meldung *n2 = meldungVon(v.turniere[1], neu);
+    pruefe(n1 && n2 && n2->startnummer == 23 && n1->startnummer == 23 && findeStarter(v, neu)->globaleNummer == 23,
+           QStringLiteral("Startnummern einheitlich: neuer Starter bekommt in beiden Turnieren Nr. 23"));
+    ss->teilnahme()->item(0)->setCheckState(Qt::Unchecked);
+    pruefe(!meldungVon(v.turniere[0], neu) && meldungVon(v.turniere[1], neu),
+           QStringLiteral("Teilnahme zurückgenommen: nur noch in Turnier 2 gemeldet"));
+
+    // Vorhandenen Starter über die Startliste melden; neuen Starter dort anlegen.
+    f.zeigeSeite(Seitenart::Startliste, 1);
+    warte();
+    StartlisteSeite *sl = f.startlisteSeite();
+    const int vorher = static_cast<int>(v.turniere[1].meldungen.size());
+    sl->meldeStarter(3); // Nr. 13 aus Turnier 1
+    pruefe(meldungVon(v.turniere[1], 3) && meldungVon(v.turniere[1], 3)->startnummer == 13
+               && sl->tabelle()->rowCount() == vorher + 1,
+           QStringLiteral("Startliste: vorhandenen Starter gewählt, Nummer 13 übernommen"));
+    const int z = sl->neuerStarter();
+    pruefe(z == vorher + 1 && v.starter.size() == 14 && v.turniere[1].meldungen.back().startnummer == 24,
+           QStringLiteral("Startliste: neuer Starter landet in der zentralen Liste (Nr. 24)"));
+
+    // Je Turnier: Nummern zählen im Turnier weiter.
+    Veranstaltung jeTurnier = v;
+    jeTurnier.startnummernModus = StartnummernModus::JeTurnier;
+    f.setzeVeranstaltung(jeTurnier);
+    f.zeigeSeite(Seitenart::Startliste, 0);
+    warte();
+    f.startlisteSeite()->neuerStarter();
+    const Turnier &ja = f.veranstaltung().turniere[0];
+    pruefe(ja.meldungen.back().startnummer == 20 && f.veranstaltung().starter.back().globaleNummer == 0,
+           QStringLiteral("Startnummern je Turnier: neuer Starter in Turnier 1 bekommt Nr. 20 (19 + 1)"));
+    f.zeigeSeite(Seitenart::Startliste, 1);
+    warte();
+    f.startlisteSeite()->meldeStarter(f.veranstaltung().starter.back().id);
+    pruefe(f.veranstaltung().turniere[1].meldungen.back().startnummer == 25,
+           QStringLiteral("Startnummern je Turnier: derselbe Starter in Turnier 2 bekommt dort Nr. 25"));
+
+    // Modus umschalten über die Veranstaltungsseite: je Turnier und zurück.
+    f.setzeVeranstaltung(demo);
+    f.zeigeSeite(Seitenart::Veranstaltung);
+    warte();
+    f.veranstaltungSeite()->modusGewaehlt(static_cast<int>(StartnummernModus::JeTurnier));
+    const bool je = f.veranstaltung().startnummernModus == StartnummernModus::JeTurnier;
+    Veranstaltung ohneGlobal = f.veranstaltung();
+    for (Starter &s : ohneGlobal.starter)
+        s.globaleNummer = 0;
+    f.setzeVeranstaltung(ohneGlobal);
+    f.zeigeSeite(Seitenart::Veranstaltung);
+    warte();
+    f.veranstaltungSeite()->modusGewaehlt(static_cast<int>(StartnummernModus::Einheitlich));
+    pruefe(je && f.veranstaltung().startnummernModus == StartnummernModus::Einheitlich
+               && findeStarter(f.veranstaltung(), 1)->globaleNummer == 11
+               && findeStarter(f.veranstaltung(), 12)->globaleNummer == 22,
+           QStringLiteral("Startnummern-Modus: je Turnier und zurück zu einheitlich übernimmt die Nummern"));
+
+    // Wertungsrichter: ankreuzen und Zuteilung kopieren.
+    f.setzeVeranstaltung(demo);
+    f.zeigeSeite(Seitenart::Turnier, 1);
+    warte();
+    TurnierSeite *ts = f.turnierSeite();
+    ts->reiter()->setCurrentIndex(1);
+    QTableWidget *wrTab = ts->wertungsrichterTabelle();
+    pruefe(wrTab->rowCount() == 7, QStringLiteral("Turnier 2: alle 7 Wertungsrichter der Veranstaltung zur Auswahl"));
+    wrTab->item(1, 0)->setCheckState(Qt::Checked); // B dazu
+    pruefe(f.veranstaltung().turniere[1].wertungsrichterIds == (std::vector<int>{1, 2, 6, 7}),
+           QStringLiteral("Wertungsrichter B angekreuzt: Zuteilung A, B, F, G"));
+    f.zeigeSeite(Seitenart::Turnier, 0);
+    warte();
+    ts->kopiereZuteilung({1});
+    pruefe(f.veranstaltung().turniere[1].wertungsrichterIds == f.veranstaltung().turniere[0].wertungsrichterIds,
+           QStringLiteral("Zuteilung von Turnier 1 in Turnier 2 kopiert"));
+
+    // Speichern/Laden im Format 2 mit allen Listen.
+    const QString pfad = QDir(verzeichnis).filePath(QStringLiteral("stammdaten.json"));
+    Veranstaltung geladen;
+    QString fehler;
+    const bool rund = speichere(f.veranstaltung(), pfad, &fehler) && lade(pfad, geladen, &fehler);
+    pruefe(rund && nachJson(geladen) == nachJson(f.veranstaltung()) && nachJson(geladen)["format"].toInt() == kFormatVersion
+               && geladen.starter.size() == 12 && geladen.wertungsrichter.size() == 7
+               && geladen.funktionaere.size() == 3 && geladen.flaechen.size() == 1
+               && geladen.turniere[1].meldungen.size() == 5 && geladen.turniere[0].rollen.turnierleiterId == 1,
+           QStringLiteral("Speichern/Laden Format 2: Starter, Wertungsrichter, Offizielle, Flächen, Meldungen, "
+                          "Rollen %1")
+               .arg(fehler));
+    f.setzeVeranstaltung(demo);
+}
+
+
+void warteMs(int ms)
+{
+    QEventLoop schleife;
+    QTimer::singleShot(ms, &schleife, &QEventLoop::quit);
+    schleife.exec();
+}
+
+// Großveranstaltung für Navigation und Übersichten: die zwei Demo-Turniere und
+// 85 erzeugte (zusammen 87), drei Flächen, zwei WR-Panels.
+Veranstaltung grossVeranstaltung()
+{
+    Veranstaltung v = demoVeranstaltung();
+    v.titel = "Großes Turnierwochenende Musterstadt";
+    v.datumBis = "2026-12-20";
+    v.flaechen.push_back({2, "B", "Parkett", 16, 12, "Große Halle"});
+    v.flaechen.push_back({3, "C", "Kunststoff", 14, 10, "Kleine Halle"});
+    v.panels.push_back({1, "Panel Samstag", {1, 2, 3, 4, 5}});
+    v.panels.push_back({2, "Panel Sonntag", {3, 4, 5, 6, 7}});
+    const char *const gruppen[] = {"Kin.", "Jun. I", "Jun. II", "Jug.", "Hgr.", "Hgr. II", "Sen. I", "Sen. II", "Sen. III"};
+    const char *const klassen[] = {"D", "C", "B", "A", "S"};
+    const char *const arten[] = {"Standard", "Latein"};
+    const Turnier vorlage = v.turniere[1];
+    for (int i = 0; static_cast<int>(v.turniere.size()) < 87; ++i) {
+        Turnier t = vorlage;
+        t.id = static_cast<int>(v.turniere.size()) + 1;
+        t.titel.clear();
+        t.meldungen.clear();
+        t.startgruppe = gruppen[i % 9];
+        t.startklasse = klassen[(i / 9) % 5];
+        t.turnierart = arten[(i / 45) % 2];
+        const int tag = i < 43 ? 0 : 1;
+        const int platz = i % 43;
+        t.datum = tag == 0 ? "2026-12-19" : "2026-12-20";
+        const int minuten = 9 * 60 + (platz / 3) * 40;
+        t.uhrzeit = QStringLiteral("%1:%2").arg(minuten / 60, 2, 10, QLatin1Char('0')).arg(minuten % 60, 2, 10, QLatin1Char('0')).toStdString();
+        t.flaecheId = 1 + platz % 3;
+        t.kuerzel = QStringLiteral("T%1").arg(t.id, 2, 10, QLatin1Char('0')).toStdString();
+        t.turnierNummer = std::to_string(52000 + t.id);
+        v.turniere.push_back(t);
+    }
+    return v;
+}
+
+// Veranstaltungsordner (in einem temporären Ordner): neu anlegen, Liste,
+// automatisch speichern über die Seiten, Turniere duplizieren/umsortieren,
+// Flächen, Panels, Wechsel und Wiederöffnen, Duplizieren der Veranstaltung,
+// Speicherfehler.
+void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fotoVon)
+{
+    auto anzahlTurniereInNavigation = [](QTreeWidget *nav) {
+        int n = 0;
+        for (int i = 0; i < nav->topLevelItemCount(); ++i)
+            n += nav->topLevelItem(i)->childCount();
+        return n;
+    };
+    auto findeTurnierInNavigation = [](QTreeWidget *nav, const QString &text) -> QTreeWidgetItem * {
+        for (int i = 0; i < nav->topLevelItemCount(); ++i)
+            for (int j = 0; j < nav->topLevelItem(i)->childCount(); ++j)
+                if (nav->topLevelItem(i)->child(j)->text(0) == text)
+                    return nav->topLevelItem(i)->child(j);
+        return nullptr;
+    };
+    QTemporaryDir tmp;
+    const QString ordner = QDir(tmp.path()).filePath(QStringLiteral("Veranstaltungen")); // noch nicht vorhanden
+    f.setzeVeranstaltungsordner(ordner, false);
+    f.schliesseDatei(); // Demo-Stand ohne Datei verwerfen, sonst fragt der Wechsel nach
+    pruefe(f.zeigeAuswahl() && f.zeigtAuswahl() && f.auswahlSeite()->eintraege().isEmpty(),
+           QStringLiteral("Auswahl: leerer Veranstaltungsordner, Auswahl wird gezeigt"));
+    AuswahlSeite *a = f.auswahlSeite();
+    QString fehler;
+    const QString pfad = a->neueVeranstaltung(QStringLiteral("Frühjahrspokal 2027"), QStringLiteral("2027-03-20"),
+                                              QStringLiteral("Musterstadt"), &fehler);
+    const QString zweite = a->neueVeranstaltung(QStringLiteral("Herbstball"), QStringLiteral("2026-10-03"),
+                                                QStringLiteral("Probedorf"), &fehler);
+    const auto &e = a->eintraege();
+    pruefe(!pfad.isEmpty() && QFileInfo::exists(pfad) && QFileInfo(pfad).absolutePath() == QDir(ordner).absolutePath()
+               && e.size() == 2 && e[0].pfad == pfad && e[0].titel == QStringLiteral("Frühjahrspokal 2027")
+               && e[0].ort == QStringLiteral("Musterstadt") && e[0].turniere == 0 && e[1].pfad == zweite
+               && a->tabelle()->rowCount() == 2,
+           QStringLiteral("Neue Veranstaltung angelegt (%1), erscheint in der Liste, neueste zuerst %2")
+               .arg(QFileInfo(pfad).fileName(), fehler));
+
+    // Regelwerksfassung (ADR 2026-12-19): Datum bestimmt die Vorgabe beim Anlegen.
+    {
+        Veranstaltung a27, a26;
+        pruefe(lade(pfad, a27) && lade(zweite, a26) && a27.regelwerk.tso == "2027" && a26.regelwerk.tso == "2026"
+                   && a26.regelwerk.wdsf == "2026" && a27.regelwerk.wdsf == "2027",
+               QStringLiteral("Regelwerk: Anlegen mit Datum 2027 → TSO/WDSF 2027, mit Datum 2026 → TSO/WDSF 2026"));
+        // Datum über die Fassungsgrenze: Rückfrage; abgelehnt bleibt die Fassung, bestätigt wechselt sie.
+        // Gefragt wird nur je Verband mit Turnieren (Schritt 8): der Herbstball
+        // bekommt ein DTV-Turnier, kein WDSF-Turnier – WDSF folgt still dem Datum.
+        {
+            Turnier dtv;
+            dtv.id = 1;
+            dtv.datum = "2026-10-03";
+            a26.turniere.push_back(dtv);
+            pruefe(speichere(a26, zweite, &fehler), QStringLiteral("Herbstball mit DTV-Turnier gespeichert %1").arg(fehler));
+        }
+        pruefe(f.oeffneVeranstaltungsdatei(zweite, &fehler), QStringLiteral("Herbstball geöffnet %1").arg(fehler));
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        warte();
+        auto *vs = f.veranstaltungSeite();
+        int fragen = 0;
+        bool antwort = false;
+        vs->setzeRueckfrage([&](const QString &, const QString &) {
+            ++fragen;
+            return antwort;
+        });
+        // TSO und WDSF wechseln beide zum 01.01.2027: Rückfrage nur für die TSO
+        // (DTV-Turnier vorhanden); WDSF ohne WDSF-Turnier wechselt still mit.
+        vs->vonFeld()->setDate(QDate(2027, 1, 15));
+        const bool abgelehnt = fragen == 1 && f.veranstaltung().regelwerk.tso == "2026"
+                               && f.veranstaltung().regelwerk.wdsf == "2027"
+                               && f.veranstaltung().datumVon == "2027-01-15";
+        vs->vonFeld()->setDate(QDate(2026, 10, 3));
+        const bool zurueck = fragen == 1 && f.veranstaltung().regelwerk.wdsf == "2026"; // TSO schon 2026: keine Frage
+        antwort = true;
+        vs->vonFeld()->setDate(QDate(2027, 2, 1));
+        const bool bestaetigt = f.veranstaltung().regelwerk.tso == "2027" && f.veranstaltung().regelwerk.wdsf == "2027";
+        vs->vonFeld()->setDate(QDate(2027, 2, 2));
+        const int nachInnen = fragen;
+        pruefe(abgelehnt && zurueck && bestaetigt && nachInnen == 2
+                   && vs->tsoWahl()->currentData().toString() == QStringLiteral("2027")
+                   && vs->wdsfWahl()->currentData().toString() == QStringLiteral("2027") && f.regelwerk().fassung == "2027",
+               QStringLiteral("Regelwerk: Datumswechsel über die Fassungsgrenze fragt nur je Verband mit Turnieren nach "
+                              "(%1 Rückfragen, nur TSO), abgelehnt bleibt TSO 2026, WDSF folgt still, bestätigt TSO 2027")
+                   .arg(fragen));
+        // Von Hand zurückstellen (keine gewerteten Runden: ohne Warnung).
+        vs->tsoWahl()->setCurrentIndex(vs->tsoWahl()->findData(QStringLiteral("2026")));
+        vs->fassungGewaehlt();
+        pruefe(f.veranstaltung().regelwerk.tso == "2026" && f.regelwerk().fassung == "2026" && fragen == nachInnen,
+               QStringLiteral("Regelwerk: Fassung von Hand auf TSO 2026 gestellt, Regeldaten 2026 aktiv"));
+
+        // Eigenes Regelwerk (ADR „Regelwerk als Daten“): mitgelieferte Fassung als
+        // Kopie exportieren, ändern, einspielen, an der Veranstaltung wählen.
+        // Der Benutzerordner ist im Selbsttest ein temporärer (main.cpp).
+        QString meldung;
+        vs->setzeMeldung([&](const QString &, const QString &text) { meldung = text; });
+        vs->tsoWahl()->setCurrentIndex(vs->tsoWahl()->findData(QStringLiteral("2027")));
+        const QString kopie = QDir(tmp.path()).filePath(QStringLiteral("tso-2027-kopie.json"));
+        const bool exportiert = vs->exportiereRegelwerk(kopie);
+        QFile k(kopie);
+        QJsonObject o;
+        if (exportiert && k.open(QIODevice::ReadOnly))
+            o = QJsonDocument::fromJson(k.readAll()).object();
+        k.close();
+        const bool ueberdecktAbgelehnt = !vs->spieleRegelwerkEin(kopie) && meldung.contains(QStringLiteral("mitgelieferten"));
+        o[QStringLiteral("fassung")] = QStringLiteral("2027-selbsttest");
+        o[QStringLiteral("anzeigename")] = QStringLiteral("Selbsttestliga");
+        o[QStringLiteral("basiertAuf")] = QStringLiteral("2027");
+        QFile e(kopie);
+        if (e.open(QIODevice::WriteOnly))
+            e.write(QJsonDocument(o).toJson());
+        e.close();
+        const bool eingespielt = vs->spieleRegelwerkEin(kopie);
+        const int index = vs->tsoWahl()->findData(QStringLiteral("2027-selbsttest"));
+        vs->tsoWahl()->setCurrentIndex(index);
+        vs->fassungGewaehlt();
+        const Turnier probe;
+        const std::string vermerk = regelwerkVermerk(f.veranstaltung(), probe);
+        pruefe(exportiert && ueberdecktAbgelehnt && eingespielt && index >= 0
+                   && f.veranstaltung().regelwerk.tso == "2027-selbsttest" && f.regelwerk().fassung == "2027-selbsttest"
+                   && vermerk == "nach angepasstem Regelwerk Selbsttestliga (Basis TSO 2027)"
+                   && vs->fassungInfo()->text().contains(QStringLiteral("angepasstem Regelwerk")),
+               QStringLiteral("Regelwerk: exportiert, Überdecken abgelehnt, eigene Fassung eingespielt und gewählt, "
+                              "Kennzeichnung „%1“")
+                   .arg(QString::fromStdString(vermerk)));
+        vs->tsoWahl()->setCurrentIndex(vs->tsoWahl()->findData(QStringLiteral("2026")));
+        vs->fassungGewaehlt();
+        vs->setzeMeldung({});
+        vs->setzeRueckfrage({});
+
+        // Rückfrage beim Öffnen (Schritt 0) als Vermerk im Turnierbericht
+        // (Schritt 8): gespeicherter Stand der TSO 2026 mit anderer
+        // Rechengrundlage, „beim gespeicherten Stand bleiben“.
+        QFile hf(zweite);
+        QJsonObject ho;
+        if (hf.open(QIODevice::ReadOnly))
+            ho = QJsonDocument::fromJson(hf.readAll()).object();
+        hf.close();
+        QFile rf(QStringLiteral(":/regelwerk/dtv-tso-2026.json"));
+        QJsonObject tso26;
+        if (rf.open(QIODevice::ReadOnly))
+            tso26 = QJsonDocument::fromJson(rf.readAll()).object();
+        QJsonObject regeln = tso26[QStringLiteral("regeln")].toObject();
+        QJsonObject pausen = regeln[QStringLiteral("pausen")].toObject();
+        pausen[QStringLiteral("minuten")] = pausen[QStringLiteral("minuten")].toInt() + 1;
+        regeln[QStringLiteral("pausen")] = pausen;
+        tso26[QStringLiteral("regeln")] = regeln;
+        QJsonObject rw = ho[QStringLiteral("regelwerk")].toObject();
+        rw[QStringLiteral("tso")] = QStringLiteral("2026");
+        rw[QStringLiteral("tsoInhalt")] = tso26;
+        rw[QStringLiteral("tsoMitgeliefert")] = true;
+        rw.remove(QStringLiteral("tsoPruefsumme"));
+        rw.remove(QStringLiteral("tsoPruefsummeRechengrundlage"));
+        ho[QStringLiteral("regelwerk")] = rw;
+        // Zweites DTV-Turnier, schon abgeschlossen: bekommt keinen Vermerk
+        // (Entscheidung des Auftraggebers 2026-12-21).
+        {
+            QJsonArray tl = ho[QStringLiteral("turniere")].toArray();
+            if (!tl.isEmpty()) {
+                QJsonObject fertig = tl.first().toObject();
+                fertig[QStringLiteral("id")] = 902;
+                QJsonObject abl = fertig[QStringLiteral("ablauf")].toObject();
+                abl[QStringLiteral("zustand")] = QStringLiteral("abgeschlossen");
+                fertig[QStringLiteral("ablauf")] = abl;
+                tl.append(fertig);
+                ho[QStringLiteral("turniere")] = tl;
+            }
+        }
+        QFile hw(zweite);
+        if (hw.open(QIODevice::WriteOnly))
+            hw.write(QJsonDocument(ho).toJson());
+        hw.close();
+        int standFragen = 0;
+        f.setzeRegelwerkRueckfrage([&](const QString &, const QString &) {
+            ++standFragen;
+            return true; // beim gespeicherten Stand bleiben
+        });
+        f.setzeRegelwerkMeldung([](const QString &, const QString &) {});
+        const bool standOffen = f.oeffneVeranstaltungsdatei(zweite, &fehler);
+        auto standVermerke = [&f] {
+            int n = 0;
+            for (const Turnier &t : f.veranstaltung().turniere)
+                for (const Vermerk &m : t.ablauf.vermerke)
+                    n += m.art == "Regelstand" && m.text.find("beim gespeicherten Regelstand") != std::string::npos;
+            return n;
+        };
+        const int vermerkeNachErstem = standVermerke();
+        int vermerkeImAbgeschlossenen = -1;
+        for (const Turnier &t : f.veranstaltung().turniere)
+            if (t.id == 902) {
+                vermerkeImAbgeschlossenen = 0;
+                for (const Vermerk &m : t.ablauf.vermerke)
+                    vermerkeImAbgeschlossenen += m.art == "Regelstand";
+            }
+        // Gespeichert und erneut geöffnet: wieder gefragt, aber kein zweiter gleicher Vermerk.
+        const bool gespeichert = standOffen && f.speichereJetzt(&fehler);
+        const bool wiederOffen = gespeichert && f.oeffneVeranstaltungsdatei(zweite, &fehler);
+        pruefe(standOffen && wiederOffen && standFragen == 2 && vermerkeNachErstem == 1 && standVermerke() == 1
+                   && vermerkeImAbgeschlossenen == 0,
+               QStringLiteral("Regelwerk: Rückfrage zum gespeicherten Stand beim Öffnen (%1× bei zweimal Öffnen), "
+                              "Entscheidung als Vermerk „Regelstand“ im offenen Turnier, nicht doppelt (%2/%3), "
+                              "abgeschlossenes Turnier unverändert (%5) %4")
+                   .arg(standFragen)
+                   .arg(vermerkeNachErstem)
+                   .arg(standVermerke())
+                   .arg(fehler)
+                   .arg(vermerkeImAbgeschlossenen));
+        f.setzeRegelwerkRueckfrage({});
+        f.setzeRegelwerkMeldung({});
+    }
+
+    pruefe(f.oeffneVeranstaltungsdatei(pfad, &fehler) && !f.zeigtAuswahl() && f.pfad() == pfad
+               && f.veranstaltung().titel == "Frühjahrspokal 2027",
+           QStringLiteral("Veranstaltung geöffnet %1").arg(fehler));
+
+    // Automatisch speichern: über die Turniere-Seite anlegen, Entprellung abwarten.
+    f.zeigeSeite(Seitenart::Turniere);
+    warte();
+    TurniereSeite *ts = f.turniereSeite();
+    ts->neuesTurnier();
+    ts->neuesTurnier();
+    const bool vorher = f.geaendert() && f.speicherTaktLaeuft();
+    Veranstaltung imFenster;
+    lade(pfad, imFenster);
+    const bool nochNicht = imFenster.turniere.empty();
+    warteMs(1500);
+    Veranstaltung geladen;
+    pruefe(vorher && nochNicht && !f.geaendert() && lade(pfad, geladen) && geladen.turniere.size() == 2
+               && ts->tabelle()->rowCount() == 2 && anzahlTurniereInNavigation(f.turnierNavigation()) == 2,
+           QStringLiteral("Zwei Turniere über die Turniere-Seite angelegt und entprellt automatisch gespeichert"));
+
+    // Turniere duplizieren und umsortieren.
+    Veranstaltung v = f.veranstaltung();
+    v.turniere[0].titel = "Hgr. D Standard";
+    v.turniere[0].datum = "2027-03-21";
+    v.turniere[0].uhrzeit = "10:00";
+    v.turniere[1].titel = "Sen. I C Latein";
+    v.turniere[1].datum = "2027-03-20";
+    v.turniere[1].uhrzeit = "14:00";
+    Starter st;
+    st.id = 1;
+    st.partner.nachname = "Probe";
+    v.starter.push_back(st);
+    melde(v, v.turniere[0], 1);
+    Runde r;
+    r.startnummern = {v.turniere[0].meldungen[0].startnummer};
+    v.turniere[0].runden.push_back(r);
+    f.setzeVeranstaltung(v);
+    f.zeigeSeite(Seitenart::Turniere);
+    warte();
+    const int k1 = ts->dupliziere(0, true);
+    const Veranstaltung &w = f.veranstaltung();
+    pruefe(k1 == 1 && w.turniere.size() == 3 && w.turniere[1].titel == "Hgr. D Standard (Kopie)"
+               && w.turniere[1].meldungen.size() == 1 && w.turniere[1].runden.empty() && w.turniere[1].id == 3
+               && ts->gewaehlt() == 1 && anzahlTurniereInNavigation(f.turnierNavigation()) == 3,
+           QStringLiteral("Turnier mit Meldungen dupliziert: Kopie dahinter, ohne Runden, neue ID"));
+    const int k2 = ts->dupliziere(0, false);
+    pruefe(k2 == 1 && w.turniere.size() == 4 && w.turniere[1].meldungen.empty(),
+           QStringLiteral("Turnier ohne Meldungen dupliziert"));
+    pruefe(ts->verschiebe(3, -3) == 0 && w.turniere[0].titel == "Sen. I C Latein"
+               && ts->tabelle()->item(0, 2)->text() == QStringLiteral("Sen. I C Latein")
+               && findeTurnierInNavigation(f.turnierNavigation(), QStringLiteral("Sen. I C Latein")),
+           QStringLiteral("Turnier nach oben verschoben: Tabelle und Navigation folgen"));
+    ts->verschiebe(0, 2);
+    ts->sortiere();
+    pruefe(w.turniere[0].titel == "Sen. I C Latein" && w.turniere[1].titel == "Hgr. D Standard"
+               && w.turniere[2].titel == "Hgr. D Standard (Kopie)",
+           QStringLiteral("Nach Beginn sortiert (stabil): Samstag 14:00 vor Sonntag 10:00"));
+    ts->loesche(3);
+    pruefe(w.turniere.size() == 3, QStringLiteral("Turnier gelöscht"));
+
+    // Flächen anlegen, bearbeiten, zuordnen, löschen.
+    f.zeigeSeite(Seitenart::Flaechen);
+    warte();
+    FlaechenSeite *fs = f.flaechenSeite();
+    const int fa = fs->fuegeHinzu();
+    fs->tabelle()->item(0, 1)->setText(QStringLiteral("Parkett"));
+    fs->tabelle()->item(0, 2)->setText(QLocale().toString(20.5));
+    const int fb = fs->fuegeHinzu();
+    f.zeigeSeite(Seitenart::Turnier, 0);
+    warte();
+    f.turnierSeite()->setzeFlaeche(fa);
+    f.zeigeSeite(Seitenart::Turnier, 1);
+    warte();
+    f.turnierSeite()->setzeFlaeche(fb);
+    f.zeigeSeite(Seitenart::Flaechen);
+    warte();
+    pruefe(w.flaechen.size() == 2 && w.flaechen[0].kuerzel == "A" && w.flaechen[0].belag == "Parkett"
+               && w.flaechen[0].laenge == 20.5 && w.flaechen[1].kuerzel == "B" && w.turniere[0].flaecheId == fa
+               && w.turniere[1].flaecheId == fb && fs->tabelle()->item(0, 5)->text() == QStringLiteral("1"),
+           QStringLiteral("Flächen A und B angelegt, bearbeitet und Turnieren zugeordnet"));
+    fs->entferne(fb);
+    pruefe(w.flaechen.size() == 1 && w.turniere[1].flaecheId == 0 && w.turniere[0].flaecheId == fa,
+           QStringLiteral("Fläche B entfernt: Zuordnung im Turnier geleert, A bleibt"));
+
+    // Wertungsrichter und Panel.
+    f.zeigeSeite(Seitenart::Wertungsrichter);
+    warte();
+    const int w1 = f.wertungsrichterSeite()->fuegeHinzu();
+    f.wertungsrichterSeite()->fuegeHinzu();
+    const int w3 = f.wertungsrichterSeite()->fuegeHinzu();
+    f.zeigeSeite(Seitenart::Panels);
+    warte();
+    PanelSeite *ps = f.panelSeite();
+    const int pid = ps->neuesPanel(QStringLiteral("Panel Samstag"));
+    ps->mitglieder()->item(2, 0)->setCheckState(Qt::Checked);
+    ps->mitglieder()->item(0, 0)->setCheckState(Qt::Checked);
+    const Panel *panel = findePanel(w, pid);
+    pruefe(panel && panel->name == "Panel Samstag" && panel->wertungsrichterIds == (std::vector<int>{w1, w3})
+               && ps->mitglieder()->rowCount() == 3 && ps->liste()->count() == 1,
+           QStringLiteral("Panel angelegt, Wertungsrichter A und C angekreuzt"));
+    f.zeigeSeite(Seitenart::Turnier, 1);
+    warte();
+    QMenu *menue = f.turnierSeite()->panelKnopf()->menu();
+    emit menue->aboutToShow();
+    const bool menueOk = menue->actions().size() == 1 && menue->actions()[0]->text().contains(QStringLiteral("Panel Samstag"));
+    pruefe(menueOk && f.turnierSeite()->uebernehmePanel(pid) && w.turniere[1].wertungsrichterIds == (std::vector<int>{w1, w3})
+               && f.turnierSeite()->wertungsrichterTabelle()->item(0, 0)->checkState() == Qt::Checked
+               && f.turnierSeite()->wertungsrichterTabelle()->item(1, 0)->checkState() == Qt::Unchecked,
+           QStringLiteral("„Panel übernehmen …“ bietet das Panel an und setzt die Zuteilung des Turniers"));
+
+    // Starter-Seite: Ansicht nach Turnieren.
+    f.zeigeSeite(Seitenart::Starter);
+    warte();
+    StarterSeite *ss = f.starterSeite();
+    ss->zeigeNachTurnieren(1);
+    const bool proTurnier = ss->nachTurnieren() && ss->turnierWahl()->count() == 3
+                            && ss->startliste()->tabelle()->rowCount() == static_cast<int>(w.turniere[1].meldungen.size())
+                            && ss->startliste()->tabelle()->rowCount() == 1;
+    ss->zeigeAlle();
+    pruefe(proTurnier && !ss->nachTurnieren(), QStringLiteral("Starter: Umschalten „nach Turnieren“ zeigt die Meldungen des Turniers"));
+
+    // Speicherfehler: Ordner schreibgeschützt, Speichern muss sichtbar scheitern.
+    const auto rechte = QFile::permissions(ordner);
+    QFile::setPermissions(ordner, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+    f.zeigeSeite(Seitenart::Turniere);
+    ts->verschiebe(0, 1);
+    QString speicherFehler;
+#ifdef Q_OS_WIN
+    // Unter Windows verhindert der Schreibschutz eines Ordners das Anlegen von Dateien nicht;
+    // der Fehlerfall laesst sich so nicht herbeifuehren und wird hier nicht geprueft.
+    const bool gescheitert = true;
+#else
+    const bool gescheitert = !f.speichereJetzt(&speicherFehler) && f.geaendert() && !speicherFehler.isEmpty();
+#endif
+    QFile::setPermissions(ordner, rechte);
+    warte();
+    for (QWidget *top : QApplication::topLevelWidgets())
+        if (auto *box = qobject_cast<QMessageBox *>(top); box && box->isVisible())
+            box->close();
+    pruefe(gescheitert && f.speichereJetzt() && !f.geaendert(),
+           QStringLiteral("Speichern in schreibgeschützten Ordner scheitert sichtbar (%1), danach wieder möglich")
+               .arg(speicherFehler.left(80)));
+    ts->verschiebe(1, -1);
+
+    // Wechseln: speichert, Auswahl zeigt 3 Turniere; erneut öffnen.
+    pruefe(f.zeigeAuswahl() && f.zeigtAuswahl() && f.pfad().isEmpty(), QStringLiteral("„Veranstaltung wechseln“ zeigt die Auswahl"));
+    Veranstaltung zurueck;
+    const bool gelesen = lade(pfad, zurueck);
+    int eintragTurniere = -1;
+    for (const Veranstaltungseintrag &x : a->eintraege())
+        if (x.pfad == pfad)
+            eintragTurniere = x.turniere;
+    pruefe(gelesen && zurueck.turniere.size() == 3 && zurueck.turniere[0].titel == "Sen. I C Latein"
+               && zurueck.flaechen.size() == 1 && zurueck.panels.size() == 1 && zurueck.turniere[1].flaecheId == 0
+               && zurueck.turniere[1].wertungsrichterIds == (std::vector<int>{w1, w3}) && eintragTurniere == 3,
+           QStringLiteral("Beim Wechseln gespeichert: Turniere, Reihenfolge, Fläche, Panel, Zuteilung in der Datei"));
+    pruefe(f.oeffneVeranstaltungsdatei(pfad) && f.veranstaltung().turniere.size() == 3 && !f.geaendert()
+               && f.veranstaltung().panels.size() == 1,
+           QStringLiteral("Wieder geöffnet: Stand wie gespeichert"));
+
+    // Veranstaltung duplizieren.
+    f.zeigeAuswahl();
+    const QString kopie = a->dupliziere(pfad, &fehler);
+    Veranstaltung kv;
+    pruefe(!kopie.isEmpty() && kopie != pfad && lade(kopie, kv) && kv.titel == "Frühjahrspokal 2027 (Kopie)"
+               && kv.turniere.size() == 3 && a->eintraege().size() == 3 && a->gewaehlterPfad() == kopie,
+           QStringLiteral("Veranstaltung dupliziert: %1 %2").arg(QFileInfo(kopie).fileName(), fehler));
+
+    a->markiere(pfad);
+    if (fotoVon)
+        fotoVon(QStringLiteral("auswahl"));
+    f.schliesseDatei();
+}
+
+} // namespace
+
+namespace {
+
+void digiTest(Hauptfenster &f, const QString &bildPfad)
+{
+    auto v = demoVeranstaltung();
+    auto &t = v.turniere[0];
+    t.runden.resize(1);
+    auto &r = t.runden.front();
+    for (auto &tanz : r.wertungen)
+        for (auto &paar : tanz)
+            std::ranges::fill(paar, 0);
+    t.ablauf.schritt = Ablaufschritt::Wertung;
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    t.ablauf.runde = 0;
+    f.setzeVeranstaltung(v);
+    auto *tf = f.oeffneTurnierfenster(0);
+    auto *seite = tf->findChild<DigiSeite *>();
+    auto klick = [](QWidget *w, const QString &text) {
+        for (auto *b : w->findChildren<QPushButton *>())
+            if (b->text() == text && b->isVisible() && b->isEnabled()) {
+                b->click();
+                return true;
+            }
+        return false;
+    };
+    pruefe(seite && klick(tf, QStringLiteral("Digis …")) && tf->reiter()->currentWidget() == seite,
+           QStringLiteral("Digis aus dem Wertungsschritt öffnen"));
+    if (seite) {
+        pruefe(klick(seite, QStringLiteral("Tablet der Turnierleitung …")),
+               QStringLiteral("Tablet-Dialog aus der Digi-Seite öffnen"));
+        auto *dialog = seite->findChild<QDialog *>(QStringLiteral("leitungsDialog"));
+        auto *adresse = dialog ? dialog->findChild<QLabel *>(QStringLiteral("leitungsAdresse")) : nullptr;
+        auto *code = dialog ? dialog->findChild<QLabel *>(QStringLiteral("leitungsCode")) : nullptr;
+        auto *sitzungen = dialog ? dialog->findChild<QTableWidget *>(QStringLiteral("leitungsSitzungen")) : nullptr;
+        const bool adresseOk = adresse
+                               && (f.server().port() ? adresse->text().contains(QStringLiteral("/tablet"))
+                                                     : adresse->text() == QStringLiteral("Webserver nicht gestartet."));
+        pruefe(dialog && dialog->windowTitle() == QStringLiteral("Tablet der Turnierleitung") && adresseOk
+                   && code && !code->text().isEmpty()
+                   && sitzungen && sitzungen->columnCount() == 5,
+               QStringLiteral("Tablet-Dialog zeigt Adresse, Kopplungscode und Sitzungstabelle"));
+        if (dialog)
+            dialog->close();
+    }
+    {
+        // B6: Kopplung auch oben rechts im Turnierfenster, unabhängig vom Reiter.
+        tf->reiter()->setCurrentWidget(tf->ablauf());
+        QPushButton *k = tf->tabletKnopf();
+        const bool sichtbar = k && k->isVisibleTo(tf) && k->isEnabled();
+        if (sichtbar)
+            k->click();
+        QDialog *dialog = nullptr;
+        for (auto *d : tf->findChildren<QDialog *>(QStringLiteral("leitungsDialog"), Qt::FindDirectChildrenOnly))
+            if (d->isVisible())
+                dialog = d;
+        pruefe(sichtbar && dialog && dialog->windowTitle() == QStringLiteral("Tablet der Turnierleitung"),
+               QStringLiteral("Tablet der Turnierleitung direkt aus dem Turnierfenster (neben „Drucken …“)"));
+        if (dialog)
+            dialog->close();
+        auto *uebernehmen = tf->findChild<QPushButton *>(QStringLiteral("bearbeitenUebernehmen"));
+        pruefe(uebernehmen && uebernehmen->text() == QStringLiteral("Bearbeiten übernehmen") && uebernehmen->isHidden(),
+               QStringLiteral("Turnierfenster: Knopf „Bearbeiten übernehmen“ (statt „Sperre …“), im Einzelplatz verborgen"));
+        tf->reiter()->setCurrentWidget(seite);
+    }
+    auto &d = f.server().digi();
+    if (!seite || !klick(seite, QStringLiteral("Runde freigeben")) || d.freigaben().size() != 1) {
+        pruefe(false, QStringLiteral("Digi-Freigabe im Turnierfenster"));
+        return;
+    }
+    auto id = d.freigaben().first().id;
+    QJsonArray werte;
+    for (const auto &tanz : r.wertungen) {
+        QJsonArray kreuze;
+        for (int i = 0; i < static_cast<int>(tanz.size()); ++i)
+            kreuze.append(i < 6 ? 1 : 0);
+        werte.append(kreuze);
+    }
+    const QJsonObject anfrage{{"werte", werte}, {"revision", 1}};
+    // Wie bei älteren Dateien: vorhandene Vorrunde ohne expliziten Ablaufzustand.
+    auto import = v;
+    import.turniere.front().ablauf = {};
+    f.setzeVeranstaltung(import);
+    tf = f.oeffneTurnierfenster(0);
+    seite = tf->findChild<DigiSeite *>();
+    if (!klick(tf, QStringLiteral("Digis …")) || !klick(seite, QStringLiteral("Runde freigeben"))
+        || d.freigaben().size() != 1) {
+        pruefe(false, QStringLiteral("Importierte Vorrunde für Digis freigeben"));
+        return;
+    }
+    id = d.freigaben().first().id;
+    QString sitzung;
+    for (int wr : t.wertungsrichterIds) {
+        sitzung = d.anmelden({{"pin", d.pin(wr)}, {"geraet", "Test"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        if (wr == 1) {
+            auto *live = seite->findChild<QTableWidget *>("digiLive");
+            auto teil = werte;
+            auto erster = teil[0].toArray();
+            erster[0] = 0;
+            erster[1] = 0;
+            teil[0] = erster;
+            d.speichereEntwurf(sitzung, id, {{"werte", teil}, {"revision", 1}});
+            warte();
+            pruefe(live && live->item(2, 0) && live->item(2, 0)->text() == "×",
+                   QStringLiteral("Teilbogen live sichtbar"));
+            erster[2] = 0;
+            teil[0] = erster;
+            d.speichereEntwurf(sitzung, id, {{"werte", teil}, {"revision", 2}});
+            warte();
+            pruefe(live && live->item(2, 0) && live->item(2, 0)->text().isEmpty()
+                       && f.veranstaltung().turniere.front().runden.front().erfassteZettel.empty(),
+                   QStringLiteral("Entferntes Kreuz live sichtbar, Entwurf zählt noch nicht"));
+            const auto alt = sitzung;
+            sitzung = d.anmelden({{"pin", d.pin(wr)}, {"geraet", "Ersatz"}, {"ersetzen", true}},
+                                 QHostAddress::LocalHost).inhalt["sitzung"].toString();
+            const auto b = d.auftrag(sitzung, -1, -1).inhalt["runden"].toArray().at(0).toObject()["bogen"].toObject();
+            pruefe(b["werte"].toArray() == teil && b["revision"].toInt() == 2
+                       && d.speichereEntwurf(alt, id, anfrage).status == 401,
+                   QStringLiteral("Ersatzgerät übernimmt Entwurf und verdrängt das alte Gerät"));
+        }
+        d.auftrag(sitzung, 75, 0);
+        pruefe(!sitzung.isEmpty() && d.sendeAb(sitzung, id, {{"werte", werte}, {"revision", 3}}).status == 200,
+               QStringLiteral("Digi-Bogen %1 übernommen").arg(wr));
+        if (wr == 1)
+            pruefe(f.veranstaltung().turniere.front().runden.front().erfassteZettel.size() == 1
+                       && !tf->ablauf()->weiter(),
+                   QStringLiteral("Ein einzelnes Digi kann im Import werten, die übrigen Zettel bleiben offen"));
+    }
+    warte();
+    const auto &stand = f.veranstaltung().turniere.front().runden.front();
+    pruefe(stand.erfassteZettel.size() == 5 && stand.eingabe == Eingabeweg::Digital
+               && stand.wertungen[0][0][4] == 1 && stand.wertungen[0][6][4] == 0 && f.geaendert(),
+           QStringLiteral("Digi-Wertungen im speicherbaren Veranstaltungsmodell"));
+    if (!bildPfad.isEmpty())
+        pruefe(tf->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-digis.png"))),
+               QStringLiteral("Bildschirmfoto Digis"));
+    pruefe(d.entsperreBogen(t.id, 0, 5, QStringLiteral("Selbsttest: Korrektur"), QStringLiteral("Selbsttest")) && stand.erfassteZettel.size() == 4 && !stand.wertungen[0][0][4]
+               && stand.wertungen[0][0][3] && d.sendeAb(sitzung, id, anfrage).status == 200,
+           QStringLiteral("Digi-Korrektur öffnet nur den gewählten Zettel"));
+    klick(seite, QStringLiteral("Zur Wertung im Ablauf"));
+    tf->ablauf()->wrWahl()->setCurrentIndex(0);
+    tf->ablauf()->zettel()->trageEin(0, 0, 0);
+    pruefe(!d.entsperreBogen(t.id, 0, 1, QStringLiteral("Selbsttest"), QStringLiteral("Selbsttest")) && stand.wertungen[0][1][0] == 1,
+           QStringLiteral("Digis überschreiben keine manuelle Korrektur"));
+    tf->ablauf()->zettel()->trageEin(0, 0, 1);
+    tf->ablauf()->zettelFertig()->setChecked(true);
+    pruefe(tf->ablauf()->weiter() && d.freigaben().isEmpty() && d.sendeAb(sitzung, id, anfrage).status == 404,
+           QStringLiteral("Auswertung schließt Digi-Freigabe"));
+    f.setzeVeranstaltung(v);
+    pruefe(!d.bogen(t.id, 0, 5) && d.auftrag(sitzung, -1, -1).status != 200,
+           QStringLiteral("Veranstaltungswechsel verwirft Digi-Sitzungen und Bögen"));
+}
+
+// R4/R17: Digi-Zustand übersteht Schließen und Wiederöffnen (wie ein
+// Neustart), WR-PIN-Liste und Protokoll gehen in die Vorschau, die
+// Protokollkette ist intakt, ein nach dem Absenden verlorener Modellstand
+// wird nachgeholt. Läuft in einem temporären Ordner, ohne modale Dialoge.
+void digiAblageTest(Hauptfenster &f)
+{
+    QTemporaryDir ordner;
+    auto v = demoVeranstaltung();
+    auto &t = v.turniere[0];
+    t.runden.resize(1);
+    for (auto &tanz : t.runden.front().wertungen)
+        for (auto &paar : tanz)
+            std::ranges::fill(paar, 0);
+    t.ablauf.schritt = Ablaufschritt::Wertung;
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    t.ablauf.runde = 0;
+    const QString pfad = ordner.filePath(QStringLiteral("digi-neustart.json"));
+    QString fehler;
+    f.schliesseDatei();
+    if (!speichere(v, pfad, &fehler) || !f.oeffneVeranstaltungsdatei(pfad, &fehler)) {
+        pruefe(false, QStringLiteral("Digi-Ablage: Veranstaltungsdatei öffnen %1").arg(fehler));
+        return;
+    }
+    auto &d = f.server().digi();
+    pruefe(QFile::exists(DigiDienst::begleitdatei(pfad, QStringLiteral("digi")))
+               && QFile::exists(DigiDienst::begleitdatei(pfad, QStringLiteral("digiprotokoll"))),
+           QStringLiteral("Digi-Ablage: .digi und .digiprotokoll neben der Veranstaltungsdatei"));
+    const QString id = d.gibFrei(t.id, 0);
+    const int wr1 = t.wertungsrichterIds[0], wr2 = t.wertungsrichterIds[1];
+    const QString pin1 = d.pin(wr1);
+    const auto &r = t.runden.front();
+    QJsonArray voll, teil;
+    for (const auto &tanz : r.wertungen) {
+        QJsonArray kreuze, leer;
+        for (int i = 0; i < static_cast<int>(tanz.size()); ++i) {
+            kreuze.append(i < r.zuQualifizieren ? 1 : 0);
+            leer.append(i == 0 ? 1 : 0);
+        }
+        voll.append(kreuze);
+        teil.append(leer);
+    }
+    const QString s1 = d.anmelden({{"pin", pin1}, {"geraet", "Selbsttest-1"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+    const QString s2 = d.anmelden({{"pin", d.pin(wr2)}, {"geraet", "Selbsttest-2"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+    d.speichereEntwurf(s1, id, {{"werte", teil}, {"revision", 4}});
+    pruefe(!id.isEmpty() && d.sendeAb(s2, id, {{"werte", voll}, {"revision", 1}, {"bestaetigt", true}}).status == 200,
+           QStringLiteral("Digi-Ablage: Entwurf und Abgabe angenommen"));
+    warte();
+
+    // WR-PIN-Liste und Protokoll: nur über die Vorschau.
+    QList<QList<Dokument>> vorschauen;
+    vorschauAbfangen() = [&](const QList<Dokument> &dok) { vorschauen << dok; };
+    auto *tf = f.oeffneTurnierfenster(0);
+    auto *seite = tf ? tf->findChild<DigiSeite *>() : nullptr;
+    const auto klick = [](QWidget *w, const QString &text) {
+        for (auto *b : w->findChildren<QPushButton *>())
+            if (b->text() == text && b->isEnabled()) {
+                b->click();
+                return true;
+            }
+        return false;
+    };
+    if (seite)
+        tf->reiter()->setCurrentWidget(seite);
+    bool pinGedruckt = false;
+    if (seite && klick(seite, QStringLiteral("WR-PIN-Liste drucken …")) && vorschauen.size() == 1)
+        for (const FreieSeite &blatt : vorschauen.first().first().freieSeiten)
+            for (const FreiesFeld &feld : blatt.felder)
+                pinGedruckt = pinGedruckt || QString(feld.text).remove(QLatin1Char(0x20)) == pin1;
+    pruefe(pinGedruckt && vorschauen.first().first().liste == QStringLiteral("WR-PIN-Liste"),
+           QStringLiteral("WR-PIN-Liste mit PIN und QR-Code über die Vorschau"));
+    auto *dialog = seite && klick(seite, QStringLiteral("Protokoll …")) ? seite->findChild<QDialog *>("digiProtokoll") : nullptr;
+    auto *tabelle = dialog ? dialog->findChild<QTableWidget *>("digiProtokollTabelle") : nullptr;
+    pruefe(tabelle && tabelle->rowCount() > 0 && klick(dialog, QStringLiteral("Drucken …")) && vorschauen.size() == 2
+               && vorschauen.last().first().liste == QStringLiteral("Protokoll der digitalen Wertung"),
+           QStringLiteral("Digis-Reiter: Protokoll mit Filter, Druck je Runde über die Vorschau"));
+    if (dialog)
+        dialog->close();
+    vorschauAbfangen() = nullptr;
+    f.schliesseTurnierfenster();
+
+    // „Neustart“: Veranstaltung schließen und wieder öffnen.
+    const QString kopie = ordner.filePath(QStringLiteral("ohne-abgabe.json"));
+    speichere(v, kopie); // Modellstand vor der Abgabe (für den Absturzfall unten)
+    f.schliesseDatei();
+    f.setzeVeranstaltung(Veranstaltung{});
+    pruefe(d.freigaben().isEmpty() && d.ablagePfad().isEmpty(), QStringLiteral("Digi-Ablage: Wechsel löst den Zustand"));
+    pruefe(f.oeffneVeranstaltungsdatei(pfad, &fehler) && d.pin(wr1) == pin1 && d.freigaben().size() == 1
+               && d.freigaben().first().id == id && d.bogen(t.id, 0, wr1) && d.bogen(t.id, 0, wr1)->revision == 4
+               && d.auftrag(s1, -1, -1).status == 200,
+           QStringLiteral("Digi-Zustand nach Wiederöffnen da (PIN, Freigabe-ID, Entwurf, Sitzung)"));
+    pruefe(d.pruefeProtokoll().ok, QStringLiteral("Protokoll der digitalen Wertung: Kette intakt (%1)").arg(d.pruefeProtokoll().text));
+
+    // Absturz zwischen Quittung und Speichern der Veranstaltungsdatei:
+    // Modelldatei ohne die Abgabe, Digi-Zustand mit ihr → nachgeholt.
+    f.schliesseDatei();
+    f.setzeVeranstaltung(Veranstaltung{});
+    QFile::remove(pfad);
+    QFile::copy(kopie, pfad);
+    pruefe(f.oeffneVeranstaltungsdatei(pfad, &fehler)
+               && std::ranges::count(f.veranstaltung().turniere.front().runden.front().erfassteZettel, wr2) == 1,
+           QStringLiteral("Abgesendeter Digi-Bogen nach Absturz ins Modell nachgeholt"));
+    f.schliesseDatei();
+    f.setzeVeranstaltung(Veranstaltung{});
+}
+
+void checkinTest(Hauptfenster &f, const QString &bildPfad)
+{
+    Veranstaltung v = demoVeranstaltung();
+    for (auto &t : v.turniere) {
+        t.runden.clear();
+        for (auto &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Offen;
+    }
+    v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+    {
+        PaarCheckinDialog d(v, {}, 3);
+        pruefe(d.nachmelden(1) && !meldungVon(v.turniere[1], 3),
+               QStringLiteral("Check-in: Nachmeldung bleibt bis Speichern ein Entwurf"));
+        d.reject();
+    }
+    pruefe(!meldungVon(v.turniere[1], 3) && meldungVon(v.turniere[0], 3)->anwesenheit == Anwesenheit::Offen,
+           QStringLiteral("Check-in: Abbrechen verwirft Nachmeldung und Anwesenheit"));
+    {
+        PaarCheckinDialog d(v, {}, 3);
+        QString fehler;
+        const bool ok = d.nachmelden(1, &fehler, Sonderstart::Aufsteiger) && d.speichere(&fehler);
+        pruefe(ok && meldungVon(v.turniere[0], 3)->anwesenheit == Anwesenheit::Anwesend
+                   && meldungVon(v.turniere[1], 3) && meldungVon(v.turniere[1], 3)->status == Meldestatus::Nachgemeldet
+                   && d.startnummernDokumente().size() == 1,
+               QStringLiteral("Check-in: Speichern übernimmt beide Meldungen, einheitliche Nummer nur einmal %1").arg(fehler));
+        // Sonderstart (Aufsteiger) wird übernommen und steht in der Startliste.
+        const Dokument sl = startliste(v, 1);
+        bool inListe = false;
+        for (const auto &ab : sl.abschnitte)
+            for (const auto &z : ab.zeilen)
+                for (const auto &zelle : z.zellen)
+                    inListe = inListe || zelle.contains(QStringLiteral("Aufsteiger"));
+        pruefe(meldungVon(v.turniere[1], 3)->sonderstart == Sonderstart::Aufsteiger && inListe,
+               QStringLiteral("Check-in: Nachmeldung als Aufsteiger, Vermerk in der Startliste"));
+    }
+    {
+        PaarCheckinDialog d(v, {}, 1);
+        // Änderung aus einem anderen Fenster nach dem Öffnen des Dialogs.
+        meldungVon(v.turniere[1], 1)->anwesenheit = Anwesenheit::FehltEntschuldigt;
+        QString fehler;
+        pruefe(!d.speichere(&fehler) && !fehler.isEmpty()
+                   && meldungVon(v.turniere[0], 1)->anwesenheit == Anwesenheit::Offen,
+               QStringLiteral("Check-in: abgelehnte Übernahme ändert auch die erste Meldung nicht"));
+    }
+    {
+        PaarCheckinDialog d(v, {}, 2);
+        std::swap(v.turniere[0], v.turniere[1]);
+        QString fehler;
+        pruefe(!d.speichere(&fehler) && !fehler.isEmpty(),
+               QStringLiteral("Check-in: zwischenzeitlich umsortierte Turniere werden nicht verwechselt"));
+        std::swap(v.turniere[0], v.turniere[1]);
+    }
+    int aenderungen = 0, vorschauen = 0;
+    CheckinFenster c(v, [&] { ++aenderungen; }, [&](const QList<Dokument> &docs) {
+        if (docs.size() == 1 && docs.first().fehler.isEmpty())
+            ++vorschauen;
+    });
+    c.setzeBereich({"", 0});
+    c.suchfeld()->setText(QStringLiteral("Berger"));
+    pruefe(c.treffer()->rowCount() == 1 && c.treffer()->item(0, 0)->text() == QStringLiteral("11"),
+           QStringLiteral("Check-in: Namenssuche im gewählten Turnier"));
+    c.setzeDialogErsatz([](PaarCheckinDialog &d) {
+        for (auto *b : d.findChildren<QPushButton *>())
+            if (b->text().startsWith(QStringLiteral("Speichern und Startnummer"))) {
+                b->click();
+                return d.result() == QDialog::Accepted;
+            }
+        return false;
+    });
+    c.oeffnePaar(1);
+    pruefe(aenderungen == 1 && vorschauen == 1
+               && meldungVon(v.turniere[0], 1)->anwesenheit == Anwesenheit::Anwesend,
+           QStringLiteral("Check-in: Speichern und Drucken öffnet genau eine Vorschau"));
+    c.setzeDialogErsatz([](PaarCheckinDialog &) { return false; });
+    c.oeffnePaar(2);
+    pruefe(aenderungen == 1 && vorschauen == 1,
+           QStringLiteral("Check-in: abgebrochener Paar-Dialog löst weder Änderung noch Vorschau aus"));
+    std::swap(v.turniere[0], v.turniere[1]);
+    c.aktualisiere();
+    pruefe(c.bereichWahl()->currentData().toStringList().value(1) == QStringLiteral("1")
+               && c.treffer()->rowCount() == 1,
+           QStringLiteral("Check-in: Arbeitsbereich und Suchtext bleiben beim Umsortieren erhalten"));
+    std::swap(v.turniere[0], v.turniere[1]);
+
+    f.setzeVeranstaltung(v);
+    QAction *checkinAktion = nullptr;
+    for (auto *menue : f.menuBar()->actions())
+        if (menue->menu())
+            for (auto *a : menue->menu()->actions())
+                if (a->text().contains(QStringLiteral("Check-in"))
+                    && !a->text().contains(QStringLiteral("Liste")))   // nicht die Druckliste mit Codes
+                    checkinAktion = a;
+    if (checkinAktion)
+        checkinAktion->trigger();
+    QPointer<CheckinFenster> offen = f.findChild<CheckinFenster *>();
+    pruefe(checkinAktion && offen && offen->isVisible() && !offen->isModal()
+               && f.oeffneCheckin(0) == offen && offen->bereichWahl()->currentText().startsWith(QStringLiteral("Turnier:")),
+           QStringLiteral("Check-in: Menü öffnet ein wiederverwendetes, nicht modales Fenster"));
+    if (offen && !bildPfad.isEmpty()) {
+        warte();
+        const QString pfad = QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-checkin.png"));
+        pruefe(offen->grab().save(pfad), QStringLiteral("Bildschirmfoto %1").arg(pfad));
+    }
+    f.setzeVeranstaltung(demoVeranstaltung());
+    warte();
+    pruefe(!offen || !offen->isVisible(), QStringLiteral("Veranstaltungswechsel schließt den Check-in"));
+}
+
+// HTML-Export und ESV-Datei: Dialoge über den Ersatz von fuehreAus() bedienen,
+// in temporäre Ordner schreiben, Ergebnis prüfen. Gemerkte Einstellungen des
+// Nutzers werden vorher gesichert und danach wiederhergestellt.
+void exportTest(Hauptfenster &f, const QString &bildPfad)
+{
+    QSettings einstellungen;
+    QHash<QString, QVariant> gesichert;
+    for (const QString &k : einstellungen.allKeys())
+        if (k.startsWith(QStringLiteral("htmlExport/")) || k.startsWith(QStringLiteral("esvExport/")))
+            gesichert.insert(k, einstellungen.value(k));
+    const auto alterErsatz = druckoptionenAbfangen();
+    const ExportErsatz alterExportErsatz = exportErsatz();
+    QTemporaryDir tmp;
+    const auto foto = [&](QDialog &d, const QString &name) {
+        if (bildPfad.isEmpty())
+            return;
+        d.show();
+        warte();
+        const QString pfad = QFileInfo(bildPfad).dir().filePath(name);
+        pruefe(d.grab().save(pfad), QStringLiteral("Bildschirmfoto %1").arg(pfad));
+        d.hide();
+    };
+
+    Veranstaltung v = demoVeranstaltung();
+    f.setzeVeranstaltung(v);
+    f.zeigeSeite(Seitenart::Veranstaltung, -1);
+    warte();
+    // Menüpunkte vorhanden
+    QStringList menuepunkte;
+    for (QAction *m : f.menuBar()->actions())
+        if (m->menu())
+            for (QAction *a : m->menu()->actions())
+                menuepunkte << a->text().remove(QLatin1Char('&'));
+    for (const QString &punkt : {QStringLiteral("Ergebnisse als Webseiten exportieren …"),
+                                 QStringLiteral("ESV-Ergebnisdatei speichern …"),
+                                 QStringLiteral("ESV-Ausfallmeldung speichern …")})
+        pruefe(menuepunkte.contains(punkt), QStringLiteral("Menüpunkt „%1“").arg(punkt));
+
+    // HTML-Export, ganze Veranstaltung
+    const QString htmlOrdner = tmp.filePath(QStringLiteral("html"));
+    int htmlDialoge = 0;
+    druckoptionenAbfangen() = [&](QDialog &d) {
+        auto *h = dynamic_cast<HtmlExportDialog *>(&d);
+        if (!h)
+            return true;
+        ++htmlDialoge;
+        h->setzeZielordner(htmlOrdner);
+        h->umfangWahl()->setCurrentIndex(h->umfangWahl()->findData(static_cast<int>(HtmlUmfang::Veranstaltung)));
+        const bool ok = h->exportiere();
+        pruefe(ok && h->ergebnis().fehler.isEmpty(),
+               QStringLiteral("HTML-Export: %1 Dateien, Fehler: %2")
+                   .arg(h->ergebnis().dateien.size())
+                   .arg(h->ergebnis().fehler.join(QStringLiteral("; "))));
+        pruefe(QFileInfo::exists(QDir(htmlOrdner).filePath(QStringLiteral("index.html"))), QStringLiteral("index.html geschrieben"));
+        pruefe(QFileInfo::exists(QDir(htmlOrdner).filePath(htmlTurnierDatei(f.veranstaltung().turniere.front()))),
+               QStringLiteral("Turnierseite geschrieben"));
+        pruefe(h->bericht()->toPlainText().contains(QStringLiteral("Export abgeschlossen")),
+               QStringLiteral("HTML-Export: Ergebnis im Dialog angezeigt"));
+        foto(*h, QStringLiteral("oberflaeche-html-export.png"));
+        return true;
+    };
+    f.oeffneHtmlExport(-1);
+    pruefe(htmlDialoge == 1, QStringLiteral("HTML-Export-Dialog über das Menü geöffnet"));
+
+    // Fremder, nicht leerer Ordner: Rückfrage; abgelehnt = kein Export
+    const QString fremd = tmp.filePath(QStringLiteral("fremd"));
+    QDir().mkpath(fremd);
+    {
+        QFile x(QDir(fremd).filePath(QStringLiteral("eigene-notiz.txt")));
+        pruefe(x.open(QIODevice::WriteOnly) && x.write("fremd") == 5, QStringLiteral("Fremde Datei angelegt"));
+    }
+    int rueckfragen = 0;
+    exportErsatz().rueckfrage = [&](const QString &, const QString &) {
+        ++rueckfragen;
+        return false;
+    };
+    {
+        HtmlExportDialog h(f.veranstaltung(), -1);
+        h.setzeZielordner(fremd);
+        pruefe(!h.exportiere() && rueckfragen == 1 && !QFileInfo::exists(QDir(fremd).filePath(QStringLiteral("index.html"))),
+               QStringLiteral("HTML-Export: Warnung bei fremdem Ordner, abgelehnt"));
+        rueckfragen = 0;
+        h.setzeZielordner(htmlOrdner);
+        pruefe(h.exportiere() && rueckfragen == 0, QStringLiteral("HTML-Export: eigener Ordner ohne Warnung"));
+    }
+
+    // Ablauf, Turnierende: Knopf öffnet denselben Dialog mit „dieses Turnier“
+    {
+        TurnierFenster *tf = f.oeffneTurnierfenster(0);
+        AblaufSeite *a = tf->ablauf();
+        bool turnierUmfang = false;
+        druckoptionenAbfangen() = [&](QDialog &d) {
+            if (auto *h = dynamic_cast<HtmlExportDialog *>(&d))
+                turnierUmfang = h->optionen().umfang == HtmlUmfang::Turnier
+                                && h->optionen().turnierId == f.veranstaltung().turniere.front().id;
+            return true;
+        };
+        a->htmlExportKnopf()->click();
+        pruefe(turnierUmfang, QStringLiteral("Ablauf: Webseiten-Knopf öffnet Export mit Umfang dieses Turnier"));
+        bool esvOffen = false;
+        druckoptionenAbfangen() = [&](QDialog &d) {
+            esvOffen = dynamic_cast<EsvDialog *>(&d) != nullptr;
+            return true;
+        };
+        a->esvKnopf()->click();
+        pruefe(esvOffen, QStringLiteral("Ablauf: ESV-Knopf öffnet den ESV-Dialog"));
+
+        // Ablaufplan (2026-12-21): Knopf der Ablaufseite öffnet den Plan des Turniers,
+        // Drucken nur über die Vorschau.
+        QPushButton *planKnopf = a->findChild<QPushButton *>(QStringLiteral("ablaufplanTurnier"));
+        if (planKnopf)
+            planKnopf->click();
+        auto *plan = a->findChild<AblaufplanAnsicht *>();
+        bool planGedruckt = false;
+        if (plan) {
+            const double vorher = plan->zoom();
+            plan->vergroessern();
+            const bool zoomt = plan->zoom() > vorher;
+            QList<Dokument> gezeigt;
+            auto alteVorschau = vorschauAbfangen();
+            vorschauAbfangen() = [&](const QList<Dokument> &d) { gezeigt << d; };
+            plan->drucken();
+            vorschauAbfangen() = alteVorschau;
+            planGedruckt = zoomt && gezeigt.size() == 1 && gezeigt.front().kennung == QStringLiteral("ablaufplan");
+        }
+        pruefe(plan && !plan->plan().knoten.empty() && plan->plan().fehler.empty() && planGedruckt,
+               QStringLiteral("Ablauf: Ablaufplan des Turniers gezeichnet, Zoom, Druck über die Vorschau"));
+        if (plan)
+            plan->close();
+        // Regelwerksansicht: alle Fassungen und Arten zeichnen ohne Fehler
+        {
+            AblaufplanAnsicht r("DTV", tsoFassung(f.veranstaltung()), nullptr);
+            bool alle = r.artauswahl()->count() > 0;
+            for (int i = 0; i < r.fassungsauswahl()->count(); ++i) {
+                r.fassungsauswahl()->setCurrentIndex(i);
+                r.fassungsauswahl()->activated(i);
+                for (int k = 0; k < r.artauswahl()->count(); ++k) {
+                    r.artauswahl()->setCurrentIndex(k);
+                    r.artauswahl()->activated(k);
+                    alle = alle && r.plan().fehler.empty() && !r.plan().knoten.empty();
+                }
+            }
+            pruefe(alle, QStringLiteral("Ablaufplan: jede Wettbewerbsart jeder angemeldeten Fassung gezeichnet"));
+        }
+        tf->close();
+        warte();
+    }
+
+    // ESV-Ergebnisdatei 1.6.2 und 2.0.0-wip
+    const QString esvOrdner = tmp.filePath(QStringLiteral("esv"));
+    QDir().mkpath(esvOrdner);
+    for (const esv::Version version : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
+        const bool alt = version == esv::Version::V1_6_2;
+        const QString name = alt ? QStringLiteral("1.6.2") : QStringLiteral("2.0.0-wip");
+        bool gesehen = false;
+        druckoptionenAbfangen() = [&](QDialog &d) {
+            auto *e = dynamic_cast<EsvDialog *>(&d);
+            if (!e)
+                return true;
+            gesehen = true;
+            e->setzeVersion(version);
+            pruefe(e->befundListe()->count() > 0, QStringLiteral("ESV %1: Befunde angezeigt (%2)").arg(name).arg(e->befunde().size()));
+            if (e->hatFehler()) {
+                pruefe(!e->speichere(QDir(esvOrdner).filePath(QStringLiteral("gesperrt.json"))),
+                       QStringLiteral("ESV %1: bei Fehlern ohne „trotzdem“ gesperrt").arg(name));
+                e->setzeTrotzdem(true);
+            }
+            exportErsatz().dateiwahl = [&](const QString &vorschlag) {
+                return QDir(esvOrdner).filePath(QFileInfo(vorschlag).fileName());
+            };
+            const bool ok = e->speichere();
+            pruefe(ok && QFileInfo(e->gespeichert()).fileName().startsWith(QStringLiteral("ergebnis-")),
+                   QStringLiteral("ESV %1: gespeichert als %2").arg(name, QFileInfo(e->gespeichert()).fileName()));
+            QFile datei(e->gespeichert());
+            pruefe(datei.open(QIODevice::ReadOnly), QStringLiteral("ESV %1: Datei lesbar").arg(name));
+            const QByteArray bytes = datei.readAll();
+            QJsonParseError fehler;
+            QJsonDocument::fromJson(bytes, &fehler);
+            pruefe(fehler.error == QJsonParseError::NoError && !bytes.isEmpty(), QStringLiteral("ESV %1: JSON parst").arg(name));
+            esv::Optionen o;
+            o.version = version;
+            const esv::Ergebnisdatei soll = esv::erzeugeErgebnis(f.veranstaltung(), 0, o);
+            pruefe(bytes == soll.daten, QStringLiteral("ESV %1: Bytes unverändert gespeichert").arg(name));
+            if (alt && soll.endergebnis)
+                pruefe(e->pruefsumme() == soll.pruefsumme && !e->pruefsumme().isEmpty(),
+                       QStringLiteral("ESV 1.6.2: Prüfsumme %1 angezeigt").arg(e->pruefsumme()));
+            if (alt)
+                foto(*e, QStringLiteral("oberflaeche-esv.png"));
+            return true;
+        };
+        f.oeffneEsvDatei(0, false);
+        pruefe(gesehen, QStringLiteral("ESV %1: Dialog geöffnet").arg(name));
+    }
+
+    // ESV-Ausfallmeldung
+    {
+        Veranstaltung va = demoVeranstaltung();
+        va.turniere[1].ablauf.zustand = Ablaufzustand::Ausgefallen;
+        f.setzeVeranstaltung(va);
+        bool ok = false;
+        druckoptionenAbfangen() = [&](QDialog &d) {
+            auto *e = dynamic_cast<EsvDialog *>(&d);
+            if (!e)
+                return true;
+            e->setzeTrotzdem(true);
+            exportErsatz().dateiwahl = [&](const QString &vorschlag) {
+                return QDir(esvOrdner).filePath(QFileInfo(vorschlag).fileName());
+            };
+            if (e->speichere()) {
+                QFile datei(e->gespeichert());
+                const bool lesbar = datei.open(QIODevice::ReadOnly);
+                QJsonParseError fehler;
+                QJsonDocument::fromJson(datei.readAll(), &fehler);
+                ok = lesbar && fehler.error == QJsonParseError::NoError
+                     && QFileInfo(e->gespeichert()).fileName().startsWith(QStringLiteral("ausfall-"));
+            }
+            return true;
+        };
+        f.oeffneEsvDatei(1, true);
+        pruefe(ok, QStringLiteral("ESV-Ausfallmeldung gespeichert, JSON parst"));
+    }
+
+    druckoptionenAbfangen() = alterErsatz;
+    exportErsatz() = alterExportErsatz;
+    for (const QString &k : einstellungen.allKeys())
+        if (k.startsWith(QStringLiteral("htmlExport/")) || k.startsWith(QStringLiteral("esvExport/")))
+            einstellungen.remove(k);
+    for (auto it = gesichert.cbegin(); it != gesichert.cend(); ++it)
+        einstellungen.setValue(it.key(), it.value());
+}
+
+void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
+{
+    Veranstaltung v = demoVeranstaltung();
+    v.aufstiegBerechnen = false;
+    v.turniere.resize(1);
+    Turnier &vorlage = v.turniere.front();
+    vorlage.runden.clear();
+    vorlage.meldungen.clear();
+    vorlage.ablauf = {};
+    // Der 14er-Lauf läuft nach TSO 2027, der 7er-Lauf nach der Vorgabe der Demo.
+    if (paare == 14)
+        v.regelwerk.tso = "2027";
+    // TSO D 8.1.8 (F1) und D 6.2 (F2): im 7er-Lauf drei Wertungsrichter beim OT
+    // (Genehmigung nötig), eine Chairperson und ein freier Ersatzwertungsrichter.
+    int ersatzId = 0;
+    if (paare == 7 && vorlage.wertungsrichterIds.size() >= 3 && !v.funktionaere.empty()) {
+        vorlage.turnierform = "OT";
+        vorlage.wertungsrichterIds.resize(3);
+        vorlage.rollen.chairmanId = v.funktionaere.back().id;
+        Wertungsrichter e = v.wertungsrichter.front();
+        e.id = naechsteId(v.wertungsrichter);
+        e.kennung = "Z";
+        e.name = "Ersatz Selbsttest";
+        v.wertungsrichter.push_back(e);
+        ersatzId = e.id;
+    }
+    while (static_cast<int>(v.starter.size()) < paare) {
+        Starter s = v.starter.front();
+        s.id = naechsteId(v.starter);
+        s.globaleNummer = 10 + s.id;
+        s.partner.nachname = "Testpaar " + std::to_string(s.id);
+        v.starter.push_back(s);
+    }
+    for (int i = 0; i < paare; ++i) {
+        Meldung m;
+        m.starterId = v.starter[static_cast<size_t>(i)].id;
+        m.startnummer = 10 + m.starterId;
+        vorlage.meldungen.push_back(m);
+    }
+    // Automatischer Webseiten-Export im 14er-Lauf: Einstellungen je Veranstaltung
+    // (Kennung), temporärer Ordner; geprüft wird am Ende des Laufs. Die Kennung
+    // ist je Lauf eindeutig: QSettings teilen sich alle gleichzeitig laufenden
+    // Selbsttests desselben Benutzers.
+    QTemporaryDir liveOrdner;
+    std::vector<std::size_t> liveRundenBeimStart;
+    int liveFertig = 0, liveFehler = 0;
+    bool liveFehlerGemeldet = false;
+    QList<QMetaObject::Connection> liveVerbindungen;
+    const std::string liveKennung = "selbsttest-liveexport-" + QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    // Wartet signalgesteuert (fertig), bis kein Export mehr läuft oder wartet.
+    auto warteLive = [&f] {
+        QElapsedTimer uhr;
+        uhr.start();
+        while (!f.liveExport()->untaetig() && uhr.elapsed() < 60000) {
+            f.liveExport()->warte();
+            QEventLoop schleife;
+            QObject::connect(f.liveExport(), &LiveExport::fertig, &schleife, &QEventLoop::quit);
+            QTimer::singleShot(500, &schleife, &QEventLoop::quit); // nur Rückfallebene
+            if (!f.liveExport()->untaetig())
+                schleife.exec();
+        }
+        return f.liveExport()->untaetig();
+    };
+    // Aufräumen auch bei vorzeitigem Ende: Export abwarten (er schreibt in
+    // liveOrdner), Verbindungen auf lokale Variablen lösen, Einstellungen entfernen.
+    struct LiveAufraeumen {
+        std::function<void()> f;
+        ~LiveAufraeumen() { f(); }
+    } liveAufraeumen{[&] {
+        if (paare != 14)
+            return;
+        warteLive();
+        for (const auto &c : liveVerbindungen)
+            QObject::disconnect(c);
+        QSettings().remove(QStringLiteral("htmlExport/veranstaltung/%1").arg(QString::fromStdString(liveKennung)));
+    }};
+    if (paare == 14) {
+        v.kennung = liveKennung;
+        ExportEinstellungen e;
+        e.ordner = liveOrdner.path();
+        e.optionen.text = true;
+        e.live = true;
+        speichereExportEinstellungen(v, e);
+    }
+    f.setzeVeranstaltung(v);
+    if (paare == 14) {
+        liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::gestartet, [&f, &liveRundenBeimStart](int) {
+            liveRundenBeimStart.push_back(f.veranstaltung().turniere.front().runden.size());
+        });
+        liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::fertig, [&](const HtmlExportErgebnis &erg) {
+            ++liveFertig;
+            liveFehler += erg.ok ? 0 : 1;
+        });
+    }
+    TurnierFenster *tf = f.oeffneTurnierfenster(0);
+    AblaufSeite *a = tf->ablauf();
+    a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+    a->setzeMeldung([](const QString &, const QString &text) { qInfo("Ablauf: %s", qPrintable(text)); });
+    a->setzeUhr([] { return std::string("2026-12-19T10:00:00"); });
+    const auto &t = f.veranstaltung().turniere.front();
+    auto schritt = [&](const QString &name) {
+        const bool ok = a->weiter();
+        pruefe(ok, QStringLiteral("Ablauf %1 Paare: %2 (%3)").arg(paare).arg(name, a->statusKasten()->text()));
+        return ok;
+    };
+    auto bild = [&](const QString &name) {
+        if (!bildPfad.isEmpty()) {
+            warte();
+            const QString pfad = QFileInfo(bildPfad).dir().filePath(
+                QStringLiteral("oberflaeche-ablauf-%1-%2.png").arg(paare).arg(name));
+            pruefe(tf->grab().save(pfad), QStringLiteral("Bildschirmfoto %1").arg(pfad));
+        }
+    };
+    if (ersatzId) {
+        // F1: Start gesperrt, bis die Genehmigung mit „wer/wann“ bestätigt ist.
+        const bool gesperrt = !a->weiter() && a->sperrgrund()->toolTip().contains(QStringLiteral("D 8.1.8"));
+        // B3: Blocker einmal oben (BLOCKIERT), Reparaturknopf daneben, keine Wiederholung in den Hinweisen.
+        {
+            const QString hinweise = a->hinweise()->text();
+            const bool einmal = a->statusKasten()->text().contains(QStringLiteral("BLOCKIERT"))
+                                && a->statusKasten()->text().contains(QStringLiteral("D 8.1.8"))
+                                && a->statusKasten()->property("zustand").toString() == QStringLiteral("blockiert")
+                                && !hinweise.contains(QStringLiteral("Prüfpunkt Wertungsgericht"))
+                                && !hinweise.contains(QStringLiteral("Weniger Wertungsrichter"))
+                                && !hinweise.contains(QStringLiteral("Hinweis:</b> Hinweis"))
+                                && !a->sperrgrund()->text().contains(QStringLiteral("D 8.1.8"));
+            const bool knopf = a->wrZuteilenKnopf()->isVisibleTo(tf);
+            const QList<QLabel *> labels = a->findChildren<QLabel *>();
+            const bool datum = t.datum.empty()
+                               || std::none_of(labels.begin(), labels.end(), [&](QLabel *l) {
+                                      return l->text().contains(QString::fromStdString(t.datum));
+                                  });
+            pruefe(einmal && knopf && datum,
+                   QStringLiteral("Prüfung: Blocker zu wenige WR einmal oben, „Wertungsrichter zuteilen …“ daneben, Datum deutsch"));
+        }
+        const bool leerAbgelehnt = !a->bestaetigeGenehmigung(QString());
+        const bool bestaetigt = a->bestaetigeGenehmigung(QStringLiteral("LTV-Sportwart (Selbsttest), 19.12.2026"));
+        const bool vermerkt = !t.ablauf.vermerke.empty() && t.ablauf.vermerke.back().art == "Wertungsgericht"
+                              && t.ablauf.vermerke.back().text.find("D 8.1.8") != std::string::npos;
+        pruefe(gesperrt && leerAbgelehnt && bestaetigt && vermerkt && t.ablauf.genehmigungDurch.find("Selbsttest") != std::string::npos,
+               QStringLiteral("Ablauf: 3 statt 5 WR beim OT sperren den Start bis zur bestätigten Genehmigung (TSO D 8.1.8)"));
+    }
+    if (!schritt(QStringLiteral("Turnier beginnen")))
+        return;
+    for (auto *b : a->findChildren<QPushButton *>())
+        if (b->text() == QStringLiteral("Paar suchen …"))
+            b->click();
+    CheckinFenster *checkin = nullptr;
+    for (auto *c : f.findChildren<CheckinFenster *>())
+        if (c->isVisible())
+            checkin = c;
+    if (auto *c = checkin) {
+        pruefe(c->isVisible() && c->bereichWahl()->currentText().startsWith(QStringLiteral("Turnier:")),
+               QStringLiteral("Ablauf: Paar suchen öffnet Check-in für dieses Turnier"));
+        c->close();
+        warte();
+    } else {
+        pruefe(false, QStringLiteral("Ablauf: Check-in-Fenster geöffnet"));
+    }
+    pruefe(!a->weiter() && a->statusKasten()->property("zustand").toString() == QStringLiteral("wartet")
+               && a->statusKasten()->text().contains(QStringLiteral("WARTET"))
+               && a->statusKasten()->text().contains(QStringLiteral("0 von %1 Paaren anwesend").arg(paare)),
+           QStringLiteral("Ablauf: ohne anwesende Paare bleibt Weiter gesperrt (WARTET mit Zahl, nicht BLOCKIERT)"));
+    a->alleAnwesend();
+    if (!schritt(QStringLiteral("erste Runde anlegen")))
+        return;
+    bool gleichstandGeprueft = false;
+    bool tastaturGeprueft = false;
+    for (int durchlauf = 0; durchlauf < 5; ++durchlauf) {
+        const int ri = t.ablauf.runde;
+        const Runde &r = t.runden[static_cast<size_t>(ri)];
+        const bool end = istPlatzierungsrunde(r);
+        if (!end) {
+            pruefe(!a->weiter(), QStringLiteral("Ablauf: Kreuzrunde braucht eine passende Auslosung"));
+            pruefe(a->lose(paare == 14 && ri == 0 ? 2 : 1), QStringLiteral("Ablauf: Gruppen auslosen"));
+            const auto los = r.auslosung.gruppen;
+            a->setzeRueckfrage([](const QString &, const QString &) { return false; });
+            pruefe(!a->lose(2) && r.auslosung.gruppen == los,
+                   QStringLiteral("Ablauf: abgelehntes Neulosen erhält die vorhandene Auslosung"));
+            a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        }
+        bild(QStringLiteral("runde-%1-auslosung").arg(ri));
+        if (!schritt(QStringLiteral("zur Wertung")))
+            return;
+        pruefe(!a->weiter(), QStringLiteral("Ablauf: unvollständige Wertungen sperren Weiter"));
+        const bool mitGleichstand = paare == 14 && ri == 1;
+        const int n = static_cast<int>(r.startnummern.size());
+        {
+            // B21: Kürzel in der Hinweiszeile unter dem Zettel und im Tooltip (Kreuz- und Endrunde).
+            const QString strg = strgPlus();
+            auto mitKuerzel = [&](const QString &x) {
+                return x.contains(strg + QStringLiteral("Eingabe = Zettel fertig")) && x.contains(QStringLiteral("Bild ab/auf"))
+                       && x.contains(strg + QStringLiteral("→ = Weiter"));
+            };
+            if (a->wrWahl()->count() > 0)
+                a->wrWahl()->setCurrentIndex(0);
+            pruefe(mitKuerzel(a->zettelStand()->text()) && mitKuerzel(a->zettelFertig()->toolTip()),
+                   QStringLiteral("Zettel %1: Kürzel in Hinweiszeile und Tooltip").arg(end ? QStringLiteral("Endrunde")
+                                                                                          : QStringLiteral("Kreuzrunde")));
+        }
+        // B5: Tastatur in der Zettelerfassung (einmal, in der ersten Kreuzrunde).
+        const bool kuerzelRunde = !end && !tastaturGeprueft && a->wrWahl()->count() >= 2;
+        if (kuerzelRunde) {
+            tastaturGeprueft = true;
+            ZettelTabelle *z = a->zettel();
+            auto erfasst = [&](int id) {
+                return std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) != r.erfassteZettel.end();
+            };
+            auto amAnfang = [z] {
+                return z->currentRow() == 0 && z->currentColumn() == 0 && z->window()->focusWidget() == z;
+            };
+            a->wrWahl()->setCurrentIndex(0);
+            const int id0 = a->wrWahl()->itemData(0).toInt();
+            const int letzteZeile = z->rowCount() - 1, letzteSpalte = z->columnCount() - 1;
+            z->setCurrentCell(letzteZeile, letzteSpalte);
+            tasteCode(z, Qt::Key_Return, QStringLiteral("\r"));
+            const bool bleibt = a->wrWahl()->currentIndex() == 0 && z->currentRow() == letzteZeile
+                                && z->currentColumn() == letzteSpalte
+                                && a->zettelStand()->text().contains(QStringLiteral("Letztes Feld"));
+            tasteCode(z, Qt::Key_PageDown);
+            const bool bildAb = a->wrWahl()->currentIndex() == 1 && amAnfang();
+            tasteCode(z, Qt::Key_PageUp);
+            const bool bildAuf = a->wrWahl()->currentIndex() == 0 && amAnfang();
+            tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier);
+            const bool strgEingabe = erfasst(id0) && a->wrWahl()->currentIndex() == 1 && amAnfang();
+            a->wrWahl()->setCurrentIndex(0);
+            z->setCurrentCell(letzteZeile, letzteSpalte);
+            tasteCode(z, Qt::Key_Enter, QStringLiteral("\r"), Qt::KeypadModifier);
+            const bool endeWeiter = a->wrWahl()->currentIndex() == 1 && amAnfang();
+            tasteCode(z, Qt::Key_Space, QStringLiteral(" "));
+            const bool leertaste = z->currentRow() == 1 && r.wertungen[0][0][1] == 1;
+            pruefe(bleibt && bildAb && bildAuf && strgEingabe && endeWeiter && leertaste,
+                   QStringLiteral("Zettel per Tastatur: Eingabe am letzten Feld bleibt (Hinweis), Bild ab/auf blättert, "
+                                  "Strg+Eingabe vermerkt und wechselt, Eingabe am Ende eines vermerkten Zettels wechselt, "
+                                  "Leertaste unverändert"));
+            auto *kuerzel = a->findChild<QShortcut *>(QStringLiteral("weiterKuerzel"));
+            const Ablaufschritt vorher = t.ablauf.schritt;
+            if (kuerzel)
+                emit kuerzel->activated(); // Wertung unvollständig: Weiter gesperrt
+            pruefe(kuerzel && kuerzel->key() == QKeySequence(Qt::CTRL | Qt::Key_Right) && t.ablauf.schritt == vorher,
+                   QStringLiteral("Weiter-Kürzel Strg+Rechts vorhanden, bei gesperrtem Weiter ohne Wirkung"));
+        }
+        for (int w = 0; w < a->wrWahl()->count(); ++w) {
+            a->wrWahl()->setCurrentIndex(w);
+            for (int d = 0; d < a->zettel()->columnCount(); ++d)
+                for (int z = 0; z < n; ++z) {
+                    const int kreuz = mitGleichstand ? (z < 5 || ((z == 5 || z == 6) && w < 2))
+                                                    : (z < r.zuQualifizieren);
+                    a->zettel()->trageEin(z, d, end ? z + 1 : kreuz);
+                }
+            if (!end)
+                a->zettelFertig()->setChecked(true);
+        }
+        if (ersatzId && ri == 0) {
+            // F2: nach Beginn Ersatz nur als bestätigte Entscheidung der Chairperson mit Begründung.
+            const auto vorher = t.wertungsrichterIds;
+            const int alt = vorher.back();
+            const bool ohneBestaetigung = !a->ersetzeWertungsrichter(alt, ersatzId, QStringLiteral("Erkrankung"), false);
+            const bool ohneGrund = !a->ersetzeWertungsrichter(alt, ersatzId, QString(), true);
+            const bool ersetzt = a->ersetzeWertungsrichter(alt, ersatzId, QStringLiteral("Erkrankung (Selbsttest)"), true);
+            const bool spalte = t.wertungsrichterIds.size() == vorher.size() && t.wertungsrichterIds.back() == ersatzId;
+            const bool rundeBleibt = effektiveWertungsrichter(t, t.runden[0]) == vorher;
+            const bool vermerkt = t.ablauf.vermerke.back().art == "Chairperson"
+                                  && t.ablauf.vermerke.back().text.find("D 6.2") != std::string::npos
+                                  && t.ablauf.vermerke.back().text.find("Erkrankung") != std::string::npos;
+            pruefe(ohneBestaetigung && ohneGrund && ersetzt && spalte && rundeBleibt && vermerkt,
+                   QStringLiteral("Ablauf: Ersatz-WR nach Beginn nur durch die Chairperson, gewertete Runde unverändert, "
+                                  "Vermerk (TSO D 6.2, D 8.2)"));
+        }
+        if (paare == 14 && ri == 0) {
+            // Schrittbegrenzung (TSO F I 10): setzen, ersetzen, zurücknehmen; nichts bleibt stehen.
+            const int nr = r.startnummern.front();
+            const bool frei = a->schrittkontrolleFreigegeben();
+            a->trageSchrittvermerkEin(nr, false);
+            const bool verwarnt = r.schrittvermerke.size() == 1 && !r.schrittvermerke[0].disqualifikation;
+            a->trageSchrittvermerkEin(nr, true);
+            auto istDq = [&] {
+                const auto d = disqualifizierte(t);
+                return std::find(d.begin(), d.end(), nr) != d.end();
+            };
+            const bool ersetzt = r.schrittvermerke.size() == 1 && r.schrittvermerke[0].disqualifikation && istDq();
+            a->entferneSchrittvermerkFuer(nr);
+            int berichtszeilen = 0;
+            for (const auto &e : t.ablauf.vermerke)
+                berichtszeilen += e.art == "Kontrollkommission";
+            pruefe(frei && verwarnt && ersetzt && r.schrittvermerke.empty() && !istDq()
+                       && berichtszeilen == 3,
+                   QStringLiteral("Ablauf: Schrittbegrenzung Verwarnung → Disqualifikation → zurückgenommen, "
+                                  "3 Vermerke im Protokoll"));
+            // Ersatzwertungsrichter nach Beginn ohne Chairperson gesperrt (TSO D 8.2, D 6.2).
+            {
+                const auto vorher = t.wertungsrichterIds;
+                const size_t vermerkeVorher = t.ablauf.vermerke.size();
+                const int frei = f.veranstaltung().wertungsrichter.back().id;
+                const bool abgelehnt = !a->ersetzeWertungsrichter(vorher.front(), frei, QStringLiteral("Test"), true);
+                pruefe(abgelehnt && t.wertungsrichterIds == vorher && t.ablauf.vermerke.size() == vermerkeVorher,
+                       QStringLiteral("Ablauf: Ersatz-WR nach Turnierbeginn ohne Chairperson gesperrt (TSO D 8.2, D 6.2)"));
+            }
+            // Leitungswechsel nach Turnierbeginn (TSO D 2.2): leere Begründung bricht ab, mit Begründung Vermerk.
+            QComboBox *tl = a->turnierleiterWahl();
+            const int altTl = t.rollen.turnierleiterId;
+            int anderer = -1;
+            for (int i = 0; i < tl->count(); ++i)
+                if (tl->itemData(i).toInt() != altTl && tl->itemData(i).toInt() > 0)
+                    anderer = i;
+            if (anderer >= 0 && turnierHatBegonnen(t)) {
+                a->setzeTexteingabe([](const QString &, const QString &) { return QString(); });
+                a->waehleTurnierleiter(anderer);
+                const bool abgelehnt = t.rollen.turnierleiterId == altTl;
+                a->setzeTexteingabe(
+                    [](const QString &, const QString &) { return QStringLiteral("Erkrankung (Selbsttest)"); });
+                a->waehleTurnierleiter(anderer);
+                const bool gewechselt = t.rollen.turnierleiterId == tl->itemData(anderer).toInt();
+                const bool vermerkt = !t.ablauf.vermerke.empty() && t.ablauf.vermerke.back().art == "Turnierleitung"
+                                      && t.ablauf.vermerke.back().text.find("Erkrankung") != std::string::npos;
+                pruefe(abgelehnt && gewechselt && vermerkt,
+                       QStringLiteral("Ablauf: Leitungswechsel nach Beginn ohne Begründung abgelehnt, "
+                                      "mit Begründung vermerkt (TSO D 2.2)"));
+                a->setzeTexteingabe(
+                    [](const QString &, const QString &) { return QStringLiteral("Rückwechsel (Selbsttest)"); });
+                a->waehleTurnierleiter(std::max(0, tl->findData(altTl)));
+                a->setzeTexteingabe({});
+            } else {
+                pruefe(false, QStringLiteral("Ablauf: Leitungswechsel prüfbar (zweiter Turnierleiter %1, begonnen %2)")
+                                  .arg(anderer)
+                                  .arg(turnierHatBegonnen(t)));
+            }
+        }
+        if (end && paare == 14) {
+            Rundenausfall ausfall;
+            ausfall.startnummer = r.startnummern.back();
+            ausfall.abTanz = 2;
+            ausfall.art = Ausfallart::Aufgabe;
+            ausfall.begruendung = "Aufgabe im dritten Tanz (Selbsttest)";
+            a->trageAusfallEin(ausfall);
+        }
+        if (paare == 14 && ri == 0) {
+            // Rückfrage im Check-in nennt die Wertungen (wie „Neu beginnen“ im Reiter Runden); „Nein“ ändert nichts.
+            const int wertungenVorher = erfassteWertungen(r);
+            a->zurueck();
+            a->zurueck();
+            const bool imCheckin = t.ablauf.schritt == Ablaufschritt::Checkin;
+            const int nr = r.startnummern.back();
+            a->setzeAnwesenheit(nr, Anwesenheit::FehltEntschuldigt);
+            QString gefragt;
+            a->setzeRueckfrage([&gefragt](const QString &, const QString &text) {
+                gefragt = text;
+                return false;
+            });
+            const bool abgelehnt = !a->weiter();
+            a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+            const bool unveraendert = t.runden.size() == 1 && erfassteWertungen(t.runden.front()) == wertungenVorher
+                                      && t.ablauf.schritt == Ablaufschritt::Checkin;
+            a->setzeAnwesenheit(nr, Anwesenheit::Anwesend);
+            const bool wieder = a->weiter() && a->weiter() && t.ablauf.schritt == Ablaufschritt::Wertung
+                                && erfassteWertungen(t.runden.front()) == wertungenVorher;
+            pruefe(imCheckin && abgelehnt && unveraendert && wieder && wertungenVorher > 0
+                       && gefragt.contains(QStringLiteral("Anwesenheit hat sich geändert"))
+                       && gefragt.contains(QStringLiteral("samt %1 erfasster Wertungen wird gelöscht").arg(wertungenVorher))
+                       && gefragt.contains(QStringLiteral("automatische Sicherung ist nicht möglich")),
+                   QStringLiteral("Ablauf Check-in: Rückfrage nennt %1 Wertungen und die Sicherung, „Nein“ lässt alles stehen")
+                       .arg(wertungenVorher));
+            const QString quali = rundenErsetzenText(Kontext{}, t, 0, false, QStringLiteral("Anderes Starterfeld."));
+            pruefe(quali.startsWith(QStringLiteral("Anderes Starterfeld.")) && quali.contains(QStringLiteral("Die folgende Runde samt"))
+                       && quali.endsWith(QStringLiteral("Fortfahren?")),
+                   QStringLiteral("Rückfragetext Runden ersetzen: Anlass vorn, Zahl der Wertungen, „Fortfahren?“"));
+        }
+        bild(QStringLiteral("runde-%1-wertung").arg(ri));
+        if (kuerzelRunde) {
+            // B5: „Weiter“ per Tastenkürzel, wenn freigegeben.
+            auto *kuerzel = a->findChild<QShortcut *>(QStringLiteral("weiterKuerzel"));
+            const bool frei = a->weiterKnopf()->isEnabled();
+            if (kuerzel)
+                emit kuerzel->activated();
+            const bool ok = frei && t.ablauf.schritt == Ablaufschritt::Qualifikation;
+            pruefe(ok, QStringLiteral("Ablauf %1 Paare: Wertung auswerten per Strg+Rechts").arg(paare));
+            if (!ok)
+                return;
+        } else if (!schritt(QStringLiteral("Wertung auswerten")))
+            return;
+        if (end) {
+            pruefe(a->ergebnis()->rowCount() == n,
+                   QStringLiteral("Ablauf: Endrundenergebnis enthält alle %1 Finalpaare").arg(n));
+            {
+                // F7a: Zuständigkeit bei Gleichstand um Platz 1 je Regelwerksfassung.
+                const bool neu = regelnDesTurniers(f.veranstaltung(), t).regeln.zustaendig.gleichstandPlatzEins == "veranstalter";
+                const QString tip = a->stichrundenKnopf()->toolTip();
+                pruefe(neu ? tip.contains(QStringLiteral("Veranstalter entscheidet")) && tip.contains(QStringLiteral("Anhang 2 Regel 11"))
+                           : tip.contains(QStringLiteral("Turnierleiter kann")),
+                       QStringLiteral("Ablauf: Gleichstand um Platz 1 – Text nach %1").arg(neu ? QStringLiteral("TSO 2027") : QStringLiteral("TSO 2026")));
+            }
+            if (regelnDesTurniers(f.veranstaltung(), t).regeln.verfahrenFuer("stichrunde") == "skating") {
+                // Stichrunde um Platz 1 (kern/stichrunde.h) auf einem künstlich geteilten
+                // Platz 1 durchspielen; danach wird der Endstand unverändert zurückgesetzt.
+                auto &tm = const_cast<Turnier &>(t); // dasselbe Objekt wie in der Ablaufseite
+                const int ti = static_cast<int>(&t - &f.veranstaltung().turniere.front());
+                const Turnier vorher = tm;
+                Runde &er = tm.runden.back();
+                const std::vector<std::string> zwei{effektiveTaenze(tm, er).at(0), effektiveTaenze(tm, er).at(1)};
+                const std::size_t w = effektiveWertungsrichter(tm, er).size(), np = er.startnummern.size();
+                er.taenze = zwei;
+                er.lifts.clear();
+                er.ausfaelle.clear();
+                er.schrittvermerke.clear();
+                er.wertungen.assign(2, std::vector<std::vector<int>>(np, std::vector<int>(w, 0)));
+                for (std::size_t d = 0; d < 2; ++d)
+                    for (std::size_t j = 0; j < w; ++j)
+                        for (std::size_t k = 0; k < np; ++k)
+                            er.wertungen[d][k][j] = k >= 2 ? static_cast<int>(k) + 1 : ((d * w + j) % 2 == 0) == (k == 0) ? 1 : 2;
+                tm.stichrunden.clear();
+                a->zeige(ti);
+                const auto alterErsatz = druckoptionenAbfangen();
+                druckoptionenAbfangen() = [](QDialog &d) {
+                    auto *sd = qobject_cast<StichrundenDialog *>(&d);
+                    if (!sd)
+                        return false;
+                    // Zweites Paar gewinnt in allen Tänzen bei allen Wertungsrichtern.
+                    for (int j = 0; j < sd->richterZahl(); ++j)
+                        for (int d2 = 0; d2 < static_cast<int>(sd->stichrunde().wertungen.size()); ++d2) {
+                            sd->setzePlatz(j, d2, 0, 2);
+                            sd->setzePlatz(j, d2, 1, 1);
+                        }
+                    return true;
+                };
+                a->stichrundenKnopf()->click();
+                druckoptionenAbfangen() = alterErsatz;
+                const Gesamtergebnis g = gesamtergebnisImTurnier(tm);
+                const bool platz = tm.stichrunden.size() == 1 && !g.zeilen.empty() && g.zeilen[0].startnummer == er.startnummern[1]
+                                   && g.zeilen[0].platz == (Platzbereich{1, 1}) && g.zeilen[1].platz == (Platzbereich{2, 2});
+                pruefe(platz, QStringLiteral("Ablauf: Stichrunde um Platz 1 angesetzt, gewertet, nur Platz 1/2 neu vergeben"));
+                const Dokument zet = erzeuge(f.veranstaltung(), {Liste::StichrundenZettel, ti, 0});
+                const Dokument wer = erzeuge(f.veranstaltung(), {Liste::Stichrundenwertung, ti, 0});
+                const Dokument ber = turnierbericht(f.veranstaltung(), ti);
+                const bool imBericht = std::any_of(ber.abschnitte.begin(), ber.abschnitte.end(), [](const Abschnitt &x) {
+                    return x.ueberschrift == QStringLiteral("Stichrunden") && !x.zeilen.isEmpty()
+                           && x.zeilen.front().zellen.last().contains(QStringLiteral("Stichrunde um Platz 1"));
+                });
+                pruefe(zet.fehler.isEmpty() && zet.zettel.size() == static_cast<int>(w) && wer.fehler.isEmpty() && imBericht
+                           && a->stichrundenStand()->text().contains(QStringLiteral("Stichrunde um Platz 1")),
+                       QStringLiteral("Ablauf: Stichrunde – Zettel, Wertung und Turnierbericht über die Vorschau verfügbar"));
+                bild(QStringLiteral("stichrunde"));
+                tm = vorher;
+                a->zeige(ti);
+            }
+            bild(QStringLiteral("ergebnis"));
+            if (!schritt(QStringLiteral("zum Turnierende")))
+                return;
+            pruefe(!a->weiter(), QStringLiteral("Ablauf: offene Unterlagen verhindern Abschluss"));
+            {
+                // B19: Restarbeit = gelb „WARTET“; nur echte Fehler (Wertungsgericht) = „BLOCKIERT“.
+                // Kein zweiter roter Kasten auf der Seite.
+                const auto punkte = offeneAbschlusspunkte(abschlusslageImTurnier(f.veranstaltung(), t, Abschlussangaben{}));
+                const QString zustand = a->statusKasten()->property("zustand").toString();
+                const QString text = a->statusKasten()->text();
+                QLabel *innen = a->findChild<QLabel *>(QStringLiteral("abschlussstatus"));
+                const bool innenNeutral = innen && innen->property("zustand").toString() == QStringLiteral("neutral")
+                                          && !innen->text().contains(QStringLiteral("NICHT ABSCHLIESSBAR"));
+                const bool wartet = zustand == QStringLiteral("wartet") && text.contains(QStringLiteral("WARTET"))
+                                    && text.contains(QStringLiteral("vor dem Abschluss offen"));
+                const bool blockiert = zustand == QStringLiteral("blockiert") && text.contains(QStringLiteral("Fehler"));
+                pruefe(innenNeutral && (wartet || blockiert),
+                       QStringLiteral("Turnierende: Banner %1, innen nur neutrale Zeile")
+                           .arg(wartet ? QStringLiteral("gelb „WARTET – … vor dem Abschluss offen“")
+                                       : QStringLiteral("„BLOCKIERT“ wegen Fehler")));
+                // Aufgabe 5: im Normalfall keine Unterschrift als offener Punkt, Hinweis auf die ESV.
+                bool unterschriftOffen = false;
+                for (int i = 0; i < a->offenePunkte()->count(); ++i)
+                    unterschriftOffen |= a->offenePunkte()->item(i)->text().contains(QStringLiteral("Unterschrift"));
+                pruefe(!unterschriftOffen && a->unterschrieben()->isHidden() && !a->papierhaft()->isChecked()
+                           && !a->esvHinweis()->isHidden() && a->esvHinweis()->text().contains(QStringLiteral("digital")),
+                       QStringLiteral("Turnierende: ohne papierhafte Durchführung keine Unterschrift offen, Hinweis auf "
+                                      "digitale Signatur in der ESV"));
+                auto linien = [&] {
+                    const Dokument b = turnierbericht(f.veranstaltung(), 0);
+                    return b.abschnitte.isEmpty() ? -1 : static_cast<int>(b.abschnitte.last().unterschriften.size());
+                };
+                const int linienNormal = linien();
+                a->papierhaft()->setChecked(true);
+                const int linienPapier = linien();
+                pruefe(linienNormal == 0 && linienPapier == 2,
+                       QStringLiteral("Turnierbericht: Unterschriftslinien nur bei papierhafter Durchführung"));
+                bool unterschriftDa = false;
+                for (int i = 0; i < a->offenePunkte()->count(); ++i)
+                    unterschriftDa |= a->offenePunkte()->item(i)->text().contains(QStringLiteral("Unterschriften"));
+                const bool kaestchen = !a->unterschrieben()->isHidden() && a->esvHinweis()->isHidden();
+                a->papierhaft()->setChecked(false);
+                pruefe(unterschriftDa && kaestchen && !t.ablauf.papierhaft,
+                       QStringLiteral("Turnierende: papierhafte Durchführung verlangt die Unterschriften (TSO D 7.2)"));
+                // B20: Liste ohne inneres Scrollen, Platz für alle Zeilen.
+                QListWidget *ol = a->offenePunkte();
+                int zeilen = 0;
+                for (int i = 0; i < ol->count(); ++i)
+                    zeilen += ol->visualItemRect(ol->item(i)).height();
+                pruefe(ol->verticalScrollBarPolicy() == Qt::ScrollBarAlwaysOff && ol->height() >= zeilen,
+                       QStringLiteral("Turnierende: Liste der offenen Punkte ohne Scrollen (%1 Zeilen)").arg(ol->count()));
+                // B20: „Trotzdem abschließen …“ klein und flach rechts neben dem Hauptknopf.
+                QPushButton *tz = a->trotzdemKnopf();
+                pruefe(tz->isFlat() && !tz->autoDefault() && tz->parentWidget() == a->weiterKnopf()->parentWidget()
+                           && tz->geometry().left() >= a->weiterKnopf()->geometry().right(),
+                       QStringLiteral("Turnierende: „Trotzdem abschließen …“ als flacher Textknopf rechts neben dem Hauptknopf"));
+                // B20: Fehler im Wertungsgericht mit Knopf „Wertungsgericht prüfen …“.
+                const bool wgFehler = std::any_of(punkte.begin(), punkte.end(), [](const Abschlusspunkt &p) {
+                    return p.aktion == Abschlussaktion::Wertungsgericht;
+                });
+                if (wgFehler) {
+                    QPushButton *wg = nullptr;
+                    for (int i = 0; i < ol->count(); ++i)
+                        if (QWidget *w = ol->itemWidget(ol->item(i)))
+                            for (QPushButton *b : w->findChildren<QPushButton *>())
+                                if (b->text() == QStringLiteral("Wertungsgericht prüfen …"))
+                                    wg = b;
+                    pruefe(wg != nullptr, QStringLiteral("Turnierende: Knopf „Wertungsgericht prüfen …“ beim Fehler im Wertungsgericht"));
+                }
+            }
+            // B14: Nachweis „Abweichende Zahl … genehmigt“ nur, wenn eine Genehmigung nötig war, dann vorbelegt.
+            pruefe(ersatzId ? !a->genehmigtNachweis()->isHidden() && a->genehmigtNachweis()->isChecked()
+                                  && a->genehmigtNachweis()->text().contains(QStringLiteral("Selbsttest"))
+                            : a->genehmigtNachweis()->isHidden(),
+                   QStringLiteral("Turnierende %1 Paare: Nachweis WR-Zahl %2").arg(paare)
+                       .arg(ersatzId ? QStringLiteral("sichtbar und aus der Prüfung vorbelegt")
+                                     : QStringLiteral("ausgeblendet (reguläre Zahl)")));
+            {
+                // B1: keine Haken; offene Punkte zuerst, Aktionen je Zeile, keine widersprüchlichen Zeilen.
+                QListWidget *l = a->offenePunkte();
+                bool ankreuzbar = false, ordnung = true, widerspruch = false, erledigtGesehen = false;
+                int knoepfe = 0;
+                for (int i = 0; i < l->count(); ++i) {
+                    QListWidgetItem *it = l->item(i);
+                    ankreuzbar |= (it->flags() & Qt::ItemIsUserCheckable) != 0;
+                    const bool offen = it->text().startsWith(QStringLiteral("Offen: "));
+                    const bool erledigt = it->text().startsWith(QStringLiteral("✓ "));
+                    ordnung &= !(offen && erledigtGesehen);
+                    erledigtGesehen |= erledigt;
+                    widerspruch |= erledigt && it->text().contains(QStringLiteral("nicht"));
+                    if (QWidget *w = l->itemWidget(it))
+                        knoepfe += static_cast<int>(w->findChildren<QPushButton *>().size());
+                }
+                pruefe(!ankreuzbar && ordnung && !widerspruch && knoepfe >= 2 && a->trotzdemKnopf()->isVisibleTo(tf),
+                       QStringLiteral("Turnierende: offene Punkte ohne Haken, zuerst, mit %1 Aktionsknöpfen; "
+                                      "„Trotzdem abschließen …“ sichtbar").arg(knoepfe));
+                bild(QStringLiteral("abschluss-offen"));
+                auto alteVorschau = vorschauAbfangen();
+                QList<QList<Dokument>> gezeigt;
+                vorschauAbfangen() = [&](const QList<Dokument> &d) { gezeigt << d; };
+                // Knopf in der Zeile anklicken (Aktion läuft verzögert, die Liste wird neu aufgebaut).
+                auto zeilenknopf = [&](const QString &text) -> QPushButton * {
+                    for (int i = 0; i < l->count(); ++i)
+                        if (QWidget *w = l->itemWidget(l->item(i)))
+                            for (QPushButton *b : w->findChildren<QPushButton *>())
+                                if (b->text() == text)
+                                    return b;
+                    return nullptr;
+                };
+                QPushButton *erg = zeilenknopf(QStringLiteral("Ergebnisliste anzeigen …"));
+                if (erg)
+                    erg->click();
+                warte();
+                const bool perKnopf = erg && t.ablauf.ergebnislisteErstellt && gezeigt.size() == 1;
+                if (QPushButton *ber = zeilenknopf(QStringLiteral("Turnierbericht anzeigen …")))
+                    ber->click();
+                warte();
+                if (!t.ablauf.berichtErstellt)
+                    a->zeigeListe(Liste::Turnierbericht);
+                vorschauAbfangen() = alteVorschau;
+                pruefe(perKnopf && gezeigt.size() == 2 && t.ablauf.ergebnislisteErstellt && t.ablauf.berichtErstellt
+                           && !zeilenknopf(QStringLiteral("Ergebnisliste anzeigen …")),
+                       QStringLiteral("Turnierende: Zeilenknöpfe öffnen Ergebnisliste/Turnierbericht in der Vorschau und erledigen den Punkt"));
+            }
+            a->zettelEingesandt()->setChecked(true);
+            bild(QStringLiteral("abschluss"));
+            pruefe(a->htmlExportKnopf()->isVisible() && a->htmlExportKnopf()->isEnabled() && a->esvKnopf()->isVisible()
+                       && a->esvKnopf()->isEnabled(),
+                   QStringLiteral("Ablauf Turnierende: Knöpfe Webseiten und ESV-Datei sichtbar"));
+            if (a->weiter()) {
+                pruefe(true, QStringLiteral("Ablauf %1 Paare: Turnier abschließen (alle Punkte erledigt)").arg(paare));
+            } else {
+                // Verbleibende Punkte lassen sich nur mit Begründung übergehen.
+                const bool ohneGrund = !a->schliesseTrotzdemAb(QStringLiteral("  "));
+                const bool mitGrund = a->schliesseTrotzdemAb(QStringLiteral("Punkte außerhalb des Programms geklärt (Selbsttest)"));
+                const bool vermerkt = !t.ablauf.vermerke.empty() && t.ablauf.vermerke.back().art == "Abschluss"
+                                      && t.ablauf.vermerke.back().text.find("Selbsttest") != std::string::npos;
+                const Dokument ber = turnierbericht(f.veranstaltung(), 0);
+                const bool imBericht = std::any_of(ber.abschnitte.begin(), ber.abschnitte.end(), [](const Abschnitt &x) {
+                    return std::any_of(x.zeilen.begin(), x.zeilen.end(), [](const auto &z) {
+                        return !z.zellen.isEmpty() && z.zellen.last().contains(QStringLiteral("Begründung: Punkte außerhalb"));
+                    });
+                });
+                pruefe(ohneGrund && mitGrund && vermerkt && imBericht,
+                       QStringLiteral("Ablauf %1 Paare: „Trotzdem abschließen“ nur mit Begründung, Vermerk im Turnierbericht")
+                           .arg(paare));
+            }
+            pruefe(t.ablauf.zustand == Ablaufzustand::Abgeschlossen && !t.ablauf.ende.empty(),
+                   QStringLiteral("Ablauf: Abschluss und Endzeit gespeichert"));
+            break;
+        }
+        if (mitGleichstand) {
+            a->waehleSchnitt(6);
+            pruefe(!a->weiter(), QStringLiteral("Ablauf: Schnitt durch kreuzgleiche Paare wird abgelehnt"));
+            gleichstandGeprueft = true;
+        }
+        a->waehleSchnitt(mitGleichstand ? 7 : r.zuQualifizieren);
+        a->begruendung()->setText(QStringLiteral("Gleichstand gemeinsam weiternehmen (Selbsttest)"));
+        bild(QStringLiteral("runde-%1-qualifikation").arg(ri));
+        if (!schritt(QStringLiteral("Folgerunde anlegen")))
+            return;
+    }
+    if (paare == 14)
+        pruefe(gleichstandGeprueft, QStringLiteral("Ablauf: Zwischenrunde mit Gleichstand durchlaufen"));
+    pruefe(t.ablauf.zustand == Ablaufzustand::Abgeschlossen,
+           QStringLiteral("Ablauf %1 Paare endet abgeschlossen").arg(paare));
+    if (paare == 14) {
+        // Ausgelöst erst nach entschiedener Runde (nächste Runde angelegt), nicht
+        // schon nach der Eingabe der Wertungen; geschrieben im Arbeits-Thread.
+        const bool ruhig = warteLive();
+        const QDir d(liveOrdner.path());
+        const QString id = QString::number(t.id);
+        pruefe(ruhig && liveRundenBeimStart.size() >= 3 && liveRundenBeimStart.front() >= 2 && liveFertig == static_cast<int>(liveRundenBeimStart.size())
+                   && liveFehler == 0,
+               QStringLiteral("Automatischer Export: %1 Läufe (erster bei %2 Runden), %3 fertig, %4 Fehler")
+                   .arg(liveRundenBeimStart.size())
+                   .arg(liveRundenBeimStart.empty() ? 0 : liveRundenBeimStart.front())
+                   .arg(liveFertig)
+                   .arg(liveFehler));
+        pruefe(d.exists(QStringLiteral("index.html")) && d.exists(QStringLiteral("turnier-%1.html").arg(id))
+                   && d.exists(QStringLiteral("turnier-%1.txt").arg(id)) && d.exists(QStringLiteral("turnier-%1-endrunde.html").arg(id)),
+               QStringLiteral("Automatischer Export: Seiten und Textdateien des Turniers im Zielordner"));
+        // Fehler (Zielordner ist eine Datei) als Meldung, ohne den Ablauf anzuhalten.
+        const QString datei = d.filePath(QStringLiteral("index.html"));
+        const auto gespeichert = ladeExportEinstellungen(f.veranstaltung());
+        bool ausgeloest = false;
+        if (gespeichert) {
+            ExportEinstellungen e = *gespeichert;
+            e.ordner = datei + QStringLiteral("/unterordner");
+            speichereExportEinstellungen(f.veranstaltung(), e);
+            liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::meldung, [&liveFehlerGemeldet](const QString &, bool fehler) {
+                liveFehlerGemeldet |= fehler;
+            });
+            ausgeloest = f.liveExport()->ausloesen(t.id);
+            warteLive();
+        }
+        pruefe(gespeichert && ausgeloest && liveFehlerGemeldet,
+               QStringLiteral("Automatischer Export: Schreibfehler erscheint als Meldung"));
+        // Hochladen ohne bestätigten Hostschlüssel: lokal geschrieben, Hochladen als
+        // Fehler gemeldet, keine Verbindung (127.0.0.1, Port 1), Ablauf läuft weiter.
+        // Kennwörter nur im Arbeitsspeicher, nie im Schlüsselbund des Rechners.
+        if (gespeichert) {
+            setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+            ExportEinstellungen e = *gespeichert;
+            e.hochladen = true;
+            e.upload.protokoll = UploadProtokoll::Sftp;
+            e.upload.server = QStringLiteral("127.0.0.1");
+            e.upload.port = 1;
+            e.upload.benutzer = QStringLiteral("selbsttest");
+            speichereExportEinstellungen(f.veranstaltung(), e);
+            geheimspeicher().schreibe(e.upload.konto(), QStringLiteral("nur-im-speicher"), true, nullptr);
+            QString uploadMeldung;
+            liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::meldung,
+                                                 [&uploadMeldung](const QString &text, bool fehler) {
+                                                     if (fehler)
+                                                         uploadMeldung = text;
+                                                 });
+            QFile::remove(d.filePath(QStringLiteral("index.html")));
+            const bool hochAusgeloest = f.liveExport()->ausloesen(t.id);
+            warteLive();
+            bool kennwortInEinstellungen = false;
+            QSettings einst;
+            for (const QString &k : einst.allKeys())
+                kennwortInEinstellungen |= einst.value(k).toString().contains(QStringLiteral("nur-im-speicher"));
+            pruefe(hochAusgeloest && d.exists(QStringLiteral("index.html")) && uploadMeldung.contains(QStringLiteral("Hochladen"))
+                       && !uploadMeldung.contains(QStringLiteral("nur-im-speicher")) && !kennwortInEinstellungen,
+                   QStringLiteral("Automatischer Export: Hochladen ohne bestätigten Hostschlüssel nur als Meldung (%1)")
+                       .arg(uploadMeldung.section(QLatin1Char(':'), -1).trimmed().left(80)));
+            setzeGeheimspeicher(nullptr);
+        }
+    }
+    f.schliesseTurnierfenster();
+}
+
+} // namespace
+
+// R13: Sicherungskopien – Statuszeile, „Datei → Sicherungen …“, Jetzt sichern,
+// Zweitziel, Wiederherstellen mit Rückfrage und Vor-Sicherung. Nur temporäre Ordner.
+void sicherungTest(Hauptfenster &f)
+{
+    QTemporaryDir tmp, usb;
+    auto *dienst = f.findChild<Sicherungsdienst *>();
+    auto *status = f.findChild<QLabel *>(QStringLiteral("sicherungsstatus"));
+    pruefe(dienst && status, QStringLiteral("Sicherung: Dienst und Statusanzeige vorhanden"));
+    if (!dienst || !status)
+        return;
+    const Sicherungseinstellungen vorher = dienst->einstellungen();
+    Sicherungseinstellungen e;
+    e.zweitesZiel = tmp.filePath(QStringLiteral("kein-stick"));
+    dienst->setzeEinstellungen(e);
+    if (!f.zeigtAuswahl()) {
+        // Vorheriger ungespeicherter Stand wird verworfen: Rückfrage mit „Ja“ beantworten.
+        QTimer::singleShot(0, [] {
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (auto *m = qobject_cast<QMessageBox *>(w); m && m->isVisible() && m->button(QMessageBox::Yes))
+                    m->button(QMessageBox::Yes)->click();
+        });
+        f.zeigeAuswahl();
+    }
+    const QString pfad = tmp.filePath(QStringLiteral("Sicherungsprobe.json"));
+    const Veranstaltung v = demoVeranstaltung();
+    const int n = static_cast<int>(v.turniere.size());
+    QString fehler;
+    pruefe(speichere(v, pfad, &fehler) && f.oeffneVeranstaltungsdatei(pfad, &fehler),
+           QStringLiteral("Sicherung: Probedatei geöffnet %1").arg(fehler));
+    QAction *menue = nullptr;
+    for (QAction *a : f.findChildren<QAction *>())
+        if (a->text() == QStringLiteral("Si&cherungen …"))
+            menue = a;
+    pruefe(menue && menue->isEnabled(), QStringLiteral("Sicherung: Menüpunkt „Datei → Sicherungen …“"));
+    if (!menue)
+        return;
+    menue->trigger();
+    warte();
+    auto *dlg = f.findChild<SicherungsDialog *>();
+    pruefe(dlg && dlg->isVisible(), QStringLiteral("Sicherung: Dialog offen"));
+    if (!dlg)
+        return;
+    auto r = dlg->jetztSichern();
+    pruefe(r.ok && !r.zweitFehler.isEmpty() && status->property("warnung").toBool()
+               && status->text().contains(QStringLiteral("zweites Ziel fehlt")) && !QFileInfo::exists(e.zweitesZiel),
+           QStringLiteral("Sicherung: unerreichbares Zweitziel sichtbar gemeldet, nicht angelegt (%1)").arg(status->text()));
+    e.zweitesZiel = usb.path();
+    dienst->setzeEinstellungen(e);
+    r = dlg->jetztSichern();
+    pruefe(r.ok && r.zweitFehler.isEmpty() && !status->property("warnung").toBool()
+               && status->text().startsWith(QStringLiteral("Gesichert")) && dlg->liste()->topLevelItemCount() == 2
+               && QDir(sicherungsordnerIn(usb.path(), pfad)).entryList({QStringLiteral("*.json")}, QDir::Files).size() == 1,
+           QStringLiteral("Sicherung: jetzt gesichert, Liste und Zweitziel (%1)").arg(status->text()));
+
+    Veranstaltung weniger = v;
+    if (!weniger.turniere.empty())
+        weniger.turniere.pop_back();
+    const auto s = legeSicherungAn(weniger, pfad, Sicherungsanlass::Zeit, e, QDateTime::currentDateTime().addSecs(-60));
+    QString frage;
+    const bool abgelehnt = !dlg->wiederherstellen(s.pfad, [&frage](const QString &t) {
+        frage = t;
+        return false;
+    });
+    pruefe(s.ok && abgelehnt && static_cast<int>(f.veranstaltung().turniere.size()) == n
+               && frage.contains(QStringLiteral("Turniere: jetzt %1, in der Sicherung %2").arg(n).arg(n - 1)),
+           QStringLiteral("Sicherung: Rückfrage zeigt Unterschiede, Ablehnen ändert nichts"));
+    const int vorZahl = static_cast<int>(sicherungen(pfad).size());
+    const bool ok = dlg->wiederherstellen(s.pfad, [](const QString &) { return true; });
+    Veranstaltung datei;
+    const auto liste = sicherungen(pfad);
+    pruefe(ok && static_cast<int>(f.veranstaltung().turniere.size()) == n - 1 && !f.geaendert() && lade(pfad, datei)
+               && static_cast<int>(datei.turniere.size()) == n - 1 && liste.size() == vorZahl + 1
+               && liste.first().anlass == Sicherungsanlass::VorWiederherstellen && liste.first().turniere == n,
+           QStringLiteral("Sicherung: wiederhergestellt, vorheriger Stand als Vor-Sicherung abgelegt"));
+    dlg->close();
+    warte();
+    {
+        // B7: vor dem Ersetzen gewerteter Runden wird gesichert, und die Rückfrage sagt das.
+        RundenSeite *rs = f.rundenSeite();
+        rs->zeige(0);
+        const QString text = rs->ersetzenText(0, true);
+        const auto vorher = sicherungen(pfad).size();
+        rs->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        const bool ok = rs->bestaetigeErsetzen(QStringLiteral("Neu beginnen"), 0, true);
+        rs->setzeRueckfrage({});
+        const auto liste = sicherungen(pfad);
+        pruefe(text.contains(QStringLiteral("Vorher wird automatisch eine Sicherung")) && ok
+                   && liste.size() == vorher + 1 && liste.first().anlass == Sicherungsanlass::VorRundenErsetzen
+                   && QFileInfo(liste.first().pfad).fileName().contains(QStringLiteral("vor-runden-ersetzen")),
+               QStringLiteral("Runden: Rückfrage kündigt Sicherung an, Sicherung „vor Ersetzen der Runden“ angelegt"));
+    }
+
+    // Hauptziel nicht beschreibbar: sichtbare Warnung statt stillem Scheitern.
+    QDir(sicherungsordner(pfad)).removeRecursively();
+    QFile sperre(sicherungsordner(pfad));
+    sperre.open(QIODevice::WriteOnly);
+    sperre.close();
+    e.zweitesZiel.clear();
+    dienst->setzeEinstellungen(e);
+    r = dienst->jetztSichern();
+    pruefe(!r.ok && status->property("warnung").toBool() && status->text() == QStringLiteral("Sicherung fehlgeschlagen!"),
+           QStringLiteral("Sicherung: Fehlschlag in der Statuszeile gemeldet"));
+    QFile::remove(sicherungsordner(pfad));
+    dienst->setzeEinstellungen(vorher);
+    f.zeigeAuswahl();
+}
+
+namespace {
+
+// WDSF Open (erfundene Paarzahlen): Ohne Zeile der Open-Tabelle (über 192 Paare,
+// Management 1.11) fragt der Check-in die Kreuzvorgabe von Hand ab; innerhalb der
+// Tabelle legt er die erste Runde ohne Rückfrage an, Paare mit Freilos tanzen erst
+// in der zweiten Runde.
+Veranstaltung wdsfOpenMitMeldungen(int gemeldet, int anwesend, int freilose)
+{
+    Veranstaltung v = demoVeranstaltung();
+    v.datumVon = "2027-06-01";
+    v.regelwerk.wdsf.clear();
+    Turnier &t = v.turniere.front();
+    t.turnierform = "WDSF Open";
+    t.datum = "2027-06-01";
+    t.runden.clear();
+    t.meldungen.clear();
+    for (int i = 1; i <= gemeldet; ++i) {
+        Meldung m;
+        m.startnummer = i;
+        m.anwesenheit = i <= anwesend ? Anwesenheit::Anwesend : Anwesenheit::Offen;
+        m.gesetztFuerRunde = i <= freilose ? 2 : 0;
+        t.meldungen.push_back(m);
+    }
+    return v;
+}
+
+void wdsfCheckinTest()
+{
+    {
+        Veranstaltung v = wdsfOpenMitMeldungen(91, 86, 12);
+        Turnier &t = v.turniere.front();
+        beginneTurnier(t, "2027-06-01T10:00:00");
+        Kontext kontext;
+        kontext.v = &v;
+        kontext.geaendert = [] {};
+        AblaufSeite ablauf(kontext, nullptr);
+        ablauf.zeige(0);
+        ablauf.setzeMeldung([](const QString &, const QString &text) { qInfo("WDSF: %s", qPrintable(text)); });
+        // 86 anwesend, davon 12 mit Freilos: Tabelle 61–96 → erstes Ziel 48, also 74 Paare mit 36 Kreuzen.
+        const bool weiter = ablauf.weiter();
+        const auto &erste = t.runden.empty() ? std::vector<int>{} : t.runden.front().startnummern;
+        pruefe(weiter && t.ablauf.schritt == Ablaufschritt::Rundenermittlung && t.runden.size() == 1
+                   && erste.size() == 74 && t.runden.front().zuQualifizieren == 36
+                   && std::none_of(erste.begin(), erste.end(), [](int nr) { return nr <= 12; }),
+               QStringLiteral("WDSF-Check-in: Open-Tabelle, 86 anwesend, 12 Freilose → 74 Paare, 36 Kreuze, ohne Rückfrage"));
+    }
+    Veranstaltung v = wdsfOpenMitMeldungen(200, 196, 0);
+    Turnier &t = v.turniere.front();
+    beginneTurnier(t, "2027-06-01T10:00:00");
+    Kontext kontext;
+    kontext.v = &v;
+    kontext.geaendert = [] {};
+    AblaufSeite ablauf(kontext, nullptr);
+    ablauf.zeige(0);
+    ablauf.setzeMeldung([](const QString &, const QString &text) { qInfo("WDSF: %s", qPrintable(text)); });
+    bool dialogOffen = false;
+    QTimer::singleShot(0, &ablauf, [&] {
+        if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            dialogOffen = true;
+            dialog->reject();
+        }
+    });
+    pruefe(!ablauf.weiter() && dialogOffen && t.runden.empty() && t.ablauf.schritt == Ablaufschritt::Checkin,
+           QStringLiteral("WDSF-Check-in: Abbrechen lässt Runden und Schritt unverändert"));
+    QTimer::singleShot(0, &ablauf, [] {
+        if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            auto *eingabe = dialog->findChild<QSpinBox *>();
+            auto *knoepfe = dialog->findChild<QDialogButtonBox *>();
+            if (eingabe && knoepfe && !knoepfe->button(QDialogButtonBox::Ok)->isEnabled()) {
+                eingabe->setValue(120);
+                knoepfe->button(QDialogButtonBox::Ok)->click();
+            }
+            if (dialog->result() != QDialog::Accepted)
+                dialog->reject();
+        }
+    });
+    pruefe(ablauf.weiter() && t.ablauf.schritt == Ablaufschritt::Rundenermittlung && t.runden.size() == 1
+               && t.runden.front().startnummern.size() == 196 && t.runden.front().zuQualifizieren == 120
+               && !t.ablauf.vermerke.empty() && t.ablauf.vermerke.back().art == "Kreuzvorgabe",
+           QStringLiteral("WDSF-Check-in: erste Runde mit 196 anwesenden Paaren (über der Open-Tabelle) und manueller Kreuzvorgabe"));
+}
+
+// Absolute Wertung (WDSF AJS, kern/ajs.h): ein Halbfinale und ein Finale über
+// den Dialog durchspielen – erfundene Paare und Werte.
+void ajsTest()
+{
+    qInfo("Absolute Wertung (AJS)");
+    const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+    pruefe(wdsf && wdsf->regeln.ajs.vorhanden && wdsf->regeln.ajs.verfahren == "ajs-3" && wdsf->regeln.ajs.fassung == "3.0",
+           QStringLiteral("AJS: Regelwerk WDSF 2027 mit AJS 3.0 (Verfahren ajs-3) geladen"));
+    if (!wdsf || !wdsf->regeln.ajs.vorhanden)
+        return;
+    Veranstaltung v;
+    v.titel = "AJS-Selbsttest (erfunden)";
+    v.datumVon = v.datumBis = "2027-03-01";
+    v.regelwerk.wdsf = "2027";
+    Turnier t;
+    t.id = 1;
+    t.titel = "Adult Standard (erfunden)";
+    t.wettbewerbsart = "Einzel";
+    t.turnierform = "WDSF World Open";
+    t.startgruppe = "Adult";
+    t.turnierart = "Standard";
+    t.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+    for (int i = 1; i <= 10; ++i) {
+        Wertungsrichter w;
+        w.id = i;
+        w.kennung = std::string(1, static_cast<char>('A' + i - 1));
+        w.name = "Wertungsrichter " + w.kennung;
+        v.wertungsrichter.push_back(w);
+        t.wertungsrichterIds.push_back(i);
+    }
+    Runde hf;
+    hf.art = Rundenart::Zwischenrunde;
+    for (int i = 0; i < 8; ++i) {
+        Starter s;
+        s.id = i + 1;
+        s.partner.vorname = "Paar";
+        s.partner.nachname = std::to_string(i + 1);
+        v.starter.push_back(s);
+        Meldung m;
+        m.starterId = i + 1;
+        m.startnummer = 101 + i;
+        t.meldungen.push_back(m);
+        hf.startnummern.push_back(m.startnummer);
+    }
+    t.runden.push_back(hf);
+    normalisiere(t);
+    t.ablauf.runde = 0;
+    t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+    v.turniere.push_back(t);
+
+    Kontext kontext;
+    kontext.v = &v;
+    kontext.regelwerk = wdsf;
+    AblaufSeite ablauf(kontext, nullptr);
+    ablauf.zeige(0);
+    auto *verfahren = ablauf.findChild<QComboBox *>(QStringLiteral("wertungsverfahren"));
+    const int ajsIndex = verfahren ? verfahren->findData(static_cast<int>(Wertungsverfahren::Ajs)) : -1;
+    pruefe(ajsIndex >= 0, QStringLiteral("AJS: Wertungssystem in der Rundenermittlung auswählbar"));
+    if (ajsIndex < 0)
+        return;
+    verfahren->setCurrentIndex(ajsIndex);
+    verfahren->activated(ajsIndex);
+    const bool ajs = istAjsRunde(v.turniere[0].runden[0]);
+    pruefe(ajs && ablauf.weiter() && v.turniere[0].ablauf.schritt == Ablaufschritt::Wertung,
+           QStringLiteral("AJS: Ab Rundenermittlung ohne Kreuzvorgabe zur AJS-Wertung"));
+    if (!ajs)
+        return;
+    AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
+    pruefe(d.turnier().runden[0].ajs.toleranz == 150,
+           QStringLiteral("AJS: Toleranz für World Open mit 1,5 vorbelegt (Chairperson's Handbook 4.2)"));
+    d.setzeToleranz(120);
+    pruefe(d.festlegungStand()->text().contains(QStringLiteral("Festlegung vollständig")),
+           QStringLiteral("AJS: Gruppen abwechselnd vorgeschlagen, Toleranz 1,2 – Festlegung vollständig"));
+    // Paar k: 6,00 + k · 0,25, gerade WR +0,25; WR J gibt Paar 101 einen Ausreißer (2,00).
+    auto wert = [](int k, int id) { return 600 + 25 * k + (id % 2 ? 0 : 25); };
+    d.waehleZettel(1, 0);
+    d.tippe(0, 1, QStringLiteral("830"));
+    pruefe(d.erfassungStand()->text().contains(QStringLiteral("Raster")) && !ajsWertung(d.turnier().runden[0].ajs, 0, 101, 1),
+           QStringLiteral("AJS-Erfassung: 8,30 sofort als unzulässig gemeldet und nicht übernommen"));
+    for (int ti = 0; ti < 5; ++ti)
+        for (int id = 1; id <= 10; ++id) {
+            d.waehleZettel(id, ti);
+            for (int z = 0; z < 8; ++z)
+                d.tippe(z, 1, QString::number(z == 0 && id == 10 ? 200 : wert(z, id))); // „650“ → 6,50
+        }
+    const AjsAuswertung e = werteAjsRunde(d.turnier(), d.turnier().runden[0]);
+    pruefe(e.auswertbar && e.paare[7].platz.von == 1 && e.paare[0].platz.von == 8
+               && e.paare[0].taenze[0].komponenten[1].gestrichen.back() && !e.paare[0].taenze[0].komponenten[0].gestrichen.back(),
+           QStringLiteral("AJS: Halbfinale über die Tastatur erfasst und ausgewertet (Ausreißer gestrichen)"));
+    d.waehleZettel(-1, 0);
+    pruefe(d.legeFolgerundeAn(6, 0) && d.turnier().runden.size() == 2 && istAjsRunde(d.turnier().runden[1])
+               && istPlatzierungsrunde(d.turnier().runden[1]) && ajsTanzart(d.turnier().runden[1], 1) == AjsTanzart::Solo,
+           QStringLiteral("AJS: 6 Paare ins Finale, Finale mit Solotänzen an Position 2 und 4 angelegt"));
+    d.setzeToleranz(100);
+    const Runde &fin = d.turnier().runden[1];
+    for (int ti = 0; ti < 5; ++ti)
+        for (int id = 1; id <= 10; ++id) {
+            d.waehleZettel(id, ti);
+            for (int z = 0; z < 6; ++z) {
+                d.tippe(z, 1, QString::number(wert(z, id) + 50));
+                if (ajsTanzart(fin, ti) == AjsTanzart::Solo)
+                    d.tippe(z, 2, QString::number(wert(z, id) + 25));
+            }
+        }
+    d.waehleZettel(-1, 2);
+    d.tippe(5, 1, QStringLiteral("0,5")); // Abzug der Chairperson
+    const AjsAuswertung ef = werteAjsRunde(d.turnier(), d.turnier().runden[1]);
+    pruefe(ef.auswertbar && ef.paare[5].taenze[2].abzug == 500 && ef.paare[5].platz.von == 1,
+           QStringLiteral("AJS: Finale mit Solotänzen und Abzug erfasst und ausgewertet"));
+    {
+        const int nr = d.turnier().runden[1].startnummern[5];
+        const bool markiert = d.markiereAusfall(nr, 3, Ausfallart::Aufgabe);
+        const AjsAuswertung er = werteAjsRunde(d.turnier(), d.turnier().runden[1]);
+        const bool aufgehoben = d.hebeAusfallAuf(nr);
+        pruefe(markiert && er.auswertbar && er.paare[5].gewertetBis == 3 && er.paare[5].platz.von > 1 && aufgehoben
+                   && werteAjsRunde(d.turnier(), d.turnier().runden[1]).paare[5].platz.von == 1,
+               QStringLiteral("AJS: Rückzug ab Tanz 4 markiert (Wertungen bis dahin zählen) und zurückgenommen"));
+    }
+    d.zeigeErgebnisFuerTest();
+    pruefe(d.ergebnis()->rowCount() == 6 && d.aufschluesselung()->toPlainText().contains(QStringLiteral("Median")),
+           QStringLiteral("AJS: Ergebnisansicht mit Aufschlüsselung (Median, gestrichene Werte)"));
+
+    v.turniere[0] = d.turnier();
+    const Gesamtergebnis g = gesamtergebnisImTurnier(v.turniere[0]);
+    pruefe(g.zeilen.size() == 8 && g.zeilen.front().startnummer == 108 && g.zeilen.back().startnummer == 101
+               && g.zeilen[6].platz.von == 7,
+           QStringLiteral("AJS: Gesamtergebnis – Ausgeschiedene des Halbfinales nach Punkten auf Platz 7 und 8"));
+    const Dokument z = erzeuge(v, {Liste::AjsZettel, 0, 1});
+    const Dokument r = erzeuge(v, {Liste::AjsErgebnis, 0, 1});
+    const Dokument w = erzeuge(v, {Liste::AjsEinzelwertungen, 0, 0});
+    auto hinweise = [](const Dokument &x) {
+        QStringList l;
+        for (const auto &a : x.abschnitte)
+            l << a.hinweise;
+        return l.join(u'\n');
+    };
+    pruefe(z.fehler.isEmpty() && z.abschnitte.size() == 10 && r.fehler.isEmpty() && w.fehler.isEmpty()
+               && hinweise(r).contains(QStringLiteral("Toleranz: 1,0")) && hinweise(r).contains(QStringLiteral("Abzug"))
+               && hinweise(r).contains(QStringLiteral("AJS 3.0")) && hinweise(w).contains(QStringLiteral("[")),
+           QStringLiteral("AJS-Druck: Wertungsrichterzettel, Ergebnisliste (Toleranz, Gruppen, Abzug, Fassung), Einzelwertungen"));
+    Veranstaltung zurueck;
+    QString fehler;
+    const bool geladen = ausJson(nachJson(v), zurueck, &fehler);
+    pruefe(geladen && werteAjsRunde(zurueck.turniere[0], zurueck.turniere[0].runden[1]).paare[5].gesamt == ef.paare[5].gesamt
+               && zurueck.turniere[0].runden[0].ajs.regeln.fassung == "3.0",
+           QStringLiteral("AJS: Runden samt Fassung, Gruppen, Toleranz und Wertungen gespeichert und geladen"));
+}
+
+} // namespace
+
+int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
+{
+    fehlerzahl = 0;
+    qInfo("Selbsttest der Oberfläche");
+    // Sprache der Ausdrucke: der Selbsttest prüft deutsche Drucktexte; die
+    // Einstellung des Rechners wird am Ende wiederhergestellt.
+    const QVariant druckSpracheVorher = QSettings().value(QStringLiteral("druck/sprache"));
+    setzeDruckSprache(DruckSprache::Deutsch);
+    pruefe(serverOk, QStringLiteral("Webserver gestartet"));
+    pruefe(f.regelwerkGeladen(), QStringLiteral("Regelwerk aus Ressource geladen"));
+    checkinTest(f, bildPfad);
+    checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+    digiTest(f, bildPfad);
+    ablaufTest(f, 7, bildPfad);
+    ablaufTest(f, 14, bildPfad);
+    {
+        // B5: neue Kürzel stehen in der festen Liste im Menü „Hilfe → Tastenkürzel …“.
+        const QString k = f.tastenkuerzelText();
+        pruefe(k.contains(strgPlus() + QStringLiteral("Eingabe")) && k.contains(QStringLiteral("Bild ab, Bild auf"))
+                   && k.contains(strgPlus() + QStringLiteral("→")) && k.contains(QStringLiteral("Leertaste, X")),
+               QStringLiteral("Hilfe → Tastenkürzel: Zettel fertig, Blättern und Weiter-Kürzel aufgeführt"));
+    }
+    wdsfCheckinTest();
+    exportTest(f, bildPfad);
+    digiAblageTest(f);
+    ajsTest();
+
+    const Veranstaltung demo = demoVeranstaltung();
+    const Runde &demoRunde = *endrunde(demo.turniere[0]);
+    f.setzeVeranstaltung(demo);
+    f.zeigeSeite(Seitenart::Runden, 0);
+    warte();
+    pruefe(f.rundenSeite()->aktuelleRunde() == 1 && f.rundenSeite()->inhalt()->currentWidget() == f.endrundeSeite(),
+           QStringLiteral("Runden-Seite zeigt zuerst die letzte Runde (Endrunde)"));
+
+    const Turnier &t = f.veranstaltung().turniere.at(0);
+    pruefe(pruefeEndrunde(demoRunde.wertungen).empty(), QStringLiteral("Demo-Wertungen vollständig und gültig"));
+    const Endergebnis erwartet = werteEndrunde(demoRunde.wertungen);
+    pruefe(std::any_of(erwartet.plaetze.begin(), erwartet.plaetze.end(),
+                       [](const Endplatz &p) { return p.regel == 10; }),
+           QStringLiteral("Demo enthält eine Entscheidung nach Regel 10"));
+    EndrundeSeite *s = f.endrundeSeite();
+    pruefe(vergleiche(s->ergebnis(), t, erwartet), QStringLiteral("Ergebnis in der Endrunde = werteEndrunde"));
+
+    // Einen Tanz leeren und komplett über die Tastatur neu eingeben.
+    const int tanz = 1;
+    s->taenze()->setCurrentIndex(tanz);
+    s->leereTanz(tanz);
+    pruefe(s->ergebnis()->rowCount() == 0, QStringLiteral("Nach Leeren kein Ergebnis (unvollständig)"));
+    WertungsTabelle *tab = s->tabelle(tanz);
+    tab->setCurrentCell(0, 0);
+    for (int w = 0; w < tab->columnCount(); ++w)
+        for (int z = 0; z < tab->rowCount(); ++z)
+            taste(tab, demoRunde.wertungen[tanz][static_cast<size_t>(z)][static_cast<size_t>(w)]);
+    warte();
+    pruefe(endrunde(f.veranstaltung().turniere[0])->wertungen == demoRunde.wertungen,
+           QStringLiteral("Tastatureingabe mit Weitersprung übernimmt alle %1 Plätze")
+               .arg(tab->rowCount() * tab->columnCount()));
+    pruefe(s->taenze()->currentIndex() == tanz + 1, QStringLiteral("Nach letzter Zelle nächster Tanz gewählt"));
+    pruefe(vergleiche(s->ergebnis(), f.veranstaltung().turniere[0], erwartet),
+           QStringLiteral("Ergebnis nach Tastatureingabe wieder = werteEndrunde"));
+
+    // Doppelten Platz erkennen und markieren.
+    s->taenze()->setCurrentIndex(tanz);
+    tab->setCurrentCell(0, 0);
+    const int richtig = demoRunde.wertungen[tanz][0][0];
+    const int doppelt = demoRunde.wertungen[tanz][1][0];
+    taste(tab, doppelt);
+    warte();
+    pruefe(tab->item(0, 0)->background().style() != Qt::NoBrush
+               && tab->item(1, 0)->background().style() != Qt::NoBrush,
+           QStringLiteral("Doppelter Platz in beiden Zellen markiert"));
+    pruefe(s->ergebnis()->rowCount() == 0, QStringLiteral("Bei Doppelplatz kein Ergebnis"));
+    tab->setCurrentCell(0, 0);
+    taste(tab, richtig);
+    warte();
+    pruefe(tab->item(0, 0)->background().style() == Qt::NoBrush, QStringLiteral("Markierung nach Korrektur weg"));
+
+    f.zeigeSeite(Seitenart::Ergebnis, 0);
+    warte();
+    pruefe(vergleiche(f.ergebnisSeite()->ergebnis(), f.veranstaltung().turniere[0], erwartet),
+           QStringLiteral("Ergebnisseite = werteEndrunde"));
+
+    // --- Vorrunde (Kreuzrunde) ----------------------------------------------
+    const Runde &demoVorrunde = demo.turniere[0].runden[0];
+    RundenSeite *rs = f.rundenSeite();
+    f.zeigeSeite(Seitenart::Runden, 0);
+    rs->waehleRunde(0);
+    warte();
+    pruefe(rs->inhalt()->currentWidget() == rs->kreuzAnsicht() && rs->kreuzTaenze()->count() == 5,
+           QStringLiteral("Vorrunde zeigt Kreuzeingabe mit 5 Tänzen"));
+    const Vorrundenergebnis ve = werteVorrunde(demoVorrunde.wertungen, demoVorrunde.zuQualifizieren);
+    Rundenlage lage;
+    lage.paareDerVorrunde = 9;
+    const NaechsteRunde vn = bestimmeNaechsteRunde(ve, demoVorrunde.zuQualifizieren, lage,
+                                                   regelnDesTurniers(f.veranstaltung(), f.veranstaltung().turniere.at(0)));
+    auto auswertungStimmt = [&] {
+        QTableWidget *a = rs->auswertung();
+        if (a->rowCount() != 9)
+            return false;
+        for (int z = 0; z < 9; ++z) {
+            const int s = ve.reihenfolge[static_cast<size_t>(z)];
+            const bool weiter = std::find(vn.starter.begin(), vn.starter.end(), s) != vn.starter.end();
+            if (a->item(z, 1)->text().toInt() != demoVorrunde.startnummern[static_cast<size_t>(s)]
+                || a->item(z, 3)->text().toInt() != ve.kreuze[static_cast<size_t>(s)]
+                || (a->item(z, 4)->text() == QStringLiteral("✓")) != weiter)
+                return false;
+        }
+        return rs->schnitt()->currentData().toInt() == static_cast<int>(vn.starter.size());
+    };
+    pruefe(vn.entscheidung == Entscheidung::Endrunde && vn.starter.size() == 6 && !vn.platzgleichheitAmTeiler,
+           QStringLiteral("Demo-Vorrunde: 6 von 9 Paaren kommen in die Endrunde (bestimmeNaechsteRunde)"));
+    pruefe(auswertungStimmt(), QStringLiteral("Auswertung der Vorrunde = werteVorrunde/bestimmeNaechsteRunde"));
+    pruefe(rs->abweichung()->text().isEmpty(), QStringLiteral("Keine Abweichung von der Kreuzvorgabe angezeigt"));
+
+    // Einen Tanz leeren und per Tastatur neu ankreuzen (Leertaste = Kreuz, Eingabe = weiter).
+    const int kt = 2;
+    rs->kreuzTaenze()->setCurrentIndex(kt);
+    rs->leereKreuzTanz(kt);
+    KreuzTabelle *kreuze = rs->kreuzTabelle(kt);
+    pruefe(!rs->abweichung()->text().isEmpty()
+               && kreuze->horizontalHeaderItem(0)->text().contains(QStringLiteral("0/6")),
+           QStringLiteral("Leerer Tanz: Abweichung und „0/6“ je Wertungsrichter markiert"));
+    kreuze->setCurrentCell(0, 0);
+    int gesetzt = 0;
+    for (int w = 0; w < kreuze->columnCount(); ++w)
+        for (int z = 0; z < kreuze->rowCount(); ++z) {
+            const bool an = demoVorrunde.wertungen[kt][static_cast<size_t>(z)][static_cast<size_t>(w)] != 0;
+            if (an) {
+                tasteCode(kreuze, (z + w) % 2 ? Qt::Key_X : Qt::Key_Space, (z + w) % 2 ? QStringLiteral("x") : QStringLiteral(" "));
+                ++gesetzt;
+            } else {
+                tasteCode(kreuze, Qt::Key_Return);
+            }
+        }
+    warte();
+    pruefe(f.veranstaltung().turniere[0].runden[0].wertungen == demoVorrunde.wertungen,
+           QStringLiteral("Kreuzeingabe per Leertaste/X mit Weitersprung übernimmt alle %1 Kreuze").arg(gesetzt));
+    pruefe(rs->kreuzTaenze()->currentIndex() == kt + 1, QStringLiteral("Nach letzter Zelle nächster Tanz gewählt"));
+    pruefe(rs->abweichung()->text().isEmpty() && auswertungStimmt(),
+           QStringLiteral("Nach Tastatureingabe: keine Abweichung, Auswertung wieder gleich"));
+    // Ein Kreuz zu viel: Markierung; Leertaste auf derselben Zelle nimmt es zurück.
+    rs->kreuzTaenze()->setCurrentIndex(kt);
+    const int frei = static_cast<int>(std::find_if(demoVorrunde.wertungen[kt].begin(), demoVorrunde.wertungen[kt].end(),
+                                                   [](const std::vector<int> &z) { return z[0] == 0; })
+                                      - demoVorrunde.wertungen[kt].begin());
+    kreuze->setCurrentCell(frei, 0);
+    tasteCode(kreuze, Qt::Key_Space, QStringLiteral(" "));
+    pruefe(kreuze->horizontalHeaderItem(0)->text().contains(QStringLiteral("7/6"))
+               && rs->abweichung()->text().contains(QStringLiteral("7")),
+           QStringLiteral("Zu viele Kreuze: „7/6“ und Hinweis auf Abweichung"));
+    kreuze->setCurrentCell(frei, 0);
+    tasteCode(kreuze, Qt::Key_Space, QStringLiteral(" "));
+    pruefe(rs->abweichung()->text().isEmpty(), QStringLiteral("Kreuz per Leertaste wieder gelöscht"));
+    {
+        // B7: Rückfrage nennt die Zahl der Wertungen; „Neu beginnen …“ bei Wertungen nicht prominent;
+        // Startwert im einklappbaren Bereich „Erweitert“.
+        int n = 0;
+        for (const Runde &r : f.veranstaltung().turniere.front().runden)
+            n += erfassteWertungen(r);
+        const QString text = rs->ersetzenText(0, true);
+        pruefe(n > 0 && text.contains(QStringLiteral("samt %1 erfasster Wertungen").arg(n))
+                   && rs->neuBeginnenKnopf()->isFlat() && rs->erweitertKnopf() && !rs->erweitertKnopf()->isChecked()
+                   && !rs->startwert()->isVisibleTo(rs),
+               QStringLiteral("Runden: Rückfrage „Neu beginnen“ nennt %1 Wertungen, Knopf zurückhaltend, Startwert unter „Erweitert“")
+                   .arg(n));
+        rs->erweitertKnopf()->setChecked(true);
+        pruefe(rs->startwert()->isVisibleTo(rs), QStringLiteral("Runden: „Erweitert“ klappt den Startwert auf"));
+        rs->erweitertKnopf()->setChecked(false);
+    }
+
+    // Auslosung: gespeichert, nie stillschweigend neu
+    {
+        const int ri = rs->aktuelleRunde();
+        auto gespeichert = [&] { return f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)].auslosung; };
+        pruefe(!hatAuslosung(f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)])
+                   && rs->losKnopf()->text() == QStringLiteral("Auslosen") && rs->auslosung()->rowCount() == 0,
+               QStringLiteral("Ohne Auslosung: Knopf „Auslosen“, keine Gruppen angezeigt (nichts automatisch gelost)"));
+        rs->gruppenzahl()->setValue(2);
+        rs->startwert()->setValue(42);
+        pruefe(!hatAuslosung(f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)]),
+               QStringLiteral("Gruppenzahl/Startwert ändern lost nicht aus"));
+        int fragen = 0;
+        rs->setzeRueckfrage([&](const QString &, const QString &) { ++fragen; return true; });
+        pruefe(rs->lose() && fragen == 0, QStringLiteral("Erste Auslosung ohne Rückfrage"));
+        const Auslosung los = loseGruppen(demoVorrunde.startnummern, 5, 2, 42);
+        bool losOk = gespeichert().gruppen == los && gespeichert().herkunft == Losherkunft::Ausgelost
+                     && gespeichert().startwert == 42 && rs->auslosung()->rowCount() == 5
+                     && rs->auslosung()->columnCount() == 2;
+        for (int d = 0; losOk && d < 5; ++d)
+            for (int g = 0; losOk && g < 2; ++g) {
+                QStringList nr;
+                for (int x : los[static_cast<size_t>(d)][static_cast<size_t>(g)])
+                    nr << QString::number(x);
+                losOk = rs->auslosung()->item(d, g)->text() == nr.join(QStringLiteral(", "));
+            }
+        pruefe(losOk, QStringLiteral("Auslosung (2 Gruppen, Startwert 42) gespeichert und angezeigt = loseGruppen"));
+        pruefe(rs->losKnopf()->text().startsWith(QStringLiteral("Neu auslosen")),
+               QStringLiteral("Mit Auslosung heißt der Knopf „Neu auslosen …“"));
+        rs->setzeRueckfrage([&](const QString &, const QString &) { ++fragen; return false; });
+        rs->startwert()->setValue(7);
+        pruefe(!rs->lose() && fragen == 1 && gespeichert().gruppen == los,
+               QStringLiteral("„Neu auslosen“ fragt nach; abgelehnt bleibt die Auslosung unverändert"));
+        // Erneutes Öffnen und Drucken verwenden die gespeicherte Auslosung
+        rs->waehleRunde(ri);
+        pruefe(gespeichert().gruppen == los && rs->startwert()->value() == 42,
+               QStringLiteral("Erneutes Öffnen der Runde zeigt die gespeicherte Auslosung (Startwert 42)"));
+        const Dokument z1 = erzeuge(f.veranstaltung(), {Liste::AuslosungGruppen, 0, ri});
+        const Dokument z2 = erzeuge(f.veranstaltung(), {Liste::Wertungsrichterzettel, 0, ri});
+        pruefe(z1.fehler.isEmpty() && z2.fehler.isEmpty() && gespeichert().gruppen == los
+                   && erzeuge(f.veranstaltung(), {Liste::AuslosungGruppen, 0, ri}).abschnitte[0].zeilen[0].zellen
+                          == z1.abschnitte[0].zeilen[0].zellen,
+               QStringLiteral("Drucken ändert die Auslosung nicht"));
+        // Starterfeld ändert sich: markiert statt verworfen
+        Veranstaltung geaendert = f.veranstaltung();
+        Runde &gr = geaendert.turniere[0].runden[static_cast<size_t>(ri)];
+        gr.startnummern.pop_back();
+        for (auto &grTanz : gr.wertungen)
+            grTanz.pop_back();
+        f.setzeVeranstaltung(geaendert);
+        f.zeigeSeite(Seitenart::Runden, 0);
+        rs = f.rundenSeite();
+        rs->waehleRunde(ri);
+        pruefe(!gespeichert().gruppen.empty() && gespeichert().herkunft == Losherkunft::Ausgelost
+                   && !auslosungPasst(f.veranstaltung().turniere[0], f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)])
+                   && rs->auslosungInfo()->text().contains(QStringLiteral("Passt nicht mehr"))
+                   && !rs->anpassenKnopf()->isHidden(),
+               QStringLiteral("Paar fällt weg: Auslosung bleibt, ist als unpassend markiert, „Anpassen …“ angeboten"));
+        pruefe(!nichtVerfuegbar(f.veranstaltung(), {Liste::AuslosungGruppen, 0, ri}).isEmpty(),
+               QStringLiteral("Unpassende Auslosung: Auslosungslisten im Druck nicht verfügbar"));
+        rs->setzeRueckfrage([](const QString &, const QString &) { return false; });
+        const Auslosung vorher = gespeichert().gruppen;
+        pruefe(!rs->passeAuslosungAn() && gespeichert().gruppen == vorher,
+               QStringLiteral("„Anpassen“ ohne Bestätigung ändert nichts"));
+        rs->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        pruefe(rs->passeAuslosungAn()
+                   && auslosungPasst(f.veranstaltung().turniere[0], f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)])
+                   && gespeichert().herkunft == Losherkunft::VonHand,
+               QStringLiteral("„Anpassen“ mit Bestätigung: Auslosung passt wieder (von Hand angepasst)"));
+        // Externe Auslosung übernehmen, mit Fehlerfällen
+        std::vector<int> nummern = f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)].startnummern;
+        std::sort(nummern.begin(), nummern.end());
+        QStringList zeilen;
+        for (auto it = nummern.rbegin(); it != nummern.rend(); ++it)
+            zeilen << QString::number(*it);
+        QString fehler;
+        pruefe(!rs->uebernehmeExtern({zeilen.mid(1).join(u'\n') + QStringLiteral("\n999")}, true, &fehler)
+                   && fehler.contains(QStringLiteral("999")) && fehler.contains(QStringLiteral("fehlt"))
+                   && gespeichert().herkunft == Losherkunft::VonHand,
+               QStringLiteral("Externe Auslosung mit fremder/fehlender Nummer abgelehnt: %1").arg(fehler.section(u'\n', 0, 0)));
+        pruefe(!rs->uebernehmeExtern({QStringLiteral("12 1x")}, true, &fehler) && fehler.contains(QStringLiteral("1x")),
+               QStringLiteral("Externe Auslosung: Tippfehler gemeldet"));
+        pruefe(rs->uebernehmeExtern({zeilen.join(u'\n')}, true, &fehler)
+                   && gespeichert().herkunft == Losherkunft::Extern && !gespeichert().jeTanz
+                   && gespeichert().gruppen.size() == 5 && gespeichert().gruppen[4].front().front() == nummern.back(),
+               QStringLiteral("Externe Startreihenfolge (je Zeile eine Nummer, alle Tänze gleich) übernommen"));
+        pruefe(erzeuge(f.veranstaltung(), {Liste::AuslosungGruppen, 0, ri}).abschnitte[0].hinweise.join(u' ').contains(
+                   QStringLiteral("extern übernommen")),
+               QStringLiteral("Auslosungsliste vermerkt „extern übernommen“"));
+        // Speichern/Laden: Auslosung identisch
+        QTemporaryDir losDir;
+        const QString losPfad = losDir.filePath(QStringLiteral("los.json"));
+        Veranstaltung geladen;
+        pruefe(speichere(f.veranstaltung(), losPfad) && lade(losPfad, geladen)
+                   && geladen.turniere[0].runden[static_cast<size_t>(ri)].auslosung.gruppen == gespeichert().gruppen
+                   && geladen.turniere[0].runden[static_cast<size_t>(ri)].auslosung.herkunft == Losherkunft::Extern,
+               QStringLiteral("Auslosung nach Speichern/Laden identisch"));
+        rs->setzeRueckfrage({});
+        f.setzeVeranstaltung(demo);
+        f.zeigeSeite(Seitenart::Runden, 0);
+        rs = f.rundenSeite();
+        rs->waehleRunde(0);
+    }
+
+    // „Nächste Runde anlegen“ auf einem Stand ohne Endrunde.
+    Veranstaltung ohneEndrunde = demo;
+    ohneEndrunde.turniere[0].runden.pop_back();
+    f.setzeVeranstaltung(ohneEndrunde);
+    f.zeigeSeite(Seitenart::Runden, 0);
+    rs = f.rundenSeite();
+    warte();
+    rs->naechsteRundeKnopf()->click();
+    warte();
+    const Turnier &nt = f.veranstaltung().turniere[0];
+    const std::vector<int> erwarteteNr{11, 12, 13, 14, 15, 16};
+    pruefe(nt.runden.size() == 2 && istPlatzierungsrunde(nt.runden[1]) && nt.runden[1].startnummern == erwarteteNr
+               && rs->aktuelleRunde() == 1 && rs->inhalt()->currentWidget() == f.endrundeSeite()
+               && f.endrundeSeite()->taenze()->count() == 5,
+           QStringLiteral("„Nächste Runde anlegen“ legt die Endrunde mit Nr. 11–16 an und zeigt sie"));
+
+    f.setzeVeranstaltung(demo);
+    f.zeigeSeite(Seitenart::Runden, 0);
+    rs = f.rundenSeite();
+    warte();
+
+    // Speichern und Laden mit allem, was die Oberfläche erfasst.
+    QTemporaryDir dir;
+    const QString pfad = dir.filePath(QStringLiteral("demo.json"));
+    Veranstaltung geladen;
+    const bool rund = speichere(f.veranstaltung(), pfad) && lade(pfad, geladen);
+    const Turnier *gt = rund && !geladen.turniere.empty() ? &geladen.turniere[0] : nullptr;
+    pruefe(gt && geladen.titel == demo.titel && geladen.turnierstaette.ort == demo.turnierstaette.ort
+               && gt->meldungen.size() == 9 && gt->wertungsrichterIds.size() == 5 && gt->taenze == t.taenze
+               && gt->runden.size() == 2 && gt->runden[0].art == Rundenart::Vorrunde
+               && gt->runden[0].zuQualifizieren == 6 && gt->runden[0].wertungen == demoVorrunde.wertungen
+               && endrunde(*gt) && endrunde(*gt)->wertungen == demoRunde.wertungen,
+           QStringLiteral("Speichern/Laden erhält Veranstaltung, Startliste, Wertungsrichter, Vor- und Endrunde"));
+
+    stammdatenTest(f, demo, dir.path());
+    equalityTest(f, dir.path());
+    doppelstartTest(f);
+    kombiniertTest(f);
+    f.zeigeSeite(Seitenart::Runden, 0);
+
+    const QFileInfo bildInfo(bildPfad);
+    auto variante = [&](const QString &name) {
+        return bildInfo.dir().filePath(bildInfo.completeBaseName() + QLatin1Char('-') + name + QStringLiteral(".png"));
+    };
+    ordnerTest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
+                                     : [&](const QString &name) { foto(f, variante(name)); });
+    pruefe(f.pfad().isEmpty() && !f.speicherTaktLaeuft(), QStringLiteral("Nach dem Ordnertest keine Datei mehr am Fenster"));
+
+    // Großveranstaltung: 87 Turniere in der Navigation, Filter, Sprung in ein Turnier.
+    {
+        const Veranstaltung gross = grossVeranstaltung();
+        f.setzeVeranstaltung(gross);
+        QTreeWidget *nav = f.turnierNavigation();
+        int aufgeklappt = 0;
+        for (int i = 0; i < nav->topLevelItemCount(); ++i)
+            aufgeklappt += nav->topLevelItem(i)->isExpanded() ? 1 : 0;
+        int navigationsTurniere = 0;
+        for (int i = 0; i < nav->topLevelItemCount(); ++i)
+            navigationsTurniere += nav->topLevelItem(i)->childCount();
+        pruefe(navigationsTurniere == 87 && nav->topLevelItemCount() == 2 && aufgeklappt == 0 && !f.zeigtAuswahl(),
+               QStringLiteral("87 Turniere nach zwei Tagen gruppiert, alle Gruppen eingeklappt"));
+        if (auto *tag = nav->topLevelItem(0)) {
+            f.zeigeSeite(Seitenart::Veranstaltung);
+            auto *verwaltung = f.findChild<QTreeWidget *>(QStringLiteral("navigation"));
+            nav->setCurrentItem(tag, 0, QItemSelectionModel::NoUpdate);
+            pruefe(nav->currentItem() == tag && verwaltung && verwaltung->currentItem()
+                       && f.veranstaltungSeite()->isVisible(),
+                   QStringLiteral("Tagesgruppe als aktueller Index erhält die Verwaltungsseite und ihre Auswahl"));
+
+            f.zeigeSeite(Seitenart::Turnier, 0);
+            auto *turnier = nav->currentItem();
+            nav->setCurrentItem(tag, 0, QItemSelectionModel::NoUpdate);
+            pruefe(nav->currentItem() == tag && turnier && turnier->parent() == tag && turnier->isSelected()
+                       && f.turnierSeite()->isVisible(),
+                   QStringLiteral("Tagesgruppe als aktueller Index erhält die Turnierseite und ihre Auswahl"));
+        }
+        f.turnierFilter()->setText(QStringLiteral("Sen. II A"));
+        int erwarteteTreffer = 0, sichtbar = 0;
+        for (int i = 0; i < 87; ++i) {
+            const Turnier &tg = gross.turniere[static_cast<size_t>(i)];
+            const QString text = anzeigeTitel(tg, i) + QLatin1Char(' ') + QString::fromStdString(tg.kuerzel)
+                                 + QLatin1Char(' ') + QString::fromStdString(tg.turnierNummer);
+            erwarteteTreffer += text.contains(QStringLiteral("Sen. II A"), Qt::CaseInsensitive) ? 1 : 0;
+        }
+        for (int g = 0; g < nav->topLevelItemCount(); ++g)
+            for (int j = 0; j < nav->topLevelItem(g)->childCount(); ++j)
+                if (nav->topLevelItem(g)->child(j)->data(0, Qt::ToolTipRole).toString().contains(QStringLiteral("Sen. II A"), Qt::CaseInsensitive))
+                    sichtbar += nav->topLevelItem(g)->child(j)->isHidden() ? 0 : 1;
+        pruefe(erwarteteTreffer > 0 && sichtbar == erwarteteTreffer, QStringLiteral("Filter „Sen. II A“ zeigt %1 von 87 Turnieren").arg(sichtbar));
+        {
+            // Tag- und Flächenfilter: einzeln und zusammen mit dem Textfilter.
+            f.turnierFilter()->clear();
+            auto zaehle = [&](auto passt) {
+                int soll = 0, ist = 0;
+                for (int i = 0; i < 87; ++i)
+                    soll += passt(gross.turniere[static_cast<size_t>(i)]) ? 1 : 0;
+                for (int g = 0; g < nav->topLevelItemCount(); ++g)
+                    for (int j = 0; j < nav->topLevelItem(g)->childCount(); ++j)
+                        ist += nav->topLevelItem(g)->child(j)->isHidden() ? 0 : 1;
+                return std::pair{soll, ist};
+            };
+            QComboBox *tagBox = f.tagFilter();
+            QComboBox *flBox = f.flaechenFilter();
+            pruefe(tagBox && flBox && tagBox->count() == 3 && flBox->count() == 4,
+                   QStringLiteral("Tag- und Flächenfilter bieten alle Tage und Flächen an"));
+            tagBox->setCurrentIndex(tagBox->findData(QStringLiteral("2026-12-20")));
+            auto [s1, i1] = zaehle([](const Turnier &t) { return t.datum == "2026-12-20"; });
+            pruefe(s1 > 0 && s1 == i1, QStringLiteral("Tagfilter Sonntag zeigt %1 Turniere").arg(i1));
+            flBox->setCurrentIndex(flBox->findData(2));
+            auto [s2, i2] = zaehle([](const Turnier &t) { return t.datum == "2026-12-20" && t.flaecheId == 2; });
+            pruefe(s2 > 0 && s2 == i2, QStringLiteral("Tag- und Flächenfilter zusammen zeigen %1 Turniere").arg(i2));
+            f.turnierFilter()->setText(QStringLiteral("Latein"));
+            auto [s3, i3] = zaehle([&](const Turnier &t) {
+                return t.datum == "2026-12-20" && t.flaecheId == 2 && t.turnierart == "Latein";
+            });
+            pruefe(s3 == i3, QStringLiteral("Tag, Fläche und Text kombiniert zeigen %1 Turniere").arg(i3));
+            tagBox->setCurrentIndex(0);
+            auto [s4, i4] = zaehle([](const Turnier &t) { return t.flaecheId == 2 && t.turnierart == "Latein"; });
+            pruefe(s4 == i4, QStringLiteral("Flächen- und Textfilter ohne Tag zeigen %1 Turniere").arg(i4));
+            f.zeigeSeite(Seitenart::Turnier, 0); // Turnier 1 liegt auf Fläche A: Filter wird aufgehoben
+            pruefe(f.turnierFilter()->text().isEmpty() && tagBox->currentIndex() == 0 && flBox->currentIndex() == 0,
+                   QStringLiteral("Sprung zu einem weggefilterten Turnier hebt auch Tag- und Flächenfilter auf"));
+        }
+        f.turnierFilter()->setText(QStringLiteral("T80"));
+        f.zeigeSeite(Seitenart::Startliste, 79);
+        warte();
+        pruefe(f.turnierfenster().size() == 1 && f.turnierfenster().first()->turnierIndex() == 79
+                   && f.startlisteSeite()->isVisible(),
+               QStringLiteral("Sprung in Startliste von Turnier 80: eigenes Fenster geöffnet"));
+        f.turnierFilter()->setText(QStringLiteral("Latein"));
+        f.zeigeSeite(Seitenart::Startliste, 0); // nicht im Filter: Filter wird aufgehoben
+        pruefe(f.turnierFilter()->text().isEmpty() && f.turnierfenster().size() == 2
+                   && f.turnierfenster().last()->turnierIndex() == 0,
+               QStringLiteral("Sprung zu einem weggefilterten Turnier hebt den Filter auf"));
+        f.zeigeSeite(Seitenart::Turniere);
+        warte();
+        pruefe(f.turniereSeite()->tabelle()->rowCount() == 87, QStringLiteral("Turniere-Seite listet 87 Turniere"));
+        if (!bildPfad.isEmpty()) {
+            foto(f, variante(QStringLiteral("turniere")));
+            f.turnierFilter()->setText(QStringLiteral("Sen."));
+            f.zeigeSeite(Seitenart::Flaechen);
+            foto(f, variante(QStringLiteral("flaechen")));
+            f.zeigeSeite(Seitenart::Panels);
+            f.panelSeite()->waehlePanel(2);
+            foto(f, variante(QStringLiteral("panels")));
+            f.turnierFilter()->clear();
+            f.zeigeSeite(Seitenart::Starter);
+            f.starterSeite()->zeigeNachTurnieren(0);
+            foto(f, variante(QStringLiteral("starter-turniere")));
+            f.starterSeite()->zeigeAlle();
+            f.zeigeSeite(Seitenart::Turnier, 1);
+            f.turnierSeite()->reiter()->setCurrentIndex(1);
+            emit f.turnierSeite()->panelKnopf()->menu()->aboutToShow();
+            foto(f, variante(QStringLiteral("wr-panel")));
+            f.turnierSeite()->reiter()->setCurrentIndex(0);
+        }
+        f.setzeVeranstaltung(demo);
+        f.zeigeSeite(Seitenart::Runden, 0);
+    }
+
+    // Turnierfenster: zwei gleichzeitig, Änderungen in einem erreichen das andere und das Hauptfenster.
+    {
+        f.setzeVeranstaltung(demo);
+        QMenu menue;
+        f.fuelleOeffnenMenue(&menue);
+        QStringList texte;
+        for (QAction *x : menue.actions())
+            texte << x->text();
+        const QString alle = texte.join(QLatin1Char('|'));
+        pruefe(alle.contains(QStringLiteral("✓   %1").arg(anzeigeTitel(demo.turniere[0], 0)))
+                   && alle.contains(QStringLiteral("○   %1").arg(anzeigeTitel(demo.turniere[1], 1)))
+                   && alle.contains(QStringLiteral("1 von 2 abgeschlossen")),
+               QStringLiteral("„Turnier öffnen“: Tag mit Zustand je Turnier (%1)").arg(alle.left(160)));
+        TurnierFenster *a = f.oeffneTurnierfenster(0);
+        TurnierFenster *b = f.oeffneTurnierfenster(1);
+        if (b) // erster Reiter ist der geführte Ablauf; der Abgleich hier prüft die Startliste
+            b->reiter()->setCurrentWidget(b->startliste());
+        warte();
+        pruefe(a && b && a != b && f.oeffneTurnierfenster(0) == a && f.turnierfenster().size() == 2
+                   && f.offeneTurniere()->count() == 2 && a->isVisible() && b->isVisible(),
+               QStringLiteral("Zwei Turnierfenster offen; erneutes Öffnen holt das vorhandene nach vorne"));
+        f.zeigeSeite(Seitenart::Ergebnis, 0);
+        const bool vorher = f.ergebnisSeite()->ergebnis()->rowCount() > 0;
+        a->reiter()->setCurrentWidget(a->runden());
+        a->runden()->endrundeSeite()->leereTanz(0);
+        const Runde *er = endrunde(f.veranstaltung().turniere[0]);
+        bool leer = er != nullptr;
+        for (const auto &zeile : er->wertungen[0])
+            for (int x : zeile)
+                leer = leer && x == 0;
+        pruefe(vorher && leer && a->standText().contains(QStringLiteral("ER: 6")) && f.geaendert(),
+               QStringLiteral("Wertung im Turnierfenster gelöscht: gemeinsames Modell, Stand „%1“").arg(a->standText()));
+        pruefe(a->standFeld()->objectName() == QStringLiteral("turnierstand")
+                   && a->standFeld()->property("zustand").toString() == QStringLiteral("laeuft")
+                   && a->standText().startsWith(QStringLiteral("● läuft")),
+               QStringLiteral("Turnierfenster: Zustand als farbiges Feld mit Zeichen (%1)").arg(a->standText()));
+        f.abgleichen();
+        a->reiter()->setCurrentWidget(a->ergebnis());
+        pruefe(f.ergebnisSeite()->ergebnis()->rowCount() == 0 && a->ergebnis()->ergebnis()->rowCount() == 0
+                   && b->turnierIndex() == 1 && b->startliste()->tabelle()->rowCount() == 5,
+               QStringLiteral("Abgleich: Ergebnis im Hauptfenster und im Fenster leer, anderes Fenster unberührt"));
+        f.zeigeSeite(Seitenart::Startliste, 1);
+        f.startlisteSeite()->meldeStarter(3);
+        f.abgleichen();
+        pruefe(b->startliste()->tabelle()->rowCount() == 6,
+               QStringLiteral("Meldung im Hauptfenster erscheint im Turnierfenster"));
+        f.zeigeSeite(Seitenart::Turniere);
+        f.turniereSeite()->verschiebe(0, 1);
+        f.abgleichen();
+        pruefe(a->turnierIndex() == 1 && b->turnierIndex() == 0 && a->titel() == anzeigeTitel(demo.turniere[0], 0),
+               QStringLiteral("Umsortieren: Fenster behalten ihr Turnier"));
+        f.turniereSeite()->verschiebe(1, -1);
+        {
+            // B24: Spalte „Stand“ mit Zeichen und Kurzstand; geöffnete Fenster mit Zeichen;
+            // kein „+ Turnier“ mehr in der Navigation.
+            f.abgleichen();
+            f.turniereSeite()->zeige(-1);
+            QTableWidget *tt = f.turniereSeite()->tabelle();
+            const int sp = tt->columnCount() - 1;
+            QTableWidgetItem *kopfSp = tt->horizontalHeaderItem(sp);
+            QTableWidgetItem *z0 = tt->item(0, sp);
+            const QString erwartet = QString::fromUtf8(zustandText(turnierstand(f.veranstaltung().turniere[0]).zustand));
+            bool offenMitZeichen = f.offeneTurniere()->count() > 0;
+            for (int i = 0; i < f.offeneTurniere()->count(); ++i)
+                offenMitZeichen &= !f.offeneTurniere()->item(i)->icon().isNull();
+            bool plusDa = false;
+            for (QPushButton *b : f.findChildren<QPushButton *>())
+                plusDa |= b->text() == QStringLiteral("+ Turnier");
+            pruefe(kopfSp && kopfSp->text() == QStringLiteral("Stand") && z0 && !z0->icon().isNull()
+                       && z0->text().startsWith(erwartet) && offenMitZeichen && !plusDa,
+                   QStringLiteral("B24: Turniertabelle mit Spalte „Stand“ (%1), geöffnete Fenster mit Zeichen, "
+                                  "kein „+ Turnier“").arg(z0 ? z0->text() : QString()));
+        }
+        if (!bildPfad.isEmpty()) {
+            a->reiter()->setCurrentWidget(a->runden());
+            a->runden()->waehleRunde(1);
+            b->reiter()->setCurrentWidget(b->startliste());
+            warte();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            warte();
+            pruefe(a->grab().save(variante(QStringLiteral("turnierfenster"))),
+                   QStringLiteral("Bildschirmfoto %1").arg(variante(QStringLiteral("turnierfenster"))));
+            f.zeigeSeite(Seitenart::Veranstaltung);
+            foto(f, variante(QStringLiteral("geoeffnete-turniere")));
+        }
+        f.turniereSeite()->loesche(1);
+        f.abgleichen();
+        warte();
+        pruefe(f.turnierfenster().size() == 1 && f.turnierfenster().first() == a,
+               QStringLiteral("Turnier gelöscht: sein Fenster schließt sich"));
+        f.setzeVeranstaltung(demo);
+        warte();
+        pruefe(f.turnierfenster().isEmpty() && !f.offeneTurniere()->isVisible(),
+               QStringLiteral("Neue Veranstaltung im Fenster: Turnierfenster geschlossen"));
+        f.zeigeSeite(Seitenart::Runden, 0);
+    }
+
+    // Druck: drei Listen als PDF.
+    for (Liste liste : {Liste::Startliste, Liste::Ergebnisliste, Liste::Wertungstabelle}) {
+        const QString pdf = dir.filePath(listenName(liste) + QStringLiteral(".pdf"));
+        QString fehler;
+        const int seiten = f.schreibePdf(liste, 0, pdf, &fehler);
+        pruefe(seiten > 0 && QFileInfo(pdf).size() > 0,
+               QStringLiteral("PDF %1: %2 Seite(n), %3 Byte %4")
+                   .arg(listenName(liste))
+                   .arg(seiten)
+                   .arg(QFileInfo(pdf).size())
+                   .arg(fehler));
+    }
+    {
+        Veranstaltung leer = demo;
+        leer.turniere[0].runden.clear();
+        f.setzeVeranstaltung(leer);
+        QString fehler;
+        pruefe(f.schreibePdf(Liste::Ergebnisliste, 0, dir.filePath(QStringLiteral("x.pdf")), &fehler) < 0
+                   && !fehler.isEmpty(),
+               QStringLiteral("Ohne Endrunde keine Ergebnisliste, Meldung: %1").arg(fehler));
+        f.setzeVeranstaltung(demo);
+        f.zeigeSeite(Seitenart::Runden, 0);
+    }
+
+    // Druck: jeder Weg führt in die Vorschau
+    {
+        QList<QList<Dokument>> vorschauen;
+        vorschauAbfangen() = [&](const QList<Dokument> &d) { vorschauen << d; };
+        druckoptionenAbfangen() = [](QDialog &) { return true; }; // Urkunden/Startnummern: Vorgaben übernehmen
+        const Veranstaltung pd = druckDemo();
+        f.setzeVeranstaltung(pd);
+        f.zeigeSeite(Seitenart::Startliste, 0);
+        warte();
+        // Menü „Drucken“: alle Punkte
+        QMenu *druckMenue = nullptr;
+        for (QAction *a : f.menuBar()->actions())
+            if (a->text().contains(QStringLiteral("Drucken")))
+                druckMenue = a->menu();
+        int punkte = 0, ohneVorschau = 0, nurMeldung = 0;
+        if (druckMenue)
+            for (QAction *a : druckMenue->actions()) {
+                if (a->isSeparator() || a->text().isEmpty() || a->text().contains(QStringLiteral("Listen drucken")))
+                    continue;
+                ++punkte;
+                const qsizetype vorher = vorschauen.size();
+                QMessageBox *offen = nullptr;
+                QTimer::singleShot(0, [&offen] {
+                    for (QWidget *w : QApplication::topLevelWidgets())
+                        if (auto *m = qobject_cast<QMessageBox *>(w); m && m->isVisible()) {
+                            offen = m;
+                            m->accept();
+                        }
+                });
+                a->trigger();
+                warte();
+                if (vorschauen.size() == vorher && !offen)
+                    ++ohneVorschau;
+                // Stichrunden-Listen ohne angesetzte Stichrunde: Meldung statt Vorschau ist richtig.
+                // Ebenso die AJS-Listen ohne Runde mit absoluter Wertung.
+                if (vorschauen.size() == vorher && offen
+                    && (a->text().contains(QStringLiteral("Stichrunde")) || a->text().contains(QStringLiteral("AJS"))))
+                    ++nurMeldung;
+            }
+        // Turnierlisten werden seit dem Turnierfenster-Umbau nur noch über
+        // dessen eigenen Druckdialog angeboten. Im Hauptfenster bleiben hier
+        // ausschließlich die veranstaltungsweiten Listen.
+        const auto erwarteteListen = listenDerEbene(Ebene::Veranstaltung).size();
+        pruefe(druckMenue && punkte == static_cast<int>(erwarteteListen) && ohneVorschau == 0
+                   && vorschauen.size() + nurMeldung == static_cast<qsizetype>(erwarteteListen),
+               QStringLiteral("Menü „Drucken“: alle %1 Listenpunkte öffnen die Vorschau (%2 Vorschauen, %3 ohne)")
+                   .arg(punkte)
+                   .arg(vorschauen.size())
+                   .arg(ohneVorschau));
+        bool keinDirektdruck = druckMenue != nullptr;
+        if (druckMenue)
+            for (QAction *a : druckMenue->actions())
+                keinDirektdruck = keinDirektdruck && !a->text().startsWith(QStringLiteral("Als PDF"))
+                                  && a->text() != QStringLiteral("Drucken …") && !a->menu();
+        pruefe(keinDirektdruck, QStringLiteral("Kein Menüpunkt druckt oder speichert ohne Vorschau"));
+        // Knöpfe auf den Seiten
+        vorschauen.clear();
+        int knoepfe = 0;
+        for (Seitenart art : {Seitenart::Startliste, Seitenart::Ergebnis}) {
+            f.zeigeSeite(art, 0);
+            warte();
+            for (QPushButton *b : f.findChildren<QPushButton *>())
+                if (b->property("druckListe").isValid() && b->isVisible()) {
+                    ++knoepfe;
+                    b->click();
+                    warte();
+                }
+        }
+        pruefe(knoepfe == 3 && vorschauen.size() == 3 && !vorschauen.last().isEmpty()
+                   && vorschauen.last().first().fehler.isEmpty(),
+               QStringLiteral("Druckknöpfe der Seiten (%1) öffnen die Vorschau (%2)").arg(knoepfe).arg(vorschauen.size()));
+        // Turnierfenster → Dialog mit vorgewähltem Turnier und Runde → Vorschau
+        vorschauen.clear();
+        TurnierFenster *tf = f.oeffneTurnierfenster(0);
+        warte();
+        tf->reiter()->setCurrentWidget(tf->runden());
+        tf->runden()->waehleRunde(0);
+        tf->druckKnopf()->click();
+        warte();
+        DruckDialog *dd = f.druckDialog();
+        pruefe(dd && dd->auswahl().turnier() == 0 && dd->auswahl().runde() == 0
+                   && dd->turnierListe()->count() == static_cast<int>(pd.turniere.size()) + 1
+                   && dd->rundenListe()->item(0)->text() == QStringLiteral("Turnier gesamt"),
+               QStringLiteral("Turnierfenster „Drucken …“: Dialog mit Turnier 1 und Vorrunde vorgewählt"));
+        if (dd) {
+            // Listenangebot der Vorrunde: alle 8 Rundenlisten verfügbar (mit Vorstellungsliste)
+            int an = 0;
+            for (int i = 0; i < dd->listenListe()->count(); ++i)
+                an += (dd->listenListe()->item(i)->flags() & Qt::ItemIsEnabled) ? 1 : 0;
+            pruefe(dd->listenListe()->count() == 8 && an == 8,
+                   QStringLiteral("Vorrunde: %1 von %2 Listen verfügbar").arg(an).arg(dd->listenListe()->count()));
+            // Endrunde: Auslosungs- und Qualifikationslisten ausgegraut mit Grund
+            dd->rundenListe()->setCurrentRow(2);
+            int grau = 0;
+            QString tip;
+            for (int i = 0; i < dd->listenListe()->count(); ++i)
+                if (!(dd->listenListe()->item(i)->flags() & Qt::ItemIsEnabled)) {
+                    ++grau;
+                    tip = dd->listenListe()->item(i)->toolTip();
+                }
+            pruefe(dd->auswahl().runde() == 1 && grau == 4 && !tip.isEmpty(),
+                   QStringLiteral("Endrunde: 4 Listen ausgegraut, Grund im Tooltip („%1“)").arg(tip));
+            // Mehrfachauswahl → ein Auftrag → Vorschau
+            dd->rundenListe()->setCurrentRow(1);
+            for (int i = 0; i < dd->listenListe()->count(); ++i) {
+                QListWidgetItem *it = dd->listenListe()->item(i);
+                const Liste l = static_cast<Liste>(it->data(Qt::UserRole).toInt());
+                if (l == Liste::Wertungsrichterzettel || l == Liste::AuslosungGruppen)
+                    it->setCheckState(Qt::Checked);
+            }
+            dd->vorschauKnopf()->click();
+            warte();
+            pruefe(vorschauen.size() == 1 && vorschauen.first().size() == 2
+                       && vorschauen.first()[0].liste == listenName(Liste::Wertungsrichterzettel)
+                       && vorschauen.first()[0].runde == QStringLiteral("Vorrunde"),
+                   QStringLiteral("Dialog: zwei angehakte Listen → ein Auftrag in die Vorschau"));
+            // Veranstaltungsebene
+            dd->turnierListe()->setCurrentRow(0);
+            const int uebergreifend = static_cast<int>(listenDerEbene(Ebene::Veranstaltung).size()); // 11 mit Startgeld-Abrechnung
+            pruefe(dd->auswahl().ebene() == Ebene::Veranstaltung && dd->listenListe()->count() == uebergreifend
+                       && dd->rundenListe()->count() == 0,
+                   QStringLiteral("Dialog: Eintrag „Veranstaltung“ zeigt die %1 übergreifenden Listen").arg(uebergreifend));
+            dd->close();
+        }
+        // Auswahl-Logik ohne Dialog: Auswahl → Angebot → PDF; Vorschau speichert PDF
+        Druckauswahl wahl(pd);
+        wahl.waehle(0, 0);
+        wahl.setzeHaken(Liste::Wertungsrichterzettel, true);
+        wahl.setzeHaken(Liste::Wertungen, true);
+        wahl.setzeHaken(Liste::QualifiziertePaare, true);
+        wahl.setzeAusrichtung(Ausrichtung::Quer);
+        QString fehler;
+        const QList<Dokument> docs = wahl.dokumente(&fehler);
+        QTemporaryDir druckDir;
+        const QString pdfPfad = druckDir.filePath(QStringLiteral("auswahl.pdf"));
+        const int seiten = speicherePdf(docs, pdfPfad, &fehler);
+        pruefe(docs.size() == 3 && docs[0].querformat && seiten >= 7 && QFileInfo(pdfPfad).size() > 1000,
+               QStringLiteral("Druckauswahl ohne Dialog: 3 Listen quer → PDF mit %1 Seiten, %2 Byte %3")
+                   .arg(seiten)
+                   .arg(QFileInfo(pdfPfad).size())
+                   .arg(fehler));
+        wahl.waehle(0, 1);
+        pruefe(!wahl.verfuegbar(Liste::AuslosungGruppen) && wahl.verfuegbar(Liste::Wertungen)
+                   && wahl.gewaehlt() == QList<Liste>({Liste::Wertungsrichterzettel, Liste::Wertungen}),
+               QStringLiteral("Druckauswahl Endrunde: Auslosungsliste nicht verfügbar, Haken nur auf verfügbaren"));
+        {
+            vorschauAbfangen() = nullptr;
+            Vorschau v(docs, QStringLiteral("x.pdf"), druckDir.path(), &f);
+            v.setzeQuer(false);
+            const QString p2 = druckDir.filePath(QStringLiteral("vorschau.pdf"));
+            const int hoch = v.speichereAls(p2);
+            pruefe(!v.dokumente().first().querformat && hoch > 0 && hoch <= seiten && QFileInfo(p2).size() > 0,
+                   QStringLiteral("Vorschau: Format umstellen und als PDF speichern"));
+        }
+        vorschauAbfangen() = nullptr;
+        if (tf)
+            tf->close();
+        f.setzeVeranstaltung(demo);
+        f.zeigeSeite(Seitenart::Runden, 0);
+    }
+
+    if (!bildPfad.isEmpty()) {
+        // s und rs gehörten zum Turnierfenster, das oben mit tf->close() geschlossen wurde
+        // (WA_DeleteOnClose): beide sind gelöscht (mit QPointer nachgewiesen) und werden hier
+        // aus dem neu geöffneten Fenster geholt. Vorher Absturz mit --bildschirmfoto.
+        f.zeigeSeite(Seitenart::Runden, 0);
+        s = f.endrundeSeite();
+        rs = f.rundenSeite();
+        s->taenze()->setCurrentIndex(0);
+        foto(f, bildPfad);
+        rs->waehleRunde(0);
+        rs->kreuzTaenze()->setCurrentIndex(0);
+        foto(f, variante(QStringLiteral("kreuzrunde")));
+        f.zeigeSeite(Seitenart::Ergebnis, 0);
+        foto(f, variante(QStringLiteral("ergebnis")));
+        f.zeigeSeite(Seitenart::Turnier, 0);
+        f.turnierSeite()->reiter()->setCurrentIndex(0);
+        foto(f, variante(QStringLiteral("turnier")));
+        f.zeigeSeite(Seitenart::Startliste, 0);
+        foto(f, variante(QStringLiteral("startliste")));
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        foto(f, variante(QStringLiteral("veranstaltung")));
+        f.zeigeSeite(Seitenart::Starter);
+        f.starterSeite()->waehleStarter(1);
+        foto(f, variante(QStringLiteral("starter")));
+        f.zeigeSeite(Seitenart::Wertungsrichter);
+        foto(f, variante(QStringLiteral("wertungsrichter")));
+        f.zeigeSeite(Seitenart::Turnier, 1);
+        f.turnierSeite()->reiter()->setCurrentIndex(1);
+        foto(f, variante(QStringLiteral("wr-zuteilung")));
+        f.turnierSeite()->reiter()->setCurrentIndex(2);
+        foto(f, variante(QStringLiteral("turnierleitung")));
+        f.turnierSeite()->reiter()->setCurrentIndex(0);
+    }
+
+    designerSelbsttest(f, druckDemo(), bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); }); // Designer
+    sicherungTest(f); // R13
+    netzSelbsttest(f, [](bool ok, const QString &was) { pruefe(ok, was); }); // Mehrplatz 2a (netzselbsttest.cpp)
+
+    qInfo("Selbsttest: %s", fehlerzahl ? "FEHLGESCHLAGEN" : "bestanden");
+    if (druckSpracheVorher.isValid())
+        QSettings().setValue(QStringLiteral("druck/sprache"), druckSpracheVorher);
+    else
+        QSettings().remove(QStringLiteral("druck/sprache"));
+    return fehlerzahl ? 1 : 0;
+}
+
+Veranstaltung druckDemo()
+{
+    Veranstaltung v = demoVeranstaltung();
+    Turnier &t = v.turniere[0];
+    Runde &vr = t.runden[0];
+    vr.auslosung.gruppen = loseGruppen(vr.startnummern, static_cast<int>(effektiveTaenze(t, vr).size()), 2, 42);
+    vr.auslosung.herkunft = Losherkunft::Ausgelost;
+    vr.auslosung.startwert = 42;
+    vr.auslosung.zeitpunkt = "2026-12-19T09:40:00";
+    // Erfundene Kennungen für die Beispiel-Ausdrucke: Turnierkürzel
+    // (Wasserzeichen), Turniernummer und Verbands-IDs (Kennzeile der WR-Zettel),
+    // zweibuchstabige WR-Kürzel wie veranstaltungsweit vergeben.
+    t.kuerzel = "HC";
+    t.turnierNummer = "990001";
+    for (std::size_t i = 0; i < v.wertungsrichter.size(); ++i) {
+        Wertungsrichter &w = v.wertungsrichter[i];
+        w.kennung = std::string(1, char('A' + i)) + std::string(1, char('M' + i));
+        w.verbandsId = "WR-" + std::to_string(90001 + i);
+    }
+    Panel p;
+    p.id = 1;
+    p.name = "Panel Vormittag";
+    for (std::size_t i = 0; i < v.wertungsrichter.size() && i < 5; ++i)
+        p.wertungsrichterIds.push_back(v.wertungsrichter[i].id);
+    v.panels.push_back(p);
+    return v;
+}
+
+int schreibeDruckBeispiele(const QString &ordner, QStringList *bericht)
+{
+    const Veranstaltung v = druckDemo();
+    QDir().mkpath(ordner);
+    const QDir dir(ordner);
+    int fehler = 0;
+    auto schreibe = [&](const Druckauftrag &a, const QString &datei) {
+        Dokument d = erzeuge(v, a);
+        if (!d.fehler.isEmpty()) {
+            if (bericht)
+                *bericht << QStringLiteral("nicht verfügbar: %1 – %2").arg(datei, d.fehler);
+            return;
+        }
+        d.druckzeit = QStringLiteral("19.12.2026 18:00");
+        QString meldung;
+        const int seiten = speicherePdf(d, dir.filePath(datei + QStringLiteral(".pdf")), &meldung);
+        if (seiten < 0)
+            ++fehler;
+        if (bericht)
+            *bericht << QStringLiteral("%1.pdf: %2 Seite(n)%3").arg(datei).arg(seiten).arg(meldung);
+    };
+    const Turnier &t = v.turniere[0];
+    int kreuzrunde = -1, endrunde_ = -1;
+    for (std::size_t i = 0; i < t.runden.size(); ++i)
+        (istPlatzierungsrunde(t.runden[i]) ? endrunde_ : kreuzrunde) = static_cast<int>(i);
+    for (const Listeneintrag &e : listenkatalog()) {
+        Druckauftrag a;
+        a.liste = e.liste;
+        a.turnierIndex = e.ebene == Ebene::Veranstaltung ? -1 : 0;
+        if (e.ebene != Ebene::Runde) {
+            schreibe(a, e.kennung);
+        } else if (e.liste == Liste::Wertungsrichterzettel || e.liste == Liste::Wertungen) {
+            a.rundenIndex = kreuzrunde;
+            schreibe(a, e.kennung + QStringLiteral("-kreuzrunde"));
+            a.rundenIndex = endrunde_;
+            schreibe(a, e.kennung + QStringLiteral("-endrunde"));
+        } else {
+            a.rundenIndex = kreuzrunde;
+            schreibe(a, e.kennung);
+        }
+    }
+    return fehler;
+}
+
+} // namespace tz

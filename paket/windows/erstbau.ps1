@@ -1,0 +1,326 @@
+# Erster Bau und Pruefung von Tanzturnier unter Windows, mit Protokoll.
+# UNGETESTET: auf macOS geschrieben, unter Windows noch nie gelaufen.
+# Bewusst nur ASCII (Windows PowerShell 5.1 liest Dateien ohne BOM nicht als UTF-8).
+#
+# Was das Skript tut:
+#   1. Voraussetzungen suchen (CMake, Visual Studio C++, Qt-MSVC-Kit, OpenSSL 3) und melden, was fehlt;
+#      libcurl mit SFTP/FTPS (vcpkg) ist optional - ohne wird OHNE Hochladen gebaut
+#   2. konfigurieren und bauen - in einem LOKALEN Ordner, nicht auf der Netzfreigabe
+#   3. alle Tests (ctest) und den Selbsttest der Anwendung ausfuehren
+#   4. Start, Arbeitsspeicher und Dauer grob messen
+#   5. alles in  <Quellordner>\build\windows-protokoll\  schreiben (dort liest es der Mac mit)
+#   6. lauffaehige Kopie und Installer (NSIS) in <Quellordner>\build\ legen
+# Es installiert nichts, aendert nichts am System und bricht nicht beim ersten Fehler ab.
+#
+# Aufruf (PowerShell):
+#   powershell -ExecutionPolicy Bypass -File <Pfad>\paket\windows\erstbau.ps1
+# Optional:
+#   -QtRoot C:\Qt\6.8.3\msvc2022_64     Qt-Kit, falls nicht automatisch gefunden
+#   -OpenSslRoot C:\Qt\Tools\OpenSSLv3\Win_x64
+#   -CurlRoot C:\vcpkg\installed\x64-windows   libcurl mit libssh2 (Vorgabe: %VCPKG_ROOT% bzw. C:\vcpkg)
+#   -Architektur x64                    Vorgabe: auto (ARM64 auf Windows fuer ARM, sonst x64);
+#                                       x64 laesst sich auch auf Windows fuer ARM bauen und testen
+#   -BauOrdner D:\bau\tanzturnier       Vorgabe: %LOCALAPPDATA%\tanzturnier-bau (ARM64) bzw. ...-bau-x64
+#   -Frisch                             Bauordner vorher leeren
+[CmdletBinding()]
+param(
+    [string]$QtRoot = $env:QT_ROOT,
+    [string]$OpenSslRoot = $env:OPENSSL_ROOT_DIR,
+    [string]$CurlRoot = '',
+    [string]$BauOrdner = '',
+    [ValidateSet('auto', 'x64', 'ARM64')][string]$Architektur = 'auto',
+    [switch]$Frisch
+)
+$ErrorActionPreference = 'Continue'
+
+$Quelle = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).ProviderPath
+$ProtOrdner = Join-Path $Quelle 'build\windows-protokoll'
+New-Item -ItemType Directory -Force $ProtOrdner | Out-Null
+$Zeit = Get-Date -Format 'yyyyMMdd-HHmmss'
+$Bericht = Join-Path $ProtOrdner "bericht-$Zeit.txt"
+$Ergebnis = [ordered]@{}
+
+function Sag([string]$t) { Add-Content -Path $Bericht -Value $t -Encoding UTF8; Write-Host $t }
+function Abschnitt([string]$t) { Sag ''; Sag "==== $t ===="; }
+# Fuehrt ein Programm aus, schreibt die ganze Ausgabe in eine eigene Datei und die letzten Zeilen in den Bericht.
+function Lauf([string]$Name, [string]$Exe, [string[]]$Arg) {
+    $log = Join-Path $ProtOrdner "$Name-$Zeit.log"
+    $uhr = [Diagnostics.Stopwatch]::StartNew()
+    & $Exe @Arg *> $log
+    $code = $LASTEXITCODE
+    $uhr.Stop()
+    Sag ("{0}: Exitcode {1}, {2:N0} s, Protokoll {3}" -f $Name, $code, $uhr.Elapsed.TotalSeconds, $log)
+    Get-Content $log -Tail 25 | ForEach-Object { Sag "    $_" }
+    return $code
+}
+
+Abschnitt 'System'
+$os = Get-CimInstance Win32_OperatingSystem
+$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+Sag ("Windows: {0} (Build {1}, {2})" -f $os.Caption, $os.BuildNumber, $os.OSArchitecture)
+Sag ("Prozessor: {0}, {1} Kerne / {2} logische" -f $cpu.Name.Trim(), $cpu.NumberOfCores, $cpu.NumberOfLogicalProcessors)
+Sag ("Arbeitsspeicher: {0:N1} GB" -f ($os.TotalVisibleMemorySize / 1MB))
+Sag "PowerShell: $($PSVersionTable.PSVersion)"
+Sag "Quellordner: $Quelle"
+
+# Zielarchitektur: auf Windows fuer ARM (z. B. Parallels auf Apple-Silicon) ARM64, sonst x64
+# Schreibweise vereinheitlichen: CMake unterscheidet -A arm64 und -A ARM64 (Bauordner)
+if ($Architektur -eq 'ARM64') { $Architektur = 'ARM64' } elseif ($Architektur -eq 'x64') { $Architektur = 'x64' }
+if ($Architektur -eq 'auto') {
+    $Architektur = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $os.OSArchitecture -match 'ARM') { 'ARM64' } else { 'x64' }
+}
+if ($Architektur -eq 'ARM64') { $QtKit = 'msvc*_arm64'; $VsKomp = 'Microsoft.VisualStudio.Component.VC.Tools.ARM64'; $SslName = 'Win_arm64' }
+else { $QtKit = 'msvc*_64'; $VsKomp = 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64'; $SslName = 'Win_x64' }
+Sag "Zielarchitektur: $Architektur (Qt-Kit $QtKit)"
+# Je Architektur ein eigener Bauordner: CMake kann die Zielplattform eines Ordners nicht wechseln.
+if (-not $BauOrdner) {
+    $BauOrdner = Join-Path $env:LOCALAPPDATA $(if ($Architektur -eq 'ARM64') { 'tanzturnier-bau' } else { 'tanzturnier-bau-x64' })
+}
+Sag "Bauordner:   $BauOrdner"
+
+Abschnitt 'Voraussetzungen'
+$fehlt = @()
+
+# CMake: im PATH, im Qt-Installer oder in Visual Studio
+$cmake = (Get-Command cmake -ErrorAction SilentlyContinue).Source
+if (-not $cmake) {
+    $kand = @('C:\Qt\Tools\CMake_64\bin\cmake.exe', "$env:ProgramFiles\CMake\bin\cmake.exe")
+    $cmake = $kand | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+
+# Visual Studio mit C++-Werkzeugen ueber vswhere
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+$vsPfad = $null
+if (Test-Path $vswhere) {
+    $vsPfad = & $vswhere -latest -products * -requires $VsKomp -property installationPath
+    $vsName = & $vswhere -latest -products * -requires $VsKomp -property displayName
+    $vsVer = & $vswhere -latest -products * -requires $VsKomp -property installationVersion
+}
+if ($vsPfad) {
+    Sag "Visual Studio: $vsName $vsVer ($vsPfad)"
+    if (-not $cmake) {
+        $c = Join-Path $vsPfad 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
+        if (Test-Path $c) { $cmake = $c }
+    }
+} else {
+    Sag 'Visual Studio: NICHT GEFUNDEN'
+    $fehlt += 'Visual Studio 2022 (oder Build Tools) mit Workload "Desktopentwicklung mit C++" (auf ARM zusaetzlich "MSVC ARM64-Buildtools")'
+}
+if ($cmake) { Sag ("CMake: {0} ({1})" -f $cmake, ((& $cmake --version | Select-Object -First 1))) }
+else { Sag 'CMake: NICHT GEFUNDEN'; $fehlt += 'CMake >= 3.21 (winget install Kitware.CMake, oder Qt-Installer > Tools)' }
+
+# Qt: neuestes MSVC-Kit unter C:\Qt
+if (-not $QtRoot) {
+    $QtRoot = Get-ChildItem 'C:\Qt' -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^6\.\d+\.\d+$' } |
+        Sort-Object { [version]$_.Name } -Descending |
+        ForEach-Object { Get-ChildItem $_.FullName -Directory -Filter $QtKit } |
+        Select-Object -First 1 -ExpandProperty FullName
+}
+if ($QtRoot -and (Test-Path (Join-Path $QtRoot 'bin\Qt6Core.dll'))) {
+    Sag "Qt: $QtRoot"
+    foreach ($m in 'Qt6HttpServer', 'Qt6WebSockets', 'Qt6PrintSupport', 'Qt6Test') {
+        if (-not (Test-Path (Join-Path $QtRoot "bin\$m.dll"))) {
+            Sag "  Modul $m FEHLT"
+            $fehlt += "Qt-Modul $m (Qt-Installer/Maintenance Tool: Zusatzbibliotheken 'Qt HTTP Server', 'Qt WebSockets')"
+        }
+    }
+} else {
+    Sag 'Qt: NICHT GEFUNDEN (gesucht: C:\Qt\6.x.y\' + $QtKit + ', oder -QtRoot angeben)'
+    $fehlt += "Qt >= 6.8, Kit MSVC $Architektur, mit" + '  "Qt HTTP Server" und "Qt WebSockets"'
+    $QtRoot = $null
+}
+
+# NSIS fuer den Installer (wird bei jedem Bau erzeugt)
+$makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+if (-not $makensis) {
+    $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+if ($makensis) { Sag "NSIS: $makensis" }
+else { Sag 'NSIS: NICHT GEFUNDEN'; $fehlt += 'NSIS fuer den Installer (winget install --exact --id NSIS.NSIS)' }
+
+# OpenSSL 3 (libcrypto) fuer die verschluesselte Mehrplatz-Verbindung
+if (-not $OpenSslRoot) {
+    # Nur Kandidaten der Zielarchitektur: ein ARM64-OpenSSL laesst sich nicht in ein x64-Programm linken.
+    if ($Architektur -eq 'ARM64') { $kand = @("C:\Qt\Tools\OpenSSLv3\$SslName", "$env:ProgramFiles\OpenSSL-Win64-ARM", 'C:\OpenSSL-Win64-ARM', 'C:\vcpkg\installed\arm64-windows') }
+    else { $kand = @("C:\Qt\Tools\OpenSSLv3\$SslName", "$env:ProgramFiles\OpenSSL-Win64", "$env:ProgramFiles\OpenSSL", 'C:\OpenSSL-Win64', 'C:\vcpkg\installed\x64-windows') }
+    $OpenSslRoot = $kand | Where-Object { Test-Path (Join-Path $_ 'include\openssl\ssl.h') } | Select-Object -First 1
+}
+$SslLib = $null
+if ($OpenSslRoot -and (Test-Path (Join-Path $OpenSslRoot 'include\openssl\ssl.h'))) {
+    Sag "OpenSSL: $OpenSslRoot"
+    # libcrypto der Zielarchitektur selbst suchen und CMake direkt geben: beim x64-Bau auf
+    # Windows fuer ARM haelt CMake den Prozessor fuer ARM64 und sucht sonst im arm64-Unterordner.
+    $sslArch = if ($Architektur -eq 'ARM64') { 'arm64' } else { 'x64' }
+    $sslAlt = if ($Architektur -eq 'ARM64') { 'arm64' } else { '64' }
+    $SslLib = @("lib\VC\$sslArch\MD\libcrypto.lib", "lib\VC\libcrypto$($sslAlt)MD.lib", "lib\$sslArch\libcrypto.lib", 'lib\libcrypto.lib') |
+        ForEach-Object { Join-Path $OpenSslRoot $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($SslLib) { Sag "  libcrypto: $SslLib" }
+    else {
+        Sag '  libcrypto.lib der Zielarchitektur nicht gefunden; vorhanden sind:'
+        Get-ChildItem (Join-Path $OpenSslRoot 'lib') -Recurse -Filter 'libcrypto*.lib' -ErrorAction SilentlyContinue |
+            Select-Object -First 12 | ForEach-Object { Sag "    $($_.FullName)" }
+    }
+}
+else {
+    Sag "OpenSSL 3: NICHT GEFUNDEN (gesucht u. a. C:\Qt\Tools\OpenSSLv3\$SslName, oder -OpenSslRoot angeben)"
+    # Zur Fehlersuche: was liegt unter C:\Qt\Tools, und wo gibt es ein openssl\ssl.h?
+    Sag '  Inhalt von C:\Qt\Tools:'
+    Get-ChildItem 'C:\Qt\Tools' -Directory -ErrorAction SilentlyContinue | ForEach-Object { Sag "    $($_.Name)" }
+    Get-ChildItem 'C:\Qt\Tools\OpenSSLv3' -Directory -ErrorAction SilentlyContinue | ForEach-Object { Sag "    OpenSSLv3\$($_.Name)" }
+    Get-ChildItem 'C:\Qt', "$env:ProgramFiles", 'C:\vcpkg' -Recurse -Filter 'ssl.h' -ErrorAction SilentlyContinue -Depth 6 |
+        Where-Object { $_.FullName -match 'openssl' } | Select-Object -First 8 | ForEach-Object { Sag "    gefunden: $($_.FullName)" }
+    $fehlt += 'OpenSSL 3 (Qt-Installer/Maintenance Tool: Tools > "OpenSSL Toolkit")'
+    $OpenSslRoot = $null
+}
+
+# libcurl mit SFTP (libssh2) und FTPS fuer das Hochladen des Webseiten-Exports.
+# Optional: fehlt es, wird ohne Hochladen gebaut (CMake meldet das als Warnung).
+$Triplet = if ($Architektur -eq 'ARM64') { 'arm64-windows' } else { 'x64-windows' }
+if (-not $CurlRoot) {
+    $kand = @()
+    if ($env:VCPKG_ROOT) { $kand += (Join-Path $env:VCPKG_ROOT "installed\$Triplet") }
+    $kand += "C:\vcpkg\installed\$Triplet"
+    $CurlRoot = $kand | Where-Object { Test-Path (Join-Path $_ 'include\curl\curl.h') } | Select-Object -First 1
+}
+if ($CurlRoot -and (Test-Path (Join-Path $CurlRoot 'include\curl\curl.h'))) { Sag "libcurl: $CurlRoot" }
+else {
+    Sag "libcurl: NICHT GEFUNDEN - es wird OHNE Hochladen (SFTP/FTPES) gebaut. Nachinstallieren: abhaengigkeiten.ps1 (vcpkg install curl[ssh,ssl]:$Triplet)"
+    $CurlRoot = $null
+}
+
+if ($fehlt.Count) {
+    Abschnitt 'ES FEHLT'
+    $fehlt | ForEach-Object { Sag " - $_" }
+    Sag ''
+    Sag 'Nichts gebaut. Bitte nachinstallieren und das Skript erneut starten.'
+    Sag "Bericht: $Bericht"
+    exit 2
+}
+
+# Laufzeit-Suchpfad: Qt- und OpenSSL-DLLs fuer Tests und Anwendung
+$sslBin = Join-Path $OpenSslRoot 'bin'
+$env:PATH = "$QtRoot\bin;$sslBin;$env:PATH"
+if ($CurlRoot) { $env:PATH = "$(Join-Path $CurlRoot 'bin');$env:PATH" }
+
+Abschnitt 'Konfigurieren'
+if ($Frisch -and (Test-Path $BauOrdner)) { Remove-Item -Recurse -Force $BauOrdner }
+New-Item -ItemType Directory -Force $BauOrdner | Out-Null
+# Ohne -G: CMake nimmt das neueste installierte Visual Studio. -A = Zielarchitektur.
+$CmakeArg = @('-S', $Quelle, '-B', $BauOrdner, '-A', $Architektur,
+    "-DCMAKE_PREFIX_PATH=$QtRoot", "-DOPENSSL_ROOT_DIR=$OpenSslRoot")
+# FindOpenSSL setzt OPENSSL_CRYPTO_LIBRARY unter MSVC aus LIB_EAY_RELEASE/LIB_EAY_DEBUG neu;
+# deshalb diese vorbelegen (gebaut wird nur Release, Debug zeigt auf dieselbe Datei).
+if ($SslLib) { $CmakeArg += @("-DLIB_EAY_RELEASE=$SslLib", "-DLIB_EAY_DEBUG=$SslLib", "-DOPENSSL_INCLUDE_DIR=$(Join-Path $OpenSslRoot 'include')") }
+# Mit gefundenem libcurl ist das Hochladen Pflicht (Konfigurieren scheitert sonst mit klarer Meldung).
+if ($CurlRoot) { $CmakeArg += @("-DCURL_ROOT=$CurlRoot", '-DTANZTURNIER_UPLOAD=ON') }
+$Ergebnis.Konfigurieren = Lauf 'konfigurieren' $cmake $CmakeArg
+
+if ($Ergebnis.Konfigurieren -eq 0) {
+    Abschnitt 'Bauen (Release)'
+    $Ergebnis.Bauen = Lauf 'bauen' $cmake @('--build', $BauOrdner, '--config', 'Release', '--parallel', '--', '/v:minimal', '/clp:Summary')
+    # Fehler und Warnungen zusaetzlich gesammelt, damit sie am Mac schnell zu finden sind
+    $baulog = Join-Path $ProtOrdner "bauen-$Zeit.log"
+    $fehler = Select-String -Path $baulog -Pattern ': (fatal )?error ' | Select-Object -ExpandProperty Line -Unique
+    $warn = Select-String -Path $baulog -Pattern ': warning ' | Select-Object -ExpandProperty Line -Unique
+    $fehler | Set-Content (Join-Path $ProtOrdner "fehler-$Zeit.txt")
+    $warn | Set-Content (Join-Path $ProtOrdner "warnungen-$Zeit.txt")
+    Sag ("Fehlerzeilen: {0}, Warnungszeilen: {1}" -f @($fehler).Count, @($warn).Count)
+    $fehler | Select-Object -First 40 | ForEach-Object { Sag "    $_" }
+}
+
+$Exe = Join-Path $BauOrdner 'src\app\Release\tanzturnier.exe'
+if ($Ergebnis.Bauen -eq 0) {
+    Abschnitt 'Tests (ctest)'
+    # Kein 'offscreen': diese Plattform hat unter Windows keine Schriften, Druck- und Layoutpruefungen waeren falsch.
+    $env:QT_QPA_PLATFORM = 'windows'
+    $ctest = Join-Path (Split-Path $cmake) 'ctest.exe'
+    $Ergebnis.Tests = Lauf 'tests' $ctest @('--test-dir', $BauOrdner, '-C', 'Release', '--output-on-failure', '--timeout', '300')
+
+    Abschnitt 'Selbsttest der Anwendung'
+    if (Test-Path $Exe) {
+        # GUI-Programm: Ausgabe in Dateien umleiten; nach 10 Minuten abbrechen (haengender Dialog).
+        $aus = Join-Path $ProtOrdner "selbsttest-$Zeit.log"
+        $err = Join-Path $ProtOrdner "selbsttest-fehler-$Zeit.log"
+        # --protokoll: das Programm schreibt alle Meldungen selbst in diese Datei
+        # (unabhaengig davon, ob die Umleitung bei einem GUI-Programm greift).
+        $prot = Join-Path $ProtOrdner "selbsttest-protokoll-$Zeit.txt"
+        $uhr = [Diagnostics.Stopwatch]::StartNew()
+        $p = Start-Process -FilePath $Exe -ArgumentList @('--selbsttest', '--protokoll', ('"{0}"' -f $prot)) -PassThru -RedirectStandardOutput $aus -RedirectStandardError $err
+        $null = $p.Handle   # ohne diesen Zugriff liefert PowerShell 5.1 spaeter keinen ExitCode
+        if ($p.WaitForExit(600000)) { $Ergebnis.Selbsttest = $p.ExitCode }
+        else { $p.Kill(); $Ergebnis.Selbsttest = 'ABGEBROCHEN nach 10 min (haengt)' }
+        $uhr.Stop()
+        Sag ("Selbsttest: {0}, {1:N0} s" -f $Ergebnis.Selbsttest, $uhr.Elapsed.TotalSeconds)
+        foreach ($f in $aus, $err) { if (Test-Path $f) { Get-Content $f -Tail 15 | ForEach-Object { Sag "    $_" } } }
+        if (Test-Path $prot) {
+            Sag "Selbsttest-Protokoll $prot (Ende):"
+            Get-Content $prot -Tail 40 -Encoding UTF8 | ForEach-Object { Sag "    $_" }
+        } else { Sag "Selbsttest-Protokoll fehlt: $prot" }
+    } else { Sag "Programm nicht gefunden: $Exe"; $Ergebnis.Selbsttest = 'kein Programm' }
+    Remove-Item Env:QT_QPA_PLATFORM
+
+    Abschnitt 'Messung: Start und Leerlauf (sichtbares Fenster, 15 s)'
+    if (Test-Path $Exe) {
+        $uhr = [Diagnostics.Stopwatch]::StartNew()
+        $p = Start-Process -FilePath $Exe -PassThru
+        $bereit = $p.WaitForInputIdle(30000)
+        $uhr.Stop()
+        Sag ("Start bis bedienbar: {0:N1} s (bereit: {1})" -f $uhr.Elapsed.TotalSeconds, $bereit)
+        Start-Sleep -Seconds 15
+        if (-not $p.HasExited) {
+            $p.Refresh()
+            Sag ("Arbeitsspeicher im Leerlauf: {0:N0} MB (Working Set), {1:N0} MB (privat)" -f ($p.WorkingSet64 / 1MB), ($p.PrivateMemorySize64 / 1MB))
+            Sag ("Prozessorzeit seit Start: {0:N1} s" -f $p.TotalProcessorTime.TotalSeconds)
+            $p.CloseMainWindow() | Out-Null
+            if (-not $p.WaitForExit(10000)) { $p.Kill(); Sag 'Fenster schloss nicht von selbst (evtl. Rueckfrage) - beendet.' }
+        } else { Sag "Programm hat sich sofort beendet (Exitcode $($p.ExitCode))." }
+    }
+}
+
+# Lauffaehige Kopie in den Projektordner legen: Programm + Qt-DLLs + OpenSSL-DLLs
+$ProgOrdner = Join-Path $Quelle "build\windows-programm-$Architektur"
+if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
+    Abschnitt 'Programm in den Projektordner kopieren'
+    # Laeuft das Programm noch aus diesem Ordner, lassen sich Dateien nicht loeschen: dann wird nur ueberschrieben, was geht.
+    if (Test-Path $ProgOrdner) { Remove-Item -Recurse -Force $ProgOrdner -ErrorAction SilentlyContinue }
+    New-Item -ItemType Directory -Force $ProgOrdner | Out-Null
+    Copy-Item $Exe $ProgOrdner -Force -ErrorAction SilentlyContinue
+    if ((Get-Item (Join-Path $ProgOrdner 'tanzturnier.exe')).LastWriteTime -lt (Get-Item $Exe).LastWriteTime) { Sag 'ACHTUNG: tanzturnier.exe im Projektordner ist ALT - das Programm laeuft noch von dort. Bitte schliessen und erstbau.ps1 erneut starten.' }
+    $deploy = Join-Path $QtRoot 'bin\windeployqt.exe'
+    $Ergebnis.Kopie = Lauf 'windeployqt' $deploy @('--release', '--no-translations', '--no-system-d3d-compiler', '--no-opengl-sw', (Join-Path $ProgOrdner 'tanzturnier.exe'))
+    Get-ChildItem $sslBin -Filter 'lib*.dll' -ErrorAction SilentlyContinue | Copy-Item -Destination $ProgOrdner
+    # libcurl und Abhaengigkeiten aus vcpkg (ueberschreibt gleichnamige OpenSSL-3-DLLs; beide sind OpenSSL 3)
+    if ($CurlRoot) {
+        # Alle DLLs aus vcpkg\installed\<triplet>\bin: dort liegen nur curl und seine Abhaengigkeiten
+        # (libssh2, OpenSSL, zlib1, ggf. nghttp2). Eine Namensliste hatte zlib1.dll verpasst.
+        foreach ($m in @('*.dll')) {
+            Get-ChildItem (Join-Path $CurlRoot 'bin') -Filter $m -ErrorAction SilentlyContinue | Copy-Item -Destination $ProgOrdner -Force
+        }
+        foreach ($m in 'libcurl*.dll', 'zlib*.dll', 'libssh2*.dll') {
+            if (-not (Get-ChildItem $ProgOrdner -Filter $m -ErrorAction SilentlyContinue)) { Sag "ACHTUNG: $m fehlt im Programmordner - das Programm startet so nicht." }
+        }
+    }
+    Sag "Programm zum Starten: $ProgOrdner\tanzturnier.exe"
+
+    Abschnitt 'Installer (NSIS)'
+    $Version = (Select-String -Path (Join-Path $BauOrdner 'CMakeCache.txt') -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(.*)$').Matches.Groups[1].Value
+    if (-not $Version) { $Version = 'unbekannt' }
+    $InstallerPfad = Join-Path $Quelle "build\tanzturnier-$Version-windows-$Architektur-Installer.exe"
+    Get-ChildItem (Join-Path $Quelle 'build') -Filter "tanzturnier-*-windows-$Architektur-Installer.exe" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+    $nsi = Join-Path $Quelle 'paket\windows\tanzturnier.nsi'
+    $Ergebnis.Installer = Lauf 'installer' $makensis @('/INPUTCHARSET', 'UTF8', "/DAPP_DIR=$ProgOrdner", "/DOUT_FILE=$InstallerPfad", $nsi)
+    if (($Ergebnis.Installer -eq 0) -and (Test-Path $InstallerPfad)) {
+        Sag ("Installer: {0} ({1:N1} MB)" -f $InstallerPfad, ((Get-Item $InstallerPfad).Length / 1MB))
+    } elseif ($Ergebnis.Installer -eq 0) { $Ergebnis.Installer = 'fehlt'; Sag 'Installer wurde nicht erzeugt - siehe Protokoll.' }
+}
+
+Abschnitt 'Zusammenfassung'
+foreach ($k in $Ergebnis.Keys) { Sag ("{0,-14} {1}" -f $k, $Ergebnis[$k]) }
+Sag "Programm (Bauordner): $Exe"
+if (Test-Path (Join-Path $ProgOrdner 'tanzturnier.exe')) { Sag "Programm (Projekt):   $ProgOrdner\tanzturnier.exe" }
+if ($InstallerPfad -and (Test-Path $InstallerPfad)) { Sag "Installer:            $InstallerPfad" }
+Sag "Bericht:  $Bericht"
+$ok = ($Ergebnis.Konfigurieren -eq 0) -and ($Ergebnis.Bauen -eq 0) -and ($Ergebnis.Tests -eq 0) -and ($Ergebnis.Selbsttest -eq 0) -and ($Ergebnis.Installer -eq 0)
+if ($ok) { Sag 'GESAMT: alles gruen'; exit 0 } else { Sag 'GESAMT: nicht alles gruen - siehe oben'; exit 1 }

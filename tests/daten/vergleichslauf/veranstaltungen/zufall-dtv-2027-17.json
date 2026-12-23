@@ -1,0 +1,2995 @@
+{
+    "aufstiegBerechnen": false,
+    "ausrichter": {
+        "ltv": "",
+        "name": ""
+    },
+    "checkin": {
+        "entschuldigteEinchecken": false,
+        "nachmeldung": 1,
+        "wertungsrichter": [
+        ]
+    },
+    "datumBis": "",
+    "datumVon": "2027-01-01",
+    "flaechen": [
+    ],
+    "format": 2,
+    "funktionaere": [
+    ],
+    "kennung": "",
+    "panels": [
+    ],
+    "regelwerk": {
+        "tso": "2027",
+        "tsoInhalt": {
+            "anzeigename": "TSO 2027",
+            "basiertAuf": "",
+            "bezeichnung": "DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination)",
+            "fassung": "2027",
+            "gueltigAb": "2027-01-01",
+            "gueltigBis": "",
+            "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Weitere Wettbewerbsarten (Solo, Synchro Duo, Formation, Mannschaft) sind noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E-Klasse mit einem frei gewählten Tanz nicht abgebildet), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json.",
+            "quelle": "DTV TSO Fassung ab 01.01.2027 (PDF, Stand Dezember 2026); Online-TSO https://tso.turnierprotokoll.de/",
+            "regeln": {
+                "fristen": {
+                    "wertungszettelTage": 3
+                },
+                "fundstellen": {
+                    "aufstiegDurchBeschluss": "F I 7.2.4",
+                    "aufstiegDurchBeschlussSolo": "F III 76.2.4",
+                    "beschlussErsatzbestaetigung": "F I 7.2.4.4",
+                    "beschlussErsatzbestaetigungSolo": "F III 76.2.4.3",
+                    "chairpersonVermerk": "D 6.1",
+                    "disqualifikation": "C 19.1",
+                    "disqualifikationBegruendung": "C 19.2",
+                    "disqualifikationSchritt": "F I 10.2.3/10.2.4",
+                    "ergebnisAusgeschiedene": "C 16.2.2",
+                    "ersatzBeiTurnierbeginn": "D 4.4",
+                    "ersatzDurchChairperson": "D 6.2",
+                    "genehmigungWrZahl": "D 8.1.8",
+                    "generalLookPause": "F I 6.5.5",
+                    "geschlageneTeilnehmende": "C 16.2.2",
+                    "gleichstandPlatzEins": "Anhang 2 Regel 11",
+                    "keinAustauschWertungsrichter": "D 8.2",
+                    "pauseZwischenRunden": "F I 6.5.1.4",
+                    "qualifizierteBekanntgeben": "C 16.2.1",
+                    "stichrundeAlleTaenze": "F I 6.5.6.2",
+                    "stichrundeGeteilt": "F I 6.5.6.3",
+                    "stichrundePflicht": "F I 6.5.6.1",
+                    "turnierbericht": "C 16.3.2",
+                    "verwarnungSchrittbegrenzung": "F I 10.2.2",
+                    "wertungsrichterZahl": "D 8.1",
+                    "wertungszettelEinsenden": "C 16.6.1",
+                    "zweiteVerwarnungSchritt": "F I 10.2.3"
+                },
+                "fundstellenPraefix": "TSO",
+                "nichtUmgesetzt": [
+                ],
+                "offen": [
+                ],
+                "pausen": {
+                    "minuten": 10,
+                    "nachGeneralLook": 5,
+                    "pflicht": "vergebene",
+                    "pflichtFormen": [
+                        "DM",
+                        "DC",
+                        "RLT"
+                    ]
+                },
+                "runden": {
+                    "endrundeHoechstens": 8,
+                    "endrundePaare": 6,
+                    "fortsetzung": "teiler",
+                    "generalLook": true,
+                    "gleichstand": {
+                        "auswahlBis": 7,
+                        "auswahlFormen": [
+                            "IT",
+                            "EL"
+                        ],
+                        "auswahlVon": 3,
+                        "erweiterungBeiVorrundeHoechstens": 12,
+                        "erweiterungNachZwischenrunde": true,
+                        "groesstmoeglicheNachZwischenrunden": 2,
+                        "kommentar": "F I 6.5.1.1 (Höchstzahl Zwischenrunden), 6.5.4.4 (Endrunde mit endrundePaare + 1 bei Gleichstand nach einer Zwischenrunde Pflicht bzw. nach Vorrunde bis 12 Paare möglich; Vorrunde 11/12 Paare: Zwischenrunde; nach der zweiten Zwischenrunde größtmögliche Endrunde bis endrundePaare), 6.5.4.5 (freie Auswahl, Endrunde 3–7). Bis 2026-12-19 fest im Code, Werte unverändert übernommen.",
+                        "zwischenrundeBeiVorrunde": [
+                            11,
+                            12
+                        ]
+                    },
+                    "mindestpaare": 2,
+                    "tabelle": [
+                        {
+                            "bis": 192,
+                            "ersteRunde": 120,
+                            "von": 144,
+                            "zweiteRunde": 80
+                        },
+                        {
+                            "bis": 143,
+                            "ersteRunde": 96,
+                            "von": 114,
+                            "zweiteRunde": 60
+                        },
+                        {
+                            "bis": 113,
+                            "ersteRunde": 80,
+                            "von": 97,
+                            "zweiteRunde": 60
+                        },
+                        {
+                            "bis": 96,
+                            "ersteRunde": 60,
+                            "von": 80,
+                            "zweiteRunde": 48
+                        },
+                        {
+                            "bis": 79,
+                            "ersteRunde": 48,
+                            "von": 60,
+                            "zweiteRunde": 24
+                        },
+                        {
+                            "bis": 59,
+                            "ersteRunde": 36,
+                            "von": 49,
+                            "zweiteRunde": 24
+                        },
+                        {
+                            "bis": 48,
+                            "ersteRunde": 24,
+                            "von": 30,
+                            "zweiteRunde": 12
+                        },
+                        {
+                            "bis": 29,
+                            "ersteRunde": 18,
+                            "von": 25,
+                            "zweiteRunde": 12
+                        },
+                        {
+                            "bis": 24,
+                            "ersteRunde": 12,
+                            "von": 13,
+                            "zweiteRunde": 6
+                        },
+                        {
+                            "bis": 12,
+                            "ersteRunde": 6,
+                            "von": 7,
+                            "zweiteRunde": 0
+                        }
+                    ],
+                    "teiler": [
+                        6,
+                        12,
+                        24,
+                        48
+                    ],
+                    "zwischenrundenHoechstens": [
+                        {
+                            "abPaare": 0,
+                            "hoechstens": 2
+                        },
+                        {
+                            "abPaare": 49,
+                            "hoechstens": 3
+                        },
+                        {
+                            "abPaare": 97,
+                            "hoechstens": 4
+                        }
+                    ]
+                },
+                "schalter": {
+                    "aufstiegstabelle": "dtv-aufstieg.json",
+                    "dqPlatzEndrunde": "letzter",
+                    "eigeneAufstiegsberechnung": true,
+                    "geschlageneAusweisen": true,
+                    "liftVermerkDurchWr": true,
+                    "redance": false,
+                    "schrittbegrenzung": true,
+                    "sonderstartVermerk": true,
+                    "wrUnterzahlGenehmigung": true
+                },
+                "startnummern": {
+                    "bis": 999,
+                    "von": 1
+                },
+                "sternchen": {
+                    "formen": [
+                        "DM",
+                        "RLT"
+                    ],
+                    "kommentar": "F I 4.2.4.1 (DM), 4.4.4.1 (RLT, nicht gleichzeitig WDSF): ab 18 startenden Paaren; ein Stern = gesetzt für die erste Zwischenrunde, zwei Sterne (ab 80 Paaren) = zweite Zwischenrunde. Tabelle 4.2.4.5 (S. 45 f.); verbindlich ist die Meldezahl bei Veröffentlichung (4.2.4.4), daher im Programm nur Hinweis. 6.5.4.7: Kreuzvorgabe minus gesetzte Paare der nächsten Runde.",
+                    "kreuzformel": "abzug",
+                    "mindestpaare": 18,
+                    "tabelle": [
+                        {
+                            "bis": 22,
+                            "einStern": 4,
+                            "von": 18,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 27,
+                            "einStern": 5,
+                            "von": 23,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 32,
+                            "einStern": 6,
+                            "von": 28,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 37,
+                            "einStern": 7,
+                            "von": 33,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 42,
+                            "einStern": 8,
+                            "von": 38,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 47,
+                            "einStern": 9,
+                            "von": 43,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 52,
+                            "einStern": 10,
+                            "von": 48,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 57,
+                            "einStern": 11,
+                            "von": 53,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 62,
+                            "einStern": 12,
+                            "von": 58,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 67,
+                            "einStern": 13,
+                            "von": 63,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 72,
+                            "einStern": 14,
+                            "von": 68,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 77,
+                            "einStern": 15,
+                            "von": 73,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 79,
+                            "einStern": 16,
+                            "von": 78,
+                            "zweiSterne": 0
+                        },
+                        {
+                            "bis": 87,
+                            "einStern": 8,
+                            "von": 80,
+                            "zweiSterne": 8
+                        },
+                        {
+                            "bis": 97,
+                            "einStern": 9,
+                            "von": 88,
+                            "zweiSterne": 9
+                        },
+                        {
+                            "bis": 107,
+                            "einStern": 10,
+                            "von": 98,
+                            "zweiSterne": 10
+                        },
+                        {
+                            "bis": 117,
+                            "einStern": 11,
+                            "von": 108,
+                            "zweiSterne": 11
+                        },
+                        {
+                            "bis": 127,
+                            "einStern": 12,
+                            "von": 118,
+                            "zweiSterne": 12
+                        },
+                        {
+                            "bis": 137,
+                            "einStern": 13,
+                            "von": 128,
+                            "zweiSterne": 13
+                        },
+                        {
+                            "bis": 147,
+                            "einStern": 14,
+                            "von": 138,
+                            "zweiSterne": 14
+                        },
+                        {
+                            "bis": 157,
+                            "einStern": 15,
+                            "von": 148,
+                            "zweiSterne": 15
+                        },
+                        {
+                            "bis": 167,
+                            "einStern": 16,
+                            "von": 158,
+                            "zweiSterne": 16
+                        },
+                        {
+                            "bis": 177,
+                            "einStern": 17,
+                            "von": 168,
+                            "zweiSterne": 17
+                        },
+                        {
+                            "bis": 187,
+                            "einStern": 18,
+                            "von": 178,
+                            "zweiSterne": 18
+                        },
+                        {
+                            "bis": 197,
+                            "einStern": 19,
+                            "von": 188,
+                            "zweiSterne": 19
+                        },
+                        {
+                            "bis": 207,
+                            "einStern": 20,
+                            "von": 198,
+                            "zweiSterne": 20
+                        }
+                    ],
+                    "vorhanden": true
+                },
+                "verfahren": {
+                    "endrunde": "skating",
+                    "stichrunde": "skating",
+                    "vorrunde": "kreuze",
+                    "zwischenrunde": "kreuze"
+                },
+                "zustaendig": {
+                    "ersatzNachBeginn": "chairperson",
+                    "ersatzVorBeginn": "turnierleiter",
+                    "gleichstandPlatzEins": "veranstalter",
+                    "schnittgrenze": "turnierleiter"
+                }
+            },
+            "schema": 1,
+            "stand": "2026-12-19",
+            "verband": "DTV",
+            "wettbewerbsarten": [
+                {
+                    "name": "Einzel",
+                    "startgruppen": [
+                        "Kinder I",
+                        "Kinder II",
+                        "Junioren I",
+                        "Junioren II",
+                        "Jugend",
+                        "Unter 21",
+                        "Hauptgruppe",
+                        "Hauptgruppe II",
+                        "Senioren I",
+                        "Senioren II",
+                        "Senioren III",
+                        "Senioren IV",
+                        "Senioren V",
+                        "Senioren Gold",
+                        "Senioren Diamond"
+                    ],
+                    "startklassen": [
+                        "E",
+                        "D",
+                        "C",
+                        "B",
+                        "A",
+                        "S"
+                    ],
+                    "startklassenJeGruppe": [
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C"
+                            ],
+                            "startgruppe": "Kinder I"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C"
+                            ],
+                            "startgruppe": "Kinder II"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B"
+                            ],
+                            "startgruppe": "Junioren I"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B"
+                            ],
+                            "startgruppe": "Junioren II"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B",
+                                "A"
+                            ],
+                            "startgruppe": "Jugend"
+                        },
+                        {
+                            "klassen": [
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Unter 21"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B",
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Hauptgruppe"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B",
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Hauptgruppe II"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B",
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Senioren I"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B",
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Senioren II"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B",
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Senioren III"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B",
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Senioren IV"
+                        },
+                        {
+                            "klassen": [
+                                "E",
+                                "D",
+                                "C",
+                                "B",
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Senioren V"
+                        },
+                        {
+                            "klassen": [
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Senioren Gold"
+                        },
+                        {
+                            "klassen": [
+                                "A",
+                                "S"
+                            ],
+                            "startgruppe": "Senioren Diamond"
+                        }
+                    ],
+                    "taenzeJeKlasse": [
+                        {
+                            "klasse": "D",
+                            "ohne": [
+                                "Wiener Walzer"
+                            ],
+                            "turnierart": "Standard"
+                        },
+                        {
+                            "klasse": "D",
+                            "ohne": [
+                                "Paso Doble"
+                            ],
+                            "turnierart": "Latein"
+                        }
+                    ],
+                    "turnierarten": [
+                        {
+                            "name": "Standard",
+                            "taenze": [
+                                "Langsamer Walzer",
+                                "Tango",
+                                "Wiener Walzer",
+                                "Slowfox",
+                                "Quickstep"
+                            ]
+                        },
+                        {
+                            "name": "Latein",
+                            "taenze": [
+                                "Samba",
+                                "Cha-Cha-Cha",
+                                "Rumba",
+                                "Paso Doble",
+                                "Jive"
+                            ]
+                        },
+                        {
+                            "name": "Kombination",
+                            "taenze": [
+                                "Langsamer Walzer",
+                                "Tango",
+                                "Wiener Walzer",
+                                "Slowfox",
+                                "Quickstep",
+                                "Samba",
+                                "Cha-Cha-Cha",
+                                "Rumba",
+                                "Paso Doble",
+                                "Jive"
+                            ]
+                        }
+                    ],
+                    "turnierformen": [
+                        {
+                            "kuerzel": "DM",
+                            "name": "Deutsche Meisterschaft",
+                            "wertungsrichterGenehmigungMoeglich": false,
+                            "wertungsrichterMin": 9,
+                            "wertungsrichterSoll": 9,
+                            "wertungsrichterZulaessig": [
+                                9
+                            ]
+                        },
+                        {
+                            "kuerzel": "DC",
+                            "name": "Deutschland-Cup",
+                            "wertungsrichterGenehmigungMoeglich": false,
+                            "wertungsrichterMin": 9,
+                            "wertungsrichterSoll": 9,
+                            "wertungsrichterZulaessig": [
+                                9
+                            ]
+                        },
+                        {
+                            "kuerzel": "RLT",
+                            "name": "Ranglistenturnier",
+                            "wertungsrichterGenehmigungMoeglich": false,
+                            "wertungsrichterMin": 7,
+                            "wertungsrichterSoll": 7,
+                            "wertungsrichterZulaessig": [
+                                7
+                            ]
+                        },
+                        {
+                            "kuerzel": "GM",
+                            "name": "Gebietsmeisterschaft",
+                            "wertungsrichterGenehmigungMoeglich": true,
+                            "wertungsrichterMin": 5,
+                            "wertungsrichterSoll": 7,
+                            "wertungsrichterZulaessig": [
+                                7,
+                                5
+                            ]
+                        },
+                        {
+                            "kuerzel": "RM",
+                            "name": "Regionale Meisterschaft",
+                            "wertungsrichterGenehmigungMoeglich": true,
+                            "wertungsrichterMin": 5,
+                            "wertungsrichterSoll": 7,
+                            "wertungsrichterZulaessig": [
+                                7,
+                                5
+                            ]
+                        },
+                        {
+                            "kuerzel": "LM",
+                            "name": "Landesmeisterschaft",
+                            "wertungsrichterGenehmigungMoeglich": true,
+                            "wertungsrichterMin": 5,
+                            "wertungsrichterSoll": 7,
+                            "wertungsrichterZulaessig": [
+                                7,
+                                5
+                            ]
+                        },
+                        {
+                            "kuerzel": "OT",
+                            "name": "Offenes Turnier",
+                            "wertungsrichterGenehmigungMoeglich": true,
+                            "wertungsrichterMin": 3,
+                            "wertungsrichterSoll": 5,
+                            "wertungsrichterZulaessig": [
+                                5
+                            ]
+                        },
+                        {
+                            "kuerzel": "IT",
+                            "name": "Internationales Turnier",
+                            "wertungsrichterGenehmigungMoeglich": true,
+                            "wertungsrichterMin": 5,
+                            "wertungsrichterSoll": 5,
+                            "wertungsrichterZulaessig": [
+                                5
+                            ]
+                        },
+                        {
+                            "kuerzel": "EL",
+                            "name": "Einladungsturnier",
+                            "wertungsrichterGenehmigungMoeglich": true,
+                            "wertungsrichterMin": 3,
+                            "wertungsrichterSoll": 5,
+                            "wertungsrichterZulaessig": [
+                                5,
+                                3
+                            ]
+                        },
+                        {
+                            "kuerzel": "ET",
+                            "name": "Einzeltanzwettbewerb",
+                            "wertungsrichterGenehmigungMoeglich": true,
+                            "wertungsrichterMin": 3,
+                            "wertungsrichterSoll": 5,
+                            "wertungsrichterZulaessig": [
+                                5,
+                                3
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        "tsoMitgeliefert": true,
+        "tsoPruefsumme": "fa89df0ad60c665042c7d83b5eefa08b2ba9d34d5ab934f8e119b02fcdbf62bd",
+        "tsoPruefsummeRechengrundlage": "01306fa4aa20c3a2d875fb1f21e3c5cd06357a60964c99d389bcf1011b88c7d3",
+        "wdsf": "2027",
+        "wdsfInhalt": {
+            "anzeigename": "WDSF Competition Rules 2027",
+            "basiertAuf": "",
+            "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein",
+            "fassung": "2027",
+            "gueltigAb": "2027-01-01",
+            "gueltigBis": "",
+            "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen.",
+            "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management (WDSF Open only); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
+            "regeln": {
+                "ajs": {
+                    "abzug": "tanz",
+                    "fassung": "3.0",
+                    "fehlendeWertung": "ausgefallenMarkieren",
+                    "fenster": {
+                        "grenzenEinschliessen": true,
+                        "rueckfall": "mittelAlle"
+                    },
+                    "finaleTanzfolge": [
+                        "gruppe",
+                        "solo",
+                        "gruppe",
+                        "solo",
+                        "gruppe"
+                    ],
+                    "geltung": [
+                        {
+                            "formen": [
+                                "WDSF WM",
+                                "WDSF KM"
+                            ],
+                            "kommentar": "Overview 2026: Welt- und Kontinentalmeisterschaften Adult ab Viertelfinale; Toleranz nach Chairperson's Reference Handbook 4.2",
+                            "runden": [
+                                "viertelfinale",
+                                "halbfinale",
+                                "finale"
+                            ],
+                            "toleranz": {
+                                "finale": 100,
+                                "halbfinale": 120,
+                                "viertelfinale": 120
+                            }
+                        },
+                        {
+                            "formen": [
+                                "WDSF Grand Slam"
+                            ],
+                            "kommentar": "Overview 2026: Grand Slam ab Viertelfinale (Final-Leg im Modus DUEL: nicht umgesetzt); Toleranz HB 4.2",
+                            "runden": [
+                                "viertelfinale",
+                                "halbfinale",
+                                "finale"
+                            ],
+                            "toleranz": {
+                                "finale": 100,
+                                "halbfinale": 120,
+                                "viertelfinale": 120
+                            }
+                        },
+                        {
+                            "formen": [
+                                "WDSF World Open"
+                            ],
+                            "kommentar": "Overview 2026: World Open ab Halbfinale; Toleranz 1,5 in allen AJS-Runden (HB 4.2)",
+                            "runden": [
+                                "halbfinale",
+                                "finale"
+                            ],
+                            "toleranz": {
+                                "finale": 150,
+                                "halbfinale": 150
+                            }
+                        },
+                        {
+                            "festlegung": "chairperson",
+                            "formen": [
+                                "WDSF Super Grand Prix"
+                            ],
+                            "kommentar": "Overview 2026: WDSF/PD Super Grand Prix ab Halbfinale. Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; WDSF-Fundstelle fehlt)",
+                            "runden": [
+                                "halbfinale",
+                                "finale"
+                            ]
+                        },
+                        {
+                            "ermessen": true,
+                            "formen": [
+                                "WDSF World Cup",
+                                "WDSF Continental Cup"
+                            ],
+                            "kommentar": "Overview 2026: World und Continental Cup nach Ermessen des Sports Director (wählbar, nicht vorgesehen); Toleranz HB 4.2. Rundentypen bei Cups nicht genannt (Annahme: wie Meisterschaften)",
+                            "runden": [
+                                "viertelfinale",
+                                "halbfinale",
+                                "finale"
+                            ],
+                            "toleranz": {
+                                "finale": 100,
+                                "halbfinale": 120,
+                                "viertelfinale": 120
+                            }
+                        }
+                    ],
+                    "gleichstand": "geteilt",
+                    "gruppen": [
+                        "TQ+PS",
+                        "MM+CP"
+                    ],
+                    "gruppenGleichGross": true,
+                    "kommentar": "Eigenständig versioniert: Fassung (Daten) und Verfahren (Code-Kennung). Neue AJS-Fassung mit gleicher Rechnung: nur diesen Block ändern; geänderte Rechnung: neues Verfahren im Code (z. B. ajs-4).",
+                    "komponenten": [
+                        {
+                            "gewicht": 1000,
+                            "gruppe": 0,
+                            "kuerzel": "TQ",
+                            "name": "Technical Qualities",
+                            "wert": 0
+                        },
+                        {
+                            "gewicht": 1000,
+                            "gruppe": 1,
+                            "kuerzel": "MM",
+                            "name": "Movement to Music",
+                            "wert": 0
+                        },
+                        {
+                            "gewicht": 1000,
+                            "gruppe": 0,
+                            "kuerzel": "PS",
+                            "name": "Partnering Skills",
+                            "wert": 1
+                        },
+                        {
+                            "gewicht": 1000,
+                            "gruppe": 1,
+                            "kuerzel": "CP",
+                            "name": "Choreography and Presentation",
+                            "wert": 1
+                        }
+                    ],
+                    "quelle": "AJS 3.0 Rechentabellen QF/SF und Finale (2021), Overview 2026; Rechenregel docs/wdsf-ajs-berechnung.md Abschnitt 3 (richtige Regel, Fenster um den eigenen Median)",
+                    "rundung": {
+                        "art": "halbVonNullWeg",
+                        "nachkommastellen": 3,
+                        "stelle": "komponente"
+                    },
+                    "startgruppen": [
+                        "Adult"
+                    ],
+                    "toleranzVorgabe": 0,
+                    "toleranzen": [
+                        80,
+                        100,
+                        120,
+                        130,
+                        150,
+                        180,
+                        200
+                    ],
+                    "verfahren": "ajs-3",
+                    "werte": {
+                        "einheit": "hundertstel",
+                        "kommentar": "1,00 bis 10,00 in Viertelschritten; die 0 der Vorlage ist kein Wert, sondern ein leeres Feld",
+                        "max": 1000,
+                        "min": 100,
+                        "schritt": 25
+                    },
+                    "werteJeWr": {
+                        "gruppe": 1,
+                        "solo": 2
+                    },
+                    "wertungsrichter": [
+                        8,
+                        10,
+                        12
+                    ]
+                },
+                "fristen": {
+                    "kommentar": "Ergebnisübermittlung binnen 12 Stunden an die WDSF-Datenbank (API), keine Tagesfrist für Zettel.",
+                    "wertungszettelTage": 0
+                },
+                "fundstellen": {
+                    "chairpersonVermerk": "",
+                    "disqualifikation": "",
+                    "disqualifikationBegruendung": "",
+                    "disqualifikationSchritt": "",
+                    "ergebnisAusgeschiedene": "",
+                    "ersatzBeiTurnierbeginn": "",
+                    "ersatzDurchChairperson": "",
+                    "genehmigungWrZahl": "",
+                    "generalLookPause": "",
+                    "geschlageneTeilnehmende": "",
+                    "gleichstandPlatzEins": "",
+                    "keinAustauschWertungsrichter": "",
+                    "pauseZwischenRunden": "E.8 (20 Minuten)",
+                    "qualifizierteBekanntgeben": "",
+                    "stichrundeAlleTaenze": "",
+                    "stichrundeGeteilt": "",
+                    "stichrundePflicht": "",
+                    "turnierbericht": "",
+                    "verwarnungSchrittbegrenzung": "",
+                    "wertungsrichterZahl": "C.3.1–C.3.3",
+                    "wertungszettelEinsenden": "",
+                    "zweiteVerwarnungSchritt": ""
+                },
+                "fundstellenPraefix": "WDSF CR",
+                "nichtUmgesetzt": [
+                    "Rundentabelle für andere WDSF-Formen und Open ab 193 Paaren",
+                    "Automatische Zuteilung von Freilosen nach der Weltrangliste (bestätigte Freilose werden im Rundenplan verwendet)"
+                ],
+                "offen": [
+                    "Open-Tabelle (runden.wdsfOpen, eingetragen 2026-12-20): belegt sind nur Management (2020) 1.2 (12 Paare ohne Redance direkt ins Finale, erste Runde 6) und 1.4 (19–24 Paare direkt ins Halbfinale 12). Alle übrigen Zeilen sind die Annahme aus docs/wdsf-regeln-abgleich.md c3/c5 (erstes Ziel = Kreuze + Redance-Kreuze + Freilose laut Tabelle, Spannen oberer Wert; bestätigte Freilose werden abgezogen, fehlende damit addiert) – Frage e7 an den Nutzer offen. Das in quelle genannte „Competition Management (WDSF Open only)“ liegt dem Projekt nicht vor.",
+                    "Stichrunde: weder Competition Rules 2027 noch The Skating System sehen eine Stichrunde vor; Gleichstand nach Regel 11 bleibt geteilt (Verfahren stichrunde = keine).",
+                    "Tänze in frühen Runden: Rules E.8.1.1 (über 60 Paare 4 Tänze) gegen Management § 3 (alle 5) – Rules maßgeblich",
+                    "Gleichstand am Schnitt: Skating System Regel 1 (Chairperson) gegen Rules E.8.1.2 (alle weiter außer ins Finale) – Rules maßgeblich",
+                    "Länder der Wertungsrichter: Rules C.3.6 gegen WRL 2024 § 2.2",
+                    "Startnummernbereich nicht belegt (Vorgabe 1–999)",
+                    "Disqualifikation: Paar wird Letzter der Runde (Entscheidung des Nutzers 2026-12-20 nach Chairperson's Handbook 1.2/1.11; schalter.dqPlatzEndrunde = letzterDerRunde). Handbuch 1.4 (aufrücken) ist wählbar; die Neuberechnung je Tanz nach Skating ohne das Paar (HB 1.4) ist nicht umgesetzt – es rücken nur die Plätze auf.",
+                    "Mehrere Paare Letzter in einem Finaltanz (HB 1.11): Rechnung in den Unterlagen nicht beschrieben (offen).",
+                    "„Letzter im Tanz“ unter AJS (abgebrochenes Solo, HB 1.9): Umsetzung nicht beschrieben (offen).",
+                    "Rückzug (HB 1.22): vor oder zwischen Runden Letzter der nicht mehr getanzten Runde, niemand rückt nach; mitten in der Runde zählen die Wertungen bis zur Meldung. AJS umgesetzt; Skating über die Ausfall-Erfassung (Tänze ab dem Ausfall ohne Kreuze bzw. im Finale letzter Platz).",
+                    "Finalgröße: Rules E.8.1.2 (höchstens 6, sonst Chairperson) vor HB 1.13 (höchstens 8, sonst beste 5).",
+                    "Redance: entfällt (Angabe des Nutzers vom 2026-12-20: seit 2026 keine Redance mehr); Nachrechnen alter Dateien mit Hoffnungsrunden unverändert.",
+                    "AJS-Toleranz (früher Annahme AJS-A1): Vorgabe je Turnierform und Rundentyp nach Chairperson's Reference Handbook 4.2 (ajs.geltung[].toleranz), im Dialog vorbelegt, Abweichung wählbar und im Ausdruck vermerkt. Super Grand Prix: legt die Chairperson fest (Nutzerangabe, keine Fundstelle).",
+                    "AJS-A2 Gleichstand: geteilter Platz; an der Grenze zur nächsten Runde kommen alle Gleichstehenden weiter (HB 3.11, Rules E.8.1.2); nur beim Schnitt ins Finale entscheidet die Chairperson (alle oder keines).",
+                    "AJS-A3 Tanzfolge im Finale nach Overview 2026: Gruppe, Solo, Gruppe, Solo, Gruppe (Vorlage 2021: Solo, Gruppe, Gruppe, Solo, Gruppe).",
+                    "AJS-A4 Abzug der Chairperson: optionales Feld je Paar und Tanz (Vorgabe 0), vom Tanzergebnis abgezogen und im Ausdruck ausgewiesen; in den Rechentabellen nicht vorhanden.",
+                    "AJS-A5 Fehlende Wertung zählt nicht als 0: auswertbar erst, wenn alle Wertungen da sind oder der WR für die Runde als ausgefallen markiert ist (dann Median/Mittel über die vorhandenen der Gruppe, Vermerk). Weicht bewusst von HB 4.2 ab (dort trägt die Chairperson für einen ausgefallenen WR überall 0 ein; eine 0 verschiebt den Median) – Entscheidung des Nutzers vom 2026-12-20.",
+                    "AJS-A6 Veröffentlichung (Rules E.8.6.3): HTML-Export nur Platz und Punkte, keine Einzelwertungen.",
+                    "AJS-A8 Rundentyp aus der Paarzahl (bis 6 Finale, bis 12 Halbfinale, bis 24 Viertelfinale); in einer Folgerunde gelten 25–28 Paare als Viertelfinale und 13–14 als Halbfinale, wenn die Turnierform AJS dort vorsieht (HB 4.2: höchstens 6 je Heat, bei Gleichstand ausnahmsweise 7).",
+                    "Super Grand Prix: Zahl der Wertungsrichter und Toleranz legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; keine WDSF-Fundstelle).",
+                    "AJS 3.0 Quelle: Rechentabellen von 2021 (AJS3.0, ohne Herausgeber). Laut Nutzer die aktuell gültige Fassung; die Chairperson-Unterlagen nennen keine AJS-Versionsnummer („Version 3.0“ dort ist die Fassung des Handbuchs). Herkunft der Bezeichnung offen."
+                ],
+                "pausen": {
+                    "kommentar": "Rules: mindestens 20 Minuten zwischen den Runden.",
+                    "minuten": 20,
+                    "nachGeneralLook": 0,
+                    "pflicht": "alle",
+                    "pflichtFormen": [
+                    ]
+                },
+                "runden": {
+                    "endrundeHoechstens": 8,
+                    "endrundePaare": 6,
+                    "fortsetzung": "halbieren",
+                    "generalLook": false,
+                    "gleichstand": {
+                        "auswahlBis": 6,
+                        "auswahlFormen": [
+                        ],
+                        "auswahlVon": 3,
+                        "erweiterungBeiVorrundeHoechstens": 0,
+                        "erweiterungNachZwischenrunde": false,
+                        "groesstmoeglicheNachZwischenrunden": 0,
+                        "kommentar": "Rules E.8.1.2: Finale höchstens 6; qualifizieren sich mehr, entscheidet die Chairperson über die Zahl (keine Erweiterung auf 7, keine TSO-Sonderfälle). Eine Höchstzahl der Runden nennen Rules/Management nicht (Rundenfolge aus der Tabelle); 9 ist nur eine obere Schranke.",
+                        "zwischenrundeBeiVorrunde": [
+                        ]
+                    },
+                    "kommentar": "Rules E.8.1.1/E.8.1.2: Finale höchstens 6, bei mehr entscheidet die Chairperson (Skating System Regel 2: Rechnung bis 8). Alternative Competition Management für WDSF Open und International Open, ohne Redance. Bei Zielspannen gilt der obere Tabellenwert; bestätigte Freilose werden vom ersten Ziel abgezogen. Absolute Wertung je Runde: Block „ajs“.",
+                    "mindestpaare": 2,
+                    "tabelle": [
+                    ],
+                    "teiler": [
+                    ],
+                    "wdsfOpen": [
+                        {
+                            "bis": 11,
+                            "von": 7,
+                            "zielgroessen": [
+                                6
+                            ]
+                        },
+                        {
+                            "bis": 12,
+                            "von": 12,
+                            "zielgroessen": [
+                                6
+                            ]
+                        },
+                        {
+                            "bis": 18,
+                            "von": 13,
+                            "zielgroessen": [
+                                12,
+                                6
+                            ]
+                        },
+                        {
+                            "bis": 24,
+                            "von": 19,
+                            "zielgroessen": [
+                                12,
+                                6
+                            ]
+                        },
+                        {
+                            "bis": 30,
+                            "von": 25,
+                            "zielgroessen": [
+                                24,
+                                12,
+                                6
+                            ]
+                        },
+                        {
+                            "bis": 48,
+                            "von": 31,
+                            "zielgroessen": [
+                                24,
+                                12,
+                                6
+                            ]
+                        },
+                        {
+                            "bis": 60,
+                            "von": 49,
+                            "zielgroessen": [
+                                36,
+                                24,
+                                12,
+                                6
+                            ]
+                        },
+                        {
+                            "bis": 96,
+                            "von": 61,
+                            "zielgroessen": [
+                                48,
+                                24,
+                                12,
+                                6
+                            ]
+                        },
+                        {
+                            "bis": 140,
+                            "von": 97,
+                            "zielgroessen": [
+                                80,
+                                48,
+                                24,
+                                12,
+                                6
+                            ]
+                        },
+                        {
+                            "bis": 192,
+                            "von": 141,
+                            "zielgroessen": [
+                                96,
+                                48,
+                                24,
+                                12,
+                                6
+                            ]
+                        }
+                    ],
+                    "zwischenrundenHoechstens": [
+                        {
+                            "abPaare": 0,
+                            "hoechstens": 9
+                        }
+                    ]
+                },
+                "schalter": {
+                    "aufstiegstabelle": "",
+                    "dqPlatzEndrunde": "letzterDerRunde",
+                    "eigeneAufstiegsberechnung": false,
+                    "geschlageneAusweisen": false,
+                    "kommentar": "dqPlatzEndrunde: Entscheidung des Nutzers vom 2026-12-20 – Paar wird Letzter der Runde (Chairperson's Handbook 1.2/1.11). „aufruecken“ bildet HB 1.4 nach (Handbuch uneinheitlich).",
+                    "liftVermerkDurchWr": false,
+                    "redance": false,
+                    "schrittbegrenzung": false,
+                    "sonderstartVermerk": false,
+                    "wrUnterzahlGenehmigung": false
+                },
+                "startnummern": {
+                    "bis": 999,
+                    "kommentar": "Startnummernbereich in docs/wdsf-regeln-abgleich.md nicht belegt; Vorgabe 1–999 wie DTV (offen).",
+                    "von": 1
+                },
+                "sternchen": {
+                    "formen": [
+                    ],
+                    "kommentar": "Bestätigte Freilose bei Open und International Open werden in Runde 2 eingesetzt. Die TSO-Sternchenregeln gelten hier nicht.",
+                    "kreuzformel": "abzug",
+                    "mindestpaare": 0,
+                    "vorhanden": false
+                },
+                "verfahren": {
+                    "endrunde": "skating",
+                    "stichrunde": "keine",
+                    "vorrunde": "kreuze",
+                    "zwischenrunde": "kreuze"
+                },
+                "zustaendig": {
+                    "ersatzNachBeginn": "chairperson",
+                    "ersatzVorBeginn": "chairperson",
+                    "gleichstandPlatzEins": "chairperson",
+                    "schnittgrenze": "chairperson"
+                }
+            },
+            "schema": 1,
+            "stand": "2026-12-20",
+            "verband": "WDSF",
+            "wettbewerbsarten": [
+                {
+                    "kommentar": "Startgruppen nur als Beispiele der Rules-Altersgruppen; vollständige Liste nicht abgeglichen.",
+                    "name": "Einzel",
+                    "startgruppen": [
+                        "Adult",
+                        "Youth",
+                        "Junior II",
+                        "Senior I"
+                    ],
+                    "startklassen": [
+                    ],
+                    "turnierarten": [
+                        {
+                            "name": "Standard",
+                            "taenze": [
+                                "Langsamer Walzer",
+                                "Tango",
+                                "Wiener Walzer",
+                                "Slowfox",
+                                "Quickstep"
+                            ]
+                        },
+                        {
+                            "name": "Latein",
+                            "taenze": [
+                                "Samba",
+                                "Cha-Cha-Cha",
+                                "Rumba",
+                                "Paso Doble",
+                                "Jive"
+                            ]
+                        }
+                    ],
+                    "turnierformen": [
+                        {
+                            "kommentar": "Rules C.3.1: mindestens 7. 8, 10 oder 12 sind für AJS (Adult ab Viertelfinale) zulässig; Youth/U21 Revised Format (Skating).",
+                            "kuerzel": "WDSF WM",
+                            "name": "WDSF World Championship",
+                            "wertungsrichterMin": 7,
+                            "wertungsrichterZulaessig": [
+                                8,
+                                10,
+                                12
+                            ]
+                        },
+                        {
+                            "kommentar": "Kontinentalmeisterschaft. Rules C.3.1: mindestens 7; 8, 10 oder 12 für AJS (Overview 2026, Adult ab Viertelfinale).",
+                            "kuerzel": "WDSF KM",
+                            "name": "WDSF Continental Championship",
+                            "wertungsrichterMin": 7,
+                            "wertungsrichterZulaessig": [
+                                8,
+                                10,
+                                12
+                            ]
+                        },
+                        {
+                            "kommentar": "12 nach WRL 2024 § 2.1 (Abgleich); 10 nur nach Verkleinerung des Wertungsgerichts (Chairperson's Handbook 2.4).",
+                            "kuerzel": "WDSF Grand Slam",
+                            "name": "WDSF Grand Slam",
+                            "wertungsrichterMin": 10,
+                            "wertungsrichterSoll": 12,
+                            "wertungsrichterZulaessig": [
+                                10,
+                                12
+                            ]
+                        },
+                        {
+                            "kommentar": "10 nach WRL 2024 (Abgleich); 8 und 12 nur, weil sie AJS-tauglich sind (abgeleitet, keine Fundstelle).",
+                            "kuerzel": "WDSF World Open",
+                            "name": "WDSF World Open",
+                            "wertungsrichterMin": 8,
+                            "wertungsrichterSoll": 10,
+                            "wertungsrichterZulaessig": [
+                                8,
+                                10,
+                                12
+                            ]
+                        },
+                        {
+                            "kommentar": "Zahl der Wertungsrichter legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; WDSF-Fundstelle fehlt). Mindestens 8 nur, weil AJS ab Halbfinale gilt (abgeleitet).",
+                            "kuerzel": "WDSF Super Grand Prix",
+                            "name": "WDSF/PD Super Grand Prix",
+                            "wertungsrichterMin": 8,
+                            "wertungsrichterZulaessig": [
+                                8,
+                                10,
+                                12
+                            ]
+                        },
+                        {
+                            "kommentar": "Rules C.3: mindestens 7 (Abgleich). AJS nach Ermessen des Sports Director; dann 8, 10 oder 12.",
+                            "kuerzel": "WDSF World Cup",
+                            "name": "WDSF World Cup",
+                            "wertungsrichterMin": 7,
+                            "wertungsrichterZulaessig": [
+                                8,
+                                10,
+                                12
+                            ]
+                        },
+                        {
+                            "kommentar": "Rules C.3.2: mindestens 5. AJS nach Ermessen des Sports Director; dann 8, 10 oder 12.",
+                            "kuerzel": "WDSF Continental Cup",
+                            "name": "WDSF Continental Cup",
+                            "wertungsrichterMin": 5,
+                            "wertungsrichterZulaessig": [
+                                8,
+                                10,
+                                12
+                            ]
+                        },
+                        {
+                            "kommentar": "Subkontinentalmeisterschaft. Rules C.3.2: mindestens 5; Skating (keine AJS-Geltung).",
+                            "kuerzel": "WDSF SubKM",
+                            "name": "WDSF Sub-Continental Championship",
+                            "wertungsrichterMin": 5
+                        },
+                        {
+                            "kuerzel": "WDSF International Open",
+                            "name": "WDSF International Open",
+                            "wertungsrichterMin": 7
+                        },
+                        {
+                            "kommentar": "„WDSF Open“ ohne Zusatz in Rules C.3 nicht genannt; Zahlen nach WRL 2024 § 2.2.",
+                            "kuerzel": "WDSF Open",
+                            "name": "WDSF Open",
+                            "wertungsrichterMin": 5,
+                            "wertungsrichterZulaessig": [
+                                5,
+                                7,
+                                9,
+                                11
+                            ]
+                        },
+                        {
+                            "kuerzel": "WDSF International Invitational",
+                            "name": "WDSF International Invitational",
+                            "wertungsrichterMin": 5
+                        }
+                    ]
+                }
+            ]
+        },
+        "wdsfMitgeliefert": true,
+        "wdsfPruefsumme": "5f6d6fed3b1ebbb86edb52e3f154c101fc94c4367d7bd97c40933d18dcef2cdf",
+        "wdsfPruefsummeRechengrundlage": "72edf523310a5944a1da76ed1ab84a37bccfed64f62852151f6b16c9fddb8cfd"
+    },
+    "starter": [
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 1,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 2,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 3,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 4,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 5,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 6,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 7,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 8,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 9,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 10,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 11,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 12,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 13,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 14,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 15,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 16,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 17,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 18,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 19,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 20,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 21,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 22,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 23,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        },
+        {
+            "art": "paar",
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "globaleNummer": 0,
+            "id": 24,
+            "partner": {
+                "nachname": "",
+                "vorname": ""
+            },
+            "partnerin": {
+                "nachname": "",
+                "vorname": ""
+            }
+        }
+    ],
+    "startnummernModus": "einheitlich",
+    "titel": "Vergleichslauf",
+    "turniere": [
+        {
+            "ablauf": {
+                "abweichungGenehmigt": false,
+                "beginn": "",
+                "berichtErstellt": false,
+                "bestaetigtePunkte": [
+                ],
+                "ende": "",
+                "ergebnislisteErstellt": false,
+                "esvErstellt": false,
+                "genehmigungDurch": "",
+                "papierhaft": false,
+                "runde": -1,
+                "schritt": "pruefung",
+                "turnierrang": "",
+                "unterschrieben": false,
+                "vermerke": [
+                ],
+                "vorkommnisse": "",
+                "zettelZurEinsendung": false,
+                "zuschauer": 0,
+                "zustand": ""
+            },
+            "datum": "",
+            "flaeche": 0,
+            "id": 1,
+            "kuerzel": "",
+            "meisterschaftsplaetze": 0,
+            "meldungen": [
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 2,
+                    "starter": 1,
+                    "startnummer": 100,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 2,
+                    "starter": 2,
+                    "startnummer": 101,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 3,
+                    "startnummer": 102,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 4,
+                    "startnummer": 103,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 5,
+                    "startnummer": 104,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 6,
+                    "startnummer": 105,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 7,
+                    "startnummer": 106,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 8,
+                    "startnummer": 107,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 9,
+                    "startnummer": 108,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 10,
+                    "startnummer": 109,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 11,
+                    "startnummer": 110,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 12,
+                    "startnummer": 111,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 13,
+                    "startnummer": 112,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 14,
+                    "startnummer": 113,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 15,
+                    "startnummer": 114,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 16,
+                    "startnummer": 115,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 17,
+                    "startnummer": 116,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 18,
+                    "startnummer": 117,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 19,
+                    "startnummer": 118,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 20,
+                    "startnummer": 119,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 21,
+                    "startnummer": 120,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 22,
+                    "startnummer": 121,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 23,
+                    "startnummer": 122,
+                    "status": "regulaer"
+                },
+                {
+                    "anwesenheit": "offen",
+                    "gesetztFuerRunde": 0,
+                    "starter": 24,
+                    "startnummer": 123,
+                    "status": "regulaer"
+                }
+            ],
+            "rollen": {
+                "beisitzer": [
+                ],
+                "chairman": 0,
+                "protokoll": 0,
+                "turnierleiter": 0
+            },
+            "runden": [
+                {
+                    "art": "vorrunde",
+                    "eingabe": "papier",
+                    "schnitt": 10,
+                    "startnummern": [
+                        102,
+                        103,
+                        104,
+                        105,
+                        106,
+                        107,
+                        108,
+                        109,
+                        110,
+                        111,
+                        112,
+                        113,
+                        114,
+                        115,
+                        116,
+                        117,
+                        118,
+                        119,
+                        120,
+                        121,
+                        122,
+                        123
+                    ],
+                    "wertungen": [
+                        [
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                1,
+                                1,
+                                0,
+                                1,
+                                0,
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1,
+                                0,
+                                0,
+                                1,
+                                1,
+                                1,
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                1,
+                                0,
+                                0,
+                                0,
+                                1,
+                                1,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                1,
+                                0,
+                                0,
+                                1,
+                                1,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                1,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                0,
+                                1,
+                                0,
+                                1,
+                                1,
+                                0,
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                0,
+                                0,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                1,
+                                0,
+                                1,
+                                0,
+                                1,
+                                0,
+                                0,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                1,
+                                1,
+                                1,
+                                0,
+                                1,
+                                0,
+                                1,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                0,
+                                1,
+                                1,
+                                0,
+                                1,
+                                1,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ]
+                        ],
+                        [
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                1,
+                                1,
+                                0,
+                                1,
+                                1,
+                                1,
+                                0,
+                                1
+                            ],
+                            [
+                                0,
+                                1,
+                                1,
+                                0,
+                                1,
+                                0,
+                                0,
+                                1,
+                                1
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                0,
+                                0,
+                                0,
+                                0,
+                                1,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                0,
+                                1,
+                                1,
+                                1,
+                                1,
+                                0,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                1,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                1,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                0,
+                                0,
+                                1,
+                                0,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                1,
+                                0,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                0,
+                                1,
+                                1,
+                                0,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                1,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ]
+                        ]
+                    ],
+                    "zuQualifizieren": 10
+                },
+                {
+                    "art": "zwischenrunde",
+                    "eingabe": "papier",
+                    "schnitt": 6,
+                    "startnummern": [
+                        100,
+                        101,
+                        102,
+                        104,
+                        105,
+                        107,
+                        113,
+                        116,
+                        117,
+                        119,
+                        120,
+                        122
+                    ],
+                    "wertungen": [
+                        [
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                0,
+                                1,
+                                1,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                1,
+                                0,
+                                0,
+                                0,
+                                1,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                0,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ]
+                        ],
+                        [
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                0,
+                                1,
+                                0,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                0,
+                                1
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                1,
+                                0
+                            ],
+                            [
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ],
+                            [
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                1,
+                                0,
+                                0,
+                                0,
+                                1,
+                                0,
+                                1,
+                                0
+                            ],
+                            [
+                                1,
+                                0,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1
+                            ]
+                        ]
+                    ],
+                    "zuQualifizieren": 6
+                },
+                {
+                    "art": "endrunde",
+                    "eingabe": "papier",
+                    "startnummern": [
+                        101,
+                        104,
+                        107,
+                        113,
+                        117,
+                        122
+                    ],
+                    "wertungen": [
+                        [
+                            [
+                                4,
+                                4,
+                                4,
+                                3,
+                                3,
+                                3,
+                                5,
+                                2,
+                                4
+                            ],
+                            [
+                                2,
+                                3,
+                                3,
+                                2,
+                                2,
+                                4,
+                                3,
+                                3,
+                                1
+                            ],
+                            [
+                                1,
+                                2,
+                                2,
+                                4,
+                                4,
+                                2,
+                                2,
+                                4,
+                                2
+                            ],
+                            [
+                                3,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                1,
+                                3
+                            ],
+                            [
+                                5,
+                                5,
+                                5,
+                                5,
+                                5,
+                                6,
+                                4,
+                                5,
+                                5
+                            ],
+                            [
+                                6,
+                                6,
+                                6,
+                                6,
+                                6,
+                                5,
+                                6,
+                                6,
+                                6
+                            ]
+                        ],
+                        [
+                            [
+                                4,
+                                4,
+                                4,
+                                4,
+                                4,
+                                4,
+                                4,
+                                4,
+                                4
+                            ],
+                            [
+                                1,
+                                2,
+                                3,
+                                3,
+                                2,
+                                3,
+                                1,
+                                1,
+                                2
+                            ],
+                            [
+                                2,
+                                3,
+                                2,
+                                2,
+                                3,
+                                1,
+                                3,
+                                2,
+                                3
+                            ],
+                            [
+                                3,
+                                1,
+                                1,
+                                1,
+                                1,
+                                2,
+                                2,
+                                3,
+                                1
+                            ],
+                            [
+                                6,
+                                5,
+                                5,
+                                6,
+                                5,
+                                5,
+                                5,
+                                6,
+                                6
+                            ],
+                            [
+                                5,
+                                6,
+                                6,
+                                5,
+                                6,
+                                6,
+                                6,
+                                5,
+                                5
+                            ]
+                        ]
+                    ],
+                    "zuQualifizieren": 0
+                }
+            ],
+            "startgruppe": "",
+            "startklasse": "",
+            "stichrunden": [
+            ],
+            "taenze": [
+                "LW",
+                "TG"
+            ],
+            "titel": "Zufall",
+            "turnierNummer": "",
+            "turnierart": "Standard",
+            "turnierform": "DM",
+            "uhrzeit": "",
+            "wertungsrichter": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9
+            ],
+            "wettbewerbsart": "",
+            "zulassung": ""
+        }
+    ],
+    "turnierstaette": {
+        "anschrift": "",
+        "name": "",
+        "ort": "",
+        "plz": ""
+    },
+    "urkunden": {
+        "aufVordruck": false,
+        "bild": "",
+        "linksMm": 25,
+        "obenMm": 90,
+        "rechtsMm": 25
+    },
+    "veranstalter": {
+        "ltv": "",
+        "name": ""
+    },
+    "wertungsrichter": [
+        {
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "id": 1,
+            "kennung": "A",
+            "name": "WR A",
+            "verbandsId": ""
+        },
+        {
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "id": 2,
+            "kennung": "B",
+            "name": "WR B",
+            "verbandsId": ""
+        },
+        {
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "id": 3,
+            "kennung": "C",
+            "name": "WR C",
+            "verbandsId": ""
+        },
+        {
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "id": 4,
+            "kennung": "D",
+            "name": "WR D",
+            "verbandsId": ""
+        },
+        {
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "id": 5,
+            "kennung": "E",
+            "name": "WR E",
+            "verbandsId": ""
+        },
+        {
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "id": 6,
+            "kennung": "F",
+            "name": "WR F",
+            "verbandsId": ""
+        },
+        {
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "id": 7,
+            "kennung": "G",
+            "name": "WR G",
+            "verbandsId": ""
+        },
+        {
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "id": 8,
+            "kennung": "H",
+            "name": "WR H",
+            "verbandsId": ""
+        },
+        {
+            "club": {
+                "ltv": "",
+                "name": ""
+            },
+            "id": 9,
+            "kennung": "I",
+            "name": "WR I",
+            "verbandsId": ""
+        }
+    ]
+}

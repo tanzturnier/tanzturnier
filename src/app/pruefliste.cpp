@@ -1,0 +1,452 @@
+#include "pruefliste.h"
+
+#include "daten/speicher.h"
+#include "netz/knoten.h"
+#include "netzbetrieb.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSaveFile>
+
+#include <algorithm>
+
+namespace tz {
+
+namespace {
+
+QString tr(const char *s, const char *c = nullptr, int n = -1)
+{
+    return QCoreApplication::translate("Pruefliste", s, c, n);
+}
+
+const QString kAblageUebernommen = QStringLiteral("uebernommen");
+const QString kAblageVerworfen = QStringLiteral("verworfen");
+
+// Kurzer, lesbarer Wert für die Vergleichstabelle.
+QString kurz(const QJsonValue &w)
+{
+    switch (w.type()) {
+    case QJsonValue::Undefined:
+    case QJsonValue::Null:
+        return {};
+    case QJsonValue::Bool:
+        return w.toBool() ? tr("ja") : tr("nein");
+    case QJsonValue::Double: {
+        const double d = w.toDouble();
+        return d == static_cast<double>(static_cast<qint64>(d)) ? QString::number(static_cast<qint64>(d))
+                                                                 : QString::number(d);
+    }
+    case QJsonValue::String:
+        return w.toString().isEmpty() ? tr("(leer)") : w.toString();
+    case QJsonValue::Array: {
+        const auto n = w.toArray().size();
+        return n == 1 ? tr("1 Eintrag") : tr("%1 Einträge").arg(n);
+    }
+    case QJsonValue::Object: {
+        QStringList teile;
+        const QJsonObject o = w.toObject();
+        for (auto it = o.constBegin(); it != o.constEnd(); ++it)
+            if (it->isString() && !it->toString().isEmpty())
+                teile << it->toString();
+        QString t = teile.join(QStringLiteral(", "));
+        if (t.size() > 80)
+            t = t.left(77) + QStringLiteral("…");
+        return t.isEmpty() ? tr("(Angaben)") : t;
+    }
+    }
+    return {};
+}
+
+QString feldName(const QString &f)
+{
+    static const QHash<QString, const char *> namen{
+        {QStringLiteral("titel"), QT_TRANSLATE_NOOP("Pruefliste", "Titel")},
+        {QStringLiteral("datumVon"), QT_TRANSLATE_NOOP("Pruefliste", "Datum von")},
+        {QStringLiteral("datumBis"), QT_TRANSLATE_NOOP("Pruefliste", "Datum bis")},
+        {QStringLiteral("turnierstaette"), QT_TRANSLATE_NOOP("Pruefliste", "Turnierstätte")},
+        {QStringLiteral("veranstalter"), QT_TRANSLATE_NOOP("Pruefliste", "Veranstalter")},
+        {QStringLiteral("ausrichter"), QT_TRANSLATE_NOOP("Pruefliste", "Ausrichter")},
+        {QStringLiteral("startnummernModus"), QT_TRANSLATE_NOOP("Pruefliste", "Startnummern")},
+        {QStringLiteral("aufstiegBerechnen"), QT_TRANSLATE_NOOP("Pruefliste", "Aufstieg berechnen")},
+        {QStringLiteral("regelwerk"), QT_TRANSLATE_NOOP("Pruefliste", "Regelwerk")},
+        {QStringLiteral("flaechen"), QT_TRANSLATE_NOOP("Pruefliste", "Fläche")},
+        {QStringLiteral("meldungen"), QT_TRANSLATE_NOOP("Pruefliste", "Meldungen")},
+        {QStringLiteral("runden"), QT_TRANSLATE_NOOP("Pruefliste", "Runden")},
+        {QStringLiteral("wertungsrichter"), QT_TRANSLATE_NOOP("Pruefliste", "Wertungsrichter")},
+        {QStringLiteral("taenze"), QT_TRANSLATE_NOOP("Pruefliste", "Tänze")},
+        {QStringLiteral("flaeche"), QT_TRANSLATE_NOOP("Pruefliste", "Fläche")},
+        {QStringLiteral("zustand"), QT_TRANSLATE_NOOP("Pruefliste", "Zustand")},
+        {QStringLiteral("vermerke"), QT_TRANSLATE_NOOP("Pruefliste", "Vermerke")},
+        {QStringLiteral("startklasse"), QT_TRANSLATE_NOOP("Pruefliste", "Startklasse")},
+        {QStringLiteral("startgruppe"), QT_TRANSLATE_NOOP("Pruefliste", "Startgruppe")},
+        {QStringLiteral("turnierart"), QT_TRANSLATE_NOOP("Pruefliste", "Turnierart")},
+        {QStringLiteral("datum"), QT_TRANSLATE_NOOP("Pruefliste", "Datum")},
+        {QStringLiteral("uhrzeit"), QT_TRANSLATE_NOOP("Pruefliste", "Uhrzeit")},
+        {QStringLiteral("startnummer"), QT_TRANSLATE_NOOP("Pruefliste", "Startnummer")},
+        {QStringLiteral("anwesenheit"), QT_TRANSLATE_NOOP("Pruefliste", "Anwesenheit")},
+        {QStringLiteral("status"), QT_TRANSLATE_NOOP("Pruefliste", "Status")},
+        {QStringLiteral("wertungen"), QT_TRANSLATE_NOOP("Pruefliste", "Wertungen")},
+        {QStringLiteral("ablauf"), QT_TRANSLATE_NOOP("Pruefliste", "Ablauf")},
+        {QStringLiteral("protokoll"), QT_TRANSLATE_NOOP("Pruefliste", "Protokoll")},
+    };
+    const auto it = namen.constFind(f);
+    return it == namen.constEnd() ? f : tr(it.value());
+}
+
+QString elementName(const QJsonObject &o)
+{
+    for (const char *k : {"titel", "name", "kuerzel"})
+        if (const QString s = o.value(QLatin1String(k)).toString(); !s.isEmpty())
+            return s;
+    return QStringLiteral("#%1").arg(o.value(QStringLiteral("id")).toInt());
+}
+
+// Schlüssel eines Listenelements: „id“, sonst „starter“ (Meldungen), sonst
+// „startnummer“, sonst die Stelle in der Liste.
+QString elementSchluessel(const QJsonValue &w, int stelle)
+{
+    const QJsonObject o = w.toObject();
+    for (const char *k : {"id", "starter", "startnummer"})
+        if (o.contains(QLatin1String(k)))
+            return QStringLiteral("%1=%2").arg(QLatin1String(k)).arg(o.value(QLatin1String(k)).toInt());
+    return QStringLiteral("#%1").arg(stelle);
+}
+
+QString elementName(const QJsonObject &o, const QString &schluessel)
+{
+    for (const char *k : {"titel", "name", "kuerzel"})
+        if (const QString s = o.value(QLatin1String(k)).toString(); !s.isEmpty())
+            return s;
+    if (o.contains(QStringLiteral("startnummer")) && o.value(QStringLiteral("startnummer")).toInt() > 0)
+        return tr("Nr. %1").arg(o.value(QStringLiteral("startnummer")).toInt());
+    return schluessel.section(QLatin1Char('='), -1);
+}
+
+// Namen der Felder, in denen sich zwei Objekte unterscheiden.
+QStringList geaenderteFelder(const QJsonObject &a, const QJsonObject &g)
+{
+    QStringList f;
+    QStringList k = a.keys();
+    for (const QString &x : g.keys())
+        if (!k.contains(x))
+            k << x;
+    for (const QString &x : k)
+        if (a.value(x) != g.value(x) && !f.contains(feldName(x)))
+            f << feldName(x);
+    return f;
+}
+
+bool nurObjekte(const QJsonArray &a)
+{
+    return std::all_of(a.begin(), a.end(), [](const QJsonValue &w) { return w.isObject(); });
+}
+
+// Liste von Objekten: je Element nur gesichert / nur aktuell / geändert (mit
+// den geänderten Feldern). `einzeln`: eine Zeile je Element, sonst eine
+// zusammenfassende Zeile.
+void vergleicheListe(const QString &was, const QJsonArray &aktuell, const QJsonArray &gesichert,
+                     QList<Pruefunterschied> &aus, bool einzeln)
+{
+    QMap<QString, QJsonObject> a, g;
+    QStringList reihe;
+    for (int i = 0; i < aktuell.size(); ++i) {
+        const QString k = elementSchluessel(aktuell.at(i), i);
+        a.insert(k, aktuell.at(i).toObject());
+        reihe << k;
+    }
+    for (int i = 0; i < gesichert.size(); ++i) {
+        const QString k = elementSchluessel(gesichert.at(i), i);
+        g.insert(k, gesichert.at(i).toObject());
+        if (!reihe.contains(k))
+            reihe << k;
+    }
+    int neu = 0, weg = 0, geaendert = 0;
+    QStringList felder, beispiele;
+    for (const QString &k : reihe) {
+        const bool inA = a.contains(k), inG = g.contains(k);
+        if (inA && inG && a.value(k) == g.value(k))
+            continue;
+        const QString name = elementName(inG ? g.value(k) : a.value(k), k);
+        if (!inA) {
+            ++neu;
+            if (einzeln)
+                aus.append({QStringLiteral("%1 %2").arg(was, name), {}, tr("vorhanden"), {}});
+        } else if (!inG) {
+            ++weg;
+            if (einzeln)
+                aus.append({QStringLiteral("%1 %2").arg(was, name), tr("vorhanden"), {}, {}});
+        } else {
+            ++geaendert;
+            const QStringList f = geaenderteFelder(a.value(k), g.value(k));
+            for (const QString &x : f)
+                if (!felder.contains(x))
+                    felder << x;
+            if (beispiele.size() < 3)
+                beispiele << name;
+            if (einzeln)
+                aus.append({QStringLiteral("%1 %2").arg(was, name), elementName(a.value(k), k),
+                            elementName(g.value(k), k), tr("geändert: %1").arg(f.join(QStringLiteral(", ")))});
+        }
+    }
+    if (!einzeln && (neu || weg || geaendert)) {
+        QStringList t;
+        if (neu)
+            t << tr("%1 nur in der Sicherung").arg(neu);
+        if (weg)
+            t << tr("%1 nur im aktuellen Stand").arg(weg);
+        if (geaendert)
+            t << tr("%1 geändert (%2: %3)").arg(geaendert).arg(beispiele.join(QStringLiteral(", ")),
+                                                              felder.join(QStringLiteral(", ")));
+        aus.append({was, kurz(aktuell), kurz(gesichert), t.join(QStringLiteral("; "))});
+    }
+}
+
+void vergleicheObjekte(const QJsonObject &aktuell, const QJsonObject &gesichert, QList<Pruefunterschied> &aus,
+                       bool einzeln)
+{
+    QStringList schluessel = aktuell.keys();
+    for (const QString &k : gesichert.keys())
+        if (!schluessel.contains(k))
+            schluessel << k;
+    for (const QString &k : schluessel) {
+        const QJsonValue a = aktuell.value(k), g = gesichert.value(k);
+        if (a == g || k == QLatin1String("id"))
+            continue;
+        if (a.isArray() && g.isArray() && nurObjekte(a.toArray()) && nurObjekte(g.toArray()))
+            vergleicheListe(feldName(k), a.toArray(), g.toArray(), aus, einzeln);
+        else if (a.isObject() && g.isObject())
+            aus.append({feldName(k), kurz(a), kurz(g),
+                        tr("geändert: %1").arg(geaenderteFelder(a.toObject(), g.toObject()).join(QStringLiteral(", ")))});
+        else
+            aus.append({feldName(k), kurz(a), kurz(g), {}});
+    }
+}
+
+const Turnier *findeTurnier(const Veranstaltung &v, int id)
+{
+    for (const Turnier &t : v.turniere)
+        if (t.id == id)
+            return &t;
+    return nullptr;
+}
+
+std::optional<Turnier> gesichertesTurnier(const QJsonObject &stand, QString *fehler = nullptr)
+{
+    Veranstaltung x;
+    const QJsonObject doc{{QStringLiteral("format"), kFormatVersion}, {QStringLiteral("turniere"), QJsonArray{stand}}};
+    if (!ausJson(doc, x, fehler) || x.turniere.size() != 1)
+        return std::nullopt;
+    return x.turniere.front();
+}
+
+} // namespace
+
+QString nichtUebertragenOrdner(const QString &datenOrdner)
+{
+    return QDir(datenOrdner).filePath(QStringLiteral("nicht-uebertragen"));
+}
+
+GesicherteEingabe leseGesicherteEingabe(const QString &pfad)
+{
+    GesicherteEingabe e;
+    e.pfad = pfad;
+    e.zeit = QFileInfo(pfad).lastModified();
+    QFile f(pfad);
+    if (!f.open(QIODevice::ReadOnly)) {
+        e.fehler = tr("Datei nicht lesbar: %1").arg(f.errorString());
+        return e;
+    }
+    QJsonParseError pf{};
+    const QJsonDocument d = QJsonDocument::fromJson(f.readAll(), &pf);
+    if (pf.error != QJsonParseError::NoError || !d.isObject()) {
+        e.fehler = tr("Kein gültiges JSON: %1").arg(pf.errorString());
+        return e;
+    }
+    const QJsonObject o = d.object();
+    e.veranstaltung = o.value(QStringLiteral("veranstaltung")).toString();
+    e.veranstaltungName = o.value(QStringLiteral("veranstaltungName")).toString();
+    e.grund = o.value(QStringLiteral("grund")).toString();
+    e.rechner = o.value(QStringLiteral("rechner")).toString();
+    e.hauptrechner = o.value(QStringLiteral("hauptrechner")).toString();
+    if (const QDateTime z = QDateTime::fromString(o.value(QStringLiteral("zeit")).toString(), Qt::ISODate); z.isValid())
+        e.zeit = z;
+    e.stand = o.value(QStringLiteral("stand")).toObject();
+    e.bereich = o.value(QStringLiteral("bereich")).toString();
+    if (e.bereich.isEmpty() && o.value(QStringLiteral("turnier")).toInt() > 0) // Format vor 2026-12-21
+        e.bereich = netz::turnierSperrbereich(o.value(QStringLiteral("turnier")).toInt());
+    if (e.bereich.isEmpty())
+        e.fehler = tr("Bereich fehlt in der Datei.");
+    else if (e.bereich != kSperreVeranstaltung && e.bereich != kSperreFlaechen && e.bereich != kSperreTurniere
+             && !netz::turnierAusBereich(e.bereich))
+        e.fehler = tr("Unbekannter Bereich „%1“.").arg(e.bereich);
+    else if (e.stand.isEmpty())
+        e.fehler = tr("Die Datei enthält keinen gesicherten Stand.");
+    return e;
+}
+
+QList<GesicherteEingabe> gesicherteEingaben(const QString &datenOrdner)
+{
+    QList<GesicherteEingabe> l;
+    const QDir d(nichtUebertragenOrdner(datenOrdner));
+    for (const QFileInfo &fi : d.entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Name))
+        l.append(leseGesicherteEingabe(fi.absoluteFilePath()));
+    std::stable_sort(l.begin(), l.end(),
+                     [](const GesicherteEingabe &a, const GesicherteEingabe &b) { return a.zeit < b.zeit; });
+    return l;
+}
+
+QString prueflisteHindernis(const Veranstaltung &v, const GesicherteEingabe &e)
+{
+    if (!e.lesbar())
+        return e.fehler;
+    if (e.veranstaltung.isEmpty() || e.veranstaltung != QString::fromStdString(v.kennung))
+        return tr("Die Eingabe gehört zu einer anderen Veranstaltung („%1“).")
+            .arg(e.veranstaltungName.isEmpty() ? e.veranstaltung : e.veranstaltungName);
+    if (const auto id = netz::turnierAusBereich(e.bereich)) {
+        if (!findeTurnier(v, *id))
+            return tr("Das Turnier gibt es in der Veranstaltung nicht mehr.");
+        const auto t = gesichertesTurnier(e.stand);
+        if (!t || t->id != *id)
+            return tr("Der gesicherte Turnierstand ist nicht lesbar.");
+    }
+    return {};
+}
+
+QList<Pruefunterschied> vergleicheMitStand(const Veranstaltung &v, const GesicherteEingabe &e)
+{
+    QList<Pruefunterschied> aus;
+    if (!e.lesbar())
+        return aus;
+    if (const auto id = netz::turnierAusBereich(e.bereich)) {
+        const Turnier *t = findeTurnier(v, *id);
+        if (!t) {
+            aus.append({tr("Turnier"), {}, elementName(e.stand), tr("gibt es nicht mehr – nicht übernehmbar")});
+            return aus;
+        }
+        vergleicheObjekte(turnierNachJson(*t), e.stand, aus, false);
+        return aus;
+    }
+    const QJsonObject jetzt = kopfteil(v, e.bereich);
+    if (e.bereich == kSperreTurniere) {
+        // Reihenfolge als Namen; neue Turniere der Sicherung einzeln.
+        const QJsonObject neu = e.stand.value(QStringLiteral("neu")).toObject();
+        auto namen = [&](const QJsonArray &ids) {
+            QStringList l;
+            for (const QJsonValue &w : ids) {
+                const Turnier *t = findeTurnier(v, w.toInt());
+                l << (t ? QString::fromStdString(t->titel) : elementName(neu.value(QString::number(w.toInt())).toObject()));
+            }
+            return l.join(QStringLiteral(" · "));
+        };
+        const QJsonArray idsJetzt = jetzt.value(QStringLiteral("turnierIds")).toArray();
+        const QJsonArray idsGes = e.stand.value(QStringLiteral("turnierIds")).toArray();
+        QSet<int> gesichert;
+        for (const QJsonValue &w : idsGes)
+            gesichert.insert(w.toInt());
+        if (idsJetzt != idsGes)
+            aus.append({tr("Reihenfolge"), namen(idsJetzt), namen(idsGes), {}});
+        for (const QJsonValue &w : idsGes) {
+            const int id = w.toInt();
+            const QJsonObject t = neu.value(QString::number(id)).toObject();
+            const Turnier *da = findeTurnier(v, id);
+            if (!da)
+                aus.append({tr("Turnier %1").arg(elementName(t)), {}, tr("vorhanden"), tr("wird angelegt")});
+            else if (!t.isEmpty() && t.value(QStringLiteral("titel")).toString() != QString::fromStdString(da->titel))
+                aus.append({tr("Turnier %1").arg(id), QString::fromStdString(da->titel), elementName(t),
+                            tr("gibt es schon – bleibt wie aktuell")});
+        }
+        for (const QJsonValue &w : idsJetzt)
+            if (!gesichert.contains(w.toInt()))
+                if (const Turnier *t = findeTurnier(v, w.toInt()))
+                    aus.append({tr("Turnier %1").arg(QString::fromStdString(t->titel)), tr("vorhanden"), {},
+                                tr("bleibt (aus einer Sicherung wird nichts gelöscht)")});
+        return aus;
+    }
+    vergleicheObjekte(jetzt, e.stand, aus, true);
+    return aus;
+}
+
+bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, const QSet<int> &gesperrt, QString *fehler)
+{
+    auto fehlschlag = [fehler](const QString &t) {
+        if (fehler)
+            *fehler = t;
+        return false;
+    };
+    if (const QString h = prueflisteHindernis(v, e); !h.isEmpty())
+        return fehlschlag(h);
+    if (const auto id = netz::turnierAusBereich(e.bereich)) {
+        if (gesperrt.contains(*id))
+            return fehlschlag(tr("Das Turnier wird gerade an einem anderen Rechner bearbeitet."));
+        QString f;
+        const auto t = gesichertesTurnier(e.stand, &f);
+        if (!t)
+            return fehlschlag(f.isEmpty() ? tr("Der gesicherte Turnierstand ist nicht lesbar.") : f);
+        for (Turnier &x : v.turniere)
+            if (x.id == *id)
+                x = *t;
+        return true;
+    }
+    QJsonObject teil = e.stand;
+    if (e.bereich == kSperreTurniere) {
+        // Keine Löschungen aus einer Sicherung: „bekannt“ ist genau die
+        // gesicherte Liste, also bleiben alle Turniere, die dort fehlen.
+        teil.insert(QStringLiteral("bekannt"), teil.value(QStringLiteral("turnierIds")).toArray());
+    }
+    Veranstaltung probe = v;
+    QString f;
+    if (!wendeKopfteilAn(probe, e.bereich, teil, gesperrt, &f))
+        return fehlschlag(f);
+    v = std::move(probe);
+    return true;
+}
+
+bool legeGesicherteEingabeAb(const QString &pfad, Pruefablage art, const QString &rechner, const QString &vermerk,
+                             QString *ziel, QString *fehler)
+{
+    auto fehlschlag = [fehler](const QString &t) {
+        if (fehler)
+            *fehler = t;
+        return false;
+    };
+    QFile f(pfad);
+    if (!f.open(QIODevice::ReadOnly))
+        return fehlschlag(tr("Datei nicht lesbar: %1").arg(f.errorString()));
+    const QByteArray roh = f.readAll();
+    f.close();
+    QJsonObject o = QJsonDocument::fromJson(roh).object();
+    if (o.isEmpty()) // unlesbar: Inhalt unverändert mitnehmen
+        o.insert(QStringLiteral("unlesbarerInhalt"), QString::fromUtf8(roh));
+    o.insert(QStringLiteral("erledigt"),
+             QJsonObject{{QStringLiteral("aktion"),
+                          art == Pruefablage::Uebernommen ? QStringLiteral("übernommen") : QStringLiteral("verworfen")},
+                         {QStringLiteral("zeit"), QDateTime::currentDateTime().toString(Qt::ISODate)},
+                         {QStringLiteral("rechner"), rechner},
+                         {QStringLiteral("vermerk"), vermerk}});
+    const QFileInfo fi(pfad);
+    const QString ordner = fi.dir().filePath(art == Pruefablage::Uebernommen ? kAblageUebernommen : kAblageVerworfen);
+    if (!QDir().mkpath(ordner))
+        return fehlschlag(tr("Ordner %1 nicht anlegbar.").arg(QDir::toNativeSeparators(ordner)));
+    QString zielPfad = QDir(ordner).filePath(fi.fileName());
+    for (int n = 2; QFileInfo::exists(zielPfad); ++n) // nie überschreiben
+        zielPfad = QDir(ordner).filePath(QStringLiteral("%1-%2.%3").arg(fi.completeBaseName()).arg(n).arg(fi.suffix()));
+    QSaveFile s(zielPfad);
+    if (!s.open(QIODevice::WriteOnly))
+        return fehlschlag(s.errorString());
+    s.write(QJsonDocument(o).toJson(QJsonDocument::Indented));
+    if (!s.commit())
+        return fehlschlag(s.errorString());
+    if (!QFile::remove(pfad)) {
+        QFile::remove(zielPfad); // lieber weiter offen als doppelt erledigt
+        return fehlschlag(tr("Datei %1 nicht entfernbar.").arg(QDir::toNativeSeparators(pfad)));
+    }
+    if (ziel)
+        *ziel = zielPfad;
+    return true;
+}
+
+} // namespace tz

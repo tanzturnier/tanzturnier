@@ -1,0 +1,366 @@
+// Videoausgabe, erste Schicht: aus Modell und Auswahl die Texte der
+// Einblendung (siehe videoausgabe.h). Kein Zeichnen, keine Fenster.
+//
+// Schutz vor vorzeitiger Veröffentlichung: Qualifizierte und Ausgeschiedene
+// nur, wenn die Entscheidung über die nächste Runde feststeht; Ergebnis und
+// Siegerehrung nur, wenn die Endrunde vollständig und fehlerfrei ausgewertet
+// ist. In allen anderen Fällen bleibt die Szene leer, mit Hinweis.
+#include "videoausgabe.h"
+#include "starterbezeichnung.h"
+
+#include "kern/auswertung.h"
+#include "kern/gesamtergebnis.h"
+#include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
+#include "kern/verfahren.h"
+
+#include <QCoreApplication>
+#include <QString>
+#include <QStringList>
+#include <QTime>
+
+#include <algorithm>
+#include <cstddef>
+#include <set>
+#include <vector>
+
+namespace tz {
+
+namespace {
+
+QString q(const std::string &s)
+{
+    return QString::fromStdString(s);
+}
+
+QString tr(const char *text)
+{
+    return QCoreApplication::translate("tz::Videoszene", text);
+}
+
+Videoszene leereSzene(const QString &hinweis)
+{
+    Videoszene s;
+    s.hinweis = hinweis;
+    return s;
+}
+
+// Index in einen Container prüfen (int gegen size_t ohne Verengung).
+template <typename C>
+bool gueltig(const C &c, int i)
+{
+    return i >= 0 && static_cast<std::size_t>(i) < c.size();
+}
+
+QString vereinVon(const Starter &s)
+{
+    return q(s.verein.name);
+}
+
+// Rolle eines Funktionärs im Turnier; sonst sein freies Feld `funktion`.
+QString rolleVon(const Turnier &t, const Funktionaer &f)
+{
+    const Rollen &r = t.rollen;
+    if (r.turnierleiterId == f.id)
+        return tr("Turnierleitung");
+    if (std::find(r.beisitzerIds.begin(), r.beisitzerIds.end(), f.id) != r.beisitzerIds.end())
+        return tr("Beisitz");
+    if (r.chairmanId == f.id)
+        return tr("Chairperson");
+    if (r.protokollId == f.id)
+        return tr("Protokoll");
+    return q(f.funktion);
+}
+
+QString verbinde(const QString &a, const QString &b)
+{
+    if (a.isEmpty())
+        return b;
+    if (b.isEmpty())
+        return a;
+    return a + QStringLiteral(" · ") + b;
+}
+
+// Zeilen seitenweise; false, wenn die Seite nicht existiert.
+bool setzeSeite(Videoszene &s, const QList<Videozeile> &alle, int seite)
+{
+    const int n = static_cast<int>(alle.size());
+    s.seiten = std::max(1, (n + kVideoZeilenJeSeite - 1) / kVideoZeilenJeSeite);
+    if (seite < 0 || seite >= s.seiten)
+        return false;
+    const int von = seite * kVideoZeilenJeSeite;
+    const int bis = std::min(n, von + kVideoZeilenJeSeite);
+    for (int i = von; i < bis; ++i)
+        s.zeilen.append(alle.at(i));
+    return true;
+}
+
+QString seitenText(const Videoszene &s, int seite)
+{
+    if (s.seiten <= 1)
+        return QString();
+    return tr("Seite %1 von %2").arg(seite + 1).arg(s.seiten);
+}
+
+} // namespace
+
+QString videobildName(Videobild b)
+{
+    switch (b) {
+    case Videobild::Nichts: return tr("Nichts");
+    case Videobild::Tanz: return tr("Tanz");
+    case Videobild::Paar: return tr("Paar");
+    case Videobild::Offizieller: return tr("Offizielle");
+    case Videobild::Einteilung: return tr("Einteilung");
+    case Videobild::Qualifizierte: return tr("Qualifizierte");
+    case Videobild::Ausgeschiedene: return tr("Ausgeschiedene");
+    case Videobild::Ergebnis: return tr("Ergebnis");
+    case Videobild::Siegerehrung: return tr("Siegerehrung");
+    case Videobild::Pause: return tr("Pause");
+    case Videobild::Infotext: return tr("Infotext");
+    case Videobild::Uhr: return tr("Uhr");
+    }
+    return QString();
+}
+
+QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnummer)
+{
+    const Starter *s = starterMitNummer(v, t, startnummer);
+    return s ? q(anzeigename(*s)) : QString();
+}
+
+QString videoTurnierName(const Turnier &t)
+{
+    if (!t.titel.empty())
+        return q(t.titel);
+    QStringList teile;
+    for (const std::string *x : {&t.startgruppe, &t.startklasse, &t.turnierart})
+        if (!x->empty())
+            teile << q(*x);
+    return teile.join(QLatin1Char(' '));
+}
+
+bool videoErgebnisSteht(const Turnier &t)
+{
+    return platzierungAusgewertet(t);
+}
+
+Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
+{
+    Videoszene s;
+    switch (w.bild) {
+    case Videobild::Nichts:
+        return s;
+    case Videobild::Pause:
+        s.form = Videoform::Tafel;
+        s.titel = tr("Pause");
+        s.untertitel = q(v.titel);
+        return s;
+    case Videobild::Uhr:
+        s.form = Videoform::Uhr;
+        s.titel = QTime::currentTime().toString(QStringLiteral("HH:mm"));
+        return s;
+    case Videobild::Infotext: {
+        const QString a = w.text1.trimmed();
+        const QString b = w.text2.trimmed();
+        if (a.isEmpty() && b.isEmpty())
+            return leereSzene(tr("Infotext: Beide Zeilen sind leer."));
+        s.form = Videoform::Bauchbinde;
+        s.titel = a.isEmpty() ? b : a;
+        s.untertitel = a.isEmpty() ? QString() : b;
+        return s;
+    }
+    default:
+        break;
+    }
+
+    if (!gueltig(v.turniere, w.turnier))
+        return leereSzene(tr("Kein Turnier gewählt."));
+    const Turnier &t = v.turniere[static_cast<std::size_t>(w.turnier)];
+    // Starterbezeichnung der Wettbewerbsart (Schritt 8); Sätze mit Genus
+    // abweichend über die Startnummer, Einzel unverändert.
+    const bool abweichend = starterAbweichend(v, t);
+
+    switch (w.bild) {
+    case Videobild::Paar: {
+        const Starter *st = w.startnummer > 0 ? starterMitNummer(v, t, w.startnummer) : nullptr;
+        if (!st)
+            return leereSzene(abweichend ? tr("Keine Startnummer gewählt.") : tr("Kein Paar gewählt."));
+        s.form = Videoform::Bauchbinde;
+        s.kennung = QString::number(w.startnummer);
+        s.titel = q(anzeigename(*st));
+        s.untertitel = vereinVon(*st);
+        return s;
+    }
+    case Videobild::Offizieller: {
+        if (w.offizieller > 0) {
+            const Funktionaer *f = findeFunktionaer(v, w.offizieller);
+            if (!f)
+                return leereSzene(tr("Kein Offizieller gewählt."));
+            s.form = Videoform::Bauchbinde;
+            s.titel = q(f->name);
+            s.untertitel = verbinde(rolleVon(t, *f), q(f->verein.name));
+            return s;
+        }
+        if (w.offizieller < 0) {
+            const Wertungsrichter *wr = findeWertungsrichter(v, -w.offizieller);
+            if (!wr)
+                return leereSzene(tr("Kein Wertungsrichter gewählt."));
+            s.form = Videoform::Bauchbinde;
+            s.kennung = q(wr->kennung);
+            s.titel = q(wr->name);
+            s.untertitel = verbinde(tr("Wertungsrichter"), q(wr->verein.name));
+            return s;
+        }
+        return leereSzene(tr("Kein Offizieller gewählt."));
+    }
+    case Videobild::Ergebnis:
+    case Videobild::Siegerehrung: {
+        if (!videoErgebnisSteht(t))
+            return leereSzene(tr("Das Ergebnis steht erst nach der vollständigen und fehlerfreien Auswertung "
+                                 "der Endrunde."));
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        if (g.zeilen.empty())
+            return leereSzene(tr("Das Gesamtergebnis ist leer."));
+        if (w.bild == Videobild::Siegerehrung) {
+            if (!gueltig(g.zeilen, w.platz))
+                return leereSzene(tr("Kein Platz gewählt."));
+            const Ergebniszeile &z = g.zeilen[static_cast<std::size_t>(w.platz)];
+            if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz())
+                return leereSzene(abweichend ? tr("Diese Startnummer hat keinen Platz.") : tr("Dieses Paar hat keinen Platz."));
+            const Starter *st = starterMitNummer(v, t, z.startnummer);
+            s.form = Videoform::Bauchbinde;
+            s.kennung = q(platzText(z.platz));
+            s.titel = st ? q(anzeigename(*st)) : tr("Startnummer %1").arg(z.startnummer);
+            s.untertitel = st ? vereinVon(*st) : QString();
+            return s;
+        }
+        QList<Videozeile> alle;
+        for (const Ergebniszeile &z : g.zeilen) {
+            const Starter *st = starterMitNummer(v, t, z.startnummer);
+            Videozeile zeile;
+            zeile.links = z.status == Ergebnisstatus::Disqualifiziert ? QStringLiteral("D")
+                : z.platz.ohnePlatz()                                  ? QStringLiteral("–")
+                                                                       : q(platzText(z.platz));
+            zeile.mitte = st ? q(anzeigename(*st)) : tr("Startnummer %1").arg(z.startnummer);
+            zeile.rechts = st ? vereinVon(*st) : QString();
+            alle.append(zeile);
+        }
+        s.form = Videoform::Liste;
+        if (!setzeSeite(s, alle, w.seite))
+            return leereSzene(tr("Diese Seite gibt es nicht."));
+        s.titel = tr("Ergebnis");
+        s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
+        return s;
+    }
+    default:
+        break;
+    }
+
+    if (!gueltig(t.runden, w.runde))
+        return leereSzene(tr("Keine Runde gewählt."));
+    const Runde &r = t.runden[static_cast<std::size_t>(w.runde)];
+    const QString rname = q(rundenName(t, w.runde));
+    const std::vector<std::string> &taenze = effektiveTaenze(t, r);
+
+    switch (w.bild) {
+    case Videobild::Tanz:
+        if (!gueltig(taenze, w.tanz))
+            return leereSzene(tr("Kein Tanz gewählt."));
+        s.form = Videoform::Bauchbinde;
+        s.titel = q(taenze[static_cast<std::size_t>(w.tanz)]);
+        s.untertitel = verbinde(videoTurnierName(t), rname);
+        return s;
+    case Videobild::Einteilung: {
+        const Rundenauslosung &a = r.auslosung;
+        if (a.herkunft == Losherkunft::Keine || a.gruppen.empty())
+            return leereSzene(tr("Für diese Runde gibt es keine Auslosung."));
+        const int ti = a.jeTanz ? w.tanz : 0;
+        if (!gueltig(a.gruppen, ti) || (a.jeTanz && !gueltig(taenze, w.tanz)))
+            return leereSzene(tr("Kein Tanz gewählt."));
+        const auto &gruppen = a.gruppen[static_cast<std::size_t>(ti)];
+        if (!gueltig(gruppen, w.gruppe))
+            return leereSzene(tr("Diese Gruppe gibt es nicht."));
+        for (int nr : gruppen[static_cast<std::size_t>(w.gruppe)])
+            s.nummern << QString::number(nr);
+        if (s.nummern.isEmpty())
+            return leereSzene(tr("Die Gruppe ist leer."));
+        s.form = Videoform::Nummern;
+        const QString tanz = gueltig(taenze, w.tanz) ? q(taenze[static_cast<std::size_t>(w.tanz)]) : QString();
+        s.titel = verbinde(tanz, tr("Gruppe %1 von %2").arg(w.gruppe + 1).arg(static_cast<int>(gruppen.size())));
+        s.untertitel = verbinde(videoTurnierName(t), rname);
+        return s;
+    }
+    case Videobild::Qualifizierte:
+    case Videobild::Ausgeschiedene: {
+        if (istPlatzierungsrunde(r))
+            return leereSzene(tr("Nach der Endrunde gibt es keine Qualifikation; dafür „Ergebnis“ wählen."));
+        const bool spaetereRunde = static_cast<std::size_t>(w.runde) + 1 < t.runden.size();
+        if (!spaetereRunde && r.schnitt <= 0)
+            return leereSzene(tr("Die Entscheidung über die nächste Runde steht noch aus."));
+        if (spaetereRunde && istHoffnungsrunde(t, w.runde + 1))
+            return leereSzene(tr("Nach dieser Runde folgt eine Hoffnungsrunde; Qualifizierte und Ausgeschiedene "
+                                 "erst aus der Hoffnungsrunde zeigen."));
+        std::set<int> weiter;
+        if (spaetereRunde) {
+            const std::vector<int> spaeter = weitergekommene(t, w.runde);
+            for (int nr : r.startnummern)
+                if (std::binary_search(spaeter.begin(), spaeter.end(), nr))
+                    weiter.insert(nr);
+        } else {
+            // Schnitt gewählt, nächste Runde noch nicht angelegt: Vorschlag nur,
+            // wenn er genau zum gewählten Schnitt passt.
+            const std::vector<int> vorschlag = qualifizierte(t, w.runde, regelnDesTurniers(v, t));
+            if (static_cast<int>(vorschlag.size()) != r.schnitt)
+                return leereSzene(
+                    starterText(v, t, tr("Die Paare der nächsten Runde stehen erst fest, wenn die Runde angelegt ist.")));
+            weiter.insert(vorschlag.begin(), vorschlag.end());
+        }
+        if (w.bild == Videobild::Qualifizierte) {
+            if (weiter.empty())
+                return leereSzene(starterText(v, t, tr("Keine qualifizierten Paare.")));
+            for (int nr : weiter) // std::set: aufsteigend
+                s.nummern << QString::number(nr);
+            s.form = Videoform::Nummern;
+            s.titel = spaetereRunde
+                ? tr("Qualifiziert für die %1").arg(q(rundenName(t, w.runde + 1)))
+                : tr("Qualifiziert für die nächste Runde");
+            s.untertitel = verbinde(videoTurnierName(t), rname);
+            return s;
+        }
+        std::vector<int> raus;
+        if (spaetereRunde) {
+            for (const AusgeschiedenesPaar &a : ausgeschiedenePaare(t, w.runde))
+                raus.push_back(a.startnummer);
+        } else {
+            for (int nr : r.startnummern)
+                if (!weiter.count(nr))
+                    raus.push_back(nr);
+            std::sort(raus.begin(), raus.end());
+        }
+        if (raus.empty())
+            return leereSzene(tr("In dieser Runde ist niemand ausgeschieden."));
+        QList<Videozeile> alle;
+        for (int nr : raus) {
+            const Starter *st = starterMitNummer(v, t, nr);
+            Videozeile z;
+            z.links = QString::number(nr);
+            z.mitte = st ? q(anzeigename(*st)) : QString();
+            z.rechts = st ? vereinVon(*st) : QString();
+            alle.append(z);
+        }
+        s.form = Videoform::Liste;
+        if (!setzeSeite(s, alle, w.seite))
+            return leereSzene(tr("Diese Seite gibt es nicht."));
+        s.titel = tr("Ausgeschieden in der %1").arg(rname);
+        s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
+        return s;
+    }
+    default:
+        break;
+    }
+    return leereSzene(tr("Diese Einblendung ist nicht verfügbar."));
+}
+
+} // namespace tz

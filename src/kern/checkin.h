@@ -1,0 +1,132 @@
+// Check-in über die ganze Veranstaltung: Arbeitsbereich (Tag oder ein
+// Turnier), Schnellsuche mit einem Eingabefeld und Anwesenheit je Paar über
+// alle seine Meldungen im Bereich. Ohne Oberfläche; die Fenster rufen nur das.
+//
+// Erweiterung 2026-12-20: Uhrzeit des Eincheckens (Paar und Wertungsrichter),
+// Anwesenheit der Wertungsrichter je Tag, gedruckte Codes für den Handscanner.
+// Die Uhrzeit kommt immer als Parameter `jetzt` (ISO 8601), nie von der Systemuhr.
+#pragma once
+
+#include "kern/modell.h"
+
+#include <string>
+#include <vector>
+
+namespace tz {
+
+// Arbeitsbereich: ein Turnier (turnier >= 0) oder ein Tag ("" = alle Tage).
+struct Checkinbereich {
+    std::string tag;
+    int turnier = -1;
+};
+
+// Die Turniertage der Veranstaltung (aus Turnier::datum, aufsteigend, ohne leere).
+std::vector<std::string> turniertage(const Veranstaltung &v);
+// Turnier-Indizes im Bereich.
+std::vector<int> turniereImBereich(const Veranstaltung &v, const Checkinbereich &b);
+
+struct Checkintreffer {
+    int starterId = 0;
+    std::vector<int> startnummern; // im Bereich, aufsteigend, ohne Doppel
+    // Treffer über einen gedruckten Code (Handscanner): genau dieser eine.
+    bool perCode = false;
+    int wertungsrichterId = 0;     // Code eines Wertungsrichters (starterId dann 0)
+    std::string hinweis;           // z. B. „keine Meldung im gewählten Bereich“
+};
+
+// --- Codes für den Handscanner ----------------------------------------------
+// Inhalt "TZ-S-<StarterId>" bzw. "TZ-W-<WertungsrichterId>": nur Großbuchstaben,
+// Ziffern und Bindestrich (Code 128, Zeichensatz B).
+std::string checkincodeStarter(int starterId);
+std::string checkincodeWertungsrichter(int wertungsrichterId);
+struct Checkincode {
+    char art = 0; // 'S' Starter, 'W' Wertungsrichter, 0 = kein Code
+    int id = 0;
+};
+// Erkennt einen Code tolerant: Klein-/Großschreibung egal, „Y“ statt „Z“ und
+// „ß“ oder ein anderes Satzzeichen statt „-“ (Scanner mit anderer
+// Tastaturbelegung als der Rechner), Leerzeichen am Rand egal.
+Checkincode leseCheckincode(const std::string &eingabe);
+
+// Schnellsuche mit einem Feld:
+// - nur Ziffern: Startnummer im Bereich, außerdem gleiche Verbands-ID / WDSF-ID / Paar-ID;
+// - sonst Teil eines Nachnamens (eines Partners) oder des Teamnamens, Groß-/Klein-
+//   schreibung egal, „*“ als Platzhalter wird ignoriert; enthält die Eingabe eine
+//   Kennung, die genau einer ID entspricht, zählt auch das.
+// Nur Starter mit mindestens einer (nicht abgemeldeten) Meldung im Bereich; sortiert
+// nach kleinster Startnummer.
+// Ein gedruckter Code (leseCheckincode) liefert genau seinen Starter bzw.
+// Wertungsrichter, auch ohne Meldung/Einsatz im Bereich (dann mit `hinweis`);
+// ein unbekannter Code liefert nichts (keine Namenssuche).
+std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checkinbereich &b,
+                                            const std::string &eingabe);
+
+// Eine Meldung des Paars im Bereich.
+struct Checkinzeile {
+    int turnier = 0;
+    int startnummer = 0;
+    Anwesenheit anwesenheit = Anwesenheit::Offen;
+    Meldestatus status = Meldestatus::Regulaer;
+    bool rundenAngelegt = false; // erste Runde steht schon: Änderung wirkt erst nach Rückfrage im Ablauf
+    std::string eingechecktUm;   // ISO 8601, leer = unbekannt/nie
+};
+std::vector<Checkinzeile> meldungenZumCheckin(const Veranstaltung &v, const Checkinbereich &b, int starterId);
+
+// Setzt die Anwesenheit; Fehlertext, wenn nicht erlaubt (Einchecken eines als
+// entschuldigt vermerkten Paars ohne die Einstellung), sonst leer.
+// Beim Wechsel auf anwesend wird `jetzt` als Zeitpunkt des Eincheckens vermerkt
+// (war das Paar schon anwesend, bleibt der alte Zeitpunkt); jeder andere
+// Zustand löscht ihn.
+std::string checkeEin(Veranstaltung &v, int turnier, int starterId, Anwesenheit a, const std::string &jetzt = {});
+// "09:42" aus "2026-12-19T09:42:00"; leer, wenn keine Uhrzeit enthalten ist.
+std::string uhrzeitAus(const std::string &iso);
+
+// Turniere im Bereich, zu denen das Paar noch nicht (oder abgemeldet) gemeldet ist.
+std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinbereich &b, int starterId);
+// Nachmeldung nach Veranstaltung::checkin: nicht erlaubt (Fehler), direkt
+// einchecken (anwesend, Zeitpunkt `jetzt`) oder nur eintragen (offen). Liefert
+// die Startnummer, 0 bei Fehler.
+int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler = nullptr,
+                       const std::string &jetzt = {});
+
+// --- Wertungsrichter ---------------------------------------------------------
+// Anwesenheit gilt veranstaltungsweit je Turniertag.
+
+// Tag des Bereichs: Tag des Turniers, der gewählte Tag oder – bei „alle Tage“ –
+// der einzige Turniertag der Veranstaltung; sonst leer (Tag wählen lassen).
+std::string checkintag(const Veranstaltung &v, const Checkinbereich &b);
+
+struct WrCheckinzeile {
+    int wertungsrichterId = 0;
+    std::vector<int> turniere;   // Einsätze am Tag (Turnier-Indizes, aufsteigend)
+    WrAnwesenheit zustand = WrAnwesenheit::Offen;
+    std::string seit;            // ISO 8601, nur bei Anwesend
+};
+// Am Tag eingesetzte Wertungsrichter (Wertungsgericht des Turniers und
+// abweichende Besetzungen einzelner Runden), sortiert nach Kennbuchstabe.
+std::vector<WrCheckinzeile> wertungsrichterZumCheckin(const Veranstaltung &v, const std::string &tag);
+WrAnwesenheit wrAnwesenheit(const Veranstaltung &v, int wertungsrichterId, const std::string &tag,
+                            std::string *seit = nullptr);
+// Setzt den Zustand für den Tag (anwesend mit Zeitpunkt `jetzt`, beim
+// erneuten Einchecken bleibt der erste); Fehlertext oder leer.
+std::string checkeWrEin(Veranstaltung &v, int wertungsrichterId, const std::string &tag, WrAnwesenheit z,
+                        const std::string &jetzt = {});
+
+struct WrZusammenfassung {
+    int anwesend = 0;
+    int abgemeldet = 0;
+    int gesamt = 0; // eingesetzte Wertungsrichter des Tages
+};
+WrZusammenfassung wrZusammenfassung(const Veranstaltung &v, const std::string &tag);
+
+// Schnellsuche im Wertungsrichter-Modus: Teil des Namens oder genau der
+// Kennbuchstabe (Groß-/Kleinschreibung egal); leere Eingabe = alle des Tages.
+std::vector<int> sucheWrZumCheckin(const Veranstaltung &v, const std::string &tag, const std::string &eingabe);
+
+// Ruhiger Hinweis für die Turnierleitung: welche der `wertungsrichterIds` am
+// Tag des Turniers nicht als anwesend vermerkt sind. Leer, wenn alle da sind
+// oder am Tag noch kein einziger Wertungsrichter eingecheckt wurde (wer den
+// WR-Check-in nicht nutzt, merkt davon nichts). Nur Hinweis, keine Sperre.
+std::string wrAnwesenheitsHinweis(const Veranstaltung &v, const Turnier &t, const std::vector<int> &wertungsrichterIds);
+
+} // namespace tz

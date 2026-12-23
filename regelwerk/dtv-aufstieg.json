@@ -1,0 +1,615 @@
+{
+ "bezeichnung": "DTV TSO 2026, Anhang 5: Aufstiegsplätze und -punkte, Einzelwettbewerbe Paartanz Standard/Latein",
+ "stand": "2026-12-19",
+ "gueltigBis": "2026-12-31",
+ "fassung": "2026",
+ "gueltigkeit": "Fassung 2026. Ab 01.01.2027 berechnet die ESV Aufstiegsplätze und -punkte (TSO 2027 E 8.3.1, E 8.3.3); diese Tabelle wird nicht auf 2027 umgestellt.",
+ "quelle": "https://tso.turnierprotokoll.de/tso_anh5.htm (Turnier und Sportordnung 2026), gelesen 2026-12-19; Regeln dazu F Teil I 7.1, 7.2, Teil C 19.1",
+ "hinweis": "Zelle 'A x 1-B' und 'C' in Anhang 5 = A Platzierungen unter den Plätzen 1 bis B und C Punkte für den Aufstieg in 'inKlasse' (aus der nächstniedrigeren Klasse). 'Kinder' = Kinder I und II zusammen (F I 1.7), Werte in beiden Spalten gleich. Nicht in Anhang 5: Unter 21, Senioren Gold/Diamond, Kombination, E-Klasse. Solo/Synchro Duo nicht übernommen. Mindestpunktzahl 2 für eine Platzierung galt nur für Altergebnisse bis 2022/2024 und ist nicht abgebildet.",
+ "klassenfolge": [
+  "E",
+  "D",
+  "C",
+  "B",
+  "A",
+  "S"
+ ],
+ "klassenOhnePunkte": [
+  "S"
+ ],
+ "punkteHoechstens": 20,
+ "turnierrang": {
+  "hinweis": "F Teil I 4.x, Spalte Turnierrang; Kürzel wie dtv-tso.json. Nur abgelesene Werte; RM (4.6) ohne Angabe.",
+  "I": [
+   "DM",
+   "DC",
+   "RLT",
+   "GM",
+   "LM",
+   "OT",
+   "IT"
+  ],
+  "II": [
+   "ET",
+   "EL"
+  ]
+ },
+ "regeln": [
+  {
+   "startgruppe": "Hauptgruppe",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 6,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Hauptgruppe",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 5,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Hauptgruppe",
+   "turnierart": "Standard",
+   "inKlasse": "A",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 150
+  },
+  {
+   "startgruppe": "Hauptgruppe",
+   "turnierart": "Standard",
+   "inKlasse": "S",
+   "platzierungen": 10,
+   "bisPlatz": 3,
+   "punkte": 200
+  },
+  {
+   "startgruppe": "Hauptgruppe II",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 6,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Hauptgruppe II",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 5,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Hauptgruppe II",
+   "turnierart": "Standard",
+   "inKlasse": "A",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 150
+  },
+  {
+   "startgruppe": "Hauptgruppe II",
+   "turnierart": "Standard",
+   "inKlasse": "S",
+   "platzierungen": 10,
+   "bisPlatz": 3,
+   "punkte": 200
+  },
+  {
+   "startgruppe": "Hauptgruppe",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 6,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Hauptgruppe",
+   "turnierart": "Latein",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 5,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Hauptgruppe",
+   "turnierart": "Latein",
+   "inKlasse": "A",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 150
+  },
+  {
+   "startgruppe": "Hauptgruppe",
+   "turnierart": "Latein",
+   "inKlasse": "S",
+   "platzierungen": 10,
+   "bisPlatz": 3,
+   "punkte": 200
+  },
+  {
+   "startgruppe": "Hauptgruppe II",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 6,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Hauptgruppe II",
+   "turnierart": "Latein",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 5,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Hauptgruppe II",
+   "turnierart": "Latein",
+   "inKlasse": "A",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 150
+  },
+  {
+   "startgruppe": "Hauptgruppe II",
+   "turnierart": "Latein",
+   "inKlasse": "S",
+   "platzierungen": 10,
+   "bisPlatz": 3,
+   "punkte": 200
+  },
+  {
+   "startgruppe": "Senioren I",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 5,
+   "bisPlatz": 6,
+   "punkte": 50
+  },
+  {
+   "startgruppe": "Senioren I",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 5,
+   "bisPlatz": 5,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Senioren I",
+   "turnierart": "Standard",
+   "inKlasse": "A",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Senioren I",
+   "turnierart": "Standard",
+   "inKlasse": "S",
+   "platzierungen": 10,
+   "bisPlatz": 3,
+   "punkte": 120
+  },
+  {
+   "startgruppe": "Senioren I",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 5,
+   "bisPlatz": 6,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Senioren I",
+   "turnierart": "Latein",
+   "inKlasse": "B",
+   "platzierungen": 5,
+   "bisPlatz": 5,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Senioren I",
+   "turnierart": "Latein",
+   "inKlasse": "A",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Senioren I",
+   "turnierart": "Latein",
+   "inKlasse": "S",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 120
+  },
+  {
+   "startgruppe": "Senioren II",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 6,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Senioren II",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 5,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Senioren II",
+   "turnierart": "Standard",
+   "inKlasse": "A",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Senioren II",
+   "turnierart": "Standard",
+   "inKlasse": "S",
+   "platzierungen": 10,
+   "bisPlatz": 3,
+   "punkte": 120
+  },
+  {
+   "startgruppe": "Senioren II",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 5,
+   "bisPlatz": 6,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Senioren II",
+   "turnierart": "Latein",
+   "inKlasse": "B",
+   "platzierungen": 5,
+   "bisPlatz": 5,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Senioren II",
+   "turnierart": "Latein",
+   "inKlasse": "A",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Senioren II",
+   "turnierart": "Latein",
+   "inKlasse": "S",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 120
+  },
+  {
+   "startgruppe": "Senioren III",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 6,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Senioren III",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 5,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Senioren III",
+   "turnierart": "Standard",
+   "inKlasse": "A",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Senioren III",
+   "turnierart": "Standard",
+   "inKlasse": "S",
+   "platzierungen": 10,
+   "bisPlatz": 3,
+   "punkte": 150
+  },
+  {
+   "startgruppe": "Senioren III",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 5,
+   "bisPlatz": 6,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Senioren III",
+   "turnierart": "Latein",
+   "inKlasse": "B",
+   "platzierungen": 5,
+   "bisPlatz": 5,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Senioren III",
+   "turnierart": "Latein",
+   "inKlasse": "A",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Senioren III",
+   "turnierart": "Latein",
+   "inKlasse": "S",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 120
+  },
+  {
+   "startgruppe": "Senioren IV",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 5,
+   "bisPlatz": 6,
+   "punkte": 50
+  },
+  {
+   "startgruppe": "Senioren IV",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 5,
+   "bisPlatz": 5,
+   "punkte": 50
+  },
+  {
+   "startgruppe": "Senioren IV",
+   "turnierart": "Standard",
+   "inKlasse": "A",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Senioren IV",
+   "turnierart": "Standard",
+   "inKlasse": "S",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 150
+  },
+  {
+   "startgruppe": "Senioren IV",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 5,
+   "bisPlatz": 6,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Senioren IV",
+   "turnierart": "Latein",
+   "inKlasse": "B",
+   "platzierungen": 5,
+   "bisPlatz": 5,
+   "punkte": 50
+  },
+  {
+   "startgruppe": "Senioren IV",
+   "turnierart": "Latein",
+   "inKlasse": "A",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 75
+  },
+  {
+   "startgruppe": "Senioren IV",
+   "turnierart": "Latein",
+   "inKlasse": "S",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Senioren V",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 5,
+   "bisPlatz": 6,
+   "punkte": 50
+  },
+  {
+   "startgruppe": "Senioren V",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 5,
+   "bisPlatz": 5,
+   "punkte": 50
+  },
+  {
+   "startgruppe": "Senioren V",
+   "turnierart": "Standard",
+   "inKlasse": "A",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 75
+  },
+  {
+   "startgruppe": "Senioren V",
+   "turnierart": "Standard",
+   "inKlasse": "S",
+   "platzierungen": 5,
+   "bisPlatz": 3,
+   "punkte": 100
+  },
+  {
+   "startgruppe": "Kinder I",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 20
+  },
+  {
+   "startgruppe": "Kinder II",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 20
+  },
+  {
+   "startgruppe": "Kinder",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 20
+  },
+  {
+   "startgruppe": "Junioren I",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 20
+  },
+  {
+   "startgruppe": "Junioren I",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Junioren II",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 20
+  },
+  {
+   "startgruppe": "Junioren II",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Jugend",
+   "turnierart": "Standard",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 40
+  },
+  {
+   "startgruppe": "Jugend",
+   "turnierart": "Standard",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 40
+  },
+  {
+   "startgruppe": "Jugend",
+   "turnierart": "Standard",
+   "inKlasse": "A",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Kinder I",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Kinder II",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Kinder",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Junioren I",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 40
+  },
+  {
+   "startgruppe": "Junioren I",
+   "turnierart": "Latein",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 70
+  },
+  {
+   "startgruppe": "Junioren II",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 30
+  },
+  {
+   "startgruppe": "Junioren II",
+   "turnierart": "Latein",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Jugend",
+   "turnierart": "Latein",
+   "inKlasse": "C",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 50
+  },
+  {
+   "startgruppe": "Jugend",
+   "turnierart": "Latein",
+   "inKlasse": "B",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 80
+  },
+  {
+   "startgruppe": "Jugend",
+   "turnierart": "Latein",
+   "inKlasse": "A",
+   "platzierungen": 7,
+   "bisPlatz": 3,
+   "punkte": 120
+  }
+ ]
+}

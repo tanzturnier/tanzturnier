@@ -1,0 +1,714 @@
+// Gemeinsame Oberfläche für Übersicht, Monitor und Tablet. Alle Daten werden
+// ausschließlich per textContent eingesetzt, nie als HTML.
+"use strict";
+
+function el(tag, klasse, text) {
+  const e = document.createElement(tag);
+  if (klasse) e.className = klasse;
+  if (text !== undefined && text !== null) e.textContent = String(text);
+  return e;
+}
+
+function leere(knoten) { while (knoten.firstChild) knoten.removeChild(knoten.firstChild); }
+
+async function holeJson(pfad) {
+  const antwort = await fetch(pfad, { cache: "no-store" });
+  if (!antwort.ok) throw new Error(pfad + ": " + antwort.status);
+  return antwort.json();
+}
+
+function name(p) { return ((p.vorname || "") + " " + (p.nachname || "")).trim(); }
+function paarName(s) {
+  return [name(s.partner), name(s.partnerin)].filter(Boolean).join(" / ");
+}
+function zahl(x) { return Number.isInteger(x) ? String(x) : String(x).replace(".", ","); }
+
+// Verbindet sich mit dem WebSocket und ruft bei "geaendert" `beiAenderung`.
+// Bei Verbindungsverlust wird alle 2 s neu verbunden.
+async function halteVerbindung(beiAenderung) {
+  const status = document.getElementById("status");
+  const zeige = (an) => { status.hidden = !an; };
+  let port = 0;
+  const verbinde = async () => {
+    try {
+      if (!port) port = (await holeJson("/api/info")).websocketPort;
+      const ws = new WebSocket("ws://" + location.hostname + ":" + port);
+      ws.onopen = () => { zeige(false); beiAenderung(); };
+      ws.onmessage = (m) => {
+        // "leitung": Sitzungen der Turnierleitung geändert (z. B. widerrufen).
+        try { const e = JSON.parse(m.data).ereignis; if (e === "geaendert" || e === "leitung") beiAenderung(); } catch (e) { /* ignorieren */ }
+      };
+      ws.onclose = () => { zeige(true); setTimeout(verbinde, 2000); };
+      ws.onerror = () => ws.close();
+    } catch (e) {
+      zeige(true);
+      setTimeout(verbinde, 2000);
+    }
+  };
+  verbinde();
+}
+
+function startTabelle(turnier, zeilen) {
+  const t = el("table");
+  const kopf = el("tr");
+  ["Nr.", "Starter", "Verein"].forEach((s, i) => kopf.appendChild(el("th", i === 0 ? "zahl" : "", s)));
+  t.appendChild(kopf);
+  zeilen.forEach((s) => {
+    const z = el("tr");
+    z.appendChild(el("td", "zahl", s.startnummer));
+    z.appendChild(el("td", "", paarName(s)));
+    z.appendChild(el("td", "", s.club && s.club.name));
+    t.appendChild(z);
+  });
+  return t;
+}
+
+function ergebnisTabelle(erg, zeilen) {
+  const t = el("table");
+  const kopf = el("tr");
+  kopf.appendChild(el("th", "zahl", "Platz"));
+  kopf.appendChild(el("th", "zahl", "Nr."));
+  kopf.appendChild(el("th", "", "Starter"));
+  kopf.appendChild(el("th", "", "Verein"));
+  erg.taenze.forEach((x) => kopf.appendChild(el("th", "zahl", x)));
+  kopf.appendChild(el("th", "zahl", "Summe"));
+  t.appendChild(kopf);
+  zeilen.forEach((s) => {
+    const z = el("tr");
+    z.appendChild(el("td", "zahl" + (s.geteilt ? " geteilt" : ""), zahl(s.platz) + (s.geteilt ? "*" : "")));
+    z.appendChild(el("td", "zahl", s.startnummer));
+    z.appendChild(el("td", "", s.namen));
+    z.appendChild(el("td", "", s.verein));
+    s.tanzplaetze.forEach((p) => z.appendChild(el("td", "zahl", zahl(p))));
+    z.appendChild(el("td", "zahl", zahl(s.summe)));
+    t.appendChild(z);
+  });
+  return t;
+}
+
+function turnierBeschreibung(t) {
+  return [t.startgruppe, t.startklasse, t.turnierart].filter(Boolean).join(" ");
+}
+
+function statusklasse(text) {
+  const s = String(text || "").toLowerCase();
+  if (s.includes("abgeschlossen")) return "erledigt";
+  if (s.includes("ausgefallen")) return "ausgefallen";
+  if (s.includes("block")) return "blockiert";
+  if (s.includes("wart") || s.includes("offen")) return "wartet";
+  if (s.includes("läuft") || s.includes("laeuft")) return "laeuft";
+  return "bereit";
+}
+
+async function ladeTurnier(id) {
+  const [v, erg] = await Promise.all([
+    holeJson("/api/veranstaltung"),
+    holeJson("/api/turnier/" + encodeURIComponent(id) + "/ergebnis").catch(() => null),
+  ]);
+  const turnier = (v.turniere || []).find((t) => String(t.id) === String(id));
+  return { v, turnier, erg };
+}
+
+// ---- Übersicht ----
+function seiteUebersicht() {
+  const wurzel = document.getElementById("wurzel");
+  const lade = async () => {
+    const v = await holeJson("/api/veranstaltung");
+    leere(wurzel);
+    wurzel.appendChild(el("h1", "", v.titel || "Tanzturnier"));
+    // Saalmonitor: Rotation über alle Turniere des Tages, je Fläche eine eigene.
+    const saal = el("div", "kachel");
+    const saalTitel = el("div", "titel", "Saalmonitor");
+    saalTitel.appendChild(el("div", "hinweis", "zeigt reihum Auslosung, Qualifizierte und Ergebnisse des Tages"));
+    saal.appendChild(saalTitel);
+    const rot = el("a", "knopf", "Monitor (Rotation)"); rot.href = "/monitor";
+    saal.appendChild(rot);
+    (v.flaechen || []).forEach((f) => {
+      const k = el("a", "knopf", "Monitor Fläche " + (f.kuerzel || f.id)); k.href = "/monitor?flaeche=" + encodeURIComponent(f.id);
+      saal.appendChild(k);
+    });
+    wurzel.appendChild(saal);
+    if (!(v.turniere || []).length) wurzel.appendChild(el("p", "hinweis", "Noch keine Turniere."));
+    (v.turniere || []).forEach((t) => {
+      const k = el("div", "kachel");
+      const titel = el("div", "titel", t.titel);
+      titel.appendChild(el("div", "hinweis", turnierBeschreibung(t) + " · " + (t.starter || []).length + " Starter"));
+      k.appendChild(titel);
+      const m = el("a", "knopf", "Monitor"); m.href = "/monitor?turnier=" + encodeURIComponent(t.id);
+      const b = el("a", "knopf", "Turnierleitung"); b.href = "/tablet#a=turnier&t=" + encodeURIComponent(t.id);
+      k.appendChild(m); k.appendChild(b);
+      wurzel.appendChild(k);
+    });
+  };
+  halteVerbindung(() => lade().catch(() => {}));
+}
+
+// ---- Saalmonitor (Rotation) ----
+// Lädt die fertige Bildschirmfolge von /api/monitor (Parameter der Adresszeile
+// werden durchgereicht), blättert selbst nach Anzeigedauer und lädt nur bei
+// „geaendert“ neu. Von vorn beginnt sie nur, wenn sich die Version ändert.
+function uhrzeit() {
+  return new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+}
+
+function zahlenRaster(nummern, klasse) {
+  const r = el("div", "raster" + (klasse ? " " + klasse : ""));
+  nummern.forEach((n) => r.appendChild(el("div", "nummer", n)));
+  return r;
+}
+
+function zeilenTabelle(b) {
+  const mitPlatz = b.art === "ergebnis";
+  const t = el("table", "liste");
+  const kopf = el("tr");
+  if (mitPlatz) kopf.appendChild(el("th", "zahl", "Platz"));
+  kopf.appendChild(el("th", "zahl", "Nr."));
+  kopf.appendChild(el("th", "", "Starter"));
+  kopf.appendChild(el("th", "verein", "Verein"));
+  t.appendChild(kopf);
+  (b.zeilen || []).forEach((z) => {
+    const r = el("tr");
+    if (mitPlatz) r.appendChild(el("td", "zahl platz", z.platz));
+    r.appendChild(el("td", "zahl", z.startnummer));
+    r.appendChild(el("td", "", z.name));
+    r.appendChild(el("td", "verein", z.verein));
+    t.appendChild(r);
+  });
+  return t;
+}
+
+function seiteRotation(wurzel) {
+  document.body.classList.add("rotation");
+  const anfrage = "/api/monitor" + location.search;
+  let folge = [];
+  let titel = "";
+  let version = null;
+  let index = 0;
+  let takt = null;
+
+  const tafel = () => {
+    // Nichts zu zeigen: ruhige Tafel mit Veranstaltungstitel und Uhrzeit.
+    const t = el("div", "tafel");
+    t.appendChild(el("div", "tafeltitel", titel || "Tanzturnier"));
+    t.appendChild(el("div", "uhr", uhrzeit()));
+    return t;
+  };
+
+  const bildschirm = (b) => {
+    const s = el("div", "bild bild-" + b.art);
+    if (b.art === "titel") {
+      const t = el("div", "tafel");
+      t.appendChild(el("div", "tafeltitel", b.ueberschrift));
+      if (b.untertitel) t.appendChild(el("div", "tafelort", b.untertitel));
+      t.appendChild(el("div", "uhr", uhrzeit()));
+      s.appendChild(t);
+      return s;
+    }
+    const kopf = el("div", "kopf");
+    kopf.appendChild(el("h1", "", b.turnier));
+    kopf.appendChild(el("div", "art", b.ueberschrift));
+    s.appendChild(kopf);
+    if (b.untertitel) s.appendChild(el("div", "untertitel", b.untertitel));
+    const inhalt = el("div", "inhalt");
+    if (b.gruppen) {
+      b.gruppen.forEach((g) => {
+        const block = el("div", "gruppe");
+        block.appendChild(el("div", "gruppenname", g.name));
+        block.appendChild(zahlenRaster(g.nummern || []));
+        inhalt.appendChild(block);
+      });
+    } else if (b.nummern) {
+      inhalt.appendChild(zahlenRaster(b.nummern, "gross"));
+    } else if (b.zeilen) {
+      inhalt.appendChild(zeilenTabelle(b));
+    }
+    s.appendChild(inhalt);
+    return s;
+  };
+
+  const zeige = () => {
+    leere(wurzel);
+    if (!folge.length) {
+      wurzel.appendChild(tafel());
+      return;
+    }
+    if (index >= folge.length) index = 0;
+    const b = folge[index];
+    wurzel.appendChild(bildschirm(b));
+    const fuss = el("div", "fortschritt");
+    if (b.teile > 1) fuss.appendChild(el("span", "", "Teil " + b.teil + " von " + b.teile + " · "));
+    fuss.appendChild(el("span", "", (index + 1) + " / " + folge.length));
+    wurzel.appendChild(fuss);
+  };
+
+  const weiter = () => {
+    clearTimeout(takt);
+    if (folge.length) {
+      const dauer = Math.min(120, Math.max(3, Number(folge[index] && folge[index].dauer) || 10));
+      takt = setTimeout(() => { index = (index + 1) % folge.length; zeige(); weiter(); }, dauer * 1000);
+    } else {
+      // Leere Tafel: nur die Uhr fortschreiben (kein Netzverkehr).
+      takt = setTimeout(() => { zeige(); weiter(); }, 15000);
+    }
+  };
+
+  const lade = async () => {
+    const d = await holeJson(anfrage);
+    titel = d.titel || "";
+    if (d.version === version) return; // gleicher Inhalt: weiterblättern wie bisher
+    version = d.version;
+    folge = Array.isArray(d.bildschirme) ? d.bildschirme : [];
+    index = 0;
+    zeige();
+    weiter();
+  };
+
+  zeige();
+  weiter();
+  // Sofort laden, nicht erst nach dem Aufbau der WebSocket-Verbindung; bei
+  // Verbindungsverlust bleibt der letzte Stand stehen.
+  lade().catch(() => {});
+  halteVerbindung(() => lade().catch(() => {}));
+}
+
+// ---- Monitor ----
+function seiteMonitor() {
+  const wurzel = document.getElementById("wurzel");
+  const id = new URLSearchParams(location.search).get("turnier");
+  if (id === null) { seiteRotation(wurzel); return; } // ohne ?turnier= die Rotation
+  let daten = null;
+  let seite = 0;
+
+  const zeichne = () => {
+    leere(wurzel);
+    if (!daten || !daten.turnier) {
+      wurzel.appendChild(el("p", "hinweis", id ? "Turnier nicht gefunden." : "Bitte ?turnier=<Nummer> angeben."));
+      return;
+    }
+    const { turnier, erg } = daten;
+    const ergebnis = erg && erg.vollstaendig && erg.starter.length > 0;
+    const kopf = el("div", "kopf");
+    kopf.appendChild(el("h1", "", turnier.titel));
+    kopf.appendChild(el("div", "art", ergebnis ? "Endergebnis" : "Startliste"));
+    wurzel.appendChild(kopf);
+    const alle = ergebnis ? erg.starter : turnier.starter || [];
+    const proSeite = Math.max(4, Math.floor((window.innerHeight * 0.74) / (window.innerHeight * 0.036 * 1.9)));
+    const seiten = Math.max(1, Math.ceil(alle.length / proSeite));
+    if (seite >= seiten) seite = 0;
+    const teil = alle.slice(seite * proSeite, (seite + 1) * proSeite);
+    wurzel.appendChild(ergebnis ? ergebnisTabelle(erg, teil) : startTabelle(turnier, teil));
+    if (seiten > 1) wurzel.appendChild(el("div", "seite", "Seite " + (seite + 1) + " von " + seiten));
+  };
+
+  const lade = async () => {
+    if (!id) { zeichne(); return; }
+    daten = await ladeTurnier(id);
+    zeichne();
+  };
+  setInterval(() => { seite += 1; zeichne(); }, 8000);
+  window.addEventListener("resize", zeichne);
+  zeichne();
+  lade().catch(() => {}); // sofort laden, nicht erst nach dem Verbindungsaufbau
+  halteVerbindung(() => lade().catch(() => {}));
+}
+
+// ---- Tablet der Turnierleitung ----
+// Nur nach Kopplung: einmal den Code aus der App eingeben, danach schickt das
+// Gerät die Sitzungskennung im Kopf „Authorization“ (wie die digitale
+// Wertung, Ablage ebenso in localStorage). Ansicht, Reiter und Runde stehen im
+// Adressanker (#t=…&r=…&n=…), nie eine Kennung. Reine Anzeige.
+const LEITUNG = {
+  sitzungSchluessel: "tz-leitung-sitzung",
+  geraetSchluessel: "tz-leitung-geraet",
+  flaecheSchluessel: "tz-leitung-flaeche",
+  markenSchluessel: "tz-leitung-marken",
+  reiter: [["starter", "Starter"], ["auslosung", "Auslosung"], ["zwischenstand", "Zwischenstand"],
+           ["wertung", "Wertung"], ["ergebnis", "Ergebnis"], ["vorstellung", "Vorstellung"]],
+};
+
+function lsLies(k, vorgabe) { try { const v = localStorage.getItem(k); return v === null ? vorgabe : JSON.parse(v); } catch (e) { return vorgabe; } }
+function lsSchreib(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* voll oder gesperrt */ } }
+function lsWeg(k) { try { localStorage.removeItem(k); } catch (e) { /* egal */ } }
+
+// Abstreichen: Markierungen nur im Gerät, je Turnier/Runde/Reiter, Verfall nach 24 h.
+const marken = {
+  alle() {
+    const m = lsLies(LEITUNG.markenSchluessel, {});
+    const grenze = Date.now() - 24 * 3600 * 1000;
+    let geaendert = false;
+    Object.keys(m).forEach((k) => { if (!m[k] || m[k].zeit < grenze) { delete m[k]; geaendert = true; } });
+    if (geaendert) lsSchreib(LEITUNG.markenSchluessel, m);
+    return m;
+  },
+  liste(bereich) { const e = marken.alle()[bereich]; return e ? e.liste : []; },
+  umschalten(bereich, id) {
+    const m = marken.alle();
+    const e = m[bereich] || { zeit: Date.now(), liste: [] };
+    const i = e.liste.indexOf(id);
+    if (i >= 0) e.liste.splice(i, 1); else e.liste.push(id);
+    e.zeit = Date.now();
+    m[bereich] = e;
+    lsSchreib(LEITUNG.markenSchluessel, m);
+    return i < 0;
+  },
+  loeschen(bereich) { const m = marken.alle(); delete m[bereich]; lsSchreib(LEITUNG.markenSchluessel, m); },
+};
+
+function seiteTablet() {
+  const wurzel = document.getElementById("wurzel");
+  let sitzung = lsLies(LEITUNG.sitzungSchluessel, null);
+  let geraet = lsLies(LEITUNG.geraetSchluessel, null);
+  if (!geraet) { geraet = "Tablet " + Math.floor(Math.random() * 9000 + 1000); lsSchreib(LEITUNG.geraetSchluessel, geraet); }
+
+  const anker = () => {
+    const p = new URLSearchParams(location.hash.slice(1));
+    return { ansicht: p.get("a") || "start", turnier: p.get("t"), reiter: p.get("r") || "starter", runde: p.get("n") };
+  };
+  const setzeAnker = (z) => {
+    const p = new URLSearchParams();
+    if (z.ansicht && z.ansicht !== "start") p.set("a", z.ansicht);
+    if (z.turnier) p.set("t", z.turnier);
+    if (z.reiter && z.ansicht === "turnier") p.set("r", z.reiter);
+    if (z.runde !== null && z.runde !== undefined && z.runde !== "" && z.ansicht === "turnier") p.set("n", z.runde);
+    history.replaceState(null, "", location.pathname + (p.toString() ? "#" + p.toString() : ""));
+  };
+
+  const ohneSitzung = () => {
+    sitzung = null;
+    lsWeg(LEITUNG.sitzungSchluessel);
+    zeigeKopplung();
+  };
+
+  const api = async (pfad) => {
+    const antwort = await fetch(pfad, { cache: "no-store", headers: { Authorization: "Bearer " + sitzung } });
+    if (antwort.status === 401) { ohneSitzung(); throw new Error("ohne Sitzung"); }
+    if (!antwort.ok) throw new Error(pfad + ": " + antwort.status);
+    return antwort.json();
+  };
+
+  // ---- Code-Eingabe ----
+  function zeigeKopplung(meldung) {
+    leere(wurzel);
+    const k = el("form", "kopplung");
+    k.appendChild(el("h1", "", "Turnierleitung"));
+    k.appendChild(el("p", "", "Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet der Turnierleitung …“ (auch im Reiter „Digis“)."));
+    const feld = el("input", "codefeld");
+    feld.type = "text"; feld.autocomplete = "off"; feld.autocapitalize = "characters"; feld.spellcheck = false;
+    feld.maxLength = 16; feld.setAttribute("aria-label", "Kopplungscode"); feld.placeholder = "Code";
+    k.appendChild(feld);
+    const knopf = el("button", "knopf haupt", "Koppeln"); knopf.type = "submit";
+    k.appendChild(knopf);
+    const hinweis = el("p", "fehlerhinweis", meldung || "");
+    k.appendChild(hinweis);
+    k.onsubmit = async (e) => {
+      e.preventDefault();
+      knopf.disabled = true;
+      try {
+        const a = await fetch("/api/kopplung/leitung", {
+          method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: feld.value, geraet }),
+        });
+        const d = await a.json().catch(() => ({}));
+        if (a.ok && d.sitzung) {
+          sitzung = d.sitzung;
+          lsSchreib(LEITUNG.sitzungSchluessel, sitzung);
+          feld.value = "";
+          lade();
+          return;
+        }
+        hinweis.textContent = a.status === 429 ? "Zu viele falsche Eingaben. Bitte " + (d.sekunden || 30) + " s warten."
+                                               : "Der Code stimmt nicht.";
+      } catch (err) {
+        hinweis.textContent = "Keine Verbindung zum Turnierrechner.";
+      }
+      knopf.disabled = false;
+    };
+    wurzel.appendChild(k);
+    feld.focus();
+  }
+
+  // ---- Bausteine ----
+  const leiste = (zurueck) => {
+    const l = el("div", "kopfleiste");
+    if (zurueck) {
+      const z = el("button", "knopf", "‹ Turniere"); z.type = "button";
+      z.onclick = () => { setzeAnker({ ansicht: "start" }); lade(); };
+      l.appendChild(z);
+    }
+    const b = el("button", "knopf", "Besetzung"); b.type = "button";
+    b.onclick = () => { setzeAnker({ ansicht: "besetzung" }); lade(); };
+    l.appendChild(b);
+    return l;
+  };
+  const tabelle = (koepfe, zeilen, klasse) => {
+    const t = el("table", klasse || "");
+    const k = el("tr");
+    koepfe.forEach((h) => k.appendChild(el("th", h[1] || "", h[0])));
+    t.appendChild(k);
+    zeilen.forEach((z) => t.appendChild(z));
+    return t;
+  };
+  const zeile = (zellen) => {
+    const r = el("tr");
+    zellen.forEach((c) => r.appendChild(el("td", c[1] || "", c[0])));
+    return r;
+  };
+
+  // ---- Startseite ----
+  const zeigeStart = (u) => {
+    leere(wurzel);
+    wurzel.appendChild(el("h1", "", u.titel || "Turnierleitung"));
+    wurzel.appendChild(leiste(false));
+    if ((u.flaechen || []).length > 1) {
+      const wahl = el("div", "leiste");
+      const gewaehlt = String(lsLies(LEITUNG.flaecheSchluessel, ""));
+      [{ id: "", kuerzel: "Alle Flächen" }].concat(u.flaechen).forEach((f) => {
+        const k = el("button", "knopf" + (String(f.id) === gewaehlt ? " aktiv" : ""), f.id === "" ? f.kuerzel : "Fläche " + (f.kuerzel || f.id));
+        k.type = "button";
+        k.onclick = () => { lsSchreib(LEITUNG.flaecheSchluessel, String(f.id)); lade(); };
+        wahl.appendChild(k);
+      });
+      wurzel.appendChild(wahl);
+    }
+    wurzel.appendChild(el("p", "hinweis", "Turniere am " + (u.tag || "")));
+    if (!(u.turniere || []).length) wurzel.appendChild(el("p", "hinweis", "Keine Turniere an diesem Tag."));
+    const raster = el("div", "kacheln");
+    (u.turniere || []).forEach((t) => {
+      const k = el("button", "turnierkachel"); k.type = "button";
+      k.appendChild(el("div", "titel", t.titel));
+      k.appendChild(el("div", "zeit", [t.uhrzeit ? t.uhrzeit + " Uhr" : "", t.flaeche ? "Fläche " + t.flaeche : ""].filter(Boolean).join(" · ")));
+      k.appendChild(el("div", "zustand status-" + statusklasse(t.zustand),
+                       t.zustand + (t.runde ? " · " + t.runde : "")));
+      k.appendChild(el("div", "hinweis", t.starter + " Starter, " + t.anwesend + " anwesend"));
+      k.onclick = () => { setzeAnker({ ansicht: "turnier", turnier: String(t.id), reiter: "starter" }); lade(); };
+      raster.appendChild(k);
+    });
+    wurzel.appendChild(raster);
+  };
+
+  // ---- Besetzung ----
+  const zeigeBesetzung = (b) => {
+    leere(wurzel);
+    wurzel.appendChild(el("h1", "", "Besetzung"));
+    wurzel.appendChild(leiste(true));
+    const liste = [];
+    if (b.veranstalter) liste.push(zeile([["Veranstalter"], [b.veranstalter]]));
+    if (b.ausrichter) liste.push(zeile([["Ausrichter"], [b.ausrichter]]));
+    (b.funktionen || []).forEach((f) => f.personen.forEach((p) => liste.push(zeile([[f.aufgabe], [p.name + (p.verein ? " (" + p.verein + ")" : "")]]))));
+    if (liste.length) wurzel.appendChild(tabelle([["Aufgabe"], ["Name"]], liste));
+    (b.turniere || []).forEach((t) => {
+      wurzel.appendChild(el("h2", "", t.titel));
+      const z = (t.rollen || []).map((r) => zeile([[r.aufgabe], [r.name]]));
+      (t.wertungsgericht || []).forEach((w) => z.push(zeile([["Wertungsrichter " + w.kennung], [w.name + (w.verein ? " (" + w.verein + ")" : "")]])));
+      wurzel.appendChild(tabelle([["Aufgabe"], ["Name"]], z));
+    });
+  };
+
+  // ---- Turnier ----
+  const abstreichbar = (knoten, bereich, id) => {
+    knoten.classList.add("abstreichbar");
+    if (marken.liste(bereich).indexOf(id) >= 0) knoten.classList.add("erledigt");
+    knoten.onclick = () => knoten.classList.toggle("erledigt", marken.umschalten(bereich, id));
+  };
+  const loeschKnopf = (bereich) => {
+    const k = el("button", "knopf leise", "Alle Markierungen dieser Runde löschen"); k.type = "button";
+    k.onclick = () => {
+      if (!confirm("Alle Markierungen dieser Runde auf diesem Gerät löschen?")) return;
+      marken.loeschen(bereich);
+      document.querySelectorAll(".erledigt").forEach((n) => n.classList.remove("erledigt"));
+    };
+    return k;
+  };
+  const grund = (d) => { if (d.grund) { wurzel.appendChild(el("p", "hinweis gross", d.grund)); return true; } return false; };
+
+  const teilStarter = (d) => {
+    wurzel.appendChild(el("p", "hinweis", d.gemeldet + " gemeldet, " + d.anwesend + " anwesend"));
+    wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Verein"], ["Anwesenheit"]],
+      (d.zeilen || []).map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.verein], [s.anwesenheit, "anw " + s.anwesenheit.replace(/ /g, "-")]]))));
+  };
+  const teilVorstellung = (d, z) => {
+    const bereich = z.turnier + "|vorstellung";
+    wurzel.appendChild(el("p", "hinweis", "Reihenfolge: " + d.grundlage + ", nach Startnummer. Antippen = vorgestellt."));
+    const liste = el("div", "vorstellung");
+    (d.zeilen || []).forEach((s) => {
+      const k = el("div", "vorstellungszeile");
+      k.appendChild(el("div", "nummer", s.startnummer));
+      const text = el("div", "namen");
+      if (s.teamname) text.appendChild(el("div", "name", s.teamname));
+      if (s.partner) text.appendChild(el("div", s.teamname ? "unter" : "name", s.partner + (s.partnerin ? " und " + s.partnerin : "")));
+      text.appendChild(el("div", "unter", s.verein || ""));
+      k.appendChild(text);
+      abstreichbar(k, bereich, String(s.startnummer));
+      liste.appendChild(k);
+    });
+    wurzel.appendChild(liste);
+    wurzel.appendChild(loeschKnopf(bereich));
+  };
+  const teilAuslosung = (d, z) => {
+    if (grund(d)) return;
+    if (d.passt === false) wurzel.appendChild(el("p", "fehlerhinweis", "Die Auslosung passt nicht mehr zum Starterfeld der Runde."));
+    const bereich = z.turnier + "|" + d.runde + "|auslosung";
+    wurzel.appendChild(el("p", "hinweis", "Antippen = Gruppe aufgerufen."));
+    (d.taenze || []).forEach((tanz, ti) => {
+      wurzel.appendChild(el("h2", "", tanz.tanz));
+      const reihe = el("div", "gruppen");
+      tanz.gruppen.forEach((g, gi) => {
+        const k = el("div", "gruppe");
+        k.appendChild(el("div", "gruppenname", "Gruppe " + (gi + 1)));
+        const n = el("div", "nummern");
+        g.forEach((nr) => n.appendChild(el("span", "", nr)));
+        k.appendChild(n);
+        abstreichbar(k, bereich, ti + "-" + gi);
+        reihe.appendChild(k);
+      });
+      wurzel.appendChild(reihe);
+    });
+    wurzel.appendChild(loeschKnopf(bereich));
+  };
+  const teilZwischenstand = (d) => {
+    if (d.rundenname) wurzel.appendChild(el("h2", "", d.rundenname));
+    if (grund(d)) return;
+    if (d.hinweis) wurzel.appendChild(el("p", "hinweis gross", d.hinweis));
+    if (d.kreuzsummen) {
+      wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Kreuze", "zahl"]],
+        d.kreuzsummen.map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.kreuze, "zahl"]]))));
+      return;
+    }
+    wurzel.appendChild(el("h2", "", "Qualifiziert für die " + d.naechste + " (" + d.qualifiziert.length + ")"));
+    wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Kreuze", "zahl"]],
+      d.qualifiziert.map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.kreuze === undefined ? "" : s.kreuze, "zahl"]]))));
+    wurzel.appendChild(el("h2", "", "Ausgeschieden (" + d.ausgeschieden.length + ")"));
+    wurzel.appendChild(tabelle([["Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein"], ["Kreuze", "zahl"]],
+      d.ausgeschieden.map((s) => zeile([[s.platz, "zahl"], [s.startnummer, "zahl"], [s.name], [s.verein], [s.kreuze === undefined ? "–" : s.kreuze, "zahl"]]))));
+    if (d.aufstieg) wurzel.appendChild(el("p", "hinweis", d.aufstieg));
+  };
+  const teilWertung = (d) => {
+    if (d.rundenname) wurzel.appendChild(el("h2", "", d.rundenname + (d.art === "absolut" ? " – absolute Wertung" : "")));
+    if (grund(d)) return;
+    const huelle = el("div", "breit");
+    const t = el("table", "wertung");
+    const k1 = el("tr"), k2 = el("tr");
+    const fest = (tag, text, klasse) => el(tag, "fest " + (klasse || ""), text);
+    k1.appendChild(fest("th", "", "zahl")); k2.appendChild(fest("th", "Nr.", "zahl"));
+    const wr = d.wertungsrichter || [];
+    if (d.art === "absolut") {
+      d.taenze.forEach((tanz) => { k1.appendChild(el("th", "zahl", "")); k2.appendChild(el("th", "zahl", tanz)); });
+      ["Punkte", "Platz"].forEach((h) => { k1.appendChild(el("th", "", "")); k2.appendChild(el("th", "zahl", h)); });
+    } else {
+      d.taenze.forEach((tanz) => {
+        const spalten = (d.nurSumme ? 0 : wr.length) + (d.art === "endrunde" ? 1 : 0);
+        if (!spalten) return;
+        const h = el("th", "tanz", tanz); h.colSpan = spalten; k1.appendChild(h);
+        if (!d.nurSumme) wr.forEach((w) => k2.appendChild(el("th", "zahl", w)));
+        if (d.art === "endrunde") k2.appendChild(el("th", "zahl tp", "Pl."));
+      });
+      const schluss = d.art === "endrunde" ? ["Summe", "Platz"] : ["Σ"];
+      schluss.forEach((h) => { k1.appendChild(el("th", "", "")); k2.appendChild(el("th", "zahl", h)); });
+    }
+    t.appendChild(k1); t.appendChild(k2);
+    (d.zeilen || []).forEach((z) => {
+      const r = el("tr");
+      r.appendChild(fest("td", z.startnummer, "zahl"));
+      if (d.art === "absolut") {
+        (z.tanzpunkte || []).forEach((p) => r.appendChild(el("td", "zahl", p)));
+        r.appendChild(el("td", "zahl", z.punkte)); r.appendChild(el("td", "zahl", z.platz));
+      } else {
+        (z.werte || []).forEach((tanz, ti) => {
+          tanz.forEach((x) => r.appendChild(el("td", "zahl" + (d.art === "kreuze" && x ? " kreuz" : ""), d.art === "kreuze" ? (x ? "×" : "") : x)));
+          if (d.art === "endrunde") r.appendChild(el("td", "zahl tp", z.tanzplaetze[ti]));
+        });
+        r.appendChild(el("td", "zahl", z.summe));
+        if (d.art === "endrunde") r.appendChild(el("td", "zahl platz", z.platz + (z.regel ? " (R" + z.regel + ")" : "")));
+      }
+      t.appendChild(r);
+    });
+    huelle.appendChild(t);
+    wurzel.appendChild(huelle);
+    if (d.skating) wurzel.appendChild(el("p", "hinweis", d.skating));
+    (d.hinweise || []).forEach((h) => wurzel.appendChild(el("p", "hinweis", h)));
+    if ((d.zeilen || []).some((z) => z.geteilt)) wurzel.appendChild(el("p", "hinweis", "* geteilter Platz"));
+  };
+  const teilErgebnis = (d) => {
+    if (grund(d)) return;
+    if (!d.abgeschlossen) wurzel.appendChild(el("p", "fehlerhinweis", "Turnier noch nicht abgeschlossen – Ergebnis nicht veröffentlichen."));
+    wurzel.appendChild(tabelle([["Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein"]],
+      (d.zeilen || []).map((s) => zeile([[s.platz, "zahl" + (s.geteilt ? " geteilt" : "")], [s.startnummer, "zahl"], [s.name], [s.verein]]))));
+  };
+
+  const zeigeTurnier = (kopf, teil, z) => {
+    leere(wurzel);
+    wurzel.appendChild(el("h1", "", kopf.titel));
+    wurzel.appendChild(el("p", "statusband status-" + statusklasse(kopf.zustand),
+                          [kopf.uhrzeit ? kopf.uhrzeit + " Uhr" : "", kopf.flaeche ? "Fläche " + kopf.flaeche : "",
+                           kopf.zustand].filter(Boolean).join(" · ")));
+    wurzel.appendChild(leiste(true));
+    const reiter = el("div", "reiter");
+    LEITUNG.reiter.forEach(([id, text]) => {
+      const info = (kopf.reiter || {})[id] || { daten: false };
+      const k = el("button", "reiterknopf" + (id === z.reiter ? " aktiv" : "") + (info.daten ? "" : " leer"));
+      k.type = "button";
+      k.appendChild(el("span", "", text));
+      if (!info.daten && info.grund) k.appendChild(el("small", "", info.grund));
+      k.onclick = () => { setzeAnker(Object.assign({}, z, { reiter: id })); window.scrollTo(0, 0); lade(); };
+      reiter.appendChild(k);
+    });
+    wurzel.appendChild(reiter);
+    if (["auslosung", "zwischenstand", "wertung"].indexOf(z.reiter) >= 0 && (kopf.runden || []).length) {
+      const wahl = el("div", "leiste rundenwahl");
+      kopf.runden.forEach((r) => {
+        const k = el("button", "knopf" + (String(r.index) === String(teil.runde) ? " aktiv" : ""), r.name + (r.laufend ? " •" : ""));
+        k.type = "button";
+        k.onclick = () => { setzeAnker(Object.assign({}, z, { runde: String(r.index) })); lade(); };
+        wahl.appendChild(k);
+      });
+      wurzel.appendChild(wahl);
+      const aktuell = kopf.runden.find((r) => String(r.index) === String(teil.runde));
+      if (aktuell && z.reiter !== "zwischenstand") wurzel.appendChild(el("p", "hinweis", "Stand: " + aktuell.stand));
+    }
+    const zeichner = { starter: teilStarter, vorstellung: teilVorstellung, auslosung: teilAuslosung,
+                       zwischenstand: teilZwischenstand, wertung: teilWertung, ergebnis: teilErgebnis }[z.reiter] || teilStarter;
+    zeichner(teil, z);
+  };
+
+  // Lädt die aktuelle Ansicht; Reiter, Runde und Scrollposition bleiben erhalten.
+  let laedt = false, nochmal = false;
+  async function lade() {
+    if (!sitzung) { zeigeKopplung(); return; }
+    if (laedt) { nochmal = true; return; }
+    laedt = true;
+    const y = window.scrollY;
+    const breit = document.querySelector(".breit");
+    const x = breit ? breit.scrollLeft : 0;
+    try {
+      const z = anker();
+      if (z.ansicht === "turnier" && z.turnier) {
+        const id = encodeURIComponent(z.turnier);
+        const runde = z.runde !== null ? "?runde=" + encodeURIComponent(z.runde) : "";
+        const [kopf, teil] = await Promise.all([api("/api/leitung/turnier/" + id),
+          api("/api/leitung/turnier/" + id + "/" + encodeURIComponent(z.reiter) + runde)]);
+        zeigeTurnier(kopf, teil, z);
+      } else if (z.ansicht === "besetzung") {
+        zeigeBesetzung(await api("/api/leitung/besetzung"));
+      } else {
+        const f = lsLies(LEITUNG.flaecheSchluessel, "");
+        zeigeStart(await api("/api/leitung/uebersicht" + (f ? "?flaeche=" + encodeURIComponent(f) : "")));
+      }
+      window.scrollTo(0, y);
+      const neu = document.querySelector(".breit");
+      if (neu) neu.scrollLeft = x;
+    } catch (e) {
+      // Verbindungsverlust: letzter Stand bleibt stehen (Statushinweis kommt vom WebSocket).
+    } finally {
+      laedt = false;
+      if (nochmal) { nochmal = false; lade(); }
+    }
+  }
+
+  lade();
+  halteVerbindung(() => { if (sitzung) lade(); });
+}
+
+const seitenart = document.body.className;
+if (seitenart === "seite-monitor") seiteMonitor();
+else if (seitenart === "seite-tablet") seiteTablet();
+else seiteUebersicht();

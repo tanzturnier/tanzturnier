@@ -1,0 +1,87 @@
+// Prüfliste „Turnier abschlussfähig" für ein Einzelturnier mit Papierwertung
+// ohne ESV-Übertragung. Reine Funktion: aus einfachen Ja/Nein- und
+// Zählangaben, die die Oberfläche aus dem Turnier zusammenträgt, eine Liste
+// offener Punkte mit TSO-Fundstelle. Leer = abschlussfähig.
+#pragma once
+
+#include "kern/regelwerk.h"
+
+#include <string>
+#include <vector>
+
+namespace tz {
+
+struct Rundenstand {
+    std::string bezeichnung;              // z. B. "Vorrunde", "Endrunde"
+    bool endrunde = false;
+    bool wertungenVollstaendig = false;   // alle Felder eingegeben
+    // Blockierende Eingabefehler, z. B. aus pruefeEndrunde. Abweichende Kreuzzahl
+    // (pruefeKreuzzahl) gehört nicht hierher: die Papierwertung gilt wie abgegeben
+    // (offene Frage F11).
+    std::vector<std::string> pruefhinweise;
+    bool naechsteRundeFestgelegt = true;  // nur Kreuzrunden (D 4.5)
+    bool qualifizierteBekanntgegeben = true; // C 16.2.1 / D 4.5.4 (nur Kreuzrunden)
+    bool ausgeschiedeneAusgehaengt = true;   // C 16.2.2 (nach jeder Runde)
+};
+
+struct Abschlusslage {
+    const Regelwerk *regeln = nullptr; // Regelwerk des Turniers (Fundstellen); nullptr = ohne Fundstellen
+    std::vector<Rundenstand> runden;
+    // Turnierleitung (D 2.1) und Wertungsgericht (D 8)
+    bool turnierleiterBenannt = false;
+    bool beisitzerBenannt = false;
+    int wertungsgerichtFehler = 0;        // Fehler aus pruefeWertungsgericht
+    // Sonderfälle
+    int stichrundenOffen = 0;             // F I 6.5.6.1
+    int stichrundenWeiterGeteilt = 0;     // 6.5.6.3 – Entscheidung offen
+    int ausfaelleUnvollstaendig = 0;      // pruefeAusfall nicht leer
+    int disqualifikationenOhneBegruendung = 0; // C 19.2
+    // Unterlagen
+    bool turnierberichtErstellt = false;  // C 16.3.2
+    int berichtspflichtigeVorfaelleOhneVermerk = 0; // C 16.3.2, C 19.2, C 12.5, D 11.8
+    bool entscheidungenBegruendet = true; // C 16.3.2: Entscheidungen des Turnierleiters mit Begründung
+    bool ergebnislisteErstellt = false;
+    bool aufstiegBerechnet = false;       // F I 7.1 (nur Turniere I. Ordnung relevant)
+    bool ersterOrdnung = true;
+    // D 7.2: Unterschriften nur bei papierhafter Durchführung. Im Normalfall werden
+    // die Unterlagen in die ESV hochgeladen und dort von Turnierleiter und Beisitzer
+    // digital signiert; dann ist die Unterschrift kein offener Punkt.
+    bool papierhaft = false;
+    bool unterschriftenTurnierleitung = false; // nur bei papierhaft geprüft
+    // Ergebnis geht per ESV-Datei an den Verband (DTV); dort signieren TL und
+    // Beisitzer digital. Nicht bei WDSF-Turnieren und nicht bei papierhafter Durchführung.
+    bool esvNoetig = false;
+    bool esvErstellt = false;
+    bool wertungszettelZurEinsendung = false;  // C 16.6.1 (Einsendung binnen 3 Tagen)
+    bool datensicherung = false;          // keine TSO-Pflicht, Betriebsanforderung
+};
+
+// Was die Oberfläche zu einem offenen Punkt direkt anbieten kann. `Keine`:
+// nur über die Ursache (Daten korrigieren) oder „Trotzdem abschließen“ mit
+// Begründung zu erledigen.
+enum class Abschlussaktion {
+    Keine,
+    Ergebnisliste,   // Ergebnisliste in der Vorschau erzeugen
+    Turnierbericht,  // Turnierbericht in der Vorschau erzeugen
+    Unterschriften,  // außerhalb erledigt: als unterschrieben vermerken (nur papierhaft)
+    Wertungszettel,  // außerhalb erledigt: als bereitgelegt vermerken
+    Wertungsgericht, // zur Zuteilung der Wertungsrichter (Fehler im Wertungsgericht)
+    EsvDatei,        // ESV-Ergebnisdatei speichern (Dialog)
+};
+
+struct Abschlusspunkt {
+    std::string text;
+    Abschlussaktion aktion = Abschlussaktion::Keine;
+    // Fehler oder Regelverstoß (Wertungsgericht, Eingabefehler, keine Endrunde):
+    // Hindernisart Blockiert. Sonst normale Restarbeit (Unterlagen, Bereitlegen): Wartet.
+    bool fehler = false;
+};
+
+// Offene Punkte, je ein Satz mit Fundstelle und passender Aktion. Leer = abschlussfähig.
+std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &lage);
+// Nur die Sätze von offeneAbschlusspunkte.
+std::vector<std::string> offenePunkteZumAbschluss(const Abschlusslage &lage);
+// Bereits erledigte Punkte als positive Sätze (für die Anzeige unter den offenen).
+std::vector<std::string> erledigteAbschlusspunkte(const Abschlusslage &lage);
+
+} // namespace tz

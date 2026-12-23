@@ -1,0 +1,35 @@
+#pragma once
+#include "seiten.h"
+
+class QCheckBox;
+class QComboBox;
+class QTimer;
+
+namespace tz {
+// Dialog „Tablet der Turnierleitung“ (Kopplungscode, gekoppelte Geräte) öffnen;
+// nicht modal, schließt sich selbst. Aufruf aus dem Reiter „Digis“ und aus der
+// Ecke des Turnierfensters (B6).
+void zeigeTabletDialog(Webserver &server, QWidget *eltern);
+
+class DigiSeite : public Seite {
+    Q_OBJECT
+public:
+    DigiSeite(Kontext &k, int id);
+    void zeige(int turnier) override;
+signals:
+    void zumAblauf();
+private:
+    void aktualisiere();
+    void pruefeAutomatischeWeiterleitung();
+    void hideEvent(QHideEvent *e) override;
+    int m_id;
+    QLabel *m_titel, *m_qr, *m_hinweis;
+    QTableWidget *m_liste, *m_vorschau;
+    QLabel *m_stand;
+    QComboBox *m_adresse;
+    QCheckBox *m_pins;
+    QCheckBox *m_autoWeiter;
+    QPushButton *m_frei, *m_sperren, *m_korrektur;
+    QTimer *m_takt;
+};
+}

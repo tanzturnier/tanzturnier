@@ -1,0 +1,56 @@
+add_library(server STATIC webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
+    leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
+    digidienst.h digidienst.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp
+    qr/qrcode.h qr/qrcode.cpp)
+target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(server PUBLIC kern daten Qt6::Core Qt6::Network Qt6::HttpServer Qt6::WebSockets)
+
+# Weboberfläche für Tablets und Monitore, vollständig eingebettet (offline).
+qt_add_resources(server web
+    PREFIX "/web"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/web"
+    FILES web/index.html web/monitor.html web/tablet.html web/app.css web/app.js
+          web/digi/digi.html web/digi/digi.css web/digi/digi.js
+          web/digi/verwaltung.html web/digi/verwaltung.js)
+
+if(BUILD_TESTING)
+    add_executable(tst_server tst_server.cpp)
+    target_link_libraries(tst_server PRIVATE server Qt6::Test Qt6::Network Qt6::WebSockets)
+    add_test(NAME tst_server COMMAND tst_server)
+
+    # Saalmonitor (Rotation): Bildschirmfolge und /api/monitor.
+    add_executable(tst_monitor tst_monitor.cpp)
+    target_link_libraries(tst_monitor PRIVATE server Qt6::Test Qt6::Network)
+    add_test(NAME tst_monitor COMMAND tst_monitor)
+
+    # Tablet der Turnierleitung: Zugriffsschutz und Leitungsdaten.
+    add_executable(tst_leitung tst_leitung.cpp)
+    target_link_libraries(tst_leitung PRIVATE server Qt6::Test Qt6::Network)
+    add_test(NAME tst_leitung COMMAND tst_leitung)
+
+    add_executable(tst_qrcode qr/tst_qrcode.cpp)
+    target_link_libraries(tst_qrcode PRIVATE server Qt6::Test)
+    add_test(NAME tst_qrcode COMMAND tst_qrcode)
+
+    add_executable(tst_digi tst_digi.cpp)
+    target_link_libraries(tst_digi PRIVATE server Qt6::Test Qt6::Network Qt6::WebSockets)
+    add_test(NAME tst_digi COMMAND tst_digi)
+
+    add_executable(tst_digiajs tst_digiajs.cpp)
+    target_link_libraries(tst_digiajs PRIVATE server Qt6::Test Qt6::Network)
+    add_test(NAME tst_digiajs COMMAND tst_digiajs)
+
+    # Dauerhafte Digi-Ablage, Neustart-Rundgang und Protokollkette (R4, R17).
+    add_executable(tst_digiablage tst_digiablage.cpp)
+    target_link_libraries(tst_digiablage PRIVATE server Qt6::Test)
+    add_test(NAME tst_digiablage COMMAND tst_digiablage)
+
+    # Kleiner Testserver mit erfundener Veranstaltung für Browser-Prüfungen
+    # (Bildschirmfotos); wird nicht installiert.
+    add_executable(digi_testserver digi_testserver.cpp)
+    target_link_libraries(digi_testserver PRIVATE server)
+
+    # Testserver mit erfundener Veranstaltung für Bildschirmfotos des Saalmonitors.
+    add_executable(monitor_testserver monitor_testserver.cpp)
+    target_link_libraries(monitor_testserver PRIVATE server)
+endif()

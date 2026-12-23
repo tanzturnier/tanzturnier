@@ -1,0 +1,629 @@
+// Selbsttest-Schritt Mehrplatz Stufe 2a: Kennungsvergabe, Hauptrechner
+// (Hauptfenster des Selbsttests) stellt bereit, ein zweites Hauptfenster im
+// selben Prozess findet die Veranstaltung, koppelt, zeigt sie nur lesend und
+// bekommt Änderungen. Ankündigungen über das In-Speicher-Netz, Verbindung
+// über TLS auf localhost mit Port 0 (keine festen Ports, stört keine offene
+// App). Dialoge über die Ersatzfunktionen von NetzAnbindung.
+#include "auswahl.h"
+#include "hauptfenster.h"
+#include "kern/stammdaten.h"
+#include "netzdialoge.h"
+#include "ordner.h"
+#include "seiten.h"
+#include "server/qr/qrcode.h"
+
+#include "daten/speicher.h"
+#include "kern/startgeld.h"
+#include "checkin.h"
+#include "pruefliste.h"
+
+#include <QApplication>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QJsonDocument>
+#include <QDir>
+#include <QTextBrowser>
+#include <QDialog>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QLineEdit>
+#include <QTemporaryDir>
+#include <QToolButton>
+
+#include <functional>
+
+namespace tz {
+
+namespace {
+
+bool warteBis(const std::function<bool()> &bedingung, int ms)
+{
+    QElapsedTimer t;
+    t.start();
+    while (!bedingung()) {
+        if (t.elapsed() > ms)
+            return false;
+        QApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+    return true;
+}
+
+netz::Zeiten kurz()
+{
+    netz::Zeiten z;
+    z.ankuendigungMs = 100;
+    z.hauptrechnerVerlorenMs = 600;
+    z.herzschlagMs = 100;
+    z.gelbAbMs = 300;
+    z.rotAbMs = 800;
+    z.wiederverbindenMs = 100;
+    return z;
+}
+
+Netzbetrieb *testbetrieb(const QString &ordner, const QString &name, netz::Speichernetz &netz, QObject *eltern)
+{
+    Netzeinstellungen e = Netzeinstellungen::laden(ordner);
+    e.rechnerName = name;
+    e.dienstPort = 0;
+    auto *b = new Netzbetrieb(e, eltern);
+    b->setzeKanal(netz.neuerKanal(b));
+    b->setzeDienstAdresse(QHostAddress::LocalHost);
+    b->setzeZeiten(kurz());
+    b->setzeFluechtig(true);
+    return b;
+}
+
+} // namespace
+
+void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe)
+{
+    qInfo("Mehrplatz Stufe 2a (Finden und Verbinden, Arbeitsplatz nur Ansicht)");
+    QTemporaryDir dir;
+
+    // Kennung: Neu, Duplizieren (neue Kennung), alte Datei bekommt beim Speichern eine.
+    const QString neu = ordner::neu(dir.path(), QStringLiteral("Netzprobe"), QStringLiteral("2027-05-01"),
+                                    QStringLiteral("Musterstadt"));
+    Veranstaltung a, b;
+    pruefe(!neu.isEmpty() && lade(neu, a) && !a.kennung.empty(), QStringLiteral("Neue Veranstaltung hat eine Kennung"));
+    const QString kopie = ordner::dupliziere(neu);
+    pruefe(!kopie.isEmpty() && lade(kopie, b) && !b.kennung.empty() && b.kennung != a.kennung,
+           QStringLiteral("Duplizieren vergibt eine neue Kennung"));
+    QJsonObject alt = nachJson(a);
+    alt.remove(QStringLiteral("kennung"));
+    const QString altPfad = dir.filePath(QStringLiteral("alt.json"));
+    {
+        QFile d(altPfad);
+        const bool offen = d.open(QIODevice::WriteOnly);
+        pruefe(offen && d.write(QJsonDocument(alt).toJson()) > 0, QStringLiteral("Alte Datei ohne Kennung geschrieben"));
+    }
+    pruefe(f.oeffneVeranstaltungsdatei(altPfad) && f.veranstaltung().kennung.empty(),
+           QStringLiteral("Alte Datei ohne Kennung geöffnet"));
+    Veranstaltung gespeichert;
+    pruefe(f.speichereJetzt() && !f.veranstaltung().kennung.empty() && lade(altPfad, gespeichert)
+               && gespeichert.kennung == f.veranstaltung().kennung,
+           QStringLiteral("Alte Datei bekommt beim ersten Speichern eine Kennung"));
+    {
+        Veranstaltung v = f.veranstaltung();
+        Turnier t;
+        t.id = 1;
+        t.titel = "Probeturnier";
+        t.startgeld = 1250; // Startgeld: Kassieren am Arbeitsplatz prüfen
+        Starter st;
+        st.partner = {"Max", "Muster", {}, {}};
+        st.partnerin = {"Erika", "Beispiel", {}, {}};
+        st.id = 1;
+        v.starter.push_back(st);
+        Meldung m;
+        m.starterId = 1;
+        m.startnummer = 1;
+        t.meldungen.push_back(m);
+        v.turniere.push_back(t);
+        f.setzeVeranstaltung(v);
+        f.speichereJetzt();
+    }
+
+    // Hauptrechner = Selbsttest-Fenster, Arbeitsplatz = zweites Fenster.
+    netz::Speichernetz netz;
+    NetzAnbindung *hrNetz = f.netz();
+    Netzbetrieb *hr = testbetrieb(dir.filePath(QStringLiteral("hr")), QStringLiteral("Hauptrechner-Test"), netz, hrNetz);
+    hrNetz->setzeBetrieb(hr);
+    QStringList hinweise;
+    hrNetz->hinweis = [&hinweise](const QString &t, const QString &x) { hinweise << t + QStringLiteral(": ") + x; };
+    hrNetz->rueckfrage = [](const QString &, const QString &) { return true; };
+    // Von selbst: gespeicherte, offene Veranstaltung wird ohne Menü bereitgestellt.
+    hr->setzeAutomatikWarteMs(300);
+    hrNetz->setzeAutomatik(true);
+    pruefe(warteBis([&] { return hr->modus() == Netzbetrieb::Modus::Hauptrechner; }, 5000) && !hr->codeVerlangt(),
+           QStringLiteral("Gespeicherte Veranstaltung von selbst bereitgestellt, ohne Kopplungscode"));
+    pruefe(hrNetz->statusAnzeige()->isVisibleTo(&f) && hrNetz->statusAnzeige()->text().contains(QStringLiteral("Hauptrechner")),
+           QStringLiteral("Ampel in der Statusleiste: %1").arg(hrNetz->statusAnzeige()->text()));
+
+    hrNetz->bereitstellenDialog();
+    QDialog *bereit = hrNetz->offenerBereitstellungsdialog();
+    QLabel *codeLabel = bereit ? bereit->findChild<QLabel *>(QStringLiteral("kopplungscode")) : nullptr;
+    pruefe(bereit && codeLabel && !codeLabel->isVisibleTo(bereit),
+           QStringLiteral("Bereitstellungsfenster ohne Kopplungscode"));
+    pruefe(qr::erzeuge(hr->verbindungstext().toUtf8()).gueltig(),
+           QStringLiteral("QR-Code des Verbindungstexts erzeugbar (%1 Byte)").arg(hr->verbindungstext().size()));
+    if (bereit)
+        bereit->close();
+    hrNetz->statusDialog();
+
+    Hauptfenster ap;
+    ap.setzeVeranstaltungsordner(dir.path(), false);
+    ap.show();
+    NetzAnbindung *apNetz = ap.netz();
+    Netzbetrieb *apb = testbetrieb(dir.filePath(QStringLiteral("ap")), QStringLiteral("Arbeitsplatz-Test"), netz, apNetz);
+    apNetz->setzeBetrieb(apb);
+    int fingerabdruckFragen = 0;
+    apNetz->rueckfrage = [&fingerabdruckFragen](const QString &titel, const QString &) {
+        fingerabdruckFragen += titel.contains(QStringLiteral("Fingerabdruck")) ? 1 : 0;
+        return true;
+    };
+    int codeFragen = 0;
+    apNetz->eingabe = [&codeFragen](const QString &, const QString &) {
+        ++codeFragen;
+        return QString();
+    };
+    apNetz->hinweis = [&hinweise](const QString &t, const QString &x) { hinweise << t + QStringLiteral(": ") + x; };
+    apb->starte();
+    const QString kennung = QString::fromStdString(f.veranstaltung().kennung);
+    apNetz->suchenDialog();
+    QDialog *suche = apNetz->offenerSuchdialog();
+    pruefe(suche && warteBis([&] {
+               auto *t = suche->findChild<QTableWidget *>();
+               return t && t->rowCount() >= 1;
+           }, 5000),
+           QStringLiteral("Suchdialog listet die Veranstaltung live"));
+    std::optional<Netzziel> ziel;
+    pruefe(warteBis([&] {
+               for (const Netzziel &z : apb->gefunden())
+                   if (z.kennung == kennung)
+                       ziel = z;
+               return ziel.has_value();
+           }, 5000),
+           QStringLiteral("Arbeitsplatz findet die Veranstaltung in der Liste"));
+    if (!ziel)
+        return;
+    if (suche)
+        suche->close();
+    // Startauswahl: Netzsuche von selbst, Eintrag „Im Netz“ neben den lokalen.
+    ap.zeigeAuswahl(); // wie nach dem Programmstart
+    apNetz->setzeAutomatik(false); // eigene Bereitstellung aus, Netzsuche bleibt aktiv
+    AuswahlSeite *start = ap.auswahlSeite();
+    apNetz->setzeNetzsuche(true);
+    const QString schluessel = kennung + QLatin1Char('|') + ziel->hauptrechner;
+    pruefe(warteBis([&] {
+               for (const AuswahlNetzeintrag &e : start->netzeintraege())
+                   if (e.schluessel == schluessel)
+                       return true;
+               return false;
+           }, 5000),
+           QStringLiteral("Startauswahl zeigt die Veranstaltung im Netz (%1 Einträge, Auswahl %2, gefunden %3)")
+               .arg(start->netzeintraege().size()).arg(ap.zeigtAuswahl()).arg(apb->gefunden().size()));
+    {
+        // Gleiche Kennung lokal (Datei im selben Ordner): Hinweis „läuft auf …“.
+        start->markiere(altPfad);
+        const int z = start->tabelle()->currentRow();
+        const QString ort = z >= 0 && start->tabelle()->item(z, 2) ? start->tabelle()->item(z, 2)->text() : QString();
+        pruefe(ort.contains(QStringLiteral("läuft auf")), QStringLiteral("Lokaler Eintrag derselben Veranstaltung: %1").arg(ort));
+    }
+    start->markiereNetz(schluessel);
+    pruefe(start->gewaehlterNetzschluessel() == schluessel && start->knopfOeffnen()->isEnabled()
+               && !start->knopfDuplizieren()->isEnabled() && !start->knopfLoeschen()->isEnabled(),
+           QStringLiteral("Netzeintrag: Öffnen möglich, Duplizieren und Papierkorb gesperrt"));
+    start->oeffnenGewaehlt(); // wie Doppelklick/Enter
+    pruefe(apb->modus() == Netzbetrieb::Modus::Arbeitsplatz && fingerabdruckFragen == 0 && codeFragen == 0,
+           QStringLiteral("Öffnen aus der Startauswahl verbindet ohne Rückfrage und ohne Kopplungscode"));
+    pruefe(warteBis([&] { return ap.nurAnsicht() && ap.veranstaltung().kennung == f.veranstaltung().kennung; }, 8000),
+           QStringLiteral("Arbeitsplatz zeigt die Veranstaltung des Hauptrechners"));
+    pruefe(ap.veranstaltung().turniere.size() == 1 && ap.pfad().isEmpty()
+               && ap.windowTitle().contains(QStringLiteral("nur Ansicht")),
+           QStringLiteral("Nur Ansicht, ohne eigene Datei: %1").arg(ap.windowTitle()));
+    pruefe(ap.oeffneTurnierfenster(0) == nullptr, QStringLiteral("Turnierfenster am Arbeitsplatz gesperrt"));
+    // Check-in am Arbeitsplatz: nur Anzeige, Startgeld kassieren (2026-12-20).
+    if (CheckinFenster *c = ap.oeffneCheckin()) {
+        pruefe(c->einstellungenKnopf()->toolTip().contains(QStringLiteral("nur zur Ansicht")),
+               QStringLiteral("Check-in am Arbeitsplatz nur zur Ansicht (Kassieren möglich)"));
+        c->close();
+    } else {
+        pruefe(false, QStringLiteral("Check-in am Arbeitsplatz zum Kassieren öffnet nicht"));
+    }
+    pruefe(warteBis([&] { return hr->arbeitsplatzAnzahl() == 1 && apb->ampel() == netz::Ampelfarbe::Gruen; }, 5000),
+           QStringLiteral("Hauptrechner zählt 1 Arbeitsplatz, Ampel am Arbeitsplatz grün"));
+    // Startgeld am Arbeitsplatz über den Paar-Dialog kassiert: läuft über das
+    // Netz zum Hauptrechner, wird dort gespeichert und kommt mit dem Stand
+    // zurück; bis dahin ist „Bezahlt buchen“ gesperrt (kein Doppelkassieren).
+    if (CheckinFenster *c = ap.oeffneCheckin(); c && !ap.veranstaltung().starter.empty()) {
+        bool gesperrtBisBestaetigt = false, feldLeer = false, freiNachher = false, nurStartgeld = false;
+        QString standNachher;
+        c->setzeDialogErsatz([&](PaarCheckinDialog &d) {
+            StartgeldBereich *g = d.startgeldBereich();
+            nurStartgeld = !g->isHidden() && g->buchenKnopf()->isEnabled();
+            g->betragFeld()->setText(QStringLiteral("12,50"));
+            g->buchenKnopf()->click();
+            gesperrtBisBestaetigt = g->wartet() && !g->buchenKnopf()->isEnabled();
+            feldLeer = g->betragFeld()->text().isEmpty() && ap.veranstaltung().zahlungen.empty();
+            warteBis([&] { return !g->wartet(); }, 5000); // Stand des Hauptrechners kommt zurück
+            freiNachher = !g->wartet() && g->buchenKnopf()->isEnabled();
+            standNachher = g->stand()->text();
+            return false;
+        });
+        c->oeffnePaar(ap.veranstaltung().starter.front().id);
+        pruefe(nurStartgeld, QStringLiteral("Arbeitsplatz: Paar-Dialog zeigt den Startgeld-Bereich zum Kassieren"));
+        pruefe(gesperrtBisBestaetigt && feldLeer,
+               QStringLiteral("Arbeitsplatz: nach „Bezahlt buchen“ gesperrt bis zur Bestätigung, Modell unverändert"));
+        pruefe(f.veranstaltung().zahlungen.size() == 1 && f.veranstaltung().zahlungen.front().betrag == 1250
+                   && f.veranstaltung().zahlungen.front().rechner != "",
+               QStringLiteral("Hauptrechner hat die Buchung übernommen"));
+        Veranstaltung gespeichertHr;
+        pruefe(lade(f.pfad(), gespeichertHr) && gespeichertHr.zahlungen.size() == 1,
+               QStringLiteral("Buchung am Hauptrechner sofort gespeichert"));
+        pruefe(freiNachher && ap.veranstaltung().zahlungen.size() == 1 && standNachher.contains(QStringLiteral("offen 0,00")),
+               QStringLiteral("Arbeitsplatz: Buchung erscheint im offenen Dialog, Buchen wieder frei (%1)").arg(standNachher));
+        c->setzeDialogErsatz({});
+        c->close();
+    } else {
+        pruefe(false, QStringLiteral("Arbeitsplatz: Check-in zum Kassieren nicht prüfbar"));
+    }
+
+    pruefe(warteBis([&] { return apb->istAngeheftet(ziel->hauptrechner); }, 3000),
+           QStringLiteral("Fingerabdruck still angeheftet"));
+
+    // Zweite Kopie derselben Veranstaltung auf einem dritten Rechner: stellt
+    // nicht von selbst bereit, sondern fragt „als Arbeitsplatz verbinden?“.
+    {
+        const QString kopiePfad = dir.filePath(QStringLiteral("kopie.json"));
+        if (!QFile::copy(f.pfad(), kopiePfad))
+            pruefe(false, QStringLiteral("Kopie der Veranstaltungsdatei nicht angelegt"));
+        Hauptfenster dritter;
+        dritter.setzeVeranstaltungsordner(dir.path(), false);
+        NetzAnbindung *dn = dritter.netz();
+        Netzbetrieb *db = testbetrieb(dir.filePath(QStringLiteral("dritter")), QStringLiteral("Kopie-Test"), netz, dn);
+        db->setzeAutomatikWarteMs(800);
+        dn->setzeBetrieb(db);
+        QString frageTitel;
+        dn->rueckfrage = [&frageTitel](const QString &t, const QString &) {
+            frageTitel = t;
+            return false;
+        };
+        dn->hinweis = [&hinweise](const QString &t, const QString &x) { hinweise << t + QStringLiteral(": ") + x; };
+        pruefe(dritter.oeffneVeranstaltungsdatei(kopiePfad), QStringLiteral("Kopie geöffnet"));
+        dn->setzeAutomatik(true);
+        pruefe(warteBis([&] { return !frageTitel.isEmpty(); }, 5000) && frageTitel.contains(QStringLiteral("läuft schon"))
+                   && db->modus() == Netzbetrieb::Modus::Aus && hr->konfliktText().isEmpty(),
+               QStringLiteral("Kopie derselben Veranstaltung stellt nicht von selbst bereit (%1)").arg(frageTitel));
+        QString grund;
+        pruefe(!dn->bereitstellen(&grund) && db->modus() == Netzbetrieb::Modus::Aus && hr->konfliktText().isEmpty()
+                   && grund.contains(QStringLiteral("läuft schon")),
+               QStringLiteral("Auch von Hand keine zweite Bereitstellung der Kopie"));
+        dn->setzeAutomatik(false);
+        dritter.zeigeAuswahl();
+        dn->setzeBetrieb(nullptr);
+        delete db;
+    }
+
+    // Tippen in ein Eingabefeld des Arbeitsplatzes wirkt nicht.
+    ap.zeigeSeite(Seitenart::Veranstaltung);
+    QLineEdit *feld = nullptr;
+    for (QLineEdit *e : ap.veranstaltungSeite()->findChildren<QLineEdit *>())
+        if (e->isVisible() && e->isEnabled()) {
+            feld = e;
+            break;
+        }
+    if (feld) {
+        const QString vorher = feld->text();
+        QKeyEvent druck(QEvent::KeyPress, Qt::Key_X, Qt::NoModifier, QStringLiteral("x"));
+        QApplication::sendEvent(feld, &druck);
+        pruefe(feld->text() == vorher, QStringLiteral("Eingabe am Arbeitsplatz gesperrt"));
+        // Sperrbereiche (2026-12-21): die erste Eingabe fordert die Stammdaten
+        // beim Hauptrechner an; der Hauptrechner sieht den Arbeitsplatz als Inhaber.
+        pruefe(warteBis([&] { return apb->haeltBereich(kSperreVeranstaltung); }, 8000),
+               QStringLiteral("Arbeitsplatz erhält die Stammdaten zum Bearbeiten"));
+        pruefe(warteBis([&] { return hr->bereichBei(kSperreVeranstaltung) == QStringLiteral("Arbeitsplatz-Test"); }, 8000),
+               QStringLiteral("Hauptrechner zeigt den bearbeitenden Arbeitsplatz"));
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        pruefe(f.seitenHinweis() && f.seitenHinweis()->text().contains(QStringLiteral("Arbeitsplatz-Test")),
+               QStringLiteral("Hauptrechner-Seite: Hinweis „wird an Rechner … bearbeitet – nur Ansicht“"));
+        // Mit der Sperre kommt eine Eingabe am Arbeitsplatz beim Hauptrechner an.
+        QLineEdit *apFeld = nullptr;
+        for (QLineEdit *e : ap.veranstaltungSeite()->findChildren<QLineEdit *>())
+            if (e->isVisible() && e->isEnabled() && !e->isReadOnly()) {
+                apFeld = e;
+                break;
+            }
+        if (apFeld) {
+            apFeld->setFocus();
+            apFeld->end(false);
+            apFeld->insert(QStringLiteral(" AP"));
+            emit apFeld->editingFinished();
+            const QString soll = apFeld->text();
+            pruefe(warteBis([&] {
+                       const Veranstaltung &w = f.veranstaltung();
+                       return QString::fromStdString(w.titel) == soll
+                              || QString::fromStdString(w.turnierstaette.name) == soll
+                              || QString::fromStdString(w.turnierstaette.ort) == soll
+                              || QString::fromStdString(w.veranstalter.name) == soll;
+                   }, 8000),
+                   QStringLiteral("Bearbeitung am Arbeitsplatz mit Sperre kommt am Hauptrechner an"));
+        }
+        // Seite verlassen gibt die Sperre zurück.
+        ap.zeigeSeite(Seitenart::Starter);
+        pruefe(warteBis([&] { return hr->bereichBei(kSperreVeranstaltung).isEmpty(); }, 8000),
+               QStringLiteral("Seite verlassen gibt die Stammdaten frei"));
+
+        // Startliste am Arbeitsplatz mit Turniersperre (2026-12-21).
+        const QString tb = netz::turnierSperrbereich(ap.veranstaltung().turniere.front().id);
+        // Turnierliste am Arbeitsplatz: „Turnier löschen …“ am Hauptrechner verweigert (Befund 6).
+        ap.zeigeSeite(Seitenart::Turniere);
+        if (auto *liste = ap.turniereSeite()->findChild<QTableWidget *>()) {
+            QKeyEvent t(QEvent::KeyPress, Qt::Key_F2, Qt::NoModifier);
+            QApplication::sendEvent(liste->viewport(), &t);
+            pruefe(warteBis([&] { return apb->haeltBereich(kSperreTurniere); }, 8000),
+                   QStringLiteral("Arbeitsplatz erhält die Turnierliste"));
+            pruefe(f.turnierlisteHalten().contains(QStringLiteral("Arbeitsplatz-Test")),
+                   QStringLiteral("Hauptrechner: Turnier löschen/anlegen ohne Turnierliste verweigert (mit Rechnername)"));
+            ap.zeigeSeite(Seitenart::Starter);
+            pruefe(warteBis([&] { return hr->bereichBei(kSperreTurniere).isEmpty(); }, 8000),
+                   QStringLiteral("Turnierliste verlassen gibt sie frei"));
+            pruefe(f.turnierlisteHalten().isEmpty(), QStringLiteral("Hauptrechner hält die freie Turnierliste kurz"));
+            f.turnierlisteLoslassen();
+        }
+        // Ein gemeldeter Kandidat mit fester Nummer (berührt beim Melden die zentrale Liste nicht).
+        int probeStarter = 0;
+        {
+            Veranstaltung w = f.veranstaltung();
+            Starter neu;
+            neu.id = 1;
+            for (const Starter &st : w.starter)
+                neu.id = std::max(neu.id, st.id + 1);
+            neu.partner.nachname = "Netzprobe";
+            neu.globaleNummer = 900;
+            w.starter.push_back(neu);
+            probeStarter = neu.id;
+            f.setzeVeranstaltung(w);
+            pruefe(warteBis([&] { return findeStarter(ap.veranstaltung(), probeStarter) != nullptr; }, 8000),
+                   QStringLiteral("Probestarter für die Startliste erreicht den Arbeitsplatz"));
+        }
+        // Startliste im Hauptfenster: Starterseite, Ansicht „nach Turnieren“.
+        ap.zeigeSeite(Seitenart::Starter);
+        ap.starterSeite()->zeigeNachTurnieren(0);
+        QTableWidget *apTab = ap.starterSeite()->startliste()->tabelle();
+        pruefe(apTab && apTab->rowCount() > 0,
+               QStringLiteral("Startliste am Arbeitsplatz zeigt Meldungen (%1 Zeilen, %2 Meldungen)")
+                   .arg(apTab ? apTab->rowCount() : -1)
+                   .arg(ap.veranstaltung().turniere.front().meldungen.size()));
+        if (apTab && apTab->rowCount() > 0) {
+            QKeyEvent t(QEvent::KeyPress, Qt::Key_F2, Qt::NoModifier);
+            QApplication::sendEvent(apTab->viewport(), &t);
+            pruefe(warteBis([&] { return apb->haeltBereich(tb); }, 8000),
+                   QStringLiteral("Arbeitsplatz erhält das Turnier für die Startliste"));
+            f.zeigeSeite(Seitenart::Starter);
+            f.starterSeite()->zeigeNachTurnieren(0);
+            f.aktualisiereSeitenHinweis();
+            pruefe(f.seitenHinweis() && f.seitenHinweis()->text().contains(QStringLiteral("Arbeitsplatz-Test")),
+                   QStringLiteral("Hauptrechner-Startliste: Hinweis „wird an Rechner … bearbeitet – nur Ansicht“"));
+            // Name des Starters: gehört der zentralen Liste, am Arbeitsplatz abgewiesen.
+            const std::string nameVorher = f.veranstaltung().starter.front().partner.nachname;
+            if (QTableWidgetItem *name = apTab->item(0, 1))
+                name->setText(QStringLiteral("Heimlich, Hans"));
+            // Startnummer (ohne einheitliche Nummern): kommt am Hauptrechner an.
+            if (ap.veranstaltung().startnummernModus != StartnummernModus::Einheitlich)
+                if (QTableWidgetItem *nr = apTab->item(0, 0)) {
+                    nr->setText(QStringLiteral("987"));
+                    pruefe(warteBis([&] {
+                               for (const Meldung &m : f.veranstaltung().turniere.front().meldungen)
+                                   if (m.startnummer == 987)
+                                       return true;
+                               return false;
+                           }, 8000),
+                           QStringLiteral("Startnummer aus der Startliste des Arbeitsplatzes kommt am Hauptrechner an"));
+                }
+            // Melden eines vorhandenen Starters (berührt die zentrale Liste nicht): kommt an.
+            {
+                const Turnier &t0 = ap.veranstaltung().turniere.front();
+                int kandidat = 0;
+                for (const Starter &st : ap.veranstaltung().starter)
+                    if (!meldungVon(t0, st.id)
+                        && (ap.veranstaltung().startnummernModus != StartnummernModus::Einheitlich || st.globaleNummer > 0)) {
+                        kandidat = st.id;
+                        break;
+                    }
+                if (kandidat > 0) {
+                    pruefe(ap.starterSeite()->startliste()->meldeStarter(kandidat) >= 0,
+                           QStringLiteral("Arbeitsplatz meldet einen vorhandenen Starter in der Startliste"));
+                    pruefe(warteBis([&] { return meldungVon(f.veranstaltung().turniere.front(), kandidat) != nullptr; },
+                                    8000),
+                           QStringLiteral("Meldung aus der Startliste des Arbeitsplatzes kommt am Hauptrechner an"));
+                }
+                // Neuer Starter (zentrale Liste) am Arbeitsplatz gesperrt.
+                const size_t starterVorher = ap.veranstaltung().starter.size();
+                pruefe(ap.starterSeite()->startliste()->neuerStarter() < 0
+                           && ap.veranstaltung().starter.size() == starterVorher,
+                       QStringLiteral("Neuer Starter aus der Startliste des Arbeitsplatzes nicht übernommen"));
+            }
+            pruefe(f.veranstaltung().starter.front().partner.nachname == nameVorher,
+                   QStringLiteral("Starterdaten aus der Startliste des Arbeitsplatzes werden nicht übernommen"));
+            ap.starterSeite()->zeigeAlle();
+            emit ap.starterSeite()->knopfAlle()->clicked(); // wie der Knopf „alle Starter“
+            pruefe(warteBis([&] { return hr->bereichBei(tb).isEmpty(); }, 8000),
+                   QStringLiteral("Startliste verlassen gibt das Turnier frei"));
+        }
+    }
+
+    // Änderung am Hauptrechner kommt an.
+    Veranstaltung v = f.veranstaltung();
+    v.titel += " (geändert)";
+    f.setzeVeranstaltung(v);
+    pruefe(warteBis([&] { return ap.veranstaltung().titel == v.titel; }, 8000),
+           QStringLiteral("Änderung am Hauptrechner erscheint am Arbeitsplatz"));
+
+    // Änderung über einen echten Bearbeitungsweg (Seite -> bearbeitet()).
+    {
+        Veranstaltung w = f.veranstaltung();
+        w.turniere.front().titel = "Probeturnier (bearbeitet)";
+        f.setzeVeranstaltung(w);
+    }
+    f.zeigeSeite(Seitenart::Veranstaltung);
+    QLineEdit *hrFeld = nullptr;
+    for (QLineEdit *e : f.veranstaltungSeite()->findChildren<QLineEdit *>())
+        if (e->isVisible() && e->isEnabled() && !e->isReadOnly()) {
+            hrFeld = e;
+            break;
+        }
+    if (hrFeld) {
+        hrFeld->setFocus();
+        hrFeld->end(false);
+        hrFeld->insert(QStringLiteral(" X"));
+        emit hrFeld->editingFinished();
+        const QString soll = hrFeld->text();
+        pruefe(warteBis([&] {
+                   const Veranstaltung &w = ap.veranstaltung();
+                   return QString::fromStdString(w.titel) == soll || QString::fromStdString(w.turnierstaette.name) == soll
+                          || QString::fromStdString(w.turnierstaette.ort) == soll
+                          || QString::fromStdString(w.veranstalter.name) == soll;
+               }, 8000),
+               QStringLiteral("Bearbeitung im Hauptrechner-Fenster erscheint am Arbeitsplatz"));
+    }
+    // Prüfliste (2026-12-21): gesicherte Eingabe des Arbeitsplatzes (Format
+    // wie Netzbetrieb::sichereKopfteil) über Netzwerkstatus -> „Nicht
+    // übertragene Eingaben …“ -> „Übernehmen …“ an den Hauptrechner.
+    {
+        const QString neuerTitel = QStringLiteral("Titel aus der Prüfliste");
+        QJsonObject stand = kopfteil(ap.veranstaltung(), kSperreVeranstaltung);
+        stand.insert(QStringLiteral("titel"), neuerTitel);
+        const QString ordner = apb->nichtUebertragenOrdner();
+        QDir().mkpath(ordner);
+        const QString pfad = QDir(ordner).filePath(QStringLiteral("20261221-120000-000-veranstaltung.json"));
+        QFile d(pfad);
+        const bool geschrieben = d.open(QIODevice::WriteOnly)
+                                 && d.write(QJsonDocument(QJsonObject{
+                                                {QStringLiteral("veranstaltung"), kennung},
+                                                {QStringLiteral("bereich"), kSperreVeranstaltung},
+                                                {QStringLiteral("grund"), QStringLiteral("Selbsttest")},
+                                                {QStringLiteral("rechner"), QStringLiteral("Arbeitsplatz-Test")},
+                                                {QStringLiteral("zeit"), QStringLiteral("2026-12-21T12:00:00")},
+                                                {QStringLiteral("stand"), stand}})
+                                                .toJson())
+                                        > 0;
+        d.close();
+        pruefe(geschrieben, QStringLiteral("Prüfliste: gesicherte Eingabe angelegt"));
+        apNetz->statusDialog();
+        QPushButton *oeffnen = nullptr;
+        for (QPushButton *k : ap.findChildren<QPushButton *>(QStringLiteral("prueflisteOeffnen")))
+            if (k->isVisible())
+                oeffnen = k;
+        pruefe(oeffnen && oeffnen->text().contains(QStringLiteral("(1)")),
+               QStringLiteral("Netzwerkstatus zeigt eine nicht übertragene Eingabe"));
+        if (oeffnen)
+            oeffnen->click();
+        QDialog *liste = apNetz->offenePruefliste();
+        auto *tab = liste ? liste->findChild<QTableWidget *>(QStringLiteral("prueflisteTabelle")) : nullptr;
+        auto *vergleich = liste ? liste->findChild<QTextBrowser *>(QStringLiteral("prueflisteVergleich")) : nullptr;
+        auto *uebernehmen = liste ? liste->findChild<QPushButton *>(QStringLiteral("prueflisteUebernehmen")) : nullptr;
+        pruefe(tab && tab->rowCount() == 1 && tab->item(0, 2)->text().contains(QStringLiteral("Arbeitsplatz-Test"))
+                   && vergleich && vergleich->toPlainText().contains(neuerTitel),
+               QStringLiteral("Prüfliste zeigt Bereich, Rechner und Vergleich mit dem aktuellen Stand"));
+        pruefe(uebernehmen && uebernehmen->isEnabled(), QStringLiteral("Prüfliste: Übernehmen möglich"));
+        if (uebernehmen && uebernehmen->isEnabled()) {
+            uebernehmen->click(); // Sperre holen, Rückfrage (Selbsttest: ja), Auftrag stellen
+            pruefe(warteBis([&] { return QString::fromStdString(f.veranstaltung().titel) == neuerTitel; }, 8000),
+                   QStringLiteral("Prüfliste: übernommene Eingabe kommt am Hauptrechner an"));
+            pruefe(warteBis([&] { return !QFile::exists(pfad) && tab->rowCount() == 0; }, 8000)
+                       && QDir(QDir(ordner).filePath(QStringLiteral("uebernommen"))).entryList({QStringLiteral("*.json")}).size() == 1,
+                   QStringLiteral("Prüfliste: nach Bestätigung mit Vermerk abgelegt"));
+            pruefe(warteBis([&] { return hr->bereichBei(kSperreVeranstaltung).isEmpty(); }, 8000),
+                   QStringLiteral("Prüfliste gibt die Stammdaten danach frei"));
+        }
+        if (liste)
+            liste->close();
+    }
+    QTemporaryDir pdfDir;
+    QString pdfFehler;
+    pruefe(ap.schreibePdf(Liste::Startliste, 0, pdfDir.filePath(QStringLiteral("ap.pdf")), &pdfFehler) > 0,
+           QStringLiteral("Drucken am Arbeitsplatz möglich %1").arg(pdfFehler));
+
+    // Trennen: Arbeitsplatz verlässt die Nur-Ansicht und zeigt die Auswahl.
+    apNetz->beenden();
+    pruefe(!ap.nurAnsicht() && ap.zeigtAuswahl() && apb->modus() == Netzbetrieb::Modus::Aus,
+           QStringLiteral("Verbindung getrennt, Arbeitsplatz zurück in der Auswahl"));
+    // Veranstaltung wechseln am Hauptrechner beendet die Bereitstellung.
+    f.zeigeAuswahl();
+    pruefe(warteBis([&] { return hr->modus() == Netzbetrieb::Modus::Aus; }, 3000),
+           QStringLiteral("Schließen der Veranstaltung beendet die Bereitstellung"));
+    pruefe(warteBis([&] {
+               for (const AuswahlNetzeintrag &e : start->netzeintraege())
+                   if (e.kennung == kennung)
+                       return false;
+               return true;
+           }, 5000),
+           QStringLiteral("Eintrag verschwindet aus der Startauswahl, wenn die Bereitstellung endet"));
+
+    // Von Hand beendet: bleibt aus; nach Schließen und erneutem Öffnen wieder von selbst.
+    pruefe(f.oeffneVeranstaltungsdatei(altPfad), QStringLiteral("Veranstaltung wieder geöffnet"));
+    pruefe(warteBis([&] { return hr->modus() == Netzbetrieb::Modus::Hauptrechner; }, 5000),
+           QStringLiteral("Erneut geöffnet: wieder von selbst bereitgestellt"));
+    hrNetz->beenden(false);
+    warteBis([] { return false; }, 1200);
+    pruefe(hr->modus() == Netzbetrieb::Modus::Aus, QStringLiteral("Von Hand beendet: nicht gleich wieder bereitgestellt"));
+    f.zeigeAuswahl();
+    warteBis([] { return false; }, 700);
+    pruefe(f.oeffneVeranstaltungsdatei(altPfad), QStringLiteral("Veranstaltung wieder geöffnet"));
+    pruefe(warteBis([&] { return hr->modus() == Netzbetrieb::Modus::Hauptrechner; }, 5000),
+           QStringLiteral("Nach Schließen und Öffnen wieder bereitgestellt"));
+
+    // Option „Kopplungscode verlangen“ bei verbundenem Arbeitsplatz: Code wird erfragt.
+    {
+        std::optional<Netzziel> z2;
+        warteBis([&] {
+            for (const Netzziel &z : apb->gefunden())
+                if (z.kennung == kennung)
+                    z2 = z;
+            return z2.has_value();
+        }, 5000);
+        const bool verbunden = z2 && apNetz->verbindeMit(*z2)
+                               && warteBis([&] { return apb->ampel() == netz::Ampelfarbe::Gruen && ap.nurAnsicht(); }, 8000);
+        codeFragen = 0;
+        apNetz->eingabe = [&codeFragen, hr](const QString &, const QString &) {
+            ++codeFragen;
+            return hr->kopplungscode();
+        };
+        hr->setzeKopplungscodeVerlangen(true);
+        const bool gefragt = warteBis([&] { return codeFragen >= 1; }, 10000);
+        const bool wieder = gefragt && warteBis([&] { return apb->modus() == Netzbetrieb::Modus::Arbeitsplatz
+                                                             && apb->ampel() == netz::Ampelfarbe::Gruen; }, 8000);
+        pruefe(verbunden && gefragt && wieder,
+               QStringLiteral("Code eingeschaltet: Arbeitsplatz fragt nach dem Code und ist wieder verbunden (%1/%2/%3, %4)")
+                   .arg(verbunden).arg(gefragt).arg(wieder).arg(hinweise.isEmpty() ? QString() : hinweise.last().left(120)));
+        apNetz->beenden();
+        hr->setzeKopplungscodeVerlangen(false);
+    }
+
+    // Alte gespeicherte Datei ohne Kennung: wird beim Öffnen gespeichert und bereitgestellt.
+    f.zeigeAuswahl();
+    warteBis([] { return false; }, 700);
+    {
+        const QString alt2 = dir.filePath(QStringLiteral("alt2.json"));
+        QFile d(alt2);
+        const bool offen = d.open(QIODevice::WriteOnly);
+        const bool geschrieben = offen && d.write(QJsonDocument(alt).toJson()) > 0;
+        d.close();
+        if (!geschrieben)
+            pruefe(false, QStringLiteral("alt2.json nicht schreibbar"));
+        pruefe(f.oeffneVeranstaltungsdatei(alt2), QStringLiteral("alt2.json geöffnet"));
+        pruefe(warteBis([&] { return hr->modus() == Netzbetrieb::Modus::Hauptrechner; }, 5000)
+                   && !f.veranstaltung().kennung.empty(),
+               QStringLiteral("Alte Datei ohne Kennung wird von selbst bereitgestellt"));
+    }
+    f.zeigeAuswahl();
+    hrNetz->setzeAutomatik(false);
+    apNetz->setzeNetzsuche(false);
+    hrNetz->hinweis = nullptr;
+    hrNetz->rueckfrage = nullptr;
+    hrNetz->setzeBetrieb(nullptr);
+    delete hr;
+}
+
+} // namespace tz

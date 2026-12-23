@@ -1,0 +1,848 @@
+// Tests für den geführten Ablauf (src/kern/ablauf.*) und den Auswertungsweg
+// im Turnier (src/kern/auswertung.*). Alle Daten sind erfunden.
+
+#include "testregelwerk.h"
+#include "kern/ablauf.h"
+#include "kern/auswertung.h"
+#include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
+
+#include <QtTest>
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+using namespace tz;
+
+namespace {
+
+// Veranstaltung mit Turnierleiter, Beisitzer, fünf Wertungsrichtern und
+// `paare` Paaren in einem Turnier mit zwei Tänzen.
+Veranstaltung veranstaltung(int paare)
+{
+    Veranstaltung v;
+    v.titel = "Testball";
+    v.funktionaere.push_back({1, "Turnierleiter", "Erika Muster", {}, {}});
+    v.funktionaere.push_back({2, "Beisitzer", "Max Probe", {}, {}});
+    for (int i = 0; i < 5; ++i) {
+        Wertungsrichter w;
+        w.id = i + 1;
+        w.kennung = wrKennung(i);
+        w.name = "WR " + w.kennung;
+        w.verein.name = "Verein " + std::to_string(i + 1);
+        v.wertungsrichter.push_back(w);
+    }
+    Turnier t;
+    t.id = 1;
+    t.titel = "Hgr. D Standard";
+    t.taenze = {"LW", "TG"};
+    t.rollen.turnierleiterId = 1;
+    t.rollen.beisitzerIds = {2};
+    t.wertungsrichterIds = {1, 2, 3, 4, 5};
+    for (int i = 0; i < paare; ++i) {
+        Starter s;
+        s.id = i + 1;
+        s.partner.vorname = "Paul" + std::to_string(i);
+        s.partnerin.vorname = "Paula" + std::to_string(i);
+        s.verein.name = "TSC Erfunden " + std::to_string(i % 3);
+        v.starter.push_back(s);
+        Meldung m;
+        m.starterId = s.id;
+        m.startnummer = 100 + i;
+        t.meldungen.push_back(m);
+    }
+    v.turniere.push_back(t);
+    return v;
+}
+
+// Kreuze: jeder WR kreuzt in jedem Tanz die ersten `kreuzeJeWr` Starter der Runde.
+void kreuze(Turnier &t, int ri, int kreuzeJeWr)
+{
+    Runde &r = t.runden[static_cast<size_t>(ri)];
+    for (auto &tanz : r.wertungen)
+        for (size_t s = 0; s < tanz.size(); ++s)
+            for (auto &x : tanz[s])
+                x = static_cast<int>(s) < kreuzeJeWr ? 1 : 0;
+}
+
+// Endrunde: Starter s bekommt von allen WR in allen Tänzen Platz s+1.
+void plaetze(Turnier &t, int ri)
+{
+    Runde &r = t.runden[static_cast<size_t>(ri)];
+    for (auto &tanz : r.wertungen)
+        for (size_t s = 0; s < tanz.size(); ++s)
+            for (auto &x : tanz[s])
+                x = static_cast<int>(s) + 1;
+}
+
+void auslosen(Runde &r, int taenze)
+{
+    r.auslosung.herkunft = Losherkunft::Extern;
+    r.auslosung.gruppen.assign(static_cast<size_t>(taenze), {r.startnummern});
+}
+
+bool enthaelt(const std::vector<std::string> &l, const char *teil)
+{
+    return std::any_of(l.begin(), l.end(), [teil](const std::string &s) { return s.find(teil) != std::string::npos; });
+}
+
+} // namespace
+
+class TstAuswertung : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    // F I 6.7.5 (TSO 2027): Ganz ausgefallenes Paar in der Endrunde ohne
+    // Disqualifikation wird normal platziert; nur die Disqualifikation lässt
+    // den Platz unbesetzt (F4 „bleibt Letzter“, C 19.1).
+    void endrundeGanzAusgefallenVsDisqualifiziert()
+    {
+        Veranstaltung v = veranstaltung(5);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        Runde &r = t.runden[0];
+        // 100→1, 101→2, 103→3, 104→4; 102 (Index 2) fällt ganz aus.
+        const int platz[] = {1, 2, 5, 3, 4};
+        for (auto &tanz : r.wertungen)
+            for (size_t s = 0; s < tanz.size(); ++s)
+                for (auto &x : tanz[s])
+                    x = platz[s];
+        r.ausfaelle.push_back({102, 0, Ausfallart::NichtAngetreten, false, ""});
+        Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        auto zeileVon = [](const Gesamtergebnis &g, int nr) {
+            for (const auto &z : g.zeilen)
+                if (z.startnummer == nr)
+                    return z;
+            return Ergebniszeile{};
+        };
+        QCOMPARE(zeileVon(g, 102).status, Ergebnisstatus::Platziert);
+        QCOMPARE(zeileVon(g, 102).platz.von, 5);
+        QCOMPARE(zeileVon(g, 100).geschlagen, 4);
+        r.ausfaelle.front().art = Ausfallart::Disqualifikation;
+        r.ausfaelle.front().begruendung = "erfunden";
+        g = gesamtergebnisImTurnier(t);
+        QCOMPARE(zeileVon(g, 102).status, Ergebnisstatus::Disqualifiziert);
+        QVERIFY(zeileVon(g, 102).platz.ohnePlatz());
+        QCOMPARE(zeileVon(g, 104).platz.von, 4);
+        QCOMPARE(zeileVon(g, 100).geschlagen, 3);
+    }
+
+    // 5a: Disqualifiziertes Paar der Endrunde steht in der Anzeige hinter den
+    // platzierten Paaren; deren Plätze bleiben (C 19.1, Lücke).
+    void endrundenAnzeigefolgeDisqualifiziertHinten()
+    {
+        Veranstaltung v = veranstaltung(5);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        Runde &r = t.runden[0];
+        const int platz[] = {1, 2, 5, 3, 4};
+        for (auto &tanz : r.wertungen)
+            for (size_t s = 0; s < tanz.size(); ++s)
+                for (auto &x : tanz[s])
+                    x = platz[s];
+        // Paar 100 (Platz 1 nach Wertung) wird nach der Endrunde disqualifiziert.
+        r.ausfaelle.push_back({100, 2, Ausfallart::Disqualifikation, false, "erfunden"}); // nach der Endrunde
+        const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
+        QVERIFY2(e.auswertbar, e.fehler.empty() ? "nicht auswertbar" : e.fehler.front().c_str());
+        QCOMPARE(e.ergebnis.plaetze.size(), size_t(5));
+        const auto folge = endrundenAnzeigefolge(t, r, e.ergebnis.plaetze);
+        QCOMPARE(folge.size(), size_t(5));
+        QCOMPARE(r.startnummern[folge.back()], 100);
+        for (size_t k = 0; k + 2 < folge.size(); ++k)
+            QVERIFY(e.ergebnis.plaetze[folge[k]].platz <= e.ergebnis.plaetze[folge[k + 1]].platz);
+        // Plätze der anderen unverändert: kein Aufrücken, Platz 1 bleibt frei.
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        QVERIFY(!g.zeilen.empty());
+        QCOMPARE(g.zeilen.back().startnummer, 100);
+        QCOMPARE(g.zeilen.back().status, Ergebnisstatus::Disqualifiziert);
+        QCOMPARE(g.zeilen.front().platz.von, 2);
+    }
+
+    // F1 (TSO D 8.1.8): drei statt fünf Wertungsrichter beim OT sperren den
+    // Start, bis die Genehmigung mit „wer/wann“ bestätigt ist.
+    void wertungsrichterzahlSperrtStart()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        t.turnierform = "OT";
+        t.wertungsrichterIds = {1, 2, 3};
+        Wettbewerbsart w;
+        w.name = "Einzel";
+        w.turnierformen.push_back({"OT", "Offenes Turnier", 3, 5, {5}, true});
+        w.turnierformen.push_back({"EL", "Einladungsturnier", 3, 5, {5, 3}, true});
+        Ablaufkontext k;
+        k.sollWertungsrichter = 5;
+        k.wettbewerbsart = &w;
+        QCOMPARE(wertungsrichterzahlImTurnier(v, t, k).status, WrZahl::GenehmigungNoetig);
+        QVERIFY(weiterGesperrt(v, t, k).find("D 8.1.8") != std::string::npos);
+        // Haken ohne „wer/wann“ genügt nicht.
+        t.ablauf.abweichungGenehmigt = true;
+        QVERIFY(!weiterGesperrt(v, t, k).empty());
+        bestaetigeGenehmigungWrZahl(t, "2026-12-19T09:00:00", "LTV-Sportwart, 18.12.2026", "2027");
+        QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        QCOMPARE(t.ablauf.vermerke.back().art, std::string("Wertungsgericht"));
+        QVERIFY(t.ablauf.vermerke.back().text.find("LTV-Sportwart") != std::string::npos);
+        widerrufeGenehmigungWrZahl(t, "2026-12-19T09:05:00");
+        QVERIFY(!weiterGesperrt(v, t, k).empty());
+        // Fünf beim OT, drei beim Einladungsturnier: ohne Genehmigung zulässig.
+        t.wertungsrichterIds = {1, 2, 3, 4, 5};
+        QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        t.wertungsrichterIds = {1, 2, 3};
+        t.turnierform = "EL";
+        QCOMPARE(weiterGesperrt(v, t, k), std::string());
+    }
+
+    // F2: Ersatzwertungsrichter ab der nächsten Runde, gewertete Runden behalten ihr Wertungsgericht.
+    void ersatzwertungsrichterAbNaechsterRunde()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        QVERIFY(turnierHatBegonnen(t));
+        QVERIFY(!setzeErsatzwertungsrichter(t, 9, 6)); // nicht im Wertungsgericht
+        QVERIFY(!setzeErsatzwertungsrichter(t, 3, 4)); // schon im Wertungsgericht
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 6));
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 2, 6, 4, 5}));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5}));
+        // Regel je Lage (Fassung 2026 wie 2027).
+        QCOMPARE(pruefeWertungsrichterErsatz(turnierHatBegonnen(t), false, "2026").regel, Ersatzregel::Gesperrt);
+    }
+
+    // F7a: Zuständigkeit bei Gleichstand um Platz 1 je Fassung.
+    // Stichrunde um Platz 1 (Anhang 2 Regel 11, F7a) und zur Meisterschaft (F I 6.5.6).
+    void stichrundenImTurnier()
+    {
+        Veranstaltung v = veranstaltung(3);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        Runde &r = t.runden[0];
+        QCOMPARE(r.art, Rundenart::Endrunde);
+        plaetze(t, 0);
+        // Nr. 100 und 101 wechseln sich auf 1 und 2 ab: auch Regel 11 trennt sie nicht.
+        for (size_t d = 0; d < 2; ++d)
+            for (size_t j = 0; j < 5; ++j) {
+                const bool a = (d * 5 + j) % 2 == 0;
+                r.wertungen[d][0][j] = a ? 1 : 2;
+                r.wertungen[d][1][j] = a ? 2 : 1;
+            }
+        Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        QCOMPARE(g.zeilen[0].platz, (Platzbereich{1, 2}));
+
+        // WDSF: keine Stichrunde vorgesehen.
+        if (const Regelwerk *w = findeRegelwerk(Verband::WDSF, neuesteFassung(Verband::WDSF))) {
+            const Stichrundenanlass aw = stichrundeUmPlatzEins(t, *w);
+            QVERIFY(!aw.moeglich);
+            QVERIFY(aw.grund.find("keine Stichrunde") != std::string::npos);
+            QVERIFY(gleichstandPlatzEinsHinweis(*w).find("keine Stichrunde") != std::string::npos);
+        }
+        const Stichrundenanlass a = stichrundeUmPlatzEins(t, tso("2027"));
+        QVERIFY(a.moeglich);
+        QCOMPARE(a.startnummern, (std::vector<int>{100, 101}));
+        QCOMPARE(a.platz, (Platzbereich{1, 2}));
+        QCOMPARE(zustaendigFuerPlatzEins(tso("2027")), std::string("Veranstalter"));
+        QCOMPARE(zustaendigFuerPlatzEins(tso("2026")), std::string("Turnierleiter"));
+        std::string fehler;
+        QVERIFY(!legeStichrundeAn(t, a, "2027-03-01T20:00:00", "", tso("2027"), &fehler));
+        QVERIFY(fehler.find("Veranstalter") != std::string::npos);
+        QVERIFY(legeStichrundeAn(t, a, "2027-03-01T20:00:00", "Veranstalter", tso("2027"), &fehler));
+        QCOMPARE(t.stichrunden.size(), size_t(1));
+        QVERIFY(t.ablauf.vermerke.back().text.find("Anhang 2 Regel 11") != std::string::npos);
+        QVERIFY(!stichrundeUmPlatzEins(t, tso("2027")).moeglich); // schon angesetzt
+        Stichrunde &s = t.stichrunden[0];
+        QCOMPARE(s.taenze, t.taenze);
+        QCOMPARE(s.wertungen.size(), size_t(2));
+        // Noch ohne Wertung: Platz bleibt geteilt, die Stichrunde ist offen.
+        QVERIFY(!stichrundeUnvollstaendig(t, s, tso("2027")).empty());
+        QCOMPARE(gesamtergebnisImTurnier(t).zeilen[0].platz, (Platzbereich{1, 2}));
+        // Doppelte Plätze werden abgewiesen.
+        for (auto &tanz : s.wertungen)
+            for (auto &x : tanz[0])
+                x = 1;
+        for (auto &tanz : s.wertungen)
+            for (auto &x : tanz[1])
+                x = 1;
+        QVERIFY(!werteStichrundeImTurnier(t, s, tso("2027")).fehler.empty());
+        // Nr. 101 gewinnt die Stichrunde: nur Platz 1 und 2 ändern sich.
+        for (auto &tanz : s.wertungen)
+            for (auto &x : tanz[0])
+                x = 2;
+        QVERIFY(stichrundeUnvollstaendig(t, s, tso("2027")).empty());
+        g = gesamtergebnisImTurnier(t);
+        QCOMPARE(g.zeilen[0].startnummer, 101);
+        QCOMPARE(g.zeilen[0].platz, (Platzbereich{1, 1}));
+        QVERIFY(g.zeilen[0].nachStichrunde);
+        QCOMPARE(g.zeilen[0].geschlagen, 2);
+        QCOMPARE(g.zeilen[1].startnummer, 100);
+        QCOMPARE(g.zeilen[1].platz, (Platzbereich{2, 2}));
+        QCOMPARE(g.zeilen[2].platz, (Platzbereich{3, 3}));
+        QVERIFY(!g.zeilen[2].nachStichrunde);
+        QVERIFY(gesamtergebnisOhneStichrunden(t).zeilen[0].platz == (Platzbereich{1, 2}));
+        QVERIFY(stichrundenText(t, s, tso("2027")).find("1. Nr. 101, 2. Nr. 100") != std::string::npos);
+        // Gleichstand auch in der Stichrunde: der Platz bleibt geteilt.
+        for (size_t d = 0; d < 2; ++d)
+            for (size_t j = 0; j < 5; ++j) {
+                const bool x = (d * 5 + j) % 2 == 0;
+                s.wertungen[d][0][j] = x ? 1 : 2;
+                s.wertungen[d][1][j] = x ? 2 : 1;
+            }
+        g = gesamtergebnisImTurnier(t);
+        QCOMPARE(g.zeilen[0].platz, (Platzbereich{1, 2}));
+        QVERIFY(stichrundenText(t, s, tso("2027")).find("geteilt") != std::string::npos);
+        // Meisterschafts-Stichrunde ändert keine Plätze (6.5.6.4).
+        s.zweck = Stichrundenzweck::Meisterschaft;
+        for (auto &tanz : s.wertungen)
+            for (auto &x : tanz[0])
+                x = 2;
+        for (auto &tanz : s.wertungen)
+            for (auto &x : tanz[1])
+                x = 1;
+        QCOMPARE(gesamtergebnisImTurnier(t).zeilen[0].platz, (Platzbereich{1, 2}));
+        QVERIFY(stichrundenText(t, s, tso("2027")).find("Berechtigt") != std::string::npos);
+        QVERIFY(entferneStichrunde(t, 0, "2027-03-01T20:10:00", "Test"));
+        QVERIFY(t.stichrunden.empty());
+    }
+
+    void gleichstandPlatzEinsJeFassung()
+    {
+        QVERIFY(gleichstandPlatzEinsHinweis("2027").find("Veranstalter entscheidet") != std::string::npos);
+        QVERIFY(gleichstandPlatzEinsHinweis("2027").find("Anhang 2 Regel 11") != std::string::npos);
+        QVERIFY(gleichstandPlatzEinsVermerk("2027").find("Veranstalter") != std::string::npos);
+        QVERIFY(gleichstandPlatzEinsHinweis("2026").find("Turnierleiter") != std::string::npos);
+        QVERIFY(gleichstandPlatzEinsVermerk("2026").find("Turnierleiter") != std::string::npos);
+    }
+
+    // Fundstellen je Fassung in der Abschlussliste und den Schnittbegründungen.
+    void fundstellenNachFassung()
+    {
+        for (const std::string fassung : {"2026", "2027"}) {
+            Veranstaltung v = veranstaltung(8);
+            v.regelwerk.tso = fassung;
+            Turnier &t = v.turniere[0];
+            QVERIFY(legeErsteRundeAn(t, false));
+            kreuze(t, 0, 7); // Gleichstand am Teiler → Begründungen mit Turnierbericht
+            std::string alles;
+            for (const auto &o : offenePunkteImTurnier(v, t, Abschlussangaben{}))
+                alles += o + "\n";
+            for (const auto &o : schnittanalyse(t, 0, regelnDesTurniers(v, t)).optionen)
+                alles += o.begruendung + "\n";
+            if (fassung == "2026") {
+                for (const char *nr : {"C 16.3.2", "C 16.6.1", "C 16.2.2", "6.5.6"})
+                    QVERIFY2(alles.find(nr) == std::string::npos, nr);
+                QVERIFY(alles.find("C 16.3.1") != std::string::npos);
+                QVERIFY(alles.find("TSO C 16.2)") != std::string::npos);
+            } else {
+                QVERIFY(alles.find("C 16.3.2") != std::string::npos);
+                QVERIFY(alles.find("C 16.6.1") != std::string::npos);
+            }
+        }
+    }
+
+    // F I 10.2: Schrittvermerke, Wirkung und Prüfung (10.1.4, 10.2.3).
+    void schrittbegrenzung()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        QCOMPARE(t.runden[0].art, Rundenart::Vorrunde);
+        kreuze(t, 0, 6);
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        plaetze(t, 1);
+        setzeSchrittvermerk(t.runden[0], 101, false);
+        setzeSchrittvermerk(t.runden[0], 101, false); // ersetzt, nicht doppelt
+        QCOMPARE(t.runden[0].schrittvermerke.size(), size_t(1));
+        QCOMPARE(verwarnungDisqualifikationImTurnier(t, 101), 1);
+        QVERIFY(pruefeSchrittbegrenzung(t).empty());
+        setzeSchrittvermerk(t.runden[1], 101, false); // zweite Verwarnung
+        auto h = pruefeSchrittbegrenzung(t);
+        QCOMPARE(h.size(), size_t(1));
+        QVERIFY(h[0].text.find("10.2.3") != std::string::npos);
+        setzeSchrittvermerk(t.runden[1], 101, true);   // Disqualifikation
+        QVERIFY(pruefeSchrittbegrenzung(t).empty());
+        QCOMPARE(verwarnungDisqualifikationImTurnier(t, 101), 2);
+        const auto dq = disqualifizierte(t);
+        QCOMPARE(std::count(dq.begin(), dq.end(), 101), std::ptrdiff_t(1));
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        for (const auto &z : g.zeilen)
+            if (z.startnummer == 101)
+                QCOMPARE(z.status, Ergebnisstatus::Disqualifiziert);
+        // gewöhnliche Disqualifikation → 3
+        t.runden[0].ausfaelle.push_back({106, 0, Ausfallart::Disqualifikation, false, "erfunden"});
+        QCOMPARE(verwarnungDisqualifikationImTurnier(t, 106), 3);
+        QCOMPARE(verwarnungDisqualifikationImTurnier(t, 100), 0);
+        // 10.1.4: ohne Vorrunde/General Look keine Schrittkontrolle
+        QVERIFY(schrittkontrolleMoeglich(7, false));
+        QVERIFY(!schrittkontrolleMoeglich(5, false));
+        QVERIFY(schrittkontrolleMoeglich(5, true));
+        Veranstaltung w = veranstaltung(5);
+        Turnier &u = w.turniere[0];
+        QVERIFY(legeErsteRundeAn(u, false));
+        setzeSchrittvermerk(u.runden[0], 100, false);
+        h = pruefeSchrittbegrenzung(u);
+        QCOMPARE(h.size(), size_t(1));
+        QVERIFY(h[0].text.find("10.1.4") != std::string::npos);
+    }
+
+    // D 2.2: Turnierleiter/Beisitzer nach Turnierbeginn nicht auswechseln.
+    void leitungswechselNachBeginn()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(!turnierHatBegonnen(t));
+        QVERIFY(legeErsteRundeAn(t, false));
+        QVERIFY(!turnierHatBegonnen(t)); // Runde angelegt, noch kein Tanz
+        kreuze(t, 0, 6);
+        QVERIFY(turnierHatBegonnen(t));
+        Rollen neu = t.rollen;
+        QVERIFY(pruefeLeitungswechsel(t.rollen, neu, true).empty());
+        neu.turnierleiterId = 2;
+        QCOMPARE(pruefeLeitungswechsel(t.rollen, neu, true).size(), size_t(1));
+        QVERIFY(pruefeLeitungswechsel(t.rollen, neu, false).empty());
+        neu = t.rollen;
+        neu.beisitzerIds = {1};
+        QCOMPARE(pruefeLeitungswechsel(t.rollen, neu, true).size(), size_t(1));
+        neu.beisitzerIds = {2};
+        QVERIFY(pruefeLeitungswechsel(t.rollen, neu, true).empty());
+    }
+
+    // RND-08, F I 6.6: Warnung über aus dem Turnier zu nehmende Paare.
+    void sonderstartWarnung()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &c = v.turniere[0];
+        c.startgruppe = "Hgr.";
+        c.turnierart = "Standard";
+        c.startklasse = "C";
+        c.datum = "2026-12-19";
+        Turnier d = c;
+        d.id = 2;
+        d.startklasse = "D";
+        d.ablauf = Turnierablauf{};
+        // Paar 1 steht in D regulär und in C als mittanzender Sieger.
+        c.meldungen[0].sonderstart = Sonderstart::MittanzenderSieger;
+        v.turniere.push_back(d); // ungültig: c
+        Turnier &hoch = v.turniere[0];
+        Turnier &tief = v.turniere[1];
+        QVERIFY(!turnierHatBegonnen(tief));
+        hoch.ablauf.schritt = Ablaufschritt::Pruefung;
+        QVERIFY(enthaelt(schrittHinweise(v, hoch, {}, "2026-12-19T09:00:00"), "dort aus dem Turnier nehmen"));
+        tief.ablauf.schritt = Ablaufschritt::Pruefung;
+        QVERIFY(enthaelt(schrittHinweise(v, tief, {}, "2026-12-19T09:00:00"), "hier aus dem Turnier nehmen"));
+        // Anderer Tag: keine Warnung.
+        tief.datum = "2026-12-20";
+        QVERIFY(!enthaelt(schrittHinweise(v, hoch, {}, "2026-12-19T09:00:00"), "aus dem Turnier nehmen"));
+        tief.datum = "2026-12-19";
+        // Ist das niedrigere Turnier schon begonnen, bleibt das Paar dort (Sieger steht im Ergebnis).
+        beginneTurnier(tief, "2026-12-19T08:00:00");
+        QVERIFY(!enthaelt(schrittHinweise(v, hoch, {}, "2026-12-19T09:00:00"), "dort aus dem Turnier nehmen"));
+    }
+
+    // F I 6.5.1.4 / 6.5.5: Pause.
+    void pausenvorgabe2027()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        t.turnierform = "OT";
+        QCOMPARE(pausenvorgabe(t, 0).minuten, 10);
+        QVERIFY(!pausenvorgabe(t, 0).pflicht);
+        t.turnierform = "DM";
+        QVERIFY(pausenvorgabe(t, 0).pflicht);
+        Veranstaltung w = veranstaltung(4);
+        Turnier &u = w.turniere[0];
+        Runde gl;
+        gl.art = Rundenart::Vorrunde;
+        gl.startnummern = {100, 101, 102, 103};
+        u.runden.push_back(gl);
+        QVERIFY(istGeneralLook(u.runden[0]));
+        QCOMPARE(pausenvorgabe(u, 0).minuten, 5);
+        QVERIFY(pausenvorgabe(u, 0).pflicht);
+    }
+
+    void siebenPaareVonPruefungBisEnde()
+    {
+        Veranstaltung v = veranstaltung(7);
+        Turnier &t = v.turniere[0];
+        Ablaufkontext k;
+        k.sollWertungsrichter = 5;
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Pruefung);
+        QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        beginneTurnier(t, "2026-12-19T13:55:00");
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Checkin);
+        QVERIFY(!weiterGesperrt(v, t, k).empty()); // niemand anwesend
+        for (auto &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        QVERIFY(legeErsteRundeAn(t, true));
+        QCOMPARE(t.runden.size(), size_t(1));
+        QCOMPARE(t.runden[0].art, Rundenart::Vorrunde);
+        QCOMPARE(t.runden[0].zuQualifizieren, 6);
+        schrittWeiter(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Rundenermittlung);
+        QCOMPARE(t.ablauf.runde, 0);
+        QCOMPARE(weiterGesperrt(v, t, k), std::string("Es liegt keine Auslosung vor."));
+        auslosen(t.runden[0], 2);
+        QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        schrittWeiter(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Wertung);
+        kreuze(t, 0, 6);
+        QVERIFY(!weiterGesperrt(v, t, k).empty()); // Zettel nicht als erfasst markiert
+        for (int id : t.wertungsrichterIds)
+            setzeZettelErfasst(t.runden[0], id, true);
+        QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        schrittWeiter(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Qualifikation);
+        QVERIFY(!weiterGesperrt(v, t, k).empty()); // Paarzahl nicht gewählt
+        t.runden[0].schnitt = 6;
+        QCOMPARE(zielFuerSchnitt(t, 0, 6), Rundenart::Endrunde);
+        QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{100, 101, 102, 103, 104, 105}));
+        QVERIFY(!folgerundeWeichtAb(t, 0, 6, regelnDesTurniers(v, t)));
+        t.runden[0].beendet = "2026-12-19T14:20:00";
+        schrittWeiter(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Rundenermittlung);
+        QCOMPARE(t.ablauf.runde, 1);
+        QVERIFY(enthaelt(schrittHinweise(v, t, k, "2026-12-19T14:24:00"), "Pause"));
+        QVERIFY(!enthaelt(schrittHinweise(v, t, k, "2026-12-19T14:31:00"), "Pause"));
+        QCOMPARE(minutenSeitRundenende(t, 0, "2026-12-19T14:24:00"), 4);
+        QCOMPARE(weiterGesperrt(v, t, k), std::string()); // Endrunde ohne Auslosung
+        schrittWeiter(t);
+        QVERIFY(!weiterGesperrt(v, t, k).empty());
+        plaetze(t, 1);
+        QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        schrittWeiter(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Endrundenergebnis);
+        schrittWeiter(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Turnierende);
+        // Zurück ist reine Navigation
+        schrittZurueck(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Endrundenergebnis);
+        schrittZurueck(t);
+        schrittZurueck(t);
+        schrittZurueck(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Qualifikation);
+        QCOMPARE(t.ablauf.runde, 0);
+        QCOMPARE(t.runden.size(), size_t(2));
+        schliesseTurnierAb(t, "2026-12-19T15:00:00");
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Abgeschlossen);
+        oeffneTurnierWieder(t, "2026-12-19T15:05:00", "Tippfehler");
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        QCOMPARE(t.ablauf.vermerke.back().art, std::string("Korrektur"));
+    }
+
+    void hindernisartAusDerQuelle()
+    {
+        Veranstaltung v = veranstaltung(5);
+        Turnier &t = v.turniere[0];
+        Ablaufkontext k;
+        QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Keins);
+        QCOMPARE(weiterHindernis(v, t, k).stand, std::string("5 Paare gemeldet · ") + std::to_string(t.wertungsrichterIds.size())
+                                                     + " Wertungsrichter");
+        t.rollen.turnierleiterId = 0;
+        QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Wartet); // Eingabe fehlt, kein Fehler
+        t.rollen.turnierleiterId = 1;
+        const auto wr = t.wertungsrichterIds;
+        t.wertungsrichterIds = {wr.front()};
+        QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Blockiert); // Regelverstoß
+        t.wertungsrichterIds = wr;
+        beginneTurnier(t, "2026-12-19T13:55:00");
+        const Hindernis h = weiterHindernis(v, t, k); // niemand anwesend: normaler Wartezustand mit Zahl
+        QCOMPARE(h.art, Hindernisart::Wartet);
+        QVERIFY(h.text.find("0 von 5 Paaren anwesend") != std::string::npos);
+        t.meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+        t.meldungen[1].anwesenheit = Anwesenheit::Anwesend;
+        QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Keins);
+        QCOMPARE(weiterHindernis(v, t, k).stand, std::string("2 von 5 Paaren anwesend"));
+
+        // B19 Turnierende: fehlende Unterlagen sind Restarbeit (Wartet), ein Fehler im
+        // Wertungsgericht sperrt (Blockiert).
+        Veranstaltung ve = veranstaltung(4);
+        Turnier &te = ve.turniere[0];
+        te.ablauf.schritt = Ablaufschritt::Turnierende;
+        te.ablauf.zustand = Ablaufzustand::Laeuft;
+        const auto punkte = offeneAbschlusspunkte(abschlusslageImTurnier(ve, te, Abschlussangaben{}));
+        QVERIFY(!punkte.empty());
+        const bool fehler = std::any_of(punkte.begin(), punkte.end(), [](const Abschlusspunkt &p) { return p.fehler; });
+        const Hindernis he = weiterHindernis(ve, te, k);
+        QCOMPARE(he.art, fehler ? Hindernisart::Blockiert : Hindernisart::Wartet);
+        QVERIFY(he.text.find("vor dem Abschluss offen") != std::string::npos);
+        if (fehler) {
+            QVERIFY(he.text.find("Fehler") != std::string::npos);
+        } else {
+            QCOMPARE(he.text, he.stand);
+        }
+        Abschlusslage nurUnterlagen;
+        nurUnterlagen.runden = {{"Endrunde", true, true, {}, true, true, true}};
+        nurUnterlagen.turnierleiterBenannt = nurUnterlagen.beisitzerBenannt = true;
+        for (const Abschlusspunkt &p : offeneAbschlusspunkte(nurUnterlagen))
+            QVERIFY2(!p.fehler, p.text.c_str());
+        nurUnterlagen.wertungsgerichtFehler = 1;
+        const auto mitFehler = offeneAbschlusspunkte(nurUnterlagen);
+        QVERIFY(std::any_of(mitFehler.begin(), mitFehler.end(), [](const Abschlusspunkt &p) {
+            return p.fehler && p.aktion == Abschlussaktion::Wertungsgericht;
+        }));
+    }
+
+    void abschlussTrotzOffenerPunkteNurMitBegruendung()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        const auto offen = offenePunkteImTurnier(v, t, Abschlussangaben{});
+        QVERIFY(!offen.empty());
+        t.ablauf.bestaetigtePunkte = offen; // ein alter Haken erledigt nichts mehr
+        QCOMPARE(offenePunkteImTurnier(v, t, Abschlussangaben{}).size(), offen.size());
+        QVERIFY(!weiterGesperrt(v, t, {}).empty());
+        QVERIFY(!schliesseTurnierTrotzdemAb(t, "2026-12-19T16:00:00", "  \n", offen));
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
+        QVERIFY(schliesseTurnierTrotzdemAb(t, "2026-12-19T16:00:00", " Unterlagen nachgereicht ", offen));
+        QCOMPARE(t.ablauf.zustand, Ablaufzustand::Abgeschlossen);
+        QCOMPARE(t.ablauf.vermerke.back().art, std::string("Abschluss"));
+        QVERIFY(t.ablauf.vermerke.back().text.find("Begründung: Unterlagen nachgereicht") != std::string::npos);
+        QVERIFY(t.ablauf.vermerke.back().text.find(offen.front()) != std::string::npos);
+        const auto punkte = offeneAbschlusspunkte(abschlusslageImTurnier(v, t, Abschlussangaben{}));
+        QVERIFY(std::any_of(punkte.begin(), punkte.end(),
+                            [](const Abschlusspunkt &p) { return p.aktion == Abschlussaktion::Ergebnisliste; }));
+    }
+
+    void pruefungSperrtOhneTurnierleiter()
+    {
+        Veranstaltung v = veranstaltung(4);
+        v.turniere[0].rollen.turnierleiterId = 0;
+        QCOMPARE(weiterGesperrt(v, v.turniere[0], {}), std::string("Kein Turnierleiter benannt."));
+        v.turniere[0].rollen.turnierleiterId = 1;
+        v.turniere[0].wertungsrichterIds = {1, 2};
+        QVERIFY(!weiterGesperrt(v, v.turniere[0], {}).empty());
+    }
+
+    void nurAnwesendeInErsteRunde()
+    {
+        Veranstaltung v = veranstaltung(5);
+        Turnier &t = v.turniere[0];
+        t.meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+        t.meldungen[1].anwesenheit = Anwesenheit::Anwesend;
+        t.meldungen[2].anwesenheit = Anwesenheit::FehltEntschuldigt;
+        QCOMPARE(nummernErsteRunde(t, true), (std::vector<int>{100, 101}));
+        QCOMPARE(nummernErsteRunde(t, false), (std::vector<int>{100, 101, 103, 104}));
+        QVERIFY(legeErsteRundeAn(t, true));
+        QCOMPARE(t.runden[0].art, Rundenart::Endrunde);
+    }
+
+    void endrundeMitAusfallUndLift()
+    {
+        Veranstaltung v = veranstaltung(5);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        Runde &r = t.runden[0];
+        QCOMPARE(r.art, Rundenart::Endrunde);
+        plaetze(t, 0);
+        // Nr. 104 (überall Platz 5) gibt ab dem zweiten Tanz auf: dort Platz 5.
+        r.ausfaelle.push_back({104, 1, Ausfallart::Aufgabe, false, ""});
+        Endrundenauswertung e = werteEndrundeImTurnier(t, r);
+        QVERIFY(e.auswertbar);
+        QCOMPARE(e.ergebnis.plaetze[4].platz, 5.0);
+        // Lift von WR 1 bei Nr. 100 im LW zählt wie Platz 5 – dann ist Platz 5 doppelt.
+        r.lifts.push_back({100, "LW", 1});
+        e = werteEndrundeImTurnier(t, r);
+        QVERIFY(!e.auswertbar);
+        r.wertungen[0][4][0] = 1;
+        e = werteEndrundeImTurnier(t, r);
+        QVERIFY(e.auswertbar);
+        QVERIFY(e.hinweise.empty()); // ein Lift ist keine Mehrheit
+        r.lifts.push_back({100, "LW", 2});
+        r.lifts.push_back({100, "LW", 3});
+        r.wertungen[0][4][1] = 1;
+        r.wertungen[0][4][2] = 1;
+        e = werteEndrundeImTurnier(t, r);
+        QVERIFY(enthaelt(e.hinweise, "Lift"));
+    }
+
+    void kreuzsummenEingabe()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        Runde &r = t.runden[0];
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        normalisiere(t);
+        QVERIFY(!kreuzrundeUnvollstaendig(t, r).empty());
+        r.kreuzsummen = {10, 9, 8, 7, 6, 5, 4, 3};
+        QCOMPARE(kreuzrundeUnvollstaendig(t, r), std::string());
+        const auto q = qualifizierte(t, 0);
+        QVERIFY(!q.empty());
+        QCOMPARE(q.front(), 100);
+    }
+
+    void nachrueckenBietetNaechstplatzierteAn()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        // Starter 0..5 von allen gekreuzt, 6 und 7 gleich (je 2 WR)
+        Runde &r = t.runden[0];
+        for (auto &tanz : r.wertungen)
+            for (size_t s = 0; s < tanz.size(); ++s)
+                for (size_t w = 0; w < tanz[s].size(); ++w)
+                    tanz[s][w] = s < 6 ? 1 : (w < 2 ? 1 : 0);
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        QCOMPARE(nachrueckKandidaten(t, 1), (std::vector<int>{106, 107}));
+        t.runden[1].wertungen[0][5][0] = 6; // vor dem Nachrücken eingetragen
+        rueckeNach(t, 1, {107});
+        QCOMPARE(t.runden[1].startnummern.size(), size_t(7));
+        QCOMPARE(t.runden[1].startnummern.back(), 107);
+        QCOMPARE(t.runden[1].wertungen[0].size(), size_t(7));
+        QCOMPARE(t.runden[1].wertungen[0][5][0], 6);
+        QCOMPARE(t.runden[1].wertungen[0][6][0], 0);
+    }
+
+    void wdsfRueckzugVerhindertNachruecken()
+    {
+        Veranstaltung v = veranstaltung(3);
+        Turnier &t = v.turniere[0];
+        t.turnierform = "WDSF World Open";
+        Runde vorher;
+        vorher.art = Rundenart::Zwischenrunde;
+        vorher.startnummern = {100, 101, 102};
+        vorher.kreuzsummen = {3, 2, 1};
+        vorher.ausfaelle.push_back({101, 0, Ausfallart::Aufgabe, false, ""});
+        t.runden.push_back(vorher);
+        Runde folge;
+        folge.art = Rundenart::Endrunde;
+        folge.startnummern = {100};
+        t.runden.push_back(folge);
+
+        QVERIFY(nachrueckKandidaten(t, 1).empty());
+    }
+
+    void wdsfAufrueckenSkatetOhneDisqualifiziertesPaar()
+    {
+        Veranstaltung v = veranstaltung(3);
+        Turnier &t = v.turniere[0];
+        t.turnierform = "WDSF World Open";
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.startnummern = {100, 101, 102};
+        r.wertungen.assign(2, TanzWertungen(3, std::vector<int>(5)));
+        for (auto &tanz : r.wertungen)
+            for (std::size_t s = 0; s < tanz.size(); ++s)
+                for (int &platz : tanz[s])
+                    platz = static_cast<int>(s) + 1;
+        r.ausfaelle.push_back({101, 0, Ausfallart::Disqualifikation, false, "Test"});
+        t.runden.push_back(r);
+
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf != nullptr);
+        Regelwerk hb14 = *wdsf;
+        hb14.regeln.schalter.dqPlatzEndrunde = "aufruecken";
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t, hb14);
+        QCOMPARE(g.zeilen.size(), std::size_t(3));
+        QCOMPARE(g.zeilen[0].startnummer, 100);
+        QCOMPARE(g.zeilen[0].platz, (Platzbereich{1, 1}));
+        QCOMPARE(g.zeilen[1].startnummer, 102);
+        QCOMPARE(g.zeilen[1].platz, (Platzbereich{2, 2}));
+        QCOMPARE(g.zeilen[2].startnummer, 101);
+        QCOMPARE(g.zeilen[2].status, Ergebnisstatus::Disqualifiziert);
+        QVERIFY(g.zeilen[2].platz.ohnePlatz());
+    }
+
+    void alteDateiSetztAnLetzterRundeAn()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 4);
+        QVERIFY(begrenzeSchritt(t));
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Wertung);
+        QCOMPARE(t.ablauf.runde, 0);
+        QCOMPARE(weiterGesperrt(v, t, {}), std::string()); // vorhandene Kreuze gelten
+        t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+        t.ablauf.runde = 5;
+        QVERIFY(begrenzeSchritt(t));
+        QCOMPARE(t.ablauf.runde, 0);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Wertung);
+        t.runden.clear();
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Qualifikation;
+        QVERIFY(begrenzeSchritt(t));
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Checkin);
+    }
+
+    void fruehererBeginnWirdAngezeigt()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        t.datum = "2026-12-19";
+        t.uhrzeit = "14:00";
+        beginneTurnier(t, "2026-12-19T13:40:00");
+        QVERIFY(enthaelt(schrittHinweise(v, t, {}, "2026-12-19T13:40:00"), "angesetzten Zeit"));
+        QVERIFY(!enthaelt(schrittHinweise(v, t, {}, "2026-12-19T14:01:00"), "angesetzten Zeit"));
+    }
+
+    void hoffnungsrundeUndGesetztePaare()
+    {
+        // VR 10 Paare (100–109) → Hoffnungsrunde der 4 nicht Qualifizierten
+        // (106–109) → ER mit den 6 Qualifizierten, 106 aus der Hoffnungsrunde
+        // und dem gesetzten Paar 200.
+        Veranstaltung v = veranstaltung(10);
+        Turnier &t = v.turniere[0];
+        Meldung gesetzt;
+        gesetzt.starterId = 99;
+        gesetzt.startnummer = 200;
+        t.meldungen.push_back(gesetzt);
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.startnummern = {100, 101, 102, 103, 104, 105, 106, 107, 108, 109};
+        vr.zuQualifizieren = 6;
+        Runde hr;
+        hr.art = Rundenart::Zwischenrunde;
+        hr.startnummern = {106, 107, 108, 109};
+        hr.zuQualifizieren = 1;
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {100, 101, 102, 103, 104, 105, 106, 200};
+        t.runden = {vr, hr, er};
+        normalisiere(t);
+        for (size_t ri = 0; ri < 2; ++ri)
+            for (auto &tanz : t.runden[ri].wertungen)
+                for (size_t s = 0; s < tanz.size(); ++s)
+                    for (size_t w = 0; w < tanz[s].size(); ++w)
+                        tanz[s][w] = w < tanz.size() - s ? 1 : 0;
+        QVERIFY(!istHoffnungsrunde(t, 0));
+        QVERIFY(istHoffnungsrunde(t, 1));
+        QCOMPARE(rundenName(t, 1), std::string("Hoffnungsrunde"));
+        QCOMPARE(rundenName(t, 2), std::string("Endrunde"));
+        QVERIFY(ausgeschiedenePaare(t, 0).empty()); // alle tanzen weiter (HR oder ER)
+        const auto aus = ausgeschiedenePaare(t, 1);
+        QCOMPARE(aus.size(), size_t(3));
+        QCOMPARE(aus[0].startnummer, 107);
+        QCOMPARE(aus[0].platzVon, 9); // 8 Paare in der Endrunde
+        QCOMPARE(aus[2].startnummer, 109);
+        QCOMPARE(aus[2].platzVon, 11);
+        plaetze(t, 2);
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        QCOMPARE(g.zeilen.size(), size_t(11));
+        QCOMPARE(g.zeilen[7].startnummer, 200);
+        QCOMPARE(g.zeilen[8].startnummer, 107);
+        QCOMPARE(g.zeilen[8].platz.von, 9);
+        QCOMPARE(g.zeilen[10].platz.von, 11);
+    }
+
+    void ausfallLaesstTurnierAusfallen()
+    {
+        Veranstaltung v = veranstaltung(1);
+        Turnier &t = v.turniere[0];
+        lasseTurnierAusfallen(t, "2026-12-19T12:00:00", "zu wenige Paare");
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Ausgefallen);
+        QCOMPARE(weiterGesperrt(v, t, {}), std::string("Das Turnier fällt aus."));
+    }
+};
+
+QTEST_APPLESS_MAIN(TstAuswertung)
+#include "tst_auswertung.moc"

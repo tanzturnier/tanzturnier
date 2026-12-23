@@ -1,0 +1,183 @@
+# Tanzturnier Design System
+
+Status: Version 0.1 – Grundlage aus dem UI/UX-Review
+
+## Zweck
+
+Das Design System unterstützt Turnierleiter im Live-Betrieb. Jede Ansicht soll drei Fragen schnell beantworten:
+
+1. Wo bin ich im Turnierablauf?
+2. Was ist der nächste sichere Schritt?
+3. Was blockiert den Schritt – und wie kann ich das beheben?
+
+## Designprinzipien
+
+### 1. Nächster Schritt vor Fachdetails
+
+Die primäre Aktion steht sichtbar und eindeutig an der Stelle, an der der Blick nach dem Lesen des Status landet. TSO-Details bleiben verfügbar, dominieren aber nicht die Arbeitsfläche.
+
+### 2. Blocker sind handlungsfähig
+
+Ein Blocker besteht immer aus Zustand, Ursache und möglicher Lösung:
+
+`Wertung nicht vollständig` → `2 von 5 Zetteln fehlen` → `Wertungsrichter auswählen`
+
+### 3. TSO in Klartext, Regelverweis als Beleg
+
+Zuerst steht die praktische Aussage. Der Paragraph ist eine aufklappbare Begründung, kein alleinstehender UI-Text.
+
+### 4. Ein Zustand hat eine Sprache
+
+Die gleichen Zustände heißen in jeder Ansicht gleich und werden mit Symbol, Text und Farbe dargestellt. Farbe allein trägt nie die Bedeutung.
+
+### 5. Live-Betrieb braucht Ruhe
+
+Wichtige Informationen sind groß, kontrastreich und stabil. Sekundäre Informationen, technische Diagnosen und seltene Einstellungen treten zurück.
+
+## Farbrollen
+
+Die Rollen sind wichtiger als einzelne Hex-Werte. Die Werte unten gelten für den hellen Standardmodus.
+
+| Rolle | Wert | Verwendung |
+|---|---|---|
+| `surface` | `#FFFFFF` | Arbeitsfläche, Tabellen |
+| `surface-subtle` | `#F5F7FA` | Nebenflächen, ruhige Bereiche |
+| `border` | `#D6DAE1` | Tabellen- und Komponentengrenzen |
+| `text` | `#1B1F24` | Primärer Text |
+| `text-muted` | `#5F6873` | Zusatzinformationen |
+| `brand` | `#1769AA` | Auswahl, Primäraktion, Fokus |
+| `brand-strong` | `#0E4F85` | Hover/aktive Primäraktion |
+| `success` | `#207A45` | erledigt, freigegeben |
+| `warning` | `#9A6700` | Aufmerksamkeit, noch prüfbar |
+| `danger` | `#B3261E` | Blocker, Fehler, nicht abschließbar |
+| `info` | `#496A8A` | erklärende Hinweise |
+
+Kontrast: Text und Statuslabel müssen auch ohne Farbwahrnehmung unterscheidbar bleiben. Für Status immer zusätzlich ein Symbol oder eine eindeutige Bezeichnung verwenden.
+
+## Typografie
+
+| Ebene | Empfehlung |
+|---|---|
+| Seitenname | 20 px, semibold |
+| Turniername | 18 px, semibold |
+| Abschnitt | 14 px, semibold |
+| Standardtext | 13–14 px |
+| Zusatztext | 12–13 px, nicht als einzige Erklärung |
+| Status / Fortschritt | 14 px, semibold |
+
+Regel: Hinweise, die eine Entscheidung verhindern, dürfen nicht kleiner oder kontrastärmer sein als der umgebende Standardtext.
+
+## Abstände und Layout
+
+- Basiseinheit: 4 px
+- Komponentenhöhe: mindestens 32 px
+- Primäre Aktion: mindestens 36 px Höhe
+- Abstand zwischen Gruppen: 16 px
+- Innenabstand in Statuskarten: 12–16 px
+- Linke und rechte Hauptspalte: klare Trennung statt vieler verschachtelter Rahmen
+- Eine Seite hat genau eine primäre Aktion
+
+## Zustandsmodell
+
+| Zustand | Symbol | Textbeispiel | Primäre Farbe |
+|---|---|---|---|
+| `Bereit` | Kreis | „Bereit für Start“ | `brand` |
+| `Läuft` | Punkt/Spinner | „Wertung läuft“ | `brand` |
+| `Wartet` | Uhr | „Wartet auf 2 Wertungszettel“ | `warning` |
+| `Blockiert` | Ausrufezeichen | „4 Punkte vor dem Abschluss offen, davon 1 Fehler – erst korrigieren“ | `danger` |
+| `Erledigt` | Haken | „Runde abgeschlossen“ | `success` |
+| `Hinweis` | Info | „Nach TSO werden 6 Paare weitergenommen“ | `info` |
+
+Abgrenzung `Wartet`/`Blockiert` im Ablauf: Die Art kommt aus der Prüfung selbst (`weiterHindernis` in `src/kern/ablauf.h`), nicht aus dem Text. `Wartet` = normaler Arbeitsstand, es fehlt noch eine Eingabe (Anwesenheit, Zettel, Auslosung, Begründung, Turnierleiter; am Turnierende fehlende Unterlagen wie Ergebnisliste, Turnierbericht, Bereitlegen der Zettel: „WARTET – 5 Punkte vor dem Abschluss offen“). `Blockiert` = Fehler oder Regelverstoß (z. B. zu wenige Wertungsrichter ohne Genehmigung, Auslosung passt nicht, Endrunde nicht auswertbar; am Turnierende Fehler im Wertungsgericht, Eingabefehler, keine Endrunde). Ist nichts offen, nennt der Kasten den Stand („2 von 5 Paaren anwesend“) statt den Knopftext zu wiederholen. Der Grund steht nur im Kasten; neben dem gesperrten Knopf steht ein kurzer Verweis.
+
+## Kernkomponente: Nächster Schritt / Blocker
+
+### Aufbau
+
+```text
+[Statussymbol]  AKTUELLER STATUS
+                Kurze Erklärung in Klartext
+                [Primäre Aktion] [Details / TSO-Begründung]
+```
+
+### Regeln
+
+- Der Status steht in der Kopfzone des Arbeitsbereichs.
+- Die Erklärung nennt Zahlen, wenn sie die Entscheidung erleichtern.
+- Der Primärbutton beschreibt die Handlung, nicht nur das Ziel: `Wertung fortsetzen` statt `Weiter`.
+- Bei einem Blocker steht die Reparaturaktion direkt daneben.
+- `Weiter` darf nur verwendet werden, wenn der Schritt wirklich eindeutig ist.
+
+### Beispiele
+
+```text
+WARTET AUF EINGABE
+3 von 5 Wertungszetteln vollständig · 2 Zettel fehlen
+[Fehlende Zettel anzeigen] [Wertung fortsetzen]
+```
+
+```text
+WARTET
+3 Punkte vor dem Abschluss offen
+Offen: Ergebnisliste nicht erstellt (TSO D 5.5.5)        [Ergebnisliste anzeigen …]
+Offen: Turnierbericht fehlt (TSO C 16.3.2)               [Turnierbericht anzeigen …]
+                                [Turnier abschließen] Trotzdem abschließen …
+```
+
+Fehlende Unterlagen sind am Turnierende normale Restarbeit (`Wartet`, gelb), kein zweiter roter Kasten. Nur ein Fehler (z. B. im Wertungsgericht, mit Knopf „Wertungsgericht prüfen …“) macht den Stand `Blockiert`.
+
+## Komponentenregeln
+
+### Buttons
+
+- Eine primäre Aktion pro Bereich.
+- Sekundäre Aktionen als normale Buttons.
+- Potenziell folgenreiche Aktionen mit Verb und Konsequenz benennen: `Neu auslosen …`, `Turnier abschließen`.
+- Deaktivierte Buttons erhalten eine sichtbare Begründung in der Nähe.
+
+### Tabellen
+
+- Identität links: Startnummer, Paar, Verein.
+- Entscheidung rechts: Status, Ergebnis, nächste Aktion.
+- Kürzel mit Tooltip oder Legende.
+- Tabellenzeilen mindestens 32 px hoch.
+- Status nie nur über Hintergrundfarbe markieren.
+
+### Hinweise und TSO-Begründungen
+
+- Klartext zuerst.
+- Regelwerk und Paragraph sekundär, z. B. `TSO D 8.1.8`.
+- Warnungen beschreiben die Auswirkung: „Start bleibt gesperrt“, nicht nur „Warnung“.
+
+### Checklisten
+
+- Erledigte Punkte und offene Punkte visuell trennen.
+- Offene Punkte zuerst zeigen.
+- Checkboxen nicht als Statusanzeige verwenden, wenn sie nicht vom Nutzer aktiv bearbeitet werden.
+- Abschlussstatus als eigener Banner über der Liste.
+- Offene Punkte werden nicht abgehakt. Je Zeile die passende Aktion (z. B. „Ergebnisliste anzeigen …“); Abschluss trotz offener Punkte nur über „Trotzdem abschließen …“ mit Pflicht-Begründung, die mit den offenen Punkten als Vermerk in den Turnierbericht geht.
+
+## Prozessmuster für die Hauptabläufe
+
+| Ablauf | Primärer Status | Primäre Aktion |
+|---|---|---|
+| Check-in | „2 von 9 Paaren anwesend“ | „Paar einchecken“ |
+| Auslosung | „Auslosung fehlt“ | „Gruppen auslosen“ |
+| Wertung | „3 von 5 Zetteln vollständig“ | „Wertung fortsetzen“ |
+| Qualifikation | „6 Paare qualifiziert“ | „Endrunde anlegen“ |
+| Ergebnis | „Ergebnis vollständig“ | „Ergebnis prüfen“ |
+| Turnierende | „3 Punkte offen“ | „Offene Punkte bearbeiten“ |
+
+## Erste Umsetzungsreihenfolge
+
+1. Farbrollen und Zustandsbegriffe als zentrale Konstanten definieren.
+2. Die bestehende Ablauf-Kopfzone durch `Nächster Schritt / Blocker` ersetzen.
+3. Turnierende mit getrennten offenen und erledigten Punkten neu strukturieren.
+4. Buttons mit unklarer Beschriftung konkretisieren (`Weiter`, `Drucken`, `Vorschau`).
+5. Tabellenkürzel mit Tooltip/Legende ergänzen.
+
+## Offene Entscheidungen für die nächste Runde
+
+- Soll das Design System ausschließlich im hellen Modus starten?
+- Soll der Live-Turniermodus eine reduzierte Navigation erhalten?
+- Welche Statusinformationen müssen zusätzlich auf Tablet-Ansichten erscheinen?

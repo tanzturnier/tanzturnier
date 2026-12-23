@@ -1,0 +1,513 @@
+# Mehrplatzbetrieb – Konzept (Detail zu arc42 7.2)
+
+Stand: 2026-12-19. Stufe 1: Konzept und Netzmodul `src/netz` sind gebaut und getestet. Die Verbindung ist mit TLS verschlüsselt (OpenSSL), der Fingerabdruck ist angeheftet. **Stufe 2a gebaut (2026-12-20):** Finden und Verbinden in der Oberfläche, Arbeitsplatz nur Ansicht (Abschnitt 15). Stufe 2b (Bearbeiten vom Arbeitsplatz, Sperren, Hauptrechnerwechsel in der Oberfläche) ist offen.
+
+Kennzeichnung in diesem Dokument:
+
+- **[bestätigt]**: Vorgabe oder Entscheidung des Nutzers (Quelle: Nutzervorgaben vom 2026-12-19).
+- **[Entwurf]**: Vorschlag des Entwicklers. Gebaut, aber vom Nutzer nicht ausdrücklich bestätigt.
+- **[offen]**: Der Nutzer muss noch entscheiden.
+
+---
+
+## 1 Vorgaben
+
+| Nr | Vorgabe | Status |
+|---|---|---|
+| V1 | Bis zu 30 Rechner, eigenes Netz vor Ort, Kabel und WLAN gemischt | [bestätigt] |
+| V2 | Jeder Rechner kann jederzeit Hauptrechner werden. Dafür hält er laufend eine vollständige, aktuelle Kopie | [bestätigt] |
+| V3 | Der neue Hauptrechner findet sich **nicht** selbst. Er wird von Hand bestimmt und bestätigt | [bestätigt] |
+| V4 | Arbeitsplätze folgen einem neuen Hauptrechner von selbst | [bestätigt] |
+| V5 | Anzeige an jedem Rechner: grün, gelb („holt Stand nach"), rot | [bestätigt] |
+| V6 | Mehrere Hauptrechner werden erkannt und angezeigt. Nicht still weiterarbeiten | [bestätigt] |
+| V7 | Turnier exklusiv: Ist das Turnierfenster an einem Rechner offen, kann kein anderer es öffnen. Frei erst nach dem Schließen | [bestätigt] |
+| V8 | ~~Die Sperre gilt vorerst nur für die Durchführung, nicht für Check-in und Stammdaten~~ **geändert 2026-12-21 (Nutzervorgabe):** Im Netzbetrieb brauchen auch die Stammdaten der Veranstaltung, die Flächen, die Turnierliste und je Turnier Turnierseite und Startliste eine netzweite Sperre (Exklusivzugriff). Wer gerade bearbeitet, wird mit dem Rechnernamen angezeigt. Check-in, Starter, Wertungsrichter, Offizielle und Panels bleiben ohne Sperre (§7.1) | [bestätigt, geändert] |
+| V9 | Eine hängende Sperre nach einem Absturz darf die Turnierleitung von Hand lösen | [bestätigt] |
+| V10 | Bei Netzausfall darf der Rechner mit geöffnetem Turnier weiterwerten und später abgleichen | [bestätigt] |
+| V11 | Check-in ohne Verbindung: „warten auf Verbindung" reicht. Kein Offline-Weiterarbeiten | [bestätigt] |
+| V12 | Mehrere Veranstaltungen laufen im selben Netz, je Veranstaltung ein Hauptrechner | [bestätigt] |
+| V13 | Ein Rechner nimmt nur an **einer** Veranstaltung teil, nicht an zwei gleichzeitig | [bestätigt] |
+| V14 | Keine festen Netzvorgaben (VLAN, Isolation) bei Großveranstaltungen bekannt | [bestätigt] |
+| V15 | Hauptrechner hält die Veranstaltungsdatei und verteilt Änderungen. Kein Netzlaufwerk, kein Datenbankserver | [Entwurf], vom Nutzer nicht widersprochen |
+| V16 | Ankündigung im eigenen UDP-Format über Multicast **und** Broadcast, alle 2 s, kein mDNS. Ausweg: Adresse von Hand oder QR-Code | Vorgabe des Auftrags, [Entwurf] |
+| V17 | Herzschlag 1 s, Stern, Kopplung über Kopplungscode, Amtszeit-Zähler | Vorgabe des Auftrags, [Entwurf] |
+| V18 | E1: Bei verschiedener Amtszeit arbeitet der neu ernannte Hauptrechner weiter, der alte stoppt und tritt von Hand zurück. Bei gleicher Amtszeit stoppen beide | [bestätigt 2026-12-19] |
+| V19 | E2: Digis sprechen mit dem Arbeitsplatz, der das Turnier geöffnet hat | [bestätigt 2026-12-19] |
+| V20 | E3: OpenSSL einbinden, Verbindung verschlüsseln | [bestätigt 2026-12-19] |
+
+---
+
+## 2 Begriffe
+
+| Begriff | Bedeutung |
+|---|---|
+| Veranstaltungskennung | Stabile UUID der Veranstaltung. Sie steht in der Veranstaltungsdatei, nicht im Namen. Alles im Netz hängt an ihr: Ankündigung, Kopplung, Amtszeit, Änderungsprotokoll, Sperren |
+| Rechnerkennung | Stabile UUID je Installation (Stufe 2: in den Einstellungen des Rechners) |
+| Hauptrechner | Ordnet und verteilt Änderungen, hält die Sperren. Von Hand ernannt |
+| Arbeitsplatz | Jeder andere teilnehmende Rechner. Hält eine vollständige Kopie |
+| Amtszeit | Zähler der Ernennungen je Veranstaltung. Jede Ernennung vergibt die höchste gesehene Amtszeit plus 1 |
+| Änderung | Vom Hauptrechner geordneter Auftrag mit fortlaufender Nummer, Amtszeit und Urheber |
+| Position | Nummer, Amtszeit und ordnender Rechner der letzten Änderung. Zusammen kennzeichnen sie einen Verlauf eindeutig, auch bei zwei getrennt ernannten Hauptrechnern mit gleicher Amtszeit |
+| Abzug | Vollständiger Stand: optionale verdichtete Basis plus alle Änderungen danach |
+| Übernahmeliste | Änderungen, die nach einem Hauptrechnerwechsel nicht in den gültigen Verlauf gelangt sind. Die Turnierleitung prüft sie |
+
+---
+
+## 3 Rollen und Zustände
+
+### 3.1 Rollenautomat [Entwurf, Regeln aus V3/V4/V6]
+
+Jeder Rechner hat innerhalb seiner einen Veranstaltung genau eine Rolle (`src/netz/rollenautomat.h`):
+
+```mermaid
+stateDiagram-v2
+    [*] --> Getrennt: teilnehmen()
+    Getrennt --> Arbeitsplatz: lebender Hauptrechner mit höchster Amtszeit gesehen
+    Arbeitsplatz --> Getrennt: keine Ankündigung/kein Puls seit 7 s
+    Arbeitsplatz --> Arbeitsplatz: Hauptrechner mit höherer Amtszeit -> folgt ihm
+    Arbeitsplatz --> Konflikt: zwei lebende Hauptrechner mit gleicher höchster Amtszeit
+    Konflikt --> Arbeitsplatz: einer verstummt oder wird neu ernannt
+    Getrennt --> Hauptrechner: ernennen() von Hand
+    Arbeitsplatz --> Hauptrechner: ernennen(trotzAktivem) von Hand, zweite Bestätigung
+    Hauptrechner --> Konflikt: anderer Hauptrechner mit gleicher Amtszeit
+    Konflikt --> Hauptrechner: ernennen(trotzAktivem) von Hand (neue, höhere Amtszeit)
+    Hauptrechner --> Konflikt: höhere Amtszeit gesehen (abgelöst, bleibt dauerhaft)
+    Konflikt --> Arbeitsplatz: zuruecktreten() von Hand
+    Hauptrechner --> Getrennt: zuruecktreten() von Hand
+```
+
+Regeln:
+
+1. Hauptrechner wird man **nur** durch `ernennen()`. Kein Zeitablauf und kein Ereignis macht einen Rechner von selbst zum Hauptrechner (V3). Getestet: `rolle_hauptrechnerVerlorenNieAutomatischUebernehmen`.
+2. Sieht ein Rechner einen lebenden Hauptrechner mit höchster Amtszeit, lehnt `ernennen()` ab. Nur mit zweiter Bestätigung (`trotzAktivemHauptrechner`) geht es trotzdem.
+3. Ankündigungen anderer Veranstaltungen werden ignoriert (V12). Sie erscheinen nur in der Auswahlliste.
+4. Arbeitsplätze folgen dem lebenden Hauptrechner mit der **höchsten** Amtszeit. Einer älteren Amtszeit folgen sie nie mehr, auch wenn der neue ausfällt.
+5. Gleiche höchste Amtszeit, verschiedene Rechner: **Konflikt bei allen**. Niemand nimmt Änderungen an. Am Hauptrechner rastet der Konflikt ein. Er löst sich nicht von selbst, auch nicht, wenn der andere verstummt (ein WLAN-Wackler darf ihn nicht beenden). Er endet nur von Hand: neu ernennen (zweite Bestätigung) oder zurücktreten. Getestet: `rolle_gleicheAmtszeitIstKonfliktBisAufloesungVonHand`.
+6. Sieht ein Hauptrechner eine **höhere** Amtszeit, ist er abgelöst. Er geht in den Konflikt, nimmt nichts mehr an und lebt auch nicht wieder auf, wenn der andere verstummt. Er verlässt den Zustand nur von Hand: Rücktritt oder neue Ernennung.
+
+**Auflösung des Widerspruchs im Auftrag** [bestätigt 2026-12-19, E1]: Der Auftrag nennt zwei Regeln. Erstens: „verschiedene Kennung oder Amtszeit → beide nehmen nichts an". Zweitens: „höhere Amtszeit setzt sich durch". Gebaut ist Folgendes:
+
+- Bei **gleicher** Amtszeit stoppen beide.
+- Bei **verschiedener** Amtszeit arbeitet der höhere weiter. Er ist die jüngere, ausdrückliche Ernennung. Der niedrigere stoppt.
+
+Damit legt ein zurückkehrender alter Rechner nicht die ganze Halle still. Der Nutzer hat das bestätigt (E1).
+
+### 3.2 Ernennung und Wechsel des Hauptrechners
+
+```mermaid
+sequenceDiagram
+    participant TL as Turnierleitung
+    participant W1 as Arbeitsplatz W1 (wird HR)
+    participant W2 as Arbeitsplatz W2
+    participant M as alter HR M (Amtszeit 1)
+    Note over M: fällt aus oder Netzteilung
+    W1->>W1: keine Ankündigung seit 7 s: Rolle getrennt, Ampel rot
+    W2->>W2: getrennt, Ampel rot
+    TL->>W1: „Diesen Rechner zum Hauptrechner machen" (bestätigen)
+    W1->>W1: ernennen(): Amtszeit 2, Dienst starten, Sperren aus Kopie
+    W1-->>W2: Ankündigung (Amtszeit 2)
+    W2->>W1: verbinden, herausforderung/hallo (Position)
+    W1->>W2: willkommen, fehlende Änderungen oder Abzug
+    Note over W2: folgt W1 von selbst, Ampel grün
+    M-->>W1: M meldet sich wieder (Amtszeit 1)
+    W1-->>M: Ankündigung (Amtszeit 2)
+    M->>M: abgelöst: Konflikt, nimmt nichts an, Anzeige
+    TL->>M: „Zurücktreten" (bestätigen)
+    M->>W1: verbinden; Position passt nicht: Abzug
+    M->>M: eigene Änderungen außerhalb des Abzugs in die Übernahmeliste
+```
+
+Gebaut und getestet in `tst_netzverbindung::hauptrechnerwechselVonHandUndRueckkehr`. Noch nicht bestätigte Aufträge im Ausgang des neuen Hauptrechners ordnet er selbst ein, sobald er ernannt ist.
+
+### 3.3 Mehrere Veranstaltungen im selben Netz [bestätigt V12/V13]
+
+- Jede Veranstaltung hat ihre eigene Kennung, ihren eigenen Hauptrechner, ihre eigene Amtszeit, ihren eigenen Kopplungscode und ihr eigenes Änderungsprotokoll.
+- Zwei Hauptrechner im Netz sind **nur bei gleicher Veranstaltungskennung** ein Konflikt.
+- Ein Arbeitsplatz wählt beim Verbinden die Veranstaltung aus der Liste der gefundenen (Name, Datum, Hauptrechner; `Netzuebersicht`). Danach folgt er nur dem Hauptrechner dieser Kennung.
+- Ein Rechner nimmt an genau einer Veranstaltung teil. `Knoten::teilnehmen()` lehnt eine zweite Teilnahme ab, bis `verlassen()` gerufen wurde. Ports je Veranstaltung auf einem Rechner entfallen damit.
+- Der Kopplungsschlüssel wird aus Kopplungscode **und** Veranstaltungskennung abgeleitet. Derselbe Code in zwei Veranstaltungen ergibt verschiedene Schlüssel.
+
+| Fall | Verhalten |
+|---|---|
+| Zwei Veranstaltungen mit gleichem Namen | Verschiedene Kennungen, also kein Konflikt. Die Auswahlliste zeigt beide mit Datum und Hauptrechner-Name zur Unterscheidung. Getestet (`uebersicht_mehrereVeranstaltungen`, `zweiVeranstaltungenImSelbenNetz`) |
+| Kopie derselben Veranstaltungsdatei wird auf einem zweiten Rechner als Hauptrechner geöffnet | Gleiche Kennung, also **Konflikt, gewollt**. Getestet (`gleicheKennungAufZweiHauptrechnernIstKonflikt`) |
+| Ein Rechner will zwei Veranstaltungen gleichzeitig | Abgelehnt (V13). Getestet (`nurEineVeranstaltungJeRechner`) |
+| „Speichern unter" / „Als neue Veranstaltung kopieren" | Erzeugt eine **neue** Kennung (Stufe 2, Modell und Speicher). „Sicherungskopie" und „Datei kopieren" im Dateisystem behalten die Kennung. Wer sie als Hauptrechner öffnet, erzeugt den gewollten Konflikt |
+| Arbeitsplatz verbindet sich per Adresse von Hand mit dem Hauptrechner einer anderen Veranstaltung | Abgelehnt („andere Veranstaltung"). Getestet |
+
+---
+
+## 4 Ankündigung im Netz [Entwurf, Format V16]
+
+- Nur Hauptrechner kündigen sich an (auch im Konflikt, dann mit `nimmtAn = false`), alle `ankuendigungMs` = **2 s**.
+- Der Hauptrechner sendet an die Multicast-Gruppe **239.255.42.99** (organisationslokal, TTL 1) **und** an jede Broadcast-Adresse der aktiven Schnittstellen sowie an 255.255.255.255. Er tritt der Gruppe auf jeder Schnittstelle bei, damit Kabel und WLAN gleichzeitig gehen. Doppelte Zustellung ist harmlos.
+- Port **47800/UDP**, einstellbar. Kein mDNS.
+- Format: kompaktes JSON, höchstens 1200 Byte (`Ankuendigung::kodieren`):
+
+| Feld | Inhalt |
+|---|---|
+| `k` | Kennzeichen `TZNETZ` (fremde Pakete werden verworfen) |
+| `p` | Protokollversion (`kProtokollVersion`, seit 2026-12-21: 3 – Turnierteile mit Phase und Schnappschuss, Veranstaltungsdatei Format 3). Andere Versionen werden ignoriert. Seit Regel-Engine Schritt 8 (2026-12-21, ohne Anhebung) trägt der Kopf des vollständigen Stands die Liste `bausteine` (benötigte Bausteine Kennung@Version); fehlt einer im Programmstand des Arbeitsplatzes, lehnt er mit „Programmstand zu alt“ ab (`app/netzbetrieb.cpp`) |
+| `v`, `vn`, `vd` | Veranstaltungskennung, Name, Datum |
+| `r`, `rn` | Rechnerkennung, Rechnername |
+| `a` | Amtszeit (> 0) |
+| `port` | WebSocket-Port des Hauptrechners (Vorgabe 47801/TCP) |
+| `fp` | SHA-256-Fingerabdruck des TLS-Zertifikats des Hauptrechners, hex |
+| `m` | HMAC-SHA256 mit dem Kopplungsschlüssel K über alle anderen Felder (kanonisches JSON). Nur wer den Kopplungscode hat, kann ihn bilden. Ohne gültigen `m` zählt eine Ankündigung **nicht** für den Rollenautomaten, sondern erscheint nur in der Auswahlliste |
+| `s` | Letzte vergebene Änderungsnummer |
+| `an` | Nimmt Änderungen an (false im Konflikt) |
+
+- Ein Hauptrechner gilt als verloren, wenn **7 s** keine Ankündigung und kein Puls kam (mehr als 3 verpasste Ankündigungen).
+- **Ausweg ohne UDP** (Netz filtert Broadcast oder Multicast, z. B. WLAN mit Client-Isolation): Adresse und Port von Hand eingeben (`Knoten::manuelleAdresse`) oder per QR-Code am Hauptrechner (Stufe 2, QR-Erzeuger aus `src/server/qr` vorhanden). Der QR-Code enthält auch den Fingerabdruck. Dann ist er schon vor der ersten Verbindung angeheftet. Danach hält der Puls der bestehenden Verbindung die Rolle aufrecht (`Rollenautomat::lebenszeichen`). Getestet (`manuelleAdresseOhneAnkuendigung`).
+
+---
+
+## 5 Verbindung, Kopplung, Herzschlag
+
+### 5.1 Aufbau [Entwurf, V17]
+
+Stern: Jeder Arbeitsplatz hält genau eine verschlüsselte WebSocket-Verbindung (`wss://`, TLS 1.2 oder neuer, im Test TLS 1.3) zum Hauptrechner seiner Veranstaltung.
+
+```mermaid
+sequenceDiagram
+    participant AP as Arbeitsplatz
+    participant HR as Hauptrechner
+    AP->>HR: TLS-Aufbau (wss://adresse:47801/), Zertifikat des HR
+    HR->>AP: herausforderung {protokoll, veranstaltung, rechner, amtszeit, nonceS}
+    Note over AP: Fingerabdruck fp des Zertifikats ≠ angeheftet/angekündigt: ablehnen und melden
+    Note over AP: andere Veranstaltung oder ältere Amtszeit: abbrechen
+    AP->>HR: hallo {rechner, veranstaltung, amtszeit, stand, standAmtszeit, nonceC, nachweis}
+    Note over HR: nachweis = HMAC(K, hallo|nonceS|nonceC|rechner|veranstaltung|fp)
+    alt Nachweis falsch / andere Veranstaltung / AP kennt höhere Amtszeit
+        HR->>AP: abgelehnt {grund}
+    else in Ordnung
+        HR->>AP: willkommen (erster geschützter Rahmen, beweist HR kennt K und hält das Zertifikat mit fp)
+        Note over AP: erste Kopplung mit diesem HR: fp anheften
+        HR->>AP: aenderungen ab Position oder abzug
+        HR->>AP: puls {stand, amtszeit, nimmtAn, sperren}
+        loop alle 1 s
+            AP->>HR: herzschlag {stand}
+            HR->>AP: puls
+        end
+    end
+```
+
+- K = PBKDF2-SHA256(Kopplungscode, „tz-netz|" + Veranstaltungskennung, 20 000 Runden, 32 Byte).
+- Der Kopplungscode wird **nie** übertragen. Beide Seiten weisen nach, dass sie K kennen.
+- Kopplungscode: 12 Zeichen aus 31 eindeutigen Zeichen (ohne I, L, O, 0, 1), etwa 59 Bit. Angezeigt als `ABC-DEF-GHJ-KMN`. Er gilt je Veranstaltung und wird am Hauptrechner angezeigt (Stufe 2: in der Veranstaltungsdatei, mit QR-Code).
+- Sitzungsschlüssel = HMAC(K, „sitzung|" + nonceS + „|" + nonceC + „|" + fp). Jeder Rahmen trägt zusätzlich zu TLS einen HMAC und einen fortlaufenden Zähler. Verfälschte, fremde oder wiedereingespielte Rahmen beenden die Verbindung.
+- **Kanalbindung**: Der Fingerabdruck fp des TLS-Zertifikats geht in Nachweis und Sitzungsschlüssel ein. Ein Mittelsmann mit eigenem Zertifikat hat einen anderen fp. Ohne K kann er weder den Nachweis des Arbeitsplatzes weiterverwenden noch ein gültiges `willkommen` bilden.
+- **Anheften** (`ArbeitsplatzVerbindung`): Nach der ersten erfolgreichen Kopplung merkt sich der Arbeitsplatz fp je Hauptrechner-Kennung. Ein anderer fp für dieselbe Kennung (neues Zertifikat oder Fälschung) wird abgelehnt und gemeldet (`fingerabdruckAbgelehnt`, mit erwartetem und gesehenem Wert). Der Arbeitsplatz versucht es dann nicht automatisch weiter. Erst „Fingerabdruck vergessen" von Hand (`fingerabdruckVergessen`) lässt einen neuen zu. Ein fp aus Ankündigung oder QR-Code muss ebenfalls passen.
+- **Identität je Rechner** (`identitaet.h`): Schlüsselpaar EC P-256 und selbstsigniertes X.509-v3-Zertifikat (10 Jahre, CN = Rechnername), erzeugt mit OpenSSL libcrypto. Abgelegt als `netz-schluessel.pem` (Rechte 0600, beim Anlegen gesetzt, zu offene Rechte werden eingeschränkt) und `netz-zertifikat.pem` in einem Verzeichnis, das der Aufrufer angibt. Den Ort legt Stufe 2 fest. Eine unlesbare Datei wird **nicht** still ersetzt, denn sonst wechselte der Fingerabdruck.
+- Eine neue Sitzung desselben Rechners löst die alte ab. Wer sich nicht binnen 5 s anmeldet, wird getrennt.
+- Nach falschem Kopplungscode versucht der Arbeitsplatz es nicht von selbst erneut, sondern erst nach einer neuen Eingabe.
+
+### 5.2 Verbindungsanzeige (Ampel) [bestätigt Farben V5; Schwellen Entwurf]
+
+| Farbe | Bedingung (`src/netz/ampel.h`) |
+|---|---|
+| **grün** | Verbunden, letzte Antwort jünger als **2,5 s**, lokaler Stand = Stand des Hauptrechners. Der Hauptrechner selbst ist grün, solange kein Konflikt besteht |
+| **gelb** | Verbunden, aber lokaler Stand < Stand des Hauptrechners (holt nach), **oder** letzte Antwort 2,5 s bis unter 6 s alt (Wackler, typisch im WLAN) |
+| **rot** | Nicht verbunden, **oder** letzte Antwort 6 s oder älter, **oder** Konflikt (an allen Plätzen) |
+
+Herzschlag alle **1 s**. Neuer Verbindungsversuch nach 1 s. Ein hängender Aufbau wird nach 6 s abgebrochen und neu versucht.
+
+### 5.3 „Warten auf Verbindung" am Check-in [bestätigt V11]
+
+- Check-in und Stammdaten arbeiten nur mit Verbindung.
+- Bei Rot zeigt der Check-in „warten auf Verbindung" und nimmt keine Eingaben an. Ein Ausgang für den Check-in wird in Stufe 2 bewusst nicht genutzt.
+- Das Netzmodul stellt dafür `Knoten::ampel()` und das Signal `ampelGeaendert` bereit. Eine Sperranfrage ohne Verbindung wird sofort mit „nicht erteilt, kein Inhaber" beantwortet.
+
+---
+
+## 6 Änderungsmodell [Entwurf, V15]
+
+- Ein Arbeitsplatz sendet **Aufträge**: Urheber, fortlaufende Auftragsnummer je Urheber, Bereich, optional erwarteter Bereichsstand, Nutzlast.
+- Der Hauptrechner **ordnet** sie, vergibt eine fortlaufende **Nummer** und die **Amtszeit** und verteilt die **Änderung** an alle.
+- Jeder Arbeitsplatz hält das vollständige Protokoll als Kopie. Darum kann jeder Rechner Hauptrechner werden (V2).
+- **Doppelterkennung**: (Urheber, Auftragsnummer) ist eindeutig. Ein erneutes Senden nach einem Abbruch liefert „bereits angenommen" mit der alten Nummer. Den Auftragszähler setzt ein Rechner nach einem Neustart aus seiner Kopie fort (`hoechsterAuftrag`).
+- **Bereiche**: `veranstaltung`, `starter:<id>`, `meldung:<turnier>/<startnr>`, `turnier:<id>[/…]` usw. Der Sperre unterliegen `turnier:*` und seit 2026-12-21 die Kopf-Ausschnitte `kopf:veranstaltung`, `kopf:flaechen`, `kopf:turniere` (V8 geändert, §7.1). Ein Auftrag `kopf:<x>` wird nur angenommen, wenn sein Urheber die Sperre `<x>` hält; ohne Sperre oder bei fremder Sperre: „wird gerade an X bearbeitet" bzw. „nicht (mehr) freigegeben".
+- **Kopf-Ausschnitte** (2026-12-21): Der Sperrinhaber sendet nur die Felder seines Bereichs, mit erwartetem Bereichsstand je `kopf:<x>` (nicht `stand:kopf`, den der Hauptrechner selbst fortschreibt). Feldlisten als reine Funktionen (`kopfteil`, `wendeKopfteilAn` in `netzbetrieb.h`): `veranstaltung` = Titel, Datum, Turnierstätte, Veranstalter, Ausrichter, Startnummern-Modus, Aufstieg, Regelwerk; `flaechen` = Flächenliste; `turniere` = Reihenfolge der Turnier-IDs plus Inhalt neu angelegter Turniere. Der Hauptrechner wendet nur diesen Ausschnitt an, speichert sofort und verteilt `stand:kopf`. Zahlungen, WR-Anwesenheit, Starter und Check-in werden **nie** überschrieben (Test `zahlungUeberlebtKopfauftrag`). Querwirkungen: Startnummern-Modus „einheitlich" vergibt globale Nummern; eine gelöschte Fläche nimmt sie den Turnieren weg, außer bei Turnieren, die ein Dritter hält. Der Kopf-Wächter am Arbeitsplatz lässt die gehaltenen Ausschnitte durch und verwirft den Rest wie bisher.
+- **Löschen eines Turniers**, das ein anderer Rechner hält: am Hauptrechner vor dem Einordnen abgelehnt (Auftragsprüfung `Netzbetrieb::pruefeAuftrag`, mit Rechnername); an der Turnierliste des Hauptrechners selbst mit Hinweis verweigert.
+- **Versionen je Datensatz**: Der Hauptrechner führt je Bereich die Nummer der letzten Änderung (`bereichsstand`). Ein Auftrag mit `erwarteterBereichsstand` wird abgelehnt („inzwischen von anderer Stelle geändert"), wenn der Bereich sich seitdem geändert hat. Das ist die optimistische Sperre für Check-in und Stammdaten. Ohne Erwartung (−1) gilt die zuletzt eintreffende Änderung.
+- **Nachholen**: Beim Verbinden und bei einer Lücke sendet der Arbeitsplatz seine Position. Passt sie zum Verlauf des Hauptrechners (`passt`: an dieser Nummer gleiche Amtszeit und gleicher ordnender Rechner), kommen nur die fehlenden Änderungen. Sonst kommt ein vollständiger **Abzug**.
+- **Abzug**: Eigene Änderungen, die im Abzug fehlen (Vergleich über Urheber und Auftragsnummer), kommen in die **Übernahmeliste**. Nichts geht still verloren.
+- Die Nutzlast ist im Netzmodul undurchsichtig (`QByteArray`). Was darin steht, legt Stufe 2 fest.
+
+### 6.1 Wiedereinspielen nach Netzverlust am Turnierrechner [bestätigt V10, Regeln Entwurf]
+
+1. Der Rechner, der das Turnier hält, wertet ohne Verbindung weiter. Seine Aufträge sammeln sich im **Ausgang**, die Oberfläche zeigt sie sofort an.
+2. Der Hauptrechner sieht keinen Herzschlag mehr. Nach **5 s** ist die Sperre **hängend**, bleibt aber belegt. Kein anderer kann das Turnier öffnen. Im Netzbetrieb der Oberfläche verfällt sie nach **30 s** ohne Herzschlag (`sperreVerfaelltAbMs`, 2026-12-21 angeglichen); im Netzmodul ohne gesetzte Frist nie.
+3. Kommt die Verbindung zurück, meldet der Rechner sich an und holt nach. Mit dem ersten Rahmen ist die Sperre wieder aktiv. Danach sendet er den Ausgang in der ursprünglichen Reihenfolge, und der Hauptrechner ordnet ihn hinter die inzwischen angefallenen Änderungen ein.
+4. Hat die Turnierleitung die hängende Sperre inzwischen von Hand gelöst, werden die späten Turnier-Aufträge abgelehnt („Turnier ist bei X geöffnet") und in die **Prüfliste** (`abgelehnt()`) gestellt. Der Turnierleiter entscheidet, was davon gilt. In der Oberfläche (2026-12-21): Der Arbeitsplatz sichert den abgelehnten Stand als Datei unter `nicht-uebertragen/`; die Prüfliste (§7.2) zeigt sie zum Übernehmen oder Verwerfen. Die Liste `abgelehnt()` des Netzmoduls wird nicht angezeigt.
+5. Nimmt der Hauptrechner gerade nichts an (Konflikt), bleiben die Aufträge im Ausgang und werden später gesendet.
+6. Der Ausgang liegt in Stufe 1 nur im Speicher. In Stufe 2 muss er neben der Veranstaltungsdatei gesichert werden, damit ein Absturz während des Netzausfalls nichts kostet.
+
+Getestet: `weiterwertenOhneNetzUndAbgleich` (beide Fälle).
+
+---
+
+## 7 Turniersperre [bestätigt V7–V9, Mechanik Entwurf]
+
+```mermaid
+stateDiagram-v2
+    [*] --> Frei
+    Frei --> Aktiv: anfordern(bereich) beim Öffnen des Turnierfensters bzw. bei der ersten Eingabe auf der Seite (§7.1)
+    Aktiv --> Aktiv: Herzschlag des Inhabers (jede Nachricht)
+    Aktiv --> Haengend: 5 s kein Herzschlag
+    Haengend --> Aktiv: Inhaber meldet sich wieder
+    Aktiv --> Frei: freigeben() beim Schließen des Turnierfensters bzw. beim Verlassen der Seite
+    Haengend --> Frei: Verfall nach der Frist (Netzbetrieb: 30 s)
+    Haengend --> Frei: vonHandLoesen() durch die Turnierleitung
+```
+
+- Die Turniersperre hängt am offenen Turnierfenster und an den Turnierseiten; seit 2026-12-21 gibt es zusätzlich Sperren für Stammdaten, Flächen und Turnierliste (§7.1, V8 geändert). Check-in bleibt ohne Sperre.
+- Eine aktive Sperre läuft nicht von selbst ab. Eine hängende Sperre verfällt nach der Frist (`Zeiten::sperreVerfaelltAbMs`, im Netzbetrieb 30 s) oder wird von Hand gelöst. Eine aktive Sperre kann nur ihr Inhaber freigeben; die Turnierleitung kann am Hauptrechner jede fremde Sperre aufheben („Bearbeitung freigeben …").
+- Fordert derselbe Rechner nach einem Abbruch erneut an, wird die Sperre wieder erteilt.
+- Der Stand der Sperren geht mit jedem Puls und bei jeder Änderung an alle Kopien. Ein neuer Hauptrechner übernimmt ihn aus seiner Kopie. Die Frist für „hängend" beginnt dann neu.
+- Rechte: „von Hand lösen" ist in Stufe 1 eine Funktion am Hauptrechner. Wer sie bedienen darf, hängt an den fehlenden Rollen und Rechten (arc42 R16) und wird in Stufe 2 geklärt.
+
+### 7.1 Sperrbereiche für Stammdaten, Flächen, Turnierliste und Turnierseiten [geändert 2026-12-21, V8]
+
+- **Schlüssel** der Sperrverwaltung ist ein Text: `veranstaltung` (Stammdaten der Veranstaltung), `flaechen`, `turniere` (Turnierliste: Anlegen, Löschen, Reihenfolge), `turnier:<id>`. Turnierfenster, Turnierseite, Startliste, Runden- und Ergebnisseite teilen sich die Sperre `turnier:<id>` (eine Sperre je Schreibeinheit). Am selben Rechner zählt `Netzbetrieb` die Halter („fenster", „seite"); frei wird erst, wenn alle abgegeben haben.
+- **Format**: JSON mit `bereich`; bei Turniersperren zusätzlich die alte Zahl `turnier`. Alte Stände ohne `bereich` werden als `turnier:<id>` gelesen (Test `sperre_altformatUndAuftragsbereiche`).
+- **Auch der Hauptrechner fordert an** (lokal, sofort beantwortet). Im Einzelplatz (Netz aus) wird sofort erteilt; sichtbar ändert sich nichts.
+- **Lebenszyklus „vorerst"**: angefordert wird bei der **ersten Eingabe** (Klick, Taste, Rad auf Eingabeelementen) auf einer Seite mit Sperrbereich – robuster als der Fokus, der auch beim Blättern wandert. Am Hauptrechner kommt die Antwort sofort, die Eingabe geht bei Erteilung durch. Am Arbeitsplatz wird die erste Eingabe geschluckt, bis die Antwort da ist (Hinweis „Bearbeiten wird beim Hauptrechner angefragt …"). Freigegeben wird beim Verlassen der Seite, beim Wechsel oder Schließen der Veranstaltung, beim Beenden des Programms und beim Trennen (ausdrücklich, vor dem Abmelden; Rahmen werden vor dem Schließen der Verbindung noch hinausgeschrieben). Fällt die Freigabe trotzdem aus, verfällt die Sperre nach der Frist (30 s) oder die Turnierleitung hebt sie im Netzwerkstatus auf („Bearbeitung freigeben …", mit lesbaren Namen).
+- **Anzeige**: Hält ein anderer Rechner den Bereich, steht über der Seite „Wird gerade an Rechner „X" bearbeitet – nur Ansicht", live über `sperrenGeaendert`; Eingaben werden geschluckt. Das Turnierfenster zeigt wie bisher, bei wem das Turnier offen ist.
+- **Arbeitsplatz**: bleibt grundsätzlich „nur Ansicht". Hält er `veranstaltung`, `flaechen` oder `turniere`, ist genau diese Seite bearbeitbar; Änderungen gehen als `kopf:<x>` an den Hauptrechner, empfangene Stände werden mit dem gehaltenen Ausschnitt gemischt (`mitEmpfangenemKopf`). Lehnt der Hauptrechner ab (veraltet, Sperre weg, Löschen eines fremd gehaltenen Turniers), wird die Eingabe unter `nicht-uebertragen/` gesichert, die Sperre abgegeben und der Stand des Hauptrechners geladen.
+- **Turnierseite und Startliste am Arbeitsplatz** (Nutzerentscheidung 2026-12-21): Hält der Arbeitsplatz `turnier:<id>`, sind die Turnierseite und die Startliste (im Hauptfenster: Starterseite, Ansicht „nach Turnieren“, eingebettete Startliste) bearbeitbar; Änderungen gehen als Turnier-Auftrag `turnier:<id>` (ganzes Turnier) an den Hauptrechner (`Hauptfenster::uebernehmeTurnier`, speichert sofort und verteilt). Empfangene Stände behalten das gehaltene Turnier, alles andere wird übernommen. In der Starterseite ist nur die eingebettete Startliste gesperrt; Umschalten der Ansicht und Turnierwahl sind frei, ein Turnierwechsel gibt die Sperre zurück. Runden- und Ergebnisseite bleiben am Arbeitsplatz nur Ansicht, das Turnierfenster ist dort weiterhin nicht zu öffnen (eigene Baustelle).
+- **Starterdaten aus der Startliste** gehören zur zentralen Starterliste (Kopf) und damit dem Hauptrechner. Am Arbeitsplatz bewusst gesperrt, mit Hinweis: Namen/Verein in der Startliste, „Neuen Starter anlegen", bei einheitlichen Startnummern das Ändern der Nummer und das Melden eines Starters ohne globale Nummer (beides schreibt `Starter::globaleNummer` bzw. Meldungen anderer Turniere). Erlaubt sind Melden vorhandener Starter, Herausnehmen und – bei Startnummern je Turnier – das Ändern der Nummer. Begründung: ein Kopf-Weg für Starter bräuchte eine Sperre je Starter oder für die ganze Liste; das ist nicht Teil dieser Vorgabe.
+- **Annahmen** (dokumentiert, nicht mit dem Nutzer abgestimmt): Starter-, Wertungsrichter-, Offiziellen- und Panelseite sowie Check-in werden **nicht** gesperrt; dort gilt weiter die zuletzt eintreffende Änderung bzw. am Arbeitsplatz „nur Ansicht". Hält ein anderer Rechner das Turnier der Starterseite „nach Turnieren“, zeigt der Hinweis über der ganzen Starterseite; gesperrt ist dort aber nur die Startliste. Am Hauptrechner wirkt die Sperre nur über die Eingabe auf der Seite; Menü-, Import- und andere programmatische Wege (außer „Neues Turnier") prüfen sie nicht. Ein Turnier, das ein Dritter hält, behält beim Löschen seiner Fläche die Zuordnung (später am Hauptrechner nachziehen).
+- **Störfälle** (Befunde Netzwerk-Prüfer, behoben 2026-12-21):
+  - Abgelehnter Turnier-Auftrag: gesichert wird der aktuelle Arbeitsstand des Turniers (auch spätere, noch nicht gesendete Eingaben); der Arbeitsplatz meldet die Ablehnung mit Pfad und lädt den Stand des Hauptrechners.
+  - Veraltete Kopf-Aufträge: Ändert der Hauptrechner einen Kopf-Ausschnitt selbst, zählt er dessen Bereichsstand mit einer leeren Stand-Marke `kopf:<x>` hoch (nicht, wenn die Änderung gerade aus dem Auftrag des Sperrinhabers stammt). Ein Auftrag auf älterem Stand wird abgelehnt und gesichert. Vor dem Freigeben einer Kopf-Sperre sendet der Hauptrechner seinen Stand. Die Turnierliste übernimmt nur Reihenfolge und neue IDs; Turniere, die der Absender nicht kannte (`bekannt`), bleiben.
+  - Angenommen heißt angewendet: Der Hauptrechner prüft vor dem Einordnen, ob ein `turnier:<id>`- oder `kopf:<x>`-Auftrag anwendbar ist (Turnier vorhanden, lesbar, Probeanwendung), sonst Ablehnung. Löschen eines Turniers entfernt dessen Sperre. Ein Hochzählen von `turnier:<id>` beim Löschen ist nicht nötig, weil spätere Aufträge für das Turnier an der Prüfung „Turnier vorhanden" scheitern.
+  - Verlust der Sperre mit gesendetem, unbeantwortetem Kopf-Auftrag: gesichert und als „nicht übernommen" gemeldet wird erst nach der Antwort des Hauptrechners (angenommen: kein Verlust).
+  - Geistersperre: Nach Anmeldung und bei jedem neuen Sperrstand gibt der Arbeitsplatz Sperren frei, die der Hauptrechner ihm zuschreibt, die er aber nicht wünscht (z. B. Freigabe ohne Verbindung).
+  - „Turnier löschen …" (Turnierseite) und „Neues Turnier" nur mit Sperre `turniere` (am Hauptrechner kurz gehalten, am Arbeitsplatz nur auf der Seite „Turniere").
+  - Fremd gehaltene Turniere beim Anwenden eines Kopf-Ausschnitts werden nach Rechnerkennung bestimmt, nicht nach Namen.
+  - Nicht übernommene Eingaben gehen in die Prüfliste (§7.2); die Sicherungsdateien tragen seit 2026-12-21 zusätzlich `bereich` (auch bei Turnieren), `rechner`, `rechnerKennung` und `hauptrechner`.
+- Getestet: `tst_netzlogik` (`sperre_bereicheAlsText`, `sperre_altformatUndAuftragsbereiche`), `tst_netzbetrieb` (`kopfteilNurFelderDesBereichs`, `flaechenAmArbeitsplatzHauptrechnerAbgelehnt`, `hauptrechnerHaeltStammdatenUndGibtFrei`, `zahlungUeberlebtKopfauftrag`, `sperrenWerdenBeimTrennenFreigegeben`, `loeschenEinesFremdGehaltenenTurniersAbgelehnt`, `startlisteAmArbeitsplatzMitTurniersperre`), Selbsttest (Arbeitsplatz erhält Stammdaten bzw. Turnier, Eingabe kommt am Hauptrechner an, Hinweis am Hauptrechner, Starterdaten und neuer Starter am Arbeitsplatz abgewiesen, Freigabe beim Verlassen der Seite).
+
+---
+
+### 7.2 Prüfliste der nicht übertragenen Eingaben [gebaut 2026-12-21]
+
+Auftrag: Eingaben, die der Arbeitsplatz unter `nicht-uebertragen/` gesichert hat, sollen nicht von Hand abgetippt werden müssen.
+
+- **Einstieg**: Netzwerkstatus → „Nicht übertragene Eingaben (n) …“ (in jedem Modus, auch ohne Netz). Die Liste liest alle `*.json` direkt im Ordner `<datenOrdner>/nicht-uebertragen/`, älteste zuerst. Unlesbare Dateien stehen als „unlesbar“ in der Liste, sie werden nie still übergangen.
+- **Je Eintrag**: Bereich (lesbarer Name), Zeit, Rechner (mit Hauptrechner zur Zeit der Sicherung; alte Dateien ohne diese Angabe: „dieser Rechner“), Grund, Zustand (offen / wird übertragen / andere Veranstaltung / nicht übernehmbar / unlesbar) und darunter der **Vergleich mit dem aktuellen Stand** in beiden Richtungen (aktuell → gesichert, mit Hinweis, was beim Übernehmen passiert).
+- **Übernehmen** (nur für die offene Veranstaltung, gleiche Kennung):
+  1. Sperre des Bereichs anfordern (`veranstaltung`, `flaechen`, `turniere`, `turnier:<id>`), eigener Halter `pruefliste`; die Seite im Hauptfenster bleibt davon unberührt. Hält ein anderer Rechner den Bereich: Hinweis mit Rechnername, nichts passiert. Am Arbeitsplatz ohne Verbindung: „Warten auf Verbindung“.
+  2. Mit der Sperre: Datei neu lesen, Vergleich neu bilden, Rückfrage mit den Unterschieden. Nein → Sperre zurück.
+  3. Anwenden auf den Arbeitsstand (`wendeGesicherteEingabeAn`): Kopf-Ausschnitte über `wendeKopfteilAn` (nur die Felder des Bereichs); Turnier: der ganze Turnierstand wird ersetzt (Warnung in der Rückfrage: auch seitdem eingegebene Runden und Wertungen).
+  4. **Normaler Auftragsweg**: Am Arbeitsplatz `kopfBearbeitet`/`turnierBearbeitet`, dann Freigabe (sendet zuerst, gibt danach frei). Am Hauptrechner wie jede Bearbeitung: speichern, verteilen. Ohne Netz: lokal übernehmen und speichern.
+  5. **Ablage erst nach Bestätigung**: Am Arbeitsplatz wird die Datei erst verschoben, wenn der Hauptrechner den Auftrag bestätigt hat (`Netzbetrieb::pruefeintragGestellt`, Signal `pruefeintragErledigt`). Lehnt er erneut ab, bleibt die Datei offen; ist der Stand unverändert, entsteht **keine zweite Datei** (sonst eine neue Datei mit dem weiteren Stand). Am Hauptrechner und ohne Netz wird sofort abgelegt.
+- **Verwerfen**: nach Rückfrage, ohne Sperre (ändert keine Daten).
+- **Ablage mit Vermerk**: `uebernommen/` bzw. `verworfen/` neben den offenen Dateien, ergänzt um `erledigt` (`aktion`, `zeit`, `rechner`, `vermerk`), eindeutiger Name (`-2`, `-3` …). Zusätzlich eine Zeile im Netzprotokoll („Prüfliste: …“).
+- **Lesart von „nie still überschrieben“** (Annahme, nicht mit dem Nutzer abgestimmt): Weder der aktuelle Stand noch die Datei wird ohne Zutun ersetzt. Der aktuelle Stand ändert sich erst nach der Rückfrage mit Vergleich; die gesicherte Datei wird nie überschrieben oder gelöscht, nur mit Vermerk in einen Unterordner verschoben.
+- **Turnierliste**: übernommen werden Reihenfolge und Turniere, die es nicht mehr bzw. noch nicht gibt (sie werden angelegt). Aus einer Sicherung wird **nichts gelöscht** (Turniere, die die Sicherung nicht kennt, bleiben). Hat ein Turnier der Sicherung dieselbe ID wie ein inzwischen vorhandenes, bleibt das vorhandene (Hinweis im Vergleich).
+- **Flächen**: die Flächenliste ist ein Ausschnitt; übernehmen ersetzt sie ganz (im Vergleich sichtbar: „nur im aktuellen Stand“).
+- **Offen**: die Übernahmeliste des Netzmoduls nach einem Abzug (`uebernahmeliste()`, §6) und die Liste `abgelehnt()` sind weiterhin nicht in der Oberfläche; Rechte, wer übernehmen darf (R16, E5).
+- Getestet: `tst_netzbetrieb` (`prueflisteLiestBeideFormate`, `prueflisteTurnierlisteLoeschtNichts`, `prueflisteVerwerfenLegtAbMitVermerk`, `prueflisteUebernehmenNachAblehnung`, `prueflisteFremdeSperreLaesstDateiUnberuehrt`, `prueflisteErneuteAblehnungOhneDuplikat`), Selbsttest (Netzwerkstatus zeigt den Eintrag, Vergleich, Übernehmen kommt am Hauptrechner an, Ablage, Freigabe).
+
+---
+
+## 8 Digis [bestätigt 2026-12-19, E2: Arbeitsplatz des Turniers]
+
+Entscheidung: Die Geräte der Wertungsrichter sprechen mit dem **Arbeitsplatz, der das Turnier geöffnet hat**, nicht mit dem Hauptrechner. Abwägung, die dazu führte:
+
+| | Arbeitsplatz des Turniers | Hauptrechner |
+|---|---|---|
+| Netzausfall zwischen Arbeitsplatz und Hauptrechner | Wertung läuft weiter (passt zu V10) | Wertung steht |
+| Hauptrechnerwechsel | Digis merken nichts | Digis müssen umziehen (neue Adresse/PINs) |
+| Last bei 30 Rechnern und vielen Flächen | verteilt | gebündelt auf einem Rechner |
+| Heutiger Code | Digi-Dienst läuft im Turnierrechner (passt) | Umbau nötig |
+| Absturz des Turnierrechners | Digi-Entwürfe am Rechner verloren (vgl. R4), Ersatzrechner braucht neue Verbindung | Entwürfe bleiben am Hauptrechner |
+
+Folgen (Stufe 2, nicht gebaut):
+
+1. **Adresse und QR-Code der Digis** zeigen auf den Arbeitsplatz mit dem offenen Turnierfenster, also auf dessen eingebetteten Webserver. Der Hauptrechner zeigt keinen Digi-QR-Code für fremde Turniere. Mehrere Turniere auf mehreren Flächen haben verschiedene Adressen. Das passt zur Sperre: genau ein Rechner je Turnier.
+2. **Abgegebene Bögen** übernimmt der Arbeitsplatz wie heute ins Modell. Dann stellt er sie als Turnier-Auftrag (`turnier:<id>/…`) an den Hauptrechner. Sie liegen damit auf allen Kopien und überstehen einen Ausfall des Arbeitsplatzes. Fällt das Netz zum Hauptrechner aus, laufen die Digis ungestört weiter (V10, Ausgang).
+3. **Turnierübergabe an einen anderen Rechner**, z. B. Rechnerwechsel oder Absturz:
+   - Geplant: Turnierfenster schließen (Sperre frei), am neuen Rechner öffnen. Die Digis brauchen die neue Adresse; dafür einen neuen QR-Code oder die Adresse ausdrucken bzw. anzeigen. Laufende Runde vorher an den Digis abschließen oder die Freigabe am neuen Rechner neu erteilen.
+   - Absturz: Die Turnierleitung löst die hängende Sperre von Hand, der neue Rechner öffnet das Turnier mit dem zuletzt verteilten Stand. Abgesendete Bögen, die schon als Auftrag beim Hauptrechner waren, sind da. Was nur am abgestürzten Rechner lag (Entwürfe, noch nicht verteilte Abgaben), ist dort zu bergen. Das hängt an der Ablage aus Punkt 4.
+   - PINs: Ob die PINs der Wertungsrichter mit dem Turnier übergehen, damit die Geräte mit gleicher PIN weitermachen, ist in Stufe 2 zu klären. Vorschlag: Die PINs werden als Teil des Turniers verteilt, damit die WR am neuen Rechner nur die Adresse wechseln.
+4. **Digi-Begleitdateien** (`<name>.digi`, `<name>.digiprotokoll`, entstehen gerade in `src/server` für R4/R17): Sie liegen beim Rechner, der das Turnier hält, neben **seiner** Kopie der Veranstaltungsdatei. In Stufe 2 ist zu klären:
+   - Ob sie je Turnier statt je Veranstaltung geführt werden; mehrere Arbeitsplätze halten verschiedene Turniere derselben Veranstaltung.
+   - Ob das Digi-Protokoll (Nachvollziehbarkeit) zusätzlich als Änderungen an den Hauptrechner geht, damit es nach einem Absturz nicht nur auf einem Rechner liegt.
+   - Wie es bei der Übergabe mitgeht.
+
+   Der Code in `src/server` bleibt in dieser Stufe unberührt.
+5. **TLS für die Digis** ist ein eigenes Thema (R5) und hier nicht gelöst. Die Identität aus `identitaet.h` ließe sich für den Webserver des Arbeitsplatzes wiederverwenden, Browser warnen aber bei selbstsignierten Zertifikaten.
+
+---
+
+## 9 Sicherheit
+
+| Bedrohung | Maßnahme in Stufe 1 | Rest-Risiko |
+|---|---|---|
+| Fremder Rechner gibt sich als Arbeitsplatz aus | Challenge-Response mit K aus dem Kopplungscode | Schwacher oder weitergegebener Code |
+| Fremder Rechner gibt sich als Hauptrechner aus (gefälschte Ankündigung) | **Gebaut:** HMAC `m` mit K über jede Ankündigung. Ohne gültigen HMAC zählt sie nicht für die Rollen (`Knoten::unechteAnkuendigungen`). Zusätzlich angehefteter Fingerabdruck und Prüfung am `willkommen` | Wer den Kopplungscode nicht kennt, kann die Rollen nicht mehr stören. Ein Teilnehmer **mit** Code kann es weiterhin. Eine wörtlich wiederholte echte Ankündigung (Replay von anderer Adresse) lenkt Arbeitsplätze höchstens zu einer Adresse, deren Zertifikat nicht passt: Ablehnung und Meldung, keine Daten. Frühere Lage (vor dem HMAC): **Ankündigungen waren nicht authentifiziert.** Daten einschleusen kann eine Fälschung nicht. Sie kann den Betrieb aber stören: Ein einziges gefälschtes Paket mit gleicher Kennung und höherer Amtszeit setzt den echten Hauptrechner dauerhaft auf „abgelöst“. Die Arbeitsplätze folgen ihm dann nicht mehr und bleiben rot. Abhilfe [Entwurf, nicht gebaut]: ein HMAC mit K über die Ankündigung. Arbeitsplätze und Hauptrechner werten dann nur Ankündigungen mit gültigem HMAC für die Rolle aus, die Auswahlliste zeigt weiter alle |
+| Verfälschen oder Einschleusen von Änderungen | HMAC je Rahmen mit Sitzungsschlüssel. Urheber = angemeldeter Rechner (der Server prüft das) | – |
+| Wiedereinspielen alter Rahmen | Fortlaufender Zähler je Richtung | – |
+| **Mitlesen** (Namen, Wertungen) im WLAN | TLS 1.2+ (`wss://`), selbstsigniertes Zertifikat je Rechner, Fingerabdruck angeheftet und in die Kopplung gebunden | Die erste Kopplung vertraut dem Fingerabdruck, den K bestätigt. Wer den Kopplungscode kennt, könnte bei der allerersten Verbindung einen Mittelsmann stellen. Abhilfe: Fingerabdruck per QR-Code vorab anheften |
+| Diebstahl des Schlüssels | Schlüsseldatei 0600 | Wer Zugriff auf das Benutzerkonto hat, kann den Rechner nachahmen. Schlüssel nicht verschlüsselt abgelegt (Stufe 2: Schlüsselbund des Systems prüfen) |
+| Offline-Raten des Codes aus einem mitgeschnittenen Handshake | PBKDF2 mit 20 000 Runden, etwa 59 Bit | Hoch angesetzt: 2^59 · 20 000 HMAC. Für das Einsatzszenario ausreichend [Entwurf] |
+| Überflutung | Größe der Ankündigung ≤ 1200 Byte, Nachrichten ≤ 64 MiB, Anmeldefrist 5 s | Keine Ratenbegrenzung |
+
+**TLS** [bestätigt 2026-12-19, E3, gebaut]: Die öffentliche Qt-API kann weder Schlüssel noch X.509-Zertifikate erzeugen. Geprüft in den QtNetwork-Headern 6.12: `QSslKey` und `QSslCertificate` haben keine Erzeugung. Darum erzeugt `src/netz/identitaet.cpp` sie mit **OpenSSL libcrypto** (Weg a). Qt betreibt TLS über sein OpenSSL-Backend.
+
+- Bauen: `find_package(OpenSSL 3.0 COMPONENTS Crypto)` ist **Pflicht**. Fehlt OpenSSL, bricht CMake mit einer Anleitung ab. Begründung: Die Verschlüsselung ist eine Nutzerentscheidung, ein stilles unverschlüsseltes Bauen soll es nicht geben.
+- macOS: Den Homebrew-Pfad fragt CMake über `brew --prefix openssl@3` ab, er steht nicht im Projekt. `-DOPENSSL_ROOT_DIR` geht vor.
+- Laufzeit: Qt nutzt im Test das Backend „openssl" (verfügbar: securetransport, openssl, cert-only).
+
+Damals erwogene Wege (Stand vor E3):
+
+- (a) `libcrypto` von OpenSSL direkt einbinden. Qt lädt das OpenSSL-Backend ohnehin. Damit ein Zertifikat je Veranstaltung erzeugen und den Fingerabdruck in Ankündigung und QR-Code anheften.
+- (b) Die Nutzlast mit einem aus K abgeleiteten Schlüssel selbst verschlüsseln. Davon wird abgeraten: eigene Kryptografie.
+- (c) Unverschlüsselt bleiben und die Halle als vertrauenswürdig annehmen.
+
+---
+
+## 10 Fehlerfälle
+
+| Fall | Erkennung | Verhalten | Test |
+|---|---|---|---|
+| Hauptrechner fällt aus | 7 s keine Ankündigung und kein Puls | Arbeitsplätze: getrennt, rot. Turnierrechner werten weiter (Ausgang). Check-in wartet. **Kein** automatischer Ersatz. Die Turnierleitung ernennt von Hand einen neuen, die anderen folgen | `hauptrechnerwechselVonHandUndRueckkehr` |
+| Netzteilung (Hauptrechner läuft isoliert weiter) | wie oben | Der isolierte Hauptrechner nimmt weiter an. Seine Änderungen kommen nach der Rückkehr und dem Rücktritt in die Übernahmeliste | ebd. |
+| Doppelte Ernennung, gleiche Amtszeit | Zwei Ankündigungen gleicher Kennung und Amtszeit | Konflikt an allen Plätzen, niemand nimmt an. Der Konflikt rastet ein. Auflösung: am gewünschten Rechner neu ernennen (zweite Bestätigung), am anderen zurücktreten. Was der Unterlegene isoliert geordnet hat, landet in seiner Übernahmeliste | `gleicheKennungAufZweiHauptrechnernIstKonflikt` |
+| Ernannter Rechner hatte einen veralteten Stand | – | Sein Stand wird der gültige Verlauf. Neuere Änderungen der anderen, die er nicht hatte, fallen beim Abgleich in deren Übernahmelisten. Darum vor der Ernennung den Rechner mit dem neuesten Stand wählen. Stufe 2: den Stand je Rechner im Ernennungsdialog anzeigen | Logik wie `protokoll_abweichenderVerlaufBrauchtAbzug` |
+| Doppelte Ernennung, verschiedene Amtszeit | Höhere Amtszeit gesehen | Der höhere arbeitet weiter, der niedrigere ist abgelöst (Konflikt, Anzeige). Arbeitsplätze folgen dem höheren | `rolle_hoehereAmtszeitLoestAbDauerhaft` |
+| Uhrzeitabweichung zwischen Rechnern | – | Wirkt nicht: Alle Fristen laufen mit der monotonen Uhr des jeweiligen Rechners (`Uhr`), die Reihenfolge mit den Nummern des Hauptrechners. Die Wanduhrzeit einer Änderung ist nur Anzeige und stammt vom Hauptrechner | Uhr ist im Test einstellbar |
+| Alter Rechner kommt mit altem Stand zurück (als Arbeitsplatz) | Position beim Anmelden | Passt sie: Nachholen ab Nummer. Passt sie nicht, weil er z. B. einen anderen Verlauf hat: Abzug, eigene Abweichungen in die Übernahmeliste | `protokoll_abweichenderVerlaufBrauchtAbzug` |
+| Alter Rechner kommt als Hauptrechner zurück | Höhere Amtszeit gesehen | Abgelöst, siehe oben. Arbeitsplätze lehnen ältere Amtszeiten bei der Herausforderung ab | ebd. |
+| Turnierrechner stürzt ab | Sperre hängt nach 5 s, verfällt im Netzbetrieb nach 30 s | Die Turnierleitung löst die Sperre von Hand („Bearbeitung freigeben …“) oder wartet den Verfall ab. Ein anderer Rechner öffnet das Turnier mit dem Stand der letzten verteilten Änderung | `sperre_haengendLaeuftNieAb` |
+| Falscher Kopplungscode | Nachweis falsch | Abgelehnt, kein automatischer neuer Versuch | `falscherKopplungscode` |
+| WLAN wackelt | Antwort älter als 2,5 s | Gelb, bei 6 s rot. Neuverbindung automatisch, Nachholen | `ampel_schwellen` |
+| UDP gefiltert | Keine Veranstaltung in der Liste | Adresse oder QR-Code von Hand | `manuelleAdresseOhneAnkuendigung` |
+
+---
+
+## 11 Nötige Änderungen am Datenmodell (Stufe 2; Punkt 1 gebaut in 2a)
+
+1. **Veranstaltungskennung** (UUID) in `Veranstaltung` und in der Datei.
+   - Beim Anlegen erzeugen. Alte Dateien bekommen sie beim ersten Laden; das ist additiv nach 8.1.
+   - „Speichern unter als neue Veranstaltung" erzeugt eine neue.
+2. **Höchste bekannte Amtszeit** und **Position** (Nummer, Amtszeit) der Datei. Ein Neustart darf nicht hinter eine schon gesehene Amtszeit zurückfallen (`Rollenautomat::kenneAmtszeit`).
+3. **Änderungsprotokoll neben der Datei** (z. B. `<datei>.aenderungen`, nur anhängen).
+   - Dazu der **Ausgang** und die **Übernahmeliste**.
+   - Verdichten mit Schnappschuss (`setzeBasis`). Die Basis muss dann Bereichsstände und Doppelterkennung mitführen.
+4. **Urheber je Änderung**: Rechnerkennung und Name. Für den Turnierbericht genügt der Verweis aus den Vermerken auf die Änderungsnummer.
+5. **Rechnerkennung und Rechnername** in den Einstellungen der Installation.
+6. **Kopplungscode** je Veranstaltung (in der Datei; nur am Hauptrechner anzeigen).
+7. **Nutzlast-Format**: Änderungen als fachliche Befehle je Bereich, z. B. „Meldung anwesend setzen" oder „Wertungsbogen der Runde R für WR A". Kein Datei-Diff. Dazu Anwenden im Kern als reine Funktion `Veranstaltung × Befehl → Veranstaltung`.
+
+## 12 Anbindung der Oberfläche (Stufe 2: 2a gebaut, Rest offen)
+
+1. Modell und Speicher: Punkte 1–7 aus Abschnitt 11. Tests: alte Dateien bekommen eine Kennung, neue Kennung bei Speichern unter.
+2. Befehle im Kern: Die Bearbeitungen in `src/app` werden auf Befehle umgestellt, zuerst Check-in, Meldung und Stammdaten, dann Runden und Wertung. Einzelplatz läuft über denselben Weg (ein Knoten ohne Netz).
+3. Hauptfenster: Dialog „Mehrplatz", darin:
+   - Veranstaltung im Netz wählen (Liste aus `Netzuebersicht`) oder als Hauptrechner anbieten.
+   - Kopplungscode und QR-Code.
+   - Ampel in der Statusleiste.
+   - Konfliktanzeige mit den beteiligten Rechnern.
+   - Ernennen und Zurücktreten nur mit Bestätigung.
+4. Turnierfenster: beim Öffnen `sperreAnfordern`, beim Schließen `sperreFreigeben`. Ist das Turnier belegt, wird angezeigt, bei wem.
+4a. Seiten mit Sperrbereich (gebaut 2026-12-21, §7.1): Veranstaltung, Flächen, Turnierliste, Turnier-/Runden-/Ergebnisseite, Startliste (Starterseite „nach Turnieren“); am Arbeitsplatz mit Sperre bearbeitbar: Stammdaten, Flächen, Turnierliste, Turnierseite, Startliste fordern bei der ersten Eingabe an und geben beim Verlassen frei; Hinweis über der Seite; Hauptrechner übernimmt `kopf:<x>` (`Hauptfenster::uebernehmeKopfteil`); Netzwerkstatus „Bearbeitung freigeben …".
+5. Check-in: „warten auf Verbindung" bei Rot.
+6. Übernahmeliste und Prüfliste: Ansicht für die Turnierleitung mit „übernehmen" und „verwerfen" je Eintrag, mit Vermerk. **Prüfliste gebaut 2026-12-21** für die gesicherten Dateien unter `nicht-uebertragen/` (§7.2, Netzwerkstatus → „Nicht übertragene Eingaben …“). Offen: Übernahmeliste nach einem Abzug (`uebernahmeliste()`) und `abgelehnt()` des Netzmoduls.
+7. Digis nach Entscheidung E2.
+8. Ort der Netz-Identität und der angehefteten Fingerabdrücke festlegen (Einstellungen des Rechners); Dialog „Fingerabdruck hat sich geändert – neuen annehmen?" mit beiden Werten.
+
+## 13 Offene Entscheidungen für den Nutzer
+
+| Nr | Frage | Vorschlag |
+|---|---|---|
+| E1 | Kommt ein alter Hauptrechner mit niedrigerer Amtszeit zurück, sollen dann **beide** stoppen (strenge Lesart des Auftrags), oder arbeitet der jüngere weiter (gebaut)? | **Entschieden 2026-12-19:** so wie gebaut |
+| E2 | Digis an den Arbeitsplatz des Turniers oder an den Hauptrechner? | **Entschieden 2026-12-19:** Arbeitsplatz des Turniers (Abschnitt 8) |
+| E3 | Verschlüsselung: OpenSSL `libcrypto` für ein selbst erzeugtes Zertifikat einbinden, oder unverschlüsselt im Hallennetz? | **Entschieden 2026-12-19:** OpenSSL einbinden, gebaut |
+| E4 | Schwellen: Ankündigung 2 s, verloren 7 s, Herzschlag 1 s, gelb ab 2,5 s, rot ab 6 s, Sperre hängend ab 5 s. Passt das zu den Hallen-WLANs? | Erst in einer echten Halle messen |
+| E5 | Wer darf ernennen, zurücktreten und Sperren lösen (Rollen, R16)? | Nur Turnierleitung, mit Bestätigung |
+
+## 14 Gebaut in Stufe 1 (`src/netz`)
+
+| Datei | Inhalt |
+|---|---|
+| `protokoll.h` | Protokollversion, Zeiten, Rollen, Ankündigungsformat, Kopplungscode, Schlüssel, Rahmenschutz |
+| `uhr.h` | Einstellbare monotone Uhr (System, Test) |
+| `identitaet.h` | Schlüsselpaar und selbstsigniertes Zertifikat über OpenSSL, Fingerabdruck, geschützte Ablage |
+| `rollenautomat.h` | Rollenautomat, Netzübersicht (Auswahlliste) |
+| `aenderungsprotokoll.h` | Aufträge, Änderungen, Position, Abzug, Doppelterkennung, Bereichsstände |
+| `sperrverwaltung.h` | Turniersperren |
+| `ampel.h` | Verbindungsanzeige |
+| `ankuendigung.h` | Kanal-Schnittstelle, UDP (Multicast und Broadcast), In-Speicher-Netz für Tests |
+| `verbindung.h` | Hauptrechnerdienst, Arbeitsplatzverbindung (`wss://`, Anheften, Kanalbindung, Anmeldung, Herzschlag, Nachholen, Ausgang) |
+| `knoten.h` | Ein Rechner: Teilnahme an genau einer Veranstaltung, Rollenwechsel, Schnittstelle für Stufe 2 |
+
+Tests:
+
+- `tst_netzlogik`: Format, HMAC der Ankündigung, Identität (Erzeugen, Rechte 0600, stabiles Laden, kaputte Datei), Rahmenschutz, Rollenautomat, Sperren, Änderungsfolge, Ampel.
+- `tst_netzverbindung`: alles über TLS. 1 Hauptrechner + 3 Arbeitsplätze auf localhost, Netzverlust, Wechsel, zwei Veranstaltungen, Konflikt, falscher Code, eine Veranstaltung je Rechner, Adresse von Hand. Dazu: verschlüsselt und angeheftet, falscher Fingerabdruck abgelehnt, Zertifikatswechsel abgelehnt bis zum Vergessen von Hand, gefälschte Ankündigung ohne Code zählt nicht.
+- `tst_netzudp`: echte UDP-Ankündigung; überspringt, wenn die Umgebung UDP nicht zulässt.
+
+## 15 Stufe 2a: Finden und Verbinden (gebaut 2026-12-20)
+
+Auftrag des Nutzers: „Ja, anbinden“. Ehrlich abgegrenzt: Der Arbeitsplatz **sieht** die Veranstaltung, bearbeiten kann er sie noch nicht.
+
+| Datei | Inhalt |
+|---|---|
+| `src/app/netzbetrieb.*` | Kopplung Modell ↔ Netz ohne Oberfläche (eigene Bibliothek): Einstellungen, Bereitstellen, Suchen, Sondieren, Verbinden, Stand senden/übernehmen, Fehlerarten, Status, Protokolldatei |
+| `src/app/netzdialoge.*` | `NetzAnbindung`: Menü „Netzwerk“, Ampel in der Statusleiste, Dialoge Bereitstellen / Suchen / Netzwerkstatus, Nur-Ansicht des Hauptfensters |
+| `src/app/tst_netzbetrieb.cpp` | Zwei/drei Netzbetriebe im Prozess (In-Speicher-Netz + TLS auf localhost) und ein Test über echtes UDP (Port 47930) |
+| `src/app/netzselbsttest.cpp` | Selbsttest-Schritt: zwei Hauptfenster im Prozess |
+| `src/netz/knoten.*` | einzige Ergänzung: `Knoten::verdichten(stand)` |
+
+Entscheidungen [Entwurf]:
+
+1. **Nutzlast = vollständiger Stand** (`nachJson`, kompakt, `qCompress`) im Bereich `veranstaltung`, nach jeder Änderung (entprellt 400 ms, gleicher Stand wird nicht erneut gesendet). Begründung: In 2a ändert nur der Hauptrechner; ein Abschnitt je Turnier bräuchte Zusammenführungslogik im Kern, die erst mit den Befehlen aus Abschnitt 11.7 kommt. Damit das Protokoll nicht wächst, verdichten Hauptrechner und Arbeitsplatz sofort auf den jüngsten Stand (`Knoten::verdichten`). Ein Arbeitsplatz, der etwas verpasst hat, bekommt beim Nachholen einen Abzug = den jüngsten Stand. Kosten: je Änderung einmal die ganze Veranstaltung gepackt über das Netz.
+2. **Amtszeit je Veranstaltung** wird am Hauptrechner gespeichert. Jede neue Bereitstellung bekommt eine höhere Amtszeit, wartende Arbeitsplätze holen dann einen Abzug statt einen alten Stand für aktuell zu halten.
+3. **Kopplungscode – seit 2026-12-20 nur noch Option (Vorgabe aus).** Ursprünglich verlangt, jetzt nur noch auf Wunsch (Absatz „Nachtrag“ unten). Mit eingeschalteter Option gilt: Code je Veranstaltung am Hauptrechner in `netz.json` (AppData, Rechte 0600) im Klartext – dieselbe Schutzklasse wie der private TLS-Schlüssel daneben. Begründung: Nach einem Neustart des Hauptrechners verbinden sich alle Arbeitsplätze ohne neue Eingabe wieder. Nicht in der Veranstaltungsdatei, damit Kopien und Sicherungen ihn nicht tragen. Der Arbeitsplatz speichert den Code **nicht** (nur Adresse/Veranstaltung der letzten Kopplung); nach seinem Neustart ist der Code neu einzugeben. „Neuen Kopplungscode …“ am Hauptrechner trennt alle. Risiko in arc42 R3.
+4. **Verbinden geht immer direkt** an die Adresse aus Liste, Sondierung oder Verbindungstext (`manuelleAdresse`). So meldet der Hauptrechner einen falschen Code ausdrücklich; über Ankündigungen allein bliebe es stumm.
+5. **Fingerabdruck** wird seit 2026-12-20 bei der ersten Verbindung **still angeheftet** (Wert aus Ankündigung bzw. TLS-Zertifikat der Sondierung) und im Netzwerkstatus angezeigt. Vorher wurde er angezeigt und musste bestätigt werden. Ein geänderter angehefteter Fingerabdruck wird abgelehnt; „Alten Fingerabdruck verwerfen …“ ist eine bewusste Handlung mit zweiter Bestätigung.
+6. **Adresse von Hand**: Eingabe `adresse[:port]` oder der Verbindungstext `tznetz:1?a=…&p=…&v=…&r=…&fp=…` (Inhalt des QR-Codes). Bei einer bloßen Adresse liest der Arbeitsplatz die Klartext-Herausforderung (Kennung, Rechner, Zertifikat) und fragt dann wie oben.
+7. **Konfliktanzeige** zusätzlich aus der Netzübersicht: Kündigt ein zweiter Rechner dieselbe Kennung mit **anderem** Code an (kopierte Datei), zählt das im Netzmodul nicht als Konflikt (unechter HMAC). Status und Netzwerkstatus zeigen es trotzdem mit Erklärung; Auflösung in 2a: dort „Bereitstellung beenden“.
+8. **Arbeitsplatz nur Ansicht**: keine eigene Datei, keine Sicherung, kein Digi-Betrieb (keine Freigaben ohne Turnierfenster); die Kopie im Speicher bleibt aktuell; gewählte Seite bleibt bei Aktualisierungen erhalten. Trennen führt zur Auswahl, damit die Kopie nicht unbemerkt bearbeitbar wird.
+9. Netzbetrieb startet erst bei der ersten Netzfunktion (kein UDP-Socket und keine Firewall-Abfrage ohne Netznutzung). Programmschalter: `--netzprotokoll PFAD`, `--netz-datenordner PFAD`, `--netz-port-ankuendigung N`, `--netz-port-dienst N`, `--netz-rechnername NAME`.
+
+**Nachtrag 2026-12-20: von selbst bereitstellen, ohne Kopplungscode.** Nutzervorgabe nach dem ersten Versuch Mac ↔ Windows, wörtlich: „bereitstellung im netzwerk immer“ und „den kopplungscode brauchen wir aktuell nicht das so umständlich auf einer veranstatlung das muss einfach laufen“.
+
+- **Von selbst bereitstellen:** Ist an einem Rechner, der kein Arbeitsplatz ist, eine **gespeicherte** Veranstaltung offen, wird sie ohne Menüaufruf bereitgestellt (`Netzbetrieb::automatischBereitstellen`, Takt in `NetzAnbindung`).
+  - Öffnen einer anderen Veranstaltung wechselt die Bereitstellung, Schließen beendet sie.
+  - Ungespeicherte Veranstaltungen (Demo, frischer Import) werden nicht bereitgestellt. Die Statusleiste zeigt ruhig „○ nicht im Netz – erst speichern“.
+  - Einstellung „Veranstaltungen von selbst im Netz bereitstellen“, Vorgabe an.
+  - „Bereitstellung beenden“ von Hand gilt für diese Veranstaltung bis zum erneuten Öffnen bzw. Programmstart.
+- **Keine zwei Hauptrechner durch bloßes Öffnen einer Kopie:**
+  - Vor dem Start wartet der Rechner etwa 1,5 Ankündigungstakte (≈ 3,5 s) auf Ankündigungen.
+  - Kündigt ein anderer Rechner dieselbe Kennung an, stellt er **nicht** bereit, sondern fragt „läuft schon auf ‹Rechner› – als Arbeitsplatz verbinden?“.
+  - Bleibt trotzdem ein Konflikt, z. B. bei gleichzeitigem Start: Er ist ohne Code im Netzmodul echt, beide nehmen nichts an. Hört der andere auf, stellt der verbliebene Rechner mit neuer Amtszeit von selbst neu bereit.
+- **Ohne Kopplungscode:**
+  - Der Handshake bleibt technisch unverändert. Gerechnet wird mit einem festen Wert aus SHA-256 über die Veranstaltungskennung (`Netzbetrieb::offenerCode`), den jeder Arbeitsplatz selbst bildet. Es gibt keine Eingabe und keine Anzeige.
+  - Die Option „Kopplungscode verlangen“ (Vorgabe aus) erhält den bisherigen Ablauf. Der Arbeitsplatz versucht zuerst ohne Code; lehnt der Hauptrechner ab, fragt er nach dem Code.
+- **Adresse von Hand:**
+  - Eine abgewiesene Verbindung meldet sich sofort (`errorOccurred`), nicht erst nach der Zeitgrenze von 6 s.
+  - Die Meldung lautet „Unter ‹Adresse› ist keine Veranstaltung bereitgestellt (Grund)“, mit den häufigsten Ursachen. Vorher kam bei abgewiesener Verbindung keine verständliche Rückmeldung.
+  - Während der Prüfung steht im Suchfenster „Prüfe … höchstens 6 Sekunden“.
+- **Firewall:** Die Abfrage kommt jetzt beim ersten Öffnen einer gespeicherten Veranstaltung, nicht erst beim Menüaufruf.
+- **Sicherheit (ehrlich):**
+  - Ohne Code kann **jedes Gerät im selben Netz** mit diesem Programm die Veranstaltung mitlesen, mit Namen und Geburtsdaten der Sportler.
+  - Die Verbindung bleibt verschlüsselt (TLS, angehefteter Fingerabdruck), ist aber **nicht zugangsbeschränkt**. Wer im Netz ist, kann außerdem Rollen stören (Ankündigungs-HMAC ohne Geheimnis).
+  - Empfehlung: eigenes Turniernetz, oder bei offenem Hallen-WLAN „Kopplungscode verlangen“ einschalten.
+  - **Offener Punkt für Stufe 2b:** Sobald Arbeitsplätze bearbeiten dürfen, muss die Zugangsfrage neu entschieden werden. Ohne Geheimnis könnte dann jedes Gerät im Netz Änderungen einspielen.
+
+**Nachtrag 2026-12-20: Netzeinträge in der Startauswahl.** Nutzerauftrag, wörtlich: „auf der startzseite möchte ich dirket alles sehen was ich im netzwerk gefunden habe als anwendung parallel zu den "lokalen" turneiren“.
+
+- **Suche von selbst:** Solange die Startauswahl sichtbar ist, lauscht der Rechner auf Ankündigungen, ohne selbst bereitzustellen (`NetzAnbindung::pruefeNetzsuche`, Takt 500 ms).
+- **Darstellung:** Die Funde stehen in derselben Tabelle unter den lokalen Einträgen (`AuswahlSeite::setzeNetzeintraege`, Struktur `AuswahlNetzeintrag`; die Seite kennt kein Netzmodul). Sie sind blau, mit „⇄“ und „Im Netz · Hauptrechner ‹Name›“ und zeigen den Stand. Sie verschwinden mit der Ablaufzeit der Netzübersicht.
+- **Bedienung:** Öffnen (Doppelklick, Enter, Knopf) verbindet als Arbeitsplatz, auf demselben Weg wie das Suchfenster. Duplizieren und Papierkorb sind gesperrt.
+- **Gleiche Kennung lokal:** Der lokale Eintrag zeigt „läuft auf ‹Rechner›“ (`Veranstaltungseintrag::kennung`). Öffnen folgt der bestehenden Regel: nicht selbst bereitstellen, Verbinden anbieten.
+- **UDP-Port nicht belegbar:** ruhiger Hinweis unter der Liste.
+- **Aus** unter `--selbsttest` und mit `TANZTURNIER_KEIN_NETZ=1`.
+- **Folge:** Die Firewall-Abfrage kommt jetzt beim Programmstart.
+
+Bekannte Lücken von 2a: Stand je Arbeitsplatz zeigt der Hauptrechner nicht (gibt `HauptrechnerDienst` nicht heraus); kein „Hauptrechner werden …“; keine Sperren in der Oberfläche; Handprüfung zwischen zwei echten Rechnern steht aus (`docs/mehrplatz-erprobung.md`).

@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Baut das macOS-Paket: Tanzturnier.app (eigenständig, Qt und libcurl eingebettet)
+# und eine DMG. Ohne Signierung/Notarisierung. Voraussetzung: Qt (z. B. Homebrew),
+# cmake, ninja, curl und libssh2 aus Homebrew (brew install curl libssh2) für das
+# Hochladen per SFTP/FTPES – das System-libcurl kann kein SFTP.
+#
+# Aufruf:  paket/mac/paket.sh [Bauordner]      (Standard: build/plattform-mac-paket)
+# Ergebnis: DMG im Bauordner und als Kopie in build/ (neben dem Windows-Installer).
+# Umgebung: QT_PREFIX    Qt-Installation (Standard: $(brew --prefix qt))
+#           CURL_PREFIX  libcurl mit SFTP/FTPS (Standard: $(brew --prefix curl))
+#           PAKET_KOPIE=0  DMG nicht nach build/ kopieren (Probebau)
+set -euo pipefail
+
+WURZEL=$(cd "$(dirname "$0")/../.." && pwd)
+BAU=${1:-$WURZEL/build/plattform-mac-paket}
+QT_PREFIX=${QT_PREFIX:-$(brew --prefix qt)}
+CURL_PREFIX=${CURL_PREFIX:-$(brew --prefix curl)}
+ARCH=$(uname -m)
+
+cmake -S "$WURZEL" -B "$BAU" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_PREFIX_PATH="$QT_PREFIX" -DBUILD_TESTING=OFF \
+      -DTANZTURNIER_UPLOAD=ON -DCURL_ROOT="$CURL_PREFIX"
+cmake --build "$BAU"
+
+VERSION=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$BAU/CMakeCache.txt")
+VERSION=${VERSION:-unbekannt}
+
+APP="$BAU/src/app/tanzturnier.app"
+[ -d "$APP" ] || { echo "Fehler: $APP nicht gefunden" >&2; exit 1; }
+
+# Frische Kopie, damit der Baum des Entwicklungsbaus unverändert bleibt.
+PAKET="$BAU/paket"
+rm -rf "$PAKET"
+mkdir -p "$PAKET"
+cp -R "$APP" "$PAKET/Tanzturnier.app"
+
+# Qt-Frameworks und Plugins einbetten, Pfade auf @executable_path umschreiben.
+# macdeployqt kopiert auch die übrigen Bibliotheken außerhalb des Systems mit
+# (libcurl, libssh2, OpenSSL, nghttp2/3, ngtcp2, zstd, brotli, …); die Prüfung
+# unten stellt sicher, dass kein Verweis auf Homebrew übrig bleibt.
+# Keine Entwickler-Signierung. Auf Apple Silicon verlangt
+# macOS eine Signatur; die ad-hoc-Signatur unten genügt für den lokalen Start.
+"$QT_PREFIX/bin/macdeployqt" "$PAKET/Tanzturnier.app" -always-overwrite
+
+# Homebrew-Qt ist in Einzelpakete geteilt; macdeployqt findet QtPdf/QtSvg/
+# QtVirtualKeyboard nicht und kopiert deren Plugins trotzdem. Das Programm braucht
+# sie nicht (kein SVG, keine Bildschirmtastatur) -> entfernen.
+CONTENTS="$PAKET/Tanzturnier.app/Contents"
+# Alle Mach-O-Dateien des Bündels. Die Binärdateien in den Qt-Frameworks
+# (Versions/A/QtGui …) sind nicht ausführbar markiert und müssen mit hinein,
+# sonst gelten z. B. QtDBus als unbenutzt und Verweise darin bleiben ungeprüft.
+macho_dateien() {
+    find "$1" -type f \( -perm -u+x -o -name '*.dylib' -o -path '*.framework/Versions/*' \) \
+        -not -path '*/Resources/*' -not -path '*/Headers/*' -not -name '*.plist' -not -name '*.prl'
+}
+rm -f "$CONTENTS/PlugIns/iconengines/libqsvgicon.dylib" \
+      "$CONTENTS/PlugIns/imageformats/libqpdf.dylib" \
+      "$CONTENTS/PlugIns/platforminputcontexts/libqtvirtualkeyboardplugin.dylib"
+rmdir "$CONTENTS/PlugIns/iconengines" "$CONTENTS/PlugIns/platforminputcontexts" 2>/dev/null || true
+# Frameworks, die danach niemand mehr einbindet (Qml/Quick kamen nur über die
+# Bildschirmtastatur), entfernen – wiederholen, bis nichts mehr wegfällt.
+geaendert=1
+while [ "$geaendert" = 1 ]; do
+    geaendert=0
+    for fw in "$CONTENTS"/Frameworks/Qt*.framework; do
+        name=$(basename "$fw" .framework)
+        genutzt=0
+        while IFS= read -r datei; do
+            case "$datei" in "$fw"/*) continue ;; esac
+            if otool -L "$datei" 2>/dev/null | tail -n +2 | grep -q "$name.framework/"; then genutzt=1; break; fi
+        done < <(macho_dateien "$CONTENTS")
+        if [ "$genutzt" = 0 ]; then rm -rf "$fw"; geaendert=1; fi
+    done
+done
+
+# Suchpfade (LC_RPATH) auf Homebrew entfernen: Das Programm trägt vom Bauen
+# "/opt/homebrew/opt/qt/lib"; auf einem Rechner mit Homebrew-Qt lädt es sonst
+# Teile von dort neben den eingebetteten (zwei QtCore in einem Prozess).
+while IFS= read -r datei; do
+    otool -l "$datei" 2>/dev/null | awk '/cmd LC_RPATH/{r=1} r&&/ path /{print $2; r=0}' \
+        | { grep -E '^(/opt/homebrew|/usr/local/(opt|Cellar)|/Users/)' || true; } | while IFS= read -r rp; do
+            install_name_tool -delete_rpath "$rp" "$datei" 2>/dev/null || true
+        done
+done < <(macho_dateien "$PAKET/Tanzturnier.app")
+
+# Ad-hoc-Signatur (keine Identität, keine Konten): macht das Bündel nach dem
+# Umschreiben der Pfade wieder startfähig.
+codesign --force --deep --sign - "$PAKET/Tanzturnier.app"
+
+# Prüfung: keine Verweise mehr auf Homebrew/Qt-Installation.
+FEHLER=0
+while IFS= read -r datei; do
+    if otool -l "$datei" 2>/dev/null | awk '/cmd LC_RPATH/{r=1} r&&/ path /{print $2; r=0}' \
+            | grep -E '^(/opt/homebrew|/usr/local/(opt|Cellar)|/Users/)' >/dev/null; then
+        echo "Suchpfad (LC_RPATH) auf externe Pfade in: $datei" >&2
+        FEHLER=1
+    fi
+    # Verweise ohne die eigene Kennung (LC_ID_DYLIB) der Bibliothek: die lädt nichts.
+    eigen=$(otool -D "$datei" 2>/dev/null | tail -n +2 | head -n 1)
+    externe=$(otool -L "$datei" 2>/dev/null | tail -n +2 | awk '{print $1}' \
+        | { grep -E '/opt/homebrew|/usr/local/(opt|Cellar)|/Users/' || true; } \
+        | { if [ -n "$eigen" ]; then grep -v -x -F "$eigen" || true; else cat; fi; })
+    if [ -n "$externe" ]; then
+        echo "Verweis auf externe Pfade in: $datei" >&2
+        echo "$externe" >&2
+        FEHLER=1
+    fi
+done < <(macho_dateien "$PAKET/Tanzturnier.app")
+[ "$FEHLER" = 0 ] || { echo "Paket verweist noch auf externe Bibliotheken" >&2; exit 1; }
+echo "otool: keine Verweise oder Suchpfade auf Homebrew oder Benutzerordner."
+
+# Hochladen: libcurl und libssh2 müssen im Bündel liegen (sonst fehlt SFTP/FTPES).
+for bib in libcurl libssh2; do
+    ls "$CONTENTS/Frameworks/$bib".*dylib >/dev/null 2>&1 \
+        || { echo "Fehler: $bib fehlt im Bündel (Hochladen per SFTP/FTPES)" >&2; exit 1; }
+done
+echo "Hochladen: libcurl und libssh2 eingebettet."
+
+DMG="$BAU/tanzturnier-$VERSION-macos-$ARCH.dmg"
+rm -f "$DMG"
+hdiutil create -quiet -volname "Tanzturnier $VERSION" -srcfolder "$PAKET/Tanzturnier.app" -ov -format UDZO "$DMG"
+echo "App: $PAKET/Tanzturnier.app ($(du -sh "$PAKET/Tanzturnier.app" | cut -f1))"
+echo "DMG: $DMG ($(du -h "$DMG" | cut -f1))"
+
+# Wie der Windows-Installer zusätzlich nach build/ legen (ältere DMGs dieser Architektur ersetzen).
+if [ "${PAKET_KOPIE:-1}" = 0 ]; then exit 0; fi
+rm -f "$WURZEL"/build/tanzturnier-*-macos-"$ARCH".dmg
+cp "$DMG" "$WURZEL/build/"
+echo "Kopie: $WURZEL/build/$(basename "$DMG")"

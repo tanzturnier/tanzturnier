@@ -1,0 +1,127 @@
+#include "begriffe.h"
+
+#include <cctype>
+#include <map>
+
+namespace tz {
+
+namespace {
+
+const std::map<std::string, std::string> &tabelle()
+{
+    static const std::map<std::string, std::string> t = {
+        // Tänze
+        {"Langsamer Walzer", "Waltz"},
+        {"Tango", "Tango"},
+        {"Wiener Walzer", "Viennese Waltz"},
+        {"Slowfox", "Slow Foxtrot"},
+        {"Quickstep", "Quickstep"},
+        {"Samba", "Samba"},
+        {"Cha-Cha-Cha", "Cha Cha Cha"},
+        {"Cha Cha Cha", "Cha Cha Cha"},
+        {"Rumba", "Rumba"},
+        {"Paso Doble", "Paso Doble"},
+        {"Jive", "Jive"},
+        // Turnierarten
+        {"Standard", "Standard"},
+        {"Latein", "Latin"},
+        {"Kombination", "Ten Dance"},
+        {"Zehn Tänze", "Ten Dance"},
+        // Startgruppen (Abkürzungen und ausgeschrieben)
+        {"Hgr.", "Adult"},
+        {"Hauptgruppe", "Adult"},
+        {"Kin.", "Juvenile"},
+        {"Kinder", "Juvenile"},
+        {"Jun.", "Junior"},
+        {"Junioren", "Junior"},
+        {"Jug.", "Youth"},
+        {"Jugend", "Youth"},
+        {"Sen.", "Senior"},
+        {"Senioren", "Senior"},
+        {"Mas.", "Masters"},
+        // Rundennamen
+        {"Vorrunde", "First round"},
+        {"Endrunde", "Final"},
+        {"Hoffnungsrunde", "Re-dance"},
+        {"Stichrunde", "Dance-off"},
+        {"Halbfinale", "Semi-final"},
+        // Rollen
+        {"Wertungsrichter", "Adjudicator"},
+        {"Turnierleiter", "Tournament Director"},
+        {"Turnierleitung", "Officials"},
+        {"Beisitzer", "Assessor"},
+        {"Chairperson", "Chairperson"},
+        {"Protokoll", "Scrutineer"},
+        {"Protokollführer", "Scrutineer"},
+        {"Auswerter", "Scrutineer"},
+        {"Kontrollkommission", "Invigilator"},
+    };
+    return t;
+}
+
+} // namespace
+
+std::string englischerBegriff(const std::string &deutsch)
+{
+    const auto it = tabelle().find(deutsch);
+    return it == tabelle().end() ? std::string() : it->second;
+}
+
+std::string englischesTanzkuerzel(const std::string &tanz)
+{
+    static const std::map<std::string, std::string> k = {
+        {"Langsamer Walzer", "W"}, {"Tango", "T"},  {"Wiener Walzer", "V"}, {"Slowfox", "F"},
+        {"Quickstep", "Q"},        {"Samba", "S"},  {"Cha-Cha-Cha", "C"},   {"Cha Cha Cha", "C"},
+        {"Rumba", "R"},            {"Paso Doble", "P"}, {"Jive", "J"},
+    };
+    const auto it = k.find(tanz);
+    return it == k.end() ? std::string() : it->second;
+}
+
+std::string englischeBezeichnung(const std::string &deutsch)
+{
+    // Nur Startgruppen und Turnierarten, damit frei erfasste Titel sonst
+    // unverändert bleiben ("… der Jugend" wird nicht zu "… der Youth").
+    static const std::map<std::string, std::string> woerter = {
+        {"Hgr.", "Adult"},     {"Hauptgruppe", "Adult"}, {"Kin.", "Juvenile"}, {"Kinder", "Juvenile"},
+        {"Jun.", "Junior"},    {"Junioren", "Junior"},   {"Jug.", "Youth"},    {"Sen.", "Senior"},
+        {"Senioren", "Senior"}, {"Mas.", "Masters"},     {"Latein", "Latin"},  {"Standard", "Standard"},
+        {"Kombination", "Ten Dance"},
+    };
+    std::string ergebnis, wort;
+    auto anhaengen = [&] {
+        if (wort.empty())
+            return;
+        const auto it = woerter.find(wort);
+        ergebnis += it == woerter.end() ? wort : it->second;
+        wort.clear();
+    };
+    for (char c : deutsch) {
+        if (c == ' ') {
+            anhaengen();
+            ergebnis += c;
+        } else {
+            wort += c;
+        }
+    }
+    anhaengen();
+    return ergebnis;
+}
+
+std::string englischerRundenname(const std::string &deutsch, bool vorEndrunde)
+{
+    static const std::string zwischen = ". Zwischenrunde";
+    if (deutsch.size() > zwischen.size()
+        && deutsch.compare(deutsch.size() - zwischen.size(), zwischen.size(), zwischen) == 0) {
+        const std::string nr = deutsch.substr(0, deutsch.size() - zwischen.size());
+        bool zahl = !nr.empty();
+        for (char c : nr)
+            zahl = zahl && std::isdigit(static_cast<unsigned char>(c));
+        if (zahl)
+            return vorEndrunde ? std::string("Semi-final") : "Intermediate round " + nr;
+    }
+    const std::string e = englischerBegriff(deutsch);
+    return e.empty() ? deutsch : e;
+}
+
+} // namespace tz

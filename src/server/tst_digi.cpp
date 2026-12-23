@@ -1,0 +1,701 @@
+// Tests der digitalen Wertung: Anmeldung, Rechte, Kreuz- und Endrunde über
+// HTTP bis ins Modell, Warnungen, Sperre, Verbindung und Gerätestatus.
+// Alle Namen sind erfunden.
+#include "server/webserver.h"
+#include "server/digidienst.h"
+
+#include "daten/regelwerkdatei.h"
+#include "kern/engine.h"
+#include "kern/regelfassung.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QSignalSpy>
+#include <QTcpServer>
+#include <QTest>
+#include <QUrlQuery>
+#include <QWebSocket>
+
+using namespace tz;
+
+namespace {
+
+Wertungsrichter wr(int id, const char *kennung, const char *name)
+{
+    Wertungsrichter w;
+    w.id = id;
+    w.kennung = kennung;
+    w.name = name;
+    return w;
+}
+
+Veranstaltung erfunden()
+{
+    Veranstaltung v;
+    v.titel = "Testball";
+    v.wertungsrichter = {wr(1, "A", "Anna Probe"), wr(2, "B", "Bernd Beispiel"), wr(3, "C", "Clara Muster"),
+                         wr(4, "D", "Dora Demo")};
+    Turnier t;
+    t.id = 7;
+    t.titel = "Hgr. C Standard";
+    t.taenze = {"Langsamer Walzer", "Quickstep"};
+    t.wertungsrichterIds = {1, 2, 3};
+    for (int nr = 11; nr <= 16; ++nr) {
+        Starter s;
+        s.id = nr;
+        s.partner.vorname = "P";
+        s.partner.nachname = std::to_string(nr);
+        v.starter.push_back(s);
+        Meldung m;
+        m.starterId = nr;
+        m.startnummer = nr;
+        t.meldungen.push_back(m);
+    }
+    Runde vorrunde;
+    vorrunde.art = Rundenart::Vorrunde;
+    vorrunde.startnummern = {11, 12, 13, 14, 15, 16};
+    vorrunde.zuQualifizieren = 3;
+    vorrunde.eingabe = Eingabeweg::Digital;
+    vorrunde.auslosung.herkunft = Losherkunft::VonHand;
+    vorrunde.auslosung.gruppen = {{{11, 13, 15}, {12, 14, 16}}, {{12, 13, 14}, {11, 15, 16}}};
+    Runde endrunde;
+    endrunde.art = Rundenart::Endrunde;
+    endrunde.startnummern = {11, 12, 13};
+    t.runden = {vorrunde, endrunde};
+    v.turniere = {t};
+    return v;
+}
+
+struct Http {
+    int status = 0;
+    QJsonObject json;
+    QByteArray roh;
+    QByteArray csp;
+};
+
+} // namespace
+
+class TstDigi : public QObject {
+    Q_OBJECT
+private:
+    Webserver m_server;
+    QNetworkAccessManager m_netz;
+    quint16 m_port = 0;
+    QString m_freigabeVorrunde;
+
+    Http sende(const QByteArray &methode, const QString &pfad, const QJsonObject &koerper = {},
+               const QString &sitzung = {}, bool verwaltung = false)
+    {
+        QNetworkRequest req(QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(m_port).arg(pfad)));
+        req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        if (!sitzung.isEmpty())
+            req.setRawHeader("Authorization", "Bearer " + sitzung.toLatin1());
+        if (verwaltung)
+            req.setRawHeader("X-Tz-Verwaltung", "1");
+        const QByteArray daten = QJsonDocument(koerper).toJson(QJsonDocument::Compact);
+        QNetworkReply *r = methode == "GET" ? m_netz.get(req) : m_netz.sendCustomRequest(req, methode, daten);
+        QSignalSpy fertig(r, &QNetworkReply::finished);
+        if (!fertig.wait(5000))
+            qFatal("Zeitüberschreitung bei %s", qPrintable(pfad));
+        Http h;
+        h.status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        h.roh = r->readAll();
+        h.json = QJsonDocument::fromJson(h.roh).object();
+        h.csp = r->rawHeader("Content-Security-Policy");
+        r->deleteLater();
+        return h;
+    }
+
+    QString pinVon(int wrId)
+    {
+        for (const QJsonValue &p : sende("GET", "/api/digi/v1/verwaltung/pins").json["pins"].toArray())
+            if (p.toObject()["id"].toInt() == wrId)
+                return p.toObject()["pin"].toString();
+        return {};
+    }
+
+    QString anmelden(int wrId, const QString &geraet)
+    {
+        const Http h = sende("POST", "/api/digi/v1/anmelden", {{"pin", pinVon(wrId)}, {"geraet", geraet}, {"ersetzen", true}});
+        return h.json["sitzung"].toString();
+    }
+
+    QString freigeben(int runde)
+    {
+        const Http h = sende("POST", "/api/digi/v1/verwaltung/freigabe", {{"turnierId", 7}, {"runde", runde}, {"frei", true}}, {},
+                             true);
+        return h.json["freigabe"].toString();
+    }
+
+    static QJsonArray matrix(const std::vector<std::vector<int>> &w)
+    {
+        QJsonArray a;
+        for (const auto &z : w) {
+            QJsonArray zeile;
+            for (int x : z)
+                zeile.append(x);
+            a.append(zeile);
+        }
+        return a;
+    }
+
+private slots:
+    void initTestCase()
+    {
+        for (int versuch = 0; versuch < 20 && !m_port; ++versuch) {
+            QTcpServer probe;
+            if (!probe.listen(QHostAddress::LocalHost, 0))
+                continue;
+            const quint16 p = probe.serverPort();
+            probe.close();
+            if (m_server.starte(p))
+                m_port = p;
+        }
+        QVERIFY(m_port != 0);
+        m_server.setzeVeranstaltung(erfunden());
+    }
+
+    void lokaleAdresse()
+    {
+        QVERIFY(istLokaleAdresse(QHostAddress("127.0.0.1")));
+        QVERIFY(istLokaleAdresse(QHostAddress("::1")));
+        QVERIFY(istLokaleAdresse(QHostAddress("::ffff:127.0.0.1")));
+        QVERIFY(!istLokaleAdresse(QHostAddress("192.168.1.20")));
+        QVERIFY(!istLokaleAdresse(QHostAddress("::ffff:10.0.0.5")));
+    }
+
+    void seiten()
+    {
+        const Http digi = sende("GET", "/digi");
+        QCOMPARE(digi.status, 200);
+        QVERIFY(digi.roh.contains("<!DOCTYPE html>"));
+        QVERIFY(digi.csp.contains("default-src 'self'"));
+        for (const char *pfad : {"/digi/digi.js", "/verwaltung/verwaltung.js"}) {
+            const Http js = sende("GET", pfad);
+            QCOMPARE(js.status, 200);
+            QVERIFY2(!js.roh.contains("innerHTML"), pfad);
+        }
+        QCOMPARE(sende("GET", "/verwaltung/digis").status, 200);
+        QCOMPARE(sende("GET", "/digi/digi.css").status, 200);
+    }
+
+    void pinListe()
+    {
+        const QJsonArray pins = sende("GET", "/api/digi/v1/verwaltung/pins").json["pins"].toArray();
+        QCOMPARE(pins.size(), 4);
+        QSet<QString> gesehen;
+        for (const QJsonValue &p : pins) {
+            const QString pin = p.toObject()["pin"].toString();
+            QCOMPARE(pin.size(), 6);
+            QVERIFY(!gesehen.contains(pin));
+            gesehen.insert(pin);
+            QVERIFY(p.toObject()["anmeldeUrl"].toString().contains("/digi#t="));
+        }
+        QCOMPARE(pins[0].toObject()["kennung"].toString(), QString("A"));
+        // PINs bleiben bei neuer Fassung der Veranstaltung erhalten.
+        const QString vorher = pinVon(1);
+        m_server.setzeVeranstaltung(erfunden());
+        QCOMPARE(pinVon(1), vorher);
+    }
+
+    void anmeldungPin()
+    {
+        Http h = sende("POST", "/api/digi/v1/anmelden", {{"pin", "000000x"}, {"geraet", "g1"}});
+        QCOMPARE(h.status, 401);
+        QCOMPARE(h.json["fehler"].toString(), QString("pin_falsch"));
+        h = sende("POST", "/api/digi/v1/anmelden", {{"pin", pinVon(1)}});
+        QCOMPARE(h.status, 400); // Gerätekennung fehlt
+        h = sende("POST", "/api/digi/v1/anmelden", {{"pin", pinVon(1)}, {"geraet", "g1"}});
+        QCOMPARE(h.status, 200);
+        QCOMPARE(h.json["wertungsrichter"].toObject()["kennung"].toString(), QString("A"));
+        QCOMPARE(h.json["version"].toInt(), 1);
+        const QString sitzung = h.json["sitzung"].toString();
+        QVERIFY(sitzung.size() >= 32);
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, sitzung).status, 200);
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, "falsch").status, 401);
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag").status, 401);
+    }
+
+    void anmeldungToken()
+    {
+        const QJsonArray pins = sende("GET", "/api/digi/v1/verwaltung/pins").json["pins"].toArray();
+        const QString url = pins[2].toObject()["anmeldeUrl"].toString(); // C
+        const QString token = url.section("#t=", 1);
+        QCOMPARE(token.size(), 16);
+        Http h = sende("POST", "/api/digi/v1/anmelden", {{"token", token}, {"geraet", "gC"}});
+        QCOMPARE(h.status, 200);
+        QCOMPARE(h.json["wertungsrichter"].toObject()["kennung"].toString(), QString("C"));
+        // Einmal-Token: zweite Benutzung scheitert, ein neues steht bereit.
+        h = sende("POST", "/api/digi/v1/anmelden", {{"token", token}, {"geraet", "gC2"}});
+        QCOMPARE(h.status, 401);
+        QCOMPARE(h.json["fehler"].toString(), QString("token_ungueltig"));
+        const QString neu = sende("GET", "/api/digi/v1/verwaltung/pins").json["pins"].toArray()[2].toObject()["anmeldeUrl"]
+                                .toString()
+                                .section("#t=", 1);
+        QVERIFY(!neu.isEmpty() && neu != token);
+    }
+
+    void zweitesGeraetNurNachRueckfrage()
+    {
+        Http h = sende("POST", "/api/digi/v1/anmelden", {{"pin", pinVon(2)}, {"geraet", "erstes"}});
+        QCOMPARE(h.status, 200);
+        const QString erste = h.json["sitzung"].toString();
+        h = sende("POST", "/api/digi/v1/anmelden", {{"pin", pinVon(2)}, {"geraet", "zweites"}});
+        QCOMPARE(h.status, 409);
+        QCOMPARE(h.json["fehler"].toString(), QString("bereits_angemeldet"));
+        QVERIFY(h.json["andererVerbunden"].toBool());
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, erste).status, 200); // erstes bleibt
+        h = sende("POST", "/api/digi/v1/anmelden", {{"pin", pinVon(2)}, {"geraet", "zweites"}, {"ersetzen", true}});
+        QCOMPARE(h.status, 200);
+        const Http alt = sende("GET", "/api/digi/v1/auftrag", {}, erste);
+        QCOMPARE(alt.status, 401);
+        QCOMPARE(alt.json["fehler"].toString(), QString("verdraengt"));
+        // Dasselbe Gerät darf sich ohne Rückfrage neu anmelden.
+        QCOMPARE(sende("POST", "/api/digi/v1/anmelden", {{"pin", pinVon(2)}, {"geraet", "zweites"}}).status, 200);
+    }
+
+    void verwaltungGeschuetzt()
+    {
+        // Schreibende Verwaltung ohne eigenen Kopf: abgelehnt.
+        QCOMPARE(sende("POST", "/api/digi/v1/verwaltung/freigabe", {{"turnierId", 7}, {"runde", 0}, {"frei", true}}).status,
+                 403);
+        const Http h = sende("POST", "/api/digi/v1/verwaltung/freigabe", {{"turnierId", 7}, {"runde", 5}, {"frei", true}},
+                             {}, true);
+        QCOMPARE(h.status, 422);
+        QVERIFY(!h.json["text"].toString().isEmpty());
+    }
+
+    void auftragKreuzrunde()
+    {
+        const QString sitzung = anmelden(1, "gA");
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, sitzung).json["runden"].toArray().size(), 0);
+        m_freigabeVorrunde = freigeben(0);
+        QCOMPARE(m_freigabeVorrunde.size(), 8);
+        QCOMPARE(freigeben(0), m_freigabeVorrunde); // erneut freigeben: dieselbe ID
+
+        const QJsonArray runden = sende("GET", "/api/digi/v1/auftrag?akku=57&laedt=0", {}, sitzung).json["runden"].toArray();
+        QCOMPARE(runden.size(), 1);
+        const QJsonObject r = runden[0].toObject();
+        QCOMPARE(r["freigabe"].toString(), m_freigabeVorrunde);
+        QCOMPARE(r["art"].toString(), QString("kreuze"));
+        QCOMPARE(r["kreuzvorgabe"].toInt(), 3);
+        QCOMPARE(r["rundenName"].toString(), QString("Vorrunde"));
+        QCOMPARE(r["turnier"].toString(), QString("Hgr. C Standard"));
+        QCOMPARE(r["startnummern"].toArray().size(), 6);
+        const QJsonArray taenze = r["taenze"].toArray();
+        QCOMPARE(taenze.size(), 2);
+        QCOMPARE(taenze[1].toObject()["name"].toString(), QString("Quickstep"));
+        const QJsonArray gruppen = taenze[1].toObject()["gruppen"].toArray();
+        QCOMPARE(gruppen.size(), 2); // Auslosung je Tanz
+        QCOMPARE(gruppen[0].toArray()[0].toInt(), 12);
+        QVERIFY(r["bogen"].isNull());
+
+        const QJsonObject status = m_server.digi().status();
+        const QJsonObject a = status["freigaben"].toArray()[0].toObject()["wertungsrichter"].toArray()[0].toObject();
+        QCOMPARE(a["kennung"].toString(), QString("A"));
+        QVERIFY(a["verbunden"].toBool());
+        QCOMPARE(a["akku"].toInt(), 57);
+        QCOMPARE(a["laedt"].toBool(), false);
+    }
+
+    void rechte()
+    {
+        const QString d = anmelden(4, "gD"); // D ist dem Turnier nicht zugeteilt
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, d).json["runden"].toArray().size(), 0);
+        const QJsonObject werte{{"revision", 1}, {"werte", matrix({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}})}};
+        Http h = sende("PUT", "/api/digi/v1/runde/" + m_freigabeVorrunde + "/entwurf", werte, d);
+        QCOMPARE(h.status, 403);
+        QCOMPARE(h.json["fehler"].toString(), QString("nicht_eingeteilt"));
+        // A versucht, die Spalte von B zu schreiben.
+        QJsonObject fremd = werte;
+        fremd["wertungsrichterId"] = 2;
+        h = sende("POST", "/api/digi/v1/runde/" + m_freigabeVorrunde + "/absenden", fremd, anmelden(1, "gA"));
+        QCOMPARE(h.status, 403);
+        QCOMPARE(h.json["fehler"].toString(), QString("fremde_spalte"));
+        QCOMPARE(sende("PUT", "/api/digi/v1/runde/GIBTSNIX/entwurf", werte, anmelden(1, "gA")).status, 404);
+    }
+
+    void kreuzrundeBisInsModell()
+    {
+        const QString a = anmelden(1, "gA");
+        const QString pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde;
+        // Ungültige Form/Werte.
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 1}, {"werte", matrix({{1, 0}})}}, a).status, 422);
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 1}, {"werte", matrix({{2, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}})}}, a)
+                     .status,
+                 422);
+        // Entwurf: erster Tanz fertig.
+        Http h = sende("PUT", pfad + "/entwurf", {{"revision", 5}, {"werte", matrix({{1, 0, 1, 0, 1, 0}, {0, 0, 0, 0, 0, 0}})}}, a);
+        QCOMPARE(h.status, 200);
+        QCOMPARE(h.json["fertig"].toInt(), 1);
+        // Ältere Revision kommt verspätet an: wird ignoriert.
+        h = sende("PUT", pfad + "/entwurf", {{"revision", 3}, {"werte", matrix({{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}})}}, a);
+        QCOMPARE(h.status, 200);
+        QVERIFY(h.json["veraltet"].toBool());
+        const QJsonObject bogen = sende("GET", "/api/digi/v1/auftrag", {}, a).json["runden"].toArray()[0].toObject()["bogen"].toObject();
+        QCOMPARE(bogen["revision"].toInt(), 5);
+        QCOMPARE(bogen["werte"].toArray()[0].toArray()[0].toInt(), 1);
+
+        // Absenden mit 2 statt 3 Kreuzen im Quickstep: Warnung, dann bestätigt.
+        const std::vector<std::vector<int>> werte = {{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 0, 0}};
+        h = sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", matrix(werte)}}, a);
+        QCOMPARE(h.status, 409);
+        QCOMPARE(h.json["fehler"].toString(), QString("warnung"));
+        QCOMPARE(h.json["warnungen"].toArray().size(), 1);
+        QVERIFY(h.json["warnungen"].toArray()[0].toString().contains("Quickstep"));
+        QVERIFY(!m_server.digi().bogen(7, 0, 1)->abgesendet);
+
+        QSignalSpy abgesendet(&m_server.digi(), &DigiDienst::bogenAbgesendet);
+        h = sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", matrix(werte)}, {"bestaetigt", true}}, a);
+        QCOMPARE(h.status, 200);
+        QVERIFY(h.json["abgesendet"].toBool());
+        QCOMPARE(abgesendet.size(), 1);
+        QCOMPARE(abgesendet[0][0].toInt(), 7);
+        QCOMPARE(abgesendet[0][1].toInt(), 0);
+        QCOMPARE(abgesendet[0][2].toInt(), 1);
+
+        // Im Modell des Servers: Spalte 0 (= A), erfasster Zettel.
+        const Runde &r = m_server.digi().veranstaltung().turniere[0].runden[0];
+        for (std::size_t t = 0; t < 2; ++t)
+            for (std::size_t s = 0; s < 6; ++s) {
+                QCOMPARE(r.wertungen[t][s][0], werte[t][s]);
+                QCOMPARE(r.wertungen[t][s][1], 0);
+            }
+        QCOMPARE(r.erfassteZettel, std::vector<int>{1});
+
+        // Die Oberfläche übernimmt in ihr eigenes Modell (idempotent).
+        Veranstaltung ui = erfunden();
+        QVERIFY(m_server.digi().wendeAn(ui));
+        QCOMPARE(ui.turniere[0].runden[0].wertungen, r.wertungen);
+        QVERIFY(!m_server.digi().wendeAn(ui));
+        QCOMPARE(ui.turniere[0].runden[0].erfassteZettel, std::vector<int>{1});
+
+        // Neue Fassung von der Oberfläche (ohne die Wertung): Bogen bleibt eingetragen.
+        m_server.setzeVeranstaltung(erfunden());
+        QCOMPARE(m_server.digi().veranstaltung().turniere[0].runden[0].wertungen[1][1][0], 1);
+    }
+
+    void doppeltUndSperre()
+    {
+        const QString a = anmelden(1, "gA");
+        const QString pfad = "/api/digi/v1/runde/" + m_freigabeVorrunde;
+        const QJsonArray gleich = matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 0, 0}});
+        Http h = sende("POST", pfad + "/absenden", {{"revision", 6}, {"werte", gleich}}, a);
+        QCOMPARE(h.status, 200);
+        QVERIFY(h.json["wiederholt"].toBool());
+        h = sende("POST", pfad + "/absenden", {{"revision", 7}, {"werte", matrix({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}})}}, a);
+        QCOMPARE(h.status, 409);
+        QCOMPARE(h.json["fehler"].toString(), QString("abgesendet"));
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 8}, {"werte", gleich}}, a).status, 409);
+
+        // Turnierrechner gibt zur Korrektur frei – nur mit Begründung (Protokoll).
+        QCOMPARE(sende("POST", "/api/digi/v1/verwaltung/entsperren", {{"turnierId", 7}, {"runde", 0}, {"wertungsrichterId", 1}},
+                       {}, true)
+                     .status,
+                 422);
+        QCOMPARE(sende("POST", "/api/digi/v1/verwaltung/entsperren",
+                       {{"turnierId", 7}, {"runde", 0}, {"wertungsrichterId", 1}, {"begruendung", "Testkorrektur"}}, {}, true)
+                     .status,
+                 200);
+        const QJsonArray korrigiert = matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}});
+        QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 9}, {"werte", korrigiert}}, a).status, 200);
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 9}, {"werte", korrigiert}}, a).status, 200);
+        QCOMPARE(m_server.digi().veranstaltung().turniere[0].runden[0].wertungen[1][4][0], 1);
+        QVERIFY(!m_server.digi().bogen(7, 0, 1)->warnungBestaetigt);
+    }
+
+    void endrunde()
+    {
+        const QString freigabe = freigeben(1);
+        QVERIFY(!freigabe.isEmpty());
+        const QString b = anmelden(2, "gB");
+        const QJsonArray runden = sende("GET", "/api/digi/v1/auftrag", {}, b).json["runden"].toArray();
+        QCOMPARE(runden.size(), 2);
+        QJsonObject end;
+        for (const QJsonValue &r : runden)
+            if (r.toObject()["freigabe"].toString() == freigabe)
+                end = r.toObject();
+        QCOMPARE(end["art"].toString(), QString("plaetze"));
+        QCOMPARE(end["rundenName"].toString(), QString("Endrunde"));
+
+        const QString pfad = "/api/digi/v1/runde/" + freigabe;
+        Http h = sende("POST", pfad + "/absenden", {{"werte", matrix({{1, 1, 3}, {2, 1, 3}})}, {"bestaetigt", true}}, b);
+        QCOMPARE(h.status, 422); // doppelter Platz lässt sich nicht bestätigen
+        QCOMPARE(h.json["fehler"].toString(), QString("plaetze"));
+        QCOMPARE(h.json["meldungen"].toArray().size(), 2); // Platz 1 doppelt, Platz 2 fehlt
+        QCOMPARE(sende("POST", pfad + "/absenden", {{"werte", matrix({{1, 2, 4}, {2, 1, 3}})}}, b).status, 422);
+        h = sende("POST", pfad + "/absenden", {{"werte", matrix({{2, 1, 3}, {1, 3, 2}})}}, b);
+        QCOMPARE(h.status, 200);
+        const Runde &r = m_server.digi().veranstaltung().turniere[0].runden[1];
+        QCOMPARE(r.wertungen[0][0][1], 2);
+        QCOMPARE(r.wertungen[0][1][1], 1);
+        QCOMPARE(r.wertungen[1][1][1], 3);
+        QCOMPARE(r.wertungen[0][0][0], 0); // Spalte A unberührt
+        QCOMPARE(r.erfassteZettel, std::vector<int>{2});
+    }
+
+    void rundeGeaendert()
+    {
+        const QString b = anmelden(2, "gB");
+        // Erst einen Entwurf für die Vorrunde, dann ändert der Turnierrechner das Starterfeld.
+        QCOMPARE(sende("PUT", "/api/digi/v1/runde/" + m_freigabeVorrunde + "/entwurf",
+                       {{"revision", 1}, {"werte", matrix({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}})}}, b)
+                     .status,
+                 200);
+        Veranstaltung v = erfunden();
+        v.turniere[0].runden[0].startnummern = {11, 12, 13, 14, 15};
+        m_server.setzeVeranstaltung(v);
+        QVERIFY(!m_server.digi().freigaben()[0].passt);
+        Http h = sende("POST", "/api/digi/v1/runde/" + m_freigabeVorrunde + "/absenden",
+                       {{"werte", matrix({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}})}}, b);
+        QCOMPARE(h.status, 409);
+        QCOMPARE(h.json["fehler"].toString(), QString("runde_geaendert"));
+        // Der Bogen von A passt nicht mehr und wird nicht in die geänderte Runde geschrieben.
+        QVERIFY(m_server.digi().veranstaltung().turniere[0].runden[0].erfassteZettel.empty());
+        // Neue Freigabe: neue ID, alter Entwurf verworfen.
+        const QString neu = freigeben(0);
+        QVERIFY(!neu.isEmpty() && neu != m_freigabeVorrunde);
+        QVERIFY(!m_server.digi().bogen(7, 0, 2));
+        m_server.setzeVeranstaltung(erfunden());
+    }
+
+    void sperrenEntferntAuftrag()
+    {
+        const QString c = anmelden(3, "gC");
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, c).json["runden"].toArray().size(), 2);
+        QCOMPARE(sende("POST", "/api/digi/v1/verwaltung/freigabe", {{"turnierId", 7}, {"runde", 1}, {"frei", false}}, {}, true)
+                     .status,
+                 200);
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, c).json["runden"].toArray().size(), 1);
+    }
+
+    void verwaltungsStatus()
+    {
+        const Http h = sende("GET", "/api/digi/v1/verwaltung/status");
+        QCOMPARE(h.status, 200);
+        QCOMPARE(h.json["runden"].toArray().size(), 2);
+        // UX B4: Spalte „Turnier“ trägt den Anzeigenamen.
+        QCOMPARE(h.json["runden"].toArray()[0].toObject()["turnier"].toString(), QString("Hgr. C Standard"));
+        QVERIFY(h.json["adressen"].isArray());
+        QCOMPARE(h.json["status"].toObject()["wertungsrichter"].toArray().size(), 4);
+        const Http svg = sende("GET", "/api/digi/v1/verwaltung/qr?text=" + QUrl::toPercentEncoding("http://10.0.0.2:8080/digi"));
+        QCOMPARE(svg.status, 200);
+        QVERIFY(svg.roh.startsWith("<svg"));
+        const Http png = sende("GET", "/api/digi/v1/verwaltung/qr?format=png&text=abc");
+        QVERIFY(png.roh.startsWith("\x89PNG"));
+    }
+
+    void verwaltungAktionenUndBindung()
+    {
+        // WR D ist in den vorherigen Fällen nicht fest gebunden und eignet
+        // sich als isolierter HTTP-Regressionsfall für die neue Aktionroute.
+        sende("POST", "/api/digi/v1/verwaltung/aktion",
+              {{"aktion", "sitzung_beenden"}, {"wertungsrichterId", 4}, {"wer", "Testleitung"}}, {}, true);
+        const Http angemeldet = sende("POST", "/api/digi/v1/anmelden",
+                                     {{"pin", pinVon(4)}, {"geraet", "bind-geraet"}});
+        QCOMPARE(angemeldet.status, 200);
+        const QString sitzung = angemeldet.json["sitzung"].toString();
+        QVERIFY(!sitzung.isEmpty());
+
+        Http h = sende("POST", "/api/digi/v1/verwaltung/aktion",
+                       {{"aktion", "binden"}, {"wertungsrichterId", 4}, {"name", "Tablet D"}, {"wer", "Testleitung"}},
+                       {}, true);
+        QCOMPARE(h.status, 200);
+        QVERIFY(h.json["ok"].toBool());
+        QVERIFY(m_server.digi().gebunden(4));
+        QCOMPARE(m_server.digi().geraetename(4), QString("Tablet D"));
+
+        h = sende("POST", "/api/digi/v1/anmelden",
+                  {{"pin", pinVon(4)}, {"geraet", "anderes-geraet"}, {"ersetzen", true}});
+        QCOMPARE(h.status, 409);
+        QCOMPARE(h.json["fehler"].toString(), QString("geraet_gebunden"));
+
+        h = sende("POST", "/api/digi/v1/verwaltung/aktion",
+                  {{"aktion", "sitzung_beenden"}, {"wertungsrichterId", 4}, {"wer", "Testleitung"}}, {}, true);
+        QCOMPARE(h.status, 200);
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag", {}, sitzung).json["fehler"].toString(), QString("sitzung_beendet"));
+
+        h = sende("POST", "/api/digi/v1/verwaltung/aktion",
+                  {{"aktion", "loesen"}, {"wertungsrichterId", 4}, {"wer", "Testleitung"}}, {}, true);
+        QCOMPARE(h.status, 200);
+        QVERIFY(!m_server.digi().gebunden(4));
+        QCOMPARE(sende("POST", "/api/digi/v1/anmelden",
+                       {{"pin", pinVon(4)}, {"geraet", "anderes-geraet"}}).status,
+                 200);
+    }
+
+    void websocketMeldetStatus()
+    {
+        QWebSocket ws;
+        QSignalSpy offen(&ws, &QWebSocket::connected);
+        ws.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(m_server.websocketPort())));
+        QVERIFY(offen.wait(5000));
+        QSignalSpy nachricht(&ws, &QWebSocket::textMessageReceived);
+        freigeben(1);
+        QVERIFY(!nachricht.isEmpty() || nachricht.wait(5000));
+        const QJsonObject o = QJsonDocument::fromJson(nachricht.first().first().toString().toUtf8()).object();
+        QCOMPARE(o["ereignis"].toString(), QString("digistatus"));
+        QCOMPARE(o["status"].toObject()["freigaben"].toArray().size(), 2);
+    }
+
+    // Ohne HTTP, mit gestellter Uhr: Verbindungsabbruch und Neuverbinden.
+    void verbindungUndUhr()
+    {
+        DigiDienst d;
+        qint64 uhr = 1'000'000;
+        d.setzeUhr([&uhr] { return uhr; });
+        d.setzeVeranstaltung(erfunden());
+        const DigiDienst::Antwort a = d.anmelden({{"pin", d.pin(3)}, {"geraet", "x"}}, QHostAddress("192.168.1.30"));
+        QCOMPARE(a.status, 200);
+        const QString s = a.inhalt["sitzung"].toString();
+        const auto wrC = [&d] {
+            for (const QJsonValue &w : d.status()["wertungsrichter"].toArray())
+                if (w.toObject()["id"].toInt() == 3)
+                    return w.toObject();
+            return QJsonObject();
+        };
+        QVERIFY(wrC()["verbunden"].toBool());
+        QCOMPARE(wrC()["adresse"].toString(), QString("192.168.1.30"));
+
+        QSignalSpy geaendert(&d, &DigiDienst::statusGeaendert);
+        uhr += 11'000;
+        d.pruefeVerbindungen();
+        QCOMPARE(geaendert.size(), 1);
+        QVERIFY(!wrC()["verbunden"].toBool());
+        QVERIFY(wrC()["angemeldet"].toBool());
+        QCOMPARE(wrC()["sekundenSeitKontakt"].toInt(), 11);
+        d.pruefeVerbindungen();
+        QCOMPARE(geaendert.size(), 1); // keine doppelte Meldung
+
+        QCOMPARE(d.auftrag(s, 80, 1).status, 200); // Gerät meldet sich wieder
+        QVERIFY(wrC()["verbunden"].toBool());
+        QCOMPARE(wrC()["akku"].toInt(), 80);
+        QVERIFY(wrC()["laedt"].toBool());
+        QCOMPARE(d.abmelden(s).status, 200);
+        QVERIFY(!wrC()["angemeldet"].toBool());
+    }
+
+    void zuVieleFehlversuche()
+    {
+        DigiDienst d;
+        qint64 uhr = 5'000'000;
+        d.setzeUhr([&uhr] { return uhr; });
+        d.setzeVeranstaltung(erfunden());
+        const QHostAddress von("192.168.1.99");
+        for (int i = 0; i < 5; ++i)
+            QCOMPARE(d.anmelden({{"pin", "999999x"}, {"geraet", "x"}}, von).status, 401);
+        const DigiDienst::Antwort gesperrt = d.anmelden({{"pin", d.pin(1)}, {"geraet", "x"}}, von);
+        QCOMPARE(gesperrt.status, 429);
+        QVERIFY(gesperrt.inhalt["sekunden"].toInt() > 0);
+        QCOMPARE(d.anmelden({{"pin", d.pin(1)}, {"geraet", "y"}}, QHostAddress("192.168.1.98")).status, 200);
+        uhr += 31'000;
+        QCOMPARE(d.anmelden({{"pin", d.pin(1)}, {"geraet", "x"}, {"ersetzen", true}}, von).status, 200);
+    }
+
+    void neuePinsBeendenSitzungen()
+    {
+        DigiDienst d;
+        d.setzeVeranstaltung(erfunden());
+        const QString alt = d.pin(1);
+        const QString s = d.anmelden({{"pin", alt}, {"geraet", "x"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        d.erzeugePins();
+        QCOMPARE(d.auftrag(s, -1, -1).status, 401);
+        QCOMPARE(d.anmelden({{"pin", alt}, {"geraet", "x"}}, QHostAddress::LocalHost).status,
+                 d.pin(1) == alt ? 200 : 401);
+    }
+
+    void kreuzsummenRundeNichtFreigebbar()
+    {
+        DigiDienst d;
+        Veranstaltung v = erfunden();
+        v.turniere[0].runden[0].eingabeart = Eingabeart::Kreuzsumme;
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        QVERIFY(d.gibFrei(7, 0, &fehler).isEmpty());
+        QVERIFY(fehler.contains("Einzelkreuze"));
+    }
+
+    // Schnappschuss der Runde (Regel-Engine Schritt 6) gehört zur Freigabe:
+    // ändert er sich danach, passt die Freigabe nicht mehr. Ohne Schnappschuss
+    // (bzw. ohne gespeicherten Abdruck) bleibt alles wie bisher.
+    void schnappschussGehoertZurFreigabe()
+    {
+        DigiDienst d;
+        Veranstaltung v = erfunden();
+        v.turniere[0].runden[0].schnappschuss.ablauf = "einzel";
+        v.turniere[0].runden[0].schnappschuss.bausteine = {{Facette::Auswertung, "kreuzsumme@1", {}}};
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        const QString id = d.gibFrei(7, 0, &fehler);
+        QVERIFY2(!id.isEmpty(), qPrintable(fehler));
+        QCOMPARE(d.freigaben().size(), 1);
+        QVERIFY(d.freigaben()[0].passt);
+        QVERIFY(!d.freigaben()[0].bausteinAbdruck.empty());
+        d.setzeVeranstaltung(v); // unverändert: passt weiter, gleiche ID
+        QVERIFY(d.freigaben()[0].passt);
+        QCOMPARE(d.gibFrei(7, 0, &fehler), id);
+        v.turniere[0].runden[0].schnappschuss.wertung = "andere";
+        d.setzeVeranstaltung(v);
+        QVERIFY(!d.freigaben()[0].passt);
+        // Ohne Schnappschuss: Abdruck leer, wie bisher.
+        DigiDienst ohne;
+        ohne.setzeVeranstaltung(erfunden());
+        QVERIFY(!ohne.gibFrei(7, 0, &fehler).isEmpty());
+        QVERIFY(ohne.freigaben()[0].bausteinAbdruck.empty());
+    }
+
+    // Regel-Engine Schritt 8: Starterbezeichnung der Wettbewerbsart. Die
+    // Verwaltungsübersicht sendet „starter“ nur bei abweichender Bezeichnung
+    // (Einzel-Nutzlast unverändert); Meldungen nennen „Formationen“.
+    void starterbezeichnung()
+    {
+        Veranstaltung v = erfunden();
+        v.turniere.front().runden.back().startnummern.clear(); // Endrunde ohne Starter: Meldung beim Freigeben
+        {
+            DigiDienst d;
+            d.setzeVeranstaltung(v);
+            for (const QJsonValue &r : d.rundenUebersicht())
+                QVERIFY(!r.toObject().contains("starter"));
+            QString fehler;
+            d.gibTanzFrei(7, 1, -1, &fehler);
+            QCOMPARE(fehler, QStringLiteral("Die Runde hat noch keine Paare."));
+        }
+        // Testregelwerk Schema 2 mit Art „Formation“ (bezeichnungen) als
+        // eingebettete Fassung (nicht im Katalog).
+        QFile datei(QFileInfo(QStringLiteral(__FILE__)).dir().filePath(
+            QStringLiteral("../../tests/daten/regelwerke/schema2/formation-dtv.json")));
+        QVERIFY2(datei.open(QIODevice::ReadOnly), qPrintable(datei.fileName()));
+        Regelwerk r;
+        QString ladefehler;
+        QVERIFY2(ladeRegelwerk(datei.readAll(), r, &ladefehler), qPrintable(ladefehler));
+        r.herkunft = Regelherkunft::Eingebettet;
+        r.pruefsumme = "test-digi-formation";
+        std::string fehlerText;
+        QVERIFY2(registriereRegelwerk(r, &fehlerText), fehlerText.c_str());
+        v.regelwerk.tso = r.fassung;
+        v.regelwerk.tsoPruefsumme = r.pruefsumme;
+        v.turniere.front().wettbewerbsart = "Formation";
+        QCOMPARE(::tz::starterbezeichnung(v.turniere.front(), regelnDesTurniers(v, v.turniere.front())).mehrzahl,
+                 std::string("Formationen"));
+        DigiDienst d;
+        d.setzeVeranstaltung(v);
+        const QJsonArray runden = d.rundenUebersicht();
+        QCOMPARE(runden.size(), 2);
+        for (const QJsonValue &x : runden)
+            QCOMPARE(x.toObject()["starter"].toString(), QStringLiteral("Formationen"));
+        QString fehler;
+        d.gibTanzFrei(7, 1, -1, &fehler);
+        QCOMPARE(fehler, QStringLiteral("Die Runde hat noch keine Formationen."));
+    }
+
+    void cleanupTestCase() { m_server.stoppe(); }
+};
+
+QTEST_GUILESS_MAIN(TstDigi)
+#include "tst_digi.moc"

@@ -1,0 +1,562 @@
+// Datenmodell des Fachkerns. Reines C++, keine Oberfläche, keine Dateien.
+//
+// Aufbau wie im Turnierbüro üblich: Die Veranstaltung führt zentrale Listen
+// (Starter, Wertungsrichter, Offizielle, Flächen, Panels) und die Turniere.
+// Ein Turnier verweist über stabile Ganzzahl-IDs auf diese Listen: Meldungen
+// verbinden Starter mit Turnieren (n:m), die Wertungsrichter werden je Turnier
+// aus der zentralen Liste zugeteilt. IDs sind innerhalb der Veranstaltung
+// eindeutig, beginnen bei 1; 0 heißt „keiner“.
+//
+// Runden sprechen ihre Teilnehmer über die Startnummer der Meldung im Turnier
+// an; die Wertungsrichter einer Runde sind die Spalten ihrer Wertungen in der
+// Reihenfolge von `effektiveWertungsrichter` (siehe stammdaten.h).
+#pragma once
+
+#include "kern/ablaufdefinition.h"
+#include "kern/ajsregeln.h"
+#include "kern/layout.h"
+#include "kern/schnappschuss.h"
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace tz {
+
+// Geldbeträge in ganzen Cent (nie Gleitkomma). Gleicher Typ wie qint64.
+using Cent = std::int64_t;
+
+struct Person {
+    std::string vorname;
+    std::string nachname;
+    std::string dtvId;  // optional, Verbands-ID
+    std::string wdsfId; // optional
+};
+
+struct Verein {
+    std::string name;
+    std::string ltv;    // Landesverband, z. B. "TBW"
+    std::string nation; // z. B. "GER"
+};
+
+enum class StarterArt { Paar, Einzel, Team };
+
+// Stand des Startbuchs eines Starters in einer Turnierart, so wie er aus einer
+// Quelle vorliegt (z. B. Startliste des Verbandsportals). Das Programm schreibt
+// ihn nicht fort; -1 = Wert nicht geliefert.
+struct Startbuchstand {
+    std::string turnierart;     // "Standard", "Latein"
+    std::string startgruppe;
+    std::string startklasse;    // "D", "C", …; leer = nicht geliefert
+    int punkte = -1;
+    int platzierungen = -1;
+    int zielPunkte = -1;        // Aufstiegsgrenze laut Quelle
+    int zielPlatzierungen = -1;
+    int platzierungBis = 0;     // Platzierung = Platz 1 bis hier laut Quelle; 0 = nicht geliefert
+    std::string quelle;         // woher, z. B. "Startliste Verbandsportal"
+    std::string stand;          // ISO 8601, Stand der Quelle
+};
+
+// Zulassung eines Starters (additiv 2026-12-21). Regulaer = gewöhnlicher
+// Verbandsstarter. DvetEquality = Equality-Paar (zwei Frauen oder zwei Männer,
+// beide Mitglied im DVET), startberechtigt nur im Pilot nach TSO 2027
+// Anhang 8: ohne Aufstiegswertung, Zulassung nur als Hinweis (kern/equality.h).
+enum class Startzulassung { Regulaer, DvetEquality };
+
+// Eintrag der zentralen Starterliste: ein Paar (Partner + Partnerin), ein
+// Einzeltänzer/Solist (nur `partner`) oder ein Team/eine Formation
+// (`teamname`, Personen optional).
+struct Starter {
+    int id = 0;
+    StarterArt art = StarterArt::Paar;
+    Person partner;
+    Person partnerin;
+    std::string teamname;
+    Verein verein;
+    int globaleNummer = 0; // 0 = keine
+    std::string paarId;    // optionale Paar-/Team-ID des Verbands
+    // Startbuch je Turnierart, wie geliefert (Check-in-Kontrolle, additiv 2026-12-20).
+    std::vector<Startbuchstand> startbuch;
+    // Equality-Paar über den DVET (additiv 2026-12-21; Datei: "zulassung": "dvet-equality").
+    Startzulassung zulassung = Startzulassung::Regulaer;
+};
+
+enum class Meldestatus { Regulaer, Nachgemeldet, Abgemeldet };
+enum class Anwesenheit { Offen, Anwesend, FehltEntschuldigt, FehltUnentschuldigt };
+// Start in einer anderen Klasse/Gruppe nach F I 6.6: Sieger tanzt in der
+// nächsthöheren Klasse mit, Aufsteiger startet nach Aufstieg im selben
+// Turniertag (C 16.3.4). Keine = gewöhnliche Meldung.
+enum class Sonderstart { Keine, MittanzenderSieger, Aufsteiger };
+// Aufstieg durch Beschluss (TSO 2027 F I 7.2.4): LM A Plätze 1–3, LM D/C/B
+// Endrundenteilnehmer (Beschluss des LTV), DC Hgr A Plätze 1–3 (Pflicht).
+// Die TSO verlangt keine Angaben zum Beschluss; `bemerkung` ist frei.
+struct AufstiegDurchBeschluss {
+    bool erfasst = false;
+    std::string bemerkung; // optional, z. B. „Beschluss LTV-Präsidium“
+    std::string erfasstUm; // ISO 8601
+};
+
+// Startgeld einer Meldung (additiv 2026-12-20): Vorgabe des Turniers (mit
+// Nachmeldezuschlag bei Meldestatus Nachgemeldet), befreit oder ein
+// abweichender fester Betrag (ersetzt Vorgabe und Zuschlag).
+enum class Gebuehrart { Vorgabe, Befreit, Abweichend };
+struct Meldungsgebuehr {
+    Gebuehrart art = Gebuehrart::Vorgabe;
+    Cent betrag = 0; // nur bei Abweichend
+};
+
+// Starter ↔ Turnier.
+struct Meldung {
+    int starterId = 0;
+    int startnummer = 0;
+    Meldestatus status = Meldestatus::Regulaer;
+    Anwesenheit anwesenheit = Anwesenheit::Offen;
+    int gesetztFuerRunde = 0; // 0 = ungesetzt, n = gesetzt für Runde n
+    std::string meldedatum;   // ISO 8601, optional
+    // Nachmeldung als mittanzender Sieger / Aufsteiger (F I 6.6, C 16.3.4;
+    // ESV meldungsTyp 3/4). Additiv, Vorgabe Keine.
+    Sonderstart sonderstart = Sonderstart::Keine;
+    // Zeitpunkt des Eincheckens (ISO 8601), leer = nie bzw. nicht anwesend (additiv 2026-12-20).
+    std::string eingechecktUm;
+    Meldungsgebuehr gebuehr; // Startgeld (additiv 2026-12-20), Vorgabe = Turnier
+    // Aufstieg durch Beschluss (TSO 2027 D 5.5.6, F I 7.2.4; ESV aufstieg = 2).
+    // Zulässigkeit, Setzen und Rücknahme nur über kern/beschluss.h (additiv 2026-12-20).
+    AufstiegDurchBeschluss beschluss;
+    // Kombiniertes Turnier (TSO F I 6.1/6.2, 7.1.10; additiv 2026-12-21): die
+    // Meldung steht im führenden Turnier, gehört aber zum Ursprungsturnier mit
+    // dieser ID (Teilergebnis, ESV). 0 = gehört zu diesem Turnier.
+    int ursprungTurnierId = 0;
+};
+
+struct Wertungsrichter {
+    int id = 0;
+    std::string kennung; // "A" … "Z", "AA" …
+    std::string name;
+    Verein verein;
+    std::string verbandsId;
+};
+
+// Turnierleitung und Offizielle. `funktion` ist frei (z. B. aus dem Import
+// „Turnierleiter“); die Rollen je Turnier stehen in `Turnier::rollen`.
+struct Funktionaer {
+    int id = 0;
+    std::string funktion;
+    std::string name;
+    Verein verein;
+    std::string verbandsId;
+};
+
+struct Flaeche {
+    int id = 0;
+    std::string kuerzel;
+    std::string belag;
+    double laenge = 0; // Meter
+    double breite = 0;
+    std::string halle;
+};
+
+// Benanntes Wertungsgericht.
+struct Panel {
+    int id = 0;
+    std::string name;
+    std::vector<int> wertungsrichterIds;
+};
+
+enum class Rundenart { Vorrunde, Zwischenrunde, Endrunde };
+
+// Art eines Ausfalls (F I 6.7.4/6.7.5, Teil C 19). Auch von sonderfaelle.h genutzt.
+enum class Ausfallart {
+    NichtAngetreten,  // zur Runde oder zu einem Tanz nicht erschienen
+    Aufgabe,          // bricht den Tanz vorzeitig ab / tanzt nicht weiter
+    Verletzung,       // wie Aufgabe; eigener Wert nur für den Vermerk
+    Disqualifikation, // Teil C 19
+};
+
+// Ausfall eines Paares in einer Runde. Gespeichert getrennt von den
+// Wertungen und erst bei der Auswertung angewandt (kern/auswertung.h), damit
+// eine Korrektur umkehrbar bleibt.
+struct Rundenausfall {
+    int startnummer = 0;
+    int abTanz = 0;            // Index des ersten betroffenen Tanzes (0 = ganze Runde)
+    Ausfallart art = Ausfallart::NichtAngetreten;
+    bool entschuldigt = false; // nur NichtAngetreten
+    std::string begruendung;   // Pflicht bei Disqualifikation (C 19.2)
+};
+
+// Wertung „L“ (Lift) eines Wertungsrichters in der Endrunde (F I 6.7.2).
+struct Liftwertung {
+    int startnummer = 0;
+    std::string tanz;
+    int wertungsrichterId = 0;
+};
+
+// Vermerk der Kontrollkommission zur Schrittbegrenzung (F I 10.2), je Paar
+// und Runde höchstens einer. Die Ermahnung (10.2.1) steht nur im Protokoll
+// der Kontrollkommission und wird hier nicht geführt.
+struct Schrittvermerk {
+    int startnummer = 0;
+    bool disqualifikation = false; // false = Verwarnung (10.2.2), true = Disqualifikation (10.2.3/10.2.4)
+};
+
+// Eingabe einer Kreuzrunde: Einzelkreuze je Wertungsrichter (wie der Zettel)
+// oder nur die Kreuzsumme je Paar.
+enum class Eingabeart { Einzelkreuze, Kreuzsumme };
+enum class Eingabeweg { Papier, Digital };
+
+// Woher die Auslosung einer Runde stammt.
+enum class Losherkunft { Keine, Ausgelost, VonHand, Extern };
+
+// Gespeicherte Auslosung einer Runde: gruppen[tanz][gruppe] = Startnummern in
+// Reihenfolge. Eine Startreihenfolge (Einzelauftritte, Formationen) ist eine
+// Einteilung in Gruppen zu je einer Startnummer: gruppen[tanz][position] = {nr}.
+// Wird nie stillschweigend neu erzeugt; passt sie nicht mehr zum Starterfeld
+// der Runde, bleibt sie stehen und wird als unpassend angezeigt.
+struct Rundenauslosung {
+    Losherkunft herkunft = Losherkunft::Keine;
+    std::vector<std::vector<std::vector<int>>> gruppen;
+    bool jeTanz = true;      // false: eine Einteilung für alle Tänze
+    int startwert = 0;       // nur bei Ausgelost
+    std::string zeitpunkt;   // ISO 8601, "2026-12-19T14:03:00"
+};
+
+// --- Absolute Wertung (WDSF AJS, additiv 2026-12-20, kern/ajs.h) ---------
+// Wertungsverfahren einer Runde: Kreuze/Skating wie bisher oder AJS.
+enum class Wertungsverfahren { Kreuze, Ajs };
+enum class AjsTanzart { Gruppe, Solo };
+
+// Wertung eines WR für ein Paar in einem Tanz, Werte in Hundertsteln (-1 = offen).
+// Gruppentanz: nur wert1 (zählt für beide Komponenten seiner Gruppe);
+// Solotanz: wert1 und wert2 (z. B. TQ und PS).
+struct AjsEintrag {
+    int tanz = 0;
+    int startnummer = 0;
+    int wertungsrichterId = 0;
+    int wert1 = -1;
+    int wert2 = -1;
+};
+
+// Abzug der Chairperson je Paar und Tanz (Tausendstel Punkte, Annahme AJS-A4).
+struct AjsAbzug {
+    int tanz = 0;
+    int startnummer = 0;
+    int tausendstel = 0;
+    std::string grund;
+};
+
+// Daten einer AJS-Runde. `regeln` ist die beim Ansetzen verwendete Kopie des
+// AJS-Blocks der Regeldatei (Fassung, Verfahren, Komponenten …).
+struct AjsRunde {
+    AjsRegeln regeln;
+    std::string regelwerk;                 // Anzeigename der Regelwerksfassung beim Ansetzen
+    // Gespeicherter Regelblock, den dieses Programm nicht lesen kann (z. B. unbekanntes
+    // Verfahren „ajs-4“): unverändert als JSON-Text, damit Speichern nichts verliert.
+    std::string regelnUnlesbar;
+    int toleranz = 0;                      // Hundertstel; 0 = noch nicht gewählt
+    std::vector<std::vector<int>> gruppen; // je WR-Gruppe die Wertungsrichter-IDs
+    std::vector<AjsTanzart> tanzarten;     // je Tanz; leer = alles Gruppentänze
+    std::vector<int> ausgefallen;          // WR-IDs, für diese Runde ausdrücklich ausgefallen
+    std::vector<AjsEintrag> wertungen;
+    std::vector<AjsAbzug> abzuege;
+};
+
+// Phase einer Runde (Regel-Engine-Entwurf 2.3/2.7, Schritt 3, 2026-12-21).
+// In der Veranstaltungsdatei ab Format 3 (Schritt 6): leer bzw. ohne Phasentyp
+// (Phasentyp aus kern/ablaufdefinition.h) = wie bisher aus Rundenart und Lage
+// abgeleitet (kern/verfahren.h).
+// Platzbereich einer Platzierungsphase: ab einem festen Platz oder anschließend
+// an die Plätze einer anderen Phase (Kennung). Leer = anschließend an alle
+// späteren Runden (bisher; Einzel hat genau eine Platzierungsphase).
+struct Platzvorgabe {
+    int ab = 0;
+    std::string anschliessendAn;
+    bool leer() const { return ab <= 0 && anschliessendAn.empty(); }
+};
+// Herkunft des Starterfelds: Runde (Index) und Liste. runde < 0 = Gewählte der
+// Runde davor (bisher). Nicht dabei: zusätzlich Gesetzte, Sternchen, Nachrücker.
+enum class Feldliste { Gewaehlte, Uebrige };
+struct Feldherkunft {
+    int runde = -1;
+    Feldliste liste = Feldliste::Gewaehlte;
+};
+
+// Wertungen einer Runde: wertungen[tanz][starter][wertungsrichter].
+// Die Reihenfolge der Starter ist die von `startnummern`, die der Tänze und
+// Wertungsrichter die der effektiven Listen der Runde.
+// Vor-/Zwischenrunde: 1 = Kreuz, 0 = kein Kreuz.
+// Endrunde: Platz 1..n, 0 = noch nicht eingegeben.
+struct Runde {
+    Rundenart art = Rundenart::Endrunde;
+    std::vector<int> startnummern;
+    std::vector<std::vector<std::vector<int>>> wertungen;
+    int zuQualifizieren = 0; // nur Vor-/Zwischenrunde
+    std::vector<std::string> taenze;   // leer = wie Turnier
+    std::vector<int> wertungsrichterIds; // leer = wie Turnier
+    Eingabeweg eingabe = Eingabeweg::Papier;
+    Rundenauslosung auslosung;
+    // --- Turnierablauf (additiv) ---
+    Eingabeart eingabeart = Eingabeart::Einzelkreuze;
+    std::vector<int> kreuzsummen;        // nur Eingabeart::Kreuzsumme; je Starter wie `startnummern`, -1 = offen
+    std::vector<int> erfassteZettel;     // Wertungsrichter-IDs, deren Zettel vollständig eingegeben ist
+    std::vector<Rundenausfall> ausfaelle;
+    std::vector<Liftwertung> lifts;      // nur Endrunde
+    std::vector<Schrittvermerk> schrittvermerke; // F I 10.2, je Paar höchstens einer
+    // Entscheidung über die nächste Runde (nur Kreuzrunden): gewählte Paarzahl
+    // (0 = noch nicht entschieden) und Begründung des Turnierleiters, wenn die
+    // TSO die Entscheidung ihm überlässt oder er vom Vorschlag abweicht.
+    int schnitt = 0;
+    std::string schnittBegruendung;
+    std::string beendet;                 // ISO 8601, Zeitpunkt des Rundenendes (Pausenhinweis)
+    // --- Absolute Wertung (additiv 2026-12-20) ---
+    Wertungsverfahren verfahren = Wertungsverfahren::Kreuze;
+    AjsRunde ajs;                        // nur Wertungsverfahren::Ajs
+    // Bei teilweise importierten Kreuzen kann die Liste der vollständigen
+    // Zettel bewusst leer sein. Bei Altständen kann der Zettelstand fehlen.
+    bool zettelstandBekannt = false;
+    // --- Phase (Regel-Engine Schritt 3, 2026-12-21; gespeichert ab Format 3, Schritt 6) ---
+    std::string phase;                   // Kennung im Ablauf; leer = abgeleitet (phaseDerRunde)
+    std::optional<Phasentyp> phasentyp;  // leer = abgeleitet (phasentypDerRunde)
+    Platzvorgabe plaetze;                // nur Platzierung
+    Feldherkunft feldAus;
+    // Verwendete Bausteine (Schritt 6, Entwurf 4.2; kern/schnappschuss.h). Leer = nicht festgehalten.
+    Rundenschnappschuss schnappschuss;
+};
+
+// Wozu eine Stichrunde getanzt wird.
+enum class Stichrundenzweck {
+    Meisterschaft, // F I 6.5.6: Gleichstand über den letzten zur Meisterschaft berechtigenden Platz
+    PlatzEins,     // Anhang 2 Regel 11: Gleichstand um Platz 1 nach Skating (Entscheidung laut Regeldatei)
+};
+
+// Stichrunde: nur die betroffenen Paare, Plätze wie in der Endrunde, Auswertung
+// mit dem Skating (kern/stichrunde.h). Steht nicht in `Turnier::runden`, damit
+// Rundenfolge und Platzvergabe der Runden unberührt bleiben.
+struct Stichrunde {
+    int nachRunde = 0;                   // Index der Runde, deren Gleichstand sie auflöst
+    std::vector<int> startnummern;
+    int freiePlaetze = 0;                // Meisterschaft: noch berechtigte Plätze; PlatzEins: 1
+    std::vector<std::vector<std::vector<int>>> wertungen; // [tanz][starter][wr], Plätze wie Endrunde
+    // --- additiv (2026-12-19) ---
+    Stichrundenzweck zweck = Stichrundenzweck::Meisterschaft;
+    int platzVon = 0, platzBis = 0;      // umstrittener Platzbereich vor der Stichrunde
+    std::vector<std::string> taenze;     // leer = Tänze des Turniers
+    std::vector<int> wertungsrichterIds; // leer = Wertungsgericht des Turniers
+    std::vector<int> erfassteZettel;     // Wertungsrichter-IDs mit vollständig eingegebenem Zettel
+    std::string angesetzt;               // ISO 8601
+    std::string angesetztDurch;          // wer entschieden hat (Veranstalter, Turnierleiter, Chairperson)
+};
+
+struct Rollen {
+    int turnierleiterId = 0;
+    std::vector<int> beisitzerIds;
+    int protokollId = 0;
+    int chairmanId = 0;
+};
+
+// Zustand im geführten Ablauf. `Unbestimmt` (alte Dateien, freie Seiten):
+// wie bisher aus den Runden abgeleitet (turnierstand).
+enum class Ablaufzustand { Unbestimmt, NichtBegonnen, Laeuft, Abgeschlossen, Ausgefallen };
+
+// Schritte des geführten Ablaufs im Turnierfenster.
+enum class Ablaufschritt {
+    Pruefung,          // Prüfung vor dem Start
+    Checkin,           // Anwesenheit, Nachmeldung, Abmeldung
+    Rundenermittlung,  // nächste Runde festlegen, Auslosung
+    Wertung,           // Wertungen der aktuellen Runde erfassen
+    Qualifikation,     // Schnitt der Kreuzrunde
+    Endrundenergebnis,
+    Turnierende,
+};
+
+// Vermerk für den Turnierbericht: Entscheidung, Begründung, Leitungswechsel.
+struct Vermerk {
+    std::string zeitpunkt; // ISO 8601
+    std::string art;       // "Schnitt", "Turnierleitung", "Wertungsgericht", "Abschluss", …
+    std::string text;
+};
+
+struct Turnierablauf {
+    Ablaufzustand zustand = Ablaufzustand::Unbestimmt;
+    Ablaufschritt schritt = Ablaufschritt::Pruefung;
+    int runde = -1;               // Index der Runde, an der der Ablauf steht (-1 = keine)
+    std::string beginn;           // ISO 8601
+    std::string ende;
+    int zuschauer = 0;
+    std::string vorkommnisse;     // besondere Vorkommnisse (Turnierbericht, C 16.3.2)
+    std::string turnierrang;      // "I", "II" oder leer = aus dem Regelwerk nach Turnierform
+    bool abweichungGenehmigt = false; // D 8.1.8: abweichende WR-Zahl genehmigt
+    std::string genehmigungDurch;     // D 8.1.8: wer hat wann genehmigt (Freitext)
+    // D 7.2 verlangt Unterschriften nur bei papierhafter Durchführung. Vorgabe: Unterlagen
+    // gehen in die ESV, Turnierleiter und Beisitzer signieren dort digital.
+    bool papierhaft = false;
+    bool unterschrieben = false;  // D 7.2: Unterlagen unterschrieben (wirkt nur bei papierhaft)
+    bool zettelZurEinsendung = false; // C 16.6.1
+    bool berichtErstellt = false;  // Turnierbericht in der Vorschau erzeugt (C 16.3.2)
+    bool esvErstellt = false;      // ESV-Ergebnisdatei gespeichert (Upload, digitale Signatur TL/BS in der ESV, D 7.2)
+    bool ergebnislisteErstellt = false;
+    std::vector<std::string> bestaetigtePunkte; // veraltet: früher abgehakte Abschlusspunkte; nur noch gelesen/geschrieben, wirkt nicht mehr
+    std::vector<Vermerk> vermerke;
+};
+
+// Kombiniertes Turnier (TSO F I 6.1/6.2; additiv 2026-12-21): steht nur am
+// führenden Turnier, in dem gemeinsam getanzt wird. Die Meldungen der
+// Partnerturniere wandern dorthin (Meldung::ursprungTurnierId); die
+// Gegenrichtung wird abgeleitet (kern/kombiniert.h), damit jedes Turnier für
+// sich (Netzabgleich) widerspruchsfrei ist.
+struct Kombination {
+    std::vector<int> mitTurnierIds; // Partnerturniere (TSO: genau eines, F I 6.2.3)
+    std::string genehmigtVon;       // F I 6.2.7: wer genehmigt hat (Name, Funktion)
+    std::string genehmigtAm;        // frei, z. B. "2027-03-14 09:30"
+    bool gesetzt() const { return !mitTurnierIds.empty(); }
+};
+
+struct Turnier {
+    int id = 0;
+    std::string titel;
+    std::string wettbewerbsart; // "Einzel", "Formation", …
+    std::string turnierform;    // "OT", "LM", …
+    std::string startgruppe;    // "Hgr.", "Jug.", …
+    std::string startklasse;    // "D", "C", …
+    std::string turnierart;     // "Standard", "Latein", …
+    std::vector<std::string> taenze;
+    std::string datum;       // ISO 8601, Beginn
+    std::string uhrzeit;     // "HH:MM"
+    std::string turnierNummer; // Verbands-Turniernummer
+    std::string kuerzel;
+    std::string zulassung;   // z. B. "DTV offen"
+    int flaecheId = 0;
+    std::vector<Meldung> meldungen;
+    std::vector<int> wertungsrichterIds; // Reihenfolge = Spalten der Wertung
+    Rollen rollen;
+    std::vector<Runde> runden;
+    // --- Turnierablauf (additiv) ---
+    Turnierablauf ablauf;
+    std::vector<Stichrunde> stichrunden;
+    int meisterschaftsplaetze = 0; // F I 6.5.6.1; 0 = keine Meisterschaftsqualifikation
+    // Startgeld (additiv 2026-12-20): Gebühr je Meldung und Zuschlag für
+    // Nachmeldungen; 0 = kein Startgeld (alte Dateien).
+    Cent startgeld = 0;
+    Cent nachmeldezuschlag = 0;
+    Kombination kombination; // kombiniertes Turnier, nur am führenden Turnier (additiv 2026-12-21)
+};
+
+struct Turnierstaette {
+    std::string name;
+    std::string anschrift;
+    std::string plz;
+    std::string ort;
+};
+
+enum class StartnummernModus { Einheitlich, JeTurnier };
+
+// Urkundendruck: komplett oder nur Textfelder „auf Vordruck“ (Abstände in mm).
+struct Urkundeneinstellung {
+    bool aufVordruck = false;
+    double obenMm = 90;     // Abstand des ersten Textfelds vom oberen Blattrand
+    double linksMm = 25;
+    double rechtsMm = 25;
+    std::string bildPfad;   // optional: eigenes Hintergrundbild/Logo (vom Nutzer gewählt)
+};
+
+// Check-in (Einstellungen je Veranstaltung).
+enum class Nachmeldemodus { NichtErlauben, DirektEinchecken, NurEintragen };
+struct Checkineinstellung {
+    Nachmeldemodus nachmeldung = Nachmeldemodus::DirektEinchecken;
+    bool entschuldigteEinchecken = false; // ein als entschuldigt vermerktes Paar doch einchecken
+};
+
+// Anwesenheit eines Wertungsrichters an einem Turniertag (Check-in, additiv
+// 2026-12-20). Fehlt ein Eintrag, ist der Wertungsrichter an dem Tag offen.
+enum class WrAnwesenheit { Offen, Anwesend, Abgemeldet };
+struct WrCheckin {
+    int wertungsrichterId = 0;
+    std::string tag;            // ISO 8601, "2026-12-19"
+    WrAnwesenheit zustand = WrAnwesenheit::Offen;
+    std::string seit;           // ISO 8601, nur bei Anwesend
+};
+
+// Regelwerksfassungen einer Veranstaltung (kern/regelfassung.h). Leer = aus dem
+// Datum abgeleitet (alte Dateien); beim Anlegen und Laden vorbelegt.
+struct Regelwerksfassung {
+    std::string tso;  // Kennung der DTV-Fassung, z. B. "2026", "2027"
+    std::string wdsf; // Kennung der WDSF-Fassung, z. B. "2027"
+    // Reproduzierbarkeit: SHA-256 des kanonischen JSON der verwendeten Fassung,
+    // bei eigenen Fassungen zusätzlich der vollständige Inhalt (eingebettet).
+    std::string tsoPruefsumme;
+    std::string wdsfPruefsumme;
+    // Eingebetteter Inhalt (kanonisches JSON). Hat der Lader die Einbettung
+    // abgelehnt (neueres Schema, unbekanntes Verfahren …), steht hier das
+    // Objekt aus der Datei unverändert (kompaktes JSON); es wird samt
+    // Kennzeichen und Prüfsumme so zurückgeschrieben, bis die Fassung bewusst
+    // gewechselt wird (Regel-Engine-Entwurf 4.5, Muster „unverändert zurück“).
+    std::string tsoInhalt;
+    std::string wdsfInhalt;
+    // Kennzeichen `<k>Mitgeliefert` wie in der Datei gelesen (ungeprüft); nur
+    // zum unveränderten Zurückschreiben einer nicht geladenen Einbettung.
+    // Ob es gilt, entscheidet der Lader (Regelwerk::mitgeliefertStand).
+    bool tsoMitgeliefert = false;
+    bool wdsfMitgeliefert = false;
+    // Laufzeit, nicht gespeichert: eingebettete Fassung beim Laden abgelehnt
+    // (Meldung des Laders); die Oberfläche zeigt das beim Öffnen an.
+    std::string tsoEinbettungFehler;
+    std::string wdsfEinbettungFehler;
+    // Laufzeit, nicht gespeichert: Einbettung geladen, aber Auffälligkeit
+    // (gespeicherte Prüfsumme passt nicht zum Inhalt, Kennzeichen
+    // „mitgeliefert“ ohne installierte mitgelieferte Fassung). Hinweis beim Öffnen.
+    std::string tsoEinbettungHinweis;
+    std::string wdsfEinbettungHinweis;
+};
+
+// Startgeld-Buchung (additiv 2026-12-20). Je STARTER, nicht je Meldung: Ein
+// Paar zahlt am Check-in einmal für alle seine Meldungen; Buchungen hängen so
+// nicht an der Sperre eines Turniers (Mehrplatz). Buchungen werden nie
+// geändert oder gelöscht; eine Rücknahme ist eine Gegenbuchung mit negativem
+// Betrag, die in `ruecknahmeVon` die Kennung der zurückgenommenen nennt.
+enum class Zahlart { Bar, Ueberweisung, Sonstige };
+struct Zahlung {
+    std::string kennung;      // eindeutig in der Veranstaltung (z. B. UUID)
+    int starterId = 0;
+    Cent betrag = 0;          // > 0 Zahlung, < 0 nur als Rücknahme
+    Zahlart art = Zahlart::Bar;
+    std::string zeitpunkt;    // ISO 8601
+    std::string rechner;      // Name des kassierenden Rechners
+    std::string benutzer;     // angemeldeter Benutzer des Rechners
+    std::string ruecknahmeVon; // Kennung der zurückgenommenen Buchung, sonst leer
+    std::string vermerk;      // frei, optional
+};
+
+struct Veranstaltung {
+    // Stabile Veranstaltungskennung (UUID) für den Mehrplatzbetrieb; leer =
+    // noch keine (alte Datei, wird beim nächsten Speichern vergeben).
+    std::string kennung;
+    std::string titel;
+    std::string datumVon; // ISO 8601, "2026-12-19"
+    std::string datumBis;
+    Regelwerksfassung regelwerk; // maßgebliche Fassungen (ADR 2026-12-19)
+    Turnierstaette turnierstaette;
+    Verein veranstalter;
+    Verein ausrichter;
+    StartnummernModus startnummernModus = StartnummernModus::Einheitlich;
+    // Aufstiegspunkte und Platzierungen berechnen und anzeigen. Vorgabe aus:
+    // ab 2027 rechnet der Verband sie nach dem Upload (Nutzer, 2026-12-19).
+    bool aufstiegBerechnen = false;
+    Urkundeneinstellung urkunden;
+    // Designer (kern/layout.h, additiv 2026-12-20): Layout-Profile für
+    // Urkunden und Startnummern, ihre eingebetteten Bilder und das je Art
+    // gewählte Profil (Kennung; leer = feste Ausgabe wie bisher).
+    std::vector<Layout> layouts;
+    std::vector<LayoutBild> layoutBilder;
+    std::string urkundenLayout;
+    std::string startnummernLayout;
+    Checkineinstellung checkin;
+    std::vector<WrCheckin> wrCheckin; // Wertungsrichter je Tag (additiv 2026-12-20)
+    std::vector<Starter> starter;
+    std::vector<Wertungsrichter> wertungsrichter;
+    std::vector<Funktionaer> funktionaere;
+    std::vector<Flaeche> flaechen;
+    std::vector<Panel> panels;
+    std::vector<Turnier> turniere;
+    std::vector<Zahlung> zahlungen; // Startgeld-Buchungen (additiv 2026-12-20)
+};
+
+} // namespace tz

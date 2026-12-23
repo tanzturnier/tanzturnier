@@ -1,0 +1,862 @@
+#include "stammseiten.h"
+#include "kern/startgeld.h"
+#include "kern/equality.h"
+#include "kern/doppelstart.h"
+
+#include <QButtonGroup>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QCoreApplication>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSignalBlocker>
+#include <QSpinBox>
+#include <QSplitter>
+#include <QStackedWidget>
+#include <QVBoxLayout>
+
+#include <algorithm>
+
+namespace tz {
+
+namespace {
+
+QString qs(const std::string &s) { return QString::fromStdString(s); }
+std::string ss(const QString &s) { return s.trimmed().toStdString(); }
+
+QTableWidgetItem *festesItem(const QString &text, Qt::Alignment ausrichtung = Qt::AlignLeft | Qt::AlignVCenter)
+{
+    auto *i = new QTableWidgetItem(text);
+    i->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+    i->setTextAlignment(ausrichtung);
+    return i;
+}
+
+QTableWidget *neueTabelle(QWidget *eltern, const QStringList &kopf)
+{
+    auto *t = new QTableWidget(0, static_cast<int>(kopf.size()), eltern);
+    t->setHorizontalHeaderLabels(kopf);
+    t->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    t->verticalHeader()->hide();
+    t->setAlternatingRowColors(true);
+    t->setSelectionBehavior(QAbstractItemView::SelectRows);
+    return t;
+}
+
+QLabel *hinweis(const QString &text, QWidget *eltern)
+{
+    auto *l = new QLabel(text, eltern);
+    l->setObjectName(QStringLiteral("hinweis"));
+    l->setWordWrap(true);
+    return l;
+}
+
+bool hatWertungen(const Turnier &t)
+{
+    return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !ohneWertungen(r); });
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------
+// Wertungsrichter
+// ---------------------------------------------------------------------------
+
+WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
+    : Seite(k, eltern)
+{
+    auto *layout = new QVBoxLayout(this);
+    layout->addWidget(ueberschrift(tr("Wertungsrichter der Veranstaltung")));
+    auto *knoepfe = new QHBoxLayout;
+    auto *plus = knopf(tr("Wertungsrichter hinzufügen"), this);
+    auto *minus = knopf(tr("Entfernen …"), this);
+    auto *kennungen = knopf(tr("Kennungen neu vergeben"), this);
+    kennungen->setToolTip(tr("Vergibt A, B, C … fortlaufend in der Reihenfolge der Liste"));
+    knoepfe->addWidget(plus);
+    knoepfe->addWidget(minus);
+    knoepfe->addWidget(kennungen);
+    knoepfe->addStretch();
+    m_zaehler = new QLabel(this);
+    knoepfe->addWidget(m_zaehler);
+    layout->addLayout(knoepfe);
+
+    m_tabelle = neueTabelle(this, {tr("Kennung"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("Verbands-ID"),
+                               tr("Turniere")});
+    m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    m_tabelle->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    layout->addWidget(m_tabelle, 1);
+    layout->addWidget(hinweis(tr("Die Zuteilung zu den Turnieren erfolgt je Turnier im Reiter „Wertungsrichter“ "
+                                 "durch Ankreuzen. Die Kennung ist zugleich die Spalte auf den Wertungsbögen."),
+                              this));
+
+    connect(m_tabelle, &QTableWidget::itemChanged, this, &WertungsrichterSeite::zelleGeaendert);
+    connect(plus, &QPushButton::clicked, this, [this] {
+        fuegeHinzu();
+        const int z = m_tabelle->rowCount() - 1;
+        m_tabelle->setCurrentCell(z, 1);
+        m_tabelle->editItem(m_tabelle->item(z, 1));
+    });
+    connect(minus, &QPushButton::clicked, this, &WertungsrichterSeite::entferne);
+    connect(kennungen, &QPushButton::clicked, this, [this] {
+        vergebeKennungen(*m_k.v);
+        zeige(-1);
+        m_k.geaendert();
+    });
+}
+
+int WertungsrichterSeite::fuegeHinzu()
+{
+    auto &pool = m_k.v->wertungsrichter;
+    Wertungsrichter w;
+    w.id = naechsteId(pool);
+    // Nächste noch freie Kennung.
+    for (int i = 0;; ++i) {
+        const std::string k = wrKennung(i);
+        if (std::none_of(pool.begin(), pool.end(), [&](const Wertungsrichter &x) { return x.kennung == k; })) {
+            w.kennung = k;
+            break;
+        }
+    }
+    pool.push_back(w);
+    zeige(-1);
+    m_k.geaendert();
+    return w.id;
+}
+
+void WertungsrichterSeite::zeige(int)
+{
+    m_turnier = -1;
+    m_fuellt = true;
+    const Veranstaltung &v = *m_k.v;
+    m_tabelle->setRowCount(static_cast<int>(v.wertungsrichter.size()));
+    for (int z = 0; z < m_tabelle->rowCount(); ++z) {
+        const Wertungsrichter &w = v.wertungsrichter[static_cast<size_t>(z)];
+        m_tabelle->setItem(z, 0, new QTableWidgetItem(qs(w.kennung)));
+        m_tabelle->setItem(z, 1, new QTableWidgetItem(qs(w.name)));
+        m_tabelle->setItem(z, 2, new QTableWidgetItem(qs(w.verein.name)));
+        m_tabelle->setItem(z, 3, new QTableWidgetItem(qs(w.verein.ltv)));
+        m_tabelle->setItem(z, 4, new QTableWidgetItem(qs(w.verein.nation)));
+        m_tabelle->setItem(z, 5, new QTableWidgetItem(qs(w.verbandsId)));
+        int turniere = 0;
+        for (const Turnier &t : v.turniere)
+            turniere += std::count(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), w.id) ? 1 : 0;
+        m_tabelle->setItem(z, 6, festesItem(QString::number(turniere), Qt::AlignCenter));
+    }
+    m_fuellt = false;
+    m_zaehler->setText(tr("%1 Wertungsrichter").arg(v.wertungsrichter.size()));
+}
+
+void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
+{
+    auto &pool = m_k.v->wertungsrichter;
+    if (m_fuellt || item->row() >= static_cast<int>(pool.size()))
+        return;
+    Wertungsrichter &w = pool[static_cast<size_t>(item->row())];
+    const std::string text = ss(item->text());
+    switch (item->column()) {
+    case 0: {
+        // Kürzel je Person für die ganze Veranstaltung: 1–3 Zeichen, Großbuchstaben.
+        const QString k = item->text().trimmed().toUpper().left(3);
+        if (k.isEmpty()) {
+            m_fuellt = true;
+            item->setText(qs(w.kennung));
+            m_fuellt = false;
+            return;
+        }
+        if (k != item->text()) {
+            m_fuellt = true;
+            item->setText(k);
+            m_fuellt = false;
+        }
+        w.kennung = ss(k);
+        break;
+    }
+    case 1: w.name = text; break;
+    case 2: w.verein.name = text; break;
+    case 3: w.verein.ltv = text; break;
+    case 4: w.verein.nation = text; break;
+    case 5: w.verbandsId = text; break;
+    default: return;
+    }
+    m_k.geaendert();
+}
+
+void WertungsrichterSeite::entferne()
+{
+    const int z = m_tabelle->currentRow();
+    auto &pool = m_k.v->wertungsrichter;
+    if (z < 0 || z >= static_cast<int>(pool.size()))
+        return;
+    const Wertungsrichter &w = pool[static_cast<size_t>(z)];
+    QStringList turniere;
+    bool gewertet = false;
+    for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
+        const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
+        if (std::count(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), w.id)) {
+            turniere << anzeigeTitel(t, i);
+            gewertet = gewertet || hatWertungen(t);
+        }
+    }
+    QString frage = tr("„%1“ aus der Liste der Veranstaltung entfernen?").arg(qs(w.name));
+    if (!turniere.isEmpty())
+        frage += QLatin1Char('\n') + tr("Zugeteilt in: %1.").arg(turniere.join(QStringLiteral(", ")));
+    if (gewertet)
+        frage += QLatin1Char('\n') + tr("Seine Wertungen gehen dabei verloren.");
+    if (QMessageBox::question(this, tr("Wertungsrichter entfernen"), frage) != QMessageBox::Yes)
+        return;
+    entferneWertungsrichter(*m_k.v, w.id);
+    zeige(-1);
+    m_k.geaendert();
+}
+
+// ---------------------------------------------------------------------------
+// Turnierleitung / Offizielle
+// ---------------------------------------------------------------------------
+
+OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
+    : Seite(k, eltern)
+{
+    auto *layout = new QVBoxLayout(this);
+    layout->addWidget(ueberschrift(tr("Turnierleitung und Offizielle")));
+    auto *knoepfe = new QHBoxLayout;
+    auto *plus = knopf(tr("Person hinzufügen"), this);
+    auto *minus = knopf(tr("Entfernen"), this);
+    knoepfe->addWidget(plus);
+    knoepfe->addWidget(minus);
+    knoepfe->addStretch();
+    layout->addLayout(knoepfe);
+    m_tabelle = neueTabelle(this, {tr("Funktion"), tr("Name"), tr("Verein"), tr("LTV"), tr("Verbands-ID"), tr("Einsätze")});
+    m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    m_tabelle->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    layout->addWidget(m_tabelle, 1);
+    layout->addWidget(hinweis(tr("Turnierleiter, Beisitzer, Protokoll und Chairperson werden je Turnier im Reiter "
+                                 "„Turnierleitung“ aus dieser Liste gewählt."),
+                              this));
+
+    connect(m_tabelle, &QTableWidget::itemChanged, this, &OffizielleSeite::zelleGeaendert);
+    connect(plus, &QPushButton::clicked, this, [this] {
+        Funktionaer f;
+        f.id = naechsteId(m_k.v->funktionaere);
+        m_k.v->funktionaere.push_back(f);
+        zeige(-1);
+        m_k.geaendert();
+        const int z = m_tabelle->rowCount() - 1;
+        m_tabelle->setCurrentCell(z, 1);
+        m_tabelle->editItem(m_tabelle->item(z, 1));
+    });
+    connect(minus, &QPushButton::clicked, this, [this] {
+        const int z = m_tabelle->currentRow();
+        auto &liste = m_k.v->funktionaere;
+        if (z < 0 || z >= static_cast<int>(liste.size()))
+            return;
+        if (QMessageBox::question(this, tr("Person entfernen"),
+                                  tr("„%1“ entfernen? Ihre Rollen in den Turnieren werden geleert.")
+                                      .arg(qs(liste[static_cast<size_t>(z)].name)))
+            != QMessageBox::Yes)
+            return;
+        entferneFunktionaer(*m_k.v, liste[static_cast<size_t>(z)].id);
+        zeige(-1);
+        m_k.geaendert();
+    });
+}
+
+void OffizielleSeite::zeige(int)
+{
+    m_turnier = -1;
+    m_fuellt = true;
+    const Veranstaltung &v = *m_k.v;
+    m_tabelle->setRowCount(static_cast<int>(v.funktionaere.size()));
+    for (int z = 0; z < m_tabelle->rowCount(); ++z) {
+        const Funktionaer &f = v.funktionaere[static_cast<size_t>(z)];
+        m_tabelle->setItem(z, 0, new QTableWidgetItem(qs(f.funktion)));
+        m_tabelle->setItem(z, 1, new QTableWidgetItem(qs(f.name)));
+        m_tabelle->setItem(z, 2, new QTableWidgetItem(qs(f.verein.name)));
+        m_tabelle->setItem(z, 3, new QTableWidgetItem(qs(f.verein.ltv)));
+        m_tabelle->setItem(z, 4, new QTableWidgetItem(qs(f.verbandsId)));
+        int einsaetze = 0;
+        for (const Turnier &t : v.turniere) {
+            const Rollen &r = t.rollen;
+            einsaetze += (r.turnierleiterId == f.id) + (r.protokollId == f.id) + (r.chairmanId == f.id)
+                         + static_cast<int>(std::count(r.beisitzerIds.begin(), r.beisitzerIds.end(), f.id));
+        }
+        m_tabelle->setItem(z, 5, festesItem(QString::number(einsaetze), Qt::AlignCenter));
+    }
+    m_fuellt = false;
+}
+
+void OffizielleSeite::zelleGeaendert(QTableWidgetItem *item)
+{
+    auto &liste = m_k.v->funktionaere;
+    if (m_fuellt || item->row() >= static_cast<int>(liste.size()))
+        return;
+    Funktionaer &f = liste[static_cast<size_t>(item->row())];
+    const std::string text = ss(item->text());
+    switch (item->column()) {
+    case 0: f.funktion = text; break;
+    case 1: f.name = text; break;
+    case 2: f.verein.name = text; break;
+    case 3: f.verein.ltv = text; break;
+    case 4: f.verbandsId = text; break;
+    default: return;
+    }
+    m_k.geaendert();
+}
+
+// ---------------------------------------------------------------------------
+// Starter
+// ---------------------------------------------------------------------------
+
+StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
+    : Seite(k, eltern)
+{
+    auto *layout = new QVBoxLayout(this);
+    auto *kopf = new QHBoxLayout;
+    kopf->addWidget(ueberschrift(tr("Starter der Veranstaltung")));
+    kopf->addStretch();
+    m_knopfAlle = knopf(tr("Alle Starter"), this);
+    m_knopfTurniere = knopf(tr("Nach Turnieren"), this);
+    auto *gruppe = new QButtonGroup(this);
+    for (QPushButton *b : {m_knopfAlle, m_knopfTurniere}) {
+        b->setCheckable(true);
+        b->setObjectName(QStringLiteral("umschalter"));
+        gruppe->addButton(b);
+        kopf->addWidget(b);
+    }
+    kopf->setSpacing(4);
+    m_knopfAlle->setChecked(true);
+    layout->addLayout(kopf);
+    m_ansichten = new QStackedWidget(this);
+    layout->addWidget(m_ansichten, 1);
+    auto *split = new QSplitter(m_ansichten);
+    split->setChildrenCollapsible(false);
+    m_ansichten->addWidget(split);
+
+    // Ansicht „nach Turnieren“
+    auto *proTurnier = new QWidget(m_ansichten);
+    auto *pl = new QVBoxLayout(proTurnier);
+    pl->setContentsMargins(0, 4, 0, 0);
+    auto *wahl = new QHBoxLayout;
+    wahl->addWidget(new QLabel(tr("Turnier"), proTurnier));
+    m_turnierWahl = new QComboBox(proTurnier);
+    m_turnierWahl->setMinimumWidth(360);
+    m_turnierWahl->setMaxVisibleItems(25);
+    wahl->addWidget(m_turnierWahl);
+    wahl->addStretch();
+    pl->addLayout(wahl);
+    m_startliste = new StartlisteSeite(k, proTurnier);
+    m_startliste->setzeEingebettet();
+    pl->addWidget(m_startliste, 1);
+    m_ansichten->addWidget(proTurnier);
+    connect(m_knopfAlle, &QPushButton::clicked, this, &StarterSeite::zeigeAlle);
+    connect(m_knopfTurniere, &QPushButton::clicked, this,
+            [this] { zeigeNachTurnieren(std::max(0, m_turnierWahl->currentIndex())); });
+    connect(m_turnierWahl, &QComboBox::activated, this, [this](int i) { m_startliste->zeige(i); });
+
+    // Links: Liste mit Suche
+    auto *links = new QWidget(split);
+    auto *ll = new QVBoxLayout(links);
+    ll->setContentsMargins(0, 0, 8, 0);
+    auto *filter = new QHBoxLayout;
+    m_suche = new QLineEdit(links);
+    m_suche->setPlaceholderText(tr("Suchen nach Name, Verein oder Nummer"));
+    m_suche->setClearButtonEnabled(true);
+    m_artFilter = new QComboBox(links);
+    m_artFilter->addItems({tr("alle"), tr("Paare"), tr("Einzel/Solo"), tr("Teams/Formationen")});
+    filter->addWidget(m_suche, 1);
+    filter->addWidget(m_artFilter);
+    ll->addLayout(filter);
+    m_liste = neueTabelle(links, {tr("Nr."), tr("Name"), tr("Verein"), tr("Turniere")});
+    m_liste->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    m_liste->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    m_liste->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_liste->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_liste->setSortingEnabled(false);
+    ll->addWidget(m_liste, 1);
+    auto *knoepfe = new QHBoxLayout;
+    auto *plus = knopf(tr("Neuer Starter"), links);
+    auto *minus = knopf(tr("Löschen …"), links);
+    knoepfe->addWidget(plus);
+    knoepfe->addWidget(minus);
+    knoepfe->addStretch();
+    m_zaehler = new QLabel(links);
+    knoepfe->addWidget(m_zaehler);
+    ll->addLayout(knoepfe);
+
+    // Rechts: Angaben und Teilnahme
+    m_detail = new QWidget(split);
+    auto *rl = new QVBoxLayout(m_detail);
+    rl->setContentsMargins(8, 0, 0, 0);
+    auto *form = new QFormLayout;
+    form->setLabelAlignment(Qt::AlignRight);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    m_art = new QComboBox(m_detail);
+    m_art->addItems({tr("Paar"), tr("Einzel / Solo"), tr("Team / Formation")});
+    form->addRow(tr("Art"), m_art);
+    auto feld = [this](const QString &platzhalter) {
+        auto *e = new QLineEdit(m_detail);
+        e->setPlaceholderText(platzhalter);
+        connect(e, &QLineEdit::textEdited, this, &StarterSeite::detailGeaendert);
+        return e;
+    };
+    auto personZeile = [&](QLineEdit *&vor, QLineEdit *&nach, QLineEdit *&dtv, QLineEdit *&wdsf) {
+        vor = feld(tr("Vorname"));
+        nach = feld(tr("Nachname"));
+        dtv = feld(tr("DTV-ID"));
+        wdsf = feld(tr("WDSF-ID"));
+        auto *z = new QGridLayout;
+        z->addWidget(vor, 0, 0);
+        z->addWidget(nach, 0, 1);
+        z->addWidget(dtv, 1, 0);
+        z->addWidget(wdsf, 1, 1);
+        return z;
+    };
+    m_beschriftungPartner = new QLabel(tr("Partner / Person"), m_detail);
+    m_beschriftungPartnerin = new QLabel(tr("Partnerin"), m_detail);
+    form->addRow(m_beschriftungPartner, personZeile(m_herrVor, m_herrNach, m_herrDtv, m_herrWdsf));
+    form->addRow(m_beschriftungPartnerin, personZeile(m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf));
+    m_team = feld(tr("Name des Teams / der Formation"));
+    form->addRow(tr("Teamname"), m_team);
+    m_verein = feld(tr("Verein"));
+    m_ltv = feld(tr("LTV"));
+    m_nation = feld(tr("Nation"));
+    m_ltv->setMaximumWidth(80);
+    m_nation->setMaximumWidth(70);
+    auto *verein = new QHBoxLayout;
+    verein->addWidget(m_verein, 1);
+    verein->addWidget(m_ltv);
+    verein->addWidget(m_nation);
+    form->addRow(tr("Verein"), verein);
+    m_paarId = feld(tr("optional"));
+    form->addRow(tr("Paar-/Team-ID"), m_paarId);
+    m_equality = new QCheckBox(tr("Equality-Paar (Zulassung über DVET, Pilot TSO Anhang 8)"), m_detail);
+    m_equality->setToolTip(tr("Gleichgeschlechtliches oder geschlechtsunabhängiges Paar mit DVET-Zulassung: "
+                              "startet ohne Aufstiegswertung; Startberechtigung je Turnier wird als Hinweis geprüft."));
+    connect(m_equality, &QCheckBox::toggled, this, &StarterSeite::detailGeaendert);
+    form->addRow(QString(), m_equality);
+    m_nummer = new QSpinBox(m_detail);
+    m_nummer->setRange(0, 99999);
+    m_nummer->setSpecialValueText(tr("keine"));
+    m_nummer->setKeyboardTracking(false);
+    m_nummerHinweis = new QLabel(m_detail);
+    m_nummerHinweis->setObjectName(QStringLiteral("hinweis"));
+    auto *nummer = new QHBoxLayout;
+    nummer->addWidget(m_nummer);
+    nummer->addWidget(m_nummerHinweis, 1);
+    form->addRow(tr("Startnummer"), nummer);
+    rl->addLayout(form);
+    connect(m_art, &QComboBox::activated, this, &StarterSeite::detailGeaendert);
+    connect(m_nummer, &QSpinBox::valueChanged, this, &StarterSeite::nummerGeaendert);
+
+    rl->addSpacing(8);
+    rl->addWidget(new QLabel(tr("<b>Teilnahme an den Turnieren</b>"), m_detail));
+    m_teilnahme = new QListWidget(m_detail);
+    connect(m_teilnahme, &QListWidget::itemChanged, this, &StarterSeite::teilnahmeGeaendert);
+    rl->addWidget(m_teilnahme, 1);
+    rl->addWidget(hinweis(tr("Ankreuzen meldet den Starter zum Turnier und vergibt die Startnummer. "
+                             "Nachmeldungen nach Turnierbeginn sind möglich, aber regelabhängig."),
+                          m_detail));
+    m_zulassungHinweis = new QLabel(m_detail);
+    m_zulassungHinweis->setObjectName(QStringLiteral("warnung"));
+    m_zulassungHinweis->setWordWrap(true);
+    m_zulassungHinweis->setVisible(false);
+    rl->addWidget(m_zulassungHinweis);
+    split->setStretchFactor(0, 3);
+    split->setStretchFactor(1, 2);
+
+    connect(m_suche, &QLineEdit::textChanged, this, &StarterSeite::filtere);
+    connect(m_artFilter, &QComboBox::activated, this, &StarterSeite::filtere);
+    connect(m_liste, &QTableWidget::itemSelectionChanged, this, [this] {
+        if (m_fuellt)
+            return;
+        const int z = m_liste->currentRow();
+        m_starter = z >= 0 && m_liste->item(z, 0) ? m_liste->item(z, 0)->data(Qt::UserRole).toInt() : 0;
+        zeigeDetail();
+    });
+    connect(plus, &QPushButton::clicked, this, [this] {
+        neuerStarter();
+        m_herrVor->setFocus();
+    });
+    connect(minus, &QPushButton::clicked, this, &StarterSeite::loesche);
+}
+
+Starter *StarterSeite::starter() const
+{
+    return findeStarter(*m_k.v, m_starter);
+}
+
+void StarterSeite::zeige(int)
+{
+    m_turnier = -1;
+    if (!starter())
+        m_starter = m_k.v->starter.empty() ? 0 : m_k.v->starter.front().id;
+    fuelleListe();
+    zeigeDetail();
+    fuelleTurnierWahl();
+    if (nachTurnieren())
+        m_startliste->zeige(m_turnierWahl->currentIndex());
+}
+
+void StarterSeite::fuelleTurnierWahl()
+{
+    const int vorher = m_turnierWahl->currentIndex();
+    const QSignalBlocker b(m_turnierWahl);
+    m_turnierWahl->clear();
+    for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
+        const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
+        m_turnierWahl->addItem(tr("%1  (%2 gemeldet)").arg(anzeigeTitel(t, i)).arg(t.meldungen.size()));
+    }
+    m_turnierWahl->setCurrentIndex(std::clamp(vorher, 0, m_turnierWahl->count() - 1));
+    m_knopfTurniere->setEnabled(m_turnierWahl->count() > 0);
+}
+
+bool StarterSeite::nachTurnieren() const
+{
+    return m_ansichten->currentIndex() == 1;
+}
+
+void StarterSeite::zeigeAlle()
+{
+    m_knopfAlle->setChecked(true);
+    m_ansichten->setCurrentIndex(0);
+    fuelleListe();
+    zeigeDetail();
+}
+
+void StarterSeite::zeigeNachTurnieren(int turnier)
+{
+    fuelleTurnierWahl();
+    if (m_turnierWahl->count() == 0) {
+        zeigeAlle();
+        return;
+    }
+    m_turnierWahl->setCurrentIndex(std::clamp(turnier, 0, m_turnierWahl->count() - 1));
+    m_knopfTurniere->setChecked(true);
+    m_ansichten->setCurrentIndex(1);
+    m_startliste->zeige(m_turnierWahl->currentIndex());
+}
+
+int StarterSeite::neuerStarter()
+{
+    Starter s;
+    s.id = naechsteId(m_k.v->starter);
+    m_k.v->starter.push_back(s);
+    m_starter = s.id;
+    m_suche->clear();
+    m_artFilter->setCurrentIndex(0);
+    fuelleListe();
+    zeigeDetail();
+    m_k.geaendert();
+    return s.id;
+}
+
+void StarterSeite::waehleStarter(int id)
+{
+    m_starter = id;
+    fuelleListe();
+    zeigeDetail();
+}
+
+namespace {
+// Name in der Starterliste mit Kennzeichen: Equality-Paar (TSO 2027 Anhang 8),
+// Doppelstarter (TSO F I 5.3, eigene Einstufung laut Startbuch).
+QString listenName(const Veranstaltung &v, const Starter &s)
+{
+    QString n = paarName(s);
+    if (istEquality(s))
+        n += QStringLiteral(" (%1)").arg(QLatin1String(kEqualityKennzeichen));
+    if (istDoppelstarter(v, s))
+        n += QCoreApplication::translate("StarterSeite", " (Doppelstart)");
+    return n;
+}
+} // namespace
+
+void StarterSeite::fuelleListe()
+{
+    m_fuellt = true;
+    const Veranstaltung &v = *m_k.v;
+    m_liste->setRowCount(static_cast<int>(v.starter.size()));
+    int auswahl = -1;
+    for (int z = 0; z < m_liste->rowCount(); ++z) {
+        const Starter &s = v.starter[static_cast<size_t>(z)];
+        int turniere = 0;
+        int nummer = v.startnummernModus == StartnummernModus::Einheitlich ? s.globaleNummer : 0;
+        for (const Turnier &t : v.turniere)
+            if (const Meldung *m = meldungVon(t, s.id)) {
+                ++turniere;
+                if (nummer == 0)
+                    nummer = m->startnummer;
+            }
+        auto *nr = festesItem(nummer > 0 ? QString::number(nummer) : QString(), Qt::AlignRight | Qt::AlignVCenter);
+        nr->setData(Qt::UserRole, s.id);
+        m_liste->setItem(z, 0, nr);
+        m_liste->setItem(z, 1, festesItem(listenName(v, s)));
+        QString verein = qs(s.verein.name);
+        const std::string &land = s.verein.ltv.empty() ? s.verein.nation : s.verein.ltv;
+        if (!land.empty())
+            verein += QStringLiteral(" (%1)").arg(qs(land));
+        m_liste->setItem(z, 2, festesItem(verein));
+        m_liste->setItem(z, 3, festesItem(QString::number(turniere), Qt::AlignCenter));
+        if (s.id == m_starter)
+            auswahl = z;
+    }
+    if (auswahl >= 0)
+        m_liste->selectRow(auswahl);
+    m_fuellt = false;
+    filtere();
+}
+
+void StarterSeite::filtere()
+{
+    const QString text = m_suche->text().trimmed();
+    const int art = m_artFilter->currentIndex() - 1; // -1 = alle
+    int sichtbar = 0;
+    for (int z = 0; z < m_liste->rowCount(); ++z) {
+        const Starter *s = findeStarter(*m_k.v, m_liste->item(z, 0)->data(Qt::UserRole).toInt());
+        bool zeigen = s && (art < 0 || static_cast<int>(s->art) == art);
+        if (zeigen && !text.isEmpty())
+            zeigen = m_liste->item(z, 0)->text() == text
+                     || m_liste->item(z, 1)->text().contains(text, Qt::CaseInsensitive)
+                     || m_liste->item(z, 2)->text().contains(text, Qt::CaseInsensitive);
+        m_liste->setRowHidden(z, !zeigen);
+        sichtbar += zeigen ? 1 : 0;
+    }
+    m_zaehler->setText(sichtbar == m_liste->rowCount()
+                           ? tr("%1 Starter").arg(m_liste->rowCount())
+                           : tr("%1 von %2 Startern").arg(sichtbar).arg(m_liste->rowCount()));
+}
+
+void StarterSeite::zeigeDetail()
+{
+    const Starter *s = starter();
+    m_detail->setEnabled(s != nullptr);
+    m_fuellt = true;
+    const Starter leer;
+    const Starter &x = s ? *s : leer;
+    m_art->setCurrentIndex(static_cast<int>(x.art));
+    const std::pair<QLineEdit *, std::string> felder[] = {
+        {m_herrVor, x.partner.vorname}, {m_herrNach, x.partner.nachname}, {m_herrDtv, x.partner.dtvId},
+        {m_herrWdsf, x.partner.wdsfId}, {m_dameVor, x.partnerin.vorname}, {m_dameNach, x.partnerin.nachname},
+        {m_dameDtv, x.partnerin.dtvId}, {m_dameWdsf, x.partnerin.wdsfId}, {m_team, x.teamname},
+        {m_verein, x.verein.name},      {m_ltv, x.verein.ltv},            {m_nation, x.verein.nation},
+        {m_paarId, x.paarId}};
+    for (const auto &[e, wert] : felder) {
+        e->setText(qs(wert));
+        e->setCursorPosition(0);
+    }
+    const bool paar = x.art == StarterArt::Paar;
+    for (QLineEdit *e : {m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf})
+        e->setEnabled(paar);
+    m_team->setEnabled(x.art == StarterArt::Team);
+    m_equality->setChecked(istEquality(x));
+
+    const bool einheitlich = m_k.v->startnummernModus == StartnummernModus::Einheitlich;
+    m_nummer->setEnabled(einheitlich);
+    m_nummer->setValue(x.globaleNummer);
+    m_nummerHinweis->setText(einheitlich ? tr("gilt in allen Turnieren")
+                                         : tr("je Turnier – in der Startliste des Turniers ändern"));
+
+    m_teilnahme->clear();
+    for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
+        const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
+        const Meldung *m = s ? meldungVon(t, s->id) : nullptr;
+        QString text = anzeigeTitel(t, i);
+        if (m)
+            text += tr("  – Nr. %1").arg(m->startnummer);
+        auto *item = new QListWidgetItem(text, m_teilnahme);
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
+        item->setCheckState(m ? Qt::Checked : Qt::Unchecked);
+        item->setData(Qt::UserRole, i);
+        if (!t.runden.empty())
+            item->setToolTip(tr("Das Turnier hat schon begonnen (Runden angelegt)."));
+    }
+    zeigeZulassung(s);
+    m_fuellt = false;
+}
+
+// Equality-Paar: neutrale Beschriftung „Partner/in“ und die Zulassungshinweise
+// der gemeldeten Turniere (Hinweis, keine Sperre; TSO 2027 Anhang 8).
+// Doppelstart (TSO F I 5.3): je gemeldetem Turnier mit abweichender Startgruppe.
+void StarterSeite::zeigeZulassung(const Starter *s)
+{
+    const bool eq = s && istEquality(*s);
+    m_equality->setEnabled(!s || s->art == StarterArt::Paar || eq);
+    m_beschriftungPartner->setText(eq ? tr("Partner/in") : tr("Partner / Person"));
+    m_beschriftungPartnerin->setText(eq ? tr("Partner/in") : tr("Partnerin"));
+    QStringList zeilen;
+    const Turnier *erstes = nullptr;
+    if (eq)
+        for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
+            const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
+            const Meldung *m = meldungVon(t, s->id);
+            if (!m)
+                continue;
+            erstes = erstes ? erstes : &t;
+            for (const std::string &h : zulassungshinweise(*m_k.v, t, *s, m->startnummer, false))
+                zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + qs(h);
+        }
+    // Mindestalter ist nicht erfasst: bei jeder Meldung bestätigen lassen.
+    if (erstes)
+        if (const std::string a = mindestalterHinweis(*m_k.v, *erstes); !a.empty())
+            zeilen << qs(a);
+    if (s)
+        for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
+            const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
+            if (const Meldung *m = meldungVon(t, s->id); m && startet(*m))
+                for (const std::string &h : doppelstarthinweise(*m_k.v, t, *s, m->startnummer))
+                    zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + qs(h);
+        }
+    m_zulassungHinweis->setText(zeilen.join(u'\n'));
+    m_zulassungHinweis->setVisible(!zeilen.isEmpty());
+}
+
+void StarterSeite::detailGeaendert()
+{
+    Starter *s = starter();
+    if (m_fuellt || !s)
+        return;
+    s->art = static_cast<StarterArt>(m_art->currentIndex());
+    s->partner.vorname = ss(m_herrVor->text());
+    s->partner.nachname = ss(m_herrNach->text());
+    s->partner.dtvId = ss(m_herrDtv->text());
+    s->partner.wdsfId = ss(m_herrWdsf->text());
+    s->partnerin.vorname = ss(m_dameVor->text());
+    s->partnerin.nachname = ss(m_dameNach->text());
+    s->partnerin.dtvId = ss(m_dameDtv->text());
+    s->partnerin.wdsfId = ss(m_dameWdsf->text());
+    s->teamname = ss(m_team->text());
+    s->verein.name = ss(m_verein->text());
+    s->verein.ltv = ss(m_ltv->text());
+    s->verein.nation = ss(m_nation->text());
+    s->paarId = ss(m_paarId->text());
+    s->zulassung = m_equality->isChecked() ? Startzulassung::DvetEquality : Startzulassung::Regulaer;
+    zeigeZulassung(s);
+    const bool paar = s->art == StarterArt::Paar;
+    for (QLineEdit *e : {m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf})
+        e->setEnabled(paar);
+    m_team->setEnabled(s->art == StarterArt::Team);
+    // Nur die Zeile in der Liste nachziehen, das Eingabefeld behält den Fokus.
+    for (int z = 0; z < m_liste->rowCount(); ++z)
+        if (m_liste->item(z, 0)->data(Qt::UserRole).toInt() == s->id)
+            m_liste->item(z, 1)->setText(listenName(*m_k.v, *s));
+    QString verein = qs(s->verein.name);
+    const std::string &land = s->verein.ltv.empty() ? s->verein.nation : s->verein.ltv;
+    if (!land.empty())
+        verein += QStringLiteral(" (%1)").arg(qs(land));
+    for (int z = 0; z < m_liste->rowCount(); ++z)
+        if (m_liste->item(z, 0)->data(Qt::UserRole).toInt() == s->id)
+            m_liste->item(z, 2)->setText(verein);
+    m_k.geaendert();
+}
+
+void StarterSeite::nummerGeaendert()
+{
+    Starter *s = starter();
+    if (m_fuellt || !s || m_k.v->startnummernModus != StartnummernModus::Einheitlich)
+        return;
+    const int nr = m_nummer->value();
+    bool ok = true;
+    if (nr == 0) {
+        ok = std::none_of(m_k.v->turniere.begin(), m_k.v->turniere.end(),
+                          [&](const Turnier &t) { return meldungVon(t, s->id) != nullptr; });
+        if (ok)
+            s->globaleNummer = 0;
+    } else {
+        // Frei in allen Turnieren, in denen er gemeldet ist (und veranstaltungsweit).
+        Turnier ohne;
+        ok = startnummerFrei(*m_k.v, ohne, nr, s->id);
+        if (ok) {
+            Turnier *irgendeins = nullptr;
+            for (Turnier &t : m_k.v->turniere)
+                if (meldungVon(t, s->id))
+                    irgendeins = &t;
+            if (irgendeins)
+                ok = setzeStartnummer(*m_k.v, *irgendeins, s->id, nr);
+            else
+                s->globaleNummer = nr;
+        }
+    }
+    if (!ok) {
+        m_nummerHinweis->setText(nr == 0 ? tr("Gemeldete Starter brauchen eine Nummer.")
+                                         : tr("Nummer %1 ist schon vergeben.").arg(nr));
+        const QSignalBlocker b(m_nummer);
+        m_nummer->setValue(s->globaleNummer);
+        return;
+    }
+    m_nummerHinweis->setText(tr("gilt in allen Turnieren"));
+    fuelleListe();
+    zeigeDetail();
+    m_k.geaendert();
+}
+
+void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
+{
+    Starter *s = starter();
+    if (m_fuellt || !s)
+        return;
+    const int ti = item->data(Qt::UserRole).toInt();
+    if (ti < 0 || ti >= static_cast<int>(m_k.v->turniere.size()))
+        return;
+    Turnier &t = m_k.v->turniere[static_cast<size_t>(ti)];
+    if (item->checkState() == Qt::Checked) {
+        melde(*m_k.v, t, s->id);
+    } else if (const Meldung *m = meldungVon(t, s->id)) {
+        const int nr = m->startnummer;
+        const bool inRunde = std::any_of(t.runden.begin(), t.runden.end(), [nr](const Runde &r) {
+            return std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end();
+        });
+        if (inRunde
+            && QMessageBox::question(this, tr("Teilnahme zurücknehmen"),
+                                     tr("Nr. %1 steht in „%2“ schon in einer Runde; seine Wertungen dort werden "
+                                        "gelöscht. Trotzdem zurücknehmen?")
+                                         .arg(nr)
+                                         .arg(anzeigeTitel(t, ti)))
+                   != QMessageBox::Yes) {
+            const QSignalBlocker b(m_teilnahme);
+            item->setCheckState(Qt::Checked);
+            return;
+        }
+        entferneMeldung(t, s->id);
+    }
+    fuelleListe();
+    zeigeDetail();
+    m_k.geaendert();
+}
+
+void StarterSeite::loesche()
+{
+    Starter *s = starter();
+    if (!s)
+        return;
+    if (!zahlungenDesStarters(*m_k.v, s->id).empty()) {
+        // Buchungen bleiben nachvollziehbar und gehen nie auf ein neues Paar mit derselben ID über.
+        QMessageBox::information(this, tr("Starter löschen"),
+                                 tr("Für „%1“ sind Startgeld-Buchungen vorhanden. Das Paar kann deshalb nicht gelöscht "
+                                    "werden; bitte stattdessen in den Turnieren abmelden.")
+                                     .arg(paarName(*s)));
+        return;
+    }
+    QStringList turniere;
+    for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i)
+        if (meldungVon(m_k.v->turniere[static_cast<size_t>(i)], s->id))
+            turniere << anzeigeTitel(m_k.v->turniere[static_cast<size_t>(i)], i);
+    QString frage = tr("„%1“ aus der Veranstaltung löschen?").arg(paarName(*s));
+    if (!turniere.isEmpty())
+        frage += QLatin1Char('\n')
+                 + tr("Gemeldet in: %1. Die Meldungen und Wertungen dort werden gelöscht.")
+                       .arg(turniere.join(QStringLiteral(", ")));
+    if (QMessageBox::question(this, tr("Starter löschen"), frage) != QMessageBox::Yes)
+        return;
+    entferneStarter(*m_k.v, s->id);
+    m_starter = 0;
+    zeige(-1);
+    m_k.geaendert();
+}
+
+} // namespace tz

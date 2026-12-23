@@ -1,0 +1,209 @@
+// Check-in über die ganze Veranstaltung (aus dem Hauptfenster, Menü „Turnier“):
+// Arbeitsbereich Tag/alle Tage oder ein Turnier, Schnellsuche mit einem Feld
+// (Nachname-Teil, Startnummer oder Verbands-ID), Trefferliste, Dialog je Paar
+// mit allen Meldungen des Bereichs. Bedienung ganz per Tastatur: tippen,
+// Pfeil runter in die Treffer, Eingabe öffnet das Paar, dort Eingabe =
+// „Speichern und Startnummer drucken“. Die Logik steckt in kern/checkin.
+//
+// Erweiterung 2026-12-20: Umschalter „Paare | Wertungsrichter“ mit eigenem
+// Dialog je Wertungsrichter, Uhrzeit des Eincheckens, Startbuch-Bereich im
+// Paar-Dialog (kern/startbuch) und gedruckte Codes für den Handscanner: Der
+// Scanner tippt den Code mit Eingabetaste ins Suchfeld; bei genau einem Treffer
+// öffnet sich der Dialog sofort, danach ist das Suchfeld leer und hat den Fokus.
+//
+// Startgeld (2026-12-20): Im Paar-Dialog der Bereich „Startgeld“ (offener
+// Betrag, „bezahlt buchen“, rücknehmbar), gebucht sofort über den Zahlungsweg
+// (nicht erst mit „Speichern“: Geld ist dann schon geflossen). Am Arbeitsplatz
+// öffnet der Check-in nur zum Kassieren; Anwesenheit bleibt dem Hauptrechner.
+// Knopf „Startgeld …“ öffnet die Übersicht (startgeld.h).
+#pragma once
+
+#include "kern/checkin.h"
+#include "kern/startbuch.h"
+#include "druck/druck.h"
+#include "startgeld.h"
+
+#include <QDialog>
+#include <QPointer>
+
+#include <functional>
+#include <map>
+#include <string>
+
+class QCheckBox;
+class QComboBox;
+class QGroupBox;
+class QLabel;
+class QLineEdit;
+class QSpinBox;
+class QTabBar;
+class QTableWidget;
+class QPushButton;
+class QToolButton;
+
+namespace tz {
+
+// Uhr für den Zeitpunkt des Eincheckens (ISO 8601); leer = Systemuhr.
+using Checkinuhr = std::function<std::string()>;
+
+class PaarCheckinDialog : public QDialog {
+    Q_OBJECT
+public:
+    PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, int starterId, QWidget *eltern = nullptr);
+
+    // Geplante Zustände (erst „Speichern“ schreibt sie ins Modell).
+    void setzeZustand(int zeile, Anwesenheit a);
+    void alleAnwesend();
+    // Speichert; Fehlertexte (z. B. entschuldigt ohne Einstellung) in `fehler`.
+    bool speichere(QString *fehler = nullptr);
+    // Startnummern-Dokumente für die anwesenden Meldungen (je Nummer `kopien()` Mal).
+    QList<Dokument> startnummernDokumente() const;
+    int kopien() const;
+    bool druckGewuenscht() const { return m_drucken; }
+    // `art`: mittanzender Sieger / Aufsteiger (F I 6.6, C 16.3.4), sonst Keine.
+    bool nachmelden(int turnier, QString *fehler = nullptr, Sonderstart art = Sonderstart::Keine);
+    QComboBox *sonderstartWahl() const { return m_sonderart; }
+    // Hinweis über der Knopfzeile (z. B. „keine Meldung im Arbeitsbereich“ nach einem Scan).
+    void setzeHinweis(const QString &text);
+    void setzeUhr(Checkinuhr uhr) { m_uhr = std::move(uhr); }
+    // Aufstiegstabellen für die Startbuch-Grenzen (Vorgabe: mitgelieferte Ressource).
+    void setzeAufstiegstabellen(Aufstiegstabellenwahl wahl);
+
+    // Startgeld: Buchungsweg und Kasse; ohne Weg ist der Bereich nur Anzeige.
+    void setzeZahlungsweg(Zahlungsweg w, const Kasse &k, bool ueberNetz = false);
+    // Arbeitsplatz: nur kassieren (Anwesenheit, Nachmelden, Speichern gesperrt).
+    void setzeNurStartgeld(bool an);
+    StartgeldBereich *startgeldBereich() const { return m_startgeld; }
+
+    QTableWidget *tabelle() const { return m_tabelle; }
+    QGroupBox *startbuchBereich() const { return m_startbuch; }
+    QLabel *startbuchHinweis() const { return m_startbuchHinweis; }
+    QLabel *zulassungHinweis() const { return m_zulassungHinweis; }
+
+private:
+    void fuelle();
+    void fuelleStartbuch();
+    Veranstaltung &m_v;
+    Veranstaltung m_entwurf;
+    std::vector<int> m_nachmeldungen;
+    std::map<int, Sonderstart> m_sonderstarts; // Turnierindex → Art der Nachmeldung
+    Checkinbereich m_bereich;
+    int m_starter;
+    std::vector<Checkinzeile> m_zeilen;
+    QTableWidget *m_tabelle;
+    QComboBox *m_nachTurnier;
+    QComboBox *m_sonderart = nullptr;
+    QSpinBox *m_kopien;
+    QLabel *m_meldung;
+    QGroupBox *m_startbuch = nullptr;
+    QTableWidget *m_startbuchTabelle = nullptr;
+    QLabel *m_startbuchHinweis = nullptr;
+    QLabel *m_startbuchQuelle = nullptr;
+    QLabel *m_zulassungHinweis = nullptr; // Equality-Paar: Zulassungshinweise (TSO 2027 Anhang 8)
+    Aufstiegstabellenwahl m_tabellen;
+    Checkinuhr m_uhr;
+    bool m_drucken = false;
+    StartgeldBereich *m_startgeld = nullptr;
+    QList<QWidget *> m_checkinBedienung; // im Modus „nur Startgeld“ gesperrt
+    bool m_nurStartgeld = false;
+};
+
+// Ein Wertungsrichter an einem Tag: Name, Einsätze, Einchecken/Auschecken.
+// Einen Einsatzplan je Wertungsrichter gibt es im Druck nicht (der vorhandene
+// Plan ist veranstaltungsweit), daher kein „… und drucken“.
+class WrCheckinDialog : public QDialog {
+    Q_OBJECT
+public:
+    WrCheckinDialog(Veranstaltung &v, const std::string &tag, int wertungsrichterId, QWidget *eltern = nullptr);
+
+    // Schreiben direkt ins Modell; Fehlertext in `fehler`.
+    bool einchecken(QString *fehler = nullptr);
+    bool auschecken(QString *fehler = nullptr); // vermerkt „abgemeldet“
+    void setzeHinweis(const QString &text);
+    void setzeUhr(Checkinuhr uhr) { m_uhr = std::move(uhr); }
+    QLabel *zustandAnzeige() const { return m_zustand; }
+
+private:
+    bool setze(WrAnwesenheit z, QString *fehler);
+    void zeigeZustand();
+    Veranstaltung &m_v;
+    std::string m_tag;
+    int m_wr;
+    QLabel *m_zustand;
+    QLabel *m_meldung;
+    Checkinuhr m_uhr;
+};
+
+class CheckinFenster : public QDialog {
+    Q_OBJECT
+public:
+    CheckinFenster(Veranstaltung &v, std::function<void()> geaendert,
+                   std::function<void(const QList<Dokument> &)> vorschau, QWidget *eltern = nullptr);
+
+    void setzeBereich(const Checkinbereich &b);
+    void suche(const QString &text);
+    void aktualisiere(); // nach Änderungen von außen (anderes Fenster)
+    // Öffnet den Paar-Dialog; `ersatz` (Selbsttest) statt exec().
+    void oeffnePaar(int starterId, const QString &hinweis = {});
+    void setzeDialogErsatz(std::function<bool(PaarCheckinDialog &)> f) { m_ersatz = std::move(f); }
+    // Wertungsrichter-Modus („Paare | Wertungsrichter“).
+    void setzeWrModus(bool an);
+    bool wrModus() const;
+    void oeffneWertungsrichter(int wertungsrichterId, const QString &hinweis = {});
+    void setzeWrDialogErsatz(std::function<bool(WrCheckinDialog &)> f) { m_wrErsatz = std::move(f); }
+    // Eingabetaste im Suchfeld (auch vom Handscanner): Code → Dialog sofort, sonst
+    // die gewählte Trefferzeile öffnen.
+    void bestaetigeEingabe();
+    void setzeUhr(Checkinuhr uhr) { m_uhr = std::move(uhr); }
+    // Startgeld: Buchungsweg (Hauptfenster::bucheStartgeld) und Kasse.
+    // `ueberNetz`: Arbeitsplatz (Buchung geht an den Hauptrechner).
+    void setzeZahlungsweg(Zahlungsweg w, const Kasse &k, bool ueberNetz = false);
+    // Übersicht „Startgeld“ öffnen (auch Knopf „Startgeld …“).
+    StartgeldFenster *oeffneStartgeld();
+    // Arbeitsplatz: der Hauptrechner hat eine Buchung abgelehnt oder nicht mehr
+    // bestätigt; der offene Paar-Dialog gibt „Bezahlt buchen“ wieder frei.
+    void zahlungNichtGebucht(const std::string &kennung, const QString &grund);
+    QPushButton *startgeldKnopf() const { return m_startgeldKnopf; }
+
+    QLineEdit *suchfeld() const { return m_suche; }
+    QTableWidget *treffer() const { return m_treffer; }
+    QComboBox *bereichWahl() const { return m_bereichWahl; }
+    QLabel *stand() const { return m_stand; }
+    // „Einstellungen …“ (Nachmeldungen, Entschuldigte einchecken) im eigenen Dialog.
+    QPushButton *einstellungenKnopf() const { return m_einstellungenKnopf; }
+    QDialog *einstellungenDialog() const { return m_einstellungen; }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override;
+
+private:
+    Checkinbereich bereich() const;
+    // Text mit der gemeinsamen Starterbezeichnung der Turniere des Bereichs.
+    QString starterImBereich(const QString &text) const;
+    void fuelleBereiche();
+    void sucheWertungsrichter(const QString &text);
+    void oeffneZeile(int zeile);
+    Veranstaltung &m_v;
+    std::function<void()> m_geaendert;
+    std::function<void(const QList<Dokument> &)> m_vorschau;
+    std::function<bool(PaarCheckinDialog &)> m_ersatz;
+    std::function<bool(WrCheckinDialog &)> m_wrErsatz;
+    Checkinuhr m_uhr;
+    QComboBox *m_bereichWahl, *m_nachmeldung;
+    QCheckBox *m_entschuldigte;
+    QDialog *m_einstellungen;
+    QPushButton *m_einstellungenKnopf;
+    QTabBar *m_modus;
+    QLineEdit *m_suche;
+    QTableWidget *m_treffer;
+    QLabel *m_stand;
+    bool m_nurAnzeige = false;
+    Zahlungsweg m_zahlungsweg;
+    Kasse m_kasse;
+    bool m_ueberNetz = false;
+    QPushButton *m_startgeldKnopf = nullptr;
+    QPointer<StartgeldFenster> m_startgeldFenster;
+    QPointer<PaarCheckinDialog> m_paarDialog; // offener Paar-Dialog (Stand von außen nachziehen)
+};
+
+} // namespace tz

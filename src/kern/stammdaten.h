@@ -1,0 +1,143 @@
+// Hilfsfunktionen auf dem Datenmodell: Nachschlagen über IDs, effektive
+// Tänze/Wertungsrichter einer Runde, Startnummern, Kennungen und das
+// Mitführen der Wertungen, wenn sich Tänze oder Wertungsrichter ändern.
+#pragma once
+
+#include "modell.h"
+
+#include <string>
+#include <vector>
+
+namespace tz {
+
+// Nächste freie ID einer Liste mit Feld `id` (größte + 1, mindestens 1).
+template <typename T>
+int naechsteId(const std::vector<T> &liste)
+{
+    int n = 0;
+    for (const auto &e : liste)
+        n = e.id > n ? e.id : n;
+    return n + 1;
+}
+
+Starter *findeStarter(Veranstaltung &v, int id);
+const Starter *findeStarter(const Veranstaltung &v, int id);
+Wertungsrichter *findeWertungsrichter(Veranstaltung &v, int id);
+const Wertungsrichter *findeWertungsrichter(const Veranstaltung &v, int id);
+const Funktionaer *findeFunktionaer(const Veranstaltung &v, int id);
+const Flaeche *findeFlaeche(const Veranstaltung &v, int id);
+
+Meldung *findeMeldung(Turnier &t, int startnummer);
+const Meldung *findeMeldung(const Turnier &t, int startnummer);
+Meldung *meldungVon(Turnier &t, int starterId);
+const Meldung *meldungVon(const Turnier &t, int starterId);
+// Starter hinter einer Startnummer des Turniers oder nullptr.
+const Starter *starterMitNummer(const Veranstaltung &v, const Turnier &t, int startnummer);
+
+// Tänze und Wertungsrichter, die in der Runde gelten (eigene Liste oder die
+// des Turniers).
+const std::vector<std::string> &effektiveTaenze(const Turnier &t, const Runde &r);
+const std::vector<int> &effektiveWertungsrichter(const Turnier &t, const Runde &r);
+
+// "Vorname Nachname / Vorname Nachname", Einzel nur eine Person, Team der
+// Teamname (sonst die Personen).
+std::string anzeigename(const Starter &s);
+
+// Startet in einer Runde: nicht abgemeldet, nicht als fehlend vermerkt.
+bool startet(const Meldung &m);
+
+// --- Startnummern -----------------------------------------------------------
+// Einheitlich: Ein Starter trägt in allen Turnieren dieselbe Nummer, und keine
+// Nummer gehört zwei Startern. Je Turnier: eindeutig nur innerhalb des Turniers.
+
+// Darf `starterId` im Turnier die Nummer `nummer` tragen?
+bool startnummerFrei(const Veranstaltung &v, const Turnier &t, int nummer, int starterId);
+// Nummer, die der Starter im Turnier bekäme: einheitlich die schon
+// vergebene (globale) Nummer, sonst die nächste freie der Veranstaltung;
+// je Turnier die nächste freie im Turnier.
+int naechsteStartnummer(const Veranstaltung &v, const Turnier &t, int starterId);
+// Meldet den Starter zum Turnier (falls noch nicht gemeldet) und vergibt die
+// Startnummer. Liefert die Meldung.
+Meldung &melde(Veranstaltung &v, Turnier &t, int starterId);
+// Setzt die Nummer einer Meldung (einheitlich: in allen Meldungen des
+// Starters und als globale Nummer) und zieht die Runden nach. false, wenn die
+// Nummer nicht frei ist.
+bool setzeStartnummer(Veranstaltung &v, Turnier &t, int starterId, int nummer);
+// Nimmt die Meldung zurück; Startnummer verschwindet auch aus den Runden.
+void entferneMeldung(Turnier &t, int starterId);
+// Erfüllen die vorhandenen Meldungen den Modus „einheitlich“ (jeder Starter
+// überall dieselbe Nummer, keine Nummer bei zwei Startern)?
+bool einheitlichMoeglich(const Veranstaltung &v);
+
+// --- Löschen aus den zentralen Listen (mit allen Verweisen) -----------------
+void entferneStarter(Veranstaltung &v, int id);
+void entferneFunktionaer(Veranstaltung &v, int id);
+void entferneFlaeche(Veranstaltung &v, int id);
+// Anzahl der Turniere, die auf der Fläche stattfinden.
+int turniereAufFlaeche(const Veranstaltung &v, int flaecheId);
+
+// --- Turniere ---------------------------------------------------------------
+
+// Kopie des Turniers direkt dahinter: neue ID, Titel mit „(Kopie)“, ohne
+// Runden. Mit Meldungen: gleiche Starter und Startnummern, Anwesenheit offen,
+// ungesetzt. Liefert den Index der Kopie oder -1.
+int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen);
+// Verschiebt das Turnier um `schritte` Plätze; liefert den neuen Index (oder
+// den alten, wenn es nicht geht).
+int verschiebeTurnier(Veranstaltung &v, int index, int schritte);
+// Stabil nach Datum und Uhrzeit; Turniere ohne Datum ans Ende.
+void sortiereTurniereNachBeginn(Veranstaltung &v);
+void entferneTurnier(Veranstaltung &v, int index);
+
+// Zustand eines Turniers für die Turnierwahl.
+enum class Turnierzustand { NichtBegonnen, Laeuft, Abgeschlossen, Ausgefallen };
+// Anzeigetext des Zustands ("noch nicht begonnen", "läuft", …).
+const char *zustandText(Turnierzustand z);
+struct Turnierstand {
+    Turnierzustand zustand = Turnierzustand::NichtBegonnen;
+    // Kurzstand: laufend die aktuelle Runde mit Paarzahl („VR: 36“, „2. ZwR: 12“,
+    // „ER: 6“); noch nicht begonnen die Anwesenheit („20 von 21 anw.“), sobald
+    // jemand als anwesend vermerkt ist; sonst leer.
+    std::string kurz;
+};
+// Ist Turnier::ablauf.zustand gesetzt, gilt er (ausgefallen, abgeschlossen;
+// „läuft“ auch bei fertiger Endrunde, bis das Turnierende gesetzt ist).
+// Sonst: abgeschlossen = letzte Runde ist eine vollständig gewertete Endrunde.
+Turnierstand turnierstand(const Turnier &t);
+// Turnier-Indizes nach Veranstaltungstagen (ISO-Datum, "" = ohne Datum am
+// Ende), je Tag in Ablaufreihenfolge (Uhrzeit, sonst Position).
+std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Veranstaltung &v);
+
+// --- Panels -----------------------------------------------------------------
+Panel *findePanel(Veranstaltung &v, int id);
+const Panel *findePanel(const Veranstaltung &v, int id);
+void entfernePanel(Veranstaltung &v, int id);
+// Setzt die Wertungsrichter des Turniers auf die des Panels (Reihenfolge der
+// zentralen Liste; unbekannte IDs fallen weg). false bei unbekanntem Panel.
+bool wendePanelAn(const Veranstaltung &v, Turnier &t, int panelId);
+
+// --- Wertungsrichter --------------------------------------------------------
+
+// A … Z, AA, AB, … (wie Tabellenspalten); index ab 0.
+std::string wrKennung(int index);
+// Vergibt die Kennungen der zentralen Liste fortlaufend in ihrer Reihenfolge.
+void vergebeKennungen(Veranstaltung &v);
+// Setzt Tänze/Wertungsrichter des Turniers; vorhandene Wertungen der Runden,
+// die die Turnierliste erben, wandern mit ihrem Tanz/Wertungsrichter mit.
+void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
+void setzeWertungsrichter(Turnier &t, const std::vector<int> &neu);
+// Kopiert die Wertungsrichter-Zuteilung eines Turniers in andere (Indizes).
+void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren);
+// Entfernt einen Wertungsrichter aus der zentralen Liste und allen Zuteilungen.
+void entferneWertungsrichter(Veranstaltung &v, int id);
+
+// Bringt alle Wertungsfelder auf effektive Tänze × Starter × Wertungsrichter.
+void normalisiere(Turnier &t);
+void normalisiere(Veranstaltung &v);
+// true, wenn keine Wertung von 0 verschieden ist (auch: leer).
+bool ohneWertungen(const Runde &r);
+// Zahl der erfassten Einzelwertungen der Runde: Kreuze/Plätze ungleich 0,
+// eingetragene Kreuzsummen und AJS-Einträge (für Rückfragen vor dem Löschen).
+int erfassteWertungen(const Runde &r);
+
+} // namespace tz

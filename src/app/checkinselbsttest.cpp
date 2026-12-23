@@ -1,0 +1,424 @@
+// Selbsttest-Schritt Check-in-Erweiterung (2026-12-20): Uhrzeit beim Paar,
+// Wertungsrichter-Modus mit Ein-/Auschecken, Startbuch-Bereich mit und ohne
+// Hinweis, zwei Scans hintereinander über simulierte Tastendrücke (wie ein
+// Handscanner: Zeichen, dann Eingabetaste), unbekannter Code, Check-in-Liste
+// mit Codes als PDF. Dialoge über die Ersatzfunktionen statt exec(). Mit
+// Bildpfad: Bildschirmfotos (QWidget::grab) und das PDF neben das Bild.
+#include "checkin.h"
+#include "kern/startgeld.h"
+#include "demo.h"
+#include "vorschau.h"
+#include "druckoptionen.h"
+
+#include "kern/ablaufdefinition.h"
+#include "kern/regelfassung.h"
+#include "kern/stammdaten.h"
+#include "seiten.h"
+#include "starterbezeichnung.h"
+#include "videoausgabe.h"
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QDir>
+#include <QFileInfo>
+#include <QGroupBox>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QTableWidget>
+
+#include <algorithm>
+#include <functional>
+
+namespace tz {
+
+namespace {
+
+// Tippt wie ein Handscanner: jedes Zeichen als Tastendruck, dann Eingabe.
+void scanne(QLineEdit *feld, const QString &code)
+{
+    for (const QChar c : code) {
+        QKeyEvent druck(QEvent::KeyPress, 0, Qt::NoModifier, QString(c));
+        QCoreApplication::sendEvent(feld, &druck);
+    }
+    QKeyEvent eingabe(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QCoreApplication::sendEvent(feld, &eingabe);
+    QApplication::processEvents();
+}
+
+QString zelle(const QTableWidget *t, int z, int s)
+{
+    const QTableWidgetItem *i = t->item(z, s);
+    return i ? i->text() : QString();
+}
+
+} // namespace
+
+void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe)
+{
+    Veranstaltung v = demoVeranstaltung();
+    for (auto &t : v.turniere) {
+        t.runden.clear();
+        for (auto &m : t.meldungen) {
+            m.anwesenheit = Anwesenheit::Offen;
+            m.eingechecktUm.clear();
+        }
+    }
+    v.wrCheckin.clear();
+    const QDir bilder = bildPfad.isEmpty() ? QDir() : QFileInfo(bildPfad).dir();
+    auto foto = [&](QWidget &w, const char *name) {
+        if (bildPfad.isEmpty())
+            return;
+        QApplication::processEvents();
+        const QString pfad = bilder.filePath(QString::fromLatin1(name));
+        pruefe(w.grab().save(pfad), QStringLiteral("Bildschirmfoto %1").arg(pfad));
+    };
+    // Startbuch (erfunden): Paar 1 mit passender Klasse, Paar 2 mit anderer Klasse
+    // und erfüllten Bedingungen laut Quelle; Paar 3 ohne Buchdaten.
+    const std::string klasse = v.turniere.front().startklasse;
+    const std::string art = v.turniere.front().turnierart;
+    v.starter[0].startbuch = {{art, "Hauptgruppe", klasse, 40, 2, 200, 7, 3, "Startliste Verbandsportal", "2026-12-15"}};
+    v.starter[1].startbuch = {{art, "Hauptgruppe", "D", 250, 9, 200, 7, 3, "Startliste Verbandsportal", "2026-12-15"}};
+
+    int aenderungen = 0;
+    CheckinFenster c(v, [&] { ++aenderungen; }, {});
+    c.setzeUhr([] { return std::string("2026-12-19T09:42:00"); });
+    c.resize(900, 600);
+    c.setzeBereich({"", 0}); // erstes Turnier: Tag 19.12.2026 für die Wertungsrichter
+
+    // 1. Paar einchecken, Uhrzeit sehen; Startbuch-Bereich mit/ohne Hinweis.
+    QString startbuch1, startbuch3;
+    bool sichtbar1 = false;
+    c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+        d.resize(700, 520);
+        if (d.startbuchHinweis()) {
+            sichtbar1 = !d.startbuchBereich()->isHidden();
+            startbuch1 = d.startbuchHinweis()->text();
+        }
+        foto(d, "checkin-paar-ohne-hinweis.png");
+        for (auto *b : d.findChildren<QPushButton *>())
+            if (b->text().contains(QStringLiteral("Nur")) && b->text().contains(QStringLiteral("speichern"))) {
+                b->click();
+                return d.result() == QDialog::Accepted;
+            }
+        return false;
+    });
+    c.oeffnePaar(v.starter[0].id);
+    const Meldung *m1 = meldungVon(v.turniere.front(), v.starter[0].id);
+    pruefe(m1 && m1->anwesenheit == Anwesenheit::Anwesend && m1->eingechecktUm == "2026-12-19T09:42:00" && aenderungen == 1,
+           QStringLiteral("Check-in+: Einchecken vermerkt die Uhrzeit"));
+    pruefe(sichtbar1 && startbuch1.isEmpty(), QStringLiteral("Check-in+: Startbuch-Bereich ohne Hinweis im Normalfall"));
+    c.suche(QString());
+    bool seitInListe = false;
+    for (int z = 0; z < c.treffer()->rowCount(); ++z)
+        seitInListe = seitInListe || zelle(c.treffer(), z, 4).contains(QStringLiteral("anwesend 09:42"));
+    pruefe(seitInListe, QStringLiteral("Check-in+: Trefferliste zeigt „anwesend 09:42“"));
+    {
+        // B25: „Einstellungen …“ als gewöhnlicher Knopf, nie durch die Eingabetaste ausgelöst;
+        // Spalte „IDs“ nur mit Werten.
+        QPushButton *ek = c.einstellungenKnopf();
+        bool idsDa = false;
+        for (int z = 0; z < c.treffer()->rowCount(); ++z)
+            idsDa = idsDa || !zelle(c.treffer(), z, 3).trimmed().isEmpty();
+        pruefe(ek && !ek->autoDefault() && !ek->isDefault() && !ek->isFlat()
+                   && c.treffer()->isColumnHidden(3) == !idsDa,
+               QStringLiteral("Check-in+: Knopf „Einstellungen …“ im Knopfstil ohne Eingabetaste; Spalte „IDs“ %1")
+                   .arg(idsDa ? QStringLiteral("mit Werten sichtbar") : QStringLiteral("ohne Werte ausgeblendet")));
+    }
+    foto(c, "checkin-trefferliste-uhrzeit.png");
+
+    // Paar-Dialog erneut: Uhrzeit je Meldung; Paar 2 mit Hinweisen, Paar 3 ohne Buchdaten.
+    QString seitImDialog;
+    c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+        seitImDialog = zelle(d.tabelle(), 0, 3);
+        return false;
+    });
+    c.oeffnePaar(v.starter[0].id);
+    pruefe(seitImDialog == QStringLiteral("anwesend 09:42"), QStringLiteral("Check-in+: Paar-Dialog zeigt die Uhrzeit je Meldung"));
+    c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+        d.resize(700, 520);
+        startbuch1 = d.startbuchHinweis()->text();
+        foto(d, "checkin-paar-mit-hinweis.png");
+        return false;
+    });
+    c.oeffnePaar(v.starter[1].id);
+    pruefe(startbuch1.contains(QStringLiteral("weicht")), QStringLiteral("Check-in+: Startbuch-Hinweis bei abweichender Klasse"));
+    c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+        startbuch3 = d.startbuchHinweis()->text();
+        return false;
+    });
+    c.oeffnePaar(v.starter[2].id);
+    pruefe(startbuch3.contains(QStringLiteral("Startbuch vorlegen")), QStringLiteral("Check-in+: Hinweis ohne Buchdaten"));
+
+    // 2. Wertungsrichter-Modus: einchecken, auschecken.
+    c.setzeWrModus(true);
+    const int wrZeilen = c.treffer()->rowCount();
+    const int wrId = wrZeilen ? c.treffer()->item(0, 0)->data(Qt::UserRole).toInt() : 0;
+    pruefe(wrZeilen > 0 && c.stand()->text().contains(QStringLiteral("0 von %1 anwesend").arg(wrZeilen)),
+           QStringLiteral("Check-in+: WR-Modus listet die eingesetzten WR des Tages (%1)").arg(c.stand()->text()));
+    c.setzeWrDialogErsatz([&](WrCheckinDialog &d) {
+        foto(d, "checkin-wr-dialog.png");
+        return d.einchecken();
+    });
+    c.oeffneWertungsrichter(wrId);
+    pruefe(wrAnwesenheit(v, wrId, "2026-12-19") == WrAnwesenheit::Anwesend
+               && c.stand()->text().contains(QStringLiteral("1 von %1 anwesend").arg(wrZeilen))
+               && zelle(c.treffer(), 0, 4) == QStringLiteral("anwesend 09:42"),
+           QStringLiteral("Check-in+: WR eingecheckt mit Uhrzeit, Zusammenfassung „1 von %1“").arg(wrZeilen));
+    foto(c, "checkin-wr-modus.png");
+    c.suchfeld()->setText(QString::fromStdString(findeWertungsrichter(v, wrId)->kennung).toLower());
+    pruefe(c.treffer()->rowCount() == 1, QStringLiteral("Check-in+: WR-Schnellsuche nach Kennbuchstabe"));
+    c.suchfeld()->clear();
+    c.setzeWrDialogErsatz([](WrCheckinDialog &d) { return d.auschecken(); });
+    c.oeffneWertungsrichter(wrId);
+    pruefe(wrAnwesenheit(v, wrId, "2026-12-19") == WrAnwesenheit::Abgemeldet,
+           QStringLiteral("Check-in+: WR ausgecheckt (abgemeldet)"));
+
+    // 3. Zwei Scans hintereinander, ohne Mausklick: Paar-Code, dann WR-Code.
+    c.setzeWrModus(false);
+    int paarDialoge = 0, wrDialoge = 0;
+    c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+        ++paarDialoge;
+        d.alleAnwesend();
+        return d.speichere();
+    });
+    c.setzeWrDialogErsatz([&](WrCheckinDialog &d) {
+        ++wrDialoge;
+        return d.einchecken();
+    });
+    scanne(c.suchfeld(), QString::fromStdString(checkincodeStarter(v.starter[2].id)));
+    const bool feldLeer1 = c.suchfeld()->text().isEmpty();
+    scanne(c.suchfeld(), QString::fromStdString(checkincodeWertungsrichter(wrId)));
+    pruefe(paarDialoge == 1 && wrDialoge == 1 && feldLeer1 && c.suchfeld()->text().isEmpty()
+               && meldungVon(v.turniere.front(), v.starter[2].id)->anwesenheit == Anwesenheit::Anwesend
+               && wrAnwesenheit(v, wrId, "2026-12-19") == WrAnwesenheit::Anwesend,
+           QStringLiteral("Check-in+: zwei Scans hintereinander öffnen je sofort den Dialog, Feld danach leer"));
+    scanne(c.suchfeld(), QStringLiteral("TZ-S-99999"));
+    pruefe(paarDialoge == 1 && c.stand()->text().startsWith(QStringLiteral("Unbekannter Code")),
+           QStringLiteral("Check-in+: unbekannter Code öffnet nichts"));
+    foto(c, "checkin-unbekannter-code.png");
+    c.suchfeld()->clear();
+
+    // 4. Check-in-Liste mit Codes als PDF.
+    Druckauftrag auftrag;
+    auftrag.liste = Liste::CheckinCodes;
+    auftrag.turnierIndex = -1;
+    const Dokument liste = erzeuge(v, auftrag);
+    pruefe(liste.fehler.isEmpty() && !liste.freieSeiten.isEmpty(), QStringLiteral("Check-in+: Check-in-Liste mit Codes erzeugt"));
+    if (!bildPfad.isEmpty())
+        pruefe(speicherePdf(liste, bilder.filePath(QStringLiteral("checkin-codes.pdf"))) > 0,
+               QStringLiteral("Check-in+: Check-in-Liste mit Codes als PDF"));
+
+    // 5. Startgeld (2026-12-20): offener Betrag im Paar-Dialog, buchen,
+    // zurücknehmen, Übersicht mit Filter „nur offene“.
+    v.turniere.front().startgeld = 1200;
+    int buchungen = 0;
+    c.setzeZahlungsweg(
+        [&](const Zahlung &z, QString *f) {
+            const std::string e = bucheZahlung(v, z);
+            if (f)
+                *f = QString::fromStdString(e);
+            buchungen += e.empty();
+            return e.empty();
+        },
+        Kasse{QStringLiteral("Selbsttest"), QStringLiteral("kasse")});
+    c.suche(QString());
+    const int sp = 5; // Spalte „Startgeld offen“
+    pruefe(!c.treffer()->isColumnHidden(sp), QStringLiteral("Startgeld: Spalte „Startgeld offen“ in der Trefferliste"));
+    const int paar = v.starter[0].id;
+    const Cent soll = startgeldDesStarters(v, paar).soll;
+    QString standVorher, standNachher;
+    bool zurueck = false;
+    // Belege gehen nur in die Vorschau: hier abfangen statt Fenster.
+    QList<Dokument> belege;
+    const auto vorschauVorher = vorschauAbfangen();
+    vorschauAbfangen() = [&](const QList<Dokument> &d) { belege << d; };
+    bool quittungVorBuchung = true;
+    c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+        StartgeldBereich *g = d.startgeldBereich();
+        standVorher = g->stand()->text();
+        quittungVorBuchung = g->quittungKnopf()->isEnabled();
+        g->betragFeld()->setText(QStringLiteral("5,00"));
+        g->buchenKnopf()->click();
+        standNachher = g->stand()->text();
+        if (g->quittungKnopf()->isEnabled())
+            g->quittungKnopf()->click();
+        foto(d, "checkin-startgeld.png");
+        zurueck = g->nimmZurueck(v.zahlungen.front().kennung);
+        g->betragFeld()->setText(QString::fromStdString(betragText(soll)));
+        g->buchenKnopf()->click();
+        return false; // Abbrechen: Buchungen bleiben (Geld ist geflossen)
+    });
+    c.oeffnePaar(paar);
+    pruefe(soll > 0 && standVorher.contains(QString::fromStdString(betragText(soll))) && standNachher.contains(QStringLiteral("bezahlt 5,00")),
+           QStringLiteral("Startgeld: Paar-Dialog zeigt Soll/offen und bucht „bezahlt“ (%1)").arg(standNachher));
+    pruefe(zurueck && buchungen == 3 && v.zahlungen.size() == 3 && istZurueckgenommen(v, v.zahlungen.front().kennung)
+               && startgeldDesStarters(v, paar).offen == 0 && v.zahlungen.front().rechner == "Selbsttest",
+           QStringLiteral("Startgeld: Rücknahme als Gegenbuchung, danach voll bezahlt, auch nach Abbrechen"));
+    pruefe(!quittungVorBuchung && belege.size() == 1 && belege.front().kennung == QStringLiteral("startgeld-quittung")
+               && belege.front().fehler.isEmpty(),
+           QStringLiteral("Startgeld: Knopf „Quittung“ erst nach dem Buchen, öffnet die Vorschau"));
+    if (StartgeldFenster *u = c.oeffneStartgeld()) {
+        belege.clear();
+        const bool q = u->zeigeQuittung(paar);
+        u->abrechnungKnopf()->click();
+        pruefe(q && belege.size() == 2 && belege[1].kennung == QStringLiteral("startgeld-abrechnung")
+                   && belege[0].abschnitte.size() >= 4,
+               QStringLiteral("Startgeld: Übersicht öffnet Quittung und Abrechnung in der Vorschau"));
+        if (!bildPfad.isEmpty() && belege.size() == 2) {
+            speicherePdf(belege[0], bilder.filePath(QStringLiteral("startgeld-quittung.pdf")));
+            speicherePdf(belege[1], bilder.filePath(QStringLiteral("startgeld-abrechnung.pdf")));
+        }
+        const int alle = u->tabelle()->rowCount();
+        u->nurOffene()->setChecked(true);
+        const int offen = u->tabelle()->rowCount();
+        pruefe(alle > 0 && offen == alle - 1 && u->summe()->text().contains(QStringLiteral("Kasse: bar")),
+               QStringLiteral("Startgeld: Übersicht mit Filter „nur offene“ (%1 von %2)").arg(offen).arg(alle));
+        foto(*u, "startgeld-uebersicht.png");
+        u->close();
+    } else {
+        pruefe(false, QStringLiteral("Startgeld: Übersicht öffnet nicht"));
+    }
+    // Eingabetaste im Betragsfeld bucht, schließt den Dialog aber nicht
+    // (sonst „Speichern und Startnummer drucken“ über den Standardknopf).
+    bool offenNachEingabe = false;
+    const std::size_t vorher = v.zahlungen.size();
+    c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+        d.show();
+        StartgeldBereich *g = d.startgeldBereich();
+        g->betragFeld()->setFocus();
+        g->betragFeld()->setText(QStringLiteral("3"));
+        QKeyEvent druck(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QApplication::sendEvent(g->betragFeld(), &druck);
+        QKeyEvent los(QEvent::KeyRelease, Qt::Key_Return, Qt::NoModifier);
+        QApplication::sendEvent(g->betragFeld(), &los);
+        QApplication::processEvents();
+        offenNachEingabe = d.isVisible() && d.result() != QDialog::Accepted;
+        d.hide();
+        return false;
+    });
+    c.oeffnePaar(v.starter[1].id);
+    pruefe(offenNachEingabe && v.zahlungen.size() == vorher + 1 && v.zahlungen.back().betrag == 300,
+           QStringLiteral("Startgeld: Eingabetaste im Betragsfeld bucht und lässt den Dialog offen"));
+    // DRK-07: Startnummern aus dem Check-in in der gespeicherten Drucksprache.
+    const DruckSprache spracheVorher = druckSprache();
+    setzeDruckSprache(DruckSprache::Englisch);
+    QList<Dokument> nummern;
+    c.setzeDialogErsatz([&](PaarCheckinDialog &d) {
+        nummern = d.startnummernDokumente();
+        return false;
+    });
+    c.oeffnePaar(v.starter[2].id);
+    setzeDruckSprache(spracheVorher);
+    pruefe(!nummern.isEmpty() && std::all_of(nummern.begin(), nummern.end(),
+                                             [](const Dokument &d) { return d.sprache == DruckSprache::Englisch; }),
+           QStringLiteral("Check-in: Startnummern in der gespeicherten Drucksprache (%1 Dokumente)").arg(nummern.size()));
+    c.setzeDialogErsatz({});
+    vorschauAbfangen() = vorschauVorher;
+
+    // Regel-Engine Schritt 8: Starterbezeichnung im Check-in. Eine Wettbewerbsart
+    // mit „Formation/Formationen“ (eingebettete Testfassung, erscheint nicht im
+    // Katalog); der Bereich „erstes Turnier“ zeigt sie, Einzel bleibt „Paar“.
+    {
+        Regelwerk r = regelnDesTurniers(v, v.turniere.front());
+        r.fassung = "selbsttest-bezeichnung-formation";
+        r.herkunft = Regelherkunft::Eingebettet;
+        r.pruefsumme = "selbsttest-bezeichnung-formation";
+        r.ablaeufe = impliziteAblaufdaten(r);
+        r.ablaeufe.implizit = false;
+        Artablauf *art = r.ablaeufe.arten.empty() ? nullptr : &r.ablaeufe.arten.front();
+        for (Artablauf &a : r.ablaeufe.arten)
+            if (a.art == v.turniere.front().wettbewerbsart)
+                art = &a;
+        std::string fehler;
+        bool ok = art != nullptr;
+        if (art) {
+            art->bezeichnungStarter = "Formation";
+            art->bezeichnungStarterMehrzahl = "Formationen";
+            ok = registriereRegelwerk(r, &fehler);
+        }
+        Veranstaltung w = v;
+        w.regelwerk.tso = r.fassung;
+        w.regelwerk.tsoPruefsumme = r.pruefsumme;
+        if (art)
+            w.turniere.front().wettbewerbsart = art->art;
+        ok = ok && starterAbweichend(w, w.turniere.front()) && !starterAbweichend(v, v.turniere.front());
+        pruefe(ok, QStringLiteral("Starterbezeichnung: Testfassung „Formation“ angemeldet %1").arg(QString::fromStdString(fehler)));
+        CheckinFenster f(w, [] {}, {});
+        f.setzeBereich({"", 0});
+        f.suche(QString());
+        const QString kopf = f.treffer()->horizontalHeaderItem(1) ? f.treffer()->horizontalHeaderItem(1)->text() : QString();
+        pruefe(kopf == QStringLiteral("Formation") && f.stand()->text().contains(QStringLiteral(" Formationen · ")),
+               QStringLiteral("Check-in: Formation-Turnier zeigt „Formation(en)“ (%1 / %2)").arg(kopf, f.stand()->text()));
+        c.setzeBereich({"", 0});
+        c.suche(QString());
+        const QString kopfEinzel = c.treffer()->horizontalHeaderItem(1) ? c.treffer()->horizontalHeaderItem(1)->text() : QString();
+        pruefe(kopfEinzel == QStringLiteral("Paar") && c.stand()->text().contains(QStringLiteral(" Paare · ")),
+               QStringLiteral("Check-in: Einzel-Turnier bleibt bei „Paar(e)“ (%1)").arg(kopfEinzel));
+        // Gemischter Bereich (Formation und Einzel): unverändert „Paar“. Ein
+        // zweites Turnier mit einer Art ohne Bezeichnung (nicht auflösbar = Standard).
+        Veranstaltung gem = w;
+        pruefe(gem.turniere.size() >= 2, QStringLiteral("Starterbezeichnung: Demo hat mindestens zwei Turniere"));
+        if (gem.turniere.size() >= 2) {
+            for (std::size_t i = 1; i < gem.turniere.size(); ++i)
+                gem.turniere[i].wettbewerbsart = "selbsttest-ohne-bezeichnung";
+            std::vector<const Turnier *> gemischt{&gem.turniere[0], &gem.turniere[1]};
+            pruefe(starterAbweichend(gem, gem.turniere[0]) && !starterAbweichend(gem, gem.turniere[1])
+                       && starterTextGemeinsam(gem, gemischt, QStringLiteral("Paar")) == QStringLiteral("Paar"),
+                   QStringLiteral("Starterbezeichnung: gemischte Turniere bleiben bei „Paar“"));
+            CheckinFenster fg(gem, [] {}, {});
+            fg.setzeBereich({"", -1}); // alle Tage: Formation und Einzel gemischt
+            fg.suche(QString());
+            const QString kg = fg.treffer()->horizontalHeaderItem(1) ? fg.treffer()->horizontalHeaderItem(1)->text() : QString();
+            pruefe(kg == QStringLiteral("Paar") && fg.stand()->text().contains(QStringLiteral(" Paare · ")),
+                   QStringLiteral("Check-in: gemischter Bereich (alle Tage) bleibt bei „Paar(e)“ (%1)").arg(kg));
+            fg.setzeBereich({"", 0});
+            fg.suche(QString());
+            const QString kf = fg.treffer()->horizontalHeaderItem(1) ? fg.treffer()->horizontalHeaderItem(1)->text() : QString();
+            pruefe(kf == QStringLiteral("Formation"),
+                   QStringLiteral("Check-in: Bereichswechsel auf das Formation-Turnier zeigt „Formation“ (%1)").arg(kf));
+        }
+        // Videobild: Sätze mit Genus über die Startnummer, Einzel unverändert.
+        Videowahl vw;
+        vw.bild = Videobild::Paar;
+        vw.turnier = 0;
+        pruefe(baueVideoszene(w, vw).hinweis == QStringLiteral("Keine Startnummer gewählt.")
+                   && baueVideoszene(v, vw).hinweis == QStringLiteral("Kein Paar gewählt."),
+               QStringLiteral("Videobild: „Keine Startnummer gewählt.“ bei Formation, „Kein Paar gewählt.“ bei Einzel (%1 / %2)")
+                   .arg(baueVideoszene(w, vw).hinweis, baueVideoszene(v, vw).hinweis));
+        // Ergebnistabelle: dieselbe Tabelle Formation → Einzel → Formation; der
+        // Spaltenkopf folgt dem Turnier (Rückwechsel zeigt wieder „Paar“).
+        Veranstaltung mitErgebnis = demoVeranstaltung();
+        int ti = -1;
+        {
+            ErgebnisTabelle probe;
+            for (int i = 0; i < static_cast<int>(mitErgebnis.turniere.size()) && ti < 0; ++i)
+                if (probe.zeige(mitErgebnis, mitErgebnis.turniere[static_cast<std::size_t>(i)]))
+                    ti = i;
+        }
+        pruefe(ti >= 0, QStringLiteral("Starterbezeichnung: Demo hat ein Turnier mit Endergebnis"));
+        if (ti >= 0) {
+            Veranstaltung fe = mitErgebnis;
+            fe.regelwerk.tso = r.fassung;
+            fe.regelwerk.tsoPruefsumme = r.pruefsumme;
+            if (art)
+                fe.turniere[static_cast<std::size_t>(ti)].wettbewerbsart = art->art;
+            const Turnier &tf = fe.turniere[static_cast<std::size_t>(ti)];
+            const Turnier &te = mitErgebnis.turniere[static_cast<std::size_t>(ti)];
+            ErgebnisTabelle tab;
+            auto kopf2 = [&] { return tab.horizontalHeaderItem(2) ? tab.horizontalHeaderItem(2)->text() : QString(); };
+            const bool f1 = tab.zeige(fe, tf) && kopf2() == QStringLiteral("Formation");
+            const bool e1 = tab.zeige(mitErgebnis, te) && kopf2() == QStringLiteral("Paar");
+            const bool f2 = tab.zeige(fe, tf) && kopf2() == QStringLiteral("Formation");
+            pruefe(!starterAbweichend(fe, tf) || (f1 && e1 && f2),
+                   QStringLiteral("Ergebnistabelle: Spaltenkopf Formation → Paar → Formation (%1 %2 %3)")
+                       .arg(f1).arg(e1).arg(f2));
+            pruefe(starterAbweichend(fe, tf), QStringLiteral("Ergebnistabelle: Turnier mit Formation-Bezeichnung"));
+        }
+        pruefe(starterTextGemeinsam(w, {&w.turniere.front()}, QStringLiteral("%1 Paare")) == QStringLiteral("%1 Formationen"),
+               QStringLiteral("Starterbezeichnung: gemeinsamer Text eines Formation-Turniers"));
+    }
+}
+
+} // namespace tz

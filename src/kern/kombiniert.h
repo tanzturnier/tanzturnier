@@ -1,0 +1,107 @@
+// Kombinierte Turniere (TSO F I 6.1/6.2, Ergebnisermittlung F I 7.1.10;
+// Paket 1, 2026-12-21).
+//
+// Modell: zwei (TSO: genau zwei, F I 6.2.3) verknüpfte Turniere. Gemeinsam
+// getanzt wird im führenden Turnier; nur dort steht `Turnier::kombination`.
+// Die Meldungen der Partnerturniere wandern beim Verknüpfen ins führende
+// Turnier und tragen ihr Ursprungsturnier (`Meldung::ursprungTurnierId`).
+// Rundenablauf, Kreuze, Skating und Gesamtergebnis laufen unverändert über das
+// führende Turnier. Neu sind nur:
+//  - Verknüpfen/Lösen (`kombiniere`, `loeseKombination`),
+//  - die Prüfung der Zulässigkeit nach F I 6.2.3–6.2.5 als Hinweis mit Fundstelle,
+//  - Teilergebnisse je Ursprungsturnier nach F I 7.1.10 (welche Liste die Plätze
+//    laut Gesamtergebnis behält, steht in `Regeldaten::kombiniert`),
+//  - der Vermerk für den Turnierbericht (F I 6.2.7), nur bei Ausgabe.
+// Die Gegenrichtung (Partner → führendes Turnier) wird immer abgeleitet.
+#pragma once
+
+#include "kern/gesamtergebnis.h"
+#include "kern/modell.h"
+
+#include <string>
+#include <vector>
+
+namespace tz {
+
+// Führendes Turnier, in dem ein Partnerturnier aufgegangen ist; nullptr, wenn
+// `t` kein Partnerturnier ist.
+const Turnier *fuehrendesTurnier(const Veranstaltung &v, const Turnier &t);
+// Partnerturniere eines führenden Turniers, die es gibt (in der Reihenfolge von
+// `kombination.mitTurnierIds`).
+std::vector<const Turnier *> partnerturniere(const Veranstaltung &v, const Turnier &fuehrend);
+// Führendes oder Partnerturnier.
+bool istKombiniert(const Veranstaltung &v, const Turnier &t);
+// Ursprungsturnier einer Meldung im (führenden) Turnier `t`.
+inline int ursprungDerMeldung(const Turnier &t, const Meldung &m)
+{
+    return m.ursprungTurnierId != 0 ? m.ursprungTurnierId : t.id;
+}
+
+// Zulässigkeit nach F I 6.2.3–6.2.5. Nie eine Sperre: das Urteil ist ein Hinweis.
+enum class Kombinationsurteil { Zulaessig, MitAusnahme, Unzulaessig, NichtPruefbar };
+struct Kombinationspruefung {
+    Kombinationsurteil urteil = Kombinationsurteil::NichtPruefbar;
+    std::string art;                  // "Startgruppen" / "Startklassen" / ""
+    std::vector<std::string> gruende; // mit Fundstelle, z. B. „Jun I und Jun II aufeinanderfolgend (TSO F I 6.2.4)“
+    std::vector<std::string> zusatz;  // weitere Hinweise (Tänze, Turnierform, Altersbereiche)
+    // Eine Zeile: „Kombination Jun I D / Jun II D: zulässig (…)“.
+    std::string zeile;
+};
+Kombinationspruefung pruefeKombination(const Veranstaltung &v, const Turnier &a, const Turnier &b);
+
+// Alle Hinweise zur Kombination eines Turniers (führend oder Partner): Urteil,
+// Zahl der Turniere (6.2.3), fehlende Genehmigung (6.2.6/6.2.7), fehlende
+// Partnerturniere, noch nicht übernommene Meldungen. Leer, wenn nicht kombiniert.
+std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turnier &t);
+
+// Hindernis vor dem Start: führendes Turnier ohne vermerkte Genehmigung (wenn
+// die Regeldaten sie verlangen) oder mit noch nicht übernommenen Meldungen.
+// Leer = keins.
+std::string kombinationshindernis(const Veranstaltung &v, const Turnier &fuehrend);
+
+// Verknüpfen: Meldungen des Partners wandern ins führende Turnier (mit
+// Ursprung), die Genehmigung wird vermerkt. Abgelehnt (Meldung, nichts
+// geändert): gleiche oder unbekannte Turniere, ein Turnier hat schon Runden,
+// Partner ist schon führend/kombiniert, verschiedene Wettbewerbsart,
+// gleiche Startnummer in beiden Turnieren, derselbe Starter in beiden. Ist
+// der Partner schon verknüpft, werden nur neue Meldungen übernommen und die
+// Genehmigung aktualisiert.
+std::string kombiniere(Veranstaltung &v, int fuehrendId, int partnerId, const std::string &genehmigtVon,
+                       const std::string &genehmigtAm);
+// Lösen (nur vor der ersten Runde): Meldungen zurück in ihre Ursprungsturniere.
+std::string loeseKombination(Veranstaltung &v, int fuehrendId);
+// Meldungen, die nach dem Verknüpfen noch im Partnerturnier stehen.
+int offeneMeldungenImPartner(const Veranstaltung &v, const Turnier &fuehrend);
+
+// Teilergebnis je Ursprungsturnier (F I 7.1.10).
+struct Teilzeile {
+    int startnummer = 0;
+    Platzbereich gesamt;  // Platz im gemeinsamen Gesamtergebnis
+    Platzbereich turnier; // Platz im Ursprungsturnier
+};
+struct Teilergebnis {
+    int turnierId = 0;
+    std::string titel;
+    std::string startgruppe, startklasse; // wie am Ursprungsturnier
+    // true: Plätze laut Gesamtergebnis (7.1.10.x.1), false: nach der
+    // Platzierung in der eigenen Startgruppe/Startklasse, neu durchnummeriert,
+    // geteilte Plätze bleiben geteilt (7.1.10.x.2).
+    bool lautGesamt = false;
+    std::string fundstelle; // mit Präfix, z. B. "TSO F I 7.1.10.1.2"
+    std::vector<Teilzeile> zeilen;
+};
+// Leer, wenn `fuehrend` kein führendes Turnier ist. Erst das führende Turnier,
+// dann die Partner.
+std::vector<Teilergebnis> teilergebnisse(const Veranstaltung &v, const Turnier &fuehrend, const Gesamtergebnis &g);
+std::vector<Teilergebnis> teilergebnisse(const Veranstaltung &v, const Turnier &fuehrend);
+// Teilergebnis des Ursprungsturniers `turnierId` (nullptr: keins).
+const Teilergebnis *teilergebnisVon(const std::vector<Teilergebnis> &l, int turnierId);
+// Reine Rechnung (für Tests): Zeilen von `g`, deren Startnummer in `nummern`
+// steht; `lautGesamt` übernimmt die Plätze, sonst neu durchnummeriert.
+std::vector<Teilzeile> teilzeilen(const Gesamtergebnis &g, const std::vector<int> &nummern, bool lautGesamt);
+
+// Vermerk für den Turnierbericht unter „besondere Vorkommnisse“ (F I 6.2.7);
+// leer, wenn nicht kombiniert. `englisch`: englischer Text.
+std::string kombinationsvermerk(const Veranstaltung &v, const Turnier &t, bool englisch = false);
+
+} // namespace tz

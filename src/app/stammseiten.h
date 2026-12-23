@@ -1,0 +1,108 @@
+// Seiten der zentralen Listen einer Veranstaltung: Wertungsrichter,
+// Turnierleitung/Offizielle und Starter. Die Turniere verweisen über IDs auf
+// diese Einträge (Zuteilung, Rollen, Meldungen).
+#pragma once
+
+#include "seiten.h"
+
+class QCheckBox;
+class QComboBox;
+class QLineEdit;
+class QListWidget;
+class QListWidgetItem;
+class QSpinBox;
+class QStackedWidget;
+
+namespace tz {
+
+class WertungsrichterSeite : public Seite {
+public:
+    explicit WertungsrichterSeite(Kontext &k, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+    QTableWidget *tabelle() const { return m_tabelle; }
+    // Neuer Eintrag mit nächster Kennung; liefert die ID.
+    int fuegeHinzu();
+
+private:
+    void zelleGeaendert(QTableWidgetItem *item);
+    void entferne();
+    QTableWidget *m_tabelle;
+    QLabel *m_zaehler;
+    bool m_fuellt = false;
+};
+
+class OffizielleSeite : public Seite {
+public:
+    explicit OffizielleSeite(Kontext &k, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+    QTableWidget *tabelle() const { return m_tabelle; }
+
+private:
+    void zelleGeaendert(QTableWidgetItem *item);
+    QTableWidget *m_tabelle;
+    bool m_fuellt = false;
+};
+
+// Zentrale Starterliste mit Suche; rechts die Angaben des gewählten Starters
+// und seine Teilnahme an den Turnieren (ankreuzbar). Umschaltbar auf „nach
+// Turnieren“: Turnier wählen, darunter dessen Meldungen (Startliste).
+class StarterSeite : public Seite {
+public:
+    explicit StarterSeite(Kontext &k, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+
+    // Für den Selbsttest.
+    QTableWidget *liste() const { return m_liste; }
+    QLineEdit *suche() const { return m_suche; }
+    QListWidget *teilnahme() const { return m_teilnahme; }
+    QCheckBox *equality() const { return m_equality; }
+    QLabel *zulassungHinweis() const { return m_zulassungHinweis; }
+    void waehleStarter(int id);
+    int gewaehlterStarter() const { return m_starter; }
+    int neuerStarter();
+    // Ansicht „alle Starter“ bzw. „nach Turnieren“ (mit Turnier-Index).
+    void zeigeAlle();
+    void zeigeNachTurnieren(int turnier);
+    bool nachTurnieren() const;
+    StartlisteSeite *startliste() const { return m_startliste; }
+    QComboBox *turnierWahl() const { return m_turnierWahl; }
+    // Umschalten der Ansicht (verändert nichts; am Arbeitsplatz frei, 2026-12-21).
+    QPushButton *knopfAlle() const { return m_knopfAlle; }
+    QPushButton *knopfTurniere() const { return m_knopfTurniere; }
+
+private:
+    void fuelleTurnierWahl();
+    void fuelleListe();
+    void filtere();
+    void zeigeDetail();
+    void detailGeaendert();
+    void teilnahmeGeaendert(QListWidgetItem *item);
+    void nummerGeaendert();
+    void loesche();
+    Starter *starter() const;
+
+    QLineEdit *m_suche;
+    QComboBox *m_artFilter;
+    QTableWidget *m_liste;
+    QLabel *m_zaehler;
+    QWidget *m_detail;
+    QComboBox *m_art;
+    QLineEdit *m_herrVor, *m_herrNach, *m_herrDtv, *m_herrWdsf;
+    QLineEdit *m_dameVor, *m_dameNach, *m_dameDtv, *m_dameWdsf;
+    QLineEdit *m_team, *m_verein, *m_ltv, *m_nation, *m_paarId;
+    // Equality-Paar (TSO 2027 Anhang 8): Kennzeichen, neutrale Beschriftung, Hinweise beim Melden.
+    QCheckBox *m_equality;
+    QLabel *m_beschriftungPartner, *m_beschriftungPartnerin, *m_zulassungHinweis;
+    void zeigeZulassung(const Starter *s);
+    QSpinBox *m_nummer;
+    QLabel *m_nummerHinweis;
+    QListWidget *m_teilnahme;
+    QPushButton *m_knopfAlle, *m_knopfTurniere;
+    QStackedWidget *m_ansichten;
+    QComboBox *m_turnierWahl;
+    StartlisteSeite *m_startliste;
+    int m_starter = 0;
+    bool m_fuellt = false;
+};
+
+} // namespace tz

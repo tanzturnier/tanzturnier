@@ -1,0 +1,178 @@
+// Geführter Turnierablauf ohne Oberfläche: Schritte, Sperrgründe für „Weiter",
+// Übergänge (Turnier beginnen, Runden anlegen, abschließen) und Hilfen
+// (Nachrücken, Pausenhinweis, Vermerke). Das Turnierfenster zeigt die Schritte
+// nur an; Rückfragen und Uhrzeit kommen von außen (Parameter `jetzt`), damit
+// alles ohne Dialoge prüfbar ist.
+//
+// „Zurück/Korrektur" ist reine Navigation: gespeicherte Runden werden nur
+// ersetzt, wenn beim erneuten „Weiter" die Eingaben davor ein anderes
+// Starterfeld ergeben (die Oberfläche fragt dann nach).
+#pragma once
+
+#include "kern/auswertung.h"
+#include "kern/modell.h"
+#include "kern/regelwerk.h"
+
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace tz {
+
+// Anzeigename des Schritts ("Prüfung vor dem Start", …).
+const char *schrittName(Ablaufschritt s);
+
+// --- Übergänge -----------------------------------------------------------------
+
+// Prüfung bestanden: Zustand „läuft", Beginn = jetzt (falls noch leer), Schritt Check-in.
+void beginneTurnier(Turnier &t, const std::string &jetzt);
+// „Turnier ausfallen lassen": Zustand ausgefallen, Vermerk mit Grund.
+void lasseTurnierAusfallen(Turnier &t, const std::string &jetzt, const std::string &grund);
+// Abschluss: Ende = jetzt (falls leer), Zustand abgeschlossen.
+void schliesseTurnierAb(Turnier &t, const std::string &jetzt);
+// Abschluss trotz offener Punkte: nur mit Begründung (nicht leer), Vermerk
+// „Abschluss“ mit den offenen Punkten und der Begründung (steht im
+// Turnierbericht). false: Begründung leer, nichts geändert.
+bool schliesseTurnierTrotzdemAb(Turnier &t, const std::string &jetzt, const std::string &begruendung,
+                                const std::vector<std::string> &offenePunkte);
+// Korrektur nach Abschluss: wieder „läuft", Vermerk; Schritt Turnierende.
+void oeffneTurnierWieder(Turnier &t, const std::string &jetzt, const std::string &grund);
+
+void vermerke(Turnier &t, const std::string &jetzt, const std::string &art, const std::string &text);
+
+// Startnummern der ersten Runde: nur anwesende Paare (Annahme F10) bzw. alle
+// startenden (nicht abgemeldet, nicht fehlend), aufsteigend.
+std::vector<int> nummernErsteRunde(const Turnier &t, bool nurAnwesende);
+std::vector<int> starterfeldErsteRunde(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln);
+// Meldung, wenn das Regelwerk fehlt oder für `paare` keine Rundenfolge
+// kennt („für dieses Regelwerk noch nicht umgesetzt“); sonst leer.
+std::string rundenfolgeNichtUmgesetzt(const Regelwerk &regeln, const Turnier &t, int paare);
+bool brauchtManuelleKreuzvorgabe(const Regelwerk &regeln, const Turnier &t, int paare);
+// Legt die erste Runde an (alle Runden werden ersetzt): mehr als 6 Paare
+// Vorrunde mit Kreuzvorgabe aus der Rundentabelle oder manueller WDSF-Vorgabe, sonst Endrunde.
+// Sieht das Regelwerk AJS für die Runde vor, wird AJS vorbelegt.
+// Regel-Engine (Schritt 5): die Phase kommt aus dem Ablauf des Turniers
+// (kern/engine.h, ersterSchritt) und steht in Runde::phase/phasentyp/plaetze.
+// Abgelehnt mit den Sperrgründen, wenn der Ablauf nicht startbar oder von der
+// Engine nicht ausführbar ist (ablaufsperre); kein Rückfall auf Einzel.
+// `regeln`: Regelwerk des Turniers (regelnDesTurniers).
+bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
+                      std::string *fehler = nullptr, int manuelleKreuzvorgabe = 0);
+// Nächste Runde aus Kreuzrunde `ri`: die ersten `anzahl` Paare der Reihenfolge
+// (muss ein möglicher Schnitt sein). Folgende Runden werden ersetzt.
+// Sieht das Regelwerk AJS für die neue Runde vor, wird AJS vorbelegt.
+// `art` ist die Wahl des Aufrufers; die Engine bildet sie auf die Zielphase
+// des Ablaufs ab (naechsterSchritt mit Wunsch) und setzt Phase und Feldherkunft.
+bool legeNaechsteRundeAn(Turnier &t, int ri, int anzahl, Rundenart art, const Regelwerk &regeln,
+                         std::string *fehler = nullptr);
+// Entscheidung der Turnierleitung nach Kreuzrunde `ri` (Regel-Engine Schritt 8):
+// Verlangt der Ablauf (nur Schema 2, nie Einzel/Schema 1) nach der Runde mit
+// `anzahl` Weiterkommenden eine Entscheidung mit Optionen (Ziel „entscheidung“,
+// Entwurf 2.4), ist `noetig` gesetzt. Ohne Optionen (Schnitt der
+// Turnierleitung in Einzel) nicht: dort wählt sie wie bisher die Zahl.
+struct Ablaufentscheidung {
+    bool noetig = false;
+    std::string phase, phaseName;      // Phase, nach der entschieden wird
+    std::string durch;                 // Rolle bzw. Schlüssel aus regeln.zustaendig
+    std::vector<std::pair<std::string, std::string>> optionen; // Phasen-id, Anzeigename
+    bool begruendungPflicht = false;
+};
+Ablaufentscheidung offeneEntscheidung(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
+// Legt die nächste Runde nach der gewählten Option an (wie legeNaechsteRundeAn)
+// und vermerkt die Entscheidung im Turnierbericht (Vermerkart „Entscheidung“,
+// mit Begründung). Abgelehnt: keine Entscheidung vorgesehen, Option nicht zur
+// Wahl, Pflichtbegründung leer. legeNaechsteRundeAn lehnt eine Runde ab, vor der
+// eine solche Entscheidung nötig ist (keine stille Wahl).
+bool legeNaechsteRundeNachEntscheidungAn(Turnier &t, int ri, int anzahl, const std::string &option,
+                                         const std::string &begruendung, const std::string &jetzt,
+                                         const Regelwerk &regeln, std::string *fehler = nullptr);
+// Starterfeld der Folgerunde von Kreuzrunde `ri` mit den ersten `anzahl` Paaren
+// der Reihenfolge, dazu WDSF-Freilose und Sternchenpaare (aufsteigend). Feld
+// „gewaehlte“ des Bausteins einzel-tso-schnitt@1 (kern/engine.h).
+std::vector<int> feldDerFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
+// Würde die Folgerunde von `ri` mit `anzahl` Paaren ein anderes Starterfeld
+// ergeben als die vorhandene? (false, wenn es keine Folgerunde gibt.)
+bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
+
+// Rundenart der Folgerunde für eine gewählte Paarzahl (Engine: Auswahlbaustein
+// der Phase, Einzel: beste Einstufung der Schnittanalyse).
+Rundenart zielFuerSchnitt(const Turnier &t, int ri, int paare, const Regelwerk &regeln);
+
+// --- Steuerung -----------------------------------------------------------------
+
+struct Ablaufkontext {
+    int sollWertungsrichter = 0;  // aus dem Regelwerk (Turnierform)
+    const Wettbewerbsart *wettbewerbsart = nullptr; // für Klassen-/Tanzprüfung (Warnungen)
+    Abschlussangaben abschluss;
+};
+
+// F1 (D 8.1, D 8.1.8): Zahl der Wertungsrichter des Turniers gegen die
+// Regeldaten der Turnierform (wertungsrichterZulaessig). GenehmigungNoetig
+// sperrt den Start, bis die Genehmigung bestätigt ist.
+WrZahlPruefung wertungsrichterzahlImTurnier(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
+// Genehmigung nach D 8.1.8 bestätigt: Haken gesetzt und „wer/wann“ ausgefüllt.
+bool genehmigungWrZahlBestaetigt(const Turnier &t);
+// Bestätigt bzw. widerruft die Genehmigung mit Vermerk „Wertungsgericht“.
+void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std::string &durch,
+                                 const Regelwerk &regeln);
+void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt);
+
+// F2: Ersatzwertungsrichter `neuId` für `altId` ab der nächsten Runde
+// (Spalte bleibt gleich); vorhandene Runden behalten ihr Wertungsgericht.
+// Prüft nur die Ids; ob der Ersatz zulässig ist, entscheidet vorher
+// pruefeWertungsrichterErsatz. false: `altId` nicht im Wertungsgericht oder
+// `neuId` schon darin.
+bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId);
+
+// F7a: Gleichstand um Platz 1 nach Skating. TSO 2027: der Veranstalter
+// entscheidet über Stichrunde oder geteilten Platz (Anhang 2 Regel 11); TSO
+// 2026: wie bisher (Vorgabe geteilt, Turnierleiter kann eine Stichrunde
+// ansetzen). Hinweistext für den Knopf und Vermerk für den Turnierbericht.
+std::string gleichstandPlatzEinsHinweis(const Regelwerk &regeln);
+// Vermerk, wenn der Platz geteilt bleibt (keine Stichrunde).
+std::string gleichstandPlatzEinsVermerk(const Regelwerk &regeln);
+
+// Art eines Hindernisses vor „Weiter“ (docs/design-system.md, Zustandsmodell).
+enum class Hindernisart {
+    Keins,     // Weiter möglich
+    Wartet,    // normaler Arbeitsstand: eine Eingabe fehlt noch (Anwesenheit, Zettel, Auslosung, Begründung …)
+    Blockiert, // Fehler oder Regelverstoß: erst Daten korrigieren bzw. Genehmigung einholen
+};
+
+struct Hindernis {
+    Hindernisart art = Hindernisart::Keins;
+    std::string text;  // Grund; leer bei Keins
+    std::string stand; // Stand mit Zahlen, z. B. „3 von 5 Zetteln erfasst“ (auch bei Keins; leer = keiner)
+};
+
+// Hindernis vor „Weiter“ mit Art und Stand. Die Art kommt aus der Prüfung selbst.
+Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
+// Leer = „Weiter" möglich, sonst der Grund (= weiterHindernis(...).text).
+std::string weiterGesperrt(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k);
+// Hinweise zum Schritt (keine Hindernisse), z. B. WR-Zahl, Kreuzzahl, Pause.
+std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k,
+                                         const std::string &jetzt);
+// Begrenzt den gespeicherten Schritt/Runde auf das, was die Daten hergeben
+// (die freien Seiten können Runden geändert haben). Liefert true bei Änderung.
+bool begrenzeSchritt(Turnier &t);
+// Schritt vorwärts/zurück (reine Navigation; das Anlegen von Runden macht die
+// Oberfläche vor `weiter` mit den Funktionen oben).
+void schrittWeiter(Turnier &t);
+void schrittZurueck(Turnier &t);
+
+// --- Hilfen --------------------------------------------------------------------
+
+// Nachrücken (Entscheidung F5: Turnierleiter entscheidet): Startnummern der
+// bestplatzierten in Runde ri−1 ausgeschiedenen Paare (bei Gleichstand alle
+// Gleichplatzierten). Leer bei der ersten Runde oder ohne Ausgeschiedene.
+std::vector<int> nachrueckKandidaten(const Turnier &t, int ri);
+// Nimmt die Paare in Runde ri auf (Wertungen werden nachgeführt).
+void rueckeNach(Turnier &t, int ri, const std::vector<int> &nummern);
+
+// Minuten seit dem Ende der Runde `ri` (Runde::beendet); -1 wenn unbekannt.
+int minutenSeitRundenende(const Turnier &t, int ri, const std::string &jetzt);
+
+// Zettel eines Wertungsrichters als vollständig eingegeben markieren/aufheben.
+void setzeZettelErfasst(Runde &r, int wertungsrichterId, bool erfasst);
+
+} // namespace tz

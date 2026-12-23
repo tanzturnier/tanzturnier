@@ -1,0 +1,389 @@
+#include "auswahl.h"
+#include "systemfarben.h"
+
+#include "seiten.h" // knopf()
+
+#include <QDate>
+#include <QDateEdit>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QLocale>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QShortcut>
+#include <QStackedWidget>
+#include <QTableWidget>
+#include <QVBoxLayout>
+
+namespace tz {
+
+namespace {
+
+QString datumText(const QString &iso)
+{
+    const QDate d = QDate::fromString(iso, Qt::ISODate);
+    return d.isValid() ? d.toString(QStringLiteral("dd.MM.yyyy")) : QString();
+}
+
+QString zeitraum(const Veranstaltungseintrag &e)
+{
+    const QString von = datumText(e.datumVon), bis = datumText(e.datumBis);
+    if (bis.isEmpty() || bis == von)
+        return von;
+    return von.isEmpty() ? bis : QStringLiteral("%1 – %2").arg(von, bis);
+}
+
+QTableWidgetItem *zelle(const QString &text, Qt::Alignment a = Qt::AlignLeft | Qt::AlignVCenter)
+{
+    auto *i = new QTableWidgetItem(text);
+    i->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+    i->setTextAlignment(a);
+    return i;
+}
+
+} // namespace
+
+AuswahlSeite::AuswahlSeite(QWidget *eltern)
+    : QWidget(eltern)
+{
+    auto *aussen = new QHBoxLayout(this);
+    aussen->setContentsMargins(24, 24, 24, 24);
+    auto *spalte = new QWidget(this);
+    spalte->setMaximumWidth(1040);
+    aussen->addWidget(spalte);
+    auto *layout = new QVBoxLayout(spalte);
+    layout->setContentsMargins(0, 0, 0, 0);
+
+    auto *kopf = new QLabel(tr("Veranstaltung wählen"), spalte);
+    kopf->setObjectName(QStringLiteral("ueberschrift"));
+    layout->addWidget(kopf);
+
+    auto *ordnerZeile = new QHBoxLayout;
+    m_ordnerText = new QLabel(spalte);
+    m_ordnerText->setObjectName(QStringLiteral("hinweis"));
+    m_ordnerText->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    auto *ordnerKnopf = knopf(tr("Ordner ändern …"), spalte);
+    ordnerZeile->addWidget(m_ordnerText, 1);
+    ordnerZeile->addWidget(ordnerKnopf);
+    layout->addLayout(ordnerZeile);
+    layout->addSpacing(4);
+
+    m_inhalt = new QStackedWidget(spalte);
+    m_tabelle = new QTableWidget(0, 5, spalte);
+    m_tabelle->setHorizontalHeaderLabels(
+        {tr("Veranstaltung"), tr("Datum"), tr("Ort"), tr("Turniere"), tr("Zuletzt geändert")});
+    QHeaderView *h = m_tabelle->horizontalHeader();
+    h->setSectionResizeMode(QHeaderView::ResizeToContents);
+    h->setSectionResizeMode(0, QHeaderView::Stretch);
+    h->setSectionResizeMode(2, QHeaderView::Stretch);
+    m_tabelle->verticalHeader()->hide();
+    m_tabelle->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_tabelle->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_tabelle->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_tabelle->setAlternatingRowColors(true);
+    m_tabelle->setShowGrid(false);
+    m_tabelle->verticalHeader()->setDefaultSectionSize(30);
+    m_inhalt->addWidget(m_tabelle);
+    m_leer = new QLabel(spalte);
+    m_leer->setAlignment(Qt::AlignCenter);
+    m_leer->setWordWrap(true);
+    m_leer->setObjectName(QStringLiteral("hinweis"));
+    m_inhalt->addWidget(m_leer);
+    layout->addWidget(m_inhalt, 1);
+    m_netzHinweis = new QLabel(spalte);
+    m_netzHinweis->setObjectName(QStringLiteral("hinweis"));
+    m_netzHinweis->setWordWrap(true);
+    m_netzHinweis->hide();
+    layout->addWidget(m_netzHinweis);
+
+    auto *knoepfe = new QHBoxLayout;
+    auto *neu = knopf(tr("Neue Veranstaltung …"), spalte);
+    m_duplizieren = knopf(tr("Duplizieren"), spalte);
+    m_loeschen = knopf(tr("In den Papierkorb …"), spalte);
+    m_oeffnen = knopf(tr("Öffnen"), spalte);
+    m_oeffnen->setDefault(true);
+    knoepfe->addWidget(neu);
+    auto *netz = knopf(tr("Netz / Adresse …"), spalte);
+    netz->setToolTip(tr("Veranstaltungen im Netz erscheinen von selbst in der Liste. Hier: Suchfenster und "
+                        "„Adresse von Hand …“, falls die Liste leer bleibt."));
+    knoepfe->addWidget(netz);
+    connect(netz, &QPushButton::clicked, this, &AuswahlSeite::netzSuchen);
+    knoepfe->addStretch();
+    knoepfe->addWidget(m_duplizieren);
+    knoepfe->addWidget(m_loeschen);
+    knoepfe->addSpacing(12);
+    knoepfe->addWidget(m_oeffnen);
+    layout->addLayout(knoepfe);
+
+    connect(ordnerKnopf, &QPushButton::clicked, this, &AuswahlSeite::ordnerDialog);
+    connect(neu, &QPushButton::clicked, this, &AuswahlSeite::neuDialog);
+    connect(m_duplizieren, &QPushButton::clicked, this, &AuswahlSeite::duplizierenGewaehlt);
+    connect(m_loeschen, &QPushButton::clicked, this, &AuswahlSeite::loeschenGewaehlt);
+    connect(m_oeffnen, &QPushButton::clicked, this, &AuswahlSeite::oeffnenGewaehlt);
+    connect(m_tabelle, &QTableWidget::cellDoubleClicked, this, &AuswahlSeite::oeffnenGewaehlt);
+    connect(m_tabelle, &QTableWidget::itemSelectionChanged, this, &AuswahlSeite::auswahlGeaendert);
+    for (int taste : {int(Qt::Key_Return), int(Qt::Key_Enter)}) {
+        auto *k = new QShortcut(QKeySequence(taste), m_tabelle, nullptr, nullptr, Qt::WidgetShortcut);
+        connect(k, &QShortcut::activated, this, &AuswahlSeite::oeffnenGewaehlt);
+    }
+}
+
+void AuswahlSeite::setzeOrdner(const QString &pfad, bool merken)
+{
+    m_ordner = pfad;
+    if (merken)
+        ordner::merkeOrdner(pfad);
+    aktualisiere();
+}
+
+void AuswahlSeite::aktualisiere()
+{
+    const QString vorher = gewaehlterPfad();
+    m_ordnerText->setText(tr("Veranstaltungen auf diesem Rechner in %1").arg(QDir::toNativeSeparators(m_ordner)));
+    m_eintraege = ordner::liste(m_ordner);
+    fuelleTabelle();
+    markiere(vorher);
+    if (m_tabelle->currentRow() < 0 && m_tabelle->rowCount() > 0)
+        m_tabelle->selectRow(0);
+    auswahlGeaendert();
+}
+
+void AuswahlSeite::fuelleTabelle()
+{
+    // Zeilen 0..n-1: dieser Rechner; danach: im Netz gefunden (Mehrplatz).
+    const int lokal = static_cast<int>(m_eintraege.size());
+    m_tabelle->setRowCount(lokal + static_cast<int>(m_netz.size()));
+    for (int z = 0; z < lokal; ++z) {
+        const Veranstaltungseintrag &e = m_eintraege[z];
+        auto *titel = zelle(e.lesbar ? e.titel : tr("%1 (nicht lesbar)").arg(e.titel));
+        titel->setData(Qt::UserRole, e.pfad);
+        titel->setToolTip(e.lesbar ? QDir::toNativeSeparators(e.pfad) : e.fehler);
+        if (!e.lesbar)
+            titel->setForeground(farbe(Farbrolle::Fehler));
+        m_tabelle->setItem(z, 0, titel);
+        m_tabelle->setItem(z, 1, zelle(zeitraum(e)));
+        QString ort = e.ort;
+        for (const AuswahlNetzeintrag &n : std::as_const(m_netz))
+            if (!e.kennung.isEmpty() && n.kennung == e.kennung) {
+                ort += (ort.isEmpty() ? QString() : QStringLiteral(" · ")) + tr("läuft auf „%1“").arg(n.hauptrechner);
+                break;
+            }
+        m_tabelle->setItem(z, 2, zelle(ort));
+        m_tabelle->setItem(z, 3, zelle(e.lesbar ? QString::number(e.turniere) : QString(), Qt::AlignCenter));
+        m_tabelle->setItem(z, 4, zelle(QLocale().toString(e.geaendert, QStringLiteral("dd.MM.yyyy HH:mm"))));
+    }
+    const QColor netzFarbe = farbe(Farbrolle::Aktiv); // Einträge im Netz
+    for (int i = 0; i < m_netz.size(); ++i) {
+        const AuswahlNetzeintrag &n = m_netz[i];
+        const int z = lokal + i;
+        auto *titel = zelle(QStringLiteral("⇄ ") + n.titel);
+        titel->setData(Qt::UserRole + 1, n.schluessel);
+        titel->setToolTip(tr("Im Netz: läuft auf „%1“ (%2). Öffnen verbindet als Arbeitsplatz (nur Ansicht).")
+                              .arg(n.hauptrechner, n.adresse));
+        titel->setForeground(netzFarbe);
+        m_tabelle->setItem(z, 0, titel);
+        const QDate d = QDate::fromString(n.datum, Qt::ISODate);
+        m_tabelle->setItem(z, 1, zelle(d.isValid() ? QLocale().toString(d, QLocale::ShortFormat) : n.datum));
+        auto *ort = zelle(tr("Im Netz · Hauptrechner „%1“").arg(n.hauptrechner));
+        ort->setForeground(netzFarbe);
+        m_tabelle->setItem(z, 2, ort);
+        m_tabelle->setItem(z, 3, zelle(QString()));
+        m_tabelle->setItem(z, 4, zelle(tr("Stand %1").arg(n.stand)));
+    }
+    m_leer->setText(tr("In diesem Ordner liegen noch keine Veranstaltungen.\n\n"
+                       "„Neue Veranstaltung …“ legt eine an. Veranstaltungen anderer Rechner im Netz erscheinen hier "
+                       "von selbst."));
+    m_inhalt->setCurrentWidget(m_tabelle->rowCount() == 0 ? static_cast<QWidget *>(m_leer) : m_tabelle);
+}
+
+void AuswahlSeite::setzeNetzeintraege(const QList<AuswahlNetzeintrag> &l)
+{
+    bool gleich = l.size() == m_netz.size();
+    for (int i = 0; gleich && i < l.size(); ++i)
+        gleich = l[i].schluessel == m_netz[i].schluessel && l[i].titel == m_netz[i].titel
+                 && l[i].stand == m_netz[i].stand && l[i].hauptrechner == m_netz[i].hauptrechner;
+    if (gleich)
+        return;
+    const QString pfad = gewaehlterPfad();
+    const QString netz = gewaehlterNetzschluessel();
+    const bool fokus = m_tabelle->hasFocus();
+    m_netz = l;
+    m_tabelle->blockSignals(true);
+    fuelleTabelle();
+    m_tabelle->clearSelection();
+    m_tabelle->blockSignals(false);
+    if (!pfad.isEmpty())
+        markiere(pfad);
+    else if (!netz.isEmpty())
+        markiereNetz(netz);
+    if (m_tabelle->selectedItems().isEmpty() && m_tabelle->rowCount() > 0)
+        m_tabelle->selectRow(0);
+    if (fokus)
+        m_tabelle->setFocus();
+    auswahlGeaendert();
+}
+
+void AuswahlSeite::setzeNetzhinweis(const QString &text)
+{
+    m_netzHinweis->setText(text);
+    m_netzHinweis->setVisible(!text.isEmpty());
+}
+
+QString AuswahlSeite::gewaehlterNetzschluessel() const
+{
+    const int z = m_tabelle->currentRow();
+    return z >= 0 && m_tabelle->item(z, 0) && !m_tabelle->selectedItems().isEmpty()
+               ? m_tabelle->item(z, 0)->data(Qt::UserRole + 1).toString()
+               : QString();
+}
+
+void AuswahlSeite::markiereNetz(const QString &schluessel)
+{
+    for (int z = 0; z < m_tabelle->rowCount(); ++z)
+        if (m_tabelle->item(z, 0) && m_tabelle->item(z, 0)->data(Qt::UserRole + 1).toString() == schluessel) {
+            m_tabelle->selectRow(z);
+            return;
+        }
+}
+
+void AuswahlSeite::markiere(const QString &pfad)
+{
+    for (int z = 0; z < m_tabelle->rowCount(); ++z)
+        if (m_tabelle->item(z, 0) && !pfad.isEmpty() && m_tabelle->item(z, 0)->data(Qt::UserRole).toString() == pfad) {
+            m_tabelle->selectRow(z);
+            return;
+        }
+}
+
+QString AuswahlSeite::gewaehlterPfad() const
+{
+    const int z = m_tabelle->currentRow();
+    return z >= 0 && m_tabelle->item(z, 0) && !m_tabelle->selectedItems().isEmpty()
+               ? m_tabelle->item(z, 0)->data(Qt::UserRole).toString()
+               : QString();
+}
+
+void AuswahlSeite::auswahlGeaendert()
+{
+    const bool da = !gewaehlterPfad().isEmpty();
+    const int z = m_tabelle->currentRow();
+    const bool lesbar = da && z < m_eintraege.size() && m_eintraege[z].lesbar;
+    // Netzeinträge: nur Öffnen (= verbinden); Duplizieren/Papierkorb gesperrt.
+    m_oeffnen->setEnabled(lesbar || !gewaehlterNetzschluessel().isEmpty());
+    m_duplizieren->setEnabled(lesbar);
+    m_loeschen->setEnabled(da);
+}
+
+QString AuswahlSeite::neueVeranstaltung(const QString &titel, const QString &datumIso, const QString &ort,
+                                        QString *fehler)
+{
+    const QString pfad = ordner::neu(m_ordner, titel, datumIso, ort, fehler);
+    if (!pfad.isEmpty()) {
+        aktualisiere();
+        markiere(pfad);
+    }
+    return pfad;
+}
+
+QString AuswahlSeite::dupliziere(const QString &pfad, QString *fehler)
+{
+    const QString neu = ordner::dupliziere(pfad, fehler);
+    if (!neu.isEmpty()) {
+        aktualisiere();
+        markiere(neu);
+    }
+    return neu;
+}
+
+void AuswahlSeite::oeffnenGewaehlt()
+{
+    const QString pfad = gewaehlterPfad();
+    if (!pfad.isEmpty() && m_oeffnen->isEnabled())
+        emit oeffnen(pfad);
+    else if (const QString n = gewaehlterNetzschluessel(); !n.isEmpty())
+        emit netzOeffnen(n);
+}
+
+void AuswahlSeite::neuDialog()
+{
+    QDialog dialog(this);
+    alsSheet(&dialog); // macOS: Sheet am Hauptfenster
+    dialog.setWindowTitle(tr("Neue Veranstaltung"));
+    auto *form = new QFormLayout(&dialog);
+    auto *titel = new QLineEdit(&dialog);
+    titel->setPlaceholderText(tr("z. B. Herbstpokal 2026"));
+    titel->setMinimumWidth(320);
+    auto *datum = new QDateEdit(QDate::currentDate(), &dialog);
+    datum->setCalendarPopup(true);
+    datum->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
+    auto *ort = new QLineEdit(&dialog);
+    form->addRow(tr("Titel"), titel);
+    form->addRow(tr("Datum"), datum);
+    form->addRow(tr("Ort"), ort);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Anlegen und öffnen"));
+    knoepfe->button(QDialogButtonBox::Ok)->setEnabled(false);
+    connect(titel, &QLineEdit::textChanged, &dialog,
+            [knoepfe](const QString &t) { knoepfe->button(QDialogButtonBox::Ok)->setEnabled(!t.trimmed().isEmpty()); });
+    connect(knoepfe, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    form->addRow(knoepfe);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    QString fehler;
+    const QString pfad = neueVeranstaltung(titel->text(), datum->date().toString(Qt::ISODate), ort->text(), &fehler);
+    if (pfad.isEmpty()) {
+        QMessageBox::critical(this, tr("Anlegen fehlgeschlagen"), fehler);
+        return;
+    }
+    emit oeffnen(pfad);
+}
+
+void AuswahlSeite::ordnerDialog()
+{
+    const QString pfad = QFileDialog::getExistingDirectory(this, tr("Veranstaltungsordner wählen"), m_ordner);
+    if (!pfad.isEmpty())
+        setzeOrdner(pfad, true);
+}
+
+void AuswahlSeite::duplizierenGewaehlt()
+{
+    const QString pfad = gewaehlterPfad();
+    if (pfad.isEmpty())
+        return;
+    QString fehler;
+    if (dupliziere(pfad, &fehler).isEmpty())
+        QMessageBox::critical(this, tr("Duplizieren fehlgeschlagen"), fehler);
+}
+
+void AuswahlSeite::loeschenGewaehlt()
+{
+    const QString pfad = gewaehlterPfad();
+    const int z = m_tabelle->currentRow();
+    if (pfad.isEmpty() || z < 0 || z >= m_eintraege.size())
+        return;
+    const Veranstaltungseintrag &e = m_eintraege[z];
+    if (QMessageBox::question(this, tr("Veranstaltung löschen"),
+                              tr("„%1“ (%2 Turniere) in den Papierkorb legen?\n\nDie Datei %3 lässt sich aus dem "
+                                 "Papierkorb wiederherstellen.")
+                                  .arg(e.titel)
+                                  .arg(e.turniere)
+                                  .arg(QFileInfo(pfad).fileName()),
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        != QMessageBox::Yes)
+        return;
+    QString fehler;
+    if (!ordner::inPapierkorb(pfad, &fehler))
+        QMessageBox::critical(this, tr("Löschen fehlgeschlagen"), fehler);
+    aktualisiere();
+}
+
+} // namespace tz

@@ -1,0 +1,113 @@
+// Prüfsummen der mitgelieferten Regeldateien festgenagelt (Regel-Engine-
+// Entwurf 4.1, Entscheidung 4).
+//
+// ACHTUNG: Eine ausgelieferte Regeldatei wird nie geändert. Korrektur oder
+// Ergänzung = neue Datei gleicher Kennung mit höherer `revision`; die alte
+// Revision bleibt im Programm, damit jede Veranstaltung, die ihre Prüfsumme
+// trägt, nachrechenbar bleibt. Bricht dieser Test, wurde eine Regeldatei
+// geändert: als neue Revision anlegen, nicht einfach die Summe hier ändern.
+//
+// Bis zum ersten ausgelieferten Stand (Stichtag in 4.1) werden die Dateien
+// noch gepflegt; dann die Summen hier bewusst neu eintragen (die Meldung
+// nennt sie) und den Vergleichslauf (tst_vergleichslauf) prüfen.
+//
+// Geprüft wird auch die zweite Summe über die Rechengrundlage
+// (Entscheidung 5): ändert sich nur sie nicht, war es reine Textpflege.
+
+#include "daten/regelwerkdatei.h"
+
+#include <QDir>
+#include <QFile>
+#include <QtTest>
+
+using namespace tz;
+
+namespace {
+
+struct Festgenagelt {
+    const char *datei;
+    int revision;
+    const char *pruefsumme;
+    const char *rechengrundlage;
+};
+
+// Stand 2026-12-21 (aus den Dateien in regelwerk/ berechnet).
+const Festgenagelt kFestgenagelt[] = {
+    {"dtv-tso-2026.json", 1, "18a99da43192ce815469938e47e3cc38fcc1e623560175dca7cc5fe607e91945",
+     "3fe3e9efe79e64ca16880dee4d5fffefaf1deb1c282efa74bd4e3b60c57ea3c0"},
+    // Revision 2 (2026-12-21, Paket 1): regeln.equality (TSO 2027 Anhang 8, Pilot DVET) und
+    // regeln.doppelstart (TSO F I 5.3, Anhang 6) und regeln.kombiniert (F I 6.1/6.2, 7.1.10) –
+    // alles vor Auslieferung, daher eine Revision.
+    // Revision 1: fa89df0ad60c665042c7d83b5eefa08b2ba9d34d5ab934f8e119b02fcdbf62bd /
+    // Rechengrundlage 01306fa4aa20c3a2d875fb1f21e3c5cd06357a60964c99d389bcf1011b88c7d3.
+    {"dtv-tso-2027.json", 2, "a0438a7c4464df261a444728c76b4b7bbafce237d48384b0f5cf751840df7f3b",
+     "7f2f145b710bae077e6b4c88eb9e12884a1d712442c2d976020d470a07799fab"},
+    {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
+     "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
+    {"wdsf-2026.json", 1, "8b3036225364fd5d886a002af7cfb65c4f8614f4f4d1f7b61a56ba64fdbb9841",
+     "244985995dd5df2a59f851ce26698ac7c5065ce51540dd45e813940ac1909fc5"},
+    {"wdsf-2027.json", 1, "5f6d6fed3b1ebbb86edb52e3f154c101fc94c4367d7bd97c40933d18dcef2cdf",
+     "72edf523310a5944a1da76ed1ab84a37bccfed64f62852151f6b16c9fddb8cfd"},
+};
+
+} // namespace
+
+class TstRegelpruefsummen : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void mitgelieferteDateienUnveraendert()
+    {
+        const QDir d(QStringLiteral(TZ_REGELWERK_ORDNER));
+        QStringList dateien = d.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
+        dateien.removeIf([](const QString &n) { return n.contains(QLatin1String("aufstieg")); });
+        QStringList abweichungen, ist;
+        for (const QString &name : dateien) {
+            QFile f(d.filePath(name));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            Regelwerk r;
+            QString fehler;
+            QStringList warnungen;
+            QVERIFY2(ladeRegelwerk(f.readAll(), r, &fehler, &warnungen), qPrintable(name + u'\n' + fehler));
+            // Mitgelieferte Dateien laden ohne Warnung (kein unbekanntes Zusatzfeld).
+            QVERIFY2(warnungen.isEmpty(), qPrintable(name + u'\n' + warnungen.join(u'\n')));
+            ist << QStringLiteral("    {\"%1\", %2, \"%3\",\n     \"%4\"},")
+                       .arg(name)
+                       .arg(r.revision)
+                       .arg(QString::fromStdString(r.pruefsumme), QString::fromStdString(r.pruefsummeRechengrundlage));
+            const Festgenagelt *soll = nullptr;
+            for (const auto &x : kFestgenagelt)
+                if (name == QLatin1String(x.datei))
+                    soll = &x;
+            if (!soll) {
+                abweichungen << QStringLiteral("%1: neue Datei, Prüfsumme nicht festgenagelt").arg(name);
+                continue;
+            }
+            if (r.pruefsumme != soll->pruefsumme || r.revision != soll->revision)
+                abweichungen << QStringLiteral("%1: Revision %2, Prüfsumme %3 (festgenagelt: Revision %4, %5)%6")
+                                    .arg(name)
+                                    .arg(r.revision)
+                                    .arg(QString::fromStdString(r.pruefsumme))
+                                    .arg(soll->revision)
+                                    .arg(QLatin1String(soll->pruefsumme))
+                                    .arg(r.pruefsummeRechengrundlage == soll->rechengrundlage
+                                             ? QStringLiteral(" – Rechengrundlage unverändert, nur Texte geändert")
+                                             : QString());
+            else if (r.pruefsummeRechengrundlage != soll->rechengrundlage)
+                abweichungen << QStringLiteral("%1: Rechengrundlage %2 (festgenagelt %3)")
+                                    .arg(name, QString::fromStdString(r.pruefsummeRechengrundlage), QLatin1String(soll->rechengrundlage));
+        }
+        for (const auto &x : kFestgenagelt)
+            if (!dateien.contains(QLatin1String(x.datei)))
+                abweichungen << QStringLiteral("%1: festgenagelt, aber nicht mehr vorhanden (alte Revisionen bleiben im Programm)")
+                                    .arg(QLatin1String(x.datei));
+        QVERIFY2(abweichungen.isEmpty(),
+                 qPrintable(QStringLiteral("Mitgelieferte Regeldatei geändert. Änderung nur als neue Revision "
+                                           "(neue Datei, Feld „revision“), siehe Kopf dieses Tests.\n%1\n\nAktuelle Werte:\n%2")
+                                .arg(abweichungen.join(u'\n'), ist.join(u'\n'))));
+    }
+};
+
+QTEST_GUILESS_MAIN(TstRegelpruefsummen)
+#include "tst_regelpruefsummen.moc"

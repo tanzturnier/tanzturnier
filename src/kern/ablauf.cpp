@@ -1,0 +1,1233 @@
+#include "kern/ablauf.h"
+#include "kern/ajs.h"
+#include "kern/stichrunde.h"
+
+#include "kern/annahmen.h"
+#include "kern/auslosung.h"
+#include "kern/auswertung.h"
+#include "kern/checkin.h"
+#include "kern/engine.h"
+#include "kern/equality.h"
+#include "kern/doppelstart.h"
+#include "kern/kombiniert.h"
+#include "kern/fundstellen.h"
+#include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
+#include "kern/verfahren.h"
+
+#include <charconv>
+#include <algorithm>
+#include <cstdio>
+#include <map>
+
+namespace tz {
+
+namespace {
+
+// Hülle über der Facette Erfassung (kern/verfahren.h, Entwurf 5.1): Kreuzrunde =
+// Kreuze werden erfasst; AJS-Runden und Endrunden nicht.
+bool istKreuzrunde(const Runde &r) { return erfassungsart(r) == Erfassungsart::Kreuze; }
+
+// Minuten seit 1970 aus "JJJJ-MM-TTTHH:MM[:SS]"; -1 bei Formfehler.
+long long minutenAus(const std::string &iso)
+{
+    int j = 0, mo = 0, ta = 0, h = 0, mi = 0;
+    // std::from_chars statt sscanf (MSVC C4996, unabhängig von Locale).
+    const char *p = iso.data();
+    const char *const ende = p + iso.size();
+    const auto lies = [&](int &wert, char trenner) {
+        const auto [q, ec] = std::from_chars(p, ende, wert);
+        if (ec != std::errc() || q == p)
+            return false;
+        p = q;
+        if (trenner) {
+            if (p == ende || *p != trenner)
+                return false;
+            ++p;
+        }
+        return true;
+    };
+    if (!lies(j, '-') || !lies(mo, '-') || !lies(ta, 'T') || !lies(h, ':') || !lies(mi, 0))
+        return -1;
+    // Tage seit 1970 (Howard Hinnant, days_from_civil)
+    j -= mo <= 2;
+    const long long era = (j >= 0 ? j : j - 399) / 400;
+    const long long yoe = j - era * 400;
+    const long long doy = (153LL * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + ta - 1;
+    const long long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    const long long tage = era * 146097 + doe - 719468;
+    return tage * 1440 + h * 60 + mi;
+}
+
+std::string verbinde(const std::vector<std::string> &l, const char *trenner)
+{
+    std::string s;
+    for (const auto &e : l)
+        s += (s.empty() ? "" : trenner) + e;
+    return s;
+}
+
+// Reihenfolge der Startklassen (aufsteigend); -1 = unbekannt.
+int klassenrang(const std::string &k)
+{
+    static const char *const folge[] = {"E", "D", "C", "B", "A", "S"};
+    for (int i = 0; i < 6; ++i)
+        if (k == folge[i])
+            return i;
+    return -1;
+}
+
+bool nochNichtGestartet(const Turnier &t)
+{
+    return (t.ablauf.zustand == Ablaufzustand::Unbestimmt || t.ablauf.zustand == Ablaufzustand::NichtBegonnen)
+           && !turnierHatBegonnen(t);
+}
+
+// F I 6.6, C 16.3.4, RND-08: Ein Paar, das in einem Turnier als mittanzender Sieger
+// oder Aufsteiger startet, steht am selben Tag in derselben Startgruppe und Turnierart
+// nicht mehr in einem noch nicht begonnenen Turnier der niedrigeren Klasse. Nur Hinweis:
+// aus dem Turnier nehmen entscheidet der Turnierleiter (Annahme, siehe docs/tso-2027-abgleich.md).
+std::vector<std::string> sonderstartDoppelmeldungen(const Veranstaltung &v, const Turnier &t)
+{
+    std::vector<std::string> h;
+    auto gleicheReihe = [&](const Turnier &u) {
+        return u.id != t.id && u.startgruppe == t.startgruppe && u.turnierart == t.turnierart
+               && u.datum.size() >= 10 && t.datum.size() >= 10 && u.datum.compare(0, 10, t.datum, 0, 10) == 0;
+    };
+    auto nr = [](const Meldung &m) { return std::to_string(m.startnummer); };
+    for (const Meldung &m : t.meldungen) {
+        if (!startet(m))
+            continue;
+        for (const Turnier &u : v.turniere) {
+            if (!gleicheReihe(u))
+                continue;
+            const Meldung *o = meldungVon(u, m.starterId);
+            if (!o || !startet(*o))
+                continue;
+            const int rt = klassenrang(t.startklasse), ru = klassenrang(u.startklasse);
+            if (rt < 0 || ru < 0 || rt == ru)
+                continue;
+            if (m.sonderstart != Sonderstart::Keine && o->sonderstart == Sonderstart::Keine && ru < rt
+                && nochNichtGestartet(u))
+                h.push_back("Nr. " + nr(m) + " startet hier als " + (m.sonderstart == Sonderstart::Aufsteiger ? "Aufsteiger" : "mittanzender Sieger")
+                            + " und steht noch im Turnier der niedrigeren Klasse " + u.startklasse + " (Nr. " + nr(*o)
+                            + "): dort aus dem Turnier nehmen (TSO F I 6.6).");
+            if (o->sonderstart != Sonderstart::Keine && m.sonderstart == Sonderstart::Keine && rt < ru
+                && nochNichtGestartet(t))
+                h.push_back("Nr. " + nr(m) + " ist im Turnier der höheren Klasse " + u.startklasse + " als "
+                            + (o->sonderstart == Sonderstart::Aufsteiger ? "Aufsteiger" : "mittanzender Sieger")
+                            + " gemeldet: hier aus dem Turnier nehmen (TSO F I 6.6).");
+        }
+    }
+    return h;
+}
+
+int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
+    const bool wdsf = istWdsfOpenPaarturnier(t) && regeln.verband == "WDSF";
+    // Sternchen (F I 6.5.4.6/6.5.4.7): Tabelle nach allen Paaren im Turnier,
+    // Kreuzvorgabe minus die für die übernächste Runde gesetzten Paare.
+    const bool sterne = !wdsf && sternchenWirksam(t, regeln);
+    const auto plan = wdsf ? rundenplanDesTurniers(t, false, regeln)
+                           : schlageRundenfolgeVor(sterne ? sternchenPaareImTurnier(t, true)
+                                                          : static_cast<int>(t.runden.front().startnummern.size()),
+                                                   false, regeln);
+    const size_t naechster = static_cast<size_t>(ri) + 1;
+    if (sterne && naechster < plan.size() && plan[naechster].art == Rundenart::Zwischenrunde) {
+        const int k = kreuzvorgabeOhneGesetzte(
+            plan[naechster].kreuze, static_cast<int>(sternchenpaareFuerRunde(t, ri + 3, regeln).size()));
+        if (k >= 2 && k < anzahl)
+            return k;
+    } else if (naechster < plan.size() && plan[naechster].art == Rundenart::Zwischenrunde && plan[naechster].kreuze < anzahl) {
+        return plan[naechster].kreuze;
+    }
+    return std::max(std::min(regeln.regeln.runden.endrundePaare, anzahl - 1), anzahl / 2);
+}
+
+std::vector<int> folgefeld(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
+    const Runde &r = t.runden[static_cast<size_t>(ri)];
+    Kreuzauswertung a;
+    a.ergebnis = ergebnisAusKreuzsummen(kreuzsummenDerRunde(r), r.zuQualifizieren);
+    std::vector<int> neu = wdsfGesetzteInFolgerunde(t, ri, regeln);
+    const auto sterne = sternchenInFolgerunde(t, ri, regeln); // F I 4.2.4, 4.4.4
+    neu.insert(neu.end(), sterne.begin(), sterne.end());
+    for (int i = 0; i < anzahl && i < static_cast<int>(a.ergebnis.reihenfolge.size()); ++i)
+        neu.push_back(r.startnummern[static_cast<size_t>(a.ergebnis.reihenfolge[static_cast<size_t>(i)])]);
+    std::sort(neu.begin(), neu.end());
+    return neu;
+}
+
+} // namespace
+
+std::vector<int> feldDerFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
+    return folgefeld(t, ri, anzahl, regeln);
+}
+
+const char *schrittName(Ablaufschritt s)
+{
+    switch (s) {
+    case Ablaufschritt::Pruefung: return "Prüfung vor dem Start";
+    case Ablaufschritt::Checkin: return "Check-in";
+    case Ablaufschritt::Rundenermittlung: return "Rundenermittlung";
+    case Ablaufschritt::Wertung: return "Wertungen erfassen";
+    case Ablaufschritt::Qualifikation: return "Qualifikation";
+    case Ablaufschritt::Endrundenergebnis: return "Endrundenergebnis";
+    case Ablaufschritt::Turnierende: return "Turnierende";
+    }
+    return "";
+}
+
+void vermerke(Turnier &t, const std::string &jetzt, const std::string &art, const std::string &text)
+{
+    t.ablauf.vermerke.push_back({jetzt, art, text});
+}
+
+void beginneTurnier(Turnier &t, const std::string &jetzt)
+{
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    if (t.ablauf.beginn.empty())
+        t.ablauf.beginn = jetzt;
+    t.ablauf.schritt = Ablaufschritt::Checkin;
+}
+
+void lasseTurnierAusfallen(Turnier &t, const std::string &jetzt, const std::string &grund)
+{
+    t.ablauf.zustand = Ablaufzustand::Ausgefallen;
+    vermerke(t, jetzt, "Ausfall", grund.empty() ? "Turnier fällt aus." : "Turnier fällt aus: " + grund);
+}
+
+void schliesseTurnierAb(Turnier &t, const std::string &jetzt)
+{
+    if (t.ablauf.ende.empty())
+        t.ablauf.ende = jetzt;
+    t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    t.ablauf.schritt = Ablaufschritt::Turnierende;
+}
+
+bool schliesseTurnierTrotzdemAb(Turnier &t, const std::string &jetzt, const std::string &begruendung,
+                                const std::vector<std::string> &offenePunkte)
+{
+    const auto a = begruendung.find_first_not_of(" \t\r\n");
+    if (a == std::string::npos)
+        return false;
+    const auto e = begruendung.find_last_not_of(" \t\r\n");
+    std::string text = "Turnier trotz " + std::to_string(offenePunkte.size())
+                       + (offenePunkte.size() == 1 ? " offenem Punkt" : " offener Punkte") + " abgeschlossen";
+    for (std::size_t i = 0; i < offenePunkte.size(); ++i)
+        text += (i ? "; " : " (") + offenePunkte[i] + (i + 1 == offenePunkte.size() ? ")" : "");
+    text += ". Begründung: " + begruendung.substr(a, e - a + 1);
+    schliesseTurnierAb(t, jetzt);
+    vermerke(t, jetzt, "Abschluss", text);
+    return true;
+}
+
+void oeffneTurnierWieder(Turnier &t, const std::string &jetzt, const std::string &grund)
+{
+    t.ablauf.zustand = Ablaufzustand::Laeuft;
+    t.ablauf.schritt = Ablaufschritt::Turnierende;
+    vermerke(t, jetzt, "Korrektur", grund.empty() ? "Turnier zur Korrektur wieder geöffnet."
+                                                  : "Turnier zur Korrektur wieder geöffnet: " + grund);
+}
+
+std::vector<int> nummernErsteRunde(const Turnier &t, bool nurAnwesende)
+{
+    std::vector<int> n;
+    for (const Meldung &m : t.meldungen) {
+        if (!startet(m))
+            continue;
+        if (nurAnwesende && m.anwesenheit != Anwesenheit::Anwesend)
+            continue;
+        n.push_back(m.startnummer);
+    }
+    std::sort(n.begin(), n.end());
+    return n;
+}
+
+std::vector<int> starterfeldErsteRunde(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln)
+{
+    auto nummern = nummernErsteRunde(t, nurAnwesende);
+    if (regeln.verband == "WDSF" && !regeln.regeln.runden.wdsfOpen.empty() && istWdsfOpenPaarturnier(t)) {
+        const auto gesetzt = wdsfGesetztePaare(t, nurAnwesende);
+        std::erase_if(nummern, [&](int nr) { return std::binary_search(gesetzt.begin(), gesetzt.end(), nr); });
+    } else if (const auto sterne = sternchenpaare(t, regeln, nurAnwesende, true); !sterne.empty()) {
+        // Sternchenpaare (F I 4.2.4, 4.4.4) tanzen erst ab ihrer Zwischenrunde.
+        std::erase_if(nummern, [&](int nr) { return std::binary_search(sterne.begin(), sterne.end(), nr); });
+    }
+    return nummern;
+}
+
+std::string rundenfolgeNichtUmgesetzt(const Regelwerk &regeln, const Turnier &t, int paare)
+{
+    if (regeln.fehlt)
+        return "Regelwerk „" + regeln.fassung + "“ ist nicht geladen; ohne Regelwerk legt das Programm keine Runden an.";
+    if (regeln.verband == "WDSF" && istWdsfOpenPaarturnier(t) && !wdsfOpenRundenfolge(paare, 0, regeln).empty())
+        return {};
+    if (regeln.regeln.runden.tabelle.empty() && paare > regeln.regeln.runden.endrundePaare
+        && !ajsVorgesehen(regeln, t, paare, false).vorgesehen)
+        return "Rundenfolge und Kreuzvorgabe nach " + (regeln.anzeigename.empty() ? regeln.fassung : regeln.anzeigename)
+               + ": für dieses Regelwerk noch nicht umgesetzt (Regeldatei: nichtUmgesetzt).";
+    return {};
+}
+
+bool brauchtManuelleKreuzvorgabe(const Regelwerk &regeln, const Turnier &t, int paare)
+{
+    const auto &runden = regeln.regeln.runden;
+    return !regeln.fehlt && regeln.verband == "WDSF" && runden.tabelle.empty()
+           && paare > runden.endrundePaare && !rundenfolgeNichtUmgesetzt(regeln, t, paare).empty();
+}
+
+bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
+                      std::string *fehler, int manuelleKreuzvorgabe)
+{
+    // Ablauf nicht startbar oder von der Engine nicht ausführbar: kein Beginn,
+    // kein Rückfall auf Einzel (Regel-Engine Schritt 5).
+    if (const std::string sperre = ablaufsperre(t, regeln); !sperre.empty()) {
+        if (fehler)
+            *fehler = sperre;
+        return false;
+    }
+    const auto nummern = starterfeldErsteRunde(t, nurAnwesende, regeln);
+    if (nummern.size() < 2) {
+        if (fehler)
+            *fehler = nurAnwesende ? "Es braucht mindestens zwei anwesende Paare."
+                                   : "Es braucht mindestens zwei gemeldete oder anwesende Paare.";
+        return false;
+    }
+    // Mit Sternchen zählen für Tabelle 6.5.4.6 alle Paare im Turnier (auch die gesetzten).
+    const bool sterne = sternchenWirksam(t, regeln, nurAnwesende, true);
+    const int n = sterne ? sternchenPaareImTurnier(t, nurAnwesende, true)
+                         : static_cast<int>(nummernErsteRunde(t, nurAnwesende).size());
+    const int aufDerFlaeche = static_cast<int>(nummern.size());
+    const bool manuell = manuelleKreuzvorgabe != 0 && brauchtManuelleKreuzvorgabe(regeln, t, n);
+    if (manuell && (manuelleKreuzvorgabe < 2 || manuelleKreuzvorgabe >= aufDerFlaeche)) {
+        if (fehler)
+            *fehler = "Die Kreuzvorgabe muss mindestens zwei und weniger als " + std::to_string(aufDerFlaeche) + " Paare betragen.";
+        return false;
+    }
+    if (const std::string m = rundenfolgeNichtUmgesetzt(regeln, t, n); !manuell && !m.empty()) {
+        if (fehler)
+            *fehler = m;
+        return false;
+    }
+    Runde r;
+    r.startnummern = nummern;
+    // Einstieg aus dem Ablauf (Regel-Engine Schritt 5): Planungsbaustein und
+    // `start`. Einzel: einzel-tso-runden@1/wdsf-open-runden@1, gekapselt.
+    const bool wdsfPlan = !manuell && regeln.verband == "WDSF" && !regeln.regeln.runden.wdsfOpen.empty()
+                          && istWdsfOpenPaarturnier(t);
+    std::vector<GeplanteRunde> plan;
+    if (wdsfPlan) {
+        plan = wdsfOpenRundenfolge(n, n - aufDerFlaeche, regeln);
+        if (plan.empty()) {
+            if (fehler)
+                *fehler = "Die Zahl der Freilose passt nicht zum WDSF-Rundenplan. Bitte die bestätigten Freilose prüfen.";
+            return false;
+        }
+    }
+    const Engineschritt einstieg = ersterSchritt(t, regeln, {n, n - aufDerFlaeche, manuell});
+    if (einstieg.art != Schrittart::Phase || einstieg.ziele.size() != 1) {
+        if (fehler)
+            *fehler = einstieg.art == Schrittart::Fehler ? einstieg.fehler
+                      : einstieg.art == Schrittart::Entscheidung
+                          ? "Der Ablauf verlangt vor der ersten Runde eine Entscheidung; das kann der geführte Ablauf noch nicht."
+                          : "Der Ablauf beginnt mit mehreren Phasen zugleich; das kann der geführte Ablauf noch nicht.";
+        return false;
+    }
+    Schrittziel erstes = einstieg.ziele.front();
+    if (wdsfPlan) {
+        r.art = plan.front().art;
+        r.zuQualifizieren = plan.front().kreuze;
+    } else if (erstes.typ == Phasentyp::Auswahl) {
+        r.art = Rundenart::Vorrunde;
+        r.zuQualifizieren = manuell ? manuelleKreuzvorgabe : kreuzvorgabeErsteRunde(n, regeln);
+        if (r.zuQualifizieren <= 0)
+            r.zuQualifizieren = n / 2;
+        if (sterne && !manuell) {
+            if (const std::string sperre = sternchenSperreErsteRunde(t, regeln, nurAnwesende); !sperre.empty()) {
+                if (fehler)
+                    *fehler = sperre;
+                return false;
+            }
+            // F I 6.5.4.7: minus die für die erste Zwischenrunde gesetzten Paare.
+            const int gesetzte = static_cast<int>(sternchenpaareFuerRunde(t, 2, regeln, nurAnwesende, true).size());
+            r.zuQualifizieren = kreuzvorgabeOhneGesetzte(r.zuQualifizieren, gesetzte);
+            if (r.zuQualifizieren < 2 || r.zuQualifizieren >= aufDerFlaeche) {
+                if (fehler)
+                    *fehler = "Kreuzvorgabe nach Abzug der " + std::to_string(gesetzte)
+                              + " Sternchenpaare (TSO F I 6.5.4.7) liegt nicht zwischen 2 und "
+                              + std::to_string(aufDerFlaeche - 1) + ". Bitte die gesetzten Paare prüfen.";
+                return false;
+            }
+        }
+    } else {
+        // Platzierung, oder Sichtung (General Look: Vorrunde ohne Kreuzvorgabe).
+        r.art = rundenartDesTyps(erstes.typ, true);
+    }
+    // Kreuzvorgabe 0 bei bis zu 6 Paaren (z. B. mit Sternchenpaaren): General
+    // Look wie die Ableitung (phaseDerRunde), nicht die Auswahlphase des Einstiegs.
+    if (istGeneralLook(r) && erstes.typ != Phasentyp::Sichtung) {
+        erstes = Schrittziel{};
+        erstes.phase = "sichtung";
+        erstes.name = "General Look";
+        erstes.typ = Phasentyp::Sichtung;
+    }
+    setzePhase(r, erstes, -1);
+    t.runden.clear();
+    t.runden.push_back(r);
+    normalisiere(t);
+    belegeAjsVor(t, 0, regeln);
+    halteSchnappschussFest(t, 0, regeln);
+    return true;
+}
+
+Ablaufentscheidung offeneEntscheidung(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
+    Ablaufentscheidung e;
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return e;
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln);
+    if (!b.ausfuehrbar() || b.implizit) // Einzel (Schema 1): nie
+        return e;
+    Schrittanfrage a;
+    a.runde = ri;
+    a.paare = anzahl;
+    const Engineschritt s = naechsterSchritt(t, regeln, a);
+    if (s.art != Schrittart::Entscheidung || s.optionen.empty())
+        return e; // ohne Optionen: Schnitt der Turnierleitung wie bisher (Zahl der Paare)
+    e.noetig = true;
+    e.phase = s.phase;
+    if (const Phase *p = b.ablauf->phase(s.phase))
+        e.phaseName = p->name;
+    e.durch = s.durch;
+    e.begruendungPflicht = s.begruendungPflicht;
+    for (const std::string &o : s.optionen) {
+        const Phase *p = b.ablauf->phase(o);
+        e.optionen.push_back({o, p && !p->name.empty() ? p->name : o});
+    }
+    return e;
+}
+
+namespace {
+
+bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const Regelwerk &regeln,
+                            std::string *fehler, const std::string &option);
+
+} // namespace
+
+bool legeNaechsteRundeAn(Turnier &t, int ri, int anzahl, Rundenart art, const Regelwerk &regeln,
+                         std::string *fehler)
+{
+    return legeNaechsteRundeAnMit(t, ri, anzahl, art, regeln, fehler, {});
+}
+
+bool legeNaechsteRundeNachEntscheidungAn(Turnier &t, int ri, int anzahl, const std::string &option,
+                                         const std::string &begruendung, const std::string &jetzt,
+                                         const Regelwerk &regeln, std::string *fehler)
+{
+    auto nicht = [fehler](const std::string &text) {
+        if (fehler)
+            *fehler = text;
+        return false;
+    };
+    const Ablaufentscheidung e = offeneEntscheidung(t, ri, anzahl, regeln);
+    if (!e.noetig)
+        return nicht("Nach dieser Runde ist keine Entscheidung der Turnierleitung vorgesehen.");
+    std::string name;
+    for (const auto &[id, n] : e.optionen)
+        if (id == option)
+            name = n;
+    if (name.empty())
+        return nicht("Die gewählte Option steht bei dieser Entscheidung nicht zur Wahl.");
+    const bool leer = begruendung.find_first_not_of(" \t\r\n") == std::string::npos;
+    if (e.begruendungPflicht && leer)
+        return nicht("Diese Entscheidung braucht eine Begründung.");
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln);
+    const Phase *ziel = b.ablauf ? b.ablauf->phase(option) : nullptr;
+    const Rundenart art = rundenartDesTyps(ziel ? ziel->typ : Phasentyp::Auswahl, false);
+    const std::string nach = rundenName(t, ri);
+    const bool ok = istAjsRunde(t.runden[static_cast<std::size_t>(ri)])
+                        ? legeFolgerundeNachAjsAn(t, ri, anzahl, art, regeln, fehler, option)
+                        : legeNaechsteRundeAnMit(t, ri, anzahl, art, regeln, fehler, option);
+    if (!ok)
+        return false;
+    std::string text = "Nach " + nach + " (" + std::to_string(anzahl) + " weiter): " + name + " gewählt";
+    if (!e.durch.empty())
+        text += " (zuständig: " + e.durch + ")";
+    if (!leer)
+        text += ". Begründung: " + begruendung;
+    vermerke(t, jetzt, "Entscheidung", text);
+    return true;
+}
+
+namespace {
+
+bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const Regelwerk &regeln,
+                            std::string *fehler, const std::string &option)
+{
+    auto nicht = [fehler](const std::string &text) {
+        if (fehler)
+            *fehler = text;
+        return false;
+    };
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istKreuzrunde(t.runden[static_cast<size_t>(ri)]))
+        return nicht("Keine Vor- oder Zwischenrunde gewählt.");
+    if (anzahl < 2)
+        return nicht("Die nächste Runde braucht mindestens zwei Paare.");
+    const Kreuzauswertung a = werteKreuzrunde(t, ri, regeln);
+    const auto &ms = a.ergebnis.moeglicheSchnitte;
+    if (std::find(ms.begin(), ms.end(), anzahl) == ms.end())
+        return nicht(std::to_string(anzahl) + " Paare sind kein möglicher Schnitt (Kreuzgleichheit).");
+    // Zielphase aus dem Ablauf (Regel-Engine Schritt 5). Die Rundenart des
+    // Aufrufers ist die Wahl der Turnierleitung; die Engine bildet sie auf die
+    // Phase ab (Einzel: Endrunde → „endrunde“, sonst „zwischenrunde“).
+    // Entscheidung der Turnierleitung mit Optionen (Schema 2): nur über
+    // legeNaechsteRundeNachEntscheidungAn (Begründung, Vermerk), nie still.
+    if (option.empty()) {
+        if (const Ablaufentscheidung e = offeneEntscheidung(t, ri, anzahl, regeln); e.noetig)
+            return nicht("Nach dieser Runde verlangt der Ablauf eine Entscheidung der Turnierleitung"
+                         + (e.durch.empty() ? std::string() : " (" + e.durch + ")")
+                         + " zwischen " + std::to_string(e.optionen.size()) + " Möglichkeiten.");
+    }
+    Schrittanfrage anfrage;
+    anfrage.runde = ri;
+    anfrage.paare = anzahl;
+    anfrage.wunsch = phasentypDerArt(art);
+    anfrage.option = option;
+    const Engineschritt schritt = naechsterSchritt(t, regeln, anfrage);
+    if (schritt.art != Schrittart::Phase)
+        return nicht(schritt.fehler.empty() ? std::string("Der Ablauf sieht nach dieser Runde keine weitere Runde vor.")
+                                            : schritt.fehler);
+    if (schritt.ziele.size() != 1)
+        return nicht("Der Ablauf sieht parallele Phasen vor; das kann der geführte Ablauf noch nicht.");
+    const Schrittziel &zielphase = schritt.ziele.front();
+    const bool platzierung = zielphase.typ == Phasentyp::Platzierung;
+    Runde neu;
+    neu.art = art;
+    if (regeln.verband == "WDSF" && istWdsfOpenPaarturnier(t)) {
+        const Schnittanalyse analyse = schnittanalyse(t, ri, regeln);
+        const Rundenziel ziel = platzierung ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde;
+        for (const auto &grund : pruefeSchnittwahl(analyse, anzahl, ziel))
+            if (!grund.starts_with("Hinweis: "))
+                return nicht(grund);
+    }
+    if (platzierung) {
+        // Sternchenpaare steigen nur in Zwischenrunden ein (F I 4.2.4.1); stehen
+        // noch welche aus, fielen sie mit einer Endrunde aus dem Ergebnis.
+        if (const auto offen = offeneSternchenpaare(t, regeln, ri); !offen.empty()) {
+            std::vector<std::string> nr;
+            for (int n : offen)
+                nr.push_back(std::to_string(n));
+            return nicht("Es stehen noch Sternchenpaare aus (" + verbinde(nr, ", ")
+                         + "); sie sind für eine Zwischenrunde gesetzt. Die nächste Runde muss eine Zwischenrunde sein.");
+        }
+    }
+    // Feld wie bisher (Freilose, Sternchenpaare, Reihenfolge der Kreuzsummen);
+    // gleich dem Feld der Engine für „gewaehlte“ (einzel-tso-schnitt@1).
+    neu.startnummern = folgefeld(t, ri, anzahl, regeln);
+    if (!platzierung)
+        neu.zuQualifizieren = zielgroesseFolgerunde(t, ri, static_cast<int>(neu.startnummern.size()), regeln);
+    // Eingabeart und eigene Tänze/WR-Liste der Vorrunde übernehmen.
+    const Runde &vorher = t.runden[static_cast<size_t>(ri)];
+    neu.eingabeart = platzierung ? Eingabeart::Einzelkreuze : vorher.eingabeart;
+    neu.wertungsrichterIds = vorher.wertungsrichterIds;
+    setzePhase(neu, zielphase, ri);
+    t.runden[static_cast<size_t>(ri)].schnitt = anzahl;
+    // Spätere Runden fallen weg: Runde `ri` ist wieder offen (Rücknahme, Schritt 6).
+    // Schema 2: eine vom Ablauf gesetzte Phase bleibt (Schritt 8, Kleinfund 5c).
+    if (ri + 1 < static_cast<int>(t.runden.size()) && !phaseVomAblaufGesetzt(t, ri, regeln))
+        gibPhaseFrei(t.runden[static_cast<size_t>(ri)]);
+    t.runden.erase(t.runden.begin() + ri + 1, t.runden.end());
+    t.runden.push_back(neu);
+    normalisiere(t);
+    belegeAjsVor(t, ri + 1, regeln);
+    halteSchnappschussFest(t, static_cast<int>(t.runden.size()) - 1, regeln);
+    return true;
+}
+
+} // namespace
+
+bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
+    if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
+        return false;
+    return folgefeld(t, ri, anzahl, regeln) != t.runden[static_cast<size_t>(ri) + 1].startnummern;
+}
+
+Rundenart zielFuerSchnitt(const Turnier &t, int ri, int paare, const Regelwerk &regeln)
+{
+    // Engine (Schritt 5): Auswahlbaustein der Phase (Einzel: einzel-tso-schnitt@1,
+    // beste Einstufung der Schnittanalyse, ohne Einstufung Entscheidung)
+    // und `weiter`. Ohne Zielphase (Entscheidung, Fehler) wie bisher die Faustregel.
+    Schrittanfrage a;
+    a.runde = ri;
+    a.paare = paare;
+    const Engineschritt s = naechsterSchritt(t, regeln, a);
+    if (s.art == Schrittart::Phase && !s.ziele.empty())
+        return rundenartDesTyps(s.ziele.front().typ, false);
+    // Keine feste 6 (Review-Fund 3): Grenze aus der Regeldatei.
+    return paare <= regeln.regeln.runden.endrundePaare ? Rundenart::Endrunde : Rundenart::Zwischenrunde;
+}
+
+// --- Steuerung -----------------------------------------------------------------
+
+WrZahlPruefung wertungsrichterzahlImTurnier(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
+    const Turnierform *f = k.wettbewerbsart ? k.wettbewerbsart->turnierform(t.turnierform) : nullptr;
+    if (!f)
+        return {};
+    return pruefeWertungsrichterzahl(static_cast<int>(t.wertungsrichterIds.size()), f->wertungsrichterZulaessig,
+                                     f->wertungsrichterGenehmigungMoeglich, f->name, regelnDesTurniers(v, t));
+}
+
+std::string gleichstandPlatzEinsHinweis(const Regelwerk &fassung)
+{
+    // Stichrunde nur mit Platzbaustein aus der Regeldatei (kern/verfahren.h), wie stichrundenVorgesehen.
+    const Auswertungsbaustein *stich = auswertungAusRegeldatei(fassung.regeln.verfahrenFuer("stichrunde"));
+    if (!stich || !stich->werteTabelle)
+        return "Gleichstand um Platz 1 nach Skating: Das Regelwerk sieht keine Stichrunde vor; der Platz bleibt geteilt"
+               + std::string(fassung.regeln.zustaendig.gleichstandPlatzEins == "chairperson"
+                                 ? " (Entscheidung der Chairperson, Vermerk im Turnierbericht)."
+                                 : ".");
+    if (fassung.regeln.zustaendig.gleichstandPlatzEins == "veranstalter")
+        return "Gleichstand um Platz 1 nach Skating: Der Veranstalter entscheidet über Stichrunde oder geteilten Platz ("
+               + tsoFundstelle(fassung, Fundstelle::GleichstandPlatzEins)
+               + "). Vorgabe ist der geteilte Platz; eine Stichrunde wird hier angesetzt, gewertet und im "
+                 "Turnierbericht vermerkt.";
+    return "Vorgabe bei Gleichstand um Platz 1: geteilter Platz. Der Turnierleiter kann stattdessen eine Stichrunde "
+           "ansetzen; sie wird hier gewertet und im Turnierbericht vermerkt.";
+}
+
+std::string gleichstandPlatzEinsVermerk(const Regelwerk &fassung)
+{
+    if (fassung.regeln.zustaendig.gleichstandPlatzEins == "veranstalter")
+        return "Der Veranstalter hat bei Gleichstand um Platz 1 den geteilten Platz gewählt ("
+               + tsoFundstelle(fassung, Fundstelle::GleichstandPlatzEins) + ").";
+    if (fassung.regeln.zustaendig.gleichstandPlatzEins == "chairperson")
+        return "Gleichstand um Platz 1: der Platz bleibt geteilt (Chairperson).";
+    return "Der Turnierleiter hat bei Gleichstand um Platz 1 den geteilten Platz gewählt.";
+}
+
+bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId)
+{
+    auto &ids = t.wertungsrichterIds;
+    const auto alt = std::find(ids.begin(), ids.end(), altId);
+    if (alt == ids.end() || neuId <= 0 || std::find(ids.begin(), ids.end(), neuId) != ids.end())
+        return false;
+    for (Runde &r : t.runden)
+        if (r.wertungsrichterIds.empty())
+            r.wertungsrichterIds = ids;
+    std::vector<int> neu = ids;
+    neu[static_cast<std::size_t>(alt - ids.begin())] = neuId;
+    setzeWertungsrichter(t, neu);
+    return true;
+}
+
+bool genehmigungWrZahlBestaetigt(const Turnier &t)
+{
+    return t.ablauf.abweichungGenehmigt && t.ablauf.genehmigungDurch.find_first_not_of(" \t") != std::string::npos;
+}
+
+void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std::string &durch,
+                                 const Regelwerk &regeln)
+{
+    t.ablauf.abweichungGenehmigt = true;
+    t.ablauf.genehmigungDurch = durch;
+    vermerke(t, jetzt, "Wertungsgericht",
+             "Abweichende Zahl von " + std::to_string(t.wertungsrichterIds.size())
+                 + " Wertungsrichtern genehmigt (" + tsoFundstelle(regeln, Fundstelle::GenehmigungWrZahl)
+                 + "): " + durch);
+}
+
+void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt)
+{
+    if (!t.ablauf.abweichungGenehmigt && t.ablauf.genehmigungDurch.empty())
+        return;
+    t.ablauf.abweichungGenehmigt = false;
+    vermerke(t, jetzt, "Wertungsgericht", "Bestätigung der Genehmigung der Wertungsrichterzahl zurückgenommen.");
+}
+
+namespace {
+
+std::string vonText(std::size_t ist, std::size_t soll, const char *mehrzahl)
+{
+    return std::to_string(ist) + " von " + std::to_string(soll) + " " + mehrzahl;
+}
+
+// Zettelstand einer Runde: erfasste/zugeteilte Wertungsrichter (bzw.
+// Kreuzsummen bei Eingabeart::Kreuzsumme). soll == 0: nicht bestimmbar.
+void zettelstand(const Turnier &t, const Runde &r, std::size_t &ist, std::size_t &soll, const char *&was)
+{
+    ist = soll = 0;
+    if (r.eingabeart == Eingabeart::Kreuzsumme && istKreuzrunde(r)) {
+        was = "Kreuzsummen";
+        soll = r.startnummern.size();
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+            ist += i < r.kreuzsummen.size() && r.kreuzsummen[i] >= 0;
+        return;
+    }
+    was = "Zetteln";
+    const auto &wr = effektiveWertungsrichter(t, r);
+    soll = wr.size();
+    for (int id : wr)
+        ist += std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) != r.erfassteZettel.end();
+}
+
+} // namespace
+
+Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
+    Hindernis h;
+    auto wartet = [&h](std::string text) {
+        h.art = Hindernisart::Wartet;
+        h.text = std::move(text);
+        return h;
+    };
+    auto blockiert = [&h](std::string text) {
+        h.art = Hindernisart::Blockiert;
+        h.text = std::move(text);
+        return h;
+    };
+    if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
+        return blockiert("Das Turnier fällt aus.");
+    // Kombiniertes Turnier (TSO F I 6.1): getanzt wird nur im führenden Turnier.
+    if (const Turnier *f = fuehrendesTurnier(v, t))
+        return blockiert("Mit „" + f->titel + "“ kombiniert: gemeinsam getanzt wird dort, die Plätze kommen aus dem Teilergebnis.");
+    const int ri = t.ablauf.runde;
+    const Runde *r = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? &t.runden[static_cast<size_t>(ri)] : nullptr;
+    switch (t.ablauf.schritt) {
+    case Ablaufschritt::Pruefung: {
+        const std::size_t gemeldet = nummernErsteRunde(t, false).size();
+        h.stand = std::to_string(gemeldet) + " Paare gemeldet · " + std::to_string(t.wertungsrichterIds.size())
+                  + " Wertungsrichter";
+        if (const std::string m = regelwerkFehlt(v, t); !m.empty())
+            return blockiert(m);
+        // Regel-Engine Schritt 5: nur Abläufe, die startbar und ausführbar sind.
+        if (const std::string m = ablaufsperre(t, regelnDesTurniers(v, t)); !m.empty())
+            return blockiert(m);
+        if (t.wertungsrichterIds.size() < 3)
+            return blockiert("Es braucht mindestens drei Wertungsrichter.");
+        if (t.taenze.empty())
+            return blockiert("Keine Tänze festgelegt.");
+        if (gemeldet < 2)
+            return blockiert("Weniger als zwei gemeldete Paare.");
+        if (const std::string m = kombinationshindernis(v, t); !m.empty()) // F I 6.2.6/6.2.7
+            return blockiert(m);
+        if (wertungsrichterzahlImTurnier(v, t, k).status == WrZahl::GenehmigungNoetig
+            && !genehmigungWrZahlBestaetigt(t))
+            return blockiert("Weniger Wertungsrichter als vorgesehen: Genehmigung nach "
+                             + tsoFundstelle(regelnDesTurniers(v, t), Fundstelle::GenehmigungWrZahl)
+                             + " bestätigen (wer, wann).");
+        // Eingabe auf dieser Seite, kein Fehler: zuletzt, damit echte Fehler vorgehen.
+        if (!t.rollen.turnierleiterId || !findeFunktionaer(v, t.rollen.turnierleiterId))
+            return wartet("Kein Turnierleiter benannt.");
+        return h;
+    }
+    case Ablaufschritt::Checkin: {
+        std::size_t gemeldet = 0, anwesend = 0;
+        for (const Meldung &m : t.meldungen)
+            if (startet(m)) {
+                ++gemeldet;
+                anwesend += m.anwesenheit == Anwesenheit::Anwesend;
+            }
+        h.stand = vonText(anwesend, gemeldet, "Paaren anwesend");
+        if (nummernErsteRunde(t, false).size() < 2)
+            return blockiert("Weniger als zwei gemeldete Paare.");
+        if (nummernErsteRunde(t, annahmen().nurAnwesendeInErsteRunde).size() < 2)
+            return wartet(h.stand + " – mindestens zwei anwesende Paare nötig.");
+        return h;
+    }
+    case Ablaufschritt::Rundenermittlung:
+        if (!r)
+            return blockiert("Die Runde ist noch nicht angelegt.");
+        h.stand = std::to_string(r->startnummern.size()) + " Paare in der Runde";
+        if (effektiveTaenze(t, *r).empty())
+            return blockiert("Die Runde hat keine Tänze.");
+        if (effektiveWertungsrichter(t, *r).empty())
+            return blockiert("Die Runde hat keine Wertungsrichter.");
+        if (istKreuzrunde(*r)) {
+            h.stand += hatAuslosung(*r) ? " · Auslosung liegt vor" : " · noch nicht ausgelost";
+            if (r->zuQualifizieren <= 0)
+                return wartet("Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht.");
+            if (r->zuQualifizieren >= static_cast<int>(r->startnummern.size()))
+                return blockiert("Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht.");
+            if (!hatAuslosung(*r))
+                return wartet("Es liegt keine Auslosung vor.");
+            if (!auslosungPasst(t, *r))
+                return blockiert("Die Auslosung passt nicht zum Starterfeld.");
+        }
+        return h;
+    case Ablaufschritt::Wertung: {
+        if (!r)
+            return blockiert("Die Runde ist noch nicht angelegt.");
+        std::size_t ist = 0, soll = 0;
+        const char *was = "Zetteln";
+        zettelstand(t, *r, ist, soll, was);
+        if (soll > 0 && (istKreuzrunde(*r) || r->zettelstandBekannt || !r->erfassteZettel.empty()))
+            h.stand = vonText(ist, soll, was) + " erfasst";
+        if (istKreuzrunde(*r)) {
+            // Datei aus der Zeit vor dem geführten Ablauf: vorhandene Kreuze gelten als vollständig.
+            if (t.ablauf.zustand == Ablaufzustand::Unbestimmt && !r->zettelstandBekannt && r->erfassteZettel.empty()
+                && r->eingabeart == Eingabeart::Einzelkreuze && kreuzeLiegenVor(*r)) {
+                h.stand.clear();
+                return h;
+            }
+            if (r->startnummern.empty())
+                return blockiert("Die Runde hat keine Paare.");
+            if (soll == 0)
+                return blockiert("Der Runde sind keine Wertungsrichter zugeteilt.");
+            if (const std::string offen = kreuzrundeUnvollstaendig(t, *r); !offen.empty()) {
+                if (r->eingabeart == Eingabeart::Kreuzsumme || ist >= soll)
+                    return wartet(offen);
+                return wartet(vonText(ist, soll, was) + " erfasst – " + std::to_string(soll - ist)
+                              + (soll - ist == 1 ? " fehlt" : " fehlen") + " noch.");
+            }
+            return h;
+        }
+        const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
+        if (e.auswertbar)
+            return h;
+        if (!e.vollstaendig)
+            return wartet("Die Wertungen der Endrunde sind unvollständig.");
+        return blockiert(e.fehler.empty() ? std::string("Die Endrunde ist nicht auswertbar.") : e.fehler.front());
+    }
+    case Ablaufschritt::Qualifikation: {
+        if (!r || !istKreuzrunde(*r))
+            return blockiert("Keine Kreuzrunde.");
+        if (r->schnitt < 2)
+            return wartet("Die Paarzahl der nächsten Runde ist nicht gewählt.");
+        h.stand = std::to_string(r->schnitt) + " von " + std::to_string(r->startnummern.size())
+                  + " Paaren kommen weiter";
+        const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(v, t));
+        const Kreuzauswertung ka = werteKreuzrunde(t, ri, regelnDesTurniers(v, t));
+        const auto &mog = ka.ergebnis.moeglicheSchnitte;
+        if (std::find(mog.begin(), mog.end(), r->schnitt) == mog.end())
+            return blockiert(std::to_string(r->schnitt) + " Paare sind wegen Kreuzgleichheit nicht möglich.");
+        const int o = schnittoption(a, r->schnitt);
+        bool zulaessig = false;
+        for (const auto &opt : a.optionen)
+            if (opt.paare == r->schnitt && opt.zulaessigkeit != Zulaessigkeit::Unzulaessig)
+                zulaessig = true;
+        if (o < 0 || !zulaessig)
+            return blockiert("Diese Paarzahl ist nach dem Regelwerk nicht zulässig.");
+        // Regel-Engine Schritt 5: der Ablauf muss nach dieser Runde eine Phase vorsehen.
+        {
+            Schrittanfrage anfrage;
+            anfrage.runde = ri;
+            anfrage.paare = r->schnitt;
+            if (const Engineschritt s = naechsterSchritt(t, regelnDesTurniers(v, t), anfrage); s.art == Schrittart::Fehler)
+                return blockiert(s.fehler);
+        }
+        if (schnittBrauchtBegruendung(a, r->schnitt) && r->schnittBegruendung.empty())
+            return wartet("Die Entscheidung braucht eine Begründung für den Turnierbericht.");
+        return h;
+    }
+    case Ablaufschritt::Endrundenergebnis:
+        if (!r || istKreuzrunde(*r))
+            return blockiert("Keine Endrunde.");
+        if (!werteEndrundeImTurnier(t, *r).auswertbar)
+            return blockiert("Die Endrunde ist nicht auswertbar.");
+        return h;
+    case Ablaufschritt::Turnierende: {
+        if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
+            return blockiert("Das Turnier ist abgeschlossen.");
+        // B19: Fehlende Unterlagen sind normale Restarbeit (Wartet); nur Fehler wie
+        // im Wertungsgericht oder bei den Eingaben sperren (Blockiert).
+        const auto offen = offeneAbschlusspunkte(abschlusslageImTurnier(v, t, k.abschluss));
+        h.stand = offen.empty() ? std::string("Alle Punkte vor dem Abschluss erledigt")
+                                : std::to_string(offen.size()) + (offen.size() == 1 ? " Punkt" : " Punkte")
+                                      + " vor dem Abschluss offen";
+        if (offen.empty())
+            return h;
+        const auto fehler = std::count_if(offen.begin(), offen.end(), [](const Abschlusspunkt &p) { return p.fehler; });
+        if (fehler > 0)
+            return blockiert(h.stand + ", davon " + std::to_string(fehler) + " Fehler – erst korrigieren.");
+        return wartet(h.stand);
+    }
+    }
+    return h;
+}
+
+std::string weiterGesperrt(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
+    return weiterHindernis(v, t, k).text;
+}
+
+std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k,
+                                         const std::string &jetzt)
+{
+    std::vector<std::string> h;
+    const int ri = t.ablauf.runde;
+    const Runde *r = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? &t.runden[static_cast<size_t>(ri)] : nullptr;
+    switch (t.ablauf.schritt) {
+    case Ablaufschritt::Pruefung: {
+        if (const std::string m = rundenfolgeNichtUmgesetzt(regelnDesTurniers(v, t), t,
+                                                            static_cast<int>(nummernErsteRunde(t, false).size()));
+            !m.empty())
+            h.push_back(m);
+        {
+            const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, t, k);
+            Wertungsgerichtslage l = wertungsgerichtslage(v, t, k.sollWertungsrichter);
+            if (const Turnierform *f = k.wettbewerbsart ? k.wettbewerbsart->turnierform(t.turnierform) : nullptr)
+                l.zulaessig = f->wertungsrichterZulaessig;
+            // Zu wenige Wertungsrichter mit Genehmigungsmöglichkeit: das sagt schon der
+            // Blocker (weiterHindernis) bzw. der Genehmigungskasten, nicht noch einmal hier.
+            if (z.status == WrZahl::GenehmigungNoetig)
+                l.abweichungGenehmigt = true;
+            for (const auto &p : pruefeWertungsgericht(l))
+                if (!(p.zahl && t.wertungsrichterIds.size() < 3)) // steht schon als Blocker oben
+                    h.push_back((p.schwere == Pruefhinweis::Schwere::Fehler ? "Wertungsgericht: " : "") + p.text);
+            if (const std::string a = ajsWertungsrichterHinweis(regelnDesTurniers(v, t), t); !a.empty())
+                h.push_back(a);
+            if (z.status == WrZahl::GenehmigungNoetig && genehmigungWrZahlBestaetigt(t))
+                h.push_back("Abweichende Zahl der Wertungsrichter genehmigt (" + t.ablauf.genehmigungDurch + ").");
+        }
+        if (const Wettbewerbsart *w = k.wettbewerbsart) {
+            if (!t.startgruppe.empty() && !t.startklasse.empty() && !w->klasseZulaessig(t.startgruppe, t.startklasse))
+                h.push_back("Klasse " + t.startklasse + " ist in der Startgruppe " + t.startgruppe
+                            + " nach dem Regelwerk nicht vorgesehen.");
+            const auto soll = w->taenzeFuer(t.turnierart, t.startklasse);
+            if (!soll.empty() && soll != t.taenze)
+                h.push_back("Tänze weichen vom Regelwerk ab (" + t.startklasse + " " + t.turnierart + ": "
+                            + verbinde(soll, ", ") + ").");
+        }
+        if (!t.rollen.beisitzerIds.size())
+            h.push_back("Kein Beisitzer benannt.");
+        for (const std::string &x : sonderstartDoppelmeldungen(v, t))
+            h.push_back(x);
+        // Equality-Paare (TSO 2027 Anhang 8): Zulassung nur als Hinweis.
+        for (const std::string &x : zulassungshinweiseImTurnier(v, t))
+            h.push_back(x);
+        // Doppelstart (TSO F I 5.3): nur Auffälliges, als Hinweis.
+        for (const std::string &x : doppelstarthinweiseImTurnier(v, t))
+            h.push_back(x);
+        // Kombiniertes Turnier (TSO F I 6.1/6.2): Zulässigkeit, Genehmigung.
+        for (const std::string &x : kombinationshinweise(v, t))
+            h.push_back(x);
+        {
+            // Sternchenpaare (F I 4.2.4, 4.4.4, 6.5.4.7): Schwelle, Tabelle 4.2.4.5, Kreuzvorgabe.
+            for (const std::string &s : sternchenHinweise(t, regelnDesTurniers(v, t)))
+                h.push_back(s);
+        }
+        break;
+    }
+    case Ablaufschritt::Checkin: {
+        int offen = 0;
+        for (const Meldung &m : t.meldungen)
+            offen += startet(m) && m.anwesenheit == Anwesenheit::Offen;
+        for (const std::string &x : sonderstartDoppelmeldungen(v, t))
+            h.push_back(x);
+        for (const std::string &x : zulassungshinweiseImTurnier(v, t)) // Equality-Paare (Anhang 8)
+            h.push_back(x);
+        for (const std::string &x : doppelstarthinweiseImTurnier(v, t)) // Doppelstart (F I 5.3)
+            h.push_back(x);
+        if (offen)
+            h.push_back(std::to_string(offen) + (offen == 1 ? " Paar ist" : " Paare sind")
+                        + " noch nicht als anwesend vermerkt und gehen nicht in die erste Runde.");
+        // Sternchenpaare (DM/RLT, F I 4.2.4, 4.4.4): nicht in der ersten Runde;
+        // sie müssen erst vor dem Anlegen ihrer Zwischenrunde eingecheckt sein.
+        if (const auto sterne = sternchenpaare(t, regelnDesTurniers(v, t), true, true); t.runden.empty() && !sterne.empty()) {
+            std::vector<std::string> nr, offenNr;
+            for (int n : sterne) {
+                nr.push_back(std::to_string(n));
+                for (const Meldung &m : t.meldungen)
+                    if (m.startnummer == n && m.anwesenheit == Anwesenheit::Offen)
+                        offenNr.push_back(std::to_string(n));
+            }
+            h.push_back(std::to_string(sterne.size())
+                        + (sterne.size() == 1 ? " Sternchenpaar tanzt" : " Sternchenpaare tanzen")
+                        + " nicht in der Vorrunde und " + (sterne.size() == 1 ? "steigt" : "steigen")
+                        + " erst in der Zwischenrunde ein, für die sie gesetzt sind (Startnummern " + verbinde(nr, ", ")
+                        + "; TSO F I 4.2.4/4.4.4).");
+            const bool mitCheckin = std::any_of(t.meldungen.begin(), t.meldungen.end(),
+                                                [](const Meldung &m) { return m.anwesenheit == Anwesenheit::Anwesend; });
+            if (mitCheckin && !offenNr.empty())
+                h.push_back("Noch nicht eingecheckte Sternchenpaare (" + verbinde(offenNr, ", ")
+                            + ") vor dem Anlegen ihrer Zwischenrunde einchecken; sonst fehlen sie dort.");
+        }
+        // WDSF Open: bestätigte Freilose (Meldung::gesetztFuerRunde, z. B. aus dem Import)
+        // sichtbar machen – sie fehlen in der ersten Runde und steigen in der zweiten ein.
+        if (const Regelwerk &rw = regelnDesTurniers(v, t);
+            t.runden.empty() && rw.verband == "WDSF" && !rw.regeln.runden.wdsfOpen.empty() && istWdsfOpenPaarturnier(t)) {
+            const auto frei = wdsfGesetztePaare(t, false);
+            std::vector<std::string> nr;
+            for (int n : frei)
+                nr.push_back(std::to_string(n));
+            if (!frei.empty())
+                h.push_back(std::to_string(frei.size())
+                            + (frei.size() == 1 ? " Paar hat ein Freilos und steigt" : " Paare haben ein Freilos und steigen")
+                            + " erst in der zweiten Runde ein (Startnummern "
+                            + verbinde(nr, ", ") + ").");
+        }
+        if (!t.datum.empty() && !t.uhrzeit.empty()) {
+            const long long angesetzt = minutenAus(t.datum + "T" + t.uhrzeit);
+            const long long nun = minutenAus(jetzt);
+            if (angesetzt >= 0 && nun >= 0 && nun < angesetzt)
+                h.push_back("Der Beginn liegt vor der angesetzten Zeit (" + t.uhrzeit
+                            + " Uhr). Ein früherer Beginn ist Entscheidung des Turnierleiters; bitte vermerken.");
+        }
+        // WR-Check-in: nur Hinweis, nur wenn am Tag schon jemand eingecheckt ist.
+        if (const std::string w = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !w.empty())
+            h.push_back(w);
+        break;
+    }
+    case Ablaufschritt::Rundenermittlung: {
+        if (r) // WR-Check-in vor dem Start der Runde (nur Hinweis)
+            if (const std::string w = wrAnwesenheitsHinweis(v, t, effektiveWertungsrichter(t, *r)); !w.empty())
+                h.push_back(w);
+        if (ri > 0) {
+            const int m = minutenSeitRundenende(t, ri - 1, jetzt);
+            const Pausenvorgabe p = pausenvorgabe(t, ri - 1, regelnDesTurniers(v, t));
+            if (m >= 0 && m < p.minuten)
+                h.push_back("Seit dem Ende der vorigen Runde sind erst " + std::to_string(m) + " Minuten vergangen ("
+                            + (p.pflicht ? "Pause mindestens " : "empfohlene Pause ") + std::to_string(p.minuten)
+                            + " Minuten, " + tsoFundstelle(regelnDesTurniers(v, t), p.nachGeneralLook ? Fundstelle::GeneralLookPause : Fundstelle::PauseZwischenRunden) + ").");
+        }
+        if (r && istKreuzrunde(*r) && hatAuslosung(*r) && !auslosungPasst(t, *r))
+            h.push_back("Die gespeicherte Auslosung passt nicht mehr zum Starterfeld.");
+        break;
+    }
+    case Ablaufschritt::Wertung: {
+        if (!r)
+            break;
+        if (istKreuzrunde(*r)) {
+            if (r->eingabeart == Eingabeart::Einzelkreuze) {
+                auto l = pruefeKreuzzahl(effektiveKreuze(*r), r->zuQualifizieren);
+                const size_t n = l.size();
+                if (n > 4)
+                    l.resize(4);
+                for (auto &e : l)
+                    h.push_back("Kreuzzahl: " + e + " (wird wie abgegeben gewertet)");
+                if (n > 4)
+                    h.push_back("… und " + std::to_string(n - 4) + " weitere Abweichungen der Kreuzzahl.");
+            }
+        } else {
+            const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
+            h.insert(h.end(), e.hinweise.begin(), e.hinweise.end());
+        }
+        if (!r->ausfaelle.empty())
+            h.push_back(std::to_string(r->ausfaelle.size()) + " Ausfall/Ausfälle in dieser Runde vermerkt.");
+        // Schrittbegrenzung (TSO F I 10): Vermerke dieser Runde und Prüfung aller Vermerke.
+        if (!r->schrittvermerke.empty()) {
+            int dq = 0;
+            for (const Schrittvermerk &s : r->schrittvermerke)
+                dq += s.disqualifikation;
+            h.push_back("Schrittbegrenzung: " + std::to_string(r->schrittvermerke.size() - dq) + " Verwarnung(en), "
+                        + std::to_string(dq) + " Disqualifikation(en) in dieser Runde vermerkt.");
+        }
+        for (const auto &p : pruefeSchrittbegrenzung(t, regelnDesTurniers(v, t)))
+            h.push_back("Schrittbegrenzung: " + p.text);
+        break;
+    }
+    case Ablaufschritt::Qualifikation: {
+        if (!r || !istKreuzrunde(*r))
+            break;
+        const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(v, t));
+        const bool wdsfOpen = istWdsfOpenPaarturnier(t) && regelnDesTurniers(v, t).verband == "WDSF";
+        if (a.basis.platzgleichheitAmTeiler)
+            h.push_back(wdsfOpen ? "Platzgleichheit am Schnitt (WDSF E.8.1.2)."
+                                 : "Platzgleichheit am Teiler: mehr Paare als vorgesehen können weiterkommen (TSO F I 6.5.4.3).");
+        if (a.basis.stichrundePflicht)
+            h.push_back("Stichrunde wegen Gleichstand über einen Meisterschaftsplatz ist Pflicht ("
+                        + fundstelle(regelnDesTurniers(v, t), Fundstelle::StichrundePflicht) + ").");
+        if (a.vorschlag < 0)
+            h.push_back(wdsfOpen ? "Die Chairperson entscheidet über den Finalschnitt und vermerkt ihre Begründung."
+                                 : "Die TSO regelt diesen Fall nicht ausdrücklich: der Turnierleiter entscheidet mit Begründung.");
+        if (ri + 1 < static_cast<int>(t.runden.size()) && r->schnitt >= 2
+            && folgerundeWeichtAb(t, ri, r->schnitt, regelnDesTurniers(v, t)))
+            h.push_back("Die schon angelegte nächste Runde hat ein anderes Starterfeld und wird beim Weiter ersetzt.");
+        break;
+    }
+    case Ablaufschritt::Endrundenergebnis: {
+        if (!r || istKreuzrunde(*r))
+            break;
+        const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
+        if (!e.auswertbar)
+            break;
+        int ersten = 0;
+        for (const auto &p : e.ergebnis.plaetze)
+            ersten += p.platz < 2.0;
+        if (ersten > 1)
+            h.push_back(t.stichrunden.empty() || stichrundeIndex(t, Stichrundenzweck::PlatzEins) < 0
+                            ? "Platz 1 ist geteilt. " + gleichstandPlatzEinsHinweis(regelnDesTurniers(v, t))
+                            : "Platz 1 war geteilt; die Stichrunde ist angesetzt.");
+        for (const auto &p : e.ergebnis.plaetze)
+            if (p.geteilt && p.platz >= 2.0) {
+                h.push_back("Mindestens ein Platz ist nach allen Skating-Regeln geteilt.");
+                break;
+            }
+        break;
+    }
+    case Ablaufschritt::Turnierende:
+        break; // die offenen Punkte stehen in der Liste der Seite, nicht noch einmal als Hinweis
+    }
+    return h;
+}
+
+bool begrenzeSchritt(Turnier &t)
+{
+    const Turnierablauf vorher = t.ablauf;
+    auto &a = t.ablauf;
+    const int n = static_cast<int>(t.runden.size());
+    if (a.zustand == Ablaufzustand::Unbestimmt && n > 0 && a.schritt <= Ablaufschritt::Checkin) {
+        // Datei aus der Zeit vor dem geführten Ablauf: an der letzten Runde weitermachen.
+        a.runde = n - 1;
+        a.schritt = Ablaufschritt::Wertung;
+    }
+    if (a.schritt >= Ablaufschritt::Rundenermittlung) {
+        if (n == 0) {
+            a.schritt = Ablaufschritt::Checkin;
+            a.runde = -1;
+        } else {
+            a.runde = std::clamp(a.runde, 0, n - 1);
+            const bool kreuz = istKreuzrunde(t.runden[static_cast<size_t>(a.runde)]);
+            if (kreuz && a.schritt >= Ablaufschritt::Endrundenergebnis)
+                a.schritt = Ablaufschritt::Wertung;
+            if (!kreuz && a.schritt == Ablaufschritt::Qualifikation)
+                a.schritt = Ablaufschritt::Wertung;
+        }
+    } else if (a.runde >= n) {
+        a.runde = n - 1;
+    }
+    return a.schritt != vorher.schritt || a.runde != vorher.runde;
+}
+
+void schrittWeiter(Turnier &t)
+{
+    auto &a = t.ablauf;
+    const int n = static_cast<int>(t.runden.size());
+    const bool kreuz = a.runde >= 0 && a.runde < n && istKreuzrunde(t.runden[static_cast<size_t>(a.runde)]);
+    switch (a.schritt) {
+    case Ablaufschritt::Pruefung: a.schritt = Ablaufschritt::Checkin; break;
+    case Ablaufschritt::Checkin:
+        a.schritt = Ablaufschritt::Rundenermittlung;
+        a.runde = 0;
+        break;
+    case Ablaufschritt::Rundenermittlung: a.schritt = Ablaufschritt::Wertung; break;
+    case Ablaufschritt::Wertung:
+        a.schritt = kreuz ? Ablaufschritt::Qualifikation : Ablaufschritt::Endrundenergebnis;
+        break;
+    case Ablaufschritt::Qualifikation:
+        a.schritt = Ablaufschritt::Rundenermittlung;
+        a.runde = std::min(a.runde + 1, std::max(n - 1, 0));
+        break;
+    case Ablaufschritt::Endrundenergebnis: a.schritt = Ablaufschritt::Turnierende; break;
+    case Ablaufschritt::Turnierende: break;
+    }
+}
+
+void schrittZurueck(Turnier &t)
+{
+    auto &a = t.ablauf;
+    switch (a.schritt) {
+    case Ablaufschritt::Pruefung: break;
+    case Ablaufschritt::Checkin: a.schritt = Ablaufschritt::Pruefung; break;
+    case Ablaufschritt::Rundenermittlung:
+        if (a.runde <= 0) {
+            a.schritt = Ablaufschritt::Checkin;
+        } else {
+            a.runde -= 1;
+            a.schritt = Ablaufschritt::Qualifikation;
+        }
+        break;
+    case Ablaufschritt::Wertung: a.schritt = Ablaufschritt::Rundenermittlung; break;
+    case Ablaufschritt::Qualifikation: a.schritt = Ablaufschritt::Wertung; break;
+    case Ablaufschritt::Endrundenergebnis: a.schritt = Ablaufschritt::Wertung; break;
+    case Ablaufschritt::Turnierende: a.schritt = Ablaufschritt::Endrundenergebnis; break;
+    }
+}
+
+// --- Hilfen --------------------------------------------------------------------
+
+std::vector<int> nachrueckKandidaten(const Turnier &t, int ri)
+{
+    std::vector<int> k;
+    if (ri < 1 || ri >= static_cast<int>(t.runden.size()))
+        return k;
+    // WDSF HB 1.22: Bei einem Rückzug rückt niemand nach. Die TSO-Hilfe F5
+    // bleibt für DTV und für WDSF-Fälle ohne Rückzug verfügbar.
+    if (verbandDesTurniers(t) == Verband::WDSF) {
+        const Runde &vorher = t.runden[static_cast<std::size_t>(ri) - 1];
+        for (const Rundenausfall &a : vorher.ausfaelle)
+            if (a.art == Ausfallart::NichtAngetreten || a.art == Ausfallart::Aufgabe
+                || a.art == Ausfallart::Verletzung)
+                return k;
+    }
+    const auto aus = ausgeschiedenePaare(t, ri - 1);
+    const auto &feld = t.runden[static_cast<size_t>(ri)].startnummern;
+    const std::vector<int> dq = disqualifizierte(t); // Disqualifizierte rücken nie nach
+    int platz = -1;
+    for (const auto &p : aus) {
+        if (std::find(feld.begin(), feld.end(), p.startnummer) != feld.end()
+            || std::find(dq.begin(), dq.end(), p.startnummer) != dq.end())
+            continue;
+        if (platz < 0)
+            platz = p.platzVon;
+        if (p.platzVon != platz)
+            break;
+        k.push_back(p.startnummer);
+    }
+    return k;
+}
+
+void rueckeNach(Turnier &t, int ri, const std::vector<int> &nummern)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return;
+    Runde &r = t.runden[static_cast<size_t>(ri)];
+    std::vector<int> neu = r.startnummern;
+    for (int n : nummern)
+        if (std::find(neu.begin(), neu.end(), n) == neu.end())
+            neu.push_back(n);
+    std::sort(neu.begin(), neu.end());
+    // Wertungen und Kreuzsummen nach Startnummer umsortieren.
+    std::map<int, size_t> alt;
+    for (size_t i = 0; i < r.startnummern.size(); ++i)
+        alt[r.startnummern[i]] = i;
+    for (auto &tanz : r.wertungen) {
+        std::vector<std::vector<int>> zeilen(neu.size());
+        for (size_t i = 0; i < neu.size(); ++i) {
+            auto it = alt.find(neu[i]);
+            if (it != alt.end() && it->second < tanz.size())
+                zeilen[i] = tanz[it->second];
+        }
+        tanz = std::move(zeilen);
+    }
+    if (!r.kreuzsummen.empty()) {
+        std::vector<int> s(neu.size(), -1);
+        for (size_t i = 0; i < neu.size(); ++i) {
+            auto it = alt.find(neu[i]);
+            if (it != alt.end() && it->second < r.kreuzsummen.size())
+                s[i] = r.kreuzsummen[it->second];
+        }
+        r.kreuzsummen = std::move(s);
+    }
+    r.startnummern = std::move(neu);
+    gibPhaseFrei(r); // Starterfeld geändert: neu ableiten (Schritt 6)
+    normalisiere(t);
+}
+
+int minutenSeitRundenende(const Turnier &t, int ri, const std::string &jetzt)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return -1;
+    const long long ende = minutenAus(t.runden[static_cast<size_t>(ri)].beendet);
+    const long long nun = minutenAus(jetzt);
+    if (ende < 0 || nun < 0 || nun < ende)
+        return -1;
+    return static_cast<int>(nun - ende);
+}
+
+void setzeZettelErfasst(Runde &r, int wertungsrichterId, bool erfasst)
+{
+    auto &z = r.erfassteZettel;
+    const auto it = std::find(z.begin(), z.end(), wertungsrichterId);
+    if (erfasst && it == z.end())
+        z.push_back(wertungsrichterId);
+    else if (!erfasst && it != z.end())
+        z.erase(it);
+}
+
+} // namespace tz

@@ -1,0 +1,216 @@
+// Dialoge für die Ausgaben außerhalb des Drucks:
+// - „Ergebnisse als Webseiten exportieren“ (src/html, exportiereHtml): Webseiten
+//   und/oder Textdateien, eigenes Layout, Schalter für den automatischen
+//   Export nach jeder Runde (liveexport.h), Hochladen per SFTP/FTPES
+//   (src/upload, Reiter „Hochladen“ in exporthochladen.cpp);
+// - „ESV-Ergebnisdatei speichern“ / „ESV-Ausfallmeldung speichern“ (src/esv).
+//
+// Die ESV-Dialoge speichern nur eine Datei. Es gibt keinen Versand, keinen
+// Netzwerkcode und keine Zugangsdaten. Netz und Zugangsdaten gibt es nur im
+// Reiter „Hochladen“ des Webseiten-Exports; Kennwörter gehen dort nur in den
+// Geheimspeicher (upload/zugangsdaten.h), nie in die Einstellungen.
+//
+// Geöffnet werden die Dialoge über fuehreAus() (druckoptionen.h), damit der
+// Selbsttest sie ohne exec() bedienen kann. Rückfragen und Dateiwahl lassen
+// sich über exportErsatz() ersetzen.
+#pragma once
+
+#include "esv/esv.h"
+#include "html/htmlexport.h"
+#include "kern/modell.h"
+#include "upload/upload.h"
+
+#include <QDialog>
+#include <QList>
+#include <QString>
+#include <QThreadPool>
+
+#include <atomic>
+#include <functional>
+#include <memory>
+
+class QCheckBox;
+class QComboBox;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QListWidgetItem;
+class QPlainTextEdit;
+class QPushButton;
+class QSpinBox;
+class QGroupBox;
+class QTextBrowser;
+
+namespace tz {
+
+// Ersatz für Rückfragen und Dateiwahl (Selbsttest); leer = echte Dialoge.
+struct ExportErsatz {
+    std::function<bool(const QString &titel, const QString &text)> rueckfrage;
+    // Vorschlag (Ordner bzw. Dateipfad) → gewählter Pfad, leer = abgebrochen.
+    std::function<QString(const QString &vorschlag)> dateiwahl;
+};
+ExportErsatz &exportErsatz();
+
+class HtmlExportDialog : public QDialog {
+    Q_OBJECT
+public:
+    // turnierIndex >= 0: Umfang „dieses Turnier“ vorgewählt.
+    HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWidget *eltern = nullptr);
+    // Bricht ein laufendes Hochladen bzw. eine Verbindungsprüfung ab und wartet kurz.
+    ~HtmlExportDialog() override;
+
+    HtmlExportOptionen optionen() const;
+    QString zielordner() const;
+    void setzeZielordner(const QString &pfad);
+    // Führt den Export aus (mit Rückfrage bei fremdem, nicht leerem Ordner),
+    // zeigt Fehler/Hinweise im Dialog und merkt die Einstellungen.
+    // false: abgebrochen oder Fehler.
+    bool exportiere();
+    const HtmlExportErgebnis &ergebnis() const { return m_ergebnis; }
+
+    QComboBox *umfangWahl() const { return m_umfang; }
+    QComboBox *auswahl() const { return m_auswahl; }
+    QTextBrowser *bericht() const { return m_bericht; }
+    QCheckBox *formatHtml() const { return m_formatHtml; }
+    QCheckBox *formatText() const { return m_formatText; }
+    // „Nach jeder Runde automatisch exportieren“ (je Veranstaltung, dieser Rechner).
+    QCheckBox *liveSchalter() const { return m_live; }
+    // „Nach dem Export hochladen“ (Reiter „Hochladen“).
+    QGroupBox *hochladenSchalter() const { return m_hochladen; }
+    // Läuft gerade ein Hochladen oder eine Verbindungsprüfung im Hintergrund?
+    bool beschaeftigt() const { return m_beschaeftigt; }
+
+private:
+    void fuelleAuswahl();
+    void ladeEinstellungen();
+    void merkeEinstellungen() const;
+    void merkeJeVeranstaltung() const;
+    void zeigeLiveStand();
+    void waehleOrdner();
+    QWidget *baueVorlage();
+    // Reiter „Hochladen“ (exporthochladen.cpp)
+    QWidget *baueHochladen();
+    void ladeHochladen(bool jeVeranstaltung, bool an, const UploadZugang &z);
+    UploadZugang zugang() const;
+    void aktualisiereHochladen();
+    void zeigeHostschluessel();
+    void merkeKennwort();
+    void testeVerbindung();
+    void holeUndBestaetigeHostschluessel(const QString &alter, std::function<void()> danach);
+    void pruefeAnmeldung();
+    void starteHochladen(const QString &ordner);
+    void setzeBeschaeftigt(bool an, const QString &text);
+    // Arbeit im Hintergrund-Thread, Ergebnis zurück im Thread der Oberfläche.
+    template <class Arbeit, class Danach> void imHintergrund(Arbeit arbeit, Danach danach);
+
+    const Veranstaltung &m_v;
+    int m_turnier;
+    HtmlExportErgebnis m_ergebnis;
+    QLineEdit *m_ordner, *m_titel, *m_untertitel, *m_farbe;
+    QComboBox *m_umfang, *m_auswahl, *m_farbschema, *m_sprache;
+    QCheckBox *m_nurGeaenderte, *m_wertungen, *m_vereine, *m_nichtDurchgefuehrt, *m_ausgefalleneWeg;
+    QCheckBox *m_formatHtml, *m_formatText, *m_live;
+    QLabel *m_liveStand;
+    QGroupBox *m_vorlage;
+    QLineEdit *m_vorlageOrdner, *m_vorlageCss;
+    QPlainTextEdit *m_vorlageKopf, *m_vorlageFuss;
+    QCheckBox *m_stilErsetzen;
+    QTextBrowser *m_bericht;
+    QPushButton *m_exportieren, *m_ordnerOeffnen, *m_browser;
+
+    QGroupBox *m_hochladen = nullptr;
+    QComboBox *m_protokoll = nullptr;
+    QLineEdit *m_server = nullptr, *m_benutzer = nullptr, *m_kennwort = nullptr, *m_verzeichnis = nullptr,
+              *m_schluessel = nullptr;
+    QSpinBox *m_port = nullptr;
+    QCheckBox *m_anhaengen = nullptr, *m_kennwortMerken = nullptr;
+    QLabel *m_zielAnzeige = nullptr, *m_hostAnzeige = nullptr, *m_hochladenStand = nullptr;
+    QWidget *m_schluesselZeile = nullptr;
+    QPushButton *m_testen = nullptr, *m_hostVergessen = nullptr, *m_abbrechen = nullptr;
+    QThreadPool m_pool;              // ein Thread für Netzarbeit, nie im Thread der Oberfläche
+    std::atomic<bool> m_abbruch{false};
+    std::function<void()> m_abbrechenAktion; // bricht die laufende Netzarbeit ab
+    bool m_beschaeftigt = false;
+};
+
+class EsvDialog : public QDialog {
+    Q_OBJECT
+public:
+    enum class Art { Ergebnis, Ausfall };
+    // Wo ein Fehler zu beheben ist (Knopf „… bearbeiten …“ im Dialog).
+    enum class Korrektur { Keine, Wertungsrichter, Offizielle, Starter, Turnier };
+    EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget *eltern = nullptr);
+
+    // Mit true zeigt der Dialog Knöpfe wie „Wertungsrichter bearbeiten …“; ein
+    // Klick merkt das Ziel (korrektur()), sendet korrekturGewuenscht und schließt
+    // den Dialog. Ohne (Vorgabe) steht dort, wo korrigiert wird.
+    void setzeKorrekturMoeglich(bool an);
+    Korrektur korrektur() const { return m_korrektur; }
+    // Gruppen der Befundliste (Art des Befunds → betroffene Personen/Runden).
+    int gruppenAnzahl() const { return m_gruppen.size(); }
+    QComboBox *versionWahl() const { return m_version; }
+
+    void setzeVersion(esv::Version version);
+    esv::Version version() const;
+    const QList<esv::Befund> &befunde() const { return m_befunde; }
+    bool hatFehler() const;
+    // „Trotzdem speichern“ (nur bei Fehlern sichtbar).
+    void setzeTrotzdem(bool an);
+    // Erzeugt die Datei und schreibt ihre Bytes unverändert. Leerer Pfad:
+    // Dateiwahl (bzw. Ersatz). false: abgebrochen, gesperrt oder Schreibfehler.
+    bool speichere(const QString &pfad = {});
+    QString gespeichert() const { return m_gespeichert; }
+    QString pruefsumme() const { return m_pruefsumme; }
+    QString dateiname() const;
+
+    QListWidget *befundListe() const { return m_liste; }
+    // Warnung bei eigener/abgeleiteter Fassung (leer = mitgelieferte DTV-Fassung).
+    QString regelwerkWarnung() const { return m_regelwerkWarnung; }
+
+signals:
+    void korrekturGewuenscht(tz::EsvDialog::Korrektur ziel);
+
+private:
+    struct Gruppe {
+        esv::Schwere schwere = esv::Schwere::Hinweis;
+        QString titel;          // Kopfzeile (bei einem Eintrag: der Befundtext)
+        QString erlaeuterung;   // voller Befundtext der Art (Tooltip)
+        QStringList eintraege;  // betroffene Personen/Runden; leer = Einzelbefund
+        Korrektur ziel = Korrektur::Keine;
+    };
+    void pruefe();
+    void aktualisiereKnopf();
+    void gruppiere();
+    void zeigeGruppen();
+    void klappe(QListWidgetItem *kopf);
+    void korrigiere(Korrektur ziel);
+
+    const Veranstaltung &m_v;
+    int m_turnier;
+    Art m_art;
+    QList<Gruppe> m_gruppen;
+    Korrektur m_korrektur = Korrektur::Keine;
+    bool m_korrekturMoeglich = false;
+    QList<QPushButton *> m_korrekturKnoepfe; // Index = Korrektur - 1
+    QLabel *m_korrekturHinweis;
+    QWidget *m_erweitert;
+    QList<esv::Befund> m_befunde;
+    QString m_gespeichert, m_pruefsumme, m_regelwerkWarnung;
+    QComboBox *m_version;
+    QListWidget *m_liste;
+    QCheckBox *m_trotzdem;
+    QPushButton *m_speichern;
+    QLabel *m_status, *m_zaehlung;
+    QLineEdit *m_summe;
+    QPushButton *m_kopieren;
+};
+
+// Öffnen (modal über fuehreAus()).
+void zeigeHtmlExport(const Veranstaltung &v, int turnierIndex, QWidget *eltern);
+// `korrigieren`: wird nach dem Schließen mit dem gewählten Ziel aufgerufen
+// (z. B. Hauptfenster::zeigeSeite); leer = keine Korrekturknöpfe im Dialog.
+// Rückgabe: true, wenn eine Datei gespeichert wurde.
+bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art, QWidget *eltern,
+                   std::function<void(EsvDialog::Korrektur)> korrigieren = {});
+
+} // namespace tz

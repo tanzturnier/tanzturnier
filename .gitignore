@@ -1,0 +1,9 @@
+build/
+build-*/
+.DS_Store
+CMakeUserPresets.json
+# Fremde Turnierdateien und Installer-Inhalte gehören nicht ins Repository
+fremd/
+docs/analyse/
+docs/funktionsinventar.md
+docs/vorbild-beobachtungen.md

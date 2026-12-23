@@ -1,0 +1,628 @@
+#include "stammdaten.h"
+
+#include "kern/verfahren.h"
+#include "kern/engine.h"
+
+#include <algorithm>
+#include <map>
+
+namespace tz {
+
+namespace {
+
+template <typename T>
+T *findeId(std::vector<T> &liste, int id)
+{
+    for (auto &e : liste)
+        if (e.id == id)
+            return &e;
+    return nullptr;
+}
+
+template <typename T>
+const T *findeId(const std::vector<T> &liste, int id)
+{
+    for (const auto &e : liste)
+        if (e.id == id)
+            return &e;
+    return nullptr;
+}
+
+std::string personText(const Person &p)
+{
+    if (p.vorname.empty())
+        return p.nachname;
+    if (p.nachname.empty())
+        return p.vorname;
+    return p.vorname + ' ' + p.nachname;
+}
+
+void ersetzeInRunden(Turnier &t, int alt, int neu)
+{
+    if (alt == neu)
+        return;
+    for (Runde &r : t.runden) {
+        std::replace(r.startnummern.begin(), r.startnummern.end(), alt, neu);
+        // Die gespeicherte Auslosung trägt dieselben Nummern.
+        for (auto &tanz : r.auslosung.gruppen)
+            for (auto &gruppe : tanz)
+                std::replace(gruppe.begin(), gruppe.end(), alt, neu);
+        for (auto &a : r.ausfaelle)
+            a.startnummer = a.startnummer == alt ? neu : a.startnummer;
+        for (auto &l : r.lifts)
+            l.startnummer = l.startnummer == alt ? neu : l.startnummer;
+    }
+    for (Stichrunde &s : t.stichrunden)
+        std::replace(s.startnummern.begin(), s.startnummern.end(), alt, neu);
+}
+
+// Ordnet die Einträge einer Achse nach `neu` um; `alt` ist die bisherige
+// Reihenfolge der Schlüssel. Unbekannte neue Schlüssel werden leer.
+template <typename Schluessel, typename Wert>
+std::vector<Wert> umordnen(std::vector<Wert> &werte, const std::vector<Schluessel> &alt,
+                           const std::vector<Schluessel> &neu)
+{
+    std::vector<Wert> ergebnis(neu.size());
+    for (size_t i = 0; i < neu.size(); ++i) {
+        const auto it = std::find(alt.begin(), alt.end(), neu[i]);
+        const auto ai = static_cast<size_t>(it - alt.begin());
+        if (it != alt.end() && ai < werte.size())
+            ergebnis[i] = std::move(werte[ai]);
+    }
+    return ergebnis;
+}
+
+} // namespace
+
+Starter *findeStarter(Veranstaltung &v, int id) { return findeId(v.starter, id); }
+const Starter *findeStarter(const Veranstaltung &v, int id) { return findeId(v.starter, id); }
+Wertungsrichter *findeWertungsrichter(Veranstaltung &v, int id) { return findeId(v.wertungsrichter, id); }
+const Wertungsrichter *findeWertungsrichter(const Veranstaltung &v, int id)
+{
+    return findeId(v.wertungsrichter, id);
+}
+const Funktionaer *findeFunktionaer(const Veranstaltung &v, int id) { return findeId(v.funktionaere, id); }
+const Flaeche *findeFlaeche(const Veranstaltung &v, int id) { return findeId(v.flaechen, id); }
+
+Meldung *findeMeldung(Turnier &t, int startnummer)
+{
+    for (auto &m : t.meldungen)
+        if (m.startnummer == startnummer)
+            return &m;
+    return nullptr;
+}
+const Meldung *findeMeldung(const Turnier &t, int startnummer)
+{
+    return findeMeldung(const_cast<Turnier &>(t), startnummer);
+}
+Meldung *meldungVon(Turnier &t, int starterId)
+{
+    for (auto &m : t.meldungen)
+        if (m.starterId == starterId)
+            return &m;
+    return nullptr;
+}
+const Meldung *meldungVon(const Turnier &t, int starterId)
+{
+    return meldungVon(const_cast<Turnier &>(t), starterId);
+}
+
+const Starter *starterMitNummer(const Veranstaltung &v, const Turnier &t, int startnummer)
+{
+    const Meldung *m = findeMeldung(t, startnummer);
+    return m ? findeStarter(v, m->starterId) : nullptr;
+}
+
+const std::vector<std::string> &effektiveTaenze(const Turnier &t, const Runde &r)
+{
+    return r.taenze.empty() ? t.taenze : r.taenze;
+}
+
+const std::vector<int> &effektiveWertungsrichter(const Turnier &t, const Runde &r)
+{
+    return r.wertungsrichterIds.empty() ? t.wertungsrichterIds : r.wertungsrichterIds;
+}
+
+std::string anzeigename(const Starter &s)
+{
+    if (s.art == StarterArt::Team && !s.teamname.empty())
+        return s.teamname;
+    const std::string a = personText(s.partner);
+    const std::string b = s.art == StarterArt::Einzel ? std::string() : personText(s.partnerin);
+    if (b.empty())
+        return a;
+    if (a.empty())
+        return b;
+    return a + " / " + b;
+}
+
+bool startet(const Meldung &m)
+{
+    return m.status != Meldestatus::Abgemeldet && m.anwesenheit != Anwesenheit::FehltEntschuldigt
+           && m.anwesenheit != Anwesenheit::FehltUnentschuldigt;
+}
+
+// --- Startnummern -----------------------------------------------------------
+
+bool startnummerFrei(const Veranstaltung &v, const Turnier &t, int nummer, int starterId)
+{
+    if (nummer <= 0)
+        return false;
+    for (const Meldung &m : t.meldungen)
+        if (m.startnummer == nummer && m.starterId != starterId)
+            return false;
+    if (v.startnummernModus == StartnummernModus::JeTurnier)
+        return true;
+    for (const Turnier &x : v.turniere)
+        for (const Meldung &m : x.meldungen)
+            if (m.startnummer == nummer && m.starterId != starterId)
+                return false;
+    for (const Starter &s : v.starter)
+        if (s.globaleNummer == nummer && s.id != starterId)
+            return false;
+    return true;
+}
+
+int naechsteStartnummer(const Veranstaltung &v, const Turnier &t, int starterId)
+{
+    if (const Meldung *m = meldungVon(t, starterId); m && m->startnummer > 0)
+        return m->startnummer;
+    int hoechste = 0;
+    if (v.startnummernModus == StartnummernModus::JeTurnier) {
+        for (const Meldung &m : t.meldungen)
+            hoechste = std::max(hoechste, m.startnummer);
+        return hoechste + 1;
+    }
+    if (const Starter *s = findeStarter(v, starterId);
+        s && s->globaleNummer > 0 && startnummerFrei(v, t, s->globaleNummer, starterId))
+        return s->globaleNummer;
+    for (const Turnier &x : v.turniere)
+        for (const Meldung &m : x.meldungen) {
+            if (m.starterId == starterId && m.startnummer > 0 && startnummerFrei(v, t, m.startnummer, starterId))
+                return m.startnummer;
+            hoechste = std::max(hoechste, m.startnummer);
+        }
+    for (const Starter &s : v.starter)
+        hoechste = std::max(hoechste, s.globaleNummer);
+    return hoechste + 1;
+}
+
+Meldung &melde(Veranstaltung &v, Turnier &t, int starterId)
+{
+    if (Meldung *m = meldungVon(t, starterId))
+        return *m;
+    Meldung m;
+    m.starterId = starterId;
+    m.startnummer = naechsteStartnummer(v, t, starterId);
+    if (v.startnummernModus == StartnummernModus::Einheitlich)
+        if (Starter *s = findeStarter(v, starterId); s && s->globaleNummer == 0)
+            s->globaleNummer = m.startnummer;
+    t.meldungen.push_back(m);
+    return t.meldungen.back();
+}
+
+bool setzeStartnummer(Veranstaltung &v, Turnier &t, int starterId, int nummer)
+{
+    if (!startnummerFrei(v, t, nummer, starterId))
+        return false;
+    if (v.startnummernModus == StartnummernModus::JeTurnier) {
+        if (Meldung *m = meldungVon(t, starterId)) {
+            ersetzeInRunden(t, m->startnummer, nummer);
+            m->startnummer = nummer;
+        }
+        return true;
+    }
+    for (Turnier &x : v.turniere)
+        if (Meldung *m = meldungVon(x, starterId)) {
+            ersetzeInRunden(x, m->startnummer, nummer);
+            m->startnummer = nummer;
+        }
+    if (Starter *s = findeStarter(v, starterId))
+        s->globaleNummer = nummer;
+    return true;
+}
+
+void entferneMeldung(Turnier &t, int starterId)
+{
+    const auto it = std::find_if(t.meldungen.begin(), t.meldungen.end(),
+                                 [&](const Meldung &m) { return m.starterId == starterId; });
+    if (it == t.meldungen.end())
+        return;
+    const int nummer = it->startnummer;
+    t.meldungen.erase(it);
+    for (Runde &r : t.runden) {
+        const auto p = std::find(r.startnummern.begin(), r.startnummern.end(), nummer);
+        if (p == r.startnummern.end())
+            continue;
+        const auto i = p - r.startnummern.begin();
+        r.startnummern.erase(p);
+        gibPhaseFrei(r); // Starterfeld geändert: neu ableiten (Regel-Engine Schritt 6)
+        for (auto &tanz : r.wertungen)
+            if (i < static_cast<std::ptrdiff_t>(tanz.size()))
+                tanz.erase(tanz.begin() + i);
+        if (i < static_cast<std::ptrdiff_t>(r.kreuzsummen.size()))
+            r.kreuzsummen.erase(r.kreuzsummen.begin() + i);
+        std::erase_if(r.ausfaelle, [&](const Rundenausfall &a) { return a.startnummer == nummer; });
+        std::erase_if(r.lifts, [&](const Liftwertung &l) { return l.startnummer == nummer; });
+    }
+}
+
+bool einheitlichMoeglich(const Veranstaltung &v)
+{
+    std::map<int, int> nummerVon; // starterId → Nummer
+    std::map<int, int> starterMit; // Nummer → starterId
+    auto pruefe = [&](int starterId, int nummer) {
+        if (nummer <= 0)
+            return true;
+        const auto [a, neuA] = nummerVon.emplace(starterId, nummer);
+        const auto [b, neuB] = starterMit.emplace(nummer, starterId);
+        return a->second == nummer && b->second == starterId;
+    };
+    for (const Starter &s : v.starter)
+        if (!pruefe(s.id, s.globaleNummer))
+            return false;
+    for (const Turnier &t : v.turniere)
+        for (const Meldung &m : t.meldungen)
+            if (!pruefe(m.starterId, m.startnummer))
+                return false;
+    return true;
+}
+
+void entferneStarter(Veranstaltung &v, int id)
+{
+    for (Turnier &t : v.turniere)
+        entferneMeldung(t, id);
+    v.starter.erase(std::remove_if(v.starter.begin(), v.starter.end(), [id](const Starter &s) { return s.id == id; }),
+                    v.starter.end());
+}
+
+void entferneFunktionaer(Veranstaltung &v, int id)
+{
+    for (Turnier &t : v.turniere) {
+        Rollen &r = t.rollen;
+        for (int *rolle : {&r.turnierleiterId, &r.protokollId, &r.chairmanId})
+            if (*rolle == id)
+                *rolle = 0;
+        r.beisitzerIds.erase(std::remove(r.beisitzerIds.begin(), r.beisitzerIds.end(), id), r.beisitzerIds.end());
+    }
+    v.funktionaere.erase(std::remove_if(v.funktionaere.begin(), v.funktionaere.end(),
+                                        [id](const Funktionaer &f) { return f.id == id; }),
+                         v.funktionaere.end());
+}
+
+void entferneFlaeche(Veranstaltung &v, int id)
+{
+    for (Turnier &t : v.turniere)
+        if (t.flaecheId == id)
+            t.flaecheId = 0;
+    v.flaechen.erase(std::remove_if(v.flaechen.begin(), v.flaechen.end(), [id](const Flaeche &f) { return f.id == id; }),
+                     v.flaechen.end());
+}
+
+int turniereAufFlaeche(const Veranstaltung &v, int flaecheId)
+{
+    return static_cast<int>(std::count_if(v.turniere.begin(), v.turniere.end(),
+                                          [flaecheId](const Turnier &t) { return t.flaecheId == flaecheId; }));
+}
+
+// --- Turniere ---------------------------------------------------------------
+
+int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen)
+{
+    if (index < 0 || index >= static_cast<int>(v.turniere.size()))
+        return -1;
+    Turnier kopie = v.turniere[static_cast<size_t>(index)];
+    kopie.id = naechsteId(v.turniere);
+    if (!kopie.titel.empty())
+        kopie.titel += " (Kopie)";
+    kopie.runden.clear();
+    if (mitMeldungen) {
+        for (Meldung &m : kopie.meldungen) {
+            m.anwesenheit = Anwesenheit::Offen;
+            m.gesetztFuerRunde = 0;
+        }
+    } else {
+        kopie.meldungen.clear();
+    }
+    v.turniere.insert(v.turniere.begin() + index + 1, std::move(kopie));
+    return index + 1;
+}
+
+int verschiebeTurnier(Veranstaltung &v, int index, int schritte)
+{
+    const int n = static_cast<int>(v.turniere.size());
+    if (index < 0 || index >= n)
+        return index;
+    const int ziel = std::clamp(index + schritte, 0, n - 1);
+    if (ziel == index)
+        return index;
+    Turnier t = std::move(v.turniere[static_cast<size_t>(index)]);
+    v.turniere.erase(v.turniere.begin() + index);
+    v.turniere.insert(v.turniere.begin() + ziel, std::move(t));
+    return ziel;
+}
+
+void sortiereTurniereNachBeginn(Veranstaltung &v)
+{
+    std::stable_sort(v.turniere.begin(), v.turniere.end(), [](const Turnier &a, const Turnier &b) {
+        if (a.datum.empty() != b.datum.empty())
+            return b.datum.empty(); // ohne Datum ans Ende
+        if (a.datum != b.datum)
+            return a.datum < b.datum;
+        if (a.uhrzeit.empty() != b.uhrzeit.empty())
+            return b.uhrzeit.empty();
+        return a.uhrzeit < b.uhrzeit;
+    });
+}
+
+void entferneTurnier(Veranstaltung &v, int index)
+{
+    if (index >= 0 && index < static_cast<int>(v.turniere.size()))
+        v.turniere.erase(v.turniere.begin() + index);
+}
+
+const char *zustandText(Turnierzustand z)
+{
+    switch (z) {
+    case Turnierzustand::Laeuft: return "läuft";
+    case Turnierzustand::Abgeschlossen: return "abgeschlossen";
+    case Turnierzustand::Ausgefallen: return "ausgefallen";
+    case Turnierzustand::NichtBegonnen: break;
+    }
+    return "noch nicht begonnen";
+}
+
+Turnierstand turnierstand(const Turnier &t)
+{
+    Turnierstand st;
+    // Gesetzter Zustand des geführten Ablaufs geht vor; „läuft“ wird mit dem
+    // Kurzstand der Runden beschrieben.
+    switch (t.ablauf.zustand) {
+    case Ablaufzustand::Ausgefallen: st.zustand = Turnierzustand::Ausgefallen; return st;
+    case Ablaufzustand::Abgeschlossen: st.zustand = Turnierzustand::Abgeschlossen; return st;
+    case Ablaufzustand::Laeuft:
+        if (t.runden.empty()) {
+            st.zustand = Turnierzustand::Laeuft;
+            int gemeldet = 0, anwesend = 0;
+            for (const Meldung &m : t.meldungen) {
+                if (m.status == Meldestatus::Abgemeldet)
+                    continue;
+                ++gemeldet;
+                anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
+            }
+            st.kurz = std::to_string(anwesend) + " von " + std::to_string(gemeldet) + " anw.";
+            return st;
+        }
+        break;
+    case Ablaufzustand::NichtBegonnen:
+    case Ablaufzustand::Unbestimmt: break;
+    }
+    if (t.runden.empty()) {
+        int gemeldet = 0, anwesend = 0;
+        for (const Meldung &m : t.meldungen) {
+            if (m.status == Meldestatus::Abgemeldet)
+                continue;
+            ++gemeldet;
+            anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
+        }
+        if (anwesend > 0)
+            st.kurz = std::to_string(anwesend) + " von " + std::to_string(gemeldet) + " anw.";
+        return st;
+    }
+    const Runde &r = t.runden.back();
+    if (istPlatzierungsrunde(r) && !r.startnummern.empty() && !r.wertungen.empty()) {
+        bool vollstaendig = true;
+        for (const auto &tanz : r.wertungen)
+            for (const auto &zeile : tanz) {
+                vollstaendig = vollstaendig && !zeile.empty();
+                for (int w : zeile)
+                    vollstaendig = vollstaendig && w != 0;
+            }
+        if (vollstaendig && t.ablauf.zustand != Ablaufzustand::Laeuft) {
+            st.zustand = Turnierzustand::Abgeschlossen;
+            return st;
+        }
+    }
+    st.zustand = Turnierzustand::Laeuft;
+    std::string name;
+    switch (r.art) {
+    case Rundenart::Vorrunde: name = "VR"; break;
+    case Rundenart::Endrunde: name = "ER"; break;
+    case Rundenart::Zwischenrunde: {
+        const auto n = std::count_if(t.runden.begin(), t.runden.end(),
+                                     [](const Runde &x) { return x.art == Rundenart::Zwischenrunde; });
+        name = std::to_string(n) + ". ZwR";
+        break;
+    }
+    }
+    st.kurz = name + ": " + std::to_string(r.startnummern.size());
+    return st;
+}
+
+std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Veranstaltung &v)
+{
+    auto turnierDatum = [&v](const Turnier &t) {
+        if (!t.datum.empty())
+            return t.datum;
+        const std::string titel = t.titel;
+        const size_t p1 = titel.find('.');
+        const size_t p2 = p1 == std::string::npos ? std::string::npos : titel.find('.', p1 + 1);
+        if (p1 == std::string::npos || p2 == std::string::npos || v.datumVon.size() < 4)
+            return std::string();
+        const std::string tag = titel.substr(0, p1);
+        const std::string monat = titel.substr(p1 + 1, p2 - p1 - 1);
+        if (tag.empty() || monat.empty())
+            return std::string();
+        return v.datumVon.substr(0, 4) + '-' + (monat.size() == 1 ? "0" + monat : monat) + '-'
+               + (tag.size() == 1 ? "0" + tag : tag);
+    };
+    std::vector<int> folge(v.turniere.size());
+    for (size_t i = 0; i < folge.size(); ++i)
+        folge[i] = static_cast<int>(i);
+    std::stable_sort(folge.begin(), folge.end(), [&](int a, int b) {
+        const Turnier &x = v.turniere[static_cast<size_t>(a)];
+        const Turnier &y = v.turniere[static_cast<size_t>(b)];
+        const std::string datumX = turnierDatum(x);
+        const std::string datumY = turnierDatum(y);
+        if (datumX.empty() != datumY.empty())
+            return datumY.empty();
+        if (datumX != datumY)
+            return datumX < datumY;
+        if (x.uhrzeit.empty() || y.uhrzeit.empty())
+            return false; // ohne Uhrzeit: Position entscheidet
+        return x.uhrzeit < y.uhrzeit;
+    });
+    std::vector<std::pair<std::string, std::vector<int>>> tage;
+    for (int i : folge) {
+        const std::string d = turnierDatum(v.turniere[static_cast<size_t>(i)]);
+        if (tage.empty() || tage.back().first != d)
+            tage.push_back({d, {}});
+        tage.back().second.push_back(i);
+    }
+    return tage;
+}
+
+// --- Panels -----------------------------------------------------------------
+
+Panel *findePanel(Veranstaltung &v, int id) { return findeId(v.panels, id); }
+const Panel *findePanel(const Veranstaltung &v, int id) { return findeId(v.panels, id); }
+
+void entfernePanel(Veranstaltung &v, int id)
+{
+    v.panels.erase(std::remove_if(v.panels.begin(), v.panels.end(), [id](const Panel &p) { return p.id == id; }),
+                   v.panels.end());
+}
+
+bool wendePanelAn(const Veranstaltung &v, Turnier &t, int panelId)
+{
+    const Panel *p = findePanel(v, panelId);
+    if (!p)
+        return false;
+    std::vector<int> neu;
+    for (const Wertungsrichter &w : v.wertungsrichter)
+        if (std::find(p->wertungsrichterIds.begin(), p->wertungsrichterIds.end(), w.id) != p->wertungsrichterIds.end())
+            neu.push_back(w.id);
+    setzeWertungsrichter(t, neu);
+    return true;
+}
+
+// --- Wertungsrichter --------------------------------------------------------
+
+std::string wrKennung(int index)
+{
+    std::string k;
+    for (int i = index + 1; i > 0; i = (i - 1) / 26)
+        k.insert(k.begin(), static_cast<char>('A' + (i - 1) % 26));
+    return k;
+}
+
+void vergebeKennungen(Veranstaltung &v)
+{
+    for (size_t i = 0; i < v.wertungsrichter.size(); ++i)
+        v.wertungsrichter[i].kennung = wrKennung(static_cast<int>(i));
+}
+
+void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
+{
+    for (Runde &r : t.runden)
+        if (r.taenze.empty())
+            r.wertungen = umordnen(r.wertungen, t.taenze, neu);
+    t.taenze = neu;
+    normalisiere(t);
+}
+
+void setzeWertungsrichter(Turnier &t, const std::vector<int> &neu)
+{
+    for (Runde &r : t.runden) {
+        if (!r.wertungsrichterIds.empty())
+            continue;
+        for (auto &tanz : r.wertungen)
+            for (auto &zeile : tanz)
+                zeile = umordnen(zeile, t.wertungsrichterIds, neu);
+    }
+    t.wertungsrichterIds = neu;
+    normalisiere(t);
+}
+
+void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren)
+{
+    if (vonTurnier < 0 || vonTurnier >= static_cast<int>(v.turniere.size()))
+        return;
+    const std::vector<int> ids = v.turniere[static_cast<size_t>(vonTurnier)].wertungsrichterIds;
+    for (int i : nachTurnieren)
+        if (i >= 0 && i < static_cast<int>(v.turniere.size()) && i != vonTurnier)
+            setzeWertungsrichter(v.turniere[static_cast<size_t>(i)], ids);
+}
+
+void entferneWertungsrichter(Veranstaltung &v, int id)
+{
+    auto ohne = [id](std::vector<int> ids) {
+        ids.erase(std::remove(ids.begin(), ids.end(), id), ids.end());
+        return ids;
+    };
+    for (Turnier &t : v.turniere) {
+        for (Runde &r : t.runden) {
+            if (r.wertungsrichterIds.empty())
+                continue;
+            const auto neu = ohne(r.wertungsrichterIds);
+            for (auto &tanz : r.wertungen)
+                for (auto &zeile : tanz)
+                    zeile = umordnen(zeile, r.wertungsrichterIds, neu);
+            r.wertungsrichterIds = neu;
+        }
+        setzeWertungsrichter(t, ohne(t.wertungsrichterIds));
+    }
+    for (Panel &p : v.panels)
+        p.wertungsrichterIds = ohne(p.wertungsrichterIds);
+    v.wertungsrichter.erase(std::remove_if(v.wertungsrichter.begin(), v.wertungsrichter.end(),
+                                           [id](const Wertungsrichter &w) { return w.id == id; }),
+                            v.wertungsrichter.end());
+}
+
+void normalisiere(Turnier &t)
+{
+    for (Runde &r : t.runden) {
+        const size_t nt = effektiveTaenze(t, r).size();
+        const size_t nw = effektiveWertungsrichter(t, r).size();
+        r.wertungen.resize(nt);
+        for (auto &tanz : r.wertungen) {
+            tanz.resize(r.startnummern.size());
+            for (auto &zeile : tanz)
+                zeile.resize(nw, 0);
+        }
+        if (r.eingabeart == Eingabeart::Kreuzsumme || !r.kreuzsummen.empty())
+            r.kreuzsummen.resize(r.startnummern.size(), -1);
+    }
+}
+
+void normalisiere(Veranstaltung &v)
+{
+    for (Turnier &t : v.turniere)
+        normalisiere(t);
+}
+
+bool ohneWertungen(const Runde &r)
+{
+    if (!r.ajs.wertungen.empty()) // absolute Wertung (additiv 2026-12-20)
+        return false;
+    for (const auto &tanz : r.wertungen)
+        for (const auto &zeile : tanz)
+            for (int w : zeile)
+                if (w != 0)
+                    return false;
+    return true;
+}
+
+int erfassteWertungen(const Runde &r)
+{
+    int n = static_cast<int>(r.ajs.wertungen.size());
+    for (const auto &tanz : r.wertungen)
+        for (const auto &zeile : tanz)
+            for (int w : zeile)
+                n += w != 0;
+    for (int k : r.kreuzsummen)
+        n += k >= 0;
+    return n;
+}
+
+} // namespace tz

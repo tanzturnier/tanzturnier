@@ -1,0 +1,267 @@
+#include "kern/beschluss.h"
+
+#include "kern/ablauf.h"
+#include "kern/aufstieg.h"
+#include "kern/auswertung.h"
+#include "kern/fundstellen.h"
+#include "kern/verfahren.h"
+
+#include <algorithm>
+#include <cctype>
+
+namespace tz {
+
+namespace {
+
+std::string gross(const std::string &s)
+{
+    std::string r;
+    for (unsigned char c : s)
+        if (!std::isspace(c))
+            r += static_cast<char>(std::toupper(c));
+    return r;
+}
+
+enum class Form { Andere, LM, DC };
+
+Form form(const std::string &turnierform)
+{
+    const std::string f = gross(turnierform);
+    if (f == "LM" || f == "LANDESMEISTERSCHAFT")
+        return Form::LM;
+    if (f == "DC" || f == "DEUTSCHLAND-CUP" || f == "DEUTSCHLANDCUP")
+        return Form::DC;
+    return Form::Andere;
+}
+
+// Wettbewerbsart wie im ESV-Schlüssel (esv/zuordnung.cpp): leer/Einzel/Paar;
+// Solo, SoloMaennlich, SoloWeiblich; Duo (auch „Synchro Duo“).
+enum class Art { Andere, Paar, Solo };
+
+Art art(const std::string &wettbewerbsart)
+{
+    std::string a;
+    for (char c : gross(wettbewerbsart))
+        if (c != '.' && c != '-')
+            a += c;
+    if (a.empty() || a == "EINZEL" || a == "PAAR")
+        return Art::Paar;
+    if (a.rfind("SOLO", 0) == 0 || a == "DUO" || a == "SYNCHRODUO")
+        return Art::Solo;
+    return Art::Andere;
+}
+
+// "A", "a", "A-Klasse" → 'A'; sonst 0.
+char klasse(const std::string &startklasse)
+{
+    const std::string k = gross(startklasse);
+    if (k.empty() || !std::isalpha(static_cast<unsigned char>(k[0])))
+        return 0;
+    const std::string rest = k.substr(1);
+    if (rest.empty() || rest == "-KLASSE" || rest == "KLASSE")
+        return k[0];
+    return 0;
+}
+
+Meldung *meldungMitNummer(Turnier &t, int nr)
+{
+    for (Meldung &m : t.meldungen)
+        if (m.startnummer == nr && m.status != Meldestatus::Abgemeldet)
+            return &m;
+    return nullptr;
+}
+
+const Meldung *meldungMitNummer(const Turnier &t, int nr)
+{
+    return meldungMitNummer(const_cast<Turnier &>(t), nr);
+}
+
+// Index der Endrunde, wenn sie die letzte Runde ist und ausgewertet werden kann; sonst -1.
+int auswertbareEndrunde(const Turnier &t)
+{
+    if (!platzierungAusgewertet(t))
+        return -1;
+    return static_cast<int>(t.runden.size()) - 1;
+}
+
+const Ergebniszeile *zeile(const Gesamtergebnis &g, int nr)
+{
+    for (const Ergebniszeile &z : g.zeilen)
+        if (z.startnummer == nr)
+            return &z;
+    return nullptr;
+}
+
+} // namespace
+
+Beschlussrahmen beschlussrahmen(const Turnier &t, const Regelwerk &regeln)
+{
+    Beschlussrahmen r;
+    const Art a = art(t.wettbewerbsart);
+    if (a == Art::Andere) {
+        r.text = "Aufstieg durch Beschluss gibt es nur für Paare, Solisten und Synchro Duos.";
+        return r;
+    }
+    const bool solo = a == Art::Solo;
+    r.fundstelle = tsoFundstelle(regeln, solo ? Fundstelle::AufstiegDurchBeschlussSolo : Fundstelle::AufstiegDurchBeschluss);
+    r.ersatzbestaetigung =
+        tsoFundstelle(regeln, solo ? Fundstelle::BeschlussErsatzbestaetigungSolo : Fundstelle::BeschlussErsatzbestaetigung);
+    if (r.fundstelle.empty()) {
+        r.text = "Das Regelwerk des Turniers nennt keinen Aufstieg durch Beschluss für diese Wettbewerbsart.";
+        return r;
+    }
+    const std::string wer = solo ? "Solisten bzw. Synchro Duos" : "Paare";
+    const Form f = form(t.turnierform);
+    const char k = klasse(t.startklasse);
+    if (f == Form::LM && k == 'A') {
+        r.erlaubt = true;
+        r.bisPlatz = 3;
+        r.text = "Landesmeisterschaft A-Klasse: die ersten drei " + wer + " können nach Beschluss des LTV aufsteigen ("
+                 + r.fundstelle + ").";
+        return r;
+    }
+    if (f == Form::LM && (k == 'B' || k == 'C' || k == 'D')) {
+        r.erlaubt = true;
+        r.text = "Landesmeisterschaft " + std::string(1, k)
+                 + "-Klasse: Endrundenteilnehmer können nach Beschluss des LTV aufsteigen (" + r.fundstelle + ").";
+        return r;
+    }
+    if (solo) {
+        r.text = "Aufstieg durch Beschluss gibt es für Solisten und Synchro Duos nur bei Landesmeisterschaften der "
+                 "Klassen D bis A (" + r.fundstelle + ").";
+        return r;
+    }
+    if (f == Form::DC && k == 'A' && aufstiegsStartgruppe(t.startgruppe) == "Hauptgruppe"
+        && !aufstiegsTurnierart(t.turnierart).empty()) {
+        r.erlaubt = true;
+        r.pflicht = true;
+        r.bisPlatz = 3;
+        r.text = "Deutschland-Cup Hauptgruppe A: die Plätze 1 bis 3 müssen aufsteigen (" + r.fundstelle + ").";
+        return r;
+    }
+    r.text = "Aufstieg durch Beschluss gibt es nur bei Landesmeisterschaften der Klassen D bis A und beim "
+             "Deutschland-Cup Hauptgruppe A Standard/Latein (" + r.fundstelle + ").";
+    return r;
+}
+
+std::string beschlussUnzulaessig(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nr,
+                                 const std::vector<int> &ohneAufstieg)
+{
+    const Beschlussrahmen r = beschlussrahmen(t, regeln);
+    if (!r.erlaubt)
+        return r.text;
+    if (!meldungMitNummer(t, nr))
+        return "Nr. " + std::to_string(nr) + " ist im Turnier nicht gemeldet.";
+    if (std::find(ohneAufstieg.begin(), ohneAufstieg.end(), nr) != ohneAufstieg.end()) {
+        const std::string f = regeln.regeln.equality.fundstelle("aufstieg");
+        return "Nr. " + std::to_string(nr) + " ist ein Equality-Paar ohne Aufstiegswertung; kein Aufstieg durch Beschluss ("
+               + (regeln.regeln.fundstellenPraefix.empty() ? std::string("TSO") : regeln.regeln.fundstellenPraefix) + " "
+               + (f.empty() ? std::string("Anhang 8") : f) + ", Pilot DVET).";
+    }
+    const int end = auswertbareEndrunde(t);
+    if (end < 0)
+        return "Das Ergebnis der Endrunde steht noch nicht fest.";
+    const Ergebniszeile *z = zeile(g, nr);
+    if (!z || z->letzteRunde != end)
+        return "Nr. " + std::to_string(nr) + " hat die Endrunde nicht erreicht.";
+    if (z->status != Ergebnisstatus::Platziert || z->platz.ohnePlatz())
+        return "Nr. " + std::to_string(nr) + " ist ohne Platz (disqualifiziert).";
+    if (r.bisPlatz > 0 && z->platz.von > r.bisPlatz)
+        return "Nr. " + std::to_string(nr) + " ist auf Platz " + platzText(z->platz) + "; zulässig sind nur die Plätze 1 bis "
+               + std::to_string(r.bisPlatz) + ".";
+    if (r.bisPlatz > 0 && z->platz.bis > r.bisPlatz)
+        return "Nr. " + std::to_string(nr) + " teilt Platz " + platzText(z->platz) + " über Platz "
+               + std::to_string(r.bisPlatz)
+               + " hinaus; das Programm erfasst das nicht."
+               + (r.ersatzbestaetigung.empty()
+                      ? std::string(" Darüber entscheidet der LTV.")
+                      : " Es gilt die Bestätigung durch den LTV (" + r.ersatzbestaetigung + ").");
+    return {};
+}
+
+std::vector<int> beschlussKandidaten(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
+                                     const std::vector<int> &ohneAufstieg)
+{
+    std::vector<int> l;
+    for (const Ergebniszeile &z : g.zeilen)
+        if (beschlussUnzulaessig(t, regeln, g, z.startnummer, ohneAufstieg).empty())
+            l.push_back(z.startnummer);
+    return l;
+}
+
+Beschlusssperre beschlusssperre(const Turnier &t)
+{
+    if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return Beschlusssperre::Abgeschlossen;
+    if (t.ablauf.esvErstellt)
+        return Beschlusssperre::EsvDateiErstellt;
+    return Beschlusssperre::Frei;
+}
+
+std::string setzeAufstiegDurchBeschluss(Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nr,
+                                        const std::string &bemerkung, const std::string &zeitpunkt,
+                                        const std::vector<int> &ohneAufstieg)
+{
+    if (beschlusssperre(t) == Beschlusssperre::Abgeschlossen)
+        return "Das Turnier ist abgeschlossen; Änderung nur nach „Turnier wieder öffnen“.";
+    if (std::string f = beschlussUnzulaessig(t, regeln, g, nr, ohneAufstieg); !f.empty())
+        return f;
+    Meldung *m = meldungMitNummer(t, nr);
+    m->beschluss.erfasst = true;
+    m->beschluss.bemerkung = bemerkung;
+    m->beschluss.erfasstUm = zeitpunkt;
+    t.ablauf.esvErstellt = false; // eine schon gespeicherte ESV-Datei ist veraltet
+    const Ergebniszeile *z = zeile(g, nr);
+    vermerke(t, zeitpunkt, "Aufstieg durch Beschluss",
+             "Nr. " + std::to_string(nr) + " (Platz " + (z ? platzText(z->platz) : std::string()) + "): Aufstieg durch Beschluss erfasst ("
+                 + beschlussrahmen(t, regeln).fundstelle + ")" + (bemerkung.empty() ? "" : ": " + bemerkung));
+    return {};
+}
+
+std::string nimmAufstiegDurchBeschlussZurueck(Turnier &t, int nr, const std::string &zeitpunkt)
+{
+    if (beschlusssperre(t) == Beschlusssperre::Abgeschlossen)
+        return "Das Turnier ist abgeschlossen; Änderung nur nach „Turnier wieder öffnen“.";
+    Meldung *m = meldungMitNummer(t, nr);
+    if (!m || !m->beschluss.erfasst)
+        return "Für Nr. " + std::to_string(nr) + " ist kein Aufstieg durch Beschluss erfasst.";
+    m->beschluss = {};
+    t.ablauf.esvErstellt = false;
+    vermerke(t, zeitpunkt, "Aufstieg durch Beschluss",
+             "Nr. " + std::to_string(nr) + ": Aufstieg durch Beschluss zurückgenommen");
+    return {};
+}
+
+std::vector<int> fehlendePflichtaufstiege(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g,
+                                          const std::vector<int> &ohneAufstieg)
+{
+    std::vector<int> l;
+    if (!beschlussrahmen(t, regeln).pflicht)
+        return l;
+    for (int nr : beschlussKandidaten(t, regeln, g, ohneAufstieg))
+        if (const Meldung *m = meldungMitNummer(t, nr); m && !m->beschluss.erfasst)
+            l.push_back(nr);
+    return l;
+}
+
+int esvAufstieg(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nr, std::string *befund,
+                const std::vector<int> &ohneAufstieg)
+{
+    const Meldung *m = meldungMitNummer(t, nr);
+    if (!m || !m->beschluss.erfasst)
+        return 0;
+    if (std::string f = beschlussUnzulaessig(t, regeln, g, nr, ohneAufstieg); !f.empty()) {
+        if (befund)
+            *befund = "Aufstieg durch Beschluss erfasst, aber nicht (mehr) zulässig: " + f;
+        return 0;
+    }
+    return 2;
+}
+
+bool beschlussWirksam(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nr,
+                      const std::vector<int> &ohneAufstieg)
+{
+    return esvAufstieg(t, regeln, g, nr, nullptr, ohneAufstieg) == 2;
+}
+
+} // namespace tz

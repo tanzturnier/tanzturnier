@@ -1,0 +1,53 @@
+cmake_minimum_required(VERSION 3.21)
+# Versionsnummer = Zeitpunkt des Konfigurierens (Ortszeit), Schema JJ.MMTT.HHMM.
+# Die Paketskripte konfigurieren vor jedem Bau neu; ein reines "cmake --build"
+# behaelt die Nummer des letzten Konfigurierens.
+string(TIMESTAMP TANZTURNIER_ZEITVERSION "%y.%m%d.%H%M")
+project(Tanzturnier VERSION ${TANZTURNIER_ZEITVERSION} LANGUAGES CXX)
+message(STATUS "Tanzturnier-Version: ${PROJECT_VERSION}")
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_AUTOMOC ON)
+
+if(MSVC)
+    # /utf-8: Quelltext mit Umlauten; /permissive-: strikter Standard wie GCC/Clang;
+    # NOMINMAX/_USE_MATH_DEFINES: keine min/max-Makros aus windows.h, M_PI verfügbar.
+    add_compile_options(/W4 /utf-8 /permissive- /Zc:__cplusplus)
+    add_compile_definitions(NOMINMAX _USE_MATH_DEFINES WIN32_LEAN_AND_MEAN)
+else()
+    add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Network HttpServer WebSockets Test)
+
+# Schichten, von innen nach außen. Abhängigkeiten zeigen nur nach innen:
+#   kern    – Fachlogik, reines C++ ohne Qt
+#   daten   – Speichern/Laden des eigenen Formats (Qt Core)
+#   server  – HTTP/WebSocket für Tablets und Monitore (Qt Network)
+#   app     – Fenster für Turnierbüro und Check-in (Qt Widgets)
+# include(CTest) vor den Unterverzeichnissen, damit BUILD_TESTING und
+# enable_testing() auch für die Tests in src/druck und src/server gelten.
+include(CTest)
+
+add_subdirectory(src/kern)
+add_subdirectory(src/daten)
+add_subdirectory(src/druck)
+add_subdirectory(src/server)
+add_subdirectory(src/netz)
+add_subdirectory(src/app)
+add_subdirectory(src/esv)
+# HTML-Ergebnisexport (statische Seiten, nur Qt Core)
+add_subdirectory(src/html)
+# Hochladen des Exports per SFTP/FTPES (libcurl, optional; src/upload/CMakeLists.txt)
+add_subdirectory(src/upload)
+
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
+
+# Installation (cmake --install): wird von paket/*/ genutzt.
+install(TARGETS tanzturnier
+    RUNTIME DESTINATION bin
+    BUNDLE DESTINATION .)

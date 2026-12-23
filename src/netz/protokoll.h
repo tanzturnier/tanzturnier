@@ -1,0 +1,112 @@
+// Gemeinsame Festlegungen des Mehrplatzbetriebs: Protokollversion, Zeiten,
+// Rollen, das UDP-Ankündigungsformat, Kopplungscode und der Schutz der
+// WebSocket-Rahmen (HMAC-SHA256, Zähler gegen Wiedereinspielen).
+// Konzept: docs/architektur/mehrplatz.md
+#pragma once
+
+#include <QByteArray>
+#include <QJsonObject>
+#include <QString>
+
+#include <optional>
+
+namespace tz::netz {
+
+// 2 (Stufe 2b): Nutzlasten je Turnier, Indizes im Abzug, Sperrverfall.
+// Rechner mit Version 1 (Stufe 2a) sehen und verbinden sich nicht.
+// 3 (2026-12-21, Regel-Engine Schritt 6): Turnierteile tragen Phase und
+// Schnappschuss je Runde (Veranstaltungsdatei Format 3). Ein Stand mit
+// Version 2 liest einen Turnierteil im eigenen Format 2, überginge diese
+// Felder und schickte das Turnier ohne sie zurück; deshalb sehen und
+// verbinden sich Version 2 und 3 nicht (Regel-Engine-Entwurf R7).
+constexpr int kProtokollVersion = 3;
+// Vorgabe-Port der UDP-Ankündigung und Multicast-Gruppe (organisationslokal,
+// RFC 2365). Beide sind einstellbar; Tests nehmen eigene Ports.
+constexpr quint16 kAnkuendigungsPort = 47800;
+inline constexpr const char *kMulticastGruppe = "239.255.42.99";
+// Höchste Größe einer Ankündigung (passt sicher in ein Ethernet-Paket).
+constexpr int kAnkuendigungMaxBytes = 1200;
+
+// Alle Zeiten in Millisekunden. Vorgaben laut Konzept, für Tests verkürzbar.
+struct Zeiten {
+    qint64 ankuendigungMs = 2000;          // Hauptrechner kündigt sich an
+    qint64 hauptrechnerVerlorenMs = 7000;  // > 3 Ankündigungen verpasst
+    qint64 herzschlagMs = 1000;            // Arbeitsplatz -> Hauptrechner
+    qint64 gelbAbMs = 2500;                // letzte Antwort älter -> gelb
+    qint64 rotAbMs = 6000;                 // letzte Antwort älter -> rot
+    qint64 sperreHaengendAbMs = 5000;      // kein Herzschlag des Inhabers
+    // Stufe 2b: hängende Sperre verfällt nach dieser Frist (0 = nie, Stufe 1).
+    qint64 sperreVerfaelltAbMs = 0;
+    qint64 wiederverbindenMs = 1000;       // neuer Versuch nach Abbruch
+};
+
+enum class Rolle {
+    Getrennt,      // kein lebender Hauptrechner der Veranstaltung bekannt
+    Arbeitsplatz,  // folgt einem Hauptrechner
+    Hauptrechner,  // von Hand ernannt, nimmt Änderungen an
+    Konflikt,      // mehrere Hauptrechner; niemand nimmt Änderungen an
+};
+QString rolleText(Rolle r);
+
+QByteArray hmac(const QByteArray &schluessel, const QByteArray &daten);
+bool gleichKonstant(const QByteArray &a, const QByteArray &b);
+
+// Ankündigung eines Hauptrechners im Netz (UDP, Multicast und Broadcast).
+// Arbeitsplätze kündigen sich nicht an.
+struct Ankuendigung {
+    int protokoll = kProtokollVersion;
+    QString veranstaltung;      // stabile Veranstaltungskennung (UUID)
+    QString veranstaltungName;  // nur Anzeige in der Auswahlliste
+    QString veranstaltungDatum; // ISO-Datum, nur Anzeige
+    QString rechner;            // stabile Rechnerkennung (UUID)
+    QString rechnerName;
+    bool nimmtAn = true;        // false im Konflikt
+    quint64 amtszeit = 0;       // Zähler der Ernennungen je Veranstaltung
+    quint16 port = 0;           // WebSocket-Port des Hauptrechners
+    QString fingerabdruck;      // SHA-256 des TLS-Zertifikats (hex); leer ohne TLS
+    quint64 stand = 0;          // letzte vergebene Änderungsnummer
+    // HMAC-SHA256 mit dem Kopplungsschlüssel K der Veranstaltung über alle
+    // übrigen Felder. Nur Rechner mit dem Kopplungscode können ihn bilden und
+    // prüfen; ohne gültigen MAC zählt eine Ankündigung nicht für die Rollen
+    // (nur Anzeige in der Auswahlliste).
+    QByteArray mac;
+
+    QByteArray kodieren() const;
+    // Kanonische Form ohne MAC (Grundlage des MAC).
+    QByteArray kanonisch() const;
+    void signieren(const QByteArray &schluessel) { mac = hmac(schluessel, kanonisch()); }
+    bool echt(const QByteArray &schluessel) const;
+    // Liefert nichts bei fremdem Format, anderer Protokollversion,
+    // Übergröße oder fehlenden Pflichtfeldern.
+    static std::optional<Ankuendigung> dekodieren(const QByteArray &daten);
+};
+
+// Kopplungscode: 12 Zeichen aus einem Alphabet ohne verwechselbare Zeichen
+// (etwa 60 Bit), angezeigt in Dreiergruppen „ABC-DEF-GHJ-KMN".
+QString kopplungscodeErzeugen();
+// Entfernt Bindestriche/Leerzeichen, Großbuchstaben.
+QString kopplungscodeNormalisieren(const QString &code);
+// Schlüssel aus Kopplungscode und Veranstaltungskennung (PBKDF2-SHA256).
+// Gleicher Code bei anderer Veranstaltung ergibt einen anderen Schlüssel.
+QByteArray kopplungsschluessel(const QString &code, const QString &veranstaltung);
+QByteArray zufall(int bytes);
+
+// Schützt WebSocket-Rahmen einer Sitzung gegen Verfälschen und
+// Wiedereinspielen (nicht gegen Mitlesen; siehe Konzept, Sicherheit).
+// Rahmen: "<hmac-hex>.<json>" mit fortlaufendem Zähler "z" im JSON.
+class Rahmenschutz {
+public:
+    Rahmenschutz() = default;
+    explicit Rahmenschutz(QByteArray sitzungsschluessel)
+        : m_schluessel(std::move(sitzungsschluessel)) {}
+    bool aktiv() const { return !m_schluessel.isEmpty(); }
+    QString verpacken(QJsonObject nachricht);
+    std::optional<QJsonObject> entpacken(const QString &rahmen);
+
+private:
+    QByteArray m_schluessel;
+    qint64 m_ausZaehler = 0;
+    qint64 m_einZaehler = 0;
+};
+
+} // namespace tz::netz

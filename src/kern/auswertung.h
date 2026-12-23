@@ -1,0 +1,175 @@
+// Ein Auswertungsweg für ein Turnier im Modell: aus den gespeicherten Runden
+// (mit getrennt gespeicherten Ausfällen und Lift-Wertungen) die effektiven
+// Wertungen, Endrundenergebnis, Schnittbewertung, Gesamtergebnis,
+// Aufstieg, Wertungsgerichtsprüfung und die Abschlusslage. Oberfläche
+// (Turnierfenster, freie Seiten) und Druck rufen nur diese Funktionen, damit
+// alle dasselbe Ergebnis zeigen.
+#pragma once
+
+#include "kern/regelwerk.h"
+
+#include "kern/abschluss.h"
+#include "kern/aufstieg.h"
+#include "kern/gesamtergebnis.h"
+#include "kern/modell.h"
+#include "kern/qualifikation.h"
+#include "kern/skating.h"
+#include "kern/sonderfaelle.h"
+
+#include <string>
+#include <vector>
+
+namespace tz {
+
+// --- Endrunde -----------------------------------------------------------------
+
+struct Endrundenauswertung {
+    std::vector<TanzWertungen> wertungen; // effektiv: Lift = schlechteste Wertung, Ausfälle eingetragen
+    bool vollstaendig = false;            // alle Felder eingegeben (Lift/Ausfall zählen als eingegeben)
+    std::vector<std::string> fehler;      // blockierend: doppelte/fehlende Plätze (mit Ausfällen geprüft)
+    std::vector<std::string> hinweise;    // z. B. Lift-Mehrheit → Disqualifikation Pflicht (F I 6.7.2)
+    bool auswertbar = false;              // vollständig und fehlerfrei
+    Endergebnis ergebnis;                 // nur wenn auswertbar
+};
+Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r);
+
+// Ist das Feld (Tanz d, Starter s, Spalte w) durch Ausfall oder Lift belegt?
+bool feldDurchAusfall(const Runde &r, int tanz, int starter);
+bool feldIstLift(const Turnier &t, const Runde &r, int tanz, int starter, int spalte);
+
+// --- Kreuzrunde ---------------------------------------------------------------
+
+// Sind alle Eingaben der Kreuzrunde gemacht? Einzelkreuze: jeder Zettel der
+// Runde als erfasst markiert; Kreuzsumme: jede Summe eingegeben (≥ 0).
+// Leer = vollständig, sonst der Grund.
+std::string kreuzrundeUnvollstaendig(const Turnier &t, const Runde &r);
+
+// Rahmen für analysiereSchnitte, inklusive gleichstandAmTeilerVorher
+// (6.5.4.3: die Runde hat mehr Paare als der Teiler der Runde davor).
+Schnittrahmen schnittrahmen(const Turnier &t, int rundenIndex);
+// `regeln`: Endrundengröße, Gleichstandsregeln, freie Auswahl (6.5.4.5) und
+// Fundstellen der Begründungen (regelnDesTurniers).
+Schnittanalyse schnittanalyse(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
+// Einstufung einer gewählten Paarzahl (Index in analyse.optionen oder -1).
+int schnittoption(const Schnittanalyse &a, int paare);
+// Braucht die Wahl `paare` eine Begründung des Turnierleiters im Bericht?
+bool schnittBrauchtBegruendung(const Schnittanalyse &a, int paare);
+
+// --- Gesamtergebnis und Aufstieg ---------------------------------------------
+
+// Startnummern mit Disqualifikation in irgendeiner Runde.
+std::vector<int> disqualifizierte(const Turnier &t);
+// Anzeigefolge der Paare einer Endrunde (Indizes in r.startnummern) für
+// Druck, Oberfläche und HTML: nach Endplatz, bei Gleichheit nach Startnummer;
+// disqualifizierte Paare (C 19.1, Status D) hinter allen übrigen. Die Plätze
+// der anderen ändern sich nicht (der frei gewordene Platz bleibt unbesetzt).
+std::vector<std::size_t> endrundenAnzeigefolge(const Turnier &t, const Runde &r, const std::vector<Endplatz> &plaetze);
+// Alle Ausfälle des Turniers mit Rundenindex (für Bericht und Abschluss).
+std::vector<Ausfall> alleAusfaelle(const Turnier &t);
+// Gesamtergebnis über alle Runden (setzeGesamtergebnis); Endrunde nur, wenn
+// auswertbar, sonst nur die Kreuzrunden.
+// Ausgewertete Stichrunden um Platz 1 sind eingearbeitet (kern/stichrunde.h).
+// Platz Disqualifizierter nach regeln.schalter.dqPlatzEndrunde (2026-12-20):
+// „letzter“ wie bisher (TSO C 19.1, Endrunde nach kern/annahmen.h),
+// „letzterDerRunde“ (WDSF: letzter Platz der Runde), „aufruecken“ (WDSF HB 1.4).
+// Ohne Regelwerk: WDSF-Turniere nach der WDSF-Fassung zum Turnierdatum
+// (fassungFuerDatum), DTV-Turniere wie bisher.
+Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t);
+Gesamtergebnis gesamtergebnisImTurnier(const Turnier &t, const Regelwerk &regeln);
+// Dasselbe ohne Stichrunden (Anlass einer Stichrunde erkennen).
+Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t);
+Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *regeln);
+
+// 1/2 = I./II. Ordnung; aus Turnier::ablauf.turnierrang oder der Tabelle; 0 = unbekannt.
+int turnierrangImTurnier(const Turnier &t, const Aufstiegstabelle &tab);
+// Aufstieg je Paar des Gesamtergebnisses (Reihenfolge wie dessen Zeilen),
+// ohne Startbuchstand; Startgruppe/Turnierart über die Zuordnung
+// auf die Schlüssel der Tabelle.
+// `ohneAufstieg`: Startnummern ohne Aufstiegswertung (Equality-Paare, TSO 2027
+// Anhang 8): keine Punkte, keine Platzierung, kein Aufstieg. Für die anderen
+// zählen sie als geschlagene Paare mit (wie mittanzende ausländische Paare, AP1.4).
+std::vector<Aufstiegszeile> aufstiegImTurnier(const Turnier &t, const Gesamtergebnis &g,
+                                             const Aufstiegstabelle &tab,
+                                              const std::vector<int> &ohneAufstieg = {});
+
+// --- Wertungsgericht, Klassen, Tänze -----------------------------------------
+
+// Lage für pruefeWertungsgericht: Soll aus dem Regelwerk, Vereine der
+// startenden Paare, Personen, die am selben Tag tanzen (11.10).
+Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier &t, int sollAnzahl);
+
+// --- Abschluss -----------------------------------------------------------------
+
+struct Abschlussangaben {
+    int sollAnzahlWertungsrichter = 0;
+    bool aufstiegBerechnen = false;       // Veranstaltung::aufstiegBerechnen
+    bool aufstiegstabelleGeladen = false;
+    bool datensicherung = true; // automatisches Speichern läuft
+};
+Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &angaben);
+// Offene Punkte vor dem Abschluss (alle; ein Haken erledigt keinen Punkt).
+std::vector<std::string> offenePunkteImTurnier(const Veranstaltung &v, const Turnier &t,
+                                              const Abschlussangaben &angaben);
+
+// --- TSO 2027: Schrittbegrenzung, Leitung, Pause ------------------------------
+
+// Schrittvermerk (F I 10.2) setzen; ersetzt einen vorhandenen Vermerk desselben
+// Paares in dieser Runde (je Runde höchstens einer).
+void setzeSchrittvermerk(Runde &r, int startnummer, bool disqualifikation);
+void entferneSchrittvermerk(Runde &r, int startnummer);
+// ESV-Feld vd: 0 ohne, 1 Verwarnung wegen Schrittbegrenzung, 2 Disqualifikation
+// wegen Schrittbegrenzung, 3 gewöhnliche Disqualifikation (Teil C 19).
+// Disqualifikation geht vor Verwarnung; die wegen Schrittbegrenzung vor der
+// gewöhnlichen, wenn beides vermerkt ist.
+int verwarnungDisqualifikationImTurnier(const Turnier &t, int startnummer);
+// F I 10.1.4: Eine Schrittkontrolle setzt voraus, dass dem Finale eine
+// Vorrunde oder ein General Look vorausgeht. `paareErsteRunde` > 6 heißt
+// Vorrunde; bis 6 Paare nur mit General Look.
+bool schrittkontrolleMoeglich(int paareErsteRunde, bool generalLook);
+// Prüft die Schrittvermerke des Turniers: Vermerk ohne vorausgehende Runde
+// (10.1.4), mehr als ein Vermerk je Paar und Runde, zweite Verwarnung ohne
+// Disqualifikation (10.2.3).
+// Deutsch; der Druck nimmt die Daten aus schritthinweise (DRK-07).
+std::vector<Pruefhinweis> pruefeSchrittbegrenzung(const Turnier &t, const Regelwerk &regeln);
+// Dieselben Befunde als Daten, ohne Sprache.
+struct Schritthinweis {
+    enum class Art {
+        MehrereVermerke,   // mehr als ein Schrittvermerk je Paar und Runde
+        OhneVorrunde,      // Vermerk ohne vorausgehende Vorrunde oder General Look (10.1.4)
+        ZweiteVerwarnung,  // zweite Verwarnung ohne Disqualifikation (10.2.3)
+    };
+    Art art = Art::MehrereVermerke;
+    Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Fehler;
+    int startnummer = 0;     // nicht bei OhneVorrunde
+    int rundenIndex = -1;    // nur bei MehrereVermerke
+    std::string fundstelle;  // nur bei ZweiteVerwarnung ("TSO F I 10.2.3" je Fassung)
+};
+std::vector<Schritthinweis> schritthinweise(const Turnier &t, const Regelwerk &regeln);
+
+// Hat das Turnier begonnen? Laut Glossar mit dem ersten Tanz der ersten
+// Runde: es gibt Runden und der Ablauf steht bei/hinter der Wertung, eine
+// Runde ist beendet oder es sind Wertungen eingegeben.
+bool turnierHatBegonnen(const Turnier &t);
+// D 2.2: Turnierleiter und Beisitzer dürfen während des Turniers einer
+// Startklasse nicht ausgewechselt werden. Fehler, wenn sich nach Beginn
+// (`begonnen`) Turnierleiter oder Beisitzer gegenüber `vorher` ändern.
+std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Rollen &nachher, bool begonnen);
+
+// Vom DTV vergebene Turniere (C 5.1: DM, DC, RLT – Bundesliga und JMC sind
+// keine Einzelturnierformen des Programms).
+bool vomDtvVergeben(const std::string &turnierform);
+// General Look: Vorrunde mit höchstens 6 Paaren ohne Kreuzvorgabe.
+bool istGeneralLook(const Runde &r);
+// Pause nach der Runde `ri` (F I 6.5.1.4, 6.5.5): nach General Look 5 Minuten
+// (Pflicht); sonst 10 Minuten, Pflicht nur bei vom DTV vergebenen Turnieren,
+// sonst Empfehlung.
+struct Pausenvorgabe {
+    int minuten = 0;
+    bool pflicht = false;
+    bool nachGeneralLook = false; // Pause nach einem General Look (eigene Fundstelle)
+};
+// Werte aus den Pausenregeln des Regelwerks (Minuten, nach General Look,
+// Pflicht für alle oder nur die vergebenen Turnierformen).
+Pausenvorgabe pausenvorgabe(const Turnier &t, int ri, const Regelwerk &regeln);
+
+} // namespace tz

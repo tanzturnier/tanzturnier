@@ -1,0 +1,534 @@
+{
+ "schema": 2,
+ "verband": "DTV",
+ "fassung": "2027-schema2-mannschaft",
+ "anzeigename": "Test Schema 2 Mannschaft",
+ "gueltigAb": "",
+ "gueltigBis": "",
+ "quelle": "Testdatei Regel-Engine Schritt 4 (Entwurf Abschnitt 3)",
+ "basiertAuf": "2027",
+ "bezeichnung": "Test Schema 2 Mannschaft",
+ "stand": "2026-12-21",
+ "kommentar": "Entwurf 3.3: Mannschaft (Ziffernsumme). Art mit status offen: ziffernsumme@1 noch nicht umgesetzt, Begegnungen und Plätze der Ausgeschiedenen nicht geregelt (Entscheidung 9).",
+ "regeln": {
+  "runden": {
+   "tabelle": [
+    {
+     "von": 144,
+     "bis": 192,
+     "ersteRunde": 120,
+     "zweiteRunde": 80
+    },
+    {
+     "von": 114,
+     "bis": 143,
+     "ersteRunde": 96,
+     "zweiteRunde": 60
+    },
+    {
+     "von": 97,
+     "bis": 113,
+     "ersteRunde": 80,
+     "zweiteRunde": 60
+    },
+    {
+     "von": 80,
+     "bis": 96,
+     "ersteRunde": 60,
+     "zweiteRunde": 48
+    },
+    {
+     "von": 60,
+     "bis": 79,
+     "ersteRunde": 48,
+     "zweiteRunde": 24
+    },
+    {
+     "von": 49,
+     "bis": 59,
+     "ersteRunde": 36,
+     "zweiteRunde": 24
+    },
+    {
+     "von": 30,
+     "bis": 48,
+     "ersteRunde": 24,
+     "zweiteRunde": 12
+    },
+    {
+     "von": 25,
+     "bis": 29,
+     "ersteRunde": 18,
+     "zweiteRunde": 12
+    },
+    {
+     "von": 13,
+     "bis": 24,
+     "ersteRunde": 12,
+     "zweiteRunde": 6
+    },
+    {
+     "von": 7,
+     "bis": 12,
+     "ersteRunde": 6,
+     "zweiteRunde": 0
+    }
+   ],
+   "fortsetzung": "teiler",
+   "teiler": [
+    6,
+    12,
+    24,
+    48
+   ],
+   "mindestpaare": 2,
+   "endrundePaare": 6,
+   "endrundeHoechstens": 8,
+   "zwischenrundenHoechstens": [
+    {
+     "abPaare": 0,
+     "hoechstens": 2
+    },
+    {
+     "abPaare": 49,
+     "hoechstens": 3
+    },
+    {
+     "abPaare": 97,
+     "hoechstens": 4
+    }
+   ],
+   "gleichstand": {
+    "erweiterungNachZwischenrunde": true,
+    "erweiterungBeiVorrundeHoechstens": 12,
+    "zwischenrundeBeiVorrunde": [
+     11,
+     12
+    ],
+    "groesstmoeglicheNachZwischenrunden": 2,
+    "auswahlVon": 3,
+    "auswahlBis": 7,
+    "auswahlFormen": [
+     "IT",
+     "EL"
+    ],
+    "kommentar": "F I 6.5.1.1 (Höchstzahl Zwischenrunden), 6.5.4.4 (Endrunde mit endrundePaare + 1 bei Gleichstand nach einer Zwischenrunde Pflicht bzw. nach Vorrunde bis 12 Paare möglich; Vorrunde 11/12 Paare: Zwischenrunde; nach der zweiten Zwischenrunde größtmögliche Endrunde bis endrundePaare), 6.5.4.5 (freie Auswahl, Endrunde 3–7). Bis 2026-12-19 fest im Code, Werte unverändert übernommen."
+   },
+   "generalLook": true
+  },
+  "pausen": {
+   "minuten": 10,
+   "nachGeneralLook": 5,
+   "pflicht": "vergebene",
+   "pflichtFormen": [
+    "DM",
+    "DC",
+    "RLT"
+   ]
+  },
+  "sternchen": {
+   "vorhanden": true,
+   "mindestpaare": 18,
+   "formen": [
+    "DM",
+    "RLT"
+   ],
+   "kreuzformel": "abzug",
+   "tabelle": [
+    {
+     "von": 18,
+     "bis": 22,
+     "einStern": 4,
+     "zweiSterne": 0
+    },
+    {
+     "von": 23,
+     "bis": 27,
+     "einStern": 5,
+     "zweiSterne": 0
+    },
+    {
+     "von": 28,
+     "bis": 32,
+     "einStern": 6,
+     "zweiSterne": 0
+    },
+    {
+     "von": 33,
+     "bis": 37,
+     "einStern": 7,
+     "zweiSterne": 0
+    },
+    {
+     "von": 38,
+     "bis": 42,
+     "einStern": 8,
+     "zweiSterne": 0
+    },
+    {
+     "von": 43,
+     "bis": 47,
+     "einStern": 9,
+     "zweiSterne": 0
+    },
+    {
+     "von": 48,
+     "bis": 52,
+     "einStern": 10,
+     "zweiSterne": 0
+    },
+    {
+     "von": 53,
+     "bis": 57,
+     "einStern": 11,
+     "zweiSterne": 0
+    },
+    {
+     "von": 58,
+     "bis": 62,
+     "einStern": 12,
+     "zweiSterne": 0
+    },
+    {
+     "von": 63,
+     "bis": 67,
+     "einStern": 13,
+     "zweiSterne": 0
+    },
+    {
+     "von": 68,
+     "bis": 72,
+     "einStern": 14,
+     "zweiSterne": 0
+    },
+    {
+     "von": 73,
+     "bis": 77,
+     "einStern": 15,
+     "zweiSterne": 0
+    },
+    {
+     "von": 78,
+     "bis": 79,
+     "einStern": 16,
+     "zweiSterne": 0
+    },
+    {
+     "von": 80,
+     "bis": 87,
+     "einStern": 8,
+     "zweiSterne": 8
+    },
+    {
+     "von": 88,
+     "bis": 97,
+     "einStern": 9,
+     "zweiSterne": 9
+    },
+    {
+     "von": 98,
+     "bis": 107,
+     "einStern": 10,
+     "zweiSterne": 10
+    },
+    {
+     "von": 108,
+     "bis": 117,
+     "einStern": 11,
+     "zweiSterne": 11
+    },
+    {
+     "von": 118,
+     "bis": 127,
+     "einStern": 12,
+     "zweiSterne": 12
+    },
+    {
+     "von": 128,
+     "bis": 137,
+     "einStern": 13,
+     "zweiSterne": 13
+    },
+    {
+     "von": 138,
+     "bis": 147,
+     "einStern": 14,
+     "zweiSterne": 14
+    },
+    {
+     "von": 148,
+     "bis": 157,
+     "einStern": 15,
+     "zweiSterne": 15
+    },
+    {
+     "von": 158,
+     "bis": 167,
+     "einStern": 16,
+     "zweiSterne": 16
+    },
+    {
+     "von": 168,
+     "bis": 177,
+     "einStern": 17,
+     "zweiSterne": 17
+    },
+    {
+     "von": 178,
+     "bis": 187,
+     "einStern": 18,
+     "zweiSterne": 18
+    },
+    {
+     "von": 188,
+     "bis": 197,
+     "einStern": 19,
+     "zweiSterne": 19
+    },
+    {
+     "von": 198,
+     "bis": 207,
+     "einStern": 20,
+     "zweiSterne": 20
+    }
+   ],
+   "kommentar": "F I 4.2.4.1 (DM), 4.4.4.1 (RLT, nicht gleichzeitig WDSF): ab 18 startenden Paaren; ein Stern = gesetzt für die erste Zwischenrunde, zwei Sterne (ab 80 Paaren) = zweite Zwischenrunde. Tabelle 4.2.4.5 (S. 45 f.); verbindlich ist die Meldezahl bei Veröffentlichung (4.2.4.4), daher im Programm nur Hinweis. 6.5.4.7: Kreuzvorgabe minus gesetzte Paare der nächsten Runde."
+  },
+  "zustaendig": {
+   "gleichstandPlatzEins": "veranstalter",
+   "ersatzVorBeginn": "turnierleiter",
+   "ersatzNachBeginn": "chairperson",
+   "schnittgrenze": "turnierleiter"
+  },
+  "schalter": {
+   "geschlageneAusweisen": true,
+   "eigeneAufstiegsberechnung": true,
+   "aufstiegstabelle": "dtv-aufstieg.json",
+   "wrUnterzahlGenehmigung": true,
+   "schrittbegrenzung": true,
+   "sonderstartVermerk": true,
+   "redance": false,
+   "liftVermerkDurchWr": true,
+   "dqPlatzEndrunde": "letzter"
+  },
+  "startnummern": {
+   "von": 1,
+   "bis": 999
+  },
+  "fristen": {
+   "wertungszettelTage": 3
+  },
+  "verfahren": {
+   "vorrunde": "kreuze",
+   "zwischenrunde": "kreuze",
+   "endrunde": "skating",
+   "stichrunde": "skating"
+  },
+  "fundstellenPraefix": "TSO",
+  "fundstellen": {
+   "qualifizierteBekanntgeben": "C 16.2.1",
+   "ergebnisAusgeschiedene": "C 16.2.2",
+   "geschlageneTeilnehmende": "C 16.2.2",
+   "turnierbericht": "C 16.3.2",
+   "wertungszettelEinsenden": "C 16.6.1",
+   "disqualifikation": "C 19.1",
+   "disqualifikationBegruendung": "C 19.2",
+   "stichrundePflicht": "F I 6.5.6.1",
+   "stichrundeAlleTaenze": "F I 6.5.6.2",
+   "stichrundeGeteilt": "F I 6.5.6.3",
+   "generalLookPause": "F I 6.5.5",
+   "pauseZwischenRunden": "F I 6.5.1.4",
+   "gleichstandPlatzEins": "Anhang 2 Regel 11",
+   "verwarnungSchrittbegrenzung": "F I 10.2.2",
+   "disqualifikationSchritt": "F I 10.2.3/10.2.4",
+   "zweiteVerwarnungSchritt": "F I 10.2.3",
+   "ersatzBeiTurnierbeginn": "D 4.4",
+   "ersatzDurchChairperson": "D 6.2",
+   "chairpersonVermerk": "D 6.1",
+   "keinAustauschWertungsrichter": "D 8.2",
+   "genehmigungWrZahl": "D 8.1.8",
+   "wertungsrichterZahl": "D 8.1",
+   "aufstiegDurchBeschluss": "F I 7.2.4",
+   "aufstiegDurchBeschlussSolo": "F III 76.2.4",
+   "beschlussErsatzbestaetigung": "F I 7.2.4.4",
+   "beschlussErsatzbestaetigungSolo": "F III 76.2.4.3"
+  },
+  "offen": [],
+  "nichtUmgesetzt": []
+ },
+ "bausteine": {
+  "erfordert": [
+   "ziffernsumme@1",
+   "geteilt-mittelwert@1",
+   "entscheidung@1",
+   "gruppen-gelost@1"
+  ]
+ },
+ "wertungen": {
+  "ziffern": {
+   "erfassung": {
+    "art": "ziffern",
+    "werteInHalben": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "gleicheErlaubt": true
+   },
+   "einheit": "tanz",
+   "jeBegegnung": true,
+   "auswertung": "ziffernsumme@1",
+   "aggregation": {
+    "ueber": "teilstarter",
+    "art": "summe"
+   },
+   "rang": "niedrigerBesser",
+   "gleichstand": [
+    {
+     "baustein": "geteilt-mittelwert@1"
+    }
+   ]
+  }
+ },
+ "ablaeufe": {
+  "mannschaftskampf": {
+   "phasen": [
+    {
+     "id": "vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "ziffern",
+     "bekanntgabe": "geschlossen",
+     "startfolge": {
+      "baustein": "gruppen-gelost@1",
+      "einheit": "mannschaft"
+     },
+     "auswahl": {
+      "baustein": "entscheidung@1",
+      "durch": "turnierleiter",
+      "kommentar": "H 10.3 / H 11.3: keine Bestimmungen; D 4.5.3"
+     },
+     "weiter": [
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "entscheidung",
+         "durch": "turnierleiter",
+         "optionen": [
+          "zwischenrunde",
+          "endrunde"
+         ],
+         "begruendungPflicht": true
+        }
+       ]
+      }
+     ],
+     "ausgeschiedene": {
+      "status": "offen",
+      "kommentar": "Plätze der Ausgeschiedenen nicht geregelt"
+     }
+    },
+    {
+     "id": "zwischenrunde",
+     "name": "Zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "ziffern",
+     "bekanntgabe": "geschlossen",
+     "startfolge": {
+      "baustein": "gruppen-gelost@1",
+      "einheit": "mannschaft"
+     },
+     "auswahl": {
+      "baustein": "entscheidung@1",
+      "durch": "turnierleiter",
+      "kommentar": "H 10.3 / H 11.3: keine Bestimmungen; D 4.5.3"
+     },
+     "weiter": [
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "entscheidung",
+         "durch": "turnierleiter",
+         "optionen": [
+          "zwischenrunde",
+          "endrunde"
+         ],
+         "begruendungPflicht": true
+        }
+       ]
+      }
+     ],
+     "ausgeschiedene": {
+      "status": "offen",
+      "kommentar": "Plätze der Ausgeschiedenen nicht geregelt"
+     },
+     "wiederholbar": true,
+     "hoechstens": 2
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "ziffern",
+     "bekanntgabe": "offenJeTanz",
+     "hoechstensStarter": 6,
+     "plaetze": {
+      "ab": 1
+     }
+    }
+   ],
+   "stichrunde": [],
+   "begegnungen": {
+    "status": "offen",
+    "kommentar": "H 12.1: Bildung der Begegnungen nicht geregelt"
+   }
+  }
+ },
+ "wettbewerbsarten": [
+  {
+   "name": "Mannschaft",
+   "startgruppen": [
+    "Hauptgruppe"
+   ],
+   "startklassen": [
+    "S"
+   ],
+   "turnierarten": [
+    {
+     "name": "Standard",
+     "taenze": [
+      "LW",
+      "TG",
+      "WW",
+      "SF",
+      "QS"
+     ]
+    }
+   ],
+   "turnierformen": [
+    {
+     "kuerzel": "MK",
+     "name": "Mannschaftskampf",
+     "wertungsrichterMin": 5,
+     "wertungsrichterZulaessig": [
+      5
+     ]
+    }
+   ],
+   "teilnehmer": {
+    "art": "mannschaft",
+    "einheit": "paar"
+   },
+   "bezeichnungen": {
+    "starter": "Mannschaft",
+    "starterMehrzahl": "Mannschaften"
+   },
+   "ablauf": "mannschaftskampf",
+   "status": "offen"
+  }
+ ]
+}

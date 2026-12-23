@@ -1,0 +1,500 @@
+// Integration des Mehrplatzbetriebs auf localhost: echte WebSocket-
+// Verbindungen (Port 0 = vom System vergeben), Ankündigungen über das
+// In-Speicher-Netz (UDP wird in tst_netzudp getrennt geprüft).
+#include "netz/knoten.h"
+
+#include <QSignalSpy>
+#include <QTest>
+
+#include <memory>
+#include <vector>
+
+using namespace tz::netz;
+
+namespace {
+Zeiten kurz()
+{
+    Zeiten z;
+    z.ankuendigungMs = 100;
+    z.hauptrechnerVerlorenMs = 400;
+    z.herzschlagMs = 50;
+    z.gelbAbMs = 150;
+    z.rotAbMs = 400;
+    z.sperreHaengendAbMs = 300;
+    z.wiederverbindenMs = 50;
+    return z;
+}
+
+const Veranstaltungsangabe kA{QStringLiteral("uuid-A"), QStringLiteral("Ball"), QStringLiteral("2027-03-14")};
+const Veranstaltungsangabe kB{QStringLiteral("uuid-B"), QStringLiteral("Ball"), QStringLiteral("2027-03-14")};
+const QString kCodeA = QStringLiteral("ABC-DEF-GHJ-KMN");
+const QString kCodeB = QStringLiteral("PQR-STU-VWX-YZ2");
+
+struct Feld {
+    Speichernetz netz;
+    Systemuhr uhr;
+    Zeiten z = kurz();
+    std::vector<std::unique_ptr<Knoten>> knoten;
+
+    Knoten *neu(const QString &name, Speichernetz *anderesNetz = nullptr)
+    {
+        Speicherkanal *k = (anderesNetz ? anderesNetz : &netz)->neuerKanal();
+        auto kn = std::make_unique<Knoten>(name, name, k, uhr, z);
+        k->setParent(kn.get());
+        kn->setzeDienstAdresse(QHostAddress::LocalHost, 0);
+        kn->setzeIdentitaet(*identitaetErzeugen(name));
+        knoten.push_back(std::move(kn));
+        return knoten.back().get();
+    }
+    ~Feld() { knoten.clear(); }
+};
+
+quint64 stand(const Knoten *k) { return k->protokoll()->position().nummer; }
+
+bool folgt(const Knoten *w, const QString &hr)
+{
+    const auto h = w->automat()->gefolgterHauptrechner();
+    return w->rolle() == Rolle::Arbeitsplatz && h && h->rechner == hr
+        && w->ampel() == Ampelfarbe::Gruen && w->verbindung() && w->verbindung()->angemeldet();
+}
+} // namespace
+
+class TestNetzverbindung : public QObject {
+    Q_OBJECT
+private slots:
+    // Diagnose für Läufe auf anderen Plattformen (Windows: Schannel): Backend
+    // und Schlüsseltyp stehen im Protokoll; TLS-Fehler meldet verbindung.cpp
+    // selbst als „Netz: …“-Warnung (je Text einmal).
+    void initTestCase() { qInfo().noquote() << tlsUmgebung(); }
+    void cleanup()
+    {
+        if (QTest::currentTestFailed())
+            qWarning().noquote() << "Fehlgeschlagen mit" << tlsUmgebung()
+                                 << "– Ursache siehe „Netz: … [TLS-Backend …]“-Zeilen oben";
+    }
+
+    void einHauptrechnerDreiArbeitsplaetze()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w1 = f.neu(QStringLiteral("W1"));
+        Knoten *w2 = f.neu(QStringLiteral("W2"));
+        Knoten *w3 = f.neu(QStringLiteral("W3"));
+        for (Knoten *k : {m, w1, w2, w3})
+            QCOMPARE(k->teilnehmen(kA, kCodeA), Knoten::Teilnahme::Ok);
+        QCOMPARE(m->rolle(), Rolle::Getrennt);
+        QCOMPARE(m->ernennen(), Rollenautomat::Ernennung::Ernannt);
+        QCOMPARE(m->rolle(), Rolle::Hauptrechner);
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w1, QStringLiteral("M")) && folgt(w2, QStringLiteral("M"))
+                                     && folgt(w3, QStringLiteral("M")), 5000);
+        QCOMPARE(m->dienst()->arbeitsplaetze().size(), 3);
+
+        // Änderung eines Arbeitsplatzes wird geordnet und an alle verteilt.
+        w1->auftrag(QStringLiteral("starter:1"), "{\"name\":\"Paar 1\"}");
+        QTRY_VERIFY_WITH_TIMEOUT(stand(m) == 1 && stand(w1) == 1 && stand(w2) == 1 && stand(w3) == 1, 3000);
+        QCOMPARE(w3->protokoll()->aenderungen().at(0).urheber, QStringLiteral("W1"));
+        QCOMPARE(w3->protokoll()->aenderungen().at(0).nutzlast, QByteArray("{\"name\":\"Paar 1\"}"));
+        m->auftrag(QStringLiteral("veranstaltung"), "{}");
+        QTRY_VERIFY_WITH_TIMEOUT(stand(w1) == 2 && stand(w2) == 2 && stand(w3) == 2, 3000);
+        QCOMPARE(w2->protokoll()->aenderungen().at(1).urheber, QStringLiteral("M"));
+
+        // Turnier exklusiv.
+        QSignalSpy s1(w1, &Knoten::sperreBeantwortet);
+        w1->sperreAnfordern(7);
+        QTRY_COMPARE_WITH_TIMEOUT(s1.count(), 1, 3000);
+        QVERIFY(s1.first().at(1).toBool());
+        QSignalSpy s2(w2, &Knoten::sperreBeantwortet);
+        w2->sperreAnfordern(7);
+        QTRY_COMPARE_WITH_TIMEOUT(s2.count(), 1, 3000);
+        QVERIFY(!s2.first().at(1).toBool());
+        QCOMPARE(s2.first().at(2).toString(), QStringLiteral("W1"));
+        QTRY_VERIFY_WITH_TIMEOUT(w3->sperren().size() == 1
+                                     && w3->sperren().first().inhaber == QStringLiteral("W1"), 3000);
+        QSignalSpy abgelehnt(w2, &Knoten::auftragAbgelehnt);
+        w2->auftrag(QStringLiteral("turnier:7"), "{\"wertung\":1}");
+        QTRY_COMPARE_WITH_TIMEOUT(abgelehnt.count(), 1, 3000);
+        w1->auftrag(QStringLiteral("turnier:7"), "{\"wertung\":2}");
+        QTRY_VERIFY_WITH_TIMEOUT(stand(w2) == 3 && stand(w3) == 3, 3000);
+        // Check-in/Stammdaten sind nicht gesperrt.
+        w2->auftrag(QStringLiteral("meldung:7/12"), "{\"anwesend\":true}");
+        QTRY_VERIFY_WITH_TIMEOUT(stand(w1) == 4, 3000);
+
+        // Abbruch und Nachholen ab letzter bekannter Nummer.
+        w3->setzeNetzUnterbrochen(true);
+        QCOMPARE(w3->ampel(), Ampelfarbe::Rot);
+        for (int i = 0; i < 3; ++i)
+            m->auftrag(QStringLiteral("veranstaltung"), QByteArray::number(i));
+        QTRY_VERIFY_WITH_TIMEOUT(stand(w1) == 7, 3000);
+        QCOMPARE(stand(w3), quint64(4));
+        w3->setzeNetzUnterbrochen(false);
+        QTRY_VERIFY_WITH_TIMEOUT(stand(w3) == 7 && folgt(w3, QStringLiteral("M")), 5000);
+        QVERIFY(w3->uebernahmeliste().isEmpty());
+
+        // Turnierfenster zu: Sperre frei.
+        w1->sperreFreigeben(7);
+        QTRY_VERIFY_WITH_TIMEOUT(w2->sperren().isEmpty(), 3000);
+    }
+
+    void weiterwertenOhneNetzUndAbgleich()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w1 = f.neu(QStringLiteral("W1"));
+        Knoten *w2 = f.neu(QStringLiteral("W2"));
+        for (Knoten *k : {m, w1, w2})
+            k->teilnehmen(kA, kCodeA);
+        m->ernennen();
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w1, QStringLiteral("M")) && folgt(w2, QStringLiteral("M")), 5000);
+        QSignalSpy s1(w1, &Knoten::sperreBeantwortet);
+        w1->sperreAnfordern(7);
+        QTRY_COMPARE_WITH_TIMEOUT(s1.count(), 1, 3000);
+
+        // Netz weg: W1 wertet weiter, Aufträge warten im Ausgang.
+        w1->setzeNetzUnterbrochen(true);
+        w1->auftrag(QStringLiteral("turnier:7"), "{\"kreuze\":1}");
+        w1->auftrag(QStringLiteral("turnier:7"), "{\"kreuze\":2}");
+        QCOMPARE(w1->verbindung()->ausgang().size(), 2);
+        QTRY_VERIFY_WITH_TIMEOUT(m->sperren().size() == 1 && m->sperren().first().haengend, 3000);
+        // Hängende Sperre bleibt belegt.
+        QSignalSpy s2(w2, &Knoten::sperreBeantwortet);
+        w2->sperreAnfordern(7);
+        QTRY_COMPARE_WITH_TIMEOUT(s2.count(), 1, 3000);
+        QVERIFY(!s2.first().at(1).toBool());
+        // Netz zurück: Abgleich in Reihenfolge, Sperre wieder aktiv.
+        w1->setzeNetzUnterbrochen(false);
+        QTRY_VERIFY_WITH_TIMEOUT(stand(m) == 2 && stand(w2) == 2 && w1->verbindung()
+                                     && w1->verbindung()->ausgang().isEmpty(), 5000);
+        QCOMPARE(m->protokoll()->aenderungen().at(1).nutzlast, QByteArray("{\"kreuze\":2}"));
+        QTRY_VERIFY_WITH_TIMEOUT(!m->sperren().first().haengend, 3000);
+
+        // Zweiter Fall: Turnierleitung löst die hängende Sperre von Hand,
+        // ein anderer Rechner übernimmt. Die späten Aufträge werden abgelehnt
+        // und aufgelistet, nicht still verworfen.
+        w1->setzeNetzUnterbrochen(true);
+        w1->auftrag(QStringLiteral("turnier:7"), "{\"kreuze\":3}");
+        QCOMPARE(m->sperreVonHandLoesen(7), Sperrverwaltung::Loesung::NichtHaengend);
+        QTRY_VERIFY_WITH_TIMEOUT(m->sperren().first().haengend, 3000);
+        QCOMPARE(m->sperreVonHandLoesen(7), Sperrverwaltung::Loesung::Geloest);
+        QSignalSpy s3(w2, &Knoten::sperreBeantwortet);
+        w2->sperreAnfordern(7);
+        QTRY_COMPARE_WITH_TIMEOUT(s3.count(), 1, 3000);
+        QVERIFY(s3.first().at(1).toBool());
+        w1->setzeNetzUnterbrochen(false);
+        QTRY_COMPARE_WITH_TIMEOUT(w1->abgelehnt().size(), 1, 5000);
+        QCOMPARE(w1->abgelehnt().first().first.nutzlast, QByteArray("{\"kreuze\":3}"));
+        QCOMPARE(stand(m), quint64(2));
+    }
+
+    // Geistersperre (2026-12-21): Freigabe ohne Verbindung ging nicht hinaus;
+    // nach dem Wiederverbinden gibt der Arbeitsplatz die Sperre selbst frei.
+    void freigabeOhneVerbindungWirdNachgeholt()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w1 = f.neu(QStringLiteral("W1"));
+        for (Knoten *k : {m, w1})
+            k->teilnehmen(kA, kCodeA);
+        m->ernennen();
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w1, QStringLiteral("M")), 5000);
+        QSignalSpy s1(w1, &Knoten::sperreBeantwortet);
+        w1->sperreAnfordern(QStringLiteral("flaechen"));
+        QTRY_COMPARE_WITH_TIMEOUT(s1.count(), 1, 3000);
+        QVERIFY(s1.first().at(1).toBool());
+        w1->setzeNetzUnterbrochen(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!w1->verbindung() || !w1->verbindung()->angemeldet(), 3000);
+        w1->sperreFreigeben(QStringLiteral("flaechen")); // geht nicht hinaus
+        QCOMPARE(m->sperren().size(), 1);
+        w1->setzeNetzUnterbrochen(false);
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w1, QStringLiteral("M")), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(m->sperren().isEmpty(), 3000);
+    }
+
+    void hauptrechnerwechselVonHandUndRueckkehr()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w1 = f.neu(QStringLiteral("W1"));
+        Knoten *w2 = f.neu(QStringLiteral("W2"));
+        Knoten *w3 = f.neu(QStringLiteral("W3"));
+        for (Knoten *k : {m, w1, w2, w3})
+            k->teilnehmen(kA, kCodeA);
+        m->ernennen();
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w1, QStringLiteral("M")) && folgt(w2, QStringLiteral("M"))
+                                     && folgt(w3, QStringLiteral("M")), 5000);
+        w2->sperreAnfordern(5);
+        m->auftrag(QStringLiteral("veranstaltung"), "gemeinsam");
+        QTRY_VERIFY_WITH_TIMEOUT(stand(w1) == 1 && stand(w2) == 1 && stand(w3) == 1
+                                     && w1->sperren().size() == 1, 3000);
+
+        // Hauptrechner fällt aus (Netzteilung: er selbst arbeitet weiter).
+        m->setzeNetzUnterbrochen(true);
+        QTRY_VERIFY_WITH_TIMEOUT(w1->rolle() == Rolle::Getrennt && w2->rolle() == Rolle::Getrennt
+                                     && w3->rolle() == Rolle::Getrennt, 3000);
+        QCOMPARE(w1->ampel(), Ampelfarbe::Rot);
+        QTest::qWait(500);
+        for (Knoten *k : {w1, w2, w3})
+            QVERIFY(!k->automat()->binHauptrechner()); // keine automatische Übernahme
+        m->auftrag(QStringLiteral("veranstaltung"), "isoliert");
+        QCOMPARE(stand(m), quint64(2));
+
+        // Turnierleitung ernennt W1 von Hand; die anderen folgen von selbst.
+        QCOMPARE(w1->ernennen(), Rollenautomat::Ernennung::Ernannt);
+        QCOMPARE(w1->automat()->eigeneAmtszeit(), quint64(2));
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w2, QStringLiteral("W1")) && folgt(w3, QStringLiteral("W1")), 5000);
+        QCOMPARE(w1->sperren().size(), 1); // Sperren aus der Kopie übernommen
+        QCOMPARE(w1->sperren().first().inhaber, QStringLiteral("W2"));
+        w3->auftrag(QStringLiteral("starter:9"), "nach Wechsel");
+        QTRY_VERIFY_WITH_TIMEOUT(stand(w1) == 2 && stand(w2) == 2 && stand(w3) == 2, 3000);
+        QCOMPARE(w2->protokoll()->aenderungen().at(1).amtszeit, quint64(2));
+
+        // Alter Hauptrechner kommt zurück: abgelöst, nimmt nichts mehr an.
+        m->setzeNetzUnterbrochen(false);
+        QTRY_VERIFY_WITH_TIMEOUT(m->rolle() == Rolle::Konflikt && m->automat()->abgeloest(), 3000);
+        QCOMPARE(m->ampel(), Ampelfarbe::Rot);
+        QTest::qWait(300);
+        QVERIFY(folgt(w2, QStringLiteral("W1")));
+        QVERIFY(folgt(w3, QStringLiteral("W1")));
+        QCOMPARE(w1->rolle(), Rolle::Hauptrechner);
+        QSignalSpy abgelehnt(m, &Knoten::auftragAbgelehnt);
+        m->auftrag(QStringLiteral("veranstaltung"), "im Konflikt");
+        QCOMPARE(abgelehnt.count(), 1);
+
+        // Auflösung von Hand: M tritt zurück, folgt W1, seine isolierte
+        // Änderung landet in der Übernahmeliste.
+        m->zuruecktreten();
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(m, QStringLiteral("W1")) && stand(m) == 2, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(m->uebernahmeliste().size(), 1, 3000);
+        QCOMPARE(m->uebernahmeliste().first().nutzlast, QByteArray("isoliert"));
+        QCOMPARE(m->protokoll()->aenderungen().at(1).nutzlast, QByteArray("nach Wechsel"));
+    }
+
+    void zweiVeranstaltungenImSelbenNetz()
+    {
+        Feld f;
+        Knoten *mA = f.neu(QStringLiteral("MA"));
+        Knoten *wA = f.neu(QStringLiteral("WA"));
+        Knoten *mB = f.neu(QStringLiteral("MB"));
+        Knoten *wB = f.neu(QStringLiteral("WB"));
+        mA->teilnehmen(kA, kCodeA);
+        wA->teilnehmen(kA, kCodeA);
+        mB->teilnehmen(kB, kCodeB);
+        wB->teilnehmen(kB, kCodeB);
+        mA->ernennen();
+        mB->ernennen();
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(wA, QStringLiteral("MA")) && folgt(wB, QStringLiteral("MB")), 5000);
+        QCOMPARE(mA->rolle(), Rolle::Hauptrechner);
+        QCOMPARE(mB->rolle(), Rolle::Hauptrechner);
+        // Auswahlliste zeigt beide (gleicher Name, verschiedene Kennung).
+        QTRY_COMPARE_WITH_TIMEOUT(wA->uebersicht().veranstaltungen().size(), 2, 3000);
+
+        wA->auftrag(QStringLiteral("starter:1"), "A");
+        QTRY_VERIFY_WITH_TIMEOUT(stand(mA) == 1, 3000);
+        QSignalSpy sa(wA, &Knoten::sperreBeantwortet), sb(wB, &Knoten::sperreBeantwortet);
+        wA->sperreAnfordern(7);
+        wB->sperreAnfordern(7); // gleiche Turnier-ID, andere Veranstaltung
+        QTRY_VERIFY_WITH_TIMEOUT(sa.count() == 1 && sb.count() == 1, 3000);
+        QVERIFY(sa.first().at(1).toBool());
+        QVERIFY(sb.first().at(1).toBool());
+        QTest::qWait(300);
+        QCOMPARE(stand(mB), quint64(0));
+        QCOMPARE(stand(wB), quint64(0));
+        QCOMPARE(mA->rolle(), Rolle::Hauptrechner);
+        QCOMPARE(mB->rolle(), Rolle::Hauptrechner);
+        QCOMPARE(mB->dienst()->arbeitsplaetze(), QStringList{QStringLiteral("WB")});
+
+        // Arbeitsplatz von B mit Adresse des Hauptrechners von A: abgelehnt.
+        Speichernetz leer;
+        Knoten *irr = f.neu(QStringLiteral("IRR"), &leer);
+        irr->teilnehmen(kB, kCodeB);
+        irr->manuelleAdresse(QStringLiteral("127.0.0.1"), mA->dienst()->port());
+        QTest::qWait(400);
+        QVERIFY(!irr->verbindung()->angemeldet());
+        QCOMPARE(mA->dienst()->arbeitsplaetze(), QStringList{QStringLiteral("WA")});
+    }
+
+    void gleicheKennungAufZweiHauptrechnernIstKonflikt()
+    {
+        Feld f;
+        Knoten *m1 = f.neu(QStringLiteral("M1"));
+        Knoten *m2 = f.neu(QStringLiteral("M2"));
+        Knoten *w = f.neu(QStringLiteral("W"));
+        for (Knoten *k : {m1, m2, w})
+            k->teilnehmen(kA, kCodeA);
+        // Kopie derselben Veranstaltungsdatei auf zwei Rechnern als Hauptrechner,
+        // ernannt, während sie sich nicht sehen; danach im selben Netz.
+        m2->setzeNetzUnterbrochen(true);
+        m1->ernennen();
+        m2->ernennen();
+        // Beide ordnen isoliert je eine Änderung (gleiche Nummer und Amtszeit).
+        m1->auftrag(QStringLiteral("veranstaltung"), "von M1");
+        m2->auftrag(QStringLiteral("veranstaltung"), "von M2");
+        QTRY_VERIFY_WITH_TIMEOUT(stand(w) == 1, 3000);
+        m2->setzeNetzUnterbrochen(false);
+        QTRY_VERIFY_WITH_TIMEOUT(m1->rolle() == Rolle::Konflikt && m2->rolle() == Rolle::Konflikt
+                                     && w->rolle() == Rolle::Konflikt, 3000);
+        QCOMPARE(w->ampel(), Ampelfarbe::Rot);
+        QSignalSpy ab(m1, &Knoten::auftragAbgelehnt);
+        m1->auftrag(QStringLiteral("veranstaltung"), "x");
+        QCOMPARE(ab.count(), 1);
+        QCOMPARE(stand(m1), quint64(1));
+        QTest::qWait(600); // Konflikt löst sich nicht von selbst
+        QCOMPARE(m1->rolle(), Rolle::Konflikt);
+        // Auflösung von Hand: M1 neu ernennen (zweite Bestätigung).
+        QCOMPARE(m1->ernennen(true), Rollenautomat::Ernennung::Ernannt);
+        QTRY_VERIFY_WITH_TIMEOUT(m1->rolle() == Rolle::Hauptrechner && m2->rolle() == Rolle::Konflikt
+                                     && folgt(w, QStringLiteral("M1")), 5000);
+        m2->zuruecktreten();
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(m2, QStringLiteral("M1")), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(m2->uebernahmeliste().size(), 1, 3000);
+        QCOMPARE(m2->uebernahmeliste().first().nutzlast, QByteArray("von M2"));
+        QCOMPARE(m2->protokoll()->position(), m1->protokoll()->position());
+        QCOMPARE(m2->protokoll()->aenderungen().first().nutzlast, QByteArray("von M1"));
+        // Sieht ein Rechner einen lebenden Hauptrechner, wird er ohne zweite
+        // Bestätigung nicht ernannt.
+        QCOMPARE(m2->ernennen(), Rollenautomat::Ernennung::AndererHauptrechnerAktiv);
+        QCOMPARE(m2->rolle(), Rolle::Arbeitsplatz);
+    }
+
+    void falscherKopplungscode()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w = f.neu(QStringLiteral("W"));
+        m->teilnehmen(kA, kCodeA);
+        w->teilnehmen(kA, QStringLiteral("XXX-XXX-XXX-XXX"));
+        m->ernennen();
+        QTest::qWait(600);
+        QVERIFY(!w->verbindung()->angemeldet());
+        QCOMPARE(w->ampel(), Ampelfarbe::Rot);
+        QVERIFY(m->dienst()->arbeitsplaetze().isEmpty());
+    }
+
+    void nurEineVeranstaltungJeRechner()
+    {
+        Feld f;
+        Knoten *k = f.neu(QStringLiteral("K"));
+        QCOMPARE(k->teilnehmen(kA, kCodeA), Knoten::Teilnahme::Ok);
+        QCOMPARE(k->teilnehmen(kB, kCodeB), Knoten::Teilnahme::SchonInVeranstaltung);
+        QCOMPARE(k->teilnehmen(kA, kCodeA), Knoten::Teilnahme::SchonInVeranstaltung);
+        QCOMPARE(k->veranstaltung().kennung, kA.kennung);
+        k->verlassen();
+        QVERIFY(!k->nimmtTeil());
+        QCOMPARE(k->teilnehmen(kB, kCodeB), Knoten::Teilnahme::Ok);
+        QCOMPARE(k->veranstaltung().kennung, kB.kennung);
+        QCOMPARE(k->teilnehmen({QString(), QString(), QString()}, kCodeA),
+                 Knoten::Teilnahme::SchonInVeranstaltung);
+    }
+
+    void verschluesseltUndAngeheftet()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w = f.neu(QStringLiteral("W"));
+        m->teilnehmen(kA, kCodeA);
+        w->teilnehmen(kA, kCodeA);
+        QSignalSpy angeheftet(w, &Knoten::angehefteteGeaendert);
+        m->ernennen();
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w, QStringLiteral("M")), 5000);
+        const QString v = w->verbindung()->verschluesselung();
+        qInfo("Verschlüsselung: %s", qPrintable(v));
+        QVERIFY(!v.isEmpty());
+        QVERIFY(v.contains(QStringLiteral("TLS")));
+        QCOMPARE(w->angeheftete().value(QStringLiteral("M")), m->identitaet().fingerabdruck());
+        QVERIFY(angeheftet.count() >= 1);
+        QCOMPARE(m->dienst()->fingerabdruck().size(), 64);
+    }
+
+    void falscherFingerabdruckWirdAbgelehnt()
+    {
+        Feld f;
+        Speichernetz anderes;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w = f.neu(QStringLiteral("W"), &anderes);
+        m->teilnehmen(kA, kCodeA);
+        w->teilnehmen(kA, kCodeA);
+        m->ernennen();
+        QSignalSpy abgelehnt(w, &Knoten::fingerabdruckAbgelehnt);
+        const QString falsch(64, QLatin1Char('a'));
+        w->manuelleAdresse(QStringLiteral("127.0.0.1"), m->dienst()->port(), falsch);
+        QTRY_COMPARE_WITH_TIMEOUT(abgelehnt.count(), 1, 3000);
+        QCOMPARE(abgelehnt.first().at(1).toString(), falsch);
+        QCOMPARE(abgelehnt.first().at(2).toString(), m->identitaet().fingerabdruck());
+        QTest::qWait(300);
+        QVERIFY(!w->verbindung()->angemeldet());
+        QCOMPARE(abgelehnt.count(), 1); // kein Dauerversuch
+        QVERIFY(m->dienst()->arbeitsplaetze().isEmpty());
+        // Richtiger Fingerabdruck (z. B. aus dem QR-Code): verbunden.
+        w->manuelleAdresse(QStringLiteral("127.0.0.1"), m->dienst()->port(), m->identitaet().fingerabdruck());
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w, QStringLiteral("M")), 5000);
+    }
+
+    void zertifikatswechselWirdAbgelehntBisVergessen()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w = f.neu(QStringLiteral("W"));
+        m->teilnehmen(kA, kCodeA);
+        w->teilnehmen(kA, kCodeA);
+        m->ernennen();
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w, QStringLiteral("M")), 5000);
+        const QString alt = m->identitaet().fingerabdruck();
+        // Hauptrechner bekommt ein neues Zertifikat (z. B. Neuinstallation).
+        QSignalSpy abgelehnt(w, &Knoten::fingerabdruckAbgelehnt);
+        m->setzeIdentitaet(*identitaetErzeugen(QStringLiteral("M")));
+        QVERIFY(m->identitaet().fingerabdruck() != alt);
+        m->setzeNetzUnterbrochen(true);
+        m->setzeNetzUnterbrochen(false);
+        QTRY_VERIFY_WITH_TIMEOUT(abgelehnt.count() >= 1, 5000);
+        QCOMPARE(abgelehnt.last().at(1).toString(), alt);
+        QCOMPARE(abgelehnt.last().at(2).toString(), m->identitaet().fingerabdruck());
+        QTest::qWait(300);
+        QVERIFY(!w->verbindung()->angemeldet());
+        QCOMPARE(w->ampel(), Ampelfarbe::Rot);
+        // Turnierleitung bestätigt den neuen Fingerabdruck von Hand.
+        w->fingerabdruckVergessen(QStringLiteral("M"));
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w, QStringLiteral("M")), 5000);
+        QCOMPARE(w->angeheftete().value(QStringLiteral("M")), m->identitaet().fingerabdruck());
+    }
+
+    void ankuendigungOhneKopplungscodeZaehltNicht()
+    {
+        Feld f;
+        Knoten *w = f.neu(QStringLiteral("W"));
+        w->teilnehmen(kA, kCodeA);
+        // Fälscher ohne Kopplungscode kündigt eine höhere Amtszeit an.
+        Speicherkanal *faelscher = f.netz.neuerKanal(w);
+        Ankuendigung a;
+        a.veranstaltung = kA.kennung;
+        a.rechner = QStringLiteral("FALSCH");
+        a.amtszeit = 99;
+        a.port = 1;
+        a.signieren(kopplungsschluessel(QStringLiteral("RATEN"), kA.kennung));
+        faelscher->senden(a);
+        a.mac.clear();
+        faelscher->senden(a);
+        QCOMPARE(w->unechteAnkuendigungen(), 2);
+        QCOMPARE(w->automat()->hoechsteAmtszeit(), quint64(0));
+        QCOMPARE(w->rolle(), Rolle::Getrennt);
+        QCOMPARE(w->uebersicht().veranstaltungen().size(), 1); // Auswahlliste zeigt sie
+    }
+
+    void manuelleAdresseOhneAnkuendigung()
+    {
+        Feld f;
+        Speichernetz anderes;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w = f.neu(QStringLiteral("W"), &anderes); // hört keine Ankündigung
+        m->teilnehmen(kA, kCodeA);
+        w->teilnehmen(kA, kCodeA);
+        m->ernennen();
+        QTest::qWait(300);
+        QCOMPARE(w->rolle(), Rolle::Getrennt);
+        w->manuelleAdresse(QStringLiteral("127.0.0.1"), m->dienst()->port());
+        QTRY_VERIFY_WITH_TIMEOUT(folgt(w, QStringLiteral("M")), 5000);
+        QTest::qWait(600); // länger als hauptrechnerVerlorenMs: Puls hält die Rolle
+        QVERIFY(folgt(w, QStringLiteral("M")));
+    }
+};
+
+QTEST_GUILESS_MAIN(TestNetzverbindung)
+#include "tst_netzverbindung.moc"

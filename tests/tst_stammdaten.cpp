@@ -1,0 +1,439 @@
+// Tests für die Hilfsfunktionen auf dem Datenmodell (src/kern/stammdaten.*).
+// Alle Fälle sind SELBST KONSTRUIERT.
+
+#include "kern/stammdaten.h"
+
+#include <QtTest>
+
+using namespace tz;
+
+namespace {
+
+Person pers(const std::string &vorname, const std::string &nachname)
+{
+    Person p;
+    p.vorname = vorname;
+    p.nachname = nachname;
+    return p;
+}
+
+// Zwei Turniere, drei Starter, drei Wertungsrichter im Pool.
+Veranstaltung beispiel(StartnummernModus modus)
+{
+    Veranstaltung v;
+    v.startnummernModus = modus;
+    for (int i = 1; i <= 3; ++i) {
+        Starter s;
+        s.id = i;
+        s.partner = pers("Herr", "Nr" + std::to_string(i));
+        s.partnerin = pers("Dame", "Nr" + std::to_string(i));
+        v.starter.push_back(s);
+        Wertungsrichter w;
+        w.id = 10 + i;
+        w.name = "WR " + std::to_string(i);
+        v.wertungsrichter.push_back(w);
+    }
+    Turnier a, b;
+    a.id = 1;
+    b.id = 2;
+    a.taenze = b.taenze = {"Langsamer Walzer", "Tango"};
+    v.turniere = {a, b};
+    return v;
+}
+
+} // namespace
+
+class TstStammdaten : public QObject {
+    Q_OBJECT
+
+private slots:
+    void nachschlagen()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::JeTurnier);
+        QCOMPARE(naechsteId(v.starter), 4);
+        QCOMPARE(naechsteId(std::vector<Starter>{}), 1);
+        QVERIFY(findeStarter(v, 2) == &v.starter[1]);
+        QVERIFY(findeStarter(v, 9) == nullptr);
+        QCOMPARE(findeWertungsrichter(v, 12)->name, std::string("WR 2"));
+        Meldung &m = melde(v, v.turniere[0], 3);
+        QCOMPARE(starterMitNummer(v, v.turniere[0], m.startnummer)->id, 3);
+        QVERIFY(starterMitNummer(v, v.turniere[1], m.startnummer) == nullptr);
+    }
+
+    void anzeigenamen()
+    {
+        Starter s;
+        s.partner = pers("Anna", "Muster");
+        s.partnerin = pers("Berta", "Beispiel");
+        QCOMPARE(anzeigename(s), std::string("Anna Muster / Berta Beispiel"));
+        s.art = StarterArt::Einzel;
+        QCOMPARE(anzeigename(s), std::string("Anna Muster"));
+        s.art = StarterArt::Team;
+        s.teamname = "Formation Nord";
+        QCOMPARE(anzeigename(s), std::string("Formation Nord"));
+        Starter leer;
+        QCOMPARE(anzeigename(leer), std::string());
+    }
+
+    void effektiveListen()
+    {
+        Turnier t;
+        t.taenze = {"Samba", "Jive"};
+        t.wertungsrichterIds = {1, 2, 3};
+        Runde r;
+        QCOMPARE(effektiveTaenze(t, r), t.taenze);
+        QCOMPARE(effektiveWertungsrichter(t, r), t.wertungsrichterIds);
+        r.taenze = {"Rumba"};
+        r.wertungsrichterIds = {4, 5};
+        QCOMPARE(effektiveTaenze(t, r), std::vector<std::string>{"Rumba"});
+        QCOMPARE(effektiveWertungsrichter(t, r), (std::vector<int>{4, 5}));
+    }
+
+    void startnummernEinheitlich()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier &a = v.turniere[0];
+        Turnier &b = v.turniere[1];
+        QCOMPARE(melde(v, a, 1).startnummer, 1);
+        QCOMPARE(melde(v, a, 2).startnummer, 2);
+        // Starter 2 bekommt im zweiten Turnier dieselbe Nummer.
+        QCOMPARE(melde(v, b, 2).startnummer, 2);
+        // Neuer Starter: nächste freie Nummer der ganzen Veranstaltung.
+        QCOMPARE(melde(v, b, 3).startnummer, 3);
+        QCOMPARE(v.starter[2].globaleNummer, 3);
+        // Erneutes Melden ändert nichts.
+        QCOMPARE(melde(v, a, 1).startnummer, 1);
+        QCOMPARE(a.meldungen.size(), size_t(2));
+
+        // Eindeutigkeit veranstaltungsweit.
+        QVERIFY(!startnummerFrei(v, a, 3, 1)); // 3 gehört Starter 3 (in Turnier b)
+        QVERIFY(startnummerFrei(v, a, 7, 1));
+        QVERIFY(!startnummerFrei(v, a, 0, 1));
+
+        // Nummer ändern wirkt in allen Meldungen und Runden.
+        Runde r;
+        r.startnummern = {1, 2};
+        b.runden.push_back(r);
+        QVERIFY(!setzeStartnummer(v, a, 2, 3));
+        QVERIFY(setzeStartnummer(v, a, 2, 20));
+        QCOMPARE(meldungVon(a, 2)->startnummer, 20);
+        QCOMPARE(meldungVon(b, 2)->startnummer, 20);
+        QCOMPARE(b.runden[0].startnummern, (std::vector<int>{1, 20}));
+        QCOMPARE(v.starter[1].globaleNummer, 20);
+    }
+
+    void startnummernJeTurnier()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::JeTurnier);
+        Turnier &a = v.turniere[0];
+        Turnier &b = v.turniere[1];
+        QCOMPARE(melde(v, a, 1).startnummer, 1);
+        QCOMPARE(melde(v, a, 2).startnummer, 2);
+        // Im zweiten Turnier beginnt die Zählung neu.
+        QCOMPARE(melde(v, b, 2).startnummer, 1);
+        QCOMPARE(melde(v, b, 3).startnummer, 2);
+        QCOMPARE(v.starter[2].globaleNummer, 0);
+        // Gleiche Nummer in verschiedenen Turnieren erlaubt, im Turnier nicht.
+        QVERIFY(startnummerFrei(v, b, 5, 3));
+        QVERIFY(!startnummerFrei(v, b, 1, 3));
+        QVERIFY(setzeStartnummer(v, b, 3, 7));
+        QCOMPARE(meldungVon(b, 3)->startnummer, 7);
+        QCOMPARE(meldungVon(a, 1)->startnummer, 1);
+    }
+
+    void meldungEntfernen()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::JeTurnier);
+        Turnier &t = v.turniere[0];
+        melde(v, t, 1);
+        melde(v, t, 2);
+        Runde r;
+        r.startnummern = {1, 2};
+        t.wertungsrichterIds = {11};
+        t.runden.push_back(r);
+        normalisiere(t);
+        t.runden[0].wertungen[0][1][0] = 1;
+        entferneMeldung(t, 1);
+        QCOMPARE(t.meldungen.size(), size_t(1));
+        QCOMPARE(t.runden[0].startnummern, std::vector<int>{2});
+        QCOMPARE(t.runden[0].wertungen[0].size(), size_t(1));
+        QCOMPARE(t.runden[0].wertungen[0][0][0], 1);
+    }
+
+    void einheitlichPruefen()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::JeTurnier);
+        melde(v, v.turniere[0], 1); // Nr. 1
+        melde(v, v.turniere[1], 1); // Nr. 1
+        QVERIFY(einheitlichMoeglich(v));
+        melde(v, v.turniere[1], 2); // Nr. 2
+        melde(v, v.turniere[0], 2); // Nr. 2
+        QVERIFY(einheitlichMoeglich(v));
+        melde(v, v.turniere[1], 3); // Nr. 3 in Turnier 2
+        setzeStartnummer(v, v.turniere[1], 1, 5); // Starter 1: 1 und 5
+        QVERIFY(!einheitlichMoeglich(v));
+        setzeStartnummer(v, v.turniere[1], 1, 1);
+        QVERIFY(einheitlichMoeglich(v));
+        Turnier &a = v.turniere[0];
+        meldungVon(a, 2)->startnummer = 3; // Nr. 3 bei Starter 2 und 3
+        QVERIFY(!einheitlichMoeglich(v));
+    }
+
+    void ausListenLoeschen()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        melde(v, v.turniere[0], 1);
+        melde(v, v.turniere[1], 1);
+        melde(v, v.turniere[1], 2);
+        entferneStarter(v, 1);
+        QCOMPARE(v.starter.size(), size_t(2));
+        QVERIFY(v.turniere[0].meldungen.empty());
+        QCOMPARE(v.turniere[1].meldungen.size(), size_t(1));
+
+        Funktionaer f;
+        f.id = 4;
+        v.funktionaere.push_back(f);
+        v.turniere[0].rollen.turnierleiterId = 4;
+        v.turniere[1].rollen.beisitzerIds = {4};
+        entferneFunktionaer(v, 4);
+        QCOMPARE(v.turniere[0].rollen.turnierleiterId, 0);
+        QVERIFY(v.turniere[1].rollen.beisitzerIds.empty());
+        QVERIFY(v.funktionaere.empty());
+
+        Flaeche fl;
+        fl.id = 2;
+        v.flaechen.push_back(fl);
+        v.turniere[1].flaecheId = 2;
+        QVERIFY(findeFlaeche(v, 2));
+        entferneFlaeche(v, 2);
+        QCOMPARE(v.turniere[1].flaecheId, 0);
+        QVERIFY(v.flaechen.empty());
+    }
+
+    void startetNur()
+    {
+        Meldung m;
+        QVERIFY(startet(m));
+        m.anwesenheit = Anwesenheit::Anwesend;
+        QVERIFY(startet(m));
+        m.anwesenheit = Anwesenheit::FehltEntschuldigt;
+        QVERIFY(!startet(m));
+        m.anwesenheit = Anwesenheit::Offen;
+        m.status = Meldestatus::Abgemeldet;
+        QVERIFY(!startet(m));
+    }
+
+    void kennungen()
+    {
+        QCOMPARE(wrKennung(0), std::string("A"));
+        QCOMPARE(wrKennung(25), std::string("Z"));
+        QCOMPARE(wrKennung(26), std::string("AA"));
+        QCOMPARE(wrKennung(27), std::string("AB"));
+        QCOMPARE(wrKennung(52), std::string("BA"));
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        vergebeKennungen(v);
+        QCOMPARE(v.wertungsrichter[0].kennung, std::string("A"));
+        QCOMPARE(v.wertungsrichter[2].kennung, std::string("C"));
+    }
+
+    void wertungsrichterUmstellen()
+    {
+        Turnier t;
+        t.taenze = {"LW", "TG"};
+        t.wertungsrichterIds = {11, 12, 13};
+        Runde r;
+        r.startnummern = {1, 2};
+        t.runden.push_back(r);
+        normalisiere(t);
+        // Wertungen: Spalte = WR-ID / 10 zur Wiedererkennung
+        for (auto &tanz : t.runden[0].wertungen)
+            for (auto &zeile : tanz)
+                zeile = {11, 12, 13};
+        setzeWertungsrichter(t, {13, 11, 14});
+        QCOMPARE(t.runden[0].wertungen[1][0], (std::vector<int>{13, 11, 0}));
+        setzeTaenze(t, {"TG"});
+        QCOMPARE(t.runden[0].wertungen.size(), size_t(1));
+        QCOMPARE(t.runden[0].wertungen[0][1], (std::vector<int>{13, 11, 0}));
+    }
+
+    void zuteilungKopieren()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        v.turniere[0].wertungsrichterIds = {11, 13};
+        kopiereWertungsrichter(v, 0, {1});
+        QCOMPARE(v.turniere[1].wertungsrichterIds, (std::vector<int>{11, 13}));
+        entferneWertungsrichter(v, 11);
+        QCOMPARE(v.turniere[0].wertungsrichterIds, std::vector<int>{13});
+        QCOMPARE(v.turniere[1].wertungsrichterIds, std::vector<int>{13});
+        QCOMPARE(v.wertungsrichter.size(), size_t(2));
+    }
+
+    void normalisierenUndLeer()
+    {
+        Turnier t;
+        t.taenze = {"LW"};
+        t.wertungsrichterIds = {1, 2, 3};
+        Runde r;
+        r.startnummern = {5, 6};
+        r.wertungsrichterIds = {1, 2};
+        t.runden.push_back(r);
+        QVERIFY(ohneWertungen(t.runden[0]));
+        normalisiere(t);
+        QCOMPARE(t.runden[0].wertungen[0][1].size(), size_t(2)); // eigene WR der Runde
+        QVERIFY(ohneWertungen(t.runden[0]));
+        t.runden[0].wertungen[0][0][0] = 1;
+        QVERIFY(!ohneWertungen(t.runden[0]));
+    }
+
+    void turnierDuplizieren()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        v.turniere[0].titel = "Hgr D";
+        melde(v, v.turniere[0], 1).anwesenheit = Anwesenheit::Anwesend;
+        melde(v, v.turniere[0], 2);
+        v.turniere[0].wertungsrichterIds = {11, 12};
+        Runde r;
+        r.startnummern = {1, 2};
+        v.turniere[0].runden.push_back(r);
+
+        QCOMPARE(dupliziereTurnier(v, 0, true), 1);
+        QCOMPARE(v.turniere.size(), size_t(3));
+        const Turnier &k = v.turniere[1];
+        QCOMPARE(k.id, 3);
+        QCOMPARE(k.titel, std::string("Hgr D (Kopie)"));
+        QVERIFY(k.runden.empty());
+        QCOMPARE(k.meldungen.size(), size_t(2));
+        QCOMPARE(k.meldungen[0].startnummer, v.turniere[0].meldungen[0].startnummer);
+        QCOMPARE(k.meldungen[0].anwesenheit, Anwesenheit::Offen);
+        QCOMPARE(k.wertungsrichterIds, (std::vector<int>{11, 12}));
+        QCOMPARE(v.turniere[2].id, 2); // altes zweites Turnier rückt nach hinten
+
+        QCOMPARE(dupliziereTurnier(v, 0, false), 1);
+        QVERIFY(v.turniere[1].meldungen.empty());
+        QCOMPARE(dupliziereTurnier(v, 9, false), -1);
+    }
+
+    void turniereOrdnen()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier c;
+        c.id = 3;
+        v.turniere.push_back(c);
+        QCOMPARE(verschiebeTurnier(v, 0, 1), 1);
+        QCOMPARE(v.turniere[0].id, 2);
+        QCOMPARE(v.turniere[1].id, 1);
+        QCOMPARE(verschiebeTurnier(v, 0, -1), 0); // geht nicht
+        QCOMPARE(verschiebeTurnier(v, 2, 5), 2);
+
+        v.turniere[0].datum = "2026-12-20"; // id 2
+        v.turniere[1].datum = "2026-12-19"; // id 1
+        v.turniere[1].uhrzeit = "14:00";
+        v.turniere[2].datum = "";           // id 3, ohne Datum
+        Turnier d;
+        d.id = 4;
+        d.datum = "2026-12-19";
+        d.uhrzeit = "10:00";
+        v.turniere.push_back(d);
+        sortiereTurniereNachBeginn(v);
+        QCOMPARE(v.turniere[0].id, 4);
+        QCOMPARE(v.turniere[1].id, 1);
+        QCOMPARE(v.turniere[2].id, 2);
+        QCOMPARE(v.turniere[3].id, 3);
+
+        entferneTurnier(v, 0);
+        QCOMPARE(v.turniere.size(), size_t(3));
+        QCOMPARE(v.turniere[0].id, 1);
+    }
+
+    void zustandUndKurzstand()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier &t = v.turniere[0];
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::NichtBegonnen);
+        QCOMPARE(turnierstand(t).kurz, std::string());
+        melde(v, t, 1).anwesenheit = Anwesenheit::Anwesend;
+        melde(v, t, 2);
+        melde(v, t, 3).status = Meldestatus::Abgemeldet;
+        QCOMPARE(turnierstand(t).kurz, std::string("1 von 2 anw."));
+
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.startnummern = {1, 2, 3};
+        t.runden.push_back(vr);
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Laeuft);
+        QCOMPARE(turnierstand(t).kurz, std::string("VR: 3"));
+        Runde zr = vr;
+        zr.art = Rundenart::Zwischenrunde;
+        t.runden.push_back(zr);
+        t.runden.push_back(zr);
+        QCOMPARE(turnierstand(t).kurz, std::string("2. ZwR: 3"));
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {1, 2};
+        t.runden.push_back(er);
+        normalisiere(t);
+        QCOMPARE(turnierstand(t).kurz, std::string("ER: 2"));
+        for (auto &tanz : t.runden.back().wertungen)
+            for (size_t s = 0; s < tanz.size(); ++s)
+                for (int &w : tanz[s])
+                    w = static_cast<int>(s) + 1;
+        QVERIFY(t.wertungsrichterIds.empty()); // ohne WR keine Wertung: läuft weiter
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Laeuft);
+        t.wertungsrichterIds = {11, 12, 13};
+        normalisiere(t);
+        for (auto &tanz : t.runden.back().wertungen)
+            for (size_t s = 0; s < tanz.size(); ++s)
+                for (int &w : tanz[s])
+                    w = static_cast<int>(s) + 1;
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Abgeschlossen);
+    }
+
+    void nachTagen()
+    {
+        Veranstaltung v;
+        auto neu = [&](const char *datum, const char *zeit) {
+            Turnier t;
+            t.id = static_cast<int>(v.turniere.size()) + 1;
+            t.datum = datum;
+            t.uhrzeit = zeit;
+            v.turniere.push_back(t);
+        };
+        neu("2026-12-20", "10:00"); // 0
+        neu("2026-12-19", "14:00"); // 1
+        neu("", "");                // 2
+        neu("2026-12-19", "09:00"); // 3
+        neu("2026-12-20", "09:30"); // 4
+        const auto tage = turniereNachTagen(v);
+        QCOMPARE(tage.size(), size_t(3));
+        QCOMPARE(tage[0].first, std::string("2026-12-19"));
+        QCOMPARE(tage[0].second, (std::vector<int>{3, 1}));
+        QCOMPARE(tage[1].second, (std::vector<int>{4, 0}));
+        QCOMPARE(tage[2].first, std::string());
+        QCOMPARE(tage[2].second, (std::vector<int>{2}));
+    }
+
+    void flaechenUndPanels()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        v.flaechen.push_back({1, "A", "Parkett", 20, 14, "Halle 1"});
+        v.turniere[0].flaecheId = 1;
+        v.turniere[1].flaecheId = 1;
+        QCOMPARE(turniereAufFlaeche(v, 1), 2);
+        entferneFlaeche(v, 1);
+        QCOMPARE(turniereAufFlaeche(v, 1), 0);
+        QCOMPARE(v.turniere[0].flaecheId, 0);
+
+        v.panels.push_back({5, "Panel 1", {13, 11, 99}});
+        QVERIFY(findePanel(v, 5));
+        QVERIFY(wendePanelAn(v, v.turniere[0], 5));
+        QCOMPARE(v.turniere[0].wertungsrichterIds, (std::vector<int>{11, 13})); // Reihenfolge der Liste
+        QVERIFY(!wendePanelAn(v, v.turniere[0], 6));
+        entferneWertungsrichter(v, 13);
+        QCOMPARE(findePanel(v, 5)->wertungsrichterIds, (std::vector<int>{11, 99}));
+        entfernePanel(v, 5);
+        QVERIFY(!findePanel(v, 5));
+    }
+};
+
+QTEST_APPLESS_MAIN(TstStammdaten)
+#include "tst_stammdaten.moc"

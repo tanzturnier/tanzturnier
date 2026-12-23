@@ -1,0 +1,258 @@
+#include "systemfarben.h"
+
+#include <QApplication>
+#include <QEvent>
+#include <QHash>
+#include <QPainter>
+#include <QPalette>
+#include <QPixmap>
+#include <QStyleHints>
+#include <QTimer>
+#include <QWidget>
+
+namespace tz {
+
+namespace {
+
+// Farbtabelle: je Rolle hell / dunkel. Neutrale Töne kommen aus der Palette.
+struct Eintrag {
+    QRgb hell;
+    QRgb dunkel;
+};
+
+Eintrag eintrag(Farbrolle r)
+{
+    switch (r) {
+    case Farbrolle::Fehler: return {0xb3261e, 0xf2a59f};
+    case Farbrolle::Erfolg: return {0x207a45, 0x7dd3a0};
+    case Farbrolle::Wartet: return {0x9a6700, 0xe8b54a};
+    case Farbrolle::Hinweis: return {0x496a8a, 0xa8c4e0};
+    case Farbrolle::Aktiv: return {0x0e4f85, 0x8cc4f0};
+    case Farbrolle::Gedaempft: return {0x5f6873, 0xa0a8b3};
+    case Farbrolle::Keine: break;
+    }
+    return {0x1b1f24, 0xe6e8eb};
+}
+
+QPalette palette()
+{
+    return QApplication::palette();
+}
+
+// a nach b mischen, anteil 0 … 1.
+QColor mische(const QColor &a, const QColor &b, double anteil)
+{
+    const double c = 1.0 - anteil;
+    return QColor::fromRgbF(static_cast<float>(a.redF() * c + b.redF() * anteil),
+                            static_cast<float>(a.greenF() * c + b.greenF() * anteil),
+                            static_cast<float>(a.blueF() * c + b.blueF() * anteil));
+}
+
+const char *const kRolle = "tzFarbrolle";
+const char *const kArt = "tzFarbart"; // 0 = Text, 1 = Band
+const char *const kFett = "tzFett";
+const char *const kAbstand = "tzAbstand";
+
+void wendeAn(QWidget *w)
+{
+    const QVariant rv = w->property(kRolle);
+    if (!rv.isValid())
+        return;
+    const auto r = static_cast<Farbrolle>(rv.toInt());
+    const bool fett = w->property(kFett).toBool();
+    QString stil;
+    if (w->property(kArt).toInt() == 1) {
+        stil = QStringLiteral("QLabel { background: %1; color: %2; padding: 4px %3px;%4 }")
+                   .arg(flaechenfarbe(r).name(), farbe(r).name())
+                   .arg(w->property(kAbstand).toInt())
+                   .arg(fett ? QStringLiteral(" font-weight: 600;") : QString());
+    } else {
+        if (r != Farbrolle::Keine)
+            stil = QStringLiteral("color: %1;").arg(farbe(r).name());
+        if (fett)
+            stil += QStringLiteral(" font-weight: 600;");
+    }
+    if (w->styleSheet() != stil)
+        w->setStyleSheet(stil);
+}
+
+} // namespace
+
+bool dunkelModus()
+{
+    switch (QGuiApplication::styleHints()->colorScheme()) {
+    case Qt::ColorScheme::Dark: return true;
+    case Qt::ColorScheme::Light: return false;
+    case Qt::ColorScheme::Unknown: break;
+    }
+    const QPalette p = palette();
+    return p.color(QPalette::Window).lightness() < p.color(QPalette::WindowText).lightness();
+}
+
+QColor farbe(Farbrolle r)
+{
+    if (r == Farbrolle::Keine)
+        return palette().color(QPalette::Text);
+    const Eintrag e = eintrag(r);
+    return QColor::fromRgb(dunkelModus() ? e.dunkel : e.hell);
+}
+
+QColor flaechenfarbe(Farbrolle r)
+{
+    const QPalette p = palette();
+    const QColor basis = p.color(QPalette::Base);
+    if (r == Farbrolle::Keine || r == Farbrolle::Gedaempft)
+        return mische(basis, p.color(QPalette::Text), dunkelModus() ? 0.07 : 0.035);
+    return mische(basis, farbe(r), dunkelModus() ? 0.18 : 0.08);
+}
+
+QColor randfarbe(Farbrolle r)
+{
+    const QPalette p = palette();
+    const QColor basis = p.color(QPalette::Base);
+    if (r == Farbrolle::Keine || r == Farbrolle::Gedaempft)
+        return mische(basis, p.color(QPalette::Text), dunkelModus() ? 0.22 : 0.16);
+    return mische(basis, farbe(r), 0.45);
+}
+
+QColor akzentfarbe()
+{
+    const QColor a = palette().color(QPalette::Accent);
+    if (a.isValid() && a.alpha() > 0)
+        return a;
+    return dunkelModus() ? QColor(0x6c, 0xb4, 0xee) : QColor(0x17, 0x69, 0xaa);
+}
+
+QColor markierung(Farbrolle r, int alpha)
+{
+    QColor c = farbe(r);
+    c.setAlpha(alpha);
+    return c;
+}
+
+QColor akzentMarkierung(int alpha)
+{
+    QColor c = akzentfarbe();
+    c.setAlpha(alpha);
+    return c;
+}
+
+QString htmlFarbe(Farbrolle r)
+{
+    return farbe(r).name();
+}
+
+QIcon farbpunkt(Farbrolle r, bool hohl)
+{
+    static QHash<int, QIcon> cache;
+    const QColor c = farbe(r);
+    const int schluessel = static_cast<int>(c.rgb() & 0xffffff) ^ (hohl ? 0x1000000 : 0);
+    if (const auto it = cache.constFind(schluessel); it != cache.constEnd())
+        return *it;
+    const qreal dpr = 2.0;
+    QPixmap bild(QSize(12, 12) * dpr);
+    bild.setDevicePixelRatio(dpr);
+    bild.fill(Qt::transparent);
+    QPainter p(&bild);
+    p.setRenderHint(QPainter::Antialiasing);
+    if (hohl) {
+        p.setPen(QPen(c, 1.4));
+        p.setBrush(Qt::NoBrush);
+    } else {
+        p.setPen(Qt::NoPen);
+        p.setBrush(c);
+    }
+    p.drawEllipse(QRectF(2, 2, 8, 8));
+    p.end();
+    const QIcon icon(bild);
+    cache.insert(schluessel, icon);
+    return icon;
+}
+
+void setzeTextrolle(QWidget *w, Farbrolle r, bool fett)
+{
+    if (!w)
+        return;
+    Farbschema::instanz(); // wacht ab der ersten Rolle
+    w->setProperty(kRolle, static_cast<int>(r));
+    w->setProperty(kArt, 0);
+    w->setProperty(kFett, fett);
+    wendeAn(w);
+}
+
+void setzeBandrolle(QWidget *w, Farbrolle r, bool fett, int abstand)
+{
+    if (!w)
+        return;
+    Farbschema::instanz();
+    w->setProperty(kRolle, static_cast<int>(r));
+    w->setProperty(kArt, 1);
+    w->setProperty(kFett, fett);
+    w->setProperty(kAbstand, abstand);
+    wendeAn(w);
+}
+
+void alsSheet(QWidget *dialog)
+{
+#ifdef Q_OS_MACOS
+    if (dialog && dialog->parentWidget())
+        dialog->setWindowModality(Qt::WindowModal);
+#else
+    Q_UNUSED(dialog);
+#endif
+}
+
+Farbschema *Farbschema::instanz()
+{
+    static Farbschema *s = nullptr;
+    if (!s && qApp) {
+        s = new Farbschema(qApp);
+    }
+    return s;
+}
+
+void Farbschema::einrichten()
+{
+    // Nur zum Prüfen und für Bildschirmfotos: Farbschema für diese App erzwingen,
+    // ohne die Systemeinstellung zu ändern.
+    const QString vorgabe = qEnvironmentVariable("TANZTURNIER_FARBSCHEMA").trimmed().toLower();
+    if (vorgabe == QLatin1String("dunkel"))
+        QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
+    else if (vorgabe == QLatin1String("hell"))
+        QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
+    instanz();
+}
+
+Farbschema::Farbschema(QObject *eltern) : QObject(eltern)
+{
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &Farbschema::planen);
+    qApp->installEventFilter(this);
+}
+
+bool Farbschema::eventFilter(QObject *o, QEvent *e)
+{
+    if (o == qApp && e->type() == QEvent::ApplicationPaletteChange)
+        planen();
+    return QObject::eventFilter(o, e);
+}
+
+// Gesammelt und verzögert: setStyleSheet löst selbst Stil- und Palettenereignisse aus.
+void Farbschema::planen()
+{
+    if (m_geplant)
+        return;
+    m_geplant = true;
+    QTimer::singleShot(0, this, &Farbschema::anwenden);
+}
+
+void Farbschema::anwenden()
+{
+    m_geplant = false;
+    const QList<QWidget *> alle = QApplication::allWidgets();
+    for (QWidget *w : alle)
+        if (w->property(kRolle).isValid())
+            wendeAn(w);
+    emit geaendert();
+}
+
+} // namespace tz

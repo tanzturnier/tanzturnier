@@ -1,0 +1,127 @@
+#include "digilisten.h"
+#include "intern.h"
+
+#include <QDateTime>
+
+namespace tz {
+
+using namespace druckintern;
+
+namespace {
+
+// Feste Texte über die Begriffstabelle des Drucks (Sprache aus dem Sprachrahmen);
+// Fehlermeldungen bleiben deutsch (Oberfläche).
+QString tr(const char *text) { return tx(text); }
+QString fehlerText(const char *text) { return QString::fromUtf8(text); }
+
+FreiesFeld feld(double x, double y, double b, double h, const QString &text, double punkt, bool fett = false,
+                int ausrichtung = 0x0081 /* links, vertikal mittig */)
+{
+    FreiesFeld f;
+    f.x = x;
+    f.y = y;
+    f.b = b;
+    f.h = h;
+    f.text = text;
+    f.punkt = punkt;
+    f.fett = fett;
+    f.ausrichtung = ausrichtung;
+    return f;
+}
+
+QString pinGruppiert(const QString &pin)
+{
+    return pin.size() == 6 ? pin.left(3) + QLatin1Char(' ') + pin.mid(3) : pin;
+}
+
+} // namespace
+
+Dokument wrPinListe(const Veranstaltung &v, const QList<WrPinEintrag> &eintraege, const QString &adresse,
+                    DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    Dokument d;
+    d.sprache = sprache;
+    d.liste = tr("WR-PIN-Liste");
+    d.kennung = QStringLiteral("wr-pin-liste");
+    d.veranstaltung = q(v.titel);
+    d.datum = datum(v.datumVon);
+    d.druckzeit = zeitpunkt(QDateTime::currentDateTime(), sprache);
+    if (eintraege.isEmpty()) {
+        d.fehler = fehlerText("Keine Wertungsrichter in der Veranstaltung.");
+        return d;
+    }
+    constexpr int kJeSeite = 8;
+    constexpr double kB = 90, kH = 60, kLinks = 12, kOben = 34, kAbstandX = 96, kAbstandY = 62;
+    const int seiten = (static_cast<int>(eintraege.size()) + kJeSeite - 1) / kJeSeite;
+    for (int s = 0; s < seiten; ++s) {
+        FreieSeite seite;
+        seite.felder << feld(kLinks, 10, 186, 9, tr("WR-PIN-Liste · %1").arg(d.veranstaltung), 15, true)
+                     << feld(kLinks, 19, 186, 5,
+                             tr("Vertraulich: Karten ausschneiden, persönlich übergeben, Restliste einsammeln. "
+                                "Der QR-Code meldet einmal an, danach gilt die PIN."),
+                             8)
+                     << feld(kLinks, 24, 186, 5,
+                             adresse.isEmpty() ? tr("Adresse: siehe Turnierrechner, Reiter „Digis“")
+                                               : tr("Adresse für die Eingabe von Hand: %1").arg(adresse),
+                             8)
+                     << feld(kLinks, 284, 186, 5,
+                             tr("Seite %1 von %2 · gedruckt %3").arg(s + 1).arg(seiten).arg(d.druckzeit), 7, false,
+                             0x0082 /* rechts */);
+        for (int i = 0; i < kJeSeite; ++i) {
+            const int n = s * kJeSeite + i;
+            if (n >= eintraege.size())
+                break;
+            const WrPinEintrag &e = eintraege[n];
+            const double x = kLinks + (i % 2) * kAbstandX, y = kOben + (i / 2) * kAbstandY;
+            FreiesFeld rahmen = feld(x, y, kB, kH, {}, 0);
+            rahmen.rahmen = true;
+            seite.felder << rahmen << feld(x + 4, y + 3, 44, 15, e.kuerzel, 0, true)
+                         << feld(x + 4, y + 19, 46, 8, e.name, 10) << feld(x + 4, y + 30, 46, 5, tr("PIN"), 8)
+                         << feld(x + 4, y + 35, 46, 13, pinGruppiert(e.pin), 0, true);
+            if (!e.qr.empty()) {
+                FreiesFeld code = feld(x + 52, y + 4, 35, 35, {}, 0);
+                code.module = e.qr;
+                seite.felder << code << feld(x + 52, y + 40, 35, 5, tr("QR: einmalige Anmeldung"), 6, false, 0x0084);
+            }
+            seite.felder << feld(x + 4, y + 50, 82, 7, tr("Gerät mit dem Turnier-WLAN verbinden, QR-Code scannen oder "
+                                                          "Adresse öffnen und PIN eingeben."),
+                                 6);
+        }
+        d.freieSeiten << seite;
+    }
+    return d;
+}
+
+Dokument digiProtokollListe(const Veranstaltung &v, const QString &turnierTitel, const QString &runde,
+                            const QList<DigiProtokollZeile> &zeilen, const QString &pruefung, const QString &datei,
+                            DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    Dokument d;
+    d.sprache = sprache;
+    d.liste = tr("Protokoll der digitalen Wertung");
+    d.kennung = QStringLiteral("digi-protokoll");
+    d.veranstaltung = q(v.titel);
+    d.datum = datum(v.datumVon);
+    d.turnier = turnierTitel;
+    d.runde = runde;
+    d.querformat = true;
+    Abschnitt a;
+    a.kopfzeilen << tr("Kettenprüfung: %1").arg(pruefung.isEmpty() ? tr("nicht geprüft") : pruefung);
+    if (!datei.isEmpty())
+        a.kopfzeilen << tr("Protokolldatei: %1 (vollständige Bögen mit Prüfsumme)").arg(datei);
+    a.spalten = {{tr("Nr."), 0.6, true}, {tr("Zeit"), 1.6}, {tr("Ereignis"), 1.5}, {tr("Wertungsrichter"), 1.8},
+                 {tr("Beschreibung"), 7}};
+    for (const DigiProtokollZeile &z : zeilen)
+        a.zeilen << Zeile{{z.nr, z.zeit, z.art, z.wertungsrichter, z.text}, z.hervorheben};
+    if (zeilen.isEmpty())
+        a.zeilen << Zeile{{QString(), QString(), QString(), QString(), tr("Keine Einträge für diese Auswahl.")}};
+    a.hinweise << tr("Jede Zeile der Protokolldatei trägt den SHA-256-Hash ihrer Vorzeile; nachträgliche "
+                     "Änderungen unterbrechen die Kette.");
+    a.unterschriften << tr("Turnierleitung") << tr("Protokoll");
+    d.abschnitte << a;
+    return d;
+}
+
+} // namespace tz

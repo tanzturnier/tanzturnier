@@ -1,0 +1,438 @@
+#include "druckoptionen.h"
+
+#include "designer.h"
+#include "starterbezeichnung.h"
+#include "kern/stammdaten.h"
+
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDoubleSpinBox>
+#include <QFileDialog>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QSettings>
+#include <QSpinBox>
+#include <QVBoxLayout>
+
+namespace tz {
+
+std::function<bool(QDialog &)> &druckoptionenAbfangen()
+{
+    static std::function<bool(QDialog &)> f;
+    return f;
+}
+
+namespace {
+constexpr auto kSpracheSchluessel = "druck/sprache";
+} // namespace
+
+DruckSprache druckSprache()
+{
+    return QSettings().value(QLatin1String(kSpracheSchluessel)).toString() == QLatin1String("en") ? DruckSprache::Englisch
+                                                                                                 : DruckSprache::Deutsch;
+}
+
+void setzeDruckSprache(DruckSprache s)
+{
+    QSettings().setValue(QLatin1String(kSpracheSchluessel),
+                         s == DruckSprache::Englisch ? QStringLiteral("en") : QStringLiteral("de"));
+}
+
+Druckauftrag druckauftrag(Liste liste, int turnier, int runde)
+{
+    Druckauftrag a;
+    a.liste = liste;
+    a.turnierIndex = turnier;
+    a.rundenIndex = runde;
+    a.sprache = druckSprache();
+    return a;
+}
+
+QComboBox *druckSpracheAuswahl(QWidget *eltern)
+{
+    auto *c = new QComboBox(eltern);
+    // Sprachnamen in der jeweiligen Sprache, wie bei Sprachwahlen üblich.
+    c->addItem(QStringLiteral("Deutsch"), static_cast<int>(DruckSprache::Deutsch));
+    c->addItem(QStringLiteral("English"), static_cast<int>(DruckSprache::Englisch));
+    c->setCurrentIndex(c->findData(static_cast<int>(druckSprache())));
+    c->setToolTip(QObject::tr("Sprache der gedruckten Listen, unabhängig von der Sprache der Oberfläche. "
+                              "Gilt auch für die übrigen Druckwege."));
+    QObject::connect(c, &QComboBox::activated, c,
+                     [c] { setzeDruckSprache(static_cast<DruckSprache>(c->currentData().toInt())); });
+    return c;
+}
+
+bool fuehreAus(QDialog &d)
+{
+    if (druckoptionenAbfangen())
+        return druckoptionenAbfangen()(d);
+    return d.exec() == QDialog::Accepted;
+}
+
+namespace {
+QString qs(const std::string &s) { return QString::fromStdString(s); }
+} // namespace
+
+// --- Layoutwahl -----------------------------------------------------------------
+
+LayoutWahl::LayoutWahl(const Veranstaltung &v, LayoutArt art, QWidget *eltern)
+    : QWidget(eltern)
+    , m_v(v)
+    , m_art(art)
+    , m_layouts(v.layouts)
+    , m_bilder(v.layoutBilder)
+{
+    m_auswahl = new QComboBox(this);
+    m_auswahl->setToolTip(tr("Feste Ausgabe oder ein im Designer gestaltetes Layout"));
+    auto *designer = new QPushButton(tr("Designer …"), this);
+    designer->setAutoDefault(false);
+    designer->setToolTip(art == LayoutArt::Urkunde ? tr("Urkunden-Layouts gestalten") : tr("Startnummern-Layouts gestalten"));
+    auto *l = new QHBoxLayout(this);
+    l->setContentsMargins(0, 0, 0, 0);
+    l->addWidget(m_auswahl, 1);
+    l->addWidget(designer);
+    fuelle(art == LayoutArt::Urkunde ? v.urkundenLayout : v.startnummernLayout);
+    connect(designer, &QPushButton::clicked, this, &LayoutWahl::oeffneDesigner);
+    connect(m_auswahl, &QComboBox::currentIndexChanged, this, [this] {
+        if (beiAenderung)
+            beiAenderung();
+    });
+}
+
+void LayoutWahl::fuelle(const std::string &wahl)
+{
+    const QSignalBlocker sperre(m_auswahl);
+    m_auswahl->clear();
+    m_auswahl->addItem(m_art == LayoutArt::Urkunde ? tr("Feste Ausgabe (Einstellungen unten)") : tr("Feste Ausgabe"),
+                       kFesteAusgabe);
+    for (const Layout &l : m_layouts)
+        if (l.art == m_art)
+            m_auswahl->addItem(qs(l.name), qs(l.kennung));
+    m_auswahl->setCurrentIndex(std::max(0, m_auswahl->findData(qs(wahl))));
+}
+
+QString LayoutWahl::kennung() const { return m_auswahl->currentData().toString(); }
+
+void LayoutWahl::oeffneDesigner()
+{
+    Veranstaltung kopie = m_v; // Designer arbeitet auf den Profilen dieses Dialogs
+    kopie.layouts = m_layouts;
+    kopie.layoutBilder = m_bilder;
+    const QString k = kennung();
+    LayoutDesigner d(kopie, m_art, k == kFesteAusgabe ? std::string() : k.toStdString(), this);
+    if (!fuehreAus(d))
+        return;
+    m_layouts = d.layouts();
+    m_bilder = benutzteLayoutBilder(m_layouts, d.bilder());
+    m_geaendert = true;
+    fuelle(d.gewaehlt()); // das zuletzt gezeigte Profil wird gewählt
+    if (beiAenderung)
+        beiAenderung();
+}
+
+bool LayoutWahl::uebernimm(Veranstaltung &v, bool mitWahl) const
+{
+    bool geaendert = false;
+    if (m_geaendert) {
+        v.layouts = m_layouts;
+        v.layoutBilder = m_bilder;
+        geaendert = true;
+    }
+    std::string &ziel = m_art == LayoutArt::Urkunde ? v.urkundenLayout : v.startnummernLayout;
+    if (!findeLayout(v.layouts, ziel)) {
+        geaendert = geaendert || !ziel.empty();
+        ziel.clear();
+    }
+    if (mitWahl) {
+        const QString k = kennung();
+        const std::string neu = k == kFesteAusgabe ? std::string() : k.toStdString();
+        geaendert = geaendert || neu != ziel;
+        ziel = neu;
+    }
+    return geaendert;
+}
+
+// --- Startnummern ---------------------------------------------------------------
+
+StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWidget *eltern)
+    : QDialog(eltern)
+    , m_v(v)
+{
+    setWindowTitle(tr("Startnummern drucken"));
+    auto *form = new QFormLayout;
+    m_turnier = new QComboBox(this);
+    m_turnier->addItem(tr("Alle Turniere der Veranstaltung"), -1);
+    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
+        const Turnier &t = v.turniere[static_cast<size_t>(i)];
+        m_turnier->addItem(qs(t.titel.empty() ? t.kuerzel : t.titel), i);
+    }
+    m_turnier->setCurrentIndex(std::max(0, m_turnier->findData(turnier)));
+    form->addRow(tr("Für"), m_turnier);
+    m_auswahl = new QComboBox(this);
+    m_auswahl->addItems({tr("Alle Startnummern"), tr("Nur anwesende Paare"), tr("Nummernbereich"),
+                         tr("Einzelne Nummer (Nachdruck)")});
+    form->addRow(tr("Auswahl"), m_auswahl);
+    auto *bereich = new QHBoxLayout;
+    m_von = new QSpinBox(this);
+    m_bis = new QSpinBox(this);
+    m_nummer = new QSpinBox(this);
+    for (QSpinBox *s : {m_von, m_bis, m_nummer})
+        s->setRange(1, 99999);
+    m_bis->setValue(999);
+    bereich->addWidget(new QLabel(tr("von"), this));
+    bereich->addWidget(m_von);
+    bereich->addWidget(new QLabel(tr("bis"), this));
+    bereich->addWidget(m_bis);
+    bereich->addSpacing(12);
+    bereich->addWidget(new QLabel(tr("Nr."), this));
+    bereich->addWidget(m_nummer);
+    form->addRow(tr("Nummern"), bereich);
+    m_a5 = new QRadioButton(tr("A5 quer (zwei je A4-Blatt)"), this);
+    m_a4 = new QRadioButton(tr("A4 quer"), this);
+    m_a5->setChecked(true);
+    auto *format = new QHBoxLayout;
+    format->addWidget(m_a5);
+    format->addWidget(m_a4);
+    form->addRow(tr("Format"), format);
+    m_layout = new LayoutWahl(v, LayoutArt::Startnummer, this);
+    form->addRow(tr("Layout"), m_layout);
+    m_kopf = new QLineEdit(qs(v.titel), this);
+    m_fuss = new QLineEdit(this);
+    m_fuss->setPlaceholderText(tr("z. B. Sponsor"));
+    form->addRow(tr("Kopfzeile"), m_kopf);
+    form->addRow(tr("Fußzeile"), m_fuss);
+    m_sprache = druckSpracheAuswahl(this);
+    form->addRow(tr("Sprache"), m_sprache);
+    m_info = new QLabel(this);
+    m_info->setObjectName(QStringLiteral("hinweis"));
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Vorschau …"));
+    connect(knoepfe, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    auto *l = new QVBoxLayout(this);
+    l->addLayout(form);
+    l->addWidget(m_info);
+    l->addWidget(knoepfe);
+    for (QComboBox *c : {m_turnier, m_auswahl})
+        connect(c, &QComboBox::currentIndexChanged, this, &StartnummernDialog::aktualisiere);
+    for (QSpinBox *s : {m_von, m_bis, m_nummer})
+        connect(s, &QSpinBox::valueChanged, this, &StartnummernDialog::aktualisiere);
+    connect(m_a5, &QRadioButton::toggled, this, &StartnummernDialog::aktualisiere);
+    m_layout->beiAenderung = [this] { aktualisiere(); };
+    aktualisiere();
+}
+
+Startnummernauftrag StartnummernDialog::auftrag() const
+{
+    Startnummernauftrag a;
+    a.turnierIndex = m_turnier->currentData().toInt();
+    a.a5 = m_a5->isChecked();
+    a.kopf = m_kopf->text().trimmed();
+    a.fuss = m_fuss->text().trimmed();
+    a.auswahl = static_cast<Startnummernauftrag::Auswahl>(m_auswahl->currentIndex());
+    a.von = m_von->value();
+    a.bis = m_bis->value();
+    a.nummer = m_nummer->value();
+    a.sprache = static_cast<DruckSprache>(m_sprache->currentData().toInt());
+    a.layout = m_layout->kennung();
+    return a;
+}
+
+void StartnummernDialog::aktualisiere()
+{
+    const int art = m_auswahl->currentIndex();
+    // Starterbezeichnung (Schritt 8): gewähltes Turnier, bei „alle“ nur eine
+    // gemeinsame abweichende Bezeichnung; sonst „Paare“.
+    {
+        std::vector<const Turnier *> turniere;
+        const int ti = m_turnier->currentData().toInt();
+        for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
+            if (ti < 0 || i == ti)
+                turniere.push_back(&m_v.turniere[static_cast<size_t>(i)]);
+        m_auswahl->setItemText(1, starterTextGemeinsam(m_v, turniere, tr("Nur anwesende Paare")));
+    }
+    m_von->setEnabled(art == 2);
+    m_bis->setEnabled(art == 2);
+    m_nummer->setEnabled(art == 3);
+    const Dokument d = startnummern(m_v, auftrag());
+    if (!d.fehler.isEmpty())
+        m_info->setText(d.fehler);
+    else
+        m_info->setText(tr("%1 Startnummern auf %2 Blatt")
+                            .arg(startnummernFuer(m_v, auftrag()).size())
+                            .arg(d.freieSeiten.size()));
+}
+
+// --- Urkunden -------------------------------------------------------------------
+
+UrkundenDialog::UrkundenDialog(const Veranstaltung &v, int turnier, QWidget *eltern)
+    : QDialog(eltern)
+    , m_v(v)
+    , m_turnierIndex(turnier)
+{
+    setWindowTitle(tr("Urkunden drucken"));
+    auto *form = new QFormLayout;
+    m_auswahl = new QComboBox(this);
+    m_auswahl->addItems({tr("Alle platzierten Paare"), tr("Nur Endrunde"), tr("Plätze von–bis"), tr("Ein Paar")});
+    // Starterbezeichnung des Turniers (Schritt 8); „Ein Paar“ abweichend ohne Genus.
+    if (turnier >= 0 && turnier < static_cast<int>(v.turniere.size())) {
+        const Turnier &t = v.turniere[static_cast<size_t>(turnier)];
+        if (starterAbweichend(v, t)) {
+            m_auswahl->setItemText(0, starterText(v, t, tr("Alle platzierten Paare")));
+            m_auswahl->setItemText(3, tr("Eine Startnummer"));
+        }
+    }
+    form->addRow(tr("Auswahl"), m_auswahl);
+    auto *zeile = new QHBoxLayout;
+    m_von = new QSpinBox(this);
+    m_bis = new QSpinBox(this);
+    m_nr = new QSpinBox(this);
+    m_von->setRange(1, 999);
+    m_bis->setRange(1, 999);
+    m_bis->setValue(3);
+    m_nr->setRange(1, 99999);
+    zeile->addWidget(new QLabel(tr("Platz"), this));
+    zeile->addWidget(m_von);
+    zeile->addWidget(new QLabel(tr("bis"), this));
+    zeile->addWidget(m_bis);
+    zeile->addSpacing(12);
+    zeile->addWidget(new QLabel(tr("Nr."), this));
+    zeile->addWidget(m_nr);
+    form->addRow(QString(), zeile);
+    m_jePaar = new QComboBox(this);
+    m_jePaar->addItem(tr("Eine je Paar"), 1);
+    m_jePaar->addItem(tr("Zwei je Paar (gleiches Blatt zweimal)"), 2);
+    m_jePaar->setToolTip(tr("Jedes Paar bekommt zwei gleiche Urkunden mit beiden Namen, eine für jede Person. "
+                            "Einzelstarter und Teams bekommen eine."));
+    form->addRow(tr("Urkunden"), m_jePaar);
+    m_layout = new LayoutWahl(v, LayoutArt::Urkunde, this);
+    form->addRow(tr("Layout"), m_layout);
+    m_komplett = new QRadioButton(tr("Komplett auf weißem Papier"), this);
+    m_vordruck = new QRadioButton(tr("Nur Text auf Vordruck des Vereins"), this);
+    (v.urkunden.aufVordruck ? m_vordruck : m_komplett)->setChecked(true);
+    auto *art = new QVBoxLayout;
+    art->addWidget(m_komplett);
+    art->addWidget(m_vordruck);
+    form->addRow(tr("Druck"), art);
+    auto *masse = new QHBoxLayout;
+    m_oben = new QDoubleSpinBox(this);
+    m_links = new QDoubleSpinBox(this);
+    m_rechts = new QDoubleSpinBox(this);
+    for (QDoubleSpinBox *s : {m_oben, m_links, m_rechts}) {
+        s->setRange(0, 250);
+        s->setDecimals(0);
+        s->setSuffix(tr(" mm"));
+    }
+    m_oben->setValue(v.urkunden.obenMm);
+    m_links->setValue(v.urkunden.linksMm);
+    m_rechts->setValue(v.urkunden.rechtsMm);
+    masse->addWidget(new QLabel(tr("oben"), this));
+    masse->addWidget(m_oben);
+    masse->addWidget(new QLabel(tr("links"), this));
+    masse->addWidget(m_links);
+    masse->addWidget(new QLabel(tr("rechts"), this));
+    masse->addWidget(m_rechts);
+    form->addRow(tr("Vordruck"), masse);
+    auto *bildZeile = new QHBoxLayout;
+    m_bild = new QLineEdit(qs(v.urkunden.bildPfad), this);
+    m_bild->setPlaceholderText(tr("kein Hintergrundbild"));
+    auto *waehlen = new QPushButton(tr("Wählen …"), this);
+    auto *weg = new QPushButton(tr("Entfernen"), this);
+    for (QPushButton *b : {waehlen, weg})
+        b->setAutoDefault(false);
+    bildZeile->addWidget(m_bild, 1);
+    bildZeile->addWidget(waehlen);
+    bildZeile->addWidget(weg);
+    form->addRow(tr("Hintergrund"), bildZeile);
+    m_sprache = druckSpracheAuswahl(this);
+    form->addRow(tr("Sprache"), m_sprache);
+    m_info = new QLabel(this);
+    m_info->setObjectName(QStringLiteral("hinweis"));
+    m_info->setWordWrap(true);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Vorschau …"));
+    connect(knoepfe, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    auto *l = new QVBoxLayout(this);
+    l->addLayout(form);
+    l->addWidget(m_info);
+    l->addWidget(knoepfe);
+    connect(waehlen, &QPushButton::clicked, this, [this] {
+        const QString pfad = QFileDialog::getOpenFileName(this, tr("Hintergrundbild wählen"), QString(),
+                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
+        if (!pfad.isEmpty())
+            m_bild->setText(pfad);
+    });
+    connect(weg, &QPushButton::clicked, m_bild, &QLineEdit::clear);
+    connect(m_auswahl, &QComboBox::currentIndexChanged, this, &UrkundenDialog::aktualisiere);
+    for (QSpinBox *s : {m_von, m_bis, m_nr})
+        connect(s, &QSpinBox::valueChanged, this, &UrkundenDialog::aktualisiere);
+    connect(m_vordruck, &QRadioButton::toggled, this, &UrkundenDialog::aktualisiere);
+    connect(m_bild, &QLineEdit::textChanged, this, &UrkundenDialog::aktualisiere);
+    connect(m_jePaar, &QComboBox::currentIndexChanged, this, &UrkundenDialog::aktualisiere);
+    m_layout->beiAenderung = [this] { aktualisiere(); };
+    aktualisiere();
+}
+
+bool UrkundenDialog::uebernimm(Veranstaltung &v, bool angenommen) const
+{
+    bool geaendert = m_layout->uebernimm(v, angenommen);
+    if (angenommen) {
+        const Urkundeneinstellung e = darstellung();
+        const Urkundeneinstellung &alt = v.urkunden;
+        geaendert = geaendert || e.aufVordruck != alt.aufVordruck || e.obenMm != alt.obenMm
+                    || e.linksMm != alt.linksMm || e.rechtsMm != alt.rechtsMm || e.bildPfad != alt.bildPfad;
+        v.urkunden = e;
+    }
+    return geaendert;
+}
+
+Urkundeneinstellung UrkundenDialog::darstellung() const
+{
+    Urkundeneinstellung e;
+    e.aufVordruck = m_vordruck->isChecked();
+    e.obenMm = m_oben->value();
+    e.linksMm = m_links->value();
+    e.rechtsMm = m_rechts->value();
+    e.bildPfad = m_bild->text().trimmed().toStdString();
+    return e;
+}
+
+Urkundenauftrag UrkundenDialog::auftrag() const
+{
+    Urkundenauftrag a;
+    a.turnierIndex = m_turnierIndex;
+    a.auswahl = static_cast<Urkundenauftrag::Auswahl>(m_auswahl->currentIndex());
+    a.von = m_von->value();
+    a.bis = m_bis->value();
+    a.startnummer = m_nr->value();
+    a.eigeneDarstellung = true;
+    a.darstellung = darstellung();
+    a.sprache = static_cast<DruckSprache>(m_sprache->currentData().toInt());
+    a.layout = m_layout->kennung();
+    a.jePaar = m_jePaar->currentData().toInt();
+    return a;
+}
+
+void UrkundenDialog::aktualisiere()
+{
+    const int art = m_auswahl->currentIndex();
+    m_von->setEnabled(art == 2);
+    m_bis->setEnabled(art == 2);
+    m_nr->setEnabled(art == 3);
+    const bool vd = m_vordruck->isChecked();
+    const bool fest = m_layout->kennung() == kFesteAusgabe; // Einstellungen gelten nur für die feste Ausgabe
+    for (QWidget *w : std::initializer_list<QWidget *>{m_oben, m_links, m_rechts})
+        w->setEnabled(fest && vd);
+    m_bild->setEnabled(fest && !vd);
+    m_komplett->setEnabled(fest);
+    m_vordruck->setEnabled(fest);
+    const Dokument d = urkunden(m_v, auftrag());
+    m_info->setText(d.fehler.isEmpty() ? tr("%1 Urkunden").arg(d.freieSeiten.size()) : d.fehler);
+}
+
+} // namespace tz

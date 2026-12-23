@@ -1,0 +1,226 @@
+// Test des eingebauten Webservers gegen einen lokal gestarteten Server.
+#include "kern/skating.h"
+#include "server/webserver.h"
+
+#include <QCoreApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QSignalSpy>
+#include <QTcpServer>
+#include <QTest>
+#include <QWebSocket>
+
+using namespace tz;
+
+namespace {
+
+Meldung paar(Veranstaltung &v, int nr, const char *v1, const char *n1, const char *v2, const char *n2,
+             const char *verein)
+{
+    Starter s;
+    s.id = static_cast<int>(v.starter.size()) + 1;
+    s.partner.vorname = v1;
+    s.partner.nachname = n1;
+    s.partnerin.vorname = v2;
+    s.partnerin.nachname = n2;
+    s.verein.name = verein;
+    s.verein.ltv = "TBW";
+    v.starter.push_back(s);
+    Meldung m;
+    m.starterId = s.id;
+    m.startnummer = nr;
+    return m;
+}
+
+// Drei Paare, zwei Tänze, drei Wertungsrichter: wertungen[tanz][starter][wr].
+std::vector<TanzWertungen> wertungen()
+{
+    return {{{1, 1, 2}, {2, 3, 1}, {3, 2, 3}}, {{1, 2, 1}, {2, 1, 2}, {3, 3, 3}}};
+}
+
+Veranstaltung erfunden()
+{
+    Veranstaltung v;
+    Turnier t;
+    t.id = 1;
+    t.titel = "Hgr. D Standard";
+    t.taenze = {"Langsamer Walzer", "Quickstep"};
+    // Wertungsrichter gehören zur Runde: das öffentliche Ergebnis rechnet seit
+    // Engine-Schritt 2 über den Baustein der Runde (wie Druck und HTML), der die
+    // Zahl der Wertungen je Paar gegen das Wertungsgericht prüft.
+    t.wertungsrichterIds = {1, 2, 3};
+    t.meldungen = {paar(v, 11, "Max", "Muster", "Erika", "Beispiel", "TC Rot-Weiß"),
+                   paar(v, 12, "Jan", "Test", "Eva", "Probe", "TSC Blau"),
+                   paar(v, 13, "Tom", "Demo", "Lea", "Muster", "TG Grün")};
+    Runde r;
+    r.art = Rundenart::Endrunde;
+    r.startnummern = {11, 12, 13};
+    r.wertungen = wertungen();
+    t.runden = {r};
+    Turnier leer;
+    leer.id = 2;
+    leer.titel = "Ohne Endrunde";
+    Turnier halb = t;
+    halb.id = 3;
+    halb.runden[0].wertungen[1][2] = {0, 0, 0}; // noch nicht eingegeben
+    v.titel = "Testturnier";
+    v.turniere = {t, leer, halb};
+    return v;
+}
+
+} // namespace
+
+class TstServer : public QObject {
+    Q_OBJECT
+private:
+    Webserver m_server;
+    QNetworkAccessManager m_netz;
+    quint16 m_port = 0;
+
+    struct Antwort {
+        int status = 0;
+        QByteArray inhalt;
+        QString typ;
+        QString nosniff;
+    };
+
+    Antwort hole(const QString &pfad)
+    {
+        QNetworkReply *r = m_netz.get(QNetworkRequest(QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(m_port).arg(pfad))));
+        QSignalSpy fertig(r, &QNetworkReply::finished);
+        if (!fertig.wait(5000))
+            qFatal("Zeitüberschreitung bei %s", qPrintable(pfad));
+        Antwort a{r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), r->readAll(),
+                  r->header(QNetworkRequest::ContentTypeHeader).toString(),
+                  QString::fromLatin1(r->rawHeader("X-Content-Type-Options"))};
+        r->deleteLater();
+        return a;
+    }
+
+private slots:
+    void initTestCase()
+    {
+        // Freien Port suchen, bei dem auch Port + 1 frei ist.
+        for (int versuch = 0; versuch < 20 && !m_port; ++versuch) {
+            QTcpServer probe;
+            if (!probe.listen(QHostAddress::LocalHost, 0))
+                continue;
+            const quint16 p = probe.serverPort();
+            probe.close();
+            if (m_server.starte(p))
+                m_port = p;
+        }
+        QVERIFY(m_port != 0);
+        m_server.setzeVeranstaltung(erfunden());
+    }
+
+    void veranstaltung()
+    {
+        const Antwort a = hole("/api/veranstaltung");
+        QCOMPARE(a.status, 200);
+        QVERIFY(a.typ.startsWith("application/json"));
+        QCOMPARE(a.nosniff, QString("nosniff"));
+        const QJsonObject o = QJsonDocument::fromJson(a.inhalt).object();
+        QCOMPARE(o["titel"].toString(), QString("Testturnier"));
+        QCOMPARE(o["turniere"].toArray().size(), 3);
+    }
+
+    void info()
+    {
+        const QJsonObject o = QJsonDocument::fromJson(hole("/api/info").inhalt).object();
+        QCOMPARE(o["websocketPort"].toInt(), int(m_port) + 1);
+    }
+
+    void ergebnis()
+    {
+        const Antwort a = hole("/api/turnier/1/ergebnis");
+        QCOMPARE(a.status, 200);
+        const QJsonObject o = QJsonDocument::fromJson(a.inhalt).object();
+        QVERIFY(o["vollstaendig"].toBool());
+        QCOMPARE(o["taenze"].toArray().size(), 2);
+
+        const Endergebnis erwartet = werteEndrunde(wertungen());
+        const QJsonArray starter = o["starter"].toArray();
+        QCOMPARE(starter.size(), 3);
+        double letzterPlatz = 0;
+        for (const QJsonValue &w : starter) {
+            const QJsonObject s = w.toObject();
+            const int index = s["startnummer"].toInt() - 11;
+            const Endplatz &e = erwartet.plaetze[index];
+            QCOMPARE(s["platz"].toDouble(), e.platz);
+            QCOMPARE(s["summe"].toDouble(), e.summe);
+            QCOMPARE(s["regel"].toInt(), e.regel);
+            QCOMPARE(s["geteilt"].toBool(), e.geteilt);
+            QCOMPARE(s["tanzplaetze"].toArray().size(), 2);
+            QCOMPARE(s["tanzplaetze"].toArray()[0].toDouble(), erwartet.tanzplaetze[0][index]);
+            QVERIFY(s["platz"].toDouble() >= letzterPlatz); // sortiert nach Platz
+            letzterPlatz = s["platz"].toDouble();
+        }
+        const QJsonObject erster = starter[0].toObject();
+        QCOMPARE(erster["startnummer"].toInt(), 11);
+        QCOMPARE(erster["namen"].toString(), QString("Max Muster / Erika Beispiel"));
+        QCOMPARE(erster["verein"].toString(), QString("TC Rot-Weiß"));
+    }
+
+    void ergebnisLeerUndUnvollstaendig()
+    {
+        for (const char *pfad : {"/api/turnier/2/ergebnis", "/api/turnier/3/ergebnis"}) {
+            const Antwort a = hole(pfad);
+            QCOMPARE(a.status, 200);
+            const QJsonObject o = QJsonDocument::fromJson(a.inhalt).object();
+            QVERIFY(!o["vollstaendig"].toBool());
+            QVERIFY(o["starter"].toArray().isEmpty());
+        }
+    }
+
+    void unbekannteId()
+    {
+        QCOMPARE(hole("/api/turnier/99/ergebnis").status, 404);
+        QCOMPARE(hole("/api/turnier/abc/ergebnis").status, 404);
+        QCOMPARE(hole("/api/gibtsnicht").status, 404);
+    }
+
+    void seiten()
+    {
+        for (const char *pfad : {"/", "/monitor", "/tablet"}) {
+            const Antwort a = hole(pfad);
+            QCOMPARE(a.status, 200);
+            QVERIFY2(a.typ.startsWith("text/html"), pfad);
+            QCOMPARE(a.nosniff, QString("nosniff"));
+            QVERIFY(a.inhalt.contains("<!DOCTYPE html>"));
+        }
+        QVERIFY(hole("/app.js").typ.startsWith("text/javascript"));
+        QVERIFY(hole("/app.css").typ.startsWith("text/css"));
+        QVERIFY(!hole("/app.js").inhalt.contains("innerHTML"));
+    }
+
+    void nurGet()
+    {
+        QNetworkRequest req(QUrl(QStringLiteral("http://127.0.0.1:%1/api/veranstaltung").arg(m_port)));
+        QNetworkReply *r = m_netz.post(req, QByteArray("x"));
+        QSignalSpy fertig(r, &QNetworkReply::finished);
+        QVERIFY(fertig.wait(5000));
+        QVERIFY(r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() >= 400);
+        r->deleteLater();
+    }
+
+    void websocketMeldetAenderung()
+    {
+        QWebSocket ws;
+        QSignalSpy offen(&ws, &QWebSocket::connected);
+        ws.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(m_server.websocketPort())));
+        QVERIFY(offen.wait(5000));
+        QSignalSpy nachricht(&ws, &QWebSocket::textMessageReceived);
+        m_server.setzeVeranstaltung(erfunden());
+        QVERIFY(nachricht.wait(5000));
+        QCOMPARE(nachricht.first().first().toString(), QString("{\"ereignis\":\"geaendert\"}"));
+    }
+
+    void cleanupTestCase() { m_server.stoppe(); }
+};
+
+QTEST_GUILESS_MAIN(TstServer)
+#include "tst_server.moc"

@@ -1,0 +1,414 @@
+// Regelwerk als Konfiguration: welche Wettbewerbsarten es gibt und was je
+// Wettbewerbsart wählbar ist. Der Aufbau (Wettbewerbsart → Startgruppen,
+// Startklassen, Turnierarten mit Tänzen, Turnierformen mit Wertungsrichterzahl)
+// entspricht dem, was Turniersoftware für die TSO braucht. Die Inhalte werden
+// selbst aus der öffentlichen TSO erfasst (regelwerk/*.json).
+#pragma once
+
+#include "kern/ablaufdefinition.h"
+#include "kern/ajsregeln.h"
+
+#include <string>
+#include <vector>
+
+namespace tz {
+
+struct Turnierart {
+    std::string name; // "Standard", "Latein"
+    std::vector<std::string> taenze;
+};
+
+struct Turnierform {
+    std::string kuerzel; // "OT"
+    std::string name;    // "Offenes Turnier"
+    int wertungsrichterMin = 3;
+    int wertungsrichterSoll = 0; // regelmäßige Zahl nach D 8.1 (0 = wie Minimum)
+    // Zahlen, die D 8.1 ohne Genehmigung zulässt (z. B. LM {7, 5}, OT {5},
+    // EL {5, 3}); leer = nicht hinterlegt (alte Regeldateien: keine Prüfung).
+    std::vector<int> wertungsrichterZulaessig;
+    // D 8.1.8: andere ungerade Zahl mit Genehmigung möglich (nur 8.1.3–8.1.5).
+    bool wertungsrichterGenehmigungMoeglich = false;
+};
+
+// Tänze je Startklasse (F I 3.2): in `klasse` der Turnierart entfallen `ohne`.
+struct Klassentaenze {
+    std::string klasse;
+    std::string turnierart;
+    std::vector<std::string> ohne;
+};
+
+// Zulässige Startklassen je Startgruppe (F I 2.1).
+struct Gruppenklassen {
+    std::string startgruppe;
+    std::vector<std::string> klassen;
+};
+
+struct Wettbewerbsart {
+    std::string name; // "Einzel"
+    std::vector<std::string> startgruppen;
+    std::vector<std::string> startklassen;
+    std::vector<Turnierart> turnierarten;
+    std::vector<Turnierform> turnierformen;
+    std::vector<Klassentaenze> taenzeJeKlasse;
+    std::vector<Gruppenklassen> startklassenJeGruppe;
+
+    const Turnierform *turnierform(const std::string &k) const
+    {
+        for (const auto &f : turnierformen)
+            if (f.kuerzel == k)
+                return &f;
+        return nullptr;
+    }
+    // Soll-Zahl der Wertungsrichter für die Turnierform (0 = unbekannt).
+    int sollWertungsrichter(const std::string &form) const
+    {
+        const Turnierform *f = turnierform(form);
+        return f ? (f->wertungsrichterSoll > 0 ? f->wertungsrichterSoll : f->wertungsrichterMin) : 0;
+    }
+    // Tänze der Turnierart für die Startklasse (F I 3.2); leer = Turnierart unbekannt.
+    std::vector<std::string> taenzeFuer(const std::string &art, const std::string &klasse) const
+    {
+        const Turnierart *a = turnierart(art);
+        if (!a)
+            return {};
+        std::vector<std::string> l;
+        for (const auto &t : a->taenze) {
+            bool raus = false;
+            for (const auto &k : taenzeJeKlasse)
+                if (k.klasse == klasse && k.turnierart == art)
+                    for (const auto &o : k.ohne)
+                        raus = raus || o == t;
+            if (!raus)
+                l.push_back(t);
+        }
+        return l;
+    }
+    // Ist die Klasse in der Startgruppe zulässig? true, wenn die Gruppe nicht erfasst ist.
+    bool klasseZulaessig(const std::string &gruppe, const std::string &klasse) const
+    {
+        for (const auto &g : startklassenJeGruppe)
+            if (g.startgruppe == gruppe) {
+                for (const auto &k : g.klassen)
+                    if (k == klasse)
+                        return true;
+                return false;
+            }
+        return true;
+    }
+    bool gruppeErfasst(const std::string &gruppe) const
+    {
+        for (const auto &g : startklassenJeGruppe)
+            if (g.startgruppe == gruppe)
+                return true;
+        return false;
+    }
+
+    const Turnierart *turnierart(const std::string &n) const
+    {
+        for (const auto &t : turnierarten)
+            if (t.name == n)
+                return &t;
+        return nullptr;
+    }
+};
+
+// --- Regeldaten je Fassung (ADR „Regelwerk als Daten, Verfahren als Code“) ---
+// Alles, was sich zwischen Fassungen unterscheiden kann, steht hier und wird
+// aus der Regeldatei gelesen (Schema: docs/regelwerk-format.md). Der Kern
+// fragt nie nach der Fassungskennung, sondern nur nach diesen Werten.
+
+// Zeile der Rundentabelle (TSO F I 6.5.4.6): Paarzahl von–bis, Zielgröße der
+// ersten und zweiten Folgerunde (0 = keine).
+struct Rundenzeile {
+    int von = 0;
+    int bis = 0;
+    int ersteRunde = 0;
+    int zweiteRunde = 0;
+};
+
+struct WdsfOpenRundenzeile {
+    int von = 0;
+    int bis = 0;
+    std::vector<int> zielgroessen; // geplante Paarzahlen ab Runde 2, einschließlich Finalfeld
+};
+
+// Höchstzahl der Zwischenrunden ab einer Paarzahl der ersten Runde (TSO F I 6.5.1.1).
+struct Zwischenrundengrenze {
+    int abPaare = 0;
+    int hoechstens = 2;
+};
+
+// Gleichstand an der Endrundengrenze (TSO F I 6.5.4.4/6.5.4.5). Die Vorgaben
+// entsprechen dem bis 2026-12-19 fest einprogrammierten Verhalten (beide
+// DTV-Fassungen gleich); die Regeldatei kann jedes Feld setzen.
+struct Endrundengleichstand {
+    // Endrunde mit endrundePaare + 1 Paaren, wenn der Gleichstand genau bis
+    // dorthin reicht: nach mindestens einer Zwischenrunde (Pflicht) …
+    bool erweiterungNachZwischenrunde = true;
+    // … oder sofort nach einer Vorrunde mit höchstens so vielen Paaren ("kann"; 0 = nie).
+    int erweiterungBeiVorrundeHoechstens = 12;
+    // Vorrunde mit genau diesen Paarzahlen, Gleichstand weiter: Zwischenrunde Pflicht.
+    std::vector<int> zwischenrundeBeiVorrunde{11, 12};
+    // Ab so vielen getanzten Zwischenrunden: größtmögliche Endrunde mit
+    // höchstens endrundePaare Paaren (0 = nie, dann entscheidet die Zuständige).
+    int groesstmoeglicheNachZwischenrunden = 2;
+    // Freie Auswahl durch den Turnierleiter (6.5.4.5): Endrunde von–bis.
+    int auswahlVon = 3;
+    int auswahlBis = 7;
+    std::vector<std::string> auswahlFormen{"IT", "EL"}; // Turnierformen mit freier Auswahl
+};
+
+struct Rundenregeln {
+    std::vector<Rundenzeile> tabelle;
+    std::vector<WdsfOpenRundenzeile> wdsfOpen;
+    // Verfahren nach den Tabellenschritten: "halbieren" oder "teiler"
+    // (kleinster bevorzugter Teiler, der die Hälfteregel erfüllt).
+    std::string fortsetzung;
+    std::vector<int> teiler;          // für "teiler", aufsteigend
+    int mindestpaare = 2;             // F I 6.5.1.1
+    int endrundePaare = 6;            // F I 6.7.3 (Regelgröße)
+    int endrundeHoechstens = 8;       // höchstens so viele Paare in der Endrunde
+    bool generalLook = true;          // bis endrundePaare Paare General Look möglich
+    std::vector<Zwischenrundengrenze> zwischenrundenHoechstens{{0, 2}, {49, 3}, {97, 4}};
+    Endrundengleichstand gleichstand;
+};
+
+struct Pausenregeln {
+    int minuten = 10;                 // zwischen den Runden
+    int nachGeneralLook = 0;          // 0 = wie `minuten`
+    // "alle" = Pflicht in jedem Turnier; "vergebene" = nur in den Turnierformen
+    // unter `pflichtFormen`, sonst Empfehlung.
+    std::string pflicht = "alle";
+    std::vector<std::string> pflichtFormen;
+};
+
+struct Sternchenregeln {
+    bool vorhanden = false;           // gesetzte Paare (Sternchen) vorgesehen
+    int mindestpaare = 0;             // erst ab so vielen Paaren …
+    std::vector<std::string> formen;  // … in diesen Turnierformen
+    std::string kreuzformel;          // "abzug": Kreuzvorgabe minus gesetzte Paare
+    // Vergabetabelle (TSO 2027 F I 4.2.4.5): Paare im Turnier → Zahl der Paare
+    // mit einem Stern (gesetzt für die erste Zwischenrunde) und mit zwei
+    // Sternen (zweite Zwischenrunde). Leer = keine Tabelle (nur Hinweis fehlt).
+    struct Zeile {
+        int von = 0;
+        int bis = 0;
+        int einStern = 0;
+        int zweiSterne = 0;
+    };
+    std::vector<Zeile> tabelle;
+};
+
+// Wer entscheidet: "turnierleiter", "veranstalter", "chairperson".
+struct Zustaendigkeiten {
+    std::string gleichstandPlatzEins;
+    std::string ersatzVorBeginn;
+    std::string ersatzNachBeginn;
+    std::string schnittgrenze;
+};
+
+struct Regelschalter {
+    bool geschlageneAusweisen = false;   // Zahl der geschlagenen Teilnehmenden Pflicht
+    bool eigeneAufstiegsberechnung = false;
+    std::string aufstiegstabelle;        // Datei der Aufstiegstabelle, leer = keine
+    bool wrUnterzahlGenehmigung = false; // weniger WR als vorgesehen nur mit Genehmigung
+    bool schrittbegrenzung = false;      // Schrittbegrenzung/Kontrollkommission
+    bool sonderstartVermerk = false;
+    bool redance = false;
+    bool liftVermerkDurchWr = false;
+    // Platz eines disqualifizierten Paares (kern/auswertung.h, gesamtergebnisImTurnier):
+    // "letzter" (TSO C 19.1: ohne Platz hinten; Endrunde nach kern/annahmen.h),
+    // "letzterDerRunde" (WDSF HB 1.2/1.11: letzter Platz der Runde, mit Platz),
+    // "aufruecken" (WDSF HB 1.4: ohne Platz, alle dahinter rücken auf).
+    std::string dqPlatzEndrunde;
+};
+
+// Zulassung von Equality-Paaren (DVET) in Einzelturnieren (TSO 2027 Anhang 8,
+// Pilot bis 31.12.2027; seit 2026-12-21). Kein eigenes Verfahren: die Paare
+// tanzen in gewöhnlichen Turnieren mit; der Kern leitet daraus nur Hinweise
+// ab (kern/equality.h). Fehlt der Block (`vorhanden` = false), ist für die
+// Fassung keine Equality-Prüfung möglich (Hinweis, kein Fehler).
+struct Equalityregeln {
+    bool vorhanden = false;
+    std::string gueltigAb;                       // Pilotzeitraum, JJJJ-MM-TT oder leer
+    std::string gueltigBis;
+    std::vector<std::string> turnierformen;      // zulässige Turnierformen (Kürzel), z. B. OT, RLT
+    std::vector<std::string> serien;             // Startgruppen der Senioren-Turnierserien (jede Form außer ausgeschlossen)
+    std::vector<std::string> ausgeschlosseneFormen; // nie zulässig (Meisterschaften, internationale Turniere)
+    std::vector<std::string> startgruppen;       // zulässige Startgruppen
+    std::vector<std::string> altersfolge;        // Altersgruppen jung → alt (für „nächstjüngere“)
+    std::string naechstjuengereAb;               // ab dieser Altersgruppe auch die nächstjüngere
+    int mindestalter = 0;                        // beide Personen, Stichtag 31.12. des Wettkampfjahres
+    bool aufstiegswertung = false;               // false: keine Aufstiegspunkte/-platzierungen
+    std::vector<std::pair<std::string, std::string>> fundstellen; // Schlüssel → Fundstelle (ohne Präfix)
+
+    std::string fundstelle(const std::string &schluessel) const
+    {
+        for (const auto &f : fundstellen)
+            if (f.first == schluessel)
+                return f.second;
+        return {};
+    }
+};
+
+// Doppelstart (TSO F I 5.3, Anhang 6; Paket 1, 2026-12-21): Startmatrix je
+// eigener Einstufung, ausgeschlossene Klassen, Klassenausnahmen nach Aufstieg in
+// die höhere Altersgruppe (F I 7.1.12). Fehlt der Block, ist keine
+// Doppelstart-Prüfung möglich (Hinweis). Prüfung in kern/doppelstart.h.
+struct Doppelstartzeile {
+    std::string einstufung;                        // eigene Startgruppe (Name wie in der Regeldatei)
+    std::vector<std::string> startberechtigt;      // zulässige Startgruppen (auch die eigene)
+    std::string fundstelle;                        // z. B. "F I 5.3.1"
+    std::vector<std::pair<std::string, std::string>> strittig; // Startgruppe → Hinweistext (zulässig, aber strittig)
+};
+struct Doppelstartklassenausnahme {
+    std::vector<std::string> einstufungen;         // eigene Startgruppen
+    std::string klasse;                            // eigene Startklasse
+    std::string startgruppe;                       // Startgruppe des Doppelstarts
+    std::string startklasse;                       // dort zulässige (höhere) Startklasse
+    std::string fundstelle;
+};
+struct Doppelstartregeln {
+    bool vorhanden = false;
+    std::vector<std::string> ausgeschlosseneKlassen;  // kein Doppelstart (E)
+    std::vector<Doppelstartzeile> matrix;
+    std::vector<Doppelstartklassenausnahme> klassenausnahmen;
+    std::vector<std::string> meisterschaftsformen;    // Nachmeldung von Doppelstartern zulässig (C 12.4.1)
+    std::vector<std::pair<std::string, std::string>> fundstellen; // Schlüssel → Fundstelle (ohne Präfix)
+
+    std::string fundstelle(const std::string &schluessel) const
+    {
+        for (const auto &f : fundstellen)
+            if (f.first == schluessel)
+                return f.second;
+        return {};
+    }
+    const Doppelstartzeile *zeile(const std::string &einstufung) const
+    {
+        for (const auto &z : matrix)
+            if (z.einstufung == einstufung)
+                return &z;
+        return nullptr;
+    }
+};
+
+// Kombinierte Turniere (TSO F I 6.1/6.2, 7.1.10; Paket 1, 2026-12-21):
+// zulässige Kombinationen und welche Teilliste die Plätze laut Gesamtergebnis
+// behält. Fehlt der Block, ist keine Zulässigkeitsprüfung möglich (Hinweis);
+// Teilergebnisse werden dann je Ursprungsturnier neu durchnummeriert.
+// Prüfung und Teilergebnisse in kern/kombiniert.h.
+struct Kombinationsbereich {
+    std::string name;                              // "Kinder bis Jugend"
+    std::vector<std::string> startgruppen;
+    bool aeltereBehaeltGesamt = false;             // "aeltere" (7.1.10.1) / "juengere" (7.1.10.2)
+    std::string fundstelle;
+};
+struct Kombinationsregeln {
+    bool vorhanden = false;
+    int hoechstens = 2;                            // F I 6.2.3
+    std::vector<std::string> gruppenfolge;         // jung → alt; aufeinanderfolgend = benachbart
+    bool ueberEineGruppeMitAusnahme = false;       // F I 6.2.4 Satz 2
+    std::vector<std::pair<std::string, std::string>> klassenpaare; // (niedrigere, höhere), F I 6.2.5
+    bool hoehereKlasseBehaeltGesamt = true;        // "gesamtergebnisKlasse": "hoehere"
+    std::vector<Kombinationsbereich> altersbereiche;
+    bool genehmigungPflicht = false;               // F I 6.2.7
+    std::vector<std::pair<std::string, std::string>> fundstellen; // Schlüssel → Fundstelle (ohne Präfix)
+
+    std::string fundstelle(const std::string &schluessel) const
+    {
+        for (const auto &f : fundstellen)
+            if (f.first == schluessel)
+                return f.second;
+        return {};
+    }
+    const Kombinationsbereich *bereich(const std::string &startgruppe) const
+    {
+        for (const auto &b : altersbereiche)
+            for (const auto &g : b.startgruppen)
+                if (g == startgruppe)
+                    return &b;
+        return nullptr;
+    }
+};
+
+struct Regeldaten {
+    Rundenregeln runden;
+    Pausenregeln pausen;
+    Sternchenregeln sternchen;
+    Zustaendigkeiten zustaendig;
+    Regelschalter schalter;
+    int startnummerVon = 1;
+    int startnummerBis = 999;
+    int wertungszettelFristTage = 0;
+    // Rechenverfahren je Rundenart ("vorrunde", "zwischenrunde", "endrunde",
+    // "stichrunde") → Kennung, hinter der Code steht ("kreuze", "skating";
+    // "keine" = im Regelwerk nicht vorgesehen, z. B. Stichrunde bei WDSF).
+    std::vector<std::pair<std::string, std::string>> verfahren;
+    std::string fundstellenPraefix;      // "TSO", "WDSF CR"
+    std::vector<std::pair<std::string, std::string>> fundstellen; // Schlüssel → Fundstelle, "" = Regel fehlt
+    std::vector<std::string> offen;      // belegte Lücken / Widersprüche der Quellen
+    std::vector<std::string> nichtUmgesetzt; // Daten liegen vor, der Kern rechnet sie noch nicht
+    AjsRegeln ajs;                       // absolute Wertung (optional, nur WDSF; kern/ajsregeln.h)
+    Equalityregeln equality;             // Equality-Paare (optional, TSO 2027 Anhang 8)
+    Doppelstartregeln doppelstart;       // Doppelstartmatrix (optional, TSO F I 5.3)
+    Kombinationsregeln kombiniert;       // kombinierte Turniere (optional, TSO F I 6.1/6.2, 7.1.10)
+
+    std::string verfahrenFuer(const std::string &rundenart) const
+    {
+        for (const auto &v : verfahren)
+            if (v.first == rundenart)
+                return v.second;
+        return {};
+    }
+};
+
+enum class Regelherkunft { Mitgeliefert, Eigen, Eingebettet };
+
+struct Regelwerk {
+    int schema = 0;          // Version des Dateiformats
+    std::string verband;     // "DTV", "WDSF"
+    std::string fassung;     // Kennung ("2027", "2027-hessen")
+    std::string anzeigename; // "TSO 2027"
+    std::string gueltigAb;   // ISO 8601, leer = unbegrenzt
+    std::string gueltigBis;
+    std::string quelle;
+    std::string basiertAuf;  // Kennung der Basisfassung bei abgeleiteten Fassungen
+    std::string bezeichnung; // z. B. "DTV TSO"
+    std::string stand;       // Datum der erfassten Fassung
+    // Revision der Fassung (optional, Vorgabe 1). Ausgelieferte Dateien werden
+    // nie geändert; eine Korrektur ist eine neue Revision (Regel-Engine-Entwurf
+    // 4.1, Entscheidung 4).
+    int revision = 1;
+    std::vector<Wettbewerbsart> wettbewerbsarten;
+    Regeldaten regeln;
+    // Abläufe, Wertungsschemata, Angaben je Art, Beispielrechnungen (Schema 2;
+    // bei Schema 1 implizit „einzel“, Regel-Engine-Entwurf 2.6, Schritt 4).
+    Ablaufdaten ablaeufe;
+    // Laufzeit, nicht in der Datei:
+    Regelherkunft herkunft = Regelherkunft::Mitgeliefert;
+    std::string pruefsumme;  // SHA-256 (hex) über das kanonische JSON
+    // SHA-256 über die Rechengrundlage: kanonisches JSON ohne die reinen
+    // Textfelder kommentar/hinweis (jede Ebene) und regeln.offen/nichtUmgesetzt
+    // (Entscheidung 5). Textpflege ändert sie nicht.
+    std::string pruefsummeRechengrundlage;
+    std::string inhalt;      // kanonisches JSON (zum Einbetten)
+    bool fehlt = false;      // Platzhalter: angeforderte Fassung nicht geladen
+    // Eingebettete Kopie eines Stands einer mitgelieferten Fassung (seit
+    // 2026-12-21 wird jede Fassung eingebettet). Gilt nicht als eigene Fassung.
+    bool mitgeliefertStand = false;
+
+    bool eigen() const
+    {
+        return herkunft == Regelherkunft::Eigen || (herkunft == Regelherkunft::Eingebettet && !mitgeliefertStand);
+    }
+
+    const Wettbewerbsart *wettbewerbsart(const std::string &n) const
+    {
+        for (const auto &w : wettbewerbsarten)
+            if (w.name == n)
+                return &w;
+        return nullptr;
+    }
+};
+
+} // namespace tz

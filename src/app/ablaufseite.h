@@ -1,0 +1,295 @@
+// Geführter Turnierablauf im Turnierfenster (Reiter „Ablauf“): ein Schritt
+// nach dem anderen von der Prüfung vor dem Start bis zum Turnierende, für ein
+// Einzelturnier mit Papierwertung. Oben Turnier, Runde und Schritt; links
+// „Zurück / Korrektur“ (reine Navigation), rechts „Weiter“ – gesperrt mit
+// dem Grund daneben. Rechts die Unterlagen des Schritts (jede öffnet die
+// Vorschau). Die Steuerung steckt in kern/ablauf (ohne Oberfläche); die
+// Seite zeigt sie an und fragt nach, wo etwas ersetzt würde. Der Stand liegt
+// im Turnier (Turnier::ablauf) und wird mit der Veranstaltung gespeichert.
+#pragma once
+
+#include "kern/ablauf.h"
+#include "seiten.h"
+
+#include <QTableWidget>
+
+#include <functional>
+#include <string>
+
+class QCheckBox;
+class QComboBox;
+class QFormLayout;
+class QGroupBox;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QPlainTextEdit;
+class QPushButton;
+class QSpinBox;
+class QStackedWidget;
+
+namespace tz {
+
+class RundenSeite;
+enum class AjsDialogSeite;
+
+// Eingabe eines Wertungszettels: Zeilen = Paare, Spalten = Tänze.
+// Kreuzrunde: x, 1, + oder Leertaste setzen das Kreuz, -, 0, / oder Entf
+// löschen es. Endrunde: Ziffern tragen den Platz ein (ab 10 Paaren zwei
+// Ziffern oder Eingabetaste), L = Lift, Entf löscht. Danach geht es zum
+// nächsten Paar, nach dem letzten Paar zum ersten des nächsten Tanzes; am
+// letzten Feld des Zettels bleibt die Auswahl stehen.
+// B5: Strg+Eingabe = Zettel fertig, nächster Wertungsrichter (fertigUndWeiter);
+// Bild ab/auf = nächster/voriger Wertungsrichter (blaettern); Eingabe am
+// letzten Feld meldet amZettelende.
+class ZettelTabelle : public QTableWidget {
+    Q_OBJECT
+public:
+    explicit ZettelTabelle(QWidget *eltern = nullptr);
+    void setzeModus(bool platz, int paare) { m_platz = platz; m_paare = paare; }
+    // Für Tastatur und Selbsttest: Wert eintragen (-1 = Lift, 0 = leer).
+    void trageEin(int zeile, int spalte, int wert);
+    // Erstes Feld wählen, Fokus setzen, angefangene Zifferneingabe verwerfen.
+    void setzeAnfang();
+
+signals:
+    void wertGeaendert(int zeile, int spalte, int wert);
+    void fertigUndWeiter();
+    void blaettern(int richtung);
+    void amZettelende();
+
+protected:
+    void keyPressEvent(QKeyEvent *e) override;
+
+private:
+    void weiter();
+    bool amLetztenFeld() const;
+    bool m_platz = false;
+    int m_paare = 0;
+    int m_puffer = 0;
+};
+
+class AblaufSeite : public Seite {
+    Q_OBJECT
+public:
+    AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+
+    Q_SIGNAL void digisOeffnen();
+
+    // „Weiter“ mit allen Übergängen (Turnier beginnen, Runden anlegen,
+    // abschließen); false, wenn gesperrt oder abgelehnt.
+    bool weiter();
+    void zurueck();
+
+    // Ersatz für Dialoge (Selbsttest): Rückfrage Ja/Nein, Texteingabe, Meldung, Uhr.
+    void setzeRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_frage = std::move(f); }
+    void setzeTexteingabe(std::function<QString(const QString &, const QString &)> f) { m_text = std::move(f); }
+    // Turnierleiter umstellen wie in der Auswahl (Selbsttest); Rückfrage über setzeTexteingabe.
+    QComboBox *turnierleiterWahl() const { return m_tl; }
+    void waehleTurnierleiter(int index);
+    // Kombiniertes Turnier (TSO F I 6.1/6.2), Schritt „Prüfung“: Partnerturnier,
+    // Genehmigung, Knöpfe; Teilergebnisse im Endrundenergebnis (auch Selbsttest).
+    QComboBox *kombiPartner() const { return m_kombiPartner; }
+    QLineEdit *kombiGenehmigtVon() const { return m_kombiVon; }
+    QLineEdit *kombiGenehmigtAm() const { return m_kombiAm; }
+    QPushButton *kombiKnopf() const { return m_kombiKnopf; }
+    QPushButton *kombiLoesenKnopf() const { return m_kombiLoesen; }
+    QLabel *kombiText() const { return m_kombiText; }
+    QLabel *teilergebnisAnzeige() const { return m_teilErgebnis; }
+    void setzeMeldung(std::function<void(const QString &, const QString &)> f) { m_meldung = std::move(f); }
+    void setzeUhr(std::function<std::string()> f) { m_uhr = std::move(f); }
+
+    // Ohne Dialog (Knöpfe rufen sie nach ihrer Abfrage; auch Selbsttest).
+    void setzeAnwesenheit(int startnummer, Anwesenheit a);
+    void alleAnwesend();
+    bool lose(int gruppen);
+    void trageAusfallEin(const Rundenausfall &a);
+    // Schrittbegrenzung (TSO F I 10) in der aktuellen Runde; ohne Dialog (Selbsttest).
+    void trageSchrittvermerkEin(int startnummer, bool disqualifikation);
+    void entferneSchrittvermerkFuer(int startnummer);
+    bool schrittkontrolleFreigegeben() const;
+    void wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool abNaechsterRundeOhne);
+    // F2: Ersatzwertungsrichter nach pruefeWertungsrichterErsatz (vor Beginn
+    // Turnierleiter, danach nur mit bestätigter Entscheidung der Chairperson
+    // und Begründung; ohne Chairperson gesperrt). false = abgelehnt (Meldung).
+    bool ersetzeWertungsrichter(int altId, int neuId, const QString &begruendung, bool chairpersonBestaetigt);
+    // F1: Genehmigung nach TSO D 8.1.8 bestätigen (wer/wann); false bei leerem Text.
+    bool bestaetigeGenehmigung(const QString &durch);
+    // B5: Zettel des gewählten Wertungsrichters als vollständig vermerken und zum
+    // nächsten noch offenen wechseln (Fokus aufs erste Feld); sind alle erfasst,
+    // Fokus auf „Weiter“. Blättern: nächster (+1) / voriger (-1) Wertungsrichter.
+    void zettelFertigUndWeiter();
+    void blaettereWertungsrichter(int richtung);
+    QGroupBox *genehmigungBox() const { return m_genehmigungBox; }
+    QPushButton *stichrundenKnopf() const { return m_stichKnopf; }
+    QPushButton *meisterschaftsStichKnopf() const { return m_meisterStichKnopf; }
+    QLabel *stichrundenStand() const { return m_stichStand; }
+    QPushButton *beschlussKnopf() const { return m_beschlussKnopf; }
+    // Stichrunde ansetzen (falls nötig mit Rückfrage) und Erfassung öffnen (kern/stichrunde.h).
+    void stichrunde(bool platzEins);
+    void rueckeNachAn(const std::vector<int> &nummern);
+    void waehleSchnitt(int paare);
+    void druckeUnterlage(int zeile);
+    // Liste des Turniers in der Vorschau öffnen (vermerkt Ergebnisliste/Turnierbericht als erstellt).
+    void zeigeListe(Liste liste, int runde = -1);
+    // Nach Änderungen an anderer Stelle (Turnierdaten): Status neu, in der
+    // Prüfung auch die Angaben; Eingaben anderer Schritte bleiben unberührt.
+    void auffrischen();
+    // B1: Abschluss trotz offener Punkte, nur mit Begründung (Vermerk im
+    // Turnierbericht). false: Begründung leer, keine offenen Punkte oder
+    // falscher Schritt.
+    bool schliesseTrotzdemAb(const QString &begruendung);
+
+    // Für den Selbsttest
+    QLabel *kopf() const { return m_kopf; }
+    QLabel *schrittleiste() const { return m_leiste; }
+    QLabel *sperrgrund() const { return m_grund; }
+    QLabel *statusKasten() const { return m_status; }
+    QPushButton *wrZuteilenKnopf() const { return m_wrZuteilen; }
+    QPushButton *trotzdemKnopf() const { return m_trotzdem; }
+    QLabel *hinweise() const { return m_hinweise; }
+    QPushButton *weiterKnopf() const { return m_weiter; }
+    QPushButton *zurueckKnopf() const { return m_zurueck; }
+    QListWidget *unterlagen() const { return m_unterlagen; }
+    QTableWidget *checkinTabelle() const { return m_checkin; }
+    QComboBox *wrWahl() const { return m_wrWahl; }
+    ZettelTabelle *zettel() const { return m_zettel; }
+    QCheckBox *zettelFertig() const { return m_zettelFertig; }
+    QLabel *zettelStand() const { return m_zettelStand; }
+    QCheckBox *genehmigtNachweis() const { return m_genehmigt; }
+    QTableWidget *kreuzsummen() const { return m_summen; }
+    QComboBox *eingabeart() const { return m_eingabeart; }
+    QComboBox *schnittWahl() const { return m_schnittWahl; }
+    QLineEdit *begruendung() const { return m_begruendung; }
+    QTableWidget *qualifikation() const { return m_quali; }
+    ErgebnisTabelle *ergebnis() const { return m_ergebnis; }
+    QListWidget *offenePunkte() const { return m_offen; }
+    QCheckBox *unterschrieben() const { return m_unterschrieben; }
+    QCheckBox *papierhaft() const { return m_papierhaft; }
+    QLabel *esvHinweis() const { return m_esvHinweis; }
+    QCheckBox *zettelEingesandt() const { return m_eingesandt; }
+    QSpinBox *zuschauer() const { return m_zuschauer; }
+    QPushButton *htmlExportKnopf() const { return m_htmlExport; }
+    QPushButton *esvKnopf() const { return m_esvDatei; }
+
+private:
+    Ablaufkontext kontext() const;
+    std::string jetzt() const;
+    bool frage(const QString &titel, const QString &text) const;
+    void meldung(const QString &titel, const QString &text) const;
+    Runde *runde() const;
+
+    QWidget *bauePruefung();
+    QWidget *baueCheckin();
+    QWidget *baueRundenermittlung();
+    QWidget *baueWertung();
+    QWidget *baueQualifikation();
+    QWidget *baueErgebnis();
+    QWidget *baueEnde();
+
+    void aktualisiere();       // alles neu aus dem Modell
+    void aktualisiereStatus(); // nur Kopf, Hinweise, Sperrgrund
+    void fuelleSchritt();
+    void fuelleUnterlagen();
+    void fuellePruefung();
+    void fuelleCheckin();
+    void fuelleRundenermittlung();
+    void waehleWertungsverfahren();
+    bool ajsDialog(AjsDialogSeite seite);
+    void fuelleWertung();
+    void fuelleZettel();
+    void fuelleQualifikation();
+    void fuelleEnde();
+    void geaendert();
+
+    void zettelWert(int zeile, int spalte, int wert);
+    void zettelEnde();
+    void waehleWertungsrichter(int index);
+    void ausfallDialog();
+    void schrittDialog();
+    void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
+    void aktualisiereBeschlussKnoepfe();
+    void wrAusfallDialog();
+    void nachrueckDialog();
+    void nachmeldeDialog();
+    void rolleGewaehlt(bool beisitzer);
+
+    RundenSeite *m_runden;
+    bool m_fuellt = false;
+    std::function<bool(const QString &, const QString &)> m_frage;
+    std::function<QString(const QString &, const QString &)> m_text;
+    std::function<void(const QString &, const QString &)> m_meldung;
+    std::function<std::string()> m_uhr;
+
+    QLabel *m_kopf, *m_leiste, *m_status, *m_hinweise, *m_grund;
+    QPushButton *m_wrZuteilen; // Reparaturaktion neben dem Blocker (B3)
+    QStackedWidget *m_stapel;
+    QListWidget *m_unterlagen;
+    QPushButton *m_zurueck, *m_weiter;
+    // Prüfung
+    QLabel *m_pruefInfo;
+    QComboBox *m_tl, *m_beisitzer;
+    QGroupBox *m_genehmigungBox;
+    QLabel *m_genehmigungText;
+    QLineEdit *m_genehmigungDurch;
+    QPushButton *m_genehmigungKnopf;
+    // Kombiniertes Turnier (TSO F I 6.1/6.2)
+    QGroupBox *m_kombiBox = nullptr;
+    QLabel *m_kombiText = nullptr;
+    QComboBox *m_kombiPartner = nullptr;
+    QLineEdit *m_kombiVon = nullptr, *m_kombiAm = nullptr;
+    QPushButton *m_kombiKnopf = nullptr, *m_kombiLoesen = nullptr;
+    void kombinieren();
+    void kombinationLoesen();
+    QString kombiNurAmHauptrechner() const;
+    void fuelleKombination();
+    // Check-in
+    QTableWidget *m_checkin;
+    QLabel *m_checkinZahl;
+    QPushButton *m_nachmeldenKnopf = nullptr, *m_suchenKnopf = nullptr; // Texte mit Starterbezeichnung
+    QLabel *m_ergebnisLegende = nullptr; // Text mit Starterbezeichnung
+    // Rundenermittlung
+    QLabel *m_rundeInfo, *m_losText;
+    QSpinBox *m_vorgabe, *m_gruppen;
+    QFormLayout *m_rundenForm;
+    QComboBox *m_wertungsverfahren, *m_eingabeart;
+    QPushButton *m_ajsFestlegung;
+    QPushButton *m_losen, *m_extern, *m_nachruecken;
+    // Wertung
+    QStackedWidget *m_wertungStapel;
+    QWidget *m_klassischeWertung, *m_ajsWertung;
+    QComboBox *m_wrWahl;
+    ZettelTabelle *m_zettel;
+    QCheckBox *m_zettelFertig;
+    QLabel *m_zettelStand;
+    QTableWidget *m_summen;
+    QListWidget *m_ausfaelle;
+    QPushButton *m_schritt = nullptr;
+    // Qualifikation
+    QTableWidget *m_quali;
+    QComboBox *m_schnittWahl;
+    QLineEdit *m_begruendung;
+    QLabel *m_schnittInfo;
+    // Ergebnis
+    ErgebnisTabelle *m_ergebnis;
+    QPushButton *m_stichKnopf = nullptr;
+    QPushButton *m_meisterStichKnopf = nullptr;
+    QLabel *m_stichStand = nullptr;
+    QLabel *m_teilErgebnis = nullptr; // kombiniertes Turnier: Teilergebnisse je Ursprungsturnier
+    QPushButton *m_beschlussKnopf = nullptr;     // im Endrundenergebnis
+    QPushButton *m_beschlussEndeKnopf = nullptr; // am Turnierende (Rücknahme bis zur Übermittlung)
+    // Ende
+    QSpinBox *m_zuschauer;
+    QPlainTextEdit *m_vorkommnisse;
+    QCheckBox *m_unterschrieben, *m_eingesandt, *m_genehmigt;
+    QCheckBox *m_papierhaft = nullptr;
+    QLabel *m_esvHinweis = nullptr;
+    QLabel *m_abschlussStatus;
+    QListWidget *m_offen;
+    QPushButton *m_wiederOeffnen;
+    QPushButton *m_trotzdem;
+    QPushButton *m_htmlExport, *m_esvDatei;
+};
+
+} // namespace tz

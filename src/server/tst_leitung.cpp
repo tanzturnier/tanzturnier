@@ -1,0 +1,485 @@
+// Tablet der Turnierleitung: Zugriffsschutz (Kopplung, Fehlversuche,
+// Widerruf, Ablauf, Veranstaltungswechsel), Leitungsdaten und die
+// eingeschränkte offene /api/veranstaltung. Alle Daten sind erfunden; der
+// Kopplungscode ist ein Testwert.
+#include "server/leitungsdaten.h"
+#include "server/leitungszugang.h"
+#include "server/webserver.h"
+
+#include <QDate>
+#include <QDateTime>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QSignalSpy>
+#include <QTcpServer>
+#include <QTest>
+#include <QTime>
+
+#include <string>
+#include <vector>
+
+using namespace tz;
+
+namespace {
+
+const QString kTestCode = QStringLiteral("TESTCODE");
+
+void melde(Veranstaltung &v, Turnier &t, int nr)
+{
+    Starter s;
+    s.id = static_cast<int>(v.starter.size()) + 1;
+    s.partner.vorname = "Pat" + std::to_string(nr);
+    s.partner.nachname = "Muster";
+    s.partner.dtvId = "VERBAND-" + std::to_string(nr);
+    s.partnerin.vorname = "Kim" + std::to_string(nr);
+    s.partnerin.nachname = "Probe";
+    s.verein.name = "TC Beispiel";
+    v.starter.push_back(s);
+    Meldung m;
+    m.starterId = s.id;
+    m.startnummer = nr;
+    m.anwesenheit = nr % 2 ? Anwesenheit::Anwesend : Anwesenheit::Offen;
+    t.meldungen.push_back(m);
+}
+
+Turnier turnier(Veranstaltung &v, int id, const std::string &titel, int von, int anzahl, const std::string &datum)
+{
+    Turnier t;
+    t.id = id;
+    t.titel = titel;
+    t.datum = datum;
+    t.uhrzeit = "10:00";
+    t.taenze = {"Langsamer Walzer", "Quickstep"};
+    t.wertungsrichterIds = {1, 2, 3};
+    for (int nr = von; nr < von + anzahl; ++nr)
+        melde(v, t, nr);
+    return t;
+}
+
+Runde kreuzrunde(int von, int anzahl, bool alleErfasst)
+{
+    Runde r;
+    r.art = Rundenart::Vorrunde;
+    r.zuQualifizieren = 3;
+    for (int i = 0; i < anzahl; ++i)
+        r.startnummern.push_back(von + i);
+    for (int d = 0; d < 2; ++d) {
+        std::vector<std::vector<int>> tanz;
+        for (int i = 0; i < anzahl; ++i)
+            tanz.push_back(std::vector<int>(3, i < 3 ? 1 : 0));
+        r.wertungen.push_back(tanz);
+    }
+    r.erfassteZettel = alleErfasst ? std::vector<int>{1, 2, 3} : std::vector<int>{1};
+    return r;
+}
+
+// Endrunde mit drei Paaren; `geteilt`: Platz 2 und 3 nicht zu trennen.
+Runde endrunde(const std::vector<int> &n, bool geteilt)
+{
+    Runde r;
+    r.art = Rundenart::Endrunde;
+    r.startnummern = n;
+    if (geteilt)
+        r.wertungen = {{{1, 1, 1}, {2, 3, 2}, {3, 2, 3}}, {{1, 1, 1}, {3, 2, 3}, {2, 3, 2}}};
+    else
+        r.wertungen = {{{1, 1, 1}, {2, 2, 2}, {3, 3, 3}}, {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}}};
+    r.erfassteZettel = {1, 2, 3};
+    return r;
+}
+
+Veranstaltung veranstaltung(const std::string &heute)
+{
+    Veranstaltung v;
+    v.kennung = "test-veranstaltung-1";
+    v.titel = "Frühlingsball (Testdaten)";
+    v.datumVon = v.datumBis = heute;
+    v.veranstalter.name = "TSC Musterstadt";
+    v.flaechen = {Flaeche{1, "A", "", 0, 0, ""}, Flaeche{2, "B", "", 0, 0, ""}};
+    for (int i = 0; i < 3; ++i) {
+        Wertungsrichter w;
+        w.id = i + 1;
+        w.kennung = std::string(1, char('A' + i));
+        w.name = "Wertungsrichter " + std::to_string(i + 1);
+        w.verbandsId = "WR-GEHEIM-" + std::to_string(i);
+        v.wertungsrichter.push_back(w);
+    }
+    Funktionaer f;
+    f.id = 1;
+    f.funktion = "Turnierleiter";
+    f.name = "Toni Leitung";
+    v.funktionaere.push_back(f);
+    f.id = 2;
+    f.funktion = "Beisitzer";
+    f.name = "Bea Sitz";
+    v.funktionaere.push_back(f);
+
+    Turnier neu = turnier(v, 1, "Nicht begonnen", 101, 4, heute);
+    neu.flaecheId = 2;
+    neu.rollen.turnierleiterId = 1;
+    neu.rollen.beisitzerIds = {2};
+
+    Turnier lauf = turnier(v, 2, "Vorrunde läuft", 201, 8, heute);
+    Runde vr = kreuzrunde(201, 8, false);
+    vr.auslosung.herkunft = Losherkunft::VonHand;
+    vr.auslosung.gruppen = {{{201, 202, 203, 204}, {205, 206, 207, 208}}, {{201, 203, 205, 207}, {202, 204, 206, 208}}};
+    lauf.runden = {vr};
+    lauf.flaecheId = 1;
+    lauf.ablauf.zustand = Ablaufzustand::Laeuft;
+    lauf.ablauf.schritt = Ablaufschritt::Wertung;
+    lauf.ablauf.runde = 0;
+
+    Turnier entschieden = turnier(v, 3, "Vorrunde entschieden", 301, 8, heute);
+    entschieden.runden = {kreuzrunde(301, 8, true), endrunde({301, 302, 303}, true)};
+    entschieden.flaecheId = 1;
+    entschieden.ablauf.zustand = Ablaufzustand::Laeuft;
+    entschieden.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+    entschieden.ablauf.runde = 1;
+
+    Turnier fertig = turnier(v, 4, "Abgeschlossen", 401, 3, heute);
+    fertig.runden = {endrunde({401, 402, 403}, false)};
+    fertig.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+
+    Turnier morgen = turnier(v, 5, "Morgen", 501, 3, "2099-01-01");
+    v.turniere = {neu, lauf, entschieden, fertig, morgen};
+    return v;
+}
+
+const Turnier &turnierMit(const Veranstaltung &v, int id)
+{
+    for (const Turnier &t : v.turniere)
+        if (t.id == id)
+            return t;
+    return v.turniere.front();
+}
+
+} // namespace
+
+class TstLeitung : public QObject {
+    Q_OBJECT
+
+private:
+    struct Antwort {
+        int status = 0;
+        QByteArray inhalt;
+        QByteArray nosniff;
+        QByteArray cache;
+    };
+    QNetworkAccessManager m_netz;
+
+    Antwort anfrage(quint16 port, const QString &pfad, const QString &sitzung = {}, const QByteArray &post = {})
+    {
+        QNetworkRequest req(QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(port).arg(pfad)));
+        if (!sitzung.isEmpty())
+            req.setRawHeader("Authorization", "Bearer " + sitzung.toLatin1());
+        req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+        QNetworkReply *r = post.isNull() ? m_netz.get(req) : m_netz.post(req, post);
+        QSignalSpy fertig(r, &QNetworkReply::finished);
+        if (!fertig.wait(5000))
+            qFatal("Zeitüberschreitung");
+        Antwort a{r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), r->readAll(),
+                  r->rawHeader("X-Content-Type-Options"), r->rawHeader("Cache-Control")};
+        r->deleteLater();
+        return a;
+    }
+
+    static quint16 starte(Webserver &s)
+    {
+        for (int versuch = 0; versuch < 20; ++versuch) {
+            QTcpServer probe;
+            if (!probe.listen(QHostAddress::LocalHost, 0))
+                continue;
+            const quint16 p = probe.serverPort();
+            probe.close();
+            if (s.starte(p))
+                return p;
+        }
+        return 0;
+    }
+
+private slots:
+    void kopplungRichtigFalschSperre()
+    {
+        Leitungszugang z;
+        qint64 uhr = QDateTime(QDate(2026, 12, 20), QTime(9, 0)).toMSecsSinceEpoch();
+        z.setzeUhr([&] { return uhr; });
+        z.setzeCode(kTestCode);
+        const QHostAddress tablet(QStringLiteral("192.168.1.50"));
+        QVERIFY(z.code() != QString());
+        Leitungszugang::Kopplung k = z.koppeln(QStringLiteral("testcode"), QStringLiteral("Tablet 1"), tablet);
+        QCOMPARE(k.ergebnis, Leitungszugang::Ergebnis::Ok); // Groß-/Kleinschreibung egal
+        QVERIFY(k.sitzung.size() >= 32);
+        QVERIFY(z.pruefe(k.sitzung));
+        QVERIFY(!z.pruefe(QStringLiteral("erfunden")));
+
+        for (int i = 0; i < 4; ++i)
+            QCOMPARE(z.koppeln(QStringLiteral("FALSCH"), {}, tablet).ergebnis, Leitungszugang::Ergebnis::CodeFalsch);
+        QCOMPARE(z.koppeln(QStringLiteral("FALSCH"), {}, tablet).ergebnis, Leitungszugang::Ergebnis::CodeFalsch);
+        // Fünf Fehlversuche: auch der richtige Code wird 30 s abgewiesen.
+        k = z.koppeln(kTestCode, {}, tablet);
+        QCOMPARE(k.ergebnis, Leitungszugang::Ergebnis::Gesperrt);
+        QVERIFY(k.sekunden > 0 && k.sekunden <= 30);
+        // Andere Adresse ist nicht betroffen.
+        QCOMPARE(z.koppeln(kTestCode, {}, QHostAddress(QStringLiteral("192.168.1.51"))).ergebnis,
+                 Leitungszugang::Ergebnis::Ok);
+        uhr += 31000;
+        QCOMPARE(z.koppeln(kTestCode, {}, tablet).ergebnis, Leitungszugang::Ergebnis::Ok);
+        QCOMPARE(z.koppeln(QString(), {}, tablet).ergebnis, Leitungszugang::Ergebnis::Ungueltig);
+    }
+
+    void widerrufAblaufWechsel()
+    {
+        Leitungszugang z;
+        qint64 uhr = QDateTime(QDate(2026, 12, 20), QTime(9, 0)).toMSecsSinceEpoch();
+        z.setzeUhr([&] { return uhr; });
+        Veranstaltung v;
+        v.kennung = "a";
+        z.setzeVeranstaltung(v);
+        z.setzeCode(kTestCode);
+        const QHostAddress tablet(QStringLiteral("10.0.0.5"));
+        const QString s1 = z.koppeln(kTestCode, QStringLiteral("eins"), tablet).sitzung;
+        const QString s2 = z.koppeln(kTestCode, QStringLiteral("zwei"), tablet).sitzung;
+        QCOMPARE(z.sitzungen().size(), 2);
+        // Die Liste für die App enthält keine Kennungen.
+        for (const auto &s : z.sitzungen())
+            QVERIFY(s.nummer != s1 && s.nummer != s2);
+
+        QString nummerEins;
+        for (const auto &s : z.sitzungen())
+            if (s.geraet == QStringLiteral("eins"))
+                nummerEins = s.nummer;
+        QVERIFY(z.widerrufe(nummerEins));
+        QVERIFY(!z.pruefe(s1));
+        QVERIFY(z.pruefe(s2));
+
+        // Gleiche Veranstaltung erneut übergeben: Sitzung bleibt.
+        z.setzeVeranstaltung(v);
+        QVERIFY(z.pruefe(s2));
+
+        // Ablauf am Morgen nach dem Turniertag (05:00).
+        uhr = QDateTime(QDate(2026, 12, 21), QTime(4, 59)).toMSecsSinceEpoch();
+        QVERIFY(z.pruefe(s2));
+        uhr = QDateTime(QDate(2026, 12, 21), QTime(5, 0)).toMSecsSinceEpoch();
+        QVERIFY(!z.pruefe(s2));
+
+        // Wechsel der Veranstaltung: alle Sitzungen enden, neuer Code.
+        const QString s3 = z.koppeln(kTestCode, {}, tablet).sitzung;
+        QVERIFY(z.pruefe(s3));
+        v.kennung = "b";
+        z.setzeVeranstaltung(v);
+        QVERIFY(!z.pruefe(s3));
+        QVERIFY(z.code() != kTestCode);
+        QCOMPARE(z.koppeln(kTestCode, {}, tablet).ergebnis, Leitungszugang::Ergebnis::CodeFalsch);
+
+        z.setzeCode(kTestCode);
+        const QString s4 = z.koppeln(kTestCode, {}, tablet).sitzung;
+        z.widerrufeAlle();
+        QVERIFY(!z.pruefe(s4));
+        QVERIFY(z.sitzungen().isEmpty());
+    }
+
+    void uebersichtTagUndFlaeche()
+    {
+        const std::string heute = "2026-12-20";
+        const Veranstaltung v = veranstaltung(heute);
+        QJsonObject u = leitungUebersicht(v, heute, 0);
+        QCOMPARE(u["tag"].toString(), QString::fromStdString(heute));
+        QCOMPARE(u["turniere"].toArray().size(), 4); // ohne „Morgen“
+        QJsonObject erstes = u["turniere"].toArray()[0].toObject();
+        QCOMPARE(erstes["starter"].toInt(), 4);
+        QCOMPARE(erstes["anwesend"].toInt(), 2);
+        QCOMPARE(erstes["flaeche"].toString(), QString("B"));
+        u = leitungUebersicht(v, heute, 1);
+        QCOMPARE(u["turniere"].toArray().size(), 2);
+        // Vor der Veranstaltung der erste, danach der letzte Turniertag.
+        QCOMPARE(leitungsTag(v, "2026-01-01"), heute);
+        QCOMPARE(leitungsTag(v, "2100-01-01"), std::string("2099-01-01"));
+        QCOMPARE(leitungUebersicht(v, "2100-01-01", 0)["turniere"].toArray().size(), 1);
+    }
+
+    void besetzung()
+    {
+        const QJsonObject b = leitungBesetzung(veranstaltung("2026-12-20"));
+        QCOMPARE(b["veranstalter"].toString(), QString("TSC Musterstadt"));
+        QVERIFY(!b.contains("ausrichter")); // leer: weggelassen
+        QCOMPARE(b["funktionen"].toArray().size(), 2);
+        const QJsonObject t = b["turniere"].toArray()[0].toObject();
+        QCOMPARE(t["rollen"].toArray()[0].toObject()["name"].toString(), QString("Toni Leitung"));
+        QCOMPARE(t["wertungsgericht"].toArray()[2].toObject()["kennung"].toString(), QString("C"));
+        QVERIFY(!QJsonDocument(b).toJson().contains("WR-GEHEIM"));
+    }
+
+    void nichtBegonnen()
+    {
+        const Veranstaltung v = veranstaltung("2026-12-20");
+        const Turnier &t = turnierMit(v, 1);
+        const QJsonObject k = leitungTurnier(v, t);
+        QCOMPARE(k["runden"].toArray().size(), 0);
+        const QJsonObject reiter = k["reiter"].toObject();
+        QVERIFY(reiter["starter"].toObject()["daten"].toBool());
+        QVERIFY(!reiter["auslosung"].toObject()["daten"].toBool());
+        QCOMPARE(reiter["auslosung"].toObject()["grund"].toString(), QString("Runde noch nicht ausgelost"));
+        QVERIFY(!reiter["ergebnis"].toObject()["daten"].toBool());
+        const QJsonObject s = leitungTeil(v, t, QStringLiteral("starter"), -1);
+        QCOMPARE(s["zeilen"].toArray().size(), 4);
+        QCOMPARE(s["zeilen"].toArray()[0].toObject()["anwesenheit"].toString(), QString("anwesend"));
+        const QJsonObject vor = leitungTeil(v, t, QStringLiteral("vorstellung"), -1);
+        QCOMPARE(vor["grundlage"].toString(), QString("alle Starter"));
+        QCOMPARE(vor["zeilen"].toArray()[0].toObject()["partner"].toString(), QString("Pat101 Muster"));
+        // Unbekannter Teil fällt auf die Starter zurück.
+        QCOMPARE(leitungTeil(v, t, QStringLiteral("quatsch"), 7)["teil"].toString(), QString("starter"));
+    }
+
+    void laufendeKreuzrundeTeilweiseErfasst()
+    {
+        const Veranstaltung v = veranstaltung("2026-12-20");
+        const Turnier &t = turnierMit(v, 2);
+        const QJsonObject a = leitungTeil(v, t, QStringLiteral("auslosung"), -1);
+        QCOMPARE(a["taenze"].toArray().size(), 2);
+        QCOMPARE(a["taenze"].toArray()[1].toObject()["tanz"].toString(), QString("Quickstep"));
+        QCOMPARE(a["taenze"].toArray()[0].toObject()["gruppen"].toArray()[1].toArray()[0].toInt(), 205);
+        // Wertung: nur Stand, keine Teilergebnisse.
+        const QJsonObject w = leitungTeil(v, t, QStringLiteral("wertung"), 0);
+        QCOMPARE(w["grund"].toString(), QString("Wertung läuft, 1 von 3 Wertungsrichtern erfasst"));
+        QVERIFY(!w.contains("zeilen"));
+        const QJsonObject z = leitungTeil(v, t, QStringLiteral("zwischenstand"), 0);
+        QVERIFY(z.contains("grund"));
+        QVERIFY(!z.contains("qualifiziert"));
+        QCOMPARE(leitungTurnier(v, t)["runden"].toArray()[0].toObject()["laufend"].toBool(), true);
+    }
+
+    void entschiedeneKreuzrundeUndGeteilterPlatz()
+    {
+        const Veranstaltung v = veranstaltung("2026-12-20");
+        const Turnier &t = turnierMit(v, 3);
+        const QJsonObject z = leitungTeil(v, t, QStringLiteral("zwischenstand"), 0);
+        QVERIFY(z["entschieden"].toBool());
+        QCOMPARE(z["qualifiziert"].toArray().size(), 3);
+        QCOMPARE(z["qualifiziert"].toArray()[0].toObject()["kreuze"].toInt(), 6);
+        const QJsonArray aus = z["ausgeschieden"].toArray();
+        QCOMPARE(aus.size(), 5);
+        QCOMPARE(aus[0].toObject()["platz"].toString(), QString::fromUtf8("4.–8."));
+        QCOMPARE(aus[0].toObject()["kreuze"].toInt(), 0);
+        // Zwischenstand für die Endrunde gewählt: letzte Kreuzrunde davor.
+        QCOMPARE(leitungTeil(v, t, QStringLiteral("zwischenstand"), 1)["runde"].toInt(), 0);
+
+        const QJsonObject kr = leitungTeil(v, t, QStringLiteral("wertung"), 0);
+        QCOMPARE(kr["art"].toString(), QString("kreuze"));
+        QCOMPARE(kr["zeilen"].toArray()[0].toObject()["summe"].toInt(), 6);
+        QCOMPARE(kr["zeilen"].toArray()[0].toObject()["werte"].toArray()[0].toArray().size(), 3);
+
+        const QJsonObject er = leitungTeil(v, t, QStringLiteral("wertung"), 1);
+        QCOMPARE(er["art"].toString(), QString("endrunde"));
+        const QJsonArray zeilen = er["zeilen"].toArray();
+        QCOMPARE(zeilen.size(), 3);
+        QCOMPARE(zeilen[0].toObject()["platz"].toString(), QString("1"));
+        QVERIFY(zeilen[1].toObject()["geteilt"].toBool());
+        QCOMPARE(zeilen[1].toObject()["platz"].toString(), QString("2,5*"));
+        QCOMPARE(zeilen[1].toObject()["tanzplaetze"].toArray().size(), 2);
+        // Ergebnis für die Leitung schon vor dem Abschluss, als nicht abgeschlossen gekennzeichnet.
+        const QJsonObject e = leitungTeil(v, t, QStringLiteral("ergebnis"), -1);
+        QVERIFY(!e["abgeschlossen"].toBool());
+        QCOMPARE(e["zeilen"].toArray()[1].toObject()["platz"].toString(), QString::fromUtf8("2.–3."));
+        QVERIFY(e["zeilen"].toArray()[1].toObject()["geteilt"].toBool());
+    }
+
+    void abgeschlossenesTurnier()
+    {
+        const Veranstaltung v = veranstaltung("2026-12-20");
+        const Turnier &t = turnierMit(v, 4);
+        const QJsonObject e = leitungTeil(v, t, QStringLiteral("ergebnis"), -1);
+        QVERIFY(e["abgeschlossen"].toBool());
+        QCOMPARE(e["zeilen"].toArray().size(), 3);
+        QCOMPARE(e["zeilen"].toArray()[0].toObject()["platz"].toString(), QString("1."));
+        const QJsonObject vor = leitungTeil(v, t, QStringLiteral("vorstellung"), -1);
+        QCOMPARE(vor["grundlage"].toString(), QString("Endrunde"));
+        QVERIFY(leitungTurnier(v, t)["reiter"].toObject()["ergebnis"].toObject()["daten"].toBool());
+    }
+
+    void routenGeschuetztUndOeffentlichEingeschraenkt()
+    {
+        const std::string heute = QDate::currentDate().toString(Qt::ISODate).toStdString();
+        Webserver server;
+        const quint16 port = starte(server);
+        QVERIFY(port != 0);
+        server.setzeVeranstaltung(veranstaltung(heute));
+        server.leitung().setzeCode(kTestCode);
+
+        // Ohne Sitzung: 401 mit leerem Rumpf auf jeder Leitungsroute.
+        const QStringList routen{QStringLiteral("/api/leitung/uebersicht"), QStringLiteral("/api/leitung/besetzung"),
+                                 QStringLiteral("/api/leitung/turnier/3"), QStringLiteral("/api/leitung/turnier/99"),
+                                 QStringLiteral("/api/leitung/turnier/3/wertung?runde=1"),
+                                 QStringLiteral("/api/leitung/turnier/3/ergebnis")};
+        for (const QString &r : routen) {
+            for (const QString &sitzung : {QString(), QStringLiteral("ERFUNDEN")}) {
+                const Antwort a = anfrage(port, r, sitzung);
+                QVERIFY2(a.status == 401, qPrintable(r));
+                QVERIFY2(a.inhalt.isEmpty(), qPrintable(r));
+            }
+        }
+        // /tablet liefert die Seite (sie zeigt ohne Sitzung nur die Code-Eingabe).
+        const Antwort seite = anfrage(port, QStringLiteral("/tablet"));
+        QCOMPARE(seite.status, 200);
+        QVERIFY(seite.inhalt.contains("seite-tablet"));
+
+        // Offene Veranstaltung: nichts Gesperrtes.
+        const Antwort offen = anfrage(port, QStringLiteral("/api/veranstaltung"));
+        QCOMPARE(offen.status, 200);
+        for (const char *gesperrt : {"wertungen", "kreuzsummen", "dtvId", "VERBAND-", "verbandsId", "WR-GEHEIM",
+                                     "anwesenheit", "meldungen", "funktionaere", "Toni Leitung", "ablauf", "schnitt",
+                                     "wertungsrichter", "urkunden", "regelwerk"})
+            QVERIFY2(!offen.inhalt.contains(gesperrt), gesperrt);
+        const QJsonObject o = QJsonDocument::fromJson(offen.inhalt).object();
+        QCOMPARE(o["turniere"].toArray().size(), 5);
+        const QJsonObject t2 = o["turniere"].toArray()[1].toObject();
+        QCOMPARE(t2["starter"].toArray().size(), 8);
+        QCOMPARE(t2["starter"].toArray()[0].toObject()["club"].toObject()["name"].toString(), QString("TC Beispiel"));
+
+        // Ergebnis offen nur nach Abschluss: Turnier 3 (Endrunde gewertet, läuft) leer, 4 vollständig.
+        QVERIFY(!QJsonDocument::fromJson(anfrage(port, QStringLiteral("/api/turnier/3/ergebnis")).inhalt)
+                     .object()["vollstaendig"].toBool());
+
+        // Kopplung über HTTP.
+        Antwort k = anfrage(port, QStringLiteral("/api/kopplung/leitung"), {},
+                            QJsonDocument(QJsonObject{{"code", "FALSCH"}, {"geraet", "Testtablet"}}).toJson());
+        QCOMPARE(k.status, 401);
+        QVERIFY(!k.inhalt.contains("TESTCODE"));
+        k = anfrage(port, QStringLiteral("/api/kopplung/leitung"), {},
+                    QJsonDocument(QJsonObject{{"code", kTestCode}, {"geraet", "Testtablet"}}).toJson());
+        QCOMPARE(k.status, 200);
+        const QString sitzung = QJsonDocument::fromJson(k.inhalt).object()["sitzung"].toString();
+        QVERIFY(!sitzung.isEmpty());
+
+        const Antwort u = anfrage(port, QStringLiteral("/api/leitung/uebersicht?flaeche=abc"), sitzung);
+        QCOMPARE(u.status, 200);
+        QCOMPARE(u.nosniff, QByteArray("nosniff"));
+        QVERIFY(u.cache.contains("no-store"));
+        QCOMPARE(QJsonDocument::fromJson(u.inhalt).object()["turniere"].toArray().size(), 4);
+        const Antwort w = anfrage(port, QStringLiteral("/api/leitung/turnier/3/wertung?runde=x"), sitzung);
+        QCOMPARE(w.status, 200);
+        QCOMPARE(QJsonDocument::fromJson(w.inhalt).object()["art"].toString(), QString("endrunde")); // laufende Runde
+        QCOMPARE(anfrage(port, QStringLiteral("/api/leitung/turnier/99"), sitzung).status, 404);
+
+        // Widerruf in der App: sofort 401.
+        server.leitung().widerrufeAlle();
+        QCOMPARE(anfrage(port, QStringLiteral("/api/leitung/besetzung"), sitzung).status, 401);
+
+        // Wechsel der Veranstaltung beendet Sitzungen.
+        server.leitung().setzeCode(kTestCode);
+        k = anfrage(port, QStringLiteral("/api/kopplung/leitung"), {},
+                    QJsonDocument(QJsonObject{{"code", kTestCode}, {"geraet", "Testtablet"}}).toJson());
+        const QString zweite = QJsonDocument::fromJson(k.inhalt).object()["sitzung"].toString();
+        QCOMPARE(anfrage(port, QStringLiteral("/api/leitung/besetzung"), zweite).status, 200);
+        Veranstaltung andere = veranstaltung(heute);
+        andere.kennung = "test-veranstaltung-2";
+        server.setzeVeranstaltung(andere);
+        QCOMPARE(anfrage(port, QStringLiteral("/api/leitung/besetzung"), zweite).status, 401);
+        server.stoppe();
+    }
+};
+
+QTEST_GUILESS_MAIN(TstLeitung)
+#include "tst_leitung.moc"

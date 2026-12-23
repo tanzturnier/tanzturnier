@@ -1,0 +1,100 @@
+// Stichrunden im Turnier (2026-12-19): Anlass erkennen, anlegen, erfassen,
+// auswerten und ins Gesamtergebnis einarbeiten. Reine Funktionen, keine Oberfläche.
+//
+// Zwei Anlässe mit verschiedener Wirkung:
+// - Meisterschaft (TSO F I 6.5.6): Platzgleichheit in Vor-/Zwischenrunden über
+//   den letzten zur Meisterschaft berechtigenden Platz. Pflicht, alle
+//   Turniertänze (6.5.6.2), Gleichstand nach Skating bleibt geteilt (6.5.6.3).
+//   Der vor der Stichrunde geteilte Platz bleibt im Ergebnis stehen (6.5.6.4);
+//   die Stichrunde entscheidet nur die Berechtigung.
+// - Platz eins (Anhang 2 Regel 11): Gleichstand um Platz 1 auch nach Regel 11.
+//   Wer über Stichrunde oder geteilten Platz entscheidet, steht in der
+//   Regeldatei (regeln.zustaendig.gleichstandPlatzEins; Annahme F7a).
+//   Ändert nur die strittigen Plätze.
+//   Annahmen (Regel 11 sagt dazu nichts): es tanzen alle auf Platz 1
+//   gleichstehenden Paare, in allen Turniertänzen (wie 6.5.6.2); bleibt auch
+//   in der Stichrunde Gleichstand, bleibt der Platz geteilt (wie 6.5.6.3).
+//
+// Ob ein Regelwerk Stichrunden kennt, sagt regeln.verfahren.stichrunde
+// ("skating" = ja, "keine" = nicht vorgesehen).
+#pragma once
+
+#include "kern/gesamtergebnis.h"
+#include "kern/modell.h"
+#include "kern/regelwerk.h"
+
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace tz {
+
+struct Stichrundenanlass {
+    bool moeglich = false;
+    Stichrundenzweck zweck = Stichrundenzweck::PlatzEins;
+    int nachRunde = -1;
+    std::vector<int> startnummern;  // aufsteigend
+    Platzbereich platz;             // umstrittener Platzbereich
+    int freiePlaetze = 0;
+    std::string grund;              // warum nicht möglich (leer, wenn möglich)
+};
+
+// Gleichstand um Platz 1 nach Skating in der ausgewerteten Endrunde?
+Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regeln);
+// Gleichstand über den letzten Meisterschaftsplatz (Turnier::meisterschaftsplaetze)?
+Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &regeln);
+
+// Index der Stichrunde dieses Zwecks in Turnier::stichrunden, -1 = keine.
+int stichrundeIndex(const Turnier &t, Stichrundenzweck zweck);
+
+// Wer entscheidet über die Stichrunde um Platz 1 („Veranstalter“, „Turnierleiter“, „Chairperson“).
+std::string zustaendigFuerPlatzEins(const Regelwerk &regeln);
+
+// Legt die Stichrunde an (leere Wertungen je Tanz, Paar und Wertungsrichter
+// des Turniers) und vermerkt sie für den Turnierbericht. `durch`: wer
+// entschieden hat (Pflicht bei Platz eins). false mit Grund in `fehler`.
+bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &anlass, const std::string &jetzt, const std::string &durch,
+                      const Regelwerk &regeln, std::string *fehler = nullptr);
+// Entfernt die Stichrunde `index` (Vermerk mit Grund).
+bool entferneStichrunde(Turnier &t, int index, const std::string &jetzt, const std::string &grund);
+
+const std::vector<std::string> &taenzeDerStichrunde(const Turnier &t, const Stichrunde &s);
+const std::vector<int> &richterDerStichrunde(const Turnier &t, const Stichrunde &s);
+
+struct Stichrundenauswertung {
+    bool vollstaendig = false;          // jedes Feld eingegeben
+    std::vector<std::string> fehler;    // blockierend (doppelte/fehlende Plätze)
+    bool auswertbar = false;
+    Stichrundenergebnis ergebnis;       // nur wenn auswertbar
+};
+Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln);
+// Leer = vollständig und auswertbar, sonst der Grund.
+std::string stichrundeUnvollstaendig(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln);
+
+// Arbeitet ausgewertete Stichrunden um Platz 1 ins Gesamtergebnis ein: nur die
+// strittigen Plätze ändern sich (Ergebniszeile::nachStichrunde), geschlagene
+// Teilnehmende werden neu gezählt. Meisterschafts-Stichrunden ändern keine Plätze.
+void wendeStichrundenAn(Gesamtergebnis &g, const Turnier &t);
+
+// Ergebnis einer ausgewerteten Stichrunde als Daten (DRK-07): daraus setzen
+// stichrundenText (deutsch) und der Druck (über seine Begriffstabelle, auch
+// englisch) denselben Satz zusammen, ohne Sprache im Kern.
+struct Stichrundenbericht {
+    bool vorhanden = false;                      // false: noch nicht auswertbar
+    Stichrundenzweck zweck = Stichrundenzweck::Meisterschaft;
+    // Rang je Startnummer, bester zuerst; bei PlatzEins schon als Platz im
+    // Turnier (Bereich umgerechnet), sonst Rang innerhalb der Stichrunde.
+    std::vector<std::pair<Platzbereich, int>> reihe;
+    bool platzEinsGeteilt = false;               // PlatzEins: auch nach der Stichrunde gleich
+    std::vector<int> berechtigt;                 // Meisterschaft
+    std::vector<int> weiterGeteilt;              // Meisterschaft, 6.5.6.3
+    Platzbereich imErgebnis;                     // Meisterschaft: geteilter Platz bleibt stehen
+    std::string fundstelleGeteilt;               // "TSO F I 6.5.6.3" je Fassung
+};
+Stichrundenbericht stichrundenBericht(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln);
+
+// Ergebnis in einem Satz für Turnierbericht, Druck und HTML; leer ohne Ergebnis.
+// Deutsch; der Druck setzt den Satz aus stichrundenBericht selbst zusammen.
+std::string stichrundenText(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln);
+
+} // namespace tz

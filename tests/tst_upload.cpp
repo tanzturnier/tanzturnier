@@ -1,0 +1,429 @@
+// Hochladen des Webseiten-Exports (src/upload): Abgleich gegen eine
+// Attrappe statt eines echten Servers – kein Netz.
+#include "upload/upload.h"
+#include "upload/zugangsdaten.h"
+#ifdef TANZTURNIER_MIT_UPLOAD
+#include "upload/curltransport.h"
+#endif
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include <map>
+#include <memory>
+#include <set>
+
+using namespace tz;
+
+namespace {
+
+// Zustand des „Servers“, geteilt zwischen den Läufen.
+struct Server {
+    std::map<QString, QByteArray> dateien;
+    std::set<QString> verzeichnisse;
+    QStringList ablauf;            // "verbinde", "lege <pfad>", "entferne <pfad>"
+    int transporte = 0;            // erzeugte Verbindungen
+    QString schluessel = QStringLiteral("SCHLUESSEL-A"); // Hostschlüssel des Servers
+    QString erwartet;              // vom Ziel bestätigter Fingerabdruck
+    bool verbindungScheitert = false;
+    QString dateiScheitert;        // Pfad, dessen Ablage abgelehnt wird
+    int abbrechenNach = -1;        // nach so vielen Ablagen abbrechen() am Ziel auslösen
+    ExportZiel *ziel = nullptr;
+};
+
+class Attrappe final : public UploadTransport {
+public:
+    explicit Attrappe(Server &s) : m_s(s) { ++m_s.transporte; }
+    bool verbinde(UploadFehler &f) override
+    {
+        m_s.ablauf << QStringLiteral("verbinde");
+        if (m_s.verbindungScheitert) {
+            f = {UploadFehler::Art::Verbindung, QStringLiteral("Zeitlimit"), {}};
+            return false;
+        }
+        // Wie CurlTransport: Identität vor der Anmeldung prüfen.
+        switch (pruefeHostschluessel(m_s.erwartet, hostschluesselFingerabdruck(m_s.schluessel.toUtf8()))) {
+        case Hostschluesselpruefung::Bestaetigt:
+            return true;
+        case Hostschluesselpruefung::Unbekannt:
+            f = {UploadFehler::Art::HostschluesselUnbekannt, QStringLiteral("unbekannt"), {}};
+            return false;
+        case Hostschluesselpruefung::Geaendert:
+            f = {UploadFehler::Art::HostschluesselGeaendert, QStringLiteral("geändert"), {}};
+            return false;
+        }
+        return false;
+    }
+    bool legeAb(const QString &pfad, const QByteArray &inhalt, UploadFehler &f) override
+    {
+        m_s.ablauf << QStringLiteral("lege ") + pfad;
+        if (pfad == m_s.dateiScheitert) {
+            f = {UploadFehler::Art::Datei, QStringLiteral("Zugriff verweigert"), {}};
+            return false;
+        }
+        const QStringList teile = pfad.split(QLatin1Char('/'));
+        for (int i = 1; i < teile.size(); ++i)
+            m_s.verzeichnisse.insert(teile.mid(0, i).join(QLatin1Char('/')));
+        m_s.dateien[pfad] = inhalt;
+        if (m_s.abbrechenNach > 0 && --m_s.abbrechenNach == 0 && m_s.ziel)
+            m_s.ziel->abbrechen();
+        return true;
+    }
+    bool entferne(const QString &pfad, UploadFehler &) override
+    {
+        m_s.ablauf << QStringLiteral("entferne ") + pfad;
+        m_s.dateien.erase(pfad);
+        return true;
+    }
+    void abbrechen() override {}
+
+private:
+    Server &m_s;
+};
+
+UploadZugang zugang(const QString &server = QStringLiteral("web.example"))
+{
+    UploadZugang z;
+    z.protokoll = UploadProtokoll::Sftp;
+    z.server = server;
+    z.benutzer = QStringLiteral("verein");
+    z.verzeichnis = QStringLiteral("htdocs/ergebnisse");
+    return z;
+}
+
+std::unique_ptr<ServerZiel> ziel(Server &s, const UploadZugang &z = zugang(), QString fingerabdruck = {})
+{
+    if (fingerabdruck.isNull())
+        fingerabdruck = hostschluesselFingerabdruck(s.schluessel.toUtf8());
+    s.erwartet = fingerabdruck;
+    auto zl = std::make_unique<ServerZiel>(z, fingerabdruck, QStringLiteral("Herbstpokal"),
+                                           [&s]() -> std::unique_ptr<UploadTransport> { return std::make_unique<Attrappe>(s); });
+    s.ziel = zl.get();
+    return zl;
+}
+
+// Plan wie aus planeHtmlExport, aber ohne Modell: geschrieben werden nur
+// `neu`, `bleibt` steht schon im Ordner, `weg` wird entfernt.
+HtmlExportPlan plan(const QString &ordner, const std::map<QString, QByteArray> &neu, const QStringList &bleibt = {},
+                    const QStringList &weg = {})
+{
+    HtmlExportPlan p;
+    p.zielordner = ordner;
+    p.dateien = neu;
+    p.behalten = bleibt;
+    p.veraltet = weg;
+    p.verzeichnis = "{}";
+    return p;
+}
+
+const QString kPfad = QStringLiteral("htdocs/ergebnisse/");
+
+} // namespace
+
+class TstUpload : public QObject {
+    Q_OBJECT
+private slots:
+    void initTestCase()
+    {
+        QCoreApplication::setOrganizationName(QStringLiteral("TanzturnierTest"));
+        QCoreApplication::setApplicationName(QStringLiteral("tst_upload"));
+        QSettings().clear();
+        setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+    }
+    void cleanupTestCase() { QSettings().clear(); }
+
+    void verzeichnisse()
+    {
+        QCOMPARE(uploadVerzeichnisName(QStringLiteral("Großer Preis von Köln 2026!")),
+                 QStringLiteral("grosser-preis-von-koeln-2026"));
+        QCOMPARE(uploadVerzeichnisName(QStringLiteral("Café Élan")), QStringLiteral("cafe-elan"));
+        QCOMPARE(uploadVerzeichnisName(QStringLiteral("  //  ")), QStringLiteral("veranstaltung"));
+        UploadZugang z = zugang();
+        z.verzeichnis = QStringLiteral("/var/www/../ergebnisse/./");
+        QCOMPARE(uploadZielverzeichnis(z, {}), QStringLiteral("/var/www/ergebnisse"));
+        z.verzeichnis = QStringLiteral("ergebnisse\\2026");
+        z.veranstaltungAnhaengen = true;
+        QCOMPARE(uploadZielverzeichnis(z, QStringLiteral("Herbst Pokal")), QStringLiteral("ergebnisse/2026/herbst-pokal"));
+        z.verzeichnis.clear();
+        z.veranstaltungAnhaengen = false;
+        QCOMPARE(uploadZielverzeichnis(z, {}), QString());
+        QCOMPARE(z.konto(), QStringLiteral("sftp://verein@web.example:22"));
+        z.protokoll = UploadProtokoll::Ftpes;
+        z.port = 2121;
+        QCOMPARE(z.konto(), QStringLiteral("ftpes://verein@web.example:2121"));
+    }
+
+    void fingerabdruck()
+    {
+        const QString f = hostschluesselFingerabdruck("schluessel");
+        QCOMPARE(f.size(), 44);
+        QVERIFY(f.endsWith(QLatin1Char('=')));
+        QVERIFY(hostschluesselAnzeige(f).startsWith(QStringLiteral("SHA256:")));
+        QVERIFY(!hostschluesselAnzeige(f).endsWith(QLatin1Char('=')));
+        QCOMPARE(pruefeHostschluessel({}, f), Hostschluesselpruefung::Unbekannt);
+        QCOMPARE(pruefeHostschluessel(f, f), Hostschluesselpruefung::Bestaetigt);
+        QCOMPARE(pruefeHostschluessel(f, hostschluesselFingerabdruck("anderer")), Hostschluesselpruefung::Geaendert);
+        // Ablage je Server und Port (QSettings, kein Geheimnis).
+        QVERIFY(bestaetigterHostschluessel(QStringLiteral("Web.Example"), 22).isEmpty());
+        bestaetigeHostschluessel(QStringLiteral("Web.Example"), 22, f);
+        QCOMPARE(bestaetigterHostschluessel(QStringLiteral("web.example"), 22), f);
+        QVERIFY(bestaetigterHostschluessel(QStringLiteral("web.example"), 2222).isEmpty());
+        vergissHostschluessel(QStringLiteral("web.example"), 22);
+        QVERIFY(bestaetigterHostschluessel(QStringLiteral("web.example"), 22).isEmpty());
+    }
+
+    void geheimspeicherNurSitzung()
+    {
+        Geheimspeicher &g = geheimspeicher();
+        QVERIFY(!g.dauerhaftMoeglich());
+        const QString konto = zugang().konto();
+        QVERIFY(!g.lies(konto, false));
+        QVERIFY(g.schreibe(konto, QStringLiteral("geheim"), true, nullptr));
+        QCOMPARE(*g.lies(konto, false), QStringLiteral("geheim"));
+        g.entferne(konto);
+        QVERIFY(!g.lies(konto, false));
+        // Das Kennwort steht nirgends in den Einstellungen.
+        QSettings s;
+        for (const QString &k : s.allKeys())
+            QVERIFY2(!s.value(k).toString().contains(QStringLiteral("geheim")), qPrintable(k));
+    }
+
+    void ersterAbgleichUndNichtsZuTun()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s);
+        const HtmlExportErgebnis erg = z->uebernimm(
+            plan(d.path(), {{"index.html", "i"}, {"turnier-1.html", "t1"}, {"turnier-1.txt", "x1"}, {"ergebnisse.css", "c"}}));
+        QVERIFY2(erg.ok, qPrintable(erg.fehler.join(QLatin1Char('\n'))));
+        QCOMPARE(erg.hochgeladen.size(), 4);
+        QCOMPARE(s.dateien.size(), std::size_t(4));
+        QCOMPARE(s.dateien[kPfad + "turnier-1.html"], QByteArray("t1"));
+        QVERIFY(s.verzeichnisse.count(QStringLiteral("htdocs")) && s.verzeichnisse.count(QStringLiteral("htdocs/ergebnisse")));
+        QCOMPARE(s.ablauf.first(), QStringLiteral("verbinde"));
+        QCOMPARE(s.ablauf.last(), QStringLiteral("lege ") + kPfad + "index.html"); // Übersicht zuletzt
+        QVERIFY(QFile::exists(QDir(d.path()).filePath(uploadAbgleichDatei())));
+        QVERIFY(!erg.server.isEmpty());
+        // Der Abgleichstand nennt weder Server noch Benutzer im Klartext.
+        QFile f(QDir(d.path()).filePath(uploadAbgleichDatei()));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray stand = f.readAll();
+        QVERIFY(!stand.contains("web.example") && !stand.contains("verein"));
+
+        // Zweiter Lauf ohne Änderung („nur geänderte“: alles bleibt): keine Verbindung.
+        s.ablauf.clear();
+        const int vorher = s.transporte;
+        const HtmlExportErgebnis zweiter = z->uebernimm(
+            plan(d.path(), {{"index.html", "i"}}, {"turnier-1.html", "turnier-1.txt", "ergebnisse.css"}));
+        QVERIFY(zweiter.ok);
+        QVERIFY(zweiter.hochgeladen.isEmpty());
+        QCOMPARE(s.transporte, vorher);
+        QVERIFY(s.ablauf.isEmpty());
+    }
+
+    void fehlschlagWirdNachgeholt()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s);
+        s.dateiScheitert = kPfad + "turnier-2.html";
+        HtmlExportErgebnis erg = z->uebernimm(plan(d.path(), {{"index.html", "i"}, {"turnier-1.html", "a"}, {"turnier-2.html", "b"}}));
+        QVERIFY(!erg.ok);
+        QVERIFY(erg.fehler.join(QLatin1Char(' ')).contains(QStringLiteral("Zugriff verweigert")));
+        QVERIFY(s.dateien.count(kPfad + "turnier-1.html"));
+        QVERIFY(s.dateien.count(kPfad + "index.html")); // ein Dateifehler beendet den Lauf nicht
+        QVERIFY(!s.dateien.count(kPfad + "turnier-2.html"));
+
+        // Nächster Lauf mit „nur geänderte“: turnier-2.html wurde lokal nicht neu
+        // geschrieben, steht aber nicht im Abgleichstand → wird nachgeholt.
+        s.dateiScheitert.clear();
+        s.ablauf.clear();
+        erg = z->uebernimm(plan(d.path(), {{"index.html", "i"}}, {"turnier-1.html", "turnier-2.html"}));
+        QVERIFY2(erg.ok, qPrintable(erg.fehler.join(QLatin1Char('\n'))));
+        QCOMPARE(erg.hochgeladen, QStringList{QStringLiteral("turnier-2.html")});
+        QCOMPARE(s.dateien[kPfad + "turnier-2.html"], QByteArray("b"));
+    }
+
+    void verbindungsfehlerLaesstStandUnveraendert()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s);
+        s.verbindungScheitert = true;
+        HtmlExportErgebnis erg = z->uebernimm(plan(d.path(), {{"index.html", "i"}, {"turnier-1.html", "a"}}));
+        QVERIFY(!erg.ok);
+        QVERIFY(QFile::exists(QDir(d.path()).filePath(QStringLiteral("index.html")))); // lokal trotzdem geschrieben
+        QVERIFY(s.dateien.empty());
+        QVERIFY(!QFile::exists(QDir(d.path()).filePath(uploadAbgleichDatei())));
+        s.verbindungScheitert = false;
+        erg = z->uebernimm(plan(d.path(), {}, {"index.html", "turnier-1.html"}));
+        QVERIFY(erg.ok);
+        QCOMPARE(erg.hochgeladen.size(), 2);
+    }
+
+    void veralteteDateienWerdenEntfernt()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s);
+        QVERIFY(z->uebernimm(plan(d.path(), {{"index.html", "i"}, {"turnier-1.html", "a"}, {"turnier-2.html", "b"}})).ok);
+        s.ablauf.clear();
+        const HtmlExportErgebnis erg = z->uebernimm(plan(d.path(), {{"index.html", "i2"}}, {"turnier-1.html"}, {"turnier-2.html"}));
+        QVERIFY(erg.ok);
+        QCOMPARE(erg.serverEntfernt, QStringList{QStringLiteral("turnier-2.html")});
+        QVERIFY(!s.dateien.count(kPfad + "turnier-2.html"));
+        // Erst hochladen, dann entfernen.
+        QCOMPARE(s.ablauf.last(), QStringLiteral("entferne ") + kPfad + "turnier-2.html");
+        // Fremde Dateien auf dem Server bleiben unberührt.
+        s.dateien[kPfad + "impressum.html"] = "fremd";
+        QVERIFY(z->uebernimm(plan(d.path(), {{"index.html", "i3"}}, {"turnier-1.html"})).ok);
+        QVERIFY(s.dateien.count(kPfad + "impressum.html"));
+    }
+
+    void ohneBestaetigtenHostschluesselKeineVerbindung()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s, zugang(), QStringLiteral(""));
+        const HtmlExportErgebnis erg = z->uebernimm(plan(d.path(), {{"index.html", "i"}}));
+        QVERIFY(!erg.ok);
+        QCOMPARE(s.transporte, 0); // nicht einmal verbunden
+        QVERIFY(erg.fehler.join(QLatin1Char(' ')).contains(QStringLiteral("nicht bestätigt")));
+        QVERIFY(QFile::exists(QDir(d.path()).filePath(QStringLiteral("index.html"))));
+    }
+
+    void geaenderterHostschluesselBrichtAb()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s);
+        QVERIFY(z->uebernimm(plan(d.path(), {{"index.html", "i"}, {"turnier-1.html", "a"}})).ok);
+        const auto vorher = s.dateien;
+        s.schluessel = QStringLiteral("SCHLUESSEL-B"); // Server (oder Angreifer) zeigt einen anderen Schlüssel
+        s.ablauf.clear();
+        const HtmlExportErgebnis erg = z->uebernimm(plan(d.path(), {{"index.html", "neu"}}, {}, {"turnier-1.html"}));
+        QVERIFY(!erg.ok);
+        QCOMPARE(s.ablauf, QStringList{QStringLiteral("verbinde")}); // nichts übertragen, nichts entfernt
+        QVERIFY(s.dateien == vorher);
+        QVERIFY(erg.hochgeladen.isEmpty() && erg.serverEntfernt.isEmpty());
+        // Nach erneuter Bestätigung im Dialog holt der nächste Lauf alles nach.
+        auto z2 = ziel(s, zugang(), hostschluesselFingerabdruck("SCHLUESSEL-B"));
+        const HtmlExportErgebnis danach = z2->uebernimm(plan(d.path(), {}, {"index.html"}));
+        QVERIFY(danach.ok);
+        QCOMPARE(s.dateien[kPfad + "index.html"], QByteArray("neu"));
+        QVERIFY(!s.dateien.count(kPfad + "turnier-1.html"));
+    }
+
+    void abbrechen()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s);
+        s.abbrechenNach = 1;
+        const HtmlExportErgebnis erg =
+            z->uebernimm(plan(d.path(), {{"index.html", "i"}, {"turnier-1.html", "a"}, {"turnier-2.html", "b"}}));
+        QVERIFY(!erg.ok);
+        QCOMPARE(erg.hochgeladen.size(), 1);
+        QVERIFY(erg.fehler.join(QLatin1Char(' ')).contains(QStringLiteral("abgebrochen")));
+    }
+
+    void andererServerEigenerAbgleich()
+    {
+        QTemporaryDir d;
+        Server a, b;
+        QVERIFY(ziel(a)->uebernimm(plan(d.path(), {{"index.html", "i"}, {"turnier-1.html", "x"}})).ok);
+        // Gleicher lokaler Ordner, anderer Server: dort fehlt noch alles.
+        const HtmlExportErgebnis erg = ziel(b, zugang(QStringLiteral("zweiter.example")))
+                                           ->uebernimm(plan(d.path(), {{"index.html", "i"}}, {"turnier-1.html"}));
+        QVERIFY(erg.ok);
+        QCOMPARE(erg.hochgeladen.size(), 2);
+    }
+
+    // Echter SFTP-Transfer gegen einen lokal gestarteten sshd (127.0.0.1), nur
+    // wenn TZ_SFTP_PORT, TZ_SFTP_BENUTZER, TZ_SFTP_SCHLUESSEL (private
+    // Schlüsseldatei) und TZ_SFTP_ZIEL (Verzeichnis, absolut) gesetzt sind;
+    // sonst übersprungen. Anleitung: docs/html-export.md, „Hochladen“.
+    void echterSftpServer()
+    {
+#ifndef TANZTURNIER_MIT_UPLOAD
+        QSKIP("ohne libcurl gebaut");
+#else
+        const QString port = qEnvironmentVariable("TZ_SFTP_PORT");
+        if (port.isEmpty())
+            QSKIP("TZ_SFTP_PORT nicht gesetzt (kein lokaler Testdienst)");
+        QString grund;
+        QVERIFY2(CurlTransport::verfuegbar(&grund), qPrintable(grund));
+        UploadZugang z;
+        z.protokoll = UploadProtokoll::Sftp;
+        z.server = QStringLiteral("127.0.0.1");
+        z.port = port.toInt();
+        z.benutzer = qEnvironmentVariable("TZ_SFTP_BENUTZER");
+        z.schluesseldatei = qEnvironmentVariable("TZ_SFTP_SCHLUESSEL");
+        z.verzeichnis = qEnvironmentVariable("TZ_SFTP_ZIEL") + QStringLiteral("/neu er/ordner");
+        z.veranstaltungAnhaengen = true;
+
+        // 1. Hostschlüssel lesen, ohne sich anzumelden.
+        UploadFehler f;
+        const QString fp = CurlTransport::holeHostschluessel(z, f);
+        QVERIFY2(!fp.isEmpty(), qPrintable(f.text));
+        QCOMPARE(fp.size(), 44);
+        const QString erwartet = qEnvironmentVariable("TZ_SFTP_FINGERABDRUCK");
+        if (!erwartet.isEmpty())
+            QCOMPARE(hostschluesselAnzeige(fp), erwartet);
+
+        // 2. Ohne Bestätigung: keine Verbindung.
+        {
+            CurlTransport t(z, {}, {});
+            UploadFehler g;
+            QVERIFY(!t.verbinde(g));
+            QCOMPARE(g.art, UploadFehler::Art::HostschluesselUnbekannt);
+        }
+        // 3. Falscher (geänderter) Schlüssel: Abbruch vor der Anmeldung.
+        {
+            CurlTransport t(z, {}, hostschluesselFingerabdruck("anderer Schluessel"));
+            UploadFehler g;
+            QVERIFY(!t.verbinde(g));
+            QVERIFY2(g.art == UploadFehler::Art::HostschluesselGeaendert, qPrintable(g.text));
+        }
+        // 4. Bestätigter Schlüssel: Abgleich über ServerZiel.
+        QTemporaryDir d;
+        ServerZiel ziel(z, fp, QStringLiteral("Test Pokal"), curlTransportFabrik(z, {}, fp));
+        HtmlExportErgebnis erg = ziel.uebernimm(plan(d.path(), {{"index.html", "<p>i</p>"}, {"turnier-1.html", "t"}, {"turnier-2.html", "x"}}));
+        QVERIFY2(erg.ok, qPrintable(erg.fehler.join(QLatin1Char('\n'))));
+        const QDir server(ziel.zielverzeichnis());
+        QFile i(server.filePath(QStringLiteral("index.html")));
+        QVERIFY2(i.open(QIODevice::ReadOnly), qPrintable(server.path()));
+        QCOMPARE(i.readAll(), QByteArray("<p>i</p>"));
+        erg = ziel.uebernimm(plan(d.path(), {{"index.html", "<p>2</p>"}}, {"turnier-1.html"}, {"turnier-2.html"}));
+        QVERIFY2(erg.ok, qPrintable(erg.fehler.join(QLatin1Char('\n'))));
+        QCOMPARE(erg.serverEntfernt, QStringList{QStringLiteral("turnier-2.html")});
+        QVERIFY(!QFile::exists(server.filePath(QStringLiteral("turnier-2.html"))));
+        QVERIFY(QFile::exists(server.filePath(QStringLiteral("turnier-1.html"))));
+        // 5. Falsche Schlüsseldatei: Anmeldung abgelehnt, lesbare Meldung.
+        UploadZugang falsch = z;
+        falsch.schluesseldatei = qEnvironmentVariable("TZ_SFTP_FALSCHER_SCHLUESSEL");
+        if (!falsch.schluesseldatei.isEmpty()) {
+            CurlTransport t(falsch, {}, fp);
+            UploadFehler g;
+            QVERIFY(!t.verbinde(g));
+            QVERIFY2(g.art == UploadFehler::Art::Anmeldung, qPrintable(g.text));
+        }
+#endif
+    }
+
+    void ohneTransportKlareMeldung()
+    {
+        QTemporaryDir d;
+        ServerZiel z(zugang(), hostschluesselFingerabdruck("x"), {}, {});
+        const HtmlExportErgebnis erg = z.uebernimm(plan(d.path(), {{"index.html", "i"}}));
+        QVERIFY(!erg.ok);
+        QVERIFY(erg.fehler.join(QLatin1Char(' ')).contains(QStringLiteral("nicht verfügbar")));
+    }
+};
+
+QTEST_GUILESS_MAIN(TstUpload)
+#include "tst_upload.moc"

@@ -1,0 +1,152 @@
+// Gemeinsame Hilfen der Listen (nur innerhalb von src/druck).
+#pragma once
+
+#include "druck.h"
+#include "kern/engine.h"
+#include "kern/regelfassung.h"
+
+#include <QDateTime>
+#include <QString>
+
+#include <map>
+#include <string>
+
+namespace tz::druckintern {
+
+inline QString q(const std::string &s) { return QString::fromStdString(s); }
+
+// --- Sprache der Ausgabe (DRK-07, uebersetzung.cpp) --------------------------
+// Die Erzeuger schreiben deutsche Texte und schicken jeden festen Text durch
+// `tx`. Welche Sprache gilt, setzt ein `Sprachrahmen` für die Dauer des
+// Erzeugens (je Thread); ohne Rahmen gilt Deutsch. Bei Deutsch gibt `tx` den
+// Text unverändert zurück, die deutsche Ausgabe bleibt also gleich.
+DruckSprache sprache();
+inline bool englisch() { return sprache() == DruckSprache::Englisch; }
+
+class Sprachrahmen {
+public:
+    explicit Sprachrahmen(DruckSprache s);
+    ~Sprachrahmen();
+    Sprachrahmen(const Sprachrahmen &) = delete;
+    Sprachrahmen &operator=(const Sprachrahmen &) = delete;
+
+private:
+    DruckSprache m_vorher;
+};
+
+// --- Bezeichnung der Starter (Regel-Engine Schritt 8, Entwurf 5.3) -----------
+// Turnier- und rundenbezogene Listen setzen für die Dauer des Erzeugens die
+// Starterbezeichnung der Wettbewerbsart (kern/engine.h, starterbezeichnung):
+// `tx`/`txk` schicken feste Texte dann durch `mitStarterbezeichnung`
+// („Paar“ → „Formation“, „couples“ → „formations“). Ohne Rahmen, bei
+// ungültigem Turnier und bei „Paar/Paare“ (Standard, Einzel) bleibt jeder Text
+// unverändert. Listen auf Veranstaltungsebene (mehrere Turniere) setzen keinen
+// Rahmen. Daten (Namen, Vereine, Layout-Literale des Nutzers) gehen nicht
+// durch die Ersetzung.
+class Bezeichnungsrahmen {
+public:
+    Bezeichnungsrahmen(const Veranstaltung &v, int turnierIndex);
+    ~Bezeichnungsrahmen();
+    Bezeichnungsrahmen(const Bezeichnungsrahmen &) = delete;
+    Bezeichnungsrahmen &operator=(const Bezeichnungsrahmen &) = delete;
+
+private:
+    Starterbezeichnung m_vorher;
+};
+// Text mit der Starterbezeichnung des Rahmens (ohne Rahmen/Standard unverändert).
+QString mitBezeichnung(const QString &text);
+// Gilt eine abweichende Starterbezeichnung (nicht „Paar/Paare“)?
+bool abweichendeBezeichnung();
+
+// Fester Text in der Sprache des Rahmens. Schlüssel ist der deutsche Text
+// (vor `.arg()`); fehlt die Übersetzung, bleibt er deutsch und wird für
+// `fehlendeDruckuebersetzungen()` gemerkt. Gleiche deutsche Wörter mit
+// verschiedener Bedeutung: Schlüssel "Kontext|Text" mit `txk`.
+QString tx(const char *deutsch);
+QString tx(const QString &deutsch);
+QString txk(const char *kontext, const char *deutsch);
+// Für einen ausdrücklich gewählten Sprachwert ohne Rahmen (Zeichnen: Dokument::sprache);
+// ohne Starterbezeichnung.
+QString tx(DruckSprache s, const char *deutsch);
+// Wie `tx(const QString &)`, aber ohne Starterbezeichnung: für Texte des
+// Nutzers (Layout-Literale), die nur übersetzt werden.
+QString txOhneBezeichnung(const QString &deutsch);
+
+// Fachbegriffe aus den Daten (kern/begriffe.h): bei Englisch übersetzt, wenn
+// bekannt, sonst unverändert.
+QString begriffOderWert(const std::string &deutsch);
+QString tanzName(const std::string &tanz);      // "Langsamer Walzer" → "Waltz"
+QString bezeichnung(const QString &deutsch);    // Turnierbezeichnung wortweise
+QString rundeText(const std::string &deutsch, bool vorEndrunde = false);
+// Rundenname im Turnier, Semi-final bei Englisch für die letzte Zwischenrunde
+// vor der (angelegten oder geplanten) Endrunde.
+QString rundeText(const Turnier &t, int index, const Regelwerk &regeln);
+QString rundeText(const Turnier &t, int index);
+// Hinweis zur Spalte „Geschl.“ (kern/fundstellen.h, geschlagenHinweis).
+QString geschlagenHinweisText(const Regelwerk &r);
+// Vermerk zum Regelwerk ("nach TSO 2027" → "according to TSO 2027").
+QString regelwerkText(const std::string &deutsch);
+// Platz mit Ordnungspunkt: Deutsch "7." / Englisch "7"; `platzAusgabe` nimmt
+// den Platztext des Kerns ("7.", "7.–9.") und lässt bei Englisch die Punkte weg.
+QString ordnungszahl(const QString &zahl);
+QString platzAusgabe(const std::string &platz);
+// Dezimalzahl des Kerns ("8,75"): bei Englisch mit Punkt ("8.75").
+QString dezimal(const std::string &zahl);
+// Datum und Uhrzeit.
+QString zeitpunkt(const QDateTime &z, DruckSprache s); // "19.12.2026 14:05" / "19 Dec 2026, 14:05"
+
+QString paar(const Starter &s);
+// Legende zum Equality-Kennzeichen anhängen, wenn es im Dokument steht
+// (TSO 2027 Anhang 8); jeder öffentliche Erzeuger mit `paar()` ruft sie.
+void ergaenzeEqualityLegende(const Veranstaltung &v, int turnierIndex, DruckSprache sprache, Dokument &d);
+QString datum(const std::string &iso);  // "19.12.2026"
+QString zahl(double x);                 // 3 → "3", 2.5 → "2,5"
+QString tanzKuerzel(const std::string &tanz);
+QString platzBereich(int von, int bis); // "7." oder "7.–9."
+QString ausrechnungsTitel(int c);       // Skating-Ausrechnung: "1.", "1.–2.", …
+// Rechte Angaben im Kopf von Startliste und Wertungstabelle (Form,
+// Startgruppe, Startklasse, Turnierart); t == nullptr: leer zum Ausfüllen.
+QList<QPair<QString, QString>> turnierAngaben(const Turnier *t);
+// Linke Angaben: „Turnier am“, „in“ (t == nullptr: leer).
+QList<QPair<QString, QString>> ortAngaben(const Veranstaltung &v, const Turnier *t);
+
+// Kopf eines Dokuments; turnierIndex < 0: veranstaltungsweit (ohne Turnier).
+// Ungültiger Turnierindex ≥ 0 setzt den Fehler.
+Dokument kopf(const Veranstaltung &v, int turnierIndex, Liste liste);
+
+// Veranstaltungsweite Listen (veranstaltungslisten.cpp).
+Dokument erzeugeVeranstaltungsliste(const Veranstaltung &v, Liste liste);
+// Medaillenspiegel in der Sprache des Rahmens (moderationslisten.cpp).
+Dokument medaillenspiegelInhalt(const Veranstaltung &v);
+// Startgeld-Abrechnung in der Sprache des Rahmens (startgeldlisten.cpp).
+Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal);
+// Kurztitel eines Turniers für Legenden: Bezeichnung, sonst „Turnier n“.
+QString kurzTitel(const Turnier &t, int index);
+// Grund, warum die Skating-Endrunde noch kein Ergebnis hat; leer = auswertbar
+// (listen.cpp, dieselbe Prüfung wie Ergebnisliste und Wertungstabelle).
+QString endrundeOffen(const Turnier &t);
+
+// --- Vom Kern als Daten gelieferte Sätze (uebersetzung.cpp, DRK-07) ----------
+// Hinweise zur Schrittbegrenzung (kern/auswertung.h, schritthinweise).
+QStringList schrittHinweisZeilen(const Turnier &t, const Regelwerk &regeln);
+// Ergebnissatz einer Stichrunde (kern/stichrunde.h, stichrundenBericht);
+// leer ohne Ergebnis. Deutsch gleich stichrundenText.
+QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln);
+
+// --- TSO 2027 (listen.cpp) ---------------------------------------------------
+// Gesamtergebnis je Startnummer (kern/auswertung, ein Auswertungsweg).
+struct Ergebnisstand {
+    bool vorhanden = false;
+    bool disqualifiziert = false;
+    int geschlagen = -1; // C 16.2.2; -1 = ohne Platz
+};
+std::map<int, Ergebnisstand> ergebnisstand(const Veranstaltung &v, const Turnier &t);
+// Zelle „Geschl.“ (C 16.2.2): Zahl oder „–“.
+QString geschlagenText(const std::map<int, Ergebnisstand> &m, int startnummer);
+// Kurzer Vermerk zum Sonderstart (F I 6.6, C 16.3.4): "" oder „mittanzender Sieger“ / „Aufsteiger“.
+QString sonderstartText(Sonderstart s);
+// Vermerke der Kontrollkommission (F I 10.2) je Runde, Wortlaut der TSO:
+// „Nr. 12 (Vorrunde): Verwarnung wegen Schrittbegrenzung“.
+QStringList schrittvermerkZeilen(const Turnier &t);
+
+} // namespace tz::druckintern

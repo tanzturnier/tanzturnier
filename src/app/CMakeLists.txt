@@ -1,0 +1,140 @@
+set(TANZTURNIER_ICON_ICNS "${CMAKE_CURRENT_SOURCE_DIR}/assets/tanzturnier.icns")
+set(TANZTURNIER_ICON_RC "${CMAKE_CURRENT_SOURCE_DIR}/assets/tanzturnier.rc")
+set_source_files_properties(${TANZTURNIER_ICON_ICNS} PROPERTIES
+    MACOSX_PACKAGE_LOCATION Resources
+)
+
+# Zentrale Farbtabelle der Oberfläche (Hell/Dunkel), auch für die Dialogtests.
+add_library(systemfarben STATIC systemfarben.h systemfarben.cpp)
+target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(systemfarben PUBLIC Qt6::Widgets)
+
+qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
+    main.cpp
+    hauptfenster.h
+    hauptfenster.cpp
+    seiten.h
+    seiten.cpp
+    stammseiten.h
+    stammseiten.cpp
+    runden.h
+    runden.cpp
+    demo.h
+    demo.cpp
+    ordner.h
+    ordner.cpp
+    auswahl.h
+    auswahl.cpp
+    einstellungsseiten.h
+    einstellungsseiten.cpp
+    turnierfenster.h
+    turnierfenster.cpp
+    druckdialog.h
+    druckdialog.cpp
+    vorschau.h
+    vorschau.cpp
+    ablaufplanansicht.h ablaufplanansicht.cpp
+    ablaufseite.h
+    ablaufseite.cpp
+    entscheidungsdialog.h
+    entscheidungsdialog.cpp
+    druckoptionen.h
+    druckoptionen.cpp
+    designer.h
+    designer.cpp
+    designerselbsttest.cpp
+    stichrundendialog.h
+    ajsdialog.h
+    ajsdialog.cpp
+    stichrundendialog.cpp
+    digiseite.cpp
+    digiseite.h
+    checkin.h
+    checkin.cpp
+    checkinselbsttest.cpp
+    startgeld.h
+    startgeld.cpp
+    exportdialoge.h
+    exportdialoge.cpp
+    exporthochladen.cpp
+    liveexport.h
+    liveexport.cpp
+    sicherungsdialog.h
+    sicherungsdialog.cpp
+    netzdialoge.h
+    netzdialoge.cpp
+    prueflistedialog.cpp
+    netzselbsttest.cpp
+    videoausgabe.h
+    videoszene.cpp
+    videozeichnen.cpp
+    videofenster.cpp
+    ${TANZTURNIER_ICON_ICNS}
+    ${TANZTURNIER_ICON_RC}
+)
+
+set_target_properties(tanzturnier PROPERTIES
+    MACOSX_BUNDLE_ICON_FILE "tanzturnier.icns"
+)
+# Mehrplatz Stufe 2a: Kopplung Veranstaltung <-> Netzmodul, ohne Oberfläche
+# (eigene Bibliothek, damit tst_netzbetrieb sie ohne Fenster prüfen kann).
+add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefliste.cpp)
+target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
+
+target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport)
+target_compile_definitions(tanzturnier PRIVATE TANZTURNIER_VERSION="${PROJECT_VERSION}")
+
+if(BUILD_TESTING)
+    add_executable(tst_netzbetrieb tst_netzbetrieb.cpp)
+    target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
+    add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
+    # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
+    add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
+    target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_ajsdialog PRIVATE kern daten systemfarben Qt6::Widgets Qt6::Test)
+    target_compile_definitions(tst_ajsdialog PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_ajsdialog COMMAND tst_ajsdialog)
+    set_tests_properties(tst_ajsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Entscheidungsdialog der Turnierleitung (Regel-Engine Schritt 8).
+    add_executable(tst_entscheidungsdialog tst_entscheidungsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
+    target_include_directories(tst_entscheidungsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_entscheidungsdialog PRIVATE kern daten systemfarben Qt6::Widgets Qt6::Test)
+    target_compile_definitions(tst_entscheidungsdialog PRIVATE TZ_SCHEMA2="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/schema2")
+    add_test(NAME tst_entscheidungsdialog COMMAND tst_entscheidungsdialog)
+    set_tests_properties(tst_entscheidungsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
+# Mitgelieferte Regelwerke als Ressource (":/regelwerk/*.json"), schreibgeschützt und maßgeblich
+qt_add_resources(tanzturnier "regelwerk"
+    PREFIX "/regelwerk"
+    BASE "${CMAKE_SOURCE_DIR}/regelwerk"
+    FILES "${CMAKE_SOURCE_DIR}/regelwerk/dtv-tso-2026.json" "${CMAKE_SOURCE_DIR}/regelwerk/dtv-tso-2027.json"
+          "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2025.json" "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2026.json"
+          "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2027.json"
+          "${CMAKE_SOURCE_DIR}/regelwerk/dtv-aufstieg.json" # Startbuch-Grenzen im Check-in
+)
+
+# Programmlogo für Fenster, Dock und Paketierung.
+qt_add_resources(tanzturnier "branding"
+    PREFIX "/branding"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/tanzturnier-logo.png"
+)
+
+# Deutsche Qt-Übersetzung (Standardknöpfe „Schließen“, „Abbrechen“, Kontextmenüs …)
+# als Ressource ":/i18n/qtbase_de.qm" einbetten. So braucht kein Paket (macdeployqt,
+# windeployqt --no-translations, Linux-Skript) den Übersetzungsordner mitzuliefern.
+# main.cpp lädt die Ressource zuerst und fällt sonst auf QLibraryInfo::TranslationsPath zurück.
+set(TANZTURNIER_QTBASE_DE "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_de.qm")
+if(EXISTS "${TANZTURNIER_QTBASE_DE}")
+    message(STATUS "Qt-Übersetzung eingebettet: ${TANZTURNIER_QTBASE_DE}")
+    set_source_files_properties("${TANZTURNIER_QTBASE_DE}" PROPERTIES QT_RESOURCE_ALIAS "qtbase_de.qm")
+    qt_add_resources(tanzturnier "qtuebersetzung"
+        PREFIX "/i18n"
+        FILES "${TANZTURNIER_QTBASE_DE}"
+    )
+else()
+    message(WARNING "qtbase_de.qm nicht gefunden (${TANZTURNIER_QTBASE_DE}); Qt-Standardknöpfe bleiben englisch, "
+                    "sofern die Übersetzung nicht zur Laufzeit im Qt-Ordner liegt.")
+endif()

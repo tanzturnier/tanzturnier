@@ -1,0 +1,447 @@
+# Regeldatei-Format (Schema 1 und 2)
+
+Stand: 2026-12-21. Entscheidung: arc42 ADR-17 „Regelwerk als Daten, Verfahren als Code“.
+
+## Grundsätze
+
+- Je Fassung eine JSON-Datei: `regelwerk/dtv-tso-<kennung>.json`, `regelwerk/wdsf-<kennung>.json`.
+- Alles, was sich zwischen Fassungen unterscheiden kann, steht in der Datei. Der Kern fragt nie nach der Kennung („ist das 2027?“). Er liest nur die Werte. Eine statische Prüfung in `tst_rundenablauf::keineFassungsvergleicheImKern` hält das fest.
+- Rechenverfahren bleiben Code, zum Beispiel Skating, Kreuzauswertung, Auslosung und die Fortsetzung der Rundenfolge. Die Datei wählt sie über Kennungen aus. Eine unbekannte Kennung lehnt die Datei ab.
+- Mitgelieferte Fassungen liegen als Ressource vor. Sie sind schreibgeschützt und maßgeblich.
+- Eigene Fassungen liegen im Benutzerordner `regelwerke/` (AppData). Im Test und im Selbsttest gilt stattdessen `TANZTURNIER_REGELWERKE`.
+- Eine eigene Fassung darf keine mitgelieferte Kennung überdecken.
+- Strenge Prüfung (`src/daten/regelwerkdatei.cpp`):
+  - Pflichtfeld fehlt, falscher Typ, unbekannter Auswahlwert, Lücke oder Überlappung in der Rundentabelle, unbekannte Verfahrenskennung: die Datei wird **abgelehnt**. Die Meldung nennt das Feld, z. B. „Feld regeln.runden.tabelle[2].bis: ganze Zahl erwartet“. Bei einem JSON-Syntaxfehler nennt sie Zeile und Spalte.
+  - Es gibt keinen stillen Rückfall auf Vorgaben.
+  - Unbekannte Zusatzfelder ergeben nur eine Warnung. Seit 2026-12-21 gehen diese Warnungen auch beim Anmelden mitgelieferter und eigener Dateien nicht mehr verloren: Protokoll (`qWarning`), Statuszeile beim Start und Veranstaltungsdaten → „Regelwerke verwalten“ → „Vorhanden“ (`regelwerkLaderWarnungen`). Auch Zusatzfelder in `turnierarten[k]`, `taenzeJeKlasse[k]` und `startklassenJeGruppe[k]` werden gemeldet.
+  - `kommentar` ist in jedem Objekt erlaubt.
+- Prüfsumme: SHA-256 über die kanonische Form, also Schlüssel sortiert und kompakt. Einrückung und Schlüsselreihenfolge ändern sie nicht. Sie bleibt unverändert berechnet, damit gespeicherte Summen alter Veranstaltungsdateien weiter passen.
+- Zweite Prüfsumme „Rechengrundlage“ (seit 2026-12-21, Regel-Engine-Entwurf Entscheidung 5): SHA-256 über die kanonische Form **ohne** die reinen Textfelder `kommentar` und `hinweis` (auf jeder Ebene) sowie `regeln.offen` und `regeln.nichtUmgesetzt` (`rechengrundlage` in `src/daten/regelwerkdatei.h`, `Regelwerk::pruefsummeRechengrundlage`). Textpflege ändert sie nicht. Sie wird in der Veranstaltungsdatei mitgespeichert (`tsoPruefsummeRechengrundlage`, `wdsfPruefsummeRechengrundlage`, nur zur Information). Beim Öffnen vergleicht das Programm die Rechengrundlage des eingebetteten Stands mit der installierten Fassung (aus dem Inhalt berechnet, nicht aus dem gespeicherten Feld).
+- Die Veranstaltungsdatei speichert unter `regelwerk` Folgendes:
+  - je Verband die Kennung und die Prüfsumme (`tso`, `tsoPruefsumme`, `wdsf`, `wdsfPruefsumme`) und die zweite Prüfsumme;
+  - den vollständigen Inhalt (`tsoInhalt`, `wdsfInhalt`), seit 2026-12-21 **auch bei mitgelieferten Fassungen** (Entscheidung 3). Diese sind mit `tsoMitgeliefert`/`wdsfMitgeliefert` = `true` gekennzeichnet; fehlt das Feld, war es eine eigene Fassung (bis 2026-12-20 wurden nur eigene eingebettet). Ein eingebetteter Stand einer mitgelieferten Fassung gilt nicht als „angepasstes Regelwerk“.
+- Je Runde hält die Veranstaltungsdatei ab Format 3 (`kFormatVersion`, Regel-Engine Schritt 6, 2026-12-21) einen Schnappschuss der verwendeten Bausteine fest (`runde.schnappschuss`: `ablauf`, `wertung`, `abgeleitet`, `bausteine` je `{facette, baustein, parameter}`; Facetten wie im Bausteinkatalog: `auswertung`, `planung`, `auswahl`, `platzierung`, `startfolge`, `gleichstand`), dazu `phase`, `phasentyp`, `plaetze`, `feldAus`. Ein Baustein im Schnappschuss, den der Programmstand nicht kennt oder nicht umgesetzt hat, lässt das Laden mit Feldpfad scheitern (wie ein unbekanntes `runde.verfahren`). Altdateien (Format 1/2) bekommen ihn beim Laden aus diesem Regelwerk abgeleitet (`abgeleitet: true`), außer für die noch offene letzte Runde eines Turniers (keine Platzierungsrunde). Felder im Einzelnen: arc42 8.1.
+- Beim Öffnen gilt die eingebettete Fassung. Weicht die installierte Datei gleicher Kennung ab (`pruefeRegelstand` in `src/kern/regelfassung.h`):
+  - nur Texte verschieden (Rechengrundlage gleich): keine Rückfrage, es gilt die installierte Fassung, Hinweis in der Statuszeile;
+  - Rechengrundlage verschieden: Rückfrage „beim gespeicherten Stand bleiben oder wechseln?“, bei mitgelieferten Fassungen mit Hinweis auf den früheren Stand (und die Revisionen, falls verschieden). Sind schon Runden gewertet, warnt sie dabei;
+  - Abgelehnte Einbettung (z. B. neueres Schema): Inhalt, Kennzeichen und Prüfsumme bleiben unverändert in der Datei, auch beim Speichern und im Netz. Ist eine Fassung gleicher Kennung installiert, fragt das Programm beim Öffnen, ob der gespeicherte Stand bleiben soll (gerechnet wird in jedem Fall nach der installierten); sonst Hinweis, das Regelwerk gilt als nicht geladen.
+  - Gespeicherte Prüfsumme passt nicht zum eingebetteten Inhalt: maßgeblich ist die aus dem Inhalt berechnete, Hinweis beim Öffnen. `…Mitgeliefert: true` gilt nur, wenn die mitgelieferte Fassung gleicher Kennung installiert ist; sonst „angepasstes Regelwerk“ (das Kennzeichen wird trotzdem zurückgeschrieben).
+  - Altdatei ohne eingebetteten Inhalt (nur Prüfsumme): wie bisher gilt die installierte Fassung, aber mit sichtbarem Hinweis (Meldungsfenster, bei gewerteten Runden als Warnung) statt nur Statuszeile. Erst danach wird beim Speichern die installierte Fassung eingebettet; ein Speichern ohne diesen Schritt (z. B. Kopie anlegen) lässt die gespeicherte Prüfsumme unverändert.
+  - „Beim gespeicherten Stand bleiben“ wird nicht vermerkt; die Rückfrage kommt bei jedem Öffnen wieder, solange die installierte Fassung abweicht.
+- Prüfsummen der mitgelieferten Dateien sind im Test `tests/tst_regelpruefsummen.cpp` festgenagelt. Eine Änderung einer ausgelieferten Datei ist nur als neue Revision zulässig (Entscheidung 4); bis zum ersten ausgelieferten Stand werden die Summen dort bei Änderungen neu eingetragen.
+- Vergleichslauf: `tests/tst_vergleichslauf.cpp` schreibt je mitgelieferter Fassung eine kanonische Textausgabe (Rundenfolge 1–200, Schnitt, Zufallsturniere, AJS) und vergleicht sie mit `tests/daten/vergleichslauf/<datei>.txt`. Neu erzeugen nur bewusst mit `TANZTURNIER_VERGLEICHSLAUF_NEU=1`.
+
+## Felder
+
+### Oberste Ebene
+
+| Feld | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| `schema` | Zahl | ja | Formatversion `1` oder `2` (Schema 2: Abschnitt „Schema 2“ unten; seit 2026-12-21) |
+| `verband` | `"DTV"` \| `"WDSF"` | ja | Verband |
+| `fassung` | Text | ja | Kennung (Buchstaben, Ziffern, `.`, `-`, `_`), z. B. `"2027"`, `"2027-kreisliga"` |
+| `anzeigename` | Text | ja | z. B. „TSO 2027“; erscheint in Listen, Bericht und HTML |
+| `gueltigAb`, `gueltigBis` | Text | ja | `JJJJ-MM-TT` oder leer (unbegrenzt). Bestimmt die Vorgabe aus dem Veranstaltungsdatum, nur bei mitgelieferten Fassungen (siehe „Vorgabe aus dem Datum“) |
+| `quelle` | Text | ja | Quelle der Regeln |
+| `basiertAuf` | Text | ja | Kennung der Basisfassung bei abgeleiteten Fassungen, sonst leer |
+| `bezeichnung`, `stand` | Text | ja | Langname; Datum der Erfassung |
+| `hinweis` | Text | nein | Freitext |
+| `revision` | Zahl ≥ 1 | nein (Vorgabe 1) | Revision der Fassung (seit 2026-12-21). Eine ausgelieferte Datei wird nie geändert; Korrektur oder Ergänzung = neue Datei gleicher Kennung mit höherer Revision (Entscheidung 4). Der Lader liest das Feld; mehrere Revisionen gleicher Kennung gleichzeitig im Programm unterstützt die Registry noch nicht (offen, Regel-Engine-Entwurf 4.1) |
+| `regeln` | Objekt | ja | siehe unten |
+| `wettbewerbsarten` | Liste | ja, nicht leer | Startgruppen, Klassen, Turnierarten mit Tänzen, Turnierformen mit WR-Zahlen (Aufbau wie bisher, Felder siehe `regelwerk/dtv-tso-2027.json`) |
+
+### `regeln.runden`
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `tabelle` | Liste von `{von, bis, ersteRunde, zweiteRunde}` | Kreuzvorgabe nach Paarzahl (TSO F I 6.5.4.6). Die Liste beginnt bei `endrundePaare + 1`, ohne Lücke und ohne Überlappung. `zweiteRunde` = 0 heißt: danach die Endrunde. Leer heißt: für dieses Regelwerk nicht umgesetzt. Der Kern legt dann keine Kreuzrunden an und meldet das. |
+| `wdsfOpen` | Liste von `{von, bis, zielgroessen}`, optional (seit 2026-12-20) | Nur WDSF Open/International Open, Paartanz Standard/Latein: Zielgrößen der Runden nach Paarzahl (ohne Redance). `zielgroessen[0]` = Kreuze der ersten Runde einschließlich der Freilose laut Tabelle; bestätigte Freilose (`gesetztFuerRunde = 2`) werden davon abgezogen, fehlen in der ersten Runde und steigen in der zweiten ein. Jede weitere Zahl ist die Kreuzvorgabe der nächsten Runde, die letzte die Finalgröße (= `endrundePaare`). Der Lader verlangt lückenlose Bereiche ab `endrundePaare + 1` und streng fallende Zielgrößen kleiner als `von`. Über der letzten Zeile: „noch nicht umgesetzt“, Kreuzvorgabe von Hand |
+| `fortsetzung` | `"halbieren"` \| `"teiler"` | Verfahren nach den Tabellenschritten (Verfahrenskennung) |
+| `teiler` | Liste von Zahlen | bevorzugte Teiler für `"teiler"`, aufsteigend |
+| `mindestpaare` | Zahl | kleinste Paarzahl eines Turniers |
+| `endrundePaare`, `endrundeHoechstens` | Zahl | Regelgröße und Höchstzahl der Endrunde |
+| `generalLook` | ja/nein | General Look bis `endrundePaare` Paare möglich |
+| `zwischenrundenHoechstens` | Liste von `{abPaare, hoechstens}`, aufsteigend, optional | Höchstzahl der Zwischenrunden nach Paarzahl. Vorgabe (ohne Feld): ab 0 Paaren 2, ab 49 Paaren 3, ab 97 Paaren 4 – das bisherige Verhalten der TSO-Dateien (seit 2026-12-19 als Daten) |
+| `gleichstand` | Objekt, optional | Gleichstand an der Endrundengrenze (TSO F I 6.5.4.4/6.5.4.5, WDSF Rules E.8.1.2): `erweiterungNachZwischenrunde` (Endrunde mit `endrundePaare + 1` nach einer Zwischenrunde erlaubt), `erweiterungBeiVorrundeHoechstens` (ebenso direkt nach der Vorrunde bis zu dieser Paarzahl), `zwischenrundeBeiVorrunde` (Paarzahlen nach der Vorrunde, bei denen statt dessen eine Zwischenrunde folgt), `groesstmoeglicheNachZwischenrunden` (ab so vielen Zwischenrunden die größtmögliche Endrunde), `auswahlVon`/`auswahlBis` (Bereich der Endrundengröße zur Auswahl), `auswahlFormen` (Turnierformen, bei denen der Turnierleiter wählt), `kommentar`. Fehlende Felder haben die Werte der TSO-Dateien. Vorher und nachher gleiche Ergebnisse für 1–200 Paare belegt (Vergleichslauf 2026-12-19) |
+
+### `regeln.pausen`
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `minuten` | Zahl | Pause zwischen den Runden |
+| `nachGeneralLook` | Zahl | Pause nach einem General Look; 0 = wie `minuten` |
+| `pflicht` | `"alle"` \| `"vergebene"` | Bei `"vergebene"` ist die Pause nur in den `pflichtFormen` Pflicht, sonst Empfehlung |
+| `pflichtFormen` | Liste von Texten | Turnierformen, z. B. `["DM","DC","RLT"]` |
+
+### `regeln.sternchen`
+
+Die Felder sind `vorhanden` (ja/nein), `mindestpaare` (Zahl), `formen` (Liste) und `kreuzformel` (Verfahrenskennung, nur `"abzug"`). Optional `tabelle`: Liste von `{"von", "bis", "einStern", "zweiSterne"}` (aufsteigend, ohne Überlappung) – Paare im Turnier → Zahl der Paare mit einem Stern (gesetzt für die 1. Zwischenrunde) und zwei Sternen (2. Zwischenrunde), TSO 2027 F I 4.2.4.5. Das Programm nutzt sie nur für Hinweise; gesetzt wird von Hand (`Meldung::gesetztFuerRunde` 2 bzw. 3).
+
+### `regeln.zustaendig`
+
+Die Felder `gleichstandPlatzEins`, `ersatzVorBeginn`, `ersatzNachBeginn` und `schnittgrenze` nehmen je einen der Werte `"turnierleiter"`, `"veranstalter"` oder `"chairperson"` an.
+
+### `regeln.schalter`
+
+| Feld | Bedeutung |
+|---|---|
+| `geschlageneAusweisen` | Zahl der geschlagenen Teilnehmenden ist Pflicht (Legende mit Fundstelle) |
+| `eigeneAufstiegsberechnung`, `aufstiegstabelle` | Aufstiegsberechnung im Programm; Datei der Tabelle. Derzeit nur Daten, die Vorgabe steht an der Veranstaltung |
+| `wrUnterzahlGenehmigung` | weniger WR als vorgesehen nur mit Genehmigung |
+| `schrittbegrenzung`, `sonderstartVermerk`, `redance`, `liftVermerkDurchWr` | ja/nein |
+| `dqPlatzEndrunde` | `"letzter"` \| `"letzterDerRunde"` \| `"aufruecken"` | DQ-Platzierung: TSO `letzter`; WDSF `letzterDerRunde`; `aufruecken` bildet die alternative HB-1.4-Variante ab |
+
+### Weitere Felder in `regeln`
+
+| Feld | Bedeutung |
+|---|---|
+| `startnummern` | `{von, bis}` |
+| `fristen` | `{wertungszettelTage}` |
+| `verfahren` | `{vorrunde, zwischenrunde, endrunde, stichrunde}` mit den Kennungen `"kreuze"`, `"skating"` und `"keine"` (im Regelwerk nicht vorgesehen). `stichrunde`: `"skating"` = Stichrunde mit Platzwertung (TSO F I 6.7.5, ausgewertet in `src/kern/stichrunde.*`), `"keine"` = Gleichstand bleibt geteilt (WDSF, seit 2026-12-19; vorher stand dort fälschlich `"kreuze"`, das nichts berechnete) |
+| `fundstellenPraefix` | z. B. `"TSO"`, `"WDSF CR"` |
+| `fundstellen` | Objekt mit allen Regel-Schlüsseln aus `src/kern/fundstellen.cpp`, z. B. `turnierbericht`, `stichrundePflicht`, `geschlageneTeilnehmende`. Ein leerer Text heißt: die Regel gibt es in dieser Fassung nicht. Ein fehlender Schlüssel ist ein Fehler, ein unbekannter ergibt eine Warnung. Ausnahme: die später ergänzten Schlüssel zum Aufstieg durch Beschluss sind optional (`fundstellePflicht` in `src/kern/fundstellen.cpp`): `aufstiegDurchBeschluss` (Paare; 2027 `"F I 7.2.4"`, 2026 `"F I 7.2.3"`) und `aufstiegDurchBeschlussSolo` (Solo/Synchro Duo; 2027 `"F III 76.2.4"`, 2026 `"F III 76.2.3"`); fehlt einer, gibt es für diese Wettbewerbsart keine Erfassung. `beschlussErsatzbestaetigung` / `beschlussErsatzbestaetigungSolo` (nur 2027: `"F I 7.2.4.4"`, `"F III 76.2.4.3"`) schalten die Hinweise auf Sofort-Wirksamkeit und LTV-Ersatzbestätigung ein |
+| `offen` | Widersprüche oder Lücken der Quellen (Text) |
+| `nichtUmgesetzt` | Daten, die der Kern noch nicht rechnet (Text) |
+
+### `regeln.ajs` (optional, seit 2026-12-20)
+
+Absolute Wertung (WDSF AJS). Fehlt der Block, bietet die Fassung keine AJS an (DTV). Streng geladen; ein unbekanntes `verfahren` ist ein Ladefehler.
+
+| Feld | Inhalt |
+|---|---|
+| `fassung` | AJS-Fassung als Text, z. B. „3.0“ (eigene Versionierung, unabhängig von der Regelwerksfassung) |
+| `verfahren` | Rechenverfahren, heute nur `ajs-3` |
+| `quelle` | Herkunft der Regeln (Text) |
+| `komponenten[]` | `kuerzel`, `name`, `gewicht` (Tausendstel, 1000 = 1,0), `gruppe` (Index in `gruppen`), `wert` (0/1: Wertstelle im Solotanz) |
+| `gruppen[]` | Namen der WR-Gruppen, z. B. „TQ+PS“, „MM+CP“ |
+| `werte` | `min`, `max`, `schritt` in Hundertsteln, `einheit` = „hundertstel“ |
+| `toleranzen[]`, `toleranzVorgabe` | wählbare Toleranzen in Hundertsteln; Vorgabe 0 = muss gewählt werden, sonst eine der Toleranzen |
+| `grenzenEinschliessen`, `rueckfall` | Grenzwert zählt; `mittelAlle` |
+| `rundung` | `nachkommastellen` (3), `art` (`halbVonNullWeg`), `stelle` (`komponente`) |
+| `gleichstand`, `abzug`, `fehlendeWertung` | `geteilt`; `tanz` oder `keiner`; `ausgefallenMarkieren` |
+| `wertungsrichter` | Liste zulässiger Zahlen (z. B. `[8,10,12]`); zusätzlich `gruppenGleichGross`, `werteJeWr.gruppe` (1) und `werteJeWr.solo` (2) |
+| `geltung[]` | `formen` (Turnierformen), `runden` (`viertelfinale`/`halbfinale`/`finale`), optional `toleranz` je Rundentyp (Hundertstel), `festlegung: "chairperson"` oder `ermessen: true`, `kommentar` |
+| `startgruppen[]`, `finaleTanzfolge[]` | Startgruppen, für die AJS gilt; `gruppe`/`solo` je Finaltanz |
+
+Was eine neue AJS-Fassung nur mit Daten ändern kann und wofür neuer Code nötig ist: `docs/wdsf-ajs-berechnung.md` Abschnitt 7.1.
+
+### `regeln.equality` (optional, seit 2026-12-21, Paket 1)
+
+Zulassung von Equality-Paaren (gleichgeschlechtliche oder geschlechtsunabhängige Paare mit DVET-Zulassung, TSO 2027 Anhang 8, Pilot). Nur in `dtv-tso-2027.json` (ab Revision 2). Fehlt der Block (TSO 2026, WDSF, eingebettete Revision 1), zeigt das Programm „keine Equality-Prüfung möglich“ als Hinweis; das Kennzeichen am Starter bleibt, eine Aufstiegswertung gibt es trotzdem nicht (Annahme AP1.4 in `docs/wettbewerbsarten/annahmen-paket1.md`). Schema 1 und 2 lesen den Block mit demselben Code (`leseEquality` in `src/daten/regelwerkdatei.cpp`); ein unbekanntes Feld ist in Schema 1 eine Warnung, in Schema 2 ein Fehler mit Feldpfad.
+
+| Feld | Inhalt |
+|---|---|
+| `gueltigAb`, `gueltigBis` | Zeitraum des Pilots (`JJJJ-MM-TT`, leer = offen); Turniere außerhalb ergeben „nicht zugelassen“. `gueltigBis` darf nicht vor `gueltigAb` liegen |
+| `turnierformen[]` | Kürzel der Turnierformen, in denen Equality-Paare starten dürfen (2027: `OT`, `RLT`); jedes Kürzel muss in einer Wettbewerbsart vorkommen |
+| `serien[]` | Startgruppen von Turnierserien, in denen sie zusätzlich starten dürfen (2027: Senioren Gold/Diamond) |
+| `ausgeschlosseneFormen[]` | Kürzel, die immer ausgeschlossen sind (Meisterschaften, internationale Turniere: `DM`, `GM`, `RM`, `LM`, `IT`) |
+| `startgruppen[]` | zulässige Startgruppen (Namen wie in `wettbewerbsarten[].startgruppen`; Pflicht, nicht leer) |
+| `altersfolge[]`, `naechstjuengereAb` | Reihenfolge der Altersgruppen von jung nach alt; ab `naechstjuengereAb` darf ein Paar auch eine Altersgruppe jünger starten (muss in `altersfolge` stehen) |
+| `mindestalter` | Jahre am 31.12. des Turnierjahres (optional, ≥ 0); nicht erfasst, daher nur Hinweis „bestätigen“ |
+| `aufstiegswertung` | Pflicht; `false` = keine Punkte/Platzierungen, kein Aufstieg, kein Aufstieg durch Beschluss |
+| `fundstellen` | Objekt; Pflicht `pilot`, optional `turnierformen`, `serien`, `ausgeschlossen`, `startgruppen`, `naechstjuengere`, `mindestalter`, `aufstieg`. Fehlt ein optionaler Schlüssel, gilt `pilot` |
+| `kommentar` | Text |
+
+Die Prüfung (`src/kern/equality.*`) liefert nur Hinweise, sie sperrt nichts: beim Melden (Starterformular), im Check-in, im Prüfschritt und in der Hinweisliste vor dem Start.
+
+### `regeln.doppelstart` (optional, seit 2026-12-21, Paket 1)
+
+Doppelstart nach TSO 2027 F I 5.3 und Anhang 6. Nur in `dtv-tso-2027.json` (Revision 2). Fehlt der Block, zeigt das Programm bei einem Doppelstart „nicht prüfbar“ als Hinweis (AP1.16 in `docs/wettbewerbsarten/annahmen-paket1.md`). Schema 1 und 2 lesen den Block mit demselben Code (`leseDoppelstart` in `src/daten/regelwerkdatei.cpp`); ein unbekanntes Feld ist in Schema 1 eine Warnung, in Schema 2 ein Fehler mit Feldpfad. Alle genannten Startgruppen und Klassen müssen in einer Wettbewerbsart vorkommen.
+
+| Feld | Inhalt |
+|---|---|
+| `matrix[]` | Pflicht, nicht leer. Je Zeile `einstufung` (eigene Startgruppe, eindeutig), `startberechtigt[]` (Startgruppen, in denen das Paar starten darf, einschließlich der eigenen; nicht leer), `fundstelle` (Pflicht), optional `strittig[]` mit `startgruppe` (muss in `startberechtigt` stehen) und `hinweis` (Text des Hinweises, AP1.11), `kommentar` |
+| `ausgeschlosseneKlassen[]` | Startklassen ohne Doppelstart (2027: `E`); gilt für die eigene und die Klasse des Turniers |
+| `klassenausnahmen[]` | Fälle aus F I 7.1.12, in denen der Doppelstart nach Aufstieg in einer anderen Klasse erlaubt ist: `einstufungen[]` (müssen in `matrix` stehen), `klasse` (eigene), `startgruppe`, `startklasse` (Turnier), `fundstelle` |
+| `meisterschaftsformen[]` | Turnierformen, für die C 12.4.1 (Nachmeldung von Doppelstartern) gilt |
+| `fundstellen` | Objekt; Pflicht `doppelstart`, optional `ausgeschlosseneKlassen`, `nachmeldung` (ohne `nachmeldung` kein Nachmeldehinweis) |
+| `kommentar` | Text |
+
+Die Prüfung (`src/kern/doppelstart.*`) liefert nur Hinweise: beim Melden (Starterformular), im Check-in und in der Hinweisliste vor dem Start. Die eigene Einstufung kommt aus dem Startbuch des Paares zur Turnierart.
+
+### `regeln.kombiniert` (optional, seit 2026-12-21, Paket 1)
+
+Kombiniertes Turnier nach TSO 2027 F I 6.1/6.2 und 7.1.10. Nur in `dtv-tso-2027.json` (Revision 2). Fehlt der Block, heißt die Prüfung „nicht prüfbar“ und das Teilergebnis wird für beide Listen neu durchnummeriert (AP1.26). Gelesen von `leseKombiniert` in `src/daten/regelwerkdatei.cpp`, Schema 1 und 2 gleich; unbekanntes Feld: Schema 1 Warnung, Schema 2 Fehler. Alle Startgruppen und Klassen müssen in einer Wettbewerbsart vorkommen.
+
+| Feld | Inhalt |
+|---|---|
+| `hoechstens` | Zahl der Turniere, die kombiniert werden dürfen (2027: 2, F I 6.2.3) |
+| `gruppenfolge[]` | Startgruppen in ihrer Nachbarschaftsfolge (Kinder I … Jugend, Hauptgruppe, Hauptgruppe II, Senioren I–V); ohne Wiederholung |
+| `ueberEineGruppeMitAusnahme` | `true`: eine Gruppe Abstand nur als Ausnahme (F I 6.2.4), Ergebnis „mit Ausnahme“ |
+| `klassenpaare[]` | zulässige Klassenpaare `[niedrigere, höhere]` (2027: C/B, B/A, A/S, F I 6.2.5) |
+| `gesamtergebnisKlasse` | `hoehere` oder `niedrigere`: welche Klasse bei Klassenkombination die Plätze laut Gesamtergebnis behält |
+| `altersbereiche[]` | `name`, `startgruppen[]` (aus `gruppenfolge`, ohne Doppelte über die Bereiche), `gesamtergebnisGruppe` (`aeltere`/`juengere`), `fundstelle` (7.1.10.1 / 7.1.10.2) |
+| `genehmigungPflicht` | `true`: ohne „Genehmigt von“ ist der Start im führenden Turnier gesperrt (F I 6.2.7) |
+| `fundstellen` | Pflicht `kombiniert`, `ergebnis`; optional `antrag`, `hoechstens`, `startgruppen`, `startklassen`, `entscheidung`, `genehmigung` |
+| `kommentar` | Text |
+
+Kern: `src/kern/kombiniert.*` (Prüfung, Verknüpfen/Lösen, Teilergebnis, Vermerk).
+
+## Schema 2: Abläufe als Daten (seit 2026-12-21)
+
+Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8, arc42 ADR-21. Der Lader liest Schema 1 und 2. Ein Programmstand vor Schritt 4 lehnt Schema 2 mit „Version 2 wird nicht unterstützt“ ab. Stand dieses Abschnitts: 2026-12-21, Schritte 0–8 gebaut. Wie man damit eine neue Wettbewerbsart anlegt: `docs/neue-wettbewerbsart.md`.
+
+### Was sich gegenüber Schema 1 ändert
+
+- `"schema": 2`. Alle Felder aus Schema 1 bleiben gleich, mit derselben Bedeutung und denselben Pflichten (`regeln`, `wettbewerbsarten` mit Startgruppen, Klassen, Turnierarten und Turnierformen).
+- Neu auf oberster Ebene: `bausteine`, `wertungen`, `ablaeufe`, `beispiele`. Neu je Wettbewerbsart: `teilnehmer`, `bezeichnungen`, `ablauf`/`ablaufJeForm`, `wertungsrichter`, `esv`, `status`, `fundstellen`.
+- Ein **unbekanntes Feld ist ein Fehler** und keine Warnung mehr. Das gilt in der ganzen Datei, auch in `regeln` und `regeln.fundstellen`.
+- Der Ablauf wird ausgeführt (Engine `src/kern/engine.*`, seit Schritt 5): erste Runde, Folgerunden, Phase und Platzbereich jeder neuen Runde kommen aus dem Graphen. Ein Ablauf, den die Engine noch nicht ausführen kann (z. B. parallele Zielphasen), sperrt den Start mit Grund; es gibt keinen Rückfall auf Einzel.
+- Schema-1-Dateien bekommen beim Laden **implizit** den Ablauf `einzel` (Entwurf 2.6, `impliziteAblaufdaten` in `src/kern/ablaufdefinition.cpp`):
+  - Wertungen `kreuze` (`kreuzsumme@1`) und `plaetze-skating` (`skating@1`); mit `regeln.ajs` zusätzlich `ajs` (Verfahren aus `regeln.ajs.verfahren`) und die Wertungswahl `ajs-geltung@1`.
+  - Planung `einzel-tso-runden@1`, oder `wdsf-open-runden@1`, wenn `regeln.runden.wdsfOpen` Zeilen hat.
+  - Auswahl `einzel-tso-schnitt@1`, Stichrunde nach `regeln.verfahren.stichrunde`.
+  - Die Datei, ihre Prüfsumme und alle bisherigen Werte bleiben unverändert. Das belegt `tst_regelwerkschema2` gegen Referenzen, die mit dem Lader vor Schritt 4 erzeugt wurden.
+- Datenstrukturen: `src/kern/ablaufdefinition.h` (ohne Qt), am Regelwerk als `Regelwerk::ablaeufe`. Gelesen wird in `src/daten/regelwerkdatei.cpp`.
+
+### Bausteine
+
+- Kennung mit Version, z. B. `kreuzsumme@1`. Ausnahme ist der Altname `ajs-3`. Es gibt keine Ergänzung oder Umdeutung: `skating` und `skating@2` sind unbekannt.
+- Katalog: `bausteinkatalog()` in `src/kern/ablaufdefinition.h`.
+  - Auswertung: alle Bausteine aus `src/kern/verfahren.h` (`findeAuswertung`).
+  - Übrige Facetten (Planung, Auswahl, Platzierung, Startfolge, Gleichstand): nach Entwurf 2.5.
+  - Je Baustein: Facette, „umgesetzt“ ja/nein, Parameter (Name, Typ, Bereich), benannte Ausgänge.
+- Noch nicht umgesetzt: `ziffernsumme@1`, `rundentabelle@1`, `kreuzmehrheit@1`, `rangschnitt@1`, `folge-gelost-je-runde@1`, `folge-auf-absteigend@1`.
+- Ein Verweis steht als Text (`"auswertung": "kreuzsumme@1"`) oder als Objekt: `{"baustein", "parameter", "status", "durch", "einheit", "kommentar", "fundstellen"}`.
+- Ein Objekt nur mit `"status": "offen"` ist ein offener Wert ohne Baustein.
+- `bausteine.erfordert`: Liste der verwendeten Bausteine.
+  - Jeder Baustein, der außerhalb von „offen“ verwendet wird, muss darin stehen.
+  - Jeder Eintrag muss verwendet werden. Doppelte Einträge sind ein Fehler.
+
+### `wertungen` (Objekt: Name → Wertungsschema)
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `erfassung` | ja | `kreuze`, `plaetze`, `punkte`, `ziffern`, `ajsWerte` als Text oder Objekt `{art, werteJeWr, werteInHalben, gleicheErlaubt}`; oder offener Wert |
+| `einheit` | ja | `tanz` oder `vortrag` |
+| `auswertung` | ja | Baustein der Facette Auswertung oder offener Wert |
+| `rang` | nein | `hoeherBesser` oder `niedrigerBesser` |
+| `bekanntgabe` | nein | `geschlossen`, `offen`, `offenJeTanz`, `wahl` |
+| `sonderfaelle` | nein | `lift`, `ausfall` |
+| `wrGruppen` | nein | `{namen, gebiete, gleichGross, losung (jeRunde/einmal), status}` |
+| `gleichstand` | nein | Liste von Bausteinen der Facette Gleichstand, in der Reihenfolge der Schritte |
+| `aggregation` | nein | `{ueber: "teilstarter", art: "summe"}` |
+| `jeBegegnung` | nein | ja/nein |
+| `ajs` | nein | `{komponenten[{kuerzel, gewicht}], gruppen, wertungsrichter, toleranz (Zahl oder offen), rundung (nur offen)}` |
+| `status`, `kommentar`, `fundstellen` | nein | – |
+
+### `ablaeufe` (Objekt: Name → Ablauf; Name aus Kleinbuchstaben, Ziffern, Bindestrich)
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `phasen` | ja, nicht leer | Liste der Phasen (unten) |
+| `start` | nein | Einstieg als Übergangsliste, nur mit Ziel-Feld `alle`. `ausgang` bezieht sich auf die Ausgänge der Planung, z. B. `einzel-tso-runden@1`: `vorrunde`, `endrunde`. Liefert die Planung Ausgänge, ist `start` Pflicht; liefert sie im Turnier keinen, kann das Turnier nicht beginnen (kein Rückfall auf `sonst`) |
+| `planung` | nein | Baustein der Facette Planung. `rundentabelle@1` mit Parameter `tabelle`: `[{von, bis, folge[{phase, starter}]}]`, lückenlos ab 1, `bis` 0 = unbegrenzt (nur in der letzten Zeile) |
+| `wertungswahl` | nein | Baustein der Facette Planung, der die Wertung je Runde wählt (`ajs-geltung@1`) |
+| `stichrunde` | nein | `[{zweck (platzEins/meisterschaft) oder plaetze{von,bis}, turnierform[], baustein, durch, status}]` |
+| `platzziffern` | nein | `{nichtAngetreten{zuschlag}, abbruch, dq}` |
+| `pflichtschritte` | nein | `[{id, vor ("ersteRunde" oder Phase), fehlen (disqualifikation/hinweis)}]` |
+| `pausen` | nein | `{zwischenRundenMinuten, nachStellprobeMinuten}` |
+| weitere Felder | nein | nur als offener Wert, z. B. `"begegnungen": {"status": "offen", …}`. Sonst ist ein unbekanntes Feld ein Fehler |
+| `status`, `kommentar`, `fundstellen` | nein | – |
+
+Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`), sonst die erste Phase.
+
+### Phase
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `id` | ja | Kennung aus Kleinbuchstaben, Ziffern, Bindestrich. `entscheidung` ist reserviert |
+| `name` | nein | Anzeigename |
+| `typ` | ja | `sichtung`, `auswahl`, `platzierung` |
+| `wertung` | bei `auswahl` und `platzierung` | Name eines Wertungsschemas |
+| `auswahl` | bei `auswahl` | Baustein der Facette Auswahl |
+| `weiter` | bei `sichtung` und `auswahl`; bei `platzierung` verboten | Übergänge (unten) |
+| `plaetze` | bei `platzierung` | `{"ab": n}` oder `{"anschliessendAn": "<phase>"}` |
+| `wiederholbar`, `hoechstens` | – | `hoechstens` ist bei `wiederholbar` Pflicht: Zahl ≥ 1 oder `"ausRegeln"` (`regeln.runden.zwischenrundenHoechstens`). `"ausRegeln"` nur mit `auswahl: einzel-tso-schnitt@1` an derselben Phase; führt ein Übergang ohne diesen Baustein hinein, müssen die Regeln für jede Paarzahl mindestens eine Zwischenrunde erlauben |
+| `startfolge`, `ausgeschiedene` | nein | Bausteine der Facetten Startfolge und Platzierung |
+| `kreuzvorgabe` | nein | `{art: tabelle/anteil/fest, zaehler, nenner, rundung (ab/auf/kaufmaennisch oder offen; Pflicht bei anteil), hoechstens, fest, jeForm{Form: Zahl}, status}` |
+| `bekanntgabe`, `mindestStarter`, `hoechstensStarter`, `status`, `kommentar`, `fundstellen` | nein | – |
+
+### Übergänge und Bedingungen (feste Menge, keine Sprache)
+
+- Übergang: `{"wenn": {…}, "ziele": [...], "uebrige": <Baustein Platzierung>}` oder `{"sonst": true, "ziele": [...]}`. Es gilt der erste Treffer.
+- `{"sonst": true}` ist als letzter Eintrag Pflicht und nur dort erlaubt.
+- `wenn` (alle angegebenen müssen zutreffen):
+  - `ausgang`: Name, den der Auswahl- bzw. Planungsbaustein liefert. Er wird gegen die Ausgänge im Katalog geprüft.
+  - `starter`, `gewaehlt`, `uebrige`: `{ab, bis}` oder `{gleich}`. Im Einstieg gibt es `gewaehlt` und `uebrige` nicht.
+  - `getanzt`: `{phase, ab|bis}`.
+  - `turnierform`: Liste von Kürzeln, die eine Wettbewerbsart der Datei führt.
+  - Jeder andere Schlüssel ist ein Fehler (kein „oder“, kein Rechnen).
+- Ziel: `{"ziel": "<phase>", "feld": "alle|gewaehlte|uebrige"}`.
+- Oder als Entscheidung: `{"ziel": "entscheidung", "durch": …, "optionen": [<phasen>], "begruendungPflicht": true}`.
+  - `durch`: `turnierleiter`, `veranstalter`, `chairperson` oder ein Schlüssel aus `regeln.zustaendig`.
+  - Die `optionen` sind Kanten im Graphen.
+
+### Wettbewerbsart (zusätzliche Felder)
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `teilnehmer` | ja | `{art: paar/einzel/duo/gruppe/mannschaft, einheit: paar/person, startendMin, startendMax, ersatzMax}` |
+| `ablauf`, `ablaufJeForm` | eines davon | Vorgabe-Ablauf bzw. Turnierform → Ablauf. Jede Turnierform braucht einen Ablauf |
+| `bezeichnungen` | nein | `{starter, starterMehrzahl, starterEnglisch, starterMehrzahlEnglisch}`; die englischen Felder optional (seit Schritt 8). Ohne Angabe und in Schema 1: „Paar/Paare“ bzw. „couple/couples“. Siehe „Bezeichnungen“ unten |
+| `wertungsrichter` | nein | `{gerade: true}`: alle `wertungsrichterZulaessig` gerade. Die WR-Zahlen bleiben in `turnierformen` |
+| `esv` | nein | `{wettbewerbsart, wertungstyp{sichtung, auswahl, platzierung}, stichrunde}` |
+| `status`, `fundstellen` | nein | – |
+| `regeln` | – | Regeln je Art sind noch nicht umgesetzt. Die Datei wird abgelehnt, statt das Feld zu übergehen |
+
+### Bezeichnungen (seit Schritt 8)
+
+- Feste Texte in Druck (deutsch und englisch), HTML-Export und Programmoberfläche nennen die Teilnehmer der Wettbewerbsart statt „Paar“: z. B. `{"starter": "Mannschaft", "starterMehrzahl": "Mannschaften", "starterEnglisch": "team", "starterMehrzahlEnglisch": "teams"}`.
+- Ersetzt werden ganze Wörter: „Paar“, „Paares“ → `starter`; „Paare“, „Paaren“ → `starterMehrzahl`; englisch „couple(s)“/„Couple(s)“ (Großschreibung bleibt). „Paarturnier“ oder „Startpaar“ bleiben stehen.
+- Genus und Artikel werden nicht angepasst („das Mannschaft“ ist möglich). Fehlen die englischen Felder, erscheint im englischen Druck das deutsche Wort.
+- Abfrage im Code: `starterbezeichnung(turnier, regeln)` und `mitStarterbezeichnung` (`src/kern/engine.h`).
+- Nicht ersetzt: Veranstaltungslisten über mehrere Turniere, Urkunden und Startnummern, Check-in, Seiten der digitalen Wertung.
+
+### Entscheidungen der Turnierleitung (seit Schritt 8)
+
+- Ein Ziel `{"ziel": "entscheidung", "optionen": [...], "durch": …, "begruendungPflicht": …}` hält den geführten Ablauf nach der Runde an: Die Turnierleitung wählt im Entscheidungsdialog eine Option (Anzeige: `name` der Phase) und gibt bei `begruendungPflicht` eine Begründung an. Ohne Wahl wird keine Runde angelegt.
+- Der Turnierbericht vermerkt die Entscheidung (Vermerkart „Entscheidung“: Runde, Zahl der Weiterkommenden, gewählte Phase, Zuständigkeit, Begründung).
+- Ein Ziel `entscheidung` **ohne** `optionen` (wie in Einzel: `"durch": "schnittgrenze"`) ist die bisherige Schnittentscheidung: Die Turnierleitung wählt die Zahl der Weiterkommenden, das Programm die Phase. Kein Dialog.
+- Schema 1 (impliziter Ablauf `einzel`) kennt keine Entscheidung mit Optionen; der Dialog erscheint dort nie.
+
+### `beispiele` (Beispielrechnungen; Format vorläufig)
+
+- Liste der Beispiele, je Beispiel: `{name, ablauf, wettbewerbsart?, turnierform?, starter[Startnummern], wertungsrichter, runden[{phase, starter?, wertungen[tanz][starter][wr], entscheidung?}], erwartet{folge[phasen], plaetze[{startnummer, platz}]}}`.
+- Schritt 4 prüft nur die Form: Verweise, Abmessungen der Wertungsmatrix, ganze Zahlen ≥ 0, Startnummern, Folge passend zu `runden`.
+- Der Lader rechnet jedes Beispiel eines startbaren Ablaufs über den geführten Ablauf nach (Engine, `fuehreBeispieleAus`): erste Runde wie beim Turnierbeginn, Wertungen der Runde eintragen, Folgerunde mit der Zahl der Starter der nächsten Beispielrunde (bzw. der Option aus `entscheidung`). Abweichende Phase, abweichendes Feld, abweichende `erwartet.folge` oder abweichender Platz lehnt die Datei ab (Feldpfad `beispiele[i]…`). Plätze geteilt = Mittelwert. Erfasst werden Kreuze und Plätze; AJS-Runden kann ein Beispiel nicht erfassen.
+- `runden[].entscheidung`: Phase, die die Turnierleitung nach dieser Runde wählt, wenn der Ablauf dort eine Entscheidung mit Optionen verlangt (wie im Dialog, Begründung „Beispielrechnung“).
+- Welcher Ablauf ein Turnier führt: Schema 1 immer `einzel`; Schema 2 die Art mit dem Namen `Turnier::wettbewerbsart`, darin `ablaufJeForm` zur Turnierform, sonst `ablauf`. Leerer Name (seit Schritt 8): hat die Datei genau eine Art, gilt sie; sonst die Art „Einzel“, falls vorhanden; sonst ist das Turnier gesperrt („nennt keine Wettbewerbsart“). Fehlt Art oder Ablauf, ist er nicht startbar oder kann die Engine ihn noch nicht ausführen, beginnt das Turnier nicht.
+- Jeder startbare Ablauf braucht mindestens ein Beispiel (Entwurf 4.5, Entscheidung 10).
+
+### Status „offen“
+
+- `"status": "offen"` (sonst `"umgesetzt"`, Vorgabe) an einer Art, einem Ablauf, einer Phase, einem Wertungsschema oder einem Bausteinverweis, oder ein offener Wert an Stelle eines Werts.
+- „offen“ ist kein Ladefehler. Es sperrt aber den Start: `Ablaufdefinition::startbar` = nein, mit Gründen in `sperrgruende`. Eine Art ist startbar, wenn sie selbst nicht offen ist und alle ihre Abläufe startbar sind.
+- Ein unbekannter Baustein (nicht im Katalog) ist nur mit `"status": "offen"` am Verweis selbst zulässig; ein offener Zusammenhang genügt nicht, damit ein Tippfehler nicht durchrutscht.
+- Ein Baustein aus dem Katalog, der noch nicht umgesetzt ist, ist nur in einem offenen Zusammenhang zulässig. Offen ist ein Zusammenhang, wenn einer dieser Teile ausdrücklich „offen“ ist:
+  - der Verweis selbst, die Phase oder der Ablauf;
+  - das Wertungsschema;
+  - jede Wettbewerbsart, die den Ablauf nutzt (bzw. jede Phase, die die Wertung nutzt).
+- Sonst wird die Datei abgelehnt. Es wird nie geraten.
+
+### Prüfregeln (jeder Verstoß lehnt die Datei mit Feldpfad ab)
+
+- Form:
+  - Pflichtfeld fehlt, falscher Typ, unbekannter Auswahlwert, unbekanntes Feld.
+  - Phasen-id ungültig, doppelt oder `entscheidung`; Name einer Art doppelt.
+- Bausteine:
+  - Kennung unbekannt (auch eine unbekannte Version).
+  - Noch nicht umgesetzt außerhalb von „offen“.
+  - Falsche Facette.
+  - Unbekannter Parameter oder Wert außerhalb des Bereichs.
+  - `bausteine.erfordert` unvollständig, mit unbenutztem oder doppeltem Eintrag.
+  - `skating@1` bei Einheit `vortrag`.
+- Verweise: Wertung, Phase, Ablauf, Turnierform, Zuständigkeit (`durch`), Ausgang des Bausteins.
+- Graph:
+  - Es gibt eine Startphase.
+  - Jedes Ziel und jede Option existiert.
+  - Jede Phase ist vom Start erreichbar.
+  - Mindestens eine erreichbare Phase vom Typ `platzierung`.
+  - Jede Phase führt zu einer Platzierung oder Entscheidung.
+  - Keine Kreise. Erlaubt ist nur die Wiederholung einer Phase mit `wiederholbar` und `hoechstens`. Die Stichrunde liegt außerhalb des Graphen.
+- Übergänge: `sonst` zuletzt und nur dort; keine leere Bedingung, auch kein `ausgang: ""`; im Einstieg nur `alle`; Selbstverweis nur bei `wiederholbar`.
+- Platzbereiche:
+  - Ziele, die gemeinsam erreicht werden, enthalten genau eine Platzierungsphase mit `ab`. Gemeinsam erreicht heißt: in einem Übergang, je Option einer Entscheidung, oder am Ende einer Planungsfolge.
+  - `anschliessendAn` hängt an einer Phase derselben Gruppe, die Plätze vergibt, ohne Kreis.
+- Wertungsrichter:
+  - `wertungsrichter.gerade` verlangt gerade zulässige Zahlen.
+  - `wrGruppen.gleichGross` geht nur mit gerader WR-Zahl.
+- Arten: jede Turnierform hat einen Ablauf; jeder Ablauf wird von einer Art und jede Wertung von einer Phase verwendet.
+- Beispielrechnungen: siehe oben.
+- Zahlen: ganze Zahlen müssen im int-Bereich liegen (z. B. 1e10 ist ein Fehler mit Feldpfad).
+- Die Prüfung von Graph, Bausteinen und Verweisen (`pruefeAblaufdaten`) läuft erst, wenn Form und Typen fehlerfrei sind.
+- Startsperre statt Ladefehler (`nichtAusfuehrbar`): Angaben, die gelesen, aber noch nicht ausgeführt werden, sperren den Start mit Feldpfad, sobald sie vom Kernverhalten abweichen – `rang`, `bekanntgabe`, `sonderfaelle`, `jeBegegnung`, `gleichstand` der Wertung, `bekanntgabe`/`ausgeschiedene`/Startfolge-Parameter der Phase und `stichrunde` (muss `regeln.verfahren.stichrunde` entsprechen). Einzelheiten: Regel-Engine-Entwurf A10.26.
+
+### Beispiel (gekürzt; vollständig: `tests/daten/regelwerke/schema2/einzel-dtv.json`)
+
+```json
+{
+ "schema": 2, "verband": "DTV", "fassung": "2027-schema2-einzel", "…": "Kopf und regeln wie Schema 1",
+ "bausteine": {"erfordert": ["kreuzsumme@1", "skating@1", "einzel-tso-runden@1", "einzel-tso-schnitt@1",
+                             "platz-nach-rangschluessel@1", "gruppen-gelost@1", "stichrunde-skating@1"]},
+ "wertungen": {
+  "kreuze": {"erfassung": "kreuze", "einheit": "tanz", "auswertung": "kreuzsumme@1", "rang": "hoeherBesser"},
+  "plaetze-skating": {"erfassung": "plaetze", "einheit": "tanz", "auswertung": "skating@1", "sonderfaelle": ["lift", "ausfall"]}},
+ "ablaeufe": {"einzel": {
+  "planung": {"baustein": "einzel-tso-runden@1"},
+  "start": [{"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "alle"}]},
+            {"sonst": true, "ziele": [{"ziel": "vorrunde", "feld": "alle"}]}],
+  "phasen": [
+   {"id": "vorrunde", "typ": "auswahl", "wertung": "kreuze", "startfolge": "gruppen-gelost@1",
+    "kreuzvorgabe": {"art": "tabelle"}, "auswahl": "einzel-tso-schnitt@1",
+    "weiter": [{"wenn": {"ausgang": "zwischenrunde"}, "ziele": [{"ziel": "zwischenrunde", "feld": "gewaehlte"}]},
+               {"wenn": {"ausgang": "endrunde"}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}]},
+               {"sonst": true, "ziele": [{"ziel": "entscheidung", "durch": "schnittgrenze", "begruendungPflicht": true}]}],
+    "ausgeschiedene": "platz-nach-rangschluessel@1"},
+   {"id": "zwischenrunde", "…": "wie vorrunde, zusätzlich", "wiederholbar": true, "hoechstens": "ausRegeln"},
+   {"id": "endrunde", "typ": "platzierung", "wertung": "plaetze-skating", "plaetze": {"ab": 1}}],
+  "stichrunde": [{"zweck": "platzEins", "baustein": "stichrunde-skating@1", "durch": "gleichstandPlatzEins"},
+                 {"zweck": "meisterschaft", "baustein": "stichrunde-skating@1"}]}},
+ "wettbewerbsarten": [{"name": "Einzel", "…": "wie Schema 1", "teilnehmer": {"art": "paar"}, "ablauf": "einzel"}],
+ "beispiele": [{"name": "8 Paare", "ablauf": "einzel", "starter": [1, 2, 3, 4, 5, 6, 7, 8], "wertungsrichter": 5,
+                "runden": [{"phase": "vorrunde", "wertungen": [["… 8 Zeilen je 5 Kreuze …"]]},
+                           {"phase": "endrunde", "starter": [1, 2, 3, 4, 5, 6], "wertungen": [["… 6 Zeilen je 5 Plätze …"]]}],
+                "erwartet": {"folge": ["vorrunde", "endrunde"], "plaetze": [{"startnummer": 1, "platz": 1}]}}]
+}
+```
+
+- Weitere gültige Dateien:
+  - `formation-dtv.json` (3.2), `mannschaft-dtv.json` (3.3), `showdance-wdsf.json` (3.4).
+  - Alle drei mit `"status": "offen"` an der Wettbewerbsart, weil sie noch nicht umgesetzte Bausteine verwenden. Abweichend vom Entwurf, der dort nur einzelne Werte als offen markiert.
+- Fehlerhafte Varianten je Prüfregel: `tests/daten/regelwerke/schema2/fehlerfaelle.json`.
+
+### Festhalten, Bericht und Mehrplatz (Bezug zu Schema 2)
+
+- Jede neue Runde hält einen Schnappschuss ihrer Bausteine fest (`runde.schnappschuss`, Veranstaltungsdatei Format 3). Der Turnierbericht zeigt ihn im Abschnitt „Regelgrundlage“ zusammen mit Fassung (`anzeigename`), `revision` und Ablauf.
+- Mehrplatz: Der Hauptrechner schickt die Liste der benötigten Bausteine (`bausteine.erfordert` aller Turniere und die Kennungen der Schnappschüsse). Ein Arbeitsplatz, dessen Programmstand einen davon nicht kennt, lehnt die Kopplung mit „Programmstand zu alt“ ab.
+- Ausgelieferte Regeldateien sind unveränderlich; jede Änderung an der Rechengrundlage einer mitgelieferten Datei kommt als neue `revision` (Prüfsummen in `tst_regelpruefsummen` festgenagelt).
+
+## Beispiel (gekürzt)
+
+```json
+{
+ "schema": 1, "verband": "DTV", "fassung": "2027-kreisliga", "anzeigename": "Kreisliga 2027",
+ "gueltigAb": "", "gueltigBis": "", "quelle": "Beschluss LTV vom …", "basiertAuf": "2027",
+ "bezeichnung": "…", "stand": "2027-02-01",
+ "regeln": {
+  "runden": {"tabelle": [{"von": 7, "bis": 12, "ersteRunde": 6, "zweiteRunde": 0}, …],
+             "fortsetzung": "teiler", "teiler": [6, 12, 24, 48], "mindestpaare": 2,
+             "endrundePaare": 6, "endrundeHoechstens": 8, "generalLook": true},
+  "pausen": {"minuten": 10, "nachGeneralLook": 5, "pflicht": "vergebene", "pflichtFormen": ["DM", "DC", "RLT"]},
+  …
+ },
+ "wettbewerbsarten": […]
+}
+```
+
+## Vorgabe aus dem Datum (Stand 2026-12-19)
+
+- Die Kennung (`fassung`) ist eine freie, eindeutige Zeichenkette. Es kann mehrere Fassungen je Jahr geben (Nutzervorgabe). Maßgeblich für die Auswahl ist allein `gueltigAb`, tagesgenau; sortiert wird nach `gueltigAb`, nicht nach Kennung. `tst_rundenablauf::fassungskennungNieAlsJahreszahl` prüft, dass keine Kennung als Zahl gelesen oder auf vier Zeichen gekürzt wird.
+- Es gilt die zuletzt begonnene mitgelieferte Fassung des Verbands. Eine Fassung endet spätestens mit dem Beginn der nächsten.
+- „Solange es kein aktuelles Regelwerk gibt, gilt immer das letzte vorhandene“ (Nutzervorgabe 2026-12-19, `waehleFassungFuerDatum` in `src/kern/regelfassung.h`):
+  - Datum nach dem `gueltigBis` der jüngsten Fassung: die jüngste gilt weiter. Ein `gueltigBis` lässt eine Veranstaltung nie ohne Regelwerk.
+  - Datum in einer Lücke zwischen zwei Fassungen: die letzte, die vor dem Datum begann.
+  - Datum vor der ältesten Fassung: die älteste.
+  - In diesen Fällen zeigen die Veranstaltungsdaten einen ruhigen Hinweis („Für den … liegt keine eigene Fassung vor; es gilt die letzte vorhandene: …“). Das sperrt nichts.
+- Laden: Zwei mitgelieferte Fassungen eines Verbands mit gleichem `gueltigAb` → die zweite wird abgelehnt. Reicht `gueltigBis` über den Beginn der nächsten hinaus, gilt ab dort die spätere; der Lader warnt.
+- Abgrenzung: Ist an einer Veranstaltung eine Fassung gespeichert, die im Programm fehlt (eigene Fassung weder installiert noch eingebettet), bleibt es beim Platzhalter: Prüfung gesperrt, kein stiller Wechsel. Die Veranstaltungsdaten zeigen die gespeicherte Fassung als „(nicht geladen)“ und bieten die letzte vorhandene zum bewussten Umstellen an.
+- Datumswechsel über eine Fassungsgrenze (seit 2026-12-21, Regel-Engine Schritt 8): Rückfrage nur für einen Verband, zu dem die Veranstaltung Turniere hat. Ohne solche Turniere folgt die Fassung des Verbands still dem Datum, außer ein gespeicherter Stand (eigene Fassung, abgelehnte Einbettung) fiele dabei weg – dann wird weiter gefragt.
+- Hinweis zu den mitgelieferten Dateien: TSO 2026 trägt kein `gueltigAb` (nach hinten unbegrenzt), daher gilt sie für Daten vor 2027 ohne Hinweis. WDSF 2027 beginnt am 01.01.2027; frühere Daten bekommen sie mit Hinweis.
+
+## So legt man eine neue Fassung an
+
+1. **Eigene, abgeleitete Fassung** (z. B. Landesregel):
+   1. In den Veranstaltungsdaten „Als Kopie exportieren …“ wählen.
+   2. In der Datei `fassung` auf eine neue Kennung setzen, `anzeigename` ändern und `basiertAuf` auf die Basis setzen.
+   3. Die Werte ändern.
+   4. „Regelwerk einspielen …“ wählen. Die Datei wird geprüft und in den Benutzerordner übernommen.
+   5. Die Fassung an der Veranstaltung wählen.
+   6. Listen, Bericht und HTML tragen dann „nach angepasstem Regelwerk … (Basis …)“. Der ESV-Dialog warnt.
+2. **Neue mitgelieferte Fassung** (neue TSO):
+   1. Datei `regelwerk/dtv-tso-<kennung>.json` mit `gueltigAb`/`gueltigBis` anlegen. Die jüngste Fassung lässt `gueltigBis` leer.
+   2. Die Gültigkeit der Vorgängerfassung begrenzen (optional: sie endet ohnehin mit dem `gueltigAb` der neuen).
+   - Unterjährige Fassungen (mehrere je Jahr): Kennung mit Monat, z. B. `"2027-07"` für eine Fassung ab 01.07.2027, Dateiname `dtv-tso-2027-07.json`, `anzeigename` z. B. „TSO, Stand 01.07.2027“. Die Kennung ist nur ein Name; das Programm liest sie nie als Jahreszahl.
+   3. Die Datei als Ressource in `src/app/CMakeLists.txt` eintragen.
+   4. Tests in `tests/testregelwerk.h` und den Fachtests ergänzen.
+   5. Code ist nur nötig, wenn ein neues Rechenverfahren (neue Kennung) hinzukommt.

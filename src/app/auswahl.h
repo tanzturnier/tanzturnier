@@ -1,0 +1,86 @@
+// Startseite: Auswahl der Veranstaltungen im Veranstaltungsordner dieses
+// Rechners. Öffnen, neu anlegen, duplizieren, in den
+// Papierkorb legen; Ordner änderbar (wird gemerkt).
+#pragma once
+
+#include "ordner.h"
+
+#include <QWidget>
+
+class QLabel;
+class QPushButton;
+class QStackedWidget;
+class QTableWidget;
+
+namespace tz {
+
+// Im Netz gefundene Veranstaltung für die Startauswahl (Mehrplatz). Die
+// Seite kennt kein Netzmodul; NetzAnbindung füllt die Liste.
+struct AuswahlNetzeintrag {
+    QString schluessel;   // eindeutig: Kennung + Hauptrechner
+    QString kennung;
+    QString titel;
+    QString datum;        // ISO
+    QString hauptrechner; // Name
+    QString adresse;
+    quint64 stand = 0;
+};
+
+class AuswahlSeite : public QWidget {
+    Q_OBJECT
+public:
+    explicit AuswahlSeite(QWidget *eltern = nullptr);
+
+    QString ordner() const { return m_ordner; }
+    // merken = in QSettings ablegen (der Selbsttest merkt nichts).
+    void setzeOrdner(const QString &pfad, bool merken);
+    void aktualisiere();
+    // Zeile des Pfads markieren (falls in der Liste).
+    void markiere(const QString &pfad);
+
+    // Ohne Dialoge (auch für den Selbsttest).
+    QString neueVeranstaltung(const QString &titel, const QString &datumIso, const QString &ort,
+                              QString *fehler = nullptr);
+    QString dupliziere(const QString &pfad, QString *fehler = nullptr);
+    const QList<Veranstaltungseintrag> &eintraege() const { return m_eintraege; }
+    QTableWidget *tabelle() const { return m_tabelle; }
+    QString gewaehlterPfad() const;
+    // Mehrplatz: Netzeinträge unter den lokalen (live), ruhiger Hinweis.
+    void setzeNetzeintraege(const QList<AuswahlNetzeintrag> &l);
+    void setzeNetzhinweis(const QString &text);
+    const QList<AuswahlNetzeintrag> &netzeintraege() const { return m_netz; }
+    QString gewaehlterNetzschluessel() const;
+    void markiereNetz(const QString &schluessel);
+    // Öffnen (Doppelklick/Enter/Knopf): lokal -> oeffnen, Netz -> netzOeffnen.
+    void oeffnenGewaehlt();
+    QPushButton *knopfDuplizieren() const { return m_duplizieren; }
+    QPushButton *knopfLoeschen() const { return m_loeschen; }
+    QPushButton *knopfOeffnen() const { return m_oeffnen; }
+
+signals:
+    void oeffnen(const QString &pfad);
+    // Mehrplatz (Stufe 2a): laufende Veranstaltung im Netz suchen.
+    void netzSuchen();
+    // Netzeintrag öffnen = als Arbeitsplatz verbinden.
+    void netzOeffnen(const QString &schluessel);
+
+private:
+    void neuDialog();
+    void ordnerDialog();
+    void duplizierenGewaehlt();
+    void loeschenGewaehlt();
+    void auswahlGeaendert();
+    void fuelleTabelle();
+
+    QString m_ordner;
+    QList<Veranstaltungseintrag> m_eintraege;
+    QLabel *m_ordnerText;
+    QStackedWidget *m_inhalt;
+    QTableWidget *m_tabelle;
+    QLabel *m_leer;
+    QLabel *m_netzHinweis;
+    QList<AuswahlNetzeintrag> m_netz;
+    QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen;
+};
+
+} // namespace tz

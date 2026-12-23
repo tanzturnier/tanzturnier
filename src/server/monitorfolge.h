@@ -1,0 +1,111 @@
+// Bildschirmfolge des Saalmonitors (Rotation): Welche Listen ein Bildschirm im
+// Saal, Foyer oder in der Umkleide ohne Bedienung reihum zeigt. Reine
+// Funktion ohne HTTP; der Webserver liefert das Ergebnis unter /api/monitor.
+//
+// Schutz vor vorzeitiger Veröffentlichung (docs/saalmonitor.md):
+// - Qualifizierte/Ausgeschiedene nur, wenn die Entscheidung feststeht (die
+//   Folgerunde ist angelegt), nie für eine Endrunde.
+// - Ergebnis nur bei Ablaufzustand „abgeschlossen“ und vollständig,
+//   fehlerfrei auswertbarer Endrunde (Kreuze/Skating).
+// - Ablaufzustand „unbestimmt“ (alte Dateien): über turnierstand(); laufende
+//   Turniere ohne geführten Ablauf zeigen nichts.
+// - Die Bildschirme enthalten nur Anzeigetexte und Startnummern: keine
+//   Wertungen, Kreuzsummen, Verbands-IDs oder Daten nicht gezeigter Turniere.
+#pragma once
+
+#include "kern/modell.h"
+
+#include <QJsonObject>
+#include <QString>
+#include <QUrlQuery>
+
+#include <string>
+#include <vector>
+
+namespace tz {
+
+enum class Bildschirmart { Titel, Auslosung, Qualifizierte, Ausgeschiedene, Ergebnis, Startliste };
+
+// Kennung im JSON ("titel", "auslosung", …).
+const char *bildschirmartKennung(Bildschirmart a);
+
+struct Monitorauswahl {
+    std::vector<int> turnierIds; // leer = Automatik (Turniere des Tages)
+    int flaecheId = 0;           // nur Automatik; 0 = alle Flächen
+    bool titel = true;
+    bool auslosung = true;
+    bool qualifizierte = true;
+    bool ausgeschiedene = false;
+    bool ergebnis = true;
+    bool startliste = true;      // nur bei ausdrücklicher Turnierwahl
+    // Anzeigedauer in Sekunden je Art.
+    int dauerTitel = 8;
+    int dauerAuslosung = 15;
+    int dauerQualifizierte = 15;
+    int dauerAusgeschiedene = 12;
+    int dauerErgebnis = 15;
+    int dauerStartliste = 12;
+    int zeilen = 12;             // Zeilen je Bildschirm (Listen); Raster: zeilen × kNummernJeZeile
+    int letzteAbgeschlossene = 3; // Automatik: höchstens so viele abgeschlossene Turniere
+};
+
+// Startnummern je Rasterzeile; begrenzt, wie viele Nummern ein Bildschirm trägt.
+inline constexpr int kNummernJeZeile = 8;
+
+struct Monitorgruppe {
+    std::string name; // "Gruppe 1"
+    std::vector<int> nummern;
+};
+
+struct Monitorzeile {
+    std::string platz; // nur Ergebnis ("1.", "7.–9."), sonst leer
+    int startnummer = 0;
+    std::string name;
+    std::string verein;
+};
+
+struct Bildschirm {
+    Bildschirmart art = Bildschirmart::Titel;
+    int dauer = 10; // Sekunden
+    std::string turnier; // Turniertitel (leer beim Titelbildschirm)
+    std::string ueberschrift;
+    std::string untertitel;
+    std::vector<Monitorgruppe> gruppen; // Auslosung
+    std::vector<int> nummern;           // Qualifizierte
+    std::vector<Monitorzeile> zeilen;   // Ausgeschiedene, Ergebnis, Startliste
+    int teil = 1;   // Seite innerhalb der Liste (geteilte Listen)
+    int teile = 1;
+};
+
+struct Monitorfolge {
+    std::string titel; // Veranstaltungstitel (auch für die leere Tafel)
+    std::vector<Bildschirm> bildschirme;
+};
+
+// Anzeigetitel wie im Turnierfenster: eigener Titel (ohne vorangestelltes
+// Turnierdatum „TT.MM.“), sonst Startgruppe, -klasse und Turnierart, sonst
+// „Turnier <id>“. Auch für Digi-Kopf, Digi-Verwaltung und Digi-Protokoll.
+std::string turnierTitel(const Turnier &t);
+// Letzte Runde ist eine vollständig und fehlerfrei auswertbare Endrunde.
+bool endrundeAuswertbar(const Turnier &t);
+// Ablaufzustand „abgeschlossen“ (alte Dateien: über turnierstand).
+bool turnierAbgeschlossen(const Turnier &t);
+// Darf das Ergebnis öffentlich erscheinen? Ablaufzustand „abgeschlossen“
+// (alte Dateien über turnierstand) und auswertbare Endrunde. Gilt für die
+// Rotation und für /api/turnier/<id>/ergebnis.
+bool ergebnisFreigegeben(const Turnier &t);
+
+// `heute`: ISO-Datum ("2026-12-20") für die Automatik.
+Monitorfolge monitorfolge(const Veranstaltung &v, const Monitorauswahl &auswahl, const std::string &heute);
+
+// Parameter von /api/monitor: turniere=1,2,3, flaeche=<id>,
+// listen=auslosung,qualifizierte,ausgeschiedene,ergebnis,titel[,startliste],
+// zeilen=<n>. Ungültiges fällt still auf die Vorgabe zurück, Werte werden begrenzt.
+Monitorauswahl monitorauswahlAus(const QUrlQuery &q);
+
+// JSON der Folge ohne Version: {"titel": …, "bildschirme": […]}.
+QJsonObject monitorJson(const Monitorfolge &f);
+// Stabile Kennung über den Inhalt (SHA-256 der kompakten JSON-Form, gekürzt).
+QString monitorVersion(const Monitorfolge &f);
+
+} // namespace tz

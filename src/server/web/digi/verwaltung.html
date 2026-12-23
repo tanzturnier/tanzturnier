@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Digis – Turnierrechner</title>
+<link rel="stylesheet" href="/digi/digi.css">
+</head>
+<body class="verwaltung">
+<header class="kopf">
+  <div class="kopf-titel">
+    <span class="kopf-zeile1">Digis – Turnierrechner</span>
+    <span class="kopf-zeile2">Nur an diesem Rechner erreichbar</span>
+  </div>
+  <span id="verbindung" class="verbindung" role="status"><span class="punkt"></span><span class="text"></span></span>
+</header>
+<main>
+  <section>
+    <h2>Adresse für die Geräte</h2>
+    <p class="hinweis">Mit der Kamera des Geräts scannen oder die Adresse im Browser eingeben. Gerät und Rechner müssen im selben Netz sein.</p>
+    <div id="adressen" class="adressen"></div>
+  </section>
+  <section>
+    <h2>Runden</h2>
+    <div id="rundenFehler"></div>
+    <table class="liste"><thead><tr><th>Turnier</th><th>Runde</th><th>Wertung</th><th class="zahl">Paare</th><th></th></tr></thead>
+      <tbody id="runden"></tbody></table>
+  </section>
+  <section>
+    <h2>Geräte der Wertungsrichter</h2>
+    <div id="geraete"></div>
+  </section>
+  <section>
+    <h2>Wertungsrichter-PIN-Liste</h2>
+    <p class="hinweis">Der QR-Code je Wertungsrichter meldet das Gerät ohne PIN an und gilt einmal; danach wird ein neuer erzeugt.</p>
+    <div class="leiste">
+      <button id="pinsZeigen" class="knopf" type="button">PIN-Liste anzeigen</button>
+      <button id="pinsNeu" class="knopf gefahr" type="button">Neue PINs erzeugen</button>
+    </div>
+    <table class="liste" id="pinTabelle" hidden><thead><tr><th>WR</th><th>Name</th><th>PIN</th><th>QR-Anmeldung</th></tr></thead>
+      <tbody id="pins"></tbody></table>
+  </section>
+</main>
+<div id="dialog" class="dialog-huelle" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitel">
+    <h2 id="dialogTitel"></h2>
+    <div id="dialogInhalt" class="dialog-inhalt"></div>
+    <div id="dialogKnoepfe" class="dialog-knoepfe"></div>
+  </div>
+</div>
+<script src="/verwaltung/verwaltung.js"></script>
+</body>
+</html>

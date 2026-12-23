@@ -1,0 +1,336 @@
+// Sicherungskopien der Veranstaltungsdatei (daten/sicherung.h, DAT-01, R13).
+#include "daten/sicherung.h"
+#include "daten/speicher.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest>
+
+using namespace tz;
+
+namespace {
+
+Veranstaltung beispiel(int turniere = 1, int runden = 1)
+{
+    Veranstaltung v;
+    v.titel = "Probeball";
+    v.datumVon = "2026-12-19";
+    v.regelwerk.tso = "2027";
+    for (int t = 0; t < turniere; ++t) {
+        Turnier tu;
+        tu.id = t + 1;
+        tu.titel = "Probeturnier " + std::to_string(t + 1);
+        for (int r = 0; r < runden; ++r)
+            tu.runden.push_back(Runde{});
+        v.turniere.push_back(tu);
+    }
+    return v;
+}
+
+QDateTime zeit(int stunde, int minute = 0, int tag = 19)
+{
+    return QDateTime(QDate(2026, 12, tag), QTime(stunde, minute));
+}
+
+} // namespace
+
+class TstSicherung : public QObject
+{
+    Q_OBJECT
+private slots:
+    void anlegenUndPruefen();
+    void zweitesZiel();
+    void unerreichbaresZweitziel();
+    void aufraeumen();
+    void obergrenze();
+    void wiederherstellen();
+    void beschaedigteSicherung();
+    void ereignisse();
+    void dienstZeitUndEreignis();
+};
+
+void TstSicherung::anlegenUndPruefen()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    const Veranstaltung v = beispiel(2, 3);
+    QVERIFY(speichere(v, pfad));
+    Sicherungseinstellungen e;
+    const auto r = legeSicherungAn(v, pfad, Sicherungsanlass::Rundenende, e, zeit(14, 3));
+    QVERIFY2(r.ok, qPrintable(r.fehler));
+    QCOMPARE(QFileInfo(r.pfad).absolutePath(), QDir(tmp.filePath("Probeball.sicherungen")).absolutePath());
+    QVERIFY(QFileInfo(r.pfad).fileName().startsWith("20261219-140300-000_rundenende"));
+    // gleiche Zeit, gleicher Anlass: kein Überschreiben
+    const auto r2 = legeSicherungAn(v, pfad, Sicherungsanlass::Rundenende, e, zeit(14, 3));
+    QVERIFY(r2.ok);
+    QVERIFY(r2.pfad != r.pfad);
+    const auto liste = sicherungen(pfad);
+    QCOMPARE(liste.size(), 2);
+    QVERIFY(liste[0].lesbar);
+    QCOMPARE(liste[0].anlass, Sicherungsanlass::Rundenende);
+    QCOMPARE(liste[0].turniere, 2);
+    QCOMPARE(liste[0].runden, 6);
+    QVERIFY(liste[0].groesse > 0);
+    QCOMPARE(liste[0].zeit, zeit(14, 3));
+    // Sicherung ist eine vollständige Veranstaltungsdatei
+    Veranstaltung w;
+    QVERIFY(lade(r.pfad, w));
+    QCOMPARE(w.turniere.size(), std::size_t(2));
+    // Dateistand sichern
+    const auto r3 = sichereDateistand(pfad, Sicherungsanlass::VorImport, e, zeit(14, 4));
+    QVERIFY2(r3.ok, qPrintable(r3.fehler));
+    QCOMPARE(sicherungen(pfad).first().anlass, Sicherungsanlass::VorImport);
+}
+
+void TstSicherung::zweitesZiel()
+{
+    QTemporaryDir tmp, usb;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Sicherungseinstellungen e;
+    e.zweitesZiel = usb.path();
+    const auto r = legeSicherungAn(beispiel(), pfad, Sicherungsanlass::VonHand, e, zeit(10));
+    QVERIFY(r.ok);
+    QVERIFY2(r.zweitFehler.isEmpty(), qPrintable(r.zweitFehler));
+    QCOMPARE(QDir(sicherungsordnerIn(usb.path(), pfad)).entryList({"*.json"}, QDir::Files).size(), 1);
+}
+
+void TstSicherung::unerreichbaresZweitziel()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Sicherungseinstellungen e;
+    e.zweitesZiel = tmp.filePath("kein-stick/USB");
+    const auto r = legeSicherungAn(beispiel(), pfad, Sicherungsanlass::VonHand, e, zeit(10));
+    QVERIFY(r.ok); // Hauptziel trotzdem gesichert
+    QVERIFY(r.zweitFehler.contains("nicht erreichbar"));
+    QVERIFY(!QFileInfo::exists(e.zweitesZiel)); // nicht still angelegt
+
+    // Der Dienst meldet den Fehler sichtbar.
+    Sicherungsdienst d;
+    Veranstaltung v = beispiel();
+    d.setzeQuelle([&v] { return &v; }, [&pfad] { return pfad; });
+    d.setzeEinstellungen(e);
+    QSignalSpy fehler(&d, &Sicherungsdienst::fehlgeschlagen);
+    QSignalSpy ok(&d, &Sicherungsdienst::gesichert);
+    QVERIFY(d.jetztSichern().ok);
+    QCOMPARE(fehler.size(), 0);
+    QCOMPARE(ok.size(), 1);
+    QVERIFY(ok.first().at(0).value<Sicherungsergebnis>().zweitFehler.contains("nicht erreichbar"));
+    QVERIFY(d.letzterFehler().contains("nicht erreichbar"));
+}
+
+void TstSicherung::aufraeumen()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Sicherungseinstellungen e;
+    e.obergrenze = 0; // nur Zeitregel
+    const Veranstaltung v = beispiel();
+    // gestern: drei zeitgesteuerte + ein Rundenende
+    for (int m : {0, 20, 40})
+        QVERIFY(legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(9, m, 18)).ok);
+    QVERIFY(legeSicherungAn(v, pfad, Sicherungsanlass::Rundenende, e, zeit(9, 30, 18)).ok);
+    // heute 10:00–10:50 je 10 min, 11:00–11:50 je 10 min, 12:00–12:30
+    for (int h : {10, 11})
+        for (int m = 0; m < 60; m += 10)
+            QVERIFY(legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(h, m)).ok);
+    for (int m = 0; m <= 30; m += 10)
+        QVERIFY(legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(12, m)).ok);
+
+    const QStringList weg = raeumeAuf(sicherungsordner(pfad), 0, zeit(12, 35));
+    const auto liste = sicherungen(pfad);
+    // behalten: 11:40..12:30 (6, letzte Stunde; 11:40/11:50 vertreten Stunde 11) + 10:50 (je Stunde)
+    // + gestern 9:40 (je Tag) + Rundenende
+    QStringList zeiten;
+    for (const auto &s : liste)
+        zeiten << s.zeit.toString("dd HH:mm") + " " + anlassKennung(s.anlass);
+    QCOMPARE(liste.size(), 9);
+    QVERIFY2(zeiten.contains("18 09:30 rundenende"), qPrintable(zeiten.join(", ")));
+    QVERIFY(zeiten.contains("18 09:40 zeit"));
+    QVERIFY(!zeiten.contains("18 09:00 zeit"));
+    QVERIFY(zeiten.contains("19 10:50 zeit"));
+    QVERIFY(!zeiten.contains("19 10:40 zeit"));
+    QVERIFY(zeiten.contains("19 11:40 zeit"));
+    QVERIFY(!zeiten.contains("19 11:30 zeit"));
+    QVERIFY(zeiten.contains("19 12:00 zeit"));
+    // fremde Dateien bleiben unberührt
+    QFile fremd(QDir(sicherungsordner(pfad)).filePath("notiz.json"));
+    QVERIFY(fremd.open(QIODevice::WriteOnly));
+    fremd.close();
+    raeumeAuf(sicherungsordner(pfad), 1, zeit(12, 35));
+    QVERIFY(fremd.exists());
+}
+
+void TstSicherung::obergrenze()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Sicherungseinstellungen e;
+    e.obergrenze = 3;
+    const Veranstaltung v = beispiel();
+    QVERIFY(legeSicherungAn(v, pfad, Sicherungsanlass::Turnierabschluss, e, zeit(12, 0)).ok);
+    for (int m = 1; m <= 6; ++m)
+        QVERIFY(legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(12, m)).ok);
+    const auto liste = sicherungen(pfad);
+    QCOMPARE(liste.size(), 4); // 3 ausdünnbare + Turnierende
+    QCOMPARE(liste.last().anlass, Sicherungsanlass::Turnierabschluss);
+    QCOMPARE(liste.first().zeit, zeit(12, 6));
+}
+
+void TstSicherung::wiederherstellen()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Sicherungseinstellungen e;
+    const Veranstaltung alt = beispiel(1, 1);
+    QVERIFY(speichere(alt, pfad));
+    const auto s = legeSicherungAn(alt, pfad, Sicherungsanlass::Auslosung, e, zeit(9));
+    QVERIFY(s.ok);
+
+    Veranstaltung neu = beispiel(2, 2);
+    neu.turniere[0].runden[0].erfassteZettel = {1, 2};
+    QVERIFY(speichere(neu, pfad));
+    Veranstaltung gesichert;
+    QVERIFY(lade(s.pfad, gesichert));
+    const QStringList u = standUnterschiede(neu, gesichert);
+    QVERIFY2(u.join('\n').contains("Turniere: jetzt 2, in der Sicherung 1"), qPrintable(u.join('\n')));
+    QVERIFY(u.join('\n').contains("Runden: jetzt 4, in der Sicherung 1"));
+    QVERIFY(u.join('\n').contains("Nur jetzt vorhanden: Probeturnier 2"));
+
+    Veranstaltung ergebnis;
+    QString vor, fehler;
+    QVERIFY2(stelleSicherungWiederHer(s.pfad, pfad, neu, e, &ergebnis, &vor, &fehler), qPrintable(fehler));
+    QCOMPARE(ergebnis.turniere.size(), std::size_t(1));
+    Veranstaltung datei;
+    QVERIFY(lade(pfad, datei));
+    QCOMPARE(datei.turniere.size(), std::size_t(1));
+    // Vor-Sicherung enthält den überschriebenen Stand
+    QVERIFY(QFileInfo(vor).fileName().contains("vor-wiederherstellen"));
+    Veranstaltung v2;
+    QVERIFY(lade(vor, v2));
+    QCOMPARE(v2.turniere.size(), std::size_t(2));
+    QVERIFY(anlassImmerBehalten(Sicherungsanlass::VorWiederherstellen));
+}
+
+void TstSicherung::beschaedigteSicherung()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Sicherungseinstellungen e;
+    const Veranstaltung v = beispiel(2, 1);
+    QVERIFY(speichere(v, pfad));
+    const auto s = legeSicherungAn(beispiel(1, 1), pfad, Sicherungsanlass::Zeit, e, zeit(9));
+    QVERIFY(s.ok);
+    {
+        QFile f(s.pfad);
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write("{\"format\": 2, \"turniere\": [");
+    }
+    const auto eintrag = pruefeSicherung(s.pfad);
+    QVERIFY(!eintrag.lesbar);
+    QVERIFY(!eintrag.fehler.isEmpty());
+    QVERIFY(!sicherungen(pfad).first().lesbar);
+    const int vorher = sicherungen(pfad).size();
+    QString fehler;
+    QVERIFY(!stelleSicherungWiederHer(s.pfad, pfad, v, e, nullptr, nullptr, &fehler));
+    QVERIFY(fehler.contains("beschädigt"));
+    QCOMPARE(sicherungen(pfad).size(), vorher); // keine Vor-Sicherung, nichts überschrieben
+    Veranstaltung datei;
+    QVERIFY(lade(pfad, datei));
+    QCOMPARE(datei.turniere.size(), std::size_t(2));
+}
+
+void TstSicherung::ereignisse()
+{
+    Veranstaltung v = beispiel(1, 2);
+    auto vorher = sicherungsmerkmale(v);
+    QVERIFY(erkenneAnlaesse(vorher, sicherungsmerkmale(v)).empty());
+
+    v.turniere[0].runden[0].auslosung.herkunft = Losherkunft::Ausgelost;
+    v.turniere[0].runden[0].auslosung.zeitpunkt = "2026-12-19T14:00:00";
+    auto a = erkenneAnlaesse(vorher, sicherungsmerkmale(v));
+    QCOMPARE(a, std::vector{Sicherungsanlass::Auslosung});
+    vorher = sicherungsmerkmale(v);
+
+    v.turniere[0].runden[0].erfassteZettel.push_back(7);
+    QCOMPARE(erkenneAnlaesse(vorher, sicherungsmerkmale(v)), std::vector{Sicherungsanlass::Wertungszettel});
+    vorher = sicherungsmerkmale(v);
+
+    v.turniere[0].runden[0].erfassteZettel.push_back(8);
+    v.turniere[0].runden[0].beendet = "2026-12-19T14:30:00";
+    QCOMPARE(erkenneAnlaesse(vorher, sicherungsmerkmale(v)), std::vector{Sicherungsanlass::Rundenende});
+    vorher = sicherungsmerkmale(v);
+
+    v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    QCOMPARE(erkenneAnlaesse(vorher, sicherungsmerkmale(v)), std::vector{Sicherungsanlass::Turnierabschluss});
+    vorher = sicherungsmerkmale(v);
+
+    v.regelwerk.tso = "2026";
+    QCOMPARE(erkenneAnlaesse(vorher, sicherungsmerkmale(v)), std::vector{Sicherungsanlass::VorFassungswechsel});
+}
+
+void TstSicherung::dienstZeitUndEreignis()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    Veranstaltung v = beispiel(1, 1);
+    QVERIFY(speichere(v, pfad));
+    Sicherungsdienst d;
+    d.setzeQuelle([&v] { return &v; }, [&pfad] { return pfad; });
+    Sicherungseinstellungen e;
+    d.setzeEinstellungen(e);
+    d.neuerStand();
+    QSignalSpy ok(&d, &Sicherungsdienst::gesichert);
+
+    d.zeitpunktErreicht(); // nichts geändert → keine Sicherung
+    QCOMPARE(ok.size(), 0);
+    v.titel = "Probeball geändert";
+    d.aenderung(); // keine Ereignisse
+    QCOMPARE(ok.size(), 0);
+    d.zeitpunktErreicht();
+    QCOMPARE(ok.size(), 1);
+    QCOMPARE(ok.last().at(1).value<Sicherungsanlass>(), Sicherungsanlass::Zeit);
+    d.zeitpunktErreicht(); // seitdem unverändert
+    QCOMPARE(ok.size(), 1);
+
+    v.turniere[0].runden[0].beendet = "2026-12-19T15:00:00";
+    d.aenderung();
+    QCOMPARE(ok.size(), 2);
+    QCOMPARE(ok.last().at(1).value<Sicherungsanlass>(), Sicherungsanlass::Rundenende);
+    {
+        // Nicht ueber first(): liegen beide Sicherungen im selben Zeitstempel (Windows), ist die Reihenfolge offen.
+        const auto alle = sicherungen(pfad);
+        QVERIFY(std::any_of(alle.begin(), alle.end(), [](const auto &s) { return s.anlass == Sicherungsanlass::Rundenende; }));
+    }
+
+    // Ereignis abgeschaltet
+    e.beiTurnierabschluss = false;
+    d.setzeEinstellungen(e);
+    v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    d.aenderung();
+    QCOMPARE(ok.size(), 2);
+
+    // Fassungswechsel: Stand der Datei (alte Fassung) wird gesichert
+    v.regelwerk.tso = "2026";
+    d.aenderung();
+    QCOMPARE(ok.size(), 3);
+    Veranstaltung s;
+    QVERIFY(lade(sicherungen(pfad).first().pfad, s));
+    QCOMPARE(s.regelwerk.tso, std::string("2027"));
+
+    QVERIFY(d.ereignis(Sicherungsanlass::VorImport).ok);
+    QCOMPARE(sicherungen(pfad).first().anlass, Sicherungsanlass::VorImport);
+
+    // ausgeschaltet: nur „von Hand“
+    e.aktiv = false;
+    d.setzeEinstellungen(e);
+    QVERIFY(!d.ereignis(Sicherungsanlass::VorImport).ok);
+    QVERIFY(d.jetztSichern().ok);
+}
+
+QTEST_GUILESS_MAIN(TstSicherung)
+#include "tst_sicherung.moc"

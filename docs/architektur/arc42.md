@@ -1,0 +1,1120 @@
+# Architekturdokumentation „Tanzturnier" (arc42)
+
+| | |
+|---|---|
+| Stand | 2026-12-20 |
+| Programmversion | Zeitpunkt des Konfigurierens, Schema JJ.MMTT.HHMM (`string(TIMESTAMP …)` vor `project()` in `CMakeLists.txt`); jeder Paketbau konfiguriert neu |
+| Vorlage | arc42, alle 12 Abschnitte |
+| Arbeitstitel | „Tanzturnier" (endgültiger Name offen) |
+
+Kennzeichnung in diesem Dokument:
+
+- **[gebaut]**: im Code vorhanden und durch Build/Tests/Selbsttest geprüft (Prüfumfang steht jeweils dabei).
+- **[teilweise]**: im Code vorhanden, aber unvollständig oder nicht im Echtbetrieb geprüft.
+- **[geplant]**: nicht gebaut. Nur Vorgabe oder Entwurf.
+- **[offen]**: aus Code und Doku nicht belegbar. Muss geklärt werden.
+
+## Pflege dieses Dokuments
+
+- Das Dokument beschreibt den **tatsächlichen** Stand im Repository. Wünsche stehen nur als [geplant] darin.
+- Jede Architekturänderung passt dieses Dokument **im selben Arbeitsgang** an, zum Beispiel:
+  - neues Modul oder neue Abhängigkeit zwischen Modulen
+  - neue Betriebsart (z. B. Mehrplatz) oder neue Nutzerentscheidung in `src/kern/annahmen.h`
+  - eine Statusänderung von [geplant] nach [teilweise] oder [gebaut]
+- Neue Entscheidungen kommen als ADR in Abschnitt 9, neue Risiken in Abschnitt 11.
+- Jede Änderung bekommt eine Zeile im Änderungsverlauf am Ende.
+- Detailwissen bleibt in den Fachdokumenten unter `docs/`. Hier stehen nur Überblick und Verweise.
+- Keine echten Personennamen, keine Zugangsdaten, keine Aufwandsschätzungen.
+
+---
+
+## 1 Einführung und Ziele
+
+### 1.1 Aufgabenstellung
+
+- Software für das Turnierbüro bei Tanzsportturnieren, vorrangig DTV-Einzelwettbewerbe (Paare).
+- Deckt den Ablauf von der Veranstaltung bis zum Ergebnis ab:
+  - Veranstaltung und Stammdaten (Starter, Wertungsrichter, Offizielle, Flächen, Panels)
+  - Check-in mit Nachmeldung
+  - geführter Turnierablauf: Prüfung vor dem Start → Check-in → Rundenermittlung/Auslosung → Wertung → Qualifikation (Schnitt) → Endrundenergebnis → Turnierende
+  - Auswertung: Kreuzrunden und Skating-System (Regeln 1–11)
+  - Druck aller Listen, nur über die Vorschau
+  - Ergebnisausgabe: statische Webseiten, ESV-Ergebnisdatei
+- Wertung auf Papier (Eingabe im Büro) **und** digital („Digis": Wertungsrichter werten im Browser des eigenen Geräts).
+- **Offline lauffähig:** kein Internet und keine Cloud nötig. Digis laufen über das eigene Hallennetz.
+
+### 1.2 Qualitätsziele
+
+| Prio | Qualitätsziel | Bedeutung hier |
+|---|---|---|
+| 1 | Regelkonformität | Ergebnisse nach TSO des DTV (ab 01.01.2027 TSO 2027). Eine DTV-Zertifizierung wird angestrebt. Nach TSO C 16.1 ist sie Voraussetzung für den Einsatz bei DTV-Turnieren. |
+| 2 | Datensicherheit am Turniertag | Kein Datenverlust durch Absturz, Stromausfall oder Geräteausfall. Abgesendete Wertungen müssen sicher in der Veranstaltungsdatei landen. |
+| 3 | Nachvollziehbarkeit | Jede Wertung, jeder Schnitt, jede Entscheidung des Turnierleiters soll mit Zeitpunkt und Begründung erkennbar sein (Vermerke, Turnierbericht). |
+| 4 | Bedienbarkeit unter Zeitdruck | Geführter Ablauf mit gesperrtem „Weiter" und genanntem Grund. Keine stillen Automatismen (kein Autodruck, keine automatische Neuauslosung). |
+| 5 | Plattformunabhängigkeit | macOS, Linux und Windows aus einem Quellstand. |
+| 6 | Sparsamkeit (alte Hardware) | Flüssiger Betrieb auf rund zehn Jahre alten Rechnern: Zweikerner, 4 GB Arbeitsspeicher, Festplatte statt SSD, keine Grafikkarte nötig. Messbare Grenzen in 10.2 (Q13–Q17). Vorgabe des Nutzers vom 2026-12-19. |
+
+### 1.3 Stakeholder
+
+| Rolle | Erwartung an das System |
+|---|---|
+| Turnierleitung (Turnierleiter, Beisitzer) | Regelkonforme Vorschläge (Schnitt, Nachrücken), eigene Entscheidung mit Begründung, Turnierbericht |
+| Turnierbüro/Protokoll | Schnelle Eingabe der Zettel, sichere Auswertung, Druck, Speichern ohne Nachdenken |
+| Check-in | Paar schnell finden, Anwesenheit, Nachmeldung, Startnummer drucken |
+| Wertungsrichter | Einfache Wertungsbögen (Papier oder Digi), Korrektur nur über den Turnierrechner |
+| Chairperson | Aufsicht über das Wertungsgericht (Funktionen im Programm noch [geplant]) |
+| Paare/Öffentlichkeit | Aushänge, Ergebnisseiten im Web, Monitoranzeige; Schutz persönlicher Angaben |
+| DTV / ESV | Ergebnisdatei im ESV-Format, später Upload; Zertifizierung |
+| WDSF | Ergebnis-API (nur dokumentiert, nicht angebunden) |
+| Entwickler | Testbarer Fachkern, klare Schichten, nachvollziehbare Entscheidungen |
+
+---
+
+## 2 Randbedingungen
+
+### 2.1 Technisch
+
+| Randbedingung | Erläuterung |
+|---|---|
+| Qt ≥ 6.8, C++20 | Module Core, Gui, Widgets, PrintSupport, Network, HttpServer, WebSockets, Test (`find_package(Qt6 6.8 …)`). |
+| Windows 10/11, 64 Bit | Untergrenze durch Qt 6: kein Windows 7/8/8.1, kein 32-Bit-Windows. Genauer Mindeststand von Windows 10 für die verwendete Qt-Fassung ist beim Windows-Build nachzuschlagen [offen]. Ein Rückschritt auf Qt 5 für ältere Systeme ist verworfen. |
+| CMake ≥ 3.21, Ninja | Presets `mac`, `linux`, `windows` (MSVC), `windows-mingw` in `CMakePresets.json`. |
+| Warnungen | GCC/Clang `-Wall -Wextra -Wpedantic`, MSVC `/W4 /utf-8 /permissive-`. Keine Warnung wird zum Fehler. |
+| Kein Cloudzwang | Alles läuft auf dem Turnierrechner. Netz nur im eigenen Hallennetz (LAN/WLAN). Einzige Ausnahme: das Hochladen der Ergebnisseiten auf den Vereinsserver, nur wenn eingeschaltet (ADR-20); fällt es aus, läuft das Turnier weiter. |
+| Deutsche Bezeichner | Code, Kommentare und Oberfläche auf Deutsch, Namensraum `tz`. |
+| Fachkern ohne Qt | `src/kern` ist reines C++ ohne Qt-Abhängigkeit. |
+| OpenSSL ≥ 3.0 (libcrypto) | Pflicht seit 2026-12-19 für `src/netz`: erzeugt Schlüssel und Zertifikat für die verschlüsselte Mehrplatz-Verbindung (ADR-16). Fehlt es, bricht CMake mit Anleitung ab. macOS: Homebrew-Pfad über `brew --prefix openssl@3`. Lizenz: Apache 2.0; verträglich mit Qt unter LGPLv3/GPLv3. Beim Paketbau muss OpenSSL mitgeliefert werden: macOS `.app` mit `libcrypto`/`libssl` im Bundle (Qts TLS-Backend lädt `libssl` zur Laufzeit), Linux über die Systempakete oder im `.tar.gz`, Windows die OpenSSL-DLLs neben der `.exe`. Lizenztext und NOTICE beilegen. Noch nicht in `paket/` umgesetzt (R23). |
+| libcurl ≥ 7.84 mit libssh2 (optional) | Seit 2026-12-21 für das Hochladen der Webseiten (`src/upload`, ADR-20): SFTP über libssh2, FTPES über OpenSSL bzw. das TLS des Systems. CMake-Option `TANZTURNIER_UPLOAD` = `AUTO` (Vorgabe: mit, wenn ein libcurl mit SFTP und FTPS gefunden wird, sonst Warnung und ohne Hochladen), `ON` (Pflicht, sonst Abbruch mit Anleitung), `OFF`. macOS: System-curl kann kein SFTP, deshalb Homebrew `curl` (keg-only, `CURL_ROOT` wird automatisch gesetzt). Windows: vcpkg `curl[ssh,ssl]`. Linux: `libcurl4-openssl-dev`, `libssh2-1-dev`. Lizenzen: curl (MIT-artig), libssh2 (BSD-3); verträglich. Mitgeliefert: macOS im Bundle (macdeployqt, Prüfung in `paket/mac/paket.sh`), Windows DLLs neben der `.exe`, Linux vom System (Laufzeitpaket `libcurl4t64`, nicht im `.tar.gz`, weil libcurl viele eigene Bibliotheken nachzieht). Für Kennwörter zusätzlich Security.framework (macOS), `advapi32` (Windows), libsecret (Linux, optional). |
+
+### 2.2 Organisatorisch und rechtlich
+
+  - Kein Dekompilieren und kein fremder Code.
+  - Keine Übernahme von Inhalten (Vorlagen, Hilfetexte, Vereinsdatenbank), keiner Lizenzlogik und nicht des Erscheinungsbilds.
+- **ESV und WDSF nur als Schnittstelle.** Kein eigener Zugang, nie gegen echte Server getestet. Die ESV-Ergebnisdatei wird nur als Datei erzeugt.
+- **Personendaten.** Echte Personendaten kommen nie ins Repository oder in Tests.
+- **Druck nur über Vorschau.** Kein Autodruck, auch nicht beim Check-in (Nutzerentscheidung, `Annahmen::keinAutodruck`).
+- **Regelquellen.** Testfälle stammen aus öffentlichen Quellen (TSO Anhang 2, öffentliche Skating-Beispiele), nicht aus fremdem Programmcode.
+- **Lizenz.** Qt-LGPL-Auflagen beim Ausliefern sind noch zu klären.
+- **Zertifizierung.** Nach TSO 2027 C 16.1 nötig. Das Verfahren für Fremdsoftware ist unbekannt.
+
+---
+
+## 3 Kontextabgrenzung
+
+### 3.1 Fachlicher Kontext
+
+```mermaid
+flowchart LR
+    TL["Turnierleitung"]
+    TB["Turnierbüro / Protokoll"]
+    CI["Check-in"]
+    WR["Wertungsrichter"]
+    OEF["Paare / Öffentlichkeit"]
+    ESV["DTV-ESV"]
+    WDSF["WDSF"]
+    SYS["Tanzturnier"]
+
+    TL -->|"Entscheidungen, Begründungen"| SYS
+    TB -->|"Stammdaten, Papierwertungen"| SYS
+    CI -->|"Anwesenheit, Nachmeldungen"| SYS
+    WR -->|"Digi-Bögen"| SYS
+    SYS -->|"Listen, Aushänge, Webseiten, Monitor"| OEF
+    SYS -->|"Ergebnisdatei (nur Datei)"| ESV
+    WDSF -.->|"nicht angebunden"| SYS
+    ALT <-->|"lesen / teilweise schreiben"| SYS
+```
+
+### 3.2 Technischer Kontext
+
+| Nachbar | Richtung | Daten / Kanal | Stand |
+|---|---|---|---|
+| Dateisystem: eigene Veranstaltungsdatei | lesen/schreiben | JSON, `kFormatVersion = 3` (seit 2026-12-21; liest 1–3), über temporäre Datei | [gebaut] |
+| Browser der Wertungsrichter-Geräte (Digis) | beidseitig | HTTP `/digi`, `/api/digi/v1/…`, Port P (ab 8090, sonst 8092, 8094 …, bis 20 Versuche; WebSocket P+1) | [teilweise]: nur mit headless Chrome geprüft, echte Geräte nicht |
+| Browser Tablets/Monitore | Server → Browser | HTTP `/tablet`, `/monitor`, `/api/veranstaltung`, `/api/turnier/<id>/ergebnis`; WebSocket P+1 (`geaendert`) | [teilweise] |
+| Browser des Turnierrechners (Verwaltung) | beidseitig, nur Loopback | `/verwaltung/digis`, `/api/digi/v1/verwaltung/…` | [gebaut] |
+| Drucker / PDF | System → Drucker | `QPrinter`/`QPdfWriter` über Vorschau | [gebaut] (CUPS unter Linux nicht geprüft) |
+| DTV-ESV-Portal | System → ESV | JSON-Ergebnisdatei (1.6.2 / 2.0.0-wip) | [teilweise]: nur Datei. Versand nur als abstrakte Schnittstelle `Ergebnisversand` ohne Implementierung |
+| WDSF-API | – | REST (XML/JSON), nur Doku gelesen | [geplant]: kein Code |
+| Webserver des Vereins (Ergebnis-Upload) | System → Server | statische HTML- und Textdateien per SFTP (Hostschlüssel angeheftet) oder FTPES (TLS mit Zertifikatsprüfung), von Hand oder automatisch nach jeder Runde; Abgleich über `.tanzturnier-hochgeladen` im lokalen Ordner | [gebaut 2026-12-21]: SFTP gegen lokalen sshd geprüft, FTPES nur über die Attrappe; einziger Netzverkehr nach außen |
+| Andere Arbeitsplätze im Hallennetz | beidseitig | Mehrplatzbetrieb | [geplant] |
+| Android-App für Digis | beidseitig | dieselbe Digi-API v1 | [geplant] |
+| Funk-Wertungsgeräte, Beamer/Saalanzeigen | – | LAN-Protokolle unbekannt | [offen] |
+
+---
+
+## 4 Lösungsstrategie
+
+| Ziel | Ansatz |
+|---|---|
+| Plattformunabhängig, offline, alles aus einer Hand | Native Desktop-Anwendung mit Qt 6 / C++20. Druck, PDF, HTTP, WebSocket und Paketierung kommen aus Qt. |
+| Regelkonformität prüfbar | Fachlogik im reinen C++-Kern (`src/kern`) ohne Oberfläche und ohne Dateien. Tests gegen öffentliche Beispiele. Nachrechnen von Altturnieren. |
+| Regelwerk änderbar | Regelvarianten als Daten je Fassung (`regelwerk/dtv-tso-2026.json`, `dtv-tso-2027.json`, `dtv-aufstieg.json`); Fassung je Veranstaltung (ADR-11). Offene Regelfragen als benannte Schalter an einer Stelle (`src/kern/annahmen.h`). |
+| Datensicherheit | Eine Datei je Veranstaltung. Atomares Speichern über temporäre Datei. Entprelltes automatisches Speichern nach jeder Änderung. |
+| Bedienung unter Zeitdruck | Geführter Ablauf im Kern (`kern/ablauf.h`): Sperrgründe für „Weiter", Hinweise, Übergänge. Die Oberfläche zeigt nur an. |
+| Digitale Wertung ohne App-Installation | Eingebetteter Webserver. Wertungsrichter öffnen eine Web-App im Browser per QR-Code. |
+| Schichtung | Abhängigkeiten zeigen nur nach innen: `kern` ← `daten`/`import`/`druck`/`esv`/`htmlexport` ← `server` ← `app`. |
+| Austausch mit Verband | Exporte als Datei (ESV, HTML). Netzversand erst nach Klärung von Zugang und Zertifizierung. |
+
+---
+
+## 5 Bausteinsicht
+
+### 5.1 Ebene 1: Module
+
+Aus den `CMakeLists.txt` der Module (Abhängigkeiten über `target_link_libraries`):
+
+```mermaid
+flowchart BT
+    kern["kern<br/>reines C++"]
+    daten["daten<br/>Qt Core"]
+    importm["import<br/>Qt Core"]
+    druck["druck<br/>Qt Gui, PrintSupport"]
+    esv["esv<br/>Qt Core"]
+    html["htmlexport<br/>Qt Core"]
+    upload["upload<br/>Qt Core, libcurl/libssh2 (optional)"]
+    server["server<br/>Qt Network, HttpServer, WebSockets"]
+    app["app: tanzturnier<br/>Qt Widgets, PrintSupport"]
+
+    daten --> kern
+    importm --> kern
+    druck --> kern
+    esv --> kern
+    html --> kern
+    upload --> html
+    server --> kern
+    server --> daten
+    app --> kern
+    app --> daten
+    app --> importm
+    app --> druck
+    app --> esv
+    app --> html
+    app --> upload
+    app --> server
+    netz["netz<br/>Qt Network, WebSockets<br/>Mehrplatz; Stufe 2a angebunden:<br/>Finden, Verbinden, Arbeitsplatz nur Ansicht"]
+```
+
+| Modul | Ordner | Verantwortung | Wichtige Header | Stand |
+|---|---|---|---|---|
+| kern | `src/kern` | Datenmodell, Regelwerk, Skating, Kreuzrunden/Schnitt, Rundenablauf, Sonderfälle, Gesamtergebnis, geführter Ablauf, Check-in-Logik, Auslosung, Aufstieg (abgeschaltet), Annahmen, Layout-Modell für Urkunden/Startnummern | `modell.h`, `skating.h`, `auswertung.h`, `rundenablauf.h`, `qualifikation.h`, `ablauf.h`, `annahmen.h`, `layout.h` | [gebaut] |
+| daten | `src/daten` | Speichern/Laden des eigenen JSON-Formats, Regelwerk- und Aufstiegstabelle laden, Layouts und Layout-Vorlagen (`layoutdatei.*`) | `speicher.h`, `layoutdatei.h` | [gebaut] |
+| druck | `src/druck` | Listenkatalog, Dokument als reine Daten, Zeichnen auf Drucker/PDF; Sprache der Ausdrucke (Begriffstabelle `uebersetzung.cpp`); Moderationslisten (Siegerehrung, Vorstellung, Medaillenspiegel, `moderationslisten.cpp`); Startgeld-Quittung und -Abrechnung (`startgeldlisten.cpp`); Urkunden/Startnummern nach Designer-Layout mit Platzhaltern (`layout.cpp`, `urkunden.cpp`) | `druck.h` | [gebaut] |
+| esv | `src/esv` | ESV-Ergebnisdatei und Ausfallmeldung, Prüfsumme (1.6.2), Begriffszuordnung, abstrakter Versand | `esv.h`, `zuordnung.h`, `versand.h` | [teilweise]: Versand nicht implementiert |
+| htmlexport | `src/html` | Statische Ergebnisseiten ohne Skripte, inkrementell (Hash je Turnier); Textfassung (.txt) aus denselben Seiten; eigene Vorlage (CSS, Kopf/Fuß, Platzhalter); Plan (`planeHtmlExport`) getrennt vom Schreiben (`ExportZiel`: `LokalerOrdner`, `ServerZiel` in `upload`) | `htmlexport.h` | [gebaut] |
+| upload | `src/upload` | Hochladen nach dem Export: `ServerZiel` (Abgleich lokaler Ordner ↔ Server), Schnittstelle `UploadTransport` (libcurl: `CurlTransport`, nur mit `TANZTURNIER_MIT_UPLOAD`), Hostschlüssel (TOFU), Kennwortspeicher des Systems (`Geheimspeicher`) | `upload.h`, `zugangsdaten.h`, `curltransport.h` | [gebaut 2026-12-21] (FTPES ungeprüft gegen echten Server) |
+| server | `src/server` | Eingebetteter HTTP-/WebSocket-Server, Digi-Dienst, eigener QR-Erzeuger, Web-Oberflächen (`web/`), Bildschirmfolge des Saalmonitors (`monitorfolge`, `docs/saalmonitor.md`), Tablet der Turnierleitung mit Kopplung (`leitungszugang`, `leitungsdaten`, `docs/tablet-turnierleitung.md`) | `webserver.h`, `digidienst.h`, `qr/qrcode.h`, `monitorfolge.h`, `leitungszugang.h`, `leitungsdaten.h` | [teilweise] |
+| netz | `src/netz` | Mehrplatzbetrieb: UDP-Ankündigung, Rollenautomat, Verbindung Arbeitsplatz ↔ Hauptrechner, Änderungsprotokoll, Turniersperren. Unabhängig von `kern`/`daten` (Nutzlast undurchsichtig). Konzept: `docs/architektur/mehrplatz.md` | `knoten.h`, `rollenautomat.h`, `aenderungsprotokoll.h`, `sperrverwaltung.h`, `verbindung.h`, `identitaet.h` (TLS über OpenSSL) | [teilweise]: gebaut und getestet (`tst_netzlogik`, `tst_netzverbindung`, `tst_netzudp`), seit Stufe 2a (2026-12-20) über `app/netzbetrieb.*` angebunden (Finden, Koppeln, Stand verteilen; Arbeitsplatz nur Ansicht) |
+| app | `src/app` | Qt-Widgets-Oberfläche: Hauptfenster, Turnierfenster mit Ablauf, Check-in, Digi-Seite, Druckdialog/Vorschau, Exportdialoge, Selbsttest | `hauptfenster.h`, `turnierfenster.h`, `ablaufseite.h`, `digiseite.h` | [gebaut] (Bedienprüfung am echten Bildschirm teilweise offen) |
+| Regelwerk-Daten | `regelwerk/` | `dtv-tso-2026.json`, `dtv-tso-2027.json` (je Fassung), `dtv-aufstieg.json` (Fassung 2026); als Qt-Ressource in die App eingebunden | – | [teilweise]: gegen TSO 2027 zu ergänzen |
+
+Hinweis: Die Schichtentabelle im `README.md` nennt `druck`, `esv` und `htmlexport` noch nicht.
+
+### 5.2 Ebene 2: kern
+
+```mermaid
+flowchart TB
+    modell["modell.h<br/>Veranstaltung, Turnier, Runde, Meldung, IDs"]
+    stamm["stammdaten.h<br/>effektive Listen, Zuteilungen"]
+    regel["regelwerk.h<br/>Wettbewerbsarten, Formen"]
+    ann["annahmen.h<br/>Nutzerentscheidungen F1–F11"]
+    skating["skating.h<br/>Majorität, Regeln 5–11"]
+    vorrunde["vorrunde.h<br/>Kreuze zählen"]
+    sonder["sonderfaelle.h<br/>Ausfall, Lift, Disqualifikation"]
+    auswert["auswertung.h<br/>Runde auswerten"]
+    rablauf["rundenablauf.h<br/>Kreuzvorgabe, Rundenzahl"]
+    quali["qualifikation.h<br/>Schnittanalyse"]
+    gesamt["gesamtergebnis.h<br/>Platz im Turnier"]
+    auslos["auslosung.h<br/>Gruppen losen"]
+    ablauf["ablauf.h<br/>geführter Ablauf"]
+    abschl["abschluss.h<br/>Abschlussprüfung"]
+    checkin["checkin.h<br/>Suche, Nachmeldung"]
+    aufstieg["aufstieg.h<br/>Aufstiegspunkte, abgeschaltet"]
+    ajs["ajs.h / ajsregeln.h<br/>absolute Wertung (WDSF AJS)"]
+    startgeld["startgeld.h<br/>Soll, Buchungen, Abrechnung"]
+    verfahren["verfahren.h<br/>Rechenbausteine Kennung@Version, Platzierungsabfragen"]
+    ablaufdef["ablaufdefinition.h<br/>Abläufe Schema 2, Bausteinkatalog, Prüfung"]
+    engine["engine.h<br/>Ablaufgraph, nächster Schritt, Starterbezeichnung"]
+    phasenstand["phasenstand.h<br/>Phase/Schnappschuss für Altdateien"]
+    schnapp["schnappschuss.h<br/>Bausteine je Runde"]
+
+    stamm --> modell
+    auswert --> skating
+    auswert --> vorrunde
+    auswert --> sonder
+    auswert --> modell
+    quali --> auswert
+    quali --> rablauf
+    gesamt --> auswert
+    ablauf --> auswert
+    ablauf --> regel
+    ablauf --> modell
+    ablauf --> ann
+    abschl --> modell
+    checkin --> modell
+    auslos --> modell
+    aufstieg --> modell
+    ajs --> modell
+    startgeld --> modell
+    auswert --> ajs
+    gesamt --> ajs
+    auswert --> verfahren
+    verfahren --> ajs
+    ablaufdef --> verfahren
+    engine --> ablaufdef
+    engine --> verfahren
+    ablauf --> engine
+    phasenstand --> engine
+    phasenstand --> schnapp
+    modell --> schnapp
+```
+
+Die Kanten sind vereinfacht (fachliche Nutzung, nicht jedes `#include`).
+
+- `modell.h`: zentrale Listen der Veranstaltung (Starter, Wertungsrichter, Funktionäre, Flächen, Panels) und Turniere. Verweise über stabile Ganzzahl-IDs (ab 1, 0 = keiner). Runden sprechen Teilnehmer über die Startnummer an.
+- Regel-Engine (ADR-21, Entwurf `regel-engine-entwurf.md`, Schritte 0–8 gebaut 2026-12-21):
+  - `verfahren.h`: Katalog der Rechenbausteine (Auswertung) mit Kennung@Version, Hüllen über Kreuzsumme, Skating, Majorität, AJS; Platzierungsabfragen (`istPlatzierungsrunde` …). Einzige Stelle außer `engine.*`, die `Rundenart`/`Wertungsverfahren` vergleicht (Zähler in `tst_verfahren`).
+  - `ablaufdefinition.h`: Datenstrukturen der Abläufe aus Schema 2 (Phasen, Übergänge, Bausteinverweise, Wertungsschemata, Wettbewerbsarten mit `bezeichnungen`), Bausteinkatalog aller Facetten, Prüfung `pruefeAblaufdaten`.
+  - `engine.h`: Ablauf des Turniers (`ablaufDesTurniers`), Graph-Auswertung (`ersterSchritt`, `naechsterSchritt`), Planungs-/Auswahlbausteine, Beispielrechnungen, `Starterbezeichnung` je Wettbewerbsart (Schritt 8).
+  - `schnappschuss.h` / `phasenstand.h`: Bausteinschnappschuss je Runde (Format 3) und seine Ableitung für Altdateien.
+  - `ablaufplan.h` (2026-12-21): Ablaufplan einer Wettbewerbsart als Graph aus den Ablaufdaten (Planung, Phasen, Entscheidungen der Turnierleitung, Ende; Kanten mit lesbarer Bedingung und Feldherkunft; Platzbereiche, Stichrunden, Pflichtschritte als Zusatz), Sperrgründe wie `ablaufDesTurniers`. Deterministisches Ebenenlayout im Kern (längster Pfad, Spurknoten für übersprungene Ebenen, Baryzentrum-Sortierung, Rückkanten auf sich selbst als Markierung „wiederholbar“), Maße in mm – Bildschirm, Druck und PNG zeichnen dieselbe Anordnung. Texte über eine Übersetzungsfunktion und die `Starterbezeichnung`. Test `tst_ablaufplan`.
+  - Entscheidungen der Turnierleitung mit Optionen (Schema 2): `offeneEntscheidung` / `legeNaechsteRundeNachEntscheidungAn` in `ablauf.h`, Dialog `app/entscheidungsdialog.*`.
+- `equality.h` (2026-12-21, Paket 1): Equality-Paare (TSO 2027 Anhang 8, Pilot DVET). Kennzeichen `Starter::zulassung` (`Startzulassung::DvetEquality`, additiv als `"zulassung": "dvet-equality"`), Zulassungsprüfung je Turnier aus `regeln.equality` (Zeitraum, Turnierform, Serie, ausgeschlossene Formen, Startgruppe, „ab Hgr II auch die nächstjüngere“, Mindestalter als Hinweis) mit Fundstelle; nur Hinweise (Melden, Check-in, Prüfschritt, Hinweisliste vor dem Start), keine Sperre. `startnummernOhneAufstieg` nimmt Equality-Paare aus Aufstieg durch Beschluss, Pflichtaufstieg, ESV-`aufstieg` und `aufstiegImTurnier` heraus. Fehlt der Regelblock: „nicht prüfbar“, Aufstieg trotzdem gesperrt. Wiederverwendbar für weitere Zulassungsarten (Doppelstart, JMD): `zulassungshinweise(v, t, s, nr)`. Test `tst_equality`.
+- `doppelstart.h` (2026-12-21, Paket 1): Doppelstart nach TSO 2027 F I 5.3 / Anhang 6. Eigene Einstufung aus `Starter::startbuch` zur Turnierart, Startmatrix, ausgeschlossene Klassen (E), Klassenausnahmen F I 7.1.12, strittige Zellen (Sen I → Hgr) und Meisterschaftsformen für C 12.4.1 als Daten in `regeln.doppelstart`. `pruefeDoppelstart` liefert einen Befund (zulässig, unzulässig, nicht prüfbar, Einstufung unbekannt), nur als Hinweis: Starterformular, Check-in (Zeile und Hinweis), Hinweisliste vor dem Start; Kennzeichen „(Doppelstart)“ nur in der Oberfläche. Schreibweisen der Startgruppen über `startgruppeImRegelwerk`. Der ESV-Export (Level 2) übernimmt die Ist-Einstufung laut Startbuch. Test `tst_doppelstart`.
+- `kombiniert.h` (2026-12-21, Paket 1): kombiniertes Turnier nach TSO 2027 F I 6.1/6.2, 7.1.10. Modell: zwei verknüpfte Turniere; das führende trägt `Turnier::kombination` (Partner, Genehmigung), die Meldungen des Partners stehen mit `Meldung::ursprungTurnierId` im führenden; die Gegenrichtung wird abgeleitet (`fuehrendesTurnier`), so bleibt jedes Turnier im Netzabgleich für sich vollständig. `pruefeKombination` (zulässig / mit Ausnahme / unzulässig / nicht prüfbar, aus `regeln.kombiniert`), `kombiniere`/`loeseKombination` (nur ohne Runden), `kombinationshindernis` (Genehmigung, F I 6.2.7) als Startsperre, `teilergebnisse` (eine Liste laut Gesamtergebnis, die andere neu durchnummeriert), `kombinationsvermerk` für Turnierbericht und ESV. Oberfläche: Kasten „Kombiniertes Turnier“ im Schritt „Prüfung“, Teilergebnisse im Endrundenergebnis; Druck/HTML: Teillisten an der Ergebnisliste; ESV: ein Upload je Ursprungsturnier mit `kombiniertMit`, `platzTurnier`. Test `tst_kombiniert`.
+- `startgeld.h` (2026-12-20): Soll je Meldung, Buchen/Zurücknehmen, `berechneStartgeld` (Abrechnung je Starter, je Turnier, gesamt), Betragstext und -eingabe. Siehe 8.11.
+- Wertungen: `Runde::wertungen[tanz][starter][wertungsrichter]`. Kreuzrunde 1/0, Endrunde Platz 1…n.
+- Ausfälle, Lifts, Schrittvermerke werden getrennt von den Wertungen gespeichert und erst bei der Auswertung angewandt. Eine Korrektur bleibt so umkehrbar.
+- `Turnierablauf` hält Zustand, Schritt, Runde, Beginn/Ende und `Vermerk`e (Zeitpunkt, Art, Text) für den Turnierbericht.
+
+### 5.3 Ebene 2: app
+
+```mermaid
+flowchart TB
+    main["main.cpp<br/>Start, --selbsttest"]
+    hf["Hauptfenster<br/>Veranstaltung, Speichern, Server, Menüs"]
+    ausw["Auswahl / Ordner<br/>Veranstaltung wählen"]
+    seiten["Seiten, Stammseiten, Einstellungsseiten<br/>freie Bearbeitung"]
+    tf["Turnierfenster"]
+    abl["Ablaufseite<br/>geführter Ablauf"]
+    runden["Runden<br/>Wertungseingabe"]
+    digi["Digiseite<br/>Freigabe, Live-Ansicht"]
+    ci["Check-in-Fenster"]
+    dd["Druckdialog, Druckoptionen"]
+    vs["Vorschau"]
+    ex["Exportdialoge<br/>HTML, ESV"]
+    demo["demo.cpp<br/>Selbsttest-Szenarien"]
+
+    main --> hf
+    main --> demo
+    hf --> ausw
+    hf --> seiten
+    hf --> tf
+    hf --> ci
+    hf --> dd
+    hf --> ex
+    tf --> abl
+    tf --> runden
+    tf --> digi
+    dd --> vs
+    ci --> vs
+```
+
+- Das `Hauptfenster` besitzt die `Veranstaltung` (eine Kopie im Speicher) und den `Webserver`.
+- Änderungen laufen über drei entprellte Takte: an den Server (300 ms), automatisches Speichern (`kSpeicherVerzoegerung` = 1000 ms), Abgleich Turnierfenster ↔ Hauptfenster (250 ms).
+- Startgeld (2026-12-20): `startgeld.*` (Bereich im Paar-Dialog, Übersicht, Gebühren je Meldung), Reiter „Startgeld“ in der Turnierseite, Buchungsweg `Hauptfenster::bucheStartgeld`. Am Arbeitsplatz öffnet der Check-in zur Anzeige und zum Kassieren (8.11).
+- Das Turnierfenster zeigt den geführten Ablauf. Die Logik dazu steckt im Kern (`kern/ablauf.h`). Rückfragen und Uhrzeit gibt die Oberfläche als Parameter herein.
+- Mehrplatz Stufe 2a (2026-12-20): `netzbetrieb.*` (eigene Bibliothek ohne Widgets, getestet in `tst_netzbetrieb`) koppelt `kern`/`daten` mit `netz`; `netzdialoge.*` (`NetzAnbindung`) bringt Menü „Netzwerk“, Ampel in der Statusleiste, Bereitstellen-, Such- und Statusdialog. Das `Hauptfenster` meldet jede Änderung über das Signal `standGeaendert` und kennt den Modus „nur Ansicht“ (Arbeitsplatz: Eingaben im Arbeitsbereich gesperrt, Turnierfenster und Speichern aus, nichts wird gespeichert; Check-in seit 2026-12-20 nur zur Anzeige und zum Kassieren des Startgelds, 8.11). `src/netz` bleibt frei von `kern`/`daten`. Seit 2026-12-21 gehört `pruefliste.*` (Prüfliste der nicht übertragenen Eingaben: lesen, vergleichen, anwenden, ablegen) zur Bibliothek `netzbetrieb`; der Dialog dazu steht in `prueflistedialog.cpp`.
+- Urkunden- und Startnummerndesigner (2026-12-20): `designer.*` (`LayoutDesigner`, QGraphicsView/-Scene in mm, je Objekt ein Item, das sich über `zeichneFreiesFeld` genau wie im Druck zeichnet; Rückgängig über `QUndoStack` mit Zustandsschnappschüssen der Layouts; Raster 5 mm mit Einrasten). Einstieg über „Designer …“ in den Dialogen „Urkunden drucken“/„Startnummern drucken“ (`LayoutWahl` in `druckoptionen.*`); der Dialog schreibt Layouts und Wahl über `uebernimm` in die Veranstaltung, die im Designer übernommenen Profile auch nach Abbrechen des Druckdialogs. Testdruck nur über `zeigeVorschau`. Selbsttest-Schritt `designerselbsttest.cpp`.
+- Ablaufplan (2026-12-21): `ablaufplanansicht.*` (`AblaufplanAnsicht`, QGraphicsView mit einem Element, das über `zeichneAblaufplan` aus `src/druck/ablaufplan.cpp` zeichnet; Zoom +/−/Einpassen, Strg+Mausrad; Sperrgründe über dem Plan; „Drucken …“ nur über `zeigeVorschau` in der Drucksprache). Einstiege: Knopf „Ablaufplan …“ in der Zeile „Regelwerk“ der Veranstaltungsseite (Fassung, Wettbewerbsart und Ablauf wählbar) und in der Spalte „Unterlagen“ der Ablaufseite (Ablauf des Turniers). Druckseitig `ablaufplanDokument(…)` mit `Abschnitt::ablaufplan` (Zeichnung auf Breite/Restseite eingepasst), Übergangstabelle und Zusatzangaben; bewusst nicht im Listenkatalog, damit Vergleichslauf und Turnierbericht unverändert bleiben.
+- Videoausgabe (2026-12-20): `videoausgabe.h` mit drei Schichten – `videoszene.cpp` (Modell + Auswahl → Texte, Sperre gegen vorzeitige Veröffentlichung), `videozeichnen.cpp` (QPainter, 1080er-Raster, `--video-beispiele`), `videofenster.cpp` (`VideoSteuerung`, `VideoAusgabe` als Fenster oder Vollbild auf einem Bildschirm). Rein lesend, deshalb auch am Arbeitsplatz „nur Ansicht“; Bedienung in `docs/videoausgabe.md`.
+
+---
+
+## 6 Laufzeitsicht
+
+### 6.1 Turnier im geführten Ablauf (Prüfung bis Abschluss) [gebaut]
+
+```mermaid
+sequenceDiagram
+    actor TL as Turnierleitung / Büro
+    participant UI as Ablaufseite (app)
+    participant AB as kern/ablauf
+    participant M as Veranstaltung (Modell)
+    participant SP as daten/speicher
+
+    TL->>UI: Turnier öffnen
+    UI->>AB: weiterGesperrt(v, t, kontext)
+    AB-->>UI: Grund oder leer
+    TL->>UI: Weiter (Prüfung bestanden)
+    UI->>AB: beginneTurnier(t, jetzt)
+    AB->>M: Zustand läuft, Schritt Check-in
+    TL->>UI: Anwesenheit erfassen, Weiter
+    UI->>AB: legeErsteRundeAn(t, nurAnwesende)
+    AB->>M: Vorrunde (über 6 Paare) oder Endrunde
+    loop je Runde
+        TL->>UI: Auslosung, Wertungen erfassen
+        UI->>AB: weiterGesperrt (alle Zettel erfasst?)
+        TL->>UI: Schnitt wählen, ggf. Begründung
+        UI->>AB: legeNaechsteRundeAn(t, ri, anzahl, art)
+        AB->>M: Folgerunde, Vermerk
+    end
+    TL->>UI: Endrunde auswerten, Abschlusscheckliste
+    UI->>AB: schliesseTurnierAb(t, jetzt)
+    AB->>M: Zustand abgeschlossen
+    UI->>SP: speichere (entprellt, automatisch)
+```
+
+- „Zurück/Korrektur" ist reine Navigation. Gespeicherte Runden werden nur ersetzt, wenn sich ein anderes Starterfeld ergibt (Rückfrage). Die Rückfrage (Zahl der erfassten Wertungen, vorher Sicherung, Vorgabe „Nein“) ist eine gemeinsame Funktion für Ablauf und Reiter „Runden“ (`bestaetigeRundenErsetzen` in `src/app/seiten.h`).
+- Tastatur in der Zettelerfassung: `ZettelTabelle` meldet Strg+Eingabe, Bild ab/auf und Eingabe am letzten Feld als Signale; die Seite vermerkt den Zettel über denselben Haken wie per Maus. „Weiter“ hat das Kürzel Strg+→ (`QShortcut`, löst den Knopf aus, damit Sperren gelten).
+- Durch den Oberflächen-Selbsttest mit zwei Szenarien geprüft: 7 Paare VR→ER und 14 Paare mit zwei Gruppen, Gleichstand am Schnitt, Aufgabe in der Endrunde.
+
+### 6.2 Wertung einer Kreuzrunde mit Schnitt [gebaut]
+
+```mermaid
+sequenceDiagram
+    actor B as Büro
+    participant R as Runden-Seite (app)
+    participant AW as kern/auswertung
+    participant Q as kern/qualifikation
+    participant RA as kern/rundenablauf
+    participant AB as kern/ablauf
+
+    B->>R: Einzelkreuze je Wertungsrichter eingeben
+    R->>R: setzeZettelErfasst je WR
+    Note over R: falsche Kreuzzahl: nur Warnung (F11)
+    R->>AW: Runde auswerten (Ausfälle angewandt)
+    AW-->>R: Kreuzsummen, Reihenfolge
+    R->>Q: Schnittanalyse
+    Q->>RA: Kreuzvorgabe, mögliche Schnitte
+    Q-->>R: Vorschläge mit Fundstelle
+    B->>R: Paarzahl wählen, Begründung bei Abweichung
+    R->>AB: legeNaechsteRundeAn
+    AB-->>R: Folgerunde, Vermerk Schnitt
+```
+
+### 6.3 Digitale Wertung: Freigabe → Entwurf → Absenden → Übernahme [teilweise]
+
+```mermaid
+sequenceDiagram
+    actor TB as Turnierbüro
+    participant DS as Digiseite (app)
+    participant HF as Hauptfenster
+    participant D as DigiDienst (server)
+    participant G as Digi im Browser
+    actor WR as Wertungsrichter
+
+    TB->>DS: Runde freigeben
+    DS->>D: gibFrei(turnierId, runde)
+    D-->>DS: Freigabe-ID mit Fingerabdruck
+    WR->>G: QR scannen, PIN oder Token
+    G->>D: POST /api/digi/v1/anmelden
+    D-->>G: Sitzung
+    loop alle 3 s
+        G->>D: GET auftrag
+        D-->>G: freigegebene Runden
+    end
+    WR->>G: Kreuze / Plätze setzen
+    G->>G: localStorage je WR und Freigabe
+    G->>D: PUT runde/ID/entwurf (Revision)
+    D-->>G: am Rechner gesichert
+    D-->>DS: entwurfGeaendert (Live-Ansicht)
+    WR->>G: Absenden
+    G->>D: POST runde/ID/absenden
+    alt Kreuzzahl weicht ab
+        D-->>G: 409 warnung
+        G->>D: erneut mit bestaetigt
+    end
+    D-->>G: abgesendet, Bogen gesperrt
+    D-->>HF: bogenAbgesendet
+    HF->>HF: prüfen, trageBogenEin, speichern
+```
+
+- Ändert sich die Runde nach der Freigabe (Startnummern, Tänze, Wertungsrichter), gilt die Freigabe als geändert. Geräte können dann nicht mehr absenden.
+- Korrektur: Das Büro gibt den Bogen zurück (`entsperreBogen`). Die Spalte wird aus der Wertung entfernt, bis neu abgesendet wird.
+- Seit 2026-12-19: PINs, Sitzungen, Freigaben und Entwürfe liegen zusätzlich in `<name>.digi`, jedes Ereignis im Protokoll `<name>.digiprotokoll` (8.3, 8.7, ADR-15). Nach einem Neustart setzt der Dienst mit gleichen Freigabe-IDs fort; Geräte mit neuerem lokalem Entwurf senden ihn über die Revision nach. Entsperren verlangt eine Begründung. Die Oberfläche meldet jede Übernahme ins Modell zurück (`meldeUebernahme`).
+- **Grenze:** Ohne gespeicherte Veranstaltungsdatei bleibt der Digi-Zustand im Speicher.
+- Geprüft durch `tst_digi`, den Selbsttest (`digiTest`) und `tests/digi-live.mjs` (nicht in CTest). Echte Geräte sind nicht geprüft.
+
+### 6.5 Druck über Vorschau [gebaut]
+
+```mermaid
+sequenceDiagram
+    actor B as Büro / Check-in
+    participant DD as Druckdialog
+    participant DR as druck
+    participant VS as Vorschau
+    participant P as Drucker oder PDF
+
+    B->>DD: Liste wählen (Katalog)
+    DD->>DR: Dokument bauen (reine Daten)
+    DR-->>DD: Dokument oder Dokument::fehler
+    DD->>VS: Vorschau zeigen
+    B->>VS: Drucken bestätigen
+    VS->>DR: drucke(Dokument, QPagedPaintDevice)
+    DR->>P: Seiten mit Kopf und Fuß
+```
+
+- Auslosungen werden beim Druck nie erzeugt. Listen nehmen die gespeicherte `Runde::auslosung`.
+- Es gibt keinen Weg zum Drucker ohne Vorschau (`Annahmen::keinAutodruck`).
+- Sprache (DRK-07): Der Kern liefert keine Sprache. Wo er bisher fertige deutsche Sätze für Ausdrucke baute (Schrittbegrenzung, Stichrundenergebnis), gibt er die Befunde zusätzlich als Daten (`schritthinweise`, `stichrundenBericht`); der Druck setzt sie über seine Begriffstabelle deutsch oder englisch zusammen. Die deutschen Kern-Texte bleiben für Oberfläche und HTML-Export.
+- Ergebnisliste nach Stichrunde um Platz 1 (2026-12-20): Wo eine Stichrunde entschieden hat (`Ergebniszeile::nachStichrunde`), nimmt die Ergebnisliste Platz und Reihenfolge aus `gesamtergebnisImTurnier` (Regelzelle „SR“, Ergebnissatz als Hinweis); alle übrigen Zeilen bleiben die der Skating-Auswertung. Die Wertungstabelle zeigt weiter den Rechenweg der Endrunde. HTML nahm die Plätze schon aus dem Gesamtergebnis und schreibt den Stichrundensatz englisch aus `stichrundenBericht` (deutsch unverändert `stichrundenText`).
+- Moderationslisten (DRK-06) rechnen nichts selbst: Plätze aus `gesamtergebnisImTurnier`, Freigabe „Endergebnis steht fest“ wie die Ergebnisliste, Auswahl der vorzustellenden Paare aus `kern/vorstellung.h` – dieselbe Funktion nutzt die Tablet-Seite der Turnierleitung (`server/leitungsdaten.cpp`).
+
+---
+
+## 7 Verteilungssicht
+
+### 7.1 Heute: Einzelplatz mit eingebettetem Webserver [gebaut / teilweise]
+
+```mermaid
+flowchart LR
+    subgraph Turnierrechner["Turnierrechner (macOS / Linux / Windows)"]
+        APP["tanzturnier<br/>Qt-Widgets-Anwendung"]
+        WS["eingebetteter Webserver<br/>HTTP Port P, WebSocket P+1"]
+        DATEI[("Veranstaltungsdatei JSON")]
+        APP --- WS
+        APP --> DATEI
+    end
+    DRUCKER["Drucker / PDF"]
+    subgraph Hallennetz["eigenes Hallennetz (LAN / WLAN)"]
+        DIGI["Digis: Handys/Tablets der WR<br/>Browser /digi"]
+        MON["Monitore / Tablets<br/>Browser /monitor, /tablet"]
+    end
+    APP --> DRUCKER
+    WS <-->|"HTTP, unverschlüsselt"| DIGI
+    WS -->|"HTTP + WebSocket"| MON
+```
+
+- Ein Rechner hält die Veranstaltung. Der Webserver hält eine Kopie davon und bekommt Änderungen entprellt.
+- Verwaltungsseiten und PIN-Liste nur über Loopback auf dem Turnierrechner.
+- Pakete (`paket/`, `docs/bauen.md`):
+
+| System | Paket | Stand |
+|---|---|---|
+| macOS (arm64) | `.app` + DMG, ad-hoc signiert, nicht notarisiert | [gebaut], Selbsttest aus gepackter App bestanden |
+| Linux (Debian 13, aarch64) | `.tar.gz` mit Qt, kein AppImage | [gebaut], offscreen im Container geprüft. Echtes X11/Wayland und CUPS nicht geprüft |
+| Windows (MSVC/MinGW) | ZIP über `paket/windows/bauen.ps1` | [geplant]: vorbereitet, nie gebaut |
+| CI | `.github/workflows/build.yml` (macOS, Ubuntu, Windows) | [geplant]: nie ausgeführt |
+
+### 7.2 Mehrplatzbetrieb [teilweise: Stufe 2a gebaut – Finden und Verbinden, Arbeitsplatz nur Ansicht; Sperrbereiche 2026-12-21]
+
+> **Detailkonzept: [`docs/architektur/mehrplatz.md`](mehrplatz.md)**. Dort stehen Rollenautomat, Ankündigungsformat, Kopplung, Ampel-Schwellen, Änderungsmodell, Sperren, Fehlerfälle, Sicherheit, Modelländerungen und Stufenplan. Bestätigte Vorgaben und Entwurf sind dort getrennt gekennzeichnet.
+>
+> Stand 2026-12-19, Stufe 1:
+>
+> - Das Modul `src/netz` ist gebaut und getestet: Ankündigung über UDP Multicast und Broadcast, Rollenautomat mit Ernennung von Hand und Amtszeit, WebSocket-Verbindung mit Kopplungscode und Herzschlag, Ampel, Änderungsprotokoll mit Nachholen und Abzug, Turniersperren.
+> - Integrationstest: 1 Hauptrechner + 3 Arbeitsplätze auf localhost, zwei Veranstaltungen im selben Netz.
+> - Seit Entscheidung E3 (2026-12-19) verschlüsselt: `wss://` mit selbst erzeugtem Zertifikat je Rechner (OpenSSL) und angeheftetem Fingerabdruck. Die Ankündigungen tragen einen HMAC aus dem Kopplungscode.
+> - **Nicht** gebaut: die Anbindung an `src/app`, die Veranstaltungskennung im Modell, das Protokoll in der Datei.
+> - Die Umsetzung in der Oberfläche (Stufe 2) folgt nach dem Einzelplatz-Ziel „kleines Turnier".
+>
+> Stand 2026-12-20, **Stufe 2a gebaut** (Nutzerauftrag „Ja, anbinden“): Veranstaltungskennung im Modell und in der Datei; Rechneridentität, angeheftete Fingerabdrücke und Kopplungscodes im AppData-Ordner; Gespeicherte Veranstaltungen werden von selbst bereitgestellt (seit dem Nachtrag 2026-12-20 ohne Kopplungscode, Code als Option; Fenster mit Adresse, QR-Code, Fingerabdruck), Arbeitsplatz sucht live, verbindet per Doppelklick (Fingerabdruck still angeheftet) und zeigt die Veranstaltung **nur lesend**. Verteilt wird nach jeder Änderung der vollständige Stand (gepackt), das Protokoll wird verdichtet. Ampel und Netzwerkstatus an beiden Rollen. **Stufe 2b offen:** Bearbeiten vom Arbeitsplatz (seit 2026-12-21 mit Sperre gebaut für Stammdaten, Flächen, Turnierliste, Turnierseite und Startliste; Runden/Ergebnis und Turnierfenster am Arbeitsplatz weiter offen), Offline-Weiterwerten, Hauptrechnerwechsel und Konfliktauflösung in der Oberfläche. Handprüfung Mac ↔ Windows: `docs/mehrplatz-erprobung.md`.
+>
+> Stand 2026-12-21, **Sperrbereiche** (Nutzervorgabe, V8 geändert): Die Sperrverwaltung führt Text-Schlüssel `veranstaltung`, `flaechen`, `turniere`, `turnier:<id>` (altes JSON mit `turnier`-Zahl wird gelesen). Seiten mit Sperrbereich fordern bei der ersten Eingabe an (auch der Hauptrechner, lokal und sofort) und geben beim Verlassen der Seite, beim Wechsel/Schließen der Veranstaltung und beim Trennen frei; über der Seite steht „Wird gerade an Rechner „X" bearbeitet – nur Ansicht". Ein Arbeitsplatz mit Sperre sendet nur den Ausschnitt (`kopf:<x>`) mit erwartetem Bereichsstand; der Hauptrechner prüft die Sperre, wendet nur diese Felder an, speichert und verteilt. Zahlungen, WR-Anwesenheit, Starter und Check-in bleiben unberührt. Löschen eines fremd gehaltenen Turniers wird abgelehnt. Starter, Wertungsrichter, Offizielle, Panels und Check-in bleiben ohne Sperre (Annahme). Turnierseite und Startliste sind am Arbeitsplatz mit `turnier:<id>` bearbeitbar (Turnier-Auftrag); Starterdaten aus der Startliste (Namen, neuer Starter, einheitliche Nummern) sind dort bewusst gesperrt. Details `mehrplatz.md` 6 und 7.1.
+>
+> Stand 2026-12-21, **Prüfliste der nicht übertragenen Eingaben**: Was der Arbeitsplatz unter `nicht-uebertragen/` sichert (abgelehnter Auftrag, Sperre verloren, Verbindung beendet), zeigt der Netzwerkstatus unter „Nicht übertragene Eingaben …“: je Eintrag Bereich, Zeit, Rechner (seit heute in der Datei, alte Dateien ohne), Grund und ein Vergleich mit dem aktuellen Stand. „Übernehmen“ holt die Sperre des Bereichs (eigener Halter `pruefliste`), wendet den gesicherten Ausschnitt nach Rückfrage auf den Arbeitsstand an und schickt ihn als normalen Auftrag `kopf:<x>` bzw. `turnier:<id>`; die Datei wird erst nach Bestätigung des Hauptrechners mit Vermerk nach `uebernommen/` verschoben, bei erneuter Ablehnung bleibt sie offen (keine zweite Datei gleichen Inhalts). „Verwerfen“ verschiebt nach `verworfen/`. Nichts wird gelöscht oder überschrieben. Logik ohne Oberfläche in `app/pruefliste.*` (Bibliothek `netzbetrieb`), Dialog `app/prueflistedialog.cpp`. Details `mehrplatz.md` 7.2.
+
+Vorgaben des Nutzers (2026-12-19):
+
+- **Mehrere Veranstaltungen im selben Netz**, je Veranstaltung ein Hauptrechner. Alles hängt an einer stabilen Veranstaltungskennung. Ein Rechner nimmt nur an **einer** Veranstaltung teil.
+
+- Bis zu 30 Rechner bei Großveranstaltungen, eigenes Netz vor Ort (Kabel und WLAN).
+- **Hauptrechner wird von Hand bestimmt.** Keine automatische Übernahme. Fällt er weg, bestimmt und bestätigt die Turnierleitung einen neuen.
+- Jeder Rechner hält eine laufend aktuelle Kopie und kann Hauptrechner werden. Arbeitsplätze folgen einem neuen Hauptrechner von selbst.
+- **Ankündigung im Netz**: Arbeitsplätze finden den Hauptrechner über ein eigenes UDP-Format (Multicast und Broadcast, alle 2 s, kein mDNS). Ausweg: Adresse oder QR-Code von Hand (Entwurf, gebaut in `src/netz`).
+- **Sternverbindung**: alle Arbeitsplätze zum Hauptrechner. Kein Netzlaufwerk, kein Datenbankserver (Entwurf, vom Nutzer nicht ausdrücklich bestätigt).
+- **Verbindungsanzeige** an jedem Rechner: grün (verbunden), gelb (holt Stand nach), rot (keine Verbindung).
+- **Erkennung mehrerer Hauptrechner**: Konflikt sichtbar machen, nicht still weiterarbeiten.
+- **Exklusives Öffnen eines Turniers**: Ist das Turnierfenster an einem Rechner offen, kann kein anderer es öffnen. Die Sperre gilt vorerst nur für die Durchführung, nicht für Check-in und Stammdaten. Eine hängende Sperre nach Absturz darf die Turnierleitung von Hand lösen.
+- Bei Netzausfall darf der Rechner mit geöffnetem Turnier weiterwerten und später abgleichen. Check-in ohne Verbindung zeigt nur „warten auf Verbindung".
+- Stammdaten und Check-in je Datensatz versioniert (Entwurf).
+- **Startgeld über das Netz [gebaut 2026-12-20]**: Der Check-in-Arbeitsplatz bucht Zahlungen als Auftrag im Bereich `startgeld:<StarterId>` (ohne Turniersperre, ohne Versionsprüfung, nur Anhängen); der Hauptrechner bucht, speichert sofort und verteilt den Kopf. Ohne Verbindung wird nicht gebucht. Anwesenheit und Nachmeldung gehen vom Arbeitsplatz weiterhin **nicht** über das Netz (Check-in dort nur Anzeige plus Kassieren). Details 8.11.
+
+```mermaid
+flowchart TB
+    HR["Hauptrechner<br/>von Hand bestimmt<br/>hält Veranstaltungsdatei"]
+    A1["Arbeitsplatz Check-in<br/>Kopie, Anzeige grün/gelb/rot"]
+    A2["Arbeitsplatz Turnier A<br/>Turniersperre"]
+    A3["Arbeitsplatz Turnier B<br/>Turniersperre"]
+    DG["Digis"]
+    HR <--> A1
+    HR <--> A2
+    HR <--> A3
+    A2 <--> DG
+```
+
+- Offen: ob die Digis künftig mit dem Hauptrechner oder mit dem Arbeitsplatz des Turniers sprechen. Das Diagramm zeigt den Vorschlag „Arbeitsplatz des Turniers" (`mehrplatz.md` Abschnitt 8, Entscheidung E2).
+- Heutige Vorkehrung: Turnier, Runden und Wertungsrichter werden über stabile IDs angesprochen, nicht über Listenpositionen.
+- Das Modell enthält seit Stufe 2a die Veranstaltungskennung (`Veranstaltung::kennung`, Feld `kennung` in der Datei, additiv), aber noch keine Sperre und keine Versionen. Sperren, Versionen je Bereich und Urheber je Änderung führt vorerst `src/netz`. Die nötigen Modelländerungen stehen in `mehrplatz.md` Abschnitt 11.
+
+---
+
+## 8 Querschnittliche Konzepte
+
+### 8.1 Datenmodell und Dateiformat [gebaut]
+
+- Eine JSON-Datei je Veranstaltung (`nachJson`/`ausJson` in `src/daten/speicher.h`).
+- `kFormatVersion = 2`: zentrale Starter-/Wertungsrichterlisten mit Meldungen je Turnier. Version-1-Dateien werden beim Laden überführt.
+- `kFormatVersion = 3` (2026-12-21, Regel-Engine Schritt 6, ADR-21): je Runde `phase`, `phasentyp` (`sichtung`/`auswahl`/`platzierung`), `plaetze` (`{"ab"}` und/oder `{"anschliessendAn"}`), `feldAus` (`{"runde", "liste": "gewaehlte"|"uebrige"}`) und `schnappschuss` (`{"ablauf", "wertung", "abgeleitet", "bausteine": [{"facette", "baustein", "parameter"}]}`, Muster `AjsRunde::regeln`, `src/kern/schnappschuss.h`). Geschrieben wird nur, was gesetzt ist; fehlt = wie bisher abgeleitet. Eigene Version statt additiv, weil ein älterer Stand die Felder still überginge (parallele Platzierungsphasen falsch). Altdateien (1/2): `phase`/`phasentyp` aus der heutigen Ableitung, Schnappschuss aus dem Regelwerk des Turniers (`abgeleitet`), `plaetze`/`feldAus` leer; die offene letzte Runde (keine Platzierungsrunde) bleibt ganz leer (`src/kern/phasenstand.*`). Strenges Laden mit Feldpfad: Format > 3 („neuerer Programmstand“), unbekannter Phasentyp, unbekannte `feldAus.liste`, `feldAus.runde` nicht früher, Baustein im Schnappschuss unbekannt, nicht umgesetzt oder falsche Facette. Im Netz Protokollversion 3 (`src/netz/protokoll.h`, `docs/architektur/mehrplatz.md`).
+- **Additive Weiterentwicklung**: Neue Felder bekommen eine Vorgabe, die dem alten Verhalten entspricht (im Modell als „additiv" kommentiert, z. B. `Sonderstart`, `Turnierablauf`, `Ablaufzustand::Unbestimmt` für alte Dateien).
+- **Stabile IDs**: Ganzzahl-IDs, eindeutig je Veranstaltung, ab 1. Runden verweisen über Startnummern, Wertungsrichter über die effektive Liste der Runde.
+- Rohdaten bleiben erhalten: Wertungen getrennt von Ausfällen, Lifts und Vermerken. Die Auswertung rechnet immer neu.
+- Startgeld (2026-12-20, additiv ohne neue Formatversion, damit ältere Programmstände im Mehrplatzbetrieb weiter lesen): Turnier `"startgeld": {"gebuehr", "nachmeldezuschlag"}`, Meldung `"startgeld": {"art": "befreit"|"abweichend", "betrag"}`, oben `"zahlungen": [...]`. Beträge als ganze Cent (JSON-Ganzzahl, gelesen mit `toInteger`, 64 Bit). Fehlt ein Feld: Gebühr 0, Vorgabe, nichts bezahlt. Geschrieben wird nur, was vom Leerwert abweicht.
+- Layouts für Urkunden und Startnummern (2026-12-20, additiv ohne neue Formatversion, `src/daten/layoutdatei.*`, Modell `src/kern/layout.h`):
+  - oben `"layouts": [...]` (Kennung, Name, Art `urkunde`/`startnummer`, Format `A4`/`A5`/`eigen` mit `quer` bzw. `breiteMm`/`hoeheMm`, `objekte` in Ebenenfolge, `hintergrund`, `hintergrundDrucken`), `"layoutBilder": [{"kennung": SHA-256, "typ", "daten": Base64}]`, `"layoutWahl": {"urkunde", "startnummer"}`.
+  - Objekt: `art` (`text`/`bild`/`linie`/`rahmen`), `x`, `y`, `b`, `h` in mm; Text mit `text`, `uebersetzbar`, `schrift`, `punkt` (0 = passend), `fett`, `kursiv`, `ausrichtung` (Qt-Bits), `farbe`; Linie/Rahmen mit `farbe`, `strichMm`; Bild mit `bild` (Kennung).
+  - Fehlt alles: keine Layouts, feste Ausgabe wie bisher. Geschrieben wird nur bei vorhandenen Layouts; Bilder nur, wenn ein Layout auf sie verweist. Verweist die Wahl auf ein fehlendes Layout, gilt die feste Ausgabe.
+  - Vorlagendatei (`.json`, Benutzerordner `Dokumente/Tanzturnier/Layouts`): `{"art": "tanzturnier-layout", "format": 1, "layout", "bilder"}`; beim Laden neue Kennung, Bilder nicht doppelt.
+
+### 8.2 Regelwerk als Daten und Annahmen [gebaut / teilweise]
+
+- `regelwerk/dtv-tso-<fassung>.json`: Wettbewerbsarten → Startgruppen, Startklassen, Turnierarten mit Tänzen, Turnierformen mit Wertungsrichterzahl, je TSO-Fassung eine Datei mit Feld `fassung`. Als Qt-Ressourcen eingebunden; das Hauptfenster lädt alle und stellt die der Veranstaltung bereit.
+- `regelwerk/dtv-aufstieg.json`: Aufstiegstabelle. Berechnung ist abgeschaltet (`Veranstaltung::aufstiegBerechnen = false`).
+- `src/kern/annahmen.h`: Nutzerentscheidungen zu Regelfragen, die die TSO nicht eindeutig beantwortet (F1–F11, `keinAutodruck`). Eine Stelle, benannte Schalter, im Turnierbericht genannt.
+- Rechenregeln, die sich zwischen Fassungen unterscheiden, stehen seit ADR-17 in den Regeldateien (Kreuzvorgabetabelle, Sternchen, Pausen, seit 2026-12-19 auch Endrundengröße, 7er-Endrunde, Zwischenrundenhöchstzahl und Pausentext). Der Kern fragt keine Fassungskennung ab (Test `keineFassungsvergleicheImKern`).
+- Sternchenpaare (seit 2026-12-20, RND-07): gleiche Bauweise wie die WDSF-Freilose, aber nach `regeln.sternchen` (Formen, Schwelle, Tabelle 4.2.4.5). Kernfunktionen in `rundenablauf.h` (`sternchenWirksam`, `sternchenInFolgerunde`, `sternchenHinweise`); `legeErsteRundeAn`/`legeNaechsteRundeAn` lassen die Gesetzten aus bzw. fügen sie ein. Kein neues Modellfeld (`Meldung::gesetztFuerRunde` gab es schon), Speicherformat unverändert.
+- Aufstieg durch Beschluss (seit 2026-12-20, TSO 2027 D 5.5.6, F I 7.2.4): Modellfeld `Meldung::beschluss` (`AufstiegDurchBeschluss`: erfasst, Bemerkung, Zeitpunkt), additiv als JSON-Objekt `aufstiegDurchBeschluss` an der Meldung (fehlt = kein Beschluss). Regeln im Kern `kern/beschluss.*` (Zulässigkeit nach Turnierform/Klasse/Ergebnis, Setzen/Rücknahme mit Vermerk, Sperre nach Abschluss bzw. Rückfrage nach gespeicherter ESV-Datei), genutzt von Ablauf-Maske, ESV (`aufstieg` = 2), Druck und HTML. Ob die Regel gilt, steht in der Regeldatei (optionale Fundstellen-Schlüssel `aufstiegDurchBeschluss` für Paare, `aufstiegDurchBeschlussSolo` für Solo/Synchro Duo, beide in TSO 2026 und 2027; `beschlussErsatzbestaetigung[Solo]` nur 2027 für die Hinweise auf LTV-Ersatzbestätigung). Keine Fassungsvergleiche im Kern.
+
+### 8.2b Stichrunden [gebaut 2026-12-19]
+
+- Eigene Rundenart außerhalb von `Turnier::runden` (`Turnier::stichrunden`), damit Rundenfolge und „in späterer Runde = weitergekommen“ unberührt bleiben. Kern: `src/kern/stichrunde.*`.
+- Platz 1 (Anhang 2 Regel 11): Anlass nur bei auch nach Regel 11 geteiltem Platz 1; wer entscheidet, steht in `regeln.zustaendig.gleichstandPlatzEins`. Nur die betroffenen Paare, alle Turniertänze (Annahme), Skating; nur die strittigen Plätze ändern sich (`wendeStichrundenAn` in `gesamtergebnisImTurnier`).
+- Meisterschaftsqualifikation (F I 6.5.6): Pflicht, ändert keine Plätze (6.5.6.4), entscheidet nur die Berechtigung. Gleichstand in der Endrunde bleibt geteilt (offene Frage).
+- Ob es Stichrunden gibt, sagt `verfahren.stichrunde` (`skating`/`keine`). Erfassung im Ergebnis-Schritt (`StichrundenDialog`), Druck „Wertungsrichterzettel Stichrunde“ und „Wertung der Stichrunde“ über die Vorschau, Abschnitt im Turnierbericht, Hinweis im HTML-Export. ESV überträgt keine Einzel-Stichrunde (offener Punkt, Warnung beim Export).
+
+### 8.2c Zweites Wertungsverfahren: absolute Wertung (WDSF AJS) [gebaut 2026-12-20]
+
+Der WDSF-Regelstand ist `regelwerk/wdsf-2027.json`; offene oder noch nicht
+gerechnete WDSF-Teile stehen dort ausdrücklich unter `regeln.offen` bzw.
+`regeln.nichtUmgesetzt`. Die AJS-Toleranz wird je Turnierform und Rundentyp
+aus `geltung[].toleranz` vorbelegt. Gleichstands-Ausnahmen für 25–28 Paare
+(Viertelfinale) und 13–14 Paare (Halbfinale) werden bei der Rundentyp-Erkennung
+berücksichtigt.
+
+- Je Runde wählbar: `Runde::verfahren` = Kreuze/Skating (Vorgabe) oder `Ajs`. Daten der AJS-Runde in `Runde::ajs` (`AjsRunde`): **Kopie des AJS-Regelblocks** (Fassung, Verfahrenskennung, Komponenten, Toleranzen …), gewählte Toleranz, Gruppen, Tanzarten (Gruppe/Solo), ausgefallene WR, Einzelwertungen in Hundertsteln, Abzüge der Chairperson in Tausendsteln. Die Runde bleibt dadurch ohne Regelwerk nachrechenbar, auch wenn die Regeldatei später eine neue AJS-Fassung bekommt.
+- Kern `src/kern/ajs.*`: Ganzzahlrechnung (Median, Toleranzfenster um den **eigenen** Median, Grenze zählt, Mittel auf 3 Stellen halb von null weg, Rückfall Mittel aller), Platzierung mit geteilten Plätzen, Auswahl der Weiterkommenden (alle Gleichstehenden; nur beim Schnitt ins Finale kann die Chairperson „keines“ wählen), Prüfungen. Verfahren nach Kennung (`ajs-3`); eine unbekannte Kennung wird vom Lader und von `werteAjs` abgelehnt – nie still mit einem anderen Verfahren gerechnet. Ein `ajs-4` kommt als weiterer Zweig neben `ajs-3` hinzu (`ajsVerfahrenUmgesetzt`).
+- Anbindung: `werteEndrundeImTurnier`, `gesamtergebnisOhneStichrunden` (Nicht-Finale: Punkte in Tausendsteln statt Kreuzen, höher = besser; Finale: Rang), `abschlusslageImTurnier`, `ausgeschiedenePaare`, `istKreuzrunde`. Kreuzrunden und Skating sind unverändert.
+- Was nur Daten sind (neue AJS-Fassung = neue Regeldatei bzw. neuer `ajs`-Block): Fassungsnummer, Komponenten und Gruppen, Gewichte, Wertebereich und Raster, Toleranzliste und Vorgabe, Geltung (Turnierform × Rundentyp), Startgruppen, Finaltanzfolge, WR-Zahlen, Werte je WR und Tanzart. Was Code braucht: andere Streich-/Mittelungsregel, andere Rundung oder Nachkommastellen, anderer Gleichstandsbruch, Abzug anders als je Tanz → neue Verfahrenskennung. Einzelheiten: `docs/wdsf-ajs-berechnung.md` Abschnitt 7, Schema: `docs/regelwerk-format.md`.
+- Oberfläche `src/app/ajsdialog.*` (Turnierablauf → „Absolute Wertung (AJS) …“): Verfahren/Gruppen/Toleranz, Tastatur-Erfassung („875“ = 8,75), Ergebnis mit Aufschlüsselung, Folgerunde. Druck: AJS-Zettel, Ergebnisliste, Einzelwertungen (Vermerke: Fassung, Toleranz, Gruppen, Abzüge). HTML: nur Platz und Punkte.
+
+Rückzug und Disqualifikation laufen über `Runde::ausfaelle`; Wertungen ab dem
+Ausfall werden nicht verlangt oder gezählt, Rückzug vor der Runde und DQ werden
+Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
+„Letzter im Tanz“ bei einem unterbrochenen AJS-Solo bleibt fachlich offen.
+
+### 8.2a Regelwerksfassung je Veranstaltung [gebaut]
+
+- `Veranstaltung::regelwerk {tso, wdsf}` hält die Fassung, nach der die Veranstaltung läuft. Gespeichert im Feld `regelwerk` der Veranstaltungsdatei.
+- Regelwerk als Daten (ADR-17): Jede Fassung beschreibt sich vollständig in ihrer Regeldatei (Schema in `docs/regelwerk-format.md`): Rundentabelle, Pausen, Sternchen, Zuständigkeiten, Schalter, Verfahrenskennungen, Fundstellen. Der Kern nimmt `const Regelwerk&` und fragt nie nach der Kennung (statische Prüfung `tst_rundenablauf::keineFassungsvergleicheImKern`). `src/daten/regelwerkdatei.*` lädt streng (Feldpfad-Meldungen, kein Rückfall, Zusatzfelder in Schema 1 nur Warnung, in Schema 2 Fehler), meldet mitgelieferte (Ressource, schreibgeschützt) und eigene (AppData `regelwerke/`, Test: `TANZTURNIER_REGELWERKE`) Fassungen in der Registry an. Die Veranstaltungsdatei speichert je Verband Prüfsumme (SHA-256 der kanonischen Form), seit 2026-12-21 eine zweite Prüfsumme über die Rechengrundlage (ohne `kommentar`/`hinweis`, `regeln.offen`/`nichtUmgesetzt`) und den Inhalt – auch bei mitgelieferten Fassungen (gekennzeichnet `tsoMitgeliefert`/`wdsfMitgeliefert`; bis 2026-12-20 nur bei eigenen). Beim Öffnen gilt der eingebettete Stand. Weicht die installierte Fassung gleicher Kennung ab (`pruefeRegelstand`, Kern; Dialog in `Hauptfenster::pruefeRegelwerksstand`): nur Texte verschieden → installierte gilt, Hinweis; Rechengrundlage verschieden → Rückfrage „gespeicherten Stand behalten oder wechseln“, Warnung bei gewerteten Runden; Altdatei ohne Inhalt → installierte gilt wie bisher, aber mit sichtbarem Hinweis (früher nur Statuszeile, und die Rückfrage gab es nur bei eigenen Fassungen). Nachbesserung nach Review (2026-12-21): Eine abgelehnte Einbettung (neueres Schema, unbekanntes Verfahren …) bleibt als rohes Objekt samt `<k>Mitgeliefert` und Prüfsumme im Modell (`Regelwerksfassung::tsoInhalt`/`tsoMitgeliefert`) und wird unverändert zurückgeschrieben – beim Speichern wie bei `nachJson` im Netz –, bis die Fassung bewusst gewechselt wird (Rückfrage beim Öffnen, wenn eine Fassung gleicher Kennung installiert ist; Umstellen in den Veranstaltungsdaten, das dann ausdrücklich auf den wegfallenden Stand hinweist; Datumswechsel fragt je Verband, TSO wie WDSF). Nach dem Laden einer Einbettung gilt die aus dem Inhalt berechnete Prüfsumme; weicht die gespeicherte ab, wird sie ersetzt und beim Öffnen ein Hinweis gezeigt (`<k>EinbettungHinweis`). `<k>Mitgeliefert: true` gilt nur, wenn zu Verband und Kennung eine mitgelieferte Fassung installiert ist; sonst wird der Stand als eigene Fassung behandelt (sichere Richtung: „angepasstes Regelwerk“, ESV-Warnung, Hinweis beim Öffnen); das gelesene Kennzeichen wird trotzdem zurückgeschrieben, damit ein Rechner ohne diese Fassung es im Mehrplatzbetrieb nicht für alle tilgt. Die zweite Prüfsumme „Rechengrundlage“ eines nicht geladenen Stands wird nicht mitgeführt (nur Anzeige, aus dem Inhalt berechenbar). Bekannte Grenze: Ältere Programmstände (vor 2026-12-21) kennen `tsoMitgeliefert`/`wdsfMitgeliefert` nicht; sie zeigen eine eingebettete mitgelieferte Fassung als „angepasstes Regelwerk“ und verlieren das Kennzeichen beim Speichern (im Mehrplatzbetrieb mit gemischten Ständen). Die Formatanhebung, mit der ein alter Build solche Dateien ablehnt, kam mit Engine-Schritt 6 (Format 3, 2026-12-21, 8.1; im Netz Protokollversion 3). Unbekanntes `runde.verfahren` in der Veranstaltungsdatei lehnt das Laden mit Feldpfad ab (früher still Kreuze). Ab Format 3 ebenso eine fehlende oder unbekannte `runde.art` bzw. `ausfaelle[].art` (Review 2026-12-21; Format 1/2 unverändert mit Ersatzwert). Lader-Warnungen der Regeldateien erscheinen in Protokoll, Statuszeile und Veranstaltungsdaten. Optionales Feld `revision` (Vorgabe 1). Prüfsummen der mitgelieferten Dateien festgenagelt (`tst_regelpruefsummen`), Vergleichslauf `tst_vergleichslauf` (ADR-21). Eigene Fassungen erscheinen als „nach angepasstem Regelwerk <Name> (Basis TSO …)“; der ESV-Dialog warnt. WDSF: `regelwerk/wdsf-2027.json` (Redance entfällt laut Nutzer 2026-12-20; absolute Wertung als Block `ajs`, 8.2c).
+- Katalog in `src/kern/regelfassung.h`: aus der Registry gebildet; Kennung, Anzeigename, gültig ab/bis, Herkunft. `fassungFuerDatum` liefert die Vorgabe; `belegeRegelwerkVor` füllt fehlende Felder aus dem ersten Veranstaltungstag (sonst frühestes Turnier, sonst neueste Fassung).
+- Mehrere Fassungen je Jahr, letzte vorhandene gilt (2026-12-19, Nutzervorgaben): Die Kennung ist eine freie Zeichenkette (z. B. `2027-07`), nie eine Jahreszahl (statische Prüfung `fassungskennungNieAlsJahreszahl`). Die Vorgabe bestimmt allein `gueltigAb`, tagesgenau: Es gilt die zuletzt begonnene mitgelieferte Fassung. Nach dem Ende der jüngsten und in Lücken gilt die zuletzt begonnene, vor der ältesten die älteste, jeweils mit ruhigem Hinweis in den Veranstaltungsdaten (`waehleFassungFuerDatum`). Gleiches `gueltigAb` zweier mitgelieferter Fassungen lehnt der Katalog ab; Überlappungen meldet der Lader als Warnung (`pruefeFassungsfolge`). Eine gespeicherte, aber fehlende Fassung bleibt Platzhalter mit gesperrter Prüfung; die Oberfläche bietet die letzte vorhandene nur zum bewussten Umstellen an.
+- Das Turnier entscheidet den Verband (`regelwerkDesTurniers`): DTV → TSO-Fassung, WDSF → `regelwerk/wdsf-2027.json`. Die WDSF-Datei enthält die belegten Regeln und den AJS-Block; nicht belegte bzw. noch nicht gerechnete Teile stehen ausdrücklich unter `regeln.offen` bzw. `regeln.nichtUmgesetzt`.
+- Sichtbar in den Veranstaltungsdaten (umstellbar, Warnung nach gewerteten Runden), im Turnierbericht, in der Fußzeile der Turnierlisten („nach TSO 2027“) und in der Kopfzeile des HTML-Exports. Die ESV-Datei hat kein Feld dafür.
+- Neue Fassung: Regeldatei `dtv-tso-<kennung>.json` mit allen Feldern, Ressource in `src/app/CMakeLists.txt`, Tests ergänzen; Code nur für ein neues Rechenverfahren (Schritte in `docs/regelwerk-format.md`).
+- Fundstellen je Fassung (2026-12-19): `src/kern/fundstellen.*` ordnet jedem Regelschlüssel die Nummer je TSO-Fassung zu (`fundstelle(fassung, schluessel)`, Zuordnung aus `docs/tso-2027-abgleich.md` (b2) und der Online-TSO 2026). Seit ADR-17 stehen die Texte im Feld `regeln.fundstellen` der Regeldatei; Kern, Druck, Oberfläche und HTML beziehen sie über `regelnDesTurniers`. Leerer Text heißt „Regel gibt es in dieser Fassung nicht“ (z. B. C 16.2.2 geschlagene Teilnehmende unter 2026: Spalte bleibt, ohne Fundstelle und ohne Pflicht). Neue Fassung: Fundstellen in der neuen Regeldatei eintragen (fehlender Schlüssel = Ladefehler).
+- Wertungsgericht nach TSO (2026-12-19): Regeldateien führen je Turnierform die ohne Genehmigung zulässigen WR-Zahlen (`wertungsrichterZulaessig`) und ob D 8.1.8 eine Genehmigung erlaubt; der Ablauf sperrt den Start bis zur bestätigten Genehmigung. Hindernisse vor „Weiter“ tragen seit 2026-12-20 ihre Art (`Hindernis`/`Hindernisart` aus `weiterHindernis`: Wartet = Eingabe fehlt, Blockiert = Fehler/Regelverstoß) und einen Stand mit Zahlen; `weiterGesperrt` bleibt als Textschnittstelle. Am Turnierende ist die Art seit 2026-12-20 je Abschlusspunkt bestimmt (`Abschlusspunkt::fehler`): fehlende Unterlagen = Wartet, Fehler im Wertungsgericht/Eingabefehler/keine Endrunde = Blockiert. Unterschriften nach D 7.2 nur bei papierhafter Durchführung (`Turnierablauf::papierhaft`, Datei-Feld `papierhaft`, fehlt = nein); sonst digitale Signatur in der ESV, kein offener Punkt, keine Unterschriftslinien im Druck. Abschluss trotz offener Punkte nur mit Begründung (`schliesseTurnierTrotzdemAb`, Vermerk „Abschluss“); der frühere Haken (`bestaetigtePunkte`) wird nur noch gelesen/geschrieben und wirkt nicht mehr. Ersatz-WR nach Turnierbeginn nur als Entscheidung der Chairperson (`pruefeWertungsrichterErsatz`).
+
+### 8.3 Persistenz, Autosave und Sicherungen [teilweise]
+
+- `speichere` schreibt über eine temporäre Datei. Ein Absturz mitten im Speichern beschädigt die vorhandene Datei nicht.
+- Das Hauptfenster speichert nach jeder Änderung automatisch, entprellt (`automatischSpeichern`). Speicherfehler erscheinen rot in der Statusleiste („Nicht gespeichert!").
+- **Sicherungskopien [gebaut 2026-12-19]** (`src/daten/sicherung.*`, ADR-12): vollständige Kopien der Veranstaltungsdatei in `<name>.sicherungen/` neben der Datei, Dateiname `<JJJJMMTT-HHmmss-zzz>_<anlass>.json`. Schreiben über `QSaveFile`, danach Prüflesen (Bytes gleich und als Veranstaltung einlesbar).
+  - Auslöser: zeitgesteuert (Vorgabe 10 min, nur wenn seit der letzten Sicherung geändert) und ereignisgesteuert: Auslosung, vollständig erfasster Wertungsrichterzettel (`Runde::erfassteZettel`), Rundenende (`Runde::beendet`), Turnierabschluss (`Ablaufzustand::Abgeschlossen`), vor Wechsel der Regelwerksfassung (Stand der Datei), vor Wiederherstellen; `Sicherungsdienst::ereignis(VorImport)` für Importe in die geöffnete Veranstaltung.
+  - Die Ereignisse erkennt der `Sicherungsdienst` aus dem Vergleich von Merkmalen vorher/nachher (`sicherungsmerkmale`, `erkenneAnlaesse`); das Hauptfenster ruft nur `aenderung()` in `bearbeitet()` und `neuerStand()` in `setzeVeranstaltung()`.
+  - Aufräumen: alle der letzten Stunde, danach je Stunde, älter als 24 h je Tag die neueste; Rundenende, Turnierende, vor Wiederherstellen und vor Fassungswechsel bleiben immer; Obergrenze (Vorgabe 200) für den Rest. Gelöscht werden nur Dateien im Namensschema.
+  - Zweites Ziel (z. B. USB-Stick) wahlweise; fehlt der Ordner, wird er nicht angelegt, sondern als Fehler gemeldet.
+  - Wiederherstellen (`Datei → Sicherungen …`): Rückfrage mit Unterschieden (Turniere, Runden, Zettel, Abschlüsse, Fassung), vorher Sicherung des aktuellen Stands; beschädigte Sicherungen werden in der Liste markiert und nicht wiederhergestellt. Statuszeile: Zeit der letzten Sicherung, rot bei Fehlschlag.
+  - Einstellungen programmweit (`QSettings`, Gruppe `sicherung`). Tests: `tst_sicherung`, Selbsttest `sicherungTest`.
+- **Digi-Zustand dauerhaft [gebaut 2026-12-19]** (`src/server/digiablage.cpp`, ADR-15): `<name>.digi` neben der Veranstaltungsdatei mit PINs, Einmal-Tokens, Sitzungen, Freigaben (ID + Fingerabdruck), Entwürfen (Revision, Gerät) und abgesendeten Bögen (Zeit, Gerät). Schreiben über `QSaveFile`, entprellt höchstens 250 ms nach einer Änderung, Absenden/Freigabe/Sperre/Entsperren/neue PINs sofort, Ausstehendes beim Beenden und Veranstaltungswechsel. Neustart/Öffnen lädt den Zustand (gleiche Freigabe-IDs, Geräte arbeiten ohne neue Anmeldung weiter), fehlende abgesendete Bögen werden ins Modell nachgeholt (`meldeAbgesendeteNach`). „Speichern unter“ nimmt Zustand und Protokoll mit. Unlesbare `.digi` → `*.defekt-<zeit>`. Ohne Veranstaltungsdatei nur im Speicher. Das Hauptfenster ruft nur `setzeAblage(m_pfad)` in `setzeVeranstaltung()` und nach erfolgreichem Speichern. Tests: `tst_digiablage`, Selbsttest `digiAblageTest`.
+- **Protokoll der digitalen Wertung [gebaut 2026-12-19]** (`src/server/digiprotokoll.*`): `<name>.digiprotokoll`, nur anhängend, eine JSON-Zeile je Ereignis mit laufender Nummer, Zeit und SHA-256 der Vorzeile; Anker (letzte Nr./Hash) in `.digi`. Details und Ereignisliste in `docs/digitale-wertung.md`.
+
+### 8.4 Druckpipeline [gebaut]
+
+- Zwei Stufen: (1) `Dokument` als reine Daten aus Veranstaltung + Druckauftrag, (2) `drucke` auf `QPagedPaintDevice` (Drucker, Vorschau, PDF).
+- Dieselbe Prüfung (`Dokument::fehler`) steuert die Verfügbarkeit im Druckdialog.
+- A4 hoch/quer, Kopf/Fuß auf jeder Seite, wiederholter Tabellenkopf. Seitenzählung über das ganze Dokument.
+- Immer über Vorschau. Katalog aktuell 19 Listen (laut `docs/uebergabe-codex.md`).
+- **Urkunden und Startnummern nach Layout [gebaut 2026-12-20]:** `urkunden()`/`startnummern()` nehmen das im Auftrag genannte oder in der Veranstaltung gewählte Layout (`layout` leer = Wahl der Veranstaltung, `kFesteAusgabe` = ohne). Ohne Layout bleibt der bisherige Erzeuger (feste Ausgabe) unverändert. `layoutSeite` setzt je Objekt ein `FreiesFeld` (erweitert um Schrift, kursiv, Farbe, Strichstärke, Strecke, Bilddaten; `FreieSeite::bildDaten`, `Dokument::seiteBreiteMm/-HoeheMm` für eigene Blattgrößen). Platzhalter in einem Durchgang (`ersetzePlatzhalter`: eingesetzte Werte werden nicht erneut ersetzt, unbekannte bleiben stehen, `{{`/`}}` = Klammer). Hintergrund „nicht mitdrucken“ fehlt im Dokument ganz (auch Vorschau und Testdruck), er erscheint nur im Designer. Startnummern-Layout halbes A4 (A5 quer) mit „A5“: zwei je A4-Blatt hoch mit Schnittkante wie bisher. Urkunden „zwei je Paar“ (`Urkundenauftrag::jePaar`, Nutzerentscheidung): dasselbe Blatt zweimal mit beiden Namen, `{name}` = Paar; Einzelstarter und Teams eines. `standardUrkundenLayout`/`standardStartnummernLayout` bilden die feste Ausgabe exakt ab (`tst_layout::standardlayoutGleichFesterAusgabe`, alle Felder je Seite verglichen) und sind der Ausgangspunkt „Neu“ im Designer. Eigene Blattgröße am Drucker: `QPrinter::setPageLayout` mit Rand 0 scheitert am nativen macOS-Drucker; für solche Dokumente setzen `drucke` und `Vorschau` Vollseite und Größe/Lage/Ränder einzeln (Hoch/Quer in der Vorschau gesperrt).
+- **Sprache der Ausdrucke (DRK-07) [gebaut 2026-12-20]:** `DruckSprache { Deutsch, Englisch }` als Feld an `Druckauftrag`, `Urkundenauftrag`, `Startnummernauftrag` und `Dokument`, Vorgabeparameter an den übrigen Einstiegen (`turnierbericht`, `unterlagenpaket`, `checkinListeMitCodes`, `digilisten.h`). Die Erzeuger schreiben weiter deutsch und schicken jeden festen Text durch `druckintern::tx` (`intern.h`); die Sprache setzt ein `Sprachrahmen` (je Thread) für die Dauer von `erzeuge` bzw. des Einstiegs, das Zeichnen nimmt `Dokument::sprache` (Kopf, Fuß, Zettel, Druckzeit). Bei Deutsch gibt `tx` den Text unverändert zurück, die deutsche Ausgabe ist byte-gleich (Textabzug `tst_druck::textabzug` vor/nach verglichen).
+  - Eine Begriffstabelle für den ganzen Druck: `src/druck/uebersetzung.cpp` (Schlüssel = deutscher Text vor `.arg()`, Kontextschlüssel `txk` für Doppeldeutiges). Fehlt ein Eintrag, bleibt der Text deutsch und landet in `fehlendeDruckuebersetzungen()`; `tst_druck::englischeAusdrucke` verlangt die Liste leer.
+  - Fachbegriffe aus den Daten (Tänze mit WDSF-Kürzeln, Startgruppen, Turnierarten, Rundennamen inkl. „Semi-final“, Rollen) in `src/kern/begriffe.*` (ohne Qt), damit HTML-Export und Druck dieselben Wörter nutzen können; der HTML-Export nutzt sie noch nicht.
+  - Deutsch bleiben: `Dokument::fehler` und `listenName` (erscheinen in der Oberfläche), `Dokument::kennung` (Dateiname), erfasste Daten.
+  - Designer-Layouts: feste Texte des Standardlayouts tragen `uebersetzbar` und laufen durch `tx`; Nutzertext bleibt, wie geschrieben; Platzhalter wie `{klasse}`, `{datum}`, `{platzzeile}`, `{turnierleiterzeile}` werden im Sprachrahmen erzeugt.
+  - Oberfläche: Auswahl in „Listen drucken“ und in den Startnummern-/Urkunden-Dialogen (`druckSpracheAuswahl`, `src/app/druckoptionen.*`), gespeichert in den Rechnereinstellungen (`druck/sprache`); Menü- und Ablauf-Druckwege übernehmen sie über `druckauftrag(...)`.
+- Grafik im Dokument (2026-12-21): `Abschnitt::ablaufplan` setzt den Ablaufplan als Zeichnung (`zeichneAblaufplan`, Geometrie aus dem Kern in mm, auf Breite und Restseite eingepasst, höchstens 1,4-fach; zu klein → neue Seite). Englische Vorlagen der Kerntexte unter dem Schlüssel „Ablaufplan|<deutsche Vorlage>“; Sperrgründe der Regelprüfung bleiben deutsch.
+
+### 8.5 Teststrategie [gebaut]
+
+- **Unit-Tests (QtTest, CTest)**: `tests/tst_*.cpp` (Skating, Vorrunde, Auswertung, Sonderfälle, Rundenablauf, Gesamtergebnis, Stammdaten, Check-in, Aufstieg, Speicher, ESV gegen JSON-Schema-Beispiele, HTML, Nachrechnen) sowie `tst_druck`, `tst_server`, `tst_qrcode`, `tst_digi` neben ihren Bibliotheken. Letzter dokumentierter Stand: 18/18 CTest-Programme grün auf macOS.
+- **Fachliche Quellen**: Testfälle aus TSO Anhang 2 und öffentlichen Skating-Beispielen, nicht aus fremdem Code.
+- **Oberflächen-Selbsttest**: `tanzturnier --selbsttest [--bildschirmfoto PFAD]`. Spielt geführte Turniere, Check-in, Digis (fünf simulierte WR) und Exporte über Dialogersatz durch. Läuft offscreen.
+- **Browser-Test**: `tests/digi-live.mjs` (Node, nicht in CTest) simuliert schnelle Eingaben und Netzverlust.
+- Grenzen: Ein Selbsttest mit Dialogersatz ist keine manuelle Bedienprüfung. Linux nur im Container, Windows gar nicht geprüft.
+
+### 8.6 Fehlerbehandlung
+
+- Kernfunktionen liefern `bool` + `std::string *fehler` bzw. Sperrgründe als Text (`weiterGesperrt`). Keine Ausnahmen als Steuerfluss sichtbar in den Headern.
+- Qt-Schichten liefern `QString *fehler` oder Ergebnisstrukturen mit `fehler`/`hinweise` (z. B. `HtmlExportErgebnis`, ESV-Befunde mit Schwere).
+- Regelwidrige Eingaben: Warnung statt Blockade, wo die Nutzerentscheidung das verlangt (F11 falsche Kreuzzahl). Blockade, wo das Ergebnis sonst falsch wäre (Endrundenplätze doppelt).
+- Digi-API: Fehler als `{"fehler": code, "text": …}` mit passendem HTTP-Status. Nach Netzfehlern wiederholt das Gerät, nach Ablehnungen nicht.
+
+### 8.7 Sicherheit der digitalen Wertung [teilweise]
+
+- Anmeldung: 6-stellige PIN je Wertungsrichter (zufällig je Veranstaltung) oder Einmal-Token im QR-Code (hinter `#`, wird nicht an den Server gesendet).
+- 5 Fehlversuche je Adresse → 30 s Sperre.
+- Sitzung per `Authorization: Bearer`. Die Spalte (WR) ergibt sich nur aus der Sitzung.
+- Neues Gerät verdrängt altes erst nach ausdrücklicher Bestätigung.
+- Verwaltung, PIN-Liste und QR-Erzeugung nur über Loopback (`istLokaleAdresse`). Schreibende Verwaltungsaufrufe brauchen den Kopf `X-Tz-Verwaltung: 1` (erzwingt CORS-Vorabprüfung).
+- **Fehlt**: TLS. Im Netz sind PINs, Sitzungen und Wertungen mitlesbar. Ohne sicheren Kontext gibt es im Browser auch kein Wake Lock und keinen Akkustand.
+- Protokoll aller Anmeldungen (auch Fehlversuche und Sperren, ohne eingegebene PINs), Geräteersatz, Freigaben/Sperren, Entwürfe (Änderung je Zelle), Absendungen (Bogen + `sha256`-Prüfsumme), Entsperren (Name, Pflichtbegründung), Korrekturen und Übernahmen ins Modell, als Hash-Kette mit Prüffunktion (`pruefeDigiProtokoll`); Anzeige mit Filter und Druck je Runde im Reiter Digis [gebaut 2026-12-19].
+- PINs und Tokens liegen im Klartext in `<name>.digi` (WR-PIN-Liste muss neu druckbar sein); Dateirechte nur Besitzer, unter Windows wirkungslos (R22).
+- **Fehlt**: WDSF-Prüfsumme je WR/Runde, Signatur (auch des Protokolls), Chairperson-Rechte.
+- Die Desktop-Anwendung selbst kennt keine Benutzer, Rollen oder Rechte (ROL-01 bis ROL-04 offen).
+
+### 8.8 Datenschutz [teilweise]
+
+- Keine echten Personendaten im Repository oder in Tests.
+- HTML-Export zeigt Ausfälle neutral (nicht angetreten, Aufgabe, disqualifiziert). Begründungen und „Verletzung" nie. Das Logo wird kopiert, der Quellpfad erscheint nirgends.
+- Offen: ob Ausfälle überhaupt öffentlich erscheinen sollen. Ob eine Einwilligung zur Veröffentlichung von Namen/Vereinen nötig ist. Gesamtes Datenschutzkonzept (NFA-06).
+- Geplant: Zugangsdaten für Upload nur im Schlüsselbund des Systems.
+
+### 8.9 Internationalisierung [teilweise]
+
+- Oberfläche: Texte über Qt `tr()`, aber kein `QTranslator` eingebunden. Faktisch nur Deutsch.
+- HTML-Export: feste Texte Deutsch oder Englisch wählbar.
+- Digi-Web-App: alle Texte in einer Tabelle (`TEXTE.de` in `digi.js`). Englisch wäre ein weiterer Eintrag.
+- Quelltext: UTF-8 (MSVC `/utf-8`).
+
+### 8.10 Nebenläufigkeit und Synchronisation
+
+- Ein Qt-Ereignis-Thread. Der Webserver bekommt eine Kopie der Veranstaltung (entprellt, 300 ms). Digi-Abgaben kommen als Signal zurück ins Hauptfenster, das sie am aktuellen Modell prüft.
+- Der Digi-Dienst hält seinen Zustand selbst und schreibt nur, solange der Fingerabdruck der Runde passt.
+- Export und Hochladen: Inhalte im Oberflächen-Thread erzeugen, Schreiben und Übertragen im Arbeits-Thread (`LiveExport`, Exportdialog); das Ziel bekommt nur Kopien, Abbruch über ein atomares Kennzeichen (`ExportZiel::abbrechen`), Rückmeldung per Queued-Aufruf. Kein Warten blockiert die Oberfläche (Fortschrittsfenster mit Abbrechen).
+
+### 8.11 Startgeld [gebaut 2026-12-20, mit Ausdrucken]
+
+- **Modell** (`kern/modell.h`): `Cent` = `std::int64_t` (wie `qint64`), nie Gleitkomma. Gebühr und Nachmeldezuschlag je `Turnier`; Abweichung je `Meldung` (`Meldungsgebuehr`: Vorgabe/befreit/abweichend). Buchungen `Veranstaltung::zahlungen` je **Starter** (Kennung UUID, Betrag, Zahlart bar/Überweisung/sonstige, Zeitpunkt, Rechner, Benutzer).
+- **Warum je Starter, nicht je Meldung**: Ein Paar zahlt am Check-in einmal für alle Meldungen, Teilzahlungen gelten dem Paar. Vor allem hängen Buchungen so nicht an der Turniersperre: Die Meldungen stehen im Turnier-Teil, den der Sperrinhaber vollständig überschreibt. Eine Buchung dort ginge verloren oder würde als „gesperrt“ abgelehnt.
+- **Nur anhängen**: Buchungen werden nie geändert oder gelöscht. Eine Rücknahme ist eine Gegenbuchung (negativer Betrag, `ruecknahmeVon`). `bucheZahlung` ist bei gleicher Kennung idempotent und prüft die Regeln. So lassen sich gleichzeitige Buchungen mehrerer Check-in-Rechner ohne Konflikt zusammenführen, und alles bleibt nachvollziehbar.
+- **Rechenregeln** (`kern/startgeld.h`, Kopf der Datei): Abgemeldet und befreit kosten 0. Abweichend ersetzt Gebühr und Zuschlag. Nachgemeldet zahlt Gebühr plus Zuschlag. Die Anwesenheit ändert das Soll nicht. „Bezahlt je Turnier“ verteilt das Bezahlte eines Starters in der Reihenfolge der Turnierliste; der Rest ist Überzahlung. `berechneStartgeld(const Veranstaltung&) → Startgeldabrechnung` ist die einzige Rechnung für Anzeige und den späteren Druck.
+- **Bedienung**: Reiter „Startgeld“ in den Turnierdaten. Im Paar-Dialog des Check-ins Bereich „Startgeld“ mit Soll/bezahlt/offen, „Bezahlt buchen“ (Betrag vorbelegt mit dem offenen) und „Buchung zurücknehmen“; gebucht wird sofort, nicht erst mit „Speichern“. Übersicht `StartgeldFenster` (Check-in → „Startgeld …“, Menü „Turnier → Startgeld …“) mit Filter „nur offene“ und Kassensumme je Zahlart; Doppelklick öffnet Gebühren je Meldung und Kasse. Keine Unterschriftsfelder.
+- **Buchungsweg** `Hauptfenster::bucheStartgeld`: Einzelplatz/Hauptrechner bucht ins Modell, speichert **sofort** (`speichereJetzt`) und verteilt. Arbeitsplatz stellt den Auftrag (`Netzbetrieb::zahlungStellen`), die Buchung erscheint mit dem nächsten Kopf des Hauptrechners (der Kopf-Wächter bleibt unberührt).
+- **Netz und Protokoll**: Bereich `startgeld:<StarterId>`, Nutzlast = eine Buchung als JSON (gepackt). Der Hauptrechner meldet `zahlungEmpfangen`, `NetzAnbindung` bucht über `Hauptfenster::bucheStartgeld`. Protokollzeilen: „Zahlung gestellt“, „Zahlung bestätigt“, „Zahlung abgelehnt“, „Zahlung von … empfangen“, „Zahlung am Hauptrechner gebucht“, beim Verbindungsende unbestätigte als HINWEIS. Erneutes Senden aus dem Ausgang nach Abbruch bucht nicht doppelt (Doppelterkennung im Protokoll und Kennung).
+- Arbeitsplatz-Kasse: Nach „Bezahlt buchen“ ist der Bereich gesperrt (Feld leer, Hinweis „wartet auf Bestätigung“), bis die Buchung im Stand des Hauptrechners steht oder abgelehnt wird. Endet die Verbindung vorher, erscheint ein Hinweis „am Hauptrechner prüfen“. „Bestätigt“ im Protokoll heißt: vom Hauptrechner angenommen; gebucht ist erst, was im verteilten Stand steht. Ein Hauptrechnerwechsel zwischen Annahme und Verteilung kann eine Buchung verlieren (Stufe 2b).
+- Ein Starter mit Buchungen lässt sich nicht löschen (abmelden statt löschen), damit Buchungen nie auf ein neues Paar mit derselben ID übergehen. Buchungen zu einer fehlenden StarterId (Datei von Hand bearbeitet) erscheinen als eigene Zeile, die Summen gehen auf.
+- Jede Buchung verteilt den ganzen Kopf an alle Arbeitsplätze (wie jede Stammdatenänderung). Bei 30 Rechnern und starkem Andrang am Check-in ist das die Last, die zuerst steigt; gemessen ist sie nicht.
+- Grenzen: Gebühren und Befreiung werden nur am Hauptrechner gesetzt. Lehnt der Hauptrechner eine schon angenommene Buchung fachlich ab (z. B. Starter inzwischen gelöscht), erscheint dort eine Meldung; der Arbeitsplatz sieht die Buchung dann nicht. Weitere Gebührenregeln wie Ermäßigung ab der zweiten Meldung, Tageshöchstsätze und Preissprung ab Stichtag sind nicht gebaut.
+- **Ausdrucke** (`src/druck/startgeldlisten.cpp`, 2026-12-20): `startgeldquittung(v, starterId, sprache)` je Starter (Meldungen mit Soll, alle Buchungen mit Datum, Zahlart, Betrag, Rechner/Benutzer, Rücknahmen sichtbar, volle Kennungen, Stand) und `startgeldabrechnung(v, mitJournal, sprache)` = `Liste::StartgeldAbrechnung` (je Turnier, Gesamt mit Kasse = zugeordnet + Überzahlungen, Kasse je Zahlart, offene Starter, Überzahlungen, Journal chronologisch; A4 quer). Keine eigene Rechnung, nur `berechneStartgeld`/`startgeldDesStarters`. Keine Unterschriftslinie. Die Quittung steht nicht im Listenkatalog, weil `Druckauftrag` keinen Starter trägt; die Abrechnung ist immer druckbar (ohne Startgeld Nullsummen mit Hinweis), damit der Menüpunkt nie ins Leere führt. Beträge in der Drucksprache (Englisch „€1,234.50“). Aufrufe nur über die Vorschau: Knopf „Quittung …“ im `StartgeldBereich` (Paar-Dialog, Starter-Dialog; erst mit Buchung, am Arbeitsplatz erst nach Bestätigung), in `StartgeldFenster` „Quittung …“ und „Abrechnung …“ (Häkchen „mit Buchungsjournal“), Menü „Drucken → Veranstaltung → Startgeld-Abrechnung“.
+
+### 8.12 Oberfläche: systemnahes Aussehen, Hell und Dunkel [gebaut 2026-12-21, Windows ungetestet]
+
+Gebaut:
+
+- **Native Qt-Stile.** Kein `setStyle`, kein eigener Stil: Qt wählt „macos“ bzw. „windows11“. Die Anwendung soll aussehen wie andere Programme des Systems (ADR-23).
+- **Zentrale Farbtabelle** `src/app/systemfarben.*` (eigene kleine Bibliothek, auch für die Dialogtests). Rollen `Fehler`, `Erfolg`, `Wartet`, `Hinweis`, `Aktiv`, `Gedaempft` mit je einem Hell- und einem Dunkelwert. Neutrale Flächen und Ränder werden aus `QPalette::Base`/`Text` gemischt, Kastenhintergründe aus Base und Rollenfarbe. Streifen und Auswahlmarken nehmen die Akzentfarbe des Systems (`QPalette::Accent`), Text nie. Hell/Dunkel über `QStyleHints::colorScheme()`, sonst über die Helligkeit der Palette.
+- **Wechsel des Farbschemas zur Laufzeit.** `Farbschema` beobachtet `colorSchemeChanged` und `ApplicationPaletteChange`. Es setzt die Rollen aller Beschriftungen neu, die über `setzeTextrolle`/`setzeBandrolle` gefärbt sind, und meldet `geaendert()`. Das Hauptfenster erzeugt daraufhin das Stylesheet neu (`hauptStil()`) und färbt die Turnierliste neu. Das Stylesheet wird programmweit gesetzt (`qApp->setStyleSheet`), nicht nur am Hauptfenster. So gelten Objektnamen wie `#warnung` und `#ablaufstatus` auch in Fenstern ohne Elternfenster, z. B. Check-in und Turnierfenster (seit 2026-12-22). Tabellenzellen und HTML-Beschriftungen werden beim nächsten Füllen der Seite angepasst.
+- **Keine Stylesheets auf Knöpfen.** Ein Stylesheet auf `QPushButton`/`QToolButton` schaltet das native Zeichnen ab. „Trotzdem abschließen …“ ist ein flacher Standardknopf. Die Netzwerkampel zeigt einen farbigen Punkt als Symbol neben normalem Text; Fettdruck kommt über die Schrift.
+- **Inhalt bleibt Inhalt.** Druck, PDF, HTML-Export, Web-Seiten (`src/server`, `src/html`), Videoeinblendungen und das Blatt im Designer behalten ihre festen Farben, weil Papier weiß ist.
+- **Mac-Muster** (nur macOS, unter `Q_OS_MACOS`):
+  - vereinheitlichte Titel- und Werkzeugleiste im Hauptfenster;
+  - „Über“ und „Beenden“ im Programmmenü (`AboutRole`, `QuitRole`);
+  - Tastenkürzel über `QKeySequence::StandardKey` bzw. `Qt::CTRL`, das auf dem Mac ⌘ ergibt;
+  - kleine Rückfragen, die zu genau einem Fenster gehören, als Sheet über `alsSheet()`, also fenstermodal. Unter Windows/Linux bleiben sie anwendungsmodal.
+- Testschalter `TANZTURNIER_FARBSCHEMA=hell|dunkel` erzwingt das Schema nur für die App, für Bildschirmfotos und Prüfung (README).
+
+Geplant / offen:
+
+- Prüfung unter Windows 11 (Stil „windows11“, Dunkelmodus) steht aus.
+- Weitere Dialoge als Sheet, sobald geklärt ist, dass Hauptfenster und Turnierfenster während der Rückfrage nichts ändern dürfen. Heute sind Dialoge im Turnierfenster bewusst anwendungsmodal.
+- Seitenleiste mit Mac-Transparenz bzw. Windows-Mica ist nicht vorgesehen.
+
+---
+
+## 9 Architekturentscheidungen
+
+Alle ADRs mit Datum 2026-12-19 (Datum der Dokumentation; die Entscheidungen selbst können älter sein). Status „angenommen", sofern nicht anders genannt.
+
+### ADR-01: Native Qt/C++-Anwendung statt Web-Stack
+
+- Kontext: offline in der Halle, Druck/PDF, LAN-Server für Tablets, drei Betriebssysteme.
+- Entscheidung: Qt 6 / C++20 als Desktop-Anwendung mit eingebettetem HTTP-/WebSocket-Server.
+- Begründung: Druck, PDF, HTTP, WebSocket, UDP/TCP und Paketierung aus einer Bibliothek (`README.md`).
+
+### ADR-02: Eine Datei je Veranstaltung
+
+- Entscheidung: eigenes JSON-Format, eine Datei je Veranstaltung, keine Datenbank.
+- Begründung: einfach zu sichern, zu kopieren und zu archivieren. Kein Server nötig.
+- Folgen: Mehrplatzbetrieb braucht einen Datenhalter (Hauptrechner, ADR-10). Änderungsprotokoll und Sicherungskopien müssen eigens gebaut werden.
+
+### ADR-03: Reiner C++-Fachkern ohne Qt
+
+- Entscheidung: `src/kern` ohne Qt und ohne Widgets, ohne Datei-Ein-/Ausgabe.
+- Begründung: Fachlogik einzeln testbar und austauschbar. Der geführte Ablauf ist ohne Dialoge prüfbar (Uhrzeit und Rückfragen als Parameter).
+- Folgen: Hilfsfunktionen für Darstellung (Rundennamen, Tanzkürzel) fehlen im Kern und liegen derzeit doppelt in `druck` und `html`.
+
+### ADR-04: Web-App im Browser statt nativer App für Digis (Machbarkeitsnachweis)
+
+- Entscheidung: Wertungsrichter werten im Browser des eigenen Geräts. Versionierte API `/api/digi/v1/`.
+- Begründung: keine Installation, beliebige Geräte. Eine spätere Android-App soll dieselbe API nutzen, die Web-App bleibt Rückfall.
+- Folgen: Ohne TLS kein sicherer Kontext (kein Wake Lock, kein Akkustand). Ein reiner Browser reicht laut Abgleich mit den Verbandsanforderungen für den Echtbetrieb nicht sicher.
+
+### ADR-05: Eigener QR-Erzeuger
+
+- Entscheidung: QR-Codes mit eigenem Code in `src/server/qr/` (SVG/PNG).
+- Begründung: [offen], nicht ausdrücklich dokumentiert. Naheliegend: keine fremde Bibliothek nachladen (vgl. „kein AppImage, weil linuxdeploy aus dem Netz geladen werden müsste" in `docs/bauen.md`).
+- Folgen: Eigene Tests gegen Normtabellen und eingefrorene, extern dekodierte Muster (`tst_qrcode`).
+
+### ADR-06: Statischer HTML-Export ohne Skripte
+
+- Entscheidung: Ergebnisse als statische HTML-Seiten (`src/html`), nur Qt Core, inkrementell über Inhalts-Hash je Turnier.
+- Begründung: auf jedem Vereinswebserver oder direkt aus dem Dateisystem nutzbar.
+- Folgen: Live-Aktualisierung nur als automatischer Export in den lokalen Ordner nach jeder entschiedenen Runde (seit 2026-12-20, `app/liveexport.*`): Inhalte im Oberflächen-Thread erzeugen (Kern nicht threadfest), Dateien im Arbeits-Thread über `ExportZiel` schreiben; Einstellungen je Veranstaltung in QSettings unter der Kennung, nicht in der Datei (Pfad gehört zum Rechner, Netzbetrieb). Die Freigabe (was wann erscheint) steht nur im Exporter; Text und automatischer Export leiten sich davon ab. Hochladen per SFTP/FTPES seit 2026-12-21 als weitere Umsetzung von `ExportZiel` (ADR-20).
+
+### ADR-07: ESV nur als Datei-Erzeugung
+
+- Entscheidung: Ergebnisdatei und Ausfallmeldung werden als Datei geschrieben. Versand nur als abstrakte Klasse `Ergebnisversand` ohne Implementierung.
+- Begründung: kein eigener ESV-Zugang, fremde Tokens werden vermutlich abgelehnt, keine Tests gegen echte Server möglich.
+- Folgen: Annahme durch die ESV ungeprüft. Version 2.0.0-wip ist nicht final.
+
+### ADR-08: Aufstiegsberechnung abgeschaltet
+
+- Entscheidung: Aufstiegspunkte werden nicht selbst berechnet (`aufstiegBerechnen = false`). Ein optionaler Kern bleibt vorhanden.
+- Begründung: Nutzerentscheidung. Ab 2027 ermittelt laut TSO 2027 E 8.3.1 ausschließlich die ESV die Aufstiege.
+- Folgen: Der optionale Kern ist nach TSO 2027 veraltet. ESV-Datei schreibt `aufstieg` als 0.
+
+### ADR-09: Kein Autodruck
+
+- Entscheidung: Jeder Druck läuft über die Vorschau. Keine Autodruck-Profile, auch nicht beim Check-in.
+- Begründung: Nutzerentscheidung (`Annahmen::keinAutodruck`). Kontrolle vor jedem Druck.
+- Folgen: Gilt auch je Arbeitsplatz im künftigen Mehrplatzbetrieb.
+
+### ADR-10: Hauptrechner wird von Hand bestimmt (für den Mehrplatzbetrieb)
+
+- Status: angenommen als Vorgabe. Seit 2026-12-19 im Netzmodul gebaut (`Rollenautomat::ernennen`, nummerierte Amtszeiten), Oberfläche nicht angebunden.
+- Entscheidung: Kein automatisches Finden und keine automatische Übernahme des Hauptrechners. Die Turnierleitung bestimmt und bestätigt ihn.
+- Begründung: Vorgabe des Nutzers. Vermeidet, dass sich unbemerkt zwei Hauptrechner bilden oder ein falscher übernimmt.
+- Folgen: Erkennung mehrerer Hauptrechner und eine sichtbare Verbindungsanzeige sind Pflicht.
+
+### ADR-13: Mehrplatz: Stern mit geordnetem Änderungsprotokoll, Kopie auf jedem Rechner
+
+- Datum: 2026-12-19. Status: angenommen als Entwurf (gebaut in `src/netz`, vom Nutzer nicht ausdrücklich bestätigt).
+- Kontext: Bis zu 30 Rechner. Jeder soll jederzeit Hauptrechner werden können (Vorgabe). Mehrere Veranstaltungen laufen im selben Netz, jeder Rechner nimmt nur an einer teil (Vorgabe). Eine Datei je Veranstaltung (ADR-02).
+- Entscheidung:
+  - Arbeitsplätze senden Aufträge an den Hauptrechner. Der ordnet sie zu fortlaufend nummerierten Änderungen mit Amtszeit und Urheber und verteilt sie.
+  - Jeder Rechner hält das vollständige Protokoll.
+  - Nachholen ab Position (Nummer, Amtszeit), sonst vollständiger Abzug. Abweichende eigene Änderungen kommen in eine Übernahmeliste.
+  - Turniersperren laufen nie von selbst ab.
+  - Alles hängt an einer stabilen Veranstaltungskennung.
+  - Ankündigung im eigenen UDP-Format (Multicast und Broadcast), kein mDNS.
+  - Die Nutzlast ist im Netzmodul undurchsichtig.
+- Begründung:
+  - Kein Netzlaufwerk und kein Datenbankserver.
+  - Der Wechsel des Hauptrechners braucht keine Datenübertragung, denn die Kopie ist schon da.
+  - Die Amtszeit macht Verläufe nach Netzteilungen unterscheidbar.
+  - Nichts geht still verloren.
+- Folgen:
+  - Das Modell braucht Veranstaltungskennung, Befehle als Nutzlast und ein Protokoll neben der Datei (`mehrplatz.md` Abschnitt 11).
+  - Bei verschiedener Amtszeit arbeitet der jüngere Hauptrechner weiter (offene Entscheidung E1).
+
+### ADR-14: Mehrplatz vorerst ohne TLS; Rahmen per HMAC aus dem Kopplungscode geschützt
+
+> **Abgelöst am 2026-12-19 durch ADR-16** (Nutzerentscheidung E3: OpenSSL einbinden). Der Text bleibt zur Nachvollziehbarkeit stehen.
+
+- Datum: 2026-12-19. Status: angenommen als Übergang. Offenes Risiko R21.
+- Kontext: Die öffentliche Qt-API (6.12) kann ohne externe Werkzeuge weder Schlüssel noch Zertifikate erzeugen. Ein fest eingebautes Zertifikat wäre wertlos.
+- Entscheidung:
+  - Der Transport ist `ws://`.
+  - Die Anmeldung läuft per Challenge-Response mit einem Schlüssel aus Kopplungscode und Veranstaltungskennung (PBKDF2).
+  - Jeder Rahmen trägt HMAC-SHA256 und einen Zähler.
+  - Das Fingerabdruck-Feld ist im Ankündigungsformat schon vorgesehen.
+- Folgen:
+  - Schutz gegen Einschleusen, Verfälschen und Wiedereinspielen.
+  - **Kein** Schutz gegen Mitlesen.
+  - Lösungsweg (Entscheidung E3): `libcrypto` von OpenSSL für ein selbst erzeugtes Zertifikat je Veranstaltung, Fingerabdruck anheften.
+
+---
+
+### ADR-16: Mehrplatz verschlüsselt mit OpenSSL, selbstsigniertem Zertifikat und angeheftetem Fingerabdruck
+
+- Datum: 2026-12-19. Status: angenommen (Nutzerentscheidung E3). Löst ADR-14 ab.
+- Kontext: Qt kann keine Schlüssel und Zertifikate erzeugen. Im Hallennetz gibt es keine Zertifizierungsstelle. Namen und Wertungen sollen im WLAN nicht mitlesbar sein.
+- Entscheidung:
+  - OpenSSL libcrypto (≥ 3.0) ist Pflichtabhängigkeit von `src/netz`.
+  - Je Rechner ein Schlüsselpaar (EC P-256) mit selbstsigniertem Zertifikat (`identitaet.h`). Der Schlüssel liegt mit Rechten 0600 an einem Ort, den der Aufrufer festlegt.
+  - Transport `wss://` (TLS 1.2+).
+  - Der Arbeitsplatz prüft keine Zertifizierungsstelle, sondern heftet den SHA-256-Fingerabdruck an. Der Fingerabdruck geht in den Kopplungsnachweis und den Sitzungsschlüssel ein (Kanalbindung).
+  - Ein Wechsel des Fingerabdrucks wird abgelehnt und gemeldet, bis er von Hand vergessen wird.
+  - Der Fingerabdruck steht in Ankündigung und QR-Code. Die Ankündigung trägt einen HMAC aus dem Kopplungsschlüssel.
+  - Rahmenschutz (HMAC je Rahmen) bleibt zusätzlich.
+- Begründung:
+  - Vertraulichkeit ohne Zertifizierungsstelle.
+  - Das Anheften verhindert einen Mittelsmann nach der ersten Kopplung, die Kanalbindung schon bei der ersten.
+  - Der HMAC der Ankündigungen hält Fremde ohne Code von den Rollen fern.
+- Folgen:
+  - Zusätzliche Abhängigkeit beim Bauen und Ausliefern (2.1, R23).
+  - Stufe 2 legt den Ort von Identität und Anheftungen fest und baut den Dialog „Fingerabdruck geändert“.
+  - Digi-TLS (R5) ist davon nicht gelöst.
+
+### ADR-15: Digi-Zustand und Protokoll in Begleitdateien neben der Veranstaltungsdatei
+
+- **Status:** angenommen, gebaut 2026-12-19 (R4, R17).
+- **Entscheidung:** (a) eigene Begleitdatei `<name>.digi` (JSON, `QSaveFile`, entprellt ≤ 250 ms, Wichtiges sofort) und ein nur anhängendes, hash-verkettetes `<name>.digiprotokoll`; nicht (b) ein Abschnitt in der Veranstaltungsdatei. PINs im Klartext, weil die WR-PIN-Liste jederzeit neu gedruckt werden muss; Datei nur für den Besitzer.
+- **Gründe:** keine Kopplung an Modellabgleich und Autosave (kein Schreiben der ganzen Veranstaltung je Entwurf), Geheimnisse bleiben aus Weitergabe und Sicherungskopien heraus, Veranstaltungsformat unverändert, `kern`/`daten` unberührt.
+- **Folgen:** Zwei weitere Dateien je Veranstaltung; ohne Veranstaltungsdatei bleibt der Zustand flüchtig; Klartext-PINs als Risiko R22; die Druckstücke (WR-PIN-Liste, Protokoll) liegen in `src/druck/digilisten.*` außerhalb des Listenkatalogs, die App reicht die QR-Modulmatrix hinein (`druck` hängt weiter nur von `kern` ab).
+
+### ADR-19: Layout-Bilder eingebettet in der Veranstaltungsdatei
+
+- **Status:** angenommen, gebaut 2026-12-20.
+- **Kontext:** Urkunden- und Startnummern-Layouts brauchen Bilder (Logo, eingescannter Vordruck). Layouts gehören zur Veranstaltung und sollen mit ihr wandern (Weitergabe, Sicherung, Mehrplatz: jeder Rechner druckt aus seiner Kopie). Der bisherige `Urkundeneinstellung::bildPfad` ist ein absoluter Pfad und bricht auf jedem anderen Rechner.
+- **Entscheidung:** (a) Bilder eingebettet als Base64 in `layoutBilder`, je Inhalt einmal (Kennung = SHA-256), beim Einlesen auf höchstens 2000 bzw. 2480 Bildpunkte (Hintergrund) verkleinert und als JPEG (Qualität 85) bzw. PNG bei Transparenz gespeichert; nicht (b) Dateien neben der Veranstaltung.
+- **Gründe:** eine Datei bleibt eine Veranstaltung (ADR-02); Mehrplatz verteilt nur `nachJson` – Dateien daneben kämen nicht an; Sicherungen und Vorlagen sind vollständig; kopierte Profile verdoppeln kein Bild.
+- **Folgen:** Datei und Kopf im Mehrplatz werden größer (Hintergrund A4 typisch 0,2–0,6 MB Base64). Der Kopf geht bei jeder Kopfänderung (z. B. Startgeld-Buchung) an alle Arbeitsplätze; offen, Bilder als eigenen Teil zu verteilen (`docs/offene-punkte.md`). Nicht mehr benutzte Bilder entfallen beim Speichern.
+
+### ADR-20: Hochladen über libcurl mit libssh2, Hostschlüssel nach Trust on first use, Kennwort im Speicher des Systems
+
+- **Status:** angenommen, gebaut 2026-12-21 (Nutzerentscheidung: SFTP und FTPES).
+- **Kontext:** Vereine laden die Ergebnisseiten auf ihren Webserver, meist Shared Hosting mit SFTP oder FTP. Qt bringt weder SFTP noch FTP mit. Zugangsdaten sind Geheimnisse; der Export läuft automatisch mitten im Turnier und darf den Ablauf nie aufhalten.
+- **Entscheidung:** (a) libcurl mit libssh2 als optionale Abhängigkeit (Modul `src/upload`, CMake `TANZTURNIER_UPLOAD`), nur SFTP und FTPES, kein unverschlüsseltes FTP; nicht (b) eigene SFTP-/FTP-Umsetzung, nicht (c) externes Programm (`sftp`, WinSCP). SFTP-Hostschlüssel nach Trust on first use: Fingerabdruck anzeigen und bestätigen, danach je Server angeheftet (`CURLOPT_SSH_HOST_PUBLIC_KEY_SHA256`), Änderung = Abbruch mit harter Warnung; ohne bestätigten Schlüssel keine Verbindung. FTPES nur mit Zertifikats- und Namensprüfung (Zertifikate des Systems auf macOS/Windows). Kennwort nur im Schlüsselspeicher des Systems (Schlüsselbund, Anmeldeinformationsverwaltung, libsecret) oder für die Sitzung, nie in Veranstaltungsdatei, QSettings oder Meldungen. Übertragen wird über einen Abgleichstand im lokalen Ordner statt nur der zuletzt geschriebenen Dateien.
+- **Gründe:** libcurl ist auf allen drei Systemen verfügbar, gut gepflegt und bietet Zeitlimits, Abbruch, Verzeichnisanlage und Schlüssel-Pinning; eine Bibliothek für beide Protokolle. TOFU entspricht dem Verhalten von OpenSSH und kommt ohne Vorwissen des Nutzers aus. Der Abgleichstand holt gescheiterte Läufe nach, obwohl „nur geänderte“ alte Seiten nicht neu schreibt.
+- **Folgen:** Neue Abhängigkeit in allen Paketen (macOS: Homebrew-curl statt System-curl, App 73 → 85 MB samt nghttp2/ngtcp2 und OpenSSL; Linux: libcurl als Laufzeitpaket des Systems). Ohne libcurl baut das Programm weiter, der Reiter meldet „nicht verfügbar“. Linux-Distributionen mit libcurl über libssh (statt libssh2) können kein Hochladen. Beim ersten Lesen aus dem Schlüsselbund fragt macOS ggf. nach (ad-hoc-signiertes Paket: nach jedem Update erneut). Dateien werden nicht atomar ersetzt. Risiko R25.
+
+## 10 Qualitätsanforderungen
+
+### 10.1 Qualitätsbaum
+
+```mermaid
+flowchart LR
+    Q["Qualität"]
+    Q --> K["Korrektheit"]
+    Q --> Z["Zuverlässigkeit"]
+    Q --> N["Nachvollziehbarkeit"]
+    Q --> B["Bedienbarkeit"]
+    Q --> P["Portabilität"]
+    Q --> S["Sicherheit / Datenschutz"]
+    K --> K1["Skating Regeln 1-11"]
+    K --> K2["Kreuzvorgabe, Schnitt"]
+    K --> K3["TSO 2027"]
+    Z --> Z1["kein Datenverlust beim Speichern"]
+    Z --> Z2["Digi-Ausfall ersetzbar"]
+    N --> N1["Vermerke, Turnierbericht"]
+    N --> N2["Rohwertungen erhalten"]
+    B --> B1["geführter Ablauf"]
+    B --> B2["Vorschau vor Druck"]
+    P --> P1["macOS, Linux, Windows"]
+    S --> S1["Digi-Anmeldung"]
+    S --> S2["neutrale Veröffentlichung"]
+```
+
+### 10.2 Qualitätsszenarien
+
+| Nr | Qualität | Szenario | Erwartete Reaktion | Stand |
+|---|---|---|---|---|
+| Q1 | Korrektheit | Endrunde mit Gleichstand, der Regel 10/11 braucht | Platz wie in den Beispielen der TSO Anhang 2 | [gebaut], `tst_skating` |
+| Q3 | Zuverlässigkeit | Absturz während des Speicherns | Vorherige Datei bleibt lesbar | [gebaut], temporäre Datei |
+| Q4 | Zuverlässigkeit | Digi fällt mitten in der Runde aus | Ersatzgerät mit gleicher PIN übernimmt den letzten am Rechner gesicherten Entwurf | [teilweise], Selbsttest; echte Geräte offen |
+| Q5 | Zuverlässigkeit | Turnierrechner startet während einer Digi-Runde neu | Abgesendete Bögen erhalten (falls gespeichert); Entwürfe und PINs verloren | [teilweise]: bekannte Grenze |
+| Q6 | Nachvollziehbarkeit | Turnierleiter weicht vom Schnittvorschlag ab | Begründung Pflicht, Vermerk mit Zeitpunkt im Turnierbericht | [gebaut] |
+| Q7 | Bedienbarkeit | Büro will „Weiter" ohne alle Zettel | Knopf gesperrt, Grund wird angezeigt | [gebaut] |
+| Q8 | Bedienbarkeit | Check-in will Startnummer drucken | Vorschau öffnet sich, kein Direktdruck | [gebaut] |
+| Q9 | Portabilität | Build und Tests unter Windows | Grün wie unter macOS | [teilweise]: am 2026-12-19 erstmals gebaut (Windows 11 ARM64 in Parallels, MSVC 19.44, Qt 6.12.1 msvc2022_arm64, OpenSSL 4.1.1): 0 Fehler, 11 Warnungen; 14 von 24 Tests grün. Rot: 7 Tests mit Absturz vor dem ersten Testfall (Regelwerk-Anmeldung bei der statischen Initialisierung), `tst_digiablage` (Laufwerksbuchstabe), `tst_netzlogik` (Unix-Dateirechte), `tst_netzverbindung` (Schannel kann den EC-Schlüssel nicht importieren). Korrekturen am 2026-12-20 nur unter macOS geprüft, Windows-Lauf steht aus |
+| Q10 | Sicherheit | Fremdes Gerät im Hallennetz ruft die PIN-Liste ab | Abgelehnt (nur Loopback) | [gebaut], `tst_digi` |
+| Q11 | Sicherheit | Mitlauschen im WLAN | PINs und Wertungen bleiben geheim | **nicht erfüllt**: kein TLS |
+| Q12 | Zuverlässigkeit | Zwei Rechner halten sich gleichzeitig für Hauptrechner | Konflikt wird an beiden angezeigt | [teilweise]: im Netzmodul gebaut, Konflikt an allen Plätzen, niemand nimmt Änderungen an (`tst_netzverbindung`); Anzeige in der Oberfläche fehlt |
+| Q13 | Sparsamkeit | Programmstart auf dem Bezugsrechner (2 Kerne, 4 GB, Windows 10) | Hauptfenster bedienbar in unter 3 s | [teilweise]: 2026-12-19 unter Windows 11 ARM64 (Parallels, 1 Kern, 8 GB – nicht der Bezugsrechner) 0,2 s bis bedienbar |
+| Q14 | Sparsamkeit | Leerlauf mit geöffneter Veranstaltung | Unter 150 MB Arbeitsspeicher, 0 % Prozessor | [teilweise]: am 2026-12-19 unter macOS rund 100 MB und 0 % gemessen (Beispielveranstaltung); unter Windows 11 ARM64 (Parallels, 1 Kern, 8 GB, nicht der Bezugsrechner) 74 MB Working Set / 40 MB privat |
+| Q15 | Sparsamkeit | Runde auswerten (Endrunde oder Kreuzrunde, 48 Paare, 9 Wertungsrichter) | Ergebnis in unter 1 s | [geplant]: nicht gemessen |
+| Q17 | Sparsamkeit | Druckvorschau der Wertungsrichterzettel einer Runde | Erste Seite sichtbar in unter 3 s | [geplant]: nicht gemessen |
+
+---
+
+## 11 Risiken und technische Schulden
+
+| Nr | Risiko / Schuld | Beleg | Folge |
+|---|---|---|---|
+| R1 | Nur macOS wirklich getestet. Linux nur offscreen im Container. Echtes Fenster und CUPS-Druck ungeprüft | `docs/bauen.md` | Überraschungen beim ersten Einsatz unter Linux |
+| R2 | Windows nie gebaut. CI nie ausgeführt. Bekannte MSVC-Stolpersteine (fehlendes `#include <algorithm>` in `tst_druck.cpp`) | `docs/bauen.md`, `build.yml` | Unbekannte Build-Fehler |
+| R3 | **Nachtrag 2026-12-21 (Nutzervorgabe Sperren):** Stammdaten der Veranstaltung, Flächen, Turnierliste und Turnierseite/Startliste haben netzweite Sperren mit Anzeige des bearbeitenden Rechners; ein Arbeitsplatz mit Sperre darf diese Seiten bearbeiten (Ausschnitts-Aufträge `kopf:*`), sonst bleibt er „nur Ansicht“. Rest-Risiko: nicht gesperrte Seiten (Starter, Wertungsrichter, Offizielle, Panels) nur am Hauptrechner bearbeitbar, dort gilt die letzte Änderung; Freigabe bei Absturz erst nach 30 s Verfall oder von Hand („Bearbeitung freigeben …“). **Nachtrag 2026-12-20 (Nutzervorgabe „bereitstellung im netzwerk immer“, „kopplungscode brauchen wir aktuell nicht“):** Gespeicherte Veranstaltungen werden von selbst bereitgestellt. Verbunden wird ohne Kopplungscode; der Code ist Option, Vorgabe aus. Folge: Jedes Gerät im selben Netz kann die Veranstaltung mitlesen (Namen, Geburtsdaten); verschlüsselt, aber nicht zugangsbeschränkt. Empfehlung: eigenes Turniernetz oder Code einschalten. Für Stufe 2b (Bearbeiten vom Arbeitsplatz) muss die Zugangsfrage neu entschieden werden (offen). Details `mehrplatz.md` 15. **Stand 2026-12-20: Stufe 2a gebaut** (Kennung im Modell, Finden/Koppeln/Verteilen, Arbeitsplatz nur Ansicht, Ampel, Netzwerkstatus; `tst_netzbetrieb`, Selbsttest). Offen (2b): Bearbeiten vom Arbeitsplatz, Sperren in der Oberfläche, Offline-Weiterwerten, Hauptrechnerwechsel, Stand je Arbeitsplatz am Hauptrechner; Kopplungscode am Hauptrechner im Klartext in `netz.json` (0600, unter Windows ohne Unix-Rechte); Handprüfung Mac ↔ Windows steht aus. **Teilweise behoben (2026-12-19):** Konzept (`docs/architektur/mehrplatz.md`) und Netzmodul `src/netz` mit Sperren, Versionen je Bereich, Amtszeiten und Tests gebaut. Offen: Anbindung an die Oberfläche, Veranstaltungskennung und Protokoll im Modell/Speicherformat, Entscheidungen E1–E5. Ursprünglich: „Mehrplatzbetrieb nicht gebaut. Kein Sperrkonzept und keine Versionen im Modell" | Abschnitt 7.2, `mehrplatz.md` | Großveranstaltungen noch nicht möglich, bis Stufe 2 gebaut ist |
+| R4 | **Behoben 2026-12-19** (8.3, ADR-15, Restrisiko R22): Zustand in `<name>.digi`, Neustart behält PINs, Freigabe-IDs, Entwürfe, Bögen und Sitzungen; WR-PIN-Liste mit QR-Code über die Vorschau druckbar. Offen nur: ohne gespeicherte Veranstaltungsdatei weiter flüchtig. Ursprünglich: Digi-Zustand flüchtig: PINs, Sitzungen, Entwürfe nur im RAM. Neustart = neue PINs, Entwürfe am Rechner verloren. WR-PIN-Liste nicht druckbar | `docs/digitale-wertung.md` | Verlust bei Absturz des Turnierrechners. Verband bewertet Offline-Verlust der Digi-Wertung als „katastrophal" (NFA-04) |
+| R5 | Kein TLS für Digis | `docs/digitale-wertung.md` | Mitlesen im Netz. Keine Wake-Lock-/Akku-Funktionen |
+| R6 | Digis nur mit headless Chrome geprüft, nicht mit echten Android-/iOS-Geräten | `docs/digitale-wertung.md` | Unerwartetes Verhalten im Echtbetrieb |
+| R8 | Zertifizierungsverfahren des DTV unbekannt, Pflicht nach TSO 2027 C 16.1 | `docs/tso-2027-abgleich.md` | Ohne Zertifikat für DTV-Turniere nicht zulässig |
+| R9 | Lücken gegenüber TSO 2027: Kreuzvorgabe ab 60 Paaren, Zahl der geschlagenen Paare im Aushang, Erfassungsmaske Beschlussaufstieg, Schrittvermerke in der ESV-Datei, umnummerierte Fundstellen | `docs/tso-2027-abgleich.md` | Regelabweichungen bei großen Turnieren und in Listen |
+| R10 | Nutzerentscheidung F2 (Ersatz-WR ab nächster Runde) widerspricht TSO 2027 D 8.2 teilweise | `docs/tso-2027-abgleich.md` | Entscheidung muss überprüft werden |
+| R11 | ESV-Datei nie von der ESV angenommen. Version 2.0.0-wip nicht final. Modellbedarf (getrennte Namen der Offiziellen, ESV-IDs als Zahl, Kreuzsumme je WR) offen | `docs/schnittstelle-esv.md` 8.7–8.9 | Upload kann scheitern |
+| R14 | Doppelte Hilfsfunktionen in `druck` und `html` (Rundennamen, Turnierbezeichnung, Tanzkürzel, Skating-Zwischenwerte). Zwischenstand rechnet der Export selbst | `docs/offene-punkte.md` (HTML-Export) | Abweichende Darstellung zwischen Druck und Web möglich |
+| R15 | Kein Git-Commit bisher. Repository ohne Historie | `git log`: keine Commits | Kein Rückweg, keine Nachvollziehbarkeit von Änderungen |
+| R16 | Keine Rollen und Rechte in der Anwendung | ROL-01 bis ROL-04 | Jeder am Rechner kann alles ändern |
+| R17 | **Weitgehend behoben 2026-12-19** (8.7): verkettetes Protokoll `<name>.digiprotokoll` mit Prüffunktion, Anzeige mit Filter und Druck je Runde. Offen: keine Signatur/externe Verankerung – wer beide Begleitdateien zusammen neu schreibt, erzeugt eine stimmige Kette; Aufnahme in den Turnierbericht. Ursprünglich: Kein Protokoll aller Digi-Anmeldungen, Absendungen und Korrekturen | `docs/digitale-wertung.md` | Nachvollziehbarkeit (Qualitätsziel 3) bei digitaler Wertung eingeschränkt |
+| R18 | **teilweise (2026-12-19):** Stichrunden gebaut (Platz 1 nach Anhang 2 Regel 11 und Meisterschaftsqualifikation F I 6.5.6; `src/kern/stichrunde.*`, 8.2b). AJS gebaut 2026-12-20 (8.2c, ADR-18); Redance entfällt (Nutzer 2026-12-20). Noch nicht umgesetzt: Freilose/gesetzte Paare und Rundentabelle WDSF, AJS in der digitalen Wertung, Formation/Mannschaft, Solo/Synchro/Choreographic (kombinierte Turniere gebaut 2026-12-21, Paket 1) – fehlende Unterlagen in `docs/offene-punkte.md` | `docs/offene-punkte.md` | Turnierarten fehlen |
+| R19 | Qt-LGPL-Auflagen beim Ausliefern ungeklärt. macOS-Paket nicht notarisiert | `docs/offene-punkte.md`, `docs/bauen.md` | Weitergabe eingeschränkt |
+| R20 | Manuelle Bedienprüfung vieler Dialoge (Datei-/Ordnerdialoge, Exporte) steht aus. Selbsttest arbeitet mit Dialogersatz | `docs/uebergabe-codex.md` | Fehler in echten Dialogpfaden unentdeckt |
+| R21 | **2026-12-20:** Im Vorgabebetrieb ohne Kopplungscode schützt der Ankündigungs-HMAC nicht mehr; der Wert ist aus der Kennung ableitbar (siehe R3). **Weitgehend behoben (2026-12-19, ADR-16):** Verbindung jetzt `wss://` mit angeheftetem Fingerabdruck. Ankündigungen tragen einen HMAC aus dem Kopplungscode. Rest: Schlüssel unverschlüsselt in der Datei (0600); wer den Kopplungscode hat, kann Rollen weiterhin stören; Hallen-WLAN mit 30 Rechnern ungeprüft. Ursprünglich: Mehrplatz-Verbindung unverschlüsselt (nur HMAC-geschützt). UDP-Ankündigungen nicht authentifiziert: ein gefälschtes Paket mit höherer Amtszeit setzt den echten Hauptrechner auf „abgelöst“. UDP nur auf einem Rechner geprüft, nie in einem Hallen-WLAN mit 30 Rechnern | ADR-14, `mehrplatz.md` 9 | Mitlesen von Namen und Wertungen im Hallennetz. Gefilterte Broadcasts zwingen zur Adresse von Hand |
+| R22 | PINs, Einmal-Tokens und Sitzungen im Klartext in `<name>.digi`; Dateirechte „nur Besitzer“ wirken unter Windows nicht. Begleitdateien werden beim Kopieren/Versenden des Veranstaltungsordners leicht mitgegeben | ADR-15, `docs/digitale-wertung.md` | Wer die Datei liest, kann sich bis zu neuen PINs als Wertungsrichter anmelden. Gegenmittel: „Neue PINs“ nach Weitergabe, Ordner nicht teilen |
+| R23 | OpenSSL ist Pflichtabhängigkeit (ADR-16), aber Paketbau liefert es noch nicht mit (`paket/` macOS/Linux/Windows unverändert); Lizenztext/NOTICE fehlen im Paket. Windows-Build mit OpenSSL nie geprüft. **Qt-TLS-Backend unter Windows** (2026-12-19): das ARM64-Kit bringt nur `schannel` und `cert-only` mit, kein OpenSSL-Backend (Qt 6 erwartet OpenSSL 3, installiert war 4.1). Schannel konnte den EC-P-256-Serverschlüssel nicht importieren („Failed to import private key“, 0x80092002) – alle verschlüsselten Verbindungen scheiterten. Gegenmaßnahme: bei anderem Backend als `openssl` RSA 3072 (PKCS#1), umschaltbar mit `TANZTURNIER_NETZ_SCHLUESSEL`, Diagnose ins Protokoll; unter Windows noch ungeprüft. Unix-Dateirechte des Schlüssels wirken unter Windows nicht | 2.1, `paket/`, `src/netz` | Gepackte App startet ohne `libcrypto`/`libssl` nicht oder ohne TLS-Backend; Mehrplatz unter Windows ohne Verbindung |
+| R24 | **Behoben 2026-12-20:** `/api/veranstaltung` lieferte jedem Browser im Netz das ganze Modell (Wertungen, Kreuzsummen, Verbands-IDs der Starter und Wertungsrichter, Anwesenheit, Turnierbericht, lokale Dateipfade); `/api/turnier/<id>/ergebnis` zeigte Plätze und Summen schon bei vollständiger Endrunde vor dem Abschluss. Jetzt nur Öffentliches (Titel, Turniere, Startliste) bzw. Ergebnis erst nach Abschluss; Wertungen nur über `/api/leitung/…` mit Kopplung. Rest: Leitungssitzungen nur im Speicher (Neustart = neu koppeln), kein TLS (wie R5) | `docs/tablet-turnierleitung.md`, `tst_leitung` | Vorzeitige Veröffentlichung, personenbezogene Daten offen im Turnier-WLAN |
+| R25 | Hochladen (2026-12-21): FTPES nie gegen einen echten Server geprüft; SFTP nur mit Schlüssel-Anmeldung gegen einen lokalen sshd; Windows- und Linux-Pakete mit libcurl ungebaut; macOS fragt beim Schlüsselbundzugriff je nach Signatur nach jedem Update erneut. Zwei Rechner, die in dasselbe Verzeichnis laden, kennen den Abgleichstand des anderen nicht | ADR-20, `docs/html-export.md` „Hochladen“, `tst_upload` | Hochladen scheitert erst am Turniertag; Gegenmittel: „Verbindung testen“ vor dem Turnier |
+
+---
+
+## 12 Glossar
+
+| Begriff | Bedeutung |
+|---|---|
+| Aufstieg / Aufstiegspunkte | Wechsel eines Paares in die nächsthöhere Startklasse. Ab 2027 ermittelt ausschließlich die ESV die Aufstiege. |
+| Ausfall | Paar tritt nicht an, gibt auf, verletzt sich oder wird disqualifiziert (F I 6.7, Teil C 19). Getrennt von den Wertungen gespeichert. |
+| Auslosung | Einteilung der Paare einer Kreuzrunde in Gruppen je Tanz. Wird nie stillschweigend neu erzeugt. |
+| Beisitzer | Unterstützt den Turnierleiter in der Turnierleitung. |
+| Chairperson | Vorsitz des Wertungsgerichts. Kann u. a. einen Ersatz-WR zulassen (TSO 2027 D 6.2). |
+| Check-in | Anwesenheitskontrolle vor dem Turnier, mit Nachmeldung und Abmeldung. |
+| Digi | Gerät eines Wertungsrichters für die digitale Wertung, hier Browser auf Handy/Tablet. |
+| DTV | Deutscher Tanzsportverband. |
+| Endrunde | Letzte Runde, meist bis zu 6 (im Sonderfall mehr) Paare. Wertungsrichter vergeben Plätze, ausgewertet mit dem Skating-System. |
+| ESV | Elektronische Sportverwaltung des DTV. Liefert Meldungen und nimmt Ergebnisse an. |
+| Freigabe | Öffnen einer Runde für die digitale Wertung. Trägt eine ID und einen Fingerabdruck der Runde. |
+| General Look | Wertung der Gesamterscheinung aller Tänze einer Runde mit einem einzigen Kreuz-Satz statt je Tanz. |
+| Hoffnungsrunde | Zusätzliche Runde, in der ausgeschiedene Paare eine zweite Chance bekommen. Im Modell als Zwischenrunde geführt. |
+| Kreuzrunde | Vor- oder Zwischenrunde. Jeder Wertungsrichter kreuzt je Tanz die Paare an, die weiterkommen sollen. |
+| Kreuzvorgabe | Zahl der Kreuze, die jeder Wertungsrichter je Tanz vergeben soll. |
+| Lift („L") | Wertung für eine unzulässige Hebefigur. Wirkt hier nur in der Endrunde (Annahme F6). |
+| Majoritätssystem / Skating-System | Auswertung der Endrunde nach Platzmehrheit der Wertungsrichter (Regeln 1–9 je Tanz, 10–11 für das Gesamtergebnis). |
+| Meldung | Verbindung eines Starters mit einem Turnier (Startnummer, Status, Anwesenheit). |
+| Nachrücken | Ein ausgeschiedenes Paar ersetzt ein qualifiziertes, das nicht antritt. Turnierleiter entscheidet (F5). |
+| Panel | Benanntes Wertungsgericht. |
+| Redance | Wiederholungsrunde nach WDSF-Regeln. Nicht umgesetzt. |
+| Schnitt | Festlegung, wie viele Paare aus einer Kreuzrunde in die nächste Runde kommen. |
+| Startgruppe | Altersgruppe (z. B. Hauptgruppe, Senioren). |
+| Startklasse | Leistungsklasse (z. B. D, C, B, A, S). |
+| Stichrunde | Zusatzrunde zur Auflösung eines Gleichstands, z. B. für Qualifikationsplätze (F I 6.5.6). Wertung noch nicht umgesetzt. |
+| TSO | Turnier- und Sportordnung des DTV. Ab 01.01.2027 gilt die TSO 2027. |
+| Turnierbericht | Bericht über Ablauf, Entscheidungen und Besonderheiten eines Turniers. |
+| Turnierleiter | Leitet das Turnier, trifft die Entscheidungen, die die TSO ihm überlässt. |
+| Vermerk | Eintrag mit Zeitpunkt, Art und Text für den Turnierbericht. |
+| Vorrunde / Zwischenrunde | Kreuzrunden vor der Endrunde. |
+| WDSF | World DanceSport Federation, internationaler Verband. |
+| Wertungsgericht | Gesamtheit der Wertungsrichter eines Turniers. |
+| Wertungsrichter (WR) | Bewertet die Paare. Kennung A, B, C … |
+
+### ADR-11: Regelwerksfassung je Veranstaltung, Datum bestimmt die Vorgabe
+
+- Datum: 2026-12-19.
+- Kontext: Die TSO ändert sich zum 01.01.2027. Eine Programmversion, die schon im Dezember die Regeln 2027 kennt, muss Turniere im Jahr 2026 noch nach den Regeln 2026 durchführen. Das Programm soll auch für WDSF-Turniere taugen.
+- Entscheidung: Jede Veranstaltung trägt die Fassung der TSO (und einen WDSF-Platzhalter). Beim Anlegen bestimmt das Datum die Vorgabe; bei Datumswechsel über eine Fassungsgrenze fragt das Programm, ob die Fassung mitwechselt. Von Hand umstellbar, mit Warnung nach gewerteten Runden. Alle datumsabhängigen Regeln fragen die Fassung ab, nicht das Datum.
+- Begründung: Wunsch des Nutzers. Das Ergebnis eines Turniers darf nicht vom Tag abhängen, an dem jemand die Datei öffnet.
+- Folgen: Regeldaten je Fassung (`regelwerk/dtv-tso-<fassung>.json`). Fundstellentexte in der Oberfläche nennen derzeit die Nummern der Fassung 2027; Nummern je Fassung sind offen. WDSF-Regeln sind nicht hinterlegt.
+
+---
+
+### ADR-12: Sicherungskopien neben der Datei, Ereignisse aus dem Zustandsvergleich
+
+- Kontext: R13/DAT-01 verlangen Sicherungen; der Ablauf (`src/app/ablaufseite.*`, `src/kern`) wird parallel weiterentwickelt.
+- Entscheidung: Sicherungen sind vollständige Veranstaltungsdateien im Unterordner `<name>.sicherungen/` neben der Datei (optional zweites Ziel). Die Auslöser Auslosung, Zettel, Rundenende und Turnierabschluss erkennt der `Sicherungsdienst` (`src/daten/sicherung.*`) aus dem Vergleich weniger Merkmale vor und nach jeder Änderung, statt dass der Ablauf ihn an jeder Stelle aufruft.
+- Folgen: Neue Ablaufwege lösen Sicherungen ohne eigenen Aufruf aus, solange sie die Merkmale im Modell setzen. „Vor …“-Anlässe, deren Änderung schon im Speicher steht (Fassungswechsel), sichern den Stand der Datei auf dem Datenträger. Eine Sicherung ist ohne Werkzeug als Veranstaltung zu öffnen.
+
+---
+
+### ADR-17: Regelwerk als Daten, Verfahren als Code
+
+- Datum: 2026-12-19.
+- Kontext: Neben TSO 2026/2027 sollen WDSF-Regeln und künftige oder angepasste Konstellationen ohne Programmänderung einspielbar sein („pro TSO-Version eine JSON-Datei, bei Bedarf dynamisch anpassbar“, Nutzer). Fassungsvergleiche im Kern („ist das 2027?“) wachsen mit jeder Fassung.
+- Entscheidung: Alles, was sich zwischen Fassungen unterscheidet, steht in der Regeldatei (Werte, Zuständigkeiten, Schalter, Fundstellen). Rechenverfahren bleiben Code und werden über Kennungen gewählt; unbekannte Kennung = Ablehnung. Strenges Laden ohne stillen Rückfall. Mitgelieferte Fassungen sind schreibgeschützt und maßgeblich, eigene dürfen sie nicht überdecken. Kein Editor: Kopie exportieren, extern ändern, einspielen. Die Veranstaltung bettet Prüfsumme und eigene Fassungen vollständig ein.
+- Begründung: Ein Turnier bleibt mit genau den Regeln nachrechenbar, nach denen es lief, auch auf einem anderen Rechner. Der Kern bleibt unabhängig von der Zahl der Fassungen.
+
+
+### ADR-18: Absolute Wertung als zweites Verfahren mit eigener Fassung
+
+- **Status:** angenommen, gebaut 2026-12-20.
+- **Kontext:** WDSF wertet ab Viertel-/Halbfinale nach AJS. Die AJS-Regeln haben eigene Fassungen (bisher mehrere, künftig weitere), unabhängig von der Fassung des übrigen Regelwerks – ähnlich der jährlich neuen TSO.
+- **Entscheidung:** Wertungsverfahren je Runde (`Kreuze`/`Ajs`). AJS-Parameter als eigener Block `regeln.ajs` mit eigener `fassung` („3.0“) und Verfahrenskennung (`ajs-3`); strenger Lader, unbekannte Kennung = Ladefehler. Jede AJS-Runde speichert eine Kopie des Blocks sowie Toleranz und Gruppen. Rechnung in Ganzzahlen. Toleranzfenster um den eigenen Median des Paares (nicht die Abweichung der gelieferten Tabelle ab Paar 7).
+- **Folgen:** Neue AJS-Fassung mit gleicher Rechenart = nur Daten; neue Rechenart = neue Kennung und neuer Zweig im Kern, alte Runden rechnen mit ihrer gespeicherten Kennung weiter. Dateiformatversion unverändert (offen: ältere Programme lesen eine AJS-Runde als Kreuzrunde).
+### ADR-21: Regel-Engine Stufe B – Ablauf als Daten, Rechnen als geprüfte Bausteine
+
+- **Status:** beschlossen (vorläufig, 2026-12-20; Korrektur durch den Auftraggeber im Nachgang möglich). Schritte 0–8 gebaut (2026-12-21). Offene Annahmen zur Bestätigung: Entwurf Abschnitt 10. Die Nummer ADR-19 aus dem Entwurf war bereits vergeben (Layout-Bilder), ADR-20 ebenfalls (Hochladen).
+- **Kontext:** Neue Wettbewerbsarten (Formation, Mannschaft, JMD, ShowDance) und künftige TSO-/WDSF-Fassungen sollen möglichst ohne Programmänderung kommen. Heute sind Abläufe fest einprogrammiert (rund 175 Weichen). Entwurf: `docs/architektur/regel-engine-entwurf.md`.
+- **Entscheidung:** Stufe B (Entwurf Abschnitt 1, Entscheidungen 1–13 in Abschnitt 9): Rundenfolge, Übergänge und Wahl der Bausteine stehen in der Regeldatei (Schema 2); jede Rechnung, die ein Ergebnis bestimmt, bleibt ein geprüfter Baustein mit Kennung und Version. Einzel bleibt gekapselt. Mitgelieferte Fassungen werden immer eingebettet; ausgelieferte Regeldateien sind ab dem ersten Release unveränderlich, Korrekturen kommen als neue Revision; eine zweite Prüfsumme über die Rechengrundlage macht Textpflege revisionsfrei.
+- **Schritt 0 (Sicherungsnetz, gebaut):** Einbettung auch mitgelieferter Fassungen; Rückfrage bei abweichendem Stand, sichtbarer Hinweis bei Altdateien; Feld `revision`; zweite Prüfsumme; unbekanntes `runde.verfahren` lehnt das Laden ab; Lader-Warnungen sichtbar; Prüfsummen festgenagelt; Vergleichslauf mit Referenz unter `tests/daten/vergleichslauf/`.
+- **Schritt 1 (Bausteinkatalog, gebaut 2026-12-21):** `kern/verfahren.*` führt die Rechenbausteine mit Kennung@Version (`kreuzsumme@1`, `skating@1`, `majoritaet@1`, `ajs-3` als Version 1 der Familie `ajs`) als dünne Hüllen über den vorhandenen Funktionen; Rechnung unverändert. Unbekannte Kennung: `findeAuswertung` liefert nichts, die Runde wird nicht gerechnet, kein Rückfall. Die Kennung einer Runde folgt aus ihrer Facette Erfassung (`erfassungsart`, `auswertungskennung`); `istAjsRunde`/`istKreuzrunde` sind Hüllen darüber, ein Baustein gilt nur, wenn er zur Erfassung passt. Gesamtergebnis, Ausgeschiedene, Stichrunde und der Hinweis zum Gleichstand um Platz 1 fragen den Baustein (`werteRunde`, `werteTabelle`, `auswertungAusRegeldatei`); `ajsVerfahrenUmgesetzt` liest den Katalog. Noch mit eigener Weiche über die Hüllen: `werteEndrundeImTurnier`, `abschlusslageImTurnier` (Schritt 2). Test `tst_verfahren`: Katalog, Ablehnung, Hüllen = direkte Aufrufe, statischer Zähler der Vergleiche (darf nur sinken; 95 → 90 in `src`, 31 → 26 im Kern). Vergleichslauf unverändert grün.
+- **Schritt 2 (Weichen außerhalb des Kerns, gebaut 2026-12-21):** Jede Abfrage von `Rundenart::Endrunde` bzw. `Wertungsverfahren` an einer Runde stellt jetzt eine der Fragen aus Entwurf 5.1 über eine benannte Kern-Abfrage. Neu in `kern/verfahren.h`: Platzierung (`istPlatzierungsrunde`, `istAuswahlrunde`, `indexDerPlatzierungsrunde`, `platzierungsrunde`, `platzierungErreicht`, `platzierungAusgewertet`; heute aus `Rundenart::Endrunde`, unabhängig von der Erfassung, später die Phase vom Typ „platzierung“) und `erfassungsartKennung` für das Geräteprotokoll. Umgestellt: app, druck, html, server, esv, import und im Kern `werteEndrundeImTurnier` (Weiche nach `erfassungsart`, nicht über `werteRunde`, weil die Platzbausteine darüber rechnen), `abschlusslageImTurnier` (Plätze/AJS über `werteRunde`), Ausgeschiedene, Rundennamen, Stichrunde, Beschluss, Vorstellung, AJS-Rundentyp. Wo eine Stelle Kreuz- oder Platzformular nach der Phase wählt (WR-Zettel, Wertungstabelle gesamt), bleibt das so und ist benannt (Erfassungsmasken je Erfassungsart: Schritt 8). Öffentliches Ergebnis des Webservers (`oeffentlichesErgebnis`, jetzt freie Funktion) rechnet über `werteRunde`/`werteEndrundeImTurnier` wie Druck, HTML und ESV – Änderung nach Entwurf 2.7: Lifts und Ausfälle zählen (bisher galt eine Endrunde mit Lift als unvollständig), eine Endrunde ohne zugeteiltes Wertungsgericht gilt nicht als vollständig. Wie bisher unveröffentlicht und als Entscheidung offen: AJS-Endrunde (Felder Tanzplätze/Regel passen nicht) und Endrunde mit Disqualifikation (Platz legt das Gesamtergebnis nach `schalter.dqPlatzEndrunde` fest, nicht die Skating-Tabelle). Vergleichslauf um `ausgaben/*.txt` ergänzt: Druck (alle Listen, Turnierlisten deutsch und englisch), HTML/Text, ESV 1.6.2/2.0.0, Monitor, Tablet, öffentliches Ergebnis für die Bestandsdateien und fünf WDSF-Zufallsturniere, je einmal wie gespeichert und einmal abgeschlossen; vor dem Umbau erzeugt, danach bytegleich bis auf das öffentliche Ergebnis in einer Datei (Endrunde mit Lift). Zähler 90 → 14 in `src`, 26 → 7 im Kern; übrig sind Werte vom Typ `Rundenart` (Zielart neuer Runden, geplante Runden, ESV-Zuordnung, Namen), die Verfahrenswahl der Ablaufseite und das Speichern des AJS-Blocks (Schritte 5, 6, 8).
+- **Schritt 3 (Rangschlüssel, Platzbereiche je Phase, gebaut 2026-12-21):** `Rundenteilnahme` hat `rangschluessel` und `richtung` (`Rangrichtung` höher/niedriger ist besser; leer = `kreuze`), `Rundenergebnis::richtung` kommt aus dem Baustein (Kreuzsumme, AJS: höher), Rückzug/DQ/fehlender Wert stehen in beiden Richtungen hinten (`hintersterSchluessel`). `Runde` hat `phase`, `phasentyp` (optional, `Phasentyp` aus `kern/ablaufdefinition.h`, Schritt 4), `plaetze` (`ab` oder `anschliessendAn`) und `feldAus` (Runde, Gewählte/Übrige); noch nicht gespeichert (Schritt 6), von keinem Programmweg gesetzt, ohne Angabe aus `Rundenart` und Lage abgeleitet (`phasentypDerRunde`, `phaseDerRunde`). `setzeGesamtergebnis` vergibt Platzblöcke je Runde: ohne Vorgabe wie bisher nach allen späteren Runden, mit Vorgabe an der genannten Stelle, unabhängig von der Folge in der Liste (Großes/Kleines Finale, Platzierungsrunde); „endet in Runde i“ (in keiner späteren Runde) bleibt die Regel für Ausgeschiedene, „weitergekommen“ ist die neue Abfrage `weitergekommene` (ohne Runden aus den Übrigen). Platzierungsabfragen stützen sich auf die Phase. Test `tst_phasen`: Kopien des alten Wegs gegen den neuen (reine Funktion mit allen Schaltern; Turniere mit gesetzten Paaren, Nachrückern, Hoffnungsrunde, Stichrunde um Platz 1, DQ, Rückzug, fehlenden Plätzen, Altdatei) und synthetische Fälle „niedriger ist besser“ mit zweitem Finale. Vergleichslauf unverändert grün, Zähler unverändert 14/7.
+- **Schritt 4 (Lader Schema 2, gebaut 2026-12-21):** Datenstrukturen der Abläufe in `kern/ablaufdefinition.*` (ohne Qt; Phasen, Übergänge mit fester Bedingungsmenge, Bausteinverweise je Facette, Wertungsschemata, Wettbewerbsart mit Teilnehmerart, Beispielrechnungen, Status offen), am Regelwerk als `Regelwerk::ablaeufe`. Bausteinkatalog aller Facetten mit Parametern und Ausgängen (`bausteinkatalog()`; Auswertung = `kern/verfahren.h`). `src/daten/regelwerkdatei.cpp` liest Schema 1 und 2 (`kRegelwerkSchema` 2); in Schema 2 ist jedes unbekannte Feld ein Fehler. Prüfung in `pruefeAblaufdaten` (Kern): Bausteine (Kennung, Facette, Parameter, „noch nicht umgesetzt“ nur unter „status“: „offen“, `bausteine.erfordert` vollständig), Graph (Start, Ziele, Erreichbarkeit, Ende, keine Kreise außer `wiederholbar`), Platzbereiche, Verweise, WR-Zahlen, Beispielrechnungen (nur Form; ausgeführt in Schritt 5). „offen“ lädt, sperrt aber den Start (`startbar`, `sperrgruende`). Schema-1-Dateien: Prüfsumme und alle bisherigen Werte unverändert (Referenz von vor Schritt 4), dazu impliziter Ablauf `einzel` aus den gekapselten Bausteinen. Format: `docs/regelwerk-format.md` Abschnitt „Schema 2“. Test `tst_regelwerkschema2` mit den Entwurfsbeispielen 3.1–3.4 und über 90 fehlerhaften Varianten mit Feldpfad.
+- **Schritt 5 (Engine, gebaut 2026-12-21):** `kern/engine.*` wertet den Ablaufgraphen aus (`ersterSchritt`, `naechsterSchritt`; feste Bedingungsmenge, erster zutreffender Übergang, Entscheidungen der Turnierleitung mit Optionen, Wahl der Turnierleitung als `wunsch` mit Kennzeichen `abweichung`, Platzbereiche aus `ab`/`anschliessendAn`, `hoechstens` je Phase). Planungs- und Auswahlbausteine sind Funktionen mit Kennung (`einzel-tso-runden@1`/`wdsf-open-runden@1`: Einstieg wie bisher; `einzel-tso-schnitt@1`: Ausgang aus der Schnittanalyse, Feld wie `feldDerFolgerunde`; `entscheidung@1`); Tests melden eigene Bausteine an (`meldeBausteinAn`). Ablauf des Turniers (`ablaufDesTurniers`): ohne Ablaufdaten oder Schema 1 → `einzel`; Schema 2 nach Wettbewerbsart (leer = erste Art) und Turnierform. `legeErsteRundeAn`, `legeNaechsteRundeAn`, `legeFolgerundeNachAjsAn`, `zielFuerSchnitt` und `weiterHindernis` rufen die Engine; neue Runden tragen `phase`, `phasentyp`, `plaetze`, `feldAus`. Nicht startbare oder von der Engine nicht ausführbare Abläufe (`ablaufsperre`, `nichtAusfuehrbar`) beginnen nicht; die Meldung erscheint, wo `weiterHindernis` angezeigt wird, und beim Anlegen der Endrunde; kein Rückfall auf Einzel. Beispielrechnungen startbarer Abläufe rechnet der Lader über den geführten Ablauf nach (`fuehreBeispieleAus`); Abweichung = Datei abgelehnt. Einzel unverändert: Vergleichslauf und Ausgaben bytegleich, Referenzen nicht neu erzeugt. Zähler 14/7 → 7/1. Test `tst_engine`. Neue Runden bekommen auch den Bausteinschnappschuss (`halteSchnappschussFest`, `abgeleitet = false`); Rücknahme (`gibPhaseFrei`) leert Phase, Phasentyp und Schnappschuss, wenn spätere Runden wegfallen oder Starterfeld bzw. Kreuzvorgabe der Runde sich ändern (Wechsel Kreuze/AJS: nur der Schnappschuss). Grenzen: parallele Zielphasen legt der geführte Ablauf noch nicht an (Sperrgrund), `hoechstens: ausRegeln` prüft weiter die Rundentabelle.
+- **Schritt 6 (Veranstaltungsdatei Format 3, gebaut 2026-12-21):** `kFormatVersion` 3. Je Runde gespeichert, soweit gesetzt: `phase`, `phasentyp`, `plaetze`, `feldAus` und ein Schnappschuss der Bausteine (`Runde::schnappschuss`, `kern/schnappschuss.h`: Ablauf, Wertungsschema, je Facette Kennung@Version mit Parametern, Kennzeichen `abgeleitet`; Muster `AjsRunde::regeln`). Leer bleibt leer (= abgeleitet), damit `turnierNachJson` ohne Regelwerk auskommt und Format 3 unverändert zurückgeschrieben wird. Altdateien (Format 1/2): `ergaenzePhasenstand` (`kern/phasenstand.*`) setzt `phase`/`phasentyp` aus der heutigen Ableitung und den Schnappschuss aus dem Regelwerk des Turniers (Ablauf wie `ablaufDesTurniers`; Auswertung aus der Runde; nur umgesetzte Bausteine, nie z. B. ein unlesbares `ajs-4`); `plaetze`/`feldAus` bleiben leer, weil ein gesetzter Wert Altdateien mit zwei Endrunden anders rechnen würde; die letzte Runde eines Turniers bleibt ganz leer, außer einer Platzierungsrunde (offen: Sichtung und Hoffnungsrunde hängen an Vorgabe, Starterfeld und Folgerunde). Strenges Laden mit Feldpfad (`turniere[i].runden[j]…`): Format > 3 („neuerer Programmstand“), unbekannter Phasentyp, `feldAus` mit unbekannter Liste oder ohne frühere Runde, `plaetze` ohne gültigen Wert, Baustein im Schnappschuss unbekannt, nicht umgesetzt oder für eine andere Facette. Abweichung vom Entwurf 4.5 („gesperrt anzeigen“): Ablehnung wie bei `runde.verfahren` seit Schritt 0. Netz: Turnierteile tragen die Felder; ein Stand mit Format 2 läse sie im eigenen Format und schickte sie ohne Phasen zurück, daher `kProtokollVersion` 3 (alte und neue Stände sehen und verbinden sich nicht). Lehnt der Arbeitsplatz den empfangenen Stand oder später einen einzelnen Turnierteil streng ab, meldet er „Programmstand zu alt“ und beendet die Kopplung. Digitale Wertung: `DigiFreigabe::bausteinAbdruck` (nur am Rechner, leer = nicht geprüft); `kDigiSchnittstelle` unverändert. Tests: `tst_speicher` (Rundreise der Felder, 12 Ablehnungen, Altdateien mit Sichtung, Hoffnungsrunde, zwei Endrunden, unlesbarem AJS-Block, Format 1), `tst_vergleichslauf::format3Rundreise` (Bestandsdateien und 24 Zufallsturniere DTV/WDSF mit AJS: Altdatei → laden → speichern → laden, Ergebnisse und Ausgaben gleich, zweite Speicherung bytegleich, auch mitten im Turnier gespeichert und weitergeführt), `tst_digi`, `tst_netzbetrieb::programmstandZuAlt`/`programmstandZuAltNachKopplung`. Vergleichslauf unverändert grün, Referenzen nicht neu erzeugt.
+- **Schritt 7 (Dokumentation, 2026-12-21):** Schema 2 vollständig in `docs/regelwerk-format.md`; Anleitung `docs/neue-wettbewerbsart.md` (Regeldatei, neuer Baustein mit Fundstelle, Beispielrechnungen, Tests, Vergleichslauf, Revision); Bausteinsicht 5.2; Annahmen zur Bestätigung im Entwurf Abschnitt 10.
+- **Schritt 8 (Querschnitt, gebaut 2026-12-21):**
+  - Bezeichnungen je Wettbewerbsart: `bezeichnungen.starter`/`starterMehrzahl` (neu optional `starterEnglisch`/`starterMehrzahlEnglisch`) aus Schema 2; Schema 1 implizit „Paar/Paare“. Abfrage `starterbezeichnung(t, regeln)`, wortweise Ersetzung `mitStarterbezeichnung` (`kern/engine.h`). Angebunden: Druck (`tx`/`txk` über einen Bezeichnungsrahmen je Turnier, `druck/uebersetzung.cpp`), HTML (`T()`), App (`app/starterbezeichnung.h`: Ablauf-, Runden-, Veranstaltungsseite). Bei Einzel kein Unterschied (Vergleichslauf). Nicht umgestellt: Veranstaltungslisten, Turnierbericht-Vorspann, Urkunden/Startnummern, Check-in, Digi-/Verwaltungsseiten; Genus und Artikel werden nicht angepasst.
+  - Entscheidungsdialog der Turnierleitung: Verlangt der Ablauf nach einer Runde eine Entscheidung mit Optionen (`ziel: entscheidung`, Schema 2), fragt `legeNaechsteRundeMitEntscheidungAn` (`app/entscheidungsdialog.*`) nach Option und Begründung (Pflicht, wenn `begruendungPflicht`); der Kern legt die Runde nach der Option an und vermerkt „Entscheidung“ im Turnierbericht. `legeNaechsteRundeAn` und `legeFolgerundeNachAjsAn` lehnen in diesem Fall ab (keine stille Wahl); angebunden in Ablaufseite, Rundenseite und AJS-Dialog. Entscheidungen ohne Optionen (Schnitt in Einzel) bleiben wie bisher. Testnaht `setzeEntscheidungsersatz`.
+  - Turnierbericht: neuer Abschnitt „Regelgrundlage“ (`kAbschnittRegelgrundlage`): Fassung, Revision, Ablauf, je Runde die Bausteine aus dem Schnappschuss (leer → aus dem Regelwerk abgeleitet, „abgeleitet“ nicht ausgewiesen). Die Rückfrage beim Öffnen (Schritt 0) wird als Vermerk „Regelstand“ in jedem Turnier des Verbands festgehalten. Der Vergleichslauf klammert genau diesen Abschnitt aus (reine Einfügung, nachgewiesen mit `TZ_VERGLEICH_MIT_REGELGRUNDLAGE=1`); ob die Referenz neu erzeugt wird, entscheidet der Auftraggeber.
+  - Bausteinvergleich beim Koppeln: Der Hauptrechner legt in den Kopf des vollständigen Stands die Liste der benötigten Bausteine (`bausteine`: `erfordert` der Regelwerke aller Turniere und Kennungen der Schnappschüsse). Fehlt dem Arbeitsplatz einer (`findeBaustein`), lehnt er mit „Programmstand zu alt“ ab. Ohne Protokollanhebung (Protokoll 3 unverändert; ältere Stände mit Protokoll 3 übergehen das Feld). `src/netz` bleibt ohne Kernabhängigkeit (Prüfung in `app/netzbetrieb.cpp`).
+  - Kleinfunde: HTML-Zwischenstand AJS mit Rückzug/DQ wie das Gesamtergebnis (DQ/Rückzug hinten), ebenso `ausgeschiedenePaare`; Nachrücken schlägt keine Disqualifizierten vor. Fassungsrückfrage bei Datumswechsel nur je Verband mit Turnieren. Rücknahme behält eine vom Ablauf gesetzte Phase (Schema 2). Leerer Wettbewerbsart-Name: genau eine Art → diese, sonst „Einzel“, sonst Sperre.
+- **Nachbesserung nach Review (2026-12-21):**
+  - `nichtAusfuehrbar(d, a, regeln)` sperrt auch gelesene, aber nicht ausgeführte Angaben, sobald sie vom Kernverhalten abweichen: Wertungsschema `rang`, `bekanntgabe`, `sonderfaelle`, `jeBegegnung`, `gleichstand`; Phase `bekanntgabe`, `ausgeschiedene`, Parameter der Startfolge; `stichrunde` passend zu `regeln.verfahren.stichrunde` (Entwurf A10.26). `einzel-dtv.json` und die impliziten Abläufe sperren nicht.
+  - Höchstzahl `hoechstens` gemeinsam für Ziele und gewählte Optionen; `hoechstens: "ausRegeln"` lässt die Prüfung der Ablaufdaten nur mit Auswahl `einzel-tso-schnitt@1` zu (A10.24).
+  - Keine feste 6 mehr: Schnitt ohne Einstufung → Ausgang „entscheidung“, `zielFuerSchnitt` nach `endrundePaare` (A10.27). Planung ohne Ausgang → Fehler; Planung mit Ausgängen braucht `start`; Einstiegszweig und Phase „sichtung“ entfallen im impliziten Ablauf und in `einzel-dtv.json` (A10.28).
+  - Laden streng: Format 3 lehnt fehlende/unbekannte `runde.art` und `ausfaelle[].art` ab; Regeldatei lehnt `wenn.ausgang: ""` und Zahlen außerhalb des int-Bereichs ab (A10.29). Bausteinkataloge in `std::deque` (Zeigerstabilität, A10.30).
+  - Entscheidungen des Auftraggebers: Abschnitt „Regelgrundlage“ gehört zur Referenz des Vergleichslaufs (neu erzeugt, reine Einfügung belegt; A10.14). Regelstand-Vermerk beim Öffnen nur in nicht abgeschlossenen Turnieren (A10.16).
+  - Bezeichnungen je Wettbewerbsart auch in Turnierbericht-Vorspann, Siegerehrungs- und Vorstellungsliste, Urkunden, Check-in, App-Knöpfen/Tooltips und digitaler Wertung (A10.21/A10.22).
+- **Folgen:** Veranstaltungsdateien wachsen um 12–17 KB je Fassung. Ein Wechsel der installierten Fassung ändert laufende Veranstaltungen nicht mehr still. Offen: mehrere Revisionen gleicher Kennung in der Registry, parallele Zielphasen im geführten Ablauf, Erfassungsmasken je Erfassungsart, die Wettbewerbsarten selbst (eigene Aufträge, Entwurf 7.2).
+
+### ADR-23: Systemnahes Aussehen über native Qt-Stile statt eigener Gestaltung
+
+- **Status:** angenommen 2026-12-21; auf macOS gebaut und geprüft, unter Windows 11 nicht geprüft.
+- **Kontext:** Die Oberfläche hatte ein festes Stylesheet mit hellen Hex-Farben. Im Dunkelmodus führte das zu hellen Kästen mit falschem Text. Gestylte Knöpfe wurden nicht mehr nativ gezeichnet. Die Nutzer arbeiten mit Mac- und Windows-Rechnern ihrer Vereine.
+- **Entscheidung:** Qt zeichnet mit seinem nativen Stil („macos“, „windows11“). Eigene Farben gibt es nur für Statusbedeutungen, und zwar aus einer zentralen Tabelle mit Hell- und Dunkelwerten. Ansonsten gelten Systemrollen (Palette, Akzentfarbe). Knöpfe bekommen keine Stylesheets. Mac-Muster (Programmmenü, Sheets, vereinheitlichte Werkzeugleiste) werden nur auf macOS eingeschaltet.
+- **Begründung:**
+  - Die Nutzer kennen die Bedienelemente ihres Systems.
+  - Der Dunkelmodus funktioniert ohne zweites Farbschema von Hand.
+  - Es entsteht kein zweiter Oberflächen-Stack.
+- **Verworfen:** Getrennte native Oberflächen (SwiftUI auf dem Mac, WinUI unter Windows) über dem gemeinsamen Kern, weil jede Seite doppelt gebaut und gepflegt werden müsste.
+- **Folgen:**
+  - Das Aussehen unterscheidet sich je System.
+  - Bildschirmfotos in Anleitungen gelten nur für ein System.
+  - Neue Oberflächenfarben müssen über `systemfarben.h` laufen.
+
+## Änderungsverlauf
+
+| Datum | Änderung | Anlass |
+|---|---|---|
+| 2026-12-19 | Erstfassung aller 12 Abschnitte, aus Code und Doku abgeleitet | Auftrag, ein arc42-Dokument anzulegen und laufend zu pflegen |
+| 2026-12-19 | Regelwerksfassung je Veranstaltung (8.2, 8.2a, ADR-11); Regeldateien je Fassung; Port des Webservers (ab 8090) und `kSpeicherVerzoegerung` (1000 ms) eingetragen; Teil B: geschlagene Paare, Schrittbegrenzung, Sonderstart, Leitungswechsel in Druck und Oberfläche | Zusatzauftrag Regelwerksfassung und Teil B des TSO-2027-Abgleichs |
+| 2026-12-19 | Sicherungskopien gebaut (8.3, ADR-12); R13 als behoben markiert | Auftrag R13 „Keine Sicherungskopien der Veranstaltungsdatei“ |
+| 2026-12-19 | Fundstellen je Regelwerksfassung (`kern/fundstellen.*`, 8.2a); F1 Genehmigung der WR-Zahl als Startsperre, F2 Ersatz-WR nach Beginn nur über Chairperson, F7a Veranstalter entscheidet (TSO 2027); Disqualifizierte in der Endrundenanzeige hinten | Nutzerentscheidung „Regelkonform umstellen“ |
+| 2026-12-19 | Mehrplatzbetrieb Stufe 1: Konzept `mehrplatz.md`, Modul `src/netz` (5.1), 7.2 aktualisiert, ADR-10 Status, ADR-13/ADR-14, Q12 teilweise, R3 teilweise, R21 neu. Vorgaben: mehrere Veranstaltungen im Netz, ein Rechner nur in einer Veranstaltung | Auftrag R3 „Mehrplatzbetrieb nicht gebaut" |
+| 2026-12-19 | Digi-Zustand dauerhaft in `<name>.digi` und verkettetes Protokoll `<name>.digiprotokoll` (6.3, 8.3, 8.7, ADR-15); WR-PIN-Liste und Protokolldruck; R4 behoben, R17 weitgehend behoben, R22 neu | Aufträge R4 „Digi-Zustand flüchtig“ und R17 „kein Protokoll der Digi-Ereignisse“ |
+| 2026-12-19 | Mehrplatz: Entscheidungen E1–E3 eingetragen; TLS mit OpenSSL gebaut (2.1 Randbedingung, 7.2, ADR-14 abgelöst, ADR-16 neu, R21 weitgehend behoben, R23 neu) | Nutzerentscheidung „1 so richtig 2 arbeitsplatz 3 ja openssl einbinden“ |
+| 2026-12-19 | Qualitätsziel 6 „Sparsamkeit (alte Hardware)" (1.2), Randbedingung Windows 10/11 64 Bit (2.1), Szenarien Q13–Q17 (10.2). Bezugsrechner: 2 Kerne, 4 GB; Messung unter Windows steht aus. |
+| 2026-12-19 | Regelwerk als Daten (8.2a, ADR-17): Schema 1 der Regeldateien (`docs/regelwerk-format.md`), strenger Lader `src/daten/regelwerkdatei.*`, Kern nur noch über `const Regelwerk&`, eigene Fassungen einspielen/exportieren, Prüfsumme und Einbettung in der Veranstaltungsdatei, Kennzeichnung angepasster Regelwerke, `regelwerk/wdsf-2027.json`; WDSF-Platzhalter „unversioniert“ entfällt | Nutzerentscheidung „Regelwerk als JSON-Datei je Fassung … ja so umsetzen“ |
+| 2026-12-19 | Fassungswahl aus dem Datum (8.2a): mehrere Fassungen je Jahr (Kennung frei, Auswahl nur nach `gueltigAb`), „letzte vorhandene Fassung gilt“ mit Hinweis, gleiches `gueltigAb` abgelehnt, Überlappung als Warnung, fehlende gespeicherte Fassung bleibt gesperrt | Nutzervorgaben „solange es kein aktuelles Regelwerk gibt gilt immer das letzte vorhandene“ und „es kann auch mehrere Versionen pro Jahr geben“ |
+| 2026-12-20 | Absolute Wertung WDSF AJS (8.2c, ADR-18, R18): Kern `ajs.*`, Block `regeln.ajs` (Fassung 3.0, Verfahren ajs-3), Speicherung je Runde, Dialog, Druck, HTML (nur Punkte), Tests `tst_ajs`, `tst_ajsdialog`, Selbsttest; Redance entfällt | Nutzer „Ja, AJS bauen“, „Richtige Regel“; AJS-Fassungen ändern sich (Nutzer 2026-12-20) |
+| 2026-12-19 | Stichrunden (8.2b, R18 teilweise): Platz 1 und Meisterschaftsqualifikation mit Erfassung, Skating, Gesamtergebnis, Druck, Turnierbericht, HTML; `verfahren.stichrunde` = `skating` (DTV) / `keine` (WDSF). Endrunden-/Zwischenrundenregeln als Daten (`runden.gleichstand`, `runden.zwischenrundenHoechstens`, ADR-17 Folgen) | Auftrag R18; TSO F I 6.5.6, 6.7.5, Anhang 2 Regel 11 |
+| 2026-12-20 | Erster Windows-Bau ausgewertet: Q9 auf Stand (teilweise grün), Messwerte Q13/Q14 aus der Parallels-VM, R23 um „Qt-TLS-Backend unter Windows“ ergänzt; Korrekturen (Testhilfe ohne statische Initialisierung, RSA bei Schannel, Selbsttest-Protokoll) nur unter macOS geprüft | Nutzerauftrag „erstbau ist fertig, lies das protokoll“ |
+| 2026-12-20 | Mehrplatz Stufe 2a: Veranstaltungskennung (8.1 additiv), `app/netzbetrieb.*` und `app/netzdialoge.*` (5.1, 5.3), 7.2 Stand, R3 auf Stand; Handprüfanleitung `docs/mehrplatz-erprobung.md`, Schalter `--netzprotokoll` | Nutzerauftrag „Ja, anbinden“ |
+| 2026-12-20 | Mehrplatz 2a: von selbst bereitstellen, ohne Kopplungscode (Option), Fingerabdruck still anheften; R3/R21 um das Mitlese-Risiko ergänzt | Nutzervorgabe „ok bereitstellung im netzwerk immer / den kopplungscode brauchen wir aktuell nicht“ |
+| 2026-12-20 | Videoausgabe (5.3): Einblendungen für Livestream/Saalbild im Programm (Menü „Turnier → Videoausgabe …“), Schalter `--video-beispiele`, `docs/videoausgabe.md`; keine DeckLink/SDI-Ausgabe | Nutzerauftrag „Eine eingebaute Videoausgabe … direkt in der App“ |
+| 2026-12-20 | Mehrplatz 2a: Startauswahl zeigt im Netz gefundene Veranstaltungen live neben den lokalen; Öffnen verbindet als Arbeitsplatz (`mehrplatz.md` 15) | Nutzerauftrag „auf der startzseite möchte ich dirket alles sehen was ich im netzwerk gefunden habe“ |
+| 2026-12-20 | Saalmonitor als Rotation (`server/monitorfolge.*`, `/api/monitor`, `docs/saalmonitor.md`) und Tablet der Turnierleitung mit Kopplungscode (`server/leitungszugang.*`, `server/leitungsdaten.*`, `/api/leitung/…`, Knopf auf der Digi-Seite, `docs/tablet-turnierleitung.md`); `/api/veranstaltung` auf Öffentliches beschränkt, offenes Ergebnis erst nach Abschluss (R24) | Nutzeraufträge Monitor-Rotation und Tablet/Zugriffsschutz |
+| 2026-12-20 | Rundenfolge WDSF Open als Daten (8.2a, ADR-17): `regeln.runden.wdsfOpen`, Freilose (`gesetztFuerRunde`) erst ab Runde 2, Hinweis im Check-in; Zeilen 12 und 19–24 nach Management 1.2/1.4 korrigiert; Fassungen `wdsf-2025/2026.json` mit unbelegter Herkunft als Annahme vermerkt (Entscheidung offen); Form-Erkennung der Opens noch im Code | Nutzerauftrag „Ja, fertigstellen“ |
+| 2026-12-20 | Sternchenpaare DM/RLT (RND-07, TSO 2027 F I 4.2.4, 4.4.4, 6.5.4.7): `gesetztFuerRunde` 2/3 = ein/zwei Sterne; gesetzte Paare fehlen bis zu ihrer Zwischenrunde, werden dort eingefügt, Kreuzvorgabe der Runde davor minus ihre Zahl; Tabelle 6.5.4.6 nach allen Paaren im Turnier; Vergabetabelle 4.2.4.5 als Daten (`regeln.sternchen.tabelle`, nur Hinweis); Spalte „Gesetzt“ in der Startliste; Annahmen STERN-1 bis STERN-4 | Auftrag RND-07 |
+| 2026-12-20 | UX-Prüfung B5/B6/B9/B14/B16: Tastenkürzel im Ablauf, Tablet-Kopplung auch im Turnierfenster (`zeigeTabletDialog` in `digiseite.h`), Zustandsfeld im Turnierfenster, Mehrplatz-Texte ohne „Sperre“, Rückfragen im Ablauf über `bestaetigeRundenErsetzen` | `docs/ux-pruefung-2026-12-20.md` |
+| 2026-12-20 | Startgeld (5.2, 7.2, 8.1, 8.11): Gebühr je Turnier, Abweichung je Meldung, Buchungen je Starter nur anhängend, `kern/startgeld.*` mit `berechneStartgeld`, Bedienung im Check-in und Übersicht, Netzbereich `startgeld:<StarterId>` vom Check-in-Arbeitsplatz zum Hauptrechner, Tests `tst_startgeld`, `tst_netzbetrieb`, Selbsttest | Auftrag Startgeldverwaltung |
+| 2026-12-20 | Aufstieg durch Beschluss (8.2, Modell `Meldung::beschluss`, `kern/beschluss.*`, optionale Fundstellen-Schlüssel); Nachtrag: Solo/Synchro Duo und TSO 2026 | Auftrag TSO 2027 D 5.5.6 / F I 7.2.4, F III 76.2.4; TSO 2026 F I 7.2.3 |
+| 2026-12-20 | Urkunden- und Startnummerndesigner (5.1, 5.3, 8.1, 8.4, ADR-19): `kern/layout.h`, `daten/layoutdatei.*`, `druck/layout.cpp`, `app/designer.*`; Layouts mit Platzhaltern in der Veranstaltungsdatei, Vorlagen im Benutzerordner, Standardlayout = feste Ausgabe, zwei Urkunden je Paar, Tests `tst_layout`, Selbsttest | Auftrag Designer |
+| 2026-12-20 | Internet-Export erweitert (5.1 htmlexport, 3 Kontext, ADR-06 Folgen): automatischer Export nach jeder Runde (`app/liveexport.*`, Auslöser `Kontext::rundeAbgeschlossen` aus der Ablaufseite), Textexport aus den HTML-Seiten, eigenes Layout mit Platzhaltern, Schnittstelle `ExportZiel` für einen späteren Upload | Auftrag Internet-Export (Live, Layout, Text); Upload-Abhängigkeit offen beim Nutzer |
+| 2026-12-21 | Hochladen nach dem Export (2.1 Randbedingung libcurl/libssh2, 3.2, 5.1 Modul `upload`, 8.10, ADR-06 Folgen, ADR-20, R25): `ServerZiel` mit Abgleichstand, SFTP mit TOFU-Hostschlüssel, FTPES mit Zertifikatsprüfung, Kennwort im Speicher des Systems, Reiter „Hochladen“ im Exportdialog, automatischer Export lädt mit hoch; Paketskripte für macOS (geprüft), Windows und Linux (ungeprüft) | Auftrag Hochladen; Nutzerentscheidung „SFTP und FTPES“ |
+| 2026-12-21 | Regel-Engine Schritt 0 (8.2a, ADR-21): mitgelieferte Fassungen eingebettet, Rückfrage/Hinweis bei abweichendem Stand (`pruefeRegelstand`), Feld `revision`, zweite Prüfsumme „Rechengrundlage“, unbekanntes `runde.verfahren` abgelehnt, Lader-Warnungen sichtbar, Tests `tst_vergleichslauf` und `tst_regelpruefsummen` | Entwurf `regel-engine-entwurf.md`, Entscheidungen 3–5 (vorläufig) |
+| 2026-12-21 | Regel-Engine Schritt 0 nachgebessert (8.2a): abgelehnte Einbettung und Kennzeichen bleiben beim Speichern/im Netz erhalten, Prüfsumme der Einbettung nachgerechnet (Hinweis bei Abweichung), Kennzeichen „mitgeliefert“ nur mit installierter mitgelieferter Fassung, Datumswechsel fragt auch für WDSF, Turnierteil im Netz ohne Regelwerk-Serialisierung (`turnierNachJson`), Grenze ältere Programmstände dokumentiert | Review Schritt 0 |
+| 2026-12-21 | Regel-Engine Schritt 1 (ADR-21): Bausteinkatalog `kern/verfahren.*` (Kennung@Version, Hüllen über Kreuzsumme, Skating, Majorität, AJS), Kern-Weichen über Erfassungsfacette und Baustein, Test `tst_verfahren` mit sinkendem Zähler | Entwurf `regel-engine-entwurf.md` 5.2 Schritt 1 |
+| 2026-12-21 | Regel-Engine Schritt 2 (ADR-21): Weichen außerhalb des Kerns auf die Fragen aus Entwurf 5.1, Platzierungsabfragen in `kern/verfahren.h`, öffentliches Ergebnis des Webservers über den Baustein (Lifts, Ausfälle), Ausgaben bytegleich im Vergleichslauf (`tests/daten/vergleichslauf/ausgaben`), Zähler 90 → 14 | Entwurf `regel-engine-entwurf.md` 5.2 Schritt 2 |
+| 2026-12-21 | Regel-Engine Schritt 3 (ADR-21): Rangschlüssel mit Richtung (`Rundenteilnahme`, `Rundenergebnis`), Gesamtergebnis mit Platzbereich je Phase, `Runde::phase`/`phasentyp`/`plaetze`/`feldAus` (noch nicht gespeichert), Abfrage `weitergekommene`, Platzierungsabfragen über die Phase, Test `tst_phasen` | Entwurf `regel-engine-entwurf.md` 2.7, 5.2 Schritt 3 |
+| 2026-12-21 | Regel-Engine Schritt 4 (ADR-21): Lader Schema 2 (`kern/ablaufdefinition.*`, `daten/regelwerkdatei.cpp`), Bausteinkatalog aller Facetten, Graph- und Bausteinprüfung, Status „offen“ sperrt den Start, impliziter Ablauf `einzel` für Schema 1 (Werte unverändert), Test `tst_regelwerkschema2`, Format in `regelwerk-format.md` | Entwurf `regel-engine-entwurf.md` 5.2 Schritt 4 |
+| 2026-12-21 | Regel-Engine Schritt 5 (ADR-21): Engine `kern/engine.*` (Graph-Auswertung, Planungs-/Auswahlbausteine Einzel gekapselt), Phase neuer Runden aus dem Ablauf, Sperre nicht startbarer Abläufe ohne Rückfall, Beispielrechnungen beim Laden ausgeführt, Test `tst_engine`, Zähler 14/7 → 7/1 | Entwurf `regel-engine-entwurf.md` 5.2 Schritt 5 |
+| 2026-12-21 | Regel-Engine Schritt 6 (ADR-21, 8.1, 8.2a): Veranstaltungsdatei Format 3 mit Phase, Phasentyp, Platzbereich, Feldherkunft und Bausteinschnappschuss je Runde; Altdateien ergänzt; strenges Laden; Protokollversion 3; Digi-Freigabe mit Bausteinabdruck | Auftrag Regel-Engine Schritt 6 |
+| 2026-12-21 | Regel-Engine Schritte 7 und 8 (ADR-21, 5.2): Bausteinsicht Kern, Bezeichnungen je Wettbewerbsart in Druck/HTML/App, Entscheidungsdialog der Turnierleitung (`app/entscheidungsdialog.*`, Vermerk), Abschnitt „Regelgrundlage“ und Vermerk „Regelstand“ im Turnierbericht, Bausteinvergleich beim Koppeln ohne Protokollanhebung, Kleinfunde AJS/DQ, Fassungsrückfrage, Rücknahme, leerer Artname; `docs/neue-wettbewerbsart.md`, Schema 2 in `regelwerk-format.md` | Auftrag Regel-Engine Schritte 7/8 |
+| 2026-12-21 | Regel-Engine: Nachbesserung nach Review (ADR-21, 8.1): Sperre bei Abweichung vom Kernverhalten, `ausRegeln` nur mit `einzel-tso-schnitt@1`, keine feste 6, strengeres Laden, Kataloge zeigerstabil; „Regelgrundlage“ in der Vergleichslauf-Referenz; Regelstand-Vermerk nur in offenen Turnieren; Bezeichnungen fertig | Review-Funde und Entscheidungen des Auftraggebers |
+| 2026-12-21 | Ablaufplan (5.2, 5.3, 8.4): Graph und Layout im Kern (`kern/ablaufplan.*`), Zeichnung und Druckstück (`druck/ablaufplan.cpp`, nicht im Katalog, englisch über „Ablaufplan|…“-Begriffe), Ansicht `app/ablaufplanansicht.*` aus Veranstaltungs- und Ablaufseite; Rundentabelle merkt Starterbereich und Zielgröße zur Anzeige (`planungsbereiche`, `planungsstarter`); Tests `tst_ablaufplan`, `tst_druck::ablaufplan`, Selbsttest | Auftrag Ablaufplan |
+| 2026-12-21 | Equality-Paare (5.2, Paket 1): `kern/equality.*`, Modell `Starter::zulassung`, Regelblock `regeln.equality` in `dtv-tso-2027.json` (Revision 2, Schema 1/2), Hinweise in Starterformular, Check-in, Prüfschritt und Hinweisliste, Kennzeichen „(Equality)“ mit Legende in Druck und HTML (nur wenn vorhanden), keine Aufstiegswertung (Beschluss, ESV, Aufstieg), ESV-Hinweis; Annahmen AP1.1–AP1.10 | Auftrag Paket 1, TSO 2027 Anhang 8 |
+| 2026-12-21 | Doppelstart (5.2, Paket 1): `kern/doppelstart.*`, Regelblock `regeln.doppelstart` in `dtv-tso-2027.json` (bleibt Revision 2, Prüfsummen nachgezogen; Schema 1/2), Hinweise in Starterformular, Check-in und Hinweisliste, Kennzeichen in Starterliste und Check-in, ESV `starter[].startgruppe/startklasse` aus dem Startbuch; Annahmen AP1.11–AP1.19 | Auftrag Paket 1, TSO 2027 F I 5.3, Anhang 6 |
+| 2026-12-21 | Kombiniertes Turnier (5.2, Paket 1): `kern/kombiniert.*`, Regelblock `regeln.kombiniert` in `dtv-tso-2027.json` (bleibt Revision 2, Prüfsummen nachgezogen; Schema 1/2), Format 3 additiv (`turniere[].kombination`, `meldungen[].ursprung`, strenges Laden), Verknüpfen im Schritt „Prüfung“, Genehmigung als Startsperre, Partnerturnier gesperrt, Teillisten in Ergebnisliste und HTML (de/en), Vermerk im Turnierbericht, ESV `kombiniertMit`/`platzTurnier` je Ursprungsturnier; Annahmen AP1.20–AP1.27 | Auftrag Paket 1, TSO 2027 F I 6.1/6.2, 7.1.10 |
+| 2026-12-21 | Mehrplatz Sperrbereiche (7.2, R3; `mehrplatz.md` V8 geändert, 6, 7.1, 12): Text-Schlüssel in `netz/sperrverwaltung.*`, Auftragsprüfung im Dienst, Kopf-Ausschnitte `kopf:veranstaltung|flaechen|turniere` in `app/netzbetrieb.*`, Seiten-Sperre mit Hinweis im Hauptfenster, „Bearbeitung freigeben …“ im Netzwerkstatus; Tests `tst_netzlogik`, `tst_netzbetrieb`, Selbsttest | Nutzervorgabe Exklusivzugriff im Netzbetrieb |
+| 2026-12-21 | Mehrplatz Sperrbereiche, Nachtrag: Turnierseite und Startliste am Arbeitsplatz mit `turnier:<id>` bearbeitbar, Hauptrechner übernimmt das Turnier (`Hauptfenster::uebernehmeTurnier`); Starterdaten aus der Startliste am Arbeitsplatz gesperrt (`Kontext::starterGesperrt`); 7.2, `mehrplatz.md` 7.1/12; Tests `tst_netzbetrieb`, Selbsttest | Nutzerentscheidung „Turnierseite und Startliste am Arbeitsplatz“ |
+| 2026-12-21 | Mehrplatz Sperrbereiche: Störfälle nach Prüfung behoben (`mehrplatz.md` 6.1, 7.1, 10): Sicherung des aktuellen Arbeitsstands bei Ablehnung, Stand-Marken `kopf:<x>` gegen veraltete Aufträge, Anwendbarkeitsprüfung vor dem Einordnen, Sperre gelöschter Turniere entfernt, kein Verlust-Melden vor der Antwort, Geistersperren freigegeben, Turnier löschen nur mit Sperre, Kennung statt Name; 30-s-Frist in Kommentaren und Doku | Befunde Netzwerk-Prüfer, Nutzerauftrag „beheben“ |
+| 2026-12-21 | Mehrplatz Prüfliste der nicht übertragenen Eingaben (5.1, 7.2; `mehrplatz.md` 6.1, 7.1, 7.2 neu, 12 Nr. 6): `app/pruefliste.*`, Dialog am Netzwerkstatus, Übernehmen nur mit Sperre über den Auftragsweg, Ablage mit Vermerk nach Bestätigung; Sicherungsdateien mit `bereich`, `rechner`, `hauptrechner`; Tests `tst_netzbetrieb`, Selbsttest | Auftrag Prüfliste für `nicht-uebertragen/` |
+| 2026-12-21 | Systemnahes Aussehen (8.12, ADR-23): native Qt-Stile, Farbtabelle `app/systemfarben.*` mit Hell/Dunkel und Wechsel zur Laufzeit, keine Stylesheets auf Knöpfen, Mac-Muster (Programmmenü, Sheets, vereinheitlichte Werkzeugleiste), Testschalter `TANZTURNIER_FARBSCHEMA` | Auftrag „Mac-App auf dem Mac, Windows-App unter Windows, Hell und Dunkel“ |

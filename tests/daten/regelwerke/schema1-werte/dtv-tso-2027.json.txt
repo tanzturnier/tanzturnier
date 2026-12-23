@@ -1,0 +1,163 @@
+schema=1
+verband=DTV
+fassung=2027
+anzeigename=TSO 2027
+gueltigAb=2027-01-01
+gueltigBis=
+quelle=DTV TSO Fassung ab 01.01.2027 (PDF, Stand Dezember 2026); Online-TSO https://tso.turnierprotokoll.de/
+basiertAuf=
+bezeichnung=DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination)
+stand=2026-12-19
+revision=2
+pruefsumme=a0438a7c4464df261a444728c76b4b7bbafce237d48384b0f5cf751840df7f3b
+rechengrundlage=7f2f145b710bae077e6b4c88eb9e12884a1d712442c2d976020d470a07799fab
+inhaltLaenge=16453
+art Einzel gruppen=[Kinder I|Kinder II|Junioren I|Junioren II|Jugend|Unter 21|Hauptgruppe|Hauptgruppe II|Senioren I|Senioren II|Senioren III|Senioren IV|Senioren V|Senioren Gold|Senioren Diamond] klassen=[E|D|C|B|A|S]
+  turnierart Standard [Langsamer Walzer|Tango|Wiener Walzer|Slowfox|Quickstep]
+  turnierart Latein [Samba|Cha-Cha-Cha|Rumba|Paso Doble|Jive]
+  turnierart Kombination [Langsamer Walzer|Tango|Wiener Walzer|Slowfox|Quickstep|Samba|Cha-Cha-Cha|Rumba|Paso Doble|Jive]
+  form DM Deutsche Meisterschaft min=9 soll=9 zul=[9] gen=nein
+  form DC Deutschland-Cup min=9 soll=9 zul=[9] gen=nein
+  form RLT Ranglistenturnier min=7 soll=7 zul=[7] gen=nein
+  form GM Gebietsmeisterschaft min=5 soll=7 zul=[7,5] gen=ja
+  form RM Regionale Meisterschaft min=5 soll=7 zul=[7,5] gen=ja
+  form LM Landesmeisterschaft min=5 soll=7 zul=[7,5] gen=ja
+  form OT Offenes Turnier min=3 soll=5 zul=[5] gen=ja
+  form IT Internationales Turnier min=5 soll=5 zul=[5] gen=ja
+  form EL Einladungsturnier min=3 soll=5 zul=[5,3] gen=ja
+  form ET Einzeltanzwettbewerb min=3 soll=5 zul=[5,3] gen=ja
+  klassentaenze D Standard ohne=[Wiener Walzer]
+  klassentaenze D Latein ohne=[Paso Doble]
+  gruppenklassen Kinder I [E|D|C]
+  gruppenklassen Kinder II [E|D|C]
+  gruppenklassen Junioren I [E|D|C|B]
+  gruppenklassen Junioren II [E|D|C|B]
+  gruppenklassen Jugend [E|D|C|B|A]
+  gruppenklassen Unter 21 [A|S]
+  gruppenklassen Hauptgruppe [E|D|C|B|A|S]
+  gruppenklassen Hauptgruppe II [E|D|C|B|A|S]
+  gruppenklassen Senioren I [E|D|C|B|A|S]
+  gruppenklassen Senioren II [E|D|C|B|A|S]
+  gruppenklassen Senioren III [E|D|C|B|A|S]
+  gruppenklassen Senioren IV [E|D|C|B|A|S]
+  gruppenklassen Senioren V [E|D|C|B|A|S]
+  gruppenklassen Senioren Gold [A|S]
+  gruppenklassen Senioren Diamond [A|S]
+runden.tabelle 7-12 6 0
+runden.tabelle 13-24 12 6
+runden.tabelle 25-29 18 12
+runden.tabelle 30-48 24 12
+runden.tabelle 49-59 36 24
+runden.tabelle 60-79 48 24
+runden.tabelle 80-96 60 48
+runden.tabelle 97-113 80 60
+runden.tabelle 114-143 96 60
+runden.tabelle 144-192 120 80
+runden.fortsetzung=teiler teiler=[6,12,24,48] mindestpaare=2 endrundePaare=6 endrundeHoechstens=8 generalLook=ja
+runden.zwischenrundenHoechstens ab=0 hoechstens=2
+runden.zwischenrundenHoechstens ab=49 hoechstens=3
+runden.zwischenrundenHoechstens ab=97 hoechstens=4
+runden.gleichstand nachZR=ja beiVR=12 zrBeiVR=[11,12] groesstmoeglich=2 auswahl=3-7 formen=[IT|EL]
+pausen minuten=10 nachGL=5 pflicht=vergebene formen=[DM|DC|RLT]
+sternchen vorhanden=ja mindestpaare=18 formen=[DM|RLT] kreuzformel=abzug
+sternchen.tabelle 18-22 4 0
+sternchen.tabelle 23-27 5 0
+sternchen.tabelle 28-32 6 0
+sternchen.tabelle 33-37 7 0
+sternchen.tabelle 38-42 8 0
+sternchen.tabelle 43-47 9 0
+sternchen.tabelle 48-52 10 0
+sternchen.tabelle 53-57 11 0
+sternchen.tabelle 58-62 12 0
+sternchen.tabelle 63-67 13 0
+sternchen.tabelle 68-72 14 0
+sternchen.tabelle 73-77 15 0
+sternchen.tabelle 78-79 16 0
+sternchen.tabelle 80-87 8 8
+sternchen.tabelle 88-97 9 9
+sternchen.tabelle 98-107 10 10
+sternchen.tabelle 108-117 11 11
+sternchen.tabelle 118-127 12 12
+sternchen.tabelle 128-137 13 13
+sternchen.tabelle 138-147 14 14
+sternchen.tabelle 148-157 15 15
+sternchen.tabelle 158-167 16 16
+sternchen.tabelle 168-177 17 17
+sternchen.tabelle 178-187 18 18
+sternchen.tabelle 188-197 19 19
+sternchen.tabelle 198-207 20 20
+zustaendig veranstalter turnierleiter chairperson turnierleiter
+schalter ja ja dtv-aufstieg.json ja ja ja nein ja letzter
+startnummern 1-999 frist=3
+verfahren vorrunde=kreuze
+verfahren zwischenrunde=kreuze
+verfahren endrunde=skating
+verfahren stichrunde=skating
+fundstellenPraefix=TSO
+fundstelle qualifizierteBekanntgeben=C 16.2.1
+fundstelle ergebnisAusgeschiedene=C 16.2.2
+fundstelle geschlageneTeilnehmende=C 16.2.2
+fundstelle turnierbericht=C 16.3.2
+fundstelle wertungszettelEinsenden=C 16.6.1
+fundstelle disqualifikation=C 19.1
+fundstelle disqualifikationBegruendung=C 19.2
+fundstelle stichrundePflicht=F I 6.5.6.1
+fundstelle stichrundeAlleTaenze=F I 6.5.6.2
+fundstelle stichrundeGeteilt=F I 6.5.6.3
+fundstelle generalLookPause=F I 6.5.5
+fundstelle pauseZwischenRunden=F I 6.5.1.4
+fundstelle gleichstandPlatzEins=Anhang 2 Regel 11
+fundstelle verwarnungSchrittbegrenzung=F I 10.2.2
+fundstelle disqualifikationSchritt=F I 10.2.3/10.2.4
+fundstelle zweiteVerwarnungSchritt=F I 10.2.3
+fundstelle ersatzBeiTurnierbeginn=D 4.4
+fundstelle ersatzDurchChairperson=D 6.2
+fundstelle chairpersonVermerk=D 6.1
+fundstelle keinAustauschWertungsrichter=D 8.2
+fundstelle genehmigungWrZahl=D 8.1.8
+fundstelle wertungsrichterZahl=D 8.1
+fundstelle aufstiegDurchBeschluss=F I 7.2.4
+fundstelle aufstiegDurchBeschlussSolo=F III 76.2.4
+fundstelle beschlussErsatzbestaetigung=F I 7.2.4.4
+fundstelle beschlussErsatzbestaetigungSolo=F III 76.2.4.3
+ajs vorhanden=nein fassung= verfahren= quelle= gruppen=[]
+equality gueltig=2026-01-01..2027-12-31 formen=[OT|RLT] serien=[Senioren Gold|Senioren Diamond] ausgeschlossen=[DM|GM|RM|LM|IT]
+equality gruppen=[Hauptgruppe|Hauptgruppe II|Senioren I|Senioren II|Senioren III|Senioren IV|Senioren V|Senioren Gold|Senioren Diamond] altersfolge=[Hauptgruppe|Hauptgruppe II|Senioren I|Senioren II|Senioren III|Senioren IV|Senioren V] naechstjuengereAb=Hauptgruppe II mindestalter=18 aufstieg=nein
+equality.fundstelle pilot=Anhang 8
+equality.fundstelle turnierformen=F I 5.2.2.1 i. V. m. Anhang 8
+equality.fundstelle serien=F I 4.12.1 i. V. m. Anhang 8
+equality.fundstelle ausgeschlossen=F I 5.2.2.1 i. V. m. Anhang 8; SK-Beschluss 03/2026
+equality.fundstelle startgruppen=Anhang 8
+equality.fundstelle naechstjuengere=Anhang 8
+equality.fundstelle mindestalter=Anhang 8
+equality.fundstelle aufstieg=Anhang 8 i. V. m. F I 7
+doppelstart ausgeschlosseneKlassen=[E] meisterschaftsformen=[DM|GM|RM|LM]
+doppelstart.matrix Kinder I -> [Kinder I|Kinder II|Junioren I] fs=F I 5.3.1 strittig=
+doppelstart.matrix Kinder II -> [Kinder II|Junioren I] fs=F I 5.3.1 strittig=
+doppelstart.matrix Junioren I -> [Junioren I|Junioren II] fs=F I 5.3.1 strittig=
+doppelstart.matrix Junioren II -> [Junioren II|Jugend] fs=F I 5.3.1 strittig=
+doppelstart.matrix Jugend -> [Jugend|Hauptgruppe] fs=F I 5.3.1 strittig=
+doppelstart.matrix Hauptgruppe -> [Hauptgruppe] fs=F I 5.3.1, 5.3.2 strittig=
+doppelstart.matrix Hauptgruppe II -> [Hauptgruppe|Hauptgruppe II] fs=F I 5.3.2 strittig=
+doppelstart.matrix Senioren I -> [Hauptgruppe|Hauptgruppe II|Senioren I] fs=F I 5.3.2 strittig=Hauptgruppe=strittig: F I 5.3.2 erlaubt Senioren I in der Hauptgruppe, Anhang 6 Tabelle 4 verneint den Start in der Hauptgruppe (nur Hauptgruppe II) – Startberechtigung mit dem Sportwart klären
+doppelstart.matrix Senioren II -> [Senioren I|Senioren II] fs=F I 5.3.2 strittig=
+doppelstart.matrix Senioren III -> [Senioren II|Senioren III] fs=F I 5.3.2 strittig=
+doppelstart.matrix Senioren IV -> [Senioren III|Senioren IV] fs=F I 5.3.2 strittig=
+doppelstart.matrix Senioren V -> [Senioren IV|Senioren V] fs=F I 5.3.2 strittig=
+doppelstart.klassenausnahme [Kinder I|Kinder II] C -> Junioren I B fs=F I 7.1.12.1
+doppelstart.klassenausnahme [Junioren II] B -> Jugend A fs=F I 7.1.12.3
+doppelstart.klassenausnahme [Jugend] A -> Hauptgruppe S fs=F I 7.1.12.5
+doppelstart.fundstelle doppelstart=F I 5.3
+doppelstart.fundstelle ausgeschlosseneKlassen=F I 5.3
+doppelstart.fundstelle nachmeldung=C 12.4.1
+kombiniert hoechstens=2 gruppenfolge=[Kinder I|Kinder II|Junioren I|Junioren II|Jugend|Hauptgruppe|Hauptgruppe II|Senioren I|Senioren II|Senioren III|Senioren IV|Senioren V] ueberEine=ja klassenpaare=C/B|B/A|A/S hoehereKlasse=ja genehmigung=ja
+kombiniert.bereich Kinder bis Jugend [Kinder I|Kinder II|Junioren I|Junioren II|Jugend] aeltere=ja fs=F I 7.1.10.1
+kombiniert.bereich Hauptgruppe und Senioren [Hauptgruppe|Hauptgruppe II|Senioren I|Senioren II|Senioren III|Senioren IV|Senioren V] aeltere=nein fs=F I 7.1.10.2
+kombiniert.fundstelle kombiniert=F I 6.1
+kombiniert.fundstelle antrag=F I 6.2.2
+kombiniert.fundstelle hoechstens=F I 6.2.3
+kombiniert.fundstelle startgruppen=F I 6.2.4
+kombiniert.fundstelle startklassen=F I 6.2.5
+kombiniert.fundstelle entscheidung=F I 6.2.6
+kombiniert.fundstelle genehmigung=F I 6.2.7
+kombiniert.fundstelle ergebnis=F I 7.1.10

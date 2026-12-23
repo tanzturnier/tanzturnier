@@ -1,0 +1,32 @@
+add_library(kern STATIC
+    modell.h
+    stammdaten.h
+    stammdaten.cpp
+    regelwerk.h
+    skating.h
+    skating.cpp
+    vorrunde.h
+    vorrunde.cpp
+    rundenablauf.h
+    regelfassung.cpp
+    fundstellen.h fundstellen.cpp
+    rundenablauf.cpp
+    auslosung.h
+    auslosung.cpp
+    qualifikation.cpp gesamtergebnis.cpp sonderfaelle.cpp aufstieg.cpp abschluss.cpp
+    annahmen.h ajsregeln.h ajs.h ajs.cpp auswertung.h auswertung.cpp stichrunde.h stichrunde.cpp ablauf.h ablauf.cpp checkin.h checkin.cpp
+    startbuch.h startbuch.cpp strichcode.h strichcode.cpp begriffe.h begriffe.cpp
+    beschluss.h beschluss.cpp
+    equality.h equality.cpp
+    doppelstart.h doppelstart.cpp
+    kombiniert.h kombiniert.cpp
+    vorstellung.h vorstellung.cpp
+    startgeld.h startgeld.cpp
+    layout.h layout.cpp
+    verfahren.h verfahren.cpp
+    ablaufdefinition.h ablaufdefinition.cpp
+    engine.h engine.cpp
+    ablaufplan.h ablaufplan.cpp
+    schnappschuss.h phasenstand.h phasenstand.cpp
+)
+target_include_directories(kern PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)

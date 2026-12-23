@@ -1,0 +1,95 @@
+schema=1
+verband=DTV
+fassung=2026
+anzeigename=TSO 2026
+gueltigAb=
+gueltigBis=2026-12-31
+quelle=https://tso.turnierprotokoll.de/ (gelesen 2026-12-19)
+basiertAuf=
+bezeichnung=DTV Turnier- und Sportordnung, Fassung bis 31.12.2026 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination)
+stand=2026-12-19
+revision=1
+pruefsumme=18a99da43192ce815469938e47e3cc38fcc1e623560175dca7cc5fe607e91945
+rechengrundlage=3fe3e9efe79e64ca16880dee4d5fffefaf1deb1c282efa74bd4e3b60c57ea3c0
+inhaltLaenge=7964
+art Einzel gruppen=[Kinder I|Kinder II|Junioren I|Junioren II|Jugend|Unter 21|Hauptgruppe|Hauptgruppe II|Senioren I|Senioren II|Senioren III|Senioren IV|Senioren V|Senioren Gold|Senioren Diamond] klassen=[E|D|C|B|A|S]
+  turnierart Standard [Langsamer Walzer|Tango|Wiener Walzer|Slowfox|Quickstep]
+  turnierart Latein [Samba|Cha-Cha-Cha|Rumba|Paso Doble|Jive]
+  turnierart Kombination [Langsamer Walzer|Tango|Wiener Walzer|Slowfox|Quickstep|Samba|Cha-Cha-Cha|Rumba|Paso Doble|Jive]
+  form DM Deutsche Meisterschaft min=9 soll=9 zul=[9] gen=nein
+  form DC Deutschland-Cup min=9 soll=9 zul=[9] gen=nein
+  form RLT Ranglistenturnier min=7 soll=7 zul=[7] gen=nein
+  form GM Gebietsmeisterschaft min=5 soll=7 zul=[7,5] gen=ja
+  form RM Regionale Meisterschaft min=5 soll=7 zul=[7,5] gen=ja
+  form LM Landesmeisterschaft min=5 soll=7 zul=[7,5] gen=ja
+  form OT Offenes Turnier min=3 soll=5 zul=[5] gen=ja
+  form IT Internationales Turnier min=5 soll=5 zul=[5] gen=ja
+  form EL Einladungsturnier min=3 soll=5 zul=[5,3] gen=ja
+  form ET Einzeltanzwettbewerb min=3 soll=5 zul=[5,3] gen=ja
+  klassentaenze D Standard ohne=[Wiener Walzer]
+  klassentaenze D Latein ohne=[Paso Doble]
+  gruppenklassen Kinder I [E|D|C]
+  gruppenklassen Kinder II [E|D|C]
+  gruppenklassen Junioren I [E|D|C|B]
+  gruppenklassen Junioren II [E|D|C|B]
+  gruppenklassen Jugend [E|D|C|B|A]
+  gruppenklassen Unter 21 [A|S]
+  gruppenklassen Hauptgruppe [E|D|C|B|A|S]
+  gruppenklassen Hauptgruppe II [E|D|C|B|A|S]
+  gruppenklassen Senioren I [E|D|C|B|A|S]
+  gruppenklassen Senioren II [E|D|C|B|A|S]
+  gruppenklassen Senioren III [E|D|C|B|A|S]
+  gruppenklassen Senioren IV [E|D|C|B|A|S]
+  gruppenklassen Senioren V [E|D|C|B|A|S]
+  gruppenklassen Senioren Gold [A|S]
+  gruppenklassen Senioren Diamond [A|S]
+runden.tabelle 7-12 6 0
+runden.tabelle 13-24 12 6
+runden.tabelle 25-29 18 12
+runden.tabelle 30-48 24 12
+runden.tabelle 49-59 36 24
+runden.tabelle 60-96 48 24
+runden.tabelle 97-113 80 48
+runden.tabelle 114-192 96 48
+runden.fortsetzung=halbieren teiler=[] mindestpaare=2 endrundePaare=6 endrundeHoechstens=8 generalLook=ja
+runden.zwischenrundenHoechstens ab=0 hoechstens=2
+runden.zwischenrundenHoechstens ab=49 hoechstens=3
+runden.zwischenrundenHoechstens ab=97 hoechstens=4
+runden.gleichstand nachZR=ja beiVR=12 zrBeiVR=[11,12] groesstmoeglich=2 auswahl=3-7 formen=[IT|EL]
+pausen minuten=10 nachGL=0 pflicht=alle formen=[]
+sternchen vorhanden=nein mindestpaare=0 formen=[] kreuzformel=abzug
+zustaendig turnierleiter turnierleiter chairperson turnierleiter
+schalter nein ja dtv-aufstieg.json ja ja ja nein ja letzter
+startnummern 1-999 frist=3
+verfahren vorrunde=kreuze
+verfahren zwischenrunde=kreuze
+verfahren endrunde=skating
+verfahren stichrunde=skating
+fundstellenPraefix=TSO
+fundstelle qualifizierteBekanntgeben=C 17.3
+fundstelle ergebnisAusgeschiedene=C 16.1
+fundstelle geschlageneTeilnehmende=
+fundstelle turnierbericht=C 16.2
+fundstelle wertungszettelEinsenden=C 16.3.1
+fundstelle disqualifikation=C 19.1
+fundstelle disqualifikationBegruendung=C 19.2
+fundstelle stichrundePflicht=F I 6.5.5.1
+fundstelle stichrundeAlleTaenze=F I 6.5.5.2
+fundstelle stichrundeGeteilt=F I 6.5.5.3
+fundstelle generalLookPause=F I 6.5.4.6
+fundstelle pauseZwischenRunden=F I 6.5.1.4
+fundstelle gleichstandPlatzEins=Anhang 2 Regel 11
+fundstelle verwarnungSchrittbegrenzung=F I 10.2.1
+fundstelle disqualifikationSchritt=F I 10.2.2
+fundstelle zweiteVerwarnungSchritt=F I 10.2.2/10.2.3
+fundstelle ersatzBeiTurnierbeginn=D 4.4
+fundstelle ersatzDurchChairperson=D 6.2
+fundstelle chairpersonVermerk=D 6.1
+fundstelle keinAustauschWertungsrichter=D 8.2
+fundstelle genehmigungWrZahl=D 8.1.8
+fundstelle wertungsrichterZahl=D 8.1
+fundstelle aufstiegDurchBeschluss=F I 7.2.3
+fundstelle aufstiegDurchBeschlussSolo=F III 76.2.3
+fundstelle beschlussErsatzbestaetigung=
+fundstelle beschlussErsatzbestaetigungSolo=
+ajs vorhanden=nein fassung= verfahren= quelle= gruppen=[]

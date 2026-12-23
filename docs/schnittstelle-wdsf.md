@@ -1,0 +1,209 @@
+# WDSF-Ergebnis-API: Zusammenfassung der öffentlichen Doku
+
+Abrufdatum: 2026-12-19. Nur die öffentliche Doku gelesen, in eigenen Worten und knapp. Keine Anfrage an WDSF-Server, kein Konto, keine Zugangsdaten. Beispiel-Personen und -IDs der Wiki nicht übernommen.
+
+## Quelle und Stand
+
+- Quelle: Wiki des Repos `jaykay-design/WDSF-API` (https://github.com/jaykay-design/WDSF-API/wiki), als Git-Klon der Wiki gelesen.
+- Gelesen: 17 Seiten: Home, Accessing the service, Authentication, Media Types, Scoring methods, Link relations, Resource hierarchy, Competition lifetime, Examples, Competition example, Registration example, API changes, API Client, Rate limiting, Localisation (v2 API only), Implementing scrutiny applications, Access for member federations.
+- Nicht gelesen: die verlinkten XML-Schemas/-Beispiele (`services.worlddancesport.org/files/...`), `Result_model.pdf`, das PHP-Beispiel und der Quelltext des .NET-Clients (nur öffentliche Dateien, aber nicht abgerufen).
+- Stand: Letzte Änderung der Wiki 2026-12-13 (Eintrag „marksRequested“), erster Commit 2020-04-16, 114 Commits. Media Types zuletzt 2026-12-13, Scoring methods 2026-11-23, Accessing the service 2026-11-09, Rate limiting 2026-10-29, Authentication 2025-12-15, Competition lifetime unverändert seit 2020-04-16 (Git-Historie der Wiki).
+- Kürzel der Fundstellen: [Home] [Access] [Auth] [Media] [Score] [Links] [Hier] [Life] [Ex-C] [Ex-R] [Changes] [Rate] [L10n] [Impl] [NMB] (jeweils Wiki-Seite des Titels).
+
+## 1 Überblick
+
+### Basis-URLs [Access]
+
+- v1 (Produktion, „aktuell“): `https://services.worlddancesport.org/api/1`.
+- v2 (Produktion, „vorläufig“): `https://api.wdsf.org/api/2`. Die Wiki nennt v2 weiter provisorisch, beschreibt aber ausführlich v2-Neuerungen ([Changes] seit 2026-07).
+- Sandbox v1: `https://sandbox.worlddancesport.org/api/1`, Kopie der Webseite unter `staging.worlddancesport.org`. Freischaltung für 16 Stunden über die Entwicklerkonsole, Anfrage beim WDSF-Webmaster nötig. Ob es eine v2-Sandbox gibt: unklar.
+- Einstiege v1: `person`, `couple`, `team`, `competition`, `ranking`, `country`, `age`. Weitere Pfade nur in [Media]/[Rate]/[Changes] erwähnt (v2): `participant`, `official`, `group`, `schedule`, `person/export`, `couple/export`, `age/CheckForCompetition`, `participant/{id}/music`.
+- Browser-Zugriff ist nur lesend (max. 100 Listeneinträge), Schreiben nur über API-Konsumenten [Access].
+
+### Authentifizierung [Auth]
+
+- Nur TLS (1.1 oder neuer), Zertifikat prüfen.
+- v1: HTTP Basic. Lesezugang über Registrierung als „Service Consumer“ im WDSF-SSO; Schreibrechte: Vergabe unklar (nicht beschrieben).
+- v2: Header `X-WDSF-API-KEY` mit einem Token aus dem eigenen WDSF-Profil.
+- Stellvertretung: Header `X-OnBehalfOf` mit der MIN der Person, nur auf Anfrage beim Webmaster. Zweck: Software-Hersteller oder Ergebnisdienste laden im Namen eines Auswerters („scrutiny“) hoch, ohne selbst als Auswerter im Turnier zu stehen.
+- Auswerter-Rechte hängen an einer Auswerter-Lizenz mit Grad; fehlende Lizenz oder zu niedriger Grad liefert Fehler 9500–9503 [L10n]. Wie die Lizenz zum Token kommt: unklar.
+- Mitgliedsverbände (NMB) bekommen nur: Personen listen/ändern, Paare listen/anlegen/ändern, Länder, Altersgruppen [NMB]. Teams legen nur Verbände an [Ex-R].
+
+### Formate [Access, Media]
+
+- XML oder JSON, UTF-8. Datum/Zeit „GMT“, `YYYY-MM-DDThh:mm:ss`; Dezimalpunkt.
+- Request: `Content-Type: application/vnd.worlddancesport.<typ>+xml` oder `+json`; `Accept: application/xml` oder `application/json` ist Pflicht; optional gzip/deflate (`Content-Encoding`, `Accept-Encoding`); `Content-Length` bei POST/PUT.
+- XML-Namespace `http://services.worlddancesport.org/api`; zu jedem Medientyp gibt es ein XSD, gemeinsame Typen (Tanznamen, Divisionen, Länder) in `wds-commonTypes.xsd`.
+- Jede Ressource trägt `link`-Elemente (rel, href, type). Beim Senden nicht nötig. Linkarten: self, competition, competition/participants, competition/officials, participant, participant/competition|couple|team, couple, couple/man|woman, team, person, official, official/person|competition, person/couples|participations|partner [Links]. Weitere kommen „ohne Ankündigung“ dazu [Hier] – also nur über Links navigieren, nicht URLs bauen.
+- Jede Eigenschaft ist lesbar, nur eine Teilmenge schreibbar; Spalten „Writable“/„Creatable“ je Medientyp [Media].
+
+### Statusantworten und Fehler [Access, Media, L10n]
+
+- Erfolg: 200 OK, 201 Created (neue Ressource, `id` und Link in der Antwort), 202 Accepted (v1-Doku: Ressource aktualisiert; die v2-Tabelle nennt für Update 200 – unklar, welche Version was liefert).
+- Fehler: 401 (Authentifizierung fehlt, ohne Body), 403, 404, 409 (Konflikt, nahezu alle fachlichen Fehler), 415 (Content-Type/Accept fehlt), 400 (v2: Listen ohne Pflichtfilter, Paginierung), 429, 500.
+- Medientyp `status` (v1 und v2): `code`, `message`, `id`; nur v2 zusätzlich `messageId` (Zahl) und `error` (Freitext, nicht parsen).
+- v2-Regeln für Clients [L10n]: nach `messageId` verzweigen, nie nach Text; unbekannte IDs hinnehmen (neue werden am Ende der Bereiche ergänzt); IDs werden nie umnummeriert. Die API antwortet nur englisch. 111 IDs gelistet; Bereiche: 1–8 allgemein, 100–101 Berechtigung, 1000–1027 Teilnehmer, 2000–2003 Zeitplan, 3000–3020 Wettbewerb, 4000er Paare, 5000er Teams, 6000er Offizielle, 7000–7003 Ergebnis-Upload, 8000–8009 Wertungen, 9000er Person/Auswerter/Altersprüfung/Rangliste, 10000–10001 interne Fehler, 10100 Ratenbegrenzung.
+- Für uns wichtige IDs: Teilnehmer 1013 bereits gemeldet, 1014 Startnummer vergeben, 1020 Status ungültig, 1021 Rang unbekannt; Wettbewerb 3004–3005 Status ungültig/nicht erlaubt, 3006 keine Teilnehmer, 3007 kein Vorsitzender, 3008 keine Wertungsrichter, 3009 kein DJ, 3010 Richterbuchstaben fehlen, 3011–3013 Ränge fehlen, 3014 Panel ungültig, 3017–3020 Abschluss/Änderung läuft gerade; Ergebnisse 7000–7003 (leer, doppelte IDs, gemischte Arten, Teilfehler); Wertungen 8000–8009 (unbekannte Runde/Tanz/Offizielle, Richter doppelt, falsche Anzahl, Wert außerhalb 0–100).
+
+### Ratenbegrenzung (nur v2) [Rate]
+
+- Je Token: Exporte 1/min je Export-Endpunkt; gefilterte Listen 3/s; ungefilterte Listen 1/s; Detail-Lesen 20/s; Schreiben unbegrenzt.
+- Überschreiten: 429 mit `Retry-After`, `messageId` 10100. Bis zu zwei Listenanfragen über dem Limit werden gequeued.
+- Empfehlung: Filter nutzen, `country`/`age` eine Stunde cachen, Exporte höchstens einmal je Lauf.
+
+### Versionierung [Access, Changes]
+
+- v1 und v2 laufen parallel; einige Änderungen gelten für beide, andere nur v2 (z. B. Coaches, Athleten-Liste, Musik-Download, Zeitplan, Ratenbegrenzung).
+- „API changes“ führt jede Änderung der v2 mit Datum, neueste zuerst; vor Updates prüfen [Home].
+- Für Ergebnis-Upload relevante Änderungen: 2026-12-13 `marksRequested`; 2026-11-10 Breaking-Vorauswahl in bis zu drei Runden; 2026-10-04 leerer `rank` lässt Rang unverändert (0 setzt zurück), Abschluss wird bei laufenden Änderungen abgelehnt; 2026-10-13 couple muss am Turniertag aktiv sein; 2026-09-26 Grand Slams nur noch über das CRS; 2026-09-29 Meldungen werden nach CRS-Zulassungsregeln geprüft; 2026-08-27 `coupleId` muss `rls-<n>` oder `wdsf-<n>` sein; 2026-07-03 spezifische Meldungs-IDs.
+
+## 2 Ressourcen
+
+Schreibbar/anlegbar je Feld wie in [Media]. „Pflicht“ ist in der Wiki nicht ausdrücklich angegeben; hier nur „anlegbar“/„schreibbar“. Enums, wo genannt.
+
+### Wettbewerb (`competition`, Liste `competitions`) [Media]
+
+- Liste: `id` (int), `name`, `lastmodifiedDate`. Filter u. a. `from`/`to` (Datum) [Access, Ex-C].
+- Detail: `id`, `discipline`, `age`, `coefficient` (decimal), `date`, `division`, `country`, `location`, `type`, `lastmodifiedDate`, `status`. Nur `status` ist schreibbar; Wettbewerbe werden nicht über die API angelegt (3016 „reserviert“) [L10n].
+- `status`-Enum: PreRegistration, Registering, RegistrationClosed, InProgress, Processing, Closed, Canceled [Media] (die Lifetime-Seite schreibt „Cancelled“ und „PreRegsitration“ – Schreibweise bei Senden: unklar, XSD prüfen).
+- Ab „RegistrationClosed“ wird der Koeffizient berechnet, bei „Closed“ die WRL-Punkte [Media].
+- Wettbewerb-ID: per Liste mit Datumsfilter oder aus der Kalender-URL [Ex-C].
+
+### Teilnehmer (`participant`, Medientypen `.couple`, `.team`, `.single`; Liste `participants`) [Media]
+
+- Liste: `id`, `name`, `country`, `number` (Startnummer); v2 zusätzlich `coach` (No/Yes/Blocked). Filter `competitionId` ist Pflicht (1000).
+- Detail, schreibbar/anlegbar: `number` (Startnummer), `status`, `rank`, `rounds`.
+- Nur beim Anlegen: `competitionId`, je nach Art `coupleId` (String, `rls-<n>` oder `wdsf-<n>`), `teamId`, `personId` (MIN, nur Einzel). Nicht lesbar.
+- Nur lesbar: `basepoints` (WRL-Basispunkte), `name`, `country`; v2: `performanceName`, `coaches` (Liste), `athletes` (Name, Nachname, MIN, Land, `yearOfBirth`, E-Mail nur für Auswerter-Token).
+- `status`-Enum: Registered, Present, Noshow (nicht erschienen, keine Nachricht), Excused (nicht erschienen, entschuldigt), Disqualified, Withdrawn (freiwillig zurückgezogen, z. B. Verletzung).
+- `rank`: bei geteilten Plätzen den besten gemeinsamen Platz senden (Plätze 15–19 → 15); `0` löscht, leer lässt unverändert.
+- Methoden (v1-Beispiele, URL-Form „illustrativ“ [Ex-C]): `POST …/participant` zum Melden, `PUT …/participant/{id}` zum Ändern/Ergebnis, löschen möglich (1023 Löschfehler).
+- Prüfungen beim Melden (nur Auswahl, [L10n]): WDSF-Turniere verlangen gültige MIN, Altersgruppe/Division müssen passen, Paar am Turniertag aktiv, nicht am selben Datum anderswo gemeldet, Sperren nach Vereinswechsel, Staatsangehörigkeit bei Meisterschaften.
+
+### Paare (`couple`, Liste `couples`, Export `couples.export`) [Media, Ex-R]
+
+- Felder: `id` (Präfix `rls-` für im RLS registrierte, `wdsf-` für sonstige; die API mappt generische IDs auf RLS-IDs), `name`, `country`, `age`, `division` (General/Professional), `status` (z. B. ACTIVE), `nationalReference` (schreibbar), `retireOn` (schreibbar), `wrlBLockedUntil`, `cupOrChampionshipBlockedUntil`, `man`/`woman` (MIN), `customManName`/`customWomanName` (nur anlegbar; für Nicht-WDSF-Turniere, ohne WRL-Punkte, „Nachname, Vorname“ durch Komma).
+- Anlegen mit zwei MIN; Alter und Division ergeben sich aus den Athleten, übergebene Werte werden ignoriert; unverträgliche Paarung liefert Fehlertext.
+- Teams: `team` (`id`, `name`, `country`, `status`, `division`, `members`), nur von Verbänden verwaltbar; Mitglieder `teamMember`.
+
+### Offizielle / Wertungsrichter (`official`, Liste `officials`) [Media, Ex-C]
+
+- Anlegen: `task` (Enum: Adjudicator, Chairman, Scrutiny, Invigilator, HeadJudge, DJ), `letter` (Kennbuchstabe der Wertungsrichter, für Vorsitzenden nicht nötig), `min` (MIN der Person), `competitionId`.
+- Nur lesbar: `id`, `name`, `country`. Die zurückgegebene Offiziellen-`id` ist der Schlüssel für alle Wertungen (`adjudicator`-Feld). Lokal speichern.
+- Filter `competitionId` ist Pflicht für die Liste (6005).
+
+### Personen (`person`, Liste `persons`, Export `persons.export`) [Media, Changes]
+
+- Felder: `id` (MIN), `nickname`, `name`, `surname`, `title`, `sex` (Male/Female/leer), `country`, `nationality`, `ageGroup`, `nationalReference` (schreibbar), `licenses`, `emails` (nur Auswerter-/Dienstleister-Token). Lizenztypen u. a. ITC (Instructor/Trainer/Coach, Status Provisional möglich).
+- Wertungsrichter ermitteln: Listenfilter `type=Adjudicator` und `name` [Ex-C].
+
+### Ranglisten, Länder, Altersgruppen [Media, Rate, L10n]
+
+- `ranking` (Paare), `ranking.teams`, `ranking.singles`: Felder `name`, `country`, `rank`, `points`, `manMin`, `womanMin`, `coupleId`. Alle drei Filter (ageGroup, discipline, division) Pflicht, optional `date` (9700–9702).
+- `country`: Name, v2 zusätzlich `iso2Code`, `isActiveNMB`; `age`: Altersgruppen; `age/CheckForCompetition` prüft einen oder zwei MIN gegen einen Wettbewerb (v2). Beide Listen eine Stunde cachebar.
+
+### Zeitplan (`schedule`, `group`; nur v2) [Media, Changes]
+
+- Eintrag: `id` (GUID), `groupId`, `competitionid`, `time`, `expectedMinutes`, `text`, `round`, `dances`, `heats`, `participants` (Startnummern), `participantIds`; nur für Auswerter-Token. Spielt für unsere Ergebnismeldung keine Rolle.
+
+### Sammel-Ergebnis (`result`, nur schreibbar) [Media]
+
+- Ein Request lädt Ergebnisse mehrerer bestehender Teilnehmer: je Eintrag `id` (Teilnehmer-ID), `rank`, `rounds`.
+- Antwort OK, oder 409 mit einer Zeile je Teilnehmer; gemischter Erfolg ist möglich (7003). Alle Teilnehmer müssen dieselbe Art sein (7002), keine doppelten IDs (7001).
+
+## 3 Ablauf aus Sicht der Turniersoftware
+
+### Vor dem Turnier [Ex-C, Ex-R, Life]
+
+1. Wettbewerb-ID bestimmen (Liste mit `from`/`to`, nach Ort/Disziplin zuordnen).
+2. Wertungsrichter, Vorsitzenden, Auswerter, ggf. DJ als Offizielle melden (`POST official`); Offiziellen-IDs speichern. Buchstaben für alle Wertungsrichter nötig (3010).
+3. Paare als Teilnehmer melden (`POST participant`) mit Startnummer; Teilnehmer-IDs speichern. Neue Paare vorher mit zwei MIN anlegen. Einzel: MIN; Team: Team-ID.
+4. Die Wiki sieht vor: Auswerter darf in „Registering“ und „RegistrationClosed“ Teilnehmer und Offizielle hochladen/ändern [Life]. Auf „Registering“ wechselt der Wettbewerb entweder durch Paar-Selbstanmeldung (CRS) oder durch den Upload des Auswerters.
+
+### Statusablauf [Life, Media]
+
+- PreRegistration (WDSF-Büro legt an) → Registering → RegistrationClosed (mind. 1 Teilnehmer) → InProgress (mind. 1 Teilnehmer, 1 Wertungsrichter, 1 Vorsitzender) → Processing (alle anwesenden Teilnehmer haben einen Platz) → Closed (gesperrt, WRL-Punkte und Koeffizient). Cancelled jederzeit, gesperrt.
+- InProgress: nach jeder Runde meldet die Software die Ausgeschiedenen mit Platz und Ergebnis. Sichtbar auf der Webseite: Platzierte und noch nicht Platzierte.
+- Processing: Marks, Finalrunde und Ergebnisse sind öffentlich; alle Teilnehmer noch änderbar.
+- Wer den Status von InProgress auf Processing setzt, ob Sprünge erlaubt sind (3005 „nicht auf diesen Status setzbar“): unklar.
+- Abschluss: `PUT competition/{id}` mit Status Closed [Ex-C]. Bei gleichzeitigen Änderungen 409 (3017–3020). Danach unveränderlich (3003).
+
+### Meldung der Ergebnisse [Media, Ex-C]
+
+- Nach jeder Runde: `PUT participant/{id}` mit Rang (für Ausgeschiedene) und allen Runden. Beim Ändern immer alle Runden und Tänze des Teilnehmers vollständig senden. Alternativ Sammel-Upload `result`.
+- Rundenobjekt: `name` (Standard/Latein: 1, R, 2 bis 9, F; Redance = R), `maxDeviation`, `recalls`, `marksRequested`, `dances`.
+- Tanzobjekt: `name` (laut commonTypes-XSD), `isGroupDance` (nur OnScale3/OnScaleSkating), `scores`.
+- Das Scoring-Feld `adjudicator` ist immer die Offiziellen-ID (nicht MIN).
+
+### Abbildung der Wertungssysteme [Score, Media]
+
+- Kreuze (Skating, Vor-/Zwischenrunden), Score-Art `mark`: je Richter und Tanz ein Eintrag für jedes Paar, das ein Kreuz hat; Feld `set` (bool) markiert „gesetzt“: Paar musste nicht tanzen (Runde 1/2 Sternregel, Redance); ein gesetztes Paar braucht von jedem Richter für jeden Tanz der Runde einen Eintrag. Ob Paare ohne Kreuz gar keinen Eintrag haben: unklar (aus „Marks“-Beschreibung abgeleitet).
+- Skating-Endrunde, Art `final`: je Richter und Tanz `rank` (1, 2, 3 …); Auswertung nach Skating-Regeln 5–11 (API rechnet selbst, siehe unten).
+- Punktwertung (AJS), Art `onScale3` (seit 2017, Standard/Latein): je Richter Komponenten `tq`, `mm`, `ps`, `cp`, `reduction` (Abzug des Vorsitzenden; `adjudicator` dann = Vorsitzender); `isGroupDance` entscheidet, ob TQ/PS bzw. MM/CP zusammengefasst sind. Berechnung: pro Komponente Median, Werte jenseits `maxDeviation` verwerfen, Rest mitteln (3 Nachkommastellen), Faktoren, Summe minus Abzug [Score].
+- `onScaleSkating` (Standard/Latein seit 2024): gleiche Felder wie onScale3; jeder Richter bewertet vier Komponenten, daraus werden Plätze und nach Skating ausgewertet (Kreuze/`recalls` in Vorrunden, Skating-Regeln im Finale). `recalls` = wie viele Paare weiterkommen, `marksRequested` = wie viele Kreuze jeder Richter vergeben musste, nur wenn abweichend (Gleichstand an der Grenze) [Media, Changes].
+- Weitere Arten (nur genannt): `onScale` (AJS 1.0, nur 2012), `onScale2` (2013–2017), `onScaleIdo`, `onScaleDisco`, `onScaleDisco3`, `onScaleMtc`, `onScaleTcps`, `onScaleTvoem`, `discoTieBreak`, Breaking (`trivium`, `threefold`, `wdsfbreaking`, `breakingseed`, `breakingseedbyscore`), `esportsAI`. Ohne Bedeutung für Standard/Latein im DTV; Felder nicht übernommen.
+- Wertebereich: 0–100, höchstens 3 Nachkommastellen (8009 für esportsAI genannt, Meldung gilt allgemein).
+- Wer rechnet: Rangberechnung und WRL-Punkte macht die WDSF bei Statuswechsel; die Software sendet Rohwertungen plus den von ihr berechneten Platz. Ob die API die Plätze aus den Rohwertungen prüft und bei Abweichung ablehnt: unklar.
+
+### Sonderfälle
+
+- Disqualifikation: Teilnehmerstatus `Disqualified`; welcher Rang dann gilt und ob Wertungen bleiben: unklar.
+- Nicht angetreten: `Noshow` (ohne Nachricht) oder `Excused` (entschuldigt); Rang bleibt leer. Die Zertifizierung verlangt diese Meldung ausdrücklich [anforderungen-wdsf 4.3/5.11].
+- Zurückgezogen/verletzt: `Withdrawn`.
+- Redance: Runde mit Namen `R` (Rundennamen 1,R,2–9,F). Gesetzte Paare in Redance/Runde 1–2 mit `set=true` bei Kreuzen [Media]. Weitere Einzelheiten (z. B. wie Redance-Wertungen von den Hauptrunden getrennt werden): unklar.
+- Geteilte Plätze: bestes gemeinsames Rang-Wert, z. B. 15 für Platz 15–19 [Media].
+- Ausscheiden mehrerer Paare im selben Tanz der Endrunde: nicht beschrieben, unklar.
+- Rang zurücksetzen mit `0`, leer = unverändert (seit 2026-10-04).
+
+## 4 Zuordnung zu unserem Datenmodell (`src/kern/modell.h`)
+
+| API-Feld | Quelle im Modell | Lücke / Hinweis |
+|---|---|---|
+| Wettbewerb-`id` | nicht vorhanden | `Turnier` hat nur `turnierNummer` (Verband); WDSF-Wettbewerb-ID fehlt |
+| `discipline`, `age`, `division`, `type`, `coefficient`, `location`, `date` | `Turnier::turnierart`, `startgruppe`/`startklasse`, `datum`, `Turnierstaette::ort` | Abbildung DTV→WDSF-Begriffe fehlt (Disziplin, Altersgruppe, Division); nur lesen, nicht schreibbar |
+| Wettbewerb-`status` | `Turnierablauf::zustand`, `Ablaufschritt` | Kein WDSF-Status; Zuordnung Ablaufzustand→Status (Registering … Closed) neu |
+| Teilnehmer-`id` | nicht vorhanden | Rückgabe aus `POST participant` speichern (je `Meldung`) |
+| `number` | `Meldung::startnummer` | passt |
+| Teilnehmer-`status` | `Meldung::anwesenheit` (Anwesend, FehltEntschuldigt, FehltUnentschuldigt, Offen), `Meldestatus::Abgemeldet`, `Rundenausfall::art` | Registered ≈ Offen/Regulaer, Present ≈ Anwesend, Excused ≈ FehltEntschuldigt, Noshow ≈ FehltUnentschuldigt, Withdrawn ≈ Aufgabe/Verletzung/Abgemeldet; Disqualified ≈ `Ausfallart::Disqualifikation`. Der Ausfall gehört zur Runde, der WDSF-Status zum Turnier: Verdichtung nötig |
+| `rank` | nicht gespeichert (wird berechnet) | Rechenergebnis muss als Zahl bereitstehen; geteilte Plätze → bester gemeinsamer Wert |
+| `coupleId` | `Starter::paarId` | passt als `rls-`/`wdsf-`; Format prüfen |
+| `personId` (Einzel) | `Person::wdsfId` | passt (MIN) |
+| `teamId` | `Starter::paarId` bei `StarterArt::Team` | nur indirekt |
+| Paar `man`/`woman` (MIN) | `Starter::partner.wdsfId` / `partnerin.wdsfId` | passt; Geschlecht ist in `Person` nicht vorhanden, Rolle ergibt sich aus Feldern |
+| `country`, Land | `Verein::nation` | passt, evtl. Dreibuchstaben-Kürzel der WDSF-Länderliste |
+| Offizieller `min` | `Wertungsrichter::verbandsId` / `Funktionaer::verbandsId` | Es gibt kein `wdsfId`; MIN-Feld für Offizielle fehlt (verbandsId ist DTV-ID?) |
+| Offizieller `letter` | `Wertungsrichter::kennung` | passt |
+| Offizieller `task` | `Rollen` (Turnierleiter, Beisitzer, Protokoll, Chairman) und Wertungsrichter | Zuordnung Chairman→Chairman, Wertungsrichter→Adjudicator, Beisitzer/Turnierleiter→Scrutiny?; DJ, HeadJudge, Invigilator nicht modelliert |
+| Offiziellen-`id` (Antwort) | nicht vorhanden | speichern je Turnier und Wertungsrichter |
+| Runde `name` (1, R, 2–9, F) | `Runde` (Index + `Rundenart`) | Rundenname fehlt; Redance gibt es als Rundenart nicht (offener Punkt) |
+| Runde `recalls` | `Runde::zuQualifizieren` / `schnitt` | passt für onScaleSkating; `marksRequested` entspricht der Kreuzzahl ohne Gleichstandsaufschlag: Kreuzzahl-Feld fehlt getrennt |
+| Tanz `name` | `Turnier::taenze`, `Runde::taenze` | Zuordnung zu den Namen aus `wds-commonTypes.xsd` fehlt |
+| Mark `adjudicator` | Spalte in `wertungen[tanz][starter][wr]` über `wertungsrichterIds` | Offiziellen-ID der API statt interner ID |
+| Mark `set` | `Meldung::gesetztFuerRunde` | passt für Sternregel; Redance-Sätze fehlen |
+| Final `rank` (je Tanz) | `Runde::wertungen` der Endrunde (Platz 1..n) | passt; Lift (`L`, `Liftwertung`) hat keine API-Entsprechung (unklar) |
+| onScale-Komponenten `tq,mm,ps,cp,reduction` | nicht vorhanden | AJS fehlt vollständig (siehe anforderungen-wdsf, Abschnitt 6); `isGroupDance`, `maxDeviation` ebenfalls |
+| Aufstieg/WRL-Punkte, `basepoints` | `aufstiegBerechnen` (DTV) | WRL-Punkte berechnet die WDSF; wir lesen nur |
+| `performanceName`, `coach`, `athletes` | nicht vorhanden | nur lesen, nicht nötig |
+
+Fehlt im Modell insgesamt: WDSF-Wettbewerb-ID und Teilnehmer-/Offiziellen-IDs aus den Antworten, Rundenname, Statusabbildung, MIN der Offiziellen, Komponentenwertungen, Gruppentanz-Kennzeichen, getrennte Kreuzzahl (`marksRequested`), Geschlecht/Rolle der Personen, Disziplin-/Altersgruppen-Zuordnung, Zugangsdaten-Konfiguration.
+
+## 5 Abgleich mit `docs/anforderungen-wdsf.md`
+
+- Pflicht 4.1: Ergebnisse über die WDSF-API melden. Die API-Doku beschreibt dafür `participant` (Rang, Runden) und `result`; unser Modell kann die Rohwertungen der Skating-Runden (Kreuze, Plätze) prinzipiell liefern, AJS nicht.
+- Pflicht 4.3/5.11: Nichterschienene als „missing“ oder „excused“. API: `Noshow` und `Excused`; Modell: `FehltUnentschuldigt`/`FehltEntschuldigt`. Passend.
+- 5.14: interne Richterkennzeichen müssen mit den gemeldeten übereinstimmen. API: `letter` je Offiziellem; Modell: `kennung`. Passend, Eindeutigkeit erzwingen (3010).
+- 2.3/5.6–5.8 Redance, Disqualifikation, gesetzte Paare: API kennt Rundenname `R`, `set` und Status `Disqualified`; im Modell fehlt Redance noch.
+- 6.x JS 2.1/AJS: API-Doku führt `onScale3`/`onScaleSkating` als aktuelle Systeme; Requirements-Seite (2021) nennt diese nicht. Der Widerspruch bleibt offen.
+- Die API-Wiki verlangt selbst keine Zertifizierung; „Implementing scrutiny applications“ listet nur Software, die die API erfolgreich nutzt [Impl]. Die Pflicht stammt aus der Requirements-Seite des Zertifizierungs-Wikis.
+- Aus der API folgende Voraussetzungen für Zertifizierung: Offizielle und Teilnehmer vorab hochladen, Statuswechsel InProgress → Processing → Closed durchführen, nach jeder Runde Ausgeschiedene mit Platz melden, Konflikt-Antworten (409, `messageId`) anzeigen statt ignorieren, 429/`Retry-After` beachten (v2).
+- Prüfsumme (Req. 3.14, 7.22): in der API-Wiki nicht erwähnt; die WDSF-Seite „Verification“ vergleicht sie mit den hochgeladenen Wertungen. Nur über Rohwertungen in `final`/`mark` sinnvoll.
+
+## 6 Offene Punkte / unklar
+
+- Version: v1 oder v2 für unsere Anbindung? v2 ist offiziell „vorläufig“; Schreibzugriff, Sandbox und Token-Rechte für Auswerter nicht beschrieben.
+- Wie bekommt ein Hersteller Auswerter-Rechte (Lizenz, Token, `X-OnBehalfOf`)? Nur Hinweis „auf Anfrage beim Webmaster“.
+- Schreibweise Status (`Canceled`/`Cancelled`) und `PreRegistration`/`PreRegsitration`: XSD maßgeblich.
+- Geschlossene Fragen zu Sonderfällen: Rang bei Disqualifikation, mehrere Ausfälle im selben Endrundentanz, Redance-Datenmodell, Lift.
+- Genaue JSON-/XML-Beispiele (verlinkte Beispieldateien) und Tanznamen aus dem XSD nicht gelesen.
+- Ob das WDSF-System Plätze selbst aus Rohwertungen nachrechnet und abweichende Plätze ablehnt, geht aus der Doku nicht hervor.
+- Hinweis zum Datenschutz: Personen-/Paardaten (E-Mail, Geburtsjahr) kommen nur mit Auswerter-Token; Umgang festlegen, bevor Anbindung gebaut wird.

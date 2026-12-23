@@ -1,0 +1,79 @@
+// Regeldaten der absoluten Wertung (WDSF AJS) als eigenständig versionierter
+// Block (Nutzerangabe 2026-12-20: das AJS ändert sich wie die TSO immer wieder).
+//
+// Alles, was sich zwischen AJS-Fassungen ändern kann, steht hier und kommt aus
+// der Regeldatei (Block regeln.ajs, Schema: docs/regelwerk-format.md). Das
+// Rechenverfahren dahinter ist Code und trägt eine Kennung mit Version
+// (`verfahren`, z. B. "ajs-3", kern/ajs.h). Eine Regeldatei mit unbekannter
+// Verfahrenskennung lehnt der Lader ab – es wird nie stillschweigend mit einem
+// anderen Verfahren gerechnet.
+//
+// Eine Kopie dieses Blocks wird beim Ansetzen einer AJS-Runde in der Runde
+// gespeichert (AjsRunde::regeln): die Runde bleibt so nachrechenbar, auch wenn
+// später eine neue Fassung erscheint.
+//
+// Einheiten: Wertungen in Hundertsteln (8,75 = 875), Toleranzen in Hundertsteln
+// (1,2 = 120), Ergebnisse und Gewichte in Tausendsteln (1 = 1000).
+#pragma once
+
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace tz {
+
+struct AjsKomponentenregel {
+    std::string kuerzel;  // "TQ"
+    std::string name;     // "Technical Qualities"
+    int gewicht = 1000;   // Tausendstel (1000 = Gewicht 1)
+    int gruppe = 0;       // Index in AjsRegeln::gruppen: welche WR-Gruppe sie wertet
+    int wert = 0;         // im Solotanz: erster (0) oder zweiter (1) Wert des WR
+};
+
+// Wo AJS nach der Fassung gilt: Turnierformen (Kürzel der Regeldatei) und
+// Rundentypen ("viertelfinale", "halbfinale", "finale").
+// Seit 2026-12-20 (Chairperson's Handbook 4.2) zusätzlich je Eintrag:
+//  - toleranz: Vorgabe je Rundentyp (Hundertstel), im Dialog vorbelegt;
+//    eine Abweichung bleibt wählbar und wird im Ausdruck vermerkt.
+//  - festlegung "chairperson": keine Vorgabe, die Chairperson legt Toleranz
+//    (und Wertungsrichterzahl) fest – ausdrückliche Wahl, Vermerk im Ausdruck.
+//  - ermessen: AJS nur nach Ermessen (Cups) – wählbar, nicht vorgesehen.
+// Alle drei Felder sind optional (alte Dateien und gespeicherte Runden).
+struct AjsGeltung {
+    std::vector<std::string> formen;
+    std::vector<std::string> runden;
+    std::string kommentar;
+    std::vector<std::pair<std::string, int>> toleranz; // Rundentyp → Hundertstel
+    std::string festlegung;                             // "" oder "chairperson"
+    bool ermessen = false;
+};
+
+struct AjsRegeln {
+    bool vorhanden = false;          // Block in der Regeldatei vorhanden
+    std::string fassung;             // AJS-Fassung, z. B. "3.0"
+    std::string verfahren;           // Kennung des Rechenverfahrens, z. B. "ajs-3"
+    std::string quelle;
+    std::vector<AjsKomponentenregel> komponenten;
+    std::vector<std::string> gruppen; // Anzeigenamen der WR-Gruppen, z. B. "TQ+PS", "MM+CP"
+    int wertMin = 100;               // Hundertstel
+    int wertMax = 1000;
+    int schritt = 25;
+    std::vector<int> toleranzen;     // zulässige Toleranzen (Hundertstel)
+    int toleranzVorgabe = 0;         // allgemeine Vorgabe, wenn die Geltung keine nennt; 0 = wählen (Pflicht)
+    bool grenzenEinschliessen = true; // m − T ≤ w ≤ m + T
+    std::string rueckfall = "mittelAlle"; // kein Wert im Fenster → Mittel aller Werte der Gruppe
+    int nachkommastellen = 3;        // Rundung des Komponentenwerts
+    std::string rundung = "halbVonNullWeg";
+    std::string gleichstand = "geteilt";
+    std::string abzug = "tanz";      // Abzug der Chairperson je Paar und Tanz ("keiner" = nicht vorgesehen)
+    std::string fehlendeWertung = "ausgefallenMarkieren";
+    std::vector<int> wertungsrichter; // zulässige WR-Zahlen, z. B. 8, 10, 12
+    bool gruppenGleichGross = true;
+    int werteJeWrGruppe = 1;         // Werte je WR, Paar und Tanz im Gruppentanz
+    int werteJeWrSolo = 2;           // … im Solotanz
+    std::vector<AjsGeltung> geltung;
+    std::vector<std::string> startgruppen; // leer = alle
+    std::vector<std::string> finaleTanzfolge; // "gruppe" / "solo" je Tanz des Finales
+};
+
+} // namespace tz

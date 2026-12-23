@@ -1,0 +1,269 @@
+# HTML-Ergebnisexport
+
+Statische Ergebnisseiten einer Veranstaltung für den Webserver des Vereins
+(oder zum Öffnen aus dem Dateisystem). Bibliothek `htmlexport` in `src/html/`,
+hängt nur vom Fachkern und Qt Core ab.
+
+## Aufruf
+
+```cpp
+#include "html/htmlexport.h"
+
+tz::HtmlExportOptionen o;            // Vorgaben siehe unten
+o.logoPfad = gewaehltesLogo;         // optional
+const tz::HtmlExportErgebnis e = tz::exportiereHtml(veranstaltung, zielordner, o);
+if (!e.ok)
+    zeigeFehler(e.fehler.join('\n'));
+// e.dateien: geschriebene Dateien, e.entfernt: veraltete eigene Dateien, e.hinweise: nicht blockierend
+```
+
+`exportiereHtml` besteht aus zwei Schritten, die sich auch einzeln aufrufen lassen:
+
+```cpp
+tz::HtmlExportPlan plan = tz::planeHtmlExport(veranstaltung, zielordner, o); // liest Modell, schreibt nichts
+tz::LokalerOrdner ziel;                                                      // tz::ExportZiel
+tz::HtmlExportErgebnis e = ziel.uebernimm(plan);                             // schreibt nur Dateien
+```
+
+- `planeHtmlExport` erzeugt alle Inhalte (Bytes je Dateiname), die stehen bleibenden und die zu entfernenden eigenen Dateien und den neuen Inhalt von `.tanzturnier-html`. Er liest das Modell und die Regelwerks-Kataloge des Kerns und muss deshalb im Thread des Modells (Oberfläche) laufen.
+- `ExportZiel::uebernimm(plan)` berührt nur Dateien und darf in einem Arbeits-Thread laufen. Umsetzung heute: `LokalerOrdner` (Zielordner auf diesem Rechner, auch Netzlaufwerk oder USB-Stick): schreibt atomar je Datei (`QSaveFile`), entfernt `plan.veraltet` (nur Namen nach dem eigenen Muster), schreibt das Verzeichnis.
+- **Hochladen** (seit 2026-12-21): `ServerZiel` (`src/upload/upload.h`) ist eine weitere Umsetzung von `ExportZiel`. Sie lässt zuerst `LokalerOrdner` schreiben und gleicht dann den Server mit dem lokalen Ordner ab (Abschnitt „Hochladen“). `ExportZiel::abbrechen()` darf aus einem anderen Thread kommen.
+
+Oberfläche (eingebunden, `src/app/exportdialoge.*`): „Datei → Ergebnisse als Webseiten exportieren …“, dazu im Ablauf-Schritt Turnierende „Webseiten für dieses Turnier …“. Im Dialog außerdem: Formate (Webseiten, Textdateien), Reiter „Eigenes Layout“ und der Schalter „Nach jeder Runde automatisch exportieren“ (`src/app/liveexport.*`). Ursprünglicher Vorschlag: Menüpunkt „Datei → Ergebnisse
+als Webseiten exportieren …“ öffnet einen Dialog mit Zielordner (QFileDialog,
+zuletzt gewählten Ordner merken), Titel/Untertitel, Logo-Datei, Farbe,
+Häkchen für „Wertungen je Wertungsrichter“, „Vereine“, „auch laufende Turniere
+(Zwischenstand)“ und Sprache; danach Ergebnis anzeigen und „Ordner öffnen“
+anbieten (`QDesktopServices::openUrl`). Der Export ist schnell und kann
+synchron laufen.
+
+## Optionen (`HtmlExportOptionen`)
+
+| Feld | Vorgabe | Wirkung |
+|---|---|---|
+| `titel`, `untertitel` | leer | Kopfzeile; leer: Titel bzw. Datum und Ort der Veranstaltung |
+| `logoPfad` | leer | png, jpg, gif, svg oder webp; wird als `logo.<endung>` in den Zielordner kopiert, der Quellpfad erscheint nirgends |
+| `farbschema` | Blau | Blau, Grün, Rot, Grau oder Eigene |
+| `farbe` | `#1d4f7a` | nur bei Farbschema „Eigene“: Akzentfarbe `#rrggbb` (ungültig: Blau); Schriftfarbe darauf und Linkfarbe werden nach Kontrast gewählt |
+| `wertungenJeWertungsrichter` | ja | Einzelkreuze je Wertungsrichter und Wertungstabelle der Endrunde |
+| `vereine` | ja | Verein unter dem Paar und bei den Offiziellen |
+| `zwischenstaende` | ja | nein: nur abgeschlossene (und ausgefallene) Turniere bekommen Seiten, die übrigen stehen ohne Link auf der Startseite |
+| `phasen` | siehe unten | welche Inhalte vor dem Start, während und nach dem Ende erscheinen |
+| `umfang`, `tag`, `turnierId` | ganze Veranstaltung | ein Turnier, ein Turniertag (ISO-Datum) oder alles; Seiten anderer Turniere bleiben unverändert stehen, die Übersicht wird immer neu geschrieben |
+| `nurGeaenderte` | nein | nur Turniere neu schreiben, deren Inhalt (ohne Zeitstempel) sich seit dem letzten Export geändert hat; Inhalts-Hash je Turnier im Verzeichnis `.tanzturnier-html` |
+| `nichtDurchgefuehrteAlsAusgefallen` | nein | Turniere ohne jede Runde gelten als „fällt aus“ (Export nach Ende der Veranstaltung) |
+| `ausgefalleneNichtExportieren` | nein | ausgefallene Turniere weder auf der Übersicht noch als Seite |
+| `sprache` | deutsch | feste Texte deutsch oder englisch; Daten (Tänze, Namen) bleiben wie erfasst |
+| `zeitstempel` | jetzt | „Stand“ im Fuß; Tests setzen ihn fest |
+| `html`, `text` | ja, nein | Formate: Webseiten und/oder Textdateien (beide aus: Webseiten) |
+| `vorlage` | leer | eigenes Layout, siehe „Eigenes Layout“ (nur Webseiten) |
+
+### Phasen (`HtmlPhasen`)
+
+Phase eines Turniers: vor dem Start (keine Runde, nicht begonnen), nach dem
+Start (läuft, auch abgeschlossen ohne auswertbare letzte Runde wird wie
+„beendet“ beschriftet), nach dem Ende (abgeschlossen oder Endrunde
+ausgewertet). Vorgabe:
+
+| Inhalt | vor Start | nach Start | nach Ende |
+|---|---|---|---|
+| Deckblatt (Turnierleitung, Wertungsrichter) | ja | ja | ja |
+| Startliste | ja | – | – |
+| (Zwischen-)Ergebnis und Endrunde auf der Turnierseite | – | ja | ja |
+| Kreuzrunden-Seiten | – | ja | ja |
+| Wertungstabelle Endrunde | – | – | ja |
+
+Die Turnierseite mit Kopf und Zustand gibt es immer; vor dem Start verweist
+sie auf die Startliste. Die Übersicht (`index.html`, „Aufrufseite“) zeigt je
+Turnier den Zustand: noch nicht begonnen, läuft mit Zwischenstand,
+abgeschlossen, fällt aus.
+
+## Freigabe: was wann erscheint
+
+Die Entscheidung, was veröffentlicht wird, steht an genau einer Stelle: in
+`Exporter` (`src/html/htmlexport.cpp`) – `lage()` bestimmt je Turnier Zustand,
+Phase und ob es eine Seite gibt (`zwischenstaende`, ausgefallene), `zeigt()`
+prüft die Phasen-Schalter, `endrundentabelleZeigen()` die Wertungstabelle (nicht
+vor dem Ende, nie bei AJS), und die Seitenfunktionen halten Runden in der
+Eingabe (keine Teilsummen) und die Plätze der laufenden Runde zurück
+(„noch im Turnier“). Textexport und automatischer Export nutzen diese Stelle
+unverändert:
+
+- Der **Textexport** liest die fertigen HTML-Seiten (nur das eigene, feste Markup) und schreibt sie als Text. Was die Seite nicht zeigt, kann im Text nicht stehen; eine Seite, die nicht entsteht, hat auch keine `.txt`.
+- Der **automatische Export** ruft `planeHtmlExport` mit `liveExportOptionen(gespeichert, turnierId)` auf: dieselben gespeicherten Optionen (Phasen, Zwischenstände, Inhalt), nur Umfang „dieses Turnier“, „nur geänderte“ und Zeitstempel jetzt.
+
+Tests: `tst_html` `liveExportHaeltZurueck` (Runde in der Eingabe, laufende Endrunde, als abgeschlossen markiertes Turnier ohne Endrundenergebnis, Phase „nach Start“ ohne Ergebnis, „nur abgeschlossene“) und `textexport`.
+
+## Textexport
+
+Option `text`: zu jeder Seite eine Textdatei mit demselben Namen und `.txt`
+(`index.txt`, `turnier-7.txt`, `turnier-7-runde-1.txt`, …). UTF-8 mit
+Byte-Order-Mark (Browser und ältere Editoren erkennen den Zeichensatz auch ohne
+Angabe des Webservers), Zeilenende LF. Aufbau: Titel und Untertitel, dann der
+Seiteninhalt – Überschriften unterstrichen (`===`, `---`), Angaben als
+„Schlüssel: Wert“, Tabellen mit fester Spaltenbreite (Breite je Spalte nach dem
+längsten Eintrag, Zahlen rechtsbündig, Kopf mit Strichlinie), Paar und Verein in
+einer Zelle durch „·“ getrennt, Hinweise als eigene Zeilen; am Ende „Stand: …“.
+Navigation, Logo und Vorlage gehören nicht dazu. Daten stehen im Text
+unmaskiert (es ist kein HTML), Begründungen erscheinen wie im HTML nie. Sprache
+wie die Seiten. Nur Text (`html = false`): keine HTML-Dateien und kein
+`ergebnisse.css`; eigene HTML-Dateien eines früheren Exports werden entfernt
+(und umgekehrt).
+
+## Eigenes Layout
+
+`HtmlExportOptionen::vorlage` (`HtmlVorlage`), im Dialog Reiter „Eigenes Layout“:
+
+| Feld | Wirkung |
+|---|---|
+| `ordner` | Vorlagenordner: `kopf.html`, `fuss.html`, `stil.css` (alle optional) und Bilder (png, jpg, jpeg, gif, svg, webp; Name nur aus Buchstaben, Ziffern, `.`, `-`, `_`; höchstens 5 MB) |
+| `cssDatei` | eigenes CSS (geht `stil.css` des Ordners vor) |
+| `kopfHtml`, `fussHtml` | HTML-Schnipsel (gehen `kopf.html`/`fuss.html` des Ordners vor) |
+| `stilErsetzen` | nur das eigene CSS einbinden, `ergebnisse.css` entfällt (ohne eigenes CSS: Hinweis, Standardstil bleibt) |
+
+Einsatz in jeder Seite: die Kopfzeile als `<div class="vorlage-kopf">…</div>`
+direkt über dem Seitenkopf, die Fußzeile als `<div class="vorlage-fuss">…</div>`
+über dem Seitenfuß; das CSS als `eigenes.css`, eingebunden nach
+`ergebnisse.css` (überschreibt also einzelne Regeln). Den eingebauten Kopf
+blendet z. B. `.kopf{display:none}` im eigenen CSS aus. Bilder des Ordners
+werden als `vorlage-<Dateiname>` kopiert und so verlinkt:
+`<img src="vorlage-logo.png" alt="">` (auch `url(vorlage-…)` im CSS).
+
+Platzhalter in Kopf- und Fußzeile (`htmlVorlagenPlatzhalter()`):
+
+| Platzhalter | Wert |
+|---|---|
+| `{{titel}}` | Titel des Exports, sonst der Veranstaltung |
+| `{{untertitel}}` | Untertitel, sonst Datum und Ort |
+| `{{seitentitel}}` | Titel der jeweiligen Seite (Übersicht: Titel) |
+| `{{datum}}` | Datum der Veranstaltung (Sprache des Exports) |
+| `{{ort}}` | Ort der Turnierstätte |
+| `{{veranstalter}}`, `{{ausrichter}}` | Namen |
+| `{{stand}}` | Zeitpunkt des Exports |
+| `{{sprache}}` | `de` oder `en` |
+| `{{startseite}}` | `index.html` |
+
+Sicherheit: Die Vorlage stammt vom Nutzer und wird roh eingesetzt (auch Links
+auf fremde Seiten, die unsere eigenen Seiten sonst nie enthalten). Die Werte
+der Platzhalter kommen aus den Daten und werden immer maskiert; ersetzt wird in
+einem Durchgang über den Text der Vorlage, sodass Daten, die selbst wie ein
+Platzhalter oder `%1` aussehen, nie erneut ausgewertet werden. Unbekannte
+Platzhalter bleiben stehen (Hinweis). Schnipsel und CSS höchstens 512 KB. Die
+Vorlage geht in den Inhalts-Hash ein: Ändern der Vorlage schreibt die Seiten
+neu. Ohne Vorlage verschwinden `eigenes.css` und `vorlage-*` beim nächsten
+Export wieder (eigene Dateien).
+
+## Automatisch nach jeder Runde
+
+Schalter im Exportdialog: „Nach jeder Runde automatisch exportieren“.
+
+- **Auslöser** (`Kontext::rundeAbgeschlossen`, gesetzt vom Hauptfenster, aufgerufen in `AblaufSeite`): „Weiter“ aus dem Schritt Qualifikation (Runde entschieden, nächste Runde angelegt), aus dem Schritt Endrundenergebnis, beim Abschluss des Turniers (auch „trotzdem abschließen“) und wenn der AJS-Dialog die nächste Runde anlegt. Nicht schon nach der Eingabe der Wertungen: dann stünde der Schnitt noch nicht fest.
+- **Umfang:** nur das auslösende Turnier und die Übersicht, mit „nur geänderte“. Freigabe wie oben – der automatische Export zeigt nie mehr als ein Export von Hand mit denselben Einstellungen.
+- **Einstellungen:** je Veranstaltung auf diesem Rechner (QSettings unter `htmlExport/veranstaltung/<Kennung>/`): Zielordner, alle Dialogoptionen samt Titel, Untertitel, Formate und Vorlage, der Schalter selbst und das Ergebnis des letzten Laufs. Gespeichert beim Export aus dem Dialog und beim Umschalten. **Nicht in der Veranstaltungsdatei:** der Zielordner ist ein Pfad dieses Rechners, und im Netzbetrieb würde sonst jeder Rechner exportieren, der die Datei öffnet. Ohne Kennung (Veranstaltung noch nie gespeichert) ist der Schalter gesperrt. Die allgemeinen Vorgaben des Dialogs (QSettings `htmlExport/…`) bleiben wie bisher und gelten, solange für eine Veranstaltung nichts gemerkt ist.
+- **Ablauf** (`src/app/liveexport.*`): Inhalte erzeugen im Thread der Oberfläche (der Kern ist nicht für mehrere Threads gebaut; das Erzeugen dauert Millisekunden), Schreiben in einem eigenen Arbeits-Thread über `ExportZiel` (langsame Netzlaufwerke blockieren den Turnierablauf nicht). Höchstens ein Export gleichzeitig; Auslöser während eines laufenden Exports warten in einer Schlange und werden danach neu geplant. Vor einem Export von Hand wartet das Programm auf einen laufenden automatischen (bedienbar, nach einer halben Sekunde mit Fortschrittsfenster und „Abbrechen“); solange der Dialog offen ist, werden Auslöser nur vorgemerkt und danach nachgeholt. Ist der Schalter an, übernimmt das Schließen des Dialogs geänderte Optionen auch ohne erneuten Export.
+- **Selbsttest** (`ablaufTest` mit 14 Paaren in `src/app/demo.cpp`): Auslösung erst nach angelegter Folgerunde, Seiten und Textdateien im Zielordner, Schreibfehler als Meldung. Der Test wartet signalgesteuert (`fertig`, `untaetig()`) statt mit fester Zeit, nutzt eine je Lauf eindeutige Kennung (QSettings sind für alle gleichzeitig laufenden Prozesse desselben Benutzers gemeinsam) und räumt auch bei vorzeitigem Ende auf (Export abwarten, Verbindungen lösen, Einstellungen entfernen).
+- **Threads:** Der Arbeits-Thread erhält nur Kopien (Plan, Zielordner, zustandsloses `ExportZiel`); Rückmeldung per Queued-Aufruf. Die Warteschlange merkt sich Kennung und Turnier; Einträge einer anderen Veranstaltung verfallen. `~LiveExport` leert die Schlange, bricht ein laufendes Hochladen ab und wartet auf den Arbeits-Thread. Das Ziel (`LokalerOrdner` oder `ServerZiel`) wird je Lauf im Thread der Oberfläche gebaut (`exportZiel()`: Einstellungen, bestätigter Hostschlüssel, Kennwort ohne Rückfrage).
+- **Rückmeldung:** Statuszeile des Hauptfensters („Webseiten automatisch aktualisiert …“ bzw. „… fehlgeschlagen …“, Fehler 20 s sichtbar) und Zeile „Zuletzt: …“ im Exportdialog. Fehler halten den Ablauf nie an.
+
+## Hochladen
+
+Nach dem Export (von Hand oder automatisch nach jeder Runde) auf den Webserver des Vereins, per **SFTP** oder **FTPES** (FTP mit explizitem TLS, AUTH TLS, passiv). Unverschlüsseltes FTP gibt es bewusst nicht. Reiter „Hochladen“ im Exportdialog: Protokoll, Server, Port (Vorgabe 22 bzw. 21), Benutzer, Kennwort, bei SFTP wahlweise SSH-Schlüsseldatei (das Kennwortfeld ist dann die Passphrase), Zielverzeichnis, „Veranstaltungsname an Verzeichnis anhängen“ (Titel → `grosser-preis-2026`), Knopf „Verbindung testen“. Gespeichert je Veranstaltung auf diesem Rechner wie die übrigen Exporteinstellungen (QSettings, `htmlExport/veranstaltung/<kennung>/upload/…`), **ohne Kennwort**.
+
+- **Abgleich statt Dateiliste:** Was tatsächlich auf dem Server liegt, steht je Server und Verzeichnis in `.tanzturnier-hochgeladen` im lokalen Exportordner (Name→SHA-256; Schlüssel ist ein Hash aus Konto und Verzeichnis, Server und Benutzer stehen nicht im Klartext darin). Hochgeladen wird jede eigene Datei (`dateien` ∪ `behalten`), deren Inhalt davon abweicht; entfernt wird, was im Abgleichstand steht, aber nicht mehr erzeugt wird. Scheitert ein Lauf (Netz weg, Datei abgelehnt), holt der nächste das Fehlende nach – auch beim automatischen Export mit „nur geänderte“, der die alten Seiten lokal nicht neu schreibt. Wechsel von Server oder Verzeichnis lädt dort alles hoch.
+- **Reihenfolge:** Übersicht `index.*` zuletzt; entfernt wird erst, wenn alles hochgeladen ist. Fehlende Verzeichnisse werden angelegt (SFTP 0755, Dateien 0644). Fremde Dateien auf dem Server bleiben unberührt; es werden nur flache, eigene Dateinamen übertragen. Dateien werden nicht atomar ersetzt (SFTP v3 kann nicht überschreibend umbenennen); bei den kleinen Seiten ist das Fenster kurz.
+- **Ergebnis:** Lokal geschrieben und hochgeladen = ok. Lokal geschrieben, Hochladen gescheitert = Fehler „Hochladen: …“ (Statuszeile bzw. Bericht im Dialog), der Turnierablauf läuft weiter. `HtmlExportErgebnis::server`, `hochgeladen`, `serverEntfernt`.
+- **Threads, Zeitlimits, Abbruch:** Übertragen wird im Arbeits-Thread (automatisch: `LiveExport`; von Hand: eigener Thread des Dialogs, der Dialog bleibt bedienbar). Verbindungsaufbau 20 s, Antwort 30 s, Stillstand 30 s, je Datei höchstens 10 min. „Abbrechen“ (Dialog, Wartefenster vor einem Export von Hand) und das Schließen des Programms brechen binnen etwa einer Sekunde ab.
+
+### Sicherheit
+
+- **SFTP-Hostschlüssel (Trust on first use):** Beim ersten „Verbindung testen“ liest das Programm nur den Hostschlüssel (Abbruch vor der Anmeldung, kein Kennwort gesendet) und zeigt den Fingerabdruck wie OpenSSH (`SHA256:…`). Erst nach Bestätigung wird er je Server und Port gespeichert (QSettings `hochladen/hostschluessel/<server>:<port>`, kein Geheimnis). Danach prüft libcurl bei jeder Verbindung genau diesen Schlüssel (`CURLOPT_SSH_HOST_PUBLIC_KEY_SHA256`) vor der Anmeldung. Ohne bestätigten Schlüssel baut `ServerZiel` keine Verbindung auf. Ein **geänderter** Schlüssel bricht ab, ohne etwas zu übertragen; der Dialog zeigt eine harte Warnung mit altem und neuem Fingerabdruck, Übernehmen nur mit zweiter Bestätigung. Der automatische Export fragt nie nach und bestätigt nie.
+- **FTPES:** TLS für Steuer- und Datenverbindung (`CURLUSESSL_ALL`), Zertifikat und Servername werden geprüft; macOS und Windows nehmen die Zertifikate des Systems (`CURLSSLOPT_NATIVE_CA`), Linux die Zertifikatsdatei der Distribution. Eine Abschaltung der Prüfung gibt es nicht. Bietet der Server kein AUTH TLS an, wird nicht übertragen.
+- **Kennwort:** nie in der Veranstaltungsdatei, nie in QSettings, nie in URLs, Meldungen oder Protokollen (libcurl ohne ausführliche Ausgabe, Fehlertexte ohne Kennwort). Dauerhaft nur im Speicher des Systems (`src/upload/zugangsdaten.*`): macOS Schlüsselbund (Security.framework, „nur dieses Gerät, entsperrt“), Windows Anmeldeinformationsverwaltung, Linux Schlüsselring über libsecret; sonst oder auf Wunsch („Kennwort … speichern“ abwählen) nur für die laufende Sitzung. Gelesene Kennwörter bleiben für die Sitzung im Speicher; der automatische Export liest ohne Rückfrage des Systems (keine Schlüsselbund-Abfrage mitten im Turnier), fehlt das Kennwort, meldet er das. Kein Proxy aus Umgebungsvariablen.
+- **Pfade:** Servername nur Name/Adresse; Pfadbestandteile kodiert, `.`/`..` verworfen, keine Steuerzeichen.
+
+### Prüfen
+
+- `tests/tst_upload.cpp` mit einer Attrappe statt eines Servers: erster Abgleich (Verzeichnisanlage, Übersicht zuletzt, Abgleichstand ohne Klartext-Zugangsdaten), nichts zu tun = keine Verbindung, Dateifehler wird nachgeholt, Verbindungsfehler lässt den Stand unverändert, Entfernen erst nach dem Hochladen, fremde Dateien bleiben, ohne bestätigten Hostschlüssel keine Verbindung, geänderter Hostschlüssel bricht ab, Abbruch, eigener Abgleich je Server, Geheimspeicher nur im Arbeitsspeicher.
+- Echter SFTP-Transfer (`echterSftpServer`, sonst übersprungen) gegen einen sshd des Systems auf 127.0.0.1 mit eigenem Hostschlüssel und Schlüssel-Anmeldung:
+  ```sh
+  ssh-keygen -t ed25519 -N '' -f host_key; ssh-keygen -t ed25519 -N '' -f nutzer_key; cp nutzer_key.pub authorized_keys
+  # sshd_config: Port 22222, ListenAddress 127.0.0.1, HostKey/PidFile/AuthorizedKeysFile auf diesen Ordner,
+  #              PasswordAuthentication no, UsePAM no, StrictModes no, Subsystem sftp /usr/libexec/sftp-server
+  /usr/sbin/sshd -D -e -f sshd_config &
+  TZ_SFTP_PORT=22222 TZ_SFTP_BENUTZER=$USER TZ_SFTP_SCHLUESSEL=$PWD/nutzer_key TZ_SFTP_ZIEL=$PWD/ziel \
+    TZ_SFTP_FINGERABDRUCK=$(ssh-keygen -lf host_key.pub | cut -d' ' -f2) build/…/tests/tst_upload
+  ```
+- Selbsttest: automatischer Export mit eingeschaltetem Hochladen, aber ohne bestätigten Hostschlüssel → lokal geschrieben, Meldung, keine Verbindung, kein Kennwort in den Einstellungen.
+
+### Offene Punkte
+
+- FTPES gegen einen echten Server nicht erprobt (kein lokaler FTPS-Dienst ohne Zusatzinstallation); SFTP mit Kennwort (statt Schlüssel) nur über die Attrappe geprüft.
+- Bedienprüfung des Reiters „Hochladen“ am echten Bildschirm (Fingerabdruck-Dialog, Schlüsselbund-Abfrage beim ersten Lesen).
+- Linux: Das libcurl der Distribution muss SFTP über libssh2 können (manche Distributionen bauen es mit libssh; dann meldet das Programm „ohne SFTP über libssh2“ und lädt nicht hoch).
+- Hochladen von Hand während eines laufenden automatischen Exports ist ausgeschlossen (der Dialog wartet vorher); zwei Rechner, die in dasselbe Serververzeichnis laden, kennen den Abgleichstand des anderen nicht (laden dann ggf. doppelt, löschen aber nur eigene Dateien).
+
+## Aufbau des Exports
+
+Flacher Ordner, nur relative Links, keine Skripte, keine externen Verweise,
+UTF-8:
+
+- `index.html` – Veranstaltung (Turnierstätte, Veranstalter, Ausrichter), Turniere je Tag mit Uhrzeit und Zustand („abgeschlossen“, „läuft – Zwischenstand nach Vorrunde“, „fällt aus“, „noch nicht begonnen“).
+- `turnier-<id>.html` – Kopf (Datum, Klasse, Turnierform, Tänze, Paare, Zustand), Navigation zu den Unterseiten, Ergebnis bzw. Zwischenstand über alle Runden (Platz/Platzbereich, Nr., Paar/Verein, erreichte Runde, Vermerk), Endrunde mit Plätzen je Tanz und Summe, Turnierleitung und Wertungsrichter. Bei „fällt aus“ nur Kopf und Hinweis.
+- `turnier-<id>-startliste.html` – Nr., Paar/Verein, Vermerk (abgemeldet, nicht anwesend, nachgemeldet).
+- `turnier-<id>-runde-<n>.html` – je Vor-/Zwischenrunde: Paarzahl, Kreuzvorgabe, wie viele weiterkommen und ab wie vielen Kreuzen; Kreuze je Tanz und Summe je Paar; optional Einzelkreuze je Wertungsrichter mit Spaltensummen; ausgeschiedene Paare mit Platzbereich.
+- `turnier-<id>-endrunde.html` – optional: je Tanz Wertungen aller Wertungsrichter, Skating-Zwischenwerte (1, 1–2, … mit Summe bei gleicher Mehrheit) und Tanzplatz; Gesamttabelle mit Summe, Platz und entscheidender Regel (R10/R11, geteilt).
+- `ergebnisse.css` – eine Stildatei; `logo.*` falls gewählt; `eigenes.css` und `vorlage-*` bei eigenem Layout.
+- `*.txt` – Textfassung jeder Seite, falls gewählt.
+- `.tanzturnier-html` – Verzeichnis der eigenen Dateien (Zeilen `datei <name>`) und des Inhalts-Hashes je Turnier (`hash <id> <sha256>`). Beim nächsten Export werden nur dort genannte und zum Namensmuster passende Dateien entfernt, wenn sie nicht mehr erzeugt und nicht bewusst behalten werden (Umfang, nur geänderte). Fremde Dateien im Ordner bleiben unberührt. Gleiche Daten und gleicher Zeitstempel ergeben byte-gleiche Dateien.
+
+Rechenwege: ausschließlich Kernfunktionen – `gesamtergebnisImTurnier`,
+`werteEndrundeImTurnier` (Ausfälle und Lift angewandt), `kreuzsummenDerRunde`,
+`effektiveKreuze`, `kreuzeLiegenVor`, `ausgeschiedenePaare`, `alleAusfaelle`,
+`turnierstand`, `platzText`, `plaetzeAusEndrunde`. Für den Zwischenstand eines
+laufenden Turniers ruft der Export `setzeGesamtergebnis` mit der laufenden
+Runde als reiner Teilnehmerliste auf: Plätze gibt es nur für Paare, die in
+entschiedenen Runden ausgeschieden sind; die Paare der laufenden Runde stehen
+ohne Platz als „noch im Turnier“.
+
+Fehlende Daten werden benannt statt abgeleitet: Runde ohne Kreuze („Die
+Wertungen dieser Runde liegen nicht vor“, Ausgeschiedene teilen den Bereich der
+Runde), Runde nur mit Kreuzsummen („Einzelkreuze liegen nicht vor“), Endrunde
+ohne vollständige Wertungen („Ergebnis liegt noch nicht vor“, keine
+Wertungstabelle).
+
+Vermerke sind neutral: „nicht angetreten“, „Aufgabe“ (auch bei Verletzung),
+„disqualifiziert“, jeweils mit Runde und ggf. Tanz. Begründungen erscheinen nie.
+
+## Layout und Barrierearmut
+
+- Schlicht, Systemschrift, responsiv; Hauptfall Handy im Saal. Breite Tabellen scrollen waagerecht in einem fokussierbaren Rahmen; Platz und Startnummer bleiben dabei links stehen (`position: sticky`). Paar und Verein stehen in einer Zelle, damit die Tabelle schmal bleibt.
+- Echte Tabellen mit `caption`, `th scope="col"`/`scope="row"`, `lang` auf jeder Seite, Tanz- und Wertungsrichterkürzel als `abbr` mit vollem Namen, Kontrast der Akzentfarbe geprüft, Fokus sichtbar.
+- Druck: ohne Navigation, ohne Scrollrahmen und feste Spalten, Kopf schwarz auf weiß.
+- Alle Inhalte HTML-maskiert; Attribute stehen immer in doppelten Anführungszeichen.
+
+## Bewusste Abgrenzung
+
+Bewusst so gestaltet:
+
+- kein JavaScript, keine von fremden Servern nachgeladenen Bibliotheken, keine Rahmenseiten – funktioniert offline und ohne Skript vollständig;
+- ein flacher Ordner mit Dateinamen aus der Turnier-ID;
+- Zustand je Turnier auf der Startseite, Zwischenstand bei laufenden Turnieren;
+- Gesamtwertung je Runde mit Paaren als Zeilen;
+- Einzelwertungen der Endrunde nur auf der Wertungstabellen-Seite, nicht als Ziffernfolge in der Ergebnisliste.
+
+## Beispiel und Tests
+
+- `tests/tst_html.cpp` (Textexport, Vorlage, Plan/Ziel, automatischer Export: `textexport`, `vorlage`, `planUndZiel`, `liveExportHaeltZurueck`): erfundene Veranstaltung mit abgeschlossenem Turnier (Vorrunde mit Ausfall, Zwischenrunde nur mit Kreuzsummen und Disqualifikation, Endrunde mit geteiltem Platz und vierstelliger Startnummer), ausgefallenem, laufendem und nicht begonnenem Turnier. Geprüft: erwartete Dateien, alle Links und Anker vorhanden, keine fremden Hosts, Plätze/Summen gleich den Kernfunktionen, Escaping, keine Begründungen, wiederholter Export byte-gleich und ohne Verlust fremder Dateien, Optionen.
+- Beispielexport: `ctest -R tst_html` schreibt nach `<build>/beispiel/` (Webseiten und Textdateien) (Umgebungsvariable `TZ_HTML_BEISPIEL`). Die Demo-Veranstaltung der Oberfläche liegt im Programm selbst (`src/app/demo.cpp`) und ist von hier nicht erreichbar; das Beispiel nutzt deshalb die Testdaten.
+
+## Offene Punkte
+
+- Oberfläche: eingebunden; Logo-Datei und Phasen-Schalter sind im Dialog noch nicht einstellbar.
+- Hochladen: siehe Abschnitt „Hochladen“, offene Punkte dort.
+- Automatischer Export im Netzbetrieb: löst nur auf dem Rechner aus, auf dem die Runde entschieden wird, und nur, wenn dort der Schalter für die Veranstaltung an ist.
+- Automatischer Export auch „vor jeder Runde“ – nicht gebaut; heute nach entschiedener Runde, Endrundenergebnis und Abschluss.
+- Weitere Exportarten (Pressebericht, XML) – nicht gebaut, siehe docs/offene-punkte.md. Text (UTF-8) ist gebaut.
+- Vorlage je Sprache (eigene Kopfzeile für englische Seiten) – heute eine Vorlage, `{{sprache}}` als Platzhalter.
+- Aufstiegspunkte, Platz in der Klasse bei kombinierten Turnieren, Zeitplan, Rundenauslosung, Foto der Endrunde.
+- Datenschutz: ob Ausfälle öffentlich erscheinen dürfen und ob eine Einwilligung zur Veröffentlichung nötig ist (docs/offene-punkte.md).
+- Formation/Team und Einzeltänzer: Namen kommen aus `anzeigename`, Spaltentitel sagen aber „Paar“.

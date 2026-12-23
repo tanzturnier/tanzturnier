@@ -1,0 +1,356 @@
+#include "druckdialog.h"
+
+#include "kern/ajs.h"
+#include "kern/auswertung.h"
+#include "kern/regelfassung.h"
+#include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
+#include "kern/verfahren.h"
+#include "druckoptionen.h"
+#include "starterbezeichnung.h"
+#include "vorschau.h"
+
+#include <QComboBox>
+#include <QDate>
+#include <QDialogButtonBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSignalBlocker>
+#include <QVBoxLayout>
+
+#include <algorithm>
+
+namespace tz {
+
+// ---------------------------------------------------------------------------
+// Druckauswahl
+// ---------------------------------------------------------------------------
+
+void Druckauswahl::waehle(int turnier, int runde)
+{
+    if (turnier < 0 || turnier >= static_cast<int>(m_v->turniere.size())) {
+        m_turnier = -1;
+        m_runde = -1;
+        return;
+    }
+    m_turnier = turnier;
+    m_runde = runde < 0 ? -1 : runde;
+}
+
+Ebene Druckauswahl::ebene() const
+{
+    if (m_turnier < 0)
+        return Ebene::Veranstaltung;
+    return m_runde < 0 ? Ebene::Turnier : Ebene::Runde;
+}
+
+QList<Liste> Druckauswahl::angebot() const
+{
+    QList<Liste> l;
+    for (Liste liste : listenDerEbene(ebene()))
+        if (vorgesehen(liste))
+            l << liste;
+    return l;
+}
+
+bool Druckauswahl::vorgesehen(Liste liste) const
+{
+    const bool ajs = liste == Liste::AjsZettel || liste == Liste::AjsErgebnis || liste == Liste::AjsEinzelwertungen;
+    const bool stich = liste == Liste::StichrundenZettel || liste == Liste::Stichrundenwertung;
+    if ((!ajs && !stich) || m_turnier < 0 || m_turnier >= static_cast<int>(m_v->turniere.size()))
+        return true;
+    const Turnier &t = m_v->turniere[static_cast<std::size_t>(m_turnier)];
+    const Regelwerk &rw = regelnDesTurniers(*m_v, t);
+    if (rw.fehlt)
+        return true; // ohne Regelwerk nichts ausschließen
+    if (ajs) {
+        // Absolute Wertung nur, wenn die Regeldatei einen AJS-Block hat (WDSF)
+        // oder das Turnier schon eine AJS-Runde hat.
+        if (rw.regeln.ajs.vorhanden)
+            return true;
+        return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return istAjsRunde(r); });
+    }
+    // Stichrunden
+    if (!t.stichrunden.empty())
+        return true;
+    if (rw.regeln.verfahrenFuer("stichrunde") == "keine")
+        return false; // z. B. WDSF: im Regelwerk nicht vorgesehen
+    if (t.meisterschaftsplaetze > 0)
+        return true; // Stichrunde zur Meisterschaftsqualifikation möglich
+    // Sonst nur um Platz 1 nach der Endrunde: vor der ausgewerteten Endrunde
+    // „noch nicht“ (ausgegraut), danach nur bei geteiltem Platz 1.
+    if (!platzierungAusgewertet(t))
+        return true;
+    return stichrundeUmPlatzEins(t, rw).moeglich;
+}
+
+Druckauftrag Druckauswahl::auftrag(Liste liste) const
+{
+    Druckauftrag a;
+    a.liste = liste;
+    a.turnierIndex = m_turnier;
+    a.rundenIndex = m_runde;
+    a.ausrichtung = m_ausrichtung;
+    a.zettelJeBlatt = m_zettelJeBlatt;
+    a.sprache = m_sprache;
+    a.siegerehrungAbPlatzEins = m_siegerehrungAbPlatzEins;
+    return a;
+}
+
+QString Druckauswahl::grund(Liste liste) const
+{
+    if (!listenDerEbene(ebene()).contains(liste))
+        return QStringLiteral("Gehört nicht zur gewählten Ebene.");
+    if (!vorgesehen(liste))
+        return QStringLiteral("Kommt bei diesem Turnier nicht vor.");
+    return nichtVerfuegbar(*m_v, auftrag(liste));
+}
+
+void Druckauswahl::setzeHaken(Liste liste, bool an)
+{
+    if (an)
+        m_haken.insert(static_cast<int>(liste));
+    else
+        m_haken.remove(static_cast<int>(liste));
+}
+
+QList<Liste> Druckauswahl::gewaehlt() const
+{
+    QList<Liste> l;
+    for (Liste liste : angebot())
+        if (haken(liste) && verfuegbar(liste))
+            l << liste;
+    return l;
+}
+
+QList<Dokument> Druckauswahl::dokumente(QString *fehler) const
+{
+    QList<Dokument> d;
+    for (Liste liste : gewaehlt())
+        d << erzeuge(*m_v, auftrag(liste));
+    if (d.isEmpty() && fehler)
+        *fehler = QStringLiteral("Keine verfügbare Liste angehakt.");
+    return d;
+}
+
+// ---------------------------------------------------------------------------
+// Dialog
+// ---------------------------------------------------------------------------
+
+namespace {
+QString zustandZeichen(const Turnier &t)
+{
+    switch (turnierstand(t).zustand) {
+    case Turnierzustand::Abgeschlossen: return QStringLiteral("✓");
+    case Turnierzustand::Laeuft: return QStringLiteral("○");
+    case Turnierzustand::Ausgefallen: return QStringLiteral("⊘");
+    case Turnierzustand::NichtBegonnen: break;
+    }
+    return QStringLiteral("  ");
+}
+} // namespace
+
+DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const QString &ordner, QWidget *eltern)
+    : QDialog(eltern)
+    , m_v(v)
+    , m_auswahl(v)
+    , m_ordner(ordner)
+{
+    setWindowTitle(tr("Listen drucken"));
+    auto *layout = new QVBoxLayout(this);
+    auto *spalten = new QHBoxLayout;
+    auto spalte = [&](const QString &titel, QListWidget *&liste, int breite) {
+        auto *l = new QVBoxLayout;
+        auto *k = new QLabel(QStringLiteral("<b>%1</b>").arg(titel), this);
+        l->addWidget(k);
+        liste = new QListWidget(this);
+        liste->setMinimumWidth(breite);
+        l->addWidget(liste, 1);
+        spalten->addLayout(l, breite);
+    };
+    spalte(tr("Turnier"), m_turniere, 300);
+    spalte(tr("Runde"), m_runden, 170);
+    spalte(tr("Listen"), m_listen, 280);
+    layout->addLayout(spalten, 1);
+
+    // Format (hoch/quer) wählt nur noch die Vorschau; hier gilt die Vorgabe je Liste.
+    auto *unten = new QHBoxLayout;
+    unten->addWidget(new QLabel(tr("WR-Zettel je Blatt:"), this));
+    m_zettelJeBlatt = new QComboBox(this);
+    for (int n = 1; n <= 3; ++n)
+        m_zettelJeBlatt->addItem(QString::number(n), n);
+    m_zettelJeBlatt->setToolTip(tr("Wertungsrichterzettel untereinander auf einem Blatt (zum Abtrennen)"));
+    unten->addWidget(m_zettelJeBlatt);
+    unten->addSpacing(12);
+    unten->addWidget(new QLabel(tr("Siegerehrung:"), this));
+    m_siegerehrung = new QComboBox(this);
+    m_siegerehrung->addItem(tr("vom letzten Platz zu Platz 1"), false);
+    m_siegerehrung->addItem(tr("ab Platz 1"), true);
+    m_siegerehrung->setToolTip(tr("Reihenfolge der Siegerehrungsliste"));
+    unten->addWidget(m_siegerehrung);
+    unten->addSpacing(12);
+    unten->addWidget(new QLabel(tr("Sprache:"), this));
+    m_sprache = druckSpracheAuswahl(this);
+    unten->addWidget(m_sprache);
+    m_auswahl.setzeSprache(druckSprache());
+    m_hinweis = new QLabel(this);
+    m_hinweis->setObjectName(QStringLiteral("hinweis"));
+    unten->addWidget(m_hinweis, 1);
+    layout->addLayout(unten);
+
+    auto *knoepfe = new QDialogButtonBox(this);
+    m_vorschau = knoepfe->addButton(tr("Vorschau …"), QDialogButtonBox::AcceptRole);
+    m_vorschau->setDefault(true);
+    m_vorschau->setToolTip(tr("Zeigt die gewählten Listen als ein Dokument; dort drucken oder als PDF speichern."));
+    knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
+    layout->addWidget(knoepfe);
+    connect(m_vorschau, &QPushButton::clicked, this, &DruckDialog::vorschau);
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+    connect(m_turniere, &QListWidget::currentRowChanged, this, [this](int zeile) {
+        if (m_fuellt)
+            return;
+        m_auswahl.waehle(zeile - 1, -1);
+        fuelleRunden();
+        fuelleListen();
+    });
+    connect(m_runden, &QListWidget::currentRowChanged, this, [this](int zeile) {
+        if (m_fuellt || zeile < 0)
+            return;
+        m_auswahl.waehle(m_auswahl.turnier(), m_runden->item(zeile)->data(Qt::UserRole).toInt());
+        fuelleListen();
+    });
+    connect(m_listen, &QListWidget::itemChanged, this, [this](QListWidgetItem *i) {
+        if (m_fuellt)
+            return;
+        m_auswahl.setzeHaken(static_cast<Liste>(i->data(Qt::UserRole).toInt()), i->checkState() == Qt::Checked);
+        m_vorschau->setEnabled(!m_auswahl.gewaehlt().isEmpty() || m_listen->currentItem());
+    });
+    connect(m_listen, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *i) {
+        if (!(i->flags() & Qt::ItemIsEnabled))
+            return;
+        const Liste liste = static_cast<Liste>(i->data(Qt::UserRole).toInt());
+        zeigeVorschau({erzeuge(m_v, m_auswahl.auftrag(liste))}, this, QString(), m_ordner);
+    });
+    connect(m_zettelJeBlatt, &QComboBox::activated, this,
+            [this] { m_auswahl.setzeZettelJeBlatt(m_zettelJeBlatt->currentData().toInt()); });
+    connect(m_siegerehrung, &QComboBox::activated, this,
+            [this] { m_auswahl.setzeSiegerehrungAbPlatzEins(m_siegerehrung->currentData().toBool()); });
+    connect(m_sprache, &QComboBox::activated, this,
+            [this] { m_auswahl.setzeSprache(static_cast<DruckSprache>(m_sprache->currentData().toInt())); });
+
+    m_auswahl.waehle(turnier, runde);
+    aktualisiere();
+    resize(860, 480);
+}
+
+void DruckDialog::aktualisiere()
+{
+    m_auswahl.waehle(m_auswahl.turnier(), m_auswahl.runde());
+    fuelleTurniere();
+    fuelleRunden();
+    fuelleListen();
+}
+
+void DruckDialog::fuelleTurniere()
+{
+    m_fuellt = true;
+    m_turniere->clear();
+    m_turniere->addItem(tr("Veranstaltung (übergreifende Listen)"));
+    for (std::size_t i = 0; i < m_v.turniere.size(); ++i) {
+        const Turnier &t = m_v.turniere[i];
+        QString datum;
+        const QDate d = QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate);
+        if (d.isValid())
+            datum = d.toString(QStringLiteral("dd.MM."));
+        if (!t.uhrzeit.empty())
+            datum += (datum.isEmpty() ? QString() : QStringLiteral(" ")) + QString::fromStdString(t.uhrzeit);
+        QString titel = turnierBezeichnung(t);
+        if (titel.isEmpty())
+            titel = tr("Turnier %1").arg(i + 1);
+        auto *item = new QListWidgetItem(QStringLiteral("%1  %2%3").arg(zustandZeichen(t), titel,
+                                                                        datum.isEmpty() ? QString()
+                                                                                        : QStringLiteral("  ·  ") + datum),
+                                         m_turniere);
+        const Turnierstand st = turnierstand(t);
+        item->setToolTip(tr(zustandText(st.zustand))
+                         + (st.kurz.empty() ? QString() : QStringLiteral(" · ") + QString::fromStdString(st.kurz)));
+    }
+    m_turniere->setCurrentRow(m_auswahl.turnier() + 1);
+    m_fuellt = false;
+}
+
+void DruckDialog::fuelleRunden()
+{
+    m_fuellt = true;
+    m_runden->clear();
+    if (m_auswahl.turnier() >= 0) {
+        const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_auswahl.turnier())];
+        auto *gesamt = new QListWidgetItem(tr("Turnier gesamt"), m_runden);
+        gesamt->setData(Qt::UserRole, -1);
+        int zeile = 0;
+        for (const Rundeneintrag &e : rundenEintraege(t, regelnDesTurniers(m_v, t))) {
+            // Starterbezeichnung der Wettbewerbsart (Schritt 8) im festen Text vor .arg().
+            auto *item = new QListWidgetItem(
+                e.geplant ? starterText(m_v, t, tr("%1 (geplant, %2 Paare)")).arg(e.name).arg(e.paare)
+                          : starterText(m_v, t, tr("%1 (%2 Paare)")).arg(e.name).arg(e.paare),
+                m_runden);
+            item->setData(Qt::UserRole, e.index);
+            if (e.geplant) {
+                item->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
+                item->setToolTip(tr("Runde noch nicht angelegt"));
+            }
+            if (e.index == m_auswahl.runde())
+                zeile = m_runden->count() - 1;
+        }
+        m_runden->setCurrentRow(zeile);
+    }
+    m_fuellt = false;
+}
+
+void DruckDialog::fuelleListen()
+{
+    m_fuellt = true;
+    m_listen->clear();
+    int verfuegbar = 0;
+    for (Liste liste : m_auswahl.angebot()) {
+        auto *item = new QListWidgetItem(listenName(liste), m_listen);
+        item->setData(Qt::UserRole, static_cast<int>(liste));
+        const QString grund = m_auswahl.grund(liste);
+        if (grund.isEmpty()) {
+            item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
+            item->setCheckState(m_auswahl.haken(liste) ? Qt::Checked : Qt::Unchecked);
+            item->setToolTip(eintrag(liste).quer ? tr("Vorgabe: A4 quer") : tr("Vorgabe: A4 hoch"));
+            ++verfuegbar;
+        } else {
+            item->setFlags(Qt::ItemIsUserCheckable); // ausgegraut
+            item->setCheckState(Qt::Unchecked);
+            item->setToolTip(grund);
+        }
+    }
+    m_hinweis->setText(tr("%1 von %2 Listen verfügbar · Doppelklick: Vorschau dieser Liste · Format hoch/quer in der Vorschau")
+                           .arg(verfuegbar)
+                           .arg(m_listen->count()));
+    m_vorschau->setEnabled(verfuegbar > 0);
+    m_fuellt = false;
+}
+
+void DruckDialog::vorschau()
+{
+    QList<Dokument> d = m_auswahl.dokumente();
+    if (d.isEmpty()) {
+        // Nichts angehakt: die markierte Liste, wenn verfügbar.
+        if (QListWidgetItem *i = m_listen->currentItem(); i && (i->flags() & Qt::ItemIsEnabled))
+            d << erzeuge(m_v, m_auswahl.auftrag(static_cast<Liste>(i->data(Qt::UserRole).toInt())));
+    }
+    if (d.isEmpty()) {
+        QMessageBox::information(this, windowTitle(), tr("Bitte mindestens eine verfügbare Liste anhaken."));
+        return;
+    }
+    zeigeVorschau(d, this, QString(), m_ordner);
+}
+
+} // namespace tz

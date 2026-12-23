@@ -1,0 +1,572 @@
+# Schnittstelle zur ESV (Deutscher Tanzsportverband)
+
+Stand der Recherche: Abrufdatum 2026-12-19. Nur öffentliche Dokumentationsseiten gelesen, **keine** API-Endpunkte der ESV aufgerufen.
+Die Anbindung wird nur als Schnittstelle vorgesehen und nicht gegen echte Server getestet. Alles muss auch von Hand anlegbar bleiben.
+
+Quellen (im Folgenden mit Kürzel):
+- [D162] https://tanzsport.github.io/esv-docs/api/1.6.2/api-scrutiny/index.html
+- [D200] https://tanzsport.github.io/esv-docs/api/2.0.0-wip/api-scrutiny/index.html
+- [SCH] https://tanzsport.github.io/esv-json-schema/ (Unterseiten `schema/definitionen.html`, Bundles `schema-bundles/v1/{veranstaltung,ergebnis-level2,startliste-level2}.json`)
+
+**Stand 2026-12-19, nachgeprüft:** Für die Ergebnis-Schnittstelle gilt Abschnitt 8. Er beruht auf dem Rohtext der Doku und den Schema-Dateien. Wo die Abschnitte 1–7 abweichen, hat Abschnitt 8 Vorrang.
+
+Hinweis zur Zuverlässigkeit (Abschnitte 1–7): Die Quellen wurden über einen Zusammenfassungs-Abruf gelesen (kein Rohtext). Typen/Pflicht stammen für 1.6.2 großteils nicht aus der Doku („nicht angegeben"), sondern nur aus den Schemata (Level 2, Draft-06).
+
+## 1. Zweck, Versionen, Authentifizierung
+Quelle: [D162], [D200]
+
+- Zweck: Turnierprogramm ↔ ESV. Lesen: Veranstaltungen, Startlisten, Ranglisten, Funktionäre, Aufstiegstabellen. Schreiben: Ergebnisse, ausgefallene Turniere, Wertungsrichterzettel (PDF, digital).
+- Versionen: 0.7, 1.0 … 1.6.0, 1.6.1, **1.6.2** (Doku-Stand 19.05.2015), **2.0.0-wip** (ausdrücklich noch nicht final). URL-Basis in beiden: `/api/v1/…` (Host wird nicht genannt).
+- Authentifizierung: HTTP Basic mit den Vereinsportal-Zugangsdaten (nur Verfahren, keine Daten hier).
+- Kopfzeilen:
+
+| Header | Inhalt | 1.6.2 | 2.0.0-wip |
+|---|---|---|---|
+| `Authorization` | `Basic <base64(user:pass)>` | Pflicht | Pflicht |
+| `User-Agent` | `Software/Version; Token=<Kennschlüssel>` – Kennschlüssel je Schnittstelle mit Lese-/Schreib-/kein Zugriff | Pflicht | Pflicht |
+| `Accept` / `Content-Type` | Media-Type `application/vnd.tanzsport.esv.v1.<ressource>.l1+json` bzw. `.l2+json` | – | ab Level 2 Pflicht, Level 1 optional (`*/*`, `application/json`) |
+| `Accept-Encoding` / `Content-Encoding` | gzip, deflate | sollen unterstützt werden | optional |
+| `X-DTV-Pruefsumme` | erste 6 Stellen SHA-1 des JSON-Stroms, nur nach Turnierende | optional | **entfernt** (nur noch für Level-1-Tokens gelesen); ersetzt durch `endergebnis: true` |
+
+- Kodierung: JSON (RFC 4627), Zeichen außerhalb BMP als Surrogate Pairs; `"`, `\`, U+0000–U+001F escapen. Zeiten ISO 8601.
+- Länderkürzel: 3 Buchstaben (Olympic-Code, sonst ISO-3). Nicht belegte optionale Felder: Einfachtypen/Objekte `null`, Arrays leer.
+- Antwortobjekt bei allen Schreibzugriffen: `code` (= HTTP-Code), `fehler`, `detail` (optional).
+- Ergebniscodes: 200 OK; 400 ungültig; 403 Login falsch; 404 nicht gefunden; 601 Token abgelehnt; 602 Veranstaltung bereits hochgeladen; 603 Upload nach Frist (zählt zur nächsten Woche); 604 Ergebnis unvollständig; 605 Starter nicht startberechtigt; 606 Datenempfang unvollständig; 610 Sandbox abgelehnt (Live-Turnier-ID benutzt). Neu in 2.0.0: 405 (Ergebnis erst ab Turnierbeginn), 406 (Media-Type nicht unterstützt), 415 (neuere Programmversion nötig).
+- Reihenfolge laut Doku: Veranstaltungsliste → Veranstaltungsdetails → Startlisten. Im Live-Modus sind Einzelstarter-Abfragen beliebig oft möglich. Startdaten ab Meldebeginn (ca. 21. des Vormonats-minus-1 laut 2.0.0), finaler Meldestand frühestens am Vortag.
+
+## 2. Endpunkte Version 1.6.2
+Quelle: [D162]. Typen/Pflicht dort meist „nicht angegeben"; Ergänzung aus [SCH] (Level 2) in Klammern, wo belegt.
+
+### 2.1 Lesend
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `/api/v1/veranstaltungen` | Veranstaltungen mit Zugriff (Verein: nächste 2 Monate; Landesverband: alle) |
+| GET | `/api/v1/turniere/{veranstaltungsId}` | Veranstaltung samt Turnieren (Pfadname `turniere`, nicht `veranstaltung`) |
+| GET | `/api/v1/startliste/veranstaltung/{veranstaltungsId}` | Startliste einer Veranstaltung (mit Namen) |
+| GET | `/api/v1/startliste/wettbewerbsart/{wettbewerbsart}` | Gesamtstartliste je Wettbewerbsart (Namen NULL, `meldungen` leer, `status` NULL) |
+| GET | `/api/v1/ranglisten/{id1},{id2},…` und `/api/v1/ranglisten/{stichtag}/{ids}` | Ranglisten, Stichtag `ttmmjjjj`, sonst letzter Stand |
+| GET | `/api/v1/aufstiegstabelle/{wettbewerbsart}/{jahr}` | Aufstiegstabellen, derzeit nur Einzel |
+| GET | `/api/v1/funktionaer/{personenId}` | Funktionär/Lizenzträger einzeln |
+| GET | `/api/v1/funktionaere` | Gesamtliste Funktionäre (Namen/Titel NULL; Programm löscht Liste nach 7 Tagen) |
+
+**Veranstaltungsliste** (Antwort Array): `id`, `datumVon`, `datumBis`, `ort`, `titel` (optional).
+
+**Veranstaltung**: `id`, `datumVon`, `datumBis`, `turnierstaette{name, anschrift, plz, ort}`, `veranstalter{id, name, ltv?{id,name}}`, `ausrichter{… + kontaktTelefon, kontaktEmail}`, `titel?`, `bemerkungen?` (2.0: `bemerkung`), `wertungsrichter[]?`, `funktionaere[]?` (TL/BS/CHM), `flaechen[{id (eindeutig in Veranstaltung), typ, laenge, breite (m, Komma, Länge ≥ Breite)}]`, `turniere[]`:
+- Turnier: `id`, `datumVon`, `datumBis`, Startzeit Plan (Tanzspiegel; Schema: `startzeitPlan`), Startzeit korrigiert (Schema: `startzeitPlanKorrigiert`, null-bar), `titel?`, `veranstalter`, `ausrichter`, `flaechenID`, `wettbewerbsart`, `turnierform`, `startgruppe`, `startklasseLiga`, `turnierart`, `zulassung[]` (WDSF, EU, DTV, LTV-Namen), `wanderpokal` bool, `turnierrang` (Schema: int 1–2), `aufstiegsturnier` bool, Ranglisten-ID?, `wdsfTurnierId?`, `startgebuehr?` (Zahl oder Freitext, EUR), `bemerkungen?`, `wertungsrichter[]?` (Personen-IDs), `turnierleiter?`, `beisitzer?`, `chairman?` (Personen-IDs).
+
+**Startliste** (global): `status` (0 nicht gestartet / 1 nicht final / 2 final), `nachmeldungen[]` (Turnier-IDs), `starter[]`:
+- `id` (Starter-ID = tänzerische Einheit), `team?{name, Kapitän, Trainer}` (nur Formation/Small Group/Mannschaft),
+- `personen[]{id (DTV-Nr.), titel, vorname, nachname, geschlecht (nur Einzelabruf Veranstaltung, sonst NULL), wdsfMin?, nationalitaet}`,
+- `club{id, name, ltv{id,name}}` (bei deutschen Paaren Pflicht), `staat`,
+- `meldungen[]{Turnier-ID, meldung (true=Meldung/false=Abmeldung), bestaetigt (Datum), startNr?, startsperre}`,
+- `startbuch[]?` (nur Einzel Std/Lat und JMD): `turnierart`, `startgruppe`, Ist-Liga, `startklasse`, Ziel-Startklasse, `punkte{ist,ziel}`, `platzierungen{ist,ziel}`, `regeln{minPunkte, platzierungBis}`, `flags{Laufzettel, Verwarnung Figurenbegrenzung}`.
+
+**Ranglisten** (je Liste): `id`, `stand`, `starter[]{id, rang{rl, dm}, personen[]{id,titel,vorname,nachname}, club, punkte, anzahlTurniere}`.
+
+**Aufstiegstabelle** (Array): `ltv[]`, `minPunkte`, `tabellen[]{startgruppen[], turnierart, kriterien[]{klasse, zielklasse (NULL = kein Aufstieg), punkte, plaetze, bisPlatz, doppelstart}}`.
+
+**Funktionär**: `id`, `wdsfMin?`, `lizenzNr?`, `titel`, `vorname`, `nachname` (Doku-Tippfehler `nachame`), `club`, `staat`, `lizenzen[]` (Lizenz-IDs).
+
+### 2.2 Schreibend
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| POST | `/api/v1/ergebnis/{turnierId}` | Ergebnis-Upload (beliebig oft, jeder Upload ersetzt den vorigen vollständig; Starterliste immer komplett inkl. Abwesender; Korrektur bis 4 h nach Turnierende) |
+| POST | `/api/v1/ausgefallen/{turnierId}` | Turnier ausgefallen; Body: `vorkommnisse?`; startet 4-h-Frist, echtes Ergebnis danach weiter möglich |
+| POST | `/api/v1/wrzettelpdf/{turnierId}` | WR-Zettel als PDF, `multipart/form-data`, beliebig viele `application/pdf`-Teile mit `filename` |
+| POST | `/api/v1/wrzetteldigi/{turnierId}/{runde}` | WR-Zettel digital (nur bei echtem Einsatz digitaler Geräte) |
+
+**Ergebnis-Body 1.6.2**
+- Übergreifend: `taenze[]` (max. 10), `wr[]{id (Pflicht DTV-WR, NULL Ausländer), vorname, nachname, club{name, ltv}, staat}`, `tl[]` (min. 1), `bs[]` (min. 1), `ch[]?`, `vorkommnisse?`, `beginn`, `ende` (ISO 8601), `ablauf[]{runde, typ}` (NULL bei reinem Startlisten-Upload), `kombiniertMit?`, `zuschauer`.
+- `starter[]`: `id` (Pflicht bei DTV-/Grenzverkehrspaaren), `startNr`, `personen[]{id, vorname, nachname, wdsfMin (Pflicht bei WDSF-Paaren)}`, `staat`, `status` (1 teilgenommen / 2 fehlt entschuldigt / 3 fehlt unentschuldigt), `meldungsTyp` (1 regulär / 2 Nachmeldung / 3 Nachmeldung Sieger / 4 Nachmeldung Aufsteiger), `sterne`,
+  - `ergebnis` (NULL bei Status 2/3): `platzGesamtVon/Bis`, `platzTurnierVon/Bis`, `punkte`, `platzierungenGesamt`, Punkte gesamt (Prüffelder, Admin-Alarm bei Abweichung), `aufstieg` (0/1/2 = nein/ja/ja per Beschluss), Laufzettel-Flag, `vd` (0 keine / 1 verwarnt / 2 disqualifiziert Schrittbegrenzung / 3 gewöhnliche Disqualifikation),
+  - `wertung[]` je Runde: Vorrunde = je WR Array Tänze+1 (Kreuze, letzte Zahl Summe); JS = Summe (Float); Endrunde = je Tanz Array WR+2 (Platz je WR, Platzziffer, Platzziffer-Summe).
+- Einmalig: `endrundentabellen` (nur P/FP/JP; vor Turnierende NULL), `skatingtabellen` (nur B/A-Finals; `regel10`, `regel11?`).
+- Starter fremder Staaten ohne ID: nur Namen, ggf. Club, Staat.
+
+**WR-Zettel digital**: Array über alle WR (Element NULL, wenn nicht rein digital): `kreuzvorgabeVon/Bis` (bei Finale NULL), `starter[]{startNr, Werte je Tanz (Float oder „L" = Lift, NULL = nicht getanzt), summe}`, Unterschrift (Base64-PNG, 1 Bit, max. 400×200). Formation/JMD: 5 bzw. 4 virtuelle Tänze.
+
+### 2.3 Schlüsselverzeichnis (1.6.2)
+- Wettbewerbsarten: Einzel, FormationStdLat, Mannschaft, Solo, SoloMaennlich, SoloWeiblich, Duo, SmallGroup, FormationJMD.
+- Turnierformen: DM, DP, DC, RLT, RSRLT, GM, LM, OT, ET, IET, IM, IT, PDT, LT, IMK, MK, RM.
+- Startgruppen: KinI, KinII, Kin, JunI, JunII, Jug, Hgr, HgrII, SenI–SenIV, U21, MCI, MCII (Kombinationen wie Jug/Hgr möglich).
+- Startklassen/Ligen: BSW, D, C, B, A, S, PD, 1BL, 2BL, RL, OL, LL, VL.
+- Turnierarten: Std, Lat, Kmb, JMD, SD-Std, SD-Lat.
+- Tänze: LW, TG, WW, SF, QU, SB, CC, RB, PD, JV, STD, LAT, JMD, DF, SA.
+- Runden: 1, R, 2–9, F (Redance R; 1. VR = 1A, 2. VR = 1B; Formation FA/FB).
+- Wertungstypen: K (Kreuze), M (Mannschaftspunkte), P (Platzwertung), FK/FP (Formation), JK/JP (JMD), JS (Judging System).
+- Landesverbände: HATV, HTV, LTVBerlin, LTVBr, LTVBremen, LTVB, LTVS, NTV, SLT, TBW, TMV, TNW, TRP, TSH, TTSV, LTVSA.
+- Lizenzen: TL, TL-JMD; WR-D, WR-C, WR-B-Std/Lat, WR-A-Std/Lat, WR-S-Std/Lat, WR-S-RL-…, WR-S-DM-…; WR-F1, WR-F2, WR-F-BL, WR-F-DM; WR-J1, WR-J2, WR-J1-DM, WR-J2-DM.
+- Ranglisten-IDs: JunII-Std/Lat, Jug-Std/Lat, Hgr-Std/Lat, Hgr-RS-Std/Lat, SenI-Std, SenII-Std, G55-Std, LS66-Std, Jug/Hgr-SoloM/SoloW/Duo/SG-JMD.
+
+## 3. Unterschiede 2.0.0-wip gegenüber 1.6.2
+Quelle: [D200], [SCH]. 2.0.0 ist „work in progress", Details können sich ändern.
+
+- **Levels und Content Negotiation**: Level 1 = kompatibel zu 1.6.2, Level 2 = zusätzliche Felder bei gleichen URLs; Media-Types `…v1.<ressource>.l1|l2+json`; JSON-Schemata (Draft-06) je Endpunkt.
+- **Pfade**: `funktionaer/{personenId}/{jahr}` und `funktionaere/{jahr}` (Jahr `JJJJ`, laut Changelog optional, Default aktuelles Jahr; Gesamtliste liefert jetzt auch Namen). Übrige Pfade unverändert.
+- **Neue Codes**: 405, 406, 415. `X-DTV-Pruefsumme` entfällt → `endergebnis` (bool) im Ergebnis.
+- **Formation/JMD/Gruppen**: nur noch über Level 2 abrufbar (Veranstaltung, Startlisten).
+- **Veranstaltung**: Feld heißt `bemerkung` (nicht `bemerkungen`).
+- **Startliste Level 2**: `team.trainer`, `team.musikTitel`, `team.kapitaen`; `personen[].startaufstellung`; `aufstellung{min,max,ausland}`; `startbuch` immer gefüllt und mit `wettbewerbsart`; `naechsteStartklasse`, `startliga`; Meldung: `turnierId`, `startNr` (ESV-vergeben, nur Formation/Gruppen). Changelog: Trainer bei Gruppen/Formationen entfernt – Widerspruch zum Schema, unklar.
+- **Ergebnis Level 2**: Pflichtfelder jetzt alle vorhanden (null-bar), `additionalProperties:false`; neu `endergebnis`, `moderatoren[]`, `protokoll[]`, `wr[].kuerzel` (max. 3 Zeichen), `ablauf[].platz`, `ablauf[].startreihenfolge`, `ablauf[].kreuzvorgabe{von,bis}`, `stichrunden[]` (Rundenschlüssel **PSR**, **RSR**), `starter[].startgruppe/startklasse/wettbewerbsart` (**korrigiert 2026-12-19:** `ergebnis.punkteGesamt`/`laufzettel` sind nicht neu, sie stehen über `starter-ergebnis` auch im Level-1-Schema), `stichrundenwertung{stichrunde, wertung}`, `stichrundentabellen`. tl/bs/ch: nur erster Eintrag wird verarbeitet.
+- **Schlüssel neu**: Tanz JAZZ, Turnierart Jazz, Turnierformen RS/RT/AT, Startgruppen G55/Ls66, Runden 1A/1B/FA/FB/PSR/RSR.
+- **WR-Zettel digital Level 2**: zusätzlich `wr{id, vorname, nachname}` je Element.
+- Widersprüche in der Quelle: Gesamtstartliste „enthält jetzt alle Namen" (Changelog) vs. „Namen NULL" (Text); `startmeldungen` vs. `meldungen`.
+
+## 4. JSON-Schemata (Level 2, Bundles)
+Quelle: [SCH] https://tanzsport.github.io/esv-json-schema/schema/definitionen.html – Schema-URIs `http://schema.tanzsport.de/json/esv/v1/<name>.json` (**korrigiert 2026-12-19**, vorher fälschlich `…/esv/json/v1/…`; belegt durch `$id` in `schema/v1/*.json`) (`common`, `veranstaltungsliste`, `veranstaltung`, `funktionaer`, `funktionaere`, `aufstiegstabellen`, `ranglisten`, `startliste-level1|2`, `ergebnis-level1|2`; Quellen auch auf GitHub `tanzsport/esv-json-schema`). Nicht gelesen: `common.json`, Level-1-Schemata, `ranglisten`, `aufstiegstabellen`, `funktionaer(e)`, `veranstaltungsliste`, `turnierausfall`, `wrzettel-*` (nur aus [D200] bekannt). Seite „Validator" nur als Name vorhanden. Schema-News: Update 18.09.2018 (`stichrunden`, PSR/RSR ergänzt).
+
+Gemeinsam: alle Objekte `additionalProperties:false`; „Pflicht, aber null-bar" ist häufig. Datumsangaben `date-time` (`YYYY-MM-DDTHH:MM:SS` + `Z`/Offset; **korrigiert 2026-12-19:** Zone ist nur in der null-baren Variante `iso8601-date-time-nullable` optional, z. B. `beginn`/`ende` im Ergebnis). Staat: genau 3 Zeichen (IOC).
+
+### Veranstaltung (`veranstaltung.json`)
+| Objekt | Felder (Typ, Pflicht) |
+|---|---|
+| Veranstaltung | `id` int, `datumVon/Bis` date-time, `turnierstaette`, `veranstalter` (null/Obj.), `ausrichter`, `titel` (null/string), `bemerkung` (null/string), `wertungsrichter[]`, `funktionaere[]`, `flaechen[]`, `turniere[]` – alle Pflicht |
+| Turnierstaette | `name`, `anschrift`, `plz`, `ort` (string, Pflicht) |
+| VeranstalterAusrichter | `id` int, `name` Pflicht; optional `ltv` (null/Landesverband), `kontaktTelefon`, `kontaktEmail` |
+| Landesverband | `id` int, `name` Enum (16 LTVs) |
+| Lizenzträger | Pflicht: `id` string (DTV-Nr.), `vorname`, `nachname`, `club` (null/Verein), `staat`, `lizenzen[]` (Enum Lizenztypen); optional `wdsfMin` (null/int/string), `lizenzNr`, `titel` |
+| Verein | `id` (null/int; null bei Ausland), `name`, `ltv` (null/Landesverband) |
+| Fläche | `id` **string**, `typ` string, `laenge`, `breite` number |
+| Turnier | Pflicht: `id` int, `datumVon/Bis`, `startzeitPlan` string, `wettbewerbsart`, `turnierform`, `startgruppe`, `startklasseLiga`, `turnierart`, `zulassung[]`, `wanderpokal` bool, `turnierrang` int 1–2, `aufstiegsturnier` bool; optional: `startzeitPlanKorrigiert`, `titel`, `veranstalter`, `ausrichter`, `flaechenId`, `ranglistenId`, `wdsfTurnierId` (null/int), `startgebuehr` (null/number/string), `bemerkungen`, `wertungsrichter[]` (DTV-Nrn.), `turnierleiter`, `beisitzer`, `chairman` (DTV-Nr.) |
+
+Aufzählungen Turnier: wettbewerbsart (9 Werte s. 2.3); turnierform: DM, DP, DC, RLT, RS, GM, LM, OT, ET, IET, IM, IT, PDT, LT, IMK, Mk, RM, AT, RT; startgruppe inkl. G55, Ls66; startklasseLiga: null, BSW … PD, 1BL, 2BL, RL, OL, LL, VL; turnierart: Std, Lat, Kmb, JMD, SD-Std, SD-Lat, Jazz; zulassung: WDSF, EU, DTV + LTV-Namen; ranglistenId: null, "" (ESV liefert leeren String statt null) oder Rangliste.
+
+### Startliste Level 2 (`startliste-level2.json`)
+| Objekt | Felder |
+|---|---|
+| Wurzel | `status` int 0–2, `nachmeldungen[]` int, `starter[]` (alle Pflicht) |
+| Starter | `id` int, `team` (null/Team), `personen[]`, `club` (null/Verein), `staat`, `meldungen[]`, `startbuch[]`, `aufstellung` (null/Aufstellung) – alle Pflicht |
+| Team | `name`, `kapitaen`, `trainer`, `musikTitel` (letztere null-bar) |
+| Person | `id` string, `titel`, `vorname`, `nachname`, `geschlecht` Enum `m`/`w`, `wdsfMin`, `nationalitaet`, `startaufstellung` bool – alle Pflicht |
+| Meldung | `turnierId` int, `meldung` bool, `startNr` (null/int), `startsperre` bool Pflicht; `bestaetigt` ZonedDateTime optional |
+| Startbuch | `wettbewerbsart`, `turnierart`, `startgruppe`, `startliga` (null/1BL…VL), `startklasse` (null/BSW…PD), `naechsteStartklasse`, `punkte`, `platzierungen` (je null/{ist,ziel} int), `regeln{minPunkte, platzierungBis}` (int/string), `flags{laufzettel, verwarnungSchrittbegrenzung}` (bool/int) |
+| Aufstellung | `min`, `max` int, `ausland` (null/int) |
+
+### Ergebnis Level 2 (`ergebnis-level2.json`)
+| Objekt | Felder |
+|---|---|
+| Wurzel (alle 19 Pflicht) | `endergebnis` bool, `taenze[]` (≤10), `wr[]`, `tl[]`, `bs[]` (je min. 1), `ch[]`, `moderatoren[]`, `protokoll[]`, `vorkommnisse` (null/string), `beginn`, `ende` (null/string, Sekunden Pflicht), `ablauf[]`/`stichrunden[]` (null/Rundenablauf), `kombiniertMit` (null/int), `zuschauer` (null/int), `starter[]`, `endrundentabellen`, `skatingtabellen`, `stichrundentabellen` |
+| Funktionaer | `kuerzel` 1–3 Zeichen, `id` (null/string), `vorname`, `nachname`, `club` (null/{name null-bar, ltv null/Enum}), `staat` ≤3 |
+| Rundenablauf | `runde` Enum (1, 1A, 1B, R, 2–9, F, FA, FB, PSR, RSR), `typ` Enum (K, M, P, FK, FP, JK, JP, JS), `platz` (null/int), `startreihenfolge` (null/int[]), `kreuzvorgabe` (null/{von, bis}) |
+| ErgebnisStarter | `id` (null/int), `startNr` (null/int), `personen[]`, `staat`, `status` Enum 1–3 (T/FE/FU), `meldungsTyp` Enum 1–4 (R/NM/NMS/NMA), `sterne`, `startgruppe`, `startklasse` (null/BSW…PD), `wettbewerbsart`, `ergebnis` (null/StarterErgebnis), `wertung[]` (je null / Vorrundenmatrix / Zahl bei JS / Endrundenmatrix; **korrigiert 2026-12-19:** Stichrundenwertung ist kein `wertung`-Element, sondern nur das eigene Feld), `stichrundenwertung` (null/{stichrunde int 0-basiert, wertung}) |
+| ErgebnisPerson | `id` (null/string), `vorname`, `nachname`, `wdsfMin` (null/string/int) |
+| StarterErgebnis | `platzGesamtVon/Bis` int, `platzTurnierVon` (null/int), `platzTurnierBis` (optional), `punkte`, `platzierungenGesamt`, `punkteGesamt` (null/int), `aufstieg` Enum 0/1/2 (KEIN/REGULAER/BESCHLUSS), `laufzettel` bool, `vd` Enum 0–3 (OHNE/VSB/DSB/DSQ) |
+| Tabellenzelle | `anzahl` int, `summe` (null/int); Schachtelung Tabelle → Tänze → Starter → Plätze → Zelle |
+| SkatingTabelle | `regel10`, `regel11` (null/…), letztes Element je Zeile = Platz |
+
+Schemabekannte Unstimmigkeiten: `wdsfMin` String-oder-Zahl („FIXME"), `platzTurnierBis` nicht in Pflichtliste, Beispiel nutzt `startersperre`, ranglistenId mit leerem String.
+
+## 5. Abbildung auf unser Datenmodell
+
+> Teilweise überholt (2026-12-19): Inzwischen hat das Modell `Turnierablauf::beginn/ende/zuschauer/vorkommnisse`. Die aktuelle Zuordnung für das Ergebnis steht in Abschnitt 8.3/8.4, der Modellbedarf in 8.9.
+
+Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
+
+### Veranstaltung / Turnier
+| ESV-Feld | Unser Feld | Status |
+|---|---|---|
+| Veranstaltung.id | – | ✘ (nur Index; Portal-ID aufnehmen) |
+| datumVon / datumBis | `Veranstaltung::datumVon/datumBis` (ISO-Datum) | ✔ (ESV: date-time) |
+| titel | `Veranstaltung::titel` | ✔ |
+| bemerkung(en) | – | ✘ |
+| turnierstaette (name, anschrift, plz, ort) | `Turnierstaette` | ✔ |
+| veranstalter / ausrichter (id, name, ltv) | `Verein` (name, ltv, nation) | ~ (keine ID; Kontakt Telefon/E-Mail fehlt) |
+| flaechen (id string, typ, laenge, breite) | `Flaeche` (id int, kuerzel, belag, laenge, breite, halle) | ~ (ESV-ID ist String → `kuerzel`? klären) |
+| wertungsrichter / funktionaere (Lizenzträger) | `Wertungsrichter`, `Funktionaer` | ~ (Name ungetrennt; ESV: vorname/nachname/titel, lizenzen[], wdsfMin, lizenzNr, staat fehlen) |
+| datumVon/Bis, startzeitPlan | `datum`, `uhrzeit` | ~ (kein Ende, keine korrigierte Zeit) |
+| titel | `Turnier::titel` | ✔ |
+| wettbewerbsart | `wettbewerbsart` (Freitext) | ~ (ESV-Enum, Abbildung nötig) |
+| turnierform | `turnierform` | ✔ (Enum-Werte abgleichen) |
+| startgruppe | `startgruppe` („Hgr.") | ~ (ESV-Kürzel „Hgr" ohne Punkt) |
+| startklasseLiga | `startklasse` | ✔ |
+| turnierart | `turnierart` („Standard") | ~ (ESV: Std/Lat/Kmb/JMD/…) |
+| zulassung[] | `zulassung` (ein String) | ~ (ESV: Array) |
+| wanderpokal, turnierrang, aufstiegsturnier | – | ✘ |
+| ranglistenId, wdsfTurnierId, startgebuehr, bemerkungen | – | ✘ |
+| flaechenId | `flaecheId` | ✔ |
+| wertungsrichter[] / turnierleiter / beisitzer / chairman | `wertungsrichterIds`, `Rollen` (+ `protokollId`) | ✔ (Protokoll = ESV Level 2; Moderatoren fehlen) |
+| turnierNummer, kuerzel | `turnierNummer`, `kuerzel` | ✔ (kein ESV-Pendant) |
+
+### Starter / Meldung
+| ESV-Feld | Unser Feld | Status |
+|---|---|---|
+| starter.id | `Starter::paarId` (Text) | ~ (lokale `id` int getrennt, gut) |
+| personen[].id (DTV-Nr.) | `Person::dtvId` | ✔ |
+| personen[].vorname/nachname | `Person` | ✔ |
+| titel, geschlecht, nationalitaet, startaufstellung | – | ✘ |
+| wdsfMin | `Person::wdsfId` | ✔ |
+| team (name, kapitaen, trainer, musikTitel) | `Starter::teamname` | ~ |
+| aufstellung (min, max, ausland) | – | ✘ |
+| club (id, name, ltv{id,name}) | `Verein` (name, ltv, nation) | ~ (keine IDs) |
+| staat | `Verein::nation` | ~ (am Verein statt am Starter) |
+| meldungen[].turnierId | `Turnier::meldungen` (Zuordnung über Turnier) | ✔ (Portal-Turnier-ID nötig) |
+| meldung (bool) | `Meldestatus::Abgemeldet` | ✔ |
+| bestaetigt | `Meldung::meldedatum` | ~ (Meldedatum ≠ Bestätigung) |
+| startNr | `Meldung::startnummer` | ✔ |
+| startsperre | – | ✘ |
+| startbuch (Klasse, Punkte, Platzierungen, Regeln, Flags, nächste Klasse, Liga) | – | ✘ |
+| ergebnis.status (1/2/3) | `Meldung::anwesenheit` | ✔ |
+| meldungsTyp (1–4) | `Meldestatus` (Regulaer/Nachgemeldet) | ~ (Sieger/Aufsteiger fehlen) |
+| sterne | `gesetztFuerRunde` | ~ (andere Semantik, klären) |
+
+### Ergebnis / Runden
+| ESV-Feld | Unser Feld | Status |
+|---|---|---|
+| taenze | `Turnier::taenze` | ✔ (ESV-Kürzel nötig) |
+| ablauf[].runde / typ | `Runde::art` (Vor/Zwischen/Endrunde) | ~ (Schlüssel 1A/1B/F, Typ K/P nötig; Redance, Stichrunde fehlen) |
+| ablauf.kreuzvorgabe | `Runde::zuQualifizieren` | ~ |
+| ablauf.startreihenfolge | – | ✘ |
+| wertung (Kreuze / Plätze je WR und Tanz) | `Runde::wertungen[tanz][starter][wr]` | ✔ |
+| wr[].kuerzel | `Wertungsrichter::kennung` | ✔ |
+| tl/bs/ch/moderatoren/protokoll | `Rollen` | ~ (Moderatoren fehlen) |
+| beginn / ende | – | ✘ |
+| vorkommnisse, zuschauer, kombiniertMit | – | ✘ |
+| endergebnis | – | ✘ |
+| ergebnis.platzGesamt/TurnierVon/Bis, punkte, aufstieg, vd, laufzettel | – (abgeleitet/Auswertung) | ✘ als Daten; berechenbar teils aus `skating.h` |
+| endrundentabellen / skatingtabellen | – (Berechnung in `skating.cpp`) | ~ (Ausgabeformat fehlt) |
+| digitale WR-Zettel (Unterschrift, Float/„L") | `Eingabeweg::Digital` | ~ |
+
+Aus dem Gesehenen ableitbarer Bedarf: eigene Felder für Portal-IDs (Veranstaltung, Turnier, Starter, Verein, LTV), Person (Titel, Geschlecht, Nation), Startbuch je Starter und Turnierart, Startsperre, Anfang/Ende/Zuschauer/Vorkommnisse, Zulassung als Liste, Rundenschlüssel nach ESV, Funktionäre mit Vor-/Nachname und Lizenzen.
+
+## 6. Mindestablauf (Schrittfolge, nur als Schnittstelle)
+### 6.1 Turniere und Starter abrufen
+1. Zugang konfigurieren (Benutzer, Passwort, Kennschlüssel; im Programm sicher speichern, nie in Projektdateien).
+2. `GET /veranstaltungen` → Liste anzeigen, Nutzer wählt Veranstaltung.
+3. `GET /turniere/{id}` → Veranstaltung, Fläche(n), Turniere, WR/Funktionäre anlegen oder abgleichen (Portal-IDs merken).
+4. `GET /startliste/veranstaltung/{id}` → Starter, Personen, Vereine, Meldungen je Turnier (Status 0/1/2 beachten, Abmeldungen, Startsperre, Nachmeldungen).
+5. Optional: Funktionäre (`/funktionaer…`), Aufstiegstabellen, Ranglisten.
+7. Offline: Antworten lokal sichern, erneuter Abruf jederzeit.
+
+### 6.2 Ergebnis übermitteln
+1. Voraussetzung: Portal-Turnier-ID, `ablauf` und Starterliste vollständig; Sandbox-ID vs. Live-ID beachten (Code 610).
+2. Body bauen (siehe 2.2/4): Kopf (taenze, wr, tl, bs, ch, beginn, ende, zuschauer …), alle Starter inkl. Abwesender, Ergebnisse, Wertungen, bei Level 2 `endergebnis`.
+3. Zwischenstände ab Turnierbeginn zulässig (jeder Upload ersetzt den vorherigen).
+4. Nach Turnierende: vollständiger Upload mit `endergebnis:true` (1.6.2: Prüfsummen-Header).
+5. Antwort auswerten (`code`, `fehler`, `detail`), Fehler 601–606 verständlich anzeigen.
+6. Korrektur nur bis 4 h nach Turnierende; ausgefallene Turniere über `POST /ausgefallen/{id}`.
+7. Optional: WR-Zettel (PDF/digital).
+
+## 7. Offene Fragen
+
+> Teilweise überholt (2026-12-19): `common.json` und die Ergebnis-Schemata Level 1/2 sind jetzt gelesen (Abschnitt 8). Offen für das Ergebnis: siehe 8.7.
+- Basis-URL, Sandbox-URL und Kennschlüssel-Vergabe: in der Doku nicht genannt; wer vergibt Token für ein neues Programm?
+- Soll Level 1 (1.6.2) oder Level 2 (2.0.0-wip) umgesetzt werden? 2.0 ist noch nicht final; Formation/JMD gibt es nur in Level 2.
+- Fehlende Schemata/Quellen: `common.json`, Level-1-Schemata und weitere Level-2-Schemata (Funktionäre, Ranglisten, Aufstiegstabelle, Ausfall, WR-Zettel) nicht gelesen; Datentypen fehlen in 1.6.2 weitgehend.
+- Widersprüche in der Doku (Namen in Gesamtstartliste, Trainer bei Gruppen, `bemerkung`/`bemerkungen`, `meldungen`/`startmeldungen`) → bei Umsetzung gegen Schema/Praxis prüfen.
+- Dokument nennt Stand 2015–2020; aktuelle ESV-Praxis (z. B. Authentifizierungsverfahren, neue Turnierformen) ungeprüft.
+- Zuordnung `Fläche.id` (ESV: String) und `Meldung.gesetztFuerRunde` ↔ `sterne` fachlich klären.
+- Wie verhalten sich Rundenschlüssel (1A/1B/FA/FB, Redance, Stichrunden) zu unseren Rundenarten?
+- WDSF-Turniere: eigene Anforderungen (Wiki des Nutzers, siehe separate Analyse), `wdsfTurnierId` nur Verweis.
+- Datenschutz: Namen/Titel/Geschlecht nur im Einzelabruf bzw. je nach Doku-Stand; lokale Speicherung und Löschfristen (Funktionärsliste 7 Tage) klären.
+
+## 8. Ergebnisdatei (am Original geprüft, 2026-12-19)
+
+Stand: Rohtext der Doku-Seiten und Schema-Dateien selbst gelesen (nicht über Zusammenfassungen), keine ESV-Server angefragt.
+Umsetzung: `src/esv/` (Bibliothek `esv`), Tests `tests/tst_esv.cpp`, Schemata und offizielle Fragmente in `tests/daten/esv/` (Apache-2.0, siehe README dort).
+
+Quellen:
+- [D162-E] [D162] Abschnitt „Ergebnisse (schreibend)“ mit „Aufruf“ und „Inhalt“, Anhang „Schlüsselverzeichnis“, „Ergebniscodes“ und „API-Responses“.
+- [D200-E] [D200] dieselben Abschnitte, dazu „Content Negiotation und Schnittstellen-Level“ und „Änderungshistorie“ (Version 2.0.0, nicht final).
+- [S-COMMON] https://github.com/tanzsport/esv-json-schema, `schema/v1/common.json` (Commit 8596590, 2018-12-15), Definitionen `ergebnis-l1`, `ergebnis-l2` und die dort referenzierten.
+- [S-ROOT] `schema/v1/ergebnis-level1.json` und `ergebnis-level2.json` (nur `$ref` auf `common.json`).
+- [S-BSP] Beispielfragmente `java-model-jackson/src/test/resources/…/jackson/{er,vr-einzelkreuze,vr-summen,stichrunde}.json` und `java-schema/src/test/resources/…/v1/common-ergebnis-*-valid.json`.
+- [S-DESER] `java-model-jackson/…/jackson/WertungModelDeserializer.java`: So unterscheidet die Gegenseite die Wertungsarten.
+  - Letztes Element eine Zahl: Kreuzwertung.
+  - Sonst: Platzwertung.
+  - Nur eine Zahl: JS-Wertung.
+
+### 8.1 Aufruf
+
+| | 1.6.2 [D162-E] | 2.0.0-wip [D200-E] |
+|---|---|---|
+| Endpunkt | `POST /api/v1/ergebnis/{turnierId}` | gleich |
+| Medientyp | nicht genannt | Level 1: `*/*`, `application/json`, `application/vnd.tanzsport.esv.v1.ergebnis.l1+json`; Level 2: `application/vnd.tanzsport.esv.v1.ergebnis.l2+json` (Content-Type ab Level 2 Pflicht) |
+| Schema | – | `http://schema.tanzsport.de/json/esv/v1/ergebnis-level1.json` bzw. `-level2.json` (draft-06) |
+| Endergebnis | Header `X-DTV-Pruefsumme`, „Erst nach Turnierende muss/darf die Prüfsumme enthalten sein“ | Feld `endergebnis: true`; Header entfernt, wird von der ESV nur noch für Level-1-Tokens gelesen |
+| Mehrfach-Upload | ja, jeder ersetzt den vorigen vollständig; Starter-Array immer komplett inkl. Abwesender; Korrektur bis 4 h nach Endergebnis | gleich |
+
+Folgerung, nicht belegt: 1.6.2 entspricht dem Level-1-Schema.
+- [D200-E] sagt nur, Level 1 sei die bisherige, kompatible Struktur.
+- Für 1.6.2 selbst gibt es kein Schema.
+
+### 8.2 Prüfsumme (nur 1.6.2)
+
+Was belegt ist:
+- [D162-E]: „Die Prüfsumme besteht aus den ersten 6 Stellen des SHA-1-Hashs des JSON-Datenstreams.“
+- Beispiel aus [D162-E]: `X-DTV-Pruefsumme: ff621b`, also kleingeschriebenes Hex.
+
+Was unklar ist:
+- Kanonisierung.
+- Ob vor oder nach gzip gerechnet wird.
+- Zeichenkodierung.
+- Das Beispiel hat keinen Rumpf, lässt sich also nicht nachrechnen.
+
+Umsetzung:
+- SHA-1 über genau die gespeicherten Bytes (kompaktes JSON, UTF-8, unkomprimiert).
+- Davon die ersten 6 Hex-Zeichen in Kleinbuchstaben.
+- Datei und Prüfsumme entstehen zusammen (`Ergebnisdatei::daten`/`pruefsumme`).
+
+Test:
+- Nur der Algorithmus ist geprüft (SHA-1-Testvektor „abc“ → `a9993e`).
+- Gegen eine Referenz der ESV ist das **nicht geprüft**.
+
+### 8.3 Felder Wurzel
+
+Pflicht laut Schema heißt: Das Feld muss vorhanden sein, oft mit `null` als Wert. L1/L2 = Level 1/Level 2. Quelle: [S-COMMON], Text aus [D162-E]/[D200-E].
+
+| Feld | Typ (Schema) | L1 | L2 | Doku-Text | Unser Modell (`src/esv/ergebnis.cpp`) |
+|---|---|---|---|---|---|
+| `endergebnis` | boolean | – | Pflicht | ab Level 2 | Option, sonst `turnierstand()` = abgeschlossen |
+| `taenze` | Enum `tanz`[], max. 10 | Pflicht | Pflicht | LW … SA | `Turnier::taenze` über `tanzKuerzel()` |
+| `wr` | Funktionär[], min. 1 | Pflicht | Pflicht | ID Pflicht für DTV-WR, Ausländer NULL | `Turnier::wertungsrichterIds` → `Wertungsrichter` |
+| `tl`, `bs` | Funktionär[], min. 1 | Pflicht | Pflicht | ID Pflicht (Ausnahmen bei der ESV); L2: nur erster Eintrag verarbeitet | `Rollen::turnierleiterId`, `beisitzerIds` |
+| `ch` | Funktionär[] | Pflicht | Pflicht | optional | `Rollen::chairmanId` |
+| `moderatoren` | Funktionär[] | – | Pflicht | ID nicht verpflichtend | immer `[]` (Modellbedarf) |
+| `protokoll` | Funktionär[] | – | Pflicht | ID nicht verpflichtend | `Rollen::protokollId` |
+| `vorkommnisse` | null/string | Pflicht | Pflicht | optional | `Turnierablauf::vorkommnisse` |
+| `beginn`, `ende` | null/ISO 8601 (Sekunden Pflicht, Zone optional) | Pflicht | Pflicht | Beginn-/Endzeit | `Turnierablauf::beginn/ende` (`HH:MM` → `:00` ergänzt) |
+| `ablauf` | null/Rundenablauf[] | Pflicht | Pflicht | NULL nur bei reiner Startliste | `Turnier::runden` |
+| `stichrunden` | null/Rundenablauf[] | – | Pflicht | nur PSR/RSR, Gruppen/Formation | immer `null` (siehe 8.7) |
+| `kombiniertMit` | null/int | Pflicht | Pflicht | optional | kombiniertes Turnier (seit 2026-12-21): ESV-ID (`turnierNummer`) des anderen Turniers; sonst `null` (AP1.23) |
+| `zuschauer` | null/int | Pflicht | Pflicht | Zuschauerzahl | `Turnierablauf::zuschauer` (0 → null) |
+| `starter` | Starter[] | Pflicht | Pflicht | alle inkl. Abwesender | Meldungen des Turniers |
+| `endrundentabellen` | null/Tabelle[] | Pflicht | Pflicht | nur P/FP/JP; vor Turnierende NULL; 1.6.2 zusätzlich „nur bei B/A-Finals relevant“ | eigene Ausrechnung, gegen `werteTanz()` geprüft |
+| `skatingtabellen` | null/Skatingtabelle[] (Element **nicht** null-bar) | Pflicht | Pflicht | vor Turnierende leeres Array; ohne Skating Element NULL | `[]`, wenn Regel 10/11 nicht nötig (siehe 8.7) |
+| `stichrundentabellen` | null/Tabelle[] | – | Pflicht | NULL ohne Stichrunden | immer `null` |
+
+Funktionär (`ergebnis-funktionaer-l1/-l2`):
+- `kuerzel`: nur L2, 1–3 Zeichen. Laut Doku für WR eindeutig, alphanumerisch.
+- `id`: null oder string.
+- `vorname`, `nachname`: string.
+- `club`: null oder `{name: null/string, ltv: null/LTV-Enum}`.
+- `staat`: string, höchstens 3 Zeichen.
+- Alle Felder Pflicht, `additionalProperties:false`.
+- Unsere Zuordnung:
+  - WR-Kürzel = `Wertungsrichter::kennung`.
+  - TL/BS/CH/PR-Kürzel = `TL`, `BS`/`BS1…`, `CH`, `PR` (Annahme).
+  - Der Name ist im Modell nur ein Feld. Letztes Wort = Nachname (Modellbedarf: getrennte Felder).
+
+Rundenablauf (`ergebnis-rundenablauf-l1/-l2`):
+- `runde`, Enum `rundentyp`:
+  - Die Werte `1, 2 … 9` sind **Zahlen**.
+  - `"1A", "1B", "R", "F", "FA", "FB", "PSR", "RSR"` sind Zeichenketten.
+  - Doku 2.0: PSR/RSR nur in `stichrunden`.
+- `typ`: K, M, P, FK, FP, JK, JP, JS.
+- Nur L2:
+  - `platz`: nur PSR/RSR, sonst null.
+  - `startreihenfolge`: nur Gruppen/Formation und JMD-Einzel.
+  - `kreuzvorgabe`: `{von, bis}` bei K/FK/JK, sonst null.
+- Unsere Zuordnung:
+  - Kreuzrunden zählen 1, 2, …; die Endrunde ist `"F"`.
+  - `kreuzvorgabe` = `Runde::zuQualifizieren` als von = bis (Annahme).
+  - `startreihenfolge` ist null.
+
+Starter (`ergebnis-starter-l1/-l2`), alle Felder Pflicht:
+
+| Feld | Typ | Doku | Modell |
+|---|---|---|---|
+| `id` | null/int | Pflicht bei DTV-/Grenzverkehrspaaren | `Starter::paarId` als Zahl |
+| `startNr` | null/int | | `Meldung::startnummer` |
+| `personen[]` | `{id null/string, vorname, nachname, wdsfMin null/string/int}` | ID Pflicht bei DTV-Paaren | `Person::dtvId`, `wdsfId` |
+| `staat` | string, genau 3 Zeichen | | `Verein::nation` |
+| `status` | 1 T / 2 FE / 3 FU | | `Meldung::anwesenheit`; offen + in einer Runde → 1; abgemeldet → 2 (Annahme) |
+| `meldungsTyp` | 1 R / 2 NM / 3 NMS / 4 NMA | | `Meldestatus` (nur 1/2) |
+| `sterne` | null/int | gesetzte Paare | `null` (Modellbedarf) |
+| `startgruppe`, `startklasse` (L2) | Enum/null | ursprüngliche Werte des **Starters** laut Startliste | eigene Einstufung laut Startbuch zur Turnierart (z. B. Doppelstart, seit 2026-12-21), je Wert nur, wenn ESV-Schlüssel; sonst vom Turnier übernommen, wenn eindeutig (Senioren V: Hinweis) |
+| `wettbewerbsart` (L2) | Enum/null | nur JMD-Einzel | nur bei Solo*/Duo |
+| `ergebnis` | null/Objekt | NULL bei Status 2/3 oder reiner Startliste | `gesamtergebnisImTurnier()` |
+| `wertung` | null/Array je Runde | nicht getanzte Runde null, Runden nach Ausscheiden weglassen, nicht getanzter Tanz null | `Runde::wertungen`, `effektiveKreuze`, `werteEndrundeImTurnier` |
+| `stichrundenwertung` (L2) | null/`{stichrunde (0-basiert), wertung}` | | `null` |
+
+`ergebnis` (`starter-ergebnis`, gleich in L1 und L2):
+
+| Feld | Typ | Pflicht im Schema | Wert bei uns |
+|---|---|---|---|
+| `platzGesamtVon`, `platzGesamtBis` | int | ja | `Platzbereich` |
+| `platzTurnierVon` | null/int | ja | kombiniertes Turnier: Platz im Teilergebnis nach F I 7.1.10 (seit 2026-12-21); sonst `null` (Anhang 5 offen) |
+| `platzTurnierBis` | null/int | nein | wie `platzTurnierVon` |
+| `punkte` | null/int | ja | `null` (rechnet die ESV) |
+| `platzierungenGesamt` | null/int | ja | `null` |
+| `punkteGesamt` | null/int | ja | `null` |
+| `aufstieg` | 0 KEIN / 1 REGULAER / 2 BESCHLUSS | ja | `2` bei erfasstem und weiterhin zulässigem Aufstieg durch Beschluss (`Meldung::beschluss`, `kern/beschluss.h`, TSO F I 7.2.4 bzw. Solo/Synchro Duo F III 76.2.4; 2026 F I 7.2.3 / F III 76.2.3), sonst `0`; `1` nie (rechnet die ESV, E 8.3.1; siehe 8.7) |
+| `laufzettel` | boolean | ja | `false` |
+| `vd` | 0 OHNE / 1 VSB / 2 DSB / 3 DSQ | ja | `3` bei Disqualifikation, sonst `0` |
+
+Wertungsformen ([D162-E]/[D200-E], [S-BSP]):
+- Kreuzrunde: `[[Tanz1 … TanzN, Summe WR] je WR …, Gesamtsumme]`.
+  - Die Tänze laufen über alle Tänze des Turniers; nicht getanzt oder ab Ausfall ist `null`.
+  - Bei Kreuzsummen-Eingabe ohne Einzelkreuze sind die Tänze `null`.
+  - Laut Beispiel `vr-summen.json` gehört dann je WR eine Summe dazu. Die hat das Modell nicht, sie wird `null` (Modellbedarf).
+- Endrunde: je Tanz `[WR1 … WRn, Platzziffer, Platzziffer-Summe]`.
+  - Die Summe ist laufend (Beispiel `er.json`: 1, 3, 6).
+- Endrundentabelle: `[Tanz][Starter][Spalte] = {anzahl, summe}`.
+  - `null`, sobald die Ausrechnung des Starters in einer früheren Spalte endete.
+  - `summe` nur, wo sie gebraucht wurde.
+  - Zeilen in der Reihenfolge des Starter-Arrays (Doku 2.0).
+- Skatingtabelle: `{regel10, regel11}`, je Starter `[[Zellen je Platz], Platz oder null]` (Beispiel `common-ergebnis-skatingtabelle-valid.json`).
+
+### 8.4 Zuordnung unserer Begriffe (eine Stelle: `src/esv/zuordnung.cpp`)
+
+| Unser Begriff | ESV |
+|---|---|
+| Tänze „Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep, Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive“ | LW, TG, WW, SF, QU, SB, CC, RB, PD, JV |
+| Rundenart Vorrunde/Zwischenrunde (n-te Kreuzrunde) | `n` (Zahl 1–9), Typ K (Einzel), FK (Formation Std/Lat), JK (JMD) |
+| Rundenart Endrunde | `"F"`, Typ P / FP / JP |
+| Anwesenheit Anwesend / FehltEntschuldigt / FehltUnentschuldigt | status 1 / 2 / 3 |
+| Meldestatus Regulär / Nachgemeldet | meldungsTyp 1 / 2 |
+| Ausfallart Disqualifikation | vd 3 und `platzGesamt` = Position (siehe 8.7) |
+| Ausfallart NichtAngetreten/Aufgabe/Verletzung | kein eigener Wert; Kreuzrunde: Tänze ab Ausfall `null`; Endrunde: schlechteste Wertung wie gerechnet |
+| Startgruppe „Hgr.“, „Hgr. II“, „Sen. I“ … | Hgr, HgrII, SenI … (Punkte/Leerzeichen entfernt) |
+| Wettbewerbsart leer/„Einzel“/„Paar“ | Einzel; „Formation“ allein ist zweideutig → Fehler |
+| Landesverband | LTV-Enum, sonst `null` mit Hinweis |
+
+### 8.5 Unterschiede 1.6.2 → 2.0.0-wip (Ergebnis)
+
+Belegt durch [D200-E] (Änderungshistorie und Text) und [S-COMMON]:
+- Neue Wurzel-Felder:
+  - `endergebnis` ersetzt den Prüfsummen-Header.
+  - Dazu `moderatoren`, `protokoll`, `stichrunden`, `stichrundentabellen`.
+- Neu je Funktionär: `kuerzel`.
+- Neu im Rundenablauf: `platz`, `startreihenfolge`, `kreuzvorgabe`, dazu die Rundentypen PSR/RSR.
+- Neu je Starter: `startgruppe`, `startklasse`, `wettbewerbsart`, `stichrundenwertung`.
+- Text der Doku:
+  - JS gilt für alle Judging-System-Varianten inkl. AJS.
+  - `vd` ist kein Flag mehr, sondern ein Wert.
+  - In den Tabellen gilt die Reihenfolge der Starter aus dem Starter-Array.
+  - Skatingtabellen nur noch bei Wertungstyp P (1.6.2: „B/A-Finals“).
+- Neue Ergebniscodes:
+  - 405 (erst mit Turnierbeginn) und 415 (neuere Programmversion) stehen in der 2.0-Liste, nicht in der 1.6.2-Liste.
+  - 406 steht ausdrücklich in der Änderungshistorie.
+
+### 8.6 Korrekturen an früheren, ungeprüften Angaben dieser Notiz
+
+- Schema-URI: `…/json/esv/v1/…`, nicht `…/esv/json/v1/…` (Abschnitt 4, korrigiert).
+- `punkteGesamt` und `laufzettel` sind nicht neu in Level 2. Sie stehen im gemeinsamen `starter-ergebnis`, also auch in Level 1 (Abschnitt 3, korrigiert).
+- `stichrundenwertung` ist kein Element von `wertung[]` (Abschnitt 4, korrigiert).
+- Pflicht-Zeitzone: Nur in der null-baren Variante darf die Zone fehlen (Abschnitt 4, korrigiert).
+- Bestätigt:
+  - Prüfsummen-Text.
+  - Header-Wegfall in 2.0.
+  - Codes 405/406/415.
+  - tl/bs/ch nur erster Eintrag (2.0).
+  - Rundenschlüssel und Wertungstypen.
+
+### 8.7 Unklar (aus der Doku nicht ableitbar)
+
+- **Platz bei Disqualifikation:**
+  - Das Schema verlangt ganze Zahlen in `platzGesamtVon/Bis`.
+  - Die TSO (C 19.1) gibt keinen Platz.
+  - Übertragen wird die Position der D-Zeile im Gesamtergebnis. Das kann sich mit dem Platz der nächsten Runde überschneiden.
+  - Mit Endergebnis ist das ein **Fehler-Befund**, vorher nur ein Hinweis.
+- **Kreuze eines disqualifizierten Paares:**
+  - Die Tänze ab dem Ausfall stehen als `null` da, also wie „nicht getanzt“.
+  - Ob die ESV hier die tatsächlich vergebenen Kreuze erwartet, ist unklar.
+- **`aufstieg`, `laufzettel`:**
+  - Beide sind nicht null-bar.
+  - Ohne Berechnung wird `0`/`false` übertragen.
+  - Ausnahme seit 2026-12-20: Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4) → `aufstieg = 2`. Die Zulässigkeit wird beim Schreiben neu geprüft; passt der Beschluss nicht mehr zum Ergebnis (Korrektur, Stichrunde), wird `0` geschrieben, mit Fehler-Befund (Endergebnis) bzw. Hinweis. Beim Deutschland-Cup Hgr A meldet die Datei einen Hinweis, wenn Platz 1–3 ohne Beschluss sind (7.2.4.2).
+  - Dass ab 2027 die ESV rechnet, steht nicht in der öffentlichen Doku (Angabe des Nutzers). Wie die ESV `0` dann deutet, ist offen.
+- **Stichrunde nach F I 6.5.5 (Einzel):**
+  - PSR/RSR sind laut Doku nur für Gruppen/Formation.
+  - Wird nicht übertragen, mit Hinweis.
+- **`skatingtabellen` ohne Skating:**
+  - Doku: Element NULL. Schema: Element nicht null-bar.
+  - Gewählt: Element weglassen, also `[]` bei einer Endrunde ohne Regel 10/11.
+  - 1.6.2 nennt zusätzlich „nur bei B/A-Finals relevant“, Bedeutung unklar.
+- **Skatingtabelle, Spaltenumfang:**
+  - Zellen nur dort, wo die Ausrechnung (Spiegel von `kern::werteSumme`) sie betrachtet; `summe` nur bei gleicher Anzahl.
+  - Reproduziert das offizielle Beispiel `common-ergebnis-skatingtabelle-valid.json` exakt (Test).
+  - Die Regel selbst ist nicht dokumentiert.
+  - Bei Regel 11 mit drei oder mehr Paaren nicht gegen ein Beispiel geprüft.
+  - Regel-10-`summe` ist bei halben Tanzplätzen keine ganze Zahl; dann `null`, weil das Schema `integer` verlangt.
+- **`Veranstaltung::aufstiegBerechnen = true`:** wird für die Datei ignoriert; Punkte und Aufstieg werden nie eingetragen.
+- **Abmeldungen und offene Anwesenheit:** im Ergebnis nicht geregelt. Abgemeldet → 2 (Annahme), offen und nicht getanzt → Fehler.
+- **Kürzel der Offiziellen** (TL/BS/CH/PR): Format nur „1–3 Zeichen“, Inhalt nicht vorgegeben.
+- **`kreuzvorgabe` von/bis:** bei DTV-Einzel von = bis angenommen.
+- **`1A`/`1B`** („bei 1. VR / 2. VR“): Bedeutung bei Einzelturnieren unklar, nicht verwendet.
+- **Prüfsumme:** Kanonisierung, gzip, Kodierung (siehe 8.2).
+
+### 8.8 Grundsätzlich ohne echten Server nicht prüfbar
+
+- ob die ESV die Datei annimmt (604 unvollständig, 605 nicht startberechtigt, Plausibilitäten, „Adminalarm“)
+- Prüfsumme gegen die ESV-Berechnung
+- Deutung von `null`-Feldern und `aufstieg = 0`
+- Fristen (4 h, 603)
+- Content Negotiation (406/415)
+- Sandbox und Live (610)
+
+### 8.9 Modellbedarf (für `src/kern/modell.h`, nicht von hier geändert)
+
+- `Funktionaer`/`Wertungsrichter`: Vorname, Nachname, Titel getrennt; Kürzel für Offizielle.
+- `Starter`: ESV-Starter-ID als Zahl; ursprüngliche Startgruppe/Startklasse/Wettbewerbsart laut Startliste (Startbuch).
+- `Meldung`: Anzahl Sterne; Meldungstyp Nachmeldung Sieger/Aufsteiger.
+- `Turnier`: ESV-Turnier-ID als eigenes Feld (heute `turnierNummer` als Text); Moderatoren. (`kombiniertMit` erledigt 2026-12-21: `Turnier::kombination`, AP1.20/AP1.23.)
+- `Runde`: Kreuzsumme je Wertungsrichter bei Eingabeart Kreuzsumme; Redance (`R`).
+- Kreuzvorgabe:
+  - Heute `zuQualifizieren` = „Kreuze je WR und Tanz“ laut `kern/rundenablauf.h`.
+  - Getrennte Werte von/bis fehlen.
+- Ausfall: Verwarnung/Disqualifikation Schrittbegrenzung (vd 1/2).
+- Ergebnis: Platz eigenes Turnier für Anhang 5 (für kombinierte Turniere erledigt 2026-12-21: `platzTurnierVon/Bis` aus dem Teilergebnis).
+
+### 8.9a Kombiniertes Turnier (seit 2026-12-21, AP1.23)
+
+- Je Ursprungsturnier eine Ergebnisdatei; aufgerufen für das führende oder das Partnerturnier, `erzeugeErgebnis` leitet das Partnerturnier auf das führende um.
+- Starter: nur die eigenen (`Meldung::ursprung`), `startgruppe`/`startklasse` des Ursprungsturniers bzw. laut Startbuch.
+- `ablauf`, `wr`, `tl`, `bs`, `taenze`: aus dem führenden Turnier.
+- `platzGesamtVon/Bis` = gemeinsames Ergebnis, `platzTurnierVon/Bis` = Teilergebnis (F I 7.1.10).
+- `endrundentabellen`/`skatingtabellen`: über alle Starter gerechnet, auf die eigenen gekürzt.
+- `kombiniertMit` = ESV-ID des anderen Turniers; Fehler, wenn nicht genau ein Partner oder keine Zahl.
+- `vorkommnisse`: Vermerk „Kombiniertes Turnier … Genehmigt von …“ angehängt (F I 6.2.7).
+- Kein Beispiel in der ESV-Doku; Form angenommen (offen bis zur ersten echten Übertragung).
+
+### 8.10 Aufruf aus der Oberfläche (eingebunden, `src/app/exportdialoge.*`)
+
+Menüpunkt „ESV-Ergebnisdatei speichern …“ im Turnierfenster:
+1. Version wählen (1.6.2 / 2.0.0-wip; Vorgabe 2.0.0-wip).
+2. `esv::pruefeErgebnis(v, turnierIndex, optionen)` aufrufen. Befunde anzeigen: Fehler rot, Hinweise grau. Bei Fehlern nur „trotzdem speichern“ anbieten.
+3. Mit `esv::erzeugeErgebnis(...)` `Ergebnisdatei::daten` unverändert schreiben (`QFile::write`), Dateiname z. B. `ergebnis-<turnierId>.json`.
+4. Bei 1.6.2 und Endergebnis die Prüfsumme anzeigen bzw. daneben speichern.
+
+### 8.11 ESV-Funktionen ↔ Endpunkte ↔ bei uns
+
+Grundlage:
+- Funktionen: Vorgabe des Nutzers.
+- Endpunkte: [D162]/[D200].
+
+Status bei uns: Nichts wird gesendet. „Datei“ heißt: Der Rumpf kann erzeugt werden.
+
+| Funktion | ESV-Endpunkt | bei uns |
+|---|---|---|
+| Ergebnisse hochladen (ggf. inkl. Digi-WR-Zettel) | `POST /api/v1/ergebnis/{turnierId}`, dazu je Runde `POST /api/v1/wrzetteldigi/{turnierId}/{runde}` | Ergebnis: Datei (`esv::erzeugeErgebnis`). Digi-WR-Zettel: geplant |
+| Ausgefallene Turniere hochladen | `POST /api/v1/ausgefallen/{turnierId}`, Rumpf `{vorkommnisse}` | Datei (`esv::erzeugeAusfallmeldung`; Schema `turnierausfall.json` öffentlich nicht vorhanden) |
+| Startliste hochladen | kein eigener Endpunkt. Laut Doku ist es ein Ergebnis-Upload mit `ablauf: null` und `ergebnis: null` („nur-Startliste“) | Datei: `erzeugeErgebnis` ohne Runden liefert genau das (`ablauf` = null) |
+| WR-Zettel (PDF) hochladen | `POST /api/v1/wrzettelpdf/{turnierId}`, `multipart/form-data`, beliebig viele PDF-Teile | geplant; PDFs kämen aus dem Druck/Scan |
+| Lizenzen von Funktionären prüfen | `GET /api/v1/funktionaer/{personenId}` (2.0: `/{jahr}`), `GET /api/v1/funktionaere` | geplant (lesend; Lizenzen gegen TL/WR-Einsatz prüfen) |
+| Turniere aktualisieren/nachladen (Startzeiten, Startgelder, fehlende Turniere) | `GET /api/v1/veranstaltungen`, `GET /api/v1/turniere/{veranstaltungsId}` | geplant (Abgleich ohne Überschreiben, siehe 6.1) |
+| Startlisten, Aufstiegstabellen + Lizenzen herunterladen | `GET /api/v1/startliste/veranstaltung/{id}`, `GET /api/v1/aufstiegstabelle/{wettbewerbsart}/{jahr}`, `GET /api/v1/funktionaere` | geplant; Aufstiegstabelle heute als eigene Datei `regelwerk/dtv-aufstieg.json` |
+
+#### Digitale WR-Zettel und Ergebnis
+
+Laut Doku 1.6.2/2.0.0, Abschnitt „Wertungsrichterzettel digital“:
+- Getrennter Upload je Runde: `{runde}` ist der Rundenschlüssel aus `ablauf`.
+- Seit 1.0 sind die Zettel aus dem Ergebnisdatensatz herausgenommen (Änderungshistorie: „Ist getrennt zu übertragen“).
+- Nur zulässig, wenn tatsächlich digitale Wertungsgeräte eingesetzt wurden.
+- Das Array läuft über alle WR, in der Reihenfolge von `wr` im Ergebnis.
+  - Das Element ist `null`, wenn ein WR nicht vollständig digital gewertet hat.
+  - Je Element: `kreuzvorgabeVon/Bis` (Finale null) und `starter[]{startNr, Wertungen je Tanz (Zahl oder „L“ für Lift, null = nicht getanzt), summe}`.
+  - Dazu die Unterschrift als Base64-PNG, 1 Bit, höchstens 400×200 Pixel.
+  - Level 2 zusätzlich `wr{id, vorname, nachname}`.
+- Formation/JMD: 5 bzw. 4 virtuelle Tänze (Wertungsgebiete).
+
+Zusammenhang mit der Ergebnisdatei:
+- Das Ergebnis enthält die ausgewerteten Wertungen, also Kreuze bzw. Plätze nach Lift-Ersatz.
+- Der Digi-Zettel enthält die Rohwerte des Geräts, mit „L“ und Unterschrift.
+- Beide müssen dieselbe WR-Reihenfolge und dieselben Startnummern haben.
+
+Bei uns:
+- `Runde::eingabe = Eingabeweg::Digital` und `Runde::lifts` gibt es.
+- Unterschriften und Rohwerte je Gerät fehlen im Modell (Modellbedarf).
+- Ein Erzeuger für `wrzetteldigi` ist noch nicht gebaut.
+- Schema `wrzettel-level1/2.json` ist öffentlich nicht im Repository.

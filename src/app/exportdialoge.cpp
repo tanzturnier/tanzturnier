@@ -1,0 +1,1044 @@
+#include "exportdialoge.h"
+#include "systemfarben.h"
+
+#include "kern/regelfassung.h"
+
+#include "druckoptionen.h"
+#include "liveexport.h"
+#include "seiten.h"
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QClipboard>
+#include <QComboBox>
+#include <QDesktopServices>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QRegularExpressionValidator>
+#include <QSaveFile>
+#include <QSet>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QPlainTextEdit>
+#include <QTabWidget>
+#include <QTextBrowser>
+#include <QToolButton>
+#include <QUrl>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <set>
+
+namespace tz {
+
+namespace {
+
+// Fehlermeldungen im Bericht: Farbe aus der Farbtabelle (Hell/Dunkel).
+QString fehlerHtml(const QString &text)
+{
+    return QStringLiteral("<p style='color:%1'><b>%2</b></p>").arg(htmlFarbe(Farbrolle::Fehler), text);
+}
+QString fehlerSpan(const QString &text)
+{
+    return QStringLiteral("<span style='color:%1'><b>%2</b></span>").arg(htmlFarbe(Farbrolle::Fehler), text);
+}
+
+QString qs(const std::string &s) { return QString::fromStdString(s); }
+
+bool rueckfrage(QWidget *eltern, const QString &titel, const QString &text)
+{
+    if (exportErsatz().rueckfrage)
+        return exportErsatz().rueckfrage(titel, text);
+    QMessageBox m(QMessageBox::Question, titel, text, QMessageBox::NoButton, eltern);
+    alsSheet(&m); // macOS: Sheet am Exportdialog
+    QPushButton *ja = m.addButton(QObject::tr("Trotzdem exportieren"), QMessageBox::AcceptRole);
+    m.setDefaultButton(m.addButton(QObject::tr("Abbrechen"), QMessageBox::RejectRole));
+    m.exec();
+    return m.clickedButton() == ja;
+}
+
+QString esc(const QString &s) { return s.toHtmlEscaped(); }
+
+constexpr const char *kHtml = "htmlExport/";
+constexpr const char *kEsv = "esvExport/";
+QString schluessel(const char *gruppe, const char *name) { return QLatin1String(gruppe) + QLatin1String(name); }
+
+} // namespace
+
+ExportErsatz &exportErsatz()
+{
+    static ExportErsatz e;
+    return e;
+}
+
+// ---------------------------------------------------------------------------
+// HTML-Export
+// ---------------------------------------------------------------------------
+
+HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWidget *eltern)
+    : QDialog(eltern), m_v(v), m_turnier(turnierIndex)
+{
+    setWindowTitle(tr("Ergebnisse als Webseiten exportieren"));
+    auto *haupt = new QVBoxLayout(this);
+    auto *reiter = new QTabWidget(this);
+    haupt->addWidget(reiter);
+    auto *seite1 = new QWidget(reiter);
+    auto *l = new QVBoxLayout(seite1);
+    reiter->addTab(seite1, tr("Export"));
+    auto *info = new QLabel(tr("Schreibt statische Webseiten (index.html und je Turnier eigene Seiten) in einen "
+                               "Ordner. Den Ordner können Sie auf einen Webserver legen oder direkt im Browser "
+                               "öffnen. Ein erneuter Export überschreibt nur die eigenen Dateien."),
+                            this);
+    info->setWordWrap(true);
+    l->addWidget(info);
+
+    auto *form = new QFormLayout;
+    auto *ordnerZeile = new QHBoxLayout;
+    m_ordner = new QLineEdit(this);
+    m_ordner->setObjectName(QStringLiteral("zielordner"));
+    auto *waehlen = new QPushButton(tr("Wählen …"), this);
+    ordnerZeile->addWidget(m_ordner, 1);
+    ordnerZeile->addWidget(waehlen);
+    form->addRow(tr("Zielordner"), ordnerZeile);
+
+    auto *umfangZeile = new QHBoxLayout;
+    m_umfang = new QComboBox(this);
+    m_umfang->addItem(tr("Ganze Veranstaltung"), static_cast<int>(HtmlUmfang::Veranstaltung));
+    m_umfang->addItem(tr("Ein Tag"), static_cast<int>(HtmlUmfang::Tag));
+    m_umfang->addItem(tr("Ein Turnier"), static_cast<int>(HtmlUmfang::Turnier));
+    m_auswahl = new QComboBox(this);
+    umfangZeile->addWidget(m_umfang);
+    umfangZeile->addWidget(m_auswahl, 1);
+    form->addRow(tr("Umfang"), umfangZeile);
+    m_nurGeaenderte = new QCheckBox(tr("Nur geänderte Turniere neu schreiben"), this);
+    m_nurGeaenderte->setToolTip(tr("Die Übersicht index.html wird immer neu geschrieben."));
+    form->addRow(QString(), m_nurGeaenderte);
+
+    m_titel = new QLineEdit(this);
+    m_titel->setPlaceholderText(qs(v.titel).isEmpty() ? tr("Titel der Veranstaltung") : qs(v.titel));
+    m_untertitel = new QLineEdit(this);
+    m_untertitel->setPlaceholderText(tr("Datum und Ort der Veranstaltung"));
+    form->addRow(tr("Titel"), m_titel);
+    form->addRow(tr("Untertitel"), m_untertitel);
+
+    auto *farbZeile = new QHBoxLayout;
+    m_farbschema = new QComboBox(this);
+    m_farbschema->addItem(tr("Blau"), static_cast<int>(HtmlFarbschema::Blau));
+    m_farbschema->addItem(tr("Grün"), static_cast<int>(HtmlFarbschema::Gruen));
+    m_farbschema->addItem(tr("Rot"), static_cast<int>(HtmlFarbschema::Rot));
+    m_farbschema->addItem(tr("Grau"), static_cast<int>(HtmlFarbschema::Grau));
+    m_farbschema->addItem(tr("Eigene Farbe"), static_cast<int>(HtmlFarbschema::Eigene));
+    m_farbe = new QLineEdit(QStringLiteral("#1d4f7a"), this);
+    m_farbe->setValidator(
+        new QRegularExpressionValidator(QRegularExpression(QStringLiteral("#[0-9a-fA-F]{6}")), m_farbe));
+    m_farbe->setMaximumWidth(100);
+    m_farbe->setToolTip(tr("Farbe als #rrggbb"));
+    farbZeile->addWidget(m_farbschema);
+    farbZeile->addWidget(m_farbe);
+    farbZeile->addStretch();
+    form->addRow(tr("Farbschema"), farbZeile);
+
+    m_sprache = new QComboBox(this);
+    m_sprache->addItem(tr("Deutsch"), static_cast<int>(HtmlSprache::Deutsch));
+    m_sprache->addItem(tr("Englisch"), static_cast<int>(HtmlSprache::Englisch));
+    m_sprache->setToolTip(tr("Feste Texte der Seiten; Namen und Tänze bleiben wie erfasst."));
+    form->addRow(tr("Sprache"), m_sprache);
+    auto *formatZeile = new QHBoxLayout;
+    m_formatHtml = new QCheckBox(tr("Webseiten (.html)"), this);
+    m_formatText = new QCheckBox(tr("Textdateien (.txt)"), this);
+    m_formatText->setToolTip(tr("Dieselben Listen als reiner Text (UTF-8, feste Spalten), z. B. für Presse oder "
+                                "Vereinszeitung. Es erscheint nur, was auch auf den Webseiten steht."));
+    formatZeile->addWidget(m_formatHtml);
+    formatZeile->addWidget(m_formatText);
+    formatZeile->addStretch();
+    form->addRow(tr("Formate"), formatZeile);
+    l->addLayout(form);
+
+    auto *inhalt = new QGroupBox(tr("Inhalt"), this);
+    auto *il = new QVBoxLayout(inhalt);
+    m_wertungen = new QCheckBox(tr("Wertungen je Wertungsrichter zeigen"), inhalt);
+    m_vereine = new QCheckBox(tr("Vereine zeigen"), inhalt);
+    m_nichtDurchgefuehrt = new QCheckBox(tr("Nicht durchgeführte Turniere (ohne Runde) als ausgefallen zeigen"), inhalt);
+    m_ausgefalleneWeg = new QCheckBox(tr("Ausgefallene Turniere nicht exportieren"), inhalt);
+    for (QCheckBox *c : {m_wertungen, m_vereine, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
+        il->addWidget(c);
+    l->addWidget(inhalt);
+
+    auto *auto_ = new QGroupBox(tr("Automatisch"), seite1);
+    auto *al = new QVBoxLayout(auto_);
+    m_live = new QCheckBox(tr("Nach jeder Runde automatisch exportieren"), auto_);
+    m_live->setObjectName(QStringLiteral("liveExport"));
+    m_live->setToolTip(tr("Exportiert nach jeder entschiedenen Runde, nach dem Endrundenergebnis und beim Abschluss "
+                          "das Turnier mit diesen Einstellungen in den Zielordner (nur geänderte Seiten). Es erscheint "
+                          "nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf "
+                          "diesem Rechner."));
+    m_liveStand = new QLabel(auto_);
+    m_liveStand->setWordWrap(true);
+    setzeTextrolle(m_liveStand, Farbrolle::Gedaempft);
+    al->addWidget(m_live);
+    al->addWidget(m_liveStand);
+    l->addWidget(auto_);
+    l->addStretch();
+    reiter->addTab(baueVorlage(), tr("Eigenes Layout"));
+    reiter->addTab(baueHochladen(), tr("Hochladen"));
+
+    m_bericht = new QTextBrowser(this);
+    m_bericht->setObjectName(QStringLiteral("exportBericht"));
+    m_bericht->setPlaceholderText(tr("Noch nicht exportiert."));
+    m_bericht->setMinimumHeight(90);
+    haupt->addWidget(m_bericht, 1);
+
+    auto *knoepfe = new QDialogButtonBox(this);
+    // Hauptaktion als AcceptRole: der Stil setzt sie an die Plattformstelle (macOS ganz
+    // rechts, Windows links von „Schließen“). accepted() ist bewusst nicht verbunden.
+    m_exportieren = knoepfe->addButton(tr("Exportieren"), QDialogButtonBox::AcceptRole);
+    m_exportieren->setDefault(true);
+    m_abbrechen = knoepfe->addButton(tr("Abbrechen"), QDialogButtonBox::ActionRole);
+    m_abbrechen->setVisible(false);
+    m_ordnerOeffnen = knoepfe->addButton(tr("Ordner öffnen"), QDialogButtonBox::ActionRole);
+    m_browser = knoepfe->addButton(tr("Im Browser öffnen"), QDialogButtonBox::ActionRole);
+    knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
+    m_ordnerOeffnen->setEnabled(false);
+    m_browser->setEnabled(false);
+    haupt->addWidget(knoepfe);
+
+    connect(waehlen, &QPushButton::clicked, this, &HtmlExportDialog::waehleOrdner);
+    connect(m_umfang, &QComboBox::currentIndexChanged, this, &HtmlExportDialog::fuelleAuswahl);
+    connect(m_farbschema, &QComboBox::currentIndexChanged, this, [this] {
+        m_farbe->setEnabled(m_farbschema->currentData().toInt() == static_cast<int>(HtmlFarbschema::Eigene));
+    });
+    connect(m_exportieren, &QPushButton::clicked, this, [this] { exportiere(); });
+    connect(m_ordnerOeffnen, &QPushButton::clicked, this,
+            [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(zielordner())); });
+    connect(m_browser, &QPushButton::clicked, this, [this] {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(QDir(zielordner()).filePath(QStringLiteral("index.html"))));
+    });
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+    ladeEinstellungen();
+    if (m_turnier >= 0 && m_turnier < static_cast<int>(m_v.turniere.size()))
+        m_umfang->setCurrentIndex(m_umfang->findData(static_cast<int>(HtmlUmfang::Turnier)));
+    fuelleAuswahl();
+    m_farbe->setEnabled(m_farbschema->currentData().toInt() == static_cast<int>(HtmlFarbschema::Eigene));
+    zeigeLiveStand();
+    // Umschalten wirkt sofort: die aktuellen Einstellungen gelten dann für den
+    // automatischen Export dieser Veranstaltung.
+    connect(m_live, &QCheckBox::toggled, this, [this](bool an) {
+        if (an && zielordner().isEmpty()) {
+            m_live->setChecked(false);
+            m_bericht->setHtml(fehlerHtml(tr("Für den automatischen Export bitte zuerst einen Zielordner wählen.")));
+            return;
+        }
+        merkeJeVeranstaltung();
+        zeigeLiveStand();
+    });
+    // Automatischer Export an: geänderte Optionen gelten auch ohne erneuten
+    // Export von Hand (sonst veröffentlichte er weiter mit den alten).
+    connect(this, &QDialog::finished, this, [this] {
+        merkeKennwort();
+        if (m_live->isChecked())
+            merkeJeVeranstaltung();
+    });
+    resize(640, 700);
+}
+
+QWidget *HtmlExportDialog::baueVorlage()
+{
+    auto *w = new QWidget(this);
+    auto *l = new QVBoxLayout(w);
+    auto *info = new QLabel(tr("Eigene Kopf- und Fußzeile (HTML) und ein eigenes CSS, z. B. mit Vereinslogo und Link "
+                               "zur Vereinsseite. Die Vorlage wird unverändert eingesetzt; Namen und Ergebnisse "
+                               "bleiben maskiert. Gilt nur für die Webseiten."),
+                            w);
+    info->setWordWrap(true);
+    l->addWidget(info);
+    m_vorlage = new QGroupBox(tr("Eigenes Layout verwenden"), w);
+    m_vorlage->setCheckable(true);
+    m_vorlage->setChecked(false);
+    auto *form = new QFormLayout(m_vorlage);
+    auto wahlZeile = [&](QLineEdit *&feld, const QString &platzhalter, bool ordner) {
+        auto *zeile = new QHBoxLayout;
+        feld = new QLineEdit(m_vorlage);
+        feld->setPlaceholderText(platzhalter);
+        auto *knopf = new QPushButton(tr("Wählen …"), m_vorlage);
+        zeile->addWidget(feld, 1);
+        zeile->addWidget(knopf);
+        QLineEdit *f = feld;
+        connect(knopf, &QPushButton::clicked, this, [this, f, ordner] {
+            const QString p = exportErsatz().dateiwahl ? exportErsatz().dateiwahl(f->text())
+                              : ordner ? QFileDialog::getExistingDirectory(this, tr("Vorlagenordner"), f->text())
+                                       : QFileDialog::getOpenFileName(this, tr("Eigenes CSS"), f->text(),
+                                                                      tr("Stildateien (*.css)"));
+            if (!p.isEmpty())
+                f->setText(p);
+        });
+        return zeile;
+    };
+    form->addRow(tr("Vorlagenordner"), wahlZeile(m_vorlageOrdner, tr("optional: kopf.html, fuss.html, stil.css, Bilder"), true));
+    form->addRow(tr("Eigenes CSS"), wahlZeile(m_vorlageCss, tr("optional, sonst stil.css aus dem Ordner"), false));
+    m_stilErsetzen = new QCheckBox(tr("Standardstil ersetzen (nur das eigene CSS einbinden)"), m_vorlage);
+    form->addRow(QString(), m_stilErsetzen);
+    m_vorlageKopf = new QPlainTextEdit(m_vorlage);
+    m_vorlageKopf->setPlaceholderText(tr("z. B. <a href=\"https://…\"><img src=\"vorlage-logo.png\" alt=\"\"> {{titel}}</a>"));
+    m_vorlageKopf->setMaximumHeight(80);
+    m_vorlageFuss = new QPlainTextEdit(m_vorlage);
+    m_vorlageFuss->setPlaceholderText(tr("optional, sonst fuss.html aus dem Ordner"));
+    m_vorlageFuss->setMaximumHeight(80);
+    form->addRow(tr("Kopfzeile (HTML)"), m_vorlageKopf);
+    form->addRow(tr("Fußzeile (HTML)"), m_vorlageFuss);
+    l->addWidget(m_vorlage);
+    QStringList platzhalter;
+    for (const auto &[name, bedeutung] : htmlVorlagenPlatzhalter())
+        platzhalter << QStringLiteral("<code>%1</code> %2").arg(esc(name), esc(bedeutung));
+    auto *hilfe = new QLabel(tr("Platzhalter in Kopf- und Fußzeile:") + QStringLiteral("<br>")
+                                 + platzhalter.join(QStringLiteral("<br>"))
+                                 + QStringLiteral("<br>")
+                                 + tr("Bilder aus dem Vorlagenordner heißen im Export „vorlage-&lt;Dateiname&gt;“."),
+                             w);
+    hilfe->setTextFormat(Qt::RichText);
+    hilfe->setWordWrap(true);
+    l->addWidget(hilfe);
+    l->addStretch();
+    return w;
+}
+
+void HtmlExportDialog::fuelleAuswahl()
+{
+    const auto umfang = static_cast<HtmlUmfang>(m_umfang->currentData().toInt());
+    m_auswahl->clear();
+    m_auswahl->setEnabled(umfang != HtmlUmfang::Veranstaltung);
+    if (umfang == HtmlUmfang::Tag) {
+        std::set<std::string> tage;
+        for (const Turnier &t : m_v.turniere)
+            tage.insert(t.datum);
+        for (const std::string &tag : tage) {
+            const QDate d = QDate::fromString(qs(tag), Qt::ISODate);
+            m_auswahl->addItem(d.isValid() ? QLocale().toString(d, QLocale::ShortFormat)
+                                           : (tag.empty() ? tr("ohne Datum") : qs(tag)),
+                               qs(tag));
+        }
+        if (m_turnier >= 0 && m_turnier < static_cast<int>(m_v.turniere.size()))
+            m_auswahl->setCurrentIndex(m_auswahl->findData(qs(m_v.turniere[static_cast<size_t>(m_turnier)].datum)));
+    } else if (umfang == HtmlUmfang::Turnier) {
+        for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
+            m_auswahl->addItem(anzeigeTitel(m_v.turniere[static_cast<size_t>(i)], i),
+                               m_v.turniere[static_cast<size_t>(i)].id);
+        if (m_turnier >= 0)
+            m_auswahl->setCurrentIndex(m_turnier);
+    }
+}
+
+QString HtmlExportDialog::zielordner() const { return m_ordner->text().trimmed(); }
+void HtmlExportDialog::setzeZielordner(const QString &pfad) { m_ordner->setText(pfad); }
+
+HtmlExportOptionen HtmlExportDialog::optionen() const
+{
+    HtmlExportOptionen o;
+    o.titel = m_titel->text().trimmed();
+    o.untertitel = m_untertitel->text().trimmed();
+    o.farbschema = static_cast<HtmlFarbschema>(m_farbschema->currentData().toInt());
+    o.farbe = m_farbe->text().trimmed();
+    o.wertungenJeWertungsrichter = m_wertungen->isChecked();
+    o.vereine = m_vereine->isChecked();
+    o.umfang = static_cast<HtmlUmfang>(m_umfang->currentData().toInt());
+    if (o.umfang == HtmlUmfang::Tag)
+        o.tag = m_auswahl->currentData().toString();
+    else if (o.umfang == HtmlUmfang::Turnier)
+        o.turnierId = m_auswahl->currentData().toInt();
+    o.nurGeaenderte = m_nurGeaenderte->isChecked();
+    o.nichtDurchgefuehrteAlsAusgefallen = m_nichtDurchgefuehrt->isChecked();
+    o.ausgefalleneNichtExportieren = m_ausgefalleneWeg->isChecked();
+    o.sprache = static_cast<HtmlSprache>(m_sprache->currentData().toInt());
+    o.html = m_formatHtml->isChecked();
+    o.text = m_formatText->isChecked();
+    if (m_vorlage->isChecked()) {
+        o.vorlage.ordner = m_vorlageOrdner->text().trimmed();
+        o.vorlage.cssDatei = m_vorlageCss->text().trimmed();
+        o.vorlage.kopfHtml = m_vorlageKopf->toPlainText();
+        o.vorlage.fussHtml = m_vorlageFuss->toPlainText();
+        o.vorlage.stilErsetzen = m_stilErsetzen->isChecked();
+    }
+    return o;
+}
+
+void HtmlExportDialog::ladeEinstellungen()
+{
+    // Titel/Untertitel gehören zur Veranstaltung und werden nicht gemerkt.
+    QSettings s;
+    const auto wert = [&](const char *name, const QVariant &vorgabe) { return s.value(schluessel(kHtml, name), vorgabe); };
+    QString ordner = wert("ordner", QString()).toString();
+    if (ordner.isEmpty())
+        ordner = QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+                     .filePath(tr("Tanzturnier-Webseiten"));
+    m_ordner->setText(ordner);
+    const auto setze = [](QComboBox *c, int daten) {
+        if (const int i = c->findData(daten); i >= 0)
+            c->setCurrentIndex(i);
+    };
+    setze(m_umfang, wert("umfang", static_cast<int>(HtmlUmfang::Veranstaltung)).toInt());
+    setze(m_farbschema, wert("farbschema", static_cast<int>(HtmlFarbschema::Blau)).toInt());
+    setze(m_sprache, wert("sprache", static_cast<int>(HtmlSprache::Deutsch)).toInt());
+    m_farbe->setText(wert("farbe", QStringLiteral("#1d4f7a")).toString());
+    m_nurGeaenderte->setChecked(wert("nurGeaenderte", false).toBool());
+    m_wertungen->setChecked(wert("wertungen", true).toBool());
+    m_vereine->setChecked(wert("vereine", true).toBool());
+    m_nichtDurchgefuehrt->setChecked(wert("nichtDurchgefuehrtAusgefallen", false).toBool());
+    m_ausgefalleneWeg->setChecked(wert("ausgefalleneWeglassen", false).toBool());
+    m_formatHtml->setChecked(wert("formatHtml", true).toBool());
+    m_formatText->setChecked(wert("formatText", false).toBool());
+    m_vorlage->setChecked(wert("vorlageAn", false).toBool());
+    m_vorlageOrdner->setText(wert("vorlageOrdner", QString()).toString());
+    m_vorlageCss->setText(wert("vorlageCss", QString()).toString());
+    m_vorlageKopf->setPlainText(wert("vorlageKopf", QString()).toString());
+    m_vorlageFuss->setPlainText(wert("vorlageFuss", QString()).toString());
+    m_stilErsetzen->setChecked(wert("vorlageStilErsetzen", false).toBool());
+    ladeHochladen(false, wert("hochladen", false).toBool(), zuletztGenutzterZugang());
+
+    // Je Veranstaltung gemerkt (dieser Rechner): geht den allgemeinen Vorgaben vor,
+    // einschließlich Titel/Untertitel und Schalter für den automatischen Export.
+    m_live->setEnabled(exportEinstellungenMoeglich(m_v));
+    if (!m_live->isEnabled())
+        m_live->setToolTip(tr("Erst möglich, wenn die Veranstaltung einmal gespeichert ist."));
+    if (const auto e = ladeExportEinstellungen(m_v)) {
+        const HtmlExportOptionen &o = e->optionen;
+        if (!e->ordner.isEmpty())
+            m_ordner->setText(e->ordner);
+        m_titel->setText(o.titel);
+        m_untertitel->setText(o.untertitel);
+        setze(m_farbschema, static_cast<int>(o.farbschema));
+        setze(m_sprache, static_cast<int>(o.sprache));
+        m_farbe->setText(o.farbe);
+        m_wertungen->setChecked(o.wertungenJeWertungsrichter);
+        m_vereine->setChecked(o.vereine);
+        m_nichtDurchgefuehrt->setChecked(o.nichtDurchgefuehrteAlsAusgefallen);
+        m_ausgefalleneWeg->setChecked(o.ausgefalleneNichtExportieren);
+        m_formatHtml->setChecked(o.html);
+        m_formatText->setChecked(o.text);
+        m_vorlage->setChecked(!o.vorlage.leer());
+        if (!o.vorlage.leer()) {
+            m_vorlageOrdner->setText(o.vorlage.ordner);
+            m_vorlageCss->setText(o.vorlage.cssDatei);
+            m_vorlageKopf->setPlainText(o.vorlage.kopfHtml);
+            m_vorlageFuss->setPlainText(o.vorlage.fussHtml);
+            m_stilErsetzen->setChecked(o.vorlage.stilErsetzen);
+        }
+        m_live->setChecked(e->live);
+        if (e->hochladen || !e->upload.server.isEmpty())
+            ladeHochladen(true, e->hochladen, e->upload);
+    }
+    aktualisiereHochladen();
+}
+
+void HtmlExportDialog::merkeJeVeranstaltung() const
+{
+    if (!exportEinstellungenMoeglich(m_v))
+        return;
+    ExportEinstellungen e;
+    e.ordner = zielordner();
+    e.optionen = optionen();
+    e.live = m_live->isChecked();
+    e.hochladen = m_hochladen->isChecked();
+    e.upload = zugang();
+    speichereExportEinstellungen(m_v, e);
+}
+
+void HtmlExportDialog::zeigeLiveStand()
+{
+    QString text;
+    if (!exportEinstellungenMoeglich(m_v))
+        text = tr("Erst möglich, wenn die Veranstaltung einmal gespeichert ist.");
+    else if (m_live->isChecked())
+        text = tr("Eingeschaltet für diese Veranstaltung auf diesem Rechner.");
+    const QString letzter = letzterLiveExport(m_v);
+    if (!letzter.isEmpty())
+        text += (text.isEmpty() ? QString() : QStringLiteral("\n")) + tr("Zuletzt: %1").arg(letzter);
+    m_liveStand->setText(text);
+    m_liveStand->setVisible(!text.isEmpty());
+}
+
+void HtmlExportDialog::merkeEinstellungen() const
+{
+    QSettings s;
+    const auto setze = [&](const char *name, const QVariant &w) { s.setValue(schluessel(kHtml, name), w); };
+    setze("ordner", zielordner());
+    // „Dieses Turnier“ aus dem Ablauf soll die allgemeine Vorauswahl nicht verstellen.
+    if (m_turnier < 0)
+        setze("umfang", m_umfang->currentData());
+    setze("farbschema", m_farbschema->currentData());
+    setze("farbe", m_farbe->text());
+    setze("sprache", m_sprache->currentData());
+    setze("nurGeaenderte", m_nurGeaenderte->isChecked());
+    setze("wertungen", m_wertungen->isChecked());
+    setze("vereine", m_vereine->isChecked());
+    setze("nichtDurchgefuehrtAusgefallen", m_nichtDurchgefuehrt->isChecked());
+    setze("ausgefalleneWeglassen", m_ausgefalleneWeg->isChecked());
+    setze("formatHtml", m_formatHtml->isChecked());
+    setze("formatText", m_formatText->isChecked());
+    setze("vorlageAn", m_vorlage->isChecked());
+    setze("vorlageOrdner", m_vorlageOrdner->text().trimmed());
+    setze("vorlageCss", m_vorlageCss->text().trimmed());
+    setze("vorlageKopf", m_vorlageKopf->toPlainText());
+    setze("vorlageFuss", m_vorlageFuss->toPlainText());
+    setze("vorlageStilErsetzen", m_stilErsetzen->isChecked());
+    setze("hochladen", m_hochladen->isChecked());
+    merkeZugang(zugang());
+    merkeJeVeranstaltung();
+}
+
+void HtmlExportDialog::waehleOrdner()
+{
+    const QString p = exportErsatz().dateiwahl
+                          ? exportErsatz().dateiwahl(zielordner())
+                          : QFileDialog::getExistingDirectory(this, tr("Zielordner für die Webseiten"), zielordner());
+    if (!p.isEmpty())
+        m_ordner->setText(p);
+}
+
+bool HtmlExportDialog::exportiere()
+{
+    if (m_beschaeftigt)
+        return false;
+    const QString ordner = zielordner();
+    if (ordner.isEmpty()) {
+        m_bericht->setHtml(fehlerHtml(tr("Bitte einen Zielordner wählen.")));
+        return false;
+    }
+    if (!m_formatHtml->isChecked() && !m_formatText->isChecked()) {
+        m_bericht->setHtml(fehlerHtml(tr("Bitte mindestens ein Format wählen (Webseiten oder Textdateien).")));
+        return false;
+    }
+    const QDir d(ordner);
+    if (d.exists() && !d.isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)
+        && !QFileInfo::exists(d.filePath(QStringLiteral(".tanzturnier-html")))) {
+        if (!rueckfrage(this, tr("Ordner nicht leer"),
+                        tr("Der Ordner „%1“ enthält bereits Dateien, die nicht von einem früheren Export stammen.\n\n"
+                           "Fremde Dateien bleiben unberührt, gleichnamige Dateien (z. B. index.html) werden aber "
+                           "überschrieben. Trotzdem exportieren?")
+                            .arg(QDir::toNativeSeparators(ordner))))
+            return false;
+    }
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    m_ergebnis = exportiereHtml(m_v, ordner, optionen());
+    QApplication::restoreOverrideCursor();
+    merkeEinstellungen();
+
+    QString html;
+    if (m_ergebnis.ok)
+        html += QStringLiteral("<p><b>%1</b><br>%2</p>")
+                    .arg(tr("Export abgeschlossen."),
+                         tr("%1 Dateien geschrieben, %2 unverändert, %3 veraltete eigene Dateien entfernt.")
+                             .arg(m_ergebnis.dateien.size())
+                             .arg(m_ergebnis.behalten.size())
+                             .arg(m_ergebnis.entfernt.size()));
+    else
+        html += fehlerHtml(tr("Export fehlgeschlagen."));
+    for (const QString &f : m_ergebnis.fehler)
+        html += QStringLiteral("<p style='color:%1'>%2 %3</p>").arg(htmlFarbe(Farbrolle::Fehler), tr("Fehler:"), esc(f));
+    for (const QString &h : m_ergebnis.hinweise)
+        html += QStringLiteral("<p style='color:%1'>%2</p>").arg(htmlFarbe(Farbrolle::Gedaempft), esc(h));
+    m_bericht->setHtml(html);
+    const bool index = QFileInfo::exists(d.filePath(QStringLiteral("index.html")));
+    m_ordnerOeffnen->setEnabled(d.exists());
+    m_browser->setEnabled(index);
+    if (m_ergebnis.ok && m_hochladen->isChecked())
+        starteHochladen(ordner); // im Hintergrund; Ergebnis erscheint im Bericht
+    return m_ergebnis.ok;
+}
+
+// ---------------------------------------------------------------------------
+// ESV-Datei
+// ---------------------------------------------------------------------------
+
+EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget *eltern)
+    : QDialog(eltern), m_v(v), m_turnier(turnierIndex), m_art(art)
+{
+    setWindowTitle(art == Art::Ergebnis ? tr("ESV-Ergebnisdatei speichern") : tr("ESV-Ausfallmeldung speichern"));
+    auto *l = new QVBoxLayout(this);
+    const bool gueltig = m_turnier >= 0 && m_turnier < static_cast<int>(m_v.turniere.size());
+    auto *kopf = new QLabel(gueltig ? QStringLiteral("<b>%1</b>")
+                                          .arg(esc(anzeigeTitel(m_v.turniere[static_cast<size_t>(m_turnier)], m_turnier)))
+                                    : tr("Kein Turnier gewählt."),
+                            this);
+    l->addWidget(kopf);
+    // ADR „Regelwerk als Daten“: Export nicht sperren, aber deutlich warnen,
+    // wenn das Turnier nicht nach einer mitgelieferten DTV-Fassung lief.
+    if (gueltig) {
+        const Turnier &t = m_v.turniere[static_cast<size_t>(m_turnier)];
+        const Regelwerk &rw = regelnDesTurniers(m_v, t);
+        if (rw.fehlt || rw.eigen() || rw.verband != "DTV")
+            m_regelwerkWarnung = tr("Achtung: Dieses Turnier lief nicht nach einer mitgelieferten DTV-Fassung, sondern %1. "
+                                    "Die ESV erwartet Turniere nach der gültigen TSO; bitte vor dem Hochladen klären.")
+                                     .arg(QString::fromStdString(regelwerkVermerk(m_v, t)));
+    }
+    if (!m_regelwerkWarnung.isEmpty()) {
+        auto *w = new QLabel(QStringLiteral("<b>%1</b>").arg(esc(m_regelwerkWarnung)), this);
+        w->setObjectName(QStringLiteral("warnung"));
+        w->setWordWrap(true);
+        l->addWidget(w);
+    }
+    auto *nichtSenden = new QLabel(
+        tr("Diese Datei wird nur gespeichert, <b>nicht gesendet</b>. Das Programm stellt keine Verbindung zum "
+           "Verband her und fragt keine Zugangsdaten ab. Das Hochladen erfolgt außerhalb des Programms."),
+        this);
+    nichtSenden->setObjectName(QStringLiteral("hinweis"));
+    nichtSenden->setWordWrap(true);
+    l->addWidget(nichtSenden);
+
+    m_zaehlung = new QLabel(this);
+    l->addWidget(m_zaehlung);
+    // Befunde nach Art gruppiert (UX-Prüfung B8): je Art eine Kopfzeile, die
+    // betroffenen Personen/Runden klappen per Klick oder Eingabe auf.
+    m_liste = new QListWidget(this);
+    m_liste->setWordWrap(true);
+    m_liste->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_liste->setAccessibleName(tr("Befunde der Prüfung"));
+    l->addWidget(m_liste, 1);
+    connect(m_liste, &QListWidget::itemClicked, this, &EsvDialog::klappe);
+    connect(m_liste, &QListWidget::itemActivated, this, &EsvDialog::klappe);
+
+    // Weg zur Korrektur: Knöpfe je Ziel (nur, wenn das Hauptfenster die Seite
+    // öffnen kann), sonst ein Hinweis, wo korrigiert wird.
+    auto *korrekturZeile = new QHBoxLayout;
+    korrekturZeile->setContentsMargins(0, 0, 0, 0);
+    const QStringList knopfTexte{tr("Wertungsrichter bearbeiten …"), tr("Offizielle bearbeiten …"),
+                                 tr("Starter bearbeiten …"), tr("Turnierdaten bearbeiten …")};
+    for (int i = 0; i < knopfTexte.size(); ++i) {
+        auto *k = new QPushButton(knopfTexte[i], this);
+        k->setAutoDefault(false);
+        k->setVisible(false);
+        const auto ziel = static_cast<Korrektur>(i + 1);
+        connect(k, &QPushButton::clicked, this, [this, ziel] { korrigiere(ziel); });
+        korrekturZeile->addWidget(k);
+        m_korrekturKnoepfe << k;
+    }
+    korrekturZeile->addStretch();
+    l->addLayout(korrekturZeile);
+    m_korrekturHinweis = new QLabel(this);
+    m_korrekturHinweis->setObjectName(QStringLiteral("hinweis"));
+    m_korrekturHinweis->setWordWrap(true);
+    l->addWidget(m_korrekturHinweis);
+
+    // Erweitert: Version der Schnittstelle (Vorgabe: aktuelle Version 2.0.0-wip).
+    auto *erweitertKnopf = new QToolButton(this);
+    erweitertKnopf->setText(tr("Erweitert"));
+    erweitertKnopf->setCheckable(true);
+    erweitertKnopf->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    erweitertKnopf->setArrowType(Qt::RightArrow);
+    erweitertKnopf->setAutoRaise(true);
+    l->addWidget(erweitertKnopf);
+    m_erweitert = new QWidget(this);
+    auto *form = new QFormLayout(m_erweitert);
+    form->setContentsMargins(0, 0, 0, 0);
+    m_version = new QComboBox(m_erweitert);
+    m_version->addItem(tr("2.0.0-wip (aktuell)"), static_cast<int>(esv::Version::V2_0_0));
+    m_version->addItem(tr("1.6.2"), static_cast<int>(esv::Version::V1_6_2));
+    m_version->setToolTip(tr("Nur ändern, wenn die ESV ausdrücklich die ältere Schnittstelle verlangt."));
+    form->addRow(tr("Version der Schnittstelle"), m_version);
+    l->addWidget(m_erweitert);
+    m_erweitert->setVisible(false);
+    connect(erweitertKnopf, &QToolButton::toggled, this, [this, erweitertKnopf](bool an) {
+        m_erweitert->setVisible(an);
+        erweitertKnopf->setArrowType(an ? Qt::DownArrow : Qt::RightArrow);
+    });
+    m_trotzdem = new QCheckBox(tr("Trotzdem speichern (die Datei würde so voraussichtlich nicht angenommen)"), this);
+    l->addWidget(m_trotzdem);
+
+    auto *summeZeile = new QHBoxLayout;
+    auto *summeLabel = new QLabel(tr("Prüfsumme (X-DTV-Pruefsumme)"), this);
+    m_summe = new QLineEdit(this);
+    m_summe->setReadOnly(true);
+    m_summe->setObjectName(QStringLiteral("pruefsumme"));
+    m_kopieren = new QPushButton(tr("Kopieren"), this);
+    summeZeile->addWidget(summeLabel);
+    summeZeile->addWidget(m_summe, 1);
+    summeZeile->addWidget(m_kopieren);
+    auto *summeBox = new QWidget(this);
+    summeBox->setLayout(summeZeile);
+    summeZeile->setContentsMargins(0, 0, 0, 0);
+    summeBox->setObjectName(QStringLiteral("pruefsummeZeile"));
+    l->addWidget(summeBox);
+    summeBox->setVisible(false);
+
+    m_status = new QLabel(this);
+    m_status->setWordWrap(true);
+    m_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    l->addWidget(m_status);
+
+    auto *knoepfe = new QDialogButtonBox(this);
+    // Hauptaktion als AcceptRole (Plattformstelle); accepted() ist bewusst nicht verbunden.
+    m_speichern = knoepfe->addButton(tr("Datei speichern …"), QDialogButtonBox::AcceptRole);
+    m_speichern->setDefault(true);
+    knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
+    l->addWidget(knoepfe);
+
+    // Vorgabe ist immer 2.0.0-wip (nicht gemerkt).
+    connect(m_version, &QComboBox::currentIndexChanged, this, &EsvDialog::pruefe);
+    connect(m_trotzdem, &QCheckBox::toggled, this, &EsvDialog::aktualisiereKnopf);
+    connect(m_speichern, &QPushButton::clicked, this, [this] { speichere(); });
+    connect(m_kopieren, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(m_summe->text()); });
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    pruefe();
+    resize(600, 480);
+}
+
+esv::Version EsvDialog::version() const { return static_cast<esv::Version>(m_version->currentData().toInt()); }
+
+void EsvDialog::setzeVersion(esv::Version version)
+{
+    m_version->setCurrentIndex(m_version->findData(static_cast<int>(version)));
+}
+
+bool EsvDialog::hatFehler() const
+{
+    for (const esv::Befund &b : m_befunde)
+        if (b.schwere == esv::Schwere::Fehler)
+            return true;
+    return false;
+}
+
+void EsvDialog::setzeTrotzdem(bool an) { m_trotzdem->setChecked(an); }
+
+void EsvDialog::pruefe()
+{
+    // Ein früheres Speichern gilt nicht für die neue Prüfung (Version gewechselt).
+    m_gespeichert.clear();
+    m_pruefsumme.clear();
+    m_status->clear();
+    m_summe->clear();
+    if (QWidget *z = findChild<QWidget *>(QStringLiteral("pruefsummeZeile")))
+        z->setVisible(false);
+    m_befunde.clear();
+    if (m_turnier < 0 || m_turnier >= static_cast<int>(m_v.turniere.size())) {
+        m_befunde.append({esv::Schwere::Fehler, tr("Kein Turnier gewählt.")});
+    } else {
+        esv::Optionen o;
+        o.version = version();
+        m_befunde = m_art == Art::Ergebnis ? esv::pruefeErgebnis(m_v, m_turnier, o)
+                                           : esv::erzeugeAusfallmeldung(m_v, m_turnier, o).befunde;
+    }
+    gruppiere();
+    zeigeGruppen();
+    const auto fehler = std::count_if(m_befunde.cbegin(), m_befunde.cend(),
+                                      [](const esv::Befund &b) { return b.schwere == esv::Schwere::Fehler; });
+    const auto fehlerArten = std::count_if(m_gruppen.cbegin(), m_gruppen.cend(),
+                                           [](const Gruppe &g) { return g.schwere == esv::Schwere::Fehler; });
+    m_zaehlung->setText(fehler > fehlerArten
+                            ? tr("<b>Prüfung:</b> %1 Fehler in %2 Arten, %3 Hinweise")
+                                  .arg(fehler)
+                                  .arg(fehlerArten)
+                                  .arg(m_befunde.size() - fehler)
+                            : tr("<b>Prüfung:</b> %1 Fehler, %2 Hinweise").arg(fehler).arg(m_befunde.size() - fehler));
+    m_trotzdem->setVisible(hatFehler());
+    if (!hatFehler())
+        m_trotzdem->setChecked(false);
+    aktualisiereKnopf();
+}
+
+void EsvDialog::aktualisiereKnopf()
+{
+    const bool gueltig = m_turnier >= 0 && m_turnier < static_cast<int>(m_v.turniere.size());
+    m_speichern->setEnabled(gueltig && (!hatFehler() || m_trotzdem->isChecked()));
+}
+
+// Zerlegt einen Befundtext in Betroffenen und Art. Die ESV-Prüfung liefert nur
+// Text (esv::Befund); die Muster folgen den Texten in src/esv/ergebnis.cpp.
+// Unbekannte Texte bleiben Einzelbefunde – es geht nie ein Befund verloren.
+namespace {
+struct Zerlegung {
+    bool ok = false;
+    QString gruppe;     // Rolle („Wertungsrichter“), „Startnummer“ oder „Runde“
+    QString betroffen;  // Name, Startnummer (Paar), „Runde 2“
+    QString art;        // Rest des Textes, ohne den Betroffenen
+    EsvDialog::Korrektur ziel = EsvDialog::Korrektur::Keine;
+};
+
+Zerlegung zerlege(const QString &text)
+{
+    Zerlegung z;
+    // „Wertungsrichter „Name“: …“, „Turnierleiter „Name“: …“
+    static const QRegularExpression person(QStringLiteral("^([^„:]+) „(.+?)“: (.+)$"));
+    static const QRegularExpression starter(QStringLiteral("^Startnummer (\\d+)(?: \\((.*?)\\))?: (.+)$"));
+    static const QRegularExpression runde(QStringLiteral("^Runde (\\d+): (.+)$"));
+    static const QRegularExpression dtvVon(QStringLiteral("^DTV-ID von (.+?) fehlt (.*)$"));
+    if (const auto m = person.match(text); m.hasMatch()) {
+        z.ok = true;
+        z.gruppe = m.captured(1).trimmed();
+        z.betroffen = m.captured(2);
+        z.art = m.captured(3);
+        z.ziel = z.gruppe == QLatin1String("Wertungsrichter") ? EsvDialog::Korrektur::Wertungsrichter
+                                                               : EsvDialog::Korrektur::Offizielle;
+    } else if (const auto m2 = starter.match(text); m2.hasMatch()) {
+        z.ok = true;
+        z.gruppe = QStringLiteral("Startnummer");
+        z.betroffen = m2.captured(2).isEmpty() ? m2.captured(1)
+                                               : QStringLiteral("%1 (%2)").arg(m2.captured(1), m2.captured(2));
+        z.art = m2.captured(3);
+        // „DTV-ID von Vorname Nachname fehlt (…)“: Person zum Betroffenen.
+        if (const auto d = dtvVon.match(z.art); d.hasMatch()) {
+            z.betroffen += QStringLiteral(" – ") + d.captured(1);
+            z.art = QStringLiteral("DTV-ID fehlt ") + d.captured(2);
+        }
+        z.ziel = EsvDialog::Korrektur::Starter;
+    } else if (const auto m3 = runde.match(text); m3.hasMatch()) {
+        z.ok = true;
+        z.gruppe = QStringLiteral("Runde");
+        z.betroffen = QStringLiteral("Runde %1").arg(m3.captured(1));
+        z.art = m3.captured(2);
+    }
+    return z;
+}
+
+// Zuordnung von Einzelbefunden ohne Betroffenen zu einer Korrekturstelle.
+EsvDialog::Korrektur zielFuer(const QString &text)
+{
+    for (const char *w : {"Turniernummer", "Beginnzeit", "Endzeit", "Wettbewerbsart", "ESV-Kürzel"})
+        if (text.contains(QLatin1String(w)))
+            return EsvDialog::Korrektur::Turnier;
+    if (text.startsWith(QLatin1String("Turnierleiter fehlt")) || text.startsWith(QLatin1String("Beisitzer fehlt")))
+        return EsvDialog::Korrektur::Turnier;
+    if (text.startsWith(QLatin1String("Keine Wertungsrichter")) || text.startsWith(QLatin1String("Wertungsrichter")))
+        return EsvDialog::Korrektur::Wertungsrichter;
+    return EsvDialog::Korrektur::Keine;
+}
+
+// „Wertungsrichter“ → „5 Wertungsrichtern“ (Dativ Plural für die Kopfzeile).
+QString mehrzahl(const QString &gruppe, int n)
+{
+    if (gruppe == QLatin1String("Startnummer"))
+        return QStringLiteral("%1 %2").arg(n).arg(n == 1 ? QStringLiteral("Paar") : QStringLiteral("Paaren"));
+    if (gruppe == QLatin1String("Runde"))
+        return QStringLiteral("%1 %2").arg(n).arg(n == 1 ? QStringLiteral("Runde") : QStringLiteral("Runden"));
+    if (n == 1)
+        return QStringLiteral("1 ") + gruppe;
+    if (gruppe == QLatin1String("Chairman"))
+        return QStringLiteral("%1 Chairmen").arg(n);
+    return QStringLiteral("%1 %2%3").arg(n).arg(gruppe, gruppe.endsWith(u'n') ? QString() : QStringLiteral("n"));
+}
+
+QString ohnePunkt(QString s)
+{
+    s = s.trimmed();
+    if (s.endsWith(u'.'))
+        s.chop(1);
+    return s;
+}
+} // namespace
+
+void EsvDialog::gruppiere()
+{
+    m_gruppen.clear();
+    // Fehler zuerst, innerhalb einer Schwere in der Reihenfolge des ersten Auftretens.
+    for (esv::Schwere s : {esv::Schwere::Fehler, esv::Schwere::Hinweis}) {
+        QList<Gruppe> gruppen;
+        QStringList schluessel;
+        for (const esv::Befund &b : m_befunde) {
+            if (b.schwere != s)
+                continue;
+            const Zerlegung z = zerlege(b.text);
+            const QString k = z.ok ? z.gruppe + QChar(0x1f) + z.art : QString();
+            const int i = z.ok ? schluessel.indexOf(k) : -1;
+            if (i >= 0) {
+                gruppen[i].eintraege << z.betroffen;
+                continue;
+            }
+            Gruppe g;
+            g.schwere = s;
+            g.titel = b.text;
+            g.erlaeuterung = z.ok ? z.art : QString();
+            g.ziel = z.ok ? z.ziel : zielFuer(b.text);
+            if (z.ok)
+                g.eintraege << z.betroffen;
+            gruppen << g; // Kopfzeile wird unten gesetzt, wenn es mehrere Betroffene sind
+            schluessel << k;
+        }
+        for (int i = 0; i < gruppen.size(); ++i) {
+            Gruppe &g = gruppen[i];
+            if (g.eintraege.size() <= 1) {
+                g.eintraege.clear(); // Einzelbefund: voller Text, nichts aufzuklappen
+                continue;
+            }
+            const QString gruppe = schluessel[i].section(QChar(0x1f), 0, 0);
+            const int n = static_cast<int>(g.eintraege.size());
+            if (g.erlaeuterung.startsWith(QLatin1String("DTV-ID fehlt")))
+                g.titel = gruppe == QLatin1String("Startnummer")
+                              ? tr("%1 Personen in Paaren fehlt die DTV-ID").arg(n)
+                              : tr("%1 fehlt die DTV-ID").arg(mehrzahl(gruppe, n));
+            else
+                g.titel = tr("%1 – bei %2").arg(ohnePunkt(g.erlaeuterung), mehrzahl(gruppe, n));
+        }
+        m_gruppen << gruppen;
+    }
+}
+
+void EsvDialog::zeigeGruppen()
+{
+    m_liste->clear();
+    const QColor rot = farbe(Farbrolle::Fehler);
+    const QColor grau = farbe(Farbrolle::Gedaempft);
+    for (int gi = 0; gi < m_gruppen.size(); ++gi) {
+        const Gruppe &g = m_gruppen[gi];
+        const bool fehler = g.schwere == esv::Schwere::Fehler;
+        const bool klappbar = !g.eintraege.isEmpty();
+        QString text = fehler ? tr("Fehler: %1").arg(g.titel) : g.titel;
+        if (klappbar)
+            text = QStringLiteral("▸ ") + text;
+        auto *kopf = new QListWidgetItem(text, m_liste);
+        kopf->setData(Qt::UserRole, gi);
+        kopf->setData(Qt::UserRole + 1, klappbar);
+        kopf->setForeground(fehler ? rot : grau);
+        if (fehler) {
+            QFont f = kopf->font();
+            f.setBold(true);
+            kopf->setFont(f);
+        }
+        if (klappbar) {
+            kopf->setToolTip(tr("%1\nKlicken zeigt die Namen.").arg(g.erlaeuterung));
+            for (const QString &e : g.eintraege) {
+                auto *i = new QListWidgetItem(QStringLiteral("      ") + e, m_liste);
+                i->setData(Qt::UserRole, -1);
+                i->setFlags(Qt::ItemIsEnabled);
+                i->setHidden(true);
+            }
+        }
+    }
+    if (m_gruppen.isEmpty())
+        new QListWidgetItem(tr("Keine Befunde."), m_liste);
+
+    // Korrekturknöpfe für die Ziele, die in Fehlern vorkommen.
+    QSet<int> ziele;
+    for (const Gruppe &g : m_gruppen)
+        if (g.schwere == esv::Schwere::Fehler && g.ziel != Korrektur::Keine)
+            ziele.insert(static_cast<int>(g.ziel));
+    QStringList orte;
+    const QStringList ortNamen{tr("„Wertungsrichter“"), tr("„Offizielle“"), tr("„Starter“"), tr("„Turnierdaten“ des Turniers")};
+    for (int i = 0; i < m_korrekturKnoepfe.size(); ++i) {
+        const bool noetig = ziele.contains(i + 1);
+        m_korrekturKnoepfe[i]->setVisible(noetig && m_korrekturMoeglich);
+        if (noetig)
+            orte << ortNamen[i];
+    }
+    m_korrekturHinweis->setVisible(!m_korrekturMoeglich && !orte.isEmpty());
+    m_korrekturHinweis->setText(tr("Korrigieren im Hauptfenster unter %1; danach diesen Dialog erneut öffnen.")
+                                    .arg(orte.join(tr(", "))));
+}
+
+void EsvDialog::klappe(QListWidgetItem *kopf)
+{
+    if (!kopf || !kopf->data(Qt::UserRole + 1).toBool())
+        return;
+    const int zeile = m_liste->row(kopf);
+    const int gi = kopf->data(Qt::UserRole).toInt();
+    if (gi < 0 || gi >= m_gruppen.size())
+        return;
+    const int n = static_cast<int>(m_gruppen[gi].eintraege.size());
+    const bool auf = zeile + 1 < m_liste->count() && m_liste->item(zeile + 1)->isHidden();
+    for (int i = 1; i <= n && zeile + i < m_liste->count(); ++i)
+        m_liste->item(zeile + i)->setHidden(!auf);
+    QString t = kopf->text();
+    t.replace(0, 1, auf ? QStringLiteral("▾") : QStringLiteral("▸"));
+    kopf->setText(t);
+}
+
+void EsvDialog::setzeKorrekturMoeglich(bool an)
+{
+    m_korrekturMoeglich = an;
+    zeigeGruppen();
+}
+
+void EsvDialog::korrigiere(Korrektur ziel)
+{
+    m_korrektur = ziel;
+    emit korrekturGewuenscht(ziel);
+    reject(); // modal: erst schließen, dann öffnet der Aufrufer die Seite
+}
+
+QString EsvDialog::dateiname() const
+{
+    if (m_turnier < 0 || m_turnier >= static_cast<int>(m_v.turniere.size()))
+        return {};
+    esv::Optionen o;
+    o.version = version();
+    const esv::Ergebnisdatei d = m_art == Art::Ergebnis ? esv::erzeugeErgebnis(m_v, m_turnier, o)
+                                                        : esv::erzeugeAusfallmeldung(m_v, m_turnier, o);
+    // ESV-Turnier-ID, ersatzweise die interne Turnier-ID.
+    const int id = d.turnierId.value_or(m_v.turniere[static_cast<size_t>(m_turnier)].id);
+    return (m_art == Art::Ergebnis ? QStringLiteral("ergebnis-%1.json") : QStringLiteral("ausfall-%1.json")).arg(id);
+}
+
+bool EsvDialog::speichere(const QString &pfad)
+{
+    if (!m_speichern->isEnabled())
+        return false;
+    esv::Optionen o;
+    o.version = version();
+    const esv::Ergebnisdatei d = m_art == Art::Ergebnis ? esv::erzeugeErgebnis(m_v, m_turnier, o)
+                                                        : esv::erzeugeAusfallmeldung(m_v, m_turnier, o);
+    QString ziel = pfad;
+    if (ziel.isEmpty()) {
+        QSettings s;
+        QString ordner = s.value(schluessel(kEsv, "ordner")).toString();
+        if (ordner.isEmpty())
+            ordner = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+        const QString vorschlag = QDir(ordner).filePath(dateiname());
+        ziel = exportErsatz().dateiwahl ? exportErsatz().dateiwahl(vorschlag)
+                                        : QFileDialog::getSaveFileName(this, windowTitle(), vorschlag,
+                                                                       tr("JSON-Datei (*.json)"));
+        if (ziel.isEmpty())
+            return false;
+        s.setValue(schluessel(kEsv, "ordner"), QFileInfo(ziel).absolutePath());
+    }
+    // Die Bytes unverändert schreiben; die Prüfsumme gilt genau für sie.
+    QSaveFile f(ziel);
+    if (!f.open(QIODevice::WriteOnly) || f.write(d.daten) != d.daten.size() || !f.commit()) {
+        m_status->setText(fehlerSpan(esc(tr("Speichern fehlgeschlagen: %1").arg(f.errorString()))));
+        return false;
+    }
+    m_gespeichert = ziel;
+    m_pruefsumme = d.pruefsumme;
+    m_status->setText(tr("Gespeichert: %1 (%2 Bytes). Nicht gesendet.")
+                          .arg(esc(QDir::toNativeSeparators(ziel)))
+                          .arg(d.daten.size()));
+    const bool summe = version() == esv::Version::V1_6_2 && d.endergebnis && !d.pruefsumme.isEmpty();
+    m_summe->setText(summe ? d.pruefsumme : QString());
+    if (QWidget *z = findChild<QWidget *>(QStringLiteral("pruefsummeZeile")))
+        z->setVisible(summe);
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+
+void zeigeHtmlExport(const Veranstaltung &v, int turnierIndex, QWidget *eltern)
+{
+    HtmlExportDialog d(v, turnierIndex, eltern);
+    fuehreAus(d);
+}
+
+bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art, QWidget *eltern,
+                   std::function<void(EsvDialog::Korrektur)> korrigieren)
+{
+    if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size())) {
+        QMessageBox::information(eltern, QObject::tr("ESV-Datei"),
+                                 QObject::tr("Bitte zuerst links ein Turnier auswählen."));
+        return false;
+    }
+    EsvDialog d(v, turnierIndex, art, eltern);
+    d.setzeKorrekturMoeglich(static_cast<bool>(korrigieren));
+    fuehreAus(d);
+    const bool gespeichert = !d.gespeichert().isEmpty();
+    if (korrigieren && d.korrektur() != EsvDialog::Korrektur::Keine)
+        korrigieren(d.korrektur());
+    return gespeichert;
+}
+
+} // namespace tz

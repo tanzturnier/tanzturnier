@@ -1,0 +1,156 @@
+// Seite „Runden“ eines Turniers: Rundenplan, Auswahl der Runde, Kreuzeingabe
+// für Vor- und Zwischenrunden mit Auswertung und Gruppenauslosung. Endrunden
+// zeigt die eingebettete EndrundeSeite (Platzeingabe und Ergebnis).
+#pragma once
+
+#include "kern/rundenablauf.h"
+#include "kern/vorrunde.h"
+#include "seiten.h"
+
+#include <QTableWidget>
+
+#include <functional>
+#include <vector>
+
+class QComboBox;
+class QGroupBox;
+class QLabel;
+class QPushButton;
+class QSpinBox;
+class QStackedWidget;
+class QTabWidget;
+class QToolButton;
+
+namespace tz {
+
+// Kreuzauswertung, werteKreuzrunde, letzteKreuzrunde, qualifizierte: kern/rundenablauf.h
+
+QString rundenName(Rundenart art);
+bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
+                              const Regelwerk &regeln, QString &fehler);
+
+// Kreuzeingabe eines Tanzes: Zeilen = Paare, Spalten = Wertungsrichter.
+// Leertaste oder X setzt bzw. löscht das Kreuz und springt zum nächsten Paar,
+// Eingabetaste springt ohne Änderung weiter, Entf/Rück löscht.
+class KreuzTabelle : public QTableWidget {
+    Q_OBJECT
+public:
+    explicit KreuzTabelle(QWidget *eltern = nullptr);
+    void setzeKreuz(int zeile, int spalte, bool an);
+    bool kreuz(int zeile, int spalte) const;
+
+signals:
+    void kreuzGeaendert(int starter, int wertungsrichter, bool an);
+    void ende(); // letzte Zelle verlassen
+
+protected:
+    void keyPressEvent(QKeyEvent *e) override;
+
+private:
+    void schalte(int zeile, int spalte, bool an);
+    void weiter();
+};
+
+class RundenSeite : public Seite {
+public:
+    explicit RundenSeite(Kontext &k, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+
+    // Zeigt Runde `index` aus Turnier::runden.
+    void waehleRunde(int index);
+    int aktuelleRunde() const { return m_runde; }
+
+    // Erste Runde aus den startenden Paaren der Startliste (alle Runden werden ersetzt).
+    bool legeErsteRundeAn(QString *fehler = nullptr);
+    // Nächste Runde aus der gezeigten Kreuzrunde: die ersten `anzahl` Paare der
+    // Reihenfolge (muss ein möglicher Schnitt sein). Folgende Runden werden ersetzt.
+    bool legeNaechsteRundeAn(int anzahl, Rundenart art, QString *fehler = nullptr);
+
+    // Auslosung der gezeigten Kreuzrunde (Runde::auslosung). Nichts wird
+    // stillschweigend ersetzt: liegt schon eine vor, fragt `rueckfrage` nach
+    // (Vorgabe „Abbrechen“). Rückgabe: true, wenn die Auslosung geändert wurde.
+    bool lose();                // mit Gruppenzahl/Startwert der Eingabefelder
+    bool passeAuslosungAn();    // nur wenn sie nicht mehr zum Starterfeld passt
+    // Externe Auslosung: je Tanz ein Text (eine Zeile je Gruppe/Position);
+    // alleGleich = nur der erste Text gilt für alle Tänze. Fehler in `fehler`.
+    bool uebernehmeExtern(const QStringList &textJeTanz, bool alleGleich, QString *fehler = nullptr);
+    // Rückfrage ersetzen (Selbsttest); Standard ist ein Meldungsfenster.
+    void setzeRueckfrage(std::function<bool(const QString &, const QString &)> frage) { m_frage = std::move(frage); }
+    QLabel *auslosungInfo() const { return m_losInfo; }
+    QPushButton *losKnopf() const { return m_losen; }
+    QPushButton *anpassenKnopf() const { return m_anpassen; }
+    // Dialog „Externe Auslosung übernehmen“ für die gezeigte Runde.
+    void externKnopf();
+
+    // Für den Selbsttest.
+    EndrundeSeite *endrundeSeite() const { return m_endrunde; }
+    QStackedWidget *inhalt() const { return m_inhalt; }
+    QWidget *kreuzAnsicht() const { return m_kreuzAnsicht; }
+    QTabWidget *kreuzTaenze() const { return m_tabs; }
+    KreuzTabelle *kreuzTabelle(int tanz) const;
+    QTableWidget *auswertung() const { return m_auswertung; }
+    QTableWidget *auslosung() const { return m_gruppen; }
+    QSpinBox *gruppenzahl() const { return m_gruppenzahl; }
+    QSpinBox *startwert() const { return m_startwert; }
+    QToolButton *erweitertKnopf() const { return m_erweitertKnopf; }
+    QPushButton *neuBeginnenKnopf() const { return m_erste; }
+    // Text der Rückfrage vor dem Ersetzen der Runden ab Index `ab` (Selbsttest);
+    // leer, wenn es nichts zu ersetzen gibt.
+    QString ersetzenText(int ab, bool ersteRunde) const;
+    void ersteRundeKnopf();
+    // Rückfrage vor dem Ersetzen der Runden ab Index `ab`, mit Zahl der Wertungen;
+    // legt vorher eine Sicherung an, wenn möglich (scheitert sie: Abbruch).
+    // Ersetzt selbst nichts.
+    bool bestaetigeErsetzen(const QString &titel, int ab, bool ersteRunde);
+    QComboBox *schnitt() const { return m_schnitt; }
+    QPushButton *naechsteRundeKnopf() const { return m_naechste; }
+    QLabel *abweichung() const { return m_abweichung; }
+    QLabel *entscheidung() const { return m_entscheidung; }
+    void leereKreuzTanz(int tanz);
+
+private:
+    Runde *runde() const;
+    void fuelleAuswahl();
+    void zeigePlan();
+    void baueKreuzTabellen();
+    void markiere(int tanz);
+    void aktualisiereAuswertung();
+    void aktualisiereAuslosung();
+    void kreuzGeaendert(int tanz, int starter, int wr, bool an);
+    void naechsteRundeKnopf_();
+
+    int m_runde = -1;
+    bool m_fuellt = false;
+    bool m_schnittVomNutzer = false;
+
+    QLabel *m_kopf;
+    QComboBox *m_auswahl;
+    QLabel *m_plan;
+    QPushButton *m_erste;
+    QStackedWidget *m_inhalt;
+    QLabel *m_leer;
+    EndrundeSeite *m_endrunde;
+
+    QWidget *m_kreuzAnsicht;
+    QLabel *m_rundenInfo;
+    QSpinBox *m_vorgabe;
+    QTabWidget *m_tabs;
+    QLabel *m_abweichung;
+    QLabel *m_bedienung = nullptr; // Bedienhinweis der Kreuzerfassung (Starterbezeichnung)
+    QTableWidget *m_auswertung;
+    QLabel *m_entscheidung;
+    QComboBox *m_schnitt;
+    QComboBox *m_naechsteArt;
+    QPushButton *m_naechste;
+    QSpinBox *m_gruppenzahl;
+    QSpinBox *m_startwert;
+    QToolButton *m_erweitertKnopf;
+    QTableWidget *m_gruppen;
+    QLabel *m_losInfo;
+    QPushButton *m_losen;
+    QPushButton *m_anpassen;
+    QPushButton *m_extern;
+    std::function<bool(const QString &, const QString &)> m_frage;
+};
+
+} // namespace tz

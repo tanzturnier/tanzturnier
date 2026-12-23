@@ -1,0 +1,407 @@
+#include "kern/checkin.h"
+
+#include "kern/stammdaten.h"
+
+#include <algorithm>
+#include <cctype>
+#include <set>
+
+namespace tz {
+
+namespace {
+
+std::string tagVon(const Turnier &t) { return t.datum.substr(0, std::min<std::size_t>(10, t.datum.size())); }
+
+// Kleinbuchstaben für ASCII und die deutschen Umlaute (UTF-8).
+std::string klein(std::string s)
+{
+    for (char &c : s)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    static const std::pair<const char *, const char *> umlaute[] = {{"Ä", "ä"}, {"Ö", "ö"}, {"Ü", "ü"}};
+    for (const auto &[gross, kl] : umlaute)
+        for (std::size_t p = s.find(gross); p != std::string::npos; p = s.find(gross, p))
+            s.replace(p, 2, kl);
+    return s;
+}
+
+bool nurZiffern(const std::string &s)
+{
+    return !s.empty() && std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isdigit(c); });
+}
+
+std::string ohneLeer(const std::string &s)
+{
+    std::string r;
+    for (char c : s)
+        if (c != '*' && !std::isspace(static_cast<unsigned char>(c)))
+            r += c;
+    return r;
+}
+
+// Turnier-Indizes und Wertungsrichter des Tages: Wertungsgericht des Turniers
+// und abweichende Besetzungen von Runden und Stichrunden.
+std::vector<int> wrDesTurniers(const Turnier &t)
+{
+    std::set<int> ids(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end());
+    for (const Runde &r : t.runden)
+        ids.insert(r.wertungsrichterIds.begin(), r.wertungsrichterIds.end());
+    for (const Stichrunde &r : t.stichrunden)
+        ids.insert(r.wertungsrichterIds.begin(), r.wertungsrichterIds.end());
+    return {ids.begin(), ids.end()};
+}
+
+const WrCheckin *wrEintrag(const Veranstaltung &v, int id, const std::string &tag)
+{
+    for (const WrCheckin &w : v.wrCheckin)
+        if (w.wertungsrichterId == id && w.tag == tag)
+            return &w;
+    return nullptr;
+}
+
+bool idPasst(const Starter &s, const std::string &e)
+{
+    for (const std::string *id : {&s.partner.dtvId, &s.partner.wdsfId, &s.partnerin.dtvId, &s.partnerin.wdsfId, &s.paarId})
+        if (!id->empty() && klein(*id) == klein(e))
+            return true;
+    return false;
+}
+
+} // namespace
+
+std::vector<std::string> turniertage(const Veranstaltung &v)
+{
+    std::set<std::string> tage;
+    for (const Turnier &t : v.turniere)
+        if (!t.datum.empty())
+            tage.insert(tagVon(t));
+    return {tage.begin(), tage.end()};
+}
+
+std::vector<int> turniereImBereich(const Veranstaltung &v, const Checkinbereich &b)
+{
+    std::vector<int> r;
+    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
+        const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+        if (b.turnier >= 0 ? i == b.turnier : (b.tag.empty() || tagVon(t) == b.tag))
+            r.push_back(i);
+    }
+    return r;
+}
+
+std::string checkincodeStarter(int starterId) { return "TZ-S-" + std::to_string(starterId); }
+std::string checkincodeWertungsrichter(int wertungsrichterId) { return "TZ-W-" + std::to_string(wertungsrichterId); }
+
+Checkincode leseCheckincode(const std::string &eingabe)
+{
+    // „ß“ (UTF-8) wie ein Trenner behandeln, dann nur noch ASCII prüfen.
+    std::string e;
+    for (std::size_t i = 0; i < eingabe.size(); ++i) {
+        if (eingabe.compare(i, 2, "\xC3\x9F") == 0) {
+            e += '-';
+            ++i;
+        } else {
+            e += static_cast<char>(std::toupper(static_cast<unsigned char>(eingabe[i])));
+        }
+    }
+    while (!e.empty() && std::isspace(static_cast<unsigned char>(e.back())))
+        e.pop_back();
+    std::size_t p = 0;
+    while (p < e.size() && std::isspace(static_cast<unsigned char>(e[p])))
+        ++p;
+    auto trenner = [&] {
+        const std::size_t vorher = p;
+        while (p < e.size() && !std::isalnum(static_cast<unsigned char>(e[p])) && !(static_cast<unsigned char>(e[p]) & 0x80))
+            ++p;
+        return p > vorher;
+    };
+    if (p + 2 > e.size() || e[p] != 'T' || (e[p + 1] != 'Z' && e[p + 1] != 'Y'))
+        return {};
+    p += 2;
+    if (!trenner() || p >= e.size() || (e[p] != 'S' && e[p] != 'W'))
+        return {};
+    const char art = e[p++];
+    if (!trenner())
+        return {};
+    const std::string ziffern = e.substr(p);
+    if (!nurZiffern(ziffern) || ziffern.size() > 9)
+        return {};
+    const int id = std::stoi(ziffern);
+    if (id <= 0)
+        return {};
+    return {art, id};
+}
+
+std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checkinbereich &b, const std::string &eingabe)
+{
+    std::vector<Checkintreffer> treffer;
+    if (const Checkincode c = leseCheckincode(eingabe); c.art) {
+        // Gedruckter Code: genau dieser Treffer, unabhängig vom Bereich.
+        Checkintreffer tr;
+        tr.perCode = true;
+        if (c.art == 'W') {
+            const auto wr = std::find_if(v.wertungsrichter.begin(), v.wertungsrichter.end(),
+                                         [&](const Wertungsrichter &w) { return w.id == c.id; });
+            if (wr == v.wertungsrichter.end())
+                return treffer;
+            tr.wertungsrichterId = c.id;
+            const std::string tag = checkintag(v, b);
+            bool eingesetzt = false;
+            for (const WrCheckinzeile &z : wertungsrichterZumCheckin(v, tag))
+                eingesetzt = eingesetzt || z.wertungsrichterId == c.id;
+            if (tag.empty())
+                tr.hinweis = "Für den Check-in der Wertungsrichter bitte einen Tag oder ein Turnier wählen.";
+            else if (!eingesetzt)
+                tr.hinweis = "Der Wertungsrichter ist an diesem Tag nicht eingesetzt.";
+        } else {
+            if (!findeStarter(v, c.id))
+                return treffer;
+            tr.starterId = c.id;
+            for (const Checkinzeile &z : meldungenZumCheckin(v, b, c.id))
+                tr.startnummern.push_back(z.startnummer);
+            std::sort(tr.startnummern.begin(), tr.startnummern.end());
+            tr.startnummern.erase(std::unique(tr.startnummern.begin(), tr.startnummern.end()), tr.startnummern.end());
+            if (tr.startnummern.empty())
+                tr.hinweis = "Das Paar hat im gewählten Arbeitsbereich keine Meldung.";
+        }
+        treffer.push_back(tr);
+        return treffer;
+    }
+    const std::string e = ohneLeer(eingabe);
+    if (e.empty())
+        return treffer;
+    const std::string ek = klein(e);
+    const auto turniere = turniereImBereich(v, b);
+    for (const Starter &s : v.starter) {
+        Checkintreffer tr;
+        tr.starterId = s.id;
+        bool nummerPasst = false;
+        for (int i : turniere) {
+            const Meldung *m = meldungVon(v.turniere[static_cast<std::size_t>(i)], s.id);
+            if (!m || m->status == Meldestatus::Abgemeldet)
+                continue;
+            tr.startnummern.push_back(m->startnummer);
+            nummerPasst = nummerPasst || (nurZiffern(e) && std::to_string(m->startnummer) == e);
+        }
+        if (tr.startnummern.empty())
+            continue;
+        bool passt = nummerPasst || idPasst(s, e);
+        if (!passt && !nurZiffern(e))
+            for (const std::string *name : {&s.partner.nachname, &s.partnerin.nachname, &s.teamname})
+                passt = passt || (!name->empty() && klein(*name).find(ek) != std::string::npos);
+        if (!passt)
+            continue;
+        std::sort(tr.startnummern.begin(), tr.startnummern.end());
+        tr.startnummern.erase(std::unique(tr.startnummern.begin(), tr.startnummern.end()), tr.startnummern.end());
+        treffer.push_back(tr);
+    }
+    std::sort(treffer.begin(), treffer.end(),
+              [](const Checkintreffer &a, const Checkintreffer &c) { return a.startnummern.front() < c.startnummern.front(); });
+    return treffer;
+}
+
+std::vector<Checkinzeile> meldungenZumCheckin(const Veranstaltung &v, const Checkinbereich &b, int starterId)
+{
+    std::vector<Checkinzeile> r;
+    for (int i : turniereImBereich(v, b)) {
+        const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+        const Meldung *m = meldungVon(t, starterId);
+        if (!m || m->status == Meldestatus::Abgemeldet)
+            continue;
+        r.push_back({i, m->startnummer, m->anwesenheit, m->status, !t.runden.empty(),
+                     m->anwesenheit == Anwesenheit::Anwesend ? m->eingechecktUm : std::string()});
+    }
+    return r;
+}
+
+std::string checkeEin(Veranstaltung &v, int turnier, int starterId, Anwesenheit a, const std::string &jetzt)
+{
+    if (turnier < 0 || turnier >= static_cast<int>(v.turniere.size()))
+        return "Turnier nicht gefunden.";
+    Meldung *m = meldungVon(v.turniere[static_cast<std::size_t>(turnier)], starterId);
+    if (!m || m->status == Meldestatus::Abgemeldet)
+        return "Das Paar ist zu diesem Turnier nicht gemeldet.";
+    if (a == Anwesenheit::Anwesend && m->anwesenheit == Anwesenheit::FehltEntschuldigt && !v.checkin.entschuldigteEinchecken)
+        return "Das Paar ist als entschuldigt vermerkt; Einchecken ist in den Check-in-Einstellungen nicht erlaubt.";
+    if (a != Anwesenheit::Anwesend)
+        m->eingechecktUm.clear();
+    else if (m->anwesenheit != Anwesenheit::Anwesend)
+        m->eingechecktUm = jetzt;
+    m->anwesenheit = a;
+    return {};
+}
+
+std::string uhrzeitAus(const std::string &iso)
+{
+    const std::size_t t = iso.find('T');
+    if (t == std::string::npos || iso.size() < t + 6 || iso[t + 3] != ':')
+        return {};
+    return iso.substr(t + 1, 5);
+}
+
+std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinbereich &b, int starterId)
+{
+    std::vector<int> r;
+    for (int i : turniereImBereich(v, b)) {
+        const Meldung *m = meldungVon(v.turniere[static_cast<std::size_t>(i)], starterId);
+        if (!m || m->status == Meldestatus::Abgemeldet)
+            r.push_back(i);
+    }
+    return r;
+}
+
+int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler, const std::string &jetzt)
+{
+    auto fehlt = [&](const char *text) {
+        if (fehler)
+            *fehler = text;
+        return 0;
+    };
+    if (v.checkin.nachmeldung == Nachmeldemodus::NichtErlauben)
+        return fehlt("Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.");
+    if (turnier < 0 || turnier >= static_cast<int>(v.turniere.size()) || !findeStarter(v, starterId))
+        return fehlt("Turnier oder Starter nicht gefunden.");
+    Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
+    if (const Meldung *m = meldungVon(t, starterId); m && m->status != Meldestatus::Abgemeldet)
+        return fehlt("Das Paar ist zu diesem Turnier schon gemeldet.");
+    Meldung &m = melde(v, t, starterId);
+    m.status = Meldestatus::Nachgemeldet;
+    m.anwesenheit = v.checkin.nachmeldung == Nachmeldemodus::DirektEinchecken ? Anwesenheit::Anwesend : Anwesenheit::Offen;
+    m.eingechecktUm = m.anwesenheit == Anwesenheit::Anwesend ? jetzt : std::string();
+    return m.startnummer;
+}
+
+// --- Wertungsrichter ---------------------------------------------------------
+
+std::string checkintag(const Veranstaltung &v, const Checkinbereich &b)
+{
+    if (b.turnier >= 0 && b.turnier < static_cast<int>(v.turniere.size()))
+        return tagVon(v.turniere[static_cast<std::size_t>(b.turnier)]);
+    if (!b.tag.empty())
+        return b.tag;
+    const auto tage = turniertage(v);
+    return tage.size() == 1 ? tage.front() : std::string();
+}
+
+std::vector<WrCheckinzeile> wertungsrichterZumCheckin(const Veranstaltung &v, const std::string &tag)
+{
+    std::vector<WrCheckinzeile> r;
+    if (tag.empty())
+        return r;
+    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
+        const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+        if (tagVon(t) != tag)
+            continue;
+        for (int id : wrDesTurniers(t)) {
+            if (!findeWertungsrichter(v, id))
+                continue;
+            auto z = std::find_if(r.begin(), r.end(), [id](const WrCheckinzeile &x) { return x.wertungsrichterId == id; });
+            if (z == r.end()) {
+                WrCheckinzeile neu;
+                neu.wertungsrichterId = id;
+                neu.zustand = wrAnwesenheit(v, id, tag, &neu.seit);
+                r.push_back(neu);
+                z = r.end() - 1;
+            }
+            z->turniere.push_back(i);
+        }
+    }
+    auto kennung = [&](int id) {
+        const Wertungsrichter *w = findeWertungsrichter(v, id);
+        return w ? w->kennung : std::string();
+    };
+    std::sort(r.begin(), r.end(), [&](const WrCheckinzeile &a, const WrCheckinzeile &c) {
+        const std::string ka = kennung(a.wertungsrichterId), kc = kennung(c.wertungsrichterId);
+        // „B“ vor „AA“: erst Länge, dann Buchstaben
+        if (ka.size() != kc.size())
+            return ka.size() < kc.size();
+        return ka != kc ? ka < kc : a.wertungsrichterId < c.wertungsrichterId;
+    });
+    return r;
+}
+
+WrAnwesenheit wrAnwesenheit(const Veranstaltung &v, int wertungsrichterId, const std::string &tag, std::string *seit)
+{
+    const WrCheckin *w = wrEintrag(v, wertungsrichterId, tag);
+    if (seit)
+        *seit = w && w->zustand == WrAnwesenheit::Anwesend ? w->seit : std::string();
+    return w ? w->zustand : WrAnwesenheit::Offen;
+}
+
+std::string checkeWrEin(Veranstaltung &v, int wertungsrichterId, const std::string &tag, WrAnwesenheit z,
+                        const std::string &jetzt)
+{
+    if (tag.empty())
+        return "Für den Check-in der Wertungsrichter bitte einen Tag oder ein Turnier wählen.";
+    if (!findeWertungsrichter(v, wertungsrichterId))
+        return "Wertungsrichter nicht gefunden.";
+    auto w = std::find_if(v.wrCheckin.begin(), v.wrCheckin.end(),
+                          [&](const WrCheckin &x) { return x.wertungsrichterId == wertungsrichterId && x.tag == tag; });
+    if (w == v.wrCheckin.end()) {
+        v.wrCheckin.push_back({wertungsrichterId, tag, WrAnwesenheit::Offen, {}});
+        w = v.wrCheckin.end() - 1;
+    }
+    if (z != WrAnwesenheit::Anwesend)
+        w->seit.clear();
+    else if (w->zustand != WrAnwesenheit::Anwesend)
+        w->seit = jetzt;
+    w->zustand = z;
+    return {};
+}
+
+WrZusammenfassung wrZusammenfassung(const Veranstaltung &v, const std::string &tag)
+{
+    WrZusammenfassung s;
+    for (const WrCheckinzeile &z : wertungsrichterZumCheckin(v, tag)) {
+        ++s.gesamt;
+        s.anwesend += z.zustand == WrAnwesenheit::Anwesend;
+        s.abgemeldet += z.zustand == WrAnwesenheit::Abgemeldet;
+    }
+    return s;
+}
+
+std::vector<int> sucheWrZumCheckin(const Veranstaltung &v, const std::string &tag, const std::string &eingabe)
+{
+    const std::string e = klein(ohneLeer(eingabe));
+    std::vector<int> r;
+    std::vector<int> genau;   // Kennbuchstabe stimmt genau: geht dem Namensteil vor
+    for (const WrCheckinzeile &z : wertungsrichterZumCheckin(v, tag)) {
+        const Wertungsrichter *w = findeWertungsrichter(v, z.wertungsrichterId);
+        if (!e.empty()) {
+            if (!w)
+                continue;
+            if (klein(w->kennung) == e)
+                genau.push_back(z.wertungsrichterId);
+            // Name ohne Leerzeichen vergleichen, wie die Eingabe
+            const bool passt = klein(w->kennung) == e || klein(ohneLeer(w->name)).find(e) != std::string::npos;
+            if (!passt)
+                continue;
+        }
+        r.push_back(z.wertungsrichterId);
+    }
+    return genau.empty() ? r : genau;
+}
+
+std::string wrAnwesenheitsHinweis(const Veranstaltung &v, const Turnier &t, const std::vector<int> &wertungsrichterIds)
+{
+    const std::string tag = tagVon(t);
+    if (tag.empty())
+        return {};
+    bool genutzt = false;
+    for (const WrCheckin &w : v.wrCheckin)
+        genutzt = genutzt || (w.tag == tag && w.zustand == WrAnwesenheit::Anwesend);
+    if (!genutzt)
+        return {};
+    std::string fehlen;
+    int n = 0;
+    for (int id : wertungsrichterIds) {
+        if (wrAnwesenheit(v, id, tag) == WrAnwesenheit::Anwesend)
+            continue;
+        const Wertungsrichter *w = findeWertungsrichter(v, id);
+        fehlen += (n++ ? ", " : "") + (w ? w->kennung + " " + w->name : std::to_string(id));
+    }
+    if (!n)
+        return {};
+    return "Noch nicht als anwesend eingecheckt (Wertungsrichter): " + fehlen + ".";
+}
+
+} // namespace tz

@@ -1,0 +1,355 @@
+// Arbeitsseiten des Turnierbüros: Veranstaltung, Turnier, Startliste,
+// Endrunde (Wertungseingabe) und Ergebnis. Die zentralen Listen
+// (Wertungsrichter, Offizielle, Starter) stehen in stammseiten.h. Alle Seiten bearbeiten die
+// Veranstaltung des Hauptfensters direkt und melden jede Änderung über
+// `Kontext::geaendert`; Turnier anlegen/löschen meldet `Kontext::struktur`.
+#pragma once
+
+#include "druck/druck.h"
+#include "kern/modell.h"
+#include "kern/stammdaten.h"
+#include "kern/regelwerk.h"
+#include "kern/regelfassung.h"
+
+#include <QColor>
+#include <QIcon>
+#include <QTableWidget>
+#include <QWidget>
+
+#include <functional>
+#include <vector>
+
+class QComboBox;
+class QDateEdit;
+class QTimeEdit;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QPushButton;
+class QSplitter;
+class QStackedWidget;
+class QTabWidget;
+
+namespace tz {
+
+class Webserver;
+
+struct Kontext {
+    Webserver *server = nullptr;
+    std::function<void(int turnier)> checkin; // Check-in öffnen (-1: alle Tage)
+    Veranstaltung *v = nullptr;
+    const Regelwerk *regelwerk = nullptr;
+    std::function<void()> geaendert;          // Inhalt bearbeitet
+    std::function<void()> regelwerkGewechselt; // TSO-Fassung der Veranstaltung umgestellt
+    std::function<void(int turnier)> struktur; // Turniere angelegt/gelöscht
+    // Drucken führt immer in die Vorschau; gedruckt bzw. als PDF gespeichert
+    // wird erst dort.
+    std::function<void(Liste, int turnier)> drucken;
+    // Dialog „Listen drucken“ mit vorgewähltem Turnier (-1: keins) und Runde (-1: keine).
+    std::function<void(int turnier, int runde)> druckDialog;
+    // Fertige Dokumente in die Vorschau (Urkunden, Startnummern, Unterlagen einer Runde).
+    std::function<void(const QList<Dokument> &)> vorschau;
+    // Turnierliste umgestellt (neu, dupliziert, sortiert, gelöscht), die
+    // aktuelle Seite bleibt stehen; nur die Navigation wird neu aufgebaut.
+    std::function<void()> turnierliste;
+    std::function<void(int turnier)> zeigeTurnier; // zur Turnierseite springen
+    // Dialog „Ergebnisse als Webseiten exportieren“ (turnier >= 0: nur dieses Turnier).
+    std::function<void(int turnier)> htmlExport;
+    // Runde entschieden, Endrundenergebnis festgestellt oder Turnier abgeschlossen
+    // (Turnier-ID); löst ggf. den automatischen Webseiten-Export aus.
+    std::function<void(int turnierId)> rundeAbgeschlossen;
+    // Dialog „ESV-Ergebnisdatei/-Ausfallmeldung speichern“ (nur Datei, kein Versand).
+    std::function<void(int turnier, bool ausfall)> esvDatei;
+    // Turnierseite im Hauptfenster mit dem Reiter „Wertungsrichter“ (Zuteilung zum Turnier).
+    std::function<void(int turnier)> wertungsrichterZuteilen;
+    // R13: Sicherung vor dem Ersetzen von Runden. kannSichern: Sicherung
+    // eingeschaltet und Veranstaltung gespeichert. sichereVorErsetzen legt die
+    // Sicherung des aktuellen Stands an; false mit Grund in `fehler`.
+    std::function<bool()> kannSichern;
+    // Netzbetrieb (2026-12-21): Rechnername, wenn ein anderer Rechner das
+    // Turnier (ID) gerade bearbeitet – dann darf es nicht gelöscht werden.
+    std::function<QString(int turnierId)> turnierBearbeitetVon;
+    // Netzbetrieb (2026-12-21): Turnierliste für Löschen/Anlegen halten
+    // (leer = gehalten, danach loslassen; sonst Grund mit Rechnername).
+    std::function<QString()> turnierlisteHalten;
+    std::function<void()> turnierlisteLoslassen;
+    // Netzbetrieb (2026-12-21): Grund, wenn Starterdaten (zentrale Liste,
+    // einheitliche Startnummern) hier nicht geändert werden dürfen – am
+    // Arbeitsplatz gehören sie dem Hauptrechner. Leer = erlaubt.
+    std::function<QString()> starterGesperrt;
+    std::function<bool(QString *fehler)> sichereVorErsetzen;
+};
+
+// Neues Turnier mit Vorbelegung aus dem Regelwerk (noch nicht eingefügt).
+Turnier vorlageTurnier(const Veranstaltung &v, const Regelwerk *regelwerk);
+
+// Letzte Endrunde des Turniers oder nullptr.
+Runde *endrunde(Turnier &t);
+const Runde *endrunde(const Turnier &t);
+// Anzeigename: Titel oder aus Startgruppe/Klasse/Art gebildet.
+QString anzeigeTitel(const Turnier &t, int index);
+QString paarName(const Starter &s);
+// Wertungsrichter der Runde in Spaltenreihenfolge (nullptr = unbekannte ID).
+std::vector<const Wertungsrichter *> richterDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r);
+QString kennungText(const std::vector<const Wertungsrichter *> &richter, int spalte);
+QString richterName(const std::vector<const Wertungsrichter *> &richter, int spalte);
+QString personText(const Person &p);
+// "Anna Maria Schmidt" → Vorname "Anna Maria", Nachname "Schmidt".
+Person personAus(const QString &text);
+QPushButton *knopf(const QString &text, QWidget *eltern = nullptr);
+// Platz als Text: "3." bzw. "2.–3." bei geteilten Plätzen.
+QString platzText(double platz, int anzahlGleich);
+// Sonderstart (F I 6.6, C 16.3.4): Name („gewöhnliche Meldung“, „mittanzender
+// Sieger“, „Aufsteiger“) und Zusatz für Paarnamen („ (Aufsteiger)“, sonst leer).
+QString sonderstartName(Sonderstart s);
+QString sonderstartZusatz(Sonderstart s);
+// TSO D 2.2: Turnierleiter/Beisitzer nach Turnierbeginn nur mit Begründung
+// wechseln. Fragt (über `abfrage` oder einen Eingabedialog) nach der
+// Begründung und schreibt den Vermerk für den Turnierbericht. false =
+// abgebrochen oder ohne Begründung; dann bleibt alles wie es war.
+bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier &t, const Rollen &neu,
+                               const std::string &jetzt,
+                               const std::function<QString(const QString &, const QString &)> &abfrage);
+QString zahlText(double wert);
+// Strg-Taste für Kürzeltexte: „Strg+“ (Windows/Linux) bzw. „⌘“ (macOS),
+// wie Qt sie für Qt::CTRL anzeigt.
+QString strgPlus();
+// Zustand eines Turniers als Zeichen (○ ● ✓ ⊘), Farbe (nur zusätzlich) und Symbol.
+QString zustandsZeichen(Turnierzustand z);
+QColor zustandsFarbe(Turnierzustand z);
+QIcon zustandsSymbol(Turnierzustand z);
+
+// R13/B7: Rückfrage vor dem Ersetzen der Runden ab Index `ab` (Runden-Reiter,
+// geführter Ablauf). Text nennt die Zahl der erfassten Wertungen und ob vorher
+// gesichert wird; `anlass` (optional) steht vorne und ersetzt den Satz, wie neu
+// angelegt wird. Leer, wenn es ab `ab` keine Runde gibt.
+QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool ersteRunde, const QString &anlass = {});
+// Satz „Vorher wird automatisch eine Sicherung …“ bzw. „nicht möglich …“.
+QString sicherungVorErsetzenText(const Kontext &k);
+// Stellt die Rückfrage (Vorgabeknopf „Nein“; `frage` ersetzt den Dialog, z. B.
+// im Selbsttest) und legt bei vorhandenen Wertungen vorher eine Sicherung an,
+// wenn möglich; scheitert sie, Meldung und false. Ersetzt selbst nichts.
+bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &t, int ab, bool ersteRunde,
+                              const QString &titel, const QString &anlass,
+                              const std::function<bool(const QString &, const QString &)> &frage,
+                              const std::function<void(const QString &, const QString &)> &meldung = {});
+
+class Seite : public QWidget {
+public:
+    explicit Seite(Kontext &k, QWidget *eltern = nullptr);
+    // Lädt die Seite neu aus dem Modell (turnier = -1 für Veranstaltung).
+    virtual void zeige(int turnier) = 0;
+
+protected:
+    Turnier *turnier() const;
+    QLabel *ueberschrift(const QString &text);
+    // Knopf „… “ für eine Liste: öffnet die Druckvorschau (von dort drucken oder PDF).
+    QPushButton *druckKnopf(const QString &text, Liste liste);
+    Kontext &m_k;
+    int m_turnier = -1;
+};
+
+class VeranstaltungSeite : public Seite {
+public:
+    explicit VeranstaltungSeite(Kontext &k, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+    // Startnummern-Modus umschalten; „einheitlich“ wird abgelehnt (mit Meldung),
+    // wenn die vergebenen Nummern nicht dazu passen. Öffentlich für den Selbsttest.
+    void modusGewaehlt(int index);
+    // Regelwerksfassung (ADR 2026-12-19). Öffentlich für den Selbsttest.
+    QComboBox *tsoWahl() const { return m_tso; }
+    QComboBox *wdsfWahl() const { return m_wdsf; }
+    QDateEdit *vonFeld() const { return m_von; }
+    QDateEdit *bisFeld() const { return m_bis; }
+    QLabel *datumHinweis() const { return m_datumHinweis; }
+    void fassungGewaehlt();
+    // Eigene Regelwerke (ADR „Regelwerk als Daten“); öffentlich für den Selbsttest.
+    bool spieleRegelwerkEin(const QString &pfad);
+    bool exportiereRegelwerk(const QString &pfad);
+    QLabel *fassungInfo() const { return m_fassungInfo; }
+    void setzeMeldung(std::function<void(const QString &, const QString &)> f) { m_meldung = std::move(f); }
+    // Ersatz für Rückfragen (Selbsttest).
+    void setzeRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_frage = std::move(f); }
+
+private:
+    bool frage(const QString &titel, const QString &text);
+    std::function<bool(const QString &, const QString &)> m_frage;
+    QComboBox *m_tso = nullptr, *m_wdsf = nullptr;
+    QLabel *m_fassungInfo = nullptr, *m_fassungListe = nullptr;
+    std::function<void(const QString &, const QString &)> m_meldung;
+    void fuelleFassungen();
+    void melde(const QString &titel, const QString &text);
+    void uebernehme();
+    void pruefeEnddatum();
+    void zeigeDatumHinweis(const QString &text, bool warnung);
+    QLabel *m_datumHinweis = nullptr;
+    QLineEdit *m_titel, *m_staette, *m_anschrift, *m_plz, *m_ort;
+    QLineEdit *m_veranstalter, *m_veranstalterLtv, *m_ausrichter, *m_ausrichterLtv;
+    QDateEdit *m_von, *m_bis;
+    QComboBox *m_modus;
+    QLabel *m_zusammenfassung;
+};
+
+class TurnierSeite : public Seite {
+public:
+    explicit TurnierSeite(Kontext &k, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+
+    // Für den Selbsttest.
+    QTabWidget *reiter() const { return m_reiter; }
+    QTableWidget *wertungsrichterTabelle() const { return m_wr; }
+    // Zuteilung ohne Dialog in die Turniere `ziele` kopieren.
+    void kopiereZuteilung(const std::vector<int> &ziele);
+    // Wertungsrichter aus einem Panel übernehmen (ohne Rückfrage).
+    bool uebernehmePanel(int panelId);
+    // Fläche zuordnen (0 = keine).
+    void setzeFlaeche(int flaecheId);
+    QPushButton *panelKnopf() const { return m_panelKnopf; }
+    // Ersatz für die Begründungsabfrage beim Leitungswechsel (Selbsttest).
+    void setzeBegruendungsabfrage(std::function<QString(const QString &, const QString &)> f) { m_abfrage = std::move(f); }
+    QComboBox *turnierleiterWahl() const { return m_turnierleiter; }
+    // Reiter „Wertungsrichter“ (Zuteilung zum Turnier) zeigen.
+    void zeigeWertungsrichter() { m_reiter->setCurrentIndex(1); }
+    // Reiter „Startgeld“: Gebühr und Nachmeldezuschlag (Text in Euro, z. B. "12,50").
+    QLineEdit *startgeldFeld() const { return m_startgeld; }
+    QLineEdit *nachmeldezuschlagFeld() const { return m_nachmeldezuschlag; }
+
+private:
+    std::function<QString(const QString &, const QString &)> m_abfrage;
+    void fuelleAuswahl();
+    void auswahlGeaendert(QComboBox *box);
+    void taenzeUebernehmen();
+    void fuelleTaenze();
+    void fuelleWertungsrichter();
+    void wrAngekreuzt(QTableWidgetItem *item);
+    void pruefeWertungsrichter();
+    void fuelleRollen();
+    void rolleGewaehlt();
+    void kopierenDialog();
+    void panelMenue();
+    void beginnUebernehmen();
+    void startgeldUebernehmen();
+    static QString startgeldHinweisText();
+    const Wettbewerbsart *wettbewerbsart() const;
+
+    QLabel *m_kopf;
+    QTabWidget *m_reiter;
+    QLineEdit *m_titel, *m_nummer, *m_kuerzel, *m_zulassung;
+    QDateEdit *m_datum;
+    QTimeEdit *m_uhrzeit;
+    QComboBox *m_flaeche;
+    QComboBox *m_wettbewerbsart, *m_turnierform, *m_startgruppe, *m_startklasse, *m_turnierart;
+    QListWidget *m_taenze;
+    QTableWidget *m_wr;
+    QLabel *m_wrZaehler;
+    QLabel *m_wrWarnung;
+    QPushButton *m_panelKnopf;
+    QComboBox *m_turnierleiter, *m_beisitzer, *m_protokoll, *m_chairman;
+    QLineEdit *m_startgeld = nullptr, *m_nachmeldezuschlag = nullptr;
+    QLabel *m_startgeldHinweis = nullptr;
+    bool m_fuellt = false;
+};
+
+// Startliste eines Turniers = seine Meldungen. Namen und Verein gehören dem
+// Starter der zentralen Liste; Bearbeiten wirkt in allen Turnieren.
+class StartlisteSeite : public Seite {
+public:
+    explicit StartlisteSeite(Kontext &k, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+
+    // Ohne Dialog (auch für den Selbsttest): vorhandenen Starter melden bzw.
+    // neuen Starter anlegen und melden. Liefert die Zeile oder -1.
+    int meldeStarter(int starterId);
+    int neuerStarter();
+    QTableWidget *tabelle() const { return m_tabelle; }
+    // Innerhalb der Starter-Seite: ohne eigene Überschrift und Ränder.
+    void setzeEingebettet();
+
+private:
+    void zelleGeaendert(QTableWidgetItem *item);
+    void fuegeHinzu();
+    void entferne();
+    void zeileFuellen(int zeile, const Meldung &m);
+    QLabel *m_kopf;
+    QTableWidget *m_tabelle;
+    QLabel *m_hinweis;
+    QLabel *m_zaehler;
+    bool m_fuellt = false;
+};
+
+// Eingabetabelle eines Tanzes: Zeilen = Paare, Spalten = Wertungsrichter.
+// Ziffern tragen den Platz ein und springen zum nächsten Paar (bei 10 und
+// mehr Paaren nach der zweiten Ziffer oder Eingabe). Entf/Rück löschen.
+class WertungsTabelle : public QTableWidget {
+    Q_OBJECT
+public:
+    explicit WertungsTabelle(QWidget *eltern = nullptr);
+    void setzeWert(int zeile, int spalte, int platz);
+
+signals:
+    void wertGeaendert(int starter, int wertungsrichter, int platz);
+    void ende(); // letzte Zelle verlassen
+
+protected:
+    void keyPressEvent(QKeyEvent *e) override;
+
+private:
+    void weiter();
+    int m_puffer = 0;
+    int m_pufferZeile = -1, m_pufferSpalte = -1;
+};
+
+class ErgebnisTabelle : public QTableWidget {
+public:
+    explicit ErgebnisTabelle(QWidget *eltern = nullptr);
+    // Wertet die Endrunde aus; false, wenn sie (noch) nicht auswertbar ist.
+    bool zeige(const Veranstaltung &v, const Turnier &t, QString *grund = nullptr);
+};
+
+class EndrundeSeite : public Seite {
+public:
+    explicit EndrundeSeite(Kontext &k, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+
+    // Für den Selbsttest.
+    QTabWidget *taenze() const { return m_taenzeTabs; }
+    WertungsTabelle *tabelle(int tanz) const;
+    ErgebnisTabelle *ergebnis() const { return m_ergebnis; }
+    void leereTanz(int tanz);
+    // Innerhalb der Runden-Seite: ohne eigene Überschrift und Ränder.
+    void setzeEingebettet();
+
+private:
+    void legeAn();
+    void baueTabellen();
+    void wertGeaendert(int tanz, int starter, int wr, int platz);
+    void markiere(int tanz);
+    void aktualisiereAuswertung();
+
+    QLabel *m_kopf;
+    QLabel *m_hinweis;
+    QPushButton *m_anlegen;
+    QStackedWidget *m_inhalt;
+    QSplitter *m_split;
+    QLabel *m_leer;
+    QTabWidget *m_taenzeTabs;
+    QListWidget *m_meldungen;
+    QLabel *m_ergebnisStatus;
+    QLabel *m_bedienung = nullptr, *m_legende = nullptr; // Texte mit Starterbezeichnung
+    ErgebnisTabelle *m_ergebnis;
+};
+
+class ErgebnisSeite : public Seite {
+public:
+    explicit ErgebnisSeite(Kontext &k, QWidget *eltern = nullptr);
+    void zeige(int turnier) override;
+    ErgebnisTabelle *ergebnis() const { return m_ergebnis; }
+
+private:
+    QLabel *m_kopf;
+    QLabel *m_status;
+    QLabel *m_legende = nullptr; // Text mit Starterbezeichnung
+    ErgebnisTabelle *m_ergebnis;
+};
+
+} // namespace tz

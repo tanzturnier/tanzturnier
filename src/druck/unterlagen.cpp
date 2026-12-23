@@ -1,0 +1,649 @@
+// Turnierunterlagen: Turnierbericht, Startliste mit Ergebnis, Wertungstabelle
+// gesamt, Qualifikationsübersicht, Deckblatt und das Unterlagenpaket. Alle
+// Ergebnisse kommen aus dem einen Auswertungsweg in kern/auswertung.
+
+#include "druck.h"
+#include "kern/equality.h"
+#include "kern/beschluss.h"
+#include "kern/kombiniert.h"
+#include "kern/fundstellen.h"
+
+#include <QDate>
+#include <QLocale>
+#include "intern.h"
+#include "kern/verfahren.h"
+
+#include "kern/annahmen.h"
+#include "kern/ablaufdefinition.h"
+#include "kern/phasenstand.h"
+#include "kern/auswertung.h"
+#include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
+
+#include <QDateTime>
+
+#include <algorithm>
+#include <map>
+
+namespace tz {
+
+using namespace druckintern;
+
+namespace {
+
+const Turnier &turnierVon(const Veranstaltung &v, int i) { return v.turniere[static_cast<std::size_t>(i)]; }
+
+QString person(const Veranstaltung &v, int funktionaerId)
+{
+    const Funktionaer *f = findeFunktionaer(v, funktionaerId);
+    if (!f)
+        return QStringLiteral("–");
+    QString s = q(f->name);
+    if (!f->verein.name.empty())
+        s += QStringLiteral(" (") + q(f->verein.name) + u')';
+    return s;
+}
+
+QString zeit(const std::string &iso)
+{
+    const QDateTime z = QDateTime::fromString(q(iso), Qt::ISODate);
+    return z.isValid() ? zeitpunkt(z, sprache()) : (iso.empty() ? QStringLiteral("–") : q(iso));
+}
+
+QString anwesenheitText(const Meldung &m)
+{
+    if (m.status == Meldestatus::Abgemeldet)
+        return tx("abgemeldet");
+    switch (m.anwesenheit) {
+    case Anwesenheit::Offen: return tx("offen");
+    case Anwesenheit::Anwesend: return m.status == Meldestatus::Nachgemeldet ? tx("nachgemeldet") : tx("anwesend");
+    case Anwesenheit::FehltEntschuldigt: return tx("fehlt (entsch.)");
+    case Anwesenheit::FehltUnentschuldigt: return tx("fehlt (unentsch.)");
+    }
+    return {};
+}
+
+QString ausfallText(Ausfallart a)
+{
+    switch (a) {
+    case Ausfallart::NichtAngetreten: return tx("nicht angetreten");
+    case Ausfallart::Aufgabe: return tx("Aufgabe");
+    case Ausfallart::Verletzung: return tx("Verletzung");
+    case Ausfallart::Disqualifikation: return tx("Disqualifikation");
+    }
+    return {};
+}
+
+QString rundeName(const Turnier &t, int ri) { return rundeText(t, ri); }
+
+// Abschnitt mit zwei Spalten „Angabe | Wert“.
+Abschnitt angaben(const QString &ueberschrift, const QList<QStringList> &paare)
+{
+    Abschnitt a;
+    a.ueberschrift = ueberschrift;
+    a.spalten = {{tx("Angabe"), 1.4}, {tx("Wert"), 3.6}};
+    for (const auto &p : paare)
+        a.zeilen.append({p});
+    a.zusammenhalten = true;
+    return a;
+}
+
+Abschnitt wertungsgericht(const Veranstaltung &v, const Turnier &t)
+{
+    Abschnitt a;
+    a.ueberschrift = tx("Wertungsgericht");
+    a.spalten = {{tx("WR"), 0.5, false, true}, {tx("Name"), 3}, {tx("Verein"), 3}};
+    for (int id : t.wertungsrichterIds)
+        if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+            a.zeilen.append({{q(w->kennung), q(w->name), q(w->verein.name)}});
+    a.zusammenhalten = true;
+    return a;
+}
+
+QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &t)
+{
+    QStringList u{tx("Turnierleiter: ") + person(v, t.rollen.turnierleiterId)};
+    u << tx("Beisitzer: ")
+             + (t.rollen.beisitzerIds.empty() ? QStringLiteral("–") : person(v, t.rollen.beisitzerIds.front()));
+    return u;
+}
+
+// TSO D 7.2: Unterschriftslinien nur bei papierhafter Durchführung. Sonst signieren
+// Turnierleiter und Beisitzer digital in der ESV; dann nur ein Hinweis mit den Namen.
+void setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, const Turnier &t)
+{
+    const QStringList namen = unterschriftenTurnierleitung(v, t);
+    if (t.ablauf.papierhaft)
+        a.unterschriften = namen;
+    else
+        a.hinweise << namen.join(QStringLiteral(" · "))
+                          + tx(" – Signatur digital in der ESV (TSO D 7.2)");
+}
+
+} // namespace
+
+// --- Turnierbericht ---------------------------------------------------------------
+
+Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, ti);
+    Dokument d = kopf(v, ti, Liste::Turnierbericht);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = turnierVon(v, ti);
+    int gemeldet = 0, angetreten = 0, entsch = 0, unentsch = 0, abgemeldet = 0, nach = 0;
+    for (const Meldung &m : t.meldungen) {
+        if (m.status == Meldestatus::Abgemeldet) {
+            ++abgemeldet;
+            continue;
+        }
+        ++gemeldet;
+        nach += m.status == Meldestatus::Nachgemeldet;
+        angetreten += m.anwesenheit == Anwesenheit::Anwesend;
+        entsch += m.anwesenheit == Anwesenheit::FehltEntschuldigt;
+        unentsch += m.anwesenheit == Anwesenheit::FehltUnentschuldigt;
+    }
+    if (!t.runden.empty() && angetreten == 0)
+        angetreten = static_cast<int>(t.runden.front().startnummern.size()); // Datei ohne Check-in
+    QList<QStringList> allg = {
+        {tx("Turnier"), bezeichnung(turnierBezeichnung(t))},
+        {tx("Turniernummer"), t.turnierNummer.empty() ? QStringLiteral("–") : q(t.turnierNummer)},
+        {tx("Regelwerk"), q(regelwerkDesTurniers(v, t).name)},
+        {tx("Angesetzt"), datum(t.datum) + (t.uhrzeit.empty() ? QString() : QStringLiteral(", ") + q(t.uhrzeit) + tx(" Uhr"))},
+        {tx("Beginn / Ende"), zeit(t.ablauf.beginn) + QStringLiteral(" / ") + zeit(t.ablauf.ende)},
+        {tx("Veranstalter"), v.veranstalter.name.empty() ? QStringLiteral("–") : q(v.veranstalter.name)},
+        {tx("Ausrichter"), v.ausrichter.name.empty() ? QStringLiteral("–") : q(v.ausrichter.name)},
+        {tx("Turnierleiter"), person(v, t.rollen.turnierleiterId)},
+        {tx("Beisitzer"), t.rollen.beisitzerIds.empty() ? QStringLiteral("–") : person(v, t.rollen.beisitzerIds.front())},
+        {tx("Zuschauer"), t.ablauf.zuschauer > 0 ? QString::number(t.ablauf.zuschauer) : QStringLiteral("–")},
+        {tx("Paare gemeldet"), tx("%1 (davon %2 nachgemeldet), %3 abgemeldet").arg(gemeldet).arg(nach).arg(abgemeldet)},
+        {tx("Paare angetreten"), QString::number(angetreten)},
+        {tx("Nicht angetreten"), tx("%1 entschuldigt, %2 unentschuldigt").arg(entsch).arg(unentsch)},
+    };
+    // C 16.3.3: ggf. Chairperson (nur wenn eingesetzt).
+    if (t.rollen.chairmanId && findeFunktionaer(v, t.rollen.chairmanId))
+        allg.insert(9, {tx("Chairperson"), person(v, t.rollen.chairmanId)});
+    if (t.ablauf.zustand == Ablaufzustand::Ausgefallen)
+        allg.append({tx("Zustand"), tx("Turnier fällt aus")});
+    d.abschnitte << angaben(tx("Allgemeine Angaben"), allg);
+    d.abschnitte << wertungsgericht(v, t);
+
+    Abschnitt runden;
+    runden.ueberschrift = tx("Runden");
+    runden.spalten = {{tx("Runde"), 2.2}, {tx("Paare"), 0.8, true}, {tx("Kreuze"), 0.9, true},
+                      {tx("Weiter"), 0.9, true}, {tx("Entscheidung / Begründung"), 5}};
+    for (std::size_t i = 0; i < t.runden.size(); ++i) {
+        const Runde &r = t.runden[i];
+        const bool kreuz = istAuswahlrunde(r); // Ziel und Weiter nur bei Auswahlrunden
+        const int weiter = i + 1 < t.runden.size() ? static_cast<int>(t.runden[i + 1].startnummern.size()) : 0;
+        runden.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(r.startnummern.size()),
+                               kreuz ? QString::number(r.zuQualifizieren) : QStringLiteral("–"),
+                               kreuz && weiter ? QString::number(weiter) : QStringLiteral("–"),
+                               q(r.schnittBegruendung)}});
+    }
+    if (!runden.zeilen.isEmpty())
+        d.abschnitte << runden;
+
+    Abschnitt aus;
+    aus.ueberschrift = tx("Ausfälle und Disqualifikationen");
+    aus.spalten = {{tx("Runde"), 2}, {tx("Nr."), 0.6, true}, {tx("Paar"), 3.4},
+                   {tx("Art"), 1.8}, {tx("ab Tanz"), 1.2}, {tx("Begründung"), 3.4}};
+    for (std::size_t i = 0; i < t.runden.size(); ++i) {
+        const Runde &r = t.runden[i];
+        const auto &taenze = effektiveTaenze(t, r);
+        for (const Rundenausfall &a : r.ausfaelle) {
+            const Starter *s = starterMitNummer(v, t, a.startnummer);
+            QString art = ausfallText(a.art);
+            if (a.art == Ausfallart::NichtAngetreten)
+                art += a.entschuldigt ? tx(" (entsch.)") : tx(" (unentsch.)");
+            aus.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(a.startnummer), s ? paar(*s) : QString(),
+                                art, a.abTanz < static_cast<int>(taenze.size()) ? tanzName(taenze[static_cast<std::size_t>(a.abTanz)]) : QString(),
+                                q(a.begruendung)}});
+        }
+    }
+    if (!aus.zeilen.isEmpty())
+        d.abschnitte << aus;
+
+    // F I 6.6, C 16.3.4: mittanzende Sieger und Aufsteiger als solche vermerkt.
+    Abschnitt sonder;
+    sonder.ueberschrift = tx("Mittanzende Sieger und Aufsteiger");
+    sonder.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Vermerk"), 3}};
+    for (const Meldung &m : t.meldungen)
+        if (m.sonderstart != Sonderstart::Keine && m.status != Meldestatus::Abgemeldet) {
+            const Starter *s = findeStarter(v, m.starterId);
+            sonder.zeilen.append({{QString::number(m.startnummer), s ? paar(*s) : QString(), sonderstartText(m.sonderstart)}});
+        }
+    if (!sonder.zeilen.isEmpty())
+        d.abschnitte << sonder;
+
+    // D 5.5.6, F I 7.2.4: Aufstiege durch Beschluss (über die Erfassungsmaske eingetragen).
+    {
+        const Regelwerk &regeln = regelnDesTurniers(v, t);
+        const Beschlussrahmen rahmen = beschlussrahmen(t, regeln);
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+        Abschnitt beschluss;
+        beschluss.ueberschrift = tx("Aufstieg durch Beschluss");
+        beschluss.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Platz"), 1.1, true}, {tx("Bemerkung"), 3}};
+        for (const Meldung &m : t.meldungen) {
+            if (!m.beschluss.erfasst || m.status == Meldestatus::Abgemeldet)
+                continue;
+            const Starter *s = findeStarter(v, m.starterId);
+            QString platz;
+            for (const Ergebniszeile &z : g.zeilen)
+                if (z.startnummer == m.startnummer)
+                    platz = platzAusgabe(platzText(z.platz));
+            QString bem = q(m.beschluss.bemerkung);
+            if (const std::string f = beschlussUnzulaessig(t, regeln, g, m.startnummer, startnummernOhneAufstieg(v, t));
+                !f.empty())
+                bem += (bem.isEmpty() ? QString() : QStringLiteral("; ")) + tx("nicht zulässig: ") + q(f);
+            beschluss.zeilen.append({{QString::number(m.startnummer), s ? paar(*s) : QString(), platz, bem}});
+        }
+        const std::vector<int> fehlend = fehlendePflichtaufstiege(t, regeln, g, startnummernOhneAufstieg(v, t));
+        if (!fehlend.empty()) {
+            QStringList nummern;
+            for (int nr : fehlend)
+                nummern << QString::number(nr);
+            beschluss.hinweise << tx("Plätze 1 bis 3 müssen aufsteigen (%1); nicht erfasst bei Nr. %2.")
+                                      .arg(q(rahmen.fundstelle), nummern.join(QStringLiteral(", ")));
+        }
+        if (!beschluss.zeilen.isEmpty() || !fehlend.empty()) {
+            // D 5.5.6 (Erfassungsmaske) ist erst für TSO 2027 belegt; wie der Hinweis
+            // auf die LTV-Bestätigung nur, wenn die Fassung diese Fundstelle kennt.
+            beschluss.kopfzeilen << q(rahmen.fundstelle)
+                                        + (rahmen.ersatzbestaetigung.empty()
+                                               ? QString()
+                                               : tx("; eingetragen über die Erfassungsmaske (TSO D 5.5.6)."));
+            d.abschnitte << beschluss;
+        }
+    }
+
+    // F I 10.2.2/10.2.3: Vermerke wegen Schrittbegrenzung; 10.1.3: Protokoll der
+    // Kontrollkommission ist dem Turnierbericht beizufügen.
+    if (const QStringList sv = schrittvermerkZeilen(t); !sv.isEmpty()) {
+        Abschnitt schritt;
+        schritt.ueberschrift = tx("Schrittbegrenzung (Kontrollkommission)");
+        schritt.kopfzeilen = sv;
+        for (const QString &h : schrittHinweisZeilen(t, regelnDesTurniers(v, t)))
+            schritt.kopfzeilen << tx("Hinweis: ") + h;
+        schritt.hinweise << tx("Anlage: Protokoll der Kontrollkommission (TSO F I 10.1.3) ☐ beigefügt");
+        d.abschnitte << schritt;
+    }
+
+    // Stichrunden (kern/stichrunde.h): Anlass, Ergebnis, Entscheidung.
+    if (!t.stichrunden.empty()) {
+        Abschnitt stich;
+        stich.ueberschrift = tx("Stichrunden");
+        stich.spalten = {{tx("Anlass"), 2.4}, {tx("Paare"), 1.6}, {tx("Ergebnis"), 5.4}};
+        for (const Stichrunde &st : t.stichrunden) {
+            QStringList nr;
+            for (int n : st.startnummern)
+                nr << QString::number(n);
+            const QString erg = stichrundenSatz(t, st, regelnDesTurniers(v, t));
+            stich.zeilen.append({{st.zweck == Stichrundenzweck::PlatzEins ? tx("Platz 1 (Gleichstand nach Skating)")
+                                                                         : tx("Meisterschaftsqualifikation"),
+                                  nr.join(QStringLiteral(", ")),
+                                  erg.isEmpty() ? tx("Wertung noch nicht vollständig") : erg}});
+        }
+        d.abschnitte << stich;
+    }
+
+    // Regelgrundlage (Regel-Engine Schritt 8): Fassung, Revision, Ablauf und je
+    // Runde die Bausteine aus dem Schnappschuss. Eigener Abschnitt, damit die
+    // übrigen Abschnitte des Berichts unverändert bleiben (Vergleichslauf).
+    // Leerer Schnappschuss (offene letzte Runde einer Altdatei, Runde vor
+    // Schritt 6): aus dem Regelwerk abgeleitet wie beim Laden; „abgeleitet“ wird
+    // nicht ausgewiesen, sonst sähe derselbe Stand je nach Herkunft anders aus.
+    {
+        const Regelwerk &regeln = regelnDesTurniers(v, t);
+        Abschnitt rg;
+        rg.ueberschrift = tx(kAbschnittRegelgrundlage);
+        rg.kopfzeilen << tx("Regelwerk: %1, Revision %2")
+                             .arg(q(regeln.anzeigename.empty() ? regeln.fassung : regeln.anzeigename))
+                             .arg(regeln.revision);
+        const Ablaufbezug b = ablaufDesTurniers(t, regeln);
+        if (b.ausfuehrbar())
+            rg.kopfzeilen << (b.implizit ? tx("Ablauf: %1 (aus den Regeln der Fassung abgeleitet)")
+                                         : tx("Ablauf: %1"))
+                                 .arg(q(b.ablauf->name));
+        else if (!b.sperrgruende.empty())
+            rg.kopfzeilen << tx("Ablauf gesperrt: %1").arg(q(b.sperrgruende.front()));
+        rg.spalten = {{tx("Runde"), 2}, {tx("Bausteine"), 7}};
+        for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
+            const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+            const Rundenschnappschuss sn = r.schnappschuss.leer() ? schnappschussAusRegelwerk(t, ri, regeln) : r.schnappschuss;
+            QStringList teile;
+            for (const Bausteinvermerk &bv : sn.bausteine) {
+                QString x = txk("Facette", facettenName(bv.facette)) + QStringLiteral(": ") + q(bv.kennung);
+                QStringList par;
+                for (const auto &[name, wert] : bv.parameter)
+                    par << q(name) + QStringLiteral("=") + q(wert);
+                if (!par.isEmpty())
+                    x += QStringLiteral(" (") + par.join(QStringLiteral(", ")) + QStringLiteral(")");
+                teile << x;
+            }
+            rg.zeilen.append({{rundeText(t, ri, regeln), teile.isEmpty() ? QStringLiteral("–") : teile.join(QStringLiteral("; "))}});
+        }
+        d.abschnitte << rg;
+    }
+
+    Abschnitt verm;
+    verm.ueberschrift = tx("Entscheidungen und Vermerke");
+    verm.spalten = {{tx("Zeit"), 1.6}, {tx("Art"), 1.6}, {tx("Text"), 6}};
+    for (const Vermerk &m : t.ablauf.vermerke)
+        verm.zeilen.append({{zeit(m.zeitpunkt), txk("Vermerkart", m.art.c_str()), q(m.text)}}); // Text bleibt wie gespeichert
+    if (!verm.zeilen.isEmpty())
+        d.abschnitte << verm;
+
+    Abschnitt schluss;
+    schluss.ueberschrift = tx("Besondere Vorkommnisse");
+    // Kombiniertes Turnier: Vermerk nach TSO F I 6.2.7 (wer genehmigt hat), nur
+    // bei der Ausgabe und nur, wenn verknüpft.
+    const std::string kombiVermerk = kombinationsvermerk(v, t, englisch());
+    if (!t.ablauf.vorkommnisse.empty() || kombiVermerk.empty())
+        schluss.kopfzeilen << (t.ablauf.vorkommnisse.empty() ? tx("Keine.") : q(t.ablauf.vorkommnisse));
+    if (!kombiVermerk.empty())
+        schluss.kopfzeilen << q(kombiVermerk);
+    const Annahmen &an = annahmen();
+    if (an.endrundeDisqualifiziertBleibtLetzter)
+        schluss.hinweise << tx("Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der "
+                                           "übrigen bleiben wie gerechnet (Festlegung des Veranstalters).");
+    if (an.falscheKreuzzahlNurWarnung)
+        schluss.hinweise << tx("Wertungszettel mit abweichender Kreuzzahl werden wie abgegeben gewertet.");
+    setzeUnterschriften(schluss, v, t);
+    schluss.zusammenhalten = true;
+    d.abschnitte << schluss;
+    return d;
+}
+
+// --- Startliste mit Ergebnis -------------------------------------------------------
+
+Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, ti);
+    Dokument d = kopf(v, ti, Liste::StartlisteMitErgebnis);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = turnierVon(v, ti);
+    if (t.meldungen.empty()) {
+        d.fehler = QStringLiteral("Das Turnier hat keine Meldungen.");
+        return d;
+    }
+    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    std::map<int, const Ergebniszeile *> nachNummer;
+    for (const auto &z : g.zeilen)
+        nachNummer[z.startnummer] = &z;
+    std::vector<const Meldung *> ms;
+    for (const auto &m : t.meldungen)
+        ms.push_back(&m);
+    std::sort(ms.begin(), ms.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
+    Abschnitt a;
+    a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4.2}, {tx("Verein"), 3.2},
+                 {tx("Status"), 1.7}, {tx("Platz"), 1.1, true}, {tx("Erreicht"), 2},
+                 {tx("Geschl."), 1.0, true}};
+    for (const Meldung *m : ms) {
+        const Starter *s = findeStarter(v, m->starterId);
+        QString platz, erreicht, geschlagen;
+        auto it = nachNummer.find(m->startnummer);
+        if (it != nachNummer.end()) {
+            const Ergebniszeile &z = *it->second;
+            platz = z.status == Ergebnisstatus::Disqualifiziert ? txk("Platzzelle", "D") : platzAusgabe(platzText(z.platz));
+            erreicht = z.letzteRunde >= 0 ? rundeName(t, z.letzteRunde) : QString();
+            geschlagen = z.geschlagen < 0 ? QStringLiteral("–") : QString::number(z.geschlagen); // C 16.2.2
+        }
+        QString p = s ? paar(*s) : QString();
+        if (const QString so = sonderstartText(m->sonderstart); !so.isEmpty())
+            p += QStringLiteral(" (") + so + u')';
+        if (m->status != Meldestatus::Abgemeldet
+            && beschlussWirksam(t, regelnDesTurniers(v, t), g, m->startnummer, startnummernOhneAufstieg(v, t)))
+            p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')'; // F I 7.2.4
+        a.zeilen.append({{QString::number(m->startnummer), p, s ? q(s->verein.name) : QString(), anwesenheitText(*m),
+                          platz, erreicht, geschlagen}});
+    }
+    if (g.zeilen.empty())
+        a.hinweise << tx("Ergebnis liegt noch nicht vor.");
+    else
+        a.hinweise << geschlagenHinweisText(regelnDesTurniers(v, t));
+    d.abschnitte << a;
+    return d;
+}
+
+// --- Wertungstabelle gesamt --------------------------------------------------------
+
+Dokument wertungstabelleGesamt(const Veranstaltung &v, int ti, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, ti);
+    Dokument d = kopf(v, ti, Liste::WertungstabelleGesamt);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = turnierVon(v, ti);
+    if (t.runden.empty()) {
+        d.fehler = QStringLiteral("Das Turnier hat noch keine Runden.");
+        return d;
+    }
+    for (std::size_t ri = 0; ri < t.runden.size(); ++ri) {
+        const Runde &r = t.runden[ri];
+        const auto &taenze = effektiveTaenze(t, r);
+        const auto &wrIds = effektiveWertungsrichter(t, r);
+        QStringList kennungen;
+        for (int id : wrIds) {
+            const Wertungsrichter *w = findeWertungsrichter(v, id);
+            kennungen << (w ? q(w->kennung) : QStringLiteral("?"));
+        }
+        Abschnitt a;
+        a.ueberschrift = rundeName(t, static_cast<int>(ri));
+        a.kopfzeilen << tx("Wertungsrichter: ") + kennungen.join(QStringLiteral(" "));
+        a.spalten = {{tx("Nr."), 0.6, true}};
+        for (const auto &tanz : taenze)
+            a.spalten.append({tanzKuerzel(tanz), 1.6, false, true});
+        // Kreuzspalten für Auswahlrunden, Plätze für die Platzierungsrunde (nach der
+        // Phase, nicht nach der Erfassung: AJS-Runden wie bisher; Schritt 8).
+        const bool kreuz = istAuswahlrunde(r);
+        if (kreuz) {
+            a.spalten.append({tx("Summe"), 0.9, true});
+            const auto summen = kreuzsummenDerRunde(r);
+            const auto w = effektiveKreuze(r);
+            const bool einzeln = r.eingabeart == Eingabeart::Einzelkreuze;
+            const auto spaeter = weitergekommene(t, static_cast<int>(ri)); // Schritt 3: ohne Feld aus den Übrigen
+            for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
+                Zeile z;
+                z.zellen << QString::number(r.startnummern[s]);
+                for (std::size_t ta = 0; ta < taenze.size(); ++ta) {
+                    QString zelle;
+                    if (einzeln && ta < w.size() && s < w[ta].size())
+                        for (std::size_t k = 0; k < w[ta][s].size() && k < static_cast<std::size_t>(kennungen.size()); ++k)
+                            zelle += w[ta][s][k] ? kennungen[static_cast<int>(k)] : QStringLiteral("·");
+                    z.zellen << (einzeln ? zelle : QStringLiteral("–"));
+                }
+                z.zellen << (s < summen.size() ? QString::number(summen[s]) : QString());
+                z.hervorheben = std::binary_search(spaeter.begin(), spaeter.end(), r.startnummern[s]);
+                a.zeilen << z;
+            }
+            a.hinweise << tx("Je Tanz die Kennungen der Wertungsrichter mit Kreuz (· = kein Kreuz); fett = weiter.");
+            if (!einzeln)
+                a.hinweise << tx("Erfasst wurden nur Kreuzsummen.");
+        } else {
+            a.spalten.append({tx("Platz"), 1, true});
+            const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
+            for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
+                Zeile z;
+                z.zellen << QString::number(r.startnummern[s]);
+                for (std::size_t ta = 0; ta < taenze.size(); ++ta) {
+                    QString zelle;
+                    if (ta < e.wertungen.size() && s < e.wertungen[ta].size())
+                        for (int x : e.wertungen[ta][s])
+                            zelle += x > 0 ? QString::number(x) : QStringLiteral("·");
+                    if (e.auswertbar && ta < e.ergebnis.tanzplaetze.size())
+                        zelle += QStringLiteral(" → ") + zahl(e.ergebnis.tanzplaetze[ta][s]);
+                    z.zellen << zelle;
+                }
+                z.zellen << (e.auswertbar ? zahl(e.ergebnis.plaetze[s].platz) : QString());
+                a.zeilen << z;
+            }
+            a.hinweise << tx("Je Tanz die Wertungen in WR-Reihenfolge und der Tanzplatz.");
+            if (!e.auswertbar)
+                a.hinweise << tx("Die Endrunde ist noch nicht auswertbar.");
+        }
+        d.abschnitte << a;
+    }
+    return d;
+}
+
+// --- Qualifikationsübersicht -------------------------------------------------------
+
+Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, ti);
+    Dokument d = kopf(v, ti, Liste::Qualifikationsuebersicht);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = turnierVon(v, ti);
+    for (int ri = 0; ri + 1 < static_cast<int>(t.runden.size()); ++ri) {
+        const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+        if (istPlatzierungsrunde(r))
+            continue;
+        const auto spaeter = weitergekommene(t, ri);
+        const auto summen = kreuzsummenDerRunde(r);
+        Abschnitt a;
+        a.ueberschrift = rundeName(t, ri) + QStringLiteral(" → ") + rundeName(t, ri + 1);
+        int weiter = 0;
+        for (int nr : r.startnummern)
+            weiter += std::binary_search(spaeter.begin(), spaeter.end(), nr);
+        a.kopfzeilen << tx("%1 Paare, Kreuzvorgabe %2, weiter: %3 Paare").arg(r.startnummern.size()).arg(r.zuQualifizieren).arg(weiter);
+        if (!r.schnittBegruendung.empty())
+            a.kopfzeilen << tx("Begründung des Turnierleiters: ") + q(r.schnittBegruendung);
+        a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Verein"), 3.2},
+                     {tx("Kreuze"), 0.9, true}, {tx("Ergebnis"), 2}};
+        std::vector<std::size_t> idx(r.startnummern.size());
+        for (std::size_t i = 0; i < idx.size(); ++i)
+            idx[i] = i;
+        std::stable_sort(idx.begin(), idx.end(), [&](std::size_t x, std::size_t y) {
+            const int sx = x < summen.size() ? summen[x] : 0, sy = y < summen.size() ? summen[y] : 0;
+            return sx != sy ? sx > sy : r.startnummern[x] < r.startnummern[y];
+        });
+        std::map<int, QString> platzAus;
+        for (const auto &p : ausgeschiedenePaare(t, ri))
+            platzAus[p.startnummer] = platzBereich(p.platzVon, p.platzBis);
+        for (std::size_t i : idx) {
+            const int nr = r.startnummern[i];
+            const Starter *s = starterMitNummer(v, t, nr);
+            const bool w = std::binary_search(spaeter.begin(), spaeter.end(), nr);
+            Zeile z;
+            z.zellen << QString::number(nr) << (s ? paar(*s) : QString()) << (s ? q(s->verein.name) : QString())
+                     << (kreuzeLiegenVor(r) && i < summen.size() ? QString::number(summen[i]) : QStringLiteral("–"))
+                     << (w ? tx("weiter") : tx("ausgeschieden ") + platzAus[nr]);
+            z.hervorheben = w;
+            a.zeilen << z;
+        }
+        d.abschnitte << a;
+    }
+    if (d.abschnitte.isEmpty())
+        d.fehler = QStringLiteral("Das Turnier hat keine ausgewertete Vor- oder Zwischenrunde.");
+    return d;
+}
+
+// --- Deckblatt ----------------------------------------------------------------------
+
+Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, ti);
+    Dokument d = kopf(v, ti, Liste::Deckblatt);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = turnierVon(v, ti);
+    // Titel: Kurzbezeichnung groß, darunter Tag, Ort, Beginn und Bezeichnung.
+    Abschnitt titel;
+    QStringList kurz;
+    for (const auto &s : {t.startgruppe, t.startklasse, t.turnierart})
+        if (!s.empty())
+            kurz << q(s);
+    titel.ueberschrift = bezeichnung(kurz.isEmpty() ? turnierBezeichnung(t) : kurz.join(u' '));
+    titel.gross = true;
+    const QDate tag = QDate::fromString(q(t.datum.empty() ? v.datumVon : t.datum), Qt::ISODate);
+    if (tag.isValid())
+        titel.kopfzeilen << tx("am %1, dem %2")
+                                .arg(QLocale(englisch() ? QLocale::English : QLocale::German).dayName(tag.dayOfWeek()),
+                                     datum(t.datum.empty() ? v.datumVon : t.datum));
+    const QString ort = q(v.turnierstaette.ort.empty() ? v.turnierstaette.name : v.turnierstaette.ort);
+    if (!ort.isEmpty())
+        titel.kopfzeilen << tx("in %1.").arg(ort);
+    const QString titelText = t.titel.empty() ? q(v.titel) : bezeichnung(q(t.titel));
+    titel.kopfzeilen << (t.uhrzeit.empty() ? titelText : q(t.uhrzeit) + QStringLiteral("  ") + titelText);
+    if (!t.turnierNummer.empty())
+        titel.kopfzeilen << tx("Turniernummer ") + q(t.turnierNummer);
+    d.abschnitte << titel;
+
+    Abschnitt verein;
+    verein.zusammenhalten = true;
+    verein.spalten = {{QString(), 1.3}, {tx("Name"), 5}, {tx("LTV"), 0.9}};
+    verein.zeilen.append({{tx("Veranstalter:"), q(v.veranstalter.name), q(v.veranstalter.ltv)}});
+    verein.zeilen.append({{tx("Ausrichter:"), q(v.ausrichter.name), q(v.ausrichter.ltv)}});
+    d.abschnitte << verein;
+
+    Abschnitt leitung;
+    leitung.zusammenhalten = true;
+    leitung.spalten = {{QString(), 1.3}, {tx("Nummer"), 1.3}, {tx("Name"), 2.6},
+                       {tx("Verein"), 2.6}, {tx("LTV"), 0.9}};
+    auto funktionaer = [&](const QString &rolle, int id) {
+        const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr;
+        leitung.zeilen.append({{rolle, f ? q(f->verbandsId) : QString(), f ? q(f->name) : QStringLiteral("–"),
+                                f ? q(f->verein.name) : QString(), f ? q(f->verein.ltv) : QString()}});
+    };
+    funktionaer(tx("Turnierleiter:"), t.rollen.turnierleiterId);
+    if (t.rollen.beisitzerIds.empty())
+        funktionaer(tx("Beisitzer:"), 0);
+    for (int id : t.rollen.beisitzerIds)
+        funktionaer(tx("Beisitzer:"), id);
+    d.abschnitte << leitung;
+
+    Abschnitt gericht;
+    gericht.zusammenhalten = true;
+    gericht.ueberschrift = tx("Wertungsrichter: (%1)").arg(t.wertungsrichterIds.size());
+    gericht.spalten = {{tx("Kürzel"), 0.8, false, true}, {tx("Name"), 3},
+                       {tx("Verein"), 3}, {tx("LTV"), 0.9}};
+    for (int id : t.wertungsrichterIds)
+        if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+            gericht.zeilen.append({{q(w->kennung) + u':', q(w->name), q(w->verein.name), q(w->verein.ltv)}});
+    d.abschnitte << gericht;
+    Abschnitt inhalt;
+    inhalt.ueberschrift = tx("Inhalt der Unterlagen");
+    inhalt.spalten = {{tx("Unterlage"), 4}, {tx("Beigefügt"), 1, false, true}};
+    for (Liste l : {Liste::Turnierbericht, Liste::Ergebnisliste, Liste::StartlisteMitErgebnis, Liste::WertungstabelleGesamt,
+                    Liste::Qualifikationsuebersicht})
+        inhalt.zeilen.append({{tx(listenName(l)), QStringLiteral("☐")}});
+    inhalt.zeilen.append({{tx("Wertungszettel der Wertungsrichter"), QStringLiteral("☐")}});
+    setzeUnterschriften(inhalt, v, t);
+    d.abschnitte << inhalt;
+    return d;
+}
+
+QList<Dokument> unterlagenpaket(const Veranstaltung &v, int ti, DruckSprache sprache)
+{
+    QList<Dokument> l;
+    for (Liste liste : {Liste::Deckblatt, Liste::Turnierbericht, Liste::Ergebnisliste, Liste::StartlisteMitErgebnis,
+                        Liste::WertungstabelleGesamt, Liste::Qualifikationsuebersicht}) {
+        Druckauftrag a;
+        a.liste = liste;
+        a.turnierIndex = ti;
+        a.sprache = sprache;
+        Dokument d = erzeuge(v, a);
+        if (d.fehler.isEmpty())
+            l << d;
+    }
+    if (ti >= 0 && ti < static_cast<int>(v.turniere.size()))
+        for (int i = 0; i < static_cast<int>(v.turniere[static_cast<std::size_t>(ti)].stichrunden.size()); ++i) {
+            Druckauftrag a{Liste::Stichrundenwertung, ti, i};
+            a.sprache = sprache;
+            Dokument d = erzeuge(v, a);
+            if (d.fehler.isEmpty())
+                l << d;
+        }
+    return l;
+}
+
+} // namespace tz

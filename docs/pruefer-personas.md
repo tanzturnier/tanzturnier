@@ -1,0 +1,27 @@
+# Prüfer-Personas
+
+Feste Prüfer für die Software. Jede Persona liegt als Helfer-Definition unter `.claude/agents/pruefer-<name>.md` und ist damit in jeder Claude-Code-Sitzung in diesem Projekt aufrufbar, zum Beispiel: „Lass den Prüfer Protokollführer die Wertungserfassung testen.“
+
+Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schweregrad (`blockiert`, `stört`, `Kleinigkeit`).
+
+| Persona | Aufruf | Blickwinkel |
+|---|---|---|
+| Turnierleiter unter Zeitdruck | `pruefer-turnierleiter` | den Ablauf eines Turniers vom Anlegen bis zur Siegerehrung aus Sicht des Turnierleiters |
+| Protokollführer an der Wertungserfassung | `pruefer-protokollfuehrer` | die Erfassung der Wertungen von Papierzetteln |
+| Check-in-Helfer ohne Einweisung | `pruefer-checkin-helfer` | den Check-in aus Sicht eines ehrenamtlichen Helfers, der das Programm zum ersten Mal sieht |
+| Wertungsrichter am Tablet | `pruefer-wertungsrichter-tablet` | die digitale Wertung (Web-App für Wertungsrichter) auf Bedienbarkeit im Stehen, Fehlauslösungen und Verhalten bei Verbindungsabbruch. Einsetzen nach Änderungen an src/server, den Digi-Seiten oder der Digi-Ablage |
+| Beisitzer / Chairperson | `pruefer-beisitzer-chairperson` | Prüft, ob die regelrelevanten Entscheidungen am Turniertag regelkonform geführt und dokumentiert werden |
+| Moderator und Publikum | `pruefer-moderator-publikum` | alles, was den Saal und die Öffentlichkeit erreicht |
+| DTV-Prüfer für die Zertifizierung | `pruefer-dtv-zertifizierer` | Geht den Anforderungskatalog des DTV Punkt für Punkt gegen den gebauten Stand durch und rechnet Ergebnisse nach. Einsetzen vor einer Abnahme und nach größeren Änderungen an Regelkern, Druck oder ESV-Schnittstelle |
+| Skating-Experte | `pruefer-skating-experte` | Sucht gezielt die schwierigen Fälle der Auswertung |
+| WDSF-Chairperson | `pruefer-wdsf-chairperson` | den Einsatz bei internationalen Turnieren nach WDSF-Regeln |
+| Vereins-Admin mit altem Laptop | `pruefer-vereins-admin` | Installation, Start und Betrieb auf schwacher, alter Hardware und ohne Fachkenntnis |
+| Netzwerk-Pechvogel | `pruefer-netzwerk-pechvogel` | den Mehrplatzbetrieb unter Störungen |
+| Datenschutz- und Sicherheitsprüfer | `pruefer-datenschutz-sicherheit` | den Umgang mit personenbezogenen Daten und Geheimnissen |
+| UX aus der Turnierpraxis | `pruefer-ux-turnierpraktiker` | alle Oberflächen aus Sicht eines Wertungsrichters und Turnierleiters, mit jahrelanger Erfahrung mit bisherigen Turnierprogrammen: Was ist unklar, was ist zu viel, wo fehlt Führung |
+
+## Pflege
+
+- Neue Persona: Datei nach demselben Muster anlegen und hier eintragen.
+- Ändert sich, was gebaut ist, die Prüfaufträge anpassen (vor allem Netzwerk, WDSF, digitale Wertung).
+- Befunde der Prüfer sind Hinweise, keine Tatsachen: vor einer Änderung nachprüfen.

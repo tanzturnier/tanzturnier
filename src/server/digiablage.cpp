@@ -1,0 +1,496 @@
+// Dauerhafte Ablage des Digi-Zustands (`<name>.digi`) und Anbindung des
+// Protokolls (`<name>.digiprotokoll`). Teil von DigiDienst, eigene Datei,
+// damit die Gerätelogik in digidienst.cpp übersichtlich bleibt.
+//
+// Entscheidung (ADR „Digi-Zustand in Begleitdateien“): eigene Datei statt
+// Abschnitt in der Veranstaltungsdatei, weil
+//   - der Zustand bei jedem Tastendruck am Gerät wechselt, die
+//     Veranstaltungsdatei aber über den 300-ms-Modellabgleich und den
+//     Speichertakt der Oberfläche geschrieben wird (keine Kopplung, kein
+//     Mitschreiben der ganzen Veranstaltung je Entwurf),
+//   - er Geheimnisse enthält (PINs, Einmal-Tokens, Sitzungen), die nicht mit
+//     der Veranstaltungsdatei weitergegeben werden sollen (Mail, Archiv),
+//   - das Veranstaltungsformat unverändert bleibt.
+// PINs stehen im Klartext darin, weil die WR-PIN-Liste jederzeit erneut
+// gedruckt werden muss; die Datei wird mit Rechten nur für den Besitzer
+// angelegt (unter Windows wirkungslos, siehe arc42 Risiken).
+#include "digidienst.h"
+#include "monitorfolge.h"
+
+#include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
+
+#include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QSaveFile>
+#include <QTimer>
+
+#include <algorithm>
+
+namespace tz {
+
+namespace {
+
+constexpr int kAblageVersion = 1;
+constexpr QFileDevice::Permissions kNurBesitzer = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+
+QJsonArray zahlen(const std::vector<int> &v)
+{
+    QJsonArray a;
+    for (int x : v)
+        a.append(x);
+    return a;
+}
+
+QJsonArray zahlen(const std::vector<std::vector<int>> &v)
+{
+    QJsonArray a;
+    for (const auto &zeile : v)
+        a.append(zahlen(zeile));
+    return a;
+}
+
+QJsonArray texte(const std::vector<std::string> &v)
+{
+    QJsonArray a;
+    for (const auto &x : v)
+        a.append(QString::fromStdString(x));
+    return a;
+}
+
+std::vector<int> zahlenAus(const QJsonValue &v)
+{
+    std::vector<int> r;
+    for (const QJsonValue &x : v.toArray())
+        r.push_back(x.toInt());
+    return r;
+}
+
+std::vector<std::string> texteAus(const QJsonValue &v)
+{
+    std::vector<std::string> r;
+    for (const QJsonValue &x : v.toArray())
+        r.push_back(x.toString().toStdString());
+    return r;
+}
+
+QString zeitstempel(qint64 ms)
+{
+    return QDateTime::fromMSecsSinceEpoch(ms).toString(QStringLiteral("yyyyMMdd-HHmmss"));
+}
+
+} // namespace
+
+QString DigiDienst::begleitdatei(const QString &veranstaltungsPfad, const QString &endung)
+{
+    if (veranstaltungsPfad.isEmpty())
+        return {};
+    const QFileInfo i(veranstaltungsPfad);
+    return i.absolutePath() + QLatin1Char('/') + i.completeBaseName() + QLatin1Char('.') + endung;
+}
+
+void DigiDienst::geaendert(bool sofort)
+{
+    if (m_ablagePfad.isEmpty())
+        return;
+    if (sofort)
+        speichereAblage();
+    else if (!m_ablageTakt->isActive())
+        m_ablageTakt->start();
+}
+
+QString DigiDienst::ablageFehler() const
+{
+    return !m_ablageFehler.isEmpty() ? m_ablageFehler : m_protokoll.fehler();
+}
+
+QString DigiDienst::wrText(int wertungsrichterId) const
+{
+    const Wertungsrichter *w = findeWertungsrichter(m_veranstaltung, wertungsrichterId);
+    if (!w)
+        return tr("WR %1").arg(wertungsrichterId);
+    return (QString::fromStdString(w->kennung) + QLatin1Char(' ') + QString::fromStdString(w->name)).trimmed();
+}
+
+QString DigiDienst::rundenText(int turnierId, int rundenIndex) const
+{
+    for (const Turnier &t : m_veranstaltung.turniere)
+        if (t.id == turnierId) {
+            const QString runde = rundenIndex >= 0 && rundenIndex < static_cast<int>(t.runden.size())
+                                      ? QString::fromStdString(rundenName(t, rundenIndex))
+                                      : tr("Runde %1").arg(rundenIndex + 1);
+            return QString::fromStdString(turnierTitel(t)) + QStringLiteral(" · ") + runde;
+        }
+    return tr("Turnier %1 · Runde %2").arg(turnierId).arg(rundenIndex + 1);
+}
+
+QJsonObject DigiDienst::rundenDaten(int turnierId, int rundenIndex, const QString &freigabeId) const
+{
+    QJsonObject o{{"turnierId", turnierId}, {"runde", rundenIndex}, {"rundenText", rundenText(turnierId, rundenIndex)}};
+    if (!freigabeId.isEmpty())
+        o["freigabe"] = freigabeId;
+    return o;
+}
+
+void DigiDienst::protokolliere(const QString &art, const QString &text, QJsonObject daten)
+{
+    m_protokoll.haengeAn(art, text, std::move(daten), jetzt());
+    geaendert(); // Anker (letzte Nummer/Hash) im Zustand nachziehen
+    emit protokollErweitert();
+}
+
+DigiProtokollPruefung DigiDienst::pruefeProtokoll() const
+{
+    DigiProtokollPruefung p = m_protokoll.pruefe(m_protokoll.letzteNr(), m_protokoll.letzterHash());
+    // Ein beim Laden erkannter Befund bleibt sichtbar, auch wenn danach
+    // stimmig weitergeschrieben (und der Anker erneuert) wurde.
+    if (!m_protokollBefund.isEmpty()) {
+        p.text = tr("Beim Laden festgestellt: %1 – seitdem: %2").arg(m_protokollBefund, p.text);
+        p.ok = false;
+    }
+    return p;
+}
+
+QJsonObject DigiDienst::zustandAlsJson() const
+{
+    QJsonArray pins, tokens, sitzungen, verdraengt, beendet, bindungen, freigaben, boegen;
+    for (auto it = m_pins.cbegin(); it != m_pins.cend(); ++it)
+        pins.append(QJsonObject{{"wr", it.key()}, {"pin", it.value()}});
+    for (auto it = m_tokens.cbegin(); it != m_tokens.cend(); ++it)
+        tokens.append(QJsonObject{{"wr", it.key()}, {"token", it.value()}});
+    for (const Sitzung &s : m_sitzungen)
+        sitzungen.append(QJsonObject{{"token", s.token},
+                                     {"wr", s.wertungsrichterId},
+                                     {"geraet", s.geraet},
+                                     {"adresse", s.adresse},
+                                     {"letzterKontakt", double(s.letzterKontakt)}});
+    for (auto it = m_verdraengt.cbegin(); it != m_verdraengt.cend(); ++it)
+        verdraengt.append(QJsonObject{{"token", it.key()}, {"wr", it.value()}});
+    for (auto it = m_beendet.cbegin(); it != m_beendet.cend(); ++it)
+        beendet.append(QJsonObject{{"token", it.key()}, {"wr", it.value()}});
+    for (auto it = m_bindungen.cbegin(); it != m_bindungen.cend(); ++it)
+        bindungen.append(QJsonObject{{"wr", it.key()}, {"geraet", it->geraet}, {"name", it->name}});
+    for (const DigiFreigabe &f : m_freigaben) {
+        QJsonObject x{{"id", f.id},
+                      {"turnierId", f.turnierId},
+                      {"runde", f.rundenIndex},
+                      {"startnummern", zahlen(f.startnummern)},
+                      {"taenze", texte(f.taenze)},
+                      {"wertungsrichter", zahlen(f.wertungsrichterIds)},
+                      {"passt", f.passt},
+                      {"tanz", f.tanz},
+                      {"ajsAbdruck", QString::fromStdString(f.ajsAbdruck)}};
+        if (!f.bausteinAbdruck.empty()) // additiv (Regel-Engine Schritt 6); fehlt = nicht geprüft
+            x["bausteinAbdruck"] = QString::fromStdString(f.bausteinAbdruck);
+        freigaben.append(x);
+    }
+    for (const auto &[schluessel, b] : m_boegen) {
+        QJsonArray werte;
+        for (const auto &z : b.werte)
+            werte.append(zahlen(z));
+        boegen.append(QJsonObject{{"freigabe", b.freigabeId},
+                                  {"turnierId", b.turnierId},
+                                  {"runde", b.rundenIndex},
+                                  {"wr", b.wertungsrichterId},
+                                  {"startnummern", zahlen(b.startnummern)},
+                                  {"taenze", texte(b.taenze)},
+                                  {"werte", werte},
+                                  {"revision", b.revision},
+                                  {"abgesendet", b.abgesendet},
+                                  {"warnungBestaetigt", b.warnungBestaetigt},
+                                  {"zeit", double(b.zeitpunkt)},
+                                  {"geraet", b.geraet},
+                                  {"korrektur", b.korrektur},
+                                  {"tanz", b.tanz},
+                                  {"werte2", zahlen(b.werte2)},
+                                  {"pruefsumme", b.pruefsumme},
+                                  {"uebernommen", b.uebernommen},
+                                  {"verworfen", b.verworfen},
+                                  {"ajsAbdruck", QString::fromStdString(b.ajsAbdruck)}});
+    }
+    return QJsonObject{{"format", "tanzturnier-digi"},
+                       {"version", kAblageVersion},
+                       {"veranstaltung", QString::fromStdString(m_veranstaltung.titel)},
+                       {"gespeichert", double(jetzt())},
+                       {"pins", pins},
+                       {"tokens", tokens},
+                       {"sitzungen", sitzungen},
+                       {"verdraengt", verdraengt},
+                       {"beendet", beendet},
+                       {"bindungen", bindungen},
+                       {"freigaben", freigaben},
+                       {"boegen", boegen},
+                       {"protokoll", QJsonObject{{"nr", double(m_protokoll.letzteNr())},
+                                                 {"hash", m_protokoll.letzterHash()},
+                                                 {"befund", m_protokollBefund}}}};
+}
+
+bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
+{
+    if (o["format"].toString() != QLatin1String("tanzturnier-digi") || o["version"].toInt() < 1
+        || o["version"].toInt() > kAblageVersion)
+        return false;
+    m_pins.clear();
+    m_tokens.clear();
+    m_sitzungen.clear();
+    m_verdraengt.clear();
+    m_beendet.clear();
+    m_bindungen.clear();
+    m_freigaben.clear();
+    m_boegen.clear();
+    for (const QJsonValue &v : o["pins"].toArray())
+        if (const QString pin = v["pin"].toString(); !pin.isEmpty())
+            m_pins.insert(v["wr"].toInt(), pin);
+    for (const QJsonValue &v : o["tokens"].toArray())
+        if (const QString t = v["token"].toString(); !t.isEmpty())
+            m_tokens.insert(v["wr"].toInt(), t);
+    for (const QJsonValue &v : o["sitzungen"].toArray()) {
+        Sitzung s;
+        s.token = v["token"].toString();
+        s.wertungsrichterId = v["wr"].toInt();
+        s.geraet = v["geraet"].toString();
+        s.adresse = v["adresse"].toString();
+        s.letzterKontakt = v["letzterKontakt"].toInteger();
+        s.verbunden = false; // erst mit dem nächsten Kontakt
+        if (!s.token.isEmpty())
+            m_sitzungen.insert(s.token, s);
+    }
+    for (const QJsonValue &v : o["verdraengt"].toArray())
+        m_verdraengt.insert(v["token"].toString(), v["wr"].toInt());
+    for (const QJsonValue &v : o["beendet"].toArray())
+        m_beendet.insert(v["token"].toString(), v["wr"].toInt());
+    for (const QJsonValue &v : o["bindungen"].toArray()) {
+        Bindung b;
+        b.geraet = v["geraet"].toString();
+        b.name = v["name"].toString();
+        if (!b.geraet.isEmpty())
+            m_bindungen.insert(v["wr"].toInt(), b);
+    }
+    for (const QJsonValue &v : o["freigaben"].toArray()) {
+        DigiFreigabe f;
+        f.id = v["id"].toString();
+        f.turnierId = v["turnierId"].toInt();
+        f.rundenIndex = v["runde"].toInt();
+        f.startnummern = zahlenAus(v["startnummern"]);
+        f.taenze = texteAus(v["taenze"]);
+        f.wertungsrichterIds = zahlenAus(v["wertungsrichter"]);
+        f.passt = v["passt"].toBool(true);
+        f.tanz = v["tanz"].toInt(-1);
+        f.ajsAbdruck = v["ajsAbdruck"].toString().toStdString();
+        f.bausteinAbdruck = v["bausteinAbdruck"].toString().toStdString();
+        if (!f.id.isEmpty())
+            m_freigaben.append(f);
+    }
+    for (const QJsonValue &v : o["boegen"].toArray()) {
+        DigiBogen b;
+        b.freigabeId = v["freigabe"].toString();
+        b.turnierId = v["turnierId"].toInt();
+        b.rundenIndex = v["runde"].toInt();
+        b.wertungsrichterId = v["wr"].toInt();
+        b.startnummern = zahlenAus(v["startnummern"]);
+        b.taenze = texteAus(v["taenze"]);
+        for (const QJsonValue &z : v["werte"].toArray())
+            b.werte.push_back(zahlenAus(z));
+        b.revision = v["revision"].toInt();
+        b.abgesendet = v["abgesendet"].toBool();
+        b.warnungBestaetigt = v["warnungBestaetigt"].toBool();
+        b.zeitpunkt = v["zeit"].toInteger();
+        b.geraet = v["geraet"].toString();
+        b.korrektur = v["korrektur"].toBool();
+        b.tanz = v["tanz"].toInt(-1); // AJS-Tanz (additiv 2026-12-20), -1 = ganze Runde
+        for (const QJsonValue &z : v["werte2"].toArray())
+            b.werte2.push_back(zahlenAus(z));
+        b.pruefsumme = v["pruefsumme"].toString();
+        b.uebernommen = v["uebernommen"].toBool();
+        b.verworfen = v["verworfen"].toInt();
+        b.ajsAbdruck = v["ajsAbdruck"].toString().toStdString();
+        // Form gegen Tänze × Startnummern prüfen; Anzeige und Eintragen
+        // greifen sonst ungeprüft zu.
+        const bool formOk = (b.tanz >= 0 ? b.werte.size() == 1 : b.werte.size() == b.taenze.size())
+                            && std::all_of(b.werte.begin(), b.werte.end(), [&](const std::vector<int> &z) {
+                                   return z.size() == b.startnummern.size();
+                               });
+        if (!formOk) {
+            if (verworfen)
+                *verworfen << tr("%1, %2: Bogen mit unpassender Form verworfen")
+                                  .arg(rundenText(b.turnierId, b.rundenIndex), wrText(b.wertungsrichterId));
+            continue;
+        }
+        m_boegen[{b.turnierId, b.rundenIndex, b.wertungsrichterId, b.tanz}] = std::move(b);
+    }
+    return true;
+}
+
+bool DigiDienst::speichereAblage()
+{
+    m_ablageTakt->stop();
+    if (m_ablagePfad.isEmpty())
+        return true;
+    const QString ziel = begleitdatei(m_ablagePfad, QStringLiteral("digi"));
+    QSaveFile f(ziel);
+    const QByteArray inhalt = QJsonDocument(zustandAlsJson()).toJson(QJsonDocument::Indented);
+    if (!f.open(QIODevice::WriteOnly) || f.write(inhalt) != inhalt.size() || !f.commit()) {
+        m_ablageFehler = tr("Digi-Zustand nicht gespeichert (%1): %2").arg(ziel, f.errorString());
+        return false;
+    }
+    QFile::setPermissions(ziel, kNurBesitzer);
+    if (m_ablageFehler.startsWith(tr("Digi-Zustand nicht gespeichert")))
+        m_ablageFehler.clear();
+    return true;
+}
+
+void DigiDienst::setzeAblage(const QString &veranstaltungsPfad, bool mitnehmen)
+{
+    const QString neu = veranstaltungsPfad.isEmpty() ? QString() : QFileInfo(veranstaltungsPfad).absoluteFilePath();
+    if (neu == m_ablagePfad)
+        return;
+    if (m_ablageTakt->isActive())
+        speichereAblage(); // erst den bisherigen Stand an den bisherigen Ort
+    if (neu.isEmpty()) {
+        m_ablagePfad.clear();
+        m_protokoll.setzeDatei({}, jetzt());
+        return;
+    }
+    const bool umzug = !m_ablagePfad.isEmpty() || mitnehmen;
+    const QString alt = m_ablagePfad;
+    const QString digi = begleitdatei(neu, QStringLiteral("digi"));
+    const QString prot = begleitdatei(neu, QStringLiteral("digiprotokoll"));
+    m_ablageFehler.clear();
+
+    if (!umzug && QFile::exists(digi)) {
+        // Neustart oder Veranstaltungswechsel: Zustand übernehmen.
+        QFile f(digi);
+        QJsonObject o;
+        if (f.open(QIODevice::ReadOnly))
+            o = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+        QStringList verworfen;
+        QJsonObject anker;
+        bool geladen = false;
+        if (!o.isEmpty() && ladeZustand(o, &verworfen)) {
+            geladen = true;
+            anker = o["protokoll"].toObject();
+        } else {
+            // Defekte Datei beiseitelegen, nie überschreiben.
+            const QString beiseite = digi + QStringLiteral(".defekt-") + zeitstempel(jetzt());
+            QFile::rename(digi, beiseite);
+            m_ablageFehler = tr("Digi-Zustand %1 war nicht lesbar und liegt jetzt unter %2.").arg(digi, beiseite);
+        }
+        // Protokollkette samt Anker prüfen, bevor angehängt wird. Eine beim
+        // Absturz abgerissene letzte Zeile ist kein Befund (wird abgetrennt
+        // und vermerkt), alles andere bleibt als Befund stehen.
+        DigiProtokollPruefung pruefung;
+        pruefung.text = tr("keine Protokolldatei");
+        m_protokollBefund = anker["befund"].toString();
+        if (QFile p(prot); p.open(QIODevice::ReadOnly)) {
+            QByteArray inhalt = p.readAll();
+            if (!inhalt.isEmpty() && !inhalt.endsWith('\n'))
+                inhalt.truncate(inhalt.lastIndexOf('\n') + 1);
+            pruefung = pruefeDigiProtokoll(inhalt, anker.isEmpty() ? -1 : anker["nr"].toInteger(),
+                                           anker["hash"].toString());
+        } else if (!anker.isEmpty() && anker["nr"].toInteger() > 0) {
+            pruefung.ok = false;
+            pruefung.text = tr("Protokolldatei fehlt, der Digi-Zustand kennt %1 Einträge.").arg(anker["nr"].toInteger());
+        }
+        if (!pruefung.ok && m_protokollBefund.isEmpty())
+            m_protokollBefund = pruefung.text;
+        m_ablagePfad = neu;
+        m_protokoll.setzeDatei(prot, jetzt());
+        if (!pruefung.ok && m_ablageFehler.isEmpty())
+            m_ablageFehler = tr("Protokollprüfung beim Laden: %1").arg(pruefung.text);
+        if (geladen) {
+            ergaenzePins();
+            for (DigiFreigabe &fr : m_freigaben)
+                fr.passt = passtNoch(fr);
+            for (const auto &[schluessel, b] : m_boegen)
+                if (b.abgesendet)
+                    trageBogenEin(m_veranstaltung, b);
+        } else {
+            ergaenzePins();
+        }
+        protokolliere(geladen ? QStringLiteral("ablage_geladen") : QStringLiteral("ablage_defekt"),
+                      geladen ? tr("Digi-Zustand geladen: %1 Freigaben, %2 Bögen, %3 Sitzungen – Protokoll: %4")
+                                    .arg(m_freigaben.size())
+                                    .arg(m_boegen.size())
+                                    .arg(m_sitzungen.size())
+                                    .arg(pruefung.text)
+                              : m_ablageFehler,
+                      QJsonObject{{"datei", QFileInfo(digi).fileName()},
+                                  {"pruefungOk", pruefung.ok},
+                                  {"pruefung", pruefung.text}});
+        for (const QString &v : std::as_const(verworfen))
+            protokolliere(QStringLiteral("ablage_bogen_verworfen"), v, {});
+        speichereAblage();
+        emit statusGeaendert();
+        return;
+    }
+
+    if (umzug) {
+        // „Speichern unter“ auf eine schon vorhandene Veranstaltung: deren
+        // Begleitdateien bleiben erhalten, nur umbenannt.
+        const QString endung = QStringLiteral(".ersetzt-") + zeitstempel(jetzt());
+        for (const QString &d : {digi, prot})
+            if (QFile::exists(d))
+                QFile::rename(d, d + endung);
+    }
+    m_ablagePfad = neu;
+    m_protokoll.setzeDatei(prot, jetzt());
+    protokolliere(!alt.isEmpty() ? QStringLiteral("ablage_umgezogen") : QStringLiteral("ablage_angelegt"),
+                  !alt.isEmpty() ? tr("Digi-Zustand und Protokoll von %1 nach %2 übernommen")
+                              .arg(QFileInfo(alt).fileName(), QFileInfo(neu).fileName())
+                        : tr("Digi-Zustand angelegt neben %1").arg(QFileInfo(neu).fileName()),
+                  QJsonObject{{"datei", QFileInfo(digi).fileName()}});
+    speichereAblage();
+}
+
+void DigiDienst::meldeUebernahme(int turnierId, int rundenIndex, int wertungsrichterId, bool uebernommen, int tanz)
+{
+    QJsonObject d = rundenDaten(turnierId, rundenIndex, {});
+    d["wertungsrichterId"] = wertungsrichterId;
+    d["uebernommen"] = uebernommen;
+    if (tanz >= 0)
+        d["tanz"] = tanz;
+    if (const auto it = m_boegen.find({turnierId, rundenIndex, wertungsrichterId, tanz}); it != m_boegen.end()) {
+        DigiBogen *b = &it->second;
+        b->uebernommen = uebernommen;
+        d["freigabe"] = b->freigabeId;
+        d["revision"] = b->revision;
+    }
+    protokolliere(QStringLiteral("uebernahme"),
+                  uebernommen ? tr("%1, %2: Bogen ins Veranstaltungsmodell übernommen")
+                                    .arg(rundenText(turnierId, rundenIndex), wrText(wertungsrichterId))
+                              : tr("%1, %2: Bogen NICHT übernommen (Runde nicht mehr in der Wertung oder geändert)")
+                                    .arg(rundenText(turnierId, rundenIndex), wrText(wertungsrichterId)),
+                  d);
+}
+
+int DigiDienst::meldeAbgesendeteNach()
+{
+    if (!pruefeAbgabe)
+        return 0;
+    std::vector<Schluessel> nachholen;
+    for (const auto &[schluessel, b] : m_boegen) {
+        if (!b.abgesendet)
+            continue;
+        const DigiFreigabe *f = freigabe(b.freigabeId);
+        if (!f || !f->passt || !pruefeAbgabe(*f, b.wertungsrichterId).isEmpty())
+            continue;
+        nachholen.push_back(schluessel);
+    }
+    for (const auto &[t, r, wr, tz] : nachholen) {
+        protokolliere(QStringLiteral("nachgeholt"),
+                      tr("%1, %2: abgesendeter Bogen fehlte im Modell, wird erneut übernommen")
+                          .arg(rundenText(t, r), wrText(wr)),
+                      [&] {
+                          QJsonObject d = rundenDaten(t, r, {});
+                          d["wertungsrichterId"] = wr;
+                          return d;
+                      }());
+        emit bogenAbgesendet(t, r, wr, tz);
+    }
+    return static_cast<int>(nachholen.size());
+}
+
+} // namespace tz

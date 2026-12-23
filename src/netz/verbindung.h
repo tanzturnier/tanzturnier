@@ -1,0 +1,254 @@
+// Verbindung Arbeitsplatz <-> Hauptrechner über WebSocket (Stern).
+//
+// Anmeldung (Challenge-Response, Kopplungscode wird nie übertragen):
+//   HR -> AP  herausforderung {veranstaltung, rechner, amtszeit, nonceS}   (Klartext)
+//   AP -> HR  hallo {rechner, stand, nonceC, nachweis=HMAC(K, ...)}        (Klartext)
+//   HR -> AP  willkommen                                                    (geschützt)
+//   danach alle Rahmen mit Sitzungsschlüssel HMAC(K, nonceS|nonceC) geschützt.
+// K = kopplungsschluessel(Kopplungscode, Veranstaltungskennung).
+//
+// Transport: wss:// (TLS 1.2+) mit selbstsigniertem Zertifikat je Rechner
+// (identitaet.h). Der Arbeitsplatz prüft keine Zertifizierungsstelle, sondern
+// heftet den SHA-256-Fingerabdruck an:
+// - Der Fingerabdruck des TLS-Zertifikats geht in Nachweis und
+//   Sitzungsschlüssel ein (Kanalbindung). Ein Mittelsmann mit eigenem
+//   Zertifikat kann ohne Kopplungscode kein gültiges „willkommen" bilden.
+// - Nach der ersten erfolgreichen Kopplung ist der Fingerabdruck je
+//   Hauptrechner-Kennung angeheftet. Ein anderer Fingerabdruck wird
+//   abgelehnt und gemeldet (fingerabdruckAbgelehnt), bis er von Hand
+//   vergessen wird.
+// Der Rahmenschutz (HMAC je Rahmen) bleibt zusätzlich bestehen.
+#pragma once
+
+#include "netz/aenderungsprotokoll.h"
+#include "netz/identitaet.h"
+#include "netz/ampel.h"
+#include "netz/protokoll.h"
+#include "netz/rollenautomat.h"
+#include "netz/sperrverwaltung.h"
+#include "netz/uhr.h"
+
+#include <QHash>
+#include <QHostAddress>
+#include <QObject>
+#include <QSet>
+#include <QTimer>
+#include <QWebSocketServer>
+
+#include <algorithm>
+#include <functional>
+
+class QWebSocket;
+
+namespace tz::netz {
+
+class HauptrechnerDienst final : public QObject {
+    Q_OBJECT
+public:
+    HauptrechnerDienst(QString veranstaltung, QString ich, QString name, QByteArray schluessel,
+                       const Identitaet &identitaet, Aenderungsprotokoll &protokoll,
+                       Sperrverwaltung &sperren, const Uhr &uhr, Zeiten zeiten = {},
+                       QObject *eltern = nullptr);
+    // Neue Identität gilt für neue Verbindungen.
+    void setzeIdentitaet(const Identitaet &identitaet);
+    QString fingerabdruck() const { return m_fingerabdruck; }
+    ~HauptrechnerDienst() override;
+
+    bool starte(const QHostAddress &adresse, quint16 port);
+    void stoppe();
+    bool laeuft() const { return m_server.isListening(); }
+    quint16 port() const { return m_server.serverPort(); }
+
+    void setzeAmtszeit(quint64 amtszeit) { m_amtszeit = amtszeit; }
+    quint64 amtszeit() const { return m_amtszeit; }
+    // false im Konflikt: Aufträge werden mit NimmtNichtAn beantwortet.
+    void setzeAnnahme(bool an) { m_annahme = an; }
+    bool nimmtAn() const { return m_annahme; }
+
+    // Für eigene und fremde Aufträge: Sperrprüfung, Einordnen, Verteilen.
+    AnordnungsErgebnis auftragAusfuehren(const Auftrag &a);
+    Sperrverwaltung::Ergebnis sperreAnfordern(const QString &bereich, const QString &rechner, const QString &name);
+    Sperrverwaltung::Ergebnis sperreAnfordern(int turnier, const QString &rechner, const QString &name)
+    {
+        return sperreAnfordern(turnierSperrbereich(turnier), rechner, name);
+    }
+    bool sperreFreigeben(const QString &bereich, const QString &rechner);
+    Sperrverwaltung::Loesung sperreVonHandLoesen(const QString &bereich, bool auchAktiv = false);
+    // Fachliche Prüfung eines Auftrags vor dem Einordnen (2026-12-21): liefert
+    // einen Ablehnungsgrund oder leer. Das Netzmodul kennt die Nutzlast nicht;
+    // die Kopplungsschicht prüft z. B., ob ein zu löschendes Turnier bei einem
+    // anderen Rechner gesperrt ist.
+    void setzeAuftragspruefung(std::function<QString(const Auftrag &)> f) { m_pruefung = std::move(f); }
+    // Stufe 2b: Sperren ohne Herzschlag seit Zeiten::sperreVerfaelltAbMs
+    // entfernen und verteilen (Takt des Knotens). Liefert die Anzahl.
+    int sperrenVerfallenLassen();
+    QStringList arbeitsplaetze() const;
+
+signals:
+    void aenderungVerteilt(const tz::netz::Aenderung &a);
+    void sperrenGeaendert();
+    void arbeitsplatzVerbunden(const QString &rechner, const QString &name);
+    void arbeitsplatzGetrennt(const QString &rechner);
+    void anmeldungAbgelehnt(const QString &grund);
+    // TLS-/Handshake-Fehler (Text mit Backend); zusätzlich im Protokoll (qWarning).
+    void tlsFehler(const QString &text);
+
+private:
+    struct Sitzung {
+        QWebSocket *ws = nullptr;
+        QByteArray nonce;
+        bool angemeldet = false;
+        Rahmenschutz schutz;
+        QString rechner;
+        QString name;
+    };
+    void neueVerbindung();
+    void textEmpfangen(QWebSocket *ws, const QString &text);
+    void getrennt(QWebSocket *ws);
+    void hallo(QWebSocket *ws, const QJsonObject &o);
+    void nachricht(QWebSocket *ws, const QJsonObject &o);
+    void ablehnen(QWebSocket *ws, const QString &grund);
+    void senden(QWebSocket *ws, const QJsonObject &o);
+    void anAlle(const QJsonObject &o);
+    void abgleichen(QWebSocket *ws, const Position &p);
+    QJsonObject puls() const;
+    void sperrenVerteilen();
+
+    QString m_veranstaltung;
+    QString m_ich;
+    QString m_name;
+    QByteArray m_schluessel;
+    QString m_fingerabdruck;
+    Aenderungsprotokoll &m_protokoll;
+    Sperrverwaltung &m_sperren;
+    const Uhr &m_uhr;
+    Zeiten m_zeiten;
+    quint64 m_amtszeit = 0;
+    bool m_annahme = true;
+    std::function<QString(const Auftrag &)> m_pruefung;
+    QWebSocketServer m_server;
+    QHash<QWebSocket *, Sitzung> m_sitzungen;
+};
+
+class ArbeitsplatzVerbindung final : public QObject {
+    Q_OBJECT
+public:
+    ArbeitsplatzVerbindung(QString veranstaltung, QString ich, QString name, QByteArray schluessel,
+                           Aenderungsprotokoll &kopie, const Uhr &uhr, Zeiten zeiten = {},
+                           QObject *eltern = nullptr);
+    ~ArbeitsplatzVerbindung() override;
+
+    // Verbindet (und verbindet nach Abbrüchen von selbst neu). Ist
+    // `fingerabdruck` angegeben (aus Ankündigung oder QR-Code), muss das
+    // Zertifikat des Hauptrechners ihn tragen.
+    void verbindeMit(const QString &adresse, quint16 port, const QString &fingerabdruck = {});
+    const QString &zielFingerabdruck() const { return m_erwartet; }
+    // Angeheftete Fingerabdrücke je Hauptrechner-Kennung (Stufe 2: speichern).
+    void setzeAngeheftete(const QHash<QString, QString> &a) { m_angeheftet = a; }
+    QHash<QString, QString> angeheftete() const { return m_angeheftet; }
+    // Von Hand (z. B. nach Neuinstallation des Hauptrechners).
+    void vergessen(const QString &hauptrechner);
+    // Ausgehandelte Verschlüsselung, leer ohne Verbindung.
+    QString verschluesselung() const;
+    // Trennt ohne Wiederverbinden (bis zum nächsten verbindeMit).
+    void trennen();
+    const QString &zielAdresse() const { return m_adresse; }
+    quint16 zielPort() const { return m_port; }
+    void setzeHoechsteAmtszeit(quint64 a) { m_hoechsteAmtszeit = std::max(m_hoechsteAmtszeit, a); }
+
+    bool angemeldet() const { return m_angemeldet; }
+    Ampelfarbe ampel() const;
+    quint64 standHauptrechner() const { return m_standHR; }
+    quint64 amtszeitHauptrechner() const { return m_amtszeitHR; }
+    bool hauptrechnerNimmtAn() const { return m_hrNimmtAn; }
+
+    // Stellt einen Auftrag in den Ausgang; wird gesendet, sobald verbunden.
+    // Liefert die auftragNr.
+    quint64 auftrag(const QString &bereich, const QByteArray &nutzlast, qint64 erwartet = -1);
+    QList<Auftrag> ausgang() const;
+    // Ausgang entnehmen (z. B. beim Wechsel zum Hauptrechner selbst ausführen).
+    QList<Auftrag> ausgangEntnehmen();
+    QList<QPair<Auftrag, QString>> abgelehnt() const { return m_abgelehnt; }
+    QList<Aenderung> uebernahmeliste() const { return m_uebernahmeliste; }
+
+    // Stufe 2b: angeforderte Sperren merkt sich die Verbindung und fordert sie
+    // nach jedem Wiederverbinden erneut an – VOR dem Ausgang, damit dessen
+    // Turnier-Aufträge nicht an einer inzwischen verfallenen Sperre scheitern.
+    void sperreAnfordern(const QString &bereich);
+    void sperreFreigeben(const QString &bereich);
+    QJsonArray sperren() const { return m_sperren; }
+    QStringList gewuenschteSperren() const { return m_gewuenscht.values(); }
+
+signals:
+    void angemeldetGeaendert(bool angemeldet);
+    void ampelGeaendert(tz::netz::Ampelfarbe f);
+    void aenderungEmpfangen(const tz::netz::Aenderung &a);
+    void abzugEmpfangen(const QList<tz::netz::Aenderung> &verwaist);
+    void auftragErledigt(quint64 auftragNr, quint64 nummer);
+    void auftragAbgelehnt(const tz::netz::Auftrag &a, const QString &grund);
+    void sperreBeantwortet(const QString &bereich, bool erteilt, const QString &inhaberName);
+    void sperrenGeaendert();
+    void anmeldungAbgelehnt(const QString &grund);
+    void puls(const tz::netz::HauptrechnerInfo &info);
+    void fingerabdruckAngeheftet(const QString &hauptrechner, const QString &fingerabdruck);
+    void fingerabdruckAbgelehnt(const QString &hauptrechner, const QString &erwartet,
+                                const QString &gesehen);
+    // TLS-/Verbindungsfehler (Text mit Backend); zusätzlich im Protokoll (qWarning).
+    void tlsFehler(const QString &text);
+
+private:
+    struct Eintrag {
+        Auftrag a;
+        bool gesendet = false;
+    };
+    void takt();
+    void neuVerbinden();
+    void schliessen();
+    void textEmpfangen(const QString &text);
+    void nachricht(const QJsonObject &o);
+    void uebernehmeEine(const Aenderung &a);
+    void ausgangSenden();
+    void senden(const QJsonObject &o);
+    void sendeNachholen();
+    void ablehnungBehandeln(const QString &grund);
+    void ampelPruefen();
+
+    QString m_veranstaltung;
+    QString m_ich;
+    QString m_name;
+    QByteArray m_schluessel;
+    Aenderungsprotokoll &m_kopie;
+    const Uhr &m_uhr;
+    Zeiten m_zeiten;
+    QTimer m_takt;
+
+    QString m_adresse;
+    quint16 m_port = 0;
+    QString m_erwartet;
+    QString m_fpAktuell;
+    QHash<QString, QString> m_angeheftet;
+    bool m_manuellGetrennt = true;
+    bool m_kopplungGescheitert = false;
+    QWebSocket *m_ws = nullptr;
+    qint64 m_letzterVersuch = -1000000;
+    bool m_angemeldet = false;
+    Rahmenschutz m_schutz;
+    QString m_hrRechner;
+    QString m_hrName;
+    quint64 m_hoechsteAmtszeit = 0;
+    quint64 m_amtszeitHR = 0;
+    quint64 m_standHR = 0;
+    bool m_hrNimmtAn = true;
+    qint64 m_letzteAntwort = 0;
+    Ampelfarbe m_ampel = Ampelfarbe::Rot;
+
+    QList<Eintrag> m_ausgang;
+    quint64 m_letzteNr = 0;
+    QList<QPair<Auftrag, QString>> m_abgelehnt;
+    QList<Aenderung> m_uebernahmeliste;
+    QJsonArray m_sperren;
+    QSet<QString> m_gewuenscht;
+    void geisterFreigeben();
+};
+
+} // namespace tz::netz

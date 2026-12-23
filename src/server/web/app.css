@@ -1,0 +1,116 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Helvetica Neue", Arial, sans-serif; background: #f4f1ea; color: #1d2330; }
+h1, h2 { margin: 0 0 .5em; }
+a { color: inherit; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .5em .7em; border-bottom: 1px solid #c9c3b4; }
+td.zahl, th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
+.status { position: fixed; left: 0; right: 0; bottom: 0; padding: .6em 1em; background: #b3261e; color: #fff; text-align: center; }
+.hinweis { opacity: .7; font-style: italic; }
+
+/* Übersicht und Tablet */
+.seite-uebersicht #wurzel, .seite-tablet #wurzel { max-width: 70rem; margin: 0 auto; padding: 1.2rem; }
+.kachel { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; background: #fff; border: 1px solid #c9c3b4; border-radius: .6rem; padding: 1rem; margin-bottom: .8rem; }
+.kachel .titel { flex: 1 1 18rem; font-size: 1.2rem; font-weight: 600; }
+.knopf { display: inline-block; min-height: 3rem; min-width: 3rem; padding: .7rem 1.2rem; font-size: 1.1rem; border: 2px solid #1d4f6e; border-radius: .6rem; background: #fff; color: #1d4f6e; text-decoration: none; cursor: pointer; }
+.knopf.aktiv { background: #1d4f6e; color: #fff; }
+.leiste { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; }
+.seite-tablet table { font-size: 1.15rem; background: #fff; }
+.geteilt { color: #8a5a00; }
+
+/* Monitor: dunkel, große Schrift */
+.seite-monitor { background: #0d1117; color: #f3f1ea; overflow: hidden; }
+.seite-monitor #wurzel { height: 100vh; padding: 2vh 3vw; display: flex; flex-direction: column; }
+.seite-monitor .kopf { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid #e0b64a; margin-bottom: 1.5vh; }
+.seite-monitor h1 { font-size: 4vh; margin: 0; }
+.seite-monitor .art { font-size: 3vh; color: #e0b64a; }
+.seite-monitor table { font-size: 3.6vh; }
+.seite-monitor th { color: #e0b64a; font-weight: 600; border-bottom: 2px solid #3a4352; }
+.seite-monitor td { border-bottom: 1px solid #2a3140; padding: .35em .6em; }
+.seite-monitor .seite { margin-top: auto; text-align: right; font-size: 2.4vh; opacity: .7; }
+.seite-monitor .hinweis { font-size: 4vh; margin-top: 10vh; text-align: center; }
+.seite-monitor .geteilt { color: #e0b64a; }
+
+/* Saalmonitor (Rotation): aus mehreren Metern lesbar, 16:9 quer, auch hochkant.
+   Schriftgrößen folgen der kleineren Bildschirmseite. */
+.rotation #wurzel { padding: 3vh 3.5vw 2vh; }
+.rotation .bild { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.rotation .kopf { flex-wrap: wrap; gap: .3em 1.2em; padding-bottom: .4em; margin-bottom: .6em; border-bottom-width: .5vh; }
+.rotation h1 { font-size: min(6vh, 5vw); line-height: 1.1; }
+.rotation .art { font-size: min(4.6vh, 4vw); font-weight: 600; }
+.rotation .untertitel { font-size: min(3.6vh, 3.2vw); color: #c9d1dc; margin-bottom: 1.2vh; }
+.rotation .inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2vh; }
+.rotation .gruppenname { font-size: min(3.4vh, 3vw); color: #e0b64a; font-weight: 600; margin-bottom: .6vh; }
+.rotation .raster { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.2vh 1vw; }
+.rotation .nummer { background: #1b2330; border: 2px solid #3a4352; border-radius: .25em; text-align: center;
+  font-size: min(5.4vh, 4.6vw); font-weight: 700; font-variant-numeric: tabular-nums; padding: .12em 0; }
+.rotation .raster.gross .nummer { font-size: min(7vh, 5.6vw); border-color: #e0b64a; }
+.rotation table.liste { font-size: min(4.4vh, 3.4vw); }
+.rotation table.liste td { padding: .22em .5em; }
+.rotation td.platz { color: #e0b64a; font-weight: 700; }
+.rotation .fortschritt { text-align: right; font-size: min(2.4vh, 2.2vw); opacity: .55; padding-top: 1vh; }
+.rotation .tafel { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3vh; }
+.rotation .tafeltitel { font-size: min(10vh, 7vw); font-weight: 700; line-height: 1.1; }
+.rotation .tafelort { font-size: min(4.5vh, 3.8vw); color: #c9d1dc; }
+.rotation .uhr { font-size: min(8vh, 6vw); color: #e0b64a; font-variant-numeric: tabular-nums; }
+@media (orientation: portrait) {
+  .rotation .raster { grid-template-columns: repeat(5, 1fr); }
+  .rotation table.liste .verein { display: none; }
+}
+
+/* Tablet der Turnierleitung: Bedienung im Stehen mit einer Hand, Ziele ≥ 44 px,
+   keine Hover-Funktionen; ab 7 Zoll quer und hochkant. */
+.seite-tablet { font-size: 17px; }
+.seite-tablet .knopf, .seite-tablet button { min-height: 48px; min-width: 48px; font: inherit; }
+.seite-tablet .knopf.leise { border-color: #8a8476; color: #5b564c; margin-top: 1.2rem; }
+.seite-tablet .knopf.haupt { background: #1d4f6e; color: #fff; width: 100%; font-size: 1.25rem; }
+.seite-tablet h2 { margin-top: 1.2rem; }
+.kopplung { max-width: 26rem; margin: 12vh auto 0; display: flex; flex-direction: column; gap: 1rem; }
+.codefeld { font-size: 2rem; letter-spacing: .25em; text-align: center; padding: .6rem; min-height: 56px;
+  border: 2px solid #1d4f6e; border-radius: .6rem; text-transform: uppercase; }
+.fehlerhinweis { color: #b3261e; font-weight: 600; }
+.kopfleiste { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
+.turnierkachel { text-align: left; background: #fff; border: 2px solid #c9c3b4; border-radius: .8rem; padding: 1rem 1.1rem;
+  min-height: 7rem; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: .3rem; }
+.turnierkachel .titel { font-size: 1.3rem; font-weight: 700; }
+.turnierkachel .zeit { font-weight: 600; color: #1d4f6e; }
+.turnierkachel .zustand { display: inline-block; align-self: flex-start; padding: .2rem .55rem; border-radius: .4rem; font-weight: 600; }
+.statusband { border-left: .35rem solid #1d4f6e; border-radius: .35rem; padding: .65rem .85rem; background: #eaf2f7; font-weight: 600; }
+.status-bereit { color: #1d4f6e; background: #eaf2f7; }
+.status-laeuft { color: #1d4f6e; background: #eaf2f7; border-left-color: #1769aa; }
+.status-wartet { color: #805a00; background: #fff6dc; border-left-color: #9a6700; }
+.status-blockiert { color: #9d241d; background: #fff0ee; border-left-color: #b3261e; }
+.status-erledigt { color: #1e6b2f; background: #edf8ef; border-left-color: #207a45; }
+.status-ausgefallen { color: #5b564c; background: #eeeae2; border-left-color: #8a8476; }
+.reiter { display: flex; gap: .4rem; overflow-x: auto; margin: .8rem 0; padding-bottom: .3rem; }
+.reiterknopf { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: .4rem .9rem; border: 2px solid #1d4f6e; border-radius: .6rem; background: #fff; color: #1d4f6e; cursor: pointer; }
+.reiterknopf.aktiv { background: #1d4f6e; color: #fff; }
+.reiterknopf.leer { border-color: #c9c3b4; color: #9a9486; }
+.reiterknopf.leer.aktiv { background: #9a9486; color: #fff; }
+.reiterknopf small { font-size: .7rem; max-width: 9rem; text-align: center; }
+.rundenwahl .knopf { padding: .5rem .9rem; }
+.hinweis.gross { font-size: 1.2rem; margin: 1.5rem 0; }
+.seite-tablet td.anw.anwesend { color: #1e6b2f; font-weight: 600; }
+.gruppen { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; }
+.gruppe { background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem; padding: .7rem .9rem; }
+.gruppe .gruppenname { font-weight: 700; margin-bottom: .4rem; }
+.gruppe .nummern { display: flex; flex-wrap: wrap; gap: .35rem .8rem; font-size: 1.35rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.vorstellung { display: flex; flex-direction: column; gap: .5rem; }
+.vorstellungszeile { display: flex; gap: 1rem; align-items: center; background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem;
+  padding: .6rem .9rem; min-height: 56px; }
+.vorstellungszeile .nummer { font-size: 1.6rem; font-weight: 700; min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+.vorstellungszeile .name { font-size: 1.2rem; font-weight: 600; }
+.vorstellungszeile .unter { color: #5b564c; }
+.abstreichbar { cursor: pointer; user-select: none; }
+.abstreichbar.erledigt { opacity: .45; background: #e7e2d6; text-decoration: line-through; }
+.breit { overflow-x: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 1px solid #c9c3b4; border-radius: .5rem; }
+table.wertung { width: auto; min-width: 100%; font-size: 1rem; }
+table.wertung th, table.wertung td { padding: .45rem .5rem; white-space: nowrap; }
+table.wertung th.tanz { text-align: center; border-left: 2px solid #c9c3b4; }
+table.wertung .fest { position: sticky; left: 0; background: #fff; z-index: 1; border-right: 2px solid #c9c3b4; font-weight: 700; }
+table.wertung td.tp { background: #f4f1ea; font-weight: 600; }
+table.wertung td.platz { font-weight: 700; }
+table.wertung td.kreuz { color: #1d4f6e; font-weight: 700; }
+.seite-tablet table:not(.wertung) { background: #fff; }

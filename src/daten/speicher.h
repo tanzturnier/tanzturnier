@@ -1,0 +1,59 @@
+// Speichern und Laden im eigenen Format (JSON, eine Datei je Veranstaltung)
+// sowie Laden des Regelwerks.
+#pragma once
+
+#include "daten/regelwerkdatei.h"
+
+#include "kern/aufstieg.h"
+#include "kern/modell.h"
+#include "kern/regelwerk.h"
+
+#include <QJsonObject>
+#include <QString>
+
+namespace tz {
+
+// Version 2: zentrale Starter-/Wertungsrichterlisten mit Meldungen und
+// Zuteilungen je Turnier. Version-1-Dateien werden beim Laden überführt.
+// Neue Felder kommen additiv ohne neue Version (fehlt → Vorgabe), damit ältere
+// Programmstände im Mehrplatzbetrieb den Stand weiter lesen, z. B. Startgeld
+// 2026-12-20: Turnier "startgeld", Meldung "startgeld", oben "zahlungen".
+// Designer 2026-12-20: oben "layouts", "layoutBilder", "layoutWahl" (daten/layoutdatei.h).
+// Version 3 (Regel-Engine Schritt 6, 2026-12-21): je Runde "phase",
+// "phasentyp", "plaetze", "feldAus", "schnappschuss" (nur, was gesetzt ist).
+// Eigene Version statt additiv, weil ein älterer Stand diese Felder still
+// überginge und Runden paralleler Platzierungsphasen falsch rechnen würde;
+// er lehnt Format 3 ab. Beim Laden von Format 1/2 ergänzt kern/phasenstand.h
+// Phase und Schnappschuss aus der heutigen Ableitung. Strenge Prüfung: siehe
+// ausJson. Additive Felder ohne neue Version bleiben die Regel, solange ein
+// älterer Stand sie gefahrlos übergehen kann.
+constexpr int kFormatVersion = 3;
+
+QJsonObject nachJson(const Veranstaltung &v);
+// Lehnt ab (Meldung in `fehler`, `v` unverändert): Format > kFormatVersion
+// („neuerer Programmstand“), unbekanntes runde.verfahren, unbekannter
+// Phasentyp, unbekannte feldAus.liste, Baustein im Schnappschuss, den dieser
+// Stand nicht umgesetzt hat (je mit Feldpfad turniere[i].runden[j]…).
+bool ausJson(const QJsonObject &json, Veranstaltung &v, QString *fehler = nullptr);
+// Ein Turnier, genau wie es in nachJson unter "turniere" steht, ohne den Rest
+// der Veranstaltung (Netz: Turnierteil, ohne Regelwerk-Serialisierung).
+QJsonObject turnierNachJson(const Turnier &t);
+
+// Eine Startgeld-Buchung als JSON (Datei und Netz-Nutzlast). false: unbrauchbar
+// (ohne Kennung, Starter oder Betrag).
+QJsonObject zahlungNachJson(const Zahlung &z);
+bool zahlungAusJson(const QJsonObject &o, Zahlung &z);
+
+// Schreibt über eine temporäre Datei, damit ein Absturz mitten im Speichern
+// die vorhandene Datei nicht beschädigt.
+bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler = nullptr);
+bool lade(const QString &pfad, Veranstaltung &v, QString *fehler = nullptr);
+
+// Regeldateien: daten/regelwerkdatei.h
+
+// Aufstiegstabelle (regelwerk/dtv-aufstieg.json, Anhang 5 und Turnierrang).
+// Die Zuordnung der Startgruppen-Bezeichnungen des Modells auf die Schlüssel
+// der Tabelle: aufstiegsStartgruppe in kern/aufstieg.h.
+bool ladeAufstiegstabelle(const QByteArray &json, Aufstiegstabelle &t, QString *fehler = nullptr);
+
+} // namespace tz

@@ -1,0 +1,397 @@
+#include "kern/verfahren.h"
+
+#include "kern/ajs.h"
+#include "kern/auswertung.h"
+#include "kern/rundenablauf.h"
+
+#include <algorithm>
+
+namespace tz {
+
+namespace {
+
+// --- Hüllen über den vorhandenen Funktionen (keine eigene Rechnung) ----------
+
+std::string kreuzsummeUnvollstaendig(const Turnier &t, const Runde &r) { return kreuzrundeUnvollstaendig(t, r); }
+
+Rundenergebnis werteKreuzsumme(const Turnier &t, const Runde &r)
+{
+    Rundenergebnis e;
+    e.kennung = kKreuzsumme;
+    e.art = Ergebnisart::Rangschluessel;
+    e.vollstaendig = kreuzrundeUnvollstaendig(t, r).empty();
+    // Kreuzsummen sind jederzeit verwendbar (nicht erfasste Kreuze zählen nicht),
+    // wie bisher im Gesamtergebnis und bei den Ausgeschiedenen.
+    e.auswertbar = true;
+    e.liegtVor = kreuzeLiegenVor(r);
+    const std::vector<int> summen = kreuzsummenDerRunde(r); // je Starter wie r.startnummern
+    for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+        e.starter.push_back({r.startnummern[i], i < summen.size() ? summen[i] : 0, 0, false});
+    return e;
+}
+
+std::string endrundeUnvollstaendig(const Turnier &t, const Runde &r)
+{
+    const Endrundenauswertung a = werteEndrundeImTurnier(t, r);
+    if (!a.vollstaendig)
+        return "Noch nicht alle Plätze eingegeben.";
+    return a.fehler.empty() ? std::string() : a.fehler.front();
+}
+
+Rundenergebnis werteSkating(const Turnier &t, const Runde &r)
+{
+    const Endrundenauswertung a = werteEndrundeImTurnier(t, r); // Lifts, Ausfälle, Regeln 1–11
+    Rundenergebnis e;
+    e.kennung = kSkating;
+    e.art = Ergebnisart::Platz;
+    e.vollstaendig = a.vollstaendig;
+    e.auswertbar = a.auswertbar;
+    e.liegtVor = a.auswertbar;
+    e.fehler = a.fehler;
+    e.hinweise = a.hinweise;
+    if (a.auswertbar)
+        for (std::size_t i = 0; i < a.ergebnis.plaetze.size(); ++i)
+            e.starter.push_back({i < r.startnummern.size() ? r.startnummern[i] : 0, 0, a.ergebnis.plaetze[i].platz, false});
+    return e;
+}
+
+Rundenergebnis werteMajoritaetDerRunde(const Turnier &t, const Runde &r)
+{
+    // Eingaben wie in der Endrunde (Lifts, Ausfälle, Prüfung je Tanz); gerechnet
+    // wird nur der eine Tanz bzw. Vortrag nach Regeln 5–8.
+    const Endrundenauswertung a = werteEndrundeImTurnier(t, r);
+    Rundenergebnis e;
+    e.kennung = kMajoritaet;
+    e.art = Ergebnisart::Platz;
+    e.vollstaendig = a.vollstaendig;
+    e.fehler = a.fehler;
+    e.hinweise = a.hinweise;
+    if (a.wertungen.size() != 1) {
+        e.fehler.push_back(std::string(kMajoritaet) + " wertet genau einen Tanz bzw. Vortrag (Anhang 2 Regeln 5–8); die Runde hat "
+                           + std::to_string(a.wertungen.size()) + ".");
+        return e;
+    }
+    e.auswertbar = a.auswertbar;
+    e.liegtVor = a.auswertbar;
+    if (a.auswertbar) {
+        const std::vector<double> plaetze = werteTanz(a.wertungen.front());
+        for (std::size_t i = 0; i < plaetze.size(); ++i)
+            e.starter.push_back({i < r.startnummern.size() ? r.startnummern[i] : 0, 0, plaetze[i], false});
+    }
+    return e;
+}
+
+Endergebnis werteMajoritaetTabelle(const std::vector<TanzWertungen> &wertungen)
+{
+    Endergebnis e;
+    if (wertungen.size() != 1)
+        return e; // nur ein Tanz bzw. Vortrag
+    e.tanzplaetze.push_back(werteTanz(wertungen.front()));
+    const std::vector<double> &plaetze = e.tanzplaetze.front();
+    for (double p : plaetze) {
+        Endplatz x;
+        x.summe = p;
+        x.platz = p;
+        x.regel = 9; // ein Tanz: Platz = Tanzplatz, Regeln 10/11 entfallen
+        x.geteilt = std::count(plaetze.begin(), plaetze.end(), p) > 1;
+        e.plaetze.push_back(x);
+    }
+    return e;
+}
+
+std::string ajsUnvollstaendig(const Turnier &t, const Runde &r)
+{
+    const AjsAuswertung a = werteAjsRunde(t, r);
+    if (!a.fehler.empty())
+        return a.fehler.front();
+    return a.vollstaendig ? std::string() : "Noch nicht alle AJS-Wertungen eingegeben.";
+}
+
+Rundenergebnis werteAjsDerRunde(const Turnier &t, const Runde &r)
+{
+    const AjsAuswertung a = werteAjsRunde(t, r);
+    Rundenergebnis e;
+    e.kennung = kAjs3;
+    e.art = istPlatzierungsrunde(r) ? Ergebnisart::Platz : Ergebnisart::Rangschluessel;
+    e.vollstaendig = a.vollstaendig;
+    e.auswertbar = a.auswertbar;
+    e.liegtVor = a.auswertbar;
+    e.fehler = a.fehler;
+    e.hinweise = a.hinweise;
+    for (const AjsPaarergebnis &p : a.paare)
+        e.starter.push_back({p.startnummer, p.gesamt, static_cast<double>(p.platz.von), p.letzter});
+    return e;
+}
+
+std::vector<Auswertungsbaustein> baueKatalog()
+{
+    std::vector<Auswertungsbaustein> k;
+    {
+        Auswertungsbaustein b;
+        b.kennung = kKreuzsumme;
+        b.familie = "kreuzsumme";
+        b.version = 1;
+        b.bezeichnung = "Kreuzsumme";
+        b.grundlage = "Summe der Kreuze aller Tänze und Wertungsrichter je Paar";
+        b.erfassung = {Erfassungsart::Kreuze, 1};
+        b.unvollstaendig = kreuzsummeUnvollstaendig;
+        b.werte = werteKreuzsumme;
+        k.push_back(b);
+    }
+    {
+        Auswertungsbaustein b;
+        b.kennung = kSkating;
+        b.familie = "skating";
+        b.version = 1;
+        b.bezeichnung = "Skating";
+        b.grundlage = "Majoritätssystem mit Skating, Anhang 2 Regeln 1–11";
+        b.erfassung = {Erfassungsart::Plaetze, 1};
+        b.unvollstaendig = endrundeUnvollstaendig;
+        b.werte = werteSkating;
+        b.werteTabelle = werteEndrunde;
+        k.push_back(b);
+    }
+    {
+        Auswertungsbaustein b;
+        b.kennung = kMajoritaet;
+        b.familie = "majoritaet";
+        b.version = 1;
+        b.bezeichnung = "Majorität (ein Tanz)";
+        b.grundlage = "Majoritätssystem, Anhang 2 Regeln 5–8, ein Durchgang";
+        b.erfassung = {Erfassungsart::Plaetze, 1};
+        b.unvollstaendig = endrundeUnvollstaendig;
+        b.werte = werteMajoritaetDerRunde;
+        b.werteTabelle = werteMajoritaetTabelle;
+        k.push_back(b);
+    }
+    {
+        Auswertungsbaustein b;
+        b.kennung = kAjs3;
+        b.familie = "ajs";
+        b.version = 1;
+        b.bezeichnung = "Absolute Wertung (AJS 3)";
+        b.grundlage = "WDSF Absolute Judging System, Rechenregel docs/wdsf-ajs-berechnung.md";
+        b.erfassung = {Erfassungsart::AjsWerte, 2};
+        b.unvollstaendig = ajsUnvollstaendig;
+        b.werte = werteAjsDerRunde;
+        k.push_back(b);
+    }
+    return k;
+}
+
+} // namespace
+
+// --- Katalog -------------------------------------------------------------------
+
+const std::vector<Auswertungsbaustein> &auswertungsbausteine()
+{
+    static const std::vector<Auswertungsbaustein> katalog = baueKatalog();
+    return katalog;
+}
+
+const Auswertungsbaustein *findeAuswertung(const std::string &kennung)
+{
+    for (const Auswertungsbaustein &b : auswertungsbausteine())
+        if (kennung == b.kennung)
+            return &b;
+    return nullptr;
+}
+
+std::string bausteinFehlt(const std::string &kennung)
+{
+    if (kennung.empty())
+        return "Die Runde nennt keinen Rechenbaustein; sie wird nicht gerechnet.";
+    return "Rechenbaustein „" + kennung + "“ ist in diesem Programmstand nicht umgesetzt; die Runde wird nicht gerechnet.";
+}
+
+const Auswertungsbaustein *auswertungAusRegeldatei(const std::string &verfahren)
+{
+    if (verfahren == "kreuze")
+        return findeAuswertung(kKreuzsumme);
+    if (verfahren == "skating")
+        return findeAuswertung(kSkating);
+    return nullptr; // "keine" oder unbekannt
+}
+
+// --- Facetten einer Runde --------------------------------------------------------
+
+Erfassungsart erfassungsart(const Runde &r)
+{
+    if (r.verfahren == Wertungsverfahren::Ajs)
+        return Erfassungsart::AjsWerte;
+    return istPlatzierungsrunde(r) ? Erfassungsart::Plaetze : Erfassungsart::Kreuze;
+}
+
+std::string auswertungskennung(const Runde &r)
+{
+    switch (erfassungsart(r)) {
+    case Erfassungsart::Kreuze: return kKreuzsumme;
+    case Erfassungsart::Plaetze: return kSkating;
+    case Erfassungsart::AjsWerte: break;
+    }
+    return r.ajs.regeln.verfahren.empty() ? std::string(kAjs3) : r.ajs.regeln.verfahren;
+}
+
+const Auswertungsbaustein *auswertungDerRunde(const Runde &r)
+{
+    // Der Baustein muss zur Erfassung der Runde passen: eine AJS-Runde mit
+    // „kreuzsumme@1“ im AJS-Block wird nicht als Kreuzrunde gerechnet.
+    const Auswertungsbaustein *b = findeAuswertung(auswertungskennung(r));
+    return b && b->erfassung.art == erfassungsart(r) ? b : nullptr;
+}
+
+Rundenergebnis werteRunde(const Turnier &t, const Runde &r)
+{
+    const std::string kennung = auswertungskennung(r);
+    if (const Auswertungsbaustein *b = auswertungDerRunde(r))
+        return b->werte(t, r);
+    Rundenergebnis e;
+    e.kennung = kennung;
+    e.art = istPlatzierungsrunde(r) ? Ergebnisart::Platz : Ergebnisart::Rangschluessel;
+    e.fehler.push_back(bausteinFehlt(kennung));
+    return e;
+}
+
+const char *erfassungsartKennung(Erfassungsart a)
+{
+    switch (a) {
+    case Erfassungsart::Kreuze: return "kreuze";
+    case Erfassungsart::Plaetze: return "plaetze";
+    case Erfassungsart::AjsWerte: return "ajs";
+    }
+    return "kreuze";
+}
+
+// --- Phase -------------------------------------------------------------------------
+
+Phasentyp phasentypDerRunde(const Runde &r)
+{
+    if (r.phasentyp)
+        return *r.phasentyp;
+    if (r.art == Rundenart::Endrunde)
+        return Phasentyp::Platzierung;
+    return istGeneralLook(r) ? Phasentyp::Sichtung : Phasentyp::Auswahl;
+}
+
+Phasentyp phasentypDerArt(Rundenart a)
+{
+    return a == Rundenart::Endrunde ? Phasentyp::Platzierung : Phasentyp::Auswahl;
+}
+
+Rundenart rundenartDesTyps(Phasentyp typ, bool ersteRunde)
+{
+    switch (typ) {
+    case Phasentyp::Platzierung: return Rundenart::Endrunde;
+    case Phasentyp::Sichtung: return Rundenart::Vorrunde;
+    case Phasentyp::Auswahl: break;
+    }
+    return ersteRunde ? Rundenart::Vorrunde : Rundenart::Zwischenrunde;
+}
+
+std::string phaseDerRunde(const Turnier &t, int ri)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return {};
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (!r.phase.empty())
+        return r.phase;
+    if (istPlatzierungsrunde(r))
+        return "endrunde";
+    if (phasentypDerRunde(r) == Phasentyp::Sichtung)
+        return "sichtung";
+    // Wie rundenName: erste Runde Vorrunde, Hoffnungsrunde aus dem Starterfeld,
+    // sonst Zwischenrunde.
+    if (ri == 0)
+        return "vorrunde";
+    if (istHoffnungsrunde(t, ri))
+        return "hoffnungsrunde";
+    return "zwischenrunde";
+}
+
+int rundeDerPhase(const Turnier &t, const std::string &kennung)
+{
+    if (kennung.empty())
+        return -1;
+    for (int i = static_cast<int>(t.runden.size()) - 1; i >= 0; --i)
+        if (phaseDerRunde(t, i) == kennung)
+            return i;
+    return -1;
+}
+
+int feldquelle(const Turnier &t, int ri)
+{
+    if (ri <= 0 || ri >= static_cast<int>(t.runden.size()))
+        return -1;
+    const int f = t.runden[static_cast<std::size_t>(ri)].feldAus.runde;
+    return f >= 0 && f < ri ? f : ri - 1;
+}
+
+void uebernehmePhase(Rundenteilnahme &x, const Turnier &t, int ri)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    x.feldAus = r.feldAus.runde >= 0 ? feldquelle(t, ri) : -1;
+    if (!istPlatzierungsrunde(r) || r.plaetze.leer())
+        return;
+    if (r.plaetze.ab > 0) {
+        x.plaetzeAb = r.plaetze.ab;
+        return;
+    }
+    const int k = rundeDerPhase(t, r.plaetze.anschliessendAn);
+    // Unbekannte Phase: auf eine Stelle hinter allen Runden zeigen; setzeGesamtergebnis
+    // lässt die Paare dann ohne Platz (mit Hinweis), statt ihnen Platz 1 zu geben.
+    x.anschliessendAn = k >= 0 ? k : static_cast<int>(t.runden.size());
+}
+
+// --- Platzierung -------------------------------------------------------------------
+
+bool istPlatzierungsrunde(const Runde &r) { return phasentypDerRunde(r) == Phasentyp::Platzierung; }
+
+int indexDerPlatzierungsrunde(const Turnier &t)
+{
+    int ohneVorgabe = -1, irgendeine = -1;
+    for (int i = static_cast<int>(t.runden.size()) - 1; i >= 0; --i) {
+        const Runde &r = t.runden[static_cast<std::size_t>(i)];
+        if (!istPlatzierungsrunde(r))
+            continue;
+        if (r.plaetze.ab == 1)
+            return i;
+        if (ohneVorgabe < 0 && r.plaetze.leer())
+            ohneVorgabe = i;
+        if (irgendeine < 0)
+            irgendeine = i;
+    }
+    return ohneVorgabe >= 0 ? ohneVorgabe : irgendeine;
+}
+
+const Runde *platzierungsrunde(const Turnier &t)
+{
+    const int i = indexDerPlatzierungsrunde(t);
+    return i < 0 ? nullptr : &t.runden[static_cast<std::size_t>(i)];
+}
+
+bool platzierungErreicht(const Turnier &t) { return !t.runden.empty() && istPlatzierungsrunde(t.runden.back()); }
+
+bool platzierungAusgewertet(const Turnier &t)
+{
+    if (!platzierungErreicht(t))
+        return false;
+    if (!werteRunde(t, t.runden.back()).auswertbar)
+        return false;
+    // Parallele Platzierungsphasen davor (mit Platzvorgabe, z. B. Kleines Finale
+    // vor dem Großen getanzt) müssen ebenfalls stehen. Ohne Vorgabe zählt wie
+    // bisher nur die letzte Runde (Altdatei mit zwei Endrunden).
+    for (int i = static_cast<int>(t.runden.size()) - 2; i >= 0; --i) {
+        const Runde &r = t.runden[static_cast<std::size_t>(i)];
+        if (!istPlatzierungsrunde(r))
+            break;
+        if (!r.plaetze.leer() && !werteRunde(t, r).auswertbar)
+            return false;
+    }
+    return true;
+}
+
+std::vector<double> werteMajoritaet(const TanzWertungen &wertungen) { return werteTanz(wertungen); }
+
+} // namespace tz

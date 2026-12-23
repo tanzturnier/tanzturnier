@@ -1,0 +1,185 @@
+#include "demo.h"
+#include "hauptfenster.h"
+#include "systemfarben.h"
+#include "videoausgabe.h"
+
+#include <QApplication>
+#include <QFile>
+#include <QMutex>
+#include <QTemporaryDir>
+#include <QIcon>
+#include <QLibraryInfo>
+#include <QLocale>
+#include <QTimer>
+#include <QTranslator>
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+
+#include <cstdio>
+
+namespace {
+// true, wenn der Aufrufer den Kanal in eine Datei oder Pipe umgeleitet hat
+// (z. B. PowerShell `*> datei`). Dann darf die Konsole ihn nicht überschreiben.
+bool umgeleitet(DWORD kanal)
+{
+    const HANDLE h = GetStdHandle(kanal);
+    if (h == nullptr || h == INVALID_HANDLE_VALUE)
+        return false;
+    const DWORD typ = GetFileType(h);
+    return typ == FILE_TYPE_DISK || typ == FILE_TYPE_PIPE;
+}
+
+// Windows-GUI-Programme haben keine Konsole: für --selbsttest,
+// --druck-beispiele und --video-beispiele an die Konsole des Aufrufers hängen, damit die Ausgabe
+// dort erscheint – aber nur für Kanäle, die nicht schon umgeleitet sind.
+void anKonsoleHaengen()
+{
+    const bool out = umgeleitet(STD_OUTPUT_HANDLE);
+    const bool err = umgeleitet(STD_ERROR_HANDLE);
+    if (out && err)
+        return;
+    if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+        FILE *f = nullptr;
+        if (!out)
+            freopen_s(&f, "CONOUT$", "w", stdout);
+        if (!err)
+            freopen_s(&f, "CONOUT$", "w", stderr);
+    }
+}
+} // namespace
+#endif
+
+namespace {
+// --protokoll PFAD: alle Qt-Meldungen (qInfo/qWarning/…) zusätzlich in eine
+// Datei, plattformunabhängig. Die bisherige Ausgabe bleibt erhalten.
+QFile *g_protokoll = nullptr;
+QtMessageHandler g_vorherigerHandler = nullptr;
+
+void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QString &text)
+{
+    {
+        static QMutex sperre;
+        const QMutexLocker halte(&sperre);
+        if (g_protokoll && g_protokoll->isOpen()) {
+            const char *art = typ == QtWarningMsg ? "WARNUNG: "
+                : typ == QtCriticalMsg            ? "FEHLER: "
+                : typ == QtFatalMsg               ? "ABBRUCH: "
+                                                  : "";
+            g_protokoll->write(art + qFormatLogMessage(typ, kontext, text).toUtf8() + '\n');
+            g_protokoll->flush();
+        }
+    }
+    if (g_vorherigerHandler)
+        g_vorherigerHandler(typ, kontext, text);
+}
+} // namespace
+
+// Aufruf:
+//   tanzturnier                      Auswahl der Veranstaltungen im Veranstaltungsordner
+//   tanzturnier --demo               mit Beispielveranstaltung
+//   tanzturnier --selbsttest [--bildschirmfoto PFAD.png]
+//                                    Oberfläche durchspielen, Exit-Code 0 = bestanden
+//   tanzturnier --druck-beispiele ORDNER
+//                                    alle Druckstücke der Demo als PDF in ORDNER, ohne Fenster
+//   tanzturnier --video-beispiele ORDNER
+//                                    alle Videoeinblendungen der Demo als PNG (1920×1080) in ORDNER
+//   zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)
+int main(int argc, char *argv[])
+{
+#ifdef Q_OS_WIN
+    // Ohne Konsole schreibt Qt Meldungen sonst nur in den Debugger-Kanal
+    // (OutputDebugString) – auch wenn stderr in eine Datei umgeleitet ist.
+    if (umgeleitet(STD_ERROR_HANDLE) && qEnvironmentVariableIsEmpty("QT_FORCE_STDERR_LOGGING"))
+        qputenv("QT_FORCE_STDERR_LOGGING", "1");
+#endif
+    QApplication app(argc, argv);
+    QApplication::setOrganizationName(QStringLiteral("Tanzturnier"));
+    QApplication::setApplicationName(QStringLiteral("Tanzturnier"));
+    QApplication::setApplicationVersion(QStringLiteral(TANZTURNIER_VERSION));
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/branding/tanzturnier-logo.png")));
+    // Kein eigener Stil: Qt wählt den nativen („macos“, „windows11“). Farben der
+    // Oberfläche folgen Hell/Dunkel (systemfarben.h); TANZTURNIER_FARBSCHEMA=hell|dunkel
+    // erzwingt das Schema nur für diese App (Prüfen, Bildschirmfotos).
+    tz::Farbschema::einrichten();
+    // Die Oberfläche ist deutsch: auch Qts eigene Texte (Standardknöpfe wie
+    // „Schließen“, Kontextmenüs, Dateidialoge) deutsch. Eingebettet über
+    // src/app/CMakeLists.txt; sonst aus dem Übersetzungsordner von Qt.
+    QTranslator qtUebersetzung;
+    if (qtUebersetzung.load(QStringLiteral(":/i18n/qtbase_de.qm"))
+        || qtUebersetzung.load(QLocale(QLocale::German), QStringLiteral("qtbase"), QStringLiteral("_"),
+                               QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+        QApplication::installTranslator(&qtUebersetzung);
+    else
+        qWarning("Deutsche Qt-Übersetzung (qtbase_de.qm) nicht gefunden; Qt-Standardtexte bleiben englisch.");
+
+    const QStringList argumente = app.arguments();
+#ifdef Q_OS_WIN
+    if (argumente.contains(QStringLiteral("--selbsttest")) || argumente.contains(QStringLiteral("--druck-beispiele"))
+        || argumente.contains(QStringLiteral("--video-beispiele")))
+        anKonsoleHaengen();
+#endif
+    QFile protokollDatei;
+    if (const qsizetype p = argumente.indexOf(QStringLiteral("--protokoll")); p >= 0 && p + 1 < argumente.size()) {
+        protokollDatei.setFileName(argumente.at(p + 1));
+        if (protokollDatei.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            g_protokoll = &protokollDatei;
+            g_vorherigerHandler = qInstallMessageHandler(protokollHandler);
+        } else {
+            qWarning("Protokolldatei %s nicht schreibbar: %s", qPrintable(protokollDatei.fileName()),
+                     qPrintable(protokollDatei.errorString()));
+        }
+    }
+    // Vor dem Schließen der Datei wieder abmelden (auch bei frühem return).
+    struct Abmelden {
+        ~Abmelden()
+        {
+            if (g_protokoll) {
+                qInstallMessageHandler(g_vorherigerHandler);
+                g_protokoll = nullptr;
+            }
+        }
+    } abmelden;
+    if (const qsizetype b = argumente.indexOf(QStringLiteral("--druck-beispiele")); b >= 0 && b + 1 < argumente.size()) {
+        QStringList bericht;
+        const int fehler = tz::schreibeDruckBeispiele(argumente.at(b + 1), &bericht);
+        for (const QString &z : bericht)
+            qInfo("%s", qPrintable(z));
+        return fehler ? 1 : 0;
+    }
+    if (const qsizetype b = argumente.indexOf(QStringLiteral("--video-beispiele")); b >= 0 && b + 1 < argumente.size()) {
+        QStringList bericht;
+        const int fehler = tz::schreibeVideoBeispiele(argumente.at(b + 1), &bericht);
+        for (const QString &z : bericht)
+            qInfo("%s", qPrintable(z));
+        return fehler ? 1 : 0;
+    }
+    const bool selbsttest = argumente.contains(QStringLiteral("--selbsttest"));
+    const bool demo = argumente.contains(QStringLiteral("--demo"));
+    QString bildPfad;
+    const qsizetype i = argumente.indexOf(QStringLiteral("--bildschirmfoto"));
+    if (i >= 0 && i + 1 < argumente.size())
+        bildPfad = argumente.at(i + 1);
+
+    // Der Selbsttest spielt Regelwerke ein: nie in den echten Benutzerordner.
+    QTemporaryDir selbsttestRegelwerke;
+    if (selbsttest && qEnvironmentVariableIsEmpty("TANZTURNIER_REGELWERKE"))
+        qputenv("TANZTURNIER_REGELWERKE", selbsttestRegelwerke.path().toLocal8Bit());
+
+    tz::Hauptfenster fenster;
+    fenster.show();
+    const bool serverOk = fenster.starteServer();
+
+    if (demo) {
+        fenster.setzeVeranstaltung(tz::demoVeranstaltung());
+        fenster.zeigeSeite(tz::Seitenart::Runden, 0);
+    } else if (!selbsttest) {
+        fenster.zeigeAuswahl(); // Veranstaltung aus dem Veranstaltungsordner wählen
+    }
+    if (selbsttest) {
+        QTimer::singleShot(300, &app, [&app, &fenster, serverOk, bildPfad] {
+            app.exit(tz::selbsttest(fenster, serverOk, bildPfad));
+        });
+    }
+    return app.exec();
+}

@@ -1,0 +1,105 @@
+# Tablet der Turnierleitung
+
+Turnierleiter und Beisitzer sehen auf einem Tablet am Flächenrand, was sie
+für den Ablauf brauchen: Starter und Anwesenheit, Auslosung, Zwischenstand,
+Wertungen und Ergebnis, außerdem eine Vorstellungsliste für die Moderation.
+Das Tablet ist reine Anzeige; Eingriffe in den Ablauf bleiben am Turnierrechner.
+
+## Koppeln
+
+- Am Turnierrechner: im Turnierfenster oben rechts (neben „Drucken …“) oder auf
+  der Seite „Digitale Wertung“ (Reiter „Digis“) → „Tablet der Turnierleitung …“.
+  Der Dialog zeigt die Adresse (`http://<rechner>:<port>/tablet`) und einen
+  Kopplungscode mit 8 Zeichen.
+- Am Tablet die Adresse öffnen und den Code einmal eingeben (Groß-/Klein-
+  schreibung, Leerzeichen und Bindestriche egal). Danach merkt sich das Gerät
+  die Sitzung.
+- Ohne Sitzung zeigt `/tablet` nur die Code-Eingabe.
+- Die Sitzung gilt
+  - nur für die geöffnete Veranstaltung (Wechsel der Veranstaltung beendet
+    alle Sitzungen und erzeugt einen neuen Code),
+  - bis 05:00 Uhr am Morgen nach dem Koppeln,
+  - bis zum Widerruf im Dialog („Ausgewähltes Gerät widerrufen“, „Alle
+    widerrufen“). Ein widerrufenes Tablet fällt sofort zur Code-Eingabe zurück.
+- „Neuer Code“ ändert nur den Code; gekoppelte Geräte bleiben gekoppelt.
+- Fehlversuche: nach 5 falschen Codes von derselben Adresse 30 s Sperre.
+- Sitzungen liegen nur im Speicher des Turnierrechners. Nach einem Neustart
+  des Programms muss neu gekoppelt werden.
+
+### Ablage im Gerät
+
+- Die Sitzungskennung liegt wie bei der digitalen Wertung im Klartext in
+  `localStorage` (Schlüssel `tz-leitung-sitzung`) und wird im Kopf
+  `Authorization: Bearer …` gesendet; nie in der Adresszeile, nie im Protokoll.
+- Weitere Schlüssel: `tz-leitung-geraet` (Gerätename für die Liste in der App),
+  `tz-leitung-flaeche` (gewählte Fläche), `tz-leitung-marken`
+  (Abstreichmarkierungen, Verfall nach 24 h).
+
+## Bedienung
+
+- Startseite: Kacheln mit den Turnieren des Tages (vor der Veranstaltung der
+  erste, danach der letzte Turniertag) mit Startzeit, Fläche, Zustand, laufender
+  Runde, Startern und Anwesenden. Flächenwahl nur bei mehreren Flächen, im
+  Gerät gemerkt. Verweis „Besetzung“.
+- Turnier: Reiter Starter | Auslosung | Zwischenstand | Wertung | Ergebnis |
+  Vorstellung. Reiter ohne Daten sind ausgegraut und nennen den Grund. Bei
+  Auslosung, Zwischenstand und Wertung eine Rundenwahl, vorbelegt mit der
+  laufenden Runde (•).
+- Abstreichen: In Auslosung (Gruppen) und Vorstellung (Paare) antippen; die
+  Markierung bleibt im Gerät je Turnier und Runde. „Alle Markierungen dieser
+  Runde löschen“ mit Rückfrage.
+- Aktualisierung über den WebSocket des Servers; Reiter, Runde und Scroll-
+  position bleiben erhalten. Bei Verbindungsverlust bleibt der letzte Stand
+  stehen, der Statushinweis erscheint.
+- Ansicht, Turnier, Reiter und Runde stehen im Adressanker (`#a=turnier&t=3&r=wertung&n=1`).
+
+## Inhalte
+
+| Reiter | Inhalt |
+|---|---|
+| Starter | Nummer, Name, Verein, Anwesenheit (anwesend, offen, fehlt, abgemeldet) |
+| Vorstellung | Endrundenteilnehmer (sonst alle Startenden) nach Startnummer (bei ausgeloster Startreihenfolge in deren Folge): Teamname, Namen ausgeschrieben, Verein. Auswahl über `kern/vorstellung.h`, dieselbe wie die gedruckte Vorstellungsliste |
+| Auslosung | je Tanz (bzw. einmal für alle Tänze) die Gruppen; Hinweis, wenn die Auslosung nicht mehr zum Feld passt |
+| Zwischenstand | letzte Kreuzrunde bis zur gewählten Runde: Qualifizierte mit Kreuzsumme, Ausgeschiedene mit Platz von–bis; ausgewertet, aber Schnitt offen: nur Kreuzsummen |
+| Wertung | Kreuzrunde: Kreuze je Wertungsrichter und Tanz, Summe (im Kreuzsummenmodus nur die Summe). Endrunde: Plätze je Wertungsrichter und Tanz, Tanzplatz, Summe, Platz, geteilte Plätze mit *, Hinweis auf Regel 10/11. AJS: als „absolute Wertung“ mit Punkten je Tanz, Gesamtpunkten und Platz |
+| Ergebnis | Gesamtergebnis mit geteilten Plätzen; vor dem Abschluss mit dem Hinweis „nicht veröffentlichen“ |
+
+Unvollständige Runden erscheinen nur als „Wertung läuft, x von y
+Wertungsrichtern erfasst“, ohne Teilergebnisse. Aufstiegspunkte zeigt das
+Tablet nicht (Berechnung nach ADR-08 abgeschaltet).
+
+## Schnittstellen
+
+Alle Antworten mit `Cache-Control: no-store` und `X-Content-Type-Options: nosniff`.
+
+| Methode | Adresse | Schutz | Antwort |
+|---|---|---|---|
+| POST | `/api/kopplung/leitung` `{code, geraet}` | offen | `{sitzung}`; 401 falscher Code; 429 `{sekunden}` bei Sperre |
+| POST | `/api/kopplung/leitung/abmelden` | Sitzung | 204 |
+| GET | `/api/leitung/uebersicht?flaeche=` | Sitzung | Turniere des Tages |
+| GET | `/api/leitung/besetzung` | Sitzung | Veranstalter, Ausrichter, Funktionäre nach Aufgabe, Wertungsgericht je Turnier |
+| GET | `/api/leitung/turnier/<id>` | Sitzung | Kopf, Runden mit Stand, Reiter mit Daten/Grund |
+| GET | `/api/leitung/turnier/<id>/<teil>?runde=` | Sitzung | `starter`, `vorstellung`, `auslosung`, `zwischenstand`, `wertung`, `ergebnis` |
+
+- Ohne gültige Sitzung antworten alle `/api/leitung/…`-Routen mit 401 und leerem Rumpf.
+- Ungültige Parameter (`flaeche`, `runde`, unbekannter Teil) fallen still auf
+  die Vorgabe zurück (alle Flächen, laufende Runde, Starter).
+- Die Daten kommen aus `src/server/leitungsdaten.*` (reine Funktionen über die
+  Kernfunktionen der Auswertung), der Zugang aus `src/server/leitungszugang.*`.
+
+## Was offen bleibt
+
+`/api/veranstaltung` enthält nur noch Öffentliches: Titel, Zeitraum, Flächen,
+Turniere mit Bezeichnung, Datum, Uhrzeit, Fläche, Zustand und Startliste
+(Nummer, Namen, Teamname, Verein; ohne Abgemeldete). `/api/turnier/<id>/ergebnis`
+liefert Plätze erst nach Abschluss des Turniers (wie der Saalmonitor), gerechnet
+wie Ergebnisliste und HTML (mit Lifts und Ausfällen, seit 2026-12-21). Eine
+AJS-Endrunde und eine Endrunde mit Disqualifikation erscheinen dort noch nicht.
+
+Nicht umgesetzt:
+
+- Nachrichtenzeile vom Turnierrechner an die Tablets
+- Zeitnahme für AJS-Wettbewerbe
+- Eingriffe vom Tablet aus (Runde freigeben, Anwesenheit setzen)
+- Sitzungen über einen Neustart des Programms hinweg
+- TLS (Mitlesen im WLAN möglich, wie bei der digitalen Wertung)

@@ -1,0 +1,1414 @@
+#include "speicher.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSaveFile>
+
+#include "daten/layoutdatei.h"
+#include "daten/regelwerkdatei.h"
+#include "kern/phasenstand.h"
+#include "kern/regelfassung.h"
+#include "kern/stammdaten.h"
+
+#include <map>
+#include <set>
+
+namespace tz {
+namespace {
+
+QString q(const std::string &s) { return QString::fromStdString(s); }
+std::string s(const QJsonValue &v) { return v.toString().toStdString(); }
+
+void setzeFehler(QString *fehler, const QString &text)
+{
+    if (fehler)
+        *fehler = text;
+}
+
+QJsonObject json(const Person &p)
+{
+    QJsonObject o{{"vorname", q(p.vorname)}, {"nachname", q(p.nachname)}};
+    if (!p.dtvId.empty())
+        o["dtvId"] = q(p.dtvId);
+    if (!p.wdsfId.empty())
+        o["wdsfId"] = q(p.wdsfId);
+    return o;
+}
+Person person(const QJsonValue &v)
+{
+    const auto o = v.toObject();
+    Person p;
+    p.vorname = s(o["vorname"]);
+    p.nachname = s(o["nachname"]);
+    p.dtvId = s(o["dtvId"]);
+    p.wdsfId = s(o["wdsfId"]);
+    return p;
+}
+
+QJsonObject json(const Verein &v)
+{
+    QJsonObject o{{"name", q(v.name)}, {"ltv", q(v.ltv)}};
+    if (!v.nation.empty())
+        o["nation"] = q(v.nation);
+    return o;
+}
+Verein verein(const QJsonValue &v)
+{
+    const auto o = v.toObject();
+    Verein x;
+    x.name = s(o["name"]);
+    x.ltv = s(o["ltv"]);
+    x.nation = s(o["nation"]);
+    return x;
+}
+
+const char *kRundenart[] = {"vorrunde", "zwischenrunde", "endrunde"};
+const char *kStarterArt[] = {"paar", "einzel", "team"};
+const char *kMeldestatus[] = {"regulaer", "nachgemeldet", "abgemeldet"};
+const char *kAnwesenheit[] = {"offen", "anwesend", "fehltEntschuldigt", "fehltUnentschuldigt"};
+const char *kWrAnwesenheit[] = {"offen", "anwesend", "abgemeldet"};
+const char *kGebuehrart[] = {"vorgabe", "befreit", "abweichend"};
+const char *kZahlart[] = {"bar", "ueberweisung", "sonstige"};
+
+// Cent-Beträge: ganzzahlig lesen (toInteger, 64 Bit); fehlt/ungültig → 0.
+Cent cent(const QJsonValue &w) { return static_cast<Cent>(w.toInteger(0)); }
+const char *kEingabe[] = {"papier", "digital"};
+const char *kLosherkunft[] = {"keine", "ausgelost", "von-hand", "extern"};
+const char *kModus[] = {"einheitlich", "jeTurnier"};
+const char *kAusfallart[] = {"nichtAngetreten", "aufgabe", "verletzung", "disqualifikation"};
+const char *kEingabeart[] = {"einzelkreuze", "kreuzsumme"};
+const char *kZustand[] = {"", "nichtBegonnen", "laeuft", "abgeschlossen", "ausgefallen"};
+const char *kSchritt[] = {"pruefung", "checkin", "rundenermittlung", "wertung", "qualifikation", "endrundenergebnis",
+                          "turnierende"};
+// Format 3 (Regel-Engine Schritt 6): Phase und Schnappschuss je Runde. Diese
+// Listen werden beim Laden streng geprüft (unbekannt = Ablehnung mit Feldpfad,
+// kein Rückfall auf den ersten Wert).
+const char *kPhasentyp[] = {"sichtung", "auswahl", "platzierung"}; // Reihenfolge wie Phasentyp
+const char *kFeldliste[] = {"gewaehlte", "uebrige"};               // Reihenfolge wie Feldliste
+const char *kFacette[] = {"auswertung", "planung", "auswahl", "platzierung", "startfolge", "gleichstand"}; // wie Facette
+
+
+QJsonArray json(const std::vector<int> &liste);
+QJsonArray json3(const std::vector<std::vector<std::vector<int>>> &w)
+{
+    QJsonArray a;
+    for (const auto &tanz : w) {
+        QJsonArray t;
+        for (const auto &zeile : tanz)
+            t.append(json(zeile));
+        a.append(t);
+    }
+    return a;
+}
+
+template <size_t N>
+int index(const char *const (&namen)[N], const QString &wert, int ersatz)
+{
+    for (size_t i = 0; i < N; ++i)
+        if (wert == QLatin1String(namen[i]))
+            return static_cast<int>(i);
+    return ersatz;
+}
+
+// Wert eines kanonisch gespeicherten Parameters (wie Bausteinbezug::parameter)
+// und zurück; beides wie im Regelwerkslader (kompakt, Schlüssel sortiert).
+QString kompakterWert(const QJsonValue &v)
+{
+    const QByteArray a = QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact);
+    return QString::fromUtf8(a.mid(1, a.size() - 2));
+}
+QJsonValue wertAusKompakt(const std::string &k)
+{
+    return QJsonDocument::fromJson("[" + QByteArray::fromStdString(k) + "]").array().first();
+}
+
+QJsonObject json(const Rundenschnappschuss &x)
+{
+    QJsonArray bausteine;
+    for (const Bausteinvermerk &b : x.bausteine) {
+        QJsonObject e{{"facette", kFacette[static_cast<int>(b.facette)]}, {"baustein", QString::fromStdString(b.kennung)}};
+        if (!b.parameter.empty()) {
+            QJsonObject par;
+            for (const auto &[name, wert] : b.parameter)
+                par[QString::fromStdString(name)] = wertAusKompakt(wert);
+            e["parameter"] = par;
+        }
+        bausteine.append(e);
+    }
+    QJsonObject o{{"bausteine", bausteine}};
+    if (!x.ablauf.empty())
+        o["ablauf"] = QString::fromStdString(x.ablauf);
+    if (!x.wertung.empty())
+        o["wertung"] = QString::fromStdString(x.wertung);
+    if (x.abgeleitet)
+        o["abgeleitet"] = true;
+    return o;
+}
+
+// Liest einen geprüften Schnappschuss (pruefeRundenfelder).
+Rundenschnappschuss schnappschuss(const QJsonObject &o)
+{
+    Rundenschnappschuss x;
+    x.ablauf = o["ablauf"].toString().toStdString();
+    x.wertung = o["wertung"].toString().toStdString();
+    x.abgeleitet = o["abgeleitet"].toBool(false);
+    for (const auto &e : o["bausteine"].toArray()) {
+        const QJsonObject j = e.toObject();
+        Bausteinvermerk b;
+        b.facette = static_cast<Facette>(index(kFacette, j["facette"].toString(), 0));
+        b.kennung = j["baustein"].toString().toStdString();
+        const QJsonObject par = j["parameter"].toObject();
+        for (auto it = par.begin(); it != par.end(); ++it)
+            b.parameter.emplace_back(it.key().toStdString(), kompakterWert(it.value()).toStdString());
+        x.bausteine.push_back(std::move(b));
+    }
+    return x;
+}
+
+QJsonArray json(const std::vector<std::string> &liste)
+{
+    QJsonArray a;
+    for (const auto &e : liste)
+        a.append(q(e));
+    return a;
+}
+std::vector<std::string> texte(const QJsonValue &v)
+{
+    std::vector<std::string> liste;
+    for (const auto &e : v.toArray())
+        liste.push_back(s(e));
+    return liste;
+}
+
+QJsonArray json(const std::vector<int> &liste)
+{
+    QJsonArray a;
+    for (int e : liste)
+        a.append(e);
+    return a;
+}
+std::vector<int> zahlen(const QJsonValue &v)
+{
+    std::vector<int> liste;
+    for (const auto &e : v.toArray())
+        liste.push_back(e.toInt());
+    return liste;
+}
+
+QJsonObject json(const Runde &r)
+{
+    QJsonArray taenze;
+    for (const auto &tanz : r.wertungen) {
+        QJsonArray starter;
+        for (const auto &zeile : tanz)
+            starter.append(json(zeile));
+        taenze.append(starter);
+    }
+    QJsonObject o{{"art", kRundenart[static_cast<int>(r.art)]},
+                  {"startnummern", json(r.startnummern)},
+                  {"wertungen", taenze},
+                  {"zuQualifizieren", r.zuQualifizieren},
+                  {"eingabe", kEingabe[static_cast<int>(r.eingabe)]}};
+    if (!r.taenze.empty())
+        o["taenze"] = json(r.taenze);
+    if (!r.wertungsrichterIds.empty())
+        o["wertungsrichter"] = json(r.wertungsrichterIds);
+    // Auslosung (additiv, ältere Dateien haben keine): je Tanz die Gruppen.
+    if (r.auslosung.herkunft != Losherkunft::Keine) {
+        QJsonArray gruppen;
+        for (const auto &tanz : r.auslosung.gruppen) {
+            QJsonArray g;
+            for (const auto &gruppe : tanz)
+                g.append(json(gruppe));
+            gruppen.append(g);
+        }
+        o["auslosung"] = QJsonObject{{"herkunft", kLosherkunft[static_cast<int>(r.auslosung.herkunft)]},
+                                     {"gruppen", gruppen},
+                                     {"jeTanz", r.auslosung.jeTanz},
+                                     {"startwert", r.auslosung.startwert},
+                                     {"zeitpunkt", QString::fromStdString(r.auslosung.zeitpunkt)}};
+    }
+    // Turnierablauf (additiv; fehlt in älteren Dateien = Vorgaben)
+    if (r.eingabeart != Eingabeart::Einzelkreuze)
+        o["eingabeart"] = kEingabeart[static_cast<int>(r.eingabeart)];
+    if (!r.kreuzsummen.empty())
+        o["kreuzsummen"] = json(r.kreuzsummen);
+    if (!r.erfassteZettel.empty())
+        o["erfassteZettel"] = json(r.erfassteZettel);
+    if (r.zettelstandBekannt)
+        o["zettelstandBekannt"] = true;
+    if (!r.ausfaelle.empty()) {
+        QJsonArray a;
+        for (const auto &x : r.ausfaelle)
+            a.append(QJsonObject{{"startnummer", x.startnummer},
+                                 {"abTanz", x.abTanz},
+                                 {"art", kAusfallart[static_cast<int>(x.art)]},
+                                 {"entschuldigt", x.entschuldigt},
+                                 {"begruendung", q(x.begruendung)}});
+        o["ausfaelle"] = a;
+    }
+    if (!r.lifts.empty()) {
+        QJsonArray a;
+        for (const auto &x : r.lifts)
+            a.append(QJsonObject{{"startnummer", x.startnummer}, {"tanz", q(x.tanz)}, {"wertungsrichter", x.wertungsrichterId}});
+        o["lifts"] = a;
+    }
+    if (!r.schrittvermerke.empty()) { // F I 10.2 (additiv)
+        QJsonArray a;
+        for (const auto &x : r.schrittvermerke)
+            a.append(QJsonObject{{"startnummer", x.startnummer},
+                                 {"art", x.disqualifikation ? "Disqualifikation" : "Verwarnung"}});
+        o["schrittvermerke"] = a;
+    }
+    if (r.schnitt > 0)
+        o["schnitt"] = r.schnitt;
+    if (!r.schnittBegruendung.empty())
+        o["schnittBegruendung"] = q(r.schnittBegruendung);
+    if (!r.beendet.empty())
+        o["beendet"] = q(r.beendet);
+    // Absolute Wertung (additiv 2026-12-20): Verfahren, Kopie der AJS-Regeln
+    // der Runde, Festlegung und Einzelwertungen (Hundertstel).
+    if (r.verfahren == Wertungsverfahren::Ajs) {
+        o["verfahren"] = QStringLiteral("ajs");
+        const AjsRunde &a = r.ajs;
+        QJsonArray gruppen, tanzarten, wertungen, abzuege;
+        for (const auto &g : a.gruppen)
+            gruppen.append(json(g));
+        for (AjsTanzart x : a.tanzarten)
+            tanzarten.append(x == AjsTanzart::Solo ? "solo" : "gruppe");
+        for (const auto &w : a.wertungen) {
+            QJsonArray e{w.tanz, w.startnummer, w.wertungsrichterId, w.wert1};
+            if (w.wert2 >= 0)
+                e.append(w.wert2);
+            wertungen.append(e);
+        }
+        for (const auto &x : a.abzuege)
+            abzuege.append(QJsonObject{{"tanz", x.tanz}, {"startnummer", x.startnummer}, {"tausendstel", x.tausendstel},
+                                       {"grund", q(x.grund)}});
+        o["ajs"] = QJsonObject{{"regeln", a.regelnUnlesbar.empty()
+                                              ? ajsRegelnJson(a.regeln)
+                                              : QJsonDocument::fromJson(QByteArray::fromStdString(a.regelnUnlesbar)).object()},
+                               {"regelwerk", q(a.regelwerk)},
+                               {"toleranz", a.toleranz},
+                               {"gruppen", gruppen},
+                               {"tanzarten", tanzarten},
+                               {"ausgefallen", json(a.ausgefallen)},
+                               {"wertungen", wertungen},
+                               {"abzuege", abzuege}};
+    }
+    // Phase und Schnappschuss (Format 3, Regel-Engine Schritt 6): nur, was
+    // gesetzt ist; fehlt = wie bisher aus Rundenart und Lage abgeleitet.
+    if (!r.phase.empty())
+        o["phase"] = q(r.phase);
+    if (r.phasentyp)
+        o["phasentyp"] = kPhasentyp[static_cast<int>(*r.phasentyp)];
+    if (!r.plaetze.leer()) {
+        QJsonObject p;
+        if (r.plaetze.ab > 0)
+            p["ab"] = r.plaetze.ab;
+        if (!r.plaetze.anschliessendAn.empty())
+            p["anschliessendAn"] = q(r.plaetze.anschliessendAn);
+        o["plaetze"] = p;
+    }
+    if (r.feldAus.runde >= 0)
+        o["feldAus"] = QJsonObject{{"runde", r.feldAus.runde}, {"liste", kFeldliste[static_cast<int>(r.feldAus.liste)]}};
+    if (!r.schnappschuss.leer())
+        o["schnappschuss"] = json(r.schnappschuss);
+    return o;
+}
+Runde runde(const QJsonValue &v, int format)
+{
+    const auto o = v.toObject();
+    Runde r;
+    r.art = static_cast<Rundenart>(index(kRundenart, o["art"].toString(), 2));
+    r.startnummern = zahlen(o["startnummern"]);
+    for (const auto &tanz : o["wertungen"].toArray()) {
+        std::vector<std::vector<int>> starter;
+        for (const auto &zeile : tanz.toArray())
+            starter.push_back(zahlen(zeile));
+        r.wertungen.push_back(std::move(starter));
+    }
+    r.zuQualifizieren = o["zuQualifizieren"].toInt();
+    if (format >= 2) {
+        r.taenze = texte(o["taenze"]);
+        r.wertungsrichterIds = zahlen(o["wertungsrichter"]);
+        r.eingabe = static_cast<Eingabeweg>(index(kEingabe, o["eingabe"].toString(), 0));
+    }
+    if (o.contains("auslosung")) {
+        const auto a = o["auslosung"].toObject();
+        r.auslosung.herkunft = static_cast<Losherkunft>(index(kLosherkunft, a["herkunft"].toString(), 0));
+        for (const auto &tanz : a["gruppen"].toArray()) {
+            std::vector<std::vector<int>> g;
+            for (const auto &gruppe : tanz.toArray())
+                g.push_back(zahlen(gruppe));
+            r.auslosung.gruppen.push_back(std::move(g));
+        }
+        r.auslosung.jeTanz = a["jeTanz"].toBool(true);
+        r.auslosung.startwert = a["startwert"].toInt();
+        r.auslosung.zeitpunkt = a["zeitpunkt"].toString().toStdString();
+        if (r.auslosung.gruppen.empty())
+            r.auslosung.herkunft = Losherkunft::Keine;
+    }
+    r.eingabeart = static_cast<Eingabeart>(index(kEingabeart, o["eingabeart"].toString(), 0));
+    r.kreuzsummen = zahlen(o["kreuzsummen"]);
+    r.erfassteZettel = zahlen(o["erfassteZettel"]);
+    r.zettelstandBekannt = o["zettelstandBekannt"].toBool();
+    for (const auto &e : o["ausfaelle"].toArray()) {
+        const auto j = e.toObject();
+        r.ausfaelle.push_back({j["startnummer"].toInt(), j["abTanz"].toInt(),
+                               static_cast<Ausfallart>(index(kAusfallart, j["art"].toString(), 0)),
+                               j["entschuldigt"].toBool(), s(j["begruendung"])});
+    }
+    for (const auto &e : o["lifts"].toArray()) {
+        const auto j = e.toObject();
+        r.lifts.push_back({j["startnummer"].toInt(), s(j["tanz"]), j["wertungsrichter"].toInt()});
+    }
+    for (const auto &e : o["schrittvermerke"].toArray()) {
+        const auto j = e.toObject();
+        r.schrittvermerke.push_back({j["startnummer"].toInt(), j["art"].toString() == "Disqualifikation"});
+    }
+    r.schnitt = o["schnitt"].toInt();
+    r.schnittBegruendung = s(o["schnittBegruendung"]);
+    r.beendet = s(o["beendet"]);
+    if (o["verfahren"].toString() == QLatin1String("ajs")) {
+        r.verfahren = Wertungsverfahren::Ajs;
+        const auto a = o["ajs"].toObject();
+        QStringList f;
+        if (!leseAjsRegeln(a["regeln"].toObject(), r.ajs.regeln, &f, QStringLiteral("runde.ajs.regeln")))
+        {
+            // werteAjs meldet „nicht umgesetzt“ bzw. „keine AJS-Regeldaten“, statt anders zu rechnen;
+            // der Block bleibt unverändert erhalten und wird so wieder geschrieben.
+            r.ajs.regeln.vorhanden = false;
+            r.ajs.regeln.fassung = s(a["regeln"].toObject()["fassung"]);
+            r.ajs.regeln.verfahren = s(a["regeln"].toObject()["verfahren"]);
+            r.ajs.regelnUnlesbar = QJsonDocument(a["regeln"].toObject()).toJson(QJsonDocument::Compact).toStdString();
+        }
+        r.ajs.regelwerk = s(a["regelwerk"]);
+        r.ajs.toleranz = a["toleranz"].toInt();
+        for (const auto &g : a["gruppen"].toArray())
+            r.ajs.gruppen.push_back(zahlen(g));
+        for (const auto &x : a["tanzarten"].toArray())
+            r.ajs.tanzarten.push_back(x.toString() == QLatin1String("solo") ? AjsTanzart::Solo : AjsTanzart::Gruppe);
+        r.ajs.ausgefallen = zahlen(a["ausgefallen"]);
+        for (const auto &x : a["wertungen"].toArray()) {
+            const auto e = x.toArray();
+            r.ajs.wertungen.push_back({e.at(0).toInt(), e.at(1).toInt(), e.at(2).toInt(), e.at(3).toInt(-1),
+                                       e.size() > 4 ? e.at(4).toInt(-1) : -1});
+        }
+        for (const auto &x : a["abzuege"].toArray()) {
+            const auto j = x.toObject();
+            r.ajs.abzuege.push_back({j["tanz"].toInt(), j["startnummer"].toInt(), j["tausendstel"].toInt(), s(j["grund"])});
+        }
+    }
+    // Format 3 (geprüft in pruefeRundenfelder, bevor gelesen wird).
+    r.phase = s(o["phase"]);
+    if (o.contains("phasentyp"))
+        r.phasentyp = static_cast<Phasentyp>(index(kPhasentyp, o["phasentyp"].toString(), 1));
+    if (o.contains("plaetze")) {
+        const auto p = o["plaetze"].toObject();
+        r.plaetze.ab = p["ab"].toInt();
+        r.plaetze.anschliessendAn = s(p["anschliessendAn"]);
+    }
+    if (o.contains("feldAus")) {
+        const auto f = o["feldAus"].toObject();
+        r.feldAus.runde = f["runde"].toInt(-1);
+        r.feldAus.liste = static_cast<Feldliste>(index(kFeldliste, f["liste"].toString(), 0));
+    }
+    if (o.contains("schnappschuss"))
+        r.schnappschuss = schnappschuss(o["schnappschuss"].toObject());
+    return r;
+}
+
+// Strenge Prüfung der Format-3-Felder einer Runde (Regel-Engine-Entwurf 4.5,
+// Schritt 6): ein unbekannter Phasentyp, eine unbekannte Liste in feldAus oder
+// ein Baustein im Schnappschuss, den dieser Programmstand nicht umgesetzt hat,
+// würde sonst still anders gelesen. Leer = in Ordnung; sonst Feldpfad und Grund.
+// `ri`: Index der Runde (feldAus muss auf eine frühere zeigen).
+QString pruefeRundenfelder(const QJsonObject &ro, int ri, int format)
+{
+    auto text = [](const QJsonValue &w) {
+        return w.isString() ? w.toString() : QString::fromUtf8(QJsonDocument(QJsonArray{w}).toJson(QJsonDocument::Compact));
+    };
+    auto bekannt = [](const auto &namen, const QJsonValue &w) {
+        if (!w.isString())
+            return false;
+        for (const char *n : namen)
+            if (w.toString() == QLatin1String(n))
+                return true;
+        return false;
+    };
+    // Ab Format 3 (Review-Fund 5): fehlende oder unbekannte Rundenart und
+    // unbekannte Ausfallart ablehnen statt still als Endrunde bzw. „nicht
+    // angetreten“ zu lesen. Format 1/2 bleiben beim bisherigen Ersatz.
+    if (format >= 3) {
+        if (!bekannt(kRundenart, ro["art"]))
+            return ro.contains(QLatin1String("art")) ? QStringLiteral(".art: unbekannte Rundenart „%1“").arg(text(ro["art"]))
+                                                     : QStringLiteral(".art: fehlt (Pflichtfeld ab Format 3)");
+        const QJsonArray ausfaelle = ro["ausfaelle"].toArray();
+        for (int k = 0; k < ausfaelle.size(); ++k) {
+            const QJsonValue a = ausfaelle[k].toObject()["art"];
+            if (!bekannt(kAusfallart, a))
+                return a.isUndefined() ? QStringLiteral(".ausfaelle[%1].art: fehlt (Pflichtfeld ab Format 3)").arg(k)
+                                       : QStringLiteral(".ausfaelle[%1].art: unbekannte Ausfallart „%2“").arg(k).arg(text(a));
+        }
+    }
+    if (ro.contains(QLatin1String("phase")) && (!ro["phase"].isString() || ro["phase"].toString().isEmpty()))
+        return QStringLiteral(".phase: keine Phasenkennung (%1)").arg(text(ro["phase"]));
+    if (ro.contains(QLatin1String("phasentyp")) && !bekannt(kPhasentyp, ro["phasentyp"]))
+        return QStringLiteral(".phasentyp: unbekannter Phasentyp „%1“").arg(text(ro["phasentyp"]));
+    if (ro.contains(QLatin1String("plaetze"))) {
+        const QJsonObject p = ro["plaetze"].toObject();
+        const QJsonValue ab = p["ab"], an = p["anschliessendAn"];
+        if (!ro["plaetze"].isObject() || (ab.isUndefined() && an.isUndefined()))
+            return QStringLiteral(".plaetze: weder „ab“ noch „anschliessendAn“");
+        if (!ab.isUndefined() && (!ab.isDouble() || ab.toInt() < 1 || ab.toDouble() != ab.toInt()))
+            return QStringLiteral(".plaetze.ab: keine Platzzahl ab 1 (%1)").arg(text(ab));
+        if (!an.isUndefined() && (!an.isString() || an.toString().isEmpty()))
+            return QStringLiteral(".plaetze.anschliessendAn: keine Phasenkennung (%1)").arg(text(an));
+    }
+    if (ro.contains(QLatin1String("feldAus"))) {
+        const QJsonObject f = ro["feldAus"].toObject();
+        const QJsonValue rn = f["runde"];
+        if (!rn.isDouble() || rn.toDouble() != rn.toInt() || rn.toInt() < 0 || rn.toInt() >= ri)
+            return QStringLiteral(".feldAus.runde: keine frühere Runde (%1)").arg(text(rn));
+        if (!bekannt(kFeldliste, f["liste"]))
+            return QStringLiteral(".feldAus.liste: unbekannte Liste „%1“").arg(text(f["liste"]));
+    }
+    if (ro.contains(QLatin1String("schnappschuss"))) {
+        if (!ro["schnappschuss"].isObject())
+            return QStringLiteral(".schnappschuss: kein Objekt");
+        const QJsonObject sn = ro["schnappschuss"].toObject();
+        const QJsonArray bausteine = sn["bausteine"].toArray();
+        for (int k = 0; k < bausteine.size(); ++k) {
+            const QString B = QStringLiteral(".schnappschuss.bausteine[%1]").arg(k);
+            const QJsonObject b = bausteine[k].toObject();
+            if (!bekannt(kFacette, b["facette"]))
+                return B + QStringLiteral(".facette: unbekannte Facette „%1“").arg(text(b["facette"]));
+            const std::string kennung = b["baustein"].toString().toStdString();
+            const Bausteinbeschreibung *x = findeBaustein(kennung);
+            if (!x)
+                return B + QStringLiteral(".baustein: unbekannter Baustein „%1“").arg(text(b["baustein"]));
+            if (!x->umgesetzt)
+                return B + QStringLiteral(".baustein: Baustein „%1“ ist in diesem Programmstand nicht umgesetzt")
+                               .arg(text(b["baustein"]));
+            if (QLatin1String(kFacette[static_cast<int>(x->facette)]) != b["facette"].toString())
+                return B + QStringLiteral(".facette: Baustein „%1“ rechnet für die Facette %2, nicht „%3“")
+                               .arg(text(b["baustein"]), QLatin1String(kFacette[static_cast<int>(x->facette)]),
+                                    b["facette"].toString());
+            if (b.contains(QLatin1String("parameter")) && !b["parameter"].isObject())
+                return B + QStringLiteral(".parameter: kein Objekt");
+        }
+    }
+    return {};
+}
+
+// Gemeinsame Stammfelder eines Turniers (v1 und v2).
+void stammfelder(const QJsonObject &o, Turnier &t, int format)
+{
+    t.id = o["id"].toInt();
+    t.titel = s(o["titel"]);
+    t.wettbewerbsart = s(o["wettbewerbsart"]);
+    t.turnierform = s(o["turnierform"]);
+    t.startgruppe = s(o["startgruppe"]);
+    t.startklasse = s(o["startklasse"]);
+    t.turnierart = s(o["turnierart"]);
+    t.taenze = texte(o["taenze"]);
+    for (const auto &e : o["runden"].toArray())
+        t.runden.push_back(runde(e, format));
+}
+
+QJsonObject json(const Turnierablauf &a)
+{
+    QJsonArray vermerke;
+    for (const auto &v : a.vermerke)
+        vermerke.append(QJsonObject{{"zeitpunkt", q(v.zeitpunkt)}, {"art", q(v.art)}, {"text", q(v.text)}});
+    return {{"zustand", kZustand[static_cast<int>(a.zustand)]},
+            {"schritt", kSchritt[static_cast<int>(a.schritt)]},
+            {"runde", a.runde},
+            {"beginn", q(a.beginn)},
+            {"ende", q(a.ende)},
+            {"zuschauer", a.zuschauer},
+            {"vorkommnisse", q(a.vorkommnisse)},
+            {"turnierrang", q(a.turnierrang)},
+            {"abweichungGenehmigt", a.abweichungGenehmigt},
+            {"genehmigungDurch", q(a.genehmigungDurch)},
+            {"papierhaft", a.papierhaft},
+            {"unterschrieben", a.unterschrieben},
+            {"zettelZurEinsendung", a.zettelZurEinsendung},
+            {"berichtErstellt", a.berichtErstellt},
+            {"esvErstellt", a.esvErstellt},
+            {"ergebnislisteErstellt", a.ergebnislisteErstellt},
+            {"bestaetigtePunkte", json(a.bestaetigtePunkte)},
+            {"vermerke", vermerke}};
+}
+Turnierablauf ablauf(const QJsonValue &v)
+{
+    const auto o = v.toObject();
+    Turnierablauf a;
+    if (o.isEmpty())
+        return a;
+    a.zustand = static_cast<Ablaufzustand>(index(kZustand, o["zustand"].toString(), 0));
+    a.schritt = static_cast<Ablaufschritt>(index(kSchritt, o["schritt"].toString(), 0));
+    a.runde = o["runde"].toInt(-1);
+    a.beginn = s(o["beginn"]);
+    a.ende = s(o["ende"]);
+    a.zuschauer = o["zuschauer"].toInt();
+    a.vorkommnisse = s(o["vorkommnisse"]);
+    a.turnierrang = s(o["turnierrang"]);
+    a.abweichungGenehmigt = o["abweichungGenehmigt"].toBool();
+    a.genehmigungDurch = o["genehmigungDurch"].toString().toStdString();
+    a.papierhaft = o["papierhaft"].toBool(); // fehlt in älteren Dateien: nicht papierhaft
+    a.unterschrieben = o["unterschrieben"].toBool();
+    a.zettelZurEinsendung = o["zettelZurEinsendung"].toBool();
+    a.berichtErstellt = o["berichtErstellt"].toBool();
+    a.esvErstellt = o["esvErstellt"].toBool(); // fehlt in älteren Dateien: noch nicht erstellt
+    a.ergebnislisteErstellt = o["ergebnislisteErstellt"].toBool();
+    a.bestaetigtePunkte = texte(o["bestaetigtePunkte"]);
+    for (const auto &e : o["vermerke"].toArray()) {
+        const auto j = e.toObject();
+        a.vermerke.push_back({s(j["zeitpunkt"]), s(j["art"]), s(j["text"])});
+    }
+    return a;
+}
+
+QJsonObject json(const Turnier &t)
+{
+    QJsonArray meldungen;
+    for (const auto &m : t.meldungen) {
+        QJsonObject o{{"starter", m.starterId},
+                      {"startnummer", m.startnummer},
+                      {"status", kMeldestatus[static_cast<int>(m.status)]},
+                      {"anwesenheit", kAnwesenheit[static_cast<int>(m.anwesenheit)]},
+                      {"gesetztFuerRunde", m.gesetztFuerRunde}};
+        if (!m.meldedatum.empty())
+            o["meldedatum"] = q(m.meldedatum);
+        if (m.sonderstart != Sonderstart::Keine) // F I 6.6 (additiv)
+            o["sonderstart"] = m.sonderstart == Sonderstart::Aufsteiger ? "Aufsteiger" : "Sieger";
+        if (!m.eingechecktUm.empty()) // Check-in-Zeitpunkt (additiv 2026-12-20)
+            o["eingechecktUm"] = q(m.eingechecktUm);
+        if (m.beschluss.erfasst) // Aufstieg durch Beschluss, F I 7.2.4 (additiv 2026-12-20)
+            o["aufstiegDurchBeschluss"] = QJsonObject{{"bemerkung", q(m.beschluss.bemerkung)},
+                                                      {"erfasstUm", q(m.beschluss.erfasstUm)}};
+        if (m.gebuehr.art != Gebuehrart::Vorgabe) { // Startgeld (additiv 2026-12-20)
+            QJsonObject g{{"art", kGebuehrart[static_cast<int>(m.gebuehr.art)]}};
+            if (m.gebuehr.art == Gebuehrart::Abweichend)
+                g["betrag"] = static_cast<qint64>(m.gebuehr.betrag);
+            o["startgeld"] = g;
+        }
+        if (m.ursprungTurnierId != 0) // kombiniertes Turnier, F I 6.1 (additiv 2026-12-21)
+            o["ursprung"] = m.ursprungTurnierId;
+        meldungen.append(o);
+    }
+    QJsonArray runden;
+    for (const auto &r : t.runden)
+        runden.append(json(r));
+    QJsonObject o{{"id", t.id},
+            {"titel", q(t.titel)},
+            {"wettbewerbsart", q(t.wettbewerbsart)},
+            {"turnierform", q(t.turnierform)},
+            {"startgruppe", q(t.startgruppe)},
+            {"startklasse", q(t.startklasse)},
+            {"turnierart", q(t.turnierart)},
+            {"taenze", json(t.taenze)},
+            {"datum", q(t.datum)},
+            {"uhrzeit", q(t.uhrzeit)},
+            {"turnierNummer", q(t.turnierNummer)},
+            {"kuerzel", q(t.kuerzel)},
+            {"zulassung", q(t.zulassung)},
+            {"flaeche", t.flaecheId},
+            {"meldungen", meldungen},
+            {"wertungsrichter", json(t.wertungsrichterIds)},
+            {"rollen", QJsonObject{{"turnierleiter", t.rollen.turnierleiterId},
+                                   {"beisitzer", json(t.rollen.beisitzerIds)},
+                                   {"protokoll", t.rollen.protokollId},
+                                   {"chairman", t.rollen.chairmanId}}},
+            {"runden", runden},
+            {"ablauf", json(t.ablauf)},
+            {"stichrunden", [&] {
+                 QJsonArray a;
+                 for (const auto &x : t.stichrunden)
+                     a.append(QJsonObject{{"nachRunde", x.nachRunde},
+                                          {"startnummern", json(x.startnummern)},
+                                          {"freiePlaetze", x.freiePlaetze},
+                                          {"wertungen", json3(x.wertungen)},
+                                          {"zweck", x.zweck == Stichrundenzweck::PlatzEins ? "PlatzEins" : "Meisterschaft"},
+                                          {"platzVon", x.platzVon},
+                                          {"platzBis", x.platzBis},
+                                          {"taenze", json(x.taenze)},
+                                          {"wertungsrichter", json(x.wertungsrichterIds)},
+                                          {"erfassteZettel", json(x.erfassteZettel)},
+                                          {"angesetzt", QString::fromStdString(x.angesetzt)},
+                                          {"angesetztDurch", QString::fromStdString(x.angesetztDurch)}});
+                 return a;
+             }()},
+            {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
+    if (t.startgeld != 0 || t.nachmeldezuschlag != 0) // Startgeld in Cent (additiv 2026-12-20)
+        o["startgeld"] = QJsonObject{{"gebuehr", static_cast<qint64>(t.startgeld)},
+                                     {"nachmeldezuschlag", static_cast<qint64>(t.nachmeldezuschlag)}};
+    if (t.kombination.gesetzt()) { // kombiniertes Turnier, F I 6.1/6.2 (additiv 2026-12-21)
+        QJsonObject k{{"mit", json(t.kombination.mitTurnierIds)}};
+        if (!t.kombination.genehmigtVon.empty())
+            k["genehmigtVon"] = q(t.kombination.genehmigtVon);
+        if (!t.kombination.genehmigtAm.empty())
+            k["genehmigtAm"] = q(t.kombination.genehmigtAm);
+        o["kombination"] = k;
+    }
+    return o;
+}
+Turnier turnier(const QJsonValue &v)
+{
+    const auto o = v.toObject();
+    Turnier t;
+    stammfelder(o, t, 2);
+    t.datum = s(o["datum"]);
+    t.uhrzeit = s(o["uhrzeit"]);
+    t.turnierNummer = s(o["turnierNummer"]);
+    t.kuerzel = s(o["kuerzel"]);
+    t.zulassung = s(o["zulassung"]);
+    t.flaecheId = o["flaeche"].toInt();
+    for (const auto &e : o["meldungen"].toArray()) {
+        const auto j = e.toObject();
+        Meldung m;
+        m.starterId = j["starter"].toInt();
+        m.startnummer = j["startnummer"].toInt();
+        m.status = static_cast<Meldestatus>(index(kMeldestatus, j["status"].toString(), 0));
+        m.anwesenheit = static_cast<Anwesenheit>(index(kAnwesenheit, j["anwesenheit"].toString(), 0));
+        m.gesetztFuerRunde = j["gesetztFuerRunde"].toInt();
+        m.meldedatum = s(j["meldedatum"]);
+        if (j["sonderstart"].toString() == "Sieger")
+            m.sonderstart = Sonderstart::MittanzenderSieger;
+        else if (j["sonderstart"].toString() == "Aufsteiger")
+            m.sonderstart = Sonderstart::Aufsteiger;
+        m.eingechecktUm = s(j["eingechecktUm"]); // fehlt in alten Dateien: leer
+        if (const QJsonValue b = j["aufstiegDurchBeschluss"]; b.isObject()) { // fehlt in alten Dateien: keiner
+            m.beschluss.erfasst = true;
+            m.beschluss.bemerkung = s(b.toObject()["bemerkung"]);
+            m.beschluss.erfasstUm = s(b.toObject()["erfasstUm"]);
+        }
+        if (const auto g = j["startgeld"].toObject(); !g.isEmpty()) { // fehlt: Vorgabe des Turniers
+            m.gebuehr.art = static_cast<Gebuehrart>(index(kGebuehrart, g["art"].toString(), 0));
+            m.gebuehr.betrag = m.gebuehr.art == Gebuehrart::Abweichend ? std::max<Cent>(0, cent(g["betrag"])) : 0;
+        }
+        m.ursprungTurnierId = j["ursprung"].toInt(); // fehlt: gehört zu diesem Turnier (geprüft in pruefeKombinationsfelder)
+        t.meldungen.push_back(m);
+    }
+    t.wertungsrichterIds = zahlen(o["wertungsrichter"]);
+    const auto r = o["rollen"].toObject();
+    t.rollen.turnierleiterId = r["turnierleiter"].toInt();
+    t.rollen.beisitzerIds = zahlen(r["beisitzer"]);
+    t.rollen.protokollId = r["protokoll"].toInt();
+    t.rollen.chairmanId = r["chairman"].toInt();
+    t.ablauf = ablauf(o["ablauf"]);
+    for (const auto &e : o["stichrunden"].toArray()) {
+        const auto j = e.toObject();
+        Stichrunde x;
+        x.nachRunde = j["nachRunde"].toInt();
+        x.startnummern = zahlen(j["startnummern"]);
+        x.freiePlaetze = j["freiePlaetze"].toInt();
+        for (const auto &tanz : j["wertungen"].toArray()) {
+            std::vector<std::vector<int>> st;
+            for (const auto &zeile : tanz.toArray())
+                st.push_back(zahlen(zeile));
+            x.wertungen.push_back(std::move(st));
+        }
+        x.zweck = j["zweck"].toString() == "PlatzEins" ? Stichrundenzweck::PlatzEins : Stichrundenzweck::Meisterschaft;
+        x.platzVon = j["platzVon"].toInt();
+        x.platzBis = j["platzBis"].toInt();
+        x.taenze = texte(j["taenze"]);
+        x.wertungsrichterIds = zahlen(j["wertungsrichter"]);
+        x.erfassteZettel = zahlen(j["erfassteZettel"]);
+        x.angesetzt = s(j["angesetzt"]);
+        x.angesetztDurch = s(j["angesetztDurch"]);
+        t.stichrunden.push_back(std::move(x));
+    }
+    t.meisterschaftsplaetze = o["meisterschaftsplaetze"].toInt();
+    const auto sg = o["startgeld"].toObject(); // fehlt in alten Dateien: kein Startgeld
+    t.startgeld = std::max<Cent>(0, cent(sg["gebuehr"]));
+    t.nachmeldezuschlag = std::max<Cent>(0, cent(sg["nachmeldezuschlag"]));
+    if (const QJsonObject k = o["kombination"].toObject(); !k.isEmpty()) { // fehlt: nicht kombiniert
+        t.kombination.mitTurnierIds = zahlen(k["mit"]);
+        t.kombination.genehmigtVon = s(k["genehmigtVon"]);
+        t.kombination.genehmigtAm = s(k["genehmigtAm"]);
+    }
+    return t;
+}
+
+// Strenge Prüfung der Felder kombinierter Turniere (additiv 2026-12-21): nur
+// die Form, keine Verweise auf andere Turniere – der Netzabgleich liest ein
+// Turnier allein (netzbetrieb turnierAus). Verweise prüft kern/kombiniert.h.
+QString pruefeKombinationsfelder(const QJsonObject &to)
+{
+    const int eigene = to["id"].toInt();
+    auto turnierId = [&](const QJsonValue &w) { return w.isDouble() && w.toDouble() == std::floor(w.toDouble()) && w.toInt() > 0 && w.toInt() != eigene; };
+    if (to.contains(QLatin1String("kombination"))) {
+        const QJsonValue kv = to["kombination"];
+        if (!kv.isObject())
+            return QStringLiteral(".kombination: Objekt erwartet");
+        const QJsonObject k = kv.toObject();
+        for (auto it = k.begin(); it != k.end(); ++it)
+            if (it.key() != QLatin1String("mit") && it.key() != QLatin1String("genehmigtVon") && it.key() != QLatin1String("genehmigtAm"))
+                return QStringLiteral(".kombination.%1: unbekanntes Feld").arg(it.key());
+        const QJsonArray mit = k["mit"].toArray();
+        if (!k["mit"].isArray() || mit.isEmpty())
+            return QStringLiteral(".kombination.mit: Liste von Turnier-IDs erwartet");
+        for (int i = 0; i < mit.size(); ++i) {
+            if (!turnierId(mit[i]))
+                return QStringLiteral(".kombination.mit[%1]: Turnier-ID (> 0, nicht das Turnier selbst) erwartet").arg(i);
+            for (int j = 0; j < i; ++j)
+                if (mit[j].toInt() == mit[i].toInt())
+                    return QStringLiteral(".kombination.mit[%1]: Turnier %2 doppelt").arg(i).arg(mit[i].toInt());
+        }
+        for (const char *f : {"genehmigtVon", "genehmigtAm"})
+            if (k.contains(QLatin1String(f)) && !k[QLatin1String(f)].isString())
+                return QStringLiteral(".kombination.%1: Text erwartet").arg(QLatin1String(f));
+    }
+    const QJsonArray meldungen = to["meldungen"].toArray();
+    for (int i = 0; i < meldungen.size(); ++i) {
+        const QJsonObject m = meldungen[i].toObject();
+        if (m.contains(QLatin1String("ursprung")) && !turnierId(m["ursprung"]))
+            return QStringLiteral(".meldungen[%1].ursprung: Turnier-ID (> 0, nicht das Turnier selbst) erwartet").arg(i);
+    }
+    return {};
+}
+
+// --- Version 1: Starter und Wertungsrichter hingen am Turnier ----------------
+//
+// Überführung: Starter und Wertungsrichter wandern in die zentralen Listen,
+// jedes Turnier bekommt Meldungen bzw. eine Zuteilung in der alten Reihenfolge
+// (die Spalten der Wertungen bleiben gültig). Gleiche Personen bzw. Paare in
+// verschiedenen Turnieren werden zusammengeführt; Einträge ohne Namen und
+// zwei Einträge desselben Turniers nie.
+
+bool gleichePerson(const Person &a, const Person &b)
+{
+    return a.vorname == b.vorname && a.nachname == b.nachname;
+}
+bool gleicherVerein(const Verein &a, const Verein &b) { return a.name == b.name && a.ltv == b.ltv; }
+bool ohneName(const Person &p) { return p.vorname.empty() && p.nachname.empty(); }
+
+void migriereV1(const QJsonObject &o, Veranstaltung &v)
+{
+    for (const auto &e : o["funktionaere"].toArray()) {
+        const auto j = e.toObject();
+        Funktionaer f;
+        f.id = naechsteId(v.funktionaere);
+        f.funktion = s(j["rolle"]);
+        f.name = s(j["name"]);
+        f.verein = verein(j["club"]);
+        v.funktionaere.push_back(std::move(f));
+    }
+
+    std::map<int, std::set<size_t>> wrTurniere;      // WR-ID → Turniere, in denen er steht
+    std::map<int, std::set<size_t>> starterTurniere; // Starter-ID → Turniere
+    bool kennungenEindeutig = true;
+    for (const auto &e : o["turniere"].toArray()) {
+        const auto jt = e.toObject();
+        const size_t ti = v.turniere.size();
+        Turnier t;
+        stammfelder(jt, t, 1);
+
+        for (const auto &x : jt["wertungsrichter"].toArray()) {
+            const auto j = x.toObject();
+            Wertungsrichter w;
+            w.kennung = s(j["kennung"]);
+            w.name = s(j["name"]);
+            w.verein = verein(j["club"]);
+            int id = 0;
+            if (!w.name.empty())
+                for (const auto &p : v.wertungsrichter)
+                    if (p.name == w.name && gleicherVerein(p.verein, w.verein) && !wrTurniere[p.id].count(ti)) {
+                        id = p.id;
+                        kennungenEindeutig = kennungenEindeutig && p.kennung == w.kennung;
+                        break;
+                    }
+            if (id == 0) {
+                id = w.id = naechsteId(v.wertungsrichter);
+                v.wertungsrichter.push_back(w);
+            }
+            wrTurniere[id].insert(ti);
+            t.wertungsrichterIds.push_back(id);
+        }
+
+        for (const auto &x : jt["starter"].toArray()) {
+            const auto j = x.toObject();
+            Starter st;
+            st.partner = person(j["partner"]);
+            st.partnerin = person(j["partnerin"]);
+            st.art = ohneName(st.partnerin) && !ohneName(st.partner) ? StarterArt::Einzel : StarterArt::Paar;
+            st.verein = verein(j["club"]);
+            st.verein.nation = s(j["staat"]);
+            int id = 0;
+            if (!ohneName(st.partner) || !ohneName(st.partnerin))
+                for (const auto &p : v.starter)
+                    if (gleichePerson(p.partner, st.partner) && gleichePerson(p.partnerin, st.partnerin)
+                        && gleicherVerein(p.verein, st.verein) && !starterTurniere[p.id].count(ti)) {
+                        id = p.id;
+                        break;
+                    }
+            if (id == 0) {
+                id = st.id = naechsteId(v.starter);
+                v.starter.push_back(st);
+            }
+            starterTurniere[id].insert(ti);
+            Meldung m;
+            m.starterId = id;
+            m.startnummer = j["startnummer"].toInt();
+            const QString status = j["status"].toString();
+            if (status == QLatin1String("anwesend"))
+                m.anwesenheit = Anwesenheit::Anwesend;
+            else if (status == QLatin1String("entschuldigt"))
+                m.anwesenheit = Anwesenheit::FehltEntschuldigt;
+            else if (status == QLatin1String("fehlt"))
+                m.anwesenheit = Anwesenheit::FehltUnentschuldigt;
+            t.meldungen.push_back(m);
+        }
+        v.turniere.push_back(std::move(t));
+    }
+
+    // Kennungen der zentralen Liste müssen eindeutig sein.
+    std::set<std::string> kennungen;
+    for (const auto &w : v.wertungsrichter)
+        kennungenEindeutig = kennungenEindeutig && !w.kennung.empty() && kennungen.insert(w.kennung).second;
+    if (!kennungenEindeutig)
+        vergebeKennungen(v);
+
+    // Modus aus den Daten ableiten, nicht vorgeben.
+    v.startnummernModus = StartnummernModus::JeTurnier;
+    if (einheitlichMoeglich(v)) {
+        v.startnummernModus = StartnummernModus::Einheitlich;
+        for (const auto &t : v.turniere)
+            for (const auto &m : t.meldungen)
+                if (Starter *st = findeStarter(v, m.starterId); st && m.startnummer > 0)
+                    st->globaleNummer = m.startnummer;
+    }
+}
+
+} // namespace
+
+namespace {
+
+// Fassung je Verband: Kennung, Prüfsumme und Inhalt (Reproduzierbarkeit, ADR
+// „Regelwerk als Daten“). Seit 2026-12-21 auch bei mitgelieferten Fassungen
+// (Regel-Engine-Entwurf 4.2, Entscheidung 3); `<k>Mitgeliefert` kennzeichnet
+// sie, fehlt das Feld, war es eine eigene Fassung. Ist die Fassung geladen,
+// gelten ihre Werte; sonst die gespeicherten, unverändert (Summe, Inhalt und
+// Kennzeichen, wie gelesen).
+void fassungInsJson(QJsonObject &o, const Veranstaltung &v, Verband verband)
+{
+    const bool wdsf = verband == Verband::WDSF;
+    const char *k = wdsf ? "wdsf" : "tso";
+    o[QLatin1String(k)] = q(wdsf ? wdsfFassung(v) : tsoFassung(v));
+    std::string summe = wdsf ? v.regelwerk.wdsfPruefsumme : v.regelwerk.tsoPruefsumme;
+    std::string inhalt = wdsf ? v.regelwerk.wdsfInhalt : v.regelwerk.tsoInhalt;
+    bool mitgeliefert = wdsf ? v.regelwerk.wdsfMitgeliefert : v.regelwerk.tsoMitgeliefert;
+    const Regelwerk &r = regelnDerVeranstaltung(v, verband);
+    std::string rechengrundlage;
+    // Gespeicherter Stand nicht geladen (Altdatei mit unbekannter Summe, die
+    // noch nicht über die Rückfrage beim Öffnen lief; abgelehnte Einbettung;
+    // Fassung nicht installiert): nichts still ersetzen, die gespeicherten
+    // Angaben bleiben, wie sie sind – auch der abgelehnte Inhalt und sein
+    // Kennzeichen (sonst gingen sie beim nächsten Speichern oder im Netz verloren).
+    const bool standUnbekannt = !summe.empty() && summe != r.pruefsumme;
+    if (!r.fehlt && !standUnbekannt) {
+        summe = r.pruefsumme;
+        inhalt = r.inhalt;
+        // Eingebetteter Stand: gelesenes Kennzeichen zurückschreiben, auch wenn es
+        // hier nicht belegt war (Rechner ohne die mitgelieferte Fassung soll es im
+        // Mehrplatzbetrieb nicht für alle tilgen); wirksam ist es nur geprüft.
+        mitgeliefert = r.herkunft == Regelherkunft::Eingebettet ? r.mitgeliefertStand || mitgeliefert : !r.eigen();
+        rechengrundlage = r.pruefsummeRechengrundlage;
+    }
+    if (!summe.empty())
+        o[QStringLiteral("%1Pruefsumme").arg(QLatin1String(k))] = q(summe);
+    if (!rechengrundlage.empty()) // zweite Summe, nur zur Anzeige und zum Vergleich (Entscheidung 5)
+        o[QStringLiteral("%1PruefsummeRechengrundlage").arg(QLatin1String(k))] = q(rechengrundlage);
+    if (!inhalt.empty()) {
+        o[QStringLiteral("%1Inhalt").arg(QLatin1String(k))] = QJsonDocument::fromJson(QByteArray::fromStdString(inhalt)).object();
+        if (mitgeliefert)
+            o[QStringLiteral("%1Mitgeliefert").arg(QLatin1String(k))] = true;
+    }
+}
+
+QJsonObject regelwerkJson(const Veranstaltung &v)
+{
+    QJsonObject o;
+    fassungInsJson(o, v, Verband::DTV);
+    fassungInsJson(o, v, Verband::WDSF);
+    return o;
+}
+
+// Eingebettete Fassung prüfen und anmelden.
+// - Abgelehnt: Objekt (kompakt), Kennzeichen und Prüfsumme bleiben unverändert
+//   im Modell und werden so zurückgeschrieben; die Prüfsumme verweist dann auf
+//   nichts (Hinweis beim Öffnen).
+// - Geladen: maßgeblich ist die aus dem Inhalt berechnete Prüfsumme; weicht
+//   die gespeicherte ab, wird sie ersetzt und ein Hinweis gesetzt (sonst fände
+//   regelnDerVeranstaltung die Einbettung nicht).
+// - Kennzeichen „mitgeliefert“ gilt nur, wenn zu Verband und Kennung eine
+//   mitgelieferte Fassung installiert ist; sonst eigen (sichere Richtung:
+//   „angepasstes Regelwerk“, ESV-Warnung). Das gelesene Kennzeichen bleibt im
+//   Modell und wird zurückgeschrieben (fassungInsJson).
+void eingebetteteFassung(const QJsonObject &r, Verband verband, Regelwerksfassung &f)
+{
+    const bool wdsf = verband == Verband::WDSF;
+    const QString k = QLatin1String(wdsf ? "wdsf" : "tso");
+    std::string &summe = wdsf ? f.wdsfPruefsumme : f.tsoPruefsumme;
+    std::string &inhalt = wdsf ? f.wdsfInhalt : f.tsoInhalt;
+    bool &mitgeliefert = wdsf ? f.wdsfMitgeliefert : f.tsoMitgeliefert;
+    std::string &fehler = wdsf ? f.wdsfEinbettungFehler : f.tsoEinbettungFehler;
+    std::string &hinweis = wdsf ? f.wdsfEinbettungHinweis : f.tsoEinbettungHinweis;
+    mitgeliefert = r[k + QStringLiteral("Mitgeliefert")].toBool(false);
+    inhalt.clear();
+    fehler.clear();
+    hinweis.clear();
+    const QJsonValue i = r[k + QStringLiteral("Inhalt")];
+    if (!i.isObject())
+        return;
+    const QByteArray roh = QJsonDocument(i.toObject()).toJson(QJsonDocument::Compact);
+    Regelwerk rw;
+    QString meldung;
+    if (!ladeRegelwerk(roh, rw, &meldung)) {
+        fehler = QStringLiteral("Eingebettetes Regelwerk abgelehnt: %1").arg(meldung).toStdString();
+        inhalt = roh.toStdString();
+        return;
+    }
+    QStringList h;
+    if (summe != rw.pruefsumme) {
+        h << (summe.empty()
+                  ? QStringLiteral("Zum eingebetteten Stand fehlte die Prüfsumme; sie wurde aus dem Inhalt berechnet.")
+                  : QStringLiteral("Die gespeicherte Prüfsumme (%1…) passt nicht zum eingebetteten Stand; maßgeblich ist "
+                                   "die aus dem Inhalt berechnete (%2…).")
+                        .arg(QString::fromStdString(summe.substr(0, 12)),
+                             QString::fromStdString(rw.pruefsumme.substr(0, 12))));
+        summe = rw.pruefsumme;
+    }
+    bool mitgeliefertGilt = mitgeliefert;
+    if (mitgeliefertGilt) {
+        Verband rv = verband;
+        const Regelwerk *m = verbandAusKennung(rw.verband, rv) ? findeRegelwerk(rv, rw.fassung) : nullptr;
+        if (!m || m->herkunft != Regelherkunft::Mitgeliefert) {
+            mitgeliefertGilt = false;
+            h << QStringLiteral("Der gespeicherte Stand ist als mitgeliefert gekennzeichnet, zu „%1“ ist aber keine "
+                                "mitgelieferte Fassung installiert; er gilt als angepasstes Regelwerk.")
+                     .arg(QString::fromStdString(rw.anzeigename.empty() ? rw.fassung : rw.anzeigename));
+        }
+    }
+    rw.herkunft = Regelherkunft::Eingebettet;
+    rw.mitgeliefertStand = mitgeliefertGilt;
+    inhalt = rw.inhalt;
+    hinweis = h.join(u' ').toStdString();
+    registriereRegelwerk(std::move(rw));
+}
+
+} // namespace
+
+QJsonObject zahlungNachJson(const Zahlung &z)
+{
+    QJsonObject o{{"kennung", q(z.kennung)},
+                  {"starter", z.starterId},
+                  {"betrag", static_cast<qint64>(z.betrag)},
+                  {"art", kZahlart[static_cast<int>(z.art)]},
+                  {"zeitpunkt", q(z.zeitpunkt)},
+                  {"rechner", q(z.rechner)},
+                  {"benutzer", q(z.benutzer)}};
+    if (!z.ruecknahmeVon.empty())
+        o["ruecknahmeVon"] = q(z.ruecknahmeVon);
+    if (!z.vermerk.empty())
+        o["vermerk"] = q(z.vermerk);
+    return o;
+}
+
+bool zahlungAusJson(const QJsonObject &o, Zahlung &z)
+{
+    z = {};
+    z.kennung = s(o["kennung"]);
+    z.starterId = o["starter"].toInt();
+    z.betrag = cent(o["betrag"]);
+    z.art = static_cast<Zahlart>(index(kZahlart, o["art"].toString(), 0));
+    z.zeitpunkt = s(o["zeitpunkt"]);
+    z.rechner = s(o["rechner"]);
+    z.benutzer = s(o["benutzer"]);
+    z.ruecknahmeVon = s(o["ruecknahmeVon"]);
+    z.vermerk = s(o["vermerk"]);
+    return !z.kennung.empty() && z.starterId > 0 && z.betrag != 0;
+}
+
+QJsonObject turnierNachJson(const Turnier &t)
+{
+    return json(t);
+}
+
+QJsonObject nachJson(const Veranstaltung &v)
+{
+    QJsonArray starter;
+    for (const auto &st : v.starter) {
+        QJsonObject o{{"id", st.id},
+                      {"art", kStarterArt[static_cast<int>(st.art)]},
+                      {"partner", json(st.partner)},
+                      {"partnerin", json(st.partnerin)},
+                      {"club", json(st.verein)},
+                      {"globaleNummer", st.globaleNummer}};
+        if (!st.teamname.empty())
+            o["teamname"] = q(st.teamname);
+        if (!st.paarId.empty())
+            o["paarId"] = q(st.paarId);
+        if (st.zulassung == Startzulassung::DvetEquality) // Equality-Paar (additiv 2026-12-21)
+            o["zulassung"] = QStringLiteral("dvet-equality");
+        if (!st.startbuch.empty()) { // Startbuch wie geliefert (additiv 2026-12-20)
+            QJsonArray buch;
+            for (const Startbuchstand &b : st.startbuch)
+                buch.append(QJsonObject{{"turnierart", q(b.turnierart)},
+                                        {"startgruppe", q(b.startgruppe)},
+                                        {"startklasse", q(b.startklasse)},
+                                        {"punkte", b.punkte},
+                                        {"platzierungen", b.platzierungen},
+                                        {"zielPunkte", b.zielPunkte},
+                                        {"zielPlatzierungen", b.zielPlatzierungen},
+                                        {"platzierungBis", b.platzierungBis},
+                                        {"quelle", q(b.quelle)},
+                                        {"stand", q(b.stand)}});
+            o["startbuch"] = buch;
+        }
+        starter.append(o);
+    }
+    QJsonArray wertungsrichter;
+    for (const auto &w : v.wertungsrichter)
+        wertungsrichter.append(QJsonObject{{"id", w.id},
+                                           {"kennung", q(w.kennung)},
+                                           {"name", q(w.name)},
+                                           {"club", json(w.verein)},
+                                           {"verbandsId", q(w.verbandsId)}});
+    QJsonArray funktionaere;
+    for (const auto &f : v.funktionaere)
+        funktionaere.append(QJsonObject{{"id", f.id},
+                                        {"funktion", q(f.funktion)},
+                                        {"name", q(f.name)},
+                                        {"club", json(f.verein)},
+                                        {"verbandsId", q(f.verbandsId)}});
+    QJsonArray flaechen;
+    for (const auto &f : v.flaechen)
+        flaechen.append(QJsonObject{{"id", f.id},
+                                    {"kuerzel", q(f.kuerzel)},
+                                    {"belag", q(f.belag)},
+                                    {"laenge", f.laenge},
+                                    {"breite", f.breite},
+                                    {"halle", q(f.halle)}});
+    QJsonArray panels;
+    for (const auto &p : v.panels)
+        panels.append(QJsonObject{{"id", p.id}, {"name", q(p.name)}, {"wertungsrichter", json(p.wertungsrichterIds)}});
+    QJsonArray turniere;
+    for (const auto &t : v.turniere)
+        turniere.append(json(t));
+    QJsonObject o{{"format", kFormatVersion},
+            {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
+            {"titel", q(v.titel)},
+            {"datumVon", q(v.datumVon)},
+            {"datumBis", q(v.datumBis)},
+            {"turnierstaette", QJsonObject{{"name", q(v.turnierstaette.name)},
+                                           {"anschrift", q(v.turnierstaette.anschrift)},
+                                           {"plz", q(v.turnierstaette.plz)},
+                                           {"ort", q(v.turnierstaette.ort)}}},
+            {"veranstalter", json(v.veranstalter)},
+            {"ausrichter", json(v.ausrichter)},
+            {"startnummernModus", kModus[static_cast<int>(v.startnummernModus)]},
+            {"aufstiegBerechnen", v.aufstiegBerechnen},
+            // Regelwerksfassungen (ADR 2026-12-19); leer gespeichert wird nie, sondern
+            // die aus dem Datum abgeleitete Fassung.
+            {"regelwerk", regelwerkJson(v)},
+            {"checkin", QJsonObject{{"nachmeldung", static_cast<int>(v.checkin.nachmeldung)},
+                                    {"entschuldigteEinchecken", v.checkin.entschuldigteEinchecken},
+                                    {"wertungsrichter", [&] { // je Tag (additiv 2026-12-20)
+                                         QJsonArray a;
+                                         for (const WrCheckin &w : v.wrCheckin)
+                                             a.append(QJsonObject{{"wertungsrichter", w.wertungsrichterId},
+                                                                  {"tag", q(w.tag)},
+                                                                  {"zustand", kWrAnwesenheit[static_cast<int>(w.zustand)]},
+                                                                  {"seit", q(w.seit)}});
+                                         return a;
+                                     }()}}},
+            {"urkunden", QJsonObject{{"aufVordruck", v.urkunden.aufVordruck},
+                                     {"obenMm", v.urkunden.obenMm},
+                                     {"linksMm", v.urkunden.linksMm},
+                                     {"rechtsMm", v.urkunden.rechtsMm},
+                                     {"bild", q(v.urkunden.bildPfad)}}},
+            {"starter", starter},
+            {"wertungsrichter", wertungsrichter},
+            {"funktionaere", funktionaere},
+            {"flaechen", flaechen},
+            {"panels", panels},
+            {"turniere", turniere}};
+    if (!v.zahlungen.empty()) { // Startgeld-Buchungen (additiv 2026-12-20)
+        QJsonArray z;
+        for (const Zahlung &x : v.zahlungen)
+            z.append(zahlungNachJson(x));
+        o["zahlungen"] = z;
+    }
+    layoutsInsJson(v, o); // Designer-Layouts (additiv 2026-12-20, daten/layoutdatei.h)
+    return o;
+}
+
+static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *fehler)
+{
+    const int format = o["format"].toInt();
+    if (format > kFormatVersion) {
+        // Kein Versuch, Teile zu lesen: ein neueres Format kann Runden enthalten,
+        // die dieser Stand falsch rechnen würde (Regel-Engine-Entwurf 4.4, R7).
+        setzeFehler(fehler, QStringLiteral("Formatversion %1: Die Datei stammt aus einem neueren Programmstand (dieser liest "
+                                           "bis Format %2). Bitte mit dem neueren Programm öffnen.")
+                                .arg(format)
+                                .arg(kFormatVersion));
+        return false;
+    }
+    if (format < 1) {
+        setzeFehler(fehler, QStringLiteral("Unbekannte Formatversion %1").arg(format));
+        return false;
+    }
+    // Unbekanntes Wertungsverfahren einer Runde: ablehnen statt still als
+    // Kreuze/Skating lesen (Regel-Engine-Entwurf 5.2 Schritt 0). Bekannt:
+    // fehlt = Kreuze/Skating, "ajs" = absolute Wertung (ADR-18).
+    const QJsonArray turniere = o["turniere"].toArray();
+    for (int i = 0; i < turniere.size(); ++i) {
+        if (const QString f = pruefeKombinationsfelder(turniere[i].toObject()); !f.isEmpty()) {
+            setzeFehler(fehler, QStringLiteral("Feld turniere[%1]%2. Die Datei ist beschädigt oder stammt aus einem neueren "
+                                               "Programmstand.")
+                                    .arg(i)
+                                    .arg(f));
+            return false;
+        }
+        const QJsonArray runden = turniere[i].toObject()["runden"].toArray();
+        for (int j = 0; j < runden.size(); ++j) {
+            const QJsonObject ro = runden[j].toObject();
+            if (const QString f = pruefeRundenfelder(ro, j, format); !f.isEmpty()) {
+                setzeFehler(fehler, QStringLiteral("Feld turniere[%1].runden[%2]%3. Die Datei stammt vermutlich aus einem "
+                                                   "neueren Programmstand; dieser kann die Runde nicht richtig rechnen. "
+                                                   "Bitte mit dem neueren Programm öffnen.")
+                                        .arg(i)
+                                        .arg(j)
+                                        .arg(f));
+                return false;
+            }
+            if (!ro.contains(QLatin1String("verfahren")) || ro["verfahren"].toString() == QLatin1String("ajs"))
+                continue;
+            const QJsonValue w = ro["verfahren"];
+            setzeFehler(fehler, QStringLiteral("Feld turniere[%1].runden[%2].verfahren: unbekanntes Wertungsverfahren „%3“. "
+                                               "Die Datei stammt vermutlich aus einem neueren Programmstand; dieser kann die "
+                                               "Runde nicht richtig rechnen. Bitte mit dem neueren Programm öffnen.")
+                                    .arg(i)
+                                    .arg(j)
+                                    .arg(w.isString() ? w.toString() : QString::fromUtf8(QJsonDocument(QJsonArray{w}).toJson(QJsonDocument::Compact))));
+            return false;
+        }
+    }
+    v = {};
+    v.kennung = s(o["kennung"]); // fehlt in alten Dateien: leer
+    v.titel = s(o["titel"]);
+    v.datumVon = s(o["datumVon"]);
+    v.datumBis = s(o["datumBis"]);
+    const auto ts = o["turnierstaette"].toObject();
+    v.turnierstaette = {s(ts["name"]), s(ts["anschrift"]), s(ts["plz"]), s(ts["ort"])};
+    v.veranstalter = verein(o["veranstalter"]);
+    v.ausrichter = verein(o["ausrichter"]);
+    if (format == 1) {
+        migriereV1(o, v);
+        return true;
+    }
+    v.startnummernModus = static_cast<StartnummernModus>(index(kModus, o["startnummernModus"].toString(), 0));
+    v.aufstiegBerechnen = o["aufstiegBerechnen"].toBool(false);
+    if (o.contains("checkin")) {
+        const auto c = o["checkin"].toObject();
+        v.checkin.nachmeldung = static_cast<Nachmeldemodus>(std::clamp(c["nachmeldung"].toInt(1), 0, 2));
+        v.checkin.entschuldigteEinchecken = c["entschuldigteEinchecken"].toBool();
+        for (const auto &e : c["wertungsrichter"].toArray()) { // fehlt in alten Dateien
+            const auto j = e.toObject();
+            WrCheckin w;
+            w.wertungsrichterId = j["wertungsrichter"].toInt();
+            w.tag = s(j["tag"]);
+            w.zustand = static_cast<WrAnwesenheit>(index(kWrAnwesenheit, j["zustand"].toString(), 0));
+            w.seit = s(j["seit"]);
+            v.wrCheckin.push_back(std::move(w));
+        }
+    }
+    if (o.contains("urkunden")) {
+        const auto u = o["urkunden"].toObject();
+        v.urkunden.aufVordruck = u["aufVordruck"].toBool();
+        v.urkunden.obenMm = u["obenMm"].toDouble(v.urkunden.obenMm);
+        v.urkunden.linksMm = u["linksMm"].toDouble(v.urkunden.linksMm);
+        v.urkunden.rechtsMm = u["rechtsMm"].toDouble(v.urkunden.rechtsMm);
+        v.urkunden.bildPfad = s(u["bild"]);
+    }
+    for (const auto &e : o["starter"].toArray()) {
+        const auto j = e.toObject();
+        Starter st;
+        st.id = j["id"].toInt();
+        st.art = static_cast<StarterArt>(index(kStarterArt, j["art"].toString(), 0));
+        st.partner = person(j["partner"]);
+        st.partnerin = person(j["partnerin"]);
+        st.teamname = s(j["teamname"]);
+        st.verein = verein(j["club"]);
+        st.globaleNummer = j["globaleNummer"].toInt();
+        st.paarId = s(j["paarId"]);
+        if (j["zulassung"].toString() == QLatin1String("dvet-equality"))
+            st.zulassung = Startzulassung::DvetEquality;
+        for (const auto &b : j["startbuch"].toArray()) {
+            const auto x = b.toObject();
+            Startbuchstand sb;
+            sb.turnierart = s(x["turnierart"]);
+            sb.startgruppe = s(x["startgruppe"]);
+            sb.startklasse = s(x["startklasse"]);
+            sb.punkte = x["punkte"].toInt(-1);
+            sb.platzierungen = x["platzierungen"].toInt(-1);
+            sb.zielPunkte = x["zielPunkte"].toInt(-1);
+            sb.zielPlatzierungen = x["zielPlatzierungen"].toInt(-1);
+            sb.platzierungBis = x["platzierungBis"].toInt();
+            sb.quelle = s(x["quelle"]);
+            sb.stand = s(x["stand"]);
+            st.startbuch.push_back(std::move(sb));
+        }
+        v.starter.push_back(std::move(st));
+    }
+    for (const auto &e : o["wertungsrichter"].toArray()) {
+        const auto j = e.toObject();
+        Wertungsrichter w;
+        w.id = j["id"].toInt();
+        w.kennung = s(j["kennung"]);
+        w.name = s(j["name"]);
+        w.verein = verein(j["club"]);
+        w.verbandsId = s(j["verbandsId"]);
+        v.wertungsrichter.push_back(std::move(w));
+    }
+    for (const auto &e : o["funktionaere"].toArray()) {
+        const auto j = e.toObject();
+        Funktionaer f;
+        f.id = j["id"].toInt();
+        f.funktion = s(j["funktion"]);
+        f.name = s(j["name"]);
+        f.verein = verein(j["club"]);
+        f.verbandsId = s(j["verbandsId"]);
+        v.funktionaere.push_back(std::move(f));
+    }
+    for (const auto &e : o["flaechen"].toArray()) {
+        const auto j = e.toObject();
+        Flaeche f;
+        f.id = j["id"].toInt();
+        f.kuerzel = s(j["kuerzel"]);
+        f.belag = s(j["belag"]);
+        f.laenge = j["laenge"].toDouble();
+        f.breite = j["breite"].toDouble();
+        f.halle = s(j["halle"]);
+        v.flaechen.push_back(std::move(f));
+    }
+    for (const auto &e : o["panels"].toArray()) {
+        const auto j = e.toObject();
+        v.panels.push_back({j["id"].toInt(), s(j["name"]), zahlen(j["wertungsrichter"])});
+    }
+    for (const auto &e : o["turniere"].toArray())
+        v.turniere.push_back(turnier(e));
+    for (const auto &e : o["zahlungen"].toArray()) { // fehlt in alten Dateien: nichts bezahlt
+        Zahlung z;
+        if (zahlungAusJson(e.toObject(), z))
+            v.zahlungen.push_back(std::move(z));
+    }
+    layoutsAusJson(o, v); // fehlt in alten Dateien: keine Layouts, feste Ausgabe
+    return true;
+}
+
+bool ausJson(const QJsonObject &o, Veranstaltung &v, QString *fehler)
+{
+    if (!ausJsonOhneFassung(o, v, fehler))
+        return false;
+    // Alte Dateien ohne Feld: Fassung aus dem Veranstaltungsdatum (erster Tag,
+    // sonst frühestes Turnier, sonst neueste Fassung).
+    const auto r = o["regelwerk"].toObject();
+    v.regelwerk.tso = s(r["tso"]);
+    v.regelwerk.wdsf = s(r["wdsf"]);
+    if (v.regelwerk.wdsf == "unversioniert") // Platzhalter bis 2026-12-19
+        v.regelwerk.wdsf.clear();
+    v.regelwerk.tsoPruefsumme = s(r["tsoPruefsumme"]);
+    v.regelwerk.wdsfPruefsumme = s(r["wdsfPruefsumme"]);
+    eingebetteteFassung(r, Verband::DTV, v.regelwerk);
+    eingebetteteFassung(r, Verband::WDSF, v.regelwerk);
+    // Frühere Dateien konnten für 2025/26 nur die mitgelieferte Fassung 2027 speichern.
+    constexpr auto alteWdsf2027 = "817c6e78a0e8550707dc9051abf7e6fb78dc64a6426a28bd62875571aa60378c";
+    const std::string datum = bezugsdatum(v);
+    if (v.regelwerk.wdsf == "2027" && v.regelwerk.wdsfInhalt.empty()
+        && (v.regelwerk.wdsfPruefsumme.empty() || v.regelwerk.wdsfPruefsumme == alteWdsf2027)
+        && datum >= "2025-01-01" && datum < "2027-01-01") {
+        v.regelwerk.wdsf.clear();
+        v.regelwerk.wdsfPruefsumme.clear();
+    }
+    belegeRegelwerkVor(v);
+    // Altdatei (Format 1/2): Phase und Schnappschuss je Runde aus der heutigen
+    // Ableitung bzw. dem Regelwerk der Veranstaltung ergänzen (Regel-Engine-
+    // Entwurf 4.4, Schritt 6; kern/phasenstand.h). Format 3 bleibt, wie gelesen.
+    if (o["format"].toInt() < 3)
+        ergaenzePhasenstand(v);
+    return true;
+}
+
+bool speichere(const Veranstaltung &v, const QString &pfad, QString *fehler)
+{
+    QSaveFile datei(pfad);
+    if (!datei.open(QIODevice::WriteOnly)) {
+        setzeFehler(fehler, datei.errorString());
+        return false;
+    }
+    datei.write(QJsonDocument(nachJson(v)).toJson(QJsonDocument::Indented));
+    if (!datei.commit()) {
+        setzeFehler(fehler, datei.errorString());
+        return false;
+    }
+    return true;
+}
+
+bool lade(const QString &pfad, Veranstaltung &v, QString *fehler)
+{
+    QFile datei(pfad);
+    if (!datei.open(QIODevice::ReadOnly)) {
+        setzeFehler(fehler, datei.errorString());
+        return false;
+    }
+    QJsonParseError pe;
+    const auto doc = QJsonDocument::fromJson(datei.readAll(), &pe);
+    if (!doc.isObject()) {
+        setzeFehler(fehler, pe.errorString());
+        return false;
+    }
+    return ausJson(doc.object(), v, fehler);
+}
+
+bool ladeAufstiegstabelle(const QByteArray &daten, Aufstiegstabelle &t, QString *fehler)
+{
+    QJsonParseError pe;
+    const auto doc = QJsonDocument::fromJson(daten, &pe);
+    if (!doc.isObject()) {
+        setzeFehler(fehler, pe.errorString());
+        return false;
+    }
+    const auto o = doc.object();
+    t = {};
+    t.stand = s(o["stand"]);
+    t.gueltigBis = s(o["gueltigBis"]);
+    t.fassung = s(o["fassung"]);
+    t.klassenfolge = texte(o["klassenfolge"]);
+    t.klassenOhnePunkte = texte(o["klassenOhnePunkte"]);
+    t.punkteHoechstens = o["punkteHoechstens"].toInt(20);
+    const auto rang = o["turnierrang"].toObject();
+    t.ersterOrdnung = texte(rang["I"]);
+    t.zweiterOrdnung = texte(rang["II"]);
+    for (const auto &e : o["regeln"].toArray()) {
+        const auto j = e.toObject();
+        t.regeln.push_back({s(j["startgruppe"]), s(j["turnierart"]), s(j["inKlasse"]), j["platzierungen"].toInt(),
+                            j["bisPlatz"].toInt(), j["punkte"].toInt()});
+    }
+    if (t.regeln.empty() || t.klassenfolge.empty()) {
+        setzeFehler(fehler, QStringLiteral("Aufstiegstabelle ohne Regeln oder Klassenfolge"));
+        return false;
+    }
+    return true;
+}
+
+} // namespace tz

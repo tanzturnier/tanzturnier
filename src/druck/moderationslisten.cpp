@@ -1,0 +1,335 @@
+// Listen für Moderation und Siegerehrung (DRK-06): Siegerehrungsliste je
+// Turnier, Vorstellungsliste je Runde, Medaillenspiegel der Veranstaltung.
+//
+// Keine eigene Auswertung: Plätze kommen aus dem Gesamtergebnis des Kerns
+// (gesamtergebnisImTurnier, Stichrunden um Platz 1 eingearbeitet), die Prüfung
+// „Endergebnis steht fest“ ist die der Ergebnisliste (endrundeOffen) bzw. der
+// AJS-Ergebnisliste, die Auswahl der vorzustellenden Paare die der
+// Tablet-Seite (kern/vorstellung.h).
+#include "druck.h"
+#include "intern.h"
+#include "kern/equality.h"
+#include "kern/verfahren.h"
+
+#include "kern/ajs.h"
+#include "kern/auswertung.h"
+#include "kern/beschluss.h"
+#include "kern/gesamtergebnis.h"
+#include "kern/regelfassung.h"
+#include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
+#include "kern/vorstellung.h"
+
+#include <algorithm>
+#include <map>
+#include <set>
+#include <tuple>
+
+namespace tz {
+
+using namespace druckintern;
+
+namespace {
+
+int endrundenIndex(const Turnier &t)
+{
+    return indexDerPlatzierungsrunde(t);
+}
+
+// Feststehendes Endergebnis der Endrunde: platzierte Paare (ohne
+// Disqualifizierte), bester Platz zuerst; sonst `fehler`.
+struct Endstand {
+    QString fehler;
+    int runde = -1;
+    std::vector<Ergebniszeile> zeilen;
+    bool mitDisqualifikation = false;
+};
+
+Endstand endstand(const Veranstaltung &v, const Turnier &t)
+{
+    Endstand e;
+    e.runde = endrundenIndex(t);
+    if (e.runde < 0 || t.runden[static_cast<std::size_t>(e.runde)].startnummern.empty()) {
+        e.fehler = QStringLiteral("Das Turnier hat noch keine Endrunde.");
+        return e;
+    }
+    const Runde &r = t.runden[static_cast<std::size_t>(e.runde)];
+    if (istAjsRunde(r)) {
+        if (!werteRunde(t, r).auswertbar) {
+            e.fehler = QStringLiteral("Die AJS-Endrunde ist noch nicht auswertbar.");
+            return e;
+        }
+    } else if (const QString f = endrundeOffen(t); !f.isEmpty()) {
+        e.fehler = f; // dieselbe Prüfung wie die Ergebnisliste
+        return e;
+    }
+    const Regelwerk &regeln = regelnDesTurniers(v, t);
+    // Eine angesetzte Stichrunde um Platz 1 entscheidet das Endergebnis mit.
+    for (const Stichrunde &s : t.stichrunden)
+        if (s.zweck == Stichrundenzweck::PlatzEins && !werteStichrundeImTurnier(t, s, regeln).auswertbar) {
+            e.fehler = QStringLiteral("Die Stichrunde um Platz 1 ist noch nicht ausgewertet; das Endergebnis steht "
+                                      "noch nicht fest.");
+            return e;
+        }
+    for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regeln).zeilen) {
+        if (z.letzteRunde != e.runde)
+            continue;
+        if (z.status != Ergebnisstatus::Platziert || z.platz.ohnePlatz()) {
+            e.mitDisqualifikation = true;
+            continue;
+        }
+        e.zeilen.push_back(z);
+    }
+    if (e.zeilen.empty())
+        e.fehler = mitBezeichnung(QStringLiteral("Die Endrunde hat keine platzierten Paare."));
+    return e;
+}
+
+// Spalten LTV und Nation nur, wenn sie etwas unterscheiden: LTV, sobald einer
+// erfasst ist; Nation erst bei mindestens zwei verschiedenen.
+void landSpalten(const std::vector<const Starter *> &starter, bool &ltv, bool &nation)
+{
+    std::set<std::string> nationen;
+    ltv = false;
+    for (const Starter *s : starter) {
+        if (!s)
+            continue;
+        ltv |= !s->verein.ltv.empty();
+        if (!s->verein.nation.empty())
+            nationen.insert(s->verein.nation);
+    }
+    nation = nationen.size() >= 2;
+}
+
+// Vermerk aus erfassten Daten (DRK-08): Sonderstart der Meldung (F I 6.6,
+// C 16.3.4) und wirksamer Aufstieg durch Beschluss (F I 7.2.4). Aus dem Platz
+// allein wird nie ein Aufstieg abgeleitet.
+QString vermerk(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nummer,
+                const std::vector<int> &ohneAufstieg)
+{
+    QStringList l;
+    if (const Meldung *m = findeMeldung(t, nummer))
+        if (const QString s = sonderstartText(m->sonderstart); !s.isEmpty())
+            l << s;
+    if (beschlussWirksam(t, regeln, g, nummer, ohneAufstieg))
+        l << tx("Aufstieg durch Beschluss");
+    return l.join(QStringLiteral(", "));
+}
+
+} // namespace
+
+// --- Siegerehrungsliste ------------------------------------------------------
+
+Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPlatzEins, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, turnierIndex);
+    Dokument d = kopf(v, turnierIndex, Liste::Siegerehrungsliste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
+    Endstand e = endstand(v, t);
+    if (!e.fehler.isEmpty()) {
+        d.fehler = e.fehler;
+        return d;
+    }
+    d.runde = rundeText(t, e.runde);
+    std::stable_sort(e.zeilen.begin(), e.zeilen.end(), [abPlatzEins](const Ergebniszeile &a, const Ergebniszeile &b) {
+        if (a.platz.von != b.platz.von)
+            return abPlatzEins ? a.platz.von < b.platz.von : a.platz.von > b.platz.von;
+        return a.startnummer < b.startnummer;
+    });
+    const Regelwerk &regeln = regelnDesTurniers(v, t);
+    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+    std::vector<const Starter *> starter;
+    QStringList vermerke;
+    const std::vector<int> ohneAufstieg = startnummernOhneAufstieg(v, t); // Equality-Paare
+    for (const Ergebniszeile &z : e.zeilen) {
+        starter.push_back(starterMitNummer(v, t, z.startnummer));
+        vermerke << vermerk(t, regeln, g, z.startnummer, ohneAufstieg);
+    }
+    bool ltv = false, nation = false;
+    landSpalten(starter, ltv, nation);
+    const bool mitVermerk = std::any_of(vermerke.begin(), vermerke.end(), [](const QString &s) { return !s.isEmpty(); });
+
+    Abschnitt a;
+    a.zeilenFaktor = 1.4; // zum Ablesen am Mikrofon
+    a.spalten = {{tx("Platz"), 0.9, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 4.6}, {tx("Verein"), 3.6}};
+    if (ltv)
+        a.spalten.append({tx("LTV"), 0.9});
+    if (nation)
+        a.spalten.append({tx("Nation"), 0.9});
+    if (mitVermerk)
+        a.spalten.append({tx("Vermerk"), 2.4});
+    for (std::size_t i = 0; i < e.zeilen.size(); ++i) {
+        const Ergebniszeile &z = e.zeilen[i];
+        const Starter *s = starter[i];
+        Zeile zeile;
+        zeile.hervorheben = z.platz.von == 1;
+        zeile.zellen << platzAusgabe(platzText(z.platz)) << QString::number(z.startnummer)
+                     << (s ? paar(*s) : QString()) << (s ? q(s->verein.name) : QString());
+        if (ltv)
+            zeile.zellen << (s ? q(s->verein.ltv) : QString());
+        if (nation)
+            zeile.zellen << (s ? q(s->verein.nation) : QString());
+        if (mitVermerk)
+            zeile.zellen << vermerke.at(static_cast<qsizetype>(i));
+        a.zeilen << zeile;
+    }
+    a.hinweise << (abPlatzEins ? tx("Siegerehrung von Platz 1 abwärts.")
+                               : tx("Siegerehrung vom letzten Endrundenplatz zu Platz 1."));
+    if (e.mitDisqualifikation)
+        a.hinweise << tx("Disqualifizierte Paare stehen nicht auf der Liste.");
+    if (mitVermerk)
+        a.hinweise << tx("Vermerk = erfasste Angabe (Sonderstart, Aufstieg durch Beschluss); ohne Angabe kein "
+                         "Vermerk.");
+    d.abschnitte << a;
+    return d;
+}
+
+// --- Vorstellungsliste -------------------------------------------------------
+
+Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenIndex, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, turnierIndex);
+    Dokument d = kopf(v, turnierIndex, Liste::Vorstellungsliste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
+    if (rundenIndex < 0) {
+        d.fehler = QStringLiteral("Bitte eine Runde wählen.");
+        return d;
+    }
+    if (rundenIndex >= static_cast<int>(t.runden.size())) {
+        d.fehler = QStringLiteral("Die Runde ist erst geplant und noch nicht angelegt.");
+        return d;
+    }
+    static const Regelwerk ohnePlan; // angelegte Runde: Name hängt nicht von der Rundentabelle ab
+    d.runde = rundeText(t, rundenIndex, ohnePlan);
+    const Vorstellung vor = vorstellung(t, rundenIndex);
+    if (vor.startnummern.empty()) {
+        d.fehler = mitBezeichnung(QStringLiteral("Die Runde hat keine Paare."));
+        return d;
+    }
+    std::vector<const Starter *> starter;
+    for (int nr : vor.startnummern)
+        starter.push_back(starterMitNummer(v, t, nr));
+    bool ltv = false, nation = false;
+    landSpalten(starter, ltv, nation);
+
+    Abschnitt a;
+    a.zeilenFaktor = 1.4; // zum Ablesen am Mikrofon
+    a.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}, {tx("Verein"), 4}};
+    if (ltv)
+        a.spalten.append({tx("LTV"), 0.9});
+    if (nation)
+        a.spalten.append({tx("Nation"), 0.9});
+    for (std::size_t i = 0; i < vor.startnummern.size(); ++i) {
+        const Starter *s = starter[i];
+        Zeile z;
+        z.zellen << QString::number(vor.startnummern[i]) << (s ? paar(*s) : QString())
+                 << (s ? q(s->verein.name) : QString());
+        if (ltv)
+            z.zellen << (s ? q(s->verein.ltv) : QString());
+        if (nation)
+            z.zellen << (s ? q(s->verein.nation) : QString());
+        a.zeilen << z;
+    }
+    a.hinweise << (vor.aufrufreihenfolge ? tx("Aufruf in der ausgelosten Startreihenfolge.")
+                                         : tx("Reihenfolge nach Startnummer."))
+                      + u' ' + tx("%1 Paare.").arg(vor.startnummern.size()) + u' ' + tx("Ohne Wertungen und Plätze.");
+    d.abschnitte << a;
+    return d;
+}
+
+// --- Medaillenspiegel --------------------------------------------------------
+
+namespace druckintern {
+
+Dokument medaillenspiegelInhalt(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::Medaillenspiegel);
+    struct Zaehler {
+        int gold = 0, silber = 0, bronze = 0;
+    };
+    std::map<QString, Zaehler> vereine, ltvs, nationen;
+    QStringList eingeflossen, offen;
+    for (std::size_t ti = 0; ti < v.turniere.size(); ++ti) {
+        const Turnier &t = v.turniere[ti];
+        const QString legende = QStringLiteral("%1 = %2").arg(ti + 1).arg(kurzTitel(t, static_cast<int>(ti)));
+        if (turnierstand(t).zustand == Turnierzustand::Ausgefallen || t.meldungen.empty())
+            continue;
+        const Endstand e = turnierstand(t).zustand == Turnierzustand::Abgeschlossen ? endstand(v, t)
+                                                                                   : Endstand{QStringLiteral("offen")};
+        if (!e.fehler.isEmpty()) {
+            offen << legende;
+            continue;
+        }
+        eingeflossen << legende;
+        for (const Ergebniszeile &z : e.zeilen) {
+            const int platz = z.platz.von; // geteilter Platz 3.–4.: Bronze für jedes Paar
+            if (platz < 1 || platz > 3)
+                continue;
+            auto zaehle = [platz](Zaehler &x) { ++(platz == 1 ? x.gold : platz == 2 ? x.silber : x.bronze); };
+            const Starter *s = starterMitNummer(v, t, z.startnummer);
+            zaehle(vereine[s && !s->verein.name.empty() ? q(s->verein.name) : tx("(ohne Verein)")]);
+            if (s && !s->verein.ltv.empty())
+                zaehle(ltvs[q(s->verein.ltv)]);
+            if (s && !s->verein.nation.empty())
+                zaehle(nationen[q(s->verein.nation)]);
+        }
+    }
+    if (eingeflossen.isEmpty()) {
+        d.fehler = QStringLiteral("Noch kein Turnier ist abgeschlossen; der Medaillenspiegel braucht mindestens ein "
+                                  "feststehendes Endergebnis.");
+        return d;
+    }
+    auto abschnitt = [](const QString &ueberschrift, const QString &spalte, const std::map<QString, Zaehler> &m) {
+        std::vector<std::pair<QString, Zaehler>> l(m.begin(), m.end());
+        auto schluessel = [](const Zaehler &z) { return std::make_tuple(-z.gold, -z.silber, -z.bronze); };
+        std::stable_sort(l.begin(), l.end(), [&](const auto &a, const auto &b) {
+            return schluessel(a.second) < schluessel(b.second);
+        });
+        Abschnitt a;
+        a.ueberschrift = ueberschrift;
+        a.spalten = {{tx("Rang"), 0.7, true},  {spalte, 5},
+                     {tx("Gold"), 1.0, true},  {tx("Silber"), 1.0, true},
+                     {tx("Bronze"), 1.0, true}, {tx("Gesamt"), 1.0, true}};
+        int rang = 0;
+        for (std::size_t i = 0; i < l.size(); ++i) {
+            const Zaehler &z = l[i].second;
+            if (i == 0 || schluessel(l[i - 1].second) != schluessel(z))
+                rang = static_cast<int>(i) + 1; // gleiche Medaillen: gleicher Rang
+            a.zeilen.append({{ordnungszahl(QString::number(rang)), l[i].first, QString::number(z.gold),
+                              QString::number(z.silber), QString::number(z.bronze),
+                              QString::number(z.gold + z.silber + z.bronze)}});
+        }
+        return a;
+    };
+    Abschnitt vereinsTeil = abschnitt(tx("Nach Vereinen"), tx("Verein"), vereine);
+    vereinsTeil.hinweise << tx("Gold = Platz 1, Silber = Platz 2, Bronze = Platz 3 der Endrunde; geteilte Plätze "
+                               "zählen für jedes Paar (zwei Paare auf Platz 3 = zwei Bronze). Sortiert nach Gold, "
+                               "Silber, Bronze.");
+    d.abschnitte << vereinsTeil;
+    if (!ltvs.empty())
+        d.abschnitte << abschnitt(tx("Nach Landesverbänden"), tx("LTV"), ltvs);
+    if (nationen.size() >= 2)
+        d.abschnitte << abschnitt(tx("Nach Nationen"), tx("Nation"), nationen);
+    Abschnitt &letzter = d.abschnitte.last();
+    letzter.hinweise << tx("Eingeflossene Turniere: ") + eingeflossen.join(QStringLiteral("; "));
+    if (!offen.isEmpty())
+        letzter.hinweise << tx("Nicht berücksichtigt (nicht abgeschlossen oder Endergebnis offen): ")
+                                + offen.join(QStringLiteral("; "));
+    return d;
+}
+
+} // namespace druckintern
+
+Dokument medaillenspiegel(const Veranstaltung &v, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    return medaillenspiegelInhalt(v);
+}
+
+} // namespace tz

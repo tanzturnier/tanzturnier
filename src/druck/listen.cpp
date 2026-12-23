@@ -1,0 +1,1935 @@
+// Inhalt der Listen je Turnier und Runde: aus dem Modell werden Dokumente
+// (reine Daten) gebaut. Dazu Katalog, Rundenauswahl und Verfügbarkeit.
+#include "druck.h"
+#include "kern/equality.h"
+#include "kern/beschluss.h"
+#include "kern/kombiniert.h"
+#include "kern/ajs.h"
+#include "kern/fundstellen.h"
+#include "intern.h"
+#include "kern/verfahren.h"
+
+#include "kern/auslosung.h"
+#include "kern/begriffe.h"
+#include "kern/auswertung.h"
+#include "kern/rundenablauf.h"
+#include "kern/skating.h"
+#include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
+
+#include <QDate>
+#include <QDateTime>
+#include <QLocale>
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+
+namespace tz {
+
+namespace druckintern {
+
+// Equality-Paare (TSO 2027 Anhang 8) mit Kennzeichen; gewöhnliche Starter
+// unverändert. Die Legende ergänzt `erzeuge`, sobald das Kennzeichen vorkommt.
+QString paar(const Starter &s)
+{
+    return istEquality(s) ? q(anzeigename(s)) + QStringLiteral(" (%1)").arg(QLatin1String(kEqualityKennzeichen))
+                          : q(anzeigename(s));
+}
+
+// Legende zum Kennzeichen „(Equality)“ (TSO 2027 Anhang 8): nur, wenn das
+// Kennzeichen im Dokument steht – Einzel bleibt bytegleich. Unter die letzte
+// Tabelle, sonst an den letzten Abschnitt. Mehrfacher Aufruf ergänzt nichts.
+void ergaenzeEqualityLegende(const Veranstaltung &v, int turnierIndex, DruckSprache sprache, Dokument &d)
+{
+    const QString kennzeichen = QStringLiteral(" (%1)").arg(QLatin1String(kEqualityKennzeichen));
+    const QString anfang = QStringLiteral("%1: ").arg(QLatin1String(kEqualityKennzeichen));
+    Abschnitt *ziel = nullptr;
+    bool gefunden = false;
+    for (Abschnitt &ab : d.abschnitte) {
+        for (const QString &h : ab.hinweise)
+            if (h.startsWith(anfang))
+                return; // schon ergänzt
+        for (const Zeile &z : ab.zeilen)
+            for (const QString &c : z.zellen)
+                gefunden = gefunden || c.contains(kennzeichen);
+        for (const QString &k : ab.kopfzeilen)
+            gefunden = gefunden || k.contains(kennzeichen);
+        gefunden = gefunden || ab.ueberschrift.contains(kennzeichen);
+        if (!ab.zeilen.isEmpty() || !ziel)
+            ziel = &ab;
+    }
+    if (!gefunden || !ziel)
+        return;
+    const bool turnier = turnierIndex >= 0 && turnierIndex < static_cast<int>(v.turniere.size());
+    QString fundstelle = q(turnier ? equalityFundstelle(v, v.turniere[static_cast<std::size_t>(turnierIndex)])
+                                   : std::string("TSO Anhang 8"));
+    const Sprachrahmen sprachrahmen(sprache);
+    if (englisch())
+        fundstelle.replace(QStringLiteral("Anhang"), QStringLiteral("Annex"));
+    ziel->hinweise << tx("%1: Equality-Paar, ohne Aufstiegswertung (Pilot DVET, %2)")
+                          .arg(QLatin1String(kEqualityKennzeichen), fundstelle);
+}
+
+QString datum(const std::string &iso)
+{
+    const QDate d = QDate::fromString(q(iso), Qt::ISODate);
+    if (!d.isValid())
+        return q(iso);
+    return englisch() ? QLocale(QLocale::English).toString(d, QStringLiteral("d MMM yyyy"))
+                      : d.toString(QStringLiteral("dd.MM.yyyy"));
+}
+
+QString zahl(double x)
+{
+    if (x == std::floor(x))
+        return QString::number(static_cast<long long>(x));
+    const QString s = QString::number(x, 'f', 1);
+    return englisch() ? s : QString(s).replace(u'.', u',');
+}
+
+QString tanzKuerzel(const std::string &tanz)
+{
+    static const std::map<std::string, const char *> kuerzel = {
+        {"Langsamer Walzer", "LW"}, {"Tango", "TG"},      {"Wiener Walzer", "WW"},
+        {"Slowfox", "SF"},          {"Quickstep", "QS"},  {"Samba", "SB"},
+        {"Cha-Cha-Cha", "CC"},      {"Cha Cha Cha", "CC"}, {"Rumba", "RB"},
+        {"Paso Doble", "PD"},       {"Jive", "JV"},
+    };
+    if (englisch())
+        if (const std::string e = englischesTanzkuerzel(tanz); !e.empty())
+            return q(e);
+    const auto it = kuerzel.find(tanz);
+    if (it != kuerzel.end())
+        return QString::fromLatin1(it->second);
+    return q(tanz).left(2).toUpper();
+}
+
+QString ausrechnungsTitel(int c)
+{
+    if (englisch())
+        return c == 1 ? QStringLiteral("1") : QStringLiteral("1–%1").arg(c);
+    return c == 1 ? QStringLiteral("1.") : QStringLiteral("1.–%1.").arg(c);
+}
+
+QList<QPair<QString, QString>> turnierAngaben(const Turnier *t)
+{
+    auto wert = [&](const std::string &s) { return t ? q(s) : QString(); };
+    return {{tx("Form"), wert(t ? t->turnierform : std::string())},
+            {tx("Startgruppe"), t ? begriffOderWert(t->startgruppe) : QString()},
+            {tx("Startklasse"), wert(t ? t->startklasse : std::string())},
+            {tx("Turnierart"), t ? begriffOderWert(t->turnierart) : QString()}};
+}
+
+QList<QPair<QString, QString>> ortAngaben(const Veranstaltung &v, const Turnier *t)
+{
+    if (!t)
+        return {{tx("Turnier am"), QString()}, {tx("in"), QString()}};
+    return {{tx("Turnier am"), datum(t->datum.empty() ? v.datumVon : t->datum)},
+            {tx("in"), q(v.turnierstaette.ort.empty() ? v.turnierstaette.name : v.turnierstaette.ort)}};
+}
+
+QString platzBereich(int von, int bis)
+{
+    if (englisch())
+        return von == bis ? QString::number(von) : QStringLiteral("%1–%2").arg(von).arg(bis);
+    return von == bis ? QStringLiteral("%1.").arg(von) : QStringLiteral("%1.–%2.").arg(von).arg(bis);
+}
+
+std::map<int, Ergebnisstand> ergebnisstand(const Veranstaltung &v, const Turnier &t)
+{
+    std::map<int, Ergebnisstand> m;
+    for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t)).zeilen)
+        m[z.startnummer] = {true, z.status == Ergebnisstatus::Disqualifiziert, z.geschlagen};
+    return m;
+}
+
+QString geschlagenText(const std::map<int, Ergebnisstand> &m, int startnummer)
+{
+    const auto it = m.find(startnummer);
+    return it == m.end() || it->second.geschlagen < 0 ? QStringLiteral("–") : QString::number(it->second.geschlagen);
+}
+
+QString sonderstartText(Sonderstart s)
+{
+    switch (s) {
+    case Sonderstart::Keine: break;
+    case Sonderstart::MittanzenderSieger: return tx("mittanzender Sieger");
+    case Sonderstart::Aufsteiger: return tx("Aufsteiger");
+    }
+    return {};
+}
+
+QStringList schrittvermerkZeilen(const Turnier &t)
+{
+    QStringList l;
+    for (std::size_t ri = 0; ri < t.runden.size(); ++ri)
+        for (const Schrittvermerk &x : t.runden[ri].schrittvermerke)
+            l << tx("Nr. %1 (%2): %3")
+                     .arg(x.startnummer)
+                     .arg(rundeText(t, static_cast<int>(ri)),
+                          x.disqualifikation ? tx("Disqualifikation wegen Schrittbegrenzung")
+                                             : tx("Verwarnung wegen Schrittbegrenzung"));
+    return l;
+}
+
+Dokument kopf(const Veranstaltung &v, int turnierIndex, Liste liste)
+{
+    Dokument d;
+    d.liste = tx(listenName(liste));
+    d.sprache = sprache();
+    d.kennung = eintrag(liste).kennung;
+    d.querformat = eintrag(liste).quer;
+    d.veranstaltung = q(v.titel);
+    d.datum = datum(v.datumVon);
+    if (!v.datumBis.empty() && v.datumBis != v.datumVon)
+        d.datum += QStringLiteral(" – ") + datum(v.datumBis);
+    QStringList ort;
+    if (!v.turnierstaette.name.empty())
+        ort << q(v.turnierstaette.name);
+    if (!v.turnierstaette.ort.empty())
+        ort << q(v.turnierstaette.ort);
+    d.ort = ort.join(QStringLiteral(", "));
+    // Veranstaltungslisten brauchen kein Turnier; alle übrigen ein gültiges.
+    if (eintrag(liste).ebene == Ebene::Veranstaltung)
+        return d;
+    if (turnierIndex < 0) {
+        d.fehler = QStringLiteral("Bitte ein Turnier wählen.");
+        return d;
+    }
+    if (turnierIndex >= static_cast<int>(v.turniere.size())) {
+        d.fehler = QStringLiteral("Turnier %1 gibt es nicht.").arg(turnierIndex + 1);
+        return d;
+    }
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
+    d.turnier = bezeichnung(turnierBezeichnung(t));
+    d.wasserzeichen = q(t.kuerzel).trimmed();
+    d.regelwerk = regelwerkText(regelwerkVermerk(v, t)); // ADR 2026-12-19: Fassung sichtbar
+    return d;
+}
+
+} // namespace druckintern
+
+using namespace druckintern;
+
+namespace {
+
+QString herkunftText(const Rundenauslosung &a)
+{
+    QString s;
+    switch (a.herkunft) {
+    case Losherkunft::Ausgelost: s = tx("ausgelost (Startwert %1)").arg(a.startwert); break;
+    case Losherkunft::VonHand: s = tx("von Hand festgelegt"); break;
+    case Losherkunft::Extern: s = tx("extern übernommen"); break;
+    case Losherkunft::Keine: return tx("keine");
+    }
+    const QDateTime z = QDateTime::fromString(q(a.zeitpunkt), Qt::ISODate);
+    if (z.isValid())
+        s += QStringLiteral(", ") + zeitpunkt(z, sprache());
+    return s;
+}
+
+// --- Endrunde ---------------------------------------------------------------
+
+struct Endrunde {
+    const Runde *runde = nullptr;
+    Endergebnis ergebnis;
+    QString fehler;
+};
+
+Endrunde pruefeEndrunde_(const Turnier &t, const Runde *r)
+{
+    Endrunde e;
+    e.runde = r;
+    if (!r || r->startnummern.empty()) {
+        e.fehler = QStringLiteral("Das Turnier hat noch keine Endrunde.");
+        return e;
+    }
+    if (r->wertungen.empty() || ohneWertungen(*r)) {
+        e.fehler = QStringLiteral("Für die Endrunde sind noch keine Wertungen erfasst.");
+        return e;
+    }
+    if (r->wertungen.size() != effektiveTaenze(t, *r).size()) {
+        e.fehler = QStringLiteral("Endrunde: Anzahl der Tänze passt nicht zum Turnier.");
+        return e;
+    }
+    // Ein Auswertungsweg (kern/auswertung): Lift und Ausfälle eingerechnet.
+    const Endrundenauswertung a = werteEndrundeImTurnier(t, *r);
+    if (!a.auswertbar) {
+        QStringList h;
+        for (const auto &s : a.fehler)
+            h << q(s);
+        e.fehler = QStringLiteral("Endrunde unvollständig: ")
+                   + (a.vollstaendig ? h.join(QStringLiteral("; ")) : QStringLiteral("Wertungen fehlen."));
+        return e;
+    }
+    e.ergebnis = a.ergebnis;
+    return e;
+}
+
+Endrunde letzteEndrunde(const Turnier &t)
+{
+    return pruefeEndrunde_(t, platzierungsrunde(t));
+}
+
+} // namespace
+
+// Grund, warum die Endrunde (Skating) noch kein Ergebnis hat; leer = auswertbar.
+// Dieselbe Prüfung wie Ergebnisliste und Wertungstabelle.
+QString druckintern::endrundeOffen(const Turnier &t) { return letzteEndrunde(t).fehler; }
+
+namespace {
+
+QString platzText(const std::vector<Endplatz> &plaetze, std::size_t i)
+{
+    const Endplatz &p = plaetze[i];
+    if (!p.geteilt)
+        return ordnungszahl(zahl(p.platz));
+    int gleiche = 0;
+    for (const auto &o : plaetze)
+        if (o.geteilt && o.platz == p.platz)
+            ++gleiche;
+    const int von = static_cast<int>(std::lround(p.platz - (gleiche - 1) / 2.0));
+    return platzBereich(von, von + gleiche - 1);
+}
+
+// Anzeigefolge aus dem Kern: disqualifizierte Paare hinter den platzierten (C 19.1).
+std::vector<std::size_t> nachPlatz(const Turnier &t, const Endrunde &e)
+{
+    return endrundenAnzeigefolge(t, *e.runde, e.ergebnis.plaetze);
+}
+
+QStringList regelHinweise(const std::vector<Endplatz> &plaetze)
+{
+    bool r10 = false, r11 = false, geteilt = false;
+    for (const auto &p : plaetze) {
+        r10 |= p.regel == 10;
+        r11 |= p.regel == 11;
+        geteilt |= p.geteilt;
+    }
+    QStringList h;
+    if (r10)
+        h << tx("R10: Platz bei gleicher Summe nach Regel 10 entschieden "
+                            "(Mehrheit des umstrittenen Platzes).");
+    if (r11)
+        h << tx("R11: Platz nach Regel 11 entschieden "
+                            "(alle Wertungen der betroffenen Paare wie ein Tanz).");
+    if (geteilt)
+        h << tx("Geteilter Platz: auch Regel 11 trennt die Paare nicht.");
+    return h;
+}
+
+QString regelText(const Endplatz &p)
+{
+    QString s = p.regel == 9 ? QString() : tx("R%1").arg(p.regel);
+    if (p.geteilt)
+        s += s.isEmpty() ? tx("geteilt") : tx(" geteilt");
+    return s;
+}
+
+// Kennungen der Wertungsrichter einer Runde: zentrale Liste, sonst A, B, C …
+QStringList kennungen(const Veranstaltung &v, const Turnier &t, const Runde &r, int anzahl,
+                      QStringList *namen = nullptr)
+{
+    const auto &ids = effektiveWertungsrichter(t, r);
+    QStringList k;
+    for (int i = 0; i < anzahl; ++i) {
+        const Wertungsrichter *w = i < static_cast<int>(ids.size()) ? findeWertungsrichter(v, ids[i]) : nullptr;
+        k << (w && !w->kennung.empty() ? q(w->kennung) : q(wrKennung(i)));
+        if (namen)
+            *namen << (w ? q(w->name) : QString());
+    }
+    return k;
+}
+
+// Wertungstabelle (Skating) einer geprüften Endrunde in `d`.
+void wertungstabelleInhalt(Dokument &d, const Veranstaltung &v, const Turnier &t, const Endrunde &e)
+{
+    const Runde &r = *e.runde;
+    const auto &taenze = effektiveTaenze(t, r);
+    const int n = static_cast<int>(r.startnummern.size());
+    const int wr = n ? static_cast<int>(r.wertungen[0][0].size()) : 0;
+    const int mehrheit = wr / 2 + 1;
+    QStringList namen;
+    const QStringList kennung = kennungen(v, t, r, wr, &namen);
+    d.angabenLinks = ortAngaben(v, &t);
+    d.angabenRechts = turnierAngaben(&t);
+
+    std::vector<int> ordnung(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i)
+        ordnung[static_cast<std::size_t>(i)] = i;
+    std::sort(ordnung.begin(), ordnung.end(),
+              [&](int a, int b) { return r.startnummern[static_cast<std::size_t>(a)] < r.startnummern[static_cast<std::size_t>(b)]; });
+
+    for (std::size_t ti = 0; ti < r.wertungen.size(); ++ti) {
+        const auto &w = r.wertungen[ti];
+        const auto &plaetze = e.ergebnis.tanzplaetze[ti];
+        Abschnitt a;
+        a.ueberschrift = tanzName(taenze[ti]);
+        a.zusammenhalten = true;
+        a.spalten.append({tx("Nr."), 1.0, true});
+        for (const auto &k : kennung)
+            a.spalten.append({k, 0.7, false, true});
+        for (int c = 1; c <= n; ++c)
+            a.spalten.append({ausrechnungsTitel(c), 1.0, false, true});
+        a.spalten.append({tx("Platz"), 1.0, true});
+        a.spalten.append({tx("Summe"), 1.0, true});
+
+        std::vector<std::vector<int>> anzahl(static_cast<std::size_t>(n), std::vector<int>(static_cast<std::size_t>(n), 0)),
+            summe = anzahl;
+        for (int i = 0; i < n; ++i)
+            for (int c = 1; c <= n; ++c)
+                for (int k = 0; k < wr; ++k)
+                    if (w[i][k] <= c) {
+                        ++anzahl[i][c - 1];
+                        summe[i][c - 1] += w[i][k];
+                    }
+        std::vector<int> bis(static_cast<std::size_t>(n), n);
+        for (int i = 0; i < n; ++i) {
+            int erste = n;
+            for (int c = 1; c <= n; ++c)
+                if (anzahl[i][c - 1] >= mehrheit) {
+                    erste = c;
+                    break;
+                }
+            bis[i] = std::min(n, std::max(erste, static_cast<int>(std::ceil(plaetze[i]))));
+        }
+        for (int i : ordnung) {
+            Zeile z;
+            z.zellen << QString::number(r.startnummern[i]);
+            for (int k = 0; k < wr; ++k)
+                z.zellen << QString::number(w[i][k]);
+            for (int c = 1; c <= n; ++c) {
+                if (c > bis[i]) {
+                    z.zellen << QString();
+                    continue;
+                }
+                const int a_ = anzahl[i][c - 1];
+                bool gleich = false;
+                for (int j = 0; j < n && a_ >= mehrheit; ++j)
+                    if (j != i && c <= bis[j] && anzahl[j][c - 1] == a_)
+                        gleich = true;
+                z.zellen << (gleich ? QStringLiteral("%1 (%2)").arg(a_).arg(summe[i][c - 1])
+                             : a_ == 0 ? QStringLiteral("–")
+                                       : QString::number(a_));
+            }
+            z.zellen << ordnungszahl(zahl(plaetze[i]));
+            int platzziffern = 0;
+            for (int k = 0; k < wr; ++k)
+                platzziffern += w[i][k];
+            z.zellen << QString::number(platzziffern);
+            a.zeilen << z;
+        }
+        d.abschnitte << a;
+    }
+
+    Abschnitt g;
+    g.ueberschrift = tx("Gesamtergebnis");
+    g.zusammenhalten = true;
+    g.spalten.append({tx("Nr."), 0.8, true});
+    g.spalten.append({tx("Paar"), 4.5});
+    for (const auto &tanz : taenze)
+        g.spalten.append({tanzKuerzel(tanz), 0.7, false, true});
+    g.spalten.append({tx("Summe"), 1.0, true});
+    g.spalten.append({tx("Platz"), 1.1, true});
+    g.spalten.append({tx("Regel"), 1.1, false, true});
+    const std::vector<int> dqListe = disqualifizierte(t);
+    for (std::size_t i : nachPlatz(t, e)) {
+        const Starter *s = starterMitNummer(v, t, r.startnummern[i]);
+        const bool dq = std::find(dqListe.begin(), dqListe.end(), r.startnummern[i]) != dqListe.end(); // C 19.1
+        Zeile z;
+        z.zellen << QString::number(r.startnummern[i]) << (s ? paar(*s) : QString());
+        for (const auto &tanz : e.ergebnis.tanzplaetze)
+            z.zellen << zahl(tanz[i]);
+        z.zellen << zahl(e.ergebnis.plaetze[i].summe) << (dq ? txk("Platzzelle", "D") : platzText(e.ergebnis.plaetze, i))
+                 << regelText(e.ergebnis.plaetze[i]);
+        z.hervorheben = e.ergebnis.plaetze[i].regel != 9 || e.ergebnis.plaetze[i].geteilt;
+        g.zeilen << z;
+    }
+    QStringList l;
+    for (int k = 0; k < wr; ++k)
+        l << (namen[k].isEmpty() ? kennung[k] : kennung[k] + u' ' + namen[k]);
+    g.hinweise << tx("Wertungsrichter: ") + l.join(QStringLiteral(", "));
+    g.hinweise << tx("Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf "
+                                 "diesen oder einen besseren Platz gesetzt haben (Mehrheit: %1); "
+                                 "in Klammern die Summe dieser Plätze bei gleicher Mehrheit.")
+                      .arg(mehrheit);
+    g.hinweise << regelHinweise(e.ergebnis.plaetze);
+    // Die Tabelle zeigt den Rechenweg der Endrunde; eine Stichrunde um Platz 1
+    // entscheidet danach (Plätze im Ergebnis: Ergebnisliste, Gesamtergebnis).
+    for (const Stichrunde &sr : t.stichrunden)
+        if (sr.zweck == Stichrundenzweck::PlatzEins)
+            if (const QString x = stichrundenSatz(t, sr, regelnDesTurniers(v, t)); !x.isEmpty())
+                g.hinweise << x;
+    d.abschnitte << g;
+}
+
+// --- Runde ------------------------------------------------------------------
+
+// Prüft den Rundenindex; setzt bei Problemen d.fehler und liefert nullptr.
+const Runde *rundeFuer(Dokument &d, const Turnier &t, int ri)
+{
+    if (ri < 0) {
+        d.fehler = QStringLiteral("Bitte eine Runde wählen.");
+        return nullptr;
+    }
+    if (ri >= static_cast<int>(t.runden.size())) {
+        d.fehler = QStringLiteral("Die Runde ist erst geplant und noch nicht angelegt.");
+        return nullptr;
+    }
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    static const Regelwerk ohnePlan; // angelegte Runde: Name hängt nicht von der Rundentabelle ab
+    d.runde = rundeText(t, ri, ohnePlan);
+    if (r.startnummern.empty()) {
+        d.fehler = mitBezeichnung(QStringLiteral("Die Runde hat keine Paare."));
+        return nullptr;
+    }
+    return &r;
+}
+
+std::vector<int> sortiert(std::vector<int> v)
+{
+    std::sort(v.begin(), v.end());
+    return v;
+}
+
+int kreuzeVon(const Runde &r, int startnummer)
+{
+    const auto it = std::find(r.startnummern.begin(), r.startnummern.end(), startnummer);
+    if (it == r.startnummern.end())
+        return 0;
+    const auto i = static_cast<std::size_t>(it - r.startnummern.begin());
+    const std::vector<int> summen = kreuzsummenDerRunde(r); // Eingabeart und Ausfälle beachtet
+    return i < summen.size() ? summen[i] : 0;
+}
+
+// Gespeicherte Auslosung, geprüft; nullptr + Fehler, wenn keine oder unpassend.
+const Auslosung *auslosungFuer(Dokument &d, const Turnier &t, const Runde &r)
+{
+    if (!hatAuslosung(r)) {
+        d.fehler = QStringLiteral("Für die Runde liegt keine Auslosung vor (auf der Runden-Seite "
+                                  "auslosen oder eine externe Auslosung übernehmen).");
+        return nullptr;
+    }
+    if (!auslosungPasst(t, r)) {
+        d.fehler = QStringLiteral("Die gespeicherte Auslosung passt nicht mehr zum Starterfeld der Runde "
+                                  "(auf der Runden-Seite anpassen oder neu auslosen).");
+        return nullptr;
+    }
+    return &r.auslosung.gruppen;
+}
+
+bool istReihenfolge(const Auslosung &a)
+{
+    for (const auto &tanz : a)
+        for (const auto &g : tanz)
+            if (g.size() != 1)
+                return false;
+    return true;
+}
+
+// Rundenkürzel der Kennzeile: F Endrunde, R Hoffnungsrunde, sonst 1 … n in
+// der Reihenfolge der übrigen Kreuzrunden (Vorrunde = 1).
+QString rundenKuerzel(const Turnier &t, int ri)
+{
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (istPlatzierungsrunde(r))
+        return QStringLiteral("F");
+    if (istHoffnungsrunde(t, ri))
+        return QStringLiteral("R");
+    int nr = 0;
+    for (int i = 0; i <= ri; ++i)
+        if (istAuswahlrunde(t.runden[static_cast<std::size_t>(i)]) && !istHoffnungsrunde(t, i))
+            ++nr;
+    return QString::number(nr);
+}
+
+QString klassenText(const Turnier &t)
+{
+    QStringList teile;
+    for (const auto &s : {t.startgruppe, t.startklasse, t.turnierart})
+        if (!s.empty())
+            teile << q(s);
+    return bezeichnung(teile.isEmpty() ? turnierBezeichnung(t) : teile.join(u' '));
+}
+
+Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Runde *r = rundeFuer(d, t, a.rundenIndex);
+    if (!r)
+        return d;
+    const auto &ids = effektiveWertungsrichter(t, *r);
+    if (ids.empty()) {
+        d.fehler = QStringLiteral("Der Runde sind keine Wertungsrichter zugeteilt.");
+        return d;
+    }
+    const auto &taenze = effektiveTaenze(t, *r);
+    if (taenze.empty()) {
+        d.fehler = QStringLiteral("Für die Runde sind keine Tänze festgelegt.");
+        return d;
+    }
+    // Kreuzzettel für Auswahlrunden, Platzzettel für die Platzierungsrunde (nach der
+    // Phase; AJS hat eigene Zettel, Liste::AjsZettel).
+    const bool kreuzrunde = istAuswahlrunde(*r);
+    const Auslosung *los = nullptr;
+    if (kreuzrunde && hatAuslosung(*r)) {
+        los = auslosungFuer(d, t, *r);
+        if (!los)
+            return d;
+        if (los->front().size() <= 1)
+            los = nullptr; // eine Gruppe: keine Gruppenangabe nötig
+    }
+    const std::vector<int> nummern = sortiert(r->startnummern);
+    QStringList namen;
+    const QStringList kennung = kennungen(v, t, *r, static_cast<int>(ids.size()), &namen);
+    const int n = static_cast<int>(nummern.size());
+
+    // Gruppe je Tanz und Startnummer aus der gespeicherten Auslosung.
+    std::vector<std::map<int, int>> gruppeVon(taenze.size());
+    if (los)
+        for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+            const auto &tanz = (*los)[std::min(ti, los->size() - 1)];
+            for (std::size_t g = 0; g < tanz.size(); ++g)
+                for (int nr : tanz[g])
+                    gruppeVon[ti][nr] = static_cast<int>(g) + 1;
+        }
+
+    QString datumText = datum(t.datum.empty() ? v.datumVon : t.datum);
+    const QString ort = v.turnierstaette.ort.empty() ? d.ort : q(v.turnierstaette.ort);
+    const QString rk = rundenKuerzel(t, a.rundenIndex);
+    QString vorgabe;
+    if (kreuzrunde)
+        vorgabe = r->zuQualifizieren > 0 ? tx("%1 Kreuze je Tanz").arg(r->zuQualifizieren)
+                                         : tx("___ Kreuze je Tanz");
+    QString hinweis;
+    if (los)
+        hinweis = tx("Kleine Ziffer im Feld = Gruppe; Gruppeneinteilung ") + herkunftText(r->auslosung);
+
+    d.zettelJeBlatt = std::clamp(a.zettelJeBlatt, 1, 3);
+    for (int k = 0; k < kennung.size(); ++k) {
+        const Wertungsrichter *w = findeWertungsrichter(v, ids[static_cast<std::size_t>(k)]);
+        const QString id = w ? q(w->verbandsId).trimmed() : QString();
+        for (int von = 0, seite = 1; von < n; von += zettelFelder, ++seite) {
+            WrZettel z;
+            z.kennzeile = q(t.turnierNummer).trimmed() + QStringLiteral(" # ") + rk + QStringLiteral(" # ") + id;
+            z.datum = datumText;
+            z.ort = ort;
+            z.klasse = klassenText(t);
+            z.runde = d.runde;
+            z.seite = seite;
+            for (int i = von; i < std::min(n, von + zettelFelder); ++i)
+                z.nummern << QString::number(nummern[static_cast<std::size_t>(i)]);
+            for (const auto &tanz : taenze)
+                z.taenze << tanzName(tanz);
+            if (los)
+                for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+                    QStringList g;
+                    for (int i = von; i < std::min(n, von + zettelFelder); ++i) {
+                        const auto it = gruppeVon[ti].find(nummern[static_cast<std::size_t>(i)]);
+                        g << (it == gruppeVon[ti].end() ? QString() : QString::number(it->second));
+                    }
+                    z.gruppen << g;
+                }
+            z.kuerzel = kennung[k];
+            z.name = namen[k];
+            z.paare = n;
+            if (abweichendeBezeichnung())
+                z.paareText = tx("%1 Paare").arg(n);
+            z.position = k + 1;
+            z.vorgabe = vorgabe;
+            z.hinweis = hinweis;
+            d.zettel << z;
+        }
+    }
+    return d;
+}
+
+// --- Stichrunden (kern/stichrunde.h) ------------------------------------------
+
+const Stichrunde *stichrundeFuer(Dokument &d, const Turnier &t, int index)
+{
+    if (t.stichrunden.empty()) {
+        d.fehler = QStringLiteral("Für das Turnier ist keine Stichrunde angesetzt.");
+        return nullptr;
+    }
+    const int i = index < 0 || index >= static_cast<int>(t.stichrunden.size()) ? static_cast<int>(t.stichrunden.size()) - 1 : index;
+    const Stichrunde &s = t.stichrunden[static_cast<std::size_t>(i)];
+    d.runde = s.zweck == Stichrundenzweck::PlatzEins ? tx("Stichrunde um Platz 1")
+                                                     : tx("Stichrunde Meisterschaftsqualifikation");
+    return &s;
+}
+
+QString stichrundenKennung(const Veranstaltung &v, const Turnier &t, const Stichrunde &s, int i, QString *name = nullptr)
+{
+    const auto &ids = richterDerStichrunde(t, s);
+    const Wertungsrichter *w = i < static_cast<int>(ids.size()) ? findeWertungsrichter(v, ids[static_cast<std::size_t>(i)]) : nullptr;
+    if (name)
+        *name = w ? q(w->name) : QString();
+    return w && !w->kennung.empty() ? q(w->kennung) : q(wrKennung(i));
+}
+
+Dokument stichrundenZettel(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Stichrunde *s = stichrundeFuer(d, t, a.rundenIndex);
+    if (!s)
+        return d;
+    const auto &ids = richterDerStichrunde(t, *s);
+    const auto &taenze = taenzeDerStichrunde(t, *s);
+    if (ids.empty() || taenze.empty()) {
+        d.fehler = QStringLiteral("Der Stichrunde fehlen Wertungsrichter oder Tänze.");
+        return d;
+    }
+    const std::vector<int> nummern = sortiert(s->startnummern);
+    d.zettelJeBlatt = std::clamp(a.zettelJeBlatt, 1, 3);
+    for (int k = 0; k < static_cast<int>(ids.size()); ++k) {
+        const Wertungsrichter *w = findeWertungsrichter(v, ids[static_cast<std::size_t>(k)]);
+        WrZettel z;
+        z.kennzeile = q(t.turnierNummer).trimmed() + QStringLiteral(" # S # ") + (w ? q(w->verbandsId).trimmed() : QString());
+        z.datum = datum(t.datum.empty() ? v.datumVon : t.datum);
+        z.ort = v.turnierstaette.ort.empty() ? d.ort : q(v.turnierstaette.ort);
+        z.klasse = klassenText(t);
+        z.runde = d.runde;
+        for (int nr : nummern)
+            z.nummern << QString::number(nr);
+        for (const auto &tanz : taenze)
+            z.taenze << tanzName(tanz);
+        z.kuerzel = stichrundenKennung(v, t, *s, k, &z.name);
+        z.paare = static_cast<int>(nummern.size());
+        if (abweichendeBezeichnung())
+            z.paareText = tx("%1 Paare").arg(z.paare);
+        z.position = k + 1;
+        z.hinweis = tx("Plätze 1 bis %1 je Tanz, jeder Platz genau einmal").arg(nummern.size());
+        d.zettel << z;
+    }
+    return d;
+}
+
+Dokument stichrundenwertung(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Stichrunde *s = stichrundeFuer(d, t, a.rundenIndex);
+    if (!s)
+        return d;
+    const Regelwerk &regeln = regelnDesTurniers(v, t);
+    const Stichrundenauswertung e = werteStichrundeImTurnier(t, *s, regeln);
+    if (!e.auswertbar) {
+        d.fehler = q(stichrundeUnvollstaendig(t, *s, regeln));
+        return d;
+    }
+    const auto &taenze = taenzeDerStichrunde(t, *s);
+    const int wr = static_cast<int>(richterDerStichrunde(t, *s).size());
+    for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+        Abschnitt ab;
+        ab.ueberschrift = tanzName(taenze[ti]);
+        ab.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 3.2}};
+        for (int k = 0; k < wr; ++k)
+            ab.spalten.append({stichrundenKennung(v, t, *s, k), 0.5, true});
+        ab.spalten.append({tx("Tanzplatz"), 0.9, true});
+        for (std::size_t i = 0; i < s->startnummern.size(); ++i) {
+            const Starter *st = starterMitNummer(v, t, s->startnummern[i]);
+            QStringList z{QString::number(s->startnummern[i]), st ? paar(*st) : QString()};
+            for (int k = 0; k < wr; ++k)
+                z << QString::number(s->wertungen[ti][i][static_cast<std::size_t>(k)]);
+            z << QString::number(e.ergebnis.auswertung.tanzplaetze[ti][i], 'g', 3);
+            ab.zeilen.append({z});
+        }
+        d.abschnitte << ab;
+    }
+    Abschnitt erg;
+    erg.ueberschrift = tx("Ergebnis");
+    erg.spalten = {{tx("Rang"), 0.9}, {tx("Nr."), 0.6, true}, {tx("Paar"), 3.2},
+                   {tx("Summe"), 0.8, true}, {tx("Regel"), 1}};
+    for (std::size_t i = 0; i < s->startnummern.size(); ++i) {
+        const Starter *st = starterMitNummer(v, t, s->startnummern[i]);
+        const Endplatz &p = e.ergebnis.auswertung.plaetze[i];
+        erg.zeilen.append({{platzAusgabe(platzText(e.ergebnis.rang[i])), QString::number(s->startnummern[i]), st ? paar(*st) : QString(),
+                            QString::number(p.summe, 'g', 4), regelText(p)}});
+    }
+    std::sort(erg.zeilen.begin(), erg.zeilen.end(), [](const Zeile &x, const Zeile &y) { return x.zellen.at(0) < y.zellen.at(0); });
+    erg.hinweise << stichrundenSatz(t, *s, regeln);
+    if (!s->angesetztDurch.empty())
+        erg.hinweise << tx("Angesetzt durch: ") + q(s->angesetztDurch);
+    d.abschnitte << erg;
+    return d;
+}
+
+// --- Absolute Wertung (WDSF AJS, kern/ajs.h) -----------------------------------
+// Druckauftrag::rundenIndex = Index in Turnier::runden; -1 oder keine AJS-Runde
+// dort = letzte AJS-Runde des Turniers.
+
+const Runde *ajsRundeFuer(Dokument &d, const Turnier &t, int ri)
+{
+    int i = ri >= 0 && ri < static_cast<int>(t.runden.size()) && istAjsRunde(t.runden[static_cast<std::size_t>(ri)]) ? ri : -1;
+    for (int k = static_cast<int>(t.runden.size()) - 1; i < 0 && k >= 0; --k)
+        if (istAjsRunde(t.runden[static_cast<std::size_t>(k)]))
+            i = k;
+    if (i < 0) {
+        d.fehler = QStringLiteral("Im Turnier ist keine Runde mit absoluter Wertung (AJS).");
+        return nullptr;
+    }
+    static const Regelwerk ohnePlan;
+    d.runde = rundeText(t, i, ohnePlan);
+    return &t.runden[static_cast<std::size_t>(i)];
+}
+
+QString ajsWrKennung(const Veranstaltung &v, int id)
+{
+    const Wertungsrichter *w = findeWertungsrichter(v, id);
+    return w && !w->kennung.empty() ? q(w->kennung) : QString::number(id);
+}
+
+QStringList ajsVermerkZeilen(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    QStringList l;
+    for (const auto &s : ajsVermerke(t, r, v.wertungsrichter))
+        l << q(s);
+    return l;
+}
+
+// Wertungsrichterzettel: je WR eine Seite, Zeilen = Paare, je Tanz ein Feld
+// (Gruppentanz) bzw. zwei Felder (Solotanz) für seine Komponenten.
+Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Runde *r = ajsRundeFuer(d, t, a.rundenIndex);
+    if (!r)
+        return d;
+    const AjsRunde &aj = r->ajs;
+    const auto &taenze = effektiveTaenze(t, *r);
+    const std::vector<int> nummern = sortiert(r->startnummern);
+    d.querformat = true;
+    for (int id : effektiveWertungsrichter(t, *r)) {
+        const int g = ajsGruppeVon(aj, id);
+        if (g < 0 || ajsAusgefallen(aj, id))
+            continue;
+        const Wertungsrichter *w = findeWertungsrichter(v, id);
+        Abschnitt ab;
+        ab.ueberschrift = tx("Wertungsrichter %1%2").arg(ajsWrKennung(v, id), w ? QStringLiteral(" – ") + q(w->name) : QString());
+        ab.neueSeite = !d.abschnitte.isEmpty();
+        ab.gitter = true;
+        ab.zeilenFaktor = 1.6;
+        ab.kopfzeilen << tx("Gruppe %1: Sie werten %2.")
+                             .arg(q(aj.regeln.gruppen[static_cast<std::size_t>(g)]),
+                                  q(ajsKomponentenDerGruppe(aj.regeln, g, AjsTanzart::Solo)))
+                      << tx("Gruppentanz: ein Wert je Paar (zählt für beide Komponenten). Solotanz: je Komponente ein Wert.")
+                      << tx("Erlaubte Werte: %1 bis %2 in Schritten von %3.")
+                             .arg(dezimal(ajsWertText(aj.regeln.wertMin)), dezimal(ajsWertText(aj.regeln.wertMax)), dezimal(ajsWertText(aj.regeln.schritt)));
+        ab.spalten = {{tx("Nr."), 0.7, true}};
+        for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+            if (ajsTanzart(*r, static_cast<int>(ti)) == AjsTanzart::Solo) {
+                for (int wi = 0; wi < 2; ++wi)
+                    for (const auto &k : aj.regeln.komponenten)
+                        if (k.gruppe == g && k.wert == wi)
+                            ab.spalten.append({tanzKuerzel(taenze[ti]) + tx(" Solo ") + q(k.kuerzel), 1, false, true});
+            } else {
+                ab.spalten.append({tanzKuerzel(taenze[ti]), 1.2, false, true});
+            }
+        }
+        for (int nr : nummern) {
+            QStringList z{QString::number(nr)};
+            for (int c = 1; c < ab.spalten.size(); ++c)
+                z << QString();
+            ab.zeilen.append({z});
+        }
+        ab.hinweise << ajsVermerkZeilen(v, t, *r).mid(0, 1);
+        ab.unterschriften << tx("Unterschrift Wertungsrichter");
+        d.abschnitte << ab;
+    }
+    if (d.abschnitte.isEmpty())
+        d.fehler = QStringLiteral("Den Wertungsrichtern der Runde sind keine AJS-Gruppen zugeordnet.");
+    return d;
+}
+
+// Ergebnisliste: Platz, Tanzergebnisse, Gesamt; je Tanz die Komponenten.
+Dokument ajsErgebnis(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Runde *r = ajsRundeFuer(d, t, a.rundenIndex);
+    if (!r)
+        return d;
+    const AjsAuswertung e = werteAjsRunde(t, *r);
+    if (!e.auswertbar) {
+        QStringList f;
+        for (const auto &x : e.fehler)
+            f << q(x);
+        d.fehler = QStringLiteral("Die AJS-Runde ist noch nicht auswertbar: ") + f.join(QStringLiteral(" "));
+        return d;
+    }
+    d.querformat = true;
+    const auto &taenze = effektiveTaenze(t, *r);
+    Abschnitt erg;
+    erg.ueberschrift = tx("Ergebnis (absolute Wertung)");
+    erg.spalten = {{tx("Platz"), 0.9}, {tx("Nr."), 0.6, true}, {tx("Paar"), 3.4}};
+    for (std::size_t ti = 0; ti < taenze.size(); ++ti)
+        erg.spalten.append({tanzKuerzel(taenze[ti]) + (ajsTanzart(*r, static_cast<int>(ti)) == AjsTanzart::Solo ? tx(" (S)") : QString()),
+                            0.9, true});
+    erg.spalten.append({tx("Gesamt"), 1.0, true});
+    for (std::size_t k : e.rangfolge) {
+        const AjsPaarergebnis &p = e.paare[k];
+        const Starter *st = starterMitNummer(v, t, p.startnummer);
+        QStringList z{platzAusgabe(platzText(p.platz)), QString::number(p.startnummer), st ? paar(*st) : QString()};
+        for (const auto &te : p.taenze)
+            z << dezimal(ajsPunkteText(te.summe));
+        z << dezimal(ajsPunkteText(p.gesamt));
+        erg.zeilen.append({z});
+    }
+    erg.hinweise << ajsVermerkZeilen(v, t, *r);
+    for (const auto &h : e.hinweise)
+        erg.hinweise << q(h);
+    d.abschnitte << erg;
+    for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+        Abschnitt ab;
+        ab.ueberschrift = tanzName(taenze[ti]) + (ajsTanzart(*r, static_cast<int>(ti)) == AjsTanzart::Solo ? tx(" (Solo)") : QString());
+        ab.zusammenhalten = true;
+        ab.spalten = {{tx("Nr."), 0.6, true}};
+        for (const auto &k : r->ajs.regeln.komponenten)
+            ab.spalten.append({q(k.kuerzel), 0.9, true});
+        ab.spalten.append({tx("Abzug"), 0.8, true});
+        ab.spalten.append({tx("Tanz"), 0.9, true});
+        for (std::size_t k : e.rangfolge) {
+            const AjsPaarergebnis &p = e.paare[k];
+            const AjsTanzergebnis &te = p.taenze[ti];
+            QStringList z{QString::number(p.startnummer)};
+            for (const auto &c : te.komponenten)
+                z << dezimal(ajsPunkteText(c.ergebnis)) + (c.rueckfall ? QStringLiteral("*") : QString());
+            z << (te.abzug ? QStringLiteral("−") + dezimal(ajsPunkteText(te.abzug)) : QString());
+            z << dezimal(ajsPunkteText(te.summe));
+            ab.zeilen.append({z});
+        }
+        ab.hinweise << tx("* kein Wert im Toleranzfenster: Mittel aller Werte der Gruppe");
+        d.abschnitte << ab;
+    }
+    return d;
+}
+
+// Einzelwertungen je Tanz: Spalten = Wertungsrichter; [ ] = gestrichen.
+Dokument ajsEinzelwertungen(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Runde *r = ajsRundeFuer(d, t, a.rundenIndex);
+    if (!r)
+        return d;
+    const AjsAuswertung e = werteAjsRunde(t, *r);
+    if (!e.auswertbar) {
+        d.fehler = QStringLiteral("Die AJS-Runde ist noch nicht auswertbar.");
+        return d;
+    }
+    d.querformat = true;
+    const auto &taenze = effektiveTaenze(t, *r);
+    std::vector<int> ids;
+    for (const auto &g : r->ajs.gruppen)
+        ids.insert(ids.end(), g.begin(), g.end());
+    for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+        Abschnitt ab;
+        ab.ueberschrift = tanzName(taenze[ti]) + (ajsTanzart(*r, static_cast<int>(ti)) == AjsTanzart::Solo ? tx(" (Solo)") : QString());
+        ab.spalten = {{tx("Nr."), 0.6, true}};
+        for (int id : ids)
+            ab.spalten.append({ajsWrKennung(v, id) + QStringLiteral(" (") + q(r->ajs.regeln.gruppen[static_cast<std::size_t>(ajsGruppeVon(r->ajs, id))]) + u')',
+                               1.1, true});
+        for (const AjsPaarergebnis &p : e.paare) {
+            const AjsTanzergebnis &te = p.taenze[ti];
+            QStringList z{QString::number(p.startnummer)};
+            for (int id : ids) {
+                QStringList w;
+                for (const auto &c : te.komponenten) {
+                    // je Komponente höchstens einmal je WR ausgeben; Gruppentanz: ein Wert
+                    for (std::size_t i = 0; i < c.wertungsrichterIds.size(); ++i)
+                        if (c.wertungsrichterIds[i] == id) {
+                            const QString x = (c.gestrichen[i] ? QStringLiteral("[%1]") : QStringLiteral("%1")).arg(dezimal(ajsWertText(c.werte[i])));
+                            if (te.art == AjsTanzart::Solo || w.isEmpty())
+                                w << x;
+                        }
+                }
+                z << (ajsAusgefallen(r->ajs, id) ? tx("ausg.") : w.join(QStringLiteral(" / ")));
+            }
+            ab.zeilen.append({z});
+        }
+        d.abschnitte << ab;
+    }
+    if (!d.abschnitte.isEmpty()) {
+        d.abschnitte.last().hinweise << tx("[ ] = außerhalb des Toleranzfensters gestrichen; ausg. = für diese Runde ausgefallen")
+                                     << ajsVermerkZeilen(v, t, *r);
+    }
+    return d;
+}
+
+Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Runde *r = rundeFuer(d, t, a.rundenIndex);
+    if (!r)
+        return d;
+    const Auslosung *los = auslosungFuer(d, t, *r);
+    if (!los)
+        return d;
+    const auto &taenze = effektiveTaenze(t, *r);
+    const bool reihe = istReihenfolge(*los);
+    const std::size_t bis = r->auslosung.jeTanz ? los->size() : 1;
+    for (std::size_t ti = 0; ti < bis; ++ti) {
+        Abschnitt s;
+        s.ueberschrift = r->auslosung.jeTanz ? tanzName(taenze[ti]) : tx("Alle Tänze");
+        s.zusammenhalten = true;
+        if (reihe) {
+            s.spalten = {{tx("Pos."), 0.6, true},
+                         {tx("Nr."), 0.6, true},
+                         {tx("Paar"), 5},
+                         {tx("Verein"), 4}};
+            int pos = 1;
+            for (const auto &g : (*los)[ti]) {
+                const Starter *st = starterMitNummer(v, t, g.front());
+                s.zeilen.append({{QString::number(pos++), QString::number(g.front()), st ? paar(*st) : QString(),
+                                  st ? q(st->verein.name) : QString()}});
+            }
+        } else {
+            s.spalten = {{tx("Gruppe"), 0.9, true},
+                         {tx("Startnummern"), 8},
+                         {tx("Paare"), 0.8, true}};
+            s.hoechstBreiteMm = 150;
+            int g = 1;
+            for (const auto &gruppe : (*los)[ti]) {
+                QStringList nr;
+                for (int x : sortiert(gruppe))
+                    nr << QString::number(x);
+                s.zeilen.append({{QString::number(g++), nr.join(QStringLiteral(", ")),
+                                  QString::number(gruppe.size())}});
+            }
+        }
+        d.abschnitte << s;
+    }
+    if (!d.abschnitte.isEmpty())
+        d.abschnitte.last().hinweise
+            << tx("%1 Paare · Auslosung: %2.").arg(r->startnummern.size()).arg(herkunftText(r->auslosung));
+    return d;
+}
+
+Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Runde *r = rundeFuer(d, t, a.rundenIndex);
+    if (!r)
+        return d;
+    const Auslosung *los = auslosungFuer(d, t, *r);
+    if (!los)
+        return d;
+    const auto &taenze = effektiveTaenze(t, *r);
+    const bool reihe = istReihenfolge(*los);
+    Abschnitt s;
+    s.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}, {tx("Verein"), 3.5}};
+    for (const auto &tanz : taenze)
+        s.spalten.append({tanzKuerzel(tanz), 0.6, false, true});
+    for (int nr : sortiert(r->startnummern)) {
+        const Starter *st = starterMitNummer(v, t, nr);
+        Zeile z;
+        z.zellen << QString::number(nr) << (st ? paar(*st) : QString()) << (st ? q(st->verein.name) : QString());
+        for (const auto &tanz : *los) {
+            QString g;
+            for (std::size_t gi = 0; gi < tanz.size(); ++gi)
+                if (std::find(tanz[gi].begin(), tanz[gi].end(), nr) != tanz[gi].end())
+                    g = QString::number(gi + 1);
+            z.zellen << g;
+        }
+        s.zeilen << z;
+    }
+    QStringList legende;
+    for (const auto &tanz : taenze)
+        legende << tanzKuerzel(tanz) + QStringLiteral(" = ") + tanzName(tanz);
+    s.hinweise << (reihe ? tx("Je Tanz die Startposition des Paares. ")
+                         : tx("Je Tanz die Gruppe, in der das Paar tanzt. "))
+                      + legende.join(QStringLiteral(", "));
+    s.hinweise << tx("Auslosung: ") + herkunftText(r->auslosung) + u'.';
+    d.abschnitte << s;
+    return d;
+}
+
+// Gemeinsame Prüfung für qualifizierte/ausgeschiedene Paare.
+const Runde *kreuzrundeMitNachfolger(Dokument &d, const Turnier &t, int ri)
+{
+    const Runde *r = rundeFuer(d, t, ri);
+    if (!r)
+        return nullptr;
+    if (istPlatzierungsrunde(*r)) {
+        d.fehler = QStringLiteral("Nach der Endrunde gibt es keine weitere Runde.");
+        return nullptr;
+    }
+    if (ri + 1 >= static_cast<int>(t.runden.size())) {
+        d.fehler = QStringLiteral("Die nächste Runde ist noch nicht angelegt; erst dann steht fest, wer weiterkommt.");
+        return nullptr;
+    }
+    return r;
+}
+
+Dokument qualifiziertePaare(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Runde *r = kreuzrundeMitNachfolger(d, t, a.rundenIndex);
+    if (!r)
+        return d;
+    const Runde &naechste = t.runden[static_cast<std::size_t>(a.rundenIndex) + 1];
+    Abschnitt s;
+    s.ueberschrift = tx("Weiter in die %1").arg(rundeText(t, a.rundenIndex + 1, regelnDesTurniers(v, t)));
+    s.spalten = {{tx("Nr."), 0.7, true},
+                 {tx("Paar"), 5},
+                 {tx("Verein"), 4},
+                 {tx("Kreuze"), 0.9, true}};
+    for (int nr : sortiert(naechste.startnummern)) {
+        const Starter *st = starterMitNummer(v, t, nr);
+        s.zeilen.append({{QString::number(nr), st ? paar(*st) : QString(), st ? q(st->verein.name) : QString(),
+                          QString::number(kreuzeVon(*r, nr))}});
+    }
+    s.hinweise << tx("%1 von %2 Paaren erreichen die %3.")
+                      .arg(naechste.startnummern.size())
+                      .arg(r->startnummern.size())
+                      .arg(rundeText(t, a.rundenIndex + 1, regelnDesTurniers(v, t)));
+    d.abschnitte << s;
+    return d;
+}
+
+Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Runde *r = kreuzrundeMitNachfolger(d, t, a.rundenIndex);
+    if (!r)
+        return d;
+    Abschnitt s;
+    s.spalten = {{tx("Platz"), 1.1, true},
+                 {tx("Nr."), 0.7, true},
+                 {tx("Paar"), 5},
+                 {tx("Verein"), 4},
+                 {istAjsRunde(*r) ? tx("Punkte") : tx("Kreuze"), 0.9, true},
+                 {tx("Geschl."), 1.0, true}};
+    const auto aus = ausgeschiedenePaare(t, a.rundenIndex);
+    const auto stand = ergebnisstand(v, t);
+    for (const auto &p : aus) {
+        const Starter *st = starterMitNummer(v, t, p.startnummer);
+        s.zeilen.append({{platzBereich(p.platzVon, p.platzBis), QString::number(p.startnummer),
+                          st ? paar(*st) : QString(), st ? q(st->verein.name) : QString(),
+                          p.ohneKreuze                     ? QStringLiteral("–")
+                          : istAjsRunde(*r) ? dezimal(ajsPunkteText(p.kreuze)) // AJS: Punkte
+                                                           : QString::number(p.kreuze),
+                          geschlagenText(stand, p.startnummer)}});
+    }
+    if (!aus.empty())
+        s.hinweise << geschlagenHinweisText(regelnDesTurniers(v, t));
+    const bool ohneKreuze = !aus.empty() && aus.front().ohneKreuze;
+    s.hinweise << (aus.empty()  ? tx("In dieser Runde ist kein Paar ausgeschieden.")
+                   : ohneKreuze ? tx("%1 Paare ausgeschieden. Kreuze dieser Runde liegen nicht vor; "
+                                                 "angegeben ist der Platzbereich der Runde.")
+                                      .arg(aus.size())
+                                : tx("%1 Paare ausgeschieden; gleich viele Kreuze ergeben denselben "
+                                                 "Platzbereich.")
+                                      .arg(aus.size()));
+    d.abschnitte << s;
+    return d;
+}
+
+Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    const Runde *r = rundeFuer(d, t, a.rundenIndex);
+    if (!r)
+        return d;
+    if (istPlatzierungsrunde(*r)) {
+        const Endrunde e = pruefeEndrunde_(t, r);
+        if (!e.fehler.isEmpty()) {
+            d.fehler = e.fehler;
+            return d;
+        }
+        wertungstabelleInhalt(d, v, t, e);
+        return d;
+    }
+    if (!kreuzeLiegenVor(*r)) {
+        d.fehler = QStringLiteral("Für die Runde sind noch keine Wertungen erfasst.");
+        return d;
+    }
+    const bool nurSummen = r->eingabeart == Eingabeart::Kreuzsumme;
+    const auto ew = effektiveKreuze(*r); // Ausfälle angewandt
+    const auto &taenze = nurSummen ? std::vector<std::string>{} : effektiveTaenze(t, *r);
+    const int wr = static_cast<int>(r->wertungen[0].empty() ? 0 : r->wertungen[0][0].size());
+    QStringList namen;
+    const QStringList kennung = kennungen(v, t, *r, wr, &namen);
+    std::vector<std::size_t> ordnung(r->startnummern.size());
+    for (std::size_t i = 0; i < ordnung.size(); ++i)
+        ordnung[i] = i;
+    std::sort(ordnung.begin(), ordnung.end(),
+              [&](std::size_t x, std::size_t y) { return r->startnummern[x] < r->startnummern[y]; });
+    const bool weiterBekannt = a.rundenIndex + 1 < static_cast<int>(t.runden.size());
+    const auto &naechste = weiterBekannt ? t.runden[static_cast<std::size_t>(a.rundenIndex) + 1].startnummern
+                                         : std::vector<int>{};
+
+    // Gesamtübersicht: Paar × Tanz, Summe; dahinter je Tanz Paar × WR.
+    Abschnitt g;
+    g.ueberschrift = tx("Kreuze je Tanz");
+    g.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}};
+    for (const auto &tanz : taenze)
+        g.spalten.append({tanzKuerzel(tanz), 0.6, true});
+    g.spalten.append({tx("Summe"), 0.9, true});
+    if (weiterBekannt)
+        g.spalten.append({tx("weiter"), 0.9, false, true});
+    std::vector<std::pair<int, std::size_t>> nachSumme;
+    for (std::size_t i : ordnung)
+        nachSumme.push_back({kreuzeVon(*r, r->startnummern[i]), i});
+    std::stable_sort(nachSumme.begin(), nachSumme.end(),
+                     [](const auto &x, const auto &y) { return x.first > y.first; });
+    for (const auto &[summe, i] : nachSumme) {
+        const int nr = r->startnummern[i];
+        const Starter *st = starterMitNummer(v, t, nr);
+        Zeile z;
+        z.zellen << QString::number(nr) << (st ? paar(*st) : QString());
+        for (std::size_t ti = 0; ti < taenze.size() && ti < ew.size(); ++ti) {
+            const auto &tanz = ew[ti];
+            int k = 0;
+            if (i < tanz.size())
+                for (int x : tanz[i])
+                    k += x ? 1 : 0;
+            z.zellen << QString::number(k);
+        }
+        z.zellen << QString::number(summe);
+        if (weiterBekannt) {
+            const bool weiter = std::find(naechste.begin(), naechste.end(), nr) != naechste.end();
+            z.zellen << (weiter ? QStringLiteral("✓") : QString());
+            z.hervorheben = weiter;
+        }
+        g.zeilen << z;
+    }
+    QStringList l;
+    for (int k = 0; k < wr; ++k)
+        l << (namen[k].isEmpty() ? kennung[k] : kennung[k] + u' ' + namen[k]);
+    g.hinweise << tx("Wertungsrichter: ") + l.join(QStringLiteral(", "));
+    if (r->zuQualifizieren > 0)
+        g.hinweise << tx("Kreuzvorgabe: %1 Kreuze je Wertungsrichter und Tanz.").arg(r->zuQualifizieren);
+    if (nurSummen)
+        g.hinweise << tx("Eingabe als Kreuzsumme je Paar; Einzelkreuze liegen nicht vor.");
+    if (!r->ausfaelle.empty())
+        g.hinweise << tx("Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz (TSO F I 6.7.4).");
+    d.abschnitte << g;
+
+    for (std::size_t ti = 0; ti < ew.size() && ti < taenze.size(); ++ti) {
+        const auto &w = ew[ti];
+        Abschnitt s;
+        s.ueberschrift = tanzName(taenze[ti]);
+        s.zusammenhalten = true;
+        s.spalten = {{tx("Nr."), 1.0, true}};
+        for (const auto &k : kennung)
+            s.spalten.append({k, 0.6, false, true});
+        s.spalten.append({tx("Summe"), 1.0, true});
+        s.hoechstBreiteMm = 22 + 9.0 * wr;
+        std::vector<int> jeWr(static_cast<std::size_t>(wr), 0);
+        for (std::size_t i : ordnung) {
+            Zeile z;
+            z.zellen << QString::number(r->startnummern[i]);
+            int summe = 0;
+            for (int k = 0; k < wr; ++k) {
+                const bool x = i < w.size() && k < static_cast<int>(w[i].size()) && w[i][k];
+                z.zellen << (x ? QStringLiteral("x") : QString());
+                summe += x;
+                jeWr[k] += x;
+            }
+            z.zellen << QString::number(summe);
+            s.zeilen << z;
+        }
+        Zeile fuss;
+        fuss.hervorheben = true;
+        fuss.zellen << QStringLiteral("Σ");
+        int gesamt = 0;
+        for (int k = 0; k < wr; ++k) {
+            fuss.zellen << QString::number(jeWr[k]);
+            gesamt += jeWr[k];
+        }
+        fuss.zellen << QString::number(gesamt);
+        s.zeilen << fuss;
+        d.abschnitte << s;
+    }
+    return d;
+}
+
+Dokument nationenVereine(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d = kopf(v, a.turnierIndex, a.liste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(a.turnierIndex)];
+    std::vector<int> nummern;
+    if (a.rundenIndex >= 0) {
+        const Runde *r = rundeFuer(d, t, a.rundenIndex);
+        if (!r)
+            return d;
+        nummern = r->startnummern;
+    } else {
+        for (const auto &m : t.meldungen)
+            if (startet(m))
+                nummern.push_back(m.startnummer);
+        if (nummern.empty()) {
+            d.fehler = mitBezeichnung(QStringLiteral("Im Turnier startet kein Paar."));
+            return d;
+        }
+    }
+    std::map<QString, int> nationen;
+    std::map<std::pair<QString, QString>, int> vereine;
+    for (int nr : nummern) {
+        const Starter *st = starterMitNummer(v, t, nr);
+        const QString nation = st && !st->verein.nation.empty() ? q(st->verein.nation) : QStringLiteral("–");
+        ++nationen[nation];
+        ++vereine[{st ? q(st->verein.name) : QStringLiteral("–"), st ? q(st->verein.ltv) : QString()}];
+    }
+    auto absteigend = [](auto &liste) {
+        std::stable_sort(liste.begin(), liste.end(), [](const auto &x, const auto &y) { return x.second > y.second; });
+    };
+    std::vector<std::pair<QString, int>> n(nationen.begin(), nationen.end());
+    absteigend(n);
+    Abschnitt sn;
+    sn.ueberschrift = tx("Nationen");
+    sn.spalten = {{tx("Nation"), 3}, {tx("Paare"), 1, true}};
+    sn.hoechstBreiteMm = 80;
+    for (const auto &[name, anzahl] : n)
+        sn.zeilen.append({{name, QString::number(anzahl)}});
+    sn.hinweise << tx("%1 Paare aus %2 Nationen.").arg(nummern.size()).arg(n.size());
+    d.abschnitte << sn;
+    std::vector<std::pair<std::pair<QString, QString>, int>> ve(vereine.begin(), vereine.end());
+    absteigend(ve);
+    Abschnitt sv;
+    sv.ueberschrift = tx("Vereine");
+    sv.spalten = {{tx("Verein"), 6}, {tx("LTV"), 1}, {tx("Paare"), 1, true}};
+    sv.hoechstBreiteMm = 130;
+    for (const auto &[name, anzahl] : ve)
+        sv.zeilen.append({{name.first, name.second, QString::number(anzahl)}});
+    sv.hinweise << tx("%1 Vereine.").arg(ve.size());
+    d.abschnitte << sv;
+    return d;
+}
+
+Dokument korrigierteStartliste(const Veranstaltung &v, int ti)
+{
+    Dokument d = kopf(v, ti, Liste::KorrigierteStartliste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(ti)];
+    std::vector<const Meldung *> meldungen;
+    for (const auto &m : t.meldungen)
+        meldungen.push_back(&m);
+    std::stable_sort(meldungen.begin(), meldungen.end(),
+                     [](const Meldung *x, const Meldung *y) { return x->startnummer < y->startnummer; });
+    Abschnitt da;
+    da.ueberschrift = tx("Startende Paare");
+    da.spalten = {{tx("Nr."), 0.7, true},
+                  {tx("Paar"), 5},
+                  {tx("Verein"), 4},
+                  {tx("LTV"), 0.9}};
+    Abschnitt fehlt;
+    fehlt.ueberschrift = tx("Nicht startend");
+    fehlt.spalten = {{tx("Nr."), 0.7, true},
+                     {tx("Paar"), 5},
+                     {tx("Verein"), 3.2},
+                     {tx("Vermerk"), 1.7}};
+    for (const Meldung *m : meldungen) {
+        const Starter *s = findeStarter(v, m->starterId);
+        const QString p = s ? paar(*s) : QString();
+        const QString verein = s ? q(s->verein.name) : QString();
+        if (startet(*m)) {
+            da.zeilen.append({{QString::number(m->startnummer), p, verein, s ? q(s->verein.ltv) : QString()}});
+            continue;
+        }
+        QString vermerk = m->status == Meldestatus::Abgemeldet                  ? tx("abgemeldet")
+                          : m->anwesenheit == Anwesenheit::FehltEntschuldigt   ? tx("entschuldigt")
+                          : m->anwesenheit == Anwesenheit::FehltUnentschuldigt ? tx("fehlt unentschuldigt")
+                                                                               : tx("startet nicht");
+        fehlt.zeilen.append({{QString::number(m->startnummer), p, verein, vermerk}});
+    }
+    if (da.zeilen.isEmpty()) {
+        d.fehler = mitBezeichnung(QStringLiteral("Im Turnier startet kein Paar."));
+        return d;
+    }
+    da.hinweise << tx("%1 von %2 gemeldeten Paaren starten.").arg(da.zeilen.size()).arg(meldungen.size());
+    d.abschnitte << da;
+    if (!fehlt.zeilen.isEmpty())
+        d.abschnitte << fehlt;
+    return d;
+}
+
+} // namespace
+
+// --- Katalog ----------------------------------------------------------------
+
+const QList<Listeneintrag> &listenkatalog()
+{
+    static const QList<Listeneintrag> k = {
+        {Liste::Startliste, QStringLiteral("startliste"), QStringLiteral("Startliste"), Ebene::Turnier, false},
+        {Liste::KorrigierteStartliste, QStringLiteral("startliste-korrigiert"), QStringLiteral("Korrigierte Startliste"),
+         Ebene::Turnier, false},
+        {Liste::Ergebnisliste, QStringLiteral("ergebnisliste"), QStringLiteral("Ergebnisliste"), Ebene::Turnier, false},
+        {Liste::Wertungstabelle, QStringLiteral("wertungstabelle"), QStringLiteral("Wertungstabelle Endrunde"),
+         Ebene::Turnier, false},
+        {Liste::Wertungsrichterzettel, QStringLiteral("wr-zettel"), QStringLiteral("Wertungsrichterzettel"),
+         Ebene::Runde, false},
+        {Liste::AuslosungGruppen, QStringLiteral("auslosung-gruppen"), QStringLiteral("Rundenauslosung nach Gruppen"),
+         Ebene::Runde, false},
+        {Liste::AuslosungPaare, QStringLiteral("auslosung-paare"), QStringLiteral("Rundenauslosung nach Paaren"),
+         Ebene::Runde, false},
+        {Liste::QualifiziertePaare, QStringLiteral("qualifizierte"), QStringLiteral("Qualifizierte Paare"), Ebene::Runde,
+         false},
+        {Liste::AusgeschiedenePaare, QStringLiteral("ausgeschiedene"), QStringLiteral("Ausgeschiedene Paare"),
+         Ebene::Runde, false},
+        {Liste::Wertungen, QStringLiteral("wertungen"), QStringLiteral("Wertungen der Runde"), Ebene::Runde, false},
+        {Liste::NationenVereine, QStringLiteral("nationen-vereine"), QStringLiteral("Nationen und Vereine"),
+         Ebene::Runde, false},
+        {Liste::Wertungsrichterliste, QStringLiteral("wertungsrichter"), QStringLiteral("Wertungsrichter"),
+         Ebene::Veranstaltung, false},
+        {Liste::WertungsrichterPanels, QStringLiteral("panels"), QStringLiteral("Wertungsrichter-Panels"),
+         Ebene::Veranstaltung, false},
+        {Liste::Offizielle, QStringLiteral("offizielle"), QStringLiteral("Turnierleitung und Offizielle"),
+         Ebene::Veranstaltung, false},
+        {Liste::WertungsrichterEinsatzplan, QStringLiteral("wr-einsatzplan"),
+         QStringLiteral("Wertungsrichter-Einsatzplan"), Ebene::Veranstaltung, true},
+        {Liste::EinsatzplanTurnierleitung, QStringLiteral("einsatzplan-turnierleitung"),
+         QStringLiteral("Einsatzplan Turnierleitung"), Ebene::Veranstaltung, true},
+        {Liste::GesamteStartliste, QStringLiteral("gesamte-startliste"), QStringLiteral("Gesamte Startliste"),
+         Ebene::Veranstaltung, false},
+        {Liste::Programm, QStringLiteral("programm"), QStringLiteral("Programm"), Ebene::Veranstaltung, false},
+        {Liste::BlankoEndrundentabelle, QStringLiteral("blanko-endrundentabelle"),
+         QStringLiteral("Blanko-Endrundentabelle"), Ebene::Veranstaltung, true},
+        {Liste::Turnierbericht, QStringLiteral("turnierbericht"), QStringLiteral("Turnierbericht"), Ebene::Turnier,
+         false},
+        {Liste::StartlisteMitErgebnis, QStringLiteral("startliste-ergebnis"), QStringLiteral("Startliste mit Ergebnis"),
+         Ebene::Turnier, false},
+        {Liste::WertungstabelleGesamt, QStringLiteral("wertungstabelle-gesamt"),
+         QStringLiteral("Wertungstabelle gesamt"), Ebene::Turnier, true},
+        {Liste::Qualifikationsuebersicht, QStringLiteral("qualifikation"), QStringLiteral("Qualifikationsübersicht"),
+         Ebene::Turnier, false},
+        {Liste::Deckblatt, QStringLiteral("deckblatt"), QStringLiteral("Deckblatt"), Ebene::Turnier, false},
+        {Liste::Urkunden, QStringLiteral("urkunden"), QStringLiteral("Urkunden"), Ebene::Turnier, false},
+        {Liste::Startnummern, QStringLiteral("startnummern"), QStringLiteral("Startnummern"), Ebene::Turnier, true},
+        {Liste::StichrundenZettel, QStringLiteral("stichrunde-zettel"), QStringLiteral("Wertungsrichterzettel Stichrunde"),
+         Ebene::Turnier, false},
+        {Liste::Stichrundenwertung, QStringLiteral("stichrunde-wertung"), QStringLiteral("Wertung der Stichrunde"),
+         Ebene::Turnier, false},
+        {Liste::AjsZettel, QStringLiteral("ajs-zettel"), QStringLiteral("Wertungsrichterzettel AJS"), Ebene::Turnier, true},
+        {Liste::AjsErgebnis, QStringLiteral("ajs-ergebnis"), QStringLiteral("Ergebnisliste AJS"), Ebene::Turnier, true},
+        {Liste::AjsEinzelwertungen, QStringLiteral("ajs-einzelwertungen"), QStringLiteral("Einzelwertungen AJS"),
+         Ebene::Turnier, true},
+        {Liste::CheckinCodes, QStringLiteral("checkin-codes"), QStringLiteral("Check-in-Liste mit Codes"),
+         Ebene::Veranstaltung, false},
+        {Liste::Siegerehrungsliste, QStringLiteral("siegerehrung"), QStringLiteral("Siegerehrungsliste"),
+         Ebene::Turnier, false},
+        {Liste::Vorstellungsliste, QStringLiteral("vorstellung"), QStringLiteral("Vorstellungsliste"), Ebene::Runde,
+         false},
+        {Liste::Medaillenspiegel, QStringLiteral("medaillenspiegel"), QStringLiteral("Medaillenspiegel"),
+         Ebene::Veranstaltung, false},
+        {Liste::StartgeldAbrechnung, QStringLiteral("startgeld-abrechnung"), QStringLiteral("Startgeld-Abrechnung"),
+         Ebene::Veranstaltung, true},
+    };
+    return k;
+}
+
+const Listeneintrag &eintrag(Liste liste)
+{
+    for (const auto &e : listenkatalog())
+        if (e.liste == liste)
+            return e;
+    return listenkatalog().front();
+}
+
+QList<Liste> listenDerEbene(Ebene ebene)
+{
+    QList<Liste> l;
+    for (const auto &e : listenkatalog())
+        if (e.ebene == ebene)
+            l << e.liste;
+    return l;
+}
+
+QString listenName(Liste liste) { return eintrag(liste).name; }
+
+QString turnierBezeichnung(const Turnier &t)
+{
+    if (!t.titel.empty())
+        return q(t.titel);
+    QStringList teile;
+    for (const auto &s : {t.startgruppe, t.startklasse, t.turnierart})
+        if (!s.empty())
+            teile << q(s);
+    if (!t.turnierform.empty())
+        teile << QStringLiteral("(%1)").arg(q(t.turnierform));
+    return teile.join(u' ');
+}
+
+namespace {
+QString nameFuer(Rundenart art, int zwischenNr)
+{
+    switch (art) {
+    case Rundenart::Vorrunde: return QStringLiteral("Vorrunde");
+    case Rundenart::Zwischenrunde: return QStringLiteral("%1. Zwischenrunde").arg(zwischenNr);
+    case Rundenart::Endrunde: break;
+    }
+    return QStringLiteral("Endrunde");
+}
+} // namespace
+
+std::vector<Rundeneintrag> rundenEintraege(const Turnier &t, const Regelwerk &regeln)
+{
+    std::vector<Rundeneintrag> l;
+    int zwischen = 0;
+    // Name nach der Lage im Turnier: die erste Kreuzrunde ist die Vorrunde,
+    // jede weitere eine Zwischenrunde – auch wenn eine Quelle (Import) mehrere
+    // Runden als „Vorrunde“ führt.
+    // Hoffnungsrunden (Redance) heißen so und zählen nicht als Zwischenrunde.
+    for (std::size_t i = 0; i < t.runden.size(); ++i) {
+        const Runde &r = t.runden[i];
+        const int ri = static_cast<int>(i);
+        if (istAuswahlrunde(r) && i > 0 && !istHoffnungsrunde(t, ri))
+            ++zwischen;
+        l.push_back({ri, QString::fromStdString(rundenName(t, ri)), false, static_cast<int>(r.startnummern.size())});
+    }
+    if (platzierungErreicht(t))
+        return l;
+    int paare = 0;
+    if (!t.runden.empty()) {
+        paare = static_cast<int>(t.runden.front().startnummern.size());
+    } else {
+        for (const auto &m : t.meldungen)
+            paare += startet(m) ? 1 : 0;
+    }
+    // Sternchen (DM/RLT): Plan nach allen Paaren im Turnier (F I 4.2.4, 6.5.4.6).
+    const auto plan = sternchenWirksam(t, regeln) ? rundenplanDesTurniers(t, false, regeln)
+                                                  : schlageRundenfolgeVor(paare, true, regeln);
+    for (std::size_t j = t.runden.size(); j < plan.size(); ++j) {
+        if (plan[j].art == Rundenart::Zwischenrunde)
+            ++zwischen;
+        l.push_back({static_cast<int>(j), nameFuer(plan[j].art, zwischen), true, plan[j].paare});
+    }
+    return l;
+}
+
+QString rundenBezeichnung(const Turnier &t, int index, const Regelwerk &regeln)
+{
+    for (const auto &e : rundenEintraege(t, regeln))
+        if (e.index == index)
+            return e.name;
+    return {};
+}
+
+// --- Erzeugen ---------------------------------------------------------------
+
+Dokument startliste(const Veranstaltung &v, int turnierIndex, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, turnierIndex);
+    Dokument d = kopf(v, turnierIndex, Liste::Startliste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
+    std::vector<const Meldung *> meldungen;
+    for (const auto &m : t.meldungen)
+        meldungen.push_back(&m);
+    std::stable_sort(meldungen.begin(), meldungen.end(),
+                     [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
+    if (meldungen.empty()) {
+        d.fehler = mitBezeichnung(QStringLiteral("Zum Turnier ist noch kein Paar gemeldet."));
+        return d;
+    }
+    d.angabenLinks = ortAngaben(v, &t);
+    d.angabenLinks << QPair<QString, QString>{tx("Veranstalter"), q(v.veranstalter.name)}
+                   << QPair<QString, QString>{tx("Ausrichter"), q(v.ausrichter.name)};
+    d.angabenRechts = turnierAngaben(&t);
+    {
+        // Kurzzeile „WR:<Kürzel>; TL:<Nr>; BS:<Nr>“ (Nr = Verbands-ID, fehlt sie: leer)
+        QStringList wr;
+        for (int id : t.wertungsrichterIds)
+            if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+                wr << q(w->kennung);
+        auto nr = [&](int id) {
+            const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr;
+            return f ? q(f->verbandsId) : QString();
+        };
+        QStringList bs;
+        for (int id : t.rollen.beisitzerIds)
+            bs << nr(id);
+        d.angabenZusatz = tx("WR:%1; TL:%2; BS:%3")
+                              .arg(wr.join(u','), nr(t.rollen.turnierleiterId), bs.join(u','));
+    }
+    Abschnitt a;
+    a.spalten = {{tx("Nr."), 0.7, true},
+                 {tx("Paar"), 5},
+                 {tx("Club"), 4},
+                 {tx("LTV"), 0.9}};
+    int entschuldigt = 0;
+    int abgemeldet = 0;
+    for (const Meldung *m : meldungen) {
+        const Starter *s = findeStarter(v, m->starterId);
+        QString p = s ? paar(*s) : QString();
+        if (m->status == Meldestatus::Abgemeldet) {
+            p += tx(" (abgemeldet)");
+            ++abgemeldet;
+        } else if (m->anwesenheit == Anwesenheit::FehltEntschuldigt) {
+            p += tx(" (entschuldigt)");
+            ++entschuldigt;
+        }
+        if (const QString so = sonderstartText(m->sonderstart); !so.isEmpty())
+            p += QStringLiteral(" (") + so + u')'; // F I 6.6, C 16.3.4
+        if (m->gesetztFuerRunde == 2 || m->gesetztFuerRunde == 3) // Sternchen (F I 4.2.4, 4.4.4; Glossar)
+            p += m->gesetztFuerRunde == 2 ? QStringLiteral(" *") : QStringLiteral(" **");
+        a.zeilen.append({{QString::number(m->startnummer), p, s ? q(s->verein.name) : QString(),
+                          s ? q(s->verein.ltv) : QString()}});
+    }
+    QStringList davon;
+    if (entschuldigt)
+        davon << tx("%1 entschuldigt").arg(entschuldigt);
+    if (abgemeldet)
+        davon << tx("%1 abgemeldet").arg(abgemeldet);
+    a.hinweise << tx("%1 Paare gemeldet").arg(meldungen.size())
+                      + (davon.isEmpty() ? QString() : tx(", davon ") + davon.join(QStringLiteral(", ")))
+                      + u'.';
+    if (std::any_of(meldungen.begin(), meldungen.end(),
+                    [](const Meldung *m) { return m->gesetztFuerRunde == 2 || m->gesetztFuerRunde == 3; }))
+        a.hinweise << tx("* gesetzt für die 1. Zwischenrunde, ** für die 2. Zwischenrunde (Sternchenpaare).");
+    d.abschnitte << a;
+    return d;
+}
+
+// Kombiniertes Turnier (TSO F I 6.1/6.2, 7.1.10): Teilliste eines
+// Ursprungsturniers aus dem gemeinsamen Ergebnis des führenden Turniers.
+// Name eines Turniers wie im Listenkopf (Bezeichnung, englisch übersetzt).
+QString druckName(const Veranstaltung &v, int turnierId)
+{
+    for (const Turnier &x : v.turniere)
+        if (x.id == turnierId)
+            return bezeichnung(turnierBezeichnung(x));
+    return {};
+}
+
+Abschnitt teilergebnisAbschnitt(const Veranstaltung &v, const Turnier &fuehrend, const Teilergebnis &te)
+{
+    Abschnitt a;
+    a.ueberschrift = tx("Teilergebnis %1").arg(druckName(v, te.turnierId));
+    a.spalten = {{tx("Platz"), 0.9, true}, {tx("Gesamt"), 1.1, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 4.6},
+                 {tx("Verein"), 3.6}};
+    for (const Teilzeile &z : te.zeilen) {
+        const Starter *s = starterMitNummer(v, fuehrend, z.startnummer);
+        a.zeilen.append({{z.turnier.ohnePlatz() ? txk("Platzzelle", "D") : platzBereich(z.turnier.von, z.turnier.bis),
+                          z.gesamt.ohnePlatz() ? txk("Platzzelle", "D") : platzBereich(z.gesamt.von, z.gesamt.bis),
+                          QString::number(z.startnummer), s ? paar(*s) : QString(), s ? q(s->verein.name) : QString()}});
+    }
+    a.hinweise << (te.lautGesamt ? tx("Plätze laut Gesamtergebnis (%1).")
+                                 : tx("Plätze nach der Platzierung in der eigenen Startgruppe bzw. Startklasse, neu "
+                                      "durchnummeriert; geteilte Plätze bleiben geteilt (%1)."))
+                      .arg(q(te.fundstelle));
+    return a;
+}
+
+Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, turnierIndex);
+    Dokument d = kopf(v, turnierIndex, Liste::Ergebnisliste);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
+    // Partnerturnier eines kombinierten Turniers: nur seine Teilliste.
+    if (const Turnier *f = fuehrendesTurnier(v, t)) {
+        if (const QString offen = letzteEndrunde(*f).fehler; !offen.isEmpty()) {
+            d.fehler = tx("Kombiniert mit „%1“: das Teilergebnis gibt es erst nach dessen Endrunde.").arg(druckName(v, f->id));
+            return d;
+        }
+        const std::vector<Teilergebnis> teil = teilergebnisse(v, *f);
+        if (const Teilergebnis *te = teilergebnisVon(teil, t.id)) {
+            Abschnitt a = teilergebnisAbschnitt(v, *f, *te);
+            a.kopfzeilen << tx("Kombiniertes Turnier: gemeinsam getanzt in „%1“, Plätze getrennt je Ursprungsturnier.")
+                                .arg(druckName(v, f->id));
+            d.abschnitte << a;
+        }
+        return d;
+    }
+    const Endrunde e = letzteEndrunde(t);
+    if (!e.fehler.isEmpty()) {
+        d.fehler = e.fehler;
+        return d;
+    }
+    const auto &taenze = effektiveTaenze(t, *e.runde);
+    Abschnitt a;
+    a.ueberschrift = rundeText(std::string("Endrunde"));
+    a.spalten = {{tx("Platz"), 0.9, true},
+                 {tx("Nr."), 0.6, true},
+                 {tx("Paar"), 4.6},
+                 {tx("Verein"), 3.6}};
+    for (const auto &tanz : taenze)
+        a.spalten.append({tanzKuerzel(tanz), 0.62, false, true});
+    a.spalten.append({tx("Summe"), 1.05, true});
+    a.spalten.append({tx("Regel"), 0.85, false, true});
+    a.spalten.append({tx("Geschl."), 1.0, true});
+    const auto stand = ergebnisstand(v, t);
+    // Paarname mit Vermerk zum Sonderstart (F I 6.6, C 16.3.4) und zum Aufstieg
+    // durch Beschluss (F I 7.2.4; nur wenn weiterhin zulässig, wie in der ESV-Datei).
+    const Regelwerk &regelnBeschluss = regelnDesTurniers(v, t);
+    const Gesamtergebnis gBeschluss = gesamtergebnisImTurnier(t, regelnBeschluss);
+    const std::vector<int> ohneAufstiegNr = startnummernOhneAufstieg(v, t); // Equality-Paare
+    auto paarMitVermerk = [&](int nummer, const Starter *s) {
+        QString p = s ? paar(*s) : QString();
+        for (const Meldung &m : t.meldungen)
+            if (m.startnummer == nummer && m.sonderstart != Sonderstart::Keine)
+                p += QStringLiteral(" (") + sonderstartText(m.sonderstart) + u')';
+        if (beschlussWirksam(t, regelnBeschluss, gBeschluss, nummer, ohneAufstiegNr))
+            p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')';
+        return p;
+    };
+    // Stichrunde um Platz 1 (kern/stichrunde.h): wo sie entschieden hat, gilt
+    // der Platz des Gesamtergebnisses (wie Siegerehrungsliste, „Geschl.“ und
+    // HTML); die betroffenen Zeilen stehen danach geordnet. Alle übrigen
+    // Zeilen bleiben, wie die Skating-Auswertung der Endrunde sie liefert.
+    std::map<int, Platzbereich> durchStichrunde;
+    for (const Ergebniszeile &z : gBeschluss.zeilen)
+        if (z.nachStichrunde && z.status == Ergebnisstatus::Platziert && !z.platz.ohnePlatz())
+            durchStichrunde[z.startnummer] = z.platz;
+    std::vector<std::size_t> folge = nachPlatz(t, e);
+    if (!durchStichrunde.empty()) {
+        std::vector<std::size_t> stellen, block;
+        for (std::size_t k = 0; k < folge.size(); ++k)
+            if (durchStichrunde.count(e.runde->startnummern[folge[k]])) {
+                stellen.push_back(k);
+                block.push_back(folge[k]);
+            }
+        std::stable_sort(block.begin(), block.end(), [&](std::size_t x, std::size_t y) {
+            return durchStichrunde.at(e.runde->startnummern[x]).von < durchStichrunde.at(e.runde->startnummern[y]).von;
+        });
+        for (std::size_t k = 0; k < stellen.size(); ++k)
+            folge[stellen[k]] = block[k];
+    }
+    std::vector<Endplatz> plaetzeFuerHinweis = e.ergebnis.plaetze; // „geteilt“ nur, wo die Stichrunde nicht entschied
+    bool mitD = false, mitSr = false;
+    for (std::size_t i : folge) {
+        const int nummer = e.runde->startnummern[i];
+        const Starter *s = starterMitNummer(v, t, nummer);
+        const auto st = stand.find(nummer);
+        const bool dq = st != stand.end() && st->second.disqualifiziert; // C 19.1: ohne Platz, Status D
+        mitD |= dq;
+        const auto sr = durchStichrunde.find(nummer);
+        const bool stichrunde = !dq && sr != durchStichrunde.end();
+        QString platzZelle = dq ? txk("Platzzelle", "D") : platzText(e.ergebnis.plaetze, i);
+        QString regelZelle = regelText(e.ergebnis.plaetze[i]);
+        if (stichrunde) {
+            platzZelle = platzBereich(sr->second.von, sr->second.bis);
+            if (sr->second.von == sr->second.bis) { // entschieden; bleibt er geteilt, gilt weiter „geteilt“
+                regelZelle = txk("Regelzelle", "SR");
+                plaetzeFuerHinweis[i].geteilt = false;
+                mitSr = true;
+            }
+        }
+        Zeile z;
+        z.zellen << platzZelle << QString::number(nummer) << paarMitVermerk(nummer, s)
+                 << (s ? q(s->verein.name) : QString());
+        for (const auto &tanz : e.ergebnis.tanzplaetze)
+            z.zellen << zahl(tanz[i]);
+        z.zellen << zahl(e.ergebnis.plaetze[i].summe) << regelZelle << geschlagenText(stand, nummer);
+        a.zeilen << z;
+    }
+    QStringList legende;
+    for (const auto &tanz : taenze)
+        legende << tanzKuerzel(tanz) + QStringLiteral(" = ") + tanzName(tanz);
+    a.hinweise << legende.join(QStringLiteral(", "));
+    a.hinweise << regelHinweise(plaetzeFuerHinweis);
+    for (const Stichrunde &sr : t.stichrunden) {
+        if (sr.zweck != Stichrundenzweck::PlatzEins)
+            continue;
+        if (const QString x = stichrundenSatz(t, sr, regelnBeschluss); !x.isEmpty())
+            a.hinweise << (mitSr ? tx("SR = Platz durch Stichrunde entschieden. ") + x : x);
+        else
+            a.hinweise << tx("Eine Stichrunde um Platz 1 ist angesetzt, aber noch nicht ausgewertet; Platz 1 steht "
+                             "noch nicht fest.");
+    }
+    a.hinweise << geschlagenHinweisText(regelnDesTurniers(v, t));
+    if (mitD)
+        a.hinweise << tx("D = disqualifiziert, ohne Platz; der frei gewordene Platz bleibt unbesetzt "
+                                     "(TSO C 19.1).");
+    d.abschnitte << a;
+
+    // Ausgeschiedene Paare der Vor- und Zwischenrunden, bester Platz zuerst.
+    Abschnitt aus;
+    aus.ueberschrift = tx("Vor- und Zwischenrunden");
+    aus.spalten = {{tx("Platz"), 1.1, true},
+                   {tx("Nr."), 0.6, true},
+                   {tx("Paar"), 4.6},
+                   {tx("Verein"), 3.6},
+                   {tx("Runde"), 2.2},
+                   {tx("Geschl."), 1.0, true}};
+    QStringList ohneKreuze;
+    for (int ri = static_cast<int>(t.runden.size()) - 2; ri >= 0; --ri)
+        for (const auto &p : ausgeschiedenePaare(t, ri)) {
+            if (p.ohneKreuze && !ohneKreuze.contains(rundeText(t, ri, regelnDesTurniers(v, t))))
+                ohneKreuze << rundeText(t, ri, regelnDesTurniers(v, t));
+            const Starter *s = starterMitNummer(v, t, p.startnummer);
+            aus.zeilen.append({{platzBereich(p.platzVon, p.platzBis), QString::number(p.startnummer),
+                                paarMitVermerk(p.startnummer, s), s ? q(s->verein.name) : QString(),
+                                rundeText(t, ri, regelnDesTurniers(v, t)), geschlagenText(stand, p.startnummer)}});
+        }
+    if (!aus.zeilen.isEmpty()) {
+        aus.hinweise << tx("Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben "
+                                       "Platzbereich.");
+        if (!ohneKreuze.isEmpty())
+            aus.hinweise << tx("Kreuze dieser Runde liegen nicht vor (%1): angegeben ist der Platzbereich "
+                                           "aller in der Runde ausgeschiedenen Paare.")
+                                .arg(ohneKreuze.join(QStringLiteral(", ")));
+        d.abschnitte << aus;
+    }
+    // F I 10.2.2/10.2.3: Vermerke wegen Schrittbegrenzung gehören zum Ergebnis.
+    if (const QStringList sv = schrittvermerkZeilen(t); !sv.isEmpty()) {
+        Abschnitt verm;
+        verm.ueberschrift = tx("Vermerke der Kontrollkommission");
+        verm.kopfzeilen = sv;
+        d.abschnitte << verm;
+    }
+    // Kombiniertes Turnier: Teillisten je Ursprungsturnier (nur wenn verknüpft).
+    if (t.kombination.gesetzt()) {
+        bool erste = true;
+        for (const Teilergebnis &te : teilergebnisse(v, t, gBeschluss)) {
+            Abschnitt a = teilergebnisAbschnitt(v, t, te);
+            if (erste)
+                a.kopfzeilen << tx("Kombiniertes Turnier: gemeinsam getanzt, Plätze getrennt je Ursprungsturnier.");
+            erste = false;
+            d.abschnitte << a;
+        }
+    }
+    return d;
+}
+
+Dokument wertungstabelle(const Veranstaltung &v, int turnierIndex, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, turnierIndex);
+    Dokument d = kopf(v, turnierIndex, Liste::Wertungstabelle);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex)];
+    const Endrunde e = letzteEndrunde(t);
+    if (!e.fehler.isEmpty()) {
+        d.fehler = e.fehler;
+        return d;
+    }
+    wertungstabelleInhalt(d, v, t, e);
+    return d;
+}
+
+namespace {
+Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a);
+} // namespace
+
+Dokument erzeuge(const Veranstaltung &v, const Druckauftrag &a)
+{
+    const Sprachrahmen sprachrahmen(a.sprache);
+    // Starterbezeichnung nur für Listen eines Turniers oder einer Runde; Listen
+    // auf Veranstaltungsebene (auch die Check-in-Liste je Tag) bleiben bei „Paar“.
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, eintrag(a.liste).ebene == Ebene::Veranstaltung ? -1 : a.turnierIndex);
+    Dokument d = erzeugeInSprache(v, a);
+    d.sprache = a.sprache;
+    ergaenzeEqualityLegende(v, a.turnierIndex, a.sprache, d);
+    return d;
+}
+
+namespace {
+Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
+{
+    Dokument d;
+    switch (a.liste) {
+    case Liste::Startliste: d = startliste(v, a.turnierIndex, a.sprache); break;
+    case Liste::KorrigierteStartliste: d = korrigierteStartliste(v, a.turnierIndex); break;
+    case Liste::Ergebnisliste: d = ergebnisliste(v, a.turnierIndex, a.sprache); break;
+    case Liste::Wertungstabelle: d = wertungstabelle(v, a.turnierIndex, a.sprache); break;
+    case Liste::Wertungsrichterzettel: d = wrZettel(v, a); break;
+    case Liste::AuslosungGruppen: d = auslosungGruppen(v, a); break;
+    case Liste::AuslosungPaare: d = auslosungPaare(v, a); break;
+    case Liste::QualifiziertePaare: d = qualifiziertePaare(v, a); break;
+    case Liste::AusgeschiedenePaare: d = ausgeschiedenePaareDok(v, a); break;
+    case Liste::Wertungen: d = wertungenDerRunde(v, a); break;
+    case Liste::NationenVereine: d = nationenVereine(v, a); break;
+    case Liste::Wertungsrichterliste:
+    case Liste::WertungsrichterPanels:
+    case Liste::Offizielle:
+    case Liste::WertungsrichterEinsatzplan:
+    case Liste::EinsatzplanTurnierleitung:
+    case Liste::GesamteStartliste:
+    case Liste::Programm:
+    case Liste::BlankoEndrundentabelle:
+    case Liste::Medaillenspiegel: d = erzeugeVeranstaltungsliste(v, a.liste); break;
+    case Liste::Siegerehrungsliste:
+        d = siegerehrungsliste(v, a.turnierIndex, a.siegerehrungAbPlatzEins, a.sprache);
+        break;
+    case Liste::Vorstellungsliste: d = vorstellungsliste(v, a.turnierIndex, a.rundenIndex, a.sprache); break;
+    case Liste::StartgeldAbrechnung: d = startgeldabrechnungInhalt(v, true); break;
+    case Liste::Turnierbericht: d = turnierbericht(v, a.turnierIndex, a.sprache); break;
+    case Liste::StartlisteMitErgebnis: d = startlisteMitErgebnis(v, a.turnierIndex, a.sprache); break;
+    case Liste::WertungstabelleGesamt: d = wertungstabelleGesamt(v, a.turnierIndex, a.sprache); break;
+    case Liste::Qualifikationsuebersicht: d = qualifikationsuebersicht(v, a.turnierIndex, a.sprache); break;
+    case Liste::Deckblatt: d = deckblatt(v, a.turnierIndex, a.sprache); break;
+    case Liste::Urkunden: {
+        Urkundenauftrag u;
+        u.turnierIndex = a.turnierIndex;
+        u.sprache = a.sprache;
+        d = urkunden(v, u);
+        break;
+    }
+    case Liste::StichrundenZettel: d = stichrundenZettel(v, a); break;
+    case Liste::Stichrundenwertung: d = stichrundenwertung(v, a); break;
+    case Liste::AjsZettel: d = ajsZettel(v, a); break;
+    case Liste::AjsErgebnis: d = ajsErgebnis(v, a); break;
+    case Liste::AjsEinzelwertungen: d = ajsEinzelwertungen(v, a); break;
+    case Liste::CheckinCodes:
+        d = checkinListeMitCodes(v, a.turnierIndex >= 0 && a.turnierIndex < static_cast<int>(v.turniere.size())
+                                        ? v.turniere[static_cast<std::size_t>(a.turnierIndex)].datum.substr(0, 10)
+                                        : std::string(),
+                                 a.sprache);
+        break;
+    case Liste::Startnummern: {
+        Startnummernauftrag s;
+        s.turnierIndex = a.turnierIndex;
+        s.sprache = a.sprache;
+        d = startnummern(v, s);
+        if (a.ausrichtung == Ausrichtung::Quer)
+            return d; // Ausrichtung ergibt sich aus dem Format
+        break;
+    }
+    }
+    if (!d.freieSeiten.isEmpty())
+        return d; // Ausrichtung gehört zum Format der freien Blätter
+    if (a.ausrichtung != Ausrichtung::Vorgabe)
+        d.querformat = a.ausrichtung == Ausrichtung::Quer;
+    return d;
+}
+} // namespace
+
+QString nichtVerfuegbar(const Veranstaltung &v, const Druckauftrag &auftrag)
+{
+    return erzeuge(v, auftrag).fehler;
+}
+
+} // namespace tz

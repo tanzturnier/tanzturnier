@@ -1,0 +1,87 @@
+# Tanzturnier
+
+Turniersoftware für den Tanzsport. Plattformübergreifend (macOS, Linux, Windows), C++20 mit Qt 6, gebaut mit CMake.
+
+Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Turnierfenster mit geführtem Ablauf sind eingebunden; Skating, Kreuzrunden, Druckvorschau und Speichern sind vorhanden. Digitale Wertung ist ein Prototyp; Details und Grenzen stehen in `docs/offene-punkte.md`.
+
+## Was das ist
+
+- Eigenständiger Neubau.
+- Kein fremder Code, keine fremden Inhalte (Vorlagen, Hilfetexte, Vereinsdatenbank).
+- Der endgültige Name ist offen; „Tanzturnier" ist ein Arbeitstitel.
+
+## Entscheidung: Qt 6 / C++
+
+- Druck und PDF-Ausgabe sind in Qt enthalten.
+- HTTP und WebSocket (Tablets, Monitore) aus derselben Bibliothek.
+- UDP/TCP für Mehrplatzbetrieb und Funk-Wertungsbögen aus derselben Bibliothek.
+- Paketierung für alle drei Systeme aus einer Hand.
+- Fachkern ohne Qt-Abhängigkeit bleibt austauschbar und einzeln testbar.
+
+## Schichten
+
+| Ordner | Inhalt | Abhängig von |
+|---|---|---|
+| `src/kern` | Fachlogik, reines C++ (Datenmodell, Regelwerk und Regelwerksfassungen, Skating, Vorrunde) | – |
+| `src/daten` | Speichern/Laden im eigenen Format (JSON), Regelwerk laden | kern, Qt Core |
+| `src/druck` | Listen, Unterlagen, Urkunden als Druckmodell; Zeichnen für Vorschau und PDF | kern, Qt Gui/PrintSupport |
+| `src/esv` | ESV-Ergebnisdatei schreiben, Zuordnung zu ESV-Kennungen, Versand-Schnittstelle | kern, Qt Core |
+| `src/html` | Ergebnisse als statische Webseiten exportieren (`htmlexport`) | kern, Qt Core |
+| `src/server` | Eingebetteter Webserver (`webserver`), Digi-Wertung für Tablets (`digidienst`), Testserver `digi_testserver` | kern, daten, Qt Network/HttpServer/WebSockets |
+| `src/app` | Fenster für Turnierbüro und Check-in | alle inneren Schichten, Qt Widgets |
+
+Regel: Abhängigkeiten zeigen nur nach innen. `kern` kennt keine andere Schicht und kein Qt.
+
+## Bauen
+
+macOS (Homebrew):
+
+```
+brew install qt cmake ninja
+cmake --preset mac
+cmake --build --preset mac
+ctest --preset mac
+```
+
+Linux (Debian 13 / Ubuntu mit Qt ≥ 6.8, sonst Qt über den Qt-Installer):
+
+```
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-httpserver-dev qt6-websockets-dev libgl-dev libcups2-dev
+cmake --preset linux
+cmake --build --preset linux
+QT_QPA_PLATFORM=offscreen ctest --preset linux
+```
+
+Windows (PowerShell, Qt-Kit `msvc2022_64` mit „Qt HTTP Server“ und „Qt WebSockets“):
+
+```
+$env:QT_ROOT = "C:\Qt\6.8.3\msvc2022_64"
+cmake --preset windows
+cmake --build --preset windows
+ctest --preset windows
+```
+
+- Voraussetzung: Qt ab 6.8 mit Core, Gui, Widgets, PrintSupport, Network, HttpServer, WebSockets, Test.
+- Build-Verzeichnis: `build/<preset>`.
+- Geprüft: macOS und Linux (Debian 13, Qt 6.8.2, im Container). Windows ist vorbereitet, aber nie gebaut.
+- Pakete (`.app`/DMG, Linux-Tarball, Windows-ZIP) und Einzelheiten: `docs/bauen.md`, Skripte in `paket/`.
+
+## Tests
+
+- QtTest-Programme in `tests/` (Skating, Vorrunde, Rundenablauf, Speichern) sowie
+  `tst_druck` und `tst_server` neben ihren Bibliotheken; alle über `ctest --preset mac`.
+  Die Oberfläche prüft `tanzturnier --selbsttest`.
+- Hell/Dunkel ohne Umstellen des Systems prüfen: Umgebungsvariable
+  `TANZTURNIER_FARBSCHEMA=dunkel` (oder `hell`) erzwingt das Farbschema nur für
+  diese App, z. B. `TANZTURNIER_FARBSCHEMA=dunkel tanzturnier --selbsttest --bildschirmfoto ordner/bild.png`.
+  Ohne die Variable folgt die App dem System (nur für Tests und Bildschirmfotos gedacht).
+- Testfälle für die Auswertung (Skating, Regeln 5–11) stammen aus öffentlichen Quellen:
+  - DTV TSO, Anhang 2
+  - dancepartner.com
+  - Wikipedia (Skating-System)
+- Eigene Ergebnisse werden gegen diese Beispiele geprüft, nicht gegen fremden Programmcode.
+
+## Dokumentation
+
+- `docs/offene-punkte.md`: offene Fragen und nächste Schritte
+- `docs/videoausgabe.md`: Einblendungen für Livestream und Saalbild (Menü „Turnier → Videoausgabe …“)

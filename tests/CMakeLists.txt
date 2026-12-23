@@ -1,0 +1,71 @@
+# Ein Testprogramm je Bereich, alle mit QtTest.
+function(tz_test name)
+    add_executable(${name} ${name}.cpp)
+    target_link_libraries(${name} PRIVATE ${ARGN} daten Qt6::Test)
+    # Regeldateien für tests/testregelwerk.h (mitgelieferte Fassungen).
+    target_compile_definitions(${name} PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+tz_test(tst_skating kern Qt6::Core)
+tz_test(tst_vorrunde kern Qt6::Core)
+tz_test(tst_stammdaten kern Qt6::Core)
+tz_test(tst_speicher daten)
+target_compile_definitions(tst_speicher PRIVATE
+    TZ_REGELWERK_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-tso-2027.json"
+    TZ_REGELWERK_2026_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-tso-2026.json"
+    TZ_AUFSTIEG_PFAD="${PROJECT_SOURCE_DIR}/regelwerk/dtv-aufstieg.json")
+tz_test(tst_rundenablauf kern)
+# Statische Prüfung: keine Fassungsvergleiche im Kern (ADR „Regelwerk als Daten“).
+target_compile_definitions(tst_rundenablauf PRIVATE TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
+foreach(t tst_sonderfaelle tst_gesamtergebnis tst_aufstieg tst_auswertung tst_checkin)
+    tz_test(${t} kern Qt6::Core)
+endforeach()
+tz_test(tst_esv esv)
+target_compile_definitions(tst_esv PRIVATE TZ_ESV_DATEN="${PROJECT_SOURCE_DIR}/tests/daten/esv")
+# HTML-Ergebnisexport; TZ_HTML_BEISPIEL: Ordner für den Beispielexport.
+tz_test(tst_html htmlexport)
+set_tests_properties(tst_html PROPERTIES ENVIRONMENT "TZ_HTML_BEISPIEL=${CMAKE_BINARY_DIR}/beispiel")
+# Hochladen (src/upload): Abgleich gegen eine Attrappe, kein Netz.
+tz_test(tst_upload upload)
+# Sicherungskopien der Veranstaltungsdatei (DAT-01, R13).
+tz_test(tst_sicherung daten)
+# Absolute Wertung (WDSF AJS); Testvektoren erfunden (tests/daten/ajs).
+tz_test(tst_ajs daten)
+target_compile_definitions(tst_ajs PRIVATE TZ_AJS_DATEN="${PROJECT_SOURCE_DIR}/tests/daten/ajs/testvektoren.json")
+# Startgeld: Rechenfunktion, Buchen, Speichern/Laden (2026-12-20).
+tz_test(tst_startgeld daten)
+# Aufstieg durch Beschluss (TSO 2027 D 5.5.6, F I 7.2.4): Kern, ESV, Speichern.
+tz_test(tst_beschluss esv daten)
+# Equality-Paare (TSO 2027 Anhang 8, Paket 1).
+tz_test(tst_equality esv daten)
+target_compile_definitions(tst_equality PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
+# Doppelstart (TSO F I 5.3, Anhang 6; Paket 1).
+tz_test(tst_doppelstart esv daten)
+# Kombinierte Turniere (TSO F I 6.1/6.2, 7.1.10; Paket 1).
+tz_test(tst_kombiniert esv daten)
+# Vergleichslauf (Regel-Engine-Entwurf 5.2, Schritt 0): Referenzausgabe unter
+# tests/daten/vergleichslauf; neu schreiben mit TANZTURNIER_VERGLEICHSLAUF_NEU=1.
+tz_test(tst_vergleichslauf druck htmlexport esv server)
+target_compile_definitions(tst_vergleichslauf PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
+# Prüfsummen der mitgelieferten Regeldateien festgenagelt (Änderung nur als neue Revision).
+tz_test(tst_regelpruefsummen daten)
+# Rechenbausteine mit Kennung@Version (Regel-Engine-Entwurf Schritt 1) und
+# statische Prüfung: Vergleiche mit Wertungsverfahren/Rundenart::Endrunde nehmen nicht zu.
+tz_test(tst_verfahren daten)
+target_compile_definitions(tst_verfahren PRIVATE TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src"
+    TZ_AJS_DATEN="${PROJECT_SOURCE_DIR}/tests/daten/ajs/testvektoren.json")
+# Rangschlüssel mit Richtung, Platzbereiche je Phase (Regel-Engine-Entwurf
+# Schritt 3); Gleichheit mit dem alten Weg (Sternchen, Nachrücker, Hoffnungsrunde, Stichrunde).
+tz_test(tst_phasen daten)
+# Lader Schema 2 (Regel-Engine-Entwurf Schritt 4): Abläufe, Graphprüfung,
+# Beispielrechnungen; Schema-1-Dateien mit denselben Werten wie vorher.
+tz_test(tst_regelwerkschema2 daten)
+target_compile_definitions(tst_regelwerkschema2 PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
+# Regel-Engine (Entwurf Schritt 5): Ablaufgraph, Bausteine, Sperre, Beispielrechnungen.
+tz_test(tst_engine daten)
+target_compile_definitions(tst_engine PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
+# Ablaufplan (kern/ablaufplan.h): Graph und Layout aus den Ablaufdaten der
+# Schema-2-Testdateien und dem impliziten Ablauf der Schema-1-Dateien.
+tz_test(tst_ablaufplan daten)
+target_compile_definitions(tst_ablaufplan PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")

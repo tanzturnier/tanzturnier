@@ -1,0 +1,2176 @@
+{
+ "kommentar": "Gezielt fehlerhafte Varianten der gültigen Schema-2-Testdateien (Regel-Engine Schritt 4): je Fall eine Änderung an der Basisdatei und ein Teil der erwarteten Meldung (Feldpfad). Gelesen von tests/tst_regelwerkschema2.cpp. pfad: Schlüssel und Listenindizes; wert = setzen, entfernen = löschen, anhaengen = an Liste anhängen (null = Kopie des ersten Elements).",
+ "faelle": [
+  {
+   "regel": "Schema-Version zu neu",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "schema"
+     ],
+     "wert": 3
+    }
+   ],
+   "erwartet": "Feld schema: Version 3 wird nicht unterstützt"
+  },
+  {
+   "regel": "Pflichtfeld bausteine",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "bausteine"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld bausteine: fehlt (Pflichtfeld)"
+  },
+  {
+   "regel": "Pflichtfeld ablaeufe",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe: fehlt (Pflichtfeld)"
+  },
+  {
+   "regel": "Pflichtfeld Phase typ",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "typ"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].typ: fehlt (Pflichtfeld)"
+  },
+  {
+   "regel": "Pflichtfeld Wertung einheit",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wertungen",
+      "kreuze",
+      "einheit"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld wertungen.kreuze.einheit: fehlt (Pflichtfeld)"
+  },
+  {
+   "regel": "Pflichtfeld Wertung auswertung",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wertungen",
+      "kreuze",
+      "auswertung"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld wertungen.kreuze.auswertung: fehlt (Pflichtfeld)"
+  },
+  {
+   "regel": "Pflichtfeld teilnehmer (Schema 2)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "teilnehmer"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].teilnehmer: fehlt (Pflichtfeld)"
+  },
+  {
+   "regel": "Pflichtfeld ablauf der Art",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "ablauf"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].ablauf: fehlt (Pflichtfeld in Schema 2"
+  },
+  {
+   "regel": "Unbekanntes Feld ist in Schema 2 ein Fehler",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "farbe"
+     ],
+     "wert": "rot"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].farbe: unbekannt (in Schema 2 nicht zulässig)"
+  },
+  {
+   "regel": "Unbekanntes Feld in regeln (Schema 2 streng)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "regeln",
+      "runden",
+      "extra"
+     ],
+     "wert": 1
+    }
+   ],
+   "erwartet": "Feld regeln.runden.extra: unbekannt (in Schema 2 nicht zulässig)"
+  },
+  {
+   "regel": "Unbekanntes Feld an der Art",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "farbe"
+     ],
+     "wert": "rot"
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].farbe: unbekannt (in Schema 2 nicht zulässig)"
+  },
+  {
+   "regel": "Unbekanntes Feld am Ablauf (kein offener Wert)",
+   "basis": "mannschaft-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mannschaftskampf",
+      "begegnungen"
+     ],
+     "wert": "frei"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.mannschaftskampf.begegnungen: unbekannt (in Schema 2 nicht zulässig)"
+  },
+  {
+   "regel": "Regeln je Art noch nicht umgesetzt",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "regeln"
+     ],
+     "wert": {}
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].regeln: Regeln je Wettbewerbsart sind in diesem Programmstand noch nicht umgesetzt"
+  },
+  {
+   "regel": "Falscher Typ",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "wiederholbar"
+     ],
+     "wert": "ja"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].wiederholbar: true oder false erwartet"
+  },
+  {
+   "regel": "Unbekannter Phasentyp",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "typ"
+     ],
+     "wert": "pause"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].typ: unbekannter Wert „pause“"
+  },
+  {
+   "regel": "Unbekannter Status",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "status"
+     ],
+     "wert": "vielleicht"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].status: unbekannter Wert „vielleicht“"
+  },
+  {
+   "regel": "Phasenkennung ungültig",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "id"
+     ],
+     "wert": "Vor Runde"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].id: Kennung aus Kleinbuchstaben"
+  },
+  {
+   "regel": "Phasenkennung doppelt",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      1,
+      "id"
+     ],
+     "wert": "vorrunde"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[1].id: Phase „vorrunde“ doppelt"
+  },
+  {
+   "regel": "Phasenkennung entscheidung reserviert",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "id"
+     ],
+     "wert": "entscheidung"
+    }
+   ],
+   "erwartet": "„entscheidung“ ist als Ziel reserviert"
+  },
+  {
+   "regel": "Unbekannte Bausteinkennung",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "auswahl",
+      "baustein"
+     ],
+     "wert": "orakel@1"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].auswahl.baustein: unbekannter Baustein „orakel@1“"
+  },
+  {
+   "regel": "Unbekannte Bausteinversion",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "auswahl",
+      "baustein"
+     ],
+     "wert": "einzel-tso-schnitt@2"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].auswahl.baustein: unbekannter Baustein „einzel-tso-schnitt@2“"
+  },
+  {
+   "regel": "Nicht umgesetzter Baustein ohne status offen",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "auswahl",
+      "baustein"
+     ],
+     "wert": "kreuzmehrheit@1"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].auswahl.baustein: Baustein „kreuzmehrheit@1“ ist in diesem Programmstand noch nicht umgesetzt"
+  },
+  {
+   "regel": "Nicht umgesetzte Bausteine, Art nicht mehr offen",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "status"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].auswahl.baustein: Baustein „kreuzmehrheit@1“ ist in diesem Programmstand noch nicht umgesetzt"
+  },
+  {
+   "regel": "Unbekannter Baustein: offen am Verweis selbst nötig, offene Art genügt nicht",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wertungen",
+      "formation-platz",
+      "gleichstand",
+      0,
+      "status"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld wertungen.formation-platz.gleichstand[0].baustein: unbekannter Baustein „untere-wr“"
+  },
+  {
+   "regel": "Baustein in falscher Facette",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "startfolge",
+      "baustein"
+     ],
+     "wert": "kreuzsumme@1"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].startfolge.baustein: Baustein „kreuzsumme@1“ rechnet für die Facette Auswertung, hier ist Startfolge verlangt"
+  },
+  {
+   "regel": "Planung in falscher Facette",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "planung",
+      "baustein"
+     ],
+     "wert": "einzel-tso-schnitt@1"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.planung.baustein: Baustein „einzel-tso-schnitt@1“ rechnet für die Facette Auswahl, hier ist Planung verlangt"
+  },
+  {
+   "regel": "Verwendeter Baustein fehlt in bausteine.erfordert",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "bausteine",
+      "erfordert",
+      5
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld bausteine.erfordert: Baustein „gruppen-gelost@1“ wird verwendet"
+  },
+  {
+   "regel": "Baustein in erfordert nicht verwendet",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "bausteine",
+      "erfordert"
+     ],
+     "anhaengen": "geteilt-mittelwert@1"
+    }
+   ],
+   "erwartet": "Feld bausteine.erfordert[7]: Baustein „geteilt-mittelwert@1“ wird in der Datei nicht verwendet"
+  },
+  {
+   "regel": "Baustein in erfordert doppelt",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "bausteine",
+      "erfordert"
+     ],
+     "anhaengen": "skating@1"
+    }
+   ],
+   "erwartet": "Feld bausteine.erfordert[7]: Baustein „skating@1“ doppelt"
+  },
+  {
+   "regel": "Unbekannter Parameter",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "auswahl",
+      "parameter"
+     ],
+     "wert": {
+      "x": 1
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].auswahl.parameter.x: unbekannter Parameter von einzel-tso-schnitt@1"
+  },
+  {
+   "regel": "Parameter außerhalb des Bereichs",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      1,
+      "auswahl",
+      "parameter",
+      "hoechstens"
+     ],
+     "wert": 0
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[1].auswahl.parameter.hoechstens: ganze Zahl von 1 bis 99 erwartet"
+  },
+  {
+   "regel": "Parameter mit unbekanntem Wert",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      0,
+      "auswahl",
+      "parameter",
+      "mehrheit"
+     ],
+     "wert": "zweiDrittel"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].auswahl.parameter.mehrheit: einer der Werte mehrAlsHaelfte erwartet"
+  },
+  {
+   "regel": "Parameter Bruch",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      0,
+      "auswahl",
+      "parameter",
+      "mindestAnteil"
+     ],
+     "wert": [
+      3,
+      2
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].auswahl.parameter.mindestAnteil: Bruch"
+  },
+  {
+   "regel": "Skating bei Einheit vortrag",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wertungen",
+      "plaetze-skating",
+      "einheit"
+     ],
+     "wert": "vortrag"
+    }
+   ],
+   "erwartet": "Feld wertungen.plaetze-skating.auswertung: skating@1 rechnet über mehrere Tänze"
+  },
+  {
+   "regel": "Wertungsschema unbekannt",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "wertung"
+     ],
+     "wert": "nirgendwo"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].wertung: Wertungsschema „nirgendwo“ gibt es nicht"
+  },
+  {
+   "regel": "Auswahlphase ohne Auswahlbaustein",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "auswahl"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].auswahl: fehlt (Pflichtfeld bei Typ auswahl)"
+  },
+  {
+   "regel": "Platzierungsphase mit weiter",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      2,
+      "weiter"
+     ],
+     "wert": [
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "vorrunde",
+         "feld": "alle"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[2].weiter: eine Phase vom Typ platzierung ist ein Ende"
+  },
+  {
+   "regel": "Platzierungsphase ohne plaetze",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      2,
+      "plaetze"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[2].plaetze: fehlt (Pflichtfeld bei Typ platzierung)"
+  },
+  {
+   "regel": "wiederholbar ohne hoechstens",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      1,
+      "hoechstens"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[1].hoechstens: fehlt (Pflichtfeld bei „wiederholbar“"
+  },
+  {
+   "regel": "Kreuzvorgabe anteil ohne Rundung",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      0,
+      "kreuzvorgabe",
+      "rundung"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].kreuzvorgabe.rundung: fehlt (Pflichtfeld)"
+  },
+  {
+   "regel": "Ziel zeigt auf unbekannte Phase",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      0,
+      "ziele",
+      0,
+      "ziel"
+     ],
+     "wert": "nirgendwo"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[0].ziele[0].ziel: Phase „nirgendwo“ gibt es im Ablauf nicht"
+  },
+  {
+   "regel": "Einstieg zeigt auf unbekannte Phase",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start",
+      1,
+      "ziele",
+      0,
+      "ziel"
+     ],
+     "wert": "nirgendwo"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.start[1].ziele[0].ziel: Phase „nirgendwo“ gibt es im Ablauf nicht"
+  },
+  {
+   "regel": "Option einer Entscheidung unbekannt",
+   "basis": "mannschaft-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "mannschaftskampf",
+      "phasen",
+      0,
+      "weiter",
+      0,
+      "ziele",
+      0,
+      "optionen",
+      1
+     ],
+     "wert": "finale"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.mannschaftskampf.phasen[0].weiter[0].ziele[0].optionen[1]: Phase „finale“ gibt es im Ablauf nicht"
+  },
+  {
+   "regel": "Letzter Eintrag ohne sonst",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      2
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[1]: der letzte Eintrag muss {\"sonst\": true} sein"
+  },
+  {
+   "regel": "sonst nicht am Ende",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      0
+     ],
+     "wert": {
+      "sonst": true,
+      "ziele": [
+       {
+        "ziel": "endrunde",
+        "feld": "gewaehlte"
+       }
+      ]
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[0].sonst: „sonst“ ist nur als letzter Eintrag erlaubt"
+  },
+  {
+   "regel": "Unbekannte Bedingung (keine Sprache)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      0,
+      "wenn",
+      "oder"
+     ],
+     "wert": {
+      "ausgang": "endrunde"
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[0].wenn.oder: unbekannt (in Schema 2 nicht zulässig)"
+  },
+  {
+   "regel": "Leere Bedingung",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      0,
+      "wenn"
+     ],
+     "wert": {}
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[0].wenn: mindestens eine Bedingung erwartet"
+  },
+  {
+   "regel": "Ausgang, den der Baustein nicht liefert",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      0,
+      "wenn",
+      "ausgang"
+     ],
+     "wert": "finale"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[0].wenn.ausgang: Ausgang „finale“ liefert einzel-tso-schnitt@1 nicht"
+  },
+  {
+   "regel": "Ausgang im Einstieg ohne Planung",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "start",
+      0,
+      "wenn"
+     ],
+     "wert": {
+      "ausgang": "endrunde"
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.start[0].wenn.ausgang: Bedingung „ausgang“ braucht einen Baustein, der Ausgänge liefert"
+  },
+  {
+   "regel": "gewaehlt im Einstieg",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start",
+      0,
+      "wenn",
+      "gewaehlt"
+     ],
+     "wert": {
+      "bis": 3
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.start[0].wenn: „gewaehlt“ und „uebrige“ gibt es erst nach einer Auswahl"
+  },
+  {
+   "regel": "Zahlbedingung gleich mit ab",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start",
+      0,
+      "wenn",
+      "starter"
+     ],
+     "wert": {
+      "gleich": 3,
+      "ab": 2
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.start[0].wenn.starter: „gleich“ nicht zusammen mit „ab“/„bis“"
+  },
+  {
+   "regel": "Zahlbedingung bis kleiner ab",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start",
+      0,
+      "wenn",
+      "starter"
+     ],
+     "wert": {
+      "ab": 5,
+      "bis": 2
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.start[0].wenn.starter: bis kleiner als ab"
+  },
+  {
+   "regel": "Unbekannte Turnierform in Bedingung",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start",
+      0,
+      "wenn",
+      "turnierform"
+     ],
+     "wert": [
+      "XX"
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.start[0].wenn.turnierform[0]: unbekannte Turnierform „XX“"
+  },
+  {
+   "regel": "getanzt mit unbekannter Phase",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      1,
+      "weiter",
+      0,
+      "wenn",
+      "getanzt"
+     ],
+     "wert": {
+      "phase": "achtelfinale",
+      "ab": 1
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[1].weiter[0].wenn.getanzt.phase: Phase „achtelfinale“ gibt es im Ablauf nicht"
+  },
+  {
+   "regel": "Feld beim Einstieg nicht alle",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start",
+      1,
+      "ziele",
+      0,
+      "feld"
+     ],
+     "wert": "gewaehlte"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.start[1].ziele[0].feld: beim Einstieg nur „alle“"
+  },
+  {
+   "regel": "Unbekanntes Feld eines Ziels",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      0,
+      "ziele",
+      0,
+      "feld"
+     ],
+     "wert": "manche"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[0].ziele[0].feld: unbekannter Wert „manche“"
+  },
+  {
+   "regel": "Entscheidung ohne durch",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      2,
+      "ziele",
+      0,
+      "durch"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[2].ziele[0].durch: fehlt (Pflichtfeld bei Ziel „entscheidung“)"
+  },
+  {
+   "regel": "Unbekannte Zuständigkeit",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      2,
+      "ziele",
+      0,
+      "durch"
+     ],
+     "wert": "jury"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[2].ziele[0].durch: unbekannte Zuständigkeit „jury“"
+  },
+  {
+   "regel": "optionen nur bei Entscheidung",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      0,
+      "ziele",
+      0,
+      "optionen"
+     ],
+     "wert": [
+      "endrunde"
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[0].ziele[0].optionen: nur bei Ziel „entscheidung“"
+  },
+  {
+   "regel": "Keine Startphase",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start"
+     ],
+     "wert": [
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "entscheidung",
+         "durch": "turnierleiter"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.start: keine Startphase"
+  },
+  {
+   "regel": "Phase nicht erreichbar",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen"
+     ],
+     "anhaengen": {
+      "id": "insel",
+      "name": "Insel",
+      "typ": "sichtung",
+      "weiter": [
+       {
+        "sonst": true,
+        "ziele": [
+         {
+          "ziel": "endrunde",
+          "feld": "alle"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[3]: Phase „insel“ ist vom Start aus nicht erreichbar"
+  },
+  {
+   "regel": "Kein Ende",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      2,
+      "typ"
+     ],
+     "wert": "sichtung"
+    },
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      2,
+      "plaetze"
+     ],
+     "entfernen": true
+    },
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      2,
+      "weiter"
+     ],
+     "wert": [
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "entscheidung",
+         "durch": "turnierleiter"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen: kein Ende: keine erreichbare Phase vom Typ platzierung"
+  },
+  {
+   "regel": "Weg ohne Ende",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      1,
+      "weiter"
+     ],
+     "wert": [
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "zwischenrunde",
+         "feld": "gewaehlte"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[1]: von Phase „zwischenrunde“ führt kein Weg zu einer Platzierung oder Entscheidung"
+  },
+  {
+   "regel": "Kreis über zwei Phasen",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      1,
+      "weiter",
+      1,
+      "ziele",
+      0,
+      "ziel"
+     ],
+     "wert": "vorrunde"
+    }
+   ],
+   "erwartet": "Kreis über die Phasen vorrunde → zwischenrunde → vorrunde"
+  },
+  {
+   "regel": "Selbstverweis ohne wiederholbar",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      1,
+      "ziele",
+      0,
+      "ziel"
+     ],
+     "wert": "vorrunde"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[1].ziele[0].ziel: Phase „vorrunde“ zeigt auf sich selbst, ist aber nicht „wiederholbar“"
+  },
+  {
+   "regel": "Platzbereich anschließend ohne die Bezugsphase",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      0,
+      "weiter",
+      2,
+      "ziele",
+      0,
+      "ziel"
+     ],
+     "wert": "kleines-finale"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].weiter[2].ziele: Platzbereich von „kleines-finale“ schließt an „grosses-finale“ an"
+  },
+  {
+   "regel": "Zwei Platzbereiche ab 1 auf einem Weg",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      3,
+      "plaetze"
+     ],
+     "wert": {
+      "ab": 1
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].weiter[1].ziele: auf diesem Weg vergeben 2 Platzierungsphasen Plätze „ab“"
+  },
+  {
+   "regel": "anschliessendAn unbekannt",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      3,
+      "plaetze",
+      "anschliessendAn"
+     ],
+     "wert": "nirgendwo"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[3].plaetze.anschliessendAn: Phase „nirgendwo“ gibt es im Ablauf nicht"
+  },
+  {
+   "regel": "plaetze mit ab und anschliessendAn",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      3,
+      "plaetze",
+      "ab"
+     ],
+     "wert": 7
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[3].plaetze: genau eines von „ab“ und „anschliessendAn“ erwartet"
+  },
+  {
+   "regel": "Rundentabelle mit Lücke",
+   "basis": "showdance-wdsf.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "showdance",
+      "planung",
+      "parameter",
+      "tabelle",
+      1,
+      "von"
+     ],
+     "wert": 9
+    }
+   ],
+   "erwartet": "Feld ablaeufe.showdance.planung.parameter.tabelle[1].von: lückenlos aufsteigend erwartet"
+  },
+  {
+   "regel": "Rundentabelle unbegrenzt nicht zuletzt",
+   "basis": "showdance-wdsf.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "showdance",
+      "planung",
+      "parameter",
+      "tabelle",
+      1,
+      "bis"
+     ],
+     "wert": 0
+    }
+   ],
+   "erwartet": "Feld ablaeufe.showdance.planung.parameter.tabelle[1].bis: 0 (unbegrenzt) nur in der letzten Zeile"
+  },
+  {
+   "regel": "Rundentabelle mit unbekannter Phase",
+   "basis": "showdance-wdsf.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "showdance",
+      "planung",
+      "parameter",
+      "tabelle",
+      0,
+      "folge",
+      0,
+      "phase"
+     ],
+     "wert": "nirgendwo"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.showdance.planung.parameter.tabelle[0].folge[0].phase: Phase „nirgendwo“ gibt es im Ablauf nicht"
+  },
+  {
+   "regel": "Pflichtschritt vor unbekannter Phase",
+   "basis": "showdance-wdsf.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "showdance",
+      "pflichtschritte",
+      0,
+      "vor"
+     ],
+     "wert": "viertelfinale"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.showdance.pflichtschritte[0].vor: „ersteRunde“ oder eine Phase des Ablaufs erwartet"
+  },
+  {
+   "regel": "Stichrunde mit unbekannter Turnierform",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "stichrunde",
+      0,
+      "turnierform"
+     ],
+     "wert": [
+      "XX"
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.stichrunde[0].turnierform[0]: unbekannte Turnierform „XX“"
+  },
+  {
+   "regel": "Wertung ohne Verwendung",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wertungen",
+      "extra"
+     ],
+     "wert": {
+      "erfassung": "kreuze",
+      "einheit": "tanz",
+      "auswertung": "kreuzsumme@1"
+     }
+    }
+   ],
+   "erwartet": "Feld wertungen.extra: wird von keiner Phase verwendet"
+  },
+  {
+   "regel": "Ablauf ohne Verwendung",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "zweiter"
+     ],
+     "wert": {
+      "phasen": [
+       {
+        "id": "e",
+        "typ": "platzierung",
+        "wertung": "plaetze-skating",
+        "plaetze": {
+         "ab": 1
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.zweiter: wird von keiner Wettbewerbsart verwendet"
+  },
+  {
+   "regel": "Ablaufname ungültig",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "Zweiter Ablauf"
+     ],
+     "wert": {
+      "phasen": []
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.Zweiter Ablauf: Name aus Kleinbuchstaben"
+  },
+  {
+   "regel": "Art mit unbekanntem Ablauf",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "ablauf"
+     ],
+     "wert": "nirgendwo"
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].ablauf: Ablauf „nirgendwo“ gibt es nicht"
+  },
+  {
+   "regel": "ablaufJeForm mit unbekannter Turnierform",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "ablaufJeForm",
+      "XX"
+     ],
+     "wert": "formation-liga"
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].ablaufJeForm.XX: Turnierform „XX“ gibt es in dieser Wettbewerbsart nicht"
+  },
+  {
+   "regel": "Turnierform ohne Ablauf",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "ablaufJeForm",
+      "DM"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].ablaufJeForm: Turnierform „DM“ hat keinen Ablauf"
+  },
+  {
+   "regel": "Gerade WR-Zahl verlangt",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "turnierformen",
+      0,
+      "wertungsrichterZulaessig"
+     ],
+     "wert": [
+      7
+     ]
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].wertungsrichter.gerade: Turnierform „LIGA“ lässt 7 Wertungsrichter zu"
+  },
+  {
+   "regel": "Gleich große WR-Gruppen nur mit gerader Zahl",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "wertungsrichter",
+      "gerade"
+     ],
+     "wert": false
+    },
+    {
+     "pfad": [
+      "wettbewerbsarten",
+      0,
+      "turnierformen",
+      0,
+      "wertungsrichterZulaessig"
+     ],
+     "wert": [
+      5,
+      6
+     ]
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[0].turnierformen: Turnierform „LIGA“ lässt 5 Wertungsrichter zu, Wertung „formation-auswahl“ verlangt gleich große WR-Gruppen"
+  },
+  {
+   "regel": "Wettbewerbsart doppelt",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "wettbewerbsarten"
+     ],
+     "anhaengen": null
+    }
+   ],
+   "erwartet": "Feld wettbewerbsarten[1].name: Wettbewerbsart „Einzel“ doppelt"
+  },
+  {
+   "regel": "Startbarer Ablauf ohne Beispiel",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel: startbarer Ablauf ohne Beispielrechnung"
+  },
+  {
+   "regel": "Beispiel mit unbekanntem Ablauf",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "ablauf"
+     ],
+     "wert": "nirgendwo"
+    }
+   ],
+   "erwartet": "Feld beispiele[0].ablauf: Ablauf „nirgendwo“ gibt es nicht"
+  },
+  {
+   "regel": "Beispiel mit unbekannter Phase",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "runden",
+      0,
+      "phase"
+     ],
+     "wert": "nirgendwo"
+    }
+   ],
+   "erwartet": "Feld beispiele[0].runden[0].phase: Phase „nirgendwo“ gibt es im Ablauf nicht"
+  },
+  {
+   "regel": "Beispiel mit falscher WR-Zahl je Zeile",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "runden",
+      0,
+      "wertungen",
+      0,
+      0
+     ],
+     "wert": [
+      1,
+      0
+     ]
+    }
+   ],
+   "erwartet": "Feld beispiele[0].runden[0].wertungen[0][0]: 5 Werte (je Wertungsrichter) erwartet, gefunden 2"
+  },
+  {
+   "regel": "Beispiel mit falscher Zeilenzahl",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "runden",
+      0,
+      "wertungen",
+      0,
+      7
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld beispiele[0].runden[0].wertungen[0]: 8 Zeilen (je Starter) erwartet, gefunden 7"
+  },
+  {
+   "regel": "Beispiel mit Bruchzahl",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "runden",
+      0,
+      "wertungen",
+      0,
+      0,
+      0
+     ],
+     "wert": 0.5
+    }
+   ],
+   "erwartet": "Feld beispiele[0].runden[0].wertungen[0][0][0]: ganze Zahl erwartet"
+  },
+  {
+   "regel": "Beispiel mit fremder Startnummer",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "erwartet",
+      "plaetze",
+      0,
+      "startnummer"
+     ],
+     "wert": 99
+    }
+   ],
+   "erwartet": "Feld beispiele[0].erwartet.plaetze[0].startnummer: Startnummer 99 steht nicht in beispiel.starter"
+  },
+  {
+   "regel": "Beispiel: Folge passt nicht zu den Runden",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "erwartet",
+      "folge"
+     ],
+     "wert": [
+      "vorrunde"
+     ]
+    }
+   ],
+   "erwartet": "Feld beispiele[0].erwartet.folge: passt nicht zur Folge der Phasen in runden"
+  },
+  {
+   "regel": "Beispiel ohne Wertungen in Auswahlphase",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "runden",
+      0,
+      "wertungen"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld beispiele[0].runden[0].wertungen: fehlt (Pflichtfeld außer bei Typ sichtung)"
+  },
+  {
+   "regel": "Beispiel mit doppelter Startnummer",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "starter"
+     ],
+     "anhaengen": 3
+    }
+   ],
+   "erwartet": "Feld beispiele[0].starter[8]: Startnummer ab 1 und ohne Doppel erwartet"
+  },
+  {
+   "regel": "Beispiel mit unbekannter Turnierform",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "turnierform"
+     ],
+     "wert": "XX"
+    }
+   ],
+   "erwartet": "Feld beispiele[0].turnierform: Turnierform „XX“ gibt es in dieser Wettbewerbsart nicht"
+  },
+  {
+   "regel": "Tippfehler in Kennung unter offener Art",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      0,
+      "auswahl",
+      "baustein"
+     ],
+     "wert": "kreuzmehrhiet@1"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].auswahl.baustein: unbekannter Baustein „kreuzmehrhiet@1“"
+  },
+  {
+   "regel": "Auswahlphase ohne weiter",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter: fehlt (Pflichtfeld bei Typ auswahl)"
+  },
+  {
+   "regel": "Sichtung ohne weiter",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen"
+     ],
+     "anhaengen": {
+      "id": "insel",
+      "name": "Insel",
+      "typ": "sichtung"
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[3].weiter: fehlt (Pflichtfeld bei Typ sichtung)"
+  },
+  {
+   "regel": "anschliessendAn im Kreis",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      2,
+      "plaetze"
+     ],
+     "wert": {
+      "anschliessendAn": "kleines-finale"
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[2].plaetze.anschliessendAn: Kreis in „anschliessendAn“"
+  },
+  {
+   "regel": "Platzgruppe am Ende einer Planungsfolge",
+   "basis": "showdance-wdsf.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "showdance",
+      "phasen"
+     ],
+     "anhaengen": {
+      "id": "platz-b",
+      "typ": "platzierung",
+      "wertung": "showdance-ajs",
+      "plaetze": {
+       "anschliessendAn": "finale"
+      }
+     }
+    },
+    {
+     "pfad": [
+      "ablaeufe",
+      "showdance",
+      "planung",
+      "parameter",
+      "tabelle",
+      0,
+      "folge"
+     ],
+     "wert": [
+      {
+       "phase": "platz-b"
+      }
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.showdance.planung.parameter.tabelle[0].folge: Platzbereich von „platz-b“ schließt an „finale“ an, die hier nicht zugleich erreicht wird"
+  },
+  {
+   "regel": "Kreuzvorgabe fest ohne Zahl",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "kreuzvorgabe"
+     ],
+     "wert": {
+      "art": "fest"
+     }
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].kreuzvorgabe.fest: fehlt (Pflichtfeld)"
+  },
+  {
+   "regel": "Beispiel mit negativem Wert",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "runden",
+      0,
+      "wertungen",
+      0,
+      0,
+      0
+     ],
+     "wert": -1
+    }
+   ],
+   "erwartet": "Feld beispiele[0].runden[0].wertungen[0][0]: keine negativen Werte"
+  },
+  {
+   "regel": "Beispiel: erwartet ohne folge und plaetze",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "erwartet"
+     ],
+     "wert": {}
+    }
+   ],
+   "erwartet": "Feld beispiele[0].erwartet: mindestens „folge“ oder „plaetze“ erwartet"
+  },
+  {
+   "regel": "Beispiel mit unbekannter Wettbewerbsart",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele"
+     ],
+     "wert": [
+      {
+       "name": "x",
+       "ablauf": "formation-liga",
+       "wettbewerbsart": "Einzel",
+       "starter": [
+        1
+       ],
+       "wertungsrichter": 6,
+       "runden": [
+        {
+         "phase": "grosses-finale",
+         "wertungen": [
+          [
+           [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+           ]
+          ]
+         ]
+        }
+       ],
+       "erwartet": {
+        "folge": [
+         "grosses-finale"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "erwartet": "Feld beispiele[0].wettbewerbsart: Wettbewerbsart „Einzel“ gibt es nicht"
+  },
+  {
+   "regel": "Beispiel: Platz doppelt vergeben (Startnummer doppelt)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "erwartet",
+      "plaetze"
+     ],
+     "anhaengen": null
+    }
+   ],
+   "erwartet": "Feld beispiele[0].erwartet.plaetze[6].startnummer: Startnummer 1 doppelt"
+  },
+  {
+   "regel": "Leerer Ausgang (Review-Fund 7)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      0,
+      "weiter",
+      0,
+      "wenn",
+      "ausgang"
+     ],
+     "wert": ""
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].weiter[0].wenn.ausgang: leerer Ausgang"
+  },
+  {
+   "regel": "Zahl außerhalb von int (Review-Fund 8)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "wertungsrichter"
+     ],
+     "wert": 10000000000.0
+    }
+   ],
+   "erwartet": "Feld beispiele[0].wertungsrichter: ganze Zahl erwartet"
+  },
+  {
+   "regel": "Zahl 1e300 in Beispielwertung (Review-Fund 8)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "beispiele",
+      0,
+      "runden",
+      0,
+      "wertungen",
+      0,
+      0,
+      0
+     ],
+     "wert": 1e+300
+    }
+   ],
+   "erwartet": "Feld beispiele[0].runden[0].wertungen[0][0][0]: ganze Zahl erwartet"
+  },
+  {
+   "regel": "Parameter 1e10 (Review-Fund 8)",
+   "basis": "formation-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "formation-liga",
+      "phasen",
+      1,
+      "auswahl",
+      "parameter",
+      "hoechstens"
+     ],
+     "wert": 10000000000.0
+    }
+   ],
+   "erwartet": "Feld ablaeufe.formation-liga.phasen[1].auswahl.parameter.hoechstens: ganze Zahl von 1 bis"
+  },
+  {
+   "regel": "Planung mit Ausgängen ohne start (Review-Fund 4)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start"
+     ],
+     "entfernen": true
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.start: fehlt: die Planung einzel-tso-runden@1 liefert Ausgänge"
+  },
+  {
+   "regel": "Ausgang sichtung liefert die Planung nicht (Review-Fund 4)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start",
+      0,
+      "wenn",
+      "ausgang"
+     ],
+     "wert": "sichtung"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.start[0].wenn.ausgang: Ausgang „sichtung“ liefert einzel-tso-runden@1 nicht"
+  },
+  {
+   "regel": "ausRegeln ohne einzel-tso-schnitt@1 (Review-Fund 2)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "bausteine",
+      "erfordert"
+     ],
+     "anhaengen": "entscheidung@1"
+    },
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      1,
+      "auswahl",
+      "baustein"
+     ],
+     "wert": "entscheidung@1"
+    },
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "phasen",
+      1,
+      "weiter"
+     ],
+     "wert": [
+      {
+       "sonst": true,
+       "ziele": [
+        {
+         "ziel": "entscheidung",
+         "durch": "turnierleiter",
+         "optionen": [
+          "zwischenrunde",
+          "endrunde"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[1].hoechstens: „ausRegeln“ nur mit Auswahl einzel-tso-schnitt@1"
+  },
+  {
+   "regel": "ausRegeln: Einstieg ohne Schnitt, Regel erlaubt nicht immer eine Zwischenrunde (Review-Fund 2)",
+   "basis": "einzel-dtv.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "regeln",
+      "runden",
+      "zwischenrundenHoechstens",
+      0,
+      "hoechstens"
+     ],
+     "wert": 0
+    },
+    {
+     "pfad": [
+      "ablaeufe",
+      "einzel",
+      "start",
+      0,
+      "ziele",
+      0,
+      "ziel"
+     ],
+     "wert": "zwischenrunde"
+    }
+   ],
+   "erwartet": "Feld ablaeufe.einzel.phasen[1].hoechstens: „ausRegeln“: von dem Einstieg führt ein Übergang ohne einzel-tso-schnitt@1 hinein"
+  }
+ ]
+}

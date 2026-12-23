@@ -1,0 +1,136 @@
+# Bauen und Paketieren
+
+Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
+
+## Überblick
+
+| System | Bauen/Tests | Paket | Geprüft |
+|---|---|---|---|
+| macOS (arm64) | Preset `mac` | `paket/mac/paket.sh` → `.app` + DMG | ja |
+| Linux (Debian 13, aarch64, Container) | Preset `linux`, `paket/linux/pruefen.sh` | `paket/linux/paket.sh` → `.tar.gz` | ja, offscreen |
+| Windows (MSVC / MinGW) | Presets `windows`, `windows-mingw` | `paket/windows/bauen.ps1` → ZIP | **nein** |
+| CI (GitHub Actions) | `.github/workflows/build.yml` | – | **nein** (nie ausgeführt) |
+
+## Gemeinsame Voraussetzungen
+
+- CMake ≥ 3.21, Ninja (Windows/MSVC: Visual Studio 2022), C++20-Compiler.
+- Qt ≥ 6.8 mit: Core, Gui, Widgets, PrintSupport, Network, Test, **HttpServer**, **WebSockets**.
+  - HttpServer und WebSockets sind im Qt-Installer „Zusatzmodule“ (Additional Libraries).
+  - Die 6.8 ergibt sich aus `find_package(Qt6 6.8 …)` in der obersten `CMakeLists.txt`.
+- Build-Ordner: `build/<preset>` (liegt in `.gitignore`).
+- Versionsnummer: Zeitpunkt des Konfigurierens (Ortszeit), Schema `JJ.MMTT.HHMM`, z. B. `26.1220.1835`. Die Paketskripte konfigurieren vor jedem Bau neu; nach einem reinen `cmake --build` bleibt die Nummer des letzten Konfigurierens.
+- Hochladen (SFTP/FTPES, seit 2026-12-21): libcurl ≥ 7.84 mit libssh2 und TLS. Option `-DTANZTURNIER_UPLOAD=AUTO|ON|OFF` (Vorgabe `AUTO`: mit Hochladen, wenn ein passendes libcurl gefunden wird, sonst Warnung und ohne). `ON` bricht mit Anleitung ab, wenn libcurl fehlt oder kein SFTP/FTPS kann; `OFF` baut ohne. Beim Konfigurieren steht die Zeile `Hochladen: libcurl … mit SFTP und FTPS`. Die Paketskripte setzen `ON`. Den Abgleich prüft `tst_upload`; einen echten SFTP-Test gegen einen lokalen sshd beschreibt `docs/html-export.md` „Hochladen“.
+- Warnungen: GCC/Clang `-Wall -Wextra -Wpedantic`; MSVC `/W4 /utf-8 /permissive- /Zc:__cplusplus` (+ `NOMINMAX`, `_USE_MATH_DEFINES`, `WIN32_LEAN_AND_MEAN`). Keine Warnung wird zum Fehler.
+
+## macOS
+
+```
+brew install qt cmake ninja curl libssh2
+cmake --preset mac
+cmake --build --preset mac
+ctest --preset mac
+```
+
+Paket (eigenständige App, ohne Entwickler-Signierung):
+
+```
+paket/mac/paket.sh            # Ergebnis in build/plattform-mac-paket/
+```
+
+- Baut Release, ruft `macdeployqt`, entfernt nicht benötigte Plugins/Frameworks, signiert ad-hoc, prüft per `otool -L`, dass nichts mehr auf `/opt/homebrew` oder `/Users` zeigt, erzeugt die DMG.
+- Hochladen: Das curl von macOS kann kein SFTP. CMake nimmt deshalb das Homebrew-curl (`brew --prefix curl`, keg-only; anderer Ort über `CURL_PREFIX=… paket/mac/paket.sh` bzw. `-DCURL_ROOT=…`). `macdeployqt` holt `libcurl`, `libssh2`, OpenSSL 3, nghttp2/ngtcp2 ins Bundle; das Skript bricht ab, wenn `libcurl`/`libssh2` dort fehlen. FTPES prüft Zertifikate gegen den Schlüsselbund des Systems.
+- `PAKET_KOPIE=0` lässt das Kopieren der DMG nach `build/` weg (für Probeläufe in einem eigenen Bauordner).
+- `macdeployqt` meldet bei Homebrew-Qt „Cannot resolve rpath QtPdf/QtSvg/QtVirtualKeyboard…“. Das ist erwartet; das Skript entfernt die zugehörigen Plugins.
+- Größe: App 73 MB, DMG 32 MB.
+- Nicht signiert/notarisiert: Auf einem anderen Mac blockt Gatekeeper die App („nicht verifizierter Entwickler“); Rechtsklick → Öffnen. Für Weitergabe braucht es ein Entwicklerkonto (nicht Teil dieses Auftrags).
+- Geprüft: `tanzturnier --selbsttest` aus der gepackten App bestanden, `codesign --verify --deep --strict` ok. 2026-12-21 mit Hochladen: App 85 MB (vorher 73), DMG 39 MB; `libcurl` lädt aus dem Bundle mit libssh2 1.11 und OpenSSL 3, Protokolle `sftp` und `ftps` vorhanden (Prüfprogramm im Bundle). Korrektur 2026-12-21: Das Programm trug einen Suchpfad (LC_RPATH) auf `/opt/homebrew/opt/qt/lib`, und die Aufräumschleife übersah die nicht ausführbar markierten Framework-Binärdateien, entfernte deshalb `QtDBus.framework` (von QtGui gebraucht). Auf dem Bau-Mac lud die App QtDBus und QtCore still aus Homebrew; auf einem Mac ohne Homebrew-Qt wäre sie vermutlich nicht gestartet. Jetzt: Suchpfade auf Homebrew werden entfernt, alle Mach-O-Dateien geprüft (auch LC_RPATH), QtDBus bleibt im Bündel. Danach `--selbsttest` aus der gepackten App bestanden (mit Fenstern, Cocoa), `DYLD_PRINT_LIBRARIES` ohne eine Bibliothek aus `/opt/homebrew`, `codesign --verify --deep --strict` ok. Für den Selbsttest ohne Fenster fehlt im Paket das offscreen-Plugin.
+
+## Linux
+
+Direkt (Distribution mit Qt ≥ 6.8, z. B. Debian 13, Fedora 41+, Ubuntu 25.04):
+
+```
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-httpserver-dev qt6-websockets-dev libgl-dev libcups2-dev \
+                 libcurl4-openssl-dev libssh2-1-dev libsecret-1-dev
+cmake --preset linux
+cmake --build --preset linux
+QT_QPA_PLATFORM=offscreen ctest --preset linux
+QT_QPA_PLATFORM=offscreen build/linux/src/app/tanzturnier --selbsttest
+```
+
+- Hochladen: Debian 13 baut `libcurl4-openssl-dev` mit libssh2 (nach Paketangaben; nicht im Container geprüft). Andere Distributionen (z. B. Ubuntu) bauen libcurl teils mit libssh: CMake findet dann SFTP und baut, das Programm meldet aber zur Laufzeit „ohne SFTP über libssh2“ und lädt nicht hoch (Hostschlüssel-Pinning per SHA-256 gibt es nur mit libssh2). Ohne libsecret merkt sich das Programm Kennwörter nur für die Sitzung.
+- Ubuntu 24.04 liefert nur Qt 6.4 → zu alt; Qt über den Qt-Installer oder `aqtinstall` holen und `CMAKE_PREFIX_PATH` setzen.
+- Pro Compiler-Job werden ca. 1,5 GB RAM gebraucht; bei wenig Speicher `cmake --build … -j2`.
+
+Im Container (für Rechner ohne Linux, benötigt Docker):
+
+```
+paket/linux/pruefen.sh alles          # bauen, ctest, Selbsttest, Paket
+paket/linux/pruefen.sh test           # nur bauen + ctest
+```
+
+- Image `paket/linux/Dockerfile` (Debian 13, Qt 6.8.2), Quellbaum nur lesend eingehängt, Build im Docker-Volume `tanzturnier-linux-build`.
+- Läuft als normaler Benutzer. Als root scheitert der Selbsttest „Speichern in schreibgeschützten Ordner“, weil root dort schreiben darf; das ist kein Programmfehler.
+- Auf Apple Silicon ist das Image `aarch64`; ein x86-64-Paket entsteht so nicht (dafür `--platform linux/amd64`, läuft emuliert langsam; nicht geprüft).
+
+Paket:
+
+```
+paket/linux/paket.sh [Quelle] [Bauordner] [Zielordner]     # oder über pruefen.sh paket
+```
+
+- Ergebnis: `tanzturnier-<Version>-linux-<Arch>.tar.gz`, 26,6 MB.
+- Inhalt: `tanzturnier` (Startskript), `bin/`, `lib/` (Qt 6, ICU u. a.), `plugins/`, `qt.conf`. Entpacken, `./tanzturnier` starten.
+- Hochladen (2026-12-21, **nicht geprüft**, Docker lief nicht): libcurl, libssh2 und libsecret kommen wie OpenSSL **vom System**, nicht aus dem Paket (libcurl zieht viele eigene Bibliotheken nach; ein Teil davon im Paket wäre brüchiger als keine). Das Programm ist fest gegen `libcurl.so.4` gebunden: ohne libcurl startet es nicht. Laufzeitpakete Debian 13 zusätzlich: `apt install libcurl4t64 libsecret-1-0` (libcurl4t64 bringt libssh2 mit; auf Desktops meist schon da). Kann das libcurl des Systems kein SFTP über libssh2, meldet der Reiter „Hochladen“ das. Zertifikate für FTPES: Pfad von libcurl, sonst die üblichen Orte (`/etc/ssl/certs/ca-certificates.crt`, `/etc/pki/tls/certs/ca-bundle.crt` …).
+- Kein AppImage: linuxdeploy müsste als fremdes Programm aus dem Netz geladen werden.
+- Das Paket bringt Qt mit, nicht aber System­bibliotheken (Fenstersystem, Schrift, GL, libproxy, OpenSSL …). Auf einem normalen Desktop sind sie da; sonst genügen die Laufzeitpakete von Qt, z. B. Debian: `apt install libqt6gui6 libqt6widgets6 libqt6printsupport6 libqt6network6 libxkbcommon-x11-0 libxcb-cursor0`.
+- Geprüft: in einem frischen `debian:trixie-slim` (nur diese Laufzeitpakete, ohne Qt-Entwicklung) entpackt; `ldd` ohne „not found“, Qt-Bibliotheken kommen aus dem Paket, `--selbsttest` offscreen bestanden.
+- Nicht geprüft: Start mit echtem X11/Wayland-Fenster, Druck über CUPS, andere Distributionen. Die Bibliotheken stammen aus Debian 13; auf Systemen mit älterer glibc läuft das Paket nicht.
+
+## Windows (nicht geprüft)
+
+Voraussetzungen:
+
+- Visual Studio 2022 mit Workload „Desktopentwicklung mit C++“ (oder MinGW aus dem Qt-Installer).
+- Qt ≥ 6.8, Kit `msvc2022_64` (bzw. `mingw_64`), Zusatzmodule „Qt HTTP Server“ und „Qt WebSockets“.
+- CMake und Ninja (`winget install Kitware.CMake Ninja-build.Ninja`).
+
+Befehle:
+
+```
+$env:QT_ROOT = "C:\Qt\6.8.3\msvc2022_64"
+$env:PATH = "$env:QT_ROOT\bin;$env:PATH"      # für ctest: Qt-DLLs
+cmake --preset windows
+cmake --build --preset windows
+ctest --preset windows
+```
+
+- Preset `windows`: Visual Studio 17 2022, x64, Konfiguration Release; Preset `windows-mingw`: Ninja mit g++ (MinGW-bin im `PATH`).
+- Paket: `paket/windows/bauen.ps1 -QtRoot C:\Qt\6.8.3\msvc2022_64` (konfigurieren, bauen, ctest, Selbsttest, `windeployqt`, ZIP).
+- Qt-Übersetzung: `qtbase_de.qm` wird beim Bauen als Ressource eingebettet (`src/app/CMakeLists.txt`), damit Standardknöpfe deutsch sind, auch wenn `windeployqt --no-translations` läuft.
+- Installer: wird bei jedem Windows-Bau erzeugt (`bauen.ps1` neben dem ZIP, `erstbau.ps1` als `build\tanzturnier-<version>-windows-<arch>-Installer.exe`). Dafür muss NSIS installiert sein (`winget install --exact --id NSIS.NSIS`, auch über `abhaengigkeiten.ps1`); fehlt es, bauen beide Skripte nicht.
+- Hochladen (**nicht geprüft**): libcurl mit SSH und TLS über vcpkg, `abhaengigkeiten.ps1` erledigt das (Schritt 4, `vcpkg install curl[ssh,ssl]:<triplet>`, `%VCPKG_ROOT%` oder `C:\vcpkg`). `bauen.ps1`/`erstbau.ps1` finden `<vcpkg>\installed\<triplet>` von selbst (sonst `-CurlRoot`), setzen `TANZTURNIER_UPLOAD=ON` und legen `libcurl*.dll`, `libssh2*.dll`, `libcrypto*`, `libssl*`, `zlib*`, `nghttp2*` neben die `.exe`; der Installer packt den ganzen Ordner. `bauen.ps1` bricht ab, wenn libcurl fehlt; `erstbau.ps1` warnt und baut ohne Hochladen. FTPES prüft gegen den Zertifikatspeicher von Windows (`CURLSSLOPT_NATIVE_CA`). Kennwörter in der Anmeldeinformationsverwaltung („Tanzturnier Hochladen/…“).
+- Lange Pfade: bei tief verschachteltem Projektordner `git config core.longpaths true` und Projekt nahe an `C:\` ablegen.
+- Die Anwendung ist ein GUI-Programm (`WIN32`): `--selbsttest` schreibt auf Windows nichts in die Konsole, nur der Exitcode zählt.
+
+### x64 auf Windows für ARM (Parallels auf Apple Silicon)
+
+`erstbau.ps1` und `abhaengigkeiten.ps1` wählen auf Windows für ARM von selbst ARM64. Mit `-Architektur x64` wird in derselben VM das x64-Programm gebaut (Cross-Compile mit MSVC); Tests und Selbsttest laufen über die x64-Emulation von Windows 11.
+
+- Zusätzlich nötig: VS-Komponente „MSVC x64/x86-Buildtools“, Qt-Kit „MSVC 2022 64-bit“, OpenSSL Toolkit `Win_x64`. Prüfen und nachinstallieren: `abhaengigkeiten.ps1 -Architektur x64`.
+- Bauordner getrennt je Architektur: `%LOCALAPPDATA%\tanzturnier-bau` (ARM64), `...\tanzturnier-bau-x64` (x64).
+- Ergebnis: `build\windows-programm-x64\` neben `build\windows-programm-ARM64\`.
+- Grenze: Die Emulation ersetzt keinen Test auf echter x64-Hardware (Leistung, Grafiktreiber, Drucker).
+
+## Stolpersteine für MSVC (durch Durchsicht, nicht durch Bauen)
+
+Siehe Bericht in der Sitzung; Kurzfassung:
+
+- `src/druck/tst_druck.cpp` (Z. 284, 595): `std::find` ohne `#include <algorithm>`.
+- Unter MSVC `/W4` ist mit Warnungen C4267/C4456 zu rechnen an den Stellen, die clang mit `-Wshorten-64-to-32`/`-Wshadow` meldet: `src/druck/zeichnen.cpp` (Z. 207, 395), `src/app/demo.cpp` (Z. 972, 1081, 1083), `src/druck/tst_druck.cpp` (Z. 660). Nur Warnungen.
+- `src/app/ordner.cpp` (Z. 139, 147): `QFile::moveToTrash` – auf Linux ohne Papierkorb-Dienst kann es `false` liefern; die Fehlerbehandlung ist vorhanden.
+- Keine `M_PI`, POSIX-Header, `/opt/homebrew`-Pfade oder festen Schriftnamen im Quelltext gefunden.
+
+## CI
+
+`.github/workflows/build.yml`: Matrix macOS 14, Ubuntu 24.04, Windows 2022; Qt 6.8.3 über `jurplel/install-qt-action`; bauen, ctest, Selbsttest offscreen (Linux, macOS). **Nie ausgeführt.**

@@ -1,0 +1,99 @@
+# UNGETESTET: Diese Datei wurde auf macOS geschrieben und noch nie von GitHub
+# Actions ausgeführt. Beim ersten Lauf ist mit Anpassungen zu rechnen
+# (Qt-Modulnamen, Versionsnummern der Actions, Pfade).
+name: build
+
+on:
+  push:
+  pull_request:
+
+env:
+  QT_VERSION: "6.8.3"
+
+jobs:
+  bauen:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-14
+            qt_arch: ""
+          - name: Linux
+            os: ubuntu-24.04
+            qt_arch: ""
+          - name: Windows (MSVC)
+            os: windows-2022
+            qt_arch: win64_msvc2022_64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Qt installieren
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: ${{ matrix.qt_arch }}
+          # qthttpserver und qtwebsockets sind Zusatzmodule im Qt-Installer.
+          modules: qthttpserver qtwebsockets
+          cache: true
+
+      - name: Linux: Systembibliotheken für Qt/xcb
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgl-dev libxkbcommon-dev libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xkb1 libcups2-dev libfontconfig1 libdbus-1-3
+
+      - name: macOS: Ninja
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Windows: Ninja
+        if: runner.os == 'Windows'
+        run: choco install ninja -y --no-progress
+
+      - name: Konfigurieren (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+
+      - name: Konfigurieren (Windows)
+        if: runner.os == 'Windows'
+        env:
+          QT_ROOT: ${{ env.QT_ROOT_DIR }}
+        run: cmake --preset windows
+
+      - name: Bauen (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: cmake --build build/ci
+
+      - name: Bauen (Windows)
+        if: runner.os == 'Windows'
+        run: cmake --build --preset windows --config Release
+
+      - name: Tests (Linux/macOS)
+        if: runner.os != 'Windows'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build/ci --output-on-failure
+
+      - name: Tests (Windows)
+        if: runner.os == 'Windows'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build/windows -C Release --output-on-failure
+
+      - name: Selbsttest der Oberfläche (Linux, offscreen)
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: build/ci/src/app/tanzturnier --selbsttest
+
+      - name: Selbsttest der Oberfläche (macOS)
+        if: runner.os == 'macOS'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: build/ci/src/app/tanzturnier.app/Contents/MacOS/tanzturnier --selbsttest

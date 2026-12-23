@@ -1,0 +1,221 @@
+// Rundenablauf eines Einzel-Turniers nach DTV-TSO Teil F Teil I, Abschnitt 6.5:
+// vorgeschlagene Rundenfolge aus der Paarzahl und Bestimmung der Teilnehmer der
+// nächsten Runde aus dem Ergebnis einer Vor- oder Zwischenrunde.
+// Reine Funktionen, keine Oberfläche. Entscheidungen, die die TSO der
+// Turnierleitung überlässt oder nicht regelt, werden gekennzeichnet, nicht erfunden.
+#pragma once
+
+#include "kern/regelwerk.h"
+
+#include "kern/modell.h"
+#include "kern/vorrunde.h"
+
+#include <string>
+#include <vector>
+
+namespace tz {
+
+// Eine Runde im Vorschlag. `generalLook` kennzeichnet die Sichtungsrunde ohne
+// Kreuze bei 2 bis 6 Paaren (TSO F I 6.5.4.6); sie wird als Vorrunde geführt,
+// weil `Rundenart` keinen eigenen Wert dafür hat.
+struct GeplanteRunde {
+    Rundenart art = Rundenart::Endrunde;
+    int paare = 0;  // Zielgröße (erste Runde: alle gemeldeten Paare)
+    int kreuze = 0; // Kreuze je Wertungsrichter und Tanz; 0 bei Endrunde und General Look
+    bool generalLook = false;
+};
+
+// `regeln`: Regelwerk des Turniers (regelnDesTurniers, kern/regelfassung.h).
+// Tabelle, Fortsetzungsverfahren und Sternchenregeln stehen in der Regeldatei.
+
+// Vorgeschlagene Rundenfolge für `paare` Paare in der ersten Runde.
+// Leer bei weniger als 2 Paaren (6.5.1.1) und bei mehr als 192 Paaren
+// (die Kreuzvorgabetabelle 6.5.4.6 endet dort) oder ohne Rundentabelle im Regelwerk.
+std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook,
+                                                 const Regelwerk &regeln);
+bool istWdsfOpenPaarturnier(const Turnier &t);
+std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende);
+std::vector<int> wdsfGesetzteInFolgerunde(const Turnier &t, int ri, const Regelwerk &regeln);
+std::vector<GeplanteRunde> wdsfOpenRundenfolge(int paare, int gesetzte, const Regelwerk &regeln);
+std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln);
+
+// Kreuze je Wertungsrichter und Tanz in der ersten Runde laut Tabelle 6.5.4.6;
+// 0, wenn keine Kreuzrunde vorgesehen ist (bis 6 Paare) oder die Tabelle nichts sagt.
+int kreuzvorgabeErsteRunde(int paare, const Regelwerk &regeln);
+
+// 6.5.4.7: Die Kreuzvorgabe sinkt um die Zahl der Paare, die für die nächste
+// Runde per Sternchen gesetzt sind (nie unter 0).
+int kreuzvorgabeOhneGesetzte(int kreuzvorgabe, int gesetzteFuerNaechsteRunde);
+
+// Sternchen (Setzen in eine spätere Runde) nach den Sternchenregeln des
+// Regelwerks (TSO 2027: DM und RLT erst ab 18 Paaren, F I 4.2.4.1, 4.4.4.1).
+// Leer = kein Hinweis.
+std::string pruefeSternchen(const std::string &turnierform, int paareImTurnier, int gesetzte,
+                            const Regelwerk &regeln);
+
+// --- Sternchenpaare im Turnier (TSO 2027 F I 4.2.4, 4.4.4, 6.5.4.7) ---------
+// Ein Paar mit Meldung::gesetztFuerRunde = n (n ≥ 2) tanzt die Runden 1 … n−1
+// nicht und steigt in Runde n ein (ein Stern: n = 2, erste Zwischenrunde;
+// zwei Sterne: n = 3, zweite Zwischenrunde). Das gilt nur, wenn die
+// Sternchenregeln des Regelwerks greifen (sternchenWirksam); sonst tanzen
+// gesetzte Paare wie alle anderen ab der ersten Runde. WDSF Open hat einen
+// eigenen Weg (wdsfGesetzte…).
+
+// „Paare im Turnier“ für Tabelle 6.5.4.6 und die Sternchenschwelle: ohne
+// Runden die startenden Paare (bei `nurAnwesende` nur anwesende, gesetzte
+// Paare auch ohne Check-in, Annahme STERN-1 in kern/annahmen.h); mit Runden
+// die Paare der ersten Runde plus die gesetzten, die nicht in ihr stehen.
+// `vorErsterRunde`: vorhandene Runden nicht beachten (erste Runde neu anlegen).
+int sternchenPaareImTurnier(const Turnier &t, bool nurAnwesende, bool vorErsterRunde = false);
+
+// Greifen die Sternchenregeln? Regelwerk sieht sie vor, Turnierform in
+// regeln.sternchen.formen, mindestens regeln.sternchen.mindestpaare Paare im
+// Turnier, mindestens ein gesetztes Paar, kein WDSF-Open-Turnier.
+bool sternchenWirksam(const Turnier &t, const Regelwerk &regeln, bool nurAnwesende = true,
+                      bool vorErsterRunde = false);
+
+// Startende Paare (aufsteigend), die für Runde `runde` (1-basiert) gesetzt
+// sind; leer, wenn die Regeln nicht greifen. Ohne Check-in-Filter: das ist
+// die geplante Zahl für den Abzug nach 6.5.4.7.
+std::vector<int> sternchenpaareFuerRunde(const Turnier &t, int runde, const Regelwerk &regeln,
+                                         bool nurAnwesende = true, bool vorErsterRunde = false);
+
+// Alle startenden gesetzten Paare (gesetztFuerRunde ≥ 2), leer, wenn die
+// Regeln nicht greifen: sie fehlen in der ersten Runde.
+std::vector<int> sternchenpaare(const Turnier &t, const Regelwerk &regeln, bool nurAnwesende = true,
+                                bool vorErsterRunde = false);
+
+// Gesetzte Paare, die in die Runde nach `rundenIndex` eingefügt werden. Wird
+// mit Check-in gearbeitet (kein Paar der ersten Runde ist „offen“), nur die
+// anwesenden – wie bei WDSF-Freilosen.
+std::vector<int> sternchenInFolgerunde(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
+
+// Gesetzte Paare, die noch in keiner Runde stehen, aber noch einsteigen
+// (anwesend bzw. Turnier ohne Check-in). Solange es welche gibt, darf keine
+// Endrunde angelegt werden – sie fielen sonst aus dem Ergebnis.
+// `bisRunde`: nur die Runden 0 … bisRunde ansehen (−1 = alle).
+std::vector<int> offeneSternchenpaare(const Turnier &t, const Regelwerk &regeln, int bisRunde = -1);
+
+// Leer, wenn die erste Runde mit den Sternchen so angelegt werden kann; sonst
+// der Grund: ein Paar ist für eine Runde gesetzt, die nach der Rundenfolge
+// keine Zwischenrunde ist, oder die Kreuzvorgabe sinkt durch den Abzug auf
+// die Endrundengröße oder darunter (Annahme STERN-5).
+std::string sternchenSperreErsteRunde(const Turnier &t, const Regelwerk &regeln, bool nurAnwesende);
+
+// Hinweise zu Sternchen im Schritt Prüfung (Schwelle, zwei Sterne, Tabelle
+// 4.2.4.5, Kreuzvorgabe nach Abzug). Leer = nichts zu melden.
+std::vector<std::string> sternchenHinweise(const Turnier &t, const Regelwerk &regeln);
+
+// Lage der ausgewerteten Runde, soweit die Sonderfälle der TSO sie brauchen.
+struct Rundenlage {
+    int paareDerVorrunde = 0;          // Paare in der ersten Runde des Turniers
+    int getanzteZwischenrunden = 0;    // inklusive der gerade ausgewerteten, falls sie eine ist
+    // 6.5.6.1: Zahl der Plätze, die zur Meisterschaft berechtigen (0 = keine
+    // Meisterschaftsqualifikation). Steht eine Platzgleichheit über diesen
+    // Platz hinweg, ist eine Stichrunde Pflicht. Welche Paare sie tanzen, sagt
+    // der Text nicht; hier: die über den Platz hinweg gleichstehenden (Annahme).
+    int meisterschaftsplaetze = 0;
+};
+
+enum class Entscheidung {
+    Zwischenrunde,
+    Endrunde,
+    Turnierleitung, // die TSO regelt den Fall nicht ausdrücklich
+};
+
+struct NaechsteRunde {
+    Entscheidung entscheidung = Entscheidung::Turnierleitung;
+    std::vector<int> starter;        // Starter-Indizes (wie in Vorrundenergebnis), meiste Kreuze zuerst
+    bool platzgleichheitAmTeiler = false; // mehr Paare als der Teiler kommen weiter (6.5.4.3)
+    std::vector<int> moeglicheSchnitte;   // zur Entscheidung durch die Turnierleitung
+    bool stichrundePflicht = false;  // 6.5.6.1, unabhängig vom Teiler
+    std::vector<int> stichrundeStarter; // gleichstehende Paare über den letzten berechtigenden Platz
+};
+
+// Wer kommt weiter? `teiler` ist die geplante Zielgröße der nächsten Runde aus
+// der Rundenfolge (nicht aus der tatsächlichen Paarzahl neu bestimmt, 6.5.4.3).
+// Ein Teiler bis endrundePaare bedeutet: die nächste Runde soll die Endrunde sein.
+// Endrundengröße und Gleichstandsregeln (6.5.4.4) aus `regeln.regeln.runden`.
+NaechsteRunde bestimmeNaechsteRunde(const Vorrundenergebnis &ergebnis, int teiler,
+                                    const Rundenlage &lage, const Regelwerk &regeln);
+
+// --- Auswertung einer Kreuzrunde im Turnier ---------------------------------
+
+// Auswertung einer Vor-/Zwischenrunde mit den Funktionen oben.
+struct Kreuzauswertung {
+    Vorrundenergebnis ergebnis;
+    NaechsteRunde naechste;
+    Rundenlage lage;
+    int teiler = 0; // = Runde::zuQualifizieren (Kreuze je WR und Tanz = Zielgröße)
+};
+Kreuzauswertung werteKreuzrunde(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
+
+// Index der letzten Vor-/Zwischenrunde, -1 wenn es keine gibt.
+int letzteKreuzrunde(const Turnier &t);
+
+// Startnummern (aufsteigend), die nach der Auswertung der Kreuzrunde
+// weiterkommen (Vorschlag aus NaechsteRunde::starter); leer, wenn nichts zu
+// entscheiden ist.
+std::vector<int> qualifizierte(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
+
+// Ausgeschiedenes Paar einer Kreuzrunde mit Platzbereich. Maßgeblich ist die
+// tatsächlich angelegte nächste Runde (die Turnierleitung legt den Schnitt
+// fest): ausgeschieden ist, wer in Runde i, aber in keiner späteren Runde steht
+// (Hoffnungsrunde, gesetzte Paare).
+// Die Plätze schließen an die Paare der späteren Runden an; Paare mit
+// gleich vielen Kreuzen teilen sich einen Platzbereich.
+struct AusgeschiedenesPaar {
+    int startnummer = 0;
+    int kreuze = 0;
+    int platzVon = 0;
+    int platzBis = 0;
+    // Für die Runde liegen keine Kreuze vor (z. B. Import ohne Kreuze): dann
+    // ist nur der durch die Rundenzugehörigkeit gesicherte Bereich bekannt,
+    // alle Ausgeschiedenen der Runde teilen ihn; `kreuze` ist -1.
+    bool ohneKreuze = false;
+};
+// Liegen für die Kreuzrunde Kreuze vor (mindestens eine Wertung ≠ 0 bzw.
+// eine erfasste Kreuzsumme > 0)?
+bool kreuzeLiegenVor(const Runde &r);
+
+// Kreuzwertungen der Runde mit angewandten Ausfällen (F I 6.7.4: ab dem
+// betroffenen Tanz kein Kreuz). Gespeicherte Wertungen bleiben unberührt.
+std::vector<std::vector<std::vector<int>>> effektiveKreuze(const Runde &r);
+
+// Kreuzsumme je Starter (Reihenfolge wie `startnummern`): bei Einzelkreuzen
+// aus effektiveKreuze, bei Eingabeart::Kreuzsumme die eingegebene Summe
+// (offen = 0; ein Ausfall ab dem ersten Tanz setzt 0, sonst gilt die Summe
+// wie eingegeben – Annahme).
+std::vector<int> kreuzsummenDerRunde(const Runde &r);
+
+// Leer, wenn die Runde keine Kreuzrunde ist oder keine nächste Runde hat.
+// Reihenfolge: bester Platz zuerst, bei gleichem Platz nach Startnummer.
+std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int rundenIndex);
+
+// Hoffnungsrunde (Redance, z. B. aus einem Import): eine Kreuzrunde nach
+// einer Kreuzrunde, die nur Paare der Runde davor tanzen und an der deren
+// Qualifizierte vorbeigehen (sie stehen erst in der Runde danach wieder).
+// Erkannt aus den Starterfeldern, kein eigener Rundenart-Wert.
+bool istHoffnungsrunde(const Turnier &t, int rundenIndex);
+
+// Startnummern aller Runden NACH `rundenIndex` (aufsteigend, ohne Doppel).
+// Wer aus Runde i hier steht, endet nicht in Runde i: er ist weitergekommen
+// oder bekommt seinen Platz in einer späteren (auch parallelen) Platzierungs-
+// phase (robust gegen Hoffnungsrunden, gesetzte Paare, Nachrücker). Für
+// „ausgeschieden in Runde i“ und den ersten Platz der Ausgeschiedenen.
+std::vector<int> nummernSpaetererRunden(const Turnier &t, int rundenIndex);
+
+// Starter der Runde, die weitergekommen sind (aufsteigend): sie stehen in einer
+// späteren Runde, die nicht aus den Übrigen dieser Runde gespeist wird
+// (Runde::feldAus, Schritt 3: Kleines Finale, Platzierungsrunde). Ohne
+// Feldherkunft gleich „Starter der Runde, die in einer späteren Runde stehen“.
+std::vector<int> weitergekommene(const Turnier &t, int rundenIndex);
+
+// Name nach der Lage im Turnier: erste Kreuzrunde „Vorrunde“, weitere
+// „n. Zwischenrunde“, Hoffnungsrunde „Hoffnungsrunde“, sonst „Endrunde“.
+std::string rundenName(const Turnier &t, int rundenIndex);
+
+// Vorgabe der Gruppenzahl für die Auslosung: eine Gruppe je angefangene 8 Paare.
+int standardGruppenzahl(int paare);
+
+} // namespace tz

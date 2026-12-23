@@ -1,0 +1,551 @@
+// Tests für Qualifikation bei Gleichstand (src/kern/qualifikation.*), Ausfälle,
+// Lift, Wertungsgericht (src/kern/sonderfaelle.*) und die Abschluss-Prüfliste
+// (src/kern/abschluss.*). Alle Fälle sind SELBST KONSTRUIERT; die Regeln
+// stammen aus DTV-TSO 2026 (F I 6.5, 6.7; C 12, 16, 19; D 2, 4, 7, 8, 11).
+
+#include "testregelwerk.h"
+#include "kern/abschluss.h"
+#include "kern/qualifikation.h"
+#include "kern/skating.h"
+#include "kern/fundstellen.h"
+#include "kern/sonderfaelle.h"
+
+#include <QtTest>
+
+#include <string>
+#include <vector>
+
+using namespace tz;
+
+namespace {
+
+const Schnittoption *option(const Schnittanalyse &a, int paare, Rundenziel z)
+{
+    for (const auto &o : a.optionen)
+        if (o.paare == paare && o.ziel == z)
+            return &o;
+    return nullptr;
+}
+
+Zulaessigkeit zul(const Schnittanalyse &a, int paare, Rundenziel z)
+{
+    const Schnittoption *o = option(a, paare, z);
+    return o ? o->zulaessigkeit : Zulaessigkeit::Unzulaessig;
+}
+
+bool enthaelt(const std::vector<std::string> &v, const std::string &teil)
+{
+    for (const auto &s : v)
+        if (s.find(teil) != std::string::npos)
+            return true;
+    return false;
+}
+
+int fehlerZahl(const std::vector<Pruefhinweis> &h)
+{
+    int n = 0;
+    for (const auto &x : h)
+        n += x.schwere == Pruefhinweis::Schwere::Fehler ? 1 : 0;
+    return n;
+}
+
+// Endrunde mit n Startern, jeder WR setzt Starter i auf Platz i+1.
+std::vector<TanzWertungen> geordneteEndrunde(int taenze, int n, int wr)
+{
+    std::vector<TanzWertungen> w(static_cast<std::size_t>(taenze));
+    for (auto &t : w)
+        for (int s = 0; s < n; ++s)
+            t.push_back(std::vector<int>(static_cast<std::size_t>(wr), s + 1));
+    return w;
+}
+
+} // namespace
+
+class TstSonderfaelle : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    // --- Qualifikation ------------------------------------------------------
+    void kreuzsummenErgebnis()
+    {
+        const auto e = ergebnisAusKreuzsummen({5, 9, 9, 2}, 2);
+        QCOMPARE(e.kreuze, (std::vector<int>{5, 9, 9, 2}));
+        QCOMPARE(e.moeglicheSchnitte, (std::vector<int>{2, 3, 4}));
+    }
+
+    void hoechstzahlZwischenrundenNachPaarzahl()
+    {
+        QCOMPARE(hoechstzahlZwischenrunden(48), 2);
+        QCOMPARE(hoechstzahlZwischenrunden(49), 3);
+        QCOMPARE(hoechstzahlZwischenrunden(96), 3);
+        QCOMPARE(hoechstzahlZwischenrunden(97), 4);
+    }
+
+    // 12 Paare, Gleichstand auf Platz 6/7: Endrunde mit 7 „kann", Zwischenrunde auch.
+    void vorrunde12GleichstandBis7()
+    {
+        const auto e = ergebnisAusKreuzsummen({18, 17, 16, 15, 14, 10, 10, 5, 4, 3, 2, 1}, 6);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 12;
+        const auto a = analysiereSchnitte(e, 6, r);
+        QCOMPARE(zul(a, 7, Rundenziel::Endrunde), Zulaessigkeit::Zulaessig);
+        QCOMPARE(zul(a, 7, Rundenziel::Zwischenrunde), Zulaessigkeit::Zulaessig);
+        QCOMPARE(zul(a, 5, Rundenziel::Endrunde), Zulaessigkeit::Unzulaessig); // < Hälfte
+        QVERIFY(a.vorschlag >= 0);
+        QCOMPARE(a.optionen[a.vorschlag].paare, 7);
+        QCOMPARE(a.optionen[a.vorschlag].ziel, Rundenziel::Endrunde);
+        QVERIFY(pruefeSchnittwahl(a, 7, Rundenziel::Endrunde).empty());
+        QVERIFY(pruefeSchnittwahl(a, 7, Rundenziel::Zwischenrunde).empty());
+        QVERIFY(enthaelt(pruefeSchnittwahl(a, 6, Rundenziel::Endrunde), "gleicher Kreuzzahl"));
+        QVERIFY(enthaelt(pruefeSchnittwahl(a, 8, Rundenziel::Zwischenrunde), "nur bis Platz 7"));
+    }
+
+    // 12 Paare, Gleichstand auf 6 bis 8: Zwischenrunde Pflicht (6.5.4.4).
+    void vorrunde12GleichstandBis8()
+    {
+        const auto e = ergebnisAusKreuzsummen({18, 17, 16, 15, 14, 10, 10, 10, 4, 3, 2, 1}, 6);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 12;
+        const auto a = analysiereSchnitte(e, 6, r);
+        QCOMPARE(zul(a, 8, Rundenziel::Zwischenrunde), Zulaessigkeit::Zulaessig);
+        QCOMPARE(zul(a, 9, Rundenziel::Zwischenrunde), Zulaessigkeit::Zulaessig);
+        QVERIFY(option(a, 8, Rundenziel::Endrunde) == nullptr);
+        QCOMPARE(zul(a, 5, Rundenziel::Endrunde), Zulaessigkeit::Unzulaessig);
+        QCOMPARE(a.optionen[a.vorschlag].paare, 8);
+        QVERIFY(pruefeSchnittwahl(a, 9, Rundenziel::Zwischenrunde).empty());
+        QVERIFY(!pruefeSchnittwahl(a, 5, Rundenziel::Endrunde).empty());
+    }
+
+    // Ohne Gleichstand: Endrunde mit 6 ist Pflicht, 7 und Zwischenrunde nicht.
+    void vorrunde12OhneGleichstand()
+    {
+        const auto e = ergebnisAusKreuzsummen({18, 17, 16, 15, 14, 13, 10, 9, 4, 3, 2, 1}, 6);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 12;
+        const auto a = analysiereSchnitte(e, 6, r);
+        QCOMPARE(zul(a, 6, Rundenziel::Endrunde), Zulaessigkeit::Pflicht);
+        QCOMPARE(zul(a, 7, Rundenziel::Endrunde), Zulaessigkeit::Unzulaessig);
+        QCOMPARE(zul(a, 8, Rundenziel::Zwischenrunde), Zulaessigkeit::Unzulaessig);
+        QCOMPARE(zul(a, 12, Rundenziel::Zwischenrunde), Zulaessigkeit::Unzulaessig); // alle 12
+        QVERIFY(!pruefeSchnittwahl(a, 12, Rundenziel::Zwischenrunde).empty());
+        QCOMPARE(a.optionen[a.vorschlag].paare, 6);
+        QVERIFY(!pruefeSchnittwahl(a, 7, Rundenziel::Endrunde).empty());
+    }
+
+    // Nach einer Zwischenrunde: Gleichstand bis 7 → Endrunde mit 7 Pflicht.
+    void nachZwischenrundeGleichstandBis7()
+    {
+        const auto e = ergebnisAusKreuzsummen({18, 17, 16, 15, 14, 10, 10, 5, 4, 3, 2, 1}, 6);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 24;
+        r.getanzteZwischenrunden = 1;
+        const auto a = analysiereSchnitte(e, 6, r);
+        QCOMPARE(zul(a, 7, Rundenziel::Endrunde), Zulaessigkeit::Pflicht);
+        QCOMPARE(zul(a, 7, Rundenziel::Zwischenrunde), Zulaessigkeit::Unzulaessig);
+        QVERIFY(!pruefeSchnittwahl(a, 7, Rundenziel::Zwischenrunde).empty());
+    }
+
+    // Nach der zweiten Zwischenrunde: Gleichstand 5 bis 8 → größtmögliche Endrunde (4).
+    void nachZweiterZwischenrundeGleichstandBis8()
+    {
+        const auto e = ergebnisAusKreuzsummen({18, 17, 16, 15, 10, 10, 10, 10, 4, 3, 2, 1}, 6);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 48;
+        r.getanzteZwischenrunden = 2;
+        const auto a = analysiereSchnitte(e, 6, r);
+        QCOMPARE(zul(a, 4, Rundenziel::Endrunde), Zulaessigkeit::Pflicht); // Hälfte ausgesetzt
+        QCOMPARE(zul(a, 8, Rundenziel::Zwischenrunde), Zulaessigkeit::Unzulaessig);
+        QCOMPARE(a.optionen[a.vorschlag].paare, 4);
+    }
+
+    // Nach der ersten Zwischenrunde, Gleichstand bis 8: nicht geregelt → Turnierleitung.
+    void nachErsterZwischenrundeGleichstandBis8()
+    {
+        const auto e = ergebnisAusKreuzsummen({18, 17, 16, 15, 14, 10, 10, 10, 4, 3, 2, 1}, 6);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 24;
+        r.getanzteZwischenrunden = 1;
+        const auto a = analysiereSchnitte(e, 6, r);
+        QCOMPARE(zul(a, 8, Rundenziel::Zwischenrunde), Zulaessigkeit::Turnierleitung);
+        QCOMPARE(zul(a, 5, Rundenziel::Endrunde), Zulaessigkeit::Unzulaessig); // Hälfte
+        QCOMPARE(a.vorschlag, -1);
+        const auto g = pruefeSchnittwahl(a, 8, Rundenziel::Zwischenrunde);
+        QCOMPARE(g.size(), std::size_t(1));
+        QVERIFY(g[0].rfind("Hinweis:", 0) == 0);
+    }
+
+    // Zwischenrunde mit Teiler 24, Gleichstand auf 24 bis 26 (6.5.4.3).
+    void gleichstandAmTeiler()
+    {
+        std::vector<int> s;
+        for (int i = 0; i < 23; ++i)
+            s.push_back(100 - i);
+        s.insert(s.end(), {50, 50, 50, 10, 9, 8, 7});
+        const auto e = ergebnisAusKreuzsummen(s, 24);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 30;
+        const auto a = analysiereSchnitte(e, 24, r);
+        QCOMPARE(zul(a, 26, Rundenziel::Zwischenrunde), Zulaessigkeit::Pflicht);
+        QCOMPARE(zul(a, 23, Rundenziel::Zwischenrunde), Zulaessigkeit::Unzulaessig);
+        QCOMPARE(zul(a, 27, Rundenziel::Zwischenrunde), Zulaessigkeit::Turnierleitung);
+        QCOMPARE(zul(a, 6, Rundenziel::Endrunde), Zulaessigkeit::Unzulaessig);
+        QCOMPARE(a.optionen[a.vorschlag].paare, 26);
+        QVERIFY(enthaelt(pruefeSchnittwahl(a, 23, Rundenziel::Zwischenrunde), "Teiler"));
+    }
+
+    // 6.5.4.1: mindestens die Hälfte; nach Gleichstand am Teiler ausgesetzt (6.5.4.3).
+    void haelfteRegel()
+    {
+        std::vector<int> s;
+        for (int i = 0; i < 26; ++i)
+            s.push_back(100 - i);
+        const auto e = ergebnisAusKreuzsummen(s, 12);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 48;
+        r.getanzteZwischenrunden = 1;
+        auto a = analysiereSchnitte(e, 12, r);
+        QCOMPARE(zul(a, 12, Rundenziel::Zwischenrunde), Zulaessigkeit::Unzulaessig);
+        QCOMPARE(zul(a, 13, Rundenziel::Zwischenrunde), Zulaessigkeit::Turnierleitung);
+        r.gleichstandAmTeilerVorher = true;
+        a = analysiereSchnitte(e, 12, r);
+        QCOMPARE(zul(a, 12, Rundenziel::Zwischenrunde), Zulaessigkeit::Pflicht);
+    }
+
+    // 6.5.1.1: höchstens zwei Zwischenrunden bei weniger als 49 Paaren.
+    void hoechstensZweiZwischenrunden()
+    {
+        std::vector<int> s;
+        for (int i = 0; i < 14; ++i)
+            s.push_back(100 - i);
+        const auto e = ergebnisAusKreuzsummen(s, 12);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 48;
+        r.getanzteZwischenrunden = 2;
+        const auto a = analysiereSchnitte(e, 12, r);
+        QCOMPARE(zul(a, 12, Rundenziel::Zwischenrunde), Zulaessigkeit::Unzulaessig);
+    }
+
+    void einladungsturnierFreieWahl()
+    {
+        const auto e = ergebnisAusKreuzsummen({9, 8, 7, 6, 5, 4, 3, 2, 1}, 6);
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 9;
+        r.auswahlDurchTurnierleiter = true;
+        const auto a = analysiereSchnitte(e, 6, r);
+        QCOMPARE(zul(a, 3, Rundenziel::Endrunde), Zulaessigkeit::Zulaessig);
+        QCOMPARE(zul(a, 7, Rundenziel::Endrunde), Zulaessigkeit::Zulaessig);
+        QCOMPARE(zul(a, 2, Rundenziel::Endrunde), Zulaessigkeit::Unzulaessig);
+    }
+
+    void kleinesFeldAlleInDieEndrunde()
+    {
+        const auto e = ergebnisAusKreuzsummen({0, 0, 0, 0, 0}, 5); // General Look
+        Schnittrahmen r;
+        r.regeln = &tso();
+        r.paareDerVorrunde = 5;
+        const auto a = analysiereSchnitte(e, 5, r);
+        QCOMPARE(zul(a, 5, Rundenziel::Endrunde), Zulaessigkeit::Pflicht);
+        QCOMPARE(a.optionen.size(), std::size_t(1));
+    }
+
+    // --- Paar fällt aus -----------------------------------------------------
+    void ausfallKreuzrunde()
+    {
+        Kreuzwertungen w(2, std::vector<std::vector<int>>(3, std::vector<int>(3, 1)));
+        trageAusfallInKreuzrundeEin(w, 1, 1);
+        QCOMPARE(w[0][1], (std::vector<int>{1, 1, 1}));
+        QCOMPARE(w[1][1], (std::vector<int>{0, 0, 0}));
+        QCOMPARE(w[1][0], (std::vector<int>{1, 1, 1}));
+        trageAusfallInKreuzrundeEin(w, 7, 0); // unbekannter Starter: nichts passiert
+        QCOMPARE(w[0][2], (std::vector<int>{1, 1, 1}));
+    }
+
+    void ausfallEndrundeEinPaar()
+    {
+        // Starter 0 gewinnt Tanz 1 und bricht in Tanz 2 ab; die anderen rücken auf.
+        auto w = geordneteEndrunde(2, 4, 3);
+        w[1] = {{1, 1, 1}, {1, 1, 1}, {2, 2, 2}, {3, 3, 3}};
+        trageAusfallInEndrundeEin(w, 0, 1);
+        QCOMPARE(w[0][0], (std::vector<int>{1, 1, 1}));
+        QCOMPARE(w[1][0], (std::vector<int>{4, 4, 4}));
+        QVERIFY(pruefeEndrunde(w).empty());
+        QVERIFY(pruefeEndrundeMitAusfaellen(w, {{0, 1}}).empty());
+        QVERIFY(!pruefeEndrundeMitAusfaellen(w, {{0, 0}}).empty()); // Tanz 1 hatte er getanzt
+    }
+
+    // Zwei Paare fallen im selben Tanz aus: beide schlechteste Wertung (6.7.5).
+    void ausfallEndrundeZweiPaare()
+    {
+        std::vector<TanzWertungen> w{{{1, 1, 1}, {2, 2, 2}, {3, 3, 3}, {4, 4, 4}}};
+        trageAusfallInEndrundeEin(w, 2, 0);
+        trageAusfallInEndrundeEin(w, 3, 0);
+        QVERIFY(!pruefeEndrunde(w).empty()); // die normale Prüfung lehnt das ab
+        QVERIFY(pruefeEndrundeMitAusfaellen(w, {{2, 0}, {3, 0}}).empty());
+        const auto p = werteTanz(w[0]);
+        QCOMPARE(p, (std::vector<double>{1, 2, 3.5, 3.5}));
+    }
+
+    void ausfallOhneSchlechtesteWertungErkannt()
+    {
+        std::vector<TanzWertungen> w{{{1, 1, 1}, {2, 2, 2}, {3, 3, 3}}};
+        const auto h = pruefeEndrundeMitAusfaellen(w, {{1, 0}});
+        QVERIFY(enthaelt(h, "schlechteste Wertung 3"));
+    }
+
+    void vermerkUndTurnierbericht()
+    {
+        const std::vector<std::string> taenze{"Langsamer Walzer", "Tango", "Wiener Walzer"};
+        Ausfall a{12, 1, 2, Ausfallart::Aufgabe, false, {}};
+        QCOMPARE(ergebnisvermerk(a, taenze), std::string("Aufgabe ab Tanz 3 (Wiener Walzer) in Runde 2"));
+        QVERIFY(gehoertInTurnierbericht(a));
+        Ausfall n{12, 0, 0, Ausfallart::NichtAngetreten, true, {}};
+        QCOMPARE(ergebnisvermerk(n, taenze), std::string("Nicht angetreten (entschuldigt) zu Runde 1"));
+        QVERIFY(!gehoertInTurnierbericht(n));
+        n.entschuldigt = false;
+        QVERIFY(gehoertInTurnierbericht(n)); // C 12.5
+        Ausfall d{12, 0, 0, Ausfallart::Disqualifikation, false, {}};
+        QVERIFY(enthaelt(pruefeAusfall(d, 5), "C 19.2"));
+        d.begruendung = "Lift (Mehrheit WR)";
+        QVERIFY(pruefeAusfall(d, 5).empty());
+        QVERIFY(!pruefeAusfall({12, 0, 5, Ausfallart::Aufgabe, false, {}}, 5).empty());
+    }
+
+    void lift()
+    {
+        QVERIFY(liftMehrheit({true, true, false}));
+        QVERIFY(!liftMehrheit({true, false, false}));
+        QVERIFY(!liftMehrheit({true, true, false, false}));
+        QVERIFY(!liftMehrheit({}));
+        std::vector<TanzWertungen> w{{{1, kLift, 1}, {2, 1, 2}, {3, 3, 3}}};
+        QCOMPARE(ersetzeLiftInEndrunde(w), 1);
+        QCOMPARE(w[0][0][1], 3);
+    }
+
+    // --- Wertungsgericht ----------------------------------------------------
+    void wertungsgerichtAnzahl()
+    {
+        Wertungsgerichtslage l;
+        l.sollAnzahl = 5;
+        l.wertungsrichter = {{"A", "V1", ""}, {"B", "V2", ""}, {"C", "V3", ""}};
+        auto h = pruefeWertungsgericht(l);
+        QCOMPARE(fehlerZahl(h), 0);
+        QCOMPARE(h.size(), std::size_t(1)); // Warnung: Genehmigung D 8.1.8
+        l.abweichungGenehmigt = true;
+        QVERIFY(pruefeWertungsgericht(l).empty());
+        l.wertungsrichter.push_back({"D", "V4", ""});
+        QCOMPARE(fehlerZahl(pruefeWertungsgericht(l)), 1); // gerade
+        l.wertungsrichter.resize(2);
+        QVERIFY(fehlerZahl(pruefeWertungsgericht(l)) >= 2); // < 3 und gerade
+    }
+
+    void wertungsgerichtVereine()
+    {
+        Wertungsgerichtslage l;
+        l.sollAnzahl = 5;
+        l.wertungsrichter = {{"A", "X", ""}, {"B", "X", ""}, {"C", "V3", ""}, {"D", "V4", ""}, {"E", "V5", ""}};
+        QVERIFY(pruefeWertungsgericht(l).empty());
+        l.vereineDerStarter = {"X"};
+        QCOMPARE(fehlerZahl(pruefeWertungsgericht(l)), 1);
+        l.vereineDerStarter.clear();
+        l.wertungsrichter[3].verein = "V3"; // zweites Doppel
+        QCOMPARE(fehlerZahl(pruefeWertungsgericht(l)), 1);
+        Wertungsgerichtslage drei;
+        drei.sollAnzahl = 3;
+        drei.wertungsrichter = {{"A", "X", ""}, {"B", "X", ""}, {"C", "V3", ""}};
+        QCOMPARE(fehlerZahl(pruefeWertungsgericht(drei)), 1); // erst ab fünf zulässig
+    }
+
+    void wertungsrichterTanztSelbst()
+    {
+        Wertungsgerichtslage l;
+        l.sollAnzahl = 3;
+        l.wertungsrichter = {{"A", "V1", "p1"}, {"B", "V2", "p2"}, {"C", "V3", "p3"}};
+        l.personenAktivAmTag = {"p2"};
+        QVERIFY(enthaelt({pruefeWertungsgericht(l)[0].text}, "D 11.10"));
+        l.wertungsrichter[2].kennung = "A";
+        QCOMPARE(fehlerZahl(pruefeWertungsgericht(l)), 2);
+    }
+
+    void wertungsrichterFaelltAus()
+    {
+        QCOMPARE(fehlerZahl(pruefeWertungsrichterAusfall(5, 1, 5)), 1); // 4: gerade
+        auto h = pruefeWertungsrichterAusfall(5, 2, 5);
+        QCOMPARE(fehlerZahl(h), 0);
+        QCOMPARE(h.size(), std::size_t(2)); // D 8.2 + Genehmigung
+        QCOMPARE(fehlerZahl(pruefeWertungsrichterAusfall(3, 1, 3)), 1);
+        QVERIFY(enthaelt({pruefeWertungsrichterAusfall(7, 2, 7)[0].text}, "D 8.2"));
+        // Unter der Sollzahl: Hinweis auf die Genehmigung D 8.1.8; Turnierbericht je Fassung.
+        QVERIFY(enthaelt({pruefeWertungsrichterAusfall(7, 2, 7)[1].text}, "D 8.1.8"));
+        QVERIFY(enthaelt({pruefeWertungsrichterAusfall(5, 1, 5, "2026")[0].text}, "C 16.2"));
+        QVERIFY(!enthaelt({pruefeWertungsrichterAusfall(5, 1, 5, "2026")[0].text}, "C 16.3.2"));
+    }
+
+    // F2 (TSO D 4.4, D 6.2, D 8.2): Ersatz vor Beginn durch den Turnierleiter,
+    // danach nur durch die Chairperson, ohne Chairperson gesperrt – in beiden Fassungen.
+    void ersatzwertungsrichter()
+    {
+        for (const std::string f : {"2026", "2027"}) {
+            const auto vor = pruefeWertungsrichterErsatz(false, false, f);
+            QCOMPARE(vor.regel, Ersatzregel::TurnierleiterDarf);
+            QVERIFY(enthaelt({vor.text}, "D 4.4"));
+            const auto mit = pruefeWertungsrichterErsatz(true, true, f);
+            QCOMPARE(mit.regel, Ersatzregel::NurDurchChairperson);
+            QVERIFY(enthaelt({mit.text}, "D 8.2") && enthaelt({mit.text}, "D 6.2"));
+            const auto ohne = pruefeWertungsrichterErsatz(true, false, f);
+            QCOMPARE(ohne.regel, Ersatzregel::Gesperrt);
+            QVERIFY(enthaelt({ohne.text}, "keine Chairperson"));
+        }
+    }
+
+    // F1 (TSO D 8.1, D 8.1.8): Genehmigung nur unterhalb der vorgesehenen Zahlen
+    // und nur, wo die Turnierform sie kennt.
+    void wertungsrichterzahlGenehmigung()
+    {
+        // OT: 5 vorgesehen, 3 nur mit Genehmigung.
+        auto p = pruefeWertungsrichterzahl(3, {5}, true, "Offenes Turnier");
+        QCOMPARE(p.status, WrZahl::GenehmigungNoetig);
+        QVERIFY(enthaelt({p.text}, "D 8.1.8") && enthaelt({p.text}, "Offenes Turnier"));
+        QCOMPARE(pruefeWertungsrichterzahl(5, {5}, true, "OT").status, WrZahl::InOrdnung);
+        QCOMPARE(pruefeWertungsrichterzahl(7, {5}, true, "OT").status, WrZahl::InOrdnung); // D 8.1.7: Hinweis woanders
+        // EL: 5 oder 3 ohne Genehmigung.
+        QCOMPARE(pruefeWertungsrichterzahl(3, {5, 3}, true, "EL").status, WrZahl::InOrdnung);
+        // LM: 7 oder 5; 3 braucht Genehmigung.
+        QCOMPARE(pruefeWertungsrichterzahl(5, {7, 5}, true, "LM").status, WrZahl::InOrdnung);
+        QCOMPARE(pruefeWertungsrichterzahl(3, {7, 5}, true, "LM").status, WrZahl::GenehmigungNoetig);
+        // DM: keine Genehmigung vorgesehen → keine Startsperre über D 8.1.8.
+        QCOMPARE(pruefeWertungsrichterzahl(7, {9}, false, "DM").status, WrZahl::InOrdnung);
+        // Gerade Zahl und nicht hinterlegte Regeldaten: keine Aussage hier.
+        QCOMPARE(pruefeWertungsrichterzahl(4, {5}, true, "OT").status, WrZahl::InOrdnung);
+        QCOMPARE(pruefeWertungsrichterzahl(3, {}, true, "OT").status, WrZahl::InOrdnung);
+        // Zulässige Zahl ohne Genehmigung: keine Warnung „weniger als vorgesehen“.
+        Wertungsgerichtslage l;
+        l.sollAnzahl = 5;
+        l.zulaessig = {5, 3};
+        l.wertungsrichter = {{"A", "V1", ""}, {"B", "V2", ""}, {"C", "V3", ""}};
+        QVERIFY(pruefeWertungsgericht(l).empty());
+        l.zulaessig = {5};
+        QCOMPARE(pruefeWertungsgericht(l).size(), std::size_t(1));
+    }
+
+    // Fundstellen je Regelwerksfassung (zentrale Zuordnung, Abgleich b2).
+    void fundstellenJeFassung()
+    {
+        QCOMPARE(fundstelle("2027", Fundstelle::ErgebnisAusgeschiedene), std::string("C 16.2.2"));
+        QCOMPARE(fundstelle("2026", Fundstelle::ErgebnisAusgeschiedene), std::string("C 16.1"));
+        QCOMPARE(fundstelle("2026", Fundstelle::Turnierbericht), std::string("C 16.2"));
+        QCOMPARE(fundstelle("2027", Fundstelle::Turnierbericht), std::string("C 16.3.2"));
+        QCOMPARE(fundstelle("2026", Fundstelle::QualifizierteBekanntgeben), std::string("C 17.3"));
+        QCOMPARE(fundstelle("2026", Fundstelle::WertungszettelEinsenden), std::string("C 16.3.1"));
+        QCOMPARE(fundstelle("2026", Fundstelle::StichrundePflicht), std::string("F I 6.5.5.1"));
+        QCOMPARE(fundstelle("", Fundstelle::StichrundePflicht), std::string("F I 6.5.6.1")); // leer = neueste
+        QVERIFY(!regelGilt("2026", Fundstelle::GeschlageneTeilnehmende));
+        QVERIFY(regelGilt("2027", Fundstelle::GeschlageneTeilnehmende));
+        QVERIFY(geschlagenHinweis("2026").find("16.2.2") == std::string::npos);
+        QVERIFY(geschlagenHinweis("2027").find("TSO C 16.2.2") != std::string::npos);
+        QCOMPARE(fundstelle("2026", Fundstelle::KeinAustauschWertungsrichter), std::string("D 8.2"));
+    }
+
+    void wertungsrichterSpalten()
+    {
+        Kreuzwertungen w{{{1, 0, 1}, {1, 1}}};
+        const auto h = pruefeWertungsrichterSpalten(w, 3);
+        QCOMPARE(h.size(), std::size_t(1));
+        QVERIFY(enthaelt(h, "Starter 2"));
+    }
+
+    void kreuzzahlJeWertungsrichter()
+    {
+        // 1 Tanz, 4 Starter, 2 WR; Soll 2: WR 1 richtig, WR 2 mit 3 Kreuzen.
+        Kreuzwertungen w{{{1, 1}, {1, 1}, {0, 1}, {0, 0}}};
+        const auto h = pruefeKreuzzahl(w, 2);
+        QCOMPARE(h.size(), std::size_t(1));
+        QVERIFY(enthaelt(h, "WR 2: 3 statt 2"));
+        QVERIFY(pruefeKreuzzahl({}, 6).empty());
+    }
+
+    // --- Abschluss ----------------------------------------------------------
+    void abschlussEsvDatei()
+    {
+        Abschlusslage l;
+        l.regeln = &tso();
+        l.runden = {{"Vorrunde", false, true, {}, true, true, true},
+                    {"Endrunde", true, true, {}, true, true, true}};
+        l.turnierleiterBenannt = l.beisitzerBenannt = true;
+        l.turnierberichtErstellt = l.ergebnislisteErstellt = l.aufstiegBerechnet = true;
+        l.wertungszettelZurEinsendung = l.datensicherung = true;
+        l.esvNoetig = true;
+        const auto offen = offeneAbschlusspunkte(l);
+        QCOMPARE(offen.size(), std::size_t(1));
+        QVERIFY(offen[0].aktion == Abschlussaktion::EsvDatei);
+        QVERIFY(!offen[0].fehler); // normaler Arbeitsstand, kein Fehler
+        QVERIFY(enthaelt(offenePunkteZumAbschluss(l), "D 7.2"));
+
+        l.esvErstellt = true;
+        QVERIFY(offenePunkteZumAbschluss(l).empty());
+        QVERIFY(enthaelt(erledigteAbschlusspunkte(l), "ESV-Ergebnisdatei erstellt"));
+
+        l.esvErstellt = false;
+        l.esvNoetig = false; // WDSF oder papierhaft: kein ESV-Punkt
+        QVERIFY(offenePunkteZumAbschluss(l).empty());
+    }
+
+    void abschlussVollstaendig()
+    {
+        Abschlusslage l;
+        l.regeln = &tso();
+        l.runden = {{"Vorrunde", false, true, {}, true, true, true},
+                    {"Endrunde", true, true, {}, true, true, true}};
+        l.turnierleiterBenannt = l.beisitzerBenannt = true;
+        l.turnierberichtErstellt = l.ergebnislisteErstellt = l.aufstiegBerechnet = true;
+        l.unterschriftenTurnierleitung = l.wertungszettelZurEinsendung = l.datensicherung = true;
+        QVERIFY(offenePunkteZumAbschluss(l).empty());
+
+        l.ersterOrdnung = false;
+        l.aufstiegBerechnet = false;
+        QVERIFY(offenePunkteZumAbschluss(l).empty()); // II. Ordnung: kein Aufstieg nötig
+
+        l.stichrundenOffen = 1;
+        l.disqualifikationenOhneBegruendung = 1;
+        l.runden[0].naechsteRundeFestgelegt = false;
+        l.runden[1].pruefhinweise = {"Tanz 1, WR 2: Platz 3 doppelt"};
+        const auto o = offenePunkteZumAbschluss(l);
+        QCOMPARE(o.size(), std::size_t(4));
+        QVERIFY(enthaelt(o, "6.5.6.1"));
+        QVERIFY(enthaelt(o, "C 19.2"));
+        QVERIFY(enthaelt(o, "Endrunde: Tanz 1, WR 2"));
+    }
+
+    void abschlussLeer()
+    {
+        Abschlusslage leer;
+        leer.regeln = &tso();
+        const auto o = offenePunkteZumAbschluss(leer);
+        QVERIFY(enthaelt(o, "Keine Runde"));
+        QVERIFY(!enthaelt(o, "D 7.2")); // Normalfall: digitale Signatur in der ESV, keine Unterschrift
+        Abschlusslage papier = leer;
+        papier.papierhaft = true;
+        QVERIFY(enthaelt(offenePunkteZumAbschluss(papier), "D 7.2")); // nur papierhaft
+        papier.unterschriftenTurnierleitung = true;
+        QVERIFY(!enthaelt(offenePunkteZumAbschluss(papier), "D 7.2"));
+        QVERIFY(enthaelt(o, "C 16.3.2"));
+        QVERIFY(enthaelt(o, "C 16.6.1"));
+        Abschlusslage l;
+        l.regeln = &tso();
+        l.runden = {{"Vorrunde", false, true, {}, true, true, true}};
+        QVERIFY(enthaelt(offenePunkteZumAbschluss(l), "keine Endrunde"));
+    }
+};
+
+QTEST_APPLESS_MAIN(TstSonderfaelle)
+#include "tst_sonderfaelle.moc"

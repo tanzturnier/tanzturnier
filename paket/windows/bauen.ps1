@@ -1,0 +1,103 @@
+# Baut Tanzturnier unter Windows und packt ein ZIP mit allen nötigen DLLs.
+# UNGETESTET: wurde auf macOS vorbereitet, auf Windows noch nie ausgeführt.
+#
+# Voraussetzungen:
+#   - Visual Studio 2022 (Workload "Desktopentwicklung mit C++") ODER MinGW aus dem Qt-Installer
+#   - Qt >= 6.8 (Kit msvc2022_64 bzw. mingw_64) mit den Modulen
+#     Qt Core/Gui/Widgets/PrintSupport/Network sowie den Zusatzmodulen
+#     "Qt HTTP Server" und "Qt WebSockets"
+#   - CMake >= 3.21 und Ninja (beides auch im Qt-Installer unter "Tools" oder per winget)
+#   - fuer das Hochladen (SFTP/FTPES): libcurl mit libssh2 aus vcpkg,
+#     vcpkg install curl[ssh,ssl]:x64-windows  (nur zum MSVC-Kit passend;
+#     ohne -CurlRoot bzw. VCPKG_ROOT wird ohne Hochladen gebaut)
+#
+# Aufruf (PowerShell, im Projektordner):
+#   .\paket\windows\bauen.ps1 -QtRoot C:\Qt\6.8.3\msvc2022_64
+#   .\paket\windows\bauen.ps1 -QtRoot C:\Qt\6.8.3\mingw_64 -Kit mingw
+#   .\paket\windows\bauen.ps1 -QtRoot ... -OhneTests        # nur bauen und packen
+#   .\paket\windows\bauen.ps1 -QtRoot ... -CurlRoot C:\vcpkg\installed\x64-windows
+# Erzeugt immer ZIP und Installer; dafuer muss NSIS (makensis.exe) installiert sein.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][string]$QtRoot,
+    [ValidateSet('msvc', 'mingw')][string]$Kit = 'msvc',
+    [switch]$OhneTests,
+    [string]$CurlRoot = $(if ($env:VCPKG_ROOT) { Join-Path $env:VCPKG_ROOT 'installed\x64-windows' } else { 'C:\vcpkg\installed\x64-windows' }),
+    [switch]$Installer   # ohne Wirkung, der Installer wird immer erzeugt (fuer alte Aufrufe)
+)
+$ErrorActionPreference = 'Stop'
+
+$Wurzel = Resolve-Path (Join-Path $PSScriptRoot '..\..')
+Set-Location $Wurzel
+$env:QT_ROOT = $QtRoot
+# Qt-DLLs müssen für ctest und windeployqt im Suchpfad liegen.
+$env:PATH = "$QtRoot\bin;$env:PATH"
+$MitCurl = ($Kit -eq 'msvc') -and (Test-Path (Join-Path $CurlRoot 'include\curl\curl.h'))
+if ($MitCurl) { $env:PATH = "$(Join-Path $CurlRoot 'bin');$env:PATH" }
+else { Write-Warning "libcurl (SFTP/FTPES) nicht unter $CurlRoot - es wird OHNE Hochladen gebaut." }
+
+if ($Kit -eq 'msvc') {
+    $Preset = 'windows'          # Visual Studio 2022, mehrere Konfigurationen
+    $Konfig = 'Release'
+    $BinDir = Join-Path $Wurzel 'build\windows'
+    $Exe = Join-Path $BinDir 'src\app\Release\tanzturnier.exe'
+} else {
+    $Preset = 'windows-mingw'    # Ninja + MinGW (g++ muss im PATH sein, z. B. C:\Qt\Tools\mingw1310_64\bin)
+    $Konfig = $null
+    $BinDir = Join-Path $Wurzel 'build\windows-mingw'
+    $Exe = Join-Path $BinDir 'src\app\tanzturnier.exe'
+}
+
+if ($MitCurl) { cmake --preset $Preset "-DCURL_ROOT=$CurlRoot" -DTANZTURNIER_UPLOAD=ON } else { cmake --preset $Preset }
+if ($LASTEXITCODE) { throw 'Konfigurieren fehlgeschlagen' }
+
+if ($Konfig) { cmake --build --preset $Preset --config $Konfig } else { cmake --build --preset $Preset }
+if ($LASTEXITCODE) { throw 'Bauen fehlgeschlagen' }
+
+if (-not $OhneTests) {
+    $env:QT_QPA_PLATFORM = 'offscreen'
+    if ($Konfig) { ctest --preset $Preset -C $Konfig } else { ctest --preset $Preset }
+    if ($LASTEXITCODE) { throw 'Tests fehlgeschlagen' }
+    # Die Anwendung ist ein GUI-Programm (WIN32): Ausgabe nicht sichtbar, nur der Rückgabewert zählt.
+    $p = Start-Process -FilePath $Exe -ArgumentList '--selbsttest' -Wait -PassThru
+    if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Exitcode $($p.ExitCode))" }
+    Remove-Item Env:QT_QPA_PLATFORM
+}
+
+# Paketordner: Programm + Qt-DLLs + Plugins
+$Version = (Select-String -Path (Join-Path $BinDir 'CMakeCache.txt') -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(.*)$').Matches.Groups[1].Value
+if (-not $Version) { $Version = 'unbekannt' }
+$Name = "tanzturnier-$Version-windows-x64-$Kit"
+$Stage = Join-Path $BinDir "paket\$Name"
+if (Test-Path (Split-Path $Stage)) { Remove-Item -Recurse -Force (Split-Path $Stage) }
+New-Item -ItemType Directory -Force $Stage | Out-Null
+Copy-Item $Exe $Stage
+
+$Deploy = Join-Path $QtRoot 'bin\windeployqt.exe'
+& $Deploy --release --no-translations --no-system-d3d-compiler --no-opengl-sw (Join-Path $Stage 'tanzturnier.exe')
+if ($LASTEXITCODE) { throw 'windeployqt fehlgeschlagen' }
+Copy-Item (Join-Path $Wurzel 'README.md') $Stage
+# libcurl und Abhaengigkeiten aus vcpkg (Hochladen per SFTP/FTPES); NSIS packt den ganzen Ordner.
+if ($MitCurl) {
+    foreach ($m in 'libcurl*.dll', 'libssh2*.dll', 'libcrypto*.dll', 'libssl*.dll', 'zlib*.dll', 'nghttp2*.dll') {
+        Get-ChildItem (Join-Path $CurlRoot 'bin') -Filter $m -ErrorAction SilentlyContinue | Copy-Item -Destination $Stage -Force
+    }
+    if (-not (Get-ChildItem $Stage -Filter 'libcurl*.dll')) { throw 'libcurl*.dll fehlt im Paket' }
+}
+
+$Zip = Join-Path $BinDir "$Name.zip"
+if (Test-Path $Zip) { Remove-Item $Zip }
+Compress-Archive -Path $Stage -DestinationPath $Zip
+"Paket: $Zip ({0:N1} MB)" -f ((Get-Item $Zip).Length / 1MB)
+
+if ($true) {
+    $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+    if (-not $makensis) { $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+    if (-not $makensis) { throw 'NSIS makensis.exe nicht gefunden (winget install --exact --id NSIS.NSIS).' }
+    $InstallerPfad = Join-Path $BinDir "$Name-Installer.exe"
+    if (Test-Path $InstallerPfad) { Remove-Item $InstallerPfad }
+    $Skript = Join-Path $Wurzel 'paket\windows\tanzturnier.nsi'
+    & $makensis /INPUTCHARSET UTF8 "/DAPP_DIR=$Stage" "/DOUT_FILE=$InstallerPfad" $Skript
+    if ($LASTEXITCODE) { throw 'NSIS-Installer konnte nicht erzeugt werden' }
+    "Installer: $InstallerPfad ({0:N1} MB)" -f ((Get-Item $InstallerPfad).Length / 1MB)
+}

@@ -1,0 +1,84 @@
+schema=1
+verband=WDSF
+fassung=2025
+anzeigename=WDSF-Rundenvorgaben 2025
+gueltigAb=2025-01-01
+gueltigBis=2025-12-31
+quelle=Management of the WDSF World Ranking Tournaments (2020), §§ 1.1–1.13 und 2; amtliche Wertungen DSF Bremen 08.06.2025, WDSF Wettbewerb 63039; Competition Rules vom 15.06.2025 E.8
+basiertAuf=
+bezeichnung=WDSF 2025 – Paartanz Standard/Latein
+stand=2026-12-20
+revision=1
+pruefsumme=c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9
+rechengrundlage=5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b
+inhaltLaenge=8069
+art Einzel gruppen=[Adult|Youth|Junior II|Senior I] klassen=[]
+  turnierart Standard [Langsamer Walzer|Tango|Wiener Walzer|Slowfox|Quickstep]
+  turnierart Latein [Samba|Cha-Cha-Cha|Rumba|Paso Doble|Jive]
+  form WDSF WM WDSF World Championship min=7 soll=0 zul=[8,10,12] gen=nein
+  form WDSF KM WDSF Continental Championship min=7 soll=0 zul=[8,10,12] gen=nein
+  form WDSF Grand Slam WDSF Grand Slam min=10 soll=12 zul=[10,12] gen=nein
+  form WDSF World Open WDSF World Open min=8 soll=10 zul=[8,10,12] gen=nein
+  form WDSF Super Grand Prix WDSF/PD Super Grand Prix min=8 soll=0 zul=[8,10,12] gen=nein
+  form WDSF World Cup WDSF World Cup min=7 soll=0 zul=[8,10,12] gen=nein
+  form WDSF Continental Cup WDSF Continental Cup min=5 soll=0 zul=[8,10,12] gen=nein
+  form WDSF SubKM WDSF Sub-Continental Championship min=5 soll=0 zul=[] gen=nein
+  form WDSF International Open WDSF International Open min=7 soll=0 zul=[] gen=nein
+  form WDSF Open WDSF Open min=5 soll=0 zul=[5,7,9,11] gen=nein
+  form WDSF International Invitational WDSF International Invitational min=5 soll=0 zul=[] gen=nein
+runden.wdsfOpen 7-11 [6]
+runden.wdsfOpen 12-12 [10,6]
+runden.wdsfOpen 13-18 [12,6]
+runden.wdsfOpen 19-24 [18,12,6]
+runden.wdsfOpen 25-30 [24,12,6]
+runden.wdsfOpen 31-48 [24,12,6]
+runden.wdsfOpen 49-60 [36,24,12,6]
+runden.wdsfOpen 61-96 [48,24,12,6]
+runden.wdsfOpen 97-140 [80,48,24,12,6]
+runden.wdsfOpen 141-192 [96,48,24,12,6]
+runden.fortsetzung=halbieren teiler=[] mindestpaare=2 endrundePaare=6 endrundeHoechstens=8 generalLook=nein
+runden.zwischenrundenHoechstens ab=0 hoechstens=9
+runden.gleichstand nachZR=nein beiVR=0 zrBeiVR=[] groesstmoeglich=0 auswahl=3-6 formen=[]
+pausen minuten=20 nachGL=0 pflicht=alle formen=[]
+sternchen vorhanden=nein mindestpaare=0 formen=[] kreuzformel=abzug
+zustaendig chairperson chairperson chairperson chairperson
+schalter nein nein  nein nein nein nein nein letzterDerRunde
+startnummern 1-999 frist=0
+verfahren vorrunde=kreuze
+verfahren zwischenrunde=kreuze
+verfahren endrunde=skating
+verfahren stichrunde=keine
+fundstellenPraefix=WDSF CR
+fundstelle qualifizierteBekanntgeben=
+fundstelle ergebnisAusgeschiedene=
+fundstelle geschlageneTeilnehmende=
+fundstelle turnierbericht=
+fundstelle wertungszettelEinsenden=
+fundstelle disqualifikation=
+fundstelle disqualifikationBegruendung=
+fundstelle stichrundePflicht=
+fundstelle stichrundeAlleTaenze=
+fundstelle stichrundeGeteilt=
+fundstelle generalLookPause=
+fundstelle pauseZwischenRunden=E.8 (20 Minuten)
+fundstelle gleichstandPlatzEins=
+fundstelle verwarnungSchrittbegrenzung=
+fundstelle disqualifikationSchritt=
+fundstelle zweiteVerwarnungSchritt=
+fundstelle ersatzBeiTurnierbeginn=
+fundstelle ersatzDurchChairperson=
+fundstelle chairpersonVermerk=
+fundstelle keinAustauschWertungsrichter=
+fundstelle genehmigungWrZahl=
+fundstelle wertungsrichterZahl=C.3.1–C.3.3
+fundstelle aufstiegDurchBeschluss=
+fundstelle aufstiegDurchBeschlussSolo=
+fundstelle beschlussErsatzbestaetigung=
+fundstelle beschlussErsatzbestaetigungSolo=
+offen Annahme – Herkunft unbelegt (Prüfung 2026-12-20): Die in quelle genannten Unterlagen (veröffentlichte Wertungen einer Veranstaltung 2025, Competition Rules vom 15.06.2025) liegen dem Projekt nicht vor; belegt ist nur das Management (2020). Die Rundenwerte entsprechen der damaligen Fassung 2027 vor der Korrektur von 12 und 19–24 Paaren (Management 1.2/1.4, siehe wdsf-2027.json offen) und sind hier bewusst unverändert. Turniere vor 2026 werden laut Nutzer nicht betrachtet; ob die Datei mitgeliefert wird, entscheidet der Nutzer.
+offen Der Plan ohne optionale Hoffnungsrunde ist für das DSF 2025 durch die offiziellen Kreuze bestätigt.
+offen Die zugängliche Competition Rules-Fassung vom 15.06.2025 ist jünger als das DSF. Der Rundenplan stützt sich für das DSF auf Management 2020 und die publizierten Wertungen.
+nichtUmgesetzt Rundentabelle für andere WDSF-Formen und Open ab 193 Paaren
+nichtUmgesetzt Automatische Zuteilung von Freilosen nach der Weltrangliste (bestätigte Freilose werden im Rundenplan verwendet)
+nichtUmgesetzt AJS-Regeldaten für 2025
+ajs vorhanden=nein fassung= verfahren= quelle= gruppen=[]
