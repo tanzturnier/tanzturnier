@@ -210,6 +210,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
             r.name = ss(l.id.isEmpty() ? pid : ganzerName(l.titel, l.vorname, l.nachname));
             r.verein = vereinAus(l.club, l.staat.isEmpty() ? QStringLiteral("GER") : l.staat);
             r.verbandsId = ss(pid);
+            r.wdsfId = ss(l.wdsfMin);
             v.wertungsrichter.push_back(r);
             if (l.id.isEmpty())
                 b.hinweise << L::tr("Wertungsrichter %1: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.").arg(pid);
@@ -228,6 +229,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
             f.name = ss(l.id.isEmpty() ? pid : ganzerName(l.titel, l.vorname, l.nachname));
             f.verein = vereinAus(l.club, l.staat.isEmpty() ? QStringLiteral("GER") : l.staat);
             f.verbandsId = ss(pid);
+            f.wdsfId = ss(l.wdsfMin);
             v.funktionaere.push_back(f);
             if (l.id.isEmpty())
                 b.hinweise << L::tr("%1 %2: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.").arg(funktion, pid);
@@ -408,6 +410,28 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         *bericht = b;
     return v;
 }
+
+namespace {
+template <typename P>
+bool uebernimm(P &p, const EsvLizenztraeger &l)
+{
+    const P vorher = p;
+    const auto setze = [](std::string &ziel, const QString &wert) {
+        if (!wert.trimmed().isEmpty())
+            ziel = ss(wert.trimmed());
+    };
+    setze(p.name, ganzerName(l.titel, l.vorname, l.nachname));
+    setze(p.verein.name, l.club.name);
+    setze(p.verein.ltv, l.club.ltv.name);
+    setze(p.verein.nation, l.staat.toUpper());
+    setze(p.wdsfId, l.wdsfMin);
+    return p.name != vorher.name || p.verein.name != vorher.verein.name || p.verein.ltv != vorher.verein.ltv
+           || p.verein.nation != vorher.verein.nation || p.wdsfId != vorher.wdsfId;
+}
+} // namespace
+
+bool uebernimmEsvStammdaten(Wertungsrichter &w, const EsvLizenztraeger &l) { return uebernimm(w, l); }
+bool uebernimmEsvStammdaten(Funktionaer &f, const EsvLizenztraeger &l) { return uebernimm(f, l); }
 
 // --- Lader ------------------------------------------------------------------
 

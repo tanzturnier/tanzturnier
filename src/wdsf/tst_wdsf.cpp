@@ -625,7 +625,8 @@ private slots:
         QCOMPARE(la.wertungsrichterIds.size(), size_t(2));
         const Wertungsrichter *a = findeWertungsrichter(v, la.wertungsrichterIds[0]);
         QCOMPARE(a->name, std::string("Person 1"));
-        QCOMPARE(a->verbandsId, std::string("10090001"));
+        QCOMPARE(a->wdsfId, std::string("10090001"));
+        QVERIFY(a->verbandsId.empty()); // die DTV-ID bleibt frei
         QCOMPARE(a->verein.nation, std::string("GER"));
         QCOMPARE(st.wertungsrichterIds.size(), size_t(2));
         QCOMPARE(findeWertungsrichter(v, st.wertungsrichterIds[0])->name, std::string("Person 3"));
@@ -784,7 +785,7 @@ private slots:
         // Wertungsrichter: der bekannte ist wiedererkannt und ergänzt, sein Buchstabe bleibt.
         QCOMPARE(v.wertungsrichter.size(), size_t(2));
         QCOMPARE(b.wertungsrichterNeu, 1);
-        QCOMPARE(v.wertungsrichter[0].verbandsId, std::string("10090001"));
+        QCOMPARE(v.wertungsrichter[0].wdsfId, std::string("10090001"));
         QCOMPARE(v.wertungsrichter[0].kennung, std::string("X"));
         QCOMPARE(v.wertungsrichter[0].name, std::string("person 1"));
         QCOMPARE(v.wertungsrichter[1].kennung, std::string("B"));

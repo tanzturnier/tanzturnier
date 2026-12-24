@@ -46,6 +46,12 @@ struct EsvImportbericht {
 // stehen im Bericht.
 Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QList<int> &turniere = {}, EsvImportbericht *bericht = nullptr);
 
+// Stammdaten eines Lizenzträgers der ESV in eine Person der Veranstaltung:
+// Name (mit Titel), Verein, LTV, Nation und, wenn geliefert, die WDSF-ID.
+// Was die ESV nicht nennt, bleibt stehen. true: es hat sich etwas geändert.
+bool uebernimmEsvStammdaten(Wertungsrichter &w, const EsvLizenztraeger &l);
+bool uebernimmEsvStammdaten(Funktionaer &f, const EsvLizenztraeger &l);
+
 class EsvVeranstaltungslader : public QObject {
     Q_OBJECT
 public:

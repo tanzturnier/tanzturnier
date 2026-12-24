@@ -1298,15 +1298,17 @@ QJsonObject nachJson(const Veranstaltung &v)
                       {"verbandsId", q(w.verbandsId)}};
         if (!w.sprache.empty())
             o["sprache"] = q(w.sprache);
+        if (!w.wdsfId.empty())
+            o["wdsfId"] = q(w.wdsfId);
         wertungsrichter.append(o);
     }
     QJsonArray funktionaere;
-    for (const auto &f : v.funktionaere)
-        funktionaere.append(QJsonObject{{"id", f.id},
-                                        {"funktion", q(f.funktion)},
-                                        {"name", q(f.name)},
-                                        {"club", json(f.verein)},
-                                        {"verbandsId", q(f.verbandsId)}});
+    for (const auto &f : v.funktionaere) {
+        QJsonObject o{{"id", f.id}, {"funktion", q(f.funktion)}, {"name", q(f.name)}, {"club", json(f.verein)}, {"verbandsId", q(f.verbandsId)}};
+        if (!f.wdsfId.empty())
+            o["wdsfId"] = q(f.wdsfId);
+        funktionaere.append(o);
+    }
     QJsonArray flaechen;
     for (const auto &f : v.flaechen) {
         QJsonObject x{{"id", f.id},
@@ -1513,6 +1515,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         w.name = s(j["name"]);
         w.verein = verein(j["club"]);
         w.verbandsId = s(j["verbandsId"]);
+        w.wdsfId = s(j["wdsfId"]);
         if (const std::string sprache = s(j["sprache"]); sprache == "de" || sprache == "en")
             w.sprache = sprache; // fehlt oder unbekannt: nach der Nation
         v.wertungsrichter.push_back(std::move(w));
@@ -1525,6 +1528,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         f.name = s(j["name"]);
         f.verein = verein(j["club"]);
         f.verbandsId = s(j["verbandsId"]);
+        f.wdsfId = s(j["wdsfId"]);
         v.funktionaere.push_back(std::move(f));
     }
     for (const auto &e : o["flaechen"].toArray()) {
