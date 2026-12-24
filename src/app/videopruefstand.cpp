@@ -1,0 +1,615 @@
+// Prüfstand der Videoausgabe für `--video-pruefstand`: nimmt je Zeile einen
+// Befehl als JSON von der Standardeingabe und antwortet mit einer Zeile JSON.
+// Bedient wird dasselbe Steuerfenster wie im Programm, nur ohne Anzeige; die
+// Behave-Tests in tests/behave fahren darüber die Anforderungen an die
+// Fernsehgrafik ab. Es gibt nur erfundene Beispieldaten.
+#include "videoausgabe.h"
+#include "videofernsteuerung.h"
+
+#include "demo.h"
+#include "daten/regelwerkdatei.h"
+#include "kern/ajs.h"
+#include "kern/auswertung.h"
+#include "kern/gesamtergebnis.h"
+#include "kern/regelfassung.h"
+#include "kern/stammdaten.h"
+#include "kern/zeitplan.h"
+
+#include <QAbstractButton>
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QComboBox>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QMessageBox>
+#include <QPainter>
+#include <QPushButton>
+#include <QSettings>
+#include <QShortcut>
+#include <QTimer>
+#include <QWheelEvent>
+
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <thread>
+
+namespace tz {
+
+namespace {
+
+QJsonObject alsJson(const Videoszene &s)
+{
+    static const char *const formen[] = {"leer", "bauchbinde", "liste", "nummern", "tafel", "uhr", "podest", "punkte"};
+    QJsonArray zeilen;
+    for (const Videozeile &z : s.zeilen)
+        zeilen << QJsonObject{{"links", z.links}, {"mitte", z.mitte}, {"rechts", z.rechts}, {"rechtsUnten", z.rechtsUnten},
+                              {"rang", z.rang}, {"flagge", z.flagge}, {"werte", QJsonArray::fromStringList(z.werte)}};
+    return {{"form", QLatin1String(formen[static_cast<int>(s.form)])}, {"kennung", s.kennung}, {"titel", s.titel},
+            {"oberzeile", s.oberzeile}, {"untertitel", s.untertitel}, {"hervorgehoben", s.hervorgehoben}, {"flagge", s.flagge},
+            {"zeilen", zeilen}, {"spalten", QJsonArray::fromStringList(s.spalten)}, {"summenspalte", s.summenspalte},
+            {"rang", s.rang}, {"sieger", s.sieger}, {"nummern", QJsonArray::fromStringList(s.nummern)}, {"seiten", s.seiten},
+            {"hinweis", s.hinweis}, {"herkunftHinweis", s.herkunftHinweis}, {"tafel1", s.ecke1}, {"tafel2", s.ecke2}};
+}
+
+const QStringList kNationen = {QStringLiteral("ITA"), QStringLiteral("GER"), QStringLiteral("POL"), QStringLiteral("SUI"), QStringLiteral("DEN"),
+                               QStringLiteral("LTU"), QStringLiteral("NEP"), QStringLiteral("JPN"), QStringLiteral("UKR")};
+const std::vector<std::string> kZehn = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep",
+                                        "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+
+class Pruefstand {
+public:
+    QJsonObject fuehreAus(const QJsonObject &o);
+
+private:
+    void neu(const QJsonObject &farben);
+    bool lage(const QString &name, QString *grund);
+    bool ajs(bool zehn, QString *grund);
+    QJsonObject stand() const;
+    // Beantwortet das nächste Rückfragefenster; ohne Antwort wird abgebrochen.
+    void beantworte(const QString &antwort);
+    Turnier &t() { return m_v->turniere.at(0); }
+    Runde &endrunde() { return t().runden.back(); }
+
+    std::unique_ptr<Veranstaltung> m_v;
+    std::unique_ptr<VideoSteuerung> m_st;
+    std::unique_ptr<VideoFernsteuerung> m_fern;
+    QHash<QString, Videoszene> m_gemerkt;
+    QString m_frage; // Text der letzten Rückfrage
+    int m_fragen = 0;
+};
+
+void Pruefstand::neu(const QJsonObject &farben)
+{
+    m_fern.reset();
+    if (m_st)
+        m_st->setzeAusgabeAktiv(false);
+    m_st.reset();
+    QSettings().remove(QStringLiteral("video"));
+    for (auto it = farben.begin(); it != farben.end(); ++it)
+        QSettings().setValue(QStringLiteral("video/") + it.key(), it.value().toVariant());
+    m_v = std::make_unique<Veranstaltung>(druckDemo());
+    m_gemerkt.clear();
+    m_frage.clear();
+    m_fragen = 0;
+    m_st = std::make_unique<VideoSteuerung>(*m_v);
+    m_st->setAttribute(Qt::WA_DontShowOnScreen);
+    m_st->show();
+    m_st->setzeTurnier(0);
+}
+
+// Endrunde auf absolute Wertung: Tanz 1 ganz, im zweiten drei Paare, ein Abzug.
+bool Pruefstand::ajs(bool zehn, QString *grund)
+{
+    meldeMitgelieferteRegelwerkeAn();
+    const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+    if (!wdsf) {
+        *grund = QStringLiteral("Regelwerk WDSF 2027 fehlt.");
+        return false;
+    }
+    t().wertungsrichterIds.clear();
+    for (int i = 0; i < 10; ++i) {
+        Wertungsrichter x;
+        x.id = 9000 + i;
+        x.kennung = std::string(1, static_cast<char>('A' + i));
+        m_v->wertungsrichter.push_back(x);
+        t().wertungsrichterIds.push_back(x.id);
+    }
+    Runde &r = endrunde();
+    r.wertungen.clear();
+    r.erfassteZettel.clear();
+    r.wertungsrichterIds.clear();
+    if (zehn)
+        t().taenze = r.taenze = kZehn;
+    std::string f;
+    if (!stelleRundeAufAjsUm(t(), static_cast<int>(t().runden.size()) - 1, *wdsf, &f)) {
+        *grund = QString::fromStdString(f);
+        return false;
+    }
+    r.ajs.toleranz = 120;
+    const auto werte = [&](int tanz, std::size_t paar) {
+        for (std::size_t w = 0; w < t().wertungsrichterIds.size(); ++w) {
+            const int x = 925 - static_cast<int>(paar) * 25 + (static_cast<int>(w + paar) + tanz) % 3 * 25;
+            setzeAjsWertung(r.ajs, tanz, r.startnummern[paar], t().wertungsrichterIds[w], x, x - 25);
+        }
+    };
+    const int ganz = zehn ? 9 : 1;
+    for (int d = 0; d < ganz; ++d)
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+            werte(d, i);
+    if (!zehn) {
+        for (std::size_t i = 0; i < 3; ++i)
+            werte(1, i);
+        setzeAjsAbzug(r.ajs, 1, r.startnummern[1], 500);
+    }
+    return true;
+}
+
+// Stellt eine Turnierlage her, wie sie im Betrieb durch Eingaben entsteht.
+bool Pruefstand::lage(const QString &name, QString *grund)
+{
+    Veranstaltung &v = *m_v;
+    const auto teilePlatzEins = [&] {
+        Runde &r = endrunde();
+        if (r.wertungen.size() % 2 == 1) {
+            r.taenze = effektiveTaenze(t(), r);
+            r.taenze.pop_back();
+            r.wertungen.pop_back();
+        }
+        for (std::size_t d = 0; d < r.wertungen.size(); ++d)
+            for (std::size_t i = 0; i < r.wertungen[d].size(); ++i)
+                for (int &x : r.wertungen[d][i])
+                    x = i > 1 ? static_cast<int>(i) + 1 : (i + d) % 2 == 0 ? 1 : 2;
+    };
+    if (name == QLatin1String("letzter Tanz offen")) {
+        for (auto &zeile : endrunde().wertungen.back())
+            std::fill(zeile.begin(), zeile.end(), 0);
+    } else if (name == QLatin1String("eine Wertung fehlt")) {
+        endrunde().wertungen.at(0).at(0).at(0) = 0;
+    } else if (name == QLatin1String("Wertung nachgetragen")) {
+        const Veranstaltung ganz = druckDemo();
+        endrunde().wertungen = ganz.turniere.at(0).runden.back().wertungen;
+    } else if (name == QLatin1String("nur Vorrunde") || name == QLatin1String("nur Vorrunde, Schnitt vorbelegt")) {
+        const int n = static_cast<int>(endrunde().startnummern.size());
+        t().runden.resize(1);
+        t().runden[0].schnitt = name.endsWith(QLatin1String("vorbelegt")) ? n : 0;
+    } else if (name == QLatin1String("nur Hoffnungsrunde angelegt") || name == QLatin1String("Runde nach der Hoffnungsrunde angelegt")) {
+        const Runde vr = t().runden.at(0);
+        const Runde danach = druckDemo().turniere.at(0).runden.at(1);
+        Runde hr = danach;
+        hr.art = Rundenart::Zwischenrunde;
+        hr.startnummern.clear();
+        for (int x : vr.startnummern)
+            if (std::find(danach.startnummern.begin(), danach.startnummern.end(), x) == danach.startnummern.end())
+                hr.startnummern.push_back(x);
+        t().runden = {vr, hr};
+        if (name.startsWith(QLatin1String("Runde nach"))) {
+            Runde folge = danach;
+            folge.startnummern.push_back(hr.startnummern.at(0));
+            t().runden.push_back(folge);
+        }
+    } else if (name == QLatin1String("Platz 1 geteilt")) {
+        teilePlatzEins();
+    } else if (name == QLatin1String("Stichrunde offen")) {
+        teilePlatzEins();
+        const Runde &r = endrunde();
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::PlatzEins;
+        s.nachRunde = static_cast<int>(t().runden.size()) - 1;
+        s.startnummern = {r.startnummern.at(0), r.startnummern.at(1)};
+        std::sort(s.startnummern.begin(), s.startnummern.end());
+        s.platzVon = 1;
+        s.platzBis = 2;
+        s.freiePlaetze = 1;
+        s.taenze = {t().taenze.at(0)};
+        s.wertungsrichterIds = effektiveWertungsrichter(t(), r);
+        s.wertungen.assign(1, TanzWertungen(2, std::vector<int>(s.wertungsrichterIds.size(), 0)));
+        t().stichrunden.push_back(s);
+    } else if (name == QLatin1String("Stichrunde gewertet")) {
+        for (std::size_t i = 0; i < 2; ++i)
+            for (int &x : t().stichrunden.at(0).wertungen.at(0).at(i))
+                x = static_cast<int>(i) + 1;
+    } else if (name == QLatin1String("Disqualifikation in der Endrunde")) {
+        Runde &r = endrunde();
+        Rundenausfall a;
+        a.startnummer = r.startnummern.at(0);
+        a.art = Ausfallart::Disqualifikation;
+        r.ausfaelle.push_back(a);
+        for (TanzWertungen &tanz : r.wertungen)
+            for (std::size_t k = 0; k < tanz.at(0).size(); ++k) {
+                for (std::size_t i = 1; i < tanz.size(); ++i)
+                    if (tanz[i][k] > tanz[0][k])
+                        --tanz[i][k];
+                tanz[0][k] = static_cast<int>(tanz.size());
+            }
+    } else if (name == QLatin1String("Ergebnis korrigiert")) {
+        for (TanzWertungen &tanz : endrunde().wertungen)
+            std::swap(tanz.at(0), tanz.at(1));
+    } else if (name == QLatin1String("Vereinsname korrigiert")) {
+        for (Starter &x : v.starter)
+            x.verein.name += " e. V.";
+    } else if (name == QLatin1String("Startnummern getauscht")) {
+        std::swap(t().meldungen.at(0).starterId, t().meldungen.at(1).starterId);
+    } else if (name == QLatin1String("Vorrunde neu ausgelost")) {
+        auto &g = t().runden.front().auslosung.gruppen.at(0);
+        std::swap(g.at(0).front(), g.at(1).front());
+    } else if (name == QLatin1String("Kleines Finale")) {
+        // Zweite Endrunde aus den Übrigen der Vorrunde, vor der Endrunde getanzt.
+        Runde klein = endrunde();
+        klein.startnummern.clear();
+        for (int x : t().runden.front().startnummern)
+            if (std::find(endrunde().startnummern.begin(), endrunde().startnummern.end(), x) == endrunde().startnummern.end())
+                klein.startnummern.push_back(x);
+        klein.feldAus.runde = 0;
+        klein.feldAus.liste = Feldliste::Uebrige;
+        for (TanzWertungen &tanz : klein.wertungen) {
+            tanz.resize(klein.startnummern.size());
+            for (std::size_t i = 0; i < tanz.size(); ++i)
+                std::fill(tanz[i].begin(), tanz[i].end(), static_cast<int>(i) + 1);
+        }
+        t().runden.insert(t().runden.end() - 1, klein);
+    } else if (name == QStringLiteral("zehn Tänze")) {
+        Runde &r = endrunde();
+        const auto fuenf = r.wertungen;
+        t().taenze = r.taenze = kZehn;
+        for (std::size_t i = 0; r.wertungen.size() < kZehn.size(); ++i)
+            r.wertungen.push_back(fuenf.at(i % fuenf.size()));
+    } else if (name == QLatin1String("lange Namen")) {
+        for (Starter &s : v.starter) {
+            s.partner.vorname = "Maximilian-Alexander";
+            s.partner.nachname = "von Hohenberg-Schwarzenfeld";
+            s.partnerin.vorname = "Annemarie-Charlotte";
+            s.partnerin.nachname = "Müller-Lüdenscheidt";
+            s.verein.name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V.";
+        }
+    } else if (name == QLatin1String("WDSF-Turnier") || name == QStringLiteral("DTV-Turnier mit Landesverbänden")) {
+        const bool wdsf = name.startsWith(QLatin1String("WDSF"));
+        if (wdsf)
+            t().zulassung = "WDSF Open";
+        for (std::size_t i = 0; i < v.starter.size(); ++i) {
+            v.starter[i].verein.nation = wdsf ? kNationen.at(static_cast<qsizetype>(i) % kNationen.size()).toStdString() : "GER";
+            v.starter[i].verein.ltv = i % 2 ? "HTV" : "TBW";
+        }
+        for (Wertungsrichter &w : v.wertungsrichter)
+            w.verein.nation = wdsf ? "SUI" : "GER";
+    } else if (name == QLatin1String("unbekannte Nation")) {
+        t().zulassung = "WDSF Open";
+        for (Starter &s : v.starter)
+            s.verein.nation = "XXX";
+    } else if (name == QLatin1String("30 von 48 Paaren weiter") || name == QLatin1String("24 von 48 Paaren weiter")) {
+        const std::size_t weiter = name.startsWith(QLatin1String("30")) ? 30 : 24;
+        Runde vr = t().runden.front(), zr = vr;
+        const Starter muster = v.starter.at(0);
+        const Meldung vorlage = t().meldungen.at(0);
+        v.starter.clear();
+        t().meldungen.clear();
+        vr.startnummern.clear();
+        for (int i = 0; i < 48; ++i) {
+            Starter s = muster;
+            s.id = 500 + i;
+            s.partner.nachname = "Muster" + std::to_string(i + 1);
+            v.starter.push_back(s);
+            Meldung m = vorlage;
+            m.starterId = s.id;
+            m.startnummer = 141 + i;
+            t().meldungen.push_back(m);
+            vr.startnummern.push_back(m.startnummer);
+        }
+        for (TanzWertungen &tanz : vr.wertungen) {
+            const std::size_t wr = tanz.at(0).size();
+            tanz.assign(48, std::vector<int>(wr, 0));
+            for (std::size_t i = 0; i < weiter; ++i)
+                std::fill(tanz[i].begin(), tanz[i].end(), 1);
+        }
+        vr.auslosung = {};
+        vr.zuQualifizieren = static_cast<int>(weiter);
+        zr.art = Rundenart::Zwischenrunde;
+        zr.startnummern.assign(vr.startnummern.begin(), vr.startnummern.begin() + static_cast<std::ptrdiff_t>(weiter));
+        zr.wertungen.clear();
+        zr.erfassteZettel.clear();
+        zr.auslosung = {};
+        t().runden = {vr, zr};
+    } else if (name == QStringLiteral("Turnier läuft in der Vorrunde") || name == QStringLiteral("Turnier läuft in der Endrunde")) {
+        t().ablauf.zustand = Ablaufzustand::Laeuft;
+        t().ablauf.runde = name.endsWith(QLatin1String("Vorrunde")) ? 0 : static_cast<int>(t().runden.size()) - 1;
+    } else if (name == QLatin1String("Zeitplan im Entwurf") || name == QStringLiteral("Zeitplan veröffentlicht")) {
+        // Heute, erster Block begonnen vor fünf Minuten.
+        const QDateTime jetzt = QDateTime::currentDateTime();
+        const std::string tag = jetzt.date().toString(Qt::ISODate).toStdString();
+        if (name.endsWith(QLatin1String("Entwurf"))) {
+            for (Turnier &x : v.turniere) {
+                x.datum = tag;
+                x.uhrzeit.clear();
+                if (!x.runden.empty()) {
+                    x.runden.resize(1);
+                    x.runden.front().wertungen.clear();
+                    x.runden.front().erfassteZettel.clear();
+                }
+                x.ablauf = {};
+            }
+            Zeitplanposition show;
+            show.art = Positionsart::FreierBlock;
+            show.titel = "Show";
+            show.dauer = 900;
+            fuegePositionEin(v, show, tag, 1, 0);
+            for (const Turnier &x : std::vector<Turnier>(v.turniere))
+                planeTurnierEin(v, x.id, tag, 1);
+            zeitplantag(v.zeitplan, tag, 1).beginn = jetzt.addSecs(-600).time().toString(QStringLiteral("HH:mm")).toStdString();
+        } else {
+            veroeffentlicheZeitplan(v, jetzt.addDays(-1).toString(Qt::ISODate).left(19).toStdString());
+            startePosition(v, zeitplantag(v.zeitplan, tag, 1).positionen.at(0).id, jetzt.addSecs(-300).toString(Qt::ISODate).left(19).toStdString());
+        }
+    } else if (name == QLatin1String("absolute Wertung") || name == QStringLiteral("absolute Wertung über zehn Tänze")) {
+        if (!ajs(name.endsWith(QStringLiteral("Tänze")), grund))
+            return false;
+    } else if (name == QStringLiteral("absolute Wertung vollständig")) {
+        Runde &r = endrunde();
+        for (int d = 1; d < static_cast<int>(effektiveTaenze(t(), r).size()); ++d)
+            for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+                for (int id : t().wertungsrichterIds)
+                    setzeAjsWertung(r.ajs, d, r.startnummern[i], id, 925 - static_cast<int>(i) * 25, 900 - static_cast<int>(i) * 25);
+    } else if (name == QLatin1String("Punkte korrigiert")) {
+        setzeAjsAbzug(endrunde().ajs, 1, endrunde().startnummern[1], 1000);
+    } else {
+        *grund = QStringLiteral("Unbekannte Lage „%1“.").arg(name);
+        return false;
+    }
+    m_st->aktualisiere();
+    return true;
+}
+
+QJsonObject Pruefstand::stand() const
+{
+    const Videowahl w = m_st->wahl(), s = m_st->sendewahl();
+    const auto wahl = [](const Videowahl &x) {
+        return QJsonObject{{"bild", videobildName(x.bild)}, {"turnier", x.turnier}, {"runde", x.runde}, {"tanz", x.tanz}, {"gruppe", x.gruppe},
+                           {"startnummer", x.startnummer}, {"platz", x.platz}, {"seite", x.seite}};
+    };
+    const auto text = [this](const char *name) {
+        const auto *l = m_st->findChild<QLabel *>(QLatin1String(name));
+        return l ? l->text() : QString();
+    };
+    const auto *test = m_st->findChild<QPushButton *>(QStringLiteral("videotestbild"));
+    QJsonArray feld;
+    for (int nr : m_v->turniere.at(0).runden.back().startnummern)
+        feld << nr;
+    const int stufe = static_cast<int>(m_st->freigabe());
+    return {{"wahl", wahl(w)},
+            {"sendewahl", wahl(s)},
+            {"vorschau", alsJson(m_st->szene())},
+            {"sendung", alsJson(m_st->sendeszene())},
+            {"rundenname", w.turnier == 0 ? videoRundenName(m_v->turniere.at(0), w.runde) : QString()},
+            {"runden", static_cast<int>(m_v->turniere.at(0).runden.size())},
+            {"endrundenfeld", feld},
+            {"freigabe", stufe == 0 ? "gesperrt" : stufe == 1 ? "Siegerehrung" : "alles"},
+            {"ausgabe", m_st->ausgabeAktiv()},
+            {"ausgabeszene", m_st->ausgabe() ? alsJson(m_st->ausgabe()->szene()) : QJsonObject()},
+            {"ausgabeSichtbar", m_st->ausgabe() && m_st->ausgabe()->isVisible()},
+            {"bewegt", m_st->ausgabe() && m_st->ausgabe()->laeuft()},
+            {"testbild", test && test->isChecked()},
+            {"tafel", m_st->ecke()},
+            {"hinweise", text("videohinweis")},
+            {"sendetitel", text("videosendetitel")},
+            {"balken", m_st->sendegestaltung().balkenVon.name()},
+            {"frage", m_frage},
+            {"fragen", m_fragen}};
+}
+
+void Pruefstand::beantworte(const QString &antwort)
+{
+    QTimer::singleShot(0, m_st.get(), [this, antwort] {
+        auto *frage = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!frage)
+            return;
+        ++m_fragen;
+        m_frage = frage->text();
+        for (QAbstractButton *k : frage->buttons())
+            if ((frage->buttonRole(k) == QMessageBox::RejectRole) == (antwort != QLatin1String("ja")))
+                return k->click();
+        frage->reject();
+    });
+}
+
+QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
+{
+    const QString was = o.value("befehl").toString();
+    const QString wert = o.value("wert").toString();
+    const auto fehler = [](const QString &grund) { return QJsonObject{{"fehler", grund}}; };
+    bool ok = true;
+    if (was == QLatin1String("neu"))
+        neu(o.value("gestaltung").toObject());
+    if (!m_st)
+        return fehler(QStringLiteral("Zuerst „neu“."));
+    VideoSteuerung &st = *m_st;
+
+    const auto szene = [&](const QString &name) {
+        return name == QLatin1String("vorschau") ? st.szene() : name == QLatin1String("sendung") ? st.sendeszene()
+            : name == QLatin1String("ausgabe") && st.ausgabe() ? st.ausgabe()->szene()
+                                                               : m_gemerkt.value(name);
+    };
+    const QSize groesse(o.value("breite").toInt(1920), o.value("hoehe").toInt(1080));
+    const auto male = [&](auto &&zeichne) {
+        Videogestaltung g = st.sendegestaltung();
+        if (o.value("grund").toString() != QLatin1String("key"))
+            g.hintergrund = Videohintergrund::Durchsichtig;
+        QImage b(groesse, QImage::Format_ARGB32_Premultiplied);
+        b.fill(Qt::transparent);
+        {
+            QPainter p(&b);
+            zeichne(p, b.rect(), g);
+        }
+        return b.save(o.value("datei").toString());
+    };
+
+    if (was == QLatin1String("neu") || was == QLatin1String("stand")) {
+    } else if (was == QLatin1String("lage")) {
+        QString grund;
+        if (!lage(wert, &grund))
+            return fehler(grund);
+    } else if (was == QLatin1String("waehle")) {
+        ok = false;
+        for (int i = 0; i <= static_cast<int>(Videobild::Tanzpunkte); ++i)
+            if (videobildName(static_cast<Videobild>(i)) == wert) {
+                st.waehle(static_cast<Videobild>(i));
+                ok = true;
+            }
+        if (!ok)
+            return fehler(QStringLiteral("Unbekannte Einblendung „%1“.").arg(wert));
+    } else if (was == QLatin1String("blaettere")) {
+        ok = st.blaettere(wert, o.value("um").toInt(1));
+    } else if (was == QLatin1String("sende")) {
+        if (o.contains("antwort"))
+            beantworte(o.value("antwort").toString());
+        ok = o.contains("antwort") ? st.sendeMitRueckfrage() : st.sende();
+        QCoreApplication::processEvents();
+    } else if (was == QLatin1String("ausblenden")) {
+        st.nimmWeg();
+    } else if (was == QLatin1String("freigabe")) {
+        st.setzeErgebnisFreigabe(o.value("an").toBool());
+    } else if (was == QLatin1String("autoaus")) {
+        st.setzeAutoAus(o.value("sekunden").toInt());
+    } else if (was == QLatin1String("ausgabe")) {
+        st.setzeAusgabeAktiv(o.value("an").toBool());
+    } else if (was == QLatin1String("schliesse ausgabe")) {
+        beantworte(o.value("antwort").toString());
+        ok = st.ausgabe() && st.ausgabe()->close();
+        QCoreApplication::processEvents();
+    } else if (was == QLatin1String("starte weg")) {
+        QString grund;
+        ok = st.starteWeg(wert, &grund);
+        if (!ok)
+            return fehler(grund);
+    } else if (was == QLatin1String("knopf")) {
+        QPushButton *k = nullptr;
+        for (QPushButton *x : st.findChildren<QPushButton *>())
+            if (x->text().remove(QLatin1Char('&')) == wert)
+                k = x;
+        if (!k)
+            return fehler(QStringLiteral("Den Knopf „%1“ gibt es nicht.").arg(wert));
+        beantworte(o.value("antwort").toString());
+        k->click();
+        QCoreApplication::processEvents();
+    } else if (was == QLatin1String("taste")) {
+        // Ohne sichtbares Fenster kommen Kürzel nicht über das System an.
+        const QKeySequence taste(wert);
+        ok = false;
+        for (QShortcut *k : st.findChildren<QShortcut *>())
+            if (k->key() == taste && !ok) {
+                emit k->activated();
+                ok = true;
+            }
+        for (QAbstractButton *k : st.findChildren<QAbstractButton *>())
+            if (!ok && k->shortcut() == taste) {
+                k->click();
+                ok = true;
+            }
+        if (!ok)
+            return fehler(QStringLiteral("Auf der Taste %1 liegt nichts.").arg(wert));
+    } else if (was == QLatin1String("tippe")) {
+        for (const QChar c : wert) {
+            const bool eingabe = c == QLatin1Char('\n');
+            QKeyEvent k(QEvent::KeyPress, eingabe ? static_cast<int>(Qt::Key_Return) : static_cast<int>(c.unicode()), Qt::NoModifier, QString(c));
+            QCoreApplication::sendEvent(&st, &k);
+        }
+    } else if (was == QLatin1String("bildschirm")) {
+        // „weg“ und „da“ melden, was das System beim Abziehen und Anstecken meldet.
+        auto *wahl = st.findChild<QComboBox *>(QStringLiteral("videobildschirm"));
+        const auto schirme = QGuiApplication::screens();
+        if (wert == QLatin1String("weg"))
+            emit qApp->screenRemoved(schirme.last());
+        else if (wert == QLatin1String("da"))
+            emit qApp->screenAdded(schirme.last());
+        else
+            wahl->setCurrentIndex(wahl->count() - 1);
+        QCoreApplication::processEvents();
+    } else if (was == QLatin1String("tafel")) {
+        st.schalteEcke(o.value("an").toBool());
+    } else if (was == QLatin1String("infotext")) {
+        st.setzeInfotext(wert, o.value("zeile2").toString());
+    } else if (was == QLatin1String("pause")) {
+        st.setzePause(QTime::fromString(wert, QStringLiteral("HH:mm:ss")), o.value("mit").toString());
+    } else if (was == QLatin1String("offizieller")) {
+        ok = st.blaettere(QStringLiteral("offizieller"), o.value("um").toInt(1));
+    } else if (was == QLatin1String("mausrad")) {
+        // Über jeder Auswahlliste und jedem Zahlenfeld einmal drehen.
+        for (QWidget *x : st.findChildren<QWidget *>())
+            if (qobject_cast<QComboBox *>(x) || qobject_cast<QAbstractSpinBox *>(x)) {
+                const QPointF mitte = QRectF(x->rect()).center();
+                QWheelEvent e(mitte, x->mapToGlobal(mitte), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+                QCoreApplication::sendEvent(x, &e);
+            }
+    } else if (was == QLatin1String("warte")) {
+        QEventLoop schleife;
+        QTimer::singleShot(o.value("ms").toInt(), &schleife, &QEventLoop::quit);
+        schleife.exec();
+    } else if (was == QLatin1String("merke")) {
+        Videoszene s = szene(o.value("quelle").toString(QStringLiteral("vorschau")));
+        if (o.contains("titel"))
+            s.titel = o.value("titel").toString();
+        m_gemerkt.insert(wert, s);
+    } else if (was == QLatin1String("bild")) {
+        nimmGekuerzteTexte();
+        ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) { zeichneVideoszene(p, r, szene(wert), g); });
+        return {{"ok", ok}, {"gekuerzt", QJsonArray::fromStringList(nimmGekuerzteTexte())}};
+    } else if (was == QLatin1String("uebergang")) {
+        const Videoszene von = szene(o.value("von").toString()), nach = szene(o.value("nach").toString());
+        const double dauer = videouebergangDauer(von, nach);
+        if (o.contains("datei"))
+            ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) {
+                zeichneVideouebergang(p, r, von, nach, dauer * o.value("anteil").toDouble(), g);
+            });
+        QJsonObject aus{{"ok", ok}, {"dauer", dauer}, {"aufbau", videoaufbauDauer(von, nach)}};
+        return aus;
+    } else if (was == QLatin1String("testbild")) {
+        ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) {
+            zeichneTestbild(p, r, o.value("nummer").toInt(), 50, QStringLiteral("Prüfstand"), g);
+        });
+    } else if (was == QLatin1String("fernsteuerung")) {
+        m_fern = std::make_unique<VideoFernsteuerung>(st, QStringLiteral("probe"));
+        if (!m_fern->starte(0))
+            return fehler(QStringLiteral("Die Fernsteuerung startet nicht."));
+        QJsonArray adressen;
+        for (const auto &a : m_fern->adressen())
+            adressen << a.second;
+        return {{"ok", true}, {"port", m_fern->port()}, {"adressen", adressen}};
+    } else {
+        return fehler(QStringLiteral("Unbekannter Befehl „%1“.").arg(was));
+    }
+    QJsonObject aus = stand();
+    aus.insert("ok", ok);
+    return aus;
+}
+
+} // namespace
+
+int starteVideoPruefstand()
+{
+    auto stand = std::make_shared<Pruefstand>();
+    // Lesen blockiert, darum in einem eigenen Faden; ausgeführt wird im Hauptfaden.
+    std::thread leser([stand] {
+        std::string zeile;
+        while (std::getline(std::cin, zeile)) {
+            const QByteArray roh = QByteArray::fromStdString(zeile);
+            QMetaObject::invokeMethod(qApp, [stand, roh] {
+                QJsonParseError f;
+                const QJsonDocument d = QJsonDocument::fromJson(roh, &f);
+                const QJsonObject aus = d.isObject() ? stand->fuehreAus(d.object()) : QJsonObject{{"fehler", f.errorString()}};
+                std::cout << QJsonDocument(aus).toJson(QJsonDocument::Compact).toStdString() << std::endl;
+            });
+        }
+        QMetaObject::invokeMethod(qApp, [] { QCoreApplication::exit(0); });
+    });
+    const int rc = QCoreApplication::exec();
+    leser.join();
+    return rc;
+}
+
+} // namespace tz

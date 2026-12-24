@@ -552,7 +552,9 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         s.form = Videoform::Tafel;
         s.titel = tr("Pause");
         if (w.pauseBis.isValid())
-            s.hervorgehoben = tr("Weiter um %1 Uhr").arg(w.pauseBis.toString(QStringLiteral("HH:mm")));
+            s.hervorgehoben = pauseVorbei(w.pauseBis, w.jetzt.isValid() ? w.jetzt.time() : QTime::currentTime())
+                ? tr("Gleich geht es weiter")
+                : tr("Weiter um %1 Uhr").arg(w.pauseBis.toString(QStringLiteral("HH:mm")));
         if (const QString mit = w.pauseMit.trimmed(); mit.isEmpty())
             s.untertitel = q(v.titel);
         else
@@ -664,7 +666,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
     case Videobild::Podest:
     case Videobild::Siegerehrung: {
         if (videoStichrundeOffen(t))
-            return leereSzene(tr("Die Stichrunde um Platz 1 ist noch nicht ausgewertet."));
+            return leereSzene(tr("Eine Stichrunde ist noch nicht ausgewertet."));
         if (!videoErgebnisSteht(t))
             return leereSzene(tr("Das Ergebnis steht erst nach der vollständigen und fehlerfreien Auswertung "
                                  "der Endrunde."));
@@ -731,7 +733,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
     }
     case Videobild::Wertung: {
         if (videoStichrundeOffen(t))
-            return leereSzene(tr("Die Stichrunde um Platz 1 ist noch nicht ausgewertet."));
+            return leereSzene(tr("Eine Stichrunde ist noch nicht ausgewertet."));
         if (!videoErgebnisSteht(t))
             return leereSzene(tr("Die Wertung wird erst nach der vollständigen und fehlerfreien Auswertung "
                                  "der Endrunde gezeigt."));
@@ -1027,7 +1029,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(starterText(v, t, tr("Keine qualifizierten Paare.")));
             if (!setzeFeld(s, v, t, weiter, w.seite)) // std::set: aufsteigend
                 return leereSzene(tr("Diese Seite gibt es nicht."));
-            s.titel = tr("Qualifiziert für die %1").arg(q(rundenName(t, w.runde + 1)));
+            s.titel = tr("Qualifiziert für %1").arg(q(rundeMitArtikel(rundenName(t, rundeDerGewaehlten(t, w.runde)))));
             s.untertitel = verbinde(verbinde(verbinde(videoTurnierName(t), rname), tr("%1 von %2 weiter")
                                         .arg(static_cast<int>(weiter.size())).arg(static_cast<int>(feld))), seitenText(s, w.seite));
             return s;

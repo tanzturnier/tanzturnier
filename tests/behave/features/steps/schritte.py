@@ -1,0 +1,1012 @@
+"""Schritte zu den Anforderungen an die Fernsehgrafik."""
+import os
+import re
+import subprocess
+
+import numpy as np
+from behave import step
+
+import bild as messe
+from pruefstand import Pruefstand, programm, umgebung
+
+
+def schritt(*texte):
+    """Derselbe Schritt in mehreren Wortstellungen („Dann ist …“, „Und … ist“)."""
+    def merke(f):
+        for t in texte:
+            step(t)(f)
+        return f
+    return merke
+
+
+def gleich(ist, soll, was):
+    assert ist == soll, "%s: erwartet „%s“, ist „%s“" % (was, soll, ist)
+
+
+def stand(c):
+    return c.stand.stand()
+
+
+def vorschau(c):
+    return stand(c)["vorschau"]
+
+
+def blaettere_bis(c, feld, fertig):
+    for um in (-99, 1):
+        for _ in range(1 if um < 0 else 99):
+            if fertig(stand(c)):
+                return
+            c.stand.tu("blaettere", feld, um=um)
+    assert fertig(stand(c)), "%s lässt sich nicht so wählen" % feld
+
+
+def alle_seiten(c):
+    """Zeilen aller Seiten der gewählten Einblendung."""
+    zeilen = list(vorschau(c)["zeilen"])
+    for _ in range(vorschau(c)["seiten"] - 1):
+        c.stand.tu("blaettere", "seite")
+        zeilen += vorschau(c)["zeilen"]
+    return zeilen
+
+
+def zeichne(c, quelle="vorschau", **mehr):
+    pfad = c.stand.datei()
+    antwort = c.stand.tu("bild", quelle, datei=pfad, **mehr)
+    assert antwort["ok"], "Das Bild wurde nicht geschrieben."
+    return messe.lade(pfad), antwort["gekuerzt"]
+
+
+def uebergang(c, von, nach, anteil=None, **mehr):
+    if anteil is None:
+        return c.stand.tu("uebergang", von=von, nach=nach)
+    pfad = c.stand.datei()
+    c.stand.tu("uebergang", von=von, nach=nach, anteil=anteil, datei=pfad, **mehr)
+    return messe.lade(pfad)
+
+
+def zahl(t):
+    return float(t.replace(",", "."))
+
+
+# --- Lage -----------------------------------------------------------------
+
+@schritt("ein Turnier mit neun Paaren, Vorrunde und gewerteter Endrunde")
+def _(c):
+    if c.stand is None:  # Szenarien ohne laufenden Prüfstand
+        c.stand = Pruefstand(c.ordner)
+    c.stand.basis = None
+    if "zwei-bildschirme" in c.scenario.effective_tags:
+        c.stand.beende()
+        c.stand = c._root["stand"] = Pruefstand(c.ordner, schirme=2)
+    neu(c)
+
+
+def neu(c, **gestaltung):
+    c.stand.basis = None
+    c.stand.tu("neu", gestaltung=gestaltung)
+    blaettere_bis(c, "runde", lambda s: s["wahl"]["runde"] == s["runden"] - 1)
+
+
+@schritt("die Lage ist „{lage}“", "die Lage wird zu „{lage}“", "die Lage zu „{lage}“ wird")
+def _(c, lage):
+    c.stand.tu("lage", lage)
+
+
+@schritt("es ist Runde {n:d} gewählt")
+def _(c, n):
+    blaettere_bis(c, "runde", lambda s: s["wahl"]["runde"] == n - 1)
+
+
+@schritt("ist Runde {n:d} gewählt")
+def _(c, n):
+    gleich(stand(c)["wahl"]["runde"], n - 1, "Runde")
+
+
+@schritt("es ist Tanz {n:d} gewählt")
+def _(c, n):
+    blaettere_bis(c, "tanz", lambda s: s["wahl"]["tanz"] == n - 1)
+
+
+@schritt("ist Tanz {n:d} gewählt")
+def _(c, n):
+    gleich(stand(c)["wahl"]["tanz"], n - 1, "Tanz")
+
+
+@schritt("ist Gruppe {n:d} gewählt")
+def _(c, n):
+    gleich(stand(c)["wahl"]["gruppe"], n - 1, "Gruppe")
+
+
+@schritt("ist Seite {n:d} gewählt")
+def _(c, n):
+    gleich(stand(c)["wahl"]["seite"], n - 1, "Seite")
+
+
+@schritt("es ist das {n:d}. Paar der Endrunde gewählt")
+def _(c, n):
+    nr = stand(c)["endrundenfeld"][n - 1]
+    blaettere_bis(c, "paar", lambda s: s["wahl"]["startnummer"] == nr)
+
+
+@schritt("die Pause endet in {n:d} Sekunden mit „{mit}“")
+def _(c, n, mit):
+    from datetime import datetime, timedelta
+    c.stand.tu("pause", (datetime.now() + timedelta(seconds=n)).strftime("%H:%M:%S"), mit=mit)
+
+
+@schritt("der Infotext ist „{text}“")
+def _(c, text):
+    c.stand.tu("infotext", text)
+
+
+@schritt("Bauchbinden blenden nach {n:d} Sekunde aus")
+def _(c, n):
+    c.stand.tu("autoaus", sekunden=n)
+
+
+@schritt("das Turnier läuft mit der Balkenfarbe „{farbe}“")
+def _(c, farbe):
+    neu(c, balkenVon=farbe)
+
+
+@schritt("das Turnier läuft ohne Animationen")
+def _(c):
+    neu(c, bewegung=False)
+
+
+@schritt("das Ergebnis ist im Steuerfenster freigegeben")
+def _(c):
+    c.stand.tu("freigabe", an=True)
+
+
+@schritt("die Ausgabe läuft", "ich die Ausgabe starte")
+def _(c):
+    c.stand.tu("ausgabe", an=True)
+    assert stand(c)["ausgabe"], "Die Ausgabe läuft nicht."
+
+
+@schritt("die Ausgabe läuft als Vollbild")
+def _(c):
+    c.stand.tu("bildschirm", "letzter")
+    c.stand.tu("ausgabe", an=True)
+
+
+# --- Bedienung ------------------------------------------------------------
+
+@schritt("ich „{was}“ in die Vorschau lege")
+def _(c, was):
+    c.stand.tu("waehle", was)
+
+
+@schritt("ich „{was}“ sende")
+def _(c, was):
+    c.stand.tu("waehle", was)
+    assert c.stand.tu("sende")["ok"], "„%s“ ging nicht auf Sendung: %s" % (was, vorschau(c)["hinweis"])
+
+
+@schritt("ich sende")
+def _(c):
+    assert c.stand.tu("sende")["ok"], "ging nicht auf Sendung"
+
+
+@schritt("ich sende und die Rückfrage {wie}")
+def _(c, wie):
+    vorher = stand(c)["fragen"]
+    c.stand.tu("sende", antwort=ja(wie))
+    gleich(stand(c)["fragen"], vorher + 1, "Zahl der Rückfragen")
+
+
+def ja(wie):
+    return {"bestätige": "ja", "ablehne": "nein"}[wie]
+
+
+@schritt("sie lässt sich nicht senden")
+def _(c):
+    assert not c.stand.tu("sende")["ok"], "ging trotz Sperre hinaus"
+    gleich(stand(c)["sendung"]["form"], "leer", "Sendung")
+
+
+@schritt("ich ausblende")
+def _(c):
+    c.stand.tu("ausblenden")
+
+
+@schritt("ich eine Seite weiterblättere")
+def _(c):
+    vorher = stand(c)["wahl"]["seite"]
+    c.stand.tu("blaettere", "seite")
+    gleich(stand(c)["wahl"]["seite"], vorher + 1, "Seite")
+
+
+@schritt("ich eine Gruppe weiterblättere")
+def _(c):
+    c.stand.tu("blaettere", "gruppe")
+    gleich(stand(c)["wahl"]["gruppe"], 1, "Gruppe")
+
+
+@schritt("ich einen Tanz weiterblättere")
+def _(c):
+    c.stand.tu("blaettere", "tanz")
+
+
+@schritt("ich eine Runde weiterblättere")
+def _(c):
+    c.stand.tu("blaettere", "runde")
+
+
+@schritt("ich bis zu Platz 1 blättere")
+def _(c):
+    # Die Reihe läuft vom letzten zum ersten Platz.
+    for _ in range(9):
+        if vorschau(c)["rang"] == 1:
+            break
+        c.stand.tu("blaettere", "platz")
+
+
+@schritt("ich bis zur letzten Seite blättere")
+def _(c):
+    alle_seiten(c)
+
+
+@schritt("{n:d} ms vergehen")
+def _(c, n):
+    c.stand.tu("warte", ms=n)
+
+
+@schritt("ich den Knopf „{knopf}“ drücke")
+def _(c, knopf):
+    c.stand.tu("knopf", knopf)
+
+
+@schritt("ich den Knopf „{knopf}“ drücke und die Rückfrage {wie}")
+def _(c, knopf, wie):
+    vorher = stand(c)["fragen"]
+    c.stand.tu("knopf", knopf, antwort=ja(wie))
+    gleich(stand(c)["fragen"], vorher + 1, "Zahl der Rückfragen")
+
+
+@schritt("ich das Ausgabefenster schließe und die Rückfrage {wie}")
+def _(c, wie):
+    vorher = stand(c)["fragen"]
+    c.stand.tu("schliesse ausgabe", antwort=ja(wie))
+    gleich(stand(c)["fragen"], vorher + 1, "Zahl der Rückfragen")
+
+
+@schritt("ich die Taste {taste} drücke")
+def _(c, taste):
+    c.stand.tu("taste", taste)
+
+
+@schritt("ich die Startnummer des {n:d}. Paars der Endrunde tippe")
+def _(c, n):
+    c.stand.tu("tippe", "%d\n" % stand(c)["endrundenfeld"][n - 1])
+
+
+@schritt("ich die Tafel mit dem Tanz einschalte")
+def _(c):
+    c.stand.tu("merke", "vor der Tafel", quelle="ausgabe")
+    c.stand.tu("tafel", an=True)
+
+
+@schritt("ich das Mausrad über allen Feldern drehe")
+def _(c):
+    c.auswahl = stand(c)["wahl"]
+    c.stand.tu("mausrad")
+
+
+@schritt("der Bildschirm der Ausgabe verschwindet")
+def _(c):
+    c.stand.tu("bildschirm", "weg")
+
+
+@schritt("der Bildschirm der Ausgabe wiederkommt")
+def _(c):
+    c.stand.tu("bildschirm", "da")
+
+
+@schritt("vom Stream Deck „{befehl}“ kommt")
+def _(c, befehl):
+    c.status, c.antwort = c.stand.fern(befehl)
+
+
+@schritt("vom Stream Deck „{befehl}“ mit falschem Schlüssel kommt")
+def _(c, befehl):
+    c.status, c.antwort = c.stand.fern(befehl, schluessel="falsch")
+
+
+# --- Inhalt ---------------------------------------------------------------
+
+@schritt("ist die Vorschau eine {form}", "die Vorschau ist eine {form}")
+def _(c, form):
+    s = vorschau(c)
+    m = re.fullmatch(r"Tafel mit (\d+) (Startnummern|Paaren)", form)
+    if m and m.group(2) == "Startnummern":
+        gleich(s["form"], "nummern", "Form")
+        gleich(len(s["nummern"]), int(m.group(1)), "Startnummern")
+    elif m:
+        gleich(s["form"], "podest", "Form")
+        gleich(len(s["zeilen"]), int(m.group(1)), "Paare")
+        assert all(z["mitte"] for z in s["zeilen"])
+    else:
+        assert s["form"] == form.lower(), "erwartet %s, ist %s (%s)" % (form, s["form"], s["hinweis"])
+
+
+@schritt("ist die Vorschau leer")
+def _(c):
+    gleich(vorschau(c)["form"], "leer", "Vorschau")
+
+
+@schritt("die Vorschau nennt einen Grund")
+def _(c):
+    assert vorschau(c)["hinweis"], "kein Hinweis"
+
+
+@schritt("hat die Vorschau {n:d} Seiten")
+def _(c, n):
+    gleich(vorschau(c)["seiten"], n, "Seiten")
+
+
+@schritt("der Titel lautet „{t}“", "lautet der Titel „{t}“")
+def _(c, t):
+    gleich(vorschau(c)["titel"], t, "Titel")
+
+
+@schritt("der Titel enthält „{t}“", "enthält der Titel „{t}“")
+def _(c, t):
+    assert t in vorschau(c)["titel"], vorschau(c)["titel"]
+
+
+@schritt("der Untertitel lautet „{t}“")
+def _(c, t):
+    gleich(vorschau(c)["untertitel"], t, "Untertitel")
+
+
+@schritt("der Untertitel enthält „{t}“", "enthält der Untertitel „{t}“")
+def _(c, t):
+    assert t in vorschau(c)["untertitel"], vorschau(c)["untertitel"]
+
+
+@schritt("der Untertitel ist nicht leer")
+def _(c):
+    assert vorschau(c)["untertitel"]
+
+
+@schritt("die Zeile darüber lautet „{t}“")
+def _(c, t):
+    gleich(vorschau(c)["oberzeile"], t, "Oberzeile")
+
+
+@schritt("lautet die Kennung „{t}“")
+def _(c, t):
+    gleich(vorschau(c)["kennung"], t, "Kennung")
+
+
+@schritt("die Kennung ist eine Startnummer der Endrunde")
+def _(c):
+    s = stand(c)
+    assert int(s["vorschau"]["kennung"]) in s["endrundenfeld"]
+
+
+@schritt("die Kennung ist eine Uhrzeit")
+def _(c):
+    assert re.fullmatch(r"\d\d:\d\d", vorschau(c)["kennung"]), vorschau(c)["kennung"]
+
+
+@schritt("hervorgehoben steht „{t}“")
+def _(c, t):
+    gleich(vorschau(c)["hervorgehoben"], t, "Hervorgehoben")
+
+
+@schritt("beginnt die hervorgehobene Zeile mit „{t}“")
+def _(c, t):
+    assert vorschau(c)["hervorgehoben"].startswith(t), vorschau(c)["hervorgehoben"]
+
+
+@schritt("beginnt auf Sendung die hervorgehobene Zeile mit „{t}“")
+def _(c, t):
+    assert stand(c)["sendung"]["hervorgehoben"].startswith(t), stand(c)["sendung"]["hervorgehoben"]
+
+
+@schritt("beginnt die Flagge mit „{t}“")
+def _(c, t):
+    assert vorschau(c)["flagge"].startswith(t), vorschau(c)["flagge"]
+
+
+@schritt("trägt jede Zeile eine Flagge, die mit „{t}“ beginnt")
+def _(c, t):
+    zeilen = alle_seiten(c)
+    assert zeilen and all(z["flagge"].startswith(t) for z in zeilen), [z["flagge"] for z in zeilen]
+    assert all(z["rechtsUnten"] for z in zeilen), "Herkunft fehlt in Worten"
+
+
+@schritt("ist keine Flagge zu sehen")
+def _(c):
+    gleich(vorschau(c)["flagge"], "", "Flagge")
+
+
+@schritt("alle Seiten zusammen nennen {n:d} {wen} mit Namen", "nennen alle Seiten zusammen {n:d} {wen} mit Namen")
+def _(c, n, wen):
+    zeilen = alle_seiten(c)
+    gleich(len(zeilen), n, wen)
+    assert all(z["mitte"].strip() and (wen != "Paare" or " / " in z["mitte"]) for z in zeilen)
+    gleich(len({z["links"] for z in zeilen}), n, "verschiedene Einträge")
+
+
+@schritt("jede Zeile nennt einen Namen")
+def _(c):
+    assert all(z["mitte"] for z in alle_seiten(c))
+
+
+@schritt("jede Zeile enthält „{t}“")
+def _(c, t):
+    for z in alle_seiten(c):
+        assert t in " ".join((z["links"], z["mitte"], z["rechts"], z["rechtsUnten"])), z
+
+
+@schritt("stehen auf der Seite die Plätze {a:d} bis {b:d}")
+def _(c, a, b):
+    gleich([z["rang"] for z in vorschau(c)["zeilen"]], list(range(a, b + 1)), "Plätze")
+
+
+@schritt("beginnt die Seite nach Platz {n:d}")
+def _(c, n):
+    gleich(vorschau(c)["zeilen"][0]["rang"], n + 1, "erster Platz der Seite")
+
+
+@schritt("steht in den ersten beiden Zeilen der Platz „{t}“")
+def _(c, t):
+    gleich([z["links"] for z in vorschau(c)["zeilen"][:2]], [t, t], "Plätze")
+
+
+@schritt("hat die letzte Zeile den Platz „{t}“")
+def _(c, t):
+    gleich(vorschau(c)["zeilen"][-1]["links"], t, "Platz")
+
+
+@schritt("die letzte Zeile zeigt „{t}“ und keine Zahlen")
+def _(c, t):
+    z = vorschau(c)["zeilen"][-1]
+    assert t in (z["rechts"], z["rechtsUnten"]) and not z["werte"], z
+
+
+@schritt("die erste Zeile beginnt mit „{t}“")
+def _(c, t):
+    gleich(vorschau(c)["zeilen"][0]["links"], t, "erste Zeile")
+
+
+@schritt("heißen die Spalten „{t}“")
+def _(c, t):
+    gleich(", ".join(vorschau(c)["spalten"]), t, "Spalten")
+
+
+@schritt("in jeder Zeile ergeben die Tänze die Summe")
+def _(c):
+    zeilen = vorschau(c)["zeilen"]
+    assert zeilen
+    for z in zeilen:
+        w = [zahl(x) for x in z["werte"]]
+        gleich(sum(w[:-1]), w[-1], "Summe von „%s“" % z["mitte"])
+
+
+# --- Kiss and Cry ---------------------------------------------------------
+
+def offene(s):
+    return sum(1 for z in s["zeilen"] if z["rechts"])
+
+
+@schritt("ist kein Punktefeld aufgedeckt")
+def _(c):
+    s = vorschau(c)
+    gleich(s["form"], "punkte", "Form")
+    gleich(offene(s), 0, "offene Felder")
+
+
+@schritt("ich so oft sende, bis alle Felder offen sind")
+def _(c):
+    c.offen = []
+    for _ in range(vorschau(c)["seiten"]):
+        assert c.stand.tu("sende")["ok"]
+        c.offen.append(offene(stand(c)["sendung"]))
+
+
+@schritt("ist bei jedem Senden genau ein Feld dazugekommen")
+def _(c):
+    gleich(c.offen, list(range(len(stand(c)["sendung"]["zeilen"]) + 1)), "offene Felder")
+
+
+@schritt("die letzten Felder heißen „{t}“")
+def _(c, t):
+    soll = t.split(", ")
+    gleich([z["mitte"] for z in stand(c)["sendung"]["zeilen"]][-len(soll):], soll, "Felder")
+
+
+@schritt("der Platz steht mit „{t}“")
+def _(c, t):
+    gleich(stand(c)["sendung"]["zeilen"][-1]["rechtsUnten"], t, "Zusatz am Platz")
+
+
+@schritt("die Kategorien und der Abzug ergeben die Punkte des Tanzes")
+def _(c):
+    z = [zahl(x["rechts"].replace("−", "-")) for x in stand(c)["sendung"]["zeilen"][:-2]]
+    assert abs(sum(z[:-1]) - z[-1]) < 0.0005, z
+
+
+# --- Sendung und Freigabe -------------------------------------------------
+
+@schritt("ist die Sendung leer", "die Sendung ist leer")
+def _(c):
+    gleich(stand(c)["sendung"]["form"], "leer", "Sendung")
+
+
+@schritt("ist auf Sendung noch „{t}“", "ist auf Sendung „{t}“", "auf Sendung ist „{t}“")
+def _(c, t):
+    s = stand(c)
+    gleich(s["sendewahl"]["bild"], t, "auf Sendung")
+    assert s["sendung"]["form"] != "leer"
+
+
+@schritt("liegt „{t}“ in der Vorschau", "„{t}“ liegt in der Vorschau")
+def _(c, t):
+    gleich(stand(c)["wahl"]["bild"], t, "Vorschau")
+
+
+@schritt("liegt das {n:d}. Paar der Endrunde in der Vorschau")
+def _(c, n):
+    s = stand(c)
+    gleich(s["wahl"]["bild"], "Paar", "Vorschau")
+    gleich(s["wahl"]["startnummer"], s["endrundenfeld"][n - 1], "Startnummer")
+
+
+@schritt("ist auf Sendung das {n:d}. Paar der Liste")
+def _(c, n):
+    s = stand(c)
+    gleich(s["sendung"]["kennung"], str(sorted(s["endrundenfeld"])[n - 1]), "Startnummer")
+
+
+@schritt("ist das Ergebnis gesperrt", "das Ergebnis ist gesperrt")
+def _(c):
+    gleich(stand(c)["freigabe"], "gesperrt", "Freigabe")
+
+
+@schritt("ist das Ergebnis ganz freigegeben", "das Ergebnis ist ganz freigegeben")
+def _(c):
+    gleich(stand(c)["freigabe"], "alles", "Freigabe")
+
+
+@schritt("ist nur die Siegerehrung freigegeben")
+def _(c):
+    gleich(stand(c)["freigabe"], "Siegerehrung", "Freigabe")
+
+
+@schritt("das Steuerfenster meldet „{t}“")
+def _(c, t):
+    assert t in stand(c)["hinweise"], stand(c)["hinweise"]
+
+
+@schritt("meldet das Steuerfenster rot „{t}“")
+def _(c, t):
+    treffer = [z for z in stand(c)["hinweise"].split("<br>") if t in z]
+    assert treffer and "font-weight:bold" in treffer[0], stand(c)["hinweise"]
+
+
+@schritt("ist das Testbild {wie}")
+def _(c, wie):
+    gleich(stand(c)["testbild"], wie == "an", "Testbild")
+
+
+@schritt("läuft die Ausgabe")
+def _(c):
+    assert stand(c)["ausgabe"]
+
+
+@schritt("läuft die Ausgabe nicht")
+def _(c):
+    assert not stand(c)["ausgabe"]
+
+
+@schritt("ist die Ausgabe leer")
+def _(c):
+    gleich(stand(c)["ausgabeszene"]["form"], "leer", "Ausgabe")
+
+
+@schritt("ist die Ausgabe leer und steht still")
+def _(c):
+    s = stand(c)
+    gleich(s["ausgabeszene"]["form"], "leer", "Ausgabe")
+    assert not s["bewegt"]
+
+
+@schritt("steht das Bild in der Ausgabe sofort")
+def _(c):
+    s = stand(c)
+    assert s["ausgabeszene"]["form"] == "bauchbinde" and not s["bewegt"]
+
+
+@schritt("liegt die Ausgabe nicht über der Bedienung")
+def _(c):
+    assert not stand(c)["ausgabeSichtbar"]
+
+
+@schritt("ist die Ausgabe wieder zu sehen")
+def _(c):
+    assert stand(c)["ausgabeSichtbar"]
+
+
+@schritt("steht über dem Sendebild „{t}“")
+def _(c, t):
+    assert t in stand(c)["sendetitel"], stand(c)["sendetitel"]
+
+
+@schritt("zeigt die Tafel „{t}“")
+def _(c, t):
+    gleich(stand(c)["tafel"], t, "Tafel")
+
+
+@schritt("ist die Auswahl unverändert")
+def _(c):
+    gleich(stand(c)["wahl"], c.auswahl, "Auswahl")
+
+
+# --- Fernsteuerung --------------------------------------------------------
+
+@schritt("antwortet das Programm mit {n:d}")
+def _(c, n):
+    gleich(c.status, n, "HTTP-Status")
+
+
+@schritt("die Antwort nennt einen Grund")
+def _(c):
+    assert c.antwort.get("fehler"), c.antwort
+
+
+@schritt("nennt die Antwort die laufende Ausgabe, die Tafel „{tafel}“ und auf Sendung „{was}“")
+def _(c, tafel, was):
+    assert c.antwort["ausgabe"] is True
+    gleich(c.antwort["tafel"], tafel, "Tafel")
+    gleich(c.antwort["sendung"]["bild"], was, "Sendung")
+
+
+@schritt("nennt die Antwort keine Tafel")
+def _(c):
+    gleich(c.antwort["tafel"], "", "Tafel")
+
+
+@schritt("steht „{befehl}“ in der Adressliste")
+def _(c, befehl):
+    if c.stand.basis is None:
+        c.stand.fern("status")
+    assert any(a.endswith("/" + befehl) for a in c.stand.adressen), c.stand.adressen
+
+
+# --- Darstellung ----------------------------------------------------------
+
+@schritt("bleiben im Bild ringsum 5 Prozent frei")
+def _(c):
+    b, _ = zeichne(c)
+    l, o, r, u = messe.rahmen(messe.deckend(b))
+    assert l >= 96 and r <= 1920 - 96 and o >= 54 and u <= 1080 - 54, (l, o, r, u)
+
+
+@schritt("jeder Bildpunkt ist ganz deckend oder ganz durchsichtig")
+def _(c):
+    gleich(messe.halbdeckend(zeichne(c)[0]), 0, "halb deckende Bildpunkte")
+
+
+@schritt("jeder Bildpunkt bleibt auch in {b:d}×{h:d} ganz deckend oder ganz durchsichtig")
+def _(c, b, h):
+    gleich(messe.halbdeckend(zeichne(c, breite=b, hoehe=h)[0]), 0, "halb deckende Bildpunkte")
+
+
+@schritt("gibt es in {b:d}×{h:d} keine Mischpunkte mit der Key-Farbe")
+def _(c, b, h):
+    bild, _ = zeichne(c, breite=b, hoehe=h, grund="key")
+    assert (bild[0, 0, :3] == messe.KEY).all(), "Der Hintergrund ist nicht die Key-Farbe."
+    gleich(messe.mischpunkte(bild), 0, "Mischpunkte")
+
+
+@schritt("hat helle Schrift auf jeder Balkenfarbe mindestens den Kontrast 4,5")
+def _(c):
+    b, _ = zeichne(c)
+    l, o, r, u = messe.rahmen(messe.deckend(b))
+    maske = np.zeros(b.shape[:2], bool)
+    _, feldende, _ = messe.feld(b, (zeilenfelder(b)[-1][0] if vorschau(c)["zeilen"] else u - 30) + 5)
+    maske[:, feldende + 4:] = True
+    farben = messe.farben(b, maske)
+    schrift = [f for a, f in farben if a > 0.002 and messe.helligkeit(f) > 0.6]
+    grund = [f for a, f in farben if a > 0.005 and messe.helligkeit(f) < 0.35]
+    assert schrift and grund, farben[:8]
+    schlechtester = min(messe.kontrast(s, g) for s in schrift for g in grund)
+    assert schlechtester >= 4.5, "Kontrast nur %.1f" % schlechtester
+
+
+def zeilenfelder(b):
+    """(oben, unten, Farbe) der Felder ganz links in einer Liste, ohne Kopf."""
+    l, o, r, u = messe.rahmen(messe.deckend(b))
+    spalte = b[:, l + 4, :3]
+    aus, von = [], o
+    for y in range(o + 1, u + 1):
+        if y == u or np.abs(spalte[y] - spalte[von]).max() > 8:
+            if y - von >= 40:
+                aus.append((von, y, tuple(int(x) for x in spalte[von])))
+            von = y
+    return aus[1:] if len(aus) > 1 else aus
+
+
+@schritt("die Schrift in den farbigen Feldern links hat mindestens den Kontrast 4,5")
+def _(c):
+    b, _ = zeichne(c)
+    felder = zeilenfelder(b)
+    assert felder
+    for o, u, farbe in felder:
+        l, r, _ = messe.feld(b, o + 4 if u - o < 60 else o + 10)
+        maske = np.zeros(b.shape[:2], bool)
+        maske[o:u, l:r] = True
+        ziffern = max((messe.kontrast(f, farbe) for a, f in messe.farben(b, maske) if a > 0.01))
+        assert ziffern >= 4.5, "Feld %s: Kontrast nur %.1f" % (farbe, ziffern)
+
+
+def farbname(f):
+    r, g, b = f
+    if max(f) - min(f) <= 30:
+        return "silber" if min(f) > 170 else "grau"
+    if b > r + 40:
+        return "blau"
+    if r > 200 and g > 0.72 * r and b < 90:
+        return "gold"
+    if r > 160 and 0.5 * r < g < 0.72 * r:
+        return "bronze"
+    return str(f)
+
+
+@schritt("ist das Feld von Zeile {n:d} {farbe}", "das Feld von Zeile {n:d} ist {farbe}")
+def _(c, n, farbe):
+    gleich(farbname(zeilenfelder(zeichne(c)[0])[n - 1][2]), farbe, "Farbe")
+
+
+@schritt("ist das Feld der letzten Zeile {farbe}")
+def _(c, farbe):
+    gleich(farbname(zeilenfelder(zeichne(c)[0])[-1][2]), farbe, "Farbe")
+
+
+@schritt("ist das Feld links nicht gold")
+def _(c):
+    b, _ = zeichne(c)
+    _, _, _, u = messe.rahmen(messe.deckend(b))
+    assert farbname(messe.feld(b, u - 30)[2]) != "gold"
+
+
+def geschlossen(b):
+    maske = messe.deckend(b)
+    l, o, r, u = messe.rahmen(maske)
+    return all(maske[o:u, x].all() for x in (l + 5, (l + r) // 2, r - 5))
+
+
+@schritt("ist die Tafel von oben bis unten geschlossen")
+def _(c):
+    assert geschlossen(zeichne(c)[0])
+
+
+@schritt("sind die Ziffern im Bild mindestens {n:d} Punkte hoch")
+def _(c, n):
+    b, _ = zeichne(c)
+    l, o, r, u = messe.rahmen(messe.deckend(b))
+    hoehen = [e - a for a, e in messe.schriftzeilen(b, l + 6, l + 110) if a > o + 140]
+    assert hoehen and min(hoehen) >= n, hoehen
+
+
+@schritt("im Bild ist kein Text gekürzt", "ist im Bild kein Text gekürzt")
+def _(c):
+    gleich(zeichne(c)[1], [], "gekürzte Texte")
+
+
+@schritt("ist im Bild höchstens der Verein gekürzt")
+def _(c):
+    s = vorschau(c)
+    for name in [s["titel"]] if not s["zeilen"] else [z["mitte"] for z in s["zeilen"]]:
+        assert "Hohenberg-Schwarzenfeld" in name and "Müller-Lüdenscheidt" in name, name
+    namen = [t for t in zeichne(c)[1] if "Schwarzenfeld" in t or "Lüdenscheidt" in t]
+    gleich(namen, [], "gekürzte Namen")
+
+
+@schritt("liegt die Grafik im unteren Drittel und lässt höchstens 7 Prozent Rand")
+def _(c):
+    b, _ = zeichne(c)
+    _, o, _, u = messe.rahmen(messe.deckend(b))
+    assert o > 720 and 1080 - u <= 0.07 * 1080, (o, u)
+
+
+@schritt("ist die Grafik schmaler als die halbe Bildbreite")
+def _(c):
+    l, _, r, _ = messe.rahmen(messe.deckend(zeichne(c)[0]))
+    assert r - l < 960, r - l
+
+
+@schritt("steht der Doppelpunkt der Uhr um „{a}“ und um „{b}“ an derselben Stelle")
+def _(c, a, b):
+    c.stand.tu("waehle", "Uhr")
+    mitten = []
+    for zeit in (a, b):
+        c.stand.tu("merke", zeit, titel=zeit)
+        bild, _ = zeichne(c, zeit)
+        hell = (messe.helligkeit(bild[:, :, :3]) > 0.7) & messe.deckend(bild)
+        zeichen = messe.abschnitte(hell.any(axis=0), 3)
+        gleich(len(zeichen), 5, "Zeichen auf der Uhr")
+        mitten.append(sum(zeichen[2]) / 2)
+    assert abs(mitten[0] - mitten[1]) <= 1, mitten
+
+
+@schritt("ist der Balken auf Sendung noch „{farbe}“")
+def _(c, farbe):
+    gleich(stand(c)["balken"], farbe, "Balkenfarbe")
+
+
+@schritt("ist der Balken auf Sendung nicht mehr „{farbe}“")
+def _(c, farbe):
+    assert stand(c)["balken"] != farbe
+
+
+# --- Bewegung -------------------------------------------------------------
+
+def merke(c, was, name):
+    """Legt die Einblendung in die Vorschau und merkt sie unter `name`."""
+    if was == "nichts":
+        return
+    c.stand.tu("waehle", was)
+    assert vorschau(c)["form"] != "leer"
+    c.stand.tu("merke", name)
+
+
+@schritt("dauert der Wechsel von „{von}“ zu „{nach}“ zwischen {a:d} und {b:d} ms")
+def _(c, von, nach, a, b):
+    merke(c, von, "von")
+    merke(c, nach, "nach")
+    c.von, c.nach = [n if w != "nichts" else "leer" for w, n in ((von, "von"), (nach, "nach"))]
+    dauer = uebergang(c, c.von, c.nach)["dauer"]
+    assert a <= dauer <= b, "%s ms" % dauer
+
+
+@schritt("dauert der Wechsel zum nächsten Paar zwischen {a:d} und {b:d} ms")
+def _(c, a, b):
+    c.stand.tu("blaettere", "paar", um=-99)
+    merke(c, "Paar", "von")
+    c.stand.tu("blaettere", "paar")
+    merke(c, "Paar", "nach")
+    c.von, c.nach = "von", "nach"
+    dauer = uebergang(c, c.von, c.nach)["dauer"]
+    assert a <= dauer <= b, "%s ms" % dauer
+
+
+@schritt("er beginnt genau beim alten und endet genau beim neuen Bild")
+def _(c):
+    for anteil, name in ((0, c.von), (1, c.nach)):
+        assert (uebergang(c, c.von, c.nach, anteil) == zeichne(c, name)[0]).all(), name
+
+
+@schritt("unterwegs ist jeder Bildpunkt ganz deckend oder ganz durchsichtig")
+def _(c):
+    for anteil in (0.15, 0.4, 0.65, 0.9):
+        gleich(messe.halbdeckend(uebergang(c, c.von, c.nach, anteil)), 0, "halb deckende Bildpunkte")
+
+
+@schritt("unterwegs verschwindet nirgends ein Stück, das vorher und nachher da ist")
+def _(c):
+    bleibt = messe.deckend(zeichne(c, c.von)[0]) & messe.deckend(zeichne(c, c.nach)[0])
+    for anteil in (0.2, 0.5, 0.8):
+        assert messe.deckend(uebergang(c, c.von, c.nach, anteil))[bleibt].all(), anteil
+
+
+@schritt("wächst „{was}“ beim Einblenden stetig")
+def _(c, was):
+    merke(c, was, "nach")
+    flaechen = [int(messe.deckend(uebergang(c, "leer", "nach", a / 8)).sum()) for a in range(9)]
+    gleich(flaechen, sorted(flaechen), "belegte Fläche")
+    assert len(set(flaechen)) >= 6, "baut sich nicht in Schritten auf: %s" % flaechen
+
+
+@schritt("bleibt „{was}“ beim Blättern auf Seite 2 und zurück geschlossen")
+def _(c, was):
+    merke(c, was, "eins")
+    c.stand.tu("blaettere", "seite")
+    c.stand.tu("merke", "zwei")
+    for von, nach in (("eins", "zwei"), ("zwei", "eins")):
+        for a in range(1, 12):
+            assert geschlossen(uebergang(c, von, nach, a / 12)), "%s nach %s bei %d/12" % (von, nach, a)
+
+
+@schritt("dauert das Einblenden des Siegers {a:d} bis {b:d} ms")
+def _(c, a, b):
+    c.stand.tu("waehle", "Siegerehrung")
+    for _ in range(9):
+        if vorschau(c)["sieger"]:
+            break
+        c.stand.tu("blaettere", "platz")
+    assert vorschau(c)["sieger"]
+    c.stand.tu("merke", "nach")
+    c.lauf = uebergang(c, "leer", "nach")
+    assert a <= c.lauf["dauer"] <= b, c.lauf
+
+
+@schritt("nach dem Aufbau läuft nur noch der Lichtstreif")
+def _(c):
+    assert c.lauf["aufbau"] <= 700, c.lauf
+    fertig = zeichne(c, "nach")[0]
+    anteil = (c.lauf["aufbau"] / c.lauf["dauer"] + 1) / 2
+    unterwegs = uebergang(c, "leer", "nach", anteil)
+    assert (messe.deckend(unterwegs) == messe.deckend(fertig)).all(), "Die Fläche ändert sich noch."
+    assert (unterwegs != fertig).any(), "Kein Lichtstreif zu sehen."
+
+
+@schritt("klappt sie in {a:d} bis {b:d} ms auf")
+def _(c, a, b):
+    c.stand.tu("merke", "mit Tafel", quelle="ausgabe")
+    dauer = uebergang(c, "vor der Tafel", "mit Tafel")["dauer"]
+    assert a <= dauer <= b, "%s ms" % dauer
+    halb = messe.deckend(uebergang(c, "vor der Tafel", "mit Tafel", 0.4)).sum()
+    assert 0 < halb < messe.deckend(zeichne(c, "mit Tafel")[0]).sum(), "springt statt zu klappen"
+
+
+# --- Signalweg ------------------------------------------------------------
+
+_signal = {}
+
+
+@schritt("die Signalprobe „{teil}“ läuft")
+def _(c, teil):
+    if teil not in _signal:
+        e = umgebung()
+        if teil == "sdi":
+            attrappen = os.environ.get("TZ_ATTRAPPEN", "")
+            if not os.path.isdir(attrappen):
+                c.scenario.skip("TZ_ATTRAPPEN nennt keine nachgebaute Kartenbibliothek (nur Linux)")
+                return
+            e["LD_LIBRARY_PATH"] = attrappen
+            e["TZ_DECKLINK_WEG"] = os.path.join(c.ordner, "weg")
+        lauf = subprocess.run([programm(), "--video-signale", teil], env=e, capture_output=True, text=True,
+                              encoding="utf-8", timeout=120)
+        _signal[teil] = lauf.stdout + lauf.stderr
+    c.bericht = _signal[teil]
+
+
+@schritt("meldet sie „{t}“", "sie meldet „{t}“")
+def _(c, t):
+    treffer = [z for z in c.bericht.splitlines() if t in z]
+    assert treffer and not any("FEHLER" in z for z in treffer), treffer or c.bericht
+
+
+@schritt("sie meldet keinen Fehler")
+def _(c):
+    assert "FEHLER" not in c.bericht, c.bericht
+
+
+@schritt("hat {name} höchstens {n:d} Prozent ausgefallene Bilder")
+def _(c, name, n):
+    m = re.search(r"^%s: (\d+) Bilder gesendet, (\d+) ausgefallen" % name, c.bericht, re.M)
+    assert m, c.bericht
+    gesendet, aus = int(m.group(1)), int(m.group(2))
+    assert gesendet > 80 and 100 * aus <= n * (gesendet + aus), m.group(0)
+
+
+@schritt("enthält das Testbild Schwarz, Weiß und ein durchsichtiges Feld")
+def _(c):
+    pfad = c.stand.datei()
+    c.stand.tu("testbild", datei=pfad, nummer=1)
+    b = messe.lade(pfad)
+    da = messe.deckend(b)
+    for farbe in ((0, 0, 0), (255, 255, 255)):
+        assert ((b[:, :, :3] == farbe).all(axis=2) & da).sum() > 1000, farbe
+    assert (~da).sum() > 1000, "kein Key-Feld"
+
+
+@schritt("zwei Bilder des Testbilds nacheinander sind verschieden")
+def _(c):
+    bilder = []
+    for nr in (1, 2):
+        pfad = c.stand.datei()
+        c.stand.tu("testbild", datei=pfad, nummer=nr)
+        bilder.append(messe.lade(pfad))
+    assert (bilder[0] != bilder[1]).any()
+
+
+@schritt("prüft das jemand am Gerät")
+def _(c):
+    raise AssertionError("Dieser Schritt darf nie laufen.")

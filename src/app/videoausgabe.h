@@ -84,6 +84,11 @@ enum class Videobild {
 QString videobildName(Videobild b);
 // Ändert sich mit der Uhr: Zeiten nach der Prognose des Zeitplans.
 inline bool ausZeitplan(Videobild b) { return b == Videobild::Zeitplan || b == Videobild::AlsNaechstes; }
+// Ist die Uhrzeit auf der Pausentafel erreicht? Über Mitternacht: höchstens zwölf Stunden voraus.
+inline bool pauseVorbei(const QTime &bis, const QTime &jetzt)
+{
+    return bis.isValid() && (jetzt.secsTo(bis) + 86400 - 1) % 86400 >= 43200;
+}
 // Zeigt das Bild, wer gewonnen hat? Dann braucht die Fernsteuerung die Freigabe.
 inline bool verraetErgebnis(Videobild b)
 {
@@ -104,7 +109,7 @@ struct Videowahl {
     QString text1, text2;  // Infotext
     QTime pauseBis;        // Pause: „Weiter um …“, ungültig = ohne Zeit
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
-    QDateTime jetzt;       // Zeitplan: Uhrzeit der Prognose, ungültig = jetzt
+    QDateTime jetzt;       // Zeitplan und Pause: Uhrzeit dazu, ungültig = jetzt
 };
 
 inline constexpr int kOhnePlatz = -1; // disqualifiziert oder ohne Platz
@@ -233,6 +238,11 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht = nullptr
 // Umschalten und Rückfall prüfen und beide Zeichenwege in echten Fenstern messen
 // (Zeichenzeit, ausgelassene Bilder), 1920×1080 und 3840×2160. Für `--video-messen`.
 QStringList messeVideowege(int *fehler);
+// Texte, die das Zeichnen seit dem letzten Aufruf mit „…“ gekürzt hat, ungekürzt; für Prüfungen.
+QStringList nimmGekuerzteTexte();
+// Nimmt Befehle als JSON-Zeilen an und bedient damit das Steuerfenster ohne
+// Anzeige (videopruefstand.cpp). Für `--video-pruefstand`, genutzt von tests/behave.
+int starteVideoPruefstand();
 
 // Womit das Ausgabefenster arbeitet. Gezeichnet wird auf beiden Wegen vom
 // selben Code in dieselben Bildpunkte; „Grafikkarte“ zeigt die Bilder über
