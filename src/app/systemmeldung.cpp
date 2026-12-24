@@ -70,17 +70,15 @@ int Systemmeldung::zeige(QMessageBox &box, const QString &titel)
 #else
     if (box.icon() == QMessageBox::Question || box.icon() == QMessageBox::Information)
         box.setIcon(QMessageBox::NoIcon);
-    QFont text = QApplication::font();
+    const QFont text = QApplication::font();
     box.setFont(text);
     if (auto *l = box.findChild<QLabel *>(QStringLiteral("qt_msgbox_informativelabel")))
         l->setFont(text);
-    if (auto *l = box.findChild<QLabel *>(QStringLiteral("qt_msgbox_label"))) {
-        text.setPointSizeF(text.pointSizeF() * 20 / 14); // Überschrift 20, Text 14 Pixel
-        text.setWeight(QFont::DemiBold);
-        l->setFont(text);
-    }
+    // Als Stylesheet: Eine mit setFont() gesetzte Schrift überschreibt Qt beim Anzeigen wieder.
+    if (auto *l = box.findChild<QLabel *>(QStringLiteral("qt_msgbox_label")))
+        l->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 600;"));
     if (box.layout())
-        box.layout()->setContentsMargins(24, 20, 24, 20);
+        box.layout()->setContentsMargins(4, 12, 24, 20); // links kommt die leere Symbolspalte dazu
 #endif
     return box.exec();
 }
