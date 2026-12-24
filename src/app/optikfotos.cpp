@@ -1,0 +1,80 @@
+#include "optikfotos.h"
+
+#include "hauptfenster.h"
+
+#include <QDir>
+#include <QEventLoop>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QPixmap>
+#include <QProcess>
+#include <QScreen>
+#include <QTimer>
+
+namespace tz {
+
+namespace {
+
+void warte(int ms)
+{
+    QEventLoop schleife;
+    QTimer::singleShot(ms, &schleife, &QEventLoop::quit);
+    schleife.exec();
+}
+
+bool fotografiere(const QString &pfad)
+{
+#ifdef Q_OS_MACOS
+    // screencapture nimmt auch Titelleiste, Menüleiste und Materialien auf.
+    QProcess::execute(QStringLiteral("/usr/sbin/screencapture"), {QStringLiteral("-x"), pfad});
+#else
+    if (QScreen *s = QGuiApplication::primaryScreen())
+        s->grabWindow(0).save(pfad);
+#endif
+    return QFileInfo(pfad).size() > 0;
+}
+
+} // namespace
+
+int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
+{
+    QDir ziel(ordner);
+    if (!ziel.mkpath(QStringLiteral(".")))
+        return 1;
+    int fehler = 0;
+    auto foto = [&](const char *name) {
+        warte(900);
+        const QString pfad = ziel.filePath(QString::fromLatin1(name) + QStringLiteral(".png"));
+        if (!fotografiere(pfad)) {
+            qWarning("Foto fehlgeschlagen: %s", qPrintable(pfad));
+            ++fehler;
+        }
+    };
+    const QRect platz = fenster.screen()->availableGeometry();
+    fenster.setGeometry(platz.adjusted(20, 50, -20, -20));
+    fenster.raise();
+    fenster.activateWindow();
+
+    const std::pair<Seitenart, const char *> seiten[] = {
+        {Seitenart::Veranstaltung, "01-veranstaltung"}, {Seitenart::Turniere, "02-turniere"},
+        {Seitenart::Wertungsrichter, "03-wertungsrichter"}, {Seitenart::Starter, "04-starter"},
+    };
+    for (const auto &[art, name] : seiten) {
+        fenster.zeigeSeite(art);
+        foto(name);
+    }
+    fenster.zeigeSeite(Seitenart::Turnier, 0);
+    foto("05-turnier");
+    if (TurnierFenster *t = fenster.oeffneTurnierfenster(0)) {
+        t->move(platz.topLeft() + QPoint(30, 50));
+        t->raise();
+        t->activateWindow();
+        foto("06-turnierfenster-ablauf");
+        t->waehleReiter(2);
+        foto("07-turnierfenster-runden");
+        t->close();
+    }
+    return fehler ? 1 : 0;
+}
+
+} // namespace tz

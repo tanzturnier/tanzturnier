@@ -40,6 +40,7 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStatusBar>
+#include <QStyledItemDelegate>
 #include <QTime>
 #include <QTimer>
 #include <QTreeWidget>
@@ -139,6 +140,23 @@ protected:
 private:
     QPointer<QWidget> m_bereich;
     std::function<bool(QWidget *, bool)> m_schlucken;
+};
+
+// Zeilenhöhe der Navigation ohne Stylesheet: Der Systemstil zeichnet die Zeile,
+// nur die Höhe wächst um `zusatz` Pixel.
+class Zeilenabstand final : public QStyledItemDelegate {
+public:
+    explicit Zeilenabstand(QObject *eltern, int zusatz = 8) : QStyledItemDelegate(eltern), m_zusatz(zusatz) {}
+
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        QSize s = QStyledItemDelegate::sizeHint(option, index);
+        s.rheight() += m_zusatz;
+        return s;
+    }
+
+private:
+    int m_zusatz;
 };
 
 constexpr quint16 kStartPort = 8090;

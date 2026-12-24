@@ -1,4 +1,5 @@
 #include "demo.h"
+#include "optikfotos.h"
 #include "hauptfenster.h"
 #include "systemfarben.h"
 #include "videoausgabe.h"
@@ -82,6 +83,8 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 //                                    Oberfläche durchspielen, Exit-Code 0 = bestanden
 //   tanzturnier --druck-beispiele ORDNER
 //                                    alle Druckstücke der Demo als PDF in ORDNER, ohne Fenster
+//   tanzturnier --demo --optikfotos ORDNER
+//                                    Bildschirmfotos der echten Fenster (Sichtprüfung der Systemoptik)
 //   tanzturnier --video-beispiele ORDNER
 //                                    alle Videoeinblendungen der Demo als PNG (1920×1080) in ORDNER
 //   zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)
@@ -175,6 +178,13 @@ int main(int argc, char *argv[])
         fenster.zeigeSeite(tz::Seitenart::Runden, 0);
     } else if (!selbsttest) {
         fenster.zeigeAuswahl(); // Veranstaltung aus dem Veranstaltungsordner wählen
+    }
+    // Fotos der echten Fenster (mit Titelleiste und Systemmaterial) für die
+    // Sichtprüfung auf macOS und Windows; nur zusammen mit --demo.
+    if (const qsizetype o = argumente.indexOf(QStringLiteral("--optikfotos")); demo && o >= 0 && o + 1 < argumente.size()) {
+        const QString ziel = argumente.at(o + 1);
+        QTimer::singleShot(1500, &app, [&app, &fenster, ziel] { app.exit(tz::schreibeOptikFotos(fenster, ziel)); });
+        return app.exec();
     }
     if (selbsttest) {
         QTimer::singleShot(300, &app, [&app, &fenster, serverOk, bildPfad] {

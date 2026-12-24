@@ -1,0 +1,84 @@
+# Sichtprüfung der Systemoptik: baut nur die App auf macOS und Windows 11
+# (Server 2025 = gleicher Unterbau) und legt Bildschirmfotos der echten Fenster ab.
+name: optik
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["src/app/**", ".github/workflows/optik.yml"]
+
+concurrency:
+  group: optik-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fotos:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-26 }
+          - { name: Windows, os: windows-2025 }
+    env:
+      TANZTURNIER_KEIN_NETZ: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Qt (macOS, Homebrew wie auf dem Entwicklungsrechner)"
+        if: runner.os == 'macOS'
+        run: brew install qt ninja
+
+      - name: "Qt (Windows)"
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          arch: win64_msvc2022_64
+          modules: qthttpserver qtwebsockets
+          cache: true
+
+      - name: "Bauen (macOS)"
+        if: runner.os == 'macOS'
+        run: |
+          cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+          cmake --build build/ci --target tanzturnier
+
+      - name: "Bauen (Windows)"
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S . -B build/ci -A x64 -DBUILD_TESTING=OFF -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          if ($LASTEXITCODE) { exit 1 }
+          cmake --build build/ci --config Release --target tanzturnier --parallel
+
+      - name: "Fotos (macOS)"
+        if: runner.os == 'macOS'
+        run: |
+          for s in hell dunkel; do
+            TANZTURNIER_FARBSCHEMA=$s build/ci/src/app/tanzturnier.app/Contents/MacOS/tanzturnier --demo --optikfotos "$PWD/fotos/$s"
+          done
+
+      - name: "Fotos (Windows)"
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($s in 'hell','dunkel') {
+            $env:TANZTURNIER_FARBSCHEMA = $s
+            $p = Start-Process build\ci\src\app\Release\tanzturnier.exe -ArgumentList '--demo','--optikfotos',"$PWD\fotos\$s",'--protokoll',"$PWD\fotos-$s.log" -PassThru -Wait
+            if (Test-Path "fotos-$s.log") { Get-Content "fotos-$s.log" }
+            if ($p.ExitCode) { exit $p.ExitCode }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-${{ matrix.name }}
+          path: fotos
+          retention-days: 7
