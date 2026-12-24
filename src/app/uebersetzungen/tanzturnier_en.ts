@@ -8347,6 +8347,82 @@ No input from the device yet</translation>
         <source>Ablauf ist noch gesperrt.</source>
         <translation>The procedure is still locked.</translation>
     </message>
+    <message>
+        <source> · %1: %2 von %3 Bögen erfasst</source>
+        <translation> · %1: %2 of %3 sheets recorded</translation>
+    </message>
+    <message>
+        <source> · Runde geändert – Tanz erneut freigeben</source>
+        <translation> · Round changed – release the dance again</translation>
+    </message>
+    <message>
+        <source>%1 offen</source>
+        <translation>%1 open</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Tänzen freigegeben</source>
+        <translation>%1 of %2 dances released</translation>
+    </message>
+    <message>
+        <source>%1. %2 – %3</source>
+        <translation>%1. %2 – %3</translation>
+    </message>
+    <message>
+        <source>Abgesendet</source>
+        <translation>Submitted</translation>
+    </message>
+    <message>
+        <source>Absolut gewertete Runden werden Tanz für Tanz freigegeben. Stand, Bogen und Korrektur gelten für den hier gewählten Tanz.</source>
+        <translation>Rounds with absolute judging are released dance by dance. Status, sheet and correction apply to the dance selected here.</translation>
+    </message>
+    <message>
+        <source>Alle Tänze freigegeben</source>
+        <translation>All dances released</translation>
+    </message>
+    <message>
+        <source>Bogen von %1 für den Tanz „%2“ wieder öffnen? Die bisherige Wertung dieses Tanzes wird aus der Auswertung entfernt, bis das Gerät erneut absendet.</source>
+        <translation>Reopen the sheet of %1 for the dance “%2”? The current marks of this dance are removed from the calculation until the device submits again.</translation>
+    </message>
+    <message>
+        <source>Runde geändert</source>
+        <translation>Round changed</translation>
+    </message>
+    <message>
+        <source>Tanz der absolut gewerteten Runde</source>
+        <translation>Dance of the round with absolute judging</translation>
+    </message>
+    <message>
+        <source>Tanz freigeben: %1</source>
+        <translation>Release dance: %1</translation>
+    </message>
+    <message>
+        <source>Tanz:</source>
+        <translation>Dance:</translation>
+    </message>
+    <message>
+        <source>Wert</source>
+        <translation>Value</translation>
+    </message>
+    <message>
+        <source>Wert 1</source>
+        <translation>Value 1</translation>
+    </message>
+    <message>
+        <source>Wert 2</source>
+        <translation>Value 2</translation>
+    </message>
+    <message>
+        <source>freigegeben</source>
+        <translation>released</translation>
+    </message>
+    <message>
+        <source>noch nicht freigegeben</source>
+        <translation>not released yet</translation>
+    </message>
+    <message>
+        <source>vollständig</source>
+        <translation>complete</translation>
+    </message>
 </context>
 <context>
     <name>tz::DisplaysDialog</name>

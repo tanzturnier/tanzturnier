@@ -2906,6 +2906,54 @@ void ajsTest()
            QStringLiteral("AJS: Ab Rundenermittlung ohne Kreuzvorgabe zur AJS-Wertung"));
     if (!ajs)
         return;
+    // Reiter „Digis“ am Hauptrechner: AJS wird Tanz für Tanz freigegeben; Stand, Bogen und
+    // Korrektur gelten für den gewählten Tanz.
+    {
+        Webserver web;
+        Kontext k2 = kontext;
+        k2.server = &web;
+        if (web.starte(0) && web.port()) {
+            DigiSeite seite(k2, 1);
+            seite.zeige(0);
+            auto &dd = web.digi();
+            auto knopf = [&seite](const QString &anfang) -> QPushButton * {
+                for (auto *b : seite.findChildren<QPushButton *>())
+                    if (b->text().startsWith(anfang))
+                        return b;
+                return nullptr;
+            };
+            auto *frei = knopf(QStringLiteral("Tanz freigeben: Langsamer Walzer"));
+            if (frei)
+                frei->click();
+            const bool erster = frei && dd.freigaben().size() == 1 && dd.freigaben().first().tanz == 0;
+            pruefe(erster && frei->isEnabled() && frei->text() == QStringLiteral("Tanz freigeben: Tango"),
+                   QStringLiteral("Digis (AJS): erster Tanz freigegeben, Knopf bietet den zweiten an"));
+            QJsonArray zeile;
+            for (int z = 0; z < 8; ++z)
+                zeile.append(600 + 25 * z);
+            const QString sitzung = dd.anmelden({{"pin", dd.pin(1)}, {"geraet", "Test"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+            const bool ab = erster && dd.sendeAb(sitzung, dd.freigaben().first().id,
+                                                 {{"werte", QJsonArray{QJsonValue(zeile)}}, {"revision", 1}}).status == 200;
+            if (frei)
+                frei->click();
+            auto *wahl = seite.findChild<QComboBox *>(QStringLiteral("digiTanz"));
+            pruefe(dd.freigaben().size() == 2 && wahl && !wahl->isHidden() && wahl->count() == 5 && wahl->currentIndex() == 1
+                       && wahl->itemText(0).contains(QStringLiteral("freigegeben")) && wahl->itemText(2).contains(QStringLiteral("noch nicht")),
+                   QStringLiteral("Digis (AJS): zweiter Tanz in der App freigegeben, Tanzwahl steht auf ihm"));
+            if (wahl) {
+                wahl->setCurrentIndex(0);
+                emit wahl->activated(0);
+            }
+            auto *live = seite.findChild<QTableWidget *>(QStringLiteral("digiLive"));
+            auto *korrektur = knopf(QStringLiteral("Ausgewählten Bogen korrigieren"));
+            pruefe(ab && live && live->rowCount() == 8 && live->columnCount() == 1 && live->item(1, 0)
+                       && live->item(1, 0)->text() == QStringLiteral("6,25") && korrektur && korrektur->isEnabled(),
+                   QStringLiteral("Digis (AJS): abgesendeter Bogen des ersten Tanzes sichtbar und korrigierbar"));
+            dd.sperre(1, 0);
+        } else {
+            pruefe(false, QStringLiteral("Digis (AJS): Webserver für die Prüfung gestartet"));
+        }
+    }
     AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
     pruefe(d.turnier().runden[0].ajs.toleranz == 150,
            QStringLiteral("AJS: Toleranz für World Open mit 1,5 vorbelegt (Chairperson's Handbook 4.2)"));
