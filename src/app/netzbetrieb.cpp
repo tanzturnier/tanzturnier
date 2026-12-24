@@ -7,6 +7,7 @@
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
+#include "kern/zeitplan.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -264,6 +265,9 @@ bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject
             for (Turnier &t : v.turniere)
                 if (t.flaecheId != 0 && !bleibt.contains(t.flaecheId) && !gesperrt.contains(t.id))
                     t.flaecheId = 0; // wie entferneFlaeche
+            for (const Flaeche &fl : v.flaechen)
+                if (!bleibt.contains(fl.id))
+                    entferneFlaecheAusZeitplan(v, fl.id);
             v.flaechen = x.flaechen;
             return true;
         }
@@ -323,6 +327,9 @@ bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject
                 return fehlschlag(Netzbetrieb::tr("„%1“ wird gerade an einem anderen Rechner bearbeitet und kann nicht "
                                                   "gelöscht werden.")
                                       .arg(QString::fromStdString(t.titel)));
+        for (const Turnier &t : v.turniere)
+            if (!drin.contains(t.id))
+                entferneTurnierAusZeitplan(v, t.id);
         v.turniere = std::move(liste);
         return true;
     }

@@ -47,6 +47,7 @@ class QJsonObject;
 namespace tz {
 
 class UebersichtSeite;
+class ZeitplanSeite;
 class NativRahmen;
 class NetzAnbindung;
 class Netzbetrieb;
@@ -55,7 +56,7 @@ struct GesicherteEingabe;
 
 enum class Seitenart {
     Veranstaltung, Wertungsrichter, Offizielle, Starter, Turnier, Startliste, Runden, Ergebnis, Zusatz,
-    Turniere, Flaechen, Panels, Uebersicht
+    Turniere, Flaechen, Panels, Uebersicht, Zeitplan
 };
 
 class Hauptfenster : public QMainWindow {
@@ -120,6 +121,7 @@ public:
     WertungsrichterSeite *wertungsrichterSeite() const { return m_wertungsrichter; }
     TurniereSeite *turniereSeite() const { return m_turniere; }
     UebersichtSeite *uebersichtSeite() const { return m_uebersicht; }
+    ZeitplanSeite *zeitplanSeite() const { return m_zeitplan; }
     FlaechenSeite *flaechenSeite() const { return m_flaechen; }
     PanelSeite *panelSeite() const { return m_panels; }
     QLineEdit *turnierFilter() const { return m_filter; }
@@ -298,6 +300,7 @@ private:
     QStackedWidget *m_stapel = nullptr;
     TurniereSeite *m_turniere = nullptr;
     UebersichtSeite *m_uebersicht = nullptr;
+    ZeitplanSeite *m_zeitplan = nullptr;
     FlaechenSeite *m_flaechen = nullptr;
     PanelSeite *m_panels = nullptr;
     QTimer *m_speicherTakt = nullptr;

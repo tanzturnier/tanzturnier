@@ -38,6 +38,7 @@ wchar_t glyphe(const QString &symbol)
         {QStringLiteral("xmark.circle"), L'\xEA39'},
         {QStringLiteral("macwindow"), L'\xE737'},
         {QStringLiteral("chart.bar"), L'\xE9D2'},
+        {QStringLiteral("clock"), L'\xEC92'},
         {QStringLiteral("folder"), L'\xE8B7'},
         {QStringLiteral("checkmark"), L'\xE73E'},
     };
