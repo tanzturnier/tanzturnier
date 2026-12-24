@@ -55,6 +55,9 @@ std::string zustaendigFuerPlatzEins(const Regelwerk &regeln);
 // entschieden hat (Pflicht bei Platz eins). false mit Grund in `fehler`.
 bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &anlass, const std::string &jetzt, const std::string &durch,
                       const Regelwerk &regeln, std::string *fehler = nullptr);
+// Eine Stichrunde um Platz 1, deren Feld nach einer Korrektur der Endrunde nicht
+// mehr genau die Gleichplatzierten sind. Sie zählt nicht und gehört entfernt.
+bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s);
 // Entfernt die Stichrunde `index` (Vermerk mit Grund).
 bool entferneStichrunde(Turnier &t, int index, const std::string &jetzt, const std::string &grund);
 

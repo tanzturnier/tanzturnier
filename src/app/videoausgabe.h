@@ -66,13 +66,18 @@ enum class Videobild {
     Pause,           // Pausentafel
     Infotext,        // freie Bauchbinde, zwei Zeilen
     Uhr,             // Uhrzeit oben rechts
+    Eroeffnung,      // Titeltafel: Veranstaltung, Turnier, Ort
+    Wertungsgericht, // alle Wertungsrichter der Runde
+    Zwischenstand,   // laufende Endrunde: Plätze der schon gewerteten Tänze
+    Podest,          // die ersten drei nebeneinander
+    Zeitplan,        // was als Nächstes kommt
 };
 
 QString videobildName(Videobild b);
 // Zeigt das Bild, wer gewonnen hat? Dann braucht die Fernsteuerung die Freigabe.
 inline bool verraetErgebnis(Videobild b)
 {
-    return b == Videobild::Ergebnis || b == Videobild::Wertung || b == Videobild::Siegerehrung;
+    return b == Videobild::Ergebnis || b == Videobild::Wertung || b == Videobild::Siegerehrung || b == Videobild::Podest;
 }
 
 // Was gezeigt werden soll. Indizes beziehen sich auf die Veranstaltung.
@@ -85,7 +90,7 @@ struct Videowahl {
     int startnummer = 0;   // Paar
     int offizieller = 0;   // > 0: Funktionär-ID, < 0: -Wertungsrichter-ID
     int platz = 0;         // Siegerehrung: Index der Ergebniszeile
-    int seite = 0;         // Ergebnis: Seite
+    int seite = 0;         // Listen: Seite
     QString text1, text2;  // Infotext
     QTime pauseBis;        // Pause: „Weiter um …“, ungültig = ohne Zeit
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
@@ -105,13 +110,14 @@ struct Videozeile {
     bool operator==(const Videozeile &) const = default;
 };
 
-enum class Videoform { Leer, Bauchbinde, Liste, Nummern, Tafel, Uhr };
+enum class Videoform { Leer, Bauchbinde, Liste, Nummern, Tafel, Uhr, Podest };
 
 struct Videoszene {
     Videoform form = Videoform::Leer;
     QString kennung;          // Bauchbinde: Feld links (Startnummer, Platz)
     QString titel;            // Hauptzeile bzw. Kopfzeile
     QStringList titelKurz;    // Bauchbinde: kürzere Fassungen des Namens, längste zuerst
+    QString oberzeile;        // Bauchbinde: schmale Zeile über dem Balken (Turnier und Runde)
     QString untertitel;       // zweite Zeile
     QString hervorgehoben;    // Tafel: Zeile zwischen Titel und Untertitel („Weiter um 15:30 Uhr“)
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine
@@ -122,16 +128,21 @@ struct Videoszene {
     bool sieger = false;      // Siegerehrung, Platz 1: größere Bauchbinde, Lichtstreif beim Auftritt
     QString herkunftHinweis;  // nicht erkannte Nation/LTV (nur für die Steuerung)
     QStringList nummern;      // Nummernraster
-    int seiten = 1;           // Ergebnis: Anzahl Seiten
+    int seiten = 1;           // Listen: Anzahl Seiten
     QString hinweis;          // warum nichts gezeigt wird (nur für die Steuerung)
     bool operator==(const Videoszene &) const = default;
 };
 
 inline constexpr int kVideoZeilenJeSeite = 8;
+// Bis zu so vielen Paaren erscheinen Einteilung und Qualifizierte mit Namen
+// (seitenweise), darüber als Nummernraster.
+inline constexpr int kVideoNamenHoechstens = 24;
 
 Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w);
 // Anzeigename des Starters mit der Startnummer im Turnier ("" wenn unbekannt).
 QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnummer);
+// Rundenname für Zuschauer: wie rundenName(), Runden aus den Übrigen heißen „Kleines Finale“.
+QString videoRundenName(const Turnier &t, int runde);
 // Turniertitel; ohne Titel aus Startgruppe, Klasse und Art.
 QString videoTurnierName(const Turnier &t);
 // Letzte Runde ist eine Endrunde, vollständig ausgewertet, und keine angesetzte
@@ -140,7 +151,7 @@ bool videoErgebnisSteht(const Turnier &t);
 // Platz 1 ist geteilt und die angesetzte Stichrunde noch nicht ausgewertet?
 bool videoStichrundeOffen(const Turnier &t);
 
-enum class Videohintergrund { Schwarz, Keyfarbe, Bild };
+enum class Videohintergrund { Schwarz, Keyfarbe, Bild, Durchsichtig };
 
 struct Videogestaltung {
     Videohintergrund hintergrund = Videohintergrund::Keyfarbe;
@@ -151,6 +162,7 @@ struct Videogestaltung {
     QColor balkenBis = QColor(36, 84, 160);
     QColor akzent = QColor(232, 176, 32);
     QColor text = QColor(255, 255, 255);
+    QString logoPfad;       // Logo auf weißer Platte in Köpfen, Tafeln und Bauchbinden; leer = keins
     bool bewegung = true;   // Ein- und Ausblenden animiert
     bool uhrZusatz = false; // kleine Uhr oben rechts zu jeder Einblendung
 };
@@ -166,6 +178,37 @@ double videouebergangDauer(const Videoszene &von, const Videoszene &nach);
 double videoaufbauDauer(const Videoszene &von, const Videoszene &nach);
 void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &von, const Videoszene &nach, double ms,
                            const Videogestaltung &g);
+
+// Bewegungsablauf: was steht, was sich gerade bewegt und was danach kommt. Die
+// Zeit (ms, beliebiger Anfang) kommt von außen: im Fenster die Uhr, im
+// Bildgeber (videosignal.h) die Bildnummer.
+class Videoablauf {
+public:
+    // Wechselt zu `s`. Baut sich noch ein Bild auf, folgt `s` danach; Wegnehmen
+    // mitten im Aufbau schneidet sofort. true = es bewegt sich jetzt etwas.
+    bool zeige(const Videoszene &s, bool bewegt, double jetzt);
+    // Vor jedem Bild; true = es ist neu zu zeichnen (Bewegung läuft oder endet gerade).
+    bool weiter(double jetzt);
+    bool laeuft() const { return m_laeuft; }
+    const Videoszene &szene() const { return m_szene; }
+    void male(QPainter &p, const QRect &flaeche, const Videogestaltung &g, double jetzt) const;
+
+private:
+    void beginne(const Videoszene &s, double jetzt);
+    Videoszene m_szene; // Ziel; steht, solange keine Bewegung läuft
+    Videoszene m_von;
+    std::optional<Videoszene> m_danach;
+    double m_seit = 0;
+    bool m_laeuft = false;
+};
+
+// Hilfslinien für die Vorschau: 3,5 % (weiß) und 5 % (gelb) Rand.
+void zeichneSicherheitsraender(QPainter &p, const QRectF &flaeche);
+// Testbild zum Einmessen: Farbbalken, Graukeil, Schwarz- und Weißpegel, Key-Feld
+// (durchsichtig), Sicherheitsränder und ein Balken, der je Bild einen Schritt
+// wandert. `text` nennt Weg und Format.
+void zeichneTestbild(QPainter &p, const QRect &flaeche, qint64 bildNummer, double bilderJeSekunde, const QString &text,
+                     const Videogestaltung &g);
 
 // Beispielbilder aller Einblendungen der Demo-Veranstaltung als PNG (1920×1080)
 // in `ordner`; liefert die Zahl der Fehler. Für `--video-beispiele ORDNER`.
@@ -197,8 +240,12 @@ public:
     // schneidet dann sofort.
     void zeige(const Videoszene &s, const Videogestaltung &g);
     void setzeBewegt(bool an) { m_bewegt = an; }
-    bool laeuft() const { return m_laeuft; }
-    const Videoszene &szene() const { return m_szene; }
+    bool laeuft() const { return m_ablauf.laeuft(); }
+    const Videoszene &szene() const { return m_ablauf.szene(); }
+    // Sicherheitsränder über dem Bild (nur für Vorschauen).
+    void setzeHilfslinien(bool an) { m_hilfslinien = an; update(); }
+    // Testbild statt der Einblendungen, solange `text` nicht leer ist.
+    void setzeTestbild(const QString &text);
     // Wechselt sofort, auch mitten in einer Bewegung; Bild und Warteschlange
     // bleiben. Geht die Grafikkarte nicht, bleibt der Prozessor, `grund` sagt, warum.
     bool setzeZeichenweg(Zeichenweg w, QString *grund = nullptr);
@@ -220,18 +267,17 @@ protected:
     void timerEvent(QTimerEvent *e) override;
 
 private:
-    void beginne(const Videoszene &s);
-    void setzeLaeuft(bool an);
+    void takte();                // Bildtakt nach dem Stand des Ablaufs an- oder abstellen
     void schalteWeiter();        // Bewegung zu Ende? Nächste aus der Warteschlange?
+    double jetzt() const { return static_cast<double>(m_zeit.nsecsElapsed()) / 1e6; }
     void fordereBild();          // auf dem gewählten Weg neu zeichnen
     void male(QPainter &p);      // ganze Fläche, in Fensterpunkten
 
-    Videoszene m_szene; // Ziel; steht, solange keine Bewegung läuft
-    Videoszene m_von;
-    std::optional<Videoszene> m_danach;
+    Videoablauf m_ablauf;
     Videogestaltung m_gestaltung;
     bool m_bewegt = false;
-    bool m_laeuft = false;
+    bool m_hilfslinien = false;
+    QString m_testbild;
     QBasicTimer m_takt;  // Bildtakt beim Prozessor; bei der Grafikkarte gibt ihn der Bildwechsel
     QBasicTimer m_wacht; // überwacht die Grafikkarte
     QElapsedTimer m_zeit;

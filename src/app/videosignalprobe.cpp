@@ -1,0 +1,231 @@
+// Proben und Messungen zum Bildgeber (videosignal.h), für `--video-signale`.
+#include "videosignal.h"
+
+#include "demo.h"
+
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QPainter>
+
+#include <algorithm>
+#include <cmath>
+#include <mutex>
+#include <vector>
+
+namespace tz {
+
+namespace {
+
+// Nimmt Bilder entgegen und merkt sich Nummern, Zeitpunkte und auf Wunsch die Bilder.
+struct Mitschrift {
+    std::mutex sperre;
+    std::vector<qint64> nummern;
+    std::vector<double> ms;
+    std::vector<QImage> bilder;
+};
+class Probesenke final : public Videosenke {
+public:
+    Probesenke(Mitschrift &m, bool bilder) : m_m(m), m_bilder(bilder) { m_uhr.start(); }
+    bool sende(const QImage &bild, qint64 nr, QString *) override
+    {
+        const std::lock_guard halt(m_m.sperre);
+        m_m.nummern.push_back(nr);
+        m_m.ms.push_back(static_cast<double>(m_uhr.nsecsElapsed()) / 1e6);
+        if (m_bilder)
+            m_m.bilder.push_back(bild.copy());
+        return true;
+    }
+
+private:
+    Mitschrift &m_m;
+    const bool m_bilder;
+    QElapsedTimer m_uhr;
+};
+
+// Deckung nur 0 oder 255 und Schwarz, wo nichts deckt.
+bool sauberesAlpha(const QImage &b)
+{
+    for (int y = 0; y < b.height(); ++y) {
+        const auto *z = reinterpret_cast<const quint32 *>(b.constScanLine(y));
+        for (int x = 0; x < b.width(); ++x)
+            if (z[x] != 0 && (z[x] >> 24) != 255)
+                return false;
+    }
+    return true;
+}
+
+} // namespace
+
+QStringList pruefeVideosignale(int *fehler, const QString &nur)
+{
+    QStringList bericht;
+    *fehler = 0;
+    auto probe = [&](bool gut, const QString &was) {
+        if (!gut)
+            ++*fehler;
+        bericht << (gut ? QStringLiteral("Signalprobe in Ordnung: %1") : QStringLiteral("FEHLER: Signalprobe %1")).arg(was);
+    };
+
+    const Veranstaltung v = druckDemo();
+    QList<Videoszene> szenen;
+    for (const Videobild b : {Videobild::Tanz, Videobild::Paar, Videobild::Ergebnis, Videobild::Wertung, Videobild::Podest,
+                              Videobild::Siegerehrung, Videobild::Eroeffnung, Videobild::Uhr, Videobild::Nichts}) {
+        Videowahl w;
+        w.turnier = 0;
+        w.runde = static_cast<int>(v.turniere.at(0).runden.size()) - 1;
+        w.startnummer = v.turniere.at(0).runden.back().startnummern.at(0);
+        w.bild = b;
+        w.platz = 0;
+        szenen << baueVideoszene(v, w);
+    }
+    Videogestaltung g;
+    g.hintergrund = Videohintergrund::Durchsichtig;
+
+    const auto dran = [&nur](const char *teil) { return nur.isEmpty() || nur == QLatin1String(teil); };
+
+    if (dran("bild")) {
+    // Jeder Übergang an mehreren Stellen: Alpha sauber, Streifen gleich dem Ganzen.
+    bool alpha = true, streifen = true;
+    for (const QSize &groesse : {QSize(1920, 1080), QSize(3840, 2160)}) {
+        QImage ganz(groesse, QImage::Format_ARGB32_Premultiplied), geteilt(groesse, QImage::Format_ARGB32_Premultiplied);
+        for (qsizetype i = 0; i < szenen.size(); ++i) {
+            const Videoszene &von = i ? szenen.at(i - 1) : Videoszene();
+            const Videoszene &nach = szenen.at(i);
+            const double dauer = std::max(1.0, videouebergangDauer(von, nach));
+            for (const double anteil : {0.13, 0.37, 0.71, 1.0}) {
+                auto male = [&](QPainter &p, const QRect &r) { zeichneVideouebergang(p, r, von, nach, anteil * dauer, g); };
+                {
+                    QPainter p(&ganz);
+                    male(p, ganz.rect());
+                }
+                zeichneInStreifen(geteilt, male);
+                alpha = alpha && sauberesAlpha(ganz);
+                streifen = streifen && ganz == geteilt;
+            }
+        }
+    }
+    probe(alpha, QStringLiteral("Einblendungen sind ganz deckend oder ganz durchsichtig, auch in Bewegung"));
+    probe(streifen, QStringLiteral("auf mehreren Kernen gezeichnet entsteht dasselbe Bild"));
+    {
+        QImage b(1920, 1080, QImage::Format_ARGB32_Premultiplied);
+        QPainter p(&b);
+        zeichneVideoszene(p, b.rect(), szenen.at(1), g);
+        p.end();
+        const QImage k = keybild(b);
+        probe(qRed(k.pixel(200, 960)) == 255 && qRed(k.pixel(960, 200)) == 0, QStringLiteral("die Matte ist weiß, wo die Grafik deckt"));
+        Videogestaltung schwarz = g;
+        schwarz.hintergrund = Videohintergrund::Schwarz;
+        QImage s(b.size(), QImage::Format_RGB32);
+        QPainter q(&s);
+        zeichneVideoszene(q, s.rect(), szenen.at(1), schwarz);
+        q.end();
+        b.reinterpretAsFormat(QImage::Format_RGB32);
+        s = s.convertToFormat(QImage::Format_RGB32);
+        bool gleich = true;
+        for (int y = 0; gleich && y < b.height(); ++y)
+            for (int x = 0; gleich && x < b.width(); ++x)
+                gleich = (b.pixel(x, y) & 0xffffff) == (s.pixel(x, y) & 0xffffff);
+        probe(gleich, QStringLiteral("der Fill ist das Bild auf Schwarz"));
+    }
+    }
+
+    // Durchlauf: so lange senden, wie die Bewegungen dauern. Der Aufrufer wartet hier.
+    auto laufe = [&](std::unique_ptr<Videosenke> senke, const Videoformat &f, int ms, const QString &testbild) {
+        Videosignal signal(std::move(senke), f, true);
+        QString grund;
+        QObject::connect(&signal, &Videosignal::gefallen, &signal, [&](const QString &x) { grund = x; }, Qt::DirectConnection);
+        signal.setzeTestbild(!testbild.isEmpty(), testbild);
+        signal.zeige(Videoszene(), g);
+        signal.start(QThread::TimeCriticalPriority);
+        QElapsedTimer uhr;
+        uhr.start();
+        for (qsizetype i = 0; uhr.elapsed() < ms && signal.isRunning(); ++i) {
+            signal.zeige(szenen.at(i % szenen.size()), g);
+            QThread::msleep(static_cast<unsigned long>(ms / szenen.size()));
+        }
+        Videosignal::Stand s = signal.stand();
+        signal.halteAn();
+        if (!grund.isEmpty())
+            s.senke = QStringLiteral("GEFALLEN: ") + grund;
+        return s;
+    };
+
+    if (dran("takt")) {
+    for (const QString &name : {QStringLiteral("1080p50"), QStringLiteral("1080i50"), QStringLiteral("2160p50"), QStringLiteral("2160p60")}) {
+        const Videoformat f = videoformat(name);
+        Mitschrift m;
+        const Videosignal::Stand s = laufe(std::make_unique<Probesenke>(m, false), f, 3600, {});
+        bool steigend = !m.nummern.empty();
+        std::vector<double> abstand;
+        for (std::size_t i = 1; i < m.nummern.size(); ++i) {
+            steigend = steigend && m.nummern[i] > m.nummern[i - 1];
+            abstand.push_back(m.ms[i] - m.ms[i - 1]);
+        }
+        std::sort(abstand.begin(), abstand.end());
+        const double p95 = abstand.empty() ? 0 : abstand[abstand.size() * 95 / 100];
+        bericht << QStringLiteral("%1: %2 Bilder gesendet, %3 ausgefallen; Zeichnen Mittel %4 ms, längstes %5 ms; Bildabstand "
+                                  "Soll %6 ms, 95 % unter %7 ms")
+                       .arg(name).arg(s.bilder).arg(s.ausgefallen)
+                       .arg(s.zeichnenMs, 0, 'f', 1).arg(s.zeichnenMaxMs, 0, 'f', 1).arg(f.dauerMs(), 0, 'f', 1).arg(p95, 0, 'f', 1);
+        probe(steigend && s.bilder > 0, QStringLiteral("%1: Bildnummern steigen, nichts wird doppelt gezählt").arg(name));
+    }
+
+    // Halbbilder: In der Bewegung stammen gerade und ungerade Zeilen aus verschiedenen Zeitpunkten.
+    {
+        const Videoformat f = videoformat(QStringLiteral("1080i50"));
+        Mitschrift m;
+        {
+            Videosignal signal(std::make_unique<Probesenke>(m, true), f, true);
+            signal.zeige(Videoszene(), g);
+            signal.start();
+            QThread::msleep(120);
+            signal.zeige(szenen.at(0), g);
+            QThread::msleep(400);
+        }
+        bool kamm = false, ruhig = true;
+        for (const QImage &b : m.bilder) {
+            const auto *a = reinterpret_cast<const quint32 *>(b.constScanLine(960));
+            const auto *c = reinterpret_cast<const quint32 *>(b.constScanLine(961));
+            int breite[2] = {0, 0};
+            for (int x = 0; x < b.width(); ++x) {
+                breite[0] += (a[x] >> 24) == 255;
+                breite[1] += (c[x] >> 24) == 255;
+            }
+            kamm = kamm || breite[1] > breite[0];
+            ruhig = ruhig && breite[1] >= breite[0];
+        }
+        probe(kamm && ruhig, QStringLiteral("1080i50: das untere Halbbild ist in der Bewegung weiter als das obere"));
+    }
+    }
+
+    // Echte Wege, soweit auf diesem Rechner vorhanden.
+    QString grund;
+    if (!dran("ndi")) {
+    } else if (ndiVorhanden(&grund)) {
+        const Videosignal::Stand s = laufe(ndiSenke(QStringLiteral("Tanzturnier Probe")), videoformat(QStringLiteral("1080p50")), 4000,
+                                           QStringLiteral("NDI-Probe 1080p50"));
+        probe(s.bilder > 100 && !s.senke.startsWith(QLatin1String("GEFALLEN")),
+              QStringLiteral("NDI: %1 Bilder gesendet, %2").arg(s.bilder).arg(s.senke));
+    } else {
+        bericht << QStringLiteral("NDI übersprungen: %1").arg(grund);
+    }
+    if (!dran("sdi"))
+        return bericht;
+    const QList<Decklinkgeraet> karten = decklinkGeraete(&grund);
+    if (karten.isEmpty())
+        bericht << QStringLiteral("DeckLink übersprungen: %1").arg(grund);
+    for (const Decklinkgeraet &k : karten)
+        bericht << QStringLiteral("DeckLink gefunden: %1%2").arg(k.name, k.keyFill ? QStringLiteral(", Key und Fill möglich") : QString());
+    if (!karten.isEmpty()) {
+        const bool kf = karten.first().keyFill;
+        for (const QString &name : {QStringLiteral("1080i50"), QStringLiteral("2160p50")}) {
+            const Videosignal::Stand s = laufe(decklinkSenke(0, kf), videoformat(name), 2500, {});
+            probe(s.bilder > 40 && !s.senke.startsWith(QLatin1String("GEFALLEN")),
+                  QStringLiteral("DeckLink %1%2: %3 Bilder, %4 ausgefallen, %5")
+                      .arg(name, kf ? QStringLiteral(" mit Key") : QString()).arg(s.bilder).arg(s.ausgefallen).arg(s.senke));
+        }
+    }
+    return bericht;
+}
+
+} // namespace tz

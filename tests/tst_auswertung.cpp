@@ -284,6 +284,23 @@ private slots:
         QVERIFY(!g.zeilen[2].nachStichrunde);
         QVERIFY(gesamtergebnisOhneStichrunden(t).zeilen[0].platz == (Platzbereich{1, 2}));
         QVERIFY(stichrundenText(t, s, tso("2027")).find("1. Nr. 101, 2. Nr. 100") != std::string::npos);
+        // Korrektur der Endrunde: jetzt stehen Nr. 100 und 102 gleich. Die getanzte
+        // Stichrunde (100 gegen 101) darf darüber nichts entscheiden.
+        {
+            Turnier k = t;
+            for (auto &tanz : k.runden[0].wertungen)
+                std::swap(tanz[1], tanz[2]);
+            const Gesamtergebnis neu = gesamtergebnisImTurnier(k);
+            QCOMPARE(neu.zeilen[0].platz, (Platzbereich{1, 2}));
+            QCOMPARE(neu.zeilen[1].platz, (Platzbereich{1, 2}));
+            QVERIFY(!neu.zeilen[0].nachStichrunde && !neu.zeilen[1].nachStichrunde);
+            QVERIFY(stichrundeUeberholt(k, k.stichrunden[0]) && !stichrundeUeberholt(t, t.stichrunden[0]));
+            QVERIFY(stichrundenText(k, k.stichrunden[0], tso("2027")).empty());
+            QVERIFY(stichrundeUnvollstaendig(k, k.stichrunden[0], tso("2027")).find("passt nicht mehr") != std::string::npos);
+            QVERIFY(!stichrundeUmPlatzEins(k, tso("2027")).moeglich);
+            QVERIFY(entferneStichrunde(k, 0, "2027-03-01T20:05:00", "Test"));
+            QCOMPARE(stichrundeUmPlatzEins(k, tso("2027")).startnummern, (std::vector<int>{100, 102}));
+        }
         // Gleichstand auch in der Stichrunde: der Platz bleibt geteilt.
         for (size_t d = 0; d < 2; ++d)
             for (size_t j = 0; j < 5; ++j) {

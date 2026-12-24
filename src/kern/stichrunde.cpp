@@ -33,6 +33,20 @@ int letzteEndrunde(const Turnier &t)
     return platzierungErreicht(t) ? static_cast<int>(t.runden.size()) - 1 : -1;
 }
 
+// Teilt genau das Feld der Stichrunde den Platzbereich, um den sie ging?
+bool passtZumErgebnis(const Gesamtergebnis &g, const Stichrunde &s)
+{
+    const Platzbereich platz{s.platzVon, s.platzBis};
+    std::vector<int> gleiche;
+    for (const Ergebniszeile &z : g.zeilen)
+        if (z.status == Ergebnisstatus::Platziert && z.platz == platz)
+            gleiche.push_back(z.startnummer);
+    std::vector<int> feld = s.startnummern;
+    std::sort(gleiche.begin(), gleiche.end());
+    std::sort(feld.begin(), feld.end());
+    return gleiche == feld;
+}
+
 } // namespace
 
 std::string zustaendigFuerPlatzEins(const Regelwerk &regeln)
@@ -51,6 +65,13 @@ int stichrundeIndex(const Turnier &t, Stichrundenzweck zweck)
         if (t.stichrunden[i].zweck == zweck)
             return static_cast<int>(i);
     return -1;
+}
+
+bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s)
+{
+    return s.zweck == Stichrundenzweck::PlatzEins && s.platzVon > 0
+        && werteEndrundeImTurnier(t, t.runden.empty() ? Runde() : t.runden.back()).auswertbar
+        && !passtZumErgebnis(gesamtergebnisOhneStichrunden(t), s);
 }
 
 Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regeln)
@@ -76,8 +97,10 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
         a.grund = "Die Endrunde ist noch nicht ausgewertet.";
         return a;
     }
-    if (stichrundeIndex(t, Stichrundenzweck::PlatzEins) >= 0) {
-        a.grund = "Die Stichrunde um Platz 1 ist schon angesetzt.";
+    if (const int i = stichrundeIndex(t, Stichrundenzweck::PlatzEins); i >= 0) {
+        a.grund = stichrundeUeberholt(t, t.stichrunden[static_cast<std::size_t>(i)])
+            ? "Die angesetzte Stichrunde um Platz 1 passt nicht mehr zum Ergebnis der Endrunde. Sie muss erst entfernt werden."
+            : "Die Stichrunde um Platz 1 ist schon angesetzt.";
         return a;
     }
     const Gesamtergebnis g = gesamtergebnisOhneStichrunden(t);
@@ -251,9 +274,11 @@ Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrund
 std::string stichrundeUnvollstaendig(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln)
 {
     const Stichrundenauswertung a = werteStichrundeImTurnier(t, s, regeln);
+    const std::string was = s.zweck == Stichrundenzweck::PlatzEins ? "Stichrunde um Platz 1" : "Stichrunde zur Meisterschaftsqualifikation";
+    if (stichrundeUeberholt(t, s))
+        return was + ": passt nicht mehr zum Ergebnis der Endrunde und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.";
     if (a.auswertbar)
         return {};
-    const std::string was = s.zweck == Stichrundenzweck::PlatzEins ? "Stichrunde um Platz 1" : "Stichrunde zur Meisterschaftsqualifikation";
     if (!a.fehler.empty())
         return was + ": " + a.fehler.front();
     return was + ": Wertung noch nicht vollständig eingegeben.";
@@ -270,7 +295,9 @@ void wendeStichrundenAn(Gesamtergebnis &g, const Turnier &t)
             Regelwerk ohne;
             a = werteStichrundeImTurnier(t, s, ohne);
         }
-        if (!a.auswertbar)
+        // Nach einer Korrektur der Endrunde können andere Paare gleich stehen; die
+        // alte Stichrunde sagt über sie nichts, der Platz bleibt dann geteilt.
+        if (!a.auswertbar || !passtZumErgebnis(g, s))
             continue;
         std::map<int, Platzbereich> rang;
         for (std::size_t i = 0; i < s.startnummern.size() && i < a.ergebnis.rang.size(); ++i)
@@ -304,7 +331,7 @@ Stichrundenbericht stichrundenBericht(const Turnier &t, const Stichrunde &s, con
 {
     Stichrundenbericht b;
     const Stichrundenauswertung a = werteStichrundeImTurnier(t, s, regeln);
-    if (!a.auswertbar)
+    if (!a.auswertbar || stichrundeUeberholt(t, s))
         return b;
     b.vorhanden = true;
     b.zweck = s.zweck;

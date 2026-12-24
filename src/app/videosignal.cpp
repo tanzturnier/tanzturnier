@@ -1,0 +1,342 @@
+#include "videosignal.h"
+
+#include <QCoreApplication>
+#include <QCloseEvent>
+#include <QElapsedTimer>
+#include <QMutexLocker>
+#include <QPainter>
+#include <QPointer>
+#include <QScreen>
+#include <QSemaphore>
+#include <QThreadPool>
+#include <QTime>
+#include <QWidget>
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <thread>
+
+namespace tz {
+
+const QList<Videoformat> &videoformate()
+{
+    static const QList<Videoformat> alle = [] {
+        QList<Videoformat> l;
+        for (const auto &[h, b] : {std::pair(1080, 1920), std::pair(2160, 3840)}) {
+            const QString p = QString::number(h);
+            l << Videoformat{p + QStringLiteral("p50"), b, h, 50, 1, false}
+              << Videoformat{p + QStringLiteral("p59,94"), b, h, 60000, 1001, false}
+              << Videoformat{p + QStringLiteral("p60"), b, h, 60, 1, false}
+              << Videoformat{p + QStringLiteral("p25"), b, h, 25, 1, false}
+              << Videoformat{p + QStringLiteral("p29,97"), b, h, 30000, 1001, false};
+        }
+        l << Videoformat{QStringLiteral("1080i50"), 1920, 1080, 25, 1, true}
+          << Videoformat{QStringLiteral("1080i59,94"), 1920, 1080, 30000, 1001, true};
+        return l;
+    }();
+    return alle;
+}
+
+Videoformat videoformat(const QString &name)
+{
+    for (const Videoformat &f : videoformate())
+        if (f.name == name)
+            return f;
+    return videoformate().first();
+}
+
+void zeichneInStreifen(QImage &bild, const std::function<void(QPainter &, const QRect &)> &male)
+{
+    // Ein eigener Vorrat: Der allgemeine ist vielleicht mit Druck oder Export belegt.
+    static QThreadPool *vorrat = [] {
+        auto *p = new QThreadPool(QCoreApplication::instance());
+        p->setMaxThreadCount(std::clamp(QThread::idealThreadCount() - 1, 1, 7));
+        p->setExpiryTimeout(-1);
+        return p;
+    }();
+    const int n = std::min(vorrat->maxThreadCount() + 1, std::max(1, bild.height() / 128));
+    uchar *daten = bild.bits(); // löst eine geteilte Kopie hier, nicht in den Streifen
+    const QRect ganz(QPoint(0, 0), bild.size());
+    const qsizetype zeile = bild.bytesPerLine();
+    // Schmale Streifen reihum: Einblendungen liegen oft nur unten oder nur oben.
+    const int streifen = n == 1 ? 1 : n * 4;
+    std::atomic_int naechster = 0;
+    auto arbeite = [&] {
+        for (int i = naechster++; i < streifen; i = naechster++) {
+            const int von = bild.height() * i / streifen;
+            const int bis = bild.height() * (i + 1) / streifen;
+            QImage teil(daten + von * zeile, bild.width(), bis - von, zeile, bild.format());
+            QPainter p(&teil);
+            p.translate(0, -von);
+            male(p, ganz);
+        }
+    };
+    QSemaphore fertig;
+    int helfer = 0;
+    for (int i = 1; i < n; ++i) {
+        // Ist kein Faden frei, macht der eigene die Arbeit mit.
+        if (vorrat->tryStart([&] { arbeite(); fertig.release(); }))
+            ++helfer;
+    }
+    arbeite();
+    fertig.acquire(helfer);
+}
+
+// ---------------------------------------------------------------------------
+// Senke: Takt nach der Uhr des Rechners
+// ---------------------------------------------------------------------------
+
+bool Videosenke::oeffne(const Videoformat &f, QString *)
+{
+    m_format = f;
+    m_beginn = std::chrono::steady_clock::now();
+    return true;
+}
+
+qint64 Videosenke::warte(qint64 nr)
+{
+    // Aus dem Beginn gerechnet, nicht aufaddiert: So entsteht über Stunden kein Versatz.
+    const auto zeitpunkt = [this](qint64 n) {
+        return m_beginn + std::chrono::nanoseconds(static_cast<qint64>(std::llround(static_cast<double>(n) * m_format.dauerMs() * 1e6)));
+    };
+    const auto jetzt = std::chrono::steady_clock::now();
+    if (jetzt < zeitpunkt(nr)) {
+        std::this_thread::sleep_until(zeitpunkt(nr));
+        return nr;
+    }
+    const double her = std::chrono::duration<double, std::milli>(jetzt - m_beginn).count();
+    return std::max(nr, static_cast<qint64>(her / m_format.dauerMs()));
+}
+
+// ---------------------------------------------------------------------------
+// Senke: Key und Fill auf zwei Bildschirmen
+// ---------------------------------------------------------------------------
+
+QImage keybild(const QImage &bild)
+{
+    QImage k(bild.size(), QImage::Format_RGB32);
+    for (int y = 0; y < bild.height(); ++y) {
+        const auto *von = reinterpret_cast<const quint32 *>(bild.constScanLine(y));
+        auto *nach = reinterpret_cast<quint32 *>(k.scanLine(y));
+        for (int x = 0; x < bild.width(); ++x)
+            nach[x] = 0xff000000u | (von[x] >> 24) * 0x010101u;
+    }
+    return k;
+}
+
+namespace {
+
+class Schirmfenster final : public QWidget {
+public:
+    explicit Schirmfenster(QScreen *schirm)
+    {
+        setAttribute(Qt::WA_OpaquePaintEvent);
+        setAttribute(Qt::WA_QuitOnClose, false);
+        setWindowFlag(Qt::FramelessWindowHint);
+        setCursor(Qt::BlankCursor);
+        setGeometry(schirm->geometry());
+        showFullScreen();
+    }
+    QImage bild;
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        // 16:9 eingepasst, Rest schwarz; bei passender Auflösung Punkt für Punkt.
+        const QSize g = QSize(16, 9).scaled(size(), Qt::KeepAspectRatio);
+        const QRect r(QPoint((width() - g.width()) / 2, (height() - g.height()) / 2), g);
+        if (r != rect() || bild.isNull())
+            p.fillRect(rect(), Qt::black);
+        p.setRenderHint(QPainter::SmoothPixmapTransform, bild.size() != (QSizeF(g) * devicePixelRatio()).toSize());
+        p.drawImage(r, bild);
+    }
+    void closeEvent(QCloseEvent *e) override { e->ignore(); } // beendet wird im Steuerfenster
+};
+
+class SchirmSenke final : public Videosenke {
+public:
+    SchirmSenke(QScreen *fill, QScreen *key)
+        : m_fill(new Schirmfenster(fill)), m_key(new Schirmfenster(key)) {}
+    ~SchirmSenke() override
+    {
+        // Stirbt mit dem Bildgeber, also in der Oberfläche.
+        delete m_fill;
+        delete m_key;
+    }
+    bool sende(const QImage &bild, qint64, QString *) override
+    {
+        if (bild.cacheKey() == m_letztes || m_unterwegs.exchange(true))
+            return true; // unverändert, oder die Oberfläche hat das vorige noch nicht gezeigt
+        m_letztes = bild.cacheKey();
+        // Eigene Kopie: Die Oberfläche zeichnet, wann sie dazu kommt. Durchsichtig ist
+        // dabei schwarz, so wie ein Fill-Signal aussehen muss.
+        QImage fill = bild.copy();
+        fill.reinterpretAsFormat(QImage::Format_RGB32);
+        const QImage key = keybild(bild);
+        QMetaObject::invokeMethod(m_fill, [this, fill, key] {
+            m_unterwegs = false;
+            m_fill->bild = fill;
+            m_key->bild = key;
+            m_fill->repaint();
+            m_key->repaint();
+        }, Qt::QueuedConnection);
+        return true;
+    }
+
+private:
+    Schirmfenster *m_fill;
+    Schirmfenster *m_key;
+    qint64 m_letztes = 0;
+    std::atomic_bool m_unterwegs = false;
+};
+
+} // namespace
+
+std::unique_ptr<Videosenke> schirmSenke(QScreen *fill, QScreen *key)
+{
+    return std::make_unique<SchirmSenke>(fill, key);
+}
+
+// ---------------------------------------------------------------------------
+// Bildgeber
+// ---------------------------------------------------------------------------
+
+Videosignal::Videosignal(std::unique_ptr<Videosenke> senke, const Videoformat &f, bool durchsichtig, QObject *eltern)
+    : QThread(eltern)
+    , m_senke(std::move(senke))
+    , m_format(f)
+    , m_durchsichtig(durchsichtig)
+{
+}
+
+Videosignal::~Videosignal()
+{
+    halteAn();
+}
+
+void Videosignal::halteAn()
+{
+    m_halt = true;
+    wait();
+}
+
+void Videosignal::zeige(const Videoszene &s, const Videogestaltung &g)
+{
+    const QMutexLocker halt(&m_sperre);
+    m_szene = s;
+    m_gestaltung = g;
+    if (m_durchsichtig)
+        m_gestaltung.hintergrund = Videohintergrund::Durchsichtig;
+    m_neu = true;
+}
+
+void Videosignal::setzeTestbild(bool an, const QString &text)
+{
+    const QMutexLocker halt(&m_sperre);
+    m_testbild = an;
+    m_testtext = text;
+    m_neu = true;
+}
+
+Videosignal::Stand Videosignal::stand() const
+{
+    const QMutexLocker halt(&m_sperre);
+    return m_stand;
+}
+
+void Videosignal::run()
+{
+    QString fehler;
+    if (!m_senke->oeffne(m_format, &fehler)) {
+        m_senke->schliesse();
+        emit gefallen(fehler);
+        return;
+    }
+    emit begonnen();
+
+    // Zwei Bilder im Wechsel: Das gesendete liest die Senke womöglich noch.
+    QImage bilder[2], halb;
+    for (QImage &b : bilder) {
+        b = QImage(m_format.breite, m_format.hoehe, QImage::Format_ARGB32_Premultiplied);
+        b.fill(Qt::transparent);
+    }
+    int aktuell = 0;
+    Videoablauf ablauf;
+    Videogestaltung g;
+    bool testbild = false;
+    QString testtext;
+    QTime uhr;
+    double summeMs = 0;
+    qint64 gezeichnet = 0;
+
+    for (qint64 nr = 0; !m_halt;) {
+        const qint64 faellig = m_senke->warte(nr);
+        if (m_halt)
+            break;
+        const double jetzt = static_cast<double>(faellig) * m_format.dauerMs();
+        bool zeichnen = ablauf.weiter(jetzt) || testbild;
+        {
+            const QMutexLocker halt(&m_sperre);
+            m_stand.ausgefallen += faellig - nr;
+            if (m_neu) {
+                m_neu = false;
+                zeichnen = true;
+                g = m_gestaltung;
+                testbild = m_testbild;
+                testtext = m_testtext;
+                ablauf.zeige(m_szene, g.bewegung, jetzt);
+            }
+        }
+        const QTime t = QTime::currentTime();
+        if (g.uhrZusatz && (t.minute() != uhr.minute() || t.hour() != uhr.hour())) {
+            uhr = t;
+            zeichnen = true;
+        }
+        if (zeichnen) {
+            QElapsedTimer z;
+            z.start();
+            QImage &ziel = bilder[1 - aktuell];
+            auto male = [&](QImage &b, double ms) {
+                zeichneInStreifen(b, [&](QPainter &p, const QRect &r) {
+                    if (testbild)
+                        zeichneTestbild(p, r, faellig, m_format.bilderJeSekunde(), testtext, g);
+                    else
+                        ablauf.male(p, r, g, ms);
+                });
+            };
+            male(ziel, jetzt);
+            if (m_format.halbbilder && ablauf.laeuft() && !testbild) {
+                // Unteres Halbbild eine halbe Bilddauer später.
+                if (halb.isNull())
+                    halb = QImage(ziel.size(), ziel.format());
+                male(halb, jetzt + m_format.dauerMs() / 2);
+                for (int y = 1; y < ziel.height(); y += 2)
+                    std::memcpy(ziel.scanLine(y), halb.constScanLine(y), static_cast<std::size_t>(ziel.bytesPerLine()));
+            }
+            aktuell = 1 - aktuell;
+            const double ms = static_cast<double>(z.nsecsElapsed()) / 1e6;
+            summeMs += ms;
+            ++gezeichnet;
+            const QMutexLocker halt(&m_sperre);
+            m_stand.zeichnenMs = summeMs / static_cast<double>(gezeichnet);
+            m_stand.zeichnenMaxMs = std::max(m_stand.zeichnenMaxMs, ms);
+        }
+        if (!m_senke->sende(bilder[aktuell], faellig, &fehler)) {
+            m_senke->schliesse();
+            emit gefallen(fehler);
+            return;
+        }
+        nr = faellig + 1;
+        const QMutexLocker halt(&m_sperre);
+        ++m_stand.bilder;
+        if (nr % 25 == 0) {
+            m_stand.senke = m_senke->stand();
+            m_stand.aufSendung = m_senke->aufSendung();
+        }
+    }
+    m_senke->schliesse();
+}
+
+} // namespace tz

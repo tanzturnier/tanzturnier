@@ -811,6 +811,10 @@ QWidget *AblaufSeite::baueErgebnis()
     auto *z = new QHBoxLayout;
     z->addWidget(stich);
     z->addWidget(m_meisterStichKnopf);
+    m_stichWegKnopf = knopf(tr("Stichrunde entfernen …"), w);
+    m_stichWegKnopf->setToolTip(tr("Eine irrtümlich angesetzte, nicht getanzte oder nach einer Korrektur überholte Stichrunde "
+                                   "entfernen. Der Grund kommt in den Turnierbericht."));
+    z->addWidget(m_stichWegKnopf);
     // D 5.5.6: Erfassungsmaske für Aufstiege durch Beschluss (F I 7.2.4).
     m_beschlussKnopf = knopf(tr("Aufstieg durch Beschluss …"), w);
     m_beschlussKnopf->setObjectName(QStringLiteral("aufstiegDurchBeschluss"));
@@ -828,8 +832,36 @@ QWidget *AblaufSeite::baueErgebnis()
     l->addLayout(z);
     connect(stich, &QPushButton::clicked, this, [this] { stichrunde(true); });
     connect(m_meisterStichKnopf, &QPushButton::clicked, this, [this] { stichrunde(false); });
+    connect(m_stichWegKnopf, &QPushButton::clicked, this, [this] { stichrundeEntfernen(); });
     connect(m_beschlussKnopf, &QPushButton::clicked, this, &AblaufSeite::beschlussDialog);
     return w;
+}
+
+void AblaufSeite::stichrundeEntfernen()
+{
+    Turnier *t = turnier();
+    if (!t || t->stichrunden.empty())
+        return;
+    const QString titel = tr("Stichrunde entfernen");
+    // Überholte zuerst, sonst die zuletzt angesetzte.
+    std::size_t i = t->stichrunden.size() - 1;
+    for (std::size_t k = 0; k < t->stichrunden.size(); ++k)
+        if (stichrundeUeberholt(*t, t->stichrunden[k]))
+            i = k;
+    const Stichrunde &s = t->stichrunden[i];
+    QStringList nr;
+    for (int n : s.startnummern)
+        nr << QString::number(n);
+    const QString welche = s.zweck == Stichrundenzweck::PlatzEins ? tr("Stichrunde um Platz 1")
+                                                                  : tr("Stichrunde Meisterschaftsqualifikation");
+    const QString frageText = tr("%1 (Nr. %2) samt ihren Wertungen entfernen? Bitte den Grund angeben:")
+                                  .arg(welche, nr.join(QStringLiteral(", ")));
+    const QString grund = (m_text ? m_text(titel, frageText) : QInputDialog::getText(this, titel, frageText)).trimmed();
+    if (grund.isEmpty())
+        return;
+    entferneStichrunde(*t, static_cast<int>(i), jetzt(), grund.toStdString());
+    geaendert();
+    aktualisiere();
 }
 
 void AblaufSeite::stichrunde(bool platzEins)
@@ -1358,6 +1390,7 @@ void AblaufSeite::fuelleSchritt()
         }
         m_stichStand->setText(stand.join(QStringLiteral("\n")));
         m_stichStand->setVisible(!stand.isEmpty());
+        m_stichWegKnopf->setVisible(!t->stichrunden.empty());
         break;
     }
     case Ablaufschritt::Turnierende: fuelleEnde(); break;

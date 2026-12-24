@@ -102,6 +102,15 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videofenster.cpp
     videogpu.h
     videogpu.cpp
+    videosignal.h
+    videosignal.cpp
+    videosignalprobe.cpp
+    videosignalzeile.h
+    videosignalzeile.cpp
+    wachhalten.h
+    wachhalten.cpp
+    videondi.cpp
+    videodecklink.cpp
     videofernsteuerung.h
     videofernsteuerung.cpp
     flaggen.h

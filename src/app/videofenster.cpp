@@ -148,57 +148,34 @@ VideoAusgabe::VideoAusgabe(QWidget *eltern)
     setAttribute(Qt::WA_OpaquePaintEvent);
     setMinimumSize(320, 180);
     setFocusPolicy(Qt::StrongFocus);
+    m_zeit.start();
 }
 
 void VideoAusgabe::zeige(const Videoszene &s, const Videogestaltung &g)
 {
     m_gestaltung = g;
+    m_ablauf.zeige(s, m_bewegt && g.bewegung && isVisible(), jetzt());
+    takte();
     fordereBild();
-    const Videoszene &ziel = m_danach ? *m_danach : m_szene;
-    if (s == ziel)
-        return;
-    if (!m_bewegt || !g.bewegung || !isVisible()) {
-        setzeLaeuft(false);
-        m_danach.reset();
-        m_szene = s;
-        return;
-    }
-    // Steht das Bild schon (fast), gilt die laufende Bewegung als beendet.
-    if (m_laeuft && static_cast<double>(m_zeit.elapsed()) < 0.8 * videoaufbauDauer(m_von, m_szene)) {
-        if (s.form != Videoform::Leer) {
-            m_danach = s;
-            return;
-        }
-        // Mitten im Auftritt weggenommen: vermutlich ein Fehlgriff, sofort weg.
-        setzeLaeuft(false);
-        m_danach.reset();
-        m_szene = s;
-        return;
-    }
-    setzeLaeuft(false);
-    m_danach.reset();
-    beginne(s);
 }
 
-void VideoAusgabe::beginne(const Videoszene &s)
+void VideoAusgabe::setzeTestbild(const QString &text)
 {
-    m_von = m_szene;
-    m_szene = s;
-    if (videouebergangDauer(m_von, m_szene) <= 0)
-        return;
-    m_zeit.start();
-    setzeLaeuft(true);
+    m_testbild = text;
+    takte();
+    fordereBild();
 }
 
-void VideoAusgabe::setzeLaeuft(bool an)
+void VideoAusgabe::takte()
 {
-    m_laeuft = an;
-    if (!an || m_flaeche)
+    const bool an = m_ablauf.laeuft() || !m_testbild.isEmpty();
+    if (!an || m_flaeche) {
         m_takt.stop();
-    else
-        m_takt.start(16, Qt::PreciseTimer, this); // rund 60 Bilder je Sekunde
-    if (an)
-        fordereBild();
+    } else if (!m_takt.isActive()) {
+        // Etwas schneller als der Bildschirm: Mit 16 ms fehlten bei 50 Hz Bilder.
+        const double hz = screen() ? screen()->refreshRate() : 60.0;
+        m_takt.start(std::clamp(static_cast<int>(1000.0 / std::max(hz, 24.0)) - 1, 4, 16), Qt::PreciseTimer, this);
+    }
 }
 
 void VideoAusgabe::fordereBild()
@@ -209,21 +186,10 @@ void VideoAusgabe::fordereBild()
         update();
 }
 
-// Nach der Uhr, nicht nach Bildern: ein langsamer Rechner lässt Bilder aus,
-// die Bewegung dauert trotzdem gleich lang.
 void VideoAusgabe::schalteWeiter()
 {
-    if (!m_laeuft)
-        return;
-    const double ende = m_danach ? videoaufbauDauer(m_von, m_szene) : videouebergangDauer(m_von, m_szene);
-    if (static_cast<double>(m_zeit.elapsed()) < ende)
-        return;
-    setzeLaeuft(false);
-    if (m_danach) {
-        const Videoszene naechste = *m_danach;
-        m_danach.reset();
-        beginne(naechste);
-    }
+    m_ablauf.weiter(jetzt());
+    takte();
 }
 
 void VideoAusgabe::timerEvent(QTimerEvent *e)
@@ -233,7 +199,7 @@ void VideoAusgabe::timerEvent(QTimerEvent *e)
         update();
     } else if (e->timerId() == m_wacht.timerId()) {
         // Verdeckte Fenster bekommen keinen Bildwechsel; der Ablauf geht trotzdem weiter.
-        if (m_laeuft) {
+        if (laeuft()) {
             schalteWeiter();
             fordereBild();
         }
@@ -271,7 +237,7 @@ bool VideoAusgabe::setzeZeichenweg(Zeichenweg w, QString *grund)
         f->setCursor(cursor());
         // Der Bildwechsel gibt den Takt.
         connect(f, &VideoGpuflaeche::bildGezeigt, this, [this] {
-            if (m_laeuft)
+            if (laeuft() || !m_testbild.isEmpty())
                 fordereBild();
         });
         // Verzögert: Das Signal kommt aus der Fläche, die hier gelöscht wird.
@@ -294,8 +260,7 @@ bool VideoAusgabe::setzeZeichenweg(Zeichenweg w, QString *grund)
         if (isVisible())
             repaint(); // gleich, damit keine Lücke entsteht
     }
-    if (m_laeuft)
-        setzeLaeuft(true); // Takt des neuen Wegs
+    takte(); // Takt des neuen Wegs
     fordereBild();
     return true;
 }
@@ -336,10 +301,14 @@ void VideoAusgabe::male(QPainter &p)
         b = h * 16 / 9;
     }
     const QRect flaeche((width() - b) / 2, (height() - h) / 2, b, h);
-    if (m_laeuft)
-        zeichneVideouebergang(p, flaeche, m_von, m_szene, static_cast<double>(m_zeit.elapsed()), m_gestaltung);
-    else
-        zeichneVideoszene(p, flaeche, m_szene, m_gestaltung);
+    if (!m_testbild.isEmpty()) {
+        const double hz = screen() ? std::max(screen()->refreshRate(), 1.0) : 60.0;
+        zeichneTestbild(p, flaeche, static_cast<qint64>(jetzt() * hz / 1000.0), hz, m_testbild, m_gestaltung);
+    } else {
+        m_ablauf.male(p, flaeche, m_gestaltung, jetzt());
+    }
+    if (m_hilfslinien)
+        zeichneSicherheitsraender(p, flaeche);
     if (m_messung) {
         m_messung->zeichnenNs << uhrwerk.nsecsElapsed();
         m_messung->fertigNs << std::chrono::steady_clock::now().time_since_epoch().count();

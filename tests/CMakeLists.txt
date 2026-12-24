@@ -78,3 +78,15 @@ tz_test(tst_formspiegel Qt6::Widgets)
 target_sources(tst_formspiegel PRIVATE ${PROJECT_SOURCE_DIR}/src/app/nativ/formspiegel.cpp
     ${PROJECT_SOURCE_DIR}/src/app/nativ/nativformular.cpp ${PROJECT_SOURCE_DIR}/src/app/nativ/nativformular.h)
 target_include_directories(tst_formspiegel PRIVATE ${PROJECT_SOURCE_DIR}/src/app)
+# Videosignal: Bildgeber und SDI-Ausgabe gegen eine nachgebaute DeckLink-Bibliothek (nur Linux).
+if(LINUX AND TARGET tanzturnier)
+    add_library(attrappe_decklink MODULE attrappe_decklink.cpp)
+    target_compile_options(attrappe_decklink PRIVATE -w) # fremde Kopfdateien
+    set_target_properties(attrappe_decklink PROPERTIES PREFIX "" OUTPUT_NAME "libDeckLinkAPI"
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/attrappen")
+    foreach(teil bild takt sdi)
+        add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
+        set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/attrappen")
+    endforeach()
+endif()
