@@ -3,6 +3,8 @@
 // Rechner; Kennwort und Kennschlüssel stehen nie in den Einstellungen.
 #include "esvveranstaltung.h"
 #include "esvlizenzen.h"
+#include "seiten.h"
+#include "stammseiten.h"
 #include "esvzugang.h"
 #include "exportdialoge.h"
 
@@ -289,6 +291,52 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                QStringLiteral("ESV-Lizenzen: Stammdaten übernommen (Name, Verein, LTV, Nation, WDSF-ID), übrige Personen unberührt"));
     }
 
+    // DTV-ID eintragen und das Feld verlassen: Die Prüfung läuft von selbst
+    {
+        Veranstaltung v;
+        v.datumVon = "2027-03-13";
+        int geaendert = 0;
+        Kontext k;
+        k.v = &v;
+        k.geaendert = [&] { ++geaendert; };
+        WertungsrichterSeite seite(k);
+        seite.zeige(-1);
+        const auto warte = [&] {
+            QElapsedTimer uhr;
+            uhr.start();
+            do
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            while (seite.esvLaeuft() && uhr.elapsed() < 10000);
+        };
+        const auto zelle = [&](int z, int s) { return seite.tabelle()->item(z, s); };
+        seite.fuegeHinzu();
+        const int vorher = lizenzAnfragen;
+        zelle(0, 5)->setText(QStringLiteral(" DE100000001 ")); // wie nach dem Verlassen des Felds
+        warte();
+        const Wertungsrichter &a = v.wertungsrichter[0];
+        const bool gefuellt = lizenzAnfragen == vorher + 1 && a.verbandsId == "DE100000001" && a.name == "Dr. Anna Ahorn" && a.verein.name == "TSC Erfunden"
+                              && a.verein.ltv == "TBW" && a.wdsfId == "10090001" && zelle(0, 1)->text() == QStringLiteral("Dr. Anna Ahorn")
+                              && zelle(0, 8)->text() == QStringLiteral("10090001") && zelle(0, 5)->toolTip().contains(QStringLiteral("WR-A-Std"))
+                              && seite.esvMeldung()->text().contains(QStringLiteral("WR-A-Std, WR-A-Lat"));
+        pruefe(gefuellt, QStringLiteral("ESV-Prüfung von selbst: DTV-ID eingetragen, Lizenzen gezeigt, leere Felder aus der ESV gefüllt"));
+        // Eingetragenes bleibt stehen; unbekannte ID und fehlende Lizenz fallen auf
+        seite.fuegeHinzu();
+        zelle(1, 1)->setText(QStringLiteral("Theo von Hand"));
+        zelle(1, 5)->setText(QStringLiteral("DE100000007"));
+        warte();
+        const bool behalten = v.wertungsrichter[1].name == "Theo von Hand" && v.wertungsrichter[1].verein.name == "TSC Erfunden"
+                              && zelle(1, 5)->toolTip().contains(QStringLiteral("keine Lizenz"));
+        zelle(1, 5)->setText(QStringLiteral("DE199999999"));
+        warte();
+        const bool unbekannt = seite.esvMeldung()->text().contains(QStringLiteral("unbekannt")) && v.wertungsrichter[1].name == "Theo von Hand";
+        const int n = lizenzAnfragen;
+        zelle(1, 5)->setText(QString()); // geleert: keine Anfrage
+        zelle(0, 1)->setText(QStringLiteral("Anna Ahorn")); // anderes Feld: keine Anfrage
+        warte();
+        pruefe(behalten && unbekannt && lizenzAnfragen == n && zelle(1, 5)->toolTip().isEmpty() && geaendert > 0,
+               QStringLiteral("ESV-Prüfung von selbst: Eingetragenes bleibt, ohne Lizenz und unbekannt fallen auf, sonst keine Anfrage"));
+    }
+
     // Entfernen
     {
         EsvZugangDialog d;
@@ -296,6 +344,23 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         const bool nochDa = ladeEsvZugang(false).vollstaendig(); // erst mit OK
         d.accept();
         pruefe(nochDa && !ladeEsvZugang(false).vollstaendig(), QStringLiteral("ESV-Zugang: gespeicherte Zugangsdaten entfernt"));
+    }
+    // Ohne hinterlegten Zugang geschieht nichts
+    {
+        Veranstaltung v;
+        Kontext k;
+        k.v = &v;
+        k.geaendert = [] {};
+        OffizielleSeite seite(k);
+        Funktionaer f;
+        f.id = 1;
+        v.funktionaere.push_back(f);
+        seite.zeige(-1);
+        const int n = anfragen;
+        seite.tabelle()->item(0, 5)->setText(QStringLiteral("DE100000007"));
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+        pruefe(anfragen == n && !seite.esvLaeuft() && seite.esvMeldung()->isHidden() && v.funktionaere[0].verbandsId == "DE100000007",
+               QStringLiteral("ESV-Prüfung von selbst: ohne hinterlegten Zugang keine Anfrage und keine Meldung"));
     }
     setzeGeheimspeicher(nullptr);
     einst.remove(QStringLiteral("esvNetz"));

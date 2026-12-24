@@ -1,5 +1,7 @@
 #include "stammseiten.h"
 #include "esvlizenzen.h"
+#include "systemfarben.h"
+#include "esv/esvimport.h"
 #include "anzeigenamen.h"
 #include "kern/startgeld.h"
 #include "kern/equality.h"
@@ -112,6 +114,12 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_tabelle->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     layout->addWidget(m_tabelle, 1);
+    m_esvMeldung = new QLabel(this);
+    m_esvMeldung->setObjectName(QStringLiteral("esvMeldung"));
+    m_esvMeldung->setWordWrap(true);
+    m_esvMeldung->hide();
+    layout->addWidget(m_esvMeldung);
+    m_esv = new EsvIdPruefer(this);
     layout->addWidget(hinweis(tr("Die Zuteilung zu den Turnieren erfolgt je Turnier im Reiter „Wertungsrichter“ "
                                  "durch Ankreuzen. Die Kennung ist zugleich die Spalte auf den Wertungsbögen."),
                               this));
@@ -184,6 +192,7 @@ void WertungsrichterSeite::zeige(int)
         });
         m_tabelle->setCellWidget(z, 7, sprache);
         m_tabelle->setItem(z, 8, new QTableWidgetItem(qs(w.wdsfId)));
+        zeigeEsvStand(z);
         zeigeNationssprache(z);
     }
     m_fuellt = false;
@@ -229,13 +238,81 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
     case 2: w.verein.name = text; break;
     case 3: w.verein.ltv = text; break;
     case 4: w.verein.nation = text; break;
-    case 5: w.verbandsId = ss(item->text().trimmed()); break;
+    case 5:
+        // Feld verlassen: Die ESV wird von selbst gefragt, wenn ein Zugang hinterlegt ist.
+        if (const std::string neu = ss(item->text().trimmed()); neu != w.verbandsId) {
+            w.verbandsId = neu;
+            m_k.geaendert();
+            pruefeEsv(w.id);
+        }
+        return;
     case 8: w.wdsfId = ss(item->text().trimmed()); break;
     default: return;
     }
     zeigeNationssprache(item->row());
     m_k.geaendert();
 }
+
+// Prüfung der DTV-ID bei der ESV, sobald sie eingetragen ist: Lizenzen zeigen,
+// leere Felder aus den Stammdaten füllen. Eingetragenes bleibt stehen; alles
+// überschreiben kann der Dialog „Lizenzen und Stammdaten aus der ESV …“.
+void WertungsrichterSeite::pruefeEsv(int personId)
+{
+    auto &pool = m_k.v->wertungsrichter;
+    const auto finde = [&pool](int id) { return std::find_if(pool.begin(), pool.end(), [id](const Wertungsrichter &x) { return x.id == id; }); };
+    const auto p = finde(personId);
+    if (p == pool.end())
+        return;
+    m_esvStand.remove(personId);
+    zeigeEsvStand(static_cast<int>(p - pool.begin()));
+    m_esvMeldung->hide();
+    const QString dtvId = qs(p->verbandsId);
+    const bool fragt = m_esv->pruefe(dtvId, esvLizenzjahr(*m_k.v), [this, personId, dtvId, finde](const EsvIdPruefer::Ergebnis &e) {
+        auto &pool = m_k.v->wertungsrichter;
+        const auto p = finde(personId);
+        if (p == pool.end() || qs(p->verbandsId) != dtvId)
+            return; // inzwischen entfernt oder die ID geändert
+        const int z = static_cast<int>(p - pool.begin());
+        const bool neu = e.gefunden && ergaenzeEsvStammdaten<Wertungsrichter>(*p, e.daten, &uebernimmEsvStammdaten);
+        m_esvStand.insert(personId, {e.text(), e.auffaellig()});
+        if (z < m_tabelle->rowCount()) {
+            m_fuellt = true;
+            const QList<QPair<int, std::string>> felder{{1, p->name}, {2, p->verein.name}, {3, p->verein.ltv}, {4, p->verein.nation}, {8, p->wdsfId}};
+            for (const auto &f : felder)
+                if (QTableWidgetItem *i = m_tabelle->item(z, f.first); i && i->text() != qs(f.second))
+                    i->setText(qs(f.second));
+            m_fuellt = false;
+            zeigeEsvStand(z);
+            zeigeNationssprache(z);
+        }
+        m_esvMeldung->setText(tr("ESV zu %1 (%2): %3").arg(dtvId, p->name.empty() ? tr("ohne Namen") : qs(p->name), e.text()));
+        setzeTextrolle(m_esvMeldung, e.auffaellig() ? Farbrolle::Fehler : Farbrolle::Keine);
+        m_esvMeldung->show();
+        if (neu)
+            m_k.geaendert();
+    });
+    if (fragt) {
+        m_esvMeldung->setText(tr("Frage die ESV zu %1 ab …").arg(dtvId));
+        setzeTextrolle(m_esvMeldung, Farbrolle::Keine);
+        m_esvMeldung->show();
+    }
+}
+
+void WertungsrichterSeite::zeigeEsvStand(int zeile)
+{
+    const auto &pool = m_k.v->wertungsrichter;
+    QTableWidgetItem *i = m_tabelle->item(zeile, 5);
+    if (!i || zeile < 0 || zeile >= static_cast<int>(pool.size()))
+        return;
+    const auto stand = m_esvStand.value(pool[static_cast<size_t>(zeile)].id);
+    const bool vorher = m_fuellt;
+    m_fuellt = true;
+    i->setToolTip(stand.first.isEmpty() ? QString() : tr("ESV: %1").arg(stand.first));
+    i->setForeground(stand.second ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
+    m_fuellt = vorher;
+}
+
+bool WertungsrichterSeite::esvLaeuft() const { return m_esv->laeuft(); }
 
 void WertungsrichterSeite::entferne()
 {
@@ -299,6 +376,12 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
     m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_tabelle->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     layout->addWidget(m_tabelle, 1);
+    m_esvMeldung = new QLabel(this);
+    m_esvMeldung->setObjectName(QStringLiteral("esvMeldung"));
+    m_esvMeldung->setWordWrap(true);
+    m_esvMeldung->hide();
+    layout->addWidget(m_esvMeldung);
+    m_esv = new EsvIdPruefer(this);
     layout->addWidget(hinweis(tr("Turnierleiter, Beisitzer, Protokoll und Chairperson werden je Turnier im Reiter "
                                  "„Turnierleitung“ aus dieser Liste gewählt."),
                               this));
@@ -352,6 +435,7 @@ void OffizielleSeite::zeige(int)
         }
         m_tabelle->setItem(z, 6, festesItem(QString::number(einsaetze), Qt::AlignCenter));
         m_tabelle->setItem(z, 7, new QTableWidgetItem(qs(f.wdsfId)));
+        zeigeEsvStand(z);
     }
     m_fuellt = false;
 }
@@ -369,12 +453,78 @@ void OffizielleSeite::zelleGeaendert(QTableWidgetItem *item)
     case 2: f.verein.name = text; break;
     case 3: f.verein.ltv = text; break;
     case 4: f.verein.nation = text; break;
-    case 5: f.verbandsId = ss(item->text().trimmed()); break;
+    case 5:
+        if (const std::string neu = ss(item->text().trimmed()); neu != f.verbandsId) {
+            f.verbandsId = neu;
+            m_k.geaendert();
+            pruefeEsv(f.id);
+        }
+        return;
     case 7: f.wdsfId = ss(item->text().trimmed()); break;
     default: return;
     }
     m_k.geaendert();
 }
+
+// Prüfung der DTV-ID bei der ESV, sobald sie eingetragen ist: Lizenzen zeigen,
+// leere Felder aus den Stammdaten füllen. Eingetragenes bleibt stehen; alles
+// überschreiben kann der Dialog „Lizenzen und Stammdaten aus der ESV …“.
+void OffizielleSeite::pruefeEsv(int personId)
+{
+    auto &pool = m_k.v->funktionaere;
+    const auto finde = [&pool](int id) { return std::find_if(pool.begin(), pool.end(), [id](const Funktionaer &x) { return x.id == id; }); };
+    const auto p = finde(personId);
+    if (p == pool.end())
+        return;
+    m_esvStand.remove(personId);
+    zeigeEsvStand(static_cast<int>(p - pool.begin()));
+    m_esvMeldung->hide();
+    const QString dtvId = qs(p->verbandsId);
+    const bool fragt = m_esv->pruefe(dtvId, esvLizenzjahr(*m_k.v), [this, personId, dtvId, finde](const EsvIdPruefer::Ergebnis &e) {
+        auto &pool = m_k.v->funktionaere;
+        const auto p = finde(personId);
+        if (p == pool.end() || qs(p->verbandsId) != dtvId)
+            return; // inzwischen entfernt oder die ID geändert
+        const int z = static_cast<int>(p - pool.begin());
+        const bool neu = e.gefunden && ergaenzeEsvStammdaten<Funktionaer>(*p, e.daten, &uebernimmEsvStammdaten);
+        m_esvStand.insert(personId, {e.text(), e.auffaellig()});
+        if (z < m_tabelle->rowCount()) {
+            m_fuellt = true;
+            const QList<QPair<int, std::string>> felder{{1, p->name}, {2, p->verein.name}, {3, p->verein.ltv}, {4, p->verein.nation}, {7, p->wdsfId}};
+            for (const auto &f : felder)
+                if (QTableWidgetItem *i = m_tabelle->item(z, f.first); i && i->text() != qs(f.second))
+                    i->setText(qs(f.second));
+            m_fuellt = false;
+            zeigeEsvStand(z);
+        }
+        m_esvMeldung->setText(tr("ESV zu %1 (%2): %3").arg(dtvId, p->name.empty() ? tr("ohne Namen") : qs(p->name), e.text()));
+        setzeTextrolle(m_esvMeldung, e.auffaellig() ? Farbrolle::Fehler : Farbrolle::Keine);
+        m_esvMeldung->show();
+        if (neu)
+            m_k.geaendert();
+    });
+    if (fragt) {
+        m_esvMeldung->setText(tr("Frage die ESV zu %1 ab …").arg(dtvId));
+        setzeTextrolle(m_esvMeldung, Farbrolle::Keine);
+        m_esvMeldung->show();
+    }
+}
+
+void OffizielleSeite::zeigeEsvStand(int zeile)
+{
+    const auto &pool = m_k.v->funktionaere;
+    QTableWidgetItem *i = m_tabelle->item(zeile, 5);
+    if (!i || zeile < 0 || zeile >= static_cast<int>(pool.size()))
+        return;
+    const auto stand = m_esvStand.value(pool[static_cast<size_t>(zeile)].id);
+    const bool vorher = m_fuellt;
+    m_fuellt = true;
+    i->setToolTip(stand.first.isEmpty() ? QString() : tr("ESV: %1").arg(stand.first));
+    i->setForeground(stand.second ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
+    m_fuellt = vorher;
+}
+
+bool OffizielleSeite::esvLaeuft() const { return m_esv->laeuft(); }
 
 // ---------------------------------------------------------------------------
 // Starter

@@ -7532,10 +7532,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>Withdraw disqualification</translation>
     </message>
     <message>
-        <source>Ausfall zurücknehmen</source>
-        <translation>Revoke withdrawal</translation>
-    </message>
-    <message>
         <source>Die Disqualifikation von Nr. %1 wird zurückgenommen; das Paar wird wieder gewertet.</source>
         <translation>The disqualification of no. %1 is withdrawn; the couple is marked again.</translation>
     </message>
@@ -9645,6 +9641,10 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Die Stammdaten stimmen schon mit der ESV überein.</source>
         <translation>The master data already match the ESV.</translation>
+    </message>
+    <message>
+        <source>Lizenzen: %1</source>
+        <translation>Licences: %1</translation>
     </message>
 </context>
 <context>
@@ -13389,6 +13389,22 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <source>MIN der WDSF (Member ID Number).</source>
         <translation>WDSF MIN (Member ID Number).</translation>
     </message>
+    <message>
+        <source>ESV zu %1 (%2): %3</source>
+        <translation>ESV for %1 (%2): %3</translation>
+    </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>no name</translation>
+    </message>
+    <message>
+        <source>Frage die ESV zu %1 ab …</source>
+        <translation>Querying the ESV for %1 …</translation>
+    </message>
+    <message>
+        <source>ESV: %1</source>
+        <translation>ESV: %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::OnlineDialog</name>
@@ -15455,28 +15471,12 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
         <translation>%1 (%2 adjudicators)</translation>
     </message>
     <message>
-        <source>Panel übernehmen</source>
-        <translation>Use panel</translation>
-    </message>
-    <message>
-        <source>Das Turnier enthält schon Wertungen. Wertungen von Wertungsrichtern, die nicht im Panel sind, gehen verloren. Trotzdem übernehmen?</source>
-        <translation>The competition already contains marks. Marks of adjudicators who are not on the panel will be lost. Use it anyway?</translation>
-    </message>
-    <message>
         <source>Zuteilung kopieren</source>
         <translation>Copy assignment</translation>
     </message>
     <message>
         <source>Die %1 Wertungsrichter von „%2“ in diese Turniere übernehmen:</source>
         <translation>Copy the %1 adjudicators of “%2” to these competitions:</translation>
-    </message>
-    <message>
-        <source>Enthält schon Wertungen: Spalten abgewählter Wertungsrichter gehen verloren.</source>
-        <translation>Already contains marks: columns of deselected adjudicators will be lost.</translation>
-    </message>
-    <message>
-        <source>Mindestens ein Zielturnier enthält schon Wertungen. Wertungen von Wertungsrichtern, die dort wegfallen, gehen verloren. Trotzdem kopieren?</source>
-        <translation>At least one target competition already contains marks. Marks of adjudicators who are dropped there will be lost. Copy anyway?</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt; von %2 Wertungsrichtern der Veranstaltung zugeteilt</source>
@@ -19415,6 +19415,22 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>MIN der WDSF (Member ID Number).</source>
         <translation>WDSF MIN (Member ID Number).</translation>
+    </message>
+    <message>
+        <source>ESV zu %1 (%2): %3</source>
+        <translation>ESV for %1 (%2): %3</translation>
+    </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>no name</translation>
+    </message>
+    <message>
+        <source>Frage die ESV zu %1 ab …</source>
+        <translation>Querying the ESV for %1 …</translation>
+    </message>
+    <message>
+        <source>ESV: %1</source>
+        <translation>ESV: %1</translation>
     </message>
 </context>
 <context>

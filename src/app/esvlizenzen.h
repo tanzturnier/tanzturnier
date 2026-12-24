@@ -12,11 +12,60 @@
 
 #include <QDialog>
 
+#include <functional>
+
 class QLabel;
 class QPushButton;
 class QTableWidget;
 
 namespace tz {
+
+// Jahr, für das Lizenzen abgefragt werden: das der Veranstaltung, sonst das laufende.
+int esvLizenzjahr(const Veranstaltung &v);
+
+// Einzelne Abfrage zu einer DTV-ID, ohne Dialog: Die Stammseiten prüfen damit
+// von selbst, sobald eine DTV-ID eingetragen ist. Ist kein Zugang hinterlegt,
+// geschieht nichts (keine Rückfrage, keine Meldung). Nur lesend.
+class EsvIdPruefer : public QObject {
+    Q_OBJECT
+public:
+    struct Ergebnis {
+        bool gefunden = false, unbekannt = false;
+        QString fehler; // Netz, Anmeldung …
+        EsvLizenztraeger daten;
+        bool auffaellig() const { return !gefunden || daten.lizenzen.isEmpty(); }
+        QString text() const; // „Lizenzen: …“, „keine Lizenz“, „der ESV unbekannt“ oder der Fehler
+    };
+    using QObject::QObject;
+    // false: kein Zugang hinterlegt, es wird nichts abgefragt.
+    bool pruefe(const QString &dtvId, int jahr, std::function<void(const Ergebnis &)> antwort);
+    bool laeuft() const { return m_offen > 0; }
+
+private:
+    EsvClient m_client;
+    int m_offen = 0;
+};
+
+// Nur leere Felder der Person aus der ESV füllen; Eingetragenes bleibt stehen.
+template <typename P>
+bool ergaenzeEsvStammdaten(P &p, const EsvLizenztraeger &l, bool (*uebernimm)(P &, const EsvLizenztraeger &))
+{
+    P voll = p;
+    uebernimm(voll, l);
+    bool neu = false;
+    const auto fuelle = [&](std::string &ziel, const std::string &wert) {
+        if (ziel.empty() && !wert.empty()) {
+            ziel = wert;
+            neu = true;
+        }
+    };
+    fuelle(p.name, voll.name);
+    fuelle(p.verein.name, voll.verein.name);
+    fuelle(p.verein.ltv, voll.verein.ltv);
+    fuelle(p.verein.nation, voll.verein.nation);
+    fuelle(p.wdsfId, voll.wdsfId);
+    return neu;
+}
 
 class EsvLizenzDialog : public QDialog {
     Q_OBJECT

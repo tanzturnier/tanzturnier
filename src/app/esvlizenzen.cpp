@@ -21,13 +21,42 @@ enum Spalte { Rolle, Name, DtvId, NameEsv, VereinEsv, Lizenzen, Stand, Anzahl };
 QString qs(const std::string &s) { return QString::fromStdString(s); }
 } // namespace
 
+int esvLizenzjahr(const Veranstaltung &v)
+{
+    const int jahr = QDate::fromString(qs(v.datumVon), Qt::ISODate).year();
+    return jahr < 2000 ? QDate::currentDate().year() : jahr;
+}
+
+QString EsvIdPruefer::Ergebnis::text() const
+{
+    if (gefunden)
+        return daten.lizenzen.isEmpty() ? EsvLizenzDialog::tr("keine Lizenz")
+                                        : EsvLizenzDialog::tr("Lizenzen: %1").arg(daten.lizenzen.join(QStringLiteral(", ")));
+    return unbekannt ? EsvLizenzDialog::tr("der ESV unbekannt") : fehler;
+}
+
+bool EsvIdPruefer::pruefe(const QString &dtvId, int jahr, std::function<void(const Ergebnis &)> antwort)
+{
+    if (dtvId.trimmed().isEmpty() || !richteEsvEin(m_client, false))
+        return false;
+    ++m_offen;
+    m_client.funktionaer(dtvId.trimmed(), jahr, [this, antwort = std::move(antwort)](const EsvErgebnis<EsvLizenztraeger> &e) {
+        --m_offen;
+        Ergebnis r;
+        r.gefunden = e.ok();
+        r.unbekannt = !e.ok() && e.fehler.art == EsvFehler::Art::NichtGefunden;
+        r.fehler = e.ok() ? QString() : e.fehler.text;
+        r.daten = e.wert;
+        antwort(r);
+    });
+    return true;
+}
+
 EsvLizenzDialog::EsvLizenzDialog(Veranstaltung &v, QWidget *eltern) : QDialog(eltern), m_v(v)
 {
     setWindowTitle(tr("Lizenzen und Stammdaten aus der ESV"));
     // Lizenzen gelten je Jahr: das der Veranstaltung, sonst das laufende.
-    m_jahr = QDate::fromString(qs(v.datumVon), Qt::ISODate).year();
-    if (m_jahr < 2000)
-        m_jahr = QDate::currentDate().year();
+    m_jahr = esvLizenzjahr(v);
 
     auto *layout = new QVBoxLayout(this);
     auto *was = new QLabel(tr("Fragt zu jeder Person mit DTV-ID den Lizenzträger bei der ESV ab. „Stammdaten übernehmen“ schreibt Name, Verein, "
