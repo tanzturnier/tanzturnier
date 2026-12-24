@@ -715,17 +715,15 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         m_statuszeile = new QStatusBar;
         m_statuszeile->setSizeGripEnabled(false);
         m_statuszeile->setObjectName(QStringLiteral("statuszeileNativ"));
-        QFont klein = m_statuszeile->font();
-        klein.setPointSizeF(klein.pointSizeF() * 0.85);
-        m_statuszeile->setFont(klein);
-        QPalette gedaempft = m_statuszeile->palette();
-        gedaempft.setColor(QPalette::WindowText, farbe(Farbrolle::Gedaempft));
-        m_statuszeile->setPalette(gedaempft);
-        connect(Farbschema::instanz(), &Farbschema::geaendert, m_statuszeile, [this] {
-            QPalette p = m_statuszeile->palette();
-            p.setColor(QPalette::WindowText, farbe(Farbrolle::Gedaempft));
-            m_statuszeile->setPalette(p);
-        });
+        // Ohne Trennlinie und Kästchen des Qt-Stils, Text gedämpft wie in Systemprogrammen.
+        auto stil = [this] {
+            m_statuszeile->setStyleSheet(QStringLiteral("QStatusBar { background: transparent; border: none; }"
+                                                        "QStatusBar::item { border: none; }"
+                                                        "QStatusBar, QStatusBar QLabel { font-size: 11px; color: %1; }")
+                                             .arg(farbe(Farbrolle::Gedaempft).name()));
+        };
+        stil();
+        connect(Farbschema::instanz(), &Farbschema::geaendert, m_statuszeile, stil);
         seitenLayout->addWidget(m_statuszeile);
         connect(m_zentral, &QStackedWidget::currentChanged, this, [this, seitenLayout, zentralLayout] {
             (zeigtAuswahl() ? zentralLayout : seitenLayout)->addWidget(m_statuszeile);

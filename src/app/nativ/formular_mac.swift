@@ -82,17 +82,6 @@ final class Formular: ObservableObject {
     }
 }
 
-// Karten bündig mit der Überschrift der Seite.
-struct Buendig: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(macOS 14, *) {
-            content.contentMargins(.horizontal, 0, for: .scrollContent).contentMargins(.top, 0, for: .scrollContent)
-        } else {
-            content
-        }
-    }
-}
-
 struct FormularAnsicht: View {
     @ObservedObject var formular: Formular
     @FocusState private var fokus: String?
@@ -149,7 +138,8 @@ struct FormularAnsicht: View {
             }
         }
         .formStyle(.grouped)
-        .modifier(Buendig())
+        // Der gruppierte Stil rückt Karten fest ein; so stehen sie bündig unter der Überschrift.
+        .padding(EdgeInsets(top: -14, leading: -34, bottom: 0, trailing: 0))
         .environment(\.locale, Locale(identifier: "de_DE"))
         .onChange(of: fokus) { neu in
             if let alt = zuletzt, alt != neu { formular.melde("verlassen", alt, "") }
