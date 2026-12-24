@@ -392,7 +392,7 @@ def _(c, t):
     assert t in vorschau(c)["titel"], vorschau(c)["titel"]
 
 
-@schritt("der Untertitel lautet „{t}“")
+@schritt("der Untertitel lautet „{t}“", "lautet der Untertitel „{t}“")
 def _(c, t):
     gleich(vorschau(c)["untertitel"], t, "Untertitel")
 
@@ -1069,7 +1069,7 @@ def _(c, n):
         c.stand.tu("blaettere", "paar", um=n - 1)
 
 
-@schritt("der Untertitel enthält kein „{t}“")
+@schritt("der Untertitel enthält kein „{t}“", "enthält der Untertitel kein „{t}“")
 def _(c, t):
     assert t not in vorschau(c)["untertitel"], vorschau(c)["untertitel"]
 

@@ -197,7 +197,7 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 | personen[].vorname/nachname | `Person` | ✔ |
 | titel, geschlecht, nationalitaet, startaufstellung | – | ✘ |
 | wdsfMin | `Person::wdsfId` | ✔ |
-| team (name, kapitaen, trainer, musikTitel) | `Starter::teamname` | ~ |
+| team (name, kapitaen, trainer, musikTitel) | `Starter::teamname`, `trainer`, `musikthema` (ESV-Datei noch nicht) | ~ |
 | aufstellung (min, max, ausland) | – | ✘ |
 | club (id, name, ltv{id,name}) | `Verein` (name, ltv, nation) | ~ (keine IDs) |
 | staat | `Verein::nation` | ~ (am Verein statt am Starter) |

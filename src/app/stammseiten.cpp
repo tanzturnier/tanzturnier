@@ -429,6 +429,10 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     form->addRow(m_beschriftungPartnerin, personZeile(m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf));
     m_team = feld(tr("Name des Teams / der Formation"));
     form->addRow(tr("Teamname"), m_team);
+    m_musik = feld(tr("erscheint in der Videoausgabe"));
+    form->addRow(tr("Musikthema"), m_musik);
+    m_trainer = feld(tr("erscheint in der Videoausgabe"));
+    form->addRow(tr("Trainer/in"), m_trainer);
     m_verein = feld(tr("Verein"));
     m_ltv = feld(tr("LTV"));
     m_nation = feld(tr("Nation"));
@@ -650,6 +654,7 @@ void StarterSeite::zeigeDetail()
         {m_herrVor, x.partner.vorname}, {m_herrNach, x.partner.nachname}, {m_herrDtv, x.partner.dtvId},
         {m_herrWdsf, x.partner.wdsfId}, {m_dameVor, x.partnerin.vorname}, {m_dameNach, x.partnerin.nachname},
         {m_dameDtv, x.partnerin.dtvId}, {m_dameWdsf, x.partnerin.wdsfId}, {m_team, x.teamname},
+        {m_musik, x.musikthema}, {m_trainer, x.trainer},
         {m_verein, x.verein.name},      {m_ltv, x.verein.ltv},            {m_nation, x.verein.nation},
         {m_paarId, x.paarId}};
     for (const auto &[e, wert] : felder) {
@@ -659,7 +664,8 @@ void StarterSeite::zeigeDetail()
     const bool paar = x.art == StarterArt::Paar;
     for (QLineEdit *e : {m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf})
         e->setEnabled(paar);
-    m_team->setEnabled(x.art == StarterArt::Team);
+    for (QLineEdit *e : {m_team, m_musik, m_trainer})
+        e->setEnabled(x.art == StarterArt::Team);
     m_equality->setChecked(istEquality(x));
 
     const bool einheitlich = m_k.v->startnummernModus == StartnummernModus::Einheitlich;
@@ -737,6 +743,8 @@ void StarterSeite::detailGeaendert()
     s->partnerin.dtvId = ss(m_dameDtv->text());
     s->partnerin.wdsfId = ss(m_dameWdsf->text());
     s->teamname = ss(m_team->text());
+    s->musikthema = ss(m_musik->text());
+    s->trainer = ss(m_trainer->text());
     s->verein.name = ss(m_verein->text());
     s->verein.ltv = ss(m_ltv->text());
     s->verein.nation = ss(m_nation->text());
@@ -746,7 +754,8 @@ void StarterSeite::detailGeaendert()
     const bool paar = s->art == StarterArt::Paar;
     for (QLineEdit *e : {m_dameVor, m_dameNach, m_dameDtv, m_dameWdsf})
         e->setEnabled(paar);
-    m_team->setEnabled(s->art == StarterArt::Team);
+    for (QLineEdit *e : {m_team, m_musik, m_trainer})
+        e->setEnabled(s->art == StarterArt::Team);
     // Nur die Zeile in der Liste nachziehen, das Eingabefeld behält den Fokus.
     for (int z = 0; z < m_liste->rowCount(); ++z)
         if (m_liste->item(z, 0)->data(Qt::UserRole).toInt() == s->id)

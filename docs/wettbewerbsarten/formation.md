@@ -351,7 +351,7 @@ Umgesetzt ist Formation und Solo-Formation nach DTV-TSO 2027 als Ablauf in `rege
 | F-A11 | Wer disqualifiziert ist oder abgebrochen hat, tanzt in keiner weiteren Runde. | C 19.1 |
 | F-A12 | Beim Lift-Verstoß zählen nur die unteren Wertungsrichter; „Mehrzahl“ heißt mehr als die Hälfte. | G I 17.6 |
 
-Noch nicht umgesetzt: Aufstellung mit Ersatz, Trainern und Musik, die ESV-Datei (das Programm lehnt sie mit Meldung ab).
+Trainer und Musikthema stehen in den Stammdaten des Teams und erscheinen in der Videoausgabe. Noch nicht umgesetzt: Aufstellung mit Ersatz, die ESV-Datei (das Programm lehnt sie mit Meldung ab).
 
 ## 11. WDSF-Formation: Umsetzung, Belege und Annahmen (Stand 2026-12-24)
 

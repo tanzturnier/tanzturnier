@@ -360,6 +360,12 @@ bool Pruefstand::lage(const QString &name, QString *grund)
                     setzeAjsWertung(r.ajs, d, r.startnummern[i], id, 925 - static_cast<int>(i) * 25, 900 - static_cast<int>(i) * 25);
     } else if (name == QLatin1String("Punkte korrigiert")) {
         setzeAjsAbzug(endrunde().ajs, 1, endrunde().startnummern[1], 1000);
+    } else if (name.startsWith(QLatin1String("Formation mit Musik und Trainer"))) {
+        for (Starter &x : v.starter)
+            if (x.art == StarterArt::Team && x.id > 9200) {
+                x.musikthema = name.endsWith(QLatin1String("Text")) ? "Eine Reise durch vierzig Jahre Filmmusik aus aller Welt" : "Tanz der Beispiele";
+                x.trainer = "Alex Beispiel, Kim Muster";
+            }
     } else if (name.endsWith(QLatin1String("Formation lange Namen"))) { // auch „WDSF-…“
         for (Starter &x : v.starter)
             if (x.art == StarterArt::Team && x.id > 9200) {

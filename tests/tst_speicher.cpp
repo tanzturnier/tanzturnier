@@ -108,6 +108,8 @@ Veranstaltung beispiel()
     s4.id = 7;
     s4.art = StarterArt::Team;
     s4.teamname = "Formation Ost";
+    s4.trainer = "Alex Beispiel";
+    s4.musikthema = "Tanz der Beispiele";
     v.starter = {s1, s2, s3, s4};
 
     Turnier t;
@@ -1902,6 +1904,8 @@ private:
         QCOMPARE(w.starter[3].id, 7);
         QCOMPARE(w.starter[3].art, StarterArt::Team);
         QCOMPARE(w.starter[3].teamname, std::string("Formation Ost"));
+        QCOMPARE(w.starter[3].trainer, std::string("Alex Beispiel"));
+        QCOMPARE(w.starter[3].musikthema, std::string("Tanz der Beispiele"));
 
         QCOMPARE(w.turniere.size(), size_t(2));
         const Turnier &t = w.turniere[0];

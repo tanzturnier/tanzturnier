@@ -89,7 +89,7 @@ private:
     QComboBox *m_art;
     QLineEdit *m_herrVor, *m_herrNach, *m_herrDtv, *m_herrWdsf;
     QLineEdit *m_dameVor, *m_dameNach, *m_dameDtv, *m_dameWdsf;
-    QLineEdit *m_team, *m_verein, *m_ltv, *m_nation, *m_paarId;
+    QLineEdit *m_team, *m_musik, *m_trainer, *m_verein, *m_ltv, *m_nation, *m_paarId;
     // Equality-Paar (TSO 2027 Anhang 8): Kennzeichen, neutrale Beschriftung, Hinweise beim Melden.
     QCheckBox *m_equality;
     QLabel *m_beschriftungPartner, *m_beschriftungPartnerin, *m_zulassungHinweis;

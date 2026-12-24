@@ -854,6 +854,14 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         s.titelKurz = kurznamen(*st);
         setzeHerkunft(s, st->verein, t);
         s.untertitel = verbinde(vereinVon(*st), flaggentext(s.flagge));
+        if (st->art == StarterArt::Team) { // was zu hören ist und wer es einstudiert hat
+            // Zu lang für eine lesbare Zeile: lieber ein Teil weniger als „…“, zuerst der Trainer.
+            constexpr qsizetype kHoechstens = 90;
+            if (const QString x = verbinde(s.untertitel, tr("Musik: %1").arg(q(st->musikthema))); !st->musikthema.empty() && x.size() <= kHoechstens)
+                s.untertitel = x;
+            if (const QString x = verbinde(s.untertitel, tr("Training: %1").arg(q(st->trainer))); !st->trainer.empty() && x.size() <= kHoechstens)
+                s.untertitel = x;
+        }
         s.oberzeile = lage(t, w.runde);
         // Einzelvorträge (Formation): der Wievielte tritt auf, in der gelosten Folge.
         if (gueltig(t.runden, w.runde) && t.runden[static_cast<std::size_t>(w.runde)].einzelvortrag) {

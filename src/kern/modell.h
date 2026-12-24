@@ -73,6 +73,8 @@ struct Starter {
     Person partner;
     Person partnerin;
     std::string teamname;
+    std::string trainer;      // nur Team: Trainer/in, frei (additiv 2026-12-24)
+    std::string musikthema;   // nur Team: Titel der Choreografie/Musik
     Verein verein;
     int globaleNummer = 0; // 0 = keine
     std::string paarId;    // optionale Paar-/Team-ID des Verbands

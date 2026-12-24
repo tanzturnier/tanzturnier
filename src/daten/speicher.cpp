@@ -1254,6 +1254,10 @@ QJsonObject nachJson(const Veranstaltung &v)
                       {"globaleNummer", st.globaleNummer}};
         if (!st.teamname.empty())
             o["teamname"] = q(st.teamname);
+        if (!st.trainer.empty())
+            o["trainer"] = q(st.trainer);
+        if (!st.musikthema.empty())
+            o["musikthema"] = q(st.musikthema);
         if (!st.paarId.empty())
             o["paarId"] = q(st.paarId);
         if (st.zulassung == Startzulassung::DvetEquality) // Equality-Paar (additiv 2026-12-21)
@@ -1454,6 +1458,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         st.partner = person(j["partner"]);
         st.partnerin = person(j["partnerin"]);
         st.teamname = s(j["teamname"]);
+        st.trainer = s(j["trainer"]);
+        st.musikthema = s(j["musikthema"]);
         st.verein = verein(j["club"]);
         st.globaleNummer = j["globaleNummer"].toInt();
         st.paarId = s(j["paarId"]);

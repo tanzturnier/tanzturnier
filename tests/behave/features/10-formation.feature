@@ -16,6 +16,23 @@ Funktionalität: Einblendungen für Formationsturniere
     Und die Flagge beginnt mit „ltv/“
     Und die Zeile darüber enthält „Regionalliga Süd Latein · Vorrunde · Formation “
 
+  Szenario: Musikthema und Trainer stehen dabei, wenn sie eingetragen sind
+    Angenommen es ist Startnummer 3 gewählt
+    Wenn ich „Paar“ in die Vorschau lege
+    Dann enthält der Untertitel kein „Musik“
+    Und der Untertitel enthält kein „Training“
+    Wenn die Lage zu „Formation mit Musik und Trainer“ wird
+    Dann lautet der Untertitel „Bayern · Musik: Tanz der Beispiele · Training: Alex Beispiel, Kim Muster“
+    Und im Bild ist kein Text gekürzt
+    Und bleiben im Bild ringsum 5 Prozent frei
+
+  Szenario: Ist der Platz knapp, bleibt das Thema und nichts wird gekürzt
+    Angenommen die Lage ist „Formation mit Musik und Trainer, langer Text“
+    Und es ist Startnummer 6 gewählt
+    Wenn ich „Paar“ in die Vorschau lege
+    Dann lautet der Untertitel „Baden-Württemberg · Musik: Eine Reise durch vierzig Jahre Filmmusik aus aller Welt“
+    Und im Bild ist kein Text gekürzt
+
   Szenario: Die Auftritte folgen der gelosten Startfolge
     Wenn ich „Paar“ in die Vorschau lege
     Und ich alle Auftritte durchblättere
