@@ -5565,6 +5565,42 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <source>Stand nach %1 von %2 Paaren</source>
         <translation>Status after %1 of %2 couples</translation>
     </message>
+    <message>
+        <source>um Platz %1</source>
+        <translation>for place %1</translation>
+    </message>
+    <message>
+        <source>um die Plätze %1 bis %2</source>
+        <translation>for places %1 to %2</translation>
+    </message>
+    <message>
+        <source>Bisherige Führung: %1</source>
+        <translation>Score to beat: %1</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Die Wertungsrichter haben noch nicht alle gewertet.</source>
+        <translation>Start number %1: not all adjudicators have judged yet.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1</source>
+        <translation>Adjudicator %1</translation>
+    </message>
+    <message>
+        <source>Den Platz gibt es erst, wenn dieses Finale vollständig gewertet ist.</source>
+        <translation>The place is available only once this final has been judged completely.</translation>
+    </message>
+    <message>
+        <source>1 = bester Platz in diesem Finale, die Mehrheit entscheidet</source>
+        <translation>1 = best place in this final, the majority decides</translation>
+    </message>
+    <message>
+        <source>Mehrheit der Kreuze entscheidet</source>
+        <translation>Majority of marks decides</translation>
+    </message>
+    <message>
+        <source>Mehrheit der Kreuze: %1</source>
+        <translation>Majority of marks: %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -15684,6 +15720,16 @@ Stop output anyway?</translation>
     <message>
         <source>Die Pause bis %1 Uhr ist vorbei. Auf Sendung steht „Gleich geht es weiter“.</source>
         <translation>The break until %1 is over. “We will continue shortly” is on air.</translation>
+    </message>
+    <message>
+        <source>%1 jetzt öffentlich zeigen?
+%2</source>
+        <translation>Show %1 to the public now?
+%2</translation>
+    </message>
+    <message>
+        <source>Freigegeben werden nur die Plätze dieses Finales. Ergebnis, Siegerehrung und Podest bleiben gesperrt.</source>
+        <translation>Only the places of this final are released. Result, prize-giving and podium stay locked.</translation>
     </message>
 </context>
 <context>

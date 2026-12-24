@@ -244,6 +244,24 @@ void name(QPainter &p, const QRectF &r, const QString &voll, const QStringList &
     text(p, r, letzte, passend(f, letzte, r.width(), 24), farbe);
 }
 
+// Langer Teamname in zwei Zeilen, an dem Leerzeichen getrennt, das sie am
+// gleichmäßigsten füllt. So bleibt der Teambuchstabe am Ende stehen.
+QStringList zweiZeilen(const QString &voll, const QStringList &kurz)
+{
+    const QString t = kurz.isEmpty() ? voll : kurz.first();
+    const QStringList w = t.split(QLatin1Char(' '));
+    QStringList beste{t};
+    qsizetype laenge = t.size();
+    for (qsizetype k = 1; k < w.size(); ++k) {
+        const QStringList l{w.first(k).join(QLatin1Char(' ')), w.sliced(k).join(QLatin1Char(' '))};
+        if (const qsizetype n = std::max(l.at(0).size(), l.at(1).size()); n < laenge) {
+            laenge = n;
+            beste = l;
+        }
+    }
+    return beste;
+}
+
 QColor mische(const QColor &a, const QColor &b, double anteilB)
 {
     const auto k = [anteilB](double x, double y) { return static_cast<float>(x * (1.0 - anteilB) + y * anteilB); };
@@ -586,7 +604,9 @@ double zeilenOben(const Videoszene &s)
     return kRandOben + 136.0 + spaltenkopfhoehe(s);
 }
 
-double summenbreite(const Videoszene &s) { return s.summenspalte ? 165.0 : 0.0; }
+constexpr double kLegendeH = 48.0;
+constexpr double kSummenrand = 20.0; // Luft rechts der Summe bis zur Kante
+double summenbreite(const Videoszene &s) { return s.summenspalte ? 165.0 + kSummenrand : 0.0; }
 
 // Zahlenspalten rechtsbündig in `r`; `kopf` für die Spaltenköpfe.
 void zahlen(QPainter &p, const QRectF &r, const QStringList &werte, const Videoszene &s, const Videogestaltung &g, bool kopf)
@@ -605,11 +625,11 @@ void zahlen(QPainter &p, const QRectF &r, const QStringList &werte, const Videos
             for (qsizetype i = 0; i < z.werte.size(); ++i)
                 if (QString &l = s.summenspalte && i == n - 1 ? langSumme : lang; z.werte.at(i).size() > l.size())
                     l = z.werte.at(i);
-        wertF = passend(passend(wertF, lang, b - 18.0, 26), langSumme, summeB > 0 ? summeB - 18.0 : b, 26);
+        wertF = passend(passend(wertF, lang, b - 18.0, 26), langSumme, summeB > 0 ? summeB - kSummenrand - 18.0 : b, 26);
     }
     for (qsizetype i = 0; i < n && i < werte.size(); ++i) {
         const bool summe = s.summenspalte && i == n - 1;
-        const QRectF feld(x, r.top(), summe ? summeB : b, r.height());
+        const QRectF feld(x, r.top(), summe ? summeB - kSummenrand : b, r.height());
         x = feld.right();
         const QString &w = werte.at(i);
         // Gewonnene Tänze in der Akzentfarbe, auch geteilte („1,5“).
@@ -658,6 +678,16 @@ void namenZweizeilig(QPainter &p, const QRectF &r, const QString &voll, const QS
 {
     const QStringList teile = voll.split(QStringLiteral(" / "));
     if (teile.size() != 2) {
+        const QFont f = passend(schrift(40, true), voll, r.width(), 32);
+        if (const QStringList zeilen = zweiZeilen(voll, kurz); zeilen.size() == 2 && QFontMetricsF(f).horizontalAdvance(voll) > r.width()) {
+            QFont g = schrift(32, true);
+            for (const QString &x : zeilen)
+                g = passend(g, x, r.width(), 22);
+            const double h = (r.height() - 6.0) / 2;
+            text(p, QRectF(r.left(), r.top() + 3.0, r.width(), h), zeilen.at(0), g, farbe);
+            text(p, QRectF(r.left(), r.top() + 3.0 + h, r.width(), h), zeilen.at(1), g, farbe);
+            return;
+        }
         text(p, r, voll, passend(schrift(40, true), voll, r.width(), 28), farbe);
         return;
     }
@@ -693,11 +723,13 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
     const double rechtsB = zahlenB > 0 ? zahlenB : std::min(620.0, breite * 0.36);
     const QColor zeileA = mische(g.balkenVon, QColor(0, 0, 0), 0.25);
     const QColor zeileB = mische(g.balkenVon, g.balkenBis, 0.35);
+    const QColor hervor = mische(g.balkenBis, QColor(255, 255, 255), 0.12); // wer eben getanzt hat
     // Spalte für Flaggen nur, wenn eine Zeile eine hat; Namen bleiben bündig.
     const bool mitFlaggen = std::any_of(s.zeilen.begin(), s.zeilen.end(),
                                         [](const Videozeile &z) { return !z.flagge.isEmpty(); });
     const double flaggeB = mitFlaggen ? 108.0 : 0.0;
-    const double mitteB = breite - linksB - rechtsB - 64.0 - flaggeB;
+    const double kuerzelB = std::any_of(s.zeilen.begin(), s.zeilen.end(), [](const Videozeile &z) { return !z.kuerzel.isEmpty(); }) ? 104.0 : 0.0;
+    const double mitteB = breite - linksB - rechtsB - 64.0 - flaggeB - kuerzelB;
     // Passt ein Name nicht mehr gut lesbar in eine Zeile, stehen auf der ganzen
     // Tafel die Partner untereinander: ausgeschrieben und überall gleich.
     const bool untereinander = std::any_of(s.zeilen.begin(), s.zeilen.end(), [&](const Videozeile &z) {
@@ -733,13 +765,17 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
             p.fillRect(QRectF(x, y - abstand, breite, abstand), grund);
         begrenzt(p, von ? QRectF(x, y, breite, zusaetzlich ? std::clamp(rolle - y, 0.0, ganzH) : ganzH * auf) : QRectF(x, y, breite * auf, ganzH), [&] {
         p.fillRect(QRectF(x, y + zeilenhoehe, breite, ganzH - zeilenhoehe), grund);
-        p.fillRect(r, i % 2 == 0 ? zeileA : zeileB);
+        p.fillRect(r, z.hervor ? hervor : i % 2 == 0 ? zeileA : zeileB);
         const QRectF feld(x, y, linksB, zeilenhoehe);
+        if (z.hervor)
+            p.fillRect(QRectF(x + linksB, y, 10.0, zeilenhoehe), g.akzent);
         const Feldfarbe farbe = feldfarbe(z.rang, g);
         fuelleFeld(p, feld, z.rang, g);
         text(p, feld.adjusted(0, 0, farbe.rand ? -8.0 : 0.0, 0), z.links, passend(ziffern(schrift(46, true)), z.links, linksB - 20.0, 30), farbe.schrift, Qt::AlignCenter);
         flagge(p, QRectF(x + linksB + 24.0, y + 13.0, 88.0, zeilenhoehe - 26.0), z.flagge);
-        const QRectF mitte(x + linksB + 32.0 + flaggeB, y, mitteB, zeilenhoehe);
+        if (!z.kuerzel.isEmpty())
+            text(p, QRectF(x + linksB + 28.0 + flaggeB, y, 88.0, zeilenhoehe), z.kuerzel, schrift(36, false), mische(g.text, g.balkenBis, 0.18));
+        const QRectF mitte(x + linksB + 32.0 + flaggeB + kuerzelB, y, mitteB, zeilenhoehe);
         if (untereinander)
             namenZweizeilig(p, mitte, z.mitte, z.mitteKurz, g.text);
         else
@@ -770,6 +806,15 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
         });
         y += zeilenhoehe + abstand;
     }
+    if (s.legende.isEmpty())
+        return;
+    // Was die Spaltenköpfe heißen, schmal unter der letzten Zeile.
+    const QRectF r(x, y - abstand, breite, kLegendeH);
+    const double auf = von ? 1.0 : weichAus((t - zeilenAb - static_cast<double>(s.zeilen.size()) * kZeileTakt) / kZeileAuf);
+    begrenzt(p, QRectF(r.left(), r.top(), breite * auf, r.height()), [&] {
+        p.fillRect(r, g.balkenVon);
+        text(p, r.adjusted(28.0, 0, -28.0, 0), s.legende, passend(schrift(28, false), s.legende, breite - 56.0, 22), mische(g.text, g.balkenBis, 0.18));
+    });
 }
 
 void nummern(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
@@ -887,8 +932,10 @@ void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
             // Fuge zwischen den Säulen, damit gleich hohe sich trennen.
             if (spalte > 0)
                 p.fillRect(QRectF(ganz.left(), ganz.top(), 4.0, ganz.height()), mische(g.balkenVon, QColor(0, 0, 0), 0.6));
-            const QStringList teile = z.mitte.split(QStringLiteral(" / "));
+            QStringList teile = z.mitte.split(QStringLiteral(" / "));
             const QRectF innen = karte.adjusted(28.0, 22.0, -28.0, -12.0);
+            if (teile.size() == 1 && QFontMetricsF(schrift(38, true)).horizontalAdvance(z.mitte) > innen.width())
+                teile = zweiZeilen(z.mitte, z.mitteKurz);
             double y = innen.top();
             flagge(p, QRectF(innen.center().x() - 60.0, y, 120.0, 60.0), z.flagge);
             y += z.flagge.isEmpty() ? 30.0 : 66.0;
@@ -912,7 +959,7 @@ void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
 // Tafel einen Schritt früher; dann bewegt sich nur das neue Feld.
 constexpr double kPunkteAuf = 400.0;
 constexpr double kPunkteNamenH = 116.0;
-constexpr double kPunkteFeldH = 176.0;
+constexpr double kPunkteFeldH = 192.0;
 
 void punkte(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t, const Videoszene *von = nullptr)
 {
@@ -1001,9 +1048,9 @@ void punkte(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
                 if (z.rechtsUnten.isEmpty()) {
                     text(p, wertR, z.rechts, werte, farbe, Qt::AlignCenter);
                 } else {
-                    text(p, QRectF(wertR.left(), wertR.top(), wertR.width(), 62.0), z.rechts, passend(werte, z.rechts, r.width() - 24.0, 30), farbe,
+                    text(p, QRectF(wertR.left(), wertR.top(), wertR.width(), 66.0), z.rechts, passend(ziffern(schrift(std::min(werte.pixelSize(), 54), true)), z.rechts, r.width() - 24.0, 30), farbe,
                          Qt::AlignCenter);
-                    text(p, QRectF(wertR.left(), wertR.top() + 58.0, wertR.width(), 30.0), z.rechtsUnten, schrift(24, false), farbe, Qt::AlignCenter);
+                    text(p, QRectF(wertR.left(), wertR.top() + 64.0, wertR.width(), 36.0), z.rechtsUnten, schrift(30, false), farbe, Qt::AlignCenter);
                 }
             });
             if (i > 0) // Fuge
@@ -1132,7 +1179,7 @@ double auftrittsdauer(const Videoszene &s)
     case Videoform::Leer: return 0;
     case Videoform::Bauchbinde: return s.sieger ? kGlanzAb + kGlanzDauer : 550.0;
     case Videoform::Liste:
-        return 200.0 + static_cast<double>(std::max<qsizetype>(0, s.zeilen.size() - 1)) * kZeileTakt + kZeileAuf;
+        return 200.0 + static_cast<double>(std::max<qsizetype>(0, s.zeilen.size() - (s.legende.isEmpty() ? 1 : 0))) * kZeileTakt + kZeileAuf;
     case Videoform::Nummern: return 200.0 + kKachelnGesamt + kKachelAuf;
     case Videoform::Tafel: return 400.0;
     case Videoform::Uhr: return 300.0;

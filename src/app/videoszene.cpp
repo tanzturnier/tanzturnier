@@ -68,9 +68,13 @@ bool gueltig(const C &c, int i)
     return i >= 0 && static_cast<std::size_t>(i) < c.size();
 }
 
+// Leer, wenn der Teamname den Verein schon nennt („TSC Beispielstadt A“).
 QString vereinVon(const Starter &s)
 {
-    return q(s.verein.name);
+    const QString verein = q(s.verein.name), team = q(s.teamname);
+    if (s.art == StarterArt::Team && (team == verein || team.startsWith(verein + QLatin1Char(' '))))
+        return QString();
+    return verein;
 }
 
 // "Anna-Maria" → "A.-M.", "Anna Maria" → "A. M."
@@ -92,11 +96,16 @@ QString initialen(const QString &vorname)
 }
 
 // Kürzere Fassungen von anzeigename(): Vornamen als Initialen, dann nur die
-// Nachnamen. Leer bei Teams; dort gibt es nichts sinnvoll abzukürzen.
+// Nachnamen. Bei Teams ohne „e. V.“; der Teambuchstabe bleibt immer stehen.
 QStringList kurznamen(const Starter &s)
 {
     if (s.art == StarterArt::Team && !s.teamname.empty())
-        return {};
+    {
+        QString kurz = q(s.teamname);
+        for (const QString &x : {QStringLiteral(" e. V."), QStringLiteral(" e.V.")})
+            kurz.remove(x);
+        return kurz == q(s.teamname) ? QStringList() : QStringList{kurz};
+    }
     auto name = [](const Person &p, bool mitInitialen) {
         const QString nach = q(p.nachname);
         const QString vor = q(p.vorname);
@@ -132,6 +141,8 @@ Videozeile zeileFuer(const Starter *st, const Turnier &t, Videoszene &s)
     z.rechts = vereinVon(*st);
     z.flagge = flaggeFuer(st->verein, t);
     z.rechtsUnten = flaggentext(z.flagge);
+    if (z.rechts.isEmpty())
+        std::swap(z.rechts, z.rechtsUnten);
     if (s.herkunftHinweis.isEmpty())
         s.herkunftHinweis = unbekannteHerkunft(st->verein, t);
     return z;
@@ -291,8 +302,170 @@ int ajsGewichtet(int tausendstel, int gewicht)
 // Kiss and Cry: die Kategorien eines Tanzes, dann Tanz, Gesamt und Platz; die ersten
 // `w.seite` Felder sind aufgedeckt. Noten einzelner Wertungsrichter stehen nie
 // darin, und Punkte gibt es nur im Finale (WDSF Rules E.8.6).
+// Finale, das die Mehrheit der Kreuze öffnet („Großes Finale“). Leer, wenn nach
+// der erwarteten Zahl erst noch eine Zwischenrunde käme.
+QString zielfinale(const Turnier &t, const Phase &p, const Regelwerk &regeln, int erwartet)
+{
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    for (const Uebergang &u : p.weiter) {
+        if (!b.ablauf || (u.wenn.gewaehlt.bis >= 0 && erwartet > u.wenn.gewaehlt.bis))
+            continue;
+        for (const Ziel &z : u.ziele)
+            if (z.feld == "gewaehlte") {
+                const Phase *ziel = b.ablauf->phase(z.ziel);
+                return ziel && ziel->typ == Phasentyp::Platzierung ? anzeigeRundenname(q(ziel->name)) : QString();
+            }
+    }
+    return QString();
+}
+
+// Plätze einer Endrunde hinter einer anderen (Kleines Finale): „um die Plätze 6 bis 8“, sonst leer.
+QString umPlaetze(const Turnier &t, int ri)
+{
+    if (!videoNachrangig(t, ri))
+        return QString();
+    std::size_t davor = 0;
+    std::string phase = t.runden[static_cast<std::size_t>(ri)].plaetze.anschliessendAn;
+    for (std::size_t schritte = 0; !phase.empty() && schritte < t.runden.size(); ++schritte) {
+        std::string weiter;
+        for (std::size_t i = 0; i < t.runden.size(); ++i)
+            if (phaseDerRunde(t, static_cast<int>(i)) == phase) {
+                davor += t.runden[i].startnummern.size();
+                weiter = t.runden[i].plaetze.anschliessendAn;
+            }
+        phase = weiter;
+    }
+    const std::size_t n = t.runden[static_cast<std::size_t>(ri)].startnummern.size();
+    if (davor == 0 || n == 0)
+        return QString();
+    return n == 1 ? tr("um Platz %1").arg(davor + 1) : tr("um die Plätze %1 bis %2").arg(davor + 1).arg(davor + n);
+}
+
+// Ein Vortrag mit absoluter Wertung (WDSF-Formation)? Dann sind die Summen
+// zwischen den Auftritten vergleichbar.
+bool vortragMitPunkten(const Turnier &t, const Runde &r)
+{
+    return r.einzelvortrag && istAjsRunde(r) && istPlatzierungsrunde(r) && effektiveTaenze(t, r).size() == 1;
+}
+
+// Höchste Summe der Auftritte vor `startnummer`: was zu schlagen ist. Leer beim ersten.
+QString bisherigeFuehrung(const Turnier &t, const Runde &r, int startnummer)
+{
+    if (!vortragMitPunkten(t, r))
+        return QString();
+    const std::vector<int> folge = startfolge(t, r);
+    const auto bis = std::find(folge.begin(), folge.end(), startnummer);
+    const AjsAuswertung e = ajsZwischenstand(t, r, 1);
+    if (!e.auswertbar || bis == folge.end())
+        return QString();
+    for (std::size_t i : e.rangfolge) {
+        const AjsPaarergebnis &p = e.paare[i];
+        if (!p.letzter && !p.disqualifiziert && std::find(folge.begin(), bis, p.startnummer) != bis)
+            return tr("Bisherige Führung: %1").arg(anzeigeZahl(ajsPunkteText(p.gesamt)));
+    }
+    return QString();
+}
+
+// Wertungsrichter einer offenen Platzwertung in der Folge, in der sie zeigen
+// (erst die unteren Plätze, G I 18.4): Spalte in den Wertungen und Kennung.
+std::vector<std::pair<std::size_t, QString>> offeneWertung(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    const std::vector<int> &wr = effektiveWertungsrichter(t, r);
+    std::vector<int> folge;
+    for (const Wrgruppe &gruppe : r.wrGruppen)
+        folge.insert(folge.end(), gruppe.wertungsrichterIds.begin(), gruppe.wertungsrichterIds.end());
+    if (folge.size() != wr.size())
+        folge = wr;
+    std::vector<std::pair<std::size_t, QString>> aus;
+    for (int id : folge)
+        if (const auto it = std::find(wr.begin(), wr.end(), id); it != wr.end()) {
+            const Wertungsrichter *x = findeWertungsrichter(v, id);
+            aus.emplace_back(static_cast<std::size_t>(it - wr.begin()), x && !x->kennung.empty() ? q(x->kennung) : QString::number(aus.size() + 1));
+        }
+    return aus;
+}
+
+// Kopf der Punktetafel: wer, woher, der wievielte Auftritt.
+Videoszene punktekopf(const Veranstaltung &v, const Turnier &t, const Runde &r, const Starter &st, const Videowahl &w)
+{
+    Videoszene s;
+    s.form = Videoform::Punkte;
+    s.kennung = QString::number(w.startnummer);
+    s.titel = q(anzeigename(st));
+    s.titelKurz = kurznamen(st);
+    setzeHerkunft(s, st.verein, t);
+    s.untertitel = verbinde(vereinVon(st), flaggentext(s.flagge));
+    s.oberzeile = verbinde(lage(t, w.runde), umPlaetze(t, w.runde));
+    if (r.einzelvortrag) {
+        const std::vector<int> folge = startfolge(t, r);
+        if (const auto it = std::find(folge.begin(), folge.end(), w.startnummer); it != folge.end())
+            s.oberzeile = verbinde(s.oberzeile, starterText(v, t, tr("Paar %1 von %2")).arg(it - folge.begin() + 1).arg(folge.size()));
+        s.oberzeile = verbinde(s.oberzeile, bisherigeFuehrung(t, r, w.startnummer));
+    }
+    return s;
+}
+
+// Die ersten `w.seite` Felder sind offen, der Rest bleibt verdeckt.
+Videoszene verdecke(Videoszene s, const Videowahl &w)
+{
+    s.seiten = static_cast<int>(s.zeilen.size()) + 1;
+    if (w.seite < 0 || w.seite >= s.seiten)
+        return leereSzene(tr("Diesen Schritt gibt es nicht."));
+    for (qsizetype i = w.seite; i < s.zeilen.size(); ++i) {
+        s.zeilen[i].rechts.clear();
+        s.zeilen[i].rechtsUnten.clear();
+        s.zeilen[i].rang = 0;
+    }
+    return s;
+}
+
+// Offene Platzwertung einer Formation (G I 18): je Wertungsrichter sein Platz, dann der Platz.
+Videoszene platzszene(const Veranstaltung &v, const Turnier &t, const Runde &r, const Videowahl &w)
+{
+    const Starter *st = starterMitNummer(v, t, w.startnummer);
+    const auto it = std::find(r.startnummern.begin(), r.startnummern.end(), w.startnummer);
+    if (!st || it == r.startnummern.end())
+        return leereSzene(tr("Keine Startnummer dieser Runde gewählt."));
+    const auto i = static_cast<std::size_t>(it - r.startnummern.begin());
+    if (disqualifiziert(r, w.startnummer))
+        return leereSzene(tr("Diese Startnummer hat keinen Platz."));
+    const std::vector<int> &wertung = r.wertungen[0].at(i);
+    if (wertung.empty() || std::any_of(wertung.begin(), wertung.end(), [](int x) { return x <= 0; }))
+        return leereSzene(tr("Startnummer %1: Die Wertungsrichter haben noch nicht alle gewertet.").arg(w.startnummer));
+    // Die Wertung wird im Saal offen gezeigt, sobald sie für eine Formation da ist;
+    // den Platz gibt es erst, wenn das ganze Finale gewertet ist.
+    const bool steht = videoWertungSteht(t, w.runde);
+    const Gesamtergebnis g = steht ? gesamtergebnisImTurnier(t) : Gesamtergebnis();
+    const auto z = std::find_if(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &x) { return x.startnummer == w.startnummer; });
+    if (steht && (z == g.zeilen.end() || z->letzteRunde != w.runde || z->status == Ergebnisstatus::Disqualifiziert || z->platz.ohnePlatz()))
+        return leereSzene(tr("Diese Startnummer hat keinen Platz."));
+    Videoszene s = punktekopf(v, t, r, *st, w);
+    for (const auto &[spalte, kennung] : offeneWertung(v, t, r)) {
+        Videozeile feld;
+        feld.links = kennung;
+        feld.mitte = tr("Wertungsrichter %1").arg(kennung);
+        feld.rechts = QString::number(wertung.at(spalte));
+        s.zeilen << feld;
+    }
+    Videozeile platz;
+    platz.mitte = tr("Platz");
+    if (steht) {
+        platz.rechts = q(platzText(z->platz));
+        platz.rang = z->platz.von;
+    }
+    s.zeilen << platz;
+    if (!steht && w.seite >= s.zeilen.size())
+        return leereSzene(tr("Den Platz gibt es erst, wenn dieses Finale vollständig gewertet ist."));
+    s = verdecke(s, w);
+    if (!steht)
+        --s.seiten;
+    return s;
+}
+
 Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r, const Videowahl &w)
 {
+    if (videoOffenePlaetze(r))
+        return platzszene(v, t, r, w);
     if (!istAjsRunde(r))
         return leereSzene(tr("Kiss and Cry gibt es nur in Runden mit absoluter Wertung (AJS)."));
     if (!istPlatzierungsrunde(r))
@@ -311,21 +484,9 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
     if (p->letzter || (p->gewertetBis >= 0 && w.tanz >= p->gewertetBis))
         return leereSzene(tr("Startnummer %1 hat in diesem Tanz keine Wertung.").arg(w.startnummer));
 
-    Videoszene s;
-    s.form = Videoform::Punkte;
-    s.kennung = QString::number(w.startnummer);
-    s.titel = q(anzeigename(*st));
-    s.titelKurz = kurznamen(*st);
-    setzeHerkunft(s, st->verein, t);
-    s.untertitel = verbinde(vereinVon(*st), flaggentext(s.flagge));
-    const std::vector<int> folge = r.einzelvortrag ? startfolge(t, r) : std::vector<int>{};
-    const auto auftritt = std::find(folge.begin(), folge.end(), w.startnummer);
-    s.oberzeile = verbinde(lage(t, w.runde),
-                           r.einzelvortrag ? (auftritt == folge.end() ? QString()
-                                                                      : starterText(v, t, tr("Paar %1 von %2"))
-                                                                            .arg(auftritt - folge.begin() + 1)
-                                                                            .arg(folge.size()))
-                           : taenze.size() > 1 ? tr("%1, Tanz %2 von %3").arg(tanz).arg(w.tanz + 1).arg(taenze.size()) : tanz);
+    Videoszene s = punktekopf(v, t, r, *st, w);
+    if (!r.einzelvortrag)
+        s.oberzeile = verbinde(s.oberzeile, taenze.size() > 1 ? tr("%1, Tanz %2 von %3").arg(tanz).arg(w.tanz + 1).arg(taenze.size()) : tanz);
     auto feld = [&s](const QString &kurz, const QString &name, const QString &wert) {
         Videozeile z;
         z.links = kurz;
@@ -347,16 +508,10 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
     feld(QString(), tr("Platz"), q(platzText(p->platz)));
     const auto im = std::count_if(e.paare.begin(), e.paare.end(), [](const AjsPaarergebnis &x) { return !x.letzter; });
     s.zeilen.last().rechtsUnten = tr("von %1").arg(im);
-    s.zeilen.last().rang = p->platz.von;
-    s.seiten = static_cast<int>(s.zeilen.size()) + 1;
-    if (w.seite < 0 || w.seite >= s.seiten)
-        return leereSzene(tr("Diesen Schritt gibt es nicht."));
-    for (qsizetype i = w.seite; i < s.zeilen.size(); ++i) {
-        s.zeilen[i].rechts.clear();
-        s.zeilen[i].rechtsUnten.clear();
-        s.zeilen[i].rang = 0;
-    }
-    return s;
+    // Bis zum letzten Auftritt nur die Führung in Gold, Medaillen gibt es erst am Ende.
+    const bool ende = e.vollstaendig && w.tanz + 1 >= static_cast<int>(taenze.size());
+    s.zeilen.last().rang = ende || p->platz.von == 1 ? p->platz.von : kNeutralerPlatz;
+    return verdecke(s, w);
 }
 
 // Je Startendem die Kategorien eines Tanzes, dann Gesamt; Spalten in `s`.
@@ -393,9 +548,22 @@ QList<Videozeile> kategorienListe(Videoszene &s, const Veranstaltung &v, const T
                 z.werte << anzeigeZahl(ajsPunkteText(te.summe));
             z.werte << anzeigeZahl(ajsPunkteText(p.gesamt));
         }
+        if (r.einzelvortrag && z.flagge.startsWith(QLatin1String("land/")))
+            z.kuerzel = flaggentext(z.flagge);
         alle << z;
     }
     return alle;
+}
+
+// „TQ Technical Quality · MM …“ unter die Liste; nur wenn sie auf eine Seite passt.
+void setzeLegende(Videoszene &s, const Runde &r)
+{
+    if (s.seiten > 1 || s.zeilen.size() >= kVideoZeilenJeSeite)
+        return; // darunter ist kein Platz mehr
+    QStringList teile;
+    for (const AjsKomponentenregel &k : r.ajs.regeln.komponenten)
+        teile << q(k.kuerzel) + QLatin1Char(' ') + q(k.name);
+    s.legende = teile.join(QStringLiteral("  ·  "));
 }
 
 // Mehr als fünf Tänze: jede Seite zweimal, erst die vordere, dann die hintere
@@ -554,6 +722,33 @@ QString videoRundenName(const Turnier &t, int runde)
     return anzeigeRunde(t, runde);
 }
 
+bool videoNachrangig(const Turnier &t, int runde)
+{
+    return gueltig(t.runden, runde) && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(runde)])
+        && !t.runden[static_cast<std::size_t>(runde)].plaetze.anschliessendAn.empty();
+}
+
+bool videoOffenePlaetze(const Runde &r)
+{
+    return r.einzelvortrag && erfassungsart(r) == Erfassungsart::Plaetze && r.wertungen.size() == 1;
+}
+
+bool videoWertungSteht(const Turnier &t, int runde)
+{
+    return videoErgebnisSteht(t) || (videoNachrangig(t, runde) && werteRunde(t, t.runden[static_cast<std::size_t>(runde)]).auswertbar);
+}
+
+bool videoIstEndstand(const Veranstaltung &v, const Videowahl &w)
+{
+    if (w.bild != Videobild::Zwischenstand || !gueltig(v.turniere, w.turnier))
+        return false;
+    const Turnier &t = v.turniere[static_cast<std::size_t>(w.turnier)];
+    if (!gueltig(t.runden, w.runde))
+        return false;
+    const Runde &r = t.runden[static_cast<std::size_t>(w.runde)];
+    return r.einzelvortrag && istPlatzierungsrunde(r) && werteRunde(t, r).auswertbar;
+}
+
 QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnummer)
 {
     const Starter *s = starterMitNummer(v, t, startnummer);
@@ -593,6 +788,11 @@ bool videoStichrundeOffen(const Turnier &t)
 
 Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
 {
+    if (videoIstEndstand(v, w)) { // nach dem letzten Auftritt steht dort die Wertung
+        Videowahl ende = w;
+        ende.bild = Videobild::Wertung;
+        return baueVideoszene(v, ende);
+    }
     Videoszene s;
     switch (w.bild) {
     case Videobild::Nichts:
@@ -663,6 +863,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             const std::vector<int> folge = startfolge(t, t.runden[static_cast<std::size_t>(w.runde)]);
             if (const auto it = std::find(folge.begin(), folge.end(), w.startnummer); it != folge.end())
                 s.oberzeile = verbinde(s.oberzeile, starterText(v, t, tr("Paar %1 von %2")).arg(it - folge.begin() + 1).arg(folge.size()));
+            s.oberzeile = verbinde(s.oberzeile, bisherigeFuehrung(t, t.runden[static_cast<std::size_t>(w.runde)], w.startnummer));
         }
         return s;
     }
@@ -787,9 +988,11 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         return s;
     }
     case Videobild::Wertung: {
-        if (videoStichrundeOffen(t))
+        // Das Kleine Finale zeigt seine Wertung, sobald es selbst gewertet ist.
+        const bool eigene = videoNachrangig(t, w.runde) && videoWertungSteht(t, w.runde);
+        if (!eigene && videoStichrundeOffen(t))
             return leereSzene(tr("Eine Stichrunde ist noch nicht ausgewertet."));
-        if (!videoErgebnisSteht(t))
+        if (!eigene && !videoErgebnisSteht(t))
             return leereSzene(tr("Die Wertung wird erst nach der vollständigen und fehlerfreien Auswertung "
                                  "der Endrunde gezeigt."));
         // Die gewählte Endrunde (z. B. Kleines Finale), sonst die letzte.
@@ -820,20 +1023,12 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             s.spalten.clear();
             kategorienzeilen = kategorienListe(s, v, t, r, punkte, 0);
         }
-        if (!ajs && r.einzelvortrag && r.wertungen.size() == 1) {
-            const std::vector<int> &wr = effektiveWertungsrichter(t, r);
-            std::vector<int> folge;
-            for (const Wrgruppe &gruppe : r.wrGruppen)
-                folge.insert(folge.end(), gruppe.wertungsrichterIds.begin(), gruppe.wertungsrichterIds.end());
-            if (folge.size() != wr.size())
-                folge = wr;
+        if (videoOffenePlaetze(r)) {
             s.spalten.clear();
-            for (int id : folge)
-                if (const auto it = std::find(wr.begin(), wr.end(), id); it != wr.end()) {
-                    const Wertungsrichter *x = findeWertungsrichter(v, id);
-                    offeneSpalten.push_back(static_cast<std::size_t>(it - wr.begin()));
-                    s.spalten << (x && !x->kennung.empty() ? q(x->kennung) : QString::number(offeneSpalten.size()));
-                }
+            for (const auto &[spalte, kennung] : offeneWertung(v, t, r)) {
+                offeneSpalten.push_back(spalte);
+                s.spalten << kennung;
+            }
         }
         // Plätze und Folge wie in der Ergebnisliste (Disqualifikation, Stichrunde).
         QList<Videozeile> alle;
@@ -859,8 +1054,10 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             }
             if (kategorien) {
                 for (std::size_t k = 0; k < punkte.rangfolge.size(); ++k)
-                    if (punkte.paare[punkte.rangfolge[k]].startnummer == z.startnummer)
+                    if (punkte.paare[punkte.rangfolge[k]].startnummer == z.startnummer) {
                         zeile.werte = kategorienzeilen[static_cast<qsizetype>(k)].werte;
+                        zeile.kuerzel = kategorienzeilen[static_cast<qsizetype>(k)].kuerzel;
+                    }
                 alle.append(zeile);
                 continue;
             }
@@ -894,12 +1091,15 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             s.titel += QStringLiteral(", ") + teil.text();
         // Für Zuschauer: wie die Zahlen zu lesen sind.
         const QString erklaerung = ajs ? tr("Höchste Punktzahl gewinnt")
+            : !offeneSpalten.empty() && videoNachrangig(t, ri) ? tr("1 = bester Platz in diesem Finale, die Mehrheit entscheidet")
             : !offeneSpalten.empty()               ? tr("Plätze der Wertungsrichter, die Mehrheit entscheidet")
             : !s.summenspalte                      ? QString()
             : stichrunde                           ? tr("Niedrigste Summe gewinnt, Platz 1 nach Stichrunde")
             : gleichstand                          ? tr("Niedrigste Summe gewinnt, bei Gleichstand die Skatingregel")
                                                    : tr("Niedrigste Summe gewinnt");
-        s.untertitel = verbinde(verbinde(videoTurnierName(t), erklaerung), seitenText(s, w.seite));
+        s.untertitel = verbinde(verbinde(verbinde(videoTurnierName(t), umPlaetze(t, ri)), erklaerung), seitenText(s, w.seite));
+        if (kategorien)
+            setzeLegende(s, r);
         return s;
     }
     default:
@@ -945,12 +1145,25 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
                 if (!e.auswertbar)
                     return leereSzene(tr("In dieser Runde ist noch keine Wertung vollständig."));
                 QList<Videozeile> alle = kategorienListe(s, v, t, r, e, 0);
+                // Wer eben getanzt hat, ist hervorgehoben. Medaillenfarben gibt es
+                // erst am Ende: Der Platz kann mit jedem Auftritt noch sinken.
+                int zuletzt = 0;
+                for (int nr : startfolge(t, r))
+                    if (ajsPaar(e, nr))
+                        zuletzt = nr;
+                for (std::size_t i = 0; i < e.rangfolge.size(); ++i) {
+                    Videozeile &z = alle[static_cast<qsizetype>(i)];
+                    z.hervor = e.paare[e.rangfolge[i]].startnummer == zuletzt;
+                    if (z.rang > 0)
+                        z.rang = kNeutralerPlatz;
+                }
                 ohnePlatzNachUnten(alle);
                 s.form = Videoform::Liste;
                 if (!setzeSeite(s, alle, w.seite))
                     return leereSzene(tr("Diese Seite gibt es nicht."));
                 s.titel = starterText(v, t, tr("Stand nach %1 von %2 Paaren")).arg(e.paare.size()).arg(r.startnummern.size());
                 s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), seitenText(s, w.seite));
+                setzeLegende(s, r);
                 return s;
             }
             for (std::size_t k = taenze.size() - 1; !taenze.empty() && k > 0; --k) {
@@ -1050,8 +1263,15 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
                                                   tr("Tanz %1 von %2").arg(w.tanz + 1).arg(static_cast<int>(taenze.size())));
         if (const int n = static_cast<int>(r.startnummern.size()); n > 1) {
             s.untertitel = verbinde(s.untertitel, starterText(v, t, tr("%1 Paare").arg(n)));
-            // Worum es geht. „Ziel“, denn über den Schnitt entscheidet die Turnierleitung.
-            if (istAuswahlrunde(r) && r.zuQualifizieren > 0 && r.zuQualifizieren < n)
+            // Worum es geht. Formation (G I 17): Es entscheidet die Mehrheit der Kreuze, die
+            // Zahl zu vergebender Kreuze ist kein Ziel. „Ziel“ sonst, denn über den Schnitt
+            // entscheidet die Turnierleitung.
+            if (const Phase *p = mehrheitsphase(t, w.runde, regelnDesTurniers(v, t)); p && istAuswahlrunde(r)) {
+                const QString ziel = zielfinale(t, *p, regelnDesTurniers(v, t), r.zuQualifizieren);
+                s.untertitel = verbinde(s.untertitel, ziel.isEmpty() ? tr("Mehrheit der Kreuze entscheidet") : tr("Mehrheit der Kreuze: %1").arg(ziel));
+            } else if (const QString um = umPlaetze(t, w.runde); !um.isEmpty()) {
+                s.untertitel = verbinde(s.untertitel, um);
+            } else if (!r.einzelvortrag && istAuswahlrunde(r) && r.zuQualifizieren > 0 && r.zuQualifizieren < n)
                 s.untertitel = verbinde(s.untertitel, tr("Ziel: %1 weiter").arg(r.zuQualifizieren));
         }
         return s;

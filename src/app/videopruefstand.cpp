@@ -54,10 +54,10 @@ QJsonObject alsJson(const Videoszene &s)
     QJsonArray zeilen;
     for (const Videozeile &z : s.zeilen)
         zeilen << QJsonObject{{"links", z.links}, {"mitte", z.mitte}, {"rechts", z.rechts}, {"rechtsUnten", z.rechtsUnten},
-                              {"rang", z.rang}, {"flagge", z.flagge}, {"werte", QJsonArray::fromStringList(z.werte)}};
+                              {"rang", z.rang}, {"flagge", z.flagge}, {"kuerzel", z.kuerzel}, {"hervor", z.hervor}, {"werte", QJsonArray::fromStringList(z.werte)}};
     return {{"form", QLatin1String(formen[static_cast<int>(s.form)])}, {"kennung", s.kennung}, {"titel", s.titel},
             {"oberzeile", s.oberzeile}, {"untertitel", s.untertitel}, {"hervorgehoben", s.hervorgehoben}, {"flagge", s.flagge},
-            {"zeilen", zeilen}, {"spalten", QJsonArray::fromStringList(s.spalten)}, {"summenspalte", s.summenspalte},
+            {"zeilen", zeilen}, {"spalten", QJsonArray::fromStringList(s.spalten)}, {"summenspalte", s.summenspalte}, {"legende", s.legende},
             {"rang", s.rang}, {"sieger", s.sieger}, {"nummern", QJsonArray::fromStringList(s.nummern)}, {"seiten", s.seiten},
             {"hinweis", s.hinweis}, {"herkunftHinweis", s.herkunftHinweis}, {"tafel1", s.ecke1}, {"tafel2", s.ecke2}};
 }
@@ -360,16 +360,23 @@ bool Pruefstand::lage(const QString &name, QString *grund)
                     setzeAjsWertung(r.ajs, d, r.startnummern[i], id, 925 - static_cast<int>(i) * 25, 900 - static_cast<int>(i) * 25);
     } else if (name == QLatin1String("Punkte korrigiert")) {
         setzeAjsAbzug(endrunde().ajs, 1, endrunde().startnummern[1], 1000);
+    } else if (name.endsWith(QLatin1String("Formation lange Namen"))) { // auch „WDSF-…“
+        for (Starter &x : v.starter)
+            if (x.art == StarterArt::Team && x.id > 9200) {
+                x.verein.name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V.";
+                x.teamname = x.verein.name + " " + static_cast<char>('A' + x.id - 9201);
+            }
     } else if (name.startsWith(QLatin1String("WDSF-Formation"))) {
         // Weltmeisterschaft mit acht Formationen, absolute Wertung in allen Runden.
         // Erste und zweite Runde gewertet, im Finale drei von sechs, dann alle.
         Turnier &x = t();
         const auto werte = [&x](int ri, std::size_t bis) {
             Runde &r = x.runden.at(static_cast<std::size_t>(ri));
-            for (std::size_t i = 0; i < std::min(bis, r.startnummern.size()); ++i)
+            const std::vector<int> folge = startfolge(x, r); // gewertet wird, wer schon getanzt hat
+            for (std::size_t i = 0; i < std::min(bis, folge.size()); ++i)
                 for (std::size_t w = 0; w < x.wertungsrichterIds.size(); ++w) {
-                    const int p = 950 - r.startnummern[i] * 25 + static_cast<int>(w % 3) * 25;
-                    setzeAjsWertung(r.ajs, 0, r.startnummern[i], x.wertungsrichterIds[w], p, p - 25);
+                    const int p = 950 - folge[i] * 25 + static_cast<int>(w % 3) * 25;
+                    setzeAjsWertung(r.ajs, 0, folge[i], x.wertungsrichterIds[w], p, p - 25);
                 }
         };
         if (name == QLatin1String("WDSF-Formation")) {
@@ -392,6 +399,7 @@ bool Pruefstand::lage(const QString &name, QString *grund)
                 Wertungsrichter w;
                 w.id = 9100 + i;
                 w.kennung = std::string(1, static_cast<char>('A' + i));
+                w.name = "Beispiel " + w.kennung;
                 v.wertungsrichter.push_back(w);
                 x.wertungsrichterIds.push_back(w.id);
             }
@@ -448,6 +456,7 @@ bool Pruefstand::lage(const QString &name, QString *grund)
                 Wertungsrichter w;
                 w.id = 9100 + i;
                 w.kennung = std::string(1, static_cast<char>('A' + i));
+                w.name = "Beispiel " + w.kennung;
                 v.wertungsrichter.push_back(w);
                 x.wertungsrichterIds.push_back(w.id);
             }
@@ -482,6 +491,15 @@ bool Pruefstand::lage(const QString &name, QString *grund)
             loseStartfolge(x, 1, 4712, "2027-03-06T20:00:00");
             loseStartfolge(x, 2, 4713, "2027-03-06T20:30:00");
         } else {
+            if (name == QStringLiteral("Formation Großes Finale begonnen")) { // zwei von fünf gewertet
+                Runde &r = x.runden.at(2);
+                const std::vector<int> folge = startfolge(x, r);
+                for (std::size_t s = 0; s < r.startnummern.size(); ++s)
+                    if (r.startnummern[s] == folge.at(0) || r.startnummern[s] == folge.at(1))
+                        std::fill(r.wertungen[0][s].begin(), r.wertungen[0][s].end(), static_cast<int>(s) + 1);
+                m_st->aktualisiere();
+                return true;
+            }
             // Kleines Finale gewertet, danach „Formation gewertet“ auch das Große.
             Runde &r = x.runden.at(name == QLatin1String("Formation gewertet") ? 2 : 1);
             for (std::size_t s = 0; s < r.wertungen[0].size(); ++s)
@@ -603,6 +621,8 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         st.nimmWeg();
     } else if (was == QLatin1String("freigabe")) {
         st.setzeErgebnisFreigabe(o.value("an").toBool());
+    } else if (was == QLatin1String("aufdecken")) {
+        st.setzeAufdecken(o.value("sekunden").toInt());
     } else if (was == QLatin1String("autoaus")) {
         st.setzeAutoAus(o.value("sekunden").toInt());
     } else if (was == QLatin1String("ausgabe")) {

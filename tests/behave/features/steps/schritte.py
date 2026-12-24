@@ -1058,3 +1058,94 @@ def _(c):
 @schritt("prüft das jemand am Gerät")
 def _(c):
     raise AssertionError("Dieser Schritt darf nie laufen.")
+
+
+# --- Formation ------------------------------------------------------------
+
+@schritt("es ist die {n:d}. Formation der Startfolge gewählt")
+def _(c, n):
+    c.stand.tu("blaettere", "paar", um=-99)
+    if n > 1:
+        c.stand.tu("blaettere", "paar", um=n - 1)
+
+
+@schritt("der Untertitel enthält kein „{t}“")
+def _(c, t):
+    assert t not in vorschau(c)["untertitel"], vorschau(c)["untertitel"]
+
+
+@schritt("enthält die Zeile darüber kein „{t}“")
+def _(c, t):
+    assert t not in vorschau(c)["oberzeile"], vorschau(c)["oberzeile"]
+
+
+@schritt("nennt keine Zeile rechts „{t}“")
+def _(c, t):
+    for z in alle_seiten(c):
+        assert t not in z["rechts"] + z["rechtsUnten"], z
+
+
+@schritt("der Platz liegt zwischen {a:d} und {b:d}")
+def _(c, a, b):
+    platz = stand(c)["sendung"]["zeilen"][-1]["rechts"]
+    assert a <= int(platz.rstrip(".")) <= b, platz
+
+
+@schritt("nennt die Zeile darüber die höchste Summe des Zwischenstands")
+def _(c):
+    oben = vorschau(c)["oberzeile"]
+    c.stand.tu("waehle", "Zwischenstand")
+    beste = alle_seiten(c)[0]["werte"][-1]
+    assert oben.endswith("Bisherige Führung: " + beste), (oben, beste)
+
+
+@schritt("ist nur die {n:d}. Formation der Startfolge hervorgehoben")
+def _(c, n):
+    hervor = [z["mitte"] for z in alle_seiten(c) if z["hervor"]]
+    c.stand.tu("waehle", "Einteilung")
+    folge = [z["mitte"] for z in alle_seiten(c)]
+    c.stand.tu("waehle", "Zwischenstand")
+    gleich(hervor, [folge[n - 1]], "hervorgehoben")
+
+
+@schritt("trägt kein Platz eine Medaillenfarbe")
+def _(c):
+    for z in alle_seiten(c):
+        assert z["rang"] > 3, z
+
+
+@schritt("steht unter der Liste „{t}“")
+def _(c, t):
+    assert t in vorschau(c)["legende"], vorschau(c)["legende"]
+
+
+@schritt("nennt jede Zeile die Nation neben der Flagge")
+def _(c):
+    for z in alle_seiten(c):
+        gleich(z["flagge"], "land/" + z["kuerzel"], "Nation")
+
+
+@schritt("sind auf Sendung {n:d} Felder offen und der Platz verdeckt")
+def _(c, n):
+    s = stand(c)["sendung"]
+    gleich(s["form"], "punkte", "Form")
+    gleich(offene(s), n, "offene Felder")
+    gleich(s["zeilen"][-1]["rechts"], "", "Platz")
+
+
+@schritt("ich {n:d} Mal sende")
+def _(c, n):
+    for _ in range(n):
+        assert c.stand.tu("sende")["ok"]
+
+
+@schritt("trägt der Platz auf Sendung keine Medaillenfarbe")
+def _(c):
+    platz = stand(c)["sendung"]["zeilen"][-1]
+    assert platz["rechts"] and platz["rang"] > 3, platz
+
+
+@schritt("ich von selbst alle {n:d} Sekunden aufdecken lasse")
+def _(c, n):
+    c.stand.tu("aufdecken", sekunden=n)
+    assert c.stand.tu("sende")["ok"]
