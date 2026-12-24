@@ -279,6 +279,10 @@ private:
     QPushButton *m_genehmigungKnopf;
     // Kombiniertes Turnier (TSO F I 6.1/6.2)
     QGroupBox *m_kombiBox = nullptr;
+    // Kombinieren ist die Ausnahme: der Block erscheint erst über diesen Knopf oder wenn das
+    // Turnier schon kombiniert ist.
+    QPushButton *m_kombiOeffnen = nullptr;
+    bool m_kombiOffen = false;
     QLabel *m_kombiText = nullptr;
     QComboBox *m_kombiPartner = nullptr;
     QLineEdit *m_kombiVon = nullptr, *m_kombiAm = nullptr;
@@ -313,7 +317,9 @@ private:
     QLabel *m_zettelStand;
     QTableWidget *m_summen;
     QListWidget *m_ausfaelle;
-    QPushButton *m_schritt = nullptr;
+    QAction *m_schritt = nullptr;       // im Menü „Sonderfall …“
+    QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
+    QPushButton *m_tastenhilfe = nullptr;
     // Qualifikation
     QTableWidget *m_quali;
     QComboBox *m_schnittWahl;

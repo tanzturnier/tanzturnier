@@ -1623,10 +1623,6 @@
         <translation>No adjudicator checked in as present yet.</translation>
     </message>
     <message>
-        <source>Abweichende Zahl der Wertungsrichter genehmigt (%1).</source>
-        <translation>Different number of adjudicators approved (%1).</translation>
-    </message>
-    <message>
         <source>Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.</source>
         <translation>Class %1 is not provided for in age group %2 under the rules.</translation>
     </message>
@@ -1707,12 +1703,8 @@
         <translation>The stored draw no longer matches the field of entrants.</translation>
     </message>
     <message>
-        <source>Kreuzzahl: %1 (wird wie abgegeben gewertet)</source>
-        <translation>Number of marks: %1 (counted as given)</translation>
-    </message>
-    <message>
-        <source>… und %1 weitere Abweichungen der Kreuzzahl.</source>
-        <translation>… and %1 further differences in the number of marks.</translation>
+        <source>Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).</source>
+        <translation>Number of marks differs from the required %1 on sheet %2 (counted as given, TSO F I 6.7.3).</translation>
     </message>
     <message>
         <source>%1 Ausfall/Ausfälle in dieser Runde vermerkt.</source>
@@ -6814,8 +6806,8 @@ Has %2 ordered a dance-off? No = the place remains shared.</translation>
         <translation>Documents signed by Tournament Director and Assessors</translation>
     </message>
     <message>
-        <source>Übermittlung: ESV-Ergebnisdatei speichern (Knopf unten) und in die ESV hochladen. Turnierleiter und Beisitzer signieren dort digital (TSO D 7.2).</source>
-        <translation>Submission: save the ESV result file (button below) and upload it to the ESV. The Tournament Director and the Assessors sign digitally there (TSO D 7.2).</translation>
+        <source>Übermittlung: ESV-Ergebnisdatei speichern und in die ESV hochladen. Turnierleiter und Beisitzer signieren dort digital (TSO D 7.2).</source>
+        <translation>Submission: save the ESV result file and upload it to the ESV. The Tournament Director and the Assessors sign digitally there (TSO D 7.2).</translation>
     </message>
     <message>
         <source>Wertungszettel zur Einsendung bereitgelegt</source>
@@ -7650,6 +7642,62 @@ Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
         <translation>
 
 This is recorded in the competition report. Continue?</translation>
+    </message>
+    <message>
+        <source>%1
+%2 von %3</source>
+        <translation>%1
+%2 of %3</translation>
+    </message>
+    <message>
+        <source>Ausfall, Disqualifikation, Schrittbegrenzung oder Ausfall eines Wertungsrichters vermerken</source>
+        <translation>Record a withdrawal, a disqualification, a step restriction or the loss of an adjudicator</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst den Vermerk in der Liste anklicken.</source>
+        <translation>Please click the note in the list first.</translation>
+    </message>
+    <message>
+        <source>Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht
+(A) = Ausfall, wird bei der Auswertung eingesetzt</source>
+        <translation>Places 1 to %1 per dance · L = lift (counts as the worst mark) · Del clears
+(A) = withdrawal, filled in during calculation</translation>
+    </message>
+    <message>
+        <source>Sonderfall …</source>
+        <translation>Special case …</translation>
+    </message>
+    <message>
+        <source>Tasten für die Eingabe</source>
+        <translation>Keys for data entry</translation>
+    </message>
+    <message>
+        <source>Vermerke dieser Runde</source>
+        <translation>Notes of this round</translation>
+    </message>
+    <message>
+        <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz</source>
+        <translation>x, 1, + or space = mark · -, 0, / or Del = no mark</translation>
+    </message>
+    <message>
+        <source>⚠ Kreuzzahl weicht vom Soll %1 ab: %2.</source>
+        <translation>⚠ Number of marks differs from the required %1: %2.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Angaben für den Turnierbericht&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Details for the competition report&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Mit anderem Turnier kombinieren …</source>
+        <translation>Combine with another competition …</translation>
+    </message>
+    <message>
+        <source>Zwei Turniere gemeinsam tanzen, Plätze und Aufstiegspunkte getrennt (TSO F I 6.1/6.2). Nur auf Antrag und mit Genehmigung.</source>
+        <translation>Dance two competitions together, with separate places and promotion points (TSO F I 6.1/6.2). Only on application and with approval.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;START MÖGLICH&lt;/b&gt;&lt;br&gt;%1 · Hinweise unten prüfen</source>
+        <translation>&lt;b&gt;START POSSIBLE&lt;/b&gt;&lt;br&gt;%1 · check the notes below</translation>
     </message>
 </context>
 <context>
