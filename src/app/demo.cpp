@@ -1701,6 +1701,57 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
         einstellungen.setValue(it.key(), it.value());
 }
 
+// Roter Warnkasten vor dem Start und Druckknöpfe je Unterlage (Schritt „Prüfung“).
+// Stellt den Ausgangszustand wieder her.
+void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(const QString &)> &bild)
+{
+    Veranstaltung &v = const_cast<Veranstaltung &>(f.veranstaltung()); // Test greift direkt ins Modell
+    const Turnier &t = v.turniere.front();
+    const auto alterCheckin = v.wrCheckin;
+    const auto alteWr = v.wertungsrichter;
+    auto zustand = [a] { return a->startwarnung()->property("zustand").toString(); };
+    auto text = [a] { return a->startwarnung()->text(); };
+    v.wrCheckin.clear();
+    a->auffrischen();
+    pruefe(zustand() == QStringLiteral("wartet") && a->wrEincheckenKnopf()->isVisibleTo(a),
+           QStringLiteral("Startwarnung: WR-Check-in noch nicht genutzt → ruhiger Hinweis (%1)").arg(text()));
+    for (std::size_t i = 1; i < t.wertungsrichterIds.size(); ++i)
+        checkeWrEin(v, t.wertungsrichterIds[i], t.datum, WrAnwesenheit::Anwesend, "2026-12-19T09:00:00");
+    // Zwei aus demselben Verein wie ein startendes Paar
+    std::string verein;
+    for (const Meldung &m : t.meldungen)
+        if (const Starter *s = findeStarter(v, m.starterId); s && verein.empty())
+            verein = s->verein.name;
+    for (Wertungsrichter &w : v.wertungsrichter)
+        if (w.id == t.wertungsrichterIds[0] || w.id == t.wertungsrichterIds[1])
+            w.verein.name = verein;
+    a->auffrischen();
+    pruefe(!verein.empty() && zustand() == QStringLiteral("alarm") && text().contains(QStringLiteral("D 8.3.3"))
+               && text().contains(QStringLiteral("Noch nicht als anwesend eingecheckt"))
+               && !a->hinweise()->text().contains(QStringLiteral("D 8.3.3")) && a->weiterKnopf()->isEnabled(),
+           QStringLiteral("Startwarnung: fehlender WR und zwei WR eines Vereins rot, einmal, ohne Sperre (%1)").arg(text()));
+    bild(QStringLiteral("startwarnung"));
+    v.wertungsrichter = alteWr;
+    checkeWrEin(v, t.wertungsrichterIds[0], t.datum, WrAnwesenheit::Anwesend, "2026-12-19T09:00:00");
+    a->auffrischen();
+    pruefe(!a->startwarnung()->isVisibleTo(a) && !a->wrEincheckenKnopf()->isVisibleTo(a),
+           QStringLiteral("Startwarnung: alles in Ordnung → Kasten weg (%1)").arg(text()));
+    v.wrCheckin = alterCheckin;
+    a->auffrischen();
+    // Je Unterlage ein Knopf, ein Klick öffnet die Vorschau
+    QList<Dokument> gezeigt;
+    const auto vorher = vorschauAbfangen();
+    vorschauAbfangen() = [&gezeigt](const QList<Dokument> &d) { gezeigt = d; };
+    const QList<QPushButton *> knoepfe = a->unterlagenKnoepfe();
+    if (!knoepfe.isEmpty())
+        knoepfe.first()->click();
+    warte();
+    vorschauAbfangen() = vorher;
+    pruefe(knoepfe.size() == a->unterlagen().size() && gezeigt.size() == 1
+               && gezeigt.first().liste == listenName(Liste::Startliste),
+           QStringLiteral("Ablauf: %1 Unterlagen mit eigenem Knopf, Klick öffnet die Vorschau").arg(knoepfe.size()));
+}
+
 void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
 {
     Veranstaltung v = demoVeranstaltung();
@@ -1843,6 +1894,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         pruefe(gesperrt && leerAbgelehnt && bestaetigt && vermerkt && t.ablauf.genehmigungDurch.find("Selbsttest") != std::string::npos,
                QStringLiteral("Ablauf: 3 statt 5 WR beim OT sperren den Start bis zur bestätigten Genehmigung (TSO D 8.1.8)"));
     }
+    startwarnungTest(f, a, bild);
     if (!schritt(QStringLiteral("Turnier beginnen")))
         return;
     for (auto *b : a->findChildren<QPushButton *>())
@@ -3635,6 +3687,21 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                        && vorschauen.first()[0].liste == listenName(Liste::Wertungsrichterzettel)
                        && vorschauen.first()[0].runde == QStringLiteral("Vorrunde"),
                    QStringLiteral("Dialog: zwei angehakte Listen → ein Auftrag in die Vorschau"));
+            // Knopf je Liste: nur diese Liste, unabhängig von den Haken
+            vorschauen.clear();
+            QPushButton *einzeln = dd->listenKnopf(Liste::QualifiziertePaare);
+            if (einzeln)
+                einzeln->click();
+            warte();
+            pruefe(einzeln && vorschauen.size() == 1 && vorschauen.first().size() == 1
+                       && vorschauen.first()[0].liste == listenName(Liste::QualifiziertePaare),
+                   QStringLiteral("Dialog: Knopf in der Zeile öffnet nur diese Liste"));
+            if (!bildPfad.isEmpty())
+                dd->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-druckdialog.png")));
+            dd->rundenListe()->setCurrentRow(2);
+            pruefe(dd->listenKnopf(Liste::AuslosungGruppen) && !dd->listenKnopf(Liste::AuslosungGruppen)->isEnabled()
+                       && !dd->listenKnopf(Liste::AuslosungGruppen)->toolTip().isEmpty(),
+                   QStringLiteral("Dialog: Knopf nicht verfügbarer Listen gesperrt, Grund im Tooltip"));
             // Veranstaltungsebene
             dd->turnierListe()->setCurrentRow(0);
             const int uebergreifend = static_cast<int>(listenDerEbene(Ebene::Veranstaltung).size()); // 11 mit Startgeld-Abrechnung

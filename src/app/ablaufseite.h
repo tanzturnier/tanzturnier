@@ -3,7 +3,7 @@
 // Einzelturnier mit Papierwertung. Oben Turnier, Runde und Schritt; links
 // „Zurück / Korrektur“ (reine Navigation), rechts „Weiter“ – gesperrt mit
 // dem Grund daneben. Rechts die Unterlagen des Schritts (jede öffnet die
-// Vorschau). Die Steuerung steckt in kern/ablauf (ohne Oberfläche); die
+// Vorschau) mit einem Knopf je Liste. Die Steuerung steckt in kern/ablauf (ohne Oberfläche); die
 // Seite zeigt sie an und fragt nach, wo etwas ersetzt würde. Der Stand liegt
 // im Turnier (Turnier::ablauf) und wird mit der Veranstaltung gespeichert.
 #pragma once
@@ -27,6 +27,7 @@ class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
 class QStackedWidget;
+class QTimer;
 
 namespace tz {
 
@@ -139,7 +140,14 @@ public:
     void stichrunde(bool platzEins);
     void rueckeNachAn(const std::vector<int> &nummern);
     void waehleSchnitt(int paare);
-    void druckeUnterlage(int zeile);
+    // Unterlage des Schritts: je Eintrag ein Knopf, der direkt die Vorschau öffnet.
+    struct Unterlage {
+        QString name;
+        int code = 0;   // Liste oder Sonderfall (Startnummern, Urkunden, Paket)
+        int runde = -1; // Runde bzw. Stichrunde, -1: Turnier
+        bool operator==(const Unterlage &) const = default;
+    };
+    void druckeUnterlage(const Unterlage &u);
     // Liste des Turniers in der Vorschau öffnen (vermerkt Ergebnisliste/Turnierbericht als erstellt).
     void zeigeListe(Liste liste, int runde = -1);
     // Nach Änderungen an anderer Stelle (Turnierdaten): Status neu, in der
@@ -160,7 +168,10 @@ public:
     QLabel *hinweise() const { return m_hinweise; }
     QPushButton *weiterKnopf() const { return m_weiter; }
     QPushButton *zurueckKnopf() const { return m_zurueck; }
-    QListWidget *unterlagen() const { return m_unterlagen; }
+    const QList<Unterlage> &unterlagen() const { return m_unterlagen; }
+    QList<QPushButton *> unterlagenKnoepfe() const;
+    QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
+    QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
     QTableWidget *checkinTabelle() const { return m_checkin; }
     QComboBox *wrWahl() const { return m_wrWahl; }
     ZettelTabelle *zettel() const { return m_zettel; }
@@ -239,7 +250,16 @@ private:
     QPushButton *m_ausfall = nullptr; // „Turnier fällt aus …“ bzw. „Ausfall zurücknehmen …“
     QPushButton *m_wrZuteilen; // Reparaturaktion neben dem Blocker (B3)
     QStackedWidget *m_stapel;
-    QListWidget *m_unterlagen;
+    QList<Unterlage> m_unterlagen;
+    QWidget *m_unterlagenFeld;
+    // Startwarnungen: Kasten mit Reparaturaktionen; pulst dreimal, wenn etwas neu auffällt.
+    void zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen);
+    void pulse(bool an);
+    QLabel *m_warnung;
+    QPushButton *m_wrEinchecken, *m_wrPruefen;
+    QTimer *m_pulsUhr;
+    int m_pulse = 0;
+    QString m_warnungAlt;
     QPushButton *m_zurueck, *m_weiter;
     // Prüfung
     QLabel *m_pruefInfo;

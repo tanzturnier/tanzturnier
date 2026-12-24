@@ -123,10 +123,14 @@ WrZusammenfassung wrZusammenfassung(const Veranstaltung &v, const std::string &t
 // Kennbuchstabe (Groß-/Kleinschreibung egal); leere Eingabe = alle des Tages.
 std::vector<int> sucheWrZumCheckin(const Veranstaltung &v, const std::string &tag, const std::string &eingabe);
 
-// Ruhiger Hinweis für die Turnierleitung: welche der `wertungsrichterIds` am
+// Ist am Tag des Turniers mindestens ein Wertungsrichter an- oder abgemeldet?
+// Turniere ohne Datum: true (es gibt nichts einzuchecken).
+bool wrCheckinGenutzt(const Veranstaltung &v, const Turnier &t);
+
+// Hinweis für die Turnierleitung: welche der `wertungsrichterIds` am
 // Tag des Turniers nicht als anwesend vermerkt sind. Leer, wenn alle da sind
-// oder am Tag noch kein einziger Wertungsrichter eingecheckt wurde (wer den
-// WR-Check-in nicht nutzt, merkt davon nichts). Nur Hinweis, keine Sperre.
+// oder der WR-Check-in am Tag nicht genutzt wird (wrCheckinGenutzt; das meldet
+// nur startwarnungen in kern/ablauf.h, ruhig). Nur Hinweis, keine Sperre.
 std::string wrAnwesenheitsHinweis(const Veranstaltung &v, const Turnier &t, const std::vector<int> &wertungsrichterIds);
 
 } // namespace tz
