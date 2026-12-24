@@ -4,6 +4,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/verfahren.h"
 #include "kern/engine.h"
+#include "kern/zeitplan.h"
 
 #include <algorithm>
 #include <map>
@@ -297,6 +298,7 @@ void entferneFlaeche(Veranstaltung &v, int id)
     for (Turnier &t : v.turniere)
         if (t.flaecheId == id)
             t.flaecheId = 0;
+    entferneFlaecheAusZeitplan(v, id);
     v.flaechen.erase(std::remove_if(v.flaechen.begin(), v.flaechen.end(), [id](const Flaeche &f) { return f.id == id; }),
                      v.flaechen.end());
 }
@@ -318,6 +320,7 @@ int dupliziereTurnier(Veranstaltung &v, int index, bool mitMeldungen)
     if (!kopie.titel.empty())
         kopie.titel += " (Kopie)";
     kopie.runden.clear();
+    kopie.siegerehrungIst = {};
     if (mitMeldungen) {
         for (Meldung &m : kopie.meldungen) {
             m.anwesenheit = Anwesenheit::Offen;
@@ -359,8 +362,10 @@ void sortiereTurniereNachBeginn(Veranstaltung &v)
 
 void entferneTurnier(Veranstaltung &v, int index)
 {
-    if (index >= 0 && index < static_cast<int>(v.turniere.size()))
-        v.turniere.erase(v.turniere.begin() + index);
+    if (index < 0 || index >= static_cast<int>(v.turniere.size()))
+        return;
+    entferneTurnierAusZeitplan(v, v.turniere[static_cast<size_t>(index)].id);
+    v.turniere.erase(v.turniere.begin() + index);
 }
 
 const char *zustandText(Turnierzustand z)

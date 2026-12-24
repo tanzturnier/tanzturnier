@@ -215,7 +215,8 @@ std::vector<int> weitergekommene(const Turnier &t, int rundenIndex);
 // „n. Zwischenrunde“, Hoffnungsrunde „Hoffnungsrunde“, sonst „Endrunde“.
 std::string rundenName(const Turnier &t, int rundenIndex);
 
-// Vorgabe der Gruppenzahl für die Auslosung: eine Gruppe je angefangene 8 Paare.
-int standardGruppenzahl(int paare);
+// Vorgabe der Gruppenzahl für die Auslosung: eine Gruppe je angefangene 8 Paare
+// (im Zeitplan einstellbar: `paareJeGruppe`).
+int standardGruppenzahl(int paare, int paareJeGruppe = 8);
 
 } // namespace tz
