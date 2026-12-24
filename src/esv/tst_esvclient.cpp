@@ -151,7 +151,9 @@ private slots:
         QCOMPARE(v.wert.wertungsrichter.at(0).titel, QStringLiteral("Dr."));
         QCOMPARE(v.wert.wertungsrichter.at(2).wdsfMin, QStringLiteral("10090003"));
         QCOMPARE(v.wert.wertungsrichter.at(0).lizenzen, (QStringList{"WR-A-Std", "WR-A-Lat"}));
-        QCOMPARE(v.wert.turniere.size(), 3); // Level 2: mit Formation
+        QCOMPARE(v.wert.turniere.size(), 7); // Level 2: mit Formation, JMD und Mannschaft
+        QCOMPARE(v.wert.turniere.at(3).wettbewerbsart, QStringLiteral("FormationJMD"));
+        QCOMPARE(v.wert.turniere.at(3).startklasseLiga, QStringLiteral("VL"));
         const EsvTurnier &t = v.wert.turniere.at(1);
         QCOMPARE(t.id, EsvAttrappe::kTurnierLatein);
         QCOMPARE(t.startzeit, QStringLiteral("15:00"));
@@ -188,7 +190,7 @@ private slots:
         QCOMPARE(a.api.annehmen, QByteArray("application/vnd.tanzsport.esv.v1.startliste.l2+json"));
         QCOMPARE(l.wert.status, 1);
         QCOMPARE(l.wert.nachmeldungen, QList<int>{EsvAttrappe::kTurnierStandard});
-        QCOMPARE(l.wert.starter.size(), 4);
+        QCOMPARE(l.wert.starter.size(), 7); // drei Paare, Formation, JMD-Formation, Solistin, Duo
         const EsvStarter &s = l.wert.starter.at(0);
         QCOMPARE(s.id, 70001);
         QVERIFY(!s.team);
@@ -218,7 +220,7 @@ private slots:
         QCOMPARE(team.teamName, QStringLiteral("TSC Erfunden A"));
         QCOMPARE(team.trainer, QStringLiteral("Toni Trainer"));
         QCOMPARE(team.musikTitel, QStringLiteral("Stadt im Licht"));
-        QCOMPARE(team.meldungen.at(0).startNr, 3);
+        QCOMPARE(team.meldungen.at(0).startNr, 12);
         QCOMPARE(team.aufstellungMin, 6);
         QCOMPARE(team.aufstellungAusland, -1);
         QVERIFY(team.personen.at(0).startaufstellung && !team.personen.at(3).startaufstellung);
@@ -431,6 +433,21 @@ private slots:
         QVERIFY(l.wert.isEmpty());
     }
 
+    void tokenFehlerMit403()
+    {
+        // So antwortet das Arbeitssystem ohne gültigen Kennschlüssel (beobachtet 2026-12-24).
+        const EsvAntwort a = liesEsvAntwort("{\n \"code\": 403,\n \"fehler\": \"Kein g\\u00fcltiges API-Token\",\n \"detail\": null\n}");
+        QCOMPARE(a.code, 403);
+        QCOMPARE(a.fehler, QStringLiteral("Kein gültiges API-Token"));
+        Aufbau auf;
+        auf.api.antworteMit = 403;
+        auf.api.fehlertextFuer403 = QStringLiteral("Kein gültiges API-Token");
+        const auto e = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { auf.client.veranstaltungen(r); });
+        QCOMPARE(e.fehler.art, EsvFehler::Art::Token);
+        QVERIFY(e.fehler.text.contains(QStringLiteral("Kein gültiges API-Token")));
+        QCOMPARE(esvBasis(kEsvArbeitssystem).toString(), kEsvArbeitssystem);
+    }
+
     void fehlerNurImRumpf()
     {
         // HTTP 200, aber das Antwortobjekt meldet 604: gilt als Fehler
@@ -542,14 +559,35 @@ private slots:
         QCOMPARE(esvTurnierartLang(QStringLiteral("Kmb")), QStringLiteral("Kombination"));
         QCOMPARE(esvTurnierartLang(QStringLiteral("JMD")), QStringLiteral("JMD"));
         EsvTurnier t;
-        t.wettbewerbsart = QStringLiteral("FormationStdLat");
+        t.wettbewerbsart = QStringLiteral("Mannschaft");
         t.turnierart = QStringLiteral("Lat");
         QString grund;
-        QVERIFY(!esvTurnierUebernehmbar(t, &grund) && grund.contains(QStringLiteral("FormationStdLat")));
+        QVERIFY(!esvTurnierUebernehmbar(t, &grund) && grund.contains(QStringLiteral("Mannschaft")));
         t.wettbewerbsart = QStringLiteral("Einzel");
         QVERIFY(esvTurnierUebernehmbar(t));
         t.turnierart = QStringLiteral("JMD");
+        QVERIFY(!esvTurnierUebernehmbar(t)); // JMD gibt es nicht als Paarturnier
+        // Formation Standard/Latein und die JMD-Wettbewerbe
+        t.wettbewerbsart = QStringLiteral("FormationStdLat");
         QVERIFY(!esvTurnierUebernehmbar(t));
+        t.turnierart = QStringLiteral("Lat");
+        t.startgruppe = QStringLiteral("Hgr");
+        t.startklasseLiga = QStringLiteral("1BL");
+        t.turnierform = QStringLiteral("LT");
+        QVERIFY(esvTurnierUebernehmbar(t));
+        QCOMPARE(esvTurnierKurz(t), QStringLiteral("Formation Hauptgruppe 1. Bundesliga Latein"));
+        QCOMPARE(esvWettbewerbsartIntern(t.wettbewerbsart), QStringLiteral("Formation"));
+        for (const char *art : {"FormationJMD", "SmallGroup", "Solo", "SoloMaennlich", "SoloWeiblich", "Duo"}) {
+            t.wettbewerbsart = QLatin1String(art);
+            t.turnierart = QStringLiteral("JMD");
+            QVERIFY2(esvTurnierUebernehmbar(t) && esvIstJmd(t.wettbewerbsart), art);
+            QCOMPARE(esvWettbewerbsartIntern(t.wettbewerbsart), t.wettbewerbsart);
+            t.turnierart = QStringLiteral("Std");
+            QVERIFY2(!esvTurnierUebernehmbar(t), art);
+        }
+        QCOMPARE(esvLigaLang(QStringLiteral("2BL")), QStringLiteral("2. Bundesliga"));
+        QCOMPARE(esvLigaLang(QStringLiteral("OL")), QStringLiteral("Oberliga"));
+        QCOMPARE(esvLigaLang(QStringLiteral("D")), QStringLiteral("D"));
     }
 
     void uebernahme()
@@ -576,10 +614,10 @@ private slots:
         QCOMPARE(v.flaechen[0].kuerzel, std::string("A"));
         QCOMPARE(v.flaechen[0].laenge, 16.5);
 
-        // Die Formation bleibt weg und steht im Bericht
-        QCOMPARE(b.turniere, 2);
-        QCOMPARE(v.turniere.size(), std::size_t(2));
-        QVERIFY(b.hinweise.join(QLatin1Char('\n')).contains(QStringLiteral("FormationStdLat")));
+        // Paarturniere, Formation und JMD kommen mit; die Mannschaft bleibt weg und steht im Bericht
+        QCOMPARE(b.turniere, 6);
+        QCOMPARE(v.turniere.size(), std::size_t(6));
+        QVERIFY(b.hinweise.join(QLatin1Char('\n')).contains(QStringLiteral("„Mannschaft“")));
         const Turnier &std = v.turniere[0], &lat = v.turniere[1];
         QCOMPARE(std.turnierNummer, std::string("9001")); // ESV-Turnier-ID für den Upload
         QCOMPARE(std.turnierform, std::string("OT"));
@@ -609,8 +647,8 @@ private slots:
         QCOMPARE(std.rollen.chairmanId, 0);
 
         // Starter und Meldungen
-        QCOMPARE(b.starter, 3);
-        QCOMPARE(b.meldungen, 4);
+        QCOMPARE(b.starter, 7);
+        QCOMPARE(b.meldungen, 8);
         const Starter &s = v.starter[0];
         QCOMPARE(s.paarId, std::string("70001"));
         QCOMPARE(s.partner.nachname, std::string("Muster"));
@@ -631,6 +669,44 @@ private slots:
         const QString hinweise = b.hinweise.join(QLatin1Char('\n'));
         QVERIFY2(hinweise.contains(QStringLiteral("Startsperre")) && hinweise.contains(QStringLiteral("Nirgends")), qPrintable(hinweise));
         QVERIFY(hinweise.contains(QStringLiteral("noch nicht final")));
+
+        // Formation Standard/Latein: Team mit Trainer und Musiktitel, Liga und Art des Regelwerks
+        const Turnier &fo = v.turniere[2];
+        QCOMPARE(fo.turnierNummer, std::string("9003"));
+        QCOMPARE(fo.wettbewerbsart, std::string("Formation"));
+        QCOMPARE(fo.startklasse, std::string("Oberliga"));
+        QCOMPARE(fo.turnierart, std::string("Latein"));
+        QCOMPARE(fo.turnierform, std::string("LT"));
+        QCOMPARE(fo.taenze, std::vector<std::string>{"Vortrag"});
+        QCOMPARE(fo.meldungen.size(), std::size_t(1));
+        const Starter &team = v.starter[3];
+        QCOMPARE(team.art, StarterArt::Team);
+        QCOMPARE(team.teamname, std::string("TSC Erfunden A"));
+        QCOMPARE(team.trainer, std::string("Toni Trainer"));
+        QCOMPARE(team.musikthema, std::string("Stadt im Licht"));
+        QCOMPARE(team.paarId, std::string("80001"));
+        QVERIFY(team.partner.nachname.empty());
+        QCOMPARE(team.startbuch[0].startklasse, std::string("Oberliga"));
+        QCOMPARE(meldungVon(fo, team.id)->startnummer, 12);
+        // JMD: Formation als Team, Solistin, Duo; Wettbewerbsart mit dem Schlüssel der ESV
+        const Turnier &jf = v.turniere[3], &solo = v.turniere[4], &duo = v.turniere[5];
+        QCOMPARE(jf.wettbewerbsart, std::string("FormationJMD"));
+        QCOMPARE(jf.startgruppe, std::string("Jugend"));
+        QCOMPARE(jf.startklasse, std::string("Verbandsliga"));
+        QCOMPARE(jf.turnierart, std::string("JMD"));
+        QCOMPARE(jf.taenze, std::vector<std::string>{"Vortrag"});
+        QCOMPARE(v.starter[4].art, StarterArt::Team);
+        QCOMPARE(v.starter[4].teamname, std::string("Jazzwerk"));
+        QCOMPARE(meldungVon(jf, v.starter[4].id)->startnummer, 7);
+        QCOMPARE(solo.wettbewerbsart, std::string("SoloWeiblich"));
+        QCOMPARE(v.starter[5].art, StarterArt::Einzel);
+        QCOMPARE(v.starter[5].partner.nachname, std::string("Solo"));
+        QVERIFY(meldungVon(solo, v.starter[5].id));
+        QCOMPARE(duo.wettbewerbsart, std::string("Duo"));
+        QCOMPARE(v.starter[6].art, StarterArt::Paar);
+        QCOMPARE(v.starter[6].partner.nachname, std::string("Duett"));
+        QCOMPARE(v.starter[6].partnerin.nachname, std::string("Zweit"));
+        QVERIFY2(hinweise.contains(QStringLiteral("Aufstellung")) && hinweise.contains(QStringLiteral("7 Personen")), qPrintable(hinweise));
 
         // Auswahl: nur ein Turnier, nur dessen Starter
         const Veranstaltung nur = veranstaltungAusEsv(daten, {EsvAttrappe::kTurnierStandard}, &b);

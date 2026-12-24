@@ -37,7 +37,9 @@ public:
 
     // Für den Selbsttest
     void setzeEingabe(const QString &adresse, const QString &benutzer, const QString &kennwort, const QString &token) const;
+    QString adresse() const;
     QComboBox *fassungWahl() const { return m_fassung; }
+    QComboBox *systemWahl() const { return m_system; }
     QPushButton *pruefKnopf() const { return m_pruefen; }
     QPushButton *entfernKnopf() const { return m_entfernen; }
     QLabel *meldung() const { return m_meldung; }
@@ -49,7 +51,7 @@ private:
 
     EsvClient m_client;
     QLineEdit *m_adresse, *m_benutzer, *m_kennwort, *m_token;
-    QComboBox *m_fassung;
+    QComboBox *m_fassung, *m_system;
     QCheckBox *m_merken;
     QPushButton *m_pruefen, *m_entfernen;
     QLabel *m_meldung;

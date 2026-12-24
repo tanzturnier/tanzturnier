@@ -87,6 +87,14 @@ struct EsvErgebnis {
 template <typename T>
 using EsvRueckruf = std::function<void(const EsvErgebnis<T> &)>;
 
+// Adresse des Arbeitssystems der ESV, vom Anwender genannt (2026-12-24). Ohne
+// Anmeldung antwortet dort /api/v1/veranstaltungen mit 403 und dem
+// Antwortobjekt der Doku. Nur Vorschlag im Zugangsdialog: Gesendet wird erst
+// an eine Adresse, die dort bestätigt wurde.
+inline const QString kEsvArbeitssystem = QStringLiteral("https://ev.tanzsport-portal.de");
+// Testsystem (QA) der ESV, ebenfalls vom Anwender genannt; beim Bau von hier nicht erreichbar, also unbestätigt.
+inline const QString kEsvTestsystem = QStringLiteral("https://dtv-esv-qa.azurewebsites.net");
+
 // Adresse der ESV aus einer Eingabe, bis vor „/api/v1“ (ein angehängtes
 // „/api/v1“ wird abgeschnitten). Ungültig mit Grund; auch die leere Eingabe
 // ist ungültig, weil die Doku keinen Host nennt.

@@ -112,7 +112,15 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     // Zugang
     {
         EsvZugangDialog d;
-        const bool ohneAdresse = pruefeZugang(d).contains(QStringLiteral("Adresse")) && anfragen == 0;
+        const bool vorschlag = d.adresse() == kEsvArbeitssystem && esvAdresse().isEmpty(); // nur Vorschlag, nichts gespeichert
+        d.systemWahl()->setCurrentIndex(1);
+        const bool test = d.adresse() == kEsvTestsystem;
+        d.setzeEingabe(QStringLiteral("https://esv.example.org/api/v1"), QString(), QString(), QString());
+        const bool andere = test && d.systemWahl()->currentIndex() == 2;
+        d.setzeEingabe(kEsvArbeitssystem + QStringLiteral("/api/v1"), QString(), QString(), QString());
+        const bool erkannt = andere && d.systemWahl()->currentIndex() == 0; // auch mit angehängtem /api/v1
+        d.setzeEingabe(QString(), QString(), QString(), QString());
+        const bool ohneAdresse = vorschlag && erkannt && pruefeZugang(d).contains(QStringLiteral("Adresse")) && anfragen == 0;
         d.setzeEingabe(QStringLiteral("http://esv.example.org"), QStringLiteral("verein"), QStringLiteral("ganz-geheim"), QStringLiteral("nur-im-speicher"));
         const bool offen = pruefeZugang(d).contains(QStringLiteral("https")) && anfragen == 0; // nie unverschlüsselt hinaus
         d.setzeEingabe(adresse, QStringLiteral("verein"), QString(), QString());
@@ -140,10 +148,12 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         EsvVeranstaltungDialog d;
         const bool anfangs = !d.anlegeKnopf()->isEnabled();
         const bool geladen = warte([&] { return d.turnierliste()->topLevelItemCount() == 2; }) && d.veranstaltungsliste()->rowCount() == 1;
-        // Formationen führt der Import noch nicht: gesperrt und nicht angekreuzt.
+        // Auch die Formation lässt sich übernehmen; hier bleibt sie abgewählt.
         const bool wahl = geladen && d.turnierliste()->topLevelItem(0)->checkState(0) == Qt::Checked
-                          && d.turnierliste()->topLevelItem(1)->checkState(0) == Qt::Unchecked
-                          && !(d.turnierliste()->topLevelItem(1)->flags() & Qt::ItemIsEnabled);
+                          && d.turnierliste()->topLevelItem(1)->checkState(0) == Qt::Checked
+                          && d.turnierliste()->topLevelItem(1)->text(0).startsWith(QStringLiteral("Formation"));
+        if (wahl)
+            d.turnierliste()->topLevelItem(1)->setCheckState(0, Qt::Unchecked);
         pruefe(anfangs && wahl && d.anlegeKnopf()->isEnabled(),
                QStringLiteral("ESV-Veranstaltung: Liste und Turniere geladen, übernehmbare Turniere sind angekreuzt"));
         d.anlegeKnopf()->click();

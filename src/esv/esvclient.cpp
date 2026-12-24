@@ -240,7 +240,14 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
         return f(Art::Ungueltig, tr("Die ESV hält die Daten für ungültig (400)."));
     case 401:
     case 403:
-        return f(Art::Anmeldung, tr("Die ESV nimmt Benutzername oder Kennwort nicht an."));
+        // Die ESV antwortet auch bei fehlendem oder falschem Kennschlüssel mit 403 („Kein gültiges API-Token“,
+        // beobachtet 2026-12-24 ohne Anmeldung); ihr Wortlaut sagt, woran es liegt.
+        if (antwort.fehler.contains(QLatin1String("Token"), Qt::CaseInsensitive))
+            return f(Art::Token, tr("Die ESV lehnt den Kennschlüssel des Programms ab (403: %1).").arg(antwort.fehler.left(200)));
+        return f(Art::Anmeldung, antwort.fehler.isEmpty()
+                                     ? tr("Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht.")
+                                     : tr("Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht (%1).")
+                                           .arg(antwort.fehler.left(200)));
     case 404:
         return f(Art::NichtGefunden, tr("Die ESV kennt diesen Eintrag nicht."));
     case 405:

@@ -16,6 +16,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
 
 namespace tz {
@@ -91,10 +92,33 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
 
     auto *kasten = new QGroupBox(tr("Zugangsdaten ESV"), this);
     auto *f = new QFormLayout(kasten);
-    m_adresse = new QLineEdit(esvAdresse(), kasten);
+    // Noch nichts eingetragen: das Arbeitssystem als Vorschlag; gespeichert wird es erst mit OK.
+    m_adresse = new QLineEdit(esvAdresse().isEmpty() ? kEsvArbeitssystem : esvAdresse(), kasten);
     m_adresse->setMinimumWidth(380);
-    m_adresse->setPlaceholderText(tr("https://… (vom DTV mit dem Kennschlüssel mitgeteilt)"));
-    m_adresse->setToolTip(tr("Adresse des Arbeitssystems oder der Sandbox, ohne „/api/v1“."));
+    m_adresse->setPlaceholderText(kEsvArbeitssystem);
+    m_adresse->setToolTip(tr("Adresse der ESV ohne „/api/v1“. Zum Erproben das Testsystem wählen."));
+    m_system = new QComboBox(kasten);
+    m_system->addItem(tr("Arbeitssystem"), kEsvArbeitssystem);
+    m_system->addItem(tr("Testsystem (QA)"), kEsvTestsystem);
+    m_system->addItem(tr("Andere Adresse"), QString());
+    m_system->setToolTip(tr("Im Testsystem bleiben Ergebnisse ohne Folgen. Das Arbeitssystem ist der echte Bestand des DTV."));
+    const auto systemAusAdresse = [this] {
+        const QString basis = esvBasis(m_adresse->text()).toString();
+        const int i = m_system->findData(basis);
+        const QSignalBlocker ruhe(m_system);
+        m_system->setCurrentIndex(i >= 0 && !basis.isEmpty() ? i : m_system->count() - 1);
+    };
+    systemAusAdresse();
+    connect(m_adresse, &QLineEdit::textChanged, this, systemAusAdresse);
+    connect(m_system, &QComboBox::currentIndexChanged, this, [this] {
+        const QString adresse = m_system->currentData().toString();
+        if (adresse.isEmpty()) {
+            m_adresse->setFocus();
+            m_adresse->selectAll();
+        } else {
+            m_adresse->setText(adresse);
+        }
+    });
     m_fassung = new QComboBox(kasten);
     m_fassung->addItem(tr("1.6.2 (gültig)"), QStringLiteral("1.6.2"));
     m_fassung->addItem(tr("2.0.0-wip (in Arbeit, mit Formationen)"), QStringLiteral("2.0.0"));
@@ -120,6 +144,7 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
     auto *woher = new QLabel(tr("Benutzer und Kennwort sind die des Vereinsportals. Den Kennschlüssel vergibt der DTV für das Programm."), kasten);
     woher->setWordWrap(true);
     setzeTextrolle(woher, Farbrolle::Gedaempft);
+    f->addRow(tr("System"), m_system);
     f->addRow(tr("Adresse der ESV"), m_adresse);
     f->addRow(tr("Fassung der Schnittstelle"), m_fassung);
     f->addRow(tr("Benutzer"), m_benutzer);
@@ -181,6 +206,8 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
     m_benutzer->setText(ladeEsvZugang(false).benutzer);
     aktualisiere();
 }
+
+QString EsvZugangDialog::adresse() const { return m_adresse->text(); }
 
 void EsvZugangDialog::setzeEingabe(const QString &adresse, const QString &benutzer, const QString &kennwort, const QString &token) const
 {
