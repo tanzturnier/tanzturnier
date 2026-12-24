@@ -1,6 +1,7 @@
 // Inhalt der Listen je Turnier und Runde: aus dem Modell werden Dokumente
 // (reine Daten) gebaut. Dazu Katalog, Rundenauswahl und Verfügbarkeit.
 #include "druck.h"
+#include "kern/regelfassung.h"
 #include "kern/equality.h"
 #include "kern/beschluss.h"
 #include "kern/kombiniert.h"
@@ -616,7 +617,7 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a)
     d.zettelJeBlatt = std::clamp(a.zettelJeBlatt, 1, 3);
     for (int k = 0; k < kennung.size(); ++k) {
         const Wertungsrichter *w = findeWertungsrichter(v, ids[static_cast<std::size_t>(k)]);
-        const QString id = w ? q(w->verbandsId).trimmed() : QString();
+        const QString id = w ? q(verbandsnummer(*w, t)).trimmed() : QString();
         for (int von = 0, seite = 1; von < n; von += zettelFelder, ++seite) {
             WrZettel z;
             z.kennzeile = q(t.turnierNummer).trimmed() + QStringLiteral(" # ") + rk + QStringLiteral(" # ") + id;
@@ -697,7 +698,7 @@ Dokument stichrundenZettel(const Veranstaltung &v, const Druckauftrag &a)
     for (int k = 0; k < static_cast<int>(ids.size()); ++k) {
         const Wertungsrichter *w = findeWertungsrichter(v, ids[static_cast<std::size_t>(k)]);
         WrZettel z;
-        z.kennzeile = q(t.turnierNummer).trimmed() + QStringLiteral(" # S # ") + (w ? q(w->verbandsId).trimmed() : QString());
+        z.kennzeile = q(t.turnierNummer).trimmed() + QStringLiteral(" # S # ") + (w ? q(verbandsnummer(*w, t)).trimmed() : QString());
         z.datum = datum(t.datum.empty() ? v.datumVon : t.datum);
         z.ort = v.turnierstaette.ort.empty() ? d.ort : q(v.turnierstaette.ort);
         z.klasse = klassenText(t);
@@ -1591,7 +1592,7 @@ Dokument startliste(const Veranstaltung &v, int turnierIndex, DruckSprache sprac
                 wr << q(w->kennung);
         auto nr = [&](int id) {
             const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr;
-            return f ? q(f->verbandsId) : QString();
+            return f ? q(verbandsnummer(*f, t)) : QString();
         };
         QStringList bs;
         for (int id : t.rollen.beisitzerIds)

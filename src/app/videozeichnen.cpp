@@ -1260,6 +1260,15 @@ bool nurPlatzhalter(const QString &text, const char *name)
     return text.trimmed() == QLatin1Char('{') + QLatin1String(name) + QLatin1Char('}');
 }
 
+// Der Teil des Felds, den `n` Spalten belegen: das ganze, oder mit `spaltenbreite` so viel wie nötig, nach der Ausrichtung.
+QRectF spaltenfeld(const QRectF &r, const Vorlagenelement &e, qsizetype n)
+{
+    if (n <= 0 || e.spaltenbreite <= 0 || e.spaltenbreite * static_cast<double>(n) >= r.width())
+        return r;
+    const double b = e.spaltenbreite * static_cast<double>(n), frei = r.width() - b;
+    return QRectF(r.left() + (e.ausrichtung == 2 ? frei : e.ausrichtung == 1 ? frei / 2 : 0.0), r.top(), b, r.height());
+}
+
 // {werte} und {spalten} allein in einem Text: Zahlen und Köpfe in gleich breiten Spalten über das
 // Feld, sodass sie untereinander stehen, wenn beide Felder gleich breit sind und gleich weit links beginnen.
 void spaltentext(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlagenelement &e, const Videogestaltung &g, int zeile, bool koepfe)
@@ -1269,18 +1278,20 @@ void spaltentext(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlag
     const qsizetype n = std::max(s.spalten.size(), werte.size());
     if (n == 0)
         return;
-    const double b = r.width() / static_cast<double>(n);
+    const QRectF belegt = spaltenfeld(r, e, n);
+    const double b = belegt.width() / static_cast<double>(n), links = belegt.left();
     QFont f = schrift(e.groesse, e.fett);
     if (!e.schrift.isEmpty())
         f.setFamilies(schriftfamilien(e.schrift));
     f.setItalic(e.kursiv);
     if (!koepfe)
         f = ziffern(f);
-    // Eine Größe für die ganze Tafel: Der längste Eintrag bestimmt sie.
+    // Eine Größe für die ganze Tafel: Der breiteste Eintrag bestimmt sie.
     QString lang;
-    const auto merke = [&lang](const QStringList &liste) {
+    const QFontMetricsF mass(f);
+    const auto merke = [&](const QStringList &liste) {
         for (const QString &x : liste)
-            if (x.size() > lang.size())
+            if (mass.horizontalAdvance(e.versalien ? x.toUpper() : x) > mass.horizontalAdvance(e.versalien ? lang.toUpper() : lang))
                 lang = x;
     };
     if (koepfe)
@@ -1306,14 +1317,14 @@ void spaltentext(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlag
         const QString &w = werte.at(i);
         if (const QStringList teile = geteilt(w); koepfe && teile.size() == 2) {
             for (int k = 0; k < 2; ++k)
-                text(p, QRectF(r.left() + static_cast<double>(i) * b, r.top() + k * r.height() / 2, b, r.height() / 2),
+                text(p, QRectF(links + static_cast<double>(i) * b, r.top() + k * r.height() / 2, b, r.height() / 2),
                      e.versalien ? teile.at(k).toUpper() : teile.at(k), f, farbe, Qt::AlignCenter);
             continue;
         }
         const bool summe = s.summenspalte && i == n - 1;
         // Gewonnene Tänze in der Akzentfarbe, wie in der mitgelieferten Tabelle.
         const bool gewonnen = !koepfe && !summe && (w == QLatin1String("1") || w == QLatin1String("1,5"));
-        text(p, QRectF(r.left() + static_cast<double>(i) * b, r.top(), b, r.height()), e.versalien ? w.toUpper() : w, f, gewonnen ? g.akzent : farbe,
+        text(p, QRectF(links + static_cast<double>(i) * b, r.top(), b, r.height()), e.versalien ? w.toUpper() : w, f, gewonnen ? g.akzent : farbe,
              Qt::AlignCenter);
     }
 }
@@ -1565,7 +1576,7 @@ double flaechenbreite(const Videoszene &s, const Vorlagenlayout &l, const Vorlag
         return e.feld.width();
     double b = e.mindestbreite;
     for (const Vorlagenelement &t : l.elemente) {
-        if (t.art != Elementart::Text || t.jeZeile != e.jeZeile || !e.feld.contains(t.feld) || !stehtIn(s, t, zeile, g))
+        if (t.art != Elementart::Text || t.jeZeile != e.jeZeile || t.nachZeilen != e.nachZeilen || !e.feld.contains(t.feld) || !stehtIn(s, t, zeile, g))
             continue;
         QFont f = schrift(t.groesse, t.fett);
         if (!t.schrift.isEmpty())
@@ -1587,6 +1598,7 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
     const Videoszene *von = wechsel.von;
     const int n = e.jeZeile ? vorlagenzeilen(s) : 1;
     const int alle = e.jeZeile && von ? std::max(n, vorlagenzeilen(*von)) : n;
+    double textrechts = 1e9; // rechte Grenze des Textfelds in einer Fläche, die sich dem Text anpasst
     const auto eines = [&](int i) {
         const int zeile = e.jeZeile ? i : -1;
         const bool jetzt = stehtIn(s, e, zeile, g), vorher = von && stehtIn(*von, e, zeile, g);
@@ -1595,6 +1607,7 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
             const double versetzt = (e.jeZeile ? (l.zeilenVonHinten ? alt - 1 - i : i) : e.nachZeilen && !l.zeilenVonHinten ? alt : 0) * l.zeilentakt;
             QRectF feldAlt = elementfeld(*von, l, e, zeile);
             feldAlt.setWidth(flaechenbreite(*von, l, e, g, zeile));
+            feldAlt.setRight(std::max(feldAlt.left() + 1.0, std::min(feldAlt.right(), textrechts)));
             elementstueck(p, feldAlt, *von, e, g, zeile,
                           geht(e, wechsel.ms, e.jeZeile ? wechsel.gesamtZeile : wechsel.gesamtFest, wechsel.stand - versetzt));
             return;
@@ -1606,12 +1619,14 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
             const double neu = flaechenbreite(s, l, e, g, zeile);
             r.setWidth(von && vorher && wechsel.w < 1.0 ? std::round(zwischen(flaechenbreite(*von, l, e, g, zeile), neu, wechsel.w)) : neu);
         }
+        r.setRight(std::max(r.left() + 1.0, std::min(r.right(), textrechts)));
         if (von && !vorher) { // neu in der stehenden Einblendung: eigener Auftritt, ohne zu warten
             elementstueck(p, r, s, e, g, zeile, elementzustand(e, (e.jeZeile ? wechsel.abZeile : wechsel.abFest) + wechsel.ms));
             return;
         }
         // Podest: Der letzte Platz tritt zuerst auf, der Sieger zuletzt.
-        const int takt = e.jeZeile ? (l.zeilenVonHinten ? n - 1 - i : i) : e.nachZeilen && !l.zeilenVonHinten ? vorlagenzeilen(s) : 0;
+        // Ein Stück unter der letzten Zeile behält beim Blättern den Takt, in dem sein Auftritt begann.
+        const int takt = e.jeZeile ? (l.zeilenVonHinten ? n - 1 - i : i) : e.nachZeilen && !l.zeilenVonHinten ? vorlagenzeilen(von ? *von : s) : 0;
         const Vorlagenkeyframe z = elementzustand(e, t - takt * l.zeilentakt);
         // Ein Stück unter der letzten Zeile wandert mit, wenn sich die Zeilenzahl ändert.
         if (von && e.nachZeilen && wechsel.w < 1.0) {
@@ -1628,9 +1643,26 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
     const Vorlagenelement *platte = nullptr;
     if (e.art == Elementart::Text)
         for (const Vorlagenelement &x : l.elemente)
-            if (x.art == Elementart::Flaeche && x.mindestbreite > 0 && x.jeZeile == e.jeZeile && x.feld.contains(e.feld))
+            if (x.art == Elementart::Flaeche && x.mindestbreite > 0 && x.jeZeile == e.jeZeile && x.nachZeilen == e.nachZeilen && x.feld.contains(e.feld))
                 platte = &x;
+    // Ein Text, dessen Feld unter Zahlenspalten reicht, endet vor der ersten Spalte: Bei wenigen Spalten hat er mehr Platz.
+    QList<const Vorlagenelement *> zahlen;
+    const bool selbstSpalten = nurPlatzhalter(e.text, "werte") || nurPlatzhalter(e.text, "spalten");
+    if (e.art == Elementart::Text && !selbstSpalten)
+        for (const Vorlagenelement &x : l.elemente)
+            if (x.art == Elementart::Text && x.jeZeile == e.jeZeile && x.nachZeilen == e.nachZeilen && x.spaltenbreite > 0 && x.feld.intersects(e.feld)
+                && x.feld.left() > e.feld.left() && (nurPlatzhalter(x.text, "werte") || nurPlatzhalter(x.text, "spalten")))
+                zahlen << &x;
     for (int i = 0; i < alle; ++i) {
+        textrechts = 1e9;
+        const int z = e.jeZeile ? i : -1;
+        // Ein Stück, das beim Wechsel geht, misst sich an der Szene, aus der es gezeichnet wird.
+        const Videoszene &q = von && !stehtIn(s, e, z, g) && stehtIn(*von, e, z, g) ? *von : s;
+        for (const Vorlagenelement *x : std::as_const(zahlen)) {
+            const qsizetype spalten = std::max(q.spalten.size(), e.jeZeile && i < q.zeilen.size() ? q.zeilen.at(i).werte.size() : qsizetype(0));
+            if (spalten > 0 && stehtIn(q, *x, z, g)) // unsichtbare oder leere Spalten kürzen nichts
+                textrechts = std::min(textrechts, spaltenfeld(elementfeld(q, l, *x, z), *x, spalten).left() - 20.0);
+        }
         if (!platte) {
             eines(i);
             continue;
@@ -1638,6 +1670,8 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
         const int zeile = e.jeZeile ? i : -1;
         const double neu = flaechenbreite(s, l, *platte, g, zeile);
         const double breite = von && wechsel.w < 1.0 ? std::round(zwischen(flaechenbreite(*von, l, *platte, g, zeile), neu, wechsel.w)) : neu;
+        // Das Textfeld behält seinen Abstand zur rechten Kante der Fläche: Zentriertes und Rechtsbündiges folgt ihr.
+        textrechts = std::min(textrechts, elementfeld(s, l, e, zeile).right() - (platte->feld.width() - breite));
         p.save();
         p.setClipRect(QRectF(-kBreite, -kHoehe, kBreite + platte->feld.left() + breite, 3 * kHoehe), Qt::IntersectClip);
         eines(i);
@@ -1752,7 +1786,12 @@ void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
             weg.dauer = 1;
             Vorlagenlayout ohneTakt = *l; // alle Zeilen gehen zugleich
             ohneTakt.zeilentakt = 0;
+            // Eine unterbrochene freie Bewegung wischt dort weg, wo sie gerade war.
+            const Vorlagenkeyframe ort = elementdauer(e) > 0 ? elementzustand(e, std::min(stand, elementdauer(e))) : Vorlagenkeyframe();
+            p.save();
+            p.translate(ort.dx, ort.dy);
             element(p, s, ohneTakt, weg, g, 1.0 - t / kHinaus);
+            p.restore();
         } else {
             element(p, s, *l, e, g, (1.0 - t / kHinaus) * gesamt);
         }
@@ -1871,12 +1910,35 @@ double abgangsdauer(const Videoszene &von, const Videoszene &nach)
     return von.form != Videoform::Leer || (zeigtEcke(von) && !zeigtEcke(nach)) || (zeigtZusatzuhr(von) && !zeigtZusatzuhr(nach)) ? kHinaus : 0.0;
 }
 
-// Die stehende Tafel bekommt ein anderes Layout (Vorlage gewechselt): Die alte geht, die neue kommt.
+// Ein stehendes Randstück bekommt ein anderes Layout oder einen anderen Stil (Vorlage gewechselt): Das alte geht, das neue kommt.
+bool randtausch(const Videoszene &von, const Videoszene &nach, Videobild art)
+{
+    if (!(art == kRandTafel ? zeigtEcke(von) && zeigtEcke(nach) : zeigtZusatzuhr(von) && zeigtZusatzuhr(nach)))
+        return false;
+    const Videoszene a = randszene(von, art), b = randszene(nach, art);
+    const bool ea = a.form != Videoform::Leer, eb = b.form != Videoform::Leer;
+    const auto stil = [](const Videoszene &s) { return s.vorlage.p ? s.vorlage.p->stil : Vorlagenstil(); };
+    // Ohne Vorlage gelten die Farben des Steuerfensters: Der Wechsel zu oder von einer Vorlage ist immer ein Tausch.
+    return ea != eb || (ea && !(*layoutDer(a) == *layoutDer(b))) || !(stil(von) == stil(nach)) || bool(von.vorlage.p) != bool(nach.vorlage.p);
+}
+
 bool tafeltausch(const Videoszene &von, const Videoszene &nach)
 {
-    const Videoszene a = randszene(von, kRandTafel), b = randszene(nach, kRandTafel);
-    const bool ea = a.form != Videoform::Leer, eb = b.form != Videoform::Leer;
-    return ea != eb || (ea && !(*layoutDer(a) == *layoutDer(b)));
+    return randtausch(von, nach, kRandTafel);
+}
+
+// So lange dauert der Tausch: Abgang des alten, Auftritt des neuen Stücks.
+double tauschdauer(const Videoszene &nach, Videobild art)
+{
+    const Videoszene r = randszene(nach, art);
+    return kHinaus + (r.form != Videoform::Leer ? auftrittsdauer(r) : kRandAuf);
+}
+
+// Rest eines unterbrochenen Auftritts, der mit neuem Inhalt weiterläuft. Die alte Zeilenzahl zählt mit,
+// weil ein Stück unter der letzten Zeile seinen Takt behält.
+double restauftritt(const Videoszene &von, const Videoszene &nach, double stand)
+{
+    return std::max(auftrittsdauer(von), auftrittsdauer(nach)) - stand;
 }
 
 // Wechsel des Texts in der stehenden Tafel am Rand; 0 = es ändert sich nichts.
@@ -1884,7 +1946,7 @@ double tafelwechseldauer(const Videoszene &von, const Videoszene &nach)
 {
     const Videoszene a = randszene(von, kRandTafel), b = randszene(nach, kRandTafel);
     if (tafeltausch(von, nach))
-        return kHinaus + (b.form != Videoform::Leer ? auftrittsdauer(b) : kRandAuf);
+        return tauschdauer(nach, kRandTafel);
     if (a.form != Videoform::Leer) // Elemente mit Bedingung treten im Wechsel mit ihrer eigenen Bewegung auf
         return a == b ? 0.0 : elementwechseldauer(a, b, *layoutDer(b));
     return von.ecke1 != nach.ecke1 || von.ecke2 != nach.ecke2 ? kWechsel : 0.0;
@@ -1904,6 +1966,8 @@ double randdauer(const Videoszene &von, const Videoszene &nach)
     stueck(zeigtZusatzuhr(von), zeigtZusatzuhr(nach), kRandUhr);
     if (zeigtEcke(von) && zeigtEcke(nach))
         d = std::max(d, tafelwechseldauer(von, nach));
+    if (randtausch(von, nach, kRandUhr))
+        d = std::max(d, tauschdauer(nach, kRandUhr));
     return d;
 }
 
@@ -1986,8 +2050,10 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
 
     const double ab = abgangsdauer(von, nach);
     // Wechselt der Inhalt in einem unterbrochenen Auftritt, läuft der Auftritt erst zu Ende.
-    const double rest = stand < kSteht && wechseltInhalt(von, nach) && !mitBaustein(nach) ? auftrittsdauer(nach) - stand : 0.0;
-    if (ms >= std::max(bilddauer(von, nach), rest)) {
+    const double rest = stand < kSteht && wechseltInhalt(von, nach) && !mitBaustein(nach) ? restauftritt(von, nach, stand) : 0.0;
+    if (stand < kSteht && gleichesBild(von, nach)) {
+        form(p, b, nach, g, stand + ms); // nur Tafel oder Uhr schalten: Der unterbrochene Auftritt läuft weiter
+    } else if (ms >= std::max(bilddauer(von, nach), rest)) {
         form(p, b, nach, g, kSteht);
     } else if (wechseltInhalt(von, nach)) {
         if (nach.form == Videoform::Liste)
@@ -2003,7 +2069,22 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
     }
     // Stehende Teile am Rand: weichen, bevor eine große Tafel kommt, und kehren danach zurück.
     const bool uhrVorher = zeigtZusatzuhr(von), uhrJetzt = zeigtZusatzuhr(nach);
-    if (uhrVorher || uhrJetzt) {
+    if (randtausch(von, nach, kRandUhr)) {
+        const QString zeit = QTime::currentTime().toString(QStringLiteral("HH:mm"));
+        const bool alt = ms < kHinaus;
+        const Videogestaltung &gu = alt ? gv : g;
+        const Stilschrift su(gu.schrift, (alt ? von : nach).vorlage.p.get());
+        const Videoszene ru = randszene(alt ? von : nach, kRandUhr);
+        if (ru.form != Videoform::Leer) {
+            if (alt)
+                abgang(p, b, ru, gu, ms, oderSteht(staende.uhr));
+            else
+                form(p, b, ru, gu, ms - kHinaus);
+        } else if (alt)
+            begrenzt(p, QRectF(0, kRandOben, b, 80.0 * (1.0 - weichEin(ms / kHinaus))), [&] { uhr(p, b, zeit, gu, false, kSteht); });
+        else
+            uhr(p, b, zeit, gu, false, ms - kHinaus);
+    } else if (uhrVorher || uhrJetzt) {
         const Videogestaltung &gu = uhrJetzt ? g : gv;
         const Stilschrift su(gu.schrift, (uhrJetzt ? nach : von).vorlage.p.get());
         const auto male = [&](double t) { uhr(p, b, QTime::currentTime().toString(QStringLiteral("HH:mm")), gu, false, t); };
@@ -2101,17 +2182,21 @@ Videostand Videoablauf::staende(const Videoszene &naechste, double jetzt) const
     const bool wechsel = wechseltInhalt(m_von, m_szene);
     const Vorlagenlayout *l = layoutDer(m_szene);
     const bool eigen = l && std::any_of(l->elemente.begin(), l->elemente.end(), [](const Vorlagenelement &e) { return e.art != Elementart::Baustein; });
-    // Das Hauptbild: als Auftritt, oder als Inhaltswechsel in einem schon einmal abgelösten Auftritt.
-    if (eigen && !gleichesBild(m_szene, naechste) && !(wechseltInhalt(m_szene, naechste) && mitBaustein(m_szene))) {
-        if (!wechsel && !gleichesBild(m_von, m_szene))
+    // Das Hauptbild: als Auftritt, oder als schon einmal abgelöster Auftritt, der weiterläuft
+    // (mit neuem Inhalt, oder weil nur Tafel oder Uhr geschaltet wurden).
+    const bool gleich = gleichesBild(m_von, m_szene);
+    const bool laeuftWeiter = m_stand.bild >= 0 && (gleich || (wechsel && !mitBaustein(m_szene)));
+    const double ganz = laeuftWeiter && wechsel ? std::max(auftrittsdauer(m_von), auftrittsdauer(m_szene)) : auftrittsdauer(m_szene);
+    if (eigen && !(wechseltInhalt(m_szene, naechste) && mitBaustein(m_szene) && !gleichesBild(m_szene, naechste))) {
+        if (!wechsel && !gleich)
             st.bild = t;
-        else if (wechsel && m_stand.bild >= 0 && !mitBaustein(m_szene))
+        else if (laeuftWeiter)
             st.bild = m_stand.bild + seit;
-        if (st.bild >= auftrittsdauer(m_szene))
+        if (st.bild >= ganz)
             st.bild = -1;
     }
     // Baut sich das Hauptbild noch auf und lässt sich nicht ablösen, wartet alles.
-    const double bildEnde = std::max(bilddauer(m_von, m_szene), m_stand.bild >= 0 && wechsel ? auftrittsdauer(m_szene) - m_stand.bild : 0.0);
+    const double bildEnde = std::max(bilddauer(m_von, m_szene), laeuftWeiter ? ganz - m_stand.bild : 0.0);
     if (st.bild < 0 && seit < bildEnde)
         return Videostand();
     // Tafel und kleine Uhr aus eigenen Elementen, die gerade auftreten.
@@ -2120,7 +2205,7 @@ Videostand Videoablauf::staende(const Videoszene &naechste, double jetzt) const
             return -1.0;
         const Videoszene r = randszene(m_szene, art);
         // Beim Tausch der Tafel tritt die neue erst nach dem Abgang der alten auf.
-        const double x = !vorher ? t : art == kRandTafel && tafeltausch(m_von, m_szene) ? std::max(0.0, seit - kHinaus) : alt >= 0 ? alt + seit : -1.0;
+        const double x = !vorher ? t : randtausch(m_von, m_szene, art) ? std::max(0.0, seit - kHinaus) : alt >= 0 ? alt + seit : -1.0;
         return r.form != Videoform::Leer && x >= 0 && x < auftrittsdauer(r) ? x : -1.0;
     };
     st.tafel = rand(zeigtEcke(m_von), zeigtEcke(m_szene), kRandTafel, m_stand.tafel);
@@ -2133,6 +2218,8 @@ double Videoablauf::dauer(bool nurAufbau) const
     double d = nurAufbau ? videoaufbauDauer(m_von, m_szene) : videouebergangDauer(m_von, m_szene);
     // Abgelöste Auftritte laufen zu Ende, wenn ihr Stück stehen bleibt.
     if (m_stand.bild >= 0 && wechseltInhalt(m_von, m_szene) && !mitBaustein(m_szene))
+        d = std::max(d, restauftritt(m_von, m_szene, m_stand.bild));
+    else if (m_stand.bild >= 0 && gleichesBild(m_von, m_szene))
         d = std::max(d, auftrittsdauer(m_szene) - m_stand.bild);
     const auto rand = [&](bool jetzt, Videobild art, double stand) {
         if (!jetzt || stand < 0)

@@ -529,7 +529,8 @@ WrCheckinDialog::WrCheckinDialog(Veranstaltung &v, const std::string &tag, int w
     if (w)
         kopf->setText(tr("<b>%1 %2</b><br>%3%4")
                           .arg(qs(w->kennung).toHtmlEscaped(), qs(w->name).toHtmlEscaped(), qs(w->verein.name).toHtmlEscaped(),
-                               w->verbandsId.empty() ? QString() : QStringLiteral(" · ") + qs(w->verbandsId).toHtmlEscaped()));
+                               (w->verbandsId.empty() ? QString() : QStringLiteral(" · ") + qs(w->verbandsId).toHtmlEscaped())
+                                   + (w->wdsfId.empty() ? QString() : QStringLiteral(" · WDSF ") + qs(w->wdsfId).toHtmlEscaped())));
     QStringList einsaetze;
     for (const WrCheckinzeile &z : wertungsrichterZumCheckin(v, tag))
         if (z.wertungsrichterId == wertungsrichterId)

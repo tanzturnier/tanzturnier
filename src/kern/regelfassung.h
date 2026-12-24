@@ -95,6 +95,11 @@ bool fassungsgrenze(const std::string &datumAlt, const std::string &datumNeu);
 // Verband eines Turniers aus den vorhandenen Angaben: WDSF, wenn Turnierform
 // oder Zulassung mit „WDSF“ beginnen; sonst DTV.
 Verband verbandDesTurniers(const Turnier &t);
+// Nummer der Person beim Verband des Turniers: bei einem WDSF-Turnier die MIN,
+// sonst die DTV-ID. Fehlt sie, die jeweils andere (ältere Dateien führen nur
+// ein Feld; ausländische Wertungsrichter haben oft nur die MIN).
+std::string verbandsnummer(const Wertungsrichter &w, const Turnier &t);
+std::string verbandsnummer(const Funktionaer &f, const Turnier &t);
 struct TurnierRegelwerk {
     Verband verband = Verband::DTV;
     std::string fassung; // Kennung

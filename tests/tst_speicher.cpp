@@ -78,6 +78,9 @@ Veranstaltung beispiel()
     }
     v.wertungsrichter[0].verbandsId = "WR-1";
     v.wertungsrichter[0].sprache = "en";
+    v.wertungsrichter[0].wdsfId = "10090001";
+    v.wertungsrichter[0].esvLizenzen = {{"WR-A-Std", "WR-A-Lat"}, "2027-03-01", 2027, false};
+    v.wertungsrichter[1].esvLizenzen = {{}, "2027-03-01", 2027, true}; // der ESV unbekannt
 
     Flaeche fl;
     fl.id = 3;
@@ -1909,6 +1912,10 @@ private:
         QCOMPARE(w.wertungsrichter[0].verbandsId, std::string("WR-1"));
         QCOMPARE(w.wertungsrichter[0].sprache, std::string("en"));
         QVERIFY(w.wertungsrichter[1].sprache.empty());
+        QCOMPARE(w.wertungsrichter[0].wdsfId, std::string("10090001"));
+        QVERIFY(w.wertungsrichter[0].esvLizenzen == v.wertungsrichter[0].esvLizenzen);
+        QVERIFY(w.wertungsrichter[1].esvLizenzen == v.wertungsrichter[1].esvLizenzen);
+        QVERIFY(w.wertungsrichter[2].esvLizenzen == EsvLizenzstand{}); // nie abgefragt
         QCOMPARE(QString::fromStdString(w.wertungsrichter[2].verein.name), QString::fromUtf8("TSC Ørsted"));
         QVERIFY(w.wertungsrichter[2].verein.ltv.empty());
 

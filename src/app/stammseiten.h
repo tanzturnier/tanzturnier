@@ -3,6 +3,9 @@
 // diese Einträge (Zuteilung, Rollen, Meldungen).
 #pragma once
 
+#include <QHash>
+#include <QPair>
+
 #include "seiten.h"
 
 class QCheckBox;
@@ -14,6 +17,8 @@ class QSpinBox;
 class QStackedWidget;
 
 namespace tz {
+
+class EsvIdPruefer;
 
 class WertungsrichterSeite : public Seite {
     Q_OBJECT
@@ -28,9 +33,17 @@ private:
     void zelleGeaendert(QTableWidgetItem *item);
     void zeigeNationssprache(int zeile);
     void entferne();
+    void pruefeEsv(int personId);
+    void zeigeEsvStand(int zeile);
     QTableWidget *m_tabelle;
     QLabel *m_zaehler;
+    QLabel *m_esvMeldung;
+    EsvIdPruefer *m_esv;
     bool m_fuellt = false;
+
+public:
+    QLabel *esvMeldung() const { return m_esvMeldung; } // Selbsttest
+    bool esvLaeuft() const;
 };
 
 class OffizielleSeite : public Seite {
@@ -42,8 +55,16 @@ public:
 
 private:
     void zelleGeaendert(QTableWidgetItem *item);
+    void pruefeEsv(int personId);
+    void zeigeEsvStand(int zeile);
     QTableWidget *m_tabelle;
+    QLabel *m_esvMeldung;
+    EsvIdPruefer *m_esv;
     bool m_fuellt = false;
+
+public:
+    QLabel *esvMeldung() const { return m_esvMeldung; } // Selbsttest
+    bool esvLaeuft() const;
 };
 
 // Zentrale Starterliste mit Suche; rechts die Angaben des gewählten Starters

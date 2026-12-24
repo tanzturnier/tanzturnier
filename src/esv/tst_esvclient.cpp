@@ -326,6 +326,35 @@ private slots:
         QCOMPARE(ohne.wert.at(0).id, QStringLiteral("DE100000001"));
     }
 
+    void stammdatenUebernehmen()
+    {
+        Aufbau a;
+        const auto l = hole<EsvLizenztraeger>([&](auto r) { a.client.funktionaer(QStringLiteral("DE100000003"), 0, r); });
+        QVERIFY2(l.ok(), qPrintable(l.fehler.text));
+        Wertungsrichter w;
+        w.name = "C. Kastanie"; // von Hand getippt
+        w.verbandsId = "DE100000003";
+        w.kennung = "C";
+        QVERIFY(uebernimmEsvStammdaten(w, l.wert));
+        QCOMPARE(w.name, std::string("Clara Castanie"));
+        QCOMPARE(w.verein.name, std::string("TSC Erfunden Musterstadt"));
+        QCOMPARE(w.verein.ltv, std::string("TBW"));
+        QCOMPARE(w.verein.nation, std::string("GER"));
+        QCOMPARE(w.wdsfId, std::string("10090003"));
+        QCOMPARE(w.verbandsId, std::string("DE100000003"));
+        QCOMPARE(w.kennung, std::string("C"));
+        QVERIFY(!uebernimmEsvStammdaten(w, l.wert)); // schon gleich
+        // Was die ESV nicht nennt, bleibt stehen (Gesamtliste 1.6.2: ohne Namen)
+        Funktionaer f;
+        f.name = "Theo Tanne";
+        f.wdsfId = "10000001";
+        EsvLizenztraeger ohne;
+        ohne.id = QStringLiteral("DE100000007");
+        QVERIFY(!uebernimmEsvStammdaten(f, ohne));
+        QCOMPARE(f.name, std::string("Theo Tanne"));
+        QCOMPARE(f.wdsfId, std::string("10000001"));
+    }
+
     void aufstiegstabellen()
     {
         Aufbau a;
@@ -657,6 +686,8 @@ private slots:
         QCOMPARE(v.wertungsrichter[0].name, std::string("Dr. Anna Ahorn"));
         QCOMPARE(v.wertungsrichter[0].verbandsId, std::string("DE100000001"));
         QCOMPARE(v.wertungsrichter[0].verein.ltv, std::string("TBW"));
+        QCOMPARE(v.wertungsrichter[2].wdsfId, std::string("10090003")); // MIN in ihr eigenes Feld
+        QVERIFY(v.wertungsrichter[0].wdsfId.empty());
         QCOMPARE(v.funktionaere.size(), std::size_t(2)); // dieselben Personen in beiden Turnieren
         QCOMPARE(findeFunktionaer(v, std.rollen.turnierleiterId)->name, std::string("Theo Tanne"));
         QCOMPARE(findeFunktionaer(v, std.rollen.beisitzerIds.at(0))->verbandsId, std::string("DE100000008"));
