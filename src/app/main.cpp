@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QMutex>
 #include <QTemporaryDir>
+#include <QFont>
 #include <QIcon>
 #include <QLibraryInfo>
 #include <QLocale>
@@ -107,6 +108,15 @@ int main(int argc, char *argv[])
     // erzwingt das Schema nur für diese App (Prüfen, Bildschirmfotos).
     tz::Farbschema::einrichten();
     tz::richteTabellenoptikEin();
+#ifdef Q_OS_WIN
+    {
+        // Fließtext von Windows 11 (14 Pixel), passend zu den WinUI-Teilen. Nur für
+        // Widgets: Die Vorgabeschrift bleibt, damit Ausdrucke unverändert umbrechen.
+        QFont f = QApplication::font();
+        f.setPointSizeF(10.5);
+        QApplication::setFont(f, "QWidget");
+    }
+#endif
     // Die Oberfläche ist deutsch: auch Qts eigene Texte (Standardknöpfe wie
     // „Schließen“, Kontextmenüs, Dateidialoge) deutsch. Eingebettet über
     // src/app/CMakeLists.txt; sonst aus dem Übersetzungsordner von Qt.
