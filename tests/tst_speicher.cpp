@@ -125,6 +125,7 @@ Veranstaltung beispiel()
     t.datum = "2026-12-19";
     t.uhrzeit = "14:30";
     t.turnierNummer = "123456";
+    t.wdsfNummer = "65738";
     t.weltranglisteStand = "2026-12-01";
     t.kuerzel = "HS";
     t.zulassung = "DTV offen";
@@ -1967,6 +1968,7 @@ private:
         QCOMPARE(t.meldungen[0].weltranglistenplatz, 17);
         QCOMPARE(t.meldungen[1].weltranglistenplatz, 0);
         QCOMPARE(t.weltranglisteStand, std::string("2026-12-01"));
+        QCOMPARE(t.wdsfNummer, std::string("65738"));
         QCOMPARE(t.meldungen[0].meldedatum, std::string("2026-11-30"));
         QCOMPARE(t.meldungen[1].status, Meldestatus::Nachgemeldet);
         QCOMPARE(t.meldungen[1].anwesenheit, Anwesenheit::FehltEntschuldigt);

@@ -142,8 +142,12 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         return true;
     };
     const bool begonnen = !turnier.runden.empty();
-    if (turnier.turnierNummer.empty() && d.wettbewerb.id > 0)
-        turnier.turnierNummer = std::to_string(d.wettbewerb.id);
+    if (turnier.wdsfNummer.empty() && d.wettbewerb.id > 0) {
+        turnier.wdsfNummer = std::to_string(d.wettbewerb.id);
+        // Früher stand sie in der Turniernummer; die gehört der Nummer des DTV.
+        if (turnier.turnierNummer == turnier.wdsfNummer)
+            turnier.turnierNummer.clear();
+    }
 
     if (was.offizielle) {
         // Wertungsrichter nach Buchstabe, Chairperson als Rolle. Erkannt wird eine
@@ -424,6 +428,15 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         b.hinweise << L::tr("%1: gemeldet, aber nicht in der Startliste der WDSF: %2.").arg(kurz, nurHier.join(QStringLiteral("; ")));
 }
 
+int wdsfWettbewerbsnummer(const Turnier &t)
+{
+    if (const int n = QString::fromStdString(t.wdsfNummer).trimmed().toInt(); n > 0)
+        return n;
+    if (t.wdsfNummer.empty() && verbandDesTurniers(t) == Verband::WDSF)
+        return std::max(QString::fromStdString(t.turnierNummer).trimmed().toInt(), 0);
+    return 0;
+}
+
 int wdsfRundenzahl(const WdsfWettbewerbsdaten &d)
 {
     QSet<QString> namen;
@@ -504,7 +517,7 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
         t.turnierart = ss(wdsfTurnierart(w.disziplin));
         t.taenze = taenze(QString::fromStdString(t.wettbewerbsart), QString::fromStdString(t.turnierart));
         t.datum = ss(w.datum.toString(Qt::ISODate));
-        t.turnierNummer = std::to_string(w.id); // Nummer des Wettbewerbs bei der WDSF
+        t.wdsfNummer = std::to_string(w.id);
         t.zulassung = "WDSF";
         if (wdsfSolo(w.disziplin)) {
             // Solo und Paare derselben Altersgruppe stehen nebeneinander: Der Titel unterscheidet sie

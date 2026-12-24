@@ -311,7 +311,7 @@ void ergaenzeTurniertageAusTiteln(Veranstaltung &v)
 QString turnierSuchtext(const Turnier &t, int i)
 {
     return turnierNavigationsTitel(t, i) + QLatin1Char(' ') + anzeigeTitel(t, i) + QLatin1Char(' ')
-           + QString::fromStdString(t.turnierNummer);
+           + QString::fromStdString(t.turnierNummer) + QLatin1Char(' ') + QString::fromStdString(t.wdsfNummer);
 }
 
 // Zustandszeichen, -farbe und -symbol: gemeinsam mit der Turniertabelle (seiten.h).
@@ -2755,7 +2755,7 @@ void Hauptfenster::wdsfAktualisieren()
     if (WdsfAktualisierenDialog::wdsfTurniere(m_veranstaltung).empty()) {
         Systemmeldung::information(this, tr("Kein WDSF-Turnier"),
                                    tr("Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF. Die Nummer steht in den "
-                                      "Turnierdaten im Feld Turniernummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein."));
+                                      "Turnierdaten im Feld WDSF-Nummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein."));
         return;
     }
     QString token = ladeWdsfToken(true);

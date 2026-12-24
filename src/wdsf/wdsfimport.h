@@ -99,6 +99,12 @@ int wdsfRundenzahl(const WdsfWettbewerbsdaten &d); // Runden, zu denen die WDSF 
 void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &bericht,
                    const std::function<QString(const QString &)> &nation, const std::string &jetzt);
 
+// Nummer des Wettbewerbs bei der WDSF, 0 = keine. Steht in Turnier::wdsfNummer.
+// Dateien vom 2026-12-24 vor der Trennung führten sie in der Turniernummer:
+// Bei einem WDSF-Turnier ohne WDSF-Nummer gilt deshalb die Turniernummer, wenn
+// sie eine Zahl ist. Die nächste Übernahme trägt sie ins richtige Feld um.
+int wdsfWettbewerbsnummer(const Turnier &t);
+
 // --- Weltrangliste und Sternpaare (wdsfrangliste.cpp) ---------------------------
 
 // Welche Rangliste gehört zum Turnier? Altersgruppe und Disziplin in der

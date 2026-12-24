@@ -10550,10 +10550,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>No WDSF competition</translation>
     </message>
     <message>
-        <source>Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF. Die Nummer steht in den Turnierdaten im Feld Turniernummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein.</source>
-        <translation>No competition of this event carries a WDSF competition number. The number is in the competition data, field competition number; “WDSF: import officials, start list and results …” fills it in.</translation>
-    </message>
-    <message>
         <source>WDSF-Daten aktualisiert</source>
         <translation>WDSF data updated</translation>
     </message>
@@ -10576,6 +10572,10 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>Weltrangliste übernommen: %1 Paare mit Platz, %2 Freilose (%3 geändert).</source>
         <translation>World ranking imported: %1 couples with rank, %2 byes (%3 changed).</translation>
+    </message>
+    <message>
+        <source>Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF. Die Nummer steht in den Turnierdaten im Feld WDSF-Nummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein.</source>
+        <translation>No competition of this event has a WDSF competition number. The number is in the competition data in the field WDSF number; “WDSF: import officials, start list and results …” fills it in.</translation>
     </message>
 </context>
 <context>
@@ -15199,6 +15199,22 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
     <message>
         <source>Gerade Anzahl: Eine Mehrheit ist dann nicht immer eindeutig. Üblich ist eine ungerade Zahl von Wertungsrichtern.</source>
         <translation>Even number: a majority is then not always clear. An odd number of adjudicators is usual.</translation>
+    </message>
+    <message>
+        <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
+        <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field.</translation>
+    </message>
+    <message>
+        <source>WDSF-Nummer</source>
+        <translation>WDSF number</translation>
+    </message>
+    <message>
+        <source>Nummer des Wettbewerbs bei der WDSF</source>
+        <translation>Competition number at the WDSF</translation>
+    </message>
+    <message>
+        <source>Über diese Nummer holt „WDSF aktualisieren“ Offizielle, Startliste und Ergebnisse. Ein WDSF-Turnier in Deutschland hat zusätzlich eine Turniernummer des DTV.</source>
+        <translation>“Update from WDSF” uses this number to fetch officials, start list and results. A WDSF competition in Germany additionally has a DTV competition number.</translation>
     </message>
 </context>
 <context>

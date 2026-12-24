@@ -532,7 +532,10 @@ struct Turnier {
     std::vector<std::string> taenze;
     std::string datum;       // ISO 8601, Beginn
     std::string uhrzeit;     // "HH:MM"
-    std::string turnierNummer; // Verbands-Turniernummer
+    std::string turnierNummer; // Verbands-Turniernummer (DTV, ESV); nicht die Nummer bei der WDSF
+    // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24). Ein WDSF-Turnier in
+    // Deutschland hat beide Nummern. Lesen über wdsfWettbewerbsnummer (wdsf/wdsfimport.h).
+    std::string wdsfNummer;
     std::string weltranglisteStand; // ISO-Datum der Rangliste hinter Meldung::weltranglistenplatz, leer = keine (additiv 2026-12-24)
     std::string kuerzel;
     std::string zulassung;   // z. B. "DTV offen"
