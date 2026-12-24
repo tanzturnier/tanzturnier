@@ -2,11 +2,9 @@
 # (Server 2025 = gleicher Unterbau) und legt Bildschirmfotos der echten Fenster ab.
 name: optik
 
+# Nur von Hand: Mac- und Windows-Läufe verbrauchen viel vom Actions-Kontingent.
 on:
   workflow_dispatch:
-  push:
-    branches: ["claude/**"]
-    paths: ["src/app/**", "cmake/**", ".github/workflows/optik.yml"]
 
 permissions:
   contents: read

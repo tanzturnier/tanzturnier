@@ -1,13 +1,11 @@
 # Baut die Pakete mit den Skripten aus paket/, startet sie so, wie sie beim
-# Anwender ankommen, und legt sie als Artefakt ab. Läuft nur bei Änderungen am
-# Paketieren selbst (Windows gut 20 Minuten, ohne Übersetzungsspeicher).
+# Anwender ankommen, und legt sie als Artefakt ab. Windows gut
+# 20 Minuten, ohne Übersetzungsspeicher.
 name: paket
 
+# Nur von Hand: Mac- und Windows-Läufe verbrauchen viel vom Actions-Kontingent.
 on:
   workflow_dispatch:
-  push:
-    branches: ["claude/**"]
-    paths: ["paket/**", "cmake/WinUI.cmake", ".github/workflows/paket.yml"]
 
 permissions:
   contents: read
