@@ -186,6 +186,8 @@ flowchart BT
     html --> kern
     upload --> html
     server --> kern
+    lizenz["lizenz<br/>Qt Core, OpenSSL"]
+    app --> lizenz
     server --> daten
     server --> http
     app --> http
@@ -210,6 +212,7 @@ flowchart BT
 | htmlexport | `src/html` | Statische Ergebnisseiten ohne Skripte, inkrementell (Hash je Turnier); Textfassung (.txt) aus denselben Seiten; eigene Vorlage (CSS, Kopf/Fuß, Platzhalter); Plan (`planeHtmlExport`) getrennt vom Schreiben (`ExportZiel`: `LokalerOrdner`, `ServerZiel` in `upload`) | `htmlexport.h` | [gebaut] |
 | upload | `src/upload` | Hochladen nach dem Export: `ServerZiel` (Abgleich lokaler Ordner ↔ Server), Schnittstelle `UploadTransport` (libcurl: `CurlTransport`, nur mit `TANZTURNIER_MIT_UPLOAD`), Hostschlüssel (TOFU), Kennwortspeicher des Systems (`Geheimspeicher`) | `upload.h`, `zugangsdaten.h`, `curltransport.h` | [gebaut 2026-12-21] (FTPES ungeprüft gegen echten Server) |
 | online | `src/online` | Zeitplan an das Online-Tool: ganzer Stand als JSON (`onlinePlan`), Übertragung mit Wiederholung (`OnlineSender`, Qt Network), nur vom Hauptrechner; Schnittstelle in `docs/online-tool.md`. Empfänger-Nachbau nur für Tests | kern, server, Qt Network |
+| lizenz | `src/lizenz` | Lizenzschlüssel ohne Internet prüfen, Eintrag dieses Rechners; getrennt davon `lizenzausgabe` und das Programm `lizenzgenerator` zum Ausstellen (ADR-28, `docs/lizenzschluessel.md`) | `lizenz.h`, `lizenzablage.h`, `ausgabe.h` | [gebaut 2026-12-24]: noch keine Funktion, die ein Modul braucht |
 | http | `src/http` | HTTP/1.1-Server für feste Routen mit Grenzen und Fristen (ADR-27); genutzt von `server`, der Video-Fernsteuerung und dem Empfänger-Nachbau in `online` | `httpserver.h` | [gebaut 2026-12-24] |
 | server | `src/server` | Eingebetteter HTTP-/WebSocket-Server, Digi-Dienst, eigener QR-Erzeuger, Web-Oberflächen (`web/`), Bildschirmfolge des Saalmonitors (`monitorfolge`, `docs/saalmonitor.md`), Tablet der Turnierleitung mit Kopplung (`leitungszugang`, `leitungsdaten`, `docs/tablet-turnierleitung.md`) | `webserver.h`, `digidienst.h`, `qr/qrcode.h`, `monitorfolge.h`, `leitungszugang.h`, `leitungsdaten.h` | [teilweise] |
 | netz | `src/netz` | Mehrplatzbetrieb: UDP-Ankündigung, Rollenautomat, Verbindung Arbeitsplatz ↔ Hauptrechner, Änderungsprotokoll, Turniersperren. Unabhängig von `kern`/`daten` (Nutzlast undurchsichtig). Konzept: `docs/architektur/mehrplatz.md` | `knoten.h`, `rollenautomat.h`, `aenderungsprotokoll.h`, `sperrverwaltung.h`, `verbindung.h`, `identitaet.h` (TLS über OpenSSL) | [teilweise]: gebaut und getestet (`tst_netzlogik`, `tst_netzverbindung`, `tst_netzudp`), seit Stufe 2a (2026-12-20) über `app/netzbetrieb.*` angebunden (Finden, Koppeln, Stand verteilen; Arbeitsplatz nur Ansicht) |
@@ -1126,7 +1129,7 @@ flowchart LR
 
 ### ADR-26: EUPL 1.2, Verbandsanbindung mit Lizenzschlüssel
 
-- **Status:** angenommen 2026-12-24. Lizenztext liegt bei, Lizenzprüfung und Verbandsanbindung sind [geplant].
+- **Status:** angenommen 2026-12-24. Lizenztext liegt bei, Lizenzprüfung ist gebaut (ADR-28), Verbandsanbindung ist [geplant].
 - **Kontext:** Das Programm soll Open Source sein und trotzdem Einnahmen ermöglichen. Breitensport und freie Turniere brauchen keine Verbindung zu einem Verband, Verbandsturniere schon.
 - **Entscheidung:**
   - Der gesamte Quelltext steht unter der EUPL 1.2, auch Verbandsanbindung und Lizenzprüfung. Es gibt kein getrenntes Zusatzprogramm.
@@ -1149,6 +1152,21 @@ flowchart LR
   - Fehlerhafte Anfragen behandelt jetzt unser Code. Unklares wird abgelehnt statt gedeutet: widersprüchliche Längen, einzelne LF, Fortsetzungszeilen (400), `Transfer-Encoding` (501). Grenzen stehen in `HttpGrenzen`: 16 KiB Kopf, 1 MiB Rumpf, 20 s je Anfrage, 60 s Leerlauf, 512 Verbindungen insgesamt und 256 je Adresse.
   - Kein TLS, kein Chunked-Empfang, kein HTTP/2. Wer den Server ins Internet stellen will, braucht einen Proxy davor; vorgesehen ist das nicht.
   - Handler dürfen eine Ereignisschleife öffnen und dabei den Server schließen oder löschen (`tst_http`).
+
+### ADR-28: Lizenzschlüssel mit Unterschrift, Prüfung ohne Internet
+
+- **Status:** angenommen 2026-12-24, gebaut. Eine Funktion, die ein Modul braucht, gibt es noch nicht.
+- **Kontext:** Lizenzen gelten für einen Namen oder Verein, haben eine freie Laufzeit und schalten einzelne Module frei (DTV, WDSF, weitere). In Hallen fehlt oft das Internet.
+- **Entscheidung:**
+  - Ed25519 über OpenSSL (ohnehin Pflicht, ADR-16). Die Angaben stehen lesbar im Schlüssel, gelesen werden sie erst nach geprüfter Unterschrift.
+  - Beim Bau kommt nur der öffentliche Schlüssel hinein (`TANZTURNIER_LIZENZ_OEFFENTLICH`). Der geheime liegt mit Kennwort verschlüsselt beim Aussteller, nie im Bau, im Repository oder bei GitHub.
+  - Ausstellen steht in einer eigenen Bibliothek, die das Turnierprogramm nicht einbindet.
+  - Maßgeblich ist der Tag des Turniers. Ergebnisse eines Turniers aus der Laufzeit lassen sich auch danach noch melden.
+- **Verworfen:** Prüfung beim Hersteller über das Internet; gemeinsames Geheimnis im Programm (HMAC), weil sich damit aus jedem Paket neue Lizenzen herstellen ließen.
+- **Folgen:**
+  - Eine ausgestellte Lizenz lässt sich nicht zurückrufen, sie läuft nur ab. Ein weitergegebener Schlüssel funktioniert auf jedem Rechner; der Name des Inhabers steht sichtbar im Programm.
+  - Wer die Uhr zurückstellt oder den Quelltext ändert, umgeht die Sperre. Das ist wie in ADR-26 hingenommen.
+  - Geht der geheime Schlüssel verloren, braucht es ein neues Paar und neue Pakete. Das Programm kann mehrere öffentliche Schlüssel kennen, alte Lizenzen gelten dann weiter.
 
 ## Änderungsverlauf
 
@@ -1214,3 +1232,4 @@ flowchart LR
 | 2026-12-21 | Systemnahes Aussehen (8.12, ADR-23): native Qt-Stile, Farbtabelle `app/systemfarben.*` mit Hell/Dunkel und Wechsel zur Laufzeit, keine Stylesheets auf Knöpfen, Mac-Muster (Programmmenü, Sheets, vereinheitlichte Werkzeugleiste), Testschalter `TANZTURNIER_FARBSCHEMA` | Auftrag „Mac-App auf dem Mac, Windows-App unter Windows, Hell und Dunkel“ |
 | 2026-12-24 | Lizenzmodell (ADR-26): EUPL 1.2, Verbandsanbindung mit Lizenzschlüssel; Fremdformat-Werkzeug und nicht öffentliche Unterlagen aus dem Repository entfernt | Auftrag „Open Source veröffentlichen“ |
 | 2026-12-24 | Eigene HTTP-Schicht `src/http` statt Qt HTTP Server (5.1, 2.1, ADR-27), Test `tst_http` | Lizenz (ADR-26), Nutzerauftrag |
+| 2026-12-24 | Lizenzprüfung und Lizenzgenerator `src/lizenz` (5.1, ADR-28), Dialog „Lizenz“ im Menü „Hilfe“, Tests `tst_lizenz`, Selbsttest | Nutzerauftrag |

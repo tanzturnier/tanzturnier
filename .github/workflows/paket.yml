@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Öffentlicher Schlüssel des Lizenzgenerators (docs/lizenzschluessel.md), als
+# Variable, nicht als Geheimnis. Der geheime Schlüssel gehört nie zu GitHub.
+env:
+  TANZTURNIER_LIZENZ_OEFFENTLICH: ${{ vars.TANZTURNIER_LIZENZ_OEFFENTLICH }}
+
 jobs:
   mac:
     name: macOS

@@ -30,6 +30,7 @@ Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Tu
 | `src/html` | Ergebnisse als statische Webseiten exportieren (`htmlexport`) | kern, Qt Core |
 | `src/http` | Kleiner HTTP-Server für die eingebauten Seiten und Schnittstellen | Qt Network |
 | `src/server` | Eingebetteter Webserver (`webserver`), Digi-Wertung für Tablets (`digidienst`), Testserver `digi_testserver` | kern, daten, http, Qt Network/WebSockets |
+| `src/lizenz` | Lizenzschlüssel prüfen und ausstellen, `lizenzgenerator` (`docs/lizenzschluessel.md`) | Qt Core, OpenSSL |
 | `src/online` | Zeitplan an das Online-Tool schicken (`docs/online-tool.md`), Testserver `online_testserver` | kern, server, Qt Network |
 | `src/app` | Fenster für Turnierbüro und Check-in | alle inneren Schichten, Qt Widgets |
 
@@ -93,4 +94,4 @@ ctest --preset windows
 
 Tanzturnier steht unter der European Union Public Licence, Version 1.2 (EUPL-1.2), siehe `LICENSE`. Alle Sprachfassungen der EUPL sind gleichermaßen gültig; die deutsche steht unter https://eupl.eu/1.2/de/. Fremde Bestandteile: `docs/lizenzen-dritter.md`.
 
-Das Programm darf frei genutzt, verändert und weitergegeben werden. Der geplante Datenaustausch mit der ESV und der WDSF wird in den offiziellen Paketen mit einem Lizenzschlüssel freigeschaltet. Support gibt es nur mit gültiger Lizenz.
+Das Programm darf frei genutzt, verändert und weitergegeben werden. Der geplante Datenaustausch mit der ESV und der WDSF wird in den offiziellen Paketen mit einem Lizenzschlüssel freigeschaltet (`docs/lizenzschluessel.md`). Support gibt es nur mit gültiger Lizenz.

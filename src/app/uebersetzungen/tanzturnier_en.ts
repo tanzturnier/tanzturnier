@@ -9333,6 +9333,14 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <source>Online-Tool: wartet</source>
         <translation>Online tool: waiting</translation>
     </message>
+    <message>
+        <source>L&amp;izenz …</source>
+        <translation>L&amp;icence …</translation>
+    </message>
+    <message>
+        <source>L&amp;izenz (%1) …</source>
+        <translation>L&amp;icence (%1) …</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -10545,6 +10553,137 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
     <message>
         <source>Automatischer Webseiten-Export fehlgeschlagen (%1, %2): %3</source>
         <translation>Automatic web page export failed (%1, %2): %3</translation>
+    </message>
+</context>
+<context>
+    <name>tz::LizenzDialog</name>
+    <message>
+        <source>%1 bis %2</source>
+        <translation>%1 to %2</translation>
+    </message>
+    <message>
+        <source>ab %1, unbefristet</source>
+        <translation>from %1, no end date</translation>
+    </message>
+    <message>
+        <source>Die Lizenz ist gültig.</source>
+        <translation>The licence is valid.</translation>
+    </message>
+    <message>
+        <source>Keine Lizenz eingetragen.</source>
+        <translation>No licence entered.</translation>
+    </message>
+    <message>
+        <source>Dieses Programm nimmt keine Lizenzen an, weil es selbst gebaut ist. Das geht nur mit den offiziellen Paketen.</source>
+        <translation>This program does not accept licences because it is a self-built copy. Only the official packages do.</translation>
+    </message>
+    <message>
+        <source>Das ist kein vollständiger Lizenzschlüssel. Er beginnt mit „TZ1.“ und muss ganz kopiert sein.</source>
+        <translation>This is not a complete licence key. It starts with “TZ1.” and must be copied in full.</translation>
+    </message>
+    <message>
+        <source>Diese Lizenz braucht eine neuere Fassung des Programms.</source>
+        <translation>This licence needs a newer version of the program.</translation>
+    </message>
+    <message>
+        <source>Der Lizenzschlüssel ist nicht echt oder wurde beim Kopieren verändert.</source>
+        <translation>The licence key is not genuine or was altered when copying.</translation>
+    </message>
+    <message>
+        <source>Die Lizenz gilt erst ab %1.</source>
+        <translation>The licence is not valid until %1.</translation>
+    </message>
+    <message>
+        <source>Die Lizenz ist am %1 abgelaufen.</source>
+        <translation>The licence expired on %1.</translation>
+    </message>
+    <message>
+        <source>Lizenz für %1 (%2)</source>
+        <translation>Licensed to %1 (%2)</translation>
+    </message>
+    <message>
+        <source>abgelaufen</source>
+        <translation>expired</translation>
+    </message>
+    <message>
+        <source>läuft heute ab</source>
+        <translation>expires today</translation>
+    </message>
+    <message>
+        <source>läuft morgen ab</source>
+        <translation>expires tomorrow</translation>
+    </message>
+    <message>
+        <source>läuft in %1 Tagen ab</source>
+        <translation>expires in %1 days</translation>
+    </message>
+    <message>
+        <source>Lizenz</source>
+        <translation>Licence</translation>
+    </message>
+    <message>
+        <source>Eingetragen</source>
+        <translation>Current licence</translation>
+    </message>
+    <message>
+        <source>Lizenz entfernen</source>
+        <translation>Remove licence</translation>
+    </message>
+    <message>
+        <source>Neuer Lizenzschlüssel</source>
+        <translation>New licence key</translation>
+    </message>
+    <message>
+        <source>Schlüssel aus der E-Mail hier einfügen</source>
+        <translation>Paste the key from the e-mail here</translation>
+    </message>
+    <message>
+        <source>Eintragen</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Aus Datei …</source>
+        <translation>From file …</translation>
+    </message>
+    <message>
+        <source>Inhaber: %1</source>
+        <translation>Licensee: %1</translation>
+    </message>
+    <message>
+        <source>Laufzeit: %1</source>
+        <translation>Term: %1</translation>
+    </message>
+    <message>
+        <source>Nummer: %1</source>
+        <translation>Number: %1</translation>
+    </message>
+    <message>
+        <source>%1: freigeschaltet</source>
+        <translation>%1: unlocked</translation>
+    </message>
+    <message>
+        <source>%1: nicht freigeschaltet</source>
+        <translation>%1: not unlocked</translation>
+    </message>
+    <message>
+        <source>%1: in dieser Fassung des Programms noch nicht enthalten</source>
+        <translation>%1: not yet included in this version of the program</translation>
+    </message>
+    <message>
+        <source>Lizenz öffnen</source>
+        <translation>Open licence</translation>
+    </message>
+    <message>
+        <source>Lizenz (*.tzlizenz *.txt);;Alle Dateien (*)</source>
+        <translation>Licence (*.tzlizenz *.txt);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Die Datei lässt sich nicht lesen: %1</source>
+        <translation>The file cannot be read: %1</translation>
+    </message>
+    <message>
+        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz. Eine Lizenz schaltet die Anbindung an Verbände frei (in Vorbereitung) und gibt Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
+        <translation>Preparing, scoring and printing competitions works without a licence. A licence unlocks the connection to federations (in preparation) and entitles you to support. It is checked without internet access.</translation>
     </message>
 </context>
 <context>

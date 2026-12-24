@@ -36,6 +36,7 @@ endif()
 #   kern    – Fachlogik, reines C++ ohne Qt
 #   daten   – Speichern/Laden des eigenen Formats (Qt Core)
 #   http    – kleiner HTTP-Server (Qt Network)
+#   lizenz  – Lizenzschlüssel prüfen (Qt Core, OpenSSL), dazu der Lizenzgenerator
 #   server  – HTTP/WebSocket für Tablets und Monitore (Qt Network)
 #   app     – Fenster für Turnierbüro und Check-in (Qt Widgets)
 # include(CTest) vor den Unterverzeichnissen, damit BUILD_TESTING und
@@ -50,6 +51,7 @@ add_subdirectory(src/http)
 add_subdirectory(src/server)
 add_subdirectory(src/netz)
 add_subdirectory(src/online)
+add_subdirectory(src/lizenz)
 add_subdirectory(src/app)
 add_subdirectory(src/esv)
 # HTML-Ergebnisexport (statische Seiten, nur Qt Core)

@@ -7,6 +7,7 @@
 
 #include "daten/speicher.h"
 #include "ordner.h"
+#include "lizenzdialog.h"
 #include "netzdialoge.h"
 #include "pruefliste.h"
 #include "kern/qsatz.h"
@@ -1048,6 +1049,15 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     hilfe->addAction(tr("&Kurzanleitung …"), this, &Hauptfenster::zeigeKurzanleitung);
     hilfe->addAction(tr("&Tastenkürzel …"), this, &Hauptfenster::zeigeTastenkuerzel);
     hilfe->addSeparator();
+    QAction *lizenz = hilfe->addAction(tr("L&izenz …"), this, [this] {
+        LizenzDialog d(this);
+        alsSheet(&d);
+        d.exec();
+    });
+    connect(hilfe, &QMenu::aboutToShow, lizenz, [lizenz] {
+        const QString h = lizenzablaufHinweis(eingetrageneLizenz(), QDate::currentDate());
+        lizenz->setText(h.isEmpty() ? tr("L&izenz …") : tr("L&izenz (%1) …").arg(h));
+    });
     QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, &Hauptfenster::zeigeUeber);
     ueber->setMenuRole(QAction::AboutRole); // macOS: im Programmmenü
     resize(1280, 800);
@@ -3070,11 +3080,13 @@ void Hauptfenster::zeigeTastenkuerzel()
 
 void Hauptfenster::zeigeUeber()
 {
+    const QString lizenz = lizenzzeile(eingetrageneLizenz());
     QMessageBox::about(this, tr("Über Tanzturnier"),
                        tr("<h3>Tanzturnier %1</h3><p>Programm zur Durchführung von Tanzturnieren nach DTV-TSO und "
                           "WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.</p>"
                           "<p>Qt %2</p>")
-                           .arg(QCoreApplication::applicationVersion().toHtmlEscaped(), QString::fromLatin1(qVersion())));
+                               .arg(QCoreApplication::applicationVersion().toHtmlEscaped(), QString::fromLatin1(qVersion()))
+                           + (lizenz.isEmpty() ? QString() : QStringLiteral("<p>%1</p>").arg(lizenz.toHtmlEscaped())));
 }
 
 QString Hauptfenster::nurAnsichtText() const
