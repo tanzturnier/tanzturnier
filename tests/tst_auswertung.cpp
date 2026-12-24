@@ -4,6 +4,7 @@
 #include "testregelwerk.h"
 #include "kern/ablauf.h"
 #include "kern/auswertung.h"
+#include "kern/checkin.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -534,6 +535,46 @@ private slots:
         oeffneTurnierWieder(t, "2026-12-19T15:05:00", "Tippfehler");
         QCOMPARE(t.ablauf.zustand, Ablaufzustand::Laeuft);
         QCOMPARE(t.ablauf.vermerke.back().art, std::string("Korrektur"));
+    }
+
+    void startwarnungenVorDemBeginn()
+    {
+        using Thema = Startwarnung::Thema;
+        using Schwere = Pruefhinweis::Schwere;
+        Veranstaltung v = veranstaltung(5);
+        Turnier &t = v.turniere[0];
+        if (t.datum.empty())
+            t.datum = "2026-12-19";
+        for (std::size_t i = 0; i < v.wertungsrichter.size(); ++i)
+            v.wertungsrichter[i].verein.name = "WR-Verein " + std::to_string(i);
+        const Ablaufkontext k;
+        // WR-Check-in nicht genutzt: nur ein ruhiger Hinweis
+        auto w = startwarnungen(v, t, k);
+        QCOMPARE(w.size(), std::size_t(1));
+        QCOMPARE(w[0].thema, Thema::Anwesenheit);
+        QCOMPARE(w[0].schwere, Schwere::Warnung);
+        // Vier von fünf da: der fehlende wird rot genannt, der Start bleibt möglich
+        for (std::size_t i = 1; i < t.wertungsrichterIds.size(); ++i)
+            QVERIFY(checkeWrEin(v, t.wertungsrichterIds[i], t.datum, WrAnwesenheit::Anwesend).empty());
+        w = startwarnungen(v, t, k);
+        QCOMPARE(w.size(), std::size_t(1));
+        QCOMPARE(w[0].schwere, Schwere::Fehler);
+        QVERIFY(w[0].text.find(findeWertungsrichter(v, t.wertungsrichterIds[0])->name) != std::string::npos);
+        QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Keins);
+        QVERIFY(checkeWrEin(v, t.wertungsrichterIds[0], t.datum, WrAnwesenheit::Anwesend).empty());
+        QVERIFY(startwarnungen(v, t, k).empty());
+        // Zwei aus einem Verein: ohne startendes Paar des Vereins zulässig, sonst rot (TSO D 8.3.3)
+        v.wertungsrichter[0].verein.name = v.wertungsrichter[1].verein.name = "Doppelverein";
+        QVERIFY(startwarnungen(v, t, k).empty());
+        v.starter[0].verein.name = "Doppelverein";
+        w = startwarnungen(v, t, k);
+        QCOMPARE(w.size(), std::size_t(1));
+        QCOMPARE(w[0].thema, Thema::Wertungsgericht);
+        QVERIFY(w[0].text.find("D 8.3.3") != std::string::npos);
+        QVERIFY(enthaelt(schrittHinweise(v, t, k, {}), "D 8.3.3")); // gleicher Text, Oberfläche zeigt ihn einmal
+        // Nach dem Check-in ist der Kasten nicht mehr zuständig
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        QVERIFY(startwarnungen(v, t, k).empty());
     }
 
     void hindernisartAusDerQuelle()

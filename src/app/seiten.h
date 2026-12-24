@@ -39,6 +39,7 @@ class Webserver;
 struct Kontext {
     Webserver *server = nullptr;
     std::function<void(int turnier)> checkin; // Check-in öffnen (-1: alle Tage)
+    std::function<void(int turnier)> wrCheckin; // Check-in im Wertungsrichter-Modus
     Veranstaltung *v = nullptr;
     const Regelwerk *regelwerk = nullptr;
     std::function<void()> geaendert;          // Inhalt bearbeitet

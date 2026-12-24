@@ -5,7 +5,8 @@
 // ist die Veranstaltung mit den veranstaltungsweiten Listen, erster Eintrag
 // der Runden „Turnier gesamt“ mit den Turnierlisten. Listen, die beim Turnier
 // grundsätzlich nie vorkommen, sind ausgeblendet; noch nicht verfügbare sind
-// ausgegraut, der Grund steht im Tooltip. Der einzige Ausgang ist die Vorschau
+// ausgegraut, der Grund steht im Tooltip. Jede Liste hat einen eigenen Knopf
+// „Vorschau …“; mit den Haken gehen mehrere zusammen in eine Vorschau. Der einzige Ausgang ist die Vorschau
 // (dort Drucken und Als PDF speichern, dort auch das Format hoch/quer).
 #pragma once
 
@@ -79,13 +80,14 @@ public:
     Druckauswahl &auswahl() { return m_auswahl; }
     // Anzeige nach Änderungen an der Veranstaltung neu aufbauen (Auswahl bleibt).
     void aktualisiere();
-    // Wie der Knopf „Vorschau …“.
+    // Wie der Knopf „Angehakte zusammen …“.
     void vorschau();
 
     QListWidget *turnierListe() const { return m_turniere; }
     QListWidget *rundenListe() const { return m_runden; }
     QListWidget *listenListe() const { return m_listen; }
     QPushButton *vorschauKnopf() const { return m_vorschau; }
+    QPushButton *listenKnopf(Liste liste) const; // Knopf „Vorschau …“ in der Zeile, nullptr: nicht im Angebot
     QComboBox *spracheAuswahl() const { return m_sprache; }
     QComboBox *siegerehrungAuswahl() const { return m_siegerehrung; }
 
@@ -93,6 +95,7 @@ private:
     void fuelleTurniere();
     void fuelleRunden();
     void fuelleListen();
+    void zeigeEine(Liste liste);
 
     const Veranstaltung &m_v;
     Druckauswahl m_auswahl;

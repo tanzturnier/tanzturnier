@@ -55,6 +55,7 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -99,8 +100,6 @@ QString anwesenheitText(Anwesenheit a)
 
 // Unterlagen-Einträge: Liste (mit Runde) oder Sonderfälle.
 enum Sonder { kStartnummern = 1000, kUrkunden = 1001, kPaket = 1002 };
-constexpr int kRolleCode = Qt::UserRole;
-constexpr int kRolleRunde = Qt::UserRole + 1;
 
 } // namespace
 
@@ -260,6 +259,39 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     l->addWidget(m_kopf);
     l->addWidget(m_leiste);
     l->addLayout(statusZeile);
+    // Startwarnungen (Regelverstoß im Wertungsgericht, fehlende Wertungsrichter):
+    // eigener, voll gefärbter Kasten, der beim Auftauchen pulst. Sperrt nicht.
+    m_warnung = new QLabel(this);
+    m_warnung->setObjectName(QStringLiteral("ablaufstatus"));
+    m_warnung->setAccessibleName(tr("Warnungen vor dem Start"));
+    m_warnung->setWordWrap(true);
+    m_warnung->setTextFormat(Qt::RichText);
+    m_wrEinchecken = knopf(tr("Wertungsrichter einchecken …"), this);
+    m_wrEinchecken->setToolTip(tr("Öffnet den Check-in der Wertungsrichter für dieses Turnier"));
+    m_wrPruefen = knopf(tr("Wertungsgericht ändern …"), this);
+    m_wrPruefen->setToolTip(m_wrZuteilen->toolTip());
+    auto *warnKnoepfe = new QVBoxLayout;
+    warnKnoepfe->addWidget(m_wrEinchecken);
+    warnKnoepfe->addWidget(m_wrPruefen);
+    auto *warnZeile = new QHBoxLayout;
+    warnZeile->addWidget(m_warnung, 1);
+    warnZeile->addLayout(warnKnoepfe);
+    l->addLayout(warnZeile);
+    m_pulsUhr = new QTimer(this);
+    m_pulsUhr->setInterval(500);
+    connect(m_pulsUhr, &QTimer::timeout, this, [this] {
+        pulse(--m_pulse % 2 != 0);
+        if (m_pulse <= 0)
+            m_pulsUhr->stop();
+    });
+    connect(m_wrEinchecken, &QPushButton::clicked, this, [this] {
+        if (m_k.wrCheckin)
+            m_k.wrCheckin(m_turnier);
+    });
+    connect(m_wrPruefen, &QPushButton::clicked, this, [this] {
+        if (m_k.wertungsrichterZuteilen)
+            m_k.wertungsrichterZuteilen(m_turnier);
+    });
 
     auto *mitte = new QHBoxLayout;
     m_stapel = new QStackedWidget(this);
@@ -273,13 +305,13 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     mitte->addWidget(m_stapel, 4);
     auto *rechts = new QVBoxLayout;
     auto *ul = new QLabel(tr("<b>Unterlagen</b>"), this);
-    m_unterlagen = new QListWidget(this);
-    m_unterlagen->setAccessibleName(tr("Unterlagen für den aktuellen Ablauf"));
-    m_unterlagen->setToolTip(tr("Doppelklick öffnet die Vorschau (dort drucken oder als PDF speichern)"));
-    auto *vorschau = knopf(tr("Vorschau …"), this);
+    m_unterlagenFeld = new QWidget(this);
+    m_unterlagenFeld->setAccessibleName(tr("Unterlagen für den aktuellen Ablauf"));
+    auto *felder = new QVBoxLayout(m_unterlagenFeld);
+    felder->setContentsMargins(0, 0, 0, 0);
+    felder->addStretch(1);
     rechts->addWidget(ul);
-    rechts->addWidget(m_unterlagen, 1);
-    rechts->addWidget(vorschau);
+    rechts->addWidget(rollbar(m_unterlagenFeld), 1);
     auto *ablaufplan = knopf(tr("Ablaufplan …"), this);
     ablaufplan->setObjectName(QStringLiteral("ablaufplanTurnier"));
     ablaufplan->setToolTip(tr("Rundenablauf dieses Turniers als Plan (aus den Regeldaten der Fassung)"));
@@ -339,9 +371,6 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
             m_k.wertungsrichterZuteilen(m_turnier);
     });
     connect(m_zurueck, &QPushButton::clicked, this, &AblaufSeite::zurueck);
-    connect(m_unterlagen, &QListWidget::itemActivated, this,
-            [this](QListWidgetItem *i) { druckeUnterlage(m_unterlagen->row(i)); });
-    connect(vorschau, &QPushButton::clicked, this, [this] { druckeUnterlage(m_unterlagen->currentRow()); });
 }
 
 QWidget *AblaufSeite::bauePruefung()
@@ -489,11 +518,8 @@ QWidget *AblaufSeite::baueCheckin()
         if (m_k.checkin)
             m_k.checkin(m_turnier);
     });
-    connect(nummern, &QPushButton::clicked, this, [this] {
-        for (int i = 0; i < m_unterlagen->count(); ++i)
-            if (m_unterlagen->item(i)->data(kRolleCode).toInt() == kStartnummern)
-                druckeUnterlage(i);
-    });
+    connect(nummern, &QPushButton::clicked, this,
+            [this] { druckeUnterlage({tr("Startnummern …"), kStartnummern, -1}); });
     return w;
 }
 
@@ -1096,6 +1122,8 @@ void AblaufSeite::geaendert()
 
 void AblaufSeite::zeige(int turnier)
 {
+    if (turnier != m_turnier)
+        m_warnungAlt.clear(); // anderes Turnier: Warnungen wieder pulsen lassen
     m_turnier = turnier;
     aktualisiere();
 }
@@ -1169,8 +1197,11 @@ void AblaufSeite::aktualisiereStatus()
     else if (t->ablauf.zustand == Ablaufzustand::Ausgefallen)
         zustand = tr("  ·  fällt aus");
     m_leiste->setText(teile.join(QStringLiteral(" › ")) + zustand);
+    const std::vector<Startwarnung> warnungen = startwarnungen(*m_k.v, *t, k);
     QStringList h;
     for (const auto &x : schrittHinweise(*m_k.v, *t, k, jetzt())) {
+        if (std::any_of(warnungen.begin(), warnungen.end(), [&](const Startwarnung &w) { return w.text == x; }))
+            continue; // steht schon im Warnkasten
         const QString text = qs(x).toHtmlEscaped();
         h << (text.contains(QStringLiteral("TSO"), Qt::CaseInsensitive)
                   ? QStringLiteral("• <b>TSO-Hinweis:</b> ") + text
@@ -1213,6 +1244,7 @@ void AblaufSeite::aktualisiereStatus()
         wrFehlt = t->wertungsrichterIds.size() < 3 || genehmigung;
     }
     m_wrZuteilen->setVisible(wrFehlt && m_k.wertungsrichterZuteilen);
+    zeigeStartwarnungen(warnungen);
 
     QString status;
     QString statusZustand;
@@ -1248,6 +1280,43 @@ void AblaufSeite::aktualisiereStatus()
     m_status->setProperty("zustand", statusZustand);
     m_status->style()->unpolish(m_status);
     m_status->style()->polish(m_status);
+}
+
+void AblaufSeite::zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen)
+{
+    auto gibt = [&](auto pruefe) { return std::any_of(warnungen.begin(), warnungen.end(), pruefe); };
+    const bool fehler = gibt([](const Startwarnung &w) { return w.schwere == Pruefhinweis::Schwere::Fehler; });
+    m_warnung->setVisible(!warnungen.empty());
+    m_wrEinchecken->setVisible(
+        m_k.wrCheckin && gibt([](const Startwarnung &w) { return w.thema == Startwarnung::Thema::Anwesenheit; }));
+    m_wrPruefen->setVisible(m_k.wertungsrichterZuteilen && !m_wrZuteilen->isVisibleTo(this)
+                            && gibt([](const Startwarnung &w) { return w.thema == Startwarnung::Thema::Wertungsgericht; }));
+    QStringList zeilen;
+    for (const Startwarnung &w : warnungen)
+        zeilen << qs(w.text).toHtmlEscaped();
+    const QString text = (fehler ? tr("<b>BITTE PRÜFEN</b> – der Start bleibt möglich<br>%1") : QStringLiteral("%1")).arg(zeilen.join(QStringLiteral("<br>")));
+    m_warnung->setText(text);
+    m_warnung->setAccessibleDescription(QString(text).remove(QRegularExpression(QStringLiteral("<[^>]*>"))));
+    const QString alarm = fehler ? text : QString();
+    const QString zustand = fehler ? QStringLiteral("alarm") : QStringLiteral("wartet");
+    if (alarm == m_warnungAlt && m_warnung->property("zustand").toString() == zustand)
+        return;
+    m_warnungAlt = alarm;
+    m_warnung->setProperty("zustand", zustand);
+    // Drei Pulse im Sekundentakt (deutlich unter 3 Hz), danach steht der Kasten ruhig rot.
+    m_pulse = fehler ? 6 : 0;
+    if (fehler)
+        m_pulsUhr->start();
+    else
+        m_pulsUhr->stop();
+    pulse(false);
+}
+
+void AblaufSeite::pulse(bool an)
+{
+    m_warnung->setProperty("puls", an);
+    m_warnung->style()->unpolish(m_warnung);
+    m_warnung->style()->polish(m_warnung);
 }
 
 namespace {
@@ -1298,17 +1367,13 @@ void AblaufSeite::fuelleSchritt()
 void AblaufSeite::fuelleUnterlagen()
 {
     Turnier *t = turnier();
-    m_unterlagen->clear();
     if (!t)
         return;
+    QList<Unterlage> neu;
     const int ri = t->ablauf.runde;
     const Runde *r = runde();
     const bool ajs = r && istAjsRunde(*r);
-    auto add = [this](const QString &name, int code, int runde) {
-        auto *i = new QListWidgetItem(name, m_unterlagen);
-        i->setData(kRolleCode, code);
-        i->setData(kRolleRunde, runde);
-    };
+    auto add = [&neu](const QString &name, int code, int runde) { neu << Unterlage{name, code, runde}; };
     auto liste = [&](Liste l, int runde = -1) { add(listenName(l), static_cast<int>(l), runde); };
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung:
@@ -1366,11 +1431,32 @@ void AblaufSeite::fuelleUnterlagen()
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
             liste(Liste::Stichrundenwertung, i);
         add(tr("Urkunden …"), kUrkunden, -1);
-        add(tr("Unterlagenpaket (alles in einer Vorschau)"), kPaket, -1);
+        add(tr("Unterlagenpaket (alles)"), kPaket, -1);
         break;
     }
-    if (m_unterlagen->count())
-        m_unterlagen->setCurrentRow(0);
+    if (neu == m_unterlagen)
+        return; // Knöpfe stehen lassen (Tastaturfokus)
+    m_unterlagen = neu;
+    for (QPushButton *b : unterlagenKnoepfe()) {
+        b->hide();
+        b->setParent(nullptr);
+        b->deleteLater();
+    }
+    auto *felder = static_cast<QVBoxLayout *>(m_unterlagenFeld->layout());
+    for (const Unterlage &u : std::as_const(m_unterlagen)) {
+        auto *b = knopf(u.name, m_unterlagenFeld);
+        b->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::DocumentPrintPreview));
+        b->setToolTip(tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
+        // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.
+        connect(b, &QPushButton::clicked, this, [this, u] { druckeUnterlage(u); }, Qt::QueuedConnection);
+        felder->insertWidget(felder->count() - 1, b);
+        b->show();
+    }
+}
+
+QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
+{
+    return m_unterlagenFeld->findChildren<QPushButton *>(Qt::FindDirectChildrenOnly);
 }
 
 void AblaufSeite::fuellePruefung()
@@ -1380,7 +1466,8 @@ void AblaufSeite::fuellePruefung()
     QStringList wr;
     for (int id : t->wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            wr << qs(w->kennung) + QStringLiteral(" ") + qs(w->name).toHtmlEscaped();
+            wr << qs(w->kennung).toHtmlEscaped() + QStringLiteral(" ") + qs(w->name).toHtmlEscaped()
+                      + (w->verein.name.empty() ? QString() : QStringLiteral(" (%1)").arg(qs(w->verein.name).toHtmlEscaped()));
     QStringList taenze;
     for (const auto &x : t->taenze)
         taenze << qs(x).toHtmlEscaped();
@@ -3087,14 +3174,13 @@ void AblaufSeite::zeigeListe(Liste liste, int ri)
         fuelleEnde();
 }
 
-void AblaufSeite::druckeUnterlage(int zeile)
+void AblaufSeite::druckeUnterlage(const Unterlage &u)
 {
     Turnier *t = turnier();
-    QListWidgetItem *i = m_unterlagen->item(zeile);
-    if (!t || !i)
+    if (!t)
         return;
-    const int code = i->data(kRolleCode).toInt();
-    const int ri = i->data(kRolleRunde).toInt();
+    const int code = u.code;
+    const int ri = u.runde;
     QList<Dokument> docs;
     if (code == kStartnummern) {
         StartnummernDialog d(*m_k.v, m_turnier, this);
@@ -3130,7 +3216,7 @@ void AblaufSeite::druckeUnterlage(int zeile)
     }
     for (const Dokument &d : docs)
         if (!d.fehler.isEmpty()) {
-            meldung(i->text(), tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(d.fehler));
+            meldung(u.name, tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(d.fehler));
             return;
         }
     if (code == kPaket) {

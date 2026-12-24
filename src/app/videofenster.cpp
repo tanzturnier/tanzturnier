@@ -371,6 +371,8 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
 {
     setWindowTitle(tr("Videoausgabe"));
     setModal(false);
+    // Dialoge haben unter Windows von sich aus keinen Maximieren-Knopf.
+    setWindowFlag(Qt::WindowMaximizeButtonHint);
     ladeEinstellungen();
 
     auto *haupt = new QHBoxLayout(this);

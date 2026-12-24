@@ -381,15 +381,20 @@ std::vector<int> sucheWrZumCheckin(const Veranstaltung &v, const std::string &ta
     return genau.empty() ? r : genau;
 }
 
+bool wrCheckinGenutzt(const Veranstaltung &v, const Turnier &t)
+{
+    const std::string tag = tagVon(t);
+    return tag.empty() || std::any_of(v.wrCheckin.begin(), v.wrCheckin.end(), [&](const WrCheckin &w) {
+               return w.tag == tag && w.zustand != WrAnwesenheit::Offen;
+           });
+}
+
 std::string wrAnwesenheitsHinweis(const Veranstaltung &v, const Turnier &t, const std::vector<int> &wertungsrichterIds)
 {
     const std::string tag = tagVon(t);
     if (tag.empty())
         return {};
-    bool genutzt = false;
-    for (const WrCheckin &w : v.wrCheckin)
-        genutzt = genutzt || (w.tag == tag && w.zustand == WrAnwesenheit::Anwesend);
-    if (!genutzt)
+    if (!wrCheckinGenutzt(v, t))
         return {};
     std::string fehlen;
     int n = 0;
