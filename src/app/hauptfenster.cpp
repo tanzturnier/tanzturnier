@@ -231,6 +231,11 @@ QString hauptStil()
     kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"wartet\"]"), Farbrolle::Wartet);
     kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"hinweis\"], QLabel#abschlussstatus[zustand=\"hinweis\"]"),
            Farbrolle::Hinweis);
+    // Startwarnung: volle Fläche statt getöntem Kasten; im Puls kurz getönt.
+    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"alarm\"]"), Farbrolle::Fehler);
+    s += QStringLiteral("QLabel#ablaufstatus[zustand=\"alarm\"] { background: %1; color: %2; }\n"
+                        "QLabel#ablaufstatus[zustand=\"alarm\"][puls=\"true\"] { background: %2; color: %1; }\n")
+             .arg(f(Farbrolle::Fehler), fl(Farbrolle::Fehler));
     s += QStringLiteral("QLabel#abschlussstatus[zustand=\"neutral\"] { background: transparent; border: none; "
                         "color: palette(placeholder-text); padding: 0; margin: 2px 0 6px 0; }\n");
     s += QStringLiteral("QLabel#turnierstand { font-size: %4; font-weight: 600; border: 1px solid %1; border-radius: 4px; "
@@ -528,6 +533,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.druckDialog = [this](int turnier, int runde) { oeffneDruckDialog(turnier, runde); };
     m_kontext.vorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner()); };
     m_kontext.checkin = [this](int turnier) { oeffneCheckin(turnier); };
+    m_kontext.wrCheckin = [this](int turnier) {
+        if (CheckinFenster *c = oeffneCheckin(turnier))
+            c->setzeWrModus(true);
+    };
     m_kontext.htmlExport = [this](int turnier) { oeffneHtmlExport(turnier); };
     m_liveExport = new LiveExport(m_veranstaltung, this);
     connect(m_liveExport, &LiveExport::meldung, this,

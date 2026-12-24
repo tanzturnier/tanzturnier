@@ -1,9 +1,10 @@
 // Testmodus: Beginnt der Name der Veranstaltung mit „Test:“, bietet der
-// das Programm Hilfen zum schnellen Durchspielen an: Testpaare anlegen (Startliste)
+// das Programm Hilfen zum schnellen Durchspielen an: Teststarter anlegen (Startliste)
 // und offene Wertungen einer Runde zufällig ausfüllen (geführter Ablauf).
 #pragma once
 
 #include "kern/modell.h"
+#include "kern/regelwerk.h"
 
 namespace tz {
 
@@ -22,10 +23,16 @@ bool istTestveranstaltung(const Veranstaltung &v);
 // Rückgabe: Zahl der ergänzten Wertungen und neu vermerkten Zettel (0 = nichts war offen).
 int fuelleRundeZufaellig(Turnier &t, int ri, unsigned startwert);
 
-// Legt `anzahl` erfundene Paare in der zentralen Starterliste an und meldet sie
+// Welche Starter das Turnier braucht: aus `teilnehmer` der Wettbewerbsart in der
+// Regeldatei (Schema 2). Kennt die Regeldatei die Art nicht (z. B. Import), nach
+// dem Namen: Formation/Mannschaft/Team/Gruppe → Team, Solo → Einzel, sonst Paar.
+// („Einzel“ heißt in der TSO der Wettbewerb einzelner Paare, also Paar.)
+StarterArt starterartDesTurniers(const Turnier &t, const Regelwerk &regeln);
+
+// Legt `anzahl` erfundene Starter der Art `art` in der zentralen Starterliste an und meldet sie
 // im Turnier `turnierIndex` (Startnummern wie bei jeder Meldung, Anwesenheit
-// offen). Nachname „Test-<ID>“, dadurch eindeutig und erkennbar.
-// Rückgabe: Zahl der angelegten Paare.
-int legeTestpaareAn(Veranstaltung &v, int turnierIndex, int anzahl);
+// offen). Nachname bzw. Teamname „Test-<ID>“, dadurch eindeutig und erkennbar.
+// Rückgabe: Zahl der angelegten Starter.
+int legeTeststarterAn(Veranstaltung &v, int turnierIndex, int anzahl, StarterArt art);
 
 } // namespace tz

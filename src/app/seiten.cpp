@@ -1736,9 +1736,9 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
     // Testmodus (kern/testmodus.h): nur bei Veranstaltungen „Test: …“ sichtbar.
-    m_testpaare = knopf(tr("Testpaare anlegen …"), this);
-    m_testpaare->setToolTip(tr("Testmodus: legt die gewünschte Zahl erfundener Paare an und meldet sie in diesem Turnier."));
-    knoepfe->addWidget(m_testpaare);
+    m_teststarter = knopf(tr("Testpaare anlegen …"), this);
+    m_teststarter->setToolTip(tr("Testmodus: legt die gewünschte Zahl erfundener Starter an und meldet sie in diesem Turnier."));
+    knoepfe->addWidget(m_teststarter);
     knoepfe->addStretch();
     m_zaehler = new QLabel(this);
     knoepfe->addWidget(m_zaehler);
@@ -1778,12 +1778,12 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
     connect(m_tabelle, &QTableWidget::itemChanged, this, &StartlisteSeite::zelleGeaendert);
     connect(plus, &QPushButton::clicked, this, &StartlisteSeite::fuegeHinzu);
     connect(minus, &QPushButton::clicked, this, &StartlisteSeite::entferne);
-    connect(m_testpaare, &QPushButton::clicked, this, [this] {
+    connect(m_teststarter, &QPushButton::clicked, this, [this] {
         bool ok = false;
-        const int n = QInputDialog::getInt(this, tr("Testpaare anlegen"),
-                                           tr("Wie viele Testpaare sollen zu diesem Turnier hinzukommen?"), 48, 1, 500, 1, &ok);
+        const int n = QInputDialog::getInt(this, m_teststarter->text().remove(QStringLiteral(" …")),
+                                           tr("Wie viele sollen zu diesem Turnier hinzukommen?"), 48, 1, 500, 1, &ok);
         if (ok)
-            legeTestpaareAn(n);
+            legeTeststarterAn(n);
     });
 }
 
@@ -1876,7 +1876,12 @@ void StartlisteSeite::zeige(int index)
     if (!t)
         return;
     m_kopf->setText(tr("Startliste – %1").arg(anzeigeTitel(*t, m_turnier)));
-    m_testpaare->setVisible(istTestveranstaltung(*m_k.v));
+    m_teststarter->setVisible(istTestveranstaltung(*m_k.v));
+    switch (starterartDesTurniers(*t, regelnDesTurniers(*m_k.v, *t))) {
+    case StarterArt::Team: m_teststarter->setText(tr("Testteams anlegen …")); break;
+    case StarterArt::Einzel: m_teststarter->setText(tr("Teststarter anlegen …")); break;
+    case StarterArt::Paar: m_teststarter->setText(tr("Testpaare anlegen …")); break;
+    }
     m_fuellt = true;
     m_tabelle->setRowCount(static_cast<int>(t->meldungen.size()));
     QMap<int, int> anzahl;
@@ -1995,7 +2000,7 @@ int StartlisteSeite::neuerStarter()
     return z;
 }
 
-int StartlisteSeite::legeTestpaareAn(int anzahl)
+int StartlisteSeite::legeTeststarterAn(int anzahl)
 {
     if (!turnier() || !istTestveranstaltung(*m_k.v))
         return 0;
@@ -2003,7 +2008,8 @@ int StartlisteSeite::legeTestpaareAn(int anzahl)
         m_hinweis->setText(grund); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
         return 0;
     }
-    const int neu = tz::legeTestpaareAn(*m_k.v, m_turnier, anzahl);
+    const int neu = tz::legeTeststarterAn(*m_k.v, m_turnier, anzahl,
+                                          starterartDesTurniers(*turnier(), regelnDesTurniers(*m_k.v, *turnier())));
     zeige(m_turnier);
     m_k.geaendert();
     return neu;

@@ -174,7 +174,7 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     };
     spalte(tr("Turnier"), m_turniere, 300);
     spalte(tr("Runde"), m_runden, 170);
-    spalte(tr("Listen"), m_listen, 280);
+    spalte(tr("Listen"), m_listen, 400);
     layout->addLayout(spalten, 1);
 
     // Format (hoch/quer) wählt nur noch die Vorschau; hier gilt die Vorgabe je Liste.
@@ -204,9 +204,8 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     layout->addLayout(unten);
 
     auto *knoepfe = new QDialogButtonBox(this);
-    m_vorschau = knoepfe->addButton(tr("Vorschau …"), QDialogButtonBox::AcceptRole);
-    m_vorschau->setDefault(true);
-    m_vorschau->setToolTip(tr("Zeigt die gewählten Listen als ein Dokument; dort drucken oder als PDF speichern."));
+    m_vorschau = knoepfe->addButton(tr("Angehakte zusammen …"), QDialogButtonBox::AcceptRole);
+    m_vorschau->setToolTip(tr("Zeigt alle angehakten Listen in einer Vorschau; dort drucken oder als PDF speichern."));
     knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
     auto *fuss = new QHBoxLayout;
     fuss->addWidget(m_hinweis, 1);
@@ -232,13 +231,11 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
         if (m_fuellt)
             return;
         m_auswahl.setzeHaken(static_cast<Liste>(i->data(Qt::UserRole).toInt()), i->checkState() == Qt::Checked);
-        m_vorschau->setEnabled(!m_auswahl.gewaehlt().isEmpty() || m_listen->currentItem());
+        m_vorschau->setEnabled(!m_auswahl.gewaehlt().isEmpty());
     });
     connect(m_listen, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *i) {
-        if (!(i->flags() & Qt::ItemIsEnabled))
-            return;
-        const Liste liste = static_cast<Liste>(i->data(Qt::UserRole).toInt());
-        zeigeVorschau({erzeuge(m_v, m_auswahl.auftrag(liste))}, this, QString(), m_ordner);
+        if (i->flags() & Qt::ItemIsEnabled)
+            zeigeEine(static_cast<Liste>(i->data(Qt::UserRole).toInt()));
     });
     connect(m_zettelJeBlatt, &QComboBox::activated, this,
             [this] { m_auswahl.setzeZettelJeBlatt(m_zettelJeBlatt->currentData().toInt()); });
@@ -249,7 +246,7 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
 
     m_auswahl.waehle(turnier, runde);
     aktualisiere();
-    resize(860, 480);
+    resize(980, 520);
 }
 
 void DruckDialog::aktualisiere()
@@ -335,22 +332,44 @@ void DruckDialog::fuelleListen()
             item->setCheckState(Qt::Unchecked);
             item->setToolTip(grund);
         }
+        // Eigener Knopf je Zeile; die übrige Zeile bleibt durchlässig (Haken, Doppelklick).
+        auto *zeile = new QWidget(m_listen);
+        auto *zl = new QHBoxLayout(zeile);
+        zl->setContentsMargins(0, 1, 4, 1);
+        auto *b = new QPushButton(tr("Vorschau …"), zeile);
+        b->setAutoDefault(false);
+        b->setAccessibleName(tr("Vorschau: %1").arg(listenName(liste)));
+        b->setEnabled(grund.isEmpty());
+        b->setToolTip(grund.isEmpty() ? tr("Zeigt nur diese Liste; dort drucken oder als PDF speichern.") : grund);
+        connect(b, &QPushButton::clicked, this, [this, liste] { zeigeEine(liste); });
+        zl->addStretch(1);
+        zl->addWidget(b);
+        item->setSizeHint(QSize(0, zeile->sizeHint().height()));
+        m_listen->setItemWidget(item, zeile);
     }
-    m_hinweis->setText(tr("%1 von %2 Listen verfügbar · Doppelklick: Vorschau dieser Liste · Format hoch/quer in der Vorschau")
+    m_hinweis->setText(tr("%1 von %2 Listen verfügbar · Mehrere Listen: anhaken und zusammen öffnen · Format hoch/quer in der Vorschau")
                            .arg(verfuegbar)
                            .arg(m_listen->count()));
-    m_vorschau->setEnabled(verfuegbar > 0);
+    m_vorschau->setEnabled(!m_auswahl.gewaehlt().isEmpty());
     m_fuellt = false;
+}
+
+QPushButton *DruckDialog::listenKnopf(Liste liste) const
+{
+    for (int i = 0; i < m_listen->count(); ++i)
+        if (m_listen->item(i)->data(Qt::UserRole).toInt() == static_cast<int>(liste))
+            return m_listen->itemWidget(m_listen->item(i))->findChild<QPushButton *>();
+    return nullptr;
+}
+
+void DruckDialog::zeigeEine(Liste liste)
+{
+    zeigeVorschau({erzeuge(m_v, m_auswahl.auftrag(liste))}, this, QString(), m_ordner);
 }
 
 void DruckDialog::vorschau()
 {
-    QList<Dokument> d = m_auswahl.dokumente();
-    if (d.isEmpty()) {
-        // Nichts angehakt: die markierte Liste, wenn verfügbar.
-        if (QListWidgetItem *i = m_listen->currentItem(); i && (i->flags() & Qt::ItemIsEnabled))
-            d << erzeuge(m_v, m_auswahl.auftrag(static_cast<Liste>(i->data(Qt::UserRole).toInt())));
-    }
+    const QList<Dokument> d = m_auswahl.dokumente();
     if (d.isEmpty()) {
         Systemmeldung::information(this, windowTitle(), tr("Bitte mindestens eine verfügbare Liste anhaken."));
         return;

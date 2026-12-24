@@ -6,12 +6,29 @@
 #include "kern/regelfassung.h"
 
 #include <QDateTime>
+#include <QFont>
 #include <QString>
 
 #include <map>
 #include <string>
 
 namespace tz::druckintern {
+
+// Druckschrift Helvetica mit maßgleichem Ersatz. Unter Linux gibt es Helvetica
+// meist nicht, und Qt fragt die fontconfig-Ersetzung dafür nicht ab: es nimmt
+// eine beliebige serifenlose Schrift wie DejaVu Sans, die rund 10 % breiter
+// läuft, sodass Spalten Text kürzen. Deshalb stehen die Ersatzschriften hier.
+// `familie`: im Designer gewählte Schrift, leer = Helvetica.
+inline QFont druckschrift(const QString &familie = {})
+{
+    QStringList familien{familie.isEmpty() ? QStringLiteral("Helvetica") : familie};
+    if (familien.first() == QStringLiteral("Helvetica") || familien.first() == QStringLiteral("Arial"))
+        familien << QStringLiteral("Arial") << QStringLiteral("Liberation Sans") << QStringLiteral("Nimbus Sans");
+    QFont f;
+    f.setFamilies(familien);
+    f.setStyleHint(QFont::SansSerif);
+    return f;
+}
 
 inline QString q(const std::string &s) { return QString::fromStdString(s); }
 

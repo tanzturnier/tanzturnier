@@ -126,6 +126,15 @@ Offen: Turnierbericht fehlt (TSO C 16.3.2)               [Turnierbericht anzeige
 
 Fehlende Unterlagen sind am Turnierende normale Restarbeit (`Wartet`, gelb), kein zweiter roter Kasten. Nur ein Fehler (z. B. im Wertungsgericht, mit Knopf „Wertungsgericht prüfen …“) macht den Stand `Blockiert`.
 
+### Startwarnung (Schritte Prüfung und Check-in)
+
+Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, stehen in einem eigenen Kasten unter dem Status (`startwarnungen` in `src/kern/ablauf.h`):
+
+- Voll rot („BITTE PRÜFEN – der Start bleibt möglich“): Regelverstoß im Wertungsgericht, z. B. zwei Wertungsrichter eines Vereins, für den ein Paar startet (TSO D 8.3.3), oder Wertungsrichter, die am Turniertag nicht eingecheckt sind.
+- Gelb, ohne Puls: am Turniertag ist noch gar kein Wertungsrichter eingecheckt. Wer den Check-in der Wertungsrichter nicht nutzt, bekommt keinen roten Kasten.
+- Der rote Kasten pulst dreimal im Sekundentakt, wenn er auftaucht oder sich sein Inhalt ändert, und bleibt dann ruhig stehen. Kein Dauerblinken.
+- Daneben die Reparaturaktion: „Wertungsrichter einchecken …“ bzw. „Wertungsgericht ändern …“. Der Text steht nicht noch einmal in den Hinweisen unten.
+
 ## Komponentenregeln
 
 ### Buttons
@@ -134,6 +143,7 @@ Fehlende Unterlagen sind am Turnierende normale Restarbeit (`Wartet`, gelb), kei
 - Sekundäre Aktionen als normale Buttons.
 - Potenziell folgenreiche Aktionen mit Verb und Konsequenz benennen: `Neu auslosen …`, `Turnier abschließen`.
 - Deaktivierte Buttons erhalten eine sichtbare Begründung in der Nähe.
+- Drucken: je Liste ein eigener Knopf, der direkt die Vorschau öffnet (Spalte „Unterlagen“ im Ablauf, Zeilen im Dialog „Listen drucken“). Keine Auswahl in einer Liste mit gemeinsamem Knopf darunter; nur mehrere Listen zusammen laufen über Haken und „Angehakte zusammen …“.
 
 ### Tabellen
 

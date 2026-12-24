@@ -39,6 +39,7 @@ class Webserver;
 struct Kontext {
     Webserver *server = nullptr;
     std::function<void(int turnier)> checkin; // Check-in öffnen (-1: alle Tage)
+    std::function<void(int turnier)> wrCheckin; // Check-in im Wertungsrichter-Modus
     Veranstaltung *v = nullptr;
     const Regelwerk *regelwerk = nullptr;
     std::function<void()> geaendert;          // Inhalt bearbeitet
@@ -271,9 +272,10 @@ public:
     // neuen Starter anlegen und melden. Liefert die Zeile oder -1.
     int meldeStarter(int starterId);
     int neuerStarter();
-    // Testmodus (kern/testmodus.h): erfundene Paare anlegen und melden; liefert ihre Zahl.
-    int legeTestpaareAn(int anzahl);
-    QPushButton *testpaareKnopf() const { return m_testpaare; }
+    // Testmodus (kern/testmodus.h): erfundene Starter anlegen und melden – Paare,
+    // Teams oder Einzelstarter, je nach Turnier; liefert ihre Zahl.
+    int legeTeststarterAn(int anzahl);
+    QPushButton *teststarterKnopf() const { return m_teststarter; }
     QTableWidget *tabelle() const { return m_tabelle; }
     // Innerhalb der Starter-Seite: ohne eigene Überschrift und Ränder.
     void setzeEingebettet();
@@ -283,7 +285,7 @@ private:
     void fuegeHinzu();
     void entferne();
     void zeileFuellen(int zeile, const Meldung &m);
-    QPushButton *m_testpaare;
+    QPushButton *m_teststarter;
     QLabel *m_kopf;
     QTableWidget *m_tabelle;
     QLabel *m_hinweis;
