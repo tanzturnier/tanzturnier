@@ -23,6 +23,11 @@ namespace tz {
 // Jahr, für das Lizenzen abgefragt werden: das der Veranstaltung, sonst das laufende.
 int esvLizenzjahr(const Veranstaltung &v);
 
+// Gespeicherter Stand als Text der Spalte „Lizenzen (ESV)“ und als Erläuterung.
+QString esvLizenztext(const EsvLizenzstand &l);     // „WR-A-Std, WR-A-Lat“, „keine Lizenz“, „der ESV unbekannt“; nie abgefragt: leer
+QString esvLizenzherkunft(const EsvLizenzstand &l); // Tag des Abrufs und Lizenzjahr
+bool esvLizenzAuffaellig(const EsvLizenzstand &l);
+
 // Einzelne Abfrage zu einer DTV-ID, ohne Dialog: Die Stammseiten prüfen damit
 // von selbst, sobald eine DTV-ID eingetragen ist. Ist kein Zugang hinterlegt,
 // geschieht nichts (keine Rückfrage, keine Meldung). Nur lesend.
@@ -33,6 +38,9 @@ public:
         bool gefunden = false, unbekannt = false;
         QString fehler; // Netz, Anmeldung …
         EsvLizenztraeger daten;
+        int jahr = 0; // Lizenzjahr, für das die ESV geantwortet hat
+        // Für die Datei: gefunden oder unbekannt ergibt einen Stand von heute, ein Fehler keinen.
+        bool merke(EsvLizenzstand &ziel) const;
         bool auffaellig() const { return !gefunden || daten.lizenzen.isEmpty(); }
         QString text() const; // „Lizenzen: …“, „keine Lizenz“, „der ESV unbekannt“ oder der Fehler
     };

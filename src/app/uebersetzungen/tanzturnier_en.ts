@@ -9548,10 +9548,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>Licences and master data from the ESV</translation>
     </message>
     <message>
-        <source>Fragt zu jeder Person mit DTV-ID den Lizenzträger bei der ESV ab. „Stammdaten übernehmen“ schreibt Name, Verein, LTV, Nation und WDSF-ID der ESV in die Veranstaltung. Ob eine Lizenz für ein Turnier ausreicht, ist hier nicht geprüft.</source>
-        <translation>Looks up the licence holder at the ESV for every person with a DTV ID. “Apply master data” writes name, club, regional association, nation and WDSF ID from the ESV into the event. Whether a licence is sufficient for a competition is not checked here.</translation>
-    </message>
-    <message>
         <source>Aufgabe</source>
         <translation>Role</translation>
     </message>
@@ -9645,6 +9641,18 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Lizenzen: %1</source>
         <translation>Licences: %1</translation>
+    </message>
+    <message>
+        <source>Noch nicht bei der ESV abgefragt.</source>
+        <translation>Not yet looked up at the ESV.</translation>
+    </message>
+    <message>
+        <source>Stand der ESV vom %1 für das Lizenzjahr %2. Seither kann sich etwas geändert haben.</source>
+        <translation>ESV data as of %1 for licence year %2. Things may have changed since.</translation>
+    </message>
+    <message>
+        <source>Fragt zu jeder Person mit DTV-ID den Lizenzträger bei der ESV ab. „Stammdaten übernehmen“ schreibt Name, Verein, LTV, Nation und WDSF-ID der ESV in die Veranstaltung. Die Lizenzen merkt sich die Veranstaltung mit dem Tag des Abrufs. Ob eine Lizenz für ein Turnier ausreicht, ist hier nicht geprüft.</source>
+        <translation>Looks up the licence holder at the ESV for every person with a DTV ID. “Apply master data” writes name, club, regional association, nation and WDSF ID from the ESV into the event. The event keeps the licences together with the day of the lookup. Whether a licence is sufficient for a competition is not checked here.</translation>
     </message>
 </context>
 <context>
@@ -13404,6 +13412,14 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>ESV: %1</source>
         <translation>ESV: %1</translation>
+    </message>
+    <message>
+        <source>Lizenzen (ESV)</source>
+        <translation>Licences (ESV)</translation>
+    </message>
+    <message>
+        <source>Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld.</source>
+        <translation>Licences according to the ESV at the last lookup. The day of the lookup is shown on the field.</translation>
     </message>
 </context>
 <context>
@@ -19449,6 +19465,14 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>ESV: %1</source>
         <translation>ESV: %1</translation>
+    </message>
+    <message>
+        <source>Lizenzen (ESV)</source>
+        <translation>Licences (ESV)</translation>
+    </message>
+    <message>
+        <source>Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld.</source>
+        <translation>Licences according to the ESV at the last lookup. The day of the lookup is shown on the field.</translation>
     </message>
 </context>
 <context>
