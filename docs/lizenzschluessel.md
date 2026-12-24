@@ -23,10 +23,10 @@ Alles andere läuft ohne Lizenz, auch das Erzeugen der ESV-Ergebnisdatei.
 Ausstellen und Prüfen beruhen auf demselben Geheimnis (32 Byte). Es steckt in jedem offiziellen Paket. Wer es dort ausliest, kann Lizenzen erzeugen; das ist der Preis für den kurzen Schlüssel. Deshalb:
 
 - nie ins Repository, nie in eine GitHub-Variable, nie an `cmake -D` (es stünde dann in `CMakeCache.txt`)
-- nur in der Umgebung des Baurechners oder als GitHub-Secret
+- nur in der Umgebung des Baurechners, in der Datei `.env` im Projektordner oder als GitHub-Secret
 - beim Aussteller nur verschlüsselt, Datei `lizenz-geheimnis.tzg` mit Kennwort
 
-Beim Konfigurieren zeigt CMake nur das Prüfzeichen (8 Zeichen), dasselbe wie der Generator. So sieht man im Bauprotokoll, ob das richtige Geheimnis drin ist, ohne es zu verraten.
+Beim Konfigurieren zeigt CMake nur das Prüfzeichen (8 Zeichen), dasselbe wie der Generator, und woher das Geheimnis kam („aus Umgebung“ oder „aus .env“). So sieht man im Bauprotokoll, ob das richtige Geheimnis drin ist, ohne es zu verraten.
 
 ## Einmal einrichten
 
@@ -35,7 +35,14 @@ Beim Konfigurieren zeigt CMake nur das Prüfzeichen (8 Zeichen), dasselbe wie de
 3. Den Ordner (Knopf „Ordner öffnen“) sichern, das Kennwort getrennt davon. Ohne beides gibt es keine Lizenzen mehr für die ausgelieferten Programme.
 4. Mit „Geheimnis kopieren“ das Geheimnis für den Bau hinterlegen:
    - bei GitHub: Settings → Secrets and variables → Actions → Secrets, Name `TANZTURNIER_LIZENZ_GEHEIMNIS`
-   - auf dem eigenen Baurechner: Umgebungsvariable gleichen Namens, die Paketskripte übernehmen sie
+   - auf dem eigenen Baurechner: Datei `.env` im Projektordner (Vorlage `.env.beispiel`) mit der Zeile `TANZTURNIER_LIZENZ_GEHEIMNIS=…`, oder eine Umgebungsvariable gleichen Namens. Die Umgebungsvariable geht vor. `.env` steht in `.gitignore`; das Geheimnis liegt darin aber im Klartext auf der Platte. Auf dem Mac ist der Schlüsselbund sicherer:
+
+     ```bash
+     security add-generic-password -a "$USER" -s TANZTURNIER_LIZENZ_GEHEIMNIS -w
+     export TANZTURNIER_LIZENZ_GEHEIMNIS="$(security find-generic-password -a "$USER" -s TANZTURNIER_LIZENZ_GEHEIMNIS -w)"
+     ```
+
+     Die Paketskripte und `cmake --preset …` übernehmen beides. Nach einer Änderung an `.env` konfiguriert CMake beim nächsten Bau von selbst neu.
 
 Ohne Geheimnis baut alles, das Programm nimmt dann aber keine Lizenz an.
 
