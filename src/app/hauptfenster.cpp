@@ -703,13 +703,40 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_zentral = new QStackedWidget;
     m_zentral->addWidget(m_arbeit);
     m_zentral->addWidget(m_auswahl);
-    setCentralWidget(m_zentral);
+    auto *zentralRahmen = new QWidget;
+    auto *zentralLayout = new QVBoxLayout(zentralRahmen);
+    zentralLayout->setContentsMargins(0, 0, 0, 0);
+    zentralLayout->setSpacing(0);
+    zentralLayout->addWidget(m_zentral, 1);
+    setCentralWidget(zentralRahmen);
+    if (m_rahmen) {
+        // Die Seitenleiste reicht bis zum unteren Rand; die Statuszeile steht nur
+        // unter der Arbeitsseite, auf der Startseite unter der Auswahl.
+        m_statuszeile = new QStatusBar;
+        m_statuszeile->setSizeGripEnabled(false);
+        m_statuszeile->setObjectName(QStringLiteral("statuszeileNativ"));
+        QFont klein = m_statuszeile->font();
+        klein.setPointSizeF(klein.pointSizeF() * 0.85);
+        m_statuszeile->setFont(klein);
+        QPalette gedaempft = m_statuszeile->palette();
+        gedaempft.setColor(QPalette::WindowText, farbe(Farbrolle::Gedaempft));
+        m_statuszeile->setPalette(gedaempft);
+        connect(Farbschema::instanz(), &Farbschema::geaendert, m_statuszeile, [this] {
+            QPalette p = m_statuszeile->palette();
+            p.setColor(QPalette::WindowText, farbe(Farbrolle::Gedaempft));
+            m_statuszeile->setPalette(p);
+        });
+        seitenLayout->addWidget(m_statuszeile);
+        connect(m_zentral, &QStackedWidget::currentChanged, this, [this, seitenLayout, zentralLayout] {
+            (zeigtAuswahl() ? zentralLayout : seitenLayout)->addWidget(m_statuszeile);
+        });
+    }
 #if defined(Q_OS_MACOS) && QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
     if (m_rahmen) {
         // Seitenleiste bis unter die Titelleiste; nur die Arbeitsseiten halten
         // den Abstand zur Werkzeugleiste ein.
         setWindowFlags(windowFlags() | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint);
-        for (QWidget *w : std::initializer_list<QWidget *>{this, m_zentral, m_arbeit, seitenRahmen, m_auswahl})
+        for (QWidget *w : std::initializer_list<QWidget *>{this, zentralRahmen, m_zentral, m_arbeit, seitenRahmen, m_auswahl})
             w->setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
     }
 #endif

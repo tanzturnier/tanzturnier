@@ -37,6 +37,7 @@ class QLineEdit;
 class QListWidget;
 class QMenu;
 class QStackedWidget;
+class QStatusBar;
 class QTimer;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -68,6 +69,8 @@ public:
 
     // --- Mehrplatz, Stufe 2a (netzdialoge.h) ---------------------------------
     NetzAnbindung *netz() const { return m_netz; }
+    // Verdeckt QMainWindow::statusBar(): Mit nativem Rahmen steht die Zeile unter der Arbeitsseite.
+    QStatusBar *statusBar() const { return m_statuszeile ? m_statuszeile : QMainWindow::statusBar(); }
     // Arbeitsplatz: nur Ansicht (alle Bearbeitungswege gesperrt, nichts wird
     // gespeichert). Einschalten verlässt die offene Veranstaltung (speichert
     // sie vorher); false, wenn das scheitert.
@@ -250,6 +253,7 @@ private:
     QTimer *m_serverTakt = nullptr;
 
     QStackedWidget *m_zentral = nullptr;
+    QStatusBar *m_statuszeile = nullptr;
     NativRahmen *m_rahmen = nullptr; // nullptr = Qt-Navigation
     bool m_spiegelnGeplant = false;
     AuswahlSeite *m_auswahl = nullptr;
