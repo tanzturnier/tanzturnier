@@ -65,7 +65,7 @@ public:
         m_nav.SizeChanged([this](auto &&, xaml::SizeChangedEventArgs const &a) { m_nav.OpenPaneLength(a.NewSize().Width); });
         qCDebug(kRahmen, "Navigation bereit");
         m_leiste = new Insel(m_nav, fenster);
-        m_leiste->setMinimumWidth(220);
+        m_leiste->setMinimumWidth(264);
         m_leiste->setMaximumWidth(380);
         setzeThema();
         connect(Farbschema::instanz(), &Farbschema::geaendert, this, [this] { setzeThema(); });

@@ -2,7 +2,8 @@
 // Die Seite beschreibt ihre Felder einmal als JSON; gezeichnet wird je System.
 // Ohne Umsetzung liefert erzeuge() nullptr, dann gelten die Qt-Felder.
 //
-// {"gruppen":[{"id","titel","fuss","felder":[
+// {"ueberschrift" (nur macOS, sonst zeigt sie Qt),
+//  "gruppen":[{"id","titel","fuss","felder":[
 //    {"id","art","titel","wert","aktiv","platzhalter","optionen":[{"wert","titel"}]}]}]}
 // art: "text", "datum" (ISO; platzhalter = frühester Tag), "zeit" (HH:mm), "wahl",
 // "schalter" (0/1), "knopf" (wert = Beschriftung), "hinweis", "warnung"

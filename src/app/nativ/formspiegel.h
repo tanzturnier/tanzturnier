@@ -29,6 +29,8 @@ public:
 
     QWidget *ansicht() const;
 
+    // Seitenüberschrift ins Formular übernehmen, wo es das System verlangt (macOS).
+    void ueberschrift(QLabel *kopf);
     void gruppe(const QString &titel, std::function<QString()> fuss = {});
     // QLineEdit, QDateEdit, QTimeEdit, QComboBox, QCheckBox oder QPushButton.
     // `texte` ersetzt die Beschriftung der Auswahleinträge bzw. des Knopfes.
@@ -57,6 +59,7 @@ private:
 
     NativFormular *m_formular;
     std::function<bool()> m_gesperrt;
+    QString m_ueberschrift;
     QString m_bearbeitet; // Feld mit Eingabe, noch nicht verlassen
     QList<Feld> m_felder;
     QList<Gruppe> m_gruppen;

@@ -46,6 +46,16 @@ FormSpiegel *FormSpiegel::erzeuge(QWidget *seite, std::function<bool()> gesperrt
 
 QWidget *FormSpiegel::ansicht() const { return m_formular->ansicht(); }
 
+void FormSpiegel::ueberschrift(QLabel *kopf)
+{
+#ifdef Q_OS_MACOS
+    m_ueberschrift = kopf->text();
+    kopf->hide();
+#else
+    Q_UNUSED(kopf)
+#endif
+}
+
 void FormSpiegel::gruppe(const QString &titel, std::function<QString()> fuss)
 {
     m_gruppen.append({titel, std::move(fuss), {}});
@@ -169,7 +179,7 @@ void FormSpiegel::spiegele()
                                    {QStringLiteral("fuss"), gr.fuss ? gr.fuss() : QString()},
                                    {QStringLiteral("felder"), felder}});
     }
-    m_formular->setzeInhalt({{QStringLiteral("gruppen"), gruppen}});
+    m_formular->setzeInhalt({{QStringLiteral("ueberschrift"), m_ueberschrift}, {QStringLiteral("gruppen"), gruppen}});
 }
 
 } // namespace tz

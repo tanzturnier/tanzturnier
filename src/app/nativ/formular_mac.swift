@@ -25,11 +25,13 @@ struct Gruppe: Decodable, Identifiable {
 }
 
 struct Inhalt: Decodable {
+    let ueberschrift: String
     let gruppen: [Gruppe]
 }
 
 final class Formular: ObservableObject {
     @Published var gruppen: [Gruppe] = []
+    @Published var ueberschrift = ""
     @Published var werte: [String: String] = [:]
     private var offen: [String: Int] = [:] // Eingaben, die Qt noch nicht verarbeitet hat
     let rueckruf: Rueckruf
@@ -43,6 +45,7 @@ final class Formular: ObservableObject {
 
     func setze(_ inhalt: Inhalt) {
         gruppen = inhalt.gruppen
+        ueberschrift = inhalt.ueberschrift
         for f in inhalt.gruppen.flatMap(\.felder) where offen[f.id, default: 0] == 0 && werte[f.id] != f.wert {
             werte[f.id] = f.wert
         }
@@ -127,6 +130,10 @@ struct FormularAnsicht: View {
 
     var body: some View {
         Form {
+            // Im Formular, damit sie mit den Karten fluchtet: Der Stil begrenzt deren Breite und mittet sie.
+            if !formular.ueberschrift.isEmpty {
+                Section {} header: { Text(formular.ueberschrift).font(.title2.bold()).foregroundStyle(.primary) }
+            }
             ForEach(formular.gruppen) { g in
                 Section {
                     ForEach(g.felder) { f in zeile(f).disabled(!f.aktiv) }
@@ -138,8 +145,6 @@ struct FormularAnsicht: View {
             }
         }
         .formStyle(.grouped)
-        // Der gruppierte Stil rückt Karten fest ein; so stehen sie bündig unter der Überschrift.
-        .padding(EdgeInsets(top: -14, leading: -34, bottom: 0, trailing: 0))
         .environment(\.locale, Locale(identifier: "de_DE"))
         .onChange(of: fokus) { neu in
             if let alt = zuletzt, alt != neu { formular.melde("verlassen", alt, "") }
@@ -155,6 +160,7 @@ public func tzFormularErzeuge(_ rueckruf: @escaping Rueckruf, _ kontext: UnsafeM
     let f = Formular(rueckruf: rueckruf, kontext: kontext)
     let v = NSHostingView(rootView: FormularAnsicht(formular: f))
     v.sizingOptions = [] // Größe gibt Qt vor
+    v.clipsToBounds = true
     f.ansicht = v
     return Unmanaged.passRetained(f).toOpaque()
 }

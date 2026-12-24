@@ -348,7 +348,8 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     : Seite(k, eltern)
 {
     auto *layout = new QVBoxLayout(this);
-    layout->addWidget(ueberschrift(tr("Veranstaltung")));
+    QLabel *kopf = ueberschrift(tr("Veranstaltung"));
+    layout->addWidget(kopf);
 
     auto *form = new QFormLayout;
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
@@ -504,6 +505,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     rahmen->hide();
     m_zusammenfassung->hide();
     layout->insertWidget(1, m_spiegel->ansicht(), 1000); // vor dem Dehnraum am Ende
+    m_spiegel->ueberschrift(kopf);
     m_spiegel->gruppe(QString(), [this] { return m_zusammenfassung->text(); });
     m_spiegel->feld(tr("Titel"), m_titel);
     m_spiegel->feld(tr("Von"), m_von);
