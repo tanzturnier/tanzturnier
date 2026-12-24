@@ -30,6 +30,11 @@ public:
     void zeige(const Videoszene &s, const Videogestaltung &g);
     void setzeTestbild(bool an);
     void beende();
+    // Wie der Knopf „Starten“; false mit Grund, wenn der Weg nicht bereit ist.
+    bool schalteEin(QString *grund);
+    Art art() const { return m_art; }
+    // Meldet der Bildmischer, dass er dieses Signal gerade sendet?
+    bool rotlicht() const { return m_signal && m_signal->stand().aufSendung == 1; }
     // Geräte und Bildschirme neu suchen (nur, solange der Weg aus ist).
     void sucheGeraete();
     // Störung für das Hinweisfeld; leer, wenn alles läuft.

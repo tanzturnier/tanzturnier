@@ -37,6 +37,8 @@ const QList<std::pair<QString, Videobild>> &bildnamen()
         {QStringLiteral("podest"), Videobild::Podest},
         {QStringLiteral("zeitplan"), Videobild::Zeitplan},
         {QStringLiteral("naechstes"), Videobild::AlsNaechstes},
+        {QStringLiteral("kissandcry"), Videobild::KissAndCry},
+        {QStringLiteral("tanzpunkte"), Videobild::Tanzpunkte},
     };
     return namen;
 }
@@ -207,6 +209,14 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
     }
     if (was == QLatin1String("ausgabe") && (womit == QLatin1String("an") || womit == QLatin1String("aus"))) {
         m_steuerung.setzeAusgabeAktiv(womit == QLatin1String("an"));
+        return gut();
+    }
+    if (was == QLatin1String("ausgabe") && (womit == QLatin1String("sdi") || womit == QLatin1String("ndi") || womit == QLatin1String("schirme"))) {
+        QString grund;
+        return m_steuerung.starteWeg(womit, &grund) ? gut() : gehtNicht(grund);
+    }
+    if (was == QLatin1String("ecke") && (womit == QLatin1String("an") || womit == QLatin1String("aus"))) {
+        m_steuerung.schalteEcke(womit == QLatin1String("an"));
         return gut();
     }
     const std::optional<Videobild> bild = bildAus(womit);

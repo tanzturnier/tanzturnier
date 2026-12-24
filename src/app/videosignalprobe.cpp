@@ -11,6 +11,7 @@
 #include <QPushButton>
 
 #include <algorithm>
+#include <cstring>
 #include <cmath>
 #include <mutex>
 #include <vector>
@@ -103,7 +104,14 @@ QStringList pruefeVideosignale(int *fehler, const QString &nur)
                 }
                 zeichneInStreifen(geteilt, male);
                 alpha = alpha && sauberesAlpha(ganz);
-                streifen = streifen && ganz == geteilt;
+                if (ganz != geteilt) {
+                    int zeile = 0;
+                    while (std::memcmp(ganz.constScanLine(zeile), geteilt.constScanLine(zeile), static_cast<std::size_t>(ganz.bytesPerLine())) == 0)
+                        ++zeile;
+                    bericht << QStringLiteral("Abweichung %1×%2: „%3“, Anteil %4, Zeile %5")
+                                   .arg(groesse.width()).arg(groesse.height()).arg(nach.titel).arg(anteil).arg(zeile);
+                    streifen = false;
+                }
             }
         }
     }

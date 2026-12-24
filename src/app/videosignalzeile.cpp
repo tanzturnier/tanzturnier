@@ -299,6 +299,27 @@ void VideoSignalzeile::gefallen(const QString &grund)
     emit geaendert();
 }
 
+bool VideoSignalzeile::schalteEin(QString *grund)
+{
+    if (m_soll)
+        return true;
+    sucheGeraete();
+    if (!m_knopf->isEnabled()) {
+        *grund = m_text->text().isEmpty() ? tr("%1 ist nicht bereit.").arg(titel(m_art)) : m_text->text();
+        return false;
+    }
+    // Aus der Ferne nie auf ein anderes Gerät als das zuletzt benutzte ausweichen.
+    const QString benutzt = m_geraet ? QSettings().value(schluessel(m_art, "geraet")).toString() : QString();
+    if (!benutzt.isEmpty() && benutzt != m_geraet->currentData().toString()) {
+        *grund = tr("Das zuletzt benutzte Gerät fehlt. Bitte im Steuerfenster wählen und starten.");
+        return false;
+    }
+    starte();
+    if (!m_soll)
+        *grund = m_stoerung;
+    return m_soll;
+}
+
 void VideoSignalzeile::beende()
 {
     m_soll = false;
@@ -342,6 +363,8 @@ void VideoSignalzeile::zeigeStand()
         teile << tr("vom Bildmischer gesendet");
     if (s.ausgefallen > 0)
         teile << tr("%1 von %2 Bildern ausgefallen").arg(s.ausgefallen).arg(s.bilder + s.ausgefallen);
+    if (s.abweichungMs > 4.0) // ein Viertel eines Bilds bei 60 Hz
+        teile << tr("Takt schwankt um %1 ms").arg(std::lround(s.abweichungMs));
     // Mehr als eins von tausend sieht man als Ruckeln.
     const bool ruckelt = s.bilder > 500 && s.ausgefallen * 1000 > s.bilder;
     setzeTextrolle(m_text, ruckelt ? Farbrolle::Wartet : Farbrolle::Erfolg, true);

@@ -1,5 +1,6 @@
 #include "videosignal.h"
 
+#include <QGuiApplication>
 #include <QCoreApplication>
 #include <QCloseEvent>
 #include <QElapsedTimer>
@@ -16,6 +17,11 @@
 #include <cmath>
 #include <cstring>
 #include <thread>
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <timeapi.h>
+#endif
 
 namespace tz {
 
@@ -49,8 +55,9 @@ Videoformat videoformat(const QString &name)
 void zeichneInStreifen(QImage &bild, const std::function<void(QPainter &, const QRect &)> &male)
 {
     // Ein eigener Vorrat: Der allgemeine ist vielleicht mit Druck oder Export belegt.
+    // Kein Elternobjekt: Er entsteht im Faden, der zuerst zeichnet.
     static QThreadPool *vorrat = [] {
-        auto *p = new QThreadPool(QCoreApplication::instance());
+        auto *p = new QThreadPool;
         p->setMaxThreadCount(std::clamp(QThread::idealThreadCount() - 1, 1, 7));
         p->setExpiryTimeout(-1);
         return p;
@@ -87,6 +94,46 @@ void zeichneInStreifen(QImage &bild, const std::function<void(QPainter &, const 
 // Senke: Takt nach der Uhr des Rechners
 // ---------------------------------------------------------------------------
 
+namespace {
+
+// Auf die Millisekunde genau warten. Windows weckt sonst nur in Stufen von bis zu
+// 15,6 ms; bei 50 Bildern je Sekunde ruckelte es, ohne dass ein Bild fehlt.
+void schlafeBis(std::chrono::steady_clock::time_point ziel)
+{
+#ifdef Q_OS_WIN
+    struct Wecker {
+        // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION = 2, ab Windows 10 Fassung 1803.
+        HANDLE h = CreateWaitableTimerExW(nullptr, nullptr, 0x00000002, TIMER_ALL_ACCESS);
+        bool grob = h == nullptr;
+        Wecker()
+        {
+            if (grob)
+                timeBeginPeriod(1);
+        }
+        ~Wecker()
+        {
+            if (h)
+                CloseHandle(h);
+            if (grob)
+                timeEndPeriod(1);
+        }
+    };
+    thread_local Wecker wecker;
+    if (wecker.h) {
+        const auto rest = std::chrono::duration_cast<std::chrono::nanoseconds>(ziel - std::chrono::steady_clock::now()).count();
+        LARGE_INTEGER wann;
+        wann.QuadPart = -std::max<long long>(1, rest / 100); // relativ, in 100 ns
+        if (rest > 0 && SetWaitableTimer(wecker.h, &wann, 0, nullptr, nullptr, FALSE)) {
+            WaitForSingleObject(wecker.h, INFINITE);
+            return;
+        }
+    }
+#endif
+    std::this_thread::sleep_until(ziel);
+}
+
+} // namespace
+
 bool Videosenke::oeffne(const Videoformat &f, QString *)
 {
     m_format = f;
@@ -102,7 +149,8 @@ qint64 Videosenke::warte(qint64 nr)
     };
     const auto jetzt = std::chrono::steady_clock::now();
     if (jetzt < zeitpunkt(nr)) {
-        std::this_thread::sleep_until(zeitpunkt(nr));
+        schlafeBis(zeitpunkt(nr));
+        m_abweichungMs = std::max(m_abweichungMs, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - zeitpunkt(nr)).count());
         return nr;
     }
     const double her = std::chrono::duration<double, std::milli>(jetzt - m_beginn).count();
@@ -158,15 +206,31 @@ protected:
 class SchirmSenke final : public Videosenke {
 public:
     SchirmSenke(QScreen *fill, QScreen *key)
-        : m_fill(new Schirmfenster(fill)), m_key(new Schirmfenster(key)) {}
+        : m_fill(new Schirmfenster(fill)), m_key(new Schirmfenster(key))
+    {
+        // Kabel gezogen: sofort verstecken, sonst schiebt das System die Vollbilder
+        // über die Bedienung. Der Weg gilt dann als gefallen und wird neu versucht.
+        m_wache = QObject::connect(qApp, &QGuiApplication::screenRemoved, m_fill, [this, fill, key](QScreen *weg) {
+            if (weg != fill && weg != key)
+                return;
+            m_weg = true;
+            m_fill->hide();
+            m_key->hide();
+        });
+    }
     ~SchirmSenke() override
     {
         // Stirbt mit dem Bildgeber, also in der Oberfläche.
+        QObject::disconnect(m_wache);
         delete m_fill;
         delete m_key;
     }
-    bool sende(const QImage &bild, qint64, QString *) override
+    bool sende(const QImage &bild, qint64, QString *fehler) override
     {
+        if (m_weg) {
+            *fehler = QCoreApplication::translate("tz::VideoSignalzeile", "Einer der beiden Bildschirme ist weg.");
+            return false;
+        }
         if (bild.cacheKey() == m_letztes || m_unterwegs.exchange(true))
             return true; // unverändert, oder die Oberfläche hat das vorige noch nicht gezeigt
         m_letztes = bild.cacheKey();
@@ -190,6 +254,8 @@ private:
     Schirmfenster *m_key;
     qint64 m_letztes = 0;
     std::atomic_bool m_unterwegs = false;
+    std::atomic_bool m_weg = false;
+    QMetaObject::Connection m_wache;
 };
 
 } // namespace
@@ -333,6 +399,7 @@ void Videosignal::run()
         ++m_stand.bilder;
         if (nr % 25 == 0) {
             m_stand.senke = m_senke->stand();
+            m_stand.abweichungMs = std::max(m_senke->holeAbweichungMs(), m_stand.abweichungMs * 0.8);
             m_stand.aufSendung = m_senke->aufSendung();
         }
     }

@@ -77,6 +77,8 @@ enum class Videobild {
     Podest,          // die ersten drei nebeneinander
     Zeitplan,        // laufender und nächste Blöcke der Fläche, seitenweise
     AlsNaechstes,    // Bauchbinde: Zeit und nächster Block der Fläche
+    KissAndCry,      // absolute Wertung: Punkte eines Paars im gewählten Tanz, schrittweise
+    Tanzpunkte,      // absolute Wertung: Kategorien aller Paare im gewählten Tanz
 };
 
 QString videobildName(Videobild b);
@@ -98,7 +100,7 @@ struct Videowahl {
     int startnummer = 0;   // Paar
     int offizieller = 0;   // > 0: Funktionär-ID, < 0: -Wertungsrichter-ID
     int platz = 0;         // Siegerehrung: Index der Ergebniszeile
-    int seite = 0;         // Listen: Seite
+    int seite = 0;         // Listen: Seite; Kiss and Cry: so viele Felder sind aufgedeckt
     QString text1, text2;  // Infotext
     QTime pauseBis;        // Pause: „Weiter um …“, ungültig = ohne Zeit
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
@@ -119,7 +121,7 @@ struct Videozeile {
     bool operator==(const Videozeile &) const = default;
 };
 
-enum class Videoform { Leer, Bauchbinde, Liste, Nummern, Tafel, Uhr, Podest };
+enum class Videoform { Leer, Bauchbinde, Liste, Nummern, Tafel, Uhr, Podest, Punkte };
 
 struct Videoszene {
     Videoform form = Videoform::Leer;
@@ -130,7 +132,9 @@ struct Videoszene {
     QString untertitel;       // zweite Zeile
     QString hervorgehoben;    // Tafel: Zeile zwischen Titel und Untertitel („Weiter um 15:30 Uhr“)
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine
-    QList<Videozeile> zeilen; // Liste
+    // Liste; bei Punkte die Felder: links Kürzel (leer = Ergebnisfeld), mitte Name,
+    // rechts Wert (leer = noch verdeckt), rechtsUnten Zusatz, rang Platz.
+    QList<Videozeile> zeilen;
     QStringList spalten;      // Liste mit Zahlen: Spaltenköpfe, sonst leer
     bool summenspalte = false; // die letzte Spalte ist die Summe
     int rang = 0;             // Siegerehrung: Platz für die Medaillenfarbe
@@ -174,6 +178,7 @@ struct Videogestaltung {
     QString logoPfad;       // Logo auf weißer Platte in Köpfen, Tafeln und Bauchbinden; leer = keins
     bool bewegung = true;   // Ein- und Ausblenden animiert
     bool uhrZusatz = false; // kleine Uhr oben rechts zu jeder Einblendung
+    QString ecke1, ecke2;   // stehende Tafel oben links („Tango“, „Endrunde · Tanz 2 von 5“); leer = keine
 };
 
 // Zeichnet Hintergrund und Einblendung in `flaeche` (gedacht für 16:9).
@@ -326,6 +331,8 @@ public:
     // Bauchbinden nach `sekunden` ausblenden, 0 = stehen lassen. Die
     // Siegerehrung bleibt immer stehen. Speichert nichts.
     void setzeAutoAus(int sekunden);
+    // Kiss and Cry: nächstes Feld nach `sekunden` von selbst aufdecken, 0 = von Hand.
+    void setzeAufdecken(int sekunden);
     // Wurde genau das, was für `bild` gewählt ist, zuletzt gesendet?
     bool zuletztGesendet(Videobild bild) const;
     // Vorschau auf Sendung geben; false, wenn dort nichts Zeigbares liegt.
@@ -358,6 +365,13 @@ public:
     void setzeAusgabeAktiv(bool an);
     // Läuft irgendein Weg: Bildschirm, NDI, SDI oder Key/Fill?
     bool ausgabeAktiv() const;
+    // Signalweg "sdi", "ndi" oder "schirme" starten; false mit Grund, wenn es nicht geht.
+    bool starteWeg(const QString &weg, QString *grund);
+    bool eckeAn() const { return !m_gestaltung.ecke1.isEmpty(); }
+    // Farben und Logo wechseln auf Sendung erst mit dem nächsten Bild.
+    Videogestaltung sendegestaltung() const;
+    // Stehende Tafel mit Tanz und Runde; folgt jeder gesendeten Tanz-Einblendung.
+    void schalteEcke(bool an);
     // Fragt nach, wenn etwas auf Sendung ist. false = Bediener will weiterlaufen lassen.
     bool darfEnden();
     // Von der Fernsteuerung abgelehnter Befehl, damit es der Bediener auch hier sieht.
@@ -398,6 +412,8 @@ private:
     void zeigeHinweise();
     void meldeZeichenwegGefallen(const QString &grund);
     void starteAutoAus();
+    void setzeEcke(bool an);
+    void deckeAuf(); // Kiss and Cry auf Sendung: nächstes Feld
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
     void fuelleBildschirme();
@@ -431,6 +447,8 @@ private:
     Videoszene m_sendeszene;
     Videowahl m_letzteSendung;  // bleibt nach dem Ausblenden stehen
     int m_autoSekunden = 0;     // 0 = Bauchbinden bleiben stehen
+    int m_aufdeckSekunden = 0;  // Kiss and Cry, 0 = von Hand
+    QList<int> m_punkteFuer;    // Turnier, Runde, Tanz, Startnummer, zu denen der Schritt gehört
     int m_sendeturnierId = 0;   // Turnier::id; der Index kann sich verschieben
     QString m_sendehinweis;     // warum das Sendebild weggenommen wurde
     int m_sendestarterId = 0;   // Paar auf Sendung; die Startnummer kann neu vergeben werden
@@ -451,6 +469,7 @@ private:
     QString m_ziffern;          // getippte Startnummer
     bool m_testbild = false;
     Videogestaltung m_gestaltung;
+    Videogestaltung m_gesendet; // Farben und Logo des Bilds auf Sendung
     Zeichenweg m_zeichenweg = Zeichenweg::Prozessor;
     QString m_zeichenhinweis;   // warum die Grafikkarte nicht (mehr) genutzt wird
     bool m_fuellt = false;
@@ -471,11 +490,11 @@ private:
     VideoAusgabe *m_vorschau, *m_sendung;
     QPointer<VideoAusgabe> m_ausgabe;
     VideoFernsteuerung *m_fern = nullptr;
-    QCheckBox *m_fernAn, *m_fernNetz, *m_pauseAn, *m_autoAn;
+    QCheckBox *m_fernAn, *m_fernNetz, *m_pauseAn, *m_autoAn, *m_aufdeckAn, *m_eckeAn;
     QTimeEdit *m_pauseBis;
     QComboBox *m_pauseMit;
-    QSpinBox *m_autoSek;
-    QTimer *m_autoAus;
+    QSpinBox *m_autoSek, *m_aufdeckSek;
+    QTimer *m_autoAus, *m_aufdecken;
     QPushButton *m_fernAdressen;
     QLabel *m_fernStand;
     QTimer *m_uhrTakt;
