@@ -135,11 +135,6 @@ public:
 
         qCDebug(kRahmen, "Ressourcen bereit");
         m_leiste = new Leiste(fenster);
-        m_insel = xaml::Hosting::DesktopWindowXamlSource();
-        m_insel.Initialize(winrt::Microsoft::UI::GetWindowIdFromWindow(reinterpret_cast<HWND>(m_leiste->winId())));
-        m_insel.SystemBackdrop(xaml::Media::MicaBackdrop());
-
-        qCDebug(kRahmen, "Insel bereit");
         m_nav = ctl::NavigationView();
         m_nav.PaneDisplayMode(ctl::NavigationViewPaneDisplayMode::Left);
         m_nav.IsSettingsVisible(false);
@@ -161,7 +156,6 @@ public:
             }
         });
         qCDebug(kRahmen, "Navigation bereit");
-        m_insel.Content(m_nav);
         m_leiste->groesse = [this] { passeAn(); };
         QCoreApplication::instance()->installNativeEventFilter(&m_vorfilter);
         setzeThema();
@@ -172,7 +166,8 @@ public:
     {
         QCoreApplication::instance()->removeNativeEventFilter(&m_vorfilter);
         m_leiste->groesse = {};
-        m_insel.Close();
+        if (m_insel)
+            m_insel.Close();
     }
 
     QWidget *seitenleiste() override { return m_leiste; }
@@ -192,13 +187,38 @@ public:
 
     void richteFensterEin() override
     {
+        if (!m_insel)
+            legeInselAn();
         setzeThema();
         passeAn();
     }
 
 private:
+    // Erst wenn das Fenster steht: Die Insel hängt am endgültigen Fensterhandle.
+    void legeInselAn()
+    {
+        try {
+            const HWND h = reinterpret_cast<HWND>(m_leiste->winId());
+            xaml::Hosting::DesktopWindowXamlSource insel;
+            qCDebug(kRahmen, "Insel angelegt");
+            insel.Initialize(winrt::Microsoft::UI::GetWindowIdFromWindow(h));
+            qCDebug(kRahmen, "Insel verbunden");
+            insel.Content(m_nav);
+            qCDebug(kRahmen, "Inhalt gesetzt");
+            // Mica erst mit Inhalt: vorher greift XAML auf eine leere Wurzel zu.
+            insel.SystemBackdrop(xaml::Media::MicaBackdrop());
+            qCDebug(kRahmen, "Mica gesetzt");
+            m_insel = insel;
+        } catch (const winrt::hresult_error &e) {
+            qWarning("WinUI-Insel fehlgeschlagen (0x%08x): %s", static_cast<unsigned>(e.code().value),
+                     qPrintable(qs(e.message())));
+        }
+    }
+
     void passeAn()
     {
+        if (!m_insel)
+            return;
         const qreal f = m_leiste->devicePixelRatioF();
         const int w = qRound(m_leiste->width() * f), h = qRound(m_leiste->height() * f);
         m_insel.SiteBridge().MoveAndResize({0, 0, w, h});
