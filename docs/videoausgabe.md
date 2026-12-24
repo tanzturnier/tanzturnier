@@ -1,6 +1,6 @@
 # Videoausgabe (Einblendungen für Livestream und Saalbild)
 
-Stand 2026-12-20. Eingebaut im Turnierbüro, kein eigenes Programm.
+Stand 2026-12-24. Eingebaut im Turnierbüro, kein eigenes Programm.
 Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild), `videofenster.cpp` (Fenster), `videofernsteuerung.cpp` (Stream Deck), `flaggen.cpp`.
 
 ## Bedienung
@@ -17,8 +17,17 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
   - Darunter in Rot, warum sich eine Einblendung nicht senden lässt oder von der Sendung genommen wurde.
 - Hintergrund, Uhr und Animationen wirken sofort auf beide Bilder: Key-Farbe (Farbdialog, Vorgabe Magenta), Schwarz oder ein Bild (füllt die Fläche). Die Wahl wird gespeichert.
   „Uhr immer zeigen“ setzt eine kleine Uhr oben rechts zu Bauchbinden und Tafeln.
-- Ausgabe: „Fenster“ oder „Vollbild auf Bildschirm n“ (Vorgabe: zweiter Bildschirm, falls vorhanden), dann „Ausgabe starten“.
+- „Stream Deck darf Ergebnis senden“: je Turnier, erst zur Siegerehrung ankreuzen (siehe Schutz vor vorzeitiger Veröffentlichung).
+- Eine neue Einblendung beginnt auf Seite 1; bei anderer Runde beginnen auch Tanz und Gruppe von vorn.
+- Ausgabe: „Fenster“ (1920×1080, auf kleineren Bildschirmen kleiner; die tatsächliche Größe steht über dem Sendebild) oder „Vollbild auf Bildschirm n“ (Vorgabe: zweiter Bildschirm, falls vorhanden), dann „Ausgabe starten“.
   Esc im Ausgabefenster beendet die Ausgabe; Esc im Steuerfenster tut nichts (schließt nicht versehentlich beides).
+
+## Inhalt
+
+- **Tanz:** Turnier, Runde, „Tanz 1 von 5“, Zahl der Paare.
+- **Einteilung, Qualifizierte:** bis 8 Startnummern mit Namen, Flagge und Verein, darüber nur die Nummern. Bei Qualifizierten zusätzlich „6 von 9 weiter“.
+- **Herkunft als Text:** Bundesland (DTV) oder Ländercode (WDSF) beim Verein.
+- **Plätze:** Feld in Gold, Silber und Bronze, ab Platz 4 Blau. In der Siegerehrung steht der Turniername; der Sieger bekommt „Sieger“ und eine größere Bauchbinde, auch bei geteiltem ersten Platz.
 
 ## Animationen
 
@@ -29,30 +38,31 @@ Einblendungen kommen und gehen bewegt, im Sendebild und in der Ausgabe. Die Vors
 | Bauchbinde | goldenes Feld wischt auf, Balken klappt nach rechts, Text schiebt sich hoch | 0,55 s |
 | Paar zu Paar, Tanz zu Tanz | Balken bleibt, nur der Text wechselt | 0,28 s |
 | Sieger | wie Bauchbinde, danach läuft ein Lichtstreif einmal über den Balken | 1,4 s |
-| Ergebnis, Ausgeschiedene | Kopf, dann Zeile für Zeile; beim Blättern bleibt die Tafel stehen, wenn die neue Seite nicht kürzer ist | bis 1 s |
+| Ergebnis, Ausgeschiedene | Kopf, dann Zeile für Zeile; beim Blättern bleibt die Tafel stehen, überzählige Zeilen klappen weg | bis 1 s |
 | Nummern | Kachel für Kachel | 0,9 s |
 | Pause | klappt aus der Mitte auf | 0,4 s |
 | Ausblenden | klappt zusammen | 0,25 s |
 
 - Es bewegen sich nur deckende Flächen. Überblendungen und Schatten gäben Farbsäume in der Key-Farbe.
-- Kommt eine neue Einblendung, während eine Bewegung läuft, folgt sie danach. „Ausblenden“ mitten in der Bewegung wirkt sofort.
+- Kommt eine neue Einblendung, während sich ein Bild aufbaut, folgt sie danach. „Ausblenden“ wirkt dann sofort. Steht das Bild schon fast oder läuft nur noch der Lichtstreif, wird normal ausgeblendet oder gewechselt.
 
 ## Ausgabeweg
 
 - **Zweiter Bildschirm:** HDMI-Ausgang des Rechners als eigener Bildschirm, von dort per HDMI/SDI-Wandler in den Bildmischer oder an den Saalmonitor. Vollbild, randlos, ohne Mauszeiger.
 - **Fensteraufnahme:** Ausgabe als Fenster, in der Streaming-Software (z. B. OBS) als Fensteraufnahme. Die Key-Farbe dort oder im Bildmischer per Chroma-Key entfernen.
 - Alle Flächen sind deckend gezeichnet, damit der Key sauber trennt; Bauchbinden liegen im unteren Drittel, Listen und Nummern mit Kopfbalken, die Uhr oben rechts.
+- Kanten liegen in jeder Ausgabegröße auf ganzen Bildpunkten und mischen sich nicht mit der Key-Farbe. Die beste Schärfe gibt 1920×1080.
 - **Nicht** vorhanden: direkte Ausgabe auf DeckLink-/SDI-Karten, Alphakanal (Key/Fill) oder NDI. Dafür den Weg über zweiten Bildschirm oder Fensteraufnahme nehmen.
 
 - **Key-Farbe:** Vorgabe ist seit 2026-12-24 Magenta (255, 0, 255). Ein grüner Key stanzt auch das Grün aus Flaggen (Italien, Sachsen …). Eine früher gespeicherte grüne Farbe bleibt erhalten, das Steuerfenster weist dann darauf hin. OBS oder Bildmischer müssen auf dieselbe Farbe stehen.
 
 ## Flaggen
 
-Bei Paar, Offiziellen, Siegerehrung, Ergebnis und Ausgeschiedenen steht die Flagge vor dem Namen, ebenso bei Teams.
+Bei Paar, Offiziellen, Siegerehrung und allen Listen mit Namen steht die Flagge vor dem Namen, ebenso bei Teams.
 
-- **WDSF-Turnier** (Turnierform oder Zulassung beginnt mit „WDSF“): Flagge der Nation aus dem Feld „Nation“ bei Startern, Wertungsrichtern und Offiziellen (WDSF-Code, z. B. `GER`). Ist nur ein deutscher Landesverband erfasst, erscheint die deutsche.
-- **DTV-Turnier:** Flagge des Bundeslands aus dem Feld „LTV“ (Schlüssel wie `TBW` oder Name wie „Bayern“). Gäste mit ausländischer Nation zeigen ihre Landesflagge.
-- Fehlt die Angabe oder ist sie unbekannt, bleibt die Flagge weg.
+- **WDSF-Turnier** (Turnierform oder Zulassung beginnt mit „WDSF“): Flagge der Nation aus dem Feld „Nation“ bei Startern, Wertungsrichtern und Offiziellen (WDSF-Code wie `GER`, ISO-Code wie `DE` oder `CHE`, Ländername deutsch oder englisch). Ist nur ein deutscher Landesverband erfasst, erscheint die deutsche.
+- **DTV-Turnier:** Flagge des Bundeslands aus dem Feld „LTV“ (Schlüssel wie `TBW` oder Name wie „Bayern“). Gäste ohne Landesverband, aber mit ausländischer Nation zeigen ihre Landesflagge.
+- Fehlt die Angabe oder ist sie unbekannt, bleibt die Flagge weg. Unbekannte Angaben nennt das Steuerfenster.
 - Bilder und Herkunft: `src/app/assets/flaggen/README.md`.
 
 ## Fernsteuerung mit dem Stream Deck
@@ -65,8 +75,9 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 
 | Befehl | Wirkung |
 |---|---|
-| `umschalten/BILD` | sendet die Einblendung; läuft sie schon, wird sie ausgeblendet |
+| `umschalten/BILD` | sendet die Einblendung; läuft genau diese schon, wird sie ausgeblendet; ist in der Vorschau z. B. ein anderes Paar gewählt, wechselt sie dorthin |
 | `direkt/BILD` | sendet die Einblendung |
+| `naechstes/FELD` | ein Druck: sendet die gewählte Einblendung, läuft sie schon, die nächste (`paar`, `tanz`, `platz`, `gruppe`, `offizieller`) |
 | `vorschau/BILD` | legt sie nur in die Vorschau |
 | `senden`, `ausblenden` | wie die Knöpfe im Steuerfenster |
 | `weiter/FELD`, `zurueck/FELD` | blättert in der Vorschau |
@@ -76,7 +87,7 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 
 - BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `siegerehrung`, `pause`, `infotext`, `uhr`.
 - FELD: `runde`, `tanz`, `gruppe`, `paar`, `offizieller`, `platz`, `seite`.
-- Lässt sich etwas nicht senden, antwortet das Programm mit 409 und dem Grund.
+- Lässt sich etwas nicht senden, antwortet das Programm mit 409 und dem Grund, auch wenn die Ausgabe nicht gestartet ist.
 - Erreichbar nur vom eigenen Rechner und nur mit dem Schlüssel. Der Schlüssel bleibt gleich, die Tasten müssen also nur einmal belegt werden. Die Sperren im nächsten Abschnitt gelten auch hier.
 - Die Tasten zeigen den Zustand nicht an; dafür bräuchte es ein eigenes Stream-Deck-Plugin.
 
@@ -84,7 +95,8 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 
 - **Qualifizierte/Ausgeschiedene** nur, wenn die nächste Runde angelegt ist. Der vorgeschlagene oder gewählte Schnitt allein genügt nicht.
 - **Ergebnis/Siegerehrung** nur, wenn die letzte Runde eine Endrunde ist und vollständig und fehlerfrei ausgewertet ist. Vorher bleibt auch die Platzliste im Steuerfenster leer, damit sie nichts verrät.
-- Ändert eine Korrektur ein Ergebnis oder eine Qualifikation auf Sendung, wird die Einblendung weggenommen und kommt nicht von selbst zurück. Der Bediener prüft und sendet neu.
+- **Fernsteuerung:** Ergebnis und Siegerehrung sendet sie nur, wenn der Haken „Stream Deck darf Ergebnis senden“ gesetzt ist; sonst landen sie nur in der Vorschau. „Auf Sendung“ im Steuerfenster braucht den Haken nicht. Er gilt bis zum Schließen des Steuerfensters und erlischt, wenn die Auswertung zurückgenommen oder ein gesendetes Ergebnis korrigiert wird.
+- Ändert eine Korrektur ein Ergebnis, eine Qualifikation oder die Einteilung auf Sendung oder gehört eine Startnummer plötzlich zu einem anderen Paar, wird die Einblendung weggenommen und kommt nicht von selbst zurück. Der Bediener prüft und sendet neu.
 - Nichts geht von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.
 - In allen anderen Fällen bleibt die Einblendung leer; das Steuerfenster nennt den Grund.
 

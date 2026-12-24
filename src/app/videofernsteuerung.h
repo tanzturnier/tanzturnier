@@ -5,7 +5,8 @@
 // Sicherheit: erreichbar nur vom eigenen Rechner (127.0.0.1) und nur mit dem
 // Schlüssel in der Adresse; sonst könnte jede im Browser geöffnete Webseite
 // Einblendungen auslösen. Alle Sperren gegen vorzeitige Veröffentlichung gelten
-// unverändert, denn gesendet wird über VideoSteuerung::sende().
+// unverändert, denn gesendet wird über VideoSteuerung::sende(). Ergebnis und
+// Siegerehrung brauchen zusätzlich die Freigabe im Steuerfenster.
 #pragma once
 
 #include <QHttpServer>
@@ -46,6 +47,8 @@ public:
     // Beschriftung und Adresse je Taste, für die Liste im Steuerfenster.
     QList<std::pair<QString, QString>> adressen() const;
     static QString neuerSchluessel();
+    // Senden nur bei laufender Ausgabe (Vorgabe); aus nur für Prüfungen.
+    void fordereAusgabe(bool an) { m_ausgabeNoetig = an; }
 
 private:
     QJsonObject stand() const;
@@ -55,6 +58,7 @@ private:
     QHttpServer m_http;
     QTcpServer *m_tcp = nullptr;
     quint16 m_port = 0;
+    bool m_ausgabeNoetig = true;
 };
 
 } // namespace tz

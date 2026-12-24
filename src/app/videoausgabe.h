@@ -28,6 +28,7 @@
 #include <QList>
 #include <QPointer>
 #include <QRect>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
@@ -83,6 +84,8 @@ struct Videozeile {
     QString links;  // Platz oder Startnummer
     QString mitte;  // Name
     QString rechts; // Verein
+    QString rechtsUnten; // Bundesland oder Ländercode
+    int rang = 0;   // Platz für die Medaillenfarbe; 0 = `links` ist kein Platz
     QString flagge; // Kennung für flaggenbild(), "" = keine
     QStringList mitteKurz; // kürzere Fassungen des Namens, längste zuerst
     bool operator==(const Videozeile &) const = default;
@@ -98,7 +101,9 @@ struct Videoszene {
     QString untertitel;       // zweite Zeile
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine
     QList<Videozeile> zeilen; // Liste
-    bool sieger = false;      // Siegerehrung, Platz 1: Lichtstreif beim Auftritt
+    int rang = 0;             // Siegerehrung: Platz für die Medaillenfarbe
+    bool sieger = false;      // Siegerehrung, Platz 1: größere Bauchbinde, Lichtstreif beim Auftritt
+    QString herkunftHinweis;  // nicht erkannte Nation/LTV (nur für die Steuerung)
     QStringList nummern;      // Nummernraster
     int seiten = 1;           // Ergebnis: Anzahl Seiten
     QString hinweis;          // warum nichts gezeigt wird (nur für die Steuerung)
@@ -137,6 +142,8 @@ void zeichneVideoszene(QPainter &p, const QRect &flaeche, const Videoszene &s, c
 // deckende Flächen (Aufdecken, Schieben), damit der Key sauber trennt. Ab
 // videouebergangDauer() gleich zeichneVideoszene(nach).
 double videouebergangDauer(const Videoszene &von, const Videoszene &nach);
+// Bis hierhin baut sich das Bild auf; danach kommt nur noch Zierde (Lichtstreif).
+double videoaufbauDauer(const Videoszene &von, const Videoszene &nach);
 void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &von, const Videoszene &nach, double ms,
                            const Videogestaltung &g);
 
@@ -150,7 +157,8 @@ class VideoAusgabe : public QWidget {
 public:
     explicit VideoAusgabe(QWidget *eltern = nullptr);
     // Wechselt zu `s`, mit Bewegung, wenn setzeBewegt() und die Gestaltung es
-    // vorsehen. Läuft schon eine, folgt `s` danach; Wegnehmen schneidet sofort.
+    // vorsehen. Baut sich noch ein Bild auf, folgt `s` danach; Wegnehmen
+    // schneidet dann sofort.
     void zeige(const Videoszene &s, const Videogestaltung &g);
     void setzeBewegt(bool an) { m_bewegt = an; }
     bool laeuft() const { return m_takt.isActive(); }
@@ -201,6 +209,11 @@ public:
     void nimmWeg(const QString &grund = QString());
     Videowahl wahl() const { return m_wahl; }             // Vorschau
     const Videoszene &szene() const { return m_szene; }   // Vorschau
+    // Darf die Fernsteuerung Ergebnis und Siegerehrung des gewählten Turniers
+    // senden? Der Bediener hakt das zur Siegerehrung an; nach einer Korrektur
+    // des Ergebnisses erlischt es.
+    bool ergebnisFreigegeben() const;
+    void setzeErgebnisFreigabe(bool an);
     Videowahl sendewahl() const { return m_sendewahl; }
     const Videoszene &sendeszene() const { return m_sendeszene; }
     VideoAusgabe *ausgabe() const { return m_ausgabe; }
@@ -225,6 +238,8 @@ private:
     void uhrTakt();
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
+    int freigabeSchluessel() const;
+    void seiteZurueck();
     void schritt(QComboBox *box, int d);
     void ladeEinstellungen();
     void speichereEinstellungen() const;
@@ -238,7 +253,10 @@ private:
     Videoszene m_sendeszene;
     int m_sendeturnierId = 0;   // Turnier::id; der Index kann sich verschieben
     QString m_sendehinweis;     // warum das Sendebild weggenommen wurde
-    int m_platzTurnier = -1;    // Turnier, zu dem die Platzliste gehört
+    int m_sendestarterId = 0;   // Paar auf Sendung; die Startnummer kann neu vergeben werden
+    int m_listenTurnier = -1;   // Turnier und Runde, zu denen die Auswahllisten gehören
+    int m_listenRunde = -1;
+    QSet<int> m_freigegeben;    // Schlüssel siehe freigabeSchluessel()
     Videogestaltung m_gestaltung;
     bool m_fuellt = false;
 
@@ -251,7 +269,7 @@ private:
     VideoAusgabe *m_vorschau, *m_sendung;
     QPointer<VideoAusgabe> m_ausgabe;
     VideoFernsteuerung *m_fern = nullptr;
-    QCheckBox *m_fernAn;
+    QCheckBox *m_fernAn, *m_freigabe;
     QPushButton *m_fernAdressen;
     QLabel *m_fernStand;
     QTimer *m_uhrTakt;

@@ -56,6 +56,7 @@
 #include <QVariant>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <utility>
 
@@ -118,7 +119,8 @@ void VideoAusgabe::zeige(const Videoszene &s, const Videogestaltung &g)
         m_szene = s;
         return;
     }
-    if (m_takt.isActive()) {
+    // Steht das Bild schon (fast), gilt die laufende Bewegung als beendet.
+    if (m_takt.isActive() && static_cast<double>(m_zeit.elapsed()) < 0.8 * videoaufbauDauer(m_von, m_szene)) {
         if (s.form != Videoform::Leer) {
             m_danach = s;
             return;
@@ -129,6 +131,8 @@ void VideoAusgabe::zeige(const Videoszene &s, const Videogestaltung &g)
         m_szene = s;
         return;
     }
+    m_takt.stop();
+    m_danach.reset();
     beginne(s);
 }
 
@@ -150,7 +154,8 @@ void VideoAusgabe::timerEvent(QTimerEvent *e)
     }
     // Nach der Uhr, nicht nach Bildern: ein langsamer Rechner lässt Bilder aus,
     // die Bewegung dauert trotzdem gleich lang.
-    if (static_cast<double>(m_zeit.elapsed()) >= videouebergangDauer(m_von, m_szene)) {
+    const double ende = m_danach ? videoaufbauDauer(m_von, m_szene) : videouebergangDauer(m_von, m_szene);
+    if (static_cast<double>(m_zeit.elapsed()) >= ende) {
         m_takt.stop();
         if (m_danach) {
             const Videoszene naechste = *m_danach;
@@ -267,6 +272,10 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     reihe(tr("&Paar:"), m_paar, mitSchritten(m_paar));
     reihe(tr("&Offizieller:"), m_offizieller, mitSchritten(m_offizieller));
     reihe(tr("P&latz:"), m_platz, mitSchritten(m_platz));
+    m_freigabe = new QCheckBox(tr("Stream Deck darf Ergebnis senden"));
+    m_freigabe->setToolTip(tr("Erst zur Siegerehrung ankreuzen. Vorher legt die Fernsteuerung Ergebnis und Siegerehrung "
+                              "dieses Turniers nur in die Vorschau. Nach einer Korrektur erlischt der Haken."));
+    form->addRow(QString(), m_freigabe);
     form->addRow(tr("Se&ite:"), m_seite);
     form->addRow(tr("Infotext &1:"), m_text1);
     form->addRow(tr("Infotext &2:"), m_text2);
@@ -365,7 +374,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *ausgabeKasten = new QGroupBox(tr("Ausgabe"));
     auto *ausZeile = new QHBoxLayout(ausgabeKasten);
     m_bildschirm = new QComboBox;
-    m_bildschirm->addItem(tr("Fenster"), -1);
+    m_bildschirm->addItem(tr("Fenster 1920×1080 (kleiner, wenn der Bildschirm nicht reicht)"), -1);
     const QList<QScreen *> schirme = QGuiApplication::screens();
     for (qsizetype i = 0; i < schirme.size(); ++i) {
         const QRect g = schirme.at(i)->geometry();
@@ -476,6 +485,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         QSettings().setValue(QStringLiteral("video/fernsteuerung"), an);
         setzeFernsteuerung(an);
     });
+    connect(m_freigabe, &QCheckBox::clicked, this, [this](bool an) { setzeErgebnisFreigabe(an); });
     connect(m_fernAdressen, &QPushButton::clicked, this, [this] { zeigeFernadressen(); });
     connect(m_start, &QPushButton::clicked, this, [this] { setzeAusgabeAktiv(!ausgabeAktiv()); });
     // Eingabetaste in einem Feld darf keine Einblendung auslösen: kein Standardknopf.
@@ -607,8 +617,16 @@ void VideoSteuerung::fuelleAbhaengige()
     const Turnier *t = turnier();
     const Runde *r = runde();
 
+    // Andere Runde oder anderes Turnier: Tanz, Gruppe, Platz und Seite von vorn.
+    const bool neuesTurnier = m_listenTurnier != m_wahl.turnier;
+    const bool neueRunde = neuesTurnier || m_listenRunde != m_wahl.runde;
+    m_listenTurnier = m_wahl.turnier;
+    m_listenRunde = m_wahl.runde;
+    if (neueRunde)
+        seiteZurueck();
+
     // Tänze der Runde (sonst des Turniers).
-    const QVariant altTanz = m_tanz->currentData();
+    const QVariant altTanz = neueRunde ? QVariant() : m_tanz->currentData();
     m_tanz->clear();
     if (t) {
         const std::vector<std::string> &taenze = r ? effektiveTaenze(*t, *r) : t->taenze;
@@ -623,6 +641,8 @@ void VideoSteuerung::fuelleAbhaengige()
         for (const auto &g : r->auslosung.gruppen)
             gruppen = std::max(gruppen, static_cast<int>(g.size()));
     m_gruppe->setRange(1, gruppen);
+    if (neueRunde)
+        m_gruppe->setValue(1);
 
     // Paare: Starterfeld der Runde, ohne Runde die startenden Meldungen.
     const QVariant altPaar = m_paar->currentData();
@@ -676,8 +696,7 @@ void VideoSteuerung::fuelleAbhaengige()
     // Plätze nur, wenn das Ergebnis feststeht – sonst verriete schon die Liste es.
     // Reihenfolge der Siegerehrung: schlechtester Platz zuerst, der Sieger zuletzt.
     // Vorgabe ist der letzte Platz der Endrunde, ▶ geht zum nächstbesseren.
-    const QVariant altPlatz = m_platzTurnier == m_wahl.turnier ? m_platz->currentData() : QVariant();
-    m_platzTurnier = m_wahl.turnier;
+    const QVariant altPlatz = neuesTurnier ? QVariant() : m_platz->currentData();
     int platzVorgabe = 0;
     m_platz->clear();
     if (t && videoErgebnisSteht(*t)) {
@@ -719,8 +738,7 @@ void VideoSteuerung::uebernehmeAuswahl()
 
 void VideoSteuerung::schalte(Videobild bild)
 {
-    m_wahl.bild = (bild == m_wahl.bild) ? Videobild::Nichts : bild;
-    zeichneNeu();
+    waehle(bild == m_wahl.bild ? Videobild::Nichts : bild);
 }
 
 void VideoSteuerung::zeichneNeu()
@@ -739,6 +757,15 @@ void VideoSteuerung::zeichneNeu()
     m_szene = baueVideoszene(m_v, m_wahl);
     m_vorschau->zeige(m_szene, m_gestaltung);
     m_senden->setEnabled(m_szene.form != Videoform::Leer);
+    {
+        const Turnier *t = turnier();
+        const bool steht = t && videoErgebnisSteht(*t);
+        if (!steht)
+            m_freigegeben.remove(freigabeSchluessel());
+        const QSignalBlocker sperre(m_freigabe);
+        m_freigabe->setEnabled(steht);
+        m_freigabe->setChecked(steht && ergebnisFreigegeben());
+    }
     zeigeSendung();
     for (QAbstractButton *k : m_bilder->buttons()) {
         const QSignalBlocker sperre(k);
@@ -749,6 +776,8 @@ void VideoSteuerung::zeichneNeu()
         hinweise << tr("Von der Sendung genommen: %1").arg(m_sendehinweis);
     if (m_szene.form == Videoform::Leer && !m_szene.hinweis.isEmpty())
         hinweise << tr("Lässt sich nicht senden: %1").arg(m_szene.hinweis);
+    if (!m_szene.herkunftHinweis.isEmpty())
+        hinweise << tr("„%1“ ist als Nation oder LTV nicht bekannt, deshalb fehlt eine Flagge.").arg(m_szene.herkunftHinweis);
     // Grüner Key und Flaggen vertragen sich nicht (ältere gespeicherte Einstellung).
     const bool mitFlagge = !m_szene.flagge.isEmpty()
         || std::any_of(m_szene.zeilen.begin(), m_szene.zeilen.end(), [](const Videozeile &z) { return !z.flagge.isEmpty(); });
@@ -771,7 +800,37 @@ void VideoSteuerung::zeichneNeu()
 
 void VideoSteuerung::waehle(Videobild bild)
 {
+    if (bild != m_wahl.bild)
+        seiteZurueck(); // eine neue Liste beginnt vorn
     m_wahl.bild = bild;
+    zeichneNeu();
+}
+
+void VideoSteuerung::seiteZurueck()
+{
+    const QSignalBlocker sperre(m_seite);
+    m_seite->setValue(1);
+    m_wahl.seite = 0;
+}
+
+int VideoSteuerung::freigabeSchluessel() const
+{
+    const Turnier *t = turnier();
+    return t && t->id != 0 ? t->id : -1 - m_wahl.turnier; // ohne Kennung der Index
+}
+
+bool VideoSteuerung::ergebnisFreigegeben() const
+{
+    return m_freigegeben.contains(freigabeSchluessel());
+}
+
+void VideoSteuerung::setzeErgebnisFreigabe(bool an)
+{
+    const Turnier *t = turnier();
+    if (an && t && videoErgebnisSteht(*t))
+        m_freigegeben.insert(freigabeSchluessel());
+    else
+        m_freigegeben.remove(freigabeSchluessel());
     zeichneNeu();
 }
 
@@ -885,6 +944,8 @@ bool VideoSteuerung::sende()
     m_sendeszene = m_szene;
     const Turnier *t = turnier();
     m_sendeturnierId = t ? t->id : 0;
+    const Starter *st = t && m_wahl.bild == Videobild::Paar ? starterMitNummer(m_v, *t, m_wahl.startnummer) : nullptr;
+    m_sendestarterId = st ? st->id : 0;
     m_sendehinweis.clear();
     zeichneNeu();
     return true;
@@ -909,6 +970,10 @@ void VideoSteuerung::zeigeSendung()
     QString titel = belegt ? tr("Auf Sendung: %1").arg(videobildName(m_sendewahl.bild)) : tr("Auf Sendung: nichts");
     if (!m_ausgabe)
         titel += tr(" (Ausgabe nicht gestartet)");
+    else
+        titel += QStringLiteral(" (%1×%2)")
+                     .arg(std::lround(m_ausgabe->width() * m_ausgabe->devicePixelRatio()))
+                     .arg(std::lround(m_ausgabe->height() * m_ausgabe->devicePixelRatio()));
     m_sendetitel->setText(titel);
 }
 
@@ -938,11 +1003,22 @@ void VideoSteuerung::pruefeSendung()
         nimmWeg(neu.hinweis);
         return;
     }
-    // Entscheidungen nicht vor den Augen der Zuschauer umschreiben: nach einer
+    if (m_sendewahl.bild == Videobild::Paar) {
+        const Starter *st = starterMitNummer(m_v, m_v.turniere[static_cast<std::size_t>(m_sendewahl.turnier)],
+                                             m_sendewahl.startnummer);
+        if (!st || st->id != m_sendestarterId) {
+            nimmWeg(tr("Die Startnummer gehört jetzt zu jemand anderem. Bitte prüfen und neu senden."));
+            return;
+        }
+    }
+    // Entscheidungen und Auslosung nicht vor den Augen der Zuschauer umschreiben: nach einer
     // Korrektur wegnehmen, der Bediener prüft und sendet neu.
     const bool entscheidung = m_sendewahl.bild == Videobild::Ergebnis || m_sendewahl.bild == Videobild::Siegerehrung
-        || m_sendewahl.bild == Videobild::Qualifizierte || m_sendewahl.bild == Videobild::Ausgeschiedene;
+        || m_sendewahl.bild == Videobild::Qualifizierte || m_sendewahl.bild == Videobild::Ausgeschiedene
+        || m_sendewahl.bild == Videobild::Einteilung;
     if (entscheidung && !(neu == m_sendeszene)) {
+        if (m_sendewahl.bild == Videobild::Ergebnis || m_sendewahl.bild == Videobild::Siegerehrung)
+            m_freigegeben.remove(m_sendeturnierId != 0 ? m_sendeturnierId : -1 - m_sendewahl.turnier);
         nimmWeg(tr("Die Daten dazu haben sich geändert. Bitte prüfen und neu senden."));
         return;
     }
@@ -991,10 +1067,16 @@ void VideoSteuerung::setzeAusgabeAktiv(bool an)
             m_ausgabe->setGeometry(schirm->geometry());
             m_ausgabe->showFullScreen();
         } else {
-            m_ausgabe->resize(960, 540);
+            // 1920×1080 echte Bildpunkte, auf hochauflösenden Schirmen also weniger Fensterpunkte.
+            const QSize platz = screen()->availableSize() - QSize(0, 40); // Titelleiste
+            const QSize voll = QSize(1920, 1080) / screen()->devicePixelRatio();
+            m_ausgabe->resize(voll.width() <= platz.width() && voll.height() <= platz.height()
+                                  ? voll
+                                  : QSize(16, 9).scaled(platz, Qt::KeepAspectRatio));
             m_ausgabe->show();
         }
         m_start->setText(tr("Ausgabe b&eenden"));
+        zeigeSendung(); // jetzt steht die Größe fest
         m_bildschirm->setEnabled(false);
         // Bedienung bleibt im Steuerfenster.
         raise();

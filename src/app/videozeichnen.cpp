@@ -198,24 +198,42 @@ void begrenzt(QPainter &p, const QRectF &r, F &&zeichne)
     p.restore();
 }
 
+// Feld für Platz oder Nummer: Gold, Silber, Bronze, danach Blau; ohne Rang der Akzent.
+struct Feldfarbe {
+    QColor flaeche;
+    QColor schrift;
+};
+Feldfarbe feldfarbe(int rang, const Videogestaltung &g)
+{
+    switch (rang) {
+    case 0:
+    case 1: return {g.akzent, g.balkenVon};
+    case 2: return {QColor(200, 206, 214), g.balkenVon};
+    case 3: return {QColor(205, 137, 80), g.balkenVon};
+    default: return {g.balkenBis, g.text};
+    }
+}
+
 // Maße einer Bauchbinde.
 struct Bindenmass {
     double y = 0, h = 0;
     double kennungB = 0; // Breite des goldenen Felds, 0 = keins
     double rechts = 0;   // rechte Kante
     double flaggeB = 0;
+    double k = 1; // Vergrößerung von Schrift und Zeilen (Sieger)
 };
 
 Bindenmass bindenmass(double b, const Videoszene &s)
 {
     Bindenmass m;
-    m.h = s.untertitel.isEmpty() ? 120.0 : 156.0;
+    m.k = s.sieger ? 1.28 : 1.0;
+    m.h = std::round((s.untertitel.isEmpty() ? 120.0 : 156.0) * m.k);
     m.y = kHoehe - kRandUnten - 60.0 - m.h;
     m.flaggeB = s.flagge.isEmpty() ? 0.0 : 160.0; // 132 Flagge + 28 Abstand
     // Vorgabe 1480; lange Namen verbreitern bis zum Sicherheitsrand, erst dann verkleinern/kürzen.
     const double bedarf = (s.kennung.isEmpty() ? 0.0 : 260.0) + m.flaggeB + 72.0
-        + std::max(QFontMetricsF(schrift(62, true)).horizontalAdvance(s.titel),
-                   QFontMetricsF(schrift(38, false)).horizontalAdvance(s.untertitel));
+        + std::max(QFontMetricsF(schrift(62 * m.k, true)).horizontalAdvance(s.titel),
+                   QFontMetricsF(schrift(38 * m.k, false)).horizontalAdvance(s.untertitel));
     // Ganze Rasterpunkte: gebrochene Kanten mischten sich mit der Key-Farbe.
     m.rechts = std::round(kRand + std::min(b - 2 * kRand, std::max(1480.0, bedarf)));
     if (!s.kennung.isEmpty()) {
@@ -228,7 +246,7 @@ Bindenmass bindenmass(double b, const Videoszene &s)
 void bindenkennung(QPainter &p, const Videoszene &s, const Bindenmass &m, const Videogestaltung &g)
 {
     text(p, QRectF(kRand, m.y, m.kennungB, m.h), s.kennung,
-         passend(schrift(s.untertitel.isEmpty() ? 72 : 84, true), s.kennung, m.kennungB - 32.0, 40), g.balkenVon,
+         passend(schrift(s.untertitel.isEmpty() ? 72 : 84, true), s.kennung, m.kennungB - 32.0, 40), feldfarbe(s.rang, g).schrift,
          Qt::AlignCenter);
 }
 
@@ -240,11 +258,12 @@ void bindentext(QPainter &p, const Videoszene &s, const Bindenmass &m, const Vid
     flagge(p, QRectF(links, m.y + 16.0, 132.0, m.h - 8.0 - 32.0), s.flagge);
     const QRectF raum(links + m.flaggeB, m.y, m.rechts - links - innen - m.flaggeB, m.h - 8.0);
     if (s.untertitel.isEmpty()) {
-        name(p, raum, s.titel, s.titelKurz, schrift(62, true), 44, g.text);
+        name(p, raum, s.titel, s.titelKurz, schrift(62 * m.k, true), 44, g.text);
         return;
     }
-    name(p, QRectF(raum.left(), m.y + 14.0, raum.width(), 76.0), s.titel, s.titelKurz, schrift(62, true), 44, g.text);
-    text(p, QRectF(raum.left(), m.y + 88.0, raum.width(), 52.0), s.untertitel, schrift(38, false),
+    name(p, QRectF(raum.left(), m.y + 14.0 * m.k, raum.width(), 76.0 * m.k), s.titel, s.titelKurz, schrift(62 * m.k, true), 44, g.text);
+    text(p, QRectF(raum.left(), m.y + 88.0 * m.k, raum.width(), 52.0 * m.k), s.untertitel,
+         passend(schrift(38 * m.k, false), s.untertitel, raum.width(), 30),
          mische(g.text, g.balkenBis, 0.18));
 }
 
@@ -304,8 +323,8 @@ void bauchbinde(QPainter &p, double b, const Videoszene &s, const Videogestaltun
     };
 
     begrenzt(p, QRectF(feld.left(), feld.top(), feld.width() * feldAuf, feld.height()), [&] {
-        p.fillRect(feld, g.akzent);
-        wechsle(feld, von && von->kennung == s.kennung, [&] { bindenkennung(p, *von, alt, g); },
+        p.fillRect(feld, feldfarbe(s.rang, g).flaeche);
+        wechsle(feld, von && von->kennung == s.kennung && von->rang == s.rang && alt.h == neu.h, [&] { bindenkennung(p, *von, alt, g); },
                 [&] { bindenkennung(p, s, neu, g); });
     });
     begrenzt(p, QRectF(bar.left(), bar.top(), bar.width() * balkenAuf, bar.height()), [&] {
@@ -317,7 +336,7 @@ void bauchbinde(QPainter &p, double b, const Videoszene &s, const Videogestaltun
                 return;
             p.translate(0, (1.0 - textAuf) * maske.height());
             const bool gleich = von && von->titel == s.titel && von->untertitel == s.untertitel && von->flagge == s.flagge
-                && alt.kennungB == neu.kennungB;
+                && alt.kennungB == neu.kennungB && alt.h == neu.h;
             wechsle(maske, gleich, [&] { bindentext(p, *von, alt, g); }, [&] { bindentext(p, s, neu, g); });
         });
         if (s.sieger)
@@ -377,14 +396,21 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
         begrenzt(p, von ? QRectF(x, y, breite, zeilenhoehe * auf) : QRectF(x, y, breite * auf, zeilenhoehe), [&] {
         p.fillRect(r, i % 2 == 0 ? zeileA : zeileB);
         const QRectF feld(x, y, linksB, zeilenhoehe);
-        p.fillRect(feld, g.akzent);
-        text(p, feld, z.links, passend(schrift(46, true), z.links, linksB - 20.0, 30), g.balkenVon, Qt::AlignCenter);
+        const Feldfarbe farbe = feldfarbe(z.rang, g);
+        p.fillRect(feld, farbe.flaeche);
+        text(p, feld, z.links, passend(schrift(46, true), z.links, linksB - 20.0, 30), farbe.schrift, Qt::AlignCenter);
         const double mitteB = breite - linksB - rechtsB - 64.0 - flaggeB;
         flagge(p, QRectF(x + linksB + 24.0, y + 13.0, 88.0, zeilenhoehe - 26.0), z.flagge);
         name(p, QRectF(x + linksB + 32.0 + flaggeB, y, mitteB, zeilenhoehe), z.mitte, z.mitteKurz, schrift(44, true), 32, g.text);
-        text(p, QRectF(x + breite - rechtsB - 16.0, y, rechtsB - 16.0, zeilenhoehe), z.rechts,
-             passend(schrift(36, false), z.rechts, rechtsB - 16.0, 28),
-             mische(g.text, g.balkenBis, 0.18), Qt::AlignRight | Qt::AlignVCenter);
+        const QRectF rechts(x + breite - rechtsB - 16.0, y, rechtsB - 16.0, zeilenhoehe);
+        const bool zweizeilig = !z.rechtsUnten.isEmpty();
+        const QColor blass = mische(g.text, g.balkenBis, 0.18);
+        text(p, zweizeilig ? rechts.adjusted(0, 5.0, 0, -37.0) : rechts, z.rechts,
+             passend(schrift(zweizeilig ? 32 : 36, false), z.rechts, rechts.width(), 28), blass,
+             Qt::AlignRight | Qt::AlignVCenter);
+        if (zweizeilig)
+            text(p, rechts.adjusted(0, 43.0, 0, -5.0), z.rechtsUnten, schrift(28, false), blass,
+                 Qt::AlignRight | Qt::AlignVCenter);
         });
         y += zeilenhoehe + abstand;
     }
@@ -505,6 +531,17 @@ void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
     begrenzt(p, r, [&] { form(p, b, s, g, kSteht); });
 }
 
+// Beim Blättern die alte Seite; Zeilen, die es auf der neuen nicht mehr gibt,
+// klappen von unten nach oben weg.
+void listenrest(QPainter &p, double b, const Videoszene &von, const Videoszene &nach, const Videogestaltung &g, double t)
+{
+    const double oben = kRandOben + 136.0 + 24.0;
+    const double grenze = oben + static_cast<double>(std::min(von.zeilen.size(), nach.zeilen.size())) * 90.0;
+    const double unten = oben + static_cast<double>(von.zeilen.size()) * 90.0;
+    begrenzt(p, QRectF(0, 0, b, grenze + (unten - grenze) * (1.0 - weichEin(t / kZeileAuf))),
+             [&] { form(p, b, von, g, kSteht); });
+}
+
 // Kann `nach` in der stehenden Einblendung `von` wechseln (ohne Ab- und Auftritt)?
 bool wechseltInhalt(const Videoszene &von, const Videoszene &nach)
 {
@@ -512,9 +549,7 @@ bool wechseltInhalt(const Videoszene &von, const Videoszene &nach)
         return false;
     if (von.form == Videoform::Bauchbinde)
         return true;
-    // Nur Blättern in derselben Liste. Weniger Zeilen als vorher: neu aufbauen,
-    // sonst blieben alte Zeilen bis zum Schluss stehen.
-    return von.form == Videoform::Liste && von.titel == nach.titel && nach.zeilen.size() >= von.zeilen.size();
+    return von.form == Videoform::Liste && von.titel == nach.titel; // Blättern
 }
 
 double auftrittsdauer(const Videoszene &s)
@@ -545,13 +580,23 @@ double videouebergangDauer(const Videoszene &von, const Videoszene &nach)
     return (von.form == Videoform::Leer ? 0.0 : kHinaus) + auftrittsdauer(nach);
 }
 
+double videoaufbauDauer(const Videoszene &von, const Videoszene &nach)
+{
+    const double ganz = videouebergangDauer(von, nach);
+    if (!nach.sieger || ganz <= 0)
+        return ganz;
+    return ganz - (kGlanzAb + kGlanzDauer) + (wechseltInhalt(von, nach) ? kWechsel : 550.0);
+}
+
 void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &von, const Videoszene &nach, double ms,
                            const Videogestaltung &g)
 {
     if (flaeche.isEmpty())
         return;
     p.save();
-    p.setRenderHint(QPainter::Antialiasing, true);
+    // Flächen ohne Kantenglättung: in jeder Ausgabegröße liegt die Kante auf einem
+    // Bildpunkt, sonst mischte sie sich mit der Key-Farbe. Die Schrift wird geglättet.
+    p.setRenderHint(QPainter::Antialiasing, false);
     p.setRenderHint(QPainter::TextAntialiasing, true);
     p.setRenderHint(QPainter::SmoothPixmapTransform, true);
     hintergrund(p, flaeche, g);
@@ -566,7 +611,7 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
         form(p, b, nach, g, kSteht);
     } else if (wechseltInhalt(von, nach)) {
         if (nach.form == Videoform::Liste)
-            form(p, b, von, g, kSteht); // alte Seite darunter
+            listenrest(p, b, von, nach, g, ms); // alte Seite darunter
         form(p, b, nach, g, ms, &von);
     } else if (von.form != Videoform::Leer && ms < kHinaus) {
         sichtbar = von.form;
@@ -700,7 +745,16 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe({"Club", "Sachsen-Anhalt", ""}, ft, QStringLiteral("ltv/LTVSA"), QStringLiteral("DTV mit ausgeschriebenem Bundesland"));
         probe({"Club", "", "AUT"}, ft, QStringLiteral("land/AUT"), QStringLiteral("DTV zeigt bei Gästen die Nation"));
         probe({"Club", "", "GER"}, ft, QString(), QStringLiteral("DTV ohne Landesverband bleibt ohne Flagge"));
-        probe({"Club", "TBW", "XXX"}, ft, QString(), QStringLiteral("unbekannte Nation wird nicht geraten"));
+        probe({"Club", "TBW", "Deutschland"}, ft, QStringLiteral("ltv/TBW"), QStringLiteral("DTV mit ausgeschriebener Nation"));
+        probe({"Club", "TBW", "ITA"}, ft, QStringLiteral("ltv/TBW"), QStringLiteral("DTV: Landesverband geht vor Nation"));
+        probe({"Club", "", "Österreich"}, wdsf, QStringLiteral("land/AUT"), QStringLiteral("WDSF mit Ländernamen"));
+        probe({"Club", "", "che"}, wdsf, QStringLiteral("land/SUI"), QStringLiteral("WDSF mit ISO-Code"));
+        probe({"Club", "", "XXX"}, wdsf, QString(), QStringLiteral("unbekannte Nation wird nicht geraten"));
+        if (unbekannteHerkunft({"Club", "", "XXX"}, wdsf) != QLatin1String("XXX")
+            || !unbekannteHerkunft({"Club", "", ""}, wdsf).isEmpty()) {
+            ++fehler;
+            melde(QStringLiteral("FEHLER: Flaggenprobe Hinweis auf unbekannte Nation"));
+        }
         const std::vector<std::string> ltv = {"TBW",   "LTVB", "LTVBerlin", "LTVBr", "LTVBremen", "HATV", "HTV", "TMV",
                                               "NTV",   "TNW",  "TRP",       "SLT",   "LTVS",      "LTVSA", "TSH", "TTSV"};
         for (const std::string &l : ltv)
@@ -800,7 +854,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             auto steht = [&](const Videoszene &s) {
                 return male(g, [&](QPainter &p, const QRect &r) { zeichneVideoszene(p, r, s, gestaltung); });
             };
-            const bool gut = dauer > 0 && dauer <= 1700 && bei(0) == steht(w.von) && bei(dauer) == steht(w.nach)
+            const bool gut = dauer > 0 && dauer <= 1700 && videoaufbauDauer(w.von, w.nach) <= 1300 && bei(0) == steht(w.von) && bei(dauer) == steht(w.nach)
                 && !(bei(dauer / 2) == steht(w.von));
             if (!gut)
                 ++fehler;
@@ -818,6 +872,29 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
                 ++fehler;
                 melde(QStringLiteral("FEHLER: %1 nicht geschrieben").arg(datei));
             }
+        }
+        // Key-Kanten: in keiner Größe darf ein Bildpunkt halb Key, halb Grafik sein.
+        // Kein Ton der Grafik ist magentastichig, eine Mischung mit dem Key schon.
+        for (const QSize &g : {QSize(960, 540), QSize(1280, 720), QSize(1366, 768), QSize(1920, 1080), QSize(2560, 1440)}) {
+            int gemischt = 0;
+            for (const Videoszene *s : {&paar, &sieger, &ergebnis, &quali, &pause})
+                for (const double anteil : {0.4, 1.0}) {
+                    const QImage b = male(g, [&](QPainter &p, const QRect &r) {
+                        zeichneVideouebergang(p, r, leer, *s, videouebergangDauer(leer, *s) * anteil, gestaltung);
+                    });
+                    for (int y = 0; y < b.height(); ++y) {
+                        const QRgb *zeile = reinterpret_cast<const QRgb *>(b.constScanLine(y));
+                        for (int x = 0; x < b.width(); ++x)
+                            gemischt += zeile[x] != gestaltung.keyfarbe.rgb()
+                                && std::min(qRed(zeile[x]), qBlue(zeile[x])) - qGreen(zeile[x]) > 25;
+                    }
+                }
+            if (gemischt > 0)
+                ++fehler;
+            melde((gemischt == 0 ? QStringLiteral("Kantenprobe in Ordnung: %1×%2")
+                                 : QStringLiteral("FEHLER: Kantenprobe %1×%2, %3 Mischpunkte").arg(QStringLiteral("%1"), QStringLiteral("%2")).arg(gemischt))
+                      .arg(g.width())
+                      .arg(g.height()));
         }
         // Rechenzeit je Bild in voller Größe, nur zur Auskunft.
         QImage voll(1920, 1080, QImage::Format_RGB32);
@@ -929,11 +1006,51 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe(st.sendeszene().form == Videoform::Leer, QStringLiteral("und kommt nicht von selbst zurück"));
     }
 
+    // Änderungen während der Sendung: Einteilung und Paar nie stillschweigend austauschen.
+    {
+        auto probe = [&](bool gut, const QString &name) {
+            if (!gut)
+                ++fehler;
+            melde((gut ? QStringLiteral("Sendeprobe in Ordnung: %1") : QStringLiteral("FEHLER: Sendeprobe %1")).arg(name));
+        };
+        Veranstaltung w = v;
+        Turnier &wt = w.turniere[0];
+        VideoSteuerung st(w);
+        st.setzeTurnier(0);
+        while (st.wahl().runde > 0)
+            st.blaettere(QStringLiteral("runde"), -1);
+        st.waehle(Videobild::Einteilung);
+        const bool gesendet = st.sende();
+        auto &gruppe = wt.runden.front().auslosung.gruppen.at(0).at(0);
+        std::swap(gruppe.front(), wt.runden.front().auslosung.gruppen.at(0).at(1).front());
+        st.aktualisiere();
+        probe(gesendet && st.sendeszene().form == Videoform::Leer, QStringLiteral("neue Auslosung nimmt die Einteilung weg"));
+        st.waehle(Videobild::Paar);
+        st.sende();
+        Meldung *a = nullptr;
+        for (Meldung &m : wt.meldungen)
+            if (m.startnummer == st.sendewahl().startnummer)
+                a = &m;
+        for (Starter &x : w.starter)
+            if (a && x.id == a->starterId)
+                x.partner.vorname += "x";
+        st.aktualisiere();
+        probe(a && st.sendeszene().form == Videoform::Bauchbinde && st.sendeszene() == st.szene(),
+              QStringLiteral("Schreibkorrektur am Paar wird nachgeführt"));
+        for (Meldung &m : wt.meldungen)
+            if (a && &m != a) {
+                std::swap(m.starterId, a->starterId);
+                break;
+            }
+        st.aktualisiere();
+        probe(st.sendeszene().form == Videoform::Leer, QStringLiteral("anderes Paar unter derselben Nummer wird weggenommen"));
+    }
     // Fernsteuerung (Stream Deck): Befehle über echtes HTTP am eigenen Rechner.
     {
         VideoSteuerung st(v);
         st.setzeTurnier(0);
         VideoFernsteuerung fern(st, QStringLiteral("probe"));
+        fern.fordereAusgabe(false); // die Probe soll kein Fenster öffnen
         QNetworkAccessManager netz;
         netz.setProxy(QNetworkProxy::NoProxy);
         const bool bereit = fern.starte(0);
@@ -964,11 +1081,33 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe(rufe(QStringLiteral("probe/weiter/paar")) == 200 && st.wahl().startnummer != nummer
                   && st.sendewahl().startnummer == nummer,
               QStringLiteral("Blättern ändert nur die Vorschau"));
-        probe(rufe(QStringLiteral("probe/umschalten/paar")) == 200 && st.sendewahl().bild == Videobild::Nichts,
+        // Erster Druck wechselt zum vorbereiteten Paar, der zweite blendet es aus.
+        probe(rufe(QStringLiteral("probe/umschalten/paar")) == 200 && st.sendewahl().startnummer != nummer
+                  && rufe(QStringLiteral("probe/umschalten/paar")) == 200 && st.sendewahl().bild == Videobild::Nichts,
               QStringLiteral("Umschalten blendet die laufende Einblendung aus"));
         probe(rufe(QStringLiteral("probe/infotext?zeile1=Gr%C3%BC%C3%9Fe%20%26%20Dank")) == 200
                   && st.szene().titel == QStringLiteral("Grüße & Dank"),
               QStringLiteral("Infotext mit Umlauten"));
+        probe(rufe(QStringLiteral("probe/direkt/paar")) == 200 && rufe(QStringLiteral("probe/weiter/paar")) == 200
+                  && rufe(QStringLiteral("probe/umschalten/paar")) == 200
+                  && st.sendewahl().startnummer == st.wahl().startnummer && st.sendewahl().bild == Videobild::Paar,
+              QStringLiteral("Umschalten wechselt zum vorbereiteten Paar"));
+        const int vorher = st.sendewahl().startnummer;
+        probe(rufe(QStringLiteral("probe/naechstes/paar")) == 200 && st.sendewahl().startnummer > vorher,
+              QStringLiteral("nächstes Paar mit einem Druck"));
+        probe(rufe(QStringLiteral("probe/umschalten/ergebnis")) == 409 && st.sendewahl().bild == Videobild::Paar
+                  && rufe(QStringLiteral("probe/senden")) == 409 && rufe(QStringLiteral("probe/naechstes/platz")) == 409,
+              QStringLiteral("Ergebnis ohne Freigabe nur in der Vorschau"));
+        st.setzeErgebnisFreigabe(true);
+        probe(rufe(QStringLiteral("probe/umschalten/ergebnis")) == 200 && st.sendewahl().bild == Videobild::Ergebnis,
+              QStringLiteral("Ergebnis nach Freigabe"));
+        st.blaettere(QStringLiteral("seite"), 1);
+        st.waehle(Videobild::Paar);
+        st.waehle(Videobild::Ergebnis);
+        probe(st.wahl().seite == 0, QStringLiteral("neue Einblendung beginnt auf Seite 1"));
+        fern.fordereAusgabe(true);
+        probe(rufe(QStringLiteral("probe/direkt/paar")) == 409, QStringLiteral("ohne laufende Ausgabe kein Erfolg gemeldet"));
+        fern.fordereAusgabe(false);
         st.waehle(Videobild::Nichts);
         probe(rufe(QStringLiteral("probe/senden")) == 409, QStringLiteral("leere Vorschau lässt sich nicht senden"));
         probe(rufe(QStringLiteral("probe/umschalten/quatsch")) == 404 && rufe(QStringLiteral("probe/quatsch")) == 404,
