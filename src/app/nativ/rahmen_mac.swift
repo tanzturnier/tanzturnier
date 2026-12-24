@@ -107,6 +107,9 @@ struct Seitenleiste: View {
             get: { rahmen.stand.auswahl.isEmpty ? nil : rahmen.stand.auswahl },
             set: { if let id = $0, id != rahmen.stand.auswahl { rahmen.melde("gewaehlt", id) } })
         List(selection: auswahl) {
+            if !rahmen.stand.titel.isEmpty {
+                Text(rahmen.stand.titel).font(.headline).lineLimit(2).selectionDisabled()
+            }
             ForEach(rahmen.stand.abschnitte) { a in
                 Section(a.titel) {
                     ForEach(a.eintraege) { e in
@@ -176,6 +179,17 @@ public func tzRahmenFenster(_ p: UnsafeMutableRawPointer, _ qtAnsicht: UnsafeMut
     t.displayMode = .iconOnly
     w.toolbar = t
     w.toolbarStyle = .unified
+    // Der Titel stünde sonst über der Seitenleiste; der Name steht dort oben,
+    // die Seite trägt ihre eigene Überschrift. Im Menü „Fenster“ bleibt er.
+    w.titleVisibility = .hidden
+}
+
+/// Höhe von Titel- und Werkzeugleiste über dem Inhalt.
+@_cdecl("tz_rahmen_rand")
+public func tzRahmenRand(_ qtAnsicht: UnsafeMutableRawPointer) -> Double {
+    guard let w = Unmanaged<NSView>.fromOpaque(qtAnsicht).takeUnretainedValue().window,
+          let inhalt = w.contentView else { return 0 }
+    return max(0, inhalt.frame.height - w.contentLayoutRect.maxY)
 }
 
 @_cdecl("tz_rahmen_frei")

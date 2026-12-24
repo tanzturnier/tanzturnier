@@ -213,6 +213,7 @@ QString hauptStil()
     s += QStringLiteral("QLabel#ablaufstatus, QLabel#abschlussstatus { background: %1; border: 1px solid %2; "
                         "border-left: 4px solid %3; border-radius: 4px; color: %4; padding: 9px 12px; margin: 4px 0 8px 0; }\n")
              .arg(flaeche, rand, akzent, text);
+    s += QStringLiteral("QSplitter#arbeitsteiler::handle { background: %1; }\n").arg(rand);
     auto kasten = [&](const QString &waehler, Farbrolle r) {
         s += QStringLiteral("%1 { background: %2; border-color: %3; border-left-color: %4; }\n")
                  .arg(waehler, fl(r), rd(r), f(r));
@@ -688,6 +689,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     split->setStretchFactor(1, 1);
     split->setChildrenCollapsible(false);
     split->setSizes({260, 1000});
+    split->setObjectName(QStringLiteral("arbeitsteiler"));
     m_arbeit = split;
 
     m_auswahl = new AuswahlSeite;
@@ -706,7 +708,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         // Seitenleiste bis unter die Titelleiste; nur die Arbeitsseiten halten
         // den Abstand zur Werkzeugleiste ein.
         setWindowFlags(windowFlags() | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint);
-        for (QWidget *w : std::initializer_list<QWidget *>{this, m_zentral, m_arbeit})
+        for (QWidget *w : std::initializer_list<QWidget *>{this, m_zentral, m_arbeit, seitenRahmen, m_auswahl})
             w->setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
     }
 #endif
@@ -1171,8 +1173,17 @@ VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
 void Hauptfenster::showEvent(QShowEvent *e)
 {
     QMainWindow::showEvent(e);
-    if (m_rahmen && !e->spontaneous())
-        m_rahmen->richteFensterEin();
+    if (!m_rahmen || e->spontaneous())
+        return;
+    m_rahmen->richteFensterEin();
+    // Die Leisten bekommen ihre Höhe erst nach dem nächsten Layout.
+    QTimer::singleShot(0, this, [this] {
+        const int oben = m_rahmen->obererRand();
+        if (oben <= 0)
+            return;
+        m_seitenHinweis->parentWidget()->setContentsMargins(0, oben, 0, 0);
+        m_auswahl->setContentsMargins(0, oben, 0, 0);
+    });
 }
 
 // Standardbefehle, weitergereicht an das Eingabefeld mit dem Fokus.

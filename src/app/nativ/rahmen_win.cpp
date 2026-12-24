@@ -31,6 +31,7 @@
 #include <QGuiApplication>
 #include <QHash>
 #include <QJsonArray>
+#include <QLoggingCategory>
 #include <QMainWindow>
 #include <QResizeEvent>
 #include <QTimer>
@@ -42,6 +43,8 @@ namespace ctl = winrt::Microsoft::UI::Xaml::Controls;
 namespace tz {
 
 namespace {
+
+Q_LOGGING_CATEGORY(kRahmen, "tanzturnier.rahmen", QtInfoMsg)
 
 winrt::hstring hs(const QString &s)
 {
@@ -123,15 +126,20 @@ public:
     explicit RahmenWin(QMainWindow *fenster) : NativRahmen(fenster), m_fenster(fenster)
     {
         m_schlange = winrt::Microsoft::UI::Dispatching::DispatcherQueueController::CreateOnCurrentThread();
+        qCDebug(kRahmen, "Schlange bereit");
         m_anwendung = winrt::make<XamlAnwendung>();
+        qCDebug(kRahmen, "Anwendung bereit");
         m_xaml = xaml::Hosting::WindowsXamlManager::InitializeForCurrentThread();
+        qCDebug(kRahmen, "XAML bereit");
         m_anwendung.Resources().MergedDictionaries().Append(ctl::XamlControlsResources());
 
+        qCDebug(kRahmen, "Ressourcen bereit");
         m_leiste = new Leiste(fenster);
         m_insel = xaml::Hosting::DesktopWindowXamlSource();
         m_insel.Initialize(winrt::Microsoft::UI::GetWindowIdFromWindow(reinterpret_cast<HWND>(m_leiste->winId())));
         m_insel.SystemBackdrop(xaml::Media::MicaBackdrop());
 
+        qCDebug(kRahmen, "Insel bereit");
         m_nav = ctl::NavigationView();
         m_nav.PaneDisplayMode(ctl::NavigationViewPaneDisplayMode::Left);
         m_nav.IsSettingsVisible(false);
@@ -152,6 +160,7 @@ public:
                 QTimer::singleShot(0, this, [this, id] { emit gewaehlt(id); });
             }
         });
+        qCDebug(kRahmen, "Navigation bereit");
         m_insel.Content(m_nav);
         m_leiste->groesse = [this] { passeAn(); };
         QCoreApplication::instance()->installNativeEventFilter(&m_vorfilter);

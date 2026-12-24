@@ -13,6 +13,7 @@ void *tz_rahmen_erzeuge(Rueckruf, void *);
 void *tz_rahmen_ansicht(void *);
 void tz_rahmen_stand(void *, const char *);
 void tz_rahmen_fenster(void *, void *);
+double tz_rahmen_rand(void *);
 void tz_rahmen_frei(void *);
 }
 
@@ -56,6 +57,10 @@ public:
     void richteFensterEin() override
     {
         tz_rahmen_fenster(m_r, reinterpret_cast<void *>(m_fenster->winId()));
+    }
+    int obererRand() const override
+    {
+        return qRound(tz_rahmen_rand(reinterpret_cast<void *>(m_fenster->winId())));
     }
 
 private:
