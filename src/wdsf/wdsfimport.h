@@ -5,7 +5,8 @@
 // Zwei Teile: `WdsfVeranstaltungslader` holt die Daten (nur lesend),
 // `veranstaltungAusWdsf` baut daraus das Datenmodell. Übernommen werden
 // Wettbewerbe, Wertungsrichter und Chairperson, Paare mit Startnummer und
-// MIN. Ergebnisse und Wertungen werden nicht übernommen.
+// MIN, Formationen mit Teamnamen und Thema. Ergebnisse und Wertungen werden
+// nicht übernommen.
 #pragma once
 
 #include "kern/modell.h"
@@ -26,18 +27,39 @@ struct WdsfVeranstaltungsdaten {
 };
 
 // Kann das Programm diesen Wettbewerb führen? Standard, Latein und Zehn Tänze
-// für Paare; sonst steht in `grund`, warum nicht.
+// für Paare, Solo und Formationen Standard und Latein; sonst steht in `grund`,
+// warum nicht.
 bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund = nullptr);
 
 // Begriffe der WDSF in die des Programms (Regelwerksdatei wdsf-*.json).
 QString wdsfTurnierform(const QString &art);         // „WORLD OPEN NS“ → „WDSF World Open“
 QString wdsfStartgruppe(const QString &altersgruppe); // „JUNIOR II“ → „Junior II“
-QString wdsfTurnierart(const QString &disziplin);     // „LATIN“ → „Latein“; leer = unbekannt
+QString wdsfTurnierart(const QString &disziplin);     // „LATIN“, „FORMATION LATIN“ → „Latein“; leer = unbekannt
+QString wdsfWettbewerbsart(const QString &disziplin); // „Einzel“ oder „Formation“
+bool wdsfSolo(const QString &disziplin);              // „SOLO LATIN“, „SOLO STANDARD“
 
 struct WdsfImportbericht {
-    int turniere = 0, paare = 0, meldungen = 0, wertungsrichter = 0;
+    int turniere = 0, wertungsrichter = 0; // nur beim Anlegen einer Veranstaltung
+    int paare = 0, meldungen = 0;          // neu angelegte Starter, neue Meldungen
+    int wertungsrichterNeu = 0, offizielleNeu = 0;
+    int nummernGeaendert = 0; // Startnummern schon gemeldeter Paare angeglichen
+    int ergaenzt = 0;         // bekannte Starter, bei denen MIN, Paar-ID oder Land nachgetragen wurde
+    bool gerichtGesetzt = false; // Wertungsgericht des Turniers neu zugeteilt
     QStringList hinweise; // was nicht eins zu eins ging, als Sätze
 };
+
+// Offizielle und Startliste eines Wettbewerbs in ein Turnier der Veranstaltung
+// übernehmen; das Turnier kann schon Wertungsrichter und Meldungen haben.
+// Bekannte Personen und Paare werden wiedererkannt (MIN, Paar-ID, sonst Name)
+// und nur ergänzt, nie überschrieben; niemand wird abgemeldet oder entfernt.
+// Hat das Turnier schon Runden, bleiben Wertungsgericht, Meldungen und
+// Startnummern stehen, und der Bericht nennt die Abweichungen.
+struct WdsfUebernahme {
+    bool offizielle = true;
+    bool startliste = true;
+};
+void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const WdsfUebernahme &was,
+                             WdsfImportbericht &bericht, const std::function<QString(const QString &)> &nation = {});
 
 // Neue Veranstaltung aus den Daten. Wettbewerbe, die nicht übernehmbar sind,
 // bleiben weg und stehen im Bericht. `nation` wandelt den Ländernamen der WDSF
@@ -55,7 +77,7 @@ public:
     explicit WdsfVeranstaltungslader(WdsfClient &client, QObject *eltern = nullptr);
 
     void ladeWettbewerbe(const WdsfGruppe &gruppe);
-    void ladeDaten(const WdsfGruppe &gruppe, const QList<WdsfWettbewerb> &wettbewerbe);
+    void ladeDaten(const WdsfGruppe &gruppe, const QList<WdsfWettbewerb> &wettbewerbe, const WdsfUebernahme &was = {});
     void abbrechen(); // danach kommt kein Signal mehr
 
 signals:

@@ -38,7 +38,7 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     auto *layout = new QVBoxLayout(this);
 
     auto *erklaerung = new QLabel(tr("Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: "
-                                     "Wettbewerbe, Wertungsrichter und gemeldete Paare. Es wird nur gelesen, nichts an die WDSF gesendet."),
+                                     "Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet."),
                                   this);
     erklaerung->setWordWrap(true);
     layout->addWidget(erklaerung);
@@ -242,7 +242,7 @@ void WdsfVeranstaltungDialog::lade()
     m_laedt = true;
     m_fortschritt->setRange(0, 0);
     m_fortschritt->show();
-    zeige(tr("Lade Wertungsrichter und Paare. Jedes Paar wird einzeln abgerufen; bei großen Feldern dauert das etwas."));
+    zeige(tr("Lade Wertungsrichter und Starter. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas."));
     aktualisiere();
     m_lader.ladeDaten(m_treffer.at(z), wahl);
 }

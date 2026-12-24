@@ -134,6 +134,12 @@ WdsfTeilnehmer teilnehmer(const O &o, WdsfTeilnehmerart art)
     t.teamart = text(o["kind"]);
     t.paarId = text(o["coupleId"]);
     t.auftrittsname = text(o["performanceName"]);
+    // Team im Einzelabruf: Name unter „team“, Kennung unter „teamId“ (Echtlauf 2026-12-24).
+    if (t.name.isEmpty())
+        t.name = text(o["team"]);
+    // Solo: keine Paar-ID; erkannt wird die Person an ihrer MIN in „athletes“.
+    if (t.paarId.isEmpty() && wdsfZahl(o["teamId"]) > 0)
+        t.paarId = QString::number(wdsfZahl(o["teamId"]));
     t.wettbewerb = wdsfZahl(o["competitionId"]);
     t.basispunkte = kommazahl(o["basepoints"]);
     t.platz = wdsfZahl(o["rank"]);

@@ -202,6 +202,8 @@ public:
     bool uebernehmeGesicherteEingabe(const GesicherteEingabe &e, QString *fehler = nullptr);
     // Turnierliste kurz für eine Aktion halten (Löschen/Anlegen eines
     // Turniers). Leer = gehalten (danach turnierlisteLoslassen), sonst Grund.
+    // Menü Turnier: Offizielle und Startliste des gewählten Turniers aus der WDSF-Datenbank.
+    void wdsfUebernehmen();
     QString turnierlisteHalten();
     void turnierlisteLoslassen();
     // Menü „Hilfe“: Liste der Tastenkürzel (aus den Menüs gelesen); öffentlich für den Selbsttest.

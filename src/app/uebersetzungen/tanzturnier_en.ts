@@ -2,6 +2,45 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_GB" sourcelanguage="de_DE">
 <context>
+    <name></name>
+    <message>
+        <source>%1: Das Turnier läuft schon; die Chairperson bleibt, wie sie ist (WDSF: %2).</source>
+        <translation>%1: the competition has already started; the chairperson stays as it is (WDSF: %2).</translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier läuft schon; das Wertungsgericht bleibt, wie es ist. Die WDSF nennt: %2.</source>
+        <translation>%1: the competition has already started; the panel stays as it is. The WDSF lists: %2.</translation>
+    </message>
+    <message>
+        <source>%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.</source>
+        <translation>%1: %2 has number %3 at the WDSF, %4 in the program; not changed.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.</source>
+        <translation>%1: number %2 of %3 is already taken; the couple has number %4.</translation>
+    </message>
+    <message>
+        <source>%1: „%2“ ist kein Team und wurde nicht übernommen.</source>
+        <translation>%1: “%2” is not a team and was not imported.</translation>
+    </message>
+    <message>
+        <source>%1: Team „%2“ nicht übernommen.</source>
+        <translation>%1: team “%2” not imported.</translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier läuft schon; nicht nachgemeldet: %2.</source>
+        <translation>%1: the competition has already started; not entered: %2.</translation>
+    </message>
+    <message>
+        <source>%1: gemeldet, aber nicht in der Startliste der WDSF: %2.</source>
+        <translation>%1: entered, but not on the WDSF start list: %2.</translation>
+    </message>
+    <message>
+        <source>%1: Buchstaben bei der WDSF anders als im Programm (in Klammern): %2. Die Reihenfolge im Wertungsgericht ist die der WDSF.</source>
+        <translation>%1: letters at the WDSF differ from those in the program (in brackets): %2. The order in the panel is that of the WDSF.</translation>
+    </message>
+</context>
+<context>
     <name>Kern</name>
     <message>
         <source>noch nicht begonnen</source>
@@ -7682,10 +7721,6 @@ The file %3 can be restored from the bin.</translation>
         <translation>From WDSF database …</translation>
     </message>
     <message>
-        <source>Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter und gemeldete Paare. Braucht das API-Token der WDSF.</source>
-        <translation>Creates an event from the WDSF calendar: competitions, adjudicators and registered couples. Requires the WDSF API token.</translation>
-    </message>
-    <message>
         <source>Der Ordner „%1“ lässt sich nicht anlegen.</source>
         <translation>The folder “%1” cannot be created.</translation>
     </message>
@@ -7698,12 +7733,16 @@ The file %3 can be restored from the bin.</translation>
         <translation>The program needs the WDSF API token to fetch data. You enter it in the next step and can change it later under Competition → WDSF access ….</translation>
     </message>
     <message>
-        <source>Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
-        <translation>Imported: %1 competitions, %2 couples with %3 entries, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
-    </message>
-    <message>
         <source>Veranstaltung angelegt</source>
         <translation>Event created</translation>
+    </message>
+    <message>
+        <source>Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Braucht das API-Token der WDSF.</source>
+        <translation>Creates an event from the WDSF calendar: competitions, adjudicators, registered couples and formations. Requires the WDSF API token.</translation>
+    </message>
+    <message>
+        <source>Übernommen: %1 Turniere, %2 Starter mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
+        <translation>Imported: %1 competitions, %2 competitors with %3 entries, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
     </message>
 </context>
 <context>
@@ -9752,6 +9791,26 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>&amp;WDSF-Zugang …</source>
         <translation>&amp;WDSF access …</translation>
+    </message>
+    <message>
+        <source>WDSF: &amp;Offizielle und Startliste übernehmen …</source>
+        <translation>WDSF: import &amp;officials and start list …</translation>
+    </message>
+    <message>
+        <source>Kein Turnier gewählt</source>
+        <translation>No competition selected</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, in das Offizielle und Startliste übernommen werden sollen.</source>
+        <translation>Please first select on the left the competition that officials and start list should be imported into.</translation>
+    </message>
+    <message>
+        <source>Übernahme nicht möglich</source>
+        <translation>Import not possible</translation>
+    </message>
+    <message>
+        <source>Aus der WDSF-Datenbank übernommen</source>
+        <translation>Imported from the WDSF database</translation>
     </message>
 </context>
 <context>
@@ -17599,14 +17658,132 @@ On air it only applies from the next graphic.</translation>
     </message>
 </context>
 <context>
+    <name>tz::WdsfTurnierDialog</name>
+    <message numerus="yes">
+        <source>Wertungsgericht: wird nach der WDSF zugeteilt, %n Wertungsrichter neu in der Liste.</source>
+        <translation>
+            <numerusform>Panel: will be assigned as at the WDSF, %n adjudicator new in the list.</numerusform>
+            <numerusform>Panel: will be assigned as at the WDSF, %n adjudicators new in the list.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Wertungsgericht: keine Änderung.</source>
+        <translation>Panel: no change.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Offizielle: %n neu in der Liste.</source>
+        <translation>
+            <numerusform>Officials: %n new in the list.</numerusform>
+            <numerusform>Officials: %n new in the list.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Startliste: %1 neue Meldungen, davon %2 neu in der Starterliste.</source>
+        <translation>Start list: %1 new entries, %2 of them new in the list of competitors.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Startnummern: %n an die WDSF angeglichen.</source>
+        <translation>
+            <numerusform>Numbers: %n aligned with the WDSF.</numerusform>
+            <numerusform>Numbers: %n aligned with the WDSF.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Bekannte Starter: bei %n MIN, Kennung der WDSF oder Land nachgetragen.</source>
+        <translation>
+            <numerusform>Known competitors: MIN, WDSF ID or country added for %n.</numerusform>
+            <numerusform>Known competitors: MIN, WDSF ID or country added for %n.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>WDSF: Offizielle und Startliste übernehmen</source>
+        <translation>WDSF: import officials and start list</translation>
+    </message>
+    <message>
+        <source>Turnier: %1</source>
+        <translation>Competition: %1</translation>
+    </message>
+    <message>
+        <source>Holt Wertungsrichter, Chairperson und gemeldete Paare oder Formationen des Wettbewerbs aus der WDSF-Datenbank. Bekannte Personen, Paare und Teams werden wiedererkannt und ergänzt; niemand wird entfernt oder abgemeldet. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
+        <translation>Fetches adjudicators, chairperson and registered couples or formations of the competition from the WDSF database. Known persons, couples and teams are recognised and completed; nobody is removed or withdrawn. Data is only read, nothing is sent to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Nummer des Wettbewerbs bei der WDSF</source>
+        <translation>WDSF competition number</translation>
+    </message>
+    <message>
+        <source>Wettbewerb</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Wettbewerbe am Tag des Turniers werden gesucht …</source>
+        <translation>Searching competitions on the day of the competition …</translation>
+    </message>
+    <message>
+        <source>oder wählen</source>
+        <translation>or choose</translation>
+    </message>
+    <message>
+        <source>Offizielle (Wertungsgericht, Chairperson)</source>
+        <translation>Officials (panel, chairperson)</translation>
+    </message>
+    <message>
+        <source>Startliste (Paare oder Formationen mit Startnummer)</source>
+        <translation>Start list (couples or formations with number)</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Abrufen und vergleichen</source>
+        <translation>Fetch and compare</translation>
+    </message>
+    <message>
+        <source>Nach dem Abruf steht hier, was sich im Turnier ändern würde.</source>
+        <translation>After fetching, this shows what would change in the competition.</translation>
+    </message>
+    <message>
+        <source>Abgerufen: %1, %2 Offizielle, %3 Teilnehmer.</source>
+        <translation>Fetched: %1, %2 officials, %3 participants.</translation>
+    </message>
+    <message>
+        <source>Kein Datum am Turnier: bitte die Nummer eintragen.</source>
+        <translation>The competition has no date: please enter the number.</translation>
+    </message>
+    <message>
+        <source>Suche fehlgeschlagen: bitte die Nummer eintragen.</source>
+        <translation>Search failed: please enter the number.</translation>
+    </message>
+    <message>
+        <source>Kein passender Wettbewerb am %1 gefunden</source>
+        <translation>No matching competition found on %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passende(r) Wettbewerb(e) – bitte wählen</source>
+        <translation>
+            <numerusform>%n matching competition – please choose</numerusform>
+            <numerusform>%n matching competitions – please choose</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rufe ab. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
+        <translation>Fetching. Each competitor is fetched individually; large fields take a while.</translation>
+    </message>
+    <message>
+        <source>Rufe ab …</source>
+        <translation>Fetching …</translation>
+    </message>
+    <message>
+        <source>Hinweise (%1):</source>
+        <translation>Notes (%1):</translation>
+    </message>
+</context>
+<context>
     <name>tz::WdsfVeranstaltungDialog</name>
     <message>
         <source>Veranstaltung aus der WDSF-Datenbank</source>
         <translation>Event from the WDSF database</translation>
-    </message>
-    <message>
-        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter und gemeldete Paare. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
-        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators and registered couples. Data is only read, nothing is sent to the WDSF.</translation>
     </message>
     <message>
         <source>Ort wie im Kalender der WDSF (optional)</source>
@@ -17692,8 +17869,12 @@ On air it only applies from the next graphic.</translation>
         <translation>Loading the competitions …</translation>
     </message>
     <message>
-        <source>Lade Wertungsrichter und Paare. Jedes Paar wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
-        <translation>Loading adjudicators and couples. Each couple is fetched individually; large fields take a while.</translation>
+        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
+        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Lade Wertungsrichter und Starter. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
+        <translation>Loading adjudicators and competitors. Each competitor is fetched individually; large fields take a while.</translation>
     </message>
 </context>
 <context>
@@ -17710,17 +17891,12 @@ On air it only applies from the next graphic.</translation>
         <source>%1 nicht übernommen: %2</source>
         <translation>%1 not imported: %2</translation>
     </message>
-    <message>
-        <source>%1: %2 hat bei der WDSF den Buchstaben %3, im Programm %4.</source>
-        <translation>%1: %2 has letter %3 at the WDSF, %4 in the program.</translation>
-    </message>
-    <message>
-        <source>%1: Team „%2“ nicht übernommen.</source>
-        <translation>%1: team “%2” not imported.</translation>
-    </message>
-    <message>
-        <source>%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.</source>
-        <translation>%1: number %2 of %3 is already taken; the couple has number %4.</translation>
+    <message numerus="yes">
+        <source>%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel erkennbar. Das WDSF-Regelwerk im Programm kennt Solo nicht eigens; Tänze und Runden bitte prüfen.</source>
+        <translation>
+            <numerusform>%n solo competition created as a single-competitor competition, recognisable by its title. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
+            <numerusform>%n solo competitions created as single-competitor competitions, recognisable by their titles. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

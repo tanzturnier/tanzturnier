@@ -283,18 +283,39 @@ Was übernommen wird:
 | WDSF | Programm |
 | --- | --- |
 | Gruppe: Ort, erster und letzter Tag | Turnierstätte Ort, `datumVon`, `datumBis` |
-| Wettbewerb | Turnier, Wettbewerbsart „Einzel“, Zulassung „WDSF“; die Nummer des Wettbewerbs steht in `turnierNummer` |
+| Wettbewerb | Turnier, Wettbewerbsart „Einzel“ oder „Formation“, Zulassung „WDSF“; die Nummer des Wettbewerbs steht in `turnierNummer` |
 | `discipline` STANDARD, LATIN, TEN DANCE | Turnierart Standard, Latein, Kombination mit den fünf bzw. zehn Tänzen |
+| `discipline` FORMATION LATIN, FORMATION STANDARD | Wettbewerbsart Formation, Turnierart Latein bzw. Standard, ein Tanz „Vortrag“ |
 | `age` („JUNIOR II“) | Startgruppe („Junior II“) |
 | `competitionType` | Turnierform: OPEN → WDSF Open, INTERNATIONAL OPEN, WORLD OPEN (auch „NS“), GRAND SLAM, WORLD CHAMPIONSHIP → WDSF WM, WORLD CUP; Kontinent + CHAMPIONSHIP → WDSF KM, andere Region + CHAMPIONSHIP → WDSF SubKM, Kontinent + CUP → WDSF Continental Cup. Unbekanntes bleibt als „WDSF <Art>“ stehen und gilt damit weiter als WDSF-Turnier |
 | Offizielle mit Aufgabe „Adjudicator“ | Wertungsrichter (Buchstabe, Name, Land, MIN als Verbands-ID), je Turnier in der Reihenfolge der Buchstaben |
 | übrige Offizielle | Offizielle; die Chairperson wird dem Turnier als Rolle zugeteilt |
 | Teilnehmer mit `athletes` | Starter (Paar; Vor- und Nachname, MIN je Person, `coupleId` als Paar-ID, Land), Meldung mit der Startnummer der WDSF |
+| `discipline` SOLO LATIN, SOLO STANDARD | Wettbewerbsart „Einzel“ mit Turnierart Latein bzw. Standard und fünf Tänzen; der Titel des Turniers ist der Name der WDSF ohne Ort und Datum („WDSF Open Solo Latin Female Junior I“) |
+| Teilnehmer `participants.single` (Solo) | Starter der Art Einzel: Vor- und Nachname, MIN; dieselbe Person im Paar ist ein eigener Starter |
+| Team (Formation) | Starter der Art Team: Teamname, `performanceName` als Thema, `teamId` als Team-ID, Land; die einzelnen Tänzerinnen und Tänzer führt das Programm nicht |
 | Status Excused, Noshow, Withdrawn | Meldung fehlt entschuldigt, fehlt unentschuldigt, abgemeldet |
 
-Regeln der Übernahme: Dasselbe Paar in mehreren Wettbewerben ist ein Starter (erkannt an `coupleId`, sonst an den beiden MIN). Dieselbe Person als Wertungsrichter in mehreren Wettbewerben steht einmal in der Liste; hat sie dort verschiedene Buchstaben, behält sie den ersten und der Bericht nennt die Abweichung. Die Startnummern gelten je Turnier (`StartnummernModus::JeTurnier`), weil die WDSF sie je Wettbewerb vergibt. Ländernamen werden auf das Kürzel des Programms abgebildet („Germany“ → „GER“), zuerst über die eigene Länderliste, sonst über `/country`. Nicht übernommen werden Disziplinen, die das Programm nicht führt (Breaking, Stage, Formation über diesen Weg), abgesagte Wettbewerbe, Teams, Ergebnisse und Wertungen; der Bericht nach dem Anlegen zählt das auf. Flächen, Zeitplan, Runden, Turnierleitung und Startgeld liefert die WDSF nicht.
+Regeln der Übernahme: Dasselbe Paar in mehreren Wettbewerben ist ein Starter (erkannt an `coupleId`, sonst an den beiden MIN). Dieselbe Person als Wertungsrichter in mehreren Wettbewerben steht einmal in der Liste; hat sie dort verschiedene Buchstaben, behält sie den ersten und der Bericht nennt die Abweichungen je Turnier in einer Zeile. Das ist bei der WDSF der Normalfall (Probe Riga 2026: 8 Turniere, 22 Wertungsrichter, in jedem Turnier andere Buchstaben); solange das Programm nur einen Buchstaben je Person führt, stimmen die Buchstaben auf Ausdrucken nicht in jedem Turnier mit denen der WDSF überein, die Reihenfolge im Wertungsgericht schon. Der Bericht erscheint in einem Fenster mit Rollbereich. Die Startnummern gelten je Turnier (`StartnummernModus::JeTurnier`), weil die WDSF sie je Wettbewerb vergibt. Ländernamen werden auf das Kürzel des Programms abgebildet („Germany“ → „GER“), zuerst über die eigene Länderliste, sonst über `/country`. Nicht übernommen werden Disziplinen, die das Programm nicht führt (Breaking, Stage), abgesagte Wettbewerbe, Ergebnisse und Wertungen; der Bericht nach dem Anlegen zählt das auf. Flächen, Zeitplan, Runden, Turnierleitung und Startgeld liefert die WDSF nicht.
 
 Probe 2026-12-24 mit `wdsf_abfrage uebernahme 8643` (Cluj Napoca, zwei Tage): 9 Turniere, 188 Paare mit 342 Meldungen, 35 Wertungsrichter, 5 weitere Offizielle, alle Paare mit beiden MIN, Dauer 78 Sekunden.
+
+Solo: Das WDSF-Regelwerk im Programm (`regelwerk/wdsf-2027.json`) hat keine eigene Wettbewerbsart Solo. Solo-Wettbewerbe werden deshalb als Einzelturnier mit Solistinnen und Solisten angelegt, der Bericht weist darauf hin; ob Tänze und Rundenablauf der WDSF für Solo davon abweichen, ist nicht belegt und offen. Probe 2026-12-24 mit `wdsf_abfrage uebernahme 8787` (Wuppertal, drei Tage): 19 Turniere, davon 9 Solo, 62 Starter mit 107 Meldungen; Wertungsrichter standen bei der WDSF noch nicht.
+
+Probe Formation 2026-12-24 mit `wdsf_abfrage uebernahme 8891` (Weltmeisterschaft Formation Latein, Bremen): ein Turnier „WDSF WM“, 14 Formationen, 10 Wertungsrichter, Chairperson. Die Teilnehmerliste eines Formationswettbewerbs kommt als `participants.team`; im Einzelabruf steht der Name unter `team` und die Kennung unter `teamId`.
+
+### Offizielle und Startliste in ein bestehendes Turnier
+
+Menü „Turnier“ → „WDSF: Offizielle und Startliste übernehmen …“ (`app/wdsfturnier.h`) wirkt auf das links gewählte Turnier. Der Dialog nimmt die Nummer des Wettbewerbs aus der Turniernummer eines WDSF-Turniers oder sucht die Wettbewerbe am Tag des Turniers mit gleicher Wettbewerbsart, Turnierart und Startgruppe; gibt es genau einen (oder genau einen am Ort der Veranstaltung), ist er vorgeschlagen. Offizielle und Startliste lassen sich einzeln wählen. „Abrufen und vergleichen“ holt die Daten und zeigt, was sich ändern würde; geändert wird erst mit „Übernehmen“, und zwar am dann aktuellen Stand der Veranstaltung. Im Netzbetrieb hält der Hauptrechner dabei die Sperre der Turnierliste; am Arbeitsplatz ist der Eintrag gesperrt.
+
+Die Arbeit macht `uebernimmWdsfWettbewerb` (`wdsf/wdsfimport.h`), dieselbe Funktion wie beim Anlegen einer Veranstaltung:
+
+- Wertungsrichter und Offizielle werden an der MIN wiedererkannt, ohne MIN am Namen. Fehlende MIN und fehlendes Land werden nachgetragen, Name und Buchstabe bleiben. Neue kommen in die zentrale Liste. Das Wertungsgericht des Turniers wird in der Reihenfolge der Buchstaben der WDSF zugeteilt, die Chairperson als Rolle gesetzt.
+- Paare werden an der `coupleId` wiedererkannt, sonst an den beiden MIN, sonst an den Namen (nur wenn keine Kennung widerspricht); Teams an der `teamId`, sonst an Name und Land. Fehlende MIN, Kennung, Thema und Land werden nachgetragen. Neue Paare kommen in die Starterliste und werden gemeldet.
+- Die Startnummer der WDSF wird gesetzt, wenn sie frei ist, auch bei schon gemeldeten Paaren; bei einheitlichen Startnummern gilt sie dann in allen Turnieren des Paares. Ist sie vergeben, bleibt die Nummer des Programms und der Bericht nennt es.
+- Niemand wird entfernt oder abgemeldet. Wer im Programm gemeldet ist und in der Liste der WDSF fehlt, steht im Bericht.
+- Hat das Turnier schon Runden, bleiben Wertungsgericht, Chairperson, Meldungen und Startnummern stehen; der Bericht nennt, was die WDSF anders führt. Fehlende Kennungen bekannter Paare werden trotzdem nachgetragen.
+- Ein zweiter Lauf mit denselben Daten ändert nichts.
 
 ### Befund gegen die echte API (2026-12-24)
 
@@ -317,6 +338,6 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 
 ### Was fehlt
 
-- Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen, Rangliste anzeigen und Sternpaare zuordnen, Offizielle und Startliste eines Wettbewerbs ins Turnier übernehmen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
-- Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“ ruft bisher ohne diese Sperre ab.
+- Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen, Rangliste anzeigen und Sternpaare zuordnen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
+- Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
 - Alles Schreibende: Offizielle und Startliste melden, Ergebnisse, Status, Zeitplan (Abschnitt 3).

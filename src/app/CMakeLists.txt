@@ -103,6 +103,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     wdsfdialog.h
     wdsfdialog.cpp
     wdsfselbsttest.cpp
+    wdsfturnier.h
+    wdsfturnier.cpp
     wdsfveranstaltung.h
     wdsfveranstaltung.cpp
     lizenzendialog.h

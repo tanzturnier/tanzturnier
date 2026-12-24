@@ -128,16 +128,16 @@ int main(int argc, char **argv)
             WdsfImportbericht b;
             const Veranstaltung v = veranstaltungAusWdsf(daten, QStringLiteral("Probe"), &b);
             aus << QString::fromStdString(v.datumVon) << " bis " << QString::fromStdString(v.datumBis) << ": " << b.turniere
-                << " Turniere, " << b.paare << " Paare, " << b.meldungen << " Meldungen, " << b.wertungsrichter << " Wertungsrichter, "
+                << " Turniere, " << b.paare << " Starter, " << b.meldungen << " Meldungen, " << b.wertungsrichter << " Wertungsrichter, "
                 << v.funktionaere.size() << " weitere Offizielle\n";
             for (const Turnier &t : v.turniere)
                 aus << QString::fromStdString(t.datum) << "  " << QString::fromStdString(t.turnierNummer) << "  "
                     << QString::fromStdString(t.turnierform) << " | " << QString::fromStdString(t.startgruppe) << " | "
-                    << QString::fromStdString(t.turnierart) << "  " << t.meldungen.size() << " Paare, " << t.wertungsrichterIds.size()
+                    << QString::fromStdString(t.turnierart) << "  " << t.meldungen.size() << " Starter, " << t.wertungsrichterIds.size()
                     << " WR, Chairperson " << (t.rollen.chairmanId ? "ja" : "nein") << "\n";
             int ohneMin = 0;
             for (const Starter &st : v.starter)
-                ohneMin += st.partner.wdsfId.empty() || st.partnerin.wdsfId.empty();
+                ohneMin += st.art == StarterArt::Paar && (st.partner.wdsfId.empty() || st.partnerin.wdsfId.empty());
             aus << "Paare ohne vollständige MIN: " << ohneMin << "\n";
             for (const QString &h : b.hinweise)
                 aus << "Hinweis: " << h << "\n";

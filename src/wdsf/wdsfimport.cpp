@@ -4,6 +4,7 @@
 #include "kern/stammdaten.h"
 
 #include <QHash>
+#include <QSet>
 
 #include <algorithm>
 
@@ -32,8 +33,10 @@ QString wortweise(const QString &gross)
 const std::vector<std::string> kStandard{"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
 const std::vector<std::string> kLatein{"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
 
-std::vector<std::string> taenze(const QString &turnierart)
+std::vector<std::string> taenze(const QString &wettbewerbsart, const QString &turnierart)
 {
+    if (wettbewerbsart == QLatin1String("Formation"))
+        return {"Vortrag"};
     if (turnierart == QLatin1String("Standard"))
         return kStandard;
     if (turnierart == QLatin1String("Latein"))
@@ -45,13 +48,28 @@ std::vector<std::string> taenze(const QString &turnierart)
 
 } // namespace
 
+QString wdsfWettbewerbsart(const QString &disziplin)
+{
+    return disziplin.simplified().toUpper().contains(QLatin1String("FORMATION")) ? QStringLiteral("Formation") : QStringLiteral("Einzel");
+}
+
+bool wdsfSolo(const QString &disziplin)
+{
+    return disziplin.simplified().toUpper().startsWith(QLatin1String("SOLO "));
+}
+
 QString wdsfTurnierart(const QString &disziplin)
 {
-    const QString d = disziplin.simplified().toUpper();
+    // Formationen heißen „FORMATION LATIN“ und „FORMATION STANDARD“.
+    QString d = disziplin.simplified().toUpper();
+    d.remove(QLatin1String("FORMATION"));
+    if (d.startsWith(QLatin1String("SOLO "))) // „SOLO LATIN“, „SOLO STANDARD“
+        d = d.mid(5);
+    d = d.simplified();
     return d == QLatin1String("STANDARD") ? QStringLiteral("Standard")
            : d == QLatin1String("LATIN") ? QStringLiteral("Latein")
-           : d == QLatin1String("TEN DANCE") ? QStringLiteral("Kombination")
-                                             : QString();
+           : d == QLatin1String("TEN DANCE") && wdsfWettbewerbsart(disziplin) == QLatin1String("Einzel") ? QStringLiteral("Kombination")
+                                                                                                        : QString();
 }
 
 QString wdsfStartgruppe(const QString &altersgruppe)
@@ -103,6 +121,300 @@ bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund)
     return true;
 }
 
+void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const WdsfUebernahme &was,
+                             WdsfImportbericht &b, const std::function<QString(const QString &)> &nation)
+{
+    using L = WdsfVeranstaltungslader;
+    const QString kurz = QStringLiteral("%1 %2").arg(QString::fromStdString(turnier.startgruppe), QString::fromStdString(turnier.turnierart)).simplified();
+    const auto herkunft = [&](const QString &land) {
+        const QString k = nation ? nation(land) : QString();
+        return Verein{ss(land), {}, ss(k.isEmpty() ? land : k)};
+    };
+    const auto gleich = [](const std::string &a, const QString &b) {
+        return !b.isEmpty() && QString::fromStdString(a).simplified().compare(b.simplified(), Qt::CaseInsensitive) == 0;
+    };
+    // Was fehlt, wird ergänzt; was schon eingetragen ist, bleibt.
+    const auto ergaenze = [&](std::string &feld, const std::string &wert) {
+        if (!feld.empty() || wert.empty())
+            return false;
+        feld = wert;
+        return true;
+    };
+    const bool begonnen = !turnier.runden.empty();
+    if (turnier.turnierNummer.empty() && d.wettbewerb.id > 0)
+        turnier.turnierNummer = std::to_string(d.wettbewerb.id);
+
+    if (was.offizielle) {
+        // Wertungsrichter nach Buchstabe, Chairperson als Rolle. Erkannt wird eine
+        // Person an der MIN, ohne MIN am Namen.
+        QList<WdsfOffizieller> richter;
+        for (const WdsfOffizieller &o : d.offizielle) {
+            const QString aufgabe = o.aufgabe.simplified().toLower();
+            if (aufgabe == QLatin1String("adjudicator")) {
+                richter << o;
+                continue;
+            }
+            const std::string min = o.min ? std::to_string(o.min) : std::string();
+            Funktionaer *f = nullptr;
+            for (Funktionaer &x : v.funktionaere)
+                if ((!min.empty() && x.verbandsId == min) || (x.verbandsId.empty() || min.empty() ? gleich(x.name, o.name) : false)) {
+                    f = &x;
+                    break;
+                }
+            const bool chair = aufgabe.startsWith(QLatin1String("chair"));
+            if (!f) {
+                Funktionaer neu;
+                neu.id = naechsteId(v.funktionaere);
+                neu.funktion = ss(chair ? QStringLiteral("Chairperson") : o.aufgabe);
+                neu.name = ss(o.name);
+                neu.verein = herkunft(o.land);
+                neu.verbandsId = min;
+                v.funktionaere.push_back(neu);
+                f = &v.funktionaere.back();
+                ++b.offizielleNeu;
+            } else {
+                ergaenze(f->verbandsId, min);
+                ergaenze(f->verein.nation, herkunft(o.land).nation);
+            }
+            if (chair && turnier.rollen.chairmanId != f->id) {
+                if (turnier.rollen.chairmanId == 0 || !begonnen)
+                    turnier.rollen.chairmanId = f->id;
+                else
+                    b.hinweise << L::tr("%1: Das Turnier läuft schon; die Chairperson bleibt, wie sie ist (WDSF: %2).").arg(kurz, o.name);
+            }
+        }
+        std::stable_sort(richter.begin(), richter.end(), [](const WdsfOffizieller &x, const WdsfOffizieller &y) {
+            return x.kennung.size() != y.kennung.size() ? x.kennung.size() < y.kennung.size() : x.kennung < y.kennung;
+        });
+        // Ein laufendes Turnier behält sein Wertungsgericht: Die Spalten der Wertungen hängen daran.
+        std::vector<int> gericht;
+        bool neuePerson = false;
+        const auto finde = [&](const WdsfOffizieller &o) -> Wertungsrichter * {
+            const std::string min = o.min ? std::to_string(o.min) : std::string();
+            for (Wertungsrichter &x : v.wertungsrichter)
+                if ((!min.empty() && x.verbandsId == min) || (x.verbandsId.empty() || min.empty() ? gleich(x.name, o.name) : false))
+                    return &x;
+            return nullptr;
+        };
+        if (begonnen) {
+            for (const WdsfOffizieller &o : richter) {
+                const Wertungsrichter *r = finde(o);
+                neuePerson |= !r;
+                gericht.push_back(r ? r->id : 0);
+            }
+            if (!richter.isEmpty() && (neuePerson || gericht != turnier.wertungsrichterIds))
+                b.hinweise << L::tr("%1: Das Turnier läuft schon; das Wertungsgericht bleibt, wie es ist. Die WDSF nennt: %2.")
+                                  .arg(kurz, [&] {
+                                      QStringList l;
+                                      for (const WdsfOffizieller &o : richter)
+                                          l << QStringLiteral("%1 %2").arg(o.kennung.toUpper(), o.name);
+                                      return l.join(QStringLiteral(", "));
+                                  }());
+        } else if (!richter.isEmpty()) {
+            QStringList andereBuchstaben;
+            for (const WdsfOffizieller &o : richter) {
+                Wertungsrichter *r = finde(o);
+                const std::string min = o.min ? std::to_string(o.min) : std::string();
+                if (!r) {
+                    Wertungsrichter neu;
+                    neu.id = naechsteId(v.wertungsrichter);
+                    neu.kennung = ss(o.kennung.toUpper());
+                    neu.name = ss(o.name);
+                    neu.verein = herkunft(o.land);
+                    neu.verbandsId = min;
+                    v.wertungsrichter.push_back(neu);
+                    r = &v.wertungsrichter.back();
+                    ++b.wertungsrichterNeu;
+                } else {
+                    ergaenze(r->verbandsId, min);
+                    ergaenze(r->verein.nation, herkunft(o.land).nation);
+                    if (r->kennung.empty())
+                        r->kennung = ss(o.kennung.toUpper());
+                    else if (!o.kennung.isEmpty() && QString::fromStdString(r->kennung) != o.kennung.toUpper())
+                        andereBuchstaben << QStringLiteral("%1 %2 (%3)").arg(o.name, o.kennung.toUpper(), QString::fromStdString(r->kennung));
+                }
+                gericht.push_back(r->id);
+            }
+            // Das Programm führt einen Buchstaben je Person für die ganze Veranstaltung, die
+            // WDSF einen je Wettbewerb: eine Zeile je Turnier, nicht eine je Person.
+            if (!andereBuchstaben.isEmpty())
+                b.hinweise << L::tr("%1: Buchstaben bei der WDSF anders als im Programm (in Klammern): %2. Die Reihenfolge im "
+                                    "Wertungsgericht ist die der WDSF.")
+                                  .arg(kurz, andereBuchstaben.join(QStringLiteral(", ")));
+            if (gericht != turnier.wertungsrichterIds) {
+                setzeWertungsrichter(turnier, gericht);
+                b.gerichtGesetzt = true;
+            }
+        }
+    }
+
+    if (!was.startliste)
+        return;
+    // Bekannte Starter: an der Paar-ID der WDSF, an den beiden MIN, sonst an den Namen.
+    const bool formation = turnier.wettbewerbsart == "Formation";
+    const auto findeStarterZu = [&](const WdsfTeilnehmer &p) -> Starter * {
+        const std::string paarId = ss(p.paarId);
+        if (p.art == WdsfTeilnehmerart::Team) { // an der Team-ID der WDSF, sonst an Name und Land
+            if (!paarId.empty())
+                for (Starter &s : v.starter)
+                    if (s.art == StarterArt::Team && s.paarId == paarId)
+                        return &s;
+            const std::string land = herkunft(p.land).nation;
+            for (Starter &s : v.starter)
+                if (s.art == StarterArt::Team && (s.paarId.empty() || paarId.empty()) && gleich(s.teamname, p.name)
+                    && (s.verein.nation.empty() || s.verein.nation == land))
+                    return &s;
+            return nullptr;
+        }
+        // Solistin und Paar sind verschiedene Starter, auch bei gleicher Person.
+        const StarterArt art = p.art == WdsfTeilnehmerart::Einzel || p.athleten.size() == 1 ? StarterArt::Einzel : StarterArt::Paar;
+        const std::string min1 = !p.athleten.isEmpty() && p.athleten.first().min ? std::to_string(p.athleten.first().min) : std::string();
+        const std::string min2 = p.athleten.size() > 1 && p.athleten.at(1).min ? std::to_string(p.athleten.at(1).min) : std::string();
+        if (!paarId.empty())
+            for (Starter &s : v.starter)
+                if (s.art == art && s.paarId == paarId)
+                    return &s;
+        if (!min1.empty())
+            for (Starter &s : v.starter)
+                if (s.art == art && s.partner.wdsfId == min1 && (art == StarterArt::Einzel || s.partnerin.wdsfId == min2))
+                    return &s;
+        for (Starter &s : v.starter) {
+            if (s.art != art)
+                continue;
+            // Namen zählen nur, wenn keine Kennung widerspricht.
+            if ((!s.paarId.empty() && !paarId.empty()) || (!s.partner.wdsfId.empty() && !min1.empty()))
+                continue;
+            if (p.athleten.isEmpty()) {
+                if (gleich(s.partner.nachname, p.name) && s.partner.vorname.empty())
+                    return &s;
+                continue;
+            }
+            const WdsfAthlet &a = p.athleten.first();
+            const bool erster = gleich(s.partner.vorname, a.vorname) && gleich(s.partner.nachname, a.nachname);
+            const bool zweiter = p.athleten.size() < 2 ? true
+                                                       : gleich(s.partnerin.vorname, p.athleten.at(1).vorname)
+                                                             && gleich(s.partnerin.nachname, p.athleten.at(1).nachname);
+            if (erster && zweiter)
+                return &s;
+        }
+        return nullptr;
+    };
+    QSet<int> inListe;
+    QStringList nichtGemeldet;
+    // Erst alle mit freier Nummer der WDSF, dann die übrigen: Eine vom Programm
+    // vergebene Nummer darf keinem späteren Paar die seine nehmen.
+    const auto uebernimm = [&](const WdsfTeilnehmer &p, bool zweiterLauf) {
+        Starter *s = findeStarterZu(p);
+        Meldung *gemeldet = s ? meldungVon(turnier, s->id) : nullptr;
+        if (s && inListe.contains(s->id) && gemeldet)
+            return true; // doppelt in der Liste
+        const bool nummerFrei = startnummerFrei(v, turnier, p.startnummer, s ? s->id : 0);
+        if (!zweiterLauf && !nummerFrei && !gemeldet)
+            return false;
+        if (!gemeldet && begonnen) {
+            nichtGemeldet << p.name;
+            return true;
+        }
+        const auto person = [](const WdsfAthlet &a) {
+            return Person{ss(a.vorname), ss(a.nachname), {}, a.min ? std::to_string(a.min) : std::string()};
+        };
+        if (!s && p.art == WdsfTeilnehmerart::Team) {
+            Starter neu;
+            neu.id = naechsteId(v.starter);
+            neu.art = StarterArt::Team;
+            neu.teamname = ss(p.name);
+            neu.musikthema = ss(p.auftrittsname);
+            neu.verein = herkunft(p.land);
+            neu.verein.name = ss(p.name); // die WDSF führt das Team unter dem Namen seines Klubs
+            neu.paarId = ss(p.paarId);
+            v.starter.push_back(neu);
+            s = &v.starter.back();
+            ++b.paare;
+        } else if (s && p.art == WdsfTeilnehmerart::Team) {
+            bool neuesDabei = ergaenze(s->paarId, ss(p.paarId));
+            neuesDabei |= ergaenze(s->musikthema, ss(p.auftrittsname));
+            neuesDabei |= ergaenze(s->verein.nation, herkunft(p.land).nation);
+            b.ergaenzt += neuesDabei;
+        } else if (!s) {
+            Starter neu;
+            neu.id = naechsteId(v.starter);
+            neu.art = p.art == WdsfTeilnehmerart::Einzel || p.athleten.size() == 1 ? StarterArt::Einzel : StarterArt::Paar;
+            if (!p.athleten.isEmpty())
+                neu.partner = person(p.athleten.first());
+            else
+                neu.partner.nachname = ss(p.name); // ohne Einzelabruf nur der ganze Name
+            if (p.athleten.size() > 1)
+                neu.partnerin = person(p.athleten.at(1));
+            neu.verein = herkunft(p.land);
+            neu.paarId = ss(p.paarId);
+            v.starter.push_back(neu);
+            s = &v.starter.back();
+            ++b.paare;
+        } else {
+            bool neuesDabei = ergaenze(s->paarId, ss(p.paarId));
+            if (!p.athleten.isEmpty())
+                neuesDabei |= ergaenze(s->partner.wdsfId, person(p.athleten.first()).wdsfId);
+            if (p.athleten.size() > 1)
+                neuesDabei |= ergaenze(s->partnerin.wdsfId, person(p.athleten.at(1)).wdsfId);
+            neuesDabei |= ergaenze(s->verein.nation, herkunft(p.land).nation);
+            b.ergaenzt += neuesDabei;
+        }
+        const int id = s->id;
+        inListe.insert(id);
+        if (gemeldet) {
+            // Schon gemeldet: nur die Startnummer angleichen, solange nichts getanzt ist.
+            if (p.startnummer > 0 && gemeldet->startnummer != p.startnummer) {
+                const int alt = gemeldet->startnummer;
+                if (!begonnen && nummerFrei && setzeStartnummer(v, turnier, id, p.startnummer))
+                    ++b.nummernGeaendert;
+                else
+                    b.hinweise << L::tr("%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.")
+                                      .arg(kurz, p.name).arg(p.startnummer).arg(alt);
+            }
+            return true;
+        }
+        Meldung &m = melde(v, turnier, id);
+        if (nummerFrei)
+            setzeStartnummer(v, turnier, id, p.startnummer);
+        else if (p.startnummer > 0)
+            b.hinweise << L::tr("%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.")
+                              .arg(kurz).arg(p.startnummer).arg(p.name).arg(m.startnummer);
+        const QString status = p.status.simplified().toLower();
+        if (status == QLatin1String("excused"))
+            m.anwesenheit = Anwesenheit::FehltEntschuldigt;
+        else if (status == QLatin1String("noshow"))
+            m.anwesenheit = Anwesenheit::FehltUnentschuldigt;
+        else if (status == QLatin1String("withdrawn"))
+            m.status = Meldestatus::Abgemeldet;
+        ++b.meldungen;
+        return true;
+    };
+    QSet<int> vorher;
+    for (const Meldung &m : turnier.meldungen)
+        vorher.insert(m.starterId);
+    QList<const WdsfTeilnehmer *> spaeter;
+    for (const WdsfTeilnehmer &p : d.teilnehmer) {
+        // Teams nur ins Formationsturnier, Paare nur ins Paarturnier.
+        if ((p.art == WdsfTeilnehmerart::Team) != formation)
+            b.hinweise << (formation ? L::tr("%1: „%2“ ist kein Team und wurde nicht übernommen.") : L::tr("%1: Team „%2“ nicht übernommen."))
+                              .arg(kurz, p.name);
+        else if (!uebernimm(p, false))
+            spaeter << &p;
+    }
+    for (const WdsfTeilnehmer *p : spaeter)
+        uebernimm(*p, true);
+    if (!nichtGemeldet.isEmpty())
+        b.hinweise << L::tr("%1: Das Turnier läuft schon; nicht nachgemeldet: %2.").arg(kurz, nichtGemeldet.join(QStringLiteral("; ")));
+    // Wer im Programm gemeldet ist, bei der WDSF aber nicht, bleibt gemeldet und wird genannt.
+    QStringList nurHier;
+    for (const Meldung &m : turnier.meldungen)
+        if (vorher.contains(m.starterId) && !inListe.contains(m.starterId) && m.status != Meldestatus::Abgemeldet)
+            if (const Starter *s = findeStarter(v, m.starterId))
+                nurHier << QStringLiteral("%1 %2").arg(m.startnummer).arg(QString::fromStdString(anzeigename(*s)));
+    if (!nurHier.isEmpty() && !d.teilnehmer.isEmpty())
+        b.hinweise << L::tr("%1: gemeldet, aber nicht in der Startliste der WDSF: %2.").arg(kurz, nurHier.join(QStringLiteral("; ")));
+}
+
 Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const QString &titel, WdsfImportbericht *bericht,
                                    const std::function<QString(const QString &)> &nation)
 {
@@ -124,13 +436,7 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
     v.startnummernModus = StartnummernModus::JeTurnier;
     belegeRegelwerkVor(v);
 
-    const auto herkunft = [&](const QString &land) {
-        const QString k = nation ? nation(land) : QString();
-        return Verein{ss(land), {}, ss(k.isEmpty() ? land : k)};
-    };
-
-    QHash<int, int> richterNachMin, funktionaerNachMin; // MIN → id
-    QHash<QString, int> starterNachSchluessel;
+    int solo = 0;
     QList<WdsfWettbewerbsdaten> sortiert = daten.wettbewerbe;
     std::stable_sort(sortiert.begin(), sortiert.end(),
                      [](const auto &a, const auto &b) { return a.wettbewerb.datum < b.wettbewerb.datum; });
@@ -144,122 +450,31 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
         }
         Turnier t;
         t.id = naechsteId(v.turniere);
-        t.wettbewerbsart = "Einzel";
+        t.wettbewerbsart = ss(wdsfWettbewerbsart(w.disziplin));
         t.turnierform = ss(wdsfTurnierform(w.art));
         t.startgruppe = ss(wdsfStartgruppe(w.altersgruppe));
         t.turnierart = ss(wdsfTurnierart(w.disziplin));
-        t.taenze = taenze(QString::fromStdString(t.turnierart));
+        t.taenze = taenze(QString::fromStdString(t.wettbewerbsart), QString::fromStdString(t.turnierart));
         t.datum = ss(w.datum.toString(Qt::ISODate));
         t.turnierNummer = std::to_string(w.id); // Nummer des Wettbewerbs bei der WDSF
         t.zulassung = "WDSF";
-        const QString kurz = QStringLiteral("%1 %2").arg(QString::fromStdString(t.startgruppe), QString::fromStdString(t.turnierart));
-
-        // Offizielle: Wertungsrichter nach Buchstabe, Chairperson als Rolle.
-        QList<WdsfOffizieller> richter;
-        for (const WdsfOffizieller &o : d.offizielle) {
-            const QString aufgabe = o.aufgabe.simplified().toLower();
-            if (aufgabe == QLatin1String("adjudicator")) {
-                richter << o;
-                continue;
-            }
-            int &id = funktionaerNachMin[o.min ? o.min : -o.id];
-            if (!id) {
-                Funktionaer f;
-                f.id = id = naechsteId(v.funktionaere);
-                f.funktion = ss(aufgabe.startsWith(QLatin1String("chair")) ? QStringLiteral("Chairperson") : o.aufgabe);
-                f.name = ss(o.name);
-                f.verein = herkunft(o.land);
-                f.verbandsId = o.min ? std::to_string(o.min) : std::string();
-                v.funktionaere.push_back(f);
-            }
-            if (aufgabe.startsWith(QLatin1String("chair")) && !t.rollen.chairmanId)
-                t.rollen.chairmanId = id;
+        if (wdsfSolo(w.disziplin)) {
+            // Solo und Paare derselben Altersgruppe stehen nebeneinander: Der Titel unterscheidet sie
+            // („WDSF Open Solo Latin Female Junior I“, ohne Ort und Datum).
+            const qsizetype ende = w.name.indexOf(QStringLiteral(" in "));
+            t.titel = ss((ende > 0 ? w.name.left(ende) : w.name).simplified());
+            if (t.titel.empty())
+                t.titel = "Solo " + t.turnierart + " " + t.startgruppe;
+            ++solo;
         }
-        std::stable_sort(richter.begin(), richter.end(), [](const WdsfOffizieller &a, const WdsfOffizieller &b) {
-            return a.kennung.size() != b.kennung.size() ? a.kennung.size() < b.kennung.size() : a.kennung < b.kennung;
-        });
-        for (const WdsfOffizieller &o : richter) {
-            int &id = richterNachMin[o.min ? o.min : -o.id];
-            if (!id) {
-                Wertungsrichter r;
-                r.id = id = naechsteId(v.wertungsrichter);
-                r.kennung = ss(o.kennung.toUpper());
-                r.name = ss(o.name);
-                r.verein = herkunft(o.land);
-                r.verbandsId = o.min ? std::to_string(o.min) : std::string();
-                v.wertungsrichter.push_back(r);
-            } else if (const Wertungsrichter *r = findeWertungsrichter(v, id);
-                       r && !o.kennung.isEmpty() && QString::fromStdString(r->kennung) != o.kennung.toUpper()) {
-                // Das Programm führt einen Buchstaben je Person für die ganze Veranstaltung.
-                b.hinweise << WdsfVeranstaltungslader::tr("%1: %2 hat bei der WDSF den Buchstaben %3, im Programm %4.")
-                                  .arg(kurz, o.name, o.kennung.toUpper(), QString::fromStdString(r->kennung));
-            }
-            t.wertungsrichterIds.push_back(id);
-        }
-
         v.turniere.push_back(std::move(t));
-        Turnier &turnier = v.turniere.back();
-        // Erst alle mit freier Nummer der WDSF, dann die übrigen: Eine vom Programm
-        // vergebene Nummer darf keinem späteren Paar die seine nehmen.
-        const auto uebernimm = [&](const WdsfTeilnehmer &p, bool zweiterLauf) {
-            // Dasselbe Paar in mehreren Wettbewerben ist ein Starter.
-            QString schluessel = p.paarId;
-            if (schluessel.isEmpty() && !p.athleten.isEmpty())
-                schluessel = QStringLiteral("min-%1-%2").arg(p.athleten.first().min).arg(p.athleten.size() > 1 ? p.athleten.at(1).min : 0);
-            if (schluessel.isEmpty())
-                schluessel = QStringLiteral("name-") + p.name + QLatin1Char('|') + p.land;
-            const int bekannt = starterNachSchluessel.value(schluessel);
-            if (bekannt && meldungVon(turnier, bekannt))
-                return true; // doppelt in der Liste
-            const bool nummerFrei = p.startnummer > 0 && findeMeldung(turnier, p.startnummer) == nullptr;
-            if (!zweiterLauf && !nummerFrei)
-                return false;
-            int &id = starterNachSchluessel[schluessel];
-            if (!id) {
-                Starter s;
-                s.id = id = naechsteId(v.starter);
-                s.art = p.art == WdsfTeilnehmerart::Einzel || p.athleten.size() == 1 ? StarterArt::Einzel : StarterArt::Paar;
-                const auto person = [](const WdsfAthlet &a) {
-                    return Person{ss(a.vorname), ss(a.nachname), {}, a.min ? std::to_string(a.min) : std::string()};
-                };
-                if (!p.athleten.isEmpty())
-                    s.partner = person(p.athleten.first());
-                else
-                    s.partner.nachname = ss(p.name); // ohne Einzelabruf nur der ganze Name
-                if (p.athleten.size() > 1)
-                    s.partnerin = person(p.athleten.at(1));
-                s.verein = herkunft(p.land);
-                s.paarId = ss(p.paarId);
-                v.starter.push_back(s);
-                ++b.paare;
-            }
-            Meldung &m = melde(v, turnier, id);
-            if (nummerFrei)
-                setzeStartnummer(v, turnier, id, p.startnummer);
-            else if (p.startnummer > 0)
-                b.hinweise << WdsfVeranstaltungslader::tr("%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.")
-                                  .arg(kurz).arg(p.startnummer).arg(p.name).arg(m.startnummer);
-            const QString status = p.status.simplified().toLower();
-            if (status == QLatin1String("excused"))
-                m.anwesenheit = Anwesenheit::FehltEntschuldigt;
-            else if (status == QLatin1String("noshow"))
-                m.anwesenheit = Anwesenheit::FehltUnentschuldigt;
-            else if (status == QLatin1String("withdrawn"))
-                m.status = Meldestatus::Abgemeldet;
-            ++b.meldungen;
-            return true;
-        };
-        QList<const WdsfTeilnehmer *> spaeter;
-        for (const WdsfTeilnehmer &p : d.teilnehmer) {
-            if (p.art == WdsfTeilnehmerart::Team)
-                b.hinweise << WdsfVeranstaltungslader::tr("%1: Team „%2“ nicht übernommen.").arg(kurz, p.name);
-            else if (!uebernimm(p, false))
-                spaeter << &p;
-        }
-        for (const WdsfTeilnehmer *p : spaeter)
-            uebernimm(*p, true);
+        uebernimmWdsfWettbewerb(v, v.turniere.back(), d, {}, b, nation);
         ++b.turniere;
     }
+    if (solo > 0)
+        b.hinweise.prepend(WdsfVeranstaltungslader::tr("%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel "
+                                                       "erkennbar. Das WDSF-Regelwerk im Programm kennt Solo nicht eigens; Tänze und Runden bitte prüfen.",
+                                                       nullptr, solo));
     b.wertungsrichter = static_cast<int>(v.wertungsrichter.size());
     normalisiere(v);
     if (bericht)
@@ -311,7 +526,7 @@ void WdsfVeranstaltungslader::schritt()
         emit datenGeladen(m_daten);
 }
 
-void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<WdsfWettbewerb> &wettbewerbe)
+void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<WdsfWettbewerb> &wettbewerbe, const WdsfUebernahme &was)
 {
     const int lauf = ++m_lauf;
     m_gescheitert = false;
@@ -320,7 +535,7 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
     for (const WdsfWettbewerb &w : wettbewerbe)
         m_daten.wettbewerbe << WdsfWettbewerbsdaten{w, {}, {}};
     // Je Wettbewerb zwei Listen; die Teilnehmer kommen dazu, sobald ihre Zahl feststeht.
-    m_offen = m_gesamt = 2 * static_cast<int>(wettbewerbe.size());
+    m_offen = m_gesamt = (int(was.offizielle) + int(was.startliste)) * static_cast<int>(wettbewerbe.size());
     if (m_gesamt == 0) {
         QMetaObject::invokeMethod(this, [this, lauf] {
             if (lauf == m_lauf)
@@ -330,7 +545,8 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
     }
     for (qsizetype i = 0; i < wettbewerbe.size(); ++i) {
         const int id = wettbewerbe.at(i).id;
-        m_client.offizielleGanz(id, [this, lauf, i](const WdsfErgebnis<QList<WdsfOffizieller>> &e) {
+        if (was.offizielle)
+            m_client.offizielleGanz(id, [this, lauf, i](const WdsfErgebnis<QList<WdsfOffizieller>> &e) {
             if (lauf != m_lauf)
                 return;
             if (!e.ok())
@@ -339,7 +555,8 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
             --m_offen;
             schritt();
         });
-        m_client.teilnehmerliste(id, [this, lauf, i](const WdsfErgebnis<QList<WdsfTeilnehmer>> &e) {
+        if (was.startliste)
+            m_client.teilnehmerliste(id, [this, lauf, i](const WdsfErgebnis<QList<WdsfTeilnehmer>> &e) {
             if (lauf != m_lauf)
                 return;
             if (!e.ok())
@@ -357,6 +574,8 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
                     WdsfTeilnehmer ganz = t.wert;
                     const WdsfTeilnehmer &kurz = m_daten.wettbewerbe[i].teilnehmer[k];
                     ganz.art = kurz.art;
+                    if (ganz.name.isEmpty())
+                        ganz.name = kurz.name;
                     if (ganz.startnummer == 0)
                         ganz.startnummer = kurz.startnummer;
                     if (ganz.status.isEmpty())
