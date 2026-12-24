@@ -116,11 +116,24 @@ private:
 protected:
     bool eventFilter(QObject *o, QEvent *e) override
     {
-        // Spaltenbreiten nach Inhalt misst Qt vor der endgültigen Schrift; leere Tabellen
-        // behielten sonst abgeschnittene Köpfe („Anlass“, „überzahlt“).
+#ifdef Q_OS_MACOS
+        // Leere Tabellen: Qt zeichnet die Köpfe dort in der größeren Grundschrift, misst
+        // sie aber schmaler („Anlass“, „überzahlt“ abgeschnitten). Breite darum vorgeben.
         if (e->type() == QEvent::Show)
-            if (auto *k = qobject_cast<QHeaderView *>(o); k && k->count() > 0)
-                QMetaObject::invokeMethod(k, [k] { k->headerDataChanged(k->orientation(), 0, k->count() - 1); }, Qt::QueuedConnection);
+            if (auto *k = qobject_cast<QHeaderView *>(o);
+                k && k->orientation() == Qt::Horizontal && k->model() && k->model()->rowCount() == 0) {
+                QFont f = QApplication::font();
+                f.setBold(true);
+                for (int i = 0; i < k->count(); ++i)
+                    if (k->sectionResizeMode(i) == QHeaderView::ResizeToContents
+                        && !k->model()->headerData(i, Qt::Horizontal, Qt::SizeHintRole).isValid()) {
+                        const QString text = k->model()->headerData(i, Qt::Horizontal).toString();
+                        k->model()->setHeaderData(i, Qt::Horizontal,
+                                                  QSize(QFontMetrics(f).horizontalAdvance(text) + 14, k->sizeHint().height()),
+                                                  Qt::SizeHintRole);
+                    }
+            }
+#endif
         if (e->type() != QEvent::Polish)
             return false;
 #ifdef Q_OS_WIN
