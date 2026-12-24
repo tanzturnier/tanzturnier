@@ -1149,3 +1149,14 @@ def _(c):
 def _(c, n):
     c.stand.tu("aufdecken", sekunden=n)
     assert c.stand.tu("sende")["ok"]
+
+
+@schritt("ich {n:d} Seiten zurückblättere")
+def _(c, n):
+    c.stand.tu("blaettere", "seite", um=-n)
+
+
+@schritt("sind auf Sendung alle Felder offen")
+def _(c):
+    s = stand(c)["sendung"]
+    gleich(offene(s), len(s["zeilen"]), "offene Felder")

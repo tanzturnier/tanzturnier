@@ -118,6 +118,8 @@ Funktionalität: Einblendungen für Formationsturniere
     Dann sind auf Sendung 6 Felder offen und der Platz verdeckt
     Wenn die Lage zu „Formation gewertet“ wird
     Dann sind auf Sendung 6 Felder offen und der Platz verdeckt
+    Wenn ich sende und die Rückfrage bestätige
+    Dann sind auf Sendung alle Felder offen
 
   Szenario: Von selbst aufgedeckt wird der Platz nur mit Freigabe
     Angenommen die Lage ist „Formation Finals“
@@ -130,6 +132,25 @@ Funktionalität: Einblendungen für Formationsturniere
     Und ich von selbst alle 1 Sekunden aufdecken lasse
     Und 8500 ms vergehen
     Dann sind auf Sendung 6 Felder offen und der Platz verdeckt
+
+  Szenariogrundriss: Eine zurückgeblätterte Vorschau gibt den Platz nicht frei (Runde <Runde>)
+    Angenommen die Lage ist „Formation Finals“
+    Und die Lage ist „Formation Kleines Finale gewertet“
+    Und die Lage ist „Formation gewertet“
+    Und es ist Runde <Runde> gewählt
+    Und es ist die 1. Formation der Startfolge gewählt
+    Und die Ausgabe läuft
+    Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Und ich 6 Mal sende
+    Und ich von selbst alle 1 Sekunden aufdecken lasse
+    Und ich 3 Seiten zurückblättere
+    Und 2500 ms vergehen
+    Dann sind auf Sendung 6 Felder offen und der Platz verdeckt
+
+    Beispiele:
+      | Runde |
+      | 2     |
+      | 3     |
 
   Szenario: Im Großen Finale braucht der Platz die Freigabe
     Angenommen die Lage ist „Formation Finals“

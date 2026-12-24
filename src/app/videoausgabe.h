@@ -457,10 +457,13 @@ private:
     void merkeFarben();
     // Zum gezeigten Bild passendes Feld für Strg+Pfeiltasten.
     QString blaetterfeld() const;
-    QString listenstand(Videobild bild) const; // Inhalt aller Seiten zum Vergleichen
+    QString listenstand(Videobild bild) const { return listenstand(bild, m_wahl); }
+    QString listenstand(Videobild bild, Videowahl w) const; // Inhalt aller Seiten zum Vergleichen
     QString zwischenstand() const { return listenstand(Videobild::Zwischenstand); }
     // Zeigt das Bild nur ein nachrangiges Finale (Kleines Finale)? Das hat seine eigene Freigabe.
     bool nurNachrangig(Videobild bild) const;
+    // Darf der Platz nach offener Wertung für `w` hinaus? Fragt nie die Vorschau.
+    bool platzFrei(const Videowahl &w) const;
     bool offenePlaetze(Videobild bild) const; // Kiss and Cry mit Plätzen statt Punkten: verrät das Ergebnis
     int freigabeSchluessel(int turnier) const;
     void pruefeFreigaben();
