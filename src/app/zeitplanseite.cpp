@@ -2,6 +2,7 @@
 
 #include "sprache.h"
 #include "displaysdialog.h"
+#include "kern/planoptimierung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "systemfarben.h"
@@ -164,6 +165,11 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_stand = new QLabel(this);
     m_stand->setObjectName(QStringLiteral("zeitplanStand"));
     kopf->addWidget(m_stand, 1);
+    m_regeln = knopf(tr("Regeln prüfen"), this);
+    m_regeln->setObjectName(QStringLiteral("zeitplanRegeln"));
+    m_regeln->setToolTip(tr("Pausen, Umziehpausen, Schutzzeiten und eingetragene Uhrzeiten. Geprüft wird nach jeder Änderung von selbst."));
+    connect(m_regeln, &QPushButton::clicked, this, &ZeitplanSeite::zeigeRegeln);
+    kopf->addWidget(m_regeln);
     m_drucken = knopf(tr("Drucken …"), this);
     m_veroeffentlichen = knopf(tr("Veröffentlichen …"), this);
     m_veroeffentlichen->setToolTip(tr("Die geplanten Zeiten festschreiben. An ihnen wird am Turniertag die Verspätung gemessen."));
@@ -171,6 +177,13 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_displays->setToolTip(tr("Adressen der Zeitplan-Displays im Saal, Hinweistexte, Logo und Sponsoren"));
     connect(m_displays, &QPushButton::clicked, this, &ZeitplanSeite::zeigeDisplays);
     kopf->addWidget(m_displays);
+    auto *online = knopf(tr("Online-Tool …"), this);
+    online->setToolTip(tr("Den veröffentlichten Zeitplan ins Internet übertragen"));
+    connect(online, &QPushButton::clicked, this, [this] {
+        if (!gesperrt() && m_k.onlineTool)
+            m_k.onlineTool();
+    });
+    kopf->addWidget(online);
     kopf->addWidget(m_drucken);
     kopf->addWidget(m_veroeffentlichen);
     layout->addLayout(kopf);
@@ -225,6 +238,8 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
                     [this] { if (m_auswahl.size() == 1) beende(m_auswahl.first()); }, false);
     zeile->addSpacing(12);
     befehl(tr("Zeitvorgaben …"), tr("Minuten je Tanz und Gruppe, Paare je Gruppe, Siegerehrung"), {}, [this] { bearbeiteVorgaben(0); }, false);
+    m_optimieren = befehl(tr("Optimieren …"), tr("Den gezeigten Tag so umordnen, dass möglichst wenig Leerlauf bleibt. Eingetragene Uhrzeiten und Pausen gelten weiter."), {},
+                          [this] { optimiere(); }, false);
     zeile->addStretch();
     befehl(QStringLiteral("−"), tr("Zeitachse verkleinern"), {}, [this] { m_achse->zoome(1 / 1.25); }, false);
     befehl(QStringLiteral("+"), tr("Zeitachse vergrößern (auch Strg und Mausrad)"), {}, [this] { m_achse->zoome(1.25); }, false);
@@ -363,15 +378,12 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
         m_vorschlag->setEnabled(da && m_hinweisliste[i].vorschlag);
         m_vorschlag->setText(da && m_hinweisliste[i].vorschlag ? m_hinweisliste[i].knopf : tr("Vorschlag übernehmen"));
         if (da && !m_fuellt && m_hinweisliste[i].positionId != 0) {
-            for (const Zeitplantag &t : m_k.v->zeitplan.tage) // zum Tag des Hinweises
-                for (const Zeitplanposition &p : t.positionen)
-                    if (p.id == m_hinweisliste[i].positionId && qs(t.tag) != tag()) {
-                        const int merke = i;
-                        setzeTag(qs(t.tag));
-                        const QSignalBlocker b(m_hinweise);
-                        m_hinweise->setCurrentItem(m_hinweise->topLevelItem(merke));
-                    }
-            uebernimmAuswahl({m_hinweisliste[i].positionId});
+            const QString vorher = tag();
+            zeigePosition(m_hinweisliste[i].positionId);
+            if (tag() != vorher) { // die Liste ist neu gefüllt
+                const QSignalBlocker b(m_hinweise);
+                m_hinweise->setCurrentItem(m_hinweise->topLevelItem(i));
+            }
         }
     });
     connect(m_vorschlag, &QPushButton::clicked, this, [this] {
@@ -808,6 +820,9 @@ void ZeitplanSeite::fuelleTabelle()
                 bemerkung << tr("höchstens %1 Paare je Gruppe").arg(p.paareJeGruppe);
             if (p.dauer >= 0 && !frei)
                 bemerkung << tr("Dauer von Hand");
+            if (p.art == Positionsart::Runde && !t.ohneRunde && hatSektionswechsel(t.taenze))
+                if (const int s = zeitvorgabenDesTurniers(v, *findeTurnierMitId(v, p.turnierId), fl).umziehpause; s > 0)
+                    bemerkung << tr("mit %1 min Umziehpause").arg(minutenText(s));
             auto *b = setze(Bemerkung, bemerkung.join(QStringLiteral(" · ")), p.id, fl, false, bemerkung.join(QStringLiteral(" · ")));
             if (art > 0)
                 b->setForeground(farbe(art == 2 ? Farbrolle::Fehler : Farbrolle::Wartet));
@@ -1016,15 +1031,11 @@ void ZeitplanSeite::fuelleHinweise()
     const auto *aktuell = m_hinweise->currentItem();
     const QString vorher = aktuell ? aktuell->text(0) : QString();
     m_hinweisliste.clear();
-    std::set<int> hart;
-    for (const Planverstoss &x : planverstoesse(v)) {
-        hart.insert(x.positionId);
-        m_hinweisliste.append({verstossText(x), x.positionId, {}, {}, 2});
-    }
-    for (const Pausenwarnung &w : e.warnungen)
-        if (!hart.contains(w.positionId))
-            m_hinweisliste.append({tr("%1: davor nur %2 statt %3 Minuten Pause.").arg(nennung(w.positionId, e)).arg(std::max(0, w.istMinuten)).arg(w.sollMinuten),
-                                   w.positionId, {}, {}, 1});
+    m_pruefung = pruefePlanregeln(v);
+    for (const Regelergebnis &r : m_pruefung)
+        for (const Planbefund &b : r.befunde)
+            if (r.regel != Planregel::Gleichzeitig) // unten, mit Namen
+                m_hinweisliste.append({QStringLiteral("%1: %2").arg(nennung(b.positionId, e), qs(b.text)), b.positionId, {}, {}, b.verstoss ? 2 : 1});
     // Je Turnierpaar ein Eintrag, gekennzeichnet werden alle betroffenen Blöcke.
     std::map<std::pair<int, int>, std::pair<qsizetype, int>> paare; // → Zeile, weitere Stellen
     for (const Planueberschneidung &u : pruefeUeberschneidungen(v)) {
@@ -1120,6 +1131,7 @@ void ZeitplanSeite::aktualisiereStand()
     const bool leer = std::all_of(z.tage.begin(), z.tage.end(), [](const Zeitplantag &t) { return t.positionen.empty(); });
     m_veroeffentlichen->setEnabled(!leer);
     m_drucken->setEnabled(!leer);
+    aktualisiereRegeln();
     QString text;
     Farbrolle rolle = Farbrolle::Gedaempft;
     if (m_tage->count() == 0) {
@@ -1686,13 +1698,13 @@ void ZeitplanSeite::bearbeiteVorgaben(int turnierId)
 
 void ZeitplanSeite::veroeffentliche()
 {
-    const auto fehler = planverstoesse(*m_k.v).size();
+    const int fehler = zaehleBefunde(pruefePlanregeln(*m_k.v)).verstoesse;
     QString text = tr("Die geplanten Zeiten werden festgeschrieben. Am Turniertag wird die Verspätung an ihnen gemessen. "
                       "Der Plan lässt sich danach weiter ändern.");
     if (!m_k.v->zeitplan.veroeffentlichtUm.empty())
         text += QStringLiteral("\n\n") + tr("Die bisher veröffentlichten Zeiten werden ersetzt.");
     if (fehler > 0)
-        text += QStringLiteral("\n\n") + tr("Achtung: Der Plan enthält noch %1 Verstöße, siehe „Hinweise“.").arg(fehler);
+        text += QStringLiteral("\n\n") + tr("Achtung: Der Plan verstößt an %1 Stellen gegen die Regeln, siehe „Hinweise“.").arg(fehler);
     const QString titel = tr("Zeitplan veröffentlichen?");
     if (m_frage ? !m_frage(titel, text)
                 : Systemmeldung::question(this, titel, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
@@ -1700,6 +1712,172 @@ void ZeitplanSeite::veroeffentliche()
     const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
     aendere(tr("Veröffentlichen"), [&](Veranstaltung &v) {
         veroeffentlicheZeitplan(v, jetzt);
+        return true;
+    });
+}
+
+void ZeitplanSeite::zeigePosition(int id)
+{
+    for (const Zeitplantag &t : m_k.v->zeitplan.tage)
+        if (qs(t.tag) != tag() && std::any_of(t.positionen.begin(), t.positionen.end(), [id](const Zeitplanposition &p) { return p.id == id; })) {
+            setzeTag(qs(t.tag));
+            break;
+        }
+    uebernimmAuswahl({id});
+}
+
+void ZeitplanSeite::aktualisiereRegeln()
+{
+    const Befundzahl n = zaehleBefunde(m_pruefung);
+    const auto belegt = [](const Zeitplantag &t) { return !t.positionen.empty(); };
+    const auto &tage = m_k.v->zeitplan.tage;
+    const bool leer = std::none_of(tage.begin(), tage.end(), belegt);
+    const bool ohneBeginn = std::any_of(tage.begin(), tage.end(), [&](const Zeitplantag &t) { return belegt(t) && t.beginn.empty(); });
+    auto hinweise = [](int z) { return z == 1 ? tr("1 Hinweis") : tr("%1 Hinweise").arg(z); };
+    QString text = tr("Regeln eingehalten");
+    Farbrolle rolle = Farbrolle::Erfolg;
+    if (leer) {
+        text = tr("Regeln prüfen");
+    } else if (n.verstoesse > 0) {
+        text = n.verstoesse == 1 ? tr("1 Regelverstoß") : tr("%1 Regelverstöße").arg(n.verstoesse);
+        rolle = Farbrolle::Fehler;
+    } else if (ohneBeginn) {
+        text = tr("Regeln: Beginn fehlt");
+        rolle = Farbrolle::Wartet;
+    } else if (n.hinweise > 0) {
+        text = tr("Regeln: %1").arg(hinweise(n.hinweise));
+        rolle = Farbrolle::Wartet;
+    }
+    m_regeln->setEnabled(!leer);
+    m_regeln->setText(text);
+    m_regeln->setIcon(leer ? QIcon() : farbpunkt(rolle));
+    m_optimieren->setEnabled(!leer);
+    if (!m_regelfenster)
+        return;
+
+    m_regelstand->setText(leer               ? tr("Der Zeitplan ist leer.")
+                          : n.verstoesse > 0 ? (n.hinweise > 0 ? tr("%1 und %2.").arg(text, hinweise(n.hinweise)) : text + QLatin1Char('.'))
+                          : ohneBeginn       ? tr("Für mindestens eine Fläche fehlt der Beginn, ihre Zeiten sind nicht geprüft.")
+                          : n.hinweise > 0   ? tr("Kein Regelverstoß, aber %1.").arg(hinweise(n.hinweise))
+                                             : tr("Alle Regeln sind eingehalten."));
+    setzeTextrolle(m_regelstand, leer ? Farbrolle::Gedaempft : rolle, true);
+    m_regelliste->clear();
+    for (const Regelergebnis &r : m_pruefung) {
+        const bool verstoss = std::any_of(r.befunde.begin(), r.befunde.end(), [](const Planbefund &b) { return b.verstoss; });
+        const QString stand = r.geprueft == 0 && r.befunde.empty() ? tr("trifft nicht zu")
+                              : r.befunde.empty()                  ? tr("eingehalten")
+                              : verstoss                           ? tr("Verstoß")
+                                                                   : tr("Hinweis");
+        auto *z = new QTreeWidgetItem(m_regelliste, {qs(r.name), stand, qs(r.fundstelle)});
+        z->setFlags(Qt::ItemIsEnabled);
+        for (int s = 0; s < 3; ++s)
+            z->setToolTip(s, z->text(s));
+        if (r.geprueft > 0 || !r.befunde.empty())
+            z->setIcon(1, farbpunkt(r.befunde.empty() ? Farbrolle::Erfolg : verstoss ? Farbrolle::Fehler : Farbrolle::Wartet));
+        else
+            z->setForeground(1, farbe(Farbrolle::Gedaempft));
+        for (const Planbefund &b : r.befunde) {
+            const QString t = QStringLiteral("%1: %2").arg(nennung(b.positionId, m_rechnung), qs(b.text));
+            auto *k = new QTreeWidgetItem(z, {t});
+            k->setData(0, RolleId, b.positionId);
+            k->setToolTip(0, t);
+            k->setFirstColumnSpanned(true);
+            k->setForeground(0, farbe(b.verstoss ? Farbrolle::Fehler : Farbrolle::Wartet));
+        }
+        z->setExpanded(true);
+    }
+}
+
+void ZeitplanSeite::zeigeRegeln()
+{
+    if (!m_regelfenster) {
+        m_regelfenster = new QDialog(this);
+        m_regelfenster->setWindowTitle(tr("Regeln im Zeitplan"));
+        auto *l = new QVBoxLayout(m_regelfenster);
+        m_regelstand = new QLabel(m_regelfenster);
+        m_regelstand->setWordWrap(true);
+        l->addWidget(m_regelstand);
+        m_regelliste = new QTreeWidget(m_regelfenster);
+        m_regelliste->setHeaderLabels({tr("Regel"), tr("Ergebnis"), tr("Quelle")});
+        m_regelliste->setAccessibleName(tr("Geprüfte Regeln"));
+        m_regelliste->setRootIsDecorated(false);
+        m_regelliste->setUniformRowHeights(true);
+        m_regelliste->setColumnWidth(0, 470);
+        m_regelliste->setColumnWidth(1, 120);
+        l->addWidget(m_regelliste, 1);
+        auto *hilfe = new QLabel(tr("Geprüft werden die geplanten Zeiten, nach jeder Änderung neu. Eine Zeile anklicken zeigt den Block im Plan."), m_regelfenster);
+        hilfe->setWordWrap(true);
+        setzeTextrolle(hilfe, Farbrolle::Gedaempft);
+        l->addWidget(hilfe);
+        auto *k = new QDialogButtonBox(QDialogButtonBox::Close, m_regelfenster);
+        connect(k, &QDialogButtonBox::rejected, m_regelfenster, &QDialog::close);
+        l->addWidget(k);
+        auto zeigen = [this](QTreeWidgetItem *i) {
+            if (const int id = i ? i->data(0, RolleId).toInt() : 0; id != 0)
+                QMetaObject::invokeMethod(this, [this, id] { // der Tageswechsel füllt die Liste neu
+                    if (m_rechnung.zeit(id))
+                        zeigePosition(id);
+                }, Qt::QueuedConnection);
+        };
+        connect(m_regelliste, &QTreeWidget::itemClicked, this, zeigen);
+        connect(m_regelliste, &QTreeWidget::itemActivated, this, zeigen);
+        m_regelfenster->resize(900, 480);
+    }
+    aktualisiereRegeln();
+    m_regelfenster->show();
+    m_regelfenster->raise();
+    m_regelfenster->activateWindow();
+}
+
+bool ZeitplanSeite::optimiere()
+{
+    if (gesperrt() || tag().isEmpty())
+        return false;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const Planoptimierung o = optimiereZeitplan(*m_k.v, tag().toStdString());
+    QApplication::restoreOverrideCursor();
+    QStringList warten;
+    for (const Wartezeit &w : o.warten)
+        warten << tr("%1 Uhr %2 (%3 min)").arg(qs(w.uhrzeit), nennung(w.positionId, m_rechnung)).arg(w.minuten);
+    if (warten.size() > 6)
+        warten = warten.mid(0, 6) << tr("%1 weitere").arg(o.warten.size() - 6);
+    const QString leerlauf = warten.isEmpty() ? QString() : tr("Leerlauf bleibt vor eingetragenen Uhrzeiten: %1.").arg(warten.join(QStringLiteral(", ")));
+    if (!o.besser) {
+        melde(tr("Kein besserer Plan: %1 %2").arg(qs(o.grund), leerlauf).trimmed(), false);
+        return false;
+    }
+    QStringList text;
+    for (const Flaechenvergleich &x : o.flaechen)
+        text << tr("%1: Ende %2 statt %3 Uhr, Leerlauf %4 statt %5 Minuten")
+                    .arg(flaechenName(x.flaecheId), uhr(x.endeNachher), uhr(x.endeVorher)).arg(x.leerlaufNachher).arg(x.leerlaufVorher);
+    QStringList spaeter;
+    const auto wieder = std::count_if(o.feste.begin(), o.feste.end(), [](const Zeitverschiebung &z) { return z.spaeterNachher == 0; });
+    if (wieder > 0)
+        text << (wieder == 1 ? tr("Eine eingetragene Uhrzeit, die bisher überzogen war, wird wieder eingehalten.")
+                             : tr("%1 eingetragene Uhrzeiten, die bisher überzogen waren, werden wieder eingehalten.").arg(wieder));
+    if (!leerlauf.isEmpty())
+        text << leerlauf;
+    for (const Zeitverschiebung &z : o.feste)
+        if (z.spaeterNachher > 0)
+            spaeter << tr("%1: eingetragen %2 Uhr, beginnt %3 Minuten später (bisher %4)")
+                           .arg(nennung(z.positionId, m_rechnung), qs(z.soll)).arg(z.spaeterNachher).arg(z.spaeterVorher);
+    if (!spaeter.isEmpty())
+        text << QString() << tr("Achtung, diese eingetragenen Uhrzeiten lassen sich nicht halten:") << spaeter;
+    Veranstaltung neu = *m_k.v;
+    neu.zeitplan = o.plan;
+    const Befundzahl n = zaehleBefunde(pruefePlanregeln(neu));
+    text << QString()
+         << (n.verstoesse > 0 ? tr("Im ganzen Plan bleiben %1 Regelverstöße, siehe „Hinweise“.").arg(n.verstoesse)
+                              : tr("Alle Pflichtregeln sind eingehalten."))
+         << tr("Die Reihenfolge der Blöcke ändert sich. „Widerrufen“ stellt den alten Plan wieder her.");
+    if (!m_k.v->zeitplan.veroeffentlichtUm.empty())
+        text << QString() << tr("Der Zeitplan ist schon veröffentlicht. Die neuen Zeiten gelten nach außen erst, wenn du erneut veröffentlichst.");
+    const QString titel = tr("Neuen Zeitplan übernehmen?"), frage = text.join(QLatin1Char('\n'));
+    if (m_frage ? !m_frage(titel, frage)
+                : Systemmeldung::question(this, titel, frage, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
+        return false;
+    return aendere(tr("Optimieren"), [&](Veranstaltung &v) {
+        v.zeitplan = o.plan;
         return true;
     });
 }
@@ -1917,6 +2095,8 @@ ZeitvorgabenDialog::ZeitvorgabenDialog(const Veranstaltung &v, int turnierId, co
     feld(tr("General Look"), &Z::faktorGeneralLook, &A::faktorGeneralLook, 60, 2, 0.1, 30, je);
     feld(tr("Zuschlag Vorstellung (erste Runde)"), &Z::zuschlagVorstellung, &A::zuschlagVorstellung, 60, 1, 0, 120, min);
     feld(tr("Siegerehrung"), &Z::siegerehrung, &A::siegerehrung, 60, 1, 0, 240, min);
+    feld(tr("Umziehpause Standard/Latein"), &Z::umziehpause, &A::umziehpause, 60, 0, 0, 120, min,
+         tr("Bei Turnieren über Standard und Latein in jeder Runde einmal. Steckt in der Dauer der Runde; je Tanz aufgeteilt ist sie ein eigener Block."));
     feld(tr("Höchstens Paare je Gruppe"), &Z::paareJeGruppe, &A::paareJeGruppe, 1, 0, 1, 99, {},
          m_turnier ? QString() : tr("Gilt für Flächen ohne eigene Höchstzahl (Stammdaten, Flächen)."));
     feld(tr("Aufteilung je Tanz vorschlagen ab"), &Z::aufteilenAbGruppen, &A::aufteilenAbGruppen, 1, 0, 0, 99, tr(" Gruppen"),

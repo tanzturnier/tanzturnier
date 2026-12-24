@@ -267,7 +267,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     const Vorrundenergebnis e = ergebnisAusKreuzsummen(kreuzsummenDerRunde(r), r.zuQualifizieren);
-    if (regeln.verband == "WDSF" && istWdsfOpenPaarturnier(t)) {
+    if (nachWdsfPlan(t, regeln)) {
         Schnittanalyse a;
         const auto &rr = regeln.regeln.runden;
         const int ziel = r.zuQualifizieren;

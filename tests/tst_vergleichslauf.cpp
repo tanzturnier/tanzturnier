@@ -211,6 +211,19 @@ void rundenfolge(QStringList &o, const Regelwerk &r)
         for (int p = 1; p <= 200; ++p)
             o << QStringLiteral("%1: %2 | %3").arg(p).arg(kurz(wdsfOpenRundenfolge(p, 0, r))).arg(kurz(wdsfOpenRundenfolge(p, 2, r)));
     }
+    if (!r.regeln.runden.wdsfTabelle.empty()) {
+        Turnier t;
+        t.turnierform = "WDSF WM";
+        t.turnierart = "Standard";
+        t.startgruppe = "Adult";
+        Turnier zehn = t, jugend = t;
+        zehn.turnierart = jugend.turnierart = "Kombination";
+        jugend.startgruppe = "Youth";
+        o << QStringLiteral("## WDSF-Rundenfolge allgemein (Paare: Standard/Latein | Ten Dance mit AJS | Ten Dance ohne AJS)");
+        for (int p = 1; p <= 281; ++p)
+            o << QStringLiteral("%1: %2 | %3 | %4").arg(p).arg(kurz(wdsfRundenfolge(t, p, 0, r)))
+                     .arg(kurz(wdsfRundenfolge(zehn, p, 0, r))).arg(kurz(wdsfRundenfolge(jugend, p, 0, r)));
+    }
 }
 
 // Kreuze: jeder WR kreuzt je Tanz genau `k` Starter, gewichtet nach Stärke
