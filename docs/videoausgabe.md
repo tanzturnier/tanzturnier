@@ -33,7 +33,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 
 Bei Paar, Offiziellen, Siegerehrung, Ergebnis und Ausgeschiedenen steht die Flagge vor dem Namen, ebenso bei Teams.
 
-- **WDSF-Turnier** (Turnierform oder Zulassung beginnt mit „WDSF“): Flagge der Nation aus dem Feld „Nation“ (WDSF-Code, z. B. `GER`). Ist nur ein deutscher Landesverband erfasst, erscheint die deutsche.
+- **WDSF-Turnier** (Turnierform oder Zulassung beginnt mit „WDSF“): Flagge der Nation aus dem Feld „Nation“ bei Startern, Wertungsrichtern und Offiziellen (WDSF-Code, z. B. `GER`). Ist nur ein deutscher Landesverband erfasst, erscheint die deutsche.
 - **DTV-Turnier:** Flagge des Bundeslands aus dem Feld „LTV“ (Schlüssel wie `TBW` oder Name wie „Bayern“). Gäste mit ausländischer Nation zeigen ihre Landesflagge.
 - Fehlt die Angabe oder ist sie unbekannt, bleibt die Flagge weg.
 - Bilder und Herkunft: `src/app/assets/flaggen/README.md`.
