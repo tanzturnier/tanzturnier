@@ -15,6 +15,16 @@
 
 namespace {
 
+// Gerät „abgezogen“, solange die Datei TZ_DECKLINK_WEG existiert.
+bool weg()
+{
+    const char *d = std::getenv("TZ_DECKLINK_WEG");
+    FILE *f = d ? std::fopen(d, "r") : nullptr;
+    if (f)
+        std::fclose(f);
+    return f != nullptr;
+}
+
 template <typename Basis>
 class Zaehler : public Basis {
 public:
@@ -180,6 +190,8 @@ private:
         IDeckLinkVideoFrame *steht = nullptr;
         for (BMDTimeValue t = 0; laeuft; t += modus.dauer) {
             std::this_thread::sleep_until(beginn + std::chrono::duration<double>(static_cast<double>(t) / static_cast<double>(modus.skala)));
+            if (weg())
+                continue;
             std::vector<std::pair<IDeckLinkVideoFrame *, BMDOutputFrameCompletionResult>> zurueck;
             IDeckLinkVideoOutputCallback *c;
             {
@@ -264,7 +276,7 @@ class Liste final : public Zaehler<IDeckLinkIterator> {
 public:
     HRESULT Next(IDeckLink **d) override
     {
-        if (fertig)
+        if (fertig || weg())
             return S_FALSE;
         fertig = true;
         *d = new Karte;

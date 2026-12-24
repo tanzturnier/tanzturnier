@@ -87,6 +87,6 @@ if(LINUX AND TARGET tanzturnier)
     foreach(teil bild takt sdi)
         add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
         set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120
-            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/attrappen")
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/attrappen;TZ_DECKLINK_WEG=${CMAKE_CURRENT_BINARY_DIR}/attrappen/weg")
     endforeach()
 endif()

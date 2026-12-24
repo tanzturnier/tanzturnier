@@ -2,7 +2,8 @@
 // (Aktion „Website“ mit GET im Hintergrund) und ähnliche Steuerpulte.
 // Beschreibung der Adressen: docs/videoausgabe.md.
 //
-// Sicherheit: erreichbar nur vom eigenen Rechner (127.0.0.1) und nur mit dem
+// Sicherheit: erreichbar nur vom eigenen Rechner (127.0.0.1), auf ausdrücklichen
+// Wunsch auch aus dem Netz der Produktion, und immer nur mit dem
 // Schlüssel in der Adresse; sonst könnte jede im Browser geöffnete Webseite
 // Einblendungen auslösen. Alle Sperren gegen vorzeitige Veröffentlichung gelten
 // unverändert, denn gesendet wird über VideoSteuerung::sende(). Ergebnis,
@@ -34,7 +35,8 @@ public:
 
     // Fester Port, damit die Tasten am Stream Deck gültig bleiben (0 = frei wählen,
     // für Prüfungen). false: Port belegt.
-    bool starte(quint16 port = kPort);
+    // `netz`: auch von anderen Rechnern erreichbar, sonst nur von diesem.
+    bool starte(quint16 port = kPort, bool netz = false);
     quint16 port() const { return m_port; }
 
     struct Antwort {
@@ -59,6 +61,7 @@ private:
     QTcpServer *m_tcp = nullptr;
     quint16 m_port = 0;
     bool m_ausgabeNoetig = true;
+    bool m_netz = false;
 };
 
 } // namespace tz

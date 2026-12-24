@@ -1020,6 +1020,7 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
         m_checkin = nullptr;
     }
     if (m_video) {
+        m_video->setzeAusgabeAktiv(false); // gefragt wurde beim Verlassen der Veranstaltung
         m_video->close();
         m_video = nullptr;
     }
@@ -2864,7 +2865,9 @@ bool Hauptfenster::uebernehmeGesicherteEingabe(const GesicherteEingabe &e, QStri
 
 void Hauptfenster::closeEvent(QCloseEvent *e)
 {
-    if (zeigtAuswahl() || verlasseVeranstaltung())
+    if (m_video && !m_video->darfEnden())
+        e->ignore();
+    else if (zeigtAuswahl() || verlasseVeranstaltung())
         e->accept();
     else
         e->ignore();

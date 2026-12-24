@@ -248,7 +248,13 @@ Videosignal::Stand Videosignal::stand() const
 
 void Videosignal::run()
 {
-    QString fehler;
+    // Zwei Bilder im Wechsel: Das gesendete liest die Senke womöglich noch.
+    QImage bilder[2], halb;
+    for (QImage &b : bilder) {
+        b = QImage(m_format.breite, m_format.hoehe, QImage::Format_ARGB32_Premultiplied);
+        b.fill(Qt::transparent);
+    }
+    QString fehler; // erst nach dem Anlegen der Bilder öffnen: Damit beginnt der Takt
     if (!m_senke->oeffne(m_format, &fehler)) {
         m_senke->schliesse();
         emit gefallen(fehler);
@@ -256,12 +262,6 @@ void Videosignal::run()
     }
     emit begonnen();
 
-    // Zwei Bilder im Wechsel: Das gesendete liest die Senke womöglich noch.
-    QImage bilder[2], halb;
-    for (QImage &b : bilder) {
-        b = QImage(m_format.breite, m_format.hoehe, QImage::Format_ARGB32_Premultiplied);
-        b.fill(Qt::transparent);
-    }
     int aktuell = 0;
     Videoablauf ablauf;
     Videogestaltung g;

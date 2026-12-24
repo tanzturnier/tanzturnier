@@ -64,13 +64,11 @@ QString geraetename(IDeckLink *d)
 template <typename T> bool hole(IUnknown *u, T **ziel) { return SUCCEEDED(u->QueryInterface(__uuidof(T), reinterpret_cast<void **>(ziel))); }
 #define TZ_HOLE(u, Typ, ziel) hole<Typ>(u, ziel)
 #define TZ_RUF STDMETHODCALLTYPE
-using Laenge = long;
 #else
 using Wahr = bool;
 struct Com {};
 #define TZ_HOLE(u, Typ, ziel) ((u)->QueryInterface(IID_##Typ, reinterpret_cast<void **>(ziel)) == S_OK)
 #define TZ_RUF
-using Laenge = int32_t;
 #if defined(Q_OS_MACOS)
 IDeckLinkIterator *neuerIterator()
 {

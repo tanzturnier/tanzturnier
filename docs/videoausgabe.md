@@ -1,7 +1,7 @@
 # Videoausgabe (Einblendungen für Livestream und Saalbild)
 
 Stand 2026-12-24. Eingebaut im Turnierbüro, kein eigenes Programm.
-Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videofernsteuerung.cpp` (Stream Deck), `flaggen.cpp`.
+Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videofernsteuerung.cpp` (Stream Deck), `flaggen.cpp`.
 
 ## Bedienung
 
@@ -9,30 +9,38 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Links: Turnier (Vorgabe: das laufende), Runde, Tanz, Gruppe, Paar, Offizieller, Platz, Seite, zwei Zeilen Infotext.
   Tanz, Paar, Offizieller und Platz haben Zurück-/Vor-Knöpfe (◀ ▶).
   Bei „Platz“ steht der Sieger am Ende: Vorgabe ist der letzte Platz der Endrunde, ▶ geht zum nächstbesseren.
-- Darunter ein Knopf je Einblendung: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr.
+- Darunter ein Knopf je Einblendung, F1 bis F12 und Umschalt+F1 bis F5 in derselben Reihenfolge: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr, Eröffnung, Wertungsgericht, Zwischenstand, Podest, Zeitplan.
   - Der Knopf legt die Einblendung nur in die Vorschau; nochmals drücken leert sie. Auch Blättern und Infotext ändern nur die Vorschau.
 - Rechts zwei Bilder: links die Vorschau, rechts mit rotem Rahmen das Sendebild.
   - „Auf Sendung“ (Strg+Eingabe, Mac ⌘+Eingabe) übernimmt die Vorschau in die Ausgabe.
   - „Ausblenden“ (Strg+Umschalt+Eingabe, Mac ⇧⌘+Eingabe) lässt nur den Hintergrund stehen.
-  - Darunter in Rot, warum sich eine Einblendung nicht senden lässt oder von der Sendung genommen wurde.
+  - Darunter die Hinweise. Rot: Auf der Sendung fehlt etwas oder etwas wurde nicht gesendet, auch abgelehnte Tasten des Stream Decks. Gelb: gut zu wissen. „Gelesen“ räumt Erledigtes weg.
+- Tasten: Strg+Pfeil links/rechts blättert, was zur Einblendung gehört (Paar, Tanz, Platz, Gruppe oder Seite). Startnummer tippen und Eingabe legt das Paar in die Vorschau. Nach jeder Auswahl in einer Liste liegt der Tastenfokus auf der Vorschau, Tasten verstellen die Listen dann nicht mehr.
 - Hintergrund, Uhr und Animationen wirken sofort auf beide Bilder: Key-Farbe (Farbdialog, Vorgabe Magenta), Schwarz oder ein Bild (füllt die Fläche). Die Wahl wird gespeichert.
   „Uhr immer zeigen“ setzt eine kleine Uhr oben rechts zu Bauchbinden und Tafeln.
 - „Pause, weiter“: Haken setzen, Uhrzeit einstellen (Vorschlag: in zehn Minuten) und bei Bedarf auswählen oder schreiben, was danach kommt. Auf der Tafel steht dann „Weiter um 15:30 Uhr“ und „mit …“. Ist die Zeit vorbei, weist das Steuerfenster darauf hin; die Tafel bleibt, wie sie ist.
 - „Bauchbinden von selbst ausblenden nach“: 2 bis 60 Sekunden, ab Werk aus. Gilt für Tanz, Paar, Offizielle und Infotext; Siegerehrung, Listen und Tafeln bleiben stehen. Die Restzeit steht über dem Sendebild, neues Senden beginnt die Zeit von vorn.
-- „Ergebnis freigegeben“: je Turnier, erst zur Siegerehrung ankreuzen (siehe Schutz vor vorzeitiger Veröffentlichung).
+- „Ergebnis“: Freigabe je Turnier (siehe Schutz vor vorzeitiger Veröffentlichung).
 - Läuft im Turnier schon eine andere Runde als die gewählte, steht daneben ein Knopf dorthin („Zur Endrunde“), beim Turnier „Zum laufenden“. Umgeschaltet wird nicht von selbst, weil man die Qualifizierten der alten Runde oft noch zeigt. Bei Tanz, Paar und Einteilung weist das Steuerfenster zusätzlich darauf hin.
 - Das Mausrad verstellt keine Auswahl- und Zahlenfelder, es rollt nur die Spalte.
 - Eine neue Einblendung beginnt auf Seite 1; bei anderer Runde beginnen auch Tanz und Gruppe von vorn.
-- Ausgabe: „Fenster“ (1920×1080, auf kleineren Bildschirmen kleiner; die tatsächliche Größe steht über dem Sendebild) oder „Vollbild auf Bildschirm n“ (Vorgabe: zweiter Bildschirm, falls vorhanden), dann „Ausgabe starten“.
+- Reiter „Bildschirm“: Fenster in 1920×1080 oder 3840×2160 (auf kleineren Bildschirmen kleiner; die tatsächliche Größe steht über dem Sendebild) oder Vollbild auf einem Bildschirm, dann „Ausgabe starten“. Die Liste nennt echte Bildpunkte und Hz.
   Die Ausgabe beginnt immer leer. Vorher Geprobtes geht nicht mit hinaus. Ohne Ausgabe heißt das rechte Bild „Ausgabe aus, Probe: …“ und hat einen grauen Rahmen; Rot heißt, dass Zuschauer es sehen.
-  Esc im Ausgabefenster beendet die Ausgabe; Esc im Steuerfenster tut nichts (schließt nicht versehentlich beides).
+  Steht etwas auf Sendung, fragt das Programm vor dem Beenden nach, egal ob über Esc, X, den Knopf, das Steuerfenster oder das Programmende. Esc im Steuerfenster tut nichts.
+  Verschwindet der Ausgabebildschirm (Kabel, Wandler), verschwindet auch die Ausgabe, statt über die Bedienung zu springen. Kommt er zurück, geht es dort mit demselben Bild weiter.
+  Solange eine Ausgabe läuft, bleiben Rechner und Bildschirme wach. Benachrichtigungen des Systems stellt man selbst ab („Nicht stören“).
+- Reiter „Darstellung“: Hintergrund, eigene Balkenfarben und Akzentfarbe, Logo der Veranstaltung (steht auf weißer Platte), Sicherheitsränder in der Vorschau (3,5 % und 5 %).
 
 ## Inhalt
 
 - **Tanz:** Turnier, Runde, „Tanz 1 von 5“, Zahl der Paare.
-- **Einteilung, Qualifizierte:** bis 8 Startnummern mit Namen, Flagge und Verein, darüber nur die Nummern. Bei Qualifizierten zusätzlich „6 von 9 weiter“.
+- **Einteilung, Qualifizierte:** bis 24 Paare mit Namen, Flagge und Verein auf gleichmäßig gefüllten Seiten zu höchstens 8 Zeilen, darüber nur die Nummern. Bei Qualifizierten zusätzlich „6 von 9 weiter“, bei „Tanz“ das Ziel der Runde.
+- **Paar:** über dem Balken Turnier und Runde. **Ausgeschiedene:** mit erreichtem Platz.
+- **Eröffnung:** Titel, Turnier, Ort, Datum, Logo. **Wertungsgericht:** alle Wertungsrichter der Runde. **Podest:** die ersten drei nebeneinander, auch bei geteilten Plätzen. **Zeitplan:** was heute noch kommt, mit der laufenden Prognose.
+- **Zwischenstand:** in der Endrunde nach jedem vollständig gewerteten Tanz Platz je Tanz und Summe, gerechnet wie am Ende. Nach dem letzten Tanz verweist er auf die Wertung.
+- Endrunden der Übrigen heißen „Kleines Finale“.
 - **Herkunft als Text:** Bundesland (DTV) oder Ländercode (WDSF) beim Verein.
-- **Wertung:** Endrunde mit Platz je Tanz (LW, TG …) und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
+- **Wertung:** Endrunde mit Platz je Tanz (bis fünf Tänze ausgeschrieben, sonst LW, TG …) und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
 - **Plätze:** Feld in Gold, Silber und Bronze, ab Platz 4 Blau. In der Siegerehrung steht der Turniername; der Sieger bekommt „Sieger“ und eine größere Bauchbinde, auch bei geteiltem ersten Platz.
 
 ## Animationen
@@ -54,17 +62,46 @@ Einblendungen kommen und gehen bewegt, im Sendebild und in der Ausgabe. Die Vors
 
 ## Ausgabeweg
 
-- **Zweiter Bildschirm:** HDMI-Ausgang des Rechners als eigener Bildschirm, von dort per HDMI/SDI-Wandler in den Bildmischer oder an den Saalmonitor. Vollbild, randlos, ohne Mauszeiger.
-- **Fensteraufnahme:** Ausgabe als Fenster, in der Streaming-Software (z. B. OBS) als Fensteraufnahme. Die Key-Farbe dort oder im Bildmischer per Chroma-Key entfernen.
-- Alle Flächen sind deckend gezeichnet, damit der Key sauber trennt; Bauchbinden liegen im unteren Drittel, Listen und Nummern mit Kopfbalken, die Uhr oben rechts.
-- Kanten liegen in jeder Ausgabegröße auf ganzen Bildpunkten und mischen sich nicht mit der Key-Farbe. Die beste Schärfe gibt 1920×1080.
-- **Nicht** vorhanden: direkte Ausgabe auf DeckLink-/SDI-Karten, Alphakanal (Key/Fill) oder NDI. Dafür den Weg über zweiten Bildschirm oder Fensteraufnahme nehmen.
+Jeder Weg startet für sich, auch mehrere zugleich; alle zeigen dasselbe Sendebild.
 
+| Weg | Transparenz | Takt | wofür |
+|---|---|---|---|
+| SDI über DeckLink oder UltraStudio | Key und Fill auf zwei Ausgängen, wenn das Gerät es kann; sonst Key-Farbe | gibt das Gerät vor, folgt dem Haustakt | Bildmischer im Ü-Wagen, Fernsehproduktion |
+| NDI | Alphakanal im Signal | fester Bildtakt | vMix, OBS, TriCaster, Mischer mit NDI |
+| Key und Fill auf zwei Bildschirmausgängen | zwei HDMI-Signale | nicht bildgenau zueinander | Behelf, wenn es kein SDI gibt |
+| Bildschirm oder Fenster | Key-Farbe | Bildschirm | HDMI-Wandler, Saalmonitor, Fensteraufnahme in OBS |
+
+- **Formate** für SDI und NDI: 1080p25, p29,97, p50, p59,94, p60, 1080i50, 1080i59,94 und 2160p25 bis p60. Das Format muss zur Produktion passen. Bei 1080i stammen die beiden Halbbilder aus verschiedenen Zeitpunkten, die Bewegung ist also so flüssig wie bei 50p.
+- **Bildtakt:** Ein eigener Programmfaden rechnet jedes Bild auf seinen Zeitpunkt. Was im Turnierbüro geschieht, hält die Bewegung nicht an. Der Stand neben dem Weg zählt ausgefallene Bilder.
+- **Alpha:** Jeder Bildpunkt ist ganz deckend oder ganz durchsichtig (schwarz). Es ist deshalb gleich, ob der Mischer auf vormultipliziertes („shaped“, „linear“) oder einfaches Alpha steht, und es gibt keine Farbsäume.
+- **Testbild:** Farbbalken, Graukeil, Pegel (0/8 und 255/247), Key-Feld, Sicherheitsränder und ein Laufbalken auf alle laufenden Wege. Damit den Mischer einstellen: Im Key-Feld muss das Kamerabild stehen, der Laufbalken darf nicht springen. Das nächste „Auf Sendung“ beendet es.
+
+### SDI mit DeckLink oder UltraStudio
+
+1. Treiber „Desktop Video“ von Blackmagic Design installieren, Gerät anstecken.
+2. Reiter „SDI, NDI, Key/Fill“, „Neu suchen“, Gerät und Format wählen.
+3. „Key und Fill getrennt“: Fill liegt auf dem ersten, Key auf dem zweiten SDI-Ausgang. Ob das Gerät das kann, fragt das Programm beim Gerät ab. Manche können es nur in SD; dann kommt beim Starten eine Meldung.
+4. Geräte ohne getrennten Key (etwa solche mit nur einem SDI-Ausgang) senden das Bild mit Hintergrund: Magenta als Key-Farbe oder Schwarz.
+5. Liegt am Referenzeingang ein Haustakt, zeigt der Stand „Haustakt gekoppelt“.
+
+Wird ein UltraStudio im Betrieb abgezogen, meldet das Steuerfenster die Unterbrechung und sendet weiter, sobald es wieder da ist. Reine Aufnahmegeräte (Recorder) erscheinen nicht. Zwischen Tastendruck und Bild liegen rund vier Bilder Vorlauf, bei 50p also etwa 80 ms.
+
+### NDI
+
+Die NDI-Laufzeit liegt nicht bei; sie kommt mit den kostenlosen „NDI Tools“ (https://ndi.video/tools). Das Signal erscheint unter dem eingestellten Namen im Netz. Für 2160p50 Gigabit-Ethernet mit genügend Reserve einplanen, kein WLAN. Meldet der Mischer sein Rotlicht zurück, steht im Stand „vom Bildmischer gesendet“. NDI ist eine eingetragene Marke der Vizrt NDI AB.
+
+### Zweiter Rechner als Reserve
+
+Im Mehrplatzbetrieb kann ein zweiter Rechner dieselbe Veranstaltung öffnen und seine eigene Videoausgabe senden. Der Mischer bekommt beide Signale und schaltet bei einem Ausfall um. Auf Sendung gibt an beiden Rechnern der jeweilige Bediener; die Steuerfenster sind nicht gekoppelt.
+
+### Key-Farbe und Schärfe
+
+- Kanten liegen in jeder Ausgabegröße auf ganzen Bildpunkten und mischen sich nicht mit der Key-Farbe. Gezeichnet wird immer in der Auflösung der Ausgabe, in 4K also mit echter 4K-Schärfe; nichts wird hochgerechnet.
 - **Key-Farbe:** Vorgabe ist seit 2026-12-24 Magenta (255, 0, 255). Ein grüner Key stanzt auch das Grün aus Flaggen (Italien, Sachsen …). Eine früher gespeicherte grüne Farbe bleibt erhalten, das Steuerfenster weist dann darauf hin. OBS oder Bildmischer müssen auf dieselbe Farbe stehen.
 
-## Zeichnen mit Prozessor oder Grafikkarte
+## Bildschirmausgabe: Bewegung normal oder im Takt des Bildschirms
 
-Im Steuerfenster unter „Darstellung“: „Zeichnen mit: Prozessor / Grafikkarte“. Vorgabe ist Prozessor. Die Wahl wird gespeichert (`video/zeichnenMit`), gilt nur für das Ausgabefenster und wirkt sofort, auch während einer Einblendung oder mitten in ihrer Bewegung. Das Ausgabefenster bleibt dabei dasselbe, eine Fensteraufnahme in OBS muss also nicht neu gewählt werden.
+Im Steuerfenster unter „Bildschirm“: „Bewegung: normal / im Takt des Bildschirms“. Vorgabe ist normal; das ist hier der Weg „Prozessor“, der andere der Weg „Grafikkarte“. NDI und SDI haben ihren eigenen Takt, sie betrifft es nicht. Die Wahl wird gespeichert (`video/zeichnenMit`), gilt nur für das Ausgabefenster und wirkt sofort, auch während einer Einblendung oder mitten in ihrer Bewegung. Das Ausgabefenster bleibt dabei dasselbe, eine Fensteraufnahme in OBS muss also nicht neu gewählt werden.
 
 - **Was sich ändert:** Das Bild selbst zeichnet auf beiden Wegen der Prozessor, Bildpunkt für Bildpunkt gleich. „Grafikkarte“ zeigt es über Metal (Mac), Direct3D 11 (Windows) oder OpenGL (Linux) und richtet sich nach dem Bildwechsel des Bildschirms statt nach einem festen Zeitgeber von 16 ms. Das hilft gegen ungleichmäßige Bewegungen und zerrissene Bilder, besonders bei einer Ausgabe mit 50 Hz. Rechenzeit spart es nicht. Warum so: ADR-24 in `docs/architektur/arc42.md`.
 - **Rückfall:** Startet die Grafikkarte nicht, kann der Treiber nur auf dem Prozessor rechnen oder geht die Verbindung verloren, übernimmt der Prozessor dasselbe Bild und das Steuerfenster nennt den Grund. Auch bei stehendem Bild fällt ein Ausfall nach etwa einer Sekunde auf, ein hängender Treiber nach zwei bis drei Sekunden. Die Auswahl springt auf Prozessor und bleibt dort, bis sie wieder von Hand gestellt wird.
@@ -79,7 +116,7 @@ Messung 2026-12-24, Linux-Cloud mit vier Kernen **ohne Grafikkarte** (OpenGL rec
 | Prozessor 3840×2160 | 21,1 ms | 47,2 ms | 39 % | 53 ms |
 | Grafikkarte 3840×2160 | 23,3 ms | 62,0 ms | 68 % (Software-Treiber) | 100 ms |
 
-In 1920×1080 reichen beide Wege. In 3840×2160 ist das Zeichnen der großen Schrift der Engpass, auf beiden Wegen gleich; Bewegungen dauern gleich lang, laufen aber mit weniger Bildern. Für die Zeile „Grafikkarte“ ist der Wert von echter Hardware maßgeblich, er steht noch aus.
+Diese Messung stammt aus der Zeit vor dem Textspeicher. Seither zeichnet das Programm Schrift einmal und setzt sie danach nur noch ein; der Bildgeber brauchte auf demselben Rechner in 2160p50 im Mittel 4 ms und höchstens 13 ms je Bild bei 20 ms Zeit, ein Bild von 180 fiel beim Start aus (`--video-signale takt`, 2026-12-24).
 
 Noch auf echter Hardware zu prüfen:
 
@@ -89,7 +126,9 @@ Noch auf echter Hardware zu prüfen:
 4. Vollbild auf dem zweiten Bildschirm, während der Sendung hin- und herschalten: kein schwarzes Aufblitzen, Mauszeiger bleibt weg, Esc beendet die Ausgabe.
 5. Windows: OBS-Fensteraufnahme mit der Aufnahmemethode „Windows 10 (1903 und neuer)“; mit „BitBlt“ kann das Bild der Grafikkarte schwarz sein.
 6. Windows: während der Sendung den Grafiktreiber mit Strg+Umschalt+Win+B neu starten. Entweder läuft das Bild weiter oder der Prozessor übernimmt mit Meldung.
-7. Alter Windows-Laptop: Grafikkarte wählen; geht sie nicht, muss die Meldung kommen und das Bild stehen bleiben.
+7. SDI: Testbild in 1080i50, 1080p50 und 2160p50 über DeckLink und UltraStudio; Key am zweiten Ausgang, Pegel am Messgerät, Haustakt an- und abstecken, UltraStudio im Betrieb abziehen. Bisher nur gegen eine nachgebaute Treiberbibliothek geprüft (`tests/attrappe_decklink.cpp`).
+8. NDI: im Mischer mit Alpha, 2160p50 über das Produktionsnetz. Geprüft ist bisher 1080p50 auf einem Rechner gegen die echte Laufzeit.
+9. Alter Windows-Laptop: Grafikkarte wählen; geht sie nicht, muss die Meldung kommen und das Bild stehen bleiben.
 
 ## Flaggen
 
@@ -118,20 +157,23 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 | `weiter/FELD`, `zurueck/FELD` | blättert in der Vorschau |
 | `infotext?zeile1=…&zeile2=…` | Infotext in die Vorschau |
 | `pause?minuten=10`, `pause?bis=15:30&mit=…` | Pausentafel in die Vorschau; ohne Angaben ohne Uhrzeit |
-| `ausgabe/an`, `ausgabe/aus` | Ausgabe starten, beenden |
+| `laufend` | springt zur laufenden Runde des laufenden Turniers |
+| `ausgabe/an`, `ausgabe/aus` | Bildschirmausgabe starten; alle Ausgaben beenden, ohne Rückfrage |
 | `status` | Vorschau und Sendebild als JSON |
 
-- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`.
+- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `eroeffnung`, `wertungsgericht`, `zwischenstand`, `podest`, `zeitplan`.
 - FELD: `runde`, `tanz`, `gruppe`, `paar`, `offizieller`, `platz`, `seite`.
-- Lässt sich etwas nicht senden, antwortet das Programm mit 409 und dem Grund, auch wenn die Ausgabe nicht gestartet ist.
-- Erreichbar nur vom eigenen Rechner und nur mit dem Schlüssel. Der Schlüssel bleibt gleich, die Tasten müssen also nur einmal belegt werden. Die Sperren im nächsten Abschnitt gelten auch hier.
+- Lässt sich etwas nicht senden, antwortet das Programm mit 409 und dem Grund, auch wenn keine Ausgabe läuft. Der Grund erscheint auch im Steuerfenster. Tanz, Paar und Einteilung lehnt es ab, wenn eine andere Runde läuft als die gewählte; dafür gibt es `laufend`.
+- Erreichbar nur vom eigenen Rechner und nur mit dem Schlüssel. „Auch aus dem Netz erreichbar“ öffnet sie für Steuerpulte an anderen Rechnern; die Übertragung ist unverschlüsselt, deshalb nur im eigenen Produktionsnetz einschalten. Der Schlüssel bleibt gleich, die Tasten müssen also nur einmal belegt werden. Die Sperren im nächsten Abschnitt gelten auch hier.
 - Die Tasten zeigen den Zustand nicht an; dafür bräuchte es ein eigenes Stream-Deck-Plugin.
 
 ## Schutz vor vorzeitiger Veröffentlichung
 
 - **Qualifizierte/Ausgeschiedene** nur, wenn die nächste Runde angelegt ist. Der vorgeschlagene oder gewählte Schnitt allein genügt nicht. Fehlen in der nächsten Runde die Besten, ist es vermutlich eine Hoffnungsrunde; dann bleibt beides gesperrt, bis die Runde danach steht, auch auf dem Saalmonitor. Nach der Hoffnungsrunde zeigt „Qualifizierte“ auch die direkt Weitergekommenen.
 - **Ergebnis/Wertung/Siegerehrung** nur, wenn die letzte Runde eine Endrunde ist und vollständig und fehlerfrei ausgewertet ist. Eine angesetzte Stichrunde um Platz 1 muss ebenfalls ausgewertet sein; ist sie nur möglich, weist das Steuerfenster darauf hin. Vorher bleibt auch die Platzliste im Steuerfenster leer, damit sie nichts verrät.
-- **Freigabe:** Ergebnis, Wertung und Siegerehrung brauchen je Turnier eine Freigabe. Fehlt der Haken „Ergebnis freigegeben“, fragt „Auf Sendung“ bei laufender Ausgabe einmal nach; „Jetzt zeigen“ setzt ihn. Das Stream Deck sendet ohne Freigabe nicht, die Einblendung landet nur in der Vorschau. Die Freigabe gilt bis zum Schließen des Steuerfensters und nur für genau diesen Stand: Jede Korrektur an Plätzen oder Endrundenwertungen hebt sie auf, auch wenn gerade etwas anderes oder nichts auf Sendung ist.
+- **Freigabe in zwei Stufen:** Ohne Freigabe fragt „Auf Sendung“ nach, solange eine Ausgabe läuft, und das Stream Deck sendet nicht. „Siegerehrung, Platz für Platz“ gibt nur die einzelnen Plätze frei; Ergebnis, Wertung und Podest bleiben gesperrt, bis Platz 1 gezeigt ist. „Alles frei“ gibt sofort alles frei. Die Freigabe gilt bis zum Schließen des Steuerfensters und nur für genau diesen Stand: Jede Korrektur an Plätzen, Tanzplätzen, Disqualifikation oder Stichrunde hebt sie auf, das steht dann rot im Steuerfenster, bis neu freigegeben ist. Während der Rückfrage wirkt „Ausblenden“ (Strg+Umschalt+Eingabe) weiter.
+- **Zwischenstand:** eigene Freigabe je gewertetem Tanz.
+- Eine Stichrunde wirkt nur, wenn genau ihre Paare noch den Platz teilen. Ändert eine Korrektur die Gleichstände, gilt sie als überholt und das Ergebnis bleibt gesperrt, bis sie entfernt oder neu angesetzt ist.
 - Ändert eine Korrektur ein Ergebnis, eine Qualifikation oder die Einteilung auf Sendung oder gehört eine Startnummer plötzlich zu einem anderen Paar, wird die Einblendung weggenommen und kommt nicht von selbst zurück. Der Bediener prüft und sendet neu.
 - Nichts geht von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.
 - In allen anderen Fällen bleibt die Einblendung leer; das Steuerfenster nennt den Grund.
@@ -143,6 +185,8 @@ tanzturnier --video-beispiele ORDNER
 ```
 
 Schreibt jede Einblendung der Demo als PNG (1920×1080), dazu ein Bild des Steuerfensters, dazu je Bewegung einen Bogen mit 12 Bildern (`bewegung-*.png`), prüft Bewegungen, Flaggen, Trennung von Vorschau und Sendung, Fernsteuerung und die Sperrfälle (unvollständige Endrunde, Kreuzrunde ohne Entscheidung, Qualifizierte der Endrunde, Turnier ohne Runden). Exit-Code 0 = alles in Ordnung.
+
+`tanzturnier --video-signale` prüft den Bildgeber: sauberes Alpha in allen Bewegungen, fester Takt, Halbbilder, dazu NDI und die erste DeckLink-Karte, wenn vorhanden. `bild`, `takt`, `ndi` oder `sdi` dahinter prüft nur diesen Teil. In ctest laufen `video_signale_*` unter Linux gegen die nachgebaute Karte.
 
 Die Kantenproben laufen zusätzlich über die Grafikkarte, jeder Bildpunkt muss dem Bild des Prozessors gleichen. Ist kein Treiber da, steht im Bericht „Kantenprobe Grafikkarte übersprungen“; ein Software-Treiber (Linux: Mesa) genügt. Umschalten und Rückfall prüft der Schalter nur mit `QT_QPA_PLATFORM=offscreen`, sonst ginge ein Ausgabefenster auf; dafür gibt es `--video-messen`. OpenGL braucht unter Linux auch offscreen einen X-Server:
 

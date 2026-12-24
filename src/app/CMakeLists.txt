@@ -131,7 +131,7 @@ target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network 
 target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport Qt6::HttpServer
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(APPLE)
-    target_link_libraries(tanzturnier PRIVATE rahmenmac)
+    target_link_libraries(tanzturnier PRIVATE rahmenmac "-framework IOKit" "-framework CoreFoundation") # wachhalten.cpp, DeckLink
     # Mit clang++ binden (swiftc versteht Schalter aus Qt/Homebrew nicht); die
     # Swift-Bibliotheken liegen im SDK, zur Laufzeit in /usr/lib/swift.
     set_target_properties(tanzturnier PROPERTIES LINKER_LANGUAGE CXX)

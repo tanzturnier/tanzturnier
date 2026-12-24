@@ -5,6 +5,7 @@
 #include <QHostAddress>
 #include <QHttpServerRequest>
 #include <QHttpServerResponse>
+#include <QNetworkInterface>
 #include <QRandomGenerator>
 #include <QTcpServer>
 
@@ -30,6 +31,11 @@ const QList<std::pair<QString, Videobild>> &bildnamen()
         {QStringLiteral("pause"), Videobild::Pause},
         {QStringLiteral("infotext"), Videobild::Infotext},
         {QStringLiteral("uhr"), Videobild::Uhr},
+        {QStringLiteral("eroeffnung"), Videobild::Eroeffnung},
+        {QStringLiteral("wertungsgericht"), Videobild::Wertungsgericht},
+        {QStringLiteral("zwischenstand"), Videobild::Zwischenstand},
+        {QStringLiteral("podest"), Videobild::Podest},
+        {QStringLiteral("zeitplan"), Videobild::Zeitplan},
     };
     return namen;
 }
@@ -73,14 +79,15 @@ VideoFernsteuerung::VideoFernsteuerung(VideoSteuerung &steuerung, QString schlue
                  });
 }
 
-bool VideoFernsteuerung::starte(quint16 port)
+bool VideoFernsteuerung::starte(quint16 port, bool netz)
 {
     auto *tcp = new QTcpServer(this);
-    if (!tcp->listen(QHostAddress::LocalHost, port) || !m_http.bind(tcp)) {
+    if (!tcp->listen(netz ? QHostAddress(QHostAddress::AnyIPv4) : QHostAddress(QHostAddress::LocalHost), port) || !m_http.bind(tcp)) {
         delete tcp;
         return false;
     }
     m_tcp = tcp;
+    m_netz = netz;
     m_port = tcp->serverPort();
     return true;
 }
@@ -116,6 +123,7 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
     auto gut = [this] { return Antwort{200, stand()}; };
     // 409: Das Stream Deck zeigt dann ein Warnzeichen auf der Taste.
     auto gehtNicht = [&](const QString &grund) {
+        m_steuerung.meldeFernbefehl(grund); // das Warnzeichen sieht nur, wer aufs Pult schaut
         QJsonObject o = stand();
         o.insert(QStringLiteral("fehler"), grund);
         return Antwort{409, o};
@@ -124,8 +132,14 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
         const Videobild b = m_steuerung.wahl().bild;
         if (m_ausgabeNoetig && !m_steuerung.ausgabeAktiv())
             return gehtNicht(QStringLiteral("Die Ausgabe ist nicht gestartet."));
-        if (verraetErgebnis(b) && !m_steuerung.ergebnisFreigegeben())
-            return gehtNicht(QStringLiteral("Das Ergebnis ist im Steuerfenster noch nicht freigegeben."));
+        if (!m_steuerung.freigegeben(b) && m_steuerung.szene().form != Videoform::Leer)
+            return gehtNicht(b == Videobild::Zwischenstand
+                                 ? QStringLiteral("Dieser Zwischenstand ist im Steuerfenster noch nicht freigegeben.")
+                                 : QStringLiteral("Das Ergebnis ist im Steuerfenster noch nicht freigegeben."));
+        // Am Pult sieht man nicht, welche Runde gewählt ist.
+        if (const QString jetzt = m_steuerung.laeuftAnderes();
+            !jetzt.isEmpty() && (b == Videobild::Tanz || b == Videobild::Paar || b == Videobild::Einteilung))
+            return gehtNicht(QStringLiteral("Es läuft: %1. Erst die Taste „Zur laufenden Runde“ drücken.").arg(jetzt));
         if (m_steuerung.sende())
             return gut();
         return gehtNicht(m_steuerung.szene().hinweis.isEmpty() ? QStringLiteral("In der Vorschau liegt nichts.")
@@ -137,6 +151,8 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
             return gut();
         if (was == QLatin1String("senden"))
             return sende();
+        if (was == QLatin1String("laufend"))
+            return m_steuerung.zurLaufendenRunde() ? gut() : gehtNicht(QStringLiteral("Es läuft kein Turnier."));
         if (was == QLatin1String("ausblenden")) {
             m_steuerung.nimmWeg();
             return gut();
@@ -217,10 +233,19 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
 
 QList<std::pair<QString, QString>> VideoFernsteuerung::adressen() const
 {
-    const QString basis = QStringLiteral("http://127.0.0.1:%1/video/%2/").arg(m_port).arg(m_schluessel);
+    // Fürs Netz die Adresse, unter der dieser Rechner dort heißt.
+    QString rechner = QStringLiteral("127.0.0.1");
+    if (m_netz)
+        for (const QHostAddress &a : QNetworkInterface::allAddresses())
+            if (a.protocol() == QAbstractSocket::IPv4Protocol && !a.isLoopback() && !a.isLinkLocal()) {
+                rechner = a.toString();
+                break;
+            }
+    const QString basis = QStringLiteral("http://%1:%2/video/%3/").arg(rechner).arg(m_port).arg(m_schluessel);
     QList<std::pair<QString, QString>> aus = {
         {tr("Auf Sendung (Vorschau übernehmen)"), basis + QStringLiteral("senden")},
         {tr("Ausblenden"), basis + QStringLiteral("ausblenden")},
+        {tr("Zur laufenden Runde"), basis + QStringLiteral("laufend")},
     };
     for (const auto &[name, bild] : bildnamen())
         aus.append({tr("%1 ein/aus").arg(videobildName(bild)), basis + QStringLiteral("umschalten/") + name});

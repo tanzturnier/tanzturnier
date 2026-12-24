@@ -34,6 +34,8 @@
 #include <QTime>
 #include <QWidget>
 
+#include <functional>
+#include <memory>
 #include <optional>
 
 class QButtonGroup;
@@ -229,6 +231,8 @@ struct Videomessung {
 };
 
 class VideoGpuflaeche;
+class VideoSignalzeile;
+class Wachhalter;
 
 // Zeichenfläche; als Vorschau im Steuerfenster und als Ausgabefenster.
 class VideoAusgabe : public QWidget {
@@ -252,6 +256,11 @@ public:
     Zeichenweg zeichenweg() const { return m_flaeche ? Zeichenweg::Grafikkarte : Zeichenweg::Prozessor; }
     VideoGpuflaeche *gpuflaeche() const { return m_flaeche; }
     void setzeMessung(Videomessung *m) { m_messung = m; }
+
+    // Fragt vor dem Schließen (Esc, X); ohne Funktion wird nicht gefragt.
+    std::function<bool()> darfSchliessen;
+    // Längste Zeichenzeit der letzten Bewegungen in ms (klingt ab), 0 = noch keine.
+    double zeichnenMs() const { return m_zeichnenMs; }
 
 signals:
     void geschlossen();
@@ -284,6 +293,7 @@ private:
     QWidget *m_rahmen = nullptr;          // bettet m_flaeche ein und besitzt sie
     VideoGpuflaeche *m_flaeche = nullptr; // nullptr = Prozessor
     Videomessung *m_messung = nullptr;
+    double m_zeichnenMs = 0;
 };
 
 class VideoSteuerung : public QDialog {
@@ -320,18 +330,35 @@ public:
     void nimmWeg(const QString &grund = QString());
     Videowahl wahl() const { return m_wahl; }             // Vorschau
     const Videoszene &szene() const { return m_szene; }   // Vorschau
-    // Sind Ergebnis, Wertung und Siegerehrung des gewählten Turniers freigegeben? Sonst
-    // sendet die Fernsteuerung sie nicht und sendeMitRueckfrage() fragt nach. Gilt
-    // nur für den Ergebnisstand bei der Freigabe; jede Korrektur hebt sie auf.
-    bool ergebnisFreigegeben() const;
-    void setzeErgebnisFreigabe(bool an);
+    // Freigabe des Ergebnisses im gewählten Turnier. Ohne sie sendet die
+    // Fernsteuerung nichts, was das Ergebnis verrät, und sendeMitRueckfrage()
+    // fragt nach. Die Stufe Siegerehrung gibt nur die Plätze einzeln frei; ist
+    // Platz 1 gezeigt, gilt sie für alles. Gilt nur für den Ergebnisstand bei der
+    // Freigabe; jede Korrektur hebt sie auf.
+    enum class Freigabe { Gesperrt, Siegerehrung, Alles };
+    Freigabe freigabe() const;
+    void setzeFreigabe(Freigabe f);
+    // Darf `bild` ohne Rückfrage hinaus? Der Zwischenstand hat je Tanz eine eigene Freigabe.
+    bool freigegeben(Videobild bild) const;
+    bool ergebnisFreigegeben() const { return freigabe() == Freigabe::Alles; }
+    void setzeErgebnisFreigabe(bool an) { setzeFreigabe(an ? Freigabe::Alles : Freigabe::Gesperrt); }
     Videowahl sendewahl() const { return m_sendewahl; }
     const Videoszene &sendeszene() const { return m_sendeszene; }
     VideoAusgabe *ausgabe() const { return m_ausgabe; }
-    // Ausgabefenster auf dem gewählten Bildschirm öffnen bzw. schließen. Es
-    // beginnt leer: Was vorher geprobt wurde, geht nicht von selbst hinaus.
+    // Ausgabefenster auf dem gewählten Bildschirm öffnen bzw. alle Ausgaben
+    // beenden, ohne Rückfrage. Die erste Ausgabe beginnt leer: Was vorher geprobt
+    // wurde, geht nicht von selbst hinaus.
     void setzeAusgabeAktiv(bool an);
-    bool ausgabeAktiv() const { return m_ausgabe != nullptr; }
+    // Läuft irgendein Weg: Bildschirm, NDI, SDI oder Key/Fill?
+    bool ausgabeAktiv() const;
+    // Fragt nach, wenn etwas auf Sendung ist. false = Bediener will weiterlaufen lassen.
+    bool darfEnden();
+    // Von der Fernsteuerung abgelehnter Befehl, damit es der Bediener auch hier sieht.
+    void meldeFernbefehl(const QString &grund);
+    // Zur laufenden Runde des laufenden Turniers; false, wenn nichts läuft.
+    bool zurLaufendenRunde();
+    // Was gerade getanzt wird, wenn etwas anderes gewählt ist; sonst leer.
+    QString laeuftAnderes() const;
     // Zeichenweg des Ausgabefensters, auch bei laufender Ausgabe. Speichert die Wahl.
     void setzeZeichenweg(Zeichenweg w);
     Zeichenweg zeichenweg() const { return m_zeichenweg; }
@@ -341,6 +368,7 @@ protected:
     // Esc schließt das Steuerfenster nicht (die Ausgabe liefe sonst mit zu).
     void keyPressEvent(QKeyEvent *e) override;
     void showEvent(QShowEvent *e) override;
+    void closeEvent(QCloseEvent *e) override;
     // Mausrad über Auswahl- und Zahlenfeldern verstellt nichts, es rollt die Spalte.
     bool eventFilter(QObject *o, QEvent *e) override;
 
@@ -359,6 +387,17 @@ private:
     void starteAutoAus();
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
+    void fuelleBildschirme();
+    void schirmWeg(QScreen *s);
+    void schirmDa();
+    void beginneErsteAusgabe();
+    void ausgabeGeaendert();
+    void setzeTestbild(bool an);
+    void ziffer(const QString &z);
+    void merkeFarben();
+    // Zum gezeigten Bild passendes Feld für Strg+Pfeiltasten.
+    QString blaetterfeld() const;
+    QString zwischenstand() const; // Inhalt des Zwischenstands zum Vergleichen
     int freigabeSchluessel(int turnier) const;
     void pruefeFreigaben();
     // Runde, an der der Ablauf des gewählten Turniers steht, wenn eine andere gewählt ist; sonst -1.
@@ -384,24 +423,39 @@ private:
     int m_sendestarterId = 0;   // Paar auf Sendung; die Startnummer kann neu vergeben werden
     int m_listenTurnier = -1;   // Turnier und Runde, zu denen die Auswahllisten gehören
     int m_listenRunde = -1;
-    QHash<int, QString> m_freigegeben; // freigabeSchluessel() → Ergebnisstand bei der Freigabe
-    QString m_freigabehinweis;  // warum eine Freigabe erloschen ist
+    struct Freigabestand {
+        QString stand;
+        Freigabe stufe = Freigabe::Gesperrt;
+    };
+    QHash<int, Freigabestand> m_freigegeben; // freigabeSchluessel() → Stand bei der Freigabe
+    QHash<int, QString> m_erloschen;  // freigabeSchluessel() → Hinweis, bis neu freigegeben ist
+    QHash<int, QString> m_zwischenFrei; // freigabeSchluessel() → freigegebener Zwischenstand
+    QHash<int, int> m_platzJeTurnier; // Siegerehrung: wo die Reihe steht
+    QString m_freigabehinweis;  // warum etwas nicht gesendet wurde
+    QString m_fernhinweis;      // abgelehnter Befehl der Fernsteuerung
+    QString m_schirmhinweis;    // Ausgabebildschirm verschwunden
+    QString m_ausgabeschirm;    // schirmKennung() des Vollbilds, leer = Fenster
+    QString m_ziffern;          // getippte Startnummer
+    bool m_testbild = false;
     Videogestaltung m_gestaltung;
     Zeichenweg m_zeichenweg = Zeichenweg::Prozessor;
     QString m_zeichenhinweis;   // warum die Grafikkarte nicht (mehr) genutzt wird
     bool m_fuellt = false;
 
-    QComboBox *m_turnier, *m_runde, *m_tanz, *m_paar, *m_offizieller, *m_platz, *m_bildschirm, *m_hintergrund, *m_zeichenmit;
+    QComboBox *m_turnier, *m_runde, *m_tanz, *m_paar, *m_offizieller, *m_platz, *m_bildschirm, *m_hintergrund, *m_zeichenmit, *m_freigabe;
     QSpinBox *m_gruppe, *m_seite;
     QLineEdit *m_text1, *m_text2;
     QButtonGroup *m_bilder;
-    QPushButton *m_start, *m_farbe, *m_bildwahl, *m_senden, *m_weg, *m_zumTurnier, *m_zurRunde;
+    QPushButton *m_start, *m_farbe, *m_bildwahl, *m_senden, *m_weg, *m_zumTurnier, *m_zurRunde, *m_hinweisWeg, *m_testknopf;
+    QList<VideoSignalzeile *> m_signale;
+    QTimer *m_ziffernfrist;
+    std::unique_ptr<Wachhalter> m_wach;
     QFrame *m_sendekasten = nullptr;
     QLabel *m_hinweis, *m_sendetitel;
     VideoAusgabe *m_vorschau, *m_sendung;
     QPointer<VideoAusgabe> m_ausgabe;
     VideoFernsteuerung *m_fern = nullptr;
-    QCheckBox *m_fernAn, *m_freigabe, *m_pauseAn, *m_autoAn;
+    QCheckBox *m_fernAn, *m_fernNetz, *m_pauseAn, *m_autoAn;
     QTimeEdit *m_pauseBis;
     QComboBox *m_pauseMit;
     QSpinBox *m_autoSek;

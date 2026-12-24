@@ -1,11 +1,14 @@
 // Proben und Messungen zum Bildgeber (videosignal.h), für `--video-signale`.
-#include "videosignal.h"
+#include "videosignalzeile.h"
 
 #include "demo.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QEventLoop>
+#include <QFile>
 #include <QPainter>
+#include <QPushButton>
 
 #include <algorithm>
 #include <cmath>
@@ -224,6 +227,37 @@ QStringList pruefeVideosignale(int *fehler, const QString &nur)
                   QStringLiteral("DeckLink %1%2: %3 Bilder, %4 ausgefallen, %5")
                       .arg(name, kf ? QStringLiteral(" mit Key") : QString()).arg(s.bilder).arg(s.ausgefallen).arg(s.senke));
         }
+    }
+    // Gerät im Betrieb abziehen und wieder anstecken; geht nur mit der Attrappe aus tests/.
+    const QString weg = qEnvironmentVariable("TZ_DECKLINK_WEG");
+    if (!karten.isEmpty() && !weg.isEmpty()) {
+        QFile::remove(weg);
+        VideoSignalzeile z(VideoSignalzeile::Art::Sdi);
+        z.zeige(szenen.at(1), g);
+        auto warteAuf = [&](int ms, auto &&bis) {
+            QElapsedTimer uhr;
+            uhr.start();
+            while (uhr.elapsed() < ms && !bis()) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                QThread::msleep(5);
+            }
+            return bis();
+        };
+        for (QPushButton *k : z.findChildren<QPushButton *>())
+            if (k->text() == VideoSignalzeile::tr("Starten"))
+                k->click();
+        warteAuf(1500, [] { return false; });
+        const bool lief = z.aktiv() && z.stoerung().isEmpty();
+        QFile datei(weg);
+        const bool gelegt = datei.open(QIODevice::WriteOnly);
+        datei.close();
+        const bool gemeldet = warteAuf(6000, [&] { return !z.stoerung().isEmpty(); });
+        const bool bleibt = z.aktiv();
+        QFile::remove(weg);
+        const bool wieder = warteAuf(8000, [&] { return z.stoerung().isEmpty(); });
+        probe(gelegt && lief && gemeldet && bleibt && wieder,
+              QStringLiteral("SDI-Gerät abgezogen und wieder angesteckt: gemeldet, dann läuft es von selbst weiter"));
+        z.beende();
     }
     return bericht;
 }

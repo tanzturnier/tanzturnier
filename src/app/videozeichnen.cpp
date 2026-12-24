@@ -31,6 +31,7 @@
 #include <QCache>
 #include <QLineEdit>
 #include <QMutex>
+#include <QTabWidget>
 #include <QMutexLocker>
 #include <QJsonObject>
 #include <QLinearGradient>
@@ -1933,10 +1934,39 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe(!antworte(QMessageBox::AcceptRole, [&] { st.blaettere(QStringLiteral("platz"), 1); }) && gefragt == 2
                   && st.sendeszene().form == Videoform::Leer,
               QStringLiteral("wechselt die Vorschau während der Rückfrage, geht nichts hinaus"));
-        probe(antworte(QMessageBox::AcceptRole, nichts) && gefragt == 3 && st.ergebnisFreigegeben(),
-              QStringLiteral("„Jetzt zeigen“ sendet und gibt frei"));
+        probe(antworte(QMessageBox::AcceptRole, nichts) && gefragt == 3
+                  && st.freigabe() == VideoSteuerung::Freigabe::Siegerehrung,
+              QStringLiteral("„Jetzt zeigen“ sendet und gibt die Siegerehrung frei"));
         st.blaettere(QStringLiteral("platz"), 1);
         probe(antworte(QMessageBox::AcceptRole, nichts) && gefragt == 3, QStringLiteral("danach keine weitere Rückfrage"));
+        probe(!st.freigegeben(Videobild::Ergebnis) && !st.freigegeben(Videobild::Podest),
+              QStringLiteral("vor Platz 1 bleiben Ergebnis und Podest gesperrt"));
+        st.blaettere(QStringLiteral("platz"), 99);
+        st.sendeMitRueckfrage();
+        probe(st.sendeszene().sieger && st.ergebnisFreigegeben(), QStringLiteral("mit Platz 1 ist alles frei"));
+
+        // Startnummer tippen, danach Eingabe.
+        const int nummer = wt.runden.back().startnummern.at(1);
+        for (const QChar c : QString::number(nummer)) {
+            QKeyEvent k(QEvent::KeyPress, Qt::Key_0 + c.digitValue(), Qt::NoModifier, QString(c));
+            QCoreApplication::sendEvent(&st, &k);
+        }
+        QKeyEvent eingabe(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QCoreApplication::sendEvent(&st, &eingabe);
+        probe(st.wahl().bild == Videobild::Paar && st.wahl().startnummer == nummer && st.sendeszene().sieger,
+              QStringLiteral("Startnummer tippen legt das Paar in die Vorschau, die Sendung bleibt"));
+
+        // Beenden fragt nach, solange etwas auf Sendung ist.
+        bool gefragtNachEnde = false;
+        QTimer::singleShot(0, &st, [&] {
+            if (auto *frage = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                gefragtNachEnde = true;
+                frage->reject();
+            }
+        });
+        st.ausgabe()->close();
+        probe(gefragtNachEnde && st.ausgabeAktiv() && st.sendeszene().sieger,
+              QStringLiteral("die Ausgabe schließt nicht ohne Rückfrage, das Bild bleibt stehen"));
 
         // Korrektur, während ein Paar auf Sendung ist: die Freigabe erlischt trotzdem.
         st.waehle(Videobild::Paar);
@@ -2264,6 +2294,50 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
                 melde(QStringLiteral("Probe Eingabetaste im Steuerfenster: Einblendung unverändert"));
             }
         }
+        if (auto *reiter = steuerung.findChild<QTabWidget *>())
+            for (int i = 1; i < reiter->count(); ++i) {
+                reiter->setCurrentIndex(i);
+                steuerung.grab().save(dir.filePath(QStringLiteral("steuerfenster-%1.png").arg(i)));
+            }
+        {
+            QImage b(1920, 1080, QImage::Format_RGB32);
+            QPainter p(&b);
+            zeichneTestbild(p, b.rect(), 40, 50, QStringLiteral("Beispiel · 1080p50 · SDI"), gestaltung);
+            p.end();
+            b.save(dir.filePath(QStringLiteral("testbild.png")));
+        }
+        // Eigene Farben und Logo.
+        {
+            QImage logo(600, 300, QImage::Format_ARGB32_Premultiplied);
+            logo.fill(Qt::transparent);
+            QPainter p(&logo);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setBrush(QColor(160, 20, 40));
+            p.drawEllipse(10, 10, 280, 280);
+            p.setBrush(QColor(40, 40, 40));
+            p.drawRect(320, 90, 260, 120);
+            p.end();
+            const QString pfad = dir.filePath(QStringLiteral("logo-beispiel.png"));
+            logo.save(pfad);
+            Videogestaltung eigene = gestaltung;
+            eigene.logoPfad = pfad;
+            eigene.balkenVon = QColor(70, 8, 20);
+            eigene.balkenBis = QColor(150, 20, 44);
+            eigene.akzent = QColor(240, 200, 90);
+            for (const Videobild b : {Videobild::Eroeffnung, Videobild::Paar, Videobild::Wertung, Videobild::Podest, Videobild::Siegerehrung}) {
+                Videowahl w = basis;
+                w.bild = b;
+                w.platz = 0;
+                w.startnummer = v.turniere[0].runden.back().startnummern.at(0);
+                QImage bild(3840, 2160, QImage::Format_RGB32);
+                QPainter q(&bild);
+                zeichneVideoszene(q, bild.rect(), baueVideoszene(v, w), eigene);
+                q.end();
+                bild.save(dir.filePath(QStringLiteral("eigene-%1.png").arg(static_cast<int>(b))));
+            }
+        }
+        if (auto *reiter = steuerung.findChild<QTabWidget *>())
+            reiter->setCurrentIndex(0);
         const QString datei = QStringLiteral("steuerfenster.png");
         if (steuerung.grab().save(dir.filePath(datei)))
             melde(QStringLiteral("%1 (Steuerfenster, gezeigt: %2%3)")
