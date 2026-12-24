@@ -5,6 +5,7 @@
 #include "systemfarben.h"
 
 #include <QDateEdit>
+#include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -38,7 +39,7 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     auto *layout = new QVBoxLayout(this);
 
     auto *erklaerung = new QLabel(tr("Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: "
-                                     "Wettbewerbe, Wertungsrichter und gemeldete Paare. Es wird nur gelesen, nichts an die WDSF gesendet."),
+                                     "Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet."),
                                   this);
     erklaerung->setWordWrap(true);
     layout->addWidget(erklaerung);
@@ -85,6 +86,11 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     auto *form = new QFormLayout;
     m_titel = new QLineEdit(this);
     form->addRow(tr("Titel"), m_titel);
+    m_ergebnisse = new QCheckBox(tr("Runden mit Wertungen mit übernehmen, soweit die WDSF sie hat"), this);
+    m_ergebnisse->setChecked(true);
+    m_ergebnisse->setToolTip(tr("Bei laufenden und abgeschlossenen Wettbewerben: Kreuze, Plätze und absolute Wertung der gemeldeten Runden. "
+                                "Bei künftigen Wettbewerben ändert das nichts."));
+    form->addRow(tr("Ergebnisse"), m_ergebnisse);
     layout->addLayout(form);
 
     m_fortschritt = new QProgressBar(this);
@@ -242,9 +248,11 @@ void WdsfVeranstaltungDialog::lade()
     m_laedt = true;
     m_fortschritt->setRange(0, 0);
     m_fortschritt->show();
-    zeige(tr("Lade Wertungsrichter und Paare. Jedes Paar wird einzeln abgerufen; bei großen Feldern dauert das etwas."));
+    zeige(tr("Lade Wertungsrichter und Starter. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas."));
     aktualisiere();
-    m_lader.ladeDaten(m_treffer.at(z), wahl);
+    WdsfUebernahme was;
+    was.ergebnisse = m_ergebnisse->isChecked();
+    m_lader.ladeDaten(m_treffer.at(z), wahl, was);
 }
 
 void WdsfVeranstaltungDialog::reject()

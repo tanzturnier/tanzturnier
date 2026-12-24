@@ -5,11 +5,15 @@
 // Zwei Teile: `WdsfVeranstaltungslader` holt die Daten (nur lesend),
 // `veranstaltungAusWdsf` baut daraus das Datenmodell. Übernommen werden
 // Wettbewerbe, Wertungsrichter und Chairperson, Paare mit Startnummer und
-// MIN. Ergebnisse und Wertungen werden nicht übernommen.
+// MIN, Formationen mit Teamnamen und Thema, auf Wunsch die Runden mit ihren
+// Wertungen (uebernimmWdsfErgebnisse).
 #pragma once
 
 #include "kern/modell.h"
 #include "wdsfclient.h"
+
+#include <QHash>
+#include <QSet>
 
 #include <functional>
 
@@ -26,18 +30,116 @@ struct WdsfVeranstaltungsdaten {
 };
 
 // Kann das Programm diesen Wettbewerb führen? Standard, Latein und Zehn Tänze
-// für Paare; sonst steht in `grund`, warum nicht.
+// für Paare, Solo und Formationen Standard und Latein; sonst steht in `grund`,
+// warum nicht.
 bool wdsfWettbewerbUebernehmbar(const WdsfWettbewerb &w, QString *grund = nullptr);
 
 // Begriffe der WDSF in die des Programms (Regelwerksdatei wdsf-*.json).
 QString wdsfTurnierform(const QString &art);         // „WORLD OPEN NS“ → „WDSF World Open“
 QString wdsfStartgruppe(const QString &altersgruppe); // „JUNIOR II“ → „Junior II“
-QString wdsfTurnierart(const QString &disziplin);     // „LATIN“ → „Latein“; leer = unbekannt
+QString wdsfTurnierart(const QString &disziplin);     // „LATIN“, „FORMATION LATIN“ → „Latein“; leer = unbekannt
+QString wdsfWettbewerbsart(const QString &disziplin); // „Einzel“ oder „Formation“
+bool wdsfSolo(const QString &disziplin);              // „SOLO LATIN“, „SOLO STANDARD“
 
 struct WdsfImportbericht {
-    int turniere = 0, paare = 0, meldungen = 0, wertungsrichter = 0;
+    int turniere = 0, wertungsrichter = 0; // nur beim Anlegen einer Veranstaltung
+    int paare = 0, meldungen = 0;          // neu angelegte Starter, neue Meldungen
+    int wertungsrichterNeu = 0, offizielleNeu = 0;
+    int nummernGeaendert = 0; // Startnummern schon gemeldeter Paare angeglichen
+    int ergaenzt = 0;         // bekannte Starter, bei denen MIN, Paar-ID oder Land nachgetragen wurde
+    bool gerichtGesetzt = false; // Wertungsgericht des Turniers neu zugeteilt
+    // Ergebnisse (uebernimmWdsfErgebnisse)
+    int runden = 0;    // übernommene Runden
+    int turniereMitErgebnissen = 0;
+    int rundenVerworfen = 0; // Runden des Turniers, die der Übernahme weichen mussten
+    int rundenRoh = 0; // davon abweichend vom Rundenplan des Regelwerks angelegt
+    int plaetzeVerglichen = 0, plaetzeGleich = 0; // Plätze des Programms gegen die der WDSF
+    // Zuordnung des letzten Laufs von uebernimmWdsfWettbewerb, für die Ergebnisse:
+    QHash<int, int> starterZuTeilnehmer;  // Teilnehmer-ID der WDSF → Starter-ID
+    QHash<int, int> richterZuOffiziellem; // Offiziellen-ID der WDSF → Wertungsrichter-ID
     QStringList hinweise; // was nicht eins zu eins ging, als Sätze
 };
+
+// Offizielle und Startliste eines Wettbewerbs in ein Turnier der Veranstaltung
+// übernehmen; das Turnier kann schon Wertungsrichter und Meldungen haben.
+// Bekannte Personen und Paare werden wiedererkannt (MIN, Paar-ID, sonst Name)
+// und nur ergänzt, nie überschrieben; niemand wird abgemeldet oder entfernt.
+// Hat das Turnier schon Runden, bleiben Wertungsgericht, Meldungen und
+// Startnummern stehen, und der Bericht nennt die Abweichungen.
+struct WdsfUebernahme {
+    bool offizielle = true;
+    bool startliste = true;
+    // Runden mit Wertungen, soweit die WDSF sie hat; braucht Offizielle und Startliste.
+    bool ergebnisse = false;
+    // Nur mit `ergebnisse`: Runden, die das Turnier schon hat, vorher verwerfen.
+    bool rundenErsetzen = false;
+};
+void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const WdsfUebernahme &was,
+                             WdsfImportbericht &bericht, const std::function<QString(const QString &)> &nation = {});
+
+// Ergebnisse des Wettbewerbs als Runden ins Turnier: Kreuze der Vor- und
+// Zwischenrunden, Plätze der Endrunde, absolute Wertung (TQ, MM, PS, CP). Für
+// den Wechsel der Software mitten im Turnier und für abgeschlossene Turniere.
+// Vorher muss uebernimmWdsfWettbewerb mit demselben `bericht` gelaufen sein
+// (Zuordnung der Paare und Wertungsrichter); das Turnier darf keine Runden
+// haben. Die Runden entstehen über den Ablauf des Programms (kern/ablauf.h);
+// führt die WDSF eine Runde anders als der Rundenplan des Regelwerks, steht sie
+// wie bei der WDSF und der Bericht nennt es. Der Ablauf steht danach an der
+// letzten Runde bei der Wertung. `jetzt`: ISO 8601, Beginn des Turniers im
+// Programm. false = nichts übernommen.
+struct Regelwerk;
+bool uebernimmWdsfErgebnisse(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const Regelwerk &regeln,
+                             WdsfImportbericht &bericht, const std::string &jetzt);
+
+// Alles nach `was` in einem Zug, für die Dialoge: mit `rundenErsetzen` fallen
+// zuerst die Runden des Turniers weg (nur wenn die WDSF mindestens so viele
+// Runden hat wie das Turnier), dann Offizielle und Startliste, dann die Ergebnisse. Das Regelwerk
+// ist das des Turniers (regelnDesTurniers).
+int wdsfRundenzahl(const WdsfWettbewerbsdaten &d); // Runden, zu denen die WDSF Wertungen hat
+void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &bericht,
+                   const std::function<QString(const QString &)> &nation, const std::string &jetzt);
+
+// Nummer des Wettbewerbs bei der WDSF, 0 = keine. Steht in Turnier::wdsfNummer.
+// Dateien vom 2026-12-24 vor der Trennung führten sie in der Turniernummer:
+// Bei einem WDSF-Turnier ohne WDSF-Nummer gilt deshalb die Turniernummer, wenn
+// sie eine Zahl ist. Die nächste Übernahme trägt sie ins richtige Feld um.
+int wdsfWettbewerbsnummer(const Turnier &t);
+
+// --- Weltrangliste und Sternpaare (wdsfrangliste.cpp) ---------------------------
+
+// Welche Rangliste gehört zum Turnier? Altersgruppe und Disziplin in der
+// Schreibweise der WDSF, Division „General“, Stand am Ersten des Turniermonats
+// (Grundlage der Freilose, WRL-Regeln § 7). false mit Grund, wenn es zum
+// Turnier keine Paar-Rangliste gibt (Formation, Solo, kein WDSF-Turnier).
+bool wdsfRanglisteZumTurnier(const Turnier &t, WdsfRanglistenFilter &filter, QString *grund = nullptr);
+
+// Eine Zeile der Rangliste, dem Turnier gegenübergestellt.
+struct WdsfSternzeile {
+    int platz = 0, punkte = 0;
+    QString name, land;
+    int starterId = 0;   // 0 = nicht in diesem Turnier gemeldet
+    int startnummer = 0;
+    bool startet = false;    // gemeldet und nicht abgemeldet oder fehlend
+    bool vorschlag = false;  // Freilos nach Platz und Höchstzahl
+    int gesetztFuerRunde = 0; // Stand im Turnier
+};
+struct WdsfSternvorschlag {
+    QList<WdsfSternzeile> zeilen; // Reihenfolge der Rangliste
+    int paare = 0;       // startende Paare im Turnier
+    int inRangliste = 0; // davon in der Rangliste gefunden
+    int hoechstens = -1; // Freilose laut Rundentabelle des Regelwerks, -1 = keine Angabe
+    int grenze = 50;     // nur bis zu diesem Platz gibt es ein Freilos (Competition Management 1.13)
+};
+// Ordnet die Rangliste den Meldungen zu (Kennung des Paares, sonst beide MIN)
+// und schlägt die Freilose vor: die bestplatzierten startenden Paare bis zur
+// Höchstzahl, nur Plätze 1 bis `grenze`.
+WdsfSternvorschlag wdsfSternpaare(const Veranstaltung &v, const Turnier &t, const QList<WdsfRanglistenplatz> &rangliste, const Regelwerk &regeln);
+// Schreibt die Plätze in die Meldungen (Meldung::weltranglistenplatz, Stand im
+// Turnier) und setzt die Freilose: `gesetzt` (Starter-IDs) bekommt „gesetzt
+// für Runde 2“, wer bisher gesetzt war und nicht mehr gewählt ist, verliert
+// es. Hat das Turnier schon Runden, bleiben die Freilose, wie sie sind.
+// Rückgabe: Zahl der geänderten Freilose.
+int uebernimmSternpaare(Turnier &t, const WdsfSternvorschlag &vorschlag, const QSet<int> &gesetzt, const QDate &stand);
 
 // Neue Veranstaltung aus den Daten. Wettbewerbe, die nicht übernehmbar sind,
 // bleiben weg und stehen im Bericht. `nation` wandelt den Ländernamen der WDSF
@@ -55,7 +157,7 @@ public:
     explicit WdsfVeranstaltungslader(WdsfClient &client, QObject *eltern = nullptr);
 
     void ladeWettbewerbe(const WdsfGruppe &gruppe);
-    void ladeDaten(const WdsfGruppe &gruppe, const QList<WdsfWettbewerb> &wettbewerbe);
+    void ladeDaten(const WdsfGruppe &gruppe, const QList<WdsfWettbewerb> &wettbewerbe, const WdsfUebernahme &was = {});
     void abbrechen(); // danach kommt kein Signal mehr
 
 signals:
@@ -73,6 +175,7 @@ private:
     int m_lauf = 0; // verwirft Antworten eines abgebrochenen Laufs
     int m_offen = 0, m_gesamt = 0;
     bool m_gescheitert = false;
+    bool m_mitErgebnissen = false;
 };
 
 } // namespace tz

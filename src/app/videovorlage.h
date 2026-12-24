@@ -97,6 +97,9 @@ struct Vorlagenelement {
     bool jeZeile = false;
     // Einmal, unter der letzten Zeile (Legende einer Liste): versetzt, als wäre es die nächste Zeile.
     bool nachZeilen = false;
+    // Fläche: > 0 = sie wird so schmal, wie die Texte in ihr es zulassen, aber nicht schmaler als das.
+    // Das Feld ist dann die größte Breite; die linke Kante bleibt stehen.
+    double mindestbreite = 0;
     // Auftritt; der Abgang läuft dieselbe Bewegung schnell rückwärts.
     Bewegungsart bewegung = Bewegungsart::Wischen;
     Richtung richtung = Richtung::Links;
@@ -186,6 +189,8 @@ bool setzeVideovorlagen(Veranstaltung &v, const QList<Videovorlage> &vorlagen, c
 // Macht Bilder und Schriften der Vorlage dem Zeichnen bekannt (nur im Hauptfaden).
 void meldeVorlageAn(const Videovorlage &v);
 // Bild einer angemeldeten Vorlage; die Kennung ist die Prüfsumme, gilt also für alle Vorlagen.
+// Schriftfamilien, die eine eingebettete Schriftdatei mitbringt.
+QStringList vorlagenschriftFamilien(const Vorlagenschrift &schrift);
 // `quelle`: Vorlage, aus der das Bild neu entsteht, wenn der Speicher es schon verdrängt hat.
 QImage vorlagenbild(const QString &kennung, const Videovorlage *quelle = nullptr);
 // Nimmt eine Bilddatei in die Vorlage auf und liefert ihre Kennung ("" bei Fehler).

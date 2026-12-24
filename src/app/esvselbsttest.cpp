@@ -1,0 +1,247 @@
+// Selbsttest-Schritt ESV im Netz: Zugang eintragen und prüfen, Veranstaltung
+// aus der ESV anlegen, Ergebnis senden. Gegenstelle ist ein Nachbau auf diesem
+// Rechner; Kennwort und Kennschlüssel stehen nie in den Einstellungen.
+#include "esvveranstaltung.h"
+#include "esvzugang.h"
+#include "exportdialoge.h"
+
+#include "http/httpserver.h"
+#include "upload/zugangsdaten.h"
+
+#include <QComboBox>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QSettings>
+#include <QTableWidget>
+#include <QTreeWidget>
+
+#include <functional>
+
+namespace tz {
+
+void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, const QString &)> &pruefe)
+{
+    setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+    QSettings einst;
+    const QVariant adresseVorher = einst.value(QStringLiteral("esvNetz/adresse")), fassungVorher = einst.value(QStringLiteral("esvNetz/fassung"));
+    einst.remove(QStringLiteral("esvNetz"));
+
+    HttpServer http;
+    int anfragen = 0, schreibend = 0;
+    QByteArray gesendet, inhaltstyp, summe, agent;
+    const QByteArray anmeldung = "Basic " + QByteArray("verein:ganz-geheim").toBase64();
+    const auto erlaubt = [&](const HttpAnfrage &a) {
+        ++anfragen;
+        agent = a.value("User-Agent");
+        return a.value("Authorization") == anmeldung && a.value("User-Agent").endsWith("; Token=nur-im-speicher");
+    };
+    const auto abgelehnt = [] { return HttpAntwort("application/json", "{\"code\":403,\"fehler\":\"Login inkorrekt\"}", HttpStatus::Forbidden); };
+    http.route(QStringLiteral("/api/v1/veranstaltungen"), HttpMethode::Get, [&](const HttpAnfrage &a) {
+        if (!erlaubt(a))
+            return abgelehnt();
+        return HttpAntwort("application/json", "[{\"id\":4711,\"datumVon\":\"2027-03-13T00:00:00+01:00\",\"datumBis\":\"2027-03-13T00:00:00+01:00\","
+                                               "\"ort\":\"Musterstadt\",\"titel\":\"Frühjahrsturnier\"}]");
+    });
+    http.route(QStringLiteral("/api/v1/turniere/<arg>"), HttpMethode::Get, [&](int, const HttpAnfrage &a) {
+        if (!erlaubt(a))
+            return abgelehnt();
+        const QByteArray person = "{\"id\":\"DE10000000%1\",\"vorname\":\"%2\",\"nachame\":\"%3\",\"club\":{\"id\":501,\"name\":\"TSC Erfunden\","
+                                  "\"ltv\":{\"id\":10,\"name\":\"TBW\"}},\"staat\":\"GER\",\"lizenzen\":[\"%4\"]}";
+        const auto p = [&](int n, const char *v, const char *nn, const char *l) {
+            return QString::fromUtf8(person).arg(n).arg(QLatin1String(v), QLatin1String(nn), QLatin1String(l)).toUtf8();
+        };
+        const QByteArray turnier = "{\"id\":%1,\"datumVon\":\"2027-03-13T00:00:00+01:00\",\"startzeitPlan\":\"14:00\",\"wettbewerbsart\":\"%2\","
+                                   "\"turnierform\":\"OT\",\"startgruppe\":\"Hgr\",\"startklasseLiga\":\"D\",\"turnierart\":\"%3\",\"zulassung\":[\"DTV\"],"
+                                   "\"wertungsrichter\":[\"DE100000001\",\"DE100000002\",\"DE100000003\"],\"turnierleiter\":\"DE100000007\","
+                                   "\"beisitzer\":\"DE100000008\",\"chairman\":null,\"flaechenID\":\"A\"}";
+        const auto t = [&](int id, const char *art, const char *ta) {
+            return QString::fromUtf8(turnier).arg(id).arg(QLatin1String(art), QLatin1String(ta)).toUtf8();
+        };
+        return HttpAntwort("application/json",
+                           "{\"id\":4711,\"datumVon\":\"2027-03-13T00:00:00+01:00\",\"datumBis\":\"2027-03-13T00:00:00+01:00\","
+                           "\"turnierstaette\":{\"name\":\"Stadthalle\",\"ort\":\"Musterstadt\"},\"titel\":\"Frühjahrsturnier\","
+                           "\"ausrichter\":{\"id\":501,\"name\":\"TSC Erfunden\",\"ltv\":{\"id\":10,\"name\":\"TBW\"}},"
+                           "\"wertungsrichter\":[" + p(1, "Anna", "Ahorn", "WR-A-Std") + "," + p(2, "Bernd", "Birke", "WR-A-Std") + ","
+                               + p(3, "Clara", "Castanie", "WR-A-Std") + "],\"funktionaere\":[" + p(7, "Theo", "Tanne", "TL") + ","
+                               + p(8, "Britta", "Buche", "TL") + "],\"flaechen\":[{\"id\":\"A\",\"typ\":\"Parkett\",\"laenge\":16,\"breite\":10}],"
+                           "\"turniere\":[" + t(9001, "Einzel", "Std") + "," + t(9003, "FormationStdLat", "Lat") + "]}");
+    });
+    http.route(QStringLiteral("/api/v1/startliste/veranstaltung/<arg>"), HttpMethode::Get, [&](int, const HttpAnfrage &a) {
+        if (!erlaubt(a))
+            return abgelehnt();
+        const QByteArray paar = "{\"id\":%1,\"team\":null,\"personen\":[{\"id\":\"DE2000000%2\",\"vorname\":\"%3\",\"nachname\":\"%4\",\"geschlecht\":\"m\"},"
+                                "{\"id\":\"DE2000001%2\",\"vorname\":\"%5\",\"nachname\":\"%6\",\"geschlecht\":\"w\"}],"
+                                "\"club\":{\"id\":501,\"name\":\"TSC Erfunden\",\"ltv\":{\"id\":10,\"name\":\"TBW\"}},\"staat\":\"GER\","
+                                "\"meldungen\":[{\"turnierId\":9001,\"meldung\":true,\"startsperre\":false}],"
+                                "\"startbuch\":[{\"turnierart\":\"Std\",\"startgruppe\":\"Hgr\",\"startklasse\":\"D\",\"punkte\":{\"ist\":%7,\"ziel\":100}}]}";
+        const auto s = [&](int id, const char *v, const char *n, const char *v2, const char *n2, int punkte) {
+            return QString::fromUtf8(paar).arg(id).arg(id % 100, 2, 10, QLatin1Char('0')).arg(QLatin1String(v), QLatin1String(n), QLatin1String(v2), QLatin1String(n2)).arg(punkte).toUtf8();
+        };
+        return HttpAntwort("application/json", "{\"status\":2,\"nachmeldungen\":[],\"starter\":[" + s(70001, "Max", "Muster", "Erika", "Beispiel", 95)
+                                                   + "," + s(70002, "Paul", "Probe", "Tina", "Test", 20) + "]}");
+    });
+    http.route(QStringLiteral("/api/v1/ergebnis/<arg>"), HttpMethode::Post, [&](int id, const HttpAnfrage &a) {
+        if (!erlaubt(a))
+            return abgelehnt();
+        ++schreibend;
+        gesendet = a.body();
+        inhaltstyp = a.value("Content-Type");
+        summe = a.value("X-DTV-Pruefsumme");
+        if (id != 9001)
+            return HttpAntwort("application/json", "{\"code\":404,\"fehler\":\"Ressource existiert nicht\"}", HttpStatus::NotFound);
+        return HttpAntwort("application/json", "{\"code\":200,\"fehler\":null}");
+    });
+    http.oeffne(QHostAddress::LocalHost, 0);
+    const QString adresse = QStringLiteral("http://localhost:%1/api/v1/").arg(http.port());
+
+    const auto warte = [](const std::function<bool()> &fertig) {
+        QElapsedTimer uhr;
+        uhr.start();
+        while (!fertig() && uhr.elapsed() < 10000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        return fertig();
+    };
+    const auto pruefeZugang = [&](EsvZugangDialog &d) {
+        d.meldung()->clear();
+        d.pruefKnopf()->click();
+        warte([&] { return d.pruefKnopf()->isEnabled() && !d.meldung()->text().isEmpty(); });
+        return d.meldung()->text();
+    };
+
+    // Zugang
+    {
+        EsvZugangDialog d;
+        const bool vorschlag = d.adresse() == kEsvArbeitssystem && esvAdresse().isEmpty(); // nur Vorschlag, nichts gespeichert
+        d.systemWahl()->setCurrentIndex(1);
+        const bool test = d.adresse() == kEsvTestsystem;
+        d.setzeEingabe(QStringLiteral("https://esv.example.org/api/v1"), QString(), QString(), QString());
+        const bool andere = test && d.systemWahl()->currentIndex() == 2;
+        d.setzeEingabe(kEsvArbeitssystem + QStringLiteral("/api/v1"), QString(), QString(), QString());
+        const bool erkannt = andere && d.systemWahl()->currentIndex() == 0; // auch mit angehängtem /api/v1
+        d.setzeEingabe(QString(), QString(), QString(), QString());
+        const bool ohneAdresse = vorschlag && erkannt && pruefeZugang(d).contains(QStringLiteral("Adresse")) && anfragen == 0;
+        d.setzeEingabe(QStringLiteral("http://esv.example.org"), QStringLiteral("verein"), QStringLiteral("ganz-geheim"), QStringLiteral("nur-im-speicher"));
+        const bool offen = pruefeZugang(d).contains(QStringLiteral("https")) && anfragen == 0; // nie unverschlüsselt hinaus
+        d.setzeEingabe(adresse, QStringLiteral("verein"), QString(), QString());
+        const bool ohneDaten = pruefeZugang(d).contains(QStringLiteral("eintragen")) && anfragen == 0;
+        d.setzeEingabe(adresse, QStringLiteral("verein"), QStringLiteral("falsch"), QStringLiteral("nur-im-speicher"));
+        const QString text = pruefeZugang(d);
+        const bool falsch = !text.startsWith(QStringLiteral("Verbunden")) && !text.contains(QStringLiteral("falsch")) && anfragen == 1;
+        d.setzeEingabe(adresse, QStringLiteral("verein"), QStringLiteral("ganz-geheim"), QStringLiteral("nur-im-speicher"));
+        const bool richtig = pruefeZugang(d).startsWith(QStringLiteral("Verbunden"));
+        // User-Agent: Vorgabe mit Programmversion, eintragbar; die Vorschau zeigt den Kennschlüssel nicht
+        const bool vorgabeKopf = d.kennungFeld()->text() == esvKennungVorgabe() && agent == esvKennungVorgabe().toUtf8() + "; Token=nur-im-speicher";
+        d.kennungFeld()->setText(QStringLiteral("Probeprogramm/0.9"));
+        const bool eigenerKopf = pruefeZugang(d).startsWith(QStringLiteral("Verbunden")) && agent == "Probeprogramm/0.9; Token=nur-im-speicher"
+                                 && d.kopfVorschau()->text().contains(QStringLiteral("Probeprogramm/0.9; Token="))
+                                 && !d.kopfVorschau()->text().contains(QStringLiteral("nur-im-speicher"));
+        pruefe(vorgabeKopf && eigenerKopf, QStringLiteral("ESV-Zugang: User-Agent mit Vorgabe und eigener Kennung, Kennschlüssel in der Vorschau verdeckt"));
+        pruefe(ohneAdresse && offen && ohneDaten && falsch && richtig && d.fassungWahl()->currentIndex() == 0,
+               QStringLiteral("ESV-Zugang: ohne Adresse, mit http oder ohne Daten keine Anfrage; falsches Kennwort abgelehnt, richtiges angenommen"));
+        d.accept();
+    }
+    einst.sync();
+    bool imKlartext = false;
+    for (const QString &k : einst.allKeys())
+        imKlartext |= einst.value(k).toString().contains(QStringLiteral("nur-im-speicher")) || einst.value(k).toString().contains(QStringLiteral("ganz-geheim"));
+    const EsvZugang z = ladeEsvZugang(false);
+    pruefe(z.vollstaendig() && z.benutzer == QStringLiteral("verein") && !imKlartext && esvAdresse() == adresse
+               && esvFassung() == esv::Version::V1_6_2 && esvKennung() == QStringLiteral("Probeprogramm/0.9"),
+           QStringLiteral("ESV-Zugang: gespeichert, Kennwort und Kennschlüssel nicht in den Einstellungen"));
+
+    // Veranstaltung aus der ESV
+    {
+        EsvVeranstaltungDialog d;
+        const bool anfangs = !d.anlegeKnopf()->isEnabled();
+        const bool geladen = warte([&] { return d.turnierliste()->topLevelItemCount() == 2; }) && d.veranstaltungsliste()->rowCount() == 1;
+        // Auch die Formation lässt sich übernehmen; hier bleibt sie abgewählt.
+        const bool wahl = geladen && d.turnierliste()->topLevelItem(0)->checkState(0) == Qt::Checked
+                          && d.turnierliste()->topLevelItem(1)->checkState(0) == Qt::Checked
+                          && d.turnierliste()->topLevelItem(1)->text(0).startsWith(QStringLiteral("Formation"));
+        if (wahl)
+            d.turnierliste()->topLevelItem(1)->setCheckState(0, Qt::Unchecked);
+        pruefe(anfangs && wahl && d.anlegeKnopf()->isEnabled(),
+               QStringLiteral("ESV-Veranstaltung: Liste und Turniere geladen, übernehmbare Turniere sind angekreuzt"));
+        d.anlegeKnopf()->click();
+        const Veranstaltung &v = d.veranstaltung();
+        bool inhalt = d.result() == QDialog::Accepted && v.turniere.size() == 1 && v.starter.size() == 2 && v.wertungsrichter.size() == 3
+                      && v.funktionaere.size() == 2 && d.bericht().meldungen == 2;
+        if (inhalt) {
+            const Turnier &t = v.turniere[0];
+            inhalt = t.turnierNummer == "9001" && t.startgruppe == "Hauptgruppe" && t.startklasse == "D" && t.turnierart == "Standard"
+                     && t.meldungen.size() == 2 && t.wertungsrichterIds.size() == 3 && t.rollen.turnierleiterId != 0
+                     && v.starter[0].partner.dtvId == "DE200000001" && v.starter[0].partnerin.nachname == "Beispiel"
+                     && v.wertungsrichter[0].name == "Anna Ahorn" && v.titel == "Frühjahrsturnier" && v.datumVon == "2027-03-13"
+                     // D-Klasse: die Tänze kommen aus dem Regelwerk, nicht alle fünf
+                     && !t.taenze.empty() && t.taenze.size() < 5 && !d.bericht().hinweise.join(QLatin1Char(' ')).contains(QStringLiteral("Tänze"));
+        }
+        pruefe(inhalt && schreibend == 0, QStringLiteral("ESV-Veranstaltung: Turnier mit ESV-Nummer, Wertungsrichter, Turnierleitung und Paare übernommen, nur gelesen"));
+    }
+
+    // Ergebnis senden: dieselben Bytes wie die Datei, erst nach der Rückfrage
+    if (!fertig.turniere.empty()) {
+        Veranstaltung v = fertig;
+        v.turniere[0].turnierNummer = "9001";
+        const auto alteFrage = exportErsatz().rueckfrage;
+        for (const esv::Version version : {esv::Version::V1_6_2, esv::Version::V2_0_0}) {
+            const bool alt = version == esv::Version::V1_6_2;
+            const QString name = alt ? QStringLiteral("1.6.2") : QStringLiteral("2.0.0-wip");
+            EsvDialog d(v, 0, EsvDialog::Art::Ergebnis);
+            const bool vorgabe = d.version() == esv::Version::V1_6_2; // Fassung des Zugangs
+            d.setzeVersion(version);
+            if (d.hatFehler())
+                d.setzeTrotzdem(true);
+            esv::Optionen o;
+            o.version = version;
+            const esv::Ergebnisdatei soll = esv::erzeugeErgebnis(v, 0, o);
+            int fragen = 0;
+            exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return false; };
+            const int vorher = schreibend;
+            const bool nein = !d.sende() && fragen == 1 && schreibend == vorher;
+            exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return true; };
+            gesendet.clear();
+            const bool los = d.sende() && d.sendet() && !d.sendeKnopf()->isEnabled();
+            const bool durch = warte([&] { return !d.sendet(); }) && d.gesendet() && d.statusText().contains(QStringLiteral("angenommen"));
+            const bool kennung = agent == "Probeprogramm/0.9; Token=nur-im-speicher"; // auch beim Senden
+            const bool kopf = !kennung ? false : alt ? inhaltstyp == "application/json" && summe == (soll.endergebnis ? soll.pruefsumme.toLatin1() : QByteArray())
+                                  : inhaltstyp == "application/vnd.tanzsport.esv.v1.ergebnis.l2+json" && summe.isEmpty();
+            pruefe(vorgabe && nein && los && durch && gesendet == soll.daten && !gesendet.isEmpty() && kopf,
+                   QStringLiteral("ESV senden %1: erst nach Rückfrage, Bytes der Datei unverändert, Köpfe der Fassung").arg(name));
+        }
+        {
+            v.turniere[0].turnierNummer = "9999";
+            EsvDialog d(v, 0, EsvDialog::Art::Ergebnis);
+            d.setzeTrotzdem(true);
+            exportErsatz().rueckfrage = [](const QString &, const QString &) { return true; };
+            const bool los = d.sende();
+            const bool fehler = los && warte([&] { return !d.sendet(); }) && !d.gesendet() && d.statusText().contains(QStringLiteral("Nicht angenommen"));
+            v.turniere[0].turnierNummer.clear();
+            EsvDialog ohne(v, 0, EsvDialog::Art::Ergebnis);
+            ohne.setzeTrotzdem(true);
+            const int vorher = schreibend;
+            pruefe(fehler && !ohne.sende() && schreibend == vorher && ohne.statusText().contains(QStringLiteral("Turniernummer")),
+                   QStringLiteral("ESV senden: Ablehnung der ESV steht im Status, ohne ESV-Turniernummer geht nichts hinaus"));
+        }
+        exportErsatz().rueckfrage = alteFrage;
+    }
+
+    // Entfernen
+    {
+        EsvZugangDialog d;
+        d.entfernKnopf()->click();
+        const bool nochDa = ladeEsvZugang(false).vollstaendig(); // erst mit OK
+        d.accept();
+        pruefe(nochDa && !ladeEsvZugang(false).vollstaendig(), QStringLiteral("ESV-Zugang: gespeicherte Zugangsdaten entfernt"));
+    }
+    setzeGeheimspeicher(nullptr);
+    einst.remove(QStringLiteral("esvNetz"));
+    if (adresseVorher.isValid())
+        einst.setValue(QStringLiteral("esvNetz/adresse"), adresseVorher);
+    if (fassungVorher.isValid())
+        einst.setValue(QStringLiteral("esvNetz/fassung"), fassungVorher);
+}
+
+} // namespace tz

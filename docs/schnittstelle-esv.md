@@ -3,6 +3,8 @@
 Stand der Recherche: Abrufdatum 2026-12-19. Nur öffentliche Dokumentationsseiten gelesen, **keine** API-Endpunkte der ESV aufgerufen.
 Die Anbindung wird nur als Schnittstelle vorgesehen und nicht gegen echte Server getestet. Alles muss auch von Hand anlegbar bleiben.
 
+**Stand 2026-12-24:** Abruf und Versand über das Netz sind gebaut, für 1.6.2 und 2.0.0-wip, siehe Abschnitt 9. Gegen die echte ESV weiterhin ungeprüft.
+
 Quellen (im Folgenden mit Kürzel):
 - [D162] https://tanzsport.github.io/esv-docs/api/1.6.2/api-scrutiny/index.html
 - [D200] https://tanzsport.github.io/esv-docs/api/2.0.0-wip/api-scrutiny/index.html
@@ -573,3 +575,99 @@ Bei uns:
 - Unterschriften und Rohwerte je Gerät fehlen im Modell (Modellbedarf).
 - Ein Erzeuger für `wrzetteldigi` ist noch nicht gebaut.
 - Schema `wrzettel-level1/2.json` ist öffentlich nicht im Repository.
+
+## 9. Netzanbindung im Programm (gebaut 2026-12-24)
+
+Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstelle. Quelle sind allein die beiden Dokuseiten (1.6.2 und 2.0.0-wip). **Gegen die echte ESV ist nichts davon erprobt:** Beim Bau gab es keinen Kennschlüssel. Geprüft ist gegen einen Nachbau (`esvattrappe`), der nur abbildet, was die Doku sagt.
+
+### 9.1 Aufbau
+
+- `src/esv/esvtypen.h`: Strukturen der Antworten (`EsvVeranstaltung`, `EsvTurnier`, `EsvStartliste`, `EsvStarter`, `EsvLizenztraeger`, `EsvRangliste`, `EsvAufstiegstabellen`, `EsvAntwort`). Schlüssel der ESV (Startgruppe, Turnierart, Lizenz) bleiben Text.
+- `src/esv/esvjson.*`: liest JSON in diese Strukturen. Zahlen als Zahl oder Text, Kommazahlen auch mit Komma. Namen ohne Zeilenumbrüche und Steuerzeichen.
+- `src/esv/esvclient.*`: `EsvClient`, Qt Network. Eine Anfrage zugleich, die übrigen warten. Nichts wird von selbst wiederholt.
+- `src/esv/esvimport.*`: `EsvVeranstaltungslader` und `veranstaltungAusEsv` bauen aus Veranstaltung und Startliste eine Veranstaltung des Programms.
+- Bibliothek `esvnetz` (Qt Network); `esv` selbst bleibt ohne Netz und erzeugt weiter die Dateien.
+- `src/app/esvzugang.*`: Turnier → „ESV-Zugang …“. `src/app/esvveranstaltung.*`: Auswahl → „Aus der ESV …“. Senden im ESV-Dialog (`exportdialoge.*`).
+- Zum Ausprobieren, nur mit `BUILD_TESTING`, nicht im Paket: `esv_testserver` (Nachbau auf Port 8097, Zugang `test`/`test`, Kennschlüssel `test`) und `esv_abfrage` (Abfragen und Uploads von der Kommandozeile; Zugang über `ESV_BASIS`, `ESV_BENUTZER`, `ESV_KENNWORT`, `ESV_TOKEN`, Fassung mit `--fassung 1.6.2|2.0.0`).
+
+### 9.2 Zugang
+
+- Die Doku nennt keinen Host. Die Adressen stammen vom Anwender (2026-12-24, aus einem anderen Programm):
+  - Arbeitssystem `https://ev.tanzsport-portal.de` (`kEsvArbeitssystem`). Ohne Anmeldung antwortet `GET /api/v1/veranstaltungen` dort mit HTTP 403 und `{"code":403,"fehler":"Kein gültiges API-Token","detail":null}`; Host, Pfad und Antwortobjekt stimmen also.
+  - Testsystem (QA) `https://dtv-esv-qa.azurewebsites.net` (`kEsvTestsystem`). Beim Bau von hier nicht erreichbar, unbestätigt.
+- Der Zugangsdialog bietet „Arbeitssystem“, „Testsystem (QA)“ und „Andere Adresse“. Ist noch nichts eingetragen, steht das Arbeitssystem als Vorschlag im Feld; gespeichert und benutzt wird eine Adresse erst nach OK. Eingetragen wird ohne `/api/v1` (ein angehängtes wird abgeschnitten).
+- Die ESV meldet einen fehlenden oder falschen Kennschlüssel mit 403 und dem Wort „Token“ im Text, nicht nur mit 601. Der Client meldet das als abgelehnten Kennschlüssel und zeigt den Wortlaut der ESV.
+- Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu `User-Agent: <Kennung>; Token=<Kennschlüssel>`.
+- Kennung und Kennschlüssel sind vorerst beide Felder im Zugangsdialog, nichts davon ist im Programm fest hinterlegt. Die Kennung („Name/Version“) hat die Vorgabe `Tanzturnier/<Programmversion>` und steht in den Einstellungen (`esvNetz/userAgent`), der Kennschlüssel im Geheimspeicher. Der Dialog zeigt den Kopf so, wie er hinausgeht, mit verdecktem Kennschlüssel. Für `esv_abfrage`: `ESV_USERAGENT`.
+- Benutzer, Kennwort und Kennschlüssel liegen nur im Geheimspeicher (`upload/zugangsdaten.h`, Konto `esv-api|zugang`). Adresse und Fassung stehen in den Einstellungen (`esvNetz/adresse`, `esvNetz/fassung`).
+- Nur https; http nur zu diesem Rechner (Tests). Weiterleitungen werden nicht befolgt. Ohne vollständigen Zugang geht keine Anfrage hinaus. Kennwort und Kennschlüssel stehen in keiner Meldung.
+- „Verbindung prüfen“ ruft die Veranstaltungsliste ab.
+- Der Kennschlüssel ist als Eingabe umgesetzt. Ob der DTV ihn je Programm oder je Installation vergibt und ob er im Paket mitgeliefert werden darf, ist offen.
+
+### 9.3 Die beiden Fassungen
+
+| | 1.6.2 (`esv::Version::V1_6_2`) | 2.0.0-wip (`esv::Version::V2_0_0`) |
+|---|---|---|
+| Pfade | `/api/v1/…` | dieselben |
+| `Accept` beim Lesen | `application/json` | `application/vnd.tanzsport.esv.v1.<name>.l2+json` |
+| `Content-Type` beim Senden | `application/json` | derselbe Level-2-Typ (`ergebnis`, `turnierausfall`, `wrzettel`) |
+| Endergebnis | Kopf `X-DTV-Pruefsumme` (erste 6 Hex-Stellen des SHA-1 der Bytes) | Feld `endergebnis` im Rumpf, kein Kopf |
+| Funktionäre | `/funktionaer/{id}`, `/funktionaere` | zusätzlich `/{jahr}` |
+| Formationen | nicht enthalten | enthalten |
+| Gesamtstartliste | ohne Namen | mit Namen |
+| neue Codes | – | 405, 406, 415 |
+
+Vorgabe im Zugangsdialog ist 1.6.2, die gültige Fassung. Der ESV-Dialog übernimmt die Fassung des Zugangs, sobald eine Adresse eingetragen ist; die Datei und die Köpfe folgen immer derselben Wahl.
+
+### 9.4 Aufrufe
+
+| Aufruf in `EsvClient` | Methode und Pfad | Name im Medientyp |
+|---|---|---|
+| `veranstaltungen` | `GET /veranstaltungen` | `veranstaltungsliste` |
+| `veranstaltung` | `GET /turniere/{veranstaltungsId}` | `veranstaltung` |
+| `startliste` | `GET /startliste/veranstaltung/{id}` | `startliste` |
+| `startlisteWettbewerbsart` | `GET /startliste/wettbewerbsart/{art}` | `startliste` |
+| `ranglisten` | `GET /ranglisten/{ids}` bzw. `/ranglisten/{ttmmjjjj}/{ids}` | `ranglisten` |
+| `funktionaer`, `funktionaere` | `GET /funktionaer/{id}[/{jahr}]`, `GET /funktionaere[/{jahr}]` | `funktionaer`, `funktionaere` |
+| `aufstiegstabellen` | `GET /aufstiegstabelle/{wettbewerbsart}/{jahr}` | `aufstiegstabellen` |
+| `sendeErgebnis` | `POST /ergebnis/{turnierId}` | `ergebnis` |
+| `sendeAusfall` | `POST /ausgefallen/{turnierId}` | `turnierausfall` |
+| `sendeWrZettelPdf` | `POST /wrzettelpdf/{turnierId}`, `multipart/form-data` | – |
+| `sendeWrZettelDigital` | `POST /wrzetteldigi/{turnierId}/{runde}` | `wrzettel` |
+
+Gesendet werden genau die Bytes, die `esv::erzeugeErgebnis` bzw. `erzeugeAusfallmeldung` liefern. Fehler kommen als `EsvFehler` mit Art, Code und einem Satz für die Oberfläche; das Feld `detail` der ESV wird mit angezeigt. Antwortet die ESV mit HTTP 200 und einem Fehlercode im Rumpf, gilt der Code im Rumpf.
+
+In der Oberfläche benutzt sind bisher Veranstaltungsliste, Veranstaltung, Startliste, Ergebnis und Ausfallmeldung. Ranglisten, Funktionäre, Aufstiegstabellen und die beiden Zettel-Uploads sind im Client und in `esv_abfrage` vorhanden, aber an keinen Dialog angeschlossen. Für die digitalen Zettel fehlt weiter der Erzeuger (Abschnitt 8.11).
+
+### 9.5 Veranstaltung laden
+
+Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach der Wahl Veranstaltung und Startliste, Turniere ankreuzen, anlegen.
+
+- Übernommen: Titel, Datum, Turnierstätte, Ausrichter, Flächen, Turniere mit ESV-Turnier-ID (Feld Turniernummer, Schlüssel für den Upload), Startgruppe, Klasse, Turnierart, Startzeit (die korrigierte hat Vorrang), Startgebühr, Wertungsrichter mit DTV-Nummer, Turnierleiter, Beisitzer, Chairperson, Starter mit DTV-Nummern und Startbuch, Meldungen. Abmeldungen kommen als abgemeldet.
+- Einzelwettbewerbe Standard, Latein und Kombination.
+- Formation Standard/Latein (`FormationStdLat`): Wettbewerbsart „Formation“ des Regelwerks, Liga ausgeschrieben (`1BL` → „1. Bundesliga“ … `LL` → „Landesliga“), ein Vortrag je Runde. Starter sind Teams mit Name, Verein, Trainer, Musiktitel und der Starter-ID der ESV. `LT` in der 1. Bundesliga wird zur Form `LT1`.
+- JMD (`FormationJMD`, `SmallGroup`, `Solo`, `SoloMaennlich`, `SoloWeiblich`, `Duo`, Turnierart `JMD` oder `Jazz`): Die Wettbewerbsart behält den Schlüssel der ESV, so kennt ihn auch die Ergebnisdatei. Formation und Small Group kommen als Team, Solisten als Einzelstarter, Duos als zwei Personen. **Einen Ablauf für JMD hat das Regelwerk des Programms nicht** (`docs/wettbewerbsarten/jmd.md` ist nur die Regelanalyse): Die Turniere sind mit Startern und Meldungen angelegt, lassen sich aber noch nicht nach Regelwerk durchführen. Der Bericht sagt das.
+- Grenzen: Die Aufstellung (Personen einer Formation oder Gruppe, Kapitän, Mindest- und Höchstzahl) führt das Datenmodell nicht und fällt weg. Die ESV kennt bei der 2. Bundesliga keine Staffel; das Regelwerk führt Nord, Süd und West, der Bericht bittet um die Wahl. Die Solo-Formation Standard/Latein hat in der ESV keinen eigenen Schlüssel und kommt als „Formation“.
+- Mannschaftswettbewerbe bleiben weg und stehen im Bericht.
+- Das Einladungsturnier heißt bei der ESV `ET`, im Regelwerk `EL` (`ET` ist dort der Einzeltanzwettbewerb); der Import setzt es um.
+- Hinweise im Bericht: Startsperren, Meldestand nicht final, Startgebühr als Freitext, Lizenzträger ohne Namen.
+- Die Tänze kommen aus dem Regelwerk (Turnierart und Klasse) und sind je Turnier zu prüfen.
+
+### 9.6 Senden
+
+Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV senden …“. Vor jedem Senden kommt eine Rückfrage mit Turnier-ID, Adresse und Fassung; beim Endergebnis mit dem Hinweis, dass die ESV den Datensatz danach schließt (Code 602 bei erneutem Hochladen). Ohne ESV-Turniernummer oder ohne Zugang geht nichts hinaus. Bleibt die Antwort aus, sagt die Meldung, dass offen ist, ob die Daten ankamen.
+
+### 9.7 Geprüft und nicht geprüft
+
+Geprüft gegen den Nachbau (`tst_esvclient`, Selbsttest der Oberfläche): Pfade, Köpfe und Medientypen beider Fassungen, alle Fehlercodes der Doku, Prüfsumme, `multipart`, Schutz der Zugangsdaten, Import.
+
+Nicht geprüft, weil nur mit Kennschlüssel und echter Gegenstelle möglich:
+
+- Das Testsystem (Adresse unbestätigt) und jeder Aufruf mit Anmeldung.
+- Ob die ESV bei 1.6.2 `Accept: application/json` annimmt oder `*/*` erwartet.
+- Die tatsächliche Form der Antworten. Die Doku zeigt keine Beispiele; wo Text und Schema sich widersprechen (`flaechenID`/`flaechenId`, `nachame`/`nachname`, `bemerkung`/`bemerkungen`, `meldungen`/`startmeldungen`, `startsperre`/`startersperre`), liest das Programm beide Schreibweisen.
+- Bedeutung von Code 603 für den Ablauf (das Programm meldet ihn als Fehler mit dem Text der Doku).
+- Verhalten bei Zwischenständen in 2.0.0-wip und Grenzen für Größe und Häufigkeit der Anfragen (die Doku nennt keine).
+- Die Lizenzprüfung (Modul DTV) ist wie bei der WDSF noch nicht vorgeschaltet.
+
+Erster Schritt mit Kennschlüssel: `ESV_BASIS=https://dtv-esv-qa.azurewebsites.net`, dann `esv_abfrage pruefen`, `veranstaltungen`, `veranstaltung`, `startliste` gegen das Testsystem, danach ein Ergebnis mit einer Turnier-ID des Testsystems.

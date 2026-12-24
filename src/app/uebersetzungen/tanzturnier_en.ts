@@ -2,6 +2,205 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_GB" sourcelanguage="de_DE">
 <context>
+    <name></name>
+    <message>
+        <source>%1: Das Turnier läuft schon; die Chairperson bleibt, wie sie ist (WDSF: %2).</source>
+        <translation>%1: the competition has already started; the chairperson stays as it is (WDSF: %2).</translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier läuft schon; das Wertungsgericht bleibt, wie es ist. Die WDSF nennt: %2.</source>
+        <translation>%1: the competition has already started; the panel stays as it is. The WDSF lists: %2.</translation>
+    </message>
+    <message>
+        <source>%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.</source>
+        <translation>%1: %2 has number %3 at the WDSF, %4 in the program; not changed.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.</source>
+        <translation>%1: number %2 of %3 is already taken; the couple has number %4.</translation>
+    </message>
+    <message>
+        <source>%1: „%2“ ist kein Team und wurde nicht übernommen.</source>
+        <translation>%1: “%2” is not a team and was not imported.</translation>
+    </message>
+    <message>
+        <source>%1: Team „%2“ nicht übernommen.</source>
+        <translation>%1: team “%2” not imported.</translation>
+    </message>
+    <message>
+        <source>%1: Das Turnier läuft schon; nicht nachgemeldet: %2.</source>
+        <translation>%1: the competition has already started; not entered: %2.</translation>
+    </message>
+    <message>
+        <source>%1: gemeldet, aber nicht in der Startliste der WDSF: %2.</source>
+        <translation>%1: entered, but not on the WDSF start list: %2.</translation>
+    </message>
+    <message>
+        <source>%1: Buchstaben bei der WDSF anders als im Programm (in Klammern): %2. Die Reihenfolge im Wertungsgericht ist die der WDSF.</source>
+        <translation>%1: letters at the WDSF differ from those in the program (in brackets): %2. The order in the panel is that of the WDSF.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat schon Runden; die Ergebnisse der WDSF wurden nicht übernommen.</source>
+        <translation>The competition already has rounds; the WDSF results were not imported.</translation>
+    </message>
+    <message>
+        <source>%1 hat bei der WDSF Wertungen, ist im Turnier aber nicht gemeldet; ohne dieses Paar sind die Runden unvollständig. Ergebnisse nicht übernommen.</source>
+        <translation>%1 has marks at the WDSF but is not entered in the competition; without this couple the rounds are incomplete. Results not imported.</translation>
+    </message>
+    <message>
+        <source>Runde %1 mit %2 Startern sieht der Rundenplan des Regelwerks so nicht vor; sie steht, wie die WDSF sie führt.</source>
+        <translation>Round %1 with %2 entries is not provided for by the round plan of the rules; it is set up as the WDSF has it.</translation>
+    </message>
+    <message>
+        <source>Runde %1 mit %2 Startern steht, wie die WDSF sie führt (%3).</source>
+        <translation>Round %1 with %2 entries is set up as the WDSF has it (%3).</translation>
+    </message>
+    <message>
+        <source>Runde %1 hat die Wertungsart „%2“, die das Programm nicht führt; ab hier nicht übernommen.</source>
+        <translation>Round %1 uses the judging type “%2”, which the program does not support; not imported from here on.</translation>
+    </message>
+    <message>
+        <source>Runde %1 hat weniger als zwei Starter; ab hier nicht übernommen.</source>
+        <translation>Round %1 has fewer than two entries; not imported from here on.</translation>
+    </message>
+    <message>
+        <source>Redance</source>
+        <translation>Redance</translation>
+    </message>
+    <message>
+        <source>andere Rundenfolge</source>
+        <translation>different sequence of rounds</translation>
+    </message>
+    <message>
+        <source>andere Rundenart</source>
+        <translation>different type of round</translation>
+    </message>
+    <message>
+        <source>Runde %1: Das Starterfeld der WDSF (%2) weicht von dem ab, das das Programm errechnet (%3); es gilt das der WDSF.</source>
+        <translation>Round %1: the field of the WDSF (%2) differs from the one the program calculates (%3); the WDSF field applies.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Wertungen von Personen, die nicht im Wertungsgericht des Turniers stehen; ab hier nicht übernommen.</source>
+        <translation>Round %1: marks from persons who are not on the panel of the competition; not imported from here on.</translation>
+    </message>
+    <message>
+        <source>Runde %1 lässt sich nicht auf das Wertungsverfahren der WDSF umstellen (%2); ab hier nicht übernommen.</source>
+        <translation>Round %1 cannot be switched to the judging system of the WDSF (%2); not imported from here on.</translation>
+    </message>
+    <message>
+        <source>von der WDSF übernommen</source>
+        <translation>imported from the WDSF</translation>
+    </message>
+    <message>
+        <source>Runde %1: Abzüge der Chairperson übernommen; bitte prüfen.</source>
+        <translation>Round %1: reductions by the chairperson imported; please check.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Die absolute Wertung ist im Programm noch nicht auswertbar (%2).</source>
+        <translation>Round %1: the absolute judging cannot be evaluated in the program yet (%2).</translation>
+    </message>
+    <message>
+        <source>Wertungen fehlen</source>
+        <translation>marks missing</translation>
+    </message>
+    <message>
+        <source>Runde %1: Tänze der WDSF, die das Turnier nicht hat: %2.</source>
+        <translation>Round %1: WDSF dances the competition does not have: %2.</translation>
+    </message>
+    <message>
+        <source>Bemerkung der ESV zur Veranstaltung: %1</source>
+        <translation>ESV remark on the event: %1</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
+        <translation>Adjudicator %1: the ESV gives only the number; please add the name.</translation>
+    </message>
+    <message>
+        <source>%1 %2: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
+        <translation>%1 %2: the ESV gives only the number; please add the name.</translation>
+    </message>
+    <message>
+        <source>%1 nicht übernommen: %2</source>
+        <translation>%1 not imported: %2</translation>
+    </message>
+    <message>
+        <source>%1: Die Tänze der Klasse ließen sich nicht bestimmen, bitte prüfen.</source>
+        <translation>%1: the dances of the class could not be determined, please check.</translation>
+    </message>
+    <message>
+        <source>%1: Startgebühr laut ESV „%2“, bitte von Hand eintragen.</source>
+        <translation>%1: entry fee according to the ESV “%2”, please enter by hand.</translation>
+    </message>
+    <message>
+        <source>%1: Bemerkung der ESV: %2</source>
+        <translation>%1: ESV remark: %2</translation>
+    </message>
+    <message>
+        <source>Turnierleiter</source>
+        <translation>Tournament Director</translation>
+    </message>
+    <message>
+        <source>Beisitzer</source>
+        <translation>Assessor</translation>
+    </message>
+    <message>
+        <source>Chairperson</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>Die Turniermeldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig.</source>
+        <translation>Entries have not yet opened at the ESV; the start list is empty or incomplete.</translation>
+    </message>
+    <message>
+        <source>Der Meldestand der ESV ist noch nicht final. Den finalen Stand gibt es frühestens am Tag vor dem Turnier.</source>
+        <translation>The ESV entries are not yet final. The final state is available on the day before the competition at the earliest.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.</source>
+        <translation>%1: ESV start number %2 is already taken; %3 is kept.</translation>
+    </message>
+    <message>
+        <source>%1 hat laut ESV eine Startsperre (%2 %3 %4).</source>
+        <translation>%1 is barred from starting according to the ESV (%2 %3 %4).</translation>
+    </message>
+    <message>
+        <source>%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.</source>
+        <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
+    </message>
+    <message>
+        <source>JMD (%1): Turnier, Starter und Meldungen sind angelegt. Einen Ablauf für JMD hat das Regelwerk des Programms noch nicht; diese Turniere lassen sich vorbereiten, aber noch nicht nach Regelwerk durchführen.</source>
+        <translation>JMD (%1): competition, competitors and entries have been created. The program&apos;s rules do not yet contain a procedure for JMD; these competitions can be prepared but not yet run according to the rules.</translation>
+    </message>
+    <message>
+        <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
+        <translation>ESV competitor %1 comes without persons and without a team; not imported.</translation>
+    </message>
+    <message>
+        <source>Formationen und Gruppen sind mit Name, Verein, Trainer und Musiktitel übernommen. Die Aufstellung (%1 Personen laut ESV) führt das Programm nicht.</source>
+        <translation>Formations and groups are imported with name, club, coach and music title. The program does not keep the line-up (%1 persons according to the ESV).</translation>
+    </message>
+    <message>
+        <source>Plätze weichen von der WDSF ab bei Startnummer %1.</source>
+        <translation>Places differ from the WDSF for number %1.</translation>
+    </message>
+    <message>
+        <source>Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen.</source>
+        <translation>The last imported round is a redance. The rules in the program no longer provide for a redance; please check the field of the next round (seeded couples, directly qualified couples and those qualified from the redance) by hand.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist kein WDSF-Turnier.</source>
+        <translation>The competition is not a WDSF competition.</translation>
+    </message>
+    <message>
+        <source>Freilose nach der Weltrangliste gibt es nur für Paare in Standard, Latein und Kombination.</source>
+        <translation>Byes by world ranking exist only for couples in Standard, Latin and Ten Dance.</translation>
+    </message>
+    <message>
+        <source>Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.</source>
+        <translation>There is no world ranking for discipline “%1” and age group “%2”.</translation>
+    </message>
+</context>
+<context>
     <name>Kern</name>
     <message>
         <source>noch nicht begonnen</source>
@@ -6064,8 +6263,24 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>The in-animation takes %1 seconds. If the next graphic is sent during that time, it is cut off after one second.</translation>
     </message>
     <message>
-        <source>„%1“ braucht für den Auftritt länger als eine Sekunde. Folgt in dieser Zeit etwas Neues, springt das Stück ins fertige Bild.</source>
-        <translation>“%1” takes longer than one second to animate in. If something new follows during that time, the piece jumps to its finished state.</translation>
+        <source>Spaltenköpfe</source>
+        <translation>Column heads</translation>
+    </message>
+    <message>
+        <source>Name ohne Flaggen</source>
+        <translation>Name without flags</translation>
+    </message>
+    <message>
+        <source>Name neben den Zahlen</source>
+        <translation>Name beside the figures</translation>
+    </message>
+    <message>
+        <source>Name neben den Zahlen, ohne Flaggen</source>
+        <translation>Name beside the figures, without flags</translation>
+    </message>
+    <message>
+        <source>Überschrift neben den Spaltenköpfen</source>
+        <translation>Heading beside the column heads</translation>
     </message>
 </context>
 <context>
@@ -7804,10 +8019,6 @@ The file %3 can be restored from the bin.</translation>
         <translation>From WDSF database …</translation>
     </message>
     <message>
-        <source>Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter und gemeldete Paare. Braucht das API-Token der WDSF.</source>
-        <translation>Creates an event from the WDSF calendar: competitions, adjudicators and registered couples. Requires the WDSF API token.</translation>
-    </message>
-    <message>
         <source>Der Ordner „%1“ lässt sich nicht anlegen.</source>
         <translation>The folder “%1” cannot be created.</translation>
     </message>
@@ -7820,12 +8031,36 @@ The file %3 can be restored from the bin.</translation>
         <translation>The program needs the WDSF API token to fetch data. You enter it in the next step and can change it later under Competition → WDSF access ….</translation>
     </message>
     <message>
+        <source>Veranstaltung angelegt</source>
+        <translation>Event created</translation>
+    </message>
+    <message>
+        <source>Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Braucht das API-Token der WDSF.</source>
+        <translation>Creates an event from the WDSF calendar: competitions, adjudicators, registered couples and formations. Requires the WDSF API token.</translation>
+    </message>
+    <message>
+        <source>Aus der ESV …</source>
+        <translation>From the ESV …</translation>
+    </message>
+    <message>
+        <source>Legt eine Veranstaltung aus der ESV des DTV an: Turniere, Wertungsrichter, Turnierleitung und gemeldete Paare.</source>
+        <translation>Creates an event from the DTV&apos;s ESV: competitions, adjudicators, competition officials and entered couples.</translation>
+    </message>
+    <message>
+        <source>ESV-Zugang fehlt</source>
+        <translation>ESV access missing</translation>
+    </message>
+    <message>
+        <source>Für den Abruf braucht das Programm die Adresse der ESV, die Zugangsdaten des Vereinsportals und den Kennschlüssel des Programms. Sie werden im nächsten Schritt eingetragen und lassen sich später unter Turnier → ESV-Zugang … ändern.</source>
+        <translation>To fetch data the program needs the address of the ESV, the credentials of the club portal and the program&apos;s software token. They are entered in the next step and can be changed later under Competition → ESV access ….</translation>
+    </message>
+    <message>
         <source>Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
         <translation>Imported: %1 competitions, %2 couples with %3 entries, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
     </message>
     <message>
-        <source>Veranstaltung angelegt</source>
-        <translation>Event created</translation>
+        <source>Übernommen: %1 Turniere, %2 Starter mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
+        <translation>Imported: %1 competitions, %2 entries with %3 registrations, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
     </message>
     <message>
         <source>
@@ -8960,6 +9195,144 @@ It is created from all entered and present couples in the start list.</translati
     </message>
 </context>
 <context>
+    <name>tz::EsvClient</name>
+    <message>
+        <source>Die Adresse der ESV fehlt. Der DTV nennt sie zusammen mit dem Kennschlüssel.</source>
+        <translation>The address of the ESV is missing. The DTV provides it together with the software token.</translation>
+    </message>
+    <message>
+        <source>Das ist keine brauchbare Adresse. Beispiel: https://esv.example.org</source>
+        <translation>This is not a usable address. Example: https://esv.example.org</translation>
+    </message>
+    <message>
+        <source>Die Adresse muss mit https:// beginnen, sonst gingen die Zugangsdaten offen durchs Netz.</source>
+        <translation>The address must start with https://, otherwise the credentials would travel unencrypted.</translation>
+    </message>
+    <message>
+        <source>Die Adresse der ESV ist nicht eingetragen.</source>
+        <translation>The address of the ESV has not been entered.</translation>
+    </message>
+    <message>
+        <source>Der Kennschlüssel des Programms für die ESV ist nicht eingetragen.</source>
+        <translation>The program&apos;s software token for the ESV has not been entered.</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten für die ESV sind nicht eingetragen.</source>
+        <translation>The credentials for the ESV have not been entered.</translation>
+    </message>
+    <message>
+        <source>Die Antwort der ESV ist zu groß.</source>
+        <translation>The reply from the ESV is too large.</translation>
+    </message>
+    <message>
+        <source>Das Zertifikat der ESV ist nicht gültig. Es wurde nichts übertragen.</source>
+        <translation>The certificate of the ESV is not valid. Nothing was transmitted.</translation>
+    </message>
+    <message>
+        <source>Die ESV hat nicht geantwortet. Ob die Daten angekommen sind, ist offen; bitte im Vereinsportal nachsehen oder noch einmal senden.</source>
+        <translation>The ESV did not reply. Whether the data arrived is unknown; please check in the club portal or send again.</translation>
+    </message>
+    <message>
+        <source>Die ESV antwortet nicht.</source>
+        <translation>The ESV does not reply.</translation>
+    </message>
+    <message>
+        <source>Die ESV ist nicht erreichbar. Besteht eine Verbindung zum Internet?</source>
+        <translation>The ESV cannot be reached. Is there an internet connection?</translation>
+    </message>
+    <message>
+        <source>Die ESV hält die Daten für ungültig (400).</source>
+        <translation>The ESV considers the data invalid (400).</translation>
+    </message>
+    <message>
+        <source>Die ESV kennt diesen Eintrag nicht.</source>
+        <translation>The ESV does not know this entry.</translation>
+    </message>
+    <message>
+        <source>Die ESV nimmt das Ergebnis erst ab Turnierbeginn an.</source>
+        <translation>The ESV accepts the result only from the start of the competition.</translation>
+    </message>
+    <message>
+        <source>Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter ESV-Zugang die andere Fassung wählen.</source>
+        <translation>The ESV does not support this version of the interface here (406). Choose the other version under ESV access.</translation>
+    </message>
+    <message>
+        <source>Die ESV verlangt eine neuere Version des Programms.</source>
+        <translation>The ESV requires a newer version of the program.</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt den Kennschlüssel des Programms ab.</source>
+        <translation>The ESV rejects the program&apos;s software token.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist bei der ESV bereits hochgeladen und geschlossen.</source>
+        <translation>The competition has already been uploaded to the ESV and is closed.</translation>
+    </message>
+    <message>
+        <source>Die Frist für das Hochladen ist vorbei; die ESV rechnet das Turnier der nächsten Woche zu.</source>
+        <translation>The upload deadline has passed; the ESV counts the competition towards next week.</translation>
+    </message>
+    <message>
+        <source>Die ESV hält das Ergebnis für unvollständig.</source>
+        <translation>The ESV considers the result incomplete.</translation>
+    </message>
+    <message>
+        <source>Ein Starter ist laut ESV in dieser Turnierart nicht startberechtigt.</source>
+        <translation>According to the ESV a competitor is not eligible to start in this discipline.</translation>
+    </message>
+    <message>
+        <source>Die Daten sind bei der ESV unvollständig angekommen. Bitte noch einmal senden.</source>
+        <translation>The data arrived incomplete at the ESV. Please send again.</translation>
+    </message>
+    <message>
+        <source>Die Testumgebung der ESV lehnt ab: Die Turnier-ID gehört zum Arbeitssystem.</source>
+        <translation>The ESV sandbox refuses: the competition ID belongs to the production system.</translation>
+    </message>
+    <message>
+        <source>Die Adresse der ESV leitet weiter. Es wurde nichts übertragen.</source>
+        <translation>The address of the ESV redirects. Nothing was transmitted.</translation>
+    </message>
+    <message>
+        <source>Bei der ESV ist ein Fehler aufgetreten (%1). Bitte später noch einmal versuchen.</source>
+        <translation>An error occurred at the ESV (%1). Please try again later.</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt ab: %1 (Code %2)</source>
+        <translation>The ESV refuses: %1 (code %2)</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt ab (Code %1).</source>
+        <translation>The ESV refuses (code %1).</translation>
+    </message>
+    <message>
+        <source>Die Antwort der ESV ist nicht lesbar.</source>
+        <translation>The reply from the ESV cannot be read.</translation>
+    </message>
+    <message>
+        <source>Unter dieser Adresse antwortet etwas anderes als die ESV.</source>
+        <translation>Something other than the ESV replies at this address.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Verbunden. Die ESV nimmt Zugangsdaten und Kennschlüssel an (%n Veranstaltung(en) sichtbar).</source>
+        <translation>
+            <numerusform>Connected. The ESV accepts credentials and software token (%n event visible).</numerusform>
+            <numerusform>Connected. The ESV accepts credentials and software token (%n events visible).</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt den Kennschlüssel des Programms ab (403: %1).</source>
+        <translation>The ESV rejects the program&apos;s software token (403: %1).</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht.</source>
+        <translation>The ESV refuses the login: user name, password or software token is wrong.</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht (%1).</source>
+        <translation>The ESV refuses the login: user name, password or software token is wrong (%1).</translation>
+    </message>
+</context>
+<context>
     <name>tz::EsvDialog</name>
     <message>
         <source>ESV-Ergebnisdatei speichern</source>
@@ -8976,10 +9349,6 @@ It is created from all entered and present couples in the start list.</translati
     <message>
         <source>Achtung: Dieses Turnier lief nicht nach einer mitgelieferten DTV-Fassung, sondern %1. Die ESV erwartet Turniere nach der gültigen TSO; bitte vor dem Hochladen klären.</source>
         <translation>Caution: this competition was not run under a DTV version supplied with the program but under %1. The ESV expects competitions under the valid TSO; please clarify before uploading.</translation>
-    </message>
-    <message>
-        <source>Diese Datei wird nur gespeichert, &lt;b&gt;nicht gesendet&lt;/b&gt;. Das Programm stellt keine Verbindung zum Verband her und fragt keine Zugangsdaten ab. Das Hochladen erfolgt außerhalb des Programms.</source>
-        <translation>This file is only saved, &lt;b&gt;not sent&lt;/b&gt;. The program does not connect to the association and does not ask for login details. Uploading takes place outside the program.</translation>
     </message>
     <message>
         <source>Befunde der Prüfung</source>
@@ -9114,6 +9483,293 @@ Click to show the names.</translation>
     <message>
         <source>DTV-ID fehlt (Pflicht bei DTV-Paaren).</source>
         <translation>DTV ID missing (mandatory for DTV couples).</translation>
+    </message>
+    <message>
+        <source>„Datei speichern“ legt die Datei nur ab, es wird dabei &lt;b&gt;nichts gesendet&lt;/b&gt;. „An die ESV senden“ überträgt dieselben Daten mit dem Zugang aus Turnier → ESV-Zugang … an den Verband, nach einer Rückfrage.</source>
+        <translation>“Save file” only stores the file, &lt;b&gt;nothing is sent&lt;/b&gt;. “Send to the ESV” transmits the same data to the federation using the access from Competition → ESV access …, after a confirmation.</translation>
+    </message>
+    <message>
+        <source>An die ESV senden …</source>
+        <translation>Send to the ESV …</translation>
+    </message>
+    <message>
+        <source>Senden nicht möglich: Dem Turnier fehlt die ESV-Turniernummer (Turnierdaten, Feld Turniernummer).</source>
+        <translation>Cannot send: the competition has no ESV competition number (competition data, field competition number).</translation>
+    </message>
+    <message>
+        <source>Senden nicht möglich: %1</source>
+        <translation>Cannot send: %1</translation>
+    </message>
+    <message>
+        <source>Ausfallmeldung für ESV-Turnier %1 an %2 senden (Fassung %3)?</source>
+        <translation>Send cancellation notice for ESV competition %1 to %2 (version %3)?</translation>
+    </message>
+    <message>
+        <source>Endergebnis für ESV-Turnier %1 an %2 senden (Fassung %3)?
+
+Ein angenommenes Endergebnis schließt die ESV ab; ein späteres Hochladen weist sie zurück.</source>
+        <translation>Send final result for ESV competition %1 to %2 (version %3)?
+
+The ESV closes an accepted final result; it rejects a later upload.</translation>
+    </message>
+    <message>
+        <source>Zwischenstand für ESV-Turnier %1 an %2 senden (Fassung %3)?</source>
+        <translation>Send interim result for ESV competition %1 to %2 (version %3)?</translation>
+    </message>
+    <message>
+        <source>Die Prüfung meldet Fehler; die ESV nimmt die Daten so voraussichtlich nicht an.</source>
+        <translation>The check reports errors; the ESV will probably not accept the data as it is.</translation>
+    </message>
+    <message>
+        <source>An die ESV senden</source>
+        <translation>Send to the ESV</translation>
+    </message>
+    <message>
+        <source>Sende an die ESV …</source>
+        <translation>Sending to the ESV …</translation>
+    </message>
+    <message>
+        <source>Von der ESV angenommen (%1 Bytes, Code %2).</source>
+        <translation>Accepted by the ESV (%1 bytes, code %2).</translation>
+    </message>
+    <message>
+        <source>Nicht angenommen: %1</source>
+        <translation>Not accepted: %1</translation>
+    </message>
+    <message>
+        <source>Angabe der ESV: %1</source>
+        <translation>Detail from the ESV: %1</translation>
+    </message>
+    <message>
+        <source>Ob die Daten ankamen, ist offen; bitte im Portal nachsehen, bevor erneut gesendet wird.</source>
+        <translation>Whether the data arrived is unknown; please check in the portal before sending again.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvVeranstaltungDialog</name>
+    <message>
+        <source>Veranstaltung aus der ESV</source>
+        <translation>Event from the ESV</translation>
+    </message>
+    <message>
+        <source>Zeigt die Veranstaltungen, die die ESV für den eingetragenen Zugang freigibt, und legt aus einer davon eine neue Veranstaltung an: Turniere, Wertungsrichter, Turnierleitung und gemeldete Paare. Es wird nur gelesen, nichts an die ESV gesendet.</source>
+        <translation>Shows the events the ESV releases for the entered access and creates a new event from one of them: competitions, adjudicators, competition officials and entered couples. Data is only read, nothing is sent to the ESV.</translation>
+    </message>
+    <message>
+        <source>Liste neu laden</source>
+        <translation>Reload list</translation>
+    </message>
+    <message>
+        <source>Datum</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Veranstaltung</source>
+        <translation>Event</translation>
+    </message>
+    <message>
+        <source>Ort</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Beginn</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>ESV-Nr.</source>
+        <translation>ESV no.</translation>
+    </message>
+    <message>
+        <source>Hinweis</source>
+        <translation>Note</translation>
+    </message>
+    <message>
+        <source>Anlegen und öffnen</source>
+        <translation>Create and open</translation>
+    </message>
+    <message>
+        <source>(ohne Titel)</source>
+        <translation>(untitled)</translation>
+    </message>
+    <message>
+        <source>Die ESV gibt für diesen Zugang zurzeit keine Veranstaltung frei.</source>
+        <translation>The ESV currently releases no event for this access.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Veranstaltung(en). Eine auswählen, um ihre Turniere zu sehen.</source>
+        <translation>
+            <numerusform>%n event. Select it to see its competitions.</numerusform>
+            <numerusform>%n events. Select one to see its competitions.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Meldung(en)</source>
+        <translation>
+            <numerusform>%n entry</numerusform>
+            <numerusform>%n entries</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 von %2 Turnieren lassen sich übernehmen.</source>
+        <translation>%1 of %2 competitions can be imported.</translation>
+    </message>
+    <message>
+        <source>Der Meldestand ist bei der ESV noch nicht final.</source>
+        <translation>The entries are not yet final at the ESV.</translation>
+    </message>
+    <message>
+        <source>Lade die Veranstaltungen von der ESV …</source>
+        <translation>Loading events from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade Turniere und Startliste …</source>
+        <translation>Loading competitions and start list …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvVeranstaltungslader</name>
+    <message>
+        <source>Wettbewerbsart „%1“ übernimmt das Programm aus der ESV noch nicht.</source>
+        <translation>The program does not yet import competition type “%1” from the ESV.</translation>
+    </message>
+    <message>
+        <source>Turnierart „%1“ führt das Programm in dieser Wettbewerbsart nicht.</source>
+        <translation>The program does not run discipline “%1” in this competition type.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvZugangDialog</name>
+    <message>
+        <source>Die Adresse der ESV ist noch nicht eingetragen (Turnier → ESV-Zugang …).</source>
+        <translation>The address of the ESV has not been entered yet (Competition → ESV access …).</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → ESV-Zugang …).</source>
+        <translation>The ESV credentials have not been entered completely yet (Competition → ESV access …).</translation>
+    </message>
+    <message>
+        <source>ESV-Zugang</source>
+        <translation>ESV access</translation>
+    </message>
+    <message>
+        <source>Mit diesem Zugang liest das Programm bei der ESV des DTV Veranstaltungen, Startlisten und Lizenzträger und sendet auf Knopfdruck Ergebnisse und Ausfallmeldungen. Von selbst wird nichts gesendet.</source>
+        <translation>With this access the program reads events, start lists and licence holders from the DTV&apos;s ESV and sends results and cancellation notices at the push of a button. Nothing is sent automatically.</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten ESV</source>
+        <translation>ESV credentials</translation>
+    </message>
+    <message>
+        <source>1.6.2 (gültig)</source>
+        <translation>1.6.2 (in force)</translation>
+    </message>
+    <message>
+        <source>2.0.0-wip (in Arbeit, mit Formationen)</source>
+        <translation>2.0.0-wip (in progress, with formations)</translation>
+    </message>
+    <message>
+        <source>2.0.0-wip nur wählen, wenn der DTV den Zugang dafür freigeschaltet hat.</source>
+        <translation>Choose 2.0.0-wip only if the DTV has enabled the access for it.</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten im %1 speichern</source>
+        <translation>Store credentials in the %1</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten gelten nur, bis das Programm endet (kein Schlüsselspeicher vorhanden)</source>
+        <translation>Credentials are valid only until the program ends (no key store available)</translation>
+    </message>
+    <message>
+        <source>Verbindung prüfen</source>
+        <translation>Test connection</translation>
+    </message>
+    <message>
+        <source>Gespeicherte Zugangsdaten entfernen</source>
+        <translation>Remove stored credentials</translation>
+    </message>
+    <message>
+        <source>Benutzer und Kennwort sind die des Vereinsportals. Den Kennschlüssel vergibt der DTV für das Programm.</source>
+        <translation>User and password are those of the club portal. The software token is issued by the DTV for the program.</translation>
+    </message>
+    <message>
+        <source>Adresse der ESV</source>
+        <translation>Address of the ESV</translation>
+    </message>
+    <message>
+        <source>Fassung der Schnittstelle</source>
+        <translation>Interface version</translation>
+    </message>
+    <message>
+        <source>Benutzer</source>
+        <translation>User</translation>
+    </message>
+    <message>
+        <source>Kennwort</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst Benutzer, Kennwort und Kennschlüssel eintragen.</source>
+        <translation>Please enter user, password and software token first.</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten werden mit OK entfernt.</source>
+        <translation>The credentials will be removed with OK.</translation>
+    </message>
+    <message>
+        <source>gespeichert, leer lassen, um es zu behalten</source>
+        <translation>stored, leave empty to keep it</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten ließen sich nicht im %1 speichern (%2). Sie gelten nur, bis das Programm endet.</source>
+        <translation>The credentials could not be stored in the %1 (%2). They are valid only until the program ends.</translation>
+    </message>
+    <message>
+        <source>Adresse der ESV ohne „/api/v1“. Zum Erproben das Testsystem wählen.</source>
+        <translation>Address of the ESV without “/api/v1”. Choose the test system for trials.</translation>
+    </message>
+    <message>
+        <source>Arbeitssystem</source>
+        <translation>Production system</translation>
+    </message>
+    <message>
+        <source>Testsystem (QA)</source>
+        <translation>Test system (QA)</translation>
+    </message>
+    <message>
+        <source>Andere Adresse</source>
+        <translation>Other address</translation>
+    </message>
+    <message>
+        <source>Im Testsystem bleiben Ergebnisse ohne Folgen. Das Arbeitssystem ist der echte Bestand des DTV.</source>
+        <translation>Results in the test system have no consequences. The production system holds the DTV&apos;s real data.</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <source>Name und Version des Programms, wie sie der DTV zum Kennschlüssel erwartet, z. B. „Tanzturnier/1.0“. Der Kennschlüssel wird als „; Token=…“ angehängt.</source>
+        <translation>Name and version of the program as the DTV expects them with the software token, e.g. “Tanzturnier/1.0”. The software token is appended as “; Token=…”.</translation>
+    </message>
+    <message>
+        <source>User-Agent</source>
+        <translation>User-Agent</translation>
+    </message>
+    <message>
+        <source>Kennschlüssel (Software-Token)</source>
+        <translation>Software token</translation>
+    </message>
+    <message>
+        <source>(fehlt)</source>
+        <translation>(missing)</translation>
+    </message>
+    <message>
+        <source>Gesendet wird: User-Agent: %1</source>
+        <translation>Sent as: User-Agent: %1</translation>
     </message>
 </context>
 <context>
@@ -9996,6 +10652,78 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>&amp;WDSF-Zugang …</source>
         <translation>&amp;WDSF access …</translation>
+    </message>
+    <message>
+        <source>Kein Turnier gewählt</source>
+        <translation>No competition selected</translation>
+    </message>
+    <message>
+        <source>Übernahme nicht möglich</source>
+        <translation>Import not possible</translation>
+    </message>
+    <message>
+        <source>Aus der WDSF-Datenbank übernommen</source>
+        <translation>Imported from the WDSF database</translation>
+    </message>
+    <message>
+        <source>WDSF aktualisieren</source>
+        <translation>Update WDSF</translation>
+    </message>
+    <message>
+        <source>Holt für alle WDSF-Turniere dieser Veranstaltung den aktuellen Stand aus der WDSF-Datenbank (Offizielle, Startliste, Runden mit Wertungen). Nur lesend.</source>
+        <translation>Fetches the current state of all WDSF competitions of this event from the WDSF database (officials, start list, rounds with marks). Read only.</translation>
+    </message>
+    <message>
+        <source>WDSF: &amp;Offizielle, Startliste und Ergebnisse übernehmen …</source>
+        <translation>WDSF: import &amp;officials, start list and results …</translation>
+    </message>
+    <message>
+        <source>WDSF: Alle Turniere a&amp;ktualisieren …</source>
+        <translation>WDSF: &amp;update all competitions …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, in das die Daten der WDSF übernommen werden sollen.</source>
+        <translation>Please select the competition on the left that the WDSF data should be imported into.</translation>
+    </message>
+    <message>
+        <source>Sicherung fehlgeschlagen</source>
+        <translation>Backup failed</translation>
+    </message>
+    <message>
+        <source>Vor dem Ersetzen der Runden ließ sich keine Sicherung anlegen (%1). Trotzdem übernehmen?</source>
+        <translation>No backup could be created before replacing the rounds (%1). Import anyway?</translation>
+    </message>
+    <message>
+        <source>Kein WDSF-Turnier</source>
+        <translation>No WDSF competition</translation>
+    </message>
+    <message>
+        <source>WDSF-Daten aktualisiert</source>
+        <translation>WDSF data updated</translation>
+    </message>
+    <message>
+        <source>ES&amp;V-Zugang …</source>
+        <translation>ES&amp;V access …</translation>
+    </message>
+    <message>
+        <source>%1 Turniere aktualisiert, %2 neue Meldungen.</source>
+        <translation>%1 competitions updated, %2 new entries.</translation>
+    </message>
+    <message>
+        <source>WDSF: Welt&amp;rangliste und Sternpaare …</source>
+        <translation>WDSF: world &amp;ranking and star couples …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, zu dem die Weltrangliste geholt werden soll.</source>
+        <translation>Please select the competition on the left for which the world ranking should be fetched.</translation>
+    </message>
+    <message>
+        <source>Weltrangliste übernommen: %1 Paare mit Platz, %2 Freilose (%3 geändert).</source>
+        <translation>World ranking imported: %1 couples with rank, %2 byes (%3 changed).</translation>
+    </message>
+    <message>
+        <source>Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF. Die Nummer steht in den Turnierdaten im Feld WDSF-Nummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein.</source>
+        <translation>No competition of this event has a WDSF competition number. The number is in the competition data in the field WDSF number; “WDSF: import officials, start list and results …” fills it in.</translation>
     </message>
 </context>
 <context>
@@ -14196,6 +14924,10 @@ Differences:
         <source>Nr. %1 aus diesem Turnier nehmen? Der Starter bleibt in der zentralen Liste.</source>
         <translation>Remove no. %1 from this competition? The entrant stays in the central list.</translation>
     </message>
+    <message>
+        <source>Weltrangliste der WDSF: Platz %1 (Stand %2).</source>
+        <translation>WDSF world ranking: rank %1 (as of %2).</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartnummernDialog</name>
@@ -14651,6 +15383,22 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
     <message>
         <source>%1 – hat begonnen</source>
         <translation>%1 – has started</translation>
+    </message>
+    <message>
+        <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
+        <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field.</translation>
+    </message>
+    <message>
+        <source>WDSF-Nummer</source>
+        <translation>WDSF number</translation>
+    </message>
+    <message>
+        <source>Nummer des Wettbewerbs bei der WDSF</source>
+        <translation>Competition number at the WDSF</translation>
+    </message>
+    <message>
+        <source>Über diese Nummer holt „WDSF aktualisieren“ Offizielle, Startliste und Ergebnisse. Ein WDSF-Turnier in Deutschland hat zusätzlich eine Turniernummer des DTV.</source>
+        <translation>“Update from WDSF” uses this number to fetch officials, start list and results. A WDSF competition in Germany additionally has a DTV competition number.</translation>
     </message>
 </context>
 <context>
@@ -16713,6 +17461,28 @@ e.g. from “Couple” to “Official” or from “Result” to “Eliminated�
         <source>Element einfügen</source>
         <translation>Paste element</translation>
     </message>
+    <message>
+        <source>fest</source>
+        <translation>fixed</translation>
+    </message>
+    <message>
+        <source>Größer als 0: Die Fläche wird so schmal, wie die Texte in ihr es zulassen, aber nicht schmaler als dieser Wert.
+Das gezeichnete Feld ist dann die größte Breite, die linke Kante bleibt stehen.</source>
+        <translation>Above 0: the area becomes as narrow as the texts inside it allow, but not narrower than this value.
+The drawn field is then the largest width; the left edge stays in place.</translation>
+    </message>
+    <message>
+        <source>Breite nach Text</source>
+        <translation>Width follows text</translation>
+    </message>
+    <message>
+        <source>Schmal bis:</source>
+        <translation>Narrow down to:</translation>
+    </message>
+    <message>
+        <source>Flaggen in der Liste</source>
+        <translation>Flags in the list</translation>
+    </message>
 </context>
 <context>
     <name>tz::VideoFernsteuerung</name>
@@ -17849,6 +18619,49 @@ On air it only applies from the next graphic.</translation>
     </message>
 </context>
 <context>
+    <name>tz::WdsfAktualisierenDialog</name>
+    <message>
+        <source>WDSF-Daten aktualisieren</source>
+        <translation>Update WDSF data</translation>
+    </message>
+    <message>
+        <source>Holt für die angekreuzten Turniere den aktuellen Stand aus der WDSF-Datenbank: Offizielle, Startliste und die schon gemeldeten Runden mit ihren Wertungen. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
+        <translation>Fetches the current state of the ticked competitions from the WDSF database: officials, start list and the rounds already reported with their marks. Data is only read, nothing is sent to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Runden mit Wertungen übernehmen, soweit die WDSF sie hat</source>
+        <translation>Import rounds with marks as far as the WDSF has them</translation>
+    </message>
+    <message>
+        <source>Runden, die ein Turnier hier schon hat, durch den Stand der WDSF ersetzen</source>
+        <translation>Replace rounds a competition already has here with the WDSF state</translation>
+    </message>
+    <message>
+        <source>Nötig, um einen früher übernommenen Stand zu erneuern. Hat ein Turnier hier mehr Runden als bei der WDSF, bleiben seine Runden in jedem Fall stehen.</source>
+        <translation>Needed to refresh a state imported earlier. If a competition has more rounds here than at the WDSF, its rounds are kept in any case.</translation>
+    </message>
+    <message>
+        <source>Erneut abrufen</source>
+        <translation>Fetch again</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Abgerufen um %1: %2 Turniere, %3 Runden mit Wertungen.</source>
+        <translation>Fetched at %1: %2 competitions, %3 rounds with marks.</translation>
+    </message>
+    <message>
+        <source>Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF.</source>
+        <translation>No competition of this event carries a WDSF competition number.</translation>
+    </message>
+    <message>
+        <source>Rufe ab. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
+        <translation>Fetching. Every entry is fetched separately; this takes a while for large fields.</translation>
+    </message>
+</context>
+<context>
     <name>tz::WdsfClient</name>
     <message>
         <source>Das ist keine brauchbare Adresse. Beispiel: https://api.wdsf.org/api/2</source>
@@ -17987,14 +18800,259 @@ On air it only applies from the next graphic.</translation>
     </message>
 </context>
 <context>
+    <name>tz::WdsfRanglisteDialog</name>
+    <message>
+        <source>Weltrangliste und Sternpaare</source>
+        <translation>World ranking and star couples</translation>
+    </message>
+    <message>
+        <source>Weltrangliste %1 %2 der WDSF. Angekreuzte Paare bekommen ein Freilos für die erste Runde und steigen in der zweiten ein. Maßgeblich ist die Rangliste vom Ersten des Turniermonats, ein Freilos gibt es nur für die Plätze 1 bis 50. Die Festlegung trifft die Chairperson.</source>
+        <translation>WDSF world ranking %1 %2. Ticked couples get a bye for the first round and enter in the second. The ranking of the first day of the month of the competition applies; a bye is only available for ranks 1 to 50. The chairperson decides.</translation>
+    </message>
+    <message>
+        <source>Stand der Rangliste</source>
+        <translation>Ranking as of</translation>
+    </message>
+    <message>
+        <source>Abrufen</source>
+        <translation>Fetch</translation>
+    </message>
+    <message>
+        <source>nur gemeldete Paare zeigen</source>
+        <translation>show entered couples only</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Rank</translation>
+    </message>
+    <message>
+        <source>Punkte</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>Land</source>
+        <translation>Country</translation>
+    </message>
+    <message>
+        <source>Startnr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Freilos</source>
+        <translation>Bye</translation>
+    </message>
+    <message>
+        <source>Plätze und Freilose übernehmen</source>
+        <translation>Import ranks and byes</translation>
+    </message>
+    <message>
+        <source>Rufe die Rangliste ab …</source>
+        <translation>Fetching the ranking …</translation>
+    </message>
+    <message>
+        <source>Die WDSF führt zu diesem Stand keine Rangliste.</source>
+        <translation>The WDSF has no ranking for this date.</translation>
+    </message>
+    <message>
+        <source>%1 (startet nicht)</source>
+        <translation>%1 (not starting)</translation>
+    </message>
+    <message>
+        <source>Platz %1 liegt hinter Platz %2: nach den Regeln kein Freilos.</source>
+        <translation>Rank %1 is behind rank %2: no bye according to the rules.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 startenden Paaren stehen in der Rangliste.</source>
+        <translation>%1 of %2 starting couples are in the ranking.</translation>
+    </message>
+    <message>
+        <source>Bei %1 Paaren sieht die Rundentabelle höchstens %2 Freilose vor; angekreuzt sind %3.</source>
+        <translation>For %1 couples the round table provides for at most %2 byes; %3 are ticked.</translation>
+    </message>
+    <message>
+        <source>Zu %1 Paaren nennt die Rundentabelle dieses Turniers keine Zahl der Freilose; angekreuzt sind %2.</source>
+        <translation>For %1 couples the round table of this competition gives no number of byes; %2 are ticked.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat schon Runden: Die Freilose bleiben, wie sie sind; übernommen werden nur die Plätze.</source>
+        <translation>The competition already has rounds: the byes stay as they are; only the ranks are imported.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfTurnierDialog</name>
+    <message numerus="yes">
+        <source>Wertungsgericht: wird nach der WDSF zugeteilt, %n Wertungsrichter neu in der Liste.</source>
+        <translation>
+            <numerusform>Panel: will be assigned as at the WDSF, %n adjudicator new in the list.</numerusform>
+            <numerusform>Panel: will be assigned as at the WDSF, %n adjudicators new in the list.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Wertungsgericht: keine Änderung.</source>
+        <translation>Panel: no change.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Offizielle: %n neu in der Liste.</source>
+        <translation>
+            <numerusform>Officials: %n new in the list.</numerusform>
+            <numerusform>Officials: %n new in the list.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Startliste: %1 neue Meldungen, davon %2 neu in der Starterliste.</source>
+        <translation>Start list: %1 new entries, %2 of them new in the list of competitors.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Startnummern: %n an die WDSF angeglichen.</source>
+        <translation>
+            <numerusform>Numbers: %n aligned with the WDSF.</numerusform>
+            <numerusform>Numbers: %n aligned with the WDSF.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Bekannte Starter: bei %n MIN, Kennung der WDSF oder Land nachgetragen.</source>
+        <translation>
+            <numerusform>Known competitors: MIN, WDSF ID or country added for %n.</numerusform>
+            <numerusform>Known competitors: MIN, WDSF ID or country added for %n.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>WDSF: Offizielle und Startliste übernehmen</source>
+        <translation>WDSF: import officials and start list</translation>
+    </message>
+    <message>
+        <source>Turnier: %1</source>
+        <translation>Competition: %1</translation>
+    </message>
+    <message>
+        <source>Holt Wertungsrichter, Chairperson und gemeldete Paare oder Formationen des Wettbewerbs aus der WDSF-Datenbank. Bekannte Personen, Paare und Teams werden wiedererkannt und ergänzt; niemand wird entfernt oder abgemeldet. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
+        <translation>Fetches adjudicators, chairperson and registered couples or formations of the competition from the WDSF database. Known persons, couples and teams are recognised and completed; nobody is removed or withdrawn. Data is only read, nothing is sent to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Nummer des Wettbewerbs bei der WDSF</source>
+        <translation>WDSF competition number</translation>
+    </message>
+    <message>
+        <source>Wettbewerb</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Wettbewerbe am Tag des Turniers werden gesucht …</source>
+        <translation>Searching competitions on the day of the competition …</translation>
+    </message>
+    <message>
+        <source>oder wählen</source>
+        <translation>or choose</translation>
+    </message>
+    <message>
+        <source>Offizielle (Wertungsgericht, Chairperson)</source>
+        <translation>Officials (panel, chairperson)</translation>
+    </message>
+    <message>
+        <source>Startliste (Paare oder Formationen mit Startnummer)</source>
+        <translation>Start list (couples or formations with number)</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Abrufen und vergleichen</source>
+        <translation>Fetch and compare</translation>
+    </message>
+    <message>
+        <source>Nach dem Abruf steht hier, was sich im Turnier ändern würde.</source>
+        <translation>After fetching, this shows what would change in the competition.</translation>
+    </message>
+    <message>
+        <source>Abgerufen: %1, %2 Offizielle, %3 Teilnehmer.</source>
+        <translation>Fetched: %1, %2 officials, %3 participants.</translation>
+    </message>
+    <message>
+        <source>Kein Datum am Turnier: bitte die Nummer eintragen.</source>
+        <translation>The competition has no date: please enter the number.</translation>
+    </message>
+    <message>
+        <source>Suche fehlgeschlagen: bitte die Nummer eintragen.</source>
+        <translation>Search failed: please enter the number.</translation>
+    </message>
+    <message>
+        <source>Kein passender Wettbewerb am %1 gefunden</source>
+        <translation>No matching competition found on %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passende(r) Wettbewerb(e) – bitte wählen</source>
+        <translation>
+            <numerusform>%n matching competition – please choose</numerusform>
+            <numerusform>%n matching competitions – please choose</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rufe ab. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
+        <translation>Fetching. Each competitor is fetched individually; large fields take a while.</translation>
+    </message>
+    <message>
+        <source>Rufe ab …</source>
+        <translation>Fetching …</translation>
+    </message>
+    <message>
+        <source>Hinweise (%1):</source>
+        <translation>Notes (%1):</translation>
+    </message>
+    <message>
+        <source>Ergebnisse: keine Runde übernommen.</source>
+        <translation>Results: no round imported.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Ergebnisse: %n Runde(n) mit Wertungen übernommen.</source>
+        <translation>
+            <numerusform>Results: %n round with marks imported.</numerusform>
+            <numerusform>Results: %n rounds with marks imported.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n davon weichen vom Rundenplan des Regelwerks ab.</source>
+        <translation>
+            <numerusform>%n of them deviates from the round plan of the rules.</numerusform>
+            <numerusform>%n of them deviate from the round plan of the rules.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Plätze nachgerechnet: %1 von %2 wie bei der WDSF.</source>
+        <translation>Places recalculated: %1 of %2 as at the WDSF.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Runden: %n bisherige des Turniers verworfen.</source>
+        <translation>
+            <numerusform>Rounds: %n existing round of the competition discarded.</numerusform>
+            <numerusform>Rounds: %n existing rounds of the competition discarded.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Ergebnisse (Runden mit Wertungen, soweit die WDSF sie hat)</source>
+        <translation>Results (rounds with marks as far as the WDSF has them)</translation>
+    </message>
+    <message>
+        <source>Für den Wechsel der Software mitten im Turnier: Die bei der WDSF gemeldeten Runden kommen mit Kreuzen, Plätzen oder absoluter Wertung ins Turnier, die nächste Runde läuft dann hier.</source>
+        <translation>For switching software in the middle of a competition: the rounds reported to the WDSF are imported with marks, places or absolute judging; the next round then runs here.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Die %n Runde(n), die das Turnier hier schon hat, verwerfen und durch die der WDSF ersetzen</source>
+        <translation>
+            <numerusform>Discard the %n round the competition already has here and replace it with those of the WDSF</numerusform>
+            <numerusform>Discard the %n rounds the competition already has here and replace them with those of the WDSF</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>tz::WdsfVeranstaltungDialog</name>
     <message>
         <source>Veranstaltung aus der WDSF-Datenbank</source>
         <translation>Event from the WDSF database</translation>
-    </message>
-    <message>
-        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter und gemeldete Paare. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
-        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators and registered couples. Data is only read, nothing is sent to the WDSF.</translation>
     </message>
     <message>
         <source>Ort wie im Kalender der WDSF (optional)</source>
@@ -18080,8 +19138,24 @@ On air it only applies from the next graphic.</translation>
         <translation>Loading the competitions …</translation>
     </message>
     <message>
-        <source>Lade Wertungsrichter und Paare. Jedes Paar wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
-        <translation>Loading adjudicators and couples. Each couple is fetched individually; large fields take a while.</translation>
+        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
+        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Lade Wertungsrichter und Starter. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
+        <translation>Loading adjudicators and competitors. Each competitor is fetched individually; large fields take a while.</translation>
+    </message>
+    <message>
+        <source>Runden mit Wertungen mit übernehmen, soweit die WDSF sie hat</source>
+        <translation>Also import rounds with marks as far as the WDSF has them</translation>
+    </message>
+    <message>
+        <source>Bei laufenden und abgeschlossenen Wettbewerben: Kreuze, Plätze und absolute Wertung der gemeldeten Runden. Bei künftigen Wettbewerben ändert das nichts.</source>
+        <translation>For running and finished competitions: marks, places and absolute judging of the reported rounds. No effect for future competitions.</translation>
+    </message>
+    <message>
+        <source>Ergebnisse</source>
+        <translation>Results</translation>
     </message>
 </context>
 <context>
@@ -18098,17 +19172,20 @@ On air it only applies from the next graphic.</translation>
         <source>%1 nicht übernommen: %2</source>
         <translation>%1 not imported: %2</translation>
     </message>
-    <message>
-        <source>%1: %2 hat bei der WDSF den Buchstaben %3, im Programm %4.</source>
-        <translation>%1: %2 has letter %3 at the WDSF, %4 in the program.</translation>
+    <message numerus="yes">
+        <source>%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel erkennbar. Das WDSF-Regelwerk im Programm kennt Solo nicht eigens; Tänze und Runden bitte prüfen.</source>
+        <translation>
+            <numerusform>%n solo competition created as a single-competitor competition, recognisable by its title. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
+            <numerusform>%n solo competitions created as single-competitor competitions, recognisable by their titles. The WDSF rule set in the program has no separate solo type; please check dances and rounds.</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1: Team „%2“ nicht übernommen.</source>
-        <translation>%1: team “%2” not imported.</translation>
+        <source>Die WDSF führt zu diesem Wettbewerb noch keine Ergebnisse.</source>
+        <translation>The WDSF has no results for this competition yet.</translation>
     </message>
     <message>
-        <source>%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.</source>
-        <translation>%1: number %2 of %3 is already taken; the couple has number %4.</translation>
+        <source>%1 %2: Das Turnier hat hier %3 Runden, die WDSF erst %4; die Runden bleiben, wie sie sind.</source>
+        <translation>%1 %2: the competition has %3 rounds here, the WDSF only %4; the rounds stay as they are.</translation>
     </message>
 </context>
 <context>

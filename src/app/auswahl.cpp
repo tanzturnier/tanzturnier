@@ -4,7 +4,10 @@
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
+#include "esvveranstaltung.h"
+#include "esvzugang.h"
 #include "wdsfdialog.h"
+#include "wdsfturnier.h" // zeigeWdsfBericht()
 #include "wdsfveranstaltung.h"
 
 #include "seiten.h" // knopf()
@@ -127,10 +130,14 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     m_oeffnen->setDefault(true);
     knoepfe->addWidget(neu);
     auto *wdsf = knopf(tr("Aus WDSF-Datenbank …"), spalte);
-    wdsf->setToolTip(tr("Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter und gemeldete "
-                        "Paare. Braucht das API-Token der WDSF."));
+    wdsf->setToolTip(tr("Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter, gemeldete "
+                        "Paare und Formationen. Braucht das API-Token der WDSF."));
     knoepfe->addWidget(wdsf);
     connect(wdsf, &QPushButton::clicked, this, &AuswahlSeite::wdsfAnlegen);
+    auto *esv = knopf(tr("Aus der ESV …"), spalte);
+    esv->setToolTip(tr("Legt eine Veranstaltung aus der ESV des DTV an: Turniere, Wertungsrichter, Turnierleitung und gemeldete Paare."));
+    knoepfe->addWidget(esv);
+    connect(esv, &QPushButton::clicked, this, &AuswahlSeite::esvAnlegen);
     m_demo = knopf(tr("Demo-Veranstaltung anlegen"), spalte);
     m_demo->setToolTip(tr("Legt eine erfundene Veranstaltung mitten im Turniertag an und öffnet sie: zwei Flächen, "
                           "laufender Zeitplan, Turniere nach TSO und WDSF (auch absolute Wertung, kombinierte Turniere, "
@@ -359,6 +366,37 @@ QString AuswahlSeite::uebernimmVeranstaltung(Veranstaltung v, QString *fehler)
     return pfad;
 }
 
+void AuswahlSeite::esvAnlegen()
+{
+    // Ohne Zugang erst der Zugangsdialog; wer dort abbricht, bleibt in der Auswahl.
+    if (esvAdresse().isEmpty() || !ladeEsvZugang(true).vollstaendig()) {
+        Systemmeldung::information(this, tr("ESV-Zugang fehlt"),
+                                   tr("Für den Abruf braucht das Programm die Adresse der ESV, die Zugangsdaten des Vereinsportals und "
+                                      "den Kennschlüssel des Programms. Sie werden im nächsten Schritt eingetragen und lassen sich "
+                                      "später unter Turnier → ESV-Zugang … ändern."));
+        EsvZugangDialog zugang(this);
+        if (zugang.exec() != QDialog::Accepted || esvAdresse().isEmpty() || !ladeEsvZugang(false).vollstaendig())
+            return;
+    }
+    EsvVeranstaltungDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    QString fehler;
+    const QString pfad = uebernimmVeranstaltung(dialog.veranstaltung(), &fehler);
+    if (pfad.isEmpty()) {
+        Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), kernText(fehler));
+        return;
+    }
+    const EsvImportbericht &b = dialog.bericht();
+    QString text = tr("Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und "
+                      "Wertungsgericht bitte je Turnier prüfen.")
+                       .arg(b.turniere).arg(b.starter).arg(b.meldungen).arg(b.wertungsrichter);
+    if (!b.hinweise.isEmpty())
+        text += QStringLiteral("\n\n") + b.hinweise.join(QLatin1Char('\n'));
+    Systemmeldung::information(this, tr("Veranstaltung angelegt"), text);
+    emit oeffnen(pfad);
+}
+
 void AuswahlSeite::wdsfAnlegen()
 {
     // Ohne Token erst der Zugang; wer dort abbricht, bleibt in der Auswahl.
@@ -384,12 +422,11 @@ void AuswahlSeite::wdsfAnlegen()
         return;
     }
     const WdsfImportbericht &b = dialog.bericht();
-    QString text = tr("Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und "
+    const QString text = tr("Übernommen: %1 Turniere, %2 Starter mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und "
                       "Wertungsgericht bitte je Turnier prüfen.")
-                       .arg(b.turniere).arg(b.paare).arg(b.meldungen).arg(b.wertungsrichter);
-    if (!b.hinweise.isEmpty())
-        text += QStringLiteral("\n\n") + b.hinweise.join(QLatin1Char('\n'));
-    Systemmeldung::information(this, tr("Veranstaltung angelegt"), text);
+                       .arg(b.turniere).arg(b.paare).arg(b.meldungen).arg(b.wertungsrichter)
+                       + (b.runden > 0 ? QStringLiteral("\n\n") + wdsfErgebnisText(b) : QString());
+    zeigeWdsfBericht(this, tr("Veranstaltung angelegt"), text, b.hinweise);
     emit oeffnen(pfad);
 }
 

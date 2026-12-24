@@ -54,6 +54,7 @@ endif()
 #   lizenz  – Lizenzschlüssel prüfen (Qt Core, OpenSSL), dazu der Lizenzgenerator
 #   server  – HTTP/WebSocket für Tablets und Monitore (Qt Network)
 #   wdsf    – WDSF-API v2, nur lesend (Qt Network)
+#   esv     – ESV-Dateien erzeugen (Qt Core); esvnetz: ESV-Schnittstelle 1.6.2 und 2.0.0-wip (Qt Network)
 #   app     – Fenster für Turnierbüro und Check-in (Qt Widgets)
 # include(CTest) vor den Unterverzeichnissen, damit BUILD_TESTING und
 # enable_testing() auch für die Tests in src/druck und src/server gelten.

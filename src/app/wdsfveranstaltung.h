@@ -8,6 +8,7 @@
 #include <QDialog>
 
 class QDateEdit;
+class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QProgressBar;
@@ -35,6 +36,7 @@ public:
     QTableWidget *gruppenliste() const { return m_gruppen; }
     QTreeWidget *wettbewerbsliste() const { return m_wettbewerbe; }
     QLineEdit *titelfeld() const { return m_titel; }
+    QCheckBox *ergebnisseWahl() const { return m_ergebnisse; }
     QLineEdit *ortfeld() const { return m_ort; }
     QLabel *meldung() const { return m_meldung; }
 
@@ -60,6 +62,7 @@ private:
 
     QDateEdit *m_von, *m_bis;
     QLineEdit *m_ort, *m_titel;
+    QCheckBox *m_ergebnisse;
     QPushButton *m_suchen, *m_anlegen;
     QTableWidget *m_gruppen;
     QTreeWidget *m_wettbewerbe;

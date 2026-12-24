@@ -170,6 +170,8 @@ QJsonObject json(const Vorlagenelement &e)
         o["jeZeile"] = true;
     if (e.nachZeilen)
         o["nachZeilen"] = true;
+    if (e.art == Elementart::Flaeche && e.mindestbreite > 0)
+        o["mindestbreite"] = e.mindestbreite;
     o["bewegung"] = kBewegung[static_cast<int>(e.bewegung)];
     if (e.bewegung == Bewegungsart::Frei) {
         QJsonArray k;
@@ -217,6 +219,8 @@ Vorlagenelement element(const QJsonObject &o)
     e.bedingungFeld = o["nurFeld"].toString();
     e.jeZeile = o["jeZeile"].toBool();
     e.nachZeilen = !e.jeZeile && o["nachZeilen"].toBool();
+    if (e.art == Elementart::Flaeche)
+        e.mindestbreite = std::clamp(o["mindestbreite"].toDouble(), 0.0, 1920.0);
     e.bewegung = static_cast<Bewegungsart>(index(kBewegung, o["bewegung"].toString(), e.art == Elementart::Baustein ? 0 : 1));
     e.richtung = static_cast<Richtung>(index(kRichtung, o["richtung"].toString(), 0));
     e.verzoegerung = std::clamp(o["verzoegerung"].toDouble(), 0.0, kVorlageBewegungMax);
@@ -552,6 +556,11 @@ int unlesbareVideovorlagen(const Veranstaltung &v)
     return n;
 }
 
+QStringList vorlagenschriftFamilien(const Vorlagenschrift &schrift)
+{
+    return meldeSchriftAn(schrift.daten);
+}
+
 std::shared_ptr<const Videovorlage> gewaehlteVideovorlage(const Veranstaltung &v)
 {
     if (v.videovorlage.empty())
@@ -817,6 +826,8 @@ QString platzhalterwert(const QString &name, const Videoszene &s, int zeile)
         if (name == QLatin1String("gerade")) // nur für Bedingungen: jede zweite Zeile
             return zeile % 2 == 1 ? QStringLiteral("1") : QString();
     }
+    if (name == QLatin1String("flaggen")) // nur für Bedingungen: Irgendeine Zeile hat eine Flagge, die Spalte bleibt dann für alle frei
+        return std::any_of(s.zeilen.begin(), s.zeilen.end(), [](const Videozeile &z) { return !z.flagge.isEmpty(); }) ? QStringLiteral("1") : QString();
     if (name == QLatin1String("flagge")) // nur für Bedingungen
         return zeile >= 0 && zeile < s.zeilen.size() ? s.zeilen.at(zeile).flagge : s.flagge;
     return s.felder.value(name);
@@ -829,11 +840,15 @@ bool elementGezeigt(const Vorlagenelement &e, const Videoszene &s, int zeile, bo
     if (e.bedingung == Zeigebedingung::Immer)
         return true;
     // Mehrere Platzhalter mit Komma: „wenn gefüllt“ verlangt alle, „wenn leer“ keinen.
+    // Ein Ausrufezeichen davor kehrt den einen um: „rechtsUnten,!wert1“.
     const bool gefuellt = e.bedingung == Zeigebedingung::WennGefuellt;
     for (const QString &roh : e.bedingungFeld.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
-        const QString feld = roh.trimmed();
+        QString feld = roh.trimmed();
+        const bool umgekehrt = feld.startsWith(QLatin1Char('!'));
+        if (umgekehrt)
+            feld.remove(0, 1);
         const bool voll = feld == QLatin1String("logo") ? logo : !platzhalterwert(feld, s, zeile).isEmpty();
-        if (voll != gefuellt)
+        if ((voll != umgekehrt) != gefuellt)
             return false;
     }
     return true;
@@ -1080,13 +1095,15 @@ Vorlagenlayout elementlayout(Videobild b)
     Vorlagenlayout l = rohlayout(b);
     // Schrift, Flaggen und Bilder kommen erst, wenn ihre Fläche steht: Über einer halb
     // aufgedeckten Fläche stünde geglättete Schrift frei, und das trennt keine Key-Farbe.
-    double fest = 0, jeZeile = 0;
+    // Getrennt für die festen Elemente, die je Zeile und die unter der letzten Zeile.
+    double ende[3] = {0, 0, 0};
+    const auto klasse = [](const Vorlagenelement &e) { return e.jeZeile ? 1 : e.nachZeilen ? 2 : 0; };
     for (const Vorlagenelement &e : l.elemente)
         if (e.art == Elementart::Flaeche && e.bewegung != Bewegungsart::Keine)
-            (e.jeZeile ? jeZeile : fest) = std::max(e.jeZeile ? jeZeile : fest, e.verzoegerung + e.dauer);
+            ende[klasse(e)] = std::max(ende[klasse(e)], e.verzoegerung + e.dauer);
     for (Vorlagenelement &e : l.elemente)
         if (e.art != Elementart::Flaeche && e.art != Elementart::Baustein)
-            e.verzoegerung = std::max(e.verzoegerung, e.jeZeile ? jeZeile : fest);
+            e.verzoegerung = std::max(e.verzoegerung, ende[klasse(e)]);
     if (videoformVon(b) == Videoform::Podest)
         l.zeilenVonHinten = true; // Bronze zuerst, der Sieger zuletzt
     return l;
@@ -1094,17 +1111,21 @@ Vorlagenlayout elementlayout(Videobild b)
 
 namespace {
 
+// Name einer Listenzeile, an der Stelle `x` und nur unter der Bedingung `nur`.
+Vorlagenelement listenname(const QString &n, double x, double b, int kleinste, const QString &nur)
+{
+    return jeZeile(wennGefuellt(text(n, QRectF(x, 200, b, 82), QStringLiteral("{mitte}"), 44, kleinste, true, 0, QStringLiteral("text"), 300), nur));
+}
+
 Vorlagenlayout rohlayout(Videobild b)
 {
-    // Tabellen mit Zahlenspalten je Tanz teilt nur der Baustein richtig ein (Spaltenzahl
-    // und Breiten hängen vom Turnier ab); sie bleiben deshalb beim Baustein.
-    if (b == Videobild::Wertung || b == Videobild::Zwischenstand || b == Videobild::Tanzpunkte)
-        return bausteinlayout();
     Vorlagenlayout l;
     if (b == kRandTafel) {
-        l.elemente << balken(tr("Tafel"), QRectF(96, 64, 520, 100)) << flaeche(tr("Tafel, Kante"), QRectF(96, 64, 8, 100), QStringLiteral("akzent"))
-                   << text(tr("Tanz"), QRectF(124, 72, 472, 48), QStringLiteral("{titel}"), 38, 26, true)
-                   << text(tr("Runde"), QRectF(124, 120, 472, 34), QStringLiteral("{untertitel}"), 26, 20, false, 0, QStringLiteral("blass"));
+        // So breit wie der längere Text, zwischen 260 und 700 wie die mitgelieferte Tafel.
+        l.elemente << balken(tr("Tafel"), QRectF(96, 64, 700, 100)) << flaeche(tr("Tafel, Kante"), QRectF(96, 64, 8, 100), QStringLiteral("akzent"))
+                   << text(tr("Tanz"), QRectF(124, 72, 652, 48), QStringLiteral("{titel}"), 38, 26, true)
+                   << text(tr("Runde"), QRectF(124, 120, 652, 34), QStringLiteral("{untertitel}"), 26, 20, false, 0, QStringLiteral("blass"));
+        l.elemente.first().mindestbreite = 260;
         for (Vorlagenelement &e : l.elemente)
             e.dauer = 300;
         return l;
@@ -1175,6 +1196,13 @@ Vorlagenlayout rohlayout(Videobild b)
     case Videoform::Liste:
         kopf(l);
         l.zeileDy = 90;
+        // Mit Zahlenspalten stehen ihre Köpfe rechts im Kopf, genau über den Zahlen der Zeilen.
+        // Die Überschrift macht ihnen Platz, die Unterzeile behält die ganze Breite für Leseregel und Seitenzahl.
+        l.elemente[l.elemente.size() - 2] = wennLeer(l.elemente.at(l.elemente.size() - 2), QStringLiteral("spalte1"));
+        l.elemente << wennGefuellt(text(tr("Überschrift neben den Spaltenköpfen"), QRectF(132, 74, 868, 66), QStringLiteral("{titel}"), 56, 32, true),
+                                   QStringLiteral("spalte1"))
+                   << wennGefuellt(text(tr("Spaltenköpfe"), QRectF(1020, 72, 780, 66), QStringLiteral("{spalten}"), 28, 22, true, 1, QStringLiteral("blass")),
+                                   QStringLiteral("spalte1"));
         l.elemente << jeZeile(flaeche(tr("Zeile"), QRectF(96, 200, 1728, 82), QStringLiteral("dunkel"), 200))
                    << jeZeile(wennGefuellt(flaeche(tr("Zeile, jede zweite"), QRectF(96, 200, 1728, 82), QStringLiteral("zeileHell"), 200), QStringLiteral("gerade")))
                    << jeZeile(wennGefuellt(flaeche(tr("Zeile, hervorgehoben"), QRectF(96, 200, 1728, 82), QStringLiteral("hervor"), 200), QStringLiteral("hervor")))
@@ -1191,22 +1219,28 @@ Vorlagenlayout rohlayout(Videobild b)
             fl.dauer = 200;
             l.elemente << fl;
         }
-        l.elemente << jeZeile(text(tr("Name"), QRectF(424, 200, 760, 82), QStringLiteral("{mitte}"), 44, 30, true, 0, QStringLiteral("text"), 300))
+        // Der Name beginnt neben den Flaggen; hat keine Zeile eine, rückt er an ihren Platz.
+        l.elemente << listenname(tr("Name"), 424, 760, 30, QStringLiteral("flaggen,!wert1"))
+                   << listenname(tr("Name ohne Flaggen"), 316, 868, 30, QStringLiteral("!flaggen,!wert1"))
+                   << listenname(tr("Name neben den Zahlen"), 424, 580, 26, QStringLiteral("flaggen,wert1"))
+                   << listenname(tr("Name neben den Zahlen, ohne Flaggen"), 316, 688, 26, QStringLiteral("!flaggen,wert1"))
                    // Rechts je nach Inhalt: Verein allein, Verein über dem Land, oder die Zahlen.
                    << jeZeile(wennLeer(text(tr("Verein"), QRectF(1204, 200, 596, 82), QStringLiteral("{rechts}"), 34, 24, false, 2, QStringLiteral("blass"), 340),
                                        QStringLiteral("wert1,rechtsUnten")))
                    << jeZeile(wennGefuellt(text(tr("Verein über dem Land"), QRectF(1204, 205, 596, 38), QStringLiteral("{rechts}"), 32, 24, false, 2,
-                                                QStringLiteral("blass"), 340),
-                                           QStringLiteral("rechtsUnten")))
+                                                            QStringLiteral("blass"), 340),
+                                           QStringLiteral("rechtsUnten,!wert1")))
                    << jeZeile(wennGefuellt(text(tr("Land"), QRectF(1204, 243, 596, 34), QStringLiteral("{rechtsUnten}"), 28, 22, false, 2,
-                                                QStringLiteral("blass"), 340),
-                                           QStringLiteral("rechtsUnten")))
-                   << jeZeile(wennGefuellt(text(tr("Zahlen"), QRectF(1204, 200, 596, 82), QStringLiteral("{werte}"), 40, 24, true, 2, QStringLiteral("text"), 340),
+                                                            QStringLiteral("blass"), 340),
+                                           QStringLiteral("rechtsUnten,!wert1")))
+                   // Zahlen in Spalten: so viele, wie die Tabelle Köpfe hat.
+                   << jeZeile(wennGefuellt(text(tr("Zahlen"), QRectF(1020, 200, 780, 82), QStringLiteral("{werte}"), 40, 20, true, 1, QStringLiteral("text"), 340),
                                            QStringLiteral("wert1")));
         {
             // Erklärung der Spalten unter der letzten Zeile.
-            Vorlagenelement feld = wennGefuellt(flaeche(tr("Legende, Feld"), QRectF(96, 192, 1728, 48), QStringLiteral("balkenVon"), 400), QStringLiteral("legende"));
-            Vorlagenelement schrift = wennGefuellt(text(tr("Legende"), QRectF(124, 192, 1672, 48), QStringLiteral("{legende}"), 28, 22, false, 0, QStringLiteral("blass"), 500),
+            // Tritt im Takt der Zeilen auf, als wäre sie die nächste.
+            Vorlagenelement feld = wennGefuellt(flaeche(tr("Legende, Feld"), QRectF(96, 192, 1728, 48), QStringLiteral("balkenVon"), 200), QStringLiteral("legende"));
+            Vorlagenelement schrift = wennGefuellt(text(tr("Legende"), QRectF(124, 192, 1672, 48), QStringLiteral("{legende}"), 28, 22, false, 0, QStringLiteral("blass"), 300),
                                                    QStringLiteral("legende"));
             feld.nachZeilen = schrift.nachZeilen = true;
             l.elemente << feld << schrift;
@@ -1546,15 +1580,8 @@ QStringList vorlagenmaengel(const Videoszene &s)
     if (l)
         layouts << l;
     const QList<Videoszene> rand = randszenen(s);
-    for (const Videoszene &x : rand) {
+    for (const Videoszene &x : rand)
         layouts << layoutDer(x);
-        double dauer = 0;
-        for (const Vorlagenelement &e : layoutDer(x)->elemente)
-            dauer = std::max(dauer, elementdauer(e));
-        if (dauer > 1000)
-            m << tr("„%1“ braucht für den Auftritt länger als eine Sekunde. Folgt in dieser Zeit etwas Neues, springt das Stück ins fertige Bild.")
-                     .arg(einblendungsname(x.bild));
-    }
     for (const Vorlagenlayout *x : std::as_const(layouts)) {
         for (const Vorlagenelement &e : x->elemente) {
             if (e.art == Elementart::Text)
@@ -1601,7 +1628,7 @@ QStringList vorlagenmaengel(const Videoszene &s)
         m << tr("%1 von %2 Zeilen passen nicht ganz ins Bild (Versatz je Zeile im Reiter „Einblendung“).").arg(draussen).arg(n);
     for (const Vorlagenelement &e : l->elemente)
         if (e.art != Elementart::Baustein)
-            dauer = std::max(dauer, elementdauer(e) + (e.jeZeile ? std::max(0, n - 1) * l->zeilentakt : 0.0));
+            dauer = std::max(dauer, elementdauer(e) + (e.jeZeile ? std::max(0, n - 1) : e.nachZeilen && !l->zeilenVonHinten ? n : 0) * l->zeilentakt);
     if (dauer > 3000)
         m << tr("Der Auftritt dauert %1 Sekunden. Wird in dieser Zeit die nächste Einblendung gesendet, bricht er nach einer Sekunde ab.")
                  .arg(QLocale().toString(dauer / 1000, 'f', 1));

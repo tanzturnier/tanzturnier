@@ -796,6 +796,8 @@ QJsonObject json(const Turnier &t)
         }
         if (m.ursprungTurnierId != 0) // kombiniertes Turnier, F I 6.1 (additiv 2026-12-21)
             o["ursprung"] = m.ursprungTurnierId;
+        if (m.weltranglistenplatz != 0) // WDSF-Weltrangliste (additiv 2026-12-24)
+            o["weltranglistenplatz"] = m.weltranglistenplatz;
         meldungen.append(o);
     }
     QJsonArray runden;
@@ -841,6 +843,10 @@ QJsonObject json(const Turnier &t)
                  return a;
              }()},
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
+    if (!t.wdsfNummer.empty()) // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24)
+        o["wdsfNummer"] = q(t.wdsfNummer);
+    if (!t.weltranglisteStand.empty()) // WDSF-Weltrangliste (additiv 2026-12-24)
+        o["weltranglisteStand"] = q(t.weltranglisteStand);
     if (t.startgeld != 0 || t.nachmeldezuschlag != 0) // Startgeld in Cent (additiv 2026-12-20)
         o["startgeld"] = QJsonObject{{"gebuehr", static_cast<qint64>(t.startgeld)},
                                      {"nachmeldezuschlag", static_cast<qint64>(t.nachmeldezuschlag)}};
@@ -866,6 +872,8 @@ Turnier turnier(const QJsonValue &v)
     t.datum = s(o["datum"]);
     t.uhrzeit = s(o["uhrzeit"]);
     t.turnierNummer = s(o["turnierNummer"]);
+    t.wdsfNummer = s(o["wdsfNummer"]); // fehlt in alten Dateien: leer
+    t.weltranglisteStand = s(o["weltranglisteStand"]); // fehlt in alten Dateien: leer
     t.kuerzel = s(o["kuerzel"]);
     t.zulassung = s(o["zulassung"]);
     t.flaecheId = o["flaeche"].toInt();
@@ -883,6 +891,7 @@ Turnier turnier(const QJsonValue &v)
         else if (j["sonderstart"].toString() == "Aufsteiger")
             m.sonderstart = Sonderstart::Aufsteiger;
         m.eingechecktUm = s(j["eingechecktUm"]); // fehlt in alten Dateien: leer
+        m.weltranglistenplatz = j["weltranglistenplatz"].toInt(); // fehlt: 0
         if (const QJsonValue b = j["aufstiegDurchBeschluss"]; b.isObject()) { // fehlt in alten Dateien: keiner
             m.beschluss.erfasst = true;
             m.beschluss.bemerkung = s(b.toObject()["bemerkung"]);
