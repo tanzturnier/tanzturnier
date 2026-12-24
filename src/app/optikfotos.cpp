@@ -50,6 +50,7 @@ int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
             ++fehler;
         }
     };
+    fenster.schliesseTurnierfenster();
     const QRect platz = fenster.screen()->availableGeometry();
     fenster.setGeometry(platz.adjusted(20, 50, -20, -20));
     fenster.raise();

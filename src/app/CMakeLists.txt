@@ -105,6 +105,14 @@ target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network 
 target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport)
 if(APPLE)
     target_link_libraries(tanzturnier PRIVATE rahmenmac)
+    # Mit clang++ binden (swiftc versteht Schalter aus Qt/Homebrew nicht); die
+    # Swift-Bibliotheken liegen im SDK, zur Laufzeit in /usr/lib/swift.
+    set_target_properties(tanzturnier PROPERTIES LINKER_LANGUAGE CXX)
+    execute_process(COMMAND xcrun --sdk macosx --show-sdk-path OUTPUT_VARIABLE TZ_SDK OUTPUT_STRIP_TRAILING_WHITESPACE)
+    execute_process(COMMAND xcrun --find swiftc OUTPUT_VARIABLE TZ_SWIFTC OUTPUT_STRIP_TRAILING_WHITESPACE)
+    get_filename_component(TZ_SWIFTBIN "${TZ_SWIFTC}" DIRECTORY)
+    target_link_directories(tanzturnier PRIVATE "${TZ_SDK}/usr/lib/swift" "${TZ_SWIFTBIN}/../lib/swift/macosx")
+    target_link_options(tanzturnier PRIVATE "LINKER:-rpath,/usr/lib/swift")
 elseif(MSVC)
     target_link_libraries(tanzturnier PRIVATE winui)
     set_source_files_properties(nativ/rahmen_win.cpp PROPERTIES COMPILE_OPTIONS "/bigobj")
