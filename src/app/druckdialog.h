@@ -12,6 +12,7 @@
 
 #include "druck/druck.h"
 
+#include <functional>
 #include <QDialog>
 #include <QList>
 #include <QSet>
@@ -91,6 +92,10 @@ public:
     QComboBox *spracheAuswahl() const { return m_sprache; }
     QComboBox *siegerehrungAuswahl() const { return m_siegerehrung; }
 
+    // Wird gerufen, sobald eine Liste eines Turniers fehlerfrei in die Vorschau geht
+    // (Merker „Turnierbericht/Ergebnisliste erstellt“ der Abschlussliste, Hauptfenster).
+    void setzeGedrucktMelder(std::function<void(Liste, int)> melder) { m_gedruckt = std::move(melder); }
+
 private:
     void fuelleTurniere();
     void fuelleRunden();
@@ -98,6 +103,7 @@ private:
     void zeigeEine(Liste liste);
 
     const Veranstaltung &m_v;
+    std::function<void(Liste, int)> m_gedruckt;
     Druckauswahl m_auswahl;
     QString m_ordner;
     bool m_fuellt = false;

@@ -92,6 +92,7 @@ private:
     std::vector<Checkinzeile> m_zeilen;
     QTableWidget *m_tabelle;
     QComboBox *m_nachTurnier;
+    QPushButton *m_nachKnopf = nullptr;
     QComboBox *m_sonderart = nullptr;
     QSpinBox *m_kopien;
     QLabel *m_meldung;

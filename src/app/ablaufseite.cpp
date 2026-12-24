@@ -780,7 +780,21 @@ QWidget *AblaufSeite::baueWertung()
                 entferneSchrittvermerkFuer(r->schrittvermerke[static_cast<size_t>(z - na)].startnummer);
             return;
         }
+        // Rücknahme mit Rückfrage und Vermerk: Die Zeile im Turnierbericht verschwindet mit dem
+        // Eintrag, die Entscheidung selbst gehört aber in den Bericht (TSO C 16.3.2, C 19.2).
+        Turnier *t = turnier();
+        const Rundenausfall weg = r->ausfaelle[static_cast<size_t>(z)];
+        const bool dq = weg.art == Ausfallart::Disqualifikation;
+        if (!t || !frage(dq ? tr("Disqualifikation zurücknehmen") : tr("Ausfall zurücknehmen"),
+                         (dq ? tr("Die Disqualifikation von Nr. %1 wird zurückgenommen; das Paar wird wieder gewertet.")
+                             : tr("Der Ausfall von Nr. %1 wird zurückgenommen; das Paar wird wieder gewertet."))
+                                 .arg(weg.startnummer)
+                             + tr("\n\nDie Rücknahme wird im Turnierbericht vermerkt. Fortfahren?")))
+            return;
         r->ausfaelle.erase(r->ausfaelle.begin() + z);
+        vermerke(*t, jetzt(), "Ausfall",
+                 dq ? satz("Disqualifikation von Nr. %1 zurückgenommen.", weg.startnummer)
+                    : satz("Ausfall von Nr. %1 zurückgenommen.", weg.startnummer));
         geaendert();
         fuelleWertung();
         aktualisiereStatus();
@@ -1338,7 +1352,11 @@ void AblaufSeite::aktualisiereStatus()
     m_grund->style()->polish(m_grund);
     m_weiter->setEnabled(grund.empty());
     m_trotzdem->setVisible(t->ablauf.schritt == Ablaufschritt::Turnierende && !ende && !grund.empty());
-    m_zurueck->setEnabled(t->ablauf.schritt != Ablaufschritt::Pruefung);
+    // Abgeschlossen: Zurück führte in die Erfassung, Änderungen blieben ohne Vermerk (TSO C 16.3.2).
+    const bool zu = t->ablauf.zustand == Ablaufzustand::Abgeschlossen;
+    m_zurueck->setEnabled(t->ablauf.schritt != Ablaufschritt::Pruefung && !zu);
+    m_zurueck->setToolTip(zu ? tr("Das Turnier ist abgeschlossen. Zum Ändern zuerst „Korrektur: Turnier wieder öffnen …“.")
+                             : QString());
     m_ausfall->setText(t->ablauf.zustand == Ablaufzustand::Ausgefallen ? tr("Ausfall zurücknehmen …")
                                                                       : tr("Turnier fällt aus …"));
     switch (t->ablauf.schritt) {

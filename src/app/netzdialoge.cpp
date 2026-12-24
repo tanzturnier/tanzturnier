@@ -603,7 +603,8 @@ bool NetzAnbindung::bereitstellen(QString *meldung)
             if (z.kennung == kennung && z.hauptrechner != m_betrieb->einstellungen().rechnerKennung)
                 return fehler(tr("„%1“ läuft schon auf dem Rechner „%2“ (%3). Ein zweiter Hauptrechner derselben "
                                  "Veranstaltung würde beide anhalten. Hier als Arbeitsplatz verbinden: Veranstaltung "
-                                 "schließen und „Im Netz suchen …“.")
+                                 "schließen und "
+                                 "„Netzwerk → Veranstaltung im Netz suchen …“.")
                                   .arg(z.name, z.hauptrechnerName, z.adresse));
     }
     m_nichtVonSelbst.clear();
@@ -619,7 +620,8 @@ bool NetzAnbindung::bereitstellen(QString *meldung)
                           .arg(m_betrieb->veranstaltungName()));
     case Netzbetrieb::Bereitstellung::AndererHauptrechnerAktiv:
         return fehler(tr("Für diese Veranstaltung ist im Netz schon ein Hauptrechner aktiv. Diesen Rechner als "
-                         "Arbeitsplatz verbinden: Veranstaltung schließen und „Im Netz suchen …“."));
+                         "Arbeitsplatz verbinden: Veranstaltung schließen und "
+                         "„Netzwerk → Veranstaltung im Netz suchen …“."));
     case Netzbetrieb::Bereitstellung::DienstNichtGestartet:
         return fehler(tr("Der Netzdienst ließ sich nicht starten (Port %1/TCP belegt oder die Netz-Identität "
                          "fehlt). Läuft das Programm schon ein zweites Mal?")
@@ -675,11 +677,12 @@ void NetzAnbindung::bereitstellenDialog()
         if (!m_betrieb)
             return;
         const bool mitCode = m_betrieb->codeVerlangt();
-        kopf->setText(mitCode ? tr("„%1“ ist im Netz bereitgestellt. Arbeitsplätze wählen „Im Netz suchen …“ und "
+        kopf->setText(mitCode ? tr("„%1“ ist im Netz bereitgestellt. Arbeitsplätze wählen "
+                                   "„Netzwerk → Veranstaltung im Netz suchen …“ und "
                                    "geben diesen Kopplungscode ein:")
                                     .arg(m_betrieb->veranstaltungName())
-                              : tr("„%1“ ist im Netz bereitgestellt – ohne Kopplungscode. Arbeitsplätze wählen „Im Netz "
-                                   "suchen …“ und verbinden per Doppelklick. Jedes Gerät im selben Netz kann die "
+                              : tr("„%1“ ist im Netz bereitgestellt – ohne Kopplungscode. Arbeitsplätze wählen "
+                                   "„Netzwerk → Veranstaltung im Netz suchen …“ und verbinden per Doppelklick. Jedes Gerät im selben Netz kann die "
                                    "Veranstaltung damit lesen (verschlüsselt, aber ohne Zugangsschutz); in offenen "
                                    "WLANs „Netzwerk → Kopplungscode verlangen“ einschalten.")
                                     .arg(m_betrieb->veranstaltungName()));
@@ -785,11 +788,17 @@ void NetzAnbindung::suchenDialog()
     lay->addWidget(knoepfe);
     connect(knoepfe, &QDialogButtonBox::rejected, dlg, &QDialog::close);
     auto gewaehlt = [this]() -> std::optional<Netzziel> {
+        // Über den Schlüssel der Zeile suchen (fuelleSuchliste), nicht über die Zeilennummer:
+        // Die Liste kann sich zwischen Anzeige und Klick geändert haben.
         const int zeile = m_sucheTabelle ? m_sucheTabelle->currentRow() : -1;
-        const QList<Netzziel> l = m_betrieb->gefunden();
-        if (zeile < 0 || zeile >= l.size())
+        const QTableWidgetItem *item = zeile >= 0 ? m_sucheTabelle->item(zeile, 0) : nullptr;
+        if (!item)
             return std::nullopt;
-        return l.at(zeile);
+        const QString schluessel = item->data(Qt::UserRole).toString();
+        for (const Netzziel &z : m_betrieb->gefunden())
+            if (QStringLiteral("%1|%2|%3:%4").arg(z.kennung, z.hauptrechner, z.adresse).arg(z.port) == schluessel)
+                return z;
+        return std::nullopt;
     };
     connect(verbinden, &QPushButton::clicked, dlg, [this, gewaehlt] {
         if (const auto z = gewaehlt())
@@ -838,8 +847,16 @@ void NetzAnbindung::fuelleSuchliste()
 {
     if (!m_sucheTabelle || !m_betrieb)
         return;
-    const int zeile = m_sucheTabelle->currentRow();
+    // Auswahl über Veranstaltung und Hauptrechner merken, nicht über die Zeile: Die Liste ist nach
+    // Namen sortiert, eine neu gefundene Veranstaltung verschiebt sonst die Auswahl auf eine andere.
+    auto schluessel = [](const Netzziel &z) {
+        return QStringLiteral("%1|%2|%3:%4").arg(z.kennung, z.hauptrechner, z.adresse).arg(z.port);
+    };
+    const QString vorher = m_sucheTabelle->currentRow() >= 0 && m_sucheTabelle->item(m_sucheTabelle->currentRow(), 0)
+                               ? m_sucheTabelle->item(m_sucheTabelle->currentRow(), 0)->data(Qt::UserRole).toString()
+                               : QString();
     const QList<Netzziel> l = m_betrieb->gefunden();
+    int zeile = -1;
     m_sucheTabelle->setRowCount(static_cast<int>(l.size()));
     for (int i = 0; i < l.size(); ++i) {
         const Netzziel &z = l.at(i);
@@ -847,11 +864,16 @@ void NetzAnbindung::fuelleSuchliste()
                                 QString::number(z.stand)};
         for (int s = 0; s < werte.size(); ++s)
             m_sucheTabelle->setItem(i, s, new QTableWidgetItem(werte.at(s)));
+        m_sucheTabelle->item(i, 0)->setData(Qt::UserRole, schluessel(z));
+        if (!vorher.isEmpty() && schluessel(z) == vorher)
+            zeile = i;
     }
-    if (zeile >= 0 && zeile < l.size())
+    if (zeile >= 0)
         m_sucheTabelle->selectRow(zeile);
-    else if (!l.isEmpty() && zeile < 0)
-        m_sucheTabelle->selectRow(0);
+    else if (l.size() == 1 && vorher.isEmpty())
+        m_sucheTabelle->selectRow(0); // nur eine Veranstaltung: Vorwahl ist eindeutig
+    else
+        m_sucheTabelle->setCurrentCell(-1, -1); // gewählte ist verschwunden oder mehrere zur Wahl: nichts vorwählen
     QString h = l.isEmpty()
                     ? tr("Suche läuft … Noch keine Veranstaltung gefunden. Am Hauptrechner muss die Veranstaltung "
                          "gespeichert und geöffnet sein (sie wird dann von selbst bereitgestellt; beim ersten Mal "

@@ -1,5 +1,6 @@
 #include "stammdaten.h"
 #include "kern/satz.h"
+#include "kern/auswertung.h"
 
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
@@ -605,6 +606,8 @@ bool wendePanelAn(const Veranstaltung &v, Turnier &t, int panelId)
     for (const Wertungsrichter &w : v.wertungsrichter)
         if (std::find(p->wertungsrichterIds.begin(), p->wertungsrichterIds.end(), w.id) != p->wertungsrichterIds.end())
             neu.push_back(w.id);
+    if (turnierHatBegonnen(t) && neu != t.wertungsrichterIds)
+        return false;
     setzeWertungsrichter(t, neu);
     return true;
 }
@@ -669,7 +672,8 @@ void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<
         return;
     const std::vector<int> ids = v.turniere[static_cast<size_t>(vonTurnier)].wertungsrichterIds;
     for (int i : nachTurnieren)
-        if (i >= 0 && i < static_cast<int>(v.turniere.size()) && i != vonTurnier)
+        if (i >= 0 && i < static_cast<int>(v.turniere.size()) && i != vonTurnier
+            && !turnierHatBegonnen(v.turniere[static_cast<size_t>(i)]))
             setzeWertungsrichter(v.turniere[static_cast<size_t>(i)], ids);
 }
 
