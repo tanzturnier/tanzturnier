@@ -114,6 +114,10 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     m_netzHinweis->hide();
     layout->addWidget(m_netzHinweis);
 
+    // Zwei Zeilen: sieben Knöpfe nebeneinander passen nicht in die Spalte und würden
+    // abgeschnitten. Oben, direkt unter der Liste, was die gewählte Veranstaltung
+    // betrifft; darunter das Anlegen und Suchen.
+    auto *auswahlZeile = new QHBoxLayout;
     auto *knoepfe = new QHBoxLayout;
     auto *neu = knopf(tr("Neue Veranstaltung …"), spalte);
     m_duplizieren = knopf(tr("Duplizieren"), spalte);
@@ -137,10 +141,12 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     knoepfe->addWidget(netz);
     connect(netz, &QPushButton::clicked, this, &AuswahlSeite::netzSuchen);
     knoepfe->addStretch();
-    knoepfe->addWidget(m_duplizieren);
-    knoepfe->addWidget(m_loeschen);
-    knoepfe->addSpacing(12);
-    knoepfe->addWidget(m_oeffnen);
+    auswahlZeile->addStretch();
+    auswahlZeile->addWidget(m_duplizieren);
+    auswahlZeile->addWidget(m_loeschen);
+    auswahlZeile->addSpacing(12);
+    auswahlZeile->addWidget(m_oeffnen);
+    layout->addLayout(auswahlZeile);
     layout->addLayout(knoepfe);
 
     connect(ordnerKnopf, &QPushButton::clicked, this, &AuswahlSeite::ordnerDialog);
