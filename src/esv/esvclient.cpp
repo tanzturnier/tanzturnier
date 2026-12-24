@@ -79,6 +79,19 @@ QByteArray esvUserAgent(const QString &programm, const QString &programmversion,
     return name + '/' + v + "; Token=" + kopfwert(token);
 }
 
+QByteArray esvUserAgentAus(const QString &kennung, const QString &token)
+{
+    QString k = kennung;
+    if (const qsizetype i = k.indexOf(QLatin1String("Token="), 0, Qt::CaseInsensitive); i >= 0)
+        k.truncate(i);
+    QByteArray wert = kopfwert(k).trimmed();
+    while (wert.endsWith(';') || wert.endsWith(' '))
+        wert.chop(1);
+    if (wert.isEmpty())
+        wert = "Tanzturnier/0";
+    return wert + "; Token=" + kopfwert(token);
+}
+
 EsvClient::EsvClient(QObject *eltern) : QObject(eltern)
 {
     m_netz.setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
@@ -111,6 +124,11 @@ void EsvClient::setzeVersion(esv::Version version)
         return;
     abbrechen();
     m_version = version;
+}
+
+void EsvClient::setzeKennung(const QString &kennung)
+{
+    m_kennung = kennung.trimmed();
 }
 
 void EsvClient::setzeProgramm(const QString &name, const QString &version)
@@ -164,7 +182,8 @@ void EsvClient::weiter()
     QNetworkRequest r(url);
     // Anmeldung gleich mitschicken (Doku: jeder Aufruf trägt sie), nicht erst auf Nachfrage.
     r.setRawHeader("Authorization", "Basic " + (m_zugang.benutzer + QLatin1Char(':') + m_zugang.kennwort).toUtf8().toBase64());
-    r.setRawHeader("User-Agent", esvUserAgent(m_programm, m_programmversion, m_zugang.token));
+    r.setRawHeader("User-Agent", m_kennung.isEmpty() ? esvUserAgent(m_programm, m_programmversion, m_zugang.token)
+                                                     : esvUserAgentAus(m_kennung, m_zugang.token));
     if (!auftrag.annehmen.isEmpty())
         r.setRawHeader("Accept", auftrag.annehmen);
     for (const auto &[name, wert] : auftrag.koepfe)
@@ -240,7 +259,14 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
         return f(Art::Ungueltig, tr("Die ESV hält die Daten für ungültig (400)."));
     case 401:
     case 403:
-        return f(Art::Anmeldung, tr("Die ESV nimmt Benutzername oder Kennwort nicht an."));
+        // Die ESV antwortet auch bei fehlendem oder falschem Kennschlüssel mit 403 („Kein gültiges API-Token“,
+        // beobachtet 2026-12-24 ohne Anmeldung); ihr Wortlaut sagt, woran es liegt.
+        if (antwort.fehler.contains(QLatin1String("Token"), Qt::CaseInsensitive))
+            return f(Art::Token, tr("Die ESV lehnt den Kennschlüssel des Programms ab (403: %1).").arg(antwort.fehler.left(200)));
+        return f(Art::Anmeldung, antwort.fehler.isEmpty()
+                                     ? tr("Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht.")
+                                     : tr("Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht (%1).")
+                                           .arg(antwort.fehler.left(200)));
     case 404:
         return f(Art::NichtGefunden, tr("Die ESV kennt diesen Eintrag nicht."));
     case 405:

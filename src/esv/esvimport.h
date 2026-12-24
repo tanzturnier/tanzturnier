@@ -19,14 +19,22 @@ struct EsvVeranstaltungsdaten {
     EsvStartliste startliste;
 };
 
-// Kann das Programm dieses Turnier führen? Einzelwettbewerbe Standard, Latein
-// und Kombination; sonst steht in `grund`, warum nicht.
+// Übernimmt das Programm dieses Turnier? Einzelwettbewerbe Standard, Latein
+// und Kombination, Formationen Standard/Latein und die JMD-Wettbewerbe
+// (Formation, Small Group, Solo, Duo); sonst steht in `grund`, warum nicht.
+// Für JMD hat das Regelwerk noch keinen Ablauf: Die Turniere werden angelegt,
+// der Bericht sagt es.
 bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund = nullptr);
 
 // Schlüssel der ESV in die Begriffe des Programms (Regelwerksdatei dtv-tso-*.json).
 QString esvStartgruppeLang(const QString &schluessel); // „Hgr“ → „Hauptgruppe“, „Jug/Hgr“ → „Jugend/Hauptgruppe“
 QString esvTurnierartLang(const QString &schluessel);  // „Std“ → „Standard“; Unbekanntes bleibt
-QString esvTurnierKurz(const EsvTurnier &t);           // „Hauptgruppe D Standard“
+QString esvLigaLang(const QString &schluessel);        // „1BL“ → „1. Bundesliga“; Klassen und Unbekanntes bleiben
+// Wettbewerbsart im Programm: „FormationStdLat“ → „Formation“ (Regelwerksdatei);
+// JMD behält den Schlüssel der ESV („FormationJMD“, „SmallGroup“, „Solo“, „Duo“ …).
+QString esvWettbewerbsartIntern(const QString &schluessel);
+bool esvIstJmd(const QString &wettbewerbsart);
+QString esvTurnierKurz(const EsvTurnier &t);           // „Hauptgruppe D Standard“, „Formation Hauptgruppe 1. Bundesliga Latein“
 
 struct EsvImportbericht {
     int turniere = 0, starter = 0, meldungen = 0, wertungsrichter = 0;

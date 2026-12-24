@@ -164,6 +164,22 @@
         <translation>%1 is barred from starting according to the ESV (%2 %3 %4).</translation>
     </message>
     <message>
+        <source>%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.</source>
+        <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
+    </message>
+    <message>
+        <source>JMD (%1): Turnier, Starter und Meldungen sind angelegt. Einen Ablauf für JMD hat das Regelwerk des Programms noch nicht; diese Turniere lassen sich vorbereiten, aber noch nicht nach Regelwerk durchführen.</source>
+        <translation>JMD (%1): competition, competitors and entries have been created. The program&apos;s rules do not yet contain a procedure for JMD; these competitions can be prepared but not yet run according to the rules.</translation>
+    </message>
+    <message>
+        <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
+        <translation>ESV competitor %1 comes without persons and without a team; not imported.</translation>
+    </message>
+    <message>
+        <source>Formationen und Gruppen sind mit Name, Verein, Trainer und Musiktitel übernommen. Die Aufstellung (%1 Personen laut ESV) führt das Programm nicht.</source>
+        <translation>Formations and groups are imported with name, club, coach and music title. The program does not keep the line-up (%1 persons according to the ESV).</translation>
+    </message>
+    <message>
         <source>Plätze weichen von der WDSF ab bei Startnummer %1.</source>
         <translation>Places differ from the WDSF for number %1.</translation>
     </message>
@@ -6229,8 +6245,24 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <translation>The in-animation takes %1 seconds. If the next graphic is sent during that time, it is cut off after one second.</translation>
     </message>
     <message>
-        <source>„%1“ braucht für den Auftritt länger als eine Sekunde. Folgt in dieser Zeit etwas Neues, springt das Stück ins fertige Bild.</source>
-        <translation>“%1” takes longer than one second to animate in. If something new follows during that time, the piece jumps to its finished state.</translation>
+        <source>Spaltenköpfe</source>
+        <translation>Column heads</translation>
+    </message>
+    <message>
+        <source>Name ohne Flaggen</source>
+        <translation>Name without flags</translation>
+    </message>
+    <message>
+        <source>Name neben den Zahlen</source>
+        <translation>Name beside the figures</translation>
+    </message>
+    <message>
+        <source>Name neben den Zahlen, ohne Flaggen</source>
+        <translation>Name beside the figures, without flags</translation>
+    </message>
+    <message>
+        <source>Überschrift neben den Spaltenköpfen</source>
+        <translation>Heading beside the column heads</translation>
     </message>
 </context>
 <context>
@@ -9065,10 +9097,6 @@ It is created from all entered and present couples in the start list.</translati
         <translation>The ESV considers the data invalid (400).</translation>
     </message>
     <message>
-        <source>Die ESV nimmt Benutzername oder Kennwort nicht an.</source>
-        <translation>The ESV does not accept the user name or password.</translation>
-    </message>
-    <message>
         <source>Die ESV kennt diesen Eintrag nicht.</source>
         <translation>The ESV does not know this entry.</translation>
     </message>
@@ -9142,6 +9170,18 @@ It is created from all entered and present couples in the start list.</translati
             <numerusform>Connected. The ESV accepts credentials and software token (%n event visible).</numerusform>
             <numerusform>Connected. The ESV accepts credentials and software token (%n events visible).</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt den Kennschlüssel des Programms ab (403: %1).</source>
+        <translation>The ESV rejects the program&apos;s software token (403: %1).</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht.</source>
+        <translation>The ESV refuses the login: user name, password or software token is wrong.</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht (%1).</source>
+        <translation>The ESV refuses the login: user name, password or software token is wrong (%1).</translation>
     </message>
 </context>
 <context>
@@ -9449,8 +9489,8 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>The program does not yet import competition type “%1” from the ESV.</translation>
     </message>
     <message>
-        <source>Turnierart „%1“ führt das Programm nicht.</source>
-        <translation>The program does not run discipline “%1”.</translation>
+        <source>Turnierart „%1“ führt das Programm in dieser Wettbewerbsart nicht.</source>
+        <translation>The program does not run discipline “%1” in this competition type.</translation>
     </message>
 </context>
 <context>
@@ -9474,14 +9514,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Zugangsdaten ESV</source>
         <translation>ESV credentials</translation>
-    </message>
-    <message>
-        <source>https://… (vom DTV mit dem Kennschlüssel mitgeteilt)</source>
-        <translation>https://… (provided by the DTV with the software token)</translation>
-    </message>
-    <message>
-        <source>Adresse des Arbeitssystems oder der Sandbox, ohne „/api/v1“.</source>
-        <translation>Address of the production system or the sandbox, without “/api/v1”.</translation>
     </message>
     <message>
         <source>1.6.2 (gültig)</source>
@@ -9532,10 +9564,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>Password</translation>
     </message>
     <message>
-        <source>Kennschlüssel</source>
-        <translation>Software token</translation>
-    </message>
-    <message>
         <source>Bitte zuerst Benutzer, Kennwort und Kennschlüssel eintragen.</source>
         <translation>Please enter user, password and software token first.</translation>
     </message>
@@ -9550,6 +9578,50 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Die Zugangsdaten ließen sich nicht im %1 speichern (%2). Sie gelten nur, bis das Programm endet.</source>
         <translation>The credentials could not be stored in the %1 (%2). They are valid only until the program ends.</translation>
+    </message>
+    <message>
+        <source>Adresse der ESV ohne „/api/v1“. Zum Erproben das Testsystem wählen.</source>
+        <translation>Address of the ESV without “/api/v1”. Choose the test system for trials.</translation>
+    </message>
+    <message>
+        <source>Arbeitssystem</source>
+        <translation>Production system</translation>
+    </message>
+    <message>
+        <source>Testsystem (QA)</source>
+        <translation>Test system (QA)</translation>
+    </message>
+    <message>
+        <source>Andere Adresse</source>
+        <translation>Other address</translation>
+    </message>
+    <message>
+        <source>Im Testsystem bleiben Ergebnisse ohne Folgen. Das Arbeitssystem ist der echte Bestand des DTV.</source>
+        <translation>Results in the test system have no consequences. The production system holds the DTV&apos;s real data.</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <source>Name und Version des Programms, wie sie der DTV zum Kennschlüssel erwartet, z. B. „Tanzturnier/1.0“. Der Kennschlüssel wird als „; Token=…“ angehängt.</source>
+        <translation>Name and version of the program as the DTV expects them with the software token, e.g. “Tanzturnier/1.0”. The software token is appended as “; Token=…”.</translation>
+    </message>
+    <message>
+        <source>User-Agent</source>
+        <translation>User-Agent</translation>
+    </message>
+    <message>
+        <source>Kennschlüssel (Software-Token)</source>
+        <translation>Software token</translation>
+    </message>
+    <message>
+        <source>(fehlt)</source>
+        <translation>(missing)</translation>
+    </message>
+    <message>
+        <source>Gesendet wird: User-Agent: %1</source>
+        <translation>Sent as: User-Agent: %1</translation>
     </message>
 </context>
 <context>
@@ -17188,6 +17260,28 @@ e.g. from “Couple” to “Official” or from “Result” to “Eliminated�
     <message>
         <source>Element einfügen</source>
         <translation>Paste element</translation>
+    </message>
+    <message>
+        <source>fest</source>
+        <translation>fixed</translation>
+    </message>
+    <message>
+        <source>Größer als 0: Die Fläche wird so schmal, wie die Texte in ihr es zulassen, aber nicht schmaler als dieser Wert.
+Das gezeichnete Feld ist dann die größte Breite, die linke Kante bleibt stehen.</source>
+        <translation>Above 0: the area becomes as narrow as the texts inside it allow, but not narrower than this value.
+The drawn field is then the largest width; the left edge stays in place.</translation>
+    </message>
+    <message>
+        <source>Breite nach Text</source>
+        <translation>Width follows text</translation>
+    </message>
+    <message>
+        <source>Schmal bis:</source>
+        <translation>Narrow down to:</translation>
+    </message>
+    <message>
+        <source>Flaggen in der Liste</source>
+        <translation>Flags in the list</translation>
     </message>
 </context>
 <context>

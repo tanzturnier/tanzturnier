@@ -1,5 +1,7 @@
 #include "esvimport.h"
 
+#include <QSet>
+
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 
@@ -75,9 +77,68 @@ QString esvTurnierartLang(const QString &schluessel)
                                        : s;
 }
 
+QString esvLigaLang(const QString &schluessel)
+{
+    static const QList<std::pair<const char *, const char *>> tabelle{{"1BL", "1. Bundesliga"}, {"2BL", "2. Bundesliga"}, {"RL", "Regionalliga"},
+                                                                      {"OL", "Oberliga"},       {"LL", "Landesliga"},     {"VL", "Verbandsliga"}};
+    const QString s = schluessel.trimmed();
+    for (const auto &[kurz, name] : tabelle)
+        if (s.compare(QLatin1String(kurz), Qt::CaseInsensitive) == 0)
+            return QString::fromUtf8(name);
+    return s;
+}
+
+bool esvIstJmd(const QString &wettbewerbsart)
+{
+    static const QStringList arten{QStringLiteral("FormationJMD"), QStringLiteral("SmallGroup"), QStringLiteral("Solo"),
+                                   QStringLiteral("SoloMaennlich"), QStringLiteral("SoloWeiblich"), QStringLiteral("Duo")};
+    return arten.contains(wettbewerbsart);
+}
+
+bool esvIstGruppe(const QString &wettbewerbsart)
+{
+    return wettbewerbsart == QLatin1String("FormationStdLat") || wettbewerbsart == QLatin1String("FormationJMD")
+           || wettbewerbsart == QLatin1String("SmallGroup");
+}
+
+QString esvWettbewerbsartIntern(const QString &schluessel)
+{
+    if (schluessel.isEmpty() || schluessel == QLatin1String("Einzel"))
+        return QStringLiteral("Einzel");
+    if (schluessel == QLatin1String("FormationStdLat"))
+        return QStringLiteral("Formation");
+    return schluessel; // JMD: der Schlüssel der ESV, so kennt ihn auch die Ergebnisdatei (esv/zuordnung.h)
+}
+
+QString esvWettbewerbsartLang(const QString &schluessel)
+{
+    static const QList<std::pair<const char *, const char *>> tabelle{
+        {"FormationStdLat", "Formation"}, {"FormationJMD", "Formation JMD"}, {"SmallGroup", "Small Group"},
+        {"Solo", "Solo"},                 {"SoloMaennlich", "Solo männlich"}, {"SoloWeiblich", "Solo weiblich"},
+        {"Duo", "Duo"},                   {"Mannschaft", "Mannschaft"}};
+    for (const auto &[kurz, name] : tabelle)
+        if (schluessel == QLatin1String(kurz))
+            return QString::fromUtf8(name);
+    return schluessel == QLatin1String("Einzel") ? QString() : schluessel;
+}
+
+QString esvTurnierformIntern(const EsvTurnier &t)
+{
+    // Die ESV nennt das Einladungsturnier ET; im Regelwerk des Programms heißt es EL (ET ist dort der Einzeltanzwettbewerb).
+    if (t.turnierform == QLatin1String("ET"))
+        return QStringLiteral("EL");
+    // Ligaturnier der 1. Bundesliga: eigene Form mit acht Wertungsrichtern (TSO D 8.1.9).
+    if (t.wettbewerbsart == QLatin1String("FormationStdLat") && t.turnierform == QLatin1String("LT") && t.startklasseLiga == QLatin1String("1BL"))
+        return QStringLiteral("LT1");
+    return t.turnierform;
+}
+
 QString esvTurnierKurz(const EsvTurnier &t)
 {
-    return QStringList{esvStartgruppeLang(t.startgruppe), t.startklasseLiga, esvTurnierartLang(t.turnierart)}.join(QLatin1Char(' ')).simplified();
+    return QStringList{esvWettbewerbsartLang(t.wettbewerbsart), esvStartgruppeLang(t.startgruppe), esvLigaLang(t.startklasseLiga),
+                       esvTurnierartLang(t.turnierart)}
+        .join(QLatin1Char(' '))
+        .simplified();
 }
 
 bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund)
@@ -87,11 +148,18 @@ bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund)
             *grund = g;
         return false;
     };
-    if (!t.wettbewerbsart.isEmpty() && t.wettbewerbsart != QLatin1String("Einzel"))
+    const QString art = t.wettbewerbsart.isEmpty() ? QStringLiteral("Einzel") : t.wettbewerbsart;
+    QStringList arten;
+    if (art == QLatin1String("Einzel"))
+        arten = {QStringLiteral("Std"), QStringLiteral("Lat"), QStringLiteral("Kmb")};
+    else if (art == QLatin1String("FormationStdLat"))
+        arten = {QStringLiteral("Std"), QStringLiteral("Lat")};
+    else if (esvIstJmd(art))
+        arten = {QStringLiteral("JMD"), QStringLiteral("Jazz")};
+    else
         return nein(EsvVeranstaltungslader::tr("Wettbewerbsart „%1“ übernimmt das Programm aus der ESV noch nicht.").arg(t.wettbewerbsart));
-    static const QStringList arten{QStringLiteral("Std"), QStringLiteral("Lat"), QStringLiteral("Kmb")};
     if (!arten.contains(t.turnierart))
-        return nein(EsvVeranstaltungslader::tr("Turnierart „%1“ führt das Programm nicht.").arg(t.turnierart));
+        return nein(EsvVeranstaltungslader::tr("Turnierart „%1“ führt das Programm in dieser Wettbewerbsart nicht.").arg(t.turnierart));
     return true;
 }
 
@@ -174,6 +242,8 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         return x.von.date() != y.von.date() ? x.von.date() < y.von.date() : zx < zy;
     });
     QHash<int, int> turnierIndex; // ESV-Turnier-ID → Index in v.turniere
+    QSet<int> gruppenturniere; // Formation, Small Group: Starter sind Teams
+    QStringList ohneAblauf; // JMD-Turniere, für die das Regelwerk keinen Ablauf führt
     for (const EsvTurnier &et : sortiert) {
         if (!auswahl.isEmpty() && !auswahl.contains(et.id))
             continue;
@@ -186,10 +256,12 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         Turnier t;
         t.id = naechsteId(v.turniere);
         t.titel = ss(et.titel);
-        t.wettbewerbsart = "Einzel";
-        t.turnierform = ss(et.turnierform);
+        const QString art = et.wettbewerbsart.isEmpty() ? QStringLiteral("Einzel") : et.wettbewerbsart;
+        const bool einzel = art == QLatin1String("Einzel"), jmd = esvIstJmd(art);
+        t.wettbewerbsart = ss(esvWettbewerbsartIntern(art));
+        t.turnierform = ss(esvTurnierformIntern(et));
         t.startgruppe = ss(esvStartgruppeLang(et.startgruppe));
-        t.startklasse = ss(et.startklasseLiga);
+        t.startklasse = ss(esvLigaLang(et.startklasseLiga));
         t.turnierart = ss(esvTurnierartLang(et.turnierart));
         t.datum = ss((et.von.isValid() ? et.von.date() : e.von).toString(Qt::ISODate));
         t.uhrzeit = ss(uhrzeit(et.startzeitKorrigiert.isEmpty() ? et.startzeit : et.startzeitKorrigiert));
@@ -197,9 +269,20 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
         t.zulassung = ss(et.zulassung.join(QStringLiteral(", ")));
         t.flaecheId = flaechen.value(et.flaeche);
         t.ablauf.turnierrang = et.turnierrang == 1 ? "I" : et.turnierrang == 2 ? "II" : "";
-        if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart))
+        const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
+        if (w)
             t.taenze = w->taenzeFuer(t.turnierart, t.startklasse);
-        if (t.taenze.empty()) {
+        if (!einzel) {
+            // Formation und JMD zeigen eine Choreografie je Runde.
+            if (t.taenze.empty())
+                t.taenze = {"Vortrag"};
+            if (jmd && !w)
+                ohneAblauf << kurz;
+            // Die ESV kennt bei der 2. Bundesliga keine Staffel; das Regelwerk führt sie je Staffel.
+            if (w && std::find(w->startklassen.begin(), w->startklassen.end(), t.startklasse) == w->startklassen.end())
+                b.hinweise << L::tr("%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.")
+                                  .arg(kurz, QString::fromStdString(t.startklasse));
+        } else if (t.taenze.empty()) {
             // Ohne Regelwerk alle Tänze der Turnierart; D- und C-Klassen tanzen weniger.
             static const std::vector<std::string> standard{"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
             static const std::vector<std::string> latein{"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
@@ -225,9 +308,15 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
             t.rollen.beisitzerIds.push_back(id);
         t.rollen.chairmanId = funktionaerId(et.chairman, L::tr("Chairperson"));
         turnierIndex.insert(et.id, static_cast<int>(v.turniere.size()));
+        if (esvIstGruppe(art))
+            gruppenturniere.insert(et.id);
         v.turniere.push_back(std::move(t));
         ++b.turniere;
     }
+    if (!ohneAblauf.isEmpty())
+        b.hinweise << L::tr("JMD (%1): Turnier, Starter und Meldungen sind angelegt. Einen Ablauf für JMD hat das Regelwerk des Programms noch "
+                            "nicht; diese Turniere lassen sich vorbereiten, aber noch nicht nach Regelwerk durchführen.")
+                          .arg(ohneAblauf.join(QStringLiteral(", ")));
     // Wertungsrichter der Veranstaltung, die noch keinem Turnier zugeteilt sind, stehen trotzdem bereit.
     for (const auto &l : e.wertungsrichter)
         richterId(l.id);
@@ -237,6 +326,7 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
     else if (daten.startliste.status == 1)
         b.hinweise << L::tr("Der Meldestand der ESV ist noch nicht final. Den finalen Stand gibt es frühestens am Tag vor dem Turnier.");
 
+    int personenWeggelassen = 0;
     for (const EsvStarter &es : daten.startliste.starter) {
         QList<const EsvMeldung *> hier;
         for (const EsvMeldung &m : es.meldungen)
@@ -244,28 +334,42 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
                 hier << &m;
         if (hier.isEmpty())
             continue;
-        if (es.team || es.personen.isEmpty() || es.personen.size() > 2)
-            continue; // Teams gehören zu Turnieren, die nicht übernommen wurden
+        bool gruppe = es.team || es.personen.size() > 2;
+        for (const EsvMeldung *m : hier)
+            gruppe = gruppe || gruppenturniere.contains(m->turnierId);
+        if (!gruppe && es.personen.isEmpty()) {
+            b.hinweise << L::tr("Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.").arg(es.id);
+            continue;
+        }
         Starter s;
         s.id = naechsteId(v.starter);
-        s.art = es.personen.size() == 1 ? StarterArt::Einzel : StarterArt::Paar;
+        s.art = gruppe ? StarterArt::Team : es.personen.size() == 1 ? StarterArt::Einzel : StarterArt::Paar;
+        if (gruppe) {
+            // Mannschaft: Name, Verein, Trainer und Musiktitel. Die Aufstellung (Personen) führt das Datenmodell nicht.
+            s.teamname = ss(es.teamName.isEmpty() ? es.club.name : es.teamName);
+            s.trainer = ss(es.trainer);
+            s.musikthema = ss(es.musikTitel);
+            personenWeggelassen += static_cast<int>(es.personen.size());
+        }
         const auto person = [](const EsvPerson &p) {
             return Person{ss(QStringList{p.titel, p.vorname}.join(QLatin1Char(' ')).simplified()), ss(p.nachname), ss(p.id), ss(p.wdsfMin)};
         };
         // Reihenfolge der ESV; bei einem gemischten Paar der Herr zuerst.
-        EsvPerson erste = es.personen.first(), zweite = es.personen.value(1);
-        if (es.personen.size() == 2 && erste.geschlecht == QLatin1String("w") && zweite.geschlecht == QLatin1String("m"))
-            std::swap(erste, zweite);
-        s.partner = person(erste);
-        if (es.personen.size() == 2)
-            s.partnerin = person(zweite);
+        if (!gruppe) {
+            EsvPerson erste = es.personen.first(), zweite = es.personen.value(1);
+            if (es.personen.size() == 2 && erste.geschlecht == QLatin1String("w") && zweite.geschlecht == QLatin1String("m"))
+                std::swap(erste, zweite);
+            s.partner = person(erste);
+            if (es.personen.size() == 2)
+                s.partnerin = person(zweite);
+        }
         s.verein = vereinAus(es.club, es.staat.isEmpty() ? QStringLiteral("GER") : es.staat);
         s.paarId = std::to_string(es.id);
         for (const EsvStartbuch &sb : es.startbuch) {
             Startbuchstand st;
             st.turnierart = ss(esvTurnierartLang(sb.turnierart));
             st.startgruppe = ss(esvStartgruppeLang(sb.startgruppe));
-            st.startklasse = ss(sb.startklasse);
+            st.startklasse = ss(sb.startklasse.isEmpty() ? esvLigaLang(sb.startliga) : sb.startklasse); // Formation: die Liga
             st.punkte = sb.punkteIst;
             st.platzierungen = sb.platzierungenIst;
             st.zielPunkte = sb.punkteZiel;
@@ -295,6 +399,9 @@ Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QLi
                                        QString::fromStdString(t.turnierart));
         }
     }
+    if (personenWeggelassen > 0)
+        b.hinweise << L::tr("Formationen und Gruppen sind mit Name, Verein, Trainer und Musiktitel übernommen. Die Aufstellung "
+                            "(%1 Personen laut ESV) führt das Programm nicht.").arg(personenWeggelassen);
     b.wertungsrichter = static_cast<int>(v.wertungsrichter.size());
     normalisiere(v);
     if (bericht)

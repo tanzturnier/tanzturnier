@@ -142,6 +142,7 @@ private:
     QString eindeutigerName(const QString &basis) const;
 
     std::optional<Vorlagenelement> m_ablage;
+    std::optional<Vorlagenschrift> m_ablageSchrift; // ebenso seine eingebettete Schrift
     std::optional<Vorlagenbild> m_ablageBild; // Bild des kopierten Elements, falls die Zielvorlage es nicht hat
     Zustand m_z;
     Zustand m_anfang;
@@ -174,6 +175,7 @@ private:
     QWidget *m_elementseite, *m_elementkasten;
     QLineEdit *m_name, *m_text;
     QDoubleSpinBox *m_x, *m_y, *m_b, *m_h, *m_radius, *m_groesse, *m_kleinste;
+    QDoubleSpinBox *m_mindestbreite = nullptr;
     QSpinBox *m_deckkraft;
     Farbwahl *m_farbe, *m_farbeBis, *m_textfarbe;
     QCheckBox *m_mitVerlauf, *m_senkrecht, *m_fett, *m_kursiv, *m_versalien, *m_zweizeilig, *m_jeZeile, *m_nachZeilen;

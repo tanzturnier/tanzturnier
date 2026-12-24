@@ -8,6 +8,7 @@
 
 #include <QDir>
 #include <QPainter>
+#include <QMouseEvent>
 #include <QTabWidget>
 #include <QUndoStack>
 
@@ -212,7 +213,7 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
             QPainter p(&b);
             Videogestaltung h = basis;
             h.hintergrund = Videohintergrund::Durchsichtig;
-            zeichneVideouebergang(p, b.rect(), von, nach, ms, h, stand);
+            zeichneVideouebergang(p, b.rect(), von, nach, ms, h, Videostand{stand});
             return b;
         };
         auto v = std::make_shared<Videovorlage>(*leer);
@@ -350,6 +351,194 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
             ablauf.weiter(aufbau + 1);
             pruefe(ablauf.szene() == folge, QStringLiteral("ohne Vorlage: Nach dem Aufbau folgt die nächste Einblendung nicht"));
         }
+        // Tafel am Rand mit langem Auftritt: Auch sie wird an ihrem Stand abgelöst, beim Tanzwechsel wie mit dem Hauptbild.
+        {
+            auto traege = std::make_shared<Videovorlage>(*lang);
+            traege->kennung = QStringLiteral("traege");
+            Vorlagenelement tafel = neuesElement(Elementart::Flaeche);
+            tafel.feld = QRectF(96, 64, 520, 100);
+            tafel.bewegung = Bewegungsart::Wischen;
+            tafel.dauer = 3000;
+            Vorlagenlayout tl;
+            tl.elemente << tafel;
+            traege->layouts.insert(static_cast<int>(kRandTafel), tl);
+            const QRect ecke(48, 32, 260, 50);
+            const auto deckt = [&ecke](const QImage &bild) {
+                int n = 0;
+                for (int y = ecke.top(); y <= ecke.bottom(); ++y)
+                    for (int x = ecke.left(); x <= ecke.right(); ++x)
+                        n += qAlpha(bild.pixel(x, y)) > 0;
+                return n;
+            };
+            const int voll = ecke.width() * ecke.height();
+            // a) Hauptbild ohne eigenes Layout (steht nach gut einer halben Sekunde), dann Tanzwechsel.
+            Videoszene a = mitVorlage(videoBeispielszene(Videobild::Offizieller), traege);
+            a.ecke1 = QStringLiteral("Tango");
+            Videoszene a2 = a;
+            a2.ecke1 = QStringLiteral("Quickstep");
+            // b) Hauptbild mit langem eigenem Auftritt, dann eine andere Einblendung mit derselben Tafel.
+            Videoszene b1 = mitVorlage(videoBeispielszene(Videobild::Paar), traege);
+            b1.ecke1 = QStringLiteral("Tango");
+            Videoszene b2 = mitVorlage(videoBeispielszene(Videobild::Tanz), traege);
+            b2.ecke1 = QStringLiteral("Tango");
+            for (const auto &[erst, dann] : {std::pair(a, a2), std::pair(b1, b2)}) {
+                ablauf = Videoablauf();
+                ablauf.zeige(erst, true, 0);
+                ablauf.weiter(100);
+                ablauf.zeige(dann, true, 100);
+                ablauf.weiter(1099);
+                const QImage davor = bildBei(1100);
+                ablauf.weiter(1100);
+                pruefe(ablauf.szene() == dann, QStringLiteral("langer Auftritt der Tafel hält die Sendung länger als eine Sekunde auf"));
+                const int c0 = deckt(davor);
+                pruefe(c0 > 0 && c0 < voll && deckt(bildBei(1100)) == c0, QStringLiteral("Tafel springt beim Ablösen (%1 → %2 von %3)").arg(c0).arg(deckt(bildBei(1100))).arg(voll));
+                ablauf.weiter(1500);
+                const int c1 = deckt(bildBei(1500));
+                pruefe(c1 > c0 && c1 < voll, QStringLiteral("Tafel läuft nach dem Ablösen nicht stetig weiter (%1 → %2 von %3)").arg(c0).arg(c1).arg(voll));
+                ablauf.weiter(4000);
+                pruefe(!ablauf.laeuft() && deckt(bildBei(4000)) == voll, QStringLiteral("Tafel steht am Ende nicht ganz"));
+            }
+            // Ein Element mit Bedingung in der Tafel bekommt beim Textwechsel seinen ganzen Auftritt.
+            Vorlagenelement zusatz = neuesElement(Elementart::Flaeche);
+            zusatz.feld = QRectF(96, 170, 520, 20);
+            zusatz.bedingung = Zeigebedingung::WennGefuellt;
+            zusatz.bedingungFeld = QStringLiteral("untertitel");
+            zusatz.dauer = 700;
+            traege->layouts[static_cast<int>(kRandTafel)].elemente = {zusatz};
+            Videoszene ohneRunde = mitVorlage(Videoszene(), traege);
+            ohneRunde.ecke1 = QStringLiteral("Tango");
+            Videoszene mitRunde = ohneRunde;
+            mitRunde.ecke2 = QStringLiteral("Endrunde");
+            const double d = videouebergangDauer(ohneRunde, mitRunde);
+            pruefe(d >= 700 && uebergang(ohneRunde, mitRunde, d) == zeichne(mitRunde, basis) && uebergang(ohneRunde, mitRunde, 350) != zeichne(mitRunde, basis),
+                   QStringLiteral("Bedingungselement der Tafel bricht seinen Auftritt ab (%1 ms)").arg(d));
+        }
+        // Die Legende kommt nach der letzten Zeile, nicht davor.
+        {
+            Videoszene mitLegende = mitVorlage(videoBeispielszene(Videobild::Ergebnis, false, 6), v);
+            mitLegende.legende = QStringLiteral("Legende der Spalten");
+            const auto deckt = [](const QImage &bild, const QRect &r) {
+                int n = 0;
+                for (int y = r.top(); y <= r.bottom(); ++y)
+                    for (int x = r.left(); x <= r.right(); ++x)
+                        n += qAlpha(bild.pixel(x, y)) > 0;
+                return n;
+            };
+            const QRect legende(48, 366, 864, 24), letzte(48, 325, 864, 41);
+            pruefe(deckt(zeichne(mitLegende, basis), legende) == legende.width() * legende.height(), QStringLiteral("Legende steht nicht unter der letzten Zeile"));
+            bool zuFrueh = false;
+            for (double t = 0; t < videouebergangDauer(Videoszene(), mitLegende); t += 20) {
+                const QImage bild = uebergang(Videoszene(), mitLegende, t);
+                zuFrueh = zuFrueh || (deckt(bild, legende) > 0 && deckt(bild, letzte) == 0);
+            }
+            pruefe(!zuFrueh, QStringLiteral("Legende erscheint vor der letzten Zeile"));
+        }
+        // Die Tafel ist so breit wie ihr Text, der Name der Liste rückt an den Platz fehlender Flaggen,
+        // ein Vorlagenwechsel tauscht die Tafel mit Abgang und Auftritt, eine sichtbar beginnende freie Bewegung geht ganz.
+        {
+            auto rand = std::make_shared<Videovorlage>(*leer);
+            rand->kennung = QStringLiteral("rand");
+            rand->layouts.insert(static_cast<int>(kRandTafel), elementlayout(kRandTafel));
+            rand->layouts.insert(static_cast<int>(Videobild::Ergebnis), elementlayout(Videobild::Ergebnis));
+            const auto rechts = [](const QImage &bild, int y) {
+                int x = bild.width() - 1;
+                while (x > 0 && qAlpha(bild.pixel(x, y)) == 0)
+                    --x;
+                return x;
+            };
+            Videoszene kurz = mitVorlage(Videoszene(), rand);
+            kurz.ecke1 = QStringLiteral("Jive");
+            Videoszene weit = kurz;
+            weit.ecke1 = QStringLiteral("Langsamer Walzer");
+            Videoszene riesig = kurz;
+            riesig.ecke1 = QString(80, QLatin1Char('W'));
+            const int a = rechts(zeichne(kurz, basis), 60), b = rechts(zeichne(weit, basis), 60), c = rechts(zeichne(riesig, basis), 60);
+            pruefe(a == 48 + 130 - 1 && b > a + 20 && c == 48 + 350 - 1, QStringLiteral("Tafel folgt der Textbreite nicht (%1, %2, %3)").arg(a).arg(b).arg(c));
+            const int mitte = rechts(uebergang(kurz, weit, 140), 60);
+            pruefe(mitte > a && mitte < b, QStringLiteral("Tafel wächst beim Tanzwechsel nicht stetig (%1 zwischen %2 und %3)").arg(mitte).arg(a).arg(b));
+            // Vorlagenwechsel: Die mitgelieferte Tafel geht, die aus Elementen kommt; kein harter Schnitt.
+            Videoszene ohne = mitVorlage(Videoszene(), leer);
+            ohne.ecke1 = QStringLiteral("Langsamer Walzer");
+            const double d = videouebergangDauer(ohne, weit);
+            const QImage frueh = uebergang(ohne, weit, 120);
+            pruefe(d >= 500 && frueh != zeichne(ohne, basis) && frueh != zeichne(weit, basis) && rechts(frueh, 60) < rechts(zeichne(ohne, basis), 60)
+                       && uebergang(ohne, weit, d) == zeichne(weit, basis) && uebergang(weit, ohne, videouebergangDauer(weit, ohne)) == zeichne(ohne, basis),
+                   QStringLiteral("Vorlagenwechsel schneidet die Tafel hart (%1 ms)").arg(d));
+            // Flaggen: Hat keine Zeile eine, beginnt der Name an ihrem Platz; hat eine Zeile eine, bleiben alle Namen in einer Flucht.
+            const auto links = [](const QImage &bild, int y0) {
+                for (int x = 150; x < 420; ++x)
+                    for (int y = y0; y < y0 + 30; ++y)
+                        if (qGray(bild.pixel(x, y)) > 200)
+                            return x;
+                return 420;
+            };
+            Videoszene liste = mitVorlage(videoBeispielszene(Videobild::Ergebnis, false, 4), rand);
+            for (Videozeile &z : liste.zeilen)
+                z.flagge.clear();
+            const int ohneFlaggen = links(zeichne(liste, basis), 150);
+            liste.zeilen[0].flagge = QStringLiteral("GER");
+            const int mitFlaggen = links(zeichne(liste, basis), 150);
+            pruefe(ohneFlaggen >= 158 && ohneFlaggen < 175 && mitFlaggen >= 212, QStringLiteral("Name der Liste hält den Flaggenplatz falsch frei (%1, %2)").arg(ohneFlaggen).arg(mitFlaggen));
+            // Freie Bewegung, die sichtbar beginnt: Am Ende des Abgangs steht nichts mehr.
+            Vorlagenelement frei = neuesElement(Elementart::Flaeche);
+            frei.feld = QRectF(400, 400, 400, 200);
+            frei.bewegung = Bewegungsart::Frei;
+            Vorlagenkeyframe k0, k1;
+            k0.dx = -200;
+            k1.ms = 400;
+            frei.keyframes = {k0, k1};
+            Vorlagenlayout fl;
+            fl.elemente << frei;
+            rand->layouts.insert(static_cast<int>(Videobild::Tanz), fl);
+            const Videoszene sichtbar = mitVorlage(videoBeispielszene(Videobild::Tanz), rand);
+            const auto deckt = [](const QImage &bild) {
+                int n = 0;
+                for (int y = 0; y < bild.height(); ++y)
+                    for (int x = 0; x < bild.width(); ++x)
+                        n += qAlpha(bild.pixel(x, y)) > 0;
+                return n;
+            };
+            const int voll = deckt(zeichne(sichtbar, basis)), amEnde = deckt(uebergang(sichtbar, Videoszene(), 249));
+            pruefe(voll == 200 * 100 && amEnde < voll / 20 && deckt(uebergang(sichtbar, Videoszene(), 125)) < voll, QStringLiteral("frei bewegtes Element steht am Ende des Abgangs noch (%1 von %2)").arg(amEnde).arg(voll));
+        }
+        // Die Tafel am Rand zu schalten bewegt das Hauptbild nicht, auch nicht, wenn sie Felder ihres Turniers mitbringt.
+        {
+            const Videoszene podest = videoBeispielszene(Videobild::Siegerehrung);
+            Videoszene nurText = podest;
+            nurText.ecke1 = QStringLiteral("Tango");
+            Videoszene mitFeldern = nurText;
+            mitFeldern.randfelder.insert(QStringLiteral("tanz"), QStringLiteral("Tango"));
+            pruefe(videouebergangDauer(podest, mitFeldern) == videouebergangDauer(podest, nurText)
+                       && uebergang(podest, mitFeldern, 100) == uebergang(podest, nurText, 100),
+                   QStringLiteral("Tafel am Rand schalten lässt das Hauptbild neu auftreten"));
+        }
+        // Zahlen stehen in Spalten unter ihren Köpfen: Jede Zahl liegt waagerecht dort, wo ihr Kopf liegt.
+        {
+            auto tabellen = std::make_shared<Videovorlage>(*leer);
+            tabellen->kennung = QStringLiteral("tabellen");
+            tabellen->layouts.insert(static_cast<int>(Videobild::Wertung), elementlayout(Videobild::Wertung));
+            pruefe(!tabellen->layouts.value(static_cast<int>(Videobild::Wertung)).hatBaustein(), QStringLiteral("Wertung aus Elementen nutzt noch den Baustein"));
+            const Videoszene wertung = mitVorlage(videoBeispielszene(Videobild::Wertung), tabellen);
+            pruefe(wertung.spalten.size() >= 2 && !wertung.zeilen.isEmpty() && wertung.zeilen.first().werte.size() == wertung.spalten.size(),
+                   QStringLiteral("Beispiel der Wertung hat keine Zahlenspalten"));
+            // Spalten sind gleich breit über 1020…1800 (Raster): In jeder muss in Kopf und Zeile etwas anderes stehen als der Grund.
+            const QImage bild = zeichne(wertung, basis);
+            const double breite = 780.0 / static_cast<double>(wertung.spalten.size());
+            bool alle = true;
+            for (qsizetype i = 0; i < wertung.spalten.size(); ++i) {
+                const int x0 = static_cast<int>((1020 + i * breite) / 2) + 2, x1 = static_cast<int>((1020 + (i + 1) * breite) / 2) - 2;
+                const auto bunt = [&](int y0, int y1) {
+                    const QRgb grund = bild.pixel(x0, y0);
+                    for (int y = y0; y < y1; ++y)
+                        for (int x = x0; x < x1; ++x)
+                            if (bild.pixel(x, y) != grund && qAbs(qGray(bild.pixel(x, y)) - qGray(grund)) > 60)
+                                return true;
+                    return false;
+                };
+                alle = alle && bunt(37, 68) && bunt(102, 139);
+            }
+            pruefe(alle, QStringLiteral("Zahlen der Wertung stehen nicht in Spalten unter ihren Köpfen"));
+        }
         // Ein Element ohne Bewegung in der Tafel erscheint erst, wenn das alte Bild abgegangen ist.
         auto still = std::make_shared<Videovorlage>(*v);
         still->kennung = QStringLiteral("still");
@@ -482,6 +671,64 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
         const Vorlagenlayout tanz = *ed.layout();
         ed.zeigeEinblendung(Videobild::Offizieller);
         pruefe(ed.layout() && *ed.layout() == tanz, QStringLiteral("Layout übernehmen kopiert nicht"));
+        // Die Maus: Element in der Zeichenfläche greifen, ziehen, loslassen. Ein Schritt zum Rückgängigmachen.
+        {
+            ed.zeigeEinblendung(Videobild::Tanz);
+            ed.fuegeEin(Elementart::Flaeche);
+            ed.setzeFeld(ed.auswahl(), QRectF(400, 300, 200, 100));
+            const int index = ed.auswahl();
+            ed.waehle(-1);
+            auto *flaeche = ed.findChild<QWidget *>(QStringLiteral("zeichenflaeche"));
+            pruefe(flaeche != nullptr, QStringLiteral("Zeichenfläche nicht gefunden"));
+            if (flaeche) {
+                QCoreApplication::processEvents();
+                const double k = std::min(flaeche->width() / 1920.0, flaeche->height() / 1080.0);
+                const QPointF null((flaeche->width() - 1920 * k) / 2, (flaeche->height() - 1080 * k) / 2);
+                const auto maus = [&](QEvent::Type art, const QPointF &raster, Qt::MouseButton knopf, Qt::MouseButtons gedrueckt) {
+                    const QPointF ort = null + raster * k;
+                    QMouseEvent e(art, ort, flaeche->mapToGlobal(ort), knopf, gedrueckt, Qt::NoModifier);
+                    QCoreApplication::sendEvent(flaeche, &e);
+                };
+                const int schritte = ed.verlauf()->index();
+                maus(QEvent::MouseButtonPress, QPointF(500, 350), Qt::LeftButton, Qt::LeftButton);
+                pruefe(ed.auswahl() == index, QStringLiteral("Klick in die Zeichenfläche wählt das Element nicht"));
+                for (int dx = 20; dx <= 200; dx += 20)
+                    maus(QEvent::MouseMove, QPointF(500 + dx, 350 + dx / 2.0), Qt::NoButton, Qt::LeftButton);
+                maus(QEvent::MouseButtonRelease, QPointF(700, 450), Qt::LeftButton, Qt::NoButton);
+                const QRectF feld = ed.layout()->elemente.at(index).feld;
+                pruefe(feld == QRectF(600, 400, 200, 100), QStringLiteral("Ziehen mit der Maus: Feld liegt bei %1/%2 statt 600/400").arg(feld.x()).arg(feld.y()));
+                pruefe(ed.verlauf()->index() == schritte + 1, QStringLiteral("Ziehen mit der Maus ist nicht ein Schritt"));
+                // Am Griff unten rechts größer ziehen.
+                maus(QEvent::MouseButtonPress, QPointF(800, 500), Qt::LeftButton, Qt::LeftButton);
+                maus(QEvent::MouseMove, QPointF(860, 540), Qt::NoButton, Qt::LeftButton);
+                maus(QEvent::MouseButtonRelease, QPointF(860, 540), Qt::LeftButton, Qt::NoButton);
+                const QRectF gross = ed.layout()->elemente.at(index).feld;
+                pruefe(gross == QRectF(600, 400, 260, 140), QStringLiteral("Griff mit der Maus: Feld ist %1×%2 statt 260×140").arg(gross.width()).arg(gross.height()));
+                // Ein Klick ins Leere hebt die Auswahl auf.
+                maus(QEvent::MouseButtonPress, QPointF(1700, 1000), Qt::LeftButton, Qt::LeftButton);
+                maus(QEvent::MouseButtonRelease, QPointF(1700, 1000), Qt::LeftButton, Qt::NoButton);
+                pruefe(ed.auswahl() == -1 || ed.auswahl() != index, QStringLiteral("Klick neben das Element lässt es gewählt"));
+            }
+        }
+        // Eine eingebettete Schrift reist beim Einfügen in eine andere Vorlage mit.
+        {
+            QString fehler;
+            pruefe(ed.ladeSchrift(QStringLiteral(":/schrift/Inter-Bold.otf"), &fehler), QStringLiteral("Schriftdatei nicht geladen: %1").arg(fehler));
+            const QString quelle = ed.gewaehlt();
+            const QString familie = ed.aktuell()->stil.schrift;
+            ed.zeigeEinblendung(Videobild::Tanz);
+            ed.fuegeEin(Elementart::Text);
+            ed.aendereElement(QStringLiteral("Schrift"), [&familie](Vorlagenelement &e) { e.schrift = familie; });
+            ed.kopiere();
+            ed.neueVorlage();
+            pruefe(ed.gewaehlt() != quelle && ed.aktuell() && ed.aktuell()->schriften.isEmpty(), QStringLiteral("neue Vorlage ist nicht leer"));
+            ed.zeigeEinblendung(Videobild::Tanz);
+            ed.beginneLayout(false);
+            ed.fuegeKopieEin();
+            pruefe(ed.aktuell() && ed.aktuell()->schriften.size() == 1 && ed.layout() && ed.layout()->elemente.last().schrift == familie,
+                   QStringLiteral("eingebettete Schrift reist beim Einfügen nicht mit"));
+            ed.zeigeVorlage(quelle);
+        }
         // Ein Element „je Zeile“ wäre in einer Einblendung ohne Zeilen unsichtbar.
         ed.zeigeEinblendung(Videobild::Ergebnis);
         ed.beginneLayout(true);

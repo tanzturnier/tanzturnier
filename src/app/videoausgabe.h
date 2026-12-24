@@ -249,9 +249,14 @@ Videobinde videoBinde(const Videoszene &s, const Videogestaltung &g);
 double videouebergangDauer(const Videoszene &von, const Videoszene &nach);
 // Bis hierhin baut sich das Bild auf; danach kommt nur noch Zierde (Lichtstreif).
 double videoaufbauDauer(const Videoszene &von, const Videoszene &nach);
-// `vonStand` ≥ 0: Der Auftritt von `von` wurde nach so vielen ms unterbrochen; es geht von dort aus.
+// Stand abgelöster Auftritte in `von`, in ms seit ihrem Beginn; < 0 = das Stück stand fertig.
+struct Videostand {
+    double bild = -1, tafel = -1, uhr = -1; // Einblendung, Tafel am Rand, kleine Uhr
+    bool gesetzt() const { return bild >= 0 || tafel >= 0 || uhr >= 0; }
+};
+// `stand`: Auftritte in `von`, die unterbrochen wurden; sie gehen von dort aus ab oder laufen weiter.
 void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &von, const Videoszene &nach, double ms,
-                           const Videogestaltung &g, double vonStand = -1);
+                           const Videogestaltung &g, const Videostand &stand = {});
 
 // Bewegungsablauf: was steht, was sich gerade bewegt und was danach kommt. Die
 // Zeit (ms, beliebiger Anfang) kommt von außen: im Fenster die Uhr, im
@@ -268,14 +273,14 @@ public:
     void male(QPainter &p, const QRect &flaeche, const Videogestaltung &g, double jetzt) const;
 
 private:
-    void beginne(const Videoszene &s, double jetzt, double stand = -1);
-    double stand(const Videoszene &naechste, double jetzt) const;
+    void beginne(const Videoszene &s, double jetzt, const Videostand &stand = {});
+    Videostand staende(const Videoszene &naechste, double jetzt) const;
     double dauer(bool nurAufbau) const;
     Videoszene m_szene; // Ziel; steht, solange keine Bewegung läuft
     Videoszene m_von;
     std::optional<Videoszene> m_danach;
     double m_seit = 0;
-    double m_stand = -1;     // Auftritt von m_von in ms, als er unterbrochen wurde; < 0 = stand fertig
+    Videostand m_stand;      // Auftritte in m_von, die abgelöst wurden
     double m_wartetSeit = 0; // seit wann m_danach wartet
     bool m_laeuft = false;
 };
