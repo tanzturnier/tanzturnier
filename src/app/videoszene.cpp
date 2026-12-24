@@ -16,6 +16,7 @@
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 
 #include <QCoreApplication>
@@ -174,12 +175,12 @@ QString zahl(double x)
     return QString::number(x, 'f', x == std::floor(x) ? 0 : 1).replace(QLatin1Char('.'), QLatin1Char(','));
 }
 
-// Platzfeld einer Ergebniszeile: "1.", "8.–9.", "D" (disqualifiziert), "–".
+// Platzfeld einer Ergebniszeile: "1.", "8.–9.", "D" (disqualifiziert), "–"; ohne Platz neutral grau.
 void setzePlatz(Videozeile &zeile, const Ergebniszeile &z)
 {
     const bool dq = z.status == Ergebnisstatus::Disqualifiziert;
     zeile.links = dq ? QStringLiteral("D") : z.platz.ohnePlatz() ? QStringLiteral("–") : q(platzText(z.platz));
-    zeile.rang = dq ? 0 : z.platz.von;
+    zeile.rang = dq || z.platz.ohnePlatz() ? kOhnePlatz : z.platz.von;
 }
 
 // Zeilen seitenweise; false, wenn die Seite nicht existiert.
@@ -244,7 +245,21 @@ QString videoTurnierName(const Turnier &t)
 
 bool videoErgebnisSteht(const Turnier &t)
 {
-    return platzierungAusgewertet(t);
+    return platzierungAusgewertet(t) && !videoStichrundeOffen(t);
+}
+
+bool videoStichrundeOffen(const Turnier &t)
+{
+    // Leeres Regelwerk: geprüft werden nur die Eingaben, wie in wendeStichrundenAn.
+    const bool offen = std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [&t](const Stichrunde &s) {
+        return s.zweck == Stichrundenzweck::PlatzEins && !werteStichrundeImTurnier(t, s, Regelwerk()).auswertbar;
+    });
+    if (!offen || !platzierungAusgewertet(t))
+        return false;
+    // Hat eine Korrektur den Gleichstand aufgelöst, hält die alte Stichrunde nichts mehr auf.
+    const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+    return std::any_of(g.zeilen.begin(), g.zeilen.end(),
+                       [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });
 }
 
 Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
@@ -327,6 +342,8 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
     }
     case Videobild::Ergebnis:
     case Videobild::Siegerehrung: {
+        if (videoStichrundeOffen(t))
+            return leereSzene(tr("Die Stichrunde um Platz 1 ist noch nicht ausgewertet."));
         if (!videoErgebnisSteht(t))
             return leereSzene(tr("Das Ergebnis steht erst nach der vollständigen und fehlerfreien Auswertung "
                                  "der Endrunde."));
@@ -369,6 +386,8 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         return s;
     }
     case Videobild::Wertung: {
+        if (videoStichrundeOffen(t))
+            return leereSzene(tr("Die Stichrunde um Platz 1 ist noch nicht ausgewertet."));
         if (!videoErgebnisSteht(t))
             return leereSzene(tr("Die Wertung wird erst nach der vollständigen und fehlerfreien Auswertung "
                                  "der Endrunde gezeigt."));
@@ -405,6 +424,14 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             setzePlatz(zeile, z);
             if (zeile.mitte.isEmpty())
                 zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
+            // Ohne Platz auch keine Zahlen: Tanzsiege oder die niedrigste Summe
+            // widersprächen sonst dem Platz am Ende. Kein Grund, nur neutral.
+            if (zeile.rang == kOhnePlatz) {
+                zeile.rechts = tr("ohne Platz");
+                zeile.rechtsUnten.clear();
+                alle.append(zeile);
+                continue;
+            }
             for (const std::vector<double> &tanz : e.ergebnis.tanzplaetze)
                 zeile.werte << zahl(tanz[i]);
             if (s.summenspalte)
@@ -481,18 +508,27 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         if (istHoffnungsrunde(t, w.runde + 1))
             return leereSzene(tr("Nach dieser Runde folgt eine Hoffnungsrunde; Qualifizierte und Ausgeschiedene "
                                  "erst aus der Hoffnungsrunde zeigen."));
-        std::set<int> weiter;
+        if (folgerundeOhneBeste(t, w.runde))
+            return leereSzene(tr("In der nächsten Runde fehlen noch die Besten dieser Runde, vermutlich ist es eine "
+                                 "Hoffnungsrunde. Gezeigt wird erst, wenn auch die Runde danach angelegt ist."));
         const std::vector<int> spaeter = weitergekommene(t, w.runde);
-        for (int nr : r.startnummern)
-            if (std::binary_search(spaeter.begin(), spaeter.end(), nr))
-                weiter.insert(nr);
+        std::set<int> weiter(spaeter.begin(), spaeter.end());
+        std::size_t feld = r.startnummern.size();
+        // Nach der Hoffnungsrunde alle zeigen, auch die direkt aus der Runde davor Qualifizierten.
+        if (istHoffnungsrunde(t, w.runde)) {
+            const std::vector<int> &davor = t.runden[static_cast<std::size_t>(w.runde) - 1].startnummern;
+            feld = davor.size();
+            for (int nr : weitergekommene(t, w.runde - 1))
+                if (std::find(r.startnummern.begin(), r.startnummern.end(), nr) == r.startnummern.end())
+                    weiter.insert(nr);
+        }
         if (w.bild == Videobild::Qualifizierte) {
             if (weiter.empty())
                 return leereSzene(starterText(v, t, tr("Keine qualifizierten Paare.")));
             setzeFeld(s, v, t, weiter); // std::set: aufsteigend
             s.titel = tr("Qualifiziert für die %1").arg(q(rundenName(t, w.runde + 1)));
             s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), tr("%1 von %2 weiter")
-                                        .arg(static_cast<int>(weiter.size())).arg(static_cast<int>(r.startnummern.size())));
+                                        .arg(static_cast<int>(weiter.size())).arg(static_cast<int>(feld)));
             return s;
         }
         std::vector<int> raus;

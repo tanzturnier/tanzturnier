@@ -814,6 +814,17 @@ private slots:
                 for (size_t s = 0; s < tanz.size(); ++s)
                     for (size_t w = 0; w < tanz[s].size(); ++w)
                         tanz[s][w] = w < tanz.size() - s ? 1 : 0;
+        {
+            // Nur die Hoffnungsrunde angelegt: die Besten fehlen noch.
+            Turnier halb = t;
+            halb.runden.resize(2);
+            QVERIFY(folgerundeOhneBeste(halb, 0));
+            QVERIFY(!folgerundeOhneBeste(t, 0));
+            QVERIFY(!folgerundeOhneBeste(t, 2));
+            // Gewöhnliche Folgerunde, auch wenn das beste Paar verzichtet.
+            halb.runden[1].startnummern = {101, 102, 103, 104, 105, 106};
+            QVERIFY(!folgerundeOhneBeste(halb, 0));
+        }
         QVERIFY(!istHoffnungsrunde(t, 0));
         QVERIFY(istHoffnungsrunde(t, 1));
         QCOMPARE(rundenName(t, 1), std::string("Hoffnungsrunde"));

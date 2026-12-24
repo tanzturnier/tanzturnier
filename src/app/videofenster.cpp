@@ -7,11 +7,14 @@
 
 #include "kern/auswertung.h"
 #include "kern/gesamtergebnis.h"
+#include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 
 #include <QAbstractButton>
+#include <QAbstractSpinBox>
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QClipboard>
@@ -36,6 +39,7 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QList>
+#include <QMessageBox>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPixmap>
@@ -68,6 +72,39 @@ namespace {
 QString q(const std::string &s)
 {
     return QString::fromStdString(s);
+}
+
+// Rahmen um Vorschau und Sendebild; Rot heißt: Zuschauer sehen es.
+QString monitorrahmen(bool rot)
+{
+    return QStringLiteral("#videomonitor { border: 4px solid %1; }").arg(rot ? QStringLiteral("#d01818") : QStringLiteral("#8a8a8a"));
+}
+
+// Alles, was Ergebnis, Wertung und Siegerehrung an Entscheidungen zeigen, als
+// Text zum Vergleichen; leer, solange das Ergebnis nicht steht. Namen gehören
+// nicht dazu: Eine Schreibkorrektur braucht keine neue Freigabe.
+QString ergebnisstand(const Turnier &t)
+{
+    if (!videoErgebnisSteht(t))
+        return QString();
+    QStringList aus;
+    for (const Ergebniszeile &z : gesamtergebnisImTurnier(t).zeilen) {
+        int starter = 0;
+        for (const Meldung &m : t.meldungen)
+            if (m.startnummer == z.startnummer)
+                starter = m.starterId;
+        aus << QStringLiteral("%1/%2:%3-%4,%5,%6").arg(z.startnummer).arg(starter).arg(z.platz.von).arg(z.platz.bis)
+                   .arg(static_cast<int>(z.status)).arg(z.letzteRunde);
+    }
+    for (const Runde &r : t.runden) {
+        if (erfassungsart(r) != Erfassungsart::Plaetze)
+            continue;
+        const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
+        for (const std::vector<double> &tanz : e.ergebnis.tanzplaetze)
+            for (double platz : tanz)
+                aus << QString::number(platz);
+    }
+    return aus.join(QLatin1Char(' '));
 }
 
 // Eintrag mit den Daten `daten` wählen; sonst `vorgabe` (Index, -1 = keiner).
@@ -266,16 +303,34 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         else
             form->addRow(l, feld);
     };
-    form->addRow(tr("&Turnier:"), m_turnier);
-    form->addRow(tr("&Runde:"), m_runde);
+    // Neben der Auswahl, sichtbar nur, wenn im Turnier schon etwas anderes läuft.
+    auto mitSprung = [](QComboBox *box, QPushButton *knopf) {
+        auto *zeile = new QHBoxLayout;
+        zeile->setContentsMargins(0, 0, 0, 0);
+        box->setMinimumContentsLength(10);
+        knopf->hide();
+        zeile->addWidget(box, 1);
+        zeile->addWidget(knopf);
+        return zeile;
+    };
+    m_zumTurnier = new QPushButton(tr("Zum laufenden"));
+    m_zurRunde = new QPushButton;
+    connect(m_zumTurnier, &QPushButton::clicked, this, [this] { setzeTurnier(anderesLaufendesTurnier()); });
+    connect(m_zurRunde, &QPushButton::clicked, this, [this] {
+        if (const int i = m_runde->findData(andereLaufendeRunde()); i >= 0)
+            m_runde->setCurrentIndex(i);
+    });
+    reihe(tr("&Turnier:"), m_turnier, mitSprung(m_turnier, m_zumTurnier));
+    reihe(tr("&Runde:"), m_runde, mitSprung(m_runde, m_zurRunde));
     reihe(tr("T&anz:"), m_tanz, mitSchritten(m_tanz));
     form->addRow(tr("&Gruppe:"), m_gruppe);
     reihe(tr("&Paar:"), m_paar, mitSchritten(m_paar));
     reihe(tr("&Offizieller:"), m_offizieller, mitSchritten(m_offizieller));
     reihe(tr("P&latz:"), m_platz, mitSchritten(m_platz));
-    m_freigabe = new QCheckBox(tr("Stream Deck darf Ergebnis senden"));
-    m_freigabe->setToolTip(tr("Erst zur Siegerehrung ankreuzen. Vorher legt die Fernsteuerung Ergebnis, Wertung und Siegerehrung "
-                              "dieses Turniers nur in die Vorschau. Nach einer Korrektur erlischt der Haken."));
+    m_freigabe = new QCheckBox(tr("Ergebnis freigegeben"));
+    m_freigabe->setToolTip(tr("Erst zur Siegerehrung ankreuzen. Vorher fragt „Auf Sendung“ bei Ergebnis, Wertung und Siegerehrung "
+                              "dieses Turniers nach, und das Stream Deck sendet sie nicht. Nach einer Korrektur erlischt "
+                              "der Haken."));
     form->addRow(QString(), m_freigabe);
     form->addRow(tr("Se&ite:"), m_seite);
     // Pause: Uhrzeit und was danach kommt.
@@ -330,7 +385,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     // --- rechts: Vorschau und Sendung, Hinweis, Hintergrund, Ausgabe ---
     auto *rechts = new QVBoxLayout;
     auto *monitore = new QGridLayout;
-    auto monitor = [monitore](int spalte, QLabel *titel, VideoAusgabe *bild, QPushButton *k, const QString &rahmen) {
+    auto monitor = [monitore](int spalte, QLabel *titel, VideoAusgabe *bild, QPushButton *k) {
         QFont f = titel->font();
         f.setBold(true);
         titel->setFont(f);
@@ -338,7 +393,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         bild->setFocusPolicy(Qt::NoFocus);
         auto *kasten = new QFrame;
         kasten->setObjectName(QStringLiteral("videomonitor"));
-        kasten->setStyleSheet(QStringLiteral("#videomonitor { border: 4px solid %1; }").arg(rahmen));
+        kasten->setStyleSheet(monitorrahmen(false));
         auto *innen = new QVBoxLayout(kasten);
         innen->setContentsMargins(4, 4, 4, 4);
         innen->addWidget(bild);
@@ -349,6 +404,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         monitore->addWidget(kasten, 1, spalte);
         monitore->addWidget(k, 2, spalte);
         monitore->setColumnStretch(spalte, 1);
+        return kasten;
     };
     m_vorschau = new VideoAusgabe;
     m_sendung = new VideoAusgabe;
@@ -362,8 +418,8 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_weg->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Return));
     m_weg->setToolTip(tr("Einblendung aus der Ausgabe nehmen, nur der Hintergrund bleibt (%1)")
                           .arg(m_weg->shortcut().toString(QKeySequence::NativeText)));
-    monitor(0, new QLabel(tr("Vorschau")), m_vorschau, m_senden, QStringLiteral("#8a8a8a"));
-    monitor(1, m_sendetitel, m_sendung, m_weg, QStringLiteral("#d01818"));
+    monitor(0, new QLabel(tr("Vorschau")), m_vorschau, m_senden);
+    m_sendekasten = monitor(1, m_sendetitel, m_sendung, m_weg);
     monitore->setRowStretch(1, 1);
     rechts->addLayout(monitore, 1);
     m_hinweis = new QLabel;
@@ -499,7 +555,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     connect(m_autoAn, &QCheckBox::toggled, this, autoGeaendert);
     connect(m_autoSek, &QSpinBox::valueChanged, this, autoGeaendert);
     connect(m_bilder, &QButtonGroup::idClicked, this, [this](int id) { schalte(static_cast<Videobild>(id)); });
-    connect(m_senden, &QPushButton::clicked, this, [this] { sende(); });
+    connect(m_senden, &QPushButton::clicked, this, [this] { sendeMitRueckfrage(); });
     connect(m_weg, &QPushButton::clicked, this, [this] { nimmWeg(); });
     connect(m_hintergrund, &QComboBox::activated, this, [this] {
         m_gestaltung.hintergrund = static_cast<Videohintergrund>(datenInt(m_hintergrund, 0));
@@ -560,6 +616,10 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         k->setAutoDefault(false);
         k->setDefault(false);
     }
+    for (QComboBox *box : findChildren<QComboBox *>())
+        box->installEventFilter(this);
+    for (QAbstractSpinBox *box : findChildren<QAbstractSpinBox *>())
+        box->installEventFilter(this);
 
     aktualisiere();
     {
@@ -596,6 +656,15 @@ void VideoSteuerung::keyPressEvent(QKeyEvent *e)
     QDialog::keyPressEvent(e);
 }
 
+bool VideoSteuerung::eventFilter(QObject *o, QEvent *e)
+{
+    if (e->type() == QEvent::Wheel) {
+        e->ignore(); // geht an den Elternteil weiter, also an den Rollbereich
+        return true;
+    }
+    return QDialog::eventFilter(o, e);
+}
+
 const Turnier *VideoSteuerung::turnier() const
 {
     const int t = m_wahl.turnier;
@@ -628,6 +697,7 @@ void VideoSteuerung::aktualisiere()
 {
     fuelleTurniere();
     fuelleRunden();
+    pruefeFreigaben();
     pruefeSendung();
     uebernehmeAuswahl();
 }
@@ -844,13 +914,21 @@ void VideoSteuerung::zeichneNeu()
     {
         const Turnier *t = turnier();
         const bool steht = t && videoErgebnisSteht(*t);
-        if (!steht)
-            m_freigegeben.remove(freigabeSchluessel());
         const QSignalBlocker sperre(m_freigabe);
         m_freigabe->setEnabled(steht);
         m_freigabe->setChecked(steht && ergebnisFreigegeben());
     }
     zeigeSendung();
+    m_zumTurnier->setVisible(anderesLaufendesTurnier() >= 0);
+    if (const int i = anderesLaufendesTurnier(); i >= 0)
+        m_zumTurnier->setToolTip(tr("Es läuft: %1").arg(videoTurnierName(m_v.turniere[static_cast<std::size_t>(i)])));
+    const int laufend = andereLaufendeRunde();
+    m_zurRunde->setVisible(laufend >= 0);
+    if (laufend >= 0) {
+        const QString name = q(rundenName(*turnier(), laufend));
+        m_zurRunde->setText(tr("Zur %1").arg(name));
+        m_zurRunde->setToolTip(tr("Im Turnier läuft jetzt: %1").arg(name));
+    }
     for (QAbstractButton *k : m_bilder->buttons()) {
         const QSignalBlocker sperre(k);
         k->setChecked(m_bilder->id(k) == static_cast<int>(m_wahl.bild));
@@ -873,7 +951,22 @@ void VideoSteuerung::zeigeHinweise()
     QStringList hinweise;
     if (!m_sendehinweis.isEmpty())
         hinweise << tr("Von der Sendung genommen: %1").arg(m_sendehinweis);
-    if (m_szene.form == Videoform::Leer && !m_szene.hinweis.isEmpty())
+    if (!m_freigabehinweis.isEmpty())
+        hinweise << m_freigabehinweis;
+    // Nur bei Einblendungen, die zum laufenden Tanzen gehören; Qualifizierte und
+    // Ausgeschiedene zeigt man gewollt aus der Runde davor.
+    if (m_wahl.bild == Videobild::Tanz || m_wahl.bild == Videobild::Paar || m_wahl.bild == Videobild::Einteilung) {
+        if (const int i = anderesLaufendesTurnier(); i >= 0)
+            hinweise << tr("Dieses Turnier läuft nicht. Es läuft: %1.")
+                            .arg(videoTurnierName(m_v.turniere[static_cast<std::size_t>(i)]));
+        else if (const int r = andereLaufendeRunde(); r >= 0)
+            hinweise << tr("Gewählt ist: %1. Im Turnier läuft jetzt: %2.")
+                            .arg(m_runde->currentText(), q(rundenName(*turnier(), r)));
+    }
+    if (verraetErgebnis(m_wahl.bild) && m_szene.form != Videoform::Leer)
+        if (const Turnier *t = turnier(); t && stichrundeUmPlatzEins(*t, regelnDesTurniers(m_v, *t)).moeglich)
+            hinweise << tr("Platz 1 ist geteilt. Eine Stichrunde ist möglich und noch nicht angesetzt.");
+    if (m_szene.form == Videoform::Leer && !m_szene.hinweis.isEmpty() && m_szene.hinweis != m_sendehinweis)
         hinweise << tr("Lässt sich nicht senden: %1").arg(m_szene.hinweis);
     if (!m_szene.herkunftHinweis.isEmpty())
         hinweise << tr("„%1“ ist als Nation oder LTV nicht bekannt, deshalb fehlt eine Flagge.").arg(m_szene.herkunftHinweis);
@@ -912,24 +1005,67 @@ void VideoSteuerung::seiteZurueck()
     m_wahl.seite = 0;
 }
 
-int VideoSteuerung::freigabeSchluessel() const
+int VideoSteuerung::freigabeSchluessel(int i) const
 {
-    const Turnier *t = turnier();
-    return t && t->id != 0 ? t->id : -1 - m_wahl.turnier; // ohne Kennung der Index
+    const bool gibt = i >= 0 && static_cast<std::size_t>(i) < m_v.turniere.size();
+    const int id = gibt ? m_v.turniere[static_cast<std::size_t>(i)].id : 0;
+    return id != 0 ? id : -1 - i; // ohne Kennung der Index
 }
 
 bool VideoSteuerung::ergebnisFreigegeben() const
 {
-    return m_freigegeben.contains(freigabeSchluessel());
+    const Turnier *t = turnier();
+    const auto it = m_freigegeben.constFind(freigabeSchluessel(m_wahl.turnier));
+    return t && it != m_freigegeben.constEnd() && it.value() == ergebnisstand(*t);
+}
+
+// Freigaben aller Turniere, nicht nur des gewählten: Eine Korrektur hebt sie auf.
+void VideoSteuerung::pruefeFreigaben()
+{
+    QHash<int, QString> gueltig;
+    for (std::size_t i = 0; i < m_v.turniere.size(); ++i) {
+        const Turnier &t = m_v.turniere[i];
+        const int k = freigabeSchluessel(static_cast<int>(i));
+        const auto it = m_freigegeben.constFind(k);
+        if (it == m_freigegeben.constEnd())
+            continue;
+        if (it.value() == ergebnisstand(t))
+            gueltig.insert(k, it.value());
+        else
+            m_freigabehinweis = tr("Freigabe erloschen, das Ergebnis hat sich geändert: %1. Bitte prüfen und neu freigeben.")
+                                    .arg(videoTurnierName(t));
+    }
+    m_freigegeben = gueltig;
+}
+
+int VideoSteuerung::andereLaufendeRunde() const
+{
+    const Turnier *t = turnier();
+    if (!t || turnierstand(*t).zustand != Turnierzustand::Laeuft)
+        return -1;
+    const int r = t->ablauf.runde;
+    return r >= 0 && r < static_cast<int>(t->runden.size()) && r != m_wahl.runde ? r : -1;
+}
+
+int VideoSteuerung::anderesLaufendesTurnier() const
+{
+    const Turnier *t = turnier();
+    if (!t || turnierstand(*t).zustand == Turnierzustand::Laeuft)
+        return -1;
+    for (std::size_t i = 0; i < m_v.turniere.size(); ++i)
+        if (turnierstand(m_v.turniere[i]).zustand == Turnierzustand::Laeuft)
+            return static_cast<int>(i);
+    return -1;
 }
 
 void VideoSteuerung::setzeErgebnisFreigabe(bool an)
 {
     const Turnier *t = turnier();
+    m_freigabehinweis.clear();
     if (an && t && videoErgebnisSteht(*t))
-        m_freigegeben.insert(freigabeSchluessel());
+        m_freigegeben.insert(freigabeSchluessel(m_wahl.turnier), ergebnisstand(*t));
     else
-        m_freigegeben.remove(freigabeSchluessel());
+        m_freigegeben.remove(freigabeSchluessel(m_wahl.turnier));
     zeichneNeu();
 }
 
@@ -1086,10 +1222,43 @@ bool VideoSteuerung::sende()
     const Starter *st = t && m_wahl.bild == Videobild::Paar ? starterMitNummer(m_v, *t, m_wahl.startnummer) : nullptr;
     m_sendestarterId = st ? st->id : 0;
     m_sendehinweis.clear();
+    m_freigabehinweis.clear();
     m_letzteSendung = m_wahl;
     starteAutoAus();
     zeichneNeu();
     return true;
+}
+
+bool VideoSteuerung::sendeMitRueckfrage()
+{
+    zeichneNeu();
+    // Ohne laufende Ausgabe sieht es niemand: proben ohne Rückfrage und ohne Freigabe.
+    if (!m_ausgabe || !verraetErgebnis(m_wahl.bild) || m_szene.form == Videoform::Leer || ergebnisFreigegeben())
+        return sende();
+    const Turnier *t = turnier();
+    const QString stand = ergebnisstand(*t);
+    const Videoszene gefragt = m_szene;
+    QMessageBox frage(QMessageBox::Question, tr("Ergebnis zeigen"),
+                      tr("Ergebnis jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t)), QMessageBox::NoButton, this);
+    frage.setInformativeText(tr("Aus der Videoausgabe wurde dieses Ergebnis noch nicht freigegeben. Danach senden auch die "
+                                "Stream-Deck-Tasten Ergebnis, Wertung und Siegerehrung dieses Turniers."));
+    QPushButton *ja = frage.addButton(tr("&Jetzt zeigen"), QMessageBox::AcceptRole);
+    QPushButton *nein = frage.addButton(tr("&Abbrechen"), QMessageBox::RejectRole);
+    frage.setDefaultButton(nein);
+    frage.setEscapeButton(nein);
+    frage.exec();
+    if (frage.clickedButton() != ja)
+        return false;
+    // Netz und Stream Deck laufen während der Frage weiter: nur senden, wonach gefragt wurde.
+    zeichneNeu();
+    t = turnier();
+    if (!t || !(m_szene == gefragt) || ergebnisstand(*t) != stand) {
+        m_freigabehinweis = tr("Nicht gesendet: Während der Rückfrage hat sich die Vorschau geändert. Bitte prüfen.");
+        zeigeHinweise();
+        return false;
+    }
+    setzeErgebnisFreigabe(true);
+    return sende();
 }
 
 void VideoSteuerung::nimmWeg(const QString &grund)
@@ -1109,12 +1278,15 @@ void VideoSteuerung::zeigeSendung()
         m_ausgabe->zeige(m_sendeszene, m_gestaltung);
     const bool belegt = m_sendewahl.bild != Videobild::Nichts;
     m_weg->setEnabled(belegt);
-    QString titel = belegt ? tr("Auf Sendung: %1").arg(videobildName(m_sendewahl.bild)) : tr("Auf Sendung: nichts");
+    const QString name = belegt ? videobildName(m_sendewahl.bild) : tr("nichts");
+    // Rot nur, wenn wirklich jemand zusieht.
+    const QString rahmen = monitorrahmen(m_ausgabe != nullptr);
+    if (m_sendekasten->styleSheet() != rahmen)
+        m_sendekasten->setStyleSheet(rahmen);
+    QString titel = m_ausgabe ? tr("Auf Sendung: %1").arg(name) : tr("Ausgabe aus, Probe: %1").arg(name);
     if (m_autoAus->isActive())
         titel += tr(", noch %1 s").arg((m_autoAus->remainingTime() + 999) / 1000);
-    if (!m_ausgabe)
-        titel += tr(" (Ausgabe nicht gestartet)");
-    else
+    if (m_ausgabe)
         titel += QStringLiteral(" (%1×%2)")
                      .arg(std::lround(m_ausgabe->width() * m_ausgabe->devicePixelRatio()))
                      .arg(std::lround(m_ausgabe->height() * m_ausgabe->devicePixelRatio()));
@@ -1161,8 +1333,6 @@ void VideoSteuerung::pruefeSendung()
         || m_sendewahl.bild == Videobild::Qualifizierte || m_sendewahl.bild == Videobild::Ausgeschiedene
         || m_sendewahl.bild == Videobild::Einteilung;
     if (entscheidung && !(neu == m_sendeszene)) {
-        if (verraetErgebnis(m_sendewahl.bild))
-            m_freigegeben.remove(m_sendeturnierId != 0 ? m_sendeturnierId : -1 - m_sendewahl.turnier);
         nimmWeg(tr("Die Daten dazu haben sich geändert. Bitte prüfen und neu senden."));
         return;
     }
@@ -1191,6 +1361,8 @@ void VideoSteuerung::schritt(QComboBox *box, int d)
 void VideoSteuerung::setzeAusgabeAktiv(bool an)
 {
     if (an && !m_ausgabe) {
+        nimmWeg(); // eine Probe geht nicht von selbst hinaus
+        m_letzteSendung = Videowahl(); // „nächstes Paar“ überspringt das geprobte nicht
         m_ausgabe = new VideoAusgabe; // eigenes Fenster ohne Eltern
         m_ausgabe->setzeBewegt(true);
         m_ausgabe->setAttribute(Qt::WA_DeleteOnClose);

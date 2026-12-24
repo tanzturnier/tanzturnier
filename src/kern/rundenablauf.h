@@ -198,6 +198,13 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int runde
 // Erkannt aus den Starterfeldern, kein eigener Rundenart-Wert.
 bool istHoffnungsrunde(const Turnier &t, int rundenIndex);
 
+// Fehlen in den Folgerunden der Kreuzrunde bisher die Besten? Dann ist erst
+// die Hoffnungsrunde (oder das Kleine Finale) angelegt, und „qualifiziert“ und
+// „ausgeschieden“ wären vertauscht: istHoffnungsrunde erkennt sie erst mit der
+// Runde danach. Maßstab: Mindestens zwei Startnummern ohne Ausfall haben mehr
+// Kreuze als jede, die weitertanzt (eine allein kann verzichtet haben).
+bool folgerundeOhneBeste(const Turnier &t, int rundenIndex);
+
 // Startnummern aller Runden NACH `rundenIndex` (aufsteigend, ohne Doppel).
 // Wer aus Runde i hier steht, endet nicht in Runde i: er ist weitergekommen
 // oder bekommt seinen Platz in einer späteren (auch parallelen) Platzierungs-
