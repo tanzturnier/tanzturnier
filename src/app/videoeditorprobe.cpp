@@ -351,6 +351,72 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
             ablauf.weiter(aufbau + 1);
             pruefe(ablauf.szene() == folge, QStringLiteral("ohne Vorlage: Nach dem Aufbau folgt die nächste Einblendung nicht"));
         }
+        // Eine kürzere Seite im laufenden Auftritt lässt sich nicht noch einmal ablösen: Die nächste wartet bis zum Ende,
+        // auch kurz davor. Sonst sprängen die späten Zeilen ins fertige Bild.
+        {
+            auto seiten = std::make_shared<Videovorlage>(*leer);
+            seiten->kennung = QStringLiteral("seiten");
+            Vorlagenelement z = neuesElement(Elementart::Flaeche);
+            z.feld = QRectF(96, 200, 1728, 80);
+            z.jeZeile = true;
+            z.bewegung = Bewegungsart::Wischen;
+            z.dauer = 1500;
+            Vorlagenlayout sl;
+            sl.zeileDy = 90;
+            sl.zeilentakt = 500;
+            sl.elemente << z;
+            seiten->layouts.insert(static_cast<int>(Videobild::Ergebnis), sl);
+            const Videoszene sechsZeilen = mitVorlage(videoBeispielszene(Videobild::Ergebnis, false, 6), seiten); // 4000 ms
+            const Videoszene fuenfZeilen = mitVorlage(videoBeispielszene(Videobild::Ergebnis, false, 5), seiten); // 3500 ms
+            const Videoszene vierZeilen = mitVorlage(videoBeispielszene(Videobild::Ergebnis, false, 4), seiten);
+            ablauf = Videoablauf();
+            ablauf.zeige(sechsZeilen, true, 0);
+            ablauf.weiter(100);
+            ablauf.zeige(fuenfZeilen, true, 100);
+            ablauf.weiter(1100);
+            pruefe(ablauf.szene() == fuenfZeilen, QStringLiteral("kürzere Seite löst den langen Auftritt nicht ab"));
+            // Der Rest dauert 2400 ms; 3100 liegt hinter vier Fünfteln davon, die letzte Zeile läuft noch.
+            ablauf.weiter(3100);
+            const QImage laeuft = bildBei(3100);
+            ablauf.zeige(vierZeilen, true, 3100);
+            pruefe(gedeckt(laeuft) < gedeckt(zeichne(fuenfZeilen, basis)) && ablauf.szene() == fuenfZeilen && bildBei(3100) == laeuft,
+                   QStringLiteral("späte Zeilen springen, wenn kurz vor dem Ende weitergeblättert wird"));
+            ablauf.weiter(3499);
+            pruefe(ablauf.szene() == fuenfZeilen, QStringLiteral("abgelöster Auftritt läuft vor der nächsten Seite nicht zu Ende"));
+            ablauf.weiter(3501);
+            pruefe(ablauf.szene() == vierZeilen, QStringLiteral("nächste Seite folgt nicht, wenn der Auftritt fertig ist"));
+        }
+        // Der Lichtstreif des Bausteins hält nichts auf, eigene Elemente daneben laufen aber zu Ende.
+        {
+            auto streif = std::make_shared<Videovorlage>(*baustein);
+            streif->kennung = QStringLiteral("streif");
+            Vorlagenelement zusatz = neuesElement(Elementart::Flaeche);
+            zusatz.feld = QRectF(96, 300, 1728, 60);
+            zusatz.bewegung = Bewegungsart::Wischen;
+            zusatz.dauer = 3000;
+            for (const Videobild b : {Videobild::Siegerehrung, Videobild::Podest})
+                streif->layouts[static_cast<int>(b)].elemente << zusatz;
+            Videoszene ehrung = videoBeispielszene(Videobild::Siegerehrung);
+            ehrung.sieger = true;
+            for (const Videoszene &s : {ehrung, videoBeispielszene(Videobild::Podest)}) {
+                const double nurBaustein = videoaufbauDauer(Videoszene(), s), eigen = videoaufbauDauer(Videoszene(), mitVorlage(s, streif));
+                pruefe(nurBaustein < videouebergangDauer(Videoszene(), s) && videoaufbauDauer(Videoszene(), mitVorlage(s, baustein)) == nurBaustein && eigen == 3000,
+                       QStringLiteral("Aufbau mit Lichtstreif falsch gerechnet (%1 ms, mit eigenem Element %2 ms)").arg(nurBaustein).arg(eigen));
+            }
+            const Videoszene erst = mitVorlage(ehrung, streif), dann = mitVorlage(videoBeispielszene(Videobild::Paar), streif);
+            Videoszene mitTafel = erst;
+            mitTafel.ecke1 = QStringLiteral("Tango");
+            ablauf = Videoablauf();
+            ablauf.zeige(erst, true, 0);
+            ablauf.weiter(100);
+            ablauf.zeige(mitTafel, true, 100);
+            ablauf.weiter(1100);
+            ablauf.zeige(dann, true, 2100);
+            ablauf.weiter(2600);
+            pruefe(ablauf.szene() == mitTafel && ablauf.laeuft(), QStringLiteral("eigenes Element neben dem Lichtstreif springt ins fertige Bild"));
+            ablauf.weiter(3001);
+            pruefe(ablauf.szene() == dann, QStringLiteral("nach dem eigenen Element neben dem Lichtstreif folgt die nächste Einblendung nicht"));
+        }
         // Tafel am Rand mit langem Auftritt: Auch sie wird an ihrem Stand abgelöst, beim Tanzwechsel wie mit dem Hauptbild.
         {
             auto traege = std::make_shared<Videovorlage>(*lang);
@@ -548,6 +614,102 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
                 ablauf.weiter(4200);
                 pruefe(!ablauf.laeuft() && bildBei(4200) == zeichne(mitTafel, basis), QStringLiteral("Auftritt endet nach dem Schalten der Tafel nicht im Standbild"));
             }
+            // Nur die Tafel auf Sendung, langer Auftritt: Der nächste Tanz schneidet nicht hart, sondern löst nach einer Sekunde ab.
+            {
+                auto zaeh = std::make_shared<Videovorlage>(*leer);
+                zaeh->kennung = QStringLiteral("zaeh");
+                Vorlagenelement platte = neuesElement(Elementart::Flaeche);
+                platte.feld = QRectF(96, 64, 520, 100);
+                platte.bewegung = Bewegungsart::Wischen;
+                platte.dauer = 3000;
+                Vorlagenlayout zl;
+                zl.elemente << platte;
+                zaeh->layouts.insert(static_cast<int>(kRandTafel), zl);
+                Videoszene eins = mitVorlage(Videoszene(), zaeh), zwei = eins;
+                eins.ecke1 = QStringLiteral("Tango");
+                zwei.ecke1 = QStringLiteral("Jive");
+                const QRect ecke(48, 32, 260, 50);
+                const auto deckt = [&ecke](const QImage &bild) {
+                    int n = 0;
+                    for (int y = ecke.top(); y <= ecke.bottom(); ++y)
+                        for (int x = ecke.left(); x <= ecke.right(); ++x)
+                            n += qAlpha(bild.pixel(x, y)) > 0;
+                    return n;
+                };
+                ablauf = Videoablauf();
+                ablauf.zeige(eins, true, 0);
+                ablauf.weiter(500);
+                const int vorher = deckt(bildBei(500));
+                ablauf.zeige(zwei, true, 500);
+                ablauf.weiter(510);
+                const int gleichDanach = deckt(bildBei(510));
+                pruefe(ablauf.laeuft() && vorher > 0 && gleichDanach < ecke.width() * ecke.height() && std::abs(gleichDanach - vorher) < ecke.width() * ecke.height() / 50,
+                       QStringLiteral("Tanzwechsel schneidet die auftretende Tafel hart (%1 → %2)").arg(vorher).arg(gleichDanach));
+                ablauf.weiter(1499);
+                const int kurzVor = deckt(bildBei(1499));
+                ablauf.weiter(1500);
+                const int kurzNach = deckt(bildBei(1501));
+                pruefe(ablauf.szene() == zwei && std::abs(kurzNach - kurzVor) < ecke.width() * ecke.height() / 50,
+                       QStringLiteral("Tafel springt, wenn der nächste Tanz sie ablöst (%1 → %2)").arg(kurzVor).arg(kurzNach));
+                ablauf.weiter(4000);
+                pruefe(!ablauf.laeuft() && deckt(bildBei(4000)) == ecke.width() * ecke.height(), QStringLiteral("abgelöste Tafel steht am Ende nicht"));
+                // Ganz weggenommen (Fehlgriff): Die Tafel geht sofort ab, von ihrem Stand aus und ohne Schnitt.
+                const Videoszene nichts = mitVorlage(Videoszene(), zaeh);
+                ablauf = Videoablauf();
+                ablauf.zeige(eins, true, 0);
+                ablauf.weiter(500);
+                const QImage stand = bildBei(500);
+                ablauf.zeige(nichts, true, 500);
+                pruefe(ablauf.szene() == nichts && ablauf.laeuft() && deckt(stand) > 0 && bildBei(500) == stand,
+                       QStringLiteral("Wegnehmen der auftretenden Tafel wartet oder schneidet"));
+                ablauf.weiter(625);
+                const int halb = deckt(bildBei(625));
+                ablauf.weiter(751);
+                pruefe(halb > 0 && halb < deckt(stand) && !ablauf.laeuft() && deckt(bildBei(751)) == 0,
+                       QStringLiteral("weggenommene Tafel geht nicht in 250 ms ab (%1 von %2)").arg(halb).arg(deckt(stand)));
+                // Räumt davor noch ein anderes Bild oder eine Tafel mit anderem Stil, erscheint die neue Tafel gar nicht erst.
+                auto anders = std::make_shared<Videovorlage>(*zaeh);
+                anders->kennung = QStringLiteral("anders");
+                anders->stil.akzent = QColor(200, 40, 80);
+                Videoszene andereTafel = mitVorlage(Videoszene(), anders);
+                andereTafel.ecke1 = QStringLiteral("Tango");
+                for (const Videoszene &davor : {mitVorlage(videoBeispielszene(Videobild::Paar), zaeh), andereTafel}) {
+                    ablauf = Videoablauf();
+                    ablauf.zeige(davor, false, 0);
+                    ablauf.zeige(eins, true, 0);
+                    ablauf.weiter(100);
+                    int zuletzt = gedeckt(bildBei(100));
+                    bool faellt = zuletzt > 0;
+                    ablauf.zeige(nichts, true, 100);
+                    for (double t = 100; t <= 300; t += 10) {
+                        ablauf.weiter(t);
+                        const int n = gedeckt(bildBei(t));
+                        faellt = faellt && n <= zuletzt && (t > 100 || n == zuletzt);
+                        zuletzt = n;
+                    }
+                    ablauf.weiter(600);
+                    pruefe(faellt && zuletzt == 0 && ablauf.szene() == nichts && !ablauf.laeuft(),
+                           QStringLiteral("Tafel blitzt auf, wenn sie weggenommen wird, während das vorige Bild noch abgeht"));
+                }
+                // Ohne Vorlage bleibt es beim sofortigen Wechsel wie bisher.
+                Videoszene frei1, frei2;
+                frei1.ecke1 = QStringLiteral("Tango");
+                ablauf = Videoablauf();
+                ablauf.zeige(frei1, true, 0);
+                ablauf.weiter(50);
+                ablauf.zeige(frei2, true, 50);
+                pruefe(ablauf.szene() == frei2 && !ablauf.laeuft(), QStringLiteral("ohne Vorlage wartet das Wegnehmen der Tafel"));
+            }
+            // Die Uhr als Einblendung tritt beim Vorlagenwechsel ab und neu auf, mit derselben Vorlage springt sie nur um.
+            {
+                auto andere = std::make_shared<Videovorlage>(*leer);
+                andere->kennung = QStringLiteral("andere");
+                andere->stil.balkenVon = QColor(120, 0, 40);
+                const Videoszene u1 = mitVorlage(videoBeispielszene(Videobild::Uhr), leer), u2 = mitVorlage(videoBeispielszene(Videobild::Uhr), andere);
+                Videoszene u3 = u1;
+                u3.titel = QStringLiteral("23:59");
+                pruefe(videouebergangDauer(u1, u2) >= 250 && videouebergangDauer(u1, u3) == 0, QStringLiteral("Uhr schneidet beim Vorlagenwechsel hart"));
+            }
             // Elemente je Zeile ohne Bewegung bleiben im Abgang bis zum Schluss bei ihren Zeilen.
             {
                 auto still = std::make_shared<Videovorlage>(*leer);
@@ -571,7 +733,8 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
                 const Videoszene punkte = mitVorlage(videoBeispielszene(Videobild::Tanzpunkte), rand);
                 const QImage bild = zeichne(punkte, basis);
                 bool leerLinks = true, vollRechts = false;
-                const int grenze = (1800 - static_cast<int>(punkte.spalten.size()) * 130) / 2;
+                // Die Summe zählt 1,4 Spalten.
+                const int grenze = static_cast<int>((1800 - (static_cast<double>(punkte.spalten.size()) + (punkte.summenspalte ? 0.4 : 0.0)) * 130) / 2);
                 for (int y = 37; y < 68; ++y) {
                     for (int x = 510; x < grenze - 2; ++x)
                         leerLinks = leerLinks && qGray(bild.pixel(x, y)) < 160;
@@ -617,6 +780,35 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
             const int voll = deckt(zeichne(sichtbar, basis)), amEnde = deckt(uebergang(sichtbar, Videoszene(), 249));
             pruefe(voll == 200 * 100 && amEnde < voll / 20 && deckt(uebergang(sichtbar, Videoszene(), 125)) < voll, QStringLiteral("frei bewegtes Element steht am Ende des Abgangs noch (%1 von %2)").arg(amEnde).arg(voll));
         }
+        // Sichtbar beginnende freie Bewegung im Abgang: Der Text behält im ersten Bild sein Feld, vor den Zahlenspalten
+        // wie in einer Fläche, die sich ihm anpasst; auch mitten im Auftritt.
+        {
+            auto feld = std::make_shared<Videovorlage>(*leer);
+            feld->kennung = QStringLiteral("feld");
+            for (const Videobild b : {Videobild::Wertung, kRandTafel}) {
+                Vorlagenlayout fl = elementlayout(b);
+                for (Vorlagenelement &e : fl.elemente) {
+                    if (e.art != Elementart::Text || !(e.text == QLatin1String("{mitte}") || (b == kRandTafel && e.text == QLatin1String("{titel}"))))
+                        continue;
+                    Vorlagenkeyframe k0, k1;
+                    k0.dy = -10;
+                    k1.ms = 400;
+                    e.bewegung = Bewegungsart::Frei;
+                    e.keyframes = {k0, k1};
+                    e.ausrichtung = 2; // rechtsbündig: Ein falsches Feld verschiebt den ganzen Text
+                }
+                feld->layouts.insert(static_cast<int>(b), fl);
+            }
+            Videoszene tafel = mitVorlage(Videoszene(), feld);
+            tafel.ecke1 = QStringLiteral("Jive");
+            for (const Videoszene &s : {mitVorlage(videoBeispielszene(Videobild::Wertung), feld), tafel}) {
+                const QString was = s.form == Videoform::Leer ? QStringLiteral("Tafel") : QStringLiteral("Wertung");
+                pruefe(uebergang(s, Videoszene(), 0) == zeichne(s, basis), QStringLiteral("%1: Text mit freier Bewegung springt zu Beginn des Abgangs").arg(was));
+            }
+            const Videoszene w = mitVorlage(videoBeispielszene(Videobild::Wertung), feld);
+            pruefe(uebergang(w, Videoszene(), 0, 450) == uebergang(Videoszene(), w, 450), QStringLiteral("Text mit freier Bewegung springt, wenn sein Auftritt abgelöst wird"));
+            pruefe(gedeckt(uebergang(w, Videoszene(), 249)) < gedeckt(zeichne(w, basis)) / 20, QStringLiteral("Text mit freier Bewegung steht am Ende des Abgangs noch"));
+        }
         // Die Tafel am Rand zu schalten bewegt das Hauptbild nicht, auch nicht, wenn sie Felder ihres Turniers mitbringt.
         {
             const Videoszene podest = videoBeispielszene(Videobild::Siegerehrung);
@@ -637,12 +829,15 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
             const Videoszene wertung = mitVorlage(videoBeispielszene(Videobild::Wertung), tabellen);
             pruefe(wertung.spalten.size() >= 2 && !wertung.zeilen.isEmpty() && wertung.zeilen.first().werte.size() == wertung.spalten.size(),
                    QStringLiteral("Beispiel der Wertung hat keine Zahlenspalten"));
-            // Spalten sind gleich breit über 1020…1800 (Raster): In jeder muss in Kopf und Zeile etwas anderes stehen als der Grund.
+            // Spalten bis 130 breit, die Summe am Ende 1,4-mal so breit, rechtsbündig in 1020…1800 (Raster): In jeder muss in Kopf und Zeile etwas anderes stehen als der Grund.
             const QImage bild = zeichne(wertung, basis);
-            const double breite = 780.0 / static_cast<double>(wertung.spalten.size());
+            pruefe(wertung.summenspalte, QStringLiteral("Beispiel der Wertung hat keine Summe"));
+            const double einheiten = static_cast<double>(wertung.spalten.size()) + 0.4;
+            const double breite = std::min(130.0, 780.0 / einheiten), anfang = 1800 - breite * einheiten;
             bool alle = true;
             for (qsizetype i = 0; i < wertung.spalten.size(); ++i) {
-                const int x0 = static_cast<int>((1020 + i * breite) / 2) + 2, x1 = static_cast<int>((1020 + (i + 1) * breite) / 2) - 2;
+                const double ende = i == wertung.spalten.size() - 1 ? 1800 : anfang + static_cast<double>(i + 1) * breite;
+                const int x0 = static_cast<int>((anfang + static_cast<double>(i) * breite) / 2) + 2, x1 = static_cast<int>(ende / 2) - 2;
                 const auto bunt = [&](int y0, int y1) {
                     const QRgb grund = bild.pixel(x0, y0);
                     for (int y = y0; y < y1; ++y)
@@ -654,6 +849,41 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
                 alle = alle && bunt(37, 68) && bunt(102, 139);
             }
             pruefe(alle, QStringLiteral("Zahlen der Wertung stehen nicht in Spalten unter ihren Köpfen"));
+            // Eine Summe, die nur in ihre breitere Spalte passt, steht dort mittig und in voller Größe; die Plätze daneben werden nicht kleiner.
+            {
+                Videoszene sechs = wertung;
+                sechs.spalten = {QStringLiteral("LW"), QStringLiteral("TG"), QStringLiteral("WW"), QStringLiteral("SF"), QStringLiteral("QS"), QStringLiteral("Σ")};
+                for (Videozeile &z : sechs.zeilen)
+                    z.werte = {QStringLiteral("2"), QStringLiteral("3"), QStringLiteral("4"), QStringLiteral("5"), QStringLiteral("6"), QStringLiteral("8")};
+                const double b = 780.0 / 6.4;
+                QFont f;
+                f.setFamilies({basis.schrift});
+                f.setPixelSize(40);
+                f.setBold(true);
+                QString summe;
+                while (QFontMetricsF(f).horizontalAdvance(summe) <= b)
+                    summe += QLatin1Char('8');
+                Videoszene lang = sechs;
+                for (Videozeile &z : lang.zeilen)
+                    z.werte.last() = summe;
+                nimmGekuerzteTexte();
+                const QImage kurz = zeichne(sechs, basis), breit = zeichne(lang, basis);
+                const int grenze = static_cast<int>((1020 + 5 * b) / 2);
+                bool gleich = true;
+                int l0 = 960, r0 = 0;
+                for (int y = 102; y < 139; ++y) {
+                    for (int x = 510; x < grenze - 1; ++x)
+                        gleich = gleich && kurz.pixel(x, y) == breit.pixel(x, y);
+                    for (int x = grenze; x < 900; ++x)
+                        if (qGray(breit.pixel(x, y)) > 160) {
+                            l0 = std::min(l0, x);
+                            r0 = std::max(r0, x);
+                        }
+                }
+                pruefe(gleich, QStringLiteral("eine breite Summe verkleinert die Zahlen der anderen Spalten"));
+                pruefe(2 * (r0 - l0) > b - 8 && std::abs((l0 + r0) - (1800 - 0.7 * b)) <= 6 && nimmGekuerzteTexte().isEmpty(),
+                       QStringLiteral("Summe steht nicht in ihrer breiteren Spalte (%1…%2)").arg(l0).arg(r0));
+            }
             // Blättern auf eine kürzere Seite: Die Zeile, die geht, behält im ersten Bild ihr Namensfeld vor den Zahlen.
             const Videoszene fuenf = mitVorlage(videoBeispielszene(Videobild::Wertung, true, 5), tabellen);
             Videoszene vier = fuenf;

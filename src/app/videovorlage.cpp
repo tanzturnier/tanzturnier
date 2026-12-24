@@ -1214,7 +1214,7 @@ Vorlagenlayout rohlayout(Videobild b)
         l.elemente[l.elemente.size() - 2] = wennLeer(l.elemente.at(l.elemente.size() - 2), QStringLiteral("spalte1"));
         l.elemente << wennGefuellt(text(tr("Überschrift neben den Spaltenköpfen"), QRectF(132, 74, 868, 66), QStringLiteral("{titel}"), 56, 32, true),
                                    QStringLiteral("spalte1"))
-                   << wennGefuellt(spalten(text(tr("Spaltenköpfe"), QRectF(1020, 72, 780, 66), QStringLiteral("{spalten}"), 28, 22, true, 1, QStringLiteral("blass"))),
+                   << wennGefuellt(spalten(text(tr("Spaltenköpfe"), QRectF(1020, 72, 780, 66), QStringLiteral("{spalten}"), 28, 20, true, 1, QStringLiteral("blass"))),
                                    QStringLiteral("spalte1"));
         l.elemente << jeZeile(flaeche(tr("Zeile"), QRectF(96, 200, 1728, 82), QStringLiteral("dunkel"), 200))
                    << jeZeile(wennGefuellt(flaeche(tr("Zeile, jede zweite"), QRectF(96, 200, 1728, 82), QStringLiteral("zeileHell"), 200), QStringLiteral("gerade")))
