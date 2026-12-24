@@ -1,0 +1,282 @@
+#include "tvexport/tvexport.h"
+
+#include "kern/auswertung.h"
+#include "kern/gesamtergebnis.h"
+#include "kern/stammdaten.h"
+
+#include <QDir>
+#include <QFile>
+#include <QSaveFile>
+
+#include <algorithm>
+
+namespace tz {
+
+namespace {
+
+QString q(const std::string &s) { return QString::fromStdString(s); }
+
+// Ein CSV-Feld nach RFC 4180 maskieren: in Anführungszeichen, wenn es Komma,
+// Anführungszeichen oder Zeilenumbruch enthält; enthaltene Anführungszeichen
+// verdoppeln.
+QString feld(const QString &roh)
+{
+    if (roh.contains(u',') || roh.contains(u'"') || roh.contains(u'\n') || roh.contains(u'\r')) {
+        QString s = roh;
+        s.replace(u'"', QStringLiteral("\"\""));
+        return u'"' + s + u'"';
+    }
+    return roh;
+}
+
+QString zeile(const QStringList &felder)
+{
+    QStringList m;
+    m.reserve(felder.size());
+    for (const QString &f : felder)
+        m << feld(f);
+    return m.join(u',') + u'\n';
+}
+
+// score als %1.2f (Altprogramm-Format). Negativ/offen = leeres Feld.
+QString score(double wert, bool vorhanden)
+{
+    return vorhanden ? QString::number(wert, 'f', 2) : QString();
+}
+
+QString name(const Veranstaltung &v, const Turnier &t, int nr)
+{
+    const Starter *s = starterMitNummer(v, t, nr);
+    return s ? q(anzeigename(*s)) : QString();
+}
+
+QString land(const Veranstaltung &v, const Turnier &t, int nr, bool an)
+{
+    if (!an)
+        return {};
+    const Starter *s = starterMitNummer(v, t, nr);
+    return s ? landName(q(s->verein.nation)) : QString();
+}
+
+QString rangText(const Platzbereich &p)
+{
+    return p.ohnePlatz() ? QString() : QString::number(p.von);
+}
+
+// Dateiinhalt für data.csv/results.csv aus Ergebniszeilen bauen. `mitQual`
+// erzeugt zusätzlich die Spalte qual (results.csv).
+QByteArray standDatei(const Veranstaltung &v, const Turnier &t,
+                      const std::vector<Ergebniszeile> &zeilen, const TvExportOptionen &o,
+                      bool mitQual)
+{
+    QString s = mitQual ? QStringLiteral("start number,rank,name,country,score,qual\n")
+                        : QStringLiteral("start number,rank,name,country,score\n");
+    for (const Ergebniszeile &z : zeilen) {
+        const bool platziert = z.status == Ergebnisstatus::Platziert && !z.platz.ohnePlatz();
+        QStringList f;
+        f << QString::number(z.startnummer)
+          << rangText(z.platz)
+          << name(v, t, z.startnummer)
+          << land(v, t, z.startnummer, o.land)
+          << score(static_cast<double>(z.kreuze), z.kreuze >= 0);
+        if (mitQual)
+            f << (platziert ? QStringLiteral("1") : QStringLiteral("0"));
+        s += zeile(f);
+    }
+    return s.toUtf8();
+}
+
+// Endergebnis-Datei (final/results.csv): Reihenfolge und Summe aus dem Skating
+// der Endrunde `r`. score = Platzsumme des Skatings.
+QByteArray endrundenDatei(const Veranstaltung &v, const Turnier &t, const Runde &r,
+                          const Endrundenauswertung &e, const Gesamtergebnis &g,
+                          const TvExportOptionen &o)
+{
+    QString s = QStringLiteral("start number,rank,name,country,score,qual\n");
+    for (const Ergebniszeile &z : g.zeilen) {
+        const auto it = std::find(r.startnummern.begin(), r.startnummern.end(), z.startnummer);
+        if (it == r.startnummern.end())
+            continue;
+        const auto i = static_cast<std::size_t>(it - r.startnummern.begin());
+        const bool summeDa = i < e.ergebnis.plaetze.size();
+        const bool platziert = z.status == Ergebnisstatus::Platziert && !z.platz.ohnePlatz();
+        QStringList f;
+        f << QString::number(z.startnummer)
+          << rangText(z.platz)
+          << name(v, t, z.startnummer)
+          << land(v, t, z.startnummer, o.land)
+          << score(summeDa ? static_cast<double>(e.ergebnis.plaetze[i].summe) : 0.0, summeDa)
+          << (platziert ? QStringLiteral("1") : QStringLiteral("0"));
+        s += zeile(f);
+    }
+    return s.toUtf8();
+}
+
+QByteArray starterDatei(const Veranstaltung &v, const Turnier &t, const TvExportOptionen &o)
+{
+    QString s = QStringLiteral("start number,name,country\n");
+    for (const Meldung &m : t.meldungen) {
+        if (m.status == Meldestatus::Abgemeldet)
+            continue;
+        QStringList f;
+        f << QString::number(m.startnummer)
+          << name(v, t, m.startnummer)
+          << land(v, t, m.startnummer, o.land);
+        s += zeile(f);
+    }
+    return s.toUtf8();
+}
+
+// XML-Variante (Couples/Heats) wie beim Altprogramm (data.xml).
+QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
+{
+    auto esc = [](const QString &x) {
+        QString s = x;
+        s.replace(u'&', QStringLiteral("&amp;")).replace(u'<', QStringLiteral("&lt;")).replace(u'"', QStringLiteral("&quot;"));
+        return s;
+    };
+    QString s = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Data>\n<Couples>\n");
+    for (const Meldung &m : t.meldungen) {
+        if (m.status == Meldestatus::Abgemeldet)
+            continue;
+        s += QStringLiteral("<Couple Name=\"%1\" Number=\"%2\"/>\n")
+                 .arg(esc(name(v, t, m.startnummer)))
+                 .arg(m.startnummer);
+    }
+    s += QStringLiteral("</Couples>\n<Heats>\n");
+    // Heats der zuletzt getanzten Runde je Tanz aus der Auslosung.
+    if (!t.runden.empty()) {
+        const Runde &r = t.runden.back();
+        const auto &taenze = effektiveTaenze(t, r);
+        const auto &g = r.auslosung.gruppen;
+        for (std::size_t d = 0; d < g.size(); ++d) {
+            const QString tanz = d < taenze.size() ? q(taenze[d]) : QString();
+            for (const auto &gruppe : g[d]) {
+                QStringList nrn;
+                for (int nr : gruppe)
+                    nrn << QString::number(nr);
+                s += QStringLiteral("<Heat Dance=\"%1\" Couples=\"%2\"/>\n").arg(esc(tanz), nrn.join(u' '));
+            }
+        }
+    }
+    s += QStringLiteral("</Heats>\n</Data>\n");
+    return s.toUtf8();
+}
+
+void planeTurnier(const Veranstaltung &v, const Turnier &t, const TvExportOptionen &o,
+                  TvExportPlan &plan)
+{
+    const QString basis = QStringLiteral("turnier-%1/").arg(t.id);
+    const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+
+    // overall: alle Zeilen; current: nur Paare der zuletzt getanzten Runde.
+    plan.dateien[basis + QStringLiteral("overall/data.csv")] = standDatei(v, t, g.zeilen, o, false);
+
+    if (!t.runden.empty()) {
+        const Runde &letzte = t.runden.back();
+        std::vector<Ergebniszeile> aktuell;
+        for (const Ergebniszeile &z : g.zeilen)
+            if (std::find(letzte.startnummern.begin(), letzte.startnummern.end(), z.startnummer) != letzte.startnummern.end())
+                aktuell.push_back(z);
+        plan.dateien[basis + QStringLiteral("current/data.csv")] = standDatei(v, t, aktuell, o, false);
+
+        const Endrundenauswertung e = werteEndrundeImTurnier(t, letzte);
+        if (e.auswertbar)
+            plan.dateien[basis + QStringLiteral("final/results.csv")] = endrundenDatei(v, t, letzte, e, g, o);
+    }
+
+    plan.dateien[basis + QStringLiteral("starters.csv")] = starterDatei(v, t, o);
+    if (o.xml)
+        plan.dateien[basis + QStringLiteral("data.xml")] = xmlDatei(v, t);
+}
+
+} // namespace
+
+TvExportPlan planeTvExport(const Veranstaltung &v, const QString &zielordner,
+                           const TvExportOptionen &optionen)
+{
+    TvExportPlan plan;
+    plan.zielordner = zielordner;
+    if (zielordner.isEmpty()) {
+        plan.fehler << QStringLiteral("Kein Zielordner angegeben.");
+        return plan;
+    }
+    for (const Turnier &t : v.turniere) {
+        if (optionen.turnierId != 0 && t.id != optionen.turnierId)
+            continue;
+        planeTurnier(v, t, optionen, plan);
+    }
+    return plan;
+}
+
+TvExportErgebnis schreibeTvExport(const TvExportPlan &plan)
+{
+    TvExportErgebnis erg;
+    erg.fehler = plan.fehler;
+    if (!plan.fehler.isEmpty())
+        return erg;
+    QDir basis(plan.zielordner);
+    if (!basis.exists() && !QDir().mkpath(plan.zielordner)) {
+        erg.fehler << QStringLiteral("Zielordner lässt sich nicht anlegen: %1").arg(plan.zielordner);
+        return erg;
+    }
+    for (const auto &[name, inhalt] : plan.dateien) {
+        const QString pfad = basis.filePath(name);
+        if (const QString ordner = QFileInfo(pfad).absolutePath(); !QDir().mkpath(ordner)) {
+            erg.fehler << QStringLiteral("Ordner lässt sich nicht anlegen: %1").arg(ordner);
+            continue;
+        }
+        QSaveFile datei(pfad);
+        if (!datei.open(QIODevice::WriteOnly) || datei.write(inhalt) != inhalt.size() || !datei.commit()) {
+            erg.fehler << QStringLiteral("Datei lässt sich nicht schreiben: %1").arg(pfad);
+            continue;
+        }
+        erg.dateien << name;
+    }
+    erg.ok = erg.fehler.isEmpty();
+    return erg;
+}
+
+TvExportErgebnis exportiereTv(const Veranstaltung &v, const QString &zielordner,
+                              const TvExportOptionen &optionen)
+{
+    return schreibeTvExport(planeTvExport(v, zielordner, optionen));
+}
+
+QString landName(const QString &nation)
+{
+    if (nation.isEmpty())
+        return {};
+    // WDSF-/IOC-Codes der im Tanzsport häufigen Nationen → englischer Name.
+    // Unbekannt: der Code selbst (nachzuprüfen gegen die Altprogramm-Liste).
+    static const std::map<QString, QString> namen = {
+        {QStringLiteral("GER"), QStringLiteral("Germany")},
+        {QStringLiteral("AUT"), QStringLiteral("Austria")},
+        {QStringLiteral("SUI"), QStringLiteral("Switzerland")},
+        {QStringLiteral("LIE"), QStringLiteral("Liechtenstein")},
+        {QStringLiteral("ITA"), QStringLiteral("Italy")},
+        {QStringLiteral("FRA"), QStringLiteral("France")},
+        {QStringLiteral("GBR"), QStringLiteral("Great Britain")},
+        {QStringLiteral("NED"), QStringLiteral("Netherlands")},
+        {QStringLiteral("BEL"), QStringLiteral("Belgium")},
+        {QStringLiteral("DEN"), QStringLiteral("Denmark")},
+        {QStringLiteral("POL"), QStringLiteral("Poland")},
+        {QStringLiteral("CZE"), QStringLiteral("Czech Republic")},
+        {QStringLiteral("SVK"), QStringLiteral("Slovakia")},
+        {QStringLiteral("RUS"), QStringLiteral("Russia")},
+        {QStringLiteral("UKR"), QStringLiteral("Ukraine")},
+        {QStringLiteral("USA"), QStringLiteral("USA")},
+        {QStringLiteral("CAN"), QStringLiteral("Canada")},
+        {QStringLiteral("ESP"), QStringLiteral("Spain")},
+        {QStringLiteral("SLO"), QStringLiteral("Slovenia")},
+        {QStringLiteral("CRO"), QStringLiteral("Croatia")},
+        {QStringLiteral("HUN"), QStringLiteral("Hungary")},
+        {QStringLiteral("FIN"), QStringLiteral("Finland")},
+        {QStringLiteral("SWE"), QStringLiteral("Sweden")},
+        {QStringLiteral("NOR"), QStringLiteral("Norway")},
+    };
+    const auto it = namen.find(nation);
+    return it != namen.end() ? it->second : nation;
+}
+
+} // namespace tz

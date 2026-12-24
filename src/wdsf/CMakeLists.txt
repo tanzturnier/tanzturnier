@@ -1,6 +1,6 @@
 # WDSF-API v2, nur lesend (docs/schnittstelle-wdsf.md Abschnitt 7). Nur Qt
 # Network, keine Oberfläche; das Token reicht die App herein.
-add_library(wdsf STATIC wdsftypen.h wdsfjson.h wdsfjson.cpp wdsfclient.h wdsfclient.cpp wdsfimport.h wdsfimport.cpp wdsfergebnisse.cpp wdsfrangliste.cpp)
+add_library(wdsf STATIC wdsftypen.h wdsfjson.h wdsfjson.cpp wdsfclient.h wdsfclient.cpp wdsfimport.h wdsfimport.cpp wdsfergebnisse.cpp wdsfrangliste.cpp wdsfbestand.h wdsfbestand.cpp)
 target_include_directories(wdsf PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(wdsf PUBLIC kern Qt6::Core Qt6::Network)
 

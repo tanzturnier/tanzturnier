@@ -1,0 +1,577 @@
+#include "wdsfbestand.h"
+
+#include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
+#include <QSet>
+#include <QStandardPaths>
+
+namespace tz {
+
+namespace {
+
+using B = WdsfBestandLader; // Übersetzungskontext
+
+// Für Vergleich und Suche: klein, ohne Akzente, einfache Leerzeichen.
+QString glatt(const QString &s)
+{
+    QString aus;
+    for (const QChar c : s.normalized(QString::NormalizationForm_KD))
+        if (c.category() != QChar::Mark_NonSpacing)
+            aus += c.toLower();
+    return aus.replace(QLatin1Char(','), QLatin1Char(' ')).replace(QLatin1Char('-'), QLatin1Char(' ')).simplified();
+}
+QString namensschluessel(const QString &vorname, const QString &nachname)
+{
+    QStringList w = glatt(vorname + QLatin1Char(' ') + nachname).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    w.sort();
+    return w.join(QLatin1Char(' '));
+}
+quint64 minSchluessel(int a, int b)
+{
+    return (static_cast<quint64>(std::min(a, b)) << 32) | static_cast<quint32>(std::max(a, b));
+}
+QString q(const std::string &s)
+{
+    return QString::fromStdString(s);
+}
+bool enthaeltAlle(const QString &heu, const QStringList &woerter)
+{
+    for (const QString &w : woerter)
+        if (!heu.contains(w))
+            return false;
+    return true;
+}
+
+} // namespace
+
+void WdsfBestand::indiziere()
+{
+    m_personNachMin.clear();
+    m_paarNachId.clear();
+    m_paarNachMin.clear();
+    for (int i = 0; i < personen.size(); ++i)
+        m_personNachMin.insert(personen[i].min, i);
+    for (int i = 0; i < paare.size(); ++i) {
+        m_paarNachId.insert(paare[i].id.toLower(), i);
+        if (paare[i].minHerr > 0 && paare[i].minDame > 0)
+            m_paarNachMin.insert(minSchluessel(paare[i].minHerr, paare[i].minDame), i);
+    }
+}
+const WdsfPerson *WdsfBestand::person(int min) const
+{
+    const auto it = m_personNachMin.constFind(min);
+    return it == m_personNachMin.constEnd() ? nullptr : &personen[*it];
+}
+const WdsfPaar *WdsfBestand::paar(const QString &id) const
+{
+    const auto it = m_paarNachId.constFind(id.trimmed().toLower());
+    return it == m_paarNachId.constEnd() || id.trimmed().isEmpty() ? nullptr : &paare[*it];
+}
+const WdsfPaar *WdsfBestand::paar(int a, int b) const
+{
+    const auto it = m_paarNachMin.constFind(minSchluessel(a, b));
+    return it == m_paarNachMin.constEnd() || a <= 0 || b <= 0 ? nullptr : &paare[*it];
+}
+QList<const WdsfPaar *> WdsfBestand::paareMitNamen(const QString &va, const QString &na, const QString &vb, const QString &nb) const
+{
+    QList<const WdsfPaar *> aus;
+    const QString a = namensschluessel(va, na), b = namensschluessel(vb, nb);
+    if (a.isEmpty() || b.isEmpty())
+        return aus;
+    for (const WdsfPaar &p : paare) {
+        const QString h = namensschluessel(p.vornameHerr, p.nachnameHerr), d = namensschluessel(p.vornameDame, p.nachnameDame);
+        if ((h == a && d == b) || (h == b && d == a))
+            aus << &p;
+    }
+    return aus;
+}
+QList<const WdsfPerson *> WdsfBestand::suchePersonen(const QString &text, int hoechstens) const
+{
+    QList<const WdsfPerson *> aus;
+    const QStringList w = glatt(text).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (w.isEmpty())
+        return aus;
+    for (const WdsfPerson &p : personen) {
+        if (enthaeltAlle(glatt(p.vorname + QLatin1Char(' ') + p.nachname + QLatin1Char(' ') + p.rufname) + QLatin1Char(' ') + QString::number(p.min), w))
+            aus << &p;
+        if (aus.size() >= hoechstens)
+            break;
+    }
+    return aus;
+}
+QList<const WdsfPaar *> WdsfBestand::suchePaare(const QString &text, int hoechstens) const
+{
+    QList<const WdsfPaar *> aus;
+    const QStringList w = glatt(text).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (w.isEmpty())
+        return aus;
+    for (const WdsfPaar &p : paare) {
+        if (enthaeltAlle(glatt(p.vornameHerr + QLatin1Char(' ') + p.nachnameHerr + QLatin1Char(' ') + p.vornameDame + QLatin1Char(' ') + p.nachnameDame
+                               + QLatin1Char(' ') + p.name + QLatin1Char(' ') + p.id)
+                             + QStringLiteral(" %1 %2").arg(p.minHerr).arg(p.minDame),
+                         w))
+            aus << &p;
+        if (aus.size() >= hoechstens)
+            break;
+    }
+    return aus;
+}
+
+// --- Ablage --------------------------------------------------------------------
+
+QString wdsfBestandDatei()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/wdsf/bestand.tzb");
+}
+
+bool speichereWdsfBestand(const WdsfBestand &b, const QString &datei, QString *fehler)
+{
+    QJsonArray personen, paare;
+    for (const WdsfPerson &p : b.personen) {
+        QJsonArray l;
+        for (const WdsfLizenz &x : p.lizenzen)
+            l.append(QJsonArray{x.art, x.division});
+        personen.append(QJsonArray{p.min, p.vorname, p.nachname, p.rufname, p.land, p.geschlecht, p.altersgruppe, l});
+    }
+    for (const WdsfPaar &p : b.paare)
+        paare.append(QJsonArray{p.id, p.minHerr, p.minDame, p.vornameHerr, p.nachnameHerr, p.vornameDame, p.nachnameDame, p.land, p.division,
+                                p.altersgruppe, p.name});
+    const QJsonObject o{{"format", 1}, {"stand", b.stand.toUTC().toString(Qt::ISODate)}, {"personen", personen}, {"paare", paare}};
+    QDir().mkpath(QFileInfo(datei).absolutePath());
+    QSaveFile f(datei);
+    if (!f.open(QIODevice::WriteOnly) || f.write(qCompress(QJsonDocument(o).toJson(QJsonDocument::Compact), 6)) < 0 || !f.commit()) {
+        if (fehler)
+            *fehler = B::tr("Der Bestand lässt sich nicht speichern (%1): %2").arg(datei, f.errorString());
+        return false;
+    }
+    return true;
+}
+
+bool ladeWdsfBestand(WdsfBestand &b, const QString &datei, QString *fehler)
+{
+    b = {};
+    QFile f(datei);
+    if (!f.exists())
+        return false; // noch nie heruntergeladen: kein Fehler
+    const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(qUncompress(f.readAll())).object() : QJsonObject();
+    if (o["format"].toInt() != 1) {
+        if (fehler)
+            *fehler = B::tr("Der gespeicherte Bestand ist nicht lesbar. Bitte neu herunterladen.");
+        return false;
+    }
+    b.stand = QDateTime::fromString(o["stand"].toString(), Qt::ISODate).toLocalTime();
+    for (const auto &e : o["personen"].toArray()) {
+        const QJsonArray a = e.toArray();
+        WdsfPerson p;
+        p.min = a[0].toInt();
+        p.vorname = a[1].toString();
+        p.nachname = a[2].toString();
+        p.rufname = a[3].toString();
+        p.land = a[4].toString();
+        p.geschlecht = a[5].toString();
+        p.altersgruppe = a[6].toString();
+        p.name = (p.vorname + QLatin1Char(' ') + p.nachname).simplified();
+        for (const auto &l : a[7].toArray()) {
+            WdsfLizenz x;
+            x.art = l.toArray()[0].toString();
+            x.division = l.toArray()[1].toString();
+            p.lizenzen << x;
+        }
+        b.personen << p;
+    }
+    for (const auto &e : o["paare"].toArray()) {
+        const QJsonArray a = e.toArray();
+        WdsfPaar p;
+        p.id = a[0].toString();
+        p.minHerr = a[1].toInt();
+        p.minDame = a[2].toInt();
+        p.vornameHerr = a[3].toString();
+        p.nachnameHerr = a[4].toString();
+        p.vornameDame = a[5].toString();
+        p.nachnameDame = a[6].toString();
+        p.land = a[7].toString();
+        p.division = a[8].toString();
+        p.altersgruppe = a[9].toString();
+        p.name = a[10].toString();
+        b.paare << p;
+    }
+    b.indiziere();
+    return true;
+}
+
+WdsfBestandLader::WdsfBestandLader(WdsfClient *client, QObject *eltern) : QObject(eltern), m_client(client) {}
+
+void WdsfBestandLader::lade()
+{
+    const int lauf = ++m_lauf;
+    m_bestand = {};
+    emit fortschritt(tr("Lade die Personen mit ihren Lizenzen …"));
+    m_client->personenExport({}, [this, lauf](const WdsfErgebnis<QList<WdsfPerson>> &e) {
+        if (lauf != m_lauf)
+            return;
+        if (!e.ok()) {
+            emit fertig(false, e.fehler.text);
+            return;
+        }
+        m_bestand.personen = e.wert;
+        emit fortschritt(tr("%1 Personen geladen. Lade die Paare …").arg(e.wert.size()));
+        m_client->paareExport([this, lauf](const WdsfErgebnis<QList<WdsfPaar>> &e) {
+            if (lauf != m_lauf)
+                return;
+            if (!e.ok()) {
+                emit fertig(false, e.fehler.text);
+                return;
+            }
+            m_bestand.paare = e.wert;
+            m_bestand.stand = QDateTime::currentDateTime();
+            m_bestand.indiziere();
+            if (m_bestand.personen.isEmpty() || m_bestand.paare.isEmpty())
+                emit fertig(false, tr("Die WDSF hat einen leeren Bestand geliefert."));
+            else
+                emit fertig(true, QString());
+        });
+    });
+}
+
+// --- Lizenzprüfung -------------------------------------------------------------
+
+namespace {
+
+QString bis(const QDate &d)
+{
+    return d.toString(QStringLiteral("dd.MM.yyyy"));
+}
+bool aktiv(const WdsfLizenz &l, const QDate &tag)
+{
+    return (l.status.isEmpty() || l.status.compare(QLatin1String("Active"), Qt::CaseInsensitive) == 0)
+           && (!l.gueltigBis.isValid() || !tag.isValid() || l.gueltigBis >= tag);
+}
+void hebe(WdsfLizenzbefund &f, WdsfBefundstufe s, const QString &text)
+{
+    f.stufe = std::max(f.stufe, s);
+    f.texte << text;
+}
+
+// Lizenz der Person in einer der Arten `arten` am Turniertag.
+void pruefeLizenz(WdsfLizenzbefund &f, const WdsfPerson &p, const QStringList &arten, const QString &lizenzname, const QDate &tag, bool paartanz)
+{
+    QList<WdsfLizenz> passend, gut;
+    for (const WdsfLizenz &l : p.lizenzen)
+        if (arten.contains(l.art, Qt::CaseInsensitive))
+            passend << l;
+    for (const WdsfLizenz &l : passend)
+        if (aktiv(l, tag))
+            gut << l;
+    if (passend.isEmpty()) {
+        hebe(f, WdsfBefundstufe::Fehler, B::tr("%1 (MIN %2): keine Lizenz als %3.").arg(p.name).arg(p.min).arg(lizenzname));
+        return;
+    }
+    if (gut.isEmpty()) {
+        const WdsfLizenz &l = passend.first();
+        hebe(f, WdsfBefundstufe::Fehler,
+             l.gueltigBis.isValid() ? B::tr("%1 (MIN %2): Lizenz als %3 nicht gültig (Status %4, gültig bis %5).")
+                                          .arg(p.name).arg(p.min).arg(lizenzname, l.status.isEmpty() ? QStringLiteral("–") : l.status, bis(l.gueltigBis))
+                                    : B::tr("%1 (MIN %2): Lizenz als %3 nicht gültig (Status %4).").arg(p.name).arg(p.min).arg(lizenzname, l.status));
+        return;
+    }
+    if (paartanz) {
+        QStringList divisionen;
+        bool passt = false;
+        for (const WdsfLizenz &l : gut) {
+            passt = passt || l.division.isEmpty() || l.division == QLatin1String("General") || l.division == QLatin1String("Professional");
+            divisionen << l.division;
+        }
+        if (!passt)
+            hebe(f, WdsfBefundstufe::Hinweis,
+                 B::tr("%1 (MIN %2): Lizenz nur in der Division %3.").arg(p.name).arg(p.min).arg(divisionen.join(QStringLiteral(", "))));
+    }
+    for (const WdsfLizenz &l : gut) {
+        if (l.ranglisteGesperrtBis.isValid() && tag.isValid() && l.ranglisteGesperrtBis >= tag)
+            hebe(f, WdsfBefundstufe::Hinweis, B::tr("%1 (MIN %2): für Ranglistenturniere gesperrt bis %3.").arg(p.name).arg(p.min).arg(bis(l.ranglisteGesperrtBis)));
+        if (l.meisterschaftGesperrtBis.isValid() && tag.isValid() && l.meisterschaftGesperrtBis >= tag)
+            hebe(f, WdsfBefundstufe::Hinweis,
+                 B::tr("%1 (MIN %2): für Meisterschaften und Cups gesperrt bis %3.").arg(p.name).arg(p.min).arg(bis(l.meisterschaftGesperrtBis)));
+    }
+}
+
+void nameVergleichen(WdsfLizenzbefund &f, const WdsfPerson &p, const Person &unser)
+{
+    const QString n = glatt(q(unser.nachname));
+    if (!n.isEmpty() && !glatt(p.name + QLatin1Char(' ') + p.nachname).contains(n) && !n.contains(glatt(p.nachname)))
+        hebe(f, WdsfBefundstufe::Hinweis,
+             B::tr("MIN %1 gehört bei der WDSF zu %2, gemeldet ist %3.").arg(p.min).arg(p.name, (q(unser.vorname) + QLatin1Char(' ') + q(unser.nachname)).simplified()));
+}
+
+// Person zu einer MIN; fehlt sie, steht der Grund im Befund.
+const WdsfPerson *personOderBefund(WdsfLizenzbefund &f, const WdsfBestand &b, int min, const QString &name)
+{
+    if (min <= 0) {
+        hebe(f, WdsfBefundstufe::Fehler, B::tr("%1: MIN fehlt.").arg(name));
+        return nullptr;
+    }
+    const WdsfPerson *p = b.person(min);
+    if (!p)
+        hebe(f, WdsfBefundstufe::Fehler,
+             b.vollstaendig ? B::tr("%1 (MIN %2) steht nicht im Bestand: keine aktive Lizenz bei der WDSF.").arg(name).arg(min)
+                            : B::tr("%1 (MIN %2): bei der WDSF nicht gefunden.").arg(name).arg(min));
+    return p;
+}
+
+QString personenname(const Person &p)
+{
+    return (q(p.vorname) + QLatin1Char(' ') + q(p.nachname)).simplified();
+}
+
+} // namespace
+
+QList<int> wdsfTurniereZurPruefung(const Veranstaltung &v, const QList<int> &turnierIds)
+{
+    QList<int> aus;
+    for (const Turnier &t : v.turniere)
+        if (verbandDesTurniers(t) == Verband::WDSF && (turnierIds.isEmpty() || turnierIds.contains(t.id)))
+            aus << t.id;
+    return aus;
+}
+
+WdsfLizenzpruefung pruefeWdsfLizenzen(const Veranstaltung &v, const QList<int> &turnierIds, const WdsfBestand &b)
+{
+    WdsfLizenzpruefung e;
+    const QList<int> ids = wdsfTurniereZurPruefung(v, turnierIds);
+    QSet<int> teams;
+    for (const Turnier &t : v.turniere) {
+        if (!ids.contains(t.id))
+            continue;
+        const QDate tag = QDate::fromString(q(t.datum).left(10), Qt::ISODate);
+        for (const Meldung &m : t.meldungen) {
+            const Starter *s = findeStarter(v, m.starterId);
+            if (!s || m.status == Meldestatus::Abgemeldet)
+                continue;
+            if (s->art == StarterArt::Team) {
+                teams.insert(s->id);
+                continue;
+            }
+            WdsfLizenzbefund f;
+            f.turnierId = t.id;
+            f.starterId = s->id;
+            f.startnummer = m.startnummer;
+            const QString nameA = personenname(s->partner), nameB = personenname(s->partnerin);
+            int minA = q(s->partner.wdsfId).trimmed().toInt(), minB = q(s->partnerin.wdsfId).trimmed().toInt();
+            if (s->art == StarterArt::Einzel) {
+                f.wer = nameA;
+                f.rolle = B::tr("Solo");
+                if (const WdsfPerson *p = personOderBefund(f, b, minA, nameA)) {
+                    nameVergleichen(f, *p, s->partner);
+                    pruefeLizenz(f, *p, {QStringLiteral("Athlete")}, B::tr("Athlet"), tag, false);
+                }
+            } else {
+                f.wer = nameA + QStringLiteral(" – ") + nameB;
+                f.rolle = B::tr("Paar");
+                const WdsfPaar *paar = b.paar(q(s->paarId));
+                if (!paar)
+                    paar = b.paar(minA, minB);
+                if (!paar && b.vollstaendig && (minA <= 0 || minB <= 0)) {
+                    // Ohne MIN: über die Namen suchen.
+                    const auto treffer = b.paareMitNamen(q(s->partner.vorname), q(s->partner.nachname), q(s->partnerin.vorname), q(s->partnerin.nachname));
+                    if (treffer.size() == 1) {
+                        paar = treffer.first();
+                        const bool gedreht = namensschluessel(paar->vornameHerr, paar->nachnameHerr)
+                                             != namensschluessel(q(s->partner.vorname), q(s->partner.nachname));
+                        const int fuerA = gedreht ? paar->minDame : paar->minHerr, fuerB = gedreht ? paar->minHerr : paar->minDame;
+                        if (minA <= 0)
+                            f.minHerr = minA = fuerA;
+                        if (minB <= 0)
+                            f.minDame = minB = fuerB;
+                        hebe(f, WdsfBefundstufe::Hinweis,
+                             B::tr("MIN fehlt; im Bestand über die Namen gefunden: %1 (MIN %2 und %3).").arg(paar->id).arg(paar->minHerr).arg(paar->minDame));
+                    } else if (treffer.size() > 1) {
+                        hebe(f, WdsfBefundstufe::Hinweis, B::tr("MIN fehlt; im Bestand stehen %1 Paare mit diesen Namen.").arg(treffer.size()));
+                    }
+                }
+                const WdsfPerson *a = personOderBefund(f, b, minA, nameA);
+                const WdsfPerson *d = personOderBefund(f, b, minB, nameB);
+                if (a) {
+                    nameVergleichen(f, *a, s->partner);
+                    pruefeLizenz(f, *a, {QStringLiteral("Athlete")}, B::tr("Athlet"), tag, true);
+                }
+                if (d) {
+                    nameVergleichen(f, *d, s->partnerin);
+                    pruefeLizenz(f, *d, {QStringLiteral("Athlete")}, B::tr("Athlet"), tag, true);
+                }
+                if (!paar) {
+                    if (minA > 0 && minB > 0)
+                        hebe(f, WdsfBefundstufe::Fehler,
+                             b.vollstaendig ? B::tr("Die beiden sind bei der WDSF nicht als aktives Paar geführt.")
+                                            : B::tr("Das Paar ist bei der WDSF nicht zu finden."));
+                } else {
+                    if (minA > 0 && minB > 0 && paar->minHerr > 0 && minSchluessel(minA, minB) != minSchluessel(paar->minHerr, paar->minDame))
+                        hebe(f, WdsfBefundstufe::Fehler,
+                             B::tr("Paar %1 besteht bei der WDSF aus MIN %2 und %3, gemeldet sind %4 und %5.")
+                                 .arg(paar->id).arg(paar->minHerr).arg(paar->minDame).arg(minA).arg(minB));
+                    if (s->paarId.empty() && !paar->id.isEmpty())
+                        f.paarId = paar->id;
+                    if (!paar->status.isEmpty() && paar->status.compare(QLatin1String("Active"), Qt::CaseInsensitive) != 0)
+                        hebe(f, WdsfBefundstufe::Fehler, B::tr("Paar %1 ist bei der WDSF nicht aktiv (Status %2).").arg(paar->id, paar->status));
+                    if (paar->endetAm.isValid() && tag.isValid() && paar->endetAm < tag)
+                        hebe(f, WdsfBefundstufe::Fehler, B::tr("Paar %1 endet bei der WDSF am %2.").arg(paar->id, bis(paar->endetAm)));
+                    if (paar->ranglisteGesperrtBis.isValid() && tag.isValid() && paar->ranglisteGesperrtBis >= tag)
+                        hebe(f, WdsfBefundstufe::Hinweis, B::tr("Paar für Ranglistenturniere gesperrt bis %1.").arg(bis(paar->ranglisteGesperrtBis)));
+                    if (paar->meisterschaftGesperrtBis.isValid() && tag.isValid() && paar->meisterschaftGesperrtBis >= tag)
+                        hebe(f, WdsfBefundstufe::Hinweis, B::tr("Paar für Meisterschaften und Cups gesperrt bis %1.").arg(bis(paar->meisterschaftGesperrtBis)));
+                }
+            }
+            e.befunde << f;
+        }
+        for (int id : t.wertungsrichterIds) {
+            const Wertungsrichter *w = findeWertungsrichter(v, id);
+            if (!w)
+                continue;
+            WdsfLizenzbefund f;
+            f.turnierId = t.id;
+            f.wertungsrichterId = id;
+            f.wer = q(w->name);
+            f.rolle = B::tr("Wertungsrichter %1").arg(q(w->kennung));
+            if (const WdsfPerson *p = personOderBefund(f, b, q(w->verbandsId).trimmed().toInt(), f.wer))
+                pruefeLizenz(f, *p, {QStringLiteral("Adjudicator")}, B::tr("Wertungsrichter"), tag, false);
+            e.befunde << f;
+        }
+        if (const Funktionaer *c = findeFunktionaer(v, t.rollen.chairmanId)) {
+            WdsfLizenzbefund f;
+            f.turnierId = t.id;
+            f.funktionaerId = c->id;
+            f.wer = q(c->name);
+            f.rolle = B::tr("Chairperson");
+            if (const WdsfPerson *p = personOderBefund(f, b, q(c->verbandsId).trimmed().toInt(), f.wer))
+                pruefeLizenz(f, *p, {QStringLiteral("Chairperson"), QStringLiteral("Chairman")}, B::tr("Chairperson"), tag, false);
+            e.befunde << f;
+        }
+    }
+    e.teams = static_cast<int>(teams.size());
+    for (const WdsfLizenzbefund &f : e.befunde) {
+        ++e.geprueft;
+        e.fehler += f.stufe == WdsfBefundstufe::Fehler;
+        e.hinweise += f.stufe == WdsfBefundstufe::Hinweis;
+        e.vorschlaege += f.hatVorschlag();
+    }
+    return e;
+}
+
+int ergaenzeWdsfKennungen(Veranstaltung &v, const WdsfLizenzpruefung &p)
+{
+    QSet<int> geaendert;
+    for (const WdsfLizenzbefund &f : p.befunde) {
+        Starter *s = f.hatVorschlag() ? findeStarter(v, f.starterId) : nullptr;
+        if (!s)
+            continue;
+        const auto setze = [&](std::string &feld, const QString &wert) {
+            if (feld.empty() && !wert.isEmpty()) {
+                feld = wert.toStdString();
+                geaendert.insert(s->id);
+            }
+        };
+        setze(s->paarId, f.paarId);
+        setze(s->partner.wdsfId, f.minHerr > 0 ? QString::number(f.minHerr) : QString());
+        setze(s->partnerin.wdsfId, f.minDame > 0 ? QString::number(f.minDame) : QString());
+    }
+    return static_cast<int>(geaendert.size());
+}
+
+// --- Onlineprüfung -------------------------------------------------------------
+
+WdsfLizenzabruf::WdsfLizenzabruf(WdsfClient *client, QObject *eltern) : QObject(eltern), m_client(client) {}
+
+void WdsfLizenzabruf::einer(bool ok, const WdsfFehler &f, int lauf)
+{
+    if (lauf != m_lauf)
+        return;
+    // Nicht gefunden ist ein Befund, kein Abbruch.
+    if (!ok && f.art != WdsfFehler::Art::NichtGefunden && f.art != WdsfFehler::Art::Abgewiesen && m_fehler.isEmpty())
+        m_fehler = f.text;
+    --m_offen;
+    emit fortschritt(m_gesamt - m_offen, m_gesamt);
+    if (m_offen == 0) {
+        m_bestand.indiziere();
+        emit fertig(m_fehler.isEmpty(), m_fehler);
+    }
+}
+
+void WdsfLizenzabruf::lade(const Veranstaltung &v, const QList<int> &turnierIds)
+{
+    const int lauf = ++m_lauf;
+    m_bestand = {};
+    m_bestand.vollstaendig = false;
+    m_bestand.stand = QDateTime::currentDateTime();
+    m_fehler.clear();
+    QSet<int> min;
+    QSet<QString> paarIds, paarMin;
+    const QList<int> ids = wdsfTurniereZurPruefung(v, turnierIds);
+    for (const Turnier &t : v.turniere) {
+        if (!ids.contains(t.id))
+            continue;
+        for (const Meldung &m : t.meldungen) {
+            const Starter *s = findeStarter(v, m.starterId);
+            if (!s || s->art == StarterArt::Team || m.status == Meldestatus::Abgemeldet)
+                continue;
+            const int a = q(s->partner.wdsfId).trimmed().toInt(), b = q(s->partnerin.wdsfId).trimmed().toInt();
+            if (a > 0)
+                min.insert(a);
+            if (s->art != StarterArt::Paar)
+                continue;
+            if (b > 0)
+                min.insert(b);
+            if (!s->paarId.empty())
+                paarIds.insert(q(s->paarId).trimmed());
+            else if (a > 0 && b > 0)
+                paarMin.insert(QStringLiteral("%1+%2").arg(a).arg(b));
+        }
+        for (int id : t.wertungsrichterIds)
+            if (const Wertungsrichter *w = findeWertungsrichter(v, id); w && q(w->verbandsId).toInt() > 0)
+                min.insert(q(w->verbandsId).toInt());
+        if (const Funktionaer *c = findeFunktionaer(v, t.rollen.chairmanId); c && q(c->verbandsId).toInt() > 0)
+            min.insert(q(c->verbandsId).toInt());
+    }
+    m_gesamt = m_offen = static_cast<int>(min.size() + paarIds.size() + paarMin.size());
+    if (m_gesamt == 0) {
+        emit fertig(true, QString());
+        return;
+    }
+    for (int m : std::as_const(min))
+        m_client->person(m, [this, lauf](const WdsfErgebnis<WdsfPerson> &e) {
+            if (lauf == m_lauf && e.ok() && e.wert.min > 0)
+                m_bestand.personen << e.wert;
+            einer(e.ok(), e.fehler, lauf);
+        });
+    for (const QString &id : std::as_const(paarIds))
+        m_client->paar(id, [this, lauf](const WdsfErgebnis<WdsfPaar> &e) {
+            if (lauf == m_lauf && e.ok() && !e.wert.id.isEmpty())
+                m_bestand.paare << e.wert;
+            einer(e.ok(), e.fehler, lauf);
+        });
+    for (const QString &ab : std::as_const(paarMin)) {
+        WdsfPaarFilter f;
+        f.min = ab;
+        const QStringList teile = ab.split(QLatin1Char('+'));
+        m_client->paare(f, [this, lauf, teile](const WdsfErgebnis<QList<WdsfPaar>> &e) {
+            if (lauf == m_lauf && e.ok())
+                for (WdsfPaar p : e.wert) {
+                    // Die Liste nennt keine MIN: Gefragt war genau nach diesem Paar.
+                    if (p.minHerr <= 0) {
+                        p.minHerr = teile.value(0).toInt();
+                        p.minDame = teile.value(1).toInt();
+                    }
+                    m_bestand.paare << p;
+                }
+            einer(e.ok(), e.fehler, lauf);
+        });
+    }
+}
+
+} // namespace tz
