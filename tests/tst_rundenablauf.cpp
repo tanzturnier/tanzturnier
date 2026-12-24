@@ -374,7 +374,7 @@ private slots:
         QVERIFY(pruefeSternchen("RLT", 12, 1, "2026").empty());
     }
 
-    // --- Sternchenpaare im Ablauf (RND-07; TSO 2027 F I 4.2.4, 4.4.4, 6.5.4.7) ---
+    // --- Sternchenpaare im Ablauf (TSO 2027 F I 4.2.4, 4.4.4, 6.5.4.7) ---
     // Selbst konstruiert: Zahlen aus Tabelle 4.2.4.5 und 6.5.4.6 (PDF S. 45 f., 57).
 
     void sternchenTabelleGeladen()

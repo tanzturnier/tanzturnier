@@ -1837,7 +1837,7 @@ void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
     auswahl(6, kSonderstartText, 3, static_cast<int>(m.sonderstart),
             [](Meldung &x, int i) { x.sonderstart = static_cast<Sonderstart>(i); });
 
-    // Sternchen (RND-07): 0 = ungesetzt, 2 = ★ (1. ZR), 3 = ★★ (2. ZR). Andere
+    // Sternchen: 0 = ungesetzt, 2 = ★ (1. ZR), 3 = ★★ (2. ZR). Andere
     // Werte (z. B. aus einem Import) werden angezeigt, aber nicht angeboten.
     // Nach dem Anlegen der ersten Runde gesperrt: das Starterfeld steht dann.
     const Turnier *tu = turnier();
@@ -2612,7 +2612,7 @@ void EndrundeSeite::legeAn()
     std::vector<int> nummern;
     const int kreuzrunde = letzteKreuzrunde(*t);
     if (kreuzrunde >= 0) {
-        // Sternchenpaare steigen nur in Zwischenrunden ein (F I 4.2.4.1, RND-07).
+        // Sternchenpaare steigen nur in Zwischenrunden ein (F I 4.2.4.1).
         if (const auto offen = offeneSternchenpaare(*t, regelnDesTurniers(*m_k.v, *t), kreuzrunde); !offen.empty()) {
             QStringList nr;
             for (int n : offen)

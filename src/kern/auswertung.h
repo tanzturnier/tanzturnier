@@ -129,7 +129,7 @@ bool schrittkontrolleMoeglich(int paareErsteRunde, bool generalLook);
 // Prüft die Schrittvermerke des Turniers: Vermerk ohne vorausgehende Runde
 // (10.1.4), mehr als ein Vermerk je Paar und Runde, zweite Verwarnung ohne
 // Disqualifikation (10.2.3).
-// Deutsch; der Druck nimmt die Daten aus schritthinweise (DRK-07).
+// Deutsch; der Druck nimmt die Daten aus schritthinweise.
 std::vector<Pruefhinweis> pruefeSchrittbegrenzung(const Turnier &t, const Regelwerk &regeln);
 // Dieselben Befunde als Daten, ohne Sprache.
 struct Schritthinweis {

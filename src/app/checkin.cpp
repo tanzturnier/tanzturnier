@@ -490,7 +490,7 @@ QList<Dokument> PaarCheckinDialog::startnummernDokumente() const
         a.nummer = c.startnummer;
         a.kopien = kopien();
         a.kopf = qs(m_v.titel);
-        a.sprache = druckSprache(); // DRK-07: gespeicherte Drucksprache wie die übrigen Druckwege
+        a.sprache = druckSprache(); // gespeicherte Drucksprache wie die übrigen Druckwege
         docs << startnummern(m_v, a);
     }
     return docs;

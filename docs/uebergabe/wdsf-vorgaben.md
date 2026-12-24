@@ -87,6 +87,7 @@ src/kern/ajsregeln.h, src/kern/ajs.h, src/kern/ajs.cpp, src/kern/regelwerk.h, sr
 ## Nachtrag 2026-12-20 abends: Rundenfolge WDSF Open fertiggestellt
 
 Ein anderes Werkzeug hatte die Umstellung bis ca. 17:51 Uhr begonnen und unfertig hinterlassen; fertiggestellt im Auftrag „Ja, fertigstellen“.
+- Kern: `wdsfOpenRundenfolge`, `wdsfGesetztePaare`, `wdsfGesetzteInFolgerunde`, `rundenplanDesTurniers` (rundenablauf.*), `starterfeldErsteRunde`, `rundenfolgeNichtUmgesetzt` mit Turnier (ablauf.*); Daten `regeln.runden.wdsfOpen`. Bestätigte Freilose (`Meldung::gesetztFuerRunde = 2`, bisher schon gespeichert) fehlen in Runde 1, ihre Zahl wird vom ersten Ziel abgezogen, sie steigen in Runde 2 ein. Über 192 Paaren: Kreuzvorgabe von Hand (Dialog wie bisher).
 - Check-in zeigt die Freilose als Hinweis an (neu). Eingabe der Freilose in der Oberfläche fehlt (nur Import).
 - Tabellenkorrektur: 12 Paare → [6], 19–24 → [12, 6] nach Management 1.2/1.4 (in 2026 und 2027; 2025 unverändert). Übrige Zeilen bleiben Annahme (Abgleich c3, Frage e7).
 - Fassungen: `wdsf-2025.json` und `wdsf-2026.json` sind neu; ihre Quellenangaben nennen Unterlagen, die dem Projekt nicht vorliegen (2025 u. a. veröffentlichte Wertungen einer echten Veranstaltung). Nicht gelöscht, in `offen` als „Annahme – Herkunft unbelegt“ vermerkt. Mit ihnen gilt für ein Turnier 2026 die Fassung 2026 (Werte = 2027), sonst nach der Regel „letzte vorhandene“ bzw. „älteste vorhandene“ die 2027. Entscheidung des Nutzers offen.

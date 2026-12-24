@@ -188,6 +188,7 @@ Quelle: Q-API. Nichts gegen echte Server aufgerufen.
 
 ## Abgleich: was unser Programm vermutlich schon abdeckt / was fehlt
 
+Grundlage: README, `docs/offene-punkte.md` und die Vorgabe zum Stand.
 
 Abgedeckt oder nahe dran:
 - 2.2 Skating-Regeln 5–11 vorhanden; Regeln 1–4 (Wertungsabgabe/Grundsätze) einzeln prüfen.
@@ -221,6 +222,7 @@ Fehlt (vermutlich):
 - Muss die PDA-Lösung (5.13) nativ sein oder genügt eine Webseite im Browser der Tablets?
 - Gilt die Prüfsumme auch für Redance- und Skating-Finalrunden mit unseren Rundenbezeichnungen (1, R, 2–9, F)?
 - Passwort des Vorsitzenden (1.3): Verfahren fürs Speichern (gesalzener Hash) festlegen; Verhalten bei Verlust.
+- Rechte/Lizenz: Zertifizierung kann an einen Hersteller-Kontakt gebunden sein.
 - Reihenfolge: zuerst Pflichtanforderungen mit hoher Wirkung (API, Redance, Prüfsumme, Sicherheit) oder zuerst DTV-Betrieb?
 
 Details zur API-Nutzung (Endpunkte, Felder, Ablauf, Modell-Zuordnung): siehe `docs/schnittstelle-wdsf.md`.

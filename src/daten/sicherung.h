@@ -1,4 +1,4 @@
-// Sicherungskopien der Veranstaltungsdatei (DAT-01, Risiko R13).
+// Sicherungskopien der Veranstaltungsdatei (Risiko R13).
 //
 // Sicherungen liegen in einem Unterordner neben der Datei:
 //   <ordner>/<name>.json  →  <ordner>/<name>.sicherungen/<JJJJMMTT-HHmmss-zzz>_<anlass>.json

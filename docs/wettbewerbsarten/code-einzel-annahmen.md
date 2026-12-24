@@ -60,6 +60,8 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 - `Runde::wertungen[tanz][starter][wr]` (Kommentar oberhalb von `struct Runde`): Werte sind 1/0 (Kreuz) oder ein Platz 1..n.
   - Für Formation/JMD nennt die ESV „5 bzw. 4 virtuelle Tänze“ (`docs/schnittstelle-esv.md:88`). Die Matrix ließe sich mit Wertungsgebieten statt Tänzen weiterverwenden, sofern die Werte ganzzahlige Kreuze oder Plätze bleiben.
   - Punktwertungen (JS/RJS, Mannschaftspunkte) passen nicht in `int`-Kreuze bzw. -Plätze. Sie bräuchten einen eigenen Block wie `AjsRunde`.
+- `Rundenart {Vorrunde, Zwischenrunde, Endrunde}`: Es gibt keine Platzierungs- oder Hoffnungsrunde als eigene Art. Die Hoffnungsrunde wird über `istHoffnungsrunde` gesondert erkannt (Druck).
+- `src/kern/modell.h:195` `Rundenauslosung`: Eine Startreihenfolge (Einzelauftritte, Formationen) ist schon als „Gruppen zu je einer Nummer“ vorgesehen. Das ist ein guter Anknüpfungspunkt.
 - `Liftwertung`, `Schrittvermerk`, `Sonderstart` und die Sternchen (`gesetztFuerRunde`) sind Paar- bzw. TSO-Einzel-Fachlichkeit. Sie bleiben, gelten aber nicht für jede Art. Steuern ließe sich das über Schalter je Wettbewerbsart statt je Fassung.
 
 ---
@@ -175,6 +177,7 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 
 ### 3.6 Doppelstart und kombinierte Turniere
 
+- Im Code gibt es nur `sonderstartDoppelmeldungen` (Sonderstart nach F I 6.6). Ein Doppelstart über Wettbewerbsarten hinweg und kombinierte Turniere (ein Ergebnis aus mehreren Turnieren) fehlen (`docs/offene-punkte.md:31`).
 
 ---
 
@@ -238,6 +241,7 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
   - Ein Geschlecht wird nicht geschrieben (das Ergebnis-Schema verlangt keins).
 - `src/esv/ergebnis.cpp:756` `jmdEinzel` (Solo*/Duo): Wettbewerbsart je Starter (L2).
 - `src/esv/ergebnis.cpp:970` Stichrunden werden bei Einzel nicht übertragen; PSR/RSR für Formation wären umzusetzen.
+- Zwei Vokabulare: Die ESV verlangt `FormationStdLat`/`FormationJMD`/…, der Kern prüft mit `starts_with("solo")`.
   - Vorschlag: Die Regeldatei führt je Wettbewerbsart `esvSchluessel`, und `zuordnung.cpp` liest ihn von dort statt aus einer festen Liste.
 
 ---

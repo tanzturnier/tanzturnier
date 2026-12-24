@@ -43,6 +43,7 @@ QT_QPA_PLATFORM=offscreen rtk proxy build/mac/src/app/tanzturnier.app/Contents/M
 
 Build, alle 17 CTest-Programme und Oberflächen-Selbsttest erfolgreich. Servertests und Selbsttest brauchen die Erlaubnis, lokale Ports zu öffnen; in der Sandbox scheitert sonst der Serverstart. Protokoll: `build/mac/selbsttest-uebernahme.log`. Bildschirmfotos: `build/mac/oberflaeche-ablauf-*.png` und `build/mac/oberflaeche-checkin.png` (ohne echten Bildschirm, über Qt offscreen).
 
+Linux/Windows und echte Handys/Tablets wurden nicht geprüft. Die neuen Rückfragen im Ablauf werden im Selbsttest über Dialogersatz beantwortet; das ist keine vollständige manuelle Bedienprüfung jedes Dialogs.
 
 ## Anschließend offen
 

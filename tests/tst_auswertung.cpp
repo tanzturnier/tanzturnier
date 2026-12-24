@@ -427,7 +427,7 @@ private slots:
         QVERIFY(pruefeLeitungswechsel(t.rollen, neu, true).empty());
     }
 
-    // RND-08, F I 6.6: Warnung über aus dem Turnier zu nehmende Paare.
+    // F I 6.6: Warnung über aus dem Turnier zu nehmende Paare.
     void sonderstartWarnung()
     {
         Veranstaltung v = veranstaltung(4);

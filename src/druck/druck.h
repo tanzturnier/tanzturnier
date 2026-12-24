@@ -44,7 +44,7 @@ namespace tz {
 // klammert genau diesen Abschnitt aus (Byte-Referenz von vor Schritt 8).
 inline constexpr const char *kAbschnittRegelgrundlage = "Regelgrundlage";
 
-// Sprache der gedruckten Texte (DRK-07): ausdrückliche Druckoption, unabhängig
+// Sprache der gedruckten Texte: ausdrückliche Druckoption, unabhängig
 // von der Oberflächensprache. Deutsch ist die Vorgabe; die deutsche Ausgabe
 // ist dieselbe wie ohne Sprachwahl. Englisch übersetzt feste Texte, Tänze,
 // Startgruppen, Turnierarten und Rundennamen (siehe kern/begriffe.h) und
@@ -216,7 +216,7 @@ enum class Liste {
     // Handscanner; Druckauftrag::turnierIndex >= 0: nur der Tag dieses Turniers,
     // sonst alle Tage (je Tag neue Seite)
     CheckinCodes,
-    // Moderation und Siegerehrung (DRK-06, moderationslisten.cpp)
+    // Moderation und Siegerehrung (moderationslisten.cpp)
     Siegerehrungsliste,               // Turnier: Endrundenplätze in Reihenfolge der Siegerehrung
     Vorstellungsliste,                // Runde: Paare zur Vorstellung, ohne Wertungen und Plätze
     Medaillenspiegel,                 // Veranstaltung: Plätze 1–3 je Verein (LTV, Nation)
@@ -301,11 +301,11 @@ QList<Dokument> unterlagenpaket(const Veranstaltung &v, int turnierIndex,
 Dokument checkinListeMitCodes(const Veranstaltung &v, const std::string &tag,
                               DruckSprache sprache = DruckSprache::Deutsch);
 
-// --- Moderation und Siegerehrung (moderationslisten.cpp, DRK-06) --------------
+// --- Moderation und Siegerehrung (moderationslisten.cpp) --------------
 
 // Siegerehrungsliste: die platzierten Paare der Endrunde mit Platz,
 // Startnummer, Namen, Verein und Vermerk (mittanzender Sieger, Aufsteiger,
-// Aufstieg durch Beschluss – nur aus erfassten Daten, DRK-08). Reihenfolge der
+// Aufstieg durch Beschluss – nur aus erfassten Daten). Reihenfolge der
 // Siegerehrung: vom letzten Endrundenplatz zu Platz 1, mit `abPlatzEins`
 // umgekehrt. Nur, wenn das Endergebnis feststeht (dieselbe Prüfung wie die
 // Ergebnisliste; eine angesetzte Stichrunde um Platz 1 muss ausgewertet sein).

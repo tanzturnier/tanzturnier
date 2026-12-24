@@ -79,7 +79,7 @@ std::string stichrundeUnvollstaendig(const Turnier &t, const Stichrunde &s, cons
 // Teilnehmende werden neu gezählt. Meisterschafts-Stichrunden ändern keine Plätze.
 void wendeStichrundenAn(Gesamtergebnis &g, const Turnier &t);
 
-// Ergebnis einer ausgewerteten Stichrunde als Daten (DRK-07): daraus setzen
+// Ergebnis einer ausgewerteten Stichrunde als Daten: daraus setzen
 // stichrundenText (deutsch) und der Druck (über seine Begriffstabelle, auch
 // englisch) denselben Satz zusammen, ohne Sprache im Kern.
 struct Stichrundenbericht {

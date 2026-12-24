@@ -33,6 +33,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 18 | WR fällt während des Turniers aus | D 8.2, D 4.4, D 6.2 | erfüllt (seit 2026-12-19 regelkonform, F2): Weiterwerten mit den verbliebenen (Hinweis bei gerader Zahl / unter Minimum / unter Soll); Ersatz vor Beginn durch TL, nach Beginn nur als bestätigte Entscheidung der Chairperson mit Begründung, ohne Chairperson gesperrt; Vermerk im Turnierbericht | `tst_sonderfaelle::wertungsrichterFaelltAus`, `::ersatzwertungsrichter`; `tst_auswertung::ersatzwertungsrichterAbNaechsterRunde`; Selbsttest; `src/app/ablaufseite.cpp` `wrAusfallDialog` |
 | | **Rundenablauf und Auslosung** | | | |
 | 19 | Rundenfolge und Kreuzvorgabe aus der Paarzahl, General Look bis 6 Paare | F I 6.5.1, 6.5.4.6 | erfüllt | `tst_rundenablauf::rundenfolge`, `::kreuzvorgabe`, `::endrundeOhneGeneralLook`; Selbsttest `ablaufTest` (7 und 14 Paare) |
+| 20 | Qualifikation bei Gleichstand: alle Schnitte mit Bewertung, Wahl des Turnierleiters prüfen | F I 6.5.4.1–6.5.4.5, D 4.5 | erfüllt | `tst_rundenablauf::gleichheitAmTeilerAlleKommenWeiter`, `tst_sonderfaelle::gleichstandAmTeiler`; Selbsttest 14 Paare |
 | 21 | Qualifizierte schriftlich bekanntgeben | C 16.2.1, D 4.5.4 | erfüllt | `tst_druck::qualifizierteUndAusgeschiedene` |
 | 22 | Gruppen je Tanz auslosen, ab 96er-Runde für alle Tänze | F I 6.5.3 | erfüllt | `tst_rundenablauf::jeTanzNeuGemischt`, `::auslosungDerRunde`, `::jedesPaarGenauEinmalJeTanz` |
 | 23 | Vorhandene Auslosung nicht stillschweigend ersetzen, externe Auslosung übernehmen | – (Nutzervorgabe) | erfüllt | `tst_rundenablauf::externeAuslosung`; Selbsttest „abgelehntes Neulosen lässt Auslosung unverändert" |
@@ -43,13 +44,18 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 27 | Endrundenplätze eingeben und auf Vollständigkeit prüfen | F I 6.7.5, Anhang 2 | erfüllt | `tst_skating::pruefeEndrunde`; Selbsttest `ablaufTest` |
 | 28 | Lift „L": Endrunde wie schlechteste Wertung, Mehrheit → Disqualifikation | F I 6.7.2 | erfüllt (nur Endrunde, F6) | `tst_sonderfaelle::lift`, `tst_auswertung::endrundeMitAusfallUndLift` |
 | | **Auswertung** | | | |
-| 31 | Gleichstand nach Skating als geteilter Platz („2.–3.") | F I 6.8.4 | erfüllt im Kern (kein Altturnier mit geteiltem Endplatz) | `tst_gesamtergebnis::endrundeDreifachGeteilt`, `::platzTexte` |
+| 29 | Kreuzsummen und Reihenfolge | F I 6.8.1 | erfüllt | `tst_vorrunde::*` |
+| 30 | Skating Regeln 5–11 | F I 6.8.2, Anhang 2 | erfüllt | `tst_skating::*` (TSO-Beispiele, Zufallsvergleich) |
+| 31 | Gleichstand nach Skating als geteilter Platz („2.–3.") | F I 6.8.4 | erfüllt im Kern | `tst_gesamtergebnis::endrundeDreifachGeteilt`, `::platzTexte` |
+| 32 | Plätze der Ausgeschiedenen je Runde mit Platzbereich | C 16.2.2, F I 6.8.1 | erfüllt | `tst_rundenablauf::ausgeschiedeneMitPlatzbereich` |
+| 33 | Gesamtergebnis über alle Runden inkl. Status D | F I 6.8, C 19.1 | erfüllt; Disqualifikation nur mit erfundenen Fällen geprüft | `tst_gesamtergebnis::*` |
 | | **Sonderfälle** | | | |
 | 34 | Paar tritt zu Runde/Tanz nicht an oder bricht ab (Kreuzrunde) | F I 6.7.4 | erfüllt im Kern und Ablauf; manuelle Dialogprüfung offen | `tst_sonderfaelle::ausfallKreuzrunde`, `tst_auswertung::ausfallLaesstTurnierAusfallen` |
 | 35 | Paar tritt zu Tanz nicht an oder bricht ab (Endrunde) | F I 6.7.5 | erfüllt (F3) | `tst_sonderfaelle::ausfallEndrundeEinPaar`, `::ausfallEndrundeZweiPaare`; Selbsttest Aufgabe ab drittem Endrundentanz |
 | 36 | Disqualifikation mit Begründung, Status D, ans Ende der Runde | C 19.1, 19.2 | erfüllt nach Festlegung F4; Anzeige seit 2026-12-19 in Druck, Ergebnisansicht und HTML hinter den platzierten Paaren (`tst_auswertung::endrundenAnzeigefolgeDisqualifiziertHinten`); Fund A1 (möglicher leerer 1. Platz) offen | `tst_gesamtergebnis::disqualifikationInEndrundeBleibtLetzter`, `::disqualifikationInVorrunde` |
 | 37 | Qualifiziertes Paar tritt zur nächsten Runde nicht an: Nachrücken? | – | erfüllt (Turnierleiter entscheidet, F5) | `tst_auswertung::nachrueckenBietetNaechstplatzierteAn` |
 | 38 | Stichrunde bei Meisterschaftsqualifikation (beim OT nicht einschlägig) | F I 6.5.6 | erfüllt (2026-12-19): Ansetzen im Ergebnis-Schritt („Stichrunde Meisterschaftsqualifikation …“, sichtbar bei eingetragenen Meisterschaftsplätzen), Erfassung, Skating, Berechtigung, geteilter Platz bleibt (6.5.6.4); Zettel und Wertung über die Vorschau; Abschnitt im Turnierbericht. Ebenso Stichrunde um Platz 1 (Anhang 2 Regel 11) | `tst_auswertung::stichrundenImTurnier`, `tst_gesamtergebnis::stichrundeEntscheidet`, `tst_druck::verfuegbarkeit`, Selbsttest „Ablauf: Stichrunde …“ |
+| 38a | Hoffnungsrunde und gesetzte Paare im Gesamtergebnis | – | teilweise: Kern-Test vorhanden | `tst_auswertung::hoffnungsrundeUndGesetztePaare` |
 | | **Ausdrucke und Unterlagen** | | | |
 | 39 | Wertungsrichterzettel | D 5.5.4 | erfüllt | `tst_druck::wrZettelKreuzrunde`, `::wrZettelEndrunde` |
 | 40 | Aushang der Ausgeschiedenen nach jeder Runde | C 16.2.2 | erfüllt | `tst_druck::qualifizierteUndAusgeschiedene`, `::ausgeschiedeneOhneKreuze` |
@@ -74,7 +80,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 50 | Prüfliste „Turnier abschlussfähig" | C 16, D 7.2, F I 6.5.6 | erfüllt | `tst_sonderfaelle::abschlussVollstaendig`, `::abschlussLeer`; Selbsttest „offene Unterlagen verhindern Abschluss" |
 | 51 | Speichern im eigenen Format, automatisch | – (Betrieb) | erfüllt | `tst_speicher::*`; automatisches Speichern in `src/app/hauptfenster.*` |
 | 52 | Papier-Rückfall bei Rechnerausfall (Blanko-Endrundentabelle) | – (Betrieb) | erfüllt | `Liste::BlankoEndrundentabelle` (`src/druck/druck.h`); `tst_druck::veranstaltungslisten` |
-| 54 | Sicherungskopien: zeit- und ereignisgesteuert, zweites Ziel, Wiederherstellen mit Vor-Sicherung | – (Betrieb, DAT-01) | erfüllt | `tst_sicherung::*`; Selbsttest `sicherungTest`; `src/daten/sicherung.*`, `src/app/sicherungsdialog.*` |
+| 54 | Sicherungskopien: zeit- und ereignisgesteuert, zweites Ziel, Wiederherstellen mit Vor-Sicherung | – (Betrieb) | erfüllt | `tst_sicherung::*`; Selbsttest `sicherungTest`; `src/daten/sicherung.*`, `src/app/sicherungsdialog.*` |
 
 **Zählung** (Zeilen 1–53 mit 38a, 46a–46g, ohne Abschnittszeilen; 61 Zeilen): erfüllt 50 · teilweise 7 · offen 0 · entfällt 4 (Stand 2026-12-19 nach Teil B; Fundstellen auf TSO 2027 umgestellt).
 
@@ -85,6 +91,7 @@ Die Festlegungen stehen als benannte Schalter in `src/kern/annahmen.h` (entschie
 - **F1** Weniger Wertungsrichter als vorgesehen (z. B. drei beim offenen Turnier): nur mit Genehmigung (D 8.1.8); Start gesperrt bis zur Bestätigung (geändert 2026-12-19, „Regelkonform umstellen“). → Zeile 14
 - **F2** WR fällt aus: Weiterwerten mit den übrigen; Ersatz nach Turnierbeginn nur durch die Chairperson (D 6.2, D 8.2), vor Beginn durch den TL (D 4.4); gilt für TSO 2026 und 2027 (geändert 2026-12-19). → Zeile 18
 - **F3** Zwei Ausfälle im selben Endrundentanz: beide erhalten den letzten Platz. → Zeile 35
+- **F4** Disqualifiziert oder ganz ausgefallen in der Endrunde: „bleibt Letzter" – mit Vermerk am Ende, Plätze der übrigen wie gerechnet (kein Aufrücken, keine Neuauswertung). Offener Fund A1 in `docs/pruefung-regelkern.md`. → Zeilen 33, 36
 - **F5** Nachrücken: nächstplatziertes ausgeschiedenes Paar (bei Gleichstand alle) wird angeboten, der Turnierleiter entscheidet. → Zeile 37
 - **F6** Lift nur in der Endrunde; Kreuze in Vor-/Zwischenrunden bleiben wie gegeben. → Zeile 28
 - **F7a** Gleichstand um Platz 1: geteilter Platz als Vorgabe; nach TSO 2027 entscheidet der Veranstalter über Stichrunde oder geteilten Platz (Anhang 2 Regel 11), unter TSO 2026 Text wie bisher (geändert 2026-12-19). → Zeilen 31, 38

@@ -1,7 +1,7 @@
 // Vorstellung der Paare für die Moderation: welche Paare in welcher
 // Reihenfolge vorgestellt werden. Eine Herleitung für die Tablet-Seite der
 // Turnierleitung (Reiter „Vorstellung“, server/leitungsdaten.cpp) und die
-// gedruckte Vorstellungsliste (druck, DRK-06).
+// gedruckte Vorstellungsliste (druck).
 #pragma once
 
 #include "kern/modell.h"
