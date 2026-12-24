@@ -279,6 +279,10 @@ private:
     QPushButton *m_genehmigungKnopf;
     // Kombiniertes Turnier (TSO F I 6.1/6.2)
     QGroupBox *m_kombiBox = nullptr;
+    // Kombinieren ist die Ausnahme: der Block erscheint erst über diesen Knopf oder wenn das
+    // Turnier schon kombiniert ist.
+    QPushButton *m_kombiOeffnen = nullptr;
+    bool m_kombiOffen = false;
     QLabel *m_kombiText = nullptr;
     QComboBox *m_kombiPartner = nullptr;
     QLineEdit *m_kombiVon = nullptr, *m_kombiAm = nullptr;

@@ -1006,8 +1006,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                 h.push_back(w);
             if (const std::string a = ajsWertungsrichterHinweis(regelnDesTurniers(v, t), t); !a.empty())
                 h.push_back(a);
-            if (z.status == WrZahl::GenehmigungNoetig && genehmigungWrZahlBestaetigt(t))
-                h.push_back(satz("Abweichende Zahl der Wertungsrichter genehmigt (%1).", t.ablauf.genehmigungDurch));
+            // Die bestätigte Genehmigung der Wertungsrichterzahl steht im Prüfpunkt der Seite
+            // (wer, wann); ein zweiter Hinweis darunter wiederholte sie nur.
+            (void)z;
         }
         if (const Wettbewerbsart *w = k.wettbewerbsart) {
             if (!t.startgruppe.empty() && !t.startklasse.empty() && !w->klasseZulaessig(t.startgruppe, t.startklasse))

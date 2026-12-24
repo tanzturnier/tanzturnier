@@ -1519,10 +1519,6 @@
         <translation>No adjudicator checked in as present yet.</translation>
     </message>
     <message>
-        <source>Abweichende Zahl der Wertungsrichter genehmigt (%1).</source>
-        <translation>Different number of adjudicators approved (%1).</translation>
-    </message>
-    <message>
         <source>Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.</source>
         <translation>Class %1 is not provided for in age group %2 under the rules.</translation>
     </message>
@@ -7590,6 +7586,18 @@ This is recorded in the competition report. Continue?</translation>
     <message>
         <source>&lt;b&gt;Angaben für den Turnierbericht&lt;/b&gt;</source>
         <translation>&lt;b&gt;Details for the competition report&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Mit anderem Turnier kombinieren …</source>
+        <translation>Combine with another competition …</translation>
+    </message>
+    <message>
+        <source>Zwei Turniere gemeinsam tanzen, Plätze und Aufstiegspunkte getrennt (TSO F I 6.1/6.2). Nur auf Antrag und mit Genehmigung.</source>
+        <translation>Dance two competitions together, with separate places and promotion points (TSO F I 6.1/6.2). Only on application and with approval.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;START MÖGLICH&lt;/b&gt;&lt;br&gt;%1 · Hinweise unten prüfen</source>
+        <translation>&lt;b&gt;START POSSIBLE&lt;/b&gt;&lt;br&gt;%1 · check the notes below</translation>
     </message>
 </context>
 <context>

@@ -418,7 +418,17 @@ QWidget *AblaufSeite::bauePruefung()
     auto *knoepfe = new QHBoxLayout;
     auto *bearbeiten = knopf(tr("Turnierdaten bearbeiten …"), w);
     m_ausfall = knopf(tr("Turnier fällt aus …"), w);
+    m_kombiOeffnen = knopf(tr("Mit anderem Turnier kombinieren …"), w);
+    m_kombiOeffnen->setObjectName(QStringLiteral("kombiOeffnen"));
+    m_kombiOeffnen->setToolTip(tr("Zwei Turniere gemeinsam tanzen, Plätze und Aufstiegspunkte getrennt (TSO F I 6.1/6.2). "
+                                  "Nur auf Antrag und mit Genehmigung."));
+    connect(m_kombiOeffnen, &QPushButton::clicked, this, [this] {
+        m_kombiOffen = true;
+        aktualisiere();
+        m_kombiPartner->setFocus();
+    });
     knoepfe->addWidget(bearbeiten);
+    knoepfe->addWidget(m_kombiOeffnen);
     knoepfe->addWidget(m_ausfall);
     knoepfe->addStretch();
     // F1 (TSO D 8.1.8): Prüfpunkt Genehmigung bei zu wenigen Wertungsrichtern.
@@ -1437,7 +1447,10 @@ void AblaufSeite::aktualisiereStatus()
         status = tr("<b>BLOCKIERT</b><br>%1").arg(kernText(grund).toHtmlEscaped());
     } else {
         statusZustand = QStringLiteral("bereit");
-        if (!stand.isEmpty()) {
+        if (!stand.isEmpty() && !warnungen.empty()) {
+            // Nicht „BEREIT“ über einem roten „BITTE PRÜFEN“: ein Signal, der Kasten darunter nennt die Punkte.
+            status = tr("<b>START MÖGLICH</b><br>%1 · Hinweise unten prüfen").arg(stand);
+        } else if (!stand.isEmpty()) {
             status = tr("<b>BEREIT</b><br>%1").arg(stand);
         } else {
             QString aktion = m_weiter->text().remove(QStringLiteral(" ›"));
@@ -1781,6 +1794,9 @@ void AblaufSeite::fuelleKombination()
     }
     m_fuellt = false;
     const bool vorStart = t->runden.empty() && !fuehrend;
+    const bool kombiniert = t->kombination.gesetzt() || fuehrend;
+    m_kombiBox->setVisible(kombiniert || m_kombiOffen);
+    m_kombiOeffnen->setVisible(vorStart && !kombiniert && !m_kombiOffen);
     m_kombiPartner->setEnabled(vorStart && !t->kombination.gesetzt());
     m_kombiVon->setReadOnly(!vorStart);
     m_kombiAm->setReadOnly(!vorStart);
