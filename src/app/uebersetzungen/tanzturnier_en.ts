@@ -19289,6 +19289,10 @@ On air it only applies from the next graphic.</translation>
         <source>%1 %2: Das Turnier hat hier %3 Runden, die WDSF erst %4; die Runden bleiben, wie sie sind.</source>
         <translation>%1 %2: the competition has %3 rounds here, the WDSF only %4; the rounds stay as they are.</translation>
     </message>
+    <message>
+        <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt; Tänze, Runden und Wertungsverfahren bitte selbst festlegen.</source>
+        <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name; please define dances, rounds and judging system yourself.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WertungsrichterSeite</name>

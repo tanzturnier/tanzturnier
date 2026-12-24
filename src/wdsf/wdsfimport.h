@@ -39,6 +39,10 @@ QString wdsfTurnierform(const QString &art);         // „WORLD OPEN NS“ → 
 QString wdsfStartgruppe(const QString &altersgruppe); // „JUNIOR II“ → „Junior II“
 QString wdsfTurnierart(const QString &disziplin);     // „LATIN“, „FORMATION LATIN“ → „Latein“; leer = unbekannt
 QString wdsfWettbewerbsart(const QString &disziplin); // „Einzel“ oder „Formation“
+QString wdsfEinzeltanz(const QString &disziplin);     // „SAMBA“, „SOLO CHA CHA CHA“ → „Samba“, „Cha-Cha-Cha“; leer = kein Einzeltanz
+// Standard, Latein, Kombination oder ein einzelner Tanz daraus, auch als „PD …“, „RISING STAR …“, „SOLO …“.
+// Alles andere (Salsa Shine, Jazz, Show Dance …) wird mit dem Namen der Disziplin als Turnierart übernommen.
+bool wdsfDisziplinBekannt(const QString &disziplin);
 bool wdsfSolo(const QString &disziplin);              // „SOLO LATIN“, „SOLO STANDARD“
 
 struct WdsfImportbericht {

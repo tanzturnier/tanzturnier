@@ -359,6 +359,22 @@ Regeln:
 
 Probe gegen die echte API am 2026-12-24 (`wdsf_abfrage uebernahme <gruppe> ergebnisse`): Cluj Napoca (Gruppe 8643), 9 Wettbewerbe, 39 Runden, darunter World Open mit Kreuzrunden, gesetzten Paaren und absoluter Wertung in Halbfinale und Finale; 4 Runden weichen vom Rundenplan ab (die Chairperson ließ mehr Paare weiter als die Tabelle). Nachgerechnet 332 von 332 Plätzen wie bei der WDSF. World Open Standard 2016 mit Redance (Wettbewerb 49370, `uebernahme wettbewerb <nummer>`): 6 Runden, 58 von 58 Plätzen. Grand Slam Stuttgart 2019 (53997) mit Freilosen für Runde 2 und 3 und absoluter Wertung ab dem Viertelfinale: 7 Runden, 220 von 220 Plätzen. Formations-WM Bremen (Gruppe 8891): 3 Runden absolute Wertung, 14 von 14 Plätzen wie bei der WDSF.
 
+### Disziplinen (Stand 2026-12-24)
+
+`wdsfTurnierart`, `wdsfEinzeltanz`, `wdsfDisziplinBekannt` in `wdsf/wdsfimport.cpp`. Übernommen wird jeder Wettbewerb mit einer Disziplin; nur abgesagte bleiben außen vor.
+
+| Disziplin bei der WDSF | Im Programm |
+|---|---|
+| `STANDARD`, `LATIN`, `TEN DANCE` | Turnierart Standard, Latein, Kombination mit ihren Tänzen |
+| `SOLO …`, `PD …` (Professional Division), `RISING STAR …` | dieselbe Turnierart und dieselben Tänze; der Titel aus dem Namen der WDSF unterscheidet sie |
+| ein einzelner Tanz: `SAMBA`, `CHA CHA CHA`, `RUMBA`, `PASO DOBLE`, `JIVE`, `WALTZ`, `TANGO`, `VIENNESE WALTZ`, `SLOW FOXTROT`, `QUICKSTEP`, auch mit `SOLO` | Turnierart des Tanzes, als Tänze nur dieser eine |
+| `FORMATION LATIN`, `FORMATION STANDARD` | Wettbewerbsart Formation |
+| alles andere: `SALSA SHINE`, `BACHATA SHINE`, `SALSA ONE`, `BACHATA`, `JAZZ`, `SHOW DANCE STAGE`, `MODERN PERFOMING DANCE`, `BREAKING` … | Turnierart mit dem Namen der Disziplin, ein Tanz dieses Namens, Hinweis im Bericht. Das Regelwerk führt sie nicht: Tänze, Runden und Wertungsverfahren legt die Turnierleitung fest |
+
+Teams der Bühnendisziplinen nennt die Disziplin nicht; sie stehen in der Altersgruppe (`JUVENILE T`) und im Namen („Small Team“). Sind nur Teams gemeldet oder trägt der Wettbewerb diese Zeichen, wird das Turnier als Formation angelegt.
+
+Probe 2026-12-24: Athen (8960) 159 von 159 Wettbewerben statt 57; Bachata Shine (65764) vier Runden, Plätze 37 von 37 gleich; Salsa One (68843) zwei Runden, 9 von 9. Grenzen: Die Professional Division wertet mit `onScaleSkating`, das führt das Programm nicht, die Runden bleiben dort weg. Die absolute Wertung der Bühnendisziplinen (Jazz, Show Dance, Modern) kommt mit Noten ins Turnier, das Programm rechnet daraus aber kein Ergebnis.
+
 ### Weltrangliste und Sternpaare
 
 Gebaut 2026-12-24: `src/wdsf/wdsfrangliste.cpp` (`wdsfRanglisteZumTurnier`, `wdsfSternpaare`, `uebernimmSternpaare`), Dialog `src/app/wdsfrangliste.*`, Menü Turnier, „WDSF: Weltrangliste und Sternpaare …“.

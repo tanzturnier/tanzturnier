@@ -101,8 +101,8 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                     "\"status\":\"Registering\",\"date\":\"2027-03-13\",\"competitionType\":\"OPEN\"},"
                     "{\"id\":1001,\"name\":\"Open Latin Youth\",\"discipline\":\"LATIN\",\"age\":\"YOUTH\",\"division\":\"General\","
                     "\"status\":\"Registering\",\"date\":\"2027-03-14\",\"competitionType\":\"WORLD OPEN NS\"},"
-                    "{\"id\":1002,\"name\":\"Breaking B-Boys\",\"discipline\":\"BREAKING\",\"age\":\"ADULT\",\"division\":\"General\","
-                    "\"status\":\"Registering\",\"date\":\"2027-03-14\",\"competitionType\":\"OPEN\"}]");
+                    "{\"id\":1002,\"name\":\"Open Latin Adult\",\"discipline\":\"LATIN\",\"age\":\"ADULT\",\"division\":\"General\","
+                    "\"status\":\"Canceled\",\"date\":\"2027-03-14\",\"competitionType\":\"OPEN\"}]");
     });
     http.route(QStringLiteral("/api/2/official"), HttpMethode::Get, [&] {
         return json("officials", "[{\"id\":9000,\"name\":\"Carla Chair (Chairman)\"},{\"id\":9001,\"name\":\"Anna Acht (Adjudicator)\"},"
@@ -198,7 +198,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         const bool anfangs = !d.anlegeKnopf()->isEnabled();
         d.suchKnopf()->click();
         const bool gefunden = warte([&] { return d.wettbewerbsliste()->topLevelItemCount() == 3; }) && d.gruppenliste()->rowCount() == 1;
-        // Breaking führt das Programm nicht: gesperrt und nicht angekreuzt.
+        // Der abgesagte Wettbewerb ist gesperrt und nicht angekreuzt.
         const bool wahl = gefunden && d.wettbewerbsliste()->topLevelItem(0)->checkState(0) == Qt::Checked
                           && d.wettbewerbsliste()->topLevelItem(2)->checkState(0) == Qt::Unchecked
                           && !(d.wettbewerbsliste()->topLevelItem(2)->flags() & Qt::ItemIsEnabled);
