@@ -79,6 +79,19 @@ QByteArray esvUserAgent(const QString &programm, const QString &programmversion,
     return name + '/' + v + "; Token=" + kopfwert(token);
 }
 
+QByteArray esvUserAgentAus(const QString &kennung, const QString &token)
+{
+    QString k = kennung;
+    if (const qsizetype i = k.indexOf(QLatin1String("Token="), 0, Qt::CaseInsensitive); i >= 0)
+        k.truncate(i);
+    QByteArray wert = kopfwert(k).trimmed();
+    while (wert.endsWith(';') || wert.endsWith(' '))
+        wert.chop(1);
+    if (wert.isEmpty())
+        wert = "Tanzturnier/0";
+    return wert + "; Token=" + kopfwert(token);
+}
+
 EsvClient::EsvClient(QObject *eltern) : QObject(eltern)
 {
     m_netz.setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
@@ -111,6 +124,11 @@ void EsvClient::setzeVersion(esv::Version version)
         return;
     abbrechen();
     m_version = version;
+}
+
+void EsvClient::setzeKennung(const QString &kennung)
+{
+    m_kennung = kennung.trimmed();
 }
 
 void EsvClient::setzeProgramm(const QString &name, const QString &version)
@@ -164,7 +182,8 @@ void EsvClient::weiter()
     QNetworkRequest r(url);
     // Anmeldung gleich mitschicken (Doku: jeder Aufruf trägt sie), nicht erst auf Nachfrage.
     r.setRawHeader("Authorization", "Basic " + (m_zugang.benutzer + QLatin1Char(':') + m_zugang.kennwort).toUtf8().toBase64());
-    r.setRawHeader("User-Agent", esvUserAgent(m_programm, m_programmversion, m_zugang.token));
+    r.setRawHeader("User-Agent", m_kennung.isEmpty() ? esvUserAgent(m_programm, m_programmversion, m_zugang.token)
+                                                     : esvUserAgentAus(m_kennung, m_zugang.token));
     if (!auftrag.annehmen.isEmpty())
         r.setRawHeader("Accept", auftrag.annehmen);
     for (const auto &[name, wert] : auftrag.koepfe)

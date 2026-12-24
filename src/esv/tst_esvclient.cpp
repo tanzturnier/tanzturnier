@@ -86,6 +86,12 @@ private slots:
         QCOMPARE(esvUserAgent(QStringLiteral("Tanzturnier"), QStringLiteral("1.0"), QStringLiteral("abc")), QByteArray("Tanzturnier/1.0; Token=abc"));
         // Nichts, was einen weiteren Kopf einschleusen könnte
         QVERIFY(!esvUserAgent(QStringLiteral("A B"), QStringLiteral("1\r\nX: y"), QStringLiteral("t\nZ: 1")).contains('\n'));
+        // Frei eingetragene Kennung: der Kennschlüssel kommt immer aus dem eigenen Feld
+        QCOMPARE(esvUserAgentAus(QStringLiteral("MeinProgramm/2.1"), QStringLiteral("abc")), QByteArray("MeinProgramm/2.1; Token=abc"));
+        QCOMPARE(esvUserAgentAus(QStringLiteral(" MeinProgramm/2.1; Token=fremd "), QStringLiteral("abc")), QByteArray("MeinProgramm/2.1; Token=abc"));
+        QCOMPARE(esvUserAgentAus(QStringLiteral("Mein Programm 2 (Test)"), QStringLiteral("abc")), QByteArray("Mein Programm 2 (Test); Token=abc"));
+        QCOMPARE(esvUserAgentAus(QString(), QStringLiteral("abc")), QByteArray("Tanzturnier/0; Token=abc"));
+        QVERIFY(!esvUserAgentAus(QStringLiteral("A/1\r\nX-Fremd: 1"), QStringLiteral("t")).contains('\n'));
         QCOMPARE(esvMedientyp(Version::V1_6_2, "ergebnis"), QByteArray("application/json"));
         QCOMPARE(esvMedientyp(Version::V2_0_0, "ergebnis"), QByteArray("application/vnd.tanzsport.esv.v1.ergebnis.l2+json"));
     }
@@ -131,6 +137,17 @@ private slots:
         QCOMPARE(a.api.anfragen, QStringList{"GET /api/v1/veranstaltungen"});
         QCOMPARE(a.api.userAgents.at(0), QByteArray("Tanzturnier/27.0314.0900; Token=" + kToken));
         QCOMPARE(a.api.annehmen, neu ? QByteArray("application/vnd.tanzsport.esv.v1.veranstaltungsliste.l2+json") : QByteArray("application/json"));
+    }
+
+    void eigeneKennung()
+    {
+        Aufbau a;
+        a.client.setzeKennung(QStringLiteral("MeinProgramm/2.1"));
+        QVERIFY(hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); }).ok());
+        QCOMPARE(a.api.userAgents.last(), QByteArray("MeinProgramm/2.1; Token=" + kToken));
+        a.client.setzeKennung(QString()); // wieder die Vorgabe
+        QVERIFY(hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); }).ok());
+        QCOMPARE(a.api.userAgents.last(), QByteArray("Tanzturnier/27.0314.0900; Token=" + kToken));
     }
 
     void veranstaltung()

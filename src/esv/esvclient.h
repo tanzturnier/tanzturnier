@@ -108,6 +108,10 @@ QByteArray esvMedientyp(esv::Version version, const QByteArray &name);
 
 // Wert des Kopfs User-Agent: „Name/Version; Token=Kennschlüssel“.
 QByteArray esvUserAgent(const QString &programm, const QString &programmversion, const QString &token);
+// Dasselbe mit frei eingetragener Kennung („Name/Version“, so wie der DTV sie
+// zum Kennschlüssel erwartet). Ein mitgetipptes „; Token=…“ wird abgeschnitten,
+// der Kennschlüssel kommt immer aus `token`. Leere Kennung: „Tanzturnier/0“.
+QByteArray esvUserAgentAus(const QString &kennung, const QString &token);
 
 class EsvClient : public QObject {
     Q_OBJECT
@@ -121,6 +125,8 @@ public:
     void setzeVersion(esv::Version version);
     // Name und Version des Programms für den Kopf User-Agent (Vorgabe „Tanzturnier“ ohne Version).
     void setzeProgramm(const QString &name, const QString &version);
+    // Kennung im Kopf User-Agent wörtlich vorgeben („Name/Version“); leer = wieder aus setzeProgramm.
+    void setzeKennung(const QString &kennung);
     esv::Version version() const { return m_version; }
     bool bereit() const { return m_basis.isValid() && m_zugang.vollstaendig(); }
     // Verwirft alles Wartende und Laufende; deren Rückrufe kommen nicht mehr.
@@ -191,7 +197,7 @@ private:
     QUrl m_basis;
     EsvZugang m_zugang;
     esv::Version m_version = esv::Version::V2_0_0;
-    QString m_programm = QStringLiteral("Tanzturnier"), m_programmversion;
+    QString m_programm = QStringLiteral("Tanzturnier"), m_programmversion, m_kennung;
     std::deque<Auftrag> m_schlange;
     QPointer<QNetworkReply> m_laufend;
 };

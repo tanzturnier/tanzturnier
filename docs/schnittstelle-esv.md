@@ -597,7 +597,8 @@ Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstell
   - Testsystem (QA) `https://dtv-esv-qa.azurewebsites.net` (`kEsvTestsystem`). Beim Bau von hier nicht erreichbar, unbestätigt.
 - Der Zugangsdialog bietet „Arbeitssystem“, „Testsystem (QA)“ und „Andere Adresse“. Ist noch nichts eingetragen, steht das Arbeitssystem als Vorschlag im Feld; gespeichert und benutzt wird eine Adresse erst nach OK. Eingetragen wird ohne `/api/v1` (ein angehängtes wird abgeschnitten).
 - Die ESV meldet einen fehlenden oder falschen Kennschlüssel mit 403 und dem Wort „Token“ im Text, nicht nur mit 601. Der Client meldet das als abgelehnten Kennschlüssel und zeigt den Wortlaut der ESV.
-- Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu `User-Agent: Tanzturnier/<Version>; Token=<Kennschlüssel>`.
+- Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu `User-Agent: <Kennung>; Token=<Kennschlüssel>`.
+- Kennung und Kennschlüssel sind vorerst beide Felder im Zugangsdialog, nichts davon ist im Programm fest hinterlegt. Die Kennung („Name/Version“) hat die Vorgabe `Tanzturnier/<Programmversion>` und steht in den Einstellungen (`esvNetz/userAgent`), der Kennschlüssel im Geheimspeicher. Der Dialog zeigt den Kopf so, wie er hinausgeht, mit verdecktem Kennschlüssel. Für `esv_abfrage`: `ESV_USERAGENT`.
 - Benutzer, Kennwort und Kennschlüssel liegen nur im Geheimspeicher (`upload/zugangsdaten.h`, Konto `esv-api|zugang`). Adresse und Fassung stehen in den Einstellungen (`esvNetz/adresse`, `esvNetz/fassung`).
 - Nur https; http nur zu diesem Rechner (Tests). Weiterleitungen werden nicht befolgt. Ohne vollständigen Zugang geht keine Anfrage hinaus. Kennwort und Kennschlüssel stehen in keiner Meldung.
 - „Verbindung prüfen“ ruft die Veranstaltungsliste ab.

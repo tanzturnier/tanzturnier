@@ -65,7 +65,7 @@
     </message>
     <message>
         <source>JMD (%1): Turnier, Starter und Meldungen sind angelegt. Einen Ablauf für JMD hat das Regelwerk des Programms noch nicht; diese Turniere lassen sich vorbereiten, aber noch nicht nach Regelwerk durchführen.</source>
-        <translation>JMD (%1): competition, competitors and entries have been created. The program's rules do not yet contain a procedure for JMD; these competitions can be prepared but not yet run according to the rules.</translation>
+        <translation>JMD (%1): competition, competitors and entries have been created. The program&apos;s rules do not yet contain a procedure for JMD; these competitions can be prepared but not yet run according to the rules.</translation>
     </message>
     <message>
         <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
@@ -9029,7 +9029,7 @@ It is created from all entered and present couples in the start list.</translati
     </message>
     <message>
         <source>Die ESV lehnt den Kennschlüssel des Programms ab (403: %1).</source>
-        <translation>The ESV rejects the program's software token (403: %1).</translation>
+        <translation>The ESV rejects the program&apos;s software token (403: %1).</translation>
     </message>
     <message>
         <source>Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht.</source>
@@ -9420,10 +9420,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>Password</translation>
     </message>
     <message>
-        <source>Kennschlüssel</source>
-        <translation>Software token</translation>
-    </message>
-    <message>
         <source>Bitte zuerst Benutzer, Kennwort und Kennschlüssel eintragen.</source>
         <translation>Please enter user, password and software token first.</translation>
     </message>
@@ -9457,11 +9453,31 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     </message>
     <message>
         <source>Im Testsystem bleiben Ergebnisse ohne Folgen. Das Arbeitssystem ist der echte Bestand des DTV.</source>
-        <translation>Results in the test system have no consequences. The production system holds the DTV's real data.</translation>
+        <translation>Results in the test system have no consequences. The production system holds the DTV&apos;s real data.</translation>
     </message>
     <message>
         <source>System</source>
         <translation>System</translation>
+    </message>
+    <message>
+        <source>Name und Version des Programms, wie sie der DTV zum Kennschlüssel erwartet, z. B. „Tanzturnier/1.0“. Der Kennschlüssel wird als „; Token=…“ angehängt.</source>
+        <translation>Name and version of the program as the DTV expects them with the software token, e.g. “Tanzturnier/1.0”. The software token is appended as “; Token=…”.</translation>
+    </message>
+    <message>
+        <source>User-Agent</source>
+        <translation>User-Agent</translation>
+    </message>
+    <message>
+        <source>Kennschlüssel (Software-Token)</source>
+        <translation>Software token</translation>
+    </message>
+    <message>
+        <source>(fehlt)</source>
+        <translation>(missing)</translation>
+    </message>
+    <message>
+        <source>Gesendet wird: User-Agent: %1</source>
+        <translation>Sent as: User-Agent: %1</translation>
     </message>
 </context>
 <context>
