@@ -1,9 +1,12 @@
 #include "optikfotos.h"
 
+#include "druckdialog.h"
 #include "hauptfenster.h"
 #include "nativ/nativformular.h"
 #include "seiten.h"
 
+#include <QMessageBox>
+#include <QCoreApplication>
 #include <QDir>
 #include <QEventLoop>
 #include <QFileInfo>
@@ -98,6 +101,24 @@ int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
             fehler += ok ? 0 : 1;
         }
         foto("08-tippprobe");
+    }
+    // Dialoge laufen wie im Betrieb modal; das Foto entsteht aus deren eigener Schleife.
+    auto dialogfoto = [&](QDialog &d, const char *name) {
+        QTimer::singleShot(600, &d, [&] {
+            foto(name);
+            d.done(QDialog::Rejected);
+        });
+        d.exec();
+    };
+    {
+        DruckDialog d(fenster.veranstaltung(), 0, -1, ordner, &fenster);
+        dialogfoto(d, "09-druckdialog");
+    }
+    {
+        QMessageBox d(QMessageBox::Question, QCoreApplication::applicationName(),
+                      QStringLiteral("Turnier „Hauptgruppe C Standard“ löschen?"),
+                      QMessageBox::Yes | QMessageBox::No, &fenster);
+        dialogfoto(d, "10-rueckfrage");
     }
     if (TurnierFenster *t = fenster.oeffneTurnierfenster(0)) {
         t->move(platz.topLeft() + QPoint(30, 50));
