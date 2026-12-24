@@ -28,6 +28,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     main.cpp
     nativ/nativrahmen.h
     nativ/nativformular.h
+    nativ/formspiegel.h
+    nativ/formspiegel.cpp
     ${TANZTURNIER_RAHMEN}
     hauptfenster.h
     hauptfenster.cpp

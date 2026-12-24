@@ -41,6 +41,7 @@ QJsonArray aufbau(const QJsonArray &gruppen)
         for (const QJsonValue &fv : g[QStringLiteral("felder")].toArray()) {
             QJsonObject f = fv.toObject();
             f.remove(QStringLiteral("wert"));
+            f.remove(QStringLiteral("aktiv"));
             if (f[QStringLiteral("art")] == QStringLiteral("datum"))
                 f.remove(QStringLiteral("platzhalter"));
             felder.append(f);
@@ -56,6 +57,7 @@ QString xamlZeile(const QJsonObject &f, bool erste)
     const QString id = f[QStringLiteral("id")].toString(), art = f[QStringLiteral("art")].toString();
     const QString titel = f[QStringLiteral("titel")].toString().toHtmlEscaped();
     const QString kopf = QStringLiteral("x:Name='f_%1' AutomationProperties.Name='%2' Grid.Column='1' ").arg(id, titel);
+    const bool rechts = art == QLatin1String("knopf") || art == QLatin1String("schalter");
     QString inhalt;
     if (art == QLatin1String("text")) {
         inhalt = QStringLiteral("<TextBox %1 PlaceholderText='%2'/>")
@@ -64,6 +66,10 @@ QString xamlZeile(const QJsonObject &f, bool erste)
         inhalt = QStringLiteral("<CalendarDatePicker %1 MinWidth='160' FirstDayOfWeek='Monday' PlaceholderText='Nicht festgelegt' "
                                 "DateFormat='{}{day.integer(2)}.{month.integer(2)}.{year.full}'/>")
                      .arg(kopf);
+    } else if (art == QLatin1String("zeit")) {
+        inhalt = QStringLiteral("<TimePicker %1 ClockIdentifier='24HourClock'/>").arg(kopf);
+    } else if (art == QLatin1String("schalter")) {
+        inhalt = QStringLiteral("<ToggleSwitch %1 MinWidth='0' OnContent='' OffContent=''/>").arg(kopf);
     } else if (art == QLatin1String("wahl")) {
         inhalt = QStringLiteral("<ComboBox %1 MinWidth='160'/>").arg(kopf);
     } else if (art == QLatin1String("knopf")) {
@@ -79,8 +85,8 @@ QString xamlZeile(const QJsonObject &f, bool erste)
                           "<ColumnDefinition Width='%3'/></Grid.ColumnDefinitions>"
                           "<TextBlock Text='%4' VerticalAlignment='Center' TextWrapping='Wrap'/>%5</Grid></Border>")
         .arg(erste ? 0 : 1)
-        .arg(art == QLatin1String("knopf") ? QStringLiteral("*") : QStringLiteral("180"),
-             art == QLatin1String("knopf") ? QStringLiteral("Auto") : QStringLiteral("*"), titel, inhalt);
+        .arg(rechts ? QStringLiteral("*") : QStringLiteral("180"), rechts ? QStringLiteral("Auto") : QStringLiteral("*"),
+             titel, inhalt);
 }
 
 QString xamlSeite(const QJsonArray &gruppen)
@@ -184,8 +190,10 @@ private:
     void verbinde(const QJsonObject &f)
     {
         const QString id = f[QStringLiteral("id")].toString(), name = QStringLiteral("f_") + id;
-        if (auto e = finde<ctl::Control>(name))
+        if (auto e = finde<ctl::Control>(name)) {
             e.GotFocus([this, id](auto &&, auto &&) { QTimer::singleShot(0, this, [this, id] { emit betreten(id); }); });
+            e.LostFocus([this, id](auto &&, auto &&) { QTimer::singleShot(0, this, [this, id] { emit verlassen(id); }); });
+        }
         if (auto t = finde<ctl::TextBox>(name)) {
             t.TextChanged([this, id](winrt::Windows::Foundation::IInspectable const &s, auto &&) {
                 melde(id, qs(s.as<ctl::TextBox>().Text()));
@@ -194,6 +202,16 @@ private:
             d.DateChanged([this, id](ctl::CalendarDatePicker const &s, auto &&) {
                 if (const auto z = s.Date())
                     melde(id, tag(z.Value()).toString(Qt::ISODate));
+            });
+        } else if (auto z = finde<ctl::TimePicker>(name)) {
+            z.SelectedTimeChanged([this, id](ctl::TimePicker const &s, auto &&) {
+                if (const auto t = s.SelectedTime())
+                    melde(id, QTime(0, 0).addSecs(static_cast<int>(std::chrono::duration_cast<std::chrono::seconds>(t.Value()).count()))
+                                  .toString(QStringLiteral("HH:mm")));
+            });
+        } else if (auto k = finde<ctl::ToggleSwitch>(name)) {
+            k.Toggled([this, id](winrt::Windows::Foundation::IInspectable const &s, auto &&) {
+                melde(id, s.as<ctl::ToggleSwitch>().IsOn() ? QStringLiteral("1") : QStringLiteral("0"));
             });
         } else if (auto c = finde<ctl::ComboBox>(name)) {
             for (const QJsonValue &ov : f[QStringLiteral("optionen")].toArray()) {
@@ -215,6 +233,8 @@ private:
     {
         const QString id = f[QStringLiteral("id")].toString(), name = QStringLiteral("f_") + id;
         const QString wert = f[QStringLiteral("wert")].toString();
+        if (auto e = finde<ctl::Control>(name))
+            e.IsEnabled(f[QStringLiteral("aktiv")].toBool());
         if (m_offen.value(id) > 0)
             return;
         if (auto d = finde<ctl::CalendarDatePicker>(name)) {
@@ -236,6 +256,14 @@ private:
         m_werte[id] = wert;
         if (auto t = finde<ctl::TextBox>(name)) {
             t.Text(hs(wert));
+        } else if (auto z = finde<ctl::TimePicker>(name)) {
+            const QTime t = QTime::fromString(wert, QStringLiteral("HH:mm"));
+            if (t.isValid())
+                z.SelectedTime(winrt::Windows::Foundation::TimeSpan(std::chrono::seconds(QTime(0, 0).secsTo(t))));
+            else
+                z.SelectedTime(nullptr);
+        } else if (auto k = finde<ctl::ToggleSwitch>(name)) {
+            k.IsOn(wert == QLatin1String("1"));
         } else if (auto c = finde<ctl::ComboBox>(name)) {
             for (const auto &i : c.Items())
                 if (qs(winrt::unbox_value_or<winrt::hstring>(i.as<ctl::ComboBoxItem>().Tag(), L"")) == wert)

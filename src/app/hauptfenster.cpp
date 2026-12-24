@@ -1802,7 +1802,11 @@ void Hauptfenster::aktualisiereTitel()
     setWindowModified(m_geaendert);
     return;
 #endif
+#ifdef Q_OS_WIN
+    const QString appTitel = QStringLiteral("Tanzturnier"); // Version im Über-Dialog
+#else
     const QString appTitel = QStringLiteral("Tanzturnier %1").arg(QCoreApplication::applicationVersion());
+#endif
     setWindowTitle(titel.isEmpty() ? appTitel + QStringLiteral("[*]")
                                    : appTitel + QStringLiteral(" – %1[*]").arg(titel));
     if (m_nurAnsicht)

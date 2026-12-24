@@ -5,7 +5,7 @@
 #include <QScopeGuard>
 #include <QFileDialog>
 #include "daten/regelwerkdatei.h"
-#include "nativ/nativformular.h"
+#include "nativ/formspiegel.h"
 
 #include "kern/ablauf.h"
 #include "kern/engine.h"
@@ -28,8 +28,6 @@
 #include <QDialogButtonBox>
 #include <QDateTime>
 #include <QInputDialog>
-#include <QJsonArray>
-#include <QJsonObject>
 #include <QKeySequence>
 #include <QLocale>
 #include <QStyle>
@@ -429,7 +427,7 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     fassung->addWidget(new QLabel(tr("WDSF"), this));
     fassung->addWidget(m_wdsf, 1);
     // Ablaufplan (2026-12-21): Rundenablauf je Wettbewerbsart, aus den Regeldaten gezeichnet.
-    auto *ablaufplan = m_ablaufplan = new QPushButton(tr("Ablaufplan …"), this);
+    auto *ablaufplan = new QPushButton(tr("Ablaufplan …"), this);
     ablaufplan->setObjectName(QStringLiteral("ablaufplanRegelwerk"));
     ablaufplan->setToolTip(tr("Rundenablauf der Wettbewerbsarten dieser Fassung als Plan zeigen und drucken"));
     fassung->addWidget(ablaufplan);
@@ -455,8 +453,8 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     verwalten->setAutoRaise(true);
     form->addRow(QString(), verwalten);
     auto *knoepfe = new QHBoxLayout;
-    auto *einspielen = m_einspielen = new QPushButton(tr("Regelwerk einspielen …"), this);
-    auto *exportieren = m_exportieren = new QPushButton(tr("Als Kopie exportieren …"), this);
+    auto *einspielen = new QPushButton(tr("Regelwerk einspielen …"), this);
+    auto *exportieren = new QPushButton(tr("Als Kopie exportieren …"), this);
     einspielen->setToolTip(tr("Eigene Regeldatei (JSON) prüfen und übernehmen; die Kennung darf keine mitgelieferte "
                               "Fassung überdecken."));
     exportieren->setToolTip(tr("Die gewählte DTV-Fassung als Ausgangsdatei für eine eigene Fassung speichern."));
@@ -500,118 +498,40 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     layout->addSpacing(12);
     layout->addWidget(m_zusammenfassung);
     layout->addStretch();
-    baueNativ(layout, {rahmen, m_zusammenfassung});
-}
-
-void VeranstaltungSeite::baueNativ(QVBoxLayout *layout, const QList<QWidget *> &qtTeile)
-{
-    m_nativ = NativFormular::erzeuge(this);
-    if (!m_nativ)
+    m_spiegel = FormSpiegel::erzeuge(this, [this] { return m_k.eingabeGesperrt && m_k.eingabeGesperrt(this); });
+    if (!m_spiegel)
         return;
-    for (QWidget *w : qtTeile)
-        w->hide();
-    layout->insertWidget(1, m_nativ->ansicht(), 1000); // vor dem Dehnraum am Ende
-    connect(m_nativ, &NativFormular::betreten, this, [this] {
-        if (m_k.eingabeGesperrt)
-            m_k.eingabeGesperrt(this); // fordert den Bereich an, wie ein Klick ins Feld
+    rahmen->hide();
+    m_zusammenfassung->hide();
+    layout->insertWidget(1, m_spiegel->ansicht(), 1000); // vor dem Dehnraum am Ende
+    m_spiegel->gruppe(QString(), [this] { return m_zusammenfassung->text(); });
+    m_spiegel->feld(tr("Titel"), m_titel);
+    m_spiegel->feld(tr("Von"), m_von);
+    m_spiegel->feld(tr("Bis"), m_bis, {}, m_von);
+    m_spiegel->hinweis(m_datumHinweis);
+    m_spiegel->gruppe(tr("Turnierstätte"));
+    m_spiegel->feld(tr("Name"), m_staette);
+    m_spiegel->feld(tr("Anschrift"), m_anschrift);
+    m_spiegel->feld(tr("Postleitzahl"), m_plz);
+    m_spiegel->feld(tr("Ort"), m_ort);
+    m_spiegel->gruppe(tr("Veranstalter"));
+    m_spiegel->feld(tr("Verein"), m_veranstalter);
+    m_spiegel->feld(tr("Landesverband"), m_veranstalterLtv);
+    m_spiegel->gruppe(tr("Ausrichter"));
+    m_spiegel->feld(tr("Verein"), m_ausrichter);
+    m_spiegel->feld(tr("Landesverband"), m_ausrichterLtv);
+    m_spiegel->gruppe(tr("Startnummern"), [this] {
+        return m_modus->currentIndex() == 0 ? tr("Ein Starter hat in allen Turnieren dieselbe Nummer.")
+                                            : tr("Jedes Turnier nummeriert für sich.");
     });
-    connect(m_nativ, &NativFormular::geaendert, this, &VeranstaltungSeite::nativGeaendert);
-    connect(m_nativ, &NativFormular::gedrueckt, this, &VeranstaltungSeite::nativGedrueckt);
-}
-
-void VeranstaltungSeite::nativGeaendert(const QString &id, const QString &wert)
-{
-    if (m_k.eingabeGesperrt && m_k.eingabeGesperrt(this)) {
-        spiegele(); // Eingabe zurücknehmen
-        return;
-    }
-    const QHash<QString, QLineEdit *> texte{
-        {QStringLiteral("titel"), m_titel}, {QStringLiteral("staette"), m_staette},
-        {QStringLiteral("anschrift"), m_anschrift}, {QStringLiteral("plz"), m_plz}, {QStringLiteral("ort"), m_ort},
-        {QStringLiteral("veranstalter"), m_veranstalter}, {QStringLiteral("veranstalterLtv"), m_veranstalterLtv},
-        {QStringLiteral("ausrichter"), m_ausrichter}, {QStringLiteral("ausrichterLtv"), m_ausrichterLtv},
-    };
-    const QHash<QString, QComboBox *> wahlen{
-        {QStringLiteral("modus"), m_modus}, {QStringLiteral("tso"), m_tso}, {QStringLiteral("wdsf"), m_wdsf}};
-    if (QLineEdit *e = texte.value(id)) {
-        e->setText(wert);
-        uebernehme();
-    } else if (id == QLatin1String("von") || id == QLatin1String("bis")) {
-        (id == QLatin1String("von") ? m_von : m_bis)->setDate(QDate::fromString(wert, Qt::ISODate)); // meldet selbst
-    } else if (QComboBox *c = wahlen.value(id)) {
-        c->setCurrentIndex(c == m_modus ? wert.toInt() : c->findData(wert));
-        if (c == m_modus)
-            modusGewaehlt(c->currentIndex());
-        else
-            fassungGewaehlt();
-    }
-    spiegele();
-}
-
-void VeranstaltungSeite::nativGedrueckt(const QString &id)
-{
-    if (m_k.eingabeGesperrt && m_k.eingabeGesperrt(this))
-        return;
-    if (id == QLatin1String("ablaufplan"))
-        m_ablaufplan->click();
-    else if (id == QLatin1String("einspielen"))
-        m_einspielen->click();
-    else if (id == QLatin1String("exportieren"))
-        m_exportieren->click();
-}
-
-void VeranstaltungSeite::spiegele()
-{
-    if (!m_nativ)
-        return;
-    auto feld = [](const char *id, const char *art, const QString &titel, const QString &wert,
-                   const QString &platzhalter = QString(), const QJsonArray &optionen = {}) {
-        return QJsonObject{{QStringLiteral("id"), QLatin1String(id)},      {QStringLiteral("art"), QLatin1String(art)},
-                           {QStringLiteral("titel"), titel},               {QStringLiteral("wert"), wert},
-                           {QStringLiteral("platzhalter"), platzhalter},   {QStringLiteral("optionen"), optionen}};
-    };
-    auto text = [&feld](const char *id, const QString &titel, const QLineEdit *e) {
-        return feld(id, "text", titel, e->text(), e->placeholderText());
-    };
-    auto fassung = [&feld](const char *id, const QString &titel, const QComboBox *c) {
-        QJsonArray o;
-        for (int i = 0; i < c->count(); ++i)
-            o.append(QJsonObject{{QStringLiteral("wert"), c->itemData(i).toString()}, {QStringLiteral("titel"), c->itemText(i)}});
-        return feld(id, "wahl", titel, c->currentData().toString(), QString(), o);
-    };
-    QJsonArray gruppen;
-    auto gruppe = [&gruppen](const char *id, const QString &titel, const QJsonArray &felder, const QString &fuss = QString()) {
-        gruppen.append(QJsonObject{{QStringLiteral("id"), QLatin1String(id)}, {QStringLiteral("titel"), titel},
-                                   {QStringLiteral("fuss"), fuss},            {QStringLiteral("felder"), felder}});
-    };
-    QJsonArray kopf{text("titel", tr("Titel"), m_titel), feld("von", "datum", tr("Von"), qs(datumAus(m_von))),
-                    feld("bis", "datum", tr("Bis"), qs(datumAus(m_bis)), qs(datumAus(m_von)))};
-    if (!m_datumHinweis->text().isEmpty())
-        kopf.append(feld("datumHinweis", m_datumHinweis->property("warnung").toBool() ? "warnung" : "hinweis", QString(),
-                         m_datumHinweis->text()));
-    gruppe("kopf", QString(), kopf, m_zusammenfassung->text());
-    gruppe("staette", tr("Turnierstätte"),
-           {text("staette", tr("Name"), m_staette), text("anschrift", tr("Anschrift"), m_anschrift),
-            text("plz", tr("Postleitzahl"), m_plz), text("ort", tr("Ort"), m_ort)});
-    gruppe("veranstalter", tr("Veranstalter"),
-           {text("veranstalter", tr("Verein"), m_veranstalter), text("veranstalterLtv", tr("Landesverband"), m_veranstalterLtv)});
-    gruppe("ausrichter", tr("Ausrichter"),
-           {text("ausrichter", tr("Verein"), m_ausrichter), text("ausrichterLtv", tr("Landesverband"), m_ausrichterLtv)});
-    const QJsonArray modi{QJsonObject{{QStringLiteral("wert"), QStringLiteral("0")}, {QStringLiteral("titel"), tr("Einheitlich")}},
-                          QJsonObject{{QStringLiteral("wert"), QStringLiteral("1")}, {QStringLiteral("titel"), tr("Je Turnier")}}};
-    gruppe("nummern", tr("Startnummern"),
-           {feld("modus", "wahl", tr("Vergabe"), QString::number(m_modus->currentIndex()), QString(), modi)},
-           m_modus->currentIndex() == 0 ? tr("Ein Starter hat in allen Turnieren dieselbe Nummer.")
-                                        : tr("Jedes Turnier nummeriert für sich."));
-    gruppe("regelwerk", tr("Regelwerk"),
-           {fassung("tso", tr("DTV"), m_tso), fassung("wdsf", tr("WDSF"), m_wdsf),
-            feld("ablaufplan", "knopf", tr("Rundenablauf der Wettbewerbsarten"), m_ablaufplan->text())},
-           m_fassungInfo->text());
-    gruppe("eigene", tr("Eigene Regelwerke"),
-           {feld("einspielen", "knopf", tr("Eigene Regeldatei übernehmen"), tr("Einspielen …")),
-            feld("exportieren", "knopf", tr("Gewählte DTV-Fassung als Ausgangsdatei"), tr("Kopie exportieren …"))},
-           m_fassungListe->text());
-    m_nativ->setzeInhalt({{QStringLiteral("gruppen"), gruppen}});
+    m_spiegel->feld(tr("Vergabe"), m_modus, {tr("Einheitlich"), tr("Je Turnier")});
+    m_spiegel->gruppe(tr("Regelwerk"), [this] { return m_fassungInfo->text(); });
+    m_spiegel->feld(tr("DTV"), m_tso);
+    m_spiegel->feld(tr("WDSF"), m_wdsf);
+    m_spiegel->feld(tr("Rundenablauf der Wettbewerbsarten"), ablaufplan);
+    m_spiegel->gruppe(tr("Eigene Regelwerke"), [this] { return m_fassungListe->text(); });
+    m_spiegel->feld(tr("Eigene Regeldatei übernehmen"), einspielen, {tr("Einspielen …")});
+    m_spiegel->feld(tr("Gewählte DTV-Fassung als Ausgangsdatei"), exportieren, {tr("Kopie exportieren …")});
 }
 
 void VeranstaltungSeite::modusGewaehlt(int index)
@@ -719,7 +639,8 @@ void VeranstaltungSeite::zeige(int)
                   .arg(v.wertungsrichter.size())
                   .arg(v.flaechen.size())
                   .arg(v.panels.size()));
-    spiegele();
+    if (m_spiegel)
+        m_spiegel->spiegele();
 }
 
 bool VeranstaltungSeite::frage(const QString &titel, const QString &text)
@@ -1088,7 +1009,36 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     connect(m_taenze, &QListWidget::itemChanged, this, [this] { taenzeUebernehmen(); });
     taenze->addWidget(m_taenze, 1);
     spalten->addLayout(taenze, 2);
-    m_reiter->addTab(allgemein, tr("Allgemein"));
+    // Mit Systemformular bleibt die Qt-Seite unsichtbar das Modell dahinter.
+    auto reiter = [this](QWidget *seite, const QString &titel, auto fuelle) {
+        FormSpiegel *f = FormSpiegel::erzeuge(this, [this] { return m_k.eingabeGesperrt && m_k.eingabeGesperrt(this); });
+        if (f) {
+            fuelle(*f);
+            m_spiegel.append(f);
+            seite->setParent(this);
+            seite->hide();
+        }
+        m_reiter->addTab(f ? f->ansicht() : seite, titel);
+    };
+    reiter(allgemein, tr("Allgemein"), [this](FormSpiegel &f) {
+        f.gruppe(QString());
+        f.feld(tr("Titel"), m_titel);
+        f.feld(tr("Datum"), m_datum);
+        f.feld(tr("Beginn"), m_uhrzeit);
+        f.feld(tr("Fläche"), m_flaeche);
+        f.gruppe(tr("Wettbewerb"));
+        f.feld(tr("Wettbewerbsart"), m_wettbewerbsart);
+        f.feld(tr("Turnierform"), m_turnierform);
+        f.feld(tr("Startgruppe"), m_startgruppe);
+        f.feld(tr("Startklasse"), m_startklasse);
+        f.feld(tr("Turnierart"), m_turnierart);
+        f.gruppe(tr("Tänze"), [] { return tr("Vorbelegung aus der Turnierart, abwählbar."); });
+        f.ankreuzliste(m_taenze);
+        f.gruppe(tr("Angaben zur Meldung"));
+        f.feld(tr("Turniernummer"), m_nummer);
+        f.feld(tr("Kürzel"), m_kuerzel);
+        f.feld(tr("Zulassung"), m_zulassung);
+    });
 
     // --- Reiter „Wertungsrichter“: Ankreuzen aus der zentralen Liste
     auto *wrSeite = new QWidget;
@@ -1154,7 +1104,13 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     rollenHinweis->setObjectName(QStringLiteral("hinweis"));
     rollenLayout->addWidget(rollenHinweis);
     rollenLayout->addStretch();
-    m_reiter->addTab(rollenSeite, tr("Turnierleitung"));
+    reiter(rollenSeite, tr("Turnierleitung"), [this, rollenHinweis](FormSpiegel &f) {
+        f.gruppe(QString(), [rollenHinweis] { return rollenHinweis->text(); });
+        f.feld(tr("Turnierleiter"), m_turnierleiter);
+        f.feld(tr("Beisitzer"), m_beisitzer);
+        f.feld(tr("Protokoll"), m_protokoll);
+        f.feld(tr("Chairperson"), m_chairman);
+    });
 
     // --- Reiter „Startgeld“ (2026-12-20): Gebühr je Meldung und Nachmeldezuschlag
     auto *geldSeite = new QWidget;
@@ -1181,7 +1137,11 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     m_startgeldHinweis->setWordWrap(true);
     geldLayout->addWidget(m_startgeldHinweis);
     geldLayout->addStretch();
-    m_reiter->addTab(geldSeite, tr("Startgeld"));
+    reiter(geldSeite, tr("Startgeld"), [this](FormSpiegel &f) {
+        f.gruppe(QString(), [this] { return m_startgeldHinweis->text(); });
+        f.feld(tr("Startgeld je Meldung (€)"), m_startgeld);
+        f.feld(tr("Zuschlag bei Nachmeldung (€)"), m_nachmeldezuschlag);
+    });
 
     auto *unten = new QHBoxLayout;
     unten->addStretch();
@@ -1265,6 +1225,8 @@ void TurnierSeite::zeige(int index)
         m_nachmeldezuschlag->setText(text(t->nachmeldezuschlag));
         m_startgeldHinweis->setText(startgeldHinweisText());
     }
+    for (FormSpiegel *f : std::as_const(m_spiegel))
+        f->spiegele();
 }
 
 QString TurnierSeite::startgeldHinweisText()

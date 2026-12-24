@@ -37,6 +37,8 @@ public:
                         emit ich->geaendert(id, w);
                     } else if (a.startsWith(QLatin1String("betreten:"))) {
                         emit ich->betreten(id);
+                    } else if (a.startsWith(QLatin1String("verlassen:"))) {
+                        emit ich->verlassen(id);
                     } else {
                         emit ich->gedrueckt(id);
                     }

@@ -3,9 +3,10 @@
 // Ohne Umsetzung liefert erzeuge() nullptr, dann gelten die Qt-Felder.
 //
 // {"gruppen":[{"id","titel","fuss","felder":[
-//    {"id","art","titel","wert","platzhalter","optionen":[{"wert","titel"}]}]}]}
-// art: "text", "datum" (ISO; platzhalter = frühester Tag), "wahl", "knopf"
-// (wert = Beschriftung), "hinweis", "warnung"
+//    {"id","art","titel","wert","aktiv","platzhalter","optionen":[{"wert","titel"}]}]}]}
+// art: "text", "datum" (ISO; platzhalter = frühester Tag), "zeit" (HH:mm), "wahl",
+// "schalter" (0/1), "knopf" (wert = Beschriftung), "hinweis", "warnung"
+// Befüllt wird es in der Regel über FormSpiegel (formspiegel.h).
 #pragma once
 
 #include <QJsonObject>
@@ -27,6 +28,7 @@ public:
 
 signals:
     void betreten(const QString &id); // Feld hat den Fokus bekommen
+    void verlassen(const QString &id);
     void geaendert(const QString &id, const QString &wert);
     void gedrueckt(const QString &id);
 

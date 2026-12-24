@@ -33,7 +33,7 @@ class QVBoxLayout;
 
 namespace tz {
 
-class NativFormular;
+class FormSpiegel;
 class Webserver;
 
 struct Kontext {
@@ -193,14 +193,7 @@ private:
     QDateEdit *m_von, *m_bis;
     QComboBox *m_modus;
     QLabel *m_zusammenfassung;
-    // Systemformular (nativ/nativformular.h). Die Qt-Felder bleiben dahinter das
-    // Modell: Eingaben laufen durch sie, damit alle Prüfungen nur einmal bestehen.
-    NativFormular *m_nativ = nullptr;
-    void baueNativ(QVBoxLayout *layout, const QList<QWidget *> &qtTeile);
-    void spiegele();
-    void nativGeaendert(const QString &id, const QString &wert);
-    void nativGedrueckt(const QString &id);
-    QPushButton *m_ablaufplan = nullptr, *m_einspielen = nullptr, *m_exportieren = nullptr;
+    FormSpiegel *m_spiegel = nullptr; // Anzeige in Systemelementen, sonst Qt-Felder
 };
 
 class TurnierSeite : public Seite {
@@ -260,6 +253,7 @@ private:
     QComboBox *m_turnierleiter, *m_beisitzer, *m_protokoll, *m_chairman;
     QLineEdit *m_startgeld = nullptr, *m_nachmeldezuschlag = nullptr;
     QLabel *m_startgeldHinweis = nullptr;
+    QList<FormSpiegel *> m_spiegel; // je Reiter mit Systemformular
     bool m_fuellt = false;
 };
 

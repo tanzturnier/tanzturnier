@@ -4,9 +4,13 @@
 #include "runden.h"
 #include "seiten.h"
 
+#include <QAbstractSpinBox>
 #include <QApplication>
+#include <QComboBox>
 #include <QEvent>
 #include <QHeaderView>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QTableWidget>
 
 namespace tz {
@@ -17,11 +21,36 @@ class Tabellenfilter final : public QObject {
 public:
     using QObject::QObject;
 
+private:
+#ifdef Q_OS_WIN
+    // Fluent-Maße: Felder und Knöpfe 32 Pixel hoch, Knopftext mit Luft. Der
+    // Qt-Stil „windows11“ zeichnet sie sonst so gedrungen wie unter Windows 10.
+    // Editoren in Tabellenzellen und Felder mit fester Höhe bleiben.
+    static void windowsMass(QWidget *w)
+    {
+        constexpr int hoehe = 32;
+        auto *knopf = qobject_cast<QPushButton *>(w);
+        if (!knopf && !qobject_cast<QLineEdit *>(w) && !qobject_cast<QComboBox *>(w) && !qobject_cast<QAbstractSpinBox *>(w))
+            return;
+        if (w->maximumHeight() < hoehe || w->minimumHeight() >= hoehe)
+            return;
+        for (QWidget *x = w->parentWidget(); x; x = x->parentWidget())
+            if (qobject_cast<QAbstractItemView *>(x) || qobject_cast<QAbstractSpinBox *>(x) || qobject_cast<QComboBox *>(x))
+                return;
+        w->setMinimumHeight(hoehe);
+        if (knopf && !knopf->text().isEmpty() && knopf->minimumWidth() == 0)
+            knopf->setMinimumWidth(std::min(knopf->maximumWidth(), knopf->sizeHint().width() + 16));
+    }
+#endif
+
 protected:
     bool eventFilter(QObject *o, QEvent *e) override
     {
         if (e->type() != QEvent::Polish)
             return false;
+#ifdef Q_OS_WIN
+        windowsMass(qobject_cast<QWidget *>(o));
+#endif
         auto *t = qobject_cast<QTableWidget *>(o);
         if (!t || dynamic_cast<ZettelTabelle *>(t) || dynamic_cast<KreuzTabelle *>(t) || dynamic_cast<WertungsTabelle *>(t))
             return false;

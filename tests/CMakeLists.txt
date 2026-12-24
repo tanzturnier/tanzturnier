@@ -69,3 +69,8 @@ target_compile_definitions(tst_engine PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR
 # Schema-2-Testdateien und dem impliziten Ablauf der Schema-1-Dateien.
 tz_test(tst_ablaufplan daten)
 target_compile_definitions(tst_ablaufplan PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
+# Systemformulare: Brücke zu den Qt-Feldern (ohne Mac/Windows, mit Attrappe).
+tz_test(tst_formspiegel Qt6::Widgets)
+target_sources(tst_formspiegel PRIVATE ${PROJECT_SOURCE_DIR}/src/app/nativ/formspiegel.cpp
+    ${PROJECT_SOURCE_DIR}/src/app/nativ/nativformular.cpp ${PROJECT_SOURCE_DIR}/src/app/nativ/nativformular.h)
+target_include_directories(tst_formspiegel PRIVATE ${PROJECT_SOURCE_DIR}/src/app)

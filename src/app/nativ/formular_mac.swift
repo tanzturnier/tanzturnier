@@ -12,6 +12,7 @@ struct Feld: Decodable, Identifiable {
     let art: String
     let titel: String
     let wert: String
+    let aktiv: Bool
     let platzhalter: String
     let optionen: [Wahl]
 }
@@ -64,18 +65,20 @@ final class Formular: ObservableObject {
                 })
     }
 
-    static let iso: DateFormatter = {
+    private static func form(_ muster: String) -> DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
-        f.dateFormat = "yyyy-MM-dd"
+        f.dateFormat = muster
         return f
-    }()
+    }
+    static let tag = form("yyyy-MM-dd")
+    static let uhr = form("HH:mm")
 
-    func datum(_ id: String) -> Binding<Date> {
+    func zeitpunkt(_ id: String, _ form: DateFormatter) -> Binding<Date> {
         let text = bindung(id)
-        return Binding(get: { Self.iso.date(from: text.wrappedValue) ?? Date() },
-                       set: { text.wrappedValue = Self.iso.string(from: $0) })
+        return Binding(get: { form.date(from: text.wrappedValue) ?? Date() },
+                       set: { text.wrappedValue = form.string(from: $0) })
     }
 }
 
@@ -93,6 +96,11 @@ struct Buendig: ViewModifier {
 struct FormularAnsicht: View {
     @ObservedObject var formular: Formular
     @FocusState private var fokus: String?
+    @State private var zuletzt: String?
+
+    private func festlegen(_ f: Feld, _ vorgabe: String) -> some View {
+        LabeledContent(f.titel) { Button("Festlegen") { formular.bindung(f.id).wrappedValue = vorgabe } }
+    }
 
     @ViewBuilder private func zeile(_ f: Feld) -> some View {
         switch f.art {
@@ -100,14 +108,21 @@ struct FormularAnsicht: View {
             TextField(f.titel, text: formular.bindung(f.id), prompt: Text(f.platzhalter)).focused($fokus, equals: f.id)
         case "datum":
             if (formular.werte[f.id] ?? "").isEmpty {
-                LabeledContent(f.titel) {
-                    Button("Festlegen") { formular.bindung(f.id).wrappedValue = Formular.iso.string(from: Date()) }
-                }
-            } else if let ab = Formular.iso.date(from: f.platzhalter) {
-                DatePicker(f.titel, selection: formular.datum(f.id), in: ab..., displayedComponents: .date)
+                festlegen(f, Formular.tag.string(from: Date()))
+            } else if let ab = Formular.tag.date(from: f.platzhalter) {
+                DatePicker(f.titel, selection: formular.zeitpunkt(f.id, Formular.tag), in: ab..., displayedComponents: .date)
             } else {
-                DatePicker(f.titel, selection: formular.datum(f.id), displayedComponents: .date)
+                DatePicker(f.titel, selection: formular.zeitpunkt(f.id, Formular.tag), displayedComponents: .date)
             }
+        case "zeit":
+            if (formular.werte[f.id] ?? "").isEmpty {
+                festlegen(f, "10:00")
+            } else {
+                DatePicker(f.titel, selection: formular.zeitpunkt(f.id, Formular.uhr), displayedComponents: .hourAndMinute)
+            }
+        case "schalter":
+            Toggle(f.titel, isOn: Binding(get: { formular.werte[f.id] == "1" },
+                                          set: { formular.bindung(f.id).wrappedValue = $0 ? "1" : "0" }))
         case "wahl":
             Picker(f.titel, selection: formular.bindung(f.id)) {
                 ForEach(f.optionen, id: \.self) { Text($0.titel).tag($0.wert) }
@@ -125,7 +140,7 @@ struct FormularAnsicht: View {
         Form {
             ForEach(formular.gruppen) { g in
                 Section {
-                    ForEach(g.felder) { f in zeile(f) }
+                    ForEach(g.felder) { f in zeile(f).disabled(!f.aktiv) }
                 } header: {
                     if !g.titel.isEmpty { Text(g.titel) }
                 } footer: {
@@ -136,7 +151,12 @@ struct FormularAnsicht: View {
         .formStyle(.grouped)
         .modifier(Buendig())
         .environment(\.locale, Locale(identifier: "de_DE"))
-        .onChange(of: fokus) { neu in if let neu { formular.melde("betreten", neu, "") } }
+        .onChange(of: fokus) { neu in
+            if let alt = zuletzt, alt != neu { formular.melde("verlassen", alt, "") }
+            if let neu { formular.melde("betreten", neu, "") }
+            zuletzt = neu
+        }
+        .onSubmit { if let f = fokus { formular.melde("verlassen", f, "") } }
     }
 }
 
