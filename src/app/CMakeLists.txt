@@ -39,6 +39,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     demo.cpp
     optikfotos.h
     optikfotos.cpp
+    tabellenoptik.h
+    tabellenoptik.cpp
     ordner.h
     ordner.cpp
     auswahl.h

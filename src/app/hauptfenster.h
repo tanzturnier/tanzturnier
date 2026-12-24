@@ -221,6 +221,8 @@ private:
     // Nativer Rahmen (nativ/nativrahmen.h): Die Qt-Bäume bleiben das Modell der
     // Navigation, der Rahmen zeigt sie an und meldet Klicks zurück.
     void verbindeRahmen();
+    void baueBearbeitenMenue();
+    void baueFensterMenue();
     void spiegeleNavigation();
     void waehleNavigation(const QString &id);
     int gewaehltesTurnier() const;

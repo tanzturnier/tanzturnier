@@ -765,7 +765,11 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_abgleichTakt->setInterval(250);
     connect(m_abgleichTakt, &QTimer::timeout, this, &Hauptfenster::abgleichen);
 
+#ifdef Q_OS_MACOS
+    QMenu *datei = menuBar()->addMenu(tr("Ablage")); // so heißt das Menü in deutschen Mac-Programmen
+#else
     QMenu *datei = menuBar()->addMenu(tr("&Datei"));
+#endif
     datei->addAction(tr("Veranstaltung &wechseln …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_O), this,
                      [this] { zeigeAuswahl(); });
     datei->addAction(tr("Andere Datei &öffnen …"), QKeySequence::Open, this, &Hauptfenster::oeffne);
@@ -799,6 +803,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     datei->addSeparator();
     QAction *beenden = datei->addAction(tr("&Beenden"), QKeySequence::Quit, this, &QWidget::close);
     beenden->setMenuRole(QAction::QuitRole); // macOS: „Tanzturnier beenden“ im Programmmenü
+    baueBearbeitenMenue();
     QMenu *turnier = menuBar()->addMenu(tr("&Turnier"));
     turnier->addAction(tr("&Neues Turnier"), QKeySequence(Qt::CTRL | Qt::Key_T), this,
                        &Hauptfenster::neuesTurnier);
@@ -833,6 +838,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_arbeitsAktionen << drucken->menuAction();
 
     m_netz = new NetzAnbindung(this); // Menü „Netzwerk“, Ampel (Mehrplatz Stufe 2a)
+
+#ifdef Q_OS_MACOS
+    baueFensterMenue();
+#endif
 
     // Hilfe (B17) als letztes Menü, also nach „Netzwerk“. Bleibt auch am
     // Arbeitsplatz „nur Ansicht“ bedienbar (nicht in m_arbeitsAktionen).
@@ -1164,6 +1173,65 @@ void Hauptfenster::showEvent(QShowEvent *e)
     QMainWindow::showEvent(e);
     if (m_rahmen && !e->spontaneous())
         m_rahmen->richteFensterEin();
+}
+
+// Standardbefehle, weitergereicht an das Eingabefeld mit dem Fokus.
+void Hauptfenster::baueBearbeitenMenue()
+{
+    QMenu *m = menuBar()->addMenu(tr("&Bearbeiten"));
+    auto befehl = [this, m](const QString &text, QKeySequence::StandardKey taste, const char *slot) {
+        QAction *a = m->addAction(text, taste, this, [slot] {
+            if (QWidget *w = QApplication::focusWidget(); w && w->metaObject()->indexOfSlot(slot) >= 0)
+                QMetaObject::invokeMethod(w, QByteArray(slot).chopped(2).constData());
+        });
+        // Nur aktiv, wenn das Feld den Befehl kennt; sonst bekäme z. B. eine
+        // Tabelle ihre Tastendrücke nicht mehr.
+        auto pruefe = [a, slot](QWidget *, QWidget *neu) {
+            a->setEnabled(neu && neu->metaObject()->indexOfSlot(slot) >= 0);
+        };
+        pruefe(nullptr, QApplication::focusWidget());
+        connect(qApp, &QApplication::focusChanged, a, pruefe);
+    };
+    befehl(tr("&Widerrufen"), QKeySequence::Undo, "undo()");
+    befehl(tr("Wieder&holen"), QKeySequence::Redo, "redo()");
+    m->addSeparator();
+    befehl(tr("&Ausschneiden"), QKeySequence::Cut, "cut()");
+    befehl(tr("&Kopieren"), QKeySequence::Copy, "copy()");
+    befehl(tr("&Einfügen"), QKeySequence::Paste, "paste()");
+    m->addSeparator();
+    befehl(tr("A&lles auswählen"), QKeySequence::SelectAll, "selectAll()");
+}
+
+// macOS: Menü „Fenster“ mit den offenen Fenstern.
+void Hauptfenster::baueFensterMenue()
+{
+    QMenu *m = menuBar()->addMenu(tr("Fenster"));
+    m->addAction(tr("Im Dock ablegen"), QKeySequence(Qt::CTRL | Qt::Key_M), this, [] {
+        if (QWidget *w = QApplication::activeWindow())
+            w->showMinimized();
+    });
+    m->addAction(tr("Zoomen"), this, [] {
+        if (QWidget *w = QApplication::activeWindow())
+            w->isMaximized() ? w->showNormal() : w->showMaximized();
+    });
+    const QAction *trenner = m->addSeparator();
+    connect(m, &QMenu::aboutToShow, this, [this, m, trenner] {
+        const QList<QAction *> alle = m->actions();
+        for (qsizetype i = alle.indexOf(trenner) + 1; i < alle.size(); ++i)
+            delete alle.at(i);
+        QList<QWidget *> fenster{this};
+        for (TurnierFenster *f : turnierfenster())
+            fenster.append(f);
+        for (QWidget *w : std::as_const(fenster)) {
+            QAction *a = m->addAction(w->windowTitle().remove(QStringLiteral("[*]")), w, [w] {
+                w->show();
+                w->raise();
+                w->activateWindow();
+            });
+            a->setCheckable(true);
+            a->setChecked(w->isActiveWindow());
+        }
+    });
 }
 
 void Hauptfenster::verbindeRahmen()

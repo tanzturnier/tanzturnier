@@ -17,7 +17,8 @@ if(MSVC)
     add_compile_options(/W4 /utf-8 /permissive- /Zc:__cplusplus)
     add_compile_definitions(NOMINMAX _USE_MATH_DEFINES WIN32_LEAN_AND_MEAN)
 else()
-    add_compile_options(-Wall -Wextra -Wpedantic)
+    # Nur C++ (und Moc-Erzeugtes): der Swift-Compiler kennt diese Schalter nicht.
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wall> $<$<COMPILE_LANGUAGE:CXX>:-Wextra> $<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>)
 endif()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Network HttpServer WebSockets Test)

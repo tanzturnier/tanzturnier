@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 60
     concurrency:
       group: optik-${{ github.ref }}-${{ matrix.name }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:

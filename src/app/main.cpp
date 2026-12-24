@@ -1,5 +1,6 @@
 #include "demo.h"
 #include "optikfotos.h"
+#include "tabellenoptik.h"
 #include "hauptfenster.h"
 #include "systemfarben.h"
 #include "videoausgabe.h"
@@ -105,6 +106,7 @@ int main(int argc, char *argv[])
     // Oberfläche folgen Hell/Dunkel (systemfarben.h); TANZTURNIER_FARBSCHEMA=hell|dunkel
     // erzwingt das Schema nur für diese App (Prüfen, Bildschirmfotos).
     tz::Farbschema::einrichten();
+    tz::richteTabellenoptikEin();
     // Die Oberfläche ist deutsch: auch Qts eigene Texte (Standardknöpfe wie
     // „Schließen“, Kontextmenüs, Dateidialoge) deutsch. Eingebettet über
     // src/app/CMakeLists.txt; sonst aus dem Übersetzungsordner von Qt.
