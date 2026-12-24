@@ -12,6 +12,7 @@
 #include "kern/engine.h"
 #include "kern/regelfassung.h"
 #include "kern/auswertung.h"
+#include "kern/begriffe.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -385,14 +386,8 @@ private:
     }
     static QString tanzKuerzel(const std::string &tanz)
     {
-        static const std::map<std::string, const char *> kuerzel = {
-            {"Langsamer Walzer", "LW"}, {"Tango", "TG"},       {"Wiener Walzer", "WW"},
-            {"Slowfox", "SF"},          {"Quickstep", "QS"},   {"Samba", "SB"},
-            {"Cha-Cha-Cha", "CC"},      {"Cha Cha Cha", "CC"}, {"Rumba", "RB"},
-            {"Paso Doble", "PD"},       {"Jive", "JV"},
-        };
-        const auto it = kuerzel.find(tanz);
-        return it != kuerzel.end() ? QString::fromLatin1(it->second) : q(tanz).left(2).toUpper();
+        const std::string kurz = tanzkuerzel(tanz);
+        return kurz.empty() ? q(tanz).left(2).toUpper() : q(kurz);
     }
     QString turnierName(const Turnier &t) const
     {

@@ -1813,11 +1813,11 @@ Dokument ergebnisliste(const Veranstaltung &v, int turnierIndex, DruckSprache sp
     if (t.kombination.gesetzt()) {
         bool erste = true;
         for (const Teilergebnis &te : teilergebnisse(v, t, gBeschluss)) {
-            Abschnitt a = teilergebnisAbschnitt(v, t, te);
+            Abschnitt teil = teilergebnisAbschnitt(v, t, te);
             if (erste)
-                a.kopfzeilen << tx("Kombiniertes Turnier: gemeinsam getanzt, Plätze getrennt je Ursprungsturnier.");
+                teil.kopfzeilen << tx("Kombiniertes Turnier: gemeinsam getanzt, Plätze getrennt je Ursprungsturnier.");
             erste = false;
-            d.abschnitte << a;
+            d.abschnitte << teil;
         }
     }
     return d;

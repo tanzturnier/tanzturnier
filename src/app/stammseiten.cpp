@@ -233,7 +233,7 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
     knoepfe->addWidget(minus);
     knoepfe->addStretch();
     layout->addLayout(knoepfe);
-    m_tabelle = neueTabelle(this, {tr("Funktion"), tr("Name"), tr("Verein"), tr("LTV"), tr("Verbands-ID"), tr("Einsätze")});
+    m_tabelle = neueTabelle(this, {tr("Funktion"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("Verbands-ID"), tr("Einsätze")});
     m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_tabelle->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     layout->addWidget(m_tabelle, 1);
@@ -280,14 +280,15 @@ void OffizielleSeite::zeige(int)
         m_tabelle->setItem(z, 1, new QTableWidgetItem(qs(f.name)));
         m_tabelle->setItem(z, 2, new QTableWidgetItem(qs(f.verein.name)));
         m_tabelle->setItem(z, 3, new QTableWidgetItem(qs(f.verein.ltv)));
-        m_tabelle->setItem(z, 4, new QTableWidgetItem(qs(f.verbandsId)));
+        m_tabelle->setItem(z, 4, new QTableWidgetItem(qs(f.verein.nation)));
+        m_tabelle->setItem(z, 5, new QTableWidgetItem(qs(f.verbandsId)));
         int einsaetze = 0;
         for (const Turnier &t : v.turniere) {
             const Rollen &r = t.rollen;
             einsaetze += (r.turnierleiterId == f.id) + (r.protokollId == f.id) + (r.chairmanId == f.id)
                          + static_cast<int>(std::count(r.beisitzerIds.begin(), r.beisitzerIds.end(), f.id));
         }
-        m_tabelle->setItem(z, 5, festesItem(QString::number(einsaetze), Qt::AlignCenter));
+        m_tabelle->setItem(z, 6, festesItem(QString::number(einsaetze), Qt::AlignCenter));
     }
     m_fuellt = false;
 }
@@ -304,7 +305,8 @@ void OffizielleSeite::zelleGeaendert(QTableWidgetItem *item)
     case 1: f.name = text; break;
     case 2: f.verein.name = text; break;
     case 3: f.verein.ltv = text; break;
-    case 4: f.verbandsId = text; break;
+    case 4: f.verein.nation = text; break;
+    case 5: f.verbandsId = text; break;
     default: return;
     }
     m_k.geaendert();

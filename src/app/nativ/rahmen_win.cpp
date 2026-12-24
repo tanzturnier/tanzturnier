@@ -2,6 +2,8 @@
 // mit Mica-Hintergrund.
 #include "winui.h"
 
+#include <algorithm>
+
 #include "nativrahmen.h"
 
 #include "systemfarben.h"
@@ -98,19 +100,22 @@ QStringList geruest(const QJsonArray &abschnitte)
     return l;
 }
 
-// Rollbereich der Turnierliste in der Vorlage der NavigationView.
-ctl::ScrollViewer rollbereich(const xaml::DependencyObject &wurzel)
+// Benanntes Teil aus der Vorlage der NavigationView.
+template<class T> T vorlagenteil(const xaml::DependencyObject &wurzel, std::wstring_view name)
 {
     using Baum = xaml::Media::VisualTreeHelper;
     for (int i = 0, n = Baum::GetChildrenCount(wurzel); i < n; ++i) {
         const auto kind = Baum::GetChild(wurzel, i);
-        if (const auto s = kind.try_as<ctl::ScrollViewer>(); s && s.Name() == L"MenuItemsScrollViewer")
-            return s;
-        if (const auto s = rollbereich(kind))
-            return s;
+        if (const auto e = kind.try_as<xaml::FrameworkElement>(); e && e.Name() == name)
+            return e.try_as<T>();
+        if (const auto t = vorlagenteil<T>(kind, name))
+            return t;
     }
     return nullptr;
 }
+
+// So viel bleibt der Turnierliste auch bei aufgeklappten Stammdaten (drei Zeilen).
+constexpr double kMindesthoeheListe = 132;
 
 class RahmenWin final : public NativRahmen {
 public:
@@ -152,6 +157,7 @@ public:
             geklapptWurde(a.CollapsedItemContainer(), false);
         });
         m_nav.SizeChanged([this](auto &&, xaml::SizeChangedEventArgs const &a) { m_nav.OpenPaneLength(a.NewSize().Width); });
+        m_nav.Loaded([this](auto &&, auto &&) { verbindeAufteilung(); });
         qCDebug(kRahmen, "Navigation bereit");
         m_leiste = new Insel(m_nav, fenster);
         m_leiste->setMinimumWidth(220);
@@ -175,6 +181,7 @@ public:
             if (neu)
                 baueListe();
             beschrifteListe();
+            teileSpaeterAuf();
         }
         setzeFilter(stand[QStringLiteral("filter")].toArray());
         m_nav.PaneTitle(hs(stand[QStringLiteral("titel")].toString()));
@@ -197,9 +204,43 @@ private:
         DwmSetWindowAttribute(h, DWMWA_CAPTION_COLOR, &grund, sizeof grund);
     }
 
+    // Die NavigationView verteilt die Höhe nicht neu, wenn im unteren Bereich
+    // etwas aufklappt (er behielte die alte Höhe und bekäme einen Rollbalken),
+    // und teilt bei Platzmangel hälftig. Hier hat der untere Bereich Vorrang.
+    void verbindeAufteilung()
+    {
+        const auto fuss = vorlagenteil<ctl::ItemsRepeater>(m_nav, L"FooterMenuItemsHost");
+        const auto rahmen = vorlagenteil<ctl::Grid>(m_nav, L"ItemsContainerGrid");
+        if (!fuss || !rahmen || fuss == m_fussliste)
+            return;
+        m_fussliste = fuss;
+        m_listenrahmen = rahmen;
+        fuss.SizeChanged([this](auto &&, auto &&) { teileSpaeterAuf(); });
+        rahmen.SizeChanged([this](auto &&, auto &&) { teileSpaeterAuf(); });
+        teileSpaeterAuf();
+    }
+
+    // Nach dem laufenden Layoutdurchgang und nach der eigenen Aufteilung der NavigationView.
+    void teileSpaeterAuf()
+    {
+        if (m_teiltAuf || !m_fussliste)
+            return;
+        m_teiltAuf = true;
+        QTimer::singleShot(0, this, [this] {
+            m_teiltAuf = false;
+            const double gesamt = m_listenrahmen.ActualHeight();
+            const auto oben = vorlagenteil<ctl::ScrollViewer>(m_listenrahmen, L"MenuItemsScrollViewer");
+            const auto unten = vorlagenteil<ctl::ScrollViewer>(m_listenrahmen, L"FooterItemsScrollViewer");
+            if (gesamt <= 0 || !oben || !unten)
+                return;
+            unten.MaxHeight(std::clamp(m_fussliste.DesiredSize().Height + 0.0, 0.0, std::max(gesamt - kMindesthoeheListe, gesamt / 2)));
+            oben.MaxHeight(gesamt); // begrenzt durch die Rasterzeile
+        });
+    }
+
     void baueListe()
     {
-        const auto rollen = rollbereich(m_nav);
+        const auto rollen = vorlagenteil<ctl::ScrollViewer>(m_nav, L"MenuItemsScrollViewer");
         const double stand = rollen ? rollen.VerticalOffset() : 0;
         m_zeilen.clear();
         m_koepfe.clear();
@@ -319,6 +360,9 @@ private:
     QHash<QString, ctl::NavigationViewItem> m_zeilen;
     QHash<QString, ctl::NavigationViewItemBase> m_koepfe; // Abschnitt -> Überschrift oder klappbare Gruppe
     QJsonArray m_filter;
+    ctl::ItemsRepeater m_fussliste{nullptr};
+    ctl::Grid m_listenrahmen{nullptr};
+    bool m_teiltAuf = false;
     bool m_fuellt = false;
     QJsonArray m_abschnitte;
 };

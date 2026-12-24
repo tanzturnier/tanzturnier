@@ -38,7 +38,7 @@ DigiProtokollPruefung pruefeDigiProtokoll(const QByteArray &inhalt, qint64 anker
     if (!zeilen.isEmpty() && zeilen.last().isEmpty())
         zeilen.removeLast();
     else if (!zeilen.isEmpty())
-        return fehler(zeilen.size(), QStringLiteral("Letzte Zeile ist unvollständig (kein Zeilenende)."));
+        return fehler(static_cast<int>(zeilen.size()), QStringLiteral("Letzte Zeile ist unvollständig (kein Zeilenende)."));
     QString vorher;
     qint64 nr = 0;
     for (int i = 0; i < zeilen.size(); ++i) {

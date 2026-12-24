@@ -32,6 +32,8 @@ tz_test(tst_upload upload)
 tz_test(tst_sicherung daten)
 # Absolute Wertung (WDSF AJS); Testvektoren erfunden (tests/daten/ajs).
 tz_test(tst_ajs daten)
+# Testmodus („Test: …“): zufällig ausgefüllte Runden müssen auswertbar sein.
+tz_test(tst_testmodus daten)
 target_compile_definitions(tst_ajs PRIVATE TZ_AJS_DATEN="${PROJECT_SOURCE_DIR}/tests/daten/ajs/testvektoren.json")
 # Startgeld: Rechenfunktion, Buchen, Speichern/Laden (2026-12-20).
 tz_test(tst_startgeld daten)

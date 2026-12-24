@@ -975,12 +975,12 @@ private slots:
         o["verband"] = "XYZ";
         QVERIFY(pruefe(o, "Feld verband: unbekannter Wert „XYZ“"));
         auto mitTabelle = [](QJsonArray tab) {
-            QJsonObject o = abgeleitet();
-            QJsonObject regeln = o["regeln"].toObject(), runden = regeln["runden"].toObject();
+            QJsonObject fassung = abgeleitet();
+            QJsonObject regeln = fassung["regeln"].toObject(), runden = regeln["runden"].toObject();
             runden["tabelle"] = tab;
             regeln["runden"] = runden;
-            o["regeln"] = regeln;
-            return o;
+            fassung["regeln"] = regeln;
+            return fassung;
         };
         auto zeile = [](int von, int bis, int a, int b) {
             return QJsonObject{{"von", von}, {"bis", bis}, {"ersteRunde", a}, {"zweiteRunde", b}};

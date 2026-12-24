@@ -19,6 +19,7 @@ Alle Prüfer ändern nichts am Projekt und liefern eine Befundliste mit Schwereg
 | Netzwerk-Pechvogel | `pruefer-netzwerk-pechvogel` | den Mehrplatzbetrieb unter Störungen |
 | Datenschutz- und Sicherheitsprüfer | `pruefer-datenschutz-sicherheit` | den Umgang mit personenbezogenen Daten und Geheimnissen |
 | UX aus der Turnierpraxis | `pruefer-ux-turnierpraktiker` | alle Oberflächen aus Sicht eines Wertungsrichters und Turnierleiters, mit jahrelanger Erfahrung mit bisherigen Turnierprogrammen: Was ist unklar, was ist zu viel, wo fehlt Führung |
+| Fernsehgrafik bei Sportübertragungen | `pruefer-tv-grafik` | die Videoausgabe mit dem Anspruch von Olympia und internationalen Meisterschaften: Informationsgehalt, Darstellung, Effekte und Fahren in der Livesendung |
 
 ## Pflege
 

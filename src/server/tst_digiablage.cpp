@@ -296,8 +296,8 @@ private slots:
         QVERIFY(!p.ok);
         QCOMPARE(p.fehlerZeile, 2);
         // Letzte Zeile entfernt: nur mit Anker erkennbar.
-        QVERIFY(pruefeDigiProtokoll(ohne(zeilen.size() - 1)).ok);
-        QVERIFY(!pruefeDigiProtokoll(ohne(zeilen.size() - 1), anker["nr"].toInteger(), anker["hash"].toString()).ok);
+        QVERIFY(pruefeDigiProtokoll(ohne(static_cast<int>(zeilen.size()) - 1)).ok);
+        QVERIFY(!pruefeDigiProtokoll(ohne(static_cast<int>(zeilen.size()) - 1), anker["nr"].toInteger(), anker["hash"].toString()).ok);
         // Letzte Zeile geändert: nur mit Anker erkennbar.
         QByteArray letzte = echt;
         letzte.replace(zeilen.last(), QByteArray(zeilen.last()).replace("gesperrt", "gesperrX"));
@@ -316,7 +316,7 @@ private slots:
         }
         // Abgeschnittenes Ende: einmal beim Laden erkannt, danach bleibt der
         // Befund stehen, obwohl stimmig weitergeschrieben und der Anker erneuert wird.
-        schreib(prot, ohne(zeilen.size() - 1));
+        schreib(prot, ohne(static_cast<int>(zeilen.size()) - 1));
         schreib(dir.filePath("ball.digi"), digiEcht);
         for (int lauf = 0; lauf < 2; ++lauf) {
             DigiDienst d;

@@ -7,10 +7,12 @@
 #include "daten/regelwerkdatei.h"
 #include "nativ/formspiegel.h"
 
+#include "kern/testmodus.h"
 #include "kern/ablauf.h"
 #include "kern/engine.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/begriffe.h"
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/skating.h"
@@ -69,15 +71,8 @@ bool hatWertungen(const Runde &r) { return !ohneWertungen(r); }
 
 QString tanzKuerzel(const std::string &name)
 {
-    static const std::pair<const char *, const char *> k[] = {
-        {"Langsamer Walzer", "LW"}, {"Tango", "TG"},  {"Wiener Walzer", "WW"},
-        {"Slowfox", "SF"},          {"Quickstep", "QS"}, {"Samba", "SB"},
-        {"Cha-Cha-Cha", "CC"},      {"Rumba", "RB"},  {"Paso Doble", "PD"},
-        {"Jive", "JV"}};
-    for (const auto &[n, kz] : k)
-        if (name == n)
-            return QString::fromLatin1(kz);
-    return qs(name).left(3);
+    const std::string kurz = tanzkuerzel(name);
+    return kurz.empty() ? qs(name).left(3) : qs(kurz);
 }
 
 QTableWidgetItem *festesItem(const QString &text, Qt::Alignment ausrichtung = Qt::AlignLeft | Qt::AlignVCenter)
@@ -1724,6 +1719,10 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
     auto *minus = knopf(tr("Aus dem Turnier nehmen"), this);
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
+    // Testmodus (kern/testmodus.h): nur bei Veranstaltungen „Test: …“ sichtbar.
+    m_testpaare = knopf(tr("Testpaare anlegen …"), this);
+    m_testpaare->setToolTip(tr("Testmodus: legt die gewünschte Zahl erfundener Paare an und meldet sie in diesem Turnier."));
+    knoepfe->addWidget(m_testpaare);
     knoepfe->addStretch();
     m_zaehler = new QLabel(this);
     knoepfe->addWidget(m_zaehler);
@@ -1763,6 +1762,13 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
     connect(m_tabelle, &QTableWidget::itemChanged, this, &StartlisteSeite::zelleGeaendert);
     connect(plus, &QPushButton::clicked, this, &StartlisteSeite::fuegeHinzu);
     connect(minus, &QPushButton::clicked, this, &StartlisteSeite::entferne);
+    connect(m_testpaare, &QPushButton::clicked, this, [this] {
+        bool ok = false;
+        const int n = QInputDialog::getInt(this, tr("Testpaare anlegen"),
+                                           tr("Wie viele Testpaare sollen zu diesem Turnier hinzukommen?"), 48, 1, 500, 1, &ok);
+        if (ok)
+            legeTestpaareAn(n);
+    });
 }
 
 void StartlisteSeite::setzeEingebettet()
@@ -1854,6 +1860,7 @@ void StartlisteSeite::zeige(int index)
     if (!t)
         return;
     m_kopf->setText(tr("Startliste – %1").arg(anzeigeTitel(*t, m_turnier)));
+    m_testpaare->setVisible(istTestveranstaltung(*m_k.v));
     m_fuellt = true;
     m_tabelle->setRowCount(static_cast<int>(t->meldungen.size()));
     QMap<int, int> anzahl;
@@ -1970,6 +1977,20 @@ int StartlisteSeite::neuerStarter()
         m_tabelle->editItem(m_tabelle->item(z, 1));
     }
     return z;
+}
+
+int StartlisteSeite::legeTestpaareAn(int anzahl)
+{
+    if (!turnier() || !istTestveranstaltung(*m_k.v))
+        return 0;
+    if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString(); !grund.isEmpty()) {
+        m_hinweis->setText(grund); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
+        return 0;
+    }
+    const int neu = tz::legeTestpaareAn(*m_k.v, m_turnier, anzahl);
+    zeige(m_turnier);
+    m_k.geaendert();
+    return neu;
 }
 
 void StartlisteSeite::fuegeHinzu()

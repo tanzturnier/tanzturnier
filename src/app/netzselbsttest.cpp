@@ -375,14 +375,14 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         int probeStarter = 0;
         {
             Veranstaltung w = f.veranstaltung();
-            Starter neu;
-            neu.id = 1;
+            Starter probe;
+            probe.id = 1;
             for (const Starter &st : w.starter)
-                neu.id = std::max(neu.id, st.id + 1);
-            neu.partner.nachname = "Netzprobe";
-            neu.globaleNummer = 900;
-            w.starter.push_back(neu);
-            probeStarter = neu.id;
+                probe.id = std::max(probe.id, st.id + 1);
+            probe.partner.nachname = "Netzprobe";
+            probe.globaleNummer = 900;
+            w.starter.push_back(probe);
+            probeStarter = probe.id;
             f.setzeVeranstaltung(w);
             pruefe(warteBis([&] { return findeStarter(ap.veranstaltung(), probeStarter) != nullptr; }, 8000),
                    QStringLiteral("Probestarter für die Startliste erreicht den Arbeitsplatz"));

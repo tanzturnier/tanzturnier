@@ -67,6 +67,20 @@ std::string englischerBegriff(const std::string &deutsch)
     return it == tabelle().end() ? std::string() : it->second;
 }
 
+std::string tanzkuerzel(const std::string &tanz)
+{
+    static const std::pair<const char *, const char *> kuerzel[] = {
+        {"Langsamer Walzer", "LW"}, {"Tango", "TG"},       {"Wiener Walzer", "WW"},
+        {"Slowfox", "SF"},          {"Quickstep", "QS"},   {"Samba", "SB"},
+        {"Cha-Cha-Cha", "CC"},      {"Cha Cha Cha", "CC"}, {"Rumba", "RB"},
+        {"Paso Doble", "PD"},       {"Jive", "JV"},
+    };
+    for (const auto &[name, kurz] : kuerzel)
+        if (tanz == name)
+            return kurz;
+    return {};
+}
+
 std::string englischesTanzkuerzel(const std::string &tanz)
 {
     static const std::map<std::string, std::string> k = {

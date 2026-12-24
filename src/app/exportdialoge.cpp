@@ -848,7 +848,7 @@ void EsvDialog::gruppiere()
                 continue;
             const Zerlegung z = zerlege(b.text);
             const QString k = z.ok ? z.gruppe + QChar(0x1f) + z.art : QString();
-            const int i = z.ok ? schluessel.indexOf(k) : -1;
+            const int i = z.ok ? static_cast<int>(schluessel.indexOf(k)) : -1;
             if (i >= 0) {
                 gruppen[i].eintraege << z.betroffen;
                 continue;
