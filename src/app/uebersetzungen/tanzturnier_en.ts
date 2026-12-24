@@ -9357,6 +9357,10 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <source>Lizenzen &amp;Dritter …</source>
         <translation>Third-Party &amp;Licences …</translation>
     </message>
+    <message>
+        <source>&amp;WDSF-Zugang …</source>
+        <translation>&amp;WDSF access …</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -16027,6 +16031,144 @@ Stop output anyway?</translation>
     <message>
         <source>Vorschau – gespeichert: %1 (%2 Seite(n))</source>
         <translation>Preview – saved: %1 (%2 page(s))</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfClient</name>
+    <message>
+        <source>Das ist keine brauchbare Adresse. Beispiel: https://api.wdsf.org/api/2</source>
+        <translation>This is not a usable address. Example: https://api.wdsf.org/api/2</translation>
+    </message>
+    <message>
+        <source>Die Adresse muss mit https:// beginnen, sonst ginge das Token offen durchs Netz.</source>
+        <translation>The address must start with https://, otherwise the token would travel unprotected over the network.</translation>
+    </message>
+    <message>
+        <source>Es ist kein Token für die WDSF eingetragen.</source>
+        <translation>No WDSF token has been entered.</translation>
+    </message>
+    <message>
+        <source>Die Antwort der WDSF ist zu groß.</source>
+        <translation>The reply from the WDSF is too large.</translation>
+    </message>
+    <message>
+        <source>Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts abgerufen.</source>
+        <translation>The certificate of the WDSF is not valid. Nothing was retrieved.</translation>
+    </message>
+    <message>
+        <source>Die WDSF antwortet nicht.</source>
+        <translation>The WDSF is not responding.</translation>
+    </message>
+    <message>
+        <source>Die WDSF ist nicht erreichbar. Besteht eine Verbindung zum Internet?</source>
+        <translation>The WDSF cannot be reached. Is there a connection to the internet?</translation>
+    </message>
+    <message>
+        <source>Die WDSF nimmt das Token nicht an.</source>
+        <translation>The WDSF does not accept the token.</translation>
+    </message>
+    <message>
+        <source>Mit diesem Token erlaubt die WDSF diesen Abruf nicht.</source>
+        <translation>The WDSF does not allow this request with this token.</translation>
+    </message>
+    <message>
+        <source>Die WDSF kennt diesen Eintrag nicht.</source>
+        <translation>The WDSF does not know this entry.</translation>
+    </message>
+    <message>
+        <source>Die WDSF nimmt gerade keine weiteren Anfragen an. Bitte in einer Minute noch einmal versuchen.</source>
+        <translation>The WDSF is not accepting further requests at the moment. Please try again in a minute.</translation>
+    </message>
+    <message>
+        <source>Die Adresse der WDSF leitet weiter. Es wurde nichts abgerufen.</source>
+        <translation>The WDSF address redirects. Nothing was retrieved.</translation>
+    </message>
+    <message>
+        <source>Bei der WDSF ist ein Fehler aufgetreten (%1). Bitte später noch einmal versuchen.</source>
+        <translation>An error occurred at the WDSF (%1). Please try again later.</translation>
+    </message>
+    <message>
+        <source>Die WDSF lehnt die Anfrage ab: %1 (Meldung %2)</source>
+        <translation>The WDSF rejects the request: %1 (message %2)</translation>
+    </message>
+    <message>
+        <source>Die WDSF lehnt die Anfrage ab: %1</source>
+        <translation>The WDSF rejects the request: %1</translation>
+    </message>
+    <message>
+        <source>Die WDSF lehnt die Anfrage ab (Fehler %1).</source>
+        <translation>The WDSF rejects the request (error %1).</translation>
+    </message>
+    <message>
+        <source>Die Antwort der WDSF ist nicht lesbar.</source>
+        <translation>The reply from the WDSF cannot be read.</translation>
+    </message>
+    <message>
+        <source>Die WDSF liefert dazu mehr als %1 Einträge. Bitte die Suche eingrenzen.</source>
+        <translation>The WDSF returns more than %1 entries for this. Please narrow the search.</translation>
+    </message>
+    <message>
+        <source>Verbunden. Die WDSF nimmt das Token an.</source>
+        <translation>Connected. The WDSF accepts the token.</translation>
+    </message>
+    <message>
+        <source>Unter dieser Adresse antwortet etwas anderes als die WDSF.</source>
+        <translation>Something other than the WDSF is answering at this address.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfDialog</name>
+    <message>
+        <source>WDSF-Zugang</source>
+        <translation>WDSF access</translation>
+    </message>
+    <message>
+        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts.</source>
+        <translation>With the API token the program reads competitions, start lists, officials, persons, couples and world rankings from the WDSF. Nothing is sent to the WDSF with it.</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten WDSF-API</source>
+        <translation>WDSF API credentials</translation>
+    </message>
+    <message>
+        <source>Token im %1 speichern</source>
+        <translation>Save token in %1</translation>
+    </message>
+    <message>
+        <source>Token gilt nur, bis das Programm endet (kein Schlüsselspeicher vorhanden)</source>
+        <translation>Token is only valid until the program closes (no key store available)</translation>
+    </message>
+    <message>
+        <source>Verbindung prüfen</source>
+        <translation>Check connection</translation>
+    </message>
+    <message>
+        <source>Gespeichertes Token entfernen</source>
+        <translation>Remove saved token</translation>
+    </message>
+    <message>
+        <source>Das Token erzeugt man im eigenen WDSF-Profil (my.wdsf.org, „Tokens“).</source>
+        <translation>The token is created in your own WDSF profile (my.wdsf.org, “Tokens”).</translation>
+    </message>
+    <message>
+        <source>API-Token</source>
+        <translation>API token</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst das Token eintragen.</source>
+        <translation>Please enter the token first.</translation>
+    </message>
+    <message>
+        <source>Das Token wird mit OK entfernt.</source>
+        <translation>The token will be removed with OK.</translation>
+    </message>
+    <message>
+        <source>gespeichert, leer lassen, um es zu behalten</source>
+        <translation>saved, leave empty to keep it</translation>
+    </message>
+    <message>
+        <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
+        <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
     </message>
 </context>
 <context>

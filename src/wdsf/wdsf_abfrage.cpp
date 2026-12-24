@@ -1,0 +1,195 @@
+// Lesende Abfragen an die WDSF-API von der Kommandozeile, zum Prüfen von
+// Token und Antworten ohne die Oberfläche. Das Token kommt aus der
+// Umgebungsvariable WDSF_API_KEY und nie über die Kommandozeile (sie stünde
+// in der Prozessliste und im Verlauf der Shell).
+//
+//   WDSF_API_KEY=… wdsf_abfrage [--basis URL] <abfrage> [angaben]
+//
+//   pruefen                         Token prüfen
+//   laender | altersgruppen
+//   wettbewerbe <von> <bis>         Datum als JJJJ-MM-TT
+//   wettbewerb <nummer>
+//   startliste <wettbewerb>
+//   teilnehmer <nummer>
+//   offizielle <wettbewerb>
+//   person <MIN> | personen <name>
+//   paar <kennung> | paare <name>
+//   rangliste <altersgruppe> <disziplin> <division> [anzahl]
+//   export-personen | export-paare  nur die Anzahl
+#include "wdsfclient.h"
+
+#include <QCoreApplication>
+#include <QTextStream>
+
+using namespace tz;
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    QStringList arg = app.arguments().mid(1);
+    QTextStream aus(stdout), err(stderr);
+    WdsfClient c;
+    if (arg.size() >= 2 && arg.at(0) == QLatin1String("--basis")) {
+        QString grund;
+        if (const QUrl u = wdsfBasis(arg.at(1), &grund); !u.isValid() || !c.setzeBasis(u)) {
+            err << grund << "\n";
+            return 2;
+        }
+        arg = arg.mid(2);
+    }
+    if (arg.isEmpty()) {
+        err << "Aufruf: WDSF_API_KEY=… wdsf_abfrage [--basis URL] <abfrage> [angaben], siehe Kopf von wdsf_abfrage.cpp\n";
+        return 2;
+    }
+    c.setzeToken(qEnvironmentVariable("WDSF_API_KEY"));
+    const QString was = arg.at(0);
+    const auto a = [&](int i) { return arg.value(i); };
+    int ende = 0;
+    // Gibt den Fehler aus und beendet; true, wenn es weitergeht.
+    const auto gut = [&](const WdsfFehler &f) {
+        if (f) {
+            err << f.text << " [HTTP " << f.http << ", Meldung " << f.nummer << "]\n";
+            ende = 1;
+        }
+        return !f;
+    };
+    const auto fertig = [&] {
+        aus.flush();
+        err.flush();
+        QCoreApplication::exit(ende);
+    };
+
+    if (was == QLatin1String("pruefen")) {
+        c.pruefeVerbindung([&](bool ok, const QString &text) {
+            (ok ? aus : err) << text << "\n";
+            ende = ok ? 0 : 1;
+            fertig();
+        });
+    } else if (was == QLatin1String("laender")) {
+        c.laender([&](const auto &e) {
+            if (gut(e.fehler))
+                for (const WdsfLand &l : e.wert)
+                    aus << l.name << "  " << l.iso2 << (l.mitgliedsverband ? "" : "  (kein Mitgliedsverband)") << "\n";
+            fertig();
+        });
+    } else if (was == QLatin1String("altersgruppen")) {
+        c.altersgruppen([&](const auto &e) {
+            if (gut(e.fehler))
+                for (const WdsfAltersgruppe &g : e.wert)
+                    aus << g.name << "  " << g.vonAlter << "-" << g.bisAlter << "  " << g.divisionen.join(", ") << "\n";
+            fertig();
+        });
+    } else if (was == QLatin1String("wettbewerbe")) {
+        WdsfWettbewerbFilter f;
+        f.von = QDate::fromString(a(1), Qt::ISODate);
+        f.bis = QDate::fromString(a(2), Qt::ISODate);
+        c.wettbewerbe(f, [&](const auto &e) {
+            if (gut(e.fehler)) {
+                for (const WdsfWettbewerb &w : e.wert)
+                    aus << w.id << "  " << w.datum.toString(Qt::ISODate) << "  " << w.status << "  " << w.name << "\n";
+                aus << e.wert.size() << " Wettbewerbe\n";
+            }
+            fertig();
+        });
+    } else if (was == QLatin1String("wettbewerb")) {
+        c.wettbewerb(a(1).toInt(), [&](const auto &e) {
+            if (gut(e.fehler)) {
+                const WdsfWettbewerb &w = e.wert;
+                aus << w.id << "  " << w.name << "\n"
+                    << w.datum.toString(Qt::ISODate) << "  " << w.ort << " (" << w.land << ")\n"
+                    << w.altersgruppe << " " << w.disziplin << " " << w.division << ", Status " << w.status << ", Koeffizient "
+                    << w.koeffizient << "\n";
+            }
+            fertig();
+        });
+    } else if (was == QLatin1String("startliste")) {
+        c.teilnehmerliste(a(1).toInt(), [&](const auto &e) {
+            if (gut(e.fehler)) {
+                for (const WdsfTeilnehmer &t : e.wert)
+                    aus << t.id << "  Nr. " << t.startnummer << "  " << t.land << "  " << t.status << "  " << t.name << "\n";
+                aus << e.wert.size() << " Teilnehmer\n";
+            }
+            fertig();
+        });
+    } else if (was == QLatin1String("teilnehmer")) {
+        c.teilnehmer(a(1).toInt(), [&](const auto &e) {
+            if (gut(e.fehler)) {
+                const WdsfTeilnehmer &t = e.wert;
+                aus << t.id << "  Nr. " << t.startnummer << "  " << t.name << " (" << t.land << "), " << t.status << ", Platz " << t.platz
+                    << ", Paar " << t.paarId << "\n";
+                for (const WdsfAthlet &p : t.athleten)
+                    aus << "  " << p.min << "  " << p.vorname << " " << p.nachname << "\n";
+                for (const WdsfRunde &r : t.runden)
+                    aus << "  Runde " << r.name << ": " << r.taenze.size() << " Tänze\n";
+            }
+            fertig();
+        });
+    } else if (was == QLatin1String("offizielle")) {
+        c.offizielleGanz(a(1).toInt(), [&](const auto &e) {
+            if (gut(e.fehler))
+                for (const WdsfOffizieller &o : e.wert)
+                    aus << o.id << "  " << o.kennung.leftJustified(3) << o.aufgabe.leftJustified(13) << o.min << "  " << o.name << " ("
+                        << o.land << ")\n";
+            fertig();
+        });
+    } else if (was == QLatin1String("person")) {
+        c.person(a(1).toInt(), [&](const auto &e) {
+            if (gut(e.fehler)) {
+                const WdsfPerson &p = e.wert;
+                aus << p.min << "  " << p.name << "  " << p.land << "  " << p.altersgruppe << "\n";
+                for (const WdsfLizenz &l : p.lizenzen)
+                    aus << "  " << l.art << " " << l.division << ": " << l.status << " bis " << l.gueltigBis.toString(Qt::ISODate) << "\n";
+            }
+            fertig();
+        });
+    } else if (was == QLatin1String("personen")) {
+        WdsfPersonenFilter f;
+        f.name = a(1);
+        c.personen(f, [&](const auto &e) {
+            if (gut(e.fehler))
+                for (const WdsfPerson &p : e.wert)
+                    aus << p.min << "  " << p.land << "  " << p.name << "  " << p.aktivesPaar << "\n";
+            fertig();
+        });
+    } else if (was == QLatin1String("paar")) {
+        c.paar(a(1), [&](const auto &e) {
+            if (gut(e.fehler))
+                aus << e.wert.id << "  " << e.wert.name << "  " << e.wert.land << "  " << e.wert.status << "  " << e.wert.minHerr << " + "
+                    << e.wert.minDame << "\n";
+            fertig();
+        });
+    } else if (was == QLatin1String("paare")) {
+        WdsfPaarFilter f;
+        f.name = a(1);
+        c.paare(f, [&](const auto &e) {
+            if (gut(e.fehler))
+                for (const WdsfPaar &p : e.wert)
+                    aus << p.id << "  " << p.land << "  " << p.altersgruppe << "  " << p.name << "\n";
+            fertig();
+        });
+    } else if (was == QLatin1String("rangliste")) {
+        WdsfRanglistenFilter f{a(1), a(2), a(3), {}, {}, a(4).toInt(), {}};
+        c.rangliste(f, [&](const auto &e) {
+            if (gut(e.fehler))
+                for (const WdsfRanglistenplatz &p : e.wert)
+                    aus << p.platz << ".  " << p.punkte << "  " << p.land << "  " << p.name << "\n";
+            fertig();
+        });
+    } else if (was == QLatin1String("export-personen")) {
+        c.personenExport({}, [&](const auto &e) {
+            if (gut(e.fehler))
+                aus << e.wert.size() << " Personen\n";
+            fertig();
+        });
+    } else if (was == QLatin1String("export-paare")) {
+        c.paareExport([&](const auto &e) {
+            if (gut(e.fehler))
+                aus << e.wert.size() << " Paare\n";
+            fertig();
+        });
+    } else {
+        err << "Unbekannte Abfrage: " << was << "\n";
+        return 2;
+    }
+    return app.exec();
+}

@@ -200,10 +200,85 @@ Fehlt im Modell insgesamt: WDSF-Wettbewerb-ID und Teilnehmer-/Offiziellen-IDs au
 
 ## 6 Offene Punkte / unklar
 
-- Version: v1 oder v2 für unsere Anbindung? v2 ist offiziell „vorläufig“; Schreibzugriff, Sandbox und Token-Rechte für Auswerter nicht beschrieben.
+- Version: entschieden für v2 (Abschnitt 7). Offen bleibt für das Schreiben: Sandbox und Token-Rechte für Auswerter sind für v2 nicht beschrieben.
 - Wie bekommt ein Hersteller Auswerter-Rechte (Lizenz, Token, `X-OnBehalfOf`)? Nur Hinweis „auf Anfrage beim Webmaster“.
 - Schreibweise Status (`Canceled`/`Cancelled`) und `PreRegistration`/`PreRegsitration`: XSD maßgeblich.
 - Geschlossene Fragen zu Sonderfällen: Rang bei Disqualifikation, mehrere Ausfälle im selben Endrundentanz, Redance-Datenmodell, Lift.
 - Genaue JSON-/XML-Beispiele (verlinkte Beispieldateien) und Tanznamen aus dem XSD nicht gelesen.
 - Ob das WDSF-System Plätze selbst aus Rohwertungen nachrechnet und abweichende Plätze ablehnt, geht aus der Doku nicht hervor.
 - Hinweis zum Datenschutz: Personen-/Paardaten (E-Mail, Geburtsjahr) kommen nur mit Auswerter-Token; Umgang festlegen, bevor Anbindung gebaut wird.
+
+## 7 Lesender Zugriff im Programm (gebaut 2026-12-24)
+
+Erster Schritt der Anbindung: nur lesen, API v2. Quelle neben der Wiki ist das OpenAPI-Dokument der WDSF (`https://api.wdsf.org/openapi/v2.json`, ohne Anmeldung abrufbar, Stand 2026-12-24); aus ihm stammen Pfade, Filter und Feldnamen. Gegen die echte API ist noch nichts gelaufen, weil dafür ein Token nötig ist. Geprüft ist gegen einen Nachbau (`wdsfattrappe`).
+
+### Aufbau
+
+- `src/wdsf/wdsftypen.h`: Strukturen der Antworten (`WdsfWettbewerb`, `WdsfTeilnehmer`, `WdsfOffizieller`, `WdsfPerson`, `WdsfPaar`, `WdsfTeam`, `WdsfRanglistenplatz`, `WdsfLand`, `WdsfAltersgruppe`, `WdsfStartpruefung`). Bezeichner der WDSF (Altersgruppe, Disziplin, Status) bleiben Text, weil die Listen ohne Ankündigung wachsen.
+- `src/wdsf/wdsfjson.*`: liest JSON in diese Strukturen. Zahlen kommen laut OpenAPI als Zahl oder als Text, beides wird gelesen. Namen werden von Zeilenumbrüchen und Steuerzeichen befreit.
+- `src/wdsf/wdsfclient.*`: `WdsfClient`, Qt Network. Die Klasse sendet an genau einer Stelle und dort nur GET. Schreibende Aufrufe kommen später in eine eigene Klasse.
+- `src/app/wdsfdialog.*`: Turnier → „WDSF-Zugang …“, Token eintragen, prüfen, entfernen.
+- Zum Ausprobieren, nur mit `BUILD_TESTING`, nicht im Paket: `wdsf_abfrage` (Abfragen von der Kommandozeile) und `wdsf_testserver` (Nachbau der API auf diesem Rechner).
+
+### Zugangsdaten
+
+- Ein API-Token je Rechner, wie im Altprogramm unter Optionen → Online. Die v2 kennt keinen Benutzernamen; das Token geht im Kopf `X-WDSF-API-Key` mit.
+- Es liegt nur im Geheimspeicher (`upload/zugangsdaten.h`, Konto `wdsf-api|token`), nie in der Veranstaltungsdatei, nie in den Einstellungen, nie in einer Meldung.
+- Nur https; http nur zu diesem Rechner (Tests). Weiterleitungen werden nicht befolgt. Ohne Token geht keine Anfrage hinaus.
+- Eine Sandbox-Einstellung gibt es nicht: Die Wiki beschreibt eine Sandbox nur für v1, und gelesen wird ohnehin aus dem echten Bestand.
+- „Verbindung prüfen“ ruft die Länderliste ab. Die darf jedes Token lesen.
+
+### Aufrufe
+
+| Aufruf in `WdsfClient` | Pfad unter `/api/2` | Entspricht im Altprogramm |
+|---|---|---|
+| `personenExport`, `paareExport` | `person/export`, `couple/export` | DB herunterladen |
+| `personen`, `paare` | `person`, `couple` (Filter Name, MIN, Land, Altersgruppe, Division, Lizenzart; Name auch phonetisch) | Person in DB suchen, Starter ohne MIN prüfen (dort offline, hier auch online möglich) |
+| `person`, `paar` | `person/{min}`, `couple/{id}` | Onlineprüfung Lizenzen: Lizenzart, Status, Ablauf, Sperren |
+| `startpruefung` | `age/CheckForCompetition/{min}/{wettbewerbe}` | – (Startberechtigung eines Paars oder einer Person für Wettbewerbe) |
+| `rangliste` | `ranking` | Weltranglisten herunterladen, Sternpaare zuordnen |
+| `wettbewerbe`, `wettbewerb` | `competition`, `competition/{id}` | Wettbewerb zum Turnier finden |
+| `offizielle`, `offizielleGanz`, `offizieller` | `official?competitionId=`, `official/{id}` | Zugeordnete Officials herunterladen |
+| `teilnehmerliste`, `teilnehmer` | `participant?competitionId=`, `participant/{id}` | Startlisten vom Meldesystem herunterladen |
+| `teams`, `team` | `team`, `team/{id}` | – |
+| `laender`, `altersgruppen` | `country`, `age` | – |
+
+Nicht gebaut, weil für Standard und Latein ohne Nutzen: `group`, `schedule`, `participant/{id}/music`.
+
+Die Liste der Offiziellen nennt nur Kennung, Name und Land. Aufgabe, Buchstabe und MIN stehen im Einzelabruf; `offizielleGanz` holt deshalb jeden einzeln nach und liefert entweder alle oder einen Fehler.
+
+### Verhalten
+
+- Alles läuft asynchron im Thread der Oberfläche. Es läuft immer eine Anfrage, die übrigen warten in der Reihenfolge der Aufrufe.
+- Abstände je Token nach [Rate], mit etwas Luft: Exporte 61 s je Export-Pfad, Listen ohne Filter 1,1 s, mit Filter 0,35 s, Einzelabrufe 0,06 s. Ein wartender Export hält andere Abrufe nicht auf.
+- 429: nach `Retry-After` wiederholen, höchstens zweimal und nur, wenn die Wartezeit 90 s nicht übersteigt. Sonst Fehler `ZuVieleAnfragen`.
+- Länder und Altersgruppen gelten eine Stunde und werden so lange nicht neu geholt (je Token).
+- Fehler kommen als `WdsfFehler` mit Art, HTTP-Status, `messageId` der WDSF und einem Satz für die Oberfläche. Verzweigt wird nach Art und Nummer, nie nach dem englischen Text. Netzfehler werden nicht von selbst wiederholt, weil jemand vor dem Dialog sitzt.
+- Antworten über 256 MB werden abgebrochen. Frist 30 s ohne ein Byte, bei Exporten 120 s.
+
+### Seiten
+
+`competition`, `person`, `couple` und `team` blättern mit `page` und `pageSize` (bei `competition` großgeschrieben). Weder Wiki noch OpenAPI sagen, ob die erste Seite 0 oder 1 heißt und wie groß eine Seite höchstens ist. Fest steht nur [Changes 2026-10-04]: negative Seiten, `pageSize` unter 1 und Seiten hinter dem Ende ergeben 400 mit Meldung 8.
+
+Der Client nimmt deshalb nichts an. Er beginnt mit Seite 0 und Größe 100; lehnt die API Seite 0 ab, mit 1. Eine Seite, die der vorigen Byte für Byte gleicht, zählt nicht (die API hat 0 wie 1 behandelt); kommt sie zweimal, blättert die API nicht. Schluss ist bei einer leeren Seite, bei Meldung 8 oder wenn eine Seite kürzer ist als die längste bisher. Nach 500 Seiten bricht er mit der Bitte ab, die Suche einzugrenzen. Der Test `seiten` prüft alle drei Zählweisen mit 0 bis 250 Einträgen und zwei Seitengrößen.
+
+### Noch zu klären mit einem echten Token
+
+- Zählung und Größe der Seiten (siehe oben); der Client kommt mit jeder Antwort zurecht, braucht aber je nach Zählweise eine Anfrage mehr.
+- Ob `Accept: application/json` für alle Medientypen genügt, wie [Access] es beschreibt. Die Art des Teilnehmers (Paar, Team, Einzel) und der Rangliste liest der Client aus dem `Content-Type` der Antwort.
+- Größe und Dauer der beiden Exporte.
+- Welche Aufrufe ein Token ohne Auswerter-Lizenz darf.
+
+Probe von der Kommandozeile, Token nur über die Umgebung:
+
+```
+WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage pruefen
+WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage wettbewerbe 2027-03-01 2027-03-31
+WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
+```
+
+### Was fehlt
+
+- Oberfläche für die Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen, Rangliste anzeigen und Sternpaare zuordnen, Offizielle und Startliste eines Wettbewerbs ins Turnier übernehmen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
+- Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft.
+- Alles Schreibende: Offizielle und Startliste melden, Ergebnisse, Status, Zeitplan (Abschnitt 3).

@@ -82,6 +82,7 @@ namespace tz {
 void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe);
 void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // checkinselbsttest.cpp
 void lizenzTest(const std::function<void(bool, const QString &)> &pruefe); // lizenzselbsttest.cpp
+void wdsfTest(const std::function<void(bool, const QString &)> &pruefe);   // wdsfselbsttest.cpp
 void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                         const std::function<void(bool, const QString &)> &pruefe); // zeitplanselbsttest.cpp
 void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QString &)> &bildpfad,
@@ -3001,6 +3002,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     checkinTest(f, bildPfad);
     checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
     lizenzTest([](bool ok, const QString &was) { pruefe(ok, was); });
+    wdsfTest([](bool ok, const QString &was) { pruefe(ok, was); });
     digiTest(f, bildPfad);
     ablaufTest(f, 7, bildPfad);
     ablaufTest(f, 14, bildPfad);

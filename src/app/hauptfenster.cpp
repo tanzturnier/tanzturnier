@@ -26,6 +26,7 @@
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
+#include "wdsfdialog.h"
 #include "daten/sicherung.h"
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
@@ -1021,6 +1022,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                        [this] { oeffneEsvDatei(gewaehltesTurnier(), false); });
     turnier->addAction(tr("ESV-&Ausfallmeldung speichern …"), this,
                        [this] { oeffneEsvDatei(gewaehltesTurnier(), true); });
+    turnier->addSeparator();
+    turnier->addAction(tr("&WDSF-Zugang …"), this, [this] { WdsfDialog(this).exec(); });
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
     // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
     for (QAction *a : turnier->actions())

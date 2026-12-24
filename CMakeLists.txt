@@ -38,6 +38,7 @@ endif()
 #   http    – kleiner HTTP-Server (Qt Network)
 #   lizenz  – Lizenzschlüssel prüfen (Qt Core, OpenSSL), dazu der Lizenzgenerator
 #   server  – HTTP/WebSocket für Tablets und Monitore (Qt Network)
+#   wdsf    – WDSF-API v2, nur lesend (Qt Network)
 #   app     – Fenster für Turnierbüro und Check-in (Qt Widgets)
 # include(CTest) vor den Unterverzeichnissen, damit BUILD_TESTING und
 # enable_testing() auch für die Tests in src/druck und src/server gelten.
@@ -51,6 +52,7 @@ add_subdirectory(src/http)
 add_subdirectory(src/server)
 add_subdirectory(src/netz)
 add_subdirectory(src/online)
+add_subdirectory(src/wdsf)
 add_subdirectory(src/lizenz)
 add_subdirectory(src/app)
 add_subdirectory(src/esv)
