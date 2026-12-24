@@ -47,6 +47,8 @@ public:
     // Ergebnis nach „Übernehmen“: alle Vorlagen und die zuletzt gezeigte ("" = Auslieferungszustand).
     const QList<Videovorlage> &vorlagen() const { return m_z.vorlagen; }
     QString gewaehlt() const { return m_z.kennung; }
+    // Vorlagen beim Öffnen: Der Aufrufer übernimmt nur, was sich seither geändert hat.
+    const QList<Videovorlage> &anfangsvorlagen() const { return m_anfang.vorlagen; }
 
     // Bedienung ohne Maus (Selbsttest) und für die Zeichenfläche.
     const Videovorlage *aktuell() const;
@@ -71,6 +73,9 @@ public:
     void waehle(int index);
     void setzeFeld(int index, const QRectF &feld);
     void aendereElement(const QString &text, const std::function<void(Vorlagenelement &)> &f, const QString &schluessel = {});
+    // Für Änderungen, die erst nach dem laufenden Ereignis greifen: Ziel ist das Element von damals.
+    void aendereElementBei(const QString &kennung, Videobild bild, int index, const QString &text,
+                           const std::function<void(Vorlagenelement &)> &f);
     void aendereLayout(const QString &text, const std::function<void(Vorlagenlayout &)> &f, const QString &schluessel = {});
     void aendereStil(const QString &text, const std::function<void(Vorlagenstil &)> &f, const QString &schluessel = {});
     bool setzeLogo(const QString &pfad, QString *fehler = nullptr);
@@ -101,6 +106,7 @@ private:
         QList<Videovorlage> vorlagen;
         QString kennung; // gezeigte Vorlage, "" = Auslieferungszustand
         int auswahl = -1;
+        Videobild bild{}; // gezeigte Einblendung: Rückgängig springt dorthin, wo geändert wurde
         bool operator==(const Zustand &) const = default;
     };
     class Befehl;
@@ -167,6 +173,7 @@ private:
     // Layout
     QDoubleSpinBox *m_zeileDx, *m_zeileDy, *m_umbruchDx, *m_umbruchDy, *m_zeilentakt;
     QSpinBox *m_umbruchNach;
+    QCheckBox *m_vonHinten;
     QPushButton *m_mitBaustein, *m_ausElementen, *m_ohneLayout;
     // Stil
     QList<std::pair<QPushButton *, QColor Vorlagenstil::*>> m_stilfarben;

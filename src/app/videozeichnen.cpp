@@ -1381,7 +1381,9 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
                 continue;
         }
         const QRectF r = e.jeZeile ? e.feld.translated(zeilenversatz(l, i)) : e.feld;
-        const Vorlagenkeyframe z = elementzustand(e, t - (e.jeZeile ? i * l.zeilentakt : 0.0));
+        // Podest: Der letzte Platz tritt zuerst auf, der Sieger zuletzt.
+        const int takt = l.zeilenVonHinten ? n - 1 - i : i;
+        const Vorlagenkeyframe z = elementzustand(e, t - (e.jeZeile ? takt * l.zeilentakt : 0.0));
         if (z.deckkraft <= 0 || z.aufgedeckt <= 0)
             continue;
         p.save();
@@ -1464,10 +1466,21 @@ void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
         bausteinAbgang(p, b, s, g, rest);
         return;
     }
+    // Alle Elemente laufen dieselbe Zeit rückwärts: Schrift, die nach ihrer Fläche kam, geht vor ihr.
+    double gesamt = 0;
+    for (const Vorlagenelement &e : l->elemente)
+        if (e.art != Elementart::Baustein)
+            gesamt = std::max(gesamt, elementGesamtdauer(s, *l, e));
+    const auto stehtAmAnfang = [](const Vorlagenelement &e) {
+        if (e.bewegung != Bewegungsart::Frei)
+            return false;
+        const Vorlagenkeyframe a = elementzustand(e, 0);
+        return a.deckkraft > 0 && a.aufgedeckt > 0;
+    };
     for (const Vorlagenelement &e : l->elemente) {
         if (e.art == Elementart::Baustein) {
             anLage(p, e, [&] { bausteinAbgang(p, kBreite, s, g, rest); });
-        } else if (elementdauer(e) <= 0) { // ohne eigene Bewegung: wischt nach links weg
+        } else if (elementdauer(e) <= 0 || stehtAmAnfang(e)) { // ohne verborgenen Anfang: wischt nach links weg
             Vorlagenelement weg = e;
             weg.bewegung = Bewegungsart::Wischen;
             weg.richtung = Richtung::Links;
@@ -1475,7 +1488,7 @@ void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
             weg.dauer = 1;
             element(p, s, *l, weg, g, 1.0 - t / kHinaus);
         } else {
-            element(p, s, *l, e, g, (1.0 - t / kHinaus) * elementGesamtdauer(s, *l, e));
+            element(p, s, *l, e, g, (1.0 - t / kHinaus) * gesamt);
         }
     }
 }
@@ -1509,6 +1522,13 @@ bool wechseltInhalt(const Videoszene &von, const Videoszene &nach)
     // Mit eigenem Layout nur innerhalb derselben Einblendung: „Tanz“ kann anders aussehen als „Paar“.
     const Vorlagenlayout *a = layoutDer(von), *b = layoutDer(nach);
     if ((a || b) && (!a || !b || von.bild != nach.bild || !(*a == *b)))
+        return false;
+    // Anderer Stil (Farben, Schrift): Das alte Bild geht in seinen Farben, das neue kommt in seinen.
+    if (bool(von.vorlage.p) != bool(nach.vorlage.p) || (von.vorlage.p && !(von.vorlage.p->stil == nach.vorlage.p->stil)))
+        return false;
+    // Eigene Elemente je Zeile können nicht auf- und zuklappen; bei anderer Zeilenzahl tritt die Einblendung neu auf.
+    if (a && vorlagenzeilen(von) != vorlagenzeilen(nach)
+        && std::any_of(a->elemente.begin(), a->elemente.end(), [](const Vorlagenelement &e) { return e.jeZeile; }))
         return false;
     if (von.form == Videoform::Bauchbinde)
         return von.sieger == nach.sieger; // der Sieger bekommt immer seinen eigenen Auftritt
@@ -1610,8 +1630,9 @@ Videobinde videoBinde(const Videoszene &s, const Videogestaltung &g)
 {
     if (s.form != Videoform::Bauchbinde)
         return {};
-    const Stilschrift halt(g.schrift);
-    const Bindenmass m = bindenmass(kHoehe * 16 / 9, s, g);
+    const Videogestaltung gs = mitStil(g, s.vorlage.p.get());
+    const Stilschrift halt(gs.schrift);
+    const Bindenmass m = bindenmass(kHoehe * 16 / 9, s, gs);
     return {m.namen, m.untertitel, m.namensschrift.pixelSize(), m.unterschrift.pixelSize(), m.logoB};
 }
 
@@ -1653,10 +1674,13 @@ double videoaufbauDauer(const Videoszene &von, const Videoszene &nach)
 }
 
 void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &von, const Videoszene &nach, double ms,
-                           const Videogestaltung &g)
+                           const Videogestaltung &basis)
 {
     if (flaeche.isEmpty())
         return;
+    // Farben, Schrift und Logo gehören zur Szene: Beim Wechsel der Vorlage geht das alte
+    // Bild in seinem Stil und das neue kommt in seinem (`basis` trägt, was ohne Vorlage gilt).
+    const Videogestaltung gv = mitStil(basis, von.vorlage.p.get()), g = mitStil(basis, nach.vorlage.p.get());
     const Stilschrift halt(g.schrift);
     p.save();
     // Flächen ohne Kantenglättung: in jeder Ausgabegröße liegt die Kante auf einem
@@ -1664,7 +1688,7 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
     p.setRenderHint(QPainter::Antialiasing, false);
     p.setRenderHint(QPainter::TextAntialiasing, true);
     p.setRenderHint(QPainter::SmoothPixmapTransform, true);
-    hintergrund(p, flaeche, g);
+    hintergrund(p, flaeche, basis);
     const double k = flaeche.height() / kHoehe;
     const double b = flaeche.width() / k; // gedachte Breite (1920 bei 16:9)
     p.translate(flaeche.topLeft());
@@ -1679,15 +1703,19 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
             listenrest(p, b, von, nach, g, ms); // alte Seite darunter
         form(p, b, nach, g, ms, &von);
     } else if (ms < ab) {
-        if (von.form != Videoform::Leer)
-            abgang(p, b, von, g, ms);
+        if (von.form != Videoform::Leer) {
+            const Stilschrift alt(gv.schrift);
+            abgang(p, b, von, gv, ms);
+        }
     } else {
         form(p, b, nach, g, ms - ab);
     }
     // Stehende Teile am Rand: weichen, bevor eine große Tafel kommt, und kehren danach zurück.
     const bool uhrVorher = zeigtZusatzuhr(von), uhrJetzt = zeigtZusatzuhr(nach);
     if (uhrVorher || uhrJetzt) {
-        const auto male = [&](double t) { uhr(p, b, QTime::currentTime().toString(QStringLiteral("HH:mm")), g, false, t); };
+        const Videogestaltung &gu = uhrJetzt ? g : gv;
+        const Stilschrift su(gu.schrift);
+        const auto male = [&](double t) { uhr(p, b, QTime::currentTime().toString(QStringLiteral("HH:mm")), gu, false, t); };
         if (uhrJetzt)
             male(uhrVorher ? kSteht : ms - ab);
         else
@@ -1700,7 +1728,8 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
     } else if (eckeJetzt) {
         ecke(p, nach, g, weichAus((ms - ab) / kRandAuf));
     } else if (eckeVorher) {
-        ecke(p, von, g, 1.0 - weichEin(ms / kHinaus));
+        const Stilschrift alt(gv.schrift);
+        ecke(p, von, gv, 1.0 - weichEin(ms / kHinaus));
     }
     p.restore();
 }

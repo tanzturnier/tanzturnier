@@ -418,6 +418,7 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     setWindowFlag(Qt::WindowMaximizeButtonHint);
     m_basis.vorlage.reset();
     m_z.vorlagen = vorlagen;
+    m_z.bild = m_bild;
     m_z.kennung = gewaehlt;
     if (std::none_of(vorlagen.begin(), vorlagen.end(), [&gewaehlt](const Videovorlage &v) { return v.kennung == gewaehlt; }))
         m_z.kennung.clear();
@@ -934,8 +935,8 @@ QWidget *VideoEditor::baueBewegungsseite()
     connect(m_richtung, &QComboBox::activated, this,
             [this](int i) { aendereElement(tr("Richtung"), [i](Vorlagenelement &e) { e.richtung = static_cast<Richtung>(i); }); });
     f->addRow(tr("Richtung:"), m_richtung);
-    m_verzoegerung = zahl(0, 20000, 20, tr(" ms"));
-    m_dauer = zahl(0, 20000, 20, tr(" ms"));
+    m_verzoegerung = zahl(0, kVorlageBewegungMax, 20, tr(" ms"));
+    m_dauer = zahl(0, kVorlageBewegungMax, 20, tr(" ms"));
     connect(m_verzoegerung, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (!m_laden)
             aendereElement(tr("Beginn"), [v](Vorlagenelement &e) { e.verzoegerung = v; }, QStringLiteral("verzoegerung"));
@@ -962,7 +963,7 @@ QWidget *VideoEditor::baueBewegungsseite()
         for (int z = 0; z < m_keyframes->rowCount(); ++z) {
             const auto wert = [this, z](int s) { return m_keyframes->item(z, s) ? QLocale().toDouble(m_keyframes->item(z, s)->text()) : 0.0; };
             Vorlagenkeyframe x;
-            x.ms = std::clamp(wert(0), 0.0, 60000.0);
+            x.ms = std::clamp(wert(0), 0.0, kVorlageStuetzpunktMax);
             x.dx = wert(1);
             x.dy = wert(2);
             x.deckkraft = std::clamp(wert(3) / 100, 0.0, 1.0);
@@ -978,7 +979,9 @@ QWidget *VideoEditor::baueBewegungsseite()
     connect(m_keyframes, &QTableWidget::cellChanged, this, [this, lies] {
         if (m_laden)
             return;
-        QTimer::singleShot(0, this, [this, k = lies()] { aendereElement(tr("Stützpunkt"), [k](Vorlagenelement &e) { e.keyframes = k; }); });
+        QTimer::singleShot(0, this, [this, k = lies(), vorlage = m_z.kennung, bild = m_bild, index = m_z.auswahl] {
+            aendereElementBei(vorlage, bild, index, tr("Stützpunkt"), [k](Vorlagenelement &e) { e.keyframes = k; });
+        });
     });
     aussen->addWidget(m_keyframes, 2);
     auto *kk = new QHBoxLayout;
@@ -1038,7 +1041,7 @@ QWidget *VideoEditor::baueLayoutseite()
     m_umbruchNach->setSpecialValueText(tr("nie"));
     m_umbruchDx = zahl(-2000, 2000, 2);
     m_umbruchDy = zahl(-2000, 2000, 2);
-    m_zeilentakt = zahl(0, 2000, 10, tr(" ms"));
+    m_zeilentakt = zahl(0, kVorlageZeilentaktMax, 10, tr(" ms"));
     const auto feld = [this](QDoubleSpinBox *z, double Vorlagenlayout::*m, const QString &schluessel) {
         connect(z, &QDoubleSpinBox::valueChanged, this, [this, m, schluessel](double v) {
             if (!m_laden)
@@ -1068,6 +1071,13 @@ QWidget *VideoEditor::baueLayoutseite()
     m_umbruchDy->setAccessibleName(tr("Versatz je Reihe nach unten"));
     f->addRow(tr("Versatz je Reihe (→, ↓):"), reihe);
     f->addRow(tr("Auftritt versetzt um:"), m_zeilentakt);
+    m_vonHinten = new QCheckBox(tr("letzte Zeile zuerst"));
+    m_vonHinten->setToolTip(tr("Die letzte Zeile tritt zuerst auf, die erste zuletzt. Für das Podest: Der Sieger kommt am Schluss."));
+    connect(m_vonHinten, &QCheckBox::toggled, this, [this](bool an) {
+        if (!m_laden)
+            aendereLayout(tr("Reihenfolge"), [an](Vorlagenlayout &l) { l.zeilenVonHinten = an; });
+    });
+    f->addRow(QString(), m_vonHinten);
     aussen->addWidget(kasten);
     m_nurLayout << kasten;
     aussen->addStretch(1);
@@ -1206,6 +1216,7 @@ void VideoEditor::aendere(const QString &text, const std::function<void(Zustand 
 void VideoEditor::setzeZustand(const Zustand &z)
 {
     m_z = z;
+    m_bild = z.bild;
     zustandGeaendert();
 }
 
@@ -1388,8 +1399,8 @@ void VideoEditor::ladeEigenschaften()
             weg->addItems({tr("gleichmäßig"), tr("bremst ab"), tr("beschleunigt"), tr("weich")});
             weg->setCurrentIndex(static_cast<int>(k.at(z).kurve));
             connect(weg, &QComboBox::activated, this, [this, z](int i) {
-                QTimer::singleShot(0, this, [this, z, i] { // die Änderung löscht dieses Auswahlfeld
-                    aendereElement(tr("Stützpunkt"), [z, i](Vorlagenelement &el) {
+                QTimer::singleShot(0, this, [this, z, i, vorlage = m_z.kennung, bild = m_bild, index = m_z.auswahl] { // die Änderung löscht dieses Auswahlfeld
+                    aendereElementBei(vorlage, bild, index, tr("Stützpunkt"), [z, i](Vorlagenelement &el) {
                         if (z < el.keyframes.size())
                             el.keyframes[z].kurve = static_cast<Kurve>(i);
                     });
@@ -1408,6 +1419,7 @@ void VideoEditor::ladeEigenschaften()
         m_umbruchDx->setValue(l->umbruchDx);
         m_umbruchDy->setValue(l->umbruchDy);
         m_zeilentakt->setValue(l->zeilentakt);
+        m_vonHinten->setChecked(l->zeilenVonHinten);
     }
     // Stil
     const Vorlagenstil stil = v ? v->stil : Vorlagenstil();
@@ -1430,6 +1442,7 @@ void VideoEditor::zeigeEinblendung(Videobild b)
     if (b == Videobild::Nichts || b == m_bild)
         return;
     m_bild = b;
+    m_z.bild = b;
     m_z.auswahl = -1;
     m_spielzeit = -1;
     m_takt->stop();
@@ -1646,6 +1659,20 @@ void VideoEditor::aendereElement(const QString &text, const std::function<void(V
     }, schluessel);
 }
 
+void VideoEditor::aendereElementBei(const QString &kennung, Videobild bild, int index, const QString &text,
+                                    const std::function<void(Vorlagenelement &)> &f)
+{
+    aendere(text, [&](Zustand &z) {
+        for (Videovorlage &v : z.vorlagen) {
+            if (v.kennung != kennung)
+                continue;
+            const auto it = v.layouts.find(static_cast<int>(bild));
+            if (it != v.layouts.end() && index >= 0 && index < it->elemente.size())
+                f(it->elemente[index]);
+        }
+    });
+}
+
 void VideoEditor::aendereLayout(const QString &text, const std::function<void(Vorlagenlayout &)> &f, const QString &schluessel)
 {
     aendere(text, [this, &f](Zustand &z) {
@@ -1763,7 +1790,7 @@ Videoszene VideoEditor::szene() const
 Videogestaltung VideoEditor::gestaltung() const
 {
     szene(); // hält m_zeiger aktuell
-    return mitStil(m_basis, m_zeiger.get());
+    return m_basis; // den Stil der Vorlage trägt die Szene
 }
 
 bool VideoEditor::hilfslinien() const { return m_linien->isChecked(); }
@@ -1801,6 +1828,7 @@ QString VideoEditor::hinweise() const
             h << tr("Über den Sicherheitsrand (gelb) hinaus: %1. Am Rand schneiden manche Bildschirme ab.").arg(aussen.join(QStringLiteral(", ")));
     if (!kurz.isEmpty())
         h << tr("Mit „…“ gekürzt: %1").arg(kurz.first());
+    h << vorlagenmaengel(szene());
     return h.join(QLatin1Char('\n'));
 }
 

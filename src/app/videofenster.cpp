@@ -1517,7 +1517,8 @@ void VideoSteuerung::zeichneNeu()
     const bool taktNoetig =
         m_wahl.bild == Videobild::Uhr || m_sendewahl.bild == Videobild::Uhr || m_gestaltung.uhrZusatz
         || m_wahl.bild == Videobild::Pause || m_sendewahl.bild == Videobild::Pause || m_autoAus->isActive()
-        || ausZeitplan(m_wahl.bild) || ausZeitplan(m_sendewahl.bild);
+        || ausZeitplan(m_wahl.bild) || ausZeitplan(m_sendewahl.bild) || vorlageZeigtUhrzeit(vorschauszene())
+        || vorlageZeigtUhrzeit(sendungsszene());
     if (taktNoetig && !m_uhrTakt->isActive())
         m_uhrTakt->start();
     else if (!taktNoetig && m_uhrTakt->isActive())
@@ -1580,6 +1581,11 @@ void VideoSteuerung::zeigeHinweise()
                         .arg(m_sendewahl.pauseBis.toString(QStringLiteral("HH:mm")));
     else if (vorbei(m_wahl))
         hinweise << tr("Die Uhrzeit für das Ende der Pause ist schon vorbei.");
+    for (const QString &x : vorlagenmaengel(vorschauszene()))
+        hinweise << tr("Vorlage: %1").arg(x);
+    if (const int n = unlesbareVideovorlagen(m_v); n > 0)
+        hinweise << tr("%n Videovorlage(n) dieser Veranstaltung stammen aus einer neueren Programmfassung. Sie bleiben erhalten, "
+                       "lassen sich hier aber nicht wählen.", nullptr, n);
     // Halbdurchsichtiges aus einer Vorlage trennt eine Key-Farbe nicht sauber.
     const bool ueberKeyfarbe = m_gestaltung.hintergrund == Videohintergrund::Keyfarbe
         && (m_ausgabe || std::any_of(m_signale.begin(), m_signale.end(), [](const VideoSignalzeile *z) { return z->aktiv() && !z->mitAlpha(); }));
@@ -1861,7 +1867,7 @@ Videogestaltung VideoSteuerung::sendegestaltung() const
     g.text = m_gesendet.text;
     g.logoPfad = m_gesendet.logoPfad;
     g.vorlage = m_gesendet.vorlage;
-    return mitStil(g, g.vorlage.get());
+    return g; // den Stil der Vorlage trägt die Szene (sendungsszene)
 }
 
 void VideoSteuerung::setzeEcke(bool an)
@@ -1885,7 +1891,7 @@ void VideoSteuerung::setzeEcke(bool an)
 
 Videogestaltung VideoSteuerung::vorschaugestaltung() const
 {
-    return mitStil(m_gestaltung, m_gestaltung.vorlage.get());
+    return m_gestaltung; // den Stil der Vorlage trägt die Szene (vorschauszene)
 }
 
 Videoszene VideoSteuerung::vorschauszene() const
@@ -1975,16 +1981,48 @@ bool VideoSteuerung::ladeVorlagendatei(const QString &pfad, QString *fehler)
 
 void VideoSteuerung::oeffneVorlageneditor()
 {
-    VideoEditor d(m_vorlagen, m_vorlagenkennung, m_gestaltung, this);
+    if (m_editor) {
+        m_editor->raise();
+        m_editor->activateWindow();
+        return;
+    }
+    // Nicht modal: Während am Layout gearbeitet wird, bleibt das Steuerfenster bedienbar.
+    auto *d = new VideoEditor(m_vorlagen, m_vorlagenkennung, m_gestaltung, this);
+    m_editor = d;
+    d->setAttribute(Qt::WA_DeleteOnClose);
     if (m_wahl.bild != Videobild::Nichts)
-        d.zeigeEinblendung(m_wahl.bild);
-    if (d.exec() == QDialog::Accepted)
-        setzeVorlagen(d.vorlagen(), d.gewaehlt());
+        d->zeigeEinblendung(m_wahl.bild);
+    connect(d, &QDialog::accepted, this, [this, d] { uebernimmVorlagen(d->anfangsvorlagen(), d->vorlagen(), d->gewaehlt()); });
+    d->show();
+}
+
+// Nur was im Editor geändert, angelegt oder gelöscht wurde: Was inzwischen von
+// anderer Stelle kam (Mehrplatzbetrieb, „Datei laden“), bleibt erhalten.
+void VideoSteuerung::uebernimmVorlagen(const QList<Videovorlage> &anfang, const QList<Videovorlage> &ergebnis, const QString &gewaehlt)
+{
+    const auto finde = [](const QList<Videovorlage> &liste, const QString &kennung) {
+        return std::find_if(liste.begin(), liste.end(), [&kennung](const Videovorlage &x) { return x.kennung == kennung; });
+    };
+    QList<Videovorlage> jetzt = m_vorlagen;
+    for (const Videovorlage &alt : anfang)
+        if (finde(ergebnis, alt.kennung) == ergebnis.end())
+            jetzt.removeIf([&alt](const Videovorlage &x) { return x.kennung == alt.kennung; });
+    for (const Videovorlage &neu : ergebnis) {
+        const auto vorher = finde(anfang, neu.kennung);
+        if (vorher != anfang.end() && *vorher == neu)
+            continue; // unverändert
+        if (const auto ziel = std::find_if(jetzt.begin(), jetzt.end(), [&neu](const Videovorlage &x) { return x.kennung == neu.kennung; });
+            ziel != jetzt.end())
+            *ziel = neu;
+        else
+            jetzt << neu;
+    }
+    setzeVorlagen(jetzt, gewaehlt);
 }
 
 bool VideoSteuerung::brauchtAlpha(int platz, const Videoszene &s, const Videogestaltung &g) const
 {
-    if (!layoutDer(s)) // der Auslieferungszustand kennt nur deckend und durchsichtig
+    if (!s.vorlage.p) // der Auslieferungszustand kennt nur deckend und durchsichtig
         return false;
     if (!(m_alphaSzene[platz] == s)) {
         m_alphaSzene[platz] = s;

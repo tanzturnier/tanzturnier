@@ -93,6 +93,13 @@ QColor farbe(const QJsonValue &w, const QColor &ersatz)
     return c.isValid() ? c : ersatz;
 }
 
+// Farben des Stils decken immer: Sie färben auch die mitgelieferten Einblendungen, die über eine Key-Farbe gehen.
+QColor deckend(QColor c)
+{
+    c.setAlpha(255);
+    return c;
+}
+
 QJsonValue json(const Vorlagenfarbe &f) { return f.stil.isEmpty() ? farbtext(f.farbe) : QLatin1Char('@') + f.stil; }
 
 Vorlagenfarbe vorlagenfarbe(const QJsonValue &w, const Vorlagenfarbe &ersatz)
@@ -177,7 +184,7 @@ QJsonObject json(const Vorlagenelement &e)
 Vorlagenelement element(const QJsonObject &o)
 {
     Vorlagenelement e;
-    e.art = static_cast<Elementart>(index(kElementart, o["art"].toString(), 1));
+    e.art = static_cast<Elementart>(index(kElementart, o["art"].toString(), 1)); // unbekannte Arten lässt layout() weg
     e.name = o["name"].toString();
     e.feld = QRectF(o["x"].toDouble(), o["y"].toDouble(), std::max(1.0, o["b"].toDouble(e.feld.width())),
                     std::max(1.0, o["h"].toDouble(e.feld.height())));
@@ -206,12 +213,12 @@ Vorlagenelement element(const QJsonObject &o)
     e.jeZeile = o["jeZeile"].toBool();
     e.bewegung = static_cast<Bewegungsart>(index(kBewegung, o["bewegung"].toString(), e.art == Elementart::Baustein ? 0 : 1));
     e.richtung = static_cast<Richtung>(index(kRichtung, o["richtung"].toString(), 0));
-    e.verzoegerung = std::clamp(o["verzoegerung"].toDouble(), 0.0, 20000.0);
-    e.dauer = std::clamp(o["dauer"].toDouble(e.dauer), 0.0, 20000.0);
+    e.verzoegerung = std::clamp(o["verzoegerung"].toDouble(), 0.0, kVorlageBewegungMax);
+    e.dauer = std::clamp(o["dauer"].toDouble(e.dauer), 0.0, kVorlageBewegungMax);
     for (const QJsonValue &w : o["keyframes"].toArray()) {
         const QJsonObject k = w.toObject();
         Vorlagenkeyframe x;
-        x.ms = std::clamp(k["ms"].toDouble(), 0.0, 60000.0);
+        x.ms = std::clamp(k["ms"].toDouble(), 0.0, kVorlageStuetzpunktMax);
         x.dx = k["dx"].toDouble();
         x.dy = k["dy"].toDouble();
         x.deckkraft = std::clamp(k["deckkraft"].toDouble(1), 0.0, 1.0);
@@ -229,22 +236,28 @@ QJsonObject json(const Vorlagenlayout &l)
     QJsonArray elemente;
     for (const Vorlagenelement &e : l.elemente)
         elemente.append(json(e));
-    return QJsonObject{{"elemente", elemente},      {"zeileDx", l.zeileDx},     {"zeileDy", l.zeileDy},
-                       {"umbruchNach", l.umbruchNach}, {"umbruchDx", l.umbruchDx}, {"umbruchDy", l.umbruchDy},
-                       {"zeilentakt", l.zeilentakt}};
+    QJsonObject o{{"elemente", elemente},      {"zeileDx", l.zeileDx},     {"zeileDy", l.zeileDy},
+                  {"umbruchNach", l.umbruchNach}, {"umbruchDx", l.umbruchDx}, {"umbruchDy", l.umbruchDy},
+                  {"zeilentakt", l.zeilentakt}};
+    if (l.zeilenVonHinten)
+        o["zeilenVonHinten"] = true;
+    return o;
 }
 
 Vorlagenlayout layout(const QJsonObject &o)
 {
     Vorlagenlayout l;
+    // Eine Art, die diese Fassung nicht kennt, bleibt weg; sonst stünde eine Fläche im Bild.
     for (const QJsonValue &w : o["elemente"].toArray())
-        l.elemente << element(w.toObject());
+        if (index(kElementart, w.toObject()["art"].toString(), -1) >= 0)
+            l.elemente << element(w.toObject());
     l.zeileDx = o["zeileDx"].toDouble(l.zeileDx);
     l.zeileDy = o["zeileDy"].toDouble(l.zeileDy);
     l.umbruchNach = std::max(0, o["umbruchNach"].toInt());
     l.umbruchDx = o["umbruchDx"].toDouble();
     l.umbruchDy = o["umbruchDy"].toDouble();
-    l.zeilentakt = std::clamp(o["zeilentakt"].toDouble(l.zeilentakt), 0.0, 2000.0);
+    l.zeilentakt = std::clamp(o["zeilentakt"].toDouble(l.zeilentakt), 0.0, kVorlageZeilentaktMax);
+    l.zeilenVonHinten = o["zeilenVonHinten"].toBool();
     return l;
 }
 
@@ -388,12 +401,12 @@ bool vorlageAusJson(const QJsonObject &o, Videovorlage &v, QString *fehler)
     v.kennung = o["kennung"].toString();
     v.name = o["name"].toString();
     const QJsonObject s = o["stil"].toObject();
-    v.stil.balkenVon = farbe(s["balkenVon"], v.stil.balkenVon);
-    v.stil.balkenBis = farbe(s["balkenBis"], v.stil.balkenBis);
-    v.stil.akzent = farbe(s["akzent"], v.stil.akzent);
-    v.stil.text = farbe(s["text"], v.stil.text);
-    v.stil.silber = farbe(s["silber"], v.stil.silber);
-    v.stil.bronze = farbe(s["bronze"], v.stil.bronze);
+    v.stil.balkenVon = deckend(farbe(s["balkenVon"], v.stil.balkenVon));
+    v.stil.balkenBis = deckend(farbe(s["balkenBis"], v.stil.balkenBis));
+    v.stil.akzent = deckend(farbe(s["akzent"], v.stil.akzent));
+    v.stil.text = deckend(farbe(s["text"], v.stil.text));
+    v.stil.silber = deckend(farbe(s["silber"], v.stil.silber));
+    v.stil.bronze = deckend(farbe(s["bronze"], v.stil.bronze));
     v.stil.schrift = s["schrift"].toString();
     v.stil.logo = s["logo"].toString();
     v.stil.logoplatte = farbe(s["logoplatte"], v.stil.logoplatte);
@@ -492,6 +505,16 @@ QList<Videovorlage> videovorlagenDer(const Veranstaltung &v)
     return liste;
 }
 
+int unlesbareVideovorlagen(const Veranstaltung &v)
+{
+    int n = 0;
+    for (const Videovorlagedaten &d : v.videovorlagen) {
+        Videovorlage x;
+        n += !vorlageAusText(QByteArray::fromStdString(d.inhalt), x);
+    }
+    return n;
+}
+
 std::shared_ptr<const Videovorlage> gewaehlteVideovorlage(const Veranstaltung &v)
 {
     if (v.videovorlage.empty())
@@ -522,6 +545,13 @@ bool setzeVideovorlagen(Veranstaltung &v, const QList<Videovorlage> &vorlagen, c
     for (Videovorlage x : vorlagen) {
         entferneUnbenutzteBilder(x);
         neu.push_back({x.kennung.toStdString(), x.name.toStdString(), vorlageAlsText(x).toStdString()});
+    }
+    // Was diese Fassung nicht lesen kann (neueres Format), bleibt unverändert in der Veranstaltung.
+    for (const Videovorlagedaten &d : v.videovorlagen) {
+        Videovorlage x;
+        if (!vorlageAusText(QByteArray::fromStdString(d.inhalt), x)
+            && std::none_of(neu.begin(), neu.end(), [&d](const Videovorlagedaten &n) { return n.kennung == d.kennung; }))
+            neu.push_back(d);
     }
     std::string wahl = gewaehlt.toStdString();
     if (std::none_of(neu.begin(), neu.end(), [&wahl](const Videovorlagedaten &d) { return d.kennung == wahl; }))
@@ -646,7 +676,7 @@ Videogestaltung mitStil(Videogestaltung g, const Videovorlage *v)
 
 Videoszene mitVorlage(Videoszene s, const std::shared_ptr<const Videovorlage> &v)
 {
-    s.vorlage.p = v && s.form != Videoform::Leer && v->layouts.contains(static_cast<int>(s.bild)) ? v : nullptr;
+    s.vorlage.p = v; // auch ohne eigenes Layout: Farben, Schrift und Logo gehören zur Szene
     return s;
 }
 
@@ -655,7 +685,13 @@ const Vorlagenlayout *layoutDer(const Videoszene &s)
     if (!s.vorlage.p || s.form == Videoform::Leer)
         return nullptr;
     const auto it = s.vorlage.p->layouts.constFind(static_cast<int>(s.bild));
-    return it == s.vorlage.p->layouts.constEnd() ? nullptr : &it.value();
+    if (it == s.vorlage.p->layouts.constEnd())
+        return nullptr;
+    // Dieselbe Einblendung kann eine andere Form annehmen (Einteilung ab 25 Paaren: Kacheln
+    // statt Zeilen). Eigene Elemente passen dann nicht; es zeichnet die mitgelieferte Fassung.
+    if (!it->hatBaustein() && s.form != videoformVon(s.bild))
+        return nullptr;
+    return &it.value();
 }
 
 // --- Platzhalter ---------------------------------------------------------------
@@ -929,6 +965,13 @@ Vorlagenelement wennGefuellt(Vorlagenelement e, const QString &feld)
     return e;
 }
 
+Vorlagenelement wennLeer(Vorlagenelement e, const QString &feld)
+{
+    e.bedingung = Zeigebedingung::WennLeer;
+    e.bedingungFeld = feld;
+    return e;
+}
+
 Vorlagenelement jeZeile(Vorlagenelement e)
 {
     e.jeZeile = true;
@@ -944,7 +987,30 @@ void kopf(Vorlagenlayout &l)
 
 } // namespace
 
+namespace {
+Vorlagenlayout rohlayout(Videobild b);
+}
+
 Vorlagenlayout elementlayout(Videobild b)
+{
+    Vorlagenlayout l = rohlayout(b);
+    // Schrift, Flaggen und Bilder kommen erst, wenn ihre Fläche steht: Über einer halb
+    // aufgedeckten Fläche stünde geglättete Schrift frei, und das trennt keine Key-Farbe.
+    double fest = 0, jeZeile = 0;
+    for (const Vorlagenelement &e : l.elemente)
+        if (e.art == Elementart::Flaeche && e.bewegung != Bewegungsart::Keine)
+            (e.jeZeile ? jeZeile : fest) = std::max(e.jeZeile ? jeZeile : fest, e.verzoegerung + e.dauer);
+    for (Vorlagenelement &e : l.elemente)
+        if (e.art != Elementart::Flaeche && e.art != Elementart::Baustein)
+            e.verzoegerung = std::max(e.verzoegerung, e.jeZeile ? jeZeile : fest);
+    if (videoformVon(b) == Videoform::Podest)
+        l.zeilenVonHinten = true; // Bronze zuerst, der Sieger zuletzt
+    return l;
+}
+
+namespace {
+
+Vorlagenlayout rohlayout(Videobild b)
 {
     // Tabellen mit Zahlenspalten je Tanz teilt nur der Baustein richtig ein (Spaltenzahl
     // und Breiten hängen vom Turnier ab); sie bleiben deshalb beim Baustein.
@@ -963,6 +1029,9 @@ Vorlagenlayout elementlayout(Videobild b)
                    << wennGefuellt(text(tr("Nummer oder Platz"), QRectF(106, 860, 160, 156), QStringLiteral("{kennung}"), 84, 40, true, 1,
                                         QStringLiteral("platztext"), 80),
                                    QStringLiteral("kennung"))
+                   // Ohne Nummer oder Platz beginnt der Balken am Rand.
+                   << wennLeer(flaeche(tr("Balken, Anfang"), QRectF(96, 860, 180, 156), QStringLiteral("balkenVon")), QStringLiteral("kennung"))
+                   << wennLeer(flaeche(tr("Linie, Anfang"), QRectF(96, 1008, 180, 8), QStringLiteral("akzent")), QStringLiteral("kennung"))
                    << balken(tr("Balken"), QRectF(276, 860, 1100, 156), 100) << flaeche(tr("Linie"), QRectF(276, 1008, 1100, 8), QStringLiteral("akzent"), 100);
         Vorlagenelement fl = neuesElement(Elementart::Flagge);
         fl.feld = QRectF(312, 884, 132, 100);
@@ -970,8 +1039,13 @@ Vorlagenlayout elementlayout(Videobild b)
         fl.richtung = Richtung::Unten;
         fl.verzoegerung = 280;
         fl.dauer = 250;
-        l.elemente << fl << text(tr("Name"), QRectF(472, 872, 880, 76), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280)
-                   << text(tr("Zweite Zeile"), QRectF(472, 948, 880, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330);
+        // Ohne Flagge rückt die Schrift an ihren Platz; je eine Fassung, die Bedingung wählt.
+        const QString flagge = QStringLiteral("flagge");
+        l.elemente << fl
+                   << wennGefuellt(text(tr("Name neben der Flagge"), QRectF(472, 872, 880, 76), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge)
+                   << wennGefuellt(text(tr("Zweite Zeile neben der Flagge"), QRectF(472, 948, 880, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge)
+                   << wennLeer(text(tr("Name"), QRectF(308, 872, 1044, 76), QStringLiteral("{titel}"), 62, 40, true, 0, QStringLiteral("text"), 280), flagge)
+                   << wennLeer(text(tr("Zweite Zeile"), QRectF(308, 948, 1044, 52), QStringLiteral("{untertitel}"), 38, 28, false, 0, QStringLiteral("text"), 330), flagge);
         break;
     }
     case Videoform::Tafel: {
@@ -1058,8 +1132,6 @@ Vorlagenlayout elementlayout(Videobild b)
     }
     return l;
 }
-
-namespace {
 
 Videozeile zeile(const QString &links, const QString &mitte, const QString &rechts, int rang, const QString &flagge = QString())
 {
@@ -1218,20 +1290,10 @@ Videoszene videoBeispielszene(Videobild b, bool langeNamen)
 
 // --- Prüfen --------------------------------------------------------------------
 
-bool videoBrauchtAlpha(const Videoszene &s, const Videogestaltung &g)
+namespace {
+
+bool hatTeilalpha(const QImage &bild)
 {
-    if (s.form == Videoform::Leer)
-        return false;
-    if (const Vorlagenlayout *l = layoutDer(s); l && layoutBlendet(*l))
-        return true;
-    QImage bild(960, 540, QImage::Format_ARGB32_Premultiplied);
-    bild.fill(Qt::transparent);
-    {
-        Videogestaltung durch = g;
-        durch.hintergrund = Videohintergrund::Durchsichtig;
-        QPainter p(&bild);
-        zeichneVideoszene(p, bild.rect(), s, durch);
-    }
     for (int y = 0; y < bild.height(); ++y) {
         const auto *z = reinterpret_cast<const quint32 *>(bild.constScanLine(y));
         for (int x = 0; x < bild.width(); ++x)
@@ -1239,6 +1301,116 @@ bool videoBrauchtAlpha(const Videoszene &s, const Videogestaltung &g)
                 return true;
     }
     return false;
+}
+
+QPointF versatz(const Vorlagenlayout &l, int i)
+{
+    if (l.umbruchNach <= 0)
+        return QPointF(l.zeileDx * i, l.zeileDy * i);
+    return QPointF(l.zeileDx * (i % l.umbruchNach) + l.umbruchDx * (i / l.umbruchNach),
+                   l.zeileDy * (i % l.umbruchNach) + l.umbruchDy * (i / l.umbruchNach));
+}
+
+} // namespace
+
+bool videoBrauchtAlpha(const Videoszene &s, const Videogestaltung &g)
+{
+    if (s.form == Videoform::Leer)
+        return false;
+    if (const Vorlagenlayout *l = layoutDer(s); l && layoutBlendet(*l))
+        return true;
+    Videogestaltung durch = g;
+    durch.hintergrund = Videohintergrund::Durchsichtig;
+    QImage bild(960, 540, QImage::Format_ARGB32_Premultiplied);
+    const auto zeichne = [&](const Videoszene &von, const Videoszene &nach, double ms) {
+        bild.fill(Qt::transparent);
+        QPainter p(&bild);
+        zeichneVideouebergang(p, bild.rect(), von, nach, ms, durch);
+        p.end();
+        return hatTeilalpha(bild);
+    };
+    const double auf = videouebergangDauer(Videoszene(), s);
+    if (zeichne(Videoszene(), s, auf + 1))
+        return true;
+    if (!layoutDer(s)) // die mitgelieferten Bewegungen sind in --video-signale geprüft
+        return false;
+    // Auch in der Bewegung: Schrift, die vor ihrer Fläche erscheint, stünde frei.
+    for (int i = 1; i <= 8; ++i)
+        if (zeichne(Videoszene(), s, auf * i / 9.0))
+            return true;
+    const double ab = videouebergangDauer(s, Videoszene());
+    for (int i = 1; i <= 3; ++i)
+        if (zeichne(s, Videoszene(), ab * i / 4.0))
+            return true;
+    return false;
+}
+
+bool vorlageZeigtUhrzeit(const Videoszene &s)
+{
+    const Vorlagenlayout *l = layoutDer(s);
+    return l && std::any_of(l->elemente.begin(), l->elemente.end(), [](const Vorlagenelement &e) {
+        return e.art == Elementart::Text && (e.text.contains(QLatin1String("{uhrzeit}")) || e.text.contains(QLatin1String("{datum}")));
+    });
+}
+
+QStringList vorlagenmaengel(const Videoszene &s)
+{
+    QStringList m;
+    const Videovorlage *v = s.vorlage.p.get();
+    if (!v)
+        return m;
+    const Vorlagenlayout *l = layoutDer(s);
+    QStringList eingebettet;
+    for (const Vorlagenschrift &x : v->schriften)
+        eingebettet << meldeSchriftAn(x.daten);
+    QStringList schriften{v->stil.schrift}, bilder;
+    if (!v->stil.logo.isEmpty())
+        bilder << v->stil.logo;
+    if (l) {
+        for (const Vorlagenelement &e : l->elemente) {
+            if (e.art == Elementart::Text)
+                schriften << e.schrift;
+            if (e.art == Elementart::Bild)
+                bilder << e.bild;
+        }
+    }
+    schriften.removeDuplicates();
+    for (const QString &f : std::as_const(schriften)) {
+        if (f.isEmpty() || eingebettet.contains(f, Qt::CaseInsensitive))
+            continue;
+        if (!QFontDatabase::hasFamily(f))
+            m << tr("Die Schrift „%1“ fehlt auf diesem Rechner; gezeichnet wird mit der mitgelieferten Schrift.").arg(f);
+        else
+            m << tr("Die Schrift „%1“ ist nicht in der Vorlage enthalten und fehlt auf einem anderen Rechner vielleicht. "
+                    "„Schriftdatei laden“ im Reiter „Stil“ nimmt sie auf.").arg(f);
+    }
+    bilder.removeDuplicates();
+    for (const QString &k : std::as_const(bilder))
+        if (k.isEmpty() || vorlagenbild(k).isNull())
+            m << tr("Ein Bild der Vorlage fehlt; an seiner Stelle bleibt das Bild leer.");
+    if (!l)
+        return m;
+    if (l->elemente.isEmpty())
+        m << tr("Das Layout dieser Einblendung hat keine Elemente: Auf Sendung bliebe das Bild leer.");
+    const int n = vorlagenzeilen(s);
+    int draussen = 0;
+    double dauer = 0;
+    const QRectF bildfeld(0, 0, 1920, 1080);
+    for (int i = 0; i < n; ++i) {
+        bool raus = false;
+        for (const Vorlagenelement &e : l->elemente)
+            raus = raus || (e.jeZeile && e.art != Elementart::Baustein && !bildfeld.contains(e.feld.translated(versatz(*l, i))));
+        draussen += raus;
+    }
+    if (draussen > 0)
+        m << tr("%1 von %2 Zeilen passen nicht ganz ins Bild (Versatz je Zeile im Reiter „Einblendung“).").arg(draussen).arg(n);
+    for (const Vorlagenelement &e : l->elemente)
+        if (e.art != Elementart::Baustein)
+            dauer = std::max(dauer, elementdauer(e) + (e.jeZeile ? std::max(0, n - 1) * l->zeilentakt : 0.0));
+    if (dauer > 3000)
+        m << tr("Der Auftritt dauert %1 Sekunden. So lange wartet eine Einblendung, die danach gesendet wird.")
+                 .arg(QLocale().toString(dauer / 1000, 'f', 1));
+    return m;
 }
 
 QStringList elementeAusserhalb(const Vorlagenlayout &l)

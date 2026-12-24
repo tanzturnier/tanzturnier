@@ -98,6 +98,9 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
                 pruefe(teil == 0, QStringLiteral("%1: Elementlayout ist halbdurchsichtig (%2 Bildpunkte, zuerst bei %3/%4)")
                                       .arg(videobildName(b)).arg(teil).arg(wo.x()).arg(wo.y()));
                 pruefe(!layoutBlendet(elemente->layouts.value(static_cast<int>(b))), QStringLiteral("%1: Elementlayout blendet").arg(videobildName(b)));
+                pruefe(!videoBrauchtAlpha(e, basis), QStringLiteral("%1: Elementlayout ist in der Bewegung halbdurchsichtig").arg(videobildName(b)));
+                pruefe(vorlagenmaengel(e).isEmpty(), QStringLiteral("%1: Elementlayout hat Mängel: %2").arg(videobildName(b), vorlagenmaengel(e).join(QLatin1Char(' '))));
+                pruefe(s.form == videoformVon(b), QStringLiteral("%1: Beispielszene hat eine andere Form als ihr Layout").arg(videobildName(b)));
             }
             if (!lang)
                 bild.save(QDir(ordner).filePath(QStringLiteral("vorlage-elemente-%1.png").arg(videobildKennung(b))));
@@ -111,6 +114,87 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
             p.end();
             pruefe(gedeckt(ende) == 0, QStringLiteral("%1: nach dem Abgang bleibt etwas stehen").arg(videobildName(b)));
         }
+    }
+
+    // 2a. Podest aus Elementen: Bronze zuerst, der Sieger zuletzt. Große Felder (Kacheln) bleiben beim Baustein.
+    {
+        auto v = std::make_shared<Videovorlage>(*leer);
+        v->kennung = QStringLiteral("podest");
+        v->layouts.insert(static_cast<int>(Videobild::Podest), elementlayout(Videobild::Podest));
+        v->layouts.insert(static_cast<int>(Videobild::Einteilung), elementlayout(Videobild::Einteilung));
+        const Videoszene podest = mitVorlage(videoBeispielszene(Videobild::Podest), v);
+        const double dauer = videouebergangDauer(Videoszene(), podest);
+        bool bronzeZuerst = false;
+        for (double t = 50; t < dauer && !bronzeZuerst; t += 50) {
+            const QImage bild = zeichne(podest, basis, t);
+            const auto gedecktIn = [&bild](int x0, int x1) {
+                int n = 0;
+                for (int y = 215; y < 505; y += 2) // nur die Karten, nicht der Kopf darüber
+                    for (int x = x0; x < x1; x += 2)
+                        n += qAlpha(bild.pixel(x, y)) > 0;
+                return n;
+            };
+            // Die Karten stehen nebeneinander: links der Sieger, rechts Platz 3 (Raster halbiert).
+            const int links = gedecktIn(48, 328), rechts = gedecktIn(630, 910);
+            if (links > 0 && rechts == 0) {
+                pruefe(false, QStringLiteral("Podest aus Elementen zeigt den Sieger vor Platz 3 (bei %1 ms)").arg(t));
+                break;
+            }
+            bronzeZuerst = rechts > 0 && links == 0;
+        }
+        pruefe(bronzeZuerst, QStringLiteral("Podest aus Elementen: Platz 3 tritt nicht vor dem Sieger auf"));
+        Videoszene gross = videoBeispielszene(Videobild::Einteilung);
+        gross.form = Videoform::Nummern;
+        for (int i = 0; i < 30; ++i)
+            gross.nummern << QString::number(100 + i);
+        pruefe(!layoutDer(mitVorlage(gross, v)), QStringLiteral("Elementlayout der Einteilung gilt auch für die Kacheln großer Felder"));
+        pruefe(zeichne(mitVorlage(gross, v), basis) == zeichne(gross, basis), QStringLiteral("großes Feld sieht mit Elementlayout anders aus"));
+        // Vorlagenwechsel: Das alte Bild geht in seinen Farben.
+        auto rot = std::make_shared<Videovorlage>(*leer);
+        rot->kennung = QStringLiteral("rot");
+        rot->stil.balkenVon = QColor(140, 0, 30);
+        rot->stil.balkenBis = QColor(200, 30, 60);
+        const Videoszene paar = videoBeispielszene(Videobild::Paar);
+        const auto uebergang = [&](const Videoszene &von, const Videoszene &nach, double ms) {
+            QImage b(960, 540, QImage::Format_ARGB32_Premultiplied);
+            b.fill(Qt::transparent);
+            QPainter p(&b);
+            Videogestaltung h = basis;
+            h.hintergrund = Videohintergrund::Durchsichtig;
+            zeichneVideouebergang(p, b.rect(), von, nach, ms, h);
+            return b;
+        };
+        pruefe(uebergang(mitVorlage(paar, leer), mitVorlage(Videoszene(), rot), 0) == uebergang(mitVorlage(paar, leer), Videoszene(), 0),
+               QStringLiteral("Abgang nimmt die Farben der neuen Vorlage"));
+        pruefe(uebergang(mitVorlage(paar, leer), mitVorlage(paar, rot), 0) == zeichne(mitVorlage(paar, leer), basis),
+               QStringLiteral("dasselbe Paar mit neuem Stil schaltet hart um"));
+        pruefe(zeichne(mitVorlage(paar, rot), basis) != zeichne(paar, basis), QStringLiteral("Stil der Vorlage wirkt nicht"));
+        // Unbekannte Elementart, halbdurchsichtige Stilfarbe, überlange Bewegung in einer Datei.
+        QByteArray text = vorlageAlsText(*v);
+        text.replace("\"art\":\"flaeche\"", "\"art\":\"hologramm\"");
+        text.replace("\"balkenVon\":\"#", "\"balkenVon\":\"#80");
+        Videovorlage gelesen;
+        pruefe(vorlageAusText(text, gelesen), QStringLiteral("Vorlage mit unbekannter Elementart abgewiesen"));
+        bool flaeche = false;
+        for (const Vorlagenlayout &l : std::as_const(gelesen.layouts))
+            for (const Vorlagenelement &e : l.elemente)
+                flaeche = flaeche || e.art == Elementart::Flaeche;
+        pruefe(!flaeche, QStringLiteral("unbekannte Elementart wird zur Fläche"));
+        pruefe(gelesen.stil.balkenVon.alpha() == 255, QStringLiteral("halbdurchsichtige Stilfarbe angenommen"));
+        // Was diese Fassung nicht lesen kann, bleibt in der Veranstaltung.
+        Veranstaltung x;
+        x.videovorlagen.push_back({"neu", "Von morgen", R"({"art":"tanzturnier-videovorlage","format":99})"});
+        pruefe(videovorlagenDer(x).isEmpty() && unlesbareVideovorlagen(x) == 1, QStringLiteral("neueres Format gelesen"));
+        setzeVideovorlagen(x, {*v}, v->kennung);
+        pruefe(x.videovorlagen.size() == 2 && unlesbareVideovorlagen(x) == 1, QStringLiteral("unlesbare Vorlage ging beim Speichern verloren"));
+        // Mängel: leeres Layout, fehlende Schrift, Zeilen außerhalb.
+        auto mangel = std::make_shared<Videovorlage>(*v);
+        mangel->layouts[static_cast<int>(Videobild::Paar)] = Vorlagenlayout();
+        mangel->stil.schrift = QStringLiteral("Gibt Es Nicht Grotesk");
+        pruefe(vorlagenmaengel(mitVorlage(paar, mangel)).size() == 2, QStringLiteral("leeres Layout und fehlende Schrift nicht gemeldet"));
+        Videoszene vier = videoBeispielszene(Videobild::Podest);
+        vier.zeilen << vier.zeilen.last();
+        pruefe(!vorlagenmaengel(mitVorlage(vier, v)).isEmpty(), QStringLiteral("vierte Karte außerhalb des Bilds nicht gemeldet"));
     }
 
     // 3. Der Editor: Vorlage anlegen, Layout bauen, Elemente ändern, Rückgängig.
@@ -180,6 +264,11 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
     ed.beginneLayout(true);
     ed.waehle(1);
     ed.grab().save(QDir(ordner).filePath(QStringLiteral("vorlageneditor-elemente.png")));
+    // Rückgängig springt zu der Einblendung, an der geändert wurde.
+    ed.zeigeEinblendung(Videobild::Uhr);
+    ed.verlauf()->undo();
+    pruefe(ed.einblendung() == Videobild::Ergebnis && !ed.layout(), QStringLiteral("Rückgängig bleibt bei der falschen Einblendung"));
+    ed.verlauf()->redo();
     ed.zeigeEinblendung(Videobild::Paar);
 
     // 4. Datei: Rundlauf mit Bild, beschädigte und fremde Dateien.

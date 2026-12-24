@@ -5933,6 +5933,46 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <source>Herzlich willkommen</source>
         <translation>Welcome</translation>
     </message>
+    <message>
+        <source>Balken, Anfang</source>
+        <translation>Bar, start</translation>
+    </message>
+    <message>
+        <source>Linie, Anfang</source>
+        <translation>Line, start</translation>
+    </message>
+    <message>
+        <source>Name neben der Flagge</source>
+        <translation>Name next to the flag</translation>
+    </message>
+    <message>
+        <source>Zweite Zeile neben der Flagge</source>
+        <translation>Second line next to the flag</translation>
+    </message>
+    <message>
+        <source>Die Schrift „%1“ fehlt auf diesem Rechner; gezeichnet wird mit der mitgelieferten Schrift.</source>
+        <translation>The font “%1” is missing on this computer; the built-in font is used instead.</translation>
+    </message>
+    <message>
+        <source>Die Schrift „%1“ ist nicht in der Vorlage enthalten und fehlt auf einem anderen Rechner vielleicht. „Schriftdatei laden“ im Reiter „Stil“ nimmt sie auf.</source>
+        <translation>The font “%1” is not embedded in the template and may be missing on another computer. “Load font file” on the “Style” tab embeds it.</translation>
+    </message>
+    <message>
+        <source>Ein Bild der Vorlage fehlt; an seiner Stelle bleibt das Bild leer.</source>
+        <translation>An image of the template is missing; its place stays empty.</translation>
+    </message>
+    <message>
+        <source>Das Layout dieser Einblendung hat keine Elemente: Auf Sendung bliebe das Bild leer.</source>
+        <translation>The layout of this graphic has no elements: on air the picture would stay empty.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Zeilen passen nicht ganz ins Bild (Versatz je Zeile im Reiter „Einblendung“).</source>
+        <translation>%1 of %2 rows do not fit completely into the picture (offset per row on the “Graphic” tab).</translation>
+    </message>
+    <message>
+        <source>Der Auftritt dauert %1 Sekunden. So lange wartet eine Einblendung, die danach gesendet wird.</source>
+        <translation>The in-animation takes %1 seconds. A graphic sent afterwards waits that long.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -16202,6 +16242,18 @@ please check yourself whether the font licence allows that.</translation>
         <source>Platzhalter der Bedingung</source>
         <translation>Placeholder of the condition</translation>
     </message>
+    <message>
+        <source>letzte Zeile zuerst</source>
+        <translation>last row first</translation>
+    </message>
+    <message>
+        <source>Die letzte Zeile tritt zuerst auf, die erste zuletzt. Für das Podest: Der Sieger kommt am Schluss.</source>
+        <translation>The last row animates in first, the first row last. For the podium: the winner comes at the end.</translation>
+    </message>
+    <message>
+        <source>Reihenfolge</source>
+        <translation>Order</translation>
+    </message>
 </context>
 <context>
     <name>tz::VideoFernsteuerung</name>
@@ -17221,6 +17273,17 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Ohne Namen</source>
         <translation>Unnamed</translation>
+    </message>
+    <message>
+        <source>Vorlage: %1</source>
+        <translation>Template: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Videovorlage(n) dieser Veranstaltung stammen aus einer neueren Programmfassung. Sie bleiben erhalten, lassen sich hier aber nicht wählen.</source>
+        <translation>
+            <numerusform>%n video template of this event was made with a newer version of the program. It is kept but cannot be selected here.</numerusform>
+            <numerusform>%n video templates of this event were made with a newer version of the program. They are kept but cannot be selected here.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -61,7 +61,9 @@ Für alle außer dem Baustein gelten außerdem `deckkraft` (0 bis 1), `nur` mit 
 
 Ein Layout mit Baustein zeigt die mitgelieferte Einblendung und davor oder dahinter eigene Elemente. Ein Layout ohne Baustein besteht nur aus eigenen Elementen. Der Editor kann zu jeder Einblendung ein solches Layout als Ausgangspunkt erzeugen; Wertung, Zwischenstand und Punkte im Tanz behalten dabei den Baustein, weil Zahl und Breite ihrer Spalten vom Turnier abhängen.
 
-`jeZeile` wiederholt ein Element für jede Zeile der Einblendung (Paar, Startnummer, Feld), versetzt um `zeileDx` und `zeileDy`. Nach `umbruchNach` Zeilen beginnt eine neue Reihe, versetzt um `umbruchDx` und `umbruchDy`. `zeilentakt` verzögert den Auftritt je Zeile in Millisekunden.
+`jeZeile` wiederholt ein Element für jede Zeile der Einblendung (Paar, Startnummer, Feld), versetzt um `zeileDx` und `zeileDy`. Nach `umbruchNach` Zeilen beginnt eine neue Reihe, versetzt um `umbruchDx` und `umbruchDy`. `zeilentakt` verzögert den Auftritt je Zeile in Millisekunden (höchstens 500). Mit `zeilenVonHinten` tritt die letzte Zeile zuerst auf; das mitgelieferte Podest nutzt das, damit der Sieger zuletzt erscheint.
+
+Manche Einblendungen wechseln mit dem Inhalt ihre Form: Einteilung und Qualifizierte zeigen ab 25 Paaren Kacheln mit Startnummern statt Zeilen. Ein Layout ohne Baustein gilt nur für die Form, für die es gebaut ist; in der anderen zeichnet das Programm die mitgelieferte Fassung in den Farben des Stils.
 
 ## Platzhalter
 
@@ -84,7 +86,9 @@ Passt ein Text nicht in sein Feld, verkleinert das Programm die Schrift bis `kle
 
 ## Bewegung
 
-Jedes Element hat einen Auftritt: `bewegung` ist `keine`, `wischen` (deckt das Element von `richtung` aus auf), `schieben` (schiebt es aus der eigenen Kante herein), `einblenden` oder `frei`. `verzoegerung` und `dauer` stehen in Millisekunden. Beim Abgang läuft der Auftritt in 250 ms rückwärts.
+Jedes Element hat einen Auftritt: `bewegung` ist `keine`, `wischen` (deckt das Element von `richtung` aus auf), `schieben` (schiebt es aus der eigenen Kante herein), `einblenden` oder `frei`. `verzoegerung` und `dauer` stehen in Millisekunden und reichen bis 5000, Stützpunkte bis 10 000; größere Werte kürzt das Programm beim Laden, weil eine Einblendung, die danach gesendet wird, auf das Ende des Auftritts wartet. Beim Abgang läuft der ganze Auftritt in 250 ms rückwärts. Ein Element, das zu Beginn seiner freien Bewegung schon sichtbar ist, wischt beim Abgang nach links weg.
+
+Wechselt nur der Inhalt derselben Einblendung (nächstes Paar, nächste Seite), rollt der Text; Flächen bleiben stehen. Ändert sich dabei die Zahl der Zeilen oder der Stil, tritt die Einblendung ab und neu auf.
 
 `frei` nimmt eigene Stützpunkte:
 
@@ -101,10 +105,14 @@ Ein Stützpunkt nennt den Zeitpunkt seit Beginn des Auftritts, den Versatz im Ra
 
 ## Halbdurchsichtiges
 
-Der Auslieferungszustand kennt nur ganz deckende und ganz durchsichtige Bildpunkte und geht deshalb über jeden Ausgabeweg. Eine Vorlage kann das ändern: durch Deckkraft unter 100 %, runde Ecken, Bilder mit weichem Rand, freistehende Schrift ohne Fläche darunter oder eine Bewegung, die einblendet. Solche Einblendungen brauchen den Alphakanal, also NDI oder SDI mit Key und Fill. Über eine Key-Farbe entstünden Farbsäume. Editor und Steuerfenster erkennen den Fall am gezeichneten Bild und weisen darauf hin, das Steuerfenster in Rot, sobald eine solche Einblendung über eine Key-Farbe auf Sendung ist.
+Der Auslieferungszustand kennt nur ganz deckende und ganz durchsichtige Bildpunkte und geht deshalb über jeden Ausgabeweg. Eine Vorlage kann das ändern: durch Deckkraft unter 100 %, runde Ecken, Bilder mit weichem Rand, freistehende Schrift ohne Fläche darunter oder eine Bewegung, die einblendet. Solche Einblendungen brauchen den Alphakanal, also NDI oder SDI mit Key und Fill. Über eine Key-Farbe entstünden Farbsäume. Editor und Steuerfenster erkennen den Fall am gezeichneten Bild, auch zu mehreren Zeitpunkten von Auftritt und Abgang, und weisen darauf hin, das Steuerfenster in Rot, sobald eine solche Einblendung über eine Key-Farbe auf Sendung ist.
 
 NDI bekommt unvormultipliziertes Alpha, wie es die NDI-Dokumentation für BGRA verlangt. Bei SDI und bei Key und Fill auf zwei Bildschirmen ist das Fill-Signal vormultipliziert; der Bildmischer muss dafür auf vormultipliziertes Alpha stehen (je nach Hersteller „shaped“, „linear“ oder „pre-multiplied key“).
 
+## Was das Programm prüft
+
+Beim Laden ersetzt es fehlende Werte durch die Vorgabe, lässt Elemente unbekannter Art weg und macht die Farben des Stils deckend, weil sie auch die mitgelieferten Einblendungen färben. Editor und Steuerfenster melden, wenn eine Schrift auf dem Rechner fehlt oder nicht in der Vorlage enthalten ist, wenn ein Bild fehlt, wenn ein Layout keine Elemente hat, wenn Zeilen mit den echten Daten nicht ins Bild passen (etwa vier Paare auf dem Podest) und wenn ein Auftritt länger als drei Sekunden dauert. Eine Vorlage aus einer neueren Programmfassung, die sich nicht lesen lässt, bleibt unverändert in der Veranstaltung und wird im Steuerfenster genannt.
+
 ## Grenzen
 
-Der Baustein lässt sich als Ganzes verschieben und verkleinern, seine Teile einzeln nicht; wer das will, baut die Einblendung aus Elementen. Texte bleiben einzeilig oder zweizeilig, Fließtext gibt es nicht. Schriftdateien wandern mit der Vorlage; ob die Lizenz der Schrift das erlaubt, muss der Nutzer prüfen. Gedrehte Elemente, Masken und Videoclips gibt es nicht.
+Der Baustein lässt sich als Ganzes verschieben und verkleinern, seine Teile einzeln nicht; wer das will, baut die Einblendung aus Elementen. Texte bleiben einzeilig oder zweizeilig, Fließtext gibt es nicht. Schriftdateien wandern mit der Vorlage; ob die Lizenz der Schrift das erlaubt, muss der Nutzer prüfen. Gedrehte Elemente, Masken und Videoclips gibt es nicht. Die stehende Tafel mit Tanz und Runde oben links und die kleine Uhr oben rechts gehören nicht zu den Einblendungen und lassen sich nicht umbauen; sie nehmen Farben und Schrift des Stils an und liegen über eigenen Elementen an dieser Stelle. Die mitgelieferten Layouts aus Elementen sind einfacher als der Baustein: Ihnen fehlen das Logo, die Legende, die zweite Angabe unter dem Verein und die wechselnde Zeilenfarbe; wer das braucht, behält den Baustein und setzt eigene Elemente dazu.

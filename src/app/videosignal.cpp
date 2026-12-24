@@ -356,7 +356,7 @@ void Videosignal::run()
             }
         }
         const QTime t = QTime::currentTime();
-        if (g.uhrZusatz && (t.minute() != uhr.minute() || t.hour() != uhr.hour())) {
+        if ((g.uhrZusatz || vorlageZeigtUhrzeit(ablauf.szene())) && (t.minute() != uhr.minute() || t.hour() != uhr.hour())) {
             uhr = t;
             zeichnen = true;
         }

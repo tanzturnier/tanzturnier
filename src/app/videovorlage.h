@@ -111,6 +111,7 @@ struct Vorlagenlayout {
     int umbruchNach = 0;
     double umbruchDx = 0, umbruchDy = 0;
     double zeilentakt = 80;
+    bool zeilenVonHinten = false; // die letzte Zeile tritt zuerst auf (Podest: der Sieger zuletzt)
     bool operator==(const Vorlagenlayout &) const = default;
     bool hatBaustein() const;
 };
@@ -235,6 +236,15 @@ Videoszene videoBeispielszene(Videobild b, bool langeNamen = false);
 // Enthält das stehende Bild halbdurchsichtige Bildpunkte? Dann trennt eine
 // Key-Farbe nicht sauber; es braucht NDI oder SDI mit Key und Fill.
 bool videoBrauchtAlpha(const Videoszene &s, const Videogestaltung &g);
+// Was an der Vorlage dieser Szene nicht stimmt und der Bediener wissen muss: fehlende
+// Schrift, fehlendes Bild, leeres Layout, Zeilen außerhalb des Bilds, sehr langer Auftritt.
+QStringList vorlagenmaengel(const Videoszene &s);
+// Zeigt das Layout der Szene {uhrzeit} oder {datum}? Dann muss das Bild mit der Uhr neu entstehen.
+bool vorlageZeigtUhrzeit(const Videoszene &s);
+// Vorlagen der Veranstaltung, die diese Programmfassung nicht lesen kann (bleiben erhalten).
+int unlesbareVideovorlagen(const Veranstaltung &v);
+// Längste Zeiten einer Bewegung; darüber wartete die nächste Einblendung zu lange.
+inline constexpr double kVorlageBewegungMax = 5000, kVorlageStuetzpunktMax = 10000, kVorlageZeilentaktMax = 500;
 // Elemente, die über den Sicherheitsrand (5 %) hinausragen, mit Namen.
 QStringList elementeAusserhalb(const Vorlagenlayout &l);
 

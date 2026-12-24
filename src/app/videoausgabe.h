@@ -452,6 +452,8 @@ public:
     // Nimmt eine Vorlagendatei (*.tzvideo) dazu und wählt sie.
     bool ladeVorlagendatei(const QString &pfad, QString *fehler = nullptr);
     void oeffneVorlageneditor();
+    // Ergebnis des Editors einarbeiten: nur, was sich gegenüber `anfang` geändert hat.
+    void uebernimmVorlagen(const QList<Videovorlage> &anfang, const QList<Videovorlage> &ergebnis, const QString &gewaehlt);
     // Vom Hauptfenster gesetzt. Fehlt sie (Arbeitsplatz „nur Ansicht“), gilt die Wahl
     // nur an diesem Rechner und nur, bis sich die Vorlagen der Veranstaltung ändern.
     std::function<void(const QList<Videovorlage> &, const QString &)> speichereVorlagen;
@@ -538,6 +540,7 @@ private:
     std::vector<Videovorlagedaten> m_vorlagenStand; // Stand der Veranstaltung beim Laden
     std::string m_vorlagenWahlStand;
     bool m_vorlagenGeladen = false;
+    QPointer<QDialog> m_editor; // offener Vorlageneditor
     QComboBox *m_vorlagenwahl = nullptr;
     QList<QWidget *> m_stilknoepfe; // Farben und Logo: aus, solange eine Vorlage sie bestimmt
     mutable Videoszene m_alphaSzene[2];
