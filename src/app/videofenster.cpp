@@ -2,6 +2,8 @@
 // videoausgabe.h). Das Steuerfenster liest das Modell nur; es ändert nichts
 // und ist deshalb auch am Arbeitsplatz „nur Ansicht“ erreichbar.
 #include "videoausgabe.h"
+#include "systemmeldung.h"
+#include "videoeditor.h"
 
 #include "anzeigenamen.h"
 #include "seiten.h"
@@ -633,6 +635,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *farbZeile = new QHBoxLayout;
     auto farbknopf = [this, farbZeile](const QString &text, QColor Videogestaltung::*feld) {
         auto *k = new QPushButton(text);
+        m_stilknoepfe << k;
         connect(k, &QPushButton::clicked, this, [this, text, feld] {
             const QColor c = QColorDialog::getColor(m_gestaltung.*feld, this, text);
             if (!c.isValid())
@@ -656,7 +659,9 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         merkeFarben();
     });
     farbZeile->addWidget(logo);
+    m_stilknoepfe << logo;
     auto *vorgabe = new QPushButton(tr("Vorgabe"));
+    m_stilknoepfe << vorgabe;
     vorgabe->setToolTip(tr("Farben zurücksetzen und Logo entfernen"));
     connect(vorgabe, &QPushButton::clicked, this, [this] {
         const Videogestaltung g;
@@ -668,6 +673,32 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     });
     farbZeile->addWidget(vorgabe);
     farbZeile->addStretch(1);
+    // Vorlage: eigene Gestaltung der Einblendungen, gehört zur Veranstaltung.
+    auto *vorlagenZeile = new QHBoxLayout;
+    auto *vorlagenText = new QLabel(tr("V&orlage:"));
+    m_vorlagenwahl = new QComboBox;
+    m_vorlagenwahl->setMinimumContentsLength(18);
+    m_vorlagenwahl->setToolTip(tr("Aussehen der Einblendungen. Die Wahl gehört zur Veranstaltung und wandert mit ihrer Datei.\n"
+                                  "Auf Sendung gilt sie erst mit dem nächsten Bild."));
+    vorlagenText->setBuddy(m_vorlagenwahl);
+    connect(m_vorlagenwahl, &QComboBox::activated, this, [this] { waehleVorlage(m_vorlagenwahl->currentData().toString()); });
+    auto *vorlagenEditor = new QPushButton(tr("Vorlagen bearbeiten …"));
+    vorlagenEditor->setToolTip(tr("Farben, Schrift, Logo und eigene Layouts je Einblendung; Vorlagen als Datei speichern und laden"));
+    connect(vorlagenEditor, &QPushButton::clicked, this, [this] { oeffneVorlageneditor(); });
+    auto *vorlagenLaden = new QPushButton(tr("Datei laden …"));
+    connect(vorlagenLaden, &QPushButton::clicked, this, [this] {
+        const QString pfad = QFileDialog::getOpenFileName(this, tr("Videovorlage laden"), videovorlagenOrdner(),
+                                                          tr("Videovorlagen (*.%1)").arg(QLatin1String(kVideovorlageEndung)));
+        QString fehler;
+        if (!pfad.isEmpty() && !ladeVorlagendatei(pfad, &fehler))
+            Systemmeldung::warning(this, tr("Videovorlage laden"), fehler);
+    });
+    vorlagenZeile->addWidget(vorlagenText);
+    vorlagenZeile->addWidget(m_vorlagenwahl);
+    vorlagenZeile->addWidget(vorlagenEditor);
+    vorlagenZeile->addWidget(vorlagenLaden);
+    vorlagenZeile->addStretch(1);
+    hgSpalte->addLayout(vorlagenZeile);
     hgSpalte->addLayout(farbZeile);
     auto *autoZeile = new QHBoxLayout;
     auto *linien = new QCheckBox(tr("Sicherheitsränder in der Vorschau"));
@@ -1215,6 +1246,7 @@ void VideoSteuerung::filterGeaendert()
 
 void VideoSteuerung::aktualisiere()
 {
+    ladeVorlagen();
     fuelleFilter();
     // Verlegt jemand das gewählte Turnier auf einen anderen Tag oder eine andere
     // Fläche, bleibt es gewählt; der Filter weicht.
@@ -1453,7 +1485,7 @@ void VideoSteuerung::zeichneNeu()
         }
     }
     m_szene = baueVideoszene(m_v, m_wahl);
-    m_vorschau->zeige(mitRand(m_szene), m_gestaltung);
+    m_vorschau->zeige(vorschauszene(), vorschaugestaltung());
     m_senden->setEnabled(m_szene.form != Videoform::Leer);
     {
         const Turnier *t = turnier();
@@ -1548,6 +1580,17 @@ void VideoSteuerung::zeigeHinweise()
                         .arg(m_sendewahl.pauseBis.toString(QStringLiteral("HH:mm")));
     else if (vorbei(m_wahl))
         hinweise << tr("Die Uhrzeit für das Ende der Pause ist schon vorbei.");
+    // Halbdurchsichtiges aus einer Vorlage trennt eine Key-Farbe nicht sauber.
+    const bool ueberKeyfarbe = m_gestaltung.hintergrund == Videohintergrund::Keyfarbe
+        && (m_ausgabe || std::any_of(m_signale.begin(), m_signale.end(), [](const VideoSignalzeile *z) { return z->aktiv() && !z->mitAlpha(); }));
+    if (sendungBrauchtAlpha() && ueberKeyfarbe)
+        rot << tr("Auf Sendung sind halbdurchsichtige Teile der Vorlage. Über die Key-Farbe gibt das Farbsäume; sauber geht es nur "
+                  "über NDI oder über SDI mit Key und Fill.");
+    else if (vorschauBrauchtAlpha())
+        hinweise << (ueberKeyfarbe ? tr("Diese Einblendung hat halbdurchsichtige Teile (Vorlage). Über die Key-Farbe gibt das Farbsäume; "
+                                        "sauber geht es nur über NDI oder über SDI mit Key und Fill.")
+                                   : tr("Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI oder über SDI mit Key und "
+                                        "Fill senden, nicht über eine Key-Farbe. Bei SDI im Bildmischer vormultipliziertes Alpha einstellen."));
     // Grüner Key und Flaggen vertragen sich nicht (ältere gespeicherte Einstellung).
     const bool mitFlagge = !m_szene.flagge.isEmpty()
         || std::any_of(m_szene.zeilen.begin(), m_szene.zeilen.end(), [](const Videozeile &z) { return !z.flagge.isEmpty(); });
@@ -1817,7 +1860,8 @@ Videogestaltung VideoSteuerung::sendegestaltung() const
     g.akzent = m_gesendet.akzent;
     g.text = m_gesendet.text;
     g.logoPfad = m_gesendet.logoPfad;
-    return g;
+    g.vorlage = m_gesendet.vorlage;
+    return mitStil(g, g.vorlage.get());
 }
 
 void VideoSteuerung::setzeEcke(bool an)
@@ -1838,6 +1882,119 @@ void VideoSteuerung::setzeEcke(bool an)
     if (taenze.size() > 1)
         m_ecke2 += tr(" · Tanz %1 von %2").arg(m_wahl.tanz + 1).arg(taenze.size());
 }
+
+Videogestaltung VideoSteuerung::vorschaugestaltung() const
+{
+    return mitStil(m_gestaltung, m_gestaltung.vorlage.get());
+}
+
+Videoszene VideoSteuerung::vorschauszene() const
+{
+    return mitVorlage(mitRand(m_szene), m_gestaltung.vorlage);
+}
+
+Videoszene VideoSteuerung::sendungsszene() const
+{
+    return mitVorlage(mitRand(m_sendeszene), m_gesendet.vorlage);
+}
+
+// --- Vorlagen ------------------------------------------------------------------
+
+void VideoSteuerung::ladeVorlagen()
+{
+    if (m_vorlagenGeladen && m_v.videovorlagen == m_vorlagenStand && m_v.videovorlage == m_vorlagenWahlStand)
+        return;
+    m_vorlagenGeladen = true;
+    m_vorlagenStand = m_v.videovorlagen;
+    m_vorlagenWahlStand = m_v.videovorlage;
+    m_vorlagen = videovorlagenDer(m_v);
+    m_vorlagenkennung = QString::fromStdString(m_v.videovorlage);
+    setzeVorlagenzeiger();
+    fuelleVorlagen();
+}
+
+void VideoSteuerung::setzeVorlagenzeiger()
+{
+    const auto it = std::find_if(m_vorlagen.cbegin(), m_vorlagen.cend(),
+                                 [this](const Videovorlage &x) { return x.kennung == m_vorlagenkennung; });
+    if (it == m_vorlagen.cend()) {
+        m_vorlagenkennung.clear();
+        m_gestaltung.vorlage.reset();
+    } else if (!m_gestaltung.vorlage || !(*m_gestaltung.vorlage == *it)) { // derselbe Inhalt behält seinen Zeiger
+        meldeVorlageAn(*it);
+        m_gestaltung.vorlage = std::make_shared<const Videovorlage>(*it);
+    }
+    // Solange nichts auf Sendung ist, gilt die neue Vorlage dort sofort.
+    if (m_sendewahl.bild == Videobild::Nichts && !eckeAn())
+        m_gesendet = m_gestaltung;
+    for (QWidget *k : m_stilknoepfe) {
+        k->setEnabled(!m_gestaltung.vorlage);
+        k->setToolTip(m_gestaltung.vorlage ? tr("Farben und Logo bestimmt die gewählte Vorlage.") : QString());
+    }
+}
+
+void VideoSteuerung::fuelleVorlagen()
+{
+    if (!m_vorlagenwahl)
+        return;
+    const QSignalBlocker sperre(m_vorlagenwahl);
+    m_vorlagenwahl->clear();
+    m_vorlagenwahl->addItem(tr("Auslieferungszustand"), QString());
+    for (const Videovorlage &x : m_vorlagen)
+        m_vorlagenwahl->addItem(x.name.isEmpty() ? tr("Ohne Namen") : x.name, x.kennung);
+    m_vorlagenwahl->setCurrentIndex(std::max(0, m_vorlagenwahl->findData(m_vorlagenkennung)));
+}
+
+void VideoSteuerung::setzeVorlagen(const QList<Videovorlage> &vorlagen, const QString &gewaehlt)
+{
+    m_vorlagen = vorlagen;
+    m_vorlagenkennung = gewaehlt;
+    setzeVorlagenzeiger();
+    fuelleVorlagen();
+    if (speichereVorlagen)
+        speichereVorlagen(m_vorlagen, m_vorlagenkennung);
+    zeichneNeu();
+}
+
+void VideoSteuerung::waehleVorlage(const QString &kennung)
+{
+    setzeVorlagen(m_vorlagen, kennung);
+}
+
+bool VideoSteuerung::ladeVorlagendatei(const QString &pfad, QString *fehler)
+{
+    Videovorlage x;
+    if (!ladeVideovorlage(pfad, x, fehler))
+        return false;
+    x.kennung = neueVorlagenkennung(); // dieselbe Datei darf zweimal geladen werden
+    QList<Videovorlage> alle = m_vorlagen;
+    alle << x;
+    setzeVorlagen(alle, x.kennung);
+    return true;
+}
+
+void VideoSteuerung::oeffneVorlageneditor()
+{
+    VideoEditor d(m_vorlagen, m_vorlagenkennung, m_gestaltung, this);
+    if (m_wahl.bild != Videobild::Nichts)
+        d.zeigeEinblendung(m_wahl.bild);
+    if (d.exec() == QDialog::Accepted)
+        setzeVorlagen(d.vorlagen(), d.gewaehlt());
+}
+
+bool VideoSteuerung::brauchtAlpha(int platz, const Videoszene &s, const Videogestaltung &g) const
+{
+    if (!layoutDer(s)) // der Auslieferungszustand kennt nur deckend und durchsichtig
+        return false;
+    if (!(m_alphaSzene[platz] == s)) {
+        m_alphaSzene[platz] = s;
+        m_alpha[platz] = videoBrauchtAlpha(s, g);
+    }
+    return m_alpha[platz];
+}
+
+bool VideoSteuerung::vorschauBrauchtAlpha() const { return brauchtAlpha(0, vorschauszene(), vorschaugestaltung()); }
+bool VideoSteuerung::sendungBrauchtAlpha() const { return brauchtAlpha(1, sendungsszene(), sendegestaltung()); }
 
 Videoszene VideoSteuerung::mitRand(Videoszene s) const
 {
@@ -2134,7 +2291,7 @@ void VideoSteuerung::zeigeSendung()
 {
     if (m_sendewahl.bild == Videobild::Nichts && !eckeAn())
         m_gesendet = m_gestaltung;
-    const Videoszene szene = mitRand(m_sendeszene);
+    const Videoszene szene = sendungsszene();
     const Videogestaltung g = sendegestaltung();
     m_sendung->zeige(szene, g);
     if (m_ausgabe)
@@ -2250,7 +2407,7 @@ void VideoSteuerung::uhrTakt()
         m_szene = baueVideoszene(m_v, m_wahl);
     if (mitUhrzeit(m_sendewahl.bild))
         m_sendeszene = baueVideoszene(m_v, m_sendewahl);
-    m_vorschau->zeige(mitRand(m_szene), m_gestaltung);
+    m_vorschau->zeige(vorschauszene(), vorschaugestaltung());
     zeigeSendung();
     zeigeHinweise();
 }

@@ -7,6 +7,7 @@
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QDir>
+#include <QImage>
 #include <QLibrary>
 #include <QMutex>
 #include <QMutexLocker>
@@ -153,8 +154,17 @@ public:
         p.seitenverhaeltnis = 0; // quadratische Bildpunkte
         p.bildart = m_format.halbbilder ? 0 : 1;
         p.zeitcode = std::numeric_limits<std::int64_t>::max(); // vergibt NDI
-        p.daten = const_cast<std::uint8_t *>(bild.constBits()); // wird nur gelesen
-        p.zeilenlaenge = static_cast<int>(bild.bytesPerLine());
+        // NDI erwartet in BGRA unvormultipliziertes Alpha, gezeichnet wird vormultipliziert.
+        // Solange jeder Bildpunkt ganz deckt oder ganz durchsichtig ist, sind beide gleich;
+        // erst halbdurchsichtige Vorlagen (ADR-29) brauchen die Umrechnung. Das Bild bleibt
+        // bis zum nächsten Aufruf gültig, wie sendVideoAsync es verlangt.
+        const QImage *quelle = &bild;
+        if (bild.format() == QImage::Format_ARGB32_Premultiplied && hatTeilalpha(bild)) {
+            m_gerade = bild.convertToFormat(QImage::Format_ARGB32);
+            quelle = &m_gerade;
+        }
+        p.daten = const_cast<std::uint8_t *>(quelle->constBits()); // wird nur gelesen
+        p.zeilenlaenge = static_cast<int>(quelle->bytesPerLine());
         ndi().sendVideoAsync(m_sender, &p);
         if (nr % 25 == 0) {
             Rotlicht r{};
@@ -163,6 +173,17 @@ public:
             m_rot = r.sendung ? 1 : 0;
         }
         return true;
+    }
+
+    static bool hatTeilalpha(const QImage &bild)
+    {
+        for (int y = 0; y < bild.height(); ++y) {
+            const auto *z = reinterpret_cast<const QRgb *>(bild.constScanLine(y));
+            for (int x = 0; x < bild.width(); ++x)
+                if (const int a = qAlpha(z[x]); a != 0 && a != 255)
+                    return true;
+        }
+        return false;
     }
 
     void schliesse() override
@@ -184,6 +205,7 @@ public:
 private:
     QByteArray m_name;
     void *m_sender = nullptr;
+    QImage m_gerade; // unvormultipliziertes Bild, das NDI gerade liest
     std::atomic_int m_empfaenger = 0;
     std::atomic_int m_rot = 0;
 };

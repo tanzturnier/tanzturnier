@@ -6,6 +6,8 @@
 #include "videoausgabe.h"
 #include "videofernsteuerung.h"
 #include "videogpu.h"
+#include "videoeditor.h"
+#include "videovorlage.h"
 
 #include "demo.h"
 #include "flaggen.h"
@@ -47,6 +49,8 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPainter>
+#include <QPainterPath>
+#include <QAbstractButton>
 #include <QPixmap>
 #include <QRectF>
 #include <QScreen>
@@ -93,11 +97,30 @@ bool istZiffernschrift(const QFont &f)
 #endif
 }
 
+// Schrift des Stils für alles, was dieser Faden gerade zeichnet oder misst; leer = Inter.
+thread_local QString stilschrift;
+
+struct Stilschrift {
+    explicit Stilschrift(const QString &familie) : vorher(stilschrift) { stilschrift = familie; }
+    ~Stilschrift() { stilschrift = vorher; }
+    Stilschrift(const Stilschrift &) = delete;
+    Stilschrift &operator=(const Stilschrift &) = delete;
+    QString vorher;
+};
+
+QStringList schriftfamilien(const QString &zuerst)
+{
+    QStringList f{QStringLiteral("Inter"), QStringLiteral("Helvetica Neue"), QStringLiteral("Segoe UI"), QStringLiteral("Arial"),
+                  QStringLiteral("Liberation Sans")};
+    if (!zuerst.isEmpty())
+        f.prepend(zuerst);
+    return f;
+}
+
 QFont schrift(double pixel, bool fett)
 {
     QFont f;
-    f.setFamilies({QStringLiteral("Inter"), QStringLiteral("Helvetica Neue"), QStringLiteral("Segoe UI"), QStringLiteral("Arial"),
-                   QStringLiteral("Liberation Sans")});
+    f.setFamilies(schriftfamilien(stilschrift));
     f.setPixelSize(std::max(1, static_cast<int>(std::lround(pixel))));
     f.setBold(fett);
     f.setStyleStrategy(QFont::PreferAntialias);
@@ -157,7 +180,7 @@ void text(QPainter &p, const QRectF &r, const QString &t, const QFont &f, const 
     const double k = p.deviceTransform().m11();
     const double rand = 4.0; // Überhang der Buchstaben
     const double breite = fm.horizontalAdvance(kurz);
-    const QImage bild = ausSpeicher(QStringLiteral("t|%1|%2|%3|%4|%5").arg(k).arg(f.pixelSize()).arg((f.bold() ? 1 : 0) + (istZiffernschrift(f) ? 2 : 0)).arg(farbe.rgba()).arg(kurz), [&] {
+    const QImage bild = ausSpeicher(QStringLiteral("t|%1|%2|%3|%4|%5|%6").arg(k).arg(f.pixelSize()).arg((f.bold() ? 1 : 0) + (istZiffernschrift(f) ? 2 : 0) + (f.italic() ? 4 : 0)).arg(farbe.rgba()).arg(f.families().value(0), kurz), [&] {
         QImage b(static_cast<int>(std::ceil((breite + 2 * rand) * k)), static_cast<int>(std::ceil((fm.height() + 2 * rand) * k)),
                  QImage::Format_ARGB32_Premultiplied);
         b.fill(Qt::transparent);
@@ -193,6 +216,10 @@ void bildMittig(QPainter &p, const QRectF &r, const QString &schluessel, const Q
 // Logo der Veranstaltung; geladen einmal je Pfad und Änderungszeit.
 QImage logobild(const Videogestaltung &g, QString *schluessel)
 {
+    if (!g.logoBild.isEmpty()) { // aus der Vorlage
+        *schluessel = QStringLiteral("vlogo|") + g.logoBild;
+        return vorlagenbild(g.logoBild);
+    }
     if (g.logoPfad.isEmpty())
         return {};
     const QFileInfo datei(g.logoPfad);
@@ -214,7 +241,8 @@ void logoplatte(QPainter &p, const QRectF &r, const Videogestaltung &g)
     const QImage bild = logobild(g, &s);
     if (bild.isNull())
         return;
-    p.fillRect(r, Qt::white);
+    if (g.logoplatte.alpha() > 0)
+        p.fillRect(r, g.logoplatte);
     bildMittig(p, r.adjusted(20.0, 14.0, -20.0, -14.0), s, bild);
 }
 
@@ -401,8 +429,8 @@ Feldfarbe feldfarbe(int rang, const Videogestaltung &g)
     case kOhnePlatz: return {QColor(90, 98, 112), g.text};
     case 0: return {mische(g.balkenVon, QColor(0, 0, 0), 0.35), g.text, true};
     case 1: return {g.akzent, mische(g.balkenVon, QColor(0, 0, 0), 0.35)};
-    case 2: return {QColor(200, 206, 214), g.balkenVon};
-    case 3: return {QColor(205, 137, 80), g.balkenVon};
+    case 2: return {g.silber, g.balkenVon};
+    case 3: return {g.bronze, g.balkenVon};
     default: return {g.balkenBis, g.text};
     }
 }
@@ -909,7 +937,7 @@ void nummern(QPainter &p, double b, const Videoszene &s, const Videogestaltung &
 
 double tafelhoehe(const Videoszene &s, const Videogestaltung &g)
 {
-    return (g.logoPfad.isEmpty() || (s.untertitel.isEmpty() && s.hervorgehoben.isEmpty()) ? 0.0 : 160.0) + (s.untertitel.isEmpty() ? 300.0 : 400.0) + (s.hervorgehoben.isEmpty() ? 0.0 : 110.0);
+    return ((g.logoPfad.isEmpty() && g.logoBild.isEmpty()) || (s.untertitel.isEmpty() && s.hervorgehoben.isEmpty()) ? 0.0 : 160.0) + (s.untertitel.isEmpty() ? 300.0 : 400.0) + (s.hervorgehoben.isEmpty() ? 0.0 : 110.0);
 }
 
 void tafel(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
@@ -1168,8 +1196,8 @@ QString dateiName(int nr, Videobild b, const QString &zusatz = QString())
     return QStringLiteral("%1-%2.png").arg(nr, 2, 10, QLatin1Char('0')).arg(n);
 }
 
-// Eine Form im Raster zeichnen; `t` siehe kSteht, `von` nur bei gleicher Form.
-void form(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t, const Videoszene *von = nullptr)
+// Die mitgelieferte Zeichnung einer Form im Raster; `t` siehe kSteht, `von` nur bei gleicher Form.
+void baustein(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t, const Videoszene *von = nullptr)
 {
     p.save();
     switch (s.form) {
@@ -1185,10 +1213,238 @@ void form(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, 
     p.restore();
 }
 
-// Abgang: Tafel klappt zur Mitte, Uhr nach oben, alles andere nach links zusammen.
-void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
+// --- Eigene Layouts (videovorlage.h) ------------------------------------------
+
+constexpr double kBreite = kHoehe * 16 / 9; // eigene Layouts rechnen immer in 1920 × 1080
+
+QColor stilfarbe(const Vorlagenfarbe &f, const Videogestaltung &g, int rang)
 {
-    const double rest = 1.0 - weichEin(t / kHinaus);
+    if (f.stil == QLatin1String("balkenVon")) return g.balkenVon;
+    if (f.stil == QLatin1String("balkenBis")) return g.balkenBis;
+    if (f.stil == QLatin1String("akzent")) return g.akzent;
+    if (f.stil == QLatin1String("text")) return g.text;
+    if (f.stil == QLatin1String("dunkel")) return mische(g.balkenVon, QColor(0, 0, 0), 0.35);
+    if (f.stil == QLatin1String("platz")) return feldfarbe(rang, g).flaeche;
+    if (f.stil == QLatin1String("platztext")) return feldfarbe(rang, g).schrift;
+    return f.farbe;
+}
+
+QPointF zeilenversatz(const Vorlagenlayout &l, int i)
+{
+    if (l.umbruchNach <= 0)
+        return QPointF(l.zeileDx * i, l.zeileDy * i);
+    return QPointF(l.zeileDx * (i % l.umbruchNach) + l.umbruchDx * (i / l.umbruchNach),
+                   l.zeileDy * (i % l.umbruchNach) + l.umbruchDy * (i / l.umbruchNach));
+}
+
+// Steht in dem Text nur dieser eine Platzhalter?
+bool nurPlatzhalter(const QString &text, const char *name)
+{
+    return text.trimmed() == QLatin1Char('{') + QLatin1String(name) + QLatin1Char('}');
+}
+
+void elementtext(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlagenelement &e, const Videogestaltung &g, int zeile)
+{
+    QString t = fuellePlatzhalter(e.text, s, zeile);
+    if (e.versalien)
+        t = t.toUpper();
+    if (t.isEmpty())
+        return;
+    QFont f = schrift(e.groesse, e.fett);
+    if (!e.schrift.isEmpty())
+        f.setFamilies(schriftfamilien(e.schrift));
+    f.setItalic(e.kursiv);
+    const QString roh = e.text.trimmed();
+    if (roh == QLatin1String("{kennung}") || roh == QLatin1String("{links}") || roh == QLatin1String("{uhrzeit}")
+        || roh == QLatin1String("{nr}") || roh.startsWith(QLatin1String("{wert")) || s.form == Videoform::Uhr)
+        f = ziffern(f);
+    // Kürzere Fassungen des Namens, wie sie das Programm für diese Zeile kennt.
+    QStringList kurz;
+    if (nurPlatzhalter(e.text, "titel"))
+        kurz = s.titelKurz;
+    else if (nurPlatzhalter(e.text, "untertitel"))
+        kurz = s.untertitelKurz;
+    else if (nurPlatzhalter(e.text, "mitte") && zeile >= 0 && zeile < s.zeilen.size())
+        kurz = s.zeilen.at(zeile).mitteKurz;
+    if (e.versalien)
+        for (QString &k : kurz)
+            k = k.toUpper();
+    const QColor farbe = stilfarbe(e.textfarbe, g, zeile >= 0 && zeile < s.zeilen.size() ? s.zeilen.at(zeile).rang : s.rang);
+    const Qt::Alignment aus = (e.ausrichtung == 1 ? Qt::AlignHCenter : e.ausrichtung == 2 ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter;
+    // Erst verkleinern, dann die kürzere Fassung, dann zwei Zeilen, zuletzt kürzen.
+    QString letzte = t;
+    for (const QString &x : QStringList{t} + kurz) {
+        const QFont passt = passend(f, x, r.width(), e.kleinste);
+        if (QFontMetricsF(passt).horizontalAdvance(x) <= r.width()) {
+            text(p, r, x, passt, farbe, aus);
+            return;
+        }
+        letzte = x;
+    }
+    if (e.zweizeilig)
+        if (const QStringList zeilen = zweiZeilen(t, kurz); zeilen.size() == 2) {
+            QFont klein = f;
+            klein.setPixelSize(std::max(8, std::min(f.pixelSize(), static_cast<int>(r.height() / 2 * 0.8))));
+            for (const QString &x : zeilen)
+                klein = passend(klein, x, r.width(), std::min(e.kleinste, static_cast<double>(klein.pixelSize())));
+            text(p, QRectF(r.left(), r.top(), r.width(), r.height() / 2), zeilen.at(0), klein, farbe, aus);
+            text(p, QRectF(r.left(), r.center().y(), r.width(), r.height() / 2), zeilen.at(1), klein, farbe, aus);
+            return;
+        }
+    text(p, r, letzte, passend(f, letzte, r.width(), e.kleinste), farbe, aus);
+}
+
+void elementbild(QPainter &p, const QRectF &r, const Vorlagenelement &e)
+{
+    const QImage bild = vorlagenbild(e.bild);
+    if (bild.isNull() || r.isEmpty())
+        return;
+    if (e.einpassen == Einpassen::Ganz) {
+        bildMittig(p, r, QStringLiteral("vb|") + e.bild, bild);
+        return;
+    }
+    const double k = p.deviceTransform().m11();
+    const QSize echt = (r.size() * k).toSize().expandedTo(QSize(1, 1));
+    const bool fuellen = e.einpassen == Einpassen::Fuellen;
+    const QImage fertig = ausSpeicher(QStringLiteral("v%1|%2|%3|%4").arg(fuellen ? 'f' : 's').arg(echt.width()).arg(echt.height()).arg(e.bild), [&] {
+        if (!fuellen)
+            return bild.scaled(echt, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        const QImage gross = bild.scaled(echt, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        return gross.copy((gross.width() - echt.width()) / 2, (gross.height() - echt.height()) / 2, echt.width(), echt.height())
+            .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    });
+    setzeBild(p, r.topLeft(), fertig);
+}
+
+void elementinhalt(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlagenelement &e, const Videogestaltung &g, int zeile)
+{
+    const bool inZeile = zeile >= 0 && zeile < s.zeilen.size();
+    const int rang = inZeile ? s.zeilen.at(zeile).rang : s.rang;
+    switch (e.art) {
+    case Elementart::Baustein:
+        break;
+    case Elementart::Flaeche: {
+        QBrush pinsel(stilfarbe(e.farbe, g, rang));
+        if (e.verlauf) {
+            QLinearGradient v(r.topLeft(), e.verlaufSenkrecht ? r.bottomLeft() : r.topRight());
+            v.setColorAt(0, stilfarbe(e.farbe, g, rang));
+            v.setColorAt(1, stilfarbe(e.farbeBis, g, rang));
+            pinsel = v;
+        }
+        if (e.radius <= 0) {
+            p.fillRect(r, pinsel);
+            break;
+        }
+        // Runde Ecken brauchen eine geglättete Kante, also halbdurchsichtige Bildpunkte.
+        QPainterPath pfad;
+        pfad.addRoundedRect(r, e.radius, e.radius);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.fillPath(pfad, pinsel);
+        p.setRenderHint(QPainter::Antialiasing, false);
+        break;
+    }
+    case Elementart::Text:
+        elementtext(p, r, s, e, g, zeile);
+        break;
+    case Elementart::Bild:
+        elementbild(p, r, e);
+        break;
+    case Elementart::Flagge:
+        flagge(p, r, inZeile ? s.zeilen.at(zeile).flagge : zeile >= 0 ? QString() : s.flagge);
+        break;
+    case Elementart::Logo: {
+        QString k;
+        const QImage bild = logobild(g, &k);
+        bildMittig(p, r, k, bild);
+        break;
+    }
+    }
+}
+
+// Auftritt eines Elements samt aller Zeilen, in ms.
+double elementGesamtdauer(const Videoszene &s, const Vorlagenlayout &l, const Vorlagenelement &e)
+{
+    return elementdauer(e) + (e.jeZeile ? std::max(0, vorlagenzeilen(s) - 1) * l.zeilentakt : 0.0);
+}
+
+// Ein Element eines eigenen Layouts, `t` ms nach Beginn des Auftritts. `von`:
+// dieselbe Einblendung mit anderem Inhalt; dann wechselt nur der Text (Anteil `w`).
+void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vorlagenelement &e, const Videogestaltung &g, double t,
+             const Videoszene *von = nullptr, double w = 1.0)
+{
+    const int n = e.jeZeile ? vorlagenzeilen(s) : 1;
+    for (int i = 0; i < n; ++i) {
+        const int zeile = e.jeZeile ? i : -1;
+        if (e.bedingung != Zeigebedingung::Immer) {
+            const bool voll = !fuellePlatzhalter(QLatin1Char('{') + e.bedingungFeld + QLatin1Char('}'), s, zeile).isEmpty();
+            if (voll != (e.bedingung == Zeigebedingung::WennGefuellt))
+                continue;
+        }
+        const QRectF r = e.jeZeile ? e.feld.translated(zeilenversatz(l, i)) : e.feld;
+        const Vorlagenkeyframe z = elementzustand(e, t - (e.jeZeile ? i * l.zeilentakt : 0.0));
+        if (z.deckkraft <= 0 || z.aufgedeckt <= 0)
+            continue;
+        p.save();
+        if (z.aufgedeckt < 1) {
+            QRectF auf = r;
+            switch (e.richtung) {
+            case Richtung::Links: auf.setWidth(r.width() * z.aufgedeckt); break;
+            case Richtung::Rechts: auf.setLeft(r.right() - r.width() * z.aufgedeckt); break;
+            case Richtung::Oben: auf.setHeight(r.height() * z.aufgedeckt); break;
+            case Richtung::Unten: auf.setTop(r.bottom() - r.height() * z.aufgedeckt); break;
+            case Richtung::Mitte: auf = QRectF(r.left(), r.center().y() - r.height() * z.aufgedeckt / 2, r.width(), r.height() * z.aufgedeckt); break;
+            }
+            p.setClipRect(auf.translated(z.dx, z.dy), Qt::IntersectClip);
+        }
+        if (e.bewegung == Bewegungsart::Schieben)
+            p.setClipRect(r, Qt::IntersectClip); // schiebt sich hinter der eigenen Kante hervor
+        p.translate(z.dx, z.dy);
+        p.setOpacity(p.opacity() * e.deckkraft * z.deckkraft);
+        if (e.art == Elementart::Text && von && w < 1.0 && fuellePlatzhalter(e.text, *von, zeile) != fuellePlatzhalter(e.text, s, zeile)) {
+            p.setClipRect(r, Qt::IntersectClip);
+            p.save();
+            p.translate(0, -w * r.height());
+            elementinhalt(p, r, *von, e, g, zeile);
+            p.restore();
+            p.translate(0, (1.0 - w) * r.height());
+        }
+        elementinhalt(p, r, s, e, g, zeile);
+        p.restore();
+    }
+}
+
+// Baustein an seiner Stelle und in seiner Größe.
+template <typename F>
+void anLage(QPainter &p, const Vorlagenelement &e, F &&zeichne)
+{
+    p.save();
+    p.translate(e.feld.topLeft());
+    const double k = e.feld.width() / kBreite;
+    p.scale(k, k);
+    zeichne();
+    p.restore();
+}
+
+// Eine Einblendung im Raster: nach ihrem Layout, sonst der Baustein allein.
+void form(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t, const Videoszene *von = nullptr)
+{
+    const Vorlagenlayout *l = layoutDer(s);
+    if (!l) {
+        baustein(p, b, s, g, t, von);
+        return;
+    }
+    const double w = von ? weichAus(t / kWechsel) : 1.0;
+    for (const Vorlagenelement &e : l->elemente) {
+        if (e.art == Elementart::Baustein)
+            anLage(p, e, [&] { baustein(p, kBreite, s, g, t, von); });
+        else
+            element(p, s, *l, e, g, von ? kSteht : t, von, w);
+    }
+}
+
+// Abgang des Bausteins: Tafel klappt zur Mitte, Uhr nach oben, alles andere nach links zusammen.
+void bausteinAbgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double rest)
+{
     QRectF r(kRand, 0, (b - 2 * kRand) * rest, kHoehe);
     if (s.form == Videoform::Bauchbinde)
         r.setWidth((bindenmass(b, s, g).rechts - kRand) * rest);
@@ -1196,24 +1452,63 @@ void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
         r = QRectF(0, (kHoehe - tafelhoehe(s, g) * rest) / 2, b, tafelhoehe(s, g) * rest);
     else if (s.form == Videoform::Uhr)
         r = QRectF(0, kRandOben, b, 120.0 * rest);
-    begrenzt(p, r, [&] { form(p, b, s, g, kSteht); });
+    begrenzt(p, r, [&] { baustein(p, b, s, g, kSteht); });
+}
+
+// Abgang: Eigene Elemente laufen ihren Auftritt rückwärts, alle in derselben kurzen Zeit.
+void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
+{
+    const double rest = 1.0 - weichEin(t / kHinaus);
+    const Vorlagenlayout *l = layoutDer(s);
+    if (!l) {
+        bausteinAbgang(p, b, s, g, rest);
+        return;
+    }
+    for (const Vorlagenelement &e : l->elemente) {
+        if (e.art == Elementart::Baustein) {
+            anLage(p, e, [&] { bausteinAbgang(p, kBreite, s, g, rest); });
+        } else if (elementdauer(e) <= 0) { // ohne eigene Bewegung: wischt nach links weg
+            Vorlagenelement weg = e;
+            weg.bewegung = Bewegungsart::Wischen;
+            weg.richtung = Richtung::Links;
+            weg.verzoegerung = 0;
+            weg.dauer = 1;
+            element(p, s, *l, weg, g, 1.0 - t / kHinaus);
+        } else {
+            element(p, s, *l, e, g, (1.0 - t / kHinaus) * elementGesamtdauer(s, *l, e));
+        }
+    }
 }
 
 // Beim Blättern die alte Seite; Zeilen, die es auf der neuen nicht mehr gibt,
 // klappen von unten nach oben weg.
 void listenrest(QPainter &p, double b, const Videoszene &von, const Videoszene &nach, const Videogestaltung &g, double t)
 {
-    const double oben = zeilenOben(von);
-    const double grenze = oben + static_cast<double>(std::min(von.zeilen.size(), nach.zeilen.size())) * 90.0;
-    const double unten = oben + static_cast<double>(von.zeilen.size()) * 90.0;
-    begrenzt(p, QRectF(0, 0, b, grenze + (unten - grenze) * (1.0 - weichEin(t / kZeileAuf))),
-             [&] { form(p, b, von, g, kSteht); });
+    const auto alt = [&](double breite) {
+        const double oben = zeilenOben(von);
+        const double grenze = oben + static_cast<double>(std::min(von.zeilen.size(), nach.zeilen.size())) * 90.0;
+        const double unten = oben + static_cast<double>(von.zeilen.size()) * 90.0;
+        begrenzt(p, QRectF(0, 0, breite, grenze + (unten - grenze) * (1.0 - weichEin(t / kZeileAuf))),
+                 [&] { baustein(p, breite, von, g, kSteht); });
+    };
+    const Vorlagenlayout *l = layoutDer(von);
+    if (!l) {
+        alt(b);
+        return;
+    }
+    for (const Vorlagenelement &e : l->elemente)
+        if (e.art == Elementart::Baustein)
+            anLage(p, e, [&] { alt(kBreite); });
 }
 
 // Kann `nach` in der stehenden Einblendung `von` wechseln (ohne Ab- und Auftritt)?
 bool wechseltInhalt(const Videoszene &von, const Videoszene &nach)
 {
     if (von.form != nach.form)
+        return false;
+    // Mit eigenem Layout nur innerhalb derselben Einblendung: „Tanz“ kann anders aussehen als „Paar“.
+    const Vorlagenlayout *a = layoutDer(von), *b = layoutDer(nach);
+    if ((a || b) && (!a || !b || von.bild != nach.bild || !(*a == *b)))
         return false;
     if (von.form == Videoform::Bauchbinde)
         return von.sieger == nach.sieger; // der Sieger bekommt immer seinen eigenen Auftritt
@@ -1223,7 +1518,7 @@ bool wechseltInhalt(const Videoszene &von, const Videoszene &nach)
     return von.form == Videoform::Liste && von.titel == nach.titel && von.spalten == nach.spalten; // Blättern
 }
 
-double auftrittsdauer(const Videoszene &s)
+double bausteindauer(const Videoszene &s)
 {
     switch (s.form) {
     case Videoform::Leer: return 0;
@@ -1238,6 +1533,24 @@ double auftrittsdauer(const Videoszene &s)
     case Videoform::Punkte: return 550.0 + static_cast<double>(s.zeilen.size()) * 50.0;
     }
     return 0;
+}
+
+double auftrittsdauer(const Videoszene &s)
+{
+    const Vorlagenlayout *l = layoutDer(s);
+    if (!l)
+        return bausteindauer(s);
+    double d = 0;
+    for (const Vorlagenelement &e : l->elemente)
+        d = std::max(d, e.art == Elementart::Baustein ? bausteindauer(s) : elementGesamtdauer(s, *l, e));
+    return d;
+}
+
+// Zeichnet die mitgelieferte Zeichnung mit (kein Layout oder eines mit Baustein)?
+bool mitBaustein(const Videoszene &s)
+{
+    const Vorlagenlayout *l = layoutDer(s);
+    return !l || l->hatBaustein();
 }
 
 } // namespace
@@ -1297,6 +1610,7 @@ Videobinde videoBinde(const Videoszene &s, const Videogestaltung &g)
 {
     if (s.form != Videoform::Bauchbinde)
         return {};
+    const Stilschrift halt(g.schrift);
     const Bindenmass m = bindenmass(kHoehe * 16 / 9, s, g);
     return {m.namen, m.untertitel, m.namensschrift.pixelSize(), m.unterschrift.pixelSize(), m.logoB};
 }
@@ -1313,6 +1627,8 @@ double bilddauer(const Videoszene &von, const Videoszene &nach)
     if (gleichesBild(von, nach))
         return 0;
     if (wechseltInhalt(von, nach)) {
+        if (!mitBaustein(nach))
+            return kWechsel;
         if (nach.form == Videoform::Liste)
             return static_cast<double>(std::max<qsizetype>(0, nach.zeilen.size() - 1)) * kZeileTakt + kZeileAuf;
         if (nach.form == Videoform::Punkte)
@@ -1327,6 +1643,8 @@ double bilddauer(const Videoszene &von, const Videoszene &nach)
 double videoaufbauDauer(const Videoszene &von, const Videoszene &nach)
 {
     const double ganz = bilddauer(von, nach), rand = randdauer(von, nach);
+    if (!mitBaustein(nach)) // kein Lichtstreif, der nach dem Aufbau noch läuft
+        return std::max(rand, ganz);
     if (nach.form == Videoform::Podest && ganz > 0)
         return std::max(rand, ganz - kGlanzDauer);
     if (!nach.sieger || ganz <= 0)
@@ -1339,6 +1657,7 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
 {
     if (flaeche.isEmpty())
         return;
+    const Stilschrift halt(g.schrift);
     p.save();
     // Flächen ohne Kantenglättung: in jeder Ausgabegröße liegt die Kante auf einem
     // Bildpunkt, sonst mischte sie sich mit der Key-Farbe. Die Schrift wird geglättet.
@@ -1653,6 +1972,14 @@ int pruefeZeichenwege(QStringList *bericht)
     if (a->gpuflaeche()) {
         a->setCursor(Qt::BlankCursor);
         probe(a->gpuflaeche()->cursor().shape() == Qt::BlankCursor, QStringLiteral("Mauszeiger bleibt mit der Grafikkarte verborgen"));
+        // Auf Sendung fragt das Steuerfenster nach; die Probe antwortet mit „Beenden“.
+        QTimer::singleShot(0, qApp, [] {
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (auto *frage = qobject_cast<QMessageBox *>(w); frage && frage->isVisible())
+                    for (QAbstractButton *k : frage->buttons())
+                        if (frage->buttonRole(k) == QMessageBox::DestructiveRole)
+                            k->click();
+        });
         QKeyEvent druck(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
         QCoreApplication::sendEvent(a->gpuflaeche(), &druck);
     }
@@ -3195,6 +3522,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             melde(QStringLiteral("FEHLER: %1 nicht geschrieben").arg(datei));
         }
     }
+    fehler += pruefeVideoEditor(ordner, bericht);
     return fehler;
 }
 

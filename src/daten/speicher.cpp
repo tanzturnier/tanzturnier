@@ -1363,6 +1363,15 @@ QJsonObject nachJson(const Veranstaltung &v)
     if (v.zeitplan != Zeitplan{}) // Zeitplan (additiv 2026-12-24, docs/zeitplan.md)
         o["zeitplan"] = json(v.zeitplan);
     layoutsInsJson(v, o); // Designer-Layouts (additiv 2026-12-20, daten/layoutdatei.h)
+    if (!v.videovorlagen.empty() || !v.videovorlage.empty()) { // Videovorlagen (additiv 2026-12-24)
+        QJsonArray vorlagen;
+        for (const Videovorlagedaten &x : v.videovorlagen)
+            vorlagen.append(QJsonObject{{"kennung", QString::fromStdString(x.kennung)},
+                                        {"name", QString::fromStdString(x.name)},
+                                        {"inhalt", QJsonDocument::fromJson(QByteArray::fromStdString(x.inhalt)).object()}});
+        o["videovorlagen"] = vorlagen;
+        o["videovorlage"] = QString::fromStdString(v.videovorlage);
+    }
     return o;
 }
 
@@ -1534,6 +1543,16 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     }
     v.zeitplan = zeitplan(o["zeitplan"].toObject()); // fehlt in alten Dateien: leerer Entwurf
     layoutsAusJson(o, v); // fehlt in alten Dateien: keine Layouts, feste Ausgabe
+    v.videovorlagen.clear(); // fehlt in alten Dateien: Auslieferungszustand
+    for (const auto &e : o["videovorlagen"].toArray()) {
+        const QJsonObject x = e.toObject();
+        v.videovorlagen.push_back({x["kennung"].toString().toStdString(), x["name"].toString().toStdString(),
+                                   QJsonDocument(x["inhalt"].toObject()).toJson(QJsonDocument::Compact).toStdString()});
+    }
+    v.videovorlage = o["videovorlage"].toString().toStdString();
+    if (std::none_of(v.videovorlagen.begin(), v.videovorlagen.end(),
+                     [&v](const Videovorlagedaten &x) { return x.kennung == v.videovorlage; }))
+        v.videovorlage.clear(); // Verweis auf eine fehlende Vorlage: Auslieferungszustand
     return true;
 }
 

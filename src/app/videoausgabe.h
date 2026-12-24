@@ -20,6 +20,7 @@
 #pragma once
 
 #include "kern/modell.h"
+#include "videovorlage.h"
 
 #include <QBasicTimer>
 #include <QColor>
@@ -28,6 +29,7 @@
 #include <QElapsedTimer>
 #include <QHash>
 #include <QList>
+#include <QMap>
 #include <QPointer>
 #include <QRect>
 #include <QString>
@@ -131,6 +133,13 @@ struct Videozeile {
 
 enum class Videoform { Leer, Bauchbinde, Liste, Nummern, Tafel, Uhr, Podest, Punkte };
 
+// Vorlage, nach der die Szene gezeichnet wird (videovorlage.h); leer = Auslieferungszustand.
+// Gleich ist, was gleich aussieht: derselbe Zeiger oder derselbe Inhalt.
+struct Vorlagenzeiger {
+    std::shared_ptr<const Videovorlage> p;
+    bool operator==(const Vorlagenzeiger &o) const;
+};
+
 struct Videoszene {
     Videoform form = Videoform::Leer;
     QString kennung;          // Bauchbinde: Feld links (Startnummer, Platz)
@@ -158,6 +167,12 @@ struct Videoszene {
     QStringList nummern;      // Nummernraster
     int seiten = 1;           // Listen: Anzahl Seiten
     QString hinweis;          // warum nichts gezeigt wird (nur für die Steuerung)
+    // Für eigene Vorlagen: welche Einblendung es ist, weitere Platzhalter
+    // („turnier“, „runde“, „tanz“, „veranstaltung“) und die Vorlage selbst. Sie
+    // reist mit der Szene, damit ein neues Layout erst mit dem nächsten Bild auf Sendung geht.
+    Videobild bild = Videobild::Nichts;
+    QMap<QString, QString> felder;
+    Vorlagenzeiger vorlage;
     bool operator==(const Videoszene &) const = default;
 };
 
@@ -199,6 +214,16 @@ struct Videogestaltung {
     QColor akzent = QColor(232, 176, 32);
     QColor text = QColor(255, 255, 255);
     QString logoPfad;       // Logo auf weißer Platte in Köpfen, Tafeln und Bauchbinden; leer = keins
+    // Aus der Vorlage (videovorlage.h): Schrift der Einblendungen (leer = Inter),
+    // Farben für Platz 2 und 3, Logo aus der Vorlage (Bildkennung, geht logoPfad vor),
+    // Farbe der Platte unter dem Logo (durchsichtig = keine Platte).
+    QString schrift;
+    QColor silber = QColor(200, 206, 214);
+    QColor bronze = QColor(205, 137, 80);
+    QString logoBild;
+    QColor logoplatte = QColor(255, 255, 255);
+    // Gewählte Vorlage; ihre Layouts kommen über mitVorlage() in die Szene, ihr Stil über mitStil().
+    std::shared_ptr<const Videovorlage> vorlage;
     bool bewegung = true;   // Ein- und Ausblenden animiert
     bool uhrZusatz = false; // kleine Uhr oben rechts zu jeder Einblendung
 };
@@ -418,6 +443,21 @@ public:
     bool zurLaufendenRunde();
     // Was gerade getanzt wird, wenn etwas anderes gewählt ist; sonst leer.
     QString laeuftAnderes() const;
+    // Vorlagen (videovorlage.h): die der Veranstaltung und die gewählte, "" = Auslieferungszustand.
+    const QList<Videovorlage> &vorlagen() const { return m_vorlagen; }
+    QString vorlagenkennung() const { return m_vorlagenkennung; }
+    // Übernimmt Vorlagen und Wahl und schreibt sie über `speichereVorlagen` in die Veranstaltung.
+    void setzeVorlagen(const QList<Videovorlage> &vorlagen, const QString &gewaehlt);
+    void waehleVorlage(const QString &kennung);
+    // Nimmt eine Vorlagendatei (*.tzvideo) dazu und wählt sie.
+    bool ladeVorlagendatei(const QString &pfad, QString *fehler = nullptr);
+    void oeffneVorlageneditor();
+    // Vom Hauptfenster gesetzt. Fehlt sie (Arbeitsplatz „nur Ansicht“), gilt die Wahl
+    // nur an diesem Rechner und nur, bis sich die Vorlagen der Veranstaltung ändern.
+    std::function<void(const QList<Videovorlage> &, const QString &)> speichereVorlagen;
+    // Braucht das Bild in der Vorschau oder auf Sendung einen Weg mit Alphakanal?
+    bool vorschauBrauchtAlpha() const;
+    bool sendungBrauchtAlpha() const;
     // Zeichenweg des Ausgabefensters, auch bei laufender Ausgabe. Speichert die Wahl.
     void setzeZeichenweg(Zeichenweg w);
     Zeichenweg zeichenweg() const { return m_zeichenweg; }
@@ -487,6 +527,22 @@ private:
     void schritt(QComboBox *box, int d);
     void ladeEinstellungen();
     void speichereEinstellungen() const;
+    void ladeVorlagen();   // aus der Veranstaltung, wenn sie sich dort geändert haben
+    void setzeVorlagenzeiger();
+    void fuelleVorlagen();
+    Videogestaltung vorschaugestaltung() const; // mit dem Stil der Vorlage
+    Videoszene vorschauszene() const;           // mit Rand und Layout der Vorlage
+    Videoszene sendungsszene() const;
+    QList<Videovorlage> m_vorlagen;
+    QString m_vorlagenkennung;
+    std::vector<Videovorlagedaten> m_vorlagenStand; // Stand der Veranstaltung beim Laden
+    std::string m_vorlagenWahlStand;
+    bool m_vorlagenGeladen = false;
+    QComboBox *m_vorlagenwahl = nullptr;
+    QList<QWidget *> m_stilknoepfe; // Farben und Logo: aus, solange eine Vorlage sie bestimmt
+    mutable Videoszene m_alphaSzene[2];
+    mutable bool m_alpha[2] = {false, false};
+    bool brauchtAlpha(int platz, const Videoszene &s, const Videogestaltung &g) const;
     const Turnier *turnier() const;
     const Runde *runde() const;
 

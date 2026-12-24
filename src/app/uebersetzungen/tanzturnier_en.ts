@@ -5609,6 +5609,330 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <source>Training: %1</source>
         <translation>Coaching: %1</translation>
     </message>
+    <message>
+        <source>Die Datei ist keine Videovorlage.</source>
+        <translation>The file is not a video template.</translation>
+    </message>
+    <message>
+        <source>Die Vorlage stammt aus einer neueren Programmfassung (Format %1).</source>
+        <translation>The template was made with a newer version of the program (format %1).</translation>
+    </message>
+    <message>
+        <source>Ein Bild der Vorlage ist beschädigt.</source>
+        <translation>An image in the template is damaged.</translation>
+    </message>
+    <message>
+        <source>Die Datei ist keine Videovorlage: %1</source>
+        <translation>The file is not a video template: %1</translation>
+    </message>
+    <message>
+        <source>Die Datei ist zu groß für eine Videovorlage.</source>
+        <translation>The file is too large for a video template.</translation>
+    </message>
+    <message>
+        <source>Die Datei ist kein Bild, das das Programm lesen kann (PNG, JPEG).</source>
+        <translation>The file is not an image the program can read (PNG, JPEG).</translation>
+    </message>
+    <message>
+        <source>Die Datei ist keine Schrift, die das Programm lesen kann (TTF, OTF).</source>
+        <translation>The file is not a font the program can read (TTF, OTF).</translation>
+    </message>
+    <message>
+        <source>Hauptzeile: Name, Tanz oder Überschrift</source>
+        <translation>Main line: name, dance or heading</translation>
+    </message>
+    <message>
+        <source>Zweite Zeile: Verein, Runde</source>
+        <translation>Second line: club, round</translation>
+    </message>
+    <message>
+        <source>Feld links: Startnummer, Platz oder Uhrzeit</source>
+        <translation>Left box: number, place or time</translation>
+    </message>
+    <message>
+        <source>Zeile über dem Balken: Turnier und Runde</source>
+        <translation>Line above the bar: competition and round</translation>
+    </message>
+    <message>
+        <source>Tafel: hervorgehobene Zeile („Weiter um 15:30 Uhr“)</source>
+        <translation>Board: highlighted line (“Back at 15:30”)</translation>
+    </message>
+    <message>
+        <source>Liste: Erklärung der Spalten</source>
+        <translation>List: explanation of the columns</translation>
+    </message>
+    <message>
+        <source>Name des Turniers</source>
+        <translation>Name of the competition</translation>
+    </message>
+    <message>
+        <source>Name der Runde (bei Einblendungen zu einer Runde)</source>
+        <translation>Name of the round (for graphics about a round)</translation>
+    </message>
+    <message>
+        <source>Gewählter Tanz (bei Einblendungen zu einem Tanz)</source>
+        <translation>Selected dance (for graphics about a dance)</translation>
+    </message>
+    <message>
+        <source>Titel der Veranstaltung</source>
+        <translation>Title of the event</translation>
+    </message>
+    <message>
+        <source>Ort der Veranstaltung</source>
+        <translation>Location of the event</translation>
+    </message>
+    <message>
+        <source>Uhrzeit jetzt</source>
+        <translation>Current time</translation>
+    </message>
+    <message>
+        <source>Datum heute</source>
+        <translation>Today’s date</translation>
+    </message>
+    <message>
+        <source>Liste mit Zahlen: Kopf der ersten Spalte (spalte2 …)</source>
+        <translation>List with figures: heading of the first column (spalte2 …)</translation>
+    </message>
+    <message>
+        <source>Zeile: Platz oder Startnummer</source>
+        <translation>Row: place or number</translation>
+    </message>
+    <message>
+        <source>Zeile: Name</source>
+        <translation>Row: name</translation>
+    </message>
+    <message>
+        <source>Zeile: Verein oder Wert</source>
+        <translation>Row: club or value</translation>
+    </message>
+    <message>
+        <source>Zeile: Bundesland oder Land</source>
+        <translation>Row: region or country</translation>
+    </message>
+    <message>
+        <source>Zeile: Nation als Kürzel</source>
+        <translation>Row: country code</translation>
+    </message>
+    <message>
+        <source>Zeile: Zahl der ersten Spalte (wert2 …)</source>
+        <translation>Row: figure of the first column (wert2 …)</translation>
+    </message>
+    <message>
+        <source>Zeile: laufende Nummer</source>
+        <translation>Row: running number</translation>
+    </message>
+    <message>
+        <source>Baustein (mitgelieferte Einblendung)</source>
+        <translation>Building block (built-in graphic)</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Text</translation>
+    </message>
+    <message>
+        <source>Bild</source>
+        <translation>Image</translation>
+    </message>
+    <message>
+        <source>Flagge</source>
+        <translation>Flag</translation>
+    </message>
+    <message>
+        <source>Logo</source>
+        <translation>Logo</translation>
+    </message>
+    <message>
+        <source>Kopf</source>
+        <translation>Header</translation>
+    </message>
+    <message>
+        <source>Kopf, Linie</source>
+        <translation>Header, line</translation>
+    </message>
+    <message>
+        <source>Überschrift</source>
+        <translation>Heading</translation>
+    </message>
+    <message>
+        <source>Unterzeile</source>
+        <translation>Subline</translation>
+    </message>
+    <message>
+        <source>Oberzeile, Feld</source>
+        <translation>Top line, box</translation>
+    </message>
+    <message>
+        <source>Oberzeile</source>
+        <translation>Top line</translation>
+    </message>
+    <message>
+        <source>Feld links</source>
+        <translation>Left box</translation>
+    </message>
+    <message>
+        <source>Nummer oder Platz</source>
+        <translation>Number or place</translation>
+    </message>
+    <message>
+        <source>Balken</source>
+        <translation>Bar</translation>
+    </message>
+    <message>
+        <source>Linie</source>
+        <translation>Line</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Zweite Zeile</source>
+        <translation>Second line</translation>
+    </message>
+    <message>
+        <source>Tafel</source>
+        <translation>Board</translation>
+    </message>
+    <message>
+        <source>Hervorgehoben</source>
+        <translation>Highlighted</translation>
+    </message>
+    <message>
+        <source>Feld</source>
+        <translation>Box</translation>
+    </message>
+    <message>
+        <source>Zeile</source>
+        <translation>Row</translation>
+    </message>
+    <message>
+        <source>Zeile, Feld</source>
+        <translation>Row, box</translation>
+    </message>
+    <message>
+        <source>Platz oder Nummer</source>
+        <translation>Place or number</translation>
+    </message>
+    <message>
+        <source>Verein</source>
+        <translation>Club</translation>
+    </message>
+    <message>
+        <source>Kachel</source>
+        <translation>Tile</translation>
+    </message>
+    <message>
+        <source>Kachel, Linie</source>
+        <translation>Tile, line</translation>
+    </message>
+    <message>
+        <source>Nummer</source>
+        <translation>Number</translation>
+    </message>
+    <message>
+        <source>Karte</source>
+        <translation>Card</translation>
+    </message>
+    <message>
+        <source>Karte, Platzfarbe</source>
+        <translation>Card, place colour</translation>
+    </message>
+    <message>
+        <source>Namensbalken</source>
+        <translation>Name bar</translation>
+    </message>
+    <message>
+        <source>Nummer, Feld</source>
+        <translation>Number, box</translation>
+    </message>
+    <message>
+        <source>Punktefeld</source>
+        <translation>Score box</translation>
+    </message>
+    <message>
+        <source>Punktefeld, Linie</source>
+        <translation>Score box, line</translation>
+    </message>
+    <message>
+        <source>Kategorie</source>
+        <translation>Category</translation>
+    </message>
+    <message>
+        <source>Wert</source>
+        <translation>Value</translation>
+    </message>
+    <message>
+        <source>Punkte Tango</source>
+        <translation>Scores Tango</translation>
+    </message>
+    <message>
+        <source>Zwischenstand nach 3 von 5 Tänzen</source>
+        <translation>Standings after 3 of 5 dances</translation>
+    </message>
+    <message>
+        <source>Hauptgruppe S Standard · Endrunde</source>
+        <translation>Adult S Standard · Final</translation>
+    </message>
+    <message>
+        <source>Fläche A</source>
+        <translation>Floor A</translation>
+    </message>
+    <message>
+        <source>Hauptgruppe S Latein · Vorrunde</source>
+        <translation>Adult S Latin · First round</translation>
+    </message>
+    <message>
+        <source>Als Nächstes · Fläche A</source>
+        <translation>Up next · Floor A</translation>
+    </message>
+    <message>
+        <source>Hauptgruppe S Standard · Endrunde · Tango</source>
+        <translation>Adult S Standard · Final · Tango</translation>
+    </message>
+    <message>
+        <source>Technical Quality</source>
+        <translation>Technical Quality</translation>
+    </message>
+    <message>
+        <source>Movement to Music</source>
+        <translation>Movement to Music</translation>
+    </message>
+    <message>
+        <source>Partnering Skill</source>
+        <translation>Partnering Skill</translation>
+    </message>
+    <message>
+        <source>Choreography</source>
+        <translation>Choreography</translation>
+    </message>
+    <message>
+        <source>Tango</source>
+        <translation>Tango</translation>
+    </message>
+    <message>
+        <source>Hauptgruppe S Standard</source>
+        <translation>Adult S Standard</translation>
+    </message>
+    <message>
+        <source>Tanzturnier</source>
+        <translation>Dance competition</translation>
+    </message>
+    <message>
+        <source>Weiter um 15:30 Uhr</source>
+        <translation>Back at 15:30</translation>
+    </message>
+    <message>
+        <source>Endrunde</source>
+        <translation>Final</translation>
+    </message>
+    <message>
+        <source>Musterstadt</source>
+        <translation>Sampletown</translation>
+    </message>
+    <message>
+        <source>Herzlich willkommen</source>
+        <translation>Welcome</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -14922,6 +15246,964 @@ Notices:
     </message>
 </context>
 <context>
+    <name>tz::VideoEditor</name>
+    <message>
+        <source>Feste Farbe</source>
+        <translation>Fixed colour</translation>
+    </message>
+    <message>
+        <source>Balken links</source>
+        <translation>Bar left</translation>
+    </message>
+    <message>
+        <source>Balken rechts</source>
+        <translation>Bar right</translation>
+    </message>
+    <message>
+        <source>Akzent</source>
+        <translation>Accent</translation>
+    </message>
+    <message>
+        <source>Schrift</source>
+        <translation>Font</translation>
+    </message>
+    <message>
+        <source>Dunkel</source>
+        <translation>Dark</translation>
+    </message>
+    <message>
+        <source>Farbe des Platzes</source>
+        <translation>Colour of the place</translation>
+    </message>
+    <message>
+        <source>Schrift auf Platzfarbe</source>
+        <translation>Text on place colour</translation>
+    </message>
+    <message>
+        <source>Farben des Stils ändern sich mit, wenn der Stil geändert wird.
+„Farbe des Platzes“: Gold, Silber, Bronze, sonst Blau.</source>
+        <translation>Style colours follow when the style is changed.
+“Colour of the place”: gold, silver, bronze, otherwise blue.</translation>
+    </message>
+    <message>
+        <source>Farbe …</source>
+        <translation>Colour …</translation>
+    </message>
+    <message>
+        <source>Zeichenfläche</source>
+        <translation>Canvas</translation>
+    </message>
+    <message>
+        <source>Videovorlagen</source>
+        <translation>Video templates</translation>
+    </message>
+    <message>
+        <source>&amp;Abspielen</source>
+        <translation>&amp;Play</translation>
+    </message>
+    <message>
+        <source>Auftritt, Stand und Abgang der Einblendung zeigen</source>
+        <translation>Show the graphic animating in, holding and animating out</translation>
+    </message>
+    <message>
+        <source>Zeitpunkt im Auftritt</source>
+        <translation>Time within the in-animation</translation>
+    </message>
+    <message>
+        <source>Zeitpunkt im Auftritt; ganz rechts steht das fertige Bild</source>
+        <translation>Time within the in-animation; the far right shows the finished graphic</translation>
+    </message>
+    <message>
+        <source>Hintergrund der Zeichenfläche</source>
+        <translation>Canvas background</translation>
+    </message>
+    <message>
+        <source>Durchsichtig</source>
+        <translation>Transparent</translation>
+    </message>
+    <message>
+        <source>Key-Farbe</source>
+        <translation>Key colour</translation>
+    </message>
+    <message>
+        <source>Schwarz</source>
+        <translation>Black</translation>
+    </message>
+    <message>
+        <source>Hell</source>
+        <translation>Light</translation>
+    </message>
+    <message>
+        <source>Sicherheitsränder</source>
+        <translation>Safe areas</translation>
+    </message>
+    <message>
+        <source>Weiß: 3,5 % Rand, gelb: 5 % Rand. Schrift gehört in den gelben Rahmen.</source>
+        <translation>White: 3.5 % margin, yellow: 5 % margin. Text belongs inside the yellow frame.</translation>
+    </message>
+    <message>
+        <source>Lange Namen</source>
+        <translation>Long names</translation>
+    </message>
+    <message>
+        <source>Beispieldaten mit sehr langen Namen: zeigt, ob Texte kleiner werden oder gekürzt sind</source>
+        <translation>Sample data with very long names: shows whether text shrinks or is truncated</translation>
+    </message>
+    <message>
+        <source>Element</source>
+        <translation>Element</translation>
+    </message>
+    <message>
+        <source>Bewegung</source>
+        <translation>Animation</translation>
+    </message>
+    <message>
+        <source>Einblendung</source>
+        <translation>Graphic</translation>
+    </message>
+    <message>
+        <source>Stil</source>
+        <translation>Style</translation>
+    </message>
+    <message>
+        <source>&amp;Rückgängig</source>
+        <translation>&amp;Undo</translation>
+    </message>
+    <message>
+        <source>&amp;Wiederholen</source>
+        <translation>&amp;Redo</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Vorlagen in die Veranstaltung übernehmen und die gezeigte wählen</source>
+        <translation>Store the templates in the event and select the one shown</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>&amp;Vorlagen</source>
+        <translation>&amp;Templates</translation>
+    </message>
+    <message>
+        <source>&amp;Neu</source>
+        <translation>&amp;New</translation>
+    </message>
+    <message>
+        <source>Neue Vorlage, die aussieht wie der Auslieferungszustand</source>
+        <translation>New template that looks like the factory design</translation>
+    </message>
+    <message>
+        <source>Kopieren</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>Die gezeigte Vorlage kopieren</source>
+        <translation>Copy the template shown</translation>
+    </message>
+    <message>
+        <source>Umbenennen …</source>
+        <translation>Rename …</translation>
+    </message>
+    <message>
+        <source>Löschen</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <source>Die gezeigte Vorlage löschen</source>
+        <translation>Delete the template shown</translation>
+    </message>
+    <message>
+        <source>Datei laden …</source>
+        <translation>Load file …</translation>
+    </message>
+    <message>
+        <source>Vorlage aus einer Datei (*.tzvideo) dazunehmen</source>
+        <translation>Add a template from a file (*.tzvideo)</translation>
+    </message>
+    <message>
+        <source>Als Datei speichern …</source>
+        <translation>Save as file …</translation>
+    </message>
+    <message>
+        <source>Die gezeigte Vorlage samt Bildern und Schriften in eine Datei schreiben</source>
+        <translation>Write the template shown to a file, including images and fonts</translation>
+    </message>
+    <message>
+        <source>Vorlage umbenennen</source>
+        <translation>Rename template</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <source>Videovorlage laden</source>
+        <translation>Load video template</translation>
+    </message>
+    <message>
+        <source>Videovorlagen (*.%1)</source>
+        <translation>Video templates (*.%1)</translation>
+    </message>
+    <message>
+        <source>Videovorlage speichern</source>
+        <translation>Save video template</translation>
+    </message>
+    <message>
+        <source>&amp;Einblendungen</source>
+        <translation>&amp;Graphics</translation>
+    </message>
+    <message>
+        <source>Ein Punkt hinter dem Namen: Diese Einblendung hat in der Vorlage ein eigenes Layout.</source>
+        <translation>A dot after the name: this graphic has its own layout in the template.</translation>
+    </message>
+    <message>
+        <source>E&amp;lemente (vorn zuerst)</source>
+        <translation>E&amp;lements (front first)</translation>
+    </message>
+    <message>
+        <source>Hinzufügen</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>Bild wählen</source>
+        <translation>Choose image</translation>
+    </message>
+    <message>
+        <source>Bilder (*.png *.jpg *.jpeg *.bmp *.webp)</source>
+        <translation>Images (*.png *.jpg *.jpeg *.bmp *.webp)</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Gewähltes Element entfernen (Entf)</source>
+        <translation>Remove the selected element (Del)</translation>
+    </message>
+    <message>
+        <source>Nach vorn</source>
+        <translation>Bring forward</translation>
+    </message>
+    <message>
+        <source>Nach hinten</source>
+        <translation>Send backward</translation>
+    </message>
+    <message>
+        <source>Name in der Liste</source>
+        <translation>Name in the list</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Left</translation>
+    </message>
+    <message>
+        <source>Oben</source>
+        <translation>Top</translation>
+    </message>
+    <message>
+        <source>Breite</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>Höhe</source>
+        <translation>Height</translation>
+    </message>
+    <message>
+        <source>Links, oben:</source>
+        <translation>Left, top:</translation>
+    </message>
+    <message>
+        <source>Breite, Höhe:</source>
+        <translation>Width, height:</translation>
+    </message>
+    <message>
+        <source> %</source>
+        <translation> %</translation>
+    </message>
+    <message>
+        <source>Unter 100 % scheint das Kamerabild durch. Das geht sauber nur über NDI oder über SDI mit Key und Fill,
+nicht über eine Key-Farbe.</source>
+        <translation>Below 100 % the camera picture shows through. That only works cleanly over NDI or SDI with key and fill,
+not with a key colour.</translation>
+    </message>
+    <message>
+        <source>Deckkraft</source>
+        <translation>Opacity</translation>
+    </message>
+    <message>
+        <source>Deckkraft:</source>
+        <translation>Opacity:</translation>
+    </message>
+    <message>
+        <source>Farbe der Fläche</source>
+        <translation>Colour of the area</translation>
+    </message>
+    <message>
+        <source>Farbe</source>
+        <translation>Colour</translation>
+    </message>
+    <message>
+        <source>Farbe:</source>
+        <translation>Colour:</translation>
+    </message>
+    <message>
+        <source>Verlauf nach</source>
+        <translation>Gradient to</translation>
+    </message>
+    <message>
+        <source>Zweite Farbe des Verlaufs</source>
+        <translation>Second colour of the gradient</translation>
+    </message>
+    <message>
+        <source>Verlauf</source>
+        <translation>Gradient</translation>
+    </message>
+    <message>
+        <source>von oben nach unten</source>
+        <translation>top to bottom</translation>
+    </message>
+    <message>
+        <source>Runde Ecken haben eine geglättete Kante und brauchen deshalb NDI oder SDI mit Key und Fill.</source>
+        <translation>Rounded corners have a smoothed edge and therefore need NDI or SDI with key and fill.</translation>
+    </message>
+    <message>
+        <source>Ecken</source>
+        <translation>Corners</translation>
+    </message>
+    <message>
+        <source>Runde Ecken:</source>
+        <translation>Rounded corners:</translation>
+    </message>
+    <message>
+        <source>Fester Text und Platzhalter in geschweiften Klammern, zum Beispiel „Nr. {kennung}“</source>
+        <translation>Fixed text and placeholders in curly brackets, for example “No. {kennung}”</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Text</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>Text:</translation>
+    </message>
+    <message>
+        <source>Platzhalter einfügen</source>
+        <translation>Insert placeholder</translation>
+    </message>
+    <message>
+        <source>Schrift des Stils</source>
+        <translation>Font of the style</translation>
+    </message>
+    <message>
+        <source>Schrift des Textes</source>
+        <translation>Font of the text</translation>
+    </message>
+    <message>
+        <source>Passt der Text nicht, wird die Schrift bis hierhin kleiner. Danach nimmt das Programm die kürzere
+Fassung des Namens, und erst zuletzt kürzt es mit „…“.</source>
+        <translation>If the text does not fit, the font shrinks down to this size. After that the program uses the shorter
+form of the name, and only then truncates with “…”.</translation>
+    </message>
+    <message>
+        <source>Schriftgröße</source>
+        <translation>Font size</translation>
+    </message>
+    <message>
+        <source>Kleinste Schrift</source>
+        <translation>Smallest font</translation>
+    </message>
+    <message>
+        <source>kleinste:</source>
+        <translation>smallest:</translation>
+    </message>
+    <message>
+        <source>Größe:</source>
+        <translation>Size:</translation>
+    </message>
+    <message>
+        <source>fett</source>
+        <translation>bold</translation>
+    </message>
+    <message>
+        <source>kursiv</source>
+        <translation>italic</translation>
+    </message>
+    <message>
+        <source>Großbuchstaben</source>
+        <translation>Capitals</translation>
+    </message>
+    <message>
+        <source>zwei Zeilen</source>
+        <translation>two lines</translation>
+    </message>
+    <message>
+        <source>Passt der Text auch klein nicht in eine Zeile, steht er in zwei.</source>
+        <translation>If the text does not fit on one line even when small, it is set on two.</translation>
+    </message>
+    <message>
+        <source>Schriftschnitt</source>
+        <translation>Font style</translation>
+    </message>
+    <message>
+        <source>Zwei Zeilen</source>
+        <translation>Two lines</translation>
+    </message>
+    <message>
+        <source>links</source>
+        <translation>left</translation>
+    </message>
+    <message>
+        <source>Mitte</source>
+        <translation>centre</translation>
+    </message>
+    <message>
+        <source>rechts</source>
+        <translation>right</translation>
+    </message>
+    <message>
+        <source>Ausrichtung</source>
+        <translation>Alignment</translation>
+    </message>
+    <message>
+        <source>Ausrichtung:</source>
+        <translation>Alignment:</translation>
+    </message>
+    <message>
+        <source>Farbe der Schrift</source>
+        <translation>Colour of the text</translation>
+    </message>
+    <message>
+        <source>Schriftfarbe</source>
+        <translation>Text colour</translation>
+    </message>
+    <message>
+        <source>Schriftfarbe:</source>
+        <translation>Text colour:</translation>
+    </message>
+    <message>
+        <source>Anderes Bild …</source>
+        <translation>Other image …</translation>
+    </message>
+    <message>
+        <source>Bild</source>
+        <translation>Image</translation>
+    </message>
+    <message>
+        <source>Bild:</source>
+        <translation>Image:</translation>
+    </message>
+    <message>
+        <source>ganz zeigen</source>
+        <translation>show whole image</translation>
+    </message>
+    <message>
+        <source>Feld füllen, Ränder abschneiden</source>
+        <translation>fill the box, crop the edges</translation>
+    </message>
+    <message>
+        <source>auf das Feld strecken</source>
+        <translation>stretch to the box</translation>
+    </message>
+    <message>
+        <source>Einpassen</source>
+        <translation>Fit</translation>
+    </message>
+    <message>
+        <source>Einpassen:</source>
+        <translation>Fit:</translation>
+    </message>
+    <message>
+        <source>immer</source>
+        <translation>always</translation>
+    </message>
+    <message>
+        <source>nur wenn gefüllt:</source>
+        <translation>only if filled:</translation>
+    </message>
+    <message>
+        <source>nur wenn leer:</source>
+        <translation>only if empty:</translation>
+    </message>
+    <message>
+        <source>Zeigen</source>
+        <translation>Show</translation>
+    </message>
+    <message>
+        <source>Zeigen:</source>
+        <translation>Show:</translation>
+    </message>
+    <message>
+        <source>einmal je Zeile der Liste</source>
+        <translation>once per row of the list</translation>
+    </message>
+    <message>
+        <source>Wiederholt das Element für jede Zeile (Paar, Nummer, Feld), versetzt um den Abstand im Reiter „Einblendung“.
+Platzhalter wie {links}, {mitte} und {rechts} gelten dann für die jeweilige Zeile.</source>
+        <translation>Repeats the element for every row (couple, number, box), offset by the spacing on the “Graphic” tab.
+Placeholders such as {links}, {mitte} and {rechts} then refer to that row.</translation>
+    </message>
+    <message>
+        <source>Je Zeile</source>
+        <translation>Per row</translation>
+    </message>
+    <message>
+        <source>Der Auftritt des gewählten Elements. Beim Abgang läuft dieselbe Bewegung schnell rückwärts. Der Baustein bringt seine eigene Bewegung mit.</source>
+        <translation>The in-animation of the selected element. On the way out the same animation runs backwards quickly. The building block brings its own animation.</translation>
+    </message>
+    <message>
+        <source>keine</source>
+        <translation>none</translation>
+    </message>
+    <message>
+        <source>aufwischen</source>
+        <translation>wipe on</translation>
+    </message>
+    <message>
+        <source>hereinschieben</source>
+        <translation>slide in</translation>
+    </message>
+    <message>
+        <source>einblenden</source>
+        <translation>fade in</translation>
+    </message>
+    <message>
+        <source>frei (Stützpunkte)</source>
+        <translation>free (keyframes)</translation>
+    </message>
+    <message>
+        <source>Aufwischen und Hereinschieben bewegen nur deckende Flächen und gehen auch über eine Key-Farbe.
+Einblenden braucht NDI oder SDI mit Key und Fill.</source>
+        <translation>Wipe and slide only move opaque areas and also work with a key colour.
+Fading needs NDI or SDI with key and fill.</translation>
+    </message>
+    <message>
+        <source>Bewegung:</source>
+        <translation>Animation:</translation>
+    </message>
+    <message>
+        <source>von links</source>
+        <translation>from the left</translation>
+    </message>
+    <message>
+        <source>von rechts</source>
+        <translation>from the right</translation>
+    </message>
+    <message>
+        <source>von oben</source>
+        <translation>from the top</translation>
+    </message>
+    <message>
+        <source>von unten</source>
+        <translation>from the bottom</translation>
+    </message>
+    <message>
+        <source>aus der Mitte</source>
+        <translation>from the centre</translation>
+    </message>
+    <message>
+        <source>Richtung</source>
+        <translation>Direction</translation>
+    </message>
+    <message>
+        <source>Richtung:</source>
+        <translation>Direction:</translation>
+    </message>
+    <message>
+        <source> ms</source>
+        <translation> ms</translation>
+    </message>
+    <message>
+        <source>Beginn</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Dauer</source>
+        <translation>Duration</translation>
+    </message>
+    <message>
+        <source>Beginnt nach:</source>
+        <translation>Starts after:</translation>
+    </message>
+    <message>
+        <source>Dauert:</source>
+        <translation>Lasts:</translation>
+    </message>
+    <message>
+        <source>In Stützpunkte umwandeln</source>
+        <translation>Convert to keyframes</translation>
+    </message>
+    <message>
+        <source>Schreibt die gewählte Bewegung als Stützpunkte aus, die sich einzeln ändern lassen</source>
+        <translation>Writes the chosen animation out as keyframes that can be edited one by one</translation>
+    </message>
+    <message>
+        <source>ms</source>
+        <translation>ms</translation>
+    </message>
+    <message>
+        <source>→ x</source>
+        <translation>→ x</translation>
+    </message>
+    <message>
+        <source>↓ y</source>
+        <translation>↓ y</translation>
+    </message>
+    <message>
+        <source>Deckkraft %</source>
+        <translation>Opacity %</translation>
+    </message>
+    <message>
+        <source>Sichtbar %</source>
+        <translation>Visible %</translation>
+    </message>
+    <message>
+        <source>Weg</source>
+        <translation>Easing</translation>
+    </message>
+    <message>
+        <source>Je Zeile ein Zeitpunkt des Auftritts: Versatz im Raster, Deckkraft und der Teil, der von der gewählten
+Richtung aus schon sichtbar ist. Dazwischen bewegt sich das Element auf dem gewählten Weg.</source>
+        <translation>One point in time per row: offset in the grid, opacity and the part already visible from the chosen
+direction. In between, the element moves with the chosen easing.</translation>
+    </message>
+    <message>
+        <source>Stützpunkt</source>
+        <translation>Keyframe</translation>
+    </message>
+    <message>
+        <source>Stützpunkt dazu</source>
+        <translation>Add keyframe</translation>
+    </message>
+    <message>
+        <source>Stützpunkt weg</source>
+        <translation>Remove keyframe</translation>
+    </message>
+    <message>
+        <source>Eigenes Layout beginnen</source>
+        <translation>Start a custom layout</translation>
+    </message>
+    <message>
+        <source>Die mitgelieferte Einblendung bleibt als Baustein stehen. Sie lässt sich verschieben und in der Größe ändern,
+davor und dahinter kommen eigene Flächen, Bilder und Texte.</source>
+        <translation>The built-in graphic stays as a building block. It can be moved and resized,
+with your own areas, images and texts in front of and behind it.</translation>
+    </message>
+    <message>
+        <source>Aus einzelnen Elementen aufbauen</source>
+        <translation>Build from single elements</translation>
+    </message>
+    <message>
+        <source>Ersetzt die mitgelieferte Einblendung durch einzelne Flächen und Texte mit Platzhaltern,
+die sich frei setzen lassen. Wertung, Zwischenstand und Punkte im Tanz behalten den Baustein,
+weil ihre Zahlenspalten vom Turnier abhängen.</source>
+        <translation>Replaces the built-in graphic with single areas and texts with placeholders
+that can be placed freely. Marks, standings and scores per dance keep the building block
+because their columns depend on the competition.</translation>
+    </message>
+    <message>
+        <source>Zurück zum Auslieferungszustand</source>
+        <translation>Back to the factory design</translation>
+    </message>
+    <message>
+        <source>Elemente „je Zeile“</source>
+        <translation>Elements “per row”</translation>
+    </message>
+    <message>
+        <source>nie</source>
+        <translation>never</translation>
+    </message>
+    <message>
+        <source>Zeilen</source>
+        <translation>Rows</translation>
+    </message>
+    <message>
+        <source>Versatz je Zeile nach rechts</source>
+        <translation>Offset per row to the right</translation>
+    </message>
+    <message>
+        <source>Versatz je Zeile nach unten</source>
+        <translation>Offset per row downwards</translation>
+    </message>
+    <message>
+        <source>Versatz je Zeile (→, ↓):</source>
+        <translation>Offset per row (→, ↓):</translation>
+    </message>
+    <message>
+        <source>Neue Reihe nach:</source>
+        <translation>New column after:</translation>
+    </message>
+    <message>
+        <source>Versatz je Reihe nach rechts</source>
+        <translation>Offset per column to the right</translation>
+    </message>
+    <message>
+        <source>Versatz je Reihe nach unten</source>
+        <translation>Offset per column downwards</translation>
+    </message>
+    <message>
+        <source>Versatz je Reihe (→, ↓):</source>
+        <translation>Offset per column (→, ↓):</translation>
+    </message>
+    <message>
+        <source>Auftritt versetzt um:</source>
+        <translation>In-animation staggered by:</translation>
+    </message>
+    <message>
+        <source>Farben, Schrift und Logo gelten für alle Einblendungen der Vorlage, auch für die mitgelieferten.</source>
+        <translation>Colours, font and logo apply to all graphics of the template, including the built-in ones.</translation>
+    </message>
+    <message>
+        <source>Akzent und Platz 1</source>
+        <translation>Accent and 1st place</translation>
+    </message>
+    <message>
+        <source>Platz 2</source>
+        <translation>2nd place</translation>
+    </message>
+    <message>
+        <source>Platz 3</source>
+        <translation>3rd place</translation>
+    </message>
+    <message>
+        <source>mitgelieferte Schrift (Inter)</source>
+        <translation>built-in font (Inter)</translation>
+    </message>
+    <message>
+        <source>Schrift der Einblendungen</source>
+        <translation>Font of the graphics</translation>
+    </message>
+    <message>
+        <source>Schriftdatei laden …</source>
+        <translation>Load font file …</translation>
+    </message>
+    <message>
+        <source>Eine Schrift (TTF, OTF) in die Vorlage aufnehmen. Sie wandert mit der Vorlage und der Veranstaltung;
+ob die Lizenz der Schrift das erlaubt, prüfen Sie bitte selbst.</source>
+        <translation>Embed a font (TTF, OTF) in the template. It travels with the template and the event;
+please check yourself whether the font licence allows that.</translation>
+    </message>
+    <message>
+        <source>Schriftdatei laden</source>
+        <translation>Load font file</translation>
+    </message>
+    <message>
+        <source>Schriften (*.ttf *.otf)</source>
+        <translation>Fonts (*.ttf *.otf)</translation>
+    </message>
+    <message>
+        <source>Logo …</source>
+        <translation>Logo …</translation>
+    </message>
+    <message>
+        <source>Logo wählen</source>
+        <translation>Choose logo</translation>
+    </message>
+    <message>
+        <source>Logo</source>
+        <translation>Logo</translation>
+    </message>
+    <message>
+        <source>Logo:</source>
+        <translation>Logo:</translation>
+    </message>
+    <message>
+        <source>ohne Platte</source>
+        <translation>no backing plate</translation>
+    </message>
+    <message>
+        <source>Das Logo steht dann direkt auf dem Balken. Sinnvoll bei Logos mit durchsichtigem Hintergrund.</source>
+        <translation>The logo then sits directly on the bar. Useful for logos with a transparent background.</translation>
+    </message>
+    <message>
+        <source>Logoplatte</source>
+        <translation>Logo plate</translation>
+    </message>
+    <message>
+        <source>Platte unter dem Logo</source>
+        <translation>Plate behind the logo</translation>
+    </message>
+    <message>
+        <source>Auslieferungszustand</source>
+        <translation>Factory design</translation>
+    </message>
+    <message>
+        <source>Ohne Namen</source>
+        <translation>Unnamed</translation>
+    </message>
+    <message>
+        <source>Text %1</source>
+        <translation>Text %1</translation>
+    </message>
+    <message>
+        <source> (je Zeile)</source>
+        <translation> (per row)</translation>
+    </message>
+    <message>
+        <source>Durch einzelne Elemente ersetzen</source>
+        <translation>Replace with single elements</translation>
+    </message>
+    <message>
+        <source>Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.</source>
+        <translation>The factory design cannot be changed. “New” creates a template that looks the same.</translation>
+    </message>
+    <message numerus="yes">
+        <source>„%1“ hat in dieser Vorlage ein eigenes Layout mit %n Element(en).</source>
+        <translation>
+            <numerusform>“%1” has its own layout with %n element in this template.</numerusform>
+            <numerusform>“%1” has its own layout with %n elements in this template.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>„%1“ sieht aus wie im Auslieferungszustand, mit den Farben und der Schrift des Stils.</source>
+        <translation>“%1” looks like the factory design, with the colours and font of the style.</translation>
+    </message>
+    <message>
+        <source>Diese Einblendung hat noch kein eigenes Layout. Im Reiter „Einblendung“ lässt sich eines beginnen; Farben, Schrift und Logo stehen im Reiter „Stil“.</source>
+        <translation>This graphic has no layout of its own yet. You can start one on the “Graphic” tab; colours, font and logo are on the “Style” tab.</translation>
+    </message>
+    <message>
+        <source>Kein Element gewählt. In die Zeichenfläche oder in die Liste links klicken.</source>
+        <translation>No element selected. Click in the canvas or in the list on the left.</translation>
+    </message>
+    <message>
+        <source>Platzhalter einfügen …</source>
+        <translation>Insert placeholder …</translation>
+    </message>
+    <message>
+        <source>  – hier: %1</source>
+        <translation>  – here: %1</translation>
+    </message>
+    <message>
+        <source>Flagge</source>
+        <translation>Flag</translation>
+    </message>
+    <message>
+        <source>Zeile hervorgehoben</source>
+        <translation>Row highlighted</translation>
+    </message>
+    <message>
+        <source>gleichmäßig</source>
+        <translation>linear</translation>
+    </message>
+    <message>
+        <source>bremst ab</source>
+        <translation>ease out</translation>
+    </message>
+    <message>
+        <source>beschleunigt</source>
+        <translation>ease in</translation>
+    </message>
+    <message>
+        <source>weich</source>
+        <translation>ease in and out</translation>
+    </message>
+    <message>
+        <source>aus dem Steuerfenster</source>
+        <translation>from the control window</translation>
+    </message>
+    <message>
+        <source>%1 × %2 Bildpunkte</source>
+        <translation>%1 × %2 pixels</translation>
+    </message>
+    <message>
+        <source>Neue Vorlage</source>
+        <translation>New template</translation>
+    </message>
+    <message>
+        <source>Eigene Vorlage</source>
+        <translation>Custom template</translation>
+    </message>
+    <message>
+        <source>Vorlage kopieren</source>
+        <translation>Copy template</translation>
+    </message>
+    <message>
+        <source>%1 (Kopie)</source>
+        <translation>%1 (copy)</translation>
+    </message>
+    <message>
+        <source>Vorlage löschen</source>
+        <translation>Delete template</translation>
+    </message>
+    <message>
+        <source>Vorlage laden</source>
+        <translation>Load template</translation>
+    </message>
+    <message>
+        <source>Geladene Vorlage</source>
+        <translation>Loaded template</translation>
+    </message>
+    <message>
+        <source>Der Auslieferungszustand ist keine Vorlage; zuerst mit „Neu“ eine anlegen.</source>
+        <translation>The factory design is not a template; create one with “New” first.</translation>
+    </message>
+    <message>
+        <source>Eigenes Layout</source>
+        <translation>Custom layout</translation>
+    </message>
+    <message>
+        <source>Layout entfernen</source>
+        <translation>Remove layout</translation>
+    </message>
+    <message>
+        <source>Element hinzufügen</source>
+        <translation>Add element</translation>
+    </message>
+    <message>
+        <source>Bild hinzufügen</source>
+        <translation>Add image</translation>
+    </message>
+    <message>
+        <source>Element entfernen</source>
+        <translation>Remove element</translation>
+    </message>
+    <message>
+        <source>Ebene</source>
+        <translation>Layer</translation>
+    </message>
+    <message>
+        <source>Lage</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <source>Stützpunkte</source>
+        <translation>Keyframes</translation>
+    </message>
+    <message>
+        <source>&amp;Anhalten</source>
+        <translation>&amp;Stop</translation>
+    </message>
+    <message>
+        <source>Halbdurchsichtig: Diese Einblendung geht sauber nur über NDI oder über SDI mit Key und Fill hinaus. Über eine Key-Farbe gäbe es Farbsäume.</source>
+        <translation>Semi-transparent: this graphic only goes out cleanly over NDI or SDI with key and fill. A key colour would leave colour fringes.</translation>
+    </message>
+    <message>
+        <source>Über den Sicherheitsrand (gelb) hinaus: %1. Am Rand schneiden manche Bildschirme ab.</source>
+        <translation>Outside the safe area (yellow): %1. Some screens crop the edges.</translation>
+    </message>
+    <message>
+        <source>Mit „…“ gekürzt: %1</source>
+        <translation>Truncated with “…”: %1</translation>
+    </message>
+    <message>
+        <source>Die Änderungen an den Vorlagen verwerfen?</source>
+        <translation>Discard the changes to the templates?</translation>
+    </message>
+    <message>
+        <source>Platzhalter der Bedingung</source>
+        <translation>Placeholder of the condition</translation>
+    </message>
+</context>
+<context>
     <name>tz::VideoFernsteuerung</name>
     <message>
         <source>Auf Sendung (Vorschau übernehmen)</source>
@@ -15885,6 +17167,60 @@ Stop output anyway?</translation>
     <message>
         <source>Freigegeben werden nur die Plätze dieses Finales. Ergebnis, Siegerehrung und Podest bleiben gesperrt.</source>
         <translation>Only the places of this final are released. Result, prize-giving and podium stay locked.</translation>
+    </message>
+    <message>
+        <source>V&amp;orlage:</source>
+        <translation>T&amp;emplate:</translation>
+    </message>
+    <message>
+        <source>Aussehen der Einblendungen. Die Wahl gehört zur Veranstaltung und wandert mit ihrer Datei.
+Auf Sendung gilt sie erst mit dem nächsten Bild.</source>
+        <translation>Look of the graphics. The choice belongs to the event and travels with its file.
+On air it only applies from the next graphic.</translation>
+    </message>
+    <message>
+        <source>Vorlagen bearbeiten …</source>
+        <translation>Edit templates …</translation>
+    </message>
+    <message>
+        <source>Farben, Schrift, Logo und eigene Layouts je Einblendung; Vorlagen als Datei speichern und laden</source>
+        <translation>Colours, font, logo and custom layouts per graphic; save and load templates as files</translation>
+    </message>
+    <message>
+        <source>Datei laden …</source>
+        <translation>Load file …</translation>
+    </message>
+    <message>
+        <source>Videovorlage laden</source>
+        <translation>Load video template</translation>
+    </message>
+    <message>
+        <source>Videovorlagen (*.%1)</source>
+        <translation>Video templates (*.%1)</translation>
+    </message>
+    <message>
+        <source>Auf Sendung sind halbdurchsichtige Teile der Vorlage. Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI oder über SDI mit Key und Fill.</source>
+        <translation>Semi-transparent parts of the template are on air. With the key colour that causes colour fringes; it is only clean over NDI or SDI with key and fill.</translation>
+    </message>
+    <message>
+        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage). Über die Key-Farbe gibt das Farbsäume; sauber geht es nur über NDI oder über SDI mit Key und Fill.</source>
+        <translation>This graphic has semi-transparent parts (template). With the key colour that causes colour fringes; it is only clean over NDI or SDI with key and fill.</translation>
+    </message>
+    <message>
+        <source>Diese Einblendung hat halbdurchsichtige Teile (Vorlage): nur über NDI oder über SDI mit Key und Fill senden, nicht über eine Key-Farbe. Bei SDI im Bildmischer vormultipliziertes Alpha einstellen.</source>
+        <translation>This graphic has semi-transparent parts (template): send it only over NDI or SDI with key and fill, not with a key colour. For SDI set the vision mixer to premultiplied alpha.</translation>
+    </message>
+    <message>
+        <source>Farben und Logo bestimmt die gewählte Vorlage.</source>
+        <translation>Colours and logo are set by the selected template.</translation>
+    </message>
+    <message>
+        <source>Auslieferungszustand</source>
+        <translation>Factory design</translation>
+    </message>
+    <message>
+        <source>Ohne Namen</source>
+        <translation>Unnamed</translation>
     </message>
 </context>
 <context>

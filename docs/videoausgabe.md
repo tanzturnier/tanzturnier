@@ -86,7 +86,7 @@ Jeder Weg startet für sich, auch mehrere zugleich; alle zeigen dasselbe Sendebi
 
 - **Formate** für SDI und NDI: 1080p25, p29,97, p50, p59,94, p60, 1080i50, 1080i59,94 und 2160p25 bis p60. Das Format muss zur Produktion passen. Bei 1080i stammen die beiden Halbbilder aus verschiedenen Zeitpunkten, die Bewegung ist also so flüssig wie bei 50p.
 - **Bildtakt:** Ein eigener Programmfaden rechnet jedes Bild auf seinen Zeitpunkt. Was im Turnierbüro geschieht, hält die Bewegung nicht an. Der Stand neben dem Weg zählt ausgefallene Bilder.
-- **Alpha:** Jeder Bildpunkt ist ganz deckend oder ganz durchsichtig (schwarz). Es ist deshalb gleich, ob der Mischer auf vormultipliziertes („shaped“, „linear“) oder einfaches Alpha steht, und es gibt keine Farbsäume.
+- **Alpha:** Im Auslieferungszustand ist jeder Bildpunkt ganz deckend oder ganz durchsichtig (schwarz). Es ist deshalb gleich, ob der Mischer auf vormultipliziertes („shaped“, „linear“) oder einfaches Alpha steht, und es gibt keine Farbsäume. Eine eigene Vorlage kann halbdurchsichtige Teile enthalten (Abschnitt „Vorlagen“). Dann gilt: NDI trägt unvormultipliziertes Alpha, wie NDI es für BGRA festlegt; bei SDI und bei Key und Fill auf zwei Bildschirmen ist das Fill vormultipliziert, der Mischer muss auf vormultipliziertes Alpha stehen.
 - **Testbild:** Farbbalken, Graukeil, Pegel (0/8 und 255/247), Key-Feld, Sicherheitsränder und ein Laufbalken auf alle laufenden Wege. Damit den Mischer einstellen: Im Key-Feld muss das Kamerabild stehen, der Laufbalken darf nicht springen. Es endet mit „Ausblenden“ oder dem nächsten „Auf Sendung“. Steht etwas auf Sendung oder meldet der Mischer Rotlicht, fragt das Programm vorher nach.
 - **Farbraum und Pegel:** SDR nach Rec. 709, auch in 2160p. Das Programm übergibt 8 Bit RGB mit Alpha, das SDI-Gerät wandelt in Videopegel. HDR (HLG, PQ) und Rec. 2020 gibt es nicht; in einer HDR-Produktion wandelt der Mischer.
 - **Gleichmaß:** Weicht der Takt mehr als 4 ms vom Soll ab, steht „Takt schwankt um … ms“ im Stand.
@@ -152,6 +152,25 @@ Noch auf echter Hardware zu prüfen:
 7. SDI: Testbild in 1080i50, 1080p50 und 2160p50 über DeckLink und UltraStudio; Key am zweiten Ausgang, Pegel am Messgerät, Haustakt an- und abstecken, UltraStudio im Betrieb abziehen. Bisher nur gegen eine nachgebaute Treiberbibliothek geprüft (`tests/attrappe_decklink.cpp`).
 8. NDI: im Mischer mit Alpha, 2160p50 über das Produktionsnetz. Geprüft ist bisher 1080p50 auf einem Rechner gegen die echte Laufzeit.
 9. Alter Windows-Laptop: Grafikkarte wählen; geht sie nicht, muss die Meldung kommen und das Bild stehen bleiben.
+10. Vorlage mit halbdurchsichtiger Fläche und mit Schrift ohne Fläche darunter: über NDI in vMix oder OBS und über SDI mit Key und Fill am Bildmischer ansehen. Die Kanten dürfen weder hell noch dunkel gesäumt sein; bei SDI steht der Mischer dafür auf vormultipliziertem Alpha. Geprüft ist bisher nur das Bild im Programm, kein Mischer.
+
+## Vorlagen
+
+Das Aussehen der Einblendungen lässt sich je Veranstaltung ändern. Welche Einblendungen es gibt und was in ihnen steht, bleibt Sache des Programms; eine Vorlage bestimmt Farben, Schrift, Logo, Lage, Größe, Deckkraft, eigene Grafiken und die Bewegung. Was das Programm mitbringt, heißt Auslieferungszustand und lässt sich nicht verändern.
+
+Im Reiter „Darstellung“ steht die Zeile „Vorlage“. Die Auswahl gilt für die Veranstaltung und wird mit ihr gespeichert, im Mehrplatzbetrieb also an jedem Platz. „Datei laden …“ nimmt eine Vorlage aus einer Datei (`*.tzvideo`) dazu und wählt sie, „Vorlagen bearbeiten …“ öffnet den Editor. Ist eine Vorlage gewählt, bestimmt sie Farben und Logo; die Knöpfe dafür im Steuerfenster sind dann gesperrt. Eine neu gewählte oder geänderte Vorlage geht erst mit dem nächsten „Auf Sendung“ hinaus, was gerade gesendet wird, bleibt, wie es ist.
+
+Der Editor zeigt links die Vorlagen, die Einblendungen und die Elemente der gewählten Einblendung, in der Mitte die Einblendung mit Beispieldaten und rechts die Eigenschaften. „Neu“ legt eine Vorlage an, die aussieht wie der Auslieferungszustand, mit den Farben aus dem Steuerfenster. Der Reiter „Stil“ ändert Farben, Schrift (auch aus einer Schriftdatei) und Logo für alle Einblendungen der Vorlage auf einmal.
+
+Soll eine Einblendung anders aufgebaut sein, bekommt sie im Reiter „Einblendung“ ein eigenes Layout. „Eigenes Layout beginnen“ behält die mitgelieferte Einblendung als Baustein, der sich verschieben und verkleinern lässt; davor und dahinter kommen eigene Flächen, Texte, Bilder, Flaggen und das Logo. „Aus einzelnen Elementen aufbauen“ ersetzt den Baustein durch einzelne Flächen und Texte mit Platzhaltern wie `{titel}` oder `{kennung}`, die sich frei setzen lassen. Wertung, Zwischenstand und Punkte im Tanz behalten den Baustein, weil ihre Zahlenspalten vom Turnier abhängen. Einblendungen mit eigenem Layout tragen in der Liste einen Punkt. „Zurück zum Auslieferungszustand“ entfernt das Layout wieder.
+
+Elemente lassen sich in der Zeichenfläche anklicken, ziehen und an den Griffen in der Größe ändern. Sie rasten auf 4 Rasterpunkte, an den Sicherheitsrand und an die Bildmitte; mit Alt bewegen sie sich frei, die Pfeiltasten schieben um 1, mit Umschalt um 10 Punkte. Entf entfernt das gewählte Element. Alle Maße gelten im Raster 1920×1080. Die Liste der Platzhalter steht unter dem Textfeld und zeigt zu jedem, was er in der Beispieleinblendung gerade enthält. „Lange Namen“ füllt die Beispieldaten mit sehr langen Namen. Passt ein Text nicht, wird die Schrift bis zur eingestellten kleinsten Größe kleiner, danach nimmt das Programm die kürzere Fassung des Namens und kürzt zuletzt mit „…“; der Editor meldet das unter der Zeichenfläche.
+
+Im Reiter „Bewegung“ bekommt jedes Element seinen Auftritt: aufwischen, hereinschieben oder einblenden, mit Richtung, Beginn und Dauer. „In Stützpunkte umwandeln“ schreibt die Bewegung als Tabelle aus Zeitpunkt, Versatz, Deckkraft und sichtbarem Anteil aus, die sich Zeile für Zeile ändern und ergänzen lässt. „Abspielen“ zeigt Auftritt, Stand und Abgang, der Regler daneben jeden Zeitpunkt des Auftritts. Beim Abgang läuft der Auftritt in 250 ms rückwärts. Die Einstellung „Bewegung: keine“ im Steuerfenster gilt auch für Vorlagen.
+
+Halbdurchsichtige Flächen, runde Ecken, Bilder mit weichem Rand, Schrift ohne Fläche darunter und das Einblenden brauchen den Alphakanal und gehen deshalb sauber nur über NDI oder über SDI mit Key und Fill hinaus. Über eine Key-Farbe gäbe es Farbsäume. Der Editor weist unter der Zeichenfläche darauf hin. Das Steuerfenster meldet es gelb, solange eine solche Einblendung in der Vorschau liegt, und rot, wenn sie über eine Key-Farbe auf Sendung ist. Aufwischen und Hereinschieben deckender Flächen gehen über jeden Weg.
+
+„Als Datei speichern …“ schreibt die gezeigte Vorlage samt Bildern und Schriften in eine Datei, die sich an einem anderen Rechner oder in einer anderen Veranstaltung laden lässt. Rückgängig (Strg+Z) gilt für alle Schritte im Editor; „Übernehmen“ legt die Vorlagen in der Veranstaltung ab und wählt die gezeigte, „Abbrechen“ verwirft nach Rückfrage. Das Dateiformat beschreibt `docs/videovorlagen.md`.
 
 ## Flaggen
 
@@ -216,6 +235,8 @@ tanzturnier --video-beispiele ORDNER
 ```
 
 Schreibt jede Einblendung der Demo als PNG (1920×1080), dazu ein Bild des Steuerfensters, dazu je Bewegung einen Bogen mit 12 Bildern (`bewegung-*.png`), prüft Bewegungen, Flaggen, Trennung von Vorschau und Sendung, Fernsteuerung und die Sperrfälle (unvollständige Endrunde, Kreuzrunde ohne Entscheidung, Qualifizierte der Endrunde, Turnier ohne Runden). Exit-Code 0 = alles in Ordnung.
+
+`tanzturnier --video-vorlagen ORDNER` prüft nur die Vorlagen und ihren Editor und ist Teil von `--video-beispiele`: Eine Vorlage ohne eigenes Layout und der Baustein in voller Größe ändern keinen Bildpunkt, auch nicht mitten im Auftritt; die Layouts aus Elementen zeichnen jede Einblendung deckend, ihr Auftritt endet im Standbild und ihr Abgang leer; Datei und Text überstehen den Rundlauf, fremde, beschädigte und neuere Dateien werden abgewiesen; der Editor wird ohne Maus bedient, einschließlich Ziehen, Stützpunkten und Rückgängig bis zum Anfang. Dazu entstehen `vorlageneditor*.png` und je Einblendung `vorlage-elemente-*.png`. In ctest läuft das als `video_vorlagen`.
 
 `tanzturnier --video-signale` prüft den Bildgeber: sauberes Alpha in allen Bewegungen, fester Takt, Halbbilder, dazu NDI und die erste DeckLink-Karte, wenn vorhanden. `bild`, `takt`, `ndi` oder `sdi` dahinter prüft nur diesen Teil. In ctest laufen `video_signale_*` unter Linux gegen die nachgebaute Karte.
 
