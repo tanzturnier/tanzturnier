@@ -3,15 +3,18 @@
 // und ist deshalb auch am Arbeitsplatz „nur Ansicht“ erreichbar.
 #include "videoausgabe.h"
 #include "systemfarben.h"
+#include "videofernsteuerung.h"
 
 #include "kern/auswertung.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 
 #include <QAbstractButton>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QCloseEvent>
 #include <QColor>
 #include <QColorDialog>
@@ -20,12 +23,15 @@
 #include <QFileInfo>
 #include <QFont>
 #include <QFormLayout>
+#include <QFrame>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QIcon>
 #include <QKeyEvent>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
@@ -40,6 +46,9 @@
 #include <QSignalBlocker>
 #include <QSize>
 #include <QSpinBox>
+#include <QStringList>
+#include <QStyle>
+#include <QTableWidget>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -47,6 +56,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <utility>
 
 namespace tz {
 
@@ -165,8 +175,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_text2 = new QLineEdit;
     m_text1->setPlaceholderText(tr("erste Zeile"));
     m_text2->setPlaceholderText(tr("zweite Zeile"));
-    for (QComboBox *box : {m_turnier, m_runde, m_tanz, m_paar, m_offizieller, m_platz})
+    for (QComboBox *box : {m_turnier, m_runde, m_tanz, m_paar, m_offizieller, m_platz}) {
         box->setMinimumContentsLength(24);
+        // Lange Einträge dürfen die Spalte nicht verbreitern.
+        box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    }
 
     // Auswahlliste mit Zurück-/Vor-Knöpfen.
     auto mitSchritten = [this](QComboBox *box) {
@@ -206,10 +219,10 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     form->addRow(tr("Infotext &2:"), m_text2);
     links->addLayout(form);
 
-    auto *knoepfe = new QGroupBox(tr("Einblendung (nochmals drücken blendet aus)"));
+    auto *knoepfe = new QGroupBox(tr("Einblendung in die Vorschau legen"));
     auto *raster = new QGridLayout(knoepfe);
     m_bilder = new QButtonGroup(this);
-    m_bilder->setExclusive(false); // höchstens eine aktiv, aber abwählbar
+    m_bilder->setExclusive(false); // höchstens eine gewählt, aber abwählbar
     [[maybe_unused]] QFont fett = font();
     fett.setBold(true);
     fett.setPointSizeF(fett.pointSizeF() * 1.15);
@@ -224,21 +237,50 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         m_bilder->addButton(k, static_cast<int>(bilder.at(i)));
         raster->addWidget(k, static_cast<int>(i / 3), static_cast<int>(i % 3));
     }
-    auto *aus = new QPushButton(tr("Alles ausblende&n"));
-#ifndef Q_OS_MACOS // höhere Knöpfe zeichnet macOS als alte Rechtecke
-    aus->setMinimumHeight(48);
-#endif
-    raster->addWidget(aus, static_cast<int>((bilder.size() + 2) / 3), 0, 1, 3);
     links->addWidget(knoepfe);
     links->addStretch(1);
-    haupt->addWidget(rollbar(linkeSpalte), 0);
+    m_linkeSpalte = linkeSpalte;
+    m_linkerBereich = rollbar(linkeSpalte);
+    haupt->addWidget(m_linkerBereich, 0);
 
-    // --- rechts: Vorschau, Hinweis, Hintergrund, Ausgabe ---
+    // --- rechts: Vorschau und Sendung, Hinweis, Hintergrund, Ausgabe ---
     auto *rechts = new QVBoxLayout;
+    auto *monitore = new QGridLayout;
+    auto monitor = [monitore](int spalte, QLabel *titel, VideoAusgabe *bild, QPushButton *k, const QString &rahmen) {
+        QFont f = titel->font();
+        f.setBold(true);
+        titel->setFont(f);
+        bild->setMinimumSize(320, 180);
+        bild->setFocusPolicy(Qt::NoFocus);
+        auto *kasten = new QFrame;
+        kasten->setObjectName(QStringLiteral("videomonitor"));
+        kasten->setStyleSheet(QStringLiteral("#videomonitor { border: 4px solid %1; }").arg(rahmen));
+        auto *innen = new QVBoxLayout(kasten);
+        innen->setContentsMargins(4, 4, 4, 4);
+        innen->addWidget(bild);
+#ifndef Q_OS_MACOS // höhere Knöpfe zeichnet macOS als alte Rechtecke
+        k->setMinimumHeight(48);
+#endif
+        monitore->addWidget(titel, 0, spalte);
+        monitore->addWidget(kasten, 1, spalte);
+        monitore->addWidget(k, 2, spalte);
+        monitore->setColumnStretch(spalte, 1);
+    };
     m_vorschau = new VideoAusgabe;
-    m_vorschau->setMinimumSize(480, 270);
-    m_vorschau->setFocusPolicy(Qt::NoFocus);
-    rechts->addWidget(m_vorschau, 1);
+    m_sendung = new VideoAusgabe;
+    m_sendetitel = new QLabel;
+    m_senden = new QPushButton(tr("Auf Sendung"));
+    m_senden->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return));
+    m_senden->setToolTip(tr("Vorschau in die Ausgabe übernehmen (%1)")
+                             .arg(m_senden->shortcut().toString(QKeySequence::NativeText)));
+    m_weg = new QPushButton(tr("Ausblenden"));
+    m_weg->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Return));
+    m_weg->setToolTip(tr("Einblendung aus der Ausgabe nehmen, nur der Hintergrund bleibt (%1)")
+                          .arg(m_weg->shortcut().toString(QKeySequence::NativeText)));
+    monitor(0, new QLabel(tr("Vorschau")), m_vorschau, m_senden, QStringLiteral("#8a8a8a"));
+    monitor(1, m_sendetitel, m_sendung, m_weg, QStringLiteral("#d01818"));
+    monitore->setRowStretch(1, 1);
+    rechts->addLayout(monitore, 1);
     m_hinweis = new QLabel;
     m_hinweis->setWordWrap(true);
     setzeTextrolle(m_hinweis, Farbrolle::Fehler, true);
@@ -285,11 +327,23 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     ausZeile->addWidget(m_bildschirm, 1);
     ausZeile->addWidget(m_start);
     rechts->addWidget(ausgabeKasten);
+
+    auto *fernKasten = new QGroupBox(tr("Fernsteuerung (Stream Deck)"));
+    auto *fernZeile = new QHBoxLayout(fernKasten);
+    m_fernAn = new QCheckBox(tr("&Einschalten"));
+    m_fernAn->setToolTip(tr("Nimmt Befehle von Programmen auf diesem Rechner an, solange dieses Fenster offen ist."));
+    m_fernAdressen = new QPushButton(tr("A&dressen für die Tasten …"));
+    m_fernStand = new QLabel;
+    m_fernStand->setWordWrap(true);
+    fernZeile->addWidget(m_fernAn);
+    fernZeile->addWidget(m_fernAdressen);
+    fernZeile->addWidget(m_fernStand, 1);
+    rechts->addWidget(fernKasten);
     haupt->addLayout(rechts, 1);
 
     m_uhrTakt = new QTimer(this);
     m_uhrTakt->setInterval(1000);
-    connect(m_uhrTakt, &QTimer::timeout, this, [this] { zeichneNeu(); });
+    connect(m_uhrTakt, &QTimer::timeout, this, [this] { uhrTakt(); });
 
     // --- Verbindungen ---
     connect(m_turnier, &QComboBox::currentIndexChanged, this, [this] {
@@ -311,10 +365,8 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     for (QLineEdit *e : {m_text1, m_text2})
         connect(e, &QLineEdit::textChanged, this, [this] { uebernehmeAuswahl(); });
     connect(m_bilder, &QButtonGroup::idClicked, this, [this](int id) { schalte(static_cast<Videobild>(id)); });
-    connect(aus, &QPushButton::clicked, this, [this] {
-        m_wahl.bild = Videobild::Nichts;
-        zeichneNeu();
-    });
+    connect(m_senden, &QPushButton::clicked, this, [this] { sende(); });
+    connect(m_weg, &QPushButton::clicked, this, [this] { nimmWeg(); });
     connect(m_hintergrund, &QComboBox::activated, this, [this] {
         m_gestaltung.hintergrund = static_cast<Videohintergrund>(datenInt(m_hintergrund, 0));
         if (m_gestaltung.hintergrund == Videohintergrund::Bild && !QFileInfo::exists(m_gestaltung.bildPfad))
@@ -357,6 +409,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         speichereEinstellungen();
         zeichneNeu();
     });
+    connect(m_fernAn, &QCheckBox::toggled, this, [this](bool an) {
+        QSettings().setValue(QStringLiteral("video/fernsteuerung"), an);
+        setzeFernsteuerung(an);
+    });
+    connect(m_fernAdressen, &QPushButton::clicked, this, [this] { zeigeFernadressen(); });
     connect(m_start, &QPushButton::clicked, this, [this] { setzeAusgabeAktiv(!ausgabeAktiv()); });
     // Eingabetaste in einem Feld darf keine Einblendung auslösen: kein Standardknopf.
     for (QPushButton *k : findChildren<QPushButton *>()) {
@@ -365,6 +422,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     }
 
     aktualisiere();
+    {
+        const QSignalBlocker sperre(m_fernAn);
+        m_fernAn->setChecked(QSettings().value(QStringLiteral("video/fernsteuerung"), false).toBool());
+    }
+    setzeFernsteuerung(m_fernAn->isChecked());
 }
 
 VideoSteuerung::~VideoSteuerung()
@@ -373,6 +435,16 @@ VideoSteuerung::~VideoSteuerung()
         m_ausgabe->disconnect(this);
         delete m_ausgabe.data();
     }
+}
+
+void VideoSteuerung::showEvent(QShowEvent *e)
+{
+    // Breit genug für die Spalte samt Rollbalken: die Schrittknöpfe ▶ liegen am
+    // rechten Rand. Erst hier stehen Stil und Schrift fest.
+    m_linkerBereich->setMinimumWidth(m_linkeSpalte->sizeHint().width()
+                                     + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 12);
+    layout()->activate(); // Fenster gleich auf die neue Mindestbreite bringen
+    QDialog::showEvent(e);
 }
 
 void VideoSteuerung::keyPressEvent(QKeyEvent *e)
@@ -416,6 +488,7 @@ void VideoSteuerung::aktualisiere()
 {
     fuelleTurniere();
     fuelleRunden();
+    pruefeSendung();
     uebernehmeAuswahl();
 }
 
@@ -538,19 +611,29 @@ void VideoSteuerung::fuelleAbhaengige()
     waehleNachDaten(m_offizieller, altOff, 0);
 
     // Plätze nur, wenn das Ergebnis feststeht – sonst verriete schon die Liste es.
-    const QVariant altPlatz = m_platz->currentData();
+    // Reihenfolge der Siegerehrung: schlechtester Platz zuerst, der Sieger zuletzt.
+    // Vorgabe ist der letzte Platz der Endrunde, ▶ geht zum nächstbesseren.
+    const QVariant altPlatz = m_platzTurnier == m_wahl.turnier ? m_platz->currentData() : QVariant();
+    m_platzTurnier = m_wahl.turnier;
+    int platzVorgabe = 0;
     m_platz->clear();
     if (t && videoErgebnisSteht(*t)) {
         const Gesamtergebnis g = gesamtergebnisImTurnier(*t);
-        for (std::size_t i = 0; i < g.zeilen.size(); ++i) {
+        const int endrunde = indexDerPlatzierungsrunde(*t);
+        bool gefunden = false;
+        for (std::size_t i = g.zeilen.size(); i-- > 0;) {
             const Ergebniszeile &z = g.zeilen[i];
             if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz())
                 continue;
+            if (!gefunden && z.letzteRunde == endrunde) {
+                platzVorgabe = m_platz->count();
+                gefunden = true;
+            }
             m_platz->addItem(tr("%1 – %2").arg(q(platzText(z.platz)), videoStarterName(m_v, *t, z.startnummer)),
                              static_cast<int>(i));
         }
     }
-    waehleNachDaten(m_platz, altPlatz, 0);
+    waehleNachDaten(m_platz, altPlatz, platzVorgabe);
     m_fuellt = vorher;
 }
 
@@ -590,28 +673,228 @@ void VideoSteuerung::zeichneNeu()
             m_wahl.seite = m_seite->value() - 1;
         }
     }
-    // Immer frisch aus dem Modell: wird ein Ergebnis durch eine Korrektur
-    // ungültig, verschwindet es von selbst.
     m_szene = baueVideoszene(m_v, m_wahl);
     m_vorschau->zeige(m_szene, m_gestaltung);
-    if (m_ausgabe)
-        m_ausgabe->zeige(m_szene, m_gestaltung);
+    m_senden->setEnabled(m_szene.form != Videoform::Leer);
+    zeigeSendung();
     for (QAbstractButton *k : m_bilder->buttons()) {
         const QSignalBlocker sperre(k);
         k->setChecked(m_bilder->id(k) == static_cast<int>(m_wahl.bild));
     }
-    m_hinweis->setText(m_szene.form == Videoform::Leer && !m_szene.hinweis.isEmpty()
-                           ? tr("Nicht gezeigt: %1").arg(m_szene.hinweis)
-                           : QString());
+    QStringList hinweise;
+    if (!m_sendehinweis.isEmpty())
+        hinweise << tr("Von der Sendung genommen: %1").arg(m_sendehinweis);
+    if (m_szene.form == Videoform::Leer && !m_szene.hinweis.isEmpty())
+        hinweise << tr("Lässt sich nicht senden: %1").arg(m_szene.hinweis);
+    // Grüner Key und Flaggen vertragen sich nicht (ältere gespeicherte Einstellung).
+    const bool mitFlagge = !m_szene.flagge.isEmpty()
+        || std::any_of(m_szene.zeilen.begin(), m_szene.zeilen.end(), [](const Videozeile &z) { return !z.flagge.isEmpty(); });
+    const int ton = m_gestaltung.keyfarbe.hsvHue();
+    if (mitFlagge && m_gestaltung.hintergrund == Videohintergrund::Keyfarbe && ton >= 75 && ton <= 170)
+        hinweise << tr("Die grüne Key-Farbe stanzt auch das Grün aus Flaggen. Besser Magenta wählen, hier und im "
+                       "Bildmischer oder in OBS.");
+    m_hinweis->setText(hinweise.join(QLatin1Char('\n')));
     QPixmap muster(16, 16);
     muster.fill(m_gestaltung.keyfarbe);
     m_farbe->setIcon(QIcon(muster));
     m_bildwahl->setToolTip(m_gestaltung.bildPfad);
-    const bool uhrSichtbar = m_wahl.bild == Videobild::Uhr || m_gestaltung.uhrZusatz;
+    const bool uhrSichtbar =
+        m_wahl.bild == Videobild::Uhr || m_sendewahl.bild == Videobild::Uhr || m_gestaltung.uhrZusatz;
     if (uhrSichtbar && !m_uhrTakt->isActive())
         m_uhrTakt->start();
     else if (!uhrSichtbar && m_uhrTakt->isActive())
         m_uhrTakt->stop();
+}
+
+void VideoSteuerung::waehle(Videobild bild)
+{
+    m_wahl.bild = bild;
+    zeichneNeu();
+}
+
+bool VideoSteuerung::blaettere(const QString &feld, int d)
+{
+    const QList<std::pair<QString, QComboBox *>> listen = {
+        {QStringLiteral("runde"), m_runde},
+        {QStringLiteral("tanz"), m_tanz},
+        {QStringLiteral("paar"), m_paar},
+        {QStringLiteral("offizieller"), m_offizieller},
+        {QStringLiteral("platz"), m_platz},
+    };
+    for (const auto &[name, box] : listen)
+        if (name == feld) {
+            schritt(box, d);
+            return true;
+        }
+    if (feld == QLatin1String("gruppe"))
+        m_gruppe->setValue(m_gruppe->value() + d);
+    else if (feld == QLatin1String("seite"))
+        m_seite->setValue(m_seite->value() + d);
+    else
+        return false;
+    return true;
+}
+
+void VideoSteuerung::setzeInfotext(const QString &zeile1, const QString &zeile2)
+{
+    m_text1->setText(zeile1);
+    m_text2->setText(zeile2);
+}
+
+void VideoSteuerung::setzeFernsteuerung(bool an)
+{
+    delete m_fern;
+    m_fern = nullptr;
+    QString text;
+    if (an) {
+        // Schlüssel einmal erzeugen und behalten, sonst müssten die Tasten neu belegt werden.
+        QSettings s;
+        QString schluessel = s.value(QStringLiteral("video/fernschluessel")).toString();
+        if (schluessel.isEmpty()) {
+            schluessel = VideoFernsteuerung::neuerSchluessel();
+            s.setValue(QStringLiteral("video/fernschluessel"), schluessel);
+        }
+        m_fern = new VideoFernsteuerung(*this, schluessel, this);
+        if (m_fern->starte()) {
+            text = tr("Bereit, nur auf diesem Rechner erreichbar.");
+        } else {
+            delete m_fern;
+            m_fern = nullptr;
+            text = tr("Port %1 ist belegt. Läuft das Programm zweimal?").arg(VideoFernsteuerung::kPort);
+        }
+    }
+    setzeTextrolle(m_fernStand, an && !m_fern ? Farbrolle::Fehler : Farbrolle::Gedaempft, false);
+    m_fernStand->setText(text);
+    m_fernAdressen->setEnabled(m_fern != nullptr);
+}
+
+void VideoSteuerung::zeigeFernadressen()
+{
+    if (!m_fern)
+        return;
+    QDialog d(this);
+    d.setWindowTitle(tr("Adressen für das Stream Deck"));
+    auto *l = new QVBoxLayout(&d);
+    auto *text = new QLabel(tr("Im Stream Deck je Taste die Aktion „System: Website“ anlegen, die Adresse einfügen und "
+                               "„GET-Anfrage im Hintergrund“ ankreuzen. Die Adressen enthalten einen Schlüssel und gelten "
+                               "nur auf diesem Rechner."));
+    text->setWordWrap(true);
+    l->addWidget(text);
+    const auto adressen = m_fern->adressen();
+    auto *tabelle = new QTableWidget(static_cast<int>(adressen.size()), 2);
+    tabelle->setHorizontalHeaderLabels({tr("Taste"), tr("Adresse")});
+    tabelle->verticalHeader()->hide();
+    tabelle->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    tabelle->setSelectionBehavior(QAbstractItemView::SelectRows);
+    tabelle->setSelectionMode(QAbstractItemView::SingleSelection);
+    for (int i = 0; i < tabelle->rowCount(); ++i) {
+        tabelle->setItem(i, 0, new QTableWidgetItem(adressen.at(i).first));
+        tabelle->setItem(i, 1, new QTableWidgetItem(adressen.at(i).second));
+    }
+    tabelle->resizeColumnToContents(0);
+    tabelle->horizontalHeader()->setStretchLastSection(true);
+    tabelle->selectRow(0);
+    l->addWidget(tabelle, 1);
+    auto *zeile = new QHBoxLayout;
+    auto *kopieren = new QPushButton(tr("Adresse &kopieren"));
+    auto *zu = new QPushButton(tr("&Schließen"));
+    zeile->addWidget(kopieren);
+    zeile->addStretch(1);
+    zeile->addWidget(zu);
+    l->addLayout(zeile);
+    auto kopiere = [tabelle] {
+        if (const QTableWidgetItem *i = tabelle->item(tabelle->currentRow(), 1))
+            QGuiApplication::clipboard()->setText(i->text());
+    };
+    connect(kopieren, &QPushButton::clicked, &d, kopiere);
+    connect(tabelle, &QTableWidget::cellDoubleClicked, &d, kopiere);
+    connect(zu, &QPushButton::clicked, &d, &QDialog::accept);
+    d.resize(820, 520);
+    d.exec();
+}
+
+bool VideoSteuerung::sende()
+{
+    zeichneNeu(); // Vorschau frisch aus dem Modell
+    if (m_szene.form == Videoform::Leer)
+        return false;
+    m_sendewahl = m_wahl;
+    m_sendeszene = m_szene;
+    const Turnier *t = turnier();
+    m_sendeturnierId = t ? t->id : 0;
+    m_sendehinweis.clear();
+    zeichneNeu();
+    return true;
+}
+
+void VideoSteuerung::nimmWeg(const QString &grund)
+{
+    m_sendewahl = Videowahl();
+    m_sendeszene = Videoszene();
+    m_sendeturnierId = 0;
+    m_sendehinweis = grund;
+    zeichneNeu();
+}
+
+void VideoSteuerung::zeigeSendung()
+{
+    m_sendung->zeige(m_sendeszene, m_gestaltung);
+    if (m_ausgabe)
+        m_ausgabe->zeige(m_sendeszene, m_gestaltung);
+    const bool belegt = m_sendewahl.bild != Videobild::Nichts;
+    m_weg->setEnabled(belegt);
+    QString titel = belegt ? tr("Auf Sendung: %1").arg(videobildName(m_sendewahl.bild)) : tr("Auf Sendung: nichts");
+    if (!m_ausgabe)
+        titel += tr(" (Ausgabe nicht gestartet)");
+    m_sendetitel->setText(titel);
+}
+
+void VideoSteuerung::pruefeSendung()
+{
+    switch (m_sendewahl.bild) {
+    case Videobild::Nichts:
+    case Videobild::Pause:
+    case Videobild::Infotext:
+    case Videobild::Uhr:
+        return; // unabhängig vom Turnier
+    default:
+        break;
+    }
+    // Turnier wiederfinden; ohne Kennung (0) gilt der Index.
+    if (m_sendeturnierId != 0) {
+        const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(),
+                                     [this](const Turnier &t) { return t.id == m_sendeturnierId; });
+        if (it == m_v.turniere.end()) {
+            nimmWeg(tr("Das Turnier gibt es nicht mehr."));
+            return;
+        }
+        m_sendewahl.turnier = static_cast<int>(it - m_v.turniere.begin());
+    }
+    const Videoszene neu = baueVideoszene(m_v, m_sendewahl);
+    if (neu.form == Videoform::Leer) {
+        nimmWeg(neu.hinweis);
+        return;
+    }
+    // Entscheidungen nicht vor den Augen der Zuschauer umschreiben: nach einer
+    // Korrektur wegnehmen, der Bediener prüft und sendet neu.
+    const bool entscheidung = m_sendewahl.bild == Videobild::Ergebnis || m_sendewahl.bild == Videobild::Siegerehrung
+        || m_sendewahl.bild == Videobild::Qualifizierte || m_sendewahl.bild == Videobild::Ausgeschiedene;
+    if (entscheidung && !(neu == m_sendeszene)) {
+        nimmWeg(tr("Die Daten dazu haben sich geändert. Bitte prüfen und neu senden."));
+        return;
+    }
+    m_sendeszene = neu;
+}
+
+// Nur die Uhrzeit neu; der Rest der Szenen ändert sich nicht mit der Zeit.
+void VideoSteuerung::uhrTakt()
+{
+    if (m_wahl.bild == Videobild::Uhr)
+        m_szene = baueVideoszene(m_v, m_wahl);
+    if (m_sendewahl.bild == Videobild::Uhr)
+        m_sendeszene = baueVideoszene(m_v, m_sendewahl);
+    m_vorschau->zeige(m_szene, m_gestaltung);
+    zeigeSendung();
 }
 
 void VideoSteuerung::schritt(QComboBox *box, int d)
@@ -632,8 +915,9 @@ void VideoSteuerung::setzeAusgabeAktiv(bool an)
             m_ausgabe = nullptr;
             m_start->setText(tr("Ausgabe &starten"));
             m_bildschirm->setEnabled(true);
+            zeigeSendung();
         });
-        m_ausgabe->zeige(m_szene, m_gestaltung);
+        zeigeSendung();
         const int nr = datenInt(m_bildschirm, -1);
         const QList<QScreen *> schirme = QGuiApplication::screens();
         if (nr >= 0 && nr < static_cast<int>(schirme.size())) {

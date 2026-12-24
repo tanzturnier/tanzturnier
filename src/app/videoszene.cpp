@@ -2,9 +2,11 @@
 // Einblendung (siehe videoausgabe.h). Kein Zeichnen, keine Fenster.
 //
 // Schutz vor vorzeitiger Veröffentlichung: Qualifizierte und Ausgeschiedene
-// nur, wenn die Entscheidung über die nächste Runde feststeht; Ergebnis und
+// nur, wenn die nächste Runde angelegt ist (der Schnitt allein genügt nicht: die
+// Ablaufseite belegt ihn schon mit einem Vorschlag vor); Ergebnis und
 // Siegerehrung nur, wenn die Endrunde vollständig und fehlerfrei ausgewertet
 // ist. In allen anderen Fällen bleibt die Szene leer, mit Hinweis.
+#include "flaggen.h"
 #include "videoausgabe.h"
 #include "starterbezeichnung.h"
 
@@ -56,6 +58,48 @@ bool gueltig(const C &c, int i)
 QString vereinVon(const Starter &s)
 {
     return q(s.verein.name);
+}
+
+// "Anna-Maria" → "A.-M.", "Anna Maria" → "A. M."
+QString initialen(const QString &vorname)
+{
+    QString aus;
+    bool anfang = true;
+    for (const QChar c : vorname.simplified()) {
+        if (c == QLatin1Char('-') || c == QLatin1Char(' ')) {
+            aus += c;
+            anfang = true;
+        } else if (anfang) {
+            aus += c;
+            aus += QLatin1Char('.');
+            anfang = false;
+        }
+    }
+    return aus;
+}
+
+// Kürzere Fassungen von anzeigename(): Vornamen als Initialen, dann nur die
+// Nachnamen. Leer bei Teams; dort gibt es nichts sinnvoll abzukürzen.
+QStringList kurznamen(const Starter &s)
+{
+    if (s.art == StarterArt::Team && !s.teamname.empty())
+        return {};
+    auto name = [](const Person &p, bool mitInitialen) {
+        const QString nach = q(p.nachname);
+        const QString vor = q(p.vorname);
+        if (nach.isEmpty() || vor.isEmpty())
+            return nach.isEmpty() ? vor : nach;
+        return mitInitialen ? initialen(vor) + QLatin1Char(' ') + nach : nach;
+    };
+    QStringList aus;
+    for (const bool mitInitialen : {true, false}) {
+        QStringList teile{name(s.partner, mitInitialen)};
+        if (s.art != StarterArt::Einzel)
+            teile << name(s.partnerin, mitInitialen);
+        teile.removeAll(QString());
+        aus << teile.join(QStringLiteral(" / "));
+    }
+    return aus;
 }
 
 // Rolle eines Funktionärs im Turnier; sonst sein freies Feld `funktion`.
@@ -190,6 +234,8 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         s.form = Videoform::Bauchbinde;
         s.kennung = QString::number(w.startnummer);
         s.titel = q(anzeigename(*st));
+        s.titelKurz = kurznamen(*st);
+        s.flagge = flaggeFuer(st->verein, t);
         s.untertitel = vereinVon(*st);
         return s;
     }
@@ -200,6 +246,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(tr("Kein Offizieller gewählt."));
             s.form = Videoform::Bauchbinde;
             s.titel = q(f->name);
+            s.flagge = flaggeFuer(f->verein, t);
             s.untertitel = verbinde(rolleVon(t, *f), q(f->verein.name));
             return s;
         }
@@ -210,6 +257,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             s.form = Videoform::Bauchbinde;
             s.kennung = q(wr->kennung);
             s.titel = q(wr->name);
+            s.flagge = flaggeFuer(wr->verein, t);
             s.untertitel = verbinde(tr("Wertungsrichter"), q(wr->verein.name));
             return s;
         }
@@ -233,6 +281,8 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             s.form = Videoform::Bauchbinde;
             s.kennung = q(platzText(z.platz));
             s.titel = st ? q(anzeigename(*st)) : tr("Startnummer %1").arg(z.startnummer);
+            s.titelKurz = st ? kurznamen(*st) : QStringList();
+            s.flagge = st ? flaggeFuer(st->verein, t) : QString();
             s.untertitel = st ? vereinVon(*st) : QString();
             return s;
         }
@@ -244,6 +294,8 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
                 : z.platz.ohnePlatz()                                  ? QStringLiteral("–")
                                                                        : q(platzText(z.platz));
             zeile.mitte = st ? q(anzeigename(*st)) : tr("Startnummer %1").arg(z.startnummer);
+            zeile.mitteKurz = st ? kurznamen(*st) : QStringList();
+            zeile.flagge = st ? flaggeFuer(st->verein, t) : QString();
             zeile.rechts = st ? vereinVon(*st) : QString();
             alle.append(zeile);
         }
@@ -296,49 +348,33 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
     case Videobild::Ausgeschiedene: {
         if (istPlatzierungsrunde(r))
             return leereSzene(tr("Nach der Endrunde gibt es keine Qualifikation; dafür „Ergebnis“ wählen."));
-        const bool spaetereRunde = static_cast<std::size_t>(w.runde) + 1 < t.runden.size();
-        if (!spaetereRunde && r.schnitt <= 0)
-            return leereSzene(tr("Die Entscheidung über die nächste Runde steht noch aus."));
-        if (spaetereRunde && istHoffnungsrunde(t, w.runde + 1))
+        // Erst die angelegte nächste Runde ist die Entscheidung des Turnierleiters.
+        // `r.schnitt` taugt dafür nicht: die Ablaufseite belegt ihn beim Anzeigen
+        // des Schritts Qualifikation mit dem Vorschlag vor.
+        if (static_cast<std::size_t>(w.runde) + 1 >= t.runden.size())
+            return leereSzene(tr("Die Entscheidung über die nächste Runde steht noch aus. Gezeigt wird erst, "
+                                 "wenn die nächste Runde angelegt ist."));
+        if (istHoffnungsrunde(t, w.runde + 1))
             return leereSzene(tr("Nach dieser Runde folgt eine Hoffnungsrunde; Qualifizierte und Ausgeschiedene "
                                  "erst aus der Hoffnungsrunde zeigen."));
         std::set<int> weiter;
-        if (spaetereRunde) {
-            const std::vector<int> spaeter = weitergekommene(t, w.runde);
-            for (int nr : r.startnummern)
-                if (std::binary_search(spaeter.begin(), spaeter.end(), nr))
-                    weiter.insert(nr);
-        } else {
-            // Schnitt gewählt, nächste Runde noch nicht angelegt: Vorschlag nur,
-            // wenn er genau zum gewählten Schnitt passt.
-            const std::vector<int> vorschlag = qualifizierte(t, w.runde, regelnDesTurniers(v, t));
-            if (static_cast<int>(vorschlag.size()) != r.schnitt)
-                return leereSzene(
-                    starterText(v, t, tr("Die Paare der nächsten Runde stehen erst fest, wenn die Runde angelegt ist.")));
-            weiter.insert(vorschlag.begin(), vorschlag.end());
-        }
+        const std::vector<int> spaeter = weitergekommene(t, w.runde);
+        for (int nr : r.startnummern)
+            if (std::binary_search(spaeter.begin(), spaeter.end(), nr))
+                weiter.insert(nr);
         if (w.bild == Videobild::Qualifizierte) {
             if (weiter.empty())
                 return leereSzene(starterText(v, t, tr("Keine qualifizierten Paare.")));
             for (int nr : weiter) // std::set: aufsteigend
                 s.nummern << QString::number(nr);
             s.form = Videoform::Nummern;
-            s.titel = spaetereRunde
-                ? tr("Qualifiziert für die %1").arg(q(rundenName(t, w.runde + 1)))
-                : tr("Qualifiziert für die nächste Runde");
+            s.titel = tr("Qualifiziert für die %1").arg(q(rundenName(t, w.runde + 1)));
             s.untertitel = verbinde(videoTurnierName(t), rname);
             return s;
         }
         std::vector<int> raus;
-        if (spaetereRunde) {
-            for (const AusgeschiedenesPaar &a : ausgeschiedenePaare(t, w.runde))
-                raus.push_back(a.startnummer);
-        } else {
-            for (int nr : r.startnummern)
-                if (!weiter.count(nr))
-                    raus.push_back(nr);
-            std::sort(raus.begin(), raus.end());
-        }
+        for (const AusgeschiedenesPaar &a : ausgeschiedenePaare(t, w.runde))
+            raus.push_back(a.startnummer);
         if (raus.empty())
             return leereSzene(tr("In dieser Runde ist niemand ausgeschieden."));
         QList<Videozeile> alle;
@@ -347,6 +383,8 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             Videozeile z;
             z.links = QString::number(nr);
             z.mitte = st ? q(anzeigename(*st)) : QString();
+            z.mitteKurz = st ? kurznamen(*st) : QStringList();
+            z.flagge = st ? flaggeFuer(st->verein, t) : QString();
             z.rechts = st ? vereinVon(*st) : QString();
             alle.append(z);
         }

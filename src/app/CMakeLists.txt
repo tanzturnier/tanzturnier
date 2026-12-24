@@ -95,6 +95,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videoszene.cpp
     videozeichnen.cpp
     videofenster.cpp
+    videofernsteuerung.h
+    videofernsteuerung.cpp
+    flaggen.h
+    flaggen.cpp
     ${TANZTURNIER_ICON_ICNS}
     ${TANZTURNIER_ICON_RC}
 )
@@ -108,7 +112,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport)
+target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport Qt6::HttpServer)
 if(APPLE)
     target_link_libraries(tanzturnier PRIVATE rahmenmac)
     # Mit clang++ binden (swiftc versteht Schalter aus Qt/Homebrew nicht); die
@@ -165,6 +169,14 @@ qt_add_resources(tanzturnier "branding"
     PREFIX "/branding"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets"
     FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/tanzturnier-logo.png"
+)
+
+# Flaggen der Videoeinblendungen (Herkunft: assets/flaggen/README.md)
+file(GLOB TANZTURNIER_FLAGGEN CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/flaggen/*/*.png")
+qt_add_resources(tanzturnier "flaggen"
+    PREFIX "/flaggen"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/flaggen"
+    FILES ${TANZTURNIER_FLAGGEN}
 )
 
 # Deutsche Qt-Übersetzung (Standardknöpfe „Schließen“, „Abbrechen“, Kontextmenüs …)
