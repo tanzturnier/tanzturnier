@@ -28,6 +28,8 @@ const char *schrittName(Ablaufschritt s);
 void beginneTurnier(Turnier &t, const std::string &jetzt);
 // „Turnier ausfallen lassen": Zustand ausgefallen, Vermerk mit Grund.
 void lasseTurnierAusfallen(Turnier &t, const std::string &jetzt, const std::string &grund);
+// Ausfall zurücknehmen: wieder „läuft“ bzw. „noch nicht begonnen“, mit Vermerk.
+void nimmAusfallZurueck(Turnier &t, const std::string &jetzt, const std::string &grund);
 // Abschluss: Ende = jetzt (falls leer), Zustand abgeschlossen.
 void schliesseTurnierAb(Turnier &t, const std::string &jetzt);
 // Abschluss trotz offener Punkte: nur mit Begründung (nicht leer), Vermerk

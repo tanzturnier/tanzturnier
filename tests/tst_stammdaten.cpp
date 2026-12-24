@@ -437,8 +437,10 @@ private slots:
         QVERIFY(m0 > 1);
         Uebersicht u = berechneUebersicht(v);
         QCOMPARE(u.starts, m0 + m1);
-        QCOMPARE(u.mitFlaeche, (Anteil{1, 2}));
-        QCOMPARE(u.mitUhrzeit, (Anteil{2, 2}));
+        QCOMPARE(u.mitFlaeche.fertig, 1);
+        QCOMPARE(u.mitFlaeche.fehlt, (std::vector<int>{1}));
+        QCOMPARE(u.mitUhrzeit.fertig, 2);
+        QCOMPARE(u.mitUhrzeit.gesamt, 2);
         QCOMPARE(u.mitWertungsgericht.fertig, 1);
         QVERIFY(!u.zeitplanBekannt);
         QCOMPARE(u.jeFlaeche.size(), size_t(2)); // A und „ohne Fläche“
@@ -452,11 +454,24 @@ private slots:
         v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
         v.turniere[0].ablauf.beginn = "2026-12-19T10:12:30";
         u = berechneUebersicht(v);
-        QCOMPARE(u.eingecheckt, (Anteil{1, m0 + m1 - 1}));
+        QCOMPARE(u.eingecheckt.fertig, 1);
+        QCOMPARE(u.eingecheckt.gesamt, m0 + m1 - 1);
+        QVERIFY(!u.zeitplanBekannt); // „Turnier beginnen“ steht vor dem Check-in
+        QCOMPARE(berechneUebersicht(v, {}, "2026-12-19T10:20").faelligesTurnier, 0);
+        v.turniere[0].runden.push_back({});
+        u = berechneUebersicht(v);
         QCOMPARE(u.laufende, (std::vector<int>{0}));
         QCOMPARE(u.naechste, (std::vector<int>{1}));
         QVERIFY(u.zeitplanBekannt);
         QCOMPARE(u.verspaetung, 12);
+        QCOMPARE(u.verspaetungFlaeche, 1);
+        // Das nächste auf der anderen Fläche ist länger fällig als der letzte Beginn zu spät war.
+        u = berechneUebersicht(v, {}, "2026-12-19T11:40");
+        QCOMPARE(u.verspaetung, 40);
+        QCOMPARE(u.faelligesTurnier, 1);
+        QCOMPARE(berechneUebersicht(v, {}, "2026-12-19T11:05").verspaetung, 12);
+        v.turniere[0].ablauf.beginn = "2026-12-19T09:30"; // früh begonnen: kein Vorsprung
+        QCOMPARE(berechneUebersicht(v).verspaetung, 0);
         v.turniere[0].ablauf.beginn = "2026-12-24T10:12:30"; // anderer Tag: keine Aussage
         QVERIFY(!berechneUebersicht(v).zeitplanBekannt);
         v.turniere[1].ablauf.zustand = Ablaufzustand::Ausgefallen;
@@ -467,6 +482,61 @@ private slots:
         QVERIFY(minutenZwischen("2026-12-31T23:50", "2027-01-01T00:05:00", &minuten));
         QCOMPARE(minuten, 15);
         QVERIFY(!minutenZwischen("", "2027-01-01T00:05", &minuten));
+    }
+
+    void wertungsstandDerRunde()
+    {
+        using Art = Wertungsstand::Art;
+        Turnier t;
+        QCOMPARE(wertungsStand(t).art, Art::Keine);
+        t.wertungsrichterIds = {1, 2, 3};
+        Runde r;
+        r.art = Rundenart::Vorrunde;
+        r.startnummern = {10, 11};
+        r.zettelstandBekannt = true;
+        r.erfassteZettel = {1, 3};
+        t.runden.push_back(r);
+        QCOMPARE(wertungsStand(t).art, Art::Zettel);
+        QCOMPARE(wertungsStand(t).fertig, 2);
+        QCOMPARE(wertungsStand(t).gesamt, 3);
+        // Werte ohne geführten Zettelstand: nicht „0 von 3“.
+        t.runden[0].zettelstandBekannt = false;
+        t.runden[0].erfassteZettel.clear();
+        t.runden[0].wertungen = {{{1, 0, 1}, {0, 1, 1}}};
+        QCOMPARE(wertungsStand(t).art, Art::Unbekannt);
+        t.runden[0].eingabeart = Eingabeart::Kreuzsumme;
+        t.runden[0].kreuzsummen = {4, -1};
+        QCOMPARE(wertungsStand(t).art, Art::Kreuzsummen);
+        QCOMPARE(wertungsStand(t).fertig, 1);
+        QCOMPARE(wertungsStand(t).gesamt, 2);
+        Stichrunde s;
+        s.nachRunde = 0;
+        s.erfassteZettel = {2};
+        t.stichrunden.push_back(s);
+        QCOMPARE(wertungsStand(t).art, Art::Stichrunde);
+        QCOMPARE(wertungsStand(t).fertig, 1);
+        t.stichrunden[0].erfassteZettel = {1, 2, 3}; // fertig: wieder die Runde
+        QCOMPARE(wertungsStand(t).art, Art::Kreuzsummen);
+    }
+
+    void uebersichtKombination()
+    {
+        Veranstaltung v;
+        for (int i = 0; i < 2; ++i) {
+            Turnier t;
+            t.id = i + 1;
+            t.datum = "2026-12-19";
+            t.uhrzeit = "10:00";
+            v.turniere.push_back(t);
+        }
+        v.turniere[0].kombination.mitTurnierIds = {2};
+        Uebersicht u = berechneUebersicht(v);
+        QCOMPARE(u.gesamt(), 2);
+        QCOMPARE(u.naechste, (std::vector<int>{0}));
+        QCOMPARE(u.mitMeldungen.fehlt, (std::vector<int>{0})); // Meldungen stehen im führenden
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QCOMPARE(berechneUebersicht(v).erledigt, 2);
+        QCOMPARE(turniergruppen(v, "2026-12-19"), (std::vector<Turniergruppe>{{"erledigt", {0, 1}}}));
     }
 
     void gruppenDerSeitenleiste()
@@ -480,9 +550,14 @@ private slots:
             v.turniere.push_back(t);
         }
         using G = std::vector<Turniergruppe>;
-        // Vorbereitung: nach Tagen, auch am Tag selbst.
+        // Vorbereitung: nach Tagen, auch am Tag selbst, bis das erste Paar da ist.
         QVERIFY(!istTurniertag(v));
         QCOMPARE(turniergruppen(v, "2026-12-19"), (G{{"2026-12-19", {0, 1, 2, 3}}, {"2026-12-20", {4, 5}}}));
+        v.turniere[2].meldungen.push_back({});
+        QVERIFY(!istTurniertag(v));
+        v.turniere[2].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+        QVERIFY(istTurniertag(v));
+        v.turniere[2].meldungen.clear();
         // Nur ausgefallen: noch kein Turniertag.
         v.turniere[3].ablauf.zustand = Ablaufzustand::Ausgefallen;
         QVERIFY(!istTurniertag(v));

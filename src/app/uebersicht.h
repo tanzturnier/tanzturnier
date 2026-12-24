@@ -8,6 +8,8 @@
 
 #include <QDateTime>
 
+#include <functional>
+
 class QScrollArea;
 class QTimer;
 
@@ -24,17 +26,27 @@ public:
     void setzeFilter(const Uebersichtsfilter &f, const QString &text);
     // Feste Uhrzeit für Bilder und Selbsttest; ungültig = Systemuhr.
     void setzeJetzt(const QDateTime &jetzt) { m_jetzt = jetzt; }
+    // Arbeitsplatz: meldet, ob der Hauptrechner erreichbar ist; ohne Verbindung
+    // nennt die Seite den Zeitpunkt des letzten Stands. Leer = kein Arbeitsplatz.
+    void setzeVerbunden(std::function<bool()> verbunden);
     bool zeigtTurniertag() const { return m_turniertag; }
 
 signals:
     void seiteGewuenscht(int art);        // Seitenart
     void turnierGewuenscht(int turnier);
+    void wertungsrichterGewuenscht(int turnier); // Zuteilung dieses Turniers
+    void checkinGewuenscht(const QString &tag);
+    void startgeldGewuenscht();
+    void minuteVergangen();
 
 private:
     void baue();
     QWidget *baueVorbereitung(const Uebersicht &u);
     QWidget *baueTurniertag(const Uebersicht &u);
     QString flaechenName(int id) const;
+    // Klick mit Turnier-ID: Der Index kann sich bis zum Klick verschieben.
+    std::function<void()> beiKlick(int turnier, void (UebersichtSeite::*signal)(int));
+    void merkeVerbindung();
     QDateTime jetzt() const { return m_jetzt.isValid() ? m_jetzt : QDateTime::currentDateTime(); }
 
     QLabel *m_kopf = nullptr;
@@ -45,6 +57,10 @@ private:
     QString m_filterText;
     QDateTime m_jetzt;
     bool m_turniertag = false;
+    std::function<bool()> m_verbunden;
+    QDateTime m_letzteVerbindung;
+    std::string m_tag;   // gezeigter Tag (Turniertag)
+    int m_reste = 0;     // nicht abgeschlossene Turniere früherer Tage
 };
 
 } // namespace tz

@@ -4,11 +4,14 @@
 #include "systemfarben.h"
 
 #include "kern/stammdaten.h"
+#include "kern/rundenablauf.h"
 #include "kern/startgeld.h"
 
+#include <QApplication>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHelpEvent>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLocale>
 #include <QMouseEvent>
@@ -205,10 +208,42 @@ QFrame *karte(const QString &titel, QVBoxLayout **inhalt)
     return k;
 }
 
-QFrame *kachel(const QString &name, const QString &wert, const QString &zusatz, Farbrolle rolle = Farbrolle::Keine)
+// Kachel, die auf Klick oder Leertaste/Eingabe etwas öffnet.
+class Klickflaeche final : public QObject {
+public:
+    Klickflaeche(QWidget *w, std::function<void()> klick) : QObject(w), m_klick(std::move(klick))
+    {
+        w->setCursor(Qt::PointingHandCursor);
+        w->setFocusPolicy(Qt::TabFocus);
+        w->installEventFilter(this);
+    }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        auto *w = static_cast<QWidget *>(o);
+        const int taste = e->type() == QEvent::KeyPress ? static_cast<QKeyEvent *>(e)->key() : 0;
+        const bool maus = e->type() == QEvent::MouseButtonRelease
+                          && static_cast<QMouseEvent *>(e)->button() == Qt::LeftButton
+                          && w->rect().contains(static_cast<QMouseEvent *>(e)->position().toPoint());
+        if (!maus && taste != Qt::Key_Space && taste != Qt::Key_Return && taste != Qt::Key_Enter)
+            return false;
+        QTimer::singleShot(0, w->window(), m_klick); // der Klick kann die Kachel löschen
+        return true;
+    }
+
+private:
+    std::function<void()> m_klick;
+};
+
+QFrame *kachel(const QString &name, const QString &wert, const QString &zusatz, Farbrolle rolle = Farbrolle::Keine,
+               std::function<void()> klick = {}, const QString &hinweis = {})
 {
     QVBoxLayout *l = nullptr;
     QFrame *k = karte(QString(), &l);
+    if (klick)
+        new Klickflaeche(k, std::move(klick));
+    k->setToolTip(hinweis);
     l->setSpacing(1);
     l->addWidget(beschriftung(name, 0.95, false, true));
     l->addWidget(beschriftung(wert, 1.9, true, false));
@@ -243,6 +278,11 @@ QLabel *standLegende()
     return l;
 }
 
+QString laufenText(int n)
+{
+    return n == 1 ? QObject::tr("1 läuft") : QObject::tr("%1 laufen").arg(n);
+}
+
 Balkenzeile standZeile(const QString &name, const Standgruppe &g)
 {
     Balkenzeile z;
@@ -251,7 +291,8 @@ Balkenzeile standZeile(const QString &name, const Standgruppe &g)
     z.gesamt = g.gesamt();
     z.spurSichtbar = false;
     z.teile = {{double(g.erledigt), gruen()}, {double(g.laufen), blau()}, {double(g.offen), randfarbe(Farbrolle::Keine)}};
-    z.hinweis = QObject::tr("%1: %2 erledigt, %3 läuft, %4 offen").arg(name).arg(g.erledigt).arg(g.laufen).arg(g.offen);
+    z.hinweis = QObject::tr("%1: %2 erledigt, %3, %4 offen").arg(name).arg(g.erledigt).arg(laufenText(g.laufen)).arg(g.offen)
+                + (g.ausgefallen ? QObject::tr(", %1 ausgefallen").arg(g.ausgefallen) : QString());
     return z;
 }
 
@@ -284,12 +325,18 @@ UebersichtSeite::UebersichtSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_takt = new QTimer(this);
     m_takt->setSingleShot(true);
     connect(m_takt, &QTimer::timeout, this, [this] {
-        if (isVisible())
+        if (QApplication::mouseButtons() != Qt::NoButton)
+            m_takt->start(300); // nicht zwischen Drücken und Loslassen neu bauen
+        else if (isVisible())
             baue();
     });
     // Uhrzeitabhängiges (überfällig) auch ohne Eingabe nachführen.
     auto *minute = new QTimer(this);
-    connect(minute, &QTimer::timeout, this, &UebersichtSeite::nachziehen);
+    connect(minute, &QTimer::timeout, this, [this] {
+        merkeVerbindung();
+        nachziehen();
+        emit minuteVergangen();
+    });
     minute->start(60'000);
     connect(Farbschema::instanz(), &Farbschema::geaendert, this, &UebersichtSeite::nachziehen);
 }
@@ -324,23 +371,66 @@ QString UebersichtSeite::flaechenName(int id) const
     return tr("Ohne Fläche");
 }
 
+void UebersichtSeite::setzeVerbunden(std::function<bool()> verbunden)
+{
+    m_verbunden = std::move(verbunden);
+    m_letzteVerbindung = {};
+    merkeVerbindung();
+    nachziehen();
+}
+
+void UebersichtSeite::merkeVerbindung()
+{
+    if (m_verbunden && m_verbunden())
+        m_letzteVerbindung = QDateTime::currentDateTime();
+}
+
+std::function<void()> UebersichtSeite::beiKlick(int turnier, void (UebersichtSeite::*signal)(int))
+{
+    const int id = m_k.v->turniere[static_cast<size_t>(turnier)].id;
+    return [this, id, signal] {
+        const auto &ts = m_k.v->turniere;
+        if (const auto it = std::ranges::find(ts, id, &Turnier::id); it != ts.end())
+            emit (this->*signal)(static_cast<int>(it - ts.begin()));
+    };
+}
+
 void UebersichtSeite::baue()
 {
+    merkeVerbindung();
     m_turniertag = istTurniertag(*m_k.v);
+    const std::string zeit = jetzt().toString(QStringLiteral("yyyy-MM-ddTHH:mm")).toStdString();
+    const std::string aktuell = aktuellerTag(*m_k.v, zeit.substr(0, 10));
     Uebersichtsfilter filter = m_filter;
     if (m_turniertag && filter.tag.empty())
-        filter.tag = aktuellerTag(*m_k.v, jetzt().date().toString(Qt::ISODate).toStdString());
-    Uebersicht u = berechneUebersicht(*m_k.v, filter);
-    if (m_turniertag && m_filter.tag.empty()) {
+        filter.tag = aktuell;
+    Uebersicht u = berechneUebersicht(*m_k.v, filter, zeit);
+    m_tag = filter.tag;
+    m_reste = 0;
+    if (m_turniertag) {
         // Die Zahlen gelten für den aktuellen Tag; laufende Turniere anderer Tage
         // und der Vergleich der Tage bleiben sichtbar.
-        const Uebersicht alle = berechneUebersicht(*m_k.v, m_filter);
+        const Uebersicht alle = berechneUebersicht(*m_k.v, {{}, m_filter.flaecheId});
         u.laufende = alle.laufende;
         u.jeTag = alle.jeTag;
+        for (const Standgruppe &g : alle.jeTag)
+            if (!g.tag.empty() && g.tag < aktuell)
+                m_reste += g.offen + g.laufen;
     }
-    QString zeile = m_turniertag ? tr("Turniertag %1").arg(tagName(filter.tag)) : tr("Vorbereitung");
+    const bool getrennt = m_verbunden && !m_verbunden();
+    QString zeile = !m_turniertag          ? tr("Vorbereitung")
+                    : filter.tag > aktuell ? tr("Vorschau %1").arg(tagName(filter.tag))
+                    : filter.tag < aktuell ? tr("Rückblick %1").arg(tagName(filter.tag))
+                                           : tr("Turniertag %1").arg(tagName(filter.tag));
+    if (getrennt) {
+        zeile += QStringLiteral(" · ")
+                 + (m_letzteVerbindung.isValid()
+                        ? tr("⚠ keine Verbindung, Stand von %1 Uhr").arg(m_letzteVerbindung.toString(QStringLiteral("HH:mm")))
+                        : tr("⚠ keine Verbindung zum Hauptrechner"));
+    }
     if (m_turniertag) {
-        zeile += QStringLiteral(" · ") + tr("Stand %1 Uhr").arg(jetzt().toString(QStringLiteral("HH:mm")));
+        if (!getrennt)
+            zeile += QStringLiteral(" · ") + tr("Stand %1 Uhr").arg(jetzt().toString(QStringLiteral("HH:mm")));
     } else {
         const QDate von = QDate::fromString(QString::fromStdString(m_k.v->datumVon), Qt::ISODate);
         const qint64 tage = von.isValid() ? jetzt().date().daysTo(von) : -1;
@@ -366,7 +456,7 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
     auto *l = new QVBoxLayout(w);
     l->setContentsMargins(0, 8, 0, 8);
     l->setSpacing(12);
-    const int anzahl = static_cast<int>(u.turniere.size());
+    const int anzahl = u.gesamt();
     QList<QFrame *> kacheln{
         kachel(tr("Turniere"), QString::number(anzahl),
                plural(static_cast<int>(u.jeTag.size()), tr("Tag"), tr("Tage")) + QStringLiteral(", ")
@@ -388,23 +478,33 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
 
     QVBoxLayout *k = nullptr;
     QFrame *bereit = karte(tr("Was noch fehlt"), &k);
-    auto punkt = [this](const QString &name, const Anteil &a, Seitenart ziel, const QString &wo) {
+    // Nennt die ersten betroffenen Turniere; der Klick öffnet das erste davon.
+    auto punkt = [this](const QString &name, const Angabe &a, void (UebersichtSeite::*signal)(int)) {
         Balkenzeile z;
-        const int fehlt = a.gesamt - a.fertig;
+        const int fehlt = static_cast<int>(a.fehlt.size());
         z.text = name;
-        z.zusatz = a.gesamt == 0 ? tr("noch keine Turniere") : fehlt == 0 ? tr("vollständig") : tr("fehlt bei %1").arg(plural(fehlt, tr("Turnier"), tr("Turnieren")));
+        QStringList namen;
+        for (int i : a.fehlt)
+            namen << anzeigeTitel(m_k.v->turniere[static_cast<size_t>(i)], i);
+        z.zusatz = a.gesamt == 0 ? tr("noch keine Turniere")
+                   : fehlt == 0  ? tr("vollständig")
+                   : fehlt <= 2  ? tr("fehlt: %1").arg(namen.join(QStringLiteral(", ")))
+                                 : tr("fehlt: %1 und %2 weitere").arg(namen.first()).arg(fehlt - 1);
         z.wert = tr("%1 von %2").arg(a.fertig).arg(a.gesamt);
         z.gesamt = std::max(a.gesamt, 1);
         z.teile = {{double(a.fertig), fehlt == 0 ? gruen() : blau()}};
-        z.hinweis = tr("Klick öffnet %1").arg(wo);
-        z.klick = [this, ziel] { emit seiteGewuenscht(static_cast<int>(ziel)); };
+        if (fehlt > 0) {
+            z.hinweis = tr("Fehlt bei:\n%1\nKlick öffnet „%2“").arg(namen.join(QLatin1Char('\n')), namen.first());
+            z.klick = beiKlick(a.fehlt.front(), signal);
+        }
         return z;
     };
-    k->addWidget(new Balkenliste({punkt(tr("Startzeit"), u.mitUhrzeit, Seitenart::Turniere, tr("Turniere")),
-                                  punkt(tr("Fläche"), u.mitFlaeche, Seitenart::Turniere, tr("Turniere")),
-                                  punkt(tr("Wertungsrichter zugeteilt"), u.mitWertungsgericht, Seitenart::Panels, tr("WR-Panels")),
-                                  punkt(tr("Turnierleiter"), u.mitTurnierleiter, Seitenart::Turniere, tr("Turniere")),
-                                  punkt(tr("Meldungen"), u.mitMeldungen, Seitenart::Starter, tr("Starter"))}));
+    using S = UebersichtSeite;
+    k->addWidget(new Balkenliste({punkt(tr("Startzeit"), u.mitUhrzeit, &S::turnierGewuenscht),
+                                  punkt(tr("Fläche"), u.mitFlaeche, &S::turnierGewuenscht),
+                                  punkt(tr("Wertungsgericht (mindestens drei)"), u.mitWertungsgericht, &S::wertungsrichterGewuenscht),
+                                  punkt(tr("Turnierleiter"), u.mitTurnierleiter, &S::turnierGewuenscht),
+                                  punkt(tr("Meldungen"), u.mitMeldungen, &S::turnierGewuenscht)}));
     k->addStretch();
     raster->addWidget(bereit, 0, 0);
 
@@ -424,7 +524,7 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
         z.spurSichtbar = false;
         z.teile = {{double(zahl), blau()}};
         z.hinweis = tr("%1: %2").arg(z.text, plural(zahl, tr("Start"), tr("Starts")));
-        z.klick = [this, i] { emit turnierGewuenscht(i); };
+        z.klick = beiKlick(i, &UebersichtSeite::turnierGewuenscht);
         zeilen.push_back(std::move(z));
     }
     k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Noch keine Meldungen."), 1, false, true))
@@ -484,28 +584,52 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     auto *l = new QVBoxLayout(w);
     l->setContentsMargins(0, 8, 0, 8);
     l->setSpacing(12);
-    const int anzahl = static_cast<int>(u.turniere.size());
+    const int anzahl = u.gesamt();
 
     QString plan = tr("–"), planText = tr("noch kein Beginn erfasst");
     Farbrolle planRolle = Farbrolle::Keine;
     if (u.zeitplanBekannt) {
         const int m = u.verspaetung;
-        plan = std::abs(m) < 5 ? tr("im Plan") : (m > 0 ? QStringLiteral("+") : QStringLiteral("−")) + tr("%1 min").arg(std::abs(m));
-        planText = m >= 15 ? tr("⚠ zuletzt später begonnen") : tr("beim letzten Beginn");
-        planRolle = m >= 15 ? Farbrolle::Wartet : Farbrolle::Keine;
+        const QString flaeche = m_k.v->flaechen.size() > 1 ? flaechenName(u.verspaetungFlaeche) : QString();
+        plan = m < 5 ? tr("im Plan") : tr("+%1 min").arg(m);
+        if (m < 5)
+            planText = tr("nach dem letzten Beginn");
+        else if (u.faelligesTurnier >= 0)
+            planText = tr("%1 fällig").arg(anzeigeTitel(m_k.v->turniere[static_cast<size_t>(u.faelligesTurnier)], u.faelligesTurnier));
+        else
+            planText = tr("beim letzten Beginn");
+        if (m >= 5 && !flaeche.isEmpty())
+            planText = flaeche + QStringLiteral(": ") + planText;
+        if (m >= 15) {
+            planText.prepend(QStringLiteral("⚠ "));
+            planRolle = Farbrolle::Wartet;
+        }
     }
-    auto prozent = [](const Anteil &a) { return a.gesamt ? QString::number(100 * a.fertig / a.gesamt) + QStringLiteral(" %") : QStringLiteral("–"); };
+    QStringList stand{laufenText(u.laufen), tr("%1 offen").arg(u.offen)};
+    if (u.ausgefallen)
+        stand << tr("%1 ausgefallen").arg(u.ausgefallen);
+    const Checkinstand &da = u.eingecheckt;
+    QStringList anwesenheit;
+    if (da.fehlen)
+        anwesenheit << (da.fehlen == 1 ? tr("1 fehlt") : tr("%1 fehlen").arg(da.fehlen));
+    anwesenheit << (da.offen() ? tr("%1 noch offen").arg(da.offen()) : tr("alle geklärt"));
     QList<QFrame *> kacheln{
-        kachel(tr("Turniere erledigt"), tr("%1 von %2").arg(u.erledigt).arg(anzahl),
-               u.ausgefallen ? tr("%1 läuft, %2 ausgefallen").arg(u.laufende.size()).arg(u.ausgefallen)
-                             : tr("%1 läuft, %2 offen").arg(u.laufende.size()).arg(u.naechste.size())),
-        kachel(tr("Eingecheckt"), prozent(u.eingecheckt), tr("%1 von %2 Starts").arg(u.eingecheckt.fertig).arg(u.eingecheckt.gesamt)),
+        kachel(tr("Turniere erledigt"), tr("%1 von %2").arg(u.erledigt).arg(anzahl), stand.join(QStringLiteral(", "))),
+        kachel(tr("Eingecheckt"), tr("%1 von %2").arg(da.fertig).arg(da.gesamt), anwesenheit.join(QStringLiteral(", ")),
+               Farbrolle::Keine, [this] { emit checkinGewuenscht(QString::fromStdString(m_tag)); }, tr("Klick öffnet den Check-in")),
         kachel(tr("Zeitplan"), plan, planText, planRolle),
         kachel(tr("Nachmeldungen"), QString::number(u.nachmeldungen), tr("von %1").arg(plural(u.starts, tr("Start"), tr("Starts"))))};
     if (u.startgeldSoll > 0)
         kacheln << kachel(tr("Startgeld offen"), QString::fromStdString(betragText(u.startgeldOffen)),
-                          tr("von %1").arg(QString::fromStdString(betragText(u.startgeldSoll))));
+                          tr("von %1").arg(QString::fromStdString(betragText(u.startgeldSoll))), Farbrolle::Keine,
+                          [this] { emit startgeldGewuenscht(); }, tr("Klick öffnet das Startgeld"));
     l->addWidget(kachelreihe(kacheln));
+    if (m_reste > 0) {
+        auto *reste = beschriftung(m_reste == 1 ? tr("⚠ Ein Turnier eines früheren Tages ist nicht abgeschlossen.")
+                                                : tr("⚠ %1 Turniere früherer Tage sind nicht abgeschlossen.").arg(m_reste), 1, true, false);
+        setzeTextrolle(reste, Farbrolle::Wartet, true);
+        l->addWidget(reste);
+    }
 
     auto *raster = new QGridLayout;
     raster->setSpacing(12);
@@ -513,21 +637,46 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     raster->setColumnStretch(1, 1);
     l->addLayout(raster);
 
+    const QString oeffnet = m_verbunden ? tr("Klick zeigt die Turnierdaten") : tr("Klick öffnet das Turnierfenster");
     QVBoxLayout *k = nullptr;
-    QFrame *laeuft = karte(tr("Läuft jetzt · erfasste Wertungszettel"), &k);
+    QFrame *laeuft = karte(tr("Läuft jetzt · erfasste Wertungen"), &k);
     std::vector<Balkenzeile> zeilen;
     for (int i : u.laufende) {
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
-        const Anteil a = zettelStand(t);
+        const Wertungsstand a = wertungsStand(t);
+        using Art = Wertungsstand::Art;
         Balkenzeile z;
         z.text = anzeigeTitel(t, i);
-        z.zusatz = QStringList{QString::fromStdString(turnierstand(t).kurz), t.flaecheId ? flaechenName(t.flaecheId) : QString()}
-                       .filter(QRegularExpression(QStringLiteral("."))).join(QStringLiteral(" · "));
-        z.wert = a.gesamt ? tr("%1 von %2").arg(a.fertig).arg(a.gesamt) : tr("Check-in");
+        const int letzte = static_cast<int>(t.runden.size()) - 1;
+        QStringList zusatz;
+        // Nächster Schritt, wenn die Wertungen da sind.
+        const Ablaufschritt schritt = t.ablauf.schritt;
+        if (a.vollstaendig() && a.art != Art::Stichrunde)
+            zusatz << (schritt == Ablaufschritt::Turnierende         ? tr("bereit zum Abschließen")
+                       : schritt == Ablaufschritt::Endrundenergebnis ? tr("Ergebnis prüfen")
+                       : schritt == Ablaufschritt::Qualifikation     ? tr("nächste Runde festlegen")
+                                                                     : tr("bereit zum Auswerten"));
+        if (t.datum != m_tag && !t.datum.empty())
+            zusatz << QLocale(QLocale::German).toString(QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate), QStringLiteral("ddd dd.MM."));
+        if (a.art == Art::Stichrunde)
+            zusatz << tr("Stichrunde");
+        else if (letzte >= 0)
+            zusatz << QString::fromStdString(rundenName(t, letzte)) + tr(" mit %1").arg(t.runden.back().startnummern.size());
+        if (t.flaecheId)
+            zusatz << flaechenName(t.flaecheId);
+        z.zusatz = zusatz.join(QStringLiteral(" · "));
+        switch (a.art) {
+        case Art::Keine: z.wert = tr("im Check-in"); break;
+        case Art::Zettel:
+        case Art::Stichrunde: z.wert = tr("%1 von %2 Zetteln").arg(a.fertig).arg(a.gesamt); break;
+        case Art::Kreuzsummen: z.wert = tr("%1 von %2 Summen").arg(a.fertig).arg(a.gesamt); break;
+        case Art::Ajs: z.wert = a.vollstaendig() ? tr("vollständig") : tr("unvollständig"); break;
+        case Art::Unbekannt: z.wert = tr("Wertungen da"); break;
+        }
         z.gesamt = a.gesamt;
-        z.teile = {{double(a.fertig), a.fertig == a.gesamt ? gruen() : blau()}};
-        z.hinweis = tr("Klick öffnet das Turnierfenster");
-        z.klick = [this, i] { emit turnierGewuenscht(i); };
+        z.teile = {{double(a.fertig), a.vollstaendig() ? gruen() : blau()}};
+        z.hinweis = oeffnet;
+        z.klick = beiKlick(i, &UebersichtSeite::turnierGewuenscht);
         zeilen.push_back(std::move(z));
     }
     k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Gerade läuft kein Turnier."), 1, false, true))
@@ -540,7 +689,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     for (size_t n = 0; n < std::min<size_t>(u.naechste.size(), 6); ++n) {
         const int i = u.naechste[n];
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
-        const Anteil a = checkinStand(t);
+        const Checkinstand a = checkinStand(t);
         Balkenzeile z;
         z.text = anzeigeTitel(t, i);
         QStringList zusatz;
@@ -557,15 +706,19 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         }
         if (t.flaecheId)
             zusatz << flaechenName(t.flaecheId);
+        if (a.fehlen)
+            zusatz << (a.fehlen == 1 ? tr("1 fehlt") : tr("%1 fehlen").arg(a.fehlen));
         z.zusatz = zusatz.join(QStringLiteral(" · "));
         z.wert = tr("%1 von %2").arg(a.fertig).arg(a.gesamt);
         z.gesamt = std::max(a.gesamt, 1);
-        z.teile = {{double(a.fertig), a.fertig == a.gesamt ? gruen() : blau()}};
-        z.hinweis = tr("Klick öffnet das Turnierfenster");
-        z.klick = [this, i] { emit turnierGewuenscht(i); };
+        z.teile = {{double(a.fertig), a.offen() == 0 ? gruen() : blau()}};
+        z.hinweis = oeffnet;
+        z.klick = beiKlick(i, &UebersichtSeite::turnierGewuenscht);
         zeilen.push_back(std::move(z));
     }
-    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(tr("Alle Turniere sind begonnen."), 1, false, true))
+    k->addWidget(zeilen.empty() ? static_cast<QWidget *>(beschriftung(u.laufen        ? tr("Alle Turniere sind begonnen.")
+                                                                      : anzahl == 0 ? tr("Keine Turniere.")
+                                                                                    : tr("Alle Turniere sind erledigt."), 1, false, true))
                                 : new Balkenliste(std::move(zeilen)));
     if (u.naechste.size() > 6)
         k->addWidget(beschriftung(tr("und %1 weitere").arg(u.naechste.size() - 6), 0.9, false, true));

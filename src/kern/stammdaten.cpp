@@ -1,5 +1,6 @@
 #include "stammdaten.h"
 
+#include "kern/kombiniert.h"
 #include "kern/verfahren.h"
 #include "kern/engine.h"
 
@@ -486,8 +487,21 @@ bool istTurniertag(const Veranstaltung &v)
 {
     return std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
         const Turnierzustand z = turnierstand(t).zustand;
-        return z == Turnierzustand::Laeuft || z == Turnierzustand::Abgeschlossen;
+        return z == Turnierzustand::Laeuft || z == Turnierzustand::Abgeschlossen
+               || (z == Turnierzustand::NichtBegonnen
+                   && std::any_of(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) {
+                          return m.status != Meldestatus::Abgemeldet && m.anwesenheit == Anwesenheit::Anwesend;
+                      }));
     });
+}
+
+Turnierzustand zustandImAblauf(const Veranstaltung &v, const Turnier &t)
+{
+    const Turnierzustand z = turnierstand(t).zustand;
+    if (z == Turnierzustand::Ausgefallen)
+        return z;
+    const Turnier *f = fuehrendesTurnier(v, t);
+    return f ? turnierstand(*f).zustand : z;
 }
 
 std::string aktuellerTag(const Veranstaltung &v, const std::string &heute)
@@ -498,7 +512,7 @@ std::string aktuellerTag(const Veranstaltung &v, const std::string &heute)
     for (Turnierzustand z : {Turnierzustand::Laeuft, Turnierzustand::NichtBegonnen})
         for (const auto &[tag, turniere] : tage)
             for (int i : turniere)
-                if (turnierstand(v.turniere[static_cast<size_t>(i)]).zustand == z)
+                if (zustandImAblauf(v, v.turniere[static_cast<size_t>(i)]) == z)
                     return tag;
     return tage.back().first;
 }
@@ -518,7 +532,7 @@ std::vector<Turniergruppe> turniergruppen(const Veranstaltung &v, const std::str
     for (const auto &[tag, turniere] : tage) {
         Turniergruppe rest{tag, {}};
         for (int i : turniere) {
-            const Turnierzustand z = turnierstand(v.turniere[static_cast<size_t>(i)]).zustand;
+            const Turnierzustand z = zustandImAblauf(v, v.turniere[static_cast<size_t>(i)]);
             if (z == Turnierzustand::Laeuft)
                 laeuft.turniere.push_back(i);
             else if (tag != aktuell)

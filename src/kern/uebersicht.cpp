@@ -1,7 +1,10 @@
 #include "uebersicht.h"
 
+#include "ajs.h"
+#include "kombiniert.h"
 #include "stammdaten.h"
 #include "startgeld.h"
+#include "verfahren.h"
 
 #include <algorithm>
 #include <chrono>
@@ -11,27 +14,63 @@
 
 namespace tz {
 
-Anteil checkinStand(const Turnier &t)
+Checkinstand checkinStand(const Turnier &t)
 {
-    Anteil a;
+    Checkinstand a;
     for (const Meldung &m : t.meldungen) {
         if (m.status == Meldestatus::Abgemeldet)
             continue;
         ++a.gesamt;
         a.fertig += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
+        a.fehlen += m.anwesenheit == Anwesenheit::FehltEntschuldigt || m.anwesenheit == Anwesenheit::FehltUnentschuldigt ? 1 : 0;
     }
     return a;
 }
 
-Anteil zettelStand(const Turnier &t)
+Wertungsstand wertungsStand(const Turnier &t)
 {
+    using Art = Wertungsstand::Art;
+    Wertungsstand a;
     if (t.runden.empty())
-        return {};
+        return a;
+    auto zettel = [&a](Art art, const std::vector<int> &richter, const std::vector<int> &erfasst) {
+        a.art = art;
+        a.gesamt = static_cast<int>(richter.size());
+        a.fertig = static_cast<int>(std::count_if(richter.begin(), richter.end(), [&](int id) {
+            return std::find(erfasst.begin(), erfasst.end(), id) != erfasst.end();
+        }));
+    };
+    for (const Stichrunde &s : t.stichrunden) {
+        if (s.nachRunde != static_cast<int>(t.runden.size()) - 1)
+            continue;
+        zettel(Art::Stichrunde, s.wertungsrichterIds.empty() ? t.wertungsrichterIds : s.wertungsrichterIds, s.erfassteZettel);
+        if (!a.vollstaendig())
+            return a;
+    }
     const Runde &r = t.runden.back();
-    const std::vector<int> &richter = effektiveWertungsrichter(t, r);
-    Anteil a{0, static_cast<int>(richter.size())};
-    for (int id : richter)
-        a.fertig += std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) != r.erfassteZettel.end() ? 1 : 0;
+    if (istAjsRunde(r)) {
+        a.art = Art::Ajs;
+        a.gesamt = 1;
+        a.fertig = werteAjsRunde(t, r).vollstaendig ? 1 : 0;
+        return a;
+    }
+    if (r.eingabeart == Eingabeart::Kreuzsumme && erfassungsart(r) == Erfassungsart::Kreuze) {
+        a.art = Art::Kreuzsummen;
+        a.gesamt = static_cast<int>(r.startnummern.size());
+        a.fertig = 0;
+        for (size_t i = 0; i < r.startnummern.size(); ++i)
+            a.fertig += i < r.kreuzsummen.size() && r.kreuzsummen[i] >= 0 ? 1 : 0;
+        return a;
+    }
+    zettel(Art::Zettel, effektiveWertungsrichter(t, r), r.erfassteZettel);
+    if (!r.zettelstandBekannt && r.erfassteZettel.empty())
+        for (const auto &tanz : r.wertungen)
+            for (const auto &zeile : tanz)
+                if (std::any_of(zeile.begin(), zeile.end(), [](int w) { return w != 0; })) {
+                    a.art = Art::Unbekannt;
+                    a.gesamt = 0;
+                    return a;
+                }
     return a;
 }
 
@@ -55,14 +94,20 @@ bool minutenZwischen(const std::string &a, const std::string &b, int *minuten)
     return true;
 }
 
-Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f)
+Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f, const std::string &jetzt)
 {
     Uebersicht u;
     std::set<int> flaechen, starter, richter;
     std::set<std::string> vereine;
     std::map<std::string, int> jeVerein;
     std::map<int, Standgruppe> jeFlaeche;
-    std::string letzterBeginn;
+    struct Flaechenplan {
+        std::string beginn; // zuletzt begonnenes Turnier
+        int verspaetung = 0;
+        int faellig = 0;    // ältestes fälliges Turnier, Minuten
+        int faelligesTurnier = -1;
+    };
+    std::map<int, Flaechenplan> plaene;
     for (const Flaeche &fl : v.flaechen)
         flaechen.insert(fl.id);
     const Startgeldabrechnung geld = berechneStartgeld(v);
@@ -77,27 +122,34 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
             const int flaeche = flaechen.contains(t.flaecheId) ? t.flaecheId : 0;
             if (f.flaecheId >= 0 && flaeche != f.flaecheId)
                 continue;
-            const Turnierzustand z = turnierstand(t).zustand;
+            const Turnierzustand z = zustandImAblauf(v, t);
             if (z == Turnierzustand::Ausgefallen) {
-                ++u.ausgefallen;
+                ++u.ausgefallen, ++jeFlaeche[flaeche].ausgefallen, ++tagesstand.ausgefallen;
+                jeFlaeche[flaeche].flaecheId = flaeche;
                 continue;
             }
-            u.turniere.push_back(i);
             Standgruppe &fs = jeFlaeche[flaeche];
             fs.flaecheId = flaeche;
+            const bool mitgefuehrt = fuehrendesTurnier(v, t) != nullptr; // getanzt wird im führenden
             if (z == Turnierzustand::Abgeschlossen) {
                 ++u.erledigt, ++fs.erledigt, ++tagesstand.erledigt;
             } else if (z == Turnierzustand::Laeuft) {
-                u.laufende.push_back(i);
-                ++fs.laufen, ++tagesstand.laufen;
+                ++u.laufen, ++fs.laufen, ++tagesstand.laufen;
+                if (!mitgefuehrt)
+                    u.laufende.push_back(i);
             } else {
-                u.naechste.push_back(i);
-                ++fs.offen, ++tagesstand.offen;
+                ++u.offen, ++fs.offen, ++tagesstand.offen;
+                if (!mitgefuehrt)
+                    u.naechste.push_back(i);
             }
+            if (mitgefuehrt)
+                continue;
+            u.turniere.push_back(i);
 
-            const Anteil da = checkinStand(t);
+            const Checkinstand da = checkinStand(t);
             u.starts += da.gesamt;
             u.eingecheckt.fertig += da.fertig;
+            u.eingecheckt.fehlen += da.fehlen;
             for (const Meldung &m : t.meldungen) {
                 if (m.status == Meldestatus::Abgemeldet)
                     continue;
@@ -110,41 +162,67 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
                 }
             }
             richter.insert(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end());
-            u.mitUhrzeit.fertig += t.uhrzeit.empty() ? 0 : 1;
-            u.mitFlaeche.fertig += flaeche != 0 ? 1 : 0;
-            u.mitMeldungen.fertig += da.gesamt > 0 ? 1 : 0;
-            u.mitWertungsgericht.fertig += t.wertungsrichterIds.empty() ? 0 : 1;
-            u.mitTurnierleiter.fertig += t.rollen.turnierleiterId > 0 ? 1 : 0;
+            auto angabe = [i](Angabe &a, bool da) {
+                ++a.gesamt;
+                if (da)
+                    ++a.fertig;
+                else
+                    a.fehlt.push_back(i);
+            };
+            angabe(u.mitUhrzeit, !t.uhrzeit.empty());
+            angabe(u.mitFlaeche, flaeche != 0);
+            angabe(u.mitMeldungen, da.gesamt > 0);
+            angabe(u.mitWertungsgericht, t.wertungsrichterIds.size() >= 3); // wie die Prüfung vor dem Start
+            angabe(u.mitTurnierleiter, t.rollen.turnierleiterId > 0);
             const StartgeldTurnier &g = geld.turniere[static_cast<size_t>(i)];
             u.startgeldSoll += g.soll;
             u.startgeldOffen += g.offen;
 
             int minuten = 0;
-            if (!t.uhrzeit.empty() && t.ablauf.beginn > letzterBeginn
-                && minutenZwischen(tag + "T" + t.uhrzeit, t.ablauf.beginn, &minuten)) {
-                letzterBeginn = t.ablauf.beginn;
+            Flaechenplan &p = plaene[flaeche];
+            if (t.uhrzeit.empty())
+                continue;
+            const std::string geplant = tag + "T" + t.uhrzeit;
+            const bool getanzt = !t.runden.empty() || z == Turnierzustand::Abgeschlossen;
+            if (getanzt) {
                 // Beginn an einem anderen Tag (nachgetragen, Probe): keine Aussage zum Zeitplan.
-                u.zeitplanBekannt = t.ablauf.beginn.substr(0, 10) == tag;
-                u.verspaetung = u.zeitplanBekannt ? minuten : 0;
+                if (t.ablauf.beginn > p.beginn && t.ablauf.beginn.substr(0, 10) == tag
+                    && minutenZwischen(geplant, t.ablauf.beginn, &minuten)) {
+                    p.beginn = t.ablauf.beginn;
+                    p.verspaetung = std::max(minuten, 0);
+                }
+            } else if (jetzt.substr(0, 10) == tag && minutenZwischen(geplant, jetzt, &minuten) && minuten > p.faellig) {
+                p.faellig = minuten;
+                p.faelligesTurnier = i;
             }
         }
         if (tagesstand.gesamt() > 0)
             u.jeTag.push_back(tagesstand);
     }
 
+    for (const auto &[flaeche, p] : plaene) {
+        const bool faellig = p.faelligesTurnier >= 0 && p.faellig > p.verspaetung;
+        if (p.beginn.empty() && !faellig)
+            continue;
+        const int m = faellig ? p.faellig : p.verspaetung;
+        if (!u.zeitplanBekannt || m > u.verspaetung) {
+            u.verspaetung = m;
+            u.verspaetungFlaeche = flaeche;
+            u.faelligesTurnier = faellig ? p.faelligesTurnier : -1;
+        }
+        u.zeitplanBekannt = true;
+    }
     u.starter = static_cast<int>(starter.size());
     u.vereine = static_cast<int>(vereine.size());
     u.wertungsrichter = static_cast<int>(richter.size());
     u.eingecheckt.gesamt = u.starts;
-    for (Anteil *a : {&u.mitUhrzeit, &u.mitFlaeche, &u.mitMeldungen, &u.mitWertungsgericht, &u.mitTurnierleiter})
-        a->gesamt = static_cast<int>(u.turniere.size());
     u.startsJeVerein.assign(jeVerein.begin(), jeVerein.end());
     std::stable_sort(u.startsJeVerein.begin(), u.startsJeVerein.end(),
                      [](const auto &a, const auto &b) { return a.second > b.second; });
     for (const Flaeche &fl : v.flaechen) // Reihenfolge der Flächenliste
-        if (const auto it = jeFlaeche.find(fl.id); it != jeFlaeche.end())
+        if (const auto it = jeFlaeche.find(fl.id); it != jeFlaeche.end() && it->second.gesamt() > 0)
             u.jeFlaeche.push_back(it->second);
-    if (const auto it = jeFlaeche.find(0); it != jeFlaeche.end())
+    if (const auto it = jeFlaeche.find(0); it != jeFlaeche.end() && it->second.gesamt() > 0)
         u.jeFlaeche.push_back(it->second);
     return u;
 }

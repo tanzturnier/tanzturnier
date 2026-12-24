@@ -199,6 +199,15 @@ void lasseTurnierAusfallen(Turnier &t, const std::string &jetzt, const std::stri
     vermerke(t, jetzt, "Ausfall", grund.empty() ? "Turnier fällt aus." : "Turnier fällt aus: " + grund);
 }
 
+void nimmAusfallZurueck(Turnier &t, const std::string &jetzt, const std::string &grund)
+{
+    if (t.ablauf.zustand != Ablaufzustand::Ausgefallen)
+        return;
+    t.ablauf.zustand = t.runden.empty() && t.ablauf.schritt == Ablaufschritt::Pruefung ? Ablaufzustand::NichtBegonnen
+                                                                                     : Ablaufzustand::Laeuft;
+    vermerke(t, jetzt, "Ausfall", grund.empty() ? "Ausfall zurückgenommen." : "Ausfall zurückgenommen: " + grund);
+}
+
 void schliesseTurnierAb(Turnier &t, const std::string &jetzt)
 {
     if (t.ablauf.ende.empty())
@@ -1123,7 +1132,14 @@ void schrittZurueck(Turnier &t)
     auto &a = t.ablauf;
     switch (a.schritt) {
     case Ablaufschritt::Pruefung: break;
-    case Ablaufschritt::Checkin: a.schritt = Ablaufschritt::Pruefung; break;
+    case Ablaufschritt::Checkin:
+        a.schritt = Ablaufschritt::Pruefung;
+        // Fehlstart: Ohne Runde ist nichts getanzt, das Turnier gilt wieder als nicht begonnen.
+        if (t.runden.empty() && a.zustand == Ablaufzustand::Laeuft) {
+            a.zustand = Ablaufzustand::NichtBegonnen;
+            a.beginn.clear();
+        }
+        break;
     case Ablaufschritt::Rundenermittlung:
         if (a.runde <= 0) {
             a.schritt = Ablaufschritt::Checkin;

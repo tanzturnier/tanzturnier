@@ -115,8 +115,12 @@ struct Turniergruppe {
     std::vector<int> turniere;
     bool operator==(const Turniergruppe &) const = default;
 };
-// Turniertag: mindestens ein Turnier hat begonnen (läuft oder abgeschlossen).
+// Turniertag: Es geht los, also ist das erste Paar eingecheckt oder ein Turnier
+// hat begonnen (läuft oder abgeschlossen).
 bool istTurniertag(const Veranstaltung &v);
+// Wie turnierstand(t).zustand; ein mitgeführtes Turnier einer Kombination hat
+// den Stand des führenden.
+Turnierzustand zustandImAblauf(const Veranstaltung &v, const Turnier &t);
 // `heute` (ISO), falls es dort Turniere gibt; sonst der erste Tag mit
 // laufendem, dann der erste mit offenem Turnier, sonst der letzte.
 std::string aktuellerTag(const Veranstaltung &v, const std::string &heute);

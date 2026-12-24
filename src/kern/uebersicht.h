@@ -27,42 +27,77 @@ struct Standgruppe {
     int erledigt = 0;
     int laufen = 0;
     int offen = 0;
+    int ausgefallen = 0;
     int gesamt() const { return erledigt + laufen + offen; }
 };
 
+// Eine Angabe der Vorbereitung: Turniere mit und ohne sie.
+struct Angabe : Anteil {
+    std::vector<int> fehlt; // Turnier-Indizes in Ablaufreihenfolge
+};
+
+// Anwesenheit der nicht abgemeldeten Meldungen.
+struct Checkinstand : Anteil { // fertig = anwesend
+    int fehlen = 0;            // als fehlend vermerkt
+    int offen() const { return gesamt - fertig - fehlen; }
+};
+
+// Stand der Wertungen in der laufenden (Stich-)Runde.
+struct Wertungsstand : Anteil {
+    enum class Art {
+        Keine,       // noch keine Runde
+        Zettel,      // Wertungszettel je Wertungsrichter
+        Stichrunde,  // Wertungszettel der offenen Stichrunde
+        Kreuzsummen, // Summen je Paar
+        Ajs,         // nur vollständig (1 von 1) oder nicht
+        Unbekannt    // Wertungen da, Zettelstand nicht geführt (freie Rundenseite, alte Datei)
+    };
+    Art art = Art::Keine;
+    bool vollstaendig() const { return gesamt > 0 && fertig == gesamt; }
+};
+
 struct Uebersicht {
-    // Turnier-Indizes in Ablaufreihenfolge, ohne ausgefallene.
+    // Turnier-Indizes in Ablaufreihenfolge, ohne ausgefallene. Mitgeführte
+    // Turniere einer Kombination stehen nur in den Zahlen je Stand (mit dem
+    // Stand des führenden Turniers), nicht in diesen Listen.
     std::vector<int> turniere;
     std::vector<int> laufende;
     std::vector<int> naechste;
     int erledigt = 0;
+    int laufen = 0;
+    int offen = 0;
     int ausgefallen = 0;
+    int gesamt() const { return erledigt + laufen + offen; }
     // Meldungen ohne abgemeldete; Starter und Vereine ohne Doppel.
     int starts = 0;
     int starter = 0;
     int vereine = 0;
     int nachmeldungen = 0;
     int wertungsrichter = 0; // zugeteilte, ohne Doppel
-    Anteil eingecheckt;      // Starts mit Anwesenheit „anwesend“
-    // Vorbereitung: je Turnier vorhanden?
-    Anteil mitUhrzeit, mitFlaeche, mitMeldungen, mitWertungsgericht, mitTurnierleiter;
+    Checkinstand eingecheckt;
+    // Vorbereitung: je Turnier vorhanden? Wertungsgericht ab drei Wertungsrichtern.
+    Angabe mitUhrzeit, mitFlaeche, mitMeldungen, mitWertungsgericht, mitTurnierleiter;
     Cent startgeldSoll = 0;
     Cent startgeldOffen = 0;
     std::vector<std::pair<std::string, int>> startsJeVerein; // meiste zuerst
     std::vector<Standgruppe> jeFlaeche;
     std::vector<Standgruppe> jeTag;
-    // Zeitplan: Minuten zwischen geplantem und tatsächlichem Beginn des zuletzt
-    // begonnenen Turniers (negativ = früher).
+    // Zeitplan: je Fläche die Verspätung des zuletzt begonnenen Turniers oder,
+    // wenn größer, die des ältesten fälligen; hier der größte Wert aller Flächen.
+    // „Turnier beginnen“ steht vor dem Check-in: begonnen zählt erst mit der
+    // ersten Runde, ein früher Beginn ist kein Vorsprung (mindestens 0).
     bool zeitplanBekannt = false;
     int verspaetung = 0;
+    int verspaetungFlaeche = 0;
+    int faelligesTurnier = -1; // ≥ 0: Verspätung stammt von diesem fälligen Turnier
 };
 
-Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f = {});
+// `jetzt` (ISO 8601, Ortszeit) nur für fällige Turniere; leer = ohne.
+Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f = {}, const std::string &jetzt = {});
 
-// Nicht abgemeldete Meldungen des Turniers und davon anwesende.
-Anteil checkinStand(const Turnier &t);
-// Erfasste Wertungszettel der letzten Runde; gesamt 0 = keine Runde.
-Anteil zettelStand(const Turnier &t);
+Checkinstand checkinStand(const Turnier &t);
+// Offene Stichrunde, sonst letzte Runde.
+Wertungsstand wertungsStand(const Turnier &t);
 // Minuten von a bis b (ISO 8601 „JJJJ-MM-TTThh:mm…“); false, wenn nicht lesbar.
 bool minutenZwischen(const std::string &a, const std::string &b, int *minuten);
 

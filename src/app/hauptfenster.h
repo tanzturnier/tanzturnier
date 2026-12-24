@@ -137,7 +137,7 @@ public:
     void fuelleOeffnenMenue(QMenu *menue);
     // Gleicht Fenster und Hauptfenster sofort ab (sonst entprellt).
     void abgleichen();
-    CheckinFenster *oeffneCheckin(int turnier = -1);
+    CheckinFenster *oeffneCheckin(int turnier = -1, const QString &tag = {}); // tag: ISO, leer = alle Tage
     CheckinFenster *checkinFenster() const { return m_checkin; } // offenes Check-in-Fenster oder nullptr
     // Startgeld buchen (Zahlung oder Rücknahme): Hauptrechner/Einzelplatz ins
     // Modell und sofort speichern, Arbeitsplatz als Auftrag an den Hauptrechner.
@@ -223,6 +223,7 @@ private:
     void aenderungAusFenster(TurnierFenster *f);
     void fuelleOffeneListe();
     void aktualisiereNavigationsfarben();
+    void aktualisiereNavigationszeilen();
     // Nativer Rahmen (nativ/nativrahmen.h): Die Qt-Bäume bleiben das Modell der
     // Navigation, der Rahmen zeigt sie an und meldet Klicks zurück.
     void verbindeRahmen();
@@ -233,7 +234,19 @@ private:
     int gewaehltesTurnier() const;
     QString druckOrdner() const;
     void neuesTurnier();
-    void baueNavigation(Seitenart art, int turnier);
+    // nutzer = false: Änderung aus dem Netz, Filter und Rollstand bleiben.
+    void baueNavigation(Seitenart art, int turnier, bool nutzer = true);
+    // Gezeigte Seite unabhängig von Baum und Index, um sie nach einem Wechsel
+    // des Modells wiederzufinden.
+    struct Seitenwahl {
+        Seitenart art;
+        int turnierId = 0;
+        int index = -1; // Turnier bzw. Zusatzansicht
+    };
+    Seitenwahl seitenwahl() const;
+    // Dieselbe Seite nach dem Modellwechsel; Turnier weg: Übersicht mit Meldung.
+    void zeigeWieder(Seitenwahl w);
+    void zieheLeisteNach();
     QTreeWidgetItem *fuelleNavigation(Seitenart art, int turnier);
     std::vector<Turniergruppe> aktuelleGruppen() const;
     void gruppiereNeu();
@@ -267,7 +280,9 @@ private:
     QWidget *m_arbeit = nullptr;
     QTreeWidget *m_navigation = nullptr;   // Starter, Stammdaten
     QTreeWidget *m_turnierNav = nullptr;   // Turniere
-    QTreeWidget *m_letzteNav = nullptr;    // Baum mit der aktuellen Auswahl
+    // Eintrag der gezeigten Seite. Ein Klick auf einen Gruppenkopf leert die
+    // Auswahl des Baums; Seite und Sperrbereich hängen deshalb nur hieran.
+    QTreeWidgetItem *m_gewaehlt = nullptr;
     QLineEdit *m_filter = nullptr;
     QComboBox *m_tagFilter = nullptr;       // Daten: ISO-Tag, leer = alle Tage
     QComboBox *m_flaechenFilter = nullptr;  // Daten: Flächen-ID, -1 = alle Flächen

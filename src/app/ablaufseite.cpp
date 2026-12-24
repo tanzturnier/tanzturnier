@@ -350,9 +350,9 @@ QWidget *AblaufSeite::bauePruefung()
     form->addRow(tr("Beisitzer"), m_beisitzer);
     auto *knoepfe = new QHBoxLayout;
     auto *bearbeiten = knopf(tr("Turnierdaten bearbeiten …"), w);
-    auto *ausfall = knopf(tr("Turnier fällt aus …"), w);
+    m_ausfall = knopf(tr("Turnier fällt aus …"), w);
     knoepfe->addWidget(bearbeiten);
-    knoepfe->addWidget(ausfall);
+    knoepfe->addWidget(m_ausfall);
     knoepfe->addStretch();
     // F1 (TSO D 8.1.8): Prüfpunkt Genehmigung bei zu wenigen Wertungsrichtern.
     m_genehmigungBox = new QGroupBox(tr("Genehmigung der Wertungsrichterzahl"), w);
@@ -418,10 +418,20 @@ QWidget *AblaufSeite::bauePruefung()
         else if (m_k.zeigeTurnier)
             m_k.zeigeTurnier(m_turnier);
     });
-    connect(ausfall, &QPushButton::clicked, this, [this] {
+    connect(m_ausfall, &QPushButton::clicked, this, [this] {
         Turnier *t = turnier();
         if (!t)
             return;
+        if (t->ablauf.zustand == Ablaufzustand::Ausgefallen) {
+            const QString titel = tr("Ausfall zurücknehmen"), feld = tr("Grund (für den Turnierbericht):");
+            const QString grund = m_text ? m_text(titel, feld) : QInputDialog::getText(this, titel, feld);
+            if (grund.isNull())
+                return;
+            nimmAusfallZurueck(*t, jetzt(), grund.toStdString());
+            geaendert();
+            aktualisiere();
+            return;
+        }
         const QString grund = m_text ? m_text(tr("Turnier fällt aus"), tr("Grund (für den Turnierbericht):"))
                                      : QInputDialog::getText(this, tr("Turnier fällt aus"),
                                                              tr("Grund (für den Turnierbericht):"));
@@ -1137,6 +1147,8 @@ void AblaufSeite::aktualisiereStatus()
     m_weiter->setEnabled(grund.empty());
     m_trotzdem->setVisible(t->ablauf.schritt == Ablaufschritt::Turnierende && !ende && !grund.empty());
     m_zurueck->setEnabled(t->ablauf.schritt != Ablaufschritt::Pruefung);
+    m_ausfall->setText(t->ablauf.zustand == Ablaufzustand::Ausgefallen ? tr("Ausfall zurücknehmen …")
+                                                                      : tr("Turnier fällt aus …"));
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung: m_weiter->setText(tr("Turnier beginnen ›")); break;
     case Ablaufschritt::Checkin: m_weiter->setText(tr("Erste Runde festlegen ›")); break;

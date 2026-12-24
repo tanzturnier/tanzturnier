@@ -17,6 +17,7 @@
 #include <QJsonObject>
 #include <QAction>
 #include <QLabel>
+#include <QScrollBar>
 #include <QTreeWidget>
 #include "hauptfenster.h"
 #include "uebersicht.h"
@@ -3059,6 +3060,8 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             for (Turnier &t : vorher.turniere) {
                 t.runden.clear();
                 t.ablauf = {};
+                for (Meldung &m : t.meldungen)
+                    m.anwesenheit = Anwesenheit::Offen;
             }
             f.setzeVeranstaltung(vorher);
             pruefe(nav->topLevelItemCount() == 2 && !nav->topLevelItem(0)->isExpanded()
@@ -3086,6 +3089,49 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             pruefe(nav->currentItem() == tag && turnier && turnier->parent() == tag && turnier->isSelected()
                        && f.turnierSeite()->isVisible(),
                    QStringLiteral("Tagesgruppe als aktueller Index erhält die Turnierseite und ihre Auswahl"));
+        }
+        {
+            // Klick auf einen Gruppenkopf leert die Auswahl: Seite und Sperrbereich bleiben.
+            f.zeigeSeite(Seitenart::Turnier, 5);
+            auto *gewaehlt = nav->currentItem();
+            nav->setCurrentItem(gewaehlt->parent(), 0, QItemSelectionModel::Clear);
+            pruefe(gewaehlt->isSelected() && f.turnierSeite()->isVisible(),
+                   QStringLiteral("Klick auf einen Gruppenkopf lässt das gezeigte Turnier gewählt"));
+            // Turnier startet: Die Liste bleibt an ihrer Stelle.
+            f.zeigeSeite(Seitenart::Uebersicht);
+            nav->expandAll();
+            nav->doItemsLayout();
+            nav->verticalScrollBar()->setValue(nav->verticalScrollBar()->maximum() / 2);
+            const int stand = nav->verticalScrollBar()->value();
+            Turnier t = f.veranstaltung().turniere[40];
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+            f.uebernehmeTurnier(t, QStringLiteral("Prüfung"));
+            pruefe(stand > 0 && nav->verticalScrollBar()->value() == stand && f.uebersichtSeite()->isVisible(),
+                   QStringLiteral("Umgruppieren hält den Rollstand der Turnierliste und die Seite"));
+            // Laufendes bleibt sichtbar, wenn ein anderer Tag gewählt ist.
+            const QString andererTag = t.datum == "2026-12-20" ? QStringLiteral("2026-12-19") : QStringLiteral("2026-12-20");
+            f.tagFilter()->setCurrentIndex(f.tagFilter()->findData(andererTag));
+            pruefe(nav->topLevelItem(0)->text(0).startsWith(QStringLiteral("Läuft")) && !nav->topLevelItem(0)->isHidden(),
+                   QStringLiteral("Tagfilter versteckt keine laufenden Turniere"));
+            f.tagFilter()->setCurrentIndex(0);
+            // Stammdatenseite offen, dann beginnt der Turniertag: Die untere Liste zeigt alles.
+            Veranstaltung vorher = gross;
+            for (Turnier &x : vorher.turniere) {
+                x.runden.clear();
+                x.ablauf = {};
+                for (Meldung &m : x.meldungen)
+                    m.anwesenheit = Anwesenheit::Offen;
+            }
+            f.setzeVeranstaltung(vorher);
+            f.zeigeSeite(Seitenart::Turniere);
+            t = f.veranstaltung().turniere[0];
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+            f.uebernehmeTurnier(t, QStringLiteral("Prüfung"));
+            auto *unten = f.findChild<QTreeWidget *>(QStringLiteral("navigation"));
+            unten->doItemsLayout();
+            pruefe(unten->verticalScrollBar()->maximum() == 0 && f.uebersichtSeite()->isHidden(),
+                   QStringLiteral("Untere Liste bleibt beim Beginn des Turniertags vollständig sichtbar"));
+            f.setzeVeranstaltung(gross);
         }
         f.turnierFilter()->setText(QStringLiteral("Sen. II A"));
         int erwarteteTreffer = 0, sichtbar = 0;

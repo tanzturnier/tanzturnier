@@ -841,6 +841,29 @@ private slots:
         lasseTurnierAusfallen(t, "2026-12-19T12:00:00", "zu wenige Paare");
         QCOMPARE(turnierstand(t).zustand, Turnierzustand::Ausgefallen);
         QCOMPARE(weiterGesperrt(v, t, {}), std::string("Das Turnier fällt aus."));
+        const size_t vermerkt = t.ablauf.vermerke.size();
+        nimmAusfallZurueck(t, "2026-12-19T12:05:00", "falsches Turnier");
+        QVERIFY(turnierstand(t).zustand != Turnierzustand::Ausgefallen);
+        QCOMPARE(t.ablauf.vermerke.size(), vermerkt + 1);
+        QVERIFY(t.ablauf.vermerke.back().text.find("falsches Turnier") != std::string::npos);
+    }
+
+    void fehlstartZuruecknehmen()
+    {
+        Veranstaltung v = veranstaltung(1);
+        Turnier &t = v.turniere[0];
+        t.runden.clear();
+        beginneTurnier(t, "2026-12-19T12:00:00");
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Laeuft);
+        schrittZurueck(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Pruefung);
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::NichtBegonnen);
+        QVERIFY(t.ablauf.beginn.empty());
+        // Ausgefallen bleibt beim Blättern ausgefallen.
+        beginneTurnier(t, "2026-12-19T12:00:00");
+        lasseTurnierAusfallen(t, "2026-12-19T12:01:00", "");
+        schrittZurueck(t);
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Ausgefallen);
     }
 };
 

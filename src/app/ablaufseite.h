@@ -223,6 +223,7 @@ private:
     std::function<std::string()> m_uhr;
 
     QLabel *m_kopf, *m_leiste, *m_status, *m_hinweise, *m_grund;
+    QPushButton *m_ausfall = nullptr; // „Turnier fällt aus …“ bzw. „Ausfall zurücknehmen …“
     QPushButton *m_wrZuteilen; // Reparaturaktion neben dem Blocker (B3)
     QStackedWidget *m_stapel;
     QListWidget *m_unterlagen;
