@@ -40,6 +40,8 @@ QString schirmText(const QScreen *s, int nummer)
         .arg(QLocale().toString(s->refreshRate(), 'f', std::abs(s->refreshRate() - std::round(s->refreshRate())) < 0.01 ? 0 : 2));
 }
 
+bool VideoSignalzeile::mitAlpha() const { return m_inhalt && m_inhalt->currentData().toBool(); }
+
 QString VideoSignalzeile::titel(Art a)
 {
     switch (a) {

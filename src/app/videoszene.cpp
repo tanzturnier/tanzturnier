@@ -795,12 +795,46 @@ bool videoStichrundeOffen(const Turnier &t)
                        [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });
 }
 
+namespace {
+Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w);
+}
+
+// Dazu, was eigene Vorlagen brauchen: welche Einblendung es ist und Platzhalter,
+// die nicht in jeder Szene stehen.
 Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
+{
+    Videoszene s = baueSzene(v, w);
+    if (s.form == Videoform::Leer)
+        return s;
+    s.bild = videoIstEndstand(v, w) ? Videobild::Wertung : w.bild; // dort steht dann die Wertung
+    s.felder.insert(QStringLiteral("veranstaltung"), q(v.titel));
+    s.felder.insert(QStringLiteral("ort"), q(v.turnierstaette.ort.empty() ? v.turnierstaette.name : v.turnierstaette.ort));
+    if (w.turnier >= 0 && static_cast<std::size_t>(w.turnier) < v.turniere.size()) {
+        const Turnier &t = v.turniere[static_cast<std::size_t>(w.turnier)];
+        s.felder.insert(QStringLiteral("turnier"), videoTurnierName(t));
+        // Runde und Tanz nur, wo die Einblendung selbst davon abhängt: Sonst gälte ein
+        // Bild als neu, bloß weil im Steuerfenster eine andere Runde gewählt ist.
+        const bool jeTanz = s.bild == Videobild::Tanz || s.bild == Videobild::KissAndCry || s.bild == Videobild::Tanzpunkte;
+        const bool jeRunde = jeTanz || s.bild == Videobild::Einteilung || s.bild == Videobild::Qualifizierte
+            || s.bild == Videobild::Ausgeschiedene || s.bild == Videobild::Wertungsgericht;
+        if (jeRunde && w.runde >= 0 && static_cast<std::size_t>(w.runde) < t.runden.size()) {
+            s.felder.insert(QStringLiteral("runde"), videoRundenName(t, w.runde));
+            const std::vector<std::string> &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(w.runde)]);
+            if (jeTanz && w.tanz >= 0 && static_cast<std::size_t>(w.tanz) < taenze.size())
+                s.felder.insert(QStringLiteral("tanz"), anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]));
+        }
+    }
+    return s;
+}
+
+namespace {
+
+Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
 {
     if (videoIstEndstand(v, w)) { // nach dem letzten Auftritt steht dort die Wertung
         Videowahl ende = w;
         ende.bild = Videobild::Wertung;
-        return baueVideoszene(v, ende);
+        return baueSzene(v, ende);
     }
     Videoszene s;
     switch (w.bild) {
@@ -1396,5 +1430,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
     }
     return leereSzene(tr("Diese Einblendung ist nicht verfügbar."));
 }
+
+} // namespace
 
 } // namespace tz

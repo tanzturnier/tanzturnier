@@ -87,6 +87,8 @@ if(LINUX AND TARGET tanzturnier)
     target_compile_options(attrappe_decklink PRIVATE -w) # fremde Kopfdateien
     set_target_properties(attrappe_decklink PROPERTIES PREFIX "" OUTPUT_NAME "libDeckLinkAPI"
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/attrappen")
+    add_test(NAME video_vorlagen COMMAND tanzturnier --video-vorlagen ${CMAKE_CURRENT_BINARY_DIR}/video-vorlagen)
+    set_tests_properties(video_vorlagen PROPERTIES TIMEOUT 120 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     foreach(teil bild takt sdi)
         add_test(NAME video_signale_${teil} COMMAND tanzturnier --video-signale ${teil})
         set_tests_properties(video_signale_${teil} PROPERTIES TIMEOUT 120

@@ -48,6 +48,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     runden.cpp
     demo.h
     demo.cpp
+    demoturnier.h
+    demoturnier.cpp
+    demoturnierselbsttest.cpp
     optikfotos.h
     optikfotos.cpp
     tabellenoptik.h
@@ -120,6 +123,11 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosignal.cpp
     videopruefstand.cpp
     videosignalprobe.cpp
+    videovorlage.h
+    videovorlage.cpp
+    videoeditor.h
+    videoeditor.cpp
+    videoeditorprobe.cpp
     videosignalzeile.h
     videosignalzeile.cpp
     wachhalten.h
@@ -314,7 +322,7 @@ if(Qt6LinguistTools_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")
-    list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")
+    list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|videoeditorprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")
     list(JOIN TANZTURNIER_TEXTQUELLEN "\n" TANZTURNIER_TEXTLISTE)
     set(TANZTURNIER_TEXTDATEI "${CMAKE_CURRENT_BINARY_DIR}/textquellen.lst")
     file(GENERATE OUTPUT "${TANZTURNIER_TEXTDATEI}" CONTENT "${TANZTURNIER_TEXTLISTE}\n")

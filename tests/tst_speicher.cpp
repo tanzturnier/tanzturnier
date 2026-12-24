@@ -305,6 +305,35 @@ private slots:
         pruefeFelder(w);
     }
 
+    // Videovorlagen (ADR-29) reisen als JSON-Objekt in der Veranstaltung mit; alte
+    // Dateien ohne die Felder laden leer, und eine Wahl ohne Vorlage verfällt.
+    void videovorlagenRundreise()
+    {
+        Veranstaltung v = beispiel();
+        v.videovorlagen.push_back({"abc", "Vereinsfarben", R"({"art":"tanzturnier-videovorlage","format":1,"name":"Vereinsfarben"})"});
+        v.videovorlage = "abc";
+        const QJsonObject json = nachJson(v);
+        QVERIFY(json.value("videovorlagen").toArray().at(0).toObject().value("inhalt").isObject());
+        Veranstaltung w;
+        QVERIFY(ausJson(json, w));
+        QCOMPARE(w.videovorlagen.size(), size_t(1));
+        QCOMPARE(w.videovorlagen[0].kennung, std::string("abc"));
+        QCOMPARE(w.videovorlagen[0].name, std::string("Vereinsfarben"));
+        QCOMPARE(w.videovorlage, std::string("abc"));
+        QCOMPARE(QJsonDocument(nachJson(w)), QJsonDocument(json));
+
+        QJsonObject ohne = json;
+        ohne.remove("videovorlagen");
+        Veranstaltung x;
+        QVERIFY(ausJson(ohne, x));
+        QVERIFY(x.videovorlagen.empty());
+        QVERIFY(x.videovorlage.empty()); // gewählte Vorlage gibt es nicht mehr
+
+        Veranstaltung alt;
+        QVERIFY(ausJson(nachJson(beispiel()), alt));
+        QVERIFY(alt.videovorlagen.empty() && alt.videovorlage.empty());
+    }
+
     // Veranstaltungsweite WR-Kürzel (bis 3 Zeichen) und Turnierkürzel
     // (Wasserzeichen) bleiben beim Speichern/Laden erhalten.
     void kuerzelRundreise()
