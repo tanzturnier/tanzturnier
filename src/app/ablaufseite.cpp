@@ -33,6 +33,9 @@
 #include "kern/zeitplan.h"
 #include "systemmeldung.h"
 
+#include <QAction>
+#include <QMenu>
+#include <QToolTip>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -701,6 +704,15 @@ QWidget *AblaufSeite::baueWertung()
     kopf->addWidget(new QLabel(tr("Zettel von"), zw));
     kopf->addWidget(m_wrWahl, 1);
     kopf->addWidget(m_zettelFertig);
+    // Tastenhilfe auf Abruf statt als Dauertext unter dem Zettel (Text setzt fuelleZettel).
+    m_tastenhilfe = knopf(QStringLiteral("?"), zw);
+    m_tastenhilfe->setObjectName(QStringLiteral("tastenhilfe"));
+    m_tastenhilfe->setAccessibleName(tr("Tasten für die Eingabe"));
+    m_tastenhilfe->setMaximumWidth(m_tastenhilfe->sizeHint().height());
+    kopf->addWidget(m_tastenhilfe);
+    connect(m_tastenhilfe, &QPushButton::clicked, this, [this] {
+        QToolTip::showText(m_tastenhilfe->mapToGlobal(QPoint(0, m_tastenhilfe->height())), m_tastenhilfe->toolTip(), m_tastenhilfe);
+    });
     auto *digis = knopf(tr("Digis …"), zw);
     kopf->addWidget(digis);
     connect(digis, &QPushButton::clicked, this, &AblaufSeite::digisOeffnen);
@@ -720,18 +732,26 @@ QWidget *AblaufSeite::baueWertung()
     m_summen->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_wertungStapel->addWidget(zw);
     m_wertungStapel->addWidget(m_summen);
+    // Sonderfälle braucht man in den wenigsten Runden: ein Knopf mit Menü statt vier Knöpfen.
+    // Die Liste der Vermerke und „Vermerk entfernen“ erscheinen erst mit dem ersten Vermerk.
     auto *knoepfe = new QHBoxLayout;
-    auto *ausfall = knopf(tr("Ausfall / Disqualifikation …"), w);
-    auto *weg = knopf(tr("Vermerk entfernen"), w);
-    auto *wr = knopf(tr("Wertungsrichter fällt aus …"), w);
-    m_schritt = knopf(tr("Schrittbegrenzung …"), w);
+    auto *sonderfall = knopf(tr("Sonderfall …"), w);
+    sonderfall->setObjectName(QStringLiteral("sonderfall"));
+    sonderfall->setToolTip(tr("Ausfall, Disqualifikation, Schrittbegrenzung oder Ausfall eines Wertungsrichters vermerken"));
+    auto *menue = new QMenu(sonderfall);
+    menue->setToolTipsVisible(true);
+    QAction *ausfall = menue->addAction(tr("Ausfall / Disqualifikation …"));
+    m_schritt = menue->addAction(tr("Schrittbegrenzung …"));
     m_schritt->setToolTip(tr("Verwarnung oder Disqualifikation wegen Schrittbegrenzung (TSO F I 10)"));
-    knoepfe->addWidget(ausfall);
-    knoepfe->addWidget(m_schritt);
+    menue->addSeparator();
+    QAction *wr = menue->addAction(tr("Wertungsrichter fällt aus …"));
+    sonderfall->setMenu(menue);
+    auto *weg = m_vermerkWeg = knopf(tr("Vermerk entfernen"), w);
+    knoepfe->addWidget(sonderfall);
     knoepfe->addWidget(weg);
     knoepfe->addStretch();
-    knoepfe->addWidget(wr);
     m_ausfaelle = new QListWidget(w);
+    m_ausfaelle->setAccessibleName(tr("Vermerke dieser Runde"));
     m_ausfaelle->setMaximumHeight(70);
     l->addWidget(m_wertungStapel, 1);
     l->addWidget(m_ausfaelle);
@@ -767,13 +787,18 @@ QWidget *AblaufSeite::baueWertung()
         geaendert();
         aktualisiereStatus();
     });
-    connect(ausfall, &QPushButton::clicked, this, &AblaufSeite::ausfallDialog);
-    connect(m_schritt, &QPushButton::clicked, this, &AblaufSeite::schrittDialog);
+    connect(ausfall, &QAction::triggered, this, &AblaufSeite::ausfallDialog);
+    connect(m_schritt, &QAction::triggered, this, &AblaufSeite::schrittDialog);
     connect(weg, &QPushButton::clicked, this, [this] {
         Runde *r = runde();
-        const int z = m_ausfaelle->currentRow();
-        if (!r || z < 0)
+        int z = m_ausfaelle->currentRow();
+        if (z < 0 && m_ausfaelle->count() == 1)
+            z = 0; // ein einziger Vermerk braucht keine Auswahl
+        if (!r || z < 0) {
+            if (r)
+                meldung(tr("Vermerk entfernen"), tr("Bitte zuerst den Vermerk in der Liste anklicken."));
             return;
+        }
         const int na = static_cast<int>(r->ausfaelle.size());
         if (z >= na) { // Zeilen nach den Ausfällen: Schrittvermerke
             if (z - na < static_cast<int>(r->schrittvermerke.size()))
@@ -799,7 +824,7 @@ QWidget *AblaufSeite::baueWertung()
         fuelleWertung();
         aktualisiereStatus();
     });
-    connect(wr, &QPushButton::clicked, this, &AblaufSeite::wrAusfallDialog);
+    connect(wr, &QAction::triggered, this, &AblaufSeite::wrAusfallDialog);
     return w;
 }
 
@@ -2324,6 +2349,11 @@ void AblaufSeite::fuelleWertung()
                                  .arg(s.startnummer)
                                  .arg(s.disqualifikation ? tr("Disqualifikation") : tr("Verwarnung")));
     m_schritt->setEnabled(schrittkontrolleFreigegeben());
+    m_ausfaelle->setVisible(m_ausfaelle->count() > 0);
+    m_vermerkWeg->setVisible(m_ausfaelle->count() > 0);
+    // So hoch wie die Vermerke, höchstens drei Zeilen.
+    if (m_ausfaelle->count() > 0)
+        m_ausfaelle->setFixedHeight(std::min(m_ausfaelle->count(), 3) * m_ausfaelle->sizeHintForRow(0) + 2 * m_ausfaelle->frameWidth());
     m_fuellt = false;
     if (!summe)
         fuelleZettel();
@@ -2348,6 +2378,9 @@ void AblaufSeite::fuelleZettel()
     for (const auto &x : taenze)
         kopf << anzeigeTanz(x);
     m_zettel->setHorizontalHeaderLabels(kopf);
+    for (int d = 0; d < m_zettel->columnCount(); ++d) // Rot einer früheren Kreuzrunde nicht mitnehmen
+        if (auto *kopfzelle = m_zettel->horizontalHeaderItem(d))
+            kopfzelle->setForeground(QBrush());
     QStringList zeilen;
     int kreuzeJeTanz[64] = {};
     for (int s = 0; s < static_cast<int>(r->startnummern.size()); ++s) {
@@ -2376,20 +2409,32 @@ void AblaufSeite::fuelleZettel()
     const bool fertig = std::find(r->erfassteZettel.begin(), r->erfassteZettel.end(), wrId) != r->erfassteZettel.end();
     m_zettelFertig->setChecked(fertig);
     if (!platz) {
-        QStringList z;
-        for (int d = 0; d < static_cast<int>(taenze.size()) && d < 64; ++d)
-            z << QStringLiteral("%1: %2").arg(anzeigeTanz(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]);
-        m_zettelStand->setText(tr("Kreuze auf diesem Zettel (Soll %1): %2. Eingabe: x, 1, + oder Leertaste = Kreuz; "
-                                  "-, 0, / oder Entf = kein Kreuz.")
-                                   .arg(r->zuQualifizieren)
-                                   .arg(z.join(QStringLiteral(", ")))
-                               + QStringLiteral("\n") + zettelKuerzel());
+        // Kreuze je Tanz gegen das Soll stehen im Spaltenkopf, rot bei Abweichung.
+        QStringList weicht;
+        for (int d = 0; d < static_cast<int>(taenze.size()) && d < 64; ++d) {
+            auto *kopfzelle = m_zettel->horizontalHeaderItem(d);
+            if (!kopfzelle)
+                continue;
+            const bool ab = kreuzeJeTanz[d] != r->zuQualifizieren;
+            kopfzelle->setText(tr("%1\n%2 von %3").arg(anzeigeTanz(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]).arg(r->zuQualifizieren));
+            kopfzelle->setForeground(ab ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
+            if (ab)
+                weicht << anzeigeTanz(taenze[static_cast<size_t>(d)]);
+        }
+        // Am fertigen Zettel fällt eine falsche Kreuzzahl auch in der Zeile darunter auf.
+        m_zettelStand->setText(fertig && !weicht.isEmpty()
+                                   ? tr("⚠ Kreuzzahl weicht vom Soll %1 ab: %2.").arg(r->zuQualifizieren).arg(weicht.join(QStringLiteral(", ")))
+                                   : QString());
+        m_tastenhilfe->setToolTip(tr("x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz") + QStringLiteral("\n")
+                                  + zettelKuerzel());
     } else {
-        m_zettelStand->setText(tr("Plätze 1 bis %1 je Tanz; L = Lift (zählt als schlechteste Wertung); Entf löscht. "
-                                  "(A) = Ausfall, wird bei der Auswertung eingesetzt.")
-                                   .arg(r->startnummern.size())
-                               + QStringLiteral("\n") + zettelKuerzel());
+        m_zettelStand->setText(QString());
+        m_tastenhilfe->setToolTip(tr("Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht\n"
+                                     "(A) = Ausfall, wird bei der Auswertung eingesetzt")
+                                      .arg(r->startnummern.size())
+                                  + QStringLiteral("\n") + zettelKuerzel());
     }
+    m_zettelStand->setVisible(!m_zettelStand->text().isEmpty());
     if (m_zettel->currentRow() < 0 && m_zettel->rowCount())
         m_zettel->setCurrentCell(0, 0);
     m_fuellt = false;
@@ -2616,6 +2661,7 @@ void AblaufSeite::zettelFertigUndWeiter()
     // Alle erfasst: weiter mit dem Ablauf.
     m_zettelStand->setText(tr("Alle Zettel sind erfasst. Weiter mit „%1“ (%2→).")
                                .arg(m_weiter->text().remove(QStringLiteral(" ›")), strgPlus()));
+    m_zettelStand->setVisible(true);
     if (m_weiter->isEnabled())
         m_weiter->setFocus();
 }
@@ -2638,6 +2684,7 @@ void AblaufSeite::zettelEnde()
     m_zettelStand->setText(tr("Letztes Feld dieses Zettels. Ist er vollständig: %1Eingabe vermerkt ihn und wechselt "
                               "zum nächsten Wertungsrichter.")
                                .arg(strgPlus()));
+    m_zettelStand->setVisible(true);
 }
 
 void AblaufSeite::ausfallDialog()

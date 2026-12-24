@@ -1126,14 +1126,30 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             break;
         if (istKreuzrunde(*r)) {
             if (r->eingabeart == Eingabeart::Einzelkreuze) {
-                auto l = pruefeKreuzzahl(effektiveKreuze(*r), r->zuQualifizieren);
-                const size_t n = l.size();
-                if (n > 4)
-                    l.resize(4);
-                for (auto &e : l)
-                    h.push_back(satz("Kreuzzahl: %1 (wird wie abgegeben gewertet)", e));
-                if (n > 4)
-                    h.push_back(satz("… und %1 weitere Abweichungen der Kreuzzahl.", n - 4));
+                // Eine Zeile mit den betroffenen Zetteln statt einer je Tanz und Wertungsrichter;
+                // nur erfasste Zettel, ein noch leerer ist keine Abweichung. Die Zahlen je Tanz
+                // zeigt der Zettel selbst.
+                const Kreuzwertungen w = effektiveKreuze(*r);
+                const auto &ids = effektiveWertungsrichter(t, *r);
+                std::string zettel;
+                for (std::size_t j = 0; j < ids.size(); ++j) {
+                    if (std::find(r->erfassteZettel.begin(), r->erfassteZettel.end(), ids[j]) == r->erfassteZettel.end())
+                        continue;
+                    bool weicht = false;
+                    for (const auto &tanz : w) {
+                        int kreuze = 0;
+                        for (const auto &zeile : tanz)
+                            kreuze += j < zeile.size() && zeile[j] ? 1 : 0;
+                        weicht = weicht || kreuze != r->zuQualifizieren;
+                    }
+                    if (!weicht)
+                        continue;
+                    const Wertungsrichter *x = findeWertungsrichter(v, ids[j]);
+                    zettel += (zettel.empty() ? "" : ", ") + (x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1));
+                }
+                if (!zettel.empty())
+                    h.push_back(satz("Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).",
+                                     r->zuQualifizieren, zettel));
             }
         } else {
             const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);

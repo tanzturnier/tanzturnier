@@ -1961,8 +1961,9 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             };
             if (a->wrWahl()->count() > 0)
                 a->wrWahl()->setCurrentIndex(0);
-            pruefe(mitKuerzel(a->zettelStand()->text()) && mitKuerzel(a->zettelFertig()->toolTip()),
-                   QStringLiteral("Zettel %1: Kürzel in Hinweiszeile und Tooltip").arg(end ? QStringLiteral("Endrunde")
+            auto *hilfe = a->findChild<QPushButton *>(QStringLiteral("tastenhilfe"));
+            pruefe(hilfe && mitKuerzel(hilfe->toolTip()) && mitKuerzel(a->zettelFertig()->toolTip()),
+                   QStringLiteral("Zettel %1: Kürzel hinter „?“ und im Tooltip").arg(end ? QStringLiteral("Endrunde")
                                                                                           : QStringLiteral("Kreuzrunde")));
         }
         // B5: Tastatur in der Zettelerfassung (einmal, in der ersten Kreuzrunde).

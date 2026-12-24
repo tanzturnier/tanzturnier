@@ -1603,12 +1603,8 @@
         <translation>The stored draw no longer matches the field of entrants.</translation>
     </message>
     <message>
-        <source>Kreuzzahl: %1 (wird wie abgegeben gewertet)</source>
-        <translation>Number of marks: %1 (counted as given)</translation>
-    </message>
-    <message>
-        <source>… und %1 weitere Abweichungen der Kreuzzahl.</source>
-        <translation>… and %1 further differences in the number of marks.</translation>
+        <source>Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).</source>
+        <translation>Number of marks differs from the required %1 on sheet %2 (counted as given, TSO F I 6.7.3).</translation>
     </message>
     <message>
         <source>%1 Ausfall/Ausfälle in dieser Runde vermerkt.</source>
@@ -7550,6 +7546,46 @@ Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
         <translation>
 
 This is recorded in the competition report. Continue?</translation>
+    </message>
+    <message>
+        <source>%1
+%2 von %3</source>
+        <translation>%1
+%2 of %3</translation>
+    </message>
+    <message>
+        <source>Ausfall, Disqualifikation, Schrittbegrenzung oder Ausfall eines Wertungsrichters vermerken</source>
+        <translation>Record a withdrawal, a disqualification, a step restriction or the loss of an adjudicator</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst den Vermerk in der Liste anklicken.</source>
+        <translation>Please click the note in the list first.</translation>
+    </message>
+    <message>
+        <source>Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht
+(A) = Ausfall, wird bei der Auswertung eingesetzt</source>
+        <translation>Places 1 to %1 per dance · L = lift (counts as the worst mark) · Del clears
+(A) = withdrawal, filled in during calculation</translation>
+    </message>
+    <message>
+        <source>Sonderfall …</source>
+        <translation>Special case …</translation>
+    </message>
+    <message>
+        <source>Tasten für die Eingabe</source>
+        <translation>Keys for data entry</translation>
+    </message>
+    <message>
+        <source>Vermerke dieser Runde</source>
+        <translation>Notes of this round</translation>
+    </message>
+    <message>
+        <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz</source>
+        <translation>x, 1, + or space = mark · -, 0, / or Del = no mark</translation>
+    </message>
+    <message>
+        <source>⚠ Kreuzzahl weicht vom Soll %1 ab: %2.</source>
+        <translation>⚠ Number of marks differs from the required %1: %2.</translation>
     </message>
 </context>
 <context>

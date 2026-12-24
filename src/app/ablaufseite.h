@@ -313,7 +313,9 @@ private:
     QLabel *m_zettelStand;
     QTableWidget *m_summen;
     QListWidget *m_ausfaelle;
-    QPushButton *m_schritt = nullptr;
+    QAction *m_schritt = nullptr;       // im Menü „Sonderfall …“
+    QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
+    QPushButton *m_tastenhilfe = nullptr;
     // Qualifikation
     QTableWidget *m_quali;
     QComboBox *m_schnittWahl;
