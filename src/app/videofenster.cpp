@@ -50,6 +50,7 @@
 #include <QStyle>
 #include <QTableWidget>
 #include <QTimer>
+#include <QTimerEvent>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QVariant>
@@ -106,8 +107,57 @@ VideoAusgabe::VideoAusgabe(QWidget *eltern)
 
 void VideoAusgabe::zeige(const Videoszene &s, const Videogestaltung &g)
 {
-    m_szene = s;
     m_gestaltung = g;
+    update();
+    const Videoszene &ziel = m_danach ? *m_danach : m_szene;
+    if (s == ziel)
+        return;
+    if (!m_bewegt || !g.bewegung || !isVisible()) {
+        m_takt.stop();
+        m_danach.reset();
+        m_szene = s;
+        return;
+    }
+    if (m_takt.isActive()) {
+        if (s.form != Videoform::Leer) {
+            m_danach = s;
+            return;
+        }
+        // Mitten im Auftritt weggenommen: vermutlich ein Fehlgriff, sofort weg.
+        m_takt.stop();
+        m_danach.reset();
+        m_szene = s;
+        return;
+    }
+    beginne(s);
+}
+
+void VideoAusgabe::beginne(const Videoszene &s)
+{
+    m_von = m_szene;
+    m_szene = s;
+    if (videouebergangDauer(m_von, m_szene) <= 0)
+        return;
+    m_zeit.start();
+    m_takt.start(16, Qt::PreciseTimer, this); // rund 60 Bilder je Sekunde
+}
+
+void VideoAusgabe::timerEvent(QTimerEvent *e)
+{
+    if (e->timerId() != m_takt.timerId()) {
+        QWidget::timerEvent(e);
+        return;
+    }
+    // Nach der Uhr, nicht nach Bildern: ein langsamer Rechner lässt Bilder aus,
+    // die Bewegung dauert trotzdem gleich lang.
+    if (static_cast<double>(m_zeit.elapsed()) >= videouebergangDauer(m_von, m_szene)) {
+        m_takt.stop();
+        if (m_danach) {
+            const Videoszene naechste = *m_danach;
+            m_danach.reset();
+            beginne(naechste);
+        }
+    }
     update();
 }
 
@@ -123,7 +173,10 @@ void VideoAusgabe::paintEvent(QPaintEvent *)
         b = h * 16 / 9;
     }
     const QRect flaeche((width() - b) / 2, (height() - h) / 2, b, h);
-    zeichneVideoszene(p, flaeche, m_szene, m_gestaltung);
+    if (m_takt.isActive())
+        zeichneVideouebergang(p, flaeche, m_von, m_szene, static_cast<double>(m_zeit.elapsed()), m_gestaltung);
+    else
+        zeichneVideoszene(p, flaeche, m_szene, m_gestaltung);
 }
 
 void VideoAusgabe::keyPressEvent(QKeyEvent *e)
@@ -268,6 +321,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     };
     m_vorschau = new VideoAusgabe;
     m_sendung = new VideoAusgabe;
+    m_sendung->setzeBewegt(true); // die Vorschau zeigt gleich das fertige Bild
     m_sendetitel = new QLabel;
     m_senden = new QPushButton(tr("Auf Sendung"));
     m_senden->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return));
@@ -286,7 +340,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     setzeTextrolle(m_hinweis, Farbrolle::Fehler, true);
     rechts->addWidget(m_hinweis);
 
-    auto *hg = new QGroupBox(tr("Hintergrund"));
+    auto *hg = new QGroupBox(tr("Darstellung"));
     auto *hgZeile = new QHBoxLayout(hg);
     m_hintergrund = new QComboBox;
     m_hintergrund->addItem(tr("Key-Farbe"), static_cast<int>(Videohintergrund::Keyfarbe));
@@ -301,6 +355,10 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     hgZeile->addWidget(m_farbe);
     hgZeile->addWidget(m_bildwahl);
     hgZeile->addWidget(uhrZusatz);
+    auto *bewegung = new QCheckBox(tr("Animatione&n"));
+    bewegung->setToolTip(tr("Einblendungen bewegt ein- und ausblenden. Ausschalten, wenn der Rechner ruckelt."));
+    bewegung->setChecked(m_gestaltung.bewegung);
+    hgZeile->addWidget(bewegung);
     hgZeile->addStretch(1);
     rechts->addWidget(hg);
 
@@ -406,6 +464,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     });
     connect(uhrZusatz, &QCheckBox::toggled, this, [this](bool an) {
         m_gestaltung.uhrZusatz = an;
+        speichereEinstellungen();
+        zeichneNeu();
+    });
+    connect(bewegung, &QCheckBox::toggled, this, [this](bool an) {
+        m_gestaltung.bewegung = an;
         speichereEinstellungen();
         zeichneNeu();
     });
@@ -908,6 +971,7 @@ void VideoSteuerung::setzeAusgabeAktiv(bool an)
 {
     if (an && !m_ausgabe) {
         m_ausgabe = new VideoAusgabe; // eigenes Fenster ohne Eltern
+        m_ausgabe->setzeBewegt(true);
         m_ausgabe->setAttribute(Qt::WA_DeleteOnClose);
         m_ausgabe->setAttribute(Qt::WA_QuitOnClose, false);
         m_ausgabe->setWindowTitle(tr("Videoausgabe – Bild"));
@@ -951,6 +1015,7 @@ void VideoSteuerung::ladeEinstellungen()
     if (farbe.isValid())
         m_gestaltung.keyfarbe = farbe;
     m_gestaltung.bildPfad = s.value(QStringLiteral("bild")).toString();
+    m_gestaltung.bewegung = s.value(QStringLiteral("bewegung"), true).toBool();
     m_gestaltung.uhrZusatz = s.value(QStringLiteral("uhrZusatz"), false).toBool();
     s.endGroup();
 }
@@ -962,6 +1027,7 @@ void VideoSteuerung::speichereEinstellungen() const
     s.setValue(QStringLiteral("hintergrund"), static_cast<int>(m_gestaltung.hintergrund));
     s.setValue(QStringLiteral("keyfarbe"), m_gestaltung.keyfarbe.name());
     s.setValue(QStringLiteral("bild"), m_gestaltung.bildPfad);
+    s.setValue(QStringLiteral("bewegung"), m_gestaltung.bewegung);
     s.setValue(QStringLiteral("uhrZusatz"), m_gestaltung.uhrZusatz);
     s.endGroup();
 }

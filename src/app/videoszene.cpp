@@ -280,6 +280,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             const Starter *st = starterMitNummer(v, t, z.startnummer);
             s.form = Videoform::Bauchbinde;
             s.kennung = q(platzText(z.platz));
+            s.sieger = w.platz == 0;
             s.titel = st ? q(anzeigename(*st)) : tr("Startnummer %1").arg(z.startnummer);
             s.titelKurz = st ? kurznamen(*st) : QStringList();
             s.flagge = st ? flaggeFuer(st->verein, t) : QString();

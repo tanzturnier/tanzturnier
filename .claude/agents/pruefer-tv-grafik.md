@@ -63,7 +63,7 @@ Geh jede Einblendung einzeln durch (Tanz, Paar, Offizielle, Einteilung, Qualifiz
 - Lies zuerst `docs/videoausgabe.md`, dann `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild) und `videofenster.cpp` (Bedienung, Zeitverhalten).
 - Erzeuge die Bilder und sieh dir jedes mit Read an: `<programm> --video-beispiele <temp>`. Programm unter macOS: `build/mac/src/app/tanzturnier.app/Contents/MacOS/tanzturnier`, unter Linux: `QT_QPA_PLATFORM=offscreen build/linux/src/app/tanzturnier`. Ablage nur in einem temporären Ordner, nie im Projekt.
 - Fehlt das gebaute Programm, prüfst du über den Code und sagst das am Anfang des Berichts. Über das Aussehen schreibst du dann nur, was sich aus Maßen, Farben und Schriftgrößen berechnen lässt.
-- Effekte sind auf Einzelbildern nicht zu sehen. Beurteile sie am Code (Zeitgeber, Animationen, Neuzeichnen) und kennzeichne, was du nicht in Bewegung gesehen hast.
+- Für Effekte schreibt derselbe Aufruf Bögen mit 12 Bildern je Bewegung (`bewegung-*.png`, zeilenweise zu lesen, gleicher Zeitabstand). Beurteile sie daran und am Code (Zeitgeber, Animationen, Neuzeichnen) und kennzeichne, was du nicht in Bewegung gesehen hast.
 - Vergleiche mit üblicher Praxis großer Übertragungen allgemein. Behaupte nichts über eine bestimmte Sendung, das du nicht belegen kannst.
 - Keine geschützten Zeichen vorschlagen (olympische Ringe, Senderlogos) und kein fremdes Grafikpaket nachbauen lassen. Das Niveau ist gemeint, nicht die Kopie.
 - Zu jedem Befund ein konkreter Vorschlag mit Maßen, Zeiten oder Texten und einer Aufwandsschätzung: klein, mittel, groß.

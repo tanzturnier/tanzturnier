@@ -21,14 +21,18 @@
 
 #include "kern/modell.h"
 
+#include <QBasicTimer>
 #include <QColor>
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QList>
 #include <QPointer>
 #include <QRect>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
+
+#include <optional>
 
 class QButtonGroup;
 class QCheckBox;
@@ -94,6 +98,7 @@ struct Videoszene {
     QString untertitel;       // zweite Zeile
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine
     QList<Videozeile> zeilen; // Liste
+    bool sieger = false;      // Siegerehrung, Platz 1: Lichtstreif beim Auftritt
     QStringList nummern;      // Nummernraster
     int seiten = 1;           // Ergebnis: Anzahl Seiten
     QString hinweis;          // warum nichts gezeigt wird (nur für die Steuerung)
@@ -121,11 +126,19 @@ struct Videogestaltung {
     QColor balkenBis = QColor(36, 84, 160);
     QColor akzent = QColor(232, 176, 32);
     QColor text = QColor(255, 255, 255);
+    bool bewegung = true;   // Ein- und Ausblenden animiert
     bool uhrZusatz = false; // kleine Uhr oben rechts zu jeder Einblendung
 };
 
 // Zeichnet Hintergrund und Einblendung in `flaeche` (gedacht für 16:9).
 void zeichneVideoszene(QPainter &p, const QRect &flaeche, const Videoszene &s, const Videogestaltung &g);
+
+// Übergang von einer Szene zur nächsten, `ms` nach seinem Beginn. Bewegt nur
+// deckende Flächen (Aufdecken, Schieben), damit der Key sauber trennt. Ab
+// videouebergangDauer() gleich zeichneVideoszene(nach).
+double videouebergangDauer(const Videoszene &von, const Videoszene &nach);
+void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &von, const Videoszene &nach, double ms,
+                           const Videogestaltung &g);
 
 // Beispielbilder aller Einblendungen der Demo-Veranstaltung als PNG (1920×1080)
 // in `ordner`; liefert die Zahl der Fehler. Für `--video-beispiele ORDNER`.
@@ -136,7 +149,11 @@ class VideoAusgabe : public QWidget {
     Q_OBJECT
 public:
     explicit VideoAusgabe(QWidget *eltern = nullptr);
+    // Wechselt zu `s`, mit Bewegung, wenn setzeBewegt() und die Gestaltung es
+    // vorsehen. Läuft schon eine, folgt `s` danach; Wegnehmen schneidet sofort.
     void zeige(const Videoszene &s, const Videogestaltung &g);
+    void setzeBewegt(bool an) { m_bewegt = an; }
+    bool laeuft() const { return m_takt.isActive(); }
     const Videoszene &szene() const { return m_szene; }
 
 signals:
@@ -146,10 +163,18 @@ protected:
     void paintEvent(QPaintEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
     void closeEvent(QCloseEvent *e) override;
+    void timerEvent(QTimerEvent *e) override;
 
 private:
-    Videoszene m_szene;
+    void beginne(const Videoszene &s);
+
+    Videoszene m_szene; // Ziel; steht, solange keine Bewegung läuft
+    Videoszene m_von;
+    std::optional<Videoszene> m_danach;
     Videogestaltung m_gestaltung;
+    bool m_bewegt = false;
+    QBasicTimer m_takt;
+    QElapsedTimer m_zeit;
 };
 
 class VideoSteuerung : public QDialog {
