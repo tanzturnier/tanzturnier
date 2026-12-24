@@ -21,6 +21,7 @@
 #include <QTabBar>
 #include <QTableWidget>
 #include <QTextBrowser>
+#include <QTreeWidget>
 
 #include <typeinfo>
 
@@ -97,6 +98,10 @@ private:
                 f->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
         for (QTextBrowser *t : d->findChildren<QTextBrowser *>())
             t->setFrameShape(QFrame::NoFrame);
+        for (QTreeWidget *t : d->findChildren<QTreeWidget *>()) {
+            t->setFrameShape(QFrame::NoFrame);
+            t->setAlternatingRowColors(true);
+        }
 #endif
         // Nicht höher als der Bildschirm, sonst liegen die Knöpfe unten außerhalb.
         if (const QScreen *s = d->screen(); s && !d->isFullScreen() && !qobject_cast<QMessageBox *>(d)) {
@@ -111,6 +116,11 @@ private:
 protected:
     bool eventFilter(QObject *o, QEvent *e) override
     {
+        // Spaltenbreiten nach Inhalt misst Qt vor der endgültigen Schrift; leere Tabellen
+        // behielten sonst abgeschnittene Köpfe („Anlass“, „überzahlt“).
+        if (e->type() == QEvent::Show)
+            if (auto *k = qobject_cast<QHeaderView *>(o); k && k->count() > 0)
+                QMetaObject::invokeMethod(k, [k] { k->headerDataChanged(k->orientation(), 0, k->count() - 1); }, Qt::QueuedConnection);
         if (e->type() != QEvent::Polish)
             return false;
 #ifdef Q_OS_WIN
@@ -147,11 +157,6 @@ protected:
         QHeaderView *kopf = t->horizontalHeader();
         kopf->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         kopf->setHighlightSections(false);
-#ifdef Q_OS_MACOS
-        // Sonst misst Qt in manchen Dialogen mit der kleinen Kopfschrift und zeichnet
-        // mit der größeren: „Anlass“ und „überzahlt“ wurden abgeschnitten.
-        kopf->setFont(QApplication::font("QHeaderView"));
-#endif
         QHeaderView *zeilen = t->verticalHeader();
         if (!zeilen->isVisible())
             zeilen->setDefaultSectionSize(std::max(zeilen->defaultSectionSize(), t->fontMetrics().height() + 12));
