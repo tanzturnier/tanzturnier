@@ -22,6 +22,7 @@ namespace tz {
 
 struct Regelwerk;
 struct Endrundenauswertung;
+struct AjsAuswertung;
 
 // --- Auswahl mit Mehrheit der Kreuze (kreuzmehrheit@1) -------------------------
 
@@ -53,13 +54,25 @@ std::vector<int> aktiveStarter(const Turnier &t, const Runde &r);
 // Die ersten `anzahl` davon nach Kreuzsumme, aufsteigend nach Startnummer.
 std::vector<int> mehrheitsfeld(const Turnier &t, const Runde &r, int anzahl);
 
+// --- Auswahl nach der absoluten Wertung (punkteschnitt@1, WDSF F.7) ---------------
+
+// Phase der Runde, wenn sie mit punkteschnitt@1 auswählt; sonst nullptr.
+const Phase *punkteschnittphase(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
+// Vorschlag für die Zahl der Weiterkommenden: bis „alleBis“ Starter alle, sonst
+// der Anteil „vorschlagAnteil“ (kaufmännisch gerundet), höchstens „hoechstens“.
+int punkteschnittVorschlag(const Phase &p, int starter);
+// Leer = zulässig. Sonst der Grund: weniger als der Mindestanteil (F.7.3), mehr
+// als die Höchstzahl (F.7.4; bei Gleichstand an der Grenze hoechstensBeiGleichstand).
+std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int anzahl);
+
 // --- Startfolge und WR-Gruppen (vor jeder Runde gelost, G I 15.2, 18.1) --------
 
 // Lost die Startfolge: Gruppen zu je einem Starter, gleich für alle Tänze.
 void loseStartfolge(Turnier &t, int rundenIndex, std::uint64_t startwert, const std::string &zeitpunkt);
 // Startnummern in Startfolge (leer ohne passende Auslosung).
 std::vector<int> startfolge(const Turnier &t, const Runde &r);
-// Verteilt das Wertungsgericht der Runde gleichmäßig auf ihre WR-Gruppen.
+// Verteilt das Wertungsgericht der Runde gleichmäßig auf ihre WR-Gruppen, bei
+// absoluter Wertung auf die Gruppen des AJS (TQ+MM, TS+CP).
 void loseWrGruppen(Turnier &t, int rundenIndex, std::uint64_t startwert);
 // Leer = die Runde hat keine WR-Gruppen oder jede ist gelost und passt zum
 // Wertungsgericht (jeder genau einmal, gleich groß). Sonst der Grund.
@@ -70,7 +83,7 @@ const Wrgruppe *wrGruppe(const Runde &r, int wertungsrichterId);
 std::string gebieteText(const Wrgruppe &g);
 
 // --- Gleichstand nach dem Majoritätssystem (untere-wr@1, G I 19.3) --------------
-// Annahme F-A1: Unter den gleichstehenden Startern entscheidet die Majorität
+// Annahme F-A2: Unter den gleichstehenden Startern entscheidet die Majorität
 // (Anhang 2 Regeln 5–8), gerechnet nur mit den Wertungen der Gruppe
 // Runde::gleichstandGruppe. Bleibt auch das gleich, ist der Platz geteilt.
 // Ändert Plätze und Tanzplätze, nennt jede Entscheidung in `hinweise`.

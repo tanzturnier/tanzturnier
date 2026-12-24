@@ -232,7 +232,7 @@ void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
 {
     p.nurBekannte(o, A, {"fassung", "verfahren", "quelle", "komponenten", "gruppen", "werte", "toleranzen", "toleranzVorgabe",
                          "fenster", "rundung", "gleichstand", "abzug", "fehlendeWertung", "wertungsrichter",
-                         "gruppenGleichGross", "werteJeWr", "geltung", "startgruppen", "finaleTanzfolge", "kommentar"});
+                         "gruppenGleichGross", "werteJeWr", "geltung", "startgruppen", "finaleTanzfolge", "immerZweiWerte", "kommentar"});
     a = AjsRegeln{};
     a.vorhanden = true;
     a.fassung = p.text(o, A, "fassung");
@@ -353,7 +353,8 @@ void leseAjs(Pruefer &p, const QJsonObject &o, const QString &A, AjsRegeln &a)
         a.geltung.push_back(std::move(x));
     }
     a.startgruppen = p.texte(o, A, "startgruppen");
-    a.finaleTanzfolge = p.texte(o, A, "finaleTanzfolge");
+    a.immerZweiWerte = p.janein(o, A, "immerZweiWerte", false, false);
+    a.finaleTanzfolge = p.texte(o, A, "finaleTanzfolge", !a.immerZweiWerte);
     for (const auto &t : a.finaleTanzfolge)
         if (t != "gruppe" && t != "solo")
             p.fehl(A + QStringLiteral(".finaleTanzfolge"), QStringLiteral("nur „gruppe“ oder „solo“ erwartet"));
@@ -1551,8 +1552,15 @@ Wertungsschema leseWertung(Pruefer &p, const QJsonObject &o, const QString &W, c
     if (o.contains(QLatin1String("ajs"))) {
         const QString J = W + QStringLiteral(".ajs");
         const QJsonObject jo = p.objekt(o, W, "ajs");
-        p.nurBekannte(jo, J, {"komponenten", "gruppen", "wertungsrichter", "toleranz", "rundung", "kommentar"});
         w.ajs.vorhanden = true;
+        if (jo.contains(QLatin1String("regeln"))) { // eigener, vollständiger Block (WDSF-Formation)
+            p.nurBekannte(jo, J, {"regeln", "kommentar"});
+            leseAjs(p, p.objekt(jo, J, "regeln"), J + QStringLiteral(".regeln"), w.ajs.regeln);
+            if (!w.ajs.regeln.immerZweiWerte)
+                p.fehl(J + QStringLiteral(".regeln.immerZweiWerte"), QStringLiteral("ein eigener Block ist nur mit „true“ umgesetzt"));
+            return w;
+        }
+        p.nurBekannte(jo, J, {"komponenten", "gruppen", "wertungsrichter", "toleranz", "rundung", "kommentar"});
         const QJsonArray ka = p.liste(jo, J, "komponenten");
         for (int i = 0; i < ka.size(); ++i) {
             const QString K = QStringLiteral("%1.komponenten[%2]").arg(J).arg(i);
@@ -1669,10 +1677,11 @@ void leseBeispiele(Pruefer &p, const QJsonObject &o, Ablaufdaten &d)
                 continue;
             }
             const QJsonObject ro = rl[k].toObject();
-            p.nurBekannte(ro, R, {"phase", "starter", "wertungen", "entscheidung", "kommentar"});
+            p.nurBekannte(ro, R, {"phase", "starter", "wertungen", "toleranz", "entscheidung", "kommentar"});
             Beispielrunde br;
             br.phase = p.text(ro, R, "phase");
             br.starter = p.zahlen(ro, R, "starter", false);
+            br.toleranz = p.zahl(ro, R, "toleranz", 1, 0, false);
             br.entscheidung = p.text(ro, R, "entscheidung", false);
             br.kommentar = p.text(ro, R, "kommentar", false);
             const QJsonArray wl = p.liste(ro, R, "wertungen", false);
@@ -1839,6 +1848,8 @@ QJsonObject ajsRegelnJson(const AjsRegeln &a)
                   {"finaleTanzfolge", texte(a.finaleTanzfolge)}};
     if (!a.quelle.empty())
         o["quelle"] = QString::fromStdString(a.quelle);
+    if (a.immerZweiWerte)
+        o["immerZweiWerte"] = true;
     return o;
 }
 

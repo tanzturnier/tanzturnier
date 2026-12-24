@@ -56,8 +56,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
     // Revision 1: 5f6d6fed3b1ebbb86edb52e3f154c101fc94c4367d7bd97c40933d18dcef2cdf /
     // Rechengrundlage 72edf523310a5944a1da76ed1ab84a37bccfed64f62852151f6b16c9fddb8cfd.
-    {"wdsf-2027.json", 2, "1188d85834f0a8ad29f80252c76741a107a98f137959e819c38bcca62322fa9d",
-     "50cee28574e87a7b43d41e5c27c31fbe577dd9cd52b98d85efd9caa9bdb0fa9c"},
+    // Revision 2: 1188d85834f0a8ad29f80252c76741a107a98f137959e819c38bcca62322fa9d /
+    // Rechengrundlage 50cee28574e87a7b43d41e5c27c31fbe577dd9cd52b98d85efd9caa9bdb0fa9c.
+    // Revision 3 (2026-12-24): Schema 2, Formation (Teil F) mit absoluter Wertung oder Kreuzen und
+    // Plätzen; Einzel unverändert (tst_vergleichslauf).
+    {"wdsf-2027.json", 3, "2b1b3798dd46a6caa33c1078230d5629d7b90241290d647d588151fd75011091",
+     "dc9c4ebb85586d058b19dfb3fbafe5a120a12eaedbe7ebd279fc7f1abe3e10e1"},
 };
 
 } // namespace

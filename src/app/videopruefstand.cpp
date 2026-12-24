@@ -360,6 +360,70 @@ bool Pruefstand::lage(const QString &name, QString *grund)
                     setzeAjsWertung(r.ajs, d, r.startnummern[i], id, 925 - static_cast<int>(i) * 25, 900 - static_cast<int>(i) * 25);
     } else if (name == QLatin1String("Punkte korrigiert")) {
         setzeAjsAbzug(endrunde().ajs, 1, endrunde().startnummern[1], 1000);
+    } else if (name.startsWith(QLatin1String("WDSF-Formation"))) {
+        // Weltmeisterschaft mit acht Formationen, absolute Wertung in allen Runden.
+        // Erste und zweite Runde gewertet, im Finale drei von sechs, dann alle.
+        Turnier &x = t();
+        const auto werte = [&x](int ri, std::size_t bis) {
+            Runde &r = x.runden.at(static_cast<std::size_t>(ri));
+            for (std::size_t i = 0; i < std::min(bis, r.startnummern.size()); ++i)
+                for (std::size_t w = 0; w < x.wertungsrichterIds.size(); ++w) {
+                    const int p = 950 - r.startnummern[i] * 25 + static_cast<int>(w % 3) * 25;
+                    setzeAjsWertung(r.ajs, 0, r.startnummern[i], x.wertungsrichterIds[w], p, p - 25);
+                }
+        };
+        if (name == QLatin1String("WDSF-Formation")) {
+            meldeMitgelieferteRegelwerkeAn();
+            const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+            v.regelwerk.wdsf = "2027";
+            x.wettbewerbsart = "Formation";
+            x.turnierform = "WDSF WM";
+            x.titel = "World Championship Formation Latin";
+            x.startgruppe = "Adult";
+            x.startklasse.clear();
+            x.turnierart = "Latein";
+            x.datum = "2027-12-04";
+            x.taenze = {"Vortrag"};
+            x.runden.clear();
+            x.stichrunden.clear();
+            x.meldungen.clear();
+            x.wertungsrichterIds.clear();
+            for (int i = 0; i < 10; ++i) {
+                Wertungsrichter w;
+                w.id = 9100 + i;
+                w.kennung = std::string(1, static_cast<char>('A' + i));
+                v.wertungsrichter.push_back(w);
+                x.wertungsrichterIds.push_back(w.id);
+            }
+            for (int nr = 1; nr <= 8; ++nr) {
+                Starter s;
+                s.id = 9200 + nr;
+                s.art = StarterArt::Team;
+                s.verein.name = "TSC Beispielstadt " + std::to_string(nr);
+                s.verein.nation = kNationen.at((nr - 1) % kNationen.size()).toStdString();
+                s.teamname = s.verein.name + " A";
+                v.starter.push_back(s);
+                Meldung m;
+                m.starterId = s.id;
+                m.startnummer = nr;
+                m.anwesenheit = Anwesenheit::Anwesend;
+                x.meldungen.push_back(m);
+            }
+            std::string f = "Regelwerk WDSF 2027 fehlt.";
+            for (int ri = 0; ri < 3; ++ri) {
+                const bool ok = wdsf && (ri == 0 ? legeErsteRundeAn(x, true, *wdsf, &f)
+                                                 : legeFolgerundeNachAjsAn(x, ri - 1, ri == 1 ? 8 : 6, Rundenart::Endrunde, *wdsf, &f));
+                if (!ok) {
+                    *grund = QString::fromStdString(f);
+                    return false;
+                }
+                x.runden.back().ajs.toleranz = ri == 0 ? 150 : ri == 1 ? 120 : 80;
+                loseStartfolge(x, ri, 4720u + static_cast<unsigned>(ri), "2027-12-04T18:00:00");
+                werte(ri, ri == 2 ? 3 : 99);
+            }
+        } else {
+            werte(2, 99);
+        }
     } else if (name.startsWith(QLatin1String("Formation"))) {
         // Ligaturnier mit acht Formationen, fünf davon mit der Mehrheit der Kreuze.
         meldeMitgelieferteRegelwerkeAn();

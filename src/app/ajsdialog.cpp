@@ -1,9 +1,12 @@
 #include "ajsdialog.h"
 #include "systemfarben.h"
 #include "entscheidungsdialog.h"
+#include "starterbezeichnung.h"
 
 
 #include "kern/ajs.h"
+#include "kern/engine.h"
+#include "kern/formation.h"
 #include "kern/regelwerk.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -101,7 +104,7 @@ AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int r
     m_erfassung->verticalHeader()->hide();
     m_erfassung->setEditTriggers(QAbstractItemView::AnyKeyPressed | QAbstractItemView::DoubleClicked
                                  | QAbstractItemView::EditKeyPressed);
-    m_erfassung->setToolTip(tr("Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zum nächsten Paar."));
+    m_erfassung->setToolTip(tr("Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zur nächsten Zeile."));
     m_erfStand = new QLabel(ew);
     m_erfStand->setObjectName(QStringLiteral("hinweis"));
     m_erfStand->setWordWrap(true);
@@ -124,11 +127,11 @@ AjsRundenDialog::AjsRundenDialog(const Veranstaltung &v, const Turnier &t, int r
     m_weiter->setRange(2, 999);
     auto *anlegen = new QPushButton(tr("Folgerunde anlegen …"), rw);
     auto *ausfall = new QPushButton(tr("Rückzug / Disqualifikation …"), rw);
-    ausfall->setToolTip(tr("Paar zieht zurück (vor der Runde oder ab einem Tanz) oder wird disqualifiziert; "
-                           "Rückzug zurücknehmen. Chairperson's Handbook 1.22/1.23."));
+    ausfall->setToolTip(starterText(m_v, m_t, tr("Paar zieht zurück (vor der Runde oder ab einem Tanz) oder wird disqualifiziert; "
+                                                  "Rückzug zurücknehmen. Chairperson's Handbook 1.22/1.23.")));
     folge->addWidget(new QLabel(tr("Weiter kommen"), rw));
     folge->addWidget(m_weiter);
-    folge->addWidget(new QLabel(tr("Paare"), rw));
+    folge->addWidget(new QLabel(starterText(m_v, m_t, tr("Paare")), rw));
     folge->addWidget(anlegen);
     folge->addStretch();
     folge->addWidget(ausfall);
@@ -198,9 +201,9 @@ void AjsRundenDialog::setzeToleranz(int h)
     const AjsToleranzvorgabe v = ajsToleranzvorgabe(runde().ajs.regeln, m_t.turnierform,
                                                     ajsRundentypImTurnier(runde().ajs.regeln, m_t, m_ri));
     if (h > 0 && v.chairperson)
-        m_vermerke.push_back("AJS: Toleranz " + ajsToleranzText(h) + " von der Chairperson festgelegt");
+        vermerke("AJS: Toleranz " + ajsToleranzText(h) + " von der Chairperson festgelegt");
     else if (h > 0 && v.geltung && v.hundertstel > 0 && h != v.hundertstel)
-        m_vermerke.push_back("AJS: Toleranz " + ajsToleranzText(h) + " abweichend von der Vorgabe "
+        vermerke("AJS: Toleranz " + ajsToleranzText(h) + " abweichend von der Vorgabe "
                              + ajsToleranzText(v.hundertstel) + " (Chairperson's Handbook 4.2)");
     fuelleFestlegung();
 }
@@ -219,12 +222,18 @@ bool AjsRundenDialog::markiereAusfall(int nr, int abTanz, Ausfallart art, const 
     l.erase(std::remove_if(l.begin(), l.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; }), l.end());
     l.push_back({nr, abTanz, art, false, begruendung});
     const auto &tn = effektiveTaenze(m_t, r);
-    m_vermerke.push_back("AJS: Paar " + std::to_string(nr)
+    vermerke("AJS: Paar " + std::to_string(nr)
                          + (art == Ausfallart::Disqualifikation ? " disqualifiziert (" + begruendung + ")"
                             : abTanz == 0                       ? std::string(" zieht vor der Runde zurück")
                                                                 : " zieht ab " + tn[static_cast<std::size_t>(abTanz)] + " zurück"));
     fuelleErgebnis();
     return true;
+}
+
+// Vermerk mit der Bezeichnung des Turniers („Formation“ statt „Paar“).
+void AjsRundenDialog::vermerke(const std::string &text)
+{
+    m_vermerke.push_back(starterText(m_v, m_t, qs(text)).toStdString());
 }
 
 bool AjsRundenDialog::hebeAusfallAuf(int nr)
@@ -234,7 +243,7 @@ bool AjsRundenDialog::hebeAusfallAuf(int nr)
     l.erase(std::remove_if(l.begin(), l.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; }), l.end());
     if (l.size() == alt)
         return false;
-    m_vermerke.push_back("AJS: Rückzug bzw. Disqualifikation von Paar " + std::to_string(nr) + " zurückgenommen");
+    vermerke("AJS: Rückzug bzw. Disqualifikation von Paar " + std::to_string(nr) + " zurückgenommen");
     fuelleErgebnis();
     return true;
 }
@@ -248,7 +257,7 @@ void AjsRundenDialog::frageAusfall()
     for (int nr : r.startnummern)
         paare << QString::number(nr);
     bool ok = false;
-    const QString p = QInputDialog::getItem(this, windowTitle(), tr("Paar (Startnummer)"), paare, 0, false, &ok);
+    const QString p = QInputDialog::getItem(this, windowTitle(), starterText(m_v, m_t, tr("Paar (Startnummer)")), paare, 0, false, &ok);
     if (!ok)
         return;
     const int nr = p.toInt();
@@ -302,7 +311,7 @@ void AjsRundenDialog::setzeAusgefallen(int id, bool aus)
     if (!istAjsRunde(runde()))
         return;
     setzeAjsAusgefallen(runde().ajs, id, aus);
-    m_vermerke.push_back("AJS: " + wrName(id).toStdString() + (aus ? " für diese Runde als ausgefallen markiert" : " wieder dabei"));
+    vermerke("AJS: " + wrName(id).toStdString() + (aus ? " für diese Runde als ausgefallen markiert" : " wieder dabei"));
     fuelleFestlegung();
 }
 
@@ -312,7 +321,7 @@ void AjsRundenDialog::fuelleFestlegung()
     const Runde &r = runde();
     const bool ajs = istAjsRunde(r);
     const AjsGeltungspruefung g = ajsVorgesehen(m_regeln, m_t, m_ri);
-    const AjsRegeln &regeln = ajs ? r.ajs.regeln : m_regeln.regeln.ajs;
+    const AjsRegeln &regeln = ajs ? r.ajs.regeln : ajsRegelnFuer(m_regeln, m_t, m_ri);
     const AjsToleranzvorgabe tv = ajsToleranzvorgabe(regeln, m_t.turnierform, ajsRundentypImTurnier(regeln, m_t, m_ri));
     QString geltung = qs(g.text);
     if (tv.chairperson)
@@ -362,9 +371,11 @@ void AjsRundenDialog::fuelleFestlegung()
     const auto &taenze = effektiveTaenze(m_t, r);
     for (int i = 0; i < static_cast<int>(taenze.size()); ++i)
         m_tanz->addItem(qs(taenze[static_cast<std::size_t>(i)])
-                            + (ajsTanzart(r, i) == AjsTanzart::Solo ? tr(" (Solo)") : QString()),
+                            + (istAjsSolotanz(r, i) ? tr(" (Solo)") : QString()),
                         i);
-    if (r.startnummern.size() > 1)
+    if (const Phase *p = punkteschnittphase(m_t, m_ri, m_regeln))
+        m_weiter->setValue(punkteschnittVorschlag(*p, static_cast<int>(r.startnummern.size())));
+    else if (r.startnummern.size() > 1)
         m_weiter->setValue(std::min(static_cast<int>(r.startnummern.size()) - 1, std::max(2, static_cast<int>(r.startnummern.size()) / 2)));
     m_fuellt = false;
     fuelleErfassung();
@@ -442,7 +453,7 @@ void AjsRundenDialog::fuelleErfassung()
         }
     }
     m_erfassung->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    m_erfStand->setText(id < 0 ? tr("Abzug der Chairperson je Paar und Tanz (Vorgabe 0); wird vom Tanzergebnis abgezogen.")
+    m_erfStand->setText(id < 0 ? starterText(m_v, m_t, tr("Abzug der Chairperson je Paar und Tanz (Vorgabe 0); wird vom Tanzergebnis abgezogen."))
                         : fehlend ? tr("%1 Feld(er) dieses Zettels offen. Erlaubt: %2 bis %3 in Schritten von %4.")
                                         .arg(fehlend)
                                         .arg(qs(ajsWertText(r.ajs.regeln.wertMin)), qs(ajsWertText(r.ajs.regeln.wertMax)),
@@ -520,7 +531,7 @@ void AjsRundenDialog::zeigeErfassungsstand()
     const int id = m_wr->currentData().toInt();
     const int tanz = m_tanz->currentData().toInt();
     if (!istAjsRunde(r) || id < 0) {
-        m_erfStand->setText(tr("Abzug der Chairperson je Paar und Tanz (Vorgabe 0); wird vom Tanzergebnis abgezogen."));
+        m_erfStand->setText(starterText(m_v, m_t, tr("Abzug der Chairperson je Paar und Tanz (Vorgabe 0); wird vom Tanzergebnis abgezogen.")));
         return;
     }
     const int spalten = ajsTanzart(r, tanz) == AjsTanzart::Solo ? 2 : 1;
@@ -554,7 +565,7 @@ void AjsRundenDialog::fuelleErgebnis()
     m_ergebnis->setHorizontalHeaderLabels(kopf);
     if (!e.auswertbar) {
         m_ergebnis->setRowCount(0);
-        m_detail->setPlainText(tr("Noch nicht auswertbar:\n") + zeilen(e.fehler));
+        m_detail->setPlainText(tr("Noch nicht auswertbar:\n") + starterText(m_v, m_t, zeilen(e.fehler)));
         return;
     }
     m_ergebnis->setRowCount(static_cast<int>(e.rangfolge.size()));
@@ -571,7 +582,7 @@ void AjsRundenDialog::fuelleErgebnis()
     }
     m_ergebnis->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     if (!e.hinweise.empty())
-        m_detail->setPlainText(zeilen(e.hinweise));
+        m_detail->setPlainText(starterText(m_v, m_t, zeilen(e.hinweise)));
 }
 
 void AjsRundenDialog::zeigeErgebnisFuerTest()
@@ -590,14 +601,14 @@ void AjsRundenDialog::zeigeDetail(int zeile)
     const AjsPaarergebnis &p = e.paare[e.rangfolge[static_cast<std::size_t>(zeile)]];
     const auto &taenze = effektiveTaenze(m_t, r);
     QStringList l;
-    l << tr("Paar %1: Platz %2, %3 Punkte (Toleranz %4)")
+    l << starterText(m_v, m_t, tr("Paar %1: Platz %2, %3 Punkte (Toleranz %4)"))
              .arg(p.startnummer)
              .arg(qs(platzText(p.platz)), qs(ajsPunkteText(p.gesamt)), qs(ajsToleranzText(r.ajs.toleranz)));
     for (std::size_t d = 0; d < p.taenze.size(); ++d) {
         const AjsTanzergebnis &te = p.taenze[d];
         l << QString();
         l << tr("%1%2: %3").arg(d < taenze.size() ? qs(taenze[d]) : QString::number(d + 1),
-                                te.art == AjsTanzart::Solo ? tr(" (Solo)") : QString(), qs(ajsPunkteText(te.summe)));
+                                istAjsSolotanz(r, static_cast<int>(d)) ? tr(" (Solo)") : QString(), qs(ajsPunkteText(te.summe)));
         for (const AjsKomponentenergebnis &k : te.komponenten) {
             QStringList w;
             for (std::size_t i = 0; i < k.werte.size(); ++i)
@@ -618,22 +629,29 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
     const AjsAuswertung e = werteAjsRunde(m_t, runde());
     if (!e.auswertbar) {
         if (isVisible())
-            Systemmeldung::information(this, windowTitle(), zeilen(e.fehler));
+            Systemmeldung::information(this, windowTitle(), starterText(m_v, m_t, zeilen(e.fehler)));
         return false;
     }
-    const bool zumFinale = anzahl <= m_regeln.regeln.runden.endrundePaare;
+    // Eigener Ablauf (Formation): welche Runde folgt, sagt der Ablauf, nicht die Zahl.
+    const bool eigener = punkteschnittphase(m_t, m_ri, m_regeln) != nullptr;
+    Schrittanfrage anfrage;
+    anfrage.runde = m_ri;
+    anfrage.paare = anzahl;
+    const Engineschritt schritt = eigener ? naechsterSchritt(m_t, m_regeln, anfrage) : Engineschritt{};
+    const bool zumFinale = eigener ? !schritt.ziele.empty() && schritt.ziele.front().typ == Phasentyp::Platzierung
+                                   : anzahl <= m_regeln.regeln.runden.endrundePaare;
     const AjsAuswahl w = ajsWeiterkommende(e, anzahl, zumFinale);
     int n = anzahl;
     if (w.gleichstandAnGrenze && !w.wahl) {
         // WDSF (HB 3.11, Rules E.8.1.2): alle Gleichstehenden kommen weiter.
         n = w.mitAllen;
         if (alle < 0 && isVisible())
-            Systemmeldung::information(this, windowTitle(), qs(w.hinweis));
-        m_vermerke.push_back("AJS: Gleichstand an der Grenze, alle Gleichstehenden kommen weiter (" + std::to_string(n)
+            Systemmeldung::information(this, windowTitle(), starterText(m_v, m_t, qs(w.hinweis)));
+        vermerke("AJS: Gleichstand an der Grenze, alle Gleichstehenden kommen weiter (" + std::to_string(n)
                              + " Paare, HB 3.11)");
     } else if (w.gleichstandAnGrenze) {
         if (alle < 0) {
-            QMessageBox m(QMessageBox::Question, windowTitle(), qs(w.hinweis), QMessageBox::NoButton, this);
+            QMessageBox m(QMessageBox::Question, windowTitle(), starterText(m_v, m_t, qs(w.hinweis)), QMessageBox::NoButton, this);
             auto *ja = m.addButton(tr("Alle %1 weiter").arg(w.mitAllen), QMessageBox::AcceptRole);
             auto *nein = m.addButton(tr("Nur %1 weiter").arg(w.ohne), QMessageBox::RejectRole);
             m.addButton(QMessageBox::Cancel);
@@ -647,11 +665,12 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
                 return false;
         }
         n = alle ? w.mitAllen : w.ohne;
-        m_vermerke.push_back("AJS: Gleichstand an der Grenze, " + std::string(alle ? "alle Gleichstehenden kommen weiter ("
+        vermerke("AJS: Gleichstand an der Grenze, " + std::string(alle ? "alle Gleichstehenden kommen weiter ("
                                                                                    : "keines der gleichstehenden Paare kommt weiter (")
                              + std::to_string(n) + " Paare)");
     }
-    const Rundenart art = n <= m_regeln.regeln.runden.endrundePaare
+    const Rundenart art = eigener ? (zumFinale ? Rundenart::Endrunde : Rundenart::Zwischenrunde)
+                          : n <= m_regeln.regeln.runden.endrundePaare
                                   || (zumFinale && w.wahl && n <= m_regeln.regeln.runden.endrundeHoechstens)
                               ? Rundenart::Endrunde
                               : Rundenart::Zwischenrunde;
@@ -660,10 +679,10 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
     if (!legeNaechsteRundeMitEntscheidungAn(this, m_t, m_ri, n, art, m_regeln,
                                             QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), &f)) {
         if (isVisible() && !f.empty())
-            Systemmeldung::information(this, windowTitle(), qs(f));
+            Systemmeldung::information(this, windowTitle(), starterText(m_v, m_t, qs(f)));
         return false;
     }
-    m_vermerke.push_back("AJS: " + std::to_string(n) + " Paare kommen weiter, Folgerunde angelegt");
+    vermerke("AJS: " + std::to_string(n) + " Paare kommen weiter, Folgerunde angelegt");
     m_ri = static_cast<int>(m_t.runden.size()) - 1;
     setWindowTitle(tr("Absolute Wertung (AJS) – %1").arg(qs(rundenName(m_t, m_ri))));
     m_tabs->setCurrentIndex(0);

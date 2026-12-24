@@ -1,5 +1,6 @@
 #include "kern/formation.h"
 
+#include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/engine.h"
@@ -32,16 +33,18 @@ int zahlParameter(const Bausteinbezug &b, const char *name)
 
 // "[1,2]" → kleinste ganze Zahl ≥ Anteil von `n`; ohne Angabe 0. Die Form hat
 // der Lader geprüft (Parametertyp::Bruch).
-int mindestzahl(const Bausteinbezug &b, int n)
+int mindestzahl(const Bausteinbezug &b, int n, const char *name = "mindestAnteil", bool kaufmaennisch = false)
 {
-    const std::string *w = parameter(b, "mindestAnteil");
+    const std::string *w = parameter(b, name);
     if (!w)
         return 0;
     const auto auf = w->find('['), komma = w->find(',');
     if (auf == std::string::npos || komma == std::string::npos)
         return 0;
     const int z = std::atoi(w->c_str() + auf + 1), nenner = std::atoi(w->c_str() + komma + 1);
-    return nenner > 0 ? (n * z + nenner - 1) / nenner : 0;
+    if (nenner <= 0)
+        return 0;
+    return kaufmaennisch ? (2 * n * z + nenner) / (2 * nenner) : (n * z + nenner - 1) / nenner;
 }
 
 std::string mal(int n) { return std::to_string(n); }
@@ -253,6 +256,53 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
     return a;
 }
 
+// --- Schnitt nach absoluter Wertung ---------------------------------------------
+
+const Phase *punkteschnittphase(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    if (regeln.ablaeufe.implizit || regeln.ablaeufe.ablaeufe.empty() || ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return nullptr;
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    const Phase *p = b.implizit || !b.ablauf ? nullptr : b.ablauf->phase(phaseDerRunde(t, ri));
+    return p && p->auswahl && p->auswahl->kennung == kPunkteschnitt ? p : nullptr;
+}
+
+int punkteschnittVorschlag(const Phase &p, int n)
+{
+    const Bausteinbezug &b = *p.auswahl;
+    int k = n <= zahlParameter(b, "alleBis") ? n : mindestzahl(b, n, "vorschlagAnteil", true);
+    if (k == 0)
+        k = n;
+    if (const int h = zahlParameter(b, "hoechstens"); h > 0)
+        k = std::min(k, h);
+    return std::max({2, k, mindestzahl(b, n)});
+}
+
+std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int anzahl)
+{
+    const Bausteinbezug &b = *p.auswahl;
+    const int n = static_cast<int>(e.paare.size());
+    std::string fund;
+    for (const auto &q : p.auswahl->fundstellen.empty() ? p.fundstellen : p.auswahl->fundstellen)
+        fund += (fund.empty() ? " (" : ", ") + q;
+    if (!fund.empty())
+        fund += ")";
+    const int mindest = std::max(2, mindestzahl(b, n));
+    if (anzahl < mindest)
+        return "Mindestens die Hälfte der Runde kommt weiter: " + mal(mindest) + " von " + mal(n) + fund + ".";
+    if (anzahl > n)
+        return "Die Runde hat nur " + mal(n) + " Starter.";
+    const int h = zahlParameter(b, "hoechstens");
+    if (h > 0 && anzahl > h) {
+        const int gleich = zahlParameter(b, "hoechstensBeiGleichstand");
+        const AjsAuswahl w = ajsWeiterkommende(e, h, true);
+        if (!(w.gleichstandAnGrenze && anzahl == w.mitAllen && anzahl <= gleich))
+            return "Höchstens " + mal(h) + " in der nächsten Runde"
+                   + (gleich > h ? ", bei Gleichstand an der Grenze " + mal(gleich) : std::string()) + fund + ".";
+    }
+    return {};
+}
+
 // --- Startfolge, WR-Gruppen ----------------------------------------------------
 
 void loseStartfolge(Turnier &t, int ri, std::uint64_t startwert, const std::string &zeitpunkt)
@@ -289,7 +339,8 @@ void loseWrGruppen(Turnier &t, int ri, std::uint64_t startwert)
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return;
     Runde &r = t.runden[static_cast<std::size_t>(ri)];
-    if (r.wrGruppen.empty())
+    const bool ajs = istAjsRunde(r) && r.ajs.gruppen.size() > 1;
+    if (r.wrGruppen.empty() && !ajs)
         return;
     const std::vector<int> &wr = effektiveWertungsrichter(t, r);
     std::vector<int> reihe = wr;
@@ -298,6 +349,14 @@ void loseWrGruppen(Turnier &t, int ri, std::uint64_t startwert)
     Zufall z(startwert ^ 0x9E3779B97F4A7C15ULL);
     for (std::size_t i = reihe.size(); i > 1; --i)
         std::swap(reihe[i - 1], reihe[z.unter(i)]);
+    if (ajs) {
+        r.ajs.gruppen = schlageAjsGruppenVor(reihe, static_cast<int>(r.ajs.gruppen.size()));
+        for (std::vector<int> &g : r.ajs.gruppen)
+            std::sort(g.begin(), g.end(), [&](int a, int b) {
+                return std::find(wr.begin(), wr.end(), a) < std::find(wr.begin(), wr.end(), b);
+            });
+        return;
+    }
     for (Wrgruppe &g : r.wrGruppen)
         g.wertungsrichterIds.clear();
     for (std::size_t i = 0; i < reihe.size(); ++i)

@@ -43,6 +43,7 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 | `07-fernsteuerung` | Stream Deck |
 | `08-signalweg` | Key und Fill, Bildtakt, Halbbilder, SDI gegen die nachgebaute Karte |
 | `10-formation` | Formationsturniere nach TSO 2027: Startfolge, Großes und Kleines Finale |
+| `11-wdsf-formation` | Formations-WM mit absoluter Wertung: Kiss and Cry nach dem Auftritt, wer führt, Punkte nur im Finale |
 | `09-nur-am-geraet` | nur am echten Gerät zu prüfen, wird immer übersprungen |
 
 ## Was die Szenarien nicht leisten

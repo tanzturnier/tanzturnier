@@ -65,6 +65,7 @@ private:
     void zeigeDetail(int zeile);
     void wertGeaendert(QTableWidgetItem *i);
     void frageAusfall();
+    void vermerke(const std::string &text);
     QString wrName(int id) const;
 
     const Veranstaltung &m_v;

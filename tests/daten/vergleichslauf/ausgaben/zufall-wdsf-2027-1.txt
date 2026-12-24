@@ -488,7 +488,7 @@
     s Runde | Nr. | Paar | Art | ab Tanz | Begründung
        Vorrunde | 100 |  | nicht angetreten (unentsch.) | LW | 
   -- Regelgrundlage
-    k Regelwerk: WDSF Competition Rules 2027, Revision 2
+    k Regelwerk: WDSF Competition Rules 2027, Revision 3
     k Ablauf: einzel (aus den Regeln der Fassung abgeleitet)
     s Runde | Bausteine
        Vorrunde | Auswertung: kreuzsumme@1; Planung: wdsf-open-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
@@ -535,7 +535,7 @@
     s Round | No. | Couple | Type | from dance | Reason
        First round | 100 |  | did not start (not excused) | LW | 
   -- Rules basis
-    k Rules: WDSF Competition Rules 2027, revision 2
+    k Rules: WDSF Competition Rules 2027, revision 3
     k Procedure: einzel (derived from the rules of this version)
     s Round | Building blocks
        First round | Scoring: kreuzsumme@1; Planning: wdsf-open-runden@1; Running order: gruppen-gelost@1; Selection: einzel-tso-schnitt@1; Placing: platz-nach-rangschluessel@1

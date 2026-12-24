@@ -22,6 +22,8 @@
 // Ohne Qt; der Kern fragt weiter nie nach Fassung oder Name der Wettbewerbsart.
 #pragma once
 
+#include "kern/ajsregeln.h"
+
 #include <deque>
 #include <optional>
 #include <string>
@@ -74,6 +76,7 @@ struct Bausteinbeschreibung {
 // Katalog ergänzt (Review-Fund 10).
 // Kennungen, nach denen der Kern selbst fragt (kern/formation.h, kern/engine.cpp).
 inline constexpr const char *kKreuzmehrheit = "kreuzmehrheit@1";
+inline constexpr const char *kPunkteschnitt = "punkteschnitt@1";
 inline constexpr const char *kFolgeJeRunde = "folge-gelost-je-runde@1";
 inline constexpr const char *kUntereWr = "untere-wr@1";
 const std::deque<Bausteinbeschreibung> &bausteinkatalog();
@@ -272,6 +275,9 @@ struct AjsVorgabe {
     int toleranz = 0;            // Hundertstel; 0 = nicht angegeben
     bool toleranzOffen = false;
     bool rundungOffen = false;
+    // Vollständiger Block nur für diese Wertung („regeln“, Form wie regeln.ajs):
+    // andere Komponenten, Geltung und Toleranzen als im Einzel (WDSF-Formation).
+    AjsRegeln regeln;
 };
 
 struct Wertungsschema {
@@ -352,6 +358,7 @@ struct Beispielrunde {
     // Wertungen [tanz][starter][wr] wie Runde::wertungen (Kreuze 0/1, Plätze,
     // Ziffern in Halben). Leer bei sichtung.
     std::vector<std::vector<std::vector<int>>> wertungen;
+    int toleranz = 0;           // absolute Wertung: Hundertstel; je WR stehen dann zwei Werte nebeneinander
     std::string entscheidung;   // gewählte Option, wenn die Phase eine Entscheidung verlangt
     std::string kommentar;
 };

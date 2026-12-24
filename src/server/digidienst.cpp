@@ -2,6 +2,7 @@
 #include "monitorfolge.h"
 
 #include "kern/ajs.h"
+#include "kern/formation.h"
 #include "kern/auslosung.h"
 #include "kern/engine.h"
 #include "kern/regelfassung.h"
@@ -1354,7 +1355,9 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
         const AjsVorgabe v = ajsVorgabe(f, wertungsrichterId);
         const QString name = q(f.taenze[static_cast<std::size_t>(f.tanz)]);
         QJsonArray gruppen;
-        for (int nr : r->startnummern)
+        // Einzelvorträge (Formation) in Auftrittsfolge (WDSF CR F.7.6).
+        std::vector<int> folge = r->einzelvortrag ? startfolge(*t, *r) : std::vector<int>{};
+        for (int nr : folge.empty() ? r->startnummern : folge)
             gruppen.append(nr);
         QJsonArray ausgefallen;
         for (const Rundenausfall &a : r->ausfaelle)

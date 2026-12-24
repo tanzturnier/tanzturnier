@@ -122,7 +122,7 @@ Viertelfinale, 12 WR (A, C, E, G, I, K Gruppe A), T = 1,0, Grenzfall:
 - **A9 Übergang von Skating zu AJS:** Wie schließen die AJS-Plätze an die Skating-Vorrunden an (Plätze unterhalb der AJS-Runde aus Kreuzen)? Und wie ist es bei Turnieren mit nur einem AJS-Finale (World Open: AJS ab Halbfinale)?
 - **A10 Fehlende Wertung:** Darf eine Wertung fehlen (Ausfall eines WR während der Runde)? Wenn ja: rechnen mit weniger WR (Median über die vorhandenen) statt mit 0?
 - **A11 Veröffentlichung:** Rules E.8.6.3 erlaubt, Platz und Punkte nach jedem Finaltanz zu zeigen, aber keine Einzelwertungen. Offen ist, was Ergebnislisten und Export enthalten dürfen (Einzelwertungen nach Turnierende?).
-- **A12 Ten Dance / Formation / ShowDance:** Gilt dieselbe Rechnung? Die Vorlage kennt nur 5 Tänze.
+- **A12 Ten Dance / Formation / ShowDance:** Gilt dieselbe Rechnung? Die Vorlage kennt nur 5 Tänze. Für Formation belegt (2026-12-24): 171 von der WDSF veröffentlichte Vorträge aus WM und EM 2022 bis 2025 ergeben mit derselben Rechnung (Fenster um den eigenen Median, drei Nachkommastellen) alle 684 Kategoriewerte und alle Summen; Kategorien TQ, MM, TS, CP, je Wertungsrichter zwei Werte. Quellen und Annahmen: `wettbewerbsarten/formation.md` Abschnitt 11.
 
 ## 5 Testvektoren und Nachrechnung
 

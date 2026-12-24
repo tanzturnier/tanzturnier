@@ -2664,6 +2664,53 @@ void testmodusTest(const QString &bildPfad)
                    && teams.tabelle()->item(0, 1)->text() == QStringLiteral("Team Test-1") && teams.tabelle()->item(0, 2)->text().isEmpty(),
                QStringLiteral("Testmodus: Formationsturnier bekommt Teams statt Paare"));
     }
+    // Formations-WM: geführt vom Check-in bis zum Finale, absolute Wertung in jeder Runde.
+    for (const auto &[teams, felder] : {std::pair(8, std::vector<int>{8, 8, 6}), std::pair(13, std::vector<int>{13, 9, 6}),
+                                        std::pair(5, std::vector<int>{5, 5})}) {
+        Veranstaltung w = v;
+        w.datumVon = w.datumBis = "2027-12-04";
+        w.regelwerk = {};
+        w.regelwerk.wdsf = "2027";
+        w.starter.clear();
+        w.wertungsrichter.clear();
+        Turnier &x = w.turniere[0];
+        x.meldungen.clear();
+        x.runden.clear();
+        x.ablauf = {};
+        x.wettbewerbsart = "Formation";
+        x.turnierform = "WDSF WM";
+        x.zulassung = "WDSF";
+        x.datum = "2027-12-04";
+        x.taenze = {"Vortrag"};
+        x.wertungsrichterIds.clear();
+        for (int i = 1; i <= 10; ++i) {
+            Wertungsrichter r;
+            r.id = i;
+            r.kennung = std::string(1, static_cast<char>('A' + i - 1));
+            r.name = "Adjudicator " + r.kennung;
+            w.wertungsrichter.push_back(r);
+            x.wertungsrichterIds.push_back(i);
+        }
+        legeTeststarterAn(w, 0, teams, StarterArt::Team);
+        Kontext kw;
+        kw.v = &w;
+        kw.geaendert = [] {};
+        AblaufSeite s(kw, nullptr);
+        QStringList text;
+        s.setzeRueckfrage([](const QString &, const QString &) { return true; });
+        s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+        s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
+        s.zeige(0);
+        const bool durch = s.laufeBisEndrunde();
+        std::vector<int> ist;
+        bool ajs = true;
+        for (const Runde &r : x.runden) {
+            ist.push_back(static_cast<int>(r.startnummern.size()));
+            ajs = ajs && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2;
+        }
+        pruefe(durch && ist == felder && ajs && istPlatzierungsrunde(x.runden.back()),
+               QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet %2").arg(teams).arg(text.join(QStringLiteral(" | "))));
+    }
     if (!bildPfad.isEmpty()) {
         liste.resize(1200, 500);
         liste.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-startliste.png")));

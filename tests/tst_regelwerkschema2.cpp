@@ -77,8 +77,8 @@ QJsonValue aendere(const QJsonValue &v, const QJsonArray &pfad, int i, const QJs
     return a;
 }
 
-// dtv-tso-2027 steht seit Revision 3 (Formation) in Schema 2. Revision 2 bleibt
-// hier eingefroren und prüft weiter, wie Schema 1 gelesen wird.
+// dtv-tso-2027 und wdsf-2027 stehen seit Revision 3 (Formation) in Schema 2.
+// Revision 2 bleibt hier eingefroren und prüft weiter, wie Schema 1 gelesen wird.
 const QString kDtvSchema1 = QStringLiteral(TZ_TESTDATEN "/regelwerke/schema1/dtv-tso-2027.json");
 QString inSchema1(const QDir &d, const QString &name)
 {

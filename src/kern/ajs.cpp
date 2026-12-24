@@ -2,6 +2,7 @@
 
 #include "kern/ablauf.h"
 #include "kern/engine.h"
+#include "kern/formation.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -279,9 +280,37 @@ AjsToleranzvorgabe ajsToleranzvorgabe(const AjsRegeln &g, const std::string &for
     return v;
 }
 
+const AjsRegeln &ajsRegelnFuer(const Regelwerk &regeln, const Turnier &t, int ri)
+{
+    static const AjsRegeln keine;
+    if (regeln.ablaeufe.ablaeufe.empty() || regeln.ablaeufe.implizit)
+        return regeln.regeln.ajs;
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    if (b.implizit)
+        return regeln.regeln.ajs;
+    if (!b.ablauf)
+        return keine;
+    const std::string phase = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? t.runden[static_cast<std::size_t>(ri)].phase : "";
+    for (const Phase &p : b.ablauf->phasen)
+        if (phase.empty() || p.id == phase)
+            if (const Wertungsschema *w = b.daten->wertung(p.wertung); w && w->erfassung == "ajsWerte" && w->ajs.regeln.vorhanden)
+                return w->ajs.regeln;
+    return keine;
+}
+
+namespace {
+// Eigener Ablauf mit AJS (WDSF-Formation): jede Runde, in der die Phase es
+// verlangt, ohne Rundentypen nach der Paarzahl.
+bool eigenerAjsAblauf(const Regelwerk &regeln, const Turnier &t, int ri)
+{
+    const AjsRegeln &g = ajsRegelnFuer(regeln, t, ri);
+    return g.vorhanden && &g != &regeln.regeln.ajs;
+}
+} // namespace
+
 std::string ajsWertungsrichterHinweis(const Regelwerk &regeln, const Turnier &t)
 {
-    const AjsRegeln &g = regeln.regeln.ajs;
+    const AjsRegeln &g = ajsRegelnFuer(regeln, t);
     if (!g.vorhanden || g.wertungsrichter.empty() || !geltungKenntForm(g, t.turnierform))
         return {};
     if (!g.startgruppen.empty() && !enthaelt(g.startgruppen, t.startgruppe))
@@ -300,6 +329,8 @@ std::string ajsWertungsrichterHinweis(const Regelwerk &regeln, const Turnier &t)
 
 AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int ri)
 {
+    if (eigenerAjsAblauf(regeln, t, ri))
+        return ajsVorgesehen(regeln, t, 0, false);
     const int paare = ri >= 0 && ri < static_cast<int>(t.runden.size())
                           ? static_cast<int>(t.runden[static_cast<std::size_t>(ri)].startnummern.size())
                           : 0;
@@ -324,7 +355,7 @@ AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int
 AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int paare, bool endrunde)
 {
     AjsGeltungspruefung p;
-    const AjsRegeln &g = regeln.regeln.ajs;
+    const AjsRegeln &g = ajsRegelnFuer(regeln, t);
     if (!g.vorhanden) {
         p.text = "Das Regelwerk " + regeln.anzeigename + " sieht keine absolute Wertung vor.";
         return p;
@@ -334,6 +365,11 @@ AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int
         return p;
     }
     p.vorhanden = true;
+    if (&g != &regeln.regeln.ajs) {
+        p.vorgesehen = true;
+        p.text = "AJS " + g.fassung + " ist für " + t.turnierform + " in dieser Runde vorgesehen.";
+        return p;
+    }
     const std::string typ = ajsRundentyp(paare, endrunde);
     const AjsToleranzvorgabe v = ajsToleranzvorgabe(g, t.turnierform, typ);
     const bool gruppe = g.startgruppen.empty() || enthaelt(g.startgruppen, t.startgruppe);
@@ -370,6 +406,11 @@ AjsTanzart ajsTanzart(const Runde &r, int tanz)
     return r.ajs.tanzarten[static_cast<std::size_t>(tanz)];
 }
 
+bool istAjsSolotanz(const Runde &r, int tanz)
+{
+    return !r.ajs.regeln.immerZweiWerte && ajsTanzart(r, tanz) == AjsTanzart::Solo;
+}
+
 int ajsGruppeVon(const AjsRunde &a, int id)
 {
     for (std::size_t i = 0; i < a.gruppen.size(); ++i)
@@ -392,7 +433,9 @@ std::string ajsKomponentenDerGruppe(const AjsRegeln &g, int gruppe, AjsTanzart a
 // `finale`: die neue Runde ist eine Platzierungsphase (Finale mit Solotänzen laut finaleTanzfolge).
 static std::vector<AjsTanzart> tanzartenFuer(const AjsRegeln &g, bool finale, std::size_t taenze)
 {
-    std::vector<AjsTanzart> l(taenze, AjsTanzart::Gruppe);
+    std::vector<AjsTanzart> l(taenze, g.immerZweiWerte ? AjsTanzart::Solo : AjsTanzart::Gruppe);
+    if (g.immerZweiWerte)
+        return l;
     if (finale)
         for (std::size_t i = 0; i < taenze && i < g.finaleTanzfolge.size(); ++i)
             l[i] = g.finaleTanzfolge[i] == "solo" ? AjsTanzart::Solo : AjsTanzart::Gruppe;
@@ -415,9 +458,10 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return nicht("Keine Runde gewählt.");
     Runde &r = t.runden[static_cast<std::size_t>(ri)];
-    const AjsRegeln &g = regeln.regeln.ajs;
+    const AjsRegeln &g = ajsRegelnFuer(regeln, t, ri);
     if (!g.vorhanden)
-        return nicht("Das Regelwerk " + regeln.anzeigename + " sieht keine absolute Wertung vor.");
+        return nicht("Das Regelwerk " + regeln.anzeigename + " sieht "
+                     + (r.einzelvortrag ? "für diese Turnierform " : "") + "keine absolute Wertung vor.");
     if (!ajsVerfahrenUmgesetzt(g.verfahren))
         return nicht("AJS-Verfahren „" + g.verfahren + "“ ist in diesem Programm nicht umgesetzt.");
     if (istAjsRunde(r))
@@ -447,6 +491,12 @@ bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler)
     if (!r.ajs.wertungen.empty() || !r.ajs.abzuege.empty()) {
         if (fehler)
             *fehler = "In der Runde sind schon AJS-Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden.";
+        return false;
+    }
+    if (r.ajs.regeln.immerZweiWerte) { // Der Ablauf kennt für diese Phase keine andere Wertung.
+        if (fehler)
+            *fehler = "Für diese Turnierform ist die absolute Wertung (AJS) vorgesehen. Mit Kreuzen und Plätzen wird "
+                      "gewertet, wenn eine entsprechende Turnierform gewählt ist.";
         return false;
     }
     r.verfahren = Wertungsverfahren::Kreuze;
@@ -777,12 +827,14 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
         return nicht("Die nächste Runde braucht mindestens zwei Paare.");
     // Zielphase aus dem Ablauf (Regel-Engine Schritt 5): die Rundenart des
     // Aufrufers ist die Wahl der Chairperson, die Engine bildet sie auf die Phase ab.
+    const Phase *rang = punkteschnittphase(t, ri, regeln); // eigener Ablauf mit punkteschnitt@1
     if (option.empty() && offeneEntscheidung(t, ri, anzahl, regeln).noetig)
         return nicht("Nach dieser Runde verlangt der Ablauf eine Entscheidung der Turnierleitung.");
     Schrittanfrage anfrage;
     anfrage.runde = ri;
     anfrage.paare = anzahl;
-    anfrage.wunsch = phasentypDerArt(art);
+    if (!rang) // dort folgt die Phase allein aus dem Ablauf
+        anfrage.wunsch = phasentypDerArt(art);
     anfrage.option = option;
     const Engineschritt schritt = naechsterSchritt(t, regeln, anfrage);
     if (schritt.art != Schrittart::Phase)
@@ -792,6 +844,9 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
         return nicht("Der Ablauf sieht parallele Phasen vor; das kann der geführte Ablauf noch nicht.");
     const Schrittziel &zielphase = schritt.ziele.front();
     const bool finale = zielphase.typ == Phasentyp::Platzierung;
+    if (rang)
+        if (const std::string h = punkteschnittHindernis(*rang, e, anzahl); !h.empty())
+            return nicht(h);
     const AjsAuswahl w = ajsWeiterkommende(e, anzahl, finale);
     if (anzahl != w.mitAllen && !(w.wahl && anzahl == w.ohne)) {
         if (w.gleichstandAnGrenze && anzahl == w.ohne)
@@ -800,28 +855,28 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
         return nicht(std::to_string(anzahl) + " Paare sind wegen Punktgleichheit an der Grenze nicht möglich: "
                      + (w.wahl ? std::to_string(w.ohne) + " oder " : std::string()) + std::to_string(w.mitAllen) + ".");
     }
-    if (anzahl >= static_cast<int>(alt.startnummern.size()))
+    if (!rang && anzahl >= static_cast<int>(alt.startnummern.size()))
         return nicht("Es müssen Paare ausscheiden.");
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
         if (e.paare[e.rangfolge[i]].disqualifiziert)
             return nicht("Paar " + std::to_string(e.paare[e.rangfolge[i]].startnummer)
                          + " ist disqualifiziert und kann nicht weiterkommen.");
     Runde neu;
-    neu.art = art;
+    neu.art = rang ? rundenartDesTyps(zielphase.typ, false) : art;
     neu.taenze = alt.taenze;
     neu.wertungsrichterIds = alt.wertungsrichterIds;
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
         neu.startnummern.push_back(e.paare[e.rangfolge[i]].startnummer);
     std::sort(neu.startnummern.begin(), neu.startnummern.end());
     neu.verfahren = Wertungsverfahren::Ajs;
-    const AjsRegeln &g = regeln.regeln.ajs.vorhanden && regeln.regeln.ajs.fassung == alt.ajs.regeln.fassung
-                             ? regeln.regeln.ajs
-                             : alt.ajs.regeln;
+    const AjsRegeln &geladen = ajsRegelnFuer(regeln, t);
+    const AjsRegeln &g = geladen.vorhanden && geladen.fassung == alt.ajs.regeln.fassung ? geladen : alt.ajs.regeln;
     neu.ajs.regeln = g;
     neu.ajs.regelwerk = alt.ajs.regelwerk;
     neu.ajs.gruppen = alt.ajs.gruppen;
     neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, alt).size());
     setzePhase(neu, zielphase, ri);
+    setzeRundenangaben(neu, t, regeln);
     // Rückzug (HB 1.22): wer sich trotz Rückzug qualifiziert, steht mit Rückzug
     // vor der Runde in der neuen Runde – Letzter, niemand rückt nach.
     for (const Rundenausfall &x : alt.ausfaelle)
@@ -889,7 +944,7 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
     const auto &taenze = effektiveTaenze(t, r);
     std::string solo;
     for (std::size_t i = 0; i < taenze.size(); ++i)
-        if (ajsTanzart(r, static_cast<int>(i)) == AjsTanzart::Solo)
+        if (istAjsSolotanz(r, static_cast<int>(i)))
             solo += (solo.empty() ? "" : ", ") + taenze[i];
     if (!solo.empty())
         l.push_back("Solotänze: " + solo);
