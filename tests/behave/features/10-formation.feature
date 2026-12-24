@@ -100,13 +100,38 @@ Funktionalität: Einblendungen für Formationsturniere
     Und es ist die 1. Formation der Startfolge gewählt
     Wenn ich „Kiss and Cry“ in die Vorschau lege
     Dann ist kein Punktefeld aufgedeckt
-    Und die Zeile darüber enthält „Kleines Finale · Formation 1 von 3“
+    Und die Zeile darüber enthält „Kleines Finale · um die Plätze 6 bis 8 · Formation 1 von 3“
     Wenn ich so oft sende, bis alle Felder offen sind
     Dann ist bei jedem Senden genau ein Feld dazugekommen
-    Und die letzten Felder heißen „A, B, C, D, E, F, Platz“
+    Und die letzten Felder heißen „Wertungsrichter E, Wertungsrichter F, Platz“
     Und der Platz liegt zwischen 6 und 8
 
-  Szenario: Im Großen Finale brauchen die Plätze die Freigabe
+  Szenario: Die Wertung einer Formation steht, bevor das Finale zu Ende ist
+    Angenommen die Lage ist „Formation Finals“
+    Und die Lage ist „Formation Kleines Finale gewertet“
+    Und die Lage ist „Formation Großes Finale begonnen“
+    Und es ist Runde 3 gewählt
+    Und es ist die 2. Formation der Startfolge gewählt
+    Und die Ausgabe läuft
+    Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Und ich so oft sende, bis alle Felder offen sind
+    Dann sind auf Sendung 6 Felder offen und der Platz verdeckt
+    Wenn die Lage zu „Formation gewertet“ wird
+    Dann sind auf Sendung 6 Felder offen und der Platz verdeckt
+
+  Szenario: Von selbst aufgedeckt wird der Platz nur mit Freigabe
+    Angenommen die Lage ist „Formation Finals“
+    Und die Lage ist „Formation Kleines Finale gewertet“
+    Und die Lage ist „Formation gewertet“
+    Und es ist Runde 3 gewählt
+    Und es ist die 1. Formation der Startfolge gewählt
+    Und die Ausgabe läuft
+    Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Und ich von selbst alle 1 Sekunden aufdecken lasse
+    Und 8500 ms vergehen
+    Dann sind auf Sendung 6 Felder offen und der Platz verdeckt
+
+  Szenario: Im Großen Finale braucht der Platz die Freigabe
     Angenommen die Lage ist „Formation Finals“
     Und die Lage ist „Formation Kleines Finale gewertet“
     Und es ist Runde 3 gewählt
@@ -116,8 +141,9 @@ Funktionalität: Einblendungen für Formationsturniere
     Angenommen die Lage ist „Formation gewertet“
     Und die Ausgabe läuft
     Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Und ich 7 Mal sende
     Und ich sende und die Rückfrage ablehne
-    Dann ist die Sendung leer
+    Dann sind auf Sendung 6 Felder offen und der Platz verdeckt
     Wenn ich sende und die Rückfrage bestätige
     Dann ist nur die Siegerehrung freigegeben
 
@@ -138,6 +164,26 @@ Funktionalität: Einblendungen für Formationsturniere
     Und stehen in der Liste die Plätze „6., 7., 8.“
     Und heißen die Spalten „A, B, C, D, E, F“
     Und der Untertitel enthält „um die Plätze 6 bis 8 · 1 = bester Platz in diesem Finale, die Mehrheit entscheidet“
+
+  Szenariogrundriss: „<Einblendung>“ kürzt auch lange Teamnamen nicht
+    Angenommen die Lage ist „Formation Finals“
+    Und die Lage ist „Formation Kleines Finale gewertet“
+    Und die Lage ist „Formation gewertet“
+    Und die Lage ist „Formation lange Namen“
+    Und es ist Runde 3 gewählt
+    Und es ist die 1. Formation der Startfolge gewählt
+    Wenn ich „<Einblendung>“ in die Vorschau lege
+    Dann ist im Bild kein Text gekürzt
+
+    Beispiele:
+      | Einblendung  |
+      | Paar         |
+      | Einteilung   |
+      | Wertung      |
+      | Kiss and Cry |
+      | Ergebnis     |
+      | Siegerehrung |
+      | Podest       |
 
   Szenariogrundriss: „<Einblendung>“ hält Rand und kürzt keinen Namen
     Angenommen die Lage ist „Formation Finals“

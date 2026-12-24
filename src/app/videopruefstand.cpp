@@ -360,6 +360,12 @@ bool Pruefstand::lage(const QString &name, QString *grund)
                     setzeAjsWertung(r.ajs, d, r.startnummern[i], id, 925 - static_cast<int>(i) * 25, 900 - static_cast<int>(i) * 25);
     } else if (name == QLatin1String("Punkte korrigiert")) {
         setzeAjsAbzug(endrunde().ajs, 1, endrunde().startnummern[1], 1000);
+    } else if (name.endsWith(QLatin1String("Formation lange Namen"))) { // auch „WDSF-…“
+        for (Starter &x : v.starter)
+            if (x.art == StarterArt::Team && x.id > 9200) {
+                x.verein.name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V.";
+                x.teamname = x.verein.name + " " + static_cast<char>('A' + x.id - 9201);
+            }
     } else if (name.startsWith(QLatin1String("WDSF-Formation"))) {
         // Weltmeisterschaft mit acht Formationen, absolute Wertung in allen Runden.
         // Erste und zweite Runde gewertet, im Finale drei von sechs, dann alle.
@@ -485,6 +491,15 @@ bool Pruefstand::lage(const QString &name, QString *grund)
             loseStartfolge(x, 1, 4712, "2027-03-06T20:00:00");
             loseStartfolge(x, 2, 4713, "2027-03-06T20:30:00");
         } else {
+            if (name == QStringLiteral("Formation Großes Finale begonnen")) { // zwei von fünf gewertet
+                Runde &r = x.runden.at(2);
+                const std::vector<int> folge = startfolge(x, r);
+                for (std::size_t s = 0; s < r.startnummern.size(); ++s)
+                    if (r.startnummern[s] == folge.at(0) || r.startnummern[s] == folge.at(1))
+                        std::fill(r.wertungen[0][s].begin(), r.wertungen[0][s].end(), static_cast<int>(s) + 1);
+                m_st->aktualisiere();
+                return true;
+            }
             // Kleines Finale gewertet, danach „Formation gewertet“ auch das Große.
             Runde &r = x.runden.at(name == QLatin1String("Formation gewertet") ? 2 : 1);
             for (std::size_t s = 0; s < r.wertungen[0].size(); ++s)
@@ -606,6 +621,8 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         st.nimmWeg();
     } else if (was == QLatin1String("freigabe")) {
         st.setzeErgebnisFreigabe(o.value("an").toBool());
+    } else if (was == QLatin1String("aufdecken")) {
+        st.setzeAufdecken(o.value("sekunden").toInt());
     } else if (was == QLatin1String("autoaus")) {
         st.setzeAutoAus(o.value("sekunden").toInt());
     } else if (was == QLatin1String("ausgabe")) {

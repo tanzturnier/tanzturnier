@@ -1123,3 +1123,29 @@ def _(c, t):
 def _(c):
     for z in alle_seiten(c):
         gleich(z["flagge"], "land/" + z["kuerzel"], "Nation")
+
+
+@schritt("sind auf Sendung {n:d} Felder offen und der Platz verdeckt")
+def _(c, n):
+    s = stand(c)["sendung"]
+    gleich(s["form"], "punkte", "Form")
+    gleich(offene(s), n, "offene Felder")
+    gleich(s["zeilen"][-1]["rechts"], "", "Platz")
+
+
+@schritt("ich {n:d} Mal sende")
+def _(c, n):
+    for _ in range(n):
+        assert c.stand.tu("sende")["ok"]
+
+
+@schritt("trägt der Platz auf Sendung keine Medaillenfarbe")
+def _(c):
+    platz = stand(c)["sendung"]["zeilen"][-1]
+    assert platz["rechts"] and platz["rang"] > 3, platz
+
+
+@schritt("ich von selbst alle {n:d} Sekunden aufdecken lasse")
+def _(c, n):
+    c.stand.tu("aufdecken", sekunden=n)
+    assert c.stand.tu("sende")["ok"]

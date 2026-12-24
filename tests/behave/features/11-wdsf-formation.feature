@@ -41,6 +41,17 @@ Funktionalität: Formations-Weltmeisterschaft mit absoluter Wertung
     Und die Punktefelder heißen „TQ, MM, TS, CP“ und danach „Gesamt, Platz“
     Und der Platz steht mit „von 3“
 
+  Szenario: Bronze gibt es nicht, solange noch jemand tanzt
+    Angenommen es ist die 3. Formation der Startfolge gewählt
+    Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Und ich so oft sende, bis alle Felder offen sind
+    Dann trägt der Platz auf Sendung keine Medaillenfarbe
+
+  Szenario: Auch lange Teamnamen stehen ganz im Zwischenstand
+    Angenommen die Lage ist „WDSF-Formation lange Namen“
+    Wenn ich „Zwischenstand“ in die Vorschau lege
+    Dann ist im Bild kein Text gekürzt
+
   Szenario: Wer noch nicht getanzt hat, bekommt keine Punkte
     Angenommen es ist die 4. Formation der Startfolge gewählt
     Wenn ich „Kiss and Cry“ in die Vorschau lege

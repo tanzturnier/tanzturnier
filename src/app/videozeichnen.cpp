@@ -244,6 +244,24 @@ void name(QPainter &p, const QRectF &r, const QString &voll, const QStringList &
     text(p, r, letzte, passend(f, letzte, r.width(), 24), farbe);
 }
 
+// Langer Teamname in zwei Zeilen, an dem Leerzeichen getrennt, das sie am
+// gleichmäßigsten füllt. So bleibt der Teambuchstabe am Ende stehen.
+QStringList zweiZeilen(const QString &voll, const QStringList &kurz)
+{
+    const QString t = kurz.isEmpty() ? voll : kurz.first();
+    const QStringList w = t.split(QLatin1Char(' '));
+    QStringList beste{t};
+    qsizetype laenge = t.size();
+    for (qsizetype k = 1; k < w.size(); ++k) {
+        const QStringList l{w.first(k).join(QLatin1Char(' ')), w.sliced(k).join(QLatin1Char(' '))};
+        if (const qsizetype n = std::max(l.at(0).size(), l.at(1).size()); n < laenge) {
+            laenge = n;
+            beste = l;
+        }
+    }
+    return beste;
+}
+
 QColor mische(const QColor &a, const QColor &b, double anteilB)
 {
     const auto k = [anteilB](double x, double y) { return static_cast<float>(x * (1.0 - anteilB) + y * anteilB); };
@@ -660,6 +678,16 @@ void namenZweizeilig(QPainter &p, const QRectF &r, const QString &voll, const QS
 {
     const QStringList teile = voll.split(QStringLiteral(" / "));
     if (teile.size() != 2) {
+        const QFont f = passend(schrift(40, true), voll, r.width(), 32);
+        if (const QStringList zeilen = zweiZeilen(voll, kurz); zeilen.size() == 2 && QFontMetricsF(f).horizontalAdvance(voll) > r.width()) {
+            QFont g = schrift(32, true);
+            for (const QString &x : zeilen)
+                g = passend(g, x, r.width(), 22);
+            const double h = (r.height() - 6.0) / 2;
+            text(p, QRectF(r.left(), r.top() + 3.0, r.width(), h), zeilen.at(0), g, farbe);
+            text(p, QRectF(r.left(), r.top() + 3.0 + h, r.width(), h), zeilen.at(1), g, farbe);
+            return;
+        }
         text(p, r, voll, passend(schrift(40, true), voll, r.width(), 28), farbe);
         return;
     }
@@ -904,8 +932,10 @@ void podest(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
             // Fuge zwischen den Säulen, damit gleich hohe sich trennen.
             if (spalte > 0)
                 p.fillRect(QRectF(ganz.left(), ganz.top(), 4.0, ganz.height()), mische(g.balkenVon, QColor(0, 0, 0), 0.6));
-            const QStringList teile = z.mitte.split(QStringLiteral(" / "));
+            QStringList teile = z.mitte.split(QStringLiteral(" / "));
             const QRectF innen = karte.adjusted(28.0, 22.0, -28.0, -12.0);
+            if (teile.size() == 1 && QFontMetricsF(schrift(38, true)).horizontalAdvance(z.mitte) > innen.width())
+                teile = zweiZeilen(z.mitte, z.mitteKurz);
             double y = innen.top();
             flagge(p, QRectF(innen.center().x() - 60.0, y, 120.0, 60.0), z.flagge);
             y += z.flagge.isEmpty() ? 30.0 : 66.0;

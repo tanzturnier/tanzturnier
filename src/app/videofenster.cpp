@@ -1602,8 +1602,9 @@ bool VideoSteuerung::freigegeben(Videobild bild) const
     if (nurNachrangig(bild) && !listenstand(Videobild::Wertung).isEmpty()
         && m_teilFrei.value(freigabeSchluessel(m_wahl.turnier)) == listenstand(Videobild::Wertung))
         return true;
+    // Die Wertung wird im Saal offen gezeigt und braucht keine Freigabe, erst der Platz.
     if (offenePlaetze(bild))
-        return freigabe() != Freigabe::Gesperrt;
+        return m_szene.form != Videoform::Punkte || m_szene.zeilen.last().rechts.isEmpty() || freigabe() != Freigabe::Gesperrt;
     if (bild == Videobild::Zwischenstand)
         return !zwischenstand().isEmpty() && m_zwischenFrei.value(freigabeSchluessel(m_wahl.turnier)) == zwischenstand();
     // Nach dem letzten Tanz ist die Punktetafel aller Paare das Endergebnis.
@@ -1891,10 +1892,14 @@ void VideoSteuerung::deckeAuf()
     const Videoszene s = baueVideoszene(m_v, w);
     if (s.form == Videoform::Leer)
         return;
-    m_sendewahl = m_letzteSendung = w;
-    m_sendeszene = s;
     const bool dasselbe = m_wahl.bild == w.bild && m_wahl.turnier == w.turnier && m_wahl.runde == w.runde && m_wahl.tanz == w.tanz
         && m_wahl.startnummer == w.startnummer;
+    // Der Platz nach offener Wertung kommt nur mit Freigabe, nie von selbst ohne sie.
+    if (const Runde &r = m_v.turniere[static_cast<std::size_t>(w.turnier)].runden[static_cast<std::size_t>(w.runde)];
+        videoOffenePlaetze(r) && !s.zeilen.last().rechts.isEmpty() && !(dasselbe && freigegeben(w.bild)))
+        return;
+    m_sendewahl = m_letzteSendung = w;
+    m_sendeszene = s;
     if (dasselbe) {
         const QSignalBlocker sperre(m_seite);
         m_seite->setValue(std::min(w.seite + 2, s.seiten));
@@ -2183,6 +2188,9 @@ void VideoSteuerung::pruefeSendung()
         Videoszene alt = m_sendeszene, jetzt = neu;
         if (!alt.zeilen.isEmpty() && !jetzt.zeilen.isEmpty() && !alt.zeilen.last().rechtsUnten.isEmpty()) // „1 von 3“
             jetzt.zeilen.last() = alt.zeilen.last();
+        // Offene Wertung: Mit der letzten Formation kommt der Platz als weiteres Feld dazu.
+        if (!alt.zeilen.isEmpty() && alt.zeilen.last().rechts.isEmpty())
+            jetzt.seiten = alt.seiten;
         if (!(jetzt == alt))
             nimmWeg(tr("Die Punkte dieses Paars haben sich geändert. Bitte prüfen und neu senden."));
         return;
