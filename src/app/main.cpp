@@ -115,8 +115,6 @@ int main(int argc, char *argv[])
         QFont f = QApplication::font();
         f.setPointSizeF(10.5);
         QApplication::setFont(f);
-        // Für Listen und Tabellen gibt Windows eine eigene, kleinere Schrift vor.
-        QApplication::setFont(f, "QAbstractItemView");
     }
 #endif
     // Die Oberfläche ist deutsch: auch Qts eigene Texte (Standardknöpfe wie

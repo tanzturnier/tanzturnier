@@ -71,6 +71,12 @@ protected:
             return false;
 #ifdef Q_OS_WIN
         windowsMass(qobject_cast<QWidget *>(o));
+        // Für Listen und Tabellen gibt Windows eine eigene, kleinere Schrift vor; Qt
+        // stellt sie bei jedem Farbwechsel wieder her, darum hier am Widget.
+        if (auto *l = qobject_cast<QAbstractItemView *>(o);
+            l && !l->testAttribute(Qt::WA_SetFont) && !dynamic_cast<ZettelTabelle *>(l) && !dynamic_cast<KreuzTabelle *>(l)
+            && !dynamic_cast<WertungsTabelle *>(l))
+            l->setFont(QApplication::font());
         if (auto *b = qobject_cast<QTabBar *>(o))
             b->setDrawBase(false);
 #endif

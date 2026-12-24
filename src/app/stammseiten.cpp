@@ -415,6 +415,9 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
         z->addWidget(nach, 0, 1);
         z->addWidget(dtv, 1, 0);
         z->addWidget(wdsf, 1, 1);
+        // In niedrigen Fenstern sonst auf dem Mac gestaucht, der Text wird abgeschnitten.
+        for (QLineEdit *e : {vor, nach, dtv, wdsf})
+            e->setMinimumHeight(e->sizeHint().height());
         return z;
     };
     m_beschriftungPartner = new QLabel(tr("Partner / Person"), m_detail);
