@@ -256,7 +256,12 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
     case Videobild::Pause:
         s.form = Videoform::Tafel;
         s.titel = tr("Pause");
-        s.untertitel = q(v.titel);
+        if (w.pauseBis.isValid())
+            s.hervorgehoben = tr("Weiter um %1 Uhr").arg(w.pauseBis.toString(QStringLiteral("HH:mm")));
+        if (const QString mit = w.pauseMit.trimmed(); mit.isEmpty())
+            s.untertitel = q(v.titel);
+        else
+            s.untertitel = w.pauseBis.isValid() ? tr("mit %1").arg(mit) : tr("Weiter mit %1").arg(mit);
         return s;
     case Videobild::Uhr:
         s.form = Videoform::Uhr;

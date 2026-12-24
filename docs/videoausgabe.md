@@ -17,6 +17,8 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
   - Darunter in Rot, warum sich eine Einblendung nicht senden lässt oder von der Sendung genommen wurde.
 - Hintergrund, Uhr und Animationen wirken sofort auf beide Bilder: Key-Farbe (Farbdialog, Vorgabe Magenta), Schwarz oder ein Bild (füllt die Fläche). Die Wahl wird gespeichert.
   „Uhr immer zeigen“ setzt eine kleine Uhr oben rechts zu Bauchbinden und Tafeln.
+- „Pause, weiter“: Haken setzen, Uhrzeit einstellen (Vorschlag: in zehn Minuten) und bei Bedarf auswählen oder schreiben, was danach kommt. Auf der Tafel steht dann „Weiter um 15:30 Uhr“ und „mit …“. Ist die Zeit vorbei, weist das Steuerfenster darauf hin; die Tafel bleibt, wie sie ist.
+- „Bauchbinden von selbst ausblenden nach“: 2 bis 60 Sekunden, ab Werk aus. Gilt für Tanz, Paar, Offizielle und Infotext; Siegerehrung, Listen und Tafeln bleiben stehen. Die Restzeit steht über dem Sendebild, neues Senden beginnt die Zeit von vorn.
 - „Stream Deck darf Ergebnis senden“: je Turnier, erst zur Siegerehrung ankreuzen (siehe Schutz vor vorzeitiger Veröffentlichung).
 - Eine neue Einblendung beginnt auf Seite 1; bei anderer Runde beginnen auch Tanz und Gruppe von vorn.
 - Ausgabe: „Fenster“ (1920×1080, auf kleineren Bildschirmen kleiner; die tatsächliche Größe steht über dem Sendebild) oder „Vollbild auf Bildschirm n“ (Vorgabe: zweiter Bildschirm, falls vorhanden), dann „Ausgabe starten“.
@@ -78,11 +80,12 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 |---|---|
 | `umschalten/BILD` | sendet die Einblendung; läuft genau diese schon, wird sie ausgeblendet; ist in der Vorschau z. B. ein anderes Paar gewählt, wechselt sie dorthin |
 | `direkt/BILD` | sendet die Einblendung |
-| `naechstes/FELD` | ein Druck: sendet die gewählte Einblendung, läuft sie schon, die nächste (`paar`, `tanz`, `platz`, `gruppe`, `offizieller`) |
+| `naechstes/FELD` | ein Druck: sendet die gewählte Einblendung; war sie zuletzt schon auf Sendung, die nächste (`paar`, `tanz`, `platz`, `gruppe`, `offizieller`) |
 | `vorschau/BILD` | legt sie nur in die Vorschau |
 | `senden`, `ausblenden` | wie die Knöpfe im Steuerfenster |
 | `weiter/FELD`, `zurueck/FELD` | blättert in der Vorschau |
 | `infotext?zeile1=…&zeile2=…` | Infotext in die Vorschau |
+| `pause?minuten=10`, `pause?bis=15:30&mit=…` | Pausentafel in die Vorschau; ohne Angaben ohne Uhrzeit |
 | `ausgabe/an`, `ausgabe/aus` | Ausgabe starten, beenden |
 | `status` | Vorschau und Sendebild als JSON |
 

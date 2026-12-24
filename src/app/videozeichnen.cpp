@@ -36,6 +36,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTime>
+#include <QTimer>
 
 #include <algorithm>
 #include <cmath>
@@ -508,23 +509,35 @@ void nummern(QPainter &p, double b, const Videoszene &s, const Videogestaltung &
     }
 }
 
+double tafelhoehe(const Videoszene &s)
+{
+    return (s.untertitel.isEmpty() ? 300.0 : 400.0) + (s.hervorgehoben.isEmpty() ? 0.0 : 110.0);
+}
+
 void tafel(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t)
 {
     const double breite = std::min(1200.0, b - 2 * kRand);
-    const double h = s.untertitel.isEmpty() ? 300.0 : 400.0;
+    const double h = tafelhoehe(s);
     const QRectF r((b - breite) / 2.0, (kHoehe - h) / 2.0, breite, h);
     const double auf = weichAus(t / 400.0); // klappt aus der Mitte auf
     p.setClipRect(QRectF(r.left(), r.center().y() - h * auf / 2, breite, h * auf), Qt::IntersectClip);
     balken(p, r, g);
     p.fillRect(QRectF(r.left(), r.top(), r.width(), 12.0), g.akzent);
     const QRectF innen = r.adjusted(48.0, 12.0, -48.0, 0);
-    if (s.untertitel.isEmpty()) {
+    if (s.untertitel.isEmpty() && s.hervorgehoben.isEmpty()) {
         text(p, innen, s.titel, schrift(150, true), g.text, Qt::AlignCenter);
         return;
     }
     text(p, QRectF(innen.left(), r.top() + 50.0, innen.width(), 190.0), s.titel, schrift(150, true), g.text,
          Qt::AlignCenter);
-    text(p, QRectF(innen.left(), r.top() + 262.0, innen.width(), 80.0), s.untertitel, schrift(50, false),
+    double y = r.top() + 262.0;
+    if (!s.hervorgehoben.isEmpty()) {
+        text(p, QRectF(innen.left(), y - 14.0, innen.width(), 110.0), s.hervorgehoben,
+             passend(schrift(80, true), s.hervorgehoben, innen.width(), 48), g.akzent, Qt::AlignCenter);
+        y += 110.0;
+    }
+    text(p, QRectF(innen.left(), y, innen.width(), 80.0), s.untertitel,
+         passend(schrift(50, false), s.untertitel, innen.width(), 32),
          mische(g.text, g.balkenBis, 0.18), Qt::AlignCenter);
 }
 
@@ -577,7 +590,7 @@ void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
     if (s.form == Videoform::Bauchbinde)
         r.setWidth((bindenmass(b, s).rechts - kRand) * rest);
     else if (s.form == Videoform::Tafel)
-        r = QRectF(0, kHoehe / 2 - 200.0 * rest, b, 400.0 * rest);
+        r = QRectF(0, (kHoehe - tafelhoehe(s) * rest) / 2, b, tafelhoehe(s) * rest);
     else if (s.form == Videoform::Uhr)
         r = QRectF(0, kRandOben, b, 120.0 * rest);
     begrenzt(p, r, [&] { form(p, b, s, g, kSteht); });
@@ -755,6 +768,10 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
     });
     bild(Videobild::Uhr, nichts);
     bild(Videobild::Wertung, nichts);
+    bild(Videobild::Pause, [&](Videowahl &w) {
+        w.pauseBis = QTime(15, 30);
+        w.pauseMit = QStringLiteral("Hauptgruppe C Standard · Endrunde");
+    }, QStringLiteral("weiter"));
 
     // Langtext-Probe: erfundene lange Namen und ein geteilter Platz.
     {
@@ -946,7 +963,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         const Videoszene wertung = szene(Videobild::Wertung, [](Videowahl &) {});
         const Videoszene ergebnis2 = szene(Videobild::Ergebnis, [](Videowahl &w) { w.seite = 1; });
         const Videoszene quali = szene(Videobild::Qualifizierte, [&](Videowahl &w) { w.runde = vorrunde; });
-        const Videoszene pause = szene(Videobild::Pause, [](Videowahl &) {});
+        const Videoszene pause = szene(Videobild::Pause, [](Videowahl &w) { w.pauseBis = QTime(15, 30); });
         struct Bewegung {
             const char *name;
             const Videoszene &von;
@@ -955,7 +972,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         const Bewegung bewegungen[] = {
             {"paar-ein", leer, paar},          {"paar-wechsel", paar, paar2}, {"paar-aus", paar, leer},
             {"sieger-ein", leer, sieger},      {"ergebnis-ein", leer, ergebnis}, {"ergebnis-seite", ergebnis, ergebnis2},
-            {"ergebnis-zurueck", ergebnis2, ergebnis}, {"qualifizierte-ein", leer, quali}, {"pause-ein", leer, pause},
+            {"ergebnis-zurueck", ergebnis2, ergebnis}, {"qualifizierte-ein", leer, quali}, {"pause-ein", leer, pause}, {"pause-aus", pause, leer},
             {"paar-ergebnis", paar, ergebnis}, {"wertung-ein", leer, wertung}, {"ergebnis-wertung", ergebnis, wertung},
         };
         auto male = [&](const QSize &groesse, auto &&zeichne) {
@@ -1210,6 +1227,17 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe(rufe(QStringLiteral("probe/infotext?zeile1=Gr%C3%BC%C3%9Fe%20%26%20Dank")) == 200
                   && st.szene().titel == QStringLiteral("Grüße & Dank"),
               QStringLiteral("Infotext mit Umlauten"));
+        probe(rufe(QStringLiteral("probe/pause?bis=15:30&mit=Endrunde")) == 200 && st.wahl().bild == Videobild::Pause
+                  && st.szene().hervorgehoben == QStringLiteral("Weiter um 15:30 Uhr")
+                  && st.szene().untertitel == QStringLiteral("mit Endrunde") && st.sendeszene().form == Videoform::Leer,
+              QStringLiteral("Pause mit Uhrzeit in die Vorschau"));
+        const QTime jetzt = QTime::currentTime();
+        probe(rufe(QStringLiteral("probe/pause?minuten=10")) == 200
+                  && (jetzt.secsTo(st.wahl().pauseBis) + 86400) % 86400 >= 540
+                  && (jetzt.secsTo(st.wahl().pauseBis) + 86400) % 86400 <= 610,
+              QStringLiteral("Pause in Minuten ab jetzt"));
+        probe(rufe(QStringLiteral("probe/pause?bis=27:99")) == 400 && rufe(QStringLiteral("probe/pause?minuten=x")) == 400,
+              QStringLiteral("unsinnige Pausenzeit wird abgewiesen"));
         probe(rufe(QStringLiteral("probe/direkt/paar")) == 200 && rufe(QStringLiteral("probe/weiter/paar")) == 200
                   && rufe(QStringLiteral("probe/umschalten/paar")) == 200
                   && st.sendewahl().startnummer == st.wahl().startnummer && st.sendewahl().bild == Videobild::Paar,
@@ -1217,6 +1245,10 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         const int vorher = st.sendewahl().startnummer;
         probe(rufe(QStringLiteral("probe/naechstes/paar")) == 200 && st.sendewahl().startnummer > vorher,
               QStringLiteral("nächstes Paar mit einem Druck"));
+        const int zweites = st.sendewahl().startnummer;
+        probe(rufe(QStringLiteral("probe/ausblenden")) == 200 && rufe(QStringLiteral("probe/naechstes/paar")) == 200
+                  && st.sendewahl().startnummer > zweites,
+              QStringLiteral("auch nach dem Ausblenden folgt das nächste Paar"));
         probe(rufe(QStringLiteral("probe/umschalten/ergebnis")) == 409 && st.sendewahl().bild == Videobild::Paar
                   && rufe(QStringLiteral("probe/umschalten/wertung")) == 409 && rufe(QStringLiteral("probe/senden")) == 409 && rufe(QStringLiteral("probe/naechstes/platz")) == 409,
               QStringLiteral("Ergebnis ohne Freigabe nur in der Vorschau"));
@@ -1234,6 +1266,46 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe(rufe(QStringLiteral("probe/senden")) == 409, QStringLiteral("leere Vorschau lässt sich nicht senden"));
         probe(rufe(QStringLiteral("probe/umschalten/quatsch")) == 404 && rufe(QStringLiteral("probe/quatsch")) == 404,
               QStringLiteral("unbekannte Befehle"));
+    }
+
+    // Bauchbinden verschwinden von selbst, Listen und Siegerehrung nicht.
+    {
+        auto probe = [&](bool gut, const QString &name) {
+            if (!gut)
+                ++fehler;
+            melde((gut ? QStringLiteral("Ausblendprobe in Ordnung: %1") : QStringLiteral("FEHLER: Ausblendprobe %1")).arg(name));
+        };
+        auto warte = [](int ms) {
+            QEventLoop schleife;
+            QTimer::singleShot(ms, &schleife, &QEventLoop::quit);
+            schleife.exec();
+        };
+        VideoSteuerung st(v);
+        st.setzeTurnier(0);
+        st.setzeAutoAus(1);
+        st.waehle(Videobild::Paar);
+        st.sende();
+        warte(600);
+        st.sende(); // neu gesendet: die Zeit beginnt von vorn
+        warte(700);
+        probe(st.sendeszene().form == Videoform::Bauchbinde, QStringLiteral("neues Senden beginnt die Zeit von vorn"));
+        warte(600);
+        probe(st.sendeszene().form == Videoform::Leer && st.szene().form == Videoform::Bauchbinde,
+              QStringLiteral("Bauchbinde verschwindet, die Vorschau bleibt"));
+        st.sende();
+        st.waehle(Videobild::Ergebnis);
+        st.sende();
+        warte(1300);
+        probe(st.sendewahl().bild == Videobild::Ergebnis, QStringLiteral("Ergebnisliste bleibt stehen"));
+        st.waehle(Videobild::Siegerehrung);
+        st.sende();
+        warte(1300);
+        probe(st.sendewahl().bild == Videobild::Siegerehrung, QStringLiteral("Siegerehrung bleibt stehen"));
+        st.waehle(Videobild::Tanz);
+        st.sende();
+        st.setzeAutoAus(0);
+        warte(1300);
+        probe(st.sendewahl().bild == Videobild::Tanz, QStringLiteral("abgeschaltet bleibt die Bauchbinde stehen"));
     }
 
     // Ablauf im Ausgabefenster: Bewegung läuft, kommt an, Wegnehmen mittendrin schneidet.

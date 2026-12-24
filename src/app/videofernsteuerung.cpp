@@ -96,6 +96,7 @@ QJsonObject VideoFernsteuerung::stand() const
         return QJsonObject{{QStringLiteral("bild"), nameVon(w.bild)},
                            {QStringLiteral("titel"), s.titel},
                            {QStringLiteral("untertitel"), s.untertitel},
+                           {QStringLiteral("hervorgehoben"), s.hervorgehoben},
                            {QStringLiteral("kennung"), s.kennung},
                            {QStringLiteral("zeigbar"), s.form != Videoform::Leer},
                            {QStringLiteral("hinweis"), s.hinweis}};
@@ -146,12 +147,33 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
             m_steuerung.waehle(Videobild::Infotext);
             return gut();
         }
+        if (was == QLatin1String("pause")) {
+            const QString bis = angaben.queryItemValue(QStringLiteral("bis"), QUrl::FullyDecoded);
+            const QString minuten = angaben.queryItemValue(QStringLiteral("minuten"), QUrl::FullyDecoded);
+            QTime ende;
+            bool gueltig = true;
+            if (!bis.isEmpty()) {
+                ende = QTime::fromString(bis, QStringLiteral("H:mm"));
+                gueltig = ende.isValid();
+            } else if (!minuten.isEmpty()) {
+                const int m = minuten.toInt(&gueltig);
+                gueltig = gueltig && m >= 0 && m <= 600;
+                const QTime t = QTime::currentTime().addSecs(m * 60);
+                ende = QTime(t.hour(), t.minute());
+            }
+            if (!gueltig)
+                return Antwort{400, {{QStringLiteral("fehler"), QStringLiteral("Uhrzeit wie 15:30 oder Minuten von 0 bis 600 angeben.")}}};
+            m_steuerung.setzePause(ende, angaben.queryItemValue(QStringLiteral("mit"), QUrl::FullyDecoded));
+            m_steuerung.waehle(Videobild::Pause);
+            return gut();
+        }
         return unbekannt();
     }
     if (was == QLatin1String("weiter") || was == QLatin1String("zurueck"))
         return m_steuerung.blaettere(womit, was == QLatin1String("weiter") ? 1 : -1) ? gut() : unbekannt();
     if (was == QLatin1String("naechstes")) {
-        // Ein Druck: läuft die Einblendung schon, weiterblättern und senden, sonst die gewählte senden.
+        // Ein Druck: War die gewählte zuletzt auf Sendung (auch wenn sie inzwischen
+        // ausgeblendet ist), weiterblättern; dann senden.
         static const QList<std::pair<QString, Videobild>> felder = {
             {QStringLiteral("paar"), Videobild::Paar},           {QStringLiteral("tanz"), Videobild::Tanz},
             {QStringLiteral("offizieller"), Videobild::Offizieller}, {QStringLiteral("platz"), Videobild::Siegerehrung},
@@ -160,7 +182,7 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
         for (const auto &[feld, b] : felder)
             if (feld == womit) {
                 m_steuerung.waehle(b);
-                if (m_steuerung.sendewahl().bild == b)
+                if (m_steuerung.zuletztGesendet(b))
                     m_steuerung.blaettere(feld, 1);
                 return sende();
             }
@@ -224,6 +246,8 @@ QList<std::pair<QString, QString>> VideoFernsteuerung::adressen() const
     }
     aus.append({tr("Infotext in die Vorschau"),
                 basis + QStringLiteral("infotext?zeile1=Herzlich%20willkommen&zeile2=zweite%20Zeile")});
+    aus.append({tr("Pause in die Vorschau, weiter in 10 Minuten"), basis + QStringLiteral("pause?minuten=10")});
+    aus.append({tr("Pause in die Vorschau, weiter um 15:30 Uhr"), basis + QStringLiteral("pause?bis=15:30&mit=Endrunde")});
     aus.append({tr("Ausgabe starten"), basis + QStringLiteral("ausgabe/an")});
     aus.append({tr("Ausgabe beenden"), basis + QStringLiteral("ausgabe/aus")});
     aus.append({tr("Stand als JSON"), basis + QStringLiteral("status")});

@@ -31,6 +31,7 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QTime>
 #include <QWidget>
 
 #include <optional>
@@ -43,6 +44,7 @@ class QLineEdit;
 class QPainter;
 class QPushButton;
 class QSpinBox;
+class QTimeEdit;
 class QTimer;
 
 namespace tz {
@@ -84,6 +86,8 @@ struct Videowahl {
     int platz = 0;         // Siegerehrung: Index der Ergebniszeile
     int seite = 0;         // Ergebnis: Seite
     QString text1, text2;  // Infotext
+    QTime pauseBis;        // Pause: „Weiter um …“, ungültig = ohne Zeit
+    QString pauseMit;      // Pause: was danach kommt, darf leer sein
 };
 
 struct Videozeile {
@@ -106,6 +110,7 @@ struct Videoszene {
     QString titel;            // Hauptzeile bzw. Kopfzeile
     QStringList titelKurz;    // Bauchbinde: kürzere Fassungen des Namens, längste zuerst
     QString untertitel;       // zweite Zeile
+    QString hervorgehoben;    // Tafel: Zeile zwischen Titel und Untertitel („Weiter um 15:30 Uhr“)
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine
     QList<Videozeile> zeilen; // Liste
     QStringList spalten;      // Liste mit Zahlen: Spaltenköpfe, sonst leer
@@ -212,6 +217,13 @@ public:
     // um `d` weiterstellen; false = unbekanntes Feld.
     bool blaettere(const QString &feld, int d);
     void setzeInfotext(const QString &zeile1, const QString &zeile2);
+    // Pausentafel: Ende (ungültig = ohne Zeit) und was danach kommt.
+    void setzePause(const QTime &bis, const QString &mit);
+    // Bauchbinden nach `sekunden` ausblenden, 0 = stehen lassen. Die
+    // Siegerehrung bleibt immer stehen. Speichert nichts.
+    void setzeAutoAus(int sekunden);
+    // Wurde genau das, was für `bild` gewählt ist, zuletzt gesendet?
+    bool zuletztGesendet(Videobild bild) const;
     // Vorschau auf Sendung geben; false, wenn dort nichts Zeigbares liegt.
     bool sende();
     // Sendebild leeren (nur Hintergrund); `grund` erscheint im Steuerfenster.
@@ -245,6 +257,8 @@ private:
     // Nach Änderungen am Modell: Sendebild nachführen oder wegnehmen.
     void pruefeSendung();
     void uhrTakt();
+    void zeigeHinweise();
+    void starteAutoAus();
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
     int freigabeSchluessel() const;
@@ -260,6 +274,8 @@ private:
     Videoszene m_szene;
     Videowahl m_sendewahl;
     Videoszene m_sendeszene;
+    Videowahl m_letzteSendung;  // bleibt nach dem Ausblenden stehen
+    int m_autoSekunden = 0;     // 0 = Bauchbinden bleiben stehen
     int m_sendeturnierId = 0;   // Turnier::id; der Index kann sich verschieben
     QString m_sendehinweis;     // warum das Sendebild weggenommen wurde
     int m_sendestarterId = 0;   // Paar auf Sendung; die Startnummer kann neu vergeben werden
@@ -278,7 +294,11 @@ private:
     VideoAusgabe *m_vorschau, *m_sendung;
     QPointer<VideoAusgabe> m_ausgabe;
     VideoFernsteuerung *m_fern = nullptr;
-    QCheckBox *m_fernAn, *m_freigabe;
+    QCheckBox *m_fernAn, *m_freigabe, *m_pauseAn, *m_autoAn;
+    QTimeEdit *m_pauseBis;
+    QComboBox *m_pauseMit;
+    QSpinBox *m_autoSek;
+    QTimer *m_autoAus;
     QPushButton *m_fernAdressen;
     QLabel *m_fernStand;
     QTimer *m_uhrTakt;
