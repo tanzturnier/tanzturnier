@@ -9298,10 +9298,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>About Tanzturnier</translation>
     </message>
     <message>
-        <source>&lt;h3&gt;Tanzturnier %1&lt;/h3&gt;&lt;p&gt;Programm zur Durchführung von Tanzturnieren nach DTV-TSO und WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.&lt;/p&gt;&lt;p&gt;Qt %2&lt;/p&gt;</source>
-        <translation>&lt;h3&gt;Tanzturnier %1&lt;/h3&gt;&lt;p&gt;Program for running dance competitions under the DTV TSO and WDSF rules: prepare competitions, enter and evaluate marks, print lists.&lt;/p&gt;&lt;p&gt;Qt %2&lt;/p&gt;</translation>
-    </message>
-    <message>
         <source>Dieser Rechner zeigt nur an; geändert wird am Hauptrechner.</source>
         <translation>This computer only displays; changes are made on the main computer.</translation>
     </message>
@@ -9344,6 +9340,10 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>&lt;p&gt;Kontakt, Lizenzen und Unterstützung:&lt;br/&gt;%1&lt;/p&gt;</source>
         <translation>&lt;p&gt;Contact, licences and support:&lt;br/&gt;%1&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h3&gt;Tanzturnier %1&lt;/h3&gt;&lt;p&gt;Programm zur Durchführung von Tanzturnieren nach DTV-TSO und WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.&lt;/p&gt;</source>
+        <translation>&lt;h3&gt;Tanzturnier %1&lt;/h3&gt;&lt;p&gt;Program for running dance competitions under the DTV TSO and WDSF rules: prepare competitions, enter and evaluate marks, print lists.&lt;/p&gt;</translation>
     </message>
 </context>
 <context>

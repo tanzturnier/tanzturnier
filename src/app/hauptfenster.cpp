@@ -3083,9 +3083,8 @@ void Hauptfenster::zeigeUeber()
     const QString lizenz = lizenzzeile(eingetrageneLizenz());
     QMessageBox::about(this, tr("Über Tanzturnier"),
                        tr("<h3>Tanzturnier %1</h3><p>Programm zur Durchführung von Tanzturnieren nach DTV-TSO und "
-                          "WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.</p>"
-                          "<p>Qt %2</p>")
-                               .arg(QCoreApplication::applicationVersion().toHtmlEscaped(), QString::fromLatin1(qVersion()))
+                          "WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.</p>")
+                               .arg(QCoreApplication::applicationVersion().toHtmlEscaped())
                            + (lizenz.isEmpty() ? QString() : QStringLiteral("<p>%1</p>").arg(lizenz.toHtmlEscaped()))
                            + tr("<p>Kontakt, Lizenzen und Unterstützung:<br/>%1</p>")
                                  .arg(QStringLiteral("Johannes Rudolph, "
