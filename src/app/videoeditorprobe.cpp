@@ -548,6 +548,64 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
                 ablauf.weiter(4200);
                 pruefe(!ablauf.laeuft() && bildBei(4200) == zeichne(mitTafel, basis), QStringLiteral("Auftritt endet nach dem Schalten der Tafel nicht im Standbild"));
             }
+            // Nur die Tafel auf Sendung, langer Auftritt: Der nächste Tanz schneidet nicht hart, sondern löst nach einer Sekunde ab.
+            {
+                auto zaeh = std::make_shared<Videovorlage>(*leer);
+                zaeh->kennung = QStringLiteral("zaeh");
+                Vorlagenelement platte = neuesElement(Elementart::Flaeche);
+                platte.feld = QRectF(96, 64, 520, 100);
+                platte.bewegung = Bewegungsart::Wischen;
+                platte.dauer = 3000;
+                Vorlagenlayout zl;
+                zl.elemente << platte;
+                zaeh->layouts.insert(static_cast<int>(kRandTafel), zl);
+                Videoszene eins = mitVorlage(Videoszene(), zaeh), zwei = eins;
+                eins.ecke1 = QStringLiteral("Tango");
+                zwei.ecke1 = QStringLiteral("Jive");
+                const QRect ecke(48, 32, 260, 50);
+                const auto deckt = [&ecke](const QImage &bild) {
+                    int n = 0;
+                    for (int y = ecke.top(); y <= ecke.bottom(); ++y)
+                        for (int x = ecke.left(); x <= ecke.right(); ++x)
+                            n += qAlpha(bild.pixel(x, y)) > 0;
+                    return n;
+                };
+                ablauf = Videoablauf();
+                ablauf.zeige(eins, true, 0);
+                ablauf.weiter(500);
+                const int vorher = deckt(bildBei(500));
+                ablauf.zeige(zwei, true, 500);
+                ablauf.weiter(510);
+                const int gleichDanach = deckt(bildBei(510));
+                pruefe(ablauf.laeuft() && vorher > 0 && gleichDanach < ecke.width() * ecke.height() && std::abs(gleichDanach - vorher) < ecke.width() * ecke.height() / 50,
+                       QStringLiteral("Tanzwechsel schneidet die auftretende Tafel hart (%1 → %2)").arg(vorher).arg(gleichDanach));
+                ablauf.weiter(1499);
+                const int kurzVor = deckt(bildBei(1499));
+                ablauf.weiter(1500);
+                const int kurzNach = deckt(bildBei(1501));
+                pruefe(ablauf.szene() == zwei && std::abs(kurzNach - kurzVor) < ecke.width() * ecke.height() / 50,
+                       QStringLiteral("Tafel springt, wenn der nächste Tanz sie ablöst (%1 → %2)").arg(kurzVor).arg(kurzNach));
+                ablauf.weiter(4000);
+                pruefe(!ablauf.laeuft() && deckt(bildBei(4000)) == ecke.width() * ecke.height(), QStringLiteral("abgelöste Tafel steht am Ende nicht"));
+                // Ohne Vorlage bleibt es beim sofortigen Wechsel wie bisher.
+                Videoszene frei1, frei2;
+                frei1.ecke1 = QStringLiteral("Tango");
+                ablauf = Videoablauf();
+                ablauf.zeige(frei1, true, 0);
+                ablauf.weiter(50);
+                ablauf.zeige(frei2, true, 50);
+                pruefe(ablauf.szene() == frei2 && !ablauf.laeuft(), QStringLiteral("ohne Vorlage wartet das Wegnehmen der Tafel"));
+            }
+            // Die Uhr als Einblendung tritt beim Vorlagenwechsel ab und neu auf, mit derselben Vorlage springt sie nur um.
+            {
+                auto andere = std::make_shared<Videovorlage>(*leer);
+                andere->kennung = QStringLiteral("andere");
+                andere->stil.balkenVon = QColor(120, 0, 40);
+                const Videoszene u1 = mitVorlage(videoBeispielszene(Videobild::Uhr), leer), u2 = mitVorlage(videoBeispielszene(Videobild::Uhr), andere);
+                Videoszene u3 = u1;
+                u3.titel = QStringLiteral("23:59");
+                pruefe(videouebergangDauer(u1, u2) >= 250 && videouebergangDauer(u1, u3) == 0, QStringLiteral("Uhr schneidet beim Vorlagenwechsel hart"));
+            }
             // Elemente je Zeile ohne Bewegung bleiben im Abgang bis zum Schluss bei ihren Zeilen.
             {
                 auto still = std::make_shared<Videovorlage>(*leer);
@@ -571,7 +629,8 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
                 const Videoszene punkte = mitVorlage(videoBeispielszene(Videobild::Tanzpunkte), rand);
                 const QImage bild = zeichne(punkte, basis);
                 bool leerLinks = true, vollRechts = false;
-                const int grenze = (1800 - static_cast<int>(punkte.spalten.size()) * 130) / 2;
+                // Die Summe zählt 1,4 Spalten.
+                const int grenze = static_cast<int>((1800 - (static_cast<double>(punkte.spalten.size()) + (punkte.summenspalte ? 0.4 : 0.0)) * 130) / 2);
                 for (int y = 37; y < 68; ++y) {
                     for (int x = 510; x < grenze - 2; ++x)
                         leerLinks = leerLinks && qGray(bild.pixel(x, y)) < 160;
