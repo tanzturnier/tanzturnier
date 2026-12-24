@@ -69,10 +69,14 @@ private slots:
         const QString sitzung = d.anmelden({{"pin", d.pin(1)}, {"geraet", "ajs-tablet"}}, QHostAddress::LocalHost)
                                      .inhalt["sitzung"].toString();
         QVERIFY(!sitzung.isEmpty());
-        auto h = d.sendeAb(sitzung, freigabe, {{"werte", QJsonArray{zeile({875, 900})}}, {"revision", 1}});
+        auto h = d.sendeAb(sitzung, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({875, 900}))}}, {"revision", 1}});
         QVERIFY2(h.status == 200, qPrintable(h.inhalt["fehler"].toString() + ": " + h.inhalt["text"].toString()));
         auto s = d.rundenstand(7, 0);
         QCOMPARE(s.eingeteilt, 2); // beide WR gehören der AJS-Gruppe an
+        // Form für das Tablet: gruppen und werte sind Listen von Listen (digi.js).
+        const QJsonObject runde = d.auftrag(sitzung, -1, -1).inhalt["runden"].toArray().at(0).toObject();
+        QVERIFY(runde["taenze"].toArray().at(0).toObject()["gruppen"].toArray().at(0).isArray());
+        QVERIFY(runde["bogen"].toObject()["werte"].toArray().at(0).isArray());
         QCOMPARE(s.da, 0);         // Abgabe ist noch nicht ins Hauptmodell übernommen
         QVERIFY(!s.alleDa);
         d.meldeUebernahme(7, 0, 1, true, 0);
@@ -98,11 +102,11 @@ private slots:
                                      .toString();
         QVERIFY(!sitzung.isEmpty());
 
-        auto h = d.sendeAb(sitzung, freigabe, {{"werte", QJsonArray{zeile({850, -1})}}, {"revision", 1}});
+        auto h = d.sendeAb(sitzung, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({850, -1}))}}, {"revision", 1}});
         QCOMPARE(h.status, 422);
         QVERIFY2(h.inhalt["fehler"].toString() == QStringLiteral("unvollstaendig"), qPrintable(h.inhalt["fehler"].toString() + ": " + h.inhalt["text"].toString()));
 
-        h = d.sendeAb(sitzung, freigabe, {{"werte", QJsonArray{zeile({875, 900})}}, {"revision", 2}});
+        h = d.sendeAb(sitzung, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({875, 900}))}}, {"revision", 2}});
         QVERIFY2(h.status == 200, qPrintable(h.inhalt["fehler"].toString() + ": " + h.inhalt["text"].toString()));
         QVERIFY(h.inhalt["abgesendet"].toBool());
         QVERIFY(!h.inhalt["pruefsumme"].toString().isEmpty());

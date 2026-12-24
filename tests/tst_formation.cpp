@@ -387,7 +387,8 @@ private slots:
         QVERIFY(f.open(QIODevice::ReadOnly));
         const QJsonArray runden = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("runden")).toArray();
         QCOMPARE(runden.size(), 18);
-        const AjsRegeln &g = ajsRegelnFuer(wdsf(), turnier(8, 10, "WDSF WM"));
+        const Turnier wm = turnier(8, 10, "WDSF WM");
+        const AjsRegeln &g = ajsRegelnFuer(wdsf(), wm);
         QVERIFY(g.vorhanden);
         QCOMPARE(g.komponenten.at(2).kuerzel, std::string("TS"));
         int vortraege = 0, kategorien = 0;
