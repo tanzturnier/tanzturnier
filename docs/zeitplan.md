@@ -137,6 +137,7 @@ Je Veranstaltung, je Turnier übersteuerbar.
 | Dauer Siegerehrung | 10 Minuten |
 | Pause zwischen Runden desselben Turniers | aus dem Regelwerk (`pausenvorgabe`) |
 | Aufteilung je Tanz vorschlagen ab | 10 Gruppen, einstellbar |
+| Umziehpause zwischen Standard und Latein (Kombination) | 20 Minuten, einstellbar; 0 = keine |
 
 - Der Rundentyp geht vor: Ist die erste Runde ein General Look oder gleich die
   Endrunde, gilt dessen Faktor; der Zuschlag kommt dazu.
@@ -159,6 +160,9 @@ Je Veranstaltung, je Turnier übersteuerbar.
   nach hinten.
 - Warnung, wenn zwischen zwei Runden desselben Turniers weniger als die
   Pausenvorgabe liegt.
+- Tanzt eine Runde Standard und Latein, zählt die Umziehpause einmal zu ihrer
+  Dauer. Beim Aufteilen je Tanz wird daraus ein eigener Block „Umziehpause“,
+  beim Zusammenfassen steckt sie wieder in der Runde.
 - Prüfwerte aus der Excel-Vorlage als Tests im Kern: 5 Tänze × 3 Gruppen ×
   2,2 = 33 min; Finale mit Siegerehrung 5 × 1 × 2,5 + 10 = 23 min; General
   Look 3 Tänze × 1 × 1,5 = 5 min; Donnerstag 16:45 bis 23:53. Der letzte ist
@@ -211,6 +215,67 @@ Je Veranstaltung, je Turnier übersteuerbar.
 - Stand „Entwurf“ oder „veröffentlicht“. Beim Veröffentlichen werden die
   Zeiten eingefroren; die Verspätung misst immer gegen diesen Stand. Erneutes
   Veröffentlichen ist eine ausdrückliche Handlung.
+
+## Regeln prüfen und optimieren
+
+### Regelprüfung
+
+Sie läuft nach jeder Änderung von selbst. Der Knopf im Kopf der Seite zeigt das
+Ergebnis („Regeln eingehalten“, „2 Regelverstöße“, „Regeln: 1 Hinweis“) und
+öffnet die Liste aller geprüften Regeln mit Quelle. Das Fenster darf offen
+bleiben und zieht mit. Die Treffer stehen auch unter „Hinweise“ und am Block.
+Geprüft werden immer die geplanten Zeiten, nicht die Prognose.
+
+| Regel | Quelle | Art |
+|---|---|---|
+| Reihenfolge der Runden | – | Verstoß |
+| Pause zwischen den Runden: WDSF 20 min, vor dem Finale von WM, Kontinentalmeisterschaft und Grand Slam 30 min | WDSF Rules E.9.1 | Verstoß |
+| Pause zwischen den Runden: DTV 10 min, nach General Look 5 min | TSO F I 6.5.1.4, 6.5.5 | Verstoß bei vom DTV vergebenen Turnieren, sonst Hinweis |
+| Umziehpause zwischen Standard und Latein | Zeitvorgabe | Hinweis |
+| Finale und Siegerehrung: Juvenile bis 21 Uhr, Junior I bis 22 Uhr, Junior II bis 23 Uhr | WDSF Rules E.9.2 | Verstoß |
+| Kinder, Junioren und Jugend: ein Turnier nicht auf zwei Tage geteilt | TSO C 17.2 | Verstoß |
+| Beginn nicht vor der angekündigten Zeit des Turniers | TSO C 17.1 | Hinweis |
+| Eingetragene Uhrzeit („nicht vor“) gehalten | Zeitplan | Hinweis |
+| Meisterschaften und Cups: nicht vor 9 Uhr, höchstens 4 Stunden zwischen zwei Runden | WDSF-Organisationshinweise | Hinweis |
+| Paare und Wertungsrichter nicht gleichzeitig auf zwei Flächen | – | Hinweis |
+
+- WDSF-Regeln gelten für Turniere, deren Turnierform oder Zulassung mit „WDSF“
+  beginnt, sonst gilt die TSO.
+- Die TSO nennt für Kinder und Jugend keine Uhrzeit. Eine Teilung in Nachmittag
+  und Abend am selben Tag (C 17.2) erkennt die Prüfung nicht.
+- Für die Umziehpause der Amateure steht in keinem der beiden Regelwerke eine
+  Minutenzahl. Die TSO nennt 20 Minuten Sektionswechsel nur für Teacher and
+  Student (F II 39.2) und Professionals (O 8.2); daher der Vorgabewert.
+- Uhrzeiten und die 30 Minuten stehen im Kern (`planregeln.*`, `pauseZwischen`),
+  nicht in den Regelwerksdateien. Sie ändern kein Ergebnis, und eine geänderte
+  Datei gälte nur für neue Veranstaltungen.
+
+### Optimieren
+
+„Optimieren …“ macht für den gezeigten Tag einen Vorschlag mit wenig Leerlauf:
+Die Pause des einen Turniers wird mit Runden anderer gefüllt. Vor dem Übernehmen
+zeigt das Programm Ende und Leerlauf je Fläche, vorher und nachher. Ein Schritt
+„Widerrufen“ stellt den alten Plan her.
+
+- Fläche, Tag, Beginn und Dauern bleiben, ebenso die Reihenfolge der Runden im
+  Turnier.
+- Eine eingetragene Uhrzeit gilt in beide Richtungen: nie früher, möglichst
+  nicht später. Geht es nicht, nennt die Rückfrage Block und Verspätung. Auch die
+  Uhrzeit eines Turniers wird beim Einplanen so eingetragen; wer mehr Spielraum
+  will, leert „Nicht vor“.
+- Blöcke „Pause“ und „Umziehpause“ ohne Uhrzeit fallen weg und entstehen neu, wo
+  sie noch nötig sind. Andere freie Blöcke bleiben hinter ihrem Vorgänger, am
+  Tagesanfang bleiben sie dort.
+- Eine Siegerehrung direkt nach dem Finale bleibt dort.
+- Die Rückfrage nennt auch, vor welchen eingetragenen Uhrzeiten Leerlauf bleibt.
+- Kein Turnier beginnt vor seiner angekündigten Zeit. Turniere mit gemeinsamen
+  Paaren oder Wertungsrichtern laufen nicht neu gleichzeitig; Paaren, die in
+  Standard und Latein starten, bleibt die Umziehpause.
+- Nur vor dem Turnier: Hat an dem Tag ein Block begonnen, gibt es keinen
+  Vorschlag.
+- Es ist eine Suche mit festem Startwert: gleicher Plan, gleicher Vorschlag. Das
+  Ergebnis ist gut, aber nicht nachweislich das beste. Es wird mit der
+  Regelprüfung gegengerechnet und nie mit mehr Verstößen angeboten.
 
 ## Turniertag
 
@@ -325,7 +390,7 @@ nicht zu, weiche werden am Block markiert.
 | Pause zwischen Runden desselben Turniers unter der Vorgabe | hart, wenn das Regelwerk sie zur Pflicht macht, sonst weich |
 | Start vor „nicht vor“ | nicht möglich, der Block rückt nach hinten |
 | Wertungsrichter oder Paar gleichzeitig auf zwei Flächen | weich |
-| Zeitgrenzen des Regelwerks (siehe „Offen“) | weich |
+| Zeitgrenzen des Regelwerks | nur angezeigt, siehe „Regeln prüfen und optimieren“ |
 
 ### Bedienung
 
@@ -501,6 +566,9 @@ Phase 2:
 | 2026-12-24 | Einblendungen zum Zeitplan in der Videoausgabe |
 | 2026-12-24 | Phase 2: zuerst die sendende Seite im Turnierprogramm mit selbst festgelegter Schnittstelle |
 | 2026-12-24 | Das Online-Tool darf für die Empfangsseite geändert werden, nur auf einem eigenen Branch |
+| 2026-12-24 | Regelprüfung läuft nach jeder Änderung von selbst, Ergebnis am Knopf |
+| 2026-12-24 | Umziehpause bei Turnieren über Standard und Latein |
+| 2026-12-24 | Optimieren verringert den Leerlauf; eingetragene Uhrzeiten nie früher, möglichst nicht später, sonst Hinweis |
 
 ## Offen
 
@@ -510,7 +578,4 @@ Phase 2:
   „SF WO“, Faktor 2,5).
 - Mehrere Flächen: Abhängigkeiten zwischen Flächen (ein Turnier wechselt die
   Fläche, Wertungsrichter auf zwei Flächen).
-- Zeitgrenzen der Regelwerke als Hinweise (Endrunden der Kinder und Junioren
-  vor 21/22/23 Uhr, Tagesbeginn nicht vor 9 Uhr, höchstens 4 Stunden zwischen
-  zwei Runden).
 - WDSF-API v2 `schedule`: ob der Zeitplan dorthin gemeldet werden soll.

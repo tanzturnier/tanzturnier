@@ -49,6 +49,19 @@ std::string planrundenName(const std::string &kennung, bool generalLook = false)
 Zeitvorgaben zeitvorgabenDesTurniers(const Veranstaltung &v, const Turnier &t);
 Zeitvorgaben zeitvorgabenDesTurniers(const Veranstaltung &v, const Turnier &t, int flaecheId);
 
+// Lateintanz nach Name oder Kürzel; alles andere zählt als Standard.
+bool istLateintanz(const std::string &tanz);
+// Folgen in den Tänzen Standard und Latein aufeinander (Kombination)? Dann
+// steckt in der Dauer der ungeteilten Runde die Umziehpause.
+bool hatSektionswechsel(const std::vector<std::string> &taenze);
+// Pause zwischen zwei Runden nach dem Regelwerk, in Minuten. WDSF Rules E.9.1:
+// 30 statt 20 vor dem Finale bei WM, Kontinentalmeisterschaft und Grand Slam.
+struct Rundenpause {
+    int minuten = 0;
+    bool pflicht = false;
+};
+Rundenpause pauseZwischen(const Veranstaltung &v, const Turnier &t, const Planrunde &vorher, const Planrunde &naechste);
+
 // --- Berechnung ----------------------------------------------------------------
 
 // Dauer einer ganzen Runde in Sekunden: Tänze × Gruppen × Faktor, auf ganze

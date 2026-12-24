@@ -6,6 +6,7 @@
 // Im Netz plant nur der Hauptrechner, Arbeitsplätze sehen den Plan.
 #pragma once
 
+#include "kern/planregeln.h"
 #include "kern/zeitplan.h"
 #include "seiten.h"
 
@@ -46,6 +47,9 @@ public:
     void legeAb(const QByteArray &nutzlast, int flaecheId, int vorId);
     void veroeffentliche();
     void zeigeDisplays();
+    // Regelprüfung: läuft nach jeder Änderung; das Fenster bleibt offen und zieht mit.
+    void zeigeRegeln();
+    bool optimiere(); // Vorschlag für den gezeigten Tag, nach Rückfrage übernommen
     // Turniertag: Startsignal von Hand, für jeden Block.
     bool starte(int positionId);
     bool beende(int positionId);
@@ -66,6 +70,8 @@ public:
     QUndoStack *verlauf() const { return m_verlauf; }
     QLabel *stand() const { return m_stand; }
     QLabel *meldung() const { return m_meldung; }
+    QPushButton *regelknopf() const { return m_regeln; }
+    QTreeWidget *regelliste() const { return m_regelliste; }
 
 protected:
     void showEvent(QShowEvent *e) override;
@@ -109,6 +115,8 @@ private:
     void fuelleVorrat();
     void fuelleHinweise();
     void aktualisiereStand();
+    void aktualisiereRegeln(); // Knopf und offenes Fenster aus m_pruefung
+    void zeigePosition(int positionId);
     void zelleGeaendert(QTableWidgetItem *item);
     void uebernimmAuswahl(const QList<int> &ids);
     void melde(const QString &text, bool fehler = true);
@@ -144,6 +152,12 @@ private:
     Zeitachse *m_achse = nullptr;
     QPushButton *m_einplanen = nullptr, *m_alle = nullptr, *m_vorschlag = nullptr;
     QPushButton *m_displays = nullptr;
+    QPushButton *m_regeln = nullptr;
+    QAction *m_optimieren = nullptr;
+    QDialog *m_regelfenster = nullptr;
+    QLabel *m_regelstand = nullptr;
+    QTreeWidget *m_regelliste = nullptr;
+    std::vector<Regelergebnis> m_pruefung;
     QPushButton *m_veroeffentlichen = nullptr, *m_drucken = nullptr;
     QUndoStack *m_verlauf = nullptr;
     QList<QAction *> m_auswahlAktionen;

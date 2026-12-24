@@ -424,6 +424,49 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
         s->verlauf()->redo();
     pruefe(leer && v.zeitplan == ende, QStringLiteral("Zeitplan: alles widerrufen (leerer Plan) und alles wiederholt"));
 
+    // Regelprüfung läuft mit; Optimieren verdichtet, hält Uhrzeiten und lässt sich widerrufen.
+    {
+        const Veranstaltung merke = v;
+        Veranstaltung w = probe();
+        for (Turnier &t : w.turniere)
+            t.uhrzeit = t.id == 1 ? "10:00" : t.id == 3 ? "14:00" : "";
+        f.setzeVeranstaltung(w);
+        f.zeigeSeite(Seitenart::Zeitplan);
+        s->setzeTag(QString::fromStdString(kTag));
+        const bool leerAus = !s->regelknopf()->isEnabled();
+        for (int id : {1, 2, 3})
+            s->planeEin(id, QString::fromStdString(kTag), 1);
+        const bool gut = s->regelknopf()->text() == QStringLiteral("Regeln eingehalten");
+        s->zeigeRegeln();
+        const int regeln = s->regelliste()->topLevelItemCount();
+        // Eingetragene Uhrzeit, die nicht zu halten ist: Knopf und offenes Fenster ziehen sofort mit.
+        const int er = idVon(v, 1, "endrunde");
+        s->tabelle()->item(zeileVon(er), 7)->setText(QStringLiteral("10:05"));
+        QApplication::processEvents();
+        const bool mit = s->regelknopf()->text() == QStringLiteral("Regeln: 1 Hinweis") && s->regelliste()->topLevelItem(6)->childCount() == 1;
+        pruefe(leerAus && gut && regeln == 9 && mit, QStringLiteral("Zeitplan: Regelprüfung läuft nach jeder Änderung mit (%1)").arg(s->regelknopf()->text()));
+        s->verlauf()->undo();
+        s->regelliste()->window()->close();
+        s->tabelle()->item(zeileVon(idVon(v, 3, "vorrunde")), 7)->setText(QStringLiteral("12:00"));
+        QApplication::processEvents();
+        const Zeitplan davor = v.zeitplan;
+        const bool ueberzogen = berechneZeitplan(v).zeit(idVon(v, 3, "vorrunde"))->start > kTag + "T12:00:00";
+        QString frage;
+        s->setzeRueckfrage([&](const QString &, const QString &t) { frage = t; return false; });
+        const bool nein = !s->optimiere() && v.zeitplan == davor;
+        s->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        const bool ja = s->optimiere();
+        const auto e = berechneZeitplan(v);
+        pruefe(nein && ja && ueberzogen && frage.contains(QStringLiteral("Leerlauf")) && frage.contains(QStringLiteral("wieder eingehalten"))
+                   && e.zeit(idVon(v, 3, "vorrunde"))->start == kTag + "T12:00:00"
+                   && s->regelknopf()->text() == QStringLiteral("Regeln: 1 Hinweis"), // 12:00 statt der angekündigten 14:00
+               QStringLiteral("Zeitplan: Optimieren verkürzt den Tag und hält 12:00 Uhr wieder ein (%1)").arg((frage.isEmpty() ? s->meldung()->text() : frage).section(QLatin1Char('\n'), 0, 0)));
+        s->verlauf()->undo();
+        pruefe(v.zeitplan == davor, QStringLiteral("Zeitplan: Optimieren widerrufen"));
+        f.setzeVeranstaltung(merke);
+        f.zeigeSeite(Seitenart::Zeitplan);
+    }
+
     // Höchstzahl Paare je Fläche wirkt auf Gruppen und Zeiten.
     f.zeigeSeite(Seitenart::Flaechen);
     f.flaechenSeite()->tabelle()->item(0, 6)->setText(QStringLiteral("12"));

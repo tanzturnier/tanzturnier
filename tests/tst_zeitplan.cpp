@@ -5,6 +5,8 @@
 #include "testregelwerk.h"
 #include "daten/speicher.h"
 #include "kern/kombiniert.h"
+#include "kern/planoptimierung.h"
+#include "kern/planregeln.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/uebersicht.h"
@@ -443,6 +445,196 @@ private slots:
         QCOMPARE(w.size(), size_t(1));
         QCOMPARE(w[0].positionId, 5);
         QCOMPARE(w[0].istMinuten, -20);
+    }
+
+    // --- Regeln prüfen und optimieren ----------------------------------------
+
+    void regelnWdsf()
+    {
+        auto befunde = [](const Veranstaltung &v, Planregel r) { return pruefePlanregeln(v)[static_cast<size_t>(r)].befunde; };
+        // Junior II, 12 Paare: Vorrunde und Endrunde, Pflichtpause 20 Minuten.
+        Turnier t = turnier(1, 12, "WDSF Open");
+        t.startgruppe = "Junior II";
+        t.uhrzeit = "21:30";
+        Veranstaltung v = veranstaltung({t});
+        v.regelwerk.wdsf = "2027";
+        v.zeitplan.tage = {{kTag, 1, "21:30", {rundenposition(1, 1, "vorrunde"), frei(2, 19), rundenposition(3, 1, "endrunde")}}};
+        auto b = befunde(v, Planregel::Rundenpause);
+        QCOMPARE(b.size(), size_t(1));
+        QVERIFY(b[0].verstoss && b[0].positionId == 3);
+        v.zeitplan.tage[0].positionen[1].dauer = 20 * 60;
+        QVERIFY(befunde(v, Planregel::Rundenpause).empty());
+        // WM: 30 Minuten vor dem Finale.
+        v.turniere[0].turnierform = "WDSF WM";
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 12, 6); // ohne Rundentabelle zählen nur angelegte Runden
+        legeRundeAn(v.turniere[0], Rundenart::Endrunde, 6, 0);
+        b = befunde(v, Planregel::Rundenpause);
+        QCOMPARE(b.size(), size_t(1));
+        QVERIFY(b[0].text.find("20 von 30") != std::string::npos);
+        v.turniere[0].runden.clear();
+        v.turniere[0].turnierform = "WDSF Open";
+
+        // Finale bis 23 Uhr (Junior II), 22 Uhr (Junior I), 21 Uhr (Juvenile).
+        const Planzeit er = *berechneZeitplan(v).zeit(3);
+        QVERIFY(er.ende < um("23:00") && er.ende > um("22:00"));
+        QVERIFY(befunde(v, Planregel::Endzeit).empty());
+        v.turniere[0].startgruppe = "Junior I";
+        b = befunde(v, Planregel::Endzeit);
+        QCOMPARE(b.size(), size_t(1));
+        QVERIFY(b[0].verstoss && b[0].text.find("22:00") != std::string::npos);
+        QCOMPARE(endzeitDesTurniers(v.turniere[0]), std::string("22:00"));
+        v.turniere[0].startgruppe = "Juvenile II";
+        QCOMPARE(endzeitDesTurniers(v.turniere[0]), std::string("21:00"));
+        v.turniere[0].turnierform = "OT"; // die TSO nennt keine Uhrzeit
+        QVERIFY(endzeitDesTurniers(v.turniere[0]).empty());
+    }
+
+    void regelnDtv()
+    {
+        auto regel = [](const Veranstaltung &v, Planregel r) { return pruefePlanregeln(v)[static_cast<size_t>(r)]; };
+        Turnier t = turnier(1, 12);
+        t.startgruppe = "Jun. II";
+        Veranstaltung v = veranstaltung({t});
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QCOMPARE(zaehleBefunde(pruefePlanregeln(v)).verstoesse, 0);
+        QCOMPARE(zaehleBefunde(pruefePlanregeln(v)).hinweise, 0);
+        QCOMPARE(regel(v, Planregel::Endzeit).geprueft, 0);
+        QCOMPARE(regel(v, Planregel::Teilung).geprueft, 1);
+        // Früher als angekündigt.
+        v.zeitplan.tage[0].beginn = "09:45";
+        QCOMPARE(regel(v, Planregel::Ankuendigung).befunde.size(), size_t(1));
+        // Eingetragene Uhrzeit nicht zu halten.
+        Zeitplanposition &er = *findePosition(v.zeitplan, idVon(v, "1:endrunde"));
+        er.nichtVor = "09:50";
+        auto b = regel(v, Planregel::FesteZeit).befunde;
+        QCOMPARE(b.size(), size_t(1));
+        QVERIFY(!b[0].verstoss && b[0].positionId == er.id);
+        er.nichtVor = "12:00";
+        QVERIFY(regel(v, Planregel::FesteZeit).befunde.empty());
+        // Endrunde am nächsten Tag.
+        QVERIFY(verschiebePositionen(v, {er.id}, "2027-03-14", 1, 0));
+        b = regel(v, Planregel::Teilung).befunde;
+        QCOMPARE(b.size(), size_t(1));
+        QVERIFY(b[0].verstoss);
+    }
+
+    void umziehpause()
+    {
+        Turnier t = turnier(1, 6);
+        t.turnierart = "Kombination";
+        t.taenze = {"LW", "TG", "WW", "SF", "QU", "SB", "CC", "RB", "PD", "JV"};
+        Veranstaltung v = veranstaltung({t});
+        v.zeitplan.tage = {{kTag, 1, "10:00", {rundenposition(1, 1, "endrunde")}}};
+        const int id = 1;
+        const int dauer = berechneZeitplan(v).zeit(id)->dauer;
+        QCOMPARE(dauer, 10 * 150 + 1200);
+        QVERIFY(teileJeTanz(v, id));
+        const auto f = folge(v.zeitplan.tage[0]);
+        QCOMPARE(f.size(), size_t(11));
+        QCOMPARE(f[5], std::string("Umziehpause"));
+        auto regel = [&] { return pruefePlanregeln(v)[static_cast<size_t>(Planregel::Umziehpause)]; };
+        QCOMPARE(regel().geprueft, 1);
+        QVERIFY(regel().befunde.empty());
+        v.zeitplan.tage[0].positionen[5].dauer = 600;
+        QCOMPARE(regel().befunde.size(), size_t(1));
+        QVERIFY(fasseTaenzeZusammen(v, id));
+        QCOMPARE(folge(v.zeitplan.tage[0]), (std::vector<std::string>{"1:endrunde"}));
+        QCOMPARE(berechneZeitplan(v).zeit(id)->dauer, dauer);
+        v.turniere[0].zeitvorgaben.umziehpause = 0;
+        QCOMPARE(berechneZeitplan(v).zeit(id)->dauer, dauer - 1200);
+        // Übersteuerte Dauer bleibt samt Umziehpause in der Summe gleich.
+        v.turniere[0].zeitvorgaben.umziehpause.reset();
+        findePosition(v.zeitplan, id)->dauer = 3001;
+        QVERIFY(teileJeTanz(v, id));
+        QCOMPARE(berechneZeitplan(v).zeiten.back().ende, um("10:50:01"));
+        QVERIFY(fasseTaenzeZusammen(v, id));
+        QCOMPARE(findePosition(v.zeitplan, id)->dauer, 3001);
+    }
+
+    void optimieren()
+    {
+        // Vier Turniere hintereinander, jedes wartet seine eigenen Pausen ab.
+        std::vector<Turnier> l;
+        for (int i = 1; i <= 4; ++i) {
+            l.push_back(turnier(i, 20, i == 2 ? "WDSF Open" : "OT"));
+            if (i > 1)
+                l.back().uhrzeit.clear();
+        }
+        Veranstaltung v = veranstaltung(l);
+        v.regelwerk.wdsf = "2027";
+        for (int i = 1; i <= 4; ++i)
+            QVERIFY(planeTurnierEin(v, i, kTag, 1));
+        const auto o = optimiereZeitplan(v, kTag);
+        QVERIFY2(o.besser, o.grund.c_str());
+        QCOMPARE(o.flaechen.size(), size_t(1));
+        QVERIFY(o.flaechen[0].leerlaufVorher >= 80);
+        QVERIFY2(o.flaechen[0].leerlaufNachher <= 10, qPrintable(QString::number(o.flaechen[0].leerlaufNachher)));
+        QVERIFY(o.flaechen[0].endeNachher < o.flaechen[0].endeVorher);
+        Veranstaltung w = v;
+        w.zeitplan = o.plan;
+        QCOMPARE(zaehleBefunde(pruefePlanregeln(w)).verstoesse, 0);
+        QVERIFY(berechneZeitplan(w).warnungen.empty());
+        QVERIFY(pruefeZeitplan(w).empty()); // nichts verloren, nichts doppelt
+        const auto f = folge(w.zeitplan.tage[0]); // Siegerehrung bleibt am Finale
+        for (size_t i = 1; i < f.size(); ++i)
+            if (f[i].ends_with(":ehrung"))
+                QCOMPARE(f[i - 1], f[i].substr(0, 2) + "endrunde");
+        std::set<int> ids;
+        for (const auto &p : w.zeitplan.tage[0].positionen)
+            QVERIFY(ids.insert(p.id).second);
+        QVERIFY(optimiereZeitplan(v, kTag).plan == o.plan); // wiederholbar
+
+        // Feste Uhrzeiten: weder früher noch später, auch die eines freien Blocks.
+        findePosition(v.zeitplan, idVon(v, "3:vorrunde"))->nichtVor = "15:00";
+        Zeitplanposition mittag = frei(0, 30, "Mittag");
+        mittag.nichtVor = "12:30";
+        const int m = fuegePositionEin(v, mittag, kTag, 1, idVon(v, "3:vorrunde"));
+        const auto o2 = optimiereZeitplan(v, kTag);
+        QVERIFY2(o2.besser, o2.grund.c_str());
+        w.zeitplan = o2.plan;
+        const auto e = berechneZeitplan(w);
+        QCOMPARE(e.zeit(idVon(w, "3:vorrunde"))->start, um("15:00"));
+        QCOMPARE(e.zeit(m)->start, um("12:30"));
+        QCOMPARE(zaehleBefunde(pruefePlanregeln(w)).verstoesse, 0);
+
+        // Nicht zu halten: Der Vorschlag nennt die Verschiebung.
+        findePosition(v.zeitplan, idVon(v, "1:endrunde"))->nichtVor = "10:05";
+        const auto o3 = optimiereZeitplan(v, kTag);
+        QVERIFY(o3.besser);
+        QVERIFY(std::any_of(o3.feste.begin(), o3.feste.end(), [](const Zeitverschiebung &z) { return z.soll == "10:05" && z.spaeterNachher > 0; }));
+
+        // Nach dem ersten Start wird nicht mehr umgeordnet.
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 20, 12);
+        QVERIFY(startePosition(v, idVon(v, "1:vorrunde"), um("10:00")));
+        QVERIFY(!optimiereZeitplan(v, kTag).besser);
+    }
+
+    void optimierenDoppelstarter()
+    {
+        // Dieselben Paare in Standard und Latein: beim Verzahnen bleibt Zeit zum Umziehen.
+        Turnier st = turnier(1, 12), la = turnier(2, 12), dritte = turnier(3, 20);
+        la.taenze = {"SB", "CC", "RB", "PD", "JV"};
+        la.meldungen = st.meldungen;
+        la.uhrzeit.clear();
+        dritte.uhrzeit.clear();
+        Veranstaltung v = veranstaltung({st, la, dritte});
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(fuegePositionEin(v, frei(0, 30), kTag, 1, 0) > 0);
+        QVERIFY(planeTurnierEin(v, 2, kTag, 1));
+        QVERIFY(planeTurnierEin(v, 3, kTag, 1));
+        const auto o = optimiereZeitplan(v, kTag);
+        QVERIFY2(o.besser, o.grund.c_str());
+        Veranstaltung w = v;
+        w.zeitplan = o.plan;
+        const auto e = berechneZeitplan(w);
+        for (const auto &p : w.zeitplan.tage[0].positionen)
+            for (const auto &r : w.zeitplan.tage[0].positionen)
+                if (p.art == Positionsart::Runde && r.art == Positionsart::Runde && p.turnierId == 1 && r.turnierId == 2) {
+                    long long pa = 0, pe = 0, ra = 0, re = 0;
+                    QVERIFY(zeitpunktInSekunden(e.zeit(p.id)->start, &pa) && zeitpunktInSekunden(e.zeit(p.id)->ende, &pe)
+                            && zeitpunktInSekunden(e.zeit(r.id)->start, &ra) && zeitpunktInSekunden(e.zeit(r.id)->ende, &re));
+                    QVERIFY(ra - pe >= 1200 || pa - re >= 1200);
+                }
     }
 
     // --- Einplanen und Nachführen --------------------------------------------

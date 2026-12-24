@@ -207,7 +207,7 @@ Der Fall „117 direkt auf 8“ ist kritisch für Regel 10/11: Er verlangt, dass
 | Rules E.8.1.1 (S. 43) | Über 60 Paare: erste Runden mit 4 Tänzen (Chairperson wählt, ausgelassener Tanz wechselt je Runde), ab 48er-Runde alle 5 | TSO: nicht vorhanden | `Runde::taenze` (leer = wie Turnier) | teilweise | Vorschlag je Runde; Prüfung „ausgelassener Tanz wechselt“; Widerspruch Management § 3 (b2) |
 | Rules E.3.1 (S. 32) | Musik 1:30–2:00; Paso Doble bis 2. bzw. 3. Höhepunkt; Chairperson kann verlängern. Solotänze 1 Minute (E.8.2.2) | – | – | stimmt (nicht Programmaufgabe) | höchstens für den Zeitplan |
 | Rules E.9.1, C.2.6.13 (S. 24, 46) | Pause mindestens 20 Minuten zwischen Runden; 30 Minuten zwischen HF und Finale bei WM/Kontinental-M./GrandSlam | TSO 10 Minuten (DTV-vergeben), 5 nach GL | `pausenvorgabe`, `kPauseMinuten` | weicht ab | Pausenwerte je Fassung |
-| Rules E.9.2 (S. 46 f.) | Finals und Siegerehrung Juvenile vor 21 Uhr, Junior I vor 22 Uhr, Junior II vor 23 Uhr | TSO C 17.2 anders | – | fehlt (gering) | Hinweis im Zeitplan |
+| Rules E.9.2 (S. 46 f.) | Finals und Siegerehrung Juvenile vor 21 Uhr, Junior I vor 22 Uhr, Junior II vor 23 Uhr | TSO C 17.2 anders | Regelprüfung im Zeitplan (`planregeln.*`) | umgesetzt | – |
 
 ### c8 Lift, Syllabus, Kleidung, Disqualifikation, Ausfall
 
@@ -481,8 +481,8 @@ Fehlende Turnierformen für `regelwerk/wdsf-2027.json` (nur Vorschlag):
 | HB 1.12 (S. 11); HB 4.2 (S. 30) | Paar im falschen Heat: Die WR werten es im richtigen Heat. Bei AJS können sie nicht zwischen Heats wechseln, sie merken sich den Wert und tragen ihn zu Beginn des richtigen Heats ein | – | Digi: Paar eines anderen Heats nachtragen können |
 | HB 3.16 (S. 26 f.) | Ten Dance: Finale Standard vor Latein. Vorschlag zur Reihenfolge der Disziplinen je Runde (wenige Kleiderwechsel): 4 Runden L-S, S-L, L-S, S-L; 3 Runden S-L, L-S, S-L; 2 Runden L-S, S-L | Kombination Std vor Lat | Vorschlag je Runde als Daten, wenn Ten Dance gebraucht wird |
 | HB 1.8 (S. 9) | Revised Format: Solo und folgender Gruppentanz = **eine gemeinsame Wertung** | Frage e3 offen | **Klärt e3 teilweise:** Unter Skating ist das ein „Tanz“ in der Summe, nicht zwei. Wie WR Solo und Gruppe zu einer Platzierung zusammenfassen, steht nicht da |
-| OP18 vor Ort 1.13 (S. 3); OPalt 6.13 | Pausen zwischen Runden mindestens 20 bzw. 30 Minuten je nach Turnierart | `pausen.minuten` 20 | bestätigt; 30 Minuten (HF → Finale bei WM, Kontinental-M., Grand Slam laut Rules) fehlen als Datum |
-| OV (S. 1) | Bei Meisterschaften und Cups soll der Tag nicht vor 9 Uhr beginnen; zwischen zwei Runden nicht mehr als 4 Stunden Pause | – | Hinweis im Zeitplan |
+| OP18 vor Ort 1.13 (S. 3); OPalt 6.13 | Pausen zwischen Runden mindestens 20 bzw. 30 Minuten je nach Turnierart | `pausen.minuten` 20 | bestätigt; 30 Minuten (HF → Finale bei WM, Kontinental-M., Grand Slam laut Rules) stehen im Zeitplan (`pauseZwischen`), nicht als Datum |
+| OV (S. 1) | Bei Meisterschaften und Cups soll der Tag nicht vor 9 Uhr beginnen; zwischen zwei Runden nicht mehr als 4 Stunden Pause | Regelprüfung im Zeitplan | umgesetzt als Hinweis |
 | – | **Redance:** Rules 2027 ohne Redance; die älteren Unterlagen (HB 2023, OP 2018) kennen sie noch | `schalter.redance` false | **kein Widerspruch** zur Angabe des Nutzers |
 
 ### N5 Pflichten der Chairperson mit Softwarebezug

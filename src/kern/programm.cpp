@@ -41,7 +41,7 @@ std::string blockTitel(const std::string &titel, bool englisch)
 {
     if (englisch)
         for (const auto &[de, en] : std::initializer_list<std::pair<const char *, const char *>>{
-                 {"Pause", "Break"}, {"Ehrung", "Awards"}, {"Eintanzen", "Practice"}, {"Siegerehrung", "Prize-giving"}})
+                 {"Pause", "Break"}, {"Umziehpause", "Costume change"}, {"Ehrung", "Awards"}, {"Eintanzen", "Practice"}, {"Siegerehrung", "Prize-giving"}})
             if (titel == de)
                 return en;
     return titel;

@@ -286,12 +286,13 @@ struct Zeitvorgaben {
     int zuschlagVorstellung = 180; // fest, nur in der ersten Runde eines Turniers
     int siegerehrung = 600;
     int aufteilenAbGruppen = 10;   // Aufteilung je Tanz vorschlagen; 0 = nie
+    int umziehpause = 1200;        // Kombination: zwischen Standard und Latein einer Runde
     bool operator==(const Zeitvorgaben &) const = default;
 };
 // Abweichungen je Turnier; leer = Vorgabe der Veranstaltung.
 struct ZeitvorgabenTurnier {
     std::optional<int> faktorErsteRunde, faktorZwischenrunde, faktorEndrunde, faktorGeneralLook;
-    std::optional<int> paareJeGruppe, zuschlagVorstellung, siegerehrung, aufteilenAbGruppen;
+    std::optional<int> paareJeGruppe, zuschlagVorstellung, siegerehrung, aufteilenAbGruppen, umziehpause;
     bool operator==(const ZeitvorgabenTurnier &) const = default;
 };
 
