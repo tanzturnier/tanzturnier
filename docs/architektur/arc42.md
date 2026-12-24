@@ -1056,7 +1056,7 @@ flowchart LR
 
 ### ADR-23: Systemnahes Aussehen über native Qt-Stile statt eigener Gestaltung
 
-- **Status:** angenommen 2026-12-21; auf macOS gebaut und geprüft, unter Windows 11 nicht geprüft.
+- **Status:** angenommen 2026-12-21; für Seitenleiste und Werkzeugleiste abgelöst durch ADR-23a (2026-12-24).
 - **Kontext:** Die Oberfläche hatte ein festes Stylesheet mit hellen Hex-Farben. Im Dunkelmodus führte das zu hellen Kästen mit falschem Text. Gestylte Knöpfe wurden nicht mehr nativ gezeichnet. Die Nutzer arbeiten mit Mac- und Windows-Rechnern ihrer Vereine.
 - **Entscheidung:** Qt zeichnet mit seinem nativen Stil („macos“, „windows11“). Eigene Farben gibt es nur für Statusbedeutungen, und zwar aus einer zentralen Tabelle mit Hell- und Dunkelwerten. Ansonsten gelten Systemrollen (Palette, Akzentfarbe). Knöpfe bekommen keine Stylesheets. Mac-Muster (Programmmenü, Sheets, vereinheitlichte Werkzeugleiste) werden nur auf macOS eingeschaltet.
 - **Begründung:**
@@ -1068,6 +1068,17 @@ flowchart LR
   - Das Aussehen unterscheidet sich je System.
   - Bildschirmfotos in Anleitungen gelten nur für ein System.
   - Neue Oberflächenfarben müssen über `systemfarben.h` laufen.
+
+### ADR-23a: SwiftUI und WinUI 3 für die Oberfläche, Qt-Seiten eingebettet
+
+- **Status:** angenommen 2026-12-24, in Umsetzung.
+- **Kontext:** Qt Widgets mit nativem Stil sieht nicht aus wie ein Programm des Systems (Seitenleiste, Werkzeugleiste, Material, Tabellen). Der Nutzer will auf dem Mac eine Mac-App und unter Windows eine Windows-App.
+- **Entscheidung:** Der Fensterrahmen kommt aus dem Baukasten des Systems: SwiftUI/AppKit auf dem Mac, WinUI 3 unter Windows. Die Qt-Seiten laufen darin weiter und werden einzeln abgelöst. Linux behält die Qt-Oberfläche. Regelwerk, Speichern, Druck und Netz bleiben gemeinsames C++.
+- **Schnittstelle:** `src/app/nativ/nativrahmen.h`. Stand als JSON zum Rahmen, Bedienung als Signal zurück; keine Fachlogik im nativen Teil. `TANZTURNIER_OPTIK=qt` schaltet auf die Qt-Navigation zurück, ebenso Selbsttest und Offscreen.
+- **Folgen:**
+  - Jede abgelöste Seite gibt es doppelt (Swift und C++/WinRT), dazu die Qt-Fassung für Linux.
+  - Der Mac-Bau braucht Xcode (Swift). Der Windows-Bau braucht MSVC und lädt das Windows App SDK (`cmake/WinUI.cmake`); MinGW behält die Qt-Navigation. Die Laufzeit liegt dem Windows-Programm bei.
+  - Der Selbsttest prüft nur die Qt-Navigation. Den Rahmen prüft bisher die Sichtprüfung über `.github/workflows/optik.yml` (`--demo --optikfotos`).
 
 ## Änderungsverlauf
 
