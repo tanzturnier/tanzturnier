@@ -12,7 +12,10 @@
 #include "upload/zugangsdaten.h"
 
 #include <QComboBox>
+#include "daten/speicher.h"
 #include <QCoreApplication>
+#include <QDate>
+#include <QTemporaryDir>
 #include <QElapsedTimer>
 #include <QLabel>
 #include <QLineEdit>
@@ -281,7 +284,11 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         const bool gezeigt = lizenzAnfragen == 3 && zelle(0, 3) == QStringLiteral("Dr. Anna Ahorn") && zelle(0, 4) == QStringLiteral("TSC Erfunden (TBW)")
                              && zelle(0, 5) == QStringLiteral("WR-A-Std, WR-A-Lat") && zelle(1, 6).contains(QStringLiteral("keine DTV-ID"))
                              && zelle(2, 6).contains(QStringLiteral("unbekannt")) && zelle(3, 6) == QStringLiteral("keine Lizenz")
-                             && v.wertungsrichter[0].name == "A. Ahorn"; // der Abruf allein ändert nichts
+                             && v.wertungsrichter[0].name == "A. Ahorn" // Name und Verein erst mit „übernehmen“
+                             && v.wertungsrichter[0].esvLizenzen.lizenzen == std::vector<std::string>{"WR-A-Std", "WR-A-Lat"}
+                             && v.wertungsrichter[0].esvLizenzen.abgerufen == QDate::currentDate().toString(Qt::ISODate).toStdString()
+                             && v.wertungsrichter[1].esvLizenzen.abgerufen.empty() && v.wertungsrichter[2].esvLizenzen.unbekannt
+                             && v.funktionaere[0].esvLizenzen.lizenzen.empty() && !v.funktionaere[0].esvLizenzen.abgerufen.empty() && d.geaendert();
         pruefe(gezeigt, QStringLiteral("ESV-Lizenzen: Abruf je DTV-ID, Lizenzen gezeigt, ohne ID keine Anfrage, unbekannt und ohne Lizenz hervorgehoben"));
         d.uebernehmKnopf()->click();
         const Wertungsrichter &a = v.wertungsrichter[0];
@@ -318,6 +325,26 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                               && a.verein.ltv == "TBW" && a.wdsfId == "10090001" && zelle(0, 1)->text() == QStringLiteral("Dr. Anna Ahorn")
                               && zelle(0, 8)->text() == QStringLiteral("10090001") && zelle(0, 5)->toolTip().contains(QStringLiteral("WR-A-Std"))
                               && seite.esvMeldung()->text().contains(QStringLiteral("WR-A-Std, WR-A-Lat"));
+        // Der Stand steht in der Veranstaltung und nach Speichern und Öffnen wieder in der Tabelle
+        bool wieder = a.esvLizenzen.jahr > 0 && zelle(0, 9)->text() == QStringLiteral("WR-A-Std, WR-A-Lat");
+        {
+            QTemporaryDir ordner;
+            const QString datei = ordner.filePath(QStringLiteral("lizenzen.tanzturnier"));
+            QString fehler;
+            Veranstaltung geladen;
+            wieder = wieder && speichere(v, datei, &fehler) && lade(datei, geladen, &fehler);
+            Kontext k2;
+            k2.v = &geladen;
+            k2.geaendert = [] {};
+            WertungsrichterSeite zweite(k2);
+            const int n = anfragen;
+            zweite.zeige(-1);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+            wieder = wieder && anfragen == n && zweite.tabelle()->rowCount() == 1 // Öffnen fragt die ESV nicht
+                     && zweite.tabelle()->item(0, 9)->text() == QStringLiteral("WR-A-Std, WR-A-Lat")
+                     && zweite.tabelle()->item(0, 9)->toolTip().contains(QDate::currentDate().toString(QStringLiteral("dd.MM.yyyy")));
+        }
+        pruefe(wieder, QStringLiteral("ESV-Lizenzen: in der Datei gespeichert, nach dem Öffnen mit dem Tag des Abrufs gezeigt, ohne neue Anfrage"));
         pruefe(gefuellt, QStringLiteral("ESV-Prüfung von selbst: DTV-ID eingetragen, Lizenzen gezeigt, leere Felder aus der ESV gefüllt"));
         // Eingetragenes bleibt stehen; unbekannte ID und fehlende Lizenz fallen auf
         seite.fuegeHinzu();
@@ -325,7 +352,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         zelle(1, 5)->setText(QStringLiteral("DE100000007"));
         warte();
         const bool behalten = v.wertungsrichter[1].name == "Theo von Hand" && v.wertungsrichter[1].verein.name == "TSC Erfunden"
-                              && zelle(1, 5)->toolTip().contains(QStringLiteral("keine Lizenz"));
+                              && zelle(1, 5)->toolTip().contains(QStringLiteral("keine Lizenz")) && zelle(1, 9)->text() == QStringLiteral("keine Lizenz");
         zelle(1, 5)->setText(QStringLiteral("DE199999999"));
         warte();
         const bool unbekannt = seite.esvMeldung()->text().contains(QStringLiteral("unbekannt")) && v.wertungsrichter[1].name == "Theo von Hand";
@@ -333,7 +360,8 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         zelle(1, 5)->setText(QString()); // geleert: keine Anfrage
         zelle(0, 1)->setText(QStringLiteral("Anna Ahorn")); // anderes Feld: keine Anfrage
         warte();
-        pruefe(behalten && unbekannt && lizenzAnfragen == n && zelle(1, 5)->toolTip().isEmpty() && geaendert > 0,
+        pruefe(behalten && unbekannt && lizenzAnfragen == n && zelle(1, 5)->toolTip().isEmpty() && geaendert > 0
+                   && zelle(1, 9)->text().isEmpty() && v.wertungsrichter[1].esvLizenzen.abgerufen.empty(), // mit der ID verfällt der Stand
                QStringLiteral("ESV-Prüfung von selbst: Eingetragenes bleibt, ohne Lizenz und unbekannt fallen auf, sonst keine Anfrage"));
     }
 

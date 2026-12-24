@@ -39,7 +39,6 @@ private:
     QLabel *m_zaehler;
     QLabel *m_esvMeldung;
     EsvIdPruefer *m_esv;
-    QHash<int, QPair<QString, bool>> m_esvStand; // je Person: Text, auffällig
     bool m_fuellt = false;
 
 public:
@@ -61,7 +60,6 @@ private:
     QTableWidget *m_tabelle;
     QLabel *m_esvMeldung;
     EsvIdPruefer *m_esv;
-    QHash<int, QPair<QString, bool>> m_esvStand;
     bool m_fuellt = false;
 
 public:

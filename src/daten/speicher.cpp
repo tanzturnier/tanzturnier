@@ -1289,6 +1289,15 @@ QJsonObject nachJson(const Veranstaltung &v)
         }
         starter.append(o);
     }
+    const auto lizenzstand = [](const EsvLizenzstand &l) {
+        QJsonArray a;
+        for (const std::string &x : l.lizenzen)
+            a.append(q(x));
+        QJsonObject o{{"lizenzen", a}, {"abgerufen", q(l.abgerufen)}, {"jahr", l.jahr}};
+        if (l.unbekannt)
+            o["unbekannt"] = true;
+        return o;
+    };
     QJsonArray wertungsrichter;
     for (const auto &w : v.wertungsrichter) {
         QJsonObject o{{"id", w.id},
@@ -1300,6 +1309,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             o["sprache"] = q(w.sprache);
         if (!w.wdsfId.empty())
             o["wdsfId"] = q(w.wdsfId);
+        if (!w.esvLizenzen.abgerufen.empty())
+            o["esvLizenzen"] = lizenzstand(w.esvLizenzen);
         wertungsrichter.append(o);
     }
     QJsonArray funktionaere;
@@ -1307,6 +1318,8 @@ QJsonObject nachJson(const Veranstaltung &v)
         QJsonObject o{{"id", f.id}, {"funktion", q(f.funktion)}, {"name", q(f.name)}, {"club", json(f.verein)}, {"verbandsId", q(f.verbandsId)}};
         if (!f.wdsfId.empty())
             o["wdsfId"] = q(f.wdsfId);
+        if (!f.esvLizenzen.abgerufen.empty())
+            o["esvLizenzen"] = lizenzstand(f.esvLizenzen);
         funktionaere.append(o);
     }
     QJsonArray flaechen;
@@ -1507,6 +1520,18 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         }
         v.starter.push_back(std::move(st));
     }
+    const auto lizenzstand = [](const QJsonValue &w) {
+        EsvLizenzstand l;
+        const QJsonObject o = w.toObject();
+        l.abgerufen = s(o["abgerufen"]);
+        if (l.abgerufen.empty())
+            return l; // nie abgefragt
+        for (const auto &x : o["lizenzen"].toArray())
+            l.lizenzen.push_back(s(x));
+        l.jahr = o["jahr"].toInt();
+        l.unbekannt = o["unbekannt"].toBool();
+        return l;
+    };
     for (const auto &e : o["wertungsrichter"].toArray()) {
         const auto j = e.toObject();
         Wertungsrichter w;
@@ -1516,6 +1541,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         w.verein = verein(j["club"]);
         w.verbandsId = s(j["verbandsId"]);
         w.wdsfId = s(j["wdsfId"]);
+        w.esvLizenzen = lizenzstand(j["esvLizenzen"]);
         if (const std::string sprache = s(j["sprache"]); sprache == "de" || sprache == "en")
             w.sprache = sprache; // fehlt oder unbekannt: nach der Nation
         v.wertungsrichter.push_back(std::move(w));
@@ -1529,6 +1555,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         f.verein = verein(j["club"]);
         f.verbandsId = s(j["verbandsId"]);
         f.wdsfId = s(j["wdsfId"]);
+        f.esvLizenzen = lizenzstand(j["esvLizenzen"]);
         v.funktionaere.push_back(std::move(f));
     }
     for (const auto &e : o["flaechen"].toArray()) {

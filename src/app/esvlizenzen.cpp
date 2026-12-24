@@ -27,6 +27,58 @@ int esvLizenzjahr(const Veranstaltung &v)
     return jahr < 2000 ? QDate::currentDate().year() : jahr;
 }
 
+namespace {
+EsvLizenzstand standAus(const EsvLizenztraeger *l, int jahr)
+{
+    EsvLizenzstand s;
+    s.abgerufen = QDate::currentDate().toString(Qt::ISODate).toStdString();
+    s.jahr = jahr;
+    s.unbekannt = !l;
+    if (l)
+        for (const QString &x : l->lizenzen)
+            s.lizenzen.push_back(x.toStdString());
+    return s;
+}
+// 1.6.2 kennt kein Jahr in der Abfrage: Es gilt das laufende.
+int antwortjahr(const EsvClient &c, int jahr) { return c.version() == esv::Version::V1_6_2 || jahr <= 0 ? QDate::currentDate().year() : jahr; }
+} // namespace
+
+QString esvLizenztext(const EsvLizenzstand &l)
+{
+    if (l.abgerufen.empty())
+        return {};
+    if (l.unbekannt)
+        return EsvLizenzDialog::tr("der ESV unbekannt");
+    if (l.lizenzen.empty())
+        return EsvLizenzDialog::tr("keine Lizenz");
+    QStringList t;
+    for (const std::string &x : l.lizenzen)
+        t << qs(x);
+    return t.join(QStringLiteral(", "));
+}
+
+QString esvLizenzherkunft(const EsvLizenzstand &l)
+{
+    if (l.abgerufen.empty())
+        return EsvLizenzDialog::tr("Noch nicht bei der ESV abgefragt.");
+    const QDate tag = QDate::fromString(qs(l.abgerufen), Qt::ISODate);
+    return EsvLizenzDialog::tr("Stand der ESV vom %1 für das Lizenzjahr %2. Seither kann sich etwas geändert haben.")
+        .arg(tag.isValid() ? tag.toString(QStringLiteral("dd.MM.yyyy")) : qs(l.abgerufen))
+        .arg(l.jahr);
+}
+
+bool esvLizenzAuffaellig(const EsvLizenzstand &l) { return !l.abgerufen.empty() && (l.unbekannt || l.lizenzen.empty()); }
+
+bool EsvIdPruefer::Ergebnis::merke(EsvLizenzstand &ziel) const
+{
+    if (!gefunden && !unbekannt)
+        return false;
+    const EsvLizenzstand neu = standAus(gefunden ? &daten : nullptr, jahr);
+    const bool anders = !(neu == ziel);
+    ziel = neu;
+    return anders;
+}
+
 QString EsvIdPruefer::Ergebnis::text() const
 {
     if (gefunden)
@@ -40,9 +92,10 @@ bool EsvIdPruefer::pruefe(const QString &dtvId, int jahr, std::function<void(con
     if (dtvId.trimmed().isEmpty() || !richteEsvEin(m_client, false))
         return false;
     ++m_offen;
-    m_client.funktionaer(dtvId.trimmed(), jahr, [this, antwort = std::move(antwort)](const EsvErgebnis<EsvLizenztraeger> &e) {
+    m_client.funktionaer(dtvId.trimmed(), jahr, [this, jahr, antwort = std::move(antwort)](const EsvErgebnis<EsvLizenztraeger> &e) {
         --m_offen;
         Ergebnis r;
+        r.jahr = antwortjahr(m_client, jahr);
         r.gefunden = e.ok();
         r.unbekannt = !e.ok() && e.fehler.art == EsvFehler::Art::NichtGefunden;
         r.fehler = e.ok() ? QString() : e.fehler.text;
@@ -60,7 +113,7 @@ EsvLizenzDialog::EsvLizenzDialog(Veranstaltung &v, QWidget *eltern) : QDialog(el
 
     auto *layout = new QVBoxLayout(this);
     auto *was = new QLabel(tr("Fragt zu jeder Person mit DTV-ID den Lizenzträger bei der ESV ab. „Stammdaten übernehmen“ schreibt Name, Verein, "
-                              "LTV, Nation und WDSF-ID der ESV in die Veranstaltung. Ob eine Lizenz für ein Turnier ausreicht, ist hier "
+                              "LTV, Nation und WDSF-ID der ESV in die Veranstaltung. Die Lizenzen merkt sich die Veranstaltung mit dem Tag des Abrufs. Ob eine Lizenz für ein Turnier ausreicht, ist hier "
                               "nicht geprüft."),
                            this);
     was->setWordWrap(true);
@@ -171,6 +224,24 @@ void EsvLizenzDialog::rufeAb()
             if (lauf != m_lauf)
                 return;
             --m_offen;
+            // Der Stand geht in die Veranstaltung (Datei); Name und Verein erst mit „Stammdaten übernehmen“.
+            if (e.ok() || e.fehler.art == EsvFehler::Art::NichtGefunden) {
+                const EsvLizenzstand neu = standAus(e.ok() ? &e.wert : nullptr, antwortjahr(m_client, m_jahr));
+                const auto merke = [&](EsvLizenzstand &ziel) {
+                    m_geaendert = m_geaendert || !(ziel == neu);
+                    ziel = neu;
+                };
+                const QString dtvId = m_tabelle->item(z, DtvId)->text().trimmed();
+                if (m_zeilen.at(z).richter) {
+                    for (Wertungsrichter &w : m_v.wertungsrichter)
+                        if (w.id == m_zeilen.at(z).id && qs(w.verbandsId).trimmed() == dtvId)
+                            merke(w.esvLizenzen);
+                } else {
+                    for (Funktionaer &f : m_v.funktionaere)
+                        if (f.id == m_zeilen.at(z).id && qs(f.verbandsId).trimmed() == dtvId)
+                            merke(f.esvLizenzen);
+                }
+            }
             if (e.ok()) {
                 m_zeilen[z].gefunden = true;
                 m_zeilen[z].daten = e.wert;

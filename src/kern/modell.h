@@ -134,12 +134,25 @@ struct Meldung {
     int weltranglistenplatz = 0;
 };
 
+// Was die ESV beim letzten Abruf zur DTV-ID einer Person geführt hat (additiv
+// 2026-12-24, Datei: "esvLizenzen"). `abgerufen` leer: nie abgefragt. Ein
+// Abbild vom Tag des Abrufs, keine Aussage über heute; es verfällt, sobald die
+// DTV-ID geändert wird.
+struct EsvLizenzstand {
+    std::vector<std::string> lizenzen;
+    std::string abgerufen; // ISO-Datum des Abrufs
+    int jahr = 0;          // Lizenzjahr der Abfrage
+    bool unbekannt = false; // die ESV kennt die DTV-ID nicht
+    bool operator==(const EsvLizenzstand &) const = default;
+};
+
 struct Wertungsrichter {
     int id = 0;
     std::string kennung; // "A" … "Z", "AA" …
     std::string name;
     Verein verein;
     std::string verbandsId; // DTV-ID (Personen-ID der ESV, z. B. „DE100000001“)
+    EsvLizenzstand esvLizenzen;
     std::string wdsfId;     // WDSF-MIN; additiv 2026-12-24 (Datei: "wdsfId"). Ältere Dateien aus dem
                             // WDSF-Abruf tragen die MIN noch in verbandsId (kern/regelfassung.h, verbandsnummer).
     // Sprache am Wertungsgerät: "de", "en"; leer = nach der Nation
@@ -156,6 +169,7 @@ struct Funktionaer {
     Verein verein;
     std::string verbandsId; // DTV-ID
     std::string wdsfId;     // WDSF-MIN, additiv 2026-12-24
+    EsvLizenzstand esvLizenzen;
 };
 
 struct Flaeche {
