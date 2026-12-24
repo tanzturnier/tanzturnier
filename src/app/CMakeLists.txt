@@ -16,6 +16,9 @@ if(APPLE)
     set_target_properties(rahmenmac PROPERTIES Swift_LANGUAGE_VERSION 5 AUTOMOC OFF)
     target_link_libraries(rahmenmac PUBLIC "-framework AppKit" "-framework SwiftUI")
     set(TANZTURNIER_RAHMEN nativ/rahmen_mac.cpp)
+elseif(MSVC)
+    include(${PROJECT_SOURCE_DIR}/cmake/WinUI.cmake)
+    set(TANZTURNIER_RAHMEN nativ/rahmen_win.cpp ${WINUI_MANIFEST})
 else()
     set(TANZTURNIER_RAHMEN nativ/nativrahmen.cpp)
 endif()
@@ -100,6 +103,14 @@ target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network 
 target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport)
 if(APPLE)
     target_link_libraries(tanzturnier PRIVATE rahmenmac)
+elseif(MSVC)
+    target_link_libraries(tanzturnier PRIVATE winui)
+    set_source_files_properties(nativ/rahmen_win.cpp PROPERTIES COMPILE_OPTIONS "/bigobj")
+    # WinUI-Laufzeit neben das Programm legen (Start ohne Installation).
+    add_custom_command(TARGET tanzturnier POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${WINUI_LAUFZEIT}" "$<TARGET_FILE_DIR:tanzturnier>"
+        VERBATIM)
+    install(DIRECTORY "${WINUI_LAUFZEIT}/" DESTINATION bin)
 endif()
 target_compile_definitions(tanzturnier PRIVATE TANZTURNIER_VERSION="${PROJECT_VERSION}")
 

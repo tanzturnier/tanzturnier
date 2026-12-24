@@ -6,11 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["src/app/**", ".github/workflows/optik.yml"]
-
-concurrency:
-  group: optik-${{ github.ref }}
-  cancel-in-progress: false
+    paths: ["src/app/**", "cmake/**", ".github/workflows/optik.yml"]
 
 permissions:
   contents: read
@@ -20,6 +16,9 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    concurrency:
+      group: optik-${{ github.ref }}-${{ matrix.name }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
@@ -54,9 +53,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          cmake -S . -B build/ci -A x64 -DBUILD_TESTING=OFF -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          # Ninja statt Visual-Studio-Generator: deutlich schneller.
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] } }
+          cmake -S . -B build/ci -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=cl -DBUILD_TESTING=OFF -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
           if ($LASTEXITCODE) { exit 1 }
-          cmake --build build/ci --config Release --target tanzturnier --parallel
+          cmake --build build/ci --target tanzturnier
 
       - name: "Fotos (macOS)"
         if: runner.os == 'macOS'
@@ -71,7 +73,7 @@ jobs:
         run: |
           foreach ($s in 'hell','dunkel') {
             $env:TANZTURNIER_FARBSCHEMA = $s
-            $p = Start-Process build\ci\src\app\Release\tanzturnier.exe -ArgumentList '--demo','--optikfotos',"$PWD\fotos\$s",'--protokoll',"$PWD\fotos-$s.log" -PassThru -Wait
+            $p = Start-Process build\ci\src\app\tanzturnier.exe -ArgumentList '--demo','--optikfotos',"$PWD\fotos\$s",'--protokoll',"$PWD\fotos-$s.log" -PassThru -Wait
             if (Test-Path "fotos-$s.log") { Get-Content "fotos-$s.log" }
             if ($p.ExitCode) { exit $p.ExitCode }
           }
