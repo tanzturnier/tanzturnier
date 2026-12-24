@@ -91,8 +91,7 @@ private:
 
     QFont schrift(double emMm, bool fett = false, bool kursiv = false) const
     {
-        QFont f(QStringLiteral("Helvetica"));
-        f.setStyleHint(QFont::SansSerif);
+        QFont f = druckintern::druckschrift();
         f.setPointSizeF(std::max(0.5, emMm * m_u * 72.0 / m_dpi));
         f.setBold(fett);
         f.setItalic(kursiv);
