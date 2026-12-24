@@ -1,4 +1,4 @@
-// Fenster des Lizenzgenerators: Schlüssel anlegen, öffnen, Lizenzen ausstellen.
+// Fenster des Lizenzgenerators: Geheimnis anlegen, öffnen, Lizenzen ausstellen.
 // Nur für den Aussteller, deshalb nur deutsch.
 #pragma once
 
@@ -11,7 +11,6 @@ class QComboBox;
 class QDateEdit;
 class QLabel;
 class QLineEdit;
-class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
 
@@ -21,7 +20,7 @@ class Generatorfenster : public QWidget {
     Q_OBJECT
 public:
     explicit Generatorfenster(const QString &ordner, QWidget *eltern = nullptr);
-    bool oeffne(); // Schlüssel anlegen oder öffnen; false = abgebrochen
+    bool oeffne(); // Geheimnis anlegen oder öffnen; false = abgebrochen
 
 private:
     void rechneEnde();
@@ -29,14 +28,13 @@ private:
 
     QString m_ordner;
     Aussteller m_aussteller;
-    QLineEdit *m_inhaber, *m_oeffentlich;
+    QLineEdit *m_inhaber;
     QList<QCheckBox *> m_module;
     QDateEdit *m_ab, *m_bis;
     QComboBox *m_laufzeit;
     QSpinBox *m_zahl;
-    QPushButton *m_ausstellen, *m_kopieren, *m_sichern;
-    QPlainTextEdit *m_ergebnis;
-    QLabel *m_meldung;
+    QPushButton *m_ausstellen, *m_kopieren;
+    QLabel *m_ergebnis, *m_meldung, *m_pruefzeichen;
 };
 
 } // namespace tz

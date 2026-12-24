@@ -17,7 +17,7 @@ docker volume inspect "$VOLUME" >/dev/null 2>&1 || docker volume create "$VOLUME
 mkdir -p "$WURZEL/build/plattform-linux"
 
 lauf() {
-    docker run --rm -v "$WURZEL":/src:ro -v "$VOLUME":/build \
+    docker run --rm -e TANZTURNIER_LIZENZ_GEHEIMNIS -v "$WURZEL":/src:ro -v "$VOLUME":/build \
         -v "$WURZEL/build/plattform-linux":/out "$IMAGE" bash -euo pipefail -c "$1"
 }
 

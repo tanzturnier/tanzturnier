@@ -10,7 +10,6 @@ docs/vorbild-beobachtungen.md
 # Python-Umgebung und Zwischendateien der Behave-Szenarien
 __pycache__/
 tests/behave/.venv/
-# Lizenzgenerator: geheimer Schlüssel und Kundenliste
-lizenz-geheim*.pem
+# Lizenzgenerator: Geheimnis und Kundenliste
+lizenz-geheimnis*.tzg
 lizenzen.csv
-*.tzlizenz

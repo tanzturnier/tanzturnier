@@ -10,10 +10,10 @@ on:
 permissions:
   contents: read
 
-# Öffentlicher Schlüssel des Lizenzgenerators (docs/lizenzschluessel.md), als
-# Variable, nicht als Geheimnis. Der geheime Schlüssel gehört nie zu GitHub.
+# Lizenzgeheimnis (docs/lizenzschluessel.md): nur als Secret, nie als Variable.
+# CMake gibt nur das Prüfzeichen aus; GitHub schwärzt den Wert zusätzlich.
 env:
-  TANZTURNIER_LIZENZ_OEFFENTLICH: ${{ vars.TANZTURNIER_LIZENZ_OEFFENTLICH }}
+  TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
 
 jobs:
   mac:

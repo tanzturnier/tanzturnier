@@ -1,37 +1,55 @@
-# Lizenzschlüssel (docs/lizenzschluessel.md, ADR-28). Das Programm enthält nur
-# den öffentlichen Schlüssel des Ausstellers und prüft ohne Internet. Er kommt
-# beim Bau hinein: -DTANZTURNIER_LIZENZ_OEFFENTLICH=… oder gleichnamige
-# Umgebungsvariable; mehrere (Schlüsselwechsel) mit Komma. Der geheime
-# Schlüssel gehört NIE in den Bau, ins Repository oder in GitHub-Geheimnisse.
+# Lizenzschlüssel (docs/lizenzschluessel.md, ADR-28). 25 Zeichen, geprüft ohne
+# Internet mit einem Geheimnis, das beim Bau hineinkommt: Umgebungsvariable
+# TANZTURNIER_LIZENZ_GEHEIMNIS (64 Hexziffern aus dem Lizenzgenerator; mehrere
+# beim Wechsel mit Komma). Nie ins Repository, nie mit -D (stünde sonst in
+# CMakeCache.txt), bei GitHub nur als Secret. Ohne Geheimnis nimmt der Bau keine Lizenz an.
 include(${PROJECT_SOURCE_DIR}/cmake/OpenSSL.cmake)
 
-set(_tz_lizenz "${TANZTURNIER_LIZENZ_OEFFENTLICH}")
-if(NOT _tz_lizenz)
-    set(_tz_lizenz "$ENV{TANZTURNIER_LIZENZ_OEFFENTLICH}")
+if(DEFINED TANZTURNIER_LIZENZ_GEHEIMNIS OR DEFINED CACHE{TANZTURNIER_LIZENZ_GEHEIMNIS})
+    message(FATAL_ERROR "TANZTURNIER_LIZENZ_GEHEIMNIS nur als Umgebungsvariable setzen, nicht mit -D. "
+                        "Aus dem Cache entfernen: cmake -U TANZTURNIER_LIZENZ_GEHEIMNIS …")
 endif()
-string(REPLACE " " "" _tz_lizenz "${_tz_lizenz}")
-if(_tz_lizenz)
-    string(REPLACE "," ";" _tz_liste "${_tz_lizenz}")
+set(_tz_g "$ENV{TANZTURNIER_LIZENZ_GEHEIMNIS}")
+string(REGEX REPLACE "[ \t\r\n]" "" _tz_g "${_tz_g}")
+string(TOLOWER "${_tz_g}" _tz_g)
+set(_tz_bytes "")
+set(_tz_anzahl 0)
+set(_tz_zeichen "")
+set(_tz_i 0)
+if(_tz_g)
+    string(REPLACE "," ";" _tz_liste "${_tz_g}")
     foreach(_k IN LISTS _tz_liste)
         string(LENGTH "${_k}" _n)
-        # 32 Byte als base64url ohne Auffüllung: 43 Zeichen. Den Wert nicht ausgeben,
-        # falls hier versehentlich etwas Geheimes steht.
-        if(NOT _n EQUAL 43 OR NOT _k MATCHES "^[A-Za-z0-9_-]+$")
-            message(FATAL_ERROR "TANZTURNIER_LIZENZ_OEFFENTLICH ist kein öffentlicher Schlüssel des Lizenzgenerators "
-                                "(43 Zeichen, „lizenzgenerator oeffentlich“). Nie den geheimen Schlüssel eintragen.")
+        if(NOT _n EQUAL 64 OR NOT _k MATCHES "^[0-9a-f]+$")
+            # Den Wert nicht ausgeben: er ist geheim.
+            message(FATAL_ERROR "TANZTURNIER_LIZENZ_GEHEIMNIS: 64 Hexziffern je Geheimnis erwartet (lizenzgenerator geheimnis).")
         endif()
+        string(SHA256 _p "${_k}")
+        string(SUBSTRING "${_p}" 0 8 _p)
+        list(APPEND _tz_zeichen "${_p}")
+        foreach(_q RANGE 0 62 2)
+            string(SUBSTRING "${_k}" ${_q} 2 _hh)
+            math(EXPR _m "(${_tz_i} * 167 + 89) % 256")
+            math(EXPR _v "0x${_hh} ^ ${_m}")
+            string(APPEND _tz_bytes "${_v},")
+            math(EXPR _tz_i "${_tz_i} + 1")
+        endforeach()
+        math(EXPR _tz_anzahl "${_tz_anzahl} + 1")
     endforeach()
-    message(STATUS "Lizenzen: öffentlicher Schlüssel ${_tz_lizenz}")
+    list(JOIN _tz_zeichen ", " _tz_zeichen)
+    message(STATUS "Lizenzen: Geheimnis eingebaut, Prüfzeichen ${_tz_zeichen}")
 else()
-    message(STATUS "Lizenzen: kein öffentlicher Schlüssel (TANZTURNIER_LIZENZ_OEFFENTLICH) – dieser Bau nimmt keine Lizenz an")
+    message(STATUS "Lizenzen: kein Geheimnis (TANZTURNIER_LIZENZ_GEHEIMNIS) – dieser Bau nimmt keine Lizenz an")
 endif()
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/lizenzgeheimnis.inc" @ONLY CONTENT
+     "// Von src/lizenz/CMakeLists.txt erzeugt. Nicht weitergeben.\nstatic const unsigned char kGeheim[] = {${_tz_bytes}0};\nstatic constexpr int kGeheimAnzahl = ${_tz_anzahl};\n")
 
 add_library(lizenz STATIC lizenz.h lizenz.cpp lizenzablage.h lizenzablage.cpp)
 target_include_directories(lizenz PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_link_libraries(lizenz PUBLIC Qt6::Core PRIVATE OpenSSL::Crypto)
-set_source_files_properties(lizenzablage.cpp PROPERTIES COMPILE_DEFINITIONS "TZ_LIZENZ_OEFFENTLICH=\"${_tz_lizenz}\"")
+target_link_libraries(lizenz PUBLIC Qt6::Core)
+target_include_directories(lizenz PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
-# Ausstellen: nur für den Generator und Tests, nie im Turnierprogramm.
+# Ausstellen: Geheimnis verwahren und Verzeichnis führen; nur Generator und Tests.
 add_library(lizenzausgabe STATIC ausgabe.h ausgabe.cpp)
 target_link_libraries(lizenzausgabe PUBLIC lizenz PRIVATE OpenSSL::Crypto)
 

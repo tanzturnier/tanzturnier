@@ -1,34 +1,30 @@
 #include "lizenz/ausgabe.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QRegularExpression>
+#include <QtEndian>
 
-#include <openssl/bio.h>
 #include <openssl/evp.h>
-#include <openssl/pem.h>
-#include <openssl/pkcs12.h>
-#include <openssl/x509.h>
+#include <openssl/rand.h>
 
 #include <algorithm>
-#include <cstring>
+#include <memory>
 
 namespace tz {
 
 namespace {
 
-const QString kGeheim = QStringLiteral("lizenz-geheim.pem");
+const QString kDatei = QStringLiteral("lizenz-geheimnis.tzg");
 const QString kVerzeichnis = QStringLiteral("lizenzen.csv");
-constexpr int kRunden = 600'000; // PBKDF2 mit SHA-256 (Vorgabe von OpenSSL: nur 2048)
+constexpr char kKennung[] = "TZG1";
+constexpr int kSalz = 16, kIv = 12, kTag = 16;
+constexpr quint32 kRunden = 600'000; // PBKDF2-HMAC-SHA-256
 
-template <typename T, void (*F)(T *)>
-struct Loesche {
-    void operator()(T *p) const { F(p); }
+struct Frei {
+    void operator()(EVP_CIPHER_CTX *c) const { EVP_CIPHER_CTX_free(c); }
 };
-using Bio = std::unique_ptr<BIO, Loesche<BIO, BIO_free_all>>;
-using Pkcs8 = std::unique_ptr<PKCS8_PRIV_KEY_INFO, Loesche<PKCS8_PRIV_KEY_INFO, PKCS8_PRIV_KEY_INFO_free>>;
-using Verschluesselt = std::unique_ptr<X509_SIG, Loesche<X509_SIG, X509_SIG_free>>;
-using Digest = std::unique_ptr<EVP_MD_CTX, Loesche<EVP_MD_CTX, EVP_MD_CTX_free>>;
 
 bool melde(QString *fehler, const QString &text)
 {
@@ -37,19 +33,53 @@ bool melde(QString *fehler, const QString &text)
     return false;
 }
 
-QByteArray base64url(const QByteArray &b)
+QByteArray schluesselAus(const QString &kennwort, const QByteArray &salz, quint32 runden)
 {
-    return b.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
+    const QByteArray k = kennwort.toUtf8();
+    QByteArray aus(32, '\0');
+    if (PKCS5_PBKDF2_HMAC(k.constData(), static_cast<int>(k.size()), reinterpret_cast<const unsigned char *>(salz.constData()),
+                          static_cast<int>(salz.size()), static_cast<int>(runden), EVP_sha256(), static_cast<int>(aus.size()),
+                          reinterpret_cast<unsigned char *>(aus.data()))
+        != 1)
+        return {};
+    return aus;
 }
 
-// Nie im Terminal nachfragen (Vorgabe von OpenSSL ohne Rückruf).
-int kennwortRueckruf(char *puffer, int groesse, int, void *u)
+// Ver- oder entschlüsselt `ein` mit AES-256-GCM; `tag` wird geschrieben bzw. geprüft.
+bool gcm(bool verschluesseln, const QByteArray &schluessel, const QByteArray &iv, const QByteArray &kopf,
+         const QByteArray &ein, QByteArray &aus, QByteArray &tag)
 {
-    const auto *k = static_cast<const QByteArray *>(u);
-    if (k->isEmpty() || k->size() > groesse)
-        return -1;
-    std::memcpy(puffer, k->constData(), static_cast<size_t>(k->size()));
-    return static_cast<int>(k->size());
+    const std::unique_ptr<EVP_CIPHER_CTX, Frei> c(EVP_CIPHER_CTX_new());
+    const auto *k = reinterpret_cast<const unsigned char *>(schluessel.constData());
+    const auto *v = reinterpret_cast<const unsigned char *>(iv.constData());
+    int n = 0;
+    aus.resize(ein.size());
+    if (!c || schluessel.size() != 32)
+        return false;
+    if ((verschluesseln ? EVP_EncryptInit_ex(c.get(), EVP_aes_256_gcm(), nullptr, k, v)
+                        : EVP_DecryptInit_ex(c.get(), EVP_aes_256_gcm(), nullptr, k, v))
+        != 1)
+        return false;
+    const auto *kp = reinterpret_cast<const unsigned char *>(kopf.constData());
+    const auto *ep = reinterpret_cast<const unsigned char *>(ein.constData());
+    auto *ap = reinterpret_cast<unsigned char *>(aus.data());
+    if (verschluesseln) {
+        tag.resize(kTag);
+        return EVP_EncryptUpdate(c.get(), nullptr, &n, kp, static_cast<int>(kopf.size())) == 1
+               && EVP_EncryptUpdate(c.get(), ap, &n, ep, static_cast<int>(ein.size())) == 1
+               && EVP_EncryptFinal_ex(c.get(), ap + n, &n) == 1
+               && EVP_CIPHER_CTX_ctrl(c.get(), EVP_CTRL_GCM_GET_TAG, kTag, tag.data()) == 1;
+    }
+    return EVP_DecryptUpdate(c.get(), nullptr, &n, kp, static_cast<int>(kopf.size())) == 1
+           && EVP_DecryptUpdate(c.get(), ap, &n, ep, static_cast<int>(ein.size())) == 1
+           && EVP_CIPHER_CTX_ctrl(c.get(), EVP_CTRL_GCM_SET_TAG, kTag, tag.data()) == 1
+           && EVP_DecryptFinal_ex(c.get(), ap + n, &n) == 1;
+}
+
+QByteArray zufall(int n)
+{
+    QByteArray b(n, '\0');
+    return RAND_bytes(reinterpret_cast<unsigned char *>(b.data()), n) == 1 ? b : QByteArray();
 }
 
 QString csv(QString s)
@@ -60,86 +90,78 @@ QString csv(QString s)
 
 } // namespace
 
-void Aussteller::Frei::operator()(evp_pkey_st *p) const
-{
-    EVP_PKEY_free(p);
-}
-
 bool Aussteller::vorhanden(const QString &ordner)
 {
-    return QFile::exists(QDir(ordner).filePath(kGeheim));
+    return QFile::exists(QDir(ordner).filePath(kDatei));
 }
 
 bool Aussteller::erzeuge(const QString &ordner, const QString &kennwort, QString *fehler)
 {
     if (kennwort.size() < kKennwortMindestens)
         return melde(fehler, QStringLiteral("Das Kennwort braucht mindestens %1 Zeichen.").arg(kKennwortMindestens));
-    const QByteArray k = kennwort.toUtf8();
-    if (k.size() > PEM_BUFSIZE)
-        return melde(fehler, QStringLiteral("Das Kennwort ist zu lang."));
     if (vorhanden(ordner))
-        return melde(fehler, QStringLiteral("Im Ordner liegt schon ein Schlüssel; er wird nicht überschrieben."));
+        return melde(fehler, QStringLiteral("Im Ordner liegt schon ein Geheimnis; es wird nicht überschrieben."));
     if (!QDir().mkpath(ordner))
         return melde(fehler, QStringLiteral("Der Ordner %1 lässt sich nicht anlegen.").arg(ordner));
 
-    const std::unique_ptr<EVP_PKEY, Frei> neu(EVP_PKEY_Q_keygen(nullptr, nullptr, "ED25519"));
-    const Pkcs8 klar(neu ? EVP_PKEY2PKCS8(neu.get()) : nullptr);
-    // Gehört nach PKCS8_set0_pbe dem Ergebnis.
-    X509_ALGOR *verfahren = PKCS5_pbe2_set_iv(EVP_aes_256_cbc(), kRunden, nullptr, 0, nullptr, NID_hmacWithSHA256);
-    const Verschluesselt zu(klar && verfahren
-                                ? PKCS8_set0_pbe(k.constData(), static_cast<int>(k.size()), klar.get(), verfahren)
-                                : nullptr);
-    if (!zu)
-        X509_ALGOR_free(verfahren);
-    const Bio b(BIO_new(BIO_s_mem()));
-    if (!zu || !b || PEM_write_bio_PKCS8(b.get(), zu.get()) != 1)
-        return melde(fehler, QStringLiteral("OpenSSL konnte keinen Schlüssel erzeugen."));
-    char *daten = nullptr;
-    const long n = BIO_get_mem_data(b.get(), &daten);
+    const QByteArray geheimnis = zufall(kLizenzGeheimnisBytes), salz = zufall(kSalz), iv = zufall(kIv);
+    QByteArray runden(4, '\0');
+    qToBigEndian(kRunden, runden.data());
+    const QByteArray kopf = QByteArray(kKennung) + salz + runden;
+    QByteArray zu, tag;
+    if (geheimnis.isEmpty() || salz.isEmpty() || iv.isEmpty()
+        || !gcm(true, schluesselAus(kennwort, salz, kRunden), iv, kopf, geheimnis, zu, tag))
+        return melde(fehler, QStringLiteral("OpenSSL konnte kein Geheimnis erzeugen."));
 
-    QFile f(QDir(ordner).filePath(kGeheim));
+    const QByteArray inhalt = kopf + iv + zu + tag;
+    QFile f(QDir(ordner).filePath(kDatei));
     if (!f.open(QIODevice::WriteOnly | QIODevice::NewOnly, QFileDevice::ReadOwner | QFileDevice::WriteOwner))
         return melde(fehler, QStringLiteral("%1 lässt sich nicht schreiben: %2").arg(f.fileName(), f.errorString()));
-    if (f.write(daten, n) != n || !f.flush()) {
+    if (f.write(inhalt) != inhalt.size() || !f.flush()) {
         const QString grund = f.errorString();
         f.remove(); // eben selbst angelegt, unvollständig
-        return melde(fehler, QStringLiteral("Der Schlüssel ließ sich nicht schreiben: %1").arg(grund));
+        return melde(fehler, QStringLiteral("Das Geheimnis ließ sich nicht schreiben: %1").arg(grund));
     }
     return true;
 }
 
 bool Aussteller::oeffne(const QString &ordner, const QString &kennwort, QString *fehler)
 {
-    m_geheim.reset();
+    m_geheimnis.clear();
     m_ordner = ordner;
-    QFile f(QDir(ordner).filePath(kGeheim));
+    QFile f(QDir(ordner).filePath(kDatei));
     if (!f.open(QIODevice::ReadOnly))
-        return melde(fehler, QStringLiteral("Kein Schlüssel in %1.").arg(ordner));
-    const QByteArray pem = f.readAll();
-    QByteArray k = kennwort.toUtf8();
-    const Bio b(BIO_new_mem_buf(pem.constData(), static_cast<int>(pem.size())));
-    m_geheim.reset(b ? PEM_read_bio_PrivateKey(b.get(), nullptr, kennwortRueckruf, &k) : nullptr);
-    if (!m_geheim)
-        return melde(fehler, QStringLiteral("Das Kennwort stimmt nicht, oder die Schlüsseldatei ist beschädigt."));
-    if (EVP_PKEY_get_base_id(m_geheim.get()) != EVP_PKEY_ED25519) {
-        m_geheim.reset();
-        return melde(fehler, QStringLiteral("Die Datei enthält keinen Ed25519-Schlüssel."));
-    }
+        return melde(fehler, QStringLiteral("Kein Geheimnis in %1.").arg(ordner));
+    const QByteArray d = f.read(1024);
+    const int laenge = 4 + kSalz + 4 + kIv + kLizenzGeheimnisBytes + kTag;
+    if (d.size() != laenge || !d.startsWith(kKennung))
+        return melde(fehler, QStringLiteral("Die Datei %1 ist beschädigt.").arg(f.fileName()));
+    const QByteArray salz = d.mid(4, kSalz);
+    const quint32 runden = qFromBigEndian<quint32>(d.constData() + 4 + kSalz);
+    const QByteArray kopf = d.first(4 + kSalz + 4);
+    const QByteArray iv = d.mid(kopf.size(), kIv);
+    const QByteArray zu = d.mid(kopf.size() + kIv, kLizenzGeheimnisBytes);
+    QByteArray tag = d.right(kTag), klar;
+    if (runden < 10'000 || runden > 100'000'000
+        || !gcm(false, schluesselAus(kennwort, salz, runden), iv, kopf, zu, klar, tag))
+        return melde(fehler, QStringLiteral("Das Kennwort stimmt nicht, oder die Datei ist beschädigt."));
+    m_geheimnis = klar;
     return true;
 }
 
-QByteArray Aussteller::oeffentlich() const
+QString Aussteller::geheimnisText() const
 {
-    QByteArray roh(32, '\0');
-    size_t n = static_cast<size_t>(roh.size());
-    if (!m_geheim || EVP_PKEY_get_raw_public_key(m_geheim.get(), reinterpret_cast<unsigned char *>(roh.data()), &n) != 1)
-        return {};
-    return roh;
+    return QString::fromLatin1(m_geheimnis.toHex());
 }
 
-QString Aussteller::oeffentlichText() const
+QString lizenzPruefzeichen(const QString &hex)
 {
-    return QString::fromLatin1(base64url(oeffentlich()));
+    return QString::fromLatin1(QCryptographicHash::hash(hex.toLower().toLatin1(), QCryptographicHash::Sha256).toHex().left(8));
+}
+
+QString Aussteller::pruefzeichen() const
+{
+    return offen() ? lizenzPruefzeichen(geheimnisText()) : QString();
 }
 
 QString Aussteller::verzeichnis() const
@@ -160,37 +182,35 @@ QString Aussteller::naechsteNummer(int jahr) const
     return QStringLiteral("%1-%2").arg(jahr).arg(hoechste + 1, 4, 10, QLatin1Char('0'));
 }
 
-QString Aussteller::stelleAus(Lizenz l, QString *fehler)
+QString Aussteller::stelleAus(Lizenz l, QString *nummer, QString *fehler)
 {
-    if (!m_geheim) {
-        melde(fehler, QStringLiteral("Der Schlüssel ist nicht geöffnet."));
+    if (!offen()) {
+        melde(fehler, QStringLiteral("Das Geheimnis ist nicht geöffnet."));
         return {};
     }
     l.inhaber = l.inhaber.simplified().normalized(QString::NormalizationForm_C);
-    if (l.nummer.isEmpty())
-        l.nummer = naechsteNummer(QDate::currentDate().year());
-    const QByteArray angaben = lizenzAngaben(l);
-    if (angaben.isEmpty()) {
-        melde(fehler, QStringLiteral("Inhaber, mindestens ein Modul und ein Beginn vor dem Ende sind nötig."));
+    // In Bitfolge, wie die Prüfung sie zurückgibt.
+    std::sort(l.module.begin(), l.module.end(), [](const QString &a, const QString &b) {
+        const auto bit = [](const QString &k) {
+            for (const Lizenzmodulinfo &m : lizenzmodule())
+                if (m.kennung == k)
+                    return m.bit;
+            return k.mid(6).toInt();
+        };
+        return bit(a) < bit(b);
+    });
+    l.module.removeDuplicates();
+    const QString schluessel = lizenzschluessel(l, m_geheimnis);
+    if (schluessel.isEmpty()) {
+        melde(fehler, QStringLiteral("Inhaber, mindestens ein Modul und ein Beginn ab 2026 vor dem Ende sind nötig."));
         return {};
     }
-    const QByteArray daten = "TZ1." + base64url(angaben);
-    QByteArray unterschrift(64, '\0');
-    size_t n = static_cast<size_t>(unterschrift.size());
-    const Digest c(EVP_MD_CTX_new());
-    if (!c || EVP_DigestSignInit(c.get(), nullptr, nullptr, nullptr, m_geheim.get()) != 1
-        || EVP_DigestSign(c.get(), reinterpret_cast<unsigned char *>(unterschrift.data()), &n,
-                          reinterpret_cast<const unsigned char *>(daten.constData()), static_cast<size_t>(daten.size()))
-               != 1) {
-        melde(fehler, QStringLiteral("OpenSSL konnte nicht unterschreiben."));
-        return {};
-    }
-    const QString schluessel = QString::fromLatin1(daten + '.' + base64url(unterschrift));
     // Gegenprobe mit derselben Prüfung wie im Programm.
-    if (const auto p = pruefeLizenz(schluessel, {oeffentlich()}, l.ab); p.befund != Lizenzbefund::Gueltig || p.lizenz != l) {
+    if (const auto p = pruefeLizenz(l.inhaber, schluessel, {m_geheimnis}, l.ab); p.befund != Lizenzbefund::Gueltig || p.lizenz != l) {
         melde(fehler, QStringLiteral("Die Gegenprobe der Lizenz ist gescheitert."));
         return {};
     }
+    const QString nr = naechsteNummer(QDate::currentDate().year());
 
     // Erst eintragen, dann herausgeben: keine Lizenz ohne Nachweis.
     QFile f(verzeichnis());
@@ -206,8 +226,8 @@ QString Aussteller::stelleAus(Lizenz l, QString *fehler)
     }
     QByteArray zeile = umbruchFehlt ? "\n" : "";
     if (neu)
-        zeile = "\xEF\xBB\xBFNummer;Inhaber;Module;Ab;Bis;Ausgestellt;Lizenzschluessel\n"; // BOM für Excel
-    zeile += (QStringList{csv(l.nummer), csv(l.inhaber), csv(l.module.join(QLatin1Char(','))), l.ab.toString(Qt::ISODate),
+        zeile += "\xEF\xBB\xBFNummer;Inhaber;Module;Ab;Bis;Ausgestellt;Lizenzschluessel\n"; // BOM für Excel
+    zeile += (QStringList{csv(nr), csv(l.inhaber), csv(l.module.join(QLatin1Char(','))), l.ab.toString(Qt::ISODate),
                           l.bis.isValid() ? l.bis.toString(Qt::ISODate) : QStringLiteral("unbefristet"),
                           QDate::currentDate().toString(Qt::ISODate), schluessel}
                   .join(QLatin1Char(';'))
@@ -217,6 +237,8 @@ QString Aussteller::stelleAus(Lizenz l, QString *fehler)
         melde(fehler, QStringLiteral("Das Verzeichnis ließ sich nicht schreiben: %1").arg(f.errorString()));
         return {};
     }
+    if (nummer)
+        *nummer = nr;
     return schluessel;
 }
 

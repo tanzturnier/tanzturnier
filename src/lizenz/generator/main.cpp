@@ -1,17 +1,16 @@
 // Lizenzgenerator (docs/lizenzschluessel.md).
 //   lizenzgenerator [--ordner DIR]                 Fenster
-//   lizenzgenerator neu                            Schlüsselpaar anlegen
-//   lizenzgenerator oeffentlich                    öffentlichen Schlüssel für den Bau ausgeben
+//   lizenzgenerator neu                            Geheimnis anlegen
+//   lizenzgenerator geheimnis                      Geheimnis für den Bau ausgeben (64 Hexziffern)
 //   lizenzgenerator ausstellen --inhaber NAME --module dtv,wdsf [--ab DATUM]
-//                   (--monate N | --tage N | --bis DATUM | --unbefristet) [--nummer NR]
-//   lizenzgenerator pruefen DATEI|SCHLÜSSEL
+//                   (--monate N | --tage N | --bis DATUM | --unbefristet)
+//   lizenzgenerator pruefen --inhaber NAME SCHLÜSSEL
 // Daten als JJJJ-MM-TT. Das Kennwort wird abgefragt, für Skripte steht es in der
 // Umgebungsvariable TANZTURNIER_LIZENZ_KENNWORT; nie als Argument.
 #include "generatorfenster.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
-#include <QFile>
 #include <QStandardPaths>
 #include <QTextStream>
 
@@ -91,10 +90,12 @@ QString befundText(Lizenzbefund b)
     case Lizenzbefund::Gueltig: return QStringLiteral("gültig");
     case Lizenzbefund::NochNicht: return QStringLiteral("echt, gilt noch nicht");
     case Lizenzbefund::Abgelaufen: return QStringLiteral("echt, abgelaufen");
-    case Lizenzbefund::Unterschrift: return QStringLiteral("Unterschrift stimmt nicht");
+    case Lizenzbefund::PasstNicht: return QStringLiteral("Name und Schlüssel passen nicht zusammen");
+    case Lizenzbefund::Tippfehler: return QStringLiteral("Tippfehler im Schlüssel");
+    case Lizenzbefund::NameFehlt: return QStringLiteral("--inhaber fehlt");
     case Lizenzbefund::NeueresFormat: return QStringLiteral("neueres Format");
     case Lizenzbefund::Fehlt:
-    case Lizenzbefund::KeinAussteller:
+    case Lizenzbefund::KeinGeheimnis:
     case Lizenzbefund::Unlesbar: break;
     }
     return QStringLiteral("kein lesbarer Lizenzschlüssel");
@@ -104,7 +105,7 @@ int befehlszeile(const QCommandLineParser &p, const QString &ordner)
 {
     QTextStream aus(stdout);
     const QString befehl = p.positionalArguments().value(0);
-    if (!QStringList{"neu", "oeffentlich", "ausstellen", "pruefen"}.contains(befehl))
+    if (!QStringList{"neu", "geheimnis", "ausstellen", "pruefen"}.contains(befehl))
         return scheitere(QStringLiteral("Unbekannter Befehl „%1“, siehe --help.").arg(befehl));
 
     QString fehler;
@@ -117,18 +118,20 @@ int befehlszeile(const QCommandLineParser &p, const QString &ordner)
     if (!a.oeffne(ordner, k, &fehler))
         return scheitere(fehler);
 
-    if (befehl == QLatin1String("neu") || befehl == QLatin1String("oeffentlich")) {
-        aus << a.oeffentlichText() << "\n";
+    if (befehl == QLatin1String("neu")) {
+        aus << "Geheimnis angelegt, Prüfzeichen " << a.pruefzeichen() << ". Ordner und Kennwort getrennt sichern.\n";
+        return 0;
+    }
+    if (befehl == QLatin1String("geheimnis")) {
+        aus << a.geheimnisText() << "\n";
         return 0;
     }
     if (befehl == QLatin1String("pruefen")) {
-        QString text = p.positionalArguments().value(1);
-        if (QFile f(text); f.open(QIODevice::ReadOnly))
-            text = QString::fromUtf8(f.read(100'000));
-        const Lizenzpruefung e = pruefeLizenz(text, {a.oeffentlich()}, QDate::currentDate());
+        const Lizenzpruefung e = pruefeLizenz(p.value(QStringLiteral("inhaber")), p.positionalArguments().mid(1).join(QString()),
+                                              {a.geheimnis()}, QDate::currentDate());
         aus << befundText(e.befund) << "\n";
         if (e.echt())
-            aus << e.lizenz.nummer << ", " << e.lizenz.inhaber << ", " << e.lizenz.module.join(QLatin1Char(',')) << ", "
+            aus << e.lizenz.inhaber << ", " << e.lizenz.module.join(QLatin1Char(',')) << ", "
                 << e.lizenz.ab.toString(Qt::ISODate) << " bis "
                 << (e.lizenz.bis.isValid() ? e.lizenz.bis.toString(Qt::ISODate) : QStringLiteral("unbefristet")) << "\n";
         return e.befund == Lizenzbefund::Gueltig ? 0 : 1;
@@ -136,9 +139,8 @@ int befehlszeile(const QCommandLineParser &p, const QString &ordner)
 
     Lizenz l;
     l.inhaber = p.value(QStringLiteral("inhaber"));
-    l.nummer = p.value(QStringLiteral("nummer"));
     for (const QString &m : p.value(QStringLiteral("module")).toLower().split(QLatin1Char(','), Qt::SkipEmptyParts)) {
-        const auto &alle = lizenzmodule();
+        const auto &alle = lizenzmodule(); // nur bekannte: schützt vor Tippfehlern
         const QString kennung = m.trimmed();
         if (std::none_of(alle.begin(), alle.end(), [&](const Lizenzmodulinfo &i) { return i.kennung == kennung; }))
             return scheitere(QStringLiteral("Unbekanntes Modul „%1“.").arg(kennung));
@@ -164,9 +166,11 @@ int befehlszeile(const QCommandLineParser &p, const QString &ordner)
         if (!l.bis.isValid())
             return scheitere(QStringLiteral("Die Laufzeit ist ungültig.")); // nie versehentlich unbefristet
     }
-    const QString s = a.stelleAus(l, &fehler);
+    QString nummer;
+    const QString s = a.stelleAus(l, &nummer, &fehler);
     if (s.isEmpty())
         return scheitere(fehler);
+    QTextStream(stderr) << "Lizenz " << nummer << " in lizenzen.csv eingetragen.\n";
     aus << s << "\n";
     return 0;
 }
@@ -191,8 +195,8 @@ int main(int argc, char **argv)
     QCommandLineParser p;
     p.setApplicationDescription(QStringLiteral("Stellt Lizenzen für Tanzturnier aus. Ohne Befehl öffnet sich das Fenster."));
     p.addHelpOption();
-    p.addPositionalArgument(QStringLiteral("befehl"), QStringLiteral("neu | oeffentlich | ausstellen | pruefen"));
-    p.addOptions({{QStringLiteral("ordner"), QStringLiteral("Ordner mit Schlüssel und Verzeichnis."), QStringLiteral("ORDNER"),
+    p.addPositionalArgument(QStringLiteral("befehl"), QStringLiteral("neu | geheimnis | ausstellen | pruefen"));
+    p.addOptions({{QStringLiteral("ordner"), QStringLiteral("Ordner mit Geheimnis und Verzeichnis."), QStringLiteral("ORDNER"),
                    QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)},
                   {QStringLiteral("inhaber"), QStringLiteral("Name oder Verein."), QStringLiteral("NAME")},
                   {QStringLiteral("module"), QStringLiteral("Kennungen mit Komma: dtv,wdsf."), QStringLiteral("LISTE")},
@@ -200,8 +204,7 @@ int main(int argc, char **argv)
                   {QStringLiteral("bis"), QStringLiteral("Letzter Tag."), QStringLiteral("DATUM")},
                   {QStringLiteral("monate"), QStringLiteral("Laufzeit in Monaten."), QStringLiteral("N")},
                   {QStringLiteral("tage"), QStringLiteral("Laufzeit in Tagen."), QStringLiteral("N")},
-                  {QStringLiteral("unbefristet"), QStringLiteral("Ohne Ende.")},
-                  {QStringLiteral("nummer"), QStringLiteral("Lizenznummer (Vorgabe: nächste freie)."), QStringLiteral("NR")}});
+                  {QStringLiteral("unbefristet"), QStringLiteral("Ohne Ende.")}});
     p.process(*app);
     const QString ordner = p.value(QStringLiteral("ordner"));
     if (!fenster)

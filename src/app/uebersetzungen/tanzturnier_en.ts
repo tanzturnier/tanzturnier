@@ -10578,16 +10578,8 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
         <translation>This program does not accept licences because it is a self-built copy. Only the official packages do.</translation>
     </message>
     <message>
-        <source>Das ist kein vollständiger Lizenzschlüssel. Er beginnt mit „TZ1.“ und muss ganz kopiert sein.</source>
-        <translation>This is not a complete licence key. It starts with “TZ1.” and must be copied in full.</translation>
-    </message>
-    <message>
         <source>Diese Lizenz braucht eine neuere Fassung des Programms.</source>
         <translation>This licence needs a newer version of the program.</translation>
-    </message>
-    <message>
-        <source>Der Lizenzschlüssel ist nicht echt oder wurde beim Kopieren verändert.</source>
-        <translation>The licence key is not genuine or was altered when copying.</translation>
     </message>
     <message>
         <source>Die Lizenz gilt erst ab %1.</source>
@@ -10630,20 +10622,8 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
         <translation>Remove licence</translation>
     </message>
     <message>
-        <source>Neuer Lizenzschlüssel</source>
-        <translation>New licence key</translation>
-    </message>
-    <message>
-        <source>Schlüssel aus der E-Mail hier einfügen</source>
-        <translation>Paste the key from the e-mail here</translation>
-    </message>
-    <message>
         <source>Eintragen</source>
         <translation>Enter</translation>
-    </message>
-    <message>
-        <source>Aus Datei …</source>
-        <translation>From file …</translation>
     </message>
     <message>
         <source>Inhaber: %1</source>
@@ -10652,10 +10632,6 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
     <message>
         <source>Laufzeit: %1</source>
         <translation>Term: %1</translation>
-    </message>
-    <message>
-        <source>Nummer: %1</source>
-        <translation>Number: %1</translation>
     </message>
     <message>
         <source>%1: freigeschaltet</source>
@@ -10670,20 +10646,40 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
         <translation>%1: not yet included in this version of the program</translation>
     </message>
     <message>
-        <source>Lizenz öffnen</source>
-        <translation>Open licence</translation>
-    </message>
-    <message>
-        <source>Lizenz (*.tzlizenz *.txt);;Alle Dateien (*)</source>
-        <translation>Licence (*.tzlizenz *.txt);;All files (*)</translation>
-    </message>
-    <message>
-        <source>Die Datei lässt sich nicht lesen: %1</source>
-        <translation>The file cannot be read: %1</translation>
-    </message>
-    <message>
         <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz. Eine Lizenz schaltet die Anbindung an Verbände frei (in Vorbereitung) und gibt Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
         <translation>Preparing, scoring and printing competitions works without a licence. A licence unlocks the connection to federations (in preparation) and entitles you to support. It is checked without internet access.</translation>
+    </message>
+    <message>
+        <source>Ein Lizenzschlüssel hat 25 Zeichen in fünf Gruppen, zum Beispiel K7Q2M-9XH4T-….</source>
+        <translation>A licence key has 25 characters in five groups, for example K7Q2M-9XH4T-….</translation>
+    </message>
+    <message>
+        <source>Im Lizenzschlüssel ist ein Tippfehler.</source>
+        <translation>The licence key contains a typo.</translation>
+    </message>
+    <message>
+        <source>Bitte den Namen eintragen, auf den die Lizenz ausgestellt ist.</source>
+        <translation>Please enter the name the licence was issued to.</translation>
+    </message>
+    <message>
+        <source>Name und Lizenzschlüssel passen nicht zusammen. Den Namen genau so eintragen, wie er in der Lizenz-E-Mail steht.</source>
+        <translation>Name and licence key do not match. Enter the name exactly as it appears in the licence e-mail.</translation>
+    </message>
+    <message>
+        <source>Lizenz eintragen</source>
+        <translation>Enter licence</translation>
+    </message>
+    <message>
+        <source>wie in der Lizenz-E-Mail</source>
+        <translation>as in the licence e-mail</translation>
+    </message>
+    <message>
+        <source>Name / Verein</source>
+        <translation>Name / club</translation>
+    </message>
+    <message>
+        <source>Lizenzschlüssel</source>
+        <translation>Licence key</translation>
     </message>
 </context>
 <context>

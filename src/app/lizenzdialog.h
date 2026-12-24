@@ -8,7 +8,7 @@
 #include <QDialog>
 
 class QLabel;
-class QPlainTextEdit;
+class QLineEdit;
 class QPushButton;
 
 namespace tz {
@@ -21,10 +21,11 @@ QString lizenzablaufHinweis(const Lizenzpruefung &p, const QDate &heute);
 class LizenzDialog : public QDialog {
     Q_OBJECT
 public:
-    explicit LizenzDialog(QWidget *eltern = nullptr, const QList<QByteArray> &aussteller = eingebauteLizenzschluessel());
+    explicit LizenzDialog(QWidget *eltern = nullptr, const QList<QByteArray> &geheimnisse = eingebauteLizenzgeheimnisse());
 
     // Für den Selbsttest
-    QPlainTextEdit *eingabe() const { return m_eingabe; }
+    QLineEdit *name() const { return m_name; }
+    QLineEdit *eingabe() const { return m_eingabe; }
     QPushButton *eintragen() const { return m_eintragen; }
     QPushButton *entfernen() const { return m_entfernen; }
     QString standText() const;
@@ -32,11 +33,10 @@ public:
 private:
     void zeigeStand();
     void pruefeEingabe();
-    void ausDatei();
 
-    QList<QByteArray> m_aussteller;
+    QList<QByteArray> m_geheimnisse;
     QLabel *m_stand, *m_module, *m_meldung;
-    QPlainTextEdit *m_eingabe;
+    QLineEdit *m_name, *m_eingabe;
     QPushButton *m_eintragen, *m_entfernen;
 };
 

@@ -1,15 +1,19 @@
 // Eingetragene Lizenz dieses Rechners (QSettings, nicht in der Veranstaltungsdatei)
-// und die beim Bau eingebauten öffentlichen Schlüssel.
+// und die beim Bau eingebauten Geheimnisse.
 #pragma once
 
 #include "lizenz/lizenz.h"
 
 namespace tz {
 
-const QList<QByteArray> &eingebauteLizenzschluessel(); // leer: Bau ohne Aussteller
+const QList<QByteArray> &eingebauteLizenzgeheimnisse(); // leer: Bau ohne Geheimnis
 
-QString gespeicherteLizenz();
-void speichereLizenz(const QString &text); // leer = austragen
+struct GespeicherteLizenz {
+    QString inhaber;
+    QString schluessel;
+};
+GespeicherteLizenz gespeicherteLizenz();
+void speichereLizenz(const QString &inhaber, const QString &schluessel); // Schlüssel leer = austragen
 
 // Prüfstelle für alles, was eine Lizenz braucht:
 //   if (!eingetrageneLizenz(turniertag).erlaubt(Lizenzmodul::Dtv)) …

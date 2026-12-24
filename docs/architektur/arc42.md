@@ -1153,20 +1153,24 @@ flowchart LR
   - Kein TLS, kein Chunked-Empfang, kein HTTP/2. Wer den Server ins Internet stellen will, braucht einen Proxy davor; vorgesehen ist das nicht.
   - Handler dürfen eine Ereignisschleife öffnen und dabei den Server schließen oder löschen (`tst_http`).
 
-### ADR-28: Lizenzschlüssel mit Unterschrift, Prüfung ohne Internet
+### ADR-28: Kurze Lizenzschlüssel mit eingebautem Geheimnis, Prüfung ohne Internet
 
 - **Status:** angenommen 2026-12-24, gebaut. Eine Funktion, die ein Modul braucht, gibt es noch nicht.
-- **Kontext:** Lizenzen gelten für einen Namen oder Verein, haben eine freie Laufzeit und schalten einzelne Module frei (DTV, WDSF, weitere). In Hallen fehlt oft das Internet.
+- **Kontext:** Lizenzen gelten für einen Namen oder Verein, haben eine freie Laufzeit und schalten einzelne Module frei (DTV, WDSF, weitere). In Hallen fehlt oft das Internet. Der Schlüssel soll abtippbar sein (höchstens 32 Zeichen), der Name wird getrennt eingetragen.
 - **Entscheidung:**
-  - Ed25519 über OpenSSL (ohnehin Pflicht, ADR-16). Die Angaben stehen lesbar im Schlüssel, gelesen werden sie erst nach geprüfter Unterschrift.
-  - Beim Bau kommt nur der öffentliche Schlüssel hinein (`TANZTURNIER_LIZENZ_OEFFENTLICH`). Der geheime liegt mit Kennwort verschlüsselt beim Aussteller, nie im Bau, im Repository oder bei GitHub.
-  - Ausstellen steht in einer eigenen Bibliothek, die das Turnierprogramm nicht einbindet.
+  - 25 Zeichen Crockford-Base32 in Fünfergruppen (29 mit Strichen). Darin: Fassung, Module (10 Bit), Beginn und Laufzeit in Tagen, 78 Bit HMAC-SHA-256 über Angaben und Namen, CRC-5 gegen Tippfehler. Die Angaben sind mit dem Geheimnis überdeckt.
+  - Das Geheimnis (32 Byte) kommt beim Bau aus der Umgebungsvariable `TANZTURNIER_LIZENZ_GEHEIMNIS`, bei GitHub aus einem Secret. Beim Aussteller liegt es mit Kennwort verschlüsselt (AES-256-GCM, PBKDF2 600 000 Runden).
+  - Namen werden ohne Groß-/Kleinschreibung, Leer- und Satzzeichen verglichen.
   - Maßgeblich ist der Tag des Turniers. Ergebnisse eines Turniers aus der Laufzeit lassen sich auch danach noch melden.
-- **Verworfen:** Prüfung beim Hersteller über das Internet; gemeinsames Geheimnis im Programm (HMAC), weil sich damit aus jedem Paket neue Lizenzen herstellen ließen.
+- **Verworfen:**
+  - Ed25519-Unterschrift: sicherer, weil das Programm nur den öffentlichen Schlüssel enthält, aber die Unterschrift allein braucht 86 Zeichen.
+  - Prüfung beim Hersteller über das Internet.
 - **Folgen:**
-  - Eine ausgestellte Lizenz lässt sich nicht zurückrufen, sie läuft nur ab. Ein weitergegebener Schlüssel funktioniert auf jedem Rechner; der Name des Inhabers steht sichtbar im Programm.
-  - Wer die Uhr zurückstellt oder den Quelltext ändert, umgeht die Sperre. Das ist wie in ADR-26 hingenommen.
-  - Geht der geheime Schlüssel verloren, braucht es ein neues Paar und neue Pakete. Das Programm kann mehrere öffentliche Schlüssel kennen, alte Lizenzen gelten dann weiter.
+  - Wer das Geheimnis aus einem Paket ausliest, kann beliebige Lizenzen erzeugen. Das ist der Preis für die Kürze; hingenommen wie das Umgehen durch Ändern des Quelltexts (ADR-26). Bei Missbrauch: neues Geheimnis, neue Pakete, Kunden bekommen neue Schlüssel.
+  - Eine ausgestellte Lizenz lässt sich nicht zurückrufen, sie läuft nur ab.
+  - 78 Bit Prüfwert: Raten ist aussichtslos.
+  - Beginn 2026 bis 2115, Laufzeit bis 89 Jahre oder unbefristet; 10 Module.
+  - Das Programm kann mehrere Geheimnisse kennen, alte Lizenzen gelten nach einem Wechsel weiter.
 
 ## Änderungsverlauf
 
@@ -1232,4 +1236,4 @@ flowchart LR
 | 2026-12-21 | Systemnahes Aussehen (8.12, ADR-23): native Qt-Stile, Farbtabelle `app/systemfarben.*` mit Hell/Dunkel und Wechsel zur Laufzeit, keine Stylesheets auf Knöpfen, Mac-Muster (Programmmenü, Sheets, vereinheitlichte Werkzeugleiste), Testschalter `TANZTURNIER_FARBSCHEMA` | Auftrag „Mac-App auf dem Mac, Windows-App unter Windows, Hell und Dunkel“ |
 | 2026-12-24 | Lizenzmodell (ADR-26): EUPL 1.2, Verbandsanbindung mit Lizenzschlüssel; Fremdformat-Werkzeug und nicht öffentliche Unterlagen aus dem Repository entfernt | Auftrag „Open Source veröffentlichen“ |
 | 2026-12-24 | Eigene HTTP-Schicht `src/http` statt Qt HTTP Server (5.1, 2.1, ADR-27), Test `tst_http` | Lizenz (ADR-26), Nutzerauftrag |
-| 2026-12-24 | Lizenzprüfung und Lizenzgenerator `src/lizenz` (5.1, ADR-28), Dialog „Lizenz“ im Menü „Hilfe“, Tests `tst_lizenz`, Selbsttest | Nutzerauftrag |
+| 2026-12-24 | Lizenzprüfung und Lizenzgenerator `src/lizenz` (5.1, ADR-28), Dialog „Lizenz“ im Menü „Hilfe“, Tests `tst_lizenz`, Selbsttest. Schlüssel 25 Zeichen, Name getrennt | Nutzerauftrag |

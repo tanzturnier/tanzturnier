@@ -8,7 +8,6 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
-#include <QFileDialog>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QGuiApplication>
@@ -16,9 +15,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
-#include <QPlainTextEdit>
 #include <QPushButton>
-#include <QSaveFile>
 #include <QSpinBox>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -32,13 +29,13 @@ enum Laufzeit { Monate, Tage, Datum, Unbefristet };
 QString frageKennwort(QWidget *eltern, const QString &ordner, bool neu, const QString &fehler)
 {
     QDialog d(eltern);
-    d.setWindowTitle(neu ? QStringLiteral("Schlüssel anlegen") : QStringLiteral("Schlüssel öffnen"));
+    d.setWindowTitle(neu ? QStringLiteral("Geheimnis anlegen") : QStringLiteral("Geheimnis öffnen"));
     auto *l = new QVBoxLayout(&d);
-    auto *text = new QLabel(neu ? QStringLiteral("Hier liegt noch kein Schlüssel. Es wird ein neues Schlüsselpaar angelegt in\n%1\n\n"
-                                                 "Das Kennwort schützt den geheimen Schlüssel und lässt sich nicht wiederherstellen. Sichere "
+    auto *text = new QLabel(neu ? QStringLiteral("Hier liegt noch kein Geheimnis. Es wird ein neues angelegt in\n%1\n\n"
+                                                 "Das Kennwort schützt das Geheimnis und lässt sich nicht wiederherstellen. Sichere "
                                                  "Kennwort und Ordner getrennt voneinander.")
                                       .arg(QDir::toNativeSeparators(ordner))
-                                : QStringLiteral("Kennwort des Schlüssels in\n%1").arg(QDir::toNativeSeparators(ordner)),
+                                : QStringLiteral("Kennwort des Geheimnisses in\n%1").arg(QDir::toNativeSeparators(ordner)),
                             &d);
     text->setWordWrap(true);
     l->addWidget(text);
@@ -84,7 +81,7 @@ Generatorfenster::Generatorfenster(const QString &ordner, QWidget *eltern) : QWi
     auto *angaben = new QGroupBox(QStringLiteral("Neue Lizenz"), this);
     auto *f = new QFormLayout(angaben);
     m_inhaber = new QLineEdit(angaben);
-    m_inhaber->setPlaceholderText(QStringLiteral("Name oder Verein"));
+    m_inhaber->setPlaceholderText(QStringLiteral("Name oder Verein, so wie der Kunde ihn eintragen soll"));
     m_inhaber->setMinimumWidth(420);
     f->addRow(QStringLiteral("Inhaber"), m_inhaber);
     auto *module = new QHBoxLayout;
@@ -99,6 +96,7 @@ Generatorfenster::Generatorfenster(const QString &ordner, QWidget *eltern) : QWi
     f->addRow(QStringLiteral("Module"), module);
     m_ab = new QDateEdit(QDate::currentDate(), angaben);
     m_bis = new QDateEdit(angaben);
+    m_ab->setMinimumDate(lizenzBeginnFruehestens());
     for (QDateEdit *d : {m_ab, m_bis}) {
         d->setCalendarPopup(true);
         d->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
@@ -124,27 +122,32 @@ Generatorfenster::Generatorfenster(const QString &ordner, QWidget *eltern) : QWi
 
     m_meldung = new QLabel(this);
     m_meldung->setWordWrap(true);
+    m_meldung->setTextInteractionFlags(Qt::TextSelectableByMouse);
     l->addWidget(m_meldung);
-    m_ergebnis = new QPlainTextEdit(this);
-    m_ergebnis->setReadOnly(true);
-    m_ergebnis->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-    m_ergebnis->setWordWrapMode(QTextOption::WrapAnywhere);
-    l->addWidget(m_ergebnis, 1);
+    m_ergebnis = new QLabel(this);
+    m_ergebnis->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    QFont gross(QStringLiteral("monospace"));
+    gross.setStyleHint(QFont::Monospace);
+    gross.setPointSizeF(font().pointSizeF() * 1.6);
+    m_ergebnis->setFont(gross);
+    m_ergebnis->setMinimumHeight(QFontMetrics(gross).height() + 12);
+    l->addWidget(m_ergebnis);
     auto *unten = new QHBoxLayout;
-    m_kopieren = new QPushButton(QStringLiteral("Schlüssel kopieren"), this);
-    m_sichern = new QPushButton(QStringLiteral("Als Datei speichern …"), this);
+    m_kopieren = new QPushButton(QStringLiteral("Name und Schlüssel kopieren"), this);
     auto *zeige = new QPushButton(QStringLiteral("Ordner öffnen"), this);
     unten->addWidget(m_kopieren);
-    unten->addWidget(m_sichern);
     unten->addStretch(1);
     unten->addWidget(zeige);
     l->addLayout(unten);
+    l->addStretch(1);
 
-    auto *bau = new QGroupBox(QStringLiteral("Öffentlicher Schlüssel für den Bau (TANZTURNIER_LIZENZ_OEFFENTLICH)"), this);
-    auto *bl = new QVBoxLayout(bau);
-    m_oeffentlich = new QLineEdit(bau);
-    m_oeffentlich->setReadOnly(true);
-    bl->addWidget(m_oeffentlich);
+    auto *bau = new QGroupBox(QStringLiteral("Für den Bau (TANZTURNIER_LIZENZ_GEHEIMNIS)"), this);
+    auto *bl = new QHBoxLayout(bau);
+    m_pruefzeichen = new QLabel(bau);
+    m_pruefzeichen->setWordWrap(true);
+    auto *geheim = new QPushButton(QStringLiteral("Geheimnis kopieren"), bau);
+    bl->addWidget(m_pruefzeichen, 1);
+    bl->addWidget(geheim);
     l->addWidget(bau);
 
     connect(m_inhaber, &QLineEdit::textChanged, this, &Generatorfenster::rechneEnde);
@@ -153,19 +156,17 @@ Generatorfenster::Generatorfenster(const QString &ordner, QWidget *eltern) : QWi
     connect(m_zahl, &QSpinBox::valueChanged, this, &Generatorfenster::rechneEnde);
     connect(m_laufzeit, &QComboBox::currentIndexChanged, this, &Generatorfenster::rechneEnde);
     connect(m_ausstellen, &QPushButton::clicked, this, &Generatorfenster::stelleAus);
-    connect(m_kopieren, &QPushButton::clicked, this, [this] { QGuiApplication::clipboard()->setText(m_ergebnis->toPlainText()); });
-    connect(m_sichern, &QPushButton::clicked, this, [this] {
-        const QString pfad = QFileDialog::getSaveFileName(this, QStringLiteral("Lizenz speichern"), QStringLiteral("Tanzturnier.tzlizenz"),
-                                                          QStringLiteral("Lizenz (*.tzlizenz)"));
-        if (pfad.isEmpty())
-            return;
-        QSaveFile d(pfad);
-        if (!d.open(QIODevice::WriteOnly) || d.write(m_ergebnis->toPlainText().toUtf8() + '\n') < 0 || !d.commit())
-            QMessageBox::warning(this, windowTitle(), QStringLiteral("Speichern fehlgeschlagen: %1").arg(d.errorString()));
+    connect(m_kopieren, &QPushButton::clicked, this, [this] {
+        QGuiApplication::clipboard()->setText(QStringLiteral("Inhaber: %1\nLizenzschlüssel: %2\n")
+                                                  .arg(m_kopieren->property("inhaber").toString(), m_ergebnis->text()));
+    });
+    connect(geheim, &QPushButton::clicked, this, [this] {
+        QGuiApplication::clipboard()->setText(m_aussteller.geheimnisText());
+        m_meldung->setText(QStringLiteral("Geheimnis in der Zwischenablage. Nur als Secret bei GitHub oder in der Umgebung des "
+                                          "Baurechners einfügen, nirgends sonst."));
     });
     connect(zeige, &QPushButton::clicked, this, [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_ordner)); });
     m_kopieren->setEnabled(false);
-    m_sichern->setEnabled(false);
     rechneEnde();
 }
 
@@ -183,7 +184,8 @@ bool Generatorfenster::oeffne()
         }
         m_aussteller.oeffne(m_ordner, k, &fehler);
     }
-    m_oeffentlich->setText(m_aussteller.oeffentlichText());
+    m_pruefzeichen->setText(QStringLiteral("Prüfzeichen %1. Dasselbe zeigt CMake beim Konfigurieren, wenn das Geheimnis stimmt.")
+                                .arg(m_aussteller.pruefzeichen()));
     return true;
 }
 
@@ -205,7 +207,6 @@ void Generatorfenster::rechneEnde()
 void Generatorfenster::stelleAus()
 {
     Lizenz z;
-    z.nummer = m_aussteller.naechsteNummer(QDate::currentDate().year());
     z.inhaber = m_inhaber->text();
     for (const QCheckBox *c : std::as_const(m_module))
         if (c->isChecked())
@@ -213,14 +214,15 @@ void Generatorfenster::stelleAus()
     z.ab = m_ab->date();
     if (m_laufzeit->currentData().toInt() != Unbefristet)
         z.bis = m_bis->date();
-    QString fehler;
-    const QString s = m_aussteller.stelleAus(z, &fehler);
+    QString nummer, fehler;
+    const QString s = m_aussteller.stelleAus(z, &nummer, &fehler);
     m_meldung->setText(s.isEmpty() ? fehler
-                                   : QStringLiteral("Lizenz %1 für %2 ausgestellt und in lizenzen.csv eingetragen.")
-                                         .arg(z.nummer, z.inhaber.simplified()));
-    m_ergebnis->setPlainText(s);
+                                   : QStringLiteral("Lizenz %1 für „%2“ ausgestellt und in lizenzen.csv eingetragen. Der Kunde trägt "
+                                                    "den Namen genau so ein; Groß- und Kleinschreibung, Leer- und Satzzeichen zählen nicht.")
+                                         .arg(nummer, z.inhaber.simplified()));
+    m_ergebnis->setText(s);
+    m_kopieren->setProperty("inhaber", z.inhaber.simplified());
     m_kopieren->setEnabled(!s.isEmpty());
-    m_sichern->setEnabled(!s.isEmpty());
 }
 
 } // namespace tz
