@@ -1,5 +1,5 @@
-// Skizze der Schnittstelle für einen späteren Versand an die ESV.
-// KEIN Netzwerkcode, keine Implementierung in diesem Projekt.
+// Schmale Schnittstelle für den Versand an die ESV, ohne Netzwerkcode.
+// Die Umsetzung über das Netz ist EsvClient (esv/esvclient.h, Bibliothek esvnetz).
 //
 // Ablauf laut Doku („Ergebnisse (schreibend)“, 1.6.2 und 2.0.0-wip):
 //   POST /api/v1/ergebnis/{turnierId}

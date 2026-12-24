@@ -83,6 +83,7 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
 void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // checkinselbsttest.cpp
 void lizenzTest(const std::function<void(bool, const QString &)> &pruefe); // lizenzselbsttest.cpp
 void wdsfTest(const std::function<void(bool, const QString &)> &pruefe);   // wdsfselbsttest.cpp
+void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, const QString &)> &pruefe); // esvselbsttest.cpp
 void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                         const std::function<void(bool, const QString &)> &pruefe); // zeitplanselbsttest.cpp
 void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QString &)> &bildpfad,
@@ -1671,6 +1672,7 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
         f.oeffneEsvDatei(0, false);
         pruefe(gesehen, QStringLiteral("ESV %1: Dialog geöffnet").arg(name));
     }
+    esvNetzTest(f.veranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
 
     // ESV-Ausfallmeldung
     {

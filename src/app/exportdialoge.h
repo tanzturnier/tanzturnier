@@ -43,6 +43,8 @@ class QTextBrowser;
 
 namespace tz {
 
+class EsvClient;
+
 // Ersatz für Rückfragen und Dateiwahl (Selbsttest); leer = echte Dialoge.
 struct ExportErsatz {
     std::function<bool(const QString &titel, const QString &text)> rueckfrage;
@@ -160,6 +162,14 @@ public:
     // Dateiwahl (bzw. Ersatz). false: abgebrochen, gesperrt oder Schreibfehler.
     bool speichere(const QString &pfad = {});
     QString gespeichert() const { return m_gespeichert; }
+    // Sendet dieselben Bytes an die ESV (Zugang unter Turnier → ESV-Zugang …),
+    // nach einer Rückfrage. false: gesperrt, kein Zugang, abgelehnt oder schon
+    // unterwegs; das Ergebnis steht später im Status (gesendet()).
+    bool sende();
+    bool sendet() const { return m_sendet; }
+    bool gesendet() const { return m_gesendet; }
+    QString statusText() const;
+    QPushButton *sendeKnopf() const { return m_senden; }
     QString pruefsumme() const { return m_pruefsumme; }
     QString dateiname() const;
 
@@ -196,6 +206,9 @@ private:
     QWidget *m_erweitert;
     QList<esv::Befund> m_befunde;
     QString m_gespeichert, m_pruefsumme, m_regelwerkWarnung;
+    EsvClient *m_client = nullptr; // erst beim Senden angelegt
+    QPushButton *m_senden = nullptr;
+    bool m_sendet = false, m_gesendet = false;
     QComboBox *m_version;
     QListWidget *m_liste;
     QCheckBox *m_trotzdem;

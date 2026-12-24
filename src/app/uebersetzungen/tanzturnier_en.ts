@@ -2,6 +2,65 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_GB" sourcelanguage="de_DE">
 <context>
+    <name></name>
+    <message>
+        <source>Bemerkung der ESV zur Veranstaltung: %1</source>
+        <translation>ESV remark on the event: %1</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
+        <translation>Adjudicator %1: the ESV gives only the number; please add the name.</translation>
+    </message>
+    <message>
+        <source>%1 %2: Die ESV nennt nur die Nummer; den Namen bitte nachtragen.</source>
+        <translation>%1 %2: the ESV gives only the number; please add the name.</translation>
+    </message>
+    <message>
+        <source>%1 nicht übernommen: %2</source>
+        <translation>%1 not imported: %2</translation>
+    </message>
+    <message>
+        <source>%1: Die Tänze der Klasse ließen sich nicht bestimmen, bitte prüfen.</source>
+        <translation>%1: the dances of the class could not be determined, please check.</translation>
+    </message>
+    <message>
+        <source>%1: Startgebühr laut ESV „%2“, bitte von Hand eintragen.</source>
+        <translation>%1: entry fee according to the ESV “%2”, please enter by hand.</translation>
+    </message>
+    <message>
+        <source>%1: Bemerkung der ESV: %2</source>
+        <translation>%1: ESV remark: %2</translation>
+    </message>
+    <message>
+        <source>Turnierleiter</source>
+        <translation>Tournament Director</translation>
+    </message>
+    <message>
+        <source>Beisitzer</source>
+        <translation>Assessor</translation>
+    </message>
+    <message>
+        <source>Chairperson</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>Die Turniermeldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig.</source>
+        <translation>Entries have not yet opened at the ESV; the start list is empty or incomplete.</translation>
+    </message>
+    <message>
+        <source>Der Meldestand der ESV ist noch nicht final. Den finalen Stand gibt es frühestens am Tag vor dem Turnier.</source>
+        <translation>The ESV entries are not yet final. The final state is available on the day before the competition at the earliest.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.</source>
+        <translation>%1: ESV start number %2 is already taken; %3 is kept.</translation>
+    </message>
+    <message>
+        <source>%1 hat laut ESV eine Startsperre (%2 %3 %4).</source>
+        <translation>%1 is barred from starting according to the ESV (%2 %3 %4).</translation>
+    </message>
+</context>
+<context>
     <name>Kern</name>
     <message>
         <source>noch nicht begonnen</source>
@@ -7705,6 +7764,22 @@ The file %3 can be restored from the bin.</translation>
         <source>Veranstaltung angelegt</source>
         <translation>Event created</translation>
     </message>
+    <message>
+        <source>Aus der ESV …</source>
+        <translation>From the ESV …</translation>
+    </message>
+    <message>
+        <source>Legt eine Veranstaltung aus der ESV des DTV an: Turniere, Wertungsrichter, Turnierleitung und gemeldete Paare.</source>
+        <translation>Creates an event from the DTV&apos;s ESV: competitions, adjudicators, competition officials and entered couples.</translation>
+    </message>
+    <message>
+        <source>ESV-Zugang fehlt</source>
+        <translation>ESV access missing</translation>
+    </message>
+    <message>
+        <source>Für den Abruf braucht das Programm die Adresse der ESV, die Zugangsdaten des Vereinsportals und den Kennschlüssel des Programms. Sie werden im nächsten Schritt eingetragen und lassen sich später unter Turnier → ESV-Zugang … ändern.</source>
+        <translation>To fetch data the program needs the address of the ESV, the credentials of the club portal and the program&apos;s software token. They are entered in the next step and can be changed later under Competition → ESV access ….</translation>
+    </message>
 </context>
 <context>
     <name>tz::CheckinFenster</name>
@@ -8736,6 +8811,136 @@ It is created from all entered and present couples in the start list.</translati
     </message>
 </context>
 <context>
+    <name>tz::EsvClient</name>
+    <message>
+        <source>Die Adresse der ESV fehlt. Der DTV nennt sie zusammen mit dem Kennschlüssel.</source>
+        <translation>The address of the ESV is missing. The DTV provides it together with the software token.</translation>
+    </message>
+    <message>
+        <source>Das ist keine brauchbare Adresse. Beispiel: https://esv.example.org</source>
+        <translation>This is not a usable address. Example: https://esv.example.org</translation>
+    </message>
+    <message>
+        <source>Die Adresse muss mit https:// beginnen, sonst gingen die Zugangsdaten offen durchs Netz.</source>
+        <translation>The address must start with https://, otherwise the credentials would travel unencrypted.</translation>
+    </message>
+    <message>
+        <source>Die Adresse der ESV ist nicht eingetragen.</source>
+        <translation>The address of the ESV has not been entered.</translation>
+    </message>
+    <message>
+        <source>Der Kennschlüssel des Programms für die ESV ist nicht eingetragen.</source>
+        <translation>The program&apos;s software token for the ESV has not been entered.</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten für die ESV sind nicht eingetragen.</source>
+        <translation>The credentials for the ESV have not been entered.</translation>
+    </message>
+    <message>
+        <source>Die Antwort der ESV ist zu groß.</source>
+        <translation>The reply from the ESV is too large.</translation>
+    </message>
+    <message>
+        <source>Das Zertifikat der ESV ist nicht gültig. Es wurde nichts übertragen.</source>
+        <translation>The certificate of the ESV is not valid. Nothing was transmitted.</translation>
+    </message>
+    <message>
+        <source>Die ESV hat nicht geantwortet. Ob die Daten angekommen sind, ist offen; bitte im Vereinsportal nachsehen oder noch einmal senden.</source>
+        <translation>The ESV did not reply. Whether the data arrived is unknown; please check in the club portal or send again.</translation>
+    </message>
+    <message>
+        <source>Die ESV antwortet nicht.</source>
+        <translation>The ESV does not reply.</translation>
+    </message>
+    <message>
+        <source>Die ESV ist nicht erreichbar. Besteht eine Verbindung zum Internet?</source>
+        <translation>The ESV cannot be reached. Is there an internet connection?</translation>
+    </message>
+    <message>
+        <source>Die ESV hält die Daten für ungültig (400).</source>
+        <translation>The ESV considers the data invalid (400).</translation>
+    </message>
+    <message>
+        <source>Die ESV nimmt Benutzername oder Kennwort nicht an.</source>
+        <translation>The ESV does not accept the user name or password.</translation>
+    </message>
+    <message>
+        <source>Die ESV kennt diesen Eintrag nicht.</source>
+        <translation>The ESV does not know this entry.</translation>
+    </message>
+    <message>
+        <source>Die ESV nimmt das Ergebnis erst ab Turnierbeginn an.</source>
+        <translation>The ESV accepts the result only from the start of the competition.</translation>
+    </message>
+    <message>
+        <source>Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter ESV-Zugang die andere Fassung wählen.</source>
+        <translation>The ESV does not support this version of the interface here (406). Choose the other version under ESV access.</translation>
+    </message>
+    <message>
+        <source>Die ESV verlangt eine neuere Version des Programms.</source>
+        <translation>The ESV requires a newer version of the program.</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt den Kennschlüssel des Programms ab.</source>
+        <translation>The ESV rejects the program&apos;s software token.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist bei der ESV bereits hochgeladen und geschlossen.</source>
+        <translation>The competition has already been uploaded to the ESV and is closed.</translation>
+    </message>
+    <message>
+        <source>Die Frist für das Hochladen ist vorbei; die ESV rechnet das Turnier der nächsten Woche zu.</source>
+        <translation>The upload deadline has passed; the ESV counts the competition towards next week.</translation>
+    </message>
+    <message>
+        <source>Die ESV hält das Ergebnis für unvollständig.</source>
+        <translation>The ESV considers the result incomplete.</translation>
+    </message>
+    <message>
+        <source>Ein Starter ist laut ESV in dieser Turnierart nicht startberechtigt.</source>
+        <translation>According to the ESV a competitor is not eligible to start in this discipline.</translation>
+    </message>
+    <message>
+        <source>Die Daten sind bei der ESV unvollständig angekommen. Bitte noch einmal senden.</source>
+        <translation>The data arrived incomplete at the ESV. Please send again.</translation>
+    </message>
+    <message>
+        <source>Die Testumgebung der ESV lehnt ab: Die Turnier-ID gehört zum Arbeitssystem.</source>
+        <translation>The ESV sandbox refuses: the competition ID belongs to the production system.</translation>
+    </message>
+    <message>
+        <source>Die Adresse der ESV leitet weiter. Es wurde nichts übertragen.</source>
+        <translation>The address of the ESV redirects. Nothing was transmitted.</translation>
+    </message>
+    <message>
+        <source>Bei der ESV ist ein Fehler aufgetreten (%1). Bitte später noch einmal versuchen.</source>
+        <translation>An error occurred at the ESV (%1). Please try again later.</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt ab: %1 (Code %2)</source>
+        <translation>The ESV refuses: %1 (code %2)</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt ab (Code %1).</source>
+        <translation>The ESV refuses (code %1).</translation>
+    </message>
+    <message>
+        <source>Die Antwort der ESV ist nicht lesbar.</source>
+        <translation>The reply from the ESV cannot be read.</translation>
+    </message>
+    <message>
+        <source>Unter dieser Adresse antwortet etwas anderes als die ESV.</source>
+        <translation>Something other than the ESV replies at this address.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Verbunden. Die ESV nimmt Zugangsdaten und Kennschlüssel an (%n Veranstaltung(en) sichtbar).</source>
+        <translation>
+            <numerusform>Connected. The ESV accepts credentials and software token (%n event visible).</numerusform>
+            <numerusform>Connected. The ESV accepts credentials and software token (%n events visible).</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>tz::EsvDialog</name>
     <message>
         <source>ESV-Ergebnisdatei speichern</source>
@@ -8752,10 +8957,6 @@ It is created from all entered and present couples in the start list.</translati
     <message>
         <source>Achtung: Dieses Turnier lief nicht nach einer mitgelieferten DTV-Fassung, sondern %1. Die ESV erwartet Turniere nach der gültigen TSO; bitte vor dem Hochladen klären.</source>
         <translation>Caution: this competition was not run under a DTV version supplied with the program but under %1. The ESV expects competitions under the valid TSO; please clarify before uploading.</translation>
-    </message>
-    <message>
-        <source>Diese Datei wird nur gespeichert, &lt;b&gt;nicht gesendet&lt;/b&gt;. Das Programm stellt keine Verbindung zum Verband her und fragt keine Zugangsdaten ab. Das Hochladen erfolgt außerhalb des Programms.</source>
-        <translation>This file is only saved, &lt;b&gt;not sent&lt;/b&gt;. The program does not connect to the association and does not ask for login details. Uploading takes place outside the program.</translation>
     </message>
     <message>
         <source>Befunde der Prüfung</source>
@@ -8890,6 +9091,261 @@ Click to show the names.</translation>
     <message>
         <source>DTV-ID fehlt (Pflicht bei DTV-Paaren).</source>
         <translation>DTV ID missing (mandatory for DTV couples).</translation>
+    </message>
+    <message>
+        <source>„Datei speichern“ legt die Datei nur ab, es wird dabei &lt;b&gt;nichts gesendet&lt;/b&gt;. „An die ESV senden“ überträgt dieselben Daten mit dem Zugang aus Turnier → ESV-Zugang … an den Verband, nach einer Rückfrage.</source>
+        <translation>“Save file” only stores the file, &lt;b&gt;nothing is sent&lt;/b&gt;. “Send to the ESV” transmits the same data to the federation using the access from Competition → ESV access …, after a confirmation.</translation>
+    </message>
+    <message>
+        <source>An die ESV senden …</source>
+        <translation>Send to the ESV …</translation>
+    </message>
+    <message>
+        <source>Senden nicht möglich: Dem Turnier fehlt die ESV-Turniernummer (Turnierdaten, Feld Turniernummer).</source>
+        <translation>Cannot send: the competition has no ESV competition number (competition data, field competition number).</translation>
+    </message>
+    <message>
+        <source>Senden nicht möglich: %1</source>
+        <translation>Cannot send: %1</translation>
+    </message>
+    <message>
+        <source>Ausfallmeldung für ESV-Turnier %1 an %2 senden (Fassung %3)?</source>
+        <translation>Send cancellation notice for ESV competition %1 to %2 (version %3)?</translation>
+    </message>
+    <message>
+        <source>Endergebnis für ESV-Turnier %1 an %2 senden (Fassung %3)?
+
+Ein angenommenes Endergebnis schließt die ESV ab; ein späteres Hochladen weist sie zurück.</source>
+        <translation>Send final result for ESV competition %1 to %2 (version %3)?
+
+The ESV closes an accepted final result; it rejects a later upload.</translation>
+    </message>
+    <message>
+        <source>Zwischenstand für ESV-Turnier %1 an %2 senden (Fassung %3)?</source>
+        <translation>Send interim result for ESV competition %1 to %2 (version %3)?</translation>
+    </message>
+    <message>
+        <source>Die Prüfung meldet Fehler; die ESV nimmt die Daten so voraussichtlich nicht an.</source>
+        <translation>The check reports errors; the ESV will probably not accept the data as it is.</translation>
+    </message>
+    <message>
+        <source>An die ESV senden</source>
+        <translation>Send to the ESV</translation>
+    </message>
+    <message>
+        <source>Sende an die ESV …</source>
+        <translation>Sending to the ESV …</translation>
+    </message>
+    <message>
+        <source>Von der ESV angenommen (%1 Bytes, Code %2).</source>
+        <translation>Accepted by the ESV (%1 bytes, code %2).</translation>
+    </message>
+    <message>
+        <source>Nicht angenommen: %1</source>
+        <translation>Not accepted: %1</translation>
+    </message>
+    <message>
+        <source>Angabe der ESV: %1</source>
+        <translation>Detail from the ESV: %1</translation>
+    </message>
+    <message>
+        <source>Ob die Daten ankamen, ist offen; bitte im Portal nachsehen, bevor erneut gesendet wird.</source>
+        <translation>Whether the data arrived is unknown; please check in the portal before sending again.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvVeranstaltungDialog</name>
+    <message>
+        <source>Veranstaltung aus der ESV</source>
+        <translation>Event from the ESV</translation>
+    </message>
+    <message>
+        <source>Zeigt die Veranstaltungen, die die ESV für den eingetragenen Zugang freigibt, und legt aus einer davon eine neue Veranstaltung an: Turniere, Wertungsrichter, Turnierleitung und gemeldete Paare. Es wird nur gelesen, nichts an die ESV gesendet.</source>
+        <translation>Shows the events the ESV releases for the entered access and creates a new event from one of them: competitions, adjudicators, competition officials and entered couples. Data is only read, nothing is sent to the ESV.</translation>
+    </message>
+    <message>
+        <source>Liste neu laden</source>
+        <translation>Reload list</translation>
+    </message>
+    <message>
+        <source>Datum</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Veranstaltung</source>
+        <translation>Event</translation>
+    </message>
+    <message>
+        <source>Ort</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Beginn</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>ESV-Nr.</source>
+        <translation>ESV no.</translation>
+    </message>
+    <message>
+        <source>Hinweis</source>
+        <translation>Note</translation>
+    </message>
+    <message>
+        <source>Anlegen und öffnen</source>
+        <translation>Create and open</translation>
+    </message>
+    <message>
+        <source>(ohne Titel)</source>
+        <translation>(untitled)</translation>
+    </message>
+    <message>
+        <source>Die ESV gibt für diesen Zugang zurzeit keine Veranstaltung frei.</source>
+        <translation>The ESV currently releases no event for this access.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Veranstaltung(en). Eine auswählen, um ihre Turniere zu sehen.</source>
+        <translation>
+            <numerusform>%n event. Select it to see its competitions.</numerusform>
+            <numerusform>%n events. Select one to see its competitions.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Meldung(en)</source>
+        <translation>
+            <numerusform>%n entry</numerusform>
+            <numerusform>%n entries</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 von %2 Turnieren lassen sich übernehmen.</source>
+        <translation>%1 of %2 competitions can be imported.</translation>
+    </message>
+    <message>
+        <source>Der Meldestand ist bei der ESV noch nicht final.</source>
+        <translation>The entries are not yet final at the ESV.</translation>
+    </message>
+    <message>
+        <source>Lade die Veranstaltungen von der ESV …</source>
+        <translation>Loading events from the ESV …</translation>
+    </message>
+    <message>
+        <source>Lade Turniere und Startliste …</source>
+        <translation>Loading competitions and start list …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvVeranstaltungslader</name>
+    <message>
+        <source>Wettbewerbsart „%1“ übernimmt das Programm aus der ESV noch nicht.</source>
+        <translation>The program does not yet import competition type “%1” from the ESV.</translation>
+    </message>
+    <message>
+        <source>Turnierart „%1“ führt das Programm nicht.</source>
+        <translation>The program does not run discipline “%1”.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::EsvZugangDialog</name>
+    <message>
+        <source>Die Adresse der ESV ist noch nicht eingetragen (Turnier → ESV-Zugang …).</source>
+        <translation>The address of the ESV has not been entered yet (Competition → ESV access …).</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → ESV-Zugang …).</source>
+        <translation>The ESV credentials have not been entered completely yet (Competition → ESV access …).</translation>
+    </message>
+    <message>
+        <source>ESV-Zugang</source>
+        <translation>ESV access</translation>
+    </message>
+    <message>
+        <source>Mit diesem Zugang liest das Programm bei der ESV des DTV Veranstaltungen, Startlisten und Lizenzträger und sendet auf Knopfdruck Ergebnisse und Ausfallmeldungen. Von selbst wird nichts gesendet.</source>
+        <translation>With this access the program reads events, start lists and licence holders from the DTV&apos;s ESV and sends results and cancellation notices at the push of a button. Nothing is sent automatically.</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten ESV</source>
+        <translation>ESV credentials</translation>
+    </message>
+    <message>
+        <source>https://… (vom DTV mit dem Kennschlüssel mitgeteilt)</source>
+        <translation>https://… (provided by the DTV with the software token)</translation>
+    </message>
+    <message>
+        <source>Adresse des Arbeitssystems oder der Sandbox, ohne „/api/v1“.</source>
+        <translation>Address of the production system or the sandbox, without “/api/v1”.</translation>
+    </message>
+    <message>
+        <source>1.6.2 (gültig)</source>
+        <translation>1.6.2 (in force)</translation>
+    </message>
+    <message>
+        <source>2.0.0-wip (in Arbeit, mit Formationen)</source>
+        <translation>2.0.0-wip (in progress, with formations)</translation>
+    </message>
+    <message>
+        <source>2.0.0-wip nur wählen, wenn der DTV den Zugang dafür freigeschaltet hat.</source>
+        <translation>Choose 2.0.0-wip only if the DTV has enabled the access for it.</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten im %1 speichern</source>
+        <translation>Store credentials in the %1</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten gelten nur, bis das Programm endet (kein Schlüsselspeicher vorhanden)</source>
+        <translation>Credentials are valid only until the program ends (no key store available)</translation>
+    </message>
+    <message>
+        <source>Verbindung prüfen</source>
+        <translation>Test connection</translation>
+    </message>
+    <message>
+        <source>Gespeicherte Zugangsdaten entfernen</source>
+        <translation>Remove stored credentials</translation>
+    </message>
+    <message>
+        <source>Benutzer und Kennwort sind die des Vereinsportals. Den Kennschlüssel vergibt der DTV für das Programm.</source>
+        <translation>User and password are those of the club portal. The software token is issued by the DTV for the program.</translation>
+    </message>
+    <message>
+        <source>Adresse der ESV</source>
+        <translation>Address of the ESV</translation>
+    </message>
+    <message>
+        <source>Fassung der Schnittstelle</source>
+        <translation>Interface version</translation>
+    </message>
+    <message>
+        <source>Benutzer</source>
+        <translation>User</translation>
+    </message>
+    <message>
+        <source>Kennwort</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <source>Kennschlüssel</source>
+        <translation>Software token</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst Benutzer, Kennwort und Kennschlüssel eintragen.</source>
+        <translation>Please enter user, password and software token first.</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten werden mit OK entfernt.</source>
+        <translation>The credentials will be removed with OK.</translation>
+    </message>
+    <message>
+        <source>gespeichert, leer lassen, um es zu behalten</source>
+        <translation>stored, leave empty to keep it</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten ließen sich nicht im %1 speichern (%2). Sie gelten nur, bis das Programm endet.</source>
+        <translation>The credentials could not be stored in the %1 (%2). They are valid only until the program ends.</translation>
     </message>
 </context>
 <context>
@@ -9752,6 +10208,10 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>&amp;WDSF-Zugang …</source>
         <translation>&amp;WDSF access …</translation>
+    </message>
+    <message>
+        <source>ES&amp;V-Zugang …</source>
+        <translation>ES&amp;V access …</translation>
     </message>
 </context>
 <context>

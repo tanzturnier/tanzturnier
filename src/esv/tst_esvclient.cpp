@@ -1,0 +1,650 @@
+// ESV-Schnittstelle im Netz: Leser der Antworten, beide Fassungen (1.6.2 und
+// 2.0.0-wip), Schutz der Zugangsdaten, Fehlercodes, Uploads, Import.
+// Gegenstelle ist der Nachbau (esvattrappe). Daten erfunden.
+#include "esv/esvattrappe.h"
+#include "esv/esvclient.h"
+#include "esv/esvimport.h"
+#include "esv/esvjson.h"
+#include "kern/stammdaten.h"
+
+#include <QCryptographicHash>
+#include <QJsonValue>
+#include <QSignalSpy>
+#include <QTest>
+
+using namespace tz;
+using esv::Version;
+
+namespace {
+
+const QByteArray kBenutzer = "verein-42", kKennwort = "streng:geheim", kToken = "kennschluessel-123";
+
+struct Aufbau {
+    EsvAttrappe api{kBenutzer, kKennwort, kToken};
+    EsvClient client;
+    explicit Aufbau(Version version = Version::V2_0_0)
+    {
+        QVERIFY(api.starte());
+        QVERIFY(client.setzeBasis(QUrl(api.basis())));
+        client.setzeVersion(version);
+        client.setzeProgramm(QStringLiteral("Tanzturnier"), QStringLiteral("27.0314.0900"));
+        client.setzeZugang({QString::fromLatin1(kBenutzer), QString::fromLatin1(kKennwort), QString::fromLatin1(kToken)});
+    }
+};
+
+// Ruft auf und wartet auf die Antwort.
+template <typename T, typename F>
+EsvErgebnis<T> hole(F aufruf)
+{
+    EsvErgebnis<T> e;
+    bool da = false;
+    aufruf([&](const EsvErgebnis<T> &r) {
+        e = r;
+        da = true;
+    });
+    [&] { QTRY_VERIFY_WITH_TIMEOUT(da, 10000); }();
+    return e;
+}
+
+const QByteArray kErgebnisL2 = R"({"endergebnis":true,"taenze":["LW","TG","QU"],"starter":[]})";
+const QByteArray kErgebnisL1 = R"({"taenze":["LW","TG","QU"],"starter":[]})";
+
+} // namespace
+
+class TstEsvClient : public QObject {
+    Q_OBJECT
+private slots:
+    void bausteine()
+    {
+        QCOMPARE(esvZahl(QJsonValue(12)), 12);
+        QCOMPARE(esvZahl(QJsonValue(QStringLiteral("12"))), 12);
+        QCOMPARE(esvZahl(QJsonValue(), -1), -1);
+        QCOMPARE(esvZahl(QJsonValue(QStringLiteral("x")), -1), -1);
+        QCOMPARE(esvZahl(QJsonValue(1e300)), 0);
+        QCOMPARE(esvKommazahl(QJsonValue(QStringLiteral("10,5"))), 10.5);
+        QCOMPARE(esvKommazahl(QJsonValue(10.5)), 10.5);
+        QCOMPARE(esvDatum(QJsonValue(QStringLiteral("2027-03-13T00:00:00+01:00"))), QDate(2027, 3, 13));
+        QVERIFY(!esvDatum(QJsonValue()).isValid());
+    }
+
+    void adresse()
+    {
+        QString grund;
+        QVERIFY(!esvBasis(QString(), &grund).isValid()); // die Doku nennt keinen Host
+        QVERIFY(grund.contains(QStringLiteral("fehlt")));
+        QCOMPARE(esvBasis(QStringLiteral("esv.example.org")).toString(), QStringLiteral("https://esv.example.org"));
+        QCOMPARE(esvBasis(QStringLiteral("https://esv.example.org/api/v1/")).toString(), QStringLiteral("https://esv.example.org"));
+        QCOMPARE(esvBasis(QStringLiteral("https://esv.example.org/sandbox/api/v1")).toString(), QStringLiteral("https://esv.example.org/sandbox"));
+        QVERIFY(!esvBasis(QStringLiteral("http://esv.example.org"), &grund).isValid()); // Zugangsdaten nie offen
+        QVERIFY(grund.contains(QStringLiteral("https")));
+        QVERIFY(esvBasis(QStringLiteral("http://localhost:8097")).isValid());
+        QVERIFY(!esvBasis(QStringLiteral("https://nutzer:pw@esv.example.org")).isValid());
+    }
+
+    void koepfe()
+    {
+        QCOMPARE(esvUserAgent(QStringLiteral("Tanzturnier"), QStringLiteral("1.0"), QStringLiteral("abc")), QByteArray("Tanzturnier/1.0; Token=abc"));
+        // Nichts, was einen weiteren Kopf einschleusen könnte
+        QVERIFY(!esvUserAgent(QStringLiteral("A B"), QStringLiteral("1\r\nX: y"), QStringLiteral("t\nZ: 1")).contains('\n'));
+        QCOMPARE(esvMedientyp(Version::V1_6_2, "ergebnis"), QByteArray("application/json"));
+        QCOMPARE(esvMedientyp(Version::V2_0_0, "ergebnis"), QByteArray("application/vnd.tanzsport.esv.v1.ergebnis.l2+json"));
+    }
+
+    void formWirdGeprueft()
+    {
+        bool ok = true;
+        liesEsvVeranstaltungen("{\"id\":1}", &ok);
+        QVERIFY(!ok); // Objekt statt Liste
+        liesEsvVeranstaltung("[]", &ok);
+        QVERIFY(!ok);
+        liesEsvStartliste("<html>Wartung</html>", &ok);
+        QVERIFY(!ok);
+        QCOMPARE(liesEsvVeranstaltungen("[]", &ok).size(), 0);
+        QVERIFY(ok);
+        // Fremde Namen: keine Zeilenumbrüche oder Steuerzeichen in Listen und Ausdrucken
+        const auto l = liesEsvVeranstaltungen("[{\"id\":\"7\",\"ort\":\"Muster\\nstadt\\t \"}]", &ok);
+        QCOMPARE(l.at(0).id, 7);
+        QCOMPARE(l.at(0).ort, QStringLiteral("Muster stadt"));
+        const EsvAntwort a = liesEsvAntwort("{\"code\":\"604\",\"fehler\":\"unvollständig\",\"detail\":\"starter[3]\"}");
+        QCOMPARE(a.code, 604);
+        QCOMPARE(a.detail, QStringLiteral("starter[3]"));
+        QCOMPARE(liesEsvAntwort("").code, 0);
+    }
+
+    void veranstaltungen_data()
+    {
+        QTest::addColumn<bool>("neu");
+        QTest::newRow("1.6.2") << false;
+        QTest::newRow("2.0.0") << true;
+    }
+    void veranstaltungen()
+    {
+        QFETCH(bool, neu);
+        Aufbau a(neu ? Version::V2_0_0 : Version::V1_6_2);
+        const auto l = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
+        QVERIFY2(l.ok(), qPrintable(l.fehler.text));
+        QCOMPARE(l.wert.size(), 2);
+        QCOMPARE(l.wert.at(0).id, EsvAttrappe::kVeranstaltung);
+        QCOMPARE(l.wert.at(0).von, QDate(2027, 3, 13));
+        QCOMPARE(l.wert.at(0).ort, QStringLiteral("Musterstadt"));
+        QVERIFY(l.wert.at(1).titel.isEmpty());
+        QCOMPARE(a.api.anfragen, QStringList{"GET /api/v1/veranstaltungen"});
+        QCOMPARE(a.api.userAgents.at(0), QByteArray("Tanzturnier/27.0314.0900; Token=" + kToken));
+        QCOMPARE(a.api.annehmen, neu ? QByteArray("application/vnd.tanzsport.esv.v1.veranstaltungsliste.l2+json") : QByteArray("application/json"));
+    }
+
+    void veranstaltung()
+    {
+        Aufbau a;
+        const auto v = hole<EsvVeranstaltung>([&](auto r) { a.client.veranstaltung(EsvAttrappe::kVeranstaltung, r); });
+        QVERIFY2(v.ok(), qPrintable(v.fehler.text));
+        QCOMPARE(a.api.anfragen.last(), QStringLiteral("GET /api/v1/turniere/4711")); // der Pfad heißt „turniere“
+        QCOMPARE(v.wert.titel, QStringLiteral("Frühjahrsturnier Musterstadt"));
+        QCOMPARE(v.wert.staetteOrt, QStringLiteral("Musterstadt"));
+        QVERIFY(v.wert.bemerkung.contains(QLatin1Char('\n'))); // Freitext behält Zeilen
+        QCOMPARE(v.wert.ausrichter.email, QStringLiteral("turnier@tsc-erfunden.example"));
+        QCOMPARE(v.wert.ausrichter.ltv.name, QStringLiteral("TBW"));
+        QCOMPARE(v.wert.flaechen.size(), 1);
+        QCOMPARE(v.wert.flaechen.at(0).laenge, 16.5); // „16,5“
+        QCOMPARE(v.wert.wertungsrichter.size(), 3);
+        QCOMPARE(v.wert.wertungsrichter.at(0).nachname, QStringLiteral("Ahorn")); // Feld „nachame“ der Doku
+        QCOMPARE(v.wert.wertungsrichter.at(0).titel, QStringLiteral("Dr."));
+        QCOMPARE(v.wert.wertungsrichter.at(2).wdsfMin, QStringLiteral("10090003"));
+        QCOMPARE(v.wert.wertungsrichter.at(0).lizenzen, (QStringList{"WR-A-Std", "WR-A-Lat"}));
+        QCOMPARE(v.wert.turniere.size(), 3); // Level 2: mit Formation
+        const EsvTurnier &t = v.wert.turniere.at(1);
+        QCOMPARE(t.id, EsvAttrappe::kTurnierLatein);
+        QCOMPARE(t.startzeit, QStringLiteral("15:00"));
+        QCOMPARE(t.startzeitKorrigiert, QStringLiteral("15:30"));
+        QCOMPARE(t.flaeche, QStringLiteral("A"));
+        QCOMPARE(t.turnierart, QStringLiteral("Lat"));
+        QCOMPARE(t.startklasseLiga, QStringLiteral("C"));
+        QCOMPARE(t.zulassung, QStringList{"DTV"});
+        QCOMPARE(t.turnierrang, 2);
+        QVERIFY(t.aufstiegsturnier && !t.wanderpokal);
+        QCOMPARE(t.startgebuehr, QStringLiteral("12.5"));
+        QCOMPARE(t.wertungsrichter.size(), 3);
+        QCOMPARE(t.turnierleiter, QStringLiteral("DE100000007"));
+        QVERIFY(t.chairman.isEmpty() && t.ranglistenId.isEmpty());
+        QCOMPARE(v.wert.turniere.at(2).startgebuehr, QStringLiteral("frei"));
+
+        // 1.6.2: ohne Formation, Feld „flaechenID“ in der Schreibweise der Doku
+        Aufbau alt(Version::V1_6_2);
+        const auto w = hole<EsvVeranstaltung>([&](auto r) { alt.client.veranstaltung(EsvAttrappe::kVeranstaltung, r); });
+        QVERIFY(w.ok());
+        QCOMPARE(w.wert.turniere.size(), 2);
+        QCOMPARE(w.wert.turniere.at(0).flaeche, QStringLiteral("A"));
+
+        const auto fehlt = hole<EsvVeranstaltung>([&](auto r) { a.client.veranstaltung(1, r); });
+        QCOMPARE(fehlt.fehler.art, EsvFehler::Art::NichtGefunden);
+        QCOMPARE(fehlt.fehler.code, 404);
+    }
+
+    void startliste()
+    {
+        Aufbau a;
+        const auto l = hole<EsvStartliste>([&](auto r) { a.client.startliste(EsvAttrappe::kVeranstaltung, r); });
+        QVERIFY2(l.ok(), qPrintable(l.fehler.text));
+        QCOMPARE(a.api.annehmen, QByteArray("application/vnd.tanzsport.esv.v1.startliste.l2+json"));
+        QCOMPARE(l.wert.status, 1);
+        QCOMPARE(l.wert.nachmeldungen, QList<int>{EsvAttrappe::kTurnierStandard});
+        QCOMPARE(l.wert.starter.size(), 4);
+        const EsvStarter &s = l.wert.starter.at(0);
+        QCOMPARE(s.id, 70001);
+        QVERIFY(!s.team);
+        QCOMPARE(s.personen.size(), 2);
+        QCOMPARE(s.personen.at(0).id, QStringLiteral("DE200000001"));
+        QCOMPARE(s.personen.at(1).nachname, QStringLiteral("Beispiel"));
+        QCOMPARE(s.personen.at(1).geschlecht, QStringLiteral("w"));
+        QCOMPARE(s.club.ltv.name, QStringLiteral("TBW"));
+        QCOMPARE(s.staat, QStringLiteral("GER"));
+        QCOMPARE(s.meldungen.size(), 2);
+        QCOMPARE(s.meldungen.at(0).turnierId, EsvAttrappe::kTurnierStandard);
+        QVERIFY(s.meldungen.at(0).meldung && !s.meldungen.at(0).startsperre);
+        QVERIFY(s.meldungen.at(0).bestaetigt.isValid());
+        QCOMPARE(s.startbuch.size(), 2);
+        QCOMPARE(s.startbuch.at(0).turnierart, QStringLiteral("Std"));
+        QCOMPARE(s.startbuch.at(0).startklasse, QStringLiteral("D"));
+        QCOMPARE(s.startbuch.at(0).naechsteStartklasse, QStringLiteral("C"));
+        QCOMPARE(s.startbuch.at(0).punkteIst, 95);
+        QCOMPARE(s.startbuch.at(0).punkteZiel, 100);
+        QCOMPARE(s.startbuch.at(0).platzierungBis, 5);
+        QVERIFY(s.startbuch.at(0).laufzettel);
+        QCOMPARE(s.startbuch.at(0).wettbewerbsart, QStringLiteral("Einzel"));
+        QVERIFY(!l.wert.starter.at(1).meldungen.at(1).meldung); // Abmeldung
+        QVERIFY(l.wert.starter.at(2).meldungen.at(0).startsperre);
+        const EsvStarter &team = l.wert.starter.at(3);
+        QVERIFY(team.team);
+        QCOMPARE(team.teamName, QStringLiteral("TSC Erfunden A"));
+        QCOMPARE(team.trainer, QStringLiteral("Toni Trainer"));
+        QCOMPARE(team.musikTitel, QStringLiteral("Stadt im Licht"));
+        QCOMPARE(team.meldungen.at(0).startNr, 3);
+        QCOMPARE(team.aufstellungMin, 6);
+        QCOMPARE(team.aufstellungAusland, -1);
+        QVERIFY(team.personen.at(0).startaufstellung && !team.personen.at(3).startaufstellung);
+        QCOMPARE(team.startbuch.at(0).startliga, QStringLiteral("OL"));
+        QCOMPARE(team.startbuch.at(0).punkteIst, -1);
+
+        // 1.6.2: nur Paare, Level-2-Felder leer
+        Aufbau alt(Version::V1_6_2);
+        const auto k = hole<EsvStartliste>([&](auto r) { alt.client.startliste(EsvAttrappe::kVeranstaltung, r); });
+        QVERIFY(k.ok());
+        QCOMPARE(k.wert.starter.size(), 3);
+        QVERIFY(k.wert.starter.at(0).startbuch.at(0).wettbewerbsart.isEmpty());
+    }
+
+    void gesamtstartliste()
+    {
+        Aufbau alt(Version::V1_6_2);
+        const auto l = hole<EsvStartliste>([&](auto r) { alt.client.startlisteWettbewerbsart(QStringLiteral("Einzel"), r); });
+        QVERIFY(l.ok());
+        QCOMPARE(alt.api.anfragen.last(), QStringLiteral("GET /api/v1/startliste/wettbewerbsart/Einzel"));
+        QCOMPARE(l.wert.status, -1); // NULL in der Gesamtliste
+        QVERIFY(l.wert.nachmeldungen.isEmpty());
+        QCOMPARE(l.wert.starter.size(), 3);
+        QVERIFY(l.wert.starter.at(0).personen.at(0).vorname.isEmpty()); // 1.6.2: ohne Namen
+        QCOMPARE(l.wert.starter.at(0).personen.at(0).id, QStringLiteral("DE200000001"));
+        QVERIFY(l.wert.starter.at(0).meldungen.isEmpty());
+        // Formationen nur über Level 2
+        const auto f = hole<EsvStartliste>([&](auto r) { alt.client.startlisteWettbewerbsart(QStringLiteral("FormationStdLat"), r); });
+        QCOMPARE(f.fehler.art, EsvFehler::Art::Medientyp);
+
+        Aufbau neu;
+        const auto n = hole<EsvStartliste>([&](auto r) { neu.client.startlisteWettbewerbsart(QStringLiteral("Einzel"), r); });
+        QVERIFY(n.ok());
+        QCOMPARE(n.wert.starter.at(0).personen.at(0).vorname, QStringLiteral("Max")); // 2.0.0: immer mit Namen
+        const auto g = hole<EsvStartliste>([&](auto r) { neu.client.startlisteWettbewerbsart(QStringLiteral("FormationStdLat"), r); });
+        QVERIFY(g.ok());
+        QCOMPARE(g.wert.starter.size(), 1);
+    }
+
+    void ranglisten()
+    {
+        Aufbau a;
+        const auto l = hole<QList<EsvRangliste>>([&](auto r) { a.client.ranglisten({"Hgr-Std", " Hgr-Lat "}, QDate(), r); });
+        QVERIFY2(l.ok(), qPrintable(l.fehler.text));
+        QCOMPARE(a.api.anfragen.last(), QStringLiteral("GET /api/v1/ranglisten/Hgr-Std,Hgr-Lat"));
+        QCOMPARE(l.wert.size(), 2);
+        QCOMPARE(l.wert.at(1).id, QStringLiteral("Hgr-Lat"));
+        QCOMPARE(l.wert.at(0).stand, QDate(2027, 3, 1));
+        const EsvRanglistenplatz &p = l.wert.at(0).starter.at(0);
+        QCOMPARE(p.rang, 1);
+        QCOMPARE(p.rangDm, 3);
+        QCOMPARE(p.punkte, 1234.5);
+        QCOMPARE(p.anzahlTurniere, 6);
+        QCOMPARE(p.personen.at(0).nachname, QStringLiteral("Muster"));
+        // Stichtag als ttmmjjjj vor den Kennungen
+        const auto s = hole<QList<EsvRangliste>>([&](auto r) { a.client.ranglisten({"Hgr-Std"}, QDate(2027, 1, 15), r); });
+        QVERIFY(s.ok());
+        QCOMPARE(a.api.anfragen.last(), QStringLiteral("GET /api/v1/ranglisten/15012027/Hgr-Std"));
+        QCOMPARE(s.wert.at(0).stand, QDate(2027, 1, 15));
+    }
+
+    void funktionaere()
+    {
+        Aufbau neu;
+        const auto f = hole<EsvLizenztraeger>([&](auto r) { neu.client.funktionaer(QStringLiteral("DE100000007"), 0, r); });
+        QVERIFY2(f.ok(), qPrintable(f.fehler.text));
+        QCOMPARE(neu.api.anfragen.last(), QStringLiteral("GET /api/v1/funktionaer/DE100000007")); // Jahr ist optional
+        QCOMPARE(f.wert.nachname, QStringLiteral("Tanne"));
+        QCOMPARE(f.wert.lizenzen, QStringList{"TL"});
+        const auto vorjahr = hole<EsvLizenztraeger>([&](auto r) { neu.client.funktionaer(QStringLiteral("DE100000007"), 2026, r); });
+        QCOMPARE(neu.api.anfragen.last(), QStringLiteral("GET /api/v1/funktionaer/DE100000007/2026"));
+        QVERIFY(vorjahr.ok() && vorjahr.wert.lizenzen.isEmpty());
+        const auto alle = hole<QList<EsvLizenztraeger>>([&](auto r) { neu.client.funktionaere(2027, r); });
+        QCOMPARE(neu.api.anfragen.last(), QStringLiteral("GET /api/v1/funktionaere/2027"));
+        QCOMPARE(alle.wert.size(), 6);
+        QCOMPARE(alle.wert.at(5).nachname, QStringLiteral("Zeder")); // Feld „nachname“ des Schemas
+        QCOMPARE(alle.wert.at(0).vorname, QStringLiteral("Anna"));
+
+        // 1.6.2 kennt kein Jahr im Pfad; die Gesamtliste kommt ohne Namen
+        Aufbau alt(Version::V1_6_2);
+        hole<EsvLizenztraeger>([&](auto r) { alt.client.funktionaer(QStringLiteral("DE100000007"), 2026, r); });
+        QCOMPARE(alt.api.anfragen.last(), QStringLiteral("GET /api/v1/funktionaer/DE100000007"));
+        const auto ohne = hole<QList<EsvLizenztraeger>>([&](auto r) { alt.client.funktionaere(2027, r); });
+        QCOMPARE(alt.api.anfragen.last(), QStringLiteral("GET /api/v1/funktionaere"));
+        QVERIFY(ohne.ok() && ohne.wert.at(0).vorname.isEmpty());
+        QCOMPARE(ohne.wert.at(0).id, QStringLiteral("DE100000001"));
+    }
+
+    void aufstiegstabellen()
+    {
+        Aufbau a;
+        const auto t = hole<QList<EsvAufstiegstabellen>>([&](auto r) { a.client.aufstiegstabellen(QStringLiteral("Einzel"), 2027, r); });
+        QVERIFY2(t.ok(), qPrintable(t.fehler.text));
+        QCOMPARE(a.api.anfragen.last(), QStringLiteral("GET /api/v1/aufstiegstabelle/Einzel/2027"));
+        QCOMPARE(t.wert.at(0).ltv, (QStringList{"TBW", "HTV"}));
+        QCOMPARE(t.wert.at(0).minPunkte, 2);
+        const EsvAufstiegstabelle &tab = t.wert.at(0).tabellen.at(0);
+        QCOMPARE(tab.startgruppen, (QStringList{"Hgr", "HgrII"}));
+        QCOMPARE(tab.kriterien.size(), 4);
+        QVERIFY(tab.kriterien.at(0).zielklasse.isEmpty()); // BSW: kein Aufstieg
+        QCOMPARE(tab.kriterien.at(1).zielklasse, QStringLiteral("C"));
+        QCOMPARE(tab.kriterien.at(1).punkte, 100);
+        QCOMPARE(tab.kriterien.at(1).bisPlatz, 5);
+        QVERIFY(tab.kriterien.at(3).doppelstart);
+    }
+
+    void ergebnisNeu()
+    {
+        Aufbau a;
+        const auto e = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnisL2, QStringLiteral("abcdef"), r); });
+        QVERIFY2(e.ok(), qPrintable(e.fehler.text));
+        QCOMPARE(e.wert.code, 200);
+        QCOMPARE(a.api.anfragen.last(), QStringLiteral("POST /api/v1/ergebnis/9001"));
+        QCOMPARE(a.api.rumpf, kErgebnisL2); // genau diese Bytes
+        QCOMPARE(a.api.inhaltstyp, QByteArray("application/vnd.tanzsport.esv.v1.ergebnis.l2+json"));
+        QVERIFY(a.api.pruefsumme.isEmpty()); // 2.0.0 hat den Kopf abgeschafft
+        QCOMPARE(a.api.endergebnisse, 1);
+        // Level 2 ohne Feld `endergebnis`: ungültig
+        const auto u = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnisL1, {}, r); });
+        QCOMPARE(u.fehler.art, EsvFehler::Art::Ungueltig);
+        QCOMPARE(u.fehler.detail, QStringLiteral("endergebnis fehlt"));
+        const auto fremd = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(1, kErgebnisL2, {}, r); });
+        QCOMPARE(fremd.fehler.art, EsvFehler::Art::NichtGefunden);
+    }
+
+    void ergebnisAlt()
+    {
+        Aufbau a(Version::V1_6_2);
+        // Zwischenstand: ohne Prüfsumme
+        const auto z = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnisL1, {}, r); });
+        QVERIFY2(z.ok(), qPrintable(z.fehler.text));
+        QCOMPARE(a.api.inhaltstyp, QByteArray("application/json"));
+        QVERIFY(a.api.pruefsumme.isEmpty());
+        QCOMPARE(a.api.endergebnisse, 0);
+        // Endergebnis: die ersten sechs Stellen des SHA-1 der gesendeten Bytes
+        const QString summe = esv::pruefsumme(kErgebnisL1);
+        const auto e = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnisL1, summe, r); });
+        QVERIFY2(e.ok(), qPrintable(e.fehler.text));
+        QCOMPARE(a.api.pruefsumme, QCryptographicHash::hash(kErgebnisL1, QCryptographicHash::Sha1).toHex().left(6));
+        QCOMPARE(a.api.endergebnisse, 1);
+        const auto f = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnisL1, QStringLiteral("000000"), r); });
+        QCOMPARE(f.fehler.art, EsvFehler::Art::Empfang);
+    }
+
+    void weitereUploads()
+    {
+        Aufbau a;
+        const QByteArray ausfall = R"({"vorkommnisse":"Zu wenige Paare."})";
+        const auto x = hole<EsvAntwort>([&](auto r) { a.client.sendeAusfall(EsvAttrappe::kTurnierLatein, ausfall, r); });
+        QVERIFY2(x.ok(), qPrintable(x.fehler.text));
+        QCOMPARE(a.api.anfragen.last(), QStringLiteral("POST /api/v1/ausgefallen/9002"));
+        QCOMPARE(a.api.inhaltstyp, QByteArray("application/vnd.tanzsport.esv.v1.turnierausfall.l2+json"));
+        QCOMPARE(a.api.rumpf, ausfall);
+
+        const auto d = hole<EsvAntwort>([&](auto r) { a.client.sendeWrZettelDigital(EsvAttrappe::kTurnierLatein, QStringLiteral("F"), "[null]", r); });
+        QVERIFY2(d.ok(), qPrintable(d.fehler.text));
+        QCOMPARE(a.api.anfragen.last(), QStringLiteral("POST /api/v1/wrzetteldigi/9002/F"));
+        QCOMPARE(a.api.inhaltstyp, QByteArray("application/vnd.tanzsport.esv.v1.wrzettel.l2+json"));
+
+        const QByteArray pdf1 = "%PDF-1.4\n\x01\x02\r\n--tz\r\n", pdf2 = "%PDF-1.7 zwei";
+        const auto p = hole<EsvAntwort>([&](auto r) {
+            a.client.sendeWrZettelPdf(EsvAttrappe::kTurnierLatein, {{QStringLiteral("WR \"A\".pdf"), pdf1}, {QString(), pdf2}}, r);
+        });
+        QVERIFY2(p.ok(), qPrintable(p.fehler.text));
+        QCOMPARE(a.api.anfragen.last(), QStringLiteral("POST /api/v1/wrzettelpdf/9002"));
+        QVERIFY(a.api.inhaltstyp.startsWith("multipart/form-data; boundary="));
+        const QByteArray grenze = a.api.inhaltstyp.mid(a.api.inhaltstyp.indexOf('=') + 1);
+        QCOMPARE(a.api.rumpf.count("--" + grenze + "\r\n"), 2);
+        QVERIFY(a.api.rumpf.endsWith("--" + grenze + "--\r\n"));
+        QVERIFY(a.api.rumpf.contains("filename=\"WR _A_.pdf\"\r\nContent-Type: application/pdf\r\n\r\n" + pdf1 + "\r\n"));
+        QVERIFY(a.api.rumpf.contains("filename=\"wrzettel2.pdf\""));
+        QVERIFY(a.api.rumpf.contains(pdf2));
+    }
+
+    void fehlercodes_data()
+    {
+        QTest::addColumn<int>("code");
+        QTest::addColumn<int>("art");
+        using A = EsvFehler::Art;
+        const auto zeile = [](int code, A art) { QTest::addRow("%d", code) << code << int(art); };
+        zeile(400, A::Ungueltig);
+        zeile(403, A::Anmeldung);
+        zeile(404, A::NichtGefunden);
+        zeile(405, A::ZuFrueh);
+        zeile(406, A::Medientyp);
+        zeile(415, A::ProgrammVeraltet);
+        zeile(601, A::Token);
+        zeile(602, A::Geschlossen);
+        zeile(603, A::NachFrist);
+        zeile(604, A::Unvollstaendig);
+        zeile(605, A::NichtStartberechtigt);
+        zeile(606, A::Empfang);
+        zeile(610, A::Sandbox);
+        zeile(418, A::Abgewiesen);
+        zeile(503, A::Server);
+    }
+    void fehlercodes()
+    {
+        QFETCH(int, code);
+        QFETCH(int, art);
+        Aufbau a;
+        a.api.antworteMit = code;
+        const auto e = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnisL2, {}, r); });
+        QCOMPARE(int(e.fehler.art), art);
+        QCOMPARE(e.fehler.code, code);
+        QCOMPARE(e.wert.code, code);
+        QVERIFY(!e.fehler.text.isEmpty());
+        const auto l = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
+        QCOMPARE(int(l.fehler.art), art);
+        QVERIFY(l.wert.isEmpty());
+    }
+
+    void fehlerNurImRumpf()
+    {
+        // HTTP 200, aber das Antwortobjekt meldet 604: gilt als Fehler
+        Aufbau a;
+        a.api.fehlerImRumpf = true;
+        const auto e = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnisL2, {}, r); });
+        QCOMPARE(e.fehler.art, EsvFehler::Art::Unvollstaendig);
+        QCOMPARE(e.fehler.code, 604);
+        QCOMPARE(e.fehler.detail, QStringLiteral("starter[0].ergebnis fehlt"));
+    }
+
+    void zugangsdaten()
+    {
+        Aufbau a;
+        // Falsches Kennwort
+        a.client.setzeZugang({QString::fromLatin1(kBenutzer), QStringLiteral("falsch"), QString::fromLatin1(kToken)});
+        auto e = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
+        QCOMPARE(e.fehler.art, EsvFehler::Art::Anmeldung);
+        // Falscher Kennschlüssel
+        a.client.setzeZugang({QString::fromLatin1(kBenutzer), QString::fromLatin1(kKennwort), QStringLiteral("fremd")});
+        e = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
+        QCOMPARE(e.fehler.art, EsvFehler::Art::Token);
+        QVERIFY(!e.fehler.text.contains(QStringLiteral("fremd")));
+        // Unvollständig: es geht nichts hinaus
+        const qsizetype vorher = a.api.anfragen.size();
+        a.client.setzeZugang({QString::fromLatin1(kBenutzer), QString::fromLatin1(kKennwort), QString()});
+        e = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
+        QCOMPARE(e.fehler.art, EsvFehler::Art::KeinZugang);
+        QVERIFY(e.fehler.text.contains(QStringLiteral("Kennschlüssel")));
+        const auto s = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnisL2, {}, r); });
+        QCOMPARE(s.fehler.art, EsvFehler::Art::KeinZugang);
+        QCOMPARE(a.api.anfragen.size(), vorher);
+        // Ohne Adresse ebenso
+        EsvClient ohne;
+        ohne.setzeZugang({QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")});
+        QVERIFY(!ohne.bereit());
+        QVERIFY(!ohne.setzeBasis(QUrl(QStringLiteral("http://esv.example.org"))));
+        e = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { ohne.veranstaltungen(r); });
+        QCOMPARE(e.fehler.art, EsvFehler::Art::KeinZugang);
+    }
+
+    void pruefen()
+    {
+        Aufbau a;
+        bool ok = false, da = false;
+        QString text;
+        a.client.pruefeVerbindung([&](bool o, const QString &t) { ok = o; text = t; da = true; });
+        QTRY_VERIFY(da);
+        QVERIFY2(ok, qPrintable(text));
+        QVERIFY(text.startsWith(QStringLiteral("Verbunden")));
+        QVERIFY(!text.contains(QString::fromLatin1(kKennwort)) && !text.contains(QString::fromLatin1(kToken)));
+        // Level 2 nicht freigeschaltet: klare Auskunft
+        a.api.nurLevel1 = true;
+        da = false;
+        a.client.pruefeVerbindung([&](bool o, const QString &t) { ok = o; text = t; da = true; });
+        QTRY_VERIFY(da);
+        QVERIFY(!ok && text.contains(QStringLiteral("406")));
+        a.client.setzeVersion(Version::V1_6_2);
+        da = false;
+        a.client.pruefeVerbindung([&](bool o, const QString &t) { ok = o; text = t; da = true; });
+        QTRY_VERIFY(da);
+        QVERIFY2(ok, qPrintable(text));
+    }
+
+    void weiterleitungWirdNichtBefolgt()
+    {
+        Aufbau a;
+        a.api.leiteWeiter = true;
+        const auto e = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { a.client.veranstaltungen(r); });
+        QCOMPARE(e.fehler.art, EsvFehler::Art::Antwort);
+        QCOMPARE(a.api.fremd, 0); // Zugangsdaten gehen an keine andere Adresse
+    }
+
+    void nichtErreichbar()
+    {
+        EsvClient c;
+        QVERIFY(c.setzeBasis(QUrl(QStringLiteral("http://localhost:1"))));
+        c.setzeZugang({QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")});
+        const auto e = hole<QList<EsvVeranstaltungKurz>>([&](auto r) { c.veranstaltungen(r); });
+        QCOMPARE(e.fehler.art, EsvFehler::Art::Netz);
+    }
+
+    void reihenfolgeUndAbbruch()
+    {
+        Aufbau a;
+        QSignalSpy spion(&a.client, &EsvClient::wartendGeaendert);
+        int fertig = 0;
+        a.client.veranstaltungen([&](const auto &) { ++fertig; });
+        a.client.veranstaltung(EsvAttrappe::kVeranstaltung, [&](const auto &) { ++fertig; });
+        a.client.startliste(EsvAttrappe::kVeranstaltung, [&](const auto &) { ++fertig; });
+        QCOMPARE(a.client.wartend(), 3);
+        QTRY_COMPARE(fertig, 3);
+        QCOMPARE(a.api.anfragen, (QStringList{"GET /api/v1/veranstaltungen", "GET /api/v1/turniere/4711", "GET /api/v1/startliste/veranstaltung/4711"}));
+        QVERIFY(spion.size() >= 6);
+        a.client.veranstaltungen([&](const auto &) { ++fertig; });
+        a.client.veranstaltungen([&](const auto &) { ++fertig; });
+        a.client.abbrechen();
+        QCOMPARE(a.client.wartend(), 0);
+        QTest::qWait(200);
+        QCOMPARE(fertig, 3); // keine Rückrufe nach dem Abbruch
+    }
+
+    void begriffe()
+    {
+        QCOMPARE(esvStartgruppeLang(QStringLiteral("Hgr")), QStringLiteral("Hauptgruppe"));
+        QCOMPARE(esvStartgruppeLang(QStringLiteral("SenIII")), QStringLiteral("Senioren III"));
+        QCOMPARE(esvStartgruppeLang(QStringLiteral("Jug/Hgr")), QStringLiteral("Jugend/Hauptgruppe"));
+        QCOMPARE(esvStartgruppeLang(QStringLiteral("Neu")), QStringLiteral("Neu"));
+        QCOMPARE(esvTurnierartLang(QStringLiteral("Kmb")), QStringLiteral("Kombination"));
+        QCOMPARE(esvTurnierartLang(QStringLiteral("JMD")), QStringLiteral("JMD"));
+        EsvTurnier t;
+        t.wettbewerbsart = QStringLiteral("FormationStdLat");
+        t.turnierart = QStringLiteral("Lat");
+        QString grund;
+        QVERIFY(!esvTurnierUebernehmbar(t, &grund) && grund.contains(QStringLiteral("FormationStdLat")));
+        t.wettbewerbsart = QStringLiteral("Einzel");
+        QVERIFY(esvTurnierUebernehmbar(t));
+        t.turnierart = QStringLiteral("JMD");
+        QVERIFY(!esvTurnierUebernehmbar(t));
+    }
+
+    void uebernahme()
+    {
+        Aufbau a;
+        EsvVeranstaltungslader lader(a.client);
+        QSignalSpy liste(&lader, &EsvVeranstaltungslader::listeGeladen);
+        lader.ladeListe();
+        QTRY_COMPARE(liste.size(), 1);
+        QCOMPARE(liste.at(0).at(0).value<QList<EsvVeranstaltungKurz>>().size(), 2);
+
+        QSignalSpy geladen(&lader, &EsvVeranstaltungslader::datenGeladen);
+        lader.ladeDaten(EsvAttrappe::kVeranstaltung);
+        QTRY_COMPARE(geladen.size(), 1);
+        const auto daten = geladen.at(0).at(0).value<EsvVeranstaltungsdaten>();
+        EsvImportbericht b;
+        const Veranstaltung v = veranstaltungAusEsv(daten, {}, &b);
+        QCOMPARE(v.titel, std::string("Frühjahrsturnier Musterstadt"));
+        QCOMPARE(v.datumVon, std::string("2027-03-13"));
+        QCOMPARE(v.turnierstaette.ort, std::string("Musterstadt"));
+        QCOMPARE(v.ausrichter.name, std::string("TSC Erfunden Musterstadt"));
+        QCOMPARE(v.ausrichter.ltv, std::string("TBW"));
+        QCOMPARE(v.flaechen.size(), std::size_t(1));
+        QCOMPARE(v.flaechen[0].kuerzel, std::string("A"));
+        QCOMPARE(v.flaechen[0].laenge, 16.5);
+
+        // Die Formation bleibt weg und steht im Bericht
+        QCOMPARE(b.turniere, 2);
+        QCOMPARE(v.turniere.size(), std::size_t(2));
+        QVERIFY(b.hinweise.join(QLatin1Char('\n')).contains(QStringLiteral("FormationStdLat")));
+        const Turnier &std = v.turniere[0], &lat = v.turniere[1];
+        QCOMPARE(std.turnierNummer, std::string("9001")); // ESV-Turnier-ID für den Upload
+        QCOMPARE(std.turnierform, std::string("OT"));
+        QCOMPARE(std.startgruppe, std::string("Hauptgruppe"));
+        QCOMPARE(std.startklasse, std::string("D"));
+        QCOMPARE(std.turnierart, std::string("Standard"));
+        QCOMPARE(std.datum, std::string("2027-03-13"));
+        QCOMPARE(std.uhrzeit, std::string("14:00"));
+        QCOMPARE(lat.uhrzeit, std::string("15:30")); // korrigierte Startzeit
+        QCOMPARE(std.zulassung, std::string("DTV"));
+        QCOMPARE(std.startgeld, Cent(1250));
+        QCOMPARE(std.flaecheId, v.flaechen[0].id);
+        QCOMPARE(std.ablauf.turnierrang, std::string("II"));
+        QVERIFY(!std.taenze.empty());
+
+        // Wertungsrichter und Turnierleitung
+        QCOMPARE(b.wertungsrichter, 3);
+        QCOMPARE(std.wertungsrichterIds.size(), std::size_t(3));
+        QCOMPARE(v.wertungsrichter[0].kennung, std::string("A"));
+        QCOMPARE(v.wertungsrichter[0].name, std::string("Dr. Anna Ahorn"));
+        QCOMPARE(v.wertungsrichter[0].verbandsId, std::string("DE100000001"));
+        QCOMPARE(v.wertungsrichter[0].verein.ltv, std::string("TBW"));
+        QCOMPARE(v.funktionaere.size(), std::size_t(2)); // dieselben Personen in beiden Turnieren
+        QCOMPARE(findeFunktionaer(v, std.rollen.turnierleiterId)->name, std::string("Theo Tanne"));
+        QCOMPARE(findeFunktionaer(v, std.rollen.beisitzerIds.at(0))->verbandsId, std::string("DE100000008"));
+        QCOMPARE(lat.rollen.turnierleiterId, std.rollen.turnierleiterId);
+        QCOMPARE(std.rollen.chairmanId, 0);
+
+        // Starter und Meldungen
+        QCOMPARE(b.starter, 3);
+        QCOMPARE(b.meldungen, 4);
+        const Starter &s = v.starter[0];
+        QCOMPARE(s.paarId, std::string("70001"));
+        QCOMPARE(s.partner.nachname, std::string("Muster"));
+        QCOMPARE(s.partner.dtvId, std::string("DE200000001"));
+        QCOMPARE(s.partnerin.vorname, std::string("Erika"));
+        QCOMPARE(s.verein.nation, std::string("GER"));
+        QCOMPARE(s.startbuch.size(), std::size_t(2));
+        QCOMPARE(s.startbuch[0].turnierart, std::string("Standard"));
+        QCOMPARE(s.startbuch[0].startgruppe, std::string("Hauptgruppe"));
+        QCOMPARE(s.startbuch[0].startklasse, std::string("D"));
+        QCOMPARE(s.startbuch[0].punkte, 95);
+        QCOMPARE(s.startbuch[0].zielPunkte, 100);
+        QCOMPARE(s.startbuch[0].platzierungBis, 5);
+        QCOMPARE(std.meldungen.size(), std::size_t(2));
+        QCOMPARE(lat.meldungen.size(), std::size_t(3));
+        QVERIFY(meldungVon(std, s.id) && meldungVon(std, s.id)->startnummer > 0);
+        QCOMPARE(meldungVon(lat, v.starter[1].id)->status, Meldestatus::Abgemeldet);
+        const QString hinweise = b.hinweise.join(QLatin1Char('\n'));
+        QVERIFY2(hinweise.contains(QStringLiteral("Startsperre")) && hinweise.contains(QStringLiteral("Nirgends")), qPrintable(hinweise));
+        QVERIFY(hinweise.contains(QStringLiteral("noch nicht final")));
+
+        // Auswahl: nur ein Turnier, nur dessen Starter
+        const Veranstaltung nur = veranstaltungAusEsv(daten, {EsvAttrappe::kTurnierStandard}, &b);
+        QCOMPARE(nur.turniere.size(), std::size_t(1));
+        QCOMPARE(b.starter, 2);
+        QCOMPARE(b.meldungen, 2);
+
+        // Fehler beim Laden
+        QSignalSpy fehler(&lader, &EsvVeranstaltungslader::fehlgeschlagen);
+        lader.ladeDaten(1);
+        QTRY_COMPARE(fehler.size(), 1);
+        QCOMPARE(geladen.size(), 1);
+    }
+};
+
+QTEST_GUILESS_MAIN(TstEsvClient)
+#include "tst_esvclient.moc"
