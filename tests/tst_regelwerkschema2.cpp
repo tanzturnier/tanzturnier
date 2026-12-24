@@ -540,9 +540,9 @@ private slots:
             const char *erwartet;
         };
         const Fall faelle[] = {
-            {[](QJsonObject &k) { k["klassenpaare"] = QJsonArray{QJsonArray{"C", "Z"}}; },
+            {[](QJsonObject &k) { k["klassenpaare"] = QJsonArray{QJsonValue(QJsonArray{"C", "Z"})}; },
              "Feld regeln.kombiniert.klassenpaare[0][1]: Startklasse „Z“ in keiner Wettbewerbsart"},
-            {[](QJsonObject &k) { k["klassenpaare"] = QJsonArray{QJsonArray{"C"}}; },
+            {[](QJsonObject &k) { k["klassenpaare"] = QJsonArray{QJsonValue(QJsonArray{"C"})}; },
              "Feld regeln.kombiniert.klassenpaare[0]: Paar aus zwei verschiedenen Startklassen erwartet"},
             {[](QJsonObject &k) { k["gruppenfolge"] = QJsonArray{"Jugend", "Kinder III"}; },
              "Feld regeln.kombiniert.gruppenfolge[1]: Startgruppe „Kinder III“ in keiner Wettbewerbsart"},

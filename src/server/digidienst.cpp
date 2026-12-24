@@ -1393,7 +1393,7 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
                        {"min", r->ajs.regeln.wertMin}, {"max", r->ajs.regeln.wertMax}, {"schritt", r->ajs.regeln.schritt}};
         const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId, f.tanz);
         QJsonObject bj{{"revision", b ? b->revision : 0},
-                       {"werte", b ? alsJson(b->werte) : QJsonArray{QJsonArray{}}},
+                       {"werte", b ? alsJson(b->werte) : QJsonArray{QJsonValue(QJsonArray())}},
                        {"abgesendet", b && b->abgesendet},
                        {"fertig", b && fehlendeAjsWerte(f, *b) == 0},
                        {"fehlend", b ? fehlendeAjsWerte(f, *b) : static_cast<int>(f.startnummern.size()) * v.werte},
@@ -1401,8 +1401,8 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
                        {"kurz", b ? kurzePruefsumme(b->pruefsumme) : QString()},
                        {"verworfen", b ? b->verworfen : 0}};
         if (v.solo)
-            bj["werte2"] = b ? alsJson(b->werte2) : QJsonArray{QJsonArray{}};
-        QJsonObject tanz{{"name", name}, {"nameEn", tanzEnglisch(f.taenze[static_cast<std::size_t>(f.tanz)])}, {"gruppen", QJsonArray{gruppen}}, {"ausgefallen", ausgefallen}};
+            bj["werte2"] = b ? alsJson(b->werte2) : QJsonArray{QJsonValue(QJsonArray())};
+        QJsonObject tanz{{"name", name}, {"nameEn", tanzEnglisch(f.taenze[static_cast<std::size_t>(f.tanz)])}, {"gruppen", QJsonArray{QJsonValue(gruppen)}}, {"ausgefallen", ausgefallen}};
         QJsonObject a{{"freigabe", f.id}, {"turnierId", f.turnierId}, {"runde", f.rundenIndex}, {"passt", f.passt},
                       {"art", "ajs"}, {"tanz", f.tanz}, {"tanzName", name}, {"startnummern", alsJson(f.startnummern)},
                       {"taenze", QJsonArray{tanz}}, {"ajs", aj}, {"bogen", bj}};

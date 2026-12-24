@@ -75,6 +75,9 @@ inline const Regelwerk &tso(const std::string &kennung = {})
     }
     return *r;
 }
+// tso("2027"): ohne std::string-Temporäre, sonst hält GCC 13 die zurückgegebene
+// Referenz für baumelnd (-Wdangling-reference). Das Regelwerk lebt bis Programmende.
+inline const Regelwerk &tso(const char *kennung) { return tso(std::string(kennung)); }
 
 // --- Kurzformen mit Fassungskennung ---------------------------------------
 inline std::vector<GeplanteRunde> schlageRundenfolgeVor(int p, bool gl = true, const std::string &k = {})

@@ -49,7 +49,8 @@ std::vector<int> code128BWerte(const std::string &text)
     std::vector<int> werte;
     werte.reserve(daten.size() + 3);
     werte.push_back(kStartB);
-    werte.insert(werte.end(), daten.begin(), daten.end());
+    for (const int d : daten) // nicht insert(): GCC 13 meldet dort fälschlich -Wstringop-overflow
+        werte.push_back(d);
     werte.push_back(code128Pruefziffer(daten));
     werte.push_back(kStopp);
     return werte;
