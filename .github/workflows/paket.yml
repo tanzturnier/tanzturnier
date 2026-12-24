@@ -39,7 +39,7 @@ jobs:
 
   windows:
     name: Windows
-    runs-on: windows-2025
+    runs-on: windows-2022 # Visual Studio 2022 wie im Preset, Unterbau von Windows 10
     timeout-minutes: 90
     env:
       TANZTURNIER_KEIN_NETZ: "1"
