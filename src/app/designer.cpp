@@ -641,14 +641,14 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
                                                           tr("Layout-Vorlagen (*.json)"));
         QString fehler;
         if (!pfad.isEmpty() && !speichereVorlage(pfad, &fehler))
-            Systemmeldung::warning(this, tr("Vorlage"), tr("Die Vorlage ließ sich nicht speichern:\n%1").arg(fehler));
+            Systemmeldung::warning(this, tr("Vorlage"), tr("Die Vorlage ließ sich nicht speichern:\n%1").arg(kernText(fehler)));
     });
     connect(vorlageLaden, &QPushButton::clicked, this, [this] {
         const QString pfad = QFileDialog::getOpenFileName(this, tr("Aus Vorlage laden"), vorlagenOrdner(),
                                                           tr("Layout-Vorlagen (*.json)"));
         QString fehler;
         if (!pfad.isEmpty() && !ladeVorlage(pfad, &fehler))
-            Systemmeldung::warning(this, tr("Vorlage"), fehler);
+            Systemmeldung::warning(this, tr("Vorlage"), kernText(fehler));
     });
     connect(m_profile, &QListWidget::currentRowChanged, this, [this](int) {
         if (m_laden || !m_profile->currentItem())

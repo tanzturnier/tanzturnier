@@ -1,4 +1,5 @@
 #include "kern/startgeld.h"
+#include "kern/satz.h"
 
 #include <algorithm>
 #include <cctype>
@@ -164,29 +165,29 @@ std::string bucheZahlung(Veranstaltung &v, const Zahlung &z, bool *neu)
     if (neu)
         *neu = false;
     if (z.kennung.empty())
-        return "Buchung ohne Kennung.";
+        return satz("Buchung ohne Kennung.");
     if (const Zahlung *alt = findeZahlung(v, z.kennung)) {
         if (alt->starterId != z.starterId || alt->betrag != z.betrag || alt->ruecknahmeVon != z.ruecknahmeVon)
-            return "Eine andere Buchung mit derselben Kennung ist schon vorhanden.";
+            return satz("Eine andere Buchung mit derselben Kennung ist schon vorhanden.");
         return {}; // erneut übertragen: schon gebucht
     }
     if (!starterVorhanden(v, z.starterId))
-        return "Der Starter ist nicht (mehr) in der Starterliste.";
+        return satz("Der Starter ist nicht (mehr) in der Starterliste.");
     if (z.ruecknahmeVon.empty()) {
         if (z.betrag <= 0)
-            return "Der Betrag muss größer als 0 sein.";
+            return satz("Der Betrag muss größer als 0 sein.");
     } else {
         const Zahlung *o = findeZahlung(v, z.ruecknahmeVon);
         if (!o)
-            return "Die zurückzunehmende Buchung ist nicht vorhanden.";
+            return satz("Die zurückzunehmende Buchung ist nicht vorhanden.");
         if (!o->ruecknahmeVon.empty())
-            return "Eine Rücknahme kann nicht zurückgenommen werden; bitte neu buchen.";
+            return satz("Eine Rücknahme kann nicht zurückgenommen werden; bitte neu buchen.");
         if (o->starterId != z.starterId)
-            return "Die Rücknahme gehört zu einem anderen Starter.";
+            return satz("Die Rücknahme gehört zu einem anderen Starter.");
         if (istZurueckgenommen(v, o->kennung))
-            return "Die Buchung wurde schon zurückgenommen.";
+            return satz("Die Buchung wurde schon zurückgenommen.");
         if (z.betrag != -o->betrag)
-            return "Der Betrag der Rücknahme passt nicht zur Buchung.";
+            return satz("Der Betrag der Rücknahme passt nicht zur Buchung.");
     }
     v.zahlungen.push_back(z);
     if (neu)

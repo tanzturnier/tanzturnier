@@ -1,4 +1,5 @@
 #include "kern/regelfassung.h"
+#include "kern/satz.h"
 
 #include <algorithm>
 #include <list>
@@ -42,7 +43,7 @@ bool registriereRegelwerk(Regelwerk r, std::string *fehler)
     Verband v;
     if (!verbandAusKennung(r.verband, v)) {
         if (fehler)
-            *fehler = "unbekannter Verband „" + r.verband + "“";
+            *fehler = satz("unbekannter Verband „%1“", r.verband);
         return false;
     }
     auto &k = katalog();
@@ -57,8 +58,9 @@ bool registriereRegelwerk(Regelwerk r, std::string *fehler)
         for (const Regelwerk &a : k)
             if (a.herkunft == Regelherkunft::Mitgeliefert && passt(a, v, r.fassung)) {
                 if (fehler)
-                    *fehler = "Die Kennung „" + r.fassung + "“ gehört zu einer mitgelieferten Fassung ("
-                              + a.anzeigename + ") und darf nicht überdeckt werden.";
+                    *fehler
+                        = satz("Die Kennung „%1“ gehört zu einer mitgelieferten Fassung (%2) und darf nicht überdeckt werden.",
+                               r.fassung, a.anzeigename);
                 return false;
             }
     if (r.herkunft == Regelherkunft::Mitgeliefert)
@@ -69,9 +71,8 @@ bool registriereRegelwerk(Regelwerk r, std::string *fehler)
             if (a.herkunft == Regelherkunft::Mitgeliefert && verbandAusKennung(a.verband, av) && av == v
                 && a.fassung != r.fassung && a.gueltigAb == r.gueltigAb) {
                 if (fehler)
-                    *fehler = "Fassung „" + r.fassung + "“ beginnt am selben Tag ("
-                              + (r.gueltigAb.empty() ? std::string("ohne gueltigAb") : r.gueltigAb)
-                              + ") wie „" + a.fassung + "“; gueltigAb muss je Verband eindeutig sein.";
+                    *fehler = satz("Fassung „%1“ beginnt am selben Tag (%2) wie „%3“; gueltigAb muss je Verband eindeutig sein.",
+                                   r.fassung, (r.gueltigAb.empty() ? satz("ohne gueltigAb") : r.gueltigAb), a.fassung);
                 return false;
             }
         }
@@ -178,12 +179,10 @@ Fassungswahl waehleFassungFuerDatum(Verband verband, const std::string &datum)
     w.ersatz = true;
     if (letzte) {
         w.kennung = letzte->kennung;
-        w.hinweis = "Für den " + anzeige + " liegt keine eigene Fassung vor; es gilt die letzte vorhandene: "
-                    + letzte->name + ".";
+        w.hinweis = satz("Für den %1 liegt keine eigene Fassung vor; es gilt die letzte vorhandene: %2.", anzeige, letzte->name);
     } else {
         w.kennung = l.front().kennung;
-        w.hinweis = "Für den " + anzeige + " liegt keine Fassung vor; es gilt die älteste vorhandene: "
-                    + l.front().name + ".";
+        w.hinweis = satz("Für den %1 liegt keine Fassung vor; es gilt die älteste vorhandene: %2.", anzeige, l.front().name);
     }
     return w;
 }
@@ -202,9 +201,9 @@ std::vector<std::string> pruefeFassungsfolge()
                 continue;
             // Ohne gueltigBis endet eine Fassung stillschweigend mit dem Beginn der nächsten.
             if (!a.gueltigBis.empty() && a.gueltigBis >= b.gueltigAb)
-                w.push_back(std::string(verbandKennung(a.verband)) + " „" + a.kennung + "“ gilt laut gueltigBis "
-                                + a.gueltigBis + " über den Beginn von „" + b.kennung + "“ (" + b.gueltigAb
-                                + ") hinaus; ab diesem Tag gilt „" + b.kennung + "“.");
+                w.push_back(satz("%1 „%2“ gilt laut gueltigBis %3 über den Beginn von „%4“ (%5) hinaus; ab diesem Tag gilt „%6“.",
+                                 std::string(verbandKennung(a.verband)), a.kennung, a.gueltigBis, b.kennung, b.gueltigAb,
+                                 b.kennung));
             break; // nur die unmittelbar folgende Fassung
         }
     }
@@ -304,34 +303,35 @@ std::string regelwerkFehlt(const Veranstaltung &v, const Turnier &t)
     const Regelwerk &r = regelnDesTurniers(v, t);
     if (!r.fehlt)
         return {};
-    return std::string("Regelwerk ") + r.verband + " „" + (r.fassung.empty() ? "?" : r.fassung)
-           + "“ ist nicht geladen; ohne Regelwerk rechnet das Programm nicht weiter.";
+    return satz("Regelwerk %1 „%2“ ist nicht geladen; ohne Regelwerk rechnet das Programm nicht weiter.", r.verband,
+                (r.fassung.empty() ? "?" : r.fassung));
 }
+
+namespace {
+std::string nameOderKennung(const Regelwerk &r) { return r.anzeigename.empty() ? r.fassung : r.anzeigename; }
+std::string eigenerName(const Regelwerk &r)
+{
+    Verband v = Verband::DTV;
+    verbandAusKennung(r.verband, v);
+    return r.basiertAuf.empty() ? nameOderKennung(r) : satz("%1 (Basis %2)", nameOderKennung(r), fassungsName(v, r.basiertAuf));
+}
+} // namespace
 
 std::string regelwerkAnzeige(const Regelwerk &r)
 {
-    const std::string name = r.anzeigename.empty() ? r.fassung : r.anzeigename;
-    if (!r.eigen())
-        return name;
-    Verband v = Verband::DTV;
-    verbandAusKennung(r.verband, v);
-    const std::string basis = r.basiertAuf.empty() ? std::string() : " (Basis " + fassungsName(v, r.basiertAuf) + ")";
-    return "angepasstes Regelwerk " + name + basis;
+    return r.eigen() ? satz("angepasstes Regelwerk %1", eigenerName(r)) : nameOderKennung(r);
 }
 
 std::string regelwerkVermerk(const Regelwerk &r)
 {
-    const std::string a = regelwerkAnzeige(r);
-    const std::string vorne = "angepasstes ";
-    // Dativ: „nach angepasstem Regelwerk …“
-    return a.rfind(vorne, 0) == 0 ? "nach angepasstem " + a.substr(vorne.size()) : "nach " + a;
+    return r.eigen() ? satz("nach angepasstem Regelwerk %1", eigenerName(r)) : satz("nach %1", regelwerkAnzeige(r));
 }
 
 std::string regelwerkVermerk(const Veranstaltung &v, const Turnier &t)
 {
     const Regelwerk &r = regelnDesTurniers(v, t);
     if (r.fehlt)
-        return "nach " + regelwerkDesTurniers(v, t).name + " (nicht geladen)";
+        return satz("nach %1 (nicht geladen)", regelwerkDesTurniers(v, t).name);
     return regelwerkVermerk(r);
 }
 

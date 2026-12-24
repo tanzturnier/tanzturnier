@@ -1,4 +1,5 @@
 #include "zeitplan.h"
+#include "kern/satz.h"
 
 #include "kern/ablauf.h"
 #include "kern/auswertung.h"
@@ -344,7 +345,7 @@ std::string planrundenName(const std::string &kennung, bool generalLook)
         return "Endrunde";
     const std::string zr = "zwischenrunde-";
     if (kennung.starts_with(zr))
-        return kennung.substr(zr.size()) + ". Zwischenrunde";
+        return satz("%1. Zwischenrunde", kennung.substr(zr.size()));
     // Weitere Platzierungsphase: „kleines-finale“ → „Kleines Finale“.
     std::string name = kennung;
     bool anfang = true;
@@ -1108,29 +1109,29 @@ std::string startHindernis(const Veranstaltung &v, int positionId, const std::st
     const auto ort = ortDerPosition(v.zeitplan, positionId);
     const Zeit uhr = lies(jetzt);
     if (!ort || !uhr)
-        return "Der Block steht nicht im Zeitplan.";
+        return satz("Der Block steht nicht im Zeitplan.");
     const Zeitplantag &tag = v.zeitplan.tage[ort->tag];
     const Zeitplanposition &p = tag.positionen[ort->stelle];
     const Zeit mitternacht = lies(tag.tag + "T00:00");
     if (!mitternacht || *uhr < *mitternacht || *uhr >= *mitternacht + 30 * 3600)
-        return "Der Block ist für einen anderen Tag geplant.";
+        return satz("Der Block ist für einen anderen Tag geplant.");
     if (const Istzeit *i = istzeitDerPosition(v, positionId); i && !i->start.empty())
-        return i->ende.empty() ? "Der Block hat schon begonnen." : "Der Block ist schon beendet.";
+        return i->ende.empty() ? satz("Der Block hat schon begonnen.") : satz("Der Block ist schon beendet.");
     if (p.art == Positionsart::FreierBlock)
         return {};
     Kontext k(v);
     const Bedeutung b = k.bedeutung(p);
     if (b.ohneRunde)
-        return "Die Runde entfällt nach heutigem Stand.";
+        return satz("Die Runde entfällt nach heutigem Stand.");
     if (b.turnier->ablauf.zustand == Ablaufzustand::Abgeschlossen)
-        return "Das Turnier ist schon abgeschlossen.";
+        return satz("Das Turnier ist schon abgeschlossen.");
     if (p.art == Positionsart::Siegerehrung)
         return {};
     if (b.runde->rundenIndex < 0)
-        return "Die Runde ist noch nicht angelegt.";
+        return satz("Die Runde ist noch nicht angelegt.");
     const std::size_t ri = static_cast<std::size_t>(b.runde->rundenIndex);
     if (!b.turnier->runden[ri].beendet.empty() || ri + 1 < b.turnier->runden.size())
-        return "Die Runde ist schon beendet.";
+        return satz("Die Runde ist schon beendet.");
     return {};
 }
 

@@ -682,7 +682,7 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
 ### 8.9 Internationalisierung [teilweise]
 
 - Überblick und Vorgehen: `docs/mehrsprachigkeit.md`.
-- Oberfläche: Texte über Qt `tr()`, Übersetzungen in `src/app/uebersetzungen/*.ts`, Sprachwahl und Formate in `src/app/sprache.*` [2026-12-24]. Namen aus dem Kern übersetzt `src/app/anzeigenamen.*` nur für die Anzeige; gespeichert wird deutsch. Kern-Meldungen erscheinen noch deutsch.
+- Oberfläche: Texte über Qt `tr()`, Übersetzungen in `src/app/uebersetzungen/*.ts`, Sprachwahl und Formate in `src/app/sprache.*` [2026-12-24]. Namen aus dem Kern übersetzt `src/app/anzeigenamen.*` nur für die Anzeige; gespeichert wird deutsch. Der Kern bildet Meldungen mit `satz()` (`kern/satz.h`) weiter deutsch; `app/kernsaetze` erkennt bei der Anzeige die Vorlage (`kernvorlagen.inc`) und setzt den Satz englisch neu zusammen.
 - HTML-Export: feste Texte Deutsch oder Englisch wählbar.
 - Digi-Web-App: deutsch und englisch, Sprache je Wertungsrichter (`Wertungsrichter::sprache`, sonst nach der Nation), am Gerät umschaltbar (`TEXTE` in `digi.js`) [2026-12-24].
 - Quelltext: UTF-8 (MSVC `/utf-8`).
@@ -1139,6 +1139,7 @@ flowchart LR
 | 2026-12-24 | Videoausgabe: Freigabe des Ergebnisses für Maus und Stream Deck, an den Ergebnisstand gebunden; Ausgabe beginnt leer; Sperre bei offener Stichrunde um Platz 1 und bei Hoffnungsrunde ohne Folgerunde (`folgerundeOhneBeste`, auch Saalmonitor); Windows-Pakete enthalten Microsoft-Laufzeit und OpenSSL | Fünf Prüfungen der Videoausgabe |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Sprachgerüst der Oberfläche mit Umschalter, englische Digi-Seiten, `rundenNameEnglisch` in `kern/rundenablauf`; Tests `tst_sprache`, `uebersetzungskontexte`, `digi_live` | Nutzerauftrag |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Oberfläche und Videoausgabe vollständig englisch, Namen aus dem Kern über `app/anzeigenamen` | Nutzerauftrag |
+| 2026-12-24 | Mehrsprachigkeit (8.9): Kern-Meldungen englisch (`kern/satz.h`, `app/kernsaetze`, `kernvorlagen.inc`); keine Logik mehr am Wortlaut; `tst_sprache` prüft die Vorlagen auf Vollständigkeit | Nutzerauftrag |
 | 2026-12-20 | Mehrplatz 2a: Startauswahl zeigt im Netz gefundene Veranstaltungen live neben den lokalen; Öffnen verbindet als Arbeitsplatz (`mehrplatz.md` 15) | Nutzerauftrag „auf der startzseite möchte ich dirket alles sehen was ich im netzwerk gefunden habe“ |
 | 2026-12-20 | Saalmonitor als Rotation (`server/monitorfolge.*`, `/api/monitor`, `docs/saalmonitor.md`) und Tablet der Turnierleitung mit Kopplungscode (`server/leitungszugang.*`, `server/leitungsdaten.*`, `/api/leitung/…`, Knopf auf der Digi-Seite, `docs/tablet-turnierleitung.md`); `/api/veranstaltung` auf Öffentliches beschränkt, offenes Ergebnis erst nach Abschluss (R24) | Nutzeraufträge Monitor-Rotation und Tablet/Zugriffsschutz |
 | 2026-12-20 | Rundenfolge WDSF Open als Daten (8.2a, ADR-17): `regeln.runden.wdsfOpen`, Freilose (`gesetztFuerRunde`) erst ab Runde 2, Hinweis im Check-in; Zeilen 12 und 19–24 nach Management 1.2/1.4 korrigiert; Fassungen `wdsf-2025/2026.json` mit unbelegter Herkunft als Annahme vermerkt (Entscheidung offen); Form-Erkennung der Opens noch im Code | Nutzerauftrag „Ja, fertigstellen“ |

@@ -1,5 +1,6 @@
 #include "anzeigenamen.h"
 
+#include "kernsaetze.h"
 #include "sprache.h"
 
 #include "kern/begriffe.h"
@@ -160,12 +161,9 @@ QString q(const std::string &s) { return QString::fromStdString(s); }
 
 } // namespace
 
-QString kernText(const char *deutsch)
-{
-    return englisch() ? QCoreApplication::translate("Kern", deutsch) : QString::fromUtf8(deutsch);
-}
-QString kernText(const QString &deutsch) { return englisch() ? kernText(deutsch.toUtf8().constData()) : deutsch; }
-QString kernText(const std::string &deutsch) { return kernText(deutsch.c_str()); }
+QString kernText(const QString &deutsch) { return englisch() ? uebersetzeKernsatz(deutsch) : deutsch; }
+QString kernText(const char *deutsch) { return kernText(QString::fromUtf8(deutsch)); }
+QString kernText(const std::string &deutsch) { return kernText(q(deutsch)); }
 
 QString anzeigeBezeichnung(const QString &deutsch)
 {

@@ -1,4 +1,5 @@
 #include "planregeln.h"
+#include "kern/satz.h"
 
 #include "kern/regelfassung.h"
 #include "kern/uebersicht.h"
@@ -65,15 +66,27 @@ Befundzahl zaehleBefunde(const std::vector<Regelergebnis> &l)
 std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
 {
     std::vector<Regelergebnis> l{
-        {Planregel::Reihenfolge, "Reihenfolge der Runden", "", 0, {}},
-        {Planregel::Rundenpause, "Pause zwischen den Runden", "WDSF Rules E.9.1; TSO F I 6.5.1.4 und 6.5.5", 0, {}},
-        {Planregel::Umziehpause, "Umziehpause zwischen Standard und Latein", "Zeitvorgabe, für Amateure ohne Minutenangabe in den Regeln", 0, {}},
-        {Planregel::Endzeit, "Finale und Siegerehrung der Kinder und Junioren rechtzeitig zu Ende", "WDSF Rules E.9.2", 0, {}},
-        {Planregel::Teilung, "Kinder, Junioren und Jugend nicht geteilt", "TSO C 17.2", 0, {}},
-        {Planregel::Ankuendigung, "Beginn nicht vor der angekündigten Zeit", "TSO C 17.1", 0, {}},
-        {Planregel::FesteZeit, "Eingetragene Uhrzeiten eingehalten", "„Nicht vor“ im Zeitplan", 0, {}},
-        {Planregel::WdsfTag, "Meisterschaften und Cups: nicht vor 9 Uhr, höchstens 4 Stunden zwischen zwei Runden", "WDSF-Organisationshinweise", 0, {}},
-        {Planregel::Gleichzeitig, "Paare und Wertungsrichter nicht gleichzeitig auf zwei Flächen", "", 0, {}},
+        {Planregel::Reihenfolge, satz("Reihenfolge der Runden"), "", 0, {}},
+        {Planregel::Rundenpause, satz("Pause zwischen den Runden"), satz("WDSF Rules E.9.1; TSO F I 6.5.1.4 und 6.5.5"), 0, {}},
+        {Planregel::Umziehpause,
+         satz("Umziehpause zwischen Standard und Latein"),
+         satz("Zeitvorgabe, für Amateure ohne Minutenangabe in den Regeln"),
+         0,
+         {}},
+        {Planregel::Endzeit,
+         satz("Finale und Siegerehrung der Kinder und Junioren rechtzeitig zu Ende"),
+         "WDSF Rules E.9.2",
+         0,
+         {}},
+        {Planregel::Teilung, satz("Kinder, Junioren und Jugend nicht geteilt"), "TSO C 17.2", 0, {}},
+        {Planregel::Ankuendigung, satz("Beginn nicht vor der angekündigten Zeit"), "TSO C 17.1", 0, {}},
+        {Planregel::FesteZeit, satz("Eingetragene Uhrzeiten eingehalten"), satz("„Nicht vor“ im Zeitplan"), 0, {}},
+        {Planregel::WdsfTag,
+         satz("Meisterschaften und Cups: nicht vor 9 Uhr, höchstens 4 Stunden zwischen zwei Runden"),
+         "WDSF-Organisationshinweise",
+         0,
+         {}},
+        {Planregel::Gleichzeitig, satz("Paare und Wertungsrichter nicht gleichzeitig auf zwei Flächen"), "", 0, {}},
     };
     auto regel = [&](Planregel r) -> Regelergebnis & { return l[static_cast<std::size_t>(r)]; };
     auto befund = [&](Planregel r, int position, int turnier, bool verstoss, std::string text) {
@@ -102,8 +115,8 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
             ++regel(Planregel::FesteZeit).geprueft;
             if (const long long zuSpaet = sek(z->start) - soll; zuSpaet >= 60)
                 befund(Planregel::FesteZeit, p.id, p.turnierId, false,
-                       "eingetragen ist " + p.nichtVor + " Uhr, nach dem Plan beginnt der Block erst um " + uhr(z->start) + " Uhr ("
-                           + std::to_string(zuSpaet / 60) + " min später)");
+                       satz("eingetragen ist %1 Uhr, nach dem Plan beginnt der Block erst um %2 Uhr (%3 min später)", p.nichtVor,
+                            uhr(z->start), zuSpaet / 60));
         }
 
     // Reihenfolge und Pausen: dieselbe Rechnung wie beim Ziehen.
@@ -111,16 +124,15 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
     for (const Planverstoss &x : planverstoesse(v)) {
         hart.push_back(x.positionId);
         if (x.art == Planverstoss::Art::Reihenfolge)
-            befund(Planregel::Reihenfolge, x.positionId, x.turnierId, true, "beginnt, bevor die Runde davor zu Ende ist");
+            befund(Planregel::Reihenfolge, x.positionId, x.turnierId, true, satz("beginnt, bevor die Runde davor zu Ende ist"));
         else
             befund(Planregel::Rundenpause, x.positionId, x.turnierId, true,
-                   "davor nur " + std::to_string(x.istMinuten) + " von " + std::to_string(x.sollMinuten) + " Minuten Pflichtpause");
+                   satz("davor nur %1 von %2 Minuten Pflichtpause", x.istMinuten, x.sollMinuten));
     }
     for (const Pausenwarnung &w : e.warnungen)
         if (std::find(hart.begin(), hart.end(), w.positionId) == hart.end())
             befund(Planregel::Rundenpause, w.positionId, findePosition(v.zeitplan, w.positionId)->turnierId, false,
-                   "davor nur " + std::to_string(std::max(0, w.istMinuten)) + " von " + std::to_string(w.sollMinuten)
-                       + " empfohlenen Minuten Pause");
+                   satz("davor nur %1 von %2 empfohlenen Minuten Pause", std::max(0, w.istMinuten), w.sollMinuten));
 
     // Geteilt über Tage: braucht keine Uhrzeiten.
     for (const Turnier &t : v.turniere) {
@@ -143,7 +155,7 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
             continue;
         ++regel(Planregel::Teilung).geprueft;
         if (erster != letzter)
-            befund(Planregel::Teilung, position, t.id, true, "liegt an einem anderen Tag als die erste Runde");
+            befund(Planregel::Teilung, position, t.id, true, satz("liegt an einem anderen Tag als die erste Runde"));
     }
 
     for (const Turnier &t : v.turniere) {
@@ -177,8 +189,7 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
                     ++regel(Planregel::Umziehpause).geprueft;
                     if (const long long ist = x.start - davor->ende; ist < umziehen)
                         befund(Planregel::Umziehpause, x.p->id, t.id, false,
-                               "zum Umziehen bleiben nur " + std::to_string(std::max(0LL, ist / 60)) + " von "
-                                   + std::to_string(umziehen / 60) + " Minuten");
+                               satz("zum Umziehen bleiben nur %1 von %2 Minuten", std::max(0LL, ist / 60), umziehen / 60));
                 }
                 davor = &x;
             }
@@ -192,25 +203,27 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
                 ++regel(Planregel::Endzeit).geprueft;
                 // „before 21:00“: Ende genau um 21:00 gilt als eingehalten.
                 if (x.ende > sek(x.tag->tag + "T" + bis))
-                    befund(Planregel::Endzeit, x.p->id, t.id, true, "endet um " + uhr(x.z->ende) + " Uhr, erlaubt ist bis " + bis + " Uhr");
+                    befund(Planregel::Endzeit, x.p->id, t.id, true,
+                           satz("endet um %1 Uhr, erlaubt ist bis %2 Uhr", uhr(x.z->ende), bis));
             }
         }
         if (!t.uhrzeit.empty() && t.datum == b.front().tag->tag) {
             ++regel(Planregel::Ankuendigung).geprueft;
             if (const long long soll = sek(t.datum + "T" + t.uhrzeit); soll >= 0 && b.front().start < soll)
                 befund(Planregel::Ankuendigung, b.front().p->id, t.id, false,
-                       "beginnt um " + uhr(b.front().z->start) + " Uhr, angekündigt ist " + t.uhrzeit
-                           + " Uhr; vorverlegen nur, wenn alle startbereit sind");
+                       satz("beginnt um %1 Uhr, angekündigt ist %2 Uhr; vorverlegen nur, wenn alle startbereit sind",
+                            uhr(b.front().z->start), t.uhrzeit));
         }
         if (wdsfMeisterschaftOderCup(t))
             for (std::size_t i = 0; i < b.size(); ++i) {
                 ++regel(Planregel::WdsfTag).geprueft;
                 const bool neuerTag = i == 0 || b[i].tag->tag != b[i - 1].tag->tag;
                 if (neuerTag && b[i].start < sek(b[i].tag->tag + "T09:00"))
-                    befund(Planregel::WdsfTag, b[i].p->id, t.id, false, "beginnt um " + uhr(b[i].z->start) + " Uhr, empfohlen ist nicht vor 9 Uhr");
+                    befund(Planregel::WdsfTag, b[i].p->id, t.id, false,
+                           satz("beginnt um %1 Uhr, empfohlen ist nicht vor 9 Uhr", uhr(b[i].z->start)));
                 if (!neuerTag && b[i].p->art != Positionsart::Siegerehrung && b[i].start - b[i - 1].ende > 4 * 3600)
                     befund(Planregel::WdsfTag, b[i].p->id, t.id, false,
-                           "davor " + std::to_string((b[i].start - b[i - 1].ende) / 60) + " Minuten Pause, empfohlen sind höchstens 240");
+                           satz("davor %1 Minuten Pause, empfohlen sind höchstens 240", (b[i].start - b[i - 1].ende) / 60));
             }
     }
 
@@ -224,12 +237,13 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
         if (!genannt.emplace(std::minmax(a, b), true).second)
             continue; // je Turnierpaar einmal
         const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == b; });
-        std::string wer;
-        if (!u.starterIds.empty())
-            wer = std::to_string(u.starterIds.size()) + (u.starterIds.size() == 1 ? " Paar" : " Paare");
-        if (!u.wertungsrichterIds.empty())
-            wer += (wer.empty() ? "" : " und ") + std::to_string(u.wertungsrichterIds.size()) + " Wertungsrichter";
-        befund(Planregel::Gleichzeitig, u.positionA, a, false, "läuft gleichzeitig mit „" + t->titel + "“, beide brauchen " + wer);
+        const std::string paare = u.starterIds.size() == 1 ? satz("%1 Paar", 1) : satz("%1 Paare", u.starterIds.size());
+        const std::string richter = satz("%1 Wertungsrichter", u.wertungsrichterIds.size());
+        const std::string wer = u.wertungsrichterIds.empty() ? u.starterIds.empty() ? std::string() : paare
+                                : u.starterIds.empty()       ? richter
+                                                             : satz("%1 und %2", paare, richter);
+        befund(Planregel::Gleichzeitig, u.positionA, a, false,
+               satz("läuft gleichzeitig mit „%1“, beide brauchen %2", t->titel, wer));
     }
     return l;
 }

@@ -1,13 +1,15 @@
 #include "netz/ampel.h"
 
+#include "kern/qsatz.h"
+
 namespace tz::netz {
 
 QString ampelText(Ampelfarbe f)
 {
     switch (f) {
-    case Ampelfarbe::Gruen: return QStringLiteral("verbunden");
-    case Ampelfarbe::Gelb: return QStringLiteral("holt Stand nach");
-    case Ampelfarbe::Rot: return QStringLiteral("keine Verbindung");
+    case Ampelfarbe::Gruen: return QSATZ("verbunden");
+    case Ampelfarbe::Gelb: return QSATZ("holt Stand nach");
+    case Ampelfarbe::Rot: return QSATZ("keine Verbindung");
     }
     return {};
 }

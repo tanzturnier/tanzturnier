@@ -1,4 +1,5 @@
 #include "kern/engine.h"
+#include "kern/satz.h"
 
 #include "kern/ablauf.h"
 #include "kern/auswertung.h"
@@ -111,8 +112,7 @@ Schrittziel zielAus(const Phase &p, const std::string &feld)
 std::string hoechstzahlUeberschritten(const Ablaufdefinition &a, const Phase &p, const Graphlage &lage)
 {
     if (p.wiederholbar && p.hoechstens > 0 && getanztIn(lage, p.id) >= p.hoechstens)
-        return "Phase " + q(p.id) + " ist höchstens " + std::to_string(p.hoechstens) + "-mal vorgesehen (Ablauf "
-               + q(a.name) + ")";
+        return satz("Phase %1 ist höchstens %2-mal vorgesehen (Ablauf %3)", q(p.id), p.hoechstens, q(a.name));
     return {};
 }
 
@@ -130,10 +130,10 @@ Engineschritt ausUebergang(const Ablaufdefinition &a, const Uebergang &u, const 
         // Entscheidung: mit gewählter Option weiter, sonst anhalten und fragen.
         if (!lage.option.empty()) {
             if (std::find(z.optionen.begin(), z.optionen.end(), lage.option) == z.optionen.end())
-                return fehler("Option " + q(lage.option) + " steht bei dieser Entscheidung nicht zur Wahl");
+                return fehler(satz("Option %1 steht bei dieser Entscheidung nicht zur Wahl", q(lage.option)));
             const Phase *p = a.phase(lage.option);
             if (!p)
-                return fehler("Phase " + q(lage.option) + " gibt es im Ablauf nicht");
+                return fehler(satz("Phase %1 gibt es im Ablauf nicht", q(lage.option)));
             if (const std::string h = hoechstzahlUeberschritten(a, *p, lage); !h.empty())
                 return fehler(h);
             s.art = Schrittart::Phase;
@@ -152,13 +152,13 @@ Engineschritt ausUebergang(const Ablaufdefinition &a, const Uebergang &u, const 
     for (const Ziel &z : u.ziele) {
         const Phase *p = a.phase(z.ziel);
         if (!p)
-            return fehler("Phase " + q(z.ziel) + " gibt es im Ablauf nicht");
+            return fehler(satz("Phase %1 gibt es im Ablauf nicht", q(z.ziel)));
         if (const std::string h = hoechstzahlUeberschritten(a, *p, lage); !h.empty())
             return fehler(h);
         s.ziele.push_back(zielAus(*p, z.feld.empty() ? "alle" : z.feld));
     }
     if (s.ziele.empty())
-        return fehler("Übergang ohne Ziel");
+        return fehler(satz("Übergang ohne Ziel"));
     return s;
 }
 
@@ -191,8 +191,8 @@ Engineschritt nachWunsch(const Ablaufdefinition &a, const std::vector<Uebergang>
                         s.abweichung = true;
                         return s;
                     }
-    return fehler("Nach " + (von.empty() ? std::string("dem Einstieg") : "Phase " + q(von)) + " sieht der Ablauf "
-                  + q(a.name) + " keine Phase vom Typ " + phasentypName(w) + " vor");
+    return fehler(satz("Nach %1 sieht der Ablauf %2 keine Phase vom Typ %3 vor",
+                       (von.empty() ? satz("dem Einstieg") : satz("Phase %1", q(von))), q(a.name), phasentypName(w)));
 }
 
 Engineschritt werteUebergaenge(const Ablaufdefinition &a, const std::vector<Uebergang> &l, const Graphlage &lage,
@@ -207,8 +207,8 @@ Engineschritt werteUebergaenge(const Ablaufdefinition &a, const std::vector<Uebe
             break;
         }
     if (!getroffen)
-        s = fehler("kein Übergang trifft zu (" + (von.empty() ? std::string("Einstieg") : "Phase " + q(von)) + ", Ablauf "
-                   + q(a.name) + ")");
+        s = fehler(satz("kein Übergang trifft zu (%1, Ablauf %2)",
+                        (von.empty() ? std::string("Einstieg") : satz("Phase %1", q(von))), q(a.name)));
     if (lage.wunsch && !(s.art == Schrittart::Phase && !s.ziele.empty() && s.ziele.front().typ == *lage.wunsch))
         s = nachWunsch(a, l, lage, istStart, von);
     if (s.art == Schrittart::Phase) {
@@ -244,9 +244,9 @@ Engineschritt ersterSchritt(const Ablaufdefinition &a, const Graphlage &lage)
     if (!a.start.empty())
         return werteUebergaenge(a, a.start, lage, true, {});
     if (!a.planungsfolgen.empty())
-        return fehler("Einstieg über Planungsfolgen (rundentabelle@1) kann die Engine noch nicht ausführen");
+        return fehler(satz("Einstieg über Planungsfolgen (rundentabelle@1) kann die Engine noch nicht ausführen"));
     if (a.phasen.empty())
-        return fehler("Ablauf " + q(a.name) + " hat keine Phase");
+        return fehler(satz("Ablauf %1 hat keine Phase", q(a.name)));
     Uebergang u;
     u.wenn.sonst = true;
     Ziel z;
@@ -260,7 +260,7 @@ Engineschritt naechsterSchritt(const Ablaufdefinition &a, const std::string &pha
 {
     const Phase *p = a.phase(phase);
     if (!p)
-        return fehler("Phase " + q(phase) + " gibt es im Ablauf " + q(a.name) + " nicht");
+        return fehler(satz("Phase %1 gibt es im Ablauf %2 nicht", q(phase), q(a.name)));
     if (p->typ == Phasentyp::Platzierung) {
         Engineschritt s;
         s.art = Schrittart::Ende;
@@ -647,9 +647,9 @@ Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln, bool pr
             // sonst kein Raten (Schritt 8, Kleinfund 5d).
             b.art = d.art(kArtOhneAngabe);
             if (!b.art) {
-                b.sperrgruende.push_back("Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat "
-                                         + std::to_string(d.arten.size()) + " Arten, aber keine Art "
-                                         + q(kArtOhneAngabe));
+                b.sperrgruende.push_back(
+                    satz("Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat %1 Arten, aber keine Art %2",
+                         d.arten.size(), q(kArtOhneAngabe)));
                 return b;
             }
         }
@@ -662,27 +662,27 @@ Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln, bool pr
                 return b;
             }
         if (!b.art) {
-            b.sperrgruende.push_back("Wettbewerbsart " + q(t.wettbewerbsart) + " hat im Regelwerk keinen Ablauf");
+            b.sperrgruende.push_back(satz("Wettbewerbsart %1 hat im Regelwerk keinen Ablauf", q(t.wettbewerbsart)));
             return b;
         }
         name = b.art->ablaufFuer(t.turnierform);
         if (name.empty()) {
-            b.sperrgruende.push_back("Wettbewerbsart " + q(b.art->art) + ": kein Ablauf für die Turnierform "
-                                     + q(t.turnierform));
+            b.sperrgruende.push_back(
+                satz("Wettbewerbsart %1: kein Ablauf für die Turnierform %2", q(b.art->art), q(t.turnierform)));
             return b;
         }
     }
     b.ablauf = d.ablaufdefinition(name);
     if (!b.ablauf) {
-        b.sperrgruende.push_back("Ablauf " + q(name) + " gibt es im Regelwerk nicht");
+        b.sperrgruende.push_back(satz("Ablauf %1 gibt es im Regelwerk nicht", q(name)));
         return b;
     }
     b.implizit = b.implizit || b.ablauf->implizit;
     if (b.art && b.art->offen)
-        b.sperrgruende.push_back("Wettbewerbsart " + q(b.art->art) + ": status offen");
+        b.sperrgruende.push_back(satz("Wettbewerbsart %1: status offen", q(b.art->art)));
     if (geprueft && !b.ablauf->startbar) {
         if (b.ablauf->sperrgruende.empty())
-            b.sperrgruende.push_back("Ablauf " + q(name) + " ist nicht geprüft oder nicht startbar");
+            b.sperrgruende.push_back(satz("Ablauf %1 ist nicht geprüft oder nicht startbar", q(name)));
         for (const auto &s : b.ablauf->sperrgruende)
             b.sperrgruende.push_back(s);
     }
@@ -698,9 +698,9 @@ std::string ablaufsperre(const Turnier &t, const Regelwerk &regeln)
     const Ablaufbezug b = ablaufDesTurniers(t, regeln);
     if (b.ausfuehrbar())
         return {};
-    std::string s = b.ablauf ? "Ablauf " + q(b.ablauf->name) + " nach " + (regeln.anzeigename.empty() ? regeln.fassung : regeln.anzeigename)
-                                   + " kann nicht beginnen (für dieses Regelwerk noch nicht umgesetzt): "
-                             : "Das Turnier hat keinen ausführbaren Ablauf: ";
+    std::string s = b.ablauf ? satz("Ablauf %1 nach %2 kann nicht beginnen (für dieses Regelwerk noch nicht umgesetzt): ",
+                                    q(b.ablauf->name), (regeln.anzeigename.empty() ? regeln.fassung : regeln.anzeigename))
+                             : satz("Das Turnier hat keinen ausführbaren Ablauf: ");
     for (std::size_t i = 0; i < b.sperrgruende.size(); ++i)
         s += (i ? "; " : "") + b.sperrgruende[i];
     return s + ".";
@@ -795,7 +795,7 @@ Engineschritt ersterSchritt(const Turnier &t, const Regelwerk &regeln, const Ein
     if (b.ablauf->planung && !b.ablauf->planung->kennung.empty()) {
         const Planungsbaustein *p = findePlanungsbaustein(b.ablauf->planung->kennung);
         if (!p || !p->einstieg)
-            return fehler("Baustein " + b.ablauf->planung->kennung + " kann die Engine nicht ausführen");
+            return fehler(satz("Baustein %1 kann die Engine nicht ausführen", b.ablauf->planung->kennung));
         Einstiegslage el;
         el.turnier = &t;
         el.regeln = &regeln;
@@ -807,8 +807,8 @@ Engineschritt ersterSchritt(const Turnier &t, const Regelwerk &regeln, const Ein
         // Kein Ausgang der Planung (z. B. kein WDSF-Rundenplan für diese Zahl):
         // Fehler statt still dem „sonst“-Zweig zu folgen (Review-Fund 4).
         if (lage.ausgang.empty())
-            return fehler("Die Planung " + b.ablauf->planung->kennung + " sieht für " + std::to_string(e.paare)
-                          + " Paare keinen Einstieg vor (Ablauf " + q(b.ablauf->name) + ")");
+            return fehler(satz("Die Planung %1 sieht für %2 Paare keinen Einstieg vor (Ablauf %3)", b.ablauf->planung->kennung,
+                               e.paare, q(b.ablauf->name)));
     }
     return ersterSchritt(*b.ablauf, lage);
 }
@@ -819,7 +819,7 @@ Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln, const 
     if (!b.ausfuehrbar())
         return fehler(ablaufsperre(t, regeln));
     if (a.runde < 0 || a.runde >= static_cast<int>(t.runden.size()))
-        return fehler("Keine Runde gewählt.");
+        return fehler(satz("Keine Runde gewählt."));
     const Runde &r = t.runden[static_cast<std::size_t>(a.runde)];
     const std::string phase = phaseImAblauf(t, a.runde, b);
     Graphlage lage;
@@ -852,8 +852,7 @@ Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln, const 
             if (!ende && x.typ == Phasentyp::Platzierung && x.plaetzeAb == 1)
                 ende = &x;
         if (!(b.implizit && phase == "sichtung" && ende))
-            return fehler("Runde " + std::to_string(a.runde + 1) + " hat die Phase " + q(phase) + ", die der Ablauf "
-                          + q(abl.name) + " nicht kennt");
+            return fehler(satz("Runde %1 hat die Phase %2, die der Ablauf %3 nicht kennt", a.runde + 1, q(phase), q(abl.name)));
         Phase s2;
         s2.id = phase;
         s2.typ = Phasentyp::Sichtung;
@@ -871,7 +870,7 @@ Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln, const 
         if (ph->typ != Phasentyp::Platzierung && ph->auswahl && !ph->auswahl->kennung.empty()) {
             const Auswahlbaustein *ab = findeAuswahlbaustein(ph->auswahl->kennung);
             if (!ab || !ab->waehle)
-                return fehler("Baustein " + ph->auswahl->kennung + " kann die Engine nicht ausführen");
+                return fehler(satz("Baustein %1 kann die Engine nicht ausführen", ph->auswahl->kennung));
             Auswahllage al;
             al.turnier = &t;
             al.regeln = &regeln;

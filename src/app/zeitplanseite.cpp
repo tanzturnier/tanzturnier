@@ -1037,7 +1037,7 @@ void ZeitplanSeite::fuelleHinweise()
     for (const Regelergebnis &r : m_pruefung)
         for (const Planbefund &b : r.befunde)
             if (r.regel != Planregel::Gleichzeitig) // unten, mit Namen
-                m_hinweisliste.append({QStringLiteral("%1: %2").arg(nennung(b.positionId, e), qs(b.text)), b.positionId, {}, {}, b.verstoss ? 2 : 1});
+                m_hinweisliste.append({QStringLiteral("%1: %2").arg(nennung(b.positionId, e), kernText(b.text)), b.positionId, {}, {}, b.verstoss ? 2 : 1});
     // Je Turnierpaar ein Eintrag, gekennzeichnet werden alle betroffenen Blöcke.
     std::map<std::pair<int, int>, std::pair<qsizetype, int>> paare; // → Zeile, weitere Stellen
     for (const Planueberschneidung &u : pruefeUeberschneidungen(v)) {
@@ -1109,7 +1109,7 @@ void ZeitplanSeite::fuelleHinweise()
             continue;
         }
         auto *z = new QTreeWidgetItem(m_hinweise, {(h.art == 2 ? tr("Verstoß: ") : h.art == 1 ? tr("Achtung: ") : h.vorschlag ? tr("Vorschlag: ") : tr("Hinweis: ")) + h.text});
-        z->setToolTip(0, h.text);
+        z->setToolTip(0, kernText(h.text));
         if (h.art > 0)
             z->setForeground(0, farbe(h.art == 2 ? Farbrolle::Fehler : Farbrolle::Wartet));
         ernst = std::max(ernst, h.art);
@@ -1186,7 +1186,7 @@ void ZeitplanSeite::uebernimmAuswahl(const QList<int> &ids)
     m_fuellt = false;
     for (QAction *a : std::as_const(m_auswahlAktionen))
         a->setEnabled(!ids.isEmpty());
-    const QString grund = ids.size() == 1 ? qs(startHindernis(*m_k.v, ids.first(), jetzt())) : tr("Bitte einen Block wählen.");
+    const QString grund = ids.size() == 1 ? kernText(startHindernis(*m_k.v, ids.first(), jetzt())) : tr("Bitte einen Block wählen.");
     m_start->setEnabled(grund.isEmpty());
     m_start->setToolTip(grund.isEmpty() ? tr("Der gewählte Block hat gerade begonnen; der laufende Block der Fläche endet damit") : grund);
     const Prognosezeit *l = ids.size() == 1 ? lauf(ids.first()) : nullptr;
@@ -1206,7 +1206,7 @@ void ZeitplanSeite::zelleGeaendert(QTableWidgetItem *item)
     QTimer::singleShot(0, this, [=, this] {
         auto abgelehnt = [&](const QString &grund) {
             aktualisiere();
-            melde(grund);
+            melde(kernText(grund));
         };
         if (spalte == Beginn || spalte == NichtVor) {
             const auto u = leseUhrzeit(text);
@@ -1317,7 +1317,7 @@ void ZeitplanSeite::planeAuswahlEin()
                 vor = i + 1 < t.positionen.size() ? t.positionen[i + 1].id : 0;
             }
     if (const QString grund = pruefeAblage(n, flaeche, vor); !grund.isEmpty())
-        melde(grund);
+        melde(kernText(grund));
     else
         legeAb(n, flaeche, vor);
 }
@@ -1452,7 +1452,7 @@ void ZeitplanSeite::legeAb(const QByteArray &nutzlast, int flaecheId, int vorId)
     QString grund;
     auto neu = probe(nutzlast, flaecheId, vorId, ganz, &grund);
     if (!neu) {
-        melde(grund);
+        melde(kernText(grund));
         return;
     }
     if (ids.isEmpty())
@@ -1497,7 +1497,7 @@ void ZeitplanSeite::verschiebeAuswahl(int schritt)
         const int flaeche = t.flaecheId;
         QString grund;
         if (!probe(n2, flaeche, vor, false, &grund))
-            melde(grund);
+            melde(kernText(grund));
         else
             legeAb(n2, flaeche, vor);
         return;
@@ -1534,7 +1534,7 @@ void ZeitplanSeite::wechsleFlaeche(int richtung)
                     vor = p.id;
     const QByteArray n = "p:" + ids.join(QLatin1Char(',')).toUtf8();
     if (const QString grund = pruefeAblage(n, flaechen[nach], vor); !grund.isEmpty())
-        melde(grund);
+        melde(kernText(grund));
     else
         legeAb(n, flaechen[nach], vor);
 }
@@ -1565,7 +1565,7 @@ bool ZeitplanSeite::aendereIstzeit(int id, const std::function<bool(Veranstaltun
 bool ZeitplanSeite::starte(int id)
 {
     if (const std::string grund = startHindernis(*m_k.v, id, jetzt()); !grund.empty()) {
-        melde(qs(grund));
+        melde(kernText(grund));
         return false;
     }
     return aendereIstzeit(id, [&](Veranstaltung &v) { return startePosition(v, id, jetzt()); });
@@ -1779,7 +1779,7 @@ void ZeitplanSeite::aktualisiereRegeln()
         else
             z->setForeground(1, farbe(Farbrolle::Gedaempft));
         for (const Planbefund &b : r.befunde) {
-            const QString t = QStringLiteral("%1: %2").arg(nennung(b.positionId, m_rechnung), qs(b.text));
+            const QString t = QStringLiteral("%1: %2").arg(nennung(b.positionId, m_rechnung), kernText(b.text));
             auto *k = new QTreeWidgetItem(z, {t});
             k->setData(0, RolleId, b.positionId);
             k->setToolTip(0, t);
@@ -1845,7 +1845,7 @@ bool ZeitplanSeite::optimiere()
         warten = warten.mid(0, 6) << tr("%1 weitere").arg(o.warten.size() - 6);
     const QString leerlauf = warten.isEmpty() ? QString() : tr("Leerlauf bleibt vor eingetragenen Uhrzeiten: %1.").arg(warten.join(QStringLiteral(", ")));
     if (!o.besser) {
-        melde(tr("Kein besserer Plan: %1 %2").arg(qs(o.grund), leerlauf).trimmed(), false);
+        melde(tr("Kein besserer Plan: %1 %2").arg(kernText(o.grund), leerlauf).trimmed(), false);
         return false;
     }
     QStringList text;
@@ -2000,7 +2000,7 @@ PositionDialog::PositionDialog(const Veranstaltung &v, const Zeitplanposition &p
             grund = tr("Der Block braucht einen Titel.");
         else if (!m_taenze.isEmpty() && std::none_of(m_taenze.begin(), m_taenze.end(), [](const QCheckBox *c) { return c->isChecked(); }))
             grund = tr("Mindestens ein Tanz muss gewählt sein.");
-        fehler->setText(grund);
+        fehler->setText(kernText(grund));
         fehler->setVisible(!grund.isEmpty());
         if (grund.isEmpty())
             accept();

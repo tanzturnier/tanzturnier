@@ -1,13 +1,17 @@
 // Sprache der Oberfläche: Laden, Formate, Platzhalter der Übersetzungen.
 #include "anzeigenamen.h"
+#include "kernsaetze.h"
 #include "sprache.h"
 
+#include "kern/satz.h"
 #include "kern/startgeld.h"
 
 #include <QCoreApplication>
 #include <QDate>
+#include <QDirIterator>
 #include <QFile>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTest>
 #include <QXmlStreamReader>
 
@@ -79,6 +83,75 @@ private slots:
     }
 
     // Jede fertige Übersetzung nennt dieselben Platzhalter (%1 …) wie das Original.
+    // Ganze Meldungen: der Kern liefert deutsch, die Oberfläche setzt neu zusammen.
+    void kernsaetze()
+    {
+        const std::string wartet = satz("%1 erfasst – %2 %3 noch.", satz("%1 von %2 Zetteln", 4, 7), 3, satz("fehlen"));
+        QCOMPARE(kernText(wartet), QStringLiteral("4 von 7 Zetteln erfasst – 3 fehlen noch."));
+        richteSpracheEin(Oberflaechensprache::Englisch);
+        QCOMPARE(kernText(wartet), QStringLiteral("4 of 7 sheets entered – 3 still missing."));
+        // Runde und Tanz als Wert, Anführungszeichen, Bruchstücke davor und dahinter.
+        QCOMPARE(kernText(satz("%1: Wertungen unvollständig", "2. Zwischenrunde")),
+                 QStringLiteral("Intermediate round 2: marks incomplete"));
+        QCOMPARE(kernText(satz("%1: Gruppe %2 ist leer.", "Langsamer Walzer", 3)), QStringLiteral("Waltz: heat 3 is empty."));
+        QCOMPARE(kernText(satz("Nr. %1: ", 12) + satz("%1 zulässig %2", satz("Doppelstart %1 → %2", "Hgr.", "Sen. I"), "(TSO F I 5.3)")),
+                 QStringLiteral("No. 12: Double entry Adult → Senior I allowed (TSO F I 5.3)"));
+        QCOMPARE(kernText(satz("Hinweis: %1", satz("Teiler %1 ohne Platzgleichheit (TSO F I 6.5.4.6, 6.7.3)", 12))),
+                 QStringLiteral("Note: Divisor 12 without a tie (TSO F I 6.5.4.6, 6.7.3)"));
+        // Aufzählung mehrerer Meldungen.
+        QCOMPARE(kernText(satz("Keine Endrunde.") + "\n" + satz("Kein Beisitzer benannt.")),
+                 QStringLiteral("No final.\nNo Assessor named."));
+        // Stichwort davor, Aufzählung in Klammern, Startgruppen ohne Punkt.
+        QCOMPARE(kernText(satz("Wertungsgericht: ") + satz("Wertungsrichter ohne Kennung")),
+                 QStringLiteral("Panel of adjudicators: Adjudicator without a code letter"));
+        QCOMPARE(kernText("zulässig (" + satz("%1 und %2 aufeinanderfolgend, gleiche Startklasse (%3)", "Jug", "Jun II", "TSO F I 6.2.4") + ")."),
+                 QStringLiteral("allowed (Youth and Junior II adjacent, same class (TSO F I 6.2.4))."));
+        // Benachbarte Werte: die Grenze liegt hinter „Pause mindestens“.
+        QVERIFY(kernText(satz("Seit dem Ende der vorigen Runde sind erst %1 Minuten vergangen (%2 %3 Minuten, %4).", 0,
+                              satz("Pause mindestens"), 10, "TSO F I 6.5.1.4"))
+                    .contains(QStringLiteral("(break of at least 10 minutes")));
+        QCOMPARE(kernText("1 " + satz("Fehler im Wertungsgericht (TSO D 8)")), QStringLiteral("1 error(s) in the panel of adjudicators (TSO D 8)"));
+        // Namen bleiben, auch wenn sie wie eine Aufzählung aussehen.
+        QCOMPARE(kernText("Anna und Bernd Muster"), QStringLiteral("Anna und Bernd Muster"));
+        QCOMPARE(kernText(satz("„%1“ führt selbst eine Kombination.", "Pokal und Ball")),
+                 QStringLiteral("“Pokal und Ball” leads a combination itself."));
+    }
+
+    // Jede Vorlage aus den Quellen steht in kernvorlagen.inc und ist übersetzt.
+    void alleVorlagen()
+    {
+        static const QRegularExpression aufruf(QStringLiteral("\\b(?:satz|QSATZ|SATZTEXT)\\(\\s*((?:\"(?:[^\"\\\\]|\\\\.)*\"\\s*)+)"));
+        static const QRegularExpression stueck(QStringLiteral("\"((?:[^\"\\\\]|\\\\.)*)\""));
+        QSet<QString> quellen;
+        QDirIterator it(QStringLiteral(TZ_QUELLEN), {QStringLiteral("*.cpp")}, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            QFile f(it.next());
+            if (f.fileName().contains(QLatin1String("tst_")))
+                continue;
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QString text = QString::fromUtf8(f.readAll());
+            for (auto m = aufruf.globalMatch(text); m.hasNext();) {
+                QString vorlage;
+                const QString liste = m.next().captured(1);
+                for (auto x = stueck.globalMatch(liste); x.hasNext();)
+                    vorlage += x.next().captured(1);
+                quellen.insert(vorlage);
+            }
+        }
+        const QStringList l = kernvorlagen();
+        const QSet<QString> liste(l.begin(), l.end());
+        QStringList fehlt, zuViel;
+        for (const QString &v : quellen)
+            if (!liste.contains(v))
+                fehlt << QStringLiteral("QT_TRANSLATE_NOOP(\"Kern\", \"%1\"),").arg(v);
+        for (const QString &v : liste)
+            if (!quellen.contains(v))
+                zuViel << v;
+        QVERIFY2(fehlt.isEmpty(), qPrintable(QStringLiteral("In kernvorlagen.inc ergänzen:\n") + fehlt.join(u'\n')));
+        QVERIFY2(zuViel.isEmpty(), qPrintable(QStringLiteral("In kernvorlagen.inc streichen:\n") + zuViel.join(u'\n')));
+        QVERIFY(quellen.size() > 700);
+    }
+
     void platzhalter()
     {
         QFile f(QStringLiteral(TZ_TS));

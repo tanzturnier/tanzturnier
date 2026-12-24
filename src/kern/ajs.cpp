@@ -1,4 +1,5 @@
 #include "kern/ajs.h"
+#include "kern/satz.h"
 
 #include "kern/ablauf.h"
 #include "kern/engine.h"
@@ -26,7 +27,7 @@ std::string zahlenText(const std::vector<int> &l)
 {
     std::string s;
     for (std::size_t i = 0; i < l.size(); ++i)
-        s += (i ? (i + 1 == l.size() ? " oder " : ", ") : "") + std::to_string(l[i]);
+        s = i == 0 ? std::to_string(l[i]) : i + 1 == l.size() ? satz("%1 oder %2", s, l[i]) : s + ", " + std::to_string(l[i]);
     return s;
 }
 
@@ -59,20 +60,20 @@ std::vector<std::string> festlegungsfehler(const AjsRunde &a)
     std::vector<std::string> f;
     const AjsRegeln &g = a.regeln;
     if (!g.verfahren.empty() && !ajsVerfahrenUmgesetzt(g.verfahren)) {
-        f.push_back("AJS-Verfahren „" + g.verfahren + "“ (Fassung " + g.fassung
-                    + ") ist in diesem Programm nicht umgesetzt – es wird nicht gerechnet.");
+        f.push_back(satz("AJS-Verfahren „%1“ (Fassung %2) ist in diesem Programm nicht umgesetzt – es wird nicht gerechnet.",
+                         g.verfahren, g.fassung));
         return f;
     }
     if (!g.vorhanden) {
-        f.push_back("Die Runde hat keine lesbaren AJS-Regeldaten (Fassung " + g.fassung + ").");
+        f.push_back(satz("Die Runde hat keine lesbaren AJS-Regeldaten (Fassung %1).", g.fassung));
         return f;
     }
     if (a.toleranz <= 0)
-        f.push_back("Toleranz für diese Runde nicht gewählt (Pflichtauswahl).");
+        f.push_back(satz("Toleranz für diese Runde nicht gewählt (Pflichtauswahl)."));
     else if (!g.toleranzen.empty() && !enthaeltZahl(g.toleranzen, a.toleranz))
-        f.push_back("Toleranz " + ajsToleranzText(a.toleranz) + " ist in AJS " + g.fassung + " nicht vorgesehen.");
+        f.push_back(satz("Toleranz %1 ist in AJS %2 nicht vorgesehen.", ajsToleranzText(a.toleranz), g.fassung));
     if (a.gruppen.size() != g.gruppen.size()) {
-        f.push_back("Die Wertungsrichter sind nicht den " + std::to_string(g.gruppen.size()) + " Gruppen zugeordnet.");
+        f.push_back(satz("Die Wertungsrichter sind nicht den %1 Gruppen zugeordnet.", g.gruppen.size()));
         return f;
     }
     std::set<int> gesehen;
@@ -80,22 +81,20 @@ std::vector<std::string> festlegungsfehler(const AjsRunde &a)
     for (std::size_t i = 0; i < a.gruppen.size(); ++i) {
         for (int id : a.gruppen[i])
             if (!gesehen.insert(id).second)
-                f.push_back("Ein Wertungsrichter steht in mehr als einer Gruppe.");
+                f.push_back(satz("Ein Wertungsrichter steht in mehr als einer Gruppe."));
         zahl += a.gruppen[i].size();
         bool jemand = false;
         for (int id : a.gruppen[i])
             jemand = jemand || !enthaeltZahl(a.ausgefallen, id);
         if (!jemand)
-            f.push_back("Gruppe " + g.gruppen[i] + " hat keinen (nicht ausgefallenen) Wertungsrichter.");
+            f.push_back(satz("Gruppe %1 hat keinen (nicht ausgefallenen) Wertungsrichter.", g.gruppen[i]));
     }
     if (!g.wertungsrichter.empty() && !enthaeltZahl(g.wertungsrichter, static_cast<int>(zahl)))
-        f.push_back(std::to_string(zahl) + " Wertungsrichter zugeordnet; AJS " + g.fassung + " sieht "
-                    + zahlenText(g.wertungsrichter) + " vor.");
+        f.push_back(satz("%1 Wertungsrichter zugeordnet; AJS %2 sieht %3 vor.", zahl, g.fassung, zahlenText(g.wertungsrichter)));
     if (g.gruppenGleichGross)
         for (std::size_t i = 1; i < a.gruppen.size(); ++i)
             if (a.gruppen[i].size() != a.gruppen[0].size()) {
-                f.push_back("Die Gruppen sind nicht gleich groß (" + std::to_string(a.gruppen[0].size()) + " / "
-                            + std::to_string(a.gruppen[i].size()) + ").");
+                f.push_back(satz("Die Gruppen sind nicht gleich groß (%1 / %2).", a.gruppen[0].size(), a.gruppen[i].size()));
                 break;
             }
     return f;
@@ -195,9 +194,9 @@ std::string ajsToleranzText(int h) { return h % 10 == 0 ? festkomma(h / 10, 1) :
 std::string pruefeAjsWert(int h, const AjsRegeln &g)
 {
     if (h < g.wertMin || h > g.wertMax)
-        return "Wert " + ajsWertText(h) + " liegt außerhalb von " + ajsWertText(g.wertMin) + " bis " + ajsWertText(g.wertMax) + ".";
+        return satz("Wert %1 liegt außerhalb von %2 bis %3.", ajsWertText(h), ajsWertText(g.wertMin), ajsWertText(g.wertMax));
     if (g.schritt > 0 && (h - g.wertMin) % g.schritt != 0)
-        return "Wert " + ajsWertText(h) + " liegt nicht im Raster von " + ajsWertText(g.schritt) + ".";
+        return satz("Wert %1 liegt nicht im Raster von %2.", ajsWertText(h), ajsWertText(g.schritt));
     return {};
 }
 
@@ -293,9 +292,10 @@ std::string ajsWertungsrichterHinweis(const Regelwerk &regeln, const Turnier &t)
     for (const AjsGeltung &x : g.geltung)
         if (enthaelt(x.formen, t.turnierform) && !x.ermessen)
             ermessen = false;
-    return std::to_string(n) + " Wertungsrichter sind für die absolute Wertung (AJS " + g.fassung + ") nicht geeignet; "
-           + (ermessen ? "falls AJS gewählt wird, " : "für " + t.turnierform + " ist AJS vorgesehen, ")
-           + "sind " + zahlenText(g.wertungsrichter) + " nötig (gleich große Gruppen).";
+    return satz(
+        "%1 Wertungsrichter sind für die absolute Wertung (AJS %2) nicht geeignet; %3 sind %4 nötig (gleich große Gruppen).", n,
+        g.fassung, (ermessen ? satz("falls AJS gewählt wird,") : satz("für %1 ist AJS vorgesehen,", t.turnierform)),
+        zahlenText(g.wertungsrichter));
 }
 
 AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int ri)
@@ -314,10 +314,15 @@ AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int
     const AjsToleranzvorgabe v = ajsToleranzvorgabe(g, t.turnierform, typ);
     const bool gruppe = g.startgruppen.empty() || enthaelt(g.startgruppen, t.startgruppe);
     p.vorgesehen = v.geltung && !v.ermessen && gruppe;
-    p.text = "AJS " + g.fassung + (p.vorgesehen ? " ist für " : " ist nach Ermessen wählbar für ") + t.turnierform + " ("
-             + typ + ", " + std::to_string(paare) + " Paare nach Gleichstand an der Grenze, HB 4.2: höchstens 7 je Heat).";
+    p.text
+        = p.vorgesehen
+              ? satz("AJS %1 ist für %2 vorgesehen (%3, %4 Paare nach Gleichstand an der Grenze, HB 4.2: höchstens 7 je Heat).",
+                     g.fassung, t.turnierform, typ, paare)
+              : satz("AJS %1 ist nach Ermessen wählbar für %2 (%3, %4 Paare nach Gleichstand an der Grenze, HB 4.2: höchstens 7 "
+                     "je Heat).",
+                     g.fassung, t.turnierform, typ, paare);
     if (!v.geltung || !gruppe)
-        p.text = "AJS " + g.fassung + " ist für " + t.turnierform + " im Rundentyp „" + typ + "“ nicht vorgesehen; trotzdem wählbar.";
+        p.text = satz("AJS %1 ist für %2 im Rundentyp „%3“ nicht vorgesehen; trotzdem wählbar.", g.fassung, t.turnierform, typ);
     return p;
 }
 
@@ -326,11 +331,11 @@ AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int
     AjsGeltungspruefung p;
     const AjsRegeln &g = regeln.regeln.ajs;
     if (!g.vorhanden) {
-        p.text = "Das Regelwerk " + regeln.anzeigename + " sieht keine absolute Wertung vor.";
+        p.text = satz("Das Regelwerk %1 sieht keine absolute Wertung vor.", regeln.anzeigename);
         return p;
     }
     if (!ajsVerfahrenUmgesetzt(g.verfahren)) {
-        p.text = "AJS-Verfahren „" + g.verfahren + "“ ist in diesem Programm nicht umgesetzt.";
+        p.text = satz("AJS-Verfahren „%1“ ist in diesem Programm nicht umgesetzt.", g.verfahren);
         return p;
     }
     p.vorhanden = true;
@@ -339,16 +344,16 @@ AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int
     const bool gruppe = g.startgruppen.empty() || enthaelt(g.startgruppen, t.startgruppe);
     p.vorgesehen = v.geltung && !v.ermessen && gruppe;
     if (p.vorgesehen)
-        p.text = "AJS " + g.fassung + " ist für " + t.turnierform + " (" + typ + ") vorgesehen.";
+        p.text = satz("AJS %1 ist für %2 (%3) vorgesehen.", g.fassung, t.turnierform, typ);
     else if (!gruppe)
-        p.text = "AJS " + g.fassung + " gilt laut Regelwerk nur für die Startgruppe(n) " + startgruppenText(g)
-                 + "; trotzdem wählbar.";
+        p.text
+            = satz("AJS %1 gilt laut Regelwerk nur für die Startgruppe(n) %2; trotzdem wählbar.", g.fassung, startgruppenText(g));
     else if (v.geltung && v.ermessen)
-        p.text = "AJS " + g.fassung + " ist für " + t.turnierform + " (" + typ
-                 + ") nach Ermessen des Sports Director wählbar, nicht vorgesehen.";
+        p.text = satz("AJS %1 ist für %2 (%3) nach Ermessen des Sports Director wählbar, nicht vorgesehen.", g.fassung,
+                      t.turnierform, typ);
     else
-        p.text = "AJS " + g.fassung + " ist für " + (t.turnierform.empty() ? std::string("diese Turnierform") : t.turnierform)
-                 + " im Rundentyp „" + typ + "“ nicht vorgesehen; trotzdem wählbar.";
+        p.text = satz("AJS %1 ist für %2 im Rundentyp „%3“ nicht vorgesehen; trotzdem wählbar.", g.fassung,
+                      (t.turnierform.empty() ? satz("diese Turnierform") : t.turnierform), typ);
     return p;
 }
 
@@ -385,7 +390,7 @@ std::string ajsKomponentenDerGruppe(const AjsRegeln &g, int gruppe, AjsTanzart a
         if (k.gruppe == gruppe)
             s += (s.empty() ? "" : " + ") + k.kuerzel;
     if (art == AjsTanzart::Gruppe && gruppe >= 0 && gruppe < static_cast<int>(g.gruppen.size()))
-        return s + " (ein Wert)";
+        return satz("%1 (ein Wert)", s);
     return s;
 }
 
@@ -413,17 +418,17 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
         return false;
     };
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
-        return nicht("Keine Runde gewählt.");
+        return nicht(satz("Keine Runde gewählt."));
     Runde &r = t.runden[static_cast<std::size_t>(ri)];
     const AjsRegeln &g = regeln.regeln.ajs;
     if (!g.vorhanden)
-        return nicht("Das Regelwerk " + regeln.anzeigename + " sieht keine absolute Wertung vor.");
+        return nicht(satz("Das Regelwerk %1 sieht keine absolute Wertung vor.", regeln.anzeigename));
     if (!ajsVerfahrenUmgesetzt(g.verfahren))
-        return nicht("AJS-Verfahren „" + g.verfahren + "“ ist in diesem Programm nicht umgesetzt.");
+        return nicht(satz("AJS-Verfahren „%1“ ist in diesem Programm nicht umgesetzt.", g.verfahren));
     if (istAjsRunde(r))
         return true;
     if (!ohneWertungen(r) || std::any_of(r.kreuzsummen.begin(), r.kreuzsummen.end(), [](int summe) { return summe >= 0; }))
-        return nicht("In der Runde sind schon Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden.");
+        return nicht(satz("In der Runde sind schon Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden."));
     r.verfahren = Wertungsverfahren::Ajs;
     r.schnappschuss = {}; // Auswertung gewechselt: Schnappschuss neu (Schritt 6)
     r.ajs = AjsRunde{};
@@ -440,13 +445,13 @@ bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size())) {
         if (fehler)
-            *fehler = "Keine Runde gewählt.";
+            *fehler = satz("Keine Runde gewählt.");
         return false;
     }
     Runde &r = t.runden[static_cast<std::size_t>(ri)];
     if (!r.ajs.wertungen.empty() || !r.ajs.abzuege.empty()) {
         if (fehler)
-            *fehler = "In der Runde sind schon AJS-Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden.";
+            *fehler = satz("In der Runde sind schon AJS-Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden.");
         return false;
     }
     r.verfahren = Wertungsverfahren::Kreuze;
@@ -461,11 +466,11 @@ std::vector<std::string> pruefeAjsFestlegung(const Turnier &t, const Runde &r)
     const std::vector<int> &wr = effektiveWertungsrichter(t, r);
     for (int id : wr)
         if (ajsGruppeVon(r.ajs, id) < 0)
-            f.push_back("Wertungsrichter (ID " + std::to_string(id) + ") ist keiner Gruppe zugeordnet.");
+            f.push_back(satz("Wertungsrichter (ID %1) ist keiner Gruppe zugeordnet.", id));
     for (const auto &gr : r.ajs.gruppen)
         for (int id : gr)
             if (!enthaeltZahl(wr, id))
-                f.push_back("Eine Gruppe enthält einen Wertungsrichter, der nicht zum Wertungsgericht der Runde gehört.");
+                f.push_back(satz("Eine Gruppe enthält einen Wertungsrichter, der nicht zum Wertungsgericht der Runde gehört."));
     return f;
 }
 
@@ -576,46 +581,50 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
                     const AjsEintrag *x = it == idx.end() ? nullptr : it->second;
                     if (!x || x->wert1 < 0 || (solo && x->wert2 < 0)) {
                         if (fehlend++ == 0)
-                            ersterFehlend = "Tanz " + std::to_string(ti + 1) + ", Paar " + std::to_string(nr);
+                            ersterFehlend = satz("Tanz %1, Paar %2", ti + 1, nr);
                         continue;
                     }
                     for (int w : solo ? std::vector<int>{x->wert1, x->wert2} : std::vector<int>{x->wert1}) {
                         const std::string p = pruefeAjsWert(w, g);
                         if (!p.empty() && wertfehler.size() < 10)
-                            wertfehler.push_back("Tanz " + std::to_string(ti + 1) + ", Paar " + std::to_string(nr) + ": " + p);
+                            wertfehler.push_back(satz("Tanz %1, Paar %2: %3", ti + 1, nr, p));
                     }
                 }
         }
     }
     e.vollstaendig = fehlend == 0;
     if (fehlend > 0)
-        e.fehler.push_back(std::to_string(fehlend) + " Wertung(en) fehlen (zuerst " + ersterFehlend
-                           + "). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für "
-                             "diese Runde als ausgefallen markieren.");
+        e.fehler.push_back(satz("%1 Wertung(en) fehlen (zuerst %2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den "
+                                "Wertungsrichter für diese Runde als ausgefallen markieren.",
+                                fehlend, ersterFehlend));
     e.fehler.insert(e.fehler.end(), wertfehler.begin(), wertfehler.end());
     for (int id : a.ausgefallen)
         if (ajsGruppeVon(a, id) >= 0)
-            e.hinweise.push_back("Wertungsrichter (ID " + std::to_string(id)
-                                 + ") für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe "
-                                 + g.gruppen[static_cast<std::size_t>(ajsGruppeVon(a, id))] + ".");
+            e.hinweise.push_back(
+                satz("Wertungsrichter (ID %1) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe %2.", id,
+                     g.gruppen[static_cast<std::size_t>(ajsGruppeVon(a, id))]));
     for (const auto &[nr, ab] : abTanz) {
         if (dq.count(nr))
-            e.hinweise.push_back("Paar " + std::to_string(nr) + " disqualifiziert: letzter Platz der Runde"
-                                 + (ab > 0 ? " (Wertungen ab Tanz " + std::to_string(ab + 1) + " nicht gezählt)." : "."));
+            e.hinweise.push_back(
+                ab > 0
+                    ? satz("Paar %1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz %2 nicht gezählt).", nr, ab + 1)
+                    : satz("Paar %1 disqualifiziert: letzter Platz der Runde.", nr));
         else if (ab == 0)
-            e.hinweise.push_back("Paar " + std::to_string(nr)
-                                 + ": Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's "
-                                   "Handbook 1.22).");
+            e.hinweise.push_back(satz(
+                "Paar %1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).",
+                nr));
         else if (ab < anzahlTaenze)
-            e.hinweise.push_back("Paar " + std::to_string(nr) + ": Rückzug ab Tanz " + std::to_string(ab + 1)
-                                 + " – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).");
+            e.hinweise.push_back(satz("Paar %1: Rückzug ab Tanz %2 – die bis dahin erhaltenen Wertungen zählen, Platz danach "
+                                      "(Chairperson's Handbook 1.22).",
+                                      nr, ab + 1));
     }
     if (nachRueckzug > 0)
-        e.hinweise.push_back(std::to_string(nachRueckzug)
-                             + " Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, "
-                               "HB 1.22).");
+        e.hinweise.push_back(
+            satz("%1 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).",
+                 nachRueckzug));
     if (g.abzug == "keiner" && !a.abzuege.empty())
-        e.hinweise.push_back("Abzüge erfasst, aber in AJS " + g.fassung + " nicht vorgesehen (abzug „keiner“) – nicht berücksichtigt.");
+        e.hinweise.push_back(
+            satz("Abzüge erfasst, aber in AJS %1 nicht vorgesehen (abzug „keiner“) – nicht berücksichtigt.", g.fassung));
     if (!e.fehler.empty())
         return e;
 
@@ -689,8 +698,8 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
         if (p.letzter)
             break;
         if (gleichWie(p, e.paare[e.rangfolge[k + 1]]) && (k == 0 || !gleichWie(e.paare[e.rangfolge[k - 1]], p)))
-            e.hinweise.push_back("Gleichstand mit " + ajsPunkteText(p.gesamt) + " Punkten: Platz " + platzText(p.platz)
-                                 + " geteilt.");
+            e.hinweise.push_back(
+                satz("Gleichstand mit %1 Punkten: Platz %2 geteilt.", ajsPunkteText(p.gesamt), platzText(p.platz)));
     }
     e.auswertbar = true;
     return e;
@@ -745,17 +754,18 @@ AjsAuswahl ajsWeiterkommende(const AjsAuswertung &e, int anzahl, bool zumFinale)
     a.mitAllen = a.ohne + static_cast<int>(a.grenzGleich.size());
     a.vorschlag = a.mitAllen;
     a.wahl = a.gleichstandAnGrenze && zumFinale;
-    const std::string punkte = e.paare[e.rangfolge[static_cast<std::size_t>(anzahl - 1)]].letzter
-                                   ? std::string("ohne Wertung")
-                                   : "mit " + ajsPunkteText(e.paare[e.rangfolge[static_cast<std::size_t>(anzahl - 1)]].gesamt) + " Punkten";
+    const std::string punkte
+        = e.paare[e.rangfolge[static_cast<std::size_t>(anzahl - 1)]].letzter
+              ? satz("ohne Wertung")
+              : satz("mit %1 Punkten", ajsPunkteText(e.paare[e.rangfolge[static_cast<std::size_t>(anzahl - 1)]].gesamt));
     if (a.wahl)
-        a.hinweis = std::to_string(a.grenzGleich.size()) + " Paare stehen an der Grenze zum Finale " + punkte
-                    + " gleich: Vorgabe ist, dass alle weiterkommen (" + std::to_string(a.mitAllen)
-                    + " Paare); die Chairperson kann stattdessen keines nehmen (" + std::to_string(a.ohne) + " Paare).";
+        a.hinweis = satz("%1 Paare stehen an der Grenze zum Finale %2 gleich: Vorgabe ist, dass alle weiterkommen (%3 Paare); "
+                         "die Chairperson kann stattdessen keines nehmen (%4 Paare).",
+                         a.grenzGleich.size(), punkte, a.mitAllen, a.ohne);
     else if (a.gleichstandAnGrenze)
-        a.hinweis = std::to_string(a.grenzGleich.size()) + " Paare stehen an der Grenze " + punkte
-                    + " gleich: nach WDSF kommen alle weiter (" + std::to_string(a.mitAllen)
-                    + " Paare; Chairperson's Handbook 3.11, Rules E.8.1.2).";
+        a.hinweis = satz("%1 Paare stehen an der Grenze %2 gleich: nach WDSF kommen alle weiter (%3 Paare; Chairperson's "
+                         "Handbook 3.11, Rules E.8.1.2).",
+                         a.grenzGleich.size(), punkte, a.mitAllen);
     return a;
 }
 
@@ -768,17 +778,17 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
         return false;
     };
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istAjsRunde(t.runden[static_cast<std::size_t>(ri)]))
-        return nicht("Keine AJS-Runde gewählt.");
+        return nicht(satz("Keine AJS-Runde gewählt."));
     const Runde &alt = t.runden[static_cast<std::size_t>(ri)];
     const AjsAuswertung e = werteAjsRunde(t, alt);
     if (!e.auswertbar)
-        return nicht("Die AJS-Runde ist noch nicht auswertbar.");
+        return nicht(satz("Die AJS-Runde ist noch nicht auswertbar."));
     if (anzahl < 2)
-        return nicht("Die nächste Runde braucht mindestens zwei Paare.");
+        return nicht(satz("Die nächste Runde braucht mindestens zwei Paare."));
     // Zielphase aus dem Ablauf (Regel-Engine Schritt 5): die Rundenart des
     // Aufrufers ist die Wahl der Chairperson, die Engine bildet sie auf die Phase ab.
     if (option.empty() && offeneEntscheidung(t, ri, anzahl, regeln).noetig)
-        return nicht("Nach dieser Runde verlangt der Ablauf eine Entscheidung der Turnierleitung.");
+        return nicht(satz("Nach dieser Runde verlangt der Ablauf eine Entscheidung der Turnierleitung."));
     Schrittanfrage anfrage;
     anfrage.runde = ri;
     anfrage.paare = anzahl;
@@ -786,26 +796,27 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     anfrage.option = option;
     const Engineschritt schritt = naechsterSchritt(t, regeln, anfrage);
     if (schritt.art != Schrittart::Phase)
-        return nicht(schritt.fehler.empty() ? std::string("Der Ablauf sieht nach dieser Runde keine weitere Runde vor.")
+        return nicht(schritt.fehler.empty() ? satz("Der Ablauf sieht nach dieser Runde keine weitere Runde vor.")
                                             : schritt.fehler);
     if (schritt.ziele.size() != 1)
-        return nicht("Der Ablauf sieht parallele Phasen vor; das kann der geführte Ablauf noch nicht.");
+        return nicht(satz("Der Ablauf sieht parallele Phasen vor; das kann der geführte Ablauf noch nicht."));
     const Schrittziel &zielphase = schritt.ziele.front();
     const bool finale = zielphase.typ == Phasentyp::Platzierung;
     const AjsAuswahl w = ajsWeiterkommende(e, anzahl, finale);
     if (anzahl != w.mitAllen && !(w.wahl && anzahl == w.ohne)) {
         if (w.gleichstandAnGrenze && anzahl == w.ohne)
-            return nicht("Bei Gleichstand an der Grenze kommen nach WDSF alle Gleichstehenden weiter ("
-                         + std::to_string(w.mitAllen) + " Paare; Chairperson's Handbook 3.11, Rules E.8.1.2).");
-        return nicht(std::to_string(anzahl) + " Paare sind wegen Punktgleichheit an der Grenze nicht möglich: "
-                     + (w.wahl ? std::to_string(w.ohne) + " oder " : std::string()) + std::to_string(w.mitAllen) + ".");
+            return nicht(satz("Bei Gleichstand an der Grenze kommen nach WDSF alle Gleichstehenden weiter (%1 Paare; "
+                              "Chairperson's Handbook 3.11, Rules E.8.1.2).",
+                              w.mitAllen));
+        return nicht(w.wahl ? satz("%1 Paare sind wegen Punktgleichheit an der Grenze nicht möglich: %2 oder %3.", anzahl, w.ohne,
+                                   w.mitAllen)
+                            : satz("%1 Paare sind wegen Punktgleichheit an der Grenze nicht möglich: %2.", anzahl, w.mitAllen));
     }
     if (anzahl >= static_cast<int>(alt.startnummern.size()))
-        return nicht("Es müssen Paare ausscheiden.");
+        return nicht(satz("Es müssen Paare ausscheiden."));
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
         if (e.paare[e.rangfolge[i]].disqualifiziert)
-            return nicht("Paar " + std::to_string(e.paare[e.rangfolge[i]].startnummer)
-                         + " ist disqualifiziert und kann nicht weiterkommen.");
+            return nicht(satz("Paar %1 ist disqualifiziert und kann nicht weiterkommen.", e.paare[e.rangfolge[i]].startnummer));
     Runde neu;
     neu.art = art;
     neu.taenze = alt.taenze;
@@ -860,8 +871,8 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
                 return w.kennung.empty() ? std::to_string(id) : w.kennung;
         return std::to_string(id);
     };
-    l.push_back("Absolute Wertung AJS " + a.regeln.fassung + " (Verfahren " + a.regeln.verfahren + ")"
-                + (a.regelwerk.empty() ? std::string() : ", Regelwerk " + a.regelwerk));
+    l.push_back(satz("Absolute Wertung AJS %1 (Verfahren %2)%3", a.regeln.fassung, a.regeln.verfahren,
+                     (a.regelwerk.empty() ? std::string() : satz(", Regelwerk %1", a.regelwerk))));
     {
         // Vorgabe nach Turnierform und Rundentyp (Chairperson's Handbook 4.2);
         // Abweichung bzw. Festlegung durch die Chairperson wird vermerkt.
@@ -872,18 +883,18 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
         const std::string typ = ri >= 0 ? ajsRundentypImTurnier(a.regeln, t, ri)
                                         : ajsRundentyp(static_cast<int>(r.startnummern.size()), istPlatzierungsrunde(r));
         const AjsToleranzvorgabe v = ajsToleranzvorgabe(a.regeln, t.turnierform, typ);
-        std::string s = "Toleranz: " + (a.toleranz > 0 ? ajsToleranzText(a.toleranz) : std::string("nicht gewählt"));
+        std::string s = satz("Toleranz: %1", (a.toleranz > 0 ? ajsToleranzText(a.toleranz) : satz("nicht gewählt")));
         if (a.toleranz > 0 && v.chairperson)
-            s += " – von der Chairperson festgelegt (keine WDSF-Vorgabe für " + t.turnierform + ")";
+            s += satz(" – von der Chairperson festgelegt (keine WDSF-Vorgabe für %1)", t.turnierform);
         else if (a.toleranz > 0 && v.geltung && v.hundertstel > 0 && v.hundertstel != a.toleranz)
-            s += " – abweichend von der Vorgabe " + ajsToleranzText(v.hundertstel) + " für " + t.turnierform + " (" + typ
-                 + ", Chairperson's Handbook 4.2)";
+            s += satz(" – abweichend von der Vorgabe %1 für %2 (%3, Chairperson's Handbook 4.2)", ajsToleranzText(v.hundertstel),
+                      t.turnierform, typ);
         l.push_back(s);
     }
     for (std::size_t i = 0; i < a.gruppen.size() && i < a.regeln.gruppen.size(); ++i) {
-        std::string s = "Gruppe " + a.regeln.gruppen[i] + ":";
+        std::string s = satz("Gruppe %1:", a.regeln.gruppen[i]);
         for (int id : a.gruppen[i])
-            s += " " + kennung(id) + (ajsAusgefallen(a, id) ? " (ausgefallen)" : "");
+            s += " " + kennung(id) + (ajsAusgefallen(a, id) ? satz(" (ausgefallen)") : "");
         l.push_back(s);
     }
     const auto &taenze = effektiveTaenze(t, r);
@@ -892,25 +903,26 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
         if (ajsTanzart(r, static_cast<int>(i)) == AjsTanzart::Solo)
             solo += (solo.empty() ? "" : ", ") + taenze[i];
     if (!solo.empty())
-        l.push_back("Solotänze: " + solo);
+        l.push_back(satz("Solotänze: %1", solo));
     for (const Rundenausfall &x : r.ausfaelle) {
-        const std::string nr = "Paar " + std::to_string(x.startnummer);
+        const std::string nr = satz("Paar %1", x.startnummer);
         if (x.art == Ausfallart::Disqualifikation)
-            l.push_back(nr + ": disqualifiziert – letzter Platz der Runde" + (x.begruendung.empty() ? std::string() : " (" + x.begruendung + ")"));
+            l.push_back(satz("%1: disqualifiziert – letzter Platz der Runde%2", nr,
+                             (x.begruendung.empty() ? std::string() : " (" + x.begruendung + ")")));
         else if (x.abTanz <= 0)
-            l.push_back(nr + ": Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (HB 1.22)");
+            l.push_back(satz("%1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (HB 1.22)", nr));
         else
-            l.push_back(nr + ": Rückzug ab " + (x.abTanz < static_cast<int>(taenze.size()) ? taenze[static_cast<std::size_t>(x.abTanz)]
-                                                                                        : "Tanz " + std::to_string(x.abTanz + 1))
-                        + " – Wertungen bis dahin zählen (HB 1.22)");
+            l.push_back(satz("%1: Rückzug ab %2 – Wertungen bis dahin zählen (HB 1.22)", nr,
+                             (x.abTanz < static_cast<int>(taenze.size()) ? taenze[static_cast<std::size_t>(x.abTanz)]
+                                                                         : satz("Tanz %1", x.abTanz + 1))));
     }
     for (const auto &x : a.abzuege) {
         if (a.regeln.abzug == "keiner")
             break; // in der Fassung nicht vorgesehen, nicht gerechnet (werteAjs)
         const std::string tanz = x.tanz < static_cast<int>(taenze.size()) ? taenze[static_cast<std::size_t>(x.tanz)]
-                                                                          : "Tanz " + std::to_string(x.tanz + 1);
-        l.push_back("Abzug der Chairperson: Paar " + std::to_string(x.startnummer) + ", " + tanz + ": −"
-                    + ajsPunkteText(x.tausendstel) + (x.grund.empty() ? std::string() : " (" + x.grund + ")"));
+                                                                          : satz("Tanz %1", x.tanz + 1);
+        l.push_back(satz("Abzug der Chairperson: Paar %1, %2: −%3", x.startnummer, tanz,
+                         ajsPunkteText(x.tausendstel) + (x.grund.empty() ? std::string() : " (" + x.grund + ")")));
     }
     return l;
 }

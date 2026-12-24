@@ -1,4 +1,5 @@
 #include "kern/doppelstart.h"
+#include "kern/satz.h"
 
 #include "kern/aufstieg.h"
 #include "kern/equality.h"
@@ -186,8 +187,8 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
         const std::vector<std::string> g = gemeldeteGruppen(v, s, aufstiegsTurnierart(t.turnierart));
         if (g.size() > 1) {
             b.art = Doppelstartart::EinstufungUnbekannt;
-            b.satz = "in mehreren Startgruppen gemeldet, Einstufung unbekannt – Doppelstart mit dem Startbuch prüfen "
-                     + fsSchluessel(rw, "doppelstart");
+            b.satz = satz("in mehreren Startgruppen gemeldet, Einstufung unbekannt – Doppelstart mit dem Startbuch prüfen %1",
+                          fsSchluessel(rw, "doppelstart"));
         }
         return b;
     }
@@ -199,18 +200,19 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
         if (normal(st->startgruppe) == normal(t.startgruppe))
             return b; // gleich geschrieben: kein Doppelstart
         b.art = Doppelstartart::NichtPruefbar;
-        b.satz = "Doppelstart " + b.eigeneGruppe + " → " + (ziel.empty() ? t.startgruppe : anzeige(ziel)) + ": Startgruppe "
-                 + (eigen.empty() ? "laut Startbuch „" + st->startgruppe + "“" : "des Turniers „" + t.startgruppe + "“")
-                 + " nicht zuzuordnen – Startberechtigung von Hand prüfen " + fsSchluessel(rw, "doppelstart");
+        b.satz = satz("Doppelstart %1 → %2: Startgruppe %3 nicht zuzuordnen – Startberechtigung von Hand prüfen %4",
+                      b.eigeneGruppe, (ziel.empty() ? t.startgruppe : anzeige(ziel)),
+                      (eigen.empty() ? satz("laut Startbuch „%1“", st->startgruppe) : satz("des Turniers „%1“", t.startgruppe)),
+                      fsSchluessel(rw, "doppelstart"));
         return b;
     }
     if (eigen == ziel)
         return b;
-    const std::string kopf = "Doppelstart " + startgruppeKurz(eigen) + " → " + anzeige(ziel);
+    const std::string kopf = satz("Doppelstart %1 → %2", startgruppeKurz(eigen), anzeige(ziel));
     if (!d.vorhanden) {
         b.art = Doppelstartart::NichtPruefbar;
-        b.satz = kopf + ": das Regelwerk " + regelwerkAnzeige(rw)
-                 + " enthält keine Doppelstart-Regeln – Startberechtigung von Hand prüfen (TSO F I 5.3)";
+        b.satz = satz("%1: das Regelwerk %2 enthält keine Doppelstart-Regeln – Startberechtigung von Hand prüfen (TSO F I 5.3)",
+                      kopf, regelwerkAnzeige(rw));
         return b;
     }
     const Doppelstartzeile *z = d.zeile(eigen);
@@ -219,9 +221,8 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
     });
     if (!z || !zielInMatrix) {
         b.art = Doppelstartart::NichtPruefbar;
-        b.satz = kopf + ": " + (z ? anzeige(ziel) : startgruppeKurz(eigen))
-                 + " steht nicht in der Doppelstart-Tabelle – Startberechtigung von Hand prüfen "
-                 + fsSchluessel(rw, "doppelstart");
+        b.satz = satz("%1: %2 steht nicht in der Doppelstart-Tabelle – Startberechtigung von Hand prüfen %3", kopf,
+                      (z ? anzeige(ziel) : startgruppeKurz(eigen)), fsSchluessel(rw, "doppelstart"));
         return b;
     }
     const std::string eigeneKlasse = gross(st->startklasse);
@@ -229,8 +230,8 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
     for (const std::string &k : d.ausgeschlosseneKlassen)
         if (gross(k) == eigeneKlasse || gross(k) == turnierKlasse) {
             b.art = Doppelstartart::Unzulaessig;
-            b.satz = kopf + " nicht zulässig: Doppelstart in der " + k + "-Klasse nicht gestattet "
-                     + fsSchluessel(rw, "ausgeschlosseneKlassen");
+            b.satz = satz("%1 nicht zulässig: Doppelstart in der %2-Klasse nicht gestattet %3", kopf, k,
+                          fsSchluessel(rw, "ausgeschlosseneKlassen"));
             return b;
         }
     if (!enthaelt(z->startberechtigt, ziel)) {
@@ -239,12 +240,12 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
             if (g != eigen)
                 erlaubt.push_back(anzeige(g));
         b.art = Doppelstartart::Unzulaessig;
-        b.satz = kopf + " nicht zulässig – zulässig: " + (erlaubt.empty() ? std::string("kein Doppelstart") : verbinde(erlaubt, ", "))
-                 + " " + fs(rw, z->fundstelle);
+        b.satz = satz("%1 nicht zulässig – zulässig: %2 %3", kopf,
+                      (erlaubt.empty() ? satz("kein Doppelstart") : verbinde(erlaubt, ", ")), fs(rw, z->fundstelle));
         return b;
     }
     b.art = Doppelstartart::Zulaessig;
-    b.satz = kopf + " zulässig " + fs(rw, z->fundstelle);
+    b.satz = satz("%1 zulässig %2", kopf, fs(rw, z->fundstelle));
     for (const auto &[g, text] : z->strittig)
         if (g == ziel)
             b.zusatz.push_back(kopf + ": " + text + " " + fs(rw, z->fundstelle));
@@ -255,17 +256,17 @@ Doppelstartbefund pruefeDoppelstart(const Veranstaltung &v, const Turnier &t, co
                 && gross(x.startklasse) == turnierKlasse)
                 ausnahme = &x;
         if (ausnahme)
-            b.zusatz.push_back("Startklasse " + turnierKlasse + " statt " + eigeneKlasse
-                               + ": im Doppelstart nur nach Aufstieg in die " + ziel + " " + turnierKlasse
-                               + "-Klasse zulässig – Startbuch prüfen " + fs(rw, ausnahme->fundstelle));
+            b.zusatz.push_back(satz(
+                "Startklasse %1 statt %2: im Doppelstart nur nach Aufstieg in die %3 %4-Klasse zulässig – Startbuch prüfen %5",
+                turnierKlasse, eigeneKlasse, ziel, turnierKlasse, fs(rw, ausnahme->fundstelle)));
         else
-            b.klasse.push_back("Startklasse " + turnierKlasse + " statt " + eigeneKlasse
-                               + ": Doppelstart nur in der eigenen Startklasse " + fs(rw, z->fundstelle));
+            b.klasse.push_back(satz("Startklasse %1 statt %2: Doppelstart nur in der eigenen Startklasse %3", turnierKlasse,
+                                    eigeneKlasse, fs(rw, z->fundstelle)));
     }
     if (m && m->status == Meldestatus::Nachgemeldet && enthaelt(d.meisterschaftsformen, t.turnierform)
         && !d.fundstelle("nachmeldung").empty())
-        b.zusatz.push_back("Nachmeldung als Doppelstarter zur Meisterschaft auch nach Meldeschluss zulässig "
-                           + fsSchluessel(rw, "nachmeldung"));
+        b.zusatz.push_back(satz("Nachmeldung als Doppelstarter zur Meisterschaft auch nach Meldeschluss zulässig %1",
+                                fsSchluessel(rw, "nachmeldung")));
     return b;
 }
 
@@ -276,7 +277,7 @@ std::vector<std::string> doppelstarthinweise(const Veranstaltung &v, const Turni
     const Doppelstartbefund b = pruefeDoppelstart(v, t, s);
     if (b.art == Doppelstartart::KeinDoppelstart)
         return h;
-    const std::string wer = "Nr. " + std::to_string(startnummer) + ": ";
+    const std::string wer = satz("Nr. %1: ", startnummer);
     if (b.art != Doppelstartart::Zulaessig || mitZulaessig)
         h.push_back(wer + b.satz);
     for (const std::string &x : b.zusatz)

@@ -464,7 +464,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         d.setzeVeranstaltung(*m_k.v);
         QString fehler;
         if (d.gibFrei(m_id, turnier()->ablauf.runde, &fehler).isEmpty())
-            Systemmeldung::information(this, tr("Freigabe"), fehler);
+            Systemmeldung::information(this, tr("Freigabe"), kernText(fehler));
         aktualisiere();
     });
     connect(m_sperren, &QPushButton::clicked, this, [this] {
@@ -654,7 +654,7 @@ void DigiSeite::aktualisiere()
     }
     if (const QString f = d.ablageFehler(); !f.isEmpty())
         grund += QStringLiteral("\n⚠ ") + f;
-    m_hinweis->setText(grund);
+    m_hinweis->setText(kernText(grund));
 }
 
 void DigiSeite::pruefeAutomatischeWeiterleitung()

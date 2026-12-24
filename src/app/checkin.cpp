@@ -261,11 +261,11 @@ void PaarCheckinDialog::fuelle()
         if (s && istEquality(*s)) {
             zeilen << tr("Equality-Paar: ohne Aufstiegswertung (Pilot DVET, TSO Anhang 8).");
             for (const std::string &h : zulassungshinweiseImBereich(m_entwurf, m_bereich, m_starter))
-                zeilen << qs(h);
+                zeilen << kernText(h);
         }
         // Doppelstart (TSO F I 5.3); Klassenabweichungen zeigt die Startbuch-Kontrolle.
         for (const std::string &h : doppelstarthinweiseImBereich(m_entwurf, m_bereich, m_starter))
-            zeilen << qs(h);
+            zeilen << kernText(h);
         m_zulassungHinweis->setText(zeilen.join(u'\n'));
         m_zulassungHinweis->setVisible(!zeilen.isEmpty());
     }
@@ -361,10 +361,10 @@ void PaarCheckinDialog::fuelleStartbuch()
         hinweis->setToolTip(kernText(startbuchhinweisText(s.hinweis)));
         if (s.daten)
             quellen << tr("%1: Buchdaten aus %2, Stand %3")
-                           .arg(qs(s.turnierart), s.stand.quelle.empty() ? tr("unbekannter Quelle") : qs(s.stand.quelle),
+                           .arg(qs(s.turnierart), s.stand.quelle.empty() ? tr("unbekannter Quelle") : kernText(s.stand.quelle),
                                 s.stand.stand.empty() ? tr("unbekannt") : datumText(s.stand.stand));
         if (!s.grenzeQuelle.empty())
-            quellen << tr("%1: Grenze nach %2").arg(qs(s.turnierart), qs(s.grenzeQuelle));
+            quellen << tr("%1: Grenze nach %2").arg(qs(s.turnierart), kernText(s.grenzeQuelle));
     }
     // Hinweise nach Dringlichkeit, je Sektion der dringendste.
     QStringList hinweise;
@@ -454,7 +454,7 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
     std::string f;
     if (meldeNachImCheckin(m_entwurf, turnier, m_starter, &f) == 0) {
         if (fehler)
-            *fehler = qs(f);
+            *fehler = kernText(f);
         return false;
     }
     m_nachmeldungen.push_back(turnier);
@@ -829,7 +829,7 @@ void CheckinFenster::suche(const QString &text)
             m_treffer->setItem(z, 0, erste);
             m_treffer->setItem(z, 1, fest(w ? tr("Wertungsrichter %1").arg(qs(w->name)) : QString()));
             m_treffer->setItem(z, 2, fest(w ? qs(w->verein.name) : QString()));
-            m_treffer->setItem(z, 3, fest(qs(t.hinweis)));
+            m_treffer->setItem(z, 3, fest(kernText(t.hinweis)));
             m_treffer->setItem(z, 4, fest(wrZustandText(za, seit)));
             continue;
         }
@@ -859,7 +859,7 @@ void CheckinFenster::suche(const QString &text)
         m_treffer->setItem(z, 0, erste);
         m_treffer->setItem(z, 1, fest(s ? paarName(*s) : QString()));
         m_treffer->setItem(z, 2, fest(s ? qs(s->verein.name) : QString()));
-        m_treffer->setItem(z, 3, fest(!t.hinweis.empty() ? qs(t.hinweis) : s ? ids(*s) : QString()));
+        m_treffer->setItem(z, 3, fest(!t.hinweis.empty() ? kernText(t.hinweis) : s ? ids(*s) : QString()));
         // Eine Sprechweise (UX-Prüfung B13): „offen“, „anwesend 18:16“, bei
         // gemischtem Stand mehrerer Meldungen „1 von 2 anwesend“.
         QString stand;
@@ -980,9 +980,9 @@ void CheckinFenster::bestaetigeEingabe()
         }
         m_suche->clear();
         if (t.front().wertungsrichterId)
-            oeffneWertungsrichter(t.front().wertungsrichterId, qs(t.front().hinweis));
+            oeffneWertungsrichter(t.front().wertungsrichterId, kernText(t.front().hinweis));
         else
-            oeffnePaar(t.front().starterId, qs(t.front().hinweis));
+            oeffnePaar(t.front().starterId, kernText(t.front().hinweis));
         m_suche->clear();
         m_suche->setFocus();
         return;

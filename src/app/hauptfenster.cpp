@@ -489,7 +489,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
         if (!zurueck)
             if (const std::string grund = startHindernis(m_veranstaltung, id, jetzt); !grund.empty())
-                return QString::fromStdString(grund);
+                return kernText(grund);
         if (!(zurueck ? nimmStartZurueck(m_veranstaltung, id) : startePosition(m_veranstaltung, id, jetzt)))
             return tr("Der Beginn lässt sich nicht mehr ändern.");
         bearbeitet();
@@ -924,8 +924,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                         status->setProperty("warnung", true);
                         setzeTextrolle(status, Farbrolle::Fehler, true);
                         status->setText(tr("Gesichert %1, zweites Ziel fehlt!").arg(zeit));
-                        status->setToolTip(r.zweitFehler);
-                        statusBar()->showMessage(r.zweitFehler, 10000);
+                        status->setToolTip(kernText(r.zweitFehler));
+                        statusBar()->showMessage(kernText(r.zweitFehler), 10000);
                     }
                 });
         connect(sicherung, &Sicherungsdienst::fehlgeschlagen, this, [this, status](const QString &meldung) {
@@ -2470,10 +2470,10 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             melde(tr("Der in der Datei gespeicherte Stand von „%1“ kann nicht gelesen werden:\n%2\n\nEr bleibt "
                      "unverändert in der Datei. Ohne geladenes Regelwerk rechnet das Programm für die betroffenen "
                      "Turniere nicht weiter.")
-                      .arg(name, QString::fromStdString(fehler)),
+                      .arg(name, kernText(fehler)),
                   true);
         if (!hinweis.empty()) {
-            melde(tr("„%1“: %2").arg(name, QString::fromStdString(hinweis)), false);
+            melde(tr("„%1“: %2").arg(name, kernText(hinweis)), false);
             gewechselt = true; // berichtigte Prüfsumme bzw. Kennzeichen beim nächsten Speichern übernehmen
         }
     }
@@ -2650,7 +2650,7 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
             docs << urkunden(m_veranstaltung, dlg.auftrag());
         }
         if (!docs.front().fehler.isEmpty()) {
-            Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name), docs.front().fehler);
+            Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name), kernText(docs.front().fehler));
             return;
         }
         zeigeVorschau(docs, this, QString(), druckOrdner());
@@ -2659,7 +2659,7 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
     const Dokument d = erzeuge(m_veranstaltung, druckauftrag(liste, veranstaltungsweit ? -1 : turnier));
     if (!d.fehler.isEmpty()) {
         Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name),
-                                 tr("Die Liste „%1“ lässt sich noch nicht drucken:\n\n%2").arg(name, d.fehler));
+                                 tr("Die Liste „%1“ lässt sich noch nicht drucken:\n\n%2").arg(name, kernText(d.fehler)));
         return;
     }
     zeigeVorschau({d}, this, QString(), druckOrdner());

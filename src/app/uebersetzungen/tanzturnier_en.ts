@@ -507,6 +507,3138 @@
         <source>unbekannt</source>
         <translation>unknown</translation>
     </message>
+    <message>
+        <source>kein gültiges JSON (%1)</source>
+        <translation>not valid JSON (%1)</translation>
+    </message>
+    <message>
+        <source>„%1“ lässt sich nicht schreiben: %2</source>
+        <translation>“%1” cannot be written: %2</translation>
+    </message>
+    <message>
+        <source>Schreiben von „%1“ fehlgeschlagen: %2</source>
+        <translation>Writing “%1” failed: %2</translation>
+    </message>
+    <message>
+        <source>Prüflesen von „%1“ ergab nicht den geschriebenen Inhalt</source>
+        <translation>Reading back “%1” did not give the content written</translation>
+    </message>
+    <message>
+        <source>Sicherung „%1“ ist nicht einlesbar: %2</source>
+        <translation>Backup “%1” cannot be read: %2</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung ist noch nicht gespeichert.</source>
+        <translation>The event has not been saved yet.</translation>
+    </message>
+    <message>
+        <source>Sicherungsordner „%1“ lässt sich nicht anlegen.</source>
+        <translation>The backup folder “%1” cannot be created.</translation>
+    </message>
+    <message>
+        <source>Zweites Sicherungsziel „%1“ ist nicht erreichbar.</source>
+        <translation>The second backup destination “%1” cannot be reached.</translation>
+    </message>
+    <message>
+        <source>Ordner „%1“ im zweiten Sicherungsziel lässt sich nicht anlegen.</source>
+        <translation>The folder “%1” cannot be created in the second backup destination.</translation>
+    </message>
+    <message>
+        <source>Zweites Sicherungsziel: %1</source>
+        <translation>Second backup destination: %1</translation>
+    </message>
+    <message>
+        <source>Veranstaltungsdatei „%1“ ist nicht lesbar: %2</source>
+        <translation>Event file “%1” cannot be read: %2</translation>
+    </message>
+    <message>
+        <source>%1: jetzt %2, in der Sicherung %3</source>
+        <translation>%1: now %2, in the backup %3</translation>
+    </message>
+    <message>
+        <source>Erfasste Wertungsrichterzettel</source>
+        <translation>Marking sheets entered</translation>
+    </message>
+    <message>
+        <source>Abgeschlossene Turniere</source>
+        <translation>Completed competitions</translation>
+    </message>
+    <message>
+        <source>Nur jetzt vorhanden: %1</source>
+        <translation>Only in the current state: %1</translation>
+    </message>
+    <message>
+        <source>Nur in der Sicherung: %1</source>
+        <translation>Only in the backup: %1</translation>
+    </message>
+    <message>
+        <source>Regelwerksfassung: jetzt TSO %1, in der Sicherung TSO %2</source>
+        <translation>Rules version: now TSO %1, in the backup TSO %2</translation>
+    </message>
+    <message>
+        <source>Die Sicherung ist beschädigt oder nicht lesbar: %1</source>
+        <translation>The backup is damaged or cannot be read: %1</translation>
+    </message>
+    <message>
+        <source>Der aktuelle Stand ließ sich nicht vorher sichern, daher wurde nichts wiederhergestellt: %1</source>
+        <translation>The current state could not be backed up first, so nothing was restored: %1</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltungsdatei ließ sich nicht schreiben: %1</source>
+        <translation>The event file could not be written: %1</translation>
+    </message>
+    <message>
+        <source>.art: unbekannte Rundenart „%1“</source>
+        <translation>.art: unknown type of round “%1”</translation>
+    </message>
+    <message>
+        <source>.art: fehlt (Pflichtfeld ab Format 3)</source>
+        <translation>.art: missing (required field from format 3)</translation>
+    </message>
+    <message>
+        <source>.ausfaelle[%1].art: fehlt (Pflichtfeld ab Format 3)</source>
+        <translation>.ausfaelle[%1].art: missing (required field from format 3)</translation>
+    </message>
+    <message>
+        <source>.ausfaelle[%1].art: unbekannte Ausfallart „%2“</source>
+        <translation>.ausfaelle[%1].art: unknown type of absence “%2”</translation>
+    </message>
+    <message>
+        <source>.phase: keine Phasenkennung (%1)</source>
+        <translation>.phase: not a phase identifier (%1)</translation>
+    </message>
+    <message>
+        <source>.phasentyp: unbekannter Phasentyp „%1“</source>
+        <translation>.phasentyp: unknown type of phase “%1”</translation>
+    </message>
+    <message>
+        <source>.plaetze: weder „ab“ noch „anschliessendAn“</source>
+        <translation>.plaetze: neither “ab” nor “anschliessendAn”</translation>
+    </message>
+    <message>
+        <source>.plaetze.ab: keine Platzzahl ab 1 (%1)</source>
+        <translation>.plaetze.ab: not a place number from 1 (%1)</translation>
+    </message>
+    <message>
+        <source>.plaetze.anschliessendAn: keine Phasenkennung (%1)</source>
+        <translation>.plaetze.anschliessendAn: not a phase identifier (%1)</translation>
+    </message>
+    <message>
+        <source>.feldAus.runde: keine frühere Runde (%1)</source>
+        <translation>.feldAus.runde: not an earlier round (%1)</translation>
+    </message>
+    <message>
+        <source>.feldAus.liste: unbekannte Liste „%1“</source>
+        <translation>.feldAus.liste: unknown list “%1”</translation>
+    </message>
+    <message>
+        <source>.schnappschuss: kein Objekt</source>
+        <translation>.schnappschuss: not an object</translation>
+    </message>
+    <message>
+        <source>.facette: unbekannte Facette „%1“</source>
+        <translation>.facette: unknown facet “%1”</translation>
+    </message>
+    <message>
+        <source>.baustein: unbekannter Baustein „%1“</source>
+        <translation>.baustein: unknown module “%1”</translation>
+    </message>
+    <message>
+        <source>.baustein: Baustein „%1“ ist in diesem Programmstand nicht umgesetzt</source>
+        <translation>.baustein: module “%1” is not implemented in this program version</translation>
+    </message>
+    <message>
+        <source>.facette: Baustein „%1“ rechnet für die Facette %2, nicht „%3“</source>
+        <translation>.facette: module “%1” calculates for facet %2, not “%3”</translation>
+    </message>
+    <message>
+        <source>.parameter: kein Objekt</source>
+        <translation>.parameter: not an object</translation>
+    </message>
+    <message>
+        <source>.kombination: Objekt erwartet</source>
+        <translation>.kombination: object expected</translation>
+    </message>
+    <message>
+        <source>.kombination.%1: unbekanntes Feld</source>
+        <translation>.kombination.%1: unknown field</translation>
+    </message>
+    <message>
+        <source>.kombination.mit: Liste von Turnier-IDs erwartet</source>
+        <translation>.kombination.mit: list of competition IDs expected</translation>
+    </message>
+    <message>
+        <source>.kombination.mit[%1]: Turnier-ID (&gt; 0, nicht das Turnier selbst) erwartet</source>
+        <translation>.kombination.mit[%1]: competition ID (&gt; 0, not the competition itself) expected</translation>
+    </message>
+    <message>
+        <source>.kombination.mit[%1]: Turnier %2 doppelt</source>
+        <translation>.kombination.mit[%1]: competition %2 appears twice</translation>
+    </message>
+    <message>
+        <source>.kombination.%1: Text erwartet</source>
+        <translation>.kombination.%1: text expected</translation>
+    </message>
+    <message>
+        <source>.meldungen[%1].ursprung: Turnier-ID (&gt; 0, nicht das Turnier selbst) erwartet</source>
+        <translation>.meldungen[%1].ursprung: competition ID (&gt; 0, not the competition itself) expected</translation>
+    </message>
+    <message>
+        <source>Eingebettetes Regelwerk abgelehnt: %1</source>
+        <translation>Embedded rules rejected: %1</translation>
+    </message>
+    <message>
+        <source>Zum eingebetteten Stand fehlte die Prüfsumme; sie wurde aus dem Inhalt berechnet.</source>
+        <translation>The embedded rules had no checksum; it was calculated from the content.</translation>
+    </message>
+    <message>
+        <source>Die gespeicherte Prüfsumme (%1…) passt nicht zum eingebetteten Stand; maßgeblich ist die aus dem Inhalt berechnete (%2…).</source>
+        <translation>The stored checksum (%1…) does not match the embedded rules; the one calculated from the content (%2…) applies.</translation>
+    </message>
+    <message>
+        <source>Der gespeicherte Stand ist als mitgeliefert gekennzeichnet, zu „%1“ ist aber keine mitgelieferte Fassung installiert; er gilt als angepasstes Regelwerk.</source>
+        <translation>The stored rules are marked as supplied, but no supplied version is installed for “%1”; they are treated as adapted rules.</translation>
+    </message>
+    <message>
+        <source>Formatversion %1: Die Datei stammt aus einem neueren Programmstand (dieser liest bis Format %2). Bitte mit dem neueren Programm öffnen.</source>
+        <translation>Format version %1: the file comes from a newer program version (this one reads up to format %2). Please open it with the newer program.</translation>
+    </message>
+    <message>
+        <source>Unbekannte Formatversion %1</source>
+        <translation>Unknown format version %1</translation>
+    </message>
+    <message>
+        <source>Feld turniere[%1]%2. Die Datei ist beschädigt oder stammt aus einem neueren Programmstand.</source>
+        <translation>Field turniere[%1]%2. The file is damaged or comes from a newer program version.</translation>
+    </message>
+    <message>
+        <source>Feld turniere[%1].runden[%2]%3. Die Datei stammt vermutlich aus einem neueren Programmstand; dieser kann die Runde nicht richtig rechnen. Bitte mit dem neueren Programm öffnen.</source>
+        <translation>Field turniere[%1].runden[%2]%3. The file probably comes from a newer program version; this one cannot calculate the round correctly. Please open it with the newer program.</translation>
+    </message>
+    <message>
+        <source>Feld turniere[%1].runden[%2].verfahren: unbekanntes Wertungsverfahren „%3“. Die Datei stammt vermutlich aus einem neueren Programmstand; dieser kann die Runde nicht richtig rechnen. Bitte mit dem neueren Programm öffnen.</source>
+        <translation>Field turniere[%1].runden[%2].verfahren: unknown judging system “%3”. The file probably comes from a newer program version; this one cannot calculate the round correctly. Please open it with the newer program.</translation>
+    </message>
+    <message>
+        <source>Aufstiegstabelle ohne Regeln oder Klassenfolge</source>
+        <translation>Promotion table without rules or class order</translation>
+    </message>
+    <message>
+        <source>%1 „%2“: Kürzel fehlt oder ist länger als 3 Zeichen.</source>
+        <translation>%1 “%2”: code letter missing or longer than 3 characters.</translation>
+    </message>
+    <message>
+        <source>%1 „%2“: DTV-ID fehlt (Pflicht, außer die ESV hat eine Ausnahme hinterlegt oder die Person ist Ausländer).</source>
+        <translation>%1 “%2”: DTV ID missing (required unless the ESV has an exception on file or the person is a foreign national).</translation>
+    </message>
+    <message>
+        <source>%1 „%2“: kein Vorname erkennbar (Name ist im Programm ein Feld; Vor-/Nachname getrennt erfassen).</source>
+        <translation>%1 “%2”: no first name recognisable (the program holds the name in one field; enter first and last name separately).</translation>
+    </message>
+    <message>
+        <source>%1 „%2“: Landesverband „%3“ ist kein ESV-Schlüssel, übertragen als null.</source>
+        <translation>%1 “%2”: regional association “%3” is not an ESV key, sent as null.</translation>
+    </message>
+    <message>
+        <source>%1 „%2“: Staat (3-Buchstaben-Code) fehlt.</source>
+        <translation>%1 “%2”: country (3-letter code) missing.</translation>
+    </message>
+    <message>
+        <source>%1: Eintrag %2 nicht in der Liste der Offiziellen.</source>
+        <translation>%1: entry %2 is not in the list of officials.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 nicht in der Liste der Wertungsrichter.</source>
+        <translation>Adjudicator %1 is not in the list of adjudicators.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter-Kürzel „%1“ doppelt.</source>
+        <translation>Adjudicator code letter “%1” used twice.</translation>
+    </message>
+    <message>
+        <source>Keine Wertungsrichter eingeteilt (mindestens einer nötig).</source>
+        <translation>No adjudicators assigned (at least one needed).</translation>
+    </message>
+    <message>
+        <source>Runde %1: mehr als 9 Vor-/Zwischenrunden sind nicht abbildbar.</source>
+        <translation>Round %1: more than 9 first and intermediate rounds cannot be represented.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Endrunde ist nicht die letzte Runde.</source>
+        <translation>Round %1: the final is not the last round.</translation>
+    </message>
+    <message>
+        <source>Runde %1: nur Kreuzsummen je Paar erfasst – Einzelkreuze und Summe je Wertungsrichter werden als null übertragen.</source>
+        <translation>Round %1: only totals of marks per couple entered – individual marks and totals per adjudicator are sent as null.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Kreuzvorgabe fehlt, übertragen als null.</source>
+        <translation>Round %1: number of marks required missing, sent as null.</translation>
+    </message>
+    <message>
+        <source>Runde %1: eigene Wertungsrichterliste weicht vom Turnier ab – im Ergebnis gibt es nur eine WR-Liste.</source>
+        <translation>Round %1: its own panel differs from that of the competition – the result file has only one list of adjudicators.</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: Kreuzsumme fehlt.</source>
+        <translation>Start number %1: total of marks missing.</translation>
+    </message>
+    <message>
+        <source>Startnummer %1 (%2)</source>
+        <translation>Start number %1 (%2)</translation>
+    </message>
+    <message>
+        <source>Startnummer %1</source>
+        <translation>Start number %1</translation>
+    </message>
+    <message>
+        <source>: Starter nicht in der Starterliste.</source>
+        <translation>: entrant not in the list of entrants.</translation>
+    </message>
+    <message>
+        <source>: Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).</source>
+        <translation>: ESV entrant ID (couple ID) missing or not a number (required for DTV couples).</translation>
+    </message>
+    <message>
+        <source>: DTV-ID von %1 %2 fehlt (Pflicht bei DTV-Paaren).</source>
+        <translation>: DTV ID of %1 %2 missing (required for DTV couples).</translation>
+    </message>
+    <message>
+        <source>: keine Personen erfasst.</source>
+        <translation>: no persons entered.</translation>
+    </message>
+    <message>
+        <source>: Staat (3-Buchstaben-Code, z. B. GER) fehlt.</source>
+        <translation>: country (3-letter code, e.g. GER) missing.</translation>
+    </message>
+    <message>
+        <source>: Anwesenheit offen – teilgenommen, entschuldigt oder unentschuldigt?</source>
+        <translation>: attendance open – took part, excused or unexcused?</translation>
+    </message>
+    <message>
+        <source>: abgemeldet, übertragen als „fehlt entschuldigt“ (Doku regelt Abmeldungen nicht).</source>
+        <translation>: signed off, sent as “absent, excused” (the documentation does not cover signing off).</translation>
+    </message>
+    <message>
+        <source>: gesetzt – Anzahl Sterne ist im Programm nicht erfasst, übertragen als null.</source>
+        <translation>: seeded – the program does not hold the number of stars, sent as null.</translation>
+    </message>
+    <message>
+        <source>: Startgruppe laut Startbuch „%1“ ist kein ESV-Schlüssel, übertragen wird die des Turniers.</source>
+        <translation>: age group in the start book “%1” is not an ESV key, that of the competition is sent.</translation>
+    </message>
+    <message>
+        <source>: Startklasse laut Startbuch „%1“ ist kein ESV-Schlüssel, übertragen wird die des Turniers.</source>
+        <translation>: class in the start book “%1” is not an ESV key, that of the competition is sent.</translation>
+    </message>
+    <message>
+        <source>: disqualifiziert, ohne Platz – die ESV verlangt einen Platz, die Regel dafür ist nicht dokumentiert. Übertragen mit Platz %1 (Position am Ende der Runde, kann mit dem Platz anderer Paare zusammenfallen) und vd = %2; vor dem Upload klären.</source>
+        <translation>: disqualified, no place – the ESV requires a place, the rule for it is not documented. Sent with place %1 (position at the end of the round, may coincide with the place of other couples) and vd = %2; clarify before the upload.</translation>
+    </message>
+    <message>
+        <source> Übertragen mit aufstieg = 0.</source>
+        <translation> Sent with aufstieg = 0.</translation>
+    </message>
+    <message>
+        <source>: teilgenommen, aber ohne Platz im Gesamtergebnis.</source>
+        <translation>: took part but has no place in the overall result.</translation>
+    </message>
+    <message>
+        <source>Endrundentabelle Tanz %1: Ausrechnung weicht von der Auswertung ab.</source>
+        <translation>Table of the final, dance %1: the calculation differs from the evaluation.</translation>
+    </message>
+    <message>
+        <source>ESV-Turnier-ID fehlt: Feld „Turniernummer“ leer oder keine Zahl (wird für die Zuordnung gebraucht).</source>
+        <translation>ESV competition ID missing: field “Competition number” empty or not a number (needed for the assignment).</translation>
+    </message>
+    <message>
+        <source>Kombiniertes Turnier mit %1 Partnerturnieren: kombiniertMit nimmt genau eine Turnier-ID auf (TSO F I 6.2.3: immer nur zwei Turniere).</source>
+        <translation>Combined competition with %1 partner competitions: kombiniertMit takes exactly one competition ID (TSO F I 6.2.3: always two competitions only).</translation>
+    </message>
+    <message>
+        <source>Kombiniert mit „%1“: dessen Turniernummer ist leer oder keine Zahl – kombiniertMit bleibt leer.</source>
+        <translation>Combined with “%1”: its competition number is empty or not a number – kombiniertMit stays empty.</translation>
+    </message>
+    <message>
+        <source>Kombiniertes Turnier: Upload für „%1“ mit dessen Startern, Runden und Wertungen des gemeinsamen Turniers „%2“; platzGesamt = Platz im gemeinsamen Ergebnis, platzTurnier = Platz im eigenen Turnier (TSO F I 7.1.10). Ob die ESV es so erwartet, ist nicht dokumentiert.</source>
+        <translation>Combined competition: upload for “%1” with its entrants, rounds and marks of the joint competition “%2”; platzGesamt = place in the joint result, platzTurnier = place in its own competition (TSO F I 7.1.10). Whether the ESV expects it this way is not documented.</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart „%1“ hat keinen ESV-Schlüssel.</source>
+        <translation>Competition type “%1” has no ESV key.</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart %1 (Mannschaftspunkte) ist nicht abbildbar.</source>
+        <translation>Competition type %1 (team points) cannot be represented.</translation>
+    </message>
+    <message>
+        <source>Tanz „%1“ hat kein ESV-Kürzel.</source>
+        <translation>Dance “%1” has no ESV code.</translation>
+    </message>
+    <message>
+        <source>Mehr als 10 Tänze.</source>
+        <translation>More than 10 dances.</translation>
+    </message>
+    <message>
+        <source>Startnummer %1 steht in einer Runde, hat aber keine Meldung.</source>
+        <translation>Start number %1 is in a round but has no entry.</translation>
+    </message>
+    <message>
+        <source>Turnierleiter fehlt (mindestens einer nötig).</source>
+        <translation>Tournament Director missing (at least one needed).</translation>
+    </message>
+    <message>
+        <source>Beisitzer fehlt (mindestens einer nötig).</source>
+        <translation>Assessor missing (at least one needed).</translation>
+    </message>
+    <message>
+        <source>Beginnzeit „%1“ ist kein ISO-8601-Zeitpunkt.</source>
+        <translation>Start time “%1” is not an ISO 8601 time.</translation>
+    </message>
+    <message>
+        <source>Beginnzeit des Turniers fehlt.</source>
+        <translation>Start time of the competition missing.</translation>
+    </message>
+    <message>
+        <source>Endzeit „%1“ ist kein ISO-8601-Zeitpunkt.</source>
+        <translation>End time “%1” is not an ISO 8601 time.</translation>
+    </message>
+    <message>
+        <source>Endzeit des Turniers fehlt.</source>
+        <translation>End time of the competition missing.</translation>
+    </message>
+    <message>
+        <source>Stichrunde(n) nicht übertragen: die ESV-Schlüssel PSR/RSR gelten laut Doku nur für Gruppen- und Formationswettbewerbe.</source>
+        <translation>Dance-off(s) not sent: according to the documentation the ESV keys PSR/RSR apply only to group and formation competitions.</translation>
+    </message>
+    <message>
+        <source>Stichrunde um Platz 1: übertragen werden die Plätze nach der Stichrunde, die Endrundentabelle zeigt aber den geteilten Platz %1. Wie ESV eine Einzel-Stichrunde darstellt, ist nicht dokumentiert (offener Punkt) – bitte vor dem Hochladen mit der Ergebnisstelle klären.</source>
+        <translation>Dance-off for place 1: the places after the dance-off are sent, but the table of the final shows the tied place %1. How the ESV represents a dance-off for couples is not documented (open point) – please clarify with the results office before uploading.</translation>
+    </message>
+    <message>
+        <source>Zuschauerzahl nicht erfasst, übertragen als null.</source>
+        <translation>Number of spectators not entered, sent as null.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Endrunde unvollständig oder fehlerhaft.</source>
+        <translation>Round %1: final incomplete or incorrect.</translation>
+    </message>
+    <message>
+        <source>Runde %1: Endrunde noch nicht auswertbar, Wertungen fehlen.</source>
+        <translation>Round %1: final cannot be evaluated yet, marks missing.</translation>
+    </message>
+    <message>
+        <source>Endergebnis verlangt, aber das Turnier hat keine Endrunde.</source>
+        <translation>Final result requested, but the competition has no final.</translation>
+    </message>
+    <message>
+        <source>Punkte, Platzierungen und Aufstieg nicht berechnet (rechnet die ESV): punkte, platzierungenGesamt, punkteGesamt = null; aufstieg = 0 (2 nur bei erfasstem Aufstieg durch Beschluss, TSO F I 7.2.4); laufzettel = false.</source>
+        <translation>Points, placings and promotion not calculated (the ESV does that): punkte, platzierungenGesamt, punkteGesamt = null; aufstieg = 0 (2 only for a recorded promotion by decision, TSO F I 7.2.4); laufzettel = false.</translation>
+    </message>
+    <message>
+        <source>Deutschland-Cup Hauptgruppe A: Die Plätze 1 bis 3 müssen aufsteigen (%1); kein Aufstieg durch Beschluss erfasst bei Nr. %2.</source>
+        <translation>Deutschland-Cup Adult A: places 1 to 3 must be promoted (%1); no promotion by decision recorded for no. %2.</translation>
+    </message>
+    <message>
+        <source>Equality-Paar Nr. %1: in der ESV-Datei ohne eigenes Kennzeichen (die Schnittstelle hat dafür kein Feld; Verfahren im ESV-Portal laut %2 noch nicht beschrieben), aufstieg = 0.</source>
+        <translation>Equality couple no. %1: without a marker of its own in the ESV file (the interface has no field for it; according to %2 the procedure in the ESV portal is not described yet), aufstieg = 0.</translation>
+    </message>
+    <message>
+        <source>Turnier %1 gibt es nicht.</source>
+        <translation>There is no competition %1.</translation>
+    </message>
+    <message>
+        <source>ESV-Turnier-ID fehlt: Feld „Turniernummer“ leer oder keine Zahl.</source>
+        <translation>ESV competition ID missing: field “Competition number” empty or not a number.</translation>
+    </message>
+    <message>
+        <source>Turnier ist nicht als ausgefallen vermerkt.</source>
+        <translation>The competition is not recorded as cancelled.</translation>
+    </message>
+    <message>
+        <source>Turnier hat bereits Runden – statt der Ausfallmeldung wäre ein Ergebnis-Upload zu prüfen.</source>
+        <translation>The competition already has rounds – consider uploading a result instead of the cancellation.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 startet hier als %2 und steht noch im Turnier der niedrigeren Klasse %3 (Nr. %4): dort aus dem Turnier nehmen (TSO F I 6.6).</source>
+        <translation>No. %1 starts here as %2 and is still in the competition of the lower class %3 (no. %4): take the couple out of that competition (TSO F I 6.6).</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist im Turnier der höheren Klasse %2 als %3 gemeldet: hier aus dem Turnier nehmen (TSO F I 6.6).</source>
+        <translation>No. %1 is entered in the competition of the higher class %2 as %3: take the couple out of this competition (TSO F I 6.6).</translation>
+    </message>
+    <message>
+        <source>Turnier fällt aus.</source>
+        <translation>Competition cancelled.</translation>
+    </message>
+    <message>
+        <source>Turnier fällt aus: %1</source>
+        <translation>Competition cancelled: %1</translation>
+    </message>
+    <message>
+        <source>Ausfall zurückgenommen.</source>
+        <translation>Cancellation withdrawn.</translation>
+    </message>
+    <message>
+        <source>Ausfall zurückgenommen: %1</source>
+        <translation>Cancellation withdrawn: %1</translation>
+    </message>
+    <message>
+        <source>Turnier trotz %1 %2 abgeschlossen</source>
+        <translation>Competition completed despite %1 %2</translation>
+    </message>
+    <message>
+        <source>offenem Punkt</source>
+        <translation>open item</translation>
+    </message>
+    <message>
+        <source>offener Punkte</source>
+        <translation>open items</translation>
+    </message>
+    <message>
+        <source>. Begründung: %1</source>
+        <translation>. Reason: %1</translation>
+    </message>
+    <message>
+        <source>Turnier zur Korrektur wieder geöffnet.</source>
+        <translation>Competition reopened for correction.</translation>
+    </message>
+    <message>
+        <source>Turnier zur Korrektur wieder geöffnet: %1</source>
+        <translation>Competition reopened for correction: %1</translation>
+    </message>
+    <message>
+        <source>Regelwerk „%1“ ist nicht geladen; ohne Regelwerk legt das Programm keine Runden an.</source>
+        <translation>The rules “%1” are not loaded; without rules the program does not create rounds.</translation>
+    </message>
+    <message>
+        <source>Rundenfolge und Kreuzvorgabe nach %1: für dieses Regelwerk noch nicht umgesetzt (Regeldatei: nichtUmgesetzt).</source>
+        <translation>Order of rounds and marks required under %1: not implemented for these rules yet (rules file: nichtUmgesetzt).</translation>
+    </message>
+    <message>
+        <source>Es braucht mindestens zwei anwesende Paare.</source>
+        <translation>At least two couples must be present.</translation>
+    </message>
+    <message>
+        <source>Es braucht mindestens zwei gemeldete oder anwesende Paare.</source>
+        <translation>At least two couples must be entered or present.</translation>
+    </message>
+    <message>
+        <source>Die Kreuzvorgabe muss mindestens zwei und weniger als %1 Paare betragen.</source>
+        <translation>The number of marks required must be at least two and less than %1 couples.</translation>
+    </message>
+    <message>
+        <source>Die Zahl der Freilose passt nicht zum WDSF-Rundenplan. Bitte die bestätigten Freilose prüfen.</source>
+        <translation>The number of byes does not match the WDSF round plan. Please check the confirmed byes.</translation>
+    </message>
+    <message>
+        <source>Der Ablauf verlangt vor der ersten Runde eine Entscheidung; das kann der geführte Ablauf noch nicht.</source>
+        <translation>The procedure requires a decision before the first round; the guided procedure cannot do that yet.</translation>
+    </message>
+    <message>
+        <source>Der Ablauf beginnt mit mehreren Phasen zugleich; das kann der geführte Ablauf noch nicht.</source>
+        <translation>The procedure starts with several phases at once; the guided procedure cannot do that yet.</translation>
+    </message>
+    <message>
+        <source>Kreuzvorgabe nach Abzug der %1 Sternchenpaare (TSO F I 6.5.4.7) liegt nicht zwischen 2 und %2. Bitte die gesetzten Paare prüfen.</source>
+        <translation>After deducting the %1 seeded couples (TSO F I 6.5.4.7) the number of marks required is not between 2 and %2. Please check the seeded couples.</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde ist keine Entscheidung der Turnierleitung vorgesehen.</source>
+        <translation>No decision by the officials is planned after this round.</translation>
+    </message>
+    <message>
+        <source>Die gewählte Option steht bei dieser Entscheidung nicht zur Wahl.</source>
+        <translation>The chosen option is not available for this decision.</translation>
+    </message>
+    <message>
+        <source>Diese Entscheidung braucht eine Begründung.</source>
+        <translation>This decision needs a reason.</translation>
+    </message>
+    <message>
+        <source>Nach %1 (%2 weiter): %3 gewählt</source>
+        <translation>After %1 (%2 through): %3 chosen</translation>
+    </message>
+    <message>
+        <source> (zuständig: %1)</source>
+        <translation> (responsible: %1)</translation>
+    </message>
+    <message>
+        <source>Keine Vor- oder Zwischenrunde gewählt.</source>
+        <translation>No first or intermediate round selected.</translation>
+    </message>
+    <message>
+        <source>Die nächste Runde braucht mindestens zwei Paare.</source>
+        <translation>The next round needs at least two couples.</translation>
+    </message>
+    <message>
+        <source>%1 Paare sind kein möglicher Schnitt (Kreuzgleichheit).</source>
+        <translation>%1 couples is not a possible cut (equal number of marks).</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde verlangt der Ablauf eine Entscheidung der Turnierleitung%1 zwischen %2 Möglichkeiten.</source>
+        <translation>After this round the procedure requires a decision by the officials%1 between %2 options.</translation>
+    </message>
+    <message>
+        <source>Der Ablauf sieht nach dieser Runde keine weitere Runde vor.</source>
+        <translation>The procedure has no further round after this one.</translation>
+    </message>
+    <message>
+        <source>Der Ablauf sieht parallele Auswahlphasen vor; das kann der geführte Ablauf nicht.</source>
+        <translation>The procedure has parallel selection phases; the guided procedure cannot do that.</translation>
+    </message>
+    <message>
+        <source>Es stehen noch Sternchenpaare aus (%1); sie sind für eine Zwischenrunde gesetzt. Die nächste Runde muss eine Zwischenrunde sein.</source>
+        <translation>Seeded couples are still to come (%1); they are seeded into an intermediate round. The next round must be an intermediate round.</translation>
+    </message>
+    <message>
+        <source>%1 braucht mindestens %2 Starter.</source>
+        <translation>%1 needs at least %2 entrants.</translation>
+    </message>
+    <message>
+        <source>Gleichstand um Platz 1 nach Skating: Das Regelwerk sieht keine Stichrunde vor; der Platz bleibt geteilt (Entscheidung der Chairperson, Vermerk im Turnierbericht).</source>
+        <translation>Tie for place 1 after Skating: the rules provide for no dance-off; the place stays tied (decision of the Chairperson, note in the competition report).</translation>
+    </message>
+    <message>
+        <source>Gleichstand um Platz 1 nach Skating: Das Regelwerk sieht keine Stichrunde vor; der Platz bleibt geteilt.</source>
+        <translation>Tie for place 1 after Skating: the rules provide for no dance-off; the place stays tied.</translation>
+    </message>
+    <message>
+        <source>Gleichstand um Platz 1 nach Skating: Der Veranstalter entscheidet über Stichrunde oder geteilten Platz (%1). Vorgabe ist der geteilte Platz; eine Stichrunde wird hier angesetzt, gewertet und im Turnierbericht vermerkt.</source>
+        <translation>Tie for place 1 after Skating: the organiser decides between a dance-off and a tied place (%1). The default is the tied place; a dance-off is scheduled and marked here and noted in the competition report.</translation>
+    </message>
+    <message>
+        <source>Vorgabe bei Gleichstand um Platz 1: geteilter Platz. Der Turnierleiter kann stattdessen eine Stichrunde ansetzen; sie wird hier gewertet und im Turnierbericht vermerkt.</source>
+        <translation>Default for a tie for place 1: tied place. The Tournament Director can schedule a dance-off instead; it is marked here and noted in the competition report.</translation>
+    </message>
+    <message>
+        <source>Der Veranstalter hat bei Gleichstand um Platz 1 den geteilten Platz gewählt (%1).</source>
+        <translation>The organiser chose the tied place for the tie for place 1 (%1).</translation>
+    </message>
+    <message>
+        <source>Gleichstand um Platz 1: der Platz bleibt geteilt (Chairperson).</source>
+        <translation>Tie for place 1: the place stays tied (Chairperson).</translation>
+    </message>
+    <message>
+        <source>Der Turnierleiter hat bei Gleichstand um Platz 1 den geteilten Platz gewählt.</source>
+        <translation>The Tournament Director chose the tied place for the tie for place 1.</translation>
+    </message>
+    <message>
+        <source>Abweichende Zahl von %1 Wertungsrichtern genehmigt (%2): %3</source>
+        <translation>Different number of %1 adjudicators approved (%2): %3</translation>
+    </message>
+    <message>
+        <source>Bestätigung der Genehmigung der Wertungsrichterzahl zurückgenommen.</source>
+        <translation>Confirmation of the approved number of adjudicators withdrawn.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Kreuzsummen</source>
+        <translation>%1 of %2 totals of marks</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Zetteln</source>
+        <translation>%1 of %2 sheets</translation>
+    </message>
+    <message>
+        <source>Das Turnier fällt aus.</source>
+        <translation>The competition is cancelled.</translation>
+    </message>
+    <message>
+        <source>Mit „%1“ kombiniert: gemeinsam getanzt wird dort, die Plätze kommen aus dem Teilergebnis.</source>
+        <translation>Combined with “%1”: danced together there, the places come from the partial result.</translation>
+    </message>
+    <message>
+        <source>%1 Paare gemeldet · %2 Wertungsrichter</source>
+        <translation>%1 couples entered · %2 adjudicators</translation>
+    </message>
+    <message>
+        <source>Es braucht mindestens drei Wertungsrichter.</source>
+        <translation>At least three adjudicators are needed.</translation>
+    </message>
+    <message>
+        <source>Keine Tänze festgelegt.</source>
+        <translation>No dances set.</translation>
+    </message>
+    <message>
+        <source>Weniger als zwei gemeldete Paare.</source>
+        <translation>Fewer than two couples entered.</translation>
+    </message>
+    <message>
+        <source>Weniger Wertungsrichter als vorgesehen: Genehmigung nach %1 bestätigen (wer, wann).</source>
+        <translation>Fewer adjudicators than planned: confirm the approval under %1 (by whom, when).</translation>
+    </message>
+    <message>
+        <source>Kein Turnierleiter benannt.</source>
+        <translation>No Tournament Director named.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Paaren anwesend</source>
+        <translation>%1 of %2 couples present</translation>
+    </message>
+    <message>
+        <source>%1 – mindestens zwei anwesende Paare nötig.</source>
+        <translation>%1 – at least two couples must be present.</translation>
+    </message>
+    <message>
+        <source>Die Runde ist noch nicht angelegt.</source>
+        <translation>The round has not been created yet.</translation>
+    </message>
+    <message>
+        <source>%1 Paare in der Runde</source>
+        <translation>%1 couples in the round</translation>
+    </message>
+    <message>
+        <source>Die Runde hat keine Tänze.</source>
+        <translation>The round has no dances.</translation>
+    </message>
+    <message>
+        <source>Die Runde hat keine Wertungsrichter.</source>
+        <translation>The round has no adjudicators.</translation>
+    </message>
+    <message>
+        <source> · Auslosung liegt vor</source>
+        <translation> · draw done</translation>
+    </message>
+    <message>
+        <source> · noch nicht ausgelost</source>
+        <translation> · not drawn yet</translation>
+    </message>
+    <message>
+        <source>Kreuzvorgabe (Paare der nächsten Runde) fehlt oder passt nicht.</source>
+        <translation>Marks required (couples in the next round) missing or not matching.</translation>
+    </message>
+    <message>
+        <source>Es liegt keine Auslosung vor.</source>
+        <translation>There is no draw.</translation>
+    </message>
+    <message>
+        <source>Die Auslosung passt nicht zum Starterfeld.</source>
+        <translation>The draw does not match the field of entrants.</translation>
+    </message>
+    <message>
+        <source> · Startfolge liegt vor</source>
+        <translation> · running order drawn</translation>
+    </message>
+    <message>
+        <source> · Startfolge noch nicht gelost</source>
+        <translation> · running order not drawn yet</translation>
+    </message>
+    <message>
+        <source>Die Startfolge ist noch nicht gelost.</source>
+        <translation>The running order has not been drawn yet.</translation>
+    </message>
+    <message>
+        <source>Die Startfolge passt nicht zum Starterfeld.</source>
+        <translation>The running order does not match the field of entrants.</translation>
+    </message>
+    <message>
+        <source>%1 erfasst</source>
+        <translation>%1 entered</translation>
+    </message>
+    <message>
+        <source>Die Runde hat keine Paare.</source>
+        <translation>The round has no couples.</translation>
+    </message>
+    <message>
+        <source>Der Runde sind keine Wertungsrichter zugeteilt.</source>
+        <translation>No adjudicators are assigned to the round.</translation>
+    </message>
+    <message>
+        <source>%1 erfasst – %2 %3 noch.</source>
+        <translation>%1 entered – %2 %3 missing.</translation>
+    </message>
+    <message>
+        <source>fehlt</source>
+        <translation>still</translation>
+    </message>
+    <message>
+        <source>fehlen</source>
+        <translation>still</translation>
+    </message>
+    <message>
+        <source>Die Wertungen der Endrunde sind unvollständig.</source>
+        <translation>The marks of the final are incomplete.</translation>
+    </message>
+    <message>
+        <source>Die Endrunde ist nicht auswertbar.</source>
+        <translation>The final cannot be evaluated.</translation>
+    </message>
+    <message>
+        <source>Keine Kreuzrunde.</source>
+        <translation>Not a round with marks.</translation>
+    </message>
+    <message>
+        <source>Die Paarzahl der nächsten Runde ist nicht gewählt.</source>
+        <translation>The number of couples for the next round has not been chosen.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Paaren kommen weiter</source>
+        <translation>%1 of %2 couples go through</translation>
+    </message>
+    <message>
+        <source>%1 Paare sind wegen Kreuzgleichheit nicht möglich.</source>
+        <translation>%1 couples is not possible because of an equal number of marks.</translation>
+    </message>
+    <message>
+        <source>Diese Paarzahl ist nach dem Regelwerk nicht zulässig.</source>
+        <translation>This number of couples is not allowed under the rules.</translation>
+    </message>
+    <message>
+        <source>Die Entscheidung braucht eine Begründung für den Turnierbericht.</source>
+        <translation>The decision needs a reason for the competition report.</translation>
+    </message>
+    <message>
+        <source>Keine Endrunde.</source>
+        <translation>No final.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen.</source>
+        <translation>The competition is completed.</translation>
+    </message>
+    <message>
+        <source>Alle Punkte vor dem Abschluss erledigt</source>
+        <translation>All items before completion are done</translation>
+    </message>
+    <message>
+        <source>%1 %2 vor dem Abschluss offen</source>
+        <translation>%1 %2 open before completion</translation>
+    </message>
+    <message>
+        <source>Punkt</source>
+        <translation>item</translation>
+    </message>
+    <message>
+        <source>Punkte</source>
+        <translation>items</translation>
+    </message>
+    <message>
+        <source>%1, davon %2 Fehler – erst korrigieren.</source>
+        <translation>%1, of which %2 errors – correct them first.</translation>
+    </message>
+    <message>
+        <source>Noch kein Wertungsrichter als anwesend eingecheckt.</source>
+        <translation>No adjudicator checked in as present yet.</translation>
+    </message>
+    <message>
+        <source>Abweichende Zahl der Wertungsrichter genehmigt (%1).</source>
+        <translation>Different number of adjudicators approved (%1).</translation>
+    </message>
+    <message>
+        <source>Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.</source>
+        <translation>Class %1 is not provided for in age group %2 under the rules.</translation>
+    </message>
+    <message>
+        <source>Tänze weichen vom Regelwerk ab (%1 %2: %3).</source>
+        <translation>The dances differ from the rules (%1 %2: %3).</translation>
+    </message>
+    <message>
+        <source>Kein Beisitzer benannt.</source>
+        <translation>No Assessor named.</translation>
+    </message>
+    <message>
+        <source>%1 %2 noch nicht als anwesend vermerkt und gehen nicht in die erste Runde.</source>
+        <translation>%1 %2 not marked as present yet and will not enter the first round.</translation>
+    </message>
+    <message>
+        <source>Paar ist</source>
+        <translation>couple is</translation>
+    </message>
+    <message>
+        <source>Paare sind</source>
+        <translation>couples are</translation>
+    </message>
+    <message>
+        <source>%1 %2 nicht in der Vorrunde und %3 erst in der Zwischenrunde ein, für die sie gesetzt sind (Startnummern %4; TSO F I 4.2.4/4.4.4).</source>
+        <translation>%1 %2 not dance the first round and %3 only the intermediate round into which they are seeded (start numbers %4; TSO F I 4.2.4/4.4.4).</translation>
+    </message>
+    <message>
+        <source>Sternchenpaar tanzt</source>
+        <translation>seeded couple does</translation>
+    </message>
+    <message>
+        <source>Sternchenpaare tanzen</source>
+        <translation>seeded couples do</translation>
+    </message>
+    <message>
+        <source>Noch nicht eingecheckte Sternchenpaare (%1) vor dem Anlegen ihrer Zwischenrunde einchecken; sonst fehlen sie dort.</source>
+        <translation>Check in the seeded couples not checked in yet (%1) before creating their intermediate round; otherwise they will be missing there.</translation>
+    </message>
+    <message>
+        <source>%1 %2 erst in der zweiten Runde ein (Startnummern %3).</source>
+        <translation>%1 %2 only in the second round (start numbers %3).</translation>
+    </message>
+    <message>
+        <source>Paar hat ein Freilos und steigt</source>
+        <translation>couple has a bye and enters</translation>
+    </message>
+    <message>
+        <source>Paare haben ein Freilos und steigen</source>
+        <translation>couples have a bye and enter</translation>
+    </message>
+    <message>
+        <source>Das WDSF Competition Management sieht bei %1 Paaren keine Freilose vor.</source>
+        <translation>The WDSF Competition Management provides for no byes with %1 couples.</translation>
+    </message>
+    <message>
+        <source>Das WDSF Competition Management sieht bei %1 Paaren höchstens %2 Freilose vor.</source>
+        <translation>The WDSF Competition Management provides for at most %2 byes with %1 couples.</translation>
+    </message>
+    <message>
+        <source>Der Beginn liegt vor der angesetzten Zeit (%1 Uhr). Ein früherer Beginn ist Entscheidung des Turnierleiters; bitte vermerken.</source>
+        <translation>The start is before the scheduled time (%1). An earlier start is the decision of the Tournament Director; please note it.</translation>
+    </message>
+    <message>
+        <source>Seit dem Ende der vorigen Runde sind erst %1 Minuten vergangen (%2 %3 Minuten, %4).</source>
+        <translation>Only %1 minutes have passed since the end of the previous round (%2 %3 minutes, %4).</translation>
+    </message>
+    <message>
+        <source>Pause mindestens</source>
+        <translation>break of at least</translation>
+    </message>
+    <message>
+        <source>empfohlene Pause</source>
+        <translation>recommended break</translation>
+    </message>
+    <message>
+        <source>Die gespeicherte Auslosung passt nicht mehr zum Starterfeld.</source>
+        <translation>The stored draw no longer matches the field of entrants.</translation>
+    </message>
+    <message>
+        <source>Kreuzzahl: %1 (wird wie abgegeben gewertet)</source>
+        <translation>Number of marks: %1 (counted as given)</translation>
+    </message>
+    <message>
+        <source>… und %1 weitere Abweichungen der Kreuzzahl.</source>
+        <translation>… and %1 further differences in the number of marks.</translation>
+    </message>
+    <message>
+        <source>%1 Ausfall/Ausfälle in dieser Runde vermerkt.</source>
+        <translation>%1 withdrawal(s) recorded in this round.</translation>
+    </message>
+    <message>
+        <source>Schrittbegrenzung: %1 Verwarnung(en), %2 Disqualifikation(en) in dieser Runde vermerkt.</source>
+        <translation>Step restriction: %1 warning(s), %2 disqualification(s) recorded in this round.</translation>
+    </message>
+    <message>
+        <source>Schrittbegrenzung: %1</source>
+        <translation>Step restriction: %1</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit am Schnitt (WDSF E.8.1.2).</source>
+        <translation>Tie at the cut (WDSF E.8.1.2).</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit am Teiler: mehr Paare als vorgesehen können weiterkommen (TSO F I 6.5.4.3).</source>
+        <translation>Tie at the divisor: more couples than planned can go through (TSO F I 6.5.4.3).</translation>
+    </message>
+    <message>
+        <source>Stichrunde wegen Gleichstand über einen Meisterschaftsplatz ist Pflicht (%1).</source>
+        <translation>A dance-off is mandatory because of a tie across a championship place (%1).</translation>
+    </message>
+    <message>
+        <source>Die Chairperson entscheidet über den Finalschnitt und vermerkt ihre Begründung.</source>
+        <translation>The Chairperson decides on the cut to the final and records the reason.</translation>
+    </message>
+    <message>
+        <source>Die TSO regelt diesen Fall nicht ausdrücklich: der Turnierleiter entscheidet mit Begründung.</source>
+        <translation>The TSO does not expressly cover this case: the Tournament Director decides and gives a reason.</translation>
+    </message>
+    <message>
+        <source>Die schon angelegte nächste Runde hat ein anderes Starterfeld und wird beim Weiter ersetzt.</source>
+        <translation>The next round already created has a different field and will be replaced when you continue.</translation>
+    </message>
+    <message>
+        <source>Platz %1 ist geteilt: Das Regelwerk sieht eine Stichrunde vor.</source>
+        <translation>Place %1 is tied: the rules provide for a dance-off.</translation>
+    </message>
+    <message>
+        <source>Mindestens ein Platz bleibt geteilt; eine Stichrunde sieht das Regelwerk dafür nicht vor.</source>
+        <translation>At least one place stays tied; the rules provide for no dance-off for it.</translation>
+    </message>
+    <message>
+        <source>Platz 1 ist geteilt. %1</source>
+        <translation>Place 1 is tied. %1</translation>
+    </message>
+    <message>
+        <source>Platz 1 war geteilt; die Stichrunde ist angesetzt.</source>
+        <translation>Place 1 was tied; the dance-off is scheduled.</translation>
+    </message>
+    <message>
+        <source>Mindestens ein Platz ist nach allen Skating-Regeln geteilt.</source>
+        <translation>At least one place is tied after all Skating rules.</translation>
+    </message>
+    <message>
+        <source>Ablauf %1 gibt es im Regelwerk nicht</source>
+        <translation>There is no procedure %1 in the rules</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart %1: status offen</source>
+        <translation>Competition type %1: status open</translation>
+    </message>
+    <message>
+        <source>Ablauf %1 ist nicht geprüft oder nicht startbar</source>
+        <translation>Procedure %1 is not checked or cannot be started</translation>
+    </message>
+    <message>
+        <source>kein Ablauf</source>
+        <translation>no procedure</translation>
+    </message>
+    <message>
+        <source>Turnierleiter nicht benannt (TSO D 2.1)</source>
+        <translation>Tournament Director not named (TSO D 2.1)</translation>
+    </message>
+    <message>
+        <source>Beisitzer nicht benannt (TSO D 2.1, D 4.4)</source>
+        <translation>Assessor not named (TSO D 2.1, D 4.4)</translation>
+    </message>
+    <message>
+        <source>Fehler im Wertungsgericht (TSO D 8)</source>
+        <translation>error(s) in the panel of adjudicators (TSO D 8)</translation>
+    </message>
+    <message>
+        <source>Keine Runde getanzt</source>
+        <translation>No round danced</translation>
+    </message>
+    <message>
+        <source>Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)</source>
+        <translation>The last round is not a final (TSO F I 6.5.1.1)</translation>
+    </message>
+    <message>
+        <source>Runde %1</source>
+        <translation>Round %1</translation>
+    </message>
+    <message>
+        <source>%1: Wertungen unvollständig</source>
+        <translation>%1: marks incomplete</translation>
+    </message>
+    <message>
+        <source>%1: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)</source>
+        <translation>%1: participants of the next round not determined (TSO D 4.5)</translation>
+    </message>
+    <message>
+        <source>%1: Qualifizierte nicht schriftlich bekanntgegeben (TSO %2, D 4.5.4)</source>
+        <translation>%1: qualified couples not announced in writing (TSO %2, D 4.5.4)</translation>
+    </message>
+    <message>
+        <source>%1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO %2)</source>
+        <translation>%1: result of the eliminated couples not posted (TSO %2)</translation>
+    </message>
+    <message>
+        <source>Stichrunde(n) offen (TSO %1)</source>
+        <translation>Dance-off(s) open (TSO %1)</translation>
+    </message>
+    <message>
+        <source>Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO %1, %2)</source>
+        <translation>Dance-off(s) still tied after Skating – document the decision of the officials (TSO %1, %2)</translation>
+    </message>
+    <message>
+        <source>Ausfall-Vermerk(e) unvollständig</source>
+        <translation>Withdrawal note(s) incomplete</translation>
+    </message>
+    <message>
+        <source>Disqualifikation(en) ohne Begründung (TSO %1)</source>
+        <translation>Disqualification(s) without a reason (TSO %1)</translation>
+    </message>
+    <message>
+        <source>Ergebnisliste nicht erstellt (TSO D 5.5.5)</source>
+        <translation>List of results not created (TSO D 5.5.5)</translation>
+    </message>
+    <message>
+        <source>Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)</source>
+        <translation>Promotion points and placings not entered (TSO F I 7.1, D 5.5.5)</translation>
+    </message>
+    <message>
+        <source>Turnierbericht fehlt (TSO %1)</source>
+        <translation>Competition report missing (TSO %1)</translation>
+    </message>
+    <message>
+        <source>Vorkommnis(se) nicht im Turnierbericht (TSO %1)</source>
+        <translation>Incident(s) not in the competition report (TSO %1)</translation>
+    </message>
+    <message>
+        <source>Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO %1)</source>
+        <translation>Decisions of the Tournament Director without a reason in the competition report (TSO %1)</translation>
+    </message>
+    <message>
+        <source>Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)</source>
+        <translation>Signatures of Tournament Director and Assessor on the competition documents missing (TSO D 7.2)</translation>
+    </message>
+    <message>
+        <source>ESV-Ergebnisdatei nicht erstellt – nach dem Hochladen signieren Turnierleiter und Beisitzer in der ESV digital (TSO D 7.2)</source>
+        <translation>ESV result file not created – after the upload the Tournament Director and the Assessor sign digitally in the ESV (TSO D 7.2)</translation>
+    </message>
+    <message>
+        <source>Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)</source>
+        <translation>Marking sheets not prepared for sending in within three days (TSO %1)</translation>
+    </message>
+    <message>
+        <source>Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)</source>
+        <translation>Backup of the competition missing (operation, not a TSO requirement)</translation>
+    </message>
+    <message>
+        <source>Turnierleiter benannt</source>
+        <translation>Tournament Director named</translation>
+    </message>
+    <message>
+        <source>Beisitzer benannt</source>
+        <translation>Assessor named</translation>
+    </message>
+    <message>
+        <source>Alle Runden vollständig gewertet</source>
+        <translation>All rounds completely marked</translation>
+    </message>
+    <message>
+        <source>Ergebnisliste erstellt</source>
+        <translation>List of results created</translation>
+    </message>
+    <message>
+        <source>Turnierbericht erstellt</source>
+        <translation>Competition report created</translation>
+    </message>
+    <message>
+        <source>Unterlagen von Turnierleiter und Beisitzer unterschrieben</source>
+        <translation>Documents signed by Tournament Director and Assessor</translation>
+    </message>
+    <message>
+        <source>ESV-Ergebnisdatei erstellt</source>
+        <translation>ESV result file created</translation>
+    </message>
+    <message>
+        <source>Wertungszettel zur Einsendung bereitgelegt</source>
+        <translation>Marking sheets ready to be sent in</translation>
+    </message>
+    <message>
+        <source>Datensicherung läuft</source>
+        <translation>Backup is running</translation>
+    </message>
+    <message>
+        <source>%1 oder %2</source>
+        <translation>%1 or %2</translation>
+    </message>
+    <message>
+        <source>AJS-Verfahren „%1“ (Fassung %2) ist in diesem Programm nicht umgesetzt – es wird nicht gerechnet.</source>
+        <translation>AJS method “%1” (version %2) is not implemented in this program – nothing is calculated.</translation>
+    </message>
+    <message>
+        <source>Die Runde hat keine lesbaren AJS-Regeldaten (Fassung %1).</source>
+        <translation>The round has no readable AJS rule data (version %1).</translation>
+    </message>
+    <message>
+        <source>Toleranz für diese Runde nicht gewählt (Pflichtauswahl).</source>
+        <translation>Tolerance for this round not chosen (mandatory choice).</translation>
+    </message>
+    <message>
+        <source>Toleranz %1 ist in AJS %2 nicht vorgesehen.</source>
+        <translation>Tolerance %1 is not provided for in AJS %2.</translation>
+    </message>
+    <message>
+        <source>Die Wertungsrichter sind nicht den %1 Gruppen zugeordnet.</source>
+        <translation>The adjudicators are not assigned to the %1 groups.</translation>
+    </message>
+    <message>
+        <source>Ein Wertungsrichter steht in mehr als einer Gruppe.</source>
+        <translation>An adjudicator is in more than one group.</translation>
+    </message>
+    <message>
+        <source>Gruppe %1 hat keinen (nicht ausgefallenen) Wertungsrichter.</source>
+        <translation>Group %1 has no adjudicator (who has not dropped out).</translation>
+    </message>
+    <message>
+        <source>%1 Wertungsrichter zugeordnet; AJS %2 sieht %3 vor.</source>
+        <translation>%1 adjudicators assigned; AJS %2 provides for %3.</translation>
+    </message>
+    <message>
+        <source>Die Gruppen sind nicht gleich groß (%1 / %2).</source>
+        <translation>The groups are not of equal size (%1 / %2).</translation>
+    </message>
+    <message>
+        <source>Wert %1 liegt außerhalb von %2 bis %3.</source>
+        <translation>Value %1 is outside %2 to %3.</translation>
+    </message>
+    <message>
+        <source>Wert %1 liegt nicht im Raster von %2.</source>
+        <translation>Value %1 does not fit the steps of %2.</translation>
+    </message>
+    <message>
+        <source>%1 Wertungsrichter sind für die absolute Wertung (AJS %2) nicht geeignet; %3 sind %4 nötig (gleich große Gruppen).</source>
+        <translation>%1 adjudicators are not suitable for absolute judging (AJS %2); %3 %4 are needed (groups of equal size).</translation>
+    </message>
+    <message>
+        <source>falls AJS gewählt wird,</source>
+        <translation>if AJS is chosen,</translation>
+    </message>
+    <message>
+        <source>für %1 ist AJS vorgesehen,</source>
+        <translation>for %1 AJS is planned,</translation>
+    </message>
+    <message>
+        <source>AJS %1 ist für %2 vorgesehen (%3, %4 Paare nach Gleichstand an der Grenze, HB 4.2: höchstens 7 je Heat).</source>
+        <translation>AJS %1 is planned for %2 (%3, %4 couples after a tie at the limit, HB 4.2: at most 7 per heat).</translation>
+    </message>
+    <message>
+        <source>AJS %1 ist nach Ermessen wählbar für %2 (%3, %4 Paare nach Gleichstand an der Grenze, HB 4.2: höchstens 7 je Heat).</source>
+        <translation>AJS %1 can be chosen at discretion for %2 (%3, %4 couples after a tie at the limit, HB 4.2: at most 7 per heat).</translation>
+    </message>
+    <message>
+        <source>AJS %1 ist für %2 im Rundentyp „%3“ nicht vorgesehen; trotzdem wählbar.</source>
+        <translation>AJS %1 is not planned for %2 in the type of round “%3”; it can still be chosen.</translation>
+    </message>
+    <message>
+        <source>Das Regelwerk %1 sieht keine absolute Wertung vor.</source>
+        <translation>The rules %1 provide for no absolute judging.</translation>
+    </message>
+    <message>
+        <source>AJS-Verfahren „%1“ ist in diesem Programm nicht umgesetzt.</source>
+        <translation>AJS method “%1” is not implemented in this program.</translation>
+    </message>
+    <message>
+        <source>AJS %1 ist für %2 (%3) vorgesehen.</source>
+        <translation>AJS %1 is planned for %2 (%3).</translation>
+    </message>
+    <message>
+        <source>AJS %1 gilt laut Regelwerk nur für die Startgruppe(n) %2; trotzdem wählbar.</source>
+        <translation>According to the rules AJS %1 applies only to the age group(s) %2; it can still be chosen.</translation>
+    </message>
+    <message>
+        <source>AJS %1 ist für %2 (%3) nach Ermessen des Sports Director wählbar, nicht vorgesehen.</source>
+        <translation>AJS %1 can be chosen for %2 (%3) at the discretion of the Sports Director, it is not planned.</translation>
+    </message>
+    <message>
+        <source>diese Turnierform</source>
+        <translation>this competition form</translation>
+    </message>
+    <message>
+        <source>%1 (ein Wert)</source>
+        <translation>%1 (one value)</translation>
+    </message>
+    <message>
+        <source>Keine Runde gewählt.</source>
+        <translation>No round selected.</translation>
+    </message>
+    <message>
+        <source>In der Runde sind schon Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden.</source>
+        <translation>Marks have already been entered in the round; the judging system can no longer be changed.</translation>
+    </message>
+    <message>
+        <source>In der Runde sind schon AJS-Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden.</source>
+        <translation>AJS marks have already been entered in the round; the judging system can no longer be changed.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter (ID %1) ist keiner Gruppe zugeordnet.</source>
+        <translation>Adjudicator (ID %1) is not assigned to a group.</translation>
+    </message>
+    <message>
+        <source>Eine Gruppe enthält einen Wertungsrichter, der nicht zum Wertungsgericht der Runde gehört.</source>
+        <translation>A group contains an adjudicator who is not on the panel of the round.</translation>
+    </message>
+    <message>
+        <source>Tanz %1, Paar %2</source>
+        <translation>Dance %1, couple %2</translation>
+    </message>
+    <message>
+        <source>Tanz %1, Paar %2: %3</source>
+        <translation>Dance %1, couple %2: %3</translation>
+    </message>
+    <message>
+        <source>%1 Wertung(en) fehlen (zuerst %2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.</source>
+        <translation>%1 mark(s) missing (first %2). A missing mark does not count as 0: enter it later or mark the adjudicator as dropped out for this round.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter (ID %1) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe %2.</source>
+        <translation>Adjudicator (ID %1) dropped out for this round: median and mean over the others of group %2.</translation>
+    </message>
+    <message>
+        <source>Paar %1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz %2 nicht gezählt).</source>
+        <translation>Couple %1 disqualified: last place of the round (marks from dance %2 on not counted).</translation>
+    </message>
+    <message>
+        <source>Paar %1 disqualifiziert: letzter Platz der Runde.</source>
+        <translation>Couple %1 disqualified: last place of the round.</translation>
+    </message>
+    <message>
+        <source>Paar %1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson&apos;s Handbook 1.22).</source>
+        <translation>Couple %1: withdrawal before the round – last place of the round, no couple moves up (Chairperson&apos;s Handbook 1.22).</translation>
+    </message>
+    <message>
+        <source>Paar %1: Rückzug ab Tanz %2 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson&apos;s Handbook 1.22).</source>
+        <translation>Couple %1: withdrawal from dance %2 on – the marks received until then count, place accordingly (Chairperson&apos;s Handbook 1.22).</translation>
+    </message>
+    <message>
+        <source>%1 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).</source>
+        <translation>%1 mark(s) entered after withdrawal or disqualification – not counted (the Chairperson checks, HB 1.22).</translation>
+    </message>
+    <message>
+        <source>Abzüge erfasst, aber in AJS %1 nicht vorgesehen (abzug „keiner“) – nicht berücksichtigt.</source>
+        <translation>Deductions entered but not provided for in AJS %1 (abzug “keiner”) – not taken into account.</translation>
+    </message>
+    <message>
+        <source>Gleichstand mit %1 Punkten: Platz %2 geteilt.</source>
+        <translation>Tie with %1 points: place %2 shared.</translation>
+    </message>
+    <message>
+        <source>ohne Wertung</source>
+        <translation>without a mark</translation>
+    </message>
+    <message>
+        <source>mit %1 Punkten</source>
+        <translation>with %1 points</translation>
+    </message>
+    <message>
+        <source>%1 Paare stehen an der Grenze zum Finale %2 gleich: Vorgabe ist, dass alle weiterkommen (%3 Paare); die Chairperson kann stattdessen keines nehmen (%4 Paare).</source>
+        <translation>%1 couples are tied at the limit to the final %2: the default is that all go through (%3 couples); the Chairperson can take none of them instead (%4 couples).</translation>
+    </message>
+    <message>
+        <source>%1 Paare stehen an der Grenze %2 gleich: nach WDSF kommen alle weiter (%3 Paare; Chairperson&apos;s Handbook 3.11, Rules E.8.1.2).</source>
+        <translation>%1 couples are tied at the limit %2: under WDSF rules all go through (%3 couples; Chairperson&apos;s Handbook 3.11, Rules E.8.1.2).</translation>
+    </message>
+    <message>
+        <source>Keine AJS-Runde gewählt.</source>
+        <translation>No AJS round selected.</translation>
+    </message>
+    <message>
+        <source>Die AJS-Runde ist noch nicht auswertbar.</source>
+        <translation>The AJS round cannot be evaluated yet.</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde verlangt der Ablauf eine Entscheidung der Turnierleitung.</source>
+        <translation>After this round the procedure requires a decision by the officials.</translation>
+    </message>
+    <message>
+        <source>Der Ablauf sieht parallele Phasen vor; das kann der geführte Ablauf noch nicht.</source>
+        <translation>The procedure has parallel phases; the guided procedure cannot do that yet.</translation>
+    </message>
+    <message>
+        <source>Bei Gleichstand an der Grenze kommen nach WDSF alle Gleichstehenden weiter (%1 Paare; Chairperson&apos;s Handbook 3.11, Rules E.8.1.2).</source>
+        <translation>With a tie at the limit all tied couples go through under WDSF rules (%1 couples; Chairperson&apos;s Handbook 3.11, Rules E.8.1.2).</translation>
+    </message>
+    <message>
+        <source>%1 Paare sind wegen Punktgleichheit an der Grenze nicht möglich: %2 oder %3.</source>
+        <translation>%1 couples is not possible because of equal points at the limit: %2 or %3.</translation>
+    </message>
+    <message>
+        <source>%1 Paare sind wegen Punktgleichheit an der Grenze nicht möglich: %2.</source>
+        <translation>%1 couples is not possible because of equal points at the limit: %2.</translation>
+    </message>
+    <message>
+        <source>Es müssen Paare ausscheiden.</source>
+        <translation>Some couples must be eliminated.</translation>
+    </message>
+    <message>
+        <source>Paar %1 ist disqualifiziert und kann nicht weiterkommen.</source>
+        <translation>Couple %1 is disqualified and cannot go through.</translation>
+    </message>
+    <message>
+        <source>Absolute Wertung AJS %1 (Verfahren %2)%3</source>
+        <translation>Absolute judging AJS %1 (method %2)%3</translation>
+    </message>
+    <message>
+        <source>, Regelwerk %1</source>
+        <translation>, rules %1</translation>
+    </message>
+    <message>
+        <source>Toleranz: %1</source>
+        <translation>Tolerance: %1</translation>
+    </message>
+    <message>
+        <source>nicht gewählt</source>
+        <translation>not chosen</translation>
+    </message>
+    <message>
+        <source> – von der Chairperson festgelegt (keine WDSF-Vorgabe für %1)</source>
+        <translation> – set by the Chairperson (no WDSF default for %1)</translation>
+    </message>
+    <message>
+        <source> – abweichend von der Vorgabe %1 für %2 (%3, Chairperson&apos;s Handbook 4.2)</source>
+        <translation> – different from the default %1 for %2 (%3, Chairperson&apos;s Handbook 4.2)</translation>
+    </message>
+    <message>
+        <source>Gruppe %1:</source>
+        <translation>Group %1:</translation>
+    </message>
+    <message>
+        <source> (ausgefallen)</source>
+        <translation> (dropped out)</translation>
+    </message>
+    <message>
+        <source>Solotänze: %1</source>
+        <translation>Solo dances: %1</translation>
+    </message>
+    <message>
+        <source>Paar %1</source>
+        <translation>Couple %1</translation>
+    </message>
+    <message>
+        <source>%1: disqualifiziert – letzter Platz der Runde%2</source>
+        <translation>%1: disqualified – last place of the round%2</translation>
+    </message>
+    <message>
+        <source>%1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (HB 1.22)</source>
+        <translation>%1: withdrawal before the round – last place of the round, no couple moves up (HB 1.22)</translation>
+    </message>
+    <message>
+        <source>%1: Rückzug ab %2 – Wertungen bis dahin zählen (HB 1.22)</source>
+        <translation>%1: withdrawal from %2 on – marks until then count (HB 1.22)</translation>
+    </message>
+    <message>
+        <source>Tanz %1</source>
+        <translation>Dance %1</translation>
+    </message>
+    <message>
+        <source>Abzug der Chairperson: Paar %1, %2: −%3</source>
+        <translation>Deduction by the Chairperson: couple %1, %2: −%3</translation>
+    </message>
+    <message>
+        <source>Kein Turnier I. Ordnung: keine Aufstiegspunkte und -plätze (TSO F I 7.1.1)</source>
+        <translation>Not a first-order competition: no promotion points and placings (TSO F I 7.1.1)</translation>
+    </message>
+    <message>
+        <source>Disqualifiziert: keine Punkte, keine Platzierung (C 19.1)</source>
+        <translation>Disqualified: no points, no placing (C 19.1)</translation>
+    </message>
+    <message>
+        <source>Ohne Platz</source>
+        <translation>Without a place</translation>
+    </message>
+    <message>
+        <source>Startbuchstand fehlt: Aufstieg nicht berechenbar</source>
+        <translation>State of the start book missing: promotion cannot be calculated</translation>
+    </message>
+    <message>
+        <source>Sonderklasse: keine Aufstiegspunkte (TSO F I 7.1.5)</source>
+        <translation>S class: no promotion points (TSO F I 7.1.5)</translation>
+    </message>
+    <message>
+        <source>Keine Aufstiegsregel für %1 %2 %3 in der Tabelle: Platzierung/Aufstieg nicht berechenbar</source>
+        <translation>No promotion rule for %1 %2 %3 in the table: placing/promotion cannot be calculated</translation>
+    </message>
+    <message>
+        <source>Einteilung für %1 Tänze, die Runde hat %2.</source>
+        <translation>Heats drawn for %1 dances, the round has %2.</translation>
+    </message>
+    <message>
+        <source>%1: Gruppe %2 ist leer.</source>
+        <translation>%1: heat %2 is empty.</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2 tanzt in dieser Runde nicht.</source>
+        <translation>%1: no. %2 does not dance in this round.</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2 ist mehrfach eingeteilt.</source>
+        <translation>%1: no. %2 is assigned more than once.</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2 fehlt.</source>
+        <translation>%1: no. %2 is missing.</translation>
+    </message>
+    <message>
+        <source>Zeile %1: „%2“ ist keine Startnummer.</source>
+        <translation>Line %1: “%2” is not a start number.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Mehrheit der %2Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO G I 17.6)</source>
+        <translation>No. %1: majority of the %2adjudicators recognises a lift – disqualification mandatory (TSO G I 17.6)</translation>
+    </message>
+    <message>
+        <source>Nr. %1, %2: Mehrheit der Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO F I 6.7.2)</source>
+        <translation>No. %1, %2: majority of the adjudicators recognises a lift – disqualification mandatory (TSO F I 6.7.2)</translation>
+    </message>
+    <message>
+        <source>Noch %1 Kreuzsummen offen.</source>
+        <translation>%1 totals of marks still open.</translation>
+    </message>
+    <message>
+        <source>Noch %1 von %2 Wertungsrichterzetteln nicht vollständig eingegeben.</source>
+        <translation>%1 of %2 marking sheets not completely entered yet.</translation>
+    </message>
+    <message>
+        <source>Kreuzvorgabe erreicht (WDSF E.8.1.2).</source>
+        <translation>Number of marks required reached (WDSF E.8.1.2).</translation>
+    </message>
+    <message>
+        <source>Alle am Schnitt gleichplatzierten Paare kommen weiter (WDSF E.8.1.2).</source>
+        <translation>All couples tied at the cut go through (WDSF E.8.1.2).</translation>
+    </message>
+    <message>
+        <source>Die Chairperson entscheidet bei Gleichstand am Finalschnitt (WDSF E.8.1.2).</source>
+        <translation>The Chairperson decides on a tie at the cut to the final (WDSF E.8.1.2).</translation>
+    </message>
+    <message>
+        <source>Turnierrang der Turnierform „%1“ unbekannt, als I. Ordnung gerechnet</source>
+        <translation>Rank of the competition form “%1” unknown, calculated as first order</translation>
+    </message>
+    <message>
+        <source>Startgruppe „%1“/Turnierart „%2“ nicht in der Aufstiegstabelle: Platzierung/Aufstieg nicht berechenbar</source>
+        <translation>Age group “%1”/discipline “%2” not in the promotion table: placing/promotion cannot be calculated</translation>
+    </message>
+    <message>
+        <source>Equality-Paar: ohne Aufstiegswertung (TSO Anhang 8, Pilot DVET)</source>
+        <translation>Equality couple: no promotion (TSO Annex 8, DVET pilot)</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: mehr als ein Schrittvermerk in %2 (je Runde höchstens einer)</source>
+        <translation>Start number %1: more than one step note in %2 (at most one per round)</translation>
+    </message>
+    <message>
+        <source>Schrittvermerk ohne vorausgehende Vorrunde oder General Look: eine Schrittkontrolle ist dann nicht vorgesehen (TSO F I 10.1.4)</source>
+        <translation>Step note without a preceding first round or General Look: no step check is provided for then (TSO F I 10.1.4)</translation>
+    </message>
+    <message>
+        <source>Startnummer %1: zweite Verwarnung wegen Schrittbegrenzung im selben Turnier – nach %2 ist das Paar zu disqualifizieren</source>
+        <translation>Start number %1: second warning for step restriction in the same competition – under %2 the couple must be disqualified</translation>
+    </message>
+    <message>
+        <source>Turnierleiter nach Turnierbeginn geändert – während des Turniers einer Startklasse nicht zulässig (TSO D 2.2)</source>
+        <translation>Tournament Director changed after the start – not allowed during the competition of a class (TSO D 2.2)</translation>
+    </message>
+    <message>
+        <source>Beisitzer nach Turnierbeginn geändert – während des Turniers einer Startklasse nicht zulässig (TSO D 2.2)</source>
+        <translation>Assessor changed after the start – not allowed during the competition of a class (TSO D 2.2)</translation>
+    </message>
+    <message>
+        <source>Aufstieg durch Beschluss gibt es nur für Paare, Solisten und Synchro Duos.</source>
+        <translation>Promotion by decision exists only for couples, solo dancers and synchro duos.</translation>
+    </message>
+    <message>
+        <source>Das Regelwerk des Turniers nennt keinen Aufstieg durch Beschluss für diese Wettbewerbsart.</source>
+        <translation>The rules of the competition provide for no promotion by decision for this competition type.</translation>
+    </message>
+    <message>
+        <source>Solisten bzw. Synchro Duos</source>
+        <translation>solo dancers and synchro duos</translation>
+    </message>
+    <message>
+        <source>Landesmeisterschaft A-Klasse: die ersten drei %1 können nach Beschluss des LTV aufsteigen (%2).</source>
+        <translation>Regional championship class A: the first three %1 can be promoted by decision of the regional association (%2).</translation>
+    </message>
+    <message>
+        <source>Landesmeisterschaft %1-Klasse: Endrundenteilnehmer können nach Beschluss des LTV aufsteigen (%2).</source>
+        <translation>Regional championship class %1: finalists can be promoted by decision of the regional association (%2).</translation>
+    </message>
+    <message>
+        <source>Aufstieg durch Beschluss gibt es für Solisten und Synchro Duos nur bei Landesmeisterschaften der Klassen D bis A (%1).</source>
+        <translation>Promotion by decision exists for solo dancers and synchro duos only at regional championships of classes D to A (%1).</translation>
+    </message>
+    <message>
+        <source>Deutschland-Cup Hauptgruppe A: die Plätze 1 bis 3 müssen aufsteigen (%1).</source>
+        <translation>Deutschland-Cup Adult A: places 1 to 3 must be promoted (%1).</translation>
+    </message>
+    <message>
+        <source>Aufstieg durch Beschluss gibt es nur bei Landesmeisterschaften der Klassen D bis A und beim Deutschland-Cup Hauptgruppe A Standard/Latein (%1).</source>
+        <translation>Promotion by decision exists only at regional championships of classes D to A and at the Deutschland-Cup Adult A Standard/Latin (%1).</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist im Turnier nicht gemeldet.</source>
+        <translation>No. %1 is not entered in the competition.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist ein Equality-Paar ohne Aufstiegswertung; kein Aufstieg durch Beschluss (%2 %3, Pilot DVET).</source>
+        <translation>No. %1 is an Equality couple without promotion; no promotion by decision (%2 %3, DVET pilot).</translation>
+    </message>
+    <message>
+        <source>Das Ergebnis der Endrunde steht noch nicht fest.</source>
+        <translation>The result of the final is not settled yet.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 hat die Endrunde nicht erreicht.</source>
+        <translation>No. %1 did not reach the final.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist ohne Platz (disqualifiziert).</source>
+        <translation>No. %1 has no place (disqualified).</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist auf Platz %2; zulässig sind nur die Plätze 1 bis %3.</source>
+        <translation>No. %1 is in place %2; only places 1 to %3 are allowed.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 teilt Platz %2 über Platz %3 hinaus; das Programm erfasst das nicht.%4</source>
+        <translation>No. %1 shares place %2 beyond place %3; the program does not cover that.%4</translation>
+    </message>
+    <message>
+        <source> Darüber entscheidet der LTV.</source>
+        <translation> The regional association decides on it.</translation>
+    </message>
+    <message>
+        <source> Es gilt die Bestätigung durch den LTV (%1).</source>
+        <translation> The confirmation by the regional association applies (%1).</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen; Änderung nur nach „Turnier wieder öffnen“.</source>
+        <translation>The competition is completed; changes only after “Reopen competition”.</translation>
+    </message>
+    <message>
+        <source>Aufstieg durch Beschluss</source>
+        <translation>Promotion by decision</translation>
+    </message>
+    <message>
+        <source>Nr. %1 (Platz %2): Aufstieg durch Beschluss erfasst (%3)%4</source>
+        <translation>No. %1 (place %2): promotion by decision recorded (%3)%4</translation>
+    </message>
+    <message>
+        <source>Für Nr. %1 ist kein Aufstieg durch Beschluss erfasst.</source>
+        <translation>No promotion by decision is recorded for no. %1.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Aufstieg durch Beschluss zurückgenommen</source>
+        <translation>No. %1: promotion by decision withdrawn</translation>
+    </message>
+    <message>
+        <source>Aufstieg durch Beschluss erfasst, aber nicht (mehr) zulässig: %1</source>
+        <translation>Promotion by decision recorded but not allowed (any more): %1</translation>
+    </message>
+    <message>
+        <source>Für den Check-in der Wertungsrichter bitte einen Tag oder ein Turnier wählen.</source>
+        <translation>To check in adjudicators, please choose a day or a competition.</translation>
+    </message>
+    <message>
+        <source>Der Wertungsrichter ist an diesem Tag nicht eingesetzt.</source>
+        <translation>The adjudicator is not assigned on this day.</translation>
+    </message>
+    <message>
+        <source>Das Paar hat im gewählten Arbeitsbereich keine Meldung.</source>
+        <translation>The couple has no entry in the chosen work area.</translation>
+    </message>
+    <message>
+        <source>Turnier nicht gefunden.</source>
+        <translation>Competition not found.</translation>
+    </message>
+    <message>
+        <source>Das Paar ist zu diesem Turnier nicht gemeldet.</source>
+        <translation>The couple is not entered in this competition.</translation>
+    </message>
+    <message>
+        <source>Das Paar ist als entschuldigt vermerkt; Einchecken ist in den Check-in-Einstellungen nicht erlaubt.</source>
+        <translation>The couple is recorded as excused; the check-in settings do not allow checking in.</translation>
+    </message>
+    <message>
+        <source>Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.</source>
+        <translation>The check-in settings do not allow late entries.</translation>
+    </message>
+    <message>
+        <source>Turnier oder Starter nicht gefunden.</source>
+        <translation>Competition or entrant not found.</translation>
+    </message>
+    <message>
+        <source>Das Paar ist zu diesem Turnier schon gemeldet.</source>
+        <translation>The couple is already entered in this competition.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter nicht gefunden.</source>
+        <translation>Adjudicator not found.</translation>
+    </message>
+    <message>
+        <source>Noch nicht als anwesend eingecheckt (Wertungsrichter): %1.</source>
+        <translation>Not checked in as present yet (adjudicators): %1.</translation>
+    </message>
+    <message>
+        <source>in mehreren Startgruppen gemeldet, Einstufung unbekannt – Doppelstart mit dem Startbuch prüfen %1</source>
+        <translation>entered in several age groups, classification unknown – check the double entry against the start book %1</translation>
+    </message>
+    <message>
+        <source>Doppelstart %1 → %2: Startgruppe %3 nicht zuzuordnen – Startberechtigung von Hand prüfen %4</source>
+        <translation>Double entry %1 → %2: age group %3 cannot be assigned – check eligibility by hand %4</translation>
+    </message>
+    <message>
+        <source>laut Startbuch „%1“</source>
+        <translation>according to the start book “%1”</translation>
+    </message>
+    <message>
+        <source>des Turniers „%1“</source>
+        <translation>of the competition “%1”</translation>
+    </message>
+    <message>
+        <source>Doppelstart %1 → %2</source>
+        <translation>Double entry %1 → %2</translation>
+    </message>
+    <message>
+        <source>%1: das Regelwerk %2 enthält keine Doppelstart-Regeln – Startberechtigung von Hand prüfen (TSO F I 5.3)</source>
+        <translation>%1: the rules %2 contain no rules on double entries – check eligibility by hand (TSO F I 5.3)</translation>
+    </message>
+    <message>
+        <source>%1: %2 steht nicht in der Doppelstart-Tabelle – Startberechtigung von Hand prüfen %3</source>
+        <translation>%1: %2 is not in the double entry table – check eligibility by hand %3</translation>
+    </message>
+    <message>
+        <source>%1 nicht zulässig: Doppelstart in der %2-Klasse nicht gestattet %3</source>
+        <translation>%1 not allowed: double entry is not permitted in class %2 %3</translation>
+    </message>
+    <message>
+        <source>%1 nicht zulässig – zulässig: %2 %3</source>
+        <translation>%1 not allowed – allowed: %2 %3</translation>
+    </message>
+    <message>
+        <source>kein Doppelstart</source>
+        <translation>no double entry</translation>
+    </message>
+    <message>
+        <source>%1 zulässig %2</source>
+        <translation>%1 allowed %2</translation>
+    </message>
+    <message>
+        <source>Startklasse %1 statt %2: im Doppelstart nur nach Aufstieg in die %3 %4-Klasse zulässig – Startbuch prüfen %5</source>
+        <translation>Class %1 instead of %2: allowed as a double entry only after promotion to %3 class %4 – check the start book %5</translation>
+    </message>
+    <message>
+        <source>Startklasse %1 statt %2: Doppelstart nur in der eigenen Startklasse %3</source>
+        <translation>Class %1 instead of %2: double entry only in the couple&apos;s own class %3</translation>
+    </message>
+    <message>
+        <source>Nachmeldung als Doppelstarter zur Meisterschaft auch nach Meldeschluss zulässig %1</source>
+        <translation>Late entry as a double entry for the championship is allowed even after the closing date %1</translation>
+    </message>
+    <message>
+        <source>Nr. %1: </source>
+        <translation>No. %1: </translation>
+    </message>
+    <message>
+        <source>Phase %1 ist höchstens %2-mal vorgesehen (Ablauf %3)</source>
+        <translation>Phase %1 is planned at most %2 times (procedure %3)</translation>
+    </message>
+    <message>
+        <source>Option %1 steht bei dieser Entscheidung nicht zur Wahl</source>
+        <translation>Option %1 is not available for this decision</translation>
+    </message>
+    <message>
+        <source>Phase %1 gibt es im Ablauf nicht</source>
+        <translation>There is no phase %1 in the procedure</translation>
+    </message>
+    <message>
+        <source>Übergang ohne Ziel</source>
+        <translation>Transition without a target</translation>
+    </message>
+    <message>
+        <source>Nach %1 sieht der Ablauf %2 keine Phase vom Typ %3 vor</source>
+        <translation>After %1 the procedure %2 provides for no phase of type %3</translation>
+    </message>
+    <message>
+        <source>dem Einstieg</source>
+        <translation>the start</translation>
+    </message>
+    <message>
+        <source>Phase %1</source>
+        <translation>phase %1</translation>
+    </message>
+    <message>
+        <source>kein Übergang trifft zu (%1, Ablauf %2)</source>
+        <translation>no transition applies (%1, procedure %2)</translation>
+    </message>
+    <message>
+        <source>Einstieg über Planungsfolgen (rundentabelle@1) kann die Engine noch nicht ausführen</source>
+        <translation>The engine cannot carry out a start via planning sequences (rundentabelle@1) yet</translation>
+    </message>
+    <message>
+        <source>Ablauf %1 hat keine Phase</source>
+        <translation>Procedure %1 has no phase</translation>
+    </message>
+    <message>
+        <source>Phase %1 gibt es im Ablauf %2 nicht</source>
+        <translation>There is no phase %1 in the procedure %2</translation>
+    </message>
+    <message>
+        <source>Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat %1 Arten, aber keine Art %2</source>
+        <translation>The competition names no competition type, and the rules have %1 types but no type %2</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart %1 hat im Regelwerk keinen Ablauf</source>
+        <translation>Competition type %1 has no procedure in the rules</translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart %1: kein Ablauf für die Turnierform %2</source>
+        <translation>Competition type %1: no procedure for the competition form %2</translation>
+    </message>
+    <message>
+        <source>Ablauf %1 nach %2 kann nicht beginnen (für dieses Regelwerk noch nicht umgesetzt): </source>
+        <translation>Procedure %1 under %2 cannot start (not implemented for these rules yet): </translation>
+    </message>
+    <message>
+        <source>Das Turnier hat keinen ausführbaren Ablauf: </source>
+        <translation>The competition has no procedure that can be carried out: </translation>
+    </message>
+    <message>
+        <source>Baustein %1 kann die Engine nicht ausführen</source>
+        <translation>The engine cannot carry out module %1</translation>
+    </message>
+    <message>
+        <source>Die Planung %1 sieht für %2 Paare keinen Einstieg vor (Ablauf %3)</source>
+        <translation>The planning %1 provides for no start with %2 couples (procedure %3)</translation>
+    </message>
+    <message>
+        <source>Runde %1 hat die Phase %2, die der Ablauf %3 nicht kennt</source>
+        <translation>Round %1 has the phase %2, which the procedure %3 does not know</translation>
+    </message>
+    <message>
+        <source>(%1 %2, Pilot DVET)</source>
+        <translation>(%1 %2, DVET pilot)</translation>
+    </message>
+    <message>
+        <source>Turnierdatum %1 außerhalb des Pilotzeitraums %2–%3 %4</source>
+        <translation>Competition date %1 is outside the pilot period %2–%3 %4</translation>
+    </message>
+    <message>
+        <source>in der Turnierform „%1“ nicht startberechtigt %2</source>
+        <translation>not eligible in the competition form “%1” %2</translation>
+    </message>
+    <message>
+        <source>Startgruppe des Turniers fehlt: Startberechtigung von Hand prüfen %1</source>
+        <translation>The competition has no age group: check eligibility by hand %1</translation>
+    </message>
+    <message>
+        <source>Startgruppe „%1“ nicht zuzuordnen: Startberechtigung von Hand prüfen %2</source>
+        <translation>Age group “%1” cannot be assigned: check eligibility by hand %2</translation>
+    </message>
+    <message>
+        <source>in der Startgruppe „%1“ nicht startberechtigt – zulässig: %2 %3</source>
+        <translation>not eligible in age group “%1” – allowed: %2 %3</translation>
+    </message>
+    <message>
+        <source>Turnierform fehlt: Startberechtigung von Hand prüfen %1</source>
+        <translation>Competition form missing: check eligibility by hand %1</translation>
+    </message>
+    <message>
+        <source>in der Turnierform „%1“ nicht startberechtigt – zulässig: %2 %3</source>
+        <translation>not eligible in the competition form “%1” – allowed: %2 %3</translation>
+    </message>
+    <message>
+        <source>%1 und die Senioren-Turnierserien</source>
+        <translation>%1 and the senior competition series</translation>
+    </message>
+    <message>
+        <source>Altersgruppe laut Startbuch „%1“: in der Startgruppe „%2“ nicht startberechtigt – %3 %4</source>
+        <translation>Age group according to the start book “%1”: not eligible in age group “%2” – %3 %4</translation>
+    </message>
+    <message>
+        <source>nur die eigene Altersgruppe</source>
+        <translation>only the couple&apos;s own age group</translation>
+    </message>
+    <message>
+        <source>ab %1 nur zusätzlich die nächstjüngere</source>
+        <translation>from %1 on only the next younger one in addition</translation>
+    </message>
+    <message>
+        <source> Nr. %1</source>
+        <translation> no. %1</translation>
+    </message>
+    <message>
+        <source>nicht prüfbar</source>
+        <translation>cannot be checked</translation>
+    </message>
+    <message>
+        <source>Equality-Paare zugelassen: %1</source>
+        <translation>Equality couples admitted: %1</translation>
+    </message>
+    <message>
+        <source>Regelwerk des Turniers nicht geladen: keine Equality-Prüfung möglich</source>
+        <translation>Rules of the competition not loaded: no Equality check possible</translation>
+    </message>
+    <message>
+        <source>das Regelwerk %1 enthält keine Equality-Regeln: keine Equality-Prüfung möglich (Pilot DVET nach TSO 2027 Anhang 8 von Hand prüfen)</source>
+        <translation>the rules %1 contain no Equality rules: no Equality check possible (check the DVET pilot under TSO 2027 Annex 8 by hand)</translation>
+    </message>
+    <message>
+        <source>der Equality-Pilot regelt nur Einzelturniere Paartanz %1</source>
+        <translation>the Equality pilot covers only couple dancing competitions %1</translation>
+    </message>
+    <message>
+        <source> (Senioren-Turnierserie)</source>
+        <translation> (senior competition series)</translation>
+    </message>
+    <message>
+        <source>Mindestalter %1 Jahre beider Personen am %2 bestätigen %3</source>
+        <translation>Confirm the minimum age of %1 years of both persons on %2 %3</translation>
+    </message>
+    <message>
+        <source>31.12. des Wettkampfjahres</source>
+        <translation>31 December of the competition year</translation>
+    </message>
+    <message>
+        <source>Equality-Paar%1: </source>
+        <translation>Equality couple%1: </translation>
+    </message>
+    <message>
+        <source>Equality-Paar Nr. </source>
+        <translation>Equality couple no. </translation>
+    </message>
+    <message>
+        <source>Equality-Paare Nr. </source>
+        <translation>Equality couples no. </translation>
+    </message>
+    <message>
+        <source>Equality-Paar Nr. %1: %2</source>
+        <translation>Equality couple no. %1: %2</translation>
+    </message>
+    <message>
+        <source>Equality-Paar: %1</source>
+        <translation>Equality couple: %1</translation>
+    </message>
+    <message>
+        <source>%1 mit Mehrheit der Kreuze (mindestens %2 von %3)</source>
+        <translation>%1 with a majority of marks (at least %2 of %3)</translation>
+    </message>
+    <message>
+        <source>nur %1 mit Mehrheit der Kreuze; mindestens %2 kommen weiter, aufgefüllt nach Kreuzsumme</source>
+        <translation>only %1 with a majority of marks; at least %2 go through, filled up by total of marks</translation>
+    </message>
+    <message>
+        <source>höchstens %1 in der nächsten Runde, ausgewählt nach Kreuzsumme</source>
+        <translation>at most %1 in the next round, selected by total of marks</translation>
+    </message>
+    <message>
+        <source>Gleichstand am Schnitt: %1 statt %2</source>
+        <translation>Tie at the cut: %1 instead of %2</translation>
+    </message>
+    <message>
+        <source>Gleichstand am Schnitt: höchstens %1 in der nächsten Runde</source>
+        <translation>Tie at the cut: at most %1 in the next round</translation>
+    </message>
+    <message>
+        <source>Weniger als %1 in der nächsten Runde%2.</source>
+        <translation>Fewer than %1 in the next round%2.</translation>
+    </message>
+    <message>
+        <source>Mehr als %1 in der nächsten Runde%2.</source>
+        <translation>More than %1 in the next round%2.</translation>
+    </message>
+    <message>
+        <source>Abweichend von der Mehrheit der Kreuze%1: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Different from the majority of marks%1: decision of the officials with a reason.</translation>
+    </message>
+    <message>
+        <source>Die WR-Gruppen sind noch nicht gelost.</source>
+        <translation>The groups of adjudicators have not been drawn yet.</translation>
+    </message>
+    <message>
+        <source>Die WR-Gruppen passen nicht zum Wertungsgericht: bitte neu losen.</source>
+        <translation>The groups of adjudicators do not match the panel: please draw again.</translation>
+    </message>
+    <message>
+        <source>Die WR-Gruppen sind nicht gleich groß; es braucht eine gerade Zahl von Wertungsrichtern.</source>
+        <translation>The groups of adjudicators are not of equal size; an even number of adjudicators is needed.</translation>
+    </message>
+    <message>
+        <source>Gleichstand: Die WR-Gruppe „%1“ ist nicht gelost; die Regel über ihre Wertungen lässt sich nicht anwenden, der Platz bleibt geteilt.</source>
+        <translation>Tie: the group of adjudicators “%1” has not been drawn; the rule on its marks cannot be applied, the place stays tied.</translation>
+    </message>
+    <message>
+        <source>Gleichstand auf Platz %1: entschieden durch die Wertungen der Gruppe „%2“, %3.</source>
+        <translation>Tie for place %1: decided by the marks of group “%2”, %3.</translation>
+    </message>
+    <message>
+        <source>Gleichstand auf Platz %1: auch nach den Wertungen der Gruppe „%2“ gleich, der Platz bleibt geteilt.</source>
+        <translation>Tie for place %1: still equal by the marks of group “%2”, the place stays tied.</translation>
+    </message>
+    <message>
+        <source>disqualifiziert: letzter Platz des Turniers</source>
+        <translation>disqualified: last place of the competition</translation>
+    </message>
+    <message>
+        <source>Vortrag abgebrochen: letzter Platz der Runde</source>
+        <translation>performance broken off: last place of the round</translation>
+    </message>
+    <message>
+        <source>nicht angetreten: schlechteste Platzziffer + %1</source>
+        <translation>did not start: worst place number + %1</translation>
+    </message>
+    <message>
+        <source>Geschl. = Zahl der geschlagenen Teilnehmenden (%1); disqualifizierte Paare zählen nicht mit.</source>
+        <translation>Beaten = number of competitors beaten (%1); disqualified couples do not count.</translation>
+    </message>
+    <message>
+        <source>Angabe des Programms, nach dieser TSO-Fassung keine Pflicht</source>
+        <translation>information from the program, not required by this TSO version</translation>
+    </message>
+    <message>
+        <source>Runde %1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz</source>
+        <translation>Round %1: places follow on from a round whose result is missing; no place</translation>
+    </message>
+    <message>
+        <source>Runde %1: Plätze schließen an eine Runde ohne Platz an; ohne Platz</source>
+        <translation>Round %1: places follow on from a round without a place; no place</translation>
+    </message>
+    <message>
+        <source>Runde %1: Platzvorgabe im Kreis; ohne Platz</source>
+        <translation>Round %1: circular place setting; no place</translation>
+    </message>
+    <message>
+        <source>Endrunde: kein Endplatz für Startnummer %1</source>
+        <translation>Final: no final place for start number %1</translation>
+    </message>
+    <message>
+        <source>Startnummer %1 steht in Runde %2, aber nicht in der Runde davor (gesetzt?)</source>
+        <translation>Start number %1 is in round %2 but not in the round before (seeded?)</translation>
+    </message>
+    <message>
+        <source>Stichrunde mit %1 statt %2 Tänzen; %3 verlangt alle Turniertänze</source>
+        <translation>Dance-off with %1 instead of %2 dances; %3 requires all dances of the competition</translation>
+    </message>
+    <message>
+        <source>Auch nach Skating über den letzten berechtigenden Platz geteilt (%1); wer berechtigt ist, regelt die TSO nicht</source>
+        <translation>Still tied across the last qualifying place after Skating (%1); the TSO does not say who qualifies</translation>
+    </message>
+    <message>
+        <source>Kombination %1 / %2: </source>
+        <translation>Combination %1 / %2: </translation>
+    </message>
+    <message>
+        <source>Wettbewerbsart oder Turnierart verschieden (%1 / %2) – kombiniert werden nur Turniere derselben Turnierart.</source>
+        <translation>Different competition type or discipline (%1 / %2) – only competitions of the same discipline are combined.</translation>
+    </message>
+    <message>
+        <source>Tänze verschieden – getanzt werden die des führenden Turniers (%1).</source>
+        <translation>Different dances – those of the leading competition are danced (%1).</translation>
+    </message>
+    <message>
+        <source>Turnierform verschieden (%1 / %2) – es gilt die des führenden Turniers.</source>
+        <translation>Different competition form (%1 / %2) – that of the leading competition applies.</translation>
+    </message>
+    <message>
+        <source>Regelwerk %1 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.</source>
+        <translation>The rules %1 contain no rules on combined competitions – admissibility cannot be checked.</translation>
+    </message>
+    <message>
+        <source>%1nicht prüfbar (%2)</source>
+        <translation>%1cannot be checked (%2)</translation>
+    </message>
+    <message>
+        <source>gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (%1)</source>
+        <translation>same age group and class – this is not a combined competition (%1)</translation>
+    </message>
+    <message>
+        <source>Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (%1) oder Startklassen derselben Startgruppe (%2)</source>
+        <translation>different age group and class – age groups of the same class (%1) or classes of the same age group (%2) are combined</translation>
+    </message>
+    <message>
+        <source>Startgruppe „%1“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (%2)</source>
+        <translation>Age group “%1” is not in the order of age groups – admissibility cannot be checked (%2)</translation>
+    </message>
+    <message>
+        <source>%1 und %2 aufeinanderfolgend, gleiche Startklasse (%3)</source>
+        <translation>%1 and %2 adjacent, same class (%3)</translation>
+    </message>
+    <message>
+        <source>über eine Startgruppe hinweg nur in Ausnahmefällen mit Genehmigung (%1)</source>
+        <translation>across one age group only in exceptional cases with approval (%1)</translation>
+    </message>
+    <message>
+        <source>Startgruppen nicht aufeinanderfolgend (%1)</source>
+        <translation>age groups not adjacent (%1)</translation>
+    </message>
+    <message>
+        <source>Startgruppen aus verschiedenen Altersbereichen (%1 / %2): beide Teillisten werden nach der Platzierung in der eigenen Startgruppe neu durchnummeriert (%3 %4.2 / %5.2; Annahme AP1.22).</source>
+        <translation>Age groups from different age ranges (%1 / %2): both partial lists are renumbered by placing in the own age group (%3 %4.2 / %5.2; assumption AP1.22).</translation>
+    </message>
+    <message>
+        <source>Startklassen %1 und %2 aufeinanderfolgend mit gleicher Tanzzahl (%3)</source>
+        <translation>classes %1 and %2 adjacent with the same number of dances (%3)</translation>
+    </message>
+    <message>
+        <source>Startklassen %1 und %2 nicht kombinierbar, zulässig nur %3 (%4)</source>
+        <translation>classes %1 and %2 cannot be combined, allowed only %3 (%4)</translation>
+    </message>
+    <message>
+        <source>zulässig</source>
+        <translation>allowed</translation>
+    </message>
+    <message>
+        <source>nur mit Ausnahmegenehmigung</source>
+        <translation>only with special approval</translation>
+    </message>
+    <message>
+        <source>nicht zulässig</source>
+        <translation>not allowed</translation>
+    </message>
+    <message>
+        <source>Kombiniert mit „%1“: gemeinsam getanzt wird dort, die Plätze dieses Turniers ergeben sich aus dem Teilergebnis (%2).</source>
+        <translation>Combined with “%1”: danced together there, the places of this competition come from the partial result (%2).</translation>
+    </message>
+    <message>
+        <source>%1 %2 noch hier und nicht im führenden Turnier – dort im Kasten „Kombiniertes Turnier“ übernehmen.</source>
+        <translation>%1 %2 still here and not in the leading competition – transfer there in the “Combined competition” box.</translation>
+    </message>
+    <message>
+        <source>Meldung steht</source>
+        <translation>entry is</translation>
+    </message>
+    <message>
+        <source>Meldungen stehen</source>
+        <translation>entries are</translation>
+    </message>
+    <message>
+        <source>Kombination: Partnerturnier %1 fehlt in der Veranstaltung.</source>
+        <translation>Combination: partner competition %1 is missing from the event.</translation>
+    </message>
+    <message>
+        <source>Kombination: %1 Turniere – kombiniert werden immer nur %2 (%3).</source>
+        <translation>Combination: %1 competitions – only %2 are ever combined (%3).</translation>
+    </message>
+    <message>
+        <source>Kombination: nicht vermerkt, wer genehmigt hat – Entscheidung vor Turnierbeginn (%1), Vermerk im Turnierbericht mit Namen (%2).</source>
+        <translation>Combination: not recorded who approved it – decision before the start (%1), note with names in the competition report (%2).</translation>
+    </message>
+    <message>
+        <source>Kombination: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen.</source>
+        <translation>Combination: %1 %2 still in the partner competition – transfer in the “Combined competition” box.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Ursprungsturnier %2 gehört nicht zur Kombination.</source>
+        <translation>No. %1: original competition %2 is not part of the combination.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Doppelstart (eigene Startgruppe %2) – im kombinierten Turnier gilt die eigene Startgruppe, nie die Doppelstartgruppe (%3); Teilliste „%4“ mit der Turnierleitung prüfen (Annahme AP1.24).</source>
+        <translation>No. %1: double entry (own age group %2) – in the combined competition the own age group applies, never the double entry group (%3); check partial list “%4” with the officials (assumption AP1.24).</translation>
+    </message>
+    <message>
+        <source>Kombiniertes Turnier: vermerken, wer genehmigt hat (%1; Entscheidung vor Turnierbeginn, %2) – im Kasten „Kombiniertes Turnier“ eintragen.</source>
+        <translation>Combined competition: record who approved it (%1; decision before the start, %2) – enter it in the “Combined competition” box.</translation>
+    </message>
+    <message>
+        <source>Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen.</source>
+        <translation>Combined competition: %1 %2 still in the partner competition – transfer in the “Combined competition” box.</translation>
+    </message>
+    <message>
+        <source>Ein Turnier lässt sich nicht mit sich selbst kombinieren.</source>
+        <translation>A competition cannot be combined with itself.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist selbst schon in einem anderen Turnier kombiniert.</source>
+        <translation>“%1” is already combined into another competition.</translation>
+    </message>
+    <message>
+        <source>„%1“ führt selbst eine Kombination.</source>
+        <translation>“%1” leads a combination itself.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist schon mit „%2“ kombiniert.</source>
+        <translation>“%1” is already combined with “%2”.</translation>
+    </message>
+    <message>
+        <source>Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.</source>
+        <translation>Different competition types cannot be danced together.</translation>
+    </message>
+    <message>
+        <source>„%1“ hat schon Runden – kombinieren nur vor dem Start.</source>
+        <translation>“%1” already has rounds – combine only before the start.</translation>
+    </message>
+    <message>
+        <source>„%1“ hat schon Runden – neue Meldungen lassen sich nicht mehr übernehmen.</source>
+        <translation>“%1” already has rounds – new entries can no longer be transferred.</translation>
+    </message>
+    <message>
+        <source>Kombinieren nicht möglich: %1. Bitte vorher umnummerieren bzw. eine Meldung streichen.</source>
+        <translation>Combining not possible: %1. Please renumber or delete an entry first.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist nicht kombiniert.</source>
+        <translation>The competition is not combined.</translation>
+    </message>
+    <message>
+        <source>„%1“ hat schon Runden – die Kombination lässt sich nicht mehr lösen.</source>
+        <translation>“%1” already has rounds – the combination can no longer be undone.</translation>
+    </message>
+    <message>
+        <source>Kombiniertes Turnier (%1): %2 gemeinsam getanzt, Plätze getrennt ermittelt (%3). </source>
+        <translation>Combined competition (%1): %2 danced together, places determined separately (%3). </translation>
+    </message>
+    <message>
+        <source>Genehmigung: nicht vermerkt (%1).</source>
+        <translation>Approval: not recorded (%1).</translation>
+    </message>
+    <message>
+        <source>Genehmigt von %1 (%2).</source>
+        <translation>Approved by %1 (%2).</translation>
+    </message>
+    <message>
+        <source>Genehmigt von %1 am %2 (%3).</source>
+        <translation>Approved by %1 on %2 (%3).</translation>
+    </message>
+    <message>
+        <source>Eine Fläche hat noch keinen Beginn.</source>
+        <translation>One floor has no start time yet.</translation>
+    </message>
+    <message>
+        <source>An diesem Tag hat schon ein Block begonnen. Optimiert wird nur vor dem Turnier.</source>
+        <translation>A block has already started on this day. Optimising is only possible before the competition.</translation>
+    </message>
+    <message>
+        <source>An diesem Tag gibt es nichts umzuordnen.</source>
+        <translation>There is nothing to rearrange on this day.</translation>
+    </message>
+    <message>
+        <source>Für diesen Plan findet sich keine Reihenfolge.</source>
+        <translation>No order can be found for this schedule.</translation>
+    </message>
+    <message>
+        <source>Der Plan lässt sich nicht weiter verdichten, ohne Pausen oder eingetragene Uhrzeiten zu verletzen.</source>
+        <translation>The schedule cannot be tightened further without violating breaks or entered times.</translation>
+    </message>
+    <message>
+        <source>Kein Vorschlag gefunden, der alle Regeln einhält.</source>
+        <translation>No proposal found that keeps all rules.</translation>
+    </message>
+    <message>
+        <source>eingetragen ist %1 Uhr, nach dem Plan beginnt der Block erst um %2 Uhr (%3 min später)</source>
+        <translation>%1 is entered, according to the schedule the block does not start until %2 (%3 min late)</translation>
+    </message>
+    <message>
+        <source>beginnt, bevor die Runde davor zu Ende ist</source>
+        <translation>starts before the previous round has ended</translation>
+    </message>
+    <message>
+        <source>davor nur %1 von %2 Minuten Pflichtpause</source>
+        <translation>only %1 of %2 minutes mandatory break before it</translation>
+    </message>
+    <message>
+        <source>davor nur %1 von %2 empfohlenen Minuten Pause</source>
+        <translation>only %1 of %2 recommended minutes break before it</translation>
+    </message>
+    <message>
+        <source>liegt an einem anderen Tag als die erste Runde</source>
+        <translation>is on a different day from the first round</translation>
+    </message>
+    <message>
+        <source>zum Umziehen bleiben nur %1 von %2 Minuten</source>
+        <translation>only %1 of %2 minutes left to change costume</translation>
+    </message>
+    <message>
+        <source>endet um %1 Uhr, erlaubt ist bis %2 Uhr</source>
+        <translation>ends at %1, allowed until %2</translation>
+    </message>
+    <message>
+        <source>beginnt um %1 Uhr, angekündigt ist %2 Uhr; vorverlegen nur, wenn alle startbereit sind</source>
+        <translation>starts at %1, announced is %2; bring forward only if everyone is ready to start</translation>
+    </message>
+    <message>
+        <source>beginnt um %1 Uhr, empfohlen ist nicht vor 9 Uhr</source>
+        <translation>starts at %1, recommended is not before 9:00</translation>
+    </message>
+    <message>
+        <source>davor %1 Minuten Pause, empfohlen sind höchstens 240</source>
+        <translation>%1 minutes break before it, at most 240 are recommended</translation>
+    </message>
+    <message>
+        <source>%1 Paar</source>
+        <translation>%1 couple</translation>
+    </message>
+    <message>
+        <source>%1 Paare</source>
+        <translation>%1 couples</translation>
+    </message>
+    <message>
+        <source>%1 Wertungsrichter</source>
+        <translation>%1 adjudicators</translation>
+    </message>
+    <message>
+        <source>%1 und %2</source>
+        <translation>%1 and %2</translation>
+    </message>
+    <message>
+        <source>läuft gleichzeitig mit „%1“, beide brauchen %2</source>
+        <translation>runs at the same time as “%1”, both need %2</translation>
+    </message>
+    <message>
+        <source>Auswahl durch den Turnierleiter, Endrunde %1 bis %2 Paare (TSO F I 6.5.4.5)</source>
+        <translation>Selection by the Tournament Director, final with %1 to %2 couples (TSO F I 6.5.4.5)</translation>
+    </message>
+    <message>
+        <source>Endrunde mit mindestens %1 und höchstens %2 Paaren (TSO F I 6.5.4.5)</source>
+        <translation>Final with at least %1 and at most %2 couples (TSO F I 6.5.4.5)</translation>
+    </message>
+    <message>
+        <source>Höchstens sechs Paare am Start: Endrunde mit allen Paaren (TSO F I 6.5.4.4, 6.7.3)</source>
+        <translation>At most six couples at the start: final with all couples (TSO F I 6.5.4.4, 6.7.3)</translation>
+    </message>
+    <message>
+        <source>Bei höchstens sechs Paaren tanzen alle die Endrunde (TSO F I 6.5.4.4)</source>
+        <translation>With at most six couples all dance the final (TSO F I 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Weniger als die Hälfte der %1 Paare der Runde (TSO F I 6.5.4.1)</source>
+        <translation>Less than half of the %1 couples of the round (TSO F I 6.5.4.1)</translation>
+    </message>
+    <message>
+        <source>Endrunde mit höchstens %1 Paaren (TSO F I 6.5.4.4)</source>
+        <translation>Final with at most %1 couples (TSO F I 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Geplant ist eine Zwischenrunde mit %1 Paaren; Endrunde statt Zwischenrunde ist Entscheidung des Turnierleiters (D 4.5.1) mit Begründung (%2)</source>
+        <translation>An intermediate round with %1 couples is planned; a final instead is the decision of the Tournament Director (D 4.5.1) with a reason (%2)</translation>
+    </message>
+    <message>
+        <source>Endrunde mit sechs Paaren (TSO F I 6.7.3, 6.5.4.4)</source>
+        <translation>Final with six couples (TSO F I 6.7.3, 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Nach der zweiten Zwischenrunde: größtmögliche Endrunde, höchstens sechs Paare (TSO F I 6.5.4.4)</source>
+        <translation>After the second intermediate round: largest possible final, at most six couples (TSO F I 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Endrunde grundsätzlich mit sechs Paaren (TSO F I 6.7.3, 6.5.4.4)</source>
+        <translation>Final in principle with six couples (TSO F I 6.7.3, 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Endrunde mit weniger als sechs Paaren bei Gleichstand über Platz 6: von TSO F I 6.5.4.4 nicht geregelt, Entscheidung des Turnierleiters (D 4.5.2) mit Begründung im Turnierbericht (%1)</source>
+        <translation>Final with fewer than six couples in case of a tie across place 6: not covered by TSO F I 6.5.4.4, decision of the Tournament Director (D 4.5.2) with a reason in the competition report (%1)</translation>
+    </message>
+    <message>
+        <source>Keine Platzgleichheit auf Platz 6: Endrunde mit sechs Paaren (TSO F I 6.5.4.4, 6.7.3)</source>
+        <translation>No tie for place 6: final with six couples (TSO F I 6.5.4.4, 6.7.3)</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit bis Platz %1 nach einer Zwischenrunde: Endrunde mit %2 Paaren (TSO F I 6.5.4.4)</source>
+        <translation>Tie down to place %1 after an intermediate round: final with %2 couples (TSO F I 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Vorrunde mit höchstens %1 Paaren und Platzgleichheit bis Platz %2: Endrunde mit %3 Paaren kann sofort folgen (TSO F I 6.5.4.4)</source>
+        <translation>First round with at most %1 couples and a tie down to place %2: a final with %3 couples can follow at once (TSO F I 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit bis Platz %1 nach einer Vorrunde mit mehr als %2 Paaren: von TSO F I 6.5.4.4 nicht geregelt, Entscheidung des Turnierleiters (D 4.5.2) mit Begründung (%3)</source>
+        <translation>Tie down to place %1 after a first round with more than %2 couples: not covered by TSO F I 6.5.4.4, decision of the Tournament Director (D 4.5.2) with a reason (%3)</translation>
+    </message>
+    <message>
+        <source>Höchstens %1 Zwischenrunden bei %2 Paaren (TSO F I 6.5.1.1)</source>
+        <translation>At most %1 intermediate rounds with %2 couples (TSO F I 6.5.1.1)</translation>
+    </message>
+    <message>
+        <source>Auswahl für Zwischenrunden durch den Turnierleiter (TSO F I 6.5.4.5)</source>
+        <translation>Selection for intermediate rounds by the Tournament Director (TSO F I 6.5.4.5)</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit am Teiler %1: alle platzgleichen Paare sind qualifiziert (TSO F I 6.5.4.3)</source>
+        <translation>Tie at the divisor %1: all tied couples qualify (TSO F I 6.5.4.3)</translation>
+    </message>
+    <message>
+        <source>Teiler %1 ohne Platzgleichheit (TSO F I 6.5.4.6, 6.7.3)</source>
+        <translation>Divisor %1 without a tie (TSO F I 6.5.4.6, 6.7.3)</translation>
+    </message>
+    <message>
+        <source>Unter dem Teiler %1: die Wertungsrichter haben so viele Paare ermittelt (TSO F I 6.7.3), Platzgleiche am Teiler sind qualifiziert (TSO F I 6.5.4.3)</source>
+        <translation>Below the divisor %1: the adjudicators have selected that many couples (TSO F I 6.7.3), couples tied at the divisor qualify (TSO F I 6.5.4.3)</translation>
+    </message>
+    <message>
+        <source>Mehr Paare als nach TSO F I 6.5.4.3 nötig: Entscheidung des Turnierleiters über die Paarzahl (D 4.5.2) mit Begründung (%1)</source>
+        <translation>More couples than necessary under TSO F I 6.5.4.3: decision of the Tournament Director on the number of couples (D 4.5.2) with a reason (%1)</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit nur bis Platz %1: keine größere Zwischenrunde (TSO F I 6.5.4.4)</source>
+        <translation>Tie only down to place %1: no larger intermediate round (TSO F I 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Nach der zweiten Zwischenrunde folgt die Endrunde mit höchstens sechs Paaren (TSO F I 6.5.4.4)</source>
+        <translation>After the second intermediate round the final follows with at most six couples (TSO F I 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Vorrunde mit höchstens %1 Paaren, Platzgleichheit bis Platz %2: statt der Endrunde mit %3 Paaren auch eine Zwischenrunde (TSO F I 6.5.4.4, „kann“)</source>
+        <translation>First round with at most %1 couples, tie down to place %2: instead of the final with %3 couples an intermediate round is also possible (TSO F I 6.5.4.4, “may”)</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit bis Platz %1 nach einer Zwischenrunde: Endrunde mit %2 Paaren ist Pflicht (TSO F I 6.5.4.4)</source>
+        <translation>Tie down to place %1 after an intermediate round: a final with %2 couples is mandatory (TSO F I 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Vorrunde mit 11 oder 12 Paaren, Platzgleichheit bis Platz 8 oder weiter: Zwischenrunde ist Pflicht, sinnvoll 9 oder 10 Paare (TSO F I 6.5.4.4)</source>
+        <translation>First round with 11 or 12 couples, tie down to place 8 or further: an intermediate round is mandatory, 9 or 10 couples make sense (TSO F I 6.5.4.4)</translation>
+    </message>
+    <message>
+        <source>Platzgleichheit bis Platz 8 oder weiter in dieser Lage von TSO F I 6.5.4.4 nicht geregelt: Entscheidung des Turnierleiters (D 4.5.1/4.5.2) mit Begründung (%1)</source>
+        <translation>Tie down to place 8 or further in this situation is not covered by TSO F I 6.5.4.4: decision of the Tournament Director (D 4.5.1/4.5.2) with a reason (%1)</translation>
+    </message>
+    <message>
+        <source>Diese Rundenart ist bei %1 Paaren nicht vorgesehen</source>
+        <translation>This type of round is not provided for with %1 couples</translation>
+    </message>
+    <message>
+        <source>Bei %1 Paaren trennt der Schnitt Paare mit gleicher Kreuzzahl (TSO F I 6.5.4.3)</source>
+        <translation>With %1 couples the cut separates couples with an equal number of marks (TSO F I 6.5.4.3)</translation>
+    </message>
+    <message>
+        <source>Hinweis: %1</source>
+        <translation>Note: %1</translation>
+    </message>
+    <message>
+        <source>Vorgeschrieben ist %1 mit %2 Paaren: %3</source>
+        <translation>Mandatory is %1 with %2 couples: %3</translation>
+    </message>
+    <message>
+        <source>eine Endrunde</source>
+        <translation>a final</translation>
+    </message>
+    <message>
+        <source>eine Zwischenrunde</source>
+        <translation>an intermediate round</translation>
+    </message>
+    <message>
+        <source>unbekannter Verband „%1“</source>
+        <translation>unknown federation “%1”</translation>
+    </message>
+    <message>
+        <source>Die Kennung „%1“ gehört zu einer mitgelieferten Fassung (%2) und darf nicht überdeckt werden.</source>
+        <translation>The identifier “%1” belongs to a supplied version (%2) and must not be overridden.</translation>
+    </message>
+    <message>
+        <source>Fassung „%1“ beginnt am selben Tag (%2) wie „%3“; gueltigAb muss je Verband eindeutig sein.</source>
+        <translation>Version “%1” starts on the same day (%2) as “%3”; gueltigAb must be unique per federation.</translation>
+    </message>
+    <message>
+        <source>ohne gueltigAb</source>
+        <translation>without gueltigAb</translation>
+    </message>
+    <message>
+        <source>Für den %1 liegt keine eigene Fassung vor; es gilt die letzte vorhandene: %2.</source>
+        <translation>There is no version of its own for %1; the last available one applies: %2.</translation>
+    </message>
+    <message>
+        <source>Für den %1 liegt keine Fassung vor; es gilt die älteste vorhandene: %2.</source>
+        <translation>There is no version for %1; the oldest available one applies: %2.</translation>
+    </message>
+    <message>
+        <source>%1 „%2“ gilt laut gueltigBis %3 über den Beginn von „%4“ (%5) hinaus; ab diesem Tag gilt „%6“.</source>
+        <translation>%1 “%2” is valid according to gueltigBis %3 beyond the start of “%4” (%5); from that day on “%6” applies.</translation>
+    </message>
+    <message>
+        <source>Regelwerk %1 „%2“ ist nicht geladen; ohne Regelwerk rechnet das Programm nicht weiter.</source>
+        <translation>The rules %1 “%2” are not loaded; without rules the program does not continue calculating.</translation>
+    </message>
+    <message>
+        <source>%1 (Basis %2)</source>
+        <translation>%1 (based on %2)</translation>
+    </message>
+    <message>
+        <source>angepasstes Regelwerk %1</source>
+        <translation>adapted rules %1</translation>
+    </message>
+    <message>
+        <source>nach angepasstem Regelwerk %1</source>
+        <translation>under adapted rules %1</translation>
+    </message>
+    <message>
+        <source>nach %1</source>
+        <translation>under %1</translation>
+    </message>
+    <message>
+        <source>nach %1 (nicht geladen)</source>
+        <translation>under %1 (not loaded)</translation>
+    </message>
+    <message>
+        <source>%1. Zwischenrunde</source>
+        <translation>Intermediate round %1</translation>
+    </message>
+    <message>
+        <source>Sternchen erst ab %1 Paaren (TSO F I 4.2.4.1/4.4.4.1); gemeldet sind %2 Paare.</source>
+        <translation>Stars only from %1 couples on (TSO F I 4.2.4.1/4.4.4.1); %2 couples are entered.</translation>
+    </message>
+    <message>
+        <source>Sternchenpaare (%1) sind für eine Runde gesetzt, die bei %2 Paaren keine Zwischenrunde ist (TSO F I 4.2.4.1: ein Stern = 1., zwei Sterne = 2. Zwischenrunde). Bitte die Markierung in der Startliste prüfen.</source>
+        <translation>Seeded couples (%1) are seeded into a round that is not an intermediate round with %2 couples (TSO F I 4.2.4.1: one star = 1st, two stars = 2nd intermediate round). Please check the marking in the starting list.</translation>
+    </message>
+    <message>
+        <source>Kreuzvorgabe vor Runde %1 nach Abzug der %2 Sternchenpaare (TSO F I 6.5.4.7) nur %3; die Runde mit den Gesetzten wäre dann keine Zwischenrunde mehr. Die TSO regelt diesen Fall nicht; bitte mit der Turnierleitung/Chairperson klären und die Sternchen in der Startliste anpassen.</source>
+        <translation>After deducting the %2 seeded couples (TSO F I 6.5.4.7) the number of marks required before round %1 is only %3; the round with the seeded couples would then no longer be an intermediate round. The TSO does not cover this case; please clarify with the officials/Chairperson and adjust the stars in the starting list.</translation>
+    </message>
+    <message>
+        <source>%1 Die gesetzten Paare tanzen deshalb ab der ersten Runde.</source>
+        <translation>%1 The seeded couples therefore dance from the first round.</translation>
+    </message>
+    <message>
+        <source>Tabelle 4.2.4.5 (TSO F I 4.2.4/4.4.4) sieht bei %1 Paaren %2 Paare mit einem Stern und %3 mit zwei Sternen vor; gesetzt sind %4 bzw. %5. Verbindlich ist die Meldezahl bei der Veröffentlichung (4.2.4.4); bei geteilten Ranglistenplätzen werden alle betroffenen Paare gesetzt (4.2.4.3).</source>
+        <translation>Table 4.2.4.5 (TSO F I 4.2.4/4.4.4) provides for %2 couples with one star and %3 with two stars with %1 couples; %4 and %5 are seeded. The number of entries at the time of publication is binding (4.2.4.4); with tied ranking places all couples concerned are seeded (4.2.4.3).</translation>
+    </message>
+    <message>
+        <source>Tabelle 4.2.4.5 (TSO F I 4.2.4/4.4.4) sieht bei %1 Paaren %2 Paare mit einem Stern vor; gesetzt sind %3. Verbindlich ist die Meldezahl bei der Veröffentlichung (4.2.4.4); bei geteilten Ranglistenplätzen werden alle betroffenen Paare gesetzt (4.2.4.3).</source>
+        <translation>Table 4.2.4.5 (TSO F I 4.2.4/4.4.4) provides for %2 couples with one star with %1 couples; %3 are seeded. The number of entries at the time of publication is binding (4.2.4.4); with tied ranking places all couples concerned are seeded (4.2.4.3).</translation>
+    </message>
+    <message>
+        <source>%1 %2 für eine spätere Runde als die zweite Zwischenrunde gesetzt; die TSO kennt nur einen oder zwei Sterne (F I 4.2.4.1).</source>
+        <translation>%1 %2 seeded into a round later than the second intermediate round; the TSO knows only one or two stars (F I 4.2.4.1).</translation>
+    </message>
+    <message>
+        <source>Für Runde %1 gesetzte Paare: Bei %2 Paaren sieht die Rundenfolge diese Runde nicht als Zwischenrunde vor.</source>
+        <translation>Couples seeded into round %1: with %2 couples the order of rounds does not provide for this round as an intermediate round.</translation>
+    </message>
+    <message>
+        <source>Kreuzvorgabe vor Runde %1 nach Abzug der %2 gesetzten Paare nur %3 (TSO F I 6.5.4.7); die Runde mit den Gesetzten wäre keine Zwischenrunde mehr. Die erste Runde lässt sich so nicht anlegen.</source>
+        <translation>After deducting the %2 seeded couples the number of marks required before round %1 is only %3 (TSO F I 6.5.4.7); the round with the seeded couples would no longer be an intermediate round. The first round cannot be created like this.</translation>
+    </message>
+    <message>
+        <source>Tanz %1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)</source>
+        <translation>Dance %1: incomplete (number of couples or marks does not match the first dance)</translation>
+    </message>
+    <message>
+        <source>Tanz %1, WR %2: Wertung fehlt oder ungültig</source>
+        <translation>Dance %1, adj. %2: mark missing or invalid</translation>
+    </message>
+    <message>
+        <source>Tanz %1, WR %2: Platz %3 mehrfach vergeben</source>
+        <translation>Dance %1, adj. %2: place %3 given more than once</translation>
+    </message>
+    <message>
+        <source>%1, WR %2: </source>
+        <translation>%1, adj. %2: </translation>
+    </message>
+    <message>
+        <source>%1 (Starter %2) braucht die schlechteste Wertung %3 (TSO %4)</source>
+        <translation>%1 (entrant %2) needs the worst mark %3 (TSO %4)</translation>
+    </message>
+    <message>
+        <source>ausgefallenes Paar</source>
+        <translation>withdrawn couple</translation>
+    </message>
+    <message>
+        <source>Paar mit Lift</source>
+        <translation>couple with a lift</translation>
+    </message>
+    <message>
+        <source>Platz %1 außerhalb 1..%2</source>
+        <translation>place %1 outside 1..%2</translation>
+    </message>
+    <message>
+        <source>Platz %1 fehlt</source>
+        <translation>place %1 missing</translation>
+    </message>
+    <message>
+        <source>Platz %1 doppelt</source>
+        <translation>place %1 given twice</translation>
+    </message>
+    <message>
+        <source>%1 zu Runde %2</source>
+        <translation>%1 for round %2</translation>
+    </message>
+    <message>
+        <source>%1 ab Tanz %2</source>
+        <translation>%1 from dance %2 on</translation>
+    </message>
+    <message>
+        <source>%1 in Runde %2</source>
+        <translation>%1 in round %2</translation>
+    </message>
+    <message>
+        <source>Startnummer fehlt</source>
+        <translation>Start number missing</translation>
+    </message>
+    <message>
+        <source>Runde fehlt</source>
+        <translation>Round missing</translation>
+    </message>
+    <message>
+        <source>Tanz %1 gibt es in der Runde nicht</source>
+        <translation>There is no dance %1 in the round</translation>
+    </message>
+    <message>
+        <source>Disqualifikation ohne Begründung (TSO C 19.2)</source>
+        <translation>Disqualification without a reason (TSO C 19.2)</translation>
+    </message>
+    <message>
+        <source>Mindestens drei Wertungsrichter (TSO D 8.1.5/8.1.8: kleinste ungerade Zahl für Einzelwettbewerbe)</source>
+        <translation>At least three adjudicators (TSO D 8.1.5/8.1.8: smallest odd number for couple competitions)</translation>
+    </message>
+    <message>
+        <source>Gerade Zahl von Wertungsrichtern (%1); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 bis 8.1.5, 8.1.8)</source>
+        <translation>Even number of adjudicators (%1); only odd numbers for couple competitions (TSO D 8.1.1 to 8.1.5, 8.1.8)</translation>
+    </message>
+    <message>
+        <source>Weniger Wertungsrichter (%1) als für die Turnierform vorgesehen (%2); nur mit Genehmigung nach TSO D 8.1.8, im Turnierbericht vermerken</source>
+        <translation>Fewer adjudicators (%1) than planned for the competition form (%2); only with approval under TSO D 8.1.8, note it in the competition report</translation>
+    </message>
+    <message>
+        <source>Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7 oder mit Genehmigung D 8.1.8</source>
+        <translation>More adjudicators (%1) than planned (%2); allowed only under D 8.1.7 or with approval under D 8.1.8</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter ohne Kennung</source>
+        <translation>Adjudicator without a code letter</translation>
+    </message>
+    <message>
+        <source>Kennung %1 doppelt</source>
+        <translation>Code letter %1 used twice</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 tanzt am selben Tag aktiv (TSO D 11.10)</source>
+        <translation>Adjudicator %1 is competing on the same day (TSO D 11.10)</translation>
+    </message>
+    <message>
+        <source>%1 Wertungsrichter aus %2 (TSO D 8.3.3)</source>
+        <translation>%1 adjudicators from %2 (TSO D 8.3.3)</translation>
+    </message>
+    <message>
+        <source>Zwei Wertungsrichter aus %1, obwohl ein Paar dieses Vereins startet (TSO D 8.3.3)</source>
+        <translation>Two adjudicators from %1 although a couple of this club is competing (TSO D 8.3.3)</translation>
+    </message>
+    <message>
+        <source>Mehr als einmal zwei Wertungsrichter eines Vereins (TSO D 8.3.3)</source>
+        <translation>Two adjudicators of one club more than once (TSO D 8.3.3)</translation>
+    </message>
+    <message>
+        <source>Austausch von Wertungsrichtern während des Turniers ist nicht zulässig (%1); Weiterwerten mit den übrigen ist möglich, Vermerk im Turnierbericht (%2)</source>
+        <translation>Adjudicators must not be replaced during the competition (%1); marking can continue with the others, note in the competition report (%2)</translation>
+    </message>
+    <message>
+        <source>Nur noch %1 Wertungsrichter: keine gültige Wertung möglich (mindestens drei, D 8.1.5)</source>
+        <translation>Only %1 adjudicators left: no valid marking possible (at least three, D 8.1.5)</translation>
+    </message>
+    <message>
+        <source>Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben; die TSO sieht für Einzelwettbewerbe nur ungerade Zahlen vor (%2, %3)</source>
+        <translation>Only %1 adjudicators left (even number): majorities can remain undecided; the TSO provides only for odd numbers in couple competitions (%2, %3)</translation>
+    </message>
+    <message>
+        <source>Nur noch %1 statt %2 Wertungsrichter: weniger als die Sollzahl nur mit Genehmigung (%3)</source>
+        <translation>Only %1 instead of %2 adjudicators left: fewer than the planned number only with approval (%3)</translation>
+    </message>
+    <message>
+        <source>Nach diesem Regelwerk setzt der Turnierleiter auch nach Turnierbeginn einen Ersatzwertungsrichter ein (%1).</source>
+        <translation>Under these rules the Tournament Director appoints a replacement adjudicator even after the start (%1).</translation>
+    </message>
+    <message>
+        <source>Vor Turnierbeginn setzt der Turnierleiter einen Ersatzwertungsrichter ein (%1).</source>
+        <translation>Before the start the Tournament Director appoints a replacement adjudicator (%1).</translation>
+    </message>
+    <message>
+        <source>Nach Turnierbeginn dürfen Wertungsrichter nicht ausgetauscht werden (%1).</source>
+        <translation>After the start adjudicators must not be replaced (%1).</translation>
+    </message>
+    <message>
+        <source>Einen Ersatzwertungsrichter kann nur die Chairperson einsetzen (%1); ihre Entscheidung wird mit Begründung im Turnierbericht vermerkt (%2, %3).</source>
+        <translation>Only the Chairperson can appoint a replacement adjudicator (%1); the decision is recorded in the competition report with its reason (%2, %3).</translation>
+    </message>
+    <message>
+        <source>Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte (%1). Möglich ist nur, mit den verbliebenen Wertungsrichtern weiterzuwerten.</source>
+        <translation>No Chairperson is named who could appoint a replacement (%1). The only option is to continue with the remaining adjudicators.</translation>
+    </message>
+    <message>
+        <source>%1: vorgesehen sind %2 (%3). Eine andere ungerade Zahl ist nur in Ausnahmefällen mit Genehmigung des LTV-Sportwarts oder der Chairperson zulässig (%4).</source>
+        <translation>%1: planned are %2 (%3). Another odd number is allowed only in exceptional cases with the approval of the sports officer of the regional association or the Chairperson (%4).</translation>
+    </message>
+    <message>
+        <source>%1 Wertungsrichter (%2)</source>
+        <translation>%1 adjudicators (%2)</translation>
+    </message>
+    <message>
+        <source>Tanz %1, Starter %2: %3 statt %4 Wertungen</source>
+        <translation>Dance %1, entrant %2: %3 instead of %4 marks</translation>
+    </message>
+    <message>
+        <source>Tanz %1, WR %2: %3 statt %4 Kreuze (TSO F I 6.7.3)</source>
+        <translation>Dance %1, adj. %2: %3 instead of %4 marks (TSO F I 6.7.3)</translation>
+    </message>
+    <message>
+        <source>%1 von %2 anw.</source>
+        <translation>%1 of %2 present</translation>
+    </message>
+    <message>
+        <source>%1, Aufstiegstabelle Stand %2</source>
+        <translation>%1, promotion table as of %2</translation>
+    </message>
+    <message>
+        <source>laut Buchdaten</source>
+        <translation>according to the book data</translation>
+    </message>
+    <message>
+        <source>Buchung ohne Kennung.</source>
+        <translation>Payment without an identifier.</translation>
+    </message>
+    <message>
+        <source>Der Starter ist nicht (mehr) in der Starterliste.</source>
+        <translation>The entrant is not in the list of entrants (any more).</translation>
+    </message>
+    <message>
+        <source>Der Betrag muss größer als 0 sein.</source>
+        <translation>The amount must be greater than 0.</translation>
+    </message>
+    <message>
+        <source>Die zurückzunehmende Buchung ist nicht vorhanden.</source>
+        <translation>The payment to be reversed does not exist.</translation>
+    </message>
+    <message>
+        <source>Eine Rücknahme kann nicht zurückgenommen werden; bitte neu buchen.</source>
+        <translation>A reversal cannot be reversed; please enter a new payment.</translation>
+    </message>
+    <message>
+        <source>Die Rücknahme gehört zu einem anderen Starter.</source>
+        <translation>The reversal belongs to a different entrant.</translation>
+    </message>
+    <message>
+        <source>Die Buchung wurde schon zurückgenommen.</source>
+        <translation>The payment has already been reversed.</translation>
+    </message>
+    <message>
+        <source>Der Betrag der Rücknahme passt nicht zur Buchung.</source>
+        <translation>The amount of the reversal does not match the payment.</translation>
+    </message>
+    <message>
+        <source>Stichrunde um Platz %1</source>
+        <translation>Dance-off for place %1</translation>
+    </message>
+    <message>
+        <source>Stichrunde zur Meisterschaftsqualifikation</source>
+        <translation>Dance-off for championship qualification</translation>
+    </message>
+    <message>
+        <source>Regelwerk nicht geladen.</source>
+        <translation>Rules not loaded.</translation>
+    </message>
+    <message>
+        <source>Das Regelwerk %1 sieht keine Stichrunde vor; der Platz bleibt geteilt.</source>
+        <translation>The rules %1 provide for no dance-off; the place stays tied.</translation>
+    </message>
+    <message>
+        <source>Die Endrunde ist noch nicht ausgewertet.</source>
+        <translation>The final has not been evaluated yet.</translation>
+    </message>
+    <message>
+        <source>Die angesetzte %1 passt nicht mehr zum Ergebnis der Endrunde. Sie muss erst entfernt werden.</source>
+        <translation>The scheduled %1 no longer matches the result of the final. It must be removed first.</translation>
+    </message>
+    <message>
+        <source>Die Stichrunde um Platz %1 ist schon angesetzt.</source>
+        <translation>The dance-off for place %1 is already scheduled.</translation>
+    </message>
+    <message>
+        <source>Kein Platz von %1 bis %2 ist geteilt.</source>
+        <translation>No place from %1 to %2 is tied.</translation>
+    </message>
+    <message>
+        <source>Platz 1 ist nicht geteilt.</source>
+        <translation>Place 1 is not tied.</translation>
+    </message>
+    <message>
+        <source>Keine Meisterschaftsqualifikation (keine berechtigten Plätze eingetragen).</source>
+        <translation>No championship qualification (no qualifying places entered).</translation>
+    </message>
+    <message>
+        <source>Das Regelwerk sieht keine Stichrunde vor.</source>
+        <translation>The rules provide for no dance-off.</translation>
+    </message>
+    <message>
+        <source>Die Stichrunde zur Meisterschaftsqualifikation ist schon angesetzt.</source>
+        <translation>The dance-off for championship qualification is already scheduled.</translation>
+    </message>
+    <message>
+        <source>Der Gleichstand über den letzten berechtigten Platz liegt in der Endrunde: dort gilt der geteilte Platz, eine Stichrunde ist nur für Vor- und Zwischenrunden vorgesehen (%1).</source>
+        <translation>The tie across the last qualifying place is in the final: there the tied place applies, a dance-off is provided for only in first and intermediate rounds (%1).</translation>
+    </message>
+    <message>
+        <source>Kein Gleichstand über den letzten berechtigten Platz.</source>
+        <translation>No tie across the last qualifying place.</translation>
+    </message>
+    <message>
+        <source>Keine Stichrunde möglich.</source>
+        <translation>No dance-off possible.</translation>
+    </message>
+    <message>
+        <source>Wer über die Stichrunde entschieden hat, muss angegeben sein (%1).</source>
+        <translation>It must be stated who decided on the dance-off (%1).</translation>
+    </message>
+    <message>
+        <source>Für das Turnier sind keine Tänze festgelegt.</source>
+        <translation>No dances are set for the competition.</translation>
+    </message>
+    <message>
+        <source>Dem Turnier sind keine Wertungsrichter zugeteilt.</source>
+        <translation>No adjudicators are assigned to the competition.</translation>
+    </message>
+    <message>
+        <source>%1 angesetzt (Gleichstand nach Skating, %2; Entscheidung: %3, %4): %5, in allen Turniertänzen (Annahme). Nur der geteilte Platz wird entschieden.</source>
+        <translation>%1 scheduled (tie after Skating, %2; decision: %3, %4): %5, in all dances of the competition (assumption). Only the tied place is decided.</translation>
+    </message>
+    <message>
+        <source>Stichrunde zur Meisterschaftsqualifikation angesetzt (%1): %2 auf Platz %3, %4 Platz/Plätze noch berechtigt, alle Turniertänze (%5)%6.</source>
+        <translation>Dance-off for championship qualification scheduled (%1): %2 in place %3, %4 place(s) still qualifying, all dances of the competition (%5)%6.</translation>
+    </message>
+    <message>
+        <source>%1 entfernt%2.</source>
+        <translation>%1 removed%2.</translation>
+    </message>
+    <message>
+        <source>Tanz %1, Wertungsrichter %2: Plätze 1 bis %3 je genau einmal vergeben.</source>
+        <translation>Dance %1, adjudicator %2: give each of the places 1 to %3 exactly once.</translation>
+    </message>
+    <message>
+        <source>%1: passt nicht mehr zum Ergebnis der Endrunde und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.</source>
+        <translation>%1: no longer matches the result of the final and does not count. Please remove it and schedule a new one if necessary.</translation>
+    </message>
+    <message>
+        <source>%1: Wertung noch nicht vollständig eingegeben.</source>
+        <translation>%1: marks not completely entered yet.</translation>
+    </message>
+    <message>
+        <source>%1 (Skating): %2.</source>
+        <translation>%1 (Skating): %2.</translation>
+    </message>
+    <message>
+        <source> Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).</source>
+        <translation> Still equal after the dance-off: the place stays tied (assumption as in %1).</translation>
+    </message>
+    <message>
+        <source>Stichrunde zur Meisterschaftsqualifikation (Skating): Rang %1. Berechtigt: %2</source>
+        <translation>Dance-off for championship qualification (Skating): rank %1. Qualified: %2</translation>
+    </message>
+    <message>
+        <source>; weiterhin geteilt (%1): %2</source>
+        <translation>; still tied (%1): %2</translation>
+    </message>
+    <message>
+        <source>. Im Ergebnis bleibt der geteilte Platz %1 stehen; die Stichrunde entscheidet nur die Berechtigung (%2 und folgende Ziffer).</source>
+        <translation>. The tied place %1 remains in the result; the dance-off decides only on the qualification (%2 and following item).</translation>
+    </message>
+    <message>
+        <source>Noch nicht alle Plätze eingegeben.</source>
+        <translation>Not all places entered yet.</translation>
+    </message>
+    <message>
+        <source>%1 wertet genau einen Tanz bzw. Vortrag (Anhang 2 Regeln 5–8); die Runde hat %2.</source>
+        <translation>%1 marks exactly one dance or performance (Annex 2 rules 5–8); the round has %2.</translation>
+    </message>
+    <message>
+        <source>Noch nicht alle AJS-Wertungen eingegeben.</source>
+        <translation>Not all AJS marks entered yet.</translation>
+    </message>
+    <message>
+        <source>Summe der Kreuze aller Tänze und Wertungsrichter je Paar</source>
+        <translation>Total of marks of all dances and adjudicators per couple</translation>
+    </message>
+    <message>
+        <source>Majoritätssystem mit Skating, Anhang 2 Regeln 1–11</source>
+        <translation>Majority system with Skating, Annex 2 rules 1–11</translation>
+    </message>
+    <message>
+        <source>Majorität (ein Tanz)</source>
+        <translation>Majority (one dance)</translation>
+    </message>
+    <message>
+        <source>Majoritätssystem, Anhang 2 Regeln 5–8, ein Durchgang</source>
+        <translation>Majority system, Annex 2 rules 5–8, one pass</translation>
+    </message>
+    <message>
+        <source>Absolute Wertung (AJS 3)</source>
+        <translation>Absolute judging (AJS 3)</translation>
+    </message>
+    <message>
+        <source>WDSF Absolute Judging System, Rechenregel docs/wdsf-ajs-berechnung.md</source>
+        <translation>WDSF Absolute Judging System, calculation rule docs/wdsf-ajs-berechnung.md</translation>
+    </message>
+    <message>
+        <source>Die Runde nennt keinen Rechenbaustein; sie wird nicht gerechnet.</source>
+        <translation>The round names no calculation module; it is not calculated.</translation>
+    </message>
+    <message>
+        <source>Rechenbaustein „%1“ ist in diesem Programmstand nicht umgesetzt; die Runde wird nicht gerechnet.</source>
+        <translation>Calculation module “%1” is not implemented in this program version; the round is not calculated.</translation>
+    </message>
+    <message>
+        <source>Der Block steht nicht im Zeitplan.</source>
+        <translation>The block is not in the schedule.</translation>
+    </message>
+    <message>
+        <source>Der Block ist für einen anderen Tag geplant.</source>
+        <translation>The block is planned for a different day.</translation>
+    </message>
+    <message>
+        <source>Der Block hat schon begonnen.</source>
+        <translation>The block has already started.</translation>
+    </message>
+    <message>
+        <source>Der Block ist schon beendet.</source>
+        <translation>The block has already ended.</translation>
+    </message>
+    <message>
+        <source>Die Runde entfällt nach heutigem Stand.</source>
+        <translation>As things stand the round is dropped.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist schon abgeschlossen.</source>
+        <translation>The competition is already completed.</translation>
+    </message>
+    <message>
+        <source>Die Runde ist schon beendet.</source>
+        <translation>The round has already ended.</translation>
+    </message>
+    <message>
+        <source>TLS-Backend „%1“ (verfügbar: %2), Bibliothek: %3, QSslSocket: %4, Funktionen: %5, Schlüsseltyp neu: %6</source>
+        <translation>TLS backend “%1” (available: %2), library: %3, QSslSocket: %4, functions: %5, key type new: %6</translation>
+    </message>
+    <message>
+        <source>Schlüsselpaar konnte nicht erzeugt werden (OpenSSL)</source>
+        <translation>The key pair could not be generated (OpenSSL)</translation>
+    </message>
+    <message>
+        <source>Zertifikat konnte nicht angelegt werden (OpenSSL)</source>
+        <translation>The certificate could not be created (OpenSSL)</translation>
+    </message>
+    <message>
+        <source>Zertifikat konnte nicht signiert werden (OpenSSL)</source>
+        <translation>The certificate could not be signed (OpenSSL)</translation>
+    </message>
+    <message>
+        <source>PEM-Ausgabe fehlgeschlagen (OpenSSL)</source>
+        <translation>PEM output failed (OpenSSL)</translation>
+    </message>
+    <message>
+        <source>Qt kann Schlüssel/Zertifikat nicht lesen (TLS-Backend?)</source>
+        <translation>Qt cannot read the key/certificate (TLS backend?)</translation>
+    </message>
+    <message>
+        <source>Gespeicherte Netz-Identität ist unlesbar: %1</source>
+        <translation>The stored network identity cannot be read: %1</translation>
+    </message>
+    <message>
+        <source>Verzeichnis nicht anlegbar: %1</source>
+        <translation>The directory cannot be created: %1</translation>
+    </message>
+    <message>
+        <source>Netz-Identität nicht speicherbar: %1</source>
+        <translation>The network identity cannot be saved: %1</translation>
+    </message>
+    <message>
+        <source>%1 [TLS-Backend %2]: %3</source>
+        <translation>%1 [TLS backend %2]: %3</translation>
+    </message>
+    <message>
+        <source>Handshake abgebrochen: %1</source>
+        <translation>Handshake aborted: %1</translation>
+    </message>
+    <message>
+        <source>Serverfehler %1: %2</source>
+        <translation>Server error %1: %2</translation>
+    </message>
+    <message>
+        <source>Alert gesendet: %1</source>
+        <translation>Alert sent: %1</translation>
+    </message>
+    <message>
+        <source>Alert empfangen: %1</source>
+        <translation>Alert received: %1</translation>
+    </message>
+    <message>
+        <source>Serverschlüssel ist kein RSA-Schlüssel; dieses Backend kann ihn vermutlich nicht verwenden (Identität neu erzeugen)</source>
+        <translation>The server key is not an RSA key; this backend probably cannot use it (create a new identity)</translation>
+    </message>
+    <message>
+        <source>listen fehlgeschlagen: %1</source>
+        <translation>listen failed: %1</translation>
+    </message>
+    <message>
+        <source>Rahmen ungültig</source>
+        <translation>Invalid frame</translation>
+    </message>
+    <message>
+        <source>andere Veranstaltung</source>
+        <translation>different event</translation>
+    </message>
+    <message>
+        <source>Kopplungscode falsch</source>
+        <translation>Wrong pairing code</translation>
+    </message>
+    <message>
+        <source>Turnier ist bei %1 geöffnet</source>
+        <translation>The competition is open at %1</translation>
+    </message>
+    <message>
+        <source>wird gerade an %1 bearbeitet</source>
+        <translation>is being edited at %1</translation>
+    </message>
+    <message>
+        <source>Bearbeiten ist an diesem Rechner nicht (mehr) freigegeben</source>
+        <translation>Editing is not released at this computer (any more)</translation>
+    </message>
+    <message>
+        <source>SSL-Fehler (übergangen, Anheften entscheidet): %1</source>
+        <translation>SSL error (skipped, pinning decides): %1</translation>
+    </message>
+    <message>
+        <source>Verbindungsfehler %1: %2</source>
+        <translation>Connection error %1: %2</translation>
+    </message>
+    <message>
+        <source>andere Protokollversion</source>
+        <translation>different protocol version</translation>
+    </message>
+    <message>
+        <source>kein Zertifikat des Hauptrechners verfügbar</source>
+        <translation>no certificate of the main computer available</translation>
+    </message>
+    <message>
+        <source>Hauptrechner kennt den Kopplungscode nicht</source>
+        <translation>The main computer does not know the pairing code</translation>
+    </message>
+    <message>
+        <source>Hochladen abgebrochen.</source>
+        <translation>Upload cancelled.</translation>
+    </message>
+    <message>
+        <source>Server „%1“ nicht gefunden.</source>
+        <translation>Server “%1” not found.</translation>
+    </message>
+    <message>
+        <source>Keine Verbindung zum Server (%1).</source>
+        <translation>No connection to the server (%1).</translation>
+    </message>
+    <message>
+        <source>Anmeldung abgelehnt (Benutzer, Kennwort oder Schlüssel prüfen).</source>
+        <translation>Login rejected (check user, password or key).</translation>
+    </message>
+    <message>
+        <source>Der Hostschlüssel des Servers stimmt nicht mit dem bestätigten überein. Verbindung abgebrochen, nichts übertragen.</source>
+        <translation>The host key of the server does not match the confirmed one. Connection aborted, nothing transferred.</translation>
+    </message>
+    <message>
+        <source>Das TLS-Zertifikat des Servers ist ungültig oder nicht vertrauenswürdig (%1). Verbindung abgebrochen.</source>
+        <translation>The TLS certificate of the server is invalid or not trusted (%1). Connection aborted.</translation>
+    </message>
+    <message>
+        <source>Sichere Verbindung (TLS) gescheitert (%1).</source>
+        <translation>Secure connection (TLS) failed (%1).</translation>
+    </message>
+    <message>
+        <source>Der Server bietet keine verschlüsselte Verbindung (AUTH TLS) an. Ohne Verschlüsselung wird nicht übertragen.</source>
+        <translation>The server offers no encrypted connection (AUTH TLS). Nothing is transferred without encryption.</translation>
+    </message>
+    <message>
+        <source>Angaben zum Server ungültig (%1).</source>
+        <translation>Invalid server details (%1).</translation>
+    </message>
+    <message>
+        <source>Kein Platz mehr auf dem Server.</source>
+        <translation>No space left on the server.</translation>
+    </message>
+    <message>
+        <source>Vom Server abgelehnt (%1).</source>
+        <translation>Rejected by the server (%1).</translation>
+    </message>
+    <message>
+        <source>Servername ungültig (nur Name oder Adresse, ohne „sftp://“ und Pfad).</source>
+        <translation>Invalid server name (only a name or address, without “sftp://” and path).</translation>
+    </message>
+    <message>
+        <source>Der Hostschlüssel des Servers ist noch nicht bestätigt.</source>
+        <translation>The host key of the server has not been confirmed yet.</translation>
+    </message>
+    <message>
+        <source>libcurl nicht verfügbar.</source>
+        <translation>libcurl not available.</translation>
+    </message>
+    <message>
+        <source>Ungültiger Pfad auf dem Server.</source>
+        <translation>Invalid path on the server.</translation>
+    </message>
+    <message>
+        <source>Servername ungültig.</source>
+        <translation>Invalid server name.</translation>
+    </message>
+    <message>
+        <source>Der Server hat keinen Hostschlüssel gezeigt.</source>
+        <translation>The server showed no host key.</translation>
+    </message>
+    <message>
+        <source>libcurl %1 ist zu alt (mindestens 7.84).</source>
+        <translation>libcurl %1 is too old (at least 7.84).</translation>
+    </message>
+    <message>
+        <source>libcurl ohne SFTP über libssh2.</source>
+        <translation>libcurl without SFTP via libssh2.</translation>
+    </message>
+    <message>
+        <source>libcurl ohne FTP mit TLS.</source>
+        <translation>libcurl without FTP with TLS.</translation>
+    </message>
+    <message>
+        <source>Server oder Benutzer fehlt.</source>
+        <translation>Server or user missing.</translation>
+    </message>
+    <message>
+        <source>Der Hostschlüssel des Servers ist noch nicht bestätigt. Bitte im Exportdialog „Verbindung testen“ wählen und den Fingerabdruck prüfen.</source>
+        <translation>The host key of the server has not been confirmed yet. Please choose “Test connection” in the export dialog and check the fingerprint.</translation>
+    </message>
+    <message>
+        <source>Hochladen ist in diesem Programm nicht verfügbar.</source>
+        <translation>Uploading is not available in this program.</translation>
+    </message>
+    <message>
+        <source> (%1 Dateien nicht übertragen; der nächste Export holt sie nach.)</source>
+        <translation> (%1 files not transferred; the next export will send them.)</translation>
+    </message>
+    <message>
+        <source>Die Datei ist keine Layout-Vorlage.</source>
+        <translation>The file is not a layout template.</translation>
+    </message>
+    <message>
+        <source>Unbekannte Formatversion %1 der Layout-Vorlage</source>
+        <translation>Unknown format version %1 of the layout template</translation>
+    </message>
+    <message>
+        <source>Wertungsgericht: </source>
+        <translation>Panel of adjudicators: </translation>
+    </message>
+    <message>
+        <source>Starter von Nr. %1 in beiden Turnieren gemeldet</source>
+        <translation>Entrant no. %1 entered in both competitions</translation>
+    </message>
+    <message>
+        <source>Startnummer %1 in beiden Turnieren vergeben</source>
+        <translation>Start number %1 used in both competitions</translation>
+    </message>
+    <message>
+        <source>Eine andere Buchung mit derselben Kennung ist schon vorhanden.</source>
+        <translation>Another payment with the same identifier already exists.</translation>
+    </message>
+    <message>
+        <source>angenommen</source>
+        <translation>accepted</translation>
+    </message>
+    <message>
+        <source>bereits angenommen</source>
+        <translation>already accepted</translation>
+    </message>
+    <message>
+        <source>inzwischen von anderer Stelle geändert</source>
+        <translation>changed elsewhere in the meantime</translation>
+    </message>
+    <message>
+        <source>Turnier ist an einem anderen Rechner geöffnet</source>
+        <translation>the competition is open on another computer</translation>
+    </message>
+    <message>
+        <source>Hauptrechner nimmt keine Änderungen an</source>
+        <translation>the main computer does not accept changes</translation>
+    </message>
+    <message>
+        <source>ungültiger Auftrag</source>
+        <translation>invalid request</translation>
+    </message>
+    <message>
+        <source>verbunden</source>
+        <translation>connected</translation>
+    </message>
+    <message>
+        <source>holt Stand nach</source>
+        <translation>catching up</translation>
+    </message>
+    <message>
+        <source>keine Verbindung</source>
+        <translation>no connection</translation>
+    </message>
+    <message>
+        <source>nur für diese Sitzung</source>
+        <translation>only for this session</translation>
+    </message>
+    <message>
+        <source>Schlüsselbund</source>
+        <translation>Keychain</translation>
+    </message>
+    <message>
+        <source>Windows-Anmeldeinformationsverwaltung</source>
+        <translation>Windows Credential Manager</translation>
+    </message>
+    <message>
+        <source>Schlüsselring des Systems</source>
+        <translation>system keyring</translation>
+    </message>
+    <message>
+        <source>Fehler %1</source>
+        <translation>Error %1</translation>
+    </message>
+    <message>
+        <source>Windows-Fehler %1</source>
+        <translation>Windows error %1</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -1402,10 +4534,6 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <translation>No adjudicators are assigned to the competition.</translation>
     </message>
     <message>
-        <source>Die Stichrunde um Platz 1 ist noch nicht ausgewertet.</source>
-        <translation>The dance-off for 1st place has not been evaluated yet.</translation>
-    </message>
-    <message>
         <source>Das Ergebnis steht erst nach der vollständigen und fehlerfreien Auswertung der Endrunde.</source>
         <translation>The result is only final once the final has been evaluated completely and without errors.</translation>
     </message>
@@ -1574,10 +4702,6 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <translation>No qualified couples.</translation>
     </message>
     <message>
-        <source>Qualifiziert für die %1</source>
-        <translation>Qualified for the %1</translation>
-    </message>
-    <message>
         <source>%1 von %2 weiter</source>
         <translation>%1 of %2 qualified</translation>
     </message>
@@ -1600,6 +4724,34 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     <message>
         <source>Diese Einblendung ist nicht verfügbar.</source>
         <translation>This graphic is not available.</translation>
+    </message>
+    <message>
+        <source>Gleich geht es weiter</source>
+        <translation>We will continue shortly</translation>
+    </message>
+    <message>
+        <source>Paar %1 von %2</source>
+        <translation>Couple %1 of %2</translation>
+    </message>
+    <message>
+        <source>Eine Stichrunde ist noch nicht ausgewertet.</source>
+        <translation>A dance-off has not been evaluated yet.</translation>
+    </message>
+    <message>
+        <source>Plätze der Wertungsrichter, die Mehrheit entscheidet</source>
+        <translation>Places given by the adjudicators, the majority decides</translation>
+    </message>
+    <message>
+        <source>%1.</source>
+        <translation>%1</translation>
+    </message>
+    <message>
+        <source>Startfolge</source>
+        <translation>Running order</translation>
+    </message>
+    <message>
+        <source>Qualifiziert für %1</source>
+        <translation>Qualified for %1</translation>
     </message>
 </context>
 <context>
@@ -1987,10 +5139,6 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     <message>
         <source>Stichrunde entfernen</source>
         <translation>Remove dance-off</translation>
-    </message>
-    <message>
-        <source>Stichrunde um Platz 1</source>
-        <translation>Dance-off for 1st place</translation>
     </message>
     <message>
         <source>Stichrunde Meisterschaftsqualifikation</source>
@@ -2769,6 +5917,78 @@ Has it been uploaded to the ESV yet?</translation>
     <message>
         <source>Noch keine Unterlagen verfügbar.</source>
         <translation>No documents available yet.</translation>
+    </message>
+    <message>
+        <source>WR-Gruppen ändern …</source>
+        <translation>Change adjudicator groups …</translation>
+    </message>
+    <message>
+        <source>Hat der Beisitzer die Gruppen von Hand gelost, tragen Sie das Ergebnis hier ein.</source>
+        <translation>If the Assessor drew the groups by hand, enter the result here.</translation>
+    </message>
+    <message>
+        <source>Stichrunde um Platz %1</source>
+        <translation>Dance-off for place %1</translation>
+    </message>
+    <message>
+        <source>Platz %1 ist geteilt (Nr. %2). Das Regelwerk sieht dafür eine Stichrunde vor. Jetzt ansetzen?</source>
+        <translation>Place %1 is tied (no. %2). The rules provide for a dance-off. Schedule it now?</translation>
+    </message>
+    <message>
+        <source>Weiter zu: %1 ›</source>
+        <translation>Continue to: %1 ›</translation>
+    </message>
+    <message>
+        <source>Stichrunde um Platz %1 …</source>
+        <translation>Dance-off for place %1 …</translation>
+    </message>
+    <message>
+        <source>Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor.</source>
+        <translation>For a tied place in this competition form the rules provide for a dance-off.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Starter</source>
+        <translation>Entrants</translation>
+    </message>
+    <message>
+        <source>Startfolge</source>
+        <translation>Running order</translation>
+    </message>
+    <message>
+        <source>Startfolge und Wertungsrichter-Gruppen</source>
+        <translation>Running order and adjudicator groups</translation>
+    </message>
+    <message>
+        <source>Startfolge noch nicht gelost.</source>
+        <translation>Running order not drawn yet.</translation>
+    </message>
+    <message>
+        <source>Die Startfolge passt nicht mehr zum Starterfeld – bitte neu losen oder übernehmen.</source>
+        <translation>The running order no longer matches the field of entrants – please draw again or accept it.</translation>
+    </message>
+    <message>
+        <source>Startfolge: %1</source>
+        <translation>Running order: %1</translation>
+    </message>
+    <message>
+        <source>WR-Gruppe „%1“%2: %3</source>
+        <translation>Adjudicator group “%1”%2: %3</translation>
+    </message>
+    <message>
+        <source>noch nicht gelost</source>
+        <translation>not drawn yet</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter-Gruppen</source>
+        <translation>Adjudicator groups</translation>
+    </message>
+    <message>
+        <source>• &lt;b&gt;TSO-Hinweis:&lt;/b&gt; </source>
+        <translation>• &lt;b&gt;TSO note:&lt;/b&gt; </translation>
     </message>
 </context>
 <context>
@@ -4406,6 +7626,10 @@ Click to show the names.</translation>
     <message>
         <source>Gespeichert: %1 (%2 Bytes). Nicht gesendet.</source>
         <translation>Saved: %1 (%2 bytes). Not sent.</translation>
+    </message>
+    <message>
+        <source>DTV-ID fehlt (Pflicht bei DTV-Paaren).</source>
+        <translation>DTV ID missing (mandatory for DTV couples).</translation>
     </message>
 </context>
 <context>
@@ -7880,7 +11104,7 @@ Check: both computers on the same network, firewall on the main computer (allow 
     </message>
     <message>
         <source> – Doppelstart (eingestuft %1)</source>
-        <translation> – dancing up (classified as %1)</translation>
+        <translation> – double entry (classified as %1)</translation>
     </message>
     <message>
         <source>An diesem Arbeitsplatz wird nur kassiert. Anwesenheit und Nachmeldung am Hauptrechner.</source>
@@ -8407,6 +11631,26 @@ Use it?</translation>
         <source>Nicht alle Wertungsrichter haben die vorgegebene Zahl an Kreuzen gesetzt. Trotzdem auswerten und die nächste Runde anlegen?</source>
         <translation>Not all adjudicators have given the required number of marks. Evaluate anyway and create the next round?</translation>
     </message>
+    <message>
+        <source>Voraussichtlicher Ablauf für %1 Paare: %2</source>
+        <translation>Expected procedure for %1 couples: %2</translation>
+    </message>
+    <message>
+        <source>Für dieses Turnier gibt es noch keine Runde.
+
+Oben steht der voraussichtliche Ablauf. Wie viele Paare weiterkommen, entscheidet die Mehrheit der Kreuze.</source>
+        <translation>There is no round for this competition yet.
+
+The expected procedure is shown above. The majority of marks decides how many couples go through.</translation>
+    </message>
+    <message>
+        <source>%1 kommen weiter: %2</source>
+        <translation>%1 go through: %2</translation>
+    </message>
+    <message>
+        <source>Die Regel lässt keinen eindeutigen Schnitt zu. Die Turnierleitung entscheidet.</source>
+        <translation>The rule gives no clear cut. The officials decide.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Seite</name>
@@ -8824,7 +12068,7 @@ Differences:
     </message>
     <message>
         <source> (Doppelstart)</source>
-        <translation> (dancing up)</translation>
+        <translation> (double entry)</translation>
     </message>
 </context>
 <context>
@@ -9337,10 +12581,6 @@ Differences:
 <context>
     <name>tz::StichrundenDialog</name>
     <message>
-        <source>Stichrunde um Platz 1</source>
-        <translation>Dance-off for 1st place</translation>
-    </message>
-    <message>
         <source>Stichrunde zur Meisterschaftsqualifikation</source>
         <translation>Dance-off for championship qualification</translation>
     </message>
@@ -9351,6 +12591,10 @@ Differences:
     <message>
         <source>Plätze 1 bis %1 je Tanz und Wertungsrichter. %2</source>
         <translation>Places 1 to %1 per dance and adjudicator. %2</translation>
+    </message>
+    <message>
+        <source>Stichrunde um Platz %1</source>
+        <translation>Dance-off for place %1</translation>
     </message>
 </context>
 <context>
@@ -11432,10 +14676,6 @@ Stop output anyway?</translation>
         <translation>“%1” is not known as a nation or regional association, so a flag is missing.</translation>
     </message>
     <message>
-        <source>Auf Sendung steht noch „Weiter um %1 Uhr“, die Zeit ist vorbei.</source>
-        <translation>“Continues at %1” is still on air, but that time has passed.</translation>
-    </message>
-    <message>
         <source>Die Uhrzeit für das Ende der Pause ist schon vorbei.</source>
         <translation>The time for the end of the break has already passed.</translation>
     </message>
@@ -11624,6 +14864,10 @@ Stop output anyway?</translation>
     <message>
         <source>Die Ausgabe läuft wieder mit normaler Bewegung weiter. %1</source>
         <translation>The output continues with normal movement. %1</translation>
+    </message>
+    <message>
+        <source>Die Pause bis %1 Uhr ist vorbei. Auf Sendung steht „Gleich geht es weiter“.</source>
+        <translation>The break until %1 is over. “We will continue shortly” is on air.</translation>
     </message>
 </context>
 <context>

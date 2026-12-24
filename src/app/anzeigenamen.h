@@ -13,8 +13,9 @@
 
 namespace tz {
 
-// Fester Text aus dem Kern: Zustand, Ablaufschritt, Turnierform, Planregel,
-// Listenname. Unbekannte Texte kommen unverändert zurück.
+// Text aus dem Kern: Zustand, Ablaufschritt, Planregel, Listenname oder eine
+// ganze Meldung (Hinweis, Fehler, Sperrgrund; kernsaetze.h). Unbekannte Texte
+// kommen unverändert zurück.
 QString kernText(const QString &deutsch);
 QString kernText(const char *deutsch);
 QString kernText(const std::string &deutsch);

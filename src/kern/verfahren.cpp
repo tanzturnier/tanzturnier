@@ -1,4 +1,5 @@
 #include "kern/verfahren.h"
+#include "kern/satz.h"
 
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
@@ -34,7 +35,7 @@ std::string endrundeUnvollstaendig(const Turnier &t, const Runde &r)
 {
     const Endrundenauswertung a = werteEndrundeImTurnier(t, r);
     if (!a.vollstaendig)
-        return "Noch nicht alle Plätze eingegeben.";
+        return satz("Noch nicht alle Plätze eingegeben.");
     return a.fehler.empty() ? std::string() : a.fehler.front();
 }
 
@@ -67,8 +68,8 @@ Rundenergebnis werteMajoritaetDerRunde(const Turnier &t, const Runde &r)
     e.fehler = a.fehler;
     e.hinweise = a.hinweise;
     if (a.wertungen.size() != 1) {
-        e.fehler.push_back(std::string(kMajoritaet) + " wertet genau einen Tanz bzw. Vortrag (Anhang 2 Regeln 5–8); die Runde hat "
-                           + std::to_string(a.wertungen.size()) + ".");
+        e.fehler.push_back(satz("%1 wertet genau einen Tanz bzw. Vortrag (Anhang 2 Regeln 5–8); die Runde hat %2.",
+                                std::string(kMajoritaet), a.wertungen.size()));
         return e;
     }
     e.auswertbar = a.auswertbar;
@@ -105,7 +106,7 @@ std::string ajsUnvollstaendig(const Turnier &t, const Runde &r)
     const AjsAuswertung a = werteAjsRunde(t, r);
     if (!a.fehler.empty())
         return a.fehler.front();
-    return a.vollstaendig ? std::string() : "Noch nicht alle AJS-Wertungen eingegeben.";
+    return a.vollstaendig ? std::string() : satz("Noch nicht alle AJS-Wertungen eingegeben.");
 }
 
 Rundenergebnis werteAjsDerRunde(const Turnier &t, const Runde &r)
@@ -133,7 +134,7 @@ std::vector<Auswertungsbaustein> baueKatalog()
         b.familie = "kreuzsumme";
         b.version = 1;
         b.bezeichnung = "Kreuzsumme";
-        b.grundlage = "Summe der Kreuze aller Tänze und Wertungsrichter je Paar";
+        b.grundlage = SATZTEXT("Summe der Kreuze aller Tänze und Wertungsrichter je Paar");
         b.erfassung = {Erfassungsart::Kreuze, 1};
         b.unvollstaendig = kreuzsummeUnvollstaendig;
         b.werte = werteKreuzsumme;
@@ -145,7 +146,7 @@ std::vector<Auswertungsbaustein> baueKatalog()
         b.familie = "skating";
         b.version = 1;
         b.bezeichnung = "Skating";
-        b.grundlage = "Majoritätssystem mit Skating, Anhang 2 Regeln 1–11";
+        b.grundlage = SATZTEXT("Majoritätssystem mit Skating, Anhang 2 Regeln 1–11");
         b.erfassung = {Erfassungsart::Plaetze, 1};
         b.unvollstaendig = endrundeUnvollstaendig;
         b.werte = werteSkating;
@@ -157,8 +158,8 @@ std::vector<Auswertungsbaustein> baueKatalog()
         b.kennung = kMajoritaet;
         b.familie = "majoritaet";
         b.version = 1;
-        b.bezeichnung = "Majorität (ein Tanz)";
-        b.grundlage = "Majoritätssystem, Anhang 2 Regeln 5–8, ein Durchgang";
+        b.bezeichnung = SATZTEXT("Majorität (ein Tanz)");
+        b.grundlage = SATZTEXT("Majoritätssystem, Anhang 2 Regeln 5–8, ein Durchgang");
         b.erfassung = {Erfassungsart::Plaetze, 1};
         b.unvollstaendig = endrundeUnvollstaendig;
         b.werte = werteMajoritaetDerRunde;
@@ -170,8 +171,8 @@ std::vector<Auswertungsbaustein> baueKatalog()
         b.kennung = kAjs3;
         b.familie = "ajs";
         b.version = 1;
-        b.bezeichnung = "Absolute Wertung (AJS 3)";
-        b.grundlage = "WDSF Absolute Judging System, Rechenregel docs/wdsf-ajs-berechnung.md";
+        b.bezeichnung = SATZTEXT("Absolute Wertung (AJS 3)");
+        b.grundlage = SATZTEXT("WDSF Absolute Judging System, Rechenregel docs/wdsf-ajs-berechnung.md");
         b.erfassung = {Erfassungsart::AjsWerte, 2};
         b.unvollstaendig = ajsUnvollstaendig;
         b.werte = werteAjsDerRunde;
@@ -201,8 +202,8 @@ const Auswertungsbaustein *findeAuswertung(const std::string &kennung)
 std::string bausteinFehlt(const std::string &kennung)
 {
     if (kennung.empty())
-        return "Die Runde nennt keinen Rechenbaustein; sie wird nicht gerechnet.";
-    return "Rechenbaustein „" + kennung + "“ ist in diesem Programmstand nicht umgesetzt; die Runde wird nicht gerechnet.";
+        return satz("Die Runde nennt keinen Rechenbaustein; sie wird nicht gerechnet.");
+    return satz("Rechenbaustein „%1“ ist in diesem Programmstand nicht umgesetzt; die Runde wird nicht gerechnet.", kennung);
 }
 
 const Auswertungsbaustein *auswertungAusRegeldatei(const std::string &verfahren)

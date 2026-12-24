@@ -10,7 +10,7 @@ target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC Qt6::Widgets)
 
 # Sprache der Oberfläche und Kern-Namen für die Anzeige, auch für die Dialogtests.
-add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp)
+add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp kernsaetze.h kernsaetze.cpp kernvorlagen.inc)
 target_include_directories(sprache PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(sprache PUBLIC kern Qt6::Widgets)
 
@@ -252,7 +252,7 @@ if(Qt6LinguistTools_FOUND)
 
     # Quellen mit Texten der Oberfläche; Demo und Selbsttests nicht.
     file(GLOB TANZTURNIER_TEXTQUELLEN CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")
     list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")
@@ -268,7 +268,7 @@ if(Qt6LinguistTools_FOUND)
         add_executable(tst_sprache tst_sprache.cpp)
         target_link_libraries(tst_sprache PRIVATE sprache Qt6::Test)
         qt_add_resources(tst_sprache "uebersetzungen" PREFIX "/i18n" FILES ${TANZTURNIER_QM})
-        target_compile_definitions(tst_sprache PRIVATE TZ_TS="${TANZTURNIER_TS}")
+        target_compile_definitions(tst_sprache PRIVATE TZ_TS="${TANZTURNIER_TS}" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
         add_test(NAME tst_sprache COMMAND tst_sprache)
         set_tests_properties(tst_sprache PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
         # Klassen ohne Q_OBJECT suchen ihre Texte zur Laufzeit unter dem Namen der

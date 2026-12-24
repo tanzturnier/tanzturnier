@@ -105,7 +105,7 @@ bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
         const Starterbezeichnung b = starterbezeichnung(t, regeln);
         auto *hinweis = new QLabel((b.standard() ? satz
                                                  : QString::fromStdString(mitStarterbezeichnung(satz.toStdString(), b, false)))
-                                       .arg(paare).arg(qs(regelwerkAnzeige(regeln))), &dialog);
+                                       .arg(paare).arg(kernText(regelwerkAnzeige(regeln))), &dialog);
         hinweis->setWordWrap(true);
         form->addRow(hinweis);
         auto *eingabe = new QSpinBox(&dialog);
@@ -128,7 +128,7 @@ bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
 
     std::string f;
     if (!legeErsteRundeAn(t, nurAnwesende, regeln, &f, kreuze)) {
-        fehler = qs(f);
+        fehler = kernText(f);
         return false;
     }
     if (kreuze > 0)
@@ -481,8 +481,8 @@ void RundenSeite::zeigePlan()
     QStringList teile;
     for (const GeplanteRunde &g : plan) {
         if (eigenerAblauf)
-            teile << starterText(*m_k.v, *t, g.kreuze > 0 ? tr("%1 (%2 Paare, %3 Kreuze)").arg(qs(g.name)).arg(g.paare).arg(g.kreuze)
-                                                          : tr("%1 (%2 Paare)").arg(qs(g.name)).arg(g.paare));
+            teile << starterText(*m_k.v, *t, g.kreuze > 0 ? tr("%1 (%2 Paare, %3 Kreuze)").arg(anzeigeRundenname(qs(g.name))).arg(g.paare).arg(g.kreuze)
+                                                          : tr("%1 (%2 Paare)").arg(anzeigeRundenname(qs(g.name))).arg(g.paare));
         else if (g.generalLook)
             teile << starterText(*m_k.v, *t, tr("General Look (%1 Paare, ohne Kreuze)")).arg(g.paare);
         else if (phasentypDerArt(g.art) == Phasentyp::Platzierung)
@@ -717,7 +717,7 @@ void RundenSeite::aktualisiereAuswertung()
         if (sa.vorschlag >= 0)
             mehrheitText = tr("%1 kommen weiter: %2")
                                .arg(sa.optionen[static_cast<size_t>(sa.vorschlag)].paare)
-                               .arg(qs(sa.optionen[static_cast<size_t>(sa.vorschlag)].begruendung));
+                               .arg(kernText(sa.optionen[static_cast<size_t>(sa.vorschlag)].begruendung));
         else
             mehrheitText = tr("Die Regel lässt keinen eindeutigen Schnitt zu. Die Turnierleitung entscheidet.");
     }
@@ -950,7 +950,7 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
         if (fehler) {
             QStringList l;
             for (const auto &h : hinweise)
-                l << qs(h);
+                l << kernText(h);
             *fehler = l.join(QLatin1Char('\n'));
         }
         return false;
@@ -1054,7 +1054,7 @@ void RundenSeite::externKnopf()
         if (uebernehmeExtern(texte, gleich->isChecked(), &fehler))
             dialog.accept();
         else if (!fehler.isEmpty())
-            meldung->setText(fehler);
+            meldung->setText(kernText(fehler));
     });
     dialog.resize(560, 460);
     dialog.exec();
@@ -1089,7 +1089,7 @@ bool RundenSeite::legeNaechsteRundeAn(int anzahl, Rundenart art, QString *fehler
     if (!legeNaechsteRundeMitEntscheidungAn(this, *t, m_runde, anzahl, art, regelnDesTurniers(*m_k.v, *t),
                                             QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), &f)) {
         if (fehler)
-            *fehler = qs(f);
+            *fehler = kernText(f);
         return false;
     }
     m_k.geaendert();
@@ -1109,7 +1109,7 @@ void RundenSeite::ersteRundeKnopf()
         if (KreuzTabelle *tab = kreuzTabelle(0))
             tab->setFocus();
     } else if (!fehler.isEmpty()) {
-        Systemmeldung::information(this, tr("Runde anlegen"), fehler);
+        Systemmeldung::information(this, tr("Runde anlegen"), kernText(fehler));
     }
 }
 
@@ -1131,7 +1131,7 @@ void RundenSeite::naechsteRundeKnopf_()
     QString fehler;
     const auto art = static_cast<Rundenart>(m_naechsteArt->currentData().toInt());
     if (!legeNaechsteRundeAn(m_schnitt->currentData().toInt(), art, &fehler) && !fehler.isEmpty()) // leer: Entscheidung abgebrochen
-        Systemmeldung::information(this, tr("Nächste Runde anlegen"), fehler);
+        Systemmeldung::information(this, tr("Nächste Runde anlegen"), kernText(fehler));
 }
 
 QString RundenSeite::ersetzenText(int ab, bool ersteRunde) const

@@ -1,4 +1,5 @@
 #include "kern/startbuch.h"
+#include "kern/satz.h"
 
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
@@ -45,7 +46,7 @@ bool grenzeAusTabelle(const Veranstaltung &v, const Turnier &t, const Aufstiegst
     s.grenzePunkte = regel->punkte;
     s.grenzePlatzierungen = regel->platzierungen;
     s.grenzeBisPlatz = regel->bisPlatz;
-    s.grenzeQuelle = regelwerkAnzeige(r) + ", Aufstiegstabelle Stand " + tab->stand;
+    s.grenzeQuelle = satz("%1, Aufstiegstabelle Stand %2", regelwerkAnzeige(r), tab->stand);
     return true;
 }
 
@@ -54,9 +55,9 @@ bool grenzeAusTabelle(const Veranstaltung &v, const Turnier &t, const Aufstiegst
 const char *startbuchhinweisText(Startbuchhinweis h)
 {
     switch (h) {
-    case Startbuchhinweis::KeineDaten: return "Keine Buchdaten vorhanden – Startbuch vorlegen lassen.";
-    case Startbuchhinweis::KlasseWeichtAb: return "Gemeldete Klasse weicht von der Klasse laut Buchdaten ab.";
-    case Startbuchhinweis::AufstiegErfuellt: return "Aufstiegsbedingungen laut Buchdaten bereits erfüllt.";
+    case Startbuchhinweis::KeineDaten: return SATZTEXT("Keine Buchdaten vorhanden – Startbuch vorlegen lassen.");
+    case Startbuchhinweis::KlasseWeichtAb: return SATZTEXT("Gemeldete Klasse weicht von der Klasse laut Buchdaten ab.");
+    case Startbuchhinweis::AufstiegErfuellt: return SATZTEXT("Aufstiegsbedingungen laut Buchdaten bereits erfüllt.");
     case Startbuchhinweis::Keiner: break;
     }
     return "";
@@ -125,7 +126,7 @@ Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &
             s.grenzePunkte = s.stand.zielPunkte;
             s.grenzePlatzierungen = s.stand.zielPlatzierungen;
             s.grenzeBisPlatz = s.stand.platzierungBis;
-            s.grenzeQuelle = s.stand.quelle.empty() ? std::string("laut Buchdaten") : s.stand.quelle;
+            s.grenzeQuelle = s.stand.quelle.empty() ? satz("laut Buchdaten") : s.stand.quelle;
         }
         if (s.daten && s.hinweis == Startbuchhinweis::Keiner
             && aufstiegsgrenzeErreicht(s.stand.punkte, s.stand.platzierungen, s.grenzePunkte, s.grenzePlatzierungen)

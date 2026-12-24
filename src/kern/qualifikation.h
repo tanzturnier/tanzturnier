@@ -75,9 +75,9 @@ Schnittanalyse analysiereSchnitte(const Vorrundenergebnis &ergebnis, int teiler,
                                   const Schnittrahmen &rahmen, const Regelwerk &regeln);
 
 // Prüft die Wahl des Turnierleiters. Leer = in Ordnung. Sonst lesbare Gründe;
-// Einträge, die mit "Hinweis:" beginnen, sind keine Fehler (z. B. Begründung im
-// Turnierbericht nötig).
+// `nurHinweis` sagt, dass sie die Wahl nicht verbieten (die Turnierleitung
+// entscheidet mit Begründung im Turnierbericht).
 std::vector<std::string> pruefeSchnittwahl(const Schnittanalyse &analyse, int paare,
-                                           Rundenziel ziel);
+                                           Rundenziel ziel, bool *nurHinweis = nullptr);
 
 } // namespace tz

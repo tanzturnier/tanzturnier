@@ -2359,7 +2359,7 @@ void VideoSteuerung::setzeZeichenweg(Zeichenweg w)
 void VideoSteuerung::meldeZeichenwegGefallen(const QString &grund)
 {
     m_zeichenweg = Zeichenweg::Prozessor;
-    m_zeichenhinweis = tr("Die Ausgabe läuft wieder mit normaler Bewegung weiter. %1").arg(grund);
+    m_zeichenhinweis = tr("Die Ausgabe läuft wieder mit normaler Bewegung weiter. %1").arg(kernText(grund));
     m_zeichenmit->setCurrentIndex(m_zeichenmit->findData(static_cast<int>(m_zeichenweg)));
     speichereEinstellungen();
     zeigeHinweise();

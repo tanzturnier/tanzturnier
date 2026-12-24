@@ -620,12 +620,12 @@ void VeranstaltungSeite::zeige(int)
         // „Solange es kein aktuelles Regelwerk gibt, gilt das letzte vorhandene“
         // (Nutzer, 2026-12-19): ruhiger Hinweis, kein Sperrgrund.
         if (vorgabe.ersatz && tsoFassung(v) == vorgabe.kennung)
-            info += u' ' + qs(vorgabe.hinweis);
+            info += u' ' + kernText(vorgabe.hinweis);
         const bool mitWdsf = std::any_of(v.turniere.begin(), v.turniere.end(),
                                          [](const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF; });
         const Fassungswahl wdsfVorgabe = waehleFassungFuerDatum(Verband::WDSF, bezugsdatum(v));
         if (mitWdsf && wdsfVorgabe.ersatz && wdsfFassung(v) == wdsfVorgabe.kennung)
-            info += u' ' + tr("WDSF: %1").arg(qs(wdsfVorgabe.hinweis));
+            info += u' ' + tr("WDSF: %1").arg(kernText(wdsfVorgabe.hinweis));
         for (Verband vb : {Verband::DTV, Verband::WDSF}) {
             const Regelwerk &rw = regelnDerVeranstaltung(v, vb);
             if (rw.fehlt) {
@@ -636,7 +636,7 @@ void VeranstaltungSeite::zeige(int)
                     info += u' ' + tr("Zum bewussten Umstellen steht die letzte vorhandene Fassung %1 zur Auswahl.")
                                        .arg(qs(fassungsName(vb, letzte)));
             } else if (vb == Verband::DTV && rw.eigen()) {
-                info += u' ' + tr("Eigene Fassung: Listen und Bericht tragen „%1“.").arg(qs(regelwerkVermerk(rw)));
+                info += u' ' + tr("Eigene Fassung: Listen und Bericht tragen „%1“.").arg(kernText(regelwerkVermerk(rw)));
             }
         }
         m_fassungInfo->setText(info);
@@ -706,7 +706,7 @@ bool VeranstaltungSeite::spieleRegelwerkEin(const QString &pfad)
     QStringList warnungen;
     Regelwerk r;
     if (!tz::spieleRegelwerkEin(pfad, &fehler, &warnungen, &r)) {
-        melde(tr("Regelwerk abgelehnt"), tr("Die Datei wurde nicht übernommen:\n%1").arg(fehler));
+        melde(tr("Regelwerk abgelehnt"), tr("Die Datei wurde nicht übernommen:\n%1").arg(kernText(fehler)));
         return false;
     }
     zeige(-1);
@@ -1171,7 +1171,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             return;
         // Netzbetrieb: Löschen ändert die Turnierliste – nur mit deren Sperre.
         if (const QString grund = m_k.turnierlisteHalten ? m_k.turnierlisteHalten() : QString(); !grund.isEmpty()) {
-            Systemmeldung::information(this, tr("Turnier löschen"), grund);
+            Systemmeldung::information(this, tr("Turnier löschen"), kernText(grund));
             return;
         }
         const auto loslassen = qScopeGuard([this] {
@@ -1445,14 +1445,14 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
             item->setCheckState(Qt::Unchecked);
         };
         if (e.regel == Ersatzregel::Gesperrt) {
-            Systemmeldung::information(this, tr("Ersatzwertungsrichter"), qs(e.text));
+            Systemmeldung::information(this, tr("Ersatzwertungsrichter"), kernText(e.text));
             zuruecksetzen();
             return;
         }
         bool ok = false;
         const QString grund = QInputDialog::getText(
             this, tr("Ersatzwertungsrichter"),
-            qs(e.text) + tr("\n\nNur wenn die Chairperson %1 den Ersatz entschieden hat: Begründung für den "
+            kernText(e.text) + tr("\n\nNur wenn die Chairperson %1 den Ersatz entschieden hat: Begründung für den "
                             "Turnierbericht:").arg(qs(cp->name)),
             QLineEdit::Normal, QString(), &ok).trimmed();
         if (!ok || grund.isEmpty()) {
@@ -1675,7 +1675,7 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
         return true;
     QStringList texte;
     for (const auto &h : hinweise)
-        texte << qs(h.text);
+        texte << kernText(h.text);
     const QString titel = QObject::tr("Wechsel in der Turnierleitung");
     const QString frage = texte.join(QLatin1Char('\n'))
                           + QObject::tr("\n\nNur in begründeten Ausnahmefällen. Begründung für den Turnierbericht:");
@@ -1926,7 +1926,7 @@ void StartlisteSeite::zeige(int index)
         hinweise << tr("Startnummern sind nicht eindeutig (rot markiert).");
     // Sternchenregeln (DM/RLT): Schwelle, Tabelle 4.2.4.5, Kreuzvorgabe nach Abzug.
     for (const std::string &s : sternchenHinweise(*t, regelnDesTurniers(*m_k.v, *t)))
-        hinweise << qs(s);
+        hinweise << kernText(s);
     m_hinweis->setText(hinweise.join(QLatin1Char('\n')));
 }
 
@@ -1942,7 +1942,7 @@ void StartlisteSeite::zelleGeaendert(QTableWidgetItem *item)
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString();
         !grund.isEmpty()
         && (item->column() != 0 || m_k.v->startnummernModus == StartnummernModus::Einheitlich)) {
-        m_hinweis->setText(grund);
+        m_hinweis->setText(kernText(grund));
         const QSignalBlocker b(m_tabelle);
         zeileFuellen(item->row(), m);
         return;
@@ -1997,7 +1997,7 @@ int StartlisteSeite::meldeStarter(int starterId)
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString();
         !grund.isEmpty() && m_k.v->startnummernModus == StartnummernModus::Einheitlich && starter->globaleNummer == 0
         && !meldungVon(*t, starterId)) {
-        m_hinweis->setText(grund);
+        m_hinweis->setText(kernText(grund));
         return -1;
     }
     const Meldung &m = melde(*m_k.v, *t, starterId);
@@ -2010,7 +2010,7 @@ int StartlisteSeite::meldeStarter(int starterId)
 int StartlisteSeite::neuerStarter()
 {
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString(); !grund.isEmpty()) {
-        m_hinweis->setText(grund); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
+        m_hinweis->setText(kernText(grund)); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
         return -1;
     }
     Starter s;
@@ -2031,7 +2031,7 @@ int StartlisteSeite::legeTeststarterAn(int anzahl)
     if (!turnier() || !istTestveranstaltung(*m_k.v))
         return 0;
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString(); !grund.isEmpty()) {
-        m_hinweis->setText(grund); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
+        m_hinweis->setText(kernText(grund)); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
         return 0;
     }
     const int neu = tz::legeTeststarterAn(*m_k.v, m_turnier, anzahl,
@@ -2626,10 +2626,10 @@ void EndrundeSeite::aktualisiereAuswertung()
         ok->setForeground(farbe(Farbrolle::Erfolg));
     }
     for (const auto &h : hinweise)
-        new QListWidgetItem(qs(h), m_meldungen);
+        new QListWidgetItem(kernText(h), m_meldungen);
     QString grund;
     const bool ok = m_ergebnis->zeige(*m_k.v, *t, &grund, r);
-    m_ergebnisStatus->setText(ok ? tr("<b>Ergebnis</b> – wird bei jeder Eingabe neu berechnet") : grund);
+    m_ergebnisStatus->setText(ok ? tr("<b>Ergebnis</b> – wird bei jeder Eingabe neu berechnet") : kernText(grund));
 }
 
 void EndrundeSeite::leereTanz(int tanz)
@@ -2656,7 +2656,7 @@ void EndrundeSeite::legeAn()
         return;
     // Ablauf nicht startbar/ausführbar (Regel-Engine Schritt 5): keine Endrunde.
     if (const std::string sperre = ablaufsperre(*t, regelnDesTurniers(*m_k.v, *t)); !sperre.empty()) {
-        Systemmeldung::information(this, tr("Endrunde anlegen"), QString::fromStdString(sperre));
+        Systemmeldung::information(this, tr("Endrunde anlegen"), kernText(sperre));
         return;
     }
     // Gibt es eine Vor-/Zwischenrunde, kommen die Paare aus deren Auswertung.

@@ -127,7 +127,7 @@ void StichrundenDialog::fuelle()
 void StichrundenDialog::zeigeStand()
 {
     const std::string fehlt = stichrundeUnvollstaendig(m_t, m_s, m_regeln);
-    m_stand->setText(fehlt.empty() ? qs(stichrundenText(m_t, m_s, m_regeln))
+    m_stand->setText(fehlt.empty() ? kernText(stichrundenText(m_t, m_s, m_regeln))
                                    : tr("Plätze 1 bis %1 je Tanz und Wertungsrichter. %2")
                                          .arg(m_s.startnummern.size())
                                          .arg(qs(fehlt)));

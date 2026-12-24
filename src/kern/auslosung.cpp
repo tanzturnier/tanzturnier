@@ -1,4 +1,5 @@
 #include "auslosung.h"
+#include "kern/satz.h"
 
 #include <algorithm>
 
@@ -75,27 +76,26 @@ std::vector<std::string> pruefeAuslosung(const Auslosung &a, const std::vector<i
 {
     std::vector<std::string> h;
     if (static_cast<int>(a.size()) != taenze) {
-        h.push_back("Einteilung für " + std::to_string(a.size()) + " Tänze, die Runde hat "
-                    + std::to_string(taenze) + ".");
+        h.push_back(satz("Einteilung für %1 Tänze, die Runde hat %2.", a.size(), taenze));
         return h;
     }
     for (std::size_t t = 0; t < a.size(); ++t) {
-        const std::string tanz = t < taenzeNamen.size() ? taenzeNamen[t] : "Tanz " + std::to_string(t + 1);
+        const std::string tanz = t < taenzeNamen.size() ? taenzeNamen[t] : satz("Tanz %1", t + 1);
         std::vector<int> gesehen;
         for (std::size_t g = 0; g < a[t].size(); ++g) {
             if (a[t][g].empty())
-                h.push_back(tanz + ": Gruppe " + std::to_string(g + 1) + " ist leer.");
+                h.push_back(satz("%1: Gruppe %2 ist leer.", tanz, g + 1));
             for (int nr : a[t][g]) {
                 if (std::find(startnummern.begin(), startnummern.end(), nr) == startnummern.end())
-                    h.push_back(tanz + ": Nr. " + std::to_string(nr) + " tanzt in dieser Runde nicht.");
+                    h.push_back(satz("%1: Nr. %2 tanzt in dieser Runde nicht.", tanz, nr));
                 else if (std::find(gesehen.begin(), gesehen.end(), nr) != gesehen.end())
-                    h.push_back(tanz + ": Nr. " + std::to_string(nr) + " ist mehrfach eingeteilt.");
+                    h.push_back(satz("%1: Nr. %2 ist mehrfach eingeteilt.", tanz, nr));
                 gesehen.push_back(nr);
             }
         }
         for (int nr : startnummern)
             if (std::find(gesehen.begin(), gesehen.end(), nr) == gesehen.end())
-                h.push_back(tanz + ": Nr. " + std::to_string(nr) + " fehlt.");
+                h.push_back(satz("%1: Nr. %2 fehlt.", tanz, nr));
     }
     return h;
 }
@@ -162,7 +162,7 @@ std::vector<std::vector<int>> leseGruppenZeilen(const std::vector<std::string> &
                 ziffern = ziffern && c >= '0' && c <= '9';
             if (!ziffern || std::stoi(wort) <= 0) {
                 if (fehler)
-                    fehler->push_back("Zeile " + std::to_string(z + 1) + ": „" + wort + "“ ist keine Startnummer.");
+                    fehler->push_back(satz("Zeile %1: „%2“ ist keine Startnummer.", z + 1, wort));
             } else {
                 gruppe.push_back(std::stoi(wort));
             }

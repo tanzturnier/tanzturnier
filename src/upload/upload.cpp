@@ -1,4 +1,5 @@
 #include "upload.h"
+#include "kern/qsatz.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -206,11 +207,11 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
                 eigene.insert(name);
 
     if (!m_zugang.vollstaendig()) {
-        a.fehler = {UploadFehler::Art::Konfiguration, QStringLiteral("Server oder Benutzer fehlt."), {}};
+        a.fehler = {UploadFehler::Art::Konfiguration, QSATZ("Server oder Benutzer fehlt."), {}};
     } else if (m_zugang.protokoll == UploadProtokoll::Sftp && m_fingerabdruck.isEmpty()) {
         // Nie ohne bestätigten Hostschlüssel verbinden (Bestätigung nur im Dialog).
         a.fehler = {UploadFehler::Art::HostschluesselUnbekannt,
-                    QStringLiteral("Der Hostschlüssel des Servers ist noch nicht bestätigt. Bitte im Exportdialog "
+                    QSATZ("Der Hostschlüssel des Servers ist noch nicht bestätigt. Bitte im Exportdialog "
                                    "„Verbindung testen“ wählen und den Fingerabdruck prüfen."),
                     {}};
     }
@@ -251,7 +252,7 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
 
     std::unique_ptr<UploadTransport> transport = m_fabrik ? m_fabrik() : nullptr;
     if (!transport) {
-        a.fehler = {UploadFehler::Art::Konfiguration, QStringLiteral("Hochladen ist in diesem Programm nicht verfügbar."), {}};
+        a.fehler = {UploadFehler::Art::Konfiguration, QSATZ("Hochladen ist in diesem Programm nicht verfügbar."), {}};
         for (const auto &e : hoch)
             a.offen << e.first;
         return a;
@@ -264,7 +265,7 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
         if (!m_abbruch)
             return false;
         if (!a.fehler.beendetLauf())
-            a.fehler = {UploadFehler::Art::Abgebrochen, QStringLiteral("Hochladen abgebrochen."), {}};
+            a.fehler = {UploadFehler::Art::Abgebrochen, QSATZ("Hochladen abgebrochen."), {}};
         return true;
     };
 
@@ -330,7 +331,7 @@ void uebernimmAbgleich(HtmlExportErgebnis &erg, const UploadAbgleich &a)
     if (a.fehler) {
         QString text = QStringLiteral("Hochladen: %1").arg(a.fehler.text);
         if (!a.offen.isEmpty())
-            text += QStringLiteral(" (%1 Dateien nicht übertragen; der nächste Export holt sie nach.)").arg(a.offen.size());
+            text += QSATZ(" (%1 Dateien nicht übertragen; der nächste Export holt sie nach.)").arg(a.offen.size());
         erg.fehler << text;
         erg.ok = false;
     }

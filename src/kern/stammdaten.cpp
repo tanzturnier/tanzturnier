@@ -1,4 +1,5 @@
 #include "stammdaten.h"
+#include "kern/satz.h"
 
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
@@ -432,7 +433,7 @@ Turnierstand turnierstand(const Turnier &t)
                 ++gemeldet;
                 anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
             }
-            st.kurz = std::to_string(anwesend) + " von " + std::to_string(gemeldet) + " anw.";
+            st.kurz = satz("%1 von %2 anw.", anwesend, gemeldet);
             return st;
         }
         break;
@@ -448,7 +449,7 @@ Turnierstand turnierstand(const Turnier &t)
             anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
         }
         if (anwesend > 0)
-            st.kurz = std::to_string(anwesend) + " von " + std::to_string(gemeldet) + " anw.";
+            st.kurz = satz("%1 von %2 anw.", anwesend, gemeldet);
         return st;
     }
     const Runde &r = t.runden.back();

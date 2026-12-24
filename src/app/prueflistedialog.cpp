@@ -3,6 +3,7 @@
 // getrennt von den übrigen Netzdialogen bleibt. Logik: pruefliste.h;
 // Auftragsweg und Ablage nach Bestätigung: Netzbetrieb::pruefeintragGestellt.
 #include "hauptfenster.h"
+#include "anzeigenamen.h"
 #include "sprache.h"
 #include "netzdialoge.h"
 #include "pruefliste.h"
@@ -223,7 +224,7 @@ void NetzAnbindung::prueflisteDialog()
                 else
                     zustand = tr("offen");
                 const QStringList w{bereichText(v, e), zeitText(e.zeit), rechnerText(e),
-                                    e.lesbar() ? e.grund : e.fehler, zustand};
+                                    e.lesbar() ? e.grund : kernText(e.fehler), zustand};
                 for (int s = 0; s < 5; ++s)
                     tab->setItem(i, s, new QTableWidgetItem(w[s]));
             }
@@ -326,7 +327,7 @@ void NetzAnbindung::prueflisteDialog()
                                    : QStringLiteral("FEHLER %1 übernommen, Datei nicht abgelegt: %2").arg(e.bereich, fehler));
                 freigeben();
                 if (!ok)
-                    melde(titel, tr("Übernommen, aber die Datei konnte nicht abgelegt werden: %1").arg(fehler));
+                    melde(titel, tr("Übernommen, aber die Datei konnte nicht abgelegt werden: %1").arg(kernText(fehler)));
             }
             fuellen();
         };
@@ -383,7 +384,7 @@ void NetzAnbindung::prueflisteDialog()
         QString ziel, fehler;
         if (!legeGesicherteEingabeAb(e.pfad, Pruefablage::Verworfen, b->einstellungen().rechnerName,
                                      tr("Von Hand verworfen."), &ziel, &fehler)) {
-            melde(titel, tr("Die Datei konnte nicht beiseitegelegt werden: %1").arg(fehler));
+            melde(titel, tr("Die Datei konnte nicht beiseitegelegt werden: %1").arg(kernText(fehler)));
             return;
         }
         b->pruefvermerk(QStringLiteral("%1 verworfen, abgelegt unter %2").arg(e.bereich, QDir::toNativeSeparators(ziel)));

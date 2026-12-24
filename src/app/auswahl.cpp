@@ -1,4 +1,5 @@
 #include "auswahl.h"
+#include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
@@ -167,7 +168,7 @@ void AuswahlSeite::fuelleTabelle()
         const Veranstaltungseintrag &e = m_eintraege[z];
         auto *titel = zelle(e.lesbar ? e.titel : tr("%1 (nicht lesbar)").arg(e.titel));
         titel->setData(Qt::UserRole, e.pfad);
-        titel->setToolTip(e.lesbar ? QDir::toNativeSeparators(e.pfad) : e.fehler);
+        titel->setToolTip(e.lesbar ? QDir::toNativeSeparators(e.pfad) : kernText(e.fehler));
         if (!e.lesbar)
             titel->setForeground(farbe(Farbrolle::Fehler));
         m_tabelle->setItem(z, 0, titel);
@@ -343,7 +344,7 @@ void AuswahlSeite::neuDialog()
     QString fehler;
     const QString pfad = neueVeranstaltung(titel->text(), datum->date().toString(Qt::ISODate), ort->text(), &fehler);
     if (pfad.isEmpty()) {
-        Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), fehler);
+        Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), kernText(fehler));
         return;
     }
     emit oeffnen(pfad);
@@ -363,7 +364,7 @@ void AuswahlSeite::duplizierenGewaehlt()
         return;
     QString fehler;
     if (dupliziere(pfad, &fehler).isEmpty())
-        Systemmeldung::critical(this, tr("Duplizieren fehlgeschlagen"), fehler);
+        Systemmeldung::critical(this, tr("Duplizieren fehlgeschlagen"), kernText(fehler));
 }
 
 void AuswahlSeite::loeschenGewaehlt()
@@ -384,7 +385,7 @@ void AuswahlSeite::loeschenGewaehlt()
         return;
     QString fehler;
     if (!ordner::inPapierkorb(pfad, &fehler))
-        Systemmeldung::critical(this, tr("Löschen fehlgeschlagen"), fehler);
+        Systemmeldung::critical(this, tr("Löschen fehlgeschlagen"), kernText(fehler));
     aktualisiere();
 }
 

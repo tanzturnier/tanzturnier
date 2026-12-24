@@ -1,4 +1,5 @@
 #include "kern/checkin.h"
+#include "kern/satz.h"
 
 #include "kern/stammdaten.h"
 
@@ -149,9 +150,9 @@ std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checki
             for (const WrCheckinzeile &z : wertungsrichterZumCheckin(v, tag))
                 eingesetzt = eingesetzt || z.wertungsrichterId == c.id;
             if (tag.empty())
-                tr.hinweis = "Für den Check-in der Wertungsrichter bitte einen Tag oder ein Turnier wählen.";
+                tr.hinweis = satz("Für den Check-in der Wertungsrichter bitte einen Tag oder ein Turnier wählen.");
             else if (!eingesetzt)
-                tr.hinweis = "Der Wertungsrichter ist an diesem Tag nicht eingesetzt.";
+                tr.hinweis = satz("Der Wertungsrichter ist an diesem Tag nicht eingesetzt.");
         } else {
             if (!findeStarter(v, c.id))
                 return treffer;
@@ -161,7 +162,7 @@ std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checki
             std::sort(tr.startnummern.begin(), tr.startnummern.end());
             tr.startnummern.erase(std::unique(tr.startnummern.begin(), tr.startnummern.end()), tr.startnummern.end());
             if (tr.startnummern.empty())
-                tr.hinweis = "Das Paar hat im gewählten Arbeitsbereich keine Meldung.";
+                tr.hinweis = satz("Das Paar hat im gewählten Arbeitsbereich keine Meldung.");
         }
         treffer.push_back(tr);
         return treffer;
@@ -216,12 +217,12 @@ std::vector<Checkinzeile> meldungenZumCheckin(const Veranstaltung &v, const Chec
 std::string checkeEin(Veranstaltung &v, int turnier, int starterId, Anwesenheit a, const std::string &jetzt)
 {
     if (turnier < 0 || turnier >= static_cast<int>(v.turniere.size()))
-        return "Turnier nicht gefunden.";
+        return satz("Turnier nicht gefunden.");
     Meldung *m = meldungVon(v.turniere[static_cast<std::size_t>(turnier)], starterId);
     if (!m || m->status == Meldestatus::Abgemeldet)
-        return "Das Paar ist zu diesem Turnier nicht gemeldet.";
+        return satz("Das Paar ist zu diesem Turnier nicht gemeldet.");
     if (a == Anwesenheit::Anwesend && m->anwesenheit == Anwesenheit::FehltEntschuldigt && !v.checkin.entschuldigteEinchecken)
-        return "Das Paar ist als entschuldigt vermerkt; Einchecken ist in den Check-in-Einstellungen nicht erlaubt.";
+        return satz("Das Paar ist als entschuldigt vermerkt; Einchecken ist in den Check-in-Einstellungen nicht erlaubt.");
     if (a != Anwesenheit::Anwesend)
         m->eingechecktUm.clear();
     else if (m->anwesenheit != Anwesenheit::Anwesend)
@@ -251,18 +252,18 @@ std::vector<int> nachmeldbareTurniere(const Veranstaltung &v, const Checkinberei
 
 int meldeNachImCheckin(Veranstaltung &v, int turnier, int starterId, std::string *fehler, const std::string &jetzt)
 {
-    auto fehlt = [&](const char *text) {
+    auto fehlt = [&](const std::string &text) {
         if (fehler)
             *fehler = text;
         return 0;
     };
     if (v.checkin.nachmeldung == Nachmeldemodus::NichtErlauben)
-        return fehlt("Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.");
+        return fehlt(satz("Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt."));
     if (turnier < 0 || turnier >= static_cast<int>(v.turniere.size()) || !findeStarter(v, starterId))
-        return fehlt("Turnier oder Starter nicht gefunden.");
+        return fehlt(satz("Turnier oder Starter nicht gefunden."));
     Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
     if (const Meldung *m = meldungVon(t, starterId); m && m->status != Meldestatus::Abgemeldet)
-        return fehlt("Das Paar ist zu diesem Turnier schon gemeldet.");
+        return fehlt(satz("Das Paar ist zu diesem Turnier schon gemeldet."));
     Meldung &m = melde(v, t, starterId);
     m.status = Meldestatus::Nachgemeldet;
     m.anwesenheit = v.checkin.nachmeldung == Nachmeldemodus::DirektEinchecken ? Anwesenheit::Anwesend : Anwesenheit::Offen;
@@ -331,9 +332,9 @@ std::string checkeWrEin(Veranstaltung &v, int wertungsrichterId, const std::stri
                         const std::string &jetzt)
 {
     if (tag.empty())
-        return "Für den Check-in der Wertungsrichter bitte einen Tag oder ein Turnier wählen.";
+        return satz("Für den Check-in der Wertungsrichter bitte einen Tag oder ein Turnier wählen.");
     if (!findeWertungsrichter(v, wertungsrichterId))
-        return "Wertungsrichter nicht gefunden.";
+        return satz("Wertungsrichter nicht gefunden.");
     auto w = std::find_if(v.wrCheckin.begin(), v.wrCheckin.end(),
                           [&](const WrCheckin &x) { return x.wertungsrichterId == wertungsrichterId && x.tag == tag; });
     if (w == v.wrCheckin.end()) {
@@ -406,7 +407,7 @@ std::string wrAnwesenheitsHinweis(const Veranstaltung &v, const Turnier &t, cons
     }
     if (!n)
         return {};
-    return "Noch nicht als anwesend eingecheckt (Wertungsrichter): " + fehlen + ".";
+    return satz("Noch nicht als anwesend eingecheckt (Wertungsrichter): %1.", fehlen);
 }
 
 } // namespace tz

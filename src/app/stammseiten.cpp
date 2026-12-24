@@ -1,4 +1,5 @@
 #include "stammseiten.h"
+#include "anzeigenamen.h"
 #include "kern/startgeld.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
@@ -735,7 +736,7 @@ void StarterSeite::zeigeZulassung(const Starter *s)
                 continue;
             erstes = erstes ? erstes : &t;
             for (const std::string &h : zulassungshinweise(*m_k.v, t, *s, m->startnummer, false))
-                zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + qs(h);
+                zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + kernText(h);
         }
     // Mindestalter ist nicht erfasst: bei jeder Meldung bestätigen lassen.
     if (erstes)
@@ -746,7 +747,7 @@ void StarterSeite::zeigeZulassung(const Starter *s)
             const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
             if (const Meldung *m = meldungVon(t, s->id); m && startet(*m))
                 for (const std::string &h : doppelstarthinweise(*m_k.v, t, *s, m->startnummer))
-                    zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + qs(h);
+                    zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + kernText(h);
         }
     m_zulassungHinweis->setText(zeilen.join(u'\n'));
     m_zulassungHinweis->setVisible(!zeilen.isEmpty());

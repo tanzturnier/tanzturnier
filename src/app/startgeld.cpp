@@ -223,7 +223,7 @@ void StartgeldBereich::zahlungAbgelehnt(const std::string &kennung, const QStrin
         return;
     m_wartetAuf.clear();
     m_buchen->setEnabled(true);
-    m_meldung->setText(tr("Nicht gebucht: %1").arg(grund));
+    m_meldung->setText(tr("Nicht gebucht: %1").arg(kernText(grund)));
     aktualisiere();
 }
 

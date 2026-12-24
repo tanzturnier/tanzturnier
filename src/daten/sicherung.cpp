@@ -1,4 +1,5 @@
 #include "sicherung.h"
+#include "kern/qsatz.h"
 
 #include "speicher.h"
 
@@ -58,7 +59,7 @@ bool pruefeInhalt(const QByteArray &daten, Veranstaltung *v, QString *fehler)
     const QJsonDocument doc = QJsonDocument::fromJson(daten, &pe);
     if (pe.error != QJsonParseError::NoError || !doc.isObject()) {
         if (fehler)
-            *fehler = QStringLiteral("kein gültiges JSON (%1)").arg(pe.errorString());
+            *fehler = QSATZ("kein gültiges JSON (%1)").arg(pe.errorString());
         return false;
     }
     Veranstaltung tmp;
@@ -72,21 +73,21 @@ bool schreibeGeprueft(const QString &pfad, const QByteArray &daten, QString *feh
 {
     QSaveFile f(pfad);
     if (!f.open(QIODevice::WriteOnly)) {
-        *fehler = QStringLiteral("„%1“ lässt sich nicht schreiben: %2").arg(QDir::toNativeSeparators(pfad), f.errorString());
+        *fehler = QSATZ("„%1“ lässt sich nicht schreiben: %2").arg(QDir::toNativeSeparators(pfad), f.errorString());
         return false;
     }
     if (f.write(daten) != daten.size() || !f.commit()) {
-        *fehler = QStringLiteral("Schreiben von „%1“ fehlgeschlagen: %2").arg(QDir::toNativeSeparators(pfad), f.errorString());
+        *fehler = QSATZ("Schreiben von „%1“ fehlgeschlagen: %2").arg(QDir::toNativeSeparators(pfad), f.errorString());
         return false;
     }
     QFile zurueck(pfad);
     if (!zurueck.open(QIODevice::ReadOnly) || zurueck.readAll() != daten) {
-        *fehler = QStringLiteral("Prüflesen von „%1“ ergab nicht den geschriebenen Inhalt").arg(QDir::toNativeSeparators(pfad));
+        *fehler = QSATZ("Prüflesen von „%1“ ergab nicht den geschriebenen Inhalt").arg(QDir::toNativeSeparators(pfad));
         return false;
     }
     QString f2;
     if (!pruefeInhalt(daten, nullptr, &f2)) {
-        *fehler = QStringLiteral("Sicherung „%1“ ist nicht einlesbar: %2").arg(QDir::toNativeSeparators(pfad), f2);
+        *fehler = QSATZ("Sicherung „%1“ ist nicht einlesbar: %2").arg(QDir::toNativeSeparators(pfad), f2);
         return false;
     }
     return true;
@@ -97,13 +98,13 @@ Sicherungsergebnis schreibeSicherung(const QByteArray &daten, const QString &ver
 {
     Sicherungsergebnis r;
     if (veranstaltungsPfad.isEmpty()) {
-        r.fehler = QStringLiteral("Die Veranstaltung ist noch nicht gespeichert.");
+        r.fehler = QSATZ("Die Veranstaltung ist noch nicht gespeichert.");
         return r;
     }
     const QString ordner = sicherungsordner(veranstaltungsPfad);
     QDir dir(ordner);
     if (!dir.exists() && !QDir().mkpath(ordner)) {
-        r.fehler = QStringLiteral("Sicherungsordner „%1“ lässt sich nicht anlegen.").arg(QDir::toNativeSeparators(ordner));
+        r.fehler = QSATZ("Sicherungsordner „%1“ lässt sich nicht anlegen.").arg(QDir::toNativeSeparators(ordner));
         return r;
     }
     const QString name = freierName(dir, zeit, a);
@@ -119,17 +120,17 @@ Sicherungsergebnis schreibeSicherung(const QByteArray &daten, const QString &ver
         // Den Wurzelordner des Ziels nie selbst anlegen: ein fehlender USB-Stick
         // soll als Fehler auffallen, nicht als Ordner auf der Festplatte.
         if (!QFileInfo(ziel).isDir() || !QFileInfo(ziel).isWritable()) {
-            r.zweitFehler = QStringLiteral("Zweites Sicherungsziel „%1“ ist nicht erreichbar.").arg(QDir::toNativeSeparators(ziel));
+            r.zweitFehler = QSATZ("Zweites Sicherungsziel „%1“ ist nicht erreichbar.").arg(QDir::toNativeSeparators(ziel));
         } else {
             const QString ordner2 = sicherungsordnerIn(ziel, veranstaltungsPfad);
             if (!QDir().mkpath(ordner2)) {
-                r.zweitFehler = QStringLiteral("Ordner „%1“ im zweiten Sicherungsziel lässt sich nicht anlegen.")
+                r.zweitFehler = QSATZ("Ordner „%1“ im zweiten Sicherungsziel lässt sich nicht anlegen.")
                                     .arg(QDir::toNativeSeparators(ordner2));
             } else {
                 QDir dir2(ordner2);
                 QString f;
                 if (!schreibeGeprueft(dir2.filePath(freierName(dir2, zeit, a)), daten, &f))
-                    r.zweitFehler = QStringLiteral("Zweites Sicherungsziel: %1").arg(f);
+                    r.zweitFehler = QSATZ("Zweites Sicherungsziel: %1").arg(f);
                 else
                     raeumeAuf(ordner2, e.obergrenze, zeit);
             }
@@ -198,15 +199,15 @@ QString anlassText(Sicherungsanlass a)
 {
     switch (a) {
     case Sicherungsanlass::Zeit: return QStringLiteral("zeitgesteuert");
-    case Sicherungsanlass::VonHand: return QStringLiteral("von Hand");
-    case Sicherungsanlass::Auslosung: return QStringLiteral("nach Auslosung");
-    case Sicherungsanlass::Wertungszettel: return QStringLiteral("nach Wertungsrichterzettel");
+    case Sicherungsanlass::VonHand: return QSATZ("von Hand");
+    case Sicherungsanlass::Auslosung: return QSATZ("nach Auslosung");
+    case Sicherungsanlass::Wertungszettel: return QSATZ("nach Wertungsrichterzettel");
     case Sicherungsanlass::Rundenende: return QStringLiteral("Rundenende");
     case Sicherungsanlass::Turnierabschluss: return QStringLiteral("Turnierende");
-    case Sicherungsanlass::VorImport: return QStringLiteral("vor Import");
-    case Sicherungsanlass::VorWiederherstellen: return QStringLiteral("vor Wiederherstellen");
-    case Sicherungsanlass::VorFassungswechsel: return QStringLiteral("vor Fassungswechsel");
-    case Sicherungsanlass::VorRundenErsetzen: return QStringLiteral("vor Ersetzen der Runden");
+    case Sicherungsanlass::VorImport: return QSATZ("vor Import");
+    case Sicherungsanlass::VorWiederherstellen: return QSATZ("vor Wiederherstellen");
+    case Sicherungsanlass::VorFassungswechsel: return QSATZ("vor Fassungswechsel");
+    case Sicherungsanlass::VorRundenErsetzen: return QSATZ("vor Ersetzen der Runden");
     case Sicherungsanlass::Unbekannt: break;
     }
     return QStringLiteral("unbekannt");
@@ -288,7 +289,7 @@ Sicherungsergebnis sichereDateistand(const QString &veranstaltungsPfad, Sicherun
     QFile f(veranstaltungsPfad);
     if (!f.open(QIODevice::ReadOnly)) {
         Sicherungsergebnis r;
-        r.fehler = QStringLiteral("Veranstaltungsdatei „%1“ ist nicht lesbar: %2")
+        r.fehler = QSATZ("Veranstaltungsdatei „%1“ ist nicht lesbar: %2")
                        .arg(QDir::toNativeSeparators(veranstaltungsPfad), f.errorString());
         return r;
     }
@@ -392,21 +393,21 @@ QStringList standUnterschiede(const Veranstaltung &aktuell, const Veranstaltung 
     QStringList z;
     auto zeile = [&z](const QString &was, int jetzt, int dort) {
         if (jetzt != dort)
-            z << QStringLiteral("%1: jetzt %2, in der Sicherung %3").arg(was).arg(jetzt).arg(dort);
+            z << QSATZ("%1: jetzt %2, in der Sicherung %3").arg(was).arg(jetzt).arg(dort);
     };
     zeile(QStringLiteral("Turniere"), static_cast<int>(aktuell.turniere.size()), static_cast<int>(sicherung.turniere.size()));
     zeile(QStringLiteral("Runden"), rundenZahl(aktuell), rundenZahl(sicherung));
-    zeile(QStringLiteral("Erfasste Wertungsrichterzettel"), zettelZahl(aktuell), zettelZahl(sicherung));
-    zeile(QStringLiteral("Abgeschlossene Turniere"), abgeschlosseneZahl(aktuell), abgeschlosseneZahl(sicherung));
+    zeile(QSATZ("Erfasste Wertungsrichterzettel"), zettelZahl(aktuell), zettelZahl(sicherung));
+    zeile(QSATZ("Abgeschlossene Turniere"), abgeschlosseneZahl(aktuell), abgeschlosseneZahl(sicherung));
     zeile(QStringLiteral("Starter"), static_cast<int>(aktuell.starter.size()), static_cast<int>(sicherung.starter.size()));
     for (const Turnier &t : aktuell.turniere)
         if (std::ranges::find(sicherung.turniere, t.id, &Turnier::id) == sicherung.turniere.end())
-            z << QStringLiteral("Nur jetzt vorhanden: %1").arg(QString::fromStdString(t.titel));
+            z << QSATZ("Nur jetzt vorhanden: %1").arg(QString::fromStdString(t.titel));
     for (const Turnier &t : sicherung.turniere)
         if (std::ranges::find(aktuell.turniere, t.id, &Turnier::id) == aktuell.turniere.end())
-            z << QStringLiteral("Nur in der Sicherung: %1").arg(QString::fromStdString(t.titel));
+            z << QSATZ("Nur in der Sicherung: %1").arg(QString::fromStdString(t.titel));
     if (aktuell.regelwerk.tso != sicherung.regelwerk.tso)
-        z << QStringLiteral("Regelwerksfassung: jetzt TSO %1, in der Sicherung TSO %2")
+        z << QSATZ("Regelwerksfassung: jetzt TSO %1, in der Sicherung TSO %2")
                  .arg(QString::fromStdString(aktuell.regelwerk.tso), QString::fromStdString(sicherung.regelwerk.tso));
     return z;
 }
@@ -423,15 +424,15 @@ bool stelleSicherungWiederHer(const QString &sicherungsPfad, const QString &vera
     Veranstaltung v;
     QString f;
     if (!lade(sicherungsPfad, v, &f))
-        return scheitere(QStringLiteral("Die Sicherung ist beschädigt oder nicht lesbar: %1").arg(f));
+        return scheitere(QSATZ("Die Sicherung ist beschädigt oder nicht lesbar: %1").arg(f));
     const Sicherungsergebnis vor = legeSicherungAn(aktuell, veranstaltungsPfad, Sicherungsanlass::VorWiederherstellen, e);
     if (!vor.ok)
-        return scheitere(QStringLiteral("Der aktuelle Stand ließ sich nicht vorher sichern, daher wurde nichts "
+        return scheitere(QSATZ("Der aktuelle Stand ließ sich nicht vorher sichern, daher wurde nichts "
                                         "wiederhergestellt: %1").arg(vor.fehler));
     if (vorSicherung)
         *vorSicherung = vor.pfad;
     if (!speichere(v, veranstaltungsPfad, &f))
-        return scheitere(QStringLiteral("Die Veranstaltungsdatei ließ sich nicht schreiben: %1").arg(f));
+        return scheitere(QSATZ("Die Veranstaltungsdatei ließ sich nicht schreiben: %1").arg(f));
     if (wiederhergestellt)
         *wiederhergestellt = std::move(v);
     return true;
@@ -570,7 +571,7 @@ Sicherungsergebnis Sicherungsdienst::fuehreAus(Sicherungsanlass a)
     const QString pfad = m_pfad ? m_pfad() : QString();
     Sicherungsergebnis r;
     if (!v || pfad.isEmpty()) {
-        r.fehler = QStringLiteral("Die Veranstaltung ist noch nicht gespeichert.");
+        r.fehler = QSATZ("Die Veranstaltung ist noch nicht gespeichert.");
         if (a == Sicherungsanlass::VonHand)
             melde(r, a);
         return r;

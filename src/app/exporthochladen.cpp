@@ -7,6 +7,7 @@
 // Sekunde. Bestätigungen (Fingerabdruck) gibt es nur hier, nie im
 // automatischen Export. Kennwörter gehen nur in den Geheimspeicher.
 #include "exportdialoge.h"
+#include "anzeigenamen.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
 
@@ -279,7 +280,7 @@ void HtmlExportDialog::merkeKennwort()
     const bool dauerhaft = m_kennwortMerken->isEnabled() && m_kennwortMerken->isChecked();
     if (!geheimspeicher().schreibe(z.konto(), k, dauerhaft, &fehler))
         m_bericht->append(rot(tr("Kennwort konnte nicht im %1 gespeichert werden (%2); es gilt nur für diese Sitzung.")
-                                  .arg(geheimspeicher().name(), fehler)));
+                                  .arg(kernText(geheimspeicher().name()), kernText(fehler))));
     m_kennwort->clear();
     aktualisiereHochladen();
 }
@@ -466,7 +467,7 @@ void HtmlExportDialog::starteHochladen(const QString &ordner)
                           return;
                       }
                       m_hochladenStand->setText(tr("Hochladen gescheitert."));
-                      QString text = tr("Hochladen nach %1 gescheitert: %2").arg(ziel->beschreibung(), a.fehler.text);
+                      QString text = tr("Hochladen nach %1 gescheitert: %2").arg(ziel->beschreibung(), kernText(a.fehler.text));
                       if (!a.offen.isEmpty())
                           text += QLatin1Char(' ')
                                   + tr("%1 Dateien nicht übertragen; der nächste Export holt sie nach.").arg(a.offen.size());

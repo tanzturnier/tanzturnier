@@ -42,7 +42,7 @@ QString zeilen(const std::vector<std::string> &l)
 {
     QStringList r;
     for (const auto &s : l)
-        r << qs(s);
+        r << kernText(s);
     return r.join(u'\n');
 }
 
@@ -316,7 +316,7 @@ void AjsRundenDialog::fuelleFestlegung()
     const AjsGeltungspruefung g = ajsVorgesehen(m_regeln, m_t, m_ri);
     const AjsRegeln &regeln = ajs ? r.ajs.regeln : m_regeln.regeln.ajs;
     const AjsToleranzvorgabe tv = ajsToleranzvorgabe(regeln, m_t.turnierform, ajsRundentypImTurnier(regeln, m_t, m_ri));
-    QString geltung = qs(g.text);
+    QString geltung = kernText(g.text);
     if (tv.chairperson)
         geltung += tr(" Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (keine WDSF-Vorgabe): bitte "
                       "ausdrücklich wählen.");
@@ -508,7 +508,7 @@ void AjsRundenDialog::wertGeaendert(QTableWidgetItem *i)
             i->setText(anzeigeZahl(ajsWertText(ajsWertAusEingabe(text.toStdString())))); // „875“ → „8,75“
     }
     if (!fehler.isEmpty()) {
-        m_erfStand->setText(fehler);
+        m_erfStand->setText(kernText(fehler));
         return;
     }
     zeigeErfassungsstand();
@@ -630,12 +630,12 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
         // WDSF (HB 3.11, Rules E.8.1.2): alle Gleichstehenden kommen weiter.
         n = w.mitAllen;
         if (alle < 0 && isVisible())
-            Systemmeldung::information(this, windowTitle(), qs(w.hinweis));
+            Systemmeldung::information(this, windowTitle(), kernText(w.hinweis));
         m_vermerke.push_back("AJS: Gleichstand an der Grenze, alle Gleichstehenden kommen weiter (" + std::to_string(n)
                              + " Paare, HB 3.11)");
     } else if (w.gleichstandAnGrenze) {
         if (alle < 0) {
-            QMessageBox m(QMessageBox::Question, windowTitle(), qs(w.hinweis), QMessageBox::NoButton, this);
+            QMessageBox m(QMessageBox::Question, windowTitle(), kernText(w.hinweis), QMessageBox::NoButton, this);
             auto *ja = m.addButton(tr("Alle %1 weiter").arg(w.mitAllen), QMessageBox::AcceptRole);
             auto *nein = m.addButton(tr("Nur %1 weiter").arg(w.ohne), QMessageBox::RejectRole);
             m.addButton(QMessageBox::Cancel);
@@ -662,7 +662,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
     if (!legeNaechsteRundeMitEntscheidungAn(this, m_t, m_ri, n, art, m_regeln,
                                             QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), &f)) {
         if (isVisible() && !f.empty())
-            Systemmeldung::information(this, windowTitle(), qs(f));
+            Systemmeldung::information(this, windowTitle(), kernText(f));
         return false;
     }
     m_vermerke.push_back("AJS: " + std::to_string(n) + " Paare kommen weiter, Folgerunde angelegt");

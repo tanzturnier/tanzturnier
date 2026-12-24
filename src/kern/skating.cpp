@@ -1,4 +1,5 @@
 #include "skating.h"
+#include "kern/satz.h"
 
 #include <algorithm>
 #include <string>
@@ -237,8 +238,7 @@ std::vector<std::string> pruefeEndrunde(const std::vector<TanzWertungen> &wertun
         for (const auto &zeile : wertungen[t])
             passt = passt && zeile.size() == richter;
         if (!passt) {
-            hinweise.push_back("Tanz " + std::to_string(t + 1)
-                               + ": unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)");
+            hinweise.push_back(satz("Tanz %1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)", t + 1));
             return hinweise;
         }
     }
@@ -252,8 +252,7 @@ std::vector<std::string> pruefeEndrunde(const std::vector<TanzWertungen> &wertun
             for (int s = 0; s < n && gueltig; ++s) {
                 const int p = tanz[s][w];
                 if (p < 1 || p > n) {
-                    hinweise.push_back("Tanz " + std::to_string(t + 1) + ", WR "
-                                       + std::to_string(w + 1) + ": Wertung fehlt oder ungültig");
+                    hinweise.push_back(satz("Tanz %1, WR %2: Wertung fehlt oder ungültig", t + 1, w + 1));
                     gueltig = false;
                 } else {
                     ++vergeben[p];
@@ -261,9 +260,7 @@ std::vector<std::string> pruefeEndrunde(const std::vector<TanzWertungen> &wertun
             }
             for (int p = 1; gueltig && p <= n; ++p) {
                 if (vergeben[p] > 1)
-                    hinweise.push_back("Tanz " + std::to_string(t + 1) + ", WR "
-                                       + std::to_string(w + 1) + ": Platz " + std::to_string(p)
-                                       + " mehrfach vergeben");
+                    hinweise.push_back(satz("Tanz %1, WR %2: Platz %3 mehrfach vergeben", t + 1, w + 1, p));
             }
         }
     }

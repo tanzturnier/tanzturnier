@@ -1,4 +1,5 @@
 #include "qualifikation.h"
+#include "kern/satz.h"
 
 #include "kern/fundstellen.h"
 
@@ -27,37 +28,36 @@ Schnittoption bewerteEndrunde(int k, int n, int teiler, const Vorrundenergebnis 
     if (r.auswahlDurchTurnierleiter) {
         if (k >= g.auswahlVon && k <= g.auswahlBis) {
             o.zulaessigkeit = Zulaessigkeit::Zulaessig;
-            o.begruendung = "Auswahl durch den Turnierleiter, Endrunde " + zahl(g.auswahlVon) + " bis " + zahl(g.auswahlBis)
-                            + " Paare (TSO F I 6.5.4.5)";
+            o.begruendung = satz("Auswahl durch den Turnierleiter, Endrunde %1 bis %2 Paare (TSO F I 6.5.4.5)",
+                                 zahl(g.auswahlVon), zahl(g.auswahlBis));
         } else {
-            o.begruendung = "Endrunde mit mindestens " + zahl(g.auswahlVon) + " und höchstens " + zahl(g.auswahlBis)
-                            + " Paaren (TSO F I 6.5.4.5)";
+            o.begruendung = satz("Endrunde mit mindestens %1 und höchstens %2 Paaren (TSO F I 6.5.4.5)", zahl(g.auswahlVon),
+                                 zahl(g.auswahlBis));
         }
         return o;
     }
     if (n <= kEndrunde) {
         if (k == n) {
             o.zulaessigkeit = Zulaessigkeit::Pflicht;
-            o.begruendung = "Höchstens sechs Paare am Start: Endrunde mit allen Paaren (TSO F I 6.5.4.4, 6.7.3)";
+            o.begruendung = satz("Höchstens sechs Paare am Start: Endrunde mit allen Paaren (TSO F I 6.5.4.4, 6.7.3)");
         } else {
-            o.begruendung = "Bei höchstens sechs Paaren tanzen alle die Endrunde (TSO F I 6.5.4.4)";
+            o.begruendung = satz("Bei höchstens sechs Paaren tanzen alle die Endrunde (TSO F I 6.5.4.4)");
         }
         return o;
     }
     const bool haelfteAusgesetzt = nachZw(r) || r.gleichstandAmTeilerVorher;
     if (!haelfteAusgesetzt && 2 * (k + r.gesetzteFuerNaechsteRunde) < n) {
-        o.begruendung = "Weniger als die Hälfte der " + zahl(n)
-                        + " Paare der Runde (TSO F I 6.5.4.1)";
+        o.begruendung = satz("Weniger als die Hälfte der %1 Paare der Runde (TSO F I 6.5.4.1)", zahl(n));
         return o;
     }
     if (teiler > kEndrunde) {
         if (k > kEndrunde + 1) {
-            o.begruendung = "Endrunde mit höchstens " + sieben + " Paaren (TSO F I 6.5.4.4)";
+            o.begruendung = satz("Endrunde mit höchstens %1 Paaren (TSO F I 6.5.4.4)", sieben);
         } else {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
-            o.begruendung = "Geplant ist eine Zwischenrunde mit " + zahl(teiler)
-                            + " Paaren; Endrunde statt Zwischenrunde ist Entscheidung des "
-                              "Turnierleiters (D 4.5.1) mit Begründung (" + fundstelle(r.regeln, Fundstelle::Turnierbericht) + ")";
+            o.begruendung = satz("Geplant ist eine Zwischenrunde mit %1 Paaren; Endrunde statt Zwischenrunde ist Entscheidung "
+                                 "des Turnierleiters (D 4.5.1) mit Begründung (%2)",
+                                 zahl(teiler), fundstelle(r.regeln, Fundstelle::Turnierbericht));
         }
         return o;
     }
@@ -66,7 +66,7 @@ Schnittoption bewerteEndrunde(int k, int n, int teiler, const Vorrundenergebnis 
     const bool siebenMoeglich = std::find(s.begin(), s.end(), kEndrunde + 1) != s.end();
     if (k == kEndrunde) {
         o.zulaessigkeit = Zulaessigkeit::Pflicht;
-        o.begruendung = "Endrunde mit sechs Paaren (TSO F I 6.7.3, 6.5.4.4)";
+        o.begruendung = satz("Endrunde mit sechs Paaren (TSO F I 6.7.3, 6.5.4.4)");
     } else if (k < kEndrunde) {
         int bester = 0;
         for (int x : s)
@@ -74,36 +74,37 @@ Schnittoption bewerteEndrunde(int k, int n, int teiler, const Vorrundenergebnis 
                 bester = x;
         if (nachZw(r) && !siebenMoeglich && k == bester) {
             o.zulaessigkeit = Zulaessigkeit::Pflicht;
-            o.begruendung = "Nach der zweiten Zwischenrunde: größtmögliche Endrunde, höchstens "
-                            "sechs Paare (TSO F I 6.5.4.4)";
+            o.begruendung
+                = satz("Nach der zweiten Zwischenrunde: größtmögliche Endrunde, höchstens sechs Paare (TSO F I 6.5.4.4)");
         } else if (sechsMoeglich || siebenMoeglich || nachZw(r)) {
-            o.begruendung = "Endrunde grundsätzlich mit sechs Paaren (TSO F I 6.7.3, 6.5.4.4)";
+            o.begruendung = satz("Endrunde grundsätzlich mit sechs Paaren (TSO F I 6.7.3, 6.5.4.4)");
         } else {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
-            o.begruendung = "Endrunde mit weniger als sechs Paaren bei Gleichstand über Platz 6: "
-                            "von TSO F I 6.5.4.4 nicht geregelt, Entscheidung des Turnierleiters "
-                            "(D 4.5.2) mit Begründung im Turnierbericht (" + fundstelle(r.regeln, Fundstelle::Turnierbericht) + ")";
+            o.begruendung = satz("Endrunde mit weniger als sechs Paaren bei Gleichstand über Platz 6: von TSO F I 6.5.4.4 nicht "
+                                 "geregelt, Entscheidung des Turnierleiters (D 4.5.2) mit Begründung im Turnierbericht (%1)",
+                                 fundstelle(r.regeln, Fundstelle::Turnierbericht));
         }
     } else if (k == kEndrunde + 1) {
         if (sechsMoeglich) {
-            o.begruendung = "Keine Platzgleichheit auf Platz 6: Endrunde mit sechs Paaren "
-                            "(TSO F I 6.5.4.4, 6.7.3)";
+            o.begruendung = satz("Keine Platzgleichheit auf Platz 6: Endrunde mit sechs Paaren (TSO F I 6.5.4.4, 6.7.3)");
         } else if (g.erweiterungNachZwischenrunde && r.getanzteZwischenrunden >= 1) {
             o.zulaessigkeit = Zulaessigkeit::Pflicht;
-            o.begruendung = "Platzgleichheit bis Platz " + sieben + " nach einer Zwischenrunde: Endrunde mit "
-                            + sieben + " Paaren (TSO F I 6.5.4.4)";
+            o.begruendung
+                = satz("Platzgleichheit bis Platz %1 nach einer Zwischenrunde: Endrunde mit %2 Paaren (TSO F I 6.5.4.4)", sieben,
+                       sieben);
         } else if (r.paareDerVorrunde <= g.erweiterungBeiVorrundeHoechstens) {
             o.zulaessigkeit = Zulaessigkeit::Zulaessig;
-            o.begruendung = "Vorrunde mit höchstens " + zahl(g.erweiterungBeiVorrundeHoechstens) + " Paaren und Platzgleichheit bis Platz " + sieben + ": "
-                            "Endrunde mit " + sieben + " Paaren kann sofort folgen (TSO F I 6.5.4.4)";
+            o.begruendung = satz("Vorrunde mit höchstens %1 Paaren und Platzgleichheit bis Platz %2: Endrunde mit %3 Paaren kann "
+                                 "sofort folgen (TSO F I 6.5.4.4)",
+                                 zahl(g.erweiterungBeiVorrundeHoechstens), sieben, sieben);
         } else {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
-            o.begruendung = "Platzgleichheit bis Platz " + sieben + " nach einer Vorrunde mit mehr als " + grenze + " "
-                            "Paaren: von TSO F I 6.5.4.4 nicht geregelt, Entscheidung des "
-                            "Turnierleiters (D 4.5.2) mit Begründung (" + fundstelle(r.regeln, Fundstelle::Turnierbericht) + ")";
+            o.begruendung = satz("Platzgleichheit bis Platz %1 nach einer Vorrunde mit mehr als %2 Paaren: von TSO F I 6.5.4.4 "
+                                 "nicht geregelt, Entscheidung des Turnierleiters (D 4.5.2) mit Begründung (%3)",
+                                 sieben, grenze, fundstelle(r.regeln, Fundstelle::Turnierbericht));
         }
     } else {
-        o.begruendung = "Endrunde mit höchstens " + sieben + " Paaren (TSO F I 6.5.4.4)";
+        o.begruendung = satz("Endrunde mit höchstens %1 Paaren (TSO F I 6.5.4.4)", sieben);
     }
     return o;
 }
@@ -119,17 +120,17 @@ Schnittoption bewerteZwischenrunde(int k, int n, int teiler, const Vorrundenerge
     const std::string sieben = zahl(kEndrunde + 1), grenze = zahl(g.erweiterungBeiVorrundeHoechstens);
     Schnittoption o{k, Rundenziel::Zwischenrunde, Zulaessigkeit::Unzulaessig, {}};
     if (r.getanzteZwischenrunden >= maxZw) {
-        o.begruendung = "Höchstens " + zahl(maxZw) + " Zwischenrunden bei " + zahl(r.paareImTurnier > 0 ? r.paareImTurnier : r.paareDerVorrunde)
-                        + " Paaren (TSO F I 6.5.1.1)";
+        o.begruendung = satz("Höchstens %1 Zwischenrunden bei %2 Paaren (TSO F I 6.5.1.1)", zahl(maxZw),
+                             zahl(r.paareImTurnier > 0 ? r.paareImTurnier : r.paareDerVorrunde));
         return o;
     }
     if (r.auswahlDurchTurnierleiter) {
         o.zulaessigkeit = Zulaessigkeit::Zulaessig;
-        o.begruendung = "Auswahl für Zwischenrunden durch den Turnierleiter (TSO F I 6.5.4.5)";
+        o.begruendung = satz("Auswahl für Zwischenrunden durch den Turnierleiter (TSO F I 6.5.4.5)");
         return o;
     }
     if (!r.gleichstandAmTeilerVorher && 2 * (k + r.gesetzteFuerNaechsteRunde) < n) {
-        o.begruendung = "Weniger als die Hälfte der " + zahl(n) + " Paare der Runde (TSO F I 6.5.4.1)";
+        o.begruendung = satz("Weniger als die Hälfte der %1 Paare der Runde (TSO F I 6.5.4.1)", zahl(n));
         return o;
     }
     if (teiler > kEndrunde) {
@@ -142,17 +143,19 @@ Schnittoption bewerteZwischenrunde(int k, int n, int teiler, const Vorrundenerge
             }
         if (k == regel) {
             o.zulaessigkeit = Zulaessigkeit::Pflicht;
-            o.begruendung = k > teiler ? "Platzgleichheit am Teiler " + zahl(teiler)
-                                             + ": alle platzgleichen Paare sind qualifiziert (TSO F I 6.5.4.3)"
-                                       : "Teiler " + zahl(teiler) + " ohne Platzgleichheit (TSO F I 6.5.4.6, 6.7.3)";
+            o.begruendung
+                = k > teiler ? satz("Platzgleichheit am Teiler %1: alle platzgleichen Paare sind qualifiziert (TSO F I 6.5.4.3)",
+                                    zahl(teiler))
+                             : satz("Teiler %1 ohne Platzgleichheit (TSO F I 6.5.4.6, 6.7.3)", zahl(teiler));
         } else if (k < teiler) {
-            o.begruendung = "Unter dem Teiler " + zahl(teiler)
-                            + ": die Wertungsrichter haben so viele Paare ermittelt (TSO F I 6.7.3), "
-                              "Platzgleiche am Teiler sind qualifiziert (TSO F I 6.5.4.3)";
+            o.begruendung = satz("Unter dem Teiler %1: die Wertungsrichter haben so viele Paare ermittelt (TSO F I 6.7.3), "
+                                 "Platzgleiche am Teiler sind qualifiziert (TSO F I 6.5.4.3)",
+                                 zahl(teiler));
         } else {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
-            o.begruendung = "Mehr Paare als nach TSO F I 6.5.4.3 nötig: Entscheidung des Turnierleiters "
-                            "über die Paarzahl (D 4.5.2) mit Begründung (" + fundstelle(r.regeln, Fundstelle::Turnierbericht) + ")";
+            o.begruendung = satz("Mehr Paare als nach TSO F I 6.5.4.3 nötig: Entscheidung des Turnierleiters über die Paarzahl "
+                                 "(D 4.5.2) mit Begründung (%1)",
+                                 fundstelle(r.regeln, Fundstelle::Turnierbericht));
         }
         return o;
     }
@@ -161,34 +164,33 @@ Schnittoption bewerteZwischenrunde(int k, int n, int teiler, const Vorrundenerge
     const bool sechsMoeglich = std::find(s.begin(), s.end(), kEndrunde) != s.end();
     const bool siebenMoeglich = std::find(s.begin(), s.end(), kEndrunde + 1) != s.end();
     if (sechsMoeglich) {
-        o.begruendung = "Keine Platzgleichheit auf Platz 6: Endrunde mit sechs Paaren "
-                        "(TSO F I 6.5.4.4, 6.7.3)";
+        o.begruendung = satz("Keine Platzgleichheit auf Platz 6: Endrunde mit sechs Paaren (TSO F I 6.5.4.4, 6.7.3)");
     } else if (siebenMoeglich && k > kEndrunde + 1) {
-        o.begruendung = "Platzgleichheit nur bis Platz " + sieben + ": keine größere Zwischenrunde "
-                        "(TSO F I 6.5.4.4)";
+        o.begruendung = satz("Platzgleichheit nur bis Platz %1: keine größere Zwischenrunde (TSO F I 6.5.4.4)", sieben);
     } else if (nachZw(r)) {
-        o.begruendung = "Nach der zweiten Zwischenrunde folgt die Endrunde mit höchstens sechs "
-                        "Paaren (TSO F I 6.5.4.4)";
+        o.begruendung = satz("Nach der zweiten Zwischenrunde folgt die Endrunde mit höchstens sechs Paaren (TSO F I 6.5.4.4)");
     } else if (r.getanzteZwischenrunden == 0 && r.paareDerVorrunde <= g.erweiterungBeiVorrundeHoechstens
                && k == kEndrunde + 1) {
         o.zulaessigkeit = Zulaessigkeit::Zulaessig;
-        o.begruendung = "Vorrunde mit höchstens " + grenze + " Paaren, Platzgleichheit bis Platz " + sieben + ": statt der "
-                        "Endrunde mit " + sieben + " Paaren auch eine Zwischenrunde (TSO F I 6.5.4.4, „kann“)";
+        o.begruendung = satz("Vorrunde mit höchstens %1 Paaren, Platzgleichheit bis Platz %2: statt der Endrunde mit %3 Paaren "
+                             "auch eine Zwischenrunde (TSO F I 6.5.4.4, „kann“)",
+                             grenze, sieben, sieben);
     } else if (k == kEndrunde + 1) {
-        o.begruendung = "Platzgleichheit bis Platz " + sieben + " nach einer Zwischenrunde: Endrunde mit " + sieben + " "
-                        "Paaren ist Pflicht (TSO F I 6.5.4.4)";
+        o.begruendung
+            = satz("Platzgleichheit bis Platz %1 nach einer Zwischenrunde: Endrunde mit %2 Paaren ist Pflicht (TSO F I 6.5.4.4)",
+                   sieben, sieben);
     } else if (r.getanzteZwischenrunden == 0
                && std::find(g.zwischenrundeBeiVorrunde.begin(), g.zwischenrundeBeiVorrunde.end(), r.paareDerVorrunde)
                       != g.zwischenrundeBeiVorrunde.end()) {
         // Pflicht ist die Rundenart; die Paarzahl („sinnvoll 9 oder 10“) nicht.
         o.zulaessigkeit = Zulaessigkeit::Zulaessig;
-        o.begruendung = "Vorrunde mit 11 oder 12 Paaren, Platzgleichheit bis Platz 8 oder weiter: "
-                        "Zwischenrunde ist Pflicht, sinnvoll 9 oder 10 Paare (TSO F I 6.5.4.4)";
+        o.begruendung = satz("Vorrunde mit 11 oder 12 Paaren, Platzgleichheit bis Platz 8 oder weiter: Zwischenrunde ist "
+                             "Pflicht, sinnvoll 9 oder 10 Paare (TSO F I 6.5.4.4)");
     } else {
         o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
-        o.begruendung = "Platzgleichheit bis Platz 8 oder weiter in dieser Lage von TSO F I 6.5.4.4 "
-                        "nicht geregelt: Entscheidung des Turnierleiters (D 4.5.1/4.5.2) mit "
-                        "Begründung (" + fundstelle(r.regeln, Fundstelle::Turnierbericht) + ")";
+        o.begruendung = satz("Platzgleichheit bis Platz 8 oder weiter in dieser Lage von TSO F I 6.5.4.4 nicht geregelt: "
+                             "Entscheidung des Turnierleiters (D 4.5.1/4.5.2) mit Begründung (%1)",
+                             fundstelle(r.regeln, Fundstelle::Turnierbericht));
     }
     return o;
 }
@@ -257,8 +259,10 @@ Schnittanalyse analysiereSchnitte(const Vorrundenergebnis &e, int teiler, const 
     return a;
 }
 
-std::vector<std::string> pruefeSchnittwahl(const Schnittanalyse &a, int paare, Rundenziel ziel)
+std::vector<std::string> pruefeSchnittwahl(const Schnittanalyse &a, int paare, Rundenziel ziel, bool *nurHinweis)
 {
+    if (nurHinweis)
+        *nurHinweis = false;
     std::vector<std::string> gruende;
     const Schnittoption *gewaehlt = nullptr;
     for (const auto &o : a.optionen)
@@ -268,11 +272,10 @@ std::vector<std::string> pruefeSchnittwahl(const Schnittanalyse &a, int paare, R
         bool schnittMoeglich = false;
         for (const auto &o : a.optionen)
             schnittMoeglich = schnittMoeglich || o.paare == paare;
-        gruende.push_back(schnittMoeglich
-                              ? "Diese Rundenart ist bei " + zahl(paare) + " Paaren nicht vorgesehen"
-                              : "Bei " + zahl(paare)
-                                    + " Paaren trennt der Schnitt Paare mit gleicher Kreuzzahl "
-                                      "(TSO F I 6.5.4.3)");
+        gruende.push_back(
+            schnittMoeglich
+                ? satz("Diese Rundenart ist bei %1 Paaren nicht vorgesehen", zahl(paare))
+                : satz("Bei %1 Paaren trennt der Schnitt Paare mit gleicher Kreuzzahl (TSO F I 6.5.4.3)", zahl(paare)));
         return gruende;
     }
     if (gewaehlt->zulaessigkeit == Zulaessigkeit::Unzulaessig) {
@@ -280,13 +283,17 @@ std::vector<std::string> pruefeSchnittwahl(const Schnittanalyse &a, int paare, R
         return gruende;
     }
     if (gewaehlt->zulaessigkeit == Zulaessigkeit::Turnierleitung) {
-        gruende.push_back("Hinweis: " + gewaehlt->begruendung);
+        if (nurHinweis)
+            *nurHinweis = true;
+        gruende.push_back(satz("Hinweis: %1", gewaehlt->begruendung));
         return gruende;
     }
     for (const auto &o : a.optionen)
         if (o.zulaessigkeit == Zulaessigkeit::Pflicht && &o != gewaehlt) {
-            gruende.push_back("Vorgeschrieben ist " + std::string(o.ziel == Rundenziel::Endrunde ? "eine Endrunde" : "eine Zwischenrunde")
-                              + " mit " + zahl(o.paare) + " Paaren: " + o.begruendung);
+            gruende.push_back(
+                satz("Vorgeschrieben ist %1 mit %2 Paaren: %3",
+                     std::string(o.ziel == Rundenziel::Endrunde ? satz("eine Endrunde") : satz("eine Zwischenrunde")),
+                     zahl(o.paare), o.begruendung));
             return gruende;
         }
     return gruende;

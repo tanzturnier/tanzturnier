@@ -1,4 +1,5 @@
 #include "videosignalzeile.h"
+#include "anzeigenamen.h"
 #include "systemfarben.h"
 
 #include <QComboBox>
@@ -186,7 +187,7 @@ void VideoSignalzeile::sucheGeraete()
             fuelle(m_zweiter, "zweiter");
     }
     setzeTextrolle(m_text, Farbrolle::Gedaempft);
-    m_text->setText(grund);
+    m_text->setText(kernText(grund));
     bedienbar();
 }
 

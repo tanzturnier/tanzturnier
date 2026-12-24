@@ -156,7 +156,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
                         return;
                     m_sperrInhaber = m_netzbetrieb->sperreBei(m_id);
                     setzeBearbeiten(false, m_sperrInhaber);
-                    m_sperrHinweis->setText(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(grund));
+                    m_sperrHinweis->setText(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(kernText(grund)));
                     m_sperrHinweis->setToolTip(grund);
                     m_sperrHinweis->show();
                     m_sperrErneut->show();

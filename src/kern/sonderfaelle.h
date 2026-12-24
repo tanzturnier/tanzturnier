@@ -66,7 +66,8 @@ struct Endrundenlift {
 };
 std::vector<std::string> pruefeEndrundeMitAusfaellen(const std::vector<TanzWertungen> &wertungen,
                                                      const std::vector<Endrundenausfall> &ausfaelle,
-                                                     const std::vector<Endrundenlift> &lifts = {});
+                                                     const std::vector<Endrundenlift> &lifts = {},
+                                                     const std::vector<std::string> &taenze = {}); // sonst „Tanz 1“ …
 
 // Kurzer Ergebnisvermerk, z. B. "Aufgabe ab Tanz 3 (Wiener Walzer)".
 // `taenze` darf leer sein, dann ohne Tanzname.

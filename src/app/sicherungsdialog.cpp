@@ -183,7 +183,7 @@ void SicherungsDialog::aktualisiere()
     const bool gespeichert = !pfad.isEmpty();
     m_jetzt->setEnabled(gespeichert);
     const QString grund = gespeichert ? QString() : mitMenuenamen(tr("Erst möglich, wenn die Veranstaltung gespeichert ist (Datei → Jetzt speichern)."));
-    m_jetztGrund->setText(grund);
+    m_jetztGrund->setText(kernText(grund));
     m_jetzt->setToolTip(grund);
     if (!gespeichert) {
         m_ordner->setText(tr("Die Veranstaltung ist noch nicht gespeichert; Sicherungen gibt es erst nach dem "
@@ -200,7 +200,7 @@ void SicherungsDialog::aktualisiere()
         it->setText(Groesse, gebiet.formattedDataSize(s.groesse));
         it->setText(Turniere, s.lesbar ? QString::number(s.turniere) : QString());
         it->setText(Runden, s.lesbar ? QString::number(s.runden) : QString());
-        it->setText(Zustand, s.lesbar ? tr("in Ordnung") : tr("beschädigt: %1").arg(s.fehler));
+        it->setText(Zustand, s.lesbar ? tr("in Ordnung") : tr("beschädigt: %1").arg(kernText(s.fehler)));
         if (!s.lesbar)
             it->setForeground(Zustand, farbe(Farbrolle::Fehler));
         it->setData(Zeit, Qt::UserRole, s.pfad);
@@ -214,9 +214,9 @@ Sicherungsergebnis SicherungsDialog::jetztSichern()
 {
     const Sicherungsergebnis r = m_dienst->jetztSichern();
     if (!r.ok)
-        m_meldung->setText(tr("Sicherung fehlgeschlagen: %1").arg(r.fehler));
+        m_meldung->setText(tr("Sicherung fehlgeschlagen: %1").arg(kernText(r.fehler)));
     else if (!r.zweitFehler.isEmpty())
-        m_meldung->setText(tr("Gesichert, aber: %1").arg(r.zweitFehler));
+        m_meldung->setText(tr("Gesichert, aber: %1").arg(kernText(r.zweitFehler)));
     else
         m_meldung->setText(tr("Gesichert: %1").arg(QFileInfo(r.pfad).fileName()));
     const bool gut = r.ok && r.zweitFehler.isEmpty();

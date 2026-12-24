@@ -1,4 +1,5 @@
 #include "abschluss.h"
+#include "kern/satz.h"
 
 #include "kern/fundstellen.h"
 
@@ -19,70 +20,71 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
     auto fs = [&](Fundstelle f) { return fundstelle(l.regeln, f); };
 
     if (!l.turnierleiterBenannt)
-        neu("Turnierleiter nicht benannt (TSO D 2.1)");
+        neu(satz("Turnierleiter nicht benannt (TSO D 2.1)"));
     if (!l.beisitzerBenannt)
-        neu("Beisitzer nicht benannt (TSO D 2.1, D 4.4)");
+        neu(satz("Beisitzer nicht benannt (TSO D 2.1, D 4.4)"));
     if (l.wertungsgerichtFehler > 0)
-        fehler(anzahl(l.wertungsgerichtFehler, "Fehler im Wertungsgericht (TSO D 8)"), Abschlussaktion::Wertungsgericht);
+        fehler(anzahl(l.wertungsgerichtFehler, satz("Fehler im Wertungsgericht (TSO D 8)")), Abschlussaktion::Wertungsgericht);
 
     if (l.runden.empty())
-        fehler("Keine Runde getanzt");
+        fehler(satz("Keine Runde getanzt"));
     else if (!l.runden.back().endrunde)
-        fehler("Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)");
+        fehler(satz("Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)"));
     for (std::size_t i = 0; i < l.runden.size(); ++i) {
         const Rundenstand &r = l.runden[i];
-        const std::string name = r.bezeichnung.empty() ? "Runde " + std::to_string(i + 1) : r.bezeichnung;
+        const std::string name = r.bezeichnung.empty() ? satz("Runde %1", i + 1) : r.bezeichnung;
         if (!r.wertungenVollstaendig)
-            neu(name + ": Wertungen unvollständig");
+            neu(satz("%1: Wertungen unvollständig", name));
         for (const auto &h : r.pruefhinweise)
             fehler(name + ": " + h);
         const bool letzte = i + 1 == l.runden.size();
         if (!r.endrunde && !letzte) {
             if (!r.naechsteRundeFestgelegt)
-                neu(name + ": Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)");
+                neu(satz("%1: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)", name));
             if (!r.qualifizierteBekanntgegeben)
-                neu(name + ": Qualifizierte nicht schriftlich bekanntgegeben (TSO " + fs(Fundstelle::QualifizierteBekanntgeben) + ", D 4.5.4)");
+                neu(satz("%1: Qualifizierte nicht schriftlich bekanntgegeben (TSO %2, D 4.5.4)", name,
+                         fs(Fundstelle::QualifizierteBekanntgeben)));
         }
         if (!r.ausgeschiedeneAusgehaengt)
-            neu(name + ": Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO " + fs(Fundstelle::ErgebnisAusgeschiedene) + ")");
+            neu(satz("%1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO %2)", name, fs(Fundstelle::ErgebnisAusgeschiedene)));
     }
 
     if (l.stichrundenOffen > 0)
-        neu(anzahl(l.stichrundenOffen, "Stichrunde(n) offen (TSO " + fs(Fundstelle::StichrundePflicht) + ")"));
+        neu(anzahl(l.stichrundenOffen, satz("Stichrunde(n) offen (TSO %1)", fs(Fundstelle::StichrundePflicht))));
     if (l.stichrundenWeiterGeteilt > 0)
         neu(anzahl(l.stichrundenWeiterGeteilt,
-                           "Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung "
-                           "dokumentieren (TSO " + fs(Fundstelle::StichrundeGeteilt) + ", " + fs(Fundstelle::Turnierbericht) + ")"));
+                   satz("Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO %1, %2)",
+                        fs(Fundstelle::StichrundeGeteilt), fs(Fundstelle::Turnierbericht))));
     if (l.ausfaelleUnvollstaendig > 0)
-        neu(anzahl(l.ausfaelleUnvollstaendig, "Ausfall-Vermerk(e) unvollständig"));
+        neu(anzahl(l.ausfaelleUnvollstaendig, satz("Ausfall-Vermerk(e) unvollständig")));
     if (l.disqualifikationenOhneBegruendung > 0)
         neu(anzahl(l.disqualifikationenOhneBegruendung,
-                           "Disqualifikation(en) ohne Begründung (TSO " + fs(Fundstelle::DisqualifikationBegruendung) + ")"));
+                           satz("Disqualifikation(en) ohne Begründung (TSO %1)", fs(Fundstelle::DisqualifikationBegruendung))));
 
     if (!l.ergebnislisteErstellt)
-        neu("Ergebnisliste nicht erstellt (TSO D 5.5.5)", Abschlussaktion::Ergebnisliste);
+        neu(satz("Ergebnisliste nicht erstellt (TSO D 5.5.5)"), Abschlussaktion::Ergebnisliste);
     if (l.ersterOrdnung && !l.aufstiegBerechnet)
-        neu("Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)");
+        neu(satz("Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)"));
     if (!l.turnierberichtErstellt)
-        neu("Turnierbericht fehlt (TSO " + fs(Fundstelle::Turnierbericht) + ")", Abschlussaktion::Turnierbericht);
+        neu(satz("Turnierbericht fehlt (TSO %1)", fs(Fundstelle::Turnierbericht)), Abschlussaktion::Turnierbericht);
     if (l.berichtspflichtigeVorfaelleOhneVermerk > 0)
         neu(anzahl(l.berichtspflichtigeVorfaelleOhneVermerk,
-                           "Vorkommnis(se) nicht im Turnierbericht (TSO " + fs(Fundstelle::Turnierbericht) + ")"));
+                           satz("Vorkommnis(se) nicht im Turnierbericht (TSO %1)", fs(Fundstelle::Turnierbericht))));
     if (!l.entscheidungenBegruendet)
-        neu("Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO " + fs(Fundstelle::Turnierbericht) + ")");
+        neu(satz("Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO %1)", fs(Fundstelle::Turnierbericht)));
     if (l.papierhaft && !l.unterschriftenTurnierleitung)
-        neu("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen "
-                    "fehlen (TSO D 7.2)",
+        neu(satz("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)"),
             Abschlussaktion::Unterschriften);
     if (l.esvNoetig && !l.esvErstellt)
-        neu("ESV-Ergebnisdatei nicht erstellt – nach dem Hochladen signieren Turnierleiter "
-            "und Beisitzer in der ESV digital (TSO D 7.2)",
+        neu(satz("ESV-Ergebnisdatei nicht erstellt – nach dem Hochladen signieren Turnierleiter und Beisitzer in der ESV digital "
+                 "(TSO D 7.2)"),
             Abschlussaktion::EsvDatei);
     if (!l.wertungszettelZurEinsendung)
-        neu("Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO " + fs(Fundstelle::WertungszettelEinsenden) + ")",
+        neu(satz("Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)",
+                 fs(Fundstelle::WertungszettelEinsenden)),
             Abschlussaktion::Wertungszettel);
     if (!l.datensicherung)
-        neu("Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)");
+        neu(satz("Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)"));
     return o;
 }
 
@@ -98,24 +100,24 @@ std::vector<std::string> erledigteAbschlusspunkte(const Abschlusslage &l)
 {
     std::vector<std::string> e;
     if (l.turnierleiterBenannt)
-        e.push_back("Turnierleiter benannt");
+        e.push_back(satz("Turnierleiter benannt"));
     if (l.beisitzerBenannt)
-        e.push_back("Beisitzer benannt");
+        e.push_back(satz("Beisitzer benannt"));
     if (!l.runden.empty() && l.runden.back().endrunde
         && std::all_of(l.runden.begin(), l.runden.end(), [](const Rundenstand &r) { return r.wertungenVollstaendig; }))
-        e.push_back("Alle Runden vollständig gewertet");
+        e.push_back(satz("Alle Runden vollständig gewertet"));
     if (l.ergebnislisteErstellt)
-        e.push_back("Ergebnisliste erstellt");
+        e.push_back(satz("Ergebnisliste erstellt"));
     if (l.turnierberichtErstellt)
-        e.push_back("Turnierbericht erstellt");
+        e.push_back(satz("Turnierbericht erstellt"));
     if (l.papierhaft && l.unterschriftenTurnierleitung)
-        e.push_back("Unterlagen von Turnierleiter und Beisitzer unterschrieben");
+        e.push_back(satz("Unterlagen von Turnierleiter und Beisitzer unterschrieben"));
     if (l.esvNoetig && l.esvErstellt)
-        e.push_back("ESV-Ergebnisdatei erstellt");
+        e.push_back(satz("ESV-Ergebnisdatei erstellt"));
     if (l.wertungszettelZurEinsendung)
-        e.push_back("Wertungszettel zur Einsendung bereitgelegt");
+        e.push_back(satz("Wertungszettel zur Einsendung bereitgelegt"));
     if (l.datensicherung)
-        e.push_back("Datensicherung läuft");
+        e.push_back(satz("Datensicherung läuft"));
     return e;
 }
 

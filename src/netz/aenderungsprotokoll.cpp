@@ -1,3 +1,4 @@
+#include "kern/qsatz.h"
 #include "netz/aenderungsprotokoll.h"
 
 #include <QJsonArray>
@@ -15,12 +16,12 @@ quint64 zahlAus(const QJsonValue &v, bool *ok) { return v.toString().toULongLong
 QString anordnungText(Anordnung a)
 {
     switch (a) {
-    case Anordnung::Angenommen: return QStringLiteral("angenommen");
-    case Anordnung::Doppelt: return QStringLiteral("bereits angenommen");
-    case Anordnung::VersionVeraltet: return QStringLiteral("inzwischen von anderer Stelle geändert");
-    case Anordnung::Gesperrt: return QStringLiteral("Turnier ist an einem anderen Rechner geöffnet");
-    case Anordnung::NimmtNichtAn: return QStringLiteral("Hauptrechner nimmt keine Änderungen an");
-    case Anordnung::Ungueltig: return QStringLiteral("ungültiger Auftrag");
+    case Anordnung::Angenommen: return QSATZ("angenommen");
+    case Anordnung::Doppelt: return QSATZ("bereits angenommen");
+    case Anordnung::VersionVeraltet: return QSATZ("inzwischen von anderer Stelle geändert");
+    case Anordnung::Gesperrt: return QSATZ("Turnier ist an einem anderen Rechner geöffnet");
+    case Anordnung::NimmtNichtAn: return QSATZ("Hauptrechner nimmt keine Änderungen an");
+    case Anordnung::Ungueltig: return QSATZ("ungültiger Auftrag");
     }
     return {};
 }

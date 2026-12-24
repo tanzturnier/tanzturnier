@@ -1,4 +1,5 @@
 #include "sonderfaelle.h"
+#include "kern/satz.h"
 
 #include "kern/fundstellen.h"
 
@@ -51,7 +52,8 @@ void trageAusfallInEndrundeEin(std::vector<TanzWertungen> &w, int starter, int a
 
 std::vector<std::string> pruefeEndrundeMitAusfaellen(const std::vector<TanzWertungen> &w,
                                                      const std::vector<Endrundenausfall> &ausfaelle,
-                                                     const std::vector<Endrundenlift> &lifts)
+                                                     const std::vector<Endrundenlift> &lifts,
+                                                     const std::vector<std::string> &taenze)
 {
     std::vector<std::string> h;
     for (std::size_t t = 0; t < w.size(); ++t) {
@@ -65,8 +67,7 @@ std::vector<std::string> pruefeEndrundeMitAusfaellen(const std::vector<TanzWertu
         for (const auto &zeile : w[t])
             wr = std::max(wr, zeile.size());
         for (std::size_t j = 0; j < wr; ++j) {
-            const std::string ort = "Tanz " + zahl(static_cast<int>(t) + 1) + ", WR "
-                                    + zahl(static_cast<int>(j) + 1) + ": ";
+            const std::string ort = satz("%1, WR %2: ", t < taenze.size() ? taenze[t] : satz("Tanz %1", t + 1), j + 1);
             std::map<int, int> anzahl;
             std::set<int> lift;
             for (const auto &l : lifts)
@@ -78,21 +79,22 @@ std::vector<std::string> pruefeEndrundeMitAusfaellen(const std::vector<TanzWertu
                 const int p = j < zeile.size() ? zeile[j] : 0;
                 if (aus.count(s) || lift.count(s)) {
                     if (p != n)
-                        h.push_back(ort + (aus.count(s) ? "ausgefallenes Paar" : "Paar mit Lift") + " (Starter "
-                                    + zahl(s + 1) + ") braucht die schlechteste Wertung " + zahl(n)
-                                    + (aus.count(s) ? " (TSO F I 6.7.5)" : " (TSO F I 6.7.2)"));
+                        h.push_back(ort
+                                    + satz("%1 (Starter %2) braucht die schlechteste Wertung %3 (TSO %4)",
+                                           (aus.count(s) ? satz("ausgefallenes Paar") : satz("Paar mit Lift")), zahl(s + 1),
+                                           zahl(n), (aus.count(s) ? "F I 6.7.5" : "F I 6.7.2")));
                     continue;
                 }
                 if (p < 1 || p > freiHier)
-                    h.push_back(ort + "Platz " + zahl(p) + " außerhalb 1.." + zahl(freiHier));
+                    h.push_back(ort + satz("Platz %1 außerhalb 1..%2", zahl(p), zahl(freiHier)));
                 else
                     ++anzahl[p];
             }
             for (int p = 1; p <= freiHier; ++p) {
                 if (anzahl[p] == 0)
-                    h.push_back(ort + "Platz " + zahl(p) + " fehlt");
+                    h.push_back(ort + satz("Platz %1 fehlt", zahl(p)));
                 else if (anzahl[p] > 1)
-                    h.push_back(ort + "Platz " + zahl(p) + " doppelt");
+                    h.push_back(ort + satz("Platz %1 doppelt", zahl(p)));
             }
         }
     }
@@ -116,11 +118,11 @@ std::string ergebnisvermerk(const Ausfall &a, const std::vector<std::string> &ta
         return "Disqualifiziert (Status D) nach Runde " + zahl(a.runde + 1);
     }
     if (a.abTanz <= 0)
-        return art + " zu Runde " + zahl(a.runde + 1);
-    std::string s = art + " ab Tanz " + zahl(a.abTanz + 1);
+        return satz("%1 zu Runde %2", art, zahl(a.runde + 1));
+    std::string s = satz("%1 ab Tanz %2", art, zahl(a.abTanz + 1));
     if (a.abTanz < static_cast<int>(taenze.size()))
         s += " (" + taenze[static_cast<std::size_t>(a.abTanz)] + ")";
-    return s + " in Runde " + zahl(a.runde + 1);
+    return satz("%1 in Runde %2", s, zahl(a.runde + 1));
 }
 
 bool gehoertInTurnierbericht(const Ausfall &a)
@@ -141,13 +143,13 @@ std::vector<std::string> pruefeAusfall(const Ausfall &a, int taenzeDerRunde)
 {
     std::vector<std::string> h;
     if (a.startnummer <= 0)
-        h.push_back("Startnummer fehlt");
+        h.push_back(satz("Startnummer fehlt"));
     if (a.runde < 0)
-        h.push_back("Runde fehlt");
+        h.push_back(satz("Runde fehlt"));
     if (a.abTanz < 0 || (taenzeDerRunde > 0 && a.abTanz >= taenzeDerRunde))
-        h.push_back("Tanz " + zahl(a.abTanz + 1) + " gibt es in der Runde nicht");
+        h.push_back(satz("Tanz %1 gibt es in der Runde nicht", zahl(a.abTanz + 1)));
     if (a.art == Ausfallart::Disqualifikation && a.begruendung.empty())
-        h.push_back("Disqualifikation ohne Begründung (TSO C 19.2)");
+        h.push_back(satz("Disqualifikation ohne Begründung (TSO C 19.2)"));
     return h;
 }
 
@@ -177,8 +179,8 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     std::vector<Pruefhinweis> h;
     const int n = static_cast<int>(lage.wertungsrichter.size());
     if (n < 3) {
-        h.push_back(fehler("Mindestens drei Wertungsrichter (TSO D 8.1.5/8.1.8: kleinste ungerade "
-                           "Zahl für Einzelwettbewerbe)"));
+        h.push_back(
+            fehler(satz("Mindestens drei Wertungsrichter (TSO D 8.1.5/8.1.8: kleinste ungerade Zahl für Einzelwettbewerbe)")));
         h.back().zahl = true;
     }
     const bool ohneGenehmigung
@@ -186,35 +188,33 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
     // Eine gerade Zahl, die die Regeldatei für die Turnierform ausdrücklich
     // zulässt (WDSF: 8/10/12 für die absolute Wertung), ist kein Fehler.
     if (n % 2 == 0 && n > 0 && !ohneGenehmigung)
-        h.push_back(fehler("Gerade Zahl von Wertungsrichtern (" + zahl(n)
-                           + "); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 bis "
-                             "8.1.5, 8.1.8)"));
+        h.push_back(fehler(satz("Gerade Zahl von Wertungsrichtern (%1); bei Einzelwettbewerben nur ungerade Zahlen (TSO D 8.1.1 "
+                                "bis 8.1.5, 8.1.8)",
+                                zahl(n))));
     if (lage.sollAnzahl > 0 && n < lage.sollAnzahl && n >= 3 && !ohneGenehmigung) {
         if (!lage.abweichungGenehmigt)
-            h.push_back(warnung("Weniger Wertungsrichter (" + zahl(n) + ") als für die Turnierform "
-                                "vorgesehen (" + zahl(lage.sollAnzahl)
-                                + "); nur mit Genehmigung nach TSO D 8.1.8, im Turnierbericht "
-                                  "vermerken"));
+            h.push_back(warnung(satz("Weniger Wertungsrichter (%1) als für die Turnierform vorgesehen (%2); nur mit Genehmigung "
+                                     "nach TSO D 8.1.8, im Turnierbericht vermerken",
+                                     zahl(n), zahl(lage.sollAnzahl))));
     }
     if (lage.sollAnzahl > 0 && n > lage.sollAnzahl && !ohneGenehmigung)
-        h.push_back(warnung("Mehr Wertungsrichter (" + zahl(n) + ") als vorgesehen ("
-                            + zahl(lage.sollAnzahl) + "); zulässig nur nach D 8.1.7 oder mit "
-                                                      "Genehmigung D 8.1.8"));
+        h.push_back(
+            warnung(satz("Mehr Wertungsrichter (%1) als vorgesehen (%2); zulässig nur nach D 8.1.7 oder mit Genehmigung D 8.1.8",
+                         zahl(n), zahl(lage.sollAnzahl))));
 
     std::set<std::string> kennungen;
     std::map<std::string, int> jeVerein;
     for (const auto &w : lage.wertungsrichter) {
         if (w.kennung.empty())
-            h.push_back(fehler("Wertungsrichter ohne Kennung"));
+            h.push_back(fehler(satz("Wertungsrichter ohne Kennung")));
         else if (!kennungen.insert(w.kennung).second)
-            h.push_back(fehler("Kennung " + w.kennung + " doppelt"));
+            h.push_back(fehler(satz("Kennung %1 doppelt", w.kennung)));
         if (!w.verein.empty())
             ++jeVerein[w.verein];
         if (!w.person.empty()
             && std::find(lage.personenAktivAmTag.begin(), lage.personenAktivAmTag.end(), w.person)
                    != lage.personenAktivAmTag.end())
-            h.push_back(fehler("Wertungsrichter " + w.kennung
-                               + " tanzt am selben Tag aktiv (TSO D 11.10)"));
+            h.push_back(fehler(satz("Wertungsrichter %1 tanzt am selben Tag aktiv (TSO D 11.10)", w.kennung)));
     }
     // D 8.3.3: ab fünf Wertungsrichtern genau einmal zwei eines Vereins, wenn
     // kein Paar dieses Vereins startet; sonst je Verein höchstens einer.
@@ -223,17 +223,17 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
         if (anzahl < 2)
             continue;
         if (anzahl > 2 || n < 5) {
-            h.push_back(fehler(zahl(anzahl) + " Wertungsrichter aus " + verein + " (TSO D 8.3.3)"));
+            h.push_back(fehler(satz("%1 Wertungsrichter aus %2 (TSO D 8.3.3)", zahl(anzahl), verein)));
             continue;
         }
         ++doppelte;
         if (std::find(lage.vereineDerStarter.begin(), lage.vereineDerStarter.end(), verein)
             != lage.vereineDerStarter.end())
-            h.push_back(fehler("Zwei Wertungsrichter aus " + verein
-                               + ", obwohl ein Paar dieses Vereins startet (TSO D 8.3.3)"));
+            h.push_back(
+                fehler(satz("Zwei Wertungsrichter aus %1, obwohl ein Paar dieses Vereins startet (TSO D 8.3.3)", verein)));
     }
     if (doppelte > 1)
-        h.push_back(fehler("Mehr als einmal zwei Wertungsrichter eines Vereins (TSO D 8.3.3)"));
+        h.push_back(fehler(satz("Mehr als einmal zwei Wertungsrichter eines Vereins (TSO D 8.3.3)")));
     return h;
 }
 
@@ -242,23 +242,21 @@ std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int vorher, int ausgefall
 {
     std::vector<Pruefhinweis> h;
     const int rest = vorher - ausgefallen;
-    h.push_back(warnung("Austausch von Wertungsrichtern während des Turniers ist nicht zulässig ("
-                        + tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter)
-                        + "); Weiterwerten mit den übrigen ist möglich, Vermerk im Turnierbericht ("
-                        + fundstelle(fassung, Fundstelle::Turnierbericht) + ")"));
+    h.push_back(warnung(satz("Austausch von Wertungsrichtern während des Turniers ist nicht zulässig (%1); Weiterwerten mit den "
+                             "übrigen ist möglich, Vermerk im Turnierbericht (%2)",
+                             tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter),
+                             fundstelle(fassung, Fundstelle::Turnierbericht))));
     if (rest < 3)
-        h.push_back(fehler("Nur noch " + zahl(rest) + " Wertungsrichter: keine gültige Wertung "
-                                                      "möglich (mindestens drei, D 8.1.5)"));
+        h.push_back(
+            fehler(satz("Nur noch %1 Wertungsrichter: keine gültige Wertung möglich (mindestens drei, D 8.1.5)", zahl(rest))));
     else if (rest % 2 == 0)
-        h.push_back(fehler("Nur noch " + zahl(rest)
-                           + " Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden "
-                             "bleiben; die TSO sieht für Einzelwettbewerbe nur ungerade Zahlen vor ("
-                           + fundstelle(fassung, Fundstelle::WertungsrichterZahl) + ", "
-                           + fundstelle(fassung, Fundstelle::GenehmigungWrZahl) + ")"));
+        h.push_back(fehler(satz("Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben; die TSO "
+                                "sieht für Einzelwettbewerbe nur ungerade Zahlen vor (%2, %3)",
+                                zahl(rest), fundstelle(fassung, Fundstelle::WertungsrichterZahl),
+                                fundstelle(fassung, Fundstelle::GenehmigungWrZahl))));
     else if (soll > 0 && rest < soll)
-        h.push_back(warnung("Nur noch " + zahl(rest) + " statt " + zahl(soll)
-                            + " Wertungsrichter: weniger als die Sollzahl nur mit Genehmigung ("
-                            + fundstelle(fassung, Fundstelle::GenehmigungWrZahl) + ")"));
+        h.push_back(warnung(satz("Nur noch %1 statt %2 Wertungsrichter: weniger als die Sollzahl nur mit Genehmigung (%3)",
+                                 zahl(rest), zahl(soll), fundstelle(fassung, Fundstelle::GenehmigungWrZahl))));
     return h;
 }
 
@@ -269,31 +267,33 @@ Ersatzpruefung pruefeWertungsrichterErsatz(bool begonnen, bool chairperson, cons
     const std::string &wer = begonnen ? fassung.regeln.zustaendig.ersatzNachBeginn : fassung.regeln.zustaendig.ersatzVorBeginn;
     if (wer == "turnierleiter" && begonnen) {
         e.regel = Ersatzregel::TurnierleiterDarf;
-        e.text = "Nach diesem Regelwerk setzt der Turnierleiter auch nach Turnierbeginn einen Ersatzwertungsrichter ein ("
-                 + tsoFundstelle(fassung, Fundstelle::ErsatzBeiTurnierbeginn) + ").";
+        e.text
+            = satz("Nach diesem Regelwerk setzt der Turnierleiter auch nach Turnierbeginn einen Ersatzwertungsrichter ein (%1).",
+                   tsoFundstelle(fassung, Fundstelle::ErsatzBeiTurnierbeginn));
         return e;
     }
     if (wer == "turnierleiter") {
         e.regel = Ersatzregel::TurnierleiterDarf;
-        e.text = "Vor Turnierbeginn setzt der Turnierleiter einen Ersatzwertungsrichter ein ("
-                 + tsoFundstelle(fassung, Fundstelle::ErsatzBeiTurnierbeginn) + ").";
+        e.text = satz("Vor Turnierbeginn setzt der Turnierleiter einen Ersatzwertungsrichter ein (%1).",
+                      tsoFundstelle(fassung, Fundstelle::ErsatzBeiTurnierbeginn));
         return e;
     }
-    const std::string kein = begonnen ? "Nach Turnierbeginn dürfen Wertungsrichter nicht ausgetauscht werden ("
-                                            + tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter) + "). "
+    const std::string kein = begonnen ? satz("Nach Turnierbeginn dürfen Wertungsrichter nicht ausgetauscht werden (%1).",
+                                             tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter))
                                       : std::string();
     if (chairperson) {
         e.regel = Ersatzregel::NurDurchChairperson;
-        e.text = kein + "Einen Ersatzwertungsrichter kann nur die Chairperson einsetzen ("
-                 + fundstelle(fassung, Fundstelle::ErsatzDurchChairperson)
-                 + "); ihre Entscheidung wird mit Begründung im Turnierbericht vermerkt ("
-                 + fundstelle(fassung, Fundstelle::ChairpersonVermerk) + ", "
-                 + fundstelle(fassung, Fundstelle::Turnierbericht) + ").";
+        e.text = (kein.empty() ? "" : kein + " ")
+                 + satz("Einen Ersatzwertungsrichter kann nur die Chairperson einsetzen (%1); ihre Entscheidung wird mit "
+                        "Begründung im Turnierbericht vermerkt (%2, %3).",
+                        fundstelle(fassung, Fundstelle::ErsatzDurchChairperson),
+                        fundstelle(fassung, Fundstelle::ChairpersonVermerk), fundstelle(fassung, Fundstelle::Turnierbericht));
     } else {
         e.regel = Ersatzregel::Gesperrt;
-        e.text = kein + "Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte ("
-                 + fundstelle(fassung, Fundstelle::ErsatzDurchChairperson)
-                 + "). Möglich ist nur, mit den verbliebenen Wertungsrichtern weiterzuwerten.";
+        e.text = (kein.empty() ? "" : kein + " ")
+                 + satz("Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte (%1). Möglich ist nur, mit den "
+                        "verbliebenen Wertungsrichtern weiterzuwerten.",
+                        fundstelle(fassung, Fundstelle::ErsatzDurchChairperson));
     }
     return e;
 }
@@ -311,14 +311,14 @@ WrZahlPruefung pruefeWertungsrichterzahl(int n, const std::vector<int> &zulaessi
         return p; // mehr als vorgesehen: Hinweis aus pruefeWertungsgericht (D 8.1.7)
     std::string zahlen;
     for (std::size_t i = 0; i < zulaessig.size(); ++i)
-        zahlen += (i ? (i + 1 == zulaessig.size() ? " oder " : ", ") : "") + zahl(zulaessig[i]);
+        zahlen = i == 0                       ? zahl(zulaessig[i])
+                 : i + 1 == zulaessig.size() ? satz("%1 oder %2", zahlen, zulaessig[i])
+                                             : zahlen + ", " + zahl(zulaessig[i]);
     p.status = WrZahl::GenehmigungNoetig;
-    p.text = zahl(n) + " Wertungsrichter" + (formName.empty() ? std::string() : " (" + formName + ")")
-             + ": vorgesehen sind " + zahlen + " ("
-             + fundstelle(fassung, Fundstelle::WertungsrichterZahl)
-             + "). Eine andere ungerade Zahl ist nur in Ausnahmefällen mit Genehmigung des "
-               "LTV-Sportwarts oder der Chairperson zulässig ("
-             + tsoFundstelle(fassung, Fundstelle::GenehmigungWrZahl) + ").";
+    p.text = satz("%1: vorgesehen sind %2 (%3). Eine andere ungerade Zahl ist nur in Ausnahmefällen mit Genehmigung des "
+                  "LTV-Sportwarts oder der Chairperson zulässig (%4).",
+                  formName.empty() ? satz("%1 Wertungsrichter", n) : satz("%1 Wertungsrichter (%2)", n, formName), zahlen,
+                  fundstelle(fassung, Fundstelle::WertungsrichterZahl), tsoFundstelle(fassung, Fundstelle::GenehmigungWrZahl));
     return p;
 }
 
@@ -328,10 +328,8 @@ std::vector<std::string> pruefeWertungsrichterSpalten(const Kreuzwertungen &w, i
     for (std::size_t t = 0; t < w.size(); ++t)
         for (std::size_t s = 0; s < w[t].size(); ++s)
             if (static_cast<int>(w[t][s].size()) != wr)
-                h.push_back("Tanz " + zahl(static_cast<int>(t) + 1) + ", Starter "
-                            + zahl(static_cast<int>(s) + 1) + ": "
-                            + zahl(static_cast<int>(w[t][s].size())) + " statt " + zahl(wr)
-                            + " Wertungen");
+                h.push_back(satz("Tanz %1, Starter %2: %3 statt %4 Wertungen", zahl(static_cast<int>(t) + 1),
+                                 zahl(static_cast<int>(s) + 1), zahl(static_cast<int>(w[t][s].size())), zahl(wr)));
     return h;
 }
 
@@ -347,9 +345,8 @@ std::vector<std::string> pruefeKreuzzahl(const Kreuzwertungen &w, int soll)
             for (const auto &zeile : w[t])
                 kreuze += j < zeile.size() && zeile[j] ? 1 : 0;
             if (kreuze != soll)
-                h.push_back("Tanz " + zahl(static_cast<int>(t) + 1) + ", WR "
-                            + zahl(static_cast<int>(j) + 1) + ": " + zahl(kreuze) + " statt "
-                            + zahl(soll) + " Kreuze (TSO F I 6.7.3)");
+                h.push_back(satz("Tanz %1, WR %2: %3 statt %4 Kreuze (TSO F I 6.7.3)", zahl(static_cast<int>(t) + 1),
+                                 zahl(static_cast<int>(j) + 1), zahl(kreuze), zahl(soll)));
         }
     }
     return h;

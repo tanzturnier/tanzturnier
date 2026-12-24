@@ -1,4 +1,5 @@
 #include "netz/verbindung.h"
+#include "kern/qsatz.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -84,7 +85,7 @@ QSslConfiguration tlsGrundlage()
 // wiederholter Handshake-Fehler das Protokoll), immer als Rückgabe fürs Signal.
 QString tlsText(const char *wer, const QString &was)
 {
-    const QString t = QStringLiteral("%1 [TLS-Backend %2]: %3")
+    const QString t = QSATZ("%1 [TLS-Backend %2]: %3")
                           .arg(QLatin1String(wer), QSslSocket::activeBackend(), was);
     static QSet<QString> gemeldet;
     if (!gemeldet.contains(t) && gemeldet.size() < 200) {
@@ -124,17 +125,17 @@ HauptrechnerDienst::HauptrechnerDienst(QString veranstaltung, QString ich, QStri
     connect(&m_server, &QWebSocketServer::peerVerifyError, this,
             [melde](const QSslError &e) { melde(QStringLiteral("Prüffehler: %1").arg(e.errorString())); });
     connect(&m_server, &QWebSocketServer::handshakeInterruptedOnError, this,
-            [melde](const QSslError &e) { melde(QStringLiteral("Handshake abgebrochen: %1").arg(e.errorString())); });
+            [melde](const QSslError &e) { melde(QSATZ("Handshake abgebrochen: %1").arg(e.errorString())); });
     connect(&m_server, &QWebSocketServer::acceptError, this, [this, melde](QAbstractSocket::SocketError) {
         melde(QStringLiteral("Annahmefehler: %1").arg(m_server.errorString()));
     });
     connect(&m_server, &QWebSocketServer::serverError, this, [this, melde](QWebSocketProtocol::CloseCode c) {
-        melde(QStringLiteral("Serverfehler %1: %2").arg(int(c)).arg(m_server.errorString()));
+        melde(QSATZ("Serverfehler %1: %2").arg(int(c)).arg(m_server.errorString()));
     });
     connect(&m_server, &QWebSocketServer::alertSent, this,
-            [melde](QSsl::AlertLevel, QSsl::AlertType, const QString &d) { melde(QStringLiteral("Alert gesendet: %1").arg(d)); });
+            [melde](QSsl::AlertLevel, QSsl::AlertType, const QString &d) { melde(QSATZ("Alert gesendet: %1").arg(d)); });
     connect(&m_server, &QWebSocketServer::alertReceived, this,
-            [melde](QSsl::AlertLevel, QSsl::AlertType, const QString &d) { melde(QStringLiteral("Alert empfangen: %1").arg(d)); });
+            [melde](QSsl::AlertLevel, QSsl::AlertType, const QString &d) { melde(QSATZ("Alert empfangen: %1").arg(d)); });
 }
 
 HauptrechnerDienst::~HauptrechnerDienst() { stoppe(); }
@@ -162,10 +163,10 @@ bool HauptrechnerDienst::starte(const QHostAddress &adresse, quint16 port)
                                                                        : QStringLiteral("EC %1").arg(k.length())));
     }
     if (!k.isNull() && k.algorithm() != QSsl::Rsa && QSslSocket::activeBackend() != QLatin1String("openssl"))
-        emit tlsFehler(tlsText("Hauptrechner", QStringLiteral("Serverschlüssel ist kein RSA-Schlüssel; dieses Backend "
+        emit tlsFehler(tlsText("Hauptrechner", QSATZ("Serverschlüssel ist kein RSA-Schlüssel; dieses Backend "
                                                               "kann ihn vermutlich nicht verwenden (Identität neu erzeugen)")));
     if (!m_server.listen(adresse, port)) {
-        emit tlsFehler(tlsText("Hauptrechner", QStringLiteral("listen fehlgeschlagen: %1").arg(m_server.errorString())));
+        emit tlsFehler(tlsText("Hauptrechner", QSATZ("listen fehlgeschlagen: %1").arg(m_server.errorString())));
         return false;
     }
     return true;
@@ -278,7 +279,7 @@ void HauptrechnerDienst::textEmpfangen(QWebSocket *ws, const QString &text)
     }
     const auto o = it->schutz.entpacken(text);
     if (!o) {
-        ws->close(QWebSocketProtocol::CloseCodePolicyViolated, QStringLiteral("Rahmen ungültig"));
+        ws->close(QWebSocketProtocol::CloseCodePolicyViolated, QSATZ("Rahmen ungültig"));
         return;
     }
     m_sperren.herzschlag(it->rechner);
@@ -294,13 +295,13 @@ void HauptrechnerDienst::hallo(QWebSocket *ws, const QJsonObject &o)
     const QByteArray nachweis =
         QByteArray::fromHex(o.value(QStringLiteral("nachweis")).toString().toLatin1());
     if (veranstaltung != m_veranstaltung) {
-        ablehnen(ws, QStringLiteral("andere Veranstaltung"));
+        ablehnen(ws, QSATZ("andere Veranstaltung"));
         return;
     }
     if (rechner.isEmpty() || nonceC.size() < 32
         || !gleichKonstant(nachweis, hmac(m_schluessel, halloText(s.nonce, nonceC, rechner,
                                                                   veranstaltung, m_fingerabdruck)))) {
-        emit anmeldungAbgelehnt(QStringLiteral("Kopplungscode falsch"));
+        emit anmeldungAbgelehnt(QSATZ("Kopplungscode falsch"));
         ablehnen(ws, QStringLiteral("kopplung"));
         return;
     }
@@ -426,10 +427,10 @@ AnordnungsErgebnis HauptrechnerDienst::auftragAusfuehren(const Auftrag &a)
         if (fremd || (sperreVerlangt(a.bereich) && !m_sperren.gesperrt(b))) {
             const bool turnier = turnierAusBereich(b).has_value();
             const QString grund =
-                fremd ? (turnier ? QStringLiteral("Turnier ist bei %1 geöffnet")
-                                 : QStringLiteral("wird gerade an %1 bearbeitet"))
+                fremd ? (turnier ? QSATZ("Turnier ist bei %1 geöffnet")
+                                 : QSATZ("wird gerade an %1 bearbeitet"))
                             .arg(m_sperren.inhaberName(b))
-                      : QStringLiteral("Bearbeiten ist an diesem Rechner nicht (mehr) freigegeben");
+                      : QSATZ("Bearbeiten ist an diesem Rechner nicht (mehr) freigegeben");
             return {Anordnung::Gesperrt, 0, grund};
         }
     }
@@ -592,17 +593,17 @@ void ArbeitsplatzVerbindung::neuVerbinden()
     QWebSocket *ws = m_ws;
     const auto melde = [this](const QString &was) { emit tlsFehler(tlsText("Arbeitsplatz", was)); };
     connect(ws, &QWebSocket::sslErrors, this, [ws, melde](const QList<QSslError> &l) {
-        melde(QStringLiteral("SSL-Fehler (übergangen, Anheften entscheidet): %1").arg(fehlerListe(l)));
+        melde(QSATZ("SSL-Fehler (übergangen, Anheften entscheidet): %1").arg(fehlerListe(l)));
         ws->ignoreSslErrors();
     });
     connect(ws, &QWebSocket::errorOccurred, this, [ws, melde](QAbstractSocket::SocketError e) {
         if (e != QAbstractSocket::RemoteHostClosedError)
-            melde(QStringLiteral("Verbindungsfehler %1: %2").arg(int(e)).arg(ws->errorString()));
+            melde(QSATZ("Verbindungsfehler %1: %2").arg(int(e)).arg(ws->errorString()));
     });
     connect(ws, &QWebSocket::handshakeInterruptedOnError, this,
-            [melde](const QSslError &e) { melde(QStringLiteral("Handshake abgebrochen: %1").arg(e.errorString())); });
+            [melde](const QSslError &e) { melde(QSATZ("Handshake abgebrochen: %1").arg(e.errorString())); });
     connect(ws, &QWebSocket::alertReceived, this,
-            [melde](QSsl::AlertLevel, QSsl::AlertType, const QString &d) { melde(QStringLiteral("Alert empfangen: %1").arg(d)); });
+            [melde](QSsl::AlertLevel, QSsl::AlertType, const QString &d) { melde(QSATZ("Alert empfangen: %1").arg(d)); });
     m_letzterVersuch = m_uhr.jetztMs();
     const QString host = m_adresse.contains(QLatin1Char(':'))
         ? QLatin1Char('[') + m_adresse + QLatin1Char(']') : m_adresse;
@@ -679,11 +680,11 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
                 return;
             }
             if (o->value(QStringLiteral("protokoll")).toInt() != kProtokollVersion) {
-                ablehnungBehandeln(QStringLiteral("andere Protokollversion"));
+                ablehnungBehandeln(QSATZ("andere Protokollversion"));
                 return;
             }
             if (o->value(QStringLiteral("veranstaltung")).toString() != m_veranstaltung) {
-                ablehnungBehandeln(QStringLiteral("andere Veranstaltung"));
+                ablehnungBehandeln(QSATZ("andere Veranstaltung"));
                 return;
             }
             const quint64 amtszeit = zahlAus(o->value(QStringLiteral("amtszeit")));
@@ -699,7 +700,7 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
             const QString angeheftet = m_angeheftet.value(m_hrRechner);
             const QString soll = !angeheftet.isEmpty() ? angeheftet : m_erwartet;
             if (fp.isEmpty())
-                emit tlsFehler(tlsText("Arbeitsplatz", QStringLiteral("kein Zertifikat des Hauptrechners verfügbar")));
+                emit tlsFehler(tlsText("Arbeitsplatz", QSATZ("kein Zertifikat des Hauptrechners verfügbar")));
             if (fp.isEmpty() || (!soll.isEmpty() && soll != fp)) {
                 const QString rechner = m_hrRechner;
                 emit fingerabdruckAbgelehnt(rechner, soll, fp);
@@ -728,7 +729,7 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
         }
         const auto o = m_schutz.entpacken(text);
         if (!o || o->value(QStringLiteral("typ")).toString() != QLatin1String("willkommen")) {
-            ablehnungBehandeln(QStringLiteral("Hauptrechner kennt den Kopplungscode nicht"));
+            ablehnungBehandeln(QSATZ("Hauptrechner kennt den Kopplungscode nicht"));
             m_kopplungGescheitert = true;
             return;
         }

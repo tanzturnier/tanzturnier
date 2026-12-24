@@ -1,4 +1,5 @@
 #include "gesamtergebnis.h"
+#include "kern/satz.h"
 
 #include "kern/fundstellen.h"
 #include "kern/verfahren.h"
@@ -126,17 +127,15 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
             const int k = r.anschliessendAn;
             if (k >= anzahl || k == ri) {
                 b.ohnePlatz = true;
-                g.hinweise.push_back("Runde " + std::to_string(ri + 1)
-                                     + ": Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz");
+                g.hinweise.push_back(
+                    satz("Runde %1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz", ri + 1));
             } else {
                 const int vorn = selbst(selbst, k);
                 if (b.ohnePlatz || bloecke[static_cast<std::size_t>(k)].ohnePlatz) {
                     if (!b.ohnePlatz)
-                        g.hinweise.push_back("Runde " + std::to_string(ri + 1)
-                                             + ": Plätze schließen an eine Runde ohne Platz an; ohne Platz");
+                        g.hinweise.push_back(satz("Runde %1: Plätze schließen an eine Runde ohne Platz an; ohne Platz", ri + 1));
                     else
-                        g.hinweise.push_back("Runde " + std::to_string(ri + 1)
-                                             + ": Platzvorgabe im Kreis; ohne Platz");
+                        g.hinweise.push_back(satz("Runde %1: Platzvorgabe im Kreis; ohne Platz", ri + 1));
                     b.ohnePlatz = true;
                 } else {
                     erster = vorn + bloecke[static_cast<std::size_t>(k)].belegt;
@@ -181,8 +180,7 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
                     gueltig.push_back(i);
                 } else {
                     fehlend.push_back(i);
-                    g.hinweise.push_back("Endrunde: kein Endplatz für Startnummer "
-                                         + std::to_string(r.startnummern[i]));
+                    g.hinweise.push_back(satz("Endrunde: kein Endplatz für Startnummer %1", r.startnummern[i]));
                 }
             }
             std::vector<double> werte;
@@ -284,9 +282,8 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
                                : static_cast<int>(ri) - 1;
         for (int nr : runden[ri].startnummern)
             if (!enthalten(runden[static_cast<std::size_t>(quelle)].startnummern, nr))
-                g.hinweise.push_back("Startnummer " + std::to_string(nr) + " steht in Runde "
-                                     + std::to_string(ri + 1)
-                                     + ", aber nicht in der Runde davor (gesetzt?)");
+                g.hinweise.push_back(
+                    satz("Startnummer %1 steht in Runde %2, aber nicht in der Runde davor (gesetzt?)", nr, ri + 1));
     }
     return g;
 }
@@ -338,10 +335,8 @@ Stichrundenergebnis werteStichrunde(const std::vector<TanzWertungen> &wertungen,
 {
     Stichrundenergebnis s;
     if (static_cast<int>(wertungen.size()) != turniertaenze)
-        s.hinweise.push_back("Stichrunde mit " + std::to_string(wertungen.size()) + " statt "
-                             + std::to_string(turniertaenze)
-                             + " Tänzen; " + tsoFundstelle(regeln, Fundstelle::StichrundeAlleTaenze)
-                             + " verlangt alle Turniertänze");
+        s.hinweise.push_back(satz("Stichrunde mit %1 statt %2 Tänzen; %3 verlangt alle Turniertänze", wertungen.size(),
+                                  turniertaenze, tsoFundstelle(regeln, Fundstelle::StichrundeAlleTaenze)));
     for (const auto &h : pruefeEndrunde(wertungen))
         s.hinweise.push_back(h);
     // Plätze wie in der Endrunde, gerechnet mit skating@1 (kern/verfahren.h).
@@ -360,9 +355,9 @@ Stichrundenergebnis werteStichrunde(const std::vector<TanzWertungen> &wertungen,
             s.weiterGeteilt.push_back(startnummern[i]); // 6.5.6.3
     }
     if (!s.weiterGeteilt.empty())
-        s.hinweise.push_back("Auch nach Skating über den letzten berechtigenden Platz geteilt "
-                             "(" + fundstelle(regeln, Fundstelle::StichrundeGeteilt)
-                             + "); wer berechtigt ist, regelt die TSO nicht");
+        s.hinweise.push_back(
+            satz("Auch nach Skating über den letzten berechtigenden Platz geteilt (%1); wer berechtigt ist, regelt die TSO nicht",
+                 fundstelle(regeln, Fundstelle::StichrundeGeteilt)));
     return s;
 }
 
