@@ -9489,7 +9489,10 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     </message>
     <message numerus="yes">
         <source>%n Person(en) aus der ESV aktualisiert.</source>
-        <translation><numerusform>%n person updated from the ESV.</numerusform><numerusform>%n persons updated from the ESV.</numerusform></translation>
+        <translation>
+            <numerusform>%n person updated from the ESV.</numerusform>
+            <numerusform>%n persons updated from the ESV.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Die Stammdaten stimmen schon mit der ESV überein.</source>
