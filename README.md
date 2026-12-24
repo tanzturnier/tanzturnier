@@ -28,6 +28,7 @@ Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Tu
 | `src/esv` | ESV-Ergebnisdatei schreiben, Zuordnung zu ESV-Kennungen, Versand-Schnittstelle | kern, Qt Core |
 | `src/html` | Ergebnisse als statische Webseiten exportieren (`htmlexport`) | kern, Qt Core |
 | `src/server` | Eingebetteter Webserver (`webserver`), Digi-Wertung für Tablets (`digidienst`), Testserver `digi_testserver` | kern, daten, Qt Network/HttpServer/WebSockets |
+| `src/online` | Zeitplan an das Online-Tool schicken (`docs/online-tool.md`), Testserver `online_testserver` | kern, server, Qt Network |
 | `src/app` | Fenster für Turnierbüro und Check-in | alle inneren Schichten, Qt Widgets |
 
 Regel: Abhängigkeiten zeigen nur nach innen. `kern` kennt keine andere Schicht und kein Qt.

@@ -4,6 +4,8 @@
 // Höchstzahl je Fläche. Danach steht wieder die vorherige Veranstaltung.
 #include "ablaufseite.h"
 #include "displaysdialog.h"
+#include "onlinedialog.h"
+#include "upload/zugangsdaten.h"
 #include "einstellungsseiten.h"
 #include "hauptfenster.h"
 #include "turnierfenster.h"
@@ -20,7 +22,14 @@
 #include <QLineEdit>
 #include <QMimeData>
 #include <QPushButton>
+#include <QHostAddress>
+#include <QHttpServer>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSettings>
 #include <QTabBar>
+#include <QTcpServer>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QUndoStack>
@@ -174,6 +183,73 @@ void turniertagTest(Hauptfenster &f, const std::function<void(const QString &)> 
     const bool gesetzt = v.zeitplan.hinweise.size() == 1 && v.zeitplan.hinweise[0].text == "Eintanzen ab 14 Uhr" && v.zeitplan.hinweise[0].bis.empty();
     s->verlauf()->undo();
     pruefe(gesetzt && v.zeitplan.hinweise.empty(), QStringLiteral("Zeitplan: Hinweistext für die Displays gesetzt und widerrufen"));
+
+    // Online-Tool (Phase 2): Einrichten im Dialog. Port 1 dieses Rechners nimmt
+    // nichts an, der Fehler steht in der Statuszeile und hält nichts auf.
+    {
+        setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+        const QString praefix = QStringLiteral("onlineTool/veranstaltung/%1").arg(QString::fromStdString(v.kennung));
+        QSettings().remove(praefix);
+        bool ohneSchluesselOffen = false;
+        QTimer::singleShot(0, &f, [&] {
+            auto *dlg = qobject_cast<OnlineDialog *>(QApplication::activeModalWidget());
+            if (!dlg)
+                return;
+            dlg->setzeEingaben(true, QStringLiteral("http://127.0.0.1:1"), QString());
+            dlg->accept();
+            ohneSchluesselOffen = dlg->isVisible() && dlg->meldung()->text().contains(QStringLiteral("fehlt"));
+            dlg->setzeEingaben(true, QStringLiteral("http://127.0.0.1:1"), QStringLiteral("nur-im-speicher"));
+            dlg->accept();
+        });
+        for (QPushButton *b : s->findChildren<QPushButton *>())
+            if (b->text().startsWith(QStringLiteral("Online-Tool")))
+                b->click();
+        for (int i = 0; i < 50 && f.onlineSender()->stand() != OnlineSender::Stand::Fehler; ++i)
+            warte(100);
+        const auto *status = f.findChild<QLabel *>(QStringLiteral("onlinestatus"));
+        QSettings einst;
+        einst.sync();
+        bool imKlartext = false;
+        for (const QString &k : einst.allKeys())
+            imKlartext |= einst.value(k).toString().contains(QStringLiteral("nur-im-speicher"));
+        pruefe(ohneSchluesselOffen && f.onlineSender()->stand() == OnlineSender::Stand::Fehler && !status->isHidden()
+                   && status->text().contains(QStringLiteral("Fehler")) && !imKlartext
+                   && ladeOnlineZugang(v).schluessel == QStringLiteral("nur-im-speicher"),
+               QStringLiteral("Online-Tool: eingerichtet, Ausfall steht in der Statuszeile, Schlüssel nicht in den Einstellungen (%1)")
+                   .arg(f.onlineSender()->text()));
+        // Gegenstelle da: ein Start im Programm kommt ohne weiteres Zutun an.
+        QHttpServer http;
+        QJsonObject stand;
+        http.route(QStringLiteral("/api/turnierprogramm/zeitplan"), QHttpServerRequest::Method::Put, [&](const QHttpServerRequest &a) {
+            if (a.value("Authorization") == "Bearer nur-im-speicher")
+                stand = QJsonDocument::fromJson(a.body()).object();
+            return QHttpServerResponse(QHttpServerResponse::StatusCode::NoContent);
+        });
+        auto *tcp = new QTcpServer;
+        const bool horcht = tcp->listen(QHostAddress::LocalHost) && http.bind(tcp);
+        f.onlineSender()->setzeZugang({true, QStringLiteral("http://127.0.0.1:%1").arg(tcp->serverPort()), QStringLiteral("nur-im-speicher")});
+        const auto standVon = [&](int id) {
+            for (const auto &w : stand["bloecke"].toArray())
+                if (w.toObject()["kennung"].toString() == QString::number(id))
+                    return w.toObject()["stand"].toString();
+            return QString();
+        };
+        const auto bis = [&](const QString &soll) {
+            for (int i = 0; i < 50 && standVon(vr) != soll; ++i)
+                warte(100);
+            return standVon(vr) == soll;
+        };
+        const bool geplant = bis(QStringLiteral("kommt"));
+        f.server().starteBlock(vr, false);
+        const bool laeuftOnline = bis(QStringLiteral("laeuft"));
+        f.server().starteBlock(vr, true);
+        pruefe(horcht && geplant && laeuftOnline && bis(QStringLiteral("kommt")),
+               QStringLiteral("Online-Tool: Start und Rücknahme kommen von selbst an"));
+        einst.remove(praefix);
+        f.onlineSender()->setzeZugang({});
+        pruefe(status->isHidden(), QStringLiteral("Online-Tool: ausgeschaltet verschwindet die Anzeige"));
+        setzeGeheimspeicher(nullptr);
+    }
 
     // Digital: die Freigabe ist das Signal, eine zweite ändert nichts.
     auto &digi = f.server().digi();

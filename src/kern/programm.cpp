@@ -122,6 +122,7 @@ Programm berechneProgramm(const Veranstaltung &v, const std::string &tag, const 
             if (const Prognosezeit *l = prognose.zeit(p.id)) {
                 x.stand = l->stand;
                 x.start = l->start;
+                x.ende = l->ende;
                 x.geschaetzt = l->geschaetzt;
             } else {
                 x.stand = tag < laufend ? Prognosezeit::Stand::Beendet : Prognosezeit::Stand::Kommt;

@@ -24,6 +24,7 @@ struct Programmpunkt {
     // Am Tag selbst Ist-Zeit bzw. voraussichtlich, sonst die veröffentlichte.
     // Leer: vorbei, ohne gemeldete Zeit.
     std::string start;
+    std::string ende;        // nur am Tag selbst: Ist-Ende bzw. voraussichtlich
     bool geschaetzt = false; // Beginn aus dem Rundenende geschätzt
 };
 struct Programmflaeche {

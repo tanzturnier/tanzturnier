@@ -5,9 +5,10 @@ Stand: 2026-12-24. Gebaut sind die Schritte 1 bis 4 der Umsetzung: der Kern
 (`app/zeitplanseite.h`, `app/zeitachse.h`, geprüft im Selbsttest) mit dem
 Ausdruck als Tabelle und der Turniertag mit Ist-Zeiten, Prognose und Verspätung.
 Dazu kommen Displays, Saalmonitor, Tablet, HTML-Export und Videoausgabe
-(`kern/programm.h`, `server/zeitplananzeige.h`). Die Anbindung an das
-Online-Tool ist noch Konzept; Einzelheiten und Lücken stehen unter „Umsetzung
-Schritt 2“ bis „Umsetzung Schritt 4“.
+(`kern/programm.h`, `server/zeitplananzeige.h`). Von Phase 2 ist die sendende
+Seite gebaut (`src/online`, Schnittstelle in `online-tool.md`), im Online-Tool
+fehlt die Empfangsseite. Einzelheiten und Lücken stehen unter „Umsetzung
+Schritt 2“ bis „Umsetzung Schritt 5“.
 
 Der Zeitplan plant vor dem Turnier die Runden aller Turniere je Tag und Fläche
 aus den aktuellen Starterzahlen, zeigt sie als Zeitachse und führt am Turniertag
@@ -367,11 +368,13 @@ Online-Tool Gateway für die Verteilung im Internet.
   über eine Kennung des Turnierprogramms. Dafür braucht das Online-Tool einen
   neuen Aufruf mit Zugangsschlüssel.
 - Die veröffentlichte Zeit wird dort die Referenzzeit der Verspätung.
-- Zustände und Fortschritt: über die vorhandenen Aufrufe.
+- Zustände: im selben Aufruf wie der Plan, nicht über die vorhandenen Aufrufe.
+  Diese brauchen die Nummern der Blöcke im Online-Tool, die das
+  Turnierprogramm nicht kennt, weil es nie zurückliest. Fortschritt innerhalb
+  eines Blocks kennt das Turnierprogramm nicht.
 - Aufgeteilte Runden werden je Tanz ein eigener Block.
-- Im Turnierprogramm: Senden über eine Warteschlange im Arbeits-Thread, nur
-  vom Hauptrechner, Fehler als Hinweis in der Statuszeile. Der Ablauf hält
-  nie an (Muster `LiveExport`).
+- Im Turnierprogramm: Senden im Hintergrund, nur vom Hauptrechner, Fehler als
+  Hinweis in der Statuszeile. Der Ablauf hält nie an.
 
 ### Umsetzung Schritt 2
 
@@ -444,6 +447,17 @@ Hinweise zu Zeitgrenzen (siehe „Offen“).
 - Videoausgabe: „Zeitplan“ (Liste) und „Als Nächstes“ (Bauchbinde), beide für
   die Fläche des gewählten Turniers. Die Zeiten rücken auch auf Sendung nach.
 
+### Umsetzung Schritt 5 (sendende Seite)
+
+- Beschreibung für beide Seiten: `online-tool.md`. Sie ist ohne Einblick in den
+  Quelltext des Online-Tools entstanden und beim Einbau dort zu prüfen.
+- Geschickt wird immer der ganze Stand statt einzelner Änderungen. Geht etwas
+  verloren, stimmt nach der nächsten Übertragung alles wieder; statt einer
+  Warteschlange genügt der neueste Stand.
+- Kein eigener Arbeits-Thread: Qt Network überträgt ohnehin im Hintergrund.
+- Geprüft gegen einen Nachbau der Empfangsseite, nicht gegen das echte
+  Online-Tool.
+
 ## Mehrplatzbetrieb
 
 - Der Zeitplan ist Teil der Veranstaltungsdatei und geht mit dem Netzabgleich
@@ -462,7 +476,7 @@ Hinweise zu Zeitgrenzen (siehe „Offen“).
 
 Phase 2:
 
-5. Kopplung an das Online-Tool (beide Seiten).
+5. Kopplung an das Online-Tool (beide Seiten). Gebaut: sendende Seite.
 
 ## Entscheidungen
 
@@ -485,6 +499,8 @@ Phase 2:
 | 2026-12-24 | Lokale Displays zeigen zusätzlich Hinweistexte, Logo und Sponsoren und gibt es auf Englisch |
 | 2026-12-24 | HTML-Export: veröffentlichte Zeit, am Turniertag daneben die voraussichtliche mit deutlichem Stand |
 | 2026-12-24 | Einblendungen zum Zeitplan in der Videoausgabe |
+| 2026-12-24 | Phase 2: zuerst die sendende Seite im Turnierprogramm mit selbst festgelegter Schnittstelle |
+| 2026-12-24 | Das Online-Tool darf für die Empfangsseite geändert werden, nur auf einem eigenen Branch |
 
 ## Offen
 

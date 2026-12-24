@@ -170,6 +170,13 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_displays->setToolTip(tr("Adressen der Zeitplan-Displays im Saal, Hinweistexte, Logo und Sponsoren"));
     connect(m_displays, &QPushButton::clicked, this, &ZeitplanSeite::zeigeDisplays);
     kopf->addWidget(m_displays);
+    auto *online = knopf(tr("Online-Tool …"), this);
+    online->setToolTip(tr("Den veröffentlichten Zeitplan ins Internet übertragen"));
+    connect(online, &QPushButton::clicked, this, [this] {
+        if (!gesperrt() && m_k.onlineTool)
+            m_k.onlineTool();
+    });
+    kopf->addWidget(online);
     kopf->addWidget(m_drucken);
     kopf->addWidget(m_veroeffentlichen);
     layout->addLayout(kopf);
