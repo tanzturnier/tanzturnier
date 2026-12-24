@@ -1604,7 +1604,7 @@ bool VideoSteuerung::freigegeben(Videobild bild) const
         return true;
     // Die Wertung wird im Saal offen gezeigt und braucht keine Freigabe, erst der Platz.
     if (offenePlaetze(bild))
-        return m_szene.form != Videoform::Punkte || m_szene.zeilen.last().rechts.isEmpty() || freigabe() != Freigabe::Gesperrt;
+        return m_szene.form != Videoform::Punkte || m_szene.zeilen.last().rechts.isEmpty() || platzFrei(m_wahl);
     if (bild == Videobild::Zwischenstand)
         return !zwischenstand().isEmpty() && m_zwischenFrei.value(freigabeSchluessel(m_wahl.turnier)) == zwischenstand();
     // Nach dem letzten Tanz ist die Punktetafel aller Paare das Endergebnis.
@@ -1630,9 +1630,21 @@ bool VideoSteuerung::nurNachrangig(Videobild bild) const
     return t && videoNachrangig(*t, m_wahl.runde) && (bild == Videobild::Wertung || offenePlaetze(bild));
 }
 
-QString VideoSteuerung::listenstand(Videobild bild) const
+bool VideoSteuerung::platzFrei(const Videowahl &w) const
 {
-    Videowahl w = m_wahl;
+    if (w.turnier < 0 || static_cast<std::size_t>(w.turnier) >= m_v.turniere.size())
+        return false;
+    const Turnier &t = m_v.turniere[static_cast<std::size_t>(w.turnier)];
+    const int k = freigabeSchluessel(w.turnier);
+    if (videoNachrangig(t, w.runde))
+        if (const QString stand = listenstand(Videobild::Wertung, w); !stand.isEmpty() && m_teilFrei.value(k) == stand)
+            return true;
+    const auto it = m_freigegeben.constFind(k);
+    return it != m_freigegeben.constEnd() && it->stufe != Freigabe::Gesperrt && it->stand == ergebnisstand(t);
+}
+
+QString VideoSteuerung::listenstand(Videobild bild, Videowahl w) const
+{
     w.bild = bild;
     w.seite = 0;
     QStringList aus;
@@ -1896,7 +1908,7 @@ void VideoSteuerung::deckeAuf()
         && m_wahl.startnummer == w.startnummer;
     // Der Platz nach offener Wertung kommt nur mit Freigabe, nie von selbst ohne sie.
     if (const Runde &r = m_v.turniere[static_cast<std::size_t>(w.turnier)].runden[static_cast<std::size_t>(w.runde)];
-        videoOffenePlaetze(r) && !s.zeilen.last().rechts.isEmpty() && !(dasselbe && freigegeben(w.bild)))
+        videoOffenePlaetze(r) && !s.zeilen.last().rechts.isEmpty() && !platzFrei(w))
         return;
     m_sendewahl = m_letzteSendung = w;
     m_sendeszene = s;
@@ -2191,6 +2203,18 @@ void VideoSteuerung::pruefeSendung()
         // Offene Wertung: Mit der letzten Formation kommt der Platz als weiteres Feld dazu.
         if (!alt.zeilen.isEmpty() && alt.zeilen.last().rechts.isEmpty())
             jetzt.seiten = alt.seiten;
+        if (jetzt == alt && neu.seiten > alt.seiten) {
+            // Der Platz ist da: Er liegt als Nächstes in der Vorschau.
+            m_sendeszene.seiten = neu.seiten;
+            const Videowahl &a = m_sendewahl, &b = m_wahl;
+            if (a.bild == b.bild && a.turnier == b.turnier && a.runde == b.runde && a.startnummer == b.startnummer && a.seite == b.seite) {
+                const QSignalBlocker sperre(m_seite);
+                m_seite->setRange(1, neu.seiten);
+                m_seite->setSuffix(tr(" von %1").arg(neu.seiten));
+                m_seite->setValue(a.seite + 2);
+                m_wahl.seite = m_seite->value() - 1;
+            }
+        }
         if (!(jetzt == alt))
             nimmWeg(tr("Die Punkte dieses Paars haben sich geändert. Bitte prüfen und neu senden."));
         return;
