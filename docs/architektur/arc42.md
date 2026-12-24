@@ -1260,3 +1260,4 @@ flowchart LR
 | 2026-12-24 | Lizenzmodell (ADR-26): EUPL 1.2, Verbandsanbindung mit Lizenzschlüssel; Fremdformat-Werkzeug und nicht öffentliche Unterlagen aus dem Repository entfernt | Auftrag „Open Source veröffentlichen“ |
 | 2026-12-24 | Eigene HTTP-Schicht `src/http` statt Qt HTTP Server (5.1, 2.1, ADR-27), Test `tst_http` | Lizenz (ADR-26), Nutzerauftrag |
 | 2026-12-24 | Lizenzprüfung und Lizenzgenerator `src/lizenz` (5.1, ADR-28), Dialog „Lizenz“ im Menü „Hilfe“, Tests `tst_lizenz`, Selbsttest. Schlüssel 25 Zeichen, Name getrennt | Nutzerauftrag |
+| 2026-12-24 | Urkunden- und Startnummerndesigner im Menü „Drucken → Gestaltung“ (`Hauptfenster::oeffneDesigner`); das gewählte Layout bleibt, gewählt wird im Druckdialog; Selbsttest | Nutzerauftrag |

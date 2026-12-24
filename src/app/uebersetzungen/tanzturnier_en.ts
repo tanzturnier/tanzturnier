@@ -9146,6 +9146,26 @@ Click to show the names.</translation>
         <translation>Print &amp;lists …</translation>
     </message>
     <message>
+        <source>Gestaltung</source>
+        <translation>Design</translation>
+    </message>
+    <message>
+        <source>&amp;Urkundendesigner …</source>
+        <translation>&amp;Certificate designer …</translation>
+    </message>
+    <message>
+        <source>&amp;Startnummerndesigner …</source>
+        <translation>&amp;Start number designer …</translation>
+    </message>
+    <message>
+        <source>Urkunden-Layouts gestalten</source>
+        <translation>Design certificate layouts</translation>
+    </message>
+    <message>
+        <source>Startnummern-Layouts gestalten</source>
+        <translation>Design start number layouts</translation>
+    </message>
+    <message>
         <source>Veranstaltung</source>
         <translation>Event</translation>
     </message>

@@ -3649,7 +3649,8 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         int punkte = 0, ohneVorschau = 0, nurMeldung = 0;
         if (druckMenue)
             for (QAction *a : druckMenue->actions()) {
-                if (a->isSeparator() || a->text().isEmpty() || a->text().contains(QStringLiteral("Listen drucken")))
+                if (a->isSeparator() || a->text().isEmpty() || a->text().contains(QStringLiteral("Listen drucken"))
+                    || a->text().contains(QStringLiteral("designer"))) // Gestaltung, keine Liste (designerselbsttest.cpp)
                     continue;
                 ++punkte;
                 const qsizetype vorher = vorschauen.size();
