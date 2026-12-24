@@ -170,11 +170,11 @@ WDSF: `regelwerk/wdsf-2027.json` enthält die belegten Werte aus `docs/wdsf-rege
 - Pause 20 Minuten.
 - Zuständigkeit Chairperson.
 - Turnierformen mit WR-Zahlen.
+- Rundentabellen aus dem WDSF Competition Management 2025 V2a (seit 2026-12-24, Abschnitt N8 im Abgleich).
 
 Diese Punkte stehen in `nichtUmgesetzt` und meldet der Kern „für dieses Regelwerk noch nicht umgesetzt“:
-- Rundenfolge mit Redance;
-- gesetzte Paare;
-- AJS.
+- Rundentabelle für Open ab 193 und andere Formen ab 281 Paaren;
+- automatische Zuteilung von Freilosen nach der Weltrangliste.
 
 Unbelegtes steht in `offen`. Das gilt zum Beispiel für den Startnummernbereich: 10–999 ist nicht belegt, eingetragen ist 1–999.
 

@@ -282,7 +282,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     if (const Phase *p = mehrheitsphase(t, ri, regeln))
         return mehrheitsschnitte(t, ri, *p, regeln);
     const Vorrundenergebnis e = ergebnisAusKreuzsummen(kreuzsummenDerRunde(r), r.zuQualifizieren);
-    if (regeln.verband == "WDSF" && istWdsfOpenPaarturnier(t)) {
+    if (nachWdsfPlan(t, regeln)) {
         Schnittanalyse a;
         const auto &rr = regeln.regeln.runden;
         const int ziel = r.zuQualifizieren;

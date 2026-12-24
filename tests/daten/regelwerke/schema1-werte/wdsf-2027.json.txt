@@ -4,17 +4,18 @@ fassung=2027
 anzeigename=WDSF Competition Rules 2027
 gueltigAb=2027-01-01
 gueltigBis=
-quelle=WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management (WDSF Open only); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)
+quelle=WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management 2025 V2a (WDSF Open only; Any WDSF Competition); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)
 basiertAuf=
-bezeichnung=WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein
-stand=2026-12-20
-revision=1
-pruefsumme=5f6d6fed3b1ebbb86edb52e3f154c101fc94c4367d7bd97c40933d18dcef2cdf
-rechengrundlage=72edf523310a5944a1da76ed1ab84a37bccfed64f62852151f6b16c9fddb8cfd
-inhaltLaenge=14474
+bezeichnung=WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein/Ten Dance
+stand=2026-12-24
+revision=2
+pruefsumme=1188d85834f0a8ad29f80252c76741a107a98f137959e819c38bcca62322fa9d
+rechengrundlage=50cee28574e87a7b43d41e5c27c31fbe577dd9cd52b98d85efd9caa9bdb0fa9c
+inhaltLaenge=16627
 art Einzel gruppen=[Adult|Youth|Junior II|Senior I] klassen=[]
   turnierart Standard [Langsamer Walzer|Tango|Wiener Walzer|Slowfox|Quickstep]
   turnierart Latein [Samba|Cha-Cha-Cha|Rumba|Paso Doble|Jive]
+  turnierart Kombination [Langsamer Walzer|Tango|Wiener Walzer|Slowfox|Quickstep|Samba|Cha-Cha-Cha|Rumba|Paso Doble|Jive]
   form WDSF WM WDSF World Championship min=7 soll=0 zul=[8,10,12] gen=nein
   form WDSF KM WDSF Continental Championship min=7 soll=0 zul=[8,10,12] gen=nein
   form WDSF Grand Slam WDSF Grand Slam min=10 soll=12 zul=[10,12] gen=nein
@@ -75,7 +76,8 @@ fundstelle aufstiegDurchBeschluss=
 fundstelle aufstiegDurchBeschlussSolo=
 fundstelle beschlussErsatzbestaetigung=
 fundstelle beschlussErsatzbestaetigungSolo=
-offen Open-Tabelle (runden.wdsfOpen, eingetragen 2026-12-20): belegt sind nur Management (2020) 1.2 (12 Paare ohne Redance direkt ins Finale, erste Runde 6) und 1.4 (19–24 Paare direkt ins Halbfinale 12). Alle übrigen Zeilen sind die Annahme aus docs/wdsf-regeln-abgleich.md c3/c5 (erstes Ziel = Kreuze + Redance-Kreuze + Freilose laut Tabelle, Spannen oberer Wert; bestätigte Freilose werden abgezogen, fehlende damit addiert) – Frage e7 an den Nutzer offen. Das in quelle genannte „Competition Management (WDSF Open only)“ liegt dem Projekt nicht vor.
+offen Rundentabellen: WDSF Competition Management 2025 V2a (CompetitionManagement-2025V2a.xlsx, Dateistand 2026-02-08, verlinkt auf worlddancesport.org/Rules, abgerufen 2026-12-24). runden.wdsfTabelle = Blatt „Any WDSF Competition“, runden.wdsfOpen = Blatt „WDSF Open only“; bei 12 und 19–24 Paaren der dort erlaubte direkte Weg, bei Zielspannen der obere Wert. Frage e7 ist damit beantwortet. Eine Fassung eigens für 2027 lag nicht vor.
+offen Ten Dance: Eine eigene Tabelle gibt es nicht. Ab 33 Paaren kürzt das Programm die allgemeine Tabelle auf die nach Rules E.8.1.1 höchstens vier Runden: Viertelfinale 24, Halbfinale 12, Finale 6; ohne AJS kommt in der ersten Runde mindestens die Hälfte weiter (E.8.1.2).
 offen Stichrunde: weder Competition Rules 2027 noch The Skating System sehen eine Stichrunde vor; Gleichstand nach Regel 11 bleibt geteilt (Verfahren stichrunde = keine).
 offen Tänze in frühen Runden: Rules E.8.1.1 (über 60 Paare 4 Tänze) gegen Management § 3 (alle 5) – Rules maßgeblich
 offen Gleichstand am Schnitt: Skating System Regel 1 (Chairperson) gegen Rules E.8.1.2 (alle weiter außer ins Finale) – Rules maßgeblich
@@ -96,7 +98,7 @@ offen AJS-A6 Veröffentlichung (Rules E.8.6.3): HTML-Export nur Platz und Punkte
 offen AJS-A8 Rundentyp aus der Paarzahl (bis 6 Finale, bis 12 Halbfinale, bis 24 Viertelfinale); in einer Folgerunde gelten 25–28 Paare als Viertelfinale und 13–14 als Halbfinale, wenn die Turnierform AJS dort vorsieht (HB 4.2: höchstens 6 je Heat, bei Gleichstand ausnahmsweise 7).
 offen Super Grand Prix: Zahl der Wertungsrichter und Toleranz legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; keine WDSF-Fundstelle).
 offen AJS 3.0 Quelle: Rechentabellen von 2021 (AJS3.0, ohne Herausgeber). Laut Nutzer die aktuell gültige Fassung; die Chairperson-Unterlagen nennen keine AJS-Versionsnummer („Version 3.0“ dort ist die Fassung des Handbuchs). Herkunft der Bezeichnung offen.
-nichtUmgesetzt Rundentabelle für andere WDSF-Formen und Open ab 193 Paaren
+nichtUmgesetzt Rundentabelle für Open ab 193 und andere WDSF-Formen ab 281 Paaren
 nichtUmgesetzt Automatische Zuteilung von Freilosen nach der Weltrangliste (bestätigte Freilose werden im Rundenplan verwendet)
 ajs vorhanden=ja fassung=3.0 verfahren=ajs-3 quelle=AJS 3.0 Rechentabellen QF/SF und Finale (2021), Overview 2026; Rechenregel docs/wdsf-ajs-berechnung.md Abschnitt 3 (richtige Regel, Fenster um den eigenen Median) gruppen=[TQ+PS|MM+CP]
 ajs.komponente TQ Technical Qualities 1000 0 0

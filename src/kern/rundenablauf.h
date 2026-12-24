@@ -37,7 +37,16 @@ struct GeplanteRunde {
 // (die Kreuzvorgabetabelle 6.5.4.6 endet dort) oder ohne Rundentabelle im Regelwerk.
 std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook,
                                                  const Regelwerk &regeln);
-bool istWdsfOpenPaarturnier(const Turnier &t);
+bool istWdsfOpenPaarturnier(const Turnier &t); // Open/International Open, Standard oder Latein
+bool istTenDance(const Turnier &t);
+// Läuft das Turnier nach dem WDSF Competition Management (Rundentabelle,
+// Freilose, Gleichstand nach E.8.1.2)? Open nach wdsfOpen, alle anderen
+// Paarturniere und Ten Dance nach wdsfTabelle, wenn die Fassung sie hat.
+bool nachWdsfPlan(const Turnier &t, const Regelwerk &regeln);
+bool istWdsfMeisterschaftOderCup(const Turnier &t); // ohne Ranglistenturniere
+// Rundenfolge dazu; leer, wenn die Tabelle für die Paarzahl nichts sagt.
+std::vector<GeplanteRunde> wdsfRundenfolge(const Turnier &t, int paare, int gesetzte, const Regelwerk &regeln);
+int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln); // -1 = keine Angabe
 std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende);
 std::vector<int> wdsfGesetzteInFolgerunde(const Turnier &t, int ri, const Regelwerk &regeln);
 std::vector<GeplanteRunde> wdsfOpenRundenfolge(int paare, int gesetzte, const Regelwerk &regeln);

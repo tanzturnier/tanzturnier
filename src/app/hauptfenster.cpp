@@ -17,6 +17,7 @@
 #include "exportdialoge.h"
 #include "displaysdialog.h"
 #include "liveexport.h"
+#include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
 #include "daten/sicherung.h"
@@ -584,6 +585,11 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_liveExport = new LiveExport(m_veranstaltung, this);
     connect(m_liveExport, &LiveExport::meldung, this,
             [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
+    // Zeitplan ans Online-Tool, nur vom Hauptrechner (docs/online-tool.md).
+    m_online = new OnlineSender(m_veranstaltung, this);
+    m_online->setzeErlaubnis([this] { return !m_nurAnsicht; });
+    connect(this, &Hauptfenster::standGeaendert, m_online, &OnlineSender::aenderung);
+    m_kontext.onlineTool = [this] { OnlineDialog(m_veranstaltung, *m_online, this).exec(); };
     m_kontext.rundeAbgeschlossen = [this](int turnierId) { m_liveExport->ausloesen(turnierId); };
     m_kontext.esvDatei = [this](int turnier, bool ausfall) { oeffneEsvDatei(turnier, ausfall); };
     m_kontext.wertungsrichterZuteilen = [this](int turnier) {
@@ -928,6 +934,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         });
     }
 
+    m_onlineStatus = new QLabel;
+    m_onlineStatus->setObjectName(QStringLiteral("onlinestatus"));
+    statusBar()->addPermanentWidget(m_onlineStatus);
+    connect(m_online, &OnlineSender::standGeaendert, this, &Hauptfenster::zeigeOnlineStand);
+    zeigeOnlineStand();
+
     // Änderungen gesammelt an den Server weiterreichen.
     m_serverTakt = new QTimer(this);
     m_serverTakt->setSingleShot(true);
@@ -1083,6 +1095,7 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     m_serverTakt->stop();
     m_server.setzeVeranstaltung(m_veranstaltung);
     ladeAnzeigebilderNeu();
+    m_online->setzeZugang(ladeOnlineZugang(m_veranstaltung));
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Grundlage der Ereigniserkennung
         sicherung->neuerStand();
     // R4: Digi-Zustand der Veranstaltung laden (Neustart/Wechsel) und nach
@@ -1722,6 +1735,20 @@ void Hauptfenster::zeigeSeite(Seitenart art, int turnier)
 }
 
 // Logo und Sponsoren der Zeitplan-Displays; Unlesbares bleibt weg.
+// Statuszeile: nur, wenn die Übertragung eingeschaltet ist. Fehler halten nichts an.
+void Hauptfenster::zeigeOnlineStand()
+{
+    using Stand = OnlineSender::Stand;
+    const Stand s = m_online->stand();
+    m_onlineStatus->setVisible(s != Stand::Aus && !m_nurAnsicht);
+    setzeTextrolle(m_onlineStatus, s == Stand::Fehler ? Farbrolle::Fehler : Farbrolle::Keine, s == Stand::Fehler);
+    m_onlineStatus->setText(s == Stand::Fehler        ? tr("Online-Tool: Fehler!")
+                            : s == Stand::Aktuell     ? tr("Online-Tool: %1").arg(m_online->zuletzt().toString(QStringLiteral("HH:mm")))
+                            : s == Stand::Uebertraegt ? tr("Online-Tool: überträgt")
+                                                      : tr("Online-Tool: wartet"));
+    m_onlineStatus->setToolTip(m_online->text());
+}
+
 void Hauptfenster::ladeAnzeigebilderNeu()
 {
     const Anzeigebilder b = ladeAnzeigebilder(m_veranstaltung);
@@ -3124,6 +3151,7 @@ bool Hauptfenster::setzeNurAnsicht(bool an)
         m_speicherStatus->clear();
     }
     nurAnsichtAktionen();
+    zeigeOnlineStand();
     aktualisiereTitel();
     return true;
 }

@@ -48,10 +48,16 @@ const Festgenagelt kFestgenagelt[] = {
      "fb3ef01dbe14b7a56fd5503ea2021c729ad389b8da464db6a6f68ed0b0efa4cb"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
-    {"wdsf-2026.json", 1, "8b3036225364fd5d886a002af7cfb65c4f8614f4f4d1f7b61a56ba64fdbb9841",
-     "244985995dd5df2a59f851ce26698ac7c5065ce51540dd45e813940ac1909fc5"},
-    {"wdsf-2027.json", 1, "5f6d6fed3b1ebbb86edb52e3f154c101fc94c4367d7bd97c40933d18dcef2cdf",
-     "72edf523310a5944a1da76ed1ab84a37bccfed64f62852151f6b16c9fddb8cfd"},
+    // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
+    // Revision 1: 8b3036225364fd5d886a002af7cfb65c4f8614f4f4d1f7b61a56ba64fdbb9841 /
+    // Rechengrundlage 244985995dd5df2a59f851ce26698ac7c5065ce51540dd45e813940ac1909fc5.
+    {"wdsf-2026.json", 2, "910da8aca5cd64300fbed910407d36984635fa400ea82a0aa34b6974b1e1d9b9",
+     "0bdc7ec27bdf4b1b23b07dfc0a113be7f2f7822aaa78456a3c66de10073c6af8"},
+    // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.
+    // Revision 1: 5f6d6fed3b1ebbb86edb52e3f154c101fc94c4367d7bd97c40933d18dcef2cdf /
+    // Rechengrundlage 72edf523310a5944a1da76ed1ab84a37bccfed64f62852151f6b16c9fddb8cfd.
+    {"wdsf-2027.json", 2, "1188d85834f0a8ad29f80252c76741a107a98f137959e819c38bcca62322fa9d",
+     "50cee28574e87a7b43d41e5c27c31fbe577dd9cd52b98d85efd9caa9bdb0fa9c"},
 };
 
 } // namespace

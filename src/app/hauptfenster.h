@@ -52,6 +52,7 @@ class NativRahmen;
 class NetzAnbindung;
 class Netzbetrieb;
 class LiveExport;
+class OnlineSender;
 struct GesicherteEingabe;
 
 enum class Seitenart {
@@ -69,6 +70,7 @@ public:
     // Der Dateipfad bleibt unberührt.
     void setzeVeranstaltung(const Veranstaltung &v);
     void ladeAnzeigebilderNeu(); // Zeitplan-Displays
+    void zeigeOnlineStand();     // Statuszeile
 
     // --- Mehrplatz, Stufe 2a (netzdialoge.h) ---------------------------------
     NetzAnbindung *netz() const { return m_netz; }
@@ -150,6 +152,7 @@ public:
     // Export-Dialoge (exportdialoge.h); turnier -1 = gewähltes bzw. ganze Veranstaltung.
     void oeffneHtmlExport(int turnier = -1);
     LiveExport *liveExport() const { return m_liveExport; }
+    OnlineSender *onlineSender() const { return m_online; }
     void oeffneEsvDatei(int turnier, bool ausfall);
     QTreeWidget *turnierNavigation() const { return m_turnierNav; }
 
@@ -328,6 +331,8 @@ private:
     QLabel *m_adresse = nullptr;
     QPointer<DruckDialog> m_druckDialog;
     QPointer<CheckinFenster> m_checkin;
+    OnlineSender *m_online = nullptr;   // Zeitplan ans Online-Tool
+    QLabel *m_onlineStatus = nullptr;
     LiveExport *m_liveExport = nullptr; // automatischer Webseiten-Export nach jeder Runde
     QPointer<VideoSteuerung> m_video;
     QAction *m_videoAktion = nullptr;

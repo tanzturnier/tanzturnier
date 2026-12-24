@@ -285,10 +285,8 @@ private slots:
         QCOMPARE(kreuzvorgabeErsteRunde(79), 48);
     }
 
-    // WDSF Open ohne Redance (regeln.runden.wdsfOpen der Fassung 2027). Belegt sind
-    // Management 1.2 (12 Paare direkt ins Finale) und 1.4 (19–24 direkt ins
-    // Halbfinale); die übrigen Zeilen folgen der Annahme aus
-    // docs/wdsf-regeln-abgleich.md c3/c5. Paarzahlen und Startnummern erfunden.
+    // WDSF Competition Management 2025 V2a, Blatt „WDSF Open only“ (regeln.runden.wdsfOpen
+    // der Fassung 2027). Paarzahlen und Startnummern erfunden.
     void wdsfOpenTabelle()
     {
         const Regelwerk *w = findeRegelwerk(Verband::WDSF, "2027");
@@ -351,16 +349,108 @@ private slots:
         QVERIFY(!rest.empty());
         QCOMPARE(rest.front().kreuze, 21);
 
-        // Andere Formen und DTV: gesetzte Paare ändern das Starterfeld nicht.
+        // Solo und DTV: gesetzte Paare ändern das Starterfeld nicht.
         Turnier o = t;
         o.runden.clear();
         o.turnierform = "WDSF World Open";
         QVERIFY(!istWdsfOpenPaarturnier(o));
+        QVERIFY(nachWdsfPlan(o, *w)); // allgemeine Tabelle, Freilose ebenso
+        QCOMPARE(starterfeldErsteRunde(o, true, *w).size(), std::size_t(25));
+        o.wettbewerbsart = "Solo";
+        QVERIFY(!nachWdsfPlan(o, *w));
         QCOMPARE(starterfeldErsteRunde(o, true, *w).size(), std::size_t(28));
+        o.wettbewerbsart.clear();
         Turnier d = o;
         d.turnierform = "OT";
         QCOMPARE(starterfeldErsteRunde(d, true, tso("2027")).size(), std::size_t(28));
         QVERIFY(wdsfGesetzteInFolgerunde(d, 0, tso("2027")).empty());
+    }
+
+    // Blatt „Any WDSF Competition“: Meisterschaften, Cups, Ranglistenturniere.
+    void wdsfTabelle()
+    {
+        const Regelwerk *w = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(w);
+        Turnier t;
+        t.turnierform = "WDSF WM";
+        t.turnierart = "Standard";
+        t.startgruppe = "Adult";
+        const auto plan = [&](int paare, int gesetzte = 0) {
+            std::vector<int> z;
+            for (const GeplanteRunde &r : wdsfRundenfolge(t, paare, gesetzte, *w))
+                z.push_back(r.art == Rundenart::Endrunde ? -r.paare : r.kreuze);
+            return z;
+        };
+        using L = std::vector<int>;
+        QCOMPARE(plan(6), (L{-6}));
+        QCOMPARE(plan(11), (L{6, -6}));
+        QCOMPARE(plan(12), (L{10, 6, -6}));
+        QCOMPARE(plan(20), (L{16, 12, 6, -6}));
+        QCOMPARE(plan(48), (L{38, 24, 12, 6, -6}));
+        QCOMPARE(plan(60, 6), (L{42, 24, 12, 6, -6}));
+        QCOMPARE(plan(96, 12), (L{62, 48, 24, 12, 6, -6}));
+        QCOMPARE(plan(280), (L{192, 96, 48, 24, 12, 6, -6}));
+        QVERIFY(plan(281).empty());
+        QCOMPARE(wdsfHoechstensGesetzt(t, 48, *w), 0);
+        QCOMPARE(wdsfHoechstensGesetzt(t, 96, *w), 12);
+        // Mindestens die Hälfte je Runde, außer beim Schnitt ins Finale (E.8.1.2).
+        for (int n = 7; n <= 280; ++n)
+            for (const GeplanteRunde &r : wdsfRundenfolge(t, n, 0, *w))
+                if (r.kreuze > 6)
+                    QVERIFY2(2 * r.kreuze >= r.paare, qPrintable(QString::number(n)));
+
+        // Ten Dance: höchstens vier Runden (E.8.1.1). WM Adult mit AJS ab dem
+        // Viertelfinale; Youth ohne AJS behält in der ersten Runde die Hälfte.
+        t.turnierart = "Kombination";
+        QCOMPARE(plan(12), (L{10, 6, -6}));
+        QCOMPARE(plan(32), (L{24, 12, 6, -6}));
+        QCOMPARE(plan(33), (L{24, 12, 6, -6}));
+        QCOMPARE(plan(70), (L{24, 12, 6, -6}));
+        t.startgruppe = "Youth";
+        QCOMPARE(plan(48), (L{24, 12, 6, -6}));
+        QCOMPARE(plan(61), (L{31, 12, 6, -6}));
+        for (int n = 7; n <= 280; ++n)
+            QVERIFY(plan(n).size() <= 4);
+        t.turnierform = "WDSF Open"; // auch dort Ten Dance
+        QCOMPARE(plan(40), (L{24, 12, 6, -6}));
+        const Regelwerk *alt = findeRegelwerk(Verband::WDSF, "2025"); // Fassung ohne Tabelle
+        QVERIFY(alt && !nachWdsfPlan(t, *alt));
+    }
+
+    // Gleichstand: alle kommen weiter. Bei Meisterschaften steigt danach die
+    // Kreuzzahl auf die Hälfte, bei Ranglistenturnieren bleibt sie.
+    void wdsfGleichstand()
+    {
+        const Regelwerk *w = findeRegelwerk(Verband::WDSF, "2027");
+        const auto kreuzeDanach = [&](const std::string &form) {
+            Turnier t;
+            t.turnierform = form;
+            t.turnierart = "Standard";
+            t.startgruppe = "Youth";
+            t.taenze = {"LW"};
+            t.wertungsrichterIds = {1, 2, 3};
+            for (int i = 1; i <= 32; ++i) {
+                Meldung m;
+                m.startnummer = i;
+                m.anwesenheit = Anwesenheit::Anwesend;
+                t.meldungen.push_back(m);
+            }
+            std::string f;
+            if (!legeErsteRundeAn(t, true, *w, &f) || t.runden[0].zuQualifizieren != 24)
+                return -1;
+            // 22 Paare sicher, sechs punktgleich am Schnitt 24: 28 kommen weiter.
+            Runde &r = t.runden[0];
+            r.eingabeart = Eingabeart::Kreuzsumme;
+            for (int i = 1; i <= 32; ++i)
+                r.kreuzsummen.push_back(i <= 22 ? 3 : i <= 28 ? 1 : 0);
+            if (!legeNaechsteRundeAn(t, 0, 28, Rundenart::Zwischenrunde, *w, &f)) {
+                qWarning("%s", f.c_str());
+                return -2;
+            }
+            return t.runden[1].zuQualifizieren;
+        };
+        QCOMPARE(kreuzeDanach("WDSF WM"), 14);
+        QCOMPARE(kreuzeDanach("WDSF Grand Slam"), 12);
     }
 
     void sternchen6547()

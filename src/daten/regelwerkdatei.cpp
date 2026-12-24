@@ -689,7 +689,7 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d)
     // Runden
     const QString R = P + QStringLiteral(".runden");
     const QJsonObject ro = p.objekt(o, P, "runden");
-    p.nurBekannte(ro, R, {"tabelle", "wdsfOpen", "fortsetzung", "teiler", "mindestpaare", "endrundePaare", "endrundeHoechstens",
+    p.nurBekannte(ro, R, {"tabelle", "wdsfOpen", "wdsfTabelle", "fortsetzung", "teiler", "mindestpaare", "endrundePaare", "endrundeHoechstens",
                           "generalLook", "zwischenrundenHoechstens", "gleichstand", "kommentar"});
     Rundenregeln &rr = d.runden;
     rr.mindestpaare = p.zahl(ro, R, "mindestpaare", 1, 2);
@@ -737,19 +737,25 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d)
     }
     rr.tabelle = sortiert;
 
-    if (ro.contains(QLatin1String("wdsfOpen"))) {
-        const QJsonArray open = p.liste(ro, R, "wdsfOpen");
+    // Zielgrößen je Paarzahl (WDSF Competition Management); beide Listen gleich gebaut.
+    const auto leseZielgroessen = [&](const char *feld, bool mitSternen, std::vector<WdsfOpenRundenzeile> &ziel) {
+        if (!ro.contains(QLatin1String(feld)))
+            return;
+        const QJsonArray liste = p.liste(ro, R, feld);
         int erwartet = rr.endrundePaare + 1;
-        for (int i = 0; i < open.size(); ++i) {
-            const QString Z = QStringLiteral("%1.wdsfOpen[%2]").arg(R).arg(i);
-            if (!open[i].isObject()) {
+        for (int i = 0; i < liste.size(); ++i) {
+            const QString Z = QStringLiteral("%1.%2[%3]").arg(R, QLatin1String(feld)).arg(i);
+            if (!liste[i].isObject()) {
                 p.fehl(Z, QStringLiteral("Objekt erwartet"));
                 continue;
             }
-            const QJsonObject z = open[i].toObject();
-            p.nurBekannte(z, Z, {"von", "bis", "zielgroessen"});
-            WdsfOpenRundenzeile r{p.zahl(z, Z, "von", 1), p.zahl(z, Z, "bis", 1),
-                                  p.zahlen(z, Z, "zielgroessen")};
+            const QJsonObject z = liste[i].toObject();
+            if (mitSternen)
+                p.nurBekannte(z, Z, {"von", "bis", "zielgroessen", "sterne"});
+            else
+                p.nurBekannte(z, Z, {"von", "bis", "zielgroessen"});
+            WdsfOpenRundenzeile r{p.zahl(z, Z, "von", 1), p.zahl(z, Z, "bis", 1), p.zahlen(z, Z, "zielgroessen"),
+                                  mitSternen ? p.zahl(z, Z, "sterne", 0) : 0};
             if (r.von != erwartet || r.bis < r.von || r.bis > 999) {
                 p.fehl(Z, QStringLiteral("Lückenlose, aufsteigende Paarzahlbereiche erwartet"));
                 continue;
@@ -759,9 +765,11 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d)
                 || std::adjacent_find(r.zielgroessen.begin(), r.zielgroessen.end(), std::less_equal<int>()) != r.zielgroessen.end())
                 p.fehl(Z, QStringLiteral("Zielgrößen müssen bis zur Finalgröße streng absteigen"));
             erwartet = r.bis + 1;
-            rr.wdsfOpen.push_back(std::move(r));
+            ziel.push_back(std::move(r));
         }
-    }
+    };
+    leseZielgroessen("wdsfOpen", false, rr.wdsfOpen);
+    leseZielgroessen("wdsfTabelle", true, rr.wdsfTabelle);
 
     // Optional (seit 2026-12-19, vorher fest im Code): fehlt ein Feld, gilt die
     // Vorgabe aus kern/regelwerk.h, die dem bisherigen Verhalten entspricht.

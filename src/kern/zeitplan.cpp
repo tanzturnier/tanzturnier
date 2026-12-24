@@ -168,6 +168,8 @@ public:
                 b.gruppen = std::max(b.gruppen, gruppen(i));
             }
             b.dauer = rundendauer(1, summe, faktor, zuschlag);
+            if (hatSektionswechsel(taenze(p, r)))
+                b.dauer += vg.umziehpause;
             b.aufteilen = anzahl > 1 && vg.aufteilenAbGruppen > 0 && b.gruppen >= vg.aufteilenAbGruppen;
         }
         if (p.dauer >= 0)
@@ -216,12 +218,7 @@ bool rundeGestartet(const Turnier &t, const Planrunde &r)
     return std::any_of(l.begin(), l.end(), [](const Istzeit &i) { return !i.start.empty(); });
 }
 
-Pausenvorgabe pauseNach(const Veranstaltung &v, const Turnier &t, const Planrunde &r)
-{
-    GeplanteRunde g;
-    g.generalLook = r.generalLook;
-    return pausenvorgabe(t, g, regelnDesTurniers(v, t));
-}
+constexpr const char *kUmziehpause = "Umziehpause";
 
 } // namespace
 
@@ -246,6 +243,7 @@ Zeitvorgaben zeitvorgabenDesTurniers(const Veranstaltung &v, const Turnier &t, i
     z.zuschlagVorstellung = a.zuschlagVorstellung.value_or(z.zuschlagVorstellung);
     z.siegerehrung = a.siegerehrung.value_or(z.siegerehrung);
     z.aufteilenAbGruppen = a.aufteilenAbGruppen.value_or(z.aufteilenAbGruppen);
+    z.umziehpause = a.umziehpause.value_or(z.umziehpause);
     return z;
 }
 
@@ -360,6 +358,28 @@ std::string planrundenName(const std::string &kennung, bool generalLook)
     return name;
 }
 
+bool istLateintanz(const std::string &t)
+{
+    static const std::set<std::string> namen{"Samba", "Cha-Cha-Cha", "Cha Cha Cha", "Rumba", "Paso Doble", "Jive", "SB", "SA", "CC", "RB", "RU", "PD", "JV", "JI"};
+    return namen.contains(t);
+}
+bool hatSektionswechsel(const std::vector<std::string> &l)
+{
+    return std::any_of(l.begin(), l.end(), istLateintanz) && !std::all_of(l.begin(), l.end(), istLateintanz);
+}
+
+Rundenpause pauseZwischen(const Veranstaltung &v, const Turnier &t, const Planrunde &vorher, const Planrunde &naechste)
+{
+    GeplanteRunde g;
+    g.generalLook = vorher.generalLook;
+    const Pausenvorgabe p = pausenvorgabe(t, g, regelnDesTurniers(v, t));
+    Rundenpause r{p.minuten, p.pflicht};
+    if (r.minuten > 0 && phasentypDerArt(naechste.art) == Phasentyp::Platzierung
+        && (t.turnierform == "WDSF WM" || t.turnierform == "WDSF KM" || t.turnierform == "WDSF Grand Slam"))
+        r.minuten = std::max(r.minuten, 30);
+    return r;
+}
+
 // --- Berechnung ----------------------------------------------------------------
 
 int rundendauer(int taenze, int gruppen, int faktor, int zuschlag)
@@ -439,7 +459,7 @@ Zeitplanrechnung berechneZeitplan(const Veranstaltung &v)
                 continue; // nicht eingeplant
             if (vorher) {
                 const Raum &a = raeume.at({id, vorher->kennung});
-                const Pausenvorgabe soll = pauseNach(v, t, *vorher);
+                const Rundenpause soll = pauseZwischen(v, t, *vorher, r);
                 const Sekunden pause = jetzt->second.start - a.ende;
                 if (pause < soll.minuten * 60)
                     e.warnungen.push_back({jetzt->second.ersteId, a.letzteId,
@@ -557,7 +577,7 @@ bool planeTurnierEin(Veranstaltung &v, int turnierId, const std::string &tag, in
     }
     for (std::size_t i = 0; i < neue.size(); ++i) {
         if (i > 0 && i < runden.size()) {
-            if (const Pausenvorgabe pv = pauseNach(v, *t, runden[i - 1]); pv.minuten > 0) {
+            if (const Rundenpause pv = pauseZwischen(v, *t, runden[i - 1], runden[i]); pv.minuten > 0) {
                 Zeitplanposition pause;
                 pause.id = id++;
                 pause.art = Positionsart::FreierBlock;
@@ -589,7 +609,24 @@ bool teileJeTanz(Veranstaltung &v, int positionId)
         return false;
     std::vector<Zeitplanposition> teile;
     int id = naechstePositionId(v.zeitplan);
+    const std::vector<std::string> taenze = Kontext::taenze(ganz, *b.runde);
+    const int umziehen = hatSektionswechsel(taenze)
+                             ? zeitvorgabenDesTurniers(v, *b.turnier, v.zeitplan.tage[ort->tag].flaecheId).umziehpause : 0;
+    // Eine übersteuerte Dauer enthält die Umziehpause.
+    const int verteilen = ganz.dauer > umziehen ? ganz.dauer - umziehen : ganz.dauer;
+    bool umgezogen = umziehen <= 0;
     for (int i = 0; i < n; ++i) {
+        if (i > 0 && !umgezogen
+            && istLateintanz(taenze[static_cast<std::size_t>(i)]) != istLateintanz(taenze[static_cast<std::size_t>(i - 1)])) {
+            Zeitplanposition pause;
+            pause.id = id++;
+            pause.art = Positionsart::FreierBlock;
+            pause.titel = kUmziehpause;
+            pause.dauer = umziehen;
+            pause.startetVonSelbst = pause.endetVonSelbst = true;
+            teile.push_back(std::move(pause));
+            umgezogen = true;
+        }
         Zeitplanposition p = ganz;
         p.art = Positionsart::Tanz;
         p.tanz = i;
@@ -599,7 +636,7 @@ bool teileJeTanz(Veranstaltung &v, int positionId)
             p.veroeffentlicht.clear();
         }
         if (ganz.dauer >= 0)
-            p.dauer = ganz.dauer / n + (i < ganz.dauer % n ? 1 : 0);
+            p.dauer = verteilen / n + (i < verteilen % n ? 1 : 0);
         teile.push_back(std::move(p));
     }
     const auto stelle = liste.erase(liste.begin() + static_cast<std::ptrdiff_t>(ort->stelle));
@@ -628,6 +665,24 @@ bool fasseTaenzeZusammen(Veranstaltung &v, int positionId)
                 if (!erste || p.tanz < erste->tanz)
                     erste = &p;
             }
+    // Die Umziehpause zwischen den Tänzen steckt wieder in der Dauer der Runde.
+    for (Zeitplantag &tag : v.zeitplan.tage) {
+        std::ptrdiff_t von = -1, bis = -1;
+        for (std::size_t i = 0; i < tag.positionen.size(); ++i)
+            if (tag.positionen[i].art == Positionsart::Tanz && gleicheRunde(tag.positionen[i], muster)) {
+                if (von < 0)
+                    von = static_cast<std::ptrdiff_t>(i);
+                bis = static_cast<std::ptrdiff_t>(i);
+            }
+        const int ersteId = erste->id;
+        for (std::ptrdiff_t i = bis - 1; i > von && von >= 0; --i)
+            if (const auto &p = tag.positionen[static_cast<std::size_t>(i)];
+                p.art == Positionsart::FreierBlock && p.titel == kUmziehpause && p.nichtVor.empty()) {
+                summe += std::max(0, p.dauer);
+                tag.positionen.erase(tag.positionen.begin() + i);
+            }
+        erste = findePosition(v.zeitplan, ersteId);
+    }
     erste->art = Positionsart::Runde;
     erste->tanz = -1;
     erste->dauer = alleVonHand ? summe : -1;

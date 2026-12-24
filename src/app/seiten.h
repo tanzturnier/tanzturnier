@@ -79,6 +79,8 @@ struct Kontext {
     // und: Logo oder Sponsoren der Displays neu gewählt.
     std::function<QString()> webadresse;
     std::function<void()> anzeigebilderGewaehlt;
+    // Dialog „Online-Tool …“ (Zeitplan ins Internet, docs/online-tool.md).
+    std::function<void()> onlineTool;
     // Netzbetrieb (2026-12-21): Turnierliste für Löschen/Anlegen halten
     // (leer = gehalten, danach loslassen; sonst Grund mit Rechnername).
     std::function<QString()> turnierlisteHalten;

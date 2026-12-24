@@ -3986,6 +3986,13 @@ int schreibeUebersichtFotos(Hauptfenster &f, const QString &ordner)
     zp->veroeffentliche();
     zp->tabelle()->item(0, 0)->setText(QStringLiteral("10:20"));
     ok = bild("7-zeitplan") && ok;
+    zp->zeigeRegeln();
+    QApplication::processEvents();
+    ok = zp->regelliste()->window()->grab().save(QDir(ordner).filePath(QStringLiteral("7b-zeitplan-regeln.png"))) && ok;
+    zp->regelliste()->window()->close();
+    zp->setzeRueckfrage([](const QString &, const QString &t) { qInfo().noquote() << t; return true; });
+    if (zp->optimiere())
+        ok = bild("7c-zeitplan-optimiert") && ok;
     {
         // Turniertag, 13:20 Uhr: veröffentlicht, die ersten Turniere getanzt, jede Fläche anders verspätet.
         Veranstaltung w = v;

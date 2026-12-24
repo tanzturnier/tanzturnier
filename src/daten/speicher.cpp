@@ -141,6 +141,7 @@ const Vorgabefeld kVorgabefelder[] = {
     {"zuschlagVorstellung", &Zeitvorgaben::zuschlagVorstellung, &ZeitvorgabenTurnier::zuschlagVorstellung, 0},
     {"siegerehrung", &Zeitvorgaben::siegerehrung, &ZeitvorgabenTurnier::siegerehrung, 0},
     {"aufteilenAbGruppen", &Zeitvorgaben::aufteilenAbGruppen, &ZeitvorgabenTurnier::aufteilenAbGruppen, 0},
+    {"umziehpause", &Zeitvorgaben::umziehpause, &ZeitvorgabenTurnier::umziehpause, 0},
 };
 QJsonObject json(const ZeitvorgabenTurnier &z)
 {

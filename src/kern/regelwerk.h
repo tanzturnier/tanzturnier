@@ -130,6 +130,7 @@ struct WdsfOpenRundenzeile {
     int von = 0;
     int bis = 0;
     std::vector<int> zielgroessen; // geplante Paarzahlen ab Runde 2, einschließlich Finalfeld
+    int sterne = 0;                // nur wdsfTabelle: höchstens so viele Paare mit Freilos
 };
 
 // Höchstzahl der Zwischenrunden ab einer Paarzahl der ersten Runde (TSO F I 6.5.1.1).
@@ -160,7 +161,8 @@ struct Endrundengleichstand {
 
 struct Rundenregeln {
     std::vector<Rundenzeile> tabelle;
-    std::vector<WdsfOpenRundenzeile> wdsfOpen;
+    std::vector<WdsfOpenRundenzeile> wdsfOpen;    // Open und International Open (Alternative)
+    std::vector<WdsfOpenRundenzeile> wdsfTabelle; // Meisterschaften, Cups, Ranglistenturniere, Ten Dance
     // Verfahren nach den Tabellenschritten: "halbieren" oder "teiler"
     // (kleinster bevorzugter Teiler, der die Hälfteregel erfüllt).
     std::string fortsetzung;

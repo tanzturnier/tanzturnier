@@ -283,8 +283,8 @@ std::string einzelEinstieg(const Einstiegslage &e)
 {
     const Regelwerk &r = *e.regeln;
     const auto &rr = r.regeln.runden;
-    if (!e.manuell && r.verband == "WDSF" && !rr.wdsfOpen.empty() && istWdsfOpenPaarturnier(*e.turnier)) {
-        const auto plan = wdsfOpenRundenfolge(e.paare, e.gesetzte, r);
+    if (!e.manuell && nachWdsfPlan(*e.turnier, r) && !(istWdsfOpenPaarturnier(*e.turnier) && rr.wdsfOpen.empty())) {
+        const auto plan = wdsfRundenfolge(*e.turnier, e.paare, e.gesetzte, r);
         if (plan.empty())
             return {};
         return phasentypDerArt(plan.front().art) == Phasentyp::Platzierung ? "endrunde" : "vorrunde";

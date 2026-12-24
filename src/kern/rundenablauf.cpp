@@ -30,19 +30,54 @@ const Rundenzeile *zeileFuer(int paare, const Regelwerk &regeln)
 
 } // namespace
 
+namespace {
+
+std::string klein(std::string text)
+{
+    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return text;
+}
+bool istPaarwettbewerb(const Turnier &t)
+{
+    const auto art = klein(t.wettbewerbsart);
+    return art.empty() || art == "einzel";
+}
+bool standardOderLatein(const Turnier &t)
+{
+    const auto art = klein(t.turnierart);
+    return art.empty() || art == "standard" || art == "latein" || art == "latin";
+}
+
+} // namespace
+
 bool istWdsfOpenPaarturnier(const Turnier &t)
 {
-    const auto klein = [](std::string text) {
-        std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        return text;
-    };
     const auto open = [&](const std::string &text) {
         const auto form = klein(text);
         return form == "wdsf open" || form == "wdsf international open" || form == "wdsf int. open";
     };
+    return (open(t.turnierform) || open(t.zulassung)) && !klein(t.wettbewerbsart).starts_with("solo") && standardOderLatein(t)
+           && !istTenDance(t);
+}
+
+bool istTenDance(const Turnier &t)
+{
     const auto art = klein(t.turnierart);
-    return (open(t.turnierform) || open(t.zulassung)) && !klein(t.wettbewerbsart).starts_with("solo")
-           && (art.empty() || art == "standard" || art == "latein" || art == "latin");
+    return art == "kombination" || art == "ten dance" || art == "ten-dance" || t.taenze.size() == 10;
+}
+
+bool nachWdsfPlan(const Turnier &t, const Regelwerk &regeln)
+{
+    if (regeln.verband != "WDSF")
+        return false;
+    return istWdsfOpenPaarturnier(t)
+           || (!regeln.regeln.runden.wdsfTabelle.empty() && istPaarwettbewerb(t) && (standardOderLatein(t) || istTenDance(t)));
+}
+
+bool istWdsfMeisterschaftOderCup(const Turnier &t)
+{
+    const std::string &f = t.turnierform;
+    return f == "WDSF WM" || f == "WDSF KM" || f == "WDSF SubKM" || f == "WDSF World Cup" || f == "WDSF Continental Cup";
 }
 
 std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende)
@@ -58,7 +93,8 @@ std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende)
 
 std::vector<int> wdsfGesetzteInFolgerunde(const Turnier &t, int ri, const Regelwerk &regeln)
 {
-    if (ri != 0 || t.runden.empty() || regeln.regeln.runden.wdsfOpen.empty() || !istWdsfOpenPaarturnier(t))
+    if (ri != 0 || t.runden.empty() || !nachWdsfPlan(t, regeln)
+        || (istWdsfOpenPaarturnier(t) && regeln.regeln.runden.wdsfOpen.empty()))
         return {};
     const auto &erste = t.runden.front().startnummern;
     const bool ohneCheckin = std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) {
@@ -69,26 +105,69 @@ std::vector<int> wdsfGesetzteInFolgerunde(const Turnier &t, int ri, const Regelw
     return gesetzt;
 }
 
-std::vector<GeplanteRunde> wdsfOpenRundenfolge(int paare, int gesetzte, const Regelwerk &regeln)
+namespace {
+
+std::vector<GeplanteRunde> folgeAusZielen(int paare, int gesetzte, const std::vector<int> &ziele)
+{
+    const int kreuze = ziele.front() - gesetzte;
+    if (kreuze < 2)
+        return {};
+    std::vector<GeplanteRunde> plan{{Rundenart::Vorrunde, paare - gesetzte, kreuze}};
+    for (std::size_t i = 0; i + 1 < ziele.size(); ++i)
+        plan.push_back({Rundenart::Zwischenrunde, ziele[i], ziele[i + 1]});
+    plan.push_back({Rundenart::Endrunde, ziele.back()});
+    return plan;
+}
+const WdsfOpenRundenzeile *zeileMit(const std::vector<WdsfOpenRundenzeile> &l, int paare)
+{
+    const auto it = std::find_if(l.begin(), l.end(), [&](const WdsfOpenRundenzeile &z) { return paare >= z.von && paare <= z.bis; });
+    return it == l.end() ? nullptr : &*it;
+}
+std::vector<GeplanteRunde> folgeAusTabelle(const std::vector<WdsfOpenRundenzeile> &tabelle, int paare, int gesetzte,
+                                           const Regelwerk &regeln, const Turnier *tenDance)
 {
     const auto &rr = regeln.regeln.runden;
-    if (regeln.fehlt || rr.wdsfOpen.empty() || paare < rr.mindestpaare || gesetzte < 0)
+    if (regeln.fehlt || tabelle.empty() || paare < rr.mindestpaare || gesetzte < 0)
         return {};
     if (paare <= rr.endrundePaare)
         return gesetzte == 0 ? std::vector<GeplanteRunde>{{Rundenart::Endrunde, paare}} : std::vector<GeplanteRunde>{};
-    for (const auto &zeile : rr.wdsfOpen) {
-        if (paare < zeile.von || paare > zeile.bis)
-            continue;
-        const int kreuze = zeile.zielgroessen.front() - gesetzte;
-        if (kreuze < 2)
-            return {};
-        std::vector<GeplanteRunde> plan{{Rundenart::Vorrunde, paare - gesetzte, kreuze}};
-        for (std::size_t i = 0; i + 1 < zeile.zielgroessen.size(); ++i)
-            plan.push_back({Rundenart::Zwischenrunde, zeile.zielgroessen[i], zeile.zielgroessen[i + 1]});
-        plan.push_back({Rundenart::Endrunde, zeile.zielgroessen.back()});
-        return plan;
+    const WdsfOpenRundenzeile *z = zeileMit(tabelle, paare);
+    if (!z)
+        return {};
+    std::vector<int> ziele = z->zielgroessen;
+    // Ten Dance: höchstens erste Runde, Viertelfinale, Halbfinale, Finale
+    // (E.8.1.1). Es bleiben die letzten drei Ziele. Unter die Hälfte darf mit
+    // AJS schon die erste Runde kürzen, sonst erst das Viertelfinale (E.8.1.2).
+    if (tenDance && ziele.size() > 3) {
+        ziele.erase(ziele.begin(), ziele.end() - 3);
+        if (!ajsVorgesehen(regeln, *tenDance, ziele.front(), false).vorgesehen)
+            ziele.front() = std::max(ziele.front(), (paare + 1) / 2);
     }
-    return {};
+    return folgeAusZielen(paare, gesetzte, ziele);
+}
+
+} // namespace
+
+std::vector<GeplanteRunde> wdsfOpenRundenfolge(int paare, int gesetzte, const Regelwerk &regeln)
+{
+    return folgeAusTabelle(regeln.regeln.runden.wdsfOpen, paare, gesetzte, regeln, nullptr);
+}
+
+std::vector<GeplanteRunde> wdsfRundenfolge(const Turnier &t, int paare, int gesetzte, const Regelwerk &regeln)
+{
+    if (!nachWdsfPlan(t, regeln))
+        return {};
+    if (istWdsfOpenPaarturnier(t))
+        return wdsfOpenRundenfolge(paare, gesetzte, regeln);
+    return folgeAusTabelle(regeln.regeln.runden.wdsfTabelle, paare, gesetzte, regeln, istTenDance(t) ? &t : nullptr);
+}
+
+int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln)
+{
+    if (!nachWdsfPlan(t, regeln) || istWdsfOpenPaarturnier(t))
+        return -1;
+    const WdsfOpenRundenzeile *z = zeileMit(regeln.regeln.runden.wdsfTabelle, paare);
+    return z ? z->sterne : -1;
 }
 
 bool hatEigenenRundenplan(const Turnier &t, const Regelwerk &regeln)
@@ -165,7 +244,7 @@ std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwes
         : static_cast<int>(t.runden.front().startnummern.size());
     if (hatEigenenRundenplan(t, regeln))
         return ablaufvorschau(t, paare, regeln);
-    if ((!istWdsfOpenPaarturnier(t) || regeln.verband != "WDSF") && sternchenWirksam(t, regeln, nurAnwesende)) {
+    if (!nachWdsfPlan(t, regeln) && sternchenWirksam(t, regeln, nurAnwesende)) {
         // Sternchen (F I 4.2.4, 6.5.4.6/6.5.4.7): Tabelle nach allen Paaren im
         // Turnier; die erste Runde ohne alle Gesetzten, jede Kreuzvorgabe minus
         // die für die folgende Runde Gesetzten.
@@ -177,12 +256,12 @@ std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwes
                 static_cast<int>(sternchenpaareFuerRunde(t, static_cast<int>(i) + 2, regeln, nurAnwesende).size()));
         return plan;
     }
-    if (!istWdsfOpenPaarturnier(t) || regeln.verband != "WDSF")
+    if (!nachWdsfPlan(t, regeln))
         return schlageRundenfolgeVor(paare, true, regeln);
     if (t.runden.empty())
-        return wdsfOpenRundenfolge(paare, static_cast<int>(wdsfGesetztePaare(t, nurAnwesende).size()), regeln);
+        return wdsfRundenfolge(t, paare, static_cast<int>(wdsfGesetztePaare(t, nurAnwesende).size()), regeln);
     const int gesetzt = static_cast<int>(wdsfGesetzteInFolgerunde(t, 0, regeln).size());
-    return wdsfOpenRundenfolge(paare + gesetzt, gesetzt, regeln);
+    return wdsfRundenfolge(t, paare + gesetzt, gesetzt, regeln);
 }
 
 int kreuzvorgabeErsteRunde(int paare, const Regelwerk &regeln)

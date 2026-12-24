@@ -275,7 +275,10 @@ private slots:
         QString f;
         QVERIFY2(lade(QStringLiteral(TZ_TESTDATEN "/vergleichslauf/veranstaltungen/zufall-dtv-2027-3.json"), v, &f),
                  qPrintable(f));
-        const auto abw = pruefeRegelstand(v);
+        auto abw = pruefeRegelstand(v);
+        // Auch die eingebettete WDSF-Datei ist Revision 1 (Rundentabellen seit Revision 2).
+        QCOMPARE(abw.size(), std::size_t(2));
+        std::erase_if(abw, [](const auto &a) { return a.gespeichert && a.gespeichert->verband != "DTV"; });
         QCOMPARE(abw.size(), std::size_t(1));
         QCOMPARE(abw[0].art, Standabweichung::GespeicherterStand);
         QCOMPARE(abw[0].gespeichert->revision, 1);
