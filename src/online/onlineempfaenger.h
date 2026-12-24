@@ -3,9 +3,9 @@
 // sich den letzten Stand.
 #pragma once
 
-#include <QHttpServer>
+#include "http/httpserver.h"
+
 #include <QJsonObject>
-#include <QTcpServer>
 
 #include <functional>
 
@@ -15,7 +15,7 @@ class OnlineEmpfaenger {
 public:
     explicit OnlineEmpfaenger(const QByteArray &schluessel, const QString &veranstaltung);
     bool starte(quint16 port); // nur dieser Rechner; 0 = freier Port
-    quint16 port() const { return m_tcp ? m_tcp->serverPort() : 0; }
+    quint16 port() const { return m_http.port(); }
 
     QJsonObject stand;             // zuletzt angenommen
     int angenommen = 0, anfragen = 0;
@@ -23,8 +23,7 @@ public:
     std::function<void()> neuerStand;
 
 private:
-    QHttpServer m_http;
-    QTcpServer *m_tcp = nullptr;
+    HttpServer m_http;
     QByteArray m_schluessel;
 };
 

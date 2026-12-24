@@ -47,7 +47,7 @@ jobs:
         with:
           version: "6.8.3"
           arch: win64_msvc2022_64
-          modules: qthttpserver qtwebsockets
+          modules: qtwebsockets
           cache: true
       - run: choco install nsis -y --no-progress
       - name: "Paket und Installer (ohne Hochladen, kein libcurl)"

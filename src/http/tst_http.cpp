@@ -1,0 +1,307 @@
+// Eingebauter HTTP-Server: Routen, Rahmen der Anfragen, Grenzen und Abbau.
+// Rohe Sockets, damit auch kaputte Anfragen geprüft werden.
+#include "http/httpserver.h"
+
+#include <QEventLoop>
+#include <QElapsedTimer>
+#include <QTcpSocket>
+#include <QTest>
+#include <QTimer>
+
+#include <memory>
+
+using namespace tz;
+
+class TstHttp : public QObject {
+    Q_OBJECT
+
+    std::unique_ptr<HttpServer> m_server;
+    int m_aufrufe = 0;
+
+    static HttpGrenzen klein()
+    {
+        HttpGrenzen g;
+        g.kopfBytes = 1024;
+        g.rumpfBytes = 200'000;
+        g.verbindungen = 6;
+        g.verbindungenJeAdresse = 4;
+        g.anfrageMs = 300;
+        g.leerlaufMs = 300;
+        g.sendenMs = 300;
+        g.nachlaufMs = 100;
+        return g;
+    }
+
+    std::unique_ptr<QTcpSocket> verbinde() const
+    {
+        auto s = std::make_unique<QTcpSocket>();
+        s->connectToHost(QHostAddress::LocalHost, m_server->port());
+        for (int i = 0; i < 100 && s->state() != QAbstractSocket::ConnectedState; ++i)
+            QTest::qWait(10);
+        return s;
+    }
+
+    // Sendet und liest, bis die Gegenstelle trennt oder `bis` im Text steht.
+    static QByteArray lies(QTcpSocket &s, const QByteArray &bis = {}, int ms = 3000)
+    {
+        QByteArray alles;
+        QElapsedTimer t;
+        t.start();
+        while (t.elapsed() < ms) {
+            alles += s.readAll();
+            if (!bis.isEmpty() && alles.contains(bis))
+                break;
+            if (s.state() == QAbstractSocket::UnconnectedState)
+                break;
+            QTest::qWait(5);
+        }
+        return alles + s.readAll();
+    }
+    QByteArray frage(const QByteArray &roh)
+    {
+        auto s = verbinde();
+        s->write(roh);
+        return lies(*s);
+    }
+    static QByteArray get(const QByteArray &ziel) { return "GET " + ziel + " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"; }
+
+private slots:
+    void init()
+    {
+        m_aufrufe = 0;
+        m_server = std::make_unique<HttpServer>();
+        m_server->setzeGrenzen(klein());
+        m_server->setzeStandardkopf("Cache-Control", "no-store");
+        m_server->route("/", HttpMethode::Get, [this] { ++m_aufrufe; return HttpAntwort("text/plain", "wurzel"); });
+        m_server->route("/zahl/<arg>", HttpMethode::Get, [](int n) { return HttpAntwort("text/plain", QByteArray::number(n)); });
+        m_server->route("/teil/<arg>/<arg>", HttpMethode::Get, [](int n, const QString &t, const HttpAnfrage &a) {
+            return HttpAntwort(QJsonObject{{"n", n}, {"t", t}, {"q", a.query().queryItemValue("q", QUrl::FullyDecoded)}});
+        });
+        m_server->route("/echo", HttpMethode::Post, [this](const HttpAnfrage &a) {
+            ++m_aufrufe;
+            return HttpAntwort("text/plain", a.value("x-PROBE") + '|' + a.body());
+        });
+        m_server->route("/leer", HttpMethode::Get, [] { return HttpAntwort(HttpStatus::NoContent); });
+        m_server->route("/gross", HttpMethode::Get, [] { return HttpAntwort("text/plain", QByteArray(20'000'000, 'g')); });
+        QVERIFY(m_server->oeffne(QHostAddress::LocalHost, 0));
+    }
+    void cleanup() { m_server.reset(); }
+
+    void routen()
+    {
+        const QByteArray a = frage(get("/"));
+        QVERIFY2(a.startsWith("HTTP/1.1 200 OK\r\n"), a);
+        QVERIFY(a.contains("\r\nContent-Type: text/plain\r\n"));
+        QVERIFY(a.contains("\r\nContent-Length: 6\r\n"));
+        QVERIFY(a.contains("\r\nCache-Control: no-store\r\n"));
+        QVERIFY(a.contains("\r\nConnection: close\r\n"));
+        QVERIFY(a.endsWith("\r\n\r\nwurzel"));
+
+        QVERIFY(frage(get("/zahl/-12")).endsWith("\r\n\r\n-12"));
+        for (const char *z : {"/zahl/x", "/zahl/", "/zahl", "/zahl/1/2", "/zahl/99999999999", "/fehlt", "//", "/echo"}) {
+            const QByteArray f = frage(get(z));
+            QVERIFY2(f.startsWith("HTTP/1.1 404 Not Found\r\n") && f.contains("no-store"), z);
+        }
+        // Verschlüsselter Schrägstrich bleibt im Abschnitt, Umlaute und ?q= werden entschlüsselt.
+        QVERIFY(frage(get("/teil/7/a%2Fb%C3%A4?q=%26%20c")).endsWith("{\"n\":7,\"q\":\"& c\",\"t\":\"a/bä\"}"));
+        // HEAD ist nicht GET: Die Fernsteuerung löst sonst doppelt aus.
+        QVERIFY(frage("HEAD / HTTP/1.1\r\nConnection: close\r\n\r\n").startsWith("HTTP/1.1 404"));
+
+        const QByteArray leer = frage(get("/leer"));
+        QVERIFY(leer.startsWith("HTTP/1.1 204 No Content\r\n") && leer.endsWith("\r\n\r\n"));
+        QVERIFY(!leer.contains("Content-Length"));
+    }
+
+    void rumpfInStuecken()
+    {
+        auto s = verbinde();
+        const QByteArray rumpf(150'000, 'r'); // größer als der Lesepuffer
+        const QByteArray alles = "POST /echo HTTP/1.1\r\nX-Probe: ja\r\ncontent-length: 150000\r\nConnection: close\r\n\r\n" + rumpf;
+        for (char c : alles.first(40)) {
+            s->write(&c, 1);
+            s->flush();
+            QTest::qWait(1);
+        }
+        s->write(alles.mid(40));
+        QVERIFY(lies(*s).endsWith("\r\n\r\nja|" + rumpf));
+    }
+
+    void mehrereAnfragenJeVerbindung()
+    {
+        auto s = verbinde();
+        const QByteArray eine = "POST /echo HTTP/1.1\r\nContent-Length: 1\r\n\r\n";
+        s->write("\r\n" + eine + "a" + eine + "b" + eine + "c"); // auf einmal, Reihenfolge bleibt
+        const QByteArray a = lies(*s, "|c");
+        QVERIFY(a.indexOf("|a") > 0 && a.indexOf("|b") > a.indexOf("|a") && a.indexOf("|c") > a.indexOf("|b"));
+        QVERIFY(a.contains("Connection: keep-alive"));
+        s->write(eine + "d");
+        QVERIFY(lies(*s, "|d").contains("|d"));
+        QCOMPARE(m_aufrufe, 4);
+
+        QVERIFY(frage("GET / HTTP/1.0\r\n\r\n").contains("Connection: close")); // 1.0 trennt
+    }
+
+    void expectContinue()
+    {
+        auto s = verbinde();
+        s->write("POST /echo HTTP/1.1\r\nExpect: 100-continue\r\nContent-Length: 2\r\nConnection: close\r\n\r\n");
+        QVERIFY(lies(*s, "\r\n\r\n").startsWith("HTTP/1.1 100 Continue\r\n\r\n"));
+        QCOMPARE(m_aufrufe, 0);
+        s->write("ok");
+        QVERIFY(lies(*s).endsWith("|ok"));
+    }
+
+    void kaputteAnfragen_data()
+    {
+        QTest::addColumn<QByteArray>("roh");
+        QTest::addColumn<int>("status");
+        const auto z = [](const char *n, const QByteArray &roh, int s) { QTest::newRow(n) << roh << s; };
+        z("Unsinn", "quatsch\r\n\r\n", 400);
+        z("Ziel ohne Schrägstrich", "GET x HTTP/1.1\r\n\r\n", 400);
+        z("doppeltes Leerzeichen", "GET  / HTTP/1.1\r\n\r\n", 400);
+        z("Version", "GET / HTTP/2.0\r\n\r\n", 505);
+        z("Methode", "BREW / HTTP/1.1\r\n\r\n", 501);
+        z("nur LF", "GET / HTTP/1.1\nHost: x\r\n\r\n", 400);
+        z("Kopf ohne Doppelpunkt", "GET / HTTP/1.1\r\nHost\r\n\r\n", 400);
+        z("Leerzeichen vor Doppelpunkt", "POST /echo HTTP/1.1\r\nContent-Length : 1\r\n\r\na", 400);
+        z("Fortsetzungszeile", "GET / HTTP/1.1\r\nA: b\r\n c\r\n\r\n", 400);
+        z("NUL", QByteArray("GET / HTTP/1.1\r\nA: b\0c\r\n\r\n", 26), 400);
+        z("Länge negativ", "POST /echo HTTP/1.1\r\nContent-Length: -1\r\n\r\n", 400);
+        z("Länge mit Plus", "POST /echo HTTP/1.1\r\nContent-Length: +1\r\n\r\na", 400);
+        z("Länge zweimal verschieden", "POST /echo HTTP/1.1\r\nContent-Length: 1\r\nContent-Length: 2\r\n\r\nab", 400);
+        z("Länge riesig", "POST /echo HTTP/1.1\r\nContent-Length: 99999999999999999999999\r\n\r\n", 413);
+        z("Rumpf zu groß", "POST /echo HTTP/1.1\r\nContent-Length: 200001\r\n\r\n" + QByteArray(200'001, 'x'), 413);
+        z("Chunked", "POST /echo HTTP/1.1\r\nTransfer-Encoding: chunked\r\nContent-Length: 1\r\n\r\n1\r\na\r\n0\r\n\r\n", 501);
+        z("Kopf zu lang", "GET / HTTP/1.1\r\nA: " + QByteArray(5000, 'a') + "\r\n\r\n", 431);
+        z("Kopf endet nie", QByteArray(5000, 'a'), 431);
+    }
+    void kaputteAnfragen()
+    {
+        QFETCH(QByteArray, roh);
+        QFETCH(int, status);
+        const QByteArray a = frage(roh + get("/")); // was folgt, darf nicht mehr zählen
+        QVERIFY2(a.startsWith("HTTP/1.1 " + QByteArray::number(status) + ' '), a.left(200));
+        QCOMPARE(a.count("HTTP/1.1 "), 1);
+        QVERIFY(a.contains("Connection: close") && a.contains("no-store"));
+        QCOMPARE(m_aufrufe, 0);
+    }
+
+    void fristen()
+    {
+        auto still = verbinde();
+        QCOMPARE(lies(*still, {}, 2000), QByteArray()); // offen ohne Anfrage: wortlos getrennt
+        QCOMPARE(still->state(), QAbstractSocket::UnconnectedState);
+
+        // Tröpfelnde Anfrage: jedes Byte verlängert die Frist nicht.
+        auto s = verbinde();
+        QElapsedTimer t;
+        t.start();
+        QByteArray a;
+        while (t.elapsed() < 3000 && !a.contains("408")) {
+            s->write("G");
+            QTest::qWait(50);
+            a += s->readAll();
+        }
+        QVERIFY2(a.startsWith("HTTP/1.1 408 "), a);
+        QVERIFY(t.elapsed() < 1500);
+    }
+
+    void langsamerLeser()
+    {
+        auto s = verbinde();
+        s->setReadBufferSize(1000);
+        s->write("GET /gross HTTP/1.1\r\n\r\n");
+        QTRY_VERIFY(s->bytesAvailable() > 0);
+        QTest::qWait(1200); // nimmt nichts mehr ab
+        QCOMPARE(m_server->children().size(), 1); // nur noch der horchende Server
+        // Wer liest, bekommt alles.
+        QVERIFY(frage(get("/gross")).endsWith(QByteArray(1000, 'g')));
+    }
+
+    void zuVieleVerbindungen()
+    {
+        QList<QTcpSocket *> halten;
+        for (int i = 0; i < 4; ++i)
+            halten.append(verbinde().release());
+        QTest::qWait(20);
+        auto s = verbinde();
+        QVERIFY(lies(*s, "\r\n\r\n").startsWith("HTTP/1.1 503 "));
+        qDeleteAll(halten);
+        s.reset();
+        QTRY_COMPARE(m_server->children().size(), 1);
+        QVERIFY(frage(get("/")).endsWith("wurzel"));
+    }
+
+    void keineKopfeinschleusung()
+    {
+        HttpAntwort a(HttpStatus::Ok);
+        a.setzeKopf("X-A", "b\r\nSet-Cookie: c");
+        a.setzeKopf("X B", "c");
+        QVERIFY(a.koepfe().isEmpty());
+        a.setzeKopf("X-A", "eins");
+        a.setzeKopf("x-a", "zwei");
+        QCOMPARE(a.koepfe().size(), 1);
+        QCOMPARE(a.koepfe().first().second, QByteArray("zwei"));
+    }
+
+    void schliessenUndNeuOeffnen()
+    {
+        auto offen = verbinde();
+        const quint16 port = m_server->port();
+        QVERIFY(port > 0);
+        HttpServer zweiter;
+        QVERIFY(!zweiter.oeffne(QHostAddress::LocalHost, port)); // belegt
+        QCOMPARE(zweiter.port(), quint16(0));
+        m_server->schliesse();
+        QCOMPARE(m_server->port(), quint16(0));
+        QTRY_COMPARE(offen->state(), QAbstractSocket::UnconnectedState);
+        QVERIFY(m_server->oeffne(QHostAddress::LocalHost, port));
+        QVERIFY(frage(get("/")).endsWith("wurzel"));
+    }
+
+    // Rückfrage im Handler: Ereignisschleife läuft, währenddessen passiert alles Mögliche.
+    void handlerMitEreignisschleife_data()
+    {
+        QTest::addColumn<QString>("was");
+        for (const char *w : {"weiter", "schliessen", "loeschen", "gegenstelle"})
+            QTest::newRow(w) << w;
+    }
+    void handlerMitEreignisschleife()
+    {
+        QFETCH(QString, was);
+        int tiefe = 0, hoechstens = 0, fertig = 0;
+        auto s = verbinde();
+        m_server->route("/warte", HttpMethode::Get, [&, was] {
+            hoechstens = qMax(hoechstens, ++tiefe);
+            QEventLoop l;
+            QTimer::singleShot(50, &l, [&] {
+                if (was == "schliessen")
+                    m_server->schliesse();
+                else if (was == "loeschen")
+                    m_server.reset();
+                else if (was == "gegenstelle")
+                    s->abort();
+            });
+            QTimer::singleShot(500, &l, &QEventLoop::quit); // länger als alle Fristen
+            l.exec();
+            --tiefe;
+            ++fertig;
+            return HttpAntwort("text/plain", "gewartet");
+        });
+        s->write("GET /warte HTTP/1.1\r\n\r\nGET /warte HTTP/1.1\r\nConnection: close\r\n\r\n");
+        if (was == "weiter") {
+            QCOMPARE(lies(*s).count("gewartet"), 2);
+            QCOMPARE(fertig, 2);
+        } else {
+            QTRY_COMPARE(fertig, 1);
+            const QByteArray a = lies(*s, {}, 1000);
+            QCOMPARE(a.count("gewartet"), was == "schliessen" ? 1 : 0); // begonnene Antwort geht noch hinaus
+            QTest::qWait(50);
+            QCOMPARE(fertig, 1);
+        }
+        QCOMPARE(hoechstens, 1); // nie verschachtelt auf derselben Verbindung
+    }
+};
+
+QTEST_GUILESS_MAIN(TstHttp)
+#include "tst_http.moc"

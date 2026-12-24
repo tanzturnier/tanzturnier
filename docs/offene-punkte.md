@@ -6,7 +6,7 @@
   - Fremde Tokens werden vermutlich abgelehnt.
   - Portale sind daher nur als Schnittstelle vorgesehen.
   - Nie gegen echte Server getestet.
-- Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3, Qt HTTP Server nur GPL 3 (ADR-26, `docs/lizenzen-dritter.md`).
+- Lizenz-Auflagen von Qt beim Ausliefern: LGPL 3 (`docs/lizenzen-dritter.md`).
 - Nutzungsrecht der Nationenflaggen aus dem WDSF-Dokument.
 - Endgültiger Programmname.
 

@@ -2,17 +2,16 @@
 // im lokalen Netz (HTTP) und meldet Änderungen per WebSocket (Port + 1).
 #pragma once
 
+#include "http/httpserver.h"
 #include "kern/modell.h"
 #include "server/digidienst.h"
 #include "server/leitungszugang.h"
 
 #include <QByteArray>
 #include <QDateTime>
-#include <QHttpServer>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
-#include <QTcpServer>
 #include <QWebSocketServer>
 
 #include <functional>
@@ -73,8 +72,7 @@ private:
     Veranstaltung m_veranstaltung;
     DigiDienst m_digi;
     Leitungszugang m_leitung;
-    QHttpServer m_http;
-    QTcpServer *m_tcp = nullptr;
+    HttpServer m_http;
     QWebSocketServer m_ws;
     QList<QWebSocket *> m_clients;
     QByteArray m_logo;

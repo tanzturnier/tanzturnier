@@ -21,7 +21,7 @@ else()
     add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wall> $<$<COMPILE_LANGUAGE:CXX>:-Wextra> $<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>)
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Network HttpServer WebSockets Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Network WebSockets Test)
 # QRhi (Videoausgabe über die Grafikkarte, ADR-24) liegt in den privaten Headern von
 # Qt Gui. Bis Qt 6.9 kommt das Ziel mit Gui, ab 6.10 ist es ein eigenes Paket.
 if(NOT TARGET Qt6::GuiPrivate)
@@ -35,6 +35,7 @@ endif()
 # Schichten, von innen nach außen. Abhängigkeiten zeigen nur nach innen:
 #   kern    – Fachlogik, reines C++ ohne Qt
 #   daten   – Speichern/Laden des eigenen Formats (Qt Core)
+#   http    – kleiner HTTP-Server (Qt Network)
 #   server  – HTTP/WebSocket für Tablets und Monitore (Qt Network)
 #   app     – Fenster für Turnierbüro und Check-in (Qt Widgets)
 # include(CTest) vor den Unterverzeichnissen, damit BUILD_TESTING und
@@ -45,6 +46,7 @@ add_subdirectory(src/kern)
 add_subdirectory(src/texte)
 add_subdirectory(src/daten)
 add_subdirectory(src/druck)
+add_subdirectory(src/http)
 add_subdirectory(src/server)
 add_subdirectory(src/netz)
 add_subdirectory(src/online)

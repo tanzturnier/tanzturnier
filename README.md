@@ -28,7 +28,8 @@ Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Tu
 | `src/druck` | Listen, Unterlagen, Urkunden als Druckmodell; Zeichnen für Vorschau und PDF | kern, Qt Gui/PrintSupport |
 | `src/esv` | ESV-Ergebnisdatei schreiben, Zuordnung zu ESV-Kennungen, Versand-Schnittstelle | kern, Qt Core |
 | `src/html` | Ergebnisse als statische Webseiten exportieren (`htmlexport`) | kern, Qt Core |
-| `src/server` | Eingebetteter Webserver (`webserver`), Digi-Wertung für Tablets (`digidienst`), Testserver `digi_testserver` | kern, daten, Qt Network/HttpServer/WebSockets |
+| `src/http` | Kleiner HTTP-Server für die eingebauten Seiten und Schnittstellen | Qt Network |
+| `src/server` | Eingebetteter Webserver (`webserver`), Digi-Wertung für Tablets (`digidienst`), Testserver `digi_testserver` | kern, daten, http, Qt Network/WebSockets |
 | `src/online` | Zeitplan an das Online-Tool schicken (`docs/online-tool.md`), Testserver `online_testserver` | kern, server, Qt Network |
 | `src/app` | Fenster für Turnierbüro und Check-in | alle inneren Schichten, Qt Widgets |
 
@@ -48,13 +49,13 @@ ctest --preset mac
 Linux (Debian 13 / Ubuntu mit Qt ≥ 6.8, sonst Qt über den Qt-Installer):
 
 ```
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-httpserver-dev qt6-websockets-dev libgl-dev libcups2-dev
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-websockets-dev libgl-dev libcups2-dev
 cmake --preset linux
 cmake --build --preset linux
 QT_QPA_PLATFORM=offscreen ctest --preset linux
 ```
 
-Windows (PowerShell, Qt-Kit `msvc2022_64` mit „Qt HTTP Server“ und „Qt WebSockets“):
+Windows (PowerShell, Qt-Kit `msvc2022_64` mit „Qt WebSockets“):
 
 ```
 $env:QT_ROOT = "C:\Qt\6.8.3\msvc2022_64"
@@ -63,7 +64,7 @@ cmake --build --preset windows
 ctest --preset windows
 ```
 
-- Voraussetzung: Qt ab 6.8 mit Core, Gui, Widgets, PrintSupport, Network, HttpServer, WebSockets, Test.
+- Voraussetzung: Qt ab 6.8 mit Core, Gui, Widgets, PrintSupport, Network, WebSockets, Test.
 - Build-Verzeichnis: `build/<preset>`.
 - Geprüft: macOS und Linux (Debian 13, Qt 6.8.2, im Container). Windows ist vorbereitet, aber nie gebaut.
 - Pakete (`.app`/DMG, Linux-Tarball, Windows-ZIP) und Einzelheiten: `docs/bauen.md`, Skripte in `paket/`.

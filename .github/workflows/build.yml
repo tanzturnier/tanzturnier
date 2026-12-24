@@ -36,8 +36,8 @@ jobs:
         with:
           version: ${{ env.QT_VERSION }}
           arch: ${{ matrix.qt_arch }}
-          # qthttpserver und qtwebsockets sind Zusatzmodule im Qt-Installer.
-          modules: qthttpserver qtwebsockets
+          # qtwebsockets ist ein Zusatzmodul im Qt-Installer.
+          modules: qtwebsockets
           cache: true
 
       - name: "Linux: Systembibliotheken für Qt/xcb"

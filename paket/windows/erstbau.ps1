@@ -119,15 +119,15 @@ if (-not $QtRoot) {
 }
 if ($QtRoot -and (Test-Path (Join-Path $QtRoot 'bin\Qt6Core.dll'))) {
     Sag "Qt: $QtRoot"
-    foreach ($m in 'Qt6HttpServer', 'Qt6WebSockets', 'Qt6PrintSupport', 'Qt6Test') {
+    foreach ($m in 'Qt6WebSockets', 'Qt6PrintSupport', 'Qt6Test') {
         if (-not (Test-Path (Join-Path $QtRoot "bin\$m.dll"))) {
             Sag "  Modul $m FEHLT"
-            $fehlt += "Qt-Modul $m (Qt-Installer/Maintenance Tool: Zusatzbibliotheken 'Qt HTTP Server', 'Qt WebSockets')"
+            $fehlt += "Qt-Modul $m (Qt-Installer/Maintenance Tool: Zusatzbibliothek 'Qt WebSockets')"
         }
     }
 } else {
     Sag 'Qt: NICHT GEFUNDEN (gesucht: C:\Qt\6.x.y\' + $QtKit + ', oder -QtRoot angeben)'
-    $fehlt += "Qt >= 6.8, Kit MSVC $Architektur, mit" + '  "Qt HTTP Server" und "Qt WebSockets"'
+    $fehlt += "Qt >= 6.8, Kit MSVC $Architektur, mit" + '  "Qt WebSockets"'
     $QtRoot = $null
 }
 

@@ -18,7 +18,6 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QHostAddress>
-#include <QHttpServerResponse>
 #include <QJsonDocument>
 #include <QUrlQuery>
 #include <QWebSocket>
@@ -28,15 +27,15 @@ namespace tz {
 namespace {
 
 // Monitor, Tablet und Verwaltung fragen mit ?sprache=en (docs/mehrsprachigkeit.md).
-bool aufEnglisch(const QHttpServerRequest &a)
+bool aufEnglisch(const HttpAnfrage &a)
 {
     return a.query().queryItemValue(QStringLiteral("sprache")) == QLatin1String("en");
 }
 
-QHttpServerResponse antwortFuer(const QHttpServerRequest &a, const QJsonObject &o,
-                                QHttpServerResponse::StatusCode status = QHttpServerResponse::StatusCode::Ok)
+HttpAntwort antwortFuer(const HttpAnfrage &a, const QJsonObject &o,
+                                HttpStatus status = HttpStatus::Ok)
 {
-    return QHttpServerResponse(aufEnglisch(a) ? englischeAntwort(o) : o, status);
+    return HttpAntwort(aufEnglisch(a) ? englischeAntwort(o) : o, status);
 }
 
 } // namespace
@@ -54,32 +53,32 @@ Webserver::Webserver(QObject *eltern)
     const auto datei = [](const char *pfad, const char *typ) {
         QFile f(QString::fromLatin1(":/web/") + QLatin1String(pfad));
         const QByteArray inhalt = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-        return QHttpServerResponse(typ, inhalt, inhalt.isEmpty() ? QHttpServerResponse::StatusCode::NotFound
-                                                                 : QHttpServerResponse::StatusCode::Ok);
+        return HttpAntwort(typ, inhalt, inhalt.isEmpty() ? HttpStatus::NotFound
+                                                                 : HttpStatus::Ok);
     };
     const auto html = "text/html; charset=utf-8";
-    m_http.route(QStringLiteral("/"), QHttpServerRequest::Method::Get, [=] { return datei("index.html", html); });
-    m_http.route(QStringLiteral("/monitor"), QHttpServerRequest::Method::Get, [=] { return datei("monitor.html", html); });
-    m_http.route(QStringLiteral("/tablet"), QHttpServerRequest::Method::Get, [=] { return datei("tablet.html", html); });
-    m_http.route(QStringLiteral("/app.css"), QHttpServerRequest::Method::Get,
+    m_http.route(QStringLiteral("/"), HttpMethode::Get, [=] { return datei("index.html", html); });
+    m_http.route(QStringLiteral("/monitor"), HttpMethode::Get, [=] { return datei("monitor.html", html); });
+    m_http.route(QStringLiteral("/tablet"), HttpMethode::Get, [=] { return datei("tablet.html", html); });
+    m_http.route(QStringLiteral("/app.css"), HttpMethode::Get,
                  [=] { return datei("app.css", "text/css; charset=utf-8"); });
-    m_http.route(QStringLiteral("/app.js"), QHttpServerRequest::Method::Get,
+    m_http.route(QStringLiteral("/app.js"), HttpMethode::Get,
                  [=] { return datei("app.js", "text/javascript; charset=utf-8"); });
-    m_http.route(QStringLiteral("/zeitplan.js"), QHttpServerRequest::Method::Get,
+    m_http.route(QStringLiteral("/zeitplan.js"), HttpMethode::Get,
                  [=] { return datei("zeitplan.js", "text/javascript; charset=utf-8"); });
-    m_http.route(QStringLiteral("/api/info"), QHttpServerRequest::Method::Get, [this] {
-        return QHttpServerResponse(QJsonObject{{"websocketPort", int(websocketPort())},
+    m_http.route(QStringLiteral("/api/info"), HttpMethode::Get, [this] {
+        return HttpAntwort(QJsonObject{{"websocketPort", int(websocketPort())},
                                                {"sprache", QString::fromStdString(grundsprache(m_veranstaltung))}});
     });
-    m_http.route(QStringLiteral("/api/turnier/<arg>/ergebnis"), QHttpServerRequest::Method::Get,
-                 [this](int id, const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/turnier/<arg>/ergebnis"), HttpMethode::Get,
+                 [this](int id, const HttpAnfrage &a) {
                      for (const Turnier &t : m_veranstaltung.turniere)
                          if (t.id == id)
                              return antwortFuer(a, oeffentlichesErgebnis(m_veranstaltung, t));
-                     return QHttpServerResponse(QHttpServerResponse::StatusCode::NotFound);
+                     return HttpAntwort(HttpStatus::NotFound);
                  });
     // Saalmonitor (Rotation): nur die angezeigten Bildschirme, siehe monitorfolge.h.
-    m_http.route(QStringLiteral("/api/monitor"), QHttpServerRequest::Method::Get, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/monitor"), HttpMethode::Get, [this](const HttpAnfrage &a) {
         Monitorauswahl wahl = monitorauswahlAus(a.query());
         wahl.englisch = aufEnglisch(a);
         const Monitorfolge f = monitorfolge(m_veranstaltung, wahl, jetzt().toStdString());
@@ -87,13 +86,9 @@ Webserver::Webserver(QObject *eltern)
         o["version"] = monitorVersion(f);
         return antwortFuer(a, o);
     });
-    m_http.addAfterRequestHandler(this, [](const QHttpServerRequest &, QHttpServerResponse &antwort) {
-        QHttpHeaders kopf = antwort.headers();
-        kopf.replaceOrAppend(QByteArrayView("X-Content-Type-Options"), QByteArrayView("nosniff"));
-        kopf.replaceOrAppend(QHttpHeaders::WellKnownHeader::CacheControl, QByteArrayView("no-store"));
-        antwort.setHeaders(std::move(kopf));
-    });
-    m_http.route(QStringLiteral("/api/veranstaltung"), QHttpServerRequest::Method::Get, [this](const QHttpServerRequest &a) {
+    m_http.setzeStandardkopf("X-Content-Type-Options", "nosniff");
+    m_http.setzeStandardkopf("Cache-Control", "no-store");
+    m_http.route(QStringLiteral("/api/veranstaltung"), HttpMethode::Get, [this](const HttpAnfrage &a) {
         // Nur Öffentliches (leitungsdaten.h); Wertungen und Weiteres über /api/leitung/….
         return antwortFuer(a, oeffentlicheVeranstaltung(m_veranstaltung));
     });
@@ -123,17 +118,9 @@ bool Webserver::starte(quint16 port)
 {
     stoppe();
 
-    auto *tcp = new QTcpServer(this);
-    if (!tcp->listen(QHostAddress::Any, port)) {
-        delete tcp;
+    if (!m_http.oeffne(QHostAddress::Any, port))
         return false;
-    }
-    if (!m_http.bind(tcp)) {
-        delete tcp;
-        return false;
-    }
-    m_tcp = tcp;
-    m_port = tcp->serverPort();
+    m_port = m_http.port();
 
     if (!m_ws.listen(QHostAddress::Any, static_cast<quint16>(m_port + 1))) {
         stoppe();
@@ -151,10 +138,7 @@ void Webserver::stoppe()
         c->deleteLater();
     }
     m_clients.clear();
-    if (m_tcp) {
-        m_tcp->close(); // QHttpServer behält den Zeiger, der Server ist nur geschlossen
-        m_tcp = nullptr; // Besitz liegt beim Webserver (Kind), Abbau mit ihm
-    }
+    m_http.schliesse();
     m_port = 0;
 }
 
@@ -253,23 +237,23 @@ QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &t)
 
 namespace {
 
-QHttpServerResponse jsonAntwort(const DigiDienst::Antwort &a)
+HttpAntwort jsonAntwort(const DigiDienst::Antwort &a)
 {
-    return QHttpServerResponse(a.inhalt, static_cast<QHttpServerResponse::StatusCode>(a.status));
+    return HttpAntwort(a.inhalt, static_cast<HttpStatus>(a.status));
 }
 
-QHttpServerResponse jsonFehler(QHttpServerResponse::StatusCode status, const char *code)
+HttpAntwort jsonFehler(HttpStatus status, const char *code)
 {
-    return QHttpServerResponse(QJsonObject{{"fehler", QString::fromLatin1(code)}}, status);
+    return HttpAntwort(QJsonObject{{"fehler", QString::fromLatin1(code)}}, status);
 }
 
-QString sitzungAus(const QHttpServerRequest &anfrage)
+QString sitzungAus(const HttpAnfrage &anfrage)
 {
-    const QByteArray kopf = anfrage.headers().value(QHttpHeaders::WellKnownHeader::Authorization).toByteArray();
+    const QByteArray kopf = anfrage.value("Authorization");
     return kopf.startsWith("Bearer ") ? QString::fromLatin1(kopf.mid(7).trimmed()) : QString();
 }
 
-QJsonObject koerper(const QHttpServerRequest &anfrage)
+QJsonObject koerper(const HttpAnfrage &anfrage)
 {
     return QJsonDocument::fromJson(anfrage.body()).object();
 }
@@ -277,28 +261,26 @@ QJsonObject koerper(const QHttpServerRequest &anfrage)
 // Verwaltung nur vom Turnierrechner selbst; schreibende Aufrufe zusätzlich
 // mit eigenem Kopf (erzwingt bei fremden Webseiten eine Vorabprüfung, die
 // dieser Server nie beantwortet).
-bool verwaltungErlaubt(const QHttpServerRequest &anfrage, bool schreibend)
+bool verwaltungErlaubt(const HttpAnfrage &anfrage, bool schreibend)
 {
     if (!istLokaleAdresse(anfrage.remoteAddress()))
         return false;
-    return !schreibend || anfrage.headers().value(QByteArrayView("X-Tz-Verwaltung")) == QByteArrayView("1");
+    return !schreibend || anfrage.value("X-Tz-Verwaltung") == "1";
 }
 
 } // namespace
 
 void Webserver::routenDigi()
 {
-    using Methode = QHttpServerRequest::Method;
-    using Status = QHttpServerResponse::StatusCode;
+    using Methode = HttpMethode;
+    using Status = HttpStatus;
     const char *kCsp = "default-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
     const auto datei = [kCsp](const char *pfad, const char *typ) {
         QFile f(QString::fromLatin1(":/web/digi/") + QLatin1String(pfad));
         const QByteArray inhalt = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-        QHttpServerResponse antwort(typ, inhalt, inhalt.isEmpty() ? Status::NotFound : Status::Ok);
-        QHttpHeaders kopf = antwort.headers();
-        kopf.replaceOrAppend(QByteArrayView("Content-Security-Policy"), QByteArrayView(kCsp));
-        kopf.replaceOrAppend(QByteArrayView("Referrer-Policy"), QByteArrayView("no-referrer"));
-        antwort.setHeaders(std::move(kopf));
+        HttpAntwort antwort(typ, inhalt, inhalt.isEmpty() ? Status::NotFound : Status::Ok);
+        antwort.setzeKopf("Content-Security-Policy", kCsp);
+        antwort.setzeKopf("Referrer-Policy", "no-referrer");
         return antwort;
     };
     const char *html = "text/html; charset=utf-8";
@@ -310,21 +292,21 @@ void Webserver::routenDigi()
     m_http.route(QStringLiteral("/digi/digi.css"), Methode::Get, [=] { return datei("digi.css", "text/css; charset=utf-8"); });
     m_http.route(QStringLiteral("/digi/digi.js"), Methode::Get,
                  [=] { return datei("digi.js", "text/javascript; charset=utf-8"); });
-    m_http.route(QStringLiteral("/verwaltung/digis"), Methode::Get, [=](const QHttpServerRequest &a) {
-        return verwaltungErlaubt(a, false) ? datei("verwaltung.html", html) : QHttpServerResponse(Status::Forbidden);
+    m_http.route(QStringLiteral("/verwaltung/digis"), Methode::Get, [=](const HttpAnfrage &a) {
+        return verwaltungErlaubt(a, false) ? datei("verwaltung.html", html) : HttpAntwort(Status::Forbidden);
     });
-    m_http.route(QStringLiteral("/verwaltung/verwaltung.js"), Methode::Get, [=](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/verwaltung/verwaltung.js"), Methode::Get, [=](const HttpAnfrage &a) {
         return verwaltungErlaubt(a, false) ? datei("verwaltung.js", "text/javascript; charset=utf-8")
-                                           : QHttpServerResponse(Status::Forbidden);
+                                           : HttpAntwort(Status::Forbidden);
     });
 
     // Geräte
-    m_http.route(QStringLiteral("/api/digi/v1/anmelden"), Methode::Post, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/digi/v1/anmelden"), Methode::Post, [this](const HttpAnfrage &a) {
         return jsonAntwort(m_digi.anmelden(koerper(a), a.remoteAddress()));
     });
     m_http.route(QStringLiteral("/api/digi/v1/abmelden"), Methode::Post,
-                 [this](const QHttpServerRequest &a) { return jsonAntwort(m_digi.abmelden(sitzungAus(a))); });
-    m_http.route(QStringLiteral("/api/digi/v1/auftrag"), Methode::Get, [this](const QHttpServerRequest &a) {
+                 [this](const HttpAnfrage &a) { return jsonAntwort(m_digi.abmelden(sitzungAus(a))); });
+    m_http.route(QStringLiteral("/api/digi/v1/auftrag"), Methode::Get, [this](const HttpAnfrage &a) {
         const QUrlQuery q = a.query();
         bool ok1 = false, ok2 = false;
         const int akku = q.queryItemValue(QStringLiteral("akku")).toInt(&ok1);
@@ -332,18 +314,18 @@ void Webserver::routenDigi()
         return jsonAntwort(m_digi.auftrag(sitzungAus(a), ok1 ? akku : -1, ok2 ? laedt : -1));
     });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/entwurf"), Methode::Put,
-                 [this](const QString &freigabe, const QHttpServerRequest &a) {
+                 [this](const QString &freigabe, const HttpAnfrage &a) {
                      return jsonAntwort(m_digi.speichereEntwurf(sitzungAus(a), freigabe, koerper(a)));
                  });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/absenden"), Methode::Post,
-                 [this](const QString &freigabe, const QHttpServerRequest &a) {
+                 [this](const QString &freigabe, const HttpAnfrage &a) {
                      QJsonObject k = koerper(a);
                      k.remove(QStringLiteral("_entwurf"));
                      return jsonAntwort(m_digi.sendeAb(sitzungAus(a), freigabe, k));
                  });
 
     // Turnierrechner (nur lokal)
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/status"), Methode::Get, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/status"), Methode::Get, [this](const HttpAnfrage &a) {
         if (!verwaltungErlaubt(a, false))
             return jsonFehler(Status::Forbidden, "nur_lokal");
         QJsonArray adressen;
@@ -354,7 +336,7 @@ void Webserver::routenDigi()
                                           {"sprache", m_sprache},
                                           {"adressen", adressen}});
     });
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/pins"), Methode::Get, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/pins"), Methode::Get, [this](const HttpAnfrage &a) {
         if (!verwaltungErlaubt(a, false))
             return jsonFehler(Status::Forbidden, "nur_lokal");
         const QStringList adressen = digiAdressen(m_port);
@@ -365,23 +347,23 @@ void Webserver::routenDigi()
             o["anmeldeUrl"] = basis + QStringLiteral("#t=") + m_digi.anmeldeToken(o["id"].toInt());
             liste[i] = o;
         }
-        return QHttpServerResponse(QJsonObject{{"pins", liste}});
+        return HttpAntwort(QJsonObject{{"pins", liste}});
     });
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/freigabe"), Methode::Post, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/freigabe"), Methode::Post, [this](const HttpAnfrage &a) {
         if (!verwaltungErlaubt(a, true))
             return jsonFehler(Status::Forbidden, "nur_lokal");
         const QJsonObject k = koerper(a);
         if (!k["frei"].toBool()) {
             m_digi.sperre(k["turnierId"].toInt(), k["runde"].toInt());
-            return QHttpServerResponse(QJsonObject{{"frei", false}});
+            return HttpAntwort(QJsonObject{{"frei", false}});
         }
         QString fehler;
         const QString id = m_digi.gibFrei(k["turnierId"].toInt(), k["runde"].toInt(), &fehler);
         if (id.isEmpty())
             return antwortFuer(a, QJsonObject{{"fehler", "freigabe"}, {"text", fehler}}, Status::UnprocessableEntity);
-        return QHttpServerResponse(QJsonObject{{"frei", true}, {"freigabe", id}});
+        return HttpAntwort(QJsonObject{{"frei", true}, {"freigabe", id}});
     });
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/entsperren"), Methode::Post, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/entsperren"), Methode::Post, [this](const HttpAnfrage &a) {
         if (!verwaltungErlaubt(a, true))
             return jsonFehler(Status::Forbidden, "nur_lokal");
         const QJsonObject k = koerper(a);
@@ -394,30 +376,30 @@ void Webserver::routenDigi()
         const QString wer = k["wer"].toString().trimmed().left(100);
         const bool ok = m_digi.entsperreBogen(k["turnierId"].toInt(), k["runde"].toInt(), k["wertungsrichterId"].toInt(),
                                               begruendung, wer.isEmpty() ? QSATZ("Verwaltungsseite (lokal)") : wer);
-        return QHttpServerResponse(QJsonObject{{"entsperrt", ok}}, ok ? Status::Ok : Status::NotFound);
+        return HttpAntwort(QJsonObject{{"entsperrt", ok}}, ok ? Status::Ok : Status::NotFound);
     });
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/pins/neu"), Methode::Post, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/pins/neu"), Methode::Post, [this](const HttpAnfrage &a) {
         if (!verwaltungErlaubt(a, true))
             return jsonFehler(Status::Forbidden, "nur_lokal");
         m_digi.erzeugePins();
-        return QHttpServerResponse(QJsonObject{{"neu", true}});
+        return HttpAntwort(QJsonObject{{"neu", true}});
     });
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/aktion"), Methode::Post, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/aktion"), Methode::Post, [this](const HttpAnfrage &a) {
         if (!verwaltungErlaubt(a, true))
             return jsonFehler(Status::Forbidden, "nur_lokal");
         const DigiDienst::Antwort e = m_digi.verwaltungsAktion(koerper(a));
         return antwortFuer(a, e.inhalt, static_cast<Status>(e.status));
     });
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/qr"), Methode::Get, [](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/qr"), Methode::Get, [](const HttpAnfrage &a) {
         if (!verwaltungErlaubt(a, false))
-            return QHttpServerResponse(Status::Forbidden);
+            return HttpAntwort(Status::Forbidden);
         const QUrlQuery q = a.query();
         const qr::QrCode code = qr::erzeuge(q.queryItemValue(QStringLiteral("text"), QUrl::FullyDecoded).toUtf8());
         if (!code.gueltig())
-            return QHttpServerResponse(Status::BadRequest);
+            return HttpAntwort(Status::BadRequest);
         if (q.queryItemValue(QStringLiteral("format")) == QLatin1String("png"))
-            return QHttpServerResponse("image/png", qr::alsPng(code, 8));
-        return QHttpServerResponse("image/svg+xml", qr::alsSvg(code).toUtf8());
+            return HttpAntwort("image/png", qr::alsPng(code, 8));
+        return HttpAntwort("image/svg+xml", qr::alsSvg(code).toUtf8());
     });
 }
 
@@ -425,49 +407,49 @@ void Webserver::routenDigi()
 
 void Webserver::routenLeitung()
 {
-    using Methode = QHttpServerRequest::Method;
-    using Status = QHttpServerResponse::StatusCode;
+    using Methode = HttpMethode;
+    using Status = HttpStatus;
 
     // Kopplung: Code gegen Sitzungskennung (Muster der digitalen Wertung).
-    m_http.route(QStringLiteral("/api/kopplung/leitung"), Methode::Post, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/kopplung/leitung"), Methode::Post, [this](const HttpAnfrage &a) {
         const QJsonObject k = koerper(a);
         const Leitungszugang::Kopplung e =
             m_leitung.koppeln(k["code"].toString(), k["geraet"].toString(), a.remoteAddress());
         switch (e.ergebnis) {
-        case Leitungszugang::Ergebnis::Ok: return QHttpServerResponse(QJsonObject{{"sitzung", e.sitzung}});
+        case Leitungszugang::Ergebnis::Ok: return HttpAntwort(QJsonObject{{"sitzung", e.sitzung}});
         case Leitungszugang::Ergebnis::Gesperrt:
-            return QHttpServerResponse(QJsonObject{{"fehler", "zu_viele_versuche"}, {"sekunden", e.sekunden}},
+            return HttpAntwort(QJsonObject{{"fehler", "zu_viele_versuche"}, {"sekunden", e.sekunden}},
                                        Status::TooManyRequests);
         case Leitungszugang::Ergebnis::CodeFalsch: return jsonFehler(Status::Unauthorized, "code_falsch");
         case Leitungszugang::Ergebnis::Ungueltig: break;
         }
         return jsonFehler(Status::BadRequest, "code_fehlt");
     });
-    m_http.route(QStringLiteral("/api/kopplung/leitung/abmelden"), Methode::Post, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/kopplung/leitung/abmelden"), Methode::Post, [this](const HttpAnfrage &a) {
         m_leitung.abmelden(sitzungAus(a));
-        return QHttpServerResponse(Status::NoContent);
+        return HttpAntwort(Status::NoContent);
     });
 
     // Geschützte Daten: ohne gültige Sitzung 401 mit leerem Rumpf.
-    const auto flaecheAus = [](const QHttpServerRequest &a) {
+    const auto flaecheAus = [](const HttpAnfrage &a) {
         bool ok = false;
         const int f = a.query().queryItemValue(QStringLiteral("flaeche")).toInt(&ok);
         return ok && f > 0 ? f : 0;
     };
-    m_http.route(QStringLiteral("/api/leitung/uebersicht"), Methode::Get, [this, flaecheAus](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/leitung/uebersicht"), Methode::Get, [this, flaecheAus](const HttpAnfrage &a) {
         if (!m_leitung.pruefe(sitzungAus(a)))
-            return QHttpServerResponse(Status::Unauthorized);
+            return HttpAntwort(Status::Unauthorized);
         return antwortFuer(a, leitungUebersicht(m_veranstaltung,
                                                 QDate::currentDate().toString(Qt::ISODate).toStdString(), flaecheAus(a)));
     });
-    m_http.route(QStringLiteral("/api/leitung/besetzung"), Methode::Get, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/leitung/besetzung"), Methode::Get, [this](const HttpAnfrage &a) {
         if (!m_leitung.pruefe(sitzungAus(a)))
-            return QHttpServerResponse(Status::Unauthorized);
+            return HttpAntwort(Status::Unauthorized);
         return antwortFuer(a, leitungBesetzung(m_veranstaltung));
     });
-    m_http.route(QStringLiteral("/api/leitung/turnier/<arg>"), Methode::Get, [this](int id, const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/leitung/turnier/<arg>"), Methode::Get, [this](int id, const HttpAnfrage &a) {
         if (!m_leitung.pruefe(sitzungAus(a)))
-            return QHttpServerResponse(Status::Unauthorized);
+            return HttpAntwort(Status::Unauthorized);
         for (const Turnier &t : m_veranstaltung.turniere)
             if (t.id == id) {
                 QJsonObject o = leitungTurnier(m_veranstaltung, t);
@@ -475,18 +457,18 @@ void Webserver::routenLeitung()
                     o["block"] = b;
                 return antwortFuer(a, o);
             }
-        return QHttpServerResponse(Status::NotFound);
+        return HttpAntwort(Status::NotFound);
     });
     m_http.route(QStringLiteral("/api/leitung/turnier/<arg>/<arg>"), Methode::Get,
-                 [this](int id, const QString &teil, const QHttpServerRequest &a) {
+                 [this](int id, const QString &teil, const HttpAnfrage &a) {
                      if (!m_leitung.pruefe(sitzungAus(a)))
-                         return QHttpServerResponse(Status::Unauthorized);
+                         return HttpAntwort(Status::Unauthorized);
                      bool ok = false;
                      const int runde = a.query().queryItemValue(QStringLiteral("runde")).toInt(&ok);
                      for (const Turnier &t : m_veranstaltung.turniere)
                          if (t.id == id)
                              return antwortFuer(a, leitungTeil(m_veranstaltung, t, teil.left(20), ok ? runde : -1));
-                     return QHttpServerResponse(Status::NotFound);
+                     return HttpAntwort(Status::NotFound);
                  });
 }
 
@@ -509,20 +491,20 @@ void Webserver::setzeAnzeigebilder(const QByteArray &logo, const QList<QByteArra
 
 void Webserver::routenZeitplan()
 {
-    using Methode = QHttpServerRequest::Method;
-    using Status = QHttpServerResponse::StatusCode;
+    using Methode = HttpMethode;
+    using Status = HttpStatus;
     m_http.route(QStringLiteral("/zeitplan"), Methode::Get, [] {
         QFile f(QStringLiteral(":/web/zeitplan.html"));
         const QByteArray inhalt = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-        return QHttpServerResponse("text/html; charset=utf-8", inhalt, inhalt.isEmpty() ? Status::NotFound : Status::Ok);
+        return HttpAntwort("text/html; charset=utf-8", inhalt, inhalt.isEmpty() ? Status::NotFound : Status::Ok);
     });
-    m_http.route(QStringLiteral("/api/zeitplan"), Methode::Get, [this](const QHttpServerRequest &a) {
-        return QHttpServerResponse(zeitplanAnzeige(m_veranstaltung, a.query(), jetzt(), m_logo, m_sponsoren));
+    m_http.route(QStringLiteral("/api/zeitplan"), Methode::Get, [this](const HttpAnfrage &a) {
+        return HttpAntwort(zeitplanAnzeige(m_veranstaltung, a.query(), jetzt(), m_logo, m_sponsoren));
     });
     // Bilder liegen im Speicher; die Nummer wählt nur aus dieser Liste.
     const auto bild = [](const QByteArray &b) {
         const QByteArray typ = bildtyp(b);
-        return typ.isEmpty() ? QHttpServerResponse(Status::NotFound) : QHttpServerResponse(typ, b);
+        return typ.isEmpty() ? HttpAntwort(Status::NotFound) : HttpAntwort(typ, b);
     };
     m_http.route(QStringLiteral("/api/zeitplan/logo"), Methode::Get, [this, bild] { return bild(m_logo); });
     m_http.route(QStringLiteral("/api/zeitplan/sponsor/<arg>"), Methode::Get, [this, bild](int nr) {
@@ -530,25 +512,25 @@ void Webserver::routenZeitplan()
     });
 
     // Tablet der Turnierleitung: Zeitplan des Tages, „Läuft jetzt“ und Rücknahme.
-    m_http.route(QStringLiteral("/api/leitung/zeitplan"), Methode::Get, [this](const QHttpServerRequest &a) {
+    m_http.route(QStringLiteral("/api/leitung/zeitplan"), Methode::Get, [this](const HttpAnfrage &a) {
         if (!m_leitung.pruefe(sitzungAus(a)))
-            return QHttpServerResponse(Status::Unauthorized);
+            return HttpAntwort(Status::Unauthorized);
         return antwortFuer(a, leitungZeitplan(m_veranstaltung, jetzt(), static_cast<bool>(starteBlock), aufEnglisch(a)));
     });
-    const auto melde = [this](const QHttpServerRequest &a, bool zurueck) {
+    const auto melde = [this](const HttpAnfrage &a, bool zurueck) {
         if (!m_leitung.pruefe(sitzungAus(a)))
-            return QHttpServerResponse(Status::Unauthorized);
+            return HttpAntwort(Status::Unauthorized);
         const int id = koerper(a)["position"].toInt();
         const QString grund = !starteBlock ? QSATZ("Hier ist nur Anzeige.")
                               : id <= 0    ? QSATZ("Der Block steht nicht im Zeitplan.")
                                            : starteBlock(id, zurueck);
-        return grund.isEmpty() ? QHttpServerResponse(QJsonObject{{"ok", true}})
+        return grund.isEmpty() ? HttpAntwort(QJsonObject{{"ok", true}})
                                : antwortFuer(a, QJsonObject{{"grund", grund}}, Status::Conflict);
     };
     m_http.route(QStringLiteral("/api/leitung/zeitplan/start"), Methode::Post,
-                 [melde](const QHttpServerRequest &a) { return melde(a, false); });
+                 [melde](const HttpAnfrage &a) { return melde(a, false); });
     m_http.route(QStringLiteral("/api/leitung/zeitplan/zurueck"), Methode::Post,
-                 [melde](const QHttpServerRequest &a) { return melde(a, true); });
+                 [melde](const HttpAnfrage &a) { return melde(a, true); });
 }
 
 } // namespace tz

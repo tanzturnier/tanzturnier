@@ -5,7 +5,7 @@
 #   - Visual Studio 2022 (Workload "Desktopentwicklung mit C++") ODER MinGW aus dem Qt-Installer
 #   - Qt >= 6.8 (Kit msvc2022_64 bzw. mingw_64) mit den Modulen
 #     Qt Core/Gui/Widgets/PrintSupport/Network sowie den Zusatzmodulen
-#     "Qt HTTP Server" und "Qt WebSockets"
+#     "Qt WebSockets"
 #   - CMake >= 3.21 und Ninja (beides auch im Qt-Installer unter "Tools" oder per winget)
 #   - fuer das Hochladen (SFTP/FTPES): libcurl mit libssh2 aus vcpkg,
 #     vcpkg install curl[ssh,ssl]:x64-windows  (nur zum MSVC-Kit passend;

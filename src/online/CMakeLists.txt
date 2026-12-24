@@ -8,7 +8,7 @@ target_link_libraries(online PUBLIC kern server Qt6::Core Qt6::Network)
 if(BUILD_TESTING)
     # Empfänger zum Ausprobieren ohne das echte Online-Tool; wird nicht installiert.
     add_library(onlineempfaenger STATIC onlineempfaenger.h onlineempfaenger.cpp)
-    target_link_libraries(onlineempfaenger PUBLIC Qt6::Core Qt6::Network Qt6::HttpServer)
+    target_link_libraries(onlineempfaenger PUBLIC http)
     add_executable(online_testserver online_testserver.cpp)
     target_link_libraries(online_testserver PRIVATE onlineempfaenger)
     add_executable(tst_online tst_online.cpp)

@@ -23,13 +23,11 @@
 #include <QMimeData>
 #include <QPushButton>
 #include <QHostAddress>
-#include <QHttpServer>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
 #include <QTabBar>
-#include <QTcpServer>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QUndoStack>
@@ -219,16 +217,15 @@ void turniertagTest(Hauptfenster &f, const std::function<void(const QString &)> 
                QStringLiteral("Online-Tool: eingerichtet, Ausfall steht in der Statuszeile, Schlüssel nicht in den Einstellungen (%1)")
                    .arg(f.onlineSender()->text()));
         // Gegenstelle da: ein Start im Programm kommt ohne weiteres Zutun an.
-        QHttpServer http;
+        HttpServer http;
         QJsonObject stand;
-        http.route(QStringLiteral("/api/turnierprogramm/zeitplan"), QHttpServerRequest::Method::Put, [&](const QHttpServerRequest &a) {
+        http.route(QStringLiteral("/api/turnierprogramm/zeitplan"), HttpMethode::Put, [&](const HttpAnfrage &a) {
             if (a.value("Authorization") == "Bearer nur-im-speicher")
                 stand = QJsonDocument::fromJson(a.body()).object();
-            return QHttpServerResponse(QHttpServerResponse::StatusCode::NoContent);
+            return HttpAntwort(HttpStatus::NoContent);
         });
-        auto *tcp = new QTcpServer;
-        const bool horcht = tcp->listen(QHostAddress::LocalHost) && http.bind(tcp);
-        f.onlineSender()->setzeZugang({true, QStringLiteral("http://127.0.0.1:%1").arg(tcp->serverPort()), QStringLiteral("nur-im-speicher")});
+        const bool horcht = http.oeffne(QHostAddress::LocalHost, 0);
+        f.onlineSender()->setzeZugang({true, QStringLiteral("http://127.0.0.1:%1").arg(http.port()), QStringLiteral("nur-im-speicher")});
         const auto standVon = [&](int id) {
             for (const auto &w : stand["bloecke"].toArray())
                 if (w.toObject()["kennung"].toString() == QString::number(id))

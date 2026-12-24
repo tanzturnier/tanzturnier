@@ -41,19 +41,19 @@ QString pruefeOnlinePlan(const QJsonObject &o)
 
 OnlineEmpfaenger::OnlineEmpfaenger(const QByteArray &schluessel, const QString &veranstaltung) : m_schluessel(schluessel)
 {
-    using Status = QHttpServerResponse::StatusCode;
-    const auto fehler = [](Status s, const QString &t) { return QHttpServerResponse(QJsonObject{{"fehler", t}}, s); };
+    using Status = HttpStatus;
+    const auto fehler = [](Status s, const QString &t) { return HttpAntwort(QJsonObject{{"fehler", t}}, s); };
     const QString pfad = QStringLiteral("/api/turnierprogramm/zeitplan");
-    const auto abweisen = [this](const QHttpServerRequest &a) {
+    const auto abweisen = [this](const HttpAnfrage &a) {
         ++anfragen;
         return antworteMit > 0 ? antworteMit : a.value("Authorization") != "Bearer " + m_schluessel ? 401 : 0;
     };
-    m_http.route(pfad, QHttpServerRequest::Method::Get, [=](const QHttpServerRequest &a) {
+    m_http.route(pfad, HttpMethode::Get, [=](const HttpAnfrage &a) {
         if (const int s = abweisen(a))
             return fehler(static_cast<Status>(s), QStringLiteral("abgewiesen"));
-        return QHttpServerResponse(QJsonObject{{"veranstaltung", veranstaltung}});
+        return HttpAntwort(QJsonObject{{"veranstaltung", veranstaltung}});
     });
-    m_http.route(pfad, QHttpServerRequest::Method::Put, [=, this](const QHttpServerRequest &a) {
+    m_http.route(pfad, HttpMethode::Put, [=, this](const HttpAnfrage &a) {
         if (const int s = abweisen(a))
             return fehler(static_cast<Status>(s), QStringLiteral("abgewiesen"));
         const QJsonObject o = QJsonDocument::fromJson(a.body()).object();
@@ -63,19 +63,13 @@ OnlineEmpfaenger::OnlineEmpfaenger(const QByteArray &schluessel, const QString &
         ++angenommen;
         if (neuerStand)
             neuerStand();
-        return QHttpServerResponse(Status::NoContent);
+        return HttpAntwort(Status::NoContent);
     });
 }
 
 bool OnlineEmpfaenger::starte(quint16 port)
 {
-    auto *tcp = new QTcpServer;
-    if (!tcp->listen(QHostAddress::LocalHost, port) || !m_http.bind(tcp)) {
-        delete tcp;
-        return false;
-    }
-    m_tcp = tcp; // gehört jetzt m_http
-    return true;
+    return m_http.oeffne(QHostAddress::LocalHost, port);
 }
 
 } // namespace tz

@@ -14,8 +14,8 @@ Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
 ## Gemeinsame Voraussetzungen
 
 - CMake ≥ 3.21, Ninja (Windows/MSVC: Visual Studio 2022), C++20-Compiler.
-- Qt ≥ 6.8 mit: Core, Gui, Widgets, PrintSupport, Network, Test, **HttpServer**, **WebSockets**.
-  - HttpServer und WebSockets sind im Qt-Installer „Zusatzmodule“ (Additional Libraries).
+- Qt ≥ 6.8 mit: Core, Gui, Widgets, PrintSupport, Network, Test, **WebSockets**.
+  - WebSockets ist im Qt-Installer ein „Zusatzmodul“ (Additional Libraries). Qt HTTP Server wird nicht gebraucht (ADR-27).
   - Dazu die privaten Header von Qt Gui (Ziel `Qt6::GuiPrivate`) für QRhi, die Videoausgabe über die Grafikkarte (ADR-24). Der Qt-Installer, aqtinstall und Homebrew liefern sie mit, Debian/Ubuntu im Paket `qt6-base-private-dev`. Fehlen sie, bricht CMake mit diesem Hinweis ab. Ein weiteres Qt-Modul (OpenGL, OpenGLWidgets, ShaderTools) ist nicht nötig; die Shader liegen fertig übersetzt in `src/app/assets/video/`.
   - Weil QRhi keine feste Binärschnittstelle hat, muss das Programm mit derselben Qt-Fassung laufen, mit der es gebaut wurde. Die Pakete bringen ihr Qt mit. Nach einem Qt-Update auf dem Entwicklungsrechner neu bauen. Übersetzt mit Qt 6.8.3 und 6.11.3.
   - Die 6.8 ergibt sich aus `find_package(Qt6 6.8 …)` in der obersten `CMakeLists.txt`.
@@ -53,7 +53,7 @@ paket/mac/paket.sh            # Ergebnis in build/plattform-mac-paket/
 Direkt (Distribution mit Qt ≥ 6.8, z. B. Debian 13, Fedora 41+, Ubuntu 25.04):
 
 ```
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-l10n-tools qt6-httpserver-dev qt6-websockets-dev libgl-dev libcups2-dev \
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-l10n-tools qt6-websockets-dev libgl-dev libcups2-dev \
                  libcurl4-openssl-dev libssh2-1-dev libsecret-1-dev
 cmake --preset linux
 cmake --build --preset linux
@@ -96,7 +96,7 @@ paket/linux/paket.sh [Quelle] [Bauordner] [Zielordner]     # oder über pruefen.
 Voraussetzungen:
 
 - Visual Studio 2022 mit Workload „Desktopentwicklung mit C++“ (oder MinGW aus dem Qt-Installer).
-- Qt ≥ 6.8, Kit `msvc2022_64` (bzw. `mingw_64`), Zusatzmodule „Qt HTTP Server“ und „Qt WebSockets“.
+- Qt ≥ 6.8, Kit `msvc2022_64` (bzw. `mingw_64`), Zusatzmodul „Qt WebSockets“.
 - CMake und Ninja (`winget install Kitware.CMake Ninja-build.Ninja`).
 
 Befehle:

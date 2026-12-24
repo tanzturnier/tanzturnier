@@ -97,7 +97,7 @@ $qt = Get-ChildItem 'C:\Qt' -Directory -ErrorAction SilentlyContinue |
 $qtFehlt = @()
 if ($qt) {
     Write-Host "Qt vorhanden: $qt" -ForegroundColor Green
-    foreach ($m in 'Qt6HttpServer', 'Qt6WebSockets') {
+    foreach ($m in @('Qt6WebSockets')) {
         if (-not (Test-Path (Join-Path $qt "bin\$m.dll"))) { $qtFehlt += $m }
     }
 } else { $qtFehlt += "Qt-Kit $QtKitName" }
@@ -129,7 +129,6 @@ else {
         Write-Host 'Im Qt-Installer bitte auswaehlen (Installationsordner C:\Qt lassen):'
         Write-Host "  [x] Qt > Qt 6.x (neueste 6.8 oder neuer) > $QtKitName"
     }
-    Write-Host '  [x] Qt > Qt 6.x > Additional Libraries > Qt HTTP Server'
     Write-Host '  [x] Qt > Qt 6.x > Additional Libraries > Qt WebSockets'
     Write-Host '  [x] Build Tools / Tools > OpenSSL Toolkit (Version 3)'
     Write-Host '  (CMake und Ninja unter Tools sind nicht noetig, schaden aber nicht.)'

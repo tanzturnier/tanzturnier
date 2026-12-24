@@ -203,18 +203,19 @@ private slots:
         veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
         OnlineEmpfaenger ziel("geheim", "Ziel");
         QVERIFY(ziel.starte(0));
-        QHttpServer um;
+        HttpServer um;
         const QByteArray wohin = "http://localhost:" + QByteArray::number(ziel.port()) + "/api/turnierprogramm/zeitplan";
-        um.setMissingHandler(&um, [&](const QHttpServerRequest &, QHttpServerResponder &r) {
-            QHttpHeaders h;
-            h.append("Location", wohin);
-            r.write(h, QHttpServerResponder::StatusCode::TemporaryRedirect);
-        });
-        auto *tcp = new QTcpServer;
-        QVERIFY(tcp->listen(QHostAddress::LocalHost) && um.bind(tcp));
+        const auto weiter = [&] {
+            HttpAntwort r(HttpStatus::TemporaryRedirect);
+            r.setzeKopf("Location", wohin);
+            return r;
+        };
+        for (HttpMethode m : {HttpMethode::Get, HttpMethode::Put})
+            um.route("/api/turnierprogramm/zeitplan", m, weiter);
+        QVERIFY(um.oeffne(QHostAddress::LocalHost, 0));
         OnlineSender s(v);
         s.setzeAbstaende(10, {30});
-        s.setzeZugang({true, QStringLiteral("http://localhost:%1").arg(tcp->serverPort()), "geheim"});
+        s.setzeZugang({true, QStringLiteral("http://localhost:%1").arg(um.port()), "geheim"});
         QTRY_COMPARE(s.stand(), OnlineSender::Stand::Fehler);
         QTest::qWait(100);
         QCOMPARE(ziel.anfragen, 0);

@@ -10,7 +10,8 @@
 // Wertung und Siegerehrung brauchen zusätzlich die Freigabe im Steuerfenster.
 #pragma once
 
-#include <QHttpServer>
+#include "http/httpserver.h"
+
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
@@ -19,8 +20,6 @@
 #include <QUrlQuery>
 
 #include <utility>
-
-class QTcpServer;
 
 namespace tz {
 
@@ -57,8 +56,7 @@ private:
 
     VideoSteuerung &m_steuerung;
     QString m_schluessel;
-    QHttpServer m_http;
-    QTcpServer *m_tcp = nullptr;
+    HttpServer m_http;
     quint16 m_port = 0;
     bool m_ausgabeNoetig = true;
     bool m_netz = false;

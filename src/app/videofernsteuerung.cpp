@@ -3,11 +3,8 @@
 #include "videoausgabe.h"
 
 #include <QHostAddress>
-#include <QHttpServerRequest>
-#include <QHttpServerResponse>
 #include <QNetworkInterface>
 #include <QRandomGenerator>
-#include <QTcpServer>
 
 #include <optional>
 
@@ -66,32 +63,28 @@ VideoFernsteuerung::VideoFernsteuerung(VideoSteuerung &steuerung, QString schlue
     , m_steuerung(steuerung)
     , m_schluessel(std::move(schluessel))
 {
-    auto antworte = [this](const QString &schluessel, const QStringList &befehl, const QHttpServerRequest &anfrage) {
+    auto antworte = [this](const QString &schluessel, const QStringList &befehl, const HttpAnfrage &anfrage) {
         if (m_schluessel.isEmpty() || schluessel != m_schluessel)
-            return QHttpServerResponse(QHttpServerResponse::StatusCode::Forbidden);
+            return HttpAntwort(HttpStatus::Forbidden);
         const Antwort a = fuehreAus(befehl, anfrage.query());
-        return QHttpServerResponse(a.inhalt, static_cast<QHttpServerResponse::StatusCode>(a.status));
+        return HttpAntwort(a.inhalt, static_cast<HttpStatus>(a.status));
     };
-    m_http.route(QStringLiteral("/video/<arg>/<arg>"), QHttpServerRequest::Method::Get,
-                 [antworte](const QString &s, const QString &a, const QHttpServerRequest &r) {
+    m_http.route(QStringLiteral("/video/<arg>/<arg>"), HttpMethode::Get,
+                 [antworte](const QString &s, const QString &a, const HttpAnfrage &r) {
                      return antworte(s, {a}, r);
                  });
-    m_http.route(QStringLiteral("/video/<arg>/<arg>/<arg>"), QHttpServerRequest::Method::Get,
-                 [antworte](const QString &s, const QString &a, const QString &b, const QHttpServerRequest &r) {
+    m_http.route(QStringLiteral("/video/<arg>/<arg>/<arg>"), HttpMethode::Get,
+                 [antworte](const QString &s, const QString &a, const QString &b, const HttpAnfrage &r) {
                      return antworte(s, {a, b}, r);
                  });
 }
 
 bool VideoFernsteuerung::starte(quint16 port, bool netz)
 {
-    auto *tcp = new QTcpServer(this);
-    if (!tcp->listen(netz ? QHostAddress(QHostAddress::AnyIPv4) : QHostAddress(QHostAddress::LocalHost), port) || !m_http.bind(tcp)) {
-        delete tcp;
+    if (!m_http.oeffne(netz ? QHostAddress(QHostAddress::AnyIPv4) : QHostAddress(QHostAddress::LocalHost), port))
         return false;
-    }
-    m_tcp = tcp;
     m_netz = netz;
-    m_port = tcp->serverPort();
+    m_port = m_http.port();
     return true;
 }
 

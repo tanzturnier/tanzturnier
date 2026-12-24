@@ -79,7 +79,7 @@ Kennzeichnung in diesem Dokument:
 
 | Randbedingung | Erläuterung |
 |---|---|
-| Qt ≥ 6.8, C++20 | Module Core, Gui, Widgets, PrintSupport, Network, HttpServer, WebSockets, Test (`find_package(Qt6 6.8 …)`), dazu die privaten Header von Gui für QRhi (ADR-24). |
+| Qt ≥ 6.8, C++20 | Module Core, Gui, Widgets, PrintSupport, Network, WebSockets, Test (`find_package(Qt6 6.8 …)`), dazu die privaten Header von Gui für QRhi (ADR-24). |
 | Windows 10/11, 64 Bit | Untergrenze durch Qt 6: kein Windows 7/8/8.1, kein 32-Bit-Windows. Genauer Mindeststand von Windows 10 für die verwendete Qt-Fassung ist beim Windows-Build nachzuschlagen [offen]. Ein Rückschritt auf Qt 5 für ältere Systeme ist verworfen. |
 | CMake ≥ 3.21, Ninja | Presets `mac`, `linux`, `windows` (MSVC), `windows-mingw` in `CMakePresets.json`. |
 | Warnungen | GCC/Clang `-Wall -Wextra -Wpedantic`, MSVC `/W4 /utf-8 /permissive-`. Keine Warnung wird zum Fehler. |
@@ -175,7 +175,8 @@ flowchart BT
     esv["esv<br/>Qt Core"]
     html["htmlexport<br/>Qt Core"]
     upload["upload<br/>Qt Core, libcurl/libssh2 (optional)"]
-    server["server<br/>Qt Network, HttpServer, WebSockets"]
+    http["http<br/>Qt Network"]
+    server["server<br/>Qt Network, WebSockets"]
     app["app: tanzturnier<br/>Qt Widgets, PrintSupport"]
 
     daten --> kern
@@ -186,6 +187,8 @@ flowchart BT
     upload --> html
     server --> kern
     server --> daten
+    server --> http
+    app --> http
     app --> kern
     app --> daten
     app --> importm
@@ -207,6 +210,7 @@ flowchart BT
 | htmlexport | `src/html` | Statische Ergebnisseiten ohne Skripte, inkrementell (Hash je Turnier); Textfassung (.txt) aus denselben Seiten; eigene Vorlage (CSS, Kopf/Fuß, Platzhalter); Plan (`planeHtmlExport`) getrennt vom Schreiben (`ExportZiel`: `LokalerOrdner`, `ServerZiel` in `upload`) | `htmlexport.h` | [gebaut] |
 | upload | `src/upload` | Hochladen nach dem Export: `ServerZiel` (Abgleich lokaler Ordner ↔ Server), Schnittstelle `UploadTransport` (libcurl: `CurlTransport`, nur mit `TANZTURNIER_MIT_UPLOAD`), Hostschlüssel (TOFU), Kennwortspeicher des Systems (`Geheimspeicher`) | `upload.h`, `zugangsdaten.h`, `curltransport.h` | [gebaut 2026-12-21] (FTPES ungeprüft gegen echten Server) |
 | online | `src/online` | Zeitplan an das Online-Tool: ganzer Stand als JSON (`onlinePlan`), Übertragung mit Wiederholung (`OnlineSender`, Qt Network), nur vom Hauptrechner; Schnittstelle in `docs/online-tool.md`. Empfänger-Nachbau nur für Tests | kern, server, Qt Network |
+| http | `src/http` | HTTP/1.1-Server für feste Routen mit Grenzen und Fristen (ADR-27); genutzt von `server`, der Video-Fernsteuerung und dem Empfänger-Nachbau in `online` | `httpserver.h` | [gebaut 2026-12-24] |
 | server | `src/server` | Eingebetteter HTTP-/WebSocket-Server, Digi-Dienst, eigener QR-Erzeuger, Web-Oberflächen (`web/`), Bildschirmfolge des Saalmonitors (`monitorfolge`, `docs/saalmonitor.md`), Tablet der Turnierleitung mit Kopplung (`leitungszugang`, `leitungsdaten`, `docs/tablet-turnierleitung.md`) | `webserver.h`, `digidienst.h`, `qr/qrcode.h`, `monitorfolge.h`, `leitungszugang.h`, `leitungsdaten.h` | [teilweise] |
 | netz | `src/netz` | Mehrplatzbetrieb: UDP-Ankündigung, Rollenautomat, Verbindung Arbeitsplatz ↔ Hauptrechner, Änderungsprotokoll, Turniersperren. Unabhängig von `kern`/`daten` (Nutzlast undurchsichtig). Konzept: `docs/architektur/mehrplatz.md` | `knoten.h`, `rollenautomat.h`, `aenderungsprotokoll.h`, `sperrverwaltung.h`, `verbindung.h`, `identitaet.h` (TLS über OpenSSL) | [teilweise]: gebaut und getestet (`tst_netzlogik`, `tst_netzverbindung`, `tst_netzudp`), seit Stufe 2a (2026-12-20) über `app/netzbetrieb.*` angebunden (Finden, Koppeln, Stand verteilen; Arbeitsplatz nur Ansicht) |
 | app | `src/app` | Qt-Widgets-Oberfläche: Hauptfenster, Turnierfenster mit Ablauf, Check-in, Digi-Seite, Druckdialog/Vorschau, Exportdialoge, Selbsttest | `hauptfenster.h`, `turnierfenster.h`, `ablaufseite.h`, `digiseite.h` | [gebaut] (Bedienprüfung am echten Bildschirm teilweise offen) |
@@ -1133,7 +1137,18 @@ flowchart LR
 - **Folgen:**
   - Die Sperre lässt sich im Quelltext entfernen und der Kennschlüssel aus einem Paket auslesen. Das ist bewusst in Kauf genommen. Vor dem Einbau mit der ESV klären, ob ein eingebauter Kennschlüssel zulässig ist und wie er bei Missbrauch getauscht wird.
   - Eine abgelaufene Lizenz darf ein laufendes Turnier nicht blockieren: Sie sperrt nur Abruf und Versand, nie Wertung oder Ergebnis.
-  - Qt HTTP Server steht nur unter GPL 3 oder kommerzieller Lizenz (`docs/lizenzen-dritter.md`). Vor dem ersten Paket mit eingebautem Kennschlüssel ersetzen oder rechtlich klären.
+  - Qt HTTP Server steht nur unter GPL 3 oder kommerzieller Lizenz und ist deshalb ersetzt (ADR-27).
+
+### ADR-27: Eigene HTTP-Schicht statt Qt HTTP Server
+
+- **Status:** angenommen 2026-12-24, gebaut.
+- **Kontext:** Qt HTTP Server gibt es nur unter GPL 3 oder kommerzieller Lizenz. Ausgelieferte Pakete müssten damit insgesamt die GPL 3 erfüllen, was sich mit einem eingebauten Kennschlüssel (ADR-26) schlecht verträgt. Gebraucht werden nur feste Routen, JSON und eingebettete Dateien im Hallennetz.
+- **Entscheidung:** Modul `src/http` nur auf Qt Network (LGPL 3). Es kann HTTP/1.0 und 1.1 mit offenen Verbindungen, `Content-Length` und `Expect: 100-continue`. WebSocket bleibt bei `QWebSocketServer` auf Port + 1.
+- **Verworfen:** cpp-httplib (eigene Fäden, die Handler greifen aber ohne Sperren im Hauptfaden auf die Veranstaltung zu), CivetWeb (zusätzliche C-Bibliothek, ebenfalls eigene Fäden), Mongoose (GPL 2 oder kommerziell).
+- **Folgen:**
+  - Fehlerhafte Anfragen behandelt jetzt unser Code. Unklares wird abgelehnt statt gedeutet: widersprüchliche Längen, einzelne LF, Fortsetzungszeilen (400), `Transfer-Encoding` (501). Grenzen stehen in `HttpGrenzen`: 16 KiB Kopf, 1 MiB Rumpf, 20 s je Anfrage, 60 s Leerlauf, 512 Verbindungen insgesamt und 256 je Adresse.
+  - Kein TLS, kein Chunked-Empfang, kein HTTP/2. Wer den Server ins Internet stellen will, braucht einen Proxy davor; vorgesehen ist das nicht.
+  - Handler dürfen eine Ereignisschleife öffnen und dabei den Server schließen oder löschen (`tst_http`).
 
 ## Änderungsverlauf
 
@@ -1198,3 +1213,4 @@ flowchart LR
 | 2026-12-21 | Mehrplatz Prüfliste der nicht übertragenen Eingaben (5.1, 7.2; `mehrplatz.md` 6.1, 7.1, 7.2 neu, 12 Nr. 6): `app/pruefliste.*`, Dialog am Netzwerkstatus, Übernehmen nur mit Sperre über den Auftragsweg, Ablage mit Vermerk nach Bestätigung; Sicherungsdateien mit `bereich`, `rechner`, `hauptrechner`; Tests `tst_netzbetrieb`, Selbsttest | Auftrag Prüfliste für `nicht-uebertragen/` |
 | 2026-12-21 | Systemnahes Aussehen (8.12, ADR-23): native Qt-Stile, Farbtabelle `app/systemfarben.*` mit Hell/Dunkel und Wechsel zur Laufzeit, keine Stylesheets auf Knöpfen, Mac-Muster (Programmmenü, Sheets, vereinheitlichte Werkzeugleiste), Testschalter `TANZTURNIER_FARBSCHEMA` | Auftrag „Mac-App auf dem Mac, Windows-App unter Windows, Hell und Dunkel“ |
 | 2026-12-24 | Lizenzmodell (ADR-26): EUPL 1.2, Verbandsanbindung mit Lizenzschlüssel; Fremdformat-Werkzeug und nicht öffentliche Unterlagen aus dem Repository entfernt | Auftrag „Open Source veröffentlichen“ |
+| 2026-12-24 | Eigene HTTP-Schicht `src/http` statt Qt HTTP Server (5.1, 2.1, ADR-27), Test `tst_http` | Lizenz (ADR-26), Nutzerauftrag |
