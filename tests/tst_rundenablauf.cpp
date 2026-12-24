@@ -1080,7 +1080,7 @@ private slots:
             for (const QByteArray &zeile : f.readAll().split('\n')) {
                 ++nr;
                 QString z = QString::fromUtf8(zeile);
-                const int kommentar = z.indexOf(QStringLiteral("//"));
+                const int kommentar = static_cast<int>(z.indexOf(QStringLiteral("//")));
                 if (kommentar >= 0)
                     z = z.left(kommentar);
                 if (verboten.match(z).hasMatch())
@@ -1107,7 +1107,7 @@ private slots:
                 for (const QByteArray &zeile : f.readAll().split('\n')) {
                     ++nr;
                     QString z = QString::fromUtf8(zeile);
-                    const int kommentar = z.indexOf(QStringLiteral("//"));
+                    const int kommentar = static_cast<int>(z.indexOf(QStringLiteral("//")));
                     if (kommentar >= 0)
                         z = z.left(kommentar);
                     if (verboten.match(z).hasMatch())

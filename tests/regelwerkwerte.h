@@ -153,8 +153,8 @@ inline QString regelwerkWerteText(const Regelwerk &r)
                  .arg(texte(ds.ausgeschlosseneKlassen), texte(ds.meisterschaftsformen));
         for (const auto &z : ds.matrix) {
             QStringList st;
-            for (const auto &[g, h] : z.strittig)
-                st << s(g) + u'=' + s(h);
+            for (const auto &[einst, start] : z.strittig)
+                st << s(einst) + u'=' + s(start);
             o << QStringLiteral("doppelstart.matrix %1 -> %2 fs=%3 strittig=%4")
                      .arg(s(z.einstufung), texte(z.startberechtigt), s(z.fundstelle), st.join(u'|'));
         }
@@ -167,8 +167,8 @@ inline QString regelwerkWerteText(const Regelwerk &r)
     // Block kombinierter Turniere (Paket 1): ebenso nur, wenn vorhanden.
     if (const Kombinationsregeln &kb = d.kombiniert; kb.vorhanden) {
         QStringList paare;
-        for (const auto &[a, b] : kb.klassenpaare)
-            paare << s(a) + u'/' + s(b);
+        for (const auto &[hoch, tief] : kb.klassenpaare)
+            paare << s(hoch) + u'/' + s(tief);
         o << QStringLiteral("kombiniert hoechstens=%1 gruppenfolge=%2 ueberEine=%3 klassenpaare=%4 hoehereKlasse=%5 genehmigung=%6")
                  .arg(kb.hoechstens)
                  .arg(texte(kb.gruppenfolge), jn(kb.ueberEineGruppeMitAusnahme), paare.join(u'|'),

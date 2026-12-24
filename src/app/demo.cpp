@@ -825,10 +825,10 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
         o[QStringLiteral("fassung")] = QStringLiteral("2027-selbsttest");
         o[QStringLiteral("anzeigename")] = QStringLiteral("Selbsttestliga");
         o[QStringLiteral("basiertAuf")] = QStringLiteral("2027");
-        QFile e(kopie);
-        if (e.open(QIODevice::WriteOnly))
-            e.write(QJsonDocument(o).toJson());
-        e.close();
+        QFile datei(kopie);
+        if (datei.open(QIODevice::WriteOnly))
+            datei.write(QJsonDocument(o).toJson());
+        datei.close();
         const bool eingespielt = vs->spieleRegelwerkEin(kopie);
         const int index = vs->tsoWahl()->findData(QStringLiteral("2027-selbsttest"));
         vs->tsoWahl()->setCurrentIndex(index);
@@ -1993,8 +1993,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             {
                 const auto vorher = t.wertungsrichterIds;
                 const size_t vermerkeVorher = t.ablauf.vermerke.size();
-                const int frei = f.veranstaltung().wertungsrichter.back().id;
-                const bool abgelehnt = !a->ersetzeWertungsrichter(vorher.front(), frei, QStringLiteral("Test"), true);
+                const int ersatz = f.veranstaltung().wertungsrichter.back().id;
+                const bool abgelehnt = !a->ersetzeWertungsrichter(vorher.front(), ersatz, QStringLiteral("Test"), true);
                 pruefe(abgelehnt && t.wertungsrichterIds == vorher && t.ablauf.vermerke.size() == vermerkeVorher,
                        QStringLiteral("Ablauf: Ersatz-WR nach Turnierbeginn ohne Chairperson gesperrt (TSO D 8.2, D 6.2)"));
             }
@@ -2461,14 +2461,14 @@ void sicherungTest(Hauptfenster &f)
         RundenSeite *rs = f.rundenSeite();
         rs->zeige(0);
         const QString text = rs->ersetzenText(0, true);
-        const auto vorher = sicherungen(pfad).size();
+        const auto anzahlVorher = sicherungen(pfad).size();
         rs->setzeRueckfrage([](const QString &, const QString &) { return true; });
-        const bool ok = rs->bestaetigeErsetzen(QStringLiteral("Neu beginnen"), 0, true);
+        const bool bestaetigt = rs->bestaetigeErsetzen(QStringLiteral("Neu beginnen"), 0, true);
         rs->setzeRueckfrage({});
-        const auto liste = sicherungen(pfad);
-        pruefe(text.contains(QStringLiteral("Vorher wird automatisch eine Sicherung")) && ok
-                   && liste.size() == vorher + 1 && liste.first().anlass == Sicherungsanlass::VorRundenErsetzen
-                   && QFileInfo(liste.first().pfad).fileName().contains(QStringLiteral("vor-runden-ersetzen")),
+        const auto danach = sicherungen(pfad);
+        pruefe(text.contains(QStringLiteral("Vorher wird automatisch eine Sicherung")) && bestaetigt
+                   && danach.size() == anzahlVorher + 1 && danach.first().anlass == Sicherungsanlass::VorRundenErsetzen
+                   && QFileInfo(danach.first().pfad).fileName().contains(QStringLiteral("vor-runden-ersetzen")),
                QStringLiteral("Runden: Rückfrage kündigt Sicherung an, Sicherung „vor Ersetzen der Runden“ angelegt"));
     }
 
@@ -2820,10 +2820,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         if (a->rowCount() != 9)
             return false;
         for (int z = 0; z < 9; ++z) {
-            const int s = ve.reihenfolge[static_cast<size_t>(z)];
-            const bool weiter = std::find(vn.starter.begin(), vn.starter.end(), s) != vn.starter.end();
-            if (a->item(z, 1)->text().toInt() != demoVorrunde.startnummern[static_cast<size_t>(s)]
-                || a->item(z, 3)->text().toInt() != ve.kreuze[static_cast<size_t>(s)]
+            const int st = ve.reihenfolge[static_cast<size_t>(z)];
+            const bool weiter = std::find(vn.starter.begin(), vn.starter.end(), st) != vn.starter.end();
+            if (a->item(z, 1)->text().toInt() != demoVorrunde.startnummern[static_cast<size_t>(st)]
+                || a->item(z, 3)->text().toInt() != ve.kreuze[static_cast<size_t>(st)]
                 || (a->item(z, 4)->text() == QStringLiteral("✓")) != weiter)
                 return false;
         }
@@ -3058,10 +3058,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                QStringLiteral("87 Turniere gruppiert: Als Nächstes offen, Erledigt und der andere Tag zugeklappt"));
         {
             Veranstaltung vorher = gross;
-            for (Turnier &t : vorher.turniere) {
-                t.runden.clear();
-                t.ablauf = {};
-                for (Meldung &m : t.meldungen)
+            for (Turnier &tu : vorher.turniere) {
+                tu.runden.clear();
+                tu.ablauf = {};
+                for (Meldung &m : tu.meldungen)
                     m.anwesenheit = Anwesenheit::Offen;
             }
             f.setzeVeranstaltung(vorher);
@@ -3104,16 +3104,16 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             nav->doItemsLayout();
             nav->verticalScrollBar()->setValue(nav->verticalScrollBar()->maximum() / 2);
             const int stand = nav->verticalScrollBar()->value();
-            Turnier t = f.veranstaltung().turniere[40];
-            t.ablauf.zustand = Ablaufzustand::Laeuft;
-            f.uebernehmeTurnier(t, QStringLiteral("Prüfung"));
+            Turnier laufend = f.veranstaltung().turniere[40];
+            laufend.ablauf.zustand = Ablaufzustand::Laeuft;
+            f.uebernehmeTurnier(laufend, QStringLiteral("Prüfung"));
             pruefe(stand > 0 && nav->verticalScrollBar()->value() == stand && f.uebersichtSeite()->isVisible(),
                    QStringLiteral("Umgruppieren hält den Rollstand der Turnierliste und die Seite"));
             // „Läuft“ zeigt nur den gewählten Tag; Laufendes anderer Tage steht dort nicht.
-            const QString andererTag = t.datum == "2026-12-20" ? QStringLiteral("2026-12-19") : QStringLiteral("2026-12-20");
+            const QString andererTag = laufend.datum == "2026-12-20" ? QStringLiteral("2026-12-19") : QStringLiteral("2026-12-20");
             f.tagFilter()->setCurrentIndex(f.tagFilter()->findData(andererTag));
             const bool andererOhne = !nav->topLevelItem(0)->text(0).startsWith(QStringLiteral("Läuft"));
-            f.tagFilter()->setCurrentIndex(f.tagFilter()->findData(QString::fromStdString(t.datum)));
+            f.tagFilter()->setCurrentIndex(f.tagFilter()->findData(QString::fromStdString(laufend.datum)));
             pruefe(andererOhne && nav->topLevelItem(0)->text(0).startsWith(QStringLiteral("Läuft")),
                    QStringLiteral("„Läuft“ enthält nur Turniere des gewählten Tages"));
             f.tagFilter()->setCurrentIndex(0);
@@ -3141,9 +3141,9 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             }
             f.setzeVeranstaltung(vorher);
             f.zeigeSeite(Seitenart::Turniere);
-            t = f.veranstaltung().turniere[0];
-            t.ablauf.zustand = Ablaufzustand::Laeuft;
-            f.uebernehmeTurnier(t, QStringLiteral("Prüfung"));
+            laufend = f.veranstaltung().turniere[0];
+            laufend.ablauf.zustand = Ablaufzustand::Laeuft;
+            f.uebernehmeTurnier(laufend, QStringLiteral("Prüfung"));
             auto *unten = f.findChild<QTreeWidget *>(QStringLiteral("navigation"));
             unten->doItemsLayout();
             pruefe(unten->verticalScrollBar()->maximum() == 0 && f.uebersichtSeite()->isHidden(),
@@ -3295,15 +3295,15 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             const int sp = tt->columnCount() - 1;
             QTableWidgetItem *kopfSp = tt->horizontalHeaderItem(sp);
             QTableWidgetItem *z0 = tt->item(0, sp);
-            const QString erwartet = QString::fromUtf8(zustandText(turnierstand(f.veranstaltung().turniere[0]).zustand));
+            const QString erwarteterStand = QString::fromUtf8(zustandText(turnierstand(f.veranstaltung().turniere[0]).zustand));
             bool offenMitZeichen = f.offeneTurniere()->count() > 0;
             for (int i = 0; i < f.offeneTurniere()->count(); ++i)
                 offenMitZeichen &= !f.offeneTurniere()->item(i)->icon().isNull();
             bool plusDa = false;
-            for (QPushButton *b : f.findChildren<QPushButton *>())
-                plusDa |= b->text() == QStringLiteral("+ Turnier");
+            for (QPushButton *knopf : f.findChildren<QPushButton *>())
+                plusDa |= knopf->text() == QStringLiteral("+ Turnier");
             pruefe(kopfSp && kopfSp->text() == QStringLiteral("Stand") && z0 && !z0->icon().isNull()
-                       && z0->text().startsWith(erwartet) && offenMitZeichen && !plusDa,
+                       && z0->text().startsWith(erwarteterStand) && offenMitZeichen && !plusDa,
                    QStringLiteral("B24: Turniertabelle mit Spalte „Stand“ (%1), geöffnete Fenster mit Zeichen, "
                                   "kein „+ Turnier“").arg(z0 ? z0->text() : QString()));
         }

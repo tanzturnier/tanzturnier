@@ -505,13 +505,13 @@ struct Bau {
                           : von == bis ? tx.paare(von)
                                        : tx.f("%1–%2 Paare", {std::to_string(von), std::to_string(bis)});
             }
-            auto e = std::find_if(einstiege.begin(), einstiege.end(), [&](const auto &x) { return x.first == it->second; });
-            if (e == einstiege.end()) {
+            auto einstieg = std::find_if(einstiege.begin(), einstiege.end(), [&](const auto &x) { return x.first == it->second; });
+            if (einstieg == einstiege.end()) {
                 einstiege.push_back({it->second, {}});
-                e = einstiege.end() - 1;
+                einstieg = einstiege.end() - 1;
             }
             if (!bereich.empty())
-                e->second.push_back(bereich);
+                einstieg->second.push_back(bereich);
         }
         for (const auto &[ziel, bereiche] : einstiege)
             kante(start, ziel, bereiche.empty() ? std::vector<std::string>{} : std::vector<std::string>{verbinde(bereiche, ", ")},
@@ -953,10 +953,10 @@ void ordneAn(Ablaufplan &p, const std::map<int, int> &anker)
             bool gesetzt = false;
             for (int s = 0; s < 2 && !gesetzt; ++s) {
                 const double x = xBei(k, stufen[s]);
-                bool frei = true;
+                bool passt = true;
                 for (const auto &[li, re] : belegt[s])
-                    frei = frei && (x + w / 2 + 1 < li || x - w / 2 - 1 > re);
-                if (frei) {
+                    passt = passt && (x + w / 2 + 1 < li || x - w / 2 - 1 > re);
+                if (passt) {
                     k.beschriftungsmitte = {x, stufen[s]};
                     belegt[s].emplace_back(x - w / 2, x + w / 2);
                     gesetzt = true;

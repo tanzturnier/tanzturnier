@@ -301,9 +301,9 @@ private:
         if (auto t = finde<ctl::TextBox>(name)) {
             t.Text(hs(wert));
         } else if (auto z = finde<ctl::TimePicker>(name)) {
-            const QTime t = QTime::fromString(wert, QStringLiteral("HH:mm"));
-            if (t.isValid())
-                z.SelectedTime(winrt::Windows::Foundation::TimeSpan(std::chrono::seconds(QTime(0, 0).secsTo(t))));
+            const QTime uhr = QTime::fromString(wert, QStringLiteral("HH:mm"));
+            if (uhr.isValid())
+                z.SelectedTime(winrt::Windows::Foundation::TimeSpan(std::chrono::seconds(QTime(0, 0).secsTo(uhr))));
             else
                 z.SelectedTime(nullptr);
         } else if (auto k = finde<ctl::ToggleSwitch>(name)) {

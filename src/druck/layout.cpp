@@ -45,7 +45,7 @@ QString ersetze(const QString &vorlage, const QHash<QString, QString> &werte,
             continue;
         }
         if (c == QLatin1Char('{')) {
-            const int ende = vorlage.indexOf(QLatin1Char('}'), i + 1);
+            const int ende = static_cast<int>(vorlage.indexOf(QLatin1Char('}'), i + 1));
             if (ende > i) {
                 const QString name = vorlage.mid(i + 1, ende - i - 1);
                 const auto it = werte.constFind(name.trimmed().toLower());

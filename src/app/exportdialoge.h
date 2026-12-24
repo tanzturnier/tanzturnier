@@ -147,7 +147,7 @@ public:
     void setzeKorrekturMoeglich(bool an);
     Korrektur korrektur() const { return m_korrektur; }
     // Gruppen der Befundliste (Art des Befunds → betroffene Personen/Runden).
-    int gruppenAnzahl() const { return m_gruppen.size(); }
+    int gruppenAnzahl() const { return static_cast<int>(m_gruppen.size()); }
     QComboBox *versionWahl() const { return m_version; }
 
     void setzeVersion(esv::Version version);

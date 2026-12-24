@@ -2215,14 +2215,14 @@ private slots:
             const auto png = [&](const Ablaufplan &p, const QString &name) {
                 const QSizeF g = ablaufplanGroesse(p);
                 const double px = 8; // Pixel je mm (≈ 200 dpi)
-                QImage bild(QSize(int(g.width() * px), int(g.height() * px)), QImage::Format_ARGB32);
-                bild.setDotsPerMeterX(int(px * 1000));
-                bild.setDotsPerMeterY(int(px * 1000));
-                bild.fill(Qt::white);
-                QPainter maler(&bild);
-                zeichneAblaufplan(maler, p, QRectF(QPointF(0, 0), QSizeF(bild.size())));
+                QImage seite(QSize(int(g.width() * px), int(g.height() * px)), QImage::Format_ARGB32);
+                seite.setDotsPerMeterX(int(px * 1000));
+                seite.setDotsPerMeterY(int(px * 1000));
+                seite.fill(Qt::white);
+                QPainter maler(&seite);
+                zeichneAblaufplan(maler, p, QRectF(QPointF(0, 0), QSizeF(seite.size())));
                 maler.end();
-                QVERIFY(bild.save(QDir(ordner).filePath(name)));
+                QVERIFY(seite.save(QDir(ordner).filePath(name)));
             };
             QDir().mkpath(ordner);
             QPdfWriter p1(QDir(ordner).filePath(QStringLiteral("ablaufplan-einzel.pdf")));

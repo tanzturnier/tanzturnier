@@ -387,9 +387,9 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
     {
         Veranstaltung lang = v;
         Turnier &lt = lang.turniere[0];
-        const int nr = lt.runden.at(static_cast<std::size_t>(endrunde)).startnummern.at(0);
+        const int probeNr = lt.runden.at(static_cast<std::size_t>(endrunde)).startnummern.at(0);
         for (Starter &st : lang.starter)
-            if (const Meldung *m = meldungVon(lt, st.id); m && m->startnummer == nr) {
+            if (const Meldung *m = meldungVon(lt, st.id); m && m->startnummer == probeNr) {
                 st.partner.vorname = "Maximilian-Alexander";
                 st.partner.nachname = "von Hohenberg-Schwarzenfeld";
                 st.partnerin.vorname = "Annemarie-Charlotte";

@@ -623,10 +623,10 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
         const Layout *a = aktuell();
         if (!a)
             return;
-        bool ok = false;
+        bool angenommen = false;
         const QString name =
-            QInputDialog::getText(this, tr("Layout umbenennen"), tr("Name"), QLineEdit::Normal, qs(a->name), &ok);
-        if (ok && !name.trimmed().isEmpty())
+            QInputDialog::getText(this, tr("Layout umbenennen"), tr("Name"), QLineEdit::Normal, qs(a->name), &angenommen);
+        if (angenommen && !name.trimmed().isEmpty())
             benenneUm(name.trimmed());
     });
     connect(vorlageSpeichern, &QPushButton::clicked, this, [this] {
@@ -656,12 +656,12 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
     connect(m_szene, &QGraphicsScene::selectionChanged, this, [this] {
         if (m_laden)
             return;
-        int neu = -1;
+        int gewaehlt = -1;
         for (QGraphicsItem *i : m_szene->selectedItems())
             if (auto *o = dynamic_cast<ObjektItem *>(i))
-                neu = o->index();
-        if (neu != m_auswahl) {
-            m_auswahl = neu;
+                gewaehlt = o->index();
+        if (gewaehlt != m_auswahl) {
+            m_auswahl = gewaehlt;
             ladeEigenschaften();
         }
     });
