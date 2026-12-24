@@ -151,7 +151,7 @@ QString begriff(const QString &t)
     if (t.startsWith(QLatin1String("die ")) || t.startsWith(QLatin1String("das ")))
         for (QString runde : {t.mid(4), t.mid(4).replace(QLatin1String("e Finale"), QLatin1String("es Finale"))})
             if (const QString s = rundenname(runde); s != runde)
-                return QStringLiteral("the ") + s;
+                return s.back().isDigit() ? s : QStringLiteral("the ") + s; // „Round 2“ ohne Artikel
     // Anzahl vor einem festen Text („1 Fehler im Wertungsgericht“).
     static const QRegularExpression anzahl(QStringLiteral("^(\\d+ )(.+)$"));
     if (const auto m = anzahl.match(t); m.hasMatch())

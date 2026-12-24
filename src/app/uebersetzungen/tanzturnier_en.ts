@@ -5287,7 +5287,7 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     </message>
     <message>
         <source>Kleines Finale</source>
-        <translation>Small final</translation>
+        <translation>B final</translation>
     </message>
     <message>
         <source>Weiter um %1 Uhr</source>
@@ -5383,7 +5383,7 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     </message>
     <message>
         <source>Wertung %1</source>
-        <translation>Marks %1</translation>
+        <translation>%1: marks</translation>
     </message>
     <message>
         <source>Höchste Punktzahl gewinnt</source>
@@ -5523,7 +5523,7 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     </message>
     <message>
         <source>Ausgeschieden in der %1</source>
-        <translation>Eliminated in the %1</translation>
+        <translation>Eliminated: %1</translation>
     </message>
     <message>
         <source>Diese Einblendung ist nicht verfügbar.</source>
@@ -5563,7 +5563,7 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     </message>
     <message>
         <source>Stand nach %1 von %2 Paaren</source>
-        <translation>Status after %1 of %2 couples</translation>
+        <translation>Standings after %1 of %2 couples</translation>
     </message>
     <message>
         <source>um Platz %1</source>
@@ -5599,7 +5599,7 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     </message>
     <message>
         <source>Mehrheit der Kreuze: %1</source>
-        <translation>Majority of marks: %1</translation>
+        <translation>Majority of marks qualifies for the %1</translation>
     </message>
     <message>
         <source>Musik: %1</source>

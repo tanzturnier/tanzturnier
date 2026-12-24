@@ -1,10 +1,12 @@
 // Starterbezeichnung in turnierbezogenen Texten der Oberfläche (Regel-Engine
 // Schritt 8, Entwurf 5.3): feste Texte mit „Paar/Paare“ gehen durch die
 // zentrale Abfrage der Wettbewerbsart (kern/engine.h). Bei „Paar/Paare“
-// (Einzel, Schema 1) bleibt der Text unverändert. Die Oberfläche ist deutsch
-// (kein QTranslator für eigene Texte), daher ohne englische Formen. Nur auf
+// (Einzel, Schema 1) bleibt der Text unverändert. Auf englischer Oberfläche
+// ersetzt sie „couple/couples“; im Satz klein („8 formations“). Nur auf
 // feste Texte vor `.arg()` anwenden, nie auf Daten (Namen, Vereine).
 #pragma once
+
+#include "sprache.h"
 
 #include "kern/engine.h"
 #include "kern/regelfassung.h"
@@ -15,12 +17,25 @@
 
 namespace tz {
 
+inline QString mitBezeichnung(const QString &text, Starterbezeichnung b)
+{
+    if (aktiveSprache() == Oberflaechensprache::Deutsch)
+        return QString::fromStdString(mitStarterbezeichnung(text.toStdString(), b, false));
+    auto klein = [](std::string &wort) {
+        if (!wort.empty() && wort[0] >= 'A' && wort[0] <= 'Z')
+            wort[0] = static_cast<char>(wort[0] - 'A' + 'a');
+    };
+    klein(b.einzahlEnglisch);
+    klein(b.mehrzahlEnglisch);
+    return QString::fromStdString(mitStarterbezeichnung(text.toStdString(), b, true));
+}
+
 inline QString starterText(const Veranstaltung &v, const Turnier &t, const QString &text)
 {
     const Starterbezeichnung b = starterbezeichnung(t, regelnDesTurniers(v, t));
     if (b.standard())
         return text;
-    return QString::fromStdString(mitStarterbezeichnung(text.toStdString(), b, false));
+    return mitBezeichnung(text, b);
 }
 
 // Gilt für das Turnier eine andere Bezeichnung als „Paar/Paare“? Dann nehmen
@@ -47,7 +62,7 @@ inline QString starterTextGemeinsam(const Veranstaltung &v, const std::vector<co
         if (c.einzahl != b.einzahl || c.mehrzahl != b.mehrzahl)
             return text;
     }
-    return QString::fromStdString(mitStarterbezeichnung(text.toStdString(), b, false));
+    return mitBezeichnung(text, b);
 }
 
 } // namespace tz

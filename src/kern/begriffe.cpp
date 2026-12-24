@@ -42,6 +42,10 @@ const std::map<std::string, std::string> &tabelle()
         // Rundennamen
         {"Vorrunde", "First round"},
         {"Endrunde", "Final"},
+        {"Finale", "Final"},
+        {"Zwischenrunde", "Intermediate round"},
+        {"Sichtung", "Viewing round"},
+        {"Platzierungsrunde", "Placing round"},
         {"Großes Finale", "A final"},
         {"Kleines Finale", "B final"},
         {"Hoffnungsrunde", "Re-dance"},
@@ -126,16 +130,20 @@ std::string englischeBezeichnung(const std::string &deutsch)
 
 std::string englischerRundenname(const std::string &deutsch, bool vorEndrunde)
 {
-    static const std::string zwischen = ". Zwischenrunde";
-    if (deutsch.size() > zwischen.size()
-        && deutsch.compare(deutsch.size() - zwischen.size(), zwischen.size(), zwischen) == 0) {
-        const std::string nr = deutsch.substr(0, deutsch.size() - zwischen.size());
-        bool zahl = !nr.empty();
+    // Zahl vor `endung` („2. Zwischenrunde“, „1. Runde“), sonst leer.
+    auto nummer = [&](const std::string &endung) {
+        if (deutsch.size() <= endung.size() || deutsch.compare(deutsch.size() - endung.size(), endung.size(), endung) != 0)
+            return std::string();
+        const std::string nr = deutsch.substr(0, deutsch.size() - endung.size());
         for (char c : nr)
-            zahl = zahl && std::isdigit(static_cast<unsigned char>(c));
-        if (zahl)
-            return vorEndrunde ? std::string("Semi-final") : "Intermediate round " + nr;
-    }
+            if (!std::isdigit(static_cast<unsigned char>(c)))
+                return std::string();
+        return nr;
+    };
+    if (const std::string nr = nummer(". Zwischenrunde"); !nr.empty())
+        return vorEndrunde ? std::string("Semi-final") : "Intermediate round " + nr;
+    if (const std::string nr = nummer(". Runde"); !nr.empty())
+        return "Round " + nr;
     const std::string e = englischerBegriff(deutsch);
     return e.empty() ? deutsch : e;
 }

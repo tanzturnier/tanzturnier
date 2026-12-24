@@ -71,6 +71,10 @@ private slots:
         QCOMPARE(anzeigeTanz("Eigener Tanz"), QStringLiteral("Eigener Tanz"));
         QCOMPARE(anzeigeTanzkuerzel("Langsamer Walzer"), QStringLiteral("W"));
         QCOMPARE(anzeigeRundenname(QStringLiteral("2. Zwischenrunde")), QStringLiteral("Intermediate round 2"));
+        QCOMPARE(anzeigeRundenname(QStringLiteral("1. Runde")), QStringLiteral("Round 1"));
+        QCOMPARE(anzeigeRundenname(QStringLiteral("Finale")), QStringLiteral("Final"));
+        QCOMPARE(anzeigeRundeMitArtikel("2. Runde"), QStringLiteral("Round 2"));
+        QCOMPARE(anzeigeRundeMitArtikel("Endrunde"), QStringLiteral("the Final"));
         QCOMPARE(anzeigePlanrunde("endrunde"), QStringLiteral("Final"));
         QCOMPARE(anzeigeBlocktitel("Pause"), QStringLiteral("Break"));
         QCOMPARE(anzeigeKurzstand("1. ZwR: 12"), QStringLiteral("IR 1: 12"));

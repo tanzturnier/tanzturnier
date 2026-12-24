@@ -415,12 +415,15 @@ struct Bindenmass {
     double oberB = 0;
     double logoB = 0;    // Logoplatte am rechten Ende
     double k = 1; // Vergrößerung von Schrift und Zeilen (Sieger)
+    QString untertitel;  // zweite Zeile, so weit sie Platz hat
 };
 
 QFont kennungsschrift(const Videoszene &s, const Bindenmass &m)
 {
     return ziffern(schrift((s.untertitel.isEmpty() ? 72 : 84) * (s.sieger ? 1.7 : m.k), true));
 }
+
+constexpr int kBindenUnterKlein = 30; // kleinste Schrift der zweiten Zeile
 
 Bindenmass bindenmass(double b, const Videoszene &s, const Videogestaltung &g)
 {
@@ -436,10 +439,18 @@ Bindenmass bindenmass(double b, const Videoszene &s, const Videogestaltung &g)
         m.oberH = std::round(48.0 * m.k);
         m.oberB = std::ceil(std::min(b - 2 * kRand, QFontMetricsF(schrift(28 * m.k, true)).horizontalAdvance(s.oberzeile) + 56.0));
     }
+    // Reicht der Platz auch klein nicht, fallen ganze Teile der zweiten Zeile weg.
+    const double platz = b - 2 * kRand - m.kennungB - m.flaggeB - m.logoB - 72.0; // 2 × Innenrand
+    m.untertitel = s.untertitel;
+    for (const QString &kurz : s.untertitelKurz) {
+        if (QFontMetricsF(schrift(kBindenUnterKlein, false)).horizontalAdvance(m.untertitel) <= platz)
+            break;
+        m.untertitel = kurz;
+    }
     // So breit wie der Inhalt; erst am Sicherheitsrand wird verkleinert und gekürzt.
     const double bedarf = m.kennungB + m.flaggeB + m.logoB + 80.0
         + std::max(QFontMetricsF(schrift(62 * m.k, true)).horizontalAdvance(s.titel),
-                   QFontMetricsF(schrift(38 * m.k, false)).horizontalAdvance(s.untertitel));
+                   QFontMetricsF(schrift(38 * m.k, false)).horizontalAdvance(m.untertitel));
     // Ganze Rasterpunkte: gebrochene Kanten mischten sich mit der Key-Farbe.
     m.rechts = std::ceil(kRand + std::min(b - 2 * kRand, std::max({860.0, bedarf, m.oberB})));
     return m;
@@ -463,8 +474,8 @@ void bindentext(QPainter &p, const Videoszene &s, const Bindenmass &m, const Vid
         return;
     }
     name(p, QRectF(raum.left(), m.y + 14.0 * m.k, raum.width(), 76.0 * m.k), s.titel, s.titelKurz, schrift(62 * m.k, true), 44, g.text);
-    text(p, QRectF(raum.left(), m.y + 88.0 * m.k, raum.width(), 52.0 * m.k), s.untertitel,
-         passend(schrift(38 * m.k, false), s.untertitel, raum.width(), 30),
+    text(p, QRectF(raum.left(), m.y + 88.0 * m.k, raum.width(), 52.0 * m.k), m.untertitel,
+         passend(schrift(38 * m.k, false), m.untertitel, raum.width(), kBindenUnterKlein),
          mische(g.text, g.balkenBis, 0.18));
 }
 
@@ -1242,6 +1253,11 @@ double randdauer(const Videoszene &von, const Videoszene &nach)
 double bilddauer(const Videoszene &von, const Videoszene &nach);
 
 } // namespace
+
+QString videoBindenuntertitel(const Videoszene &s, const Videogestaltung &g)
+{
+    return s.form == Videoform::Bauchbinde ? bindenmass(kHoehe * 16 / 9, s, g).untertitel : s.untertitel;
+}
 
 double videouebergangDauer(const Videoszene &von, const Videoszene &nach)
 {

@@ -1160,3 +1160,62 @@ def _(c, n):
 def _(c):
     s = stand(c)["sendung"]
     gleich(offene(s), len(s["zeilen"]), "offene Felder")
+
+
+@schritt("es liegt ein Logo im Format {format} auf")
+def _(c, format):
+    if format != "ohne":
+        b, h = (int(x) * 200 for x in format.split(":"))
+        pfad = os.path.join(c.ordner, "logo-%dx%d.png" % (b, h))
+        messe.Image.new("RGB", (b, h), (20, 90, 60)).save(pfad)
+        neu(c, logo=pfad)
+        c.stand.tu("lage", "Formation Vorrunde")
+
+
+@schritt("die Musik heißt „{musik}“, der Trainer „{trainer}“")
+def _(c, musik, trainer):
+    c.stand.tu("musik", musik, trainer=trainer)
+
+
+@schritt("steht im Bild unter dem Namen „{t}“")
+def _(c, t):
+    gleich(c.stand.tu("bild", "vorschau", datei=c.stand.datei())["zeile"], t, "zweite Zeile")
+
+
+@schritt("die Lagen sind „{lagen}“")
+def _(c, lagen):
+    for lage in lagen.split(", "):
+        c.stand.tu("lage", lage)
+
+
+@schritt("die Einblendungen englisch werden")
+def _(c):
+    c.stand.tu("sprache", "en")
+
+
+@schritt("die Veranstaltung dauert zwei Tage")
+def _(c):
+    c.stand.tu("mehrtaegig")
+
+
+def texte(c):
+    """Alle Texte der Vorschau hintereinander."""
+    def sammle(x):
+        if isinstance(x, str):
+            return [x]
+        return [t for y in (x.values() if isinstance(x, dict) else x if isinstance(x, list) else []) for t in sammle(y)]
+    v = vorschau(c)
+    assert v["form"] != "leer", v["hinweis"]
+    return "\n".join(sammle(v))
+
+
+@schritt("steht im Bild „{t}“")
+def _(c, t):
+    assert t in texte(c), texte(c)
+
+
+@schritt("steht nirgends {liste}")
+def _(c, liste):
+    alles = texte(c)
+    for wort in re.findall("„(.*?)“", liste):
+        assert wort not in alles, "%s in: %s" % (wort, alles)

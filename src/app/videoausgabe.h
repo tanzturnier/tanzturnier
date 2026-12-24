@@ -138,6 +138,7 @@ struct Videoszene {
     QStringList titelKurz;    // Bauchbinde: kürzere Fassungen des Namens, längste zuerst
     QString oberzeile;        // Bauchbinde: schmale Zeile über dem Balken (Turnier und Runde)
     QString untertitel;       // zweite Zeile
+    QStringList untertitelKurz; // Bauchbinde: Fassungen ohne ganze Teile, ausführlichste zuerst
     QString hervorgehoben;    // Tafel: Zeile zwischen Titel und Untertitel („Weiter um 15:30 Uhr“)
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine
     // Liste; bei Punkte die Felder: links Kürzel (leer = Ergebnisfeld), mitte Name,
@@ -203,6 +204,9 @@ struct Videogestaltung {
 
 // Zeichnet Hintergrund und Einblendung in `flaeche` (gedacht für 16:9).
 void zeichneVideoszene(QPainter &p, const QRect &flaeche, const Videoszene &s, const Videogestaltung &g);
+
+// Zweite Zeile der Bauchbinde, wie sie neben Kennung, Flagge und Logo Platz hat.
+QString videoBindenuntertitel(const Videoszene &s, const Videogestaltung &g);
 
 // Übergang von einer Szene zur nächsten, `ms` nach seinem Beginn. Bewegt nur
 // deckende Flächen (Aufdecken, Schieben), damit der Key sauber trennt. Ab

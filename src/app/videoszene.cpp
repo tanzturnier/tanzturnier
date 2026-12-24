@@ -385,6 +385,15 @@ std::vector<std::pair<std::size_t, QString>> offeneWertung(const Veranstaltung &
     return aus;
 }
 
+// Zweite Zeile der Bauchbinde: Rolle, Verein, Land. Ist sie zu breit, entfällt der Verein.
+void setzeUntertitel(Videoszene &s, const QString &rolle, const QString &verein)
+{
+    const QString land = flaggentext(s.flagge);
+    s.untertitel = verbinde(verbinde(rolle, verein), land);
+    if (const QString ohne = verbinde(rolle, land); !verein.isEmpty() && !ohne.isEmpty())
+        s.untertitelKurz = {ohne};
+}
+
 // Kopf der Punktetafel: wer, woher, der wievielte Auftritt.
 Videoszene punktekopf(const Veranstaltung &v, const Turnier &t, const Runde &r, const Starter &st, const Videowahl &w)
 {
@@ -610,7 +619,7 @@ QString datumText(const Veranstaltung &v)
     return de.toString(von, von.year() != bis.year()  ? datumsmuster(QStringLiteral("d. MMMM yyyy"))
                             : von.month() != bis.month() ? datumsmuster(QStringLiteral("d. MMMM"))
                                                          : datumsmuster(QStringLiteral("d.")))
-        + QStringLiteral(" bis ") + de.toString(bis, datumsmuster(QStringLiteral("d. MMMM yyyy")));
+        + (aktiveSprache() == Oberflaechensprache::Englisch ? QStringLiteral(" – ") : QStringLiteral(" bis ")) + de.toString(bis, datumsmuster(QStringLiteral("d. MMMM yyyy")));
 }
 
 // Fläche des gewählten Turniers; ohne Turnier oder ohne Block dort die erste.
@@ -856,14 +865,17 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         s.titel = q(anzeigename(*st));
         s.titelKurz = kurznamen(*st);
         setzeHerkunft(s, st->verein, t);
-        s.untertitel = verbinde(vereinVon(*st), flaggentext(s.flagge));
+        setzeUntertitel(s, QString(), vereinVon(*st));
         if (st->art == StarterArt::Team) { // was zu hören ist und wer es einstudiert hat
-            // Zu lang für eine lesbare Zeile: lieber ein Teil weniger als „…“, zuerst der Trainer.
-            constexpr qsizetype kHoechstens = 90;
-            if (const QString x = verbinde(s.untertitel, tr("Musik: %1").arg(q(st->musikthema))); !st->musikthema.empty() && x.size() <= kHoechstens)
-                s.untertitel = x;
-            if (const QString x = verbinde(s.untertitel, tr("Training: %1").arg(q(st->trainer))); !st->trainer.empty() && x.size() <= kHoechstens)
-                s.untertitel = x;
+            // Zu breit: lieber ein Teil weniger als „…“, zuerst der Trainer, dann die Musik.
+            const QString musik = st->musikthema.empty() ? QString() : tr("Musik: %1").arg(q(st->musikthema));
+            const QString training = st->trainer.empty() ? QString() : tr("Training: %1").arg(q(st->trainer));
+            QStringList fassungen{verbinde(verbinde(s.untertitel, musik), training), verbinde(s.untertitel, musik),
+                                  verbinde(s.untertitel, training), s.untertitel};
+            fassungen << s.untertitelKurz;
+            fassungen.removeDuplicates();
+            s.untertitel = fassungen.takeFirst();
+            s.untertitelKurz = fassungen;
         }
         s.oberzeile = lage(t, w.runde);
         // Einzelvorträge (Formation): der Wievielte tritt auf, in der gelosten Folge.
@@ -883,7 +895,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             s.form = Videoform::Bauchbinde;
             s.titel = q(f->name);
             setzeHerkunft(s, f->verein, t);
-            s.untertitel = verbinde(verbinde(rolleVon(t, *f), q(f->verein.name)), flaggentext(s.flagge));
+            setzeUntertitel(s, rolleVon(t, *f), q(f->verein.name));
             return s;
         }
         if (w.offizieller < 0) {
@@ -893,7 +905,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             s.form = Videoform::Bauchbinde;
             s.titel = q(wr->name);
             setzeHerkunft(s, wr->verein, t);
-            s.untertitel = verbinde(verbinde(wr->kennung.empty() ? tr("Wertungsgericht") : tr("Wertungsgericht (%1)").arg(q(wr->kennung)), q(wr->verein.name)), flaggentext(s.flagge));
+            setzeUntertitel(s, wr->kennung.empty() ? tr("Wertungsgericht") : tr("Wertungsgericht (%1)").arg(q(wr->kennung)), q(wr->verein.name));
             return s;
         }
         return leereSzene(tr("Kein Offizieller gewählt."));
@@ -954,7 +966,8 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
                 setzeHerkunft(s, st->verein, t);
             // Wofür, steht über dem Balken; darunter, woher das Paar kommt.
             s.oberzeile = verbinde(s.sieger ? tr("Sieger") : QString(), videoTurnierName(t));
-            s.untertitel = st ? verbinde(vereinVon(*st), flaggentext(s.flagge)) : QString();
+            if (st)
+                setzeUntertitel(s, QString(), vereinVon(*st));
             return s;
         }
         if (w.bild == Videobild::Podest) {

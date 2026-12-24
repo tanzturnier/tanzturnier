@@ -23,7 +23,7 @@ Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe
 - `src/app/sprache.*`: Wahl speichern (`oberflaeche/sprache` in den Rechnereinstellungen), Übersetzungen laden, Datums- und Zahlenformate umstellen.
 - Vorgabe ist Deutsch, auch auf einem englischen System. Eine Einstellung „wie das System“ gibt es nicht.
 - `TANZTURNIER_SPRACHE=de|en` geht der gespeicherten Wahl vor.
-- `--selbsttest`, `--druck-beispiele` und `--video-…` laufen immer deutsch.
+- `--selbsttest`, `--druck-beispiele` und `--video-…` laufen immer deutsch; im Video-Prüfstand stellt der Befehl `sprache` die Einblendungen auf Englisch.
 - Datum anzeigen: `anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM.")))`, nie `QLocale(QLocale::German)`.
 - Die Einblendungen der Videoausgabe folgen der Sprache der Oberfläche. Eine eigene Sendesprache gibt es nicht.
 - Namen aus dem Kern (Turnier, Runde, Tanz, Zustand, Listenname, Planregel) für die Anzeige immer über `src/app/anzeigenamen.*` holen. Feste Texte stehen dort in `kKerntexte`, Kontext `Kern`.

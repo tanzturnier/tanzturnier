@@ -26,12 +26,52 @@ Funktionalität: Einblendungen für Formationsturniere
     Und im Bild ist kein Text gekürzt
     Und bleiben im Bild ringsum 5 Prozent frei
 
-  Szenario: Ist der Platz knapp, bleibt das Thema und nichts wird gekürzt
-    Angenommen die Lage ist „Formation mit Musik und Trainer, langer Text“
-    Und es ist Startnummer 6 gewählt
+  Szenariogrundriss: Neben dem Logo entfallen ganze Teile, nichts wird gekürzt (<Musik>, Logo <Logo>)
+    Angenommen es liegt ein Logo im Format <Logo> auf
+    Und die Musik heißt „<Musik>“, der Trainer „<Trainer>“
+    Und es ist Startnummer 3 gewählt
     Wenn ich „Paar“ in die Vorschau lege
-    Dann lautet der Untertitel „Baden-Württemberg · Musik: Eine Reise durch vierzig Jahre Filmmusik aus aller Welt“
+    Dann steht im Bild unter dem Namen „<Zeile>“
     Und im Bild ist kein Text gekürzt
+    Und bleiben im Bild ringsum 5 Prozent frei
+
+    Beispiele:
+      | Logo | Musik                                                  | Trainer                   | Zeile                                                                                    |
+      | ohne | Tanz der Beispiele                                     | Alex Beispiel, Kim Muster | Bayern · Musik: Tanz der Beispiele · Training: Alex Beispiel, Kim Muster                 |
+      | 1:1  | Tanz der Beispiele                                     | Alex Beispiel, Kim Muster | Bayern · Musik: Tanz der Beispiele · Training: Alex Beispiel, Kim Muster                 |
+      | 3:1  | Eine Reise durch vierzig Jahre Filmmusik aus aller Welt | Alex Beispiel, Kim Muster | Bayern · Training: Alex Beispiel, Kim Muster |
+      | ohne | EINE REISE DURCH VIERZIG JAHRE FILMMUSIK AUS ALLER WELT | ALEX BEISPIEL, KIM MUSTER | Bayern · Musik: EINE REISE DURCH VIERZIG JAHRE FILMMUSIK AUS ALLER WELT                  |
+      | 3:1  | EINE REISE DURCH VIERZIG JAHRE FILMMUSIK AUS ALLER WELT UND ZURÜCK NACH HAUSE | Kim Muster | Bayern · Training: Kim Muster |
+
+  Szenariogrundriss: Auf englischer Oberfläche ist „<Einblendung>“ ganz englisch
+    Angenommen die Lagen sind „<Lage>“
+    Und es ist Runde <Runde> gewählt
+    Und es ist die 1. Formation der Startfolge gewählt
+    Wenn ich „<Einblendung>“ in die Vorschau lege
+    Und die Einblendungen englisch werden
+    Dann steht nirgends „couple“, „Runde“, „Finale“, „Formationen“, „Small final“ oder „Status“
+    Und steht im Bild „<Text>“
+    Und im Bild ist kein Text gekürzt
+
+    Beispiele:
+      | Lage                    | Runde | Einblendung   | Text                                       |
+      | Formation Vorrunde      | 1     | Paar          | Formation 1 of 8                           |
+      | Formation Vorrunde      | 1     | Tanz          | 8 formations                               |
+      | Formation Vorrunde      | 1     | Tanz          | Majority of marks qualifies for the A final |
+      | Formation Finals        | 2     | Paar          | B final                                    |
+      | Formation Finals, Formation Kleines Finale gewertet, Formation gewertet | 3     | Wertung       | A final: marks                             |
+      | WDSF-Formation          | 1     | Paar          | Round 1                                    |
+      | WDSF-Formation          | 1     | Qualifizierte | Qualified for Round 2                      |
+      | WDSF-Formation          | 2     | Qualifizierte | Qualified for the Final                    |
+      | WDSF-Formation          | 2     | Ausgeschiedene | Eliminated: Round 2                       |
+      | WDSF-Formation          | 3     | Zwischenstand | Standings after 3 of 6 formations          |
+      | WDSF-Formation, WDSF-Formation gewertet | 3     | Wertung       | Final: marks                               |
+
+  Szenario: Eine mehrtägige Veranstaltung hat ein englisches Datum
+    Angenommen die Veranstaltung dauert zwei Tage
+    Wenn ich „Eröffnung“ in die Vorschau lege
+    Und die Einblendungen englisch werden
+    Dann steht nirgends „ bis “
 
   Szenario: Die Auftritte folgen der gelosten Startfolge
     Wenn ich „Paar“ in die Vorschau lege

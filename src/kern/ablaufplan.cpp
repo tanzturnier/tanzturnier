@@ -100,31 +100,13 @@ private:
     const Planoptionen &m_o;
 };
 
-// Phasenname aus der Datei, englisch über die Begriffstabelle bzw. eine kleine
-// eigene Tabelle (Namen der Entwurfsbeispiele; unbekannte bleiben, wie erfasst).
+// Phasenname aus der Datei, englisch über die Begriffstabelle (unbekannte bleiben, wie erfasst).
 std::string anzeigename(const Texte &tx, const Phase *p, const std::string &id)
 {
     const std::string name = p && !p->name.empty() ? p->name : id;
     if (!tx.englisch())
         return name;
-    const std::string e = englischerRundenname(name);
-    if (e != name)
-        return e;
-    static const std::map<std::string, std::string> eigene = {
-        {"Zwischenrunde", "Intermediate round"}, {"Finale", "Final"},       {"Großes Finale", "A final"},
-        {"Kleines Finale", "B final"},           {"Sichtung", "Viewing round"}, {"Platzierungsrunde", "Placing round"},
-        {"Endrunde", "Final"},
-    };
-    if (const auto it = eigene.find(name); it != eigene.end())
-        return it->second;
-    // „1. Runde“ → „Round 1“
-    const std::string runde = ". Runde";
-    if (name.size() > runde.size() && name.compare(name.size() - runde.size(), runde.size(), runde) == 0) {
-        const std::string nr = name.substr(0, name.size() - runde.size());
-        if (!nr.empty() && std::all_of(nr.begin(), nr.end(), [](char c) { return c >= '0' && c <= '9'; }))
-            return "Round " + nr;
-    }
-    return name;
+    return englischerRundenname(name);
 }
 
 std::string bereichText(const Texte &tx, const Zahlbedingung &z)

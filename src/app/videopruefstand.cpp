@@ -11,6 +11,7 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "sprache.h"
 #include "kern/formation.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
@@ -91,6 +92,7 @@ private:
 
 void Pruefstand::neu(const QJsonObject &farben)
 {
+    richteSpracheEin(Oberflaechensprache::Deutsch);
     m_fern.reset();
     if (m_st)
         m_st->setzeAusgabeAktiv(false);
@@ -705,6 +707,19 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
         QEventLoop schleife;
         QTimer::singleShot(o.value("ms").toInt(), &schleife, &QEventLoop::quit);
         schleife.exec();
+    } else if (was == QLatin1String("sprache")) { // nur die Einblendungen, die Steuerung bleibt deutsch
+        richteSpracheEin(Oberflaechensprache::Englisch);
+        st.aktualisiere();
+    } else if (was == QLatin1String("mehrtaegig")) {
+        m_v->datumBis = QDate::fromString(QString::fromStdString(m_v->datumVon), Qt::ISODate).addDays(1).toString(Qt::ISODate).toStdString();
+        st.aktualisiere();
+    } else if (was == QLatin1String("musik")) { // allen Formationen
+        for (Starter &x : m_v->starter)
+            if (x.art == StarterArt::Team) {
+                x.musikthema = wert.toStdString();
+                x.trainer = o.value("trainer").toString().toStdString();
+            }
+        st.aktualisiere();
     } else if (was == QLatin1String("merke")) {
         Videoszene s = szene(o.value("quelle").toString(QStringLiteral("vorschau")));
         if (o.contains("titel"))
@@ -713,7 +728,7 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
     } else if (was == QLatin1String("bild")) {
         nimmGekuerzteTexte();
         ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) { zeichneVideoszene(p, r, szene(wert), g); });
-        return {{"ok", ok}, {"gekuerzt", QJsonArray::fromStringList(nimmGekuerzteTexte())}};
+        return {{"ok", ok}, {"zeile", videoBindenuntertitel(szene(wert), st.sendegestaltung())}, {"gekuerzt", QJsonArray::fromStringList(nimmGekuerzteTexte())}};
     } else if (was == QLatin1String("uebergang")) {
         const Videoszene von = szene(o.value("von").toString()), nach = szene(o.value("nach").toString());
         const double dauer = videouebergangDauer(von, nach);

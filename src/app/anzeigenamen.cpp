@@ -188,7 +188,10 @@ QString anzeigeRundenname(const QString &deutsch)
 
 QString anzeigeRundeMitArtikel(const std::string &name)
 {
-    return englisch() ? QStringLiteral("the ") + anzeigeRundenname(q(name)) : q(rundeMitArtikel(name));
+    if (!englisch())
+        return q(rundeMitArtikel(name));
+    const QString e = anzeigeRundenname(q(name));
+    return !e.isEmpty() && e.back().isDigit() ? e : QStringLiteral("the ") + e; // „Round 2“ ohne Artikel
 }
 
 QString anzeigeRunde(const Turnier &t, int runde)
