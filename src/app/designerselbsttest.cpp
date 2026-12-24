@@ -13,6 +13,7 @@
 
 #include "daten/speicher.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
@@ -20,8 +21,11 @@
 #include <QGraphicsItem>
 #include <QGraphicsScene>
 #include <QGraphicsView>
+#include <QHash>
 #include <QImage>
 #include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
 #include <QTemporaryDir>
 #include <QUndoStack>
 
@@ -276,6 +280,52 @@ void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const
         pruefe(speichere(w, datei) && lade(datei, geladen) && geladen.layouts.size() == 1
                    && geladen.urkundenLayout == w.urkundenLayout,
                QStringLiteral("Layout in der Veranstaltungsdatei gespeichert und geladen"));
+    }
+
+    // Menü „Drucken“: beide Designer direkt erreichbar. Ein dort angelegtes
+    // Layout kommt in die Veranstaltung, das gewählte Layout bleibt.
+    {
+        QHash<QString, QAction *> punkte;
+        for (QAction *m : f.menuBar()->actions())
+            if (m->menu() && m->text().contains(QStringLiteral("Drucken")))
+                for (QAction *a : m->menu()->actions())
+                    if (a->text().contains(QStringLiteral("designer")))
+                        punkte.insert(QString(a->text()).remove(QLatin1Char('&')), a);
+        QAction *urkunde = punkte.value(QStringLiteral("Urkundendesigner …"));
+        QAction *nummer = punkte.value(QStringLiteral("Startnummerndesigner …"));
+        pruefe(urkunde && nummer && punkte.size() == 2, QStringLiteral("Menü „Drucken“: Urkunden- und Startnummerndesigner"));
+        const auto alterErsatz = druckoptionenAbfangen();
+        QStringList titel;
+        bool annehmen = true;
+        druckoptionenAbfangen() = [&](QDialog &dlg) {
+            if (auto *ld = dynamic_cast<LayoutDesigner *>(&dlg)) {
+                titel << ld->windowTitle();
+                ld->neuesProfil();
+            }
+            return annehmen;
+        };
+        const size_t vorher = f.veranstaltung().layouts.size();
+        const std::string wahlU = f.veranstaltung().urkundenLayout, wahlS = f.veranstaltung().startnummernLayout;
+        if (urkunde)
+            urkunde->trigger();
+        const size_t nachUrkunde = f.veranstaltung().layouts.size();
+        annehmen = false; // Abbrechen verwirft
+        if (nummer)
+            nummer->trigger();
+        const size_t nachAbbruch = f.veranstaltung().layouts.size();
+        annehmen = true;
+        if (nummer)
+            nummer->trigger();
+        druckoptionenAbfangen() = alterErsatz;
+        const Veranstaltung &m = f.veranstaltung();
+        pruefe(titel == QStringList({QStringLiteral("Urkundendesigner"), QStringLiteral("Startnummerndesigner"),
+                                     QStringLiteral("Startnummerndesigner")})
+                   && nachUrkunde == vorher + 1 && nachAbbruch == nachUrkunde && m.layouts.size() == vorher + 2
+                   && m.layouts.back().art == LayoutArt::Startnummer && m.urkundenLayout == wahlU
+                   && m.startnummernLayout == wahlS,
+               QStringLiteral("Menü-Designer: Übernehmen legt das Layout ab, Abbrechen nicht, Layoutwahl bleibt (%1 → %2)")
+                   .arg(vorher)
+                   .arg(m.layouts.size()));
     }
 }
 
