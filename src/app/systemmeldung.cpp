@@ -49,6 +49,9 @@ Systemmeldung::Knopf Systemmeldung::critical(QWidget *e, const QString &titel, c
 
 int Systemmeldung::zeige(QMessageBox &box, const QString &titel)
 {
+    // Rückfragen: Ein versehentliches Enter bestätigt nichts.
+    if (!box.defaultButton() && box.button(QMessageBox::Yes) && box.button(QMessageBox::No))
+        box.setDefaultButton(QMessageBox::No);
     if (!g_nativ)
         return box.exec();
     // Der Titel gehört auf beiden Systemen als Überschrift in den Dialog.
@@ -58,9 +61,6 @@ int Systemmeldung::zeige(QMessageBox &box, const QString &titel)
         box.setWindowTitle(QApplication::applicationDisplayName());
     }
 #ifdef Q_OS_MACOS
-    // NSAlert machte sonst den ersten Knopf („Ja“) zur Vorgabe der Eingabetaste.
-    if (!box.defaultButton() && box.button(QMessageBox::Yes) && box.button(QMessageBox::No))
-        box.setDefaultButton(QMessageBox::No);
     // Qt nimmt NSAlert nur ohne Stylesheet (hier gilt eins programmweit) und auf
     // macOS 26 nur anwendungsweit modal, nicht als Sheet.
     box.setWindowFlag(Qt::Sheet, false);

@@ -401,7 +401,7 @@ void UebersichtSeite::baue()
     merkeVerbindung();
     m_turniertag = istTurniertag(*m_k.v);
     const std::string zeit = jetzt().toString(QStringLiteral("yyyy-MM-ddTHH:mm")).toStdString();
-    const std::string aktuell = aktuellerTag(*m_k.v, zeit.substr(0, 10));
+    const std::string aktuell = aktuellerTag(*m_k.v, turnierdatum(jetzt()).toString(Qt::ISODate).toStdString());
     Uebersichtsfilter filter = m_filter;
     if (m_turniertag && filter.tag.empty())
         filter.tag = aktuell;
@@ -409,10 +409,8 @@ void UebersichtSeite::baue()
     m_tag = filter.tag;
     m_reste = 0;
     if (m_turniertag) {
-        // Die Zahlen gelten für den aktuellen Tag; laufende Turniere anderer Tage
-        // und der Vergleich der Tage bleiben sichtbar.
+        // Alles gilt für den aktuellen Tag, nur der Vergleich der Tage nicht.
         const Uebersicht alle = berechneUebersicht(*m_k.v, {{}, m_filter.flaecheId});
-        u.laufende = alle.laufende;
         u.jeTag = alle.jeTag;
         for (const Standgruppe &g : alle.jeTag)
             if (!g.tag.empty() && g.tag < aktuell)

@@ -20,6 +20,7 @@
 #include <QScrollBar>
 #include <QTreeWidget>
 #include "hauptfenster.h"
+#include "systemmeldung.h"
 #include "uebersicht.h"
 #include "kern/regelfassung.h"
 #include "kern/auslosung.h"
@@ -3108,12 +3109,28 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
             f.uebernehmeTurnier(t, QStringLiteral("Prüfung"));
             pruefe(stand > 0 && nav->verticalScrollBar()->value() == stand && f.uebersichtSeite()->isVisible(),
                    QStringLiteral("Umgruppieren hält den Rollstand der Turnierliste und die Seite"));
-            // Laufendes bleibt sichtbar, wenn ein anderer Tag gewählt ist.
+            // „Läuft“ zeigt nur den gewählten Tag; Laufendes anderer Tage steht dort nicht.
             const QString andererTag = t.datum == "2026-12-20" ? QStringLiteral("2026-12-19") : QStringLiteral("2026-12-20");
             f.tagFilter()->setCurrentIndex(f.tagFilter()->findData(andererTag));
-            pruefe(nav->topLevelItem(0)->text(0).startsWith(QStringLiteral("Läuft")) && !nav->topLevelItem(0)->isHidden(),
-                   QStringLiteral("Tagfilter versteckt keine laufenden Turniere"));
+            const bool andererOhne = !nav->topLevelItem(0)->text(0).startsWith(QStringLiteral("Läuft"));
+            f.tagFilter()->setCurrentIndex(f.tagFilter()->findData(QString::fromStdString(t.datum)));
+            pruefe(andererOhne && nav->topLevelItem(0)->text(0).startsWith(QStringLiteral("Läuft")),
+                   QStringLiteral("„Läuft“ enthält nur Turniere des gewählten Tages"));
             f.tagFilter()->setCurrentIndex(0);
+            {
+                pruefe(turnierdatum(QDateTime(QDate(2026, 12, 20), QTime(0, 30))) == QDate(2026, 12, 19)
+                           && turnierdatum(QDateTime(QDate(2026, 12, 20), QTime(5, 0))) == QDate(2026, 12, 20),
+                       QStringLiteral("Nach Mitternacht gilt noch der Turniertag des Vorabends"));
+                bool neinVorgabe = false;
+                QTimer::singleShot(0, [&neinVorgabe] {
+                    if (auto *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                        neinVorgabe = m->defaultButton() == m->button(QMessageBox::No);
+                        m->reject();
+                    }
+                });
+                Systemmeldung::question(&f, QStringLiteral("Prüfung"), QStringLiteral("Löschen?"));
+                pruefe(neinVorgabe, QStringLiteral("Rückfrage: Eingabetaste löst „Nein“ aus"));
+            }
             // Stammdatenseite offen, dann beginnt der Turniertag: Die untere Liste zeigt alles.
             Veranstaltung vorher = gross;
             for (Turnier &x : vorher.turniere) {

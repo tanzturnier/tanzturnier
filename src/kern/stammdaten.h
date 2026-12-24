@@ -124,9 +124,9 @@ Turnierzustand zustandImAblauf(const Veranstaltung &v, const Turnier &t);
 // `heute` (ISO), falls es dort Turniere gibt; sonst der erste Tag mit
 // laufendem, dann der erste mit offenem Turnier, sonst der letzte.
 std::string aktuellerTag(const Veranstaltung &v, const std::string &heute);
-// Vorbereitung: eine Gruppe je Tag. Turniertag: alle laufenden Turniere (auch
-// anderer Tage), dann vom aktuellerTag() die nächsten und die erledigten (samt
-// ausgefallenen), danach die übrigen Tage. Leere Gruppen fehlen.
+// Vorbereitung: eine Gruppe je Tag. Turniertag: vom aktuellerTag() die
+// laufenden, die nächsten und die erledigten Turniere (samt ausgefallenen),
+// danach die übrigen Tage mit allem, auch dort schon Begonnenem. Leere Gruppen fehlen.
 std::vector<Turniergruppe> turniergruppen(const Veranstaltung &v, const std::string &heute);
 
 // --- Panels -----------------------------------------------------------------

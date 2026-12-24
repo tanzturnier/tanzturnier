@@ -528,12 +528,13 @@ std::vector<Turniergruppe> turniergruppen(const Veranstaltung &v, const std::str
         Turniergruppe rest{tag, {}};
         for (int i : turniere) {
             const Turnierzustand z = zustandImAblauf(v, v.turniere[static_cast<size_t>(i)]);
-            if (z == Turnierzustand::Laeuft)
-                laeuft.turniere.push_back(i);
-            else if (tag != aktuell)
+            if (tag != aktuell)
                 rest.turniere.push_back(i);
             else
-                (z == Turnierzustand::NichtBegonnen ? naechste : erledigt).turniere.push_back(i);
+                (z == Turnierzustand::Laeuft            ? laeuft
+                 : z == Turnierzustand::NichtBegonnen ? naechste
+                                                        : erledigt)
+                    .turniere.push_back(i);
         }
         andere.push_back(std::move(rest));
     }
