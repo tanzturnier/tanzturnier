@@ -14640,6 +14640,18 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
         <source>Gerade Anzahl: Eine Mehrheit ist dann nicht immer eindeutig. Üblich ist eine ungerade Zahl von Wertungsrichtern.</source>
         <translation>Even number: a majority is then not always clear. An odd number of adjudicators is usual.</translation>
     </message>
+    <message>
+        <source>Das Turnier hat begonnen – das Wertungsgericht bleibt</source>
+        <translation>The competition has started – the panel stays</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ein einzelner Ersatz geht über das Ankreuzen (Entscheidung der Chairperson).</source>
+        <translation>The competition has started: the adjudicators’ panel is no longer replaced as a whole. A single substitute is made by ticking the adjudicator (decision of the chairperson).</translation>
+    </message>
+    <message>
+        <source>%1 – hat begonnen</source>
+        <translation>%1 – has started</translation>
+    </message>
 </context>
 <context>
     <name>tz::TurniereSeite</name>

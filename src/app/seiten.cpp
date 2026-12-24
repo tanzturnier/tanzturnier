@@ -1534,21 +1534,19 @@ void TurnierSeite::panelMenue()
         menue->addAction(tr("Noch keine Panels – unter „Stammdaten → WR-Panels“ anlegen"))->setEnabled(false);
         return;
     }
+    // Nach Turnierbeginn kein Tausch des ganzen Wertungsgerichts (TSO D 8.2); der Kern lehnt ihn ebenfalls ab.
+    const Turnier *t = turnier();
+    const bool begonnen = t && turnierHatBegonnen(*t);
+    if (begonnen)
+        menue->addAction(tr("Das Turnier hat begonnen – das Wertungsgericht bleibt"))->setEnabled(false);
     for (const Panel &p : m_k.v->panels) {
         const int id = p.id;
         menue->addAction(tr("%1 (%2 Wertungsrichter)").arg(qs(p.name)).arg(p.wertungsrichterIds.size()), this,
-                         [this, id] {
-                             const Turnier *t = turnier();
-                             if (t && std::any_of(t->runden.begin(), t->runden.end(), hatWertungen)
-                                 && Systemmeldung::question(this, tr("Panel übernehmen"),
-                                                          tr("Das Turnier enthält schon Wertungen. Wertungen von "
-                                                             "Wertungsrichtern, die nicht im Panel sind, gehen "
-                                                             "verloren. Trotzdem übernehmen?"))
-                                        != QMessageBox::Yes)
-                                 return;
-                             uebernehmePanel(id);
-                         });
+                         [this, id] { uebernehmePanel(id); })
+            ->setEnabled(!begonnen);
     }
+    m_panelKnopf->setToolTip(begonnen ? tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ein einzelner Ersatz geht über das Ankreuzen (Entscheidung der Chairperson).")
+                                      : tr("Wertungsrichter eines WR-Panels der Veranstaltung übernehmen"));
 }
 
 void TurnierSeite::setzeFlaeche(int flaecheId)
@@ -1578,13 +1576,14 @@ void TurnierSeite::kopierenDialog()
         if (i == m_turnier)
             continue;
         const Turnier &x = m_k.v->turniere[static_cast<size_t>(i)];
-        auto *item = new QListWidgetItem(anzeigeTitel(x, i), liste);
-        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
+        // Begonnene Turniere behalten ihr Wertungsgericht (TSO D 8.2): nicht wählbar.
+        const bool begonnen = turnierHatBegonnen(x);
+        auto *item = new QListWidgetItem(begonnen ? tr("%1 – hat begonnen").arg(anzeigeTitel(x, i)) : anzeigeTitel(x, i), liste);
+        item->setFlags(begonnen ? Qt::NoItemFlags : Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
         item->setCheckState(Qt::Unchecked);
         item->setData(Qt::UserRole, i);
-        const bool gewertet = std::any_of(x.runden.begin(), x.runden.end(), hatWertungen);
-        if (gewertet)
-            item->setToolTip(tr("Enthält schon Wertungen: Spalten abgewählter Wertungsrichter gehen verloren."));
+        if (begonnen)
+            item->setToolTip(tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ein einzelner Ersatz geht über das Ankreuzen (Entscheidung der Chairperson)."));
     }
     l->addWidget(liste);
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -1594,20 +1593,9 @@ void TurnierSeite::kopierenDialog()
     if (dialog.exec() != QDialog::Accepted)
         return;
     std::vector<int> ziele;
-    bool gewertet = false;
     for (int i = 0; i < liste->count(); ++i)
-        if (liste->item(i)->checkState() == Qt::Checked) {
-            const int ti = liste->item(i)->data(Qt::UserRole).toInt();
-            ziele.push_back(ti);
-            const Turnier &x = m_k.v->turniere[static_cast<size_t>(ti)];
-            gewertet = gewertet || std::any_of(x.runden.begin(), x.runden.end(), hatWertungen);
-        }
-    if (gewertet
-        && Systemmeldung::question(this, tr("Zuteilung kopieren"),
-                                 tr("Mindestens ein Zielturnier enthält schon Wertungen. Wertungen von "
-                                    "Wertungsrichtern, die dort wegfallen, gehen verloren. Trotzdem kopieren?"))
-               != QMessageBox::Yes)
-        return;
+        if (liste->item(i)->checkState() == Qt::Checked)
+            ziele.push_back(liste->item(i)->data(Qt::UserRole).toInt());
     kopiereZuteilung(ziele);
 }
 

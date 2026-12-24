@@ -135,6 +135,9 @@ const Panel *findePanel(const Veranstaltung &v, int id);
 void entfernePanel(Veranstaltung &v, int id);
 // Setzt die Wertungsrichter des Turniers auf die des Panels (Reihenfolge der
 // zentralen Liste; unbekannte IDs fallen weg). false bei unbekanntem Panel.
+// Nach Turnierbeginn (turnierHatBegonnen) wird das Wertungsgericht nicht mehr als Ganzes
+// getauscht (TSO D 8.2): false, wenn das Panel die Zuteilung ändern würde. Ein einzelner
+// Ersatz bleibt Entscheidung der Chairperson (pruefeWertungsrichterErsatz).
 bool wendePanelAn(const Veranstaltung &v, Turnier &t, int panelId);
 
 // --- Wertungsrichter --------------------------------------------------------
@@ -148,6 +151,7 @@ void vergebeKennungen(Veranstaltung &v);
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
 void setzeWertungsrichter(Turnier &t, const std::vector<int> &neu);
 // Kopiert die Wertungsrichter-Zuteilung eines Turniers in andere (Indizes).
+// Zielturniere, die schon begonnen haben, behalten ihr Wertungsgericht.
 void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren);
 // Entfernt einen Wertungsrichter aus der zentralen Liste und allen Zuteilungen.
 void entferneWertungsrichter(Veranstaltung &v, int id);
