@@ -43,11 +43,12 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - **Zwischenstand:** in der Endrunde nach jedem vollständig gewerteten Tanz Platz je Tanz und Summe, gerechnet wie am Ende. Nach dem letzten Tanz verweist er auf die Wertung.
 - **Kiss and Cry** (Endrunden mit absoluter Wertung, AJS): die Punkte eines Paars nach seinem Tanz, Feld für Feld: TQ, MM, PS, CP, ein Abzug, der Tanz, die Gesamtsumme, zuletzt der Platz. Paar und Tanz wählen, dann deckt jedes „Auf Sendung“ das nächste Feld auf; mit „von selbst aufdecken“ (Reiter „Darstellung“) laufen die Felder im eingestellten Abstand. Der Platz zählt nur Paare, die bis zu diesem Tanz fertig gewertet sind („1 von 3“), und bleibt stehen, wenn das nächste Paar dazukommt. Die Wertungen einzelner Wertungsrichter zeigt das Programm nie. Geht bei Einzel- und Solotänzen, auch für Teams.
 - **Punkte im Tanz** (AJS-Endrunden): alle Paare mit Kategorien, Tanz, Gesamt und Platz, sobald der Tanz für alle gewertet ist.
+- Bei mehr als fünf gewerteten Tänzen stehen auch die Zwischenstände auf zwei Seiten, jeweils mit Summe.
 - Endrunden der Übrigen heißen „Kleines Finale“.
 - **Herkunft als Text:** Bundesland (DTV) oder Ländercode (WDSF) beim Verein.
 - **Wertung:** Endrunde mit Platz je Tanz und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei mehr als fünf Tänzen stehen die Tänze auf zwei Seiten, jeweils mit Namen und Summe. Bei AJS stehen Punkte statt Plätzen, die höchste Summe gewinnt. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
 - **Ergebnis:** Seite 1 zeigt die ganze Endrunde, die übrigen Paare folgen ab Seite 2.
-- **Tanz stehen lassen** (Reiter „Darstellung“): kleine Tafel oben links mit Tanz, Runde und „Tanz 2 von 5“. Sie bleibt über „Ausblenden“ hinweg stehen, folgt jeder gesendeten Einblendung „Tanz“ und macht großen Tafeln Platz.
+- **Tanz stehen lassen** (Reiter „Darstellung“): kleine Tafel oben links mit Tanz, Runde und „Tanz 2 von 5“. Sie bleibt über „Ausblenden“ hinweg stehen, folgt jeder gesendeten Einblendung „Tanz“ und klappt weg, solange eine große Tafel steht. Läuft inzwischen eine andere Runde oder ein anderes Turnier auf der Fläche, warnt das Steuerfenster rot. Der Titel über dem Sendebild nennt sie („Auf Sendung: Paar + Tafel Tango“).
 - **Plätze:** Feld in Gold, Silber und Bronze, ab Platz 4 Blau. In der Siegerehrung steht der Turniername; der Sieger bekommt „Sieger“ und eine größere Bauchbinde, auch bei geteiltem ersten Platz.
 - **Zeitplan, Als Nächstes:** „Zeitplan“ zeigt den laufenden und die nächsten Blöcke der Fläche des gewählten Turniers, seitenweise; „Als Nächstes“ den nächsten Block mit voraussichtlicher Zeit. Beide nur aus dem veröffentlichten Zeitplan (docs/zeitplan.md), die Zeiten rücken auch auf Sendung jede Minute nach.
 
@@ -63,6 +64,7 @@ Einblendungen kommen und gehen bewegt, im Sendebild und in der Ausgabe. Die Vors
 | Ergebnis, Wertung, Ausgeschiedene | Kopf, dann Zeile für Zeile; beim Blättern bleibt die Tafel stehen, überzählige Zeilen klappen weg | bis 1 s |
 | Nummern | Kachel für Kachel | 0,9 s |
 | Kiss and Cry | nur das neue Feld klappt auf | 0,6 s |
+| Tanz stehen lassen, kleine Uhr | klappen auf und zu, beim Tanzwechsel schiebt sich nur der Text | 0,3 s |
 | Pause | klappt aus der Mitte auf | 0,4 s |
 | Ausblenden | klappt zusammen | 0,25 s |
 
@@ -180,7 +182,7 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 | `ausgabe/an`, `ausgabe/aus` | Bildschirmausgabe starten; alle Ausgaben beenden, ohne Rückfrage |
 | `ausgabe/sdi`, `ausgabe/ndi`, `ausgabe/schirme` | diesen Signalweg mit den eingestellten Werten starten; beginnt leer |
 | `ecke/an`, `ecke/aus` | stehende Tafel mit dem gewählten Tanz |
-| `status` | Vorschau und Sendebild als JSON |
+| `status` | Vorschau, Sendebild und stehende Tafel als JSON |
 
 - BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `eroeffnung`, `wertungsgericht`, `zwischenstand`, `podest`, `zeitplan`, `naechstes`, `kissandcry`, `tanzpunkte`.
 - FELD: `runde`, `tanz`, `gruppe`, `paar`, `offizieller`, `platz`, `seite`.
