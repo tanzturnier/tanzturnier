@@ -1,6 +1,7 @@
 #include "stammdaten.h"
 
 #include "kern/kombiniert.h"
+#include "kern/rundenablauf.h"
 #include "kern/verfahren.h"
 #include "kern/engine.h"
 
@@ -425,17 +426,11 @@ Turnierstand turnierstand(const Turnier &t)
         }
     }
     st.zustand = Turnierzustand::Laeuft;
-    std::string name;
-    switch (r.art) {
-    case Rundenart::Vorrunde: name = "VR"; break;
-    case Rundenart::Endrunde: name = "ER"; break;
-    case Rundenart::Zwischenrunde: {
-        const auto n = std::count_if(t.runden.begin(), t.runden.end(),
-                                     [](const Runde &x) { return x.art == Rundenart::Zwischenrunde; });
-        name = std::to_string(n) + ". ZwR";
-        break;
-    }
-    }
+    // Kurzform von rundenName: „VR“, „HR“ (Hoffnungsrunde), „2. ZwR“, „ER“.
+    std::string name = rundenName(t, static_cast<int>(t.runden.size()) - 1);
+    for (const auto &[lang, kurz] : {std::pair{"Vorrunde", "VR"}, {"Hoffnungsrunde", "HR"}, {"Zwischenrunde", "ZwR"}, {"Endrunde", "ER"}})
+        if (const auto i = name.find(lang); i != std::string::npos)
+            name.replace(i, std::string(lang).size(), kurz);
     st.kurz = name + ": " + std::to_string(r.startnummern.size());
     return st;
 }

@@ -368,6 +368,9 @@ private slots:
         t.runden.push_back(zr);
         t.runden.push_back(zr);
         QCOMPARE(turnierstand(t).kurz, std::string("2. ZwR: 3"));
+        t.runden[1].startnummern = {2, 3}; // Hoffnungsrunde: 1 geht an ihr vorbei
+        t.runden[2].startnummern = {1, 2};
+        QCOMPARE(turnierstand(t).kurz, std::string("1. ZwR: 2"));
         Runde er;
         er.art = Rundenart::Endrunde;
         er.startnummern = {1, 2};

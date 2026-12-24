@@ -321,6 +321,7 @@ UebersichtSeite::UebersichtSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_rollen->setWidgetResizable(true);
     m_rollen->setFrameShape(QFrame::NoFrame);
     m_rollen->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_rollen->viewport()->setAutoFillBackground(false);
     l->addWidget(m_rollen, 1);
     m_takt = new QTimer(this);
     m_takt->setSingleShot(true);
@@ -446,6 +447,7 @@ void UebersichtSeite::baue()
     QWidget *inhalt = m_turniertag ? baueTurniertag(u) : baueVorbereitung(u);
     inhalt->setObjectName(QStringLiteral("uebersichtInhalt"));
     m_rollen->setWidget(inhalt); // löscht den bisherigen Inhalt
+    inhalt->setAutoFillBackground(false); // setWidget schaltet es ein; es gilt der Fenstergrund
     inhalt->layout()->activate();
     m_rollen->verticalScrollBar()->setValue(rollstand);
 }

@@ -164,7 +164,7 @@ struct Seitenleiste: View {
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .controlSize(.small)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .help(f.titel)
             }
         }
@@ -182,7 +182,7 @@ struct Seitenleiste: View {
             .padding(.leading, eingerueckt ? 22 : 8)
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(gewaehlt ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : Color.clear,
+            .background(gewaehlt ? Color.primary.opacity(0.14) : Color.clear,
                         in: RoundedRectangle(cornerRadius: 5))
             .contentShape(Rectangle())
         }
