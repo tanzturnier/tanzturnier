@@ -936,14 +936,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("Alle &Turniere …"), this, [this] { zeigeSeite(Seitenart::Turniere); });
     QMenu *oeffnenUnter = turnier->addMenu(tr("Turnier &öffnen"));
     connect(oeffnenUnter, &QMenu::aboutToShow, this, [this, oeffnenUnter] { fuelleOeffnenMenue(oeffnenUnter); });
-    QAction *checkinAktion = turnier->addAction(tr("&Check-in …"), this, [this] {
-        // Am Turniertag gleich auf den Tag eingestellt, sonst alle Tage.
-        const bool tag = istTurniertag(m_veranstaltung) && turniereNachTagen(m_veranstaltung).size() > 1;
-        oeffneCheckin(-1, !tag ? QString()
-                          : m_tagFilter->currentIndex() > 0
-                              ? m_tagFilter->currentData().toString()
-                              : QString::fromStdString(aktuellerTag(m_veranstaltung, QDate::currentDate().toString(Qt::ISODate).toStdString())));
-    });
+    QAction *checkinAktion = turnier->addAction(tr("&Check-in …"), this, &Hauptfenster::oeffneCheckinHeute);
     QAction *startgeldAktion = turnier->addAction(tr("&Startgeld …"), this, [this] {
         if (CheckinFenster *c = oeffneCheckin())
             c->oeffneStartgeld();
@@ -1240,6 +1233,16 @@ bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler)
     return true;
 }
 
+// Am Turniertag gleich auf den Tag eingestellt, sonst alle Tage.
+void Hauptfenster::oeffneCheckinHeute()
+{
+    const bool tag = istTurniertag(m_veranstaltung) && turniereNachTagen(m_veranstaltung).size() > 1;
+    oeffneCheckin(-1, !tag ? QString()
+                      : m_tagFilter->currentIndex() > 0
+                          ? m_tagFilter->currentData().toString()
+                          : QString::fromStdString(aktuellerTag(m_veranstaltung, QDate::currentDate().toString(Qt::ISODate).toStdString())));
+}
+
 CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
 {
     if (zeigtAuswahl())
@@ -1395,7 +1398,7 @@ void Hauptfenster::verbindeRahmen()
         if (zeigtAuswahl())
             return;
         if (name == QLatin1String("checkin"))
-            oeffneCheckin();
+            oeffneCheckinHeute();
         else if (m_nurAnsicht)
             statusBar()->showMessage(nurAnsichtText(), 6000);
         else if (name == QLatin1String("neu"))

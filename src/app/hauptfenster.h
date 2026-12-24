@@ -214,6 +214,7 @@ private:
     void meldeSpeicherfehler(const QString &meldung);
     bool verlasseVeranstaltung();
     void zeigeArbeitsbereich();
+    void oeffneCheckinHeute();
     void filtereTurniere();
     void fuelleTurnierFilter();   // Auswahl für Tag und Fläche aus der Veranstaltung
     void hebeTurnierFilterAuf();  // Text, Tag und Fläche zurücksetzen

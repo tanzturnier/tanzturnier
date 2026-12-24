@@ -37,7 +37,14 @@ public:
                         emit ich->gewaehlt(w);
                     else if (a == "geoeffnet")
                         emit ich->geoeffnet(w);
-                    else if (a == "suche")
+                    else if (a == "klapp" || a == "filter") { // „id=wert“
+                        const qsizetype i = w.lastIndexOf(QLatin1Char('='));
+                        const int zahl = w.mid(i + 1).toInt();
+                        if (a == "klapp")
+                            emit ich->geklappt(w.left(i), zahl != 0);
+                        else
+                            emit ich->gefiltert(w.left(i), zahl);
+                    } else if (a == "suche")
                         emit ich->gesucht(w);
                     else if (a == "aktion")
                         emit ich->aktion(w);

@@ -9,6 +9,7 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QHash>
+#include <QStringList>
 #include <QJsonArray>
 #include <QMainWindow>
 #include <QTimer>
@@ -34,8 +35,47 @@ wchar_t glyphe(const QString &symbol)
         {QStringLiteral("checkmark.circle.fill"), L'\xEC61'},
         {QStringLiteral("xmark.circle"), L'\xEA39'},
         {QStringLiteral("macwindow"), L'\xE737'},
+        {QStringLiteral("chart.bar"), L'\xE9D2'},
+        {QStringLiteral("folder"), L'\xE8B7'},
+        {QStringLiteral("checkmark"), L'\xE73E'},
     };
     return tabelle.value(symbol, L'\xE7C3');
+}
+
+ctl::FontIcon symbolbild(const QString &name)
+{
+    ctl::FontIcon bild;
+    bild.Glyph(winrt::hstring(std::wstring(1, glyphe(name))));
+    return bild;
+}
+
+// Aufbau der Liste ohne Beschriftungen und Klappstand: Nur wenn er sich ändert,
+// muss die Liste neu gebaut werden.
+QStringList geruest(const QJsonArray &abschnitte)
+{
+    QStringList l;
+    for (const QJsonValue &av : abschnitte) {
+        const QJsonObject a = av.toObject();
+        l << a[QStringLiteral("id")].toString() + (a[QStringLiteral("klappbar")].toBool() ? u'k' : u'-')
+                 + (a[QStringLiteral("fuss")].toBool() ? u'f' : u'-');
+        for (const QJsonValue &e : a[QStringLiteral("eintraege")].toArray())
+            l << e.toObject()[QStringLiteral("id")].toString();
+    }
+    return l;
+}
+
+// Rollbereich der Turnierliste in der Vorlage der NavigationView.
+ctl::ScrollViewer rollbereich(const xaml::DependencyObject &wurzel)
+{
+    using Baum = xaml::Media::VisualTreeHelper;
+    for (int i = 0, n = Baum::GetChildrenCount(wurzel); i < n; ++i) {
+        const auto kind = Baum::GetChild(wurzel, i);
+        if (const auto s = kind.try_as<ctl::ScrollViewer>(); s && s.Name() == L"MenuItemsScrollViewer")
+            return s;
+        if (const auto s = rollbereich(kind))
+            return s;
+    }
+    return nullptr;
 }
 
 class RahmenWin final : public NativRahmen {
@@ -58,9 +98,24 @@ public:
         m_nav.ItemInvoked([this](auto &&, ctl::NavigationViewItemInvokedEventArgs const &a) {
             if (const auto i = a.InvokedItemContainer()) {
                 const QString id = qs(winrt::unbox_value_or<winrt::hstring>(i.Tag(), L""));
+                if (!m_zeilen.contains(id))
+                    return; // Kopf einer klappbaren Gruppe
                 // Erst nach dem XAML-Ereignis: Das Hauptfenster baut die Liste sofort neu.
                 QTimer::singleShot(0, this, [this, id] { emit gewaehlt(id); });
             }
+        });
+        auto geklapptWurde = [this](const ctl::NavigationViewItemBase &i, bool offen) {
+            if (!i)
+                return;
+            const QString id = qs(winrt::unbox_value_or<winrt::hstring>(i.Tag(), L""));
+            // Das Hauptfenster übergeht Meldungen, die seinem Stand entsprechen.
+            QTimer::singleShot(0, this, [this, id, offen] { emit geklappt(id, offen); });
+        };
+        m_nav.Expanding([geklapptWurde](auto &&, ctl::NavigationViewItemExpandingEventArgs const &a) {
+            geklapptWurde(a.ExpandingItemContainer(), true);
+        });
+        m_nav.Collapsed([geklapptWurde](auto &&, ctl::NavigationViewItemCollapsedEventArgs const &a) {
+            geklapptWurde(a.CollapsedItemContainer(), false);
         });
         m_nav.SizeChanged([this](auto &&, xaml::SizeChangedEventArgs const &a) { m_nav.OpenPaneLength(a.NewSize().Width); });
         qCDebug(kRahmen, "Navigation bereit");
@@ -78,9 +133,13 @@ public:
         const QString auswahl = stand[QStringLiteral("auswahl")].toString();
         const QJsonArray abschnitte = stand[QStringLiteral("abschnitte")].toArray();
         if (abschnitte != m_abschnitte) {
+            const bool neu = geruest(abschnitte) != geruest(m_abschnitte);
             m_abschnitte = abschnitte;
-            baueListe();
+            if (neu)
+                baueListe();
+            beschrifteListe();
         }
+        setzeFilter(stand[QStringLiteral("filter")].toArray());
         m_nav.PaneTitle(hs(stand[QStringLiteral("titel")].toString()));
         m_nav.SelectedItem(m_zeilen.contains(auswahl) ? winrt::Windows::Foundation::IInspectable(m_zeilen.value(auswahl))
                                                       : nullptr);
@@ -103,29 +162,36 @@ private:
 
     void baueListe()
     {
+        const auto rollen = rollbereich(m_nav);
+        const double stand = rollen ? rollen.VerticalOffset() : 0;
         m_zeilen.clear();
-        auto ziel = m_nav.MenuItems();
-        ziel.Clear();
+        m_koepfe.clear();
+        m_nav.MenuItems().Clear();
+        m_nav.FooterMenuItems().Clear();
         for (const QJsonValue &av : std::as_const(m_abschnitte)) {
             const QJsonObject a = av.toObject();
-            ctl::NavigationViewItemHeader kopf;
-            kopf.Content(winrt::box_value(hs(a[QStringLiteral("titel")].toString())));
-            ziel.Append(kopf);
+            const QString kopfId = a[QStringLiteral("id")].toString();
+            auto ziel = a[QStringLiteral("fuss")].toBool() ? m_nav.FooterMenuItems() : m_nav.MenuItems();
+            if (a[QStringLiteral("klappbar")].toBool()) {
+                ctl::NavigationViewItem gruppe;
+                gruppe.Tag(winrt::box_value(hs(kopfId)));
+                gruppe.SelectsOnInvoked(false);
+                gruppe.Icon(symbolbild(a[QStringLiteral("symbol")].toString()));
+                ziel.Append(gruppe);
+                m_koepfe.insert(kopfId, gruppe);
+                ziel = gruppe.MenuItems();
+            } else if (!a[QStringLiteral("titel")].toString().isEmpty()) {
+                ctl::NavigationViewItemHeader kopf;
+                ziel.Append(kopf);
+                m_koepfe.insert(kopfId, kopf);
+            }
             for (const QJsonValue &ev : a[QStringLiteral("eintraege")].toArray()) {
-                const QJsonObject e = ev.toObject();
-                const QString id = e[QStringLiteral("id")].toString();
-                const QString titel = e[QStringLiteral("titel")].toString();
-                const QString zusatz = e[QStringLiteral("zusatz")].toString();
+                const QString id = ev.toObject()[QStringLiteral("id")].toString();
                 ctl::NavigationViewItem zeile;
                 zeile.Tag(winrt::box_value(hs(id)));
                 ctl::TextBlock text;
-                text.Text(hs(zusatz.isEmpty() ? titel : titel + QStringLiteral("  ·  ") + zusatz));
                 text.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
                 zeile.Content(text);
-                ctl::ToolTipService::SetToolTip(zeile, winrt::box_value(hs(titel)));
-                ctl::FontIcon symbol;
-                symbol.Glyph(winrt::hstring(std::wstring(1, glyphe(e[QStringLiteral("symbol")].toString()))));
-                zeile.Icon(symbol);
                 zeile.DoubleTapped([this, id](auto &&, auto &&) {
                     QTimer::singleShot(0, this, [this, id] { emit geoeffnet(id); });
                 });
@@ -133,12 +199,83 @@ private:
                 m_zeilen.insert(id, zeile);
             }
         }
+        if (rollen && stand > 0)
+            QTimer::singleShot(0, this, [rollen, stand] {
+                rollen.UpdateLayout();
+                rollen.ChangeView(nullptr, stand, nullptr, true);
+            });
+    }
+
+    // Texte, Symbole und Klappstand; die Liste bleibt dabei an ihrer Stelle.
+    void beschrifteListe()
+    {
+        for (const QJsonValue &av : std::as_const(m_abschnitte)) {
+            const QJsonObject a = av.toObject();
+            if (const auto kopf = m_koepfe.constFind(a[QStringLiteral("id")].toString()); kopf != m_koepfe.cend()) {
+                kopf->Content(winrt::box_value(hs(a[QStringLiteral("titel")].toString())));
+                const bool offen = a[QStringLiteral("offen")].toBool();
+                if (const auto gruppe = kopf->try_as<ctl::NavigationViewItem>(); gruppe && gruppe.IsExpanded() != offen)
+                    gruppe.IsExpanded(offen);
+            }
+            for (const QJsonValue &ev : a[QStringLiteral("eintraege")].toArray()) {
+                const QJsonObject e = ev.toObject();
+                const auto zeile = m_zeilen.value(e[QStringLiteral("id")].toString(), nullptr);
+                if (!zeile)
+                    continue;
+                const QString titel = e[QStringLiteral("titel")].toString();
+                const QString zusatz = e[QStringLiteral("zusatz")].toString();
+                const QString hinweis = e[QStringLiteral("hinweis")].toString();
+                zeile.Content().as<ctl::TextBlock>().Text(hs(zusatz.isEmpty() ? titel : titel + QStringLiteral("  ·  ") + zusatz));
+                ctl::ToolTipService::SetToolTip(
+                    zeile, winrt::box_value(hs(hinweis.isEmpty() ? titel : titel + QStringLiteral(": ") + hinweis)));
+                zeile.Icon(symbolbild(e[QStringLiteral("symbol")].toString()));
+            }
+        }
+    }
+
+    // Auswahl nach Tag und Fläche unter dem Suchfeld.
+    void setzeFilter(const QJsonArray &filter)
+    {
+        if (filter == m_filter)
+            return;
+        m_filter = filter;
+        m_fuellt = true;
+        ctl::Grid zeile;
+        zeile.Margin({12, 4, 12, 4});
+        zeile.ColumnSpacing(6);
+        for (int spalte = 0; spalte < filter.size(); ++spalte) {
+            const QJsonObject f = filter[spalte].toObject();
+            const QString id = f[QStringLiteral("id")].toString();
+            ctl::ColumnDefinition breite;
+            breite.Width({1, xaml::GridUnitType::Star});
+            zeile.ColumnDefinitions().Append(breite);
+            ctl::ComboBox box;
+            box.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+            for (const QJsonValue &o : f[QStringLiteral("optionen")].toArray())
+                box.Items().Append(winrt::box_value(hs(o.toString())));
+            box.SelectedIndex(f[QStringLiteral("wahl")].toInt());
+            const auto name = hs(f[QStringLiteral("titel")].toString());
+            ctl::ToolTipService::SetToolTip(box, winrt::box_value(name));
+            xaml::Automation::AutomationProperties::SetName(box, name);
+            box.SelectionChanged([this, id](winrt::Windows::Foundation::IInspectable const &quelle, auto &&) {
+                const int i = quelle.as<ctl::ComboBox>().SelectedIndex();
+                if (!m_fuellt && i >= 0)
+                    QTimer::singleShot(0, this, [this, id, i] { emit gefiltert(id, i); });
+            });
+            ctl::Grid::SetColumn(box, spalte);
+            zeile.Children().Append(box);
+        }
+        m_nav.PaneCustomContent(filter.isEmpty() ? xaml::UIElement{nullptr} : xaml::UIElement(zeile));
+        m_fuellt = false;
     }
 
     QMainWindow *m_fenster;
     Insel *m_leiste = nullptr;
     ctl::NavigationView m_nav{nullptr};
     QHash<QString, ctl::NavigationViewItem> m_zeilen;
+    QHash<QString, ctl::NavigationViewItemBase> m_koepfe; // Abschnitt -> Überschrift oder klappbare Gruppe
+    QJsonArray m_filter;
+    bool m_fuellt = false;
     QJsonArray m_abschnitte;
 };
 

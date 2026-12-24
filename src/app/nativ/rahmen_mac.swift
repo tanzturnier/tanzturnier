@@ -10,23 +10,36 @@ struct Eintrag: Decodable, Identifiable, Hashable {
     let titel: String
     let symbol: String
     let zusatz: String
+    let hinweis: String
     let zustand: String
 }
 
 struct Abschnitt: Decodable, Identifiable {
     let id: String
     let titel: String
+    let symbol: String
+    let klappbar: Bool
+    let offen: Bool
+    let fuss: Bool
     let eintraege: [Eintrag]
+}
+
+struct Filter: Decodable, Identifiable {
+    let id: String
+    let titel: String
+    let wahl: Int
+    let optionen: [String]
 }
 
 struct Stand: Decodable {
     let titel: String
     let auswahl: String
+    let filter: [Filter]
     let abschnitte: [Abschnitt]
 }
 
 final class Rahmen: NSObject, ObservableObject, NSToolbarDelegate, NSSearchFieldDelegate {
-    @Published var stand = Stand(titel: "", auswahl: "", abschnitte: [])
+    @Published var stand = Stand(titel: "", auswahl: "", filter: [], abschnitte: [])
     let rueckruf: Rueckruf
     let kontext: UnsafeMutableRawPointer?
     var ansicht: NSView!
@@ -99,36 +112,148 @@ struct Seitenleiste: View {
         }
     }
 
+    private func klapp(_ a: Abschnitt) -> Binding<Bool> {
+        Binding(get: { a.offen }, set: { if $0 != a.offen { rahmen.melde("klapp", "\(a.id)=\($0 ? 1 : 0)") } })
+    }
+
+    @ViewBuilder private func symbol(_ e: Eintrag) -> some View {
+        if e.zustand.isEmpty {
+            Image(systemName: e.symbol)
+        } else {
+            Image(systemName: e.symbol).foregroundStyle(farbe(e.zustand))
+        }
+    }
+
+    private func hilfe(_ e: Eintrag) -> String { e.hinweis.isEmpty ? e.titel : "\(e.titel): \(e.hinweis)" }
+
+    @ViewBuilder private func zeilen(_ a: Abschnitt) -> some View {
+        ForEach(a.eintraege) { e in
+            Label {
+                Text(e.titel).lineLimit(1).truncationMode(.tail)
+            } icon: {
+                symbol(e)
+            }
+            .badge(e.zusatz.isEmpty ? nil : Text(e.zusatz))
+            .help(hilfe(e))
+            .tag(e.id)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { rahmen.melde("geoeffnet", e.id) })
+        }
+    }
+
+    // Kopf eines klappbaren Abschnitts: Auch ein Klick auf den Namen klappt.
+    private func klappkopf(_ a: Abschnitt) -> some View {
+        Button { klapp(a).wrappedValue.toggle() } label: {
+            Label(a.titel, systemImage: a.symbol)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var filterzeile: some View {
+        HStack(spacing: 6) {
+            ForEach(rahmen.stand.filter) { f in
+                Picker(f.titel, selection: Binding(
+                    get: { f.wahl },
+                    set: { if $0 != f.wahl { rahmen.melde("filter", "\(f.id)=\($0)") } })) {
+                    ForEach(Array(f.optionen.enumerated()), id: \.offset) { i, text in
+                        Text(text).tag(i)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .controlSize(.small)
+                .frame(maxWidth: .infinity)
+                .help(f.titel)
+            }
+        }
+    }
+
+    // Fester Bereich unten: Übersicht, Starter, Stammdaten.
+    private func fusszeile(_ e: Eintrag, eingerueckt: Bool) -> some View {
+        let gewaehlt = e.id == rahmen.stand.auswahl
+        return Button { rahmen.melde("gewaehlt", e.id) } label: {
+            Label {
+                Text(e.titel).lineLimit(1)
+            } icon: {
+                Image(systemName: e.symbol).foregroundStyle(Color.accentColor).frame(width: 18)
+            }
+            .padding(.leading, eingerueckt ? 22 : 8)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(gewaehlt ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 5))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(hilfe(e))
+        .accessibilityAddTraits(gewaehlt ? .isSelected : [])
+    }
+
+    @ViewBuilder private func fuss(_ a: Abschnitt) -> some View {
+        if a.klappbar {
+            Button { klapp(a).wrappedValue.toggle() } label: {
+                HStack(spacing: 6) {
+                    Label {
+                        Text(a.titel)
+                    } icon: {
+                        Image(systemName: a.symbol).foregroundStyle(Color.accentColor).frame(width: 18)
+                    }
+                    Spacer()
+                    Image(systemName: a.offen ? "chevron.down" : "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(a.offen ? "aufgeklappt" : "zugeklappt")
+        }
+        if !a.klappbar || a.offen {
+            ForEach(a.eintraege) { fusszeile($0, eingerueckt: a.klappbar) }
+        }
+    }
+
     var body: some View {
+        // Nur Einträge sind wählbar, keine Gruppenköpfe.
         let auswahl = Binding<String?>(
             get: { rahmen.stand.auswahl.isEmpty ? nil : rahmen.stand.auswahl },
-            set: { if let id = $0, id != rahmen.stand.auswahl { rahmen.melde("gewaehlt", id) } })
-        List(selection: auswahl) {
-            if !rahmen.stand.titel.isEmpty {
-                Text(rahmen.stand.titel).font(.headline).lineLimit(2).selectionDisabled()
+            set: { neu in
+                if let id = neu, id != rahmen.stand.auswahl,
+                   rahmen.stand.abschnitte.contains(where: { a in a.eintraege.contains { $0.id == id } }) {
+                    rahmen.melde("gewaehlt", id)
+                }
+            })
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                if !rahmen.stand.titel.isEmpty {
+                    Text(rahmen.stand.titel).font(.headline).lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if !rahmen.stand.filter.isEmpty { filterzeile }
             }
-            ForEach(rahmen.stand.abschnitte) { a in
-                Section(a.titel) {
-                    ForEach(a.eintraege) { e in
-                        Label {
-                            Text(e.titel).lineLimit(1).truncationMode(.tail)
-                        } icon: {
-                            if e.zustand.isEmpty {
-                                Image(systemName: e.symbol)
-                            } else {
-                                Image(systemName: e.symbol).foregroundStyle(farbe(e.zustand))
-                            }
-                        }
-                        .badge(e.zusatz.isEmpty ? nil : Text(e.zusatz))
-                        .help(e.titel)
-                        .tag(e.id)
-                        .simultaneousGesture(TapGesture(count: 2).onEnded { rahmen.melde("geoeffnet", e.id) })
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            List(selection: auswahl) {
+                ForEach(rahmen.stand.abschnitte.filter { !$0.fuss }) { a in
+                    if a.klappbar {
+                        DisclosureGroup(isExpanded: klapp(a)) { zeilen(a) } label: { klappkopf(a) }
+                    } else {
+                        Section(a.titel) { zeilen(a) }
                     }
                 }
             }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            Divider()
+            VStack(spacing: 1) {
+                ForEach(rahmen.stand.abschnitte.filter(\.fuss)) { fuss($0) }
+            }
+            .padding(8)
         }
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
     }
 }
 
