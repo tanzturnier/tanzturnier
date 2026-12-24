@@ -169,7 +169,9 @@ struct Ablaufbezug {
     bool ausfuehrbar() const { return ablauf && sperrgruende.empty(); }
 };
 
-Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln);
+// `pruefen` = false: ohne nichtAusfuehrbar (nur Nachschlagen der Phase; billiger,
+// Sperrgründe sind dann unvollständig).
+Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln, bool pruefen = true);
 // Gründe, warum die Engine einen startbaren Ablauf nicht ausführen kann
 // (Baustein ohne Ausführung, Wertung mit anderer Erfassung oder Auswertung als
 // der geführte Ablauf anlegt, Kreuzvorgabe außer „tabelle“, Planungsfolgen).
@@ -232,6 +234,13 @@ Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln);
 // Setzt Phase, Phasentyp, Platzvorgabe und Feldherkunft einer neuen Runde aus
 // dem Ziel. `ausRunde` < 0: erste Runde (keine Feldherkunft).
 void setzePhase(Runde &r, const Schrittziel &z, int ausRunde);
+// Angaben des Ablaufs, die an der Runde stehen (Schema 2, kern/formation.h):
+// Anzeigename der Phase, Rechenbaustein, Einzelvortrag (Startfolge
+// folge-gelost-je-runde@1), WR-Gruppen (noch ungelost) und die Gruppe für den
+// Gleichstand. Beim impliziten Ablauf unverändert leer. Nach setzePhase aufrufen.
+void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln);
+// Mindestzahl der Starter einer Phase (mindestStarter, ohne Angabe 2).
+int mindestStarter(const Phase &p);
 // Hält den Bausteinschnappschuss der fertig angelegten Runde `ri` fest
 // (schnappschussAusRegelwerk, kern/phasenstand.h, mit `abgeleitet = false`).
 // Nach belegeAjsVor aufrufen: die Auswertung folgt der Erfassung der Runde.

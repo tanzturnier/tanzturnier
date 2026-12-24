@@ -7,6 +7,7 @@
 #include "kern/auswertung.h"
 #include "kern/checkin.h"
 #include "kern/engine.h"
+#include "kern/formation.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
 #include "kern/kombiniert.h"
@@ -166,6 +167,18 @@ std::vector<int> folgefeld(const Turnier &t, int ri, int anzahl, const Regelwerk
     return neu;
 }
 
+// Eigener Ablauf der Regeldatei mit Auswahl über die Mehrheit (kern/formation.h):
+// Feld und Zielphasen kommen aus der Engine, nicht aus der Kreuzreihenfolge allein.
+bool nachMehrheit(const Turnier &t, int ri, const Regelwerk &regeln) { return mehrheitsphase(t, ri, regeln) != nullptr; }
+
+// Zielphasen in Tanzfolge: Platzierungen mit den hinteren Plätzen zuerst
+// (Kleines Finale vor dem Großen), damit die letzte Runde Platz 1 vergibt.
+std::vector<Schrittziel> inTanzfolge(std::vector<Schrittziel> l)
+{
+    std::stable_sort(l.begin(), l.end(), [](const Schrittziel &a, const Schrittziel &b) { return a.platzVon > b.platzVon; });
+    return l;
+}
+
 } // namespace
 
 std::vector<int> feldDerFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
@@ -281,6 +294,9 @@ std::string rundenfolgeNichtUmgesetzt(const Regelwerk &regeln, const Turnier &t,
         return "Regelwerk „" + regeln.fassung + "“ ist nicht geladen; ohne Regelwerk legt das Programm keine Runden an.";
     if (!wdsfRundenfolge(t, paare, 0, regeln).empty())
         return {};
+    // Eigener Ablauf mit eigener Kreuzvorgabe (Anteil, feste Zahl): keine Tabelle nötig.
+    if (hatEigenenRundenplan(t, regeln))
+        return {};
     if (regeln.regeln.runden.tabelle.empty() && paare > regeln.regeln.runden.endrundePaare
         && !ajsVorgesehen(regeln, t, paare, false).vorgesehen)
         return "Rundenfolge und Kreuzvorgabe nach " + (regeln.anzeigename.empty() ? regeln.fassung : regeln.anzeigename)
@@ -358,7 +374,10 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
         r.zuQualifizieren = plan.front().kreuze;
     } else if (erstes.typ == Phasentyp::Auswahl) {
         r.art = Rundenart::Vorrunde;
-        r.zuQualifizieren = manuell ? manuelleKreuzvorgabe : kreuzvorgabeErsteRunde(n, regeln);
+        const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
+        const Phase *phase = bezug.ablauf && !bezug.implizit ? bezug.ablauf->phase(erstes.phase) : nullptr;
+        const int eigene = phase ? kreuzvorgabeDerPhase(*phase, n, t.turnierform) : 0;
+        r.zuQualifizieren = manuell ? manuelleKreuzvorgabe : eigene > 0 ? eigene : kreuzvorgabeErsteRunde(n, regeln);
         if (r.zuQualifizieren <= 0)
             r.zuQualifizieren = n / 2;
         if (sterne && !manuell) {
@@ -391,6 +410,7 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
         erstes.typ = Phasentyp::Sichtung;
     }
     setzePhase(r, erstes, -1);
+    setzeRundenangaben(r, t, regeln);
     t.runden.clear();
     t.runden.push_back(r);
     normalisiere(t);
@@ -492,8 +512,9 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         return nicht("Keine Vor- oder Zwischenrunde gewählt.");
     if (anzahl < 2)
         return nicht("Die nächste Runde braucht mindestens zwei Paare.");
-    const Kreuzauswertung a = werteKreuzrunde(t, ri, regeln);
-    const auto &ms = a.ergebnis.moeglicheSchnitte;
+    const bool mehrheit = nachMehrheit(t, ri, regeln);
+    const std::vector<int> ms = mehrheit ? schnittanalyse(t, ri, regeln).basis.moeglicheSchnitte
+                                         : werteKreuzrunde(t, ri, regeln).ergebnis.moeglicheSchnitte;
     if (std::find(ms.begin(), ms.end(), anzahl) == ms.end())
         return nicht(std::to_string(anzahl) + " Paare sind kein möglicher Schnitt (Kreuzgleichheit).");
     // Zielphase aus dem Ablauf (Regel-Engine Schritt 5). Die Rundenart des
@@ -510,18 +531,19 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
     Schrittanfrage anfrage;
     anfrage.runde = ri;
     anfrage.paare = anzahl;
-    anfrage.wunsch = phasentypDerArt(art);
+    // Mehrheit: die Zahl entscheidet, welche Phasen folgen; ein Wunsch nach der
+    // Rundenart würde das Kleine Finale abschneiden.
+    if (!mehrheit)
+        anfrage.wunsch = phasentypDerArt(art);
     anfrage.option = option;
     const Engineschritt schritt = naechsterSchritt(t, regeln, anfrage);
     if (schritt.art != Schrittart::Phase)
         return nicht(schritt.fehler.empty() ? std::string("Der Ablauf sieht nach dieser Runde keine weitere Runde vor.")
                                             : schritt.fehler);
-    if (schritt.ziele.size() != 1)
-        return nicht("Der Ablauf sieht parallele Phasen vor; das kann der geführte Ablauf noch nicht.");
     const Schrittziel &zielphase = schritt.ziele.front();
     const bool platzierung = zielphase.typ == Phasentyp::Platzierung;
-    Runde neu;
-    neu.art = art;
+    if (schritt.ziele.size() > 1 && !platzierung)
+        return nicht("Der Ablauf sieht parallele Auswahlphasen vor; das kann der geführte Ablauf nicht.");
     if (nachWdsfPlan(t, regeln)) {
         const Schnittanalyse analyse = schnittanalyse(t, ri, regeln);
         const Rundenziel ziel = platzierung ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde;
@@ -540,26 +562,42 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
                          + "); sie sind für eine Zwischenrunde gesetzt. Die nächste Runde muss eine Zwischenrunde sein.");
         }
     }
-    // Feld wie bisher (Freilose, Sternchenpaare, Reihenfolge der Kreuzsummen);
-    // gleich dem Feld der Engine für „gewaehlte“ (einzel-tso-schnitt@1).
-    neu.startnummern = folgefeld(t, ri, anzahl, regeln);
-    if (!platzierung)
-        neu.zuQualifizieren = zielgroesseFolgerunde(t, ri, static_cast<int>(neu.startnummern.size()), regeln);
-    // Eingabeart und eigene Tänze/WR-Liste der Vorrunde übernehmen.
+    const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
     const Runde &vorher = t.runden[static_cast<size_t>(ri)];
-    neu.eingabeart = platzierung ? Eingabeart::Einzelkreuze : vorher.eingabeart;
-    neu.wertungsrichterIds = vorher.wertungsrichterIds;
-    setzePhase(neu, zielphase, ri);
+    std::vector<Runde> neueRunden;
+    for (const Schrittziel &z : inTanzfolge(schritt.ziele)) {
+        Runde neu;
+        neu.art = bezug.implizit ? art : rundenartDesTyps(z.typ, false);
+        // Feld wie bisher (Freilose, Sternchenpaare, Reihenfolge der Kreuzsummen);
+        // gleich dem Feld der Engine für „gewaehlte“ (einzel-tso-schnitt@1).
+        neu.startnummern = mehrheit || schritt.ziele.size() > 1 ? z.starter : folgefeld(t, ri, anzahl, regeln);
+        const Phase *phase = bezug.ablauf && !bezug.implizit ? bezug.ablauf->phase(z.phase) : nullptr;
+        if (const int soll = phase ? mindestStarter(*phase) : 1; static_cast<int>(neu.startnummern.size()) < soll)
+            return nicht(z.name + " braucht mindestens " + std::to_string(soll) + " Starter.");
+        if (!platzierung) {
+            const int eigene = phase ? kreuzvorgabeDerPhase(*phase, static_cast<int>(neu.startnummern.size()), t.turnierform) : 0;
+            neu.zuQualifizieren = eigene > 0 ? eigene
+                                             : zielgroesseFolgerunde(t, ri, static_cast<int>(neu.startnummern.size()), regeln);
+        }
+        // Eingabeart und eigene Tänze/WR-Liste der Vorrunde übernehmen.
+        neu.eingabeart = platzierung ? Eingabeart::Einzelkreuze : vorher.eingabeart;
+        neu.wertungsrichterIds = vorher.wertungsrichterIds;
+        setzePhase(neu, z, ri);
+        setzeRundenangaben(neu, t, regeln);
+        neueRunden.push_back(std::move(neu));
+    }
     t.runden[static_cast<size_t>(ri)].schnitt = anzahl;
     // Spätere Runden fallen weg: Runde `ri` ist wieder offen (Rücknahme, Schritt 6).
     // Schema 2: eine vom Ablauf gesetzte Phase bleibt (Schritt 8, Kleinfund 5c).
     if (ri + 1 < static_cast<int>(t.runden.size()) && !phaseVomAblaufGesetzt(t, ri, regeln))
         gibPhaseFrei(t.runden[static_cast<size_t>(ri)]);
     t.runden.erase(t.runden.begin() + ri + 1, t.runden.end());
-    t.runden.push_back(neu);
+    t.runden.insert(t.runden.end(), neueRunden.begin(), neueRunden.end());
     normalisiere(t);
-    belegeAjsVor(t, ri + 1, regeln);
-    halteSchnappschussFest(t, static_cast<int>(t.runden.size()) - 1, regeln);
+    for (int i = ri + 1; i < static_cast<int>(t.runden.size()); ++i)
+        belegeAjsVor(t, i, regeln);
+    for (int i = ri + 1; i < static_cast<int>(t.runden.size()); ++i)
+        halteSchnappschussFest(t, i, regeln);
     return true;
 }
 
@@ -569,6 +607,23 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
 {
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
         return false;
+    if (nachMehrheit(t, ri, regeln)) {
+        Schrittanfrage a;
+        a.runde = ri;
+        a.paare = anzahl;
+        const Engineschritt s = naechsterSchritt(t, regeln, a);
+        if (s.art != Schrittart::Phase)
+            return true;
+        const auto ziele = inTanzfolge(s.ziele);
+        if (t.runden.size() < static_cast<size_t>(ri) + 1 + ziele.size())
+            return true;
+        for (std::size_t i = 0; i < ziele.size(); ++i) {
+            const Runde &r = t.runden[static_cast<size_t>(ri) + 1 + i];
+            if (r.phase != ziele[i].phase || r.startnummern != ziele[i].starter)
+                return true;
+        }
+        return false;
+    }
     return folgefeld(t, ri, anzahl, regeln) != t.runden[static_cast<size_t>(ri) + 1].startnummern;
 }
 
@@ -773,7 +828,16 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                 return wartet("Es liegt keine Auslosung vor.");
             if (!auslosungPasst(t, *r))
                 return blockiert("Die Auslosung passt nicht zum Starterfeld.");
+        } else if (r->einzelvortrag) {
+            // Vorträge: die Startfolge wird auch in Platzierungsrunden gelost.
+            h.stand += hatAuslosung(*r) ? " · Startfolge liegt vor" : " · Startfolge noch nicht gelost";
+            if (!hatAuslosung(*r))
+                return wartet("Die Startfolge ist noch nicht gelost.");
+            if (!auslosungPasst(t, *r))
+                return blockiert("Die Startfolge passt nicht zum Starterfeld.");
         }
+        if (const std::string m = wrGruppenHindernis(t, *r); !m.empty())
+            return wartet(m);
         return h;
     case Ablaufschritt::Wertung: {
         if (!r)
@@ -818,7 +882,9 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                   + " Paaren kommen weiter";
         const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(v, t));
         const Kreuzauswertung ka = werteKreuzrunde(t, ri, regelnDesTurniers(v, t));
-        const auto &mog = ka.ergebnis.moeglicheSchnitte;
+        const auto &mog = a.basis.moeglicheSchnitte.empty() || !nachMehrheit(t, ri, regelnDesTurniers(v, t))
+                              ? ka.ergebnis.moeglicheSchnitte
+                              : a.basis.moeglicheSchnitte;
         if (std::find(mog.begin(), mog.end(), r->schnitt) == mog.end())
             return blockiert(std::to_string(r->schnitt) + " Paare sind wegen Kreuzgleichheit nicht möglich.");
         const int o = schnittoption(a, r->schnitt);
@@ -1107,6 +1173,16 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         int ersten = 0;
         for (const auto &p : e.ergebnis.plaetze)
             ersten += p.platz < 2.0;
+        // Eigener Ablauf: Stichrunde nur um die dort genannten Plätze.
+        if (const Regelwerk &rw = regelnDesTurniers(v, t); !r->plaetze.leer() && !ablaufDesTurniers(t, rw, false).implizit) {
+            const Stichrundenanlass a = stichrundeUmPlatzEins(t, rw);
+            h.insert(h.end(), e.hinweise.begin(), e.hinweise.end());
+            if (a.moeglich)
+                h.push_back("Platz " + platzText(a.platz) + " ist geteilt: Das Regelwerk sieht eine Stichrunde vor.");
+            else if (std::any_of(e.ergebnis.plaetze.begin(), e.ergebnis.plaetze.end(), [](const Endplatz &p) { return p.geteilt; }))
+                h.push_back("Mindestens ein Platz bleibt geteilt; eine Stichrunde sieht das Regelwerk dafür nicht vor.");
+            break;
+        }
         if (ersten > 1)
             h.push_back(t.stichrunden.empty() || stichrundeIndex(t, Stichrundenzweck::PlatzEins) < 0
                             ? "Platz 1 ist geteilt. " + gleichstandPlatzEinsHinweis(regelnDesTurniers(v, t))
@@ -1152,6 +1228,22 @@ bool begrenzeSchritt(Turnier &t)
     return a.schritt != vorher.schritt || a.runde != vorher.runde;
 }
 
+namespace {
+
+// Folgt auf die Platzierungsrunde `ri` eine weitere aus demselben Übergang
+// (Großes Finale nach dem Kleinen)? Nur Runden mit Platzvorgabe des Ablaufs;
+// Altdateien mit zwei Endrunden bleiben unberührt.
+bool weitereplatzierung(const Turnier &t, int ri)
+{
+    const int n = static_cast<int>(t.runden.size());
+    if (ri < 0 || ri + 1 >= n)
+        return false;
+    const Runde &a = t.runden[static_cast<size_t>(ri)], &b = t.runden[static_cast<size_t>(ri) + 1];
+    return istPlatzierungsrunde(a) && istPlatzierungsrunde(b) && !a.plaetze.leer() && !b.plaetze.leer();
+}
+
+} // namespace
+
 void schrittWeiter(Turnier &t)
 {
     auto &a = t.ablauf;
@@ -1171,7 +1263,14 @@ void schrittWeiter(Turnier &t)
         a.schritt = Ablaufschritt::Rundenermittlung;
         a.runde = std::min(a.runde + 1, std::max(n - 1, 0));
         break;
-    case Ablaufschritt::Endrundenergebnis: a.schritt = Ablaufschritt::Turnierende; break;
+    case Ablaufschritt::Endrundenergebnis:
+        if (weitereplatzierung(t, a.runde)) {
+            a.runde += 1;
+            a.schritt = Ablaufschritt::Rundenermittlung;
+        } else {
+            a.schritt = Ablaufschritt::Turnierende;
+        }
+        break;
     case Ablaufschritt::Turnierende: break;
     }
 }
@@ -1194,7 +1293,7 @@ void schrittZurueck(Turnier &t)
             a.schritt = Ablaufschritt::Checkin;
         } else {
             a.runde -= 1;
-            a.schritt = Ablaufschritt::Qualifikation;
+            a.schritt = weitereplatzierung(t, a.runde) ? Ablaufschritt::Endrundenergebnis : Ablaufschritt::Qualifikation;
         }
         break;
     case Ablaufschritt::Wertung: a.schritt = Ablaufschritt::Rundenermittlung; break;
@@ -1270,7 +1369,8 @@ void rueckeNach(Turnier &t, int ri, const std::vector<int> &nummern)
         r.kreuzsummen = std::move(s);
     }
     r.startnummern = std::move(neu);
-    gibPhaseFrei(r); // Starterfeld geändert: neu ableiten (Schritt 6)
+    if (r.bezeichnung.empty()) // vom Ablauf gesetzte Phase (Schema 2) bleibt
+        gibPhaseFrei(r); // Starterfeld geändert: neu ableiten (Schritt 6)
     normalisiere(t);
 }
 

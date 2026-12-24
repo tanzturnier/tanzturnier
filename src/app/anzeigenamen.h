@@ -25,6 +25,8 @@ QString anzeigeTanz(const std::string &tanz);
 QString anzeigeTanzkuerzel(const std::string &tanz);
 // Rundenname in Worten: „1. Zwischenrunde“ → „Intermediate round 1“.
 QString anzeigeRundenname(const QString &deutsch);
+// Rundenname im Satz: „die Endrunde“, „das Große Finale“ → „the Final“.
+QString anzeigeRundeMitArtikel(const std::string &name);
 // Wie rundenName bzw. planrundenName des Kerns.
 QString anzeigeRunde(const Turnier &t, int runde);
 QString anzeigePlanrunde(const std::string &kennung, bool generalLook = false);

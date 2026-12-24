@@ -113,6 +113,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videogpu.cpp
     videosignal.h
     videosignal.cpp
+    videopruefstand.cpp
     videosignalprobe.cpp
     videosignalzeile.h
     videosignalzeile.cpp

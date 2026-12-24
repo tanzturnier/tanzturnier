@@ -21,7 +21,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Tasten: Strg+Pfeil links/rechts blättert, was zur Einblendung gehört (Paar, Tanz, Platz, Gruppe oder Seite). Startnummer tippen und Eingabe legt das Paar in die Vorschau. Nach jeder Auswahl in einer Liste liegt der Tastenfokus auf der Vorschau, Tasten verstellen die Listen dann nicht mehr.
 - Hintergrund, Uhr und Animationen wirken sofort auf beide Bilder: Key-Farbe (Farbdialog, Vorgabe Magenta), Schwarz oder ein Bild (füllt die Fläche). Die Wahl wird gespeichert.
   „Uhr immer zeigen“ setzt eine kleine Uhr oben rechts zu Bauchbinden und Tafeln.
-- „Pause, weiter“: Haken setzen, Uhrzeit einstellen (Vorschlag: in zehn Minuten) und bei Bedarf auswählen oder schreiben, was danach kommt. Auf der Tafel steht dann „Weiter um 15:30 Uhr“ und „mit …“. Ist die Zeit vorbei, weist das Steuerfenster darauf hin; die Tafel bleibt, wie sie ist.
+- „Pause, weiter“: Haken setzen, Uhrzeit einstellen (Vorschlag: in zehn Minuten) und bei Bedarf auswählen oder schreiben, was danach kommt. Auf der Tafel steht dann „Weiter um 15:30 Uhr“ und „mit …“. Ist die Zeit erreicht, steht dort von selbst „Gleich geht es weiter“, und das Steuerfenster weist darauf hin.
 - „Bauchbinden von selbst ausblenden nach“: 2 bis 60 Sekunden, ab Werk aus. Gilt für Tanz, Paar, Offizielle und Infotext; Siegerehrung, Listen und Tafeln bleiben stehen. Die Restzeit steht über dem Sendebild, neues Senden beginnt die Zeit von vorn.
 - „Ergebnis“: Freigabe je Turnier (siehe Schutz vor vorzeitiger Veröffentlichung).
 - Läuft im Turnier schon eine andere Runde als die gewählte, steht daneben ein Knopf dorthin („Zur Endrunde“), beim Turnier „Zum laufenden“. Laufen mehrere, gilt das erste, das zum Filter passt. Umgeschaltet wird nicht von selbst, weil man die Qualifizierten der alten Runde oft noch zeigt. Bei Tanz, Paar und Einteilung weist das Steuerfenster zusätzlich darauf hin.
@@ -39,6 +39,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - **Tanz:** Turnier, Runde, „Tanz 1 von 5“, Zahl der Paare.
 - **Einteilung, Qualifizierte:** bis 24 Paare mit Namen, Flagge und Verein auf gleichmäßig gefüllten Seiten zu höchstens 8 Zeilen, darüber nur die Nummern. Bei Qualifizierten zusätzlich „6 von 9 weiter“, bei „Tanz“ das Ziel der Runde.
 - **Paar:** über dem Balken Turnier und Runde. **Ausgeschiedene:** mit erreichtem Platz.
+- **Formation:** „Paar“ nennt den Auftritt in der gelosten Folge („Formation 3 von 8“), ◀ ▶ blättert in dieser Folge. „Tanz“ zeigt statt eines Tanzes die Runde, „Einteilung“ die Startfolge. Ergebnis und Wertung zählen über Großes und Kleines Finale durch. „Wertung“ zeigt die offen gezeigten Plätze der Wertungsrichter, die unteren zuerst.
 - **Eröffnung:** Titel, Turnier, Ort, Datum, Logo. **Wertungsgericht:** alle Wertungsrichter der Runde. **Podest:** die ersten drei nebeneinander, auch bei geteilten Plätzen.
 - **Zwischenstand:** in der Endrunde nach jedem vollständig gewerteten Tanz Platz je Tanz und Summe, gerechnet wie am Ende. Nach dem letzten Tanz verweist er auf die Wertung.
 - **Kiss and Cry** (Endrunden mit absoluter Wertung, AJS): die Punkte eines Paars nach seinem Tanz, Feld für Feld: TQ, MM, PS, CP, ein Abzug, der Tanz, die Gesamtsumme, zuletzt der Platz. Paar und Tanz wählen, dann deckt jedes „Auf Sendung“ das nächste Feld auf; mit „von selbst aufdecken“ (Reiter „Darstellung“) laufen die Felder im eingestellten Abstand. Der Platz zählt nur Paare, die bis zu diesem Tanz fertig gewertet sind („1 von 3“), und bleibt stehen, wenn das nächste Paar dazukommt. Die Wertungen einzelner Wertungsrichter zeigt das Programm nie. Geht bei Einzel- und Solotänzen, auch für Teams.
@@ -61,7 +62,7 @@ Einblendungen kommen und gehen bewegt, im Sendebild und in der Ausgabe. Die Vors
 | Bauchbinde | goldenes Feld wischt auf, Balken klappt nach rechts, Text schiebt sich hoch | 0,55 s |
 | Paar zu Paar, Tanz zu Tanz | Balken bleibt, nur der Text wechselt | 0,28 s |
 | Sieger | wie Bauchbinde, danach läuft ein Lichtstreif einmal über den Balken | 1,4 s |
-| Ergebnis, Wertung, Ausgeschiedene | Kopf, dann Zeile für Zeile; beim Blättern bleibt die Tafel stehen, überzählige Zeilen klappen weg | bis 1 s |
+| Ergebnis, Wertung, Ausgeschiedene | Kopf, dann Zeile für Zeile; beim Blättern bleibt die Tafel stehen, überzählige Zeilen klappen weg, zusätzliche rollen in einem Stück auf | bis 1 s |
 | Nummern | Kachel für Kachel | 0,9 s |
 | Kiss and Cry | nur das neue Feld klappt auf | 0,6 s |
 | Tanz stehen lassen, kleine Uhr | klappen auf und zu, beim Tanzwechsel schiebt sich nur der Text | 0,3 s |
@@ -201,6 +202,10 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 - Ändert eine Korrektur ein Ergebnis, eine Qualifikation oder die Einteilung auf Sendung oder gehört eine Startnummer plötzlich zu einem anderen Paar, wird die Einblendung weggenommen und kommt nicht von selbst zurück. Der Bediener prüft und sendet neu.
 - Nichts geht von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.
 - In allen anderen Fällen bleibt die Einblendung leer; das Steuerfenster nennt den Grund.
+
+## Anforderungen als Behave-Szenarien
+
+Die Anforderungen des Prüfers für Fernsehgrafik stehen als Szenarien in `tests/behave/features` und laufen unter Linux in ctest als `behave_video_*` mit, wenn Python mit behave, Pillow und numpy da ist. Sie steuern das echte Programm über `tanzturnier --video-pruefstand` (Befehle als JSON-Zeilen, eigene Einstellungen, keine Turnierdaten). Einrichten und Grenzen: `tests/behave/README.md`.
 
 ## Prüfen ohne Fenster
 

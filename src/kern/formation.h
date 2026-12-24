@@ -1,0 +1,92 @@
+// Vortragswettbewerbe mit ganzen Gruppen (Formation, Solo-Formation), additiv
+// 2026-12-24. Was hier rechnet, wird allein vom Ablauf der Regeldatei
+// eingeschaltet (kern/ablaufdefinition.h, Schema 2) und steht dann an der Runde
+// (Runde::einzelvortrag, wrGruppen, gleichstandGruppe, bezeichnung). Der Kern
+// fragt nirgends nach dem Namen der Wettbewerbsart.
+//
+// Regeln: DTV-TSO 2027 Teil G I (Formation) und G II (Solo-Formation),
+// Fundstellen an den Funktionen. Annahmen F-A1 ff.: docs/wettbewerbsarten/formation.md, Abschnitt 10.
+#pragma once
+
+#include "kern/ablaufdefinition.h"
+#include "kern/gesamtergebnis.h"
+#include "kern/modell.h"
+#include "kern/qualifikation.h"
+
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace tz {
+
+struct Regelwerk;
+struct Endrundenauswertung;
+
+// --- Auswahl mit Mehrheit der Kreuze (kreuzmehrheit@1) -------------------------
+
+// Kreuze je Wertungsrichter für ein Feld von `starter` in dieser Phase:
+// jeForm (z. B. DM 6 bzw. 4, G I 17.4), sonst fest oder Anteil mit Rundung
+// (zwei Drittel, G I 17.3). Immer kleiner als das Feld. 0 = die Phase nennt
+// keine eigene Vorgabe (Art „tabelle“ oder keine).
+int kreuzvorgabeDerPhase(const Phase &p, int starter, const std::string &turnierform);
+
+// Führt die Auswahlphase der Runde das Weiterkommen über die Mehrheit
+// (kreuzmehrheit@1)? Beim Einzel (Schema 1, implizit) immer nullptr.
+const Phase *mehrheitsphase(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
+
+// Zahl der Starter, die von mehr als der Hälfte der Wertungsrichter ein Kreuz
+// haben (4 von 6, 5 von 8, 6 von 10; G I 15.3.2).
+int starterMitMehrheit(const Turnier &t, const Runde &r);
+
+// Bewertung aller möglichen Schnitte nach kreuzmehrheit@1. Pflicht ist die
+// Zahl der Starter mit Mehrheit; sind es weniger als der Mindestanteil oder die
+// Mindestzahl, der nächste mögliche Schnitt nach Kreuzsumme; sind es mehr als
+// die Höchstzahl, der größte mögliche Schnitt darunter. Jede andere Zahl ist
+// Entscheidung der Turnierleitung (D 4.5.3) mit Begründung, außer sie verletzt
+// Mindest- oder Höchstzahl.
+Schnittanalyse mehrheitsschnitte(const Turnier &t, int rundenIndex, const Phase &p, const Regelwerk &regeln);
+
+// Starter der Runde, die weiter tanzen dürfen: ohne Ausfälle dieser Runde
+// (Abbruch: letzter Platz der Runde, G I 20.4) und ohne Disqualifizierte.
+std::vector<int> aktiveStarter(const Turnier &t, const Runde &r);
+// Die ersten `anzahl` davon nach Kreuzsumme, aufsteigend nach Startnummer.
+std::vector<int> mehrheitsfeld(const Turnier &t, const Runde &r, int anzahl);
+
+// --- Startfolge und WR-Gruppen (vor jeder Runde gelost, G I 15.2, 18.1) --------
+
+// Lost die Startfolge: Gruppen zu je einem Starter, gleich für alle Tänze.
+void loseStartfolge(Turnier &t, int rundenIndex, std::uint64_t startwert, const std::string &zeitpunkt);
+// Startnummern in Startfolge (leer ohne passende Auslosung).
+std::vector<int> startfolge(const Turnier &t, const Runde &r);
+// Verteilt das Wertungsgericht der Runde gleichmäßig auf ihre WR-Gruppen.
+void loseWrGruppen(Turnier &t, int rundenIndex, std::uint64_t startwert);
+// Leer = die Runde hat keine WR-Gruppen oder jede ist gelost und passt zum
+// Wertungsgericht (jeder genau einmal, gleich groß). Sonst der Grund.
+std::string wrGruppenHindernis(const Turnier &t, const Runde &r);
+// WR-Gruppe eines Wertungsrichters in der Runde; nullptr = keine.
+const Wrgruppe *wrGruppe(const Runde &r, int wertungsrichterId);
+// "TQ/MM" zu den Gebieten einer Gruppe.
+std::string gebieteText(const Wrgruppe &g);
+
+// --- Gleichstand nach dem Majoritätssystem (untere-wr@1, G I 19.3) --------------
+// Annahme F-A1: Unter den gleichstehenden Startern entscheidet die Majorität
+// (Anhang 2 Regeln 5–8), gerechnet nur mit den Wertungen der Gruppe
+// Runde::gleichstandGruppe. Bleibt auch das gleich, ist der Platz geteilt.
+// Ändert Plätze und Tanzplätze, nennt jede Entscheidung in `hinweise`.
+void loeseGleichstandMitGruppe(Endrundenauswertung &e, const Turnier &t, const Runde &r);
+
+// --- Platzziffern eines Ligaturniers (G I 20 / G II 70) -------------------------
+
+struct Platzziffer {
+    int startnummer = 0;
+    int zehntel = 0;       // 35 = 3,5 (geteilter Platz 3.–4.)
+    std::string grund;     // leer = ertanzter Platz
+    bool operator==(const Platzziffer &) const = default;
+};
+std::string platzzifferText(int zehntel); // "3", "3,5"
+// Leer, wenn der Ablauf keine Platzziffern vorsieht oder das Ergebnis noch
+// nicht feststeht. Nicht angetretene Meldungen am Ende.
+std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln);
+
+} // namespace tz

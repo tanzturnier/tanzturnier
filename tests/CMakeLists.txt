@@ -69,6 +69,8 @@ target_compile_definitions(tst_regelwerkschema2 PRIVATE TZ_TESTDATEN="${PROJECT_
 # Regel-Engine (Entwurf Schritt 5): Ablaufgraph, Bausteine, Sperre, Beispielrechnungen.
 tz_test(tst_engine daten)
 target_compile_definitions(tst_engine PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
+# Formation und Solo-Formation (kern/formation.h) mit der mitgelieferten Regeldatei.
+tz_test(tst_formation daten)
 # Ablaufplan (kern/ablaufplan.h): Graph und Layout aus den Ablaufdaten der
 # Schema-2-Testdateien und dem impliziten Ablauf der Schema-1-Dateien.
 tz_test(tst_ablaufplan daten)
@@ -95,4 +97,35 @@ endif()
 find_program(TANZTURNIER_NODE node)
 if(TANZTURNIER_NODE)
     add_test(NAME digi_live COMMAND ${TANZTURNIER_NODE} "${CMAKE_CURRENT_SOURCE_DIR}/digi-live.mjs")
+endif()
+
+# Anforderungen an die Videoausgabe als Behave-Szenarien (tests/behave/README.md).
+# Braucht Python mit behave, Pillow und numpy; ein eigenes Python nennt man mit
+# -DTZ_BEHAVE_PYTHON=/pfad/python. Fehlt etwas, sagt CMake das und lässt sie weg.
+if(LINUX AND TARGET tanzturnier)
+    set(TZ_BEHAVE_PYTHON "" CACHE FILEPATH "Python mit behave, Pillow und numpy für tests/behave")
+    set(behave_python "${TZ_BEHAVE_PYTHON}")
+    if(NOT behave_python)
+        find_package(Python3 COMPONENTS Interpreter QUIET)
+        set(behave_python "${Python3_EXECUTABLE}")
+    endif()
+    set(behave_fehlt 1)
+    if(behave_python)
+        execute_process(COMMAND "${behave_python}" -W ignore -c "import behave, PIL, numpy"
+            RESULT_VARIABLE behave_fehlt OUTPUT_QUIET ERROR_QUIET)
+    endif()
+    if(behave_fehlt)
+        message(WARNING "Behave-Szenarien der Videoausgabe laufen NICHT in ctest: Python mit behave, Pillow und numpy fehlt (tests/behave/README.md)")
+    else()
+        file(GLOB behave_dateien CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/behave/features/*.feature")
+        foreach(datei ${behave_dateien})
+            get_filename_component(name "${datei}" NAME_WE)
+            add_test(NAME behave_video_${name}
+                COMMAND "${behave_python}" -W ignore -m behave --no-color -f progress3 "${datei}"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/behave")
+            set_tests_properties(behave_video_${name} PROPERTIES TIMEOUT 300
+                SKIP_REGULAR_EXPRESSION "\n0 scenarios passed, 0 failed" # nur am Gerät: übersprungen, nicht bestanden
+                ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;TZ_ATTRAPPEN=${CMAKE_CURRENT_BINARY_DIR}/attrappen")
+        endforeach()
+    endif()
 endif()

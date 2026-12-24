@@ -137,6 +137,8 @@ void setzeBild(QPainter &p, const QPointF &ort, const QImage &bild)
 }
 
 std::atomic_int gekuerzteTexte = 0; // zählt mit für die Proben in schreibeVideoBeispiele
+QMutex gekuerztSperre;
+QStringList gekuerztZuletzt; // höchstens 100, für nimmGekuerzteTexte
 
 // Text in `r` einpassen: zu lang → mit „…“ gekürzt.
 void text(QPainter &p, const QRectF &r, const QString &t, const QFont &f, const QColor &farbe,
@@ -146,8 +148,12 @@ void text(QPainter &p, const QRectF &r, const QString &t, const QFont &f, const 
         return;
     const QFontMetricsF fm(f);
     const QString kurz = fm.elidedText(t, Qt::ElideRight, r.width() + 1.0); // ein gerundetes Feld kürzt nicht
-    if (kurz != t)
+    if (kurz != t) {
         ++gekuerzteTexte;
+        const QMutexLocker halt(&gekuerztSperre);
+        if (gekuerztZuletzt.size() < 100)
+            gekuerztZuletzt << t;
+    }
     const double k = p.deviceTransform().m11();
     const double rand = 4.0; // Überhang der Buchstaben
     const double breite = fm.horizontalAdvance(kurz);
@@ -705,16 +711,27 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
             zahlen(p, QRectF(x + breite - rechtsB, r.top(), rechtsB, r.height()), s.spalten, s, g, true);
         });
     }
+    // Hat die neue Seite mehr Zeilen, rollt sich der zusätzliche Teil als ein Stück
+    // auf: Zeile für Zeile schiene zwischen zweien das Kamerabild durch.
+    const qsizetype alt = von ? von->zeilen.size() : 0;
+    const double neuOben = y + static_cast<double>(alt) * (zeilenhoehe + abstand) - abstand;
+    const double neuUnten = y + static_cast<double>(s.zeilen.size()) * (zeilenhoehe + abstand) - abstand;
+    const double neuAb = static_cast<double>(alt) * kZeileTakt;
+    const double neuBis = static_cast<double>(std::max<qsizetype>(s.zeilen.size(), 1) - 1) * kZeileTakt + kZeileAuf;
+    const double rolle = neuOben + (neuUnten - neuOben) * (neuBis > neuAb ? weichAus((t - neuAb) / (neuBis - neuAb)) : 1.0);
     for (qsizetype i = 0; i < s.zeilen.size(); ++i) {
         const Videozeile &z = s.zeilen.at(i);
         const QRectF r(x, y, breite, zeilenhoehe);
+        const bool zusaetzlich = von && i >= alt;
         const double auf = weichAus((t - zeilenAb - static_cast<double>(i) * kZeileTakt) / kZeileAuf);
         // Auftritt von links nach rechts, Seitenwechsel von oben nach unten.
         // Die Fuge darunter gehört zur Zeile, damit die Tafel überall deckt.
         const double ganzH = zeilenhoehe + (i + 1 < s.zeilen.size() ? abstand : 0.0);
-        if (von && i > 0 && auf > 0)
+        if (zusaetzlich)
+            p.fillRect(QRectF(x, y - abstand, breite, std::clamp(rolle - y + abstand, 0.0, abstand)), grund);
+        else if (von && i > 0 && auf > 0)
             p.fillRect(QRectF(x, y - abstand, breite, abstand), grund);
-        begrenzt(p, von ? QRectF(x, y, breite, ganzH * auf) : QRectF(x, y, breite * auf, ganzH), [&] {
+        begrenzt(p, von ? QRectF(x, y, breite, zusaetzlich ? std::clamp(rolle - y, 0.0, ganzH) : ganzH * auf) : QRectF(x, y, breite * auf, ganzH), [&] {
         p.fillRect(QRectF(x, y + zeilenhoehe, breite, ganzH - zeilenhoehe), grund);
         p.fillRect(r, i % 2 == 0 ? zeileA : zeileB);
         const QRectF feld(x, y, linksB, zeilenhoehe);
@@ -1616,6 +1633,12 @@ QStringList messeVideowege(int *fehler)
     return bericht;
 }
 
+QStringList nimmGekuerzteTexte()
+{
+    const QMutexLocker halt(&gekuerztSperre);
+    return std::exchange(gekuerztZuletzt, {});
+}
+
 int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
 {
     const Veranstaltung v = druckDemo();
@@ -1690,6 +1713,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
     bild(Videobild::Wertung, nichts);
     bild(Videobild::Pause, [&](Videowahl &w) {
         w.pauseBis = QTime(15, 30);
+        w.jetzt = QDateTime(QDate(2026, 12, 19), QTime(15, 10));
         w.pauseMit = QStringLiteral("Hauptgruppe C Standard · Endrunde");
     }, QStringLiteral("weiter"));
     bild(Videobild::Eroeffnung, nichts);
@@ -2191,7 +2215,10 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         const Videoszene wertung = szene(Videobild::Wertung, [](Videowahl &) {});
         const Videoszene ergebnis2 = szene(Videobild::Ergebnis, [](Videowahl &w) { w.seite = 1; });
         const Videoszene quali = szene(Videobild::Qualifizierte, [&](Videowahl &w) { w.runde = vorrunde; });
-        const Videoszene pause = szene(Videobild::Pause, [](Videowahl &w) { w.pauseBis = QTime(15, 30); });
+        const Videoszene pause = szene(Videobild::Pause, [](Videowahl &w) {
+            w.pauseBis = QTime(15, 30);
+            w.jetzt = QDateTime(QDate(2026, 12, 19), QTime(15, 10));
+        });
         struct Bewegung {
             const char *name;
             const Videoszene &von;
@@ -2817,8 +2844,9 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe(rufe(QStringLiteral("probe/infotext?zeile1=Gr%C3%BC%C3%9Fe%20%26%20Dank")) == 200
                   && st.szene().titel == QStringLiteral("Grüße & Dank"),
               QStringLiteral("Infotext mit Umlauten"));
-        probe(rufe(QStringLiteral("probe/pause?bis=15:30&mit=Endrunde")) == 200 && st.wahl().bild == Videobild::Pause
-                  && st.szene().hervorgehoben == QStringLiteral("Weiter um 15:30 Uhr")
+        const QString bis = QTime::currentTime().addSecs(3600).toString(QStringLiteral("HH:mm"));
+        probe(rufe(QStringLiteral("probe/pause?mit=Endrunde&bis=") + bis) == 200 && st.wahl().bild == Videobild::Pause
+                  && st.szene().hervorgehoben == QStringLiteral("Weiter um %1 Uhr").arg(bis)
                   && st.szene().untertitel == QStringLiteral("mit Endrunde") && st.sendeszene().form == Videoform::Leer,
               QStringLiteral("Pause mit Uhrzeit in die Vorschau"));
         const QTime jetzt = QTime::currentTime();

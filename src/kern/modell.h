@@ -366,6 +366,15 @@ struct Feldherkunft {
     Feldliste liste = Feldliste::Gewaehlte;
 };
 
+// WR-Gruppe einer Runde (Formation, TSO G I 18.1: „untere“ und „obere“
+// Wertungsrichter, vor jeder Runde neu gelost). Ohne IDs: noch nicht gelost.
+struct Wrgruppe {
+    std::string name;                    // "untere"
+    std::vector<std::string> gebiete;    // "TQ", "MM"
+    std::vector<int> wertungsrichterIds;
+    bool operator==(const Wrgruppe &) const = default;
+};
+
 // Wertungen einer Runde: wertungen[tanz][starter][wertungsrichter].
 // Die Reihenfolge der Starter ist die von `startnummern`, die der Tänze und
 // Wertungsrichter die der effektiven Listen der Runde.
@@ -406,6 +415,14 @@ struct Runde {
     Feldherkunft feldAus;
     // Verwendete Bausteine (Schritt 6, Entwurf 4.2; kern/schnappschuss.h). Leer = nicht festgehalten.
     Rundenschnappschuss schnappschuss;
+    // --- Vortragswettbewerbe, z. B. Formation (additiv 2026-12-24) ---
+    // Gesetzt vom Ablauf der Regeldatei (kern/engine, setzeRundenangaben); beim
+    // Einzel immer leer.
+    std::string bezeichnung;             // Anzeigename der Phase („Großes Finale“); leer = nach Rundenart
+    std::string auswertung;              // Rechenbaustein („majoritaet@1“); leer = nach Erfassung
+    bool einzelvortrag = false;          // Startfolge je Runde gelost, ein Starter je Auftritt
+    std::vector<Wrgruppe> wrGruppen;
+    std::string gleichstandGruppe;       // WR-Gruppe, die bei Gleichstand entscheidet (untere-wr@1)
     // Zeitplan (additiv 2026-12-24): ein Eintrag für die ganze Runde, bei einer
     // je Tanz aufgeteilten Runde einer je Tanz. Schreiben nur über kern/zeitplan.h.
     std::vector<Istzeit> istzeiten;

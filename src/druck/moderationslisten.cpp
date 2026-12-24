@@ -67,8 +67,8 @@ Endstand endstand(const Veranstaltung &v, const Turnier &t)
     // Eine angesetzte Stichrunde um Platz 1 entscheidet das Endergebnis mit.
     for (const Stichrunde &s : t.stichrunden)
         if (s.zweck == Stichrundenzweck::PlatzEins && !werteStichrundeImTurnier(t, s, regeln).auswertbar) {
-            e.fehler = QStringLiteral("Die Stichrunde um Platz 1 ist noch nicht ausgewertet; das Endergebnis steht "
-                                      "noch nicht fest.");
+            e.fehler = QStringLiteral("Die Stichrunde um Platz %1 ist noch nicht ausgewertet; das Endergebnis steht "
+                                      "noch nicht fest.").arg(std::max(1, s.platzVon));
             return e;
         }
     for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regeln).zeilen) {

@@ -331,3 +331,24 @@ Einschätzung, keine Regel:
 ### Zur Umsetzung
 - Gehört Formation überhaupt in eine Regeldatei (`regelwerk/dtv-tso-2027.json`) oder in eine eigene Wettbewerbsart-Datei? Schema 1 kennt weder Ligen noch WR-Gruppen
 - ESV-Schnittstelle für Mannschaftsaufstellung/Ersatzeinsatz: Format nicht bekannt
+
+## 10. Umsetzung und Annahmen (Stand 2026-12-24)
+
+Umgesetzt ist Formation und Solo-Formation nach DTV-TSO 2027 als Ablauf in `regelwerk/dtv-tso-2027.json` (Revision 3). Bausteine: `src/kern/formation.h`. Wo die TSO schweigt oder sich widerspricht, gelten diese Annahmen; sie sind mit dem Verband zu klären.
+
+| Nr. | Annahme | Stelle |
+|---|---|---|
+| F-A1 | Erfasst werden nur Kreuze und Plätze. Punkte je Wertungsgebiet bleiben beim Wertungsrichter. | G I 17.5, D 12.2 |
+| F-A2 | Bleibt nach allen Regeln der Majorität (5–8) ein Gleichstand, entscheidet unter diesen Formationen die Majorität der unteren Wertungsrichter; erst danach wird der Platz geteilt. | G I 19.3 |
+| F-A3 | Kreuzvorgabe „zwei Drittel“ wird kaufmännisch gerundet. | G I 17.3 |
+| F-A4 | Haben weniger als die Hälfte die Mehrheit der Kreuze, wird nach Kreuzsumme bis zur Hälfte aufgefüllt. | G I 15.3.1, 15.3.3 |
+| F-A5 | Haben nach der Zwischenrunde mehr als 6 die Mehrheit, kommen die 6 mit den meisten Kreuzen weiter. | G I 15.3.5 |
+| F-A6 | Im Großen Finale sind 7 Formationen erlaubt, die Plätze gehen dann von 1 bis 7. | G I 15.3.3 gegen 17.5 |
+| F-A7 | Aufstiegsturnier: höchstens 7 in der Endrunde, wie im Großen Finale. | G I 15 |
+| F-A8 | Deutsche Meisterschaft: Die 6 und 4 Kreuze sind auch die Zahl der Weiterkommenden. | G I 17.4 |
+| F-A9 | Einladungsturniere laufen wie Ligaturniere. | G I 14.4 |
+| F-A10 | Das Kleine Finale wird vor dem Großen getanzt und beginnt mit dem Platz hinter dessen Feld. | G I 15.3 |
+| F-A11 | Wer disqualifiziert ist oder abgebrochen hat, tanzt in keiner weiteren Runde. | C 19.1 |
+| F-A12 | Beim Lift-Verstoß zählen nur die unteren Wertungsrichter; „Mehrzahl“ heißt mehr als die Hälfte. | G I 17.6 |
+
+Noch nicht umgesetzt: Aufstellung mit Ersatz, Trainern und Musik, die ESV-Datei (das Programm lehnt sie mit Meldung ab), WDSF-Formation mit absoluter Wertung.

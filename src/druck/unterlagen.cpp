@@ -177,7 +177,8 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     for (std::size_t i = 0; i < t.runden.size(); ++i) {
         const Runde &r = t.runden[i];
         const bool kreuz = istAuswahlrunde(r); // Ziel und Weiter nur bei Auswahlrunden
-        const int weiter = i + 1 < t.runden.size() ? static_cast<int>(t.runden[i + 1].startnummern.size()) : 0;
+        const int folge = rundeDerGewaehlten(t, static_cast<int>(i));
+        const int weiter = folge >= 0 ? static_cast<int>(t.runden[static_cast<std::size_t>(folge)].startnummern.size()) : 0;
         runden.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(r.startnummern.size()),
                                kreuz ? QString::number(r.zuQualifizieren) : QStringLiteral("–"),
                                kreuz && weiter ? QString::number(weiter) : QStringLiteral("–"),

@@ -1963,6 +1963,8 @@ bool ladeRegelwerk(const QByteArray &json, Regelwerk &r, QString *fehler, QStrin
     if (p.fehler.isEmpty()) {
         if (!schema2)
             n.ablaeufe = impliziteAblaufdaten(n);
+        else
+            ergaenzeImplizitenAblauf(n); // Arten mit „ablauf“: „implizit“
         for (const Ablaufmeldung &m : pruefeAblaufdaten(n))
             p.fehl(QString::fromStdString(m.pfad), QString::fromStdString(m.text));
     }

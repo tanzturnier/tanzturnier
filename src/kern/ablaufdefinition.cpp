@@ -67,11 +67,11 @@ std::deque<Bausteinbeschreibung> &katalog()
              {}, {"zwischenrunde", "endrunde", "entscheidung"}});
         neu({"entscheidung@1", Facette::Auswahl, true, "Entscheidung::Turnierleitung, Runde::schnitt, schnittBegruendung", {},
              {"entscheidung"}});
-        neu({"kreuzmehrheit@1", Facette::Auswahl, false, "neu (Formation G I 15.3, JMD I 17, WDSF F.7)",
+        neu({kKreuzmehrheit, Facette::Auswahl, true, "kern/formation, mehrheitsschnitte (Formation G I 15.3, WDSF F.7)",
              {P{"mehrheit", Parametertyp::Text, 0, 0, {"mehrAlsHaelfte"}}, P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}},
-              P{"zuWenige", Parametertyp::Text, 0, 0, {"entscheidung"}}, P{"hoechstens", Parametertyp::Zahl, 1, 99, {}},
-              P{"beiMehr", Parametertyp::Text, 0, 0, {"entscheidung", "zwischenrunde"}},
-              P{"mindestens", Parametertyp::Zahl, 1, 99, {}}, P{"direktBis", Parametertyp::Zahl, 1, 99, {}}},
+              P{"zuWenige", Parametertyp::Text, 0, 0, {"kreuzsumme"}}, P{"hoechstens", Parametertyp::Zahl, 1, 99, {}},
+              P{"beiMehr", Parametertyp::Text, 0, 0, {"kreuzsumme"}},
+              P{"hoechstensBeiGleichstand", Parametertyp::Zahl, 1, 99, {}}, P{"mindestens", Parametertyp::Zahl, 1, 99, {}}},
              {"endrunde", "zwischenrunde", "entscheidung"}});
         neu({"rangschnitt@1", Facette::Auswahl, false, "neu (Teile aus AJS-Folgerunde)",
              {P{"zielgroesse", Parametertyp::ZahlOderText, 1, 999, {"ausPlanung"}},
@@ -81,10 +81,11 @@ std::deque<Bausteinbeschreibung> &katalog()
         neu({"platz-nach-rangschluessel@1", Facette::Platzierung, true, "ausgeschiedenePaare, setzeGesamtergebnis", {}, {}});
         // Startfolge
         neu({"gruppen-gelost@1", Facette::Startfolge, true, "kern/auslosung", {}, {}});
-        neu({"folge-gelost-je-runde@1", Facette::Startfolge, false, "neu (Rundenauslosung, Gruppen zu je einer Nummer)", {}, {}});
+        neu({kFolgeJeRunde, Facette::Startfolge, true, "kern/formation, loseStartfolge (Gruppen zu je einer Nummer)", {}, {}});
         neu({"folge-auf-absteigend@1", Facette::Startfolge, false, "neu (JMD)", {}, {}});
         // Gleichstand
         neu({"stichrunde-skating@1", Facette::Gleichstand, true, "kern/stichrunde", {}, {}});
+        neu({kUntereWr, Facette::Gleichstand, true, "kern/formation, loeseGleichstandMitGruppe (G I 19.3)", {}, {}});
         neu({"geteilt-mittelwert@1", Facette::Gleichstand, true, "werteTanz, plaetzeAusEndrunde", {}, {}});
         return l;
     }();
@@ -185,6 +186,7 @@ Ablaufdaten impliziteAblaufdaten(const Regelwerk &r)
 
     Ablaufdefinition e;
     e.name = "einzel";
+    e.implizit = true;
     e.kommentar = "implizit aus Schema 1 (Regel-Engine-Entwurf 2.6)";
     e.planung = bezug(r.regeln.runden.wdsfOpen.empty() ? "einzel-tso-runden@1" : "wdsf-open-runden@1");
     if (ajs)
@@ -238,6 +240,8 @@ Ablaufdaten impliziteAblaufdaten(const Regelwerk &r)
         s2.baustein = bezug("stichrunde-skating@1");
         e.stichrunde = {s1, s2};
     }
+    for (Wertungsschema &w : d.wertungen)
+        w.implizit = true;
     d.ablaeufe.push_back(e);
 
     for (const Wettbewerbsart &w : r.wettbewerbsarten) {
@@ -245,9 +249,33 @@ Ablaufdaten impliziteAblaufdaten(const Regelwerk &r)
         a.art = w.name;
         a.teilnehmer.art = "paar";
         a.ablauf = "einzel";
+        a.implizit = true;
         d.arten.push_back(a);
     }
     return d;
+}
+
+void ergaenzeImplizitenAblauf(Regelwerk &r)
+{
+    Ablaufdaten &d = r.ablaeufe;
+    bool noetig = false;
+    for (const Artablauf &a : d.arten)
+        noetig = noetig || a.ablauf == kAblaufImplizit;
+    if (!noetig || d.ablaufdefinition("einzel"))
+        return;
+    const Ablaufdaten i = impliziteAblaufdaten(r);
+    for (const Wertungsschema &w : i.wertungen)
+        if (d.wertung(w.name))
+            return;
+    d.wertungen.insert(d.wertungen.end(), i.wertungen.begin(), i.wertungen.end());
+    d.ablaeufe.insert(d.ablaeufe.end(), i.ablaeufe.begin(), i.ablaeufe.end());
+    for (Artablauf &a : d.arten)
+        if (a.ablauf == kAblaufImplizit) {
+            a.ablauf = "einzel";
+            a.implizit = true;
+            if (a.teilnehmer.art.empty())
+                a.teilnehmer.art = "paar";
+        }
 }
 
 // --- Prüfung -----------------------------------------------------------------
@@ -453,7 +481,7 @@ private:
             fehl(W + ".auswertung", "skating@1 rechnet über mehrere Tänze; bei Einheit „vortrag“ ist majoritaet@1 zu verwenden");
         if (w.wrGruppen && w.wrGruppen->gebiete.size() > 0 && w.wrGruppen->gebiete.size() != w.wrGruppen->namen.size())
             fehl(W + ".wrGruppen.gebiete", "je Gruppe in namen eine Liste von Wertungsgebieten erwartet");
-        bool genutzt = d.implizit;
+        bool genutzt = d.implizit || w.implizit;
         for (const auto &a : d.ablaeufe)
             for (const auto &p : a.phasen)
                 genutzt = genutzt || p.wertung == w.name;
@@ -888,6 +916,18 @@ private:
         }
     }
 
+    // Fundort in ergänzten Teilen (ergaenzeImplizitenAblauf), die nicht in der Datei stehen?
+    bool ausImplizitem(const std::string &pfad) const
+    {
+        for (const auto &a : d.ablaeufe)
+            if (a.implizit && pfad.starts_with(ablaufPfad(a) + "."))
+                return true;
+        for (const auto &w : d.wertungen)
+            if (w.implizit && pfad.starts_with(wertungPfad(w) + "."))
+                return true;
+        return false;
+    }
+
     void pruefeErfordert()
     {
         if (d.implizit)
@@ -912,7 +952,7 @@ private:
             if (gelistet.count(k))
                 continue;
             for (const auto &[pfad, offen] : orte)
-                if (!offen) {
+                if (!offen && !ausImplizitem(pfad)) {
                     fehl("bausteine.erfordert", "Baustein " + q(k) + " wird verwendet (" + pfad + "), steht aber nicht in der Liste");
                     break;
                 }
@@ -996,7 +1036,7 @@ private:
                     sammleOffenesWertung(*w, g);
             a.sperrgruende = g;
             a.startbar = g.empty();
-            if (a.startbar && !d.implizit) {
+            if (a.startbar && !d.implizit && !a.implizit) {
                 bool hatBeispiel = false;
                 for (const auto &b : d.beispiele)
                     hatBeispiel = hatBeispiel || b.ablauf == a.name;

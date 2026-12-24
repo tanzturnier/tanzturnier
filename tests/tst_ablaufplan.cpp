@@ -48,6 +48,12 @@ Regelwerk mitgeliefert(const char *name)
     return lade(QStringLiteral(TZ_REGELWERK_ORDNER "/%1.json").arg(QLatin1String(name)));
 }
 
+// Revision 2 in Schema 1; seit Revision 3 trägt die TSO 2027 ihre Abläufe selbst.
+Regelwerk dtvSchema1()
+{
+    return lade(QStringLiteral(TZ_TESTDATEN "/regelwerke/schema1/dtv-tso-2027.json"));
+}
+
 const Planknoten &knoten(const Ablaufplan &p, const std::string &id)
 {
     const int i = p.knotenIndex(id);
@@ -214,9 +220,16 @@ class TstAblaufplan : public QObject
     Q_OBJECT
 
 private slots:
+    // Mitgelieferte Datei mit Formation: der Plan für Einzel ist derselbe wie vorher.
+    void einzelDerTsoMitFormation()
+    {
+        const Ablaufplan neu = ablaufplanDerArt(mitgeliefert("dtv-tso-2027"), "Einzel", {}, {});
+        QVERIFY(neu.sperrgruende.empty());
+        gleicheAnordnung(neu, ablaufplanDerArt(dtvSchema1(), "Einzel", {}, {}));
+    }
     void einzelImplizitDtv()
     {
-        const Regelwerk r = mitgeliefert("dtv-tso-2027");
+        const Regelwerk r = dtvSchema1();
         const auto varianten = ablaufvarianten(r);
         QCOMPARE(varianten.size(), std::size_t(1));
         QCOMPARE(varianten[0].ablauf, std::string("einzel"));
@@ -298,7 +311,7 @@ private slots:
         QVERIFY(!p.implizit);
         QVERIFY2(p.sperrgruende.empty(), p.sperrgruende.empty() ? "" : p.sperrgruende.front().c_str());
         // gleicher Graph wie der implizite Ablauf
-        const Ablaufplan implizit = ablaufplanDerArt(mitgeliefert("dtv-tso-2027"), "Einzel", {}, {});
+        const Ablaufplan implizit = ablaufplanDerArt(dtvSchema1(), "Einzel", {}, {});
         QCOMPARE(echteKnoten(p), echteKnoten(implizit));
         QCOMPARE(p.kanten.size(), implizit.kanten.size());
         for (const auto &k : p.knoten)

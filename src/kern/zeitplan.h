@@ -33,6 +33,7 @@ struct Planrunde {
     int gruppen = 0;                 // aus Paaren und Paaren je Gruppe
     std::vector<int> gruppenJeTanz;  // aus der Auslosung; leer = noch nicht ausgelost
     std::vector<std::string> taenze;
+    bool einzelvortrag = false;      // jeder Starter tanzt allein: eine „Gruppe“ je Starter
     int rundenIndex = -1;            // in Turnier::runden; -1 = noch nicht angelegt
 };
 // Gezählt werden die Gemeldeten, nach dem Schritt Check-in die Anwesenden, ab

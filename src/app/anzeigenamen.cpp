@@ -188,6 +188,11 @@ QString anzeigeRundenname(const QString &deutsch)
     return englisch() ? q(englischerRundenname(deutsch.toStdString())) : deutsch;
 }
 
+QString anzeigeRundeMitArtikel(const std::string &name)
+{
+    return englisch() ? QStringLiteral("the ") + anzeigeRundenname(q(name)) : q(rundeMitArtikel(name));
+}
+
 QString anzeigeRunde(const Turnier &t, int runde)
 {
     return anzeigeRundenname(q(rundenName(t, runde)));

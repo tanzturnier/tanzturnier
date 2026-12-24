@@ -9,7 +9,7 @@
  "basiertAuf": "2027",
  "bezeichnung": "Test Schema 2 Formation",
  "stand": "2026-12-21",
- "kommentar": "Entwurf 3.2: Formation DTV. Kürzel der Turnierformen sind Platzhalter. Art mit status offen, weil kreuzmehrheit@1 und folge-gelost-je-runde@1 noch nicht umgesetzt sind und G I 19.3 offen ist.",
+ "kommentar": "Entwurf 3.2: Formation DTV. Kürzel der Turnierformen sind Platzhalter. Art mit status offen, weil die Testdatei den Stand vor der Umsetzung (offene Werte) festhält; umgesetzt ist sie in regelwerk/dtv-tso-2027.json.",
  "regeln": {
   "runden": {
    "tabelle": [
@@ -486,7 +486,7 @@
         1,
         2
        ],
-       "zuWenige": "entscheidung"
+       "zuWenige": "kreuzsumme"
       }
      },
      "weiter": [
@@ -573,7 +573,7 @@
       "baustein": "kreuzmehrheit@1",
       "parameter": {
        "hoechstens": 6,
-       "beiMehr": "entscheidung"
+       "beiMehr": "kreuzsumme"
       }
      },
      "weiter": [

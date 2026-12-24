@@ -863,12 +863,15 @@ private slots:
         QCOMPARE(weitergekommene(t, 0), oben);
         QCOMPARE(nummernSpaetererRunden(t, 0).size(), std::size_t(12));
 
-        // Großes Finale noch nicht ausgewertet: die Folge endet dort; das Kleine
-        // Finale schließt an eine fehlende Runde an und steht ohne Platz.
+        // Das Kleine Finale wird zuerst getanzt. Solange das Große nicht
+        // ausgewertet ist, stehen seine Plätze trotzdem schon fest: hinter dem
+        // ganzen Feld des Großen Finales.
         t.runden[2].wertungen[0][0][0] = 0;
         QVERIFY(!platzierungAusgewertet(t));
         const Gesamtergebnis offen = gesamtergebnisOhneStichrunden(t, nullptr);
-        QCOMPARE(platzVon(offen, mitte.front()), (Platzbereich{}));
+        for (std::size_t i = 0; i < mitte.size(); ++i)
+            QCOMPARE(platzVon(offen, t.runden[1].startnummern[i]), platzVon(g, t.runden[1].startnummern[i]));
+        QCOMPARE(platzVon(offen, oben.front()), (Platzbereich{-1, -1})); // steht noch nicht im Ergebnis
         // Unbekannte Phase im Anschluss: ebenso ohne Platz.
         t.runden[2].wertungen[0][0][0] = gross.wertungen[0][0][0];
         t.runden[1].plaetze.anschliessendAn = "gibt-es-nicht";

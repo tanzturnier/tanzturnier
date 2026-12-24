@@ -254,7 +254,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
         o["hinweis"] = QStringLiteral("Schnitt noch nicht entschieden");
         return o;
     }
-    std::vector<int> weiter = t.runden[static_cast<std::size_t>(k) + 1].startnummern;
+    std::vector<int> weiter = t.runden[static_cast<std::size_t>(rundeDerGewaehlten(t, k))].startnummern;
     std::sort(weiter.begin(), weiter.end());
     QJsonArray qualifiziert;
     for (int nr : weiter) {
@@ -271,7 +271,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
             z["kreuze"] = p.kreuze;
         ausgeschieden.append(z);
     }
-    o["naechste"] = q(rundenName(t, k + 1));
+    o["naechste"] = q(rundenName(t, rundeDerGewaehlten(t, k)));
     o["qualifiziert"] = qualifiziert;
     o["ausgeschieden"] = ausgeschieden;
     return o;

@@ -7,3 +7,6 @@ fremd/
 docs/analyse/
 docs/funktionsinventar.md
 docs/vorbild-beobachtungen.md
+# Python-Umgebung und Zwischendateien der Behave-Szenarien
+__pycache__/
+tests/behave/.venv/

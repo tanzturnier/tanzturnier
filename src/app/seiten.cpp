@@ -1324,6 +1324,26 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
     const std::string wert = ss(box->currentData().toString());
     if (box == m_wettbewerbsart) {
         t->wettbewerbsart = wert;
+        // Andere Wettbewerbsart, andere Listen: Was es dort nicht gibt, bekommt den
+        // ersten Wert der Art (Formation: Liga statt Startklasse, „Vortrag“ statt
+        // Tänze). Sind schon Runden angelegt, bleibt alles stehen.
+        if (const Wettbewerbsart *wa = wettbewerbsart(); wa && t->runden.empty()) {
+            auto passe = [](std::string &feld, const std::vector<std::string> &liste) {
+                if (std::find(liste.begin(), liste.end(), feld) == liste.end())
+                    feld = liste.empty() ? std::string() : liste.front();
+            };
+            std::vector<std::string> formen, arten;
+            for (const auto &x : wa->turnierformen)
+                formen.push_back(x.kuerzel);
+            for (const auto &x : wa->turnierarten)
+                arten.push_back(x.name);
+            passe(t->turnierform, formen);
+            passe(t->startgruppe, wa->startgruppen);
+            passe(t->startklasse, wa->startklassen);
+            passe(t->turnierart, arten);
+            if (const Turnierart *art = wa->turnierart(t->turnierart))
+                setzeTaenze(*t, art->taenze);
+        }
     } else if (box == m_turnierform) {
         t->turnierform = wert;
     } else if (box == m_startgruppe) {
@@ -1995,6 +2015,8 @@ int StartlisteSeite::neuerStarter()
     }
     Starter s;
     s.id = naechsteId(m_k.v->starter);
+    if (const Turnier *t = turnier())
+        s.art = starterartDesTurniers(*t, regelnDesTurniers(*m_k.v, *t));
     m_k.v->starter.push_back(s);
     const int z = meldeStarter(s.id);
     if (z >= 0) {
@@ -2209,7 +2231,7 @@ ErgebnisTabelle::ErgebnisTabelle(QWidget *eltern)
     setAlternatingRowColors(true);
 }
 
-bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *grund)
+bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *grund, const Runde *nur)
 {
     clear();
     setRowCount(0);
@@ -2219,7 +2241,7 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
             *grund = text;
         return false;
     };
-    const Runde *r = endrunde(t);
+    const Runde *r = nur ? nur : endrunde(t);
     if (!r)
         return nicht(tr("Noch keine Endrunde angelegt."));
     const auto &taenze = effektiveTaenze(t, *r);
@@ -2231,8 +2253,6 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
                                          "(%1 offene Hinweise).")
                                           .arg(a.fehler.size())
                                     : tr("Ergebnis folgt, sobald alle Wertungen vollständig sind."));
-    const Endergebnis &e = a.ergebnis;
-    const int n = static_cast<int>(r->startnummern.size());
     const int nt = static_cast<int>(taenze.size());
     QStringList kopf{tr("Platz"), tr("Nr."), starterText(v, t, tr("Paar"))};
     for (const auto &tanz : taenze)
@@ -2250,6 +2270,24 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     horizontalHeaderItem(3 + nt)->setToolTip(tr("Summe der Platzierungen über alle Tänze; niedriger ist besser"));
     horizontalHeaderItem(4 + nt)->setToolTip(tr("Angewandte Skating-Regel zur Ermittlung des Platzes"));
     horizontalHeaderItem(5 + nt)->setToolTip(kernText(geschlagenHinweis(regelnDesTurniers(v, t))));
+    haengeAn(v, t, *r, a);
+    for (const Runde &x : t.runden)
+        if (!nur && &x != r && istPlatzierungsrunde(x) && effektiveTaenze(t, x).size() == taenze.size())
+            if (const Endrundenauswertung ax = werteEndrundeImTurnier(t, x); ax.auswertbar)
+                haengeAn(v, t, x, ax);
+    resizeColumnsToContents();
+    horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    return true;
+}
+
+void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const Runde &runde, const Endrundenauswertung &a)
+{
+    const Runde *r = &runde;
+    const Endergebnis &e = a.ergebnis;
+    const int n = static_cast<int>(r->startnummern.size());
+    const int nt = static_cast<int>(e.tanzplaetze.size());
+    const int davor = plaetzeVorDerEndrunde(t, runde);
+    const int ab = rowCount();
     // C 16.2.2 / C 19.1 aus dem Gesamtergebnis (ein Auswertungsweg).
     std::map<int, const Ergebniszeile *> gesamt;
     const Gesamtergebnis g = gesamtergebnisImTurnier(t);
@@ -2261,10 +2299,11 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     for (std::size_t i : endrundenAnzeigefolge(t, *r, e.plaetze))
         folge.push_back(static_cast<int>(i));
 
-    setRowCount(n);
+    setRowCount(ab + n);
     const Qt::Alignment mitte = Qt::AlignCenter;
-    for (int z = 0; z < n; ++z) {
-        const size_t i = static_cast<size_t>(folge[static_cast<size_t>(z)]);
+    for (int k = 0; k < n; ++k) {
+        const int z = ab + k;
+        const size_t i = static_cast<size_t>(folge[static_cast<size_t>(k)]);
         const Endplatz &p = e.plaetze[i];
         const int gleich = static_cast<int>(std::count_if(e.plaetze.begin(), e.plaetze.end(),
                                                           [&](const Endplatz &o) { return o.platz == p.platz; }));
@@ -2272,7 +2311,7 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
         const Starter *s = starterMitNummer(v, t, nr);
         const auto gz = gesamt.find(r->startnummern[i]);
         const bool dq = gz != gesamt.end() && gz->second->status == Ergebnisstatus::Disqualifiziert;
-        auto *platz = festesItem(dq ? tr("D") : platzText(p.platz, gleich), mitte);
+        auto *platz = festesItem(dq ? tr("D") : platzText(p.platz + davor, gleich), mitte);
         QFont fett = platz->font();
         fett.setBold(true);
         platz->setFont(fett);
@@ -2292,9 +2331,6 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
         const int geschlagen = gz == gesamt.end() ? -1 : gz->second->geschlagen;
         setItem(z, 5 + nt, festesItem(geschlagen < 0 ? tr("–") : QString::number(geschlagen), mitte));
     }
-    resizeColumnsToContents();
-    horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -2366,6 +2402,14 @@ EndrundeSeite::EndrundeSeite(Kontext &k, QWidget *eltern)
     layout->addWidget(m_inhalt, 1);
 }
 
+Runde *EndrundeSeite::platzrunde(Turnier &t) const
+{
+    if (m_runde >= 0 && m_runde < static_cast<int>(t.runden.size())
+        && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(m_runde)]))
+        return &t.runden[static_cast<std::size_t>(m_runde)];
+    return endrunde(t);
+}
+
 void EndrundeSeite::setzeEingebettet()
 {
     m_kopf->hide();
@@ -2397,7 +2441,7 @@ void EndrundeSeite::zeige(int index)
         std::count_if(t->meldungen.begin(), t->meldungen.end(), [](const Meldung &m) { return startet(m); }));
 
     QStringList hinweis;
-    Runde *r = endrunde(*t);
+    Runde *r = platzrunde(*t);
     const auto &wrIds = r ? effektiveWertungsrichter(*t, *r) : t->wertungsrichterIds;
     const auto &taenze = r ? effektiveTaenze(*t, *r) : t->taenze;
     if (r)
@@ -2410,6 +2454,9 @@ void EndrundeSeite::zeige(int index)
     if (taenze.empty())
         hinweis << tr("Keine Tänze gewählt (Seite Turnier).");
     m_hinweis->setText(hinweis.join(QStringLiteral(" — ")));
+    // Eigener Ablauf (Großes und Kleines Finale): Welche Runde folgt, bestimmt die
+    // Auswertung davor; angelegt wird von dort oder im Reiter „Ablauf“.
+    m_anlegen->setVisible(!hatEigenenRundenplan(*t, regelnDesTurniers(*m_k.v, *t)));
 
     const int kreuzrunde = letzteKreuzrunde(*t);
     if (kreuzrunde >= 0) {
@@ -2450,7 +2497,7 @@ void EndrundeSeite::zeige(int index)
 void EndrundeSeite::baueTabellen()
 {
     Turnier *t = turnier();
-    Runde *r = t ? endrunde(*t) : nullptr;
+    Runde *r = t ? platzrunde(*t) : nullptr;
     if (!r)
         return;
     const int vorher = m_taenzeTabs->currentIndex();
@@ -2503,7 +2550,7 @@ void EndrundeSeite::baueTabellen()
 void EndrundeSeite::markiere(int tanz)
 {
     Turnier *t = turnier();
-    Runde *r = t ? endrunde(*t) : nullptr;
+    Runde *r = t ? platzrunde(*t) : nullptr;
     WertungsTabelle *tab = tabelle(tanz);
     if (!r || !tab)
         return;
@@ -2553,7 +2600,7 @@ void EndrundeSeite::markiere(int tanz)
 void EndrundeSeite::wertGeaendert(int tanz, int starter, int wr, int platz)
 {
     Turnier *t = turnier();
-    Runde *r = t ? endrunde(*t) : nullptr;
+    Runde *r = t ? platzrunde(*t) : nullptr;
     if (!r)
         return;
     r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(starter)][static_cast<size_t>(wr)] = platz;
@@ -2565,7 +2612,7 @@ void EndrundeSeite::wertGeaendert(int tanz, int starter, int wr, int platz)
 void EndrundeSeite::aktualisiereAuswertung()
 {
     Turnier *t = turnier();
-    Runde *r = t ? endrunde(*t) : nullptr;
+    Runde *r = t ? platzrunde(*t) : nullptr;
     if (!r)
         return;
     m_meldungen->clear();
@@ -2581,14 +2628,14 @@ void EndrundeSeite::aktualisiereAuswertung()
     for (const auto &h : hinweise)
         new QListWidgetItem(qs(h), m_meldungen);
     QString grund;
-    const bool ok = m_ergebnis->zeige(*m_k.v, *t, &grund);
+    const bool ok = m_ergebnis->zeige(*m_k.v, *t, &grund, r);
     m_ergebnisStatus->setText(ok ? tr("<b>Ergebnis</b> – wird bei jeder Eingabe neu berechnet") : grund);
 }
 
 void EndrundeSeite::leereTanz(int tanz)
 {
     Turnier *t = turnier();
-    Runde *r = t ? endrunde(*t) : nullptr;
+    Runde *r = t ? platzrunde(*t) : nullptr;
     if (!r || tanz < 0 || tanz >= static_cast<int>(r->wertungen.size()))
         return;
     for (auto &zeile : r->wertungen[static_cast<size_t>(tanz)])
@@ -2643,7 +2690,7 @@ void EndrundeSeite::legeAn()
                                      : starterText(*m_k.v, *t, tr("Es braucht mindestens zwei gemeldete oder anwesende Paare.")));
         return;
     }
-    Runde *alt = endrunde(*t);
+    Runde *alt = platzrunde(*t);
     if (alt && (hatWertungen(*alt) || erfassteWertungen(*alt) > 0)) {
         // Wie „Runden ersetzen“ (runden.cpp): Zahl nennen, vorher sichern, Vorgabe „Nein“.
         const int wertungen = erfassteWertungen(*alt);
@@ -2668,7 +2715,7 @@ void EndrundeSeite::legeAn()
                 return;
             }
         }
-        alt = endrunde(*t); // Zeiger nach der Sicherung neu holen
+        alt = platzrunde(*t); // Zeiger nach der Sicherung neu holen
     }
     Runde r;
     r.art = Rundenart::Endrunde;

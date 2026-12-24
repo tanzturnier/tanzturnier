@@ -481,6 +481,21 @@ QJsonObject json(const Runde &r)
         o["feldAus"] = QJsonObject{{"runde", r.feldAus.runde}, {"liste", kFeldliste[static_cast<int>(r.feldAus.liste)]}};
     if (!r.schnappschuss.leer())
         o["schnappschuss"] = json(r.schnappschuss);
+    // Vortragswettbewerbe (Formation, additiv 2026-12-24): nur, was gesetzt ist.
+    if (!r.bezeichnung.empty())
+        o["bezeichnung"] = q(r.bezeichnung);
+    if (!r.auswertung.empty())
+        o["auswertung"] = q(r.auswertung);
+    if (r.einzelvortrag)
+        o["einzelvortrag"] = true;
+    if (!r.wrGruppen.empty()) {
+        QJsonArray a;
+        for (const Wrgruppe &g : r.wrGruppen)
+            a.append(QJsonObject{{"name", q(g.name)}, {"gebiete", json(g.gebiete)}, {"wertungsrichter", json(g.wertungsrichterIds)}});
+        o["wrGruppen"] = a;
+    }
+    if (!r.gleichstandGruppe.empty())
+        o["gleichstandGruppe"] = q(r.gleichstandGruppe);
     if (!r.istzeiten.empty()) { // Zeitplan (additiv 2026-12-24)
         QJsonArray a;
         for (const Istzeit &i : r.istzeiten)
@@ -589,6 +604,14 @@ Runde runde(const QJsonValue &v, int format)
     }
     if (o.contains("schnappschuss"))
         r.schnappschuss = schnappschuss(o["schnappschuss"].toObject());
+    r.bezeichnung = s(o["bezeichnung"]);
+    r.auswertung = s(o["auswertung"]);
+    r.einzelvortrag = o["einzelvortrag"].toBool();
+    for (const auto &e : o["wrGruppen"].toArray()) {
+        const auto j = e.toObject();
+        r.wrGruppen.push_back({s(j["name"]), texte(j["gebiete"]), zahlen(j["wertungsrichter"])});
+    }
+    r.gleichstandGruppe = s(o["gleichstandGruppe"]);
     for (const auto &e : o["istzeiten"].toArray()) // fehlt in alten Dateien: keine
         r.istzeiten.push_back(istzeit(e));
     return r;

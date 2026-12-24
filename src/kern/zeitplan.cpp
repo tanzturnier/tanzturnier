@@ -259,7 +259,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
         const std::string grund = r.kennung;
         for (int n = 2; std::any_of(liste.begin(), liste.end(), [&](const Planrunde &x) { return x.kennung == r.kennung; }); ++n)
             r.kennung = grund + "-" + std::to_string(n);
-        r.gruppen = standardGruppenzahl(r.paare, paareJeGruppe);
+        r.gruppen = r.einzelvortrag ? r.paare : standardGruppenzahl(r.paare, paareJeGruppe);
         liste.push_back(std::move(r));
     };
 
@@ -272,6 +272,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
         p.paare = static_cast<int>(r.startnummern.size());
         p.taenze = effektiveTaenze(t, r);
         p.rundenIndex = i;
+        p.einzelvortrag = r.einzelvortrag;
         for (const auto &tanz : r.auslosung.gruppen)
             p.gruppenJeTanz.push_back(static_cast<int>(tanz.size()));
         if (istPlatzierungsrunde(r)) {
@@ -292,7 +293,7 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
                               && nummernErsteRunde(t, true).size() >= 2;
     std::vector<GeplanteRunde> plan = rundenplanDesTurniers(t, nurAnwesende, regeln);
     plan.erase(plan.begin(), plan.begin() + std::min(plan.size(), static_cast<std::size_t>(auswahlrunden)));
-    if (!t.runden.empty()) {
+    if (!t.runden.empty() && !hatEigenenRundenplan(t, regeln)) {
         // Ein schon gewählter Schnitt geht dem Plan vor: er bestimmt Paarzahl
         // und Art der nächsten Runde. Ohne Plan (Kreuzvorgabe von Hand) die Vorgabe.
         const int ri = static_cast<int>(t.runden.size()) - 1;
@@ -321,7 +322,9 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
         p.generalLook = g.generalLook;
         p.paare = g.paare;
         p.taenze = t.taenze;
-        p.kennung = phasentypDerArt(g.art) == Phasentyp::Platzierung ? std::string("endrunde")
+        p.einzelvortrag = g.einzelvortrag;
+        const bool weiterePhase = &g != &plan.back() && !g.phase.empty(); // Kleines Finale vor dem Großen
+        p.kennung = phasentypDerArt(g.art) == Phasentyp::Platzierung ? (weiterePhase ? g.phase : std::string("endrunde"))
                     : auswahlrunden++ == 0 ? std::string("vorrunde")
                                            : "zwischenrunde-" + std::to_string(++zwischenrunden);
         anfuegen(std::move(p));
@@ -340,7 +343,19 @@ std::string planrundenName(const std::string &kennung, bool generalLook)
     if (kennung == "endrunde")
         return "Endrunde";
     const std::string zr = "zwischenrunde-";
-    return kennung.starts_with(zr) ? kennung.substr(zr.size()) + ". Zwischenrunde" : kennung;
+    if (kennung.starts_with(zr))
+        return kennung.substr(zr.size()) + ". Zwischenrunde";
+    // Weitere Platzierungsphase: „kleines-finale“ → „Kleines Finale“.
+    std::string name = kennung;
+    bool anfang = true;
+    for (char &c : name) {
+        if (c == '-')
+            c = ' ';
+        else if (anfang && c >= 'a' && c <= 'z')
+            c = static_cast<char>(c - 'a' + 'A');
+        anfang = c == ' ';
+    }
+    return name;
 }
 
 bool istLateintanz(const std::string &t)

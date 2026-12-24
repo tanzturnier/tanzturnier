@@ -11,6 +11,7 @@
 #include "videosignalzeile.h"
 #include "wachhalten.h"
 
+#include "kern/formation.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/gesamtergebnis.h"
@@ -559,6 +560,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_sendung = new VideoAusgabe;
     m_sendung->setzeBewegt(true); // die Vorschau zeigt gleich das fertige Bild
     m_sendetitel = new QLabel;
+    m_sendetitel->setObjectName(QStringLiteral("videosendetitel"));
     m_senden = new QPushButton(tr("Auf Sendung"));
     m_senden->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return));
     m_senden->setToolTip(tr("Vorschau in die Ausgabe übernehmen (%1)")
@@ -574,6 +576,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_vorschau->setFocusPolicy(Qt::ClickFocus); // hierhin geht der Tastenfokus nach jeder Auswahl
     // Feste Höhe: Ein neuer Hinweis darf die Knöpfe nicht unter dem Mauszeiger verschieben.
     m_hinweis = new QLabel;
+    m_hinweis->setObjectName(QStringLiteral("videohinweis"));
     m_hinweis->setWordWrap(true);
     m_hinweis->setTextFormat(Qt::RichText);
     m_hinweis->setAlignment(Qt::AlignLeft | Qt::AlignTop);
@@ -705,6 +708,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *ausZeile = new QHBoxLayout;
     ausSpalte->addLayout(ausZeile);
     m_bildschirm = new QComboBox;
+    m_bildschirm->setObjectName(QStringLiteral("videobildschirm"));
     m_bildschirm->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_bildschirm->setMinimumContentsLength(30);
     fuelleBildschirme();
@@ -1319,6 +1323,10 @@ void VideoSteuerung::fuelleAbhaengige()
                 if (startet(m))
                     nummern.push_back(m.startnummer);
         std::sort(nummern.begin(), nummern.end());
+        // Einzelvorträge (Formation): in Auftrittsfolge, „nächstes“ ist dann der nächste Auftritt.
+        if (r && r->einzelvortrag)
+            if (const std::vector<int> folge = startfolge(*t, *r); folge.size() == nummern.size())
+                nummern = folge;
         for (int nr : nummern) {
             const QString name = videoStarterName(m_v, *t, nr);
             m_paar->addItem(name.isEmpty() ? QString::number(nr) : tr("%1 – %2").arg(nr).arg(name), nr);
@@ -1534,13 +1542,9 @@ void VideoSteuerung::zeigeHinweise()
         hinweise << tr("Lässt sich nicht senden: %1").arg(m_szene.hinweis);
     if (!m_szene.herkunftHinweis.isEmpty())
         hinweise << tr("„%1“ ist als Nation oder LTV nicht bekannt, deshalb fehlt eine Flagge.").arg(m_szene.herkunftHinweis);
-    // Verstrichene Uhrzeit auf der Pausentafel (über Mitternacht: höchstens zwölf Stunden voraus).
-    const QTime eben = QTime::currentTime().addSecs(-59);
-    auto vorbei = [&eben](const Videowahl &w) {
-        return w.bild == Videobild::Pause && w.pauseBis.isValid() && (eben.secsTo(w.pauseBis) + 86400) % 86400 > 43200;
-    };
+    const auto vorbei = [](const Videowahl &w) { return w.bild == Videobild::Pause && pauseVorbei(w.pauseBis, QTime::currentTime()); };
     if (vorbei(m_sendewahl))
-        hinweise << tr("Auf Sendung steht noch „Weiter um %1 Uhr“, die Zeit ist vorbei.")
+        hinweise << tr("Die Pause bis %1 Uhr ist vorbei. Auf Sendung steht „Gleich geht es weiter“.")
                         .arg(m_sendewahl.pauseBis.toString(QStringLiteral("HH:mm")));
     else if (vorbei(m_wahl))
         hinweise << tr("Die Uhrzeit für das Ende der Pause ist schon vorbei.");
@@ -2171,6 +2175,7 @@ void VideoSteuerung::pruefeSendung()
 // ändert sich nicht mit der Zeit.
 void VideoSteuerung::uhrTakt()
 {
+    const auto mitUhrzeit = [](Videobild b) { return b == Videobild::Uhr || b == Videobild::Pause; };
     if (const int minute = QTime::currentTime().minute();
         minute != m_planMinute && (ausZeitplan(m_wahl.bild) || ausZeitplan(m_sendewahl.bild))) {
         m_planMinute = minute;
@@ -2179,9 +2184,9 @@ void VideoSteuerung::uhrTakt()
         if (ausZeitplan(m_wahl.bild))
             zeichneNeu();
     }
-    if (m_wahl.bild == Videobild::Uhr)
+    if (mitUhrzeit(m_wahl.bild))
         m_szene = baueVideoszene(m_v, m_wahl);
-    if (m_sendewahl.bild == Videobild::Uhr)
+    if (mitUhrzeit(m_sendewahl.bild))
         m_sendeszene = baueVideoszene(m_v, m_sendewahl);
     m_vorschau->zeige(mitRand(m_szene), m_gestaltung);
     zeigeSendung();

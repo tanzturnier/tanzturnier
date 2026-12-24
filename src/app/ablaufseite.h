@@ -240,6 +240,8 @@ private:
     void aktualisiereBeschlussKnoepfe();
     void wrAusfallDialog();
     void nachrueckDialog();
+    void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
+    QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
     void nachmeldeDialog();
     void rolleGewaehlt(bool beisitzer);
 
@@ -297,6 +299,8 @@ private:
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;
     QPushButton *m_losen, *m_extern, *m_nachruecken;
+    QPushButton *m_wrGruppen = nullptr;
+    QGroupBox *m_losGruppe = nullptr;
     // Wertung
     QStackedWidget *m_wertungStapel;
     QWidget *m_klassischeWertung, *m_ajsWertung;

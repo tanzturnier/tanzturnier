@@ -74,7 +74,8 @@ Rundenergebnis werteMajoritaetDerRunde(const Turnier &t, const Runde &r)
     e.auswertbar = a.auswertbar;
     e.liegtVor = a.auswertbar;
     if (a.auswertbar) {
-        const std::vector<double> plaetze = werteTanz(a.wertungen.front());
+        // Regeln 5–8, danach ggf. die Gleichstandsregel der WR-Gruppe (kern/formation.h).
+        const std::vector<double> &plaetze = a.ergebnis.tanzplaetze.front();
         for (std::size_t i = 0; i < plaetze.size(); ++i)
             e.starter.push_back({i < r.startnummern.size() ? r.startnummern[i] : 0, 0, plaetze[i], false});
     }
@@ -226,7 +227,7 @@ std::string auswertungskennung(const Runde &r)
 {
     switch (erfassungsart(r)) {
     case Erfassungsart::Kreuze: return kKreuzsumme;
-    case Erfassungsart::Plaetze: return kSkating;
+    case Erfassungsart::Plaetze: return r.auswertung.empty() ? std::string(kSkating) : r.auswertung;
     case Erfassungsart::AjsWerte: break;
     }
     return r.ajs.regeln.verfahren.empty() ? std::string(kAjs3) : r.ajs.regeln.verfahren;

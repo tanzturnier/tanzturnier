@@ -23,6 +23,10 @@ struct GeplanteRunde {
     int paare = 0;  // Zielgröße (erste Runde: alle gemeldeten Paare)
     int kreuze = 0; // Kreuze je Wertungsrichter und Tanz; 0 bei Endrunde und General Look
     bool generalLook = false;
+    // Nur bei eigenem Ablauf der Regeldatei (ablaufvorschau); sonst leer/falsch.
+    std::string name;           // Anzeigename der Phase, z. B. „Kleines Finale“
+    std::string phase;          // Phasen-id
+    bool einzelvortrag = false; // jeder Starter tanzt allein (Formation)
 };
 
 // `regeln`: Regelwerk des Turniers (regelnDesTurniers, kern/regelfassung.h).
@@ -46,6 +50,13 @@ int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln);
 std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende);
 std::vector<int> wdsfGesetzteInFolgerunde(const Turnier &t, int ri, const Regelwerk &regeln);
 std::vector<GeplanteRunde> wdsfOpenRundenfolge(int paare, int gesetzte, const Regelwerk &regeln);
+// Eigener Ablauf der Regeldatei mit eigener Kreuzvorgabe (Formation): läuft nicht
+// nach der Einzeltabelle.
+bool hatEigenenRundenplan(const Turnier &t, const Regelwerk &regeln);
+// Voraussichtliche Folge eines solchen Ablaufs. Wie viele Starter die Mehrheit
+// der Kreuze bekommen, steht erst nach der Runde fest; angenommen wird die
+// Kreuzvorgabe. Ab der ersten Runde des Turniers, in Tanzfolge.
+std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const Regelwerk &regeln);
 std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln);
 
 // Kreuze je Wertungsrichter und Tanz in der ersten Runde laut Tabelle 6.5.4.6;
@@ -226,6 +237,12 @@ std::vector<int> nummernSpaetererRunden(const Turnier &t, int rundenIndex);
 // (Runde::feldAus, Schritt 3: Kleines Finale, Platzierungsrunde). Ohne
 // Feldherkunft gleich „Starter der Runde, die in einer späteren Runde stehen“.
 std::vector<int> weitergekommene(const Turnier &t, int rundenIndex);
+// Runde, in der die Gewählten dieser Runde weitertanzen: sonst die nächste, nach
+// einer Auswahl für zwei Finals das Große (das Kleine wird davor getanzt).
+// -1, solange keine Folgerunde angelegt ist.
+int rundeDerGewaehlten(const Turnier &t, int rundenIndex);
+// Rundenname im Satz (4. Fall): „die Endrunde“, „das Große Finale“.
+std::string rundeMitArtikel(const std::string &name);
 
 // Name nach der Lage im Turnier: erste Kreuzrunde „Vorrunde“, weitere
 // „n. Zwischenrunde“, Hoffnungsrunde „Hoffnungsrunde“, sonst „Endrunde“.

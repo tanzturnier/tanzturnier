@@ -63,6 +63,9 @@ std::vector<int> disqualifizierte(const Turnier &t);
 // Druck, Oberfläche und HTML: nach Endplatz, bei Gleichheit nach Startnummer;
 // disqualifizierte Paare (C 19.1, Status D) hinter allen übrigen. Die Plätze
 // der anderen ändern sich nicht (der frei gewordene Platz bleibt unbesetzt).
+// Plätze vor dieser Endrunde: 0 bei der, die Platz 1 vergibt; beim Kleinen Finale
+// die Zahl der Plätze des Großen (Rechnung in der Runde beginnt immer bei 1).
+int plaetzeVorDerEndrunde(const Turnier &t, const Runde &r);
 std::vector<std::size_t> endrundenAnzeigefolge(const Turnier &t, const Runde &r, const std::vector<Endplatz> &plaetze);
 // Alle Ausfälle des Turniers mit Rundenindex (für Bericht und Abschluss).
 std::vector<Ausfall> alleAusfaelle(const Turnier &t);

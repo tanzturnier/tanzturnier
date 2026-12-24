@@ -11,6 +11,7 @@
 #include <QApplication>
 #include <QFile>
 #include <QMutex>
+#include <QSettings>
 #include <QTemporaryDir>
 #include <QFont>
 #include <QFontDatabase>
@@ -181,6 +182,13 @@ int main(int argc, char *argv[])
         for (const QString &z : tz::messeVideowege(&fehler))
             qInfo("%s", qPrintable(z));
         return fehler ? 1 : 0;
+    }
+    if (argumente.contains(QStringLiteral("--video-pruefstand"))) {
+        // Eigener Einstellungsordner: Der Prüfstand löscht und setzt Farben.
+        QTemporaryDir einstellungen;
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, einstellungen.path());
+        return tz::starteVideoPruefstand();
     }
     if (const qsizetype s = argumente.indexOf(QStringLiteral("--video-signale")); s >= 0) {
         const QString nur = argumente.value(s + 1);

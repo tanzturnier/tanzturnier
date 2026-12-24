@@ -345,14 +345,14 @@
       "auswahl",
       "baustein"
      ],
-     "wert": "kreuzmehrheit@1"
+     "wert": "rangschnitt@1"
     }
    ],
-   "erwartet": "Feld ablaeufe.einzel.phasen[0].auswahl.baustein: Baustein „kreuzmehrheit@1“ ist in diesem Programmstand noch nicht umgesetzt"
+   "erwartet": "Feld ablaeufe.einzel.phasen[0].auswahl.baustein: Baustein „rangschnitt@1“ ist in diesem Programmstand noch nicht umgesetzt"
   },
   {
    "regel": "Nicht umgesetzte Bausteine, Art nicht mehr offen",
-   "basis": "formation-dtv.json",
+   "basis": "mannschaft-dtv.json",
    "aenderungen": [
     {
      "pfad": [
@@ -363,7 +363,7 @@
      "entfernen": true
     }
    ],
-   "erwartet": "Feld ablaeufe.formation-liga.phasen[0].auswahl.baustein: Baustein „kreuzmehrheit@1“ ist in diesem Programmstand noch nicht umgesetzt"
+   "erwartet": "Baustein „ziffernsumme@1“ ist in diesem Programmstand noch nicht umgesetzt"
   },
   {
    "regel": "Unbekannter Baustein: offen am Verweis selbst nötig, offene Art genügt nicht",

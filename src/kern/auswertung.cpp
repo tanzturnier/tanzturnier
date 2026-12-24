@@ -4,6 +4,7 @@
 #include "kern/stichrunde.h"
 
 #include "kern/annahmen.h"
+#include "kern/formation.h"
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
@@ -155,13 +156,23 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
     for (std::size_t d = 0; d < e.wertungen.size(); ++d)
         for (std::size_t s = 0; s < e.wertungen[d].size(); ++s) {
             std::vector<bool> lift;
+            // Mit WR-Gruppen zählt nur die Gruppe, die auch den Gleichstand löst
+            // („untere“ Wertungsrichter, TSO G I 17.6).
+            const auto &wrIds = effektiveWertungsrichter(t, r);
+            const bool gruppen = !r.gleichstandGruppe.empty() && wrGruppenHindernis(t, r).empty();
             for (std::size_t w = 0; w < e.wertungen[d][s].size(); ++w) {
                 const bool l = feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s), static_cast<int>(w));
-                lift.push_back(l);
+                const Wrgruppe *g = gruppen && w < wrIds.size() ? wrGruppe(r, wrIds[w]) : nullptr;
+                if (!gruppen || (g && g->name == r.gleichstandGruppe))
+                    lift.push_back(l);
                 if (l)
                     e.wertungen[d][s][w] = n;
             }
-            if (liftMehrheit(lift))
+            if (liftMehrheit(lift) && r.einzelvortrag)
+                e.hinweise.push_back("Nr. " + std::to_string(r.startnummern[s])
+                                     + ": Mehrheit der " + (gruppen ? r.gleichstandGruppe + "n " : std::string())
+                                     + "Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO G I 17.6)");
+            else if (liftMehrheit(lift))
                 e.hinweise.push_back("Nr. " + std::to_string(r.startnummern[s]) + ", "
                                      + (d < taenze.size() ? taenze[d] : "Tanz " + std::to_string(d + 1))
                                      + ": Mehrheit der Wertungsrichter erkennt Lift – Disqualifikation "
@@ -211,8 +222,10 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
         }
     }
     e.auswertbar = e.fehler.empty();
-    if (e.auswertbar)
+    if (e.auswertbar) {
         e.ergebnis = werteEndrunde(e.wertungen);
+        loeseGleichstandMitGruppe(e, t, r); // nur mit WR-Gruppen (Formation, G I 19.3)
+    }
     return e;
 }
 
@@ -266,6 +279,8 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (const Phase *p = mehrheitsphase(t, ri, regeln))
+        return mehrheitsschnitte(t, ri, *p, regeln);
     const Vorrundenergebnis e = ergebnisAusKreuzsummen(kreuzsummenDerRunde(r), r.zuQualifizieren);
     if (nachWdsfPlan(t, regeln)) {
         Schnittanalyse a;
@@ -349,6 +364,18 @@ bool schnittBrauchtBegruendung(const Schnittanalyse &a, int paare)
 
 // --- Gesamtergebnis und Aufstieg ---------------------------------------------
 
+int plaetzeVorDerEndrunde(const Turnier &t, const Runde &r)
+{
+    if (r.plaetze.anschliessendAn.empty())
+        return 0;
+    // Aus dem Gesamtergebnis, damit überall dieselbe Zahl steht.
+    int erster = 0;
+    for (const Ergebniszeile &z : gesamtergebnisOhneStichrunden(t).zeilen)
+        if (!z.platz.ohnePlatz() && std::find(r.startnummern.begin(), r.startnummern.end(), z.startnummer) != r.startnummern.end())
+            erster = erster ? std::min(erster, z.platz.von) : z.platz.von;
+    return std::max(0, erster - 1);
+}
+
 std::vector<std::size_t> endrundenAnzeigefolge(const Turnier &t, const Runde &r, const std::vector<Endplatz> &plaetze)
 {
     const std::vector<int> dqListe = disqualifizierte(t);
@@ -421,6 +448,7 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t)
 Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *regeln)
 {
     std::vector<Rundenteilnahme> runden;
+    std::vector<int> nochOffen; // Starter einer angesetzten, noch nicht gewerteten Platzierung
     for (std::size_t ri = 0; ri < t.runden.size(); ++ri) {
         const Runde &r = t.runden[ri];
         Rundenteilnahme x;
@@ -447,8 +475,23 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
         // AJS außerhalb der Endrunde: Ausgeschiedene nach Gesamtpunkten (Annahme AJS-A9;
         // Rangschlüssel in Tausendsteln, Richtung aus dem Baustein).
         const Rundenergebnis e = werteRunde(t, r);
-        if (!e.auswertbar)
+        if (!e.auswertbar) {
+            // Kleines Finale gewertet, Großes noch nicht: dessen Zahl der Starter
+            // bestimmt, wo die Plätze des Kleinen beginnen. Seine Starter selbst
+            // haben noch kein Ergebnis.
+            const std::string phase = phaseDerRunde(t, static_cast<int>(ri));
+            const bool davor = istPlatzierungsrunde(r)
+                               && std::any_of(t.runden.begin(), t.runden.begin() + static_cast<std::ptrdiff_t>(ri),
+                                              [&](const Runde &v) { return istPlatzierungsrunde(v) && v.plaetze.anschliessendAn == phase; });
+            if (davor) {
+                x.endrunde = true;
+                x.endplaetze.assign(r.startnummern.size(), (static_cast<double>(r.startnummern.size()) + 1) / 2);
+                uebernehmePhase(x, t, static_cast<int>(ri));
+                runden.push_back(x);
+                nochOffen = r.startnummern;
+            }
             break;
+        }
         x.endrunde = e.art == Ergebnisart::Platz;
         x.richtung = e.richtung;
         for (const Rundenergebniszeile &z : e.starter) {
@@ -461,11 +504,15 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
         runden.push_back(x);
     }
     const std::string dqArt = regeln ? regeln->regeln.schalter.dqPlatzEndrunde : std::string();
-    if (dqArt == "letzterDerRunde")
-        return setzeGesamtergebnis(runden, disqualifizierte(t), true, true);
-    if (dqArt == "aufruecken")
-        return setzeGesamtergebnis(runden, disqualifizierte(t), false, false);
-    return setzeGesamtergebnis(runden, disqualifizierte(t), annahmen().endrundeDisqualifiziertBleibtLetzter);
+    const bool ohneAufruecken = dqArt == "letzterDerRunde" ? true
+                                : dqArt == "aufruecken"   ? false
+                                                          : annahmen().endrundeDisqualifiziertBleibtLetzter;
+    Gesamtergebnis g = setzeGesamtergebnis(runden, disqualifizierte(t), ohneAufruecken, dqArt == "letzterDerRunde");
+    if (!nochOffen.empty())
+        std::erase_if(g.zeilen, [&](const Ergebniszeile &z) {
+            return std::find(nochOffen.begin(), nochOffen.end(), z.startnummer) != nochOffen.end();
+        });
+    return g;
 }
 
 int turnierrangImTurnier(const Turnier &t, const Aufstiegstabelle &tab)
@@ -596,8 +643,8 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
                             [&](const Stichrunde &x) { return x.nachRunde == static_cast<int>(i); }))
             ++l.stichrundenOffen;
         // C 16.3.2: Entscheidung des Turnierleiters mit Begründung
-        if (i + 1 < t.runden.size()) {
-            const int paare = static_cast<int>(t.runden[i + 1].startnummern.size());
+        if (const int folge = rundeDerGewaehlten(t, static_cast<int>(i)); folge >= 0) {
+            const int paare = static_cast<int>(t.runden[static_cast<std::size_t>(folge)].startnummern.size());
             if (schnittBrauchtBegruendung(an, paare) && r.schnittBegruendung.empty())
                 l.entscheidungenBegruendet = false;
         }

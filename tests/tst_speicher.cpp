@@ -919,6 +919,19 @@ private slots:
     {
         return QJsonDocument::fromJson(dateiInhalt(QStringLiteral(TZ_REGELWERK_PFAD))).object();
     }
+    // Dieselbe Fassung in Schema 1 (dort sind unbekannte Felder nur Warnungen).
+    static QJsonObject ohneFormation2027()
+    {
+        QJsonObject o = abgeleitet();
+        o["schema"] = 1;
+        for (const char *k : {"ablaeufe", "bausteine", "beispiele", "wertungen"})
+            o.remove(QLatin1String(k));
+        QJsonObject einzel = o["wettbewerbsarten"].toArray().at(0).toObject();
+        for (const char *k : {"ablauf", "startbar"})
+            einzel.remove(QLatin1String(k));
+        o["wettbewerbsarten"] = QJsonArray{einzel};
+        return o;
+    }
     static QJsonObject abgeleitet()
     {
         QJsonObject o = regelwerk2027();
@@ -1013,7 +1026,8 @@ private slots:
         QVERIFY(!ladeRegelwerk("{\n  \"schema\": 1,\n  oops\n}", r, &f));
         QVERIFY2(f.contains("Zeile 3"), qPrintable(f));
         // Unbekanntes Zusatzfeld: nur Warnung.
-        o = abgeleitet();
+        // (Schema 1; Schema 2 lehnt unbekannte Felder ab, siehe tst_regelwerkschema2.)
+        o = QJsonDocument::fromJson(dateiInhalt(QStringLiteral(TZ_REGELWERK_2026_PFAD))).object();
         o["zusatz"] = 1;
         QStringList w;
         QVERIFY(ladeRegelwerk(QJsonDocument(o).toJson(), r, &f, &w));
@@ -1445,7 +1459,7 @@ private slots:
             << R"({"bausteine": [{"facette": "auswertung", "baustein": "kreuzsumme@1"}, {"facette": "auswertung", "baustein": "skating@2"}]})"
             << ".schnappschuss.bausteine[1].baustein";
         QTest::newRow("baustein-nicht-umgesetzt")
-            << 0 << "schnappschuss" << R"({"bausteine": [{"facette": "auswahl", "baustein": "kreuzmehrheit@1"}]})"
+            << 0 << "schnappschuss" << R"({"bausteine": [{"facette": "auswertung", "baustein": "rangschnitt@1"}]})"
             << ".schnappschuss.bausteine[0].baustein";
         QTest::newRow("facette-falsch")
             << 0 << "schnappschuss" << R"({"bausteine": [{"facette": "auswahl", "baustein": "kreuzsumme@1"}]})"
@@ -1655,7 +1669,7 @@ private slots:
     void laderWarnungenBeimAnmelden()
     {
         QTemporaryDir ordner, leer;
-        QJsonObject o = abgeleitet();
+        QJsonObject o = ohneFormation2027();
         o["zusatz"] = 1;
         QJsonArray arten = o["wettbewerbsarten"].toArray();
         QJsonObject art = arten[0].toObject();
