@@ -2,6 +2,7 @@
 // Nachbau auf diesem Rechner), speichern, entfernen. Das Token steht nie in
 // den Einstellungen.
 #include "wdsfdialog.h"
+#include "wdsflizenzen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
 #include "wdsfveranstaltung.h"
@@ -18,6 +19,7 @@
 #include <QElapsedTimer>
 #include <QLabel>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
@@ -137,6 +139,33 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                                                       a ? QStringLiteral("Max") : QStringLiteral("Paul"), a ? QStringLiteral("Muster") : QStringLiteral("Probe"))
                         .arg(10000000 + id).arg(a ? QStringLiteral("Erika") : QStringLiteral("Tina"), a ? QStringLiteral("Beispiel") : QStringLiteral("Test"))
                         .arg(10001000 + id).arg(a ? 1 : 2).arg(endrunde(a ? 1 : 2)).toUtf8());
+    });
+    // Bestand: zwei Paare; Einzelabrufe liefern Status und Ablauf.
+    http.route(QStringLiteral("/api/2/person/export"), HttpMethode::Get, [&] {
+        QByteArray l;
+        for (int min : {10000501, 10001501, 10000502, 10001502})
+            l += (l.isEmpty() ? "" : ",") + QByteArray("{\"id\":\"") + QByteArray::number(min) + "\",\"name\":\""
+                 + (min == 10000501 ? "Max" : min == 10001501 ? "Erika" : min == 10000502 ? "Paul" : "Tina") + "\",\"surname\":\""
+                 + (min == 10000501 ? "Muster" : min == 10001501 ? "Beispiel" : min == 10000502 ? "Probe" : "Test")
+                 + "\",\"country\":\"Germany\",\"sex\":\"\",\"ageGroup\":\"Youth\",\"licenses\":[{\"type\":\"Athlete\",\"division\":\"General\"}]}";
+        return json("persons.export", "[" + l + "]");
+    });
+    http.route(QStringLiteral("/api/2/couple/export"), HttpMethode::Get, [&] {
+        return json("couples.export",
+                    "[{\"id\":\"rls-501\",\"displayName\":\"Max Muster - Erika Beispiel\",\"manName\":\"Max\",\"manSurname\":\"Muster\",\"womanName\":\"Erika\","
+                    "\"womanSurname\":\"Beispiel\",\"country\":\"Germany\",\"manMin\":10000501,\"womanMin\":10001501,\"division\":\"General\",\"agegroup\":\"YOUTH\"},"
+                    "{\"id\":\"rls-502\",\"displayName\":\"Paul Probe - Tina Test\",\"manName\":\"Paul\",\"manSurname\":\"Probe\",\"womanName\":\"Tina\","
+                    "\"womanSurname\":\"Test\",\"country\":\"Austria\",\"manMin\":10000502,\"womanMin\":10001502,\"division\":\"General\",\"agegroup\":\"YOUTH\"}]");
+    });
+    http.route(QStringLiteral("/api/2/person/<arg>"), HttpMethode::Get, [&](int min) {
+        // Der Herr des ersten Paares hat eine abgelaufene Lizenz.
+        return json("person", QByteArray("{\"id\":") + QByteArray::number(min) + ",\"name\":\"Vor\",\"surname\":\"Nach\",\"licenses\":[{\"type\":\"Athlete\",\"status\":\""
+                                  + (min == 10000501 ? "Expired" : "Active") + "\",\"division\":\"General\",\"expiresOn\":\""
+                                  + (min == 10000501 ? "2026-11-01" : "2027-12-31") + "\"}]}");
+    });
+    http.route(QStringLiteral("/api/2/couple/<arg>"), HttpMethode::Get, [&](const QString &id) {
+        return json("couple", "{\"id\":\"" + id.toUtf8() + "\",\"name\":\"Paar\",\"status\":\"Active\",\"man\":"
+                                  + (id == QLatin1String("rls-501") ? "10000501,\"woman\":10001501}" : "10000502,\"woman\":10001502}"));
     });
     http.route(QStringLiteral("/api/2/ranking"), HttpMethode::Get, [&] {
         return json("ranking", "[{\"name\":\"Fremd, Franz - Fern, Frieda\",\"country\":\"Italy\",\"rank\":1,\"points\":900,\"manMin\":1,\"womanMin\":2,\"coupleId\":\"rls-1\"},"
@@ -301,6 +330,68 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                    && schreibend == 0,
                QStringLiteral("WDSF-Rangliste: Plätze den gemeldeten Paaren zugeordnet, Freilos angekreuzt und übernommen, nur lesende Anfragen (%1)")
                    .arg(d.uebersicht()->text().left(120)));
+    }
+    // Bestand herunterladen, Lizenzen ohne Internet und online prüfen, im Bestand suchen, Kennungen eintragen.
+    {
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-14";
+        Turnier t;
+        t.id = 4;
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "WDSF Open";
+        t.zulassung = "WDSF";
+        t.startgruppe = "Youth";
+        t.turnierart = "Latein";
+        t.datum = "2027-03-14";
+        v.turniere.push_back(t);
+        for (int i = 0; i < 2; ++i) {
+            Starter s;
+            s.id = i + 1;
+            // Das erste Paar bringt die MIN mit, das zweite nur die Namen.
+            s.partner = {i ? "Paul" : "Max", i ? "Probe" : "Muster", {}, i ? "" : "10000501"};
+            s.partnerin = {i ? "Tina" : "Erika", i ? "Test" : "Beispiel", {}, i ? "" : "10001501"};
+            v.starter.push_back(s);
+            melde(v, v.turniere[0], s.id);
+        }
+        QTemporaryDir tmp;
+        const QString datei = tmp.filePath(QStringLiteral("bestand.tzb"));
+        bool leerGesperrt = false, geladen = false, offline = false, suche = false, online = false, eingetragen = false, abgelaufen = false;
+        QString text;
+        {
+            WdsfLizenzDialog d(QStringLiteral("nur-im-speicher"), v, nullptr, datei);
+            d.setzeBasis(basis);
+            d.client().setzeAbstaende(0, 0, 0, 0, 5000);
+            leerGesperrt = d.bestand().leer() && !d.pruefKnopf()->isEnabled() && !d.eintragKnopf()->isEnabled();
+            d.ladeKnopf()->click();
+            geladen = warte([&] { return !d.beschaeftigt() && !d.bestand().leer(); }) && d.bestand().personen.size() == 4
+                      && d.bestand().paare.size() == 2 && QFile::exists(datei) && d.bestandZeile()->text().contains(QStringLiteral("gültig bis"));
+            // Nach dem Herunterladen läuft die Prüfung von selbst: Paar 1 bekommt die Kennung, Paar 2 MIN und Kennung.
+            offline = d.pruefung().geprueft == 2 && d.pruefung().fehler == 0 && d.pruefung().vorschlaege == 2 && d.eintragKnopf()->isEnabled()
+                      && d.tabelle()->rowCount() == 2;
+            d.suchfeld()->setText(QStringLiteral("probe"));
+            suche = d.treffer()->rowCount() == 2; // das Paar und die Person
+            eingetragen = ergaenzeWdsfKennungen(v, d.pruefung()) == 2 && v.starter[0].paarId == "rls-501" && v.starter[1].paarId == "rls-502"
+                          && v.starter[1].partner.wdsfId == "10000502" && v.starter[1].partnerin.wdsfId == "10001502";
+            d.onlineWahl()->setChecked(true);
+            d.pruefKnopf()->click();
+            online = warte([&] { return !d.beschaeftigt(); }) && d.pruefung().geprueft == 2 && d.pruefung().fehler == 1
+                     && d.pruefung().befunde.value(0).texte.join(' ').contains(QStringLiteral("Expired"));
+            text = d.uebersicht()->text();
+        }
+        {
+            // Nach sieben Tagen gilt der Bestand nicht mehr: Die Prüfung ohne Internet ist gesperrt.
+            WdsfBestand alt;
+            ladeWdsfBestand(alt, datei);
+            alt.stand = QDateTime::currentDateTime().addDays(-8);
+            speichereWdsfBestand(alt, datei);
+            WdsfLizenzDialog d(QString(), v, nullptr, datei);
+            abgelaufen = !d.bestand().leer() && d.bestand().abgelaufen() && !d.pruefKnopf()->isEnabled()
+                         && d.bestandZeile()->text().contains(QStringLiteral("abgelaufen")) && d.tabelle()->rowCount() == 0;
+        }
+        pruefe(leerGesperrt && geladen && offline && suche && eingetragen && online && abgelaufen && schreibend == 0,
+               QStringLiteral("WDSF-Bestand: heruntergeladen und abgelegt, Lizenzen ohne Internet und online geprüft, Suche, MIN und Kennungen "
+                              "eingetragen, nach sieben Tagen gesperrt, nur lesende Anfragen (%1%2%3%4%5%6%7, %8)")
+                   .arg(leerGesperrt).arg(geladen).arg(offline).arg(suche).arg(eingetragen).arg(online).arg(abgelaufen).arg(text.left(60)));
     }
     // Geöffnete Veranstaltung: alle WDSF-Turniere auf den Stand der WDSF bringen, mit Runden, wiederholbar.
     {

@@ -29,6 +29,7 @@
 #include "vorschau.h"
 #include "esvzugang.h"
 #include "wdsfdialog.h"
+#include "wdsflizenzen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
 #include "daten/sicherung.h"
@@ -1039,6 +1040,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                        &Hauptfenster::wdsfAktualisieren);
     turnier->addAction(tr("ES&V-Zugang …"), this, [this] { EsvZugangDialog(this).exec(); });
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
+    turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
     turnier->addAction(tr("&WDSF-Zugang …"), this, [this] { WdsfDialog(this).exec(); });
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
     // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
@@ -2697,6 +2699,25 @@ void Hauptfenster::wdsfUebernehmen()
                   QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
     m_kontext.struktur(ziel);
     zeigeWdsfBericht(this, tr("Aus der WDSF-Datenbank übernommen"), wdsfUebernahmeText(b, was, false), b.hinweise);
+}
+
+void Hauptfenster::wdsfLizenzen()
+{
+    if (zeigtAuswahl() || m_nurAnsicht)
+        return;
+    // Ohne Token geht der Dialog trotzdem auf: Prüfung und Suche laufen gegen den Bestand auf dem Rechner.
+    WdsfLizenzDialog dialog(ladeWdsfToken(false), m_veranstaltung, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
+        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
+        return;
+    }
+    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
+    const int geaendert = ergaenzeWdsfKennungen(m_veranstaltung, dialog.pruefung());
+    if (geaendert > 0)
+        m_kontext.struktur(gewaehltesTurnier());
+    statusBar()->showMessage(tr("MIN und Paarkennungen aus dem WDSF-Bestand bei %1 Startern eingetragen.").arg(geaendert), 10000);
 }
 
 void Hauptfenster::wdsfRangliste()

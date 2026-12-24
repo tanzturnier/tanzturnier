@@ -370,6 +370,19 @@ Gebaut 2026-12-24: `src/wdsf/wdsfrangliste.cpp` (`wdsfRanglisteZumTurnier`, `wds
 - Probe 2026-12-24: World Open Standard Cluj (65310), Rangliste Adult Standard vom 2026-11-01 mit 706 Paaren. 41 der 49 startenden Paare stehen darin; die sechs bestplatzierten (Plätze 12, 13, 16, 27, 28, 33) sind genau die sechs, die dort gesetzt waren.
 - Nicht gebaut: Freilose für Runde 3 (zweite Stufe der Sternregel), Schwellen nach Meldezahl am Vorabend (6 ab 55, 12 ab 68, 16 ab 150 Meldungen), Sperre gegen das Zurücknehmen veröffentlichter Freilose, Ranglisten für Teams und Solo.
 
+### Bestand herunterladen und Lizenzen prüfen
+
+Gebaut 2026-12-24: `src/wdsf/wdsfbestand.*` (`WdsfBestand`, `WdsfBestandLader`, `pruefeWdsfLizenzen`, `ergaenzeWdsfKennungen`, `WdsfLizenzabruf`), Dialog `src/app/wdsflizenzen.*`, Menü Turnier, „WDSF: Bestand und Lizenzen …“.
+
+- Bestand: `person/export` und `couple/export` liefern in zwei Abrufen alle aktiven Personen mit Lizenzart und Division und alle aktiven Paare mit beiden MIN (2026-12-24: 23 519 Personen, 6 044 Paare, zusammen 13 MB, fünf Sekunden). Abgelegt wird gepackt in einer Datei im Datenordner des Programms (`wdsf/bestand.tzb`, rund 640 KB), eine für alle Veranstaltungen.
+- Gültigkeit: sieben Tage ab Abruf (`WdsfBestand::gueltigTage`), wie beim Altprogramm. Der Dialog zeigt „gültig bis“. Ein abgelaufener Bestand sperrt die Prüfung ohne Internet, bis er neu geholt ist; die Suche bleibt möglich.
+- Prüfung ohne Internet: für alle WDSF-Turniere der Veranstaltung jedes Paar, jeder Solist, jeder Wertungsrichter und die Chairperson. Fehler: MIN fehlt, Person steht nicht im Bestand (keine aktive Lizenz), keine Lizenz der verlangten Art (Athlete, Adjudicator, Chairperson), die beiden sind nicht als aktives Paar geführt, Paarkennung und MIN passen nicht zusammen. Hinweise: Name zur MIN weicht ab, Lizenz nur in einer anderen Division.
+- Starter ohne MIN: Steht genau ein Paar mit beiden Namen im Bestand (Schreibweise, Akzente und Reihenfolge egal), schlägt die Prüfung MIN und Paarkennung vor. „Gefundene MIN und Paarkennungen eintragen“ füllt nur leere Felder.
+- Onlineprüfung: `person/{min}` und `couple/{id}` je Person und Paar. Nur dort stehen Status, Ablaufdatum und Sperren für Ranglistenturniere, Meisterschaften und Cups; geprüft wird gegen den Turniertag. Probe Cluj (8643): 414 Personen und 188 Paare, gut drei Minuten.
+- Suche im Bestand nach Name, MIN oder Paarkennung, ohne Internet.
+- Probe 2026-12-24 mit `wdsf_abfrage bestand <datei>` und `wdsf_abfrage lizenzen 8643 <datei>|online`: 446 Starter und Offizielle geprüft. Ohne Internet ein Paar mit Fehler (Herr nicht mehr im Bestand), online derselbe Fall mit Grund (Lizenz „Expired“ seit 2026-11-01, Paar „Retired“) und zusätzlich eine Sperre für Meisterschaften.
+- Nicht gebaut: Formationen (der Bestand führt keine Teams), Prüfung von Altersgruppe und Staatsangehörigkeit, Beisitzer und Auswerter, Lizenzgrad der Wertungsrichter.
+
 ### Befund gegen die echte API (2026-12-24)
 
 - Token im Kopf `X-WDSF-API-Key` wird angenommen; `Accept: application/json` genügt, der `Content-Type` der Antwort nennt den Medientyp wie erwartet.
@@ -391,6 +404,5 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 
 ### Was fehlt
 
-- Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
 - Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“, „WDSF aktualisieren“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
 - Alles Schreibende: Offizielle und Startliste melden, Ergebnisse, Status, Zeitplan (Abschnitt 3).
