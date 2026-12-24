@@ -47,7 +47,7 @@ QString q(const std::string &s)
 
 QString tr(const char *text)
 {
-    return QCoreApplication::translate("tz::Videoszene", text);
+    return QCoreApplication::translate("tz", text);
 }
 
 Videoszene leereSzene(const QString &hinweis)
@@ -354,7 +354,7 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
 struct Tanzteil {
     std::size_t von = 0, bis = 0;
     bool geteilt = false;
-    QString text() const { return tr("Tanz %1 bis %2").arg(von + 1).arg(bis); }
+    QString text() const { return QCoreApplication::translate("tz", "Tanz %1 bis %2").arg(von + 1).arg(bis); }
 };
 
 Tanzteil setzeTanzspalten(Videoszene &s, const std::vector<std::string> &taenze, int seite)

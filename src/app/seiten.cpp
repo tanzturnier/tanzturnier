@@ -1,4 +1,5 @@
 #include "seiten.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "ablaufplanansicht.h"
 #include "starterbezeichnung.h"
@@ -102,7 +103,7 @@ const Runde *endrunde(const Turnier &t)
 QString tagFilterText(const std::string &iso)
 {
     const QDate d = QDate::fromString(qs(iso), Qt::ISODate);
-    return d.isValid() ? QLocale(QLocale::German).toString(d, QStringLiteral("ddd dd.MM.")) : qs(iso);
+    return d.isValid() ? anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM."))) : qs(iso);
 }
 
 QString flaechenFilterText(const Flaeche &f)
@@ -337,7 +338,7 @@ QDateEdit *datumsfeld(QWidget *eltern)
 {
     auto *d = new QDateEdit(eltern);
     d->setCalendarPopup(true);
-    d->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
+    d->setDisplayFormat(datumsmuster(QStringLiteral("dd.MM.yyyy")));
     d->setMinimumDate(QDate(2000, 1, 1));
     d->setSpecialValueText(QStringLiteral("–")); // Mindestdatum = nicht gesetzt
     return d;
@@ -846,7 +847,7 @@ void VeranstaltungSeite::uebernehme()
             const QSignalBlocker b(m_bis);
             m_bis->setDate(von);
             zeigeDatumHinweis(tr("Das Enddatum lag vor dem neuen Starttag und wurde auf %1 nachgezogen.")
-                                  .arg(QLocale(QLocale::German).toString(von, QStringLiteral("dd.MM.yyyy"))),
+                                  .arg(anzeigeLocale().toString(von, datumsmuster(QStringLiteral("dd.MM.yyyy")))),
                               false);
         } else {
             zeigeDatumHinweis(tr("„bis“ liegt vor „von“. Das Enddatum darf nicht vor dem Starttag liegen; beim "
@@ -893,7 +894,7 @@ void VeranstaltungSeite::pruefeEnddatum()
     }
     uebernehme();
     zeigeDatumHinweis(tr("Das Enddatum lag vor dem Starttag und wurde auf %1 gesetzt.")
-                          .arg(QLocale(QLocale::German).toString(von, QStringLiteral("dd.MM.yyyy"))),
+                          .arg(anzeigeLocale().toString(von, datumsmuster(QStringLiteral("dd.MM.yyyy")))),
                       false);
 }
 

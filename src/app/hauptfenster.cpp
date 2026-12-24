@@ -1,5 +1,6 @@
 #include "hauptfenster.h"
 
+#include "sprache.h"
 #include "daten/regelwerkdatei.h"
 
 #include "daten/speicher.h"
@@ -364,11 +365,11 @@ QString tagesZeile(const QString &tag, int sichtbar, int gesamt, bool gefiltert)
     const QDate d = QDate::fromString(tag, Qt::ISODate);
     QString datum = QCoreApplication::translate("tz::Hauptfenster", "Ohne Datum");
     if (d.isValid()) {
-        const QLocale de(QLocale::German);
-        QString wochentag = de.dayName(d.dayOfWeek(), QLocale::ShortFormat);
+        const QLocale gebiet = anzeigeLocale();
+        QString wochentag = gebiet.dayName(d.dayOfWeek(), QLocale::ShortFormat);
         if (wochentag.endsWith(QLatin1Char('.')))
             wochentag.chop(1);
-        datum = wochentag + QLatin1Char(' ') + de.toString(d, QStringLiteral("dd.MM."));
+        datum = wochentag + QLatin1Char(' ') + gebiet.toString(d, datumsmuster(QStringLiteral("dd.MM.")));
     }
     const QString anzahl = gefiltert ? QCoreApplication::translate("tz::Hauptfenster", "%1 von %2").arg(sichtbar).arg(gesamt)
                                      : QString::number(gesamt);
@@ -979,6 +980,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     datei->addSeparator();
     m_arbeitsAktionen << datei->addAction(tr("Ergebnisse als &Webseiten exportieren …"), this,
                                           [this] { oeffneHtmlExport(-1); });
+    datei->addSeparator();
+    baueSprachmenue(datei, this);
     datei->addSeparator();
     QAction *beenden = datei->addAction(tr("&Beenden"), QKeySequence::Quit, this, &QWidget::close);
     beenden->setMenuRole(QAction::QuitRole); // macOS: „Tanzturnier beenden“ im Programmmenü
@@ -1648,7 +1651,7 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
             fertig += turnierstand(m_veranstaltung.turniere[static_cast<size_t>(i)]).zustand == Turnierzustand::Abgeschlossen;
         QAction *kopf = menue->addAction(
             tr("%1  (%2 von %3 abgeschlossen)")
-                .arg(d.isValid() ? QLocale().toString(d, QStringLiteral("dddd, dd.MM.yyyy")) : tr("Ohne Datum"))
+                .arg(d.isValid() ? QLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM.yyyy"))) : tr("Ohne Datum"))
                 .arg(fertig)
                 .arg(indizes.size()));
         QFont fett = kopf->font();
@@ -1916,7 +1919,7 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
         gruppe->setFlags(gruppe->flags() & ~Qt::ItemIsSelectable);
         gruppe->setFont(0, fett);
         if (const QDate d = QDate::fromString(schluessel, Qt::ISODate); d.isValid())
-            gruppe->setToolTip(0, tr("Turniere am %1").arg(QLocale(QLocale::German).toString(d, QStringLiteral("dddd, dd.MM.yyyy"))));
+            gruppe->setToolTip(0, tr("Turniere am %1").arg(anzeigeLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM.yyyy")))));
         for (int i : g.turniere) {
             const Turnier &tu = m_veranstaltung.turniere[static_cast<size_t>(i)];
             auto *t = eintrag(m_turnierNav, gruppe, turnierNavigationsTitel(tu, i), Seitenart::Turnier, i);

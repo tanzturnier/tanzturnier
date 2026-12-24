@@ -35,7 +35,7 @@ namespace {
 
 QString tr(const char *text)
 {
-    return QCoreApplication::translate("tz::Videosignal", text);
+    return QCoreApplication::translate("tz", text);
 }
 
 // Unterschiede der Systeme: Wahrheitswerte, Texte, Kennungen, Einstieg.
@@ -179,6 +179,7 @@ BMDDisplayMode modus(const Videoformat &f)
 constexpr int kPuffer = 4; // Bilder im Voraus; bei 50p 80 ms Verzögerung
 
 class DecklinkSenke final : public Videosenke, public IDeckLinkVideoOutputCallback {
+    Q_DECLARE_TR_FUNCTIONS(tz::DecklinkSenke)
 public:
     DecklinkSenke(int geraet, bool keyFill) : m_geraet(geraet), m_keyFill(keyFill) {}
     ~DecklinkSenke() override { schliesse(); }

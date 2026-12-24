@@ -1,5 +1,6 @@
 #include "startgeld.h"
 
+#include "sprache.h"
 #include "druckoptionen.h"
 #include "vorschau.h"
 
@@ -54,7 +55,7 @@ QTableWidgetItem *fest(const QString &t, bool rechts = false)
 QString zeitText(const std::string &iso)
 {
     const QDateTime d = QDateTime::fromString(qs(iso), Qt::ISODate);
-    return d.isValid() ? d.toString(QStringLiteral("dd.MM. HH:mm")) : qs(iso);
+    return d.isValid() ? d.toString(datumsmuster(QStringLiteral("dd.MM. HH:mm"))) : qs(iso);
 }
 
 QString gebuehrartText(Gebuehrart a)

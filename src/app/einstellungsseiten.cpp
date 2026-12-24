@@ -1,4 +1,5 @@
 #include "einstellungsseiten.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
 
@@ -63,7 +64,7 @@ bool hatWertungen(const Turnier &t)
 QString beginnText(const Turnier &t)
 {
     const QDate d = QDate::fromString(qs(t.datum), Qt::ISODate);
-    QString text = d.isValid() ? QLocale().toString(d, QStringLiteral("ddd dd.MM.yyyy")) : QString();
+    QString text = d.isValid() ? QLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM.yyyy"))) : QString();
     if (!t.uhrzeit.empty())
         text += (text.isEmpty() ? QString() : QStringLiteral("  ")) + qs(t.uhrzeit);
     return text;

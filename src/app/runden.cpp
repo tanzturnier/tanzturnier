@@ -1,4 +1,5 @@
 #include "runden.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "entscheidungsdialog.h"
 #include "starterbezeichnung.h"
@@ -796,7 +797,7 @@ void RundenSeite::aktualisiereAuslosung()
             info += tr(" (Startwert %1)").arg(r->auslosung.startwert);
         const QDateTime z = QDateTime::fromString(qs(r->auslosung.zeitpunkt), Qt::ISODate);
         if (z.isValid())
-            info += tr(" am %1").arg(z.toString(QStringLiteral("dd.MM.yyyy HH:mm")));
+            info += tr(" am %1").arg(z.toString(datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm"))));
         if (!passt)
             info = tr("<span style='color:%1'><b>Passt nicht mehr zum Starterfeld</b></span> – %2. "
                       "Anpassen oder neu auslosen.").arg(htmlFarbe(Farbrolle::Fehler), info);

@@ -26,6 +26,8 @@ endif()
 
 qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     main.cpp
+    sprache.h
+    sprache.cpp
     nativ/nativrahmen.h
     nativ/nativformular.h
     nativ/formspiegel.h
@@ -230,6 +232,47 @@ if(EXISTS "${TANZTURNIER_QTBASE_DE}")
 else()
     message(WARNING "qtbase_de.qm nicht gefunden (${TANZTURNIER_QTBASE_DE}); Qt-Standardknöpfe bleiben englisch, "
                     "sofern die Übersetzung nicht zur Laufzeit im Qt-Ordner liegt.")
+endif()
+
+# Übersetzungen der Oberfläche (docs/mehrsprachigkeit.md): uebersetzungen/*.ts →
+# ":/i18n/*.qm". lrelease/lupdate kommen aus Qt Linguist (Qt-Installer: dabei;
+# Debian: qt6-tools-dev, qt6-l10n-tools). Ohne sie bleibt das Programm deutsch.
+set(TANZTURNIER_TS "${CMAKE_CURRENT_SOURCE_DIR}/uebersetzungen/tanzturnier_en.ts")
+find_package(Qt6LinguistTools ${Qt6_VERSION} QUIET)
+if(Qt6LinguistTools_FOUND)
+    qt_add_lrelease(TS_FILES "${TANZTURNIER_TS}" QM_FILES_OUTPUT_VARIABLE TANZTURNIER_QM)
+    set_source_files_properties(${TANZTURNIER_QM} PROPERTIES QT_RESOURCE_ALIAS "tanzturnier_en.qm")
+    qt_add_resources(tanzturnier "uebersetzungen" PREFIX "/i18n" FILES ${TANZTURNIER_QM})
+
+    # Quellen mit Texten der Oberfläche; Demo und Selbsttests nicht.
+    file(GLOB TANZTURNIER_TEXTQUELLEN CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")
+    list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")
+    list(JOIN TANZTURNIER_TEXTQUELLEN "\n" TANZTURNIER_TEXTLISTE)
+    set(TANZTURNIER_TEXTDATEI "${CMAKE_CURRENT_BINARY_DIR}/textquellen.lst")
+    file(GENERATE OUTPUT "${TANZTURNIER_TEXTDATEI}" CONTENT "${TANZTURNIER_TEXTLISTE}\n")
+    set(TANZTURNIER_LUPDATE Qt6::lupdate -locations none -no-obsolete -source-language de_DE -target-language en_GB
+        "@${TANZTURNIER_TEXTDATEI}" -ts)
+    # Neue und geänderte Texte in die .ts übernehmen: cmake --build … --target uebersetzungen
+    add_custom_target(uebersetzungen COMMAND ${TANZTURNIER_LUPDATE} "${TANZTURNIER_TS}" VERBATIM)
+
+    if(BUILD_TESTING)
+        add_executable(tst_sprache tst_sprache.cpp sprache.h sprache.cpp)
+        target_link_libraries(tst_sprache PRIVATE Qt6::Widgets Qt6::Test)
+        qt_add_resources(tst_sprache "uebersetzungen" PREFIX "/i18n" FILES ${TANZTURNIER_QM})
+        target_compile_definitions(tst_sprache PRIVATE TZ_TS="${TANZTURNIER_TS}")
+        add_test(NAME tst_sprache COMMAND tst_sprache)
+        set_tests_properties(tst_sprache PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        # Klassen ohne Q_OBJECT suchen ihre Texte zur Laufzeit unter dem Namen der
+        # Basisklasse und bleiben unübersetzt; lupdate meldet sie.
+        add_test(NAME uebersetzungskontexte
+            COMMAND ${TANZTURNIER_LUPDATE} "${CMAKE_CURRENT_BINARY_DIR}/kontexte_en.ts")
+        set_tests_properties(uebersetzungskontexte PROPERTIES
+            FAIL_REGULAR_EXPRESSION "Class '[^']*::[^']*' lacks Q_OBJECT;unknown namespace")
+    endif()
+else()
+    message(WARNING "Qt Linguist (lrelease) nicht gefunden; die Oberfläche gibt es nur auf Deutsch.")
 endif()
 
 if(WIN32)

@@ -3,6 +3,7 @@
 // getrennt von den übrigen Netzdialogen bleibt. Logik: pruefliste.h;
 // Auftragsweg und Ablage nach Bestätigung: Netzbetrieb::pruefeintragGestellt.
 #include "hauptfenster.h"
+#include "sprache.h"
 #include "netzdialoge.h"
 #include "pruefliste.h"
 #include "systemfarben.h"
@@ -35,7 +36,7 @@ const QString kHalterPruefliste = QStringLiteral("pruefliste");
 
 QString zeitText(const QDateTime &z)
 {
-    return QLocale().toString(z, QStringLiteral("dd.MM.yyyy HH:mm:ss"));
+    return QLocale().toString(z, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss")));
 }
 
 QString bereichText(const Veranstaltung &v, const GesicherteEingabe &e)

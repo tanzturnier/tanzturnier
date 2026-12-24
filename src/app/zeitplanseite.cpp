@@ -1,5 +1,6 @@
 #include "zeitplanseite.h"
 
+#include "sprache.h"
 #include "displaysdialog.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -612,7 +613,7 @@ void ZeitplanSeite::fuelleTage()
     while (m_tage->count() > 0)
         m_tage->removeTab(0);
     for (const QDate &d : tage) {
-        const int i = m_tage->addTab(QLocale(QLocale::German).toString(d, QStringLiteral("ddd dd.MM.")));
+        const int i = m_tage->addTab(anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM."))));
         m_tage->setTabData(i, d.toString(Qt::ISODate));
     }
     const qsizetype i = neu.contains(vorher) ? neu.indexOf(vorher) : neu.indexOf(heute);
@@ -957,7 +958,7 @@ void ZeitplanSeite::fuelleVorrat()
         const QDate d = QDate::fromString(qs(t.datum), Qt::ISODate);
         QStringList wann;
         if (d.isValid())
-            wann << QLocale(QLocale::German).toString(d, QStringLiteral("ddd dd.MM."));
+            wann << anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM.")));
         if (!t.uhrzeit.empty())
             wann << qs(t.uhrzeit);
         if (runden.empty()) {
@@ -984,9 +985,13 @@ void ZeitplanSeite::fuelleVorrat()
         oben->setExpanded(!ganz);
     }
     auto *bloecke = eintrag(nullptr, tr("Freie Blöcke"), {});
-    for (const auto &[titel, minuten] : std::initializer_list<std::pair<QString, int>>{
-             {tr("Pause"), 15}, {tr("Ehrung"), 10}, {tr("Eintanzen"), 30}, {tr("Show"), 15}, {tr("Eigener Block"), 15}})
-        eintrag(bloecke, tr("%1, %2 Minuten").arg(titel).arg(minuten), "b:" + QByteArray::number(minuten) + ":" + titel.toUtf8());
+    // Gespeichert wird der deutsche Titel: Pausen und die englischen Anzeigen
+    // (kern/programm.cpp, blockTitel) erkennen ihn wieder.
+    for (const auto &[titel, minuten] : std::initializer_list<std::pair<const char *, int>>{
+             {QT_TR_NOOP("Pause"), 15}, {QT_TR_NOOP("Ehrung"), 10}, {QT_TR_NOOP("Eintanzen"), 30}, {QT_TR_NOOP("Show"), 15},
+             {QT_TR_NOOP("Eigener Block"), 15}})
+        eintrag(bloecke, tr("%1, %2 Minuten").arg(tr(titel)).arg(minuten),
+                "b:" + QByteArray::number(minuten) + ":" + QByteArray(titel));
     bloecke->setExpanded(true);
     m_unten->setTabText(0, offen > 0 ? tr("Noch nicht eingeplant (%1)").arg(offen) : tr("Vorrat"));
     m_alle->setEnabled(ganze > 0);
@@ -1074,7 +1079,7 @@ void ZeitplanSeite::fuelleHinweise()
             if (x->flaecheId != 0 && x->flaecheId != t.flaecheId)
                 anders << flaechenName(x->flaecheId);
             if (!x->datum.empty() && x->datum != t.tag)
-                anders << QLocale(QLocale::German).toString(QDate::fromString(qs(x->datum), Qt::ISODate), QStringLiteral("dddd, dd.MM."));
+                anders << anzeigeLocale().toString(QDate::fromString(qs(x->datum), Qt::ISODate), datumsmuster(QStringLiteral("dddd, dd.MM.")));
             if (!anders.isEmpty())
                 m_hinweisliste.append({tr("%1: In den Turnierdaten steht noch %2. Der Zeitplan ändert sie nicht.")
                                            .arg(turnierName(p.turnierId), anders.join(QStringLiteral(", "))),
@@ -1125,7 +1130,7 @@ void ZeitplanSeite::aktualisiereStand()
     } else if (z.veroeffentlichtUm.empty()) {
         text = tr("Entwurf");
     } else {
-        const QString um = QLocale(QLocale::German).toString(QDateTime::fromString(qs(z.veroeffentlichtUm), Qt::ISODate), QStringLiteral("dd.MM.yyyy, HH:mm"));
+        const QString um = anzeigeLocale().toString(QDateTime::fromString(qs(z.veroeffentlichtUm), Qt::ISODate), datumsmuster(QStringLiteral("dd.MM.yyyy, HH:mm")));
         const bool anders = abweichendVomVeroeffentlichten(*m_k.v);
         text = anders ? tr("Geändert seit der Veröffentlichung am %1").arg(um) : tr("Veröffentlicht am %1").arg(um);
         rolle = anders ? Farbrolle::Wartet : Farbrolle::Erfolg;
@@ -1379,7 +1384,7 @@ std::optional<Veranstaltung> ZeitplanSeite::probe(const QByteArray &nutzlast, in
             p.art = Positionsart::FreierBlock;
             p.dauer = teile.value(1).toInt() * 60;
             p.titel = teile.mid(2).join(':').toStdString();
-            p.startetVonSelbst = p.endetVonSelbst = p.titel == tr("Pause").toStdString();
+            p.startetVonSelbst = p.endetVonSelbst = p.titel == "Pause";
         } else {
             return abgelehnt(tr("Unbekannter Inhalt."));
         }
@@ -1874,7 +1879,7 @@ ZeitvorgabenDialog::ZeitvorgabenDialog(const Veranstaltung &v, int turnierId, co
                     int stellen, double von, double bis, const QString &einheit, const QString &hilfe = {}) {
         const int z = static_cast<int>(m_felder.size());
         auto *s = new QDoubleSpinBox(this);
-        s->setLocale(QLocale(QLocale::German)); // Komma
+        s->setLocale(anzeigeLocale()); // Komma
         s->setDecimals(stellen);
         s->setSingleStep(stellen > 0 ? 0.1 : 1);
         s->setRange(von, bis);

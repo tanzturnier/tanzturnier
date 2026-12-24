@@ -90,3 +90,9 @@ if(LINUX AND TARGET tanzturnier)
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/attrappen;TZ_DECKLINK_WEG=${CMAKE_CURRENT_BINARY_DIR}/attrappen/weg")
     endforeach()
 endif()
+
+# Skript des Wertungsrichter-Geräts (Nachsenden, Sprachen), wenn Node da ist.
+find_program(TANZTURNIER_NODE node)
+if(TANZTURNIER_NODE)
+    add_test(NAME digi_live COMMAND ${TANZTURNIER_NODE} "${CMAKE_CURRENT_SOURCE_DIR}/digi-live.mjs")
+endif()

@@ -52,6 +52,7 @@ private:
 };
 
 class RundenSeite : public Seite {
+    Q_OBJECT
 public:
     explicit RundenSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;

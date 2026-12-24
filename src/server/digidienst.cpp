@@ -3,6 +3,7 @@
 
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
+#include "kern/begriffe.h"
 #include "kern/engine.h"
 #include "kern/regelfassung.h"
 #include "kern/phasenstand.h"
@@ -27,6 +28,23 @@ namespace tz {
 namespace {
 
 QString q(const std::string &s) { return QString::fromStdString(s); }
+
+// Englischer Tanzname, unbekannte Tänze unverändert.
+QString tanzEnglisch(const std::string &tanz)
+{
+    const std::string e = englischerBegriff(tanz);
+    return q(e.empty() ? tanz : e);
+}
+
+// Turnier und Runde deutsch und englisch; das Gerät wählt seine Sprache selbst.
+void setzeNamen(QJsonObject &o, const Veranstaltung &v, const Turnier &t, int rundenIndex)
+{
+    const std::string titel = turnierTitel(t);
+    o["turnier"] = q(titel);
+    o["turnierEn"] = q(englischeBezeichnung(titel));
+    o["rundenName"] = q(rundenName(t, rundenIndex));
+    o["rundenNameEn"] = q(rundenNameEnglisch(t, rundenIndex, regelnDesTurniers(v, t)));
+}
 
 // Starterbezeichnung der Wettbewerbsart (Regel-Engine Schritt 8, kern/engine.h)
 // in festen Texten eines Turniers; „Paar/Paare“ (Einzel) und ohne Turnier
@@ -867,8 +885,11 @@ QJsonObject DigiDienst::wrJson(int wertungsrichterId) const
     const Wertungsrichter *w = findeWertungsrichter(m_veranstaltung, wertungsrichterId);
     return QJsonObject{{"id", wertungsrichterId},
                        {"kennung", w ? q(w->kennung) : QString()},
-                       {"name", w ? q(w->name) : QString()}};
+                       {"name", w ? q(w->name) : QString()},
+                       {"sprache", q(w ? spracheDesWertungsrichters(m_veranstaltung, *w) : grundsprache(m_veranstaltung))}};
 }
+
+QString DigiDienst::spracheVorAnmeldung() const { return q(grundsprache(m_veranstaltung)); }
 
 QJsonArray DigiDienst::pinListe() const
 {
@@ -1377,16 +1398,16 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
                        {"verworfen", b ? b->verworfen : 0}};
         if (v.solo)
             bj["werte2"] = b ? alsJson(b->werte2) : QJsonArray{QJsonArray{}};
-        QJsonObject tanz{{"name", name}, {"gruppen", QJsonArray{gruppen}}, {"ausgefallen", ausgefallen}};
-        return QJsonObject{{"freigabe", f.id}, {"turnierId", f.turnierId}, {"runde", f.rundenIndex},
-                           {"passt", f.passt}, {"turnier", q(turnierTitel(*t))}, {"rundenName", q(rundenName(*t, f.rundenIndex))},
-                           {"art", "ajs"}, {"tanz", f.tanz}, {"tanzName", name}, {"startnummern", alsJson(f.startnummern)},
-                           {"taenze", QJsonArray{tanz}}, {"ajs", aj}, {"bogen", bj}};
+        QJsonObject tanz{{"name", name}, {"nameEn", tanzEnglisch(f.taenze[static_cast<std::size_t>(f.tanz)])}, {"gruppen", QJsonArray{gruppen}}, {"ausgefallen", ausgefallen}};
+        QJsonObject a{{"freigabe", f.id}, {"turnierId", f.turnierId}, {"runde", f.rundenIndex}, {"passt", f.passt},
+                      {"art", "ajs"}, {"tanz", f.tanz}, {"tanzName", name}, {"startnummern", alsJson(f.startnummern)},
+                      {"taenze", QJsonArray{tanz}}, {"ajs", aj}, {"bogen", bj}};
+        setzeNamen(a, m_veranstaltung, *t, f.rundenIndex);
+        return a;
     }
     // Freigaben je Tanz (AJS) sind oben behandelt: hier Plätze oder Kreuze.
     const bool plaetze = istPlatzierungsrunde(*r);
-    o["turnier"] = q(turnierTitel(*t));
-    o["rundenName"] = q(rundenName(*t, f.rundenIndex));
+    setzeNamen(o, m_veranstaltung, *t, f.rundenIndex);
     o["art"] = plaetze ? "plaetze" : "kreuze";
     o["kreuzvorgabe"] = plaetze ? 0 : r->zuQualifizieren;
 
@@ -1407,7 +1428,7 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
         for (const Rundenausfall &a : r->ausfaelle)
             if (a.abTanz <= static_cast<int>(i))
                 ausgefallen.append(a.startnummer);
-        taenze.append(QJsonObject{{"name", q(f.taenze[i])}, {"gruppen", gruppen}, {"ausgefallen", ausgefallen}});
+        taenze.append(QJsonObject{{"name", q(f.taenze[i])}, {"nameEn", tanzEnglisch(f.taenze[i])}, {"gruppen", gruppen}, {"ausgefallen", ausgefallen}});
     }
     o["taenze"] = taenze;
     if (const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId); b && b->freigabeId == f.id)

@@ -284,6 +284,10 @@ void Webserver::routenDigi()
     };
     const char *html = "text/html; charset=utf-8";
     m_http.route(QStringLiteral("/digi"), Methode::Get, [=] { return datei("digi.html", html); });
+    // Ohne Anmeldung: Sprache der Anmeldeseite; prüft zugleich die Erreichbarkeit.
+    m_http.route(QStringLiteral("/api/digi/v1/start"), Methode::Get, [this] {
+        return jsonAntwort({200, QJsonObject{{"version", kDigiSchnittstelle}, {"sprache", m_digi.spracheVorAnmeldung()}}});
+    });
     m_http.route(QStringLiteral("/digi/digi.css"), Methode::Get, [=] { return datei("digi.css", "text/css; charset=utf-8"); });
     m_http.route(QStringLiteral("/digi/digi.js"), Methode::Get,
                  [=] { return datei("digi.js", "text/javascript; charset=utf-8"); });

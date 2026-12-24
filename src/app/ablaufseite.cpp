@@ -1,4 +1,5 @@
 #include "ablaufseite.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "ablaufplanansicht.h"
 #include "entscheidungsdialog.h"
@@ -1566,7 +1567,7 @@ void AblaufSeite::fuellePruefung()
     m_pruefInfo->setText(starterText(v, *t, tr("<p><b>Angesetzt:</b> %1 %2<br><b>Gemeldet:</b> %3 Paare<br><b>Tänze:</b> %4<br>"
                             "<b>Wertungsgericht (%5):</b> %6</p>"))
                              .arg(QDate::fromString(qs(t->datum), Qt::ISODate).isValid()
-                                      ? QDate::fromString(qs(t->datum), Qt::ISODate).toString(QStringLiteral("dd.MM.yyyy"))
+                                      ? QDate::fromString(qs(t->datum), Qt::ISODate).toString(datumsmuster(QStringLiteral("dd.MM.yyyy")))
                                       : qs(t->datum),
                                   qs(t->uhrzeit))
                              .arg(nummernErsteRunde(*t, false).size())
@@ -1631,15 +1632,15 @@ QString teilergebnisHtml(const Veranstaltung &v, const Turnier &fuehrend, int nu
                                   return titelVon(v, u);
                           return QString::fromStdString(te.titel);
                       }().toHtmlEscaped(),
-                      (te.lautGesamt ? QCoreApplication::translate("AblaufSeite", "Plätze laut Gesamtergebnis (%1)")
-                                     : QCoreApplication::translate("AblaufSeite", "Plätze in der eigenen Startgruppe/Startklasse, "
+                      (te.lautGesamt ? QCoreApplication::translate("tz::AblaufSeite", "Plätze laut Gesamtergebnis (%1)")
+                                     : QCoreApplication::translate("tz::AblaufSeite", "Plätze in der eigenen Startgruppe/Startklasse, "
                                                                                   "neu durchnummeriert (%1)"))
                           .arg(QString::fromStdString(te.fundstelle))
                           .toHtmlEscaped());
         s += QStringLiteral("<tr><th align=\"left\">%1</th><th align=\"left\">%2</th><th align=\"left\">%3</th>"
                             "<th align=\"left\">%4</th></tr>")
-                 .arg(QCoreApplication::translate("AblaufSeite", "Platz"), QCoreApplication::translate("AblaufSeite", "Gesamt"),
-                      QCoreApplication::translate("AblaufSeite", "Nr."), QCoreApplication::translate("AblaufSeite", "Paar"));
+                 .arg(QCoreApplication::translate("tz::AblaufSeite", "Platz"), QCoreApplication::translate("tz::AblaufSeite", "Gesamt"),
+                      QCoreApplication::translate("tz::AblaufSeite", "Nr."), QCoreApplication::translate("tz::AblaufSeite", "Paar"));
         for (const Teilzeile &z : te.zeilen) {
             const Starter *st = starterMitNummer(v, fuehrend, z.startnummer);
             s += QStringLiteral("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td></tr>")

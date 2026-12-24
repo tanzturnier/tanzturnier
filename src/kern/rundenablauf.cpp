@@ -1,6 +1,7 @@
 #include "rundenablauf.h"
 
 #include "kern/ajs.h"
+#include "kern/begriffe.h"
 
 #include "kern/qualifikation.h"
 #include "kern/regelfassung.h"
@@ -449,6 +450,23 @@ std::string rundenName(const Turnier &t, int ri)
     for (int j = 1; j <= ri; ++j)
         zwischen += istAuswahlrunde(t.runden[static_cast<std::size_t>(j)]) && !istHoffnungsrunde(t, j);
     return std::to_string(zwischen) + ". Zwischenrunde";
+}
+
+std::string rundenNameEnglisch(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    const std::string de = rundenName(t, ri);
+    const std::size_t naechste = static_cast<std::size_t>(ri) + 1;
+    bool vorEndrunde = false;
+    if (ri > 0 && naechste < t.runden.size()) {
+        vorEndrunde = istPlatzierungsrunde(t.runden[naechste]);
+    } else if (ri > 0 && naechste == t.runden.size() && !platzierungErreicht(t)) {
+        // Nächste Runde noch nicht angelegt: Plan wie bei den Ausdrucken (druck, rundenEintraege).
+        const auto plan = sternchenWirksam(t, regeln)
+            ? rundenplanDesTurniers(t, false, regeln)
+            : schlageRundenfolgeVor(static_cast<int>(t.runden.front().startnummern.size()), true, regeln);
+        vorEndrunde = naechste + 1 == plan.size(); // der Plan endet mit der Endrunde
+    }
+    return englischerRundenname(de, vorEndrunde);
 }
 
 bool kreuzeLiegenVor(const Runde &r)

@@ -16,6 +16,7 @@ class QStackedWidget;
 namespace tz {
 
 class WertungsrichterSeite : public Seite {
+    Q_OBJECT
 public:
     explicit WertungsrichterSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
@@ -25,6 +26,7 @@ public:
 
 private:
     void zelleGeaendert(QTableWidgetItem *item);
+    void zeigeNationssprache(int zeile);
     void entferne();
     QTableWidget *m_tabelle;
     QLabel *m_zaehler;
@@ -32,6 +34,7 @@ private:
 };
 
 class OffizielleSeite : public Seite {
+    Q_OBJECT
 public:
     explicit OffizielleSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
@@ -47,6 +50,7 @@ private:
 // und seine Teilnahme an den Turnieren (ankreuzbar). Umschaltbar auf „nach
 // Turnieren“: Turnier wählen, darunter dessen Meldungen (Startliste).
 class StarterSeite : public Seite {
+    Q_OBJECT
 public:
     explicit StarterSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;

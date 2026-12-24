@@ -21,7 +21,7 @@ namespace {
 
 QString tr(const char *text)
 {
-    return QCoreApplication::translate("tz::Videosignal", text);
+    return QCoreApplication::translate("tz", text);
 }
 
 struct SendErzeugung {
@@ -121,6 +121,7 @@ const Ndi &ndi()
 }
 
 class NdiSenke final : public Videosenke {
+    Q_DECLARE_TR_FUNCTIONS(tz::NdiSenke)
 public:
     explicit NdiSenke(const QString &name) : m_name(name.toUtf8()) {}
     ~NdiSenke() override { schliesse(); }

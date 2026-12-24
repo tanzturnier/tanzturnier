@@ -4,7 +4,7 @@
 // wird nachgesendet, sobald der Turnierrechner erreichbar ist.
 "use strict";
 
-// --- Texte (Englisch später als weiterer Eintrag) ----------------------------
+// --- Texte (weitere Sprache = weiterer Eintrag, gleiche Schlüssel) ----------------------------
 const TEXTE = {
   de: {
     titel: "Digitale Wertung",
@@ -82,12 +82,138 @@ const TEXTE = {
     wachHinweis: "Bildschirm-Wachhalten ist ohne https nicht verfügbar. Bitte die automatische Bildschirmsperre am Gerät verlängern.",
     akku: "Akku: {0} %",
     fehlerAllgemein: "Fehler: {0}",
+    sprache: "Sprache",
+    nr: "Nr. {0}",
+    nrPlatz: "Nr. {0}, Platz {1}",
+    loeschenHilfe: "Löschen",
+    vorigerTanz: "Voriger Tanz",
+    vergleich: "Vergleich: {0}",
+    ausgefallen: "ausgefallen",
+    ajsUngueltig: "Ungültiger AJS-Wert",
+    ajsTaste: "AJS-Wert {0}",
+    zifferntastatur: "Zifferntastatur",
+    ajsZuGross: "Der Wertebereich ist für eine vollständige Tastatur zu groß; Eingabefeld verwenden.",
+    komma: ",",
+    f_geraet_gebunden: "Dieser Wertungsrichter ist an ein anderes Gerät gebunden.",
+  },
+  // Fachbegriffe wie im Druck (src/druck/uebersetzung.cpp, src/kern/begriffe.cpp).
+  en: {
+    titel: "Digital judging",
+    verbunden: "connected",
+    uebertragung: "not confirmed",
+    gesichert: "saved",
+    getrennt: "no connection",
+    nichtAngemeldet: "not signed in",
+    ungesendet: "offline – {0} unsent",
+    pinTitel: "Sign in",
+    pinHinweis: "Enter the PIN from the adjudicator PIN list",
+    loeschen: "⌫",
+    leeren: "Clear",
+    anmelden: "Sign in",
+    pruefe: "Checking …",
+    adresse: "Competition computer: {0}",
+    pinFalsch: "Unknown PIN. Please check.",
+    tokenUngueltig: "The QR code is no longer valid. Please enter your PIN.",
+    zuViele: "Too many wrong entries. Please wait {0} s.",
+    keinServer: "Competition computer not reachable. Check the network.",
+    uebernehmenTitel: "Already signed in",
+    uebernehmenText: "{0} is already signed in on another device. Should this device take over? The other device will be signed out.",
+    uebernehmenAnderes: "The other device is currently connected.",
+    uebernehmen: "Take over on this device",
+    abbrechen: "Cancel",
+    verdraengt: "You have been signed in on another device. Unsent entries remain stored on this device.",
+    neuAnmelden: "Sign in again",
+    angemeldetAls: "{0} · {1}",
+    warten: "Waiting for a round to be released …",
+    wartenHinweis: "The competition computer releases the next round. This page updates itself.",
+    rundeWaehlen: "Choose a round",
+    offen: "open",
+    abgesendet: "submitted",
+    gruppe: "Heat {0}",
+    kreuze: "{0} of {1} marks",
+    kreuzeOhneVorgabe: "Marks: {0}",
+    kreuzeZuViel: "{0} too many",
+    kreuzeZuWenig: "{0} still to give",
+    ajsFehlend: "Missing scores: {0}",
+    ajsWert: "Score",
+    ajsWert2: "Score 2",
+    ajsVerfahren: "Absolute judging · {0}",
+    ajsUnbekannt: "This AJS version is not supported on this device.",
+    plaetzeVoll: "All places given",
+    plaetzeOffen: "{0} of {1} places",
+    platzDoppelt: "Place {0} given twice",
+    platzFehlt: "Place {0} missing",
+    zurueck: "◀",
+    weiter: "Next ▶",
+    zurUebersicht: "Overview",
+    uebersicht: "Overview before submitting",
+    uebersichtHinweis: "Tap a dance to change it.",
+    absenden: "Submit marks",
+    absendenTitel: "Submit marks?",
+    absendenText: "Once submitted, your marks are locked. They can only be changed after being released at the competition computer.",
+    abweichungTitel: "Number of marks differs",
+    abweichungText: "The number of marks does not match the required number:",
+    trotzdem: "Submit anyway",
+    zurWertung: "Back to judging",
+    plaetzeUnvollstaendig: "Every place must be given exactly once in each dance:",
+    gesendet: "Marks submitted",
+    ausstehend: "Will be submitted as soon as the connection is back …",
+    gesendetHinweis: "Locked. Corrections only after release at the competition computer.",
+    naechste: "To the next round",
+    korrektur: "The competition computer has released your marks for correction.",
+    rundeGeaendert: "The round was changed at the competition computer. Please wait until it is released again.",
+    einstellungen: "Display",
+    schrift: "Text size",
+    farben: "Colours",
+    auto: "Device",
+    hell: "Light",
+    dunkel: "Dark",
+    schliessen: "Close",
+    abmelden: "Sign out",
+    wachHinweis: "Keeping the screen awake is not available without https. Please extend the automatic screen lock on the device.",
+    akku: "Battery: {0} %",
+    fehlerAllgemein: "Error: {0}",
+    sprache: "Language",
+    nr: "No. {0}",
+    nrPlatz: "No. {0}, place {1}",
+    loeschenHilfe: "Delete",
+    vorigerTanz: "Previous dance",
+    vergleich: "Check code: {0}",
+    ausgefallen: "withdrawn",
+    ajsUngueltig: "Invalid AJS score",
+    ajsTaste: "AJS score {0}",
+    zifferntastatur: "Number pad",
+    ajsZuGross: "The range of scores is too large for a full number pad; please use the input field.",
+    komma: ".",
+    // Meldungen des Turnierrechners nach Fehlercode; er schickt den Text nur deutsch.
+    f_geraet_gebunden: "This adjudicator is bound to another device.",
+    f_abgesendet: "The marks have already been submitted. Changes only after release at the competition computer.",
+    f_freigabe_unbekannt: "The round is not (or no longer) released for judging.",
+    f_nicht_eingeteilt: "You are not assigned to this round.",
+    f_fremde_spalte: "You can only submit your own marks.",
+    f_runde_geaendert: "The competition computer did not accept the marks: the round was changed or already entered there. Please contact the scrutineer.",
+    f_werte_ungueltig: "The marks do not fit this round. Please contact the scrutineer.",
+    f_unvollstaendig: "The marking sheet is not complete yet.",
+    f_plaetze: "Every place must be given exactly once in each dance.",
   },
 };
-const SPRACHE = "de";
+const SPRACHNAMEN = { de: "Deutsch", en: "English" };
+// Sprache der Seite, gesetzt von bestimmeSprache():
+//   vor der Anmeldung  Grundsprache der Veranstaltung (WDSF englisch, sonst deutsch),
+//   danach             die beim Wertungsrichter hinterlegte bzw. aus seiner Nation abgeleitete.
+// Wer am Gerät umstellt, behält seine Wahl bis zur nächsten An- oder Abmeldung
+// oder bis der Turnierrechner für ihn eine andere Sprache schickt.
+let sprache = "de";
 function t(schluessel, ...werte) {
-  const text = (TEXTE[SPRACHE] && TEXTE[SPRACHE][schluessel]) || TEXTE.de[schluessel] || schluessel;
+  const text = TEXTE[sprache][schluessel] || TEXTE.de[schluessel] || schluessel;
   return text.replace(/\{(\d)\}/g, (_, i) => String(werte[Number(i)]));
+}
+
+// Namen vom Turnierrechner (Turnier, Runde, Tanz): deutsch in o[feld], englisch in o[feld + "En"].
+function bezeichne(o, feld) { return (sprache !== "de" && o[feld + "En"]) || o[feld] || ""; }
+// Ablehnung des Turnierrechners: Text in der gewählten Sprache, sonst sein eigener.
+function fehlerText(json, status) {
+  return TEXTE[sprache]["f_" + json.fehler] || json.text || String(status);
 }
 
 // --- Hilfen -------------------------------------------------------------------
@@ -125,14 +251,16 @@ const Z = {
   tanz: 0,
   ansicht: "wertung",     // wertung | uebersicht
   pin: "",
-  meldung: null,          // {art, text} auf der Anmeldeseite
+  meldung: null,          // {art, text: () => Text} auf der Anmeldeseite
   verdraengt: false,
   online: false,
   netzFehler: false, // letzte Anfrage scheiterte am Netz (nicht: Ablehnung durch den Server)
   letzterKontakt: 0,
   akku: null,
   laedt: null,
-  hinweise: {},           // Freigabe-ID → Hinweistext (Korrektur, geändert)
+  grundsprache: speicher.lies("tz-digi-grundsprache", "de"), // vor der Anmeldung, vom Turnierrechner
+  sprachwahl: speicher.lies("tz-digi-sprache", null), // {fuer, sprache}: Wahl am Gerät, siehe sprachlage()
+  hinweise: {},           // Freigabe-ID → Textschlüssel (korrektur, rundeGeaendert)
   ajsFokus: null,         // zuletzt fokussiertes AJS-Feld für die Gerätezifferntastatur
 };
 
@@ -170,6 +298,26 @@ function ungesendet() {
 }
 function runden() { return (Z.auftrag && Z.auftrag.runden) || []; }
 function aktiveRunde() { return runden().find((r) => r.freigabe === Z.aktiv) || null; }
+
+// --- Sprache ------------------------------------------------------------------
+function bekannteSprache(k) { return Object.keys(TEXTE).includes(k); }
+// Vorgabe des Turnierrechners und wofür eine Wahl am Gerät gilt.
+function sprachlage() {
+  // Verdrängt: Der Hinweis richtet sich noch an denselben Wertungsrichter.
+  const eigene = (Z.sitzung || Z.verdraengt) && Z.wr && bekannteSprache(Z.wr.sprache);
+  const vorgabe = eigene ? Z.wr.sprache : Z.grundsprache;
+  return { vorgabe, fuer: (eigene ? "wr" + Z.wr.id : "anmeldung") + ":" + vorgabe };
+}
+function bestimmeSprache() {
+  const lage = sprachlage();
+  const w = Z.sprachwahl;
+  sprache = w && w.fuer === lage.fuer && bekannteSprache(w.sprache) ? w.sprache : lage.vorgabe;
+  wendeSpracheAn();
+}
+function setzeSprachwahl(w) {
+  Z.sprachwahl = w;
+  if (w) speicher.schreib("tz-digi-sprache", w); else speicher.weg("tz-digi-sprache");
+}
 
 // --- Netz ---------------------------------------------------------------------
 async function api(methode, pfad, koerper) {
@@ -228,10 +376,10 @@ function sitzungVerloren(antwort) {
 }
 
 async function anmelden(daten, ersetzen) {
-  Z.meldung = { art: "", text: t("pruefe") };
+  Z.meldung = { art: "", text: () => t("pruefe") };
   zeichne();
   const a = await api("POST", "/api/digi/v1/anmelden", Object.assign({ geraet: Z.geraet, ersetzen: !!ersetzen }, daten));
-  if (a.netz) { Z.meldung = { art: "fehler", text: t("keinServer") }; zeichne(); return; }
+  if (a.netz) { Z.meldung = { art: "fehler", text: () => t("keinServer") }; zeichne(); return; }
   if (a.status === 200) {
     // Anderer Wertungsrichter als zuvor auf diesem Gerät: Auswahl zurücksetzen.
     if (!Z.wr || Z.wr.id !== a.json.wertungsrichter.id) { Z.aktiv = null; speicher.weg("tz-digi-aktiv"); }
@@ -240,6 +388,7 @@ async function anmelden(daten, ersetzen) {
     speicher.schreib("tz-digi-sitzung", Z.sitzung);
     speicher.schreib("tz-digi-wr", Z.wr);
     Z.pin = ""; Z.meldung = null; Z.verdraengt = false;
+    setzeSprachwahl(null); // jetzt gilt die Sprache des Wertungsrichters
     zeichne();
     abgleich();
     return;
@@ -256,20 +405,28 @@ async function anmelden(daten, ersetzen) {
     zeichne();
     return;
   }
-  const texte = { pin_falsch: t("pinFalsch"), token_ungueltig: t("tokenUngueltig"),
-                  zu_viele_versuche: t("zuViele", a.json.sekunden || 30) };
+  const texte = { pin_falsch: () => t("pinFalsch"), token_ungueltig: () => t("tokenUngueltig"),
+                  zu_viele_versuche: () => t("zuViele", a.json.sekunden || 30),
+                  geraet_gebunden: () => t("f_geraet_gebunden") };
   Z.pin = "";
-  Z.meldung = { art: "fehler", text: texte[a.json.fehler] || t("fehlerAllgemein", a.status) };
+  Z.meldung = { art: "fehler", text: texte[a.json.fehler] || (() => t("fehlerAllgemein", a.status)) };
   zeichne();
 }
 
-// Vor der Anmeldung: Erreichbarkeit des Turnierrechners prüfen (ohne Anmeldung
-// abrufbare Seite), damit „keine Verbindung“ nur bei echtem Netzfehler erscheint.
+// Vor der Anmeldung: Grundsprache holen und die Erreichbarkeit des
+// Turnierrechners prüfen, damit „keine Verbindung“ nur bei echtem Netzfehler erscheint.
 let pruefungLaeuft = false;
 async function pruefeErreichbar() {
   if (pruefungLaeuft) return;
   pruefungLaeuft = true;
-  try { await api("GET", "/digi"); } finally { pruefungLaeuft = false; }
+  try {
+    const a = await api("GET", "/api/digi/v1/start");
+    if (a.status === 200 && bekannteSprache(a.json.sprache) && a.json.sprache !== Z.grundsprache) {
+      Z.grundsprache = a.json.sprache;
+      speicher.schreib("tz-digi-grundsprache", Z.grundsprache);
+      if (!Z.sitzung) zeichne();
+    }
+  } finally { pruefungLaeuft = false; }
 }
 
 let abgleichLaeuft = false;
@@ -292,8 +449,8 @@ async function abgleich() {
     Z.auftrag = a.json;
     if (a.json.wertungsrichter) { Z.wr = a.json.wertungsrichter; speicher.schreib("tz-digi-wr", Z.wr); }
     for (const runde of runden()) {
-      if (!runde.passt) { Z.hinweise[runde.freigabe] = t("rundeGeaendert"); continue; }
-      if (Z.hinweise[runde.freigabe] === t("rundeGeaendert")) delete Z.hinweise[runde.freigabe];
+      if (!runde.passt) { Z.hinweise[runde.freigabe] = "rundeGeaendert"; continue; }
+      if (Z.hinweise[runde.freigabe] === "rundeGeaendert") delete Z.hinweise[runde.freigabe];
       const b = bogenVon(runde);
       const s = runde.bogen;
       // Server kennt weniger, als er quittiert hat (Turnierrechner neu gestartet,
@@ -311,7 +468,7 @@ async function abgleich() {
       if (s && s.abgesendet && !b.abgesendet) { b.abgesendet = true; b.ausstehend = false; }
       if (s && !s.abgesendet && b.abgesendet && !b.ausstehend) {
         b.abgesendet = false; // zur Korrektur freigegeben
-        Z.hinweise[runde.freigabe] = t("korrektur");
+        Z.hinweise[runde.freigabe] = "korrektur";
       }
       speichereBogen(runde, b);
       if (b.ausstehend) {
@@ -352,13 +509,15 @@ async function sendeAb(runde, b) {
     neu.werte2 = runde.art === "ajs" && runde.ajs && runde.ajs.solo ? [runde.startnummern.map(() => -1)] : [];
     neu.verworfen = Number(neu.verworfen || 0) + 1;
   } else if (a.status === 409 && a.json.fehler === "warnung") {
-    zeigeAbweichung(runde, a.json.warnungen || []);
+    const eigene = abweichungen(runde, neu);
+    zeigeAbweichung(runde, eigene.length ? eigene : a.json.warnungen || []);
   } else if (a.status === 409 && a.json.fehler === "abgesendet") {
     neu.abgesendet = true;
   } else {
-    const liste = (a.json.meldungen || []).map((m) => el("li", "", m));
-    const ul = el("ul"); liste.forEach((li) => ul.appendChild(li));
-    zeigeDialog(t("fehlerAllgemein", a.json.text || a.status), [ul], [[t("zurWertung"), "knopf haupt breit", () => {}]]);
+    const eigene = maengel(runde, neu);
+    const ul = el("ul");
+    (eigene.length ? eigene : a.json.meldungen || []).forEach((m) => ul.appendChild(el("li", "", m)));
+    zeigeDialog(t("fehlerAllgemein", fehlerText(a.json, a.status)), [ul], [[t("zurWertung"), "knopf haupt breit", () => {}]]);
   }
   speichereBogen(runde, neu);
   return true;
@@ -419,6 +578,32 @@ function tanzOk(runde, b, i) {
   return runde.art === "plaetze" ? platzStand(runde, b.werte[i]).ok : kreuzStand(runde, b.werte[i]).ok;
 }
 
+// Was dem Absenden entgegensteht, als Texte (Plätze doppelt/fehlend, AJS-Werte offen).
+function maengel(runde, b) {
+  const liste = [];
+  if (runde.art === "ajs") {
+    const n = ajsStand(runde, b).fehlend;
+    if (n) liste.push(t("ajsFehlend", n));
+  } else if (runde.art === "plaetze") {
+    runde.taenze.forEach((tz, i) => {
+      const st = platzStand(runde, b.werte[i]);
+      st.doppelt.forEach((p) => liste.push(bezeichne(tz, "name") + ": " + t("platzDoppelt", p)));
+      st.fehlt.forEach((p) => liste.push(bezeichne(tz, "name") + ": " + t("platzFehlt", p)));
+    });
+  }
+  return liste;
+}
+// Tänze, deren Kreuzzahl von der Vorgabe abweicht (Warnung, kein Hindernis).
+function abweichungen(runde, b) {
+  const liste = [];
+  if (runde.art !== "kreuze") return liste;
+  runde.taenze.forEach((tz, i) => {
+    const st = kreuzStand(runde, b.werte[i]);
+    if (st.abweichend || !st.ok) liste.push(bezeichne(tz, "name") + ": " + t("kreuze", st.n, st.v || "–"));
+  });
+  return liste;
+}
+
 function ajsStand(runde, b) {
   const aus = new Set((runde.taenze[0] && runde.taenze[0].ausgefallen) || []);
   const erste = b.werte[0] || [];
@@ -460,6 +645,7 @@ function fuss(inhalt) {
 }
 
 function zeichne() {
+  bestimmeSprache();
   const w = $("wurzel");
   const teile = [];
   if (!Z.sitzung) {
@@ -474,7 +660,7 @@ function zeichne() {
       fuss(null);
       teile.push(ansichtWarten());
     } else {
-      kopf({ turnier: runde.turnier, runde: runde.rundenName }, wrText);
+      kopf({ turnier: bezeichne(runde, "turnier"), runde: bezeichne(runde, "rundenName") }, wrText);
       teile.push(ansichtRunde(runde));
     }
   }
@@ -490,17 +676,18 @@ function ansichtAnmeldung() {
   anzeige.setAttribute("aria-label", "PIN");
   for (let i = 0; i < 6; ++i) anzeige.appendChild(el("div", "pin-stelle" + (i < Z.pin.length ? " voll" : ""), i < Z.pin.length ? "•" : ""));
   box.appendChild(anzeige);
-  if (Z.meldung) box.appendChild(el("div", "meldung " + Z.meldung.art, Z.meldung.text));
+  if (Z.meldung) box.appendChild(el("div", "meldung " + Z.meldung.art, Z.meldung.text()));
   const tasten = el("div", "tastatur");
   const tippe = (z) => { if (Z.pin.length < 6) { Z.pin += z; Z.meldung = null; } if (Z.pin.length === 6) anmelden({ pin: Z.pin }); else zeichne(); };
   for (const z of ["1", "2", "3", "4", "5", "6", "7", "8", "9"]) tasten.appendChild(knopf(z, "taste", () => tippe(z)));
   tasten.appendChild(knopf(t("leeren"), "taste leise", () => { Z.pin = ""; zeichne(); }));
   tasten.appendChild(knopf("0", "taste", () => tippe("0")));
   const l = knopf(t("loeschen"), "taste", () => { Z.pin = Z.pin.slice(0, -1); zeichne(); });
-  l.setAttribute("aria-label", "Löschen");
+  l.setAttribute("aria-label", t("loeschenHilfe"));
   tasten.appendChild(l);
   box.appendChild(tasten);
   box.appendChild(el("p", "adresse", t("adresse", location.host)));
+  box.appendChild(sprachwahl(zeichne));
   return box;
 }
 
@@ -521,7 +708,7 @@ function ansichtWarten() {
       const b = bogenVon(r);
       const k = knopf("", "knopf breit", () => waehleRunde(r.freigabe, true));
       k.disabled = !r.passt;
-      k.appendChild(el("span", "", r.passt ? r.turnier + " · " + r.rundenName : t("rundeGeaendert")));
+      k.appendChild(el("span", "", r.passt ? bezeichne(r, "turnier") + " · " + bezeichne(r, "rundenName") : t("rundeGeaendert")));
       k.appendChild(el("span", "hinweis", b.abgesendet ? t("abgesendet") : t("offen")));
       wahl.appendChild(k);
     }
@@ -545,7 +732,7 @@ function waehleRunde(freigabe, neuZeichnen) {
 
 function ansichtRunde(runde) {
   const box = el("section");
-  if (Z.hinweise[runde.freigabe]) box.appendChild(el("div", "meldung warn", Z.hinweise[runde.freigabe]));
+  if (Z.hinweise[runde.freigabe]) box.appendChild(el("div", "meldung warn", t(Z.hinweise[runde.freigabe])));
   if (!runde.passt) { fuss(null); return box; }
   const b = bogenVon(runde);
   if (b.abgesendet || b.ausstehend) { box.appendChild(ansichtAbgesendet(runde, b)); return box; }
@@ -557,19 +744,19 @@ function ansichtRunde(runde) {
     let klasse = i === Z.tanz ? "aktiv" : "";
     if (tanzOk(runde, b, i)) klasse += " fertig";
     else if (runde.art === "kreuze" && kreuzStand(runde, b.werte[i]).v && kreuzStand(runde, b.werte[i]).n > kreuzStand(runde, b.werte[i]).v) klasse += " abweichend"; // nur „zu viele“ markieren
-    reiter.appendChild(knopf(tz.name, klasse, () => { Z.tanz = i; zeichne(); window.scrollTo(0, 0); }));
+    reiter.appendChild(knopf(bezeichne(tz, "name"), klasse, () => { Z.tanz = i; zeichne(); window.scrollTo(0, 0); }));
   });
   box.appendChild(reiter);
   const tanz = runde.taenze[Z.tanz];
   const kopfzeile = el("div", "tanzkopf");
-  kopfzeile.appendChild(el("h1", "", tanz.name));
+  kopfzeile.appendChild(el("h1", "", bezeichne(tanz, "name")));
   box.appendChild(kopfzeile);
   if (runde.art === "ajs") box.appendChild(ansichtAjs(runde, b));
   else box.appendChild(runde.art === "plaetze" ? ansichtPlaetze(runde, b) : ansichtKreuze(runde, b));
   return box;
 }
 
-function ajsZahl(v) { return v < 0 ? "–" : (v / 100).toFixed(2).replace(".", ","); }
+function ajsZahl(v) { return v < 0 ? "–" : (v / 100).toFixed(2).replace(".", t("komma")); }
 function ajsWert(runde, b, index, zweiter) {
   const werte = zweiter ? b.werte2[0] : b.werte[0];
   const aktueller = werte[index];
@@ -579,11 +766,11 @@ function ajsWert(runde, b, index, zweiter) {
   input.min = String(runde.ajs.min / 100); input.max = String(runde.ajs.max / 100); input.step = String(runde.ajs.schritt / 100);
   input.value = aktueller < 0 ? "" : String(aktueller / 100);
   input.placeholder = "–";
-  input.setAttribute("aria-label", (zweiter ? t("ajsWert2") : t("ajsWert")) + " Nr. " + runde.startnummern[index]);
+  input.setAttribute("aria-label", (zweiter ? t("ajsWert2") : t("ajsWert")) + " " + t("nr", runde.startnummern[index]));
   const uebernehme = () => {
     const wert = input.value === "" ? -1 : Math.round(Number(input.value) * 100);
     const gueltig = wert === -1 || (Number.isFinite(wert) && wert >= runde.ajs.min && wert <= runde.ajs.max && (wert - runde.ajs.min) % runde.ajs.schritt === 0);
-    if (!gueltig) { input.setCustomValidity("Ungültiger AJS-Wert"); return; }
+    if (!gueltig) { input.setCustomValidity(t("ajsUngueltig")); return; }
     input.setCustomValidity("");
     const neu = bogenVon(runde); (zweiter ? neu.werte2[0] : neu.werte[0])[index] = wert; geaendert(runde, neu);
     input.value = wert < 0 ? "" : String(wert / 100); zeichne();
@@ -594,7 +781,7 @@ function ajsWert(runde, b, index, zweiter) {
 }
 function ajsTastatur(runde) {
   const box = el("div", "ajs-tastatur");
-  box.appendChild(el("span", "hinweis", "Zifferntastatur"));
+  box.appendChild(el("span", "hinweis", t("zifferntastatur")));
   const raster = el("div", "tastatur");
   const schritt = Math.max(1, runde.ajs.schritt || 1);
   const anzahl = Math.floor((runde.ajs.max - runde.ajs.min) / schritt) + 1;
@@ -608,11 +795,11 @@ function ajsTastatur(runde) {
         Z.ajsFokus.dispatchEvent(new Event("change", { bubbles: true }));
         Z.ajsFokus.focus();
       });
-      taste.setAttribute("aria-label", "AJS-Wert " + ajsZahl(wert));
+      taste.setAttribute("aria-label", t("ajsTaste", ajsZahl(wert)));
       raster.appendChild(taste);
     }
   } else {
-    box.appendChild(el("p", "hinweis", "Der Wertebereich ist für eine vollständige Tastatur zu groß; Eingabefeld verwenden."));
+    box.appendChild(el("p", "hinweis", t("ajsZuGross")));
   }
   box.appendChild(raster);
   return box;
@@ -626,7 +813,7 @@ function ansichtAjs(runde, b) {
   runde.startnummern.forEach((nr, i) => {
     const zeile = el("div", "ajs-zeile" + (aus.has(nr) ? " aus" : ""));
     zeile.appendChild(el("span", "ajs-nr", nr));
-    if (aus.has(nr)) zeile.appendChild(el("span", "hinweis", "ausgefallen"));
+    if (aus.has(nr)) zeile.appendChild(el("span", "hinweis", t("ausgefallen")));
     else { zeile.appendChild(ajsWert(runde, b, i, false)); if (runde.ajs.solo) zeile.appendChild(ajsWert(runde, b, i, true)); }
     tabelle.appendChild(zeile);
   });
@@ -691,7 +878,7 @@ function ansichtPlaetze(runde, b) {
         geaendert(runde, neu);
         zeichne();
       });
-      k.setAttribute("aria-label", "Nr. " + nr + ", Platz " + p);
+      k.setAttribute("aria-label", t("nrPlatz", nr, p));
       k.setAttribute("aria-pressed", eigener === p ? "true" : "false");
       knoepfe.appendChild(k);
     }
@@ -710,7 +897,7 @@ function fussNavigation(runde, zaehler) {
   const teile = [];
   if (Z.tanz > 0) {
     const z = knopf(t("zurueck"), "knopf", () => { Z.tanz -= 1; zeichne(); window.scrollTo(0, 0); });
-    z.setAttribute("aria-label", "Voriger Tanz");
+    z.setAttribute("aria-label", t("vorigerTanz"));
     teile.push(z);
   }
   teile.push(zaehler);
@@ -743,7 +930,7 @@ function ansichtUebersicht(runde, b) {
       stand = (st.v ? t("kreuze", st.n, st.v) : t("kreuzeOhneVorgabe", st.n)) + (st.ok ? " ✓" : "");
     }
     const zeile = el("tr", klasse);
-    zeile.appendChild(el("td", "", tz.name));
+    zeile.appendChild(el("td", "", bezeichne(tz, "name")));
     zeile.appendChild(el("td", "stand", stand));
     zeile.addEventListener("click", () => { Z.tanz = i; Z.ansicht = "wertung"; zeichne(); });
     koerper.appendChild(zeile);
@@ -759,28 +946,15 @@ function ansichtUebersicht(runde, b) {
 
 function frageAbsenden(runde) {
   const b = bogenVon(runde);
-  if (runde.art === "ajs") {
-    if (!ajsStand(runde, b).fertig) { zeigeDialog(t("absendenTitel"), [el("p", "meldung fehler", t("ajsFehlend", ajsStand(runde, b).fehlend))], [[t("zurWertung"), "knopf haupt breit", () => {}]]); return; }
-  } else if (runde.art === "plaetze") {
-    const fehler = [];
-    runde.taenze.forEach((tz, i) => {
-      const st = platzStand(runde, b.werte[i]);
-      st.doppelt.forEach((p) => fehler.push(tz.name + ": " + t("platzDoppelt", p)));
-      st.fehlt.forEach((p) => fehler.push(tz.name + ": " + t("platzFehlt", p)));
-    });
-    if (fehler.length) {
-      const ul = el("ul"); fehler.forEach((f) => ul.appendChild(el("li", "", f)));
-      zeigeDialog(t("absendenTitel"), [el("p", "", t("plaetzeUnvollstaendig")), ul], [[t("zurWertung"), "knopf haupt breit", () => {}]]);
-      return;
-    }
-  } else {
-    const abweichungen = [];
-    runde.taenze.forEach((tz, i) => {
-      const st = kreuzStand(runde, b.werte[i]);
-      if (st.abweichend || !st.ok) abweichungen.push(tz.name + ": " + t("kreuze", st.n, st.v || "–"));
-    });
-    if (abweichungen.length) { zeigeAbweichung(runde, abweichungen); return; }
+  const fehler = maengel(runde, b);
+  if (fehler.length) {
+    const ul = el("ul"); fehler.forEach((f) => ul.appendChild(el("li", "", f)));
+    const inhalt = runde.art === "ajs" ? [el("p", "meldung fehler", fehler[0])] : [el("p", "", t("plaetzeUnvollstaendig")), ul];
+    zeigeDialog(t("absendenTitel"), inhalt, [[t("zurWertung"), "knopf haupt breit", () => {}]]);
+    return;
   }
+  const abweichend = abweichungen(runde, b);
+  if (abweichend.length) { zeigeAbweichung(runde, abweichend); return; }
   zeigeDialog(t("absendenTitel"), [el("p", "", t("absendenText"))], [
     [t("absenden"), "knopf haupt breit", () => starteAbsenden(runde, false)],
     [t("abbrechen"), "knopf breit", () => {}],
@@ -809,7 +983,7 @@ function ansichtAbgesendet(runde, b) {
   fuss(null);
   box.appendChild(el("div", "zeichen", b.abgesendet ? "✓" : "…"));
   box.appendChild(el("h1", "", b.abgesendet ? t("gesendet") : t("ausstehend")));
-  if (b.abgesendet && b.kurz) box.appendChild(el("p", "pruefsumme", "Vergleich: " + b.kurz));
+  if (b.abgesendet && b.kurz) box.appendChild(el("p", "pruefsumme", t("vergleich", b.kurz)));
   if (b.abgesendet) box.appendChild(el("p", "hinweis", t("gesendetHinweis")));
   const andere = runden().filter((r) => r.freigabe !== runde.freigabe && r.passt);
   if (andere.length) {
@@ -841,8 +1015,30 @@ function wendeAnzeigeAn() {
   document.documentElement.dataset.schrift = String(speicher.lies("tz-digi-schrift", 1));
 }
 
+// Alles in der gewählten Sprache: Seitentitel, lang-Attribut, Knopf in der Kopfzeile.
+function wendeSpracheAn() {
+  document.documentElement.lang = sprache;
+  document.title = t("titel");
+  $("knopfEinstellungen").setAttribute("aria-label", t("einstellungen"));
+}
+function sprachwahl(danach) {
+  const zeile = el("div", "wahl sprachwahl");
+  zeile.setAttribute("role", "group");
+  zeile.setAttribute("aria-label", t("sprache"));
+  for (const k of Object.keys(TEXTE)) {
+    const b = knopf(SPRACHNAMEN[k], k === sprache ? "aktiv" : "", () => {
+      setzeSprachwahl({ fuer: sprachlage().fuer, sprache: k });
+      danach();
+    });
+    b.lang = k;
+    b.setAttribute("aria-pressed", k === sprache ? "true" : "false");
+    zeile.appendChild(b);
+  }
+  return zeile;
+}
+
 function zeigeEinstellungen() {
-  const inhalt = [];
+  const inhalt = [el("div", "hinweis", t("sprache")), sprachwahl(() => { zeichne(); zeigeEinstellungen(); })];
   const wahl = (titel, schluessel, vorgabe, optionen) => {
     inhalt.push(el("div", "hinweis", titel));
     const zeile = el("div", "wahl");
@@ -858,7 +1054,7 @@ function zeigeEinstellungen() {
   const knoepfe = [[t("schliessen"), "knopf haupt breit", () => {}]];
   if (Z.sitzung) knoepfe.push([t("abmelden"), "knopf gefahr breit", async () => {
     await api("POST", "/api/digi/v1/abmelden");
-    Z.sitzung = null; speicher.weg("tz-digi-sitzung"); Z.auftrag = null; zeichne();
+    Z.sitzung = null; speicher.weg("tz-digi-sitzung"); Z.auftrag = null; setzeSprachwahl(null); zeichne();
   }]);
   zeigeDialog(t("einstellungen"), inhalt, knoepfe);
 }

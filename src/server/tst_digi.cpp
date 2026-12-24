@@ -185,6 +185,29 @@ private slots:
         QCOMPARE(sende("GET", "/digi/digi.css").status, 200);
     }
 
+    // Sprache: vor der Anmeldung nach dem Verband, danach nach dem Wertungsrichter.
+    void sprachen()
+    {
+        Veranstaltung v = erfunden();
+        const int wrId = v.wertungsrichter[0].id;
+        v.wertungsrichter[0].verein.nation = "ITA";
+        m_server.setzeVeranstaltung(v);
+        QCOMPARE(sende("GET", "/api/digi/v1/start").json["sprache"].toString(), QString("de"));
+        const QString s = anmelden(wrId, "sprachgeraet");
+        const auto sprache = [&] {
+            return sende("GET", "/api/digi/v1/auftrag", {}, s).json["wertungsrichter"].toObject()["sprache"].toString();
+        };
+        QCOMPARE(sprache(), QString("en"));
+        v.wertungsrichter[0].sprache = "de"; // während der Sitzung umgestellt
+        m_server.setzeVeranstaltung(v);
+        QCOMPARE(sprache(), QString("de"));
+        v.turniere[0].turnierform = "WDSF Open";
+        m_server.setzeVeranstaltung(v);
+        QCOMPARE(sende("GET", "/api/digi/v1/start").json["sprache"].toString(), QString("en"));
+        sende("POST", "/api/digi/v1/abmelden", {}, s);
+        m_server.setzeVeranstaltung(erfunden());
+    }
+
     void pinListe()
     {
         const QJsonArray pins = sende("GET", "/api/digi/v1/verwaltung/pins").json["pins"].toArray();
@@ -287,10 +310,13 @@ private slots:
         QCOMPARE(r["kreuzvorgabe"].toInt(), 3);
         QCOMPARE(r["rundenName"].toString(), QString("Vorrunde"));
         QCOMPARE(r["turnier"].toString(), QString("Hgr. C Standard"));
+        QCOMPARE(r["rundenNameEn"].toString(), QString("First round")); // Sprachwahl am Gerät (DIG-05)
+        QCOMPARE(r["turnierEn"].toString(), QString("Adult C Standard"));
         QCOMPARE(r["startnummern"].toArray().size(), 6);
         const QJsonArray taenze = r["taenze"].toArray();
         QCOMPARE(taenze.size(), 2);
         QCOMPARE(taenze[1].toObject()["name"].toString(), QString("Quickstep"));
+        QCOMPARE(taenze[0].toObject()["nameEn"].toString(), QString("Waltz"));
         const QJsonArray gruppen = taenze[1].toObject()["gruppen"].toArray();
         QCOMPARE(gruppen.size(), 2); // Auslosung je Tanz
         QCOMPARE(gruppen[0].toArray()[0].toInt(), 12);
@@ -423,6 +449,7 @@ private slots:
                 end = r.toObject();
         QCOMPARE(end["art"].toString(), QString("plaetze"));
         QCOMPARE(end["rundenName"].toString(), QString("Endrunde"));
+        QCOMPARE(end["rundenNameEn"].toString(), QString("Final"));
 
         const QString pfad = "/api/digi/v1/runde/" + freigabe;
         Http h = sende("POST", pfad + "/absenden", {{"werte", matrix({{1, 1, 3}, {2, 1, 3}})}, {"bestaetigt", true}}, b);

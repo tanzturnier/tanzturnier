@@ -1252,12 +1252,16 @@ QJsonObject nachJson(const Veranstaltung &v)
         starter.append(o);
     }
     QJsonArray wertungsrichter;
-    for (const auto &w : v.wertungsrichter)
-        wertungsrichter.append(QJsonObject{{"id", w.id},
-                                           {"kennung", q(w.kennung)},
-                                           {"name", q(w.name)},
-                                           {"club", json(w.verein)},
-                                           {"verbandsId", q(w.verbandsId)}});
+    for (const auto &w : v.wertungsrichter) {
+        QJsonObject o{{"id", w.id},
+                      {"kennung", q(w.kennung)},
+                      {"name", q(w.name)},
+                      {"club", json(w.verein)},
+                      {"verbandsId", q(w.verbandsId)}};
+        if (!w.sprache.empty())
+            o["sprache"] = q(w.sprache);
+        wertungsrichter.append(o);
+    }
     QJsonArray funktionaere;
     for (const auto &f : v.funktionaere)
         funktionaere.append(QJsonObject{{"id", f.id},
@@ -1460,6 +1464,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         w.name = s(j["name"]);
         w.verein = verein(j["club"]);
         w.verbandsId = s(j["verbandsId"]);
+        if (const std::string sprache = s(j["sprache"]); sprache == "de" || sprache == "en")
+            w.sprache = sprache; // fehlt oder unbekannt: nach der Nation
         v.wertungsrichter.push_back(std::move(w));
     }
     for (const auto &e : o["funktionaere"].toArray()) {

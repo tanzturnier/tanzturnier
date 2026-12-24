@@ -77,6 +77,7 @@ Veranstaltung beispiel()
         v.wertungsrichter.push_back(w);
     }
     v.wertungsrichter[0].verbandsId = "WR-1";
+    v.wertungsrichter[0].sprache = "en";
 
     Flaeche fl;
     fl.id = 3;
@@ -1834,6 +1835,8 @@ private:
         QCOMPARE(QString::fromStdString(w.wertungsrichter[0].kennung), QString("A"));
         QCOMPARE(QString::fromStdString(w.wertungsrichter[0].name), QString::fromUtf8("Dr. Käthe Größmann"));
         QCOMPARE(w.wertungsrichter[0].verbandsId, std::string("WR-1"));
+        QCOMPARE(w.wertungsrichter[0].sprache, std::string("en"));
+        QVERIFY(w.wertungsrichter[1].sprache.empty());
         QCOMPARE(QString::fromStdString(w.wertungsrichter[2].verein.name), QString::fromUtf8("TSC Ørsted"));
         QVERIFY(w.wertungsrichter[2].verein.ltv.empty());
 

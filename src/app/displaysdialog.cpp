@@ -1,5 +1,6 @@
 #include "displaysdialog.h"
 
+#include "sprache.h"
 #include "server/zeitplananzeige.h"
 #include "systemfarben.h"
 
@@ -126,7 +127,7 @@ DisplaysDialog::DisplaysDialog(const Veranstaltung &v, const QString &adresse, c
         r.en->setAccessibleName(tr("Hinweis %1, englisch").arg(z));
         r.endet->setAccessibleName(tr("Hinweis %1 endet").arg(z));
         r.bis->setAccessibleName(tr("Hinweis %1 zeigen bis").arg(z));
-        r.bis->setDisplayFormat(QStringLiteral("dd.MM.yyyy HH:mm"));
+        r.bis->setDisplayFormat(datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm")));
         r.bis->setCalendarPopup(true);
         const QDateTime bis = QDateTime::fromString(QString::fromStdString(h.bis), Qt::ISODate);
         r.endet->setChecked(bis.isValid());

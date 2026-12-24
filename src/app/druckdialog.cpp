@@ -1,5 +1,6 @@
 #include "druckdialog.h"
 
+#include "sprache.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/regelfassung.h"
@@ -267,7 +268,7 @@ void DruckDialog::fuelleTurniere()
         QString datum;
         const QDate d = QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate);
         if (d.isValid())
-            datum = d.toString(QStringLiteral("dd.MM."));
+            datum = d.toString(datumsmuster(QStringLiteral("dd.MM.")));
         if (!t.uhrzeit.empty())
             datum += (datum.isEmpty() ? QString() : QStringLiteral(" ")) + QString::fromStdString(t.uhrzeit);
         QString titel = turnierBezeichnung(t);

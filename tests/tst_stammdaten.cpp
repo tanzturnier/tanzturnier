@@ -48,6 +48,30 @@ class TstStammdaten : public QObject {
     Q_OBJECT
 
 private slots:
+    // Sprache der Wertungsgeräte (DIG-05).
+    void spracheDerWertungsgeraete()
+    {
+        for (const char *n : {"GER", "de", "Deutschland", " Österreich ", "ÖSTERREICH", "AUT", "SUI", "CHE", "Liechtenstein"})
+            QCOMPARE(spracheDerNation(n), std::string("de"));
+        for (const char *n : {"ITA", "GBR", "Polen", "XXX"})
+            QCOMPARE(spracheDerNation(n), std::string("en"));
+        QCOMPARE(spracheDerNation("  "), std::string());
+
+        Veranstaltung v = beispiel(StartnummernModus::JeTurnier);
+        Wertungsrichter &w = v.wertungsrichter[0];
+        QCOMPARE(grundsprache(v), std::string("de"));
+        QCOMPARE(spracheDesWertungsrichters(v, w), std::string("de"));
+        v.turniere[1].turnierform = "WDSF Open";
+        QCOMPARE(grundsprache(v), std::string("en"));
+        QCOMPARE(spracheDesWertungsrichters(v, w), std::string("en")); // ohne Nation: Grundsprache
+        w.verein.ltv = "TBW";
+        QCOMPARE(spracheDesWertungsrichters(v, w), std::string("de"));
+        w.verein.nation = "ITA";
+        QCOMPARE(spracheDesWertungsrichters(v, w), std::string("en"));
+        w.sprache = "de"; // hinterlegt geht vor
+        QCOMPARE(spracheDesWertungsrichters(v, w), std::string("de"));
+    }
+
     void nachschlagen()
     {
         Veranstaltung v = beispiel(StartnummernModus::JeTurnier);

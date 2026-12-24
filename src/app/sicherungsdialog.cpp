@@ -1,4 +1,5 @@
 #include "sicherungsdialog.h"
+#include "sprache.h"
 #include "systemfarben.h"
 
 #include "daten/speicher.h"
@@ -189,12 +190,12 @@ void SicherungsDialog::aktualisiere()
         return;
     }
     m_ordner->setText(tr("Sicherungsordner: %1").arg(QDir::toNativeSeparators(sicherungsordner(pfad))));
-    const QLocale de(QLocale::German);
+    const QLocale gebiet = anzeigeLocale();
     for (const Sicherungseintrag &s : sicherungen(pfad)) {
         auto *it = new QTreeWidgetItem(m_liste);
-        it->setText(Zeit, de.toString(s.zeit, QStringLiteral("dd.MM.yyyy HH:mm:ss")));
+        it->setText(Zeit, gebiet.toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))));
         it->setText(Anlass, anlassText(s.anlass));
-        it->setText(Groesse, de.formattedDataSize(s.groesse));
+        it->setText(Groesse, gebiet.formattedDataSize(s.groesse));
         it->setText(Turniere, s.lesbar ? QString::number(s.turniere) : QString());
         it->setText(Runden, s.lesbar ? QString::number(s.runden) : QString());
         it->setText(Zustand, s.lesbar ? tr("in Ordnung") : tr("beschädigt: %1").arg(s.fehler));
@@ -246,11 +247,11 @@ bool SicherungsDialog::wiederherstellen(const QString &sicherungsPfad, const Rue
     QStringList unterschiede = standUnterschiede(*aktuell, gesichert);
     if (unterschiede.isEmpty())
         unterschiede << tr("Turniere, Runden und Zettel stimmen überein; Unterschiede in Einzelheiten sind möglich.");
-    const QLocale de(QLocale::German);
+    const QLocale gebiet = anzeigeLocale();
     const QString text =
         tr("Sicherung vom %1 (%2) wiederherstellen?\n\nDer aktuelle Stand wird dabei ersetzt. Er wird vorher als "
            "eigene Sicherung abgelegt und lässt sich von dort zurückholen.\n\nUnterschiede:\n• %3")
-            .arg(de.toString(s.zeit, QStringLiteral("dd.MM.yyyy HH:mm:ss")), anlassText(s.anlass),
+            .arg(gebiet.toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))), anlassText(s.anlass),
                  unterschiede.join(QStringLiteral("\n• ")));
     if (!frage(text)) {
         melde(tr("Nicht wiederhergestellt."), false);

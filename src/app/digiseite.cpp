@@ -1,4 +1,5 @@
 #include "digiseite.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "kern/rundenablauf.h"
 #include "kern/ablauf.h"
@@ -69,6 +70,7 @@ QString artText(const QString &art)
 // Protokoll der digitalen Wertung mit Filter nach Wertungsrichter und Runde;
 // „Drucken …“ öffnet die Vorschau mit der gefilterten Auswahl.
 class DigiProtokollDialog : public QDialog {
+    Q_DECLARE_TR_FUNCTIONS(tz::DigiProtokollDialog)
 public:
     DigiProtokollDialog(Kontext &k, int turnierId, int rundenIndex, QWidget *eltern)
         : QDialog(eltern), m_k(k)
@@ -157,7 +159,7 @@ private:
 
     static QString zeit(const QJsonObject &o)
     {
-        return QDateTime::fromMSecsSinceEpoch(o["ms"].toInteger()).toString("dd.MM.yyyy HH:mm:ss");
+        return QDateTime::fromMSecsSinceEpoch(o["ms"].toInteger()).toString(datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss")));
     }
 
     // Kettenprüfung liest die ganze Datei: nur beim Öffnen und beim Drucken.
@@ -217,6 +219,7 @@ private:
 // einzeln oder gesamt widerrufen (server/leitungszugang.h). Der Code wird
 // nur hier gezeigt; Kennungen der Sitzungen sieht die App nicht.
 class LeitungsDialog : public QDialog {
+    Q_DECLARE_TR_FUNCTIONS(tz::LeitungsDialog)
 public:
     LeitungsDialog(Webserver &server, QWidget *eltern) : QDialog(eltern), m_server(server)
     {
