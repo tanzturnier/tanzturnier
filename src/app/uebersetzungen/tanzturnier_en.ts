@@ -4862,6 +4862,16 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <source>&lt;span style=&apos;color:%1&apos;&gt;■&lt;/span&gt; erledigt &amp;nbsp;&amp;nbsp; &lt;span style=&apos;color:%2&apos;&gt;■&lt;/span&gt; läuft &amp;nbsp;&amp;nbsp; &lt;span style=&apos;color:%3&apos;&gt;■&lt;/span&gt; offen</source>
         <translation>&lt;span style=&apos;color:%1&apos;&gt;■&lt;/span&gt; done &amp;nbsp;&amp;nbsp; &lt;span style=&apos;color:%2&apos;&gt;■&lt;/span&gt; in progress &amp;nbsp;&amp;nbsp; &lt;span style=&apos;color:%3&apos;&gt;■&lt;/span&gt; open</translation>
     </message>
+    <message>
+        <source>„%1“ liegt im Papierkorb, der Ordner mit den Sicherungen aber nicht:
+%2
+
+Bitte von Hand löschen – er enthält alle Daten der Veranstaltung.</source>
+        <translation>“%1” is in the bin, but the folder with its backups is not:
+%2
+
+Please delete it by hand – it contains all data of the event.</translation>
+    </message>
 </context>
 <context>
     <name>tz</name>
@@ -7816,6 +7826,24 @@ The file %3 can be restored from the bin.</translation>
     <message>
         <source>Veranstaltung angelegt</source>
         <translation>Event created</translation>
+    </message>
+    <message>
+        <source>
+
+Die %1 Sicherungen dieser Veranstaltung gehen mit in den Papierkorb.</source>
+        <translation>
+
+The %1 backups of this event are moved to the bin as well.</translation>
+    </message>
+    <message>
+        <source>
+
+Im zweiten Sicherungsziel bleiben %1 Sicherungen liegen:
+%2</source>
+        <translation>
+
+%1 backups remain in the second backup location:
+%2</translation>
     </message>
 </context>
 <context>

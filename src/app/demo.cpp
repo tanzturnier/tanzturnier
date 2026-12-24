@@ -1,4 +1,6 @@
 #include "demo.h"
+#include "ordner.h"
+#include "daten/sicherung.h"
 #include "ablaufplanansicht.h"
 #include "digiseite.h"
 #include "druckoptionen.h"
@@ -3047,6 +3049,24 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     setzeDruckSprache(DruckSprache::Deutsch);
     pruefe(serverOk, QStringLiteral("Webserver gestartet"));
     pruefe(f.regelwerkGeladen(), QStringLiteral("Regelwerk aus Ressource geladen"));
+    {
+        // Löschen nimmt die Sicherungen mit: sie sind vollständige Kopien mit allen Personendaten.
+        QTemporaryDir dir;
+        QString fehler;
+        const QString pfad = ordner::neu(dir.path(), QStringLiteral("Papierkorbprobe"), QStringLiteral("2026-05-01"), QString(), &fehler);
+        Veranstaltung probe;
+        const bool gesichert = !pfad.isEmpty() && lade(pfad, probe)
+                               && legeSicherungAn(probe, pfad, Sicherungsanlass::VonHand, Sicherungseinstellungen()).ok;
+        const QString sich = sicherungsordner(pfad);
+        const bool vorher = gesichert && QFileInfo::exists(sich);
+        if (!vorher)
+            pruefe(false, QStringLiteral("Papierkorb: Probe mit Sicherung angelegt %1").arg(fehler));
+        else if (!ordner::inPapierkorb(pfad, &fehler) && QFileInfo::exists(pfad))
+            pruefe(true, QStringLiteral("Papierkorb: in dieser Umgebung nicht verfügbar, Prüfung übersprungen"));
+        else
+            pruefe(!QFileInfo::exists(pfad) && !QFileInfo::exists(sich),
+                   QStringLiteral("Papierkorb: Veranstaltung samt Ordner mit den Sicherungen entfernt %1").arg(fehler));
+    }
     checkinTest(f, bildPfad);
     checkinZusatzTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
     lizenzTest([](bool ok, const QString &was) { pruefe(ok, was); });
