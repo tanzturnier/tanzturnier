@@ -171,9 +171,9 @@ private slots:
             v.turniere.resize(2);
             v.turniere[0].id = 1;
             v.turniere[1].id = 2;
-            QCOMPARE(legeTestpaareAn(v, 0, 60), 60);
-            QCOMPARE(legeTestpaareAn(v, 0, 5), 5); // kommt hinzu
-            QCOMPARE(legeTestpaareAn(v, 1, 7), 7);
+            QCOMPARE(legeTeststarterAn(v, 0, 60, StarterArt::Paar), 60);
+            QCOMPARE(legeTeststarterAn(v, 0, 5, StarterArt::Paar), 5); // kommt hinzu
+            QCOMPARE(legeTeststarterAn(v, 1, 7, StarterArt::Paar), 7);
             QCOMPARE(v.starter.size(), std::size_t(72));
             QCOMPARE(v.turniere[0].meldungen.size(), std::size_t(65));
             QCOMPARE(v.turniere[1].meldungen.size(), std::size_t(7));
@@ -186,9 +186,43 @@ private slots:
             for (const Starter &s : v.starter)
                 namen.insert(s.partner.nachname);
             QCOMPARE(namen.size(), std::size_t(72));
-            QCOMPARE(legeTestpaareAn(v, 2, 3), 0);
-            QCOMPARE(legeTestpaareAn(v, 0, 0), 0);
+            QCOMPARE(legeTeststarterAn(v, 2, 3, StarterArt::Paar), 0);
+            QCOMPARE(legeTeststarterAn(v, 0, 0, StarterArt::Paar), 0);
         }
+    }
+
+    void starterart()
+    {
+        Turnier t;
+        auto art = [&](const char *name, const Regelwerk &r) {
+            t.wettbewerbsart = name;
+            return starterartDesTurniers(t, r);
+        };
+        // Mitgelieferte Regeldatei: „Einzel“ sind einzelne Paare; Unbekanntes nach dem Namen.
+        QVERIFY(art("Einzel", tso()) == StarterArt::Paar);
+        QVERIFY(art("Formation", tso()) == StarterArt::Team);
+        QVERIFY(art("Solo-Formation", tso()) == StarterArt::Team);
+        QVERIFY(art("Mannschaft", tso()) == StarterArt::Team);
+        QVERIFY(art("Solo", tso()) == StarterArt::Einzel);
+        // Angabe der Regeldatei (Schema 2) geht vor.
+        Regelwerk r = tso();
+        r.ablaeufe.implizit = false;
+        Artablauf a;
+        a.art = "Kür";
+        for (const auto &[wert, soll] : {std::pair("paar", StarterArt::Paar), std::pair("duo", StarterArt::Paar),
+                                         std::pair("einzel", StarterArt::Einzel), std::pair("gruppe", StarterArt::Team),
+                                         std::pair("mannschaft", StarterArt::Team)}) {
+            a.teilnehmer.art = wert;
+            r.ablaeufe.arten = {a};
+            QVERIFY2(art("Kür", r) == soll, wert);
+        }
+        Veranstaltung v;
+        v.turniere.resize(1);
+        QCOMPARE(legeTeststarterAn(v, 0, 2, StarterArt::Team), 2);
+        QCOMPARE(legeTeststarterAn(v, 0, 1, StarterArt::Einzel), 1);
+        QVERIFY(v.starter[0].art == StarterArt::Team && v.starter[0].teamname == "Team Test-1" && v.starter[0].partner.nachname.empty());
+        QVERIFY(v.starter[2].art == StarterArt::Einzel && v.starter[2].partner.nachname == "Test-3"
+                && v.starter[2].partnerin.nachname.empty());
     }
 
     void ungueltigeRunde()
