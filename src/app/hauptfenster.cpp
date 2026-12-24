@@ -439,6 +439,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.v = &m_veranstaltung;
     m_kontext.regelwerk = &m_regelwerk;
     m_kontext.geaendert = [this] { bearbeitet(); };
+    m_kontext.eingabeGesperrt = [this](QWidget *w) { return seiteEingabe(w, true); };
     m_kontext.regelwerkGewechselt = [this] { waehleRegelwerk(); };
     m_kontext.struktur = [this](int turnier) {
         baueNavigation(turnier >= 0 ? Seitenart::Turnier : Seitenart::Veranstaltung, turnier);

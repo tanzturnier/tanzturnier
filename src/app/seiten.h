@@ -29,9 +29,11 @@ class QPushButton;
 class QSplitter;
 class QStackedWidget;
 class QTabWidget;
+class QVBoxLayout;
 
 namespace tz {
 
+class NativFormular;
 class Webserver;
 
 struct Kontext {
@@ -40,6 +42,9 @@ struct Kontext {
     Veranstaltung *v = nullptr;
     const Regelwerk *regelwerk = nullptr;
     std::function<void()> geaendert;          // Inhalt bearbeitet
+    // Eingabe auf der Seite gesperrt (nur Ansicht, Sperrbereich im Netz)? Fordert den
+    // Bereich dabei an. Für native Felder, die am Eventfilter der Ansichtssperre vorbeigehen.
+    std::function<bool(QWidget *)> eingabeGesperrt;
     std::function<void()> regelwerkGewechselt; // TSO-Fassung der Veranstaltung umgestellt
     std::function<void(int turnier)> struktur; // Turniere angelegt/gelöscht
     // Drucken führt immer in die Vorschau; gedruckt bzw. als PDF gespeichert
@@ -188,6 +193,14 @@ private:
     QDateEdit *m_von, *m_bis;
     QComboBox *m_modus;
     QLabel *m_zusammenfassung;
+    // Systemformular (nativ/nativformular.h). Die Qt-Felder bleiben dahinter das
+    // Modell: Eingaben laufen durch sie, damit alle Prüfungen nur einmal bestehen.
+    NativFormular *m_nativ = nullptr;
+    void baueNativ(QVBoxLayout *layout, const QList<QWidget *> &qtTeile);
+    void spiegele();
+    void nativGeaendert(const QString &id, const QString &wert);
+    void nativGedrueckt(const QString &id);
+    QPushButton *m_ablaufplan = nullptr, *m_einspielen = nullptr, *m_exportieren = nullptr;
 };
 
 class TurnierSeite : public Seite {

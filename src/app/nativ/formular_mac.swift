@@ -1,0 +1,163 @@
+// macOS: Formularseite in SwiftUI (nativformular.h).
+import AppKit
+import SwiftUI
+
+struct Wahl: Decodable, Hashable {
+    let wert: String
+    let titel: String
+}
+
+struct Feld: Decodable, Identifiable {
+    let id: String
+    let art: String
+    let titel: String
+    let wert: String
+    let platzhalter: String
+    let optionen: [Wahl]
+}
+
+struct Gruppe: Decodable, Identifiable {
+    let id: String
+    let titel: String
+    let fuss: String
+    let felder: [Feld]
+}
+
+struct Inhalt: Decodable {
+    let gruppen: [Gruppe]
+}
+
+final class Formular: ObservableObject {
+    @Published var gruppen: [Gruppe] = []
+    @Published var werte: [String: String] = [:]
+    private var offen: [String: Int] = [:] // Eingaben, die Qt noch nicht verarbeitet hat
+    let rueckruf: Rueckruf
+    let kontext: UnsafeMutableRawPointer?
+    var ansicht: NSView!
+
+    init(rueckruf: @escaping Rueckruf, kontext: UnsafeMutableRawPointer?) {
+        self.rueckruf = rueckruf
+        self.kontext = kontext
+    }
+
+    func setze(_ inhalt: Inhalt) {
+        gruppen = inhalt.gruppen
+        for f in inhalt.gruppen.flatMap(\.felder) where offen[f.id, default: 0] == 0 && werte[f.id] != f.wert {
+            werte[f.id] = f.wert
+        }
+    }
+
+    func melde(_ art: String, _ id: String, _ wert: String) {
+        // art und Feld in einem Text; der Rückruf hat zwei Werte. Qt reiht nur ein.
+        if art == "geaendert" { offen[id, default: 0] += 1 }
+        "\(art):\(id)".withCString { a in wert.withCString { w in rueckruf(kontext, a, w) } }
+    }
+
+    func verarbeitet(_ id: String) { offen[id] = max(0, offen[id, default: 0] - 1) }
+
+    func bindung(_ id: String) -> Binding<String> {
+        Binding(get: { self.werte[id] ?? "" },
+                set: { neu in
+                    guard neu != self.werte[id] else { return }
+                    self.werte[id] = neu
+                    self.melde("geaendert", id, neu)
+                })
+    }
+
+    static let iso: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    func datum(_ id: String) -> Binding<Date> {
+        let text = bindung(id)
+        return Binding(get: { Self.iso.date(from: text.wrappedValue) ?? Date() },
+                       set: { text.wrappedValue = Self.iso.string(from: $0) })
+    }
+}
+
+struct FormularAnsicht: View {
+    @ObservedObject var formular: Formular
+    @FocusState private var fokus: String?
+
+    @ViewBuilder private func zeile(_ f: Feld) -> some View {
+        switch f.art {
+        case "text":
+            TextField(f.titel, text: formular.bindung(f.id), prompt: Text(f.platzhalter)).focused($fokus, equals: f.id)
+        case "datum":
+            if (formular.werte[f.id] ?? "").isEmpty {
+                LabeledContent(f.titel) {
+                    Button("Festlegen") { formular.bindung(f.id).wrappedValue = Formular.iso.string(from: Date()) }
+                }
+            } else if let ab = Formular.iso.date(from: f.platzhalter) {
+                DatePicker(f.titel, selection: formular.datum(f.id), in: ab..., displayedComponents: .date)
+            } else {
+                DatePicker(f.titel, selection: formular.datum(f.id), displayedComponents: .date)
+            }
+        case "wahl":
+            Picker(f.titel, selection: formular.bindung(f.id)) {
+                ForEach(f.optionen, id: \.self) { Text($0.titel).tag($0.wert) }
+            }
+        case "knopf":
+            LabeledContent(f.titel) { Button(f.wert) { formular.melde("gedrueckt", f.id, "") } }
+        case "warnung":
+            Label(f.wert, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout)
+        default:
+            Text(f.wert).foregroundStyle(.secondary).font(.callout)
+        }
+    }
+
+    var body: some View {
+        Form {
+            ForEach(formular.gruppen) { g in
+                Section {
+                    ForEach(g.felder) { f in zeile(f) }
+                } header: {
+                    if !g.titel.isEmpty { Text(g.titel) }
+                } footer: {
+                    if !g.fuss.isEmpty { Text(g.fuss).foregroundStyle(.secondary) }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .environment(\.locale, Locale(identifier: "de_DE"))
+        .onChange(of: fokus) { neu in if let neu { formular.melde("betreten", neu, "") } }
+    }
+}
+
+@_cdecl("tz_formular_erzeuge")
+public func tzFormularErzeuge(_ rueckruf: @escaping Rueckruf, _ kontext: UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer {
+    let f = Formular(rueckruf: rueckruf, kontext: kontext)
+    let v = NSHostingView(rootView: FormularAnsicht(formular: f))
+    v.sizingOptions = [] // Größe gibt Qt vor
+    f.ansicht = v
+    return Unmanaged.passRetained(f).toOpaque()
+}
+
+@_cdecl("tz_formular_ansicht")
+public func tzFormularAnsicht(_ p: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer {
+    Unmanaged.passUnretained(Unmanaged<Formular>.fromOpaque(p).takeUnretainedValue().ansicht).toOpaque()
+}
+
+@_cdecl("tz_formular_inhalt")
+public func tzFormularInhalt(_ p: UnsafeMutableRawPointer, _ json: UnsafePointer<CChar>) {
+    do {
+        let i = try JSONDecoder().decode(Inhalt.self, from: Data(String(cString: json).utf8))
+        Unmanaged<Formular>.fromOpaque(p).takeUnretainedValue().setze(i)
+    } catch {
+        NSLog("Formular: Inhalt nicht lesbar: \(error)")
+    }
+}
+
+@_cdecl("tz_formular_verarbeitet")
+public func tzFormularVerarbeitet(_ p: UnsafeMutableRawPointer, _ id: UnsafePointer<CChar>) {
+    Unmanaged<Formular>.fromOpaque(p).takeUnretainedValue().verarbeitet(String(cString: id))
+}
+
+@_cdecl("tz_formular_frei")
+public func tzFormularFrei(_ p: UnsafeMutableRawPointer) {
+    Unmanaged<Formular>.fromOpaque(p).release()
+}

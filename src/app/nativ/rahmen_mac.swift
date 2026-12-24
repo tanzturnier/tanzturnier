@@ -37,10 +37,7 @@ final class Rahmen: NSObject, ObservableObject, NSToolbarDelegate, NSSearchField
     }
 
     func melde(_ art: String, _ wert: String) {
-        // Erst nach dem laufenden SwiftUI-Durchgang: Qt baut die Navigation sofort neu.
-        DispatchQueue.main.async { [self] in
-            art.withCString { a in wert.withCString { w in rueckruf(kontext, a, w) } }
-        }
+        art.withCString { a in wert.withCString { w in rueckruf(kontext, a, w) } } // Qt reiht nur ein
     }
 
     // MARK: Werkzeugleiste

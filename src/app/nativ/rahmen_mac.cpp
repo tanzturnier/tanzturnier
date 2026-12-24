@@ -30,14 +30,18 @@ public:
                 auto *ich = static_cast<RahmenMac *>(k);
                 const QByteArray a(art);
                 const QString w = QString::fromUtf8(wert);
-                if (a == "gewaehlt")
-                    emit ich->gewaehlt(w);
-                else if (a == "geoeffnet")
-                    emit ich->geoeffnet(w);
-                else if (a == "suche")
-                    emit ich->gesucht(w);
-                else if (a == "aktion")
-                    emit ich->aktion(w);
+                // Erst nach dem SwiftUI-Durchgang (Qt baut die Navigation neu) und nicht
+                // aus der Dispatch-Schlange: Aktionen öffnen Dialoge mit eigener Schleife.
+                QMetaObject::invokeMethod(ich, [ich, a, w] {
+                    if (a == "gewaehlt")
+                        emit ich->gewaehlt(w);
+                    else if (a == "geoeffnet")
+                        emit ich->geoeffnet(w);
+                    else if (a == "suche")
+                        emit ich->gesucht(w);
+                    else if (a == "aktion")
+                        emit ich->aktion(w);
+                }, Qt::QueuedConnection);
             },
             this);
         QWindow *fremd = QWindow::fromWinId(reinterpret_cast<WId>(tz_rahmen_ansicht(m_r)));

@@ -12,20 +12,21 @@ target_link_libraries(systemfarben PUBLIC Qt6::Widgets)
 # Nativer Fensterrahmen je System (nativ/nativrahmen.h). Swift braucht Ninja oder Xcode.
 if(APPLE)
     enable_language(Swift)
-    add_library(rahmenmac STATIC nativ/rahmen_mac.swift)
+    add_library(rahmenmac STATIC nativ/rahmen_mac.swift nativ/formular_mac.swift)
     set_target_properties(rahmenmac PROPERTIES Swift_LANGUAGE_VERSION 5 AUTOMOC OFF)
     target_link_libraries(rahmenmac PUBLIC "-framework AppKit" "-framework SwiftUI")
-    set(TANZTURNIER_RAHMEN nativ/rahmen_mac.cpp)
+    set(TANZTURNIER_RAHMEN nativ/rahmen_mac.cpp nativ/formular_mac.cpp)
 elseif(MSVC)
     include(${PROJECT_SOURCE_DIR}/cmake/WinUI.cmake)
-    set(TANZTURNIER_RAHMEN nativ/rahmen_win.cpp ${WINUI_MANIFEST})
+    set(TANZTURNIER_RAHMEN nativ/rahmen_win.cpp nativ/nativformular.cpp ${WINUI_MANIFEST})
 else()
-    set(TANZTURNIER_RAHMEN nativ/nativrahmen.cpp)
+    set(TANZTURNIER_RAHMEN nativ/nativrahmen.cpp nativ/nativformular.cpp)
 endif()
 
 qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     main.cpp
     nativ/nativrahmen.h
+    nativ/nativformular.h
     ${TANZTURNIER_RAHMEN}
     hauptfenster.h
     hauptfenster.cpp

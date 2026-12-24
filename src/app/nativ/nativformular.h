@@ -1,0 +1,37 @@
+// Formularseite aus Systemelementen (macOS: SwiftUI-Form, Windows: WinUI 3).
+// Die Seite beschreibt ihre Felder einmal als JSON; gezeichnet wird je System.
+// Ohne Umsetzung liefert erzeuge() nullptr, dann gelten die Qt-Felder.
+//
+// {"gruppen":[{"id","titel","fuss","felder":[
+//    {"id","art","titel","wert","platzhalter","optionen":[{"wert","titel"}]}]}]}
+// art: "text", "datum" (ISO; platzhalter = frühester Tag), "wahl", "knopf"
+// (wert = Beschriftung), "hinweis", "warnung"
+#pragma once
+
+#include <QJsonObject>
+#include <QObject>
+#include <QString>
+
+class QWidget;
+
+namespace tz {
+
+class NativFormular : public QObject {
+    Q_OBJECT
+public:
+    static NativFormular *erzeuge(QWidget *eltern);
+
+    virtual QWidget *ansicht() = 0;
+    // Felder mit noch nicht zugestellter Eingabe behalten ihren Wert.
+    virtual void setzeInhalt(const QJsonObject &inhalt) = 0;
+
+signals:
+    void betreten(const QString &id); // Feld hat den Fokus bekommen
+    void geaendert(const QString &id, const QString &wert);
+    void gedrueckt(const QString &id);
+
+protected:
+    using QObject::QObject;
+};
+
+} // namespace tz
