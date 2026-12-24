@@ -135,7 +135,8 @@ QList<Videobild> knopfbilder()
 {
     return {Videobild::Tanz,          Videobild::Paar,     Videobild::Offizieller,  Videobild::Einteilung,
             Videobild::Qualifizierte, Videobild::Ausgeschiedene, Videobild::Ergebnis, Videobild::Wertung,
-            Videobild::Siegerehrung,  Videobild::Pause,    Videobild::Infotext, Videobild::Uhr};
+            Videobild::Siegerehrung,  Videobild::Pause,    Videobild::Infotext, Videobild::Uhr,
+            Videobild::Zeitplan,      Videobild::AlsNaechstes};
 }
 
 } // namespace
@@ -1146,7 +1147,7 @@ void VideoSteuerung::zeichneNeu()
 {
     // Seitenzahl der Liste ermitteln und die Seitenwahl begrenzen.
     if (m_wahl.bild == Videobild::Ergebnis || m_wahl.bild == Videobild::Wertung
-        || m_wahl.bild == Videobild::Ausgeschiedene) {
+        || m_wahl.bild == Videobild::Ausgeschiedene || m_wahl.bild == Videobild::Zeitplan) {
         Videowahl erste = m_wahl;
         erste.seite = 0;
         const int seiten = std::max(1, baueVideoszene(m_v, erste).seiten);
@@ -1188,7 +1189,8 @@ void VideoSteuerung::zeichneNeu()
     m_bildwahl->setToolTip(m_gestaltung.bildPfad);
     const bool taktNoetig =
         m_wahl.bild == Videobild::Uhr || m_sendewahl.bild == Videobild::Uhr || m_gestaltung.uhrZusatz
-        || m_wahl.bild == Videobild::Pause || m_sendewahl.bild == Videobild::Pause || m_autoAus->isActive();
+        || m_wahl.bild == Videobild::Pause || m_sendewahl.bild == Videobild::Pause || m_autoAus->isActive()
+        || ausZeitplan(m_wahl.bild) || ausZeitplan(m_sendewahl.bild);
     if (taktNoetig && !m_uhrTakt->isActive())
         m_uhrTakt->start();
     else if (!taktNoetig && m_uhrTakt->isActive())
@@ -1595,9 +1597,18 @@ void VideoSteuerung::pruefeSendung()
     m_sendeszene = neu;
 }
 
-// Nur die Uhrzeit neu; der Rest der Szenen ändert sich nicht mit der Zeit.
+// Nur die Uhrzeit neu und einmal je Minute der Zeitplan; der Rest der Szenen
+// ändert sich nicht mit der Zeit.
 void VideoSteuerung::uhrTakt()
 {
+    if (const int minute = QTime::currentTime().minute();
+        minute != m_planMinute && (ausZeitplan(m_wahl.bild) || ausZeitplan(m_sendewahl.bild))) {
+        m_planMinute = minute;
+        if (ausZeitplan(m_sendewahl.bild))
+            pruefeSendung();
+        if (ausZeitplan(m_wahl.bild))
+            zeichneNeu();
+    }
     if (m_wahl.bild == Videobild::Uhr)
         m_szene = baueVideoszene(m_v, m_wahl);
     if (m_sendewahl.bild == Videobild::Uhr)

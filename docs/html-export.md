@@ -234,6 +234,8 @@ Wertungstabelle).
 Vermerke sind neutral: „nicht angetreten“, „Aufgabe“ (auch bei Verletzung),
 „disqualifiziert“, jeweils mit Runde und ggf. Tanz. Begründungen erscheinen nie.
 
+`zeitplan.html` (2026-12-24): nur wenn der Zeitplan veröffentlicht ist, bei jedem Export neu wie die Übersicht. Je Tag und Fläche die geplanten Zeiten, am Turniertag daneben die voraussichtlichen mit „Stand 14:35 Uhr“. Siehe docs/zeitplan.md.
+
 ## Layout und Barrierearmut
 
 - Schlicht, Systemschrift, responsiv; Hauptfall Handy im Saal. Breite Tabellen scrollen waagerecht in einem fokussierbaren Rahmen; Platz und Startnummer bleiben dabei links stehen (`position: sticky`). Paar und Verein stehen in einer Zelle, damit die Tabelle schmal bleibt.
@@ -264,6 +266,6 @@ Bewusst so gestaltet:
 - Automatischer Export auch „vor jeder Runde“ – nicht gebaut; heute nach entschiedener Runde, Endrundenergebnis und Abschluss.
 - Weitere Exportarten (Pressebericht, XML) – nicht gebaut, siehe docs/offene-punkte.md. Text (UTF-8) ist gebaut.
 - Vorlage je Sprache (eigene Kopfzeile für englische Seiten) – heute eine Vorlage, `{{sprache}}` als Platzhalter.
-- Aufstiegspunkte, Platz in der Klasse bei kombinierten Turnieren, Zeitplan, Rundenauslosung, Foto der Endrunde.
+- Aufstiegspunkte, Platz in der Klasse bei kombinierten Turnieren, Rundenauslosung, Foto der Endrunde.
 - Datenschutz: ob Ausfälle öffentlich erscheinen dürfen und ob eine Einwilligung zur Veröffentlichung nötig ist (docs/offene-punkte.md).
 - Formation/Team und Einzeltänzer: Namen kommen aus `anzeigename`, Spaltentitel sagen aber „Paar“.

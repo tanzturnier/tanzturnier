@@ -9,6 +9,7 @@
 #include "server/leitungsdaten.h"
 #include "server/monitorfolge.h"
 #include "server/qr/qrcode.h"
+#include "server/zeitplananzeige.h"
 
 #include <algorithm>
 #include <QDate>
@@ -46,6 +47,8 @@ Webserver::Webserver(QObject *eltern)
                  [=] { return datei("app.css", "text/css; charset=utf-8"); });
     m_http.route(QStringLiteral("/app.js"), QHttpServerRequest::Method::Get,
                  [=] { return datei("app.js", "text/javascript; charset=utf-8"); });
+    m_http.route(QStringLiteral("/zeitplan.js"), QHttpServerRequest::Method::Get,
+                 [=] { return datei("zeitplan.js", "text/javascript; charset=utf-8"); });
     m_http.route(QStringLiteral("/api/info"), QHttpServerRequest::Method::Get, [this] {
         return QHttpServerResponse(QJsonObject{{"websocketPort", int(websocketPort())}});
     });
@@ -59,7 +62,7 @@ Webserver::Webserver(QObject *eltern)
     // Saalmonitor (Rotation): nur die angezeigten Bildschirme, siehe monitorfolge.h.
     m_http.route(QStringLiteral("/api/monitor"), QHttpServerRequest::Method::Get, [this](const QHttpServerRequest &a) {
         const Monitorfolge f = monitorfolge(m_veranstaltung, monitorauswahlAus(a.query()),
-                                            QDate::currentDate().toString(Qt::ISODate).toStdString());
+                                            jetzt().toStdString());
         QJsonObject o = monitorJson(f);
         o["version"] = monitorVersion(f);
         return QHttpServerResponse(o);
@@ -80,6 +83,7 @@ Webserver::Webserver(QObject *eltern)
 
     routenDigi();
     routenLeitung();
+    routenZeitplan();
     m_leitung.setParent(this);
     // Widerruf in der App: Tablets laden neu und fallen ohne Sitzung zur Code-Eingabe zurück.
     connect(&m_leitung, &Leitungszugang::geaendert, this,
@@ -440,8 +444,12 @@ void Webserver::routenLeitung()
         if (!m_leitung.pruefe(sitzungAus(a)))
             return QHttpServerResponse(Status::Unauthorized);
         for (const Turnier &t : m_veranstaltung.turniere)
-            if (t.id == id)
-                return QHttpServerResponse(leitungTurnier(m_veranstaltung, t));
+            if (t.id == id) {
+                QJsonObject o = leitungTurnier(m_veranstaltung, t);
+                if (const QJsonObject b = leitungBlock(m_veranstaltung, t, jetzt()); !b.isEmpty() && starteBlock)
+                    o["block"] = b;
+                return QHttpServerResponse(o);
+            }
         return QHttpServerResponse(Status::NotFound);
     });
     m_http.route(QStringLiteral("/api/leitung/turnier/<arg>/<arg>"), Methode::Get,
@@ -455,6 +463,67 @@ void Webserver::routenLeitung()
                              return QHttpServerResponse(leitungTeil(m_veranstaltung, t, teil.left(20), ok ? runde : -1));
                      return QHttpServerResponse(Status::NotFound);
                  });
+}
+
+// --- Zeitplan (docs/zeitplan.md, Schritt 4) -----------------------------------
+
+QString Webserver::jetzt() const
+{
+    return (m_uhr ? m_uhr() : QDateTime::currentDateTime()).toString(Qt::ISODate).left(19);
+}
+
+void Webserver::setzeAnzeigebilder(const QByteArray &logo, const QList<QByteArray> &sponsoren)
+{
+    m_logo = bildtyp(logo).isEmpty() ? QByteArray() : logo;
+    m_sponsoren.clear();
+    for (const QByteArray &b : sponsoren)
+        if (!bildtyp(b).isEmpty())
+            m_sponsoren.append(b);
+    sendeAnAlle(QStringLiteral("{\"ereignis\":\"geaendert\"}"));
+}
+
+void Webserver::routenZeitplan()
+{
+    using Methode = QHttpServerRequest::Method;
+    using Status = QHttpServerResponse::StatusCode;
+    m_http.route(QStringLiteral("/zeitplan"), Methode::Get, [] {
+        QFile f(QStringLiteral(":/web/zeitplan.html"));
+        const QByteArray inhalt = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        return QHttpServerResponse("text/html; charset=utf-8", inhalt, inhalt.isEmpty() ? Status::NotFound : Status::Ok);
+    });
+    m_http.route(QStringLiteral("/api/zeitplan"), Methode::Get, [this](const QHttpServerRequest &a) {
+        return QHttpServerResponse(zeitplanAnzeige(m_veranstaltung, a.query(), jetzt(), m_logo, m_sponsoren));
+    });
+    // Bilder liegen im Speicher; die Nummer wählt nur aus dieser Liste.
+    const auto bild = [](const QByteArray &b) {
+        const QByteArray typ = bildtyp(b);
+        return typ.isEmpty() ? QHttpServerResponse(Status::NotFound) : QHttpServerResponse(typ, b);
+    };
+    m_http.route(QStringLiteral("/api/zeitplan/logo"), Methode::Get, [this, bild] { return bild(m_logo); });
+    m_http.route(QStringLiteral("/api/zeitplan/sponsor/<arg>"), Methode::Get, [this, bild](int nr) {
+        return bild(nr >= 0 && nr < m_sponsoren.size() ? m_sponsoren.at(nr) : QByteArray());
+    });
+
+    // Tablet der Turnierleitung: Zeitplan des Tages, „Läuft jetzt“ und Rücknahme.
+    m_http.route(QStringLiteral("/api/leitung/zeitplan"), Methode::Get, [this](const QHttpServerRequest &a) {
+        if (!m_leitung.pruefe(sitzungAus(a)))
+            return QHttpServerResponse(Status::Unauthorized);
+        return QHttpServerResponse(leitungZeitplan(m_veranstaltung, jetzt(), static_cast<bool>(starteBlock)));
+    });
+    const auto melde = [this](const QHttpServerRequest &a, bool zurueck) {
+        if (!m_leitung.pruefe(sitzungAus(a)))
+            return QHttpServerResponse(Status::Unauthorized);
+        const int id = koerper(a)["position"].toInt();
+        const QString grund = !starteBlock ? QStringLiteral("Hier ist nur Anzeige.")
+                              : id <= 0    ? QStringLiteral("Der Block steht nicht im Zeitplan.")
+                                           : starteBlock(id, zurueck);
+        return grund.isEmpty() ? QHttpServerResponse(QJsonObject{{"ok", true}})
+                               : QHttpServerResponse(QJsonObject{{"grund", grund}}, Status::Conflict);
+    };
+    m_http.route(QStringLiteral("/api/leitung/zeitplan/start"), Methode::Post,
+                 [melde](const QHttpServerRequest &a) { return melde(a, false); });
+    m_http.route(QStringLiteral("/api/leitung/zeitplan/zurueck"), Methode::Post,
+                 [melde](const QHttpServerRequest &a) { return melde(a, true); });
 }
 
 } // namespace tz

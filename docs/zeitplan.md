@@ -1,11 +1,13 @@
 # Zeitplan (Konzept)
 
-Stand: 2026-12-24. Gebaut sind die Schritte 1 bis 3 der Umsetzung: der Kern
+Stand: 2026-12-24. Gebaut sind die Schritte 1 bis 4 der Umsetzung: der Kern
 (`kern/zeitplan.h`, Tests in `tests/tst_zeitplan.cpp`), die Seite „Zeitplan“
 (`app/zeitplanseite.h`, `app/zeitachse.h`, geprüft im Selbsttest) mit dem
 Ausdruck als Tabelle und der Turniertag mit Ist-Zeiten, Prognose und Verspätung.
-Displays und Anbindung sind noch Konzept; Einzelheiten und Lücken stehen unter
-„Umsetzung Schritt 2“ und „Umsetzung Schritt 3“.
+Dazu kommen Displays, Saalmonitor, Tablet, HTML-Export und Videoausgabe
+(`kern/programm.h`, `server/zeitplananzeige.h`). Die Anbindung an das
+Online-Tool ist noch Konzept; Einzelheiten und Lücken stehen unter „Umsetzung
+Schritt 2“ bis „Umsetzung Schritt 4“.
 
 Der Zeitplan plant vor dem Turnier die Runden aller Turniere je Tag und Fläche
 aus den aktuellen Starterzahlen, zeigt sie als Zeitachse und führt am Turniertag
@@ -412,6 +414,36 @@ Hinweise zu Zeitgrenzen (siehe „Offen“).
 - Führt ein anderer Rechner das Turnier, wird der Start dort gemeldet; freie
   Blöcke startet der Hauptrechner.
 
+### Umsetzung Schritt 4
+
+- Eine Rechnung für alles Öffentliche: `src/kern/programm.h`. Vor dem Tag nur
+  veröffentlichte Blöcke und Zeiten; am Tag selbst die Prognose und auch
+  Blöcke, die danach eingefügt wurden. Keine Paarzahlen, keine Wertungen,
+  entfallene Runden fehlen. Ohne Veröffentlichung bleibt alles leer.
+- Gezeigt wird der heutige Tag (bis 6 Uhr der Abend davor), sonst der nächste.
+- Display: `/zeitplan`, mit `flaeche=<id>` eine Fläche, `sprache=en` englisch,
+  `uhr=0` und `logo=0` blenden aus. Je Fläche der laufende Block, die folgenden
+  mit voraussichtlicher und geplanter Zeit und die Verspätung. Beendetes
+  verschwindet; was nicht passt, steht als „3 weitere“ darunter. Bei
+  Verbindungsabbruch bleibt der letzte Stand mit Uhrzeit stehen.
+- „Displays …“ auf der Seite „Zeitplan“: Adressen, bis zu drei Hinweistexte
+  (deutsch, englisch, zeigen bis), Logo und höchstens acht Sponsoren.
+  Hinweistexte stehen in der Veranstaltung, die Pfade der Bilder nur auf dem
+  Rechner. PNG, JPEG, GIF und WebP bis 5 MB; kein SVG, es könnte Skripte
+  enthalten.
+- Englisch sind feste Texte, Rundennamen, Siegerehrung und die Titel aus dem
+  Vorrat (Pause, Ehrung, Eintanzen). Turniertitel und eigene Titel bleiben.
+- Saalmonitor: Bildschirmart `zeitplan`, nur wenn sie in `listen=` steht;
+  bestehende Rotationen ändern sich nicht.
+- Tablet der Turnierleitung: Ansicht „Zeitplan“ mit „Läuft jetzt“ und „Start
+  zurücknehmen“, im Turnier „Runde läuft“. Es gelten die Prüfungen der Seite
+  „Zeitplan“. Freie Blöcke beendet weiter der Turnierrechner.
+- HTML-Export: Seite `zeitplan.html`, am Turniertag mit voraussichtlicher Zeit
+  und „Stand 14:35 Uhr“. Sie entsteht bei jedem Export neu, automatisch also
+  nach jeder entschiedenen Runde, nicht bei jedem gemeldeten Start.
+- Videoausgabe: „Zeitplan“ (Liste) und „Als Nächstes“ (Bauchbinde), beide für
+  die Fläche des gewählten Turniers. Die Zeiten rücken auch auf Sendung nach.
+
 ## Mehrplatzbetrieb
 
 - Der Zeitplan ist Teil der Veranstaltungsdatei und geht mit dem Netzabgleich
@@ -450,11 +482,12 @@ Phase 2:
 | 2026-12-24 | Entfallene Runde bleibt markiert stehen und zählt 0 Minuten, bis der Vorschlag übernommen ist |
 | 2026-12-24 | Höchstzahl Paare zugleich als Vorgabe je Fläche, übersteuerbar je Turnier und je Runde |
 | 2026-12-24 | Papier-Runden: Knopf „Runde läuft“; fehlt der Klick, wird der Beginn aus dem Rundenende geschätzt und gekennzeichnet |
+| 2026-12-24 | Lokale Displays zeigen zusätzlich Hinweistexte, Logo und Sponsoren und gibt es auf Englisch |
+| 2026-12-24 | HTML-Export: veröffentlichte Zeit, am Turniertag daneben die voraussichtliche mit deutlichem Stand |
+| 2026-12-24 | Einblendungen zum Zeitplan in der Videoausgabe |
 
 ## Offen
 
-- Umfang der lokalen Displays gegenüber dem Display des Online-Tools
-  (Hinweistexte, Logos, Sponsoren, Sprachen).
 - Erneutes Veröffentlichen am Turniertag: Der Kern friert die geplanten Zeiten
   ein, nicht die Prognose. Ob dann die Prognose gelten soll, ist zu klären.
 - Rundentypen der Excel ohne Entsprechung im Programm (zum Beispiel

@@ -3,7 +3,8 @@
 Turnierleiter und Beisitzer sehen auf einem Tablet am Flächenrand, was sie
 für den Ablauf brauchen: Starter und Anwesenheit, Auslosung, Zwischenstand,
 Wertungen und Ergebnis, außerdem eine Vorstellungsliste für die Moderation.
-Das Tablet ist reine Anzeige; Eingriffe in den Ablauf bleiben am Turnierrechner.
+Das Tablet zeigt an; einziger Eingriff ist der Zeitplan (seit 2026-12-24): „Läuft jetzt“
+bzw. „Runde läuft“ und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
 
 ## Koppeln
 
@@ -80,6 +81,8 @@ Alle Antworten mit `Cache-Control: no-store` und `X-Content-Type-Options: nosnif
 | GET | `/api/leitung/besetzung` | Sitzung | Veranstalter, Ausrichter, Funktionäre nach Aufgabe, Wertungsgericht je Turnier |
 | GET | `/api/leitung/turnier/<id>` | Sitzung | Kopf, Runden mit Stand, Reiter mit Daten/Grund |
 | GET | `/api/leitung/turnier/<id>/<teil>?runde=` | Sitzung | `starter`, `vorstellung`, `auslosung`, `zwischenstand`, `wertung`, `ergebnis` |
+| GET | `/api/leitung/zeitplan` | Sitzung | Programm des Tages je Fläche, je Block `startbar` und `ruecknehmbar` |
+| POST | `/api/leitung/zeitplan/start`, `…/zurueck` `{position}` | Sitzung | `{ok}`; 409 `{grund}`, wenn der Turnierrechner ablehnt |
 
 - Ohne gültige Sitzung antworten alle `/api/leitung/…`-Routen mit 401 und leerem Rumpf.
 - Ungültige Parameter (`flaeche`, `runde`, unbekannter Teil) fallen still auf

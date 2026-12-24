@@ -1,5 +1,6 @@
 add_library(server STATIC webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
     leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
+    zeitplananzeige.h zeitplananzeige.cpp
     digidienst.h digidienst.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp
     qr/qrcode.h qr/qrcode.cpp)
 target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
@@ -9,7 +10,7 @@ target_link_libraries(server PUBLIC kern daten Qt6::Core Qt6::Network Qt6::HttpS
 qt_add_resources(server web
     PREFIX "/web"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/web"
-    FILES web/index.html web/monitor.html web/tablet.html web/app.css web/app.js
+    FILES web/index.html web/monitor.html web/tablet.html web/zeitplan.html web/zeitplan.js web/app.css web/app.js
           web/digi/digi.html web/digi/digi.css web/digi/digi.js
           web/digi/verwaltung.html web/digi/verwaltung.js)
 
@@ -22,6 +23,11 @@ if(BUILD_TESTING)
     add_executable(tst_monitor tst_monitor.cpp)
     target_link_libraries(tst_monitor PRIVATE server Qt6::Test Qt6::Network)
     add_test(NAME tst_monitor COMMAND tst_monitor)
+
+    # Zeitplan-Displays, Saalmonitor-Bild „Zeitplan“ und Meldungen vom Tablet.
+    add_executable(tst_zeitplananzeige tst_zeitplananzeige.cpp)
+    target_link_libraries(tst_zeitplananzeige PRIVATE server Qt6::Test Qt6::Network)
+    add_test(NAME tst_zeitplananzeige COMMAND tst_zeitplananzeige)
 
     # Tablet der Turnierleitung: Zugriffsschutz und Leitungsdaten.
     add_executable(tst_leitung tst_leitung.cpp)

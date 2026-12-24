@@ -75,6 +75,10 @@ struct Kontext {
     // Netzbetrieb (2026-12-21): Rechnername, wenn ein anderer Rechner das
     // Turnier (ID) gerade bearbeitet – dann darf es nicht gelöscht werden.
     std::function<QString(int turnierId)> turnierBearbeitetVon;
+    // Adresse des Webservers für Displays („http://…:8090“, leer = läuft nicht)
+    // und: Logo oder Sponsoren der Displays neu gewählt.
+    std::function<QString()> webadresse;
+    std::function<void()> anzeigebilderGewaehlt;
     // Netzbetrieb (2026-12-21): Turnierliste für Löschen/Anlegen halten
     // (leer = gehalten, danach loslassen; sonst Grund mit Rechnername).
     std::function<QString()> turnierlisteHalten;

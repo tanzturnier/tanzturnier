@@ -1,4 +1,6 @@
 #include "zeitplanseite.h"
+
+#include "displaysdialog.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "systemfarben.h"
@@ -164,6 +166,10 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_drucken = knopf(tr("Drucken …"), this);
     m_veroeffentlichen = knopf(tr("Veröffentlichen …"), this);
     m_veroeffentlichen->setToolTip(tr("Die geplanten Zeiten festschreiben. An ihnen wird am Turniertag die Verspätung gemessen."));
+    m_displays = knopf(tr("Displays …"), this);
+    m_displays->setToolTip(tr("Adressen der Zeitplan-Displays im Saal, Hinweistexte, Logo und Sponsoren"));
+    connect(m_displays, &QPushButton::clicked, this, &ZeitplanSeite::zeigeDisplays);
+    kopf->addWidget(m_displays);
     kopf->addWidget(m_drucken);
     kopf->addWidget(m_veroeffentlichen);
     layout->addLayout(kopf);
@@ -1691,6 +1697,26 @@ void ZeitplanSeite::veroeffentliche()
         veroeffentlicheZeitplan(v, jetzt);
         return true;
     });
+}
+
+void ZeitplanSeite::zeigeDisplays()
+{
+    if (gesperrt())
+        return;
+    const Anzeigebilder alt = ladeAnzeigebilder(*m_k.v);
+    DisplaysDialog dlg(*m_k.v, m_k.webadresse ? m_k.webadresse() : QString(), alt, this);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    if (const auto h = dlg.hinweise(); h != m_k.v->zeitplan.hinweise)
+        aendere(tr("Hinweise für Displays"), [&](Veranstaltung &v) {
+            v.zeitplan.hinweise = h;
+            return true;
+        });
+    if (const Anzeigebilder b = dlg.bilder(); b != alt) {
+        speichereAnzeigebilder(*m_k.v, b);
+        if (m_k.anzeigebilderGewaehlt)
+            m_k.anzeigebilderGewaehlt();
+    }
 }
 
 PositionDialog::PositionDialog(const Veranstaltung &v, const Zeitplanposition &p, const QString &name, QWidget *eltern)

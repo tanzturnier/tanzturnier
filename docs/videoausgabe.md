@@ -12,7 +12,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Filter: Vor dem Turnier lässt sich die Liste nach Tag und Fläche filtern (Vorgabe: alle). Die Filter stehen nur da, wenn es mehrere Tage oder Flächen gibt; zur Wahl stehen nur Flächen, auf denen am gewählten Tag getanzt wird.
   - Passt das gewählte Turnier nicht zum Filter, wechselt die Vorschau zum laufenden, sonst zum ersten passenden Turnier. Das Sendebild bleibt stehen.
   - Wird das gewählte Turnier verlegt, bleibt es gewählt; ein Filter, der nicht mehr passt, springt auf „alle“ zurück.
-- Darunter ein Knopf je Einblendung: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr.
+- Darunter ein Knopf je Einblendung: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr, Zeitplan, Als Nächstes.
   - Der Knopf legt die Einblendung nur in die Vorschau; nochmals drücken leert sie. Auch Blättern und Infotext ändern nur die Vorschau.
 - Rechts zwei Bilder: links die Vorschau, rechts mit rotem Rahmen das Sendebild.
   - „Auf Sendung“ (Strg+Eingabe, Mac ⌘+Eingabe) übernimmt die Vorschau in die Ausgabe.
@@ -37,6 +37,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - **Herkunft als Text:** Bundesland (DTV) oder Ländercode (WDSF) beim Verein.
 - **Wertung:** Endrunde mit Platz je Tanz (LW, TG …) und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
 - **Plätze:** Feld in Gold, Silber und Bronze, ab Platz 4 Blau. In der Siegerehrung steht der Turniername; der Sieger bekommt „Sieger“ und eine größere Bauchbinde, auch bei geteiltem ersten Platz.
+- **Zeitplan, Als Nächstes:** „Zeitplan“ zeigt den laufenden und die nächsten Blöcke der Fläche des gewählten Turniers, seitenweise; „Als Nächstes“ den nächsten Block mit voraussichtlicher Zeit. Beide nur aus dem veröffentlichten Zeitplan (docs/zeitplan.md), die Zeiten rücken auch auf Sendung jede Minute nach.
 
 ## Animationen
 
@@ -124,7 +125,7 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 | `ausgabe/an`, `ausgabe/aus` | Ausgabe starten, beenden |
 | `status` | Vorschau und Sendebild als JSON |
 
-- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`.
+- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `zeitplan`, `naechstes`.
 - FELD: `runde`, `tanz`, `gruppe`, `paar`, `offizieller`, `platz`, `seite`.
 - Lässt sich etwas nicht senden, antwortet das Programm mit 409 und dem Grund, auch wenn die Ausgabe nicht gestartet ist.
 - Erreichbar nur vom eigenen Rechner und nur mit dem Schlüssel. Der Schlüssel bleibt gleich, die Tasten müssen also nur einmal belegt werden. Die Sperren im nächsten Abschnitt gelten auch hier.

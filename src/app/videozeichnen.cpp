@@ -9,6 +9,7 @@
 
 #include "demo.h"
 #include "flaggen.h"
+#include "kern/zeitplan.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/auswertung.h"
 #include "kern/stammdaten.h"
@@ -573,7 +574,8 @@ QString dateiName(int nr, Videobild b, const QString &zusatz = QString())
     n.replace(QStringLiteral("ä"), QStringLiteral("ae"))
         .replace(QStringLiteral("ö"), QStringLiteral("oe"))
         .replace(QStringLiteral("ü"), QStringLiteral("ue"))
-        .replace(QStringLiteral("ß"), QStringLiteral("ss"));
+        .replace(QStringLiteral("ß"), QStringLiteral("ss"))
+        .replace(QLatin1Char(' '), QLatin1Char('-'));
     if (!zusatz.isEmpty())
         n += QLatin1Char('-') + zusatz;
     return QStringLiteral("%1-%2.png").arg(nr, 2, 10, QLatin1Char('0')).arg(n);
@@ -1004,6 +1006,61 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         w.pauseBis = QTime(15, 30);
         w.pauseMit = QStringLiteral("Hauptgruppe C Standard · Endrunde");
     }, QStringLiteral("weiter"));
+    {
+        // Zeitplan: auf Fläche A Show, Turniere mit Vorrunde und Siegerehrung, Pause; der erste
+        // Block läuft 12 Minuten verspätet. Fläche B nur, damit die Fläche dabeisteht.
+        Veranstaltung plan = v;
+        const std::string tag = "2027-03-13";
+        for (Turnier &x : plan.turniere) {
+            x.datum = tag;
+            x.uhrzeit.clear();
+            if (!x.runden.empty()) { // erste Runde ausgelost, noch nicht getanzt
+                x.runden.resize(1);
+                x.runden.front().wertungen.clear();
+                x.runden.front().erfassteZettel.clear();
+                x.runden.front().istzeiten.clear();
+                x.runden.front().beendet.clear();
+            }
+            x.ablauf = {};
+        }
+        plan.flaechen.resize(2);
+        plan.flaechen[0].id = 1;
+        plan.flaechen[0].kuerzel = "A";
+        plan.flaechen[1].id = 2;
+        plan.flaechen[1].kuerzel = "B";
+        Zeitplanposition show;
+        show.art = Positionsart::FreierBlock;
+        show.titel = "Show";
+        show.dauer = 900;
+        const int erster = fuegePositionEin(plan, show, tag, 1, 0);
+        for (const Turnier &x : std::vector<Turnier>(plan.turniere))
+            planeTurnierEin(plan, x.id, tag, 1);
+        show.titel = "Pause";
+        fuegePositionEin(plan, show, tag, 1, 0);
+        fuegePositionEin(plan, show, tag, 2, 0);
+        zeitplantag(plan.zeitplan, tag, 1).beginn = "14:00";
+        Videowahl w = basis;
+        w.jetzt = QDateTime(QDate(2027, 3, 13), QTime(14, 20));
+        w.bild = Videobild::Zeitplan;
+        const Videoszene entwurf = baueVideoszene(plan, w);
+        veroeffentlicheZeitplan(plan, "2027-03-01T12:00:00");
+        startePosition(plan, erster, tag + "T14:12:00");
+        const Videoszene s = baueVideoszene(plan, w);
+        schreibe(plan, w, dateiName(nr++, w.bild));
+        w.seite = 99;
+        const bool ohneSeite = baueVideoszene(plan, w).form == Videoform::Leer;
+        w.seite = 0;
+        w.bild = Videobild::AlsNaechstes;
+        const Videoszene n = baueVideoszene(plan, w);
+        schreibe(plan, w, dateiName(nr++, w.bild));
+        const bool ok = entwurf.form == Videoform::Leer && s.form == Videoform::Liste && s.zeilen.size() > 1
+                        && s.zeilen.first().links == QStringLiteral("Jetzt") && s.zeilen.first().mitte == QStringLiteral("Show")
+                        && ohneSeite && n.form == Videoform::Bauchbinde && n.kennung == QStringLiteral("14:27")
+                        && n.kennung == s.zeilen.at(1).links && n.untertitel.startsWith(QStringLiteral("Als Nächstes"));
+        fehler += ok ? 0 : 1;
+        melde(ok ? QStringLiteral("Zeitplan: Entwurf bleibt leer, laufender Block zuerst, nächster Block mit voraussichtlicher Zeit")
+                 : QStringLiteral("FEHLER: Zeitplan-Einblendungen, als Nächstes %1").arg(n.kennung));
+    }
 
     // Langtext-Probe: erfundene lange Namen und ein geteilter Platz.
     {

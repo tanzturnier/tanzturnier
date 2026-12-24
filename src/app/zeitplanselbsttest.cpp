@@ -3,6 +3,7 @@
 // Nachfrage, Tasten, Tabelle, Aufteilen, Widerrufen, Veröffentlichen,
 // Höchstzahl je Fläche. Danach steht wieder die vorherige Veranstaltung.
 #include "ablaufseite.h"
+#include "displaysdialog.h"
 #include "einstellungsseiten.h"
 #include "hauptfenster.h"
 #include "turnierfenster.h"
@@ -16,6 +17,7 @@
 #include <QDropEvent>
 #include <QEventLoop>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMimeData>
 #include <QPushButton>
 #include <QTabBar>
@@ -153,6 +155,25 @@ void turniertagTest(Hauptfenster &f, const std::function<void(const QString &)> 
            QStringLiteral("Turniertag: „Runde läuft“ im Turnierfenster erscheint im Zeitplan"));
     pruefe(s->nimmZurueck(vr) && istzeitDerPosition(v, vr)->start.empty() && !zelle(vr, 8).contains(QStringLiteral("läuft")),
            QStringLiteral("Turniertag: Start im Zeitplan zurückgenommen"));
+
+    // Tablet der Turnierleitung und Displays (Schritt 4). Der Webserver rechnet
+    // mit der echten Uhr, deshalb nur der Weg durchs Hauptfenster.
+    const bool gemeldet = f.server().starteBlock(vr, false).isEmpty() && !istzeitDerPosition(v, vr)->start.empty();
+    const bool nochmal = f.server().starteBlock(vr, false).isEmpty();
+    pruefe(gemeldet && !nochmal && zelle(vr, 8).contains(QStringLiteral("läuft")) && !f.server().starteBlock(999999, false).isEmpty()
+               && f.server().starteBlock(vr, true).isEmpty() && istzeitDerPosition(v, vr)->start.empty(),
+           QStringLiteral("Turniertag: Start vom Tablet der Turnierleitung gemeldet und zurückgenommen"));
+    QTimer::singleShot(0, &f, [] {
+        auto *dlg = qobject_cast<DisplaysDialog *>(QApplication::activeModalWidget());
+        if (!dlg)
+            return;
+        dlg->text(0)->setText(QStringLiteral("  Eintanzen ab 14 Uhr "));
+        dlg->accept();
+    });
+    s->zeigeDisplays();
+    const bool gesetzt = v.zeitplan.hinweise.size() == 1 && v.zeitplan.hinweise[0].text == "Eintanzen ab 14 Uhr" && v.zeitplan.hinweise[0].bis.empty();
+    s->verlauf()->undo();
+    pruefe(gesetzt && v.zeitplan.hinweise.empty(), QStringLiteral("Zeitplan: Hinweistext für die Displays gesetzt und widerrufen"));
 
     // Digital: die Freigabe ist das Signal, eine zweite ändert nichts.
     auto &digi = f.server().digi();

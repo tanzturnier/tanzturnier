@@ -23,6 +23,7 @@
 
 #include <QBasicTimer>
 #include <QColor>
+#include <QDateTime>
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QHash>
@@ -68,9 +69,13 @@ enum class Videobild {
     Pause,           // Pausentafel
     Infotext,        // freie Bauchbinde, zwei Zeilen
     Uhr,             // Uhrzeit oben rechts
+    Zeitplan,        // laufender und nächste Blöcke der Fläche, seitenweise
+    AlsNaechstes,    // Bauchbinde: Zeit und nächster Block der Fläche
 };
 
 QString videobildName(Videobild b);
+// Ändert sich mit der Uhr: Zeiten nach der Prognose des Zeitplans.
+inline bool ausZeitplan(Videobild b) { return b == Videobild::Zeitplan || b == Videobild::AlsNaechstes; }
 // Zeigt das Bild, wer gewonnen hat? Dann braucht die Fernsteuerung die Freigabe.
 inline bool verraetErgebnis(Videobild b)
 {
@@ -91,6 +96,7 @@ struct Videowahl {
     QString text1, text2;  // Infotext
     QTime pauseBis;        // Pause: „Weiter um …“, ungültig = ohne Zeit
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
+    QDateTime jetzt;       // Zeitplan: Uhrzeit der Prognose, ungültig = jetzt
 };
 
 inline constexpr int kOhnePlatz = -1; // disqualifiziert oder ohne Platz
@@ -374,6 +380,7 @@ private:
     QPushButton *m_fernAdressen;
     QLabel *m_fernStand;
     QTimer *m_uhrTakt;
+    int m_planMinute = -1; // Minute, zu der der Zeitplan zuletzt gerechnet ist
     QWidget *m_linkeSpalte, *m_linkerBereich;
 };
 

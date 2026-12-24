@@ -229,6 +229,17 @@ QJsonObject json(const Zeitplan &z)
         tage.append(QJsonObject{{"tag", q(t.tag)}, {"flaeche", t.flaecheId}, {"beginn", q(t.beginn)}, {"positionen", positionen}});
     }
     QJsonObject o{{"vorgaben", vorgaben}, {"tage", tage}};
+    QJsonArray hinweise;
+    for (const Zeitplanhinweis &h : z.hinweise) {
+        QJsonObject j{{"text", q(h.text)}};
+        if (!h.textEn.empty())
+            j["textEn"] = q(h.textEn);
+        if (!h.bis.empty())
+            j["bis"] = q(h.bis);
+        hinweise.append(j);
+    }
+    if (!hinweise.isEmpty())
+        o["hinweise"] = hinweise;
     if (!z.veroeffentlichtUm.empty())
         o["veroeffentlichtUm"] = q(z.veroeffentlichtUm);
     return o;
@@ -247,6 +258,8 @@ Zeitplan zeitplan(const QJsonObject &o)
             t.positionen.push_back(zeitplanposition(p));
         z.tage.push_back(std::move(t));
     }
+    for (const auto &e : o["hinweise"].toArray())
+        z.hinweise.push_back({s(e.toObject()["text"]), s(e.toObject()["textEn"]), s(e.toObject()["bis"])});
     z.veroeffentlichtUm = s(o["veroeffentlichtUm"]);
     return z;
 }

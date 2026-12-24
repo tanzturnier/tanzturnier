@@ -128,6 +128,17 @@ function seiteUebersicht() {
       saal.appendChild(k);
     });
     wurzel.appendChild(saal);
+    // Zeitplan-Displays: alle Flächen oder je Fläche eines, auch englisch.
+    const plan = el("div", "kachel");
+    const planTitel = el("div", "titel", "Zeitplan");
+    planTitel.appendChild(el("div", "hinweis", "zeigt laufende und nächste Blöcke, Verspätung und Uhr"));
+    plan.appendChild(planTitel);
+    const verweis = (text, adresse) => { const k = el("a", "knopf", text); k.href = adresse; plan.appendChild(k); };
+    verweis((v.flaechen || []).length > 1 ? "Alle Flächen" : "Zeitplan", "/zeitplan");
+    if ((v.flaechen || []).length > 1)
+      v.flaechen.forEach((f) => verweis("Fläche " + (f.kuerzel || f.id), "/zeitplan?flaeche=" + encodeURIComponent(f.id)));
+    verweis("English", "/zeitplan?sprache=en");
+    wurzel.appendChild(plan);
     if (!(v.turniere || []).length) wurzel.appendChild(el("p", "hinweis", "Noch keine Turniere."));
     (v.turniere || []).forEach((t) => {
       const k = el("div", "kachel");
@@ -177,6 +188,18 @@ function zeilenTabelle(b) {
   return t;
 }
 
+function planTabelle(b) {
+  const t = el("table", "plan");
+  (b.bloecke || []).forEach((x) => {
+    const r = el("tr", x.laeuft ? "laeuft" : "");
+    r.appendChild(el("td", "zahl", x.laeuft ? "▶ Jetzt" : x.zeit));
+    r.appendChild(el("td", "", x.turnier || x.text));
+    r.appendChild(el("td", "", x.turnier ? x.text : ""));
+    t.appendChild(r);
+  });
+  return t;
+}
+
 function seiteRotation(wurzel) {
   document.body.classList.add("rotation");
   const anfrage = "/api/monitor" + location.search;
@@ -219,6 +242,8 @@ function seiteRotation(wurzel) {
       });
     } else if (b.nummern) {
       inhalt.appendChild(zahlenRaster(b.nummern, "gross"));
+    } else if (b.bloecke) {
+      inhalt.appendChild(planTabelle(b));
     } else if (b.zeilen) {
       inhalt.appendChild(zeilenTabelle(b));
     }
@@ -255,7 +280,10 @@ function seiteRotation(wurzel) {
   const lade = async () => {
     const d = await holeJson(anfrage);
     titel = d.titel || "";
-    if (d.version === version) return; // gleicher Inhalt: weiterblättern wie bisher
+    if (d.version === version) { // gleicher Inhalt: weiterblättern wie bisher
+      folge = Array.isArray(d.bildschirme) ? d.bildschirme : []; // nur Zeiten im Zeitplan können neu sein
+      return;
+    }
     version = d.version;
     folge = Array.isArray(d.bildschirme) ? d.bildschirme : [];
     index = 0;
@@ -268,6 +296,8 @@ function seiteRotation(wurzel) {
   // Sofort laden, nicht erst nach dem Aufbau der WebSocket-Verbindung; bei
   // Verbindungsverlust bleibt der letzte Stand stehen.
   lade().catch(() => {});
+  // Zeiten im Zeitplan rücken auch ohne Meldung weiter.
+  setInterval(() => { if (folge.some((b) => b.art === "zeitplan")) lade().catch(() => {}); }, 30000);
   halteVerbindung(() => lade().catch(() => {}));
 }
 
@@ -316,7 +346,8 @@ function seiteMonitor() {
 // Nur nach Kopplung: einmal den Code aus der App eingeben, danach schickt das
 // Gerät die Sitzungskennung im Kopf „Authorization“ (wie die digitale
 // Wertung, Ablage ebenso in localStorage). Ansicht, Reiter und Runde stehen im
-// Adressanker (#t=…&r=…&n=…), nie eine Kennung. Reine Anzeige.
+// Adressanker (#t=…&r=…&n=…), nie eine Kennung. Anzeige; einziger Eingriff ist
+// der Beginn eines Blocks im Zeitplan.
 const LEITUNG = {
   sitzungSchluessel: "tz-leitung-sitzung",
   geraetSchluessel: "tz-leitung-geraet",
@@ -438,6 +469,9 @@ function seiteTablet() {
     const b = el("button", "knopf", "Besetzung"); b.type = "button";
     b.onclick = () => { setzeAnker({ ansicht: "besetzung" }); lade(); };
     l.appendChild(b);
+    const p = el("button", "knopf", "Zeitplan"); p.type = "button";
+    p.onclick = () => { setzeAnker({ ansicht: "zeitplan" }); lade(); };
+    l.appendChild(p);
     return l;
   };
   const tabelle = (koepfe, zeilen, klasse) => {
@@ -452,6 +486,64 @@ function seiteTablet() {
     const r = el("tr");
     zellen.forEach((c) => r.appendChild(el("td", c[1] || "", c[0])));
     return r;
+  };
+
+  // ---- Zeitplan ----
+  // Beginn eines Blocks melden oder zurücknehmen, danach neu laden. Während der
+  // Anfrage sind alle Meldeknöpfe gesperrt (Doppeltippen).
+  const melde = async (position, zurueck) => {
+    document.querySelectorAll(".meldeknopf").forEach((k) => { k.disabled = true; });
+    let grund = "";
+    try {
+      const a = await fetch("/api/leitung/zeitplan/" + (zurueck ? "zurueck" : "start"), {
+        method: "POST", cache: "no-store",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + sitzung },
+        body: JSON.stringify({ position }),
+      });
+      if (a.status === 401) { ohneSitzung(); return; }
+      if (!a.ok) grund = (await a.json().catch(() => ({}))).grund || "Das hat nicht geklappt.";
+    } catch (e) {
+      grund = "Keine Verbindung zum Turnierrechner. Nicht gemeldet.";
+    }
+    await lade();
+    if (grund) alert(grund);
+  };
+  const meldeknopf = (text, position, zurueck) => {
+    const k = el("button", "knopf meldeknopf" + (zurueck ? "" : " aktiv"), text); k.type = "button";
+    k.onclick = () => {
+      if (zurueck && !confirm("Den gemeldeten Beginn zurücknehmen?")) return;
+      melde(position, zurueck);
+    };
+    return k;
+  };
+  const zeigeZeitplan = (d) => {
+    leere(wurzel);
+    wurzel.appendChild(el("h1", "", "Zeitplan"));
+    wurzel.appendChild(leiste(true));
+    if (!(d.flaechen || []).length) { wurzel.appendChild(el("p", "hinweis gross", "Der Zeitplan ist noch nicht veröffentlicht.")); return; }
+    wurzel.appendChild(el("p", "hinweis", d.tag));
+    const gewaehlt = String(lsLies(LEITUNG.flaecheSchluessel, ""));
+    const zeigen = d.flaechen.filter((f) => !gewaehlt || String(f.id) === gewaehlt);
+    (zeigen.length ? zeigen : d.flaechen).forEach((f) => {
+      const h = el("h2", "", f.name ? "Fläche " + f.name : "Ohne Fläche");
+      if (f.verspaetung) h.appendChild(el("span", f.spaet ? "verspaetet" : "", " · " + f.verspaetung));
+      wurzel.appendChild(h);
+      f.punkte.forEach((b) => {
+        const z = el("div", "planblock " + b.stand);
+        const zeit = el("div", "zeit");
+        zeit.appendChild(el("strong", "", (b.stand === "laeuft" ? "▶ " : b.stand === "beendet" ? "✓ " : "") + (b.zeit || "")));
+        if (b.geplant && b.geplant !== b.zeit) zeit.appendChild(el("div", "", "geplant " + b.geplant));
+        if (b.geschaetzt) zeit.appendChild(el("div", "", "geschätzt"));
+        z.appendChild(zeit);
+        const was = el("div", "was");
+        was.appendChild(el("strong", "", b.turnier || b.text));
+        if (b.turnier) was.appendChild(el("div", "", b.text));
+        z.appendChild(was);
+        if (b.startbar) z.appendChild(meldeknopf("Läuft jetzt", b.position, false));
+        if (b.ruecknehmbar) z.appendChild(meldeknopf("Start zurücknehmen", b.position, true));
+        wurzel.appendChild(z);
+      });
+    });
   };
 
   // ---- Startseite ----
@@ -642,6 +734,18 @@ function seiteTablet() {
                           [kopf.uhrzeit ? kopf.uhrzeit + " Uhr" : "", kopf.flaeche ? "Fläche " + kopf.flaeche : "",
                            kopf.zustand].filter(Boolean).join(" · ")));
     wurzel.appendChild(leiste(true));
+    if (kopf.block) {
+      const b = kopf.block;
+      const band = el("div", "blockband");
+      if (b.startbar) {
+        band.appendChild(meldeknopf(b.was + " läuft", b.position, false));
+        if (b.geplant) band.appendChild(el("span", "", "geplant um " + b.geplant + " Uhr"));
+      } else {
+        band.appendChild(el("span", "", b.bis ? "✓ " + b.was + " von " + b.seit + " bis " + b.bis + " Uhr" : "▶ " + b.was + " läuft seit " + b.seit + " Uhr"));
+        if (!b.bis) band.appendChild(meldeknopf("Start zurücknehmen", b.position, true));
+      }
+      wurzel.appendChild(band);
+    }
     const reiter = el("div", "reiter");
     LEITUNG.reiter.forEach(([id, text]) => {
       const info = (kopf.reiter || {})[id] || { daten: false };
@@ -689,6 +793,8 @@ function seiteTablet() {
         zeigeTurnier(kopf, teil, z);
       } else if (z.ansicht === "besetzung") {
         zeigeBesetzung(await api("/api/leitung/besetzung"));
+      } else if (z.ansicht === "zeitplan") {
+        zeigeZeitplan(await api("/api/leitung/zeitplan"));
       } else {
         const f = lsLies(LEITUNG.flaecheSchluessel, "");
         zeigeStart(await api("/api/leitung/uebersicht" + (f ? "?flaeche=" + encodeURIComponent(f) : "")));
@@ -705,6 +811,7 @@ function seiteTablet() {
   }
 
   lade();
+  setInterval(() => { if (sitzung && anker().ansicht === "zeitplan") lade(); }, 30000); // Prognose rückt weiter
   halteVerbindung(() => { if (sitzung) lade(); });
 }
 

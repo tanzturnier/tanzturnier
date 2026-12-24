@@ -68,6 +68,7 @@ public:
     // Ersetzt die Veranstaltung und aktualisiert Anzeige, Titel und Server.
     // Der Dateipfad bleibt unberührt.
     void setzeVeranstaltung(const Veranstaltung &v);
+    void ladeAnzeigebilderNeu(); // Zeitplan-Displays
 
     // --- Mehrplatz, Stufe 2a (netzdialoge.h) ---------------------------------
     NetzAnbindung *netz() const { return m_netz; }

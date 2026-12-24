@@ -14,6 +14,7 @@
 #include "daten/speicher.h"
 #include "druckdialog.h"
 #include "vorschau.h"
+#include "displaysdialog.h"
 #include "zeitplanseite.h"
 #include "sicherungsdialog.h"
 #include <QJsonObject>
@@ -4047,6 +4048,10 @@ int schreibeUebersichtFotos(Hauptfenster &f, const QString &ordner)
         ZeitvorgabenDialog e(pv, pp.turnierId, QStringLiteral("Kin. D Standard"), &f);
         ok = zeige(a, "8-position.png") && zeige(b, "9-freier-block.png") && zeige(c, "10-vorgaben.png")
              && zeige(e, "11-vorgaben-turnier.png") && ok;
+        Veranstaltung mit = pv;
+        mit.zeitplan.hinweise = {{"Eintanzen Fläche B ab 14 Uhr", "Practice on floor B from 14:00", mit.datumVon + "T14:00:00"}};
+        DisplaysDialog g(mit, QStringLiteral("http://192.168.1.10:8090"), {}, &f);
+        ok = zeige(g, "14-displays.png") && ok;
     }
     return ok ? 0 : 1;
 }

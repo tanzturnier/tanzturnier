@@ -30,6 +30,8 @@ const QList<std::pair<QString, Videobild>> &bildnamen()
         {QStringLiteral("pause"), Videobild::Pause},
         {QStringLiteral("infotext"), Videobild::Infotext},
         {QStringLiteral("uhr"), Videobild::Uhr},
+        {QStringLiteral("zeitplan"), Videobild::Zeitplan},
+        {QStringLiteral("naechstes"), Videobild::AlsNaechstes},
     };
     return namen;
 }

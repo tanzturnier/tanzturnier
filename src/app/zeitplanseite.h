@@ -45,6 +45,7 @@ public:
     QString pruefeAblage(const QByteArray &nutzlast, int flaecheId, int vorId) const;
     void legeAb(const QByteArray &nutzlast, int flaecheId, int vorId);
     void veroeffentliche();
+    void zeigeDisplays();
     // Turniertag: Startsignal von Hand, für jeden Block.
     bool starte(int positionId);
     bool beende(int positionId);
@@ -142,6 +143,7 @@ private:
     QTabWidget *m_unten = nullptr;
     Zeitachse *m_achse = nullptr;
     QPushButton *m_einplanen = nullptr, *m_alle = nullptr, *m_vorschlag = nullptr;
+    QPushButton *m_displays = nullptr;
     QPushButton *m_veroeffentlichen = nullptr, *m_drucken = nullptr;
     QUndoStack *m_verlauf = nullptr;
     QList<QAction *> m_auswahlAktionen;

@@ -16,6 +16,7 @@
 #include "kern/gesamtergebnis.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/programm.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 
@@ -41,6 +42,7 @@ namespace {
 
 const QString kVerzeichnis = QStringLiteral(".tanzturnier-html"); // Liste der eigenen Dateien
 const QString kStil = QStringLiteral("ergebnisse.css");
+const QString kZeitplan = QStringLiteral("zeitplan.html");
 const QString kEigenerStil = QStringLiteral("eigenes.css"); // CSS der Vorlage des Nutzers
 const QStringList kBildEndungen = {QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"),
                                    QStringLiteral("gif"), QStringLiteral("svg"), QStringLiteral("webp")};
@@ -56,7 +58,7 @@ bool eigenerDateiname(const QString &name)
 {
     static const QRegularExpression muster(QStringLiteral(
         "^(index\\.(html|txt)|ergebnisse\\.css|eigenes\\.css|logo\\.(png|jpg|jpeg|gif|svg|webp)"
-        "|vorlage-[A-Za-z0-9._-]+\\.(png|jpg|jpeg|gif|svg|webp)|turnier-\\d+(-[a-z0-9-]+)?\\.(html|txt))$"));
+        "|vorlage-[A-Za-z0-9._-]+\\.(png|jpg|jpeg|gif|svg|webp)|zeitplan\\.(html|txt)|turnier-\\d+(-[a-z0-9-]+)?\\.(html|txt))$"));
     return muster.match(name).hasMatch();
 }
 
@@ -286,6 +288,7 @@ private:
     bool eigenesCss_ = false;           // eigenes.css wird geschrieben und eingebunden
     bool standardStil_ = true;          // ergebnisse.css einbinden
     QString stand_;
+    std::string jetzt_; // Zeitpunkt des Exports, ISO 8601
     std::map<QString, QByteArray> dateien_;
     QDir ziel_;
     std::set<QString> alteDateien_;
@@ -655,6 +658,7 @@ private:
 
     // --- Seiten ---------------------------------------------------------------
     QString startseite(const std::map<int, Lage> &lagen) const;
+    QString zeitplanseite() const;
     QString turnierseite(const Turnier &t, const Lage &l) const;
     QString startlistenseite(const Turnier &t, const Lage &l) const;
     QString kreuzrundenseite(const Turnier &t, const Lage &l, int ri) const;
@@ -985,6 +989,8 @@ QString Exporter::startseite(const std::map<int, Lage> &lagen) const
     if (!dl.isEmpty())
         s += QStringLiteral("<dl class=\"angaben\">\n") + dl + QStringLiteral("</dl>\n");
 
+    if (!programmtage(v_).empty())
+        s += QStringLiteral("<p><a href=\"%1\">%2</a></p>\n").arg(kZeitplan, T("Zeitplan", "Schedule"));
     if (v_.turniere.empty())
         s += QStringLiteral("<p class=\"leer\">%1</p>\n").arg(T("Noch keine Turniere angelegt.", "No competitions yet."));
     for (const auto &[tag, indizes] : turniereNachTagen(v_)) {
@@ -1650,11 +1656,54 @@ QString Exporter::stil() const
         .arg(akzent, aufAkzent, link);
 }
 
+// Veröffentlichter Zeitplan. Am Turniertag daneben die voraussichtlichen
+// Zeiten; sie gelten nur für den Augenblick des Exports, daher der Stand oben.
+QString Exporter::zeitplanseite() const
+{
+    const auto uhr = [](const std::string &iso) { return iso.size() >= 16 ? q(iso.substr(11, 5)) : QStringLiteral("–"); };
+    const QString titel = T("Zeitplan", "Schedule");
+    QString s = QStringLiteral("<h1>%1</h1>\n").arg(h(titel));
+    for (const std::string &tag : programmtage(v_)) {
+        const Programm p = berechneProgramm(v_, tag, jetzt_, en_);
+        s += QStringLiteral("<section>\n<h2>%1</h2>\n").arg(h(datum(tag)));
+        if (p.prognose)
+            s += QStringLiteral("<p><strong>%1</strong> %2</p>\n")
+                     .arg(h(T("Stand %1 Uhr.", "As of %1.").arg(uhr(jetzt_))),
+                          h(T("Die voraussichtlichen Zeiten können sich seitdem geändert haben.",
+                              "Expected times may have changed since then.")));
+        for (const Programmflaeche &f : p.flaechen) {
+            QString kopf = QStringLiteral("<tr>") + th(T("Geplant", "Scheduled"), QStringLiteral("zahl"));
+            if (p.prognose)
+                kopf += th(T("Voraussichtlich", "Expected"), QStringLiteral("zahl"));
+            kopf += th(T("Turnier", "Competition")) + th(T("Programm", "Programme")) + QStringLiteral("</tr>\n");
+            QString rumpf;
+            for (const Programmpunkt &x : f.punkte) {
+                const auto t = std::find_if(v_.turniere.begin(), v_.turniere.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
+                QString name = t == v_.turniere.end() ? QString() : h(turnierName(*t));
+                if (t != v_.turniere.end() && mitSeite_.count(t->id))
+                    name = QStringLiteral("<a href=\"%1\">%2</a>").arg(htmlTurnierDatei(*t), name);
+                rumpf += QStringLiteral("<tr>") + td(uhr(x.geplant), QStringLiteral("zahl"));
+                if (p.prognose)
+                    rumpf += td(h(x.stand == Prognosezeit::Stand::Beendet ? T("beendet", "finished")
+                                  : x.stand == Prognosezeit::Stand::Laeuft ? T("läuft seit %1", "running since %1").arg(uhr(x.start))
+                                                                           : uhr(x.start)),
+                                QStringLiteral("zahl"));
+                rumpf += td(name) + td(h(x.text)) + QStringLiteral("</tr>\n");
+            }
+            s += tabelle(f.name.empty() ? titel : T("Fläche %1", "Floor %1").arg(q(f.name)), kopf, rumpf);
+        }
+        s += QStringLiteral("</section>\n");
+    }
+    return seite(titel, brot(nullptr, titel), s);
+}
+
 std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
 {
     const QDateTime zeit = o_.zeitstempel.isValid() ? o_.zeitstempel : QDateTime::currentDateTime();
     stand_ = en_ ? QLocale(QLocale::English).toString(zeit, QStringLiteral("d MMM yyyy, HH:mm"))
                  : zeit.toString(QStringLiteral("dd.MM.yyyy, HH:mm 'Uhr'"));
+
+    jetzt_ = zeit.toString(Qt::ISODate).left(19).toStdString();
 
     if (html_ && !o_.logoPfad.isEmpty()) {
         const QFileInfo fi(o_.logoPfad);
@@ -1751,6 +1800,9 @@ std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
         for (auto &[name, inhalt] : seiten)
             dateien_[name] = std::move(inhalt);
     }
+    // Zeitplan wie die Übersicht bei jedem Export, unabhängig vom Umfang.
+    if (!programmtage(v_).empty())
+        legeAb(dateien_, kZeitplan, zeitplanseite());
     // Die Übersicht zuletzt und immer: sie verlinkt nur vorhandene Turnierseiten.
     legeAb(dateien_, QStringLiteral("index.html"), startseite(lagen));
     return dateien_;
