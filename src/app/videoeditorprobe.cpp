@@ -464,6 +464,122 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
             pruefe(d >= 500 && frueh != zeichne(ohne, basis) && frueh != zeichne(weit, basis) && rechts(frueh, 60) < rechts(zeichne(ohne, basis), 60)
                        && uebergang(ohne, weit, d) == zeichne(weit, basis) && uebergang(weit, ohne, videouebergangDauer(weit, ohne)) == zeichne(ohne, basis),
                    QStringLiteral("Vorlagenwechsel schneidet die Tafel hart (%1 ms)").arg(d));
+            // Die Schrift bleibt beim Tanzwechsel in der Tafel: Keine Zeile reicht weiter nach rechts als die Fläche.
+            {
+                bool drin = true;
+                for (double ms = 20; ms < videouebergangDauer(weit, kurz); ms += 20) {
+                    const QImage bild = uebergang(weit, kurz, ms);
+                    const int kante = rechts(bild, 34); // über der Schrift: nur die Fläche
+                    for (int y = 36; y < 80; ++y)
+                        drin = drin && rechts(bild, y) <= kante;
+                }
+                pruefe(drin, QStringLiteral("Schrift ragt beim Tanzwechsel über die Tafel hinaus"));
+            }
+            // Zentrierter Text in einer Fläche, die sich ihm anpasst, steht in ihrer Mitte.
+            {
+                auto mittig = std::make_shared<Videovorlage>(*rand);
+                mittig->kennung = QStringLiteral("mittig");
+                Vorlagenlayout ml = elementlayout(kRandTafel);
+                for (Vorlagenelement &e : ml.elemente) {
+                    e.bewegung = Bewegungsart::Keine;
+                    if (e.art == Elementart::Text)
+                        e.ausrichtung = 1;
+                }
+                ml.elemente.first().mindestbreite = 500;
+                mittig->layouts.insert(static_cast<int>(kRandTafel), ml);
+                Videoszene m = mitVorlage(Videoszene(), mittig);
+                m.ecke1 = QStringLiteral("Jive");
+                const QImage bild = zeichne(m, basis);
+                int l0 = 1000, r0 = 0;
+                for (int y = 38; y < 58; ++y)
+                    for (int x = 54; x < 400; ++x)
+                        if (qGray(bild.pixel(x, y)) > 200) {
+                            l0 = std::min(l0, x);
+                            r0 = std::max(r0, x);
+                        }
+                // Fläche 96…596 im Raster, die Texte mit 28 Rand links und 20 rechts: Mitte bei 350, im Bild 175.
+                pruefe(r0 > l0 && std::abs((l0 + r0) / 2 - 175) <= 3, QStringLiteral("zentrierter Text steht nicht in der Mitte der schmalen Fläche (%1…%2)").arg(l0).arg(r0));
+            }
+            // Vorlagenwechsel mit anderen Farben, gleiches Layout: Tafel und kleine Uhr gehen ab und treten neu auf.
+            {
+                auto bunt = std::make_shared<Videovorlage>(*rand);
+                bunt->kennung = QStringLiteral("bunt");
+                bunt->stil.balkenVon = QColor(120, 0, 40);
+                bunt->stil.balkenBis = QColor(200, 40, 80);
+                Videoszene a = weit, c = mitVorlage(Videoszene(), bunt);
+                c.ecke1 = a.ecke1;
+                a.zusatzuhr = c.zusatzuhr = true;
+                const double d = videouebergangDauer(a, c);
+                const QImage frueh = uebergang(a, c, 125);
+                const auto deckt = [](const QImage &bild, const QRect &r) {
+                    int n = 0;
+                    for (int y = r.top(); y <= r.bottom(); ++y)
+                        for (int x = r.left(); x <= r.right(); ++x)
+                            n += qAlpha(bild.pixel(x, y)) > 0;
+                    return n;
+                };
+                const QRect tafel(48, 32, 360, 50), uhrfeld(800, 32, 112, 44);
+                const QImage spaet = uebergang(a, c, 200); // die Schrift geht zuerst, dann die Fläche
+                pruefe(d >= 500 && deckt(spaet, tafel) > 0 && deckt(spaet, tafel) < deckt(zeichne(a, basis), tafel),
+                       QStringLiteral("Tafel färbt beim Vorlagenwechsel hart um (%1 ms)").arg(d));
+                pruefe(deckt(zeichne(a, basis), uhrfeld) > 0 && deckt(frueh, uhrfeld) > 0 && deckt(frueh, uhrfeld) < deckt(zeichne(a, basis), uhrfeld)
+                           && uebergang(a, c, d) == zeichne(c, basis),
+                       QStringLiteral("kleine Uhr schneidet beim Vorlagenwechsel hart"));
+                // Ohne Vorlagenwechsel bleibt alles stehen.
+                pruefe(videouebergangDauer(a, a) == 0, QStringLiteral("gleiche Szene hat eine Übergangsdauer"));
+            }
+            // Tafel schalten während eines langen Auftritts: nach einer Sekunde, und der Auftritt läuft stetig weiter.
+            {
+                Videoszene ohneTafel = langsam, mitTafel = langsam;
+                mitTafel.ecke1 = QStringLiteral("Tango");
+                ablauf = Videoablauf();
+                ablauf.zeige(ohneTafel, true, 0);
+                ablauf.weiter(100);
+                ablauf.zeige(mitTafel, true, 100);
+                ablauf.weiter(1099);
+                const int davor = gedeckt(bildBei(1099));
+                ablauf.weiter(1100);
+                pruefe(ablauf.szene() == mitTafel, QStringLiteral("Tafel schalten wartet das Ende eines langen Auftritts ab"));
+                const int danachBild = gedeckt(bildBei(1101));
+                ablauf.weiter(2000);
+                const int spaeter = gedeckt(bildBei(2000));
+                pruefe(davor > 0 && std::abs(danachBild - davor) < davor / 20 && spaeter > danachBild,
+                       QStringLiteral("langer Auftritt springt, wenn die Tafel geschaltet wird (%1 → %2 → %3)").arg(davor).arg(danachBild).arg(spaeter));
+                ablauf.weiter(4200);
+                pruefe(!ablauf.laeuft() && bildBei(4200) == zeichne(mitTafel, basis), QStringLiteral("Auftritt endet nach dem Schalten der Tafel nicht im Standbild"));
+            }
+            // Elemente je Zeile ohne Bewegung bleiben im Abgang bis zum Schluss bei ihren Zeilen.
+            {
+                auto still = std::make_shared<Videovorlage>(*leer);
+                still->kennung = QStringLiteral("still");
+                Vorlagenelement z = neuesElement(Elementart::Flaeche);
+                z.feld = QRectF(96, 200, 400, 60);
+                z.jeZeile = true;
+                z.bewegung = Bewegungsart::Keine;
+                Vorlagenlayout sl;
+                sl.zeileDy = 90;
+                sl.zeilentakt = 80;
+                sl.elemente << z;
+                still->layouts.insert(static_cast<int>(Videobild::Ergebnis), sl);
+                const Videoszene vier = mitVorlage(videoBeispielszene(Videobild::Ergebnis, false, 4), still);
+                const QImage bild = uebergang(vier, Videoszene(), 60);
+                pruefe(qAlpha(bild.pixel(60, 110)) > 0 && qAlpha(bild.pixel(60, 245)) > 0, QStringLiteral("Zeilen ohne Bewegung verschwinden im Abgang schlagartig"));
+            }
+            // Wenige Zahlenspalten stehen rechts und lassen dem Namen Platz.
+            {
+                rand->layouts.insert(static_cast<int>(Videobild::Tanzpunkte), elementlayout(Videobild::Tanzpunkte));
+                const Videoszene punkte = mitVorlage(videoBeispielszene(Videobild::Tanzpunkte), rand);
+                const QImage bild = zeichne(punkte, basis);
+                bool leerLinks = true, vollRechts = false;
+                const int grenze = (1800 - static_cast<int>(punkte.spalten.size()) * 130) / 2;
+                for (int y = 37; y < 68; ++y) {
+                    for (int x = 510; x < grenze - 2; ++x)
+                        leerLinks = leerLinks && qGray(bild.pixel(x, y)) < 160;
+                    for (int x = grenze; x < 900; ++x)
+                        vollRechts = vollRechts || qGray(bild.pixel(x, y)) > 160;
+                }
+                pruefe(punkte.spalten.size() < 6 && leerLinks && vollRechts, QStringLiteral("wenige Zahlenspalten stehen nicht rechts im Feld"));
+            }
             // Flaggen: Hat keine Zeile eine, beginnt der Name an ihrem Platz; hat eine Zeile eine, bleiben alle Namen in einer Flucht.
             const auto links = [](const QImage &bild, int y0) {
                 for (int x = 150; x < 420; ++x)

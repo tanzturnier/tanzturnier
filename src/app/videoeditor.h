@@ -175,7 +175,7 @@ private:
     QWidget *m_elementseite, *m_elementkasten;
     QLineEdit *m_name, *m_text;
     QDoubleSpinBox *m_x, *m_y, *m_b, *m_h, *m_radius, *m_groesse, *m_kleinste;
-    QDoubleSpinBox *m_mindestbreite = nullptr;
+    QDoubleSpinBox *m_mindestbreite = nullptr, *m_spaltenbreite = nullptr;
     QSpinBox *m_deckkraft;
     Farbwahl *m_farbe, *m_farbeBis, *m_textfarbe;
     QCheckBox *m_mitVerlauf, *m_senkrecht, *m_fett, *m_kursiv, *m_versalien, *m_zweizeilig, *m_jeZeile, *m_nachZeilen;

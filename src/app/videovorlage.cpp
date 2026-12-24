@@ -150,6 +150,8 @@ QJsonObject json(const Vorlagenelement &e)
             o["versalien"] = true;
         if (e.zweizeilig)
             o["zweizeilig"] = true;
+        if (e.spaltenbreite > 0)
+            o["spaltenbreite"] = e.spaltenbreite;
         o["ausrichtung"] = kAusrichtung[std::clamp(e.ausrichtung, 0, 2)];
         o["farbe"] = json(e.textfarbe);
         break;
@@ -212,6 +214,7 @@ Vorlagenelement element(const QJsonObject &o)
     e.kursiv = o["kursiv"].toBool();
     e.versalien = o["versalien"].toBool();
     e.zweizeilig = o["zweizeilig"].toBool();
+    e.spaltenbreite = std::clamp(o["spaltenbreite"].toDouble(), 0.0, 1920.0);
     e.ausrichtung = index(kAusrichtung, o["ausrichtung"].toString(), 0);
     e.bild = o["bild"].toString();
     e.einpassen = static_cast<Einpassen>(index(kEinpassen, o["einpassen"].toString(), 0));
@@ -1112,9 +1115,19 @@ Vorlagenlayout elementlayout(Videobild b)
 namespace {
 
 // Name einer Listenzeile, an der Stelle `x` und nur unter der Bedingung `nur`.
-Vorlagenelement listenname(const QString &n, double x, double b, int kleinste, const QString &nur)
+Vorlagenelement listenname(const QString &n, double x, double b, const QString &nur, bool zweizeilig = false)
 {
-    return jeZeile(wennGefuellt(text(n, QRectF(x, 200, b, 82), QStringLiteral("{mitte}"), 44, kleinste, true, 0, QStringLiteral("text"), 300), nur));
+    Vorlagenelement e = text(n, QRectF(x, 200, b, 82), QStringLiteral("{mitte}"), 44, 30, true, 0, QStringLiteral("text"), 300);
+    e.zweizeilig = zweizeilig; // lange Paare neben Zahlen untereinander statt klein
+    return jeZeile(wennGefuellt(e, nur));
+}
+
+// Zahlen und ihre Köpfe: Spalten bis 130 breit, rechts im Feld, sodass wenige Spalten dem Namen Platz lassen.
+Vorlagenelement spalten(Vorlagenelement e)
+{
+    e.spaltenbreite = 130;
+    e.ausrichtung = 2;
+    return e;
 }
 
 Vorlagenlayout rohlayout(Videobild b)
@@ -1201,7 +1214,7 @@ Vorlagenlayout rohlayout(Videobild b)
         l.elemente[l.elemente.size() - 2] = wennLeer(l.elemente.at(l.elemente.size() - 2), QStringLiteral("spalte1"));
         l.elemente << wennGefuellt(text(tr("Überschrift neben den Spaltenköpfen"), QRectF(132, 74, 868, 66), QStringLiteral("{titel}"), 56, 32, true),
                                    QStringLiteral("spalte1"))
-                   << wennGefuellt(text(tr("Spaltenköpfe"), QRectF(1020, 72, 780, 66), QStringLiteral("{spalten}"), 28, 22, true, 1, QStringLiteral("blass")),
+                   << wennGefuellt(spalten(text(tr("Spaltenköpfe"), QRectF(1020, 72, 780, 66), QStringLiteral("{spalten}"), 28, 22, true, 1, QStringLiteral("blass"))),
                                    QStringLiteral("spalte1"));
         l.elemente << jeZeile(flaeche(tr("Zeile"), QRectF(96, 200, 1728, 82), QStringLiteral("dunkel"), 200))
                    << jeZeile(wennGefuellt(flaeche(tr("Zeile, jede zweite"), QRectF(96, 200, 1728, 82), QStringLiteral("zeileHell"), 200), QStringLiteral("gerade")))
@@ -1220,10 +1233,13 @@ Vorlagenlayout rohlayout(Videobild b)
             l.elemente << fl;
         }
         // Der Name beginnt neben den Flaggen; hat keine Zeile eine, rückt er an ihren Platz.
-        l.elemente << listenname(tr("Name"), 424, 760, 30, QStringLiteral("flaggen,!wert1"))
-                   << listenname(tr("Name ohne Flaggen"), 316, 868, 30, QStringLiteral("!flaggen,!wert1"))
-                   << listenname(tr("Name neben den Zahlen"), 424, 580, 26, QStringLiteral("flaggen,wert1"))
-                   << listenname(tr("Name neben den Zahlen, ohne Flaggen"), 316, 688, 26, QStringLiteral("!flaggen,wert1"))
+        l.elemente << listenname(tr("Name"), 424, 760, QStringLiteral("flaggen,!wert1"))
+                   << listenname(tr("Name ohne Flaggen"), 316, 868, QStringLiteral("!flaggen,!wert1"))
+                   // Neben Zahlen: bis vier Spalten bleibt dem Namen mehr Platz als bei fünf und mehr.
+                   << listenname(tr("Name neben wenigen Zahlen"), 424, 836, QStringLiteral("flaggen,wert1,!wert5"), true)
+                   << listenname(tr("Name neben wenigen Zahlen, ohne Flaggen"), 316, 944, QStringLiteral("!flaggen,wert1,!wert5"), true)
+                   << listenname(tr("Name neben den Zahlen"), 424, 580, QStringLiteral("flaggen,wert5"), true)
+                   << listenname(tr("Name neben den Zahlen, ohne Flaggen"), 316, 688, QStringLiteral("!flaggen,wert5"), true)
                    // Rechts je nach Inhalt: Verein allein, Verein über dem Land, oder die Zahlen.
                    << jeZeile(wennLeer(text(tr("Verein"), QRectF(1204, 200, 596, 82), QStringLiteral("{rechts}"), 34, 24, false, 2, QStringLiteral("blass"), 340),
                                        QStringLiteral("wert1,rechtsUnten")))
@@ -1234,7 +1250,7 @@ Vorlagenlayout rohlayout(Videobild b)
                                                             QStringLiteral("blass"), 340),
                                            QStringLiteral("rechtsUnten,!wert1")))
                    // Zahlen in Spalten: so viele, wie die Tabelle Köpfe hat.
-                   << jeZeile(wennGefuellt(text(tr("Zahlen"), QRectF(1020, 200, 780, 82), QStringLiteral("{werte}"), 40, 20, true, 1, QStringLiteral("text"), 340),
+                   << jeZeile(wennGefuellt(spalten(text(tr("Zahlen"), QRectF(1020, 200, 780, 82), QStringLiteral("{werte}"), 40, 20, true, 1, QStringLiteral("text"), 340)),
                                            QStringLiteral("wert1")));
         {
             // Erklärung der Spalten unter der letzten Zeile.
