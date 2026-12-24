@@ -207,7 +207,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             const std::string min = o.min ? std::to_string(o.min) : std::string();
             Funktionaer *f = nullptr;
             for (Funktionaer &x : v.funktionaere)
-                if ((!min.empty() && x.verbandsId == min) || (x.verbandsId.empty() || min.empty() ? gleich(x.name, o.name) : false)) {
+                if ((!min.empty() && (x.wdsfId == min || x.verbandsId == min)) || ((x.wdsfId.empty() && x.verbandsId.empty()) || min.empty() ? gleich(x.name, o.name) : false)) {
                     f = &x;
                     break;
                 }
@@ -218,12 +218,13 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                 neu.funktion = ss(chair ? QStringLiteral("Chairperson") : o.aufgabe);
                 neu.name = ss(o.name);
                 neu.verein = herkunft(o.land);
-                neu.verbandsId = min;
+                neu.wdsfId = min;
                 v.funktionaere.push_back(neu);
                 f = &v.funktionaere.back();
                 ++b.offizielleNeu;
             } else {
-                ergaenze(f->verbandsId, min);
+                if (f->verbandsId != min) // ältere Dateien führen die MIN als Verbands-ID
+                    ergaenze(f->wdsfId, min);
                 ergaenze(f->verein.nation, herkunft(o.land).nation);
             }
             if (chair && turnier.rollen.chairmanId != f->id) {
@@ -243,7 +244,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         const auto finde = [&](const WdsfOffizieller &o) -> Wertungsrichter * {
             const std::string min = o.min ? std::to_string(o.min) : std::string();
             for (Wertungsrichter &x : v.wertungsrichter)
-                if ((!min.empty() && x.verbandsId == min) || (x.verbandsId.empty() || min.empty() ? gleich(x.name, o.name) : false))
+                if ((!min.empty() && (x.wdsfId == min || x.verbandsId == min)) || ((x.wdsfId.empty() && x.verbandsId.empty()) || min.empty() ? gleich(x.name, o.name) : false))
                     return &x;
             return nullptr;
         };
@@ -274,12 +275,13 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                     neu.kennung = ss(o.kennung.toUpper());
                     neu.name = ss(o.name);
                     neu.verein = herkunft(o.land);
-                    neu.verbandsId = min;
+                    neu.wdsfId = min;
                     v.wertungsrichter.push_back(neu);
                     r = &v.wertungsrichter.back();
                     ++b.wertungsrichterNeu;
                 } else {
-                    ergaenze(r->verbandsId, min);
+                    if (r->verbandsId != min)
+                        ergaenze(r->wdsfId, min);
                     ergaenze(r->verein.nation, herkunft(o.land).nation);
                     if (r->kennung.empty())
                         r->kennung = ss(o.kennung.toUpper());

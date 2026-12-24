@@ -19,6 +19,7 @@
 #include <QDateEdit>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include "daten/sicherung.h"
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -511,12 +512,25 @@ void AuswahlSeite::loeschenGewaehlt()
     if (pfad.isEmpty() || z < 0 || z >= m_eintraege.size())
         return;
     const Veranstaltungseintrag &e = m_eintraege[z];
+    // Die Sicherungen neben der Datei gehen mit; die im zweiten Ziel (z. B. USB-Stick) bleiben.
+    auto anzahl = [](const QString &ordner) {
+        return static_cast<int>(QDir(ordner).entryList({QStringLiteral("*.json")}, QDir::Files).size());
+    };
+    QString zusatz;
+    if (const int n = anzahl(sicherungsordner(pfad)); n > 0)
+        zusatz += tr("\n\nDie %1 Sicherungen dieser Veranstaltung gehen mit in den Papierkorb.").arg(n);
+    if (const QString ziel = Sicherungseinstellungen::laden().zweitesZiel; !ziel.isEmpty())
+        if (const QString dort = sicherungsordnerIn(ziel, pfad); anzahl(dort) > 0)
+            zusatz += tr("\n\nIm zweiten Sicherungsziel bleiben %1 Sicherungen liegen:\n%2")
+                          .arg(anzahl(dort))
+                          .arg(QDir::toNativeSeparators(dort));
     if (Systemmeldung::question(this, tr("Veranstaltung löschen"),
                               tr("„%1“ (%2 Turniere) in den Papierkorb legen?\n\nDie Datei %3 lässt sich aus dem "
                                  "Papierkorb wiederherstellen.")
-                                  .arg(e.titel)
-                                  .arg(e.turniere)
-                                  .arg(QFileInfo(pfad).fileName()),
+                                      .arg(e.titel)
+                                      .arg(e.turniere)
+                                      .arg(QFileInfo(pfad).fileName())
+                                  + zusatz,
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes)
         return;

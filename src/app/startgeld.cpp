@@ -590,7 +590,7 @@ void StartgeldFenster::aktualisiere()
                          .arg(euro(g.bar), euro(g.ueberweisung), euro(g.sonstige)));
     if (a.starter.empty() && !startgeldGenutzt(m_v))
         m_summe->setText(m_summe->text()
-                         + tr("<br>Noch keine Gebühren festgelegt: Turnier wählen, Reiter „Startgeld“."));
+                         + tr("<br>Noch keine Gebühren festgelegt: links das Turnier anklicken, Reiter „Startgeld“."));
 }
 
 bool StartgeldFenster::zeigeQuittung(int starterId, QString *fehler)

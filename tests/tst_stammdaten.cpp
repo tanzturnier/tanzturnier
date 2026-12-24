@@ -2,6 +2,7 @@
 // Alle Fälle sind SELBST KONSTRUIERT.
 
 #include "kern/stammdaten.h"
+#include "kern/auswertung.h"
 #include "kern/uebersicht.h"
 
 #include <QtTest>
@@ -619,6 +620,18 @@ private slots:
         QVERIFY(wendePanelAn(v, v.turniere[0], 5));
         QCOMPARE(v.turniere[0].wertungsrichterIds, (std::vector<int>{11, 13})); // Reihenfolge der Liste
         QVERIFY(!wendePanelAn(v, v.turniere[0], 6));
+        // Nach Turnierbeginn bleibt das Wertungsgericht: kein Panel, keine kopierte Zuteilung.
+        v.panels.push_back({7, "Panel 2", {11}});
+        v.turniere[0].runden.emplace_back();
+        v.turniere[0].ablauf.schritt = Ablaufschritt::Wertung;
+        QVERIFY(turnierHatBegonnen(v.turniere[0]));
+        QVERIFY(!wendePanelAn(v, v.turniere[0], 7));
+        QVERIFY(wendePanelAn(v, v.turniere[0], 5)); // dieselbe Zuteilung ändert nichts
+        v.turniere[1].wertungsrichterIds = {11};
+        kopiereWertungsrichter(v, 1, {0});
+        QCOMPARE(v.turniere[0].wertungsrichterIds, (std::vector<int>{11, 13}));
+        v.turniere[0].runden.clear();
+        v.turniere[0].ablauf = {};
         entferneWertungsrichter(v, 13);
         QCOMPARE(findePanel(v, 5)->wertungsrichterIds, (std::vector<int>{11, 99}));
         entfernePanel(v, 5);

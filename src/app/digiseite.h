@@ -27,6 +27,13 @@ private:
     QTableWidget *m_liste, *m_vorschau;
     QLabel *m_stand;
     QComboBox *m_adresse;
+    // Absolut gewertete Runden (AJS) werden je Tanz freigegeben: Auswahl des Tanzes, dessen
+    // Stand, Bogen und Korrektur die Seite zeigt. Folgt dem zuletzt freigegebenen Tanz, bis
+    // jemand von Hand wählt. -1 = ganze Runde (Kreuze, Plätze).
+    QComboBox *m_tanz;
+    QLabel *m_tanzText;
+    bool m_tanzVonHand = false;
+    int gewaehlterTanz() const;
     QCheckBox *m_pins;
     QCheckBox *m_autoWeiter;
     QPushButton *m_frei, *m_sperren, *m_korrektur;

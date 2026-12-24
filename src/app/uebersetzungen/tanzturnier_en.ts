@@ -4746,6 +4746,14 @@
         <source>Ersatzwertungsrichter %1 ab der nächsten Runde</source>
         <translation>Substitute adjudicator %1 from the next round</translation>
     </message>
+    <message>
+        <source>Disqualifikation von Nr. %1 zurückgenommen.</source>
+        <translation>Disqualification of no. %1 withdrawn.</translation>
+    </message>
+    <message>
+        <source>Ausfall von Nr. %1 zurückgenommen.</source>
+        <translation>Withdrawal of no. %1 revoked.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -5156,6 +5164,16 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;■&lt;/span&gt; erledigt &amp;nbsp;&amp;nbsp; &lt;span style=&apos;color:%2&apos;&gt;■&lt;/span&gt; läuft &amp;nbsp;&amp;nbsp; &lt;span style=&apos;color:%3&apos;&gt;■&lt;/span&gt; offen</source>
         <translation>&lt;span style=&apos;color:%1&apos;&gt;■&lt;/span&gt; done &amp;nbsp;&amp;nbsp; &lt;span style=&apos;color:%2&apos;&gt;■&lt;/span&gt; in progress &amp;nbsp;&amp;nbsp; &lt;span style=&apos;color:%3&apos;&gt;■&lt;/span&gt; open</translation>
+    </message>
+    <message>
+        <source>„%1“ liegt im Papierkorb, der Ordner mit den Sicherungen aber nicht:
+%2
+
+Bitte von Hand löschen – er enthält alle Daten der Veranstaltung.</source>
+        <translation>“%1” is in the bin, but the folder with its backups is not:
+%2
+
+Please delete it by hand – it contains all data of the event.</translation>
     </message>
 </context>
 <context>
@@ -7609,6 +7627,30 @@ Has it been uploaded to the ESV yet?</translation>
         <source>Gruppe %1: %2</source>
         <translation>Group %1: %2</translation>
     </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen. Zum Ändern zuerst „Korrektur: Turnier wieder öffnen …“.</source>
+        <translation>The competition is closed. To change anything, first use “Correction: reopen competition …”.</translation>
+    </message>
+    <message>
+        <source>Disqualifikation zurücknehmen</source>
+        <translation>Withdraw disqualification</translation>
+    </message>
+    <message>
+        <source>Die Disqualifikation von Nr. %1 wird zurückgenommen; das Paar wird wieder gewertet.</source>
+        <translation>The disqualification of no. %1 is withdrawn; the couple is marked again.</translation>
+    </message>
+    <message>
+        <source>Der Ausfall von Nr. %1 wird zurückgenommen; das Paar wird wieder gewertet.</source>
+        <translation>The withdrawal of no. %1 is revoked; the couple is marked again.</translation>
+    </message>
+    <message>
+        <source>
+
+Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
+        <translation>
+
+This is recorded in the competition report. Continue?</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -8119,6 +8161,24 @@ The file %3 can be restored from the bin.</translation>
     <message>
         <source>Übernommen: %1 Turniere, %2 Starter mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
         <translation>Imported: %1 competitions, %2 entries with %3 registrations, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
+    </message>
+    <message>
+        <source>
+
+Die %1 Sicherungen dieser Veranstaltung gehen mit in den Papierkorb.</source>
+        <translation>
+
+The %1 backups of this event are moved to the bin as well.</translation>
+    </message>
+    <message>
+        <source>
+
+Im zweiten Sicherungsziel bleiben %1 Sicherungen liegen:
+%2</source>
+        <translation>
+
+%1 backups remain in the second backup location:
+%2</translation>
     </message>
 </context>
 <context>
@@ -8650,6 +8710,82 @@ No input from the device yet</translation>
         <source>Ablauf ist noch gesperrt.</source>
         <translation>The procedure is still locked.</translation>
     </message>
+    <message>
+        <source> · %1: %2 von %3 Bögen erfasst</source>
+        <translation> · %1: %2 of %3 sheets recorded</translation>
+    </message>
+    <message>
+        <source> · Runde geändert – Tanz erneut freigeben</source>
+        <translation> · Round changed – release the dance again</translation>
+    </message>
+    <message>
+        <source>%1 offen</source>
+        <translation>%1 open</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Tänzen freigegeben</source>
+        <translation>%1 of %2 dances released</translation>
+    </message>
+    <message>
+        <source>%1. %2 – %3</source>
+        <translation>%1. %2 – %3</translation>
+    </message>
+    <message>
+        <source>Abgesendet</source>
+        <translation>Submitted</translation>
+    </message>
+    <message>
+        <source>Absolut gewertete Runden werden Tanz für Tanz freigegeben. Stand, Bogen und Korrektur gelten für den hier gewählten Tanz.</source>
+        <translation>Rounds with absolute judging are released dance by dance. Status, sheet and correction apply to the dance selected here.</translation>
+    </message>
+    <message>
+        <source>Alle Tänze freigegeben</source>
+        <translation>All dances released</translation>
+    </message>
+    <message>
+        <source>Bogen von %1 für den Tanz „%2“ wieder öffnen? Die bisherige Wertung dieses Tanzes wird aus der Auswertung entfernt, bis das Gerät erneut absendet.</source>
+        <translation>Reopen the sheet of %1 for the dance “%2”? The current marks of this dance are removed from the calculation until the device submits again.</translation>
+    </message>
+    <message>
+        <source>Runde geändert</source>
+        <translation>Round changed</translation>
+    </message>
+    <message>
+        <source>Tanz der absolut gewerteten Runde</source>
+        <translation>Dance of the round with absolute judging</translation>
+    </message>
+    <message>
+        <source>Tanz freigeben: %1</source>
+        <translation>Release dance: %1</translation>
+    </message>
+    <message>
+        <source>Tanz:</source>
+        <translation>Dance:</translation>
+    </message>
+    <message>
+        <source>Wert</source>
+        <translation>Value</translation>
+    </message>
+    <message>
+        <source>Wert 1</source>
+        <translation>Value 1</translation>
+    </message>
+    <message>
+        <source>Wert 2</source>
+        <translation>Value 2</translation>
+    </message>
+    <message>
+        <source>freigegeben</source>
+        <translation>released</translation>
+    </message>
+    <message>
+        <source>noch nicht freigegeben</source>
+        <translation>not released yet</translation>
+    </message>
+    <message>
+        <source>vollständig</source>
+        <translation>complete</translation>
+    </message>
 </context>
 <context>
     <name>tz::DisplaysDialog</name>
@@ -9149,6 +9285,14 @@ It is created from all entered and present couples in the start list.</translati
         <source>–</source>
         <translation>–</translation>
     </message>
+    <message>
+        <source>Gleichstand auch nach Regel 11, entschieden durch die Stichrunde um Platz 1</source>
+        <translation>Still tied after rule 11, decided by the dance-off for 1st place</translation>
+    </message>
+    <message>
+        <source>SR</source>
+        <translation>DO</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvClient</name>
@@ -9502,6 +9646,120 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     </message>
 </context>
 <context>
+    <name>tz::EsvLizenzDialog</name>
+    <message>
+        <source>Lizenzen und Stammdaten aus der ESV</source>
+        <translation>Licences and master data from the ESV</translation>
+    </message>
+    <message>
+        <source>Aufgabe</source>
+        <translation>Role</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>DTV-ID</source>
+        <translation>DTV ID</translation>
+    </message>
+    <message>
+        <source>Name laut ESV</source>
+        <translation>Name according to ESV</translation>
+    </message>
+    <message>
+        <source>Verein laut ESV</source>
+        <translation>Club according to ESV</translation>
+    </message>
+    <message>
+        <source>Lizenzen %1</source>
+        <translation>Licences %1</translation>
+    </message>
+    <message>
+        <source>Stand</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Erneut abrufen</source>
+        <translation>Fetch again</translation>
+    </message>
+    <message>
+        <source>Stammdaten übernehmen</source>
+        <translation>Apply master data</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1</source>
+        <translation>Adjudicator %1</translation>
+    </message>
+    <message>
+        <source>Turnierleitung</source>
+        <translation>Tournament officials</translation>
+    </message>
+    <message>
+        <source>keine DTV-ID eingetragen</source>
+        <translation>no DTV ID entered</translation>
+    </message>
+    <message>
+        <source>wird abgefragt …</source>
+        <translation>looking up …</translation>
+    </message>
+    <message>
+        <source>keine Lizenz</source>
+        <translation>no licence</translation>
+    </message>
+    <message>
+        <source>abgerufen</source>
+        <translation>fetched</translation>
+    </message>
+    <message>
+        <source>der ESV unbekannt</source>
+        <translation>unknown to the ESV</translation>
+    </message>
+    <message>
+        <source>Abruf beendet.</source>
+        <translation>Lookup finished.</translation>
+    </message>
+    <message>
+        <source>Die Fassung 1.6.2 kennt kein Jahr in der Abfrage und liefert die Lizenzen des laufenden Jahres.</source>
+        <translation>Version 1.6.2 has no year in the request and returns the licences of the current year.</translation>
+    </message>
+    <message>
+        <source>Frage die ESV ab …</source>
+        <translation>Querying the ESV …</translation>
+    </message>
+    <message>
+        <source>Keine Person trägt eine DTV-ID. Sie wird in der Spalte „DTV-ID“ eingetragen.</source>
+        <translation>No person has a DTV ID. It is entered in the column “DTV ID”.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Person(en) aus der ESV aktualisiert.</source>
+        <translation>
+            <numerusform>%n person updated from the ESV.</numerusform>
+            <numerusform>%n persons updated from the ESV.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Die Stammdaten stimmen schon mit der ESV überein.</source>
+        <translation>The master data already match the ESV.</translation>
+    </message>
+    <message>
+        <source>Lizenzen: %1</source>
+        <translation>Licences: %1</translation>
+    </message>
+    <message>
+        <source>Noch nicht bei der ESV abgefragt.</source>
+        <translation>Not yet looked up at the ESV.</translation>
+    </message>
+    <message>
+        <source>Stand der ESV vom %1 für das Lizenzjahr %2. Seither kann sich etwas geändert haben.</source>
+        <translation>ESV data as of %1 for licence year %2. Things may have changed since.</translation>
+    </message>
+    <message>
+        <source>Fragt zu jeder Person mit DTV-ID den Lizenzträger bei der ESV ab. „Stammdaten übernehmen“ schreibt Name, Verein, LTV, Nation und WDSF-ID der ESV in die Veranstaltung. Die Lizenzen merkt sich die Veranstaltung mit dem Tag des Abrufs. Ob eine Lizenz für ein Turnier ausreicht, ist hier nicht geprüft.</source>
+        <translation>Looks up the licence holder at the ESV for every person with a DTV ID. “Apply master data” writes name, club, regional association, nation and WDSF ID from the ESV into the event. The event keeps the licences together with the day of the lookup. Whether a licence is sufficient for a competition is not checked here.</translation>
+    </message>
+</context>
+<context>
     <name>tz::EsvVeranstaltungDialog</name>
     <message>
         <source>Veranstaltung aus der ESV</source>
@@ -9814,8 +10072,8 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>Done · %1</translation>
     </message>
     <message>
-        <source>Regeldateien mit Hinweisen beim Laden (%1), siehe Veranstaltungsdaten → Regelwerke verwalten.</source>
-        <translation>Rules files with notices on loading (%1), see event data → Manage rules.</translation>
+        <source>Regeldateien mit Hinweisen beim Laden (%1), siehe Stammdaten → Veranstaltung → Regelwerke verwalten.</source>
+        <translation>Rules files with notices on loading (%1), see Master data → Event → Manage rules.</translation>
     </message>
     <message>
         <source>Die Runde ist nicht mehr zur Einzelwertung geöffnet.</source>
@@ -12307,8 +12565,8 @@ Please record it again once the connection is up.</translation>
         <translation>The event could not be saved; it cannot be shared without a saved state.</translation>
     </message>
     <message>
-        <source>„%1“ läuft schon auf dem Rechner „%2“ (%3). Ein zweiter Hauptrechner derselben Veranstaltung würde beide anhalten. Hier als Arbeitsplatz verbinden: Veranstaltung schließen und „Im Netz suchen …“.</source>
-        <translation>“%1” is already running on computer “%2” (%3). A second main computer for the same event would stop both. To connect as a workstation here: close the event and “Find on the network …”.</translation>
+        <source>„%1“ läuft schon auf dem Rechner „%2“ (%3). Ein zweiter Hauptrechner derselben Veranstaltung würde beide anhalten. Hier als Arbeitsplatz verbinden: Veranstaltung schließen und „Netzwerk → Veranstaltung im Netz suchen …“.</source>
+        <translation>“%1” is already running on computer “%2” (%3). A second main computer for the same event would stop both. To connect as a workstation here: close the event and “Network → Find an event on the network …”.</translation>
     </message>
     <message>
         <source>Die Veranstaltung ist noch nicht vollständig gespeichert; bitte speichern.</source>
@@ -12319,8 +12577,8 @@ Please record it again once the connection is up.</translation>
         <translation>This computer already takes part in “%1”. A computer can only take part in one event at a time.</translation>
     </message>
     <message>
-        <source>Für diese Veranstaltung ist im Netz schon ein Hauptrechner aktiv. Diesen Rechner als Arbeitsplatz verbinden: Veranstaltung schließen und „Im Netz suchen …“.</source>
-        <translation>There is already an active main computer for this event on the network. To connect this computer as a workstation: close the event and “Find on the network …”.</translation>
+        <source>Für diese Veranstaltung ist im Netz schon ein Hauptrechner aktiv. Diesen Rechner als Arbeitsplatz verbinden: Veranstaltung schließen und „Netzwerk → Veranstaltung im Netz suchen …“.</source>
+        <translation>There is already an active main computer for this event on the network. To connect this computer as a workstation: close the event and “Network → Find an event on the network …”.</translation>
     </message>
     <message>
         <source>Der Netzdienst ließ sich nicht starten (Port %1/TCP belegt oder die Netz-Identität fehlt). Läuft das Programm schon ein zweites Mal?</source>
@@ -12343,12 +12601,12 @@ Please record it again once the connection is up.</translation>
         <translation>Technical details (comparison, entering the address)</translation>
     </message>
     <message>
-        <source>„%1“ ist im Netz bereitgestellt. Arbeitsplätze wählen „Im Netz suchen …“ und geben diesen Kopplungscode ein:</source>
-        <translation>“%1” is shared on the network. Workstations choose “Find on the network …” and enter this pairing code:</translation>
+        <source>„%1“ ist im Netz bereitgestellt. Arbeitsplätze wählen „Netzwerk → Veranstaltung im Netz suchen …“ und geben diesen Kopplungscode ein:</source>
+        <translation>“%1” is shared on the network. Workstations choose “Network → Find an event on the network …” and enter this pairing code:</translation>
     </message>
     <message>
-        <source>„%1“ ist im Netz bereitgestellt – ohne Kopplungscode. Arbeitsplätze wählen „Im Netz suchen …“ und verbinden per Doppelklick. Jedes Gerät im selben Netz kann die Veranstaltung damit lesen (verschlüsselt, aber ohne Zugangsschutz); in offenen WLANs „Netzwerk → Kopplungscode verlangen“ einschalten.</source>
-        <translation>“%1” is shared on the network – without a pairing code. Workstations choose “Find on the network …” and connect by double-clicking. Every device on the same network can then read the event (encrypted, but without access protection); on open Wi-Fi networks switch on “Network → Require pairing code”.</translation>
+        <source>„%1“ ist im Netz bereitgestellt – ohne Kopplungscode. Arbeitsplätze wählen „Netzwerk → Veranstaltung im Netz suchen …“ und verbinden per Doppelklick. Jedes Gerät im selben Netz kann die Veranstaltung damit lesen (verschlüsselt, aber ohne Zugangsschutz); in offenen WLANs „Netzwerk → Kopplungscode verlangen“ einschalten.</source>
+        <translation>“%1” is shared on the network – without a pairing code. Workstations choose “Network → Find an event on the network …” and connect by double-clicking. Every device on the same network can then read the event (encrypted, but without access protection); on open Wi-Fi networks switch on “Network → Require pairing code”.</translation>
     </message>
     <message>
         <source>(QR-Code: Text zu lang)</source>
@@ -13212,10 +13470,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>Nation</translation>
     </message>
     <message>
-        <source>Verbands-ID</source>
-        <translation>Association ID</translation>
-    </message>
-    <message>
         <source>Einsätze</source>
         <translation>Assignments</translation>
     </message>
@@ -13230,6 +13484,54 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>„%1“ entfernen? Ihre Rollen in den Turnieren werden geleert.</source>
         <translation>Remove “%1”? Their roles in the competitions will be cleared.</translation>
+    </message>
+    <message>
+        <source>Lizenzen und Stammdaten aus der ESV …</source>
+        <translation>Licences and master data from the ESV …</translation>
+    </message>
+    <message>
+        <source>Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab.</source>
+        <translation>Looks up licences, name and club at the ESV for every person with a DTV ID.</translation>
+    </message>
+    <message>
+        <source>DTV-ID</source>
+        <translation>DTV ID</translation>
+    </message>
+    <message>
+        <source>WDSF-ID</source>
+        <translation>WDSF ID</translation>
+    </message>
+    <message>
+        <source>Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen.</source>
+        <translation>Person ID of the DTV (ESV), e.g. DE100000001. It is used to fetch licences and master data from the ESV.</translation>
+    </message>
+    <message>
+        <source>MIN der WDSF (Member ID Number).</source>
+        <translation>WDSF MIN (Member ID Number).</translation>
+    </message>
+    <message>
+        <source>ESV zu %1 (%2): %3</source>
+        <translation>ESV for %1 (%2): %3</translation>
+    </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>no name</translation>
+    </message>
+    <message>
+        <source>Frage die ESV zu %1 ab …</source>
+        <translation>Querying the ESV for %1 …</translation>
+    </message>
+    <message>
+        <source>ESV: %1</source>
+        <translation>ESV: %1</translation>
+    </message>
+    <message>
+        <source>Lizenzen (ESV)</source>
+        <translation>Licences (ESV)</translation>
+    </message>
+    <message>
+        <source>Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld.</source>
+        <translation>Licences according to the ESV at the last lookup. The day of the lookup is shown on the field.</translation>
     </message>
 </context>
 <context>
@@ -13511,6 +13813,18 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Die Turnierliste wurde geändert. Bitte den Paar-Dialog erneut öffnen.</source>
         <translation>The list of competitions has been changed. Please open the couple dialog again.</translation>
+    </message>
+    <message>
+        <source>Das Paar ist in diesem Bereich schon überall gemeldet.</source>
+        <translation>The couple is already entered in every competition of this area.</translation>
+    </message>
+    <message>
+        <source>Kein Turnier zum Nachmelden: Das Paar ist in diesem Bereich schon überall gemeldet.</source>
+        <translation>No competition for a late entry: the couple is already entered in every competition of this area.</translation>
+    </message>
+    <message>
+        <source>Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.</source>
+        <translation>The check-in settings do not allow late entries.</translation>
     </message>
 </context>
 <context>
@@ -14017,12 +14331,24 @@ The expected procedure is shown above. The majority of marks decides how many co
         <source>Die Regel lässt keinen eindeutigen Schnitt zu. Die Turnierleitung entscheidet.</source>
         <translation>The rule gives no clear cut. The officials decide.</translation>
     </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.</source>
+        <translation>The competition is closed. Changes only after “Correction: reopen competition …”.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Seite</name>
     <message>
         <source>Öffnet die Druckvorschau; von dort drucken oder als PDF speichern.</source>
         <translation>Opens the print preview; print or save as PDF from there.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen. Änderungen sind nur nach „Korrektur: Turnier wieder öffnen …“ im Reiter „Ablauf“ möglich (mit Vermerk im Turnierbericht).</source>
+        <translation>The competition is closed. Changes are only possible after “Correction: reopen competition …” on the “Procedure” tab (recorded in the competition report).</translation>
+    </message>
+    <message>
+        <source>Turnier abgeschlossen</source>
+        <translation>Competition closed</translation>
     </message>
 </context>
 <context>
@@ -14659,8 +14985,8 @@ Differences:
         <translation> · overpaid %1</translation>
     </message>
     <message>
-        <source>&lt;br&gt;Noch keine Gebühren festgelegt: Turnier wählen, Reiter „Startgeld“.</source>
-        <translation>&lt;br&gt;No fees set yet: choose a competition, “Entry fee” tab.</translation>
+        <source>&lt;br&gt;Noch keine Gebühren festgelegt: links das Turnier anklicken, Reiter „Startgeld“.</source>
+        <translation>&lt;br&gt;No fees set yet: click the competition on the left, “Entry fee” tab.</translation>
     </message>
 </context>
 <context>
@@ -15265,20 +15591,12 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
         <translation>The competition already contains marks. The marks of this adjudicator will be lost. Deselect anyway?</translation>
     </message>
     <message>
-        <source>Noch keine Panels – unter „Veranstaltung → WR-Panels“ anlegen</source>
-        <translation>No panels yet – create them under “Event → Adjudicator panels”</translation>
+        <source>Noch keine Panels – unter „Stammdaten → WR-Panels“ anlegen</source>
+        <translation>No panels yet – create them under “Master data → Adjudicator panels”</translation>
     </message>
     <message>
         <source>%1 (%2 Wertungsrichter)</source>
         <translation>%1 (%2 adjudicators)</translation>
-    </message>
-    <message>
-        <source>Panel übernehmen</source>
-        <translation>Use panel</translation>
-    </message>
-    <message>
-        <source>Das Turnier enthält schon Wertungen. Wertungen von Wertungsrichtern, die nicht im Panel sind, gehen verloren. Trotzdem übernehmen?</source>
-        <translation>The competition already contains marks. Marks of adjudicators who are not on the panel will be lost. Use it anyway?</translation>
     </message>
     <message>
         <source>Zuteilung kopieren</source>
@@ -15287,14 +15605,6 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
     <message>
         <source>Die %1 Wertungsrichter von „%2“ in diese Turniere übernehmen:</source>
         <translation>Copy the %1 adjudicators of “%2” to these competitions:</translation>
-    </message>
-    <message>
-        <source>Enthält schon Wertungen: Spalten abgewählter Wertungsrichter gehen verloren.</source>
-        <translation>Already contains marks: columns of deselected adjudicators will be lost.</translation>
-    </message>
-    <message>
-        <source>Mindestens ein Zielturnier enthält schon Wertungen. Wertungen von Wertungsrichtern, die dort wegfallen, gehen verloren. Trotzdem kopieren?</source>
-        <translation>At least one target competition already contains marks. Marks of adjudicators who are dropped there will be lost. Copy anyway?</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt; von %2 Wertungsrichtern der Veranstaltung zugeteilt</source>
@@ -15311,6 +15621,18 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
     <message>
         <source>Gerade Anzahl: Eine Mehrheit ist dann nicht immer eindeutig. Üblich ist eine ungerade Zahl von Wertungsrichtern.</source>
         <translation>Even number: a majority is then not always clear. An odd number of adjudicators is usual.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat begonnen – das Wertungsgericht bleibt</source>
+        <translation>The competition has started – the panel stays</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ein einzelner Ersatz geht über das Ankreuzen (Entscheidung der Chairperson).</source>
+        <translation>The competition has started: the adjudicators’ panel is no longer replaced as a whole. A single substitute is made by ticking the adjudicator (decision of the chairperson).</translation>
+    </message>
+    <message>
+        <source>%1 – hat begonnen</source>
+        <translation>%1 – has started</translation>
     </message>
     <message>
         <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
@@ -17411,6 +17733,24 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <source>Flaggen in der Liste</source>
         <translation>Flags in the list</translation>
     </message>
+    <message>
+        <source>ganzes Feld</source>
+        <translation>whole field</translation>
+    </message>
+    <message>
+        <source>Für einen Text, der nur {werte} oder {spalten} enthält: Keine Spalte wird breiter als dieser Wert.
+Bei wenigen Spalten stehen sie dann nach der Ausrichtung links, mittig oder rechts im Feld.</source>
+        <translation>For a text that contains only {werte} or {spalten}: no column becomes wider than this value.
+With few columns they then sit left, centred or right in the field, following the alignment.</translation>
+    </message>
+    <message>
+        <source>Spaltenbreite</source>
+        <translation>Column width</translation>
+    </message>
+    <message>
+        <source>Spalten bis:</source>
+        <translation>Columns up to:</translation>
+    </message>
 </context>
 <context>
     <name>tz::VideoFernsteuerung</name>
@@ -19337,10 +19677,6 @@ On air it only applies from the next graphic.</translation>
         <translation>Nation</translation>
     </message>
     <message>
-        <source>Verbands-ID</source>
-        <translation>Association ID</translation>
-    </message>
-    <message>
         <source>Turniere</source>
         <translation>Competitions</translation>
     </message>
@@ -19379,6 +19715,54 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Automatisch (%1)</source>
         <translation>Automatic (%1)</translation>
+    </message>
+    <message>
+        <source>Lizenzen und Stammdaten aus der ESV …</source>
+        <translation>Licences and master data from the ESV …</translation>
+    </message>
+    <message>
+        <source>Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab.</source>
+        <translation>Looks up licences, name and club at the ESV for every person with a DTV ID.</translation>
+    </message>
+    <message>
+        <source>DTV-ID</source>
+        <translation>DTV ID</translation>
+    </message>
+    <message>
+        <source>WDSF-ID</source>
+        <translation>WDSF ID</translation>
+    </message>
+    <message>
+        <source>Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen.</source>
+        <translation>Person ID of the DTV (ESV), e.g. DE100000001. It is used to fetch licences and master data from the ESV.</translation>
+    </message>
+    <message>
+        <source>MIN der WDSF (Member ID Number).</source>
+        <translation>WDSF MIN (Member ID Number).</translation>
+    </message>
+    <message>
+        <source>ESV zu %1 (%2): %3</source>
+        <translation>ESV for %1 (%2): %3</translation>
+    </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>no name</translation>
+    </message>
+    <message>
+        <source>Frage die ESV zu %1 ab …</source>
+        <translation>Querying the ESV for %1 …</translation>
+    </message>
+    <message>
+        <source>ESV: %1</source>
+        <translation>ESV: %1</translation>
+    </message>
+    <message>
+        <source>Lizenzen (ESV)</source>
+        <translation>Licences (ESV)</translation>
+    </message>
+    <message>
+        <source>Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld.</source>
+        <translation>Licences according to the ESV at the last lookup. The day of the lookup is shown on the field.</translation>
     </message>
 </context>
 <context>

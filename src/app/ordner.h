@@ -51,7 +51,9 @@ QString neu(const QString &ordner, const QString &titel, const QString &datumIso
             QString *fehler = nullptr);
 // Kopie mit Titel „… (Kopie)“ im selben Ordner; liefert den neuen Pfad.
 QString dupliziere(const QString &pfad, QString *fehler = nullptr);
-// In den Papierkorb (samt Digi-Zustand und -Protokoll).
+// In den Papierkorb, samt Digi-Zustand, Digi-Protokoll und dem Ordner mit den Sicherungen
+// neben der Datei (alle enthalten Personendaten). Sicherungen im zweiten Ziel bleiben liegen.
+// false mit `fehler` auch dann, wenn die Datei im Papierkorb liegt, die Sicherungen aber nicht.
 bool inPapierkorb(const QString &pfad, QString *fehler = nullptr);
 
 } // namespace ordner

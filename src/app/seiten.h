@@ -158,6 +158,9 @@ public:
 
 protected:
     Turnier *turnier() const;
+    // true: Das Turnier ist abgeschlossen, die Eingabe wird abgelehnt. Korrekturen gehen nur
+    // über „Turnier wieder öffnen“ im Reiter „Ablauf“ (mit Vermerk im Turnierbericht).
+    bool abgeschlossen(bool melden = true);
     QLabel *ueberschrift(const QString &text);
     // Knopf „… “ für eine Liste: öffnet die Druckvorschau (von dort drucken oder PDF).
     QPushButton *druckKnopf(const QString &text, Liste liste);
@@ -311,6 +314,7 @@ class WertungsTabelle : public QTableWidget {
 public:
     explicit WertungsTabelle(QWidget *eltern = nullptr);
     void setzeWert(int zeile, int spalte, int platz);
+    void setzeNurLesen(bool an) { m_nurLesen = an; } // abgeschlossenes Turnier: Tasten ändern nichts
 
 signals:
     void wertGeaendert(int starter, int wertungsrichter, int platz);
@@ -323,6 +327,7 @@ private:
     void weiter();
     int m_puffer = 0;
     int m_pufferZeile = -1, m_pufferSpalte = -1;
+    bool m_nurLesen = false;
 };
 
 struct Endrundenauswertung; // kern/auswertung.h

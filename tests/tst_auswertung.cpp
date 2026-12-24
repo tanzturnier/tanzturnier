@@ -933,6 +933,14 @@ private slots:
         lasseTurnierAusfallen(t, "2026-12-19T12:01:00", "");
         schrittZurueck(t);
         QCOMPARE(turnierstand(t).zustand, Turnierzustand::Ausgefallen);
+        // Abgeschlossen: Zurück bleibt stehen, erst „wieder öffnen“ gibt die Schritte frei.
+        nimmAusfallZurueck(t, "2026-12-19T12:02:00", "");
+        schliesseTurnierAb(t, "2026-12-19T13:00:00");
+        schrittZurueck(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Turnierende);
+        oeffneTurnierWieder(t, "2026-12-19T13:05:00", "Zahlendreher");
+        schrittZurueck(t);
+        QCOMPARE(t.ablauf.schritt, Ablaufschritt::Endrundenergebnis);
     }
 };
 
