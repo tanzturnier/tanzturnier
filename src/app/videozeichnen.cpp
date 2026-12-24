@@ -226,22 +226,32 @@ QFont passend(QFont f, const QString &t, double breite, double kleinste)
     return f;
 }
 
-// Name in `r`: erst die Schrift verkleinern (bis `kleinste`), dann die nächste
-// kürzere Fassung nehmen. So bleiben die Nachnamen beider Partner ganz; erst
-// wenn auch die kürzeste Fassung bei 24 nicht passt, kürzt text() mit „…“.
-void name(QPainter &p, const QRectF &r, const QString &voll, const QStringList &kurz, const QFont &f, double kleinste,
-          const QColor &farbe)
+// Fassung und Schrift des Namens für `breite`: erst die Schrift verkleinern (bis
+// `kleinste`), dann die nächste kürzere Fassung nehmen. So bleiben die Nachnamen
+// beider Partner ganz; erst wenn auch die kürzeste bei 24 nicht passt, kürzt text() mit „…“.
+struct Namensfassung {
+    QString text;
+    QFont schrift;
+    bool passt = false; // ohne unter `kleinste` zu gehen
+};
+
+Namensfassung waehleName(const QString &voll, const QStringList &kurz, const QFont &f, double breite, double kleinste)
 {
     QString letzte = voll;
     for (const QString &t : QStringList{voll} + kurz) {
-        const QFont g = passend(f, t, r.width(), kleinste);
-        if (QFontMetricsF(g).horizontalAdvance(t) <= r.width()) {
-            text(p, r, t, g, farbe);
-            return;
-        }
+        const QFont g = passend(f, t, breite, kleinste);
+        if (QFontMetricsF(g).horizontalAdvance(t) <= breite)
+            return {t, g, true};
         letzte = t;
     }
-    text(p, r, letzte, passend(f, letzte, r.width(), 24), farbe);
+    return {letzte, passend(f, letzte, breite, 24), false};
+}
+
+void name(QPainter &p, const QRectF &r, const QString &voll, const QStringList &kurz, const QFont &f, double kleinste,
+          const QColor &farbe)
+{
+    const Namensfassung n = waehleName(voll, kurz, f, r.width(), kleinste);
+    text(p, r, n.text, n.schrift, farbe);
 }
 
 // Langer Teamname in zwei Zeilen, an dem Leerzeichen getrennt, das sie am
@@ -415,7 +425,11 @@ struct Bindenmass {
     double oberB = 0;
     double logoB = 0;    // Logoplatte am rechten Ende
     double k = 1; // Vergrößerung von Schrift und Zeilen (Sieger)
+    QStringList namen;   // Name in einer oder zwei Zeilen
+    QFont namensschrift;
+    double mehr = 0;     // zusätzliche Höhe für die zweite Namenszeile
     QString untertitel;  // zweite Zeile, so weit sie Platz hat
+    QFont unterschrift;
 };
 
 QFont kennungsschrift(const Videoszene &s, const Bindenmass &m)
@@ -423,6 +437,7 @@ QFont kennungsschrift(const Videoszene &s, const Bindenmass &m)
     return ziffern(schrift((s.untertitel.isEmpty() ? 72 : 84) * (s.sieger ? 1.7 : m.k), true));
 }
 
+constexpr double kBindenLogoHoechstens = 300.0; // sonst bleibt dem Namen zu wenig
 constexpr int kBindenUnterKlein = 30; // kleinste Schrift der zweiten Zeile
 
 Bindenmass bindenmass(double b, const Videoszene &s, const Videogestaltung &g)
@@ -430,9 +445,8 @@ Bindenmass bindenmass(double b, const Videoszene &s, const Videogestaltung &g)
     Bindenmass m;
     m.k = s.sieger ? 1.28 : 1.0;
     m.h = std::round((s.untertitel.isEmpty() ? 120.0 : 156.0) * m.k);
-    m.y = kHoehe - kRandUnten - m.h;
     m.flaggeB = s.flagge.isEmpty() ? 0.0 : 160.0; // 132 Flagge + 28 Abstand
-    m.logoB = logobreite(g, m.h);
+    m.logoB = std::min(kBindenLogoHoechstens, logobreite(g, m.h));
     if (!s.kennung.isEmpty())
         m.kennungB = std::ceil(std::max(m.h, std::min(360.0, QFontMetricsF(kennungsschrift(s, m)).horizontalAdvance(s.kennung) + 56.0)));
     if (!s.oberzeile.isEmpty()) {
@@ -441,16 +455,38 @@ Bindenmass bindenmass(double b, const Videoszene &s, const Videogestaltung &g)
     }
     // Reicht der Platz auch klein nicht, fallen ganze Teile der zweiten Zeile weg.
     const double platz = b - 2 * kRand - m.kennungB - m.flaggeB - m.logoB - 72.0; // 2 × Innenrand
-    m.untertitel = s.untertitel;
+    // Name: Teams (höchstens eine kürzere Fassung) brechen um, ehe der Name klein wird;
+    // der Sieger soll immer das Größte im Balken sein.
+    const bool umbrechen = s.titelKurz.size() <= 1;
+    const Namensfassung n = waehleName(s.titel, s.titelKurz, schrift(62 * m.k, true), platz, umbrechen ? 44 * m.k : 44);
+    m.namen = {n.text};
+    m.namensschrift = n.schrift;
+    if (umbrechen && !n.passt)
+        if (const QStringList zeilen = zweiZeilen(s.titel, s.titelKurz); zeilen.size() == 2) {
+            m.namen = zeilen;
+            m.namensschrift = schrift(48 * m.k, true);
+            for (const QString &zeile : zeilen)
+                m.namensschrift = passend(m.namensschrift, zeile, platz, 24);
+            m.mehr = std::round((s.untertitel.isEmpty() ? 28.0 : 52.0) * m.k);
+        }
+    m.h += m.mehr;
+    m.y = kHoehe - kRandUnten - m.h;
+    m.untertitel = s.untertitelOhneLogo && m.logoB > 0 && !s.untertitelKurz.isEmpty() ? s.untertitelKurz.first() : s.untertitel;
     for (const QString &kurz : s.untertitelKurz) {
         if (QFontMetricsF(schrift(kBindenUnterKlein, false)).horizontalAdvance(m.untertitel) <= platz)
             break;
         m.untertitel = kurz;
     }
+    // Nie größer als der Name.
+    m.unterschrift = passend(schrift(std::min(38.0 * m.k, m.namensschrift.pixelSize() - 6.0), false), m.untertitel, platz, kBindenUnterKlein);
     // So breit wie der Inhalt; erst am Sicherheitsrand wird verkleinert und gekürzt.
-    const double bedarf = m.kennungB + m.flaggeB + m.logoB + 80.0
-        + std::max(QFontMetricsF(schrift(62 * m.k, true)).horizontalAdvance(s.titel),
-                   QFontMetricsF(schrift(38 * m.k, false)).horizontalAdvance(m.untertitel));
+    double textB = QFontMetricsF(schrift(38 * m.k, false)).horizontalAdvance(m.untertitel);
+    if (m.namen.size() == 1)
+        textB = std::max(textB, QFontMetricsF(schrift(62 * m.k, true)).horizontalAdvance(s.titel));
+    else
+        for (const QString &zeile : m.namen)
+            textB = std::max(textB, QFontMetricsF(m.namensschrift).horizontalAdvance(zeile));
+    const double bedarf = m.kennungB + m.flaggeB + m.logoB + 80.0 + textB;
     // Ganze Rasterpunkte: gebrochene Kanten mischten sich mit der Key-Farbe.
     m.rechts = std::ceil(kRand + std::min(b - 2 * kRand, std::max({860.0, bedarf, m.oberB})));
     return m;
@@ -469,13 +505,16 @@ void bindentext(QPainter &p, const Videoszene &s, const Bindenmass &m, const Vid
     const double links = kRand + m.kennungB + innen;
     flagge(p, QRectF(links, m.y + 16.0, 132.0, m.h - 8.0 - 32.0), s.flagge);
     const QRectF raum(links + m.flaggeB, m.y, m.rechts - links - innen - m.flaggeB - m.logoB, m.h - 8.0);
-    if (s.untertitel.isEmpty()) {
-        name(p, raum, s.titel, s.titelKurz, schrift(62 * m.k, true), 44, g.text);
-        return;
+    const bool allein = s.untertitel.isEmpty();
+    if (m.namen.size() == 1) {
+        text(p, allein ? raum : QRectF(raum.left(), m.y + 14.0 * m.k, raum.width(), 76.0 * m.k), m.namen.first(), m.namensschrift, g.text);
+    } else {
+        for (int i = 0; i < 2; ++i)
+            text(p, QRectF(raum.left(), m.y + (12.0 + 56.0 * i) * m.k, raum.width(), 58.0 * m.k), m.namen.at(i), m.namensschrift, g.text);
     }
-    name(p, QRectF(raum.left(), m.y + 14.0 * m.k, raum.width(), 76.0 * m.k), s.titel, s.titelKurz, schrift(62 * m.k, true), 44, g.text);
-    text(p, QRectF(raum.left(), m.y + 88.0 * m.k, raum.width(), 52.0 * m.k), m.untertitel,
-         passend(schrift(38 * m.k, false), m.untertitel, raum.width(), kBindenUnterKlein),
+    if (allein)
+        return;
+    text(p, QRectF(raum.left(), m.y + 88.0 * m.k + m.mehr, raum.width(), 52.0 * m.k), m.untertitel, m.unterschrift,
          mische(g.text, g.balkenBis, 0.18));
 }
 
@@ -1254,9 +1293,12 @@ double bilddauer(const Videoszene &von, const Videoszene &nach);
 
 } // namespace
 
-QString videoBindenuntertitel(const Videoszene &s, const Videogestaltung &g)
+Videobinde videoBinde(const Videoszene &s, const Videogestaltung &g)
 {
-    return s.form == Videoform::Bauchbinde ? bindenmass(kHoehe * 16 / 9, s, g).untertitel : s.untertitel;
+    if (s.form != Videoform::Bauchbinde)
+        return {};
+    const Bindenmass m = bindenmass(kHoehe * 16 / 9, s, g);
+    return {m.namen, m.untertitel, m.namensschrift.pixelSize(), m.unterschrift.pixelSize(), m.logoB};
 }
 
 double videouebergangDauer(const Videoszene &von, const Videoszene &nach)

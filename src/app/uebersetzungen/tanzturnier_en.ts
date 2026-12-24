@@ -5243,7 +5243,7 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     </message>
     <message>
         <source>Wertung</source>
-        <translation>mark</translation>
+        <translation>Marks</translation>
     </message>
     <message>
         <source>Siegerehrung</source>

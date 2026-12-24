@@ -728,7 +728,9 @@ QJsonObject Pruefstand::fuehreAus(const QJsonObject &o)
     } else if (was == QLatin1String("bild")) {
         nimmGekuerzteTexte();
         ok = male([&](QPainter &p, const QRect &r, const Videogestaltung &g) { zeichneVideoszene(p, r, szene(wert), g); });
-        return {{"ok", ok}, {"zeile", videoBindenuntertitel(szene(wert), st.sendegestaltung())}, {"gekuerzt", QJsonArray::fromStringList(nimmGekuerzteTexte())}};
+        const Videobinde binde = videoBinde(szene(wert), st.sendegestaltung());
+        return {{"ok", ok}, {"zeile", binde.untertitel}, {"namen", QJsonArray::fromStringList(binde.namen)}, {"namensgroesse", binde.namensgroesse},
+                {"untergroesse", binde.untergroesse}, {"logobreite", binde.logobreite}, {"gekuerzt", QJsonArray::fromStringList(nimmGekuerzteTexte())}};
     } else if (was == QLatin1String("uebergang")) {
         const Videoszene von = szene(o.value("von").toString()), nach = szene(o.value("nach").toString());
         const double dauer = videouebergangDauer(von, nach);

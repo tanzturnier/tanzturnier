@@ -1219,3 +1219,15 @@ def _(c, liste):
     alles = texte(c)
     for wort in re.findall("„(.*?)“", liste):
         assert wort not in alles, "%s in: %s" % (wort, alles)
+
+
+@schritt("ist der Name mindestens {n:d} Bildpunkte groß und größer als die Zeile darunter")
+def _(c, n):
+    b = c.stand.tu("bild", "vorschau", datei=c.stand.datei())
+    assert b["namensgroesse"] >= n and b["namensgroesse"] > b["untergroesse"], b
+
+
+@schritt("nimmt das Logo höchstens {n:d} Bildpunkte ein")
+def _(c, n):
+    b = c.stand.tu("bild", "vorschau", datei=c.stand.datei())
+    assert b["logobreite"] <= n, b

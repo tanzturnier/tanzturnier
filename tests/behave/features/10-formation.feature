@@ -36,12 +36,38 @@ Funktionalität: Einblendungen für Formationsturniere
     Und bleiben im Bild ringsum 5 Prozent frei
 
     Beispiele:
-      | Logo | Musik                                                  | Trainer                   | Zeile                                                                                    |
-      | ohne | Tanz der Beispiele                                     | Alex Beispiel, Kim Muster | Bayern · Musik: Tanz der Beispiele · Training: Alex Beispiel, Kim Muster                 |
-      | 1:1  | Tanz der Beispiele                                     | Alex Beispiel, Kim Muster | Bayern · Musik: Tanz der Beispiele · Training: Alex Beispiel, Kim Muster                 |
-      | 3:1  | Eine Reise durch vierzig Jahre Filmmusik aus aller Welt | Alex Beispiel, Kim Muster | Bayern · Training: Alex Beispiel, Kim Muster |
-      | ohne | EINE REISE DURCH VIERZIG JAHRE FILMMUSIK AUS ALLER WELT | ALEX BEISPIEL, KIM MUSTER | Bayern · Musik: EINE REISE DURCH VIERZIG JAHRE FILMMUSIK AUS ALLER WELT                  |
-      | 3:1  | EINE REISE DURCH VIERZIG JAHRE FILMMUSIK AUS ALLER WELT UND ZURÜCK NACH HAUSE | Kim Muster | Bayern · Training: Kim Muster |
+      | Logo | Musik                                                   | Trainer                   | Zeile                                                                    |
+      | ohne | Tanz der Beispiele                                      | Alex Beispiel, Kim Muster | Bayern · Musik: Tanz der Beispiele · Training: Alex Beispiel, Kim Muster |
+      | 1:1  | Tanz der Beispiele                                      | Alex Beispiel, Kim Muster | Bayern · Musik: Tanz der Beispiele                                       |
+      | 3:1  | Tanz der Beispiele                                      | Alex Beispiel, Kim Muster | Bayern · Musik: Tanz der Beispiele                                       |
+      | 3:1  | Eine Reise durch vierzig Jahre Filmmusik aus aller Welt | Alex Beispiel, Kim Muster | Bayern · Musik: Eine Reise durch vierzig Jahre Filmmusik aus aller Welt  |
+      | ohne | EINE REISE DURCH VIERZIG JAHRE FILMMUSIK AUS ALLER WELT | ALEX BEISPIEL, KIM MUSTER | Bayern · Musik: EINE REISE DURCH VIERZIG JAHRE FILMMUSIK AUS ALLER WELT  |
+      | 3:1  | EINE REISE DURCH VIERZIG JAHRE FILMMUSIK AUS ALLER WELT UND ZURÜCK NACH HAUSE | Kim Muster | Bayern                                            |
+
+  Szenariogrundriss: Ein langer Siegername bleibt das Größte im Balken (Logo <Logo>)
+    Angenommen es liegt ein Logo im Format <Logo> auf
+    Und die Lagen sind „Formation Finals, Formation Kleines Finale gewertet, Formation gewertet, Formation lange Namen“
+    Wenn ich „Siegerehrung“ in die Vorschau lege
+    Und ich bis zu Platz 1 blättere
+    Dann ist der Name mindestens <Groesse> Bildpunkte groß und größer als die Zeile darunter
+    Und nimmt das Logo höchstens 300 Bildpunkte ein
+    Und im Bild ist kein Text gekürzt
+    Und bleiben im Bild ringsum 5 Prozent frei
+    Und jeder Bildpunkt ist ganz deckend oder ganz durchsichtig
+
+    Beispiele:
+      | Logo | Groesse |
+      | ohne | 56      |
+      | 1:1  | 50      |
+      | 3:1  | 48      |
+
+  Szenario: Auch „Paar“ zeigt lange Teamnamen neben dem Logo groß genug
+    Angenommen es liegt ein Logo im Format 3:1 auf
+    Und die Lagen sind „Formation lange Namen“
+    Und es ist Startnummer 3 gewählt
+    Wenn ich „Paar“ in die Vorschau lege
+    Dann ist der Name mindestens 44 Bildpunkte groß und größer als die Zeile darunter
+    Und im Bild ist kein Text gekürzt
 
   Szenariogrundriss: Auf englischer Oberfläche ist „<Einblendung>“ ganz englisch
     Angenommen die Lagen sind „<Lage>“

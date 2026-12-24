@@ -868,10 +868,11 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         setzeUntertitel(s, QString(), vereinVon(*st));
         if (st->art == StarterArt::Team) { // was zu hören ist und wer es einstudiert hat
             // Zu breit: lieber ein Teil weniger als „…“, zuerst der Trainer, dann die Musik.
+            // Neben einem Logo steht immer nur die Musik, damit nicht jede Formation etwas anderes zeigt.
             const QString musik = st->musikthema.empty() ? QString() : tr("Musik: %1").arg(q(st->musikthema));
             const QString training = st->trainer.empty() ? QString() : tr("Training: %1").arg(q(st->trainer));
-            QStringList fassungen{verbinde(verbinde(s.untertitel, musik), training), verbinde(s.untertitel, musik),
-                                  verbinde(s.untertitel, training), s.untertitel};
+            QStringList fassungen{verbinde(verbinde(s.untertitel, musik), training), verbinde(s.untertitel, musik), s.untertitel};
+            s.untertitelOhneLogo = !musik.isEmpty() && !training.isEmpty();
             fassungen << s.untertitelKurz;
             fassungen.removeDuplicates();
             s.untertitel = fassungen.takeFirst();
