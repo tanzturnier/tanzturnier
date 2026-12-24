@@ -30,6 +30,7 @@ struct Quellrunde {
     double maxAbweichung = 0;
     std::vector<int> feld; // Startnummern, aufsteigend; ohne Gesetzte, die nicht tanzen
     QHash<int, const WdsfRunde *> jeStarter; // Startnummer → Runde des Teilnehmers
+    QSet<int> gesetzt; // mussten die Runde nicht tanzen: lauter „set“-Kreuze (Sternregel, in der Redance die direkt Qualifizierten)
 };
 
 // Reihenfolge der Rundennamen: 1, R (Redance), 2 … 9, F.
@@ -94,7 +95,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
 
     // --- Runden der WDSF zusammentragen ------------------------------------------
     QList<Quellrunde> quelle;
-    QSet<int> gesetzt; // Startnummern mit Freilos in Runde 1 (alle Kreuze „set“)
+    QHash<int, int> freilose; // Startnummer → so viele Runden ab Runde 1 gesetzt (Sternregel)
     for (const WdsfTeilnehmer &p : d.teilnehmer) {
         if (p.runden.isEmpty())
             continue;
@@ -126,9 +127,10 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                 it->art = artAus(wertungsart);
             }
             it->maxAbweichung = std::max(it->maxAbweichung, r.maxAbweichung);
-            // Gesetzte Paare (Freilos) stehen in Runde 1 mit lauter „set“-Kreuzen und tanzen sie nicht.
-            if (irgendeine && nurGesetzt && lage(r.name) == 1) {
-                gesetzt.insert(m->startnummer);
+            // Wer eine Runde nicht tanzen musste, steht dort mit lauter „set“-Kreuzen: Paare mit Freilos
+            // (Sternregel, Runde 1 oder 1 und 2) und in der Redance die schon Qualifizierten.
+            if (irgendeine && nurGesetzt) {
+                it->gesetzt.insert(m->startnummer);
                 continue;
             }
             it->feld.push_back(m->startnummer);
@@ -141,21 +143,39 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
     for (Quellrunde &q : quelle)
         std::sort(q.feld.begin(), q.feld.end());
 
-    // Wer getanzt hat, war da; Freilose der WDSF sind im Programm „gesetzt für Runde 2“.
+    const auto istRedance = [&](qsizetype i) { return i >= 0 && i < quelle.size() && lage(quelle[i].name) == 1.5; };
+    // Wer getanzt hat, war da. Freilose: in Runde 1 gesetzt = im Programm „gesetzt für Runde 2“,
+    // in Runde 1 und 2 gesetzt = „für Runde 3“. Die Redance zählt dabei nicht als Runde.
     for (Meldung &m : t.meldungen) {
-        bool dabei = gesetzt.contains(m.startnummer);
-        for (const Quellrunde &q : quelle)
-            dabei = dabei || std::binary_search(q.feld.begin(), q.feld.end(), m.startnummer);
+        bool dabei = false;
+        int frei = 0;
+        bool luecke = false;
+        for (qsizetype i = 0; i < quelle.size(); ++i) {
+            const Quellrunde &q = quelle[i];
+            dabei = dabei || q.gesetzt.contains(m.startnummer) || std::binary_search(q.feld.begin(), q.feld.end(), m.startnummer);
+            if (istRedance(i))
+                continue;
+            if (!luecke && q.gesetzt.contains(m.startnummer))
+                ++frei;
+            else
+                luecke = true;
+        }
         if (dabei && m.anwesenheit == Anwesenheit::Offen)
             m.anwesenheit = Anwesenheit::Anwesend;
-        if (gesetzt.contains(m.startnummer))
-            m.gesetztFuerRunde = 2;
+        if (frei > 0)
+            m.gesetztFuerRunde = frei + 1;
     }
 
-    const auto weiterAus = [&](qsizetype i) { // so viele aus Runde i stehen in der nächsten
+    const auto weiterAus = [&](qsizetype i) { // so viele aus Runde i kommen weiter
         if (i + 1 >= quelle.size())
             return 0;
         int n = 0;
+        if (istRedance(i + 1)) {
+            // Vor der Redance: direkt weiter ist, wer in der Redance gesetzt ist.
+            for (int nr : quelle[i].feld)
+                n += quelle[i + 1].gesetzt.contains(nr);
+            return n;
+        }
         for (int nr : quelle[i + 1].feld)
             n += std::binary_search(quelle[i].feld.begin(), quelle[i].feld.end(), nr);
         return n;
@@ -168,6 +188,8 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         r.art = endrunde ? Rundenart::Endrunde : i == 0 ? Rundenart::Vorrunde : Rundenart::Zwischenrunde;
         r.startnummern = q.feld;
         r.zuQualifizieren = endrunde ? 0 : weiterAus(i);
+        if (istRedance(i))
+            r.bezeichnung = "Redance";
         t.runden.push_back(r);
         normalisiere(t);
         ++b.rundenRoh;
@@ -195,7 +217,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
             const Quellrunde &davor = quelle[i - 1];
             const int ri = static_cast<int>(t.runden.size()) - 1;
             const int anzahl = weiterAus(i - 1);
-            const bool redance = lage(q.name) == 1.5 || lage(davor.name) == 1.5;
+            const bool redance = istRedance(i) || istRedance(i - 1);
             std::string fehler;
             bool ok = false;
             if (redance) {
@@ -365,13 +387,20 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
             hinweis(L::tr("Runde %1: Tänze der WDSF, die das Turnier nicht hat: %2.").arg(q.name, fremdeTaenze.join(QStringLiteral(", "))));
         r.erfassteZettel = richter;
         r.zettelstandBekannt = true;
-        if (i + 1 < quelle.size())
+        if (i + 1 < quelle.size()) {
             r.schnitt = weiterAus(i);
+            // Die verlangte Kreuzzahl nennt die WDSF nicht; für eine entschiedene Runde gilt, was weiterkam.
+            if (q.art == Art::Kreuze && r.schnitt > 0)
+                r.zuQualifizieren = r.schnitt;
+        }
         ++b.runden;
     }
     if (t.runden.empty())
         return false;
 
+    if (istRedance(static_cast<qsizetype>(t.runden.size()) - 1))
+        hinweis(L::tr("Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der "
+                      "nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen."));
     // Der Ablauf steht an der letzten Runde bei der Wertung: von dort geht es im Programm weiter.
     beginneTurnier(t, jetzt);
     t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;

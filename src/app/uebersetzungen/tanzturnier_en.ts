@@ -167,6 +167,10 @@
         <source>Plätze weichen von der WDSF ab bei Startnummer %1.</source>
         <translation>Places differ from the WDSF for number %1.</translation>
     </message>
+    <message>
+        <source>Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen.</source>
+        <translation>The last imported round is a redance. The rules in the program no longer provide for a redance; please check the field of the next round (seeded couples, directly qualified couples and those qualified from the redance) by hand.</translation>
+    </message>
 </context>
 <context>
     <name>Kern</name>

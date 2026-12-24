@@ -334,7 +334,9 @@ Zuordnung:
 | Runden gleichen Namens über alle Teilnehmer | eine `Runde`; Reihenfolge 1, R, 2 … 9, F |
 | wer die Runde in seinen `rounds` hat | `Runde::startnummern` |
 | `kind: mark` (ein Eintrag je Kreuz, kein Eintrag = kein Kreuz) | `wertungen[tanz][starter][wr] = 1` |
-| Runde 1 mit lauter `set: true` | Freilos: nicht im Feld der Runde 1, `Meldung::gesetztFuerRunde = 2` |
+| Runde mit lauter `set: true` | das Paar musste die Runde nicht tanzen und steht nicht in ihrem Feld |
+| gesetzt in Runde 1, oder in Runde 1 und 2 (Sternregel) | Freilos: `Meldung::gesetztFuerRunde = 2` bzw. `3` |
+| Runde `R` (Redance); gesetzt sind dort die direkt Qualifizierten und die Freilose | eigene Runde zwischen Runde 1 und 2 mit Bezeichnung „Redance“, Feld nur die Paare, die sie tanzen; das Programm erkennt sie als Hoffnungsrunde. `schnitt` der Runde 1 = direkt Qualifizierte |
 | `kind: final`, `rank` | Platz in `wertungen` der Endrunde |
 | `kind: onScale…` mit `tq`, `mm`, `ps`, `cp` | `AjsRunde::wertungen` in Hundertsteln; Gruppe 0 wertet TQ (Solotanz dazu PS), Gruppe 1 MM (dazu CP); Formation: Gruppe 0 TQ und MM, Gruppe 1 `ps` (im Programm TS) und CP |
 | `isGroupDance` | `AjsRunde::tanzarten` |
@@ -350,9 +352,12 @@ Regeln:
 - Der Ablauf steht danach an der letzten übernommenen Runde bei der Wertung. Von dort legt die Turnierleitung die nächste Runde an.
 - Ist der Wettbewerb bei der WDSF zu Ende (Runde F vorhanden), rechnet das Programm das Gesamtergebnis nach und vergleicht die Plätze mit `rank`. Abweichungen stehen mit Startnummer im Bericht.
 - Ein Turnier, das im Programm schon Runden hat, bleibt unberührt, solange „ersetzen“ nicht angekreuzt ist. Mit „ersetzen“ fallen seine Runden weg und der Stand der WDSF kommt an ihre Stelle, vorher legt das Hauptfenster eine Sicherung an (Anlass „vor dem Ersetzen von Runden“). Hat das Turnier im Programm mehr Runden als die WDSF, bleibt es in jedem Fall stehen: Dann ist das Programm weiter.
-- Nicht übernommen: `onScaleSkating` (jeder Wertungsrichter alle vier Komponenten), Stichrunden, Auslosung und Heats. Trifft die Übernahme auf eine Runde, die sie nicht führen kann, endet sie dort mit Hinweis; die Runden davor bleiben.
+- Redance (bis 2018 bei World Open und Grand Slam): Die Runde `R` steht in den Antworten der WDSF hinter dem Finale und wird zwischen Runde 1 und 2 einsortiert. Wer in der Redance ausscheidet, endet dort und wird nach seinen Kreuzen der Redance platziert, wie bei der WDSF. Ist die Redance die letzte übernommene Runde, nennt der Bericht, dass das Feld der nächsten Runde von Hand zu prüfen ist: Das Regelwerk im Programm führt seit 2026 keine Redance mehr.
+- Stichrunden gibt es in der Schnittstelle nicht. Rundennamen sind 1, R, 2 bis 9 und F; bei Gleichstand teilen sich die Teilnehmer den besten gemeinsamen Platz (`rank` 15 für die Plätze 15 bis 19, Wiki „Media Types“). Es gibt dazu nichts zu übernehmen. `Turnier::stichrunden` bleibt leer; die Stichrunden des Programms (Meisterschaft, Platz 1) gehören zur TSO.
+- Die verlangte Kreuzzahl nennt die WDSF beim Lesen nicht (`marksRequested` leer). Für entschiedene Kreuzrunden steht in `zuQualifizieren` die Zahl der Weitergekommenen.
+- Nicht übernommen: `onScaleSkating` (jeder Wertungsrichter alle vier Komponenten), Auslosung und Heats. Trifft die Übernahme auf eine Runde, die sie nicht führen kann, endet sie dort mit Hinweis; die Runden davor bleiben.
 
-Probe gegen die echte API am 2026-12-24 (`wdsf_abfrage uebernahme <gruppe> ergebnisse`): Cluj Napoca (Gruppe 8643), 9 Wettbewerbe, 39 Runden, darunter World Open mit Kreuzrunden, gesetzten Paaren und absoluter Wertung in Halbfinale und Finale; 4 Runden weichen vom Rundenplan ab (die Chairperson ließ mehr Paare weiter als die Tabelle). Nachgerechnet 332 von 332 Plätzen wie bei der WDSF. Formations-WM Bremen (Gruppe 8891): 3 Runden absolute Wertung, 14 von 14 Plätzen wie bei der WDSF.
+Probe gegen die echte API am 2026-12-24 (`wdsf_abfrage uebernahme <gruppe> ergebnisse`): Cluj Napoca (Gruppe 8643), 9 Wettbewerbe, 39 Runden, darunter World Open mit Kreuzrunden, gesetzten Paaren und absoluter Wertung in Halbfinale und Finale; 4 Runden weichen vom Rundenplan ab (die Chairperson ließ mehr Paare weiter als die Tabelle). Nachgerechnet 332 von 332 Plätzen wie bei der WDSF. World Open Standard 2016 mit Redance (Wettbewerb 49370, `uebernahme wettbewerb <nummer>`): 6 Runden, 58 von 58 Plätzen. Grand Slam Stuttgart 2019 (53997) mit Freilosen für Runde 2 und 3 und absoluter Wertung ab dem Viertelfinale: 7 Runden, 220 von 220 Plätzen. Formations-WM Bremen (Gruppe 8891): 3 Runden absolute Wertung, 14 von 14 Plätzen wie bei der WDSF.
 
 ### Befund gegen die echte API (2026-12-24)
 

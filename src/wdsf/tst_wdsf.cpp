@@ -4,6 +4,7 @@
 #include "daten/regelwerkdatei.h"
 #include "kern/ajs.h"
 #include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "wdsf/wdsfclient.h"
 #include "wdsf/wdsfimport.h"
@@ -1115,6 +1116,73 @@ private slots:
         QCOMPARE(t.runden[0].startnummern.size(), size_t(8));
         QVERIFY(!std::count(t.runden[0].startnummern.begin(), t.runden[0].startnummern.end(), 11));
         QCOMPARE(meldungVon(t, findeMeldung(t, 11)->starterId)->gesetztFuerRunde, 2);
+    }
+
+    void ergebnisseRedance()
+    {
+        // Wie im Echtlauf (World Open 2016): Paar 0 hat ein Freilos (in 1 und R gesetzt), aus Runde 1 kommen
+        // vier direkt weiter (in R gesetzt), die übrigen sechs tanzen die Redance, zwei davon kommen weiter.
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(11, 7);
+        const auto setze = [&](int i, const QString &runde) {
+            for (WdsfRunde &r : d.teilnehmer[i].runden)
+                if (r.name == runde)
+                    for (WdsfTanz &tanz : r.taenze)
+                        for (WdsfWertung &w : tanz.wertungen)
+                            w.gesetzt = true;
+        };
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, [](int i) { return i <= 4 ? 7 : 11 - i; });
+        setze(0, QStringLiteral("1"));
+        kreuzrunde(d, QStringLiteral("2"), {0, 1, 2, 3, 4, 5, 6}, [](int i) { return i < 6 ? 7 : 2; });
+        endrunde(d, {0, 1, 2, 3, 4, 5});
+        // Die Redance steht in den Daten der WDSF hinter dem Finale.
+        kreuzrunde(d, QStringLiteral("R"), {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, [](int i) { return i <= 4 ? 7 : i <= 6 ? 6 : 11 - i; });
+        for (int i = 0; i <= 4; ++i)
+            setze(i, QStringLiteral("R"));
+        d.teilnehmer[6].platz = 7;
+        d.teilnehmer[7].platz = 8;
+        d.teilnehmer[8].platz = 9;
+        d.teilnehmer[9].platz = 10;
+        d.teilnehmer[10].platz = 11;
+        WdsfVeranstaltungsdaten alle;
+        alle.wettbewerbe = {d};
+        WdsfImportbericht b;
+        const Veranstaltung v = veranstaltungAusWdsf(alle, QStringLiteral("Probe"), &b);
+        const Turnier &t = v.turniere[0];
+        QVERIFY2(t.runden.size() == 4, qPrintable(b.hinweise.join('\n')));
+        QCOMPARE(t.runden[0].startnummern.size(), size_t(10)); // ohne das Freilos
+        QCOMPARE(t.runden[0].schnitt, 4);                      // direkt weiter
+        QCOMPARE(t.runden[1].bezeichnung, std::string("Redance"));
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{16, 17, 18, 19, 20, 21}));
+        QCOMPARE(t.runden[1].schnitt, 2);
+        QCOMPARE(t.runden[2].startnummern, (std::vector<int>{11, 12, 13, 14, 15, 16, 17}));
+        QVERIFY(istHoffnungsrunde(t, 1));
+        QCOMPARE(findeMeldung(t, 11)->gesetztFuerRunde, 2);
+        QCOMPARE(findeMeldung(t, 12)->gesetztFuerRunde, 0); // direkt qualifiziert ist kein Freilos
+        QCOMPARE(b.plaetzeVerglichen, 11);
+        QVERIFY2(b.plaetzeGleich == 11, qPrintable(b.hinweise.join('\n')));
+    }
+
+    void ergebnisseFreilosZweiRunden()
+    {
+        // Sternregel mit zwei Stufen (Grand Slam 2019): Paar 0 ist in Runde 1 und 2 gesetzt, Paar 1 nur in Runde 1.
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(10, 7);
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, [](int i) { return i < 8 ? 7 : 1; });
+        kreuzrunde(d, QStringLiteral("2"), {0, 1, 2, 3, 4, 5, 6, 7}, [](int i) { return i < 6 ? 7 : 1; });
+        for (const auto &[i, runde] : {std::pair{0, 0}, std::pair{0, 1}, std::pair{1, 0}})
+            for (WdsfTanz &tanz : d.teilnehmer[i].runden[runde].taenze)
+                for (WdsfWertung &w : tanz.wertungen)
+                    w.gesetzt = true;
+        WdsfVeranstaltungsdaten alle;
+        alle.wettbewerbe = {d};
+        const Veranstaltung v = veranstaltungAusWdsf(alle, QStringLiteral("Probe"));
+        const Turnier &t = v.turniere[0];
+        QCOMPARE(t.runden.size(), size_t(2));
+        QCOMPARE(t.runden[0].startnummern.size(), size_t(8));
+        QCOMPARE(t.runden[1].startnummern, (std::vector<int>{12, 13, 14, 15, 16, 17, 18}));
+        QCOMPARE(findeMeldung(t, 11)->gesetztFuerRunde, 3);
+        QCOMPARE(findeMeldung(t, 12)->gesetztFuerRunde, 2);
     }
 
     void ergebnisseAbsoluteWertung()

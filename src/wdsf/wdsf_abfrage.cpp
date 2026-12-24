@@ -70,7 +70,45 @@ int main(int argc, char **argv)
         QCoreApplication::exit(ende);
     };
 
-    if (was == QLatin1String("pruefen")) {
+const std::function<void(const WdsfVeranstaltungsdaten &)> zeigeUebernahme = [&](const WdsfVeranstaltungsdaten &daten) {
+            WdsfImportbericht b;
+            // Runden brauchen das Regelwerk; die App bettet es ein, hier kommt es aus der Datei.
+            if (QFile f(QStringLiteral(TZ_REGELWERK_ORDNER "/wdsf-2027.json")); f.open(QIODevice::ReadOnly)) {
+                Regelwerk r;
+                QString fehler;
+                if (ladeRegelwerk(f.readAll(), r, &fehler))
+                    registriereRegelwerk(r);
+                else
+                    err << fehler << "\n";
+            }
+            const Veranstaltung v = veranstaltungAusWdsf(daten, QStringLiteral("Probe"), &b);
+            aus << QString::fromStdString(v.datumVon) << " bis " << QString::fromStdString(v.datumBis) << ": " << b.turniere
+                << " Turniere, " << b.paare << " Starter, " << b.meldungen << " Meldungen, " << b.wertungsrichter << " Wertungsrichter, "
+                << v.funktionaere.size() << " weitere Offizielle\n";
+            for (const Turnier &t : v.turniere)
+                aus << QString::fromStdString(t.datum) << "  " << QString::fromStdString(t.turnierNummer) << "  "
+                    << QString::fromStdString(t.turnierform) << " | " << QString::fromStdString(t.startgruppe) << " | "
+                    << QString::fromStdString(t.turnierart) << "  " << t.meldungen.size() << " Starter, " << t.wertungsrichterIds.size()
+                    << " WR, Chairperson " << (t.rollen.chairmanId ? "ja" : "nein") << "\n";
+            for (const Turnier &t : v.turniere)
+                for (std::size_t i = 0; i < t.runden.size(); ++i) {
+                    const Runde &r = t.runden[i];
+                    aus << "   " << QString::fromStdString(t.turnierNummer) << " Runde " << i + 1 << ": "
+                        << QString::fromStdString(r.bezeichnung) << " " << (istAjsRunde(r) ? "AJS" : istPlatzierungsrunde(r) ? "Plätze" : "Kreuze")
+                        << ", " << r.startnummern.size() << " Starter, Kreuzvorgabe " << r.zuQualifizieren << ", weiter " << r.schnitt
+                        << ", WR " << effektiveWertungsrichter(t, r).size() << ", Toleranz " << r.ajs.toleranz << "\n";
+                }
+            aus << b.runden << " Runden in " << b.turniereMitErgebnissen << " Turnieren, davon " << b.rundenRoh
+                << " abweichend vom Rundenplan; Plätze gleich " << b.plaetzeGleich << " von " << b.plaetzeVerglichen << "\n";
+            int ohneMin = 0;
+            for (const Starter &st : v.starter)
+                ohneMin += st.art == StarterArt::Paar && (st.partner.wdsfId.empty() || st.partnerin.wdsfId.empty());
+            aus << "Paare ohne vollständige MIN: " << ohneMin << "\n";
+            for (const QString &h : b.hinweise)
+                aus << "Hinweis: " << h << "\n";
+            fertig();
+    };
+        if (was == QLatin1String("pruefen")) {
         c.pruefeVerbindung([&](bool ok, const QString &text) {
             (ok ? aus : err) << text << "\n";
             ende = ok ? 0 : 1;
@@ -120,6 +158,21 @@ int main(int argc, char **argv)
                         << w.division << "  " << w.art << "  " << w.status << "\n";
             fertig();
         });
+    } else if (was == QLatin1String("uebernahme") && a(1) == QLatin1String("wettbewerb")) {
+        // uebernahme wettbewerb <nummer>: ein einzelner Wettbewerb mit Ergebnissen, ohne Veranstaltung
+        c.wettbewerb(a(2).toInt(), [&](const auto &e) {
+            if (!gut(e.fehler))
+                return fertig();
+            auto *lader = new WdsfVeranstaltungslader(c, &c);
+            QObject::connect(lader, &WdsfVeranstaltungslader::fehlgeschlagen, [&](const QString &text) {
+                aus << "Fehler: " << text << "\n";
+                fertig();
+            });
+            QObject::connect(lader, &WdsfVeranstaltungslader::datenGeladen, [&](const WdsfVeranstaltungsdaten &daten) { zeigeUebernahme(daten); });
+            WdsfUebernahme alles;
+            alles.ergebnisse = true;
+            lader->ladeDaten({}, {e.wert}, alles);
+        });
     } else if (was == QLatin1String("uebernahme")) {
         auto *lader = new WdsfVeranstaltungslader(c, &c);
         WdsfGruppe g;
@@ -139,44 +192,7 @@ int main(int argc, char **argv)
                 return nur;
             }(), alles);
         });
-        QObject::connect(lader, &WdsfVeranstaltungslader::datenGeladen, [&](const WdsfVeranstaltungsdaten &daten) {
-            WdsfImportbericht b;
-            // Runden brauchen das Regelwerk; die App bettet es ein, hier kommt es aus der Datei.
-            if (QFile f(QStringLiteral(TZ_REGELWERK_ORDNER "/wdsf-2027.json")); f.open(QIODevice::ReadOnly)) {
-                Regelwerk r;
-                QString fehler;
-                if (ladeRegelwerk(f.readAll(), r, &fehler))
-                    registriereRegelwerk(r);
-                else
-                    err << fehler << "\n";
-            }
-            const Veranstaltung v = veranstaltungAusWdsf(daten, QStringLiteral("Probe"), &b);
-            aus << QString::fromStdString(v.datumVon) << " bis " << QString::fromStdString(v.datumBis) << ": " << b.turniere
-                << " Turniere, " << b.paare << " Starter, " << b.meldungen << " Meldungen, " << b.wertungsrichter << " Wertungsrichter, "
-                << v.funktionaere.size() << " weitere Offizielle\n";
-            for (const Turnier &t : v.turniere)
-                aus << QString::fromStdString(t.datum) << "  " << QString::fromStdString(t.turnierNummer) << "  "
-                    << QString::fromStdString(t.turnierform) << " | " << QString::fromStdString(t.startgruppe) << " | "
-                    << QString::fromStdString(t.turnierart) << "  " << t.meldungen.size() << " Starter, " << t.wertungsrichterIds.size()
-                    << " WR, Chairperson " << (t.rollen.chairmanId ? "ja" : "nein") << "\n";
-            for (const Turnier &t : v.turniere)
-                for (std::size_t i = 0; i < t.runden.size(); ++i) {
-                    const Runde &r = t.runden[i];
-                    aus << "   " << QString::fromStdString(t.turnierNummer) << " Runde " << i + 1 << ": "
-                        << QString::fromStdString(r.bezeichnung) << " " << (istAjsRunde(r) ? "AJS" : istPlatzierungsrunde(r) ? "Plätze" : "Kreuze")
-                        << ", " << r.startnummern.size() << " Starter, Kreuzvorgabe " << r.zuQualifizieren << ", weiter " << r.schnitt
-                        << ", WR " << effektiveWertungsrichter(t, r).size() << ", Toleranz " << r.ajs.toleranz << "\n";
-                }
-            aus << b.runden << " Runden in " << b.turniereMitErgebnissen << " Turnieren, davon " << b.rundenRoh
-                << " abweichend vom Rundenplan; Plätze gleich " << b.plaetzeGleich << " von " << b.plaetzeVerglichen << "\n";
-            int ohneMin = 0;
-            for (const Starter &st : v.starter)
-                ohneMin += st.art == StarterArt::Paar && (st.partner.wdsfId.empty() || st.partnerin.wdsfId.empty());
-            aus << "Paare ohne vollständige MIN: " << ohneMin << "\n";
-            for (const QString &h : b.hinweise)
-                aus << "Hinweis: " << h << "\n";
-            fertig();
-        });
+        QObject::connect(lader, &WdsfVeranstaltungslader::datenGeladen, [&](const WdsfVeranstaltungsdaten &daten) { zeigeUebernahme(daten); });
         lader->ladeWettbewerbe(g);
     } else if (was == QLatin1String("wettbewerb")) {
         c.wettbewerb(a(1).toInt(), [&](const auto &e) {
