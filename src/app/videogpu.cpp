@@ -394,7 +394,11 @@ QImage VideoGpuprobe::zeige(const QImage &bild)
                      gelesen.pixelSize.height(), QImage::Format_RGBX8888);
     // convertToFormat kopiert, `gelesen` lebt nicht länger als dieser Aufruf.
     const QImage fertig = roh.convertToFormat(QImage::Format_RGB32);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+    return rhi->isYUpInFramebuffer() ? fertig.flipped(Qt::Vertical) : fertig;
+#else
     return rhi->isYUpInFramebuffer() ? fertig.mirrored() : fertig;
+#endif
 }
 
 } // namespace tz
