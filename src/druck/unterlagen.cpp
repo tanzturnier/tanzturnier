@@ -284,7 +284,9 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             stich.zeilen.append({{st.zweck == Stichrundenzweck::PlatzEins ? tx("Platz 1 (Gleichstand nach Skating)")
                                                                          : tx("Meisterschaftsqualifikation"),
                                   nr.join(QStringLiteral(", ")),
-                                  erg.isEmpty() ? tx("Wertung noch nicht vollständig") : erg}});
+                                  !erg.isEmpty()                 ? erg
+                                      : stichrundeUeberholt(t, st) ? tx("Zählt nicht: Das Ergebnis der Endrunde wurde geändert, die Paare teilen den Platz nicht mehr")
+                                                                   : tx("Wertung noch nicht vollständig")}});
         }
         d.abschnitte << stich;
     }

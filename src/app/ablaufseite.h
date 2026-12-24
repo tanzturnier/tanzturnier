@@ -138,6 +138,7 @@ public:
     QPushButton *beschlussKnopf() const { return m_beschlussKnopf; }
     // Stichrunde ansetzen (falls nötig mit Rückfrage) und Erfassung öffnen (kern/stichrunde.h).
     void stichrunde(bool platzEins);
+    void stichrundeEntfernen();
     void rueckeNachAn(const std::vector<int> &nummern);
     void waehleSchnitt(int paare);
     // Unterlage des Schritts: je Eintrag ein Knopf, der direkt die Vorschau öffnet.
@@ -318,6 +319,7 @@ private:
     ErgebnisTabelle *m_ergebnis;
     QPushButton *m_stichKnopf = nullptr;
     QPushButton *m_meisterStichKnopf = nullptr;
+    QPushButton *m_stichWegKnopf = nullptr;
     QLabel *m_stichStand = nullptr;
     QLabel *m_teilErgebnis = nullptr; // kombiniertes Turnier: Teilergebnisse je Ursprungsturnier
     QPushButton *m_beschlussKnopf = nullptr;     // im Endrundenergebnis

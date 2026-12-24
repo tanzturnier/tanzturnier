@@ -701,6 +701,20 @@ AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r)
     return werteAjs(r.ajs, r.startnummern, static_cast<int>(effektiveTaenze(t, r).size()), r.ausfaelle);
 }
 
+AjsAuswertung ajsZwischenstand(const Turnier &t, const Runde &r, int taenze)
+{
+    const int n = std::clamp(taenze, 0, static_cast<int>(effektiveTaenze(t, r).size()));
+    std::vector<int> fertig;
+    for (int nr : r.startnummern)
+        if (n > 0 && werteAjs(r.ajs, {nr}, n, r.ausfaelle).auswertbar)
+            fertig.push_back(nr);
+    if (fertig.empty())
+        return {};
+    AjsAuswertung e = werteAjs(r.ajs, fertig, n, r.ausfaelle);
+    e.vollstaendig = fertig.size() == r.startnummern.size();
+    return e;
+}
+
 AjsAuswahl ajsWeiterkommende(const AjsAuswertung &e, int anzahl, bool zumFinale)
 {
     AjsAuswahl a;

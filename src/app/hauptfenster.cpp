@@ -46,6 +46,7 @@
 #include <QMessageBox>
 #include <QNetworkInterface>
 #include <QPushButton>
+#include <QScreen>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStatusBar>
@@ -1073,6 +1074,7 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
         m_checkin = nullptr;
     }
     if (m_video) {
+        m_video->setzeAusgabeAktiv(false); // gefragt wurde beim Verlassen der Veranstaltung
         m_video->close();
         m_video = nullptr;
     }
@@ -1345,6 +1347,9 @@ VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
         m_video = new VideoSteuerung(m_veranstaltung, this);
         m_video->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_video, &QDialog::finished, this, [this] { m_video = nullptr; });
+        // So groß wie möglich: Vorschau und Sendebild bekommen den ganzen Zuwachs.
+        const QSize platz = screen()->availableSize();
+        m_video->resize(m_video->sizeHint().expandedTo(QSize(1680, 980)).boundedTo(platz * 9 / 10));
     } else {
         m_video->aktualisiere();
     }
@@ -2936,7 +2941,9 @@ bool Hauptfenster::uebernehmeGesicherteEingabe(const GesicherteEingabe &e, QStri
 
 void Hauptfenster::closeEvent(QCloseEvent *e)
 {
-    if (zeigtAuswahl() || verlasseVeranstaltung())
+    if (m_video && !m_video->darfEnden())
+        e->ignore();
+    else if (zeigtAuswahl() || verlasseVeranstaltung())
         e->accept();
     else
         e->ignore();

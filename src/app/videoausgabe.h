@@ -35,6 +35,8 @@
 #include <QTime>
 #include <QWidget>
 
+#include <functional>
+#include <memory>
 #include <optional>
 
 class QButtonGroup;
@@ -69,8 +71,14 @@ enum class Videobild {
     Pause,           // Pausentafel
     Infotext,        // freie Bauchbinde, zwei Zeilen
     Uhr,             // Uhrzeit oben rechts
+    Eroeffnung,      // Titeltafel: Veranstaltung, Turnier, Ort
+    Wertungsgericht, // alle Wertungsrichter der Runde
+    Zwischenstand,   // laufende Endrunde: Plätze der schon gewerteten Tänze
+    Podest,          // die ersten drei nebeneinander
     Zeitplan,        // laufender und nächste Blöcke der Fläche, seitenweise
     AlsNaechstes,    // Bauchbinde: Zeit und nächster Block der Fläche
+    KissAndCry,      // absolute Wertung: Punkte eines Paars im gewählten Tanz, schrittweise
+    Tanzpunkte,      // absolute Wertung: Kategorien aller Paare im gewählten Tanz
 };
 
 QString videobildName(Videobild b);
@@ -79,7 +87,7 @@ inline bool ausZeitplan(Videobild b) { return b == Videobild::Zeitplan || b == V
 // Zeigt das Bild, wer gewonnen hat? Dann braucht die Fernsteuerung die Freigabe.
 inline bool verraetErgebnis(Videobild b)
 {
-    return b == Videobild::Ergebnis || b == Videobild::Wertung || b == Videobild::Siegerehrung;
+    return b == Videobild::Ergebnis || b == Videobild::Wertung || b == Videobild::Siegerehrung || b == Videobild::Podest;
 }
 
 // Was gezeigt werden soll. Indizes beziehen sich auf die Veranstaltung.
@@ -92,7 +100,7 @@ struct Videowahl {
     int startnummer = 0;   // Paar
     int offizieller = 0;   // > 0: Funktionär-ID, < 0: -Wertungsrichter-ID
     int platz = 0;         // Siegerehrung: Index der Ergebniszeile
-    int seite = 0;         // Ergebnis: Seite
+    int seite = 0;         // Listen: Seite; Kiss and Cry: so viele Felder sind aufgedeckt
     QString text1, text2;  // Infotext
     QTime pauseBis;        // Pause: „Weiter um …“, ungültig = ohne Zeit
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
@@ -113,33 +121,41 @@ struct Videozeile {
     bool operator==(const Videozeile &) const = default;
 };
 
-enum class Videoform { Leer, Bauchbinde, Liste, Nummern, Tafel, Uhr };
+enum class Videoform { Leer, Bauchbinde, Liste, Nummern, Tafel, Uhr, Podest, Punkte };
 
 struct Videoszene {
     Videoform form = Videoform::Leer;
     QString kennung;          // Bauchbinde: Feld links (Startnummer, Platz)
     QString titel;            // Hauptzeile bzw. Kopfzeile
     QStringList titelKurz;    // Bauchbinde: kürzere Fassungen des Namens, längste zuerst
+    QString oberzeile;        // Bauchbinde: schmale Zeile über dem Balken (Turnier und Runde)
     QString untertitel;       // zweite Zeile
     QString hervorgehoben;    // Tafel: Zeile zwischen Titel und Untertitel („Weiter um 15:30 Uhr“)
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine
-    QList<Videozeile> zeilen; // Liste
+    // Liste; bei Punkte die Felder: links Kürzel (leer = Ergebnisfeld), mitte Name,
+    // rechts Wert (leer = noch verdeckt), rechtsUnten Zusatz, rang Platz.
+    QList<Videozeile> zeilen;
     QStringList spalten;      // Liste mit Zahlen: Spaltenköpfe, sonst leer
     bool summenspalte = false; // die letzte Spalte ist die Summe
     int rang = 0;             // Siegerehrung: Platz für die Medaillenfarbe
     bool sieger = false;      // Siegerehrung, Platz 1: größere Bauchbinde, Lichtstreif beim Auftritt
     QString herkunftHinweis;  // nicht erkannte Nation/LTV (nur für die Steuerung)
     QStringList nummern;      // Nummernraster
-    int seiten = 1;           // Ergebnis: Anzahl Seiten
+    int seiten = 1;           // Listen: Anzahl Seiten
     QString hinweis;          // warum nichts gezeigt wird (nur für die Steuerung)
     bool operator==(const Videoszene &) const = default;
 };
 
 inline constexpr int kVideoZeilenJeSeite = 8;
+// Bis zu so vielen Paaren erscheinen Einteilung und Qualifizierte mit Namen
+// (seitenweise), darüber als Nummernraster.
+inline constexpr int kVideoNamenHoechstens = 24;
 
 Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w);
 // Anzeigename des Starters mit der Startnummer im Turnier ("" wenn unbekannt).
 QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnummer);
+// Rundenname für Zuschauer: wie rundenName(), Runden aus den Übrigen heißen „Kleines Finale“.
+QString videoRundenName(const Turnier &t, int runde);
 // Turniertitel; ohne Titel aus Startgruppe, Klasse und Art.
 QString videoTurnierName(const Turnier &t);
 // Letzte Runde ist eine Endrunde, vollständig ausgewertet, und keine angesetzte
@@ -148,7 +164,7 @@ bool videoErgebnisSteht(const Turnier &t);
 // Platz 1 ist geteilt und die angesetzte Stichrunde noch nicht ausgewertet?
 bool videoStichrundeOffen(const Turnier &t);
 
-enum class Videohintergrund { Schwarz, Keyfarbe, Bild };
+enum class Videohintergrund { Schwarz, Keyfarbe, Bild, Durchsichtig };
 
 struct Videogestaltung {
     Videohintergrund hintergrund = Videohintergrund::Keyfarbe;
@@ -159,8 +175,10 @@ struct Videogestaltung {
     QColor balkenBis = QColor(36, 84, 160);
     QColor akzent = QColor(232, 176, 32);
     QColor text = QColor(255, 255, 255);
+    QString logoPfad;       // Logo auf weißer Platte in Köpfen, Tafeln und Bauchbinden; leer = keins
     bool bewegung = true;   // Ein- und Ausblenden animiert
     bool uhrZusatz = false; // kleine Uhr oben rechts zu jeder Einblendung
+    QString ecke1, ecke2;   // stehende Tafel oben links („Tango“, „Endrunde · Tanz 2 von 5“); leer = keine
 };
 
 // Zeichnet Hintergrund und Einblendung in `flaeche` (gedacht für 16:9).
@@ -174,6 +192,37 @@ double videouebergangDauer(const Videoszene &von, const Videoszene &nach);
 double videoaufbauDauer(const Videoszene &von, const Videoszene &nach);
 void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &von, const Videoszene &nach, double ms,
                            const Videogestaltung &g);
+
+// Bewegungsablauf: was steht, was sich gerade bewegt und was danach kommt. Die
+// Zeit (ms, beliebiger Anfang) kommt von außen: im Fenster die Uhr, im
+// Bildgeber (videosignal.h) die Bildnummer.
+class Videoablauf {
+public:
+    // Wechselt zu `s`. Baut sich noch ein Bild auf, folgt `s` danach; Wegnehmen
+    // mitten im Aufbau schneidet sofort. true = es bewegt sich jetzt etwas.
+    bool zeige(const Videoszene &s, bool bewegt, double jetzt);
+    // Vor jedem Bild; true = es ist neu zu zeichnen (Bewegung läuft oder endet gerade).
+    bool weiter(double jetzt);
+    bool laeuft() const { return m_laeuft; }
+    const Videoszene &szene() const { return m_szene; }
+    void male(QPainter &p, const QRect &flaeche, const Videogestaltung &g, double jetzt) const;
+
+private:
+    void beginne(const Videoszene &s, double jetzt);
+    Videoszene m_szene; // Ziel; steht, solange keine Bewegung läuft
+    Videoszene m_von;
+    std::optional<Videoszene> m_danach;
+    double m_seit = 0;
+    bool m_laeuft = false;
+};
+
+// Hilfslinien für die Vorschau: 3,5 % (weiß) und 5 % (gelb) Rand.
+void zeichneSicherheitsraender(QPainter &p, const QRectF &flaeche);
+// Testbild zum Einmessen: Farbbalken, Graukeil, Schwarz- und Weißpegel, Key-Feld
+// (durchsichtig), Sicherheitsränder und ein Balken, der je Bild einen Schritt
+// wandert. `text` nennt Weg und Format.
+void zeichneTestbild(QPainter &p, const QRect &flaeche, qint64 bildNummer, double bilderJeSekunde, const QString &text,
+                     const Videogestaltung &g);
 
 // Beispielbilder aller Einblendungen der Demo-Veranstaltung als PNG (1920×1080)
 // in `ordner`; liefert die Zahl der Fehler. Für `--video-beispiele ORDNER`.
@@ -194,6 +243,8 @@ struct Videomessung {
 };
 
 class VideoGpuflaeche;
+class VideoSignalzeile;
+class Wachhalter;
 
 // Zeichenfläche; als Vorschau im Steuerfenster und als Ausgabefenster.
 class VideoAusgabe : public QWidget {
@@ -205,14 +256,23 @@ public:
     // schneidet dann sofort.
     void zeige(const Videoszene &s, const Videogestaltung &g);
     void setzeBewegt(bool an) { m_bewegt = an; }
-    bool laeuft() const { return m_laeuft; }
-    const Videoszene &szene() const { return m_szene; }
+    bool laeuft() const { return m_ablauf.laeuft(); }
+    const Videoszene &szene() const { return m_ablauf.szene(); }
+    // Sicherheitsränder über dem Bild (nur für Vorschauen).
+    void setzeHilfslinien(bool an) { m_hilfslinien = an; update(); }
+    // Testbild statt der Einblendungen, solange `text` nicht leer ist.
+    void setzeTestbild(const QString &text);
     // Wechselt sofort, auch mitten in einer Bewegung; Bild und Warteschlange
     // bleiben. Geht die Grafikkarte nicht, bleibt der Prozessor, `grund` sagt, warum.
     bool setzeZeichenweg(Zeichenweg w, QString *grund = nullptr);
     Zeichenweg zeichenweg() const { return m_flaeche ? Zeichenweg::Grafikkarte : Zeichenweg::Prozessor; }
     VideoGpuflaeche *gpuflaeche() const { return m_flaeche; }
     void setzeMessung(Videomessung *m) { m_messung = m; }
+
+    // Fragt vor dem Schließen (Esc, X); ohne Funktion wird nicht gefragt.
+    std::function<bool()> darfSchliessen;
+    // Längste Zeichenzeit der letzten Bewegungen in ms (klingt ab), 0 = noch keine.
+    double zeichnenMs() const { return m_zeichnenMs; }
 
 signals:
     void geschlossen();
@@ -228,24 +288,24 @@ protected:
     void timerEvent(QTimerEvent *e) override;
 
 private:
-    void beginne(const Videoszene &s);
-    void setzeLaeuft(bool an);
+    void takte();                // Bildtakt nach dem Stand des Ablaufs an- oder abstellen
     void schalteWeiter();        // Bewegung zu Ende? Nächste aus der Warteschlange?
+    double jetzt() const { return static_cast<double>(m_zeit.nsecsElapsed()) / 1e6; }
     void fordereBild();          // auf dem gewählten Weg neu zeichnen
     void male(QPainter &p);      // ganze Fläche, in Fensterpunkten
 
-    Videoszene m_szene; // Ziel; steht, solange keine Bewegung läuft
-    Videoszene m_von;
-    std::optional<Videoszene> m_danach;
+    Videoablauf m_ablauf;
     Videogestaltung m_gestaltung;
     bool m_bewegt = false;
-    bool m_laeuft = false;
+    bool m_hilfslinien = false;
+    QString m_testbild;
     QBasicTimer m_takt;  // Bildtakt beim Prozessor; bei der Grafikkarte gibt ihn der Bildwechsel
     QBasicTimer m_wacht; // überwacht die Grafikkarte
     QElapsedTimer m_zeit;
     QWidget *m_rahmen = nullptr;          // bettet m_flaeche ein und besitzt sie
     VideoGpuflaeche *m_flaeche = nullptr; // nullptr = Prozessor
     Videomessung *m_messung = nullptr;
+    double m_zeichnenMs = 0;
 };
 
 class VideoSteuerung : public QDialog {
@@ -271,6 +331,8 @@ public:
     // Bauchbinden nach `sekunden` ausblenden, 0 = stehen lassen. Die
     // Siegerehrung bleibt immer stehen. Speichert nichts.
     void setzeAutoAus(int sekunden);
+    // Kiss and Cry: nächstes Feld nach `sekunden` von selbst aufdecken, 0 = von Hand.
+    void setzeAufdecken(int sekunden);
     // Wurde genau das, was für `bild` gewählt ist, zuletzt gesendet?
     bool zuletztGesendet(Videobild bild) const;
     // Vorschau auf Sendung geben; false, wenn dort nichts Zeigbares liegt.
@@ -282,18 +344,42 @@ public:
     void nimmWeg(const QString &grund = QString());
     Videowahl wahl() const { return m_wahl; }             // Vorschau
     const Videoszene &szene() const { return m_szene; }   // Vorschau
-    // Sind Ergebnis, Wertung und Siegerehrung des gewählten Turniers freigegeben? Sonst
-    // sendet die Fernsteuerung sie nicht und sendeMitRueckfrage() fragt nach. Gilt
-    // nur für den Ergebnisstand bei der Freigabe; jede Korrektur hebt sie auf.
-    bool ergebnisFreigegeben() const;
-    void setzeErgebnisFreigabe(bool an);
+    // Freigabe des Ergebnisses im gewählten Turnier. Ohne sie sendet die
+    // Fernsteuerung nichts, was das Ergebnis verrät, und sendeMitRueckfrage()
+    // fragt nach. Die Stufe Siegerehrung gibt nur die Plätze einzeln frei; ist
+    // Platz 1 gezeigt, gilt sie für alles. Gilt nur für den Ergebnisstand bei der
+    // Freigabe; jede Korrektur hebt sie auf.
+    enum class Freigabe { Gesperrt, Siegerehrung, Alles };
+    Freigabe freigabe() const;
+    void setzeFreigabe(Freigabe f);
+    // Darf `bild` ohne Rückfrage hinaus? Der Zwischenstand hat je Tanz eine eigene Freigabe.
+    bool freigegeben(Videobild bild) const;
+    bool ergebnisFreigegeben() const { return freigabe() == Freigabe::Alles; }
+    void setzeErgebnisFreigabe(bool an) { setzeFreigabe(an ? Freigabe::Alles : Freigabe::Gesperrt); }
     Videowahl sendewahl() const { return m_sendewahl; }
     const Videoszene &sendeszene() const { return m_sendeszene; }
     VideoAusgabe *ausgabe() const { return m_ausgabe; }
-    // Ausgabefenster auf dem gewählten Bildschirm öffnen bzw. schließen. Es
-    // beginnt leer: Was vorher geprobt wurde, geht nicht von selbst hinaus.
+    // Ausgabefenster auf dem gewählten Bildschirm öffnen bzw. alle Ausgaben
+    // beenden, ohne Rückfrage. Die erste Ausgabe beginnt leer: Was vorher geprobt
+    // wurde, geht nicht von selbst hinaus.
     void setzeAusgabeAktiv(bool an);
-    bool ausgabeAktiv() const { return m_ausgabe != nullptr; }
+    // Läuft irgendein Weg: Bildschirm, NDI, SDI oder Key/Fill?
+    bool ausgabeAktiv() const;
+    // Signalweg "sdi", "ndi" oder "schirme" starten; false mit Grund, wenn es nicht geht.
+    bool starteWeg(const QString &weg, QString *grund);
+    bool eckeAn() const { return !m_gestaltung.ecke1.isEmpty(); }
+    // Farben und Logo wechseln auf Sendung erst mit dem nächsten Bild.
+    Videogestaltung sendegestaltung() const;
+    // Stehende Tafel mit Tanz und Runde; folgt jeder gesendeten Tanz-Einblendung.
+    void schalteEcke(bool an);
+    // Fragt nach, wenn etwas auf Sendung ist. false = Bediener will weiterlaufen lassen.
+    bool darfEnden();
+    // Von der Fernsteuerung abgelehnter Befehl, damit es der Bediener auch hier sieht.
+    void meldeFernbefehl(const QString &grund);
+    // Zur laufenden Runde des laufenden Turniers; false, wenn nichts läuft.
+    bool zurLaufendenRunde();
+    // Was gerade getanzt wird, wenn etwas anderes gewählt ist; sonst leer.
+    QString laeuftAnderes() const;
     // Zeichenweg des Ausgabefensters, auch bei laufender Ausgabe. Speichert die Wahl.
     void setzeZeichenweg(Zeichenweg w);
     Zeichenweg zeichenweg() const { return m_zeichenweg; }
@@ -303,6 +389,7 @@ protected:
     // Esc schließt das Steuerfenster nicht (die Ausgabe liefe sonst mit zu).
     void keyPressEvent(QKeyEvent *e) override;
     void showEvent(QShowEvent *e) override;
+    void closeEvent(QCloseEvent *e) override;
     // Mausrad über Auswahl- und Zahlenfeldern verstellt nichts, es rollt die Spalte.
     bool eventFilter(QObject *o, QEvent *e) override;
 
@@ -325,8 +412,21 @@ private:
     void zeigeHinweise();
     void meldeZeichenwegGefallen(const QString &grund);
     void starteAutoAus();
+    void setzeEcke(bool an);
+    void deckeAuf(); // Kiss and Cry auf Sendung: nächstes Feld
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
+    void fuelleBildschirme();
+    void schirmWeg(QScreen *s);
+    void schirmDa();
+    void beginneErsteAusgabe();
+    void ausgabeGeaendert();
+    void setzeTestbild(bool an);
+    void ziffer(const QString &z);
+    void merkeFarben();
+    // Zum gezeigten Bild passendes Feld für Strg+Pfeiltasten.
+    QString blaetterfeld() const;
+    QString zwischenstand() const; // Inhalt des Zwischenstands zum Vergleichen
     int freigabeSchluessel(int turnier) const;
     void pruefeFreigaben();
     // Runde, an der der Ablauf des gewählten Turniers steht, wenn eine andere gewählt ist; sonst -1.
@@ -347,14 +447,29 @@ private:
     Videoszene m_sendeszene;
     Videowahl m_letzteSendung;  // bleibt nach dem Ausblenden stehen
     int m_autoSekunden = 0;     // 0 = Bauchbinden bleiben stehen
+    int m_aufdeckSekunden = 0;  // Kiss and Cry, 0 = von Hand
+    QList<int> m_punkteFuer;    // Turnier, Runde, Tanz, Startnummer, zu denen der Schritt gehört
     int m_sendeturnierId = 0;   // Turnier::id; der Index kann sich verschieben
     QString m_sendehinweis;     // warum das Sendebild weggenommen wurde
     int m_sendestarterId = 0;   // Paar auf Sendung; die Startnummer kann neu vergeben werden
     int m_listenTurnier = -1;   // Turnier und Runde, zu denen die Auswahllisten gehören
     int m_listenRunde = -1;
-    QHash<int, QString> m_freigegeben; // freigabeSchluessel() → Ergebnisstand bei der Freigabe
-    QString m_freigabehinweis;  // warum eine Freigabe erloschen ist
+    struct Freigabestand {
+        QString stand;
+        Freigabe stufe = Freigabe::Gesperrt;
+    };
+    QHash<int, Freigabestand> m_freigegeben; // freigabeSchluessel() → Stand bei der Freigabe
+    QHash<int, QString> m_erloschen;  // freigabeSchluessel() → Hinweis, bis neu freigegeben ist
+    QHash<int, QString> m_zwischenFrei; // freigabeSchluessel() → freigegebener Zwischenstand
+    QHash<int, int> m_platzJeTurnier; // Siegerehrung: wo die Reihe steht
+    QString m_freigabehinweis;  // warum etwas nicht gesendet wurde
+    QString m_fernhinweis;      // abgelehnter Befehl der Fernsteuerung
+    QString m_schirmhinweis;    // Ausgabebildschirm verschwunden
+    QString m_ausgabeschirm;    // schirmKennung() des Vollbilds, leer = Fenster
+    QString m_ziffern;          // getippte Startnummer
+    bool m_testbild = false;
     Videogestaltung m_gestaltung;
+    Videogestaltung m_gesendet; // Farben und Logo des Bilds auf Sendung
     Zeichenweg m_zeichenweg = Zeichenweg::Prozessor;
     QString m_zeichenhinweis;   // warum die Grafikkarte nicht (mehr) genutzt wird
     bool m_fuellt = false;
@@ -362,21 +477,24 @@ private:
     QFormLayout *m_form;
     QHBoxLayout *m_filterZeile;
     QComboBox *m_tagFilter, *m_flaechenFilter; // Eintrag 0 = alle
-    QComboBox *m_turnier, *m_runde, *m_tanz, *m_paar, *m_offizieller, *m_platz, *m_bildschirm, *m_hintergrund, *m_zeichenmit;
+    QComboBox *m_turnier, *m_runde, *m_tanz, *m_paar, *m_offizieller, *m_platz, *m_bildschirm, *m_hintergrund, *m_zeichenmit, *m_freigabe;
     QSpinBox *m_gruppe, *m_seite;
     QLineEdit *m_text1, *m_text2;
     QButtonGroup *m_bilder;
-    QPushButton *m_start, *m_farbe, *m_bildwahl, *m_senden, *m_weg, *m_zumTurnier, *m_zurRunde;
+    QPushButton *m_start, *m_farbe, *m_bildwahl, *m_senden, *m_weg, *m_zumTurnier, *m_zurRunde, *m_hinweisWeg, *m_testknopf;
+    QList<VideoSignalzeile *> m_signale;
+    QTimer *m_ziffernfrist;
+    std::unique_ptr<Wachhalter> m_wach;
     QFrame *m_sendekasten = nullptr;
     QLabel *m_hinweis, *m_sendetitel;
     VideoAusgabe *m_vorschau, *m_sendung;
     QPointer<VideoAusgabe> m_ausgabe;
     VideoFernsteuerung *m_fern = nullptr;
-    QCheckBox *m_fernAn, *m_freigabe, *m_pauseAn, *m_autoAn;
+    QCheckBox *m_fernAn, *m_fernNetz, *m_pauseAn, *m_autoAn, *m_aufdeckAn, *m_eckeAn;
     QTimeEdit *m_pauseBis;
     QComboBox *m_pauseMit;
-    QSpinBox *m_autoSek;
-    QTimer *m_autoAus;
+    QSpinBox *m_autoSek, *m_aufdeckSek;
+    QTimer *m_autoAus, *m_aufdecken;
     QPushButton *m_fernAdressen;
     QLabel *m_fernStand;
     QTimer *m_uhrTakt;

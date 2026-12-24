@@ -5,6 +5,8 @@
 
 #include <QFile>
 #include <QHash>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QList>
 #include <QStringList>
 
@@ -248,7 +250,10 @@ QString unbekannteHerkunft(const Verein &verein, const Turnier &t)
 
 QImage flaggenbild(const QString &kennung)
 {
+    // Auch der Bildgeber (videosignal.h) zeichnet, in seinem eigenen Programmfaden.
+    static QMutex sperre;
     static QHash<QString, QImage> bilder;
+    const QMutexLocker halt(&sperre);
     auto it = bilder.find(kennung);
     if (it == bilder.end())
         it = bilder.insert(kennung, kennung.isEmpty() ? QImage() : QImage(pfad(kennung)));

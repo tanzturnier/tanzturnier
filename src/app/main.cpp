@@ -4,6 +4,7 @@
 #include "hauptfenster.h"
 #include "systemfarben.h"
 #include "videoausgabe.h"
+#include "videosignal.h"
 #include "systemmeldung.h"
 
 #include <QApplication>
@@ -11,6 +12,7 @@
 #include <QMutex>
 #include <QTemporaryDir>
 #include <QFont>
+#include <QFontDatabase>
 #include <QIcon>
 #include <QLibraryInfo>
 #include <QLocale>
@@ -93,6 +95,9 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 //                                    alle Videoeinblendungen der Demo als PNG (1920×1080) in ORDNER
 //   tanzturnier --video-messen       Zeichenwege der Videoausgabe (Prozessor, Grafikkarte) prüfen und messen,
 //                                    öffnet dafür für etwa eine halbe Minute Ausgabefenster
+//   tanzturnier --video-signale [bild|takt|ndi|sdi]
+//                                    Bildgeber für NDI, SDI und Key/Fill prüfen und messen (etwa 20 s); sendet dabei
+//                                    ein Testbild an NDI und die erste DeckLink-Karte, wenn vorhanden
 //   zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)
 int main(int argc, char *argv[])
 {
@@ -107,6 +112,9 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("Tanzturnier"));
     QApplication::setApplicationVersion(QStringLiteral(TANZTURNIER_VERSION));
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/branding/tanzturnier-logo.png")));
+    // Schrift der Videoeinblendungen, auf jedem System dieselbe (assets/schrift/README.md).
+    for (const char *datei : {":/schrift/Inter-Regular.otf", ":/schrift/Inter-Bold.otf"})
+        QFontDatabase::addApplicationFont(QString::fromLatin1(datei));
     // Kein eigener Stil: Qt wählt den nativen („macos“, „windows11“). Farben der
     // Oberfläche folgen Hell/Dunkel (systemfarben.h); TANZTURNIER_FARBSCHEMA=hell|dunkel
     // erzwingt das Schema nur für diese App (Prüfen, Bildschirmfotos).
@@ -135,7 +143,8 @@ int main(int argc, char *argv[])
     const QStringList argumente = app.arguments();
 #ifdef Q_OS_WIN
     if (argumente.contains(QStringLiteral("--selbsttest")) || argumente.contains(QStringLiteral("--druck-beispiele"))
-        || argumente.contains(QStringLiteral("--video-beispiele")) || argumente.contains(QStringLiteral("--video-messen")))
+        || argumente.contains(QStringLiteral("--video-beispiele")) || argumente.contains(QStringLiteral("--video-messen"))
+        || argumente.contains(QStringLiteral("--video-signale")))
         anKonsoleHaengen();
 #endif
     QFile protokollDatei;
@@ -176,6 +185,13 @@ int main(int argc, char *argv[])
     if (argumente.contains(QStringLiteral("--video-messen"))) {
         int fehler = 0;
         for (const QString &z : tz::messeVideowege(&fehler))
+            qInfo("%s", qPrintable(z));
+        return fehler ? 1 : 0;
+    }
+    if (const qsizetype s = argumente.indexOf(QStringLiteral("--video-signale")); s >= 0) {
+        const QString nur = argumente.value(s + 1);
+        int fehler = 0;
+        for (const QString &z : tz::pruefeVideosignale(&fehler, nur.startsWith(QLatin1Char('-')) ? QString() : nur))
             qInfo("%s", qPrintable(z));
         return fehler ? 1 : 0;
     }

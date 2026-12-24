@@ -106,6 +106,15 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videofenster.cpp
     videogpu.h
     videogpu.cpp
+    videosignal.h
+    videosignal.cpp
+    videosignalprobe.cpp
+    videosignalzeile.h
+    videosignalzeile.cpp
+    wachhalten.h
+    wachhalten.cpp
+    videondi.cpp
+    videodecklink.cpp
     videofernsteuerung.h
     videofernsteuerung.cpp
     flaggen.h
@@ -126,7 +135,7 @@ target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network 
 target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload online esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport Qt6::HttpServer
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(APPLE)
-    target_link_libraries(tanzturnier PRIVATE rahmenmac)
+    target_link_libraries(tanzturnier PRIVATE rahmenmac "-framework IOKit" "-framework CoreFoundation") # wachhalten.cpp, DeckLink
     # Mit clang++ binden (swiftc versteht Schalter aus Qt/Homebrew nicht); die
     # Swift-Bibliotheken liegen im SDK, zur Laufzeit in /usr/lib/swift.
     set_target_properties(tanzturnier PROPERTIES LINKER_LANGUAGE CXX)
@@ -191,6 +200,15 @@ qt_add_resources(tanzturnier "videoshader"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/video/anzeige.frag.qsb"
 )
 
+# Schrift der Videoeinblendungen (Herkunft und Lizenz: assets/schrift/README.md)
+qt_add_resources(tanzturnier "videoschrift"
+    PREFIX "/schrift"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift"
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/Inter-Regular.otf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/Inter-Bold.otf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL.txt"
+)
+
 # Flaggen der Videoeinblendungen (Herkunft: assets/flaggen/README.md)
 file(GLOB TANZTURNIER_FLAGGEN CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/flaggen/*/*.png")
 qt_add_resources(tanzturnier "flaggen"
@@ -214,4 +232,8 @@ if(EXISTS "${TANZTURNIER_QTBASE_DE}")
 else()
     message(WARNING "qtbase_de.qm nicht gefunden (${TANZTURNIER_QTBASE_DE}); Qt-Standardknöpfe bleiben englisch, "
                     "sofern die Übersetzung nicht zur Laufzeit im Qt-Ordner liegt.")
+endif()
+
+if(WIN32)
+    target_link_libraries(tanzturnier PRIVATE winmm) # Zeitgeber des Bildgebers, videosignal.cpp
 endif()

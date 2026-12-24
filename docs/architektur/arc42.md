@@ -1099,6 +1099,14 @@ flowchart LR
   - QRhi steht in privaten Qt-Headern ohne Zusage zur Binärschnittstelle (`docs/bauen.md`).
   - Software-Treiber (llvmpipe, Microsoft Basic Render Driver) gelten als „keine Grafikkarte“.
 
+### ADR-25: Videosignale mit Alphakanal über einen eigenen Bildgeber
+
+- **Status:** angenommen 2026-12-24.
+- **Zusammenhang:** Fernsehproduktionen nehmen Grafik als Key und Fill über SDI oder als NDI mit Alphakanal an, mit festem Bildtakt. Ein Bildschirmausgang kann beides nicht.
+- **Entscheidung:** `app/videosignal.*` erzeugt Bilder fester Größe in einem eigenen Programmfaden und rechnet jedes auf seinen Zeitpunkt (Bildnummer mal Bilddauer). Dahinter liegen austauschbare Senken: NDI, DeckLink/UltraStudio, zwei Bildschirme. Gezeichnet wird mit demselben Code wie im Fenster, in Streifen auf mehreren Kernen. Die DeckLink-Schnittstelle (freie Lizenz, `src/extern/decklink`) und die NDI-Laufzeit werden zur Laufzeit geladen.
+- **Folgen:** Kein Pflichtbestandteil kommt dazu, ohne Treiber fehlt nur der jeweilige Weg. Bildpunkte sind nur ganz deckend oder ganz durchsichtig; damit ist die Art des Alphas gleichgültig, weiche Schatten und halbdurchsichtige Flächen scheiden aus. Zeichenfunktionen und ihre Zwischenspeicher müssen aus mehreren Fäden benutzbar bleiben.
+- **Verworfen:** NDI-Laufzeit mitliefern (Lizenzbedingungen), Key und Fill allein über zwei HDMI-Ausgänge (nicht bildgenau; nur als Behelf angeboten).
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1123,6 +1131,8 @@ flowchart LR
 | 2026-12-24 | Videoausgabe: Animationen aus deckenden Flächen, Kanten ohne Glättung in jeder Größe, Einteilung und Paar wechseln nicht mehr von selbst auf Sendung, Freigabe des Ergebnisses für die Fernsteuerung, mehr Information (Tanz n von m, Namen statt Nummern, Herkunft, Medaillenfarben) | Zweite Fernsehgrafik-Prüfung |
 | 2026-12-24 | Videoausgabe: Einblendung „Wertung“ (Plätze je Tanz und Summe der Endrunde), gesperrt wie das Ergebnis; Tanzkürzel einheitlich in `kern/begriffe` | Nutzerauftrag |
 | 2026-12-24 | Videoausgabe: Bauchbinden wahlweise nach einigen Sekunden ausblenden, Pausentafel mit „Weiter um …“ | Nutzerauftrag |
+| 2026-12-24 | Videoausgabe für Fernsehproduktionen (ADR-25): Bildgeber mit Alphakanal, SDI über DeckLink/UltraStudio, NDI, Key/Fill auf zwei Bildschirmen, Testbild; neue Tafeln, eigene Farben und Logo, zweistufige Freigabe, Schalter `--video-signale` | Prüfung aus Sicht der Fernsehgrafik |
+| 2026-12-24 | Videoausgabe: Kiss and Cry und Punkte im Tanz für AJS-Endrunden (`ajsZwischenstand` in `kern/ajs`), stehende Tafel mit Tanz und Runde, mitgelieferte Schrift Inter (OFL), Zeitgeber mit hoher Auflösung unter Windows (`winmm`) | Nutzerauftrag |
 | 2026-12-24 | Videoausgabe: Ausgabefenster umschaltbar zwischen Prozessor und Grafikkarte, Rückfall mit Meldung, Schalter `--video-messen` (5.3, ADR-24, 2.1 private Header von Qt Gui) | Nutzerauftrag |
 | 2026-12-24 | Videoausgabe: Freigabe des Ergebnisses für Maus und Stream Deck, an den Ergebnisstand gebunden; Ausgabe beginnt leer; Sperre bei offener Stichrunde um Platz 1 und bei Hoffnungsrunde ohne Folgerunde (`folgerundeOhneBeste`, auch Saalmonitor); Windows-Pakete enthalten Microsoft-Laufzeit und OpenSSL | Fünf Prüfungen der Videoausgabe |
 | 2026-12-20 | Mehrplatz 2a: Startauswahl zeigt im Netz gefundene Veranstaltungen live neben den lokalen; Öffnen verbindet als Arbeitsplatz (`mehrplatz.md` 15) | Nutzerauftrag „auf der startzseite möchte ich dirket alles sehen was ich im netzwerk gefunden habe“ |

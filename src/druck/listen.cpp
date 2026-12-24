@@ -757,7 +757,9 @@ Dokument stichrundenwertung(const Veranstaltung &v, const Druckauftrag &a)
                             QString::number(p.summe, 'g', 4), regelText(p)}});
     }
     std::sort(erg.zeilen.begin(), erg.zeilen.end(), [](const Zeile &x, const Zeile &y) { return x.zellen.at(0) < y.zellen.at(0); });
-    erg.hinweise << stichrundenSatz(t, *s, regeln);
+    erg.hinweise << (stichrundeUeberholt(t, *s)
+                         ? tx("Zählt nicht: Das Ergebnis der Endrunde wurde geändert, die Paare teilen den Platz nicht mehr")
+                         : stichrundenSatz(t, *s, regeln));
     if (!s->angesetztDurch.empty())
         erg.hinweise << tx("Angesetzt durch: ") + q(s->angesetztDurch);
     d.abschnitte << erg;

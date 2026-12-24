@@ -308,8 +308,14 @@ if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
     }
     # Microsoft-Laufzeit und Gegenprobe OpenSSL: fehlen auf fremden Rechnern, hier faellt das nicht auf.
     . (Join-Path $PSScriptRoot 'laufzeit.ps1')
+    $Ergebnis.OpenSSL = 0
     try {
         if (-not (Get-ChildItem $ProgOrdner -Filter 'libcrypto-3*.dll')) { Copy-OpenSslDll $ProgOrdner (Join-Path $BauOrdner 'CMakeCache.txt') }
+    } catch {
+        $Ergebnis.OpenSSL = 'fehlt'
+        Sag "ACHTUNG: $($_.Exception.Message) Ohne libcrypto startet das Programm auf anderen Rechnern nicht."
+    }
+    try {
         Sag "Microsoft-Laufzeit: $(Copy-MsvcLaufzeit $ProgOrdner $Architektur.ToLower())"
         $Ergebnis.Laufzeit = 0
     } catch {
@@ -318,6 +324,20 @@ if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
     }
     Sag "Programm zum Starten: $ProgOrdner\tanzturnier.exe"
 
+    Abschnitt 'Videoausgabe messen'
+    # Oeffnet fuer etwa eine halbe Minute Ausgabefenster; Messwerte stehen im Protokoll.
+    foreach ($schalter in 'messen', 'signale') {
+        $VideoProt = Join-Path (Split-Path $Bericht) "video-$schalter.txt"
+        $v = Start-Process (Join-Path $ProgOrdner 'tanzturnier.exe') -ArgumentList "--video-$schalter", '--protokoll', "`"$VideoProt`"" -PassThru -Wait
+        Sag "Video-${schalter}: Exit-Code $($v.ExitCode), Protokoll $VideoProt"
+        if (Test-Path $VideoProt) { Get-Content $VideoProt -Encoding UTF8 | Where-Object { $_ -match 'FEHLER|ausgelassen|ausgefallen' } | ForEach-Object { Sag "    $_" } }
+    }
+
+    if (($Ergebnis.OpenSSL -ne 0) -or ($Ergebnis.Laufzeit -ne 0)) {
+        # Ein Installer ohne diese Dateien liefe nur auf diesem Rechner.
+        $Ergebnis.Installer = 'nicht gebaut (Laufzeitdateien fehlen)'
+        Sag 'Installer wird nicht gebaut, weil Laufzeitdateien fehlen - siehe oben.'
+    } else {
     Abschnitt 'Installer (NSIS)'
     $Version = (Select-String -Path (Join-Path $BauOrdner 'CMakeCache.txt') -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(.*)$').Matches.Groups[1].Value
     if (-not $Version) { $Version = 'unbekannt' }
@@ -328,6 +348,7 @@ if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
     if (($Ergebnis.Installer -eq 0) -and (Test-Path $InstallerPfad)) {
         Sag ("Installer: {0} ({1:N1} MB)" -f $InstallerPfad, ((Get-Item $InstallerPfad).Length / 1MB))
     } elseif ($Ergebnis.Installer -eq 0) { $Ergebnis.Installer = 'fehlt'; Sag 'Installer wurde nicht erzeugt - siehe Protokoll.' }
+    }
 }
 
 Abschnitt 'Zusammenfassung'
@@ -336,5 +357,5 @@ Sag "Programm (Bauordner): $Exe"
 if (Test-Path (Join-Path $ProgOrdner 'tanzturnier.exe')) { Sag "Programm (Projekt):   $ProgOrdner\tanzturnier.exe" }
 if ($InstallerPfad -and (Test-Path $InstallerPfad)) { Sag "Installer:            $InstallerPfad" }
 Sag "Bericht:  $Bericht"
-$ok = ($Ergebnis.Konfigurieren -eq 0) -and ($Ergebnis.Bauen -eq 0) -and ($Ergebnis.Tests -eq 0) -and ($Ergebnis.Selbsttest -eq 0) -and ($Ergebnis.Installer -eq 0) -and ($Ergebnis.Laufzeit -eq 0)
+$ok = ($Ergebnis.Konfigurieren -eq 0) -and ($Ergebnis.Bauen -eq 0) -and ($Ergebnis.Tests -eq 0) -and ($Ergebnis.Selbsttest -eq 0) -and ($Ergebnis.Installer -eq 0) -and ($Ergebnis.Laufzeit -eq 0) -and ($Ergebnis.OpenSSL -eq 0)
 if ($ok) { Sag 'GESAMT: alles gruen'; exit 0 } else { Sag 'GESAMT: nicht alles gruen - siehe oben'; exit 1 }

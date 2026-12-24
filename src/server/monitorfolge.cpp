@@ -240,9 +240,8 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
     const Runde &r = t.runden[static_cast<std::size_t>(k)];
     if (!istAuswahlrunde(r) || istHoffnungsrunde(t, k + 1) || folgerundeOhneBeste(t, k))
         return;
-    std::vector<int> weiter = t.runden[static_cast<std::size_t>(k) + 1].startnummern;
-    std::sort(weiter.begin(), weiter.end());
-    weiter.erase(std::unique(weiter.begin(), weiter.end()), weiter.end());
+    // Nicht einfach das Feld der nächsten Runde: Das kann das Kleine Finale der Übrigen sein.
+    const std::vector<int> weiter = weitergekommene(t, k);
     if (weiter.empty())
         return;
     const std::string naechste = rundenName(t, k + 1);

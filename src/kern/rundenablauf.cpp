@@ -425,7 +425,10 @@ bool folgerundeOhneBeste(const Turnier &t, int ri)
     for (std::size_t i = 0; i < summen.size(); ++i) {
         const int nr = r.startnummern[i];
         const bool ausfall = std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
-                                         [nr](const Rundenausfall &a) { return a.startnummer == nr; });
+                                         [nr](const Rundenausfall &a) {
+                                             return a.startnummer == nr
+                                                 && (a.abTanz == 0 || a.art == Ausfallart::Disqualifikation);
+                                         });
         if (!ausfall && summen[i] > besteWeiter && !std::binary_search(weiter.begin(), weiter.end(), nr))
             ++bessere;
     }

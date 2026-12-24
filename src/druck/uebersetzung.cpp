@@ -219,6 +219,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Platz 1 (Gleichstand nach Skating)", "1st place (tie after skating)"},
         {"Meisterschaftsqualifikation", "Championship qualification"},
         {"Wertung noch nicht vollständig", "Marking not yet complete"},
+        {"Zählt nicht: Das Ergebnis der Endrunde wurde geändert, die Paare teilen den Platz nicht mehr",
+         "Not counted: the result of the final was changed, the couples no longer share the place"},
 
         // --- Auslosung, Runden ---------------------------------------------------------
         {"Alle Tänze", "All dances"},

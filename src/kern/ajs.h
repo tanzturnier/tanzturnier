@@ -147,6 +147,11 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &startnummern, 
                        const std::vector<Rundenausfall> &ausfaelle = {});
 // Wie oben für Runde `r` des Turniers (Tänze aus effektiveTaenze, Ausfälle der Runde).
 AjsAuswertung werteAjsRunde(const Turnier &t, const Runde &r);
+// Stand nach den ersten `taenze` Tänzen, nur mit den Paaren, deren Wertungen bis
+// dahin vollständig sind (Kiss and Cry: der aktuelle Platz unter den schon
+// gewerteten). `vollstaendig` = alle Paare der Runde sind dabei. Nicht
+// `auswertbar`, solange kein Paar fertig ist oder die Festlegung Mängel hat.
+AjsAuswertung ajsZwischenstand(const Turnier &t, const Runde &r, int taenze);
 
 // Auswahl der Weiterkommenden: `anzahl` vom Turnierleiter vorgegeben. Stehen
 // an der Grenze mehrere Paare gleich, kommen nach WDSF alle weiter (HB 3.11,
