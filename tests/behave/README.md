@@ -42,6 +42,7 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 | `06-fahren` | Vorschau, Tasten, Ausblenden, Bildschirm abgezogen |
 | `07-fernsteuerung` | Stream Deck |
 | `08-signalweg` | Key und Fill, Bildtakt, Halbbilder, SDI gegen die nachgebaute Karte |
+| `10-formation` | Formationsturniere nach TSO 2027: Startfolge, Großes und Kleines Finale |
 | `09-nur-am-geraet` | nur am echten Gerät zu prüfen, wird immer übersprungen |
 
 ## Was die Szenarien nicht leisten
@@ -49,7 +50,7 @@ cd tests/behave && QT_QPA_PLATFORM=offscreen TANZTURNIER=../../build/linux/src/a
 - Ob ein Bild gut aussieht, entscheidet ein Mensch: Wirkung der Schrift, Aufteilung, Lesbarkeit auf dem Handy, Gefühl der Bewegung. Dafür bleibt der Prüfer.
 - Hardware (`09-nur-am-geraet`): SDI am Mischer, NDI in 2160p50, Windows- und macOS-Grafik, alte Laptops.
 - Umschalten zwischen Prozessor und Grafikkarte prüft `--video-beispiele` und `--video-messen`.
-- Formationen fehlen noch; ihre Einblendungen entstehen gerade.
+- WDSF-Formationen mit absoluter Wertung (Kiss and Cry) fehlen noch.
 
 ## Neues Szenario
 

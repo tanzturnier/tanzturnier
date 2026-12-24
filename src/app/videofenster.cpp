@@ -9,6 +9,7 @@
 #include "videosignalzeile.h"
 #include "wachhalten.h"
 
+#include "kern/formation.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/gesamtergebnis.h"
@@ -1320,6 +1321,10 @@ void VideoSteuerung::fuelleAbhaengige()
                 if (startet(m))
                     nummern.push_back(m.startnummer);
         std::sort(nummern.begin(), nummern.end());
+        // Einzelvorträge (Formation): in Auftrittsfolge, „nächstes“ ist dann der nächste Auftritt.
+        if (r && r->einzelvortrag)
+            if (const std::vector<int> folge = startfolge(*t, *r); folge.size() == nummern.size())
+                nummern = folge;
         for (int nr : nummern) {
             const QString name = videoStarterName(m_v, *t, nr);
             m_paar->addItem(name.isEmpty() ? QString::number(nr) : tr("%1 – %2").arg(nr).arg(name), nr);

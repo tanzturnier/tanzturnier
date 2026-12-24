@@ -102,6 +102,42 @@ def _(c, n):
     gleich(stand(c)["wahl"]["runde"], n - 1, "Runde")
 
 
+@schritt("es ist Startnummer {n:d} gewählt")
+def _(c, n):
+    blaettere_bis(c, "paar", lambda s: s["wahl"]["startnummer"] == n)
+
+
+@schritt("ich alle Auftritte durchblättere")
+def _(c):
+    c.stand.tu("blaettere", "paar", um=-99)
+    c.auftritte = []
+    for _ in range(vorschau_zahl(c)):
+        c.auftritte.append(vorschau(c))
+        c.stand.tu("blaettere", "paar")
+
+
+def vorschau_zahl(c):
+    return int(vorschau(c)["oberzeile"].rsplit(" von ", 1)[1])
+
+
+@schritt("heißen sie der Reihe nach „{wort} 1 von {n:d}“ bis „{wort2} {m:d} von {k:d}“")
+def _(c, wort, n, wort2, m, k):
+    gleich([a["oberzeile"].rsplit(" · ", 1)[1] for a in c.auftritte],
+           ["%s %d von %d" % (wort, i + 1, n) for i in range(m)], "Auftritte")
+    assert len({a["kennung"] for a in c.auftritte}) == n, "eine Startnummer kommt doppelt"
+
+
+@schritt("die Startfolge nennt dieselbe Reihenfolge")
+def _(c):
+    c.stand.tu("waehle", "Einteilung")
+    gleich([z["mitte"] for z in alle_seiten(c)], [a["titel"] for a in c.auftritte], "Startfolge")
+
+
+@schritt("stehen in der Liste die Plätze „{t}“")
+def _(c, t):
+    gleich(", ".join(z["links"] for z in alle_seiten(c)), t, "Plätze")
+
+
 @schritt("es ist Tanz {n:d} gewählt")
 def _(c, n):
     blaettere_bis(c, "tanz", lambda s: s["wahl"]["tanz"] == n - 1)
@@ -376,6 +412,11 @@ def _(c, t):
     gleich(vorschau(c)["oberzeile"], t, "Oberzeile")
 
 
+@schritt("die Zeile darüber enthält „{t}“")
+def _(c, t):
+    assert t in vorschau(c)["oberzeile"], vorschau(c)["oberzeile"]
+
+
 @schritt("lautet die Kennung „{t}“")
 def _(c, t):
     gleich(vorschau(c)["kennung"], t, "Kennung")
@@ -407,7 +448,7 @@ def _(c, t):
     assert stand(c)["sendung"]["hervorgehoben"].startswith(t), stand(c)["sendung"]["hervorgehoben"]
 
 
-@schritt("beginnt die Flagge mit „{t}“")
+@schritt("beginnt die Flagge mit „{t}“", "die Flagge beginnt mit „{t}“")
 def _(c, t):
     assert vorschau(c)["flagge"].startswith(t), vorschau(c)["flagge"]
 

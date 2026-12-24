@@ -8,8 +8,10 @@
 
 #include "demo.h"
 #include "daten/regelwerkdatei.h"
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/formation.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
@@ -358,6 +360,69 @@ bool Pruefstand::lage(const QString &name, QString *grund)
                     setzeAjsWertung(r.ajs, d, r.startnummern[i], id, 925 - static_cast<int>(i) * 25, 900 - static_cast<int>(i) * 25);
     } else if (name == QLatin1String("Punkte korrigiert")) {
         setzeAjsAbzug(endrunde().ajs, 1, endrunde().startnummern[1], 1000);
+    } else if (name.startsWith(QLatin1String("Formation"))) {
+        // Ligaturnier mit acht Formationen, fünf davon mit der Mehrheit der Kreuze.
+        meldeMitgelieferteRegelwerkeAn();
+        const Regelwerk *tso = findeRegelwerk(Verband::DTV, "2027");
+        std::string f = "Regelwerk DTV 2027 fehlt.";
+        Turnier &x = t();
+        if (name == QLatin1String("Formation Vorrunde")) {
+            v.regelwerk.tso = "2027"; // Formation steht erst in dieser Fassung
+            x.wettbewerbsart = "Formation";
+            x.turnierform = "LT";
+            x.titel = "Regionalliga Süd Latein";
+            x.startgruppe = "Hauptgruppe";
+            x.startklasse = "Regionalliga";
+            x.turnierart = "Latein";
+            x.datum = "2027-03-06";
+            x.taenze = {"Vortrag"};
+            x.runden.clear();
+            x.stichrunden.clear();
+            x.meldungen.clear();
+            x.wertungsrichterIds.clear();
+            for (int i = 0; i < 6; ++i) {
+                Wertungsrichter w;
+                w.id = 9100 + i;
+                w.kennung = std::string(1, static_cast<char>('A' + i));
+                v.wertungsrichter.push_back(w);
+                x.wertungsrichterIds.push_back(w.id);
+            }
+            for (int nr = 1; nr <= 8; ++nr) {
+                Starter s;
+                s.id = 9200 + nr;
+                s.art = StarterArt::Team;
+                s.verein.name = "TSC Beispielstadt " + std::to_string(nr);
+                s.verein.ltv = nr % 2 ? "Bayern" : "TBW";
+                s.teamname = s.verein.name + " A";
+                v.starter.push_back(s);
+                Meldung m;
+                m.starterId = s.id;
+                m.startnummer = nr;
+                m.anwesenheit = Anwesenheit::Anwesend;
+                x.meldungen.push_back(m);
+            }
+            if (!tso || !legeErsteRundeAn(x, true, *tso, &f)) {
+                *grund = QString::fromStdString(f);
+                return false;
+            }
+            loseStartfolge(x, 0, 4711, "2027-03-06T18:00:00");
+        } else if (name == QLatin1String("Formation Finals")) {
+            const int kreuze[] = {6, 6, 5, 4, 4, 3, 1, 1};
+            for (std::size_t s = 0; s < 8; ++s)
+                for (std::size_t w = 0; w < 6; ++w)
+                    x.runden[0].wertungen[0][s][w] = static_cast<int>(w) < kreuze[s] ? 1 : 0;
+            if (!tso || !legeNaechsteRundeAn(x, 0, 5, Rundenart::Endrunde, *tso, &f)) {
+                *grund = QString::fromStdString(f);
+                return false;
+            }
+            loseStartfolge(x, 1, 4712, "2027-03-06T20:00:00");
+            loseStartfolge(x, 2, 4713, "2027-03-06T20:30:00");
+        } else {
+            // Kleines Finale gewertet, danach „Formation gewertet“ auch das Große.
+            Runde &r = x.runden.at(name == QLatin1String("Formation gewertet") ? 2 : 1);
+            for (std::size_t s = 0; s < r.wertungen[0].size(); ++s)
+                std::fill(r.wertungen[0][s].begin(), r.wertungen[0][s].end(), static_cast<int>(s) + 1);
+        }
     } else {
         *grund = QStringLiteral("Unbekannte Lage „%1“.").arg(name);
         return false;
