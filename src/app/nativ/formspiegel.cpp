@@ -101,8 +101,8 @@ void FormSpiegel::geaendert(const QString &id, const QString &wert)
             if (wahr(k->isChecked()) != wert)
                 k->click();
         } else if (auto *l = qobject_cast<QListWidget *>(w)) {
-            if (QListWidgetItem *z = l->item(id.section(u'_', 1).toInt()))
-                z->setCheckState(wert == u'1' ? Qt::Checked : Qt::Unchecked);
+            if (QListWidgetItem *zeile = l->item(id.section(u'_', 1).toInt()))
+                zeile->setCheckState(wert == u'1' ? Qt::Checked : Qt::Unchecked);
         }
     }
     spiegele(); // auch nach Ablehnung: nimmt die Eingabe zurück

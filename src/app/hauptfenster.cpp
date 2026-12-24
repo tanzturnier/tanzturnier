@@ -1240,7 +1240,7 @@ void Hauptfenster::oeffneCheckinHeute()
     oeffneCheckin(-1, !tag ? QString()
                       : m_tagFilter->currentIndex() > 0
                           ? m_tagFilter->currentData().toString()
-                          : QString::fromStdString(aktuellerTag(m_veranstaltung, QDate::currentDate().toString(Qt::ISODate).toStdString())));
+                          : QString::fromStdString(aktuellerTag(m_veranstaltung, turnierdatum().toString(Qt::ISODate).toStdString())));
 }
 
 CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
@@ -1737,7 +1737,7 @@ void Hauptfenster::aktualisiereNavigationszeilen()
 std::vector<Turniergruppe> Hauptfenster::aktuelleGruppen() const
 {
     const QString tag = m_tagFilter->currentIndex() > 0 ? m_tagFilter->currentData().toString()
-                                                        : QDate::currentDate().toString(Qt::ISODate);
+                                                        : turnierdatum().toString(Qt::ISODate);
     return turniergruppen(m_veranstaltung, tag.toStdString());
 }
 
@@ -1950,8 +1950,7 @@ void Hauptfenster::filtereTurniere()
         int gruppenSichtbar = 0;
         for (int j = 0; j < gruppe->childCount(); ++j) {
             QTreeWidgetItem *item = gruppe->child(j);
-            // Laufende Turniere bleiben auch bei der Wahl eines anderen Tages sichtbar.
-            const bool tagPasst = !tagGefiltert || schluessel == QLatin1String("laeuft") || item->data(0, RolleTag).toString() == tagWahl;
+            const bool tagPasst = !tagGefiltert || item->data(0, RolleTag).toString() == tagWahl;
             const int fl = item->data(0, RolleFlaeche).toInt();
             const bool flaechePasst = flaechenWahl < 0
                                       || (flaechenWahl == 0 ? !bekannteFlaechen.contains(fl) : fl == flaechenWahl);

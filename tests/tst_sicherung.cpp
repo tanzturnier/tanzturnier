@@ -234,7 +234,7 @@ void TstSicherung::beschaedigteSicherung()
     QVERIFY(!eintrag.lesbar);
     QVERIFY(!eintrag.fehler.isEmpty());
     QVERIFY(!sicherungen(pfad).first().lesbar);
-    const int vorher = sicherungen(pfad).size();
+    const int vorher = static_cast<int>(sicherungen(pfad).size());
     QString fehler;
     QVERIFY(!stelleSicherungWiederHer(s.pfad, pfad, v, e, nullptr, nullptr, &fehler));
     QVERIFY(fehler.contains("beschädigt"));

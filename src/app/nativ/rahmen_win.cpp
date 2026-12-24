@@ -2,6 +2,8 @@
 // mit Mica-Hintergrund.
 #include "winui.h"
 
+#include <algorithm>
+
 #include "nativrahmen.h"
 
 #include "systemfarben.h"
@@ -49,6 +51,40 @@ ctl::FontIcon symbolbild(const QString &name)
     return bild;
 }
 
+// Farbe des Zustands wie in der Turnierliste; ohne Zustand bleibt die Textfarbe.
+void faerbe(const ctl::FontIcon &bild, const QString &zustand)
+{
+    if (zustand.isEmpty())
+        return;
+    const QColor f = zustand == QLatin1String("laeuft")        ? farbe(Farbrolle::Aktiv)
+                     : zustand == QLatin1String("erledigt")    ? farbe(Farbrolle::Erfolg)
+                     : zustand == QLatin1String("ausgefallen") ? farbe(Farbrolle::Wartet)
+                                                               : farbe(Farbrolle::Gedaempft);
+    bild.Foreground(xaml::Media::SolidColorBrush(
+        winrt::Windows::UI::Color{255, static_cast<uint8_t>(f.red()), static_cast<uint8_t>(f.green()), static_cast<uint8_t>(f.blue())}));
+}
+
+// Inhalt einer Zeile: Name links (wird bei Platzmangel gekürzt), Zusatz rechts.
+ctl::Grid zeileninhalt()
+{
+    ctl::Grid g;
+    g.ColumnSpacing(8);
+    ctl::ColumnDefinition links, rechts;
+    links.Width({1, xaml::GridUnitType::Star});
+    rechts.Width({0, xaml::GridUnitType::Auto});
+    g.ColumnDefinitions().Append(links);
+    g.ColumnDefinitions().Append(rechts);
+    ctl::TextBlock titel, zusatz;
+    titel.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+    zusatz.FontSize(12);
+    zusatz.Opacity(0.7);
+    zusatz.VerticalAlignment(xaml::VerticalAlignment::Center);
+    ctl::Grid::SetColumn(zusatz, 1);
+    g.Children().Append(titel);
+    g.Children().Append(zusatz);
+    return g;
+}
+
 // Aufbau der Liste ohne Beschriftungen und Klappstand: Nur wenn er sich ändert,
 // muss die Liste neu gebaut werden.
 QStringList geruest(const QJsonArray &abschnitte)
@@ -64,19 +100,22 @@ QStringList geruest(const QJsonArray &abschnitte)
     return l;
 }
 
-// Rollbereich der Turnierliste in der Vorlage der NavigationView.
-ctl::ScrollViewer rollbereich(const xaml::DependencyObject &wurzel)
+// Benanntes Teil aus der Vorlage der NavigationView.
+template<class T> T vorlagenteil(const xaml::DependencyObject &wurzel, std::wstring_view name)
 {
     using Baum = xaml::Media::VisualTreeHelper;
     for (int i = 0, n = Baum::GetChildrenCount(wurzel); i < n; ++i) {
         const auto kind = Baum::GetChild(wurzel, i);
-        if (const auto s = kind.try_as<ctl::ScrollViewer>(); s && s.Name() == L"MenuItemsScrollViewer")
-            return s;
-        if (const auto s = rollbereich(kind))
-            return s;
+        if (const auto e = kind.try_as<xaml::FrameworkElement>(); e && e.Name() == name)
+            return e.try_as<T>();
+        if (const auto t = vorlagenteil<T>(kind, name))
+            return t;
     }
     return nullptr;
 }
+
+// So viel bleibt der Turnierliste auch bei aufgeklappten Stammdaten (drei Zeilen).
+constexpr double kMindesthoeheListe = 132;
 
 class RahmenWin final : public NativRahmen {
 public:
@@ -118,12 +157,16 @@ public:
             geklapptWurde(a.CollapsedItemContainer(), false);
         });
         m_nav.SizeChanged([this](auto &&, xaml::SizeChangedEventArgs const &a) { m_nav.OpenPaneLength(a.NewSize().Width); });
+        m_nav.Loaded([this](auto &&, auto &&) { verbindeAufteilung(); });
         qCDebug(kRahmen, "Navigation bereit");
         m_leiste = new Insel(m_nav, fenster);
         m_leiste->setMinimumWidth(220);
         m_leiste->setMaximumWidth(380);
         setzeThema();
-        connect(Farbschema::instanz(), &Farbschema::geaendert, this, [this] { setzeThema(); });
+        connect(Farbschema::instanz(), &Farbschema::geaendert, this, [this] {
+            setzeThema();
+            beschrifteListe(); // Farben der Zustände
+        });
     }
 
     QWidget *seitenleiste() override { return m_leiste; }
@@ -138,6 +181,7 @@ public:
             if (neu)
                 baueListe();
             beschrifteListe();
+            teileSpaeterAuf();
         }
         setzeFilter(stand[QStringLiteral("filter")].toArray());
         m_nav.PaneTitle(hs(stand[QStringLiteral("titel")].toString()));
@@ -160,9 +204,43 @@ private:
         DwmSetWindowAttribute(h, DWMWA_CAPTION_COLOR, &grund, sizeof grund);
     }
 
+    // Die NavigationView verteilt die Höhe nicht neu, wenn im unteren Bereich
+    // etwas aufklappt (er behielte die alte Höhe und bekäme einen Rollbalken),
+    // und teilt bei Platzmangel hälftig. Hier hat der untere Bereich Vorrang.
+    void verbindeAufteilung()
+    {
+        const auto fuss = vorlagenteil<ctl::ItemsRepeater>(m_nav, L"FooterMenuItemsHost");
+        const auto rahmen = vorlagenteil<ctl::Grid>(m_nav, L"ItemsContainerGrid");
+        if (!fuss || !rahmen || fuss == m_fussliste)
+            return;
+        m_fussliste = fuss;
+        m_listenrahmen = rahmen;
+        fuss.SizeChanged([this](auto &&, auto &&) { teileSpaeterAuf(); });
+        rahmen.SizeChanged([this](auto &&, auto &&) { teileSpaeterAuf(); });
+        teileSpaeterAuf();
+    }
+
+    // Nach dem laufenden Layoutdurchgang und nach der eigenen Aufteilung der NavigationView.
+    void teileSpaeterAuf()
+    {
+        if (m_teiltAuf || !m_fussliste)
+            return;
+        m_teiltAuf = true;
+        QTimer::singleShot(0, this, [this] {
+            m_teiltAuf = false;
+            const double gesamt = m_listenrahmen.ActualHeight();
+            const auto oben = vorlagenteil<ctl::ScrollViewer>(m_listenrahmen, L"MenuItemsScrollViewer");
+            const auto unten = vorlagenteil<ctl::ScrollViewer>(m_listenrahmen, L"FooterItemsScrollViewer");
+            if (gesamt <= 0 || !oben || !unten)
+                return;
+            unten.MaxHeight(std::clamp(m_fussliste.DesiredSize().Height + 0.0, 0.0, std::max(gesamt - kMindesthoeheListe, gesamt / 2)));
+            oben.MaxHeight(gesamt); // begrenzt durch die Rasterzeile
+        });
+    }
+
     void baueListe()
     {
-        const auto rollen = rollbereich(m_nav);
+        const auto rollen = vorlagenteil<ctl::ScrollViewer>(m_nav, L"MenuItemsScrollViewer");
         const double stand = rollen ? rollen.VerticalOffset() : 0;
         m_zeilen.clear();
         m_koepfe.clear();
@@ -189,9 +267,8 @@ private:
                 const QString id = ev.toObject()[QStringLiteral("id")].toString();
                 ctl::NavigationViewItem zeile;
                 zeile.Tag(winrt::box_value(hs(id)));
-                ctl::TextBlock text;
-                text.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-                zeile.Content(text);
+                zeile.HorizontalContentAlignment(xaml::HorizontalAlignment::Stretch);
+                zeile.Content(zeileninhalt());
                 zeile.DoubleTapped([this, id](auto &&, auto &&) {
                     QTimer::singleShot(0, this, [this, id] { emit geoeffnet(id); });
                 });
@@ -225,10 +302,16 @@ private:
                 const QString titel = e[QStringLiteral("titel")].toString();
                 const QString zusatz = e[QStringLiteral("zusatz")].toString();
                 const QString hinweis = e[QStringLiteral("hinweis")].toString();
-                zeile.Content().as<ctl::TextBlock>().Text(hs(zusatz.isEmpty() ? titel : titel + QStringLiteral("  ·  ") + zusatz));
+                const auto teile = zeile.Content().as<ctl::Grid>().Children();
+                teile.GetAt(0).as<ctl::TextBlock>().Text(hs(titel));
+                teile.GetAt(1).as<ctl::TextBlock>().Text(hs(zusatz));
+                xaml::Automation::AutomationProperties::SetName(
+                    zeile, hs(zusatz.isEmpty() ? titel : titel + QStringLiteral(", ") + zusatz));
                 ctl::ToolTipService::SetToolTip(
                     zeile, winrt::box_value(hs(hinweis.isEmpty() ? titel : titel + QStringLiteral(": ") + hinweis)));
-                zeile.Icon(symbolbild(e[QStringLiteral("symbol")].toString()));
+                const auto bild = symbolbild(e[QStringLiteral("symbol")].toString());
+                faerbe(bild, e[QStringLiteral("zustand")].toString());
+                zeile.Icon(bild);
             }
         }
     }
@@ -241,8 +324,8 @@ private:
         m_filter = filter;
         m_fuellt = true;
         ctl::Grid zeile;
-        zeile.Margin({12, 4, 12, 4});
-        zeile.ColumnSpacing(6);
+        zeile.Margin({8, 4, 8, 4});
+        zeile.ColumnSpacing(4);
         for (int spalte = 0; spalte < filter.size(); ++spalte) {
             const QJsonObject f = filter[spalte].toObject();
             const QString id = f[QStringLiteral("id")].toString();
@@ -251,6 +334,8 @@ private:
             zeile.ColumnDefinitions().Append(breite);
             ctl::ComboBox box;
             box.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+            box.Padding({8, 5, 0, 7}); // „Alle Flächen“ soll in die halbe Leistenbreite passen
+            box.FontSize(13);
             for (const QJsonValue &o : f[QStringLiteral("optionen")].toArray())
                 box.Items().Append(winrt::box_value(hs(o.toString())));
             box.SelectedIndex(f[QStringLiteral("wahl")].toInt());
@@ -275,6 +360,9 @@ private:
     QHash<QString, ctl::NavigationViewItem> m_zeilen;
     QHash<QString, ctl::NavigationViewItemBase> m_koepfe; // Abschnitt -> Überschrift oder klappbare Gruppe
     QJsonArray m_filter;
+    ctl::ItemsRepeater m_fussliste{nullptr};
+    ctl::Grid m_listenrahmen{nullptr};
+    bool m_teiltAuf = false;
     bool m_fuellt = false;
     QJsonArray m_abschnitte;
 };

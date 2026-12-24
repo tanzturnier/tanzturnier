@@ -770,7 +770,7 @@ Netzbetrieb::Automatik Netzbetrieb::automatischBereitstellen(std::function<const
         protokolliere(QStringLiteral("Automatische Bereitstellung: warte auf Ankündigungen für „%1“")
                           .arg(QString::fromStdString(v->titel)));
     }
-    const int warte = m_automatikWarteMs >= 0 ? m_automatikWarteMs : m_zeiten.ankuendigungMs * 3 / 2 + 500;
+    const int warte = m_automatikWarteMs >= 0 ? m_automatikWarteMs : static_cast<int>(m_zeiten.ankuendigungMs * 3 / 2 + 500);
     if (m_automatikUhr.elapsed() < warte)
         return Automatik::Wartet;
     for (const Netzziel &z : gefunden())

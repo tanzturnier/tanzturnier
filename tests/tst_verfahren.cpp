@@ -671,7 +671,7 @@ private slots:
             int hier = 0;
             for (const QByteArray &zeile : f.readAll().split('\n')) {
                 QString z = QString::fromUtf8(zeile);
-                const int kommentar = z.indexOf(QStringLiteral("//"));
+                const int kommentar = static_cast<int>(z.indexOf(QStringLiteral("//")));
                 if (kommentar >= 0)
                     z = z.left(kommentar);
                 for (auto m = vergleich.globalMatch(z); m.hasNext(); m.next())

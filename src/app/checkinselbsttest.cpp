@@ -327,22 +327,22 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
         r.pruefsumme = "selbsttest-bezeichnung-formation";
         r.ablaeufe = impliziteAblaufdaten(r);
         r.ablaeufe.implizit = false;
-        Artablauf *art = r.ablaeufe.arten.empty() ? nullptr : &r.ablaeufe.arten.front();
+        Artablauf *ablaufart = r.ablaeufe.arten.empty() ? nullptr : &r.ablaeufe.arten.front();
         for (Artablauf &a : r.ablaeufe.arten)
             if (a.art == v.turniere.front().wettbewerbsart)
-                art = &a;
+                ablaufart = &a;
         std::string fehler;
-        bool ok = art != nullptr;
-        if (art) {
-            art->bezeichnungStarter = "Formation";
-            art->bezeichnungStarterMehrzahl = "Formationen";
+        bool ok = ablaufart != nullptr;
+        if (ablaufart) {
+            ablaufart->bezeichnungStarter = "Formation";
+            ablaufart->bezeichnungStarterMehrzahl = "Formationen";
             ok = registriereRegelwerk(r, &fehler);
         }
         Veranstaltung w = v;
         w.regelwerk.tso = r.fassung;
         w.regelwerk.tsoPruefsumme = r.pruefsumme;
-        if (art)
-            w.turniere.front().wettbewerbsart = art->art;
+        if (ablaufart)
+            w.turniere.front().wettbewerbsart = ablaufart->art;
         ok = ok && starterAbweichend(w, w.turniere.front()) && !starterAbweichend(v, v.turniere.front());
         pruefe(ok, QStringLiteral("Starterbezeichnung: Testfassung „Formation“ angemeldet %1").arg(QString::fromStdString(fehler)));
         CheckinFenster f(w, [] {}, {});
@@ -402,8 +402,8 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
             Veranstaltung fe = mitErgebnis;
             fe.regelwerk.tso = r.fassung;
             fe.regelwerk.tsoPruefsumme = r.pruefsumme;
-            if (art)
-                fe.turniere[static_cast<std::size_t>(ti)].wettbewerbsart = art->art;
+            if (ablaufart)
+                fe.turniere[static_cast<std::size_t>(ti)].wettbewerbsart = ablaufart->art;
             const Turnier &tf = fe.turniere[static_cast<std::size_t>(ti)];
             const Turnier &te = mitErgebnis.turniere[static_cast<std::size_t>(ti)];
             ErgebnisTabelle tab;

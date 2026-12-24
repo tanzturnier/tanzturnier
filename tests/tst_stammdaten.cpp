@@ -569,9 +569,8 @@ private slots:
         const G samstag{{"laeuft", {1}}, {"naechste", {2}}, {"erledigt", {0, 3}}, {"2026-12-20", {4, 5}}};
         QCOMPARE(turniergruppen(v, "2026-12-19"), samstag);
         QCOMPARE(turniergruppen(v, "2027-01-01"), samstag); // fremdes Datum: Tag des laufenden Turniers
-        // Sonntag gewählt: das laufende vom Samstag bleibt sichtbar.
-        QCOMPARE(turniergruppen(v, "2026-12-20"),
-                 (G{{"laeuft", {1}}, {"naechste", {4, 5}}, {"2026-12-19", {0, 2, 3}}}));
+        // Sonntag: das noch laufende vom Samstag steht unter seinem Tag.
+        QCOMPARE(turniergruppen(v, "2026-12-20"), (G{{"naechste", {4, 5}}, {"2026-12-19", {0, 1, 2, 3}}}));
         // Samstag fertig, fremdes Datum: Sonntag ist dran.
         v.turniere[1].ablauf.zustand = v.turniere[2].ablauf.zustand = Ablaufzustand::Abgeschlossen;
         QCOMPARE(turniergruppen(v, ""), (G{{"naechste", {4, 5}}, {"2026-12-19", {0, 1, 2, 3}}}));

@@ -90,10 +90,10 @@ struct Zufall {
 
 QString zahl(double d) { return QString::number(d, 'f', 2); }
 
-QString liste(const std::vector<int> &v)
+template<class T> QString liste(const std::vector<T> &v)
 {
     QStringList l;
-    for (int x : v)
+    for (T x : v)
         l << QString::number(x);
     return l.join(u',');
 }
@@ -178,7 +178,7 @@ void ajs(QStringList &o, const AjsAuswertung &a)
     o << QStringLiteral("    ajs vollstaendig=%1 auswertbar=%2 rang=%3")
              .arg(a.vollstaendig)
              .arg(a.auswertbar)
-             .arg(liste(std::vector<int>(a.rangfolge.begin(), a.rangfolge.end())));
+             .arg(liste(a.rangfolge));
     for (const auto &f : a.fehler)
         o << QStringLiteral("    fehler %1").arg(QString::fromStdString(f));
     for (const auto &h : a.hinweise)

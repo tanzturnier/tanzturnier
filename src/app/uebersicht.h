@@ -15,6 +15,10 @@ class QTimer;
 
 namespace tz {
 
+// Kalendertag, zu dem eine Uhrzeit im Turnierbetrieb gehört: Bis 5 Uhr früh
+// zählt der Vorabend, sonst verschwände um Mitternacht das letzte Turnier.
+inline QDate turnierdatum(const QDateTime &zeit = QDateTime::currentDateTime()) { return zeit.date().addDays(zeit.time().hour() < 5 ? -1 : 0); }
+
 class UebersichtSeite : public Seite {
     Q_OBJECT
 public:

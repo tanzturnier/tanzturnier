@@ -328,10 +328,10 @@ Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal)
             l.push_back(&z);
         // Chronologisch nach dem gespeicherten Zeitpunkt (ISO 8601), sonst Buchungsreihenfolge.
         std::stable_sort(l.begin(), l.end(), [](const Zahlung *x, const Zahlung *y) {
-            const QDateTime a = QDateTime::fromString(q(x->zeitpunkt), Qt::ISODate);
-            const QDateTime b = QDateTime::fromString(q(y->zeitpunkt), Qt::ISODate);
-            if (a.isValid() && b.isValid())
-                return a < b;
+            const QDateTime za = QDateTime::fromString(q(x->zeitpunkt), Qt::ISODate);
+            const QDateTime zb = QDateTime::fromString(q(y->zeitpunkt), Qt::ISODate);
+            if (za.isValid() && zb.isValid())
+                return za < zb;
             return x->zeitpunkt < y->zeitpunkt;
         });
         Abschnitt j;

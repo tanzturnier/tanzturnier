@@ -90,13 +90,16 @@ QString xamlZeile(const QJsonObject &f, bool erste)
              titel, inhalt);
 }
 
+// Höchstbreite über die Spalte, nicht am StackPanel: Im ScrollViewer säße ein
+// StackPanel mit MaxWidth je nach Inhalt an einer anderen Stelle, weit rechts.
 QString xamlSeite(const QJsonArray &gruppen)
 {
     QString x = QStringLiteral(
         "<ScrollViewer xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' "
         "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' HorizontalScrollBarVisibility='Disabled' "
         "Background='{ThemeResource SolidBackgroundFillColorBaseBrush}'>"
-        "<StackPanel MaxWidth='1000' HorizontalAlignment='Stretch' Padding='4,0,20,24'>");
+        "<Grid><Grid.ColumnDefinitions><ColumnDefinition Width='*' MaxWidth='1000'/></Grid.ColumnDefinitions>"
+        "<StackPanel Padding='4,12,20,24'>");
     for (const QJsonValue &gv : gruppen) {
         const QJsonObject g = gv.toObject();
         const QString titel = g[QStringLiteral("titel")].toString().toHtmlEscaped();
@@ -114,7 +117,7 @@ QString xamlSeite(const QJsonArray &gruppen)
                             "Style='{ThemeResource CaptionTextBlockStyle}' Foreground='{ThemeResource TextFillColorSecondaryBrush}'/>")
                  .arg(g[QStringLiteral("id")].toString());
     }
-    return x + QStringLiteral("</StackPanel></ScrollViewer>");
+    return x + QStringLiteral("</StackPanel></Grid></ScrollViewer>");
 }
 
 class FormularWin final : public NativFormular {
@@ -298,9 +301,9 @@ private:
         if (auto t = finde<ctl::TextBox>(name)) {
             t.Text(hs(wert));
         } else if (auto z = finde<ctl::TimePicker>(name)) {
-            const QTime t = QTime::fromString(wert, QStringLiteral("HH:mm"));
-            if (t.isValid())
-                z.SelectedTime(winrt::Windows::Foundation::TimeSpan(std::chrono::seconds(QTime(0, 0).secsTo(t))));
+            const QTime uhr = QTime::fromString(wert, QStringLiteral("HH:mm"));
+            if (uhr.isValid())
+                z.SelectedTime(winrt::Windows::Foundation::TimeSpan(std::chrono::seconds(QTime(0, 0).secsTo(uhr))));
             else
                 z.SelectedTime(nullptr);
         } else if (auto k = finde<ctl::ToggleSwitch>(name)) {
