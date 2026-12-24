@@ -1118,8 +1118,6 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                                  tsoFundstelle(regelnDesTurniers(v, t), p.nachGeneralLook ? Fundstelle::GeneralLookPause
                                                                                           : Fundstelle::PauseZwischenRunden)));
         }
-        if (r && istKreuzrunde(*r) && hatAuslosung(*r) && !auslosungPasst(t, *r))
-            h.push_back(satz("Die gespeicherte Auslosung passt nicht mehr zum Starterfeld."));
         break;
     }
     case Ablaufschritt::Wertung: {

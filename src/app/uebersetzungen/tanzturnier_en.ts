@@ -1595,10 +1595,6 @@
         <translation>recommended break</translation>
     </message>
     <message>
-        <source>Die gespeicherte Auslosung passt nicht mehr zum Starterfeld.</source>
-        <translation>The stored draw no longer matches the field of entrants.</translation>
-    </message>
-    <message>
         <source>Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).</source>
         <translation>Number of marks differs from the required %1 on sheet %2 (counted as given, TSO F I 6.7.3).</translation>
     </message>
@@ -7040,14 +7036,6 @@ Confirmed.</translation>
         <translation>Absolute Judging System (AJS)</translation>
     </message>
     <message>
-        <source>&lt;p&gt;&lt;b&gt;%1&lt;/b&gt; mit %2 Paaren: %3&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;%1&lt;/b&gt; with %2 couples: %3&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>Die Tanzfolge der AJS-Endrunde legt fest, welche Tänze solo getanzt werden.</source>
-        <translation>The dance order of the AJS final determines which dances are danced solo.</translation>
-    </message>
-    <message>
         <source>Die Endrunde tanzt ohne Gruppen.</source>
         <translation>The final is danced without heats.</translation>
     </message>
@@ -7058,12 +7046,6 @@ Confirmed.</translation>
     <message>
         <source>Tanz %1</source>
         <translation>Dance %1</translation>
-    </message>
-    <message>
-        <source>Passt nicht mehr zum Starterfeld – bitte neu auslosen oder übernehmen.
-</source>
-        <translation>No longer matches the field – please draw again or use an external draw.
-</translation>
     </message>
     <message>
         <source>Treten qualifizierte Paare nicht an, bietet das Programm die nächstplatzierten ausgeschiedenen Paare an; der Turnierleiter entscheidet.</source>
@@ -7492,10 +7474,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>The running order no longer matches the field of entrants – please draw again or accept it.</translation>
     </message>
     <message>
-        <source>Startfolge: %1</source>
-        <translation>Running order: %1</translation>
-    </message>
-    <message>
         <source>WR-Gruppe „%1“%2: %3</source>
         <translation>Adjudicator group “%1”%2: %3</translation>
     </message>
@@ -7594,6 +7572,46 @@ This is recorded in the competition report. Continue?</translation>
     <message>
         <source>&lt;b&gt;START MÖGLICH&lt;/b&gt;&lt;br&gt;%1 · Hinweise unten prüfen</source>
         <translation>&lt;b&gt;START POSSIBLE&lt;/b&gt;&lt;br&gt;%1 · check the notes below</translation>
+    </message>
+    <message>
+        <source>%1 (solo)</source>
+        <translation>%1 (solo)</translation>
+    </message>
+    <message>
+        <source>Aus der vorigen Runde kann niemand mehr nachrücken.</source>
+        <translation>No one else from the previous round can move up.</translation>
+    </message>
+    <message>
+        <source>Aus der vorigen Runde kann niemand nachrücken; nach einem Rückzug rückt bei der WDSF niemand nach.</source>
+        <translation>No one from the previous round can move up; under WDSF rules nobody replaces a withdrawal.</translation>
+    </message>
+    <message>
+        <source>Gruppe %1</source>
+        <translation>Heat %1</translation>
+    </message>
+    <message>
+        <source>Hinweise vor dem Start der Runde</source>
+        <translation>Notes before the start of the round</translation>
+    </message>
+    <message>
+        <source>Neu auslosen …</source>
+        <translation>Draw again …</translation>
+    </message>
+    <message>
+        <source>Passt nicht mehr zum Starterfeld – bitte neu auslosen oder übernehmen.</source>
+        <translation>No longer matches the field – please draw again or use an external draw.</translation>
+    </message>
+    <message>
+        <source>Startnummern: %1</source>
+        <translation>Start numbers: %1</translation>
+    </message>
+    <message>
+        <source>Tänze der Runde</source>
+        <translation>Dances of the round</translation>
+    </message>
+    <message>
+        <source>Zahl der Gruppen für das nächste Auslosen</source>
+        <translation>Number of heats for the next draw</translation>
     </message>
 </context>
 <context>

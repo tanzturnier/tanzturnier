@@ -1,3 +1,4 @@
+#include "anzeigenamen.h"
 #include "demo.h"
 #include "ordner.h"
 #include "daten/sicherung.h"
@@ -1939,12 +1940,34 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         const bool end = istPlatzierungsrunde(r);
         if (!end) {
             pruefe(!a->weiter(), QStringLiteral("Ablauf: Kreuzrunde braucht eine passende Auslosung"));
+            const bool erst = a->losKnopf()->isVisibleTo(a) && a->losKnopf()->text() == QStringLiteral("Auslosen");
             pruefe(a->lose(paare == 14 && ri == 0 ? 2 : 1), QStringLiteral("Ablauf: Gruppen auslosen"));
             const auto los = r.auslosung.gruppen;
             a->setzeRueckfrage([](const QString &, const QString &) { return false; });
             pruefe(!a->lose(2) && r.auslosung.gruppen == los,
                    QStringLiteral("Ablauf: abgelehntes Neulosen erhält die vorhandene Auslosung"));
             a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+            // Der Schirm trägt den Stand: geloste Gruppenzahl (auch gegen den Vorschlag) und „Neu auslosen …“.
+            const int gruppen = static_cast<int>(los.front().size());
+            pruefe(erst && a->losKnopf()->text() == QStringLiteral("Neu auslosen …") && a->gruppenFeld()->value() == gruppen
+                       && a->losText()->text().contains(QStringLiteral("Gruppe %1<").arg(gruppen))
+                       && !a->losText()->text().contains(QStringLiteral("Gruppe %1<").arg(gruppen + 1)),
+                   QStringLiteral("Rundenermittlung: nach dem Losen „Neu auslosen …“ und %1 Gruppe(n) im Feld und in der Tabelle").arg(gruppen));
+        }
+        {
+            const bool losbar = a->losKnopf()->isVisibleTo(a) && a->externKnopf()->isVisibleTo(a) && a->gruppenFeld()->isVisibleTo(a);
+            const bool weg = !a->losKnopf()->isVisibleTo(a) && !a->externKnopf()->isVisibleTo(a) && !a->gruppenFeld()->isVisibleTo(a);
+            const bool gruppenliste = std::any_of(a->unterlagen().begin(), a->unterlagen().end(), [](const auto &u) {
+                return u.code == static_cast<int>(Liste::AuslosungGruppen) || u.code == static_cast<int>(Liste::AuslosungPaare);
+            });
+            pruefe(end ? weg && !gruppenliste && a->losText()->text().contains(anzeigeTanz(effektiveTaenze(t, r).back()))
+                       : losbar && gruppenliste,
+                   QStringLiteral("Rundenermittlung: Losen und Auslosungslisten nur, wo gelost wird; die Endrunde zeigt ihre Tänze"));
+            pruefe(a->wertungstext()->isVisibleTo(a) && !a->wertungstext()->text().isEmpty()
+                       && a->nachrueckKnopf()->isVisibleTo(a) == (ri > 0)
+                       && a->rundenHinweise()->isVisibleTo(a) == (ri > 0)
+                       && a->rundenHinweise()->text().contains(QStringLiteral("Pause")) == (ri > 0) && a->hinweise()->text().isEmpty(),
+                   QStringLiteral("Rundenermittlung: Wertungssystem als Text, Nachrücken ab der zweiten Runde, Pausenhinweis oben"));
         }
         bild(QStringLiteral("runde-%1-auslosung").arg(ri));
         if (!schritt(QStringLiteral("zur Wertung")))
@@ -2744,6 +2767,15 @@ void testmodusTest(const QString &bildPfad)
     a.weiter();
     int zufallsrunden = 0;
     for (int durchlauf = 0; durchlauf < 8 && t.ablauf.schritt == Ablaufschritt::Rundenermittlung; ++durchlauf) {
+        if (durchlauf == 0) {
+            a.lose(6);
+            pruefe(a.gruppenFeld()->value() == 6 && a.losText()->text().count(QStringLiteral("Gruppe 6<")) == 5,
+                   QStringLiteral("Rundenermittlung: 48 Paare in 6 Gruppen, je Tanz alle Gruppen lesbar untereinander"));
+            if (!bildPfad.isEmpty()) {
+                a.resize(1100, 800);
+                a.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-auslosung-6-gruppen.png")));
+            }
+        }
         if (istAuswahlrunde(t.runden.back()))
             a.lose(2);
         if (!a.weiter())
@@ -2910,7 +2942,8 @@ void ajsTest()
     ablauf.zeige(0);
     auto *verfahren = ablauf.findChild<QComboBox *>(QStringLiteral("wertungsverfahren"));
     const int ajsIndex = verfahren ? verfahren->findData(static_cast<int>(Wertungsverfahren::Ajs)) : -1;
-    pruefe(ajsIndex >= 0, QStringLiteral("AJS: Wertungssystem in der Rundenermittlung auswählbar"));
+    pruefe(ajsIndex >= 0 && verfahren->isEnabled() && verfahren->isVisibleTo(&ablauf) && !ablauf.wertungstext()->isVisibleTo(&ablauf),
+           QStringLiteral("AJS: Wertungssystem in der Rundenermittlung auswählbar"));
     if (ajsIndex < 0)
         return;
     verfahren->setCurrentIndex(ajsIndex);
