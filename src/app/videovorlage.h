@@ -86,6 +86,8 @@ struct Vorlagenelement {
     bool fett = true, kursiv = false, versalien = false;
     bool zweizeilig = false; // passt der Text nicht, in zwei Zeilen statt kleiner
     int ausrichtung = 0;     // 0 links, 1 Mitte, 2 rechts
+    // Text nur aus {werte} oder {spalten}: > 0 = keine Spalte breiter als das; die Spalten stehen dann nach `ausrichtung` im Feld.
+    double spaltenbreite = 0;
     Vorlagenfarbe textfarbe{QStringLiteral("text"), {}};
     // Bild
     QString bild; // Kennung in Videovorlage::bilder

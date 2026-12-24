@@ -886,12 +886,21 @@ QWidget *VideoEditor::baueElementseite()
     m_ausrichtung->addItems({tr("links"), tr("Mitte"), tr("rechts")});
     connect(m_ausrichtung, &QComboBox::activated, this, [this](int i) { aendereElement(tr("Ausrichtung"), [i](Vorlagenelement &e) { e.ausrichtung = i; }); });
     f->addRow(tr("Ausrichtung:"), m_ausrichtung);
+    m_spaltenbreite = zahl(0, 1920, 2);
+    m_spaltenbreite->setSpecialValueText(tr("ganzes Feld"));
+    m_spaltenbreite->setToolTip(tr("Für einen Text, der nur {werte} oder {spalten} enthält: Keine Spalte wird breiter als dieser Wert.\n"
+                                   "Bei wenigen Spalten stehen sie dann nach der Ausrichtung links, mittig oder rechts im Feld."));
+    connect(m_spaltenbreite, &QDoubleSpinBox::valueChanged, this, [this](double v) {
+        if (!m_laden)
+            aendereElement(tr("Spaltenbreite"), [v](Vorlagenelement &e) { e.spaltenbreite = v; });
+    });
+    f->addRow(tr("Spalten bis:"), m_spaltenbreite);
     m_textfarbe = new Farbwahl(tr("Farbe der Schrift"));
     m_textfarbe->geaendert = [this](const Vorlagenfarbe &c) { aendereElement(tr("Schriftfarbe"), [c](Vorlagenelement &e) { e.textfarbe = c; }); };
     f->addRow(tr("Schriftfarbe:"), m_textfarbe);
     auto *gzw = f->labelForField(gz);
     m_fuerText << m_text << f->labelForField(m_text) << m_platzhalter << m_stilschrift << m_schrift << m_groesse << m_kleinste << gzw
-               << schnittw << m_ausrichtung << f->labelForField(m_ausrichtung) << m_textfarbe << f->labelForField(m_textfarbe);
+               << schnittw << m_ausrichtung << f->labelForField(m_ausrichtung) << m_spaltenbreite << f->labelForField(m_spaltenbreite) << m_textfarbe << f->labelForField(m_textfarbe);
     for (int i = 0; i < gz->count(); ++i)
         if (QWidget *w = gz->itemAt(i)->widget())
             m_fuerText << w;
@@ -1455,6 +1464,7 @@ void VideoEditor::ladeEigenschaften()
         m_kursiv->setChecked(e->kursiv);
         m_versalien->setChecked(e->versalien);
         m_zweizeilig->setChecked(e->zweizeilig);
+        m_spaltenbreite->setValue(e->spaltenbreite);
         m_ausrichtung->setCurrentIndex(e->ausrichtung);
         m_textfarbe->setze(e->textfarbe);
         m_einpassen->setCurrentIndex(static_cast<int>(e->einpassen));

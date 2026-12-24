@@ -17621,6 +17621,24 @@ The drawn field is then the largest width; the left edge stays in place.</transl
         <source>Flaggen in der Liste</source>
         <translation>Flags in the list</translation>
     </message>
+    <message>
+        <source>ganzes Feld</source>
+        <translation>whole field</translation>
+    </message>
+    <message>
+        <source>Für einen Text, der nur {werte} oder {spalten} enthält: Keine Spalte wird breiter als dieser Wert.
+Bei wenigen Spalten stehen sie dann nach der Ausrichtung links, mittig oder rechts im Feld.</source>
+        <translation>For a text that contains only {werte} or {spalten}: no column becomes wider than this value.
+With few columns they then sit left, centred or right in the field, following the alignment.</translation>
+    </message>
+    <message>
+        <source>Spaltenbreite</source>
+        <translation>Column width</translation>
+    </message>
+    <message>
+        <source>Spalten bis:</source>
+        <translation>Columns up to:</translation>
+    </message>
 </context>
 <context>
     <name>tz::VideoFernsteuerung</name>
