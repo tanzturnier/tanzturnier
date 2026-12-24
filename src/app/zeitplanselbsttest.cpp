@@ -1,0 +1,248 @@
+// Selbsttest-Schritt Zeitplan (2026-12-24): Turniere einplanen, Blöcke mit der
+// Maus ablegen (Drop-Ereignisse), Prüfungen beim Ziehen, Fläche wechseln mit
+// Nachfrage, Tasten, Tabelle, Aufteilen, Widerrufen, Veröffentlichen,
+// Höchstzahl je Fläche. Danach steht wieder die vorherige Veranstaltung.
+#include "einstellungsseiten.h"
+#include "hauptfenster.h"
+#include "zeitachse.h"
+#include "zeitplanseite.h"
+
+#include <QApplication>
+#include <QAction>
+#include <QDragMoveEvent>
+#include <QDropEvent>
+#include <QLabel>
+#include <QMimeData>
+#include <QTabBar>
+#include <QTreeWidget>
+#include <QUndoStack>
+
+#include <functional>
+
+namespace tz {
+
+namespace {
+
+const std::string kTag = "2026-12-19";
+
+Veranstaltung probe()
+{
+    Veranstaltung v;
+    v.titel = "Zeitplanprobe";
+    v.kennung = "zeitplanprobe";
+    v.datumVon = kTag;
+    v.datumBis = "2026-12-20";
+    v.regelwerk.tso = "2027";
+    v.flaechen = {{1, "A", "Parkett", 20, 14, "", 0}, {2, "B", "Parkett", 16, 12, "", 0}};
+    const char *const klassen[] = {"A", "B", "C"};
+    for (int i = 0; i < 3; ++i) {
+        Turnier t;
+        t.id = i + 1;
+        t.titel = "Hgr. " + std::string(klassen[i]) + " Standard";
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "OT";
+        t.startgruppe = "Hgr.";
+        t.startklasse = klassen[i];
+        t.turnierart = "Standard";
+        t.taenze = {"LW", "TG", "WW", "SF", "QU"};
+        t.datum = kTag;
+        t.uhrzeit = i == 0 ? "10:00" : i == 1 ? "13:00" : "";
+        t.flaecheId = 1;
+        for (int n = 1; n <= (i == 0 ? 24 : 12); ++n) {
+            Starter s;
+            s.id = static_cast<int>(v.starter.size()) + 1;
+            s.partner.nachname = "Probe " + std::to_string(s.id);
+            v.starter.push_back(s);
+            Meldung m;
+            m.starterId = s.id;
+            m.startnummer = n;
+            t.meldungen.push_back(m);
+        }
+        v.turniere.push_back(t);
+    }
+    return v;
+}
+
+int idVon(const Veranstaltung &v, int turnierId, const std::string &runde, int tanz = -1)
+{
+    for (const Zeitplantag &t : v.zeitplan.tage)
+        for (const Zeitplanposition &p : t.positionen)
+            if (p.turnierId == turnierId && p.runde == runde && p.tanz == tanz && p.art != Positionsart::FreierBlock)
+                return p.id;
+    return 0;
+}
+int flaecheVon(const Veranstaltung &v, int id)
+{
+    for (const Zeitplantag &t : v.zeitplan.tage)
+        for (const Zeitplanposition &p : t.positionen)
+            if (p.id == id)
+                return t.flaecheId;
+    return -1;
+}
+
+} // namespace
+
+void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
+                        const std::function<void(bool, const QString &)> &pruefe)
+{
+    f.setzeVeranstaltung(probe());
+    f.zeigeSeite(Seitenart::Zeitplan);
+    QApplication::processEvents();
+    ZeitplanSeite *s = f.zeitplanSeite();
+    Zeitachse *a = s->achse();
+    const Veranstaltung &v = f.veranstaltung();
+    // Zieht `n` an die Stelle und lässt los; true, wenn das Ablegen erlaubt war.
+    auto ziehe = [&](const QByteArray &n, const QPointF &wo) {
+        QMimeData m;
+        m.setData(kZeitplanMime, n);
+        QDragEnterEvent rein(wo.toPoint(), Qt::MoveAction, &m, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(a, &rein);
+        QDragMoveEvent zug(wo.toPoint(), Qt::MoveAction, &m, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(a, &zug);
+        const bool erlaubt = zug.isAccepted();
+        QDropEvent los(wo, Qt::MoveAction, &m, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(a, &los);
+        QApplication::processEvents();
+        return erlaubt;
+    };
+    auto p = [](int id) { return "p:" + QByteArray::number(id); };
+    auto start = [&](int id) { return berechneZeitplan(v).zeit(id)->start.substr(11, 5); };
+    auto taste = [&](QWidget *w, int t, Qt::KeyboardModifiers m = Qt::NoModifier) {
+        QKeyEvent e(QEvent::KeyPress, t, m);
+        QApplication::sendEvent(w, &e);
+        QApplication::processEvents();
+    };
+    auto zeileVon = [&](int id) {
+        for (int z = 0; z < s->tabelle()->rowCount(); ++z)
+            if (s->tabelle()->item(z, 2)->data(Qt::UserRole).toInt() == id)
+                return z;
+        return -1;
+    };
+
+    pruefe(s->tagesleiste()->count() == 2 && s->tagesleiste()->height() > 10 && s->tabelle()->rowCount() == 2 && s->vorrat()->topLevelItemCount() == 4,
+           QStringLiteral("Zeitplan: zwei Tage, zwei Flächen, drei Turniere und freie Blöcke im Vorrat"));
+    pruefe(s->planeAlleEin() == 3 && s->vorrat()->topLevelItemCount() == 1 && start(idVon(v, 1, "vorrunde")) == "10:00"
+               && start(idVon(v, 2, "vorrunde")) >= "13:00" && a->blockRechteck(idVon(v, 1, "endrunde")).height() > 0,
+           QStringLiteral("Zeitplan: alle Turniere eingeplant, Beginn aus den Turnierdaten, Blöcke auf der Zeitachse"));
+
+    // Reihenfolge: Endrunde vor ihre Vorrunde geht nicht.
+    const int vr = idVon(v, 1, "vorrunde"), er = idVon(v, 1, "endrunde"), vr2 = idVon(v, 2, "vorrunde");
+    const Zeitplan vorher = v.zeitplan;
+    const bool falsch = ziehe(p(er), a->blockRechteck(vr).topLeft() + QPointF(20, 2));
+    pruefe(!falsch && v.zeitplan == vorher
+               && s->pruefeAblage(p(er), 1, vr).contains(QStringLiteral("bevor die 1. Zwischenrunde zu Ende ist")),
+           QStringLiteral("Zeitplan: Endrunde vor die Vorrunde ziehen wird mit Grund abgelehnt (%1)").arg(s->pruefeAblage(p(er), 1, vr)));
+    // Freier Block aus dem Vorrat.
+    const bool block = ziehe("b:15:Show", a->blockRechteck(vr2).topLeft() + QPointF(20, 2));
+    int show = 0;
+    for (const auto &x : v.zeitplan.tage[0].positionen)
+        if (x.titel == "Show")
+            show = x.id;
+    pruefe(block && show != 0 && a->auswahl() == QList<int>{show} && !v.zeitplan.tage[0].positionen.empty(),
+           QStringLiteral("Zeitplan: freien Block „Show“ vor die Vorrunde des zweiten Turniers gezogen, er ist gewählt"));
+    // Dauer am unteren Rand ziehen, Raster 5 Minuten.
+    emit a->dauerGezogen(show, 1200);
+    pruefe(findePosition(v.zeitplan, show)->dauer == 1200 && s->tabelle()->item(zeileVon(show), 6)->text() == QStringLiteral("20"),
+           QStringLiteral("Zeitplan: gezogene Dauer steht sofort in der Tabelle"));
+
+    // Fläche wechseln: Nachfrage, ganzes Turnier samt Pausen.
+    int gefragt = 0;
+    s->setzeUmfangfrage([&](const QString &) { ++gefragt; return ZeitplanSeite::Umfang::GanzesTurnier; });
+    const QRectF ziel = a->blockRechteck(vr);
+    const bool wechsel = ziehe(p(vr2), QPointF(a->width() - 40, ziel.top() + 5));
+    pruefe(wechsel && gefragt == 1 && flaecheVon(v, vr2) == 2 && flaecheVon(v, idVon(v, 2, "endrunde")) == 2
+               && flaecheVon(v, idVon(v, 2, "")) == 2 && flaecheVon(v, vr) == 1,
+           QStringLiteral("Zeitplan: Runde auf Fläche B gezogen, auf Nachfrage wechselt das ganze Turnier"));
+    s->setzeUmfangfrage({});
+    // Fläche B hat noch keinen Beginn: in der Kopfzeile eintippen.
+    int kopfB = -1;
+    for (int z = 0; z < s->tabelle()->rowCount(); ++z)
+        if (s->tabelle()->item(z, 0)->data(Qt::UserRole).toInt() == 0 && s->tabelle()->item(z, 0)->data(Qt::UserRole + 1).toInt() == 2)
+            kopfB = z;
+    s->tabelle()->item(kopfB, 0)->setText(QStringLiteral("930"));
+    QApplication::processEvents();
+    const bool beginn = v.zeitplan.tage[1].beginn == "09:30" || v.zeitplan.tage.back().beginn == "09:30";
+    s->tabelle()->item(kopfB, 0)->setText(QStringLiteral("halb zehn"));
+    QApplication::processEvents();
+    pruefe(beginn && s->tabelle()->item(kopfB, 0)->text() == QStringLiteral("09:30") && s->meldung()->isVisible(),
+           QStringLiteral("Zeitplan: Beginn „930“ wird 09:30, „halb zehn“ wird mit Hinweis abgelehnt"));
+
+    // Gruppen von Hand, leeren rechnet wieder.
+    const int gruppen = berechneZeitplan(v).zeit(vr)->gruppen;
+    s->tabelle()->item(zeileVon(vr), 4)->setText(QStringLiteral("7"));
+    QApplication::processEvents();
+    const bool vonHand = berechneZeitplan(v).zeit(vr)->gruppen == 7;
+    s->tabelle()->item(zeileVon(vr), 4)->setText(QString());
+    QApplication::processEvents();
+    pruefe(vonHand && berechneZeitplan(v).zeit(vr)->gruppen == gruppen,
+           QStringLiteral("Zeitplan: Gruppenzahl in der Tabelle übersteuert und wieder berechnet"));
+
+    // Ohne Maus: Pfeil wählt, Alt+Pfeil verschiebt, Entf nimmt heraus.
+    a->setFocus();
+    a->setzeAuswahl({show});
+    emit a->auswahlGeaendert();
+    const auto folge = [&] {
+        QList<int> l;
+        for (const auto &x : v.zeitplan.tage[0].positionen)
+            l << x.id;
+        return l;
+    };
+    const auto alt = folge();
+    auto aktion = [&](const QKeySequence &k) {
+        for (QAction *x : s->actions())
+            if (x->shortcut() == k && x->isEnabled())
+                x->trigger();
+        QApplication::processEvents();
+    };
+    aktion(QKeySequence(Qt::ALT | Qt::Key_Up));
+    const bool hoch = folge().indexOf(show) == alt.indexOf(show) - 1 && a->auswahl() == QList<int>{show};
+    aktion(QKeySequence(Qt::ALT | Qt::Key_Down));
+    const bool zurueck = folge() == alt;
+    taste(a, Qt::Key_Up);
+    const bool gewandert = a->auswahl().size() == 1 && a->auswahl().first() == alt[alt.indexOf(show) - 1];
+    a->setzeAuswahl({show});
+    emit a->auswahlGeaendert();
+    aktion(QKeySequence(QKeySequence::Delete));
+    pruefe(hoch && zurueck && gewandert && flaecheVon(v, show) == -1,
+           QStringLiteral("Zeitplan ohne Maus: Pfeil wählt, Alt+Pfeil verschiebt, Entf nimmt aus dem Plan"));
+    // Widerrufen bis zum leeren Plan und alles wiederholen.
+    const Zeitplan ende = v.zeitplan;
+    while (s->verlauf()->canUndo())
+        s->verlauf()->undo();
+    const bool leer = berechneZeitplan(v).zeiten.empty();
+    while (s->verlauf()->canRedo())
+        s->verlauf()->redo();
+    pruefe(leer && v.zeitplan == ende, QStringLiteral("Zeitplan: alles widerrufen (leerer Plan) und alles wiederholt"));
+
+    // Höchstzahl Paare je Fläche wirkt auf Gruppen und Zeiten.
+    f.zeigeSeite(Seitenart::Flaechen);
+    f.flaechenSeite()->tabelle()->item(0, 6)->setText(QStringLiteral("12"));
+    f.flaechenSeite()->tabelle()->item(1, 6)->setText(QStringLiteral("viele"));
+    f.zeigeSeite(Seitenart::Zeitplan);
+    pruefe(v.flaechen[0].maxPaare == 12 && v.flaechen[1].maxPaare == 0 && berechneZeitplan(v).zeit(vr)->gruppen == 2
+               && s->tabelle()->item(zeileVon(vr), 4)->text() == QStringLiteral("2"),
+           QStringLiteral("Zeitplan: „Max. Paare“ 12 an Fläche A ergibt 2 statt %1 Gruppen").arg(gruppen));
+
+    // Veröffentlichen, dann ändern: Stand und Schatten.
+    s->setzeRueckfrage([](const QString &, const QString &) { return true; });
+    s->veroeffentliche();
+    const bool raus = s->stand()->text().startsWith(QStringLiteral("Veröffentlicht am"));
+    int kopfA = 0;
+    s->tabelle()->item(kopfA, 0)->setText(QStringLiteral("10:30"));
+    QApplication::processEvents();
+    pruefe(raus && s->stand()->text().startsWith(QStringLiteral("Geändert seit")),
+           QStringLiteral("Zeitplan: veröffentlicht, nach einer Änderung als geändert gekennzeichnet"));
+    // Fremde Änderung am Plan (Netz): Widerrufen darf sie nicht zurücknehmen.
+    Veranstaltung fremd = v;
+    fremd.zeitplan.tage[0].beginn = "11:00";
+    const bool vorherWiderrufbar = s->verlauf()->canUndo();
+    f.setzeVeranstaltung(fremd);
+    f.zeigeSeite(Seitenart::Zeitplan);
+    pruefe(vorherWiderrufbar && !s->verlauf()->canUndo() && v.zeitplan.tage[0].beginn == "11:00",
+           QStringLiteral("Zeitplan: nach einer Änderung von anderer Stelle beginnt der Verlauf neu"));
+    if (foto)
+        foto(QStringLiteral("zeitplan"));
+    s->setzeRueckfrage({});
+}
+
+} // namespace tz

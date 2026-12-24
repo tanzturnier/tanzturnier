@@ -5,6 +5,7 @@
 #include "testregelwerk.h"
 #include "daten/speicher.h"
 #include "kern/kombiniert.h"
+#include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/zeitplan.h"
 
@@ -215,6 +216,127 @@ private slots:
         v.flaechen[1].maxPaare = 4;
         v.zeitplan.tage[0].flaecheId = 2;
         QCOMPARE(gruppen(vr), 6);
+    }
+
+    void verschieben()
+    {
+        Veranstaltung v = vierBloecke();
+        auto stand = [&](int fl) { return folge(zeitplantag(v.zeitplan, kTag, fl)); };
+        QVERIFY(verschiebePositionen(v, {4, 2}, kTag, 1, 1)); // behalten ihre Reihenfolge
+        QCOMPARE(stand(1), (std::vector<std::string>{"b", "d", "a", "c"}));
+        QVERIFY(verschiebePositionen(v, {2, 4}, kTag, 1, 4)); // Ziel in der Auswahl: bleibt
+        QCOMPARE(stand(1), (std::vector<std::string>{"b", "d", "a", "c"}));
+        QVERIFY(verschiebePositionen(v, {1}, kTag, 2, 0));
+        QCOMPARE(stand(1), (std::vector<std::string>{"b", "d", "c"}));
+        QCOMPARE(stand(2), (std::vector<std::string>{"a"}));
+        QVERIFY(!verschiebePositionen(v, {99}, kTag, 1, 0));
+        QVERIFY(!verschiebePositionen(v, {1}, kTag, 1, 99));
+
+        const int neu = fuegePositionEin(v, frei(0, 10, "e"), kTag, 1, 3);
+        QCOMPARE(neu, 5);
+        QCOMPARE(stand(1), (std::vector<std::string>{"b", "d", "e", "c"}));
+        // Begonnenes steht fest, davor kommt nichts mehr.
+        QVERIFY(startePosition(v, 4, um("10:30")));
+        QVERIFY(istFest(v, 4) && !istFest(v, 3));
+        QVERIFY(!verschiebePositionen(v, {4}, kTag, 1, 0));
+        QVERIFY(!verschiebePositionen(v, {3}, kTag, 1, 2));
+        QCOMPARE(fuegePositionEin(v, frei(0, 10), kTag, 1, 4), 0);
+        QVERIFY(verschiebePositionen(v, {3}, kTag, 1, neu));
+        QCOMPARE(stand(1), (std::vector<std::string>{"b", "d", "c", "e"}));
+        QCOMPARE(entfernePositionen(v, {4, 3, 99}), 1);
+        QCOMPARE(stand(1), (std::vector<std::string>{"b", "d", "e"}));
+    }
+
+    void verstoesseBeimPlanen()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 12), turnier(2, 12)});
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1)); // Vorrunde, Pause, Endrunde, Ehrung
+        QVERIFY(planverstoesse(v).empty());
+        const int vr = idVon(v, "1:vorrunde"), er = idVon(v, "1:endrunde"), eh = idVon(v, "1:ehrung");
+        const Veranstaltung gut = v;
+        QVERIFY(verschiebePositionen(v, {er}, kTag, 1, vr)); // Endrunde vor die Vorrunde
+        auto n = neuerVerstoss(gut, v);
+        QVERIFY(n && n->art == Planverstoss::Art::Reihenfolge && n->runde == "endrunde" && n->vorherigeId == vr);
+        QVERIFY(!neuerVerstoss(v, v)); // bestehender Verstoß hindert nicht
+        QVERIFY(!neuerVerstoss(v, gut));
+        v = gut;
+        QVERIFY(verschiebePositionen(v, {eh}, kTag, 1, er)); // Ehrung vor der Endrunde
+        n = neuerVerstoss(gut, v);
+        QVERIFY(n && n->runde.empty());
+        v = gut; // gleichzeitig auf der anderen Fläche
+        zeitplantag(v.zeitplan, kTag, 2).beginn = "10:00";
+        QVERIFY(verschiebePositionen(v, {er}, kTag, 2, 0));
+        n = neuerVerstoss(gut, v);
+        QVERIFY(n && n->art == Planverstoss::Art::Reihenfolge);
+        zeitplantag(v.zeitplan, kTag, 2).beginn = "15:00";
+        n = neuerVerstoss(gut, v);
+        QVERIFY(n && n->runde.empty()); // jetzt liegt die Ehrung vor der Endrunde
+        v = gut; // ohne Uhrzeiten zählt die Reihenfolge
+        v.zeitplan.tage[0].beginn.clear();
+        const Veranstaltung ohneZeit = v;
+        QVERIFY(verschiebePositionen(v, {er}, kTag, 1, vr));
+        QVERIFY(neuerVerstoss(ohneZeit, v));
+
+        // Das ganze Turnier samt seiner Pause, ohne fremde freie Blöcke.
+        v = gut;
+        QVERIFY(planeTurnierEin(v, 2, kTag, 1));
+        fuegePositionEin(v, frei(0, 5, "Show"), kTag, 1, idVon(v, "2:vorrunde"));
+        const auto alle = positionenMitPausen(v.zeitplan, 1);
+        QCOMPARE(alle.size(), size_t(4));
+        QVERIFY(verschiebePositionen(v, alle, kTag, 2, 0));
+        QCOMPARE(folge(zeitplantag(v.zeitplan, kTag, 2)),
+                 (std::vector<std::string>{"1:vorrunde", "Pause", "1:endrunde", "1:ehrung"}));
+    }
+
+    void ueberschneidungen()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 12), turnier(2, 12)});
+        v.turniere[0].wertungsrichterIds = {1, 2, 3};
+        v.turniere[1].wertungsrichterIds = {3, 4, 5};
+        v.turniere[1].meldungen[0].starterId = v.turniere[0].meldungen[4].starterId;
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(planeTurnierEin(v, 2, kTag, 2));
+        auto l = pruefeUeberschneidungen(v);
+        QCOMPARE(l.size(), size_t(2)); // Vorrunden und Endrunden
+        QCOMPARE(l[0].wertungsrichterIds, (std::vector<int>{3}));
+        QCOMPARE(l[0].starterIds, (std::vector<int>{1005}));
+        zeitplantag(v.zeitplan, kTag, 2).beginn = "18:00";
+        QVERIFY(pruefeUeberschneidungen(v).empty());
+        zeitplantag(v.zeitplan, kTag, 2).beginn = "10:00";
+        v.turniere[1].wertungsrichterIds = {4, 5};
+        v.turniere[1].meldungen[0].status = Meldestatus::Abgemeldet;
+        QVERIFY(pruefeUeberschneidungen(v).empty());
+    }
+
+    void gruppenvorschlagBeimAuslosen()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 24)});
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 24, 12);
+        const auto vorschlag = [&] { return gruppenvorschlag(v, v.turniere[0], 0); };
+        QCOMPARE(vorschlag(), standardGruppenzahl(24)); // ohne Vorgaben wie bisher
+        v.flaechen[0].maxPaare = 12;
+        QCOMPARE(vorschlag(), 2);
+        v.turniere[0].zeitvorgaben.paareJeGruppe = 6;
+        QCOMPARE(vorschlag(), 4);
+        QVERIFY(planeTurnierEin(v, 1, kTag, 2));
+        findePosition(v.zeitplan, idVon(v, "1:vorrunde"))->paareJeGruppe = 5;
+        QCOMPARE(vorschlag(), 5);
+        findePosition(v.zeitplan, idVon(v, "1:vorrunde"))->gruppen = 3;
+        QCOMPARE(vorschlag(), 3);
+        v.turniere[0].zeitvorgaben = {};
+        v.flaechen[1].maxPaare = 4; // Fläche im Plan, nicht die am Turnier
+        findePosition(v.zeitplan, idVon(v, "1:vorrunde"))->gruppen = 0;
+        findePosition(v.zeitplan, idVon(v, "1:vorrunde"))->paareJeGruppe = 0;
+        QCOMPARE(vorschlag(), 6);
+    }
+
+    void abweichungVomVeroeffentlichten()
+    {
+        Veranstaltung v = vierBloecke();
+        QVERIFY(!abweichendVomVeroeffentlichten(v));
+        findePosition(v.zeitplan, 1)->dauer = 60;
+        QVERIFY(abweichendVomVeroeffentlichten(v));
+        QCOMPARE(QString::fromStdString(planrundenName("zwischenrunde-2")), QStringLiteral("2. Zwischenrunde"));
     }
 
     void generalLookUndSternchen()

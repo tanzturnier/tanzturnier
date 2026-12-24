@@ -664,6 +664,8 @@ QString ausgabenDerVeranstaltung(const QString &name, const Veranstaltung &v)
     o << QStringLiteral("# Ausgaben %1 (%2 Turniere)").arg(name).arg(v.turniere.size());
     // Druck
     for (const Listeneintrag &e : listenkatalog()) {
+        if (e.liste == Liste::Zeitplan)
+            continue; // jünger als die Referenzen; die Veranstaltungen hier haben keinen Zeitplan
         Druckauftrag a;
         a.liste = e.liste;
         if (e.ebene == Ebene::Veranstaltung) {

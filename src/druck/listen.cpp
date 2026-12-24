@@ -1419,6 +1419,7 @@ const QList<Listeneintrag> &listenkatalog()
         {Liste::GesamteStartliste, QStringLiteral("gesamte-startliste"), QStringLiteral("Gesamte Startliste"),
          Ebene::Veranstaltung, false},
         {Liste::Programm, QStringLiteral("programm"), QStringLiteral("Programm"), Ebene::Veranstaltung, false},
+        {Liste::Zeitplan, QStringLiteral("zeitplan"), QStringLiteral("Zeitplan"), Ebene::Veranstaltung, false},
         {Liste::BlankoEndrundentabelle, QStringLiteral("blanko-endrundentabelle"),
          QStringLiteral("Blanko-Endrundentabelle"), Ebene::Veranstaltung, true},
         {Liste::Turnierbericht, QStringLiteral("turnierbericht"), QStringLiteral("Turnierbericht"), Ebene::Turnier,
@@ -1879,6 +1880,7 @@ Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::EinsatzplanTurnierleitung:
     case Liste::GesamteStartliste:
     case Liste::Programm:
+    case Liste::Zeitplan:
     case Liste::BlankoEndrundentabelle:
     case Liste::Medaillenspiegel: d = erzeugeVeranstaltungsliste(v, a.liste); break;
     case Liste::Siegerehrungsliste:

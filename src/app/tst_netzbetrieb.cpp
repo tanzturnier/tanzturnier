@@ -495,10 +495,19 @@ private slots:
         hr.flaechen = v.flaechen;
         hr.turniere[0].flaecheId = 1;
         hr.turniere[1].flaecheId = 1;
+        // Im Zeitplan bleiben die Blöcke der gelöschten Fläche, ohne Fläche.
+        Zeitplanposition block;
+        block.id = 1;
+        block.art = Positionsart::FreierBlock;
+        block.titel = "Show";
+        hr.zeitplan.tage = {{"2027-03-14", 1, "10:00", {block}}};
         QVERIFY(wendeKopfteilAn(hr, kSperreFlaechen, QJsonObject{{QStringLiteral("flaechen"), QJsonArray()}}, {2}));
         QVERIFY(hr.flaechen.empty());
         QCOMPARE(hr.turniere[0].flaecheId, 0);
         QCOMPARE(hr.turniere[1].flaecheId, 1);
+        QCOMPARE(hr.zeitplan.tage.size(), size_t(1));
+        QCOMPARE(hr.zeitplan.tage[0].flaecheId, 0);
+        QCOMPARE(hr.zeitplan.tage[0].positionen.size(), size_t(1));
         // Turnierliste: Reihenfolge, neues Turnier, Löschen eines fremd gehaltenen abgelehnt.
         Veranstaltung ap = probe2b("kennung-k0");
         Turnier neu = ap.turniere[0];
@@ -518,6 +527,17 @@ private slots:
         QCOMPARE(ziel.turniere.size(), size_t(3));
         QCOMPARE(sperrbereichName(ziel, kSperreVeranstaltung), QStringLiteral("Stammdaten der Veranstaltung"));
         QCOMPARE(sperrbereichName(ziel, QStringLiteral("turnier:2")), QStringLiteral("Turnier „Turnier 2“"));
+        // Erlaubtes Löschen nimmt das Turnier auch aus dem Zeitplan.
+        Zeitplanposition runde;
+        runde.id = 1;
+        runde.turnierId = 2;
+        runde.runde = "endrunde";
+        block.id = 2;
+        ziel.zeitplan.tage = {{"2027-03-14", 1, "10:00", {runde, block}}};
+        QVERIFY(wendeKopfteilAn(ziel, kSperreTurniere, kopfteil(ap, kSperreTurniere, {1, 2, 3})));
+        QCOMPARE(ziel.turniere.size(), size_t(2));
+        QCOMPARE(ziel.zeitplan.tage[0].positionen.size(), size_t(1));
+        QCOMPARE(ziel.zeitplan.tage[0].positionen[0].id, 2);
     }
 
     void flaechenAmArbeitsplatzHauptrechnerAbgelehnt()

@@ -25,6 +25,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
+#include "kern/zeitplan.h"
 #include "systemmeldung.h"
 
 #include <QCheckBox>
@@ -1756,7 +1757,7 @@ void AblaufSeite::fuelleRundenermittlung()
     m_vorgabe->setValue(r->zuQualifizieren);
     m_eingabeart->setEnabled(kreuz);
     m_eingabeart->setCurrentIndex(r->eingabeart == Eingabeart::Kreuzsumme ? 1 : 0);
-    m_gruppen->setValue(standardGruppenzahl(static_cast<int>(r->startnummern.size())));
+    m_gruppen->setValue(gruppenvorschlag(*m_k.v, *t, t->ablauf.runde));
     for (QWidget *w : std::initializer_list<QWidget *>{m_gruppen, m_losen, m_extern})
         w->setEnabled(vorrunde);
     QString los;

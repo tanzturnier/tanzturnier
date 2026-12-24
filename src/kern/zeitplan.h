@@ -11,6 +11,7 @@
 
 #include "kern/modell.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -38,6 +39,8 @@ struct Planrunde {
 // der ersten Runde die echten Runden. Leer: ausgefallenes oder in einem anderen
 // geführtes Turnier (Kombination), zu wenige Paare, keine Rundentabelle im Regelwerk.
 std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t);
+// Anzeigename zur Kennung, "1. Zwischenrunde"; Schreibweise wie rundenName.
+std::string planrundenName(const std::string &kennung, bool generalLook = false);
 
 // Vorgaben der Veranstaltung mit den Abweichungen des Turniers. Paare je Gruppe:
 // Turnier vor Fläche (Flaeche::maxPaare) vor Veranstaltung; eine Position kann
@@ -57,7 +60,10 @@ int tanzdauer(int gruppen, int faktor, int zuschlag);
 
 struct Planzeit {
     int positionId = 0;
+    int paare = 0;             // nur Runde und Tanz
     int gruppen = 0;           // nur Runde und Tanz (Runde: größte Zahl aller Tänze)
+    std::vector<std::string> taenze; // Runde: alle, Tanz: der eine
+    bool generalLook = false;
     int dauer = 0;             // Sekunden
     std::string start, ende;   // ISO 8601 mit Sekunden; leer, wenn der Tag keinen Beginn hat
     // Die Runde (der Tanz) kommt nach dem heutigen Stand nicht mehr vor; die
@@ -84,6 +90,10 @@ struct Zeitplanrechnung {
 // Geplante Zeiten ohne Ist-Zeiten: fortlaufend ab dem Beginn des Tages,
 // „nicht vor“ schiebt nach hinten.
 Zeitplanrechnung berechneZeitplan(const Veranstaltung &v);
+
+// Vorschlag für die Zahl der Gruppen beim Auslosen einer angelegten Runde: wie
+// im Zeitplan (Gruppen von Hand, Paare je Gruppe der Runde, des Turniers, der Fläche).
+int gruppenvorschlag(const Veranstaltung &v, const Turnier &t, int rundenIndex);
 
 // --- Planen ----------------------------------------------------------------------
 
@@ -123,6 +133,47 @@ std::vector<Planabweichung> pruefeZeitplan(const Veranstaltung &v);
 // false, wenn die Abweichung nicht mehr besteht.
 bool uebernimmAbweichung(Veranstaltung &v, const Planabweichung &a);
 
+// Begonnen oder beendet: Die Position bleibt an ihrer Stelle.
+bool istFest(const Veranstaltung &v, int positionId);
+// Alle Positionen des Turniers samt der freien Blöcke, die zwischen zweien
+// davon liegen, ohne dass ein anderes Turnier dazwischen steht (seine Pausen).
+std::vector<int> positionenMitPausen(const Zeitplan &z, int turnierId);
+// Verschiebt Positionen vor `vorId` (0 = ans Ende) in den Plan des Tags und der
+// Fläche; untereinander behalten sie ihre Reihenfolge. false, wenn eine davon
+// fest ist oder dahinter noch eine feste stünde. Prüft sonst nichts, siehe
+// `neuerVerstoss`.
+bool verschiebePositionen(Veranstaltung &v, const std::vector<int> &ids, const std::string &tag, int flaecheId, int vorId);
+// Neue Position einfügen (die ID wird vergeben). 0, wenn dahinter eine feste stünde.
+int fuegePositionEin(Veranstaltung &v, Zeitplanposition p, const std::string &tag, int flaecheId, int vorId);
+// Aus dem Plan nehmen; feste bleiben. Rückgabe: Zahl der entfernten.
+int entfernePositionen(Veranstaltung &v, const std::vector<int> &ids);
+
+// Verstoß, der das Ablegen verhindert: Runde (oder Siegerehrung) vor dem Ende
+// der Runde davor, auch auf einer anderen Fläche; Pflichtpause unterschritten.
+struct Planverstoss {
+    enum class Art { Pause, Reihenfolge } art = Art::Reihenfolge; // aufsteigend schwer
+    int turnierId = 0;
+    std::string runde;   // die spätere Runde; leer = Siegerehrung
+    int positionId = 0;  // erste Position der späteren Runde
+    int vorherigeId = 0; // letzte Position der Runde davor
+    int istMinuten = 0, sollMinuten = 0; // nur Pause
+};
+std::vector<Planverstoss> planverstoesse(const Veranstaltung &v);
+// Erster Verstoß, den `nachher` gegenüber `vorher` neu oder schwerer hat. Ein
+// schon bestehender hindert nicht, sonst ließe sich ein Plan nicht reparieren.
+std::optional<Planverstoss> neuerVerstoss(const Veranstaltung &vorher, const Veranstaltung &nachher);
+
+// Zwei Runden verschiedener Turniere zur selben Zeit auf verschiedenen Flächen,
+// bei denen dieselben Wertungsrichter oder Paare gebraucht werden. Bei noch
+// nicht angelegten Runden zählen alle Gemeldeten.
+struct Planueberschneidung {
+    int positionA = 0, positionB = 0;
+    std::vector<int> wertungsrichterIds, starterIds;
+};
+std::vector<Planueberschneidung> pruefeUeberschneidungen(const Veranstaltung &v);
+
+// true, wenn die geplanten Zeiten nicht mehr den veröffentlichten entsprechen.
+bool abweichendVomVeroeffentlichten(const Veranstaltung &v);
 // Friert die berechneten Zeiten ein; die Verspätung misst gegen diesen Stand.
 void veroeffentlicheZeitplan(Veranstaltung &v, const std::string &jetzt);
 

@@ -12,6 +12,7 @@
 
 #include "kern/auslosung.h"
 #include "kern/verfahren.h"
+#include "kern/zeitplan.h"
 #include "systemmeldung.h"
 
 #include <QApplication>
@@ -552,7 +553,7 @@ void RundenSeite::waehleRunde(int index)
         if (r->auslosung.herkunft == Losherkunft::Ausgelost)
             m_startwert->setValue(r->auslosung.startwert);
     } else {
-        m_gruppenzahl->setValue(standardGruppenzahl(n));
+        m_gruppenzahl->setValue(gruppenvorschlag(*m_k.v, *t, m_runde));
     }
     m_fuellt = false;
     baueKreuzTabellen();
