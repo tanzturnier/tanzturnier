@@ -638,7 +638,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
             auto *nein = m.addButton(tr("Nur %1 weiter").arg(w.ohne), QMessageBox::RejectRole);
             m.addButton(QMessageBox::Cancel);
             alsSheet(&m); // macOS: Sheet am AJS-Dialog
-            Systemmeldung::zeige(m);
+            Systemmeldung::zeige(m, windowTitle());
             if (m.clickedButton() == ja)
                 alle = 1;
             else if (m.clickedButton() == nein)

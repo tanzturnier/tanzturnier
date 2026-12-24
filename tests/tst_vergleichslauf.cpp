@@ -624,7 +624,7 @@ void dokument(QStringList &o, const QString &was, const Dokument &d)
             o << QStringLiteral("    s %1").arg(s.join(QStringLiteral(" | ")));
         }
         for (const Zeile &z : a.zeilen)
-            o << QStringLiteral("    %1%2 %3").arg(z.hervorheben ? u'*' : u' ', z.trenner ? u'#' : u' ').arg(z.zellen.join(QStringLiteral(" | ")));
+            o << QStringLiteral("    %1%2 %3").arg(QChar(z.hervorheben ? u'*' : u' ')).arg(QChar(z.trenner ? u'#' : u' ')).arg(z.zellen.join(QStringLiteral(" | ")));
         for (const QString &h : a.hinweise)
             o << QStringLiteral("    h %1").arg(h);
         for (const QString &u : a.unterschriften)

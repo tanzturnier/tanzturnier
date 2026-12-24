@@ -16,7 +16,7 @@ Systemmeldung::Knopf stelle(QMessageBox::Icon art, QWidget *eltern, const QStrin
     QMessageBox box(art, titel, text, knoepfe, eltern);
     if (vorgabe != QMessageBox::NoButton)
         box.setDefaultButton(vorgabe);
-    return static_cast<Systemmeldung::Knopf>(Systemmeldung::zeige(box));
+    return static_cast<Systemmeldung::Knopf>(Systemmeldung::zeige(box, titel));
 }
 
 } // namespace
@@ -47,14 +47,14 @@ Systemmeldung::Knopf Systemmeldung::critical(QWidget *e, const QString &titel, c
     return stelle(QMessageBox::Critical, e, titel, text, k, v);
 }
 
-int Systemmeldung::zeige(QMessageBox &box)
+int Systemmeldung::zeige(QMessageBox &box, const QString &titel)
 {
     if (!g_nativ)
         return box.exec();
     // Der Titel gehört auf beiden Systemen als Überschrift in den Dialog.
-    if (box.informativeText().isEmpty() && !box.windowTitle().isEmpty()) {
+    if (box.informativeText().isEmpty() && !titel.isEmpty()) {
         box.setInformativeText(box.text());
-        box.setText(box.windowTitle());
+        box.setText(titel);
         box.setWindowTitle(QApplication::applicationDisplayName());
     }
 #ifdef Q_OS_MACOS

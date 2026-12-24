@@ -983,7 +983,8 @@ private slots:
             Veranstaltung k = w;
             for (auto &tanz : k.turniere[0].runden.back().wertungen)
                 std::swap(tanz[0], tanz[5]);
-            for (const Zeile &z : ergebnisliste(k, 0).abschnitte[0].zeilen)
+            const Dokument el = ergebnisliste(k, 0); // muss die Schleife überleben
+            for (const Zeile &z : el.abschnitte[0].zeilen)
                 QVERIFY(!z.zellen[2].contains(QStringLiteral("Aufstieg durch Beschluss")));
             bool grund = false;
             for (const Abschnitt &a : turnierbericht(k, 0).abschnitte)

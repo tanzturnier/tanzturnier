@@ -408,7 +408,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
         box.button(QMessageBox::Ok)->setText(tr("Ersetzen"));
         box.button(QMessageBox::Cancel)->setText(tr("Abbrechen"));
         box.setDefaultButton(QMessageBox::Cancel);
-        return Systemmeldung::zeige(box) == QMessageBox::Ok;
+        return Systemmeldung::zeige(box, titel) == QMessageBox::Ok;
     };
     m_inhalt->addWidget(m_kreuzAnsicht);
 

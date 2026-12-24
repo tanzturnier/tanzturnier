@@ -25,7 +25,8 @@ struct Systemmeldung {
                           Knoepfe knoepfe = QMessageBox::Ok, Knopf vorgabe = QMessageBox::NoButton);
 
     // Fertig zusammengestellte Box (eigene Knöpfe) statt box.exec().
-    static int zeige(QMessageBox &box);
+    // Titel gesondert: QMessageBox verwirft ihn auf dem Mac.
+    static int zeige(QMessageBox &box, const QString &titel);
 };
 
 } // namespace tz

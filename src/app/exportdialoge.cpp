@@ -65,7 +65,7 @@ bool rueckfrage(QWidget *eltern, const QString &titel, const QString &text)
     alsSheet(&m); // macOS: Sheet am Exportdialog
     QPushButton *ja = m.addButton(QObject::tr("Trotzdem exportieren"), QMessageBox::AcceptRole);
     m.setDefaultButton(m.addButton(QObject::tr("Abbrechen"), QMessageBox::RejectRole));
-    Systemmeldung::zeige(m);
+    Systemmeldung::zeige(m, titel);
     return m.clickedButton() == ja;
 }
 

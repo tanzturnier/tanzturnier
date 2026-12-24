@@ -120,7 +120,7 @@ int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
         QMessageBox d(QMessageBox::Question, QStringLiteral("Turnier löschen"),
                       QStringLiteral("„Hauptgruppe C Standard“ mit Startliste und allen Wertungen löschen?"),
                       QMessageBox::Yes | QMessageBox::No, &fenster);
-        dialogfoto(d, "10-rueckfrage", [&] { Systemmeldung::zeige(d); });
+        dialogfoto(d, "10-rueckfrage", [&] { Systemmeldung::zeige(d, QStringLiteral("Turnier löschen")); });
     }
     if (TurnierFenster *t = fenster.oeffneTurnierfenster(0)) {
         t->move(platz.topLeft() + QPoint(30, 50));

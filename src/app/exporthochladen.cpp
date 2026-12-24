@@ -8,12 +8,12 @@
 // automatischen Export. Kennwörter gehen nur in den Geheimspeicher.
 #include "exportdialoge.h"
 #include "systemfarben.h"
+#include "systemmeldung.h"
 
 #include "liveexport.h"
 #include "upload/zugangsdaten.h"
 #ifdef TANZTURNIER_MIT_UPLOAD
 #include "upload/curltransport.h"
-#include "systemmeldung.h"
 #endif
 
 #include <QCheckBox>
@@ -344,7 +344,7 @@ void HtmlExportDialog::holeUndBestaetigeHostschluessel(const QString &alter, std
                 box.setDefaultButton(nein);
                 box.setEscapeButton(nein);
                 alsSheet(&box); // macOS: Sheet am Exportdialog
-                Systemmeldung::zeige(box);
+                Systemmeldung::zeige(box, titel);
                 return box.clickedButton() == ja;
             };
             if (alter.isEmpty()) {
