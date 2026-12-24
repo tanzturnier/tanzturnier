@@ -2,6 +2,7 @@
 // aus der ESV anlegen, Ergebnis senden. Gegenstelle ist ein Nachbau auf diesem
 // Rechner; Kennwort und Kennschlüssel stehen nie in den Einstellungen.
 #include "esvveranstaltung.h"
+#include "esvlizenzen.h"
 #include "esvzugang.h"
 #include "exportdialoge.h"
 
@@ -45,6 +46,25 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         return HttpAntwort("application/json", "[{\"id\":4711,\"datumVon\":\"2027-03-13T00:00:00+01:00\",\"datumBis\":\"2027-03-13T00:00:00+01:00\","
                                                "\"ort\":\"Musterstadt\",\"titel\":\"Frühjahrsturnier\"}]");
     });
+    // Lizenzträger: eine bekannte Person mit Lizenz, eine ohne; alles andere 404
+    int lizenzAnfragen = 0;
+    const auto lizenztraeger = [&](const QString &id, const HttpAnfrage &a) {
+        if (!erlaubt(a))
+            return abgelehnt();
+        ++lizenzAnfragen;
+        if (id == QLatin1String("DE100000001"))
+            return HttpAntwort("application/json", "{\"id\":\"DE100000001\",\"wdsfMin\":\"10090001\",\"titel\":\"Dr.\",\"vorname\":\"Anna\","
+                                                   "\"nachname\":\"Ahorn\",\"club\":{\"id\":501,\"name\":\"TSC Erfunden\",\"ltv\":{\"id\":10,"
+                                                   "\"name\":\"TBW\"}},\"staat\":\"GER\",\"lizenzen\":[\"WR-A-Std\",\"WR-A-Lat\"]}");
+        if (id == QLatin1String("DE100000007"))
+            return HttpAntwort("application/json", "{\"id\":\"DE100000007\",\"vorname\":\"Theo\",\"nachname\":\"Tanne\",\"club\":{\"id\":501,"
+                                                   "\"name\":\"TSC Erfunden\",\"ltv\":{\"id\":10,\"name\":\"TBW\"}},\"staat\":\"GER\",\"lizenzen\":[]}");
+        return HttpAntwort("application/json", "{\"code\":404,\"fehler\":\"Nicht gefunden\"}", HttpStatus::NotFound);
+    };
+    http.route(QStringLiteral("/api/v1/funktionaer/<arg>"), HttpMethode::Get,
+               [&](const QString &id, const HttpAnfrage &a) { return lizenztraeger(id, a); });
+    http.route(QStringLiteral("/api/v1/funktionaer/<arg>/<arg>"), HttpMethode::Get,
+               [&](const QString &id, int, const HttpAnfrage &a) { return lizenztraeger(id, a); });
     http.route(QStringLiteral("/api/v1/turniere/<arg>"), HttpMethode::Get, [&](int, const HttpAnfrage &a) {
         if (!erlaubt(a))
             return abgelehnt();
@@ -226,6 +246,47 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
                    QStringLiteral("ESV senden: Ablehnung der ESV steht im Status, ohne ESV-Turniernummer geht nichts hinaus"));
         }
         exportErsatz().rueckfrage = alteFrage;
+    }
+
+    // Lizenzen und Stammdaten zu den DTV-IDs
+    {
+        Veranstaltung v;
+        v.datumVon = "2027-03-13";
+        const auto richter = [&](const char *kennung, const char *name, const char *dtv) {
+            Wertungsrichter w;
+            w.id = static_cast<int>(v.wertungsrichter.size()) + 1;
+            w.kennung = kennung;
+            w.name = name;
+            w.verbandsId = dtv;
+            v.wertungsrichter.push_back(w);
+        };
+        richter("A", "A. Ahorn", "DE100000001"); // von Hand getippt
+        richter("B", "Bernd Buche", "");         // ohne DTV-ID: keine Anfrage
+        richter("C", "Clara Unbekannt", "DE199999999");
+        Funktionaer f;
+        f.id = 1;
+        f.funktion = "Turnierleiter";
+        f.name = "Theo Tanne";
+        f.verbandsId = "DE100000007";
+        v.funktionaere.push_back(f);
+
+        EsvLizenzDialog d(v);
+        QElapsedTimer uhr;
+        uhr.start();
+        while ((d.laeuft() || lizenzAnfragen < 3) && uhr.elapsed() < 10000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        const auto zelle = [&](int z, int s) { return d.tabelle()->item(z, s)->text(); };
+        const bool gezeigt = lizenzAnfragen == 3 && zelle(0, 3) == QStringLiteral("Dr. Anna Ahorn") && zelle(0, 4) == QStringLiteral("TSC Erfunden (TBW)")
+                             && zelle(0, 5) == QStringLiteral("WR-A-Std, WR-A-Lat") && zelle(1, 6).contains(QStringLiteral("keine DTV-ID"))
+                             && zelle(2, 6).contains(QStringLiteral("unbekannt")) && zelle(3, 6) == QStringLiteral("keine Lizenz")
+                             && v.wertungsrichter[0].name == "A. Ahorn"; // der Abruf allein ändert nichts
+        pruefe(gezeigt, QStringLiteral("ESV-Lizenzen: Abruf je DTV-ID, Lizenzen gezeigt, ohne ID keine Anfrage, unbekannt und ohne Lizenz hervorgehoben"));
+        d.uebernehmKnopf()->click();
+        const Wertungsrichter &a = v.wertungsrichter[0];
+        pruefe(d.geaendert() && a.name == "Dr. Anna Ahorn" && a.verein.name == "TSC Erfunden" && a.verein.ltv == "TBW" && a.verein.nation == "GER"
+                   && a.wdsfId == "10090001" && a.verbandsId == "DE100000001" && v.wertungsrichter[1].name == "Bernd Buche"
+                   && v.wertungsrichter[2].name == "Clara Unbekannt",
+               QStringLiteral("ESV-Lizenzen: Stammdaten übernommen (Name, Verein, LTV, Nation, WDSF-ID), übrige Personen unberührt"));
     }
 
     // Entfernen

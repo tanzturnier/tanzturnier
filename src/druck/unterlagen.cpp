@@ -3,6 +3,7 @@
 // Ergebnisse kommen aus dem einen Auswertungsweg in kern/auswertung.
 
 #include "druck.h"
+#include "kern/regelfassung.h"
 #include "kern/equality.h"
 #include "kern/beschluss.h"
 #include "kern/kombiniert.h"
@@ -594,7 +595,7 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
                        {tx("Verein"), 2.6}, {tx("LTV"), 0.9}};
     auto funktionaer = [&](const QString &rolle, int id) {
         const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr;
-        leitung.zeilen.append({{rolle, f ? q(f->verbandsId) : QString(), f ? q(f->name) : QStringLiteral("–"),
+        leitung.zeilen.append({{rolle, f ? q(verbandsnummer(*f, t)) : QString(), f ? q(f->name) : QStringLiteral("–"),
                                 f ? q(f->verein.name) : QString(), f ? q(f->verein.ltv) : QString()}});
     };
     funktionaer(tx("Turnierleiter:"), t.rollen.turnierleiterId);

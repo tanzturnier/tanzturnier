@@ -256,6 +256,18 @@ bool fassungsgrenze(const std::string &datumAlt, const std::string &datumNeu)
     return fassungFuerDatum(Verband::DTV, datumAlt) != fassungFuerDatum(Verband::DTV, datumNeu);
 }
 
+namespace {
+std::string nummer(const std::string &dtv, const std::string &wdsf, const Turnier &t)
+{
+    const bool w = verbandDesTurniers(t) == Verband::WDSF;
+    const std::string &erste = w ? wdsf : dtv, &zweite = w ? dtv : wdsf;
+    return erste.empty() ? zweite : erste;
+}
+} // namespace
+
+std::string verbandsnummer(const Wertungsrichter &w, const Turnier &t) { return nummer(w.verbandsId, w.wdsfId, t); }
+std::string verbandsnummer(const Funktionaer &f, const Turnier &t) { return nummer(f.verbandsId, f.wdsfId, t); }
+
 Verband verbandDesTurniers(const Turnier &t)
 {
     auto wdsf = [](const std::string &s) { return s.rfind("WDSF", 0) == 0; };

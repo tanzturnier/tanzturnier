@@ -1,4 +1,5 @@
 #include "stammseiten.h"
+#include "esvlizenzen.h"
 #include "anzeigenamen.h"
 #include "kern/startgeld.h"
 #include "kern/equality.h"
@@ -84,13 +85,27 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
     knoepfe->addWidget(kennungen);
+    auto *esv = knopf(tr("Lizenzen und Stammdaten aus der ESV …"), this);
+    esv->setObjectName(QStringLiteral("esvLizenzen"));
+    esv->setToolTip(tr("Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab."));
+    knoepfe->addWidget(esv);
+    connect(esv, &QPushButton::clicked, this, [this] {
+        EsvLizenzDialog d(*m_k.v, this);
+        d.exec();
+        if (d.geaendert()) {
+            zeige(-1);
+            m_k.geaendert();
+        }
+    });
     knoepfe->addStretch();
     m_zaehler = new QLabel(this);
     knoepfe->addWidget(m_zaehler);
     layout->addLayout(knoepfe);
 
-    m_tabelle = neueTabelle(this, {tr("Kennung"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("Verbands-ID"),
-                               tr("Turniere"), tr("Sprache am Gerät")});
+    m_tabelle = neueTabelle(this, {tr("Kennung"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"),
+                               tr("Turniere"), tr("Sprache am Gerät"), tr("WDSF-ID")});
+    m_tabelle->horizontalHeaderItem(5)->setToolTip(tr("Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen."));
+    m_tabelle->horizontalHeaderItem(8)->setToolTip(tr("MIN der WDSF (Member ID Number)."));
     m_tabelle->horizontalHeaderItem(7)->setToolTip(
         tr("Sprache der digitalen Wertung nach der Anmeldung. „Automatisch“ nach der Nation: Deutsch für Deutschland, Österreich, die Schweiz "
            "und Liechtenstein, sonst Englisch. Am Gerät lässt sie sich jederzeit umstellen."));
@@ -168,6 +183,7 @@ void WertungsrichterSeite::zeige(int)
                 }
         });
         m_tabelle->setCellWidget(z, 7, sprache);
+        m_tabelle->setItem(z, 8, new QTableWidgetItem(qs(w.wdsfId)));
         zeigeNationssprache(z);
     }
     m_fuellt = false;
@@ -213,7 +229,8 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
     case 2: w.verein.name = text; break;
     case 3: w.verein.ltv = text; break;
     case 4: w.verein.nation = text; break;
-    case 5: w.verbandsId = text; break;
+    case 5: w.verbandsId = ss(item->text().trimmed()); break;
+    case 8: w.wdsfId = ss(item->text().trimmed()); break;
     default: return;
     }
     zeigeNationssprache(item->row());
@@ -262,9 +279,23 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
     auto *minus = knopf(tr("Entfernen"), this);
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
+    auto *esv = knopf(tr("Lizenzen und Stammdaten aus der ESV …"), this);
+    esv->setObjectName(QStringLiteral("esvLizenzen"));
+    esv->setToolTip(tr("Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab."));
+    knoepfe->addWidget(esv);
+    connect(esv, &QPushButton::clicked, this, [this] {
+        EsvLizenzDialog d(*m_k.v, this);
+        d.exec();
+        if (d.geaendert()) {
+            zeige(-1);
+            m_k.geaendert();
+        }
+    });
     knoepfe->addStretch();
     layout->addLayout(knoepfe);
-    m_tabelle = neueTabelle(this, {tr("Funktion"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("Verbands-ID"), tr("Einsätze")});
+    m_tabelle = neueTabelle(this, {tr("Funktion"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("DTV-ID"), tr("Einsätze"), tr("WDSF-ID")});
+    m_tabelle->horizontalHeaderItem(5)->setToolTip(tr("Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen."));
+    m_tabelle->horizontalHeaderItem(7)->setToolTip(tr("MIN der WDSF (Member ID Number)."));
     m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_tabelle->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     layout->addWidget(m_tabelle, 1);
@@ -320,6 +351,7 @@ void OffizielleSeite::zeige(int)
                          + static_cast<int>(std::count(r.beisitzerIds.begin(), r.beisitzerIds.end(), f.id));
         }
         m_tabelle->setItem(z, 6, festesItem(QString::number(einsaetze), Qt::AlignCenter));
+        m_tabelle->setItem(z, 7, new QTableWidgetItem(qs(f.wdsfId)));
     }
     m_fuellt = false;
 }
@@ -337,7 +369,8 @@ void OffizielleSeite::zelleGeaendert(QTableWidgetItem *item)
     case 2: f.verein.name = text; break;
     case 3: f.verein.ltv = text; break;
     case 4: f.verein.nation = text; break;
-    case 5: f.verbandsId = text; break;
+    case 5: f.verbandsId = ss(item->text().trimmed()); break;
+    case 7: f.wdsfId = ss(item->text().trimmed()); break;
     default: return;
     }
     m_k.geaendert();

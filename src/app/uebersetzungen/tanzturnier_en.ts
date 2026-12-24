@@ -9386,6 +9386,105 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     </message>
 </context>
 <context>
+    <name>tz::EsvLizenzDialog</name>
+    <message>
+        <source>Lizenzen und Stammdaten aus der ESV</source>
+        <translation>Licences and master data from the ESV</translation>
+    </message>
+    <message>
+        <source>Fragt zu jeder Person mit DTV-ID den Lizenzträger bei der ESV ab. „Stammdaten übernehmen“ schreibt Name, Verein, LTV, Nation und WDSF-ID der ESV in die Veranstaltung. Ob eine Lizenz für ein Turnier ausreicht, ist hier nicht geprüft.</source>
+        <translation>Looks up the licence holder at the ESV for every person with a DTV ID. “Apply master data” writes name, club, regional association, nation and WDSF ID from the ESV into the event. Whether a licence is sufficient for a competition is not checked here.</translation>
+    </message>
+    <message>
+        <source>Aufgabe</source>
+        <translation>Role</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>DTV-ID</source>
+        <translation>DTV ID</translation>
+    </message>
+    <message>
+        <source>Name laut ESV</source>
+        <translation>Name according to ESV</translation>
+    </message>
+    <message>
+        <source>Verein laut ESV</source>
+        <translation>Club according to ESV</translation>
+    </message>
+    <message>
+        <source>Lizenzen %1</source>
+        <translation>Licences %1</translation>
+    </message>
+    <message>
+        <source>Stand</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Erneut abrufen</source>
+        <translation>Fetch again</translation>
+    </message>
+    <message>
+        <source>Stammdaten übernehmen</source>
+        <translation>Apply master data</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1</source>
+        <translation>Adjudicator %1</translation>
+    </message>
+    <message>
+        <source>Turnierleitung</source>
+        <translation>Tournament officials</translation>
+    </message>
+    <message>
+        <source>keine DTV-ID eingetragen</source>
+        <translation>no DTV ID entered</translation>
+    </message>
+    <message>
+        <source>wird abgefragt …</source>
+        <translation>looking up …</translation>
+    </message>
+    <message>
+        <source>keine Lizenz</source>
+        <translation>no licence</translation>
+    </message>
+    <message>
+        <source>abgerufen</source>
+        <translation>fetched</translation>
+    </message>
+    <message>
+        <source>der ESV unbekannt</source>
+        <translation>unknown to the ESV</translation>
+    </message>
+    <message>
+        <source>Abruf beendet.</source>
+        <translation>Lookup finished.</translation>
+    </message>
+    <message>
+        <source>Die Fassung 1.6.2 kennt kein Jahr in der Abfrage und liefert die Lizenzen des laufenden Jahres.</source>
+        <translation>Version 1.6.2 has no year in the request and returns the licences of the current year.</translation>
+    </message>
+    <message>
+        <source>Frage die ESV ab …</source>
+        <translation>Querying the ESV …</translation>
+    </message>
+    <message>
+        <source>Keine Person trägt eine DTV-ID. Sie wird in der Spalte „DTV-ID“ eingetragen.</source>
+        <translation>No person has a DTV ID. It is entered in the column “DTV ID”.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Person(en) aus der ESV aktualisiert.</source>
+        <translation><numerusform>%n person updated from the ESV.</numerusform><numerusform>%n persons updated from the ESV.</numerusform></translation>
+    </message>
+    <message>
+        <source>Die Stammdaten stimmen schon mit der ESV überein.</source>
+        <translation>The master data already match the ESV.</translation>
+    </message>
+</context>
+<context>
     <name>tz::EsvVeranstaltungDialog</name>
     <message>
         <source>Veranstaltung aus der ESV</source>
@@ -13076,10 +13175,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>Nation</translation>
     </message>
     <message>
-        <source>Verbands-ID</source>
-        <translation>Association ID</translation>
-    </message>
-    <message>
         <source>Einsätze</source>
         <translation>Assignments</translation>
     </message>
@@ -13094,6 +13189,30 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>„%1“ entfernen? Ihre Rollen in den Turnieren werden geleert.</source>
         <translation>Remove “%1”? Their roles in the competitions will be cleared.</translation>
+    </message>
+    <message>
+        <source>Lizenzen und Stammdaten aus der ESV …</source>
+        <translation>Licences and master data from the ESV …</translation>
+    </message>
+    <message>
+        <source>Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab.</source>
+        <translation>Looks up licences, name and club at the ESV for every person with a DTV ID.</translation>
+    </message>
+    <message>
+        <source>DTV-ID</source>
+        <translation>DTV ID</translation>
+    </message>
+    <message>
+        <source>WDSF-ID</source>
+        <translation>WDSF ID</translation>
+    </message>
+    <message>
+        <source>Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen.</source>
+        <translation>Person ID of the DTV (ESV), e.g. DE100000001. It is used to fetch licences and master data from the ESV.</translation>
+    </message>
+    <message>
+        <source>MIN der WDSF (Member ID Number).</source>
+        <translation>WDSF MIN (Member ID Number).</translation>
     </message>
 </context>
 <context>
@@ -18920,10 +19039,6 @@ On air it only applies from the next graphic.</translation>
         <translation>Nation</translation>
     </message>
     <message>
-        <source>Verbands-ID</source>
-        <translation>Association ID</translation>
-    </message>
-    <message>
         <source>Turniere</source>
         <translation>Competitions</translation>
     </message>
@@ -18962,6 +19077,30 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Automatisch (%1)</source>
         <translation>Automatic (%1)</translation>
+    </message>
+    <message>
+        <source>Lizenzen und Stammdaten aus der ESV …</source>
+        <translation>Licences and master data from the ESV …</translation>
+    </message>
+    <message>
+        <source>Fragt zu jeder Person mit DTV-ID Lizenzen, Name und Verein bei der ESV ab.</source>
+        <translation>Looks up licences, name and club at the ESV for every person with a DTV ID.</translation>
+    </message>
+    <message>
+        <source>DTV-ID</source>
+        <translation>DTV ID</translation>
+    </message>
+    <message>
+        <source>WDSF-ID</source>
+        <translation>WDSF ID</translation>
+    </message>
+    <message>
+        <source>Personen-ID des DTV (ESV), z. B. DE100000001. Mit ihr lassen sich Lizenzen und Stammdaten aus der ESV abrufen.</source>
+        <translation>Person ID of the DTV (ESV), e.g. DE100000001. It is used to fetch licences and master data from the ESV.</translation>
+    </message>
+    <message>
+        <source>MIN der WDSF (Member ID Number).</source>
+        <translation>WDSF MIN (Member ID Number).</translation>
     </message>
 </context>
 <context>

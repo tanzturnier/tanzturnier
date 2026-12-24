@@ -657,6 +657,13 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 
 Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV senden …“. Vor jedem Senden kommt eine Rückfrage mit Turnier-ID, Adresse und Fassung; beim Endergebnis mit dem Hinweis, dass die ESV den Datensatz danach schließt (Code 602 bei erneutem Hochladen). Ohne ESV-Turniernummer oder ohne Zugang geht nichts hinaus. Bleibt die Antwort aus, sagt die Meldung, dass offen ist, ob die Daten ankamen.
 
+### 9.8 Lizenzen und Stammdaten der Wertungsrichter und der Turnierleitung
+
+- Wertungsrichter und Personen der Turnierleitung führen zwei Nummern: die DTV-ID (Personen-ID der ESV, im Modell und in der Datei weiter `verbandsId`) und die WDSF-ID (MIN, `wdsfId`, additiv). Beide stehen als Spalten auf den Seiten „Wertungsrichter“ und „Turnierleitung und Offizielle“. Dateien aus dem WDSF-Abruf vor dieser Änderung tragen die MIN noch in `verbandsId`; der WDSF-Abruf erkennt sie dort wieder.
+- Drucke nennen die Nummer beim Verband des Turniers (`verbandsnummer`): bei einem WDSF-Turnier die MIN, sonst die DTV-ID, fehlt sie, die jeweils andere. Die Ergebnisdatei für die ESV nimmt immer die DTV-ID.
+- Knopf „Lizenzen und Stammdaten aus der ESV …“ auf beiden Seiten (`src/app/esvlizenzen.*`): je Person mit DTV-ID ein `GET /funktionaer/{id}` (2.0.0-wip mit dem Jahr der Veranstaltung), gezeigt werden Name, Verein und Lizenzen laut ESV. Personen ohne Lizenz und der ESV unbekannte IDs sind hervorgehoben. „Stammdaten übernehmen“ schreibt Name, Verein, LTV, Nation und WDSF-ID in die Veranstaltung; was die ESV nicht nennt, bleibt stehen.
+- Nicht gebaut: eine Beurteilung, ob die Lizenz zum Turnier passt (Lizenzart gegen Turnierart und Klasse). Die Lizenzschlüssel der ESV sind dafür noch nicht am echten System gesehen worden. Die Lizenzen werden nicht gespeichert.
+
 ### 9.7 Geprüft und nicht geprüft
 
 Geprüft gegen den Nachbau (`tst_esvclient`, Selbsttest der Oberfläche): Pfade, Köpfe und Medientypen beider Fassungen, alle Fehlercodes der Doku, Prüfsumme, `multipart`, Schutz der Zugangsdaten, Import.

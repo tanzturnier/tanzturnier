@@ -136,7 +136,9 @@ struct Wertungsrichter {
     std::string kennung; // "A" … "Z", "AA" …
     std::string name;
     Verein verein;
-    std::string verbandsId;
+    std::string verbandsId; // DTV-ID (Personen-ID der ESV, z. B. „DE100000001“)
+    std::string wdsfId;     // WDSF-MIN; additiv 2026-12-24 (Datei: "wdsfId"). Ältere Dateien aus dem
+                            // WDSF-Abruf tragen die MIN noch in verbandsId (kern/regelfassung.h, verbandsnummer).
     // Sprache am Wertungsgerät: "de", "en"; leer = nach der Nation
     // (kern/stammdaten.h, spracheDesWertungsrichters). Additiv 2026-12-24.
     std::string sprache;
@@ -149,7 +151,8 @@ struct Funktionaer {
     std::string funktion;
     std::string name;
     Verein verein;
-    std::string verbandsId;
+    std::string verbandsId; // DTV-ID
+    std::string wdsfId;     // WDSF-MIN, additiv 2026-12-24
 };
 
 struct Flaeche {
