@@ -1,0 +1,81 @@
+# Baut die Pakete mit den Skripten aus paket/, startet sie so, wie sie beim
+# Anwender ankommen, und legt sie als Artefakt ab. Läuft nur bei Änderungen am
+# Paketieren selbst (Windows gut 20 Minuten, ohne Übersetzungsspeicher).
+name: paket
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["paket/**", "cmake/WinUI.cmake", ".github/workflows/paket.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: macOS
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      TANZTURNIER_KEIN_NETZ: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install qt ninja curl libssh2
+      - run: paket/mac/paket.sh
+      - name: "Starten aus der DMG, ohne Homebrew-Qt"
+        run: |
+          brew unlink qt || true
+          hdiutil attach -nobrowse -mountpoint "$PWD/dmg" build/tanzturnier-*-macos-*.dmg
+          dmg/Tanzturnier.app/Contents/MacOS/tanzturnier --demo --optikfotos "$PWD/fotos"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paket-macOS
+          path: |
+            build/*.dmg
+            fotos
+          retention-days: 7
+
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      TANZTURNIER_KEIN_NETZ: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          arch: win64_msvc2022_64
+          modules: qthttpserver qtwebsockets
+          cache: true
+      - run: choco install nsis -y --no-progress
+      - name: "Paket und Installer (ohne Hochladen, kein libcurl)"
+        shell: pwsh
+        run: ./paket/windows/bauen.ps1 -QtRoot $env:QT_ROOT_DIR -OhneTests -CurlRoot C:\kein-curl
+      - name: "Installieren und starten, ohne Qt im Suchpfad"
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem build\windows\*-Installer.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode) { throw "Installer: Exitcode $($p.ExitCode)" }
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Qt\\' }) -join ';'
+          $exe = "$env:ProgramFiles\Tanzturnier\tanzturnier.exe"
+          $p = Start-Process $exe -ArgumentList '--demo','--optikfotos',"$PWD\fotos",'--protokoll',"$PWD\fotos.log" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Zeitüberschreitung' }
+          'Exitcode 0x{0:x8}' -f $p.ExitCode
+          Get-Content fotos.log
+          if ($p.ExitCode) { exit 1 }
+          Start-Process "$env:ProgramFiles\Tanzturnier\Uninstall.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          "Reste nach Deinstallation: $(Test-Path $exe)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paket-Windows
+          path: |
+            build/windows/*-Installer.exe
+            fotos
+          retention-days: 7
