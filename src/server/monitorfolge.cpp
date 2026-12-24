@@ -4,6 +4,7 @@
 #include "kern/auswertung.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/rundenablauf.h"
+#include "kern/programm.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
@@ -31,6 +32,7 @@ const char *bildschirmartKennung(Bildschirmart a)
     case Bildschirmart::Ausgeschiedene: return "ausgeschiedene";
     case Bildschirmart::Ergebnis: return "ergebnis";
     case Bildschirmart::Startliste: return "startliste";
+    case Bildschirmart::Zeitplan: return "zeitplan";
     }
     return "titel";
 }
@@ -339,6 +341,33 @@ void startlistenBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v
     haengeZeilenAn(aus, b, zeilen, a.zeilen);
 }
 
+// Je Fläche der laufende und die nächsten Blöcke, so viele wie auf einen Bildschirm passen.
+void zeitplanBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, const Monitorauswahl &a, const std::string &jetzt)
+{
+    const Programm p = berechneProgramm(v, programmtag(v, jetzt), jetzt, false, a.flaecheId);
+    for (const Programmflaeche &f : p.flaechen) {
+        Bildschirm b;
+        b.art = Bildschirmart::Zeitplan;
+        b.dauer = a.dauerZeitplan;
+        b.turnier = f.name.empty() ? "Zeitplan" : "Fläche " + f.name;
+        b.ueberschrift = f.name.empty() ? "" : "Zeitplan";
+        for (const Programmpunkt &x : f.punkte) {
+            if (x.stand == Prognosezeit::Stand::Beendet)
+                continue;
+            if (b.bloecke.size() >= static_cast<std::size_t>(a.zeilen))
+                break;
+            const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
+            b.bloecke.push_back({x.start.size() >= 16 ? x.start.substr(11, 5) : "", t == v.turniere.end() ? "" : turnierTitel(*t),
+                                 x.text, x.stand == Prognosezeit::Stand::Laeuft});
+        }
+        // Anderer Tag: Datum dazu, sonst hielte man die Zeiten für heutige.
+        if (p.tag.substr(0, 10) != jetzt.substr(0, 10) && p.tag.size() >= 10)
+            b.untertitel = "am " + p.tag.substr(8, 2) + "." + p.tag.substr(5, 2) + ".";
+        if (!b.bloecke.empty())
+            aus.push_back(std::move(b));
+    }
+}
+
 // Gehört das Turnier zum heutigen Tag? Ohne eigenes Datum gilt der Zeitraum
 // der Veranstaltung (ohne Angaben dort: ja).
 bool istHeute(const Veranstaltung &v, const Turnier &t, const std::string &heute)
@@ -356,7 +385,7 @@ Monitorauswahl begrenzt(Monitorauswahl a)
     a.zeilen = std::clamp(a.zeilen, 4, 30);
     a.letzteAbgeschlossene = std::clamp(a.letzteAbgeschlossene, 0, 20);
     for (int *d : {&a.dauerTitel, &a.dauerAuslosung, &a.dauerQualifizierte, &a.dauerAusgeschiedene, &a.dauerErgebnis,
-                   &a.dauerStartliste})
+                   &a.dauerStartliste, &a.dauerZeitplan})
         *d = std::clamp(*d, 3, 120);
     return a;
 }
@@ -373,8 +402,9 @@ bool ergebnisFreigegeben(const Turnier &t)
     return lageDes(t) == Monitorlage::Abgeschlossen && endrundeAuswertbar(t);
 }
 
-Monitorfolge monitorfolge(const Veranstaltung &v, const Monitorauswahl &auswahl, const std::string &heute)
+Monitorfolge monitorfolge(const Veranstaltung &v, const Monitorauswahl &auswahl, const std::string &jetzt)
 {
+    const std::string heute = jetzt.substr(0, 10);
     const Monitorauswahl a = begrenzt(auswahl);
     Monitorfolge f;
     f.titel = v.titel;
@@ -450,6 +480,8 @@ Monitorfolge monitorfolge(const Veranstaltung &v, const Monitorauswahl &auswahl,
     }
     for (auto &b : laufend)
         f.bildschirme.push_back(std::move(b));
+    if (a.zeitplan)
+        zeitplanBildschirme(f.bildschirme, v, a, jetzt);
     for (auto &e : fertig)
         for (auto &b : e.second)
             f.bildschirme.push_back(std::move(b));
@@ -480,7 +512,7 @@ Monitorauswahl monitorauswahlAus(const QUrlQuery &q)
     if (ok)
         a.zeilen = std::clamp(zeilen, 4, 30);
     bool titel = false, auslosung = false, qualifizierte = false, ausgeschiedene = false, ergebnis = false,
-         startliste = false, bekannt = false;
+         startliste = false, zeitplan = false, bekannt = false;
     for (const QString &roh : liste("listen")) {
         const QString w = roh.trimmed().toLower();
         bool *ziel = w == QLatin1String("titel")            ? &titel
@@ -489,6 +521,7 @@ Monitorauswahl monitorauswahlAus(const QUrlQuery &q)
                      : w == QLatin1String("ausgeschiedene") ? &ausgeschiedene
                      : w == QLatin1String("ergebnis")       ? &ergebnis
                      : w == QLatin1String("startliste")     ? &startliste
+                     : w == QLatin1String("zeitplan")       ? &zeitplan
                                                             : nullptr;
         if (ziel) {
             *ziel = true;
@@ -502,6 +535,7 @@ Monitorauswahl monitorauswahlAus(const QUrlQuery &q)
         a.ausgeschiedene = ausgeschiedene;
         a.ergebnis = ergebnis;
         a.startliste = startliste;
+        a.zeitplan = zeitplan;
     }
     return a;
 }
@@ -544,6 +578,12 @@ QJsonObject monitorJson(const Monitorfolge &f)
             }
             o["zeilen"] = zeilen;
         }
+        if (!b.bloecke.empty()) {
+            QJsonArray bloecke;
+            for (const Monitorblock &x : b.bloecke)
+                bloecke.append(QJsonObject{{"zeit", q(x.zeit)}, {"turnier", q(x.turnier)}, {"text", q(x.text)}, {"laeuft", x.laeuft}});
+            o["bloecke"] = bloecke;
+        }
         liste.append(o);
     }
     return QJsonObject{{"titel", q(f.titel)}, {"bildschirme", liste}};
@@ -551,7 +591,10 @@ QJsonObject monitorJson(const Monitorfolge &f)
 
 QString monitorVersion(const Monitorfolge &f)
 {
-    const QByteArray inhalt = QJsonDocument(monitorJson(f)).toJson(QJsonDocument::Compact);
+    Monitorfolge ohneZeiten = f;
+    for (Bildschirm &b : ohneZeiten.bildschirme)
+        b.bloecke.clear();
+    const QByteArray inhalt = QJsonDocument(monitorJson(ohneZeiten)).toJson(QJsonDocument::Compact);
     return QString::fromLatin1(QCryptographicHash::hash(inhalt, QCryptographicHash::Sha256).toHex().left(16));
 }
 

@@ -23,6 +23,7 @@
 
 #include <QBasicTimer>
 #include <QColor>
+#include <QDateTime>
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QHash>
@@ -41,7 +42,9 @@
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
+class QFormLayout;
 class QFrame;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QPainter;
@@ -72,10 +75,13 @@ enum class Videobild {
     Wertungsgericht, // alle Wertungsrichter der Runde
     Zwischenstand,   // laufende Endrunde: Plätze der schon gewerteten Tänze
     Podest,          // die ersten drei nebeneinander
-    Zeitplan,        // was als Nächstes kommt
+    Zeitplan,        // laufender und nächste Blöcke der Fläche, seitenweise
+    AlsNaechstes,    // Bauchbinde: Zeit und nächster Block der Fläche
 };
 
 QString videobildName(Videobild b);
+// Ändert sich mit der Uhr: Zeiten nach der Prognose des Zeitplans.
+inline bool ausZeitplan(Videobild b) { return b == Videobild::Zeitplan || b == Videobild::AlsNaechstes; }
 // Zeigt das Bild, wer gewonnen hat? Dann braucht die Fernsteuerung die Freigabe.
 inline bool verraetErgebnis(Videobild b)
 {
@@ -96,6 +102,7 @@ struct Videowahl {
     QString text1, text2;  // Infotext
     QTime pauseBis;        // Pause: „Weiter um …“, ungültig = ohne Zeit
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
+    QDateTime jetzt;       // Zeitplan: Uhrzeit der Prognose, ungültig = jetzt
 };
 
 inline constexpr int kOhnePlatz = -1; // disqualifiziert oder ohne Platz
@@ -373,6 +380,12 @@ protected:
     bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
+    // Tag- und Flächenfilter vor der Turnierliste. Es stehen nur Flächen zur
+    // Wahl, auf denen am gewählten Tag getanzt wird: die Liste ist nie leer.
+    void fuelleFilter();
+    bool passtZumFilter(const Turnier &t) const;
+    void hebeFilterAuf();
+    void filterGeaendert();
     void fuelleTurniere();
     void fuelleRunden();
     void fuelleAbhaengige();
@@ -442,6 +455,9 @@ private:
     QString m_zeichenhinweis;   // warum die Grafikkarte nicht (mehr) genutzt wird
     bool m_fuellt = false;
 
+    QFormLayout *m_form;
+    QHBoxLayout *m_filterZeile;
+    QComboBox *m_tagFilter, *m_flaechenFilter; // Eintrag 0 = alle
     QComboBox *m_turnier, *m_runde, *m_tanz, *m_paar, *m_offizieller, *m_platz, *m_bildschirm, *m_hintergrund, *m_zeichenmit, *m_freigabe;
     QSpinBox *m_gruppe, *m_seite;
     QLineEdit *m_text1, *m_text2;
@@ -463,6 +479,7 @@ private:
     QPushButton *m_fernAdressen;
     QLabel *m_fernStand;
     QTimer *m_uhrTakt;
+    int m_planMinute = -1; // Minute, zu der der Zeitplan zuletzt gerechnet ist
     QWidget *m_linkeSpalte, *m_linkerBereich;
 };
 

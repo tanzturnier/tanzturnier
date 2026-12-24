@@ -23,7 +23,7 @@ add_library(kern STATIC
     vorstellung.h vorstellung.cpp
     startgeld.h startgeld.cpp
     uebersicht.h uebersicht.cpp
-    zeitplan.h zeitplan.cpp
+    zeitplan.h zeitplan.cpp programm.h programm.cpp
     layout.h layout.cpp
     verfahren.h verfahren.cpp
     ablaufdefinition.h ablaufdefinition.cpp

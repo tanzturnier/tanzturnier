@@ -75,6 +75,10 @@ struct Kontext {
     // Netzbetrieb (2026-12-21): Rechnername, wenn ein anderer Rechner das
     // Turnier (ID) gerade bearbeitet – dann darf es nicht gelöscht werden.
     std::function<QString(int turnierId)> turnierBearbeitetVon;
+    // Adresse des Webservers für Displays („http://…:8090“, leer = läuft nicht)
+    // und: Logo oder Sponsoren der Displays neu gewählt.
+    std::function<QString()> webadresse;
+    std::function<void()> anzeigebilderGewaehlt;
     // Netzbetrieb (2026-12-21): Turnierliste für Löschen/Anlegen halten
     // (leer = gehalten, danach loslassen; sonst Grund mit Rechnername).
     std::function<QString()> turnierlisteHalten;
@@ -94,6 +98,9 @@ Runde *endrunde(Turnier &t);
 const Runde *endrunde(const Turnier &t);
 // Anzeigename: Titel oder aus Startgruppe/Klasse/Art gebildet.
 QString anzeigeTitel(const Turnier &t, int index);
+// Beschriftungen der Tag- und Flächenfilter: „So. 20.12.“, „Fläche A“.
+QString tagFilterText(const std::string &iso);
+QString flaechenFilterText(const Flaeche &f);
 QString paarName(const Starter &s);
 // Wertungsrichter der Runde in Spaltenreihenfolge (nullptr = unbekannte ID).
 std::vector<const Wertungsrichter *> richterDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r);

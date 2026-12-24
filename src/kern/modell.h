@@ -327,9 +327,17 @@ struct Zeitplantag {
     std::vector<Zeitplanposition> positionen;
     bool operator==(const Zeitplantag &) const = default;
 };
+// Freie Zeile auf den Zeitplan-Displays, z. B. „Eintanzen Fläche B ab 14 Uhr“.
+struct Zeitplanhinweis {
+    std::string text;
+    std::string textEn; // englisch, leer = `text` auch dort
+    std::string bis;    // ISO 8601, ab dann nicht mehr; leer = ohne Ende
+    bool operator==(const Zeitplanhinweis &) const = default;
+};
 struct Zeitplan {
     Zeitvorgaben vorgaben;
     std::vector<Zeitplantag> tage;
+    std::vector<Zeitplanhinweis> hinweise;
     std::string veroeffentlichtUm; // ISO 8601; leer = Entwurf
     bool operator==(const Zeitplan &) const = default;
 };

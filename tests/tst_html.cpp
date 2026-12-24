@@ -18,6 +18,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
+#include "kern/zeitplan.h"
 
 #include <QDir>
 #include <QFile>
@@ -1214,6 +1215,57 @@ private slots:
         QVERIFY(!erg.dateien.contains(QStringLiteral("turnier-9.html")));
         QVERIFY(erg.behalten.contains(QStringLiteral("turnier-9-endrunde.txt")));
         QVERIFY(erg.dateien.contains(QStringLiteral("index.html")));
+    }
+
+    void zeitplan()
+    {
+        QTemporaryDir dir;
+        Veranstaltung v = fixture();
+        const auto block = [&](const char *titel) {
+            Zeitplanposition p;
+            p.art = Positionsart::FreierBlock;
+            p.titel = titel;
+            p.dauer = 1800;
+            return fuegePositionEin(v, p, "2027-03-13", 0, 0);
+        };
+        const int eins = block("Eintanzen <A>");
+        block("Pause");
+        v.zeitplan.tage.front().beginn = "10:00";
+        HtmlExportOptionen o;
+        o.text = true;
+        o.zeitstempel = QDateTime(QDate(2027, 3, 12), QTime(18, 0));
+        // Entwurf: keine Seite, kein Verweis.
+        QVERIFY(exportiereHtml(v, dir.path(), o).ok);
+        QVERIFY(!QFile::exists(dir.filePath("zeitplan.html")));
+        QVERIFY(!lies(dir.filePath("index.html")).contains(QStringLiteral("zeitplan.html")));
+
+        veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
+        QVERIFY(exportiereHtml(v, dir.path(), o).ok);
+        QString s = lies(dir.filePath("zeitplan.html"));
+        QVERIFY(lies(dir.filePath("index.html")).contains(QStringLiteral("href=\"zeitplan.html\"")));
+        QVERIFY(s.contains(QStringLiteral("10:30")) && s.contains(QStringLiteral("Eintanzen &lt;A&gt;")));
+        QVERIFY(!s.contains(QStringLiteral("Voraussichtlich")) && !s.contains(QStringLiteral("<strong>Stand")));
+
+        // Turniertag: 20 Minuten später, mit deutlichem Stand; auch im Export eines einzelnen Turniers.
+        QVERIFY(startePosition(v, eins, "2027-03-13T10:20:00"));
+        o.zeitstempel = QDateTime(QDate(2027, 3, 13), QTime(10, 25));
+        o.umfang = HtmlUmfang::Turnier;
+        o.turnierId = v.turniere.front().id;
+        o.nurGeaenderte = true;
+        QVERIFY(exportiereHtml(v, dir.path(), o).ok);
+        s = lies(dir.filePath("zeitplan.html"));
+        QVERIFY(s.contains(QStringLiteral("<strong>Stand 10:25 Uhr.</strong>")));
+        QVERIFY(s.contains(QStringLiteral("läuft seit 10:20")) && s.contains(QStringLiteral("10:50")));
+        QVERIFY(lies(dir.filePath("zeitplan.txt")).contains(QStringLiteral("Stand 10:25 Uhr.")));
+        o.sprache = HtmlSprache::Englisch;
+        QVERIFY(exportiereHtml(v, dir.path(), o).ok);
+        s = lies(dir.filePath("zeitplan.html"));
+        QVERIFY(s.contains(QStringLiteral("As of 10:25.")) && s.contains(QStringLiteral("Break")));
+
+        // Nicht mehr veröffentlicht (neue Planung): Die Seite verschwindet wieder.
+        v.zeitplan = {};
+        const auto erg = exportiereHtml(v, dir.path(), o);
+        QVERIFY(erg.entfernt.contains(QStringLiteral("zeitplan.html")) && !QFile::exists(dir.filePath("zeitplan.html")));
     }
 
     void beispielexport()

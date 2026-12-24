@@ -1033,6 +1033,73 @@ bool nimmStartZurueck(Veranstaltung &v, int positionId)
     return true;
 }
 
+std::string startHindernis(const Veranstaltung &v, int positionId, const std::string &jetzt)
+{
+    const auto ort = ortDerPosition(v.zeitplan, positionId);
+    const Zeit uhr = lies(jetzt);
+    if (!ort || !uhr)
+        return "Der Block steht nicht im Zeitplan.";
+    const Zeitplantag &tag = v.zeitplan.tage[ort->tag];
+    const Zeitplanposition &p = tag.positionen[ort->stelle];
+    const Zeit mitternacht = lies(tag.tag + "T00:00");
+    if (!mitternacht || *uhr < *mitternacht || *uhr >= *mitternacht + 30 * 3600)
+        return "Der Block ist für einen anderen Tag geplant.";
+    if (const Istzeit *i = istzeitDerPosition(v, positionId); i && !i->start.empty())
+        return i->ende.empty() ? "Der Block hat schon begonnen." : "Der Block ist schon beendet.";
+    if (p.art == Positionsart::FreierBlock)
+        return {};
+    Kontext k(v);
+    const Bedeutung b = k.bedeutung(p);
+    if (b.ohneRunde)
+        return "Die Runde entfällt nach heutigem Stand.";
+    if (b.turnier->ablauf.zustand == Ablaufzustand::Abgeschlossen)
+        return "Das Turnier ist schon abgeschlossen.";
+    if (p.art == Positionsart::Siegerehrung)
+        return {};
+    if (b.runde->rundenIndex < 0)
+        return "Die Runde ist noch nicht angelegt.";
+    const std::size_t ri = static_cast<std::size_t>(b.runde->rundenIndex);
+    if (!b.turnier->runden[ri].beendet.empty() || ri + 1 < b.turnier->runden.size())
+        return "Die Runde ist schon beendet.";
+    return {};
+}
+
+int positionDerRunde(const Veranstaltung &v, int turnierId, int rundenIndex, int tanz)
+{
+    const Turnier *t = findeTurnier(v, turnierId);
+    if (!t)
+        return 0;
+    std::string kennung;
+    if (rundenIndex >= 0) {
+        const auto runden = planrunden(v, *t);
+        const auto r = std::find_if(runden.begin(), runden.end(), [&](const Planrunde &x) { return x.rundenIndex == rundenIndex; });
+        if (r == runden.end())
+            return 0;
+        kennung = r->kennung;
+    }
+    const Zeitplanposition *erster = nullptr; // Tanzblock mit dem kleinsten Tanz
+    for (const Zeitplantag &tag : v.zeitplan.tage)
+        for (const Zeitplanposition &p : tag.positionen) {
+            if (p.turnierId != turnierId || p.art == Positionsart::FreierBlock)
+                continue;
+            if (rundenIndex < 0 ? p.art == Positionsart::Siegerehrung : p.art == Positionsart::Runde && p.runde == kennung)
+                return p.id;
+            if (rundenIndex < 0 || p.art != Positionsart::Tanz || p.runde != kennung)
+                continue;
+            if (p.tanz == tanz)
+                return p.id;
+            if (tanz < 0 && (!erster || p.tanz < erster->tanz))
+                erster = &p;
+        }
+    return erster ? erster->id : 0;
+}
+
+bool meldeRundenstart(Veranstaltung &v, int turnierId, int rundenIndex, int tanz, const std::string &jetzt)
+{
+    const int id = positionDerRunde(v, turnierId, rundenIndex, tanz);
+    return id != 0 && startHindernis(v, id, jetzt).empty() && startePosition(v, id, jetzt);
+}
+
 const Prognosezeit *Zeitplanprognose::zeit(int id) const
 {
     const auto it = std::find_if(zeiten.begin(), zeiten.end(), [id](const Prognosezeit &z) { return z.positionId == id; });
@@ -1051,6 +1118,7 @@ class Flaechenprognose
         Zeit plan;       // veröffentlichter, sonst geplanter Beginn
         Zeit start, ende;
         Zeit signalEnde; // gemeldetes Ende (Knopf, Rundenende, Turnierende)
+        bool geschaetzt = false; // Beginn aus dem Rundenende gerechnet
         bool nurKette = false; // Tanz ohne eigenes Signal: beginnt nach dem Tanz davor
         bool offen = true;     // kommt noch
         bool laeuft = false;
@@ -1071,6 +1139,7 @@ public:
             liesIstzeit(v, b);
             m_bloecke.push_back(std::move(b));
         }
+        schaetzeBeginne();
         // `jetzt` zählt am Tag selbst, nach Mitternacht nur, wenn etwas lief.
         // An anderen Tagen sagt die Uhr nichts über den Plan.
         const Zeit uhr = lies(jetzt), mitternacht = lies(tag.tag + "T00:00");
@@ -1116,7 +1185,7 @@ public:
         }
         for (const Block &b : m_bloecke)
             e.zeiten.push_back({b.p->id, b.laeuft ? Stand::Laeuft : b.offen ? Stand::Kommt : Stand::Beendet,
-                                schreibe(b.start), schreibe(b.ende)});
+                                schreibe(b.start), schreibe(b.ende), b.geschaetzt});
         e.flaechen.push_back(verspaetung(laufend));
     }
 
@@ -1126,6 +1195,7 @@ private:
         const Istzeit *i = istzeitDerPosition(v, b.p->id);
         if (i) {
             b.start = lies(i->start);
+            b.geschaetzt = b.start && i->geschaetzt;
             b.signalEnde = b.start ? lies(i->ende) : std::nullopt;
         }
         const Turnier *t = b.b.turnier;
@@ -1154,6 +1224,39 @@ private:
         }
         if (b.start && b.signalEnde)
             b.signalEnde = std::max(*b.start, *b.signalEnde);
+    }
+
+    // Beendete Runden ohne Startsignal (Papier, Knopf vergessen): Beginn so weit
+    // vor dem Rundenende, wie die Runde geplant war, aber nicht vor dem Ende des
+    // Blocks davor auf der Fläche oder der Runde davor im Turnier.
+    void schaetzeBeginne()
+    {
+        for (Block &b : m_bloecke) {
+            if (b.start || !b.signalEnde || b.nurKette || !b.b.runde)
+                continue;
+            const Sekunden ende = *b.signalEnde;
+            Sekunden summe = b.b.dauer;
+            for (Block &x : m_bloecke) // aufgeteilt: ab dem ersten Tanz, die übrigen folgen von selbst
+                if (&x != &b && gleicheRunde(*x.p, *b.p)) {
+                    summe += x.b.dauer;
+                    x.nurKette = true;
+                }
+            Sekunden start = ende - summe;
+            for (const Block &x : m_bloecke) {
+                if (&x == &b || gleicheRunde(*x.p, *b.p))
+                    continue;
+                if (x.signalEnde && *x.signalEnde <= ende)
+                    start = std::max(start, *x.signalEnde);
+                else if (x.start && *x.start <= ende)
+                    start = std::max(start, *x.start + x.b.dauer < ende ? *x.start + x.b.dauer : *x.start);
+            }
+            const int ri = b.b.runde->rundenIndex;
+            if (ri > 0)
+                if (const Zeit davor = lies(b.b.turnier->runden[static_cast<std::size_t>(ri - 1)].beendet); davor && *davor <= ende)
+                    start = std::max(start, *davor);
+            b.start = start;
+            b.geschaetzt = true;
+        }
     }
 
     // Freie Blöcke holen Verspätung auf, höchstens bis zur Mindestdauer.
@@ -1199,6 +1302,7 @@ private:
             if (start > grenze)
                 return -1;
             folgt->start = start;
+            folgt->geschaetzt = b.geschaetzt && tanzFolgt;
         }
     }
 
@@ -1251,10 +1355,12 @@ private:
             m_bloecke[static_cast<std::size_t>(laufend)].laeuft = true;
             m_bloecke[static_cast<std::size_t>(laufend)].offen = false;
         }
-        // Freie Blöcke vor dem zuletzt gestarteten wurden übersprungen.
+        // Freie Blöcke vor dem zuletzt gestarteten wurden übersprungen. Eine
+        // Siegerehrung ohne Startsignal ebenso: meist wurde nur der Knopf
+        // vergessen. Offene Runden dagegen stehen wirklich noch aus.
         if (!signale.empty())
             for (std::size_t i = 0; i < hinterster; ++i)
-                if (m_bloecke[i].p->art == Positionsart::FreierBlock)
+                if (m_bloecke[i].p->art == Positionsart::FreierBlock || m_bloecke[i].p->art == Positionsart::Siegerehrung)
                     m_bloecke[i].offen = false;
         return laufend;
     }

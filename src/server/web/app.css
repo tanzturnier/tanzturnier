@@ -114,3 +114,54 @@ table.wertung td.tp { background: #f4f1ea; font-weight: 600; }
 table.wertung td.platz { font-weight: 700; }
 table.wertung td.kreuz { color: #1d4f6e; font-weight: 700; }
 .seite-tablet table:not(.wertung) { background: #fff; }
+
+/* Zeitplan-Display: wie der Saalmonitor dunkel und aus mehreren Metern lesbar,
+   je Fläche eine Spalte, hochkant untereinander. */
+.seite-zeitplan { background: #0d1117; color: #f3f1ea; overflow: hidden; }
+.seite-zeitplan #wurzel { height: 100vh; padding: 2.4vh 2.6vw 1.6vh; display: flex; flex-direction: column; gap: 1.6vh; }
+.seite-zeitplan .kopf { display: flex; align-items: center; gap: 2vw; border-bottom: .5vh solid #e0b64a; padding-bottom: 1.2vh; }
+.seite-zeitplan .logo { max-height: min(11vh, 12vw); max-width: 22vw; object-fit: contain; }
+.seite-zeitplan .titel { flex: 1; min-width: 0; }
+.seite-zeitplan h1 { font-size: min(5.4vh, 4.6vw); line-height: 1.1; margin: 0; }
+.seite-zeitplan .tag { font-size: min(3.2vh, 3vw); color: #c9d1dc; }
+.seite-zeitplan .uhr { font-size: min(9vh, 9vw); font-weight: 700; color: #e0b64a; font-variant-numeric: tabular-nums; line-height: 1; }
+.seite-zeitplan .hinweise { background: #e0b64a; color: #0d1117; border-radius: .6vh; padding: .8vh 1.2vw; font-size: min(3.6vh, 3.4vw); font-weight: 700; }
+.seite-zeitplan .spalten { flex: 1; min-height: 0; display: flex; gap: 2vw; }
+.seite-zeitplan .spalte { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.seite-zeitplan .spaltenkopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1vw; margin-bottom: .8vh; }
+.seite-zeitplan h2 { font-size: min(4.4vh, 4vw); margin: 0; }
+.seite-zeitplan .verspaetung { font-size: min(4vh, 3.6vw); font-weight: 700; color: #c9d1dc; }
+.seite-zeitplan .verspaetung.spaet { color: #ffb454; }
+.seite-zeitplan .liste { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .7vh; }
+.seite-zeitplan .block { flex: 0 0 auto; display: flex; gap: 1vw; align-items: center; background: #1b2330; border-left: .5vw solid #3a4352; border-radius: .5vh; padding: .7vh .9vw; }
+.seite-zeitplan .block .zeit { flex: 0 0 auto; min-width: 6.4em; font-size: min(2.6vh, 2.3vw); display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.seite-zeitplan .block .voraus { font-size: 1.5em; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.seite-zeitplan .block .geplant { font-size: .85em; color: #c9d1dc; white-space: nowrap; }
+.seite-zeitplan .block .was { min-width: 0; font-size: min(3.3vh, 2.9vw); }
+.seite-zeitplan .block .turnier { font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.seite-zeitplan .block .runde { font-size: .85em; color: #c9d1dc; }
+.seite-zeitplan .block.laeuft { background: #e0b64a; color: #0d1117; border-left-color: #fff; }
+.seite-zeitplan .block.laeuft .runde { color: #0d1117; }
+.seite-zeitplan .rest { font-size: min(2.6vh, 2.4vw); color: #c9d1dc; text-align: right; }
+.seite-zeitplan .leer { font-size: min(4vh, 3.6vw); color: #c9d1dc; margin: 2vh 0; }
+.seite-zeitplan .sponsoren { display: flex; justify-content: center; align-items: center; gap: 3vw; background: #fff; border-radius: .6vh; padding: 1vh 2vw; }
+.seite-zeitplan .sponsoren img { height: min(8vh, 9vw); flex: 0 1 auto; min-width: 0; object-fit: contain; }
+@media (orientation: portrait) {
+  .seite-zeitplan .spalten { flex-direction: column; }
+}
+
+/* Zeitplan in der Rotation des Saalmonitors */
+.rotation .plan { font-size: min(4.4vh, 3.4vw); }
+.rotation .plan td { padding: .22em .5em; }
+.rotation .plan .laeuft td { background: #e0b64a; color: #0d1117; font-weight: 700; }
+
+/* Zeitplan auf dem Tablet der Turnierleitung */
+.planblock { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; background: #fff; border: 2px solid #c9c3b4; border-radius: .7rem; padding: .6rem .9rem; margin-bottom: .5rem; min-height: 56px; }
+.planblock .zeit { min-width: 7.5rem; font-variant-numeric: tabular-nums; }
+.planblock .zeit strong { font-size: 1.3rem; }
+.planblock .was { flex: 1 1 12rem; }
+.planblock .was strong { font-size: 1.15rem; }
+.planblock.laeuft { border-color: #1d4f6e; background: #eaf2f7; }
+.planblock.beendet { opacity: .65; }
+.blockband { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin: 0 0 1rem; }
+.verspaetet { color: #805a00; font-weight: 700; }

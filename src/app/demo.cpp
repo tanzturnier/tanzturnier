@@ -14,6 +14,7 @@
 #include "daten/speicher.h"
 #include "druckdialog.h"
 #include "vorschau.h"
+#include "displaysdialog.h"
 #include "zeitplanseite.h"
 #include "sicherungsdialog.h"
 #include <QJsonObject>
@@ -3986,6 +3987,53 @@ int schreibeUebersichtFotos(Hauptfenster &f, const QString &ordner)
     zp->tabelle()->item(0, 0)->setText(QStringLiteral("10:20"));
     ok = bild("7-zeitplan") && ok;
     {
+        // Turniertag, 13:20 Uhr: veröffentlicht, die ersten Turniere getanzt, jede Fläche anders verspätet.
+        Veranstaltung w = v;
+        for (Turnier &t : w.turniere) {
+            t.runden.clear();
+            t.ablauf = {};
+        }
+        for (const Turnier &t : std::vector<Turnier>(w.turniere))
+            planeTurnierEin(w, t.id, t.datum, t.flaecheId);
+        veroeffentlicheZeitplan(w, heute.toString(Qt::ISODate).toStdString() + "T08:00:00");
+        const Zeitplanrechnung plan = berechneZeitplan(w);
+        const std::string uhr = QDateTime(heute, QTime(13, 20)).toString(Qt::ISODate).toStdString();
+        auto spaeter = [](const std::string &iso, int minuten) {
+            return QDateTime::fromString(QString::fromStdString(iso), Qt::ISODate).addSecs(60 * minuten).toString(Qt::ISODate).toStdString();
+        };
+        const auto tage = w.zeitplan.tage;
+        for (const Zeitplantag &tag : tage) {
+            const int minuten = tag.flaecheId == 1 ? 3 : tag.flaecheId == 2 ? 14 : -6;
+            for (const Zeitplanposition &p : tag.positionen) {
+                const Planzeit &z = *plan.zeit(p.id);
+                if (p.art != Positionsart::Runde || spaeter(z.start, minuten) >= uhr)
+                    continue;
+                Turnier &t = *std::ranges::find(w.turniere, p.turnierId, &Turnier::id);
+                Runde r;
+                r.art = p.runde == "endrunde" ? Rundenart::Endrunde : p.runde == "vorrunde" ? Rundenart::Vorrunde : Rundenart::Zwischenrunde;
+                for (int n = 0; n < z.paare; ++n)
+                    r.startnummern.push_back(t.meldungen[static_cast<size_t>(n)].startnummer);
+                r.zuQualifizieren = r.art == Rundenart::Endrunde ? 0 : std::max(6, z.paare / 2);
+                if (p.turnierId % 3 != 0) // bei jedem dritten Turnier Knopf vergessen
+                    r.istzeiten = {{spaeter(z.start, minuten), {}, false}};
+                if (spaeter(z.ende, minuten) < uhr)
+                    r.beendet = spaeter(z.ende, minuten);
+                t.runden.push_back(r);
+                t.ablauf.zustand = Ablaufzustand::Laeuft;
+            }
+        }
+        zp->setzeUhr([uhr] { return uhr; });
+        f.uebersichtSeite()->setzeJetzt(QDateTime(heute, QTime(13, 20)));
+        f.setzeVeranstaltung(w);
+        f.zeigeSeite(Seitenart::Zeitplan);
+        ok = bild("12-zeitplan-turniertag") && ok;
+        f.zeigeSeite(Seitenart::Uebersicht);
+        ok = bild("13-uebersicht-mit-zeitplan") && ok;
+        zp->setzeUhr({});
+        f.setzeVeranstaltung(vor);
+        zp->planeAlleEin();
+    }
+    {
         const Veranstaltung &pv = f.veranstaltung();
         const Zeitplanposition &pp = pv.zeitplan.tage.front().positionen.at(2);
         auto zeige = [&](QDialog &dlg, const char *name) {
@@ -4000,6 +4048,10 @@ int schreibeUebersichtFotos(Hauptfenster &f, const QString &ordner)
         ZeitvorgabenDialog e(pv, pp.turnierId, QStringLiteral("Kin. D Standard"), &f);
         ok = zeige(a, "8-position.png") && zeige(b, "9-freier-block.png") && zeige(c, "10-vorgaben.png")
              && zeige(e, "11-vorgaben-turnier.png") && ok;
+        Veranstaltung mit = pv;
+        mit.zeitplan.hinweise = {{"Eintanzen Fläche B ab 14 Uhr", "Practice on floor B from 14:00", mit.datumVon + "T14:00:00"}};
+        DisplaysDialog g(mit, QStringLiteral("http://192.168.1.10:8090"), {}, &f);
+        ok = zeige(g, "14-displays.png") && ok;
     }
     return ok ? 0 : 1;
 }

@@ -89,6 +89,9 @@ struct Uebersicht {
     bool zeitplanBekannt = false;
     int verspaetung = 0;
     int verspaetungFlaeche = 0;
+    // Steht für den Tag ein veröffentlichter Zeitplan, kommt die Verspätung seiner
+    // Flächen aus der Prognose (kern/zeitplan.h) und kann negativ sein (vor dem Plan).
+    bool verspaetungAusZeitplan = false;
     int faelligesTurnier = -1; // ≥ 0: Verspätung stammt von diesem fälligen Turnier
 };
 

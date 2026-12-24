@@ -591,8 +591,10 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
     if (u.zeitplanBekannt) {
         const int m = u.verspaetung;
         const QString flaeche = m_k.v->flaechen.size() > 1 ? flaechenName(u.verspaetungFlaeche) : QString();
-        plan = m < 5 ? tr("im Plan") : tr("+%1 min").arg(m);
-        if (m < 5)
+        plan = m <= -5 ? tr("%1 min früher").arg(-m) : m < 5 ? tr("im Plan") : tr("+%1 min").arg(m);
+        if (u.verspaetungAusZeitplan)
+            planText = tr("gegen den veröffentlichten Zeitplan");
+        else if (m < 5)
             planText = tr("nach dem letzten Beginn");
         else if (u.faelligesTurnier >= 0)
             planText = tr("%1 fällig").arg(anzeigeTitel(m_k.v->turniere[static_cast<size_t>(u.faelligesTurnier)], u.faelligesTurnier));

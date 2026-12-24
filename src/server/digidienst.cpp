@@ -602,6 +602,7 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
     }
     geaendert(true);
     emit statusGeaendert();
+    emit rundeFreigegeben(turnierId, rundenIndex, tanz);
     return neu.id;
 }
 

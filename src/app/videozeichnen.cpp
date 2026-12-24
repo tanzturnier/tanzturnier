@@ -9,6 +9,7 @@
 
 #include "demo.h"
 #include "flaggen.h"
+#include "kern/zeitplan.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/auswertung.h"
 #include "kern/stammdaten.h"
@@ -851,7 +852,8 @@ QString dateiName(int nr, Videobild b, const QString &zusatz = QString())
     n.replace(QStringLiteral("ä"), QStringLiteral("ae"))
         .replace(QStringLiteral("ö"), QStringLiteral("oe"))
         .replace(QStringLiteral("ü"), QStringLiteral("ue"))
-        .replace(QStringLiteral("ß"), QStringLiteral("ss"));
+        .replace(QStringLiteral("ß"), QStringLiteral("ss"))
+        .replace(QLatin1Char(' '), QLatin1Char('-'));
     if (!zusatz.isEmpty())
         n += QLatin1Char('-') + zusatz;
     return QStringLiteral("%1-%2.png").arg(nr, 2, 10, QLatin1Char('0')).arg(n);
@@ -1444,6 +1446,61 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         w.bild = Videobild::Zwischenstand;
         probe(baueVideoszene(offen, w).form == Videoform::Leer, QStringLiteral("ein unvollständiger erster Tanz zeigt nichts"));
         probe(baueVideoszene(v, w).form == Videoform::Leer, QStringLiteral("nach dem letzten Tanz verweist er auf die Wertung"));
+    }
+    {
+        // Zeitplan: auf Fläche A Show, Turniere mit Vorrunde und Siegerehrung, Pause; der erste
+        // Block läuft 12 Minuten verspätet. Fläche B nur, damit die Fläche dabeisteht.
+        Veranstaltung plan = v;
+        const std::string tag = "2027-03-13";
+        for (Turnier &x : plan.turniere) {
+            x.datum = tag;
+            x.uhrzeit.clear();
+            if (!x.runden.empty()) { // erste Runde ausgelost, noch nicht getanzt
+                x.runden.resize(1);
+                x.runden.front().wertungen.clear();
+                x.runden.front().erfassteZettel.clear();
+                x.runden.front().istzeiten.clear();
+                x.runden.front().beendet.clear();
+            }
+            x.ablauf = {};
+        }
+        plan.flaechen.resize(2);
+        plan.flaechen[0].id = 1;
+        plan.flaechen[0].kuerzel = "A";
+        plan.flaechen[1].id = 2;
+        plan.flaechen[1].kuerzel = "B";
+        Zeitplanposition show;
+        show.art = Positionsart::FreierBlock;
+        show.titel = "Show";
+        show.dauer = 900;
+        const int erster = fuegePositionEin(plan, show, tag, 1, 0);
+        for (const Turnier &x : std::vector<Turnier>(plan.turniere))
+            planeTurnierEin(plan, x.id, tag, 1);
+        show.titel = "Pause";
+        fuegePositionEin(plan, show, tag, 1, 0);
+        fuegePositionEin(plan, show, tag, 2, 0);
+        zeitplantag(plan.zeitplan, tag, 1).beginn = "14:00";
+        Videowahl w = basis;
+        w.jetzt = QDateTime(QDate(2027, 3, 13), QTime(14, 20));
+        w.bild = Videobild::Zeitplan;
+        const Videoszene entwurf = baueVideoszene(plan, w);
+        veroeffentlicheZeitplan(plan, "2027-03-01T12:00:00");
+        startePosition(plan, erster, tag + "T14:12:00");
+        const Videoszene s = baueVideoszene(plan, w);
+        schreibe(plan, w, dateiName(nr++, w.bild));
+        w.seite = 99;
+        const bool ohneSeite = baueVideoszene(plan, w).form == Videoform::Leer;
+        w.seite = 0;
+        w.bild = Videobild::AlsNaechstes;
+        const Videoszene n = baueVideoszene(plan, w);
+        schreibe(plan, w, dateiName(nr++, w.bild));
+        const bool ok = entwurf.form == Videoform::Leer && s.form == Videoform::Liste && s.zeilen.size() > 1
+                        && s.zeilen.first().links == QStringLiteral("Jetzt") && s.zeilen.first().mitte == QStringLiteral("Show")
+                        && ohneSeite && n.form == Videoform::Bauchbinde && n.kennung == QStringLiteral("14:27")
+                        && n.kennung == s.zeilen.at(1).links && n.untertitel.startsWith(QStringLiteral("Als Nächstes"));
+        fehler += ok ? 0 : 1;
+        melde(ok ? QStringLiteral("Zeitplan: Entwurf bleibt leer, laufender Block zuerst, nächster Block mit voraussichtlicher Zeit")
+                 : QStringLiteral("FEHLER: Zeitplan-Einblendungen, als Nächstes %1").arg(n.kennung));
     }
 
     // Langtext-Probe: erfundene lange Namen und ein geteilter Platz.
@@ -2101,6 +2158,91 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             }
         st.aktualisiere();
         probe(st.sendeszene().form == Videoform::Leer, QStringLiteral("anderes Paar unter derselben Nummer wird weggenommen"));
+    }
+    // Turnierwahl nach Tag und Fläche.
+    {
+        auto probe = [&](bool gut, const QString &name) {
+            if (!gut)
+                ++fehler;
+            melde((gut ? QStringLiteral("Filterprobe in Ordnung: %1") : QStringLiteral("FEHLER: Filterprobe %1")).arg(name));
+        };
+        Veranstaltung w = v;
+        w.flaechen = {Flaeche{1, "A", "", 0, 0, ""}, Flaeche{2, "B", "", 0, 0, ""}};
+        const Turnier vorlage = v.turniere[0];
+        w.turniere.clear();
+        // Samstag Fläche A, A und B, Sonntag A und ohne Fläche.
+        const std::vector<std::pair<std::string, int>> plan = {
+            {"2026-12-19", 1}, {"2026-12-19", 1}, {"2026-12-19", 2}, {"2026-12-20", 1}, {"2026-12-20", 0}};
+        for (std::size_t i = 0; i < plan.size(); ++i) {
+            Turnier t = vorlage;
+            t.id = 9001 + static_cast<int>(i);
+            t.datum = plan[i].first;
+            t.flaecheId = plan[i].second;
+            w.turniere.push_back(t);
+        }
+        w.turniere[4].runden.resize(1);
+        VideoSteuerung st(w);
+        auto *tag = st.findChild<QComboBox *>(QStringLiteral("videotagfilter"));
+        auto *flaeche = st.findChild<QComboBox *>(QStringLiteral("videoflaechenfilter"));
+        auto *liste = st.findChild<QComboBox *>(QStringLiteral("videoturnier"));
+        auto waehle = [](QComboBox *box, const QVariant &d) { box->setCurrentIndex(box->findData(d)); };
+        auto inhalt = [liste] {
+            QList<int> l;
+            for (int i = 0; i < liste->count(); ++i)
+                l << liste->itemData(i).toInt();
+            return l;
+        };
+        probe(inhalt() == QList<int>({0, 1, 2, 3, 4}) && tag->count() == 3 && flaeche->count() == 4,
+              QStringLiteral("ohne Filter stehen alle Turniere zur Wahl"));
+        st.setzeTurnier(1);
+        st.schalte(Videobild::Paar);
+        st.sende();
+        const Videoszene gesendet = st.sendeszene();
+        waehle(tag, QStringLiteral("2026-12-19"));
+        probe(inhalt() == QList<int>({0, 1, 2}) && st.wahl().turnier == 1 && flaeche->findData(0) < 0,
+              QStringLiteral("Tag gewählt, passendes Turnier bleibt gewählt"));
+        waehle(flaeche, 2);
+        probe(inhalt() == QList<int>({2}) && st.wahl().turnier == 2, QStringLiteral("Tag und Fläche zusammen"));
+        probe(gesendet.form != Videoform::Leer && st.sendeszene() == gesendet && st.sendewahl().turnier == 1,
+              QStringLiteral("Filtern ändert die Sendung nicht"));
+        st.resize(st.sizeHint().expandedTo(QSize(1100, 700)));
+        st.setAttribute(Qt::WA_DontShowOnScreen);
+        st.show();
+        probe(st.grab().save(dir.filePath(QStringLiteral("steuerfenster-filter.png"))), QStringLiteral("steuerfenster-filter.png"));
+        waehle(tag, QStringLiteral("2026-12-20"));
+        probe(inhalt() == QList<int>({3, 4}) && flaeche->currentIndex() == 0,
+              QStringLiteral("Fläche ohne Turnier an diesem Tag fällt weg"));
+        waehle(flaeche, 0);
+        probe(inhalt() == QList<int>({4}) && st.wahl().runde == 0,
+              QStringLiteral("„Ohne Fläche“, Runde gehört zum neuen Turnier"));
+        w.turniere[4].flaecheId = 1;
+        st.aktualisiere();
+        probe(st.wahl().turnier == 4 && inhalt() == QList<int>({3, 4}),
+              QStringLiteral("verlegt auf andere Fläche: nur der Flächenfilter weicht"));
+        w.turniere[4].datum = "2026-12-19";
+        st.aktualisiere();
+        probe(st.wahl().turnier == 4 && liste->count() == 5, QStringLiteral("verlegt auf anderen Tag: bleibt gewählt, Filter aufgehoben"));
+        waehle(flaeche, 2);
+        st.setzeTurnier(3);
+        probe(st.wahl().turnier == 3 && liste->count() == 5, QStringLiteral("verlangtes Turnier hebt den Filter auf"));
+        // Auf beiden Flächen läuft etwas: „Zum laufenden“ bleibt auf der gefilterten.
+        w.turniere[3].flaecheId = 2;
+        for (std::size_t i = 0; i < w.turniere.size(); ++i)
+            w.turniere[i].ablauf.zustand = i == 0 || i == 3 ? Ablaufzustand::Laeuft : Ablaufzustand::Abgeschlossen;
+        st.setzeTurnier(2);
+        st.aktualisiere();
+        waehle(flaeche, 2);
+        for (QPushButton *k : st.findChildren<QPushButton *>())
+            if (k->text() == QStringLiteral("Zum laufenden"))
+                k->click();
+        probe(st.wahl().turnier == 3 && inhalt() == QList<int>({2, 3}),
+              QStringLiteral("„Zum laufenden“ führt zum Turnier der gefilterten Fläche"));
+        for (Turnier &t : w.turniere) {
+            t.datum = "2026-12-19";
+            t.flaecheId = 1;
+        }
+        st.aktualisiere();
+        probe(tag->isHidden() && flaeche->isHidden(), QStringLiteral("ein Tag, eine Fläche: kein Filter"));
     }
     // Fernsteuerung (Stream Deck): Befehle über echtes HTTP am eigenen Rechner.
     {

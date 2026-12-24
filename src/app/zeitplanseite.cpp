@@ -1,4 +1,6 @@
 #include "zeitplanseite.h"
+
+#include "displaysdialog.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "systemfarben.h"
@@ -25,7 +27,9 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScopedValueRollback>
+#include <QScopeGuard>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
@@ -162,6 +166,10 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     m_drucken = knopf(tr("Drucken …"), this);
     m_veroeffentlichen = knopf(tr("Veröffentlichen …"), this);
     m_veroeffentlichen->setToolTip(tr("Die geplanten Zeiten festschreiben. An ihnen wird am Turniertag die Verspätung gemessen."));
+    m_displays = knopf(tr("Displays …"), this);
+    m_displays->setToolTip(tr("Adressen der Zeitplan-Displays im Saal, Hinweistexte, Logo und Sponsoren"));
+    connect(m_displays, &QPushButton::clicked, this, &ZeitplanSeite::zeigeDisplays);
+    kopf->addWidget(m_displays);
     kopf->addWidget(m_drucken);
     kopf->addWidget(m_veroeffentlichen);
     layout->addLayout(kopf);
@@ -209,6 +217,11 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
            [this] { if (!m_auswahl.isEmpty()) bearbeite(m_auswahl.first()); }, true);
     befehl(tr("Aus dem Plan nehmen"), tr("Gewählte Positionen in den Vorrat zurücklegen"), QKeySequence::Delete,
            [this] { entferneAuswahl(); }, true);
+    zeile->addSpacing(12);
+    m_start = befehl(tr("Läuft jetzt"), tr("Turniertag: Der gewählte Block hat gerade begonnen; der laufende Block der Fläche endet damit"), {},
+                     [this] { if (m_auswahl.size() == 1) starte(m_auswahl.first()); }, false);
+    m_ende = befehl(tr("Beendet"), tr("Turniertag: Der gewählte Block ist zu Ende, ohne dass schon der nächste beginnt"), {},
+                    [this] { if (m_auswahl.size() == 1) beende(m_auswahl.first()); }, false);
     zeile->addSpacing(12);
     befehl(tr("Zeitvorgaben …"), tr("Minuten je Tanz und Gruppe, Paare je Gruppe, Siegerehrung"), {}, [this] { bearbeiteVorgaben(0); }, false);
     zeile->addStretch();
@@ -367,6 +380,10 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
         const auto f = m_hinweisliste[i].vorschlag;
         aendere(m_hinweisliste[i].knopf, f);
     });
+    auto *takt = new QTimer(this);
+    takt->setInterval(5000); // die Minute wechselt spätestens fünf Sekunden später
+    connect(takt, &QTimer::timeout, this, &ZeitplanSeite::tick);
+    takt->start();
     connect(Farbschema::instanz(), &Farbschema::geaendert, this, [this] {
         if (isVisible())
             aktualisiere();
@@ -377,9 +394,15 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
 
 ZeitplanSeite::Planstand ZeitplanSeite::planstand() const
 {
-    Planstand s{m_k.v->zeitplan, {}};
+    Planstand s{m_k.v->zeitplan, {}, {}};
     for (const Turnier &t : m_k.v->turniere)
+    {
         s.vorgaben[t.id] = t.zeitvorgaben;
+        std::vector<Istzeit> ist{t.siegerehrungIst};
+        for (const Runde &r : t.runden)
+            ist.insert(ist.end(), r.istzeiten.begin(), r.istzeiten.end());
+        s.istzeiten[t.id] = std::move(ist);
+    }
     return s;
 }
 
@@ -472,12 +495,24 @@ void ZeitplanSeite::zeige(int)
     nachziehen();
 }
 
+bool ZeitplanSeite::inEingabe() const
+{
+    const QWidget *w = QApplication::focusWidget();
+    return qobject_cast<const QLineEdit *>(w) && m_tabelle->isAncestorOf(w);
+}
+
+void ZeitplanSeite::showEvent(QShowEvent *e)
+{
+    Seite::showEvent(e);
+    QTimer::singleShot(0, this, [this] { m_achse->rolleZuJetzt(); }); // nach dem Layout
+}
+
 void ZeitplanSeite::nachziehen()
 {
     if (m_aendert)
         return;
     // Eine offene Eingabe in der Tabelle nicht wegnehmen; danach wird ohnehin neu gerechnet.
-    if (const QWidget *w = QApplication::focusWidget(); qobject_cast<const QLineEdit *>(w) && m_tabelle->isAncestorOf(w))
+    if (inEingabe())
         return;
     pruefeVerlauf();
     aktualisiere();
@@ -585,25 +620,94 @@ void ZeitplanSeite::fuelleTage()
     m_tage->updateGeometry(); // verborgen gefüllt behält die Leiste sonst die Höhe 0
 }
 
+std::string ZeitplanSeite::jetzt() const
+{
+    return m_uhr ? m_uhr() : QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+}
+
+// Prognose zeigen, sobald am Tag etwas begonnen hat, am Turniertag selbst auch
+// vorher, wenn der Plan veröffentlicht ist.
+void ZeitplanSeite::rechne()
+{
+    const Zeitplan &z = m_k.v->zeitplan;
+    m_rechnung = berechneZeitplan(*m_k.v);
+    m_prognose.reset();
+    const std::string t = tag().toStdString(), uhr = jetzt();
+    m_minute = uhr.substr(0, 16);
+    const bool heute = !t.empty() && t == uhr.substr(0, 10) && !z.veroeffentlichtUm.empty();
+    const bool begonnen = std::any_of(z.tage.begin(), z.tage.end(), [&](const Zeitplantag &x) {
+        return x.tag == t && std::any_of(x.positionen.begin(), x.positionen.end(),
+                                         [&](const Zeitplanposition &p) { return istFest(*m_k.v, p.id); });
+    });
+    if (heute || begonnen)
+        m_prognose = berechnePrognose(*m_k.v, t, uhr);
+}
+
+std::pair<std::string, std::string> ZeitplanSeite::zeiten(int id) const
+{
+    if (const Prognosezeit *l = lauf(id))
+        return {l->start, l->ende};
+    const Planzeit *z = m_rechnung.zeit(id);
+    return z ? std::pair{z->start, z->ende} : std::pair<std::string, std::string>{};
+}
+
+// Jede Minute: nur die Zeiten, damit Auswahl und Rollstand bleiben. Nicht
+// während einer Eingabe oder beim Ziehen.
+void ZeitplanSeite::tick()
+{
+    if (!isVisible() || QApplication::mouseButtons() != Qt::NoButton || inEingabe()
+        || jetzt().substr(0, 16) == m_minute)
+        return;
+    m_fuellt = true;
+    rechne();
+    fuelleTabelle();
+    fuelleAchse();
+    aktualisiereStand();
+    m_fuellt = false;
+    uebernimmAuswahl(m_auswahl);
+}
+
 void ZeitplanSeite::aktualisiere()
 {
     m_fuellt = true;
     fuelleTage();
     m_tage->setVisible(m_tage->count() > 0);
-    const Zeitplanrechnung e = berechneZeitplan(*m_k.v);
-    m_auswahl.removeIf([&](int id) { return !e.zeit(id); });
-    fuelleHinweise(e); // zuerst: Tabelle und Achse zeigen die Warnungen an den Blöcken
-    fuelleTabelle(e);
-    fuelleAchse(e);
+    rechne();
+    m_auswahl.removeIf([&](int id) { return !m_rechnung.zeit(id); });
+    fuelleHinweise(); // zuerst: Tabelle und Achse zeigen die Warnungen an den Blöcken
+    fuelleTabelle();
+    fuelleAchse();
     fuelleVorrat();
     aktualisiereStand();
     m_fuellt = false;
     uebernimmAuswahl(m_auswahl);
 }
 
-void ZeitplanSeite::fuelleTabelle(const Zeitplanrechnung &e)
+// "12 min hinter dem Plan", leer = unbekannt.
+QString ZeitplanSeite::verspaetungText(int flaecheId) const
 {
+    if (m_prognose)
+        for (const Flaechenverspaetung &f : m_prognose->flaechen)
+            if (f.flaecheId == flaecheId && f.bekannt)
+                return f.minuten == 0 ? tr("im Plan")
+                       : f.minuten < 0 ? tr("%1 min vor dem Plan").arg(-f.minuten)
+                                       : tr("%1 min hinter dem Plan").arg(f.minuten);
+    return {};
+}
+
+bool ZeitplanSeite::istVerspaetet(int flaecheId) const
+{
+    return m_prognose && std::any_of(m_prognose->flaechen.begin(), m_prognose->flaechen.end(), [&](const Flaechenverspaetung &f) {
+               return f.flaecheId == flaecheId && f.bekannt && f.minuten >= 5; // Schwelle wie in der Übersicht
+           });
+}
+
+void ZeitplanSeite::fuelleTabelle()
+{
+    const Zeitplanrechnung &e = m_rechnung;
     const Veranstaltung &v = *m_k.v;
+    const int gerollt = m_tabelle->verticalScrollBar()->value();
+    const auto wiederRollen = qScopeGuard([&] { m_tabelle->verticalScrollBar()->setValue(gerollt); });
     m_tabelle->setRowCount(0);
     m_tabelle->clearSpans();
     if (tag().isEmpty())
@@ -631,7 +735,7 @@ void ZeitplanSeite::fuelleTabelle(const Zeitplanrechnung &e)
         for (int s = 0; s < Spaltenzahl; ++s) {
             const Flaeche *f = findeFlaeche(v, fl);
             QTableWidgetItem *i = setze(
-                s, s == Beginn ? (plan ? qs(plan->beginn) : QString()) : s == Ende ? (letzte ? uhr(letzte->ende) : QString())
+                s, s == Beginn ? (plan ? qs(plan->beginn) : QString()) : s == Ende ? (letzte ? uhr(zeiten(letzte->positionId).second) : QString())
                    : s == Punkt ? flaechenName(fl) + (f && f->maxPaare > 0 ? tr(" (höchstens %1 Paare zugleich)").arg(f->maxPaare) : QString())
                                 : QString(),
                 0, fl, s == Beginn, s == Beginn ? tr("Beginn des Tages auf dieser Fläche, z. B. 09:30") : QString());
@@ -642,6 +746,10 @@ void ZeitplanSeite::fuelleTabelle(const Zeitplanrechnung &e)
             if (s == Bemerkung && plan && !plan->positionen.empty() && plan->beginn.empty()) {
                 i->setText(tr("Beginn fehlt, noch keine Uhrzeiten"));
                 i->setForeground(farbe(Farbrolle::Wartet));
+            } else if (const QString w = verspaetungText(fl); s == Bemerkung && !w.isEmpty()) {
+                i->setText(w);
+                if (istVerspaetet(fl))
+                    i->setForeground(farbe(Farbrolle::Wartet));
             }
         }
         ++z;
@@ -653,8 +761,15 @@ void ZeitplanSeite::fuelleTabelle(const Zeitplanrechnung &e)
             const bool runde = istRunde(p) && !t.ohneRunde;
             const bool frei = p.art == Positionsart::FreierBlock;
             const bool fest = istFest(v, p.id);
-            setze(Beginn, uhr(t.start), p.id, fl, false);
-            setze(Ende, uhr(t.ende), p.id, fl, false);
+            const Prognosezeit *l = lauf(p.id);
+            const auto [von, bis] = zeiten(p.id);
+            QStringList geplant;
+            if (l && !t.start.empty())
+                geplant << tr("geplant %1 bis %2").arg(uhr(t.start), uhr(t.ende));
+            if (l && !p.veroeffentlicht.empty())
+                geplant << tr("veröffentlicht %1").arg(uhr(p.veroeffentlicht));
+            setze(Beginn, uhr(von), p.id, fl, false, geplant.join(QStringLiteral(", ")));
+            setze(Ende, uhr(bis), p.id, fl, false, geplant.join(QStringLiteral(", ")));
             auto *name = setze(Punkt, frei ? qs(p.titel) : turnierName(p.turnierId) + QStringLiteral(" – ") + positionsName(p, &t), p.id, fl, false);
             name->setToolTip(name->text());
             setze(Paare, runde ? QString::number(t.paare) : QString(), p.id, fl, false);
@@ -674,8 +789,14 @@ void ZeitplanSeite::fuelleTabelle(const Zeitplanrechnung &e)
             for (const Hinweis &h : std::as_const(m_hinweisliste))
                 if (h.positionId == p.id && h.art > art)
                     art = h.art;
-            if (fest)
+            if (l && l->stand == Prognosezeit::Stand::Laeuft)
+                bemerkung << tr("▶ läuft");
+            else if (l && l->stand == Prognosezeit::Stand::Beendet)
+                bemerkung << (!l->ende.empty() ? tr("✓ beendet") : frei ? tr("übersprungen") : tr("✓ vorbei, Zeit nicht gemeldet"));
+            else if (fest)
                 bemerkung << tr("begonnen");
+            if (l && l->geschaetzt)
+                bemerkung << tr("Beginn geschätzt");
             if (t.ohneRunde)
                 bemerkung << tr("entfällt nach heutigem Stand");
             if (art > 0)
@@ -689,7 +810,13 @@ void ZeitplanSeite::fuelleTabelle(const Zeitplanrechnung &e)
             auto *b = setze(Bemerkung, bemerkung.join(QStringLiteral(" · ")), p.id, fl, false, bemerkung.join(QStringLiteral(" · ")));
             if (art > 0)
                 b->setForeground(farbe(art == 2 ? Farbrolle::Fehler : Farbrolle::Wartet));
-            if (t.ohneRunde || frei)
+            if (l && l->stand == Prognosezeit::Stand::Laeuft)
+                for (int s = 0; s < Spaltenzahl; ++s) {
+                    QFont fett = m_tabelle->item(z, s)->font();
+                    fett.setBold(true);
+                    m_tabelle->item(z, s)->setFont(fett);
+                }
+            else if (t.ohneRunde || frei || (l && l->stand == Prognosezeit::Stand::Beendet))
                 for (int s = 0; s < Spaltenzahl; ++s)
                     if (s != Bemerkung || t.ohneRunde)
                         m_tabelle->item(z, s)->setForeground(farbe(Farbrolle::Gedaempft));
@@ -698,13 +825,15 @@ void ZeitplanSeite::fuelleTabelle(const Zeitplanrechnung &e)
     }
 }
 
-void ZeitplanSeite::fuelleAchse(const Zeitplanrechnung &e)
+void ZeitplanSeite::fuelleAchse()
 {
+    const Zeitplanrechnung &e = m_rechnung;
     const Veranstaltung &v = *m_k.v;
     QList<Achsenspalte> spalten;
     QList<Achsenblock> bloecke;
     if (tag().isEmpty()) {
         m_achse->setzeDaten({}, {});
+        m_achse->setzeJetzt({});
         return;
     }
     const QDate d = QDate::fromString(tag(), Qt::ISODate);
@@ -729,7 +858,13 @@ void ZeitplanSeite::fuelleAchse(const Zeitplanrechnung &e)
         QString titel = flaechenName(flaechen[s]);
         if (plan && !plan->positionen.empty() && plan->beginn.empty())
             titel += tr(" – Beginn fehlt");
-        spalten.append({flaechen[s], titel});
+        Achsenspalte spalte{flaechen[s], titel, {}, istVerspaetet(flaechen[s])};
+        if (m_prognose)
+            for (const Flaechenverspaetung &f : m_prognose->flaechen)
+                if (f.flaecheId == flaechen[s] && f.bekannt)
+                    spalte.verspaetung = tr("%1 min").arg((f.minuten < 0 ? QStringLiteral("−") : f.minuten > 0 ? QStringLiteral("+") : QStringLiteral("±"))
+                                                          + QString::number(std::abs(f.minuten)));
+        spalten.append(spalte);
         if (!plan)
             continue;
         int laufend = ersatz;
@@ -742,17 +877,30 @@ void ZeitplanSeite::fuelleAchse(const Zeitplanrechnung &e)
             b.titel = frei ? qs(p.titel) : turnierName(p.turnierId);
             b.zeile = positionsName(p, &t);
             b.farbe = frei ? -1 : farbe.value(p.turnierId);
-            b.start = t.start.empty() ? laufend : sekundenAmTag(t.start, d);
-            b.dauer = t.dauer;
+            const Prognosezeit *l = lauf(p.id);
+            const auto [von, bis] = zeiten(p.id);
+            if (l && l->stand == Prognosezeit::Stand::Beendet && von.empty())
+                continue; // übersprungen, steht nur in der Tabelle
+            b.start = von.empty() ? laufend : sekundenAmTag(von, d);
+            b.dauer = von.empty() || bis.empty() ? t.dauer : sekundenAmTag(bis, d) - b.start;
+            if (l)
+                b.lauf = l->stand == Prognosezeit::Stand::Laeuft    ? Achsenblock::Lauf::Laeuft
+                         : l->stand == Prognosezeit::Stand::Beendet ? Achsenblock::Lauf::Beendet
+                                                                    : Achsenblock::Lauf::Offen;
             laufend = b.start + b.dauer;
-            if (!p.veroeffentlicht.empty() && !t.start.empty() && p.veroeffentlicht != t.start
-                && qs(p.veroeffentlicht).startsWith(tag()))
+            if (!p.veroeffentlicht.empty() && !von.empty() && qs(p.veroeffentlicht).startsWith(tag())
+                && std::abs(sekundenAmTag(p.veroeffentlicht, d) - b.start) >= 60)
                 b.schatten = sekundenAmTag(p.veroeffentlicht, d);
-            b.fest = istFest(v, p.id);
+            b.fest = istFest(v, p.id) || b.lauf != Achsenblock::Lauf::Offen;
             b.entfallen = t.ohneRunde;
             QStringList h{b.zeile.isEmpty() ? b.titel : b.titel + QStringLiteral(", ") + b.zeile};
-            if (!t.start.empty())
-                h << tr("%1 bis %2, %3 Minuten").arg(uhr(t.start), uhr(t.ende), minutenText(t.dauer));
+            if (!von.empty())
+                h << (b.lauf == Achsenblock::Lauf::Laeuft    ? tr("läuft seit %1, voraussichtlich bis %2")
+                      : b.lauf == Achsenblock::Lauf::Beendet ? tr("%1 bis %2, beendet")
+                      : l                                    ? tr("voraussichtlich %1 bis %2")
+                                                             : tr("%1 bis %2")).arg(uhr(von), uhr(bis))
+                         + tr(", %1 Minuten").arg(minutenText(b.dauer))
+                         + (l && l->geschaetzt ? tr(", Beginn geschätzt") : QString());
             else
                 h << tr("%1 Minuten").arg(minutenText(t.dauer));
             if (istRunde(p) && !t.ohneRunde)
@@ -771,7 +919,15 @@ void ZeitplanSeite::fuelleAchse(const Zeitplanrechnung &e)
             bloecke.append(b);
         }
     }
+    // Vorgezogene und nachgeholte Blöcke stehen dort, wo sie wirklich liegen.
+    if (m_prognose)
+        std::stable_sort(bloecke.begin(), bloecke.end(), [](const Achsenblock &a, const Achsenblock &b) {
+            return std::pair(a.spalte, a.start) < std::pair(b.spalte, b.start);
+        });
     m_achse->setzeDaten(spalten, bloecke);
+    const std::string uhrzeit = jetzt();
+    const int sek = sekundenAmTag(uhrzeit, d);
+    m_achse->setzeJetzt(m_prognose && sek >= 0 && sek < 30 * 3600 ? std::optional(sek) : std::nullopt);
 }
 
 void ZeitplanSeite::fuelleVorrat()
@@ -848,8 +1004,9 @@ QString ZeitplanSeite::verstossText(const Planverstoss &x) const
     return tr("%1: Die %2 beginnt, bevor die %3 zu Ende ist.").arg(turnierName(x.turnierId), runde, vorher);
 }
 
-void ZeitplanSeite::fuelleHinweise(const Zeitplanrechnung &e)
+void ZeitplanSeite::fuelleHinweise()
 {
+    const Zeitplanrechnung &e = m_rechnung;
     const Veranstaltung &v = *m_k.v;
     const auto *aktuell = m_hinweise->currentItem();
     const QString vorher = aktuell ? aktuell->text(0) : QString();
@@ -973,6 +1130,8 @@ void ZeitplanSeite::aktualisiereStand()
         text = anders ? tr("Geändert seit der Veröffentlichung am %1").arg(um) : tr("Veröffentlicht am %1").arg(um);
         rolle = anders ? Farbrolle::Wartet : Farbrolle::Erfolg;
     }
+    if (m_prognose)
+        text += tr(" · Turniertag: Ist-Zeiten und Prognose, Stand %1 Uhr").arg(uhr(m_minute));
     m_stand->setText(text);
     m_stand->setWordWrap(true);
     setzeTextrolle(m_stand, rolle);
@@ -1008,6 +1167,11 @@ void ZeitplanSeite::uebernimmAuswahl(const QList<int> &ids)
     m_fuellt = false;
     for (QAction *a : std::as_const(m_auswahlAktionen))
         a->setEnabled(!ids.isEmpty());
+    const QString grund = ids.size() == 1 ? qs(startHindernis(*m_k.v, ids.first(), jetzt())) : tr("Bitte einen Block wählen.");
+    m_start->setEnabled(grund.isEmpty());
+    m_start->setToolTip(grund.isEmpty() ? tr("Der gewählte Block hat gerade begonnen; der laufende Block der Fläche endet damit") : grund);
+    const Prognosezeit *l = ids.size() == 1 ? lauf(ids.first()) : nullptr;
+    m_ende->setEnabled(l && l->stand == Prognosezeit::Stand::Laeuft);
 }
 
 // --- Eingaben in der Tabelle ----------------------------------------------------------
@@ -1356,6 +1520,54 @@ void ZeitplanSeite::wechsleFlaeche(int richtung)
         legeAb(n, flaechen[nach], vor);
 }
 
+// Ist-Zeiten stehen nicht im Verlauf: zurück geht es über „Start zurücknehmen“.
+bool ZeitplanSeite::aendereIstzeit(int id, const std::function<bool(Veranstaltung &)> &f)
+{
+    const Zeitplanposition *p = findePosition(m_k.v->zeitplan, id);
+    if (!p || gesperrt())
+        return false;
+    if (p->art != Positionsart::FreierBlock && m_k.turnierBearbeitetVon)
+        if (const QString bei = m_k.turnierBearbeitetVon(p->turnierId); !bei.isEmpty()) {
+            melde(tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Dort im Turnierfenster „läuft“ melden.").arg(bei));
+            return false;
+        }
+    if (!f(*m_k.v))
+        return false;
+    m_meldung->hide();
+    {
+        const QScopedValueRollback r(m_aendert, true);
+        m_k.geaendert();
+    }
+    pruefeVerlauf();
+    aktualisiere();
+    return true;
+}
+
+bool ZeitplanSeite::starte(int id)
+{
+    if (const std::string grund = startHindernis(*m_k.v, id, jetzt()); !grund.empty()) {
+        melde(qs(grund));
+        return false;
+    }
+    return aendereIstzeit(id, [&](Veranstaltung &v) { return startePosition(v, id, jetzt()); });
+}
+
+bool ZeitplanSeite::beende(int id)
+{
+    return aendereIstzeit(id, [&](Veranstaltung &v) {
+        // Von selbst gefolgte Blöcke (Pause, nächster Tanz) haben noch keinen gespeicherten Beginn.
+        if (const Istzeit *i = istzeitDerPosition(v, id); !i || i->start.empty())
+            if (const Prognosezeit *l = lauf(id); !l || l->start.empty() || !startePosition(v, id, l->start))
+                return false;
+        return beendePosition(v, id, jetzt());
+    });
+}
+
+bool ZeitplanSeite::nimmZurueck(int id)
+{
+    return aendereIstzeit(id, [&](Veranstaltung &v) { return nimmStartZurueck(v, id); });
+}
+
 void ZeitplanSeite::entferneAuswahl()
 {
     const std::vector<int> ids(m_auswahl.begin(), m_auswahl.end());
@@ -1373,6 +1585,14 @@ void ZeitplanSeite::zeigeMenue(int id, const QPoint &wo)
     if (!m_auswahl.contains(id))
         uebernimmAuswahl({id});
     QMenu m(this);
+    if (startHindernis(*m_k.v, id, jetzt()).empty())
+        m.addAction(tr("Läuft jetzt"), this, [this, id] { starte(id); });
+    if (const Prognosezeit *l = lauf(id); l && l->stand == Prognosezeit::Stand::Laeuft)
+        m.addAction(tr("Beendet"), this, [this, id] { beende(id); });
+    if (const Istzeit *i = istzeitDerPosition(*m_k.v, id); i && !i->start.empty())
+        m.addAction(tr("Start zurücknehmen"), this, [this, id] { nimmZurueck(id); });
+    if (!m.isEmpty())
+        m.addSeparator();
     m.addAction(tr("Bearbeiten …"), this, [this, id] { bearbeite(id); });
     if (p->art == Positionsart::Runde)
         m.addAction(tr("Je Tanz aufteilen"), this, [this, id] {
@@ -1477,6 +1697,26 @@ void ZeitplanSeite::veroeffentliche()
         veroeffentlicheZeitplan(v, jetzt);
         return true;
     });
+}
+
+void ZeitplanSeite::zeigeDisplays()
+{
+    if (gesperrt())
+        return;
+    const Anzeigebilder alt = ladeAnzeigebilder(*m_k.v);
+    DisplaysDialog dlg(*m_k.v, m_k.webadresse ? m_k.webadresse() : QString(), alt, this);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    if (const auto h = dlg.hinweise(); h != m_k.v->zeitplan.hinweise)
+        aendere(tr("Hinweise für Displays"), [&](Veranstaltung &v) {
+            v.zeitplan.hinweise = h;
+            return true;
+        });
+    if (const Anzeigebilder b = dlg.bilder(); b != alt) {
+        speichereAnzeigebilder(*m_k.v, b);
+        if (m_k.anzeigebilderGewaehlt)
+            m_k.anzeigebilderGewaehlt();
+    }
 }
 
 PositionDialog::PositionDialog(const Veranstaltung &v, const Zeitplanposition &p, const QString &name, QWidget *eltern)

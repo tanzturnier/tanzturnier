@@ -169,6 +169,8 @@ public:
     QLabel *hinweise() const { return m_hinweise; }
     QPushButton *weiterKnopf() const { return m_weiter; }
     QPushButton *zurueckKnopf() const { return m_zurueck; }
+    QPushButton *laeuftKnopf() const { return m_laeuft; } // Startsignal für den Zeitplan
+    QLabel *laufText() const { return m_laufText; }
     const QList<Unterlage> &unterlagen() const { return m_unterlagen; }
     QList<QPushButton *> unterlagenKnoepfe() const;
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
@@ -210,6 +212,7 @@ private:
     QWidget *baueEnde();
 
     void aktualisiere();       // alles neu aus dem Modell
+    void aktualisiereStart();  // „Runde läuft“ (docs/zeitplan.md)
     void aktualisiereStatus(); // nur Kopf, Hinweise, Sperrgrund
     void fuelleSchritt();
     void fuelleUnterlagen();
@@ -262,6 +265,9 @@ private:
     int m_pulse = 0;
     QString m_warnungAlt;
     QPushButton *m_zurueck, *m_weiter;
+    QLabel *m_laufText = nullptr;
+    QPushButton *m_laeuft = nullptr, *m_laeuftZurueck = nullptr;
+    int m_planposition = 0; // Block im Zeitplan, zu dem die drei gehören
     // Prüfung
     QLabel *m_pruefInfo;
     QComboBox *m_tl, *m_beisitzer;

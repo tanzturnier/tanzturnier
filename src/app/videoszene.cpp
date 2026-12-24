@@ -10,6 +10,7 @@
 #include "videoausgabe.h"
 #include "starterbezeichnung.h"
 
+#include "kern/programm.h"
 #include "kern/auswertung.h"
 #include "kern/begriffe.h"
 #include "kern/gesamtergebnis.h"
@@ -20,6 +21,7 @@
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 
+#include <QLocale>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QLocale>
@@ -261,40 +263,73 @@ QString datumText(const Veranstaltung &v)
         + QStringLiteral(" bis ") + de.toString(bis, QStringLiteral("d. MMMM yyyy"));
 }
 
-// Kommende Runden und Siegerehrungen aus dem Zeitplan, mit der Prognose von heute.
-QList<Videozeile> kommendes(const Veranstaltung &v)
+// Fläche des gewählten Turniers; ohne Turnier oder ohne Block dort die erste.
+const Programmflaeche *flaecheZu(const Programm &p, const Veranstaltung &v, int turnier)
 {
-    const QDateTime jetzt = QDateTime::currentDateTime();
-    const std::string heute = jetzt.date().toString(Qt::ISODate).toStdString();
-    const Zeitplanprognose p = berechnePrognose(v, heute, jetzt.toString(Qt::ISODate).toStdString());
-    QList<std::pair<QString, Videozeile>> alle;
-    for (const Zeitplantag &tag : v.zeitplan.tage) {
-        if (tag.tag != heute)
-            continue;
-        for (const Zeitplanposition &pos : tag.positionen) {
-            const Prognosezeit *z = p.zeit(pos.id);
-            if (!z || z->stand != Prognosezeit::Stand::Kommt || z->start.size() < 16 || pos.tanz > 0)
-                continue;
-            Videozeile zeile;
-            zeile.links = q(z->start).mid(11, 5);
-            if (pos.art == Positionsart::FreierBlock) {
-                zeile.mitte = q(pos.titel);
-            } else {
-                const auto t = std::find_if(v.turniere.begin(), v.turniere.end(),
-                                            [&pos](const Turnier &x) { return x.id == pos.turnierId; });
-                if (t == v.turniere.end())
-                    continue;
-                zeile.mitte = videoTurnierName(*t);
-                zeile.rechts = pos.art == Positionsart::Siegerehrung ? tr("Siegerehrung") : q(planrundenName(pos.runde));
-            }
-            alle.append({q(z->start), zeile});
-        }
+    if (gueltig(v.turniere, turnier)) {
+        const Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
+        for (const Programmflaeche &f : p.flaechen)
+            if (std::any_of(f.punkte.begin(), f.punkte.end(), [&](const Programmpunkt &x) { return x.turnierId == t.id; }))
+                return &f;
+        for (const Programmflaeche &f : p.flaechen)
+            if (f.flaecheId == t.flaecheId)
+                return &f;
     }
-    std::stable_sort(alle.begin(), alle.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
-    QList<Videozeile> aus;
-    for (const auto &[zeit, zeile] : alle)
-        aus << zeile;
-    return aus;
+    return p.flaechen.empty() ? nullptr : &p.flaechen.front();
+}
+
+Videoszene zeitplanSzene(const Veranstaltung &v, const Videowahl &w)
+{
+    const QDateTime jetzt = w.jetzt.isValid() ? w.jetzt : QDateTime::currentDateTime();
+    const std::string zeit = jetzt.toString(Qt::ISODate).left(19).toStdString();
+    const Programm p = berechneProgramm(v, programmtag(v, zeit), zeit);
+    const Programmflaeche *f = flaecheZu(p, v, w.turnier);
+    if (!f)
+        return leereSzene(tr("Der Zeitplan ist noch nicht veröffentlicht."));
+    const auto uhr = [](const std::string &iso) { return q(iso.substr(std::min<std::size_t>(11, iso.size()), 5)); };
+    const auto turnier = [&](const Programmpunkt &x) {
+        const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
+        return t == v.turniere.end() ? QString() : videoTurnierName(*t);
+    };
+    // Fläche nur nennen, wenn es mehrere gibt; ein anderer Tag gehört immer dazu.
+    QString wo = p.flaechen.size() > 1 && !f->name.empty() ? tr("Fläche %1").arg(q(f->name)) : QString();
+    if (!p.prognose && p.tag != zeit.substr(0, 10))
+        wo = verbinde(wo, QLocale(QLocale::German).toString(QDate::fromString(q(p.tag), Qt::ISODate), QStringLiteral("dddd, d. MMMM")));
+
+    Videoszene s;
+    if (w.bild == Videobild::AlsNaechstes) {
+        const auto x = std::find_if(f->punkte.begin(), f->punkte.end(),
+                                    [](const Programmpunkt &y) { return y.stand == Prognosezeit::Stand::Kommt; });
+        if (x == f->punkte.end())
+            return leereSzene(tr("Im Zeitplan kommt auf dieser Fläche nichts mehr."));
+        const QString name = turnier(*x);
+        s.form = Videoform::Bauchbinde;
+        s.kennung = uhr(x->start);
+        s.titel = name.isEmpty() ? q(x->text) : name;
+        s.untertitel = verbinde(verbinde(tr("Als Nächstes"), name.isEmpty() ? QString() : q(x->text)), wo);
+        return s;
+    }
+    QList<Videozeile> alle;
+    for (const Programmpunkt &x : f->punkte) {
+        if (x.stand == Prognosezeit::Stand::Beendet)
+            continue;
+        Videozeile z;
+        const bool laeuft = x.stand == Prognosezeit::Stand::Laeuft;
+        z.links = laeuft ? tr("Jetzt") : uhr(x.start);
+        z.mitte = turnier(x);
+        z.rechts = z.mitte.isEmpty() ? QString() : q(x.text);
+        if (z.mitte.isEmpty())
+            z.mitte = q(x.text);
+        alle.append(z);
+    }
+    if (alle.isEmpty())
+        return leereSzene(tr("Im Zeitplan kommt auf dieser Fläche nichts mehr."));
+    s.form = Videoform::Liste;
+    s.titel = tr("Zeitplan");
+    if (!setzeSeite(s, alle, w.seite))
+        return leereSzene(tr("Diese Seite gibt es nicht."));
+    s.untertitel = verbinde(wo, seitenText(s, w.seite));
+    return s;
 }
 
 } // namespace
@@ -320,6 +355,7 @@ QString videobildName(Videobild b)
     case Videobild::Zwischenstand: return tr("Zwischenstand");
     case Videobild::Podest: return tr("Podest");
     case Videobild::Zeitplan: return tr("Zeitplan");
+    case Videobild::AlsNaechstes: return tr("Als Nächstes");
     }
     return QString();
 }
@@ -391,17 +427,6 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         s.form = Videoform::Uhr;
         s.titel = QTime::currentTime().toString(QStringLiteral("HH:mm"));
         return s;
-    case Videobild::Zeitplan: {
-        const QList<Videozeile> alle = kommendes(v);
-        if (alle.isEmpty())
-            return leereSzene(tr("Für heute steht im Zeitplan nichts mehr aus."));
-        s.form = Videoform::Liste;
-        if (!setzeSeite(s, alle, w.seite))
-            return leereSzene(tr("Diese Seite gibt es nicht."));
-        s.titel = tr("So geht es weiter");
-        s.untertitel = verbinde(verbinde(q(v.titel), tr("voraussichtliche Zeiten")), seitenText(s, w.seite));
-        return s;
-    }
     case Videobild::Eroeffnung:
         if (v.titel.empty())
             return leereSzene(tr("Die Veranstaltung hat keinen Titel."));
@@ -421,6 +446,9 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         s.untertitel = a.isEmpty() ? QString() : b;
         return s;
     }
+    case Videobild::Zeitplan:
+    case Videobild::AlsNaechstes:
+        return zeitplanSzene(v, w);
     default:
         break;
     }

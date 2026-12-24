@@ -113,6 +113,20 @@ void Zeitachse::zoome(double faktor)
 
 double Zeitachse::yVon(double sekunden) const { return kKopf + kLuft + (sekunden - m_von) / 60.0 * m_masstab; }
 
+void Zeitachse::setzeJetzt(std::optional<int> sekunden)
+{
+    if (m_jetzt == sekunden)
+        return;
+    m_jetzt = sekunden;
+    update();
+}
+
+void Zeitachse::rolleZuJetzt()
+{
+    if (QScrollArea *s = rollbereich(this); s && m_jetzt) // ein Drittel vom oberen Rand
+        s->verticalScrollBar()->setValue(static_cast<int>(yVon(*m_jetzt)) - s->viewport()->height() / 3);
+}
+
 double Zeitachse::spaltenbreite() const
 {
     return m_spalten.isEmpty() ? 0 : std::max(kSpalteMindestens, (width() - kAchse) / m_spalten.size());
@@ -244,7 +258,12 @@ void Zeitachse::paintEvent(QPaintEvent *)
         const QColor streifen = b.farbe < 0 ? farbe(Farbrolle::Gedaempft) : zeitplanfarbe(b.farbe, true);
         QPainterPath form;
         form.addRoundedRect(r, 4, 4);
-        p.fillPath(form, b.farbe < 0 ? flaechenfarbe(Farbrolle::Keine) : zeitplanfarbe(b.farbe, false));
+        QColor fuellung = b.farbe < 0 ? flaechenfarbe(Farbrolle::Keine) : zeitplanfarbe(b.farbe, false);
+        if (b.lauf == Achsenblock::Lauf::Beendet) { // blass; der Haken sagt es zusätzlich
+            p.fillPath(form, pal.color(QPalette::Base));
+            fuellung.setAlphaF(0.45f);
+        }
+        p.fillPath(form, fuellung);
         p.save();
         p.setClipPath(form);
         p.fillRect(QRectF(r.left(), r.top(), 4, r.height()), streifen);
@@ -252,14 +271,17 @@ void Zeitachse::paintEvent(QPaintEvent *)
         const bool warnt = b.warnung != Achsenblock::Warnung::Keine;
         const QColor warnfarbe = farbe(b.warnung == Achsenblock::Warnung::Hart ? Farbrolle::Fehler : Farbrolle::Wartet);
         p.setBrush(Qt::NoBrush);
-        p.setPen(gewaehlt ? QPen(akzentfarbe(), 2.5) : warnt ? QPen(warnfarbe, 1.5) : QPen(linie, 1));
+        p.setPen(gewaehlt ? QPen(akzentfarbe(), 2.5) : b.lauf == Achsenblock::Lauf::Laeuft ? QPen(text, 2) : warnt ? QPen(warnfarbe, 1.5) : QPen(linie, 1));
         p.drawPath(form);
 
         QRectF t = r.adjusted(9, 1, -5, -1);
         if (warnt || b.fest) { // Zeichen zusätzlich zur Farbe
             p.setFont(fett);
-            p.setPen(warnt ? warnfarbe : farbe(Farbrolle::Gedaempft));
-            const QString z = warnt ? QStringLiteral("⚠") : QStringLiteral("●");
+            p.setPen(b.lauf == Achsenblock::Lauf::Laeuft ? text : warnt && b.lauf == Achsenblock::Lauf::Offen ? warnfarbe : farbe(Farbrolle::Gedaempft));
+            const QString z = b.lauf == Achsenblock::Lauf::Laeuft    ? QStringLiteral("▶")
+                              : b.lauf == Achsenblock::Lauf::Beendet ? QStringLiteral("✓")
+                              : warnt                                ? QStringLiteral("⚠")
+                                                                     : QStringLiteral("●");
             p.drawText(QRectF(t.left(), t.top(), t.width(), std::min(t.height(), fm.height() + 2)),
                        Qt::AlignRight | Qt::AlignVCenter, z);
             t.setRight(t.right() - fm.horizontalAdvance(z) - 6);
@@ -292,6 +314,22 @@ void Zeitachse::paintEvent(QPaintEvent *)
                    QFontMetricsF(p.font()).elidedText(rest, Qt::ElideRight, std::max(0.0, zeitzeile.width() - ab)));
     }
 
+    // Jetzt-Linie mit Uhrzeit in der Zeitleiste.
+    if (m_jetzt && *m_jetzt >= m_von && yVon(*m_jetzt) < height()) {
+        const QColor f = farbe(Farbrolle::Fehler);
+        const double y = std::round(yVon(*m_jetzt)) + 0.5;
+        p.setPen(QPen(f, 2));
+        p.drawLine(QPointF(kAchse, y), QPointF(width(), y));
+        p.setFont(fett);
+        const QRectF marke(2, y - fm.height() / 2 - 1, kAchse - 4, fm.height() + 2);
+        QPainterPath schild;
+        schild.addRoundedRect(marke, 3, 3);
+        p.fillPath(schild, f);
+        p.setPen(pal.color(QPalette::Base));
+        p.drawText(marke, Qt::AlignCenter, QStringLiteral("%1:%2").arg(*m_jetzt / 3600 % 24, 2, 10, QLatin1Char('0'))
+                                               .arg(*m_jetzt / 60 % 60, 2, 10, QLatin1Char('0')));
+    }
+
     // Einfügemarke
     if (m_ziel) {
         const QColor f = m_grund.isEmpty() ? akzentfarbe() : farbe(Farbrolle::Fehler);
@@ -318,10 +356,22 @@ void Zeitachse::paintEvent(QPaintEvent *)
     p.setPen(linie);
     p.drawLine(QPointF(0, oben + kKopf - 0.5), QPointF(width(), oben + kKopf - 0.5));
     p.setFont(fett);
-    p.setPen(pal.color(QPalette::WindowText));
-    for (int i = 0; i < m_spalten.size(); ++i)
-        p.drawText(QRectF(kAchse + i * spaltenbreite() + 6, oben, spaltenbreite() - 12, kKopf), Qt::AlignLeft | Qt::AlignVCenter,
-                   QFontMetricsF(fett).elidedText(m_spalten[i].titel, Qt::ElideRight, spaltenbreite() - 12));
+    for (int i = 0; i < m_spalten.size(); ++i) {
+        const Achsenspalte &s = m_spalten[i];
+        QRectF feld(kAchse + i * spaltenbreite() + 6, oben, spaltenbreite() - 12, kKopf);
+        if (!s.verspaetung.isEmpty()) { // groß, rechts neben dem Namen der Fläche
+            QFont gross = fett;
+            gross.setPointSizeF(fett.pointSizeF() * 1.25);
+            const double breite = QFontMetricsF(gross).horizontalAdvance(s.verspaetung);
+            p.setFont(gross);
+            p.setPen(s.verspaetet ? farbe(Farbrolle::Wartet) : pal.color(QPalette::WindowText));
+            p.drawText(feld, Qt::AlignRight | Qt::AlignVCenter, s.verspaetung);
+            feld.setRight(feld.right() - breite - 8);
+            p.setFont(fett);
+        }
+        p.setPen(pal.color(QPalette::WindowText));
+        p.drawText(feld, Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(fett).elidedText(s.titel, Qt::ElideRight, feld.width()));
+    }
     if (hasFocus()) {
         p.setPen(QPen(akzentfarbe(), 1));
         p.setBrush(Qt::NoBrush);

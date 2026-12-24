@@ -8,12 +8,14 @@
 #include "pruefliste.h"
 #include "kern/ablauf.h"
 #include "kern/regelfassung.h"
+#include "kern/zeitplan.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
 #include "kern/kombiniert.h"
 #include "kern/rundenablauf.h"
 #include "druckoptionen.h"
 #include "exportdialoge.h"
+#include "displaysdialog.h"
 #include "liveexport.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
@@ -457,6 +459,45 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             navigationGewaehlt();
         }
     });
+    // Freigabe an die Wertungsrichter = Startsignal im Zeitplan. Eingereiht: Der
+    // Dienst ist sonst noch mitten in der Freigabe.
+    connect(&digi, &DigiDienst::rundeFreigegeben, this, [this, aktuelleRunde](int id, int ri, int tanz) {
+        if (!aktuelleRunde(id, ri)
+            || !meldeRundenstart(m_veranstaltung, id, ri, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()))
+            return;
+        bearbeitet();
+        m_abgleichQuellen.clear(); // auch das Turnierfenster zeigt „läuft seit“
+        if (m_stapel->currentWidget() == m_zeitplan)
+            m_zeitplan->nachziehen();
+    }, Qt::QueuedConnection);
+    // Tablet der Turnierleitung: „Läuft jetzt“ und Rücknahme im Zeitplan, mit
+    // denselben Prüfungen wie auf der Seite „Zeitplan“.
+    m_server.starteBlock = [this](int id, bool zurueck) -> QString {
+        if (m_nurAnsicht)
+            return tr("Geplant wird am Hauptrechner, dieser Rechner zeigt nur an.");
+        const Zeitplanposition *p = findePosition(m_veranstaltung.zeitplan, id);
+        if (!p)
+            return tr("Der Block steht nicht mehr im Zeitplan.");
+        if (p->art != Positionsart::FreierBlock)
+            if (const QString bei = m_kontext.turnierBearbeitetVon(p->turnierId); !bei.isEmpty())
+                return tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Dort im Turnierfenster „läuft“ melden.").arg(bei);
+        const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+        if (!zurueck)
+            if (const std::string grund = startHindernis(m_veranstaltung, id, jetzt); !grund.empty())
+                return QString::fromStdString(grund);
+        if (!(zurueck ? nimmStartZurueck(m_veranstaltung, id) : startePosition(m_veranstaltung, id, jetzt)))
+            return tr("Der Beginn lässt sich nicht mehr ändern.");
+        bearbeitet();
+        m_abgleichQuellen.clear();
+        m_server.setzeVeranstaltung(m_veranstaltung); // das Tablet lädt gleich nach
+        if (m_stapel->currentWidget() == m_zeitplan)
+            m_zeitplan->nachziehen();
+        return {};
+    };
+    m_kontext.webadresse = [this] {
+        return m_server.port() ? QStringLiteral("http://%1:%2").arg(lokaleAdresse()).arg(m_server.port()) : QString();
+    };
+    m_kontext.anzeigebilderGewaehlt = [this] { ladeAnzeigebilderNeu(); };
     digi.darfEntsperren = [this, aktuelleRunde](const DigiBogen &b) {
         const auto *r = aktuelleRunde(b.turnierId, b.rundenIndex);
         if (!r || r->eingabeart == Eingabeart::Kreuzsumme)
@@ -1040,6 +1081,7 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     aktualisiereTitel();
     m_serverTakt->stop();
     m_server.setzeVeranstaltung(m_veranstaltung);
+    ladeAnzeigebilderNeu();
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Grundlage der Ereigniserkennung
         sicherung->neuerStand();
     // R4: Digi-Zustand der Veranstaltung laden (Neustart/Wechsel) und nach
@@ -1675,6 +1717,16 @@ void Hauptfenster::zeigeSeite(Seitenart art, int turnier)
     }
 }
 
+// Logo und Sponsoren der Zeitplan-Displays; Unlesbares bleibt weg.
+void Hauptfenster::ladeAnzeigebilderNeu()
+{
+    const Anzeigebilder b = ladeAnzeigebilder(m_veranstaltung);
+    QList<QByteArray> sponsoren;
+    for (const QString &p : b.sponsoren)
+        sponsoren << leseAnzeigebild(p);
+    m_server.setzeAnzeigebilder(b.logo.isEmpty() ? QByteArray() : leseAnzeigebild(b.logo), sponsoren);
+}
+
 bool Hauptfenster::starteServer()
 {
     for (int i = 0; i < kPortVersuche; ++i) {
@@ -1898,10 +1950,8 @@ void Hauptfenster::fuelleTurnierFilter()
     m_tagFilter->clear();
     m_tagFilter->addItem(tr("Alle Tage"), QString());
     for (const auto &[tag, indizes] : turniereNachTagen(m_veranstaltung)) {
-        const QString iso = QString::fromStdString(tag);
-        const QDate d = QDate::fromString(iso, Qt::ISODate);
         // Jedes Turnier hat einen Tag (ergaenzeTurniertageAusTiteln).
-        m_tagFilter->addItem(d.isValid() ? QLocale(QLocale::German).toString(d, QStringLiteral("ddd dd.MM.")) : iso, iso);
+        m_tagFilter->addItem(tagFilterText(tag), QString::fromStdString(tag));
     }
     const int tagIndex = tagVorher.isValid() ? m_tagFilter->findData(tagVorher) : -1;
     m_tagFilter->setCurrentIndex(std::max(tagIndex, 0));
@@ -1912,12 +1962,7 @@ void Hauptfenster::fuelleTurnierFilter()
     QSet<int> bekannt;
     for (const Flaeche &fl : m_veranstaltung.flaechen) {
         bekannt.insert(fl.id);
-        QString text = QString::fromStdString(fl.kuerzel).trimmed();
-        if (text.isEmpty())
-            text = QString::fromStdString(fl.halle).trimmed();
-        if (text.isEmpty())
-            text = tr("Fläche %1").arg(fl.id);
-        m_flaechenFilter->addItem(tr("Fläche %1").arg(text), fl.id);
+        m_flaechenFilter->addItem(flaechenFilterText(fl), fl.id);
     }
     bool ohneFlaeche = false;
     for (const Turnier &t : m_veranstaltung.turniere)

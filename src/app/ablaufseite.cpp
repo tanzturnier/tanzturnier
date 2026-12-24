@@ -260,6 +260,27 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     l->addWidget(m_kopf);
     l->addWidget(m_leiste);
     l->addLayout(statusZeile);
+    // Zeitplan: Startsignal der Runde bzw. der Siegerehrung. Nur sichtbar, wenn
+    // sie für heute eingeplant ist.
+    m_laufText = new QLabel(this);
+    m_laeuft = knopf(tr("Runde läuft"), this);
+    m_laeuftZurueck = knopf(tr("Start zurücknehmen"), this);
+    auto *laufZeile = new QHBoxLayout;
+    laufZeile->addWidget(m_laeuft);
+    laufZeile->addWidget(m_laufText);
+    laufZeile->addWidget(m_laeuftZurueck);
+    laufZeile->addStretch(1);
+    l->addLayout(laufZeile);
+    connect(m_laeuft, &QPushButton::clicked, this, [this] {
+        if (startHindernis(*m_k.v, m_planposition, jetzt()).empty() && startePosition(*m_k.v, m_planposition, jetzt()))
+            geaendert();
+        aktualisiereStatus();
+    });
+    connect(m_laeuftZurueck, &QPushButton::clicked, this, [this] {
+        if (nimmStartZurueck(*m_k.v, m_planposition))
+            geaendert();
+        aktualisiereStatus();
+    });
     // Startwarnungen (Regelverstoß im Wertungsgericht, fehlende Wertungsrichter):
     // eigener, voll gefärbter Kasten, der beim Auftauchen pulst. Sperrt nicht.
     m_warnung = new QLabel(this);
@@ -1202,11 +1223,48 @@ bool vorEndrundeFertig(const Turnier &t)
 }
 } // namespace
 
+void AblaufSeite::aktualisiereStart()
+{
+    const Turnier *t = turnier();
+    const Ablaufschritt s = t->ablauf.schritt;
+    const bool ehrung = s == Ablaufschritt::Endrundenergebnis || s == Ablaufschritt::Turnierende;
+    m_planposition = ehrung ? positionDerRunde(*m_k.v, t->id, -1)
+                     : s == Ablaufschritt::Rundenermittlung || s == Ablaufschritt::Wertung
+                         ? positionDerRunde(*m_k.v, t->id, t->ablauf.runde)
+                         : 0;
+    const Istzeit *i = istzeitDerPosition(*m_k.v, m_planposition);
+    const bool laeuft = i && !i->start.empty();
+    const bool startbar = m_planposition != 0 && startHindernis(*m_k.v, m_planposition, jetzt()).empty();
+    m_laeuft->setVisible(startbar);
+    m_laeuftZurueck->setVisible(laeuft && t->ablauf.zustand != Ablaufzustand::Abgeschlossen);
+    m_laufText->setVisible(startbar || laeuft);
+    if (!startbar && !laeuft)
+        return;
+    const QString was = ehrung ? tr("Siegerehrung") : tr("Runde");
+    m_laeuft->setText(tr("%1 läuft").arg(was));
+    m_laeuft->setToolTip(ehrung ? tr("Beginn der Siegerehrung für den Zeitplan festhalten")
+                                : tr("Beim ersten Tanz drücken: hält den Beginn für den Zeitplan fest. Bei digitaler Wertung "
+                                     "geschieht das mit der Freigabe von selbst."));
+    if (laeuft) {
+        m_laufText->setText(i->ende.empty() ? tr("▶ %1 läuft seit %2 Uhr").arg(was, qs(i->start.substr(11, 5)))
+                                            : tr("✓ %1 von %2 bis %3 Uhr").arg(was, qs(i->start.substr(11, 5)), qs(i->ende.substr(11, 5))));
+        return;
+    }
+    const Zeitplanposition *p = findePosition(m_k.v->zeitplan, m_planposition);
+    std::string geplant = p->veroeffentlicht;
+    if (geplant.empty()) {
+        const Zeitplanrechnung e = berechneZeitplan(*m_k.v);
+        geplant = e.zeit(m_planposition)->start;
+    }
+    m_laufText->setText(geplant.empty() ? tr("im Zeitplan") : tr("geplant um %1 Uhr").arg(qs(geplant.substr(11, 5))));
+}
+
 void AblaufSeite::aktualisiereStatus()
 {
     Turnier *t = turnier();
     if (!t)
         return;
+    aktualisiereStart();
     const bool test = istTestveranstaltung(*m_k.v); // folgt dem Namen der Veranstaltung
     m_testleiste->setVisible(test);
     m_durchlauf->setVisible(test && !vorEndrundeFertig(*t));

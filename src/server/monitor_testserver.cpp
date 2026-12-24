@@ -1,16 +1,18 @@
 // Testserver für den Saalmonitor mit erfundener Veranstaltung am heutigen Tag:
 // ein Turnier in der Wertung mit Auslosung, eines nach entschiedener Vorrunde
 // und eines abgeschlossen. Nur für Browser-Prüfungen (Bildschirmfotos).
-//   monitor_testserver [port] [ausloeserordner]
+//   monitor_testserver [port] [ausloeserordner] [bilddatei]
 // Im Auslöserordner bewirkt eine Datei „aendern“ eine geänderte Wertung im
 // ersten Turnier (wie eine Eingabe in der App), „widerrufen“ den Widerruf
 // aller Tablet-Sitzungen; die Datei wird danach gelöscht.
+#include "kern/zeitplan.h"
 #include "server/webserver.h"
 
 #include <QCoreApplication>
 #include <QDate>
 #include <QDir>
 #include <QFile>
+#include <QTime>
 #include <QTimer>
 #include <QTextStream>
 
@@ -124,9 +126,49 @@ int main(int argc, char **argv)
     c.ablauf.zustand = Ablaufzustand::Abgeschlossen;
     c.ablauf.ende = heute + "T12:30:00";
 
-    v.turniere = {a, b, c};
+    // 4: noch nicht begonnen.
+    Turnier d = turnier(v, 4, "Sen. II S Standard", 401, 14, heute);
+    Runde vd;
+    vd.art = Rundenart::Vorrunde;
+    vd.zuQualifizieren = 6;
+    vd.startnummern = nummern(401, 14);
+    d.runden = {vd};
+    v.turniere = {a, b, c, d};
+
+    // Zeitplan: zwei Flächen ab einer Stunde vor jetzt; auf A läuft die Vorrunde.
+    v.flaechen.resize(2);
+    v.flaechen[0].id = 1;
+    v.flaechen[0].kuerzel = "A";
+    v.flaechen[1].id = 2;
+    v.flaechen[1].kuerzel = "B";
+    const std::string beginn = QTime::currentTime().addSecs(-1200).toString(QStringLiteral("HH:mm")).toStdString();
+    for (const auto &[id, flaeche] : {std::pair{1, 1}, std::pair{3, 2}, std::pair{2, 2}, std::pair{4, 1}}) {
+        for (Turnier &t : v.turniere)
+            if (t.id == id)
+                t.flaecheId = flaeche;
+        planeTurnierEin(v, id, heute, flaeche);
+        zeitplantag(v.zeitplan, heute, flaeche).beginn = beginn;
+    }
+    veroeffentlicheZeitplan(v, heute + "T00:00:00");
+    v.zeitplan.hinweise = {{"Eintanzen Fläche B ab 14 Uhr", "Practice on floor B from 14:00", {}}};
+    const auto jetzt = [] { return QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(); };
+    meldeRundenstart(v, 1, 0, -1, QDateTime::currentDateTime().addSecs(-300).toString(Qt::ISODate).toStdString());
 
     Webserver server;
+    server.starteBlock = [&](int position, bool zurueck) {
+        const std::string grund = zurueck ? "" : startHindernis(v, position, jetzt());
+        if (!grund.empty() || !(zurueck ? nimmStartZurueck(v, position) : startePosition(v, position, jetzt())))
+            return grund.empty() ? QStringLiteral("Nicht möglich.") : QString::fromStdString(grund);
+        QTimer::singleShot(0, &server, [&] { server.setzeVeranstaltung(v); });
+        return QString();
+    };
+    if (argc > 3) { // Bild als Logo und Sponsor
+        QFile f(QString::fromLocal8Bit(argv[3]));
+        if (f.open(QIODevice::ReadOnly)) {
+            const QByteArray b = f.readAll();
+            server.setzeAnzeigebilder(b, {b, b, b});
+        }
+    }
     if (!server.starte(port)) {
         QTextStream(stderr) << "Port " << port << " belegt\n";
         return 1;

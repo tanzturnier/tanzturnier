@@ -36,6 +36,7 @@ const QList<std::pair<QString, Videobild>> &bildnamen()
         {QStringLiteral("zwischenstand"), Videobild::Zwischenstand},
         {QStringLiteral("podest"), Videobild::Podest},
         {QStringLiteral("zeitplan"), Videobild::Zeitplan},
+        {QStringLiteral("naechstes"), Videobild::AlsNaechstes},
     };
     return namen;
 }

@@ -9,7 +9,10 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Links: Turnier (Vorgabe: das laufende), Runde, Tanz, Gruppe, Paar, Offizieller, Platz, Seite, zwei Zeilen Infotext.
   Tanz, Paar, Offizieller und Platz haben Zurück-/Vor-Knöpfe (◀ ▶).
   Bei „Platz“ steht der Sieger am Ende: Vorgabe ist der letzte Platz der Endrunde, ▶ geht zum nächstbesseren.
-- Darunter ein Knopf je Einblendung, F1 bis F12 und Umschalt+F1 bis F5 in derselben Reihenfolge: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr, Eröffnung, Wertungsgericht, Zwischenstand, Podest, Zeitplan.
+- Filter: Vor dem Turnier lässt sich die Liste nach Tag und Fläche filtern (Vorgabe: alle). Die Filter stehen nur da, wenn es mehrere Tage oder Flächen gibt; zur Wahl stehen nur Flächen, auf denen am gewählten Tag getanzt wird.
+  - Passt das gewählte Turnier nicht zum Filter, wechselt die Vorschau zum laufenden, sonst zum ersten passenden Turnier. Das Sendebild bleibt stehen.
+  - Wird das gewählte Turnier verlegt, bleibt es gewählt; ein Filter, der nicht mehr passt, springt auf „alle“ zurück.
+- Darunter ein Knopf je Einblendung, F1 bis F12 und Umschalt+F1 bis F6 in derselben Reihenfolge: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr, Eröffnung, Wertungsgericht, Zwischenstand, Podest, Zeitplan, Als Nächstes.
   - Der Knopf legt die Einblendung nur in die Vorschau; nochmals drücken leert sie. Auch Blättern und Infotext ändern nur die Vorschau.
 - Rechts zwei Bilder: links die Vorschau, rechts mit rotem Rahmen das Sendebild.
   - „Auf Sendung“ (Strg+Eingabe, Mac ⌘+Eingabe) übernimmt die Vorschau in die Ausgabe.
@@ -21,7 +24,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - „Pause, weiter“: Haken setzen, Uhrzeit einstellen (Vorschlag: in zehn Minuten) und bei Bedarf auswählen oder schreiben, was danach kommt. Auf der Tafel steht dann „Weiter um 15:30 Uhr“ und „mit …“. Ist die Zeit vorbei, weist das Steuerfenster darauf hin; die Tafel bleibt, wie sie ist.
 - „Bauchbinden von selbst ausblenden nach“: 2 bis 60 Sekunden, ab Werk aus. Gilt für Tanz, Paar, Offizielle und Infotext; Siegerehrung, Listen und Tafeln bleiben stehen. Die Restzeit steht über dem Sendebild, neues Senden beginnt die Zeit von vorn.
 - „Ergebnis“: Freigabe je Turnier (siehe Schutz vor vorzeitiger Veröffentlichung).
-- Läuft im Turnier schon eine andere Runde als die gewählte, steht daneben ein Knopf dorthin („Zur Endrunde“), beim Turnier „Zum laufenden“. Umgeschaltet wird nicht von selbst, weil man die Qualifizierten der alten Runde oft noch zeigt. Bei Tanz, Paar und Einteilung weist das Steuerfenster zusätzlich darauf hin.
+- Läuft im Turnier schon eine andere Runde als die gewählte, steht daneben ein Knopf dorthin („Zur Endrunde“), beim Turnier „Zum laufenden“. Laufen mehrere, gilt das erste, das zum Filter passt. Umgeschaltet wird nicht von selbst, weil man die Qualifizierten der alten Runde oft noch zeigt. Bei Tanz, Paar und Einteilung weist das Steuerfenster zusätzlich darauf hin.
 - Das Mausrad verstellt keine Auswahl- und Zahlenfelder, es rollt nur die Spalte.
 - Eine neue Einblendung beginnt auf Seite 1; bei anderer Runde beginnen auch Tanz und Gruppe von vorn.
 - Reiter „Bildschirm“: Fenster in 1920×1080 oder 3840×2160 (auf kleineren Bildschirmen kleiner; die tatsächliche Größe steht über dem Sendebild) oder Vollbild auf einem Bildschirm, dann „Ausgabe starten“. Die Liste nennt echte Bildpunkte und Hz.
@@ -36,12 +39,13 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - **Tanz:** Turnier, Runde, „Tanz 1 von 5“, Zahl der Paare.
 - **Einteilung, Qualifizierte:** bis 24 Paare mit Namen, Flagge und Verein auf gleichmäßig gefüllten Seiten zu höchstens 8 Zeilen, darüber nur die Nummern. Bei Qualifizierten zusätzlich „6 von 9 weiter“, bei „Tanz“ das Ziel der Runde.
 - **Paar:** über dem Balken Turnier und Runde. **Ausgeschiedene:** mit erreichtem Platz.
-- **Eröffnung:** Titel, Turnier, Ort, Datum, Logo. **Wertungsgericht:** alle Wertungsrichter der Runde. **Podest:** die ersten drei nebeneinander, auch bei geteilten Plätzen. **Zeitplan:** was heute noch kommt, mit der laufenden Prognose.
+- **Eröffnung:** Titel, Turnier, Ort, Datum, Logo. **Wertungsgericht:** alle Wertungsrichter der Runde. **Podest:** die ersten drei nebeneinander, auch bei geteilten Plätzen.
 - **Zwischenstand:** in der Endrunde nach jedem vollständig gewerteten Tanz Platz je Tanz und Summe, gerechnet wie am Ende. Nach dem letzten Tanz verweist er auf die Wertung.
 - Endrunden der Übrigen heißen „Kleines Finale“.
 - **Herkunft als Text:** Bundesland (DTV) oder Ländercode (WDSF) beim Verein.
 - **Wertung:** Endrunde mit Platz je Tanz (bis fünf Tänze ausgeschrieben, sonst LW, TG …) und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
 - **Plätze:** Feld in Gold, Silber und Bronze, ab Platz 4 Blau. In der Siegerehrung steht der Turniername; der Sieger bekommt „Sieger“ und eine größere Bauchbinde, auch bei geteiltem ersten Platz.
+- **Zeitplan, Als Nächstes:** „Zeitplan“ zeigt den laufenden und die nächsten Blöcke der Fläche des gewählten Turniers, seitenweise; „Als Nächstes“ den nächsten Block mit voraussichtlicher Zeit. Beide nur aus dem veröffentlichten Zeitplan (docs/zeitplan.md), die Zeiten rücken auch auf Sendung jede Minute nach.
 
 ## Animationen
 
@@ -161,7 +165,7 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 | `ausgabe/an`, `ausgabe/aus` | Bildschirmausgabe starten; alle Ausgaben beenden, ohne Rückfrage |
 | `status` | Vorschau und Sendebild als JSON |
 
-- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `eroeffnung`, `wertungsgericht`, `zwischenstand`, `podest`, `zeitplan`.
+- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `eroeffnung`, `wertungsgericht`, `zwischenstand`, `podest`, `zeitplan`, `naechstes`.
 - FELD: `runde`, `tanz`, `gruppe`, `paar`, `offizieller`, `platz`, `seite`.
 - Lässt sich etwas nicht senden, antwortet das Programm mit 409 und dem Grund, auch wenn keine Ausgabe läuft. Der Grund erscheint auch im Steuerfenster. Tanz, Paar und Einteilung lehnt es ab, wenn eine andere Runde läuft als die gewählte; dafür gibt es `laufend`.
 - Erreichbar nur vom eigenen Rechner und nur mit dem Schlüssel. „Auch aus dem Netz erreichbar“ öffnet sie für Steuerpulte an anderen Rechnern; die Übertragung ist unverschlüsselt, deshalb nur im eigenen Produktionsnetz einschalten. Der Schlüssel bleibt gleich, die Tasten müssen also nur einmal belegt werden. Die Sperren im nächsten Abschnitt gelten auch hier.

@@ -1,0 +1,164 @@
+#include "programm.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <initializer_list>
+#include <set>
+#include <utility>
+
+namespace tz {
+
+namespace {
+
+std::string vortag(const std::string &iso)
+{
+    int j = 0;
+    unsigned m = 0, t = 0;
+    if (std::sscanf(iso.c_str(), "%d-%u-%u", &j, &m, &t) != 3)
+        return {};
+    const std::chrono::year_month_day d{std::chrono::sys_days{std::chrono::year{j} / static_cast<int>(m) / static_cast<int>(t)}
+                                        - std::chrono::days{1}};
+    char puffer[32];
+    std::snprintf(puffer, sizeof puffer, "%04d-%02u-%02u", static_cast<int>(d.year()), static_cast<unsigned>(d.month()),
+                  static_cast<unsigned>(d.day()));
+    return puffer;
+}
+
+// Tag, der um diese Uhrzeit läuft: bis 6 Uhr gehört die Nacht zum Abend davor,
+// wenn dort etwas geplant ist (wie startHindernis).
+std::string laufenderTag(const std::vector<std::string> &tage, const std::string &jetzt)
+{
+    const std::string heute = jetzt.substr(0, 10);
+    if (jetzt.size() >= 13 && jetzt.substr(11, 2) < "06")
+        if (const std::string g = vortag(heute); std::find(tage.begin(), tage.end(), g) != tage.end())
+            return g;
+    return heute;
+}
+
+// Titel aus dem Vorrat freier Blöcke; eigene Titel bleiben, wie sie sind.
+std::string blockTitel(const std::string &titel, bool englisch)
+{
+    if (englisch)
+        for (const auto &[de, en] : std::initializer_list<std::pair<const char *, const char *>>{
+                 {"Pause", "Break"}, {"Ehrung", "Awards"}, {"Eintanzen", "Practice"}, {"Siegerehrung", "Prize-giving"}})
+            if (titel == de)
+                return en;
+    return titel;
+}
+
+} // namespace
+
+std::string programmrundenName(const std::string &kennung, bool generalLook, bool englisch)
+{
+    if (!englisch || generalLook)
+        return planrundenName(kennung, generalLook);
+    if (kennung == "vorrunde")
+        return "First round";
+    if (kennung == "hoffnungsrunde")
+        return "Redance";
+    if (kennung == "endrunde")
+        return "Final";
+    const std::string zr = "zwischenrunde-";
+    return kennung.starts_with(zr) ? "Intermediate round " + kennung.substr(zr.size()) : kennung;
+}
+
+std::vector<std::string> programmtage(const Veranstaltung &v)
+{
+    std::set<std::string> tage;
+    if (!v.zeitplan.veroeffentlichtUm.empty())
+        for (const Zeitplantag &t : v.zeitplan.tage)
+            if (std::any_of(t.positionen.begin(), t.positionen.end(),
+                            [](const Zeitplanposition &p) { return !p.veroeffentlicht.empty(); }))
+                tage.insert(t.tag);
+    return {tage.begin(), tage.end()};
+}
+
+std::string programmtag(const Veranstaltung &v, const std::string &jetzt)
+{
+    const auto tage = programmtage(v);
+    if (tage.empty())
+        return {};
+    const auto it = std::lower_bound(tage.begin(), tage.end(), laufenderTag(tage, jetzt));
+    return it == tage.end() ? tage.back() : *it;
+}
+
+Programm berechneProgramm(const Veranstaltung &v, const std::string &tag, const std::string &jetzt, bool englisch,
+                          int flaecheId)
+{
+    Programm pr;
+    const auto tage = programmtage(v);
+    if (std::find(tage.begin(), tage.end(), tag) == tage.end())
+        return pr;
+    pr.tag = tag;
+    const std::string laufend = laufenderTag(tage, jetzt);
+    pr.prognose = tag == laufend;
+    const Zeitplanrechnung plan = berechneZeitplan(v);
+    const Zeitplanprognose prognose = pr.prognose ? berechnePrognose(v, tag, jetzt) : Zeitplanprognose{};
+
+    auto fuelle = [&](const Zeitplantag &t, const std::string &name) {
+        if (t.tag != tag || (flaecheId != 0 && t.flaecheId != flaecheId))
+            return;
+        Programmflaeche f{t.flaecheId, name, {}, false, 0};
+        for (const Zeitplanposition &p : t.positionen) {
+            const Planzeit *z = plan.zeit(p.id);
+            // Vor dem Tag nur, was veröffentlicht ist. Am Tag selbst alles: Ein
+            // nachträglich eingefügter Block belegt die Fläche schon in der Prognose.
+            if (!z || z->ohneRunde || (p.veroeffentlicht.empty() && !pr.prognose))
+                continue;
+            Programmpunkt x;
+            x.positionId = p.id;
+            x.turnierId = p.turnierId;
+            x.geplant = p.veroeffentlicht;
+            switch (p.art) {
+            case Positionsart::FreierBlock: x.text = blockTitel(p.titel, englisch); break;
+            case Positionsart::Siegerehrung: x.text = englisch ? "Prize-giving" : "Siegerehrung"; break;
+            case Positionsart::Runde: x.text = programmrundenName(p.runde, z->generalLook, englisch); break;
+            case Positionsart::Tanz:
+                x.text = programmrundenName(p.runde, z->generalLook, englisch) + " – "
+                         + (z->taenze.empty() ? (englisch ? "Dance " : "Tanz ") + std::to_string(p.tanz + 1) : z->taenze.front());
+                break;
+            }
+            if (const Prognosezeit *l = prognose.zeit(p.id)) {
+                x.stand = l->stand;
+                x.start = l->start;
+                x.geschaetzt = l->geschaetzt;
+            } else {
+                x.stand = tag < laufend ? Prognosezeit::Stand::Beendet : Prognosezeit::Stand::Kommt;
+                x.start = x.geplant;
+            }
+            f.punkte.push_back(std::move(x));
+        }
+        // Vorgezogenes und Nachgeholtes steht dort, wo es wirklich liegt.
+        std::stable_sort(f.punkte.begin(), f.punkte.end(), [](const Programmpunkt &a, const Programmpunkt &b) {
+            return a.stand != b.stand && a.stand < b.stand;
+        });
+        for (const Flaechenverspaetung &x : prognose.flaechen)
+            if (x.flaecheId == t.flaecheId) {
+                f.verspaetungBekannt = x.bekannt;
+                f.verspaetung = x.minuten;
+            }
+        if (!f.punkte.empty())
+            pr.flaechen.push_back(std::move(f));
+    };
+    // Reihenfolge der Flächen wie in den Stammdaten, „ohne Fläche“ zuletzt.
+    for (const Flaeche &fl : v.flaechen)
+        for (const Zeitplantag &t : v.zeitplan.tage)
+            if (t.flaecheId == fl.id)
+                fuelle(t, fl.kuerzel);
+    for (const Zeitplantag &t : v.zeitplan.tage)
+        if (std::none_of(v.flaechen.begin(), v.flaechen.end(), [&](const Flaeche &fl) { return fl.id == t.flaecheId; }))
+            fuelle(t, {});
+    return pr;
+}
+
+std::vector<std::string> gueltigeHinweise(const Veranstaltung &v, const std::string &jetzt, bool englisch)
+{
+    std::vector<std::string> l;
+    for (const Zeitplanhinweis &h : v.zeitplan.hinweise)
+        if (!h.text.empty() && (h.bis.empty() || jetzt.substr(0, 16) < h.bis.substr(0, 16)))
+            l.push_back(englisch && !h.textEn.empty() ? h.textEn : h.text);
+    return l;
+}
+
+} // namespace tz

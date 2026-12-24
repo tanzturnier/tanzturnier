@@ -88,6 +88,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     exportdialoge.h
     exportdialoge.cpp
     exporthochladen.cpp
+    displaysdialog.h
+    displaysdialog.cpp
     liveexport.h
     liveexport.cpp
     sicherungsdialog.h

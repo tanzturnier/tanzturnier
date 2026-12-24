@@ -22,6 +22,8 @@ inline const QString kZeitplanMime = QStringLiteral("application/x-tanzturnier-z
 struct Achsenspalte {
     int flaecheId = 0;
     QString titel;
+    QString verspaetung;     // am Turniertag, "+12 min"; leer = keine Angabe
+    bool verspaetet = false; // hervorheben
 };
 struct Achsenblock {
     int id = 0;
@@ -33,6 +35,7 @@ struct Achsenblock {
     int start = 0, dauer = 0;   // Sekunden ab Mitternacht bzw. Dauer
     std::optional<int> schatten; // veröffentlichter Beginn, wenn er abweicht
     bool fest = false;          // begonnen oder beendet
+    enum class Lauf { Offen, Laeuft, Beendet } lauf = Lauf::Offen;
     bool entfallen = false;
     enum class Warnung { Keine, Weich, Hart } warnung = Warnung::Keine;
 };
@@ -46,6 +49,10 @@ public:
     explicit Zeitachse(QWidget *eltern = nullptr);
 
     void setzeDaten(const QList<Achsenspalte> &spalten, const QList<Achsenblock> &bloecke);
+    // Jetzt-Linie, Sekunden ab Mitternacht; leer = keine.
+    void setzeJetzt(std::optional<int> sekunden);
+    std::optional<int> jetztZeit() const { return m_jetzt; }
+    void rolleZuJetzt();
     void setzeAuswahl(const QList<int> &ids);
     QList<int> auswahl() const { return m_auswahl; }
     // Leer = Ablegen erlaubt, sonst der Grund (steht an der Einfügemarke).
@@ -104,6 +111,7 @@ private:
     double m_masstab = 3.0; // Bildpunkte je Minute
     int m_von = 9 * 3600, m_bis = 18 * 3600;
     double m_hoehe = 0;
+    std::optional<int> m_jetzt;
 
     QPointF m_gedrueckt;
     int m_ziehBlock = -1;    // Index des gedrückten Blocks

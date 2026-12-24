@@ -2,18 +2,26 @@
 // Maus ablegen (Drop-Ereignisse), Prüfungen beim Ziehen, Fläche wechseln mit
 // Nachfrage, Tasten, Tabelle, Aufteilen, Widerrufen, Veröffentlichen,
 // Höchstzahl je Fläche. Danach steht wieder die vorherige Veranstaltung.
+#include "ablaufseite.h"
+#include "displaysdialog.h"
 #include "einstellungsseiten.h"
 #include "hauptfenster.h"
+#include "turnierfenster.h"
 #include "zeitachse.h"
 #include "zeitplanseite.h"
 
 #include <QApplication>
 #include <QAction>
+#include <QDate>
 #include <QDragMoveEvent>
 #include <QDropEvent>
+#include <QEventLoop>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMimeData>
+#include <QPushButton>
 #include <QTabBar>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QUndoStack>
 
@@ -25,13 +33,13 @@ namespace {
 
 const std::string kTag = "2026-12-19";
 
-Veranstaltung probe()
+Veranstaltung probe(const std::string &tag = kTag)
 {
     Veranstaltung v;
     v.titel = "Zeitplanprobe";
     v.kennung = "zeitplanprobe";
-    v.datumVon = kTag;
-    v.datumBis = "2026-12-20";
+    v.datumVon = tag;
+    v.datumBis = tag == kTag ? "2026-12-20" : tag;
     v.regelwerk.tso = "2027";
     v.flaechen = {{1, "A", "Parkett", 20, 14, "", 0}, {2, "B", "Parkett", 16, 12, "", 0}};
     const char *const klassen[] = {"A", "B", "C"};
@@ -45,7 +53,7 @@ Veranstaltung probe()
         t.startklasse = klassen[i];
         t.turnierart = "Standard";
         t.taenze = {"LW", "TG", "WW", "SF", "QU"};
-        t.datum = kTag;
+        t.datum = tag;
         t.uhrzeit = i == 0 ? "10:00" : i == 1 ? "13:00" : "";
         t.flaecheId = 1;
         for (int n = 1; n <= (i == 0 ? 24 : 12); ++n) {
@@ -78,6 +86,120 @@ int flaecheVon(const Veranstaltung &v, int id)
             if (p.id == id)
                 return t.flaecheId;
     return -1;
+}
+
+void warte(int ms)
+{
+    QEventLoop schleife;
+    QTimer::singleShot(ms, &schleife, &QEventLoop::quit);
+    schleife.exec();
+}
+
+// Turniertag (heute): Startsignale aus Turnierfenster, digitaler Wertung und
+// Zeitplan, Prognose, Jetzt-Linie, Verspätung.
+void turniertagTest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
+                    const std::function<void(bool, const QString &)> &pruefe)
+{
+    const std::string heute = QDate::currentDate().toString(Qt::ISODate).toStdString();
+    Veranstaltung neu = probe(heute);
+    for (int i = 1; i <= 3; ++i) {
+        Wertungsrichter w;
+        w.id = i;
+        w.kennung = std::string(1, static_cast<char>('A' + i - 1));
+        w.name = "Richter " + w.kennung;
+        neu.wertungsrichter.push_back(w);
+        neu.turniere[0].wertungsrichterIds.push_back(i);
+    }
+    for (const Turnier &t : std::vector<Turnier>(neu.turniere))
+        planeTurnierEin(neu, t.id, heute, 1);
+    veroeffentlicheZeitplan(neu, heute + "T08:00:00");
+    Turnier &t1 = neu.turniere[0];
+    Runde r;
+    r.art = Rundenart::Vorrunde;
+    r.zuQualifizieren = 12;
+    for (const Meldung &m : t1.meldungen)
+        r.startnummern.push_back(m.startnummer);
+    t1.runden.push_back(r);
+    t1.ablauf.zustand = Ablaufzustand::Laeuft;
+    t1.ablauf.schritt = Ablaufschritt::Wertung;
+    t1.ablauf.runde = 0;
+
+    ZeitplanSeite *s = f.zeitplanSeite();
+    std::string uhr = heute + "T10:20:00";
+    s->setzeUhr([&uhr] { return uhr; });
+    f.setzeVeranstaltung(neu);
+    f.zeigeSeite(Seitenart::Zeitplan);
+    QApplication::processEvents();
+    const Veranstaltung &v = f.veranstaltung();
+    const int vr = idVon(v, 1, "vorrunde"), zr = idVon(v, 1, "zwischenrunde-1");
+    auto zelle = [&](int id, int spalte) {
+        for (int z = 0; z < s->tabelle()->rowCount(); ++z)
+            if (s->tabelle()->item(z, 2)->data(Qt::UserRole).toInt() == id)
+                return s->tabelle()->item(z, spalte)->text();
+        return QString();
+    };
+    pruefe(zelle(vr, 0) == QStringLiteral("10:20") && s->achse()->jetztZeit() == 10 * 3600 + 20 * 60
+               && s->tabelle()->item(0, 8)->text() == QStringLiteral("20 min hinter dem Plan"),
+           QStringLiteral("Turniertag: Prognose ab jetzt, Jetzt-Linie um 10:20, 20 Minuten hinter dem Plan"));
+
+    // Papier: Knopf „Runde läuft“ im Turnierfenster.
+    TurnierFenster *tf = f.oeffneTurnierfenster(0);
+    AblaufSeite *a = tf->ablauf();
+    QApplication::processEvents();
+    const bool knopf = !a->laeuftKnopf()->isHidden() && a->laeuftKnopf()->text() == QStringLiteral("Runde läuft")
+                       && a->laufText()->text().contains(QStringLiteral("10:00"));
+    a->laeuftKnopf()->click();
+    warte(500); // Abgleich der Fenster
+    pruefe(knopf && !istzeitDerPosition(v, vr)->start.empty() && a->laeuftKnopf()->isHidden()
+               && a->laufText()->text().contains(QStringLiteral("läuft seit")) && zelle(vr, 8).contains(QStringLiteral("läuft")),
+           QStringLiteral("Turniertag: „Runde läuft“ im Turnierfenster erscheint im Zeitplan"));
+    pruefe(s->nimmZurueck(vr) && istzeitDerPosition(v, vr)->start.empty() && !zelle(vr, 8).contains(QStringLiteral("läuft")),
+           QStringLiteral("Turniertag: Start im Zeitplan zurückgenommen"));
+
+    // Tablet der Turnierleitung und Displays (Schritt 4). Der Webserver rechnet
+    // mit der echten Uhr, deshalb nur der Weg durchs Hauptfenster.
+    const bool gemeldet = f.server().starteBlock(vr, false).isEmpty() && !istzeitDerPosition(v, vr)->start.empty();
+    const bool nochmal = f.server().starteBlock(vr, false).isEmpty();
+    pruefe(gemeldet && !nochmal && zelle(vr, 8).contains(QStringLiteral("läuft")) && !f.server().starteBlock(999999, false).isEmpty()
+               && f.server().starteBlock(vr, true).isEmpty() && istzeitDerPosition(v, vr)->start.empty(),
+           QStringLiteral("Turniertag: Start vom Tablet der Turnierleitung gemeldet und zurückgenommen"));
+    QTimer::singleShot(0, &f, [] {
+        auto *dlg = qobject_cast<DisplaysDialog *>(QApplication::activeModalWidget());
+        if (!dlg)
+            return;
+        dlg->text(0)->setText(QStringLiteral("  Eintanzen ab 14 Uhr "));
+        dlg->accept();
+    });
+    s->zeigeDisplays();
+    const bool gesetzt = v.zeitplan.hinweise.size() == 1 && v.zeitplan.hinweise[0].text == "Eintanzen ab 14 Uhr" && v.zeitplan.hinweise[0].bis.empty();
+    s->verlauf()->undo();
+    pruefe(gesetzt && v.zeitplan.hinweise.empty(), QStringLiteral("Zeitplan: Hinweistext für die Displays gesetzt und widerrufen"));
+
+    // Digital: die Freigabe ist das Signal, eine zweite ändert nichts.
+    auto &digi = f.server().digi();
+    digi.setzeVeranstaltung(v);
+    QString fehler;
+    const bool frei = !digi.gibFrei(1, 0, &fehler).isEmpty();
+    warte(100);
+    pruefe(frei && !istzeitDerPosition(v, vr)->start.empty() && zelle(vr, 8).contains(QStringLiteral("läuft")),
+           QStringLiteral("Turniertag: Freigabe an die Wertungsrichter startet den Block %1").arg(fehler));
+    digi.sperre(1, 0);
+    s->nimmZurueck(vr);
+
+    // Von Hand im Zeitplan, danach überzieht die Runde.
+    const bool zuFrueh = !s->starte(zr) && s->meldung()->text().contains(QStringLiteral("noch nicht angelegt"));
+    s->starte(vr);
+    const bool laeuft = zelle(vr, 0) == QStringLiteral("10:20") && !s->verlauf()->canUndo();
+    uhr = heute + "T11:30:00";
+    s->nachziehen();
+    const int dauer = berechneZeitplan(v).zeit(vr)->dauer / 60;
+    pruefe(zuFrueh && laeuft && zelle(vr, 1) == QStringLiteral("11:30")
+               && s->tabelle()->item(0, 8)->text() == QStringLiteral("%1 min hinter dem Plan").arg(90 - dauer),
+           QStringLiteral("Turniertag: Runde überzieht, Ende rückt mit der Uhr, Verspätung %1 Minuten").arg(90 - dauer));
+    if (foto)
+        foto(QStringLiteral("zeitplan-turniertag"));
+    tf->close();
+    s->setzeUhr({});
 }
 
 } // namespace
@@ -243,6 +365,7 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
     if (foto)
         foto(QStringLiteral("zeitplan"));
     s->setzeRueckfrage({});
+    turniertagTest(f, foto, pruefe);
 }
 
 } // namespace tz

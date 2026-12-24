@@ -19,6 +19,7 @@ Tests: `tst_monitor`. Für Bildschirmfotos: `monitor_testserver [port]`
 | `/monitor?flaeche=<id>` | Rotation nur über die Turniere einer Fläche |
 | `/monitor?turniere=3,5` | Rotation über ausdrücklich gewählte Turniere |
 | `/monitor?turnier=<id>` | unverändert: ein Turnier als Startliste oder Endergebnis |
+| `/zeitplan` | eigenes Display für den Zeitplan, siehe docs/zeitplan.md |
 | `/api/monitor` | die fertige Bildschirmfolge als JSON |
 
 Die Übersichtsseite `/` zeigt einen Verweis „Monitor (Rotation)“ und je
@@ -30,7 +31,7 @@ Die Seite reicht die Parameter ihrer Adresszeile an `/api/monitor` durch:
 |---|---|---|
 | `turniere` | Turnier-IDs, durch Komma getrennt (höchstens 50) | leer = Automatik |
 | `flaeche` | Flächen-ID, wirkt nur in der Automatik | alle Flächen |
-| `listen` | erlaubte Arten: `titel`, `auslosung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `startliste` | alle außer `ausgeschiedene` |
+| `listen` | erlaubte Arten: `titel`, `auslosung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `startliste`, `zeitplan` | alle außer `ausgeschiedene` und `zeitplan` |
 | `zeilen` | Zeilen je Bildschirm (4–30); das Startnummernraster hat Zeilen × 8 Felder | 12 |
 
 Ungültige Werte fallen ohne Fehlermeldung auf die Vorgabe zurück, damit der
@@ -41,7 +42,9 @@ Die Antwort enthält `titel` (Veranstaltung), `version` und `bildschirme[]`.
 Jeder Bildschirm hat die Felder `art`, `dauer` (Sekunden), `turnier`,
 `ueberschrift`, `untertitel`, `teil`/`teile` und je nach Art `gruppen`
 (Name, Nummern), `nummern` oder `zeilen` (Startnummer, Name, Verein, beim
-Ergebnis auch Platz). `version` ist eine Prüfsumme über den Inhalt.
+Ergebnis auch Platz). `version` ist eine Prüfsumme über den Inhalt,
+ohne die Zeiten des Zeitplans: Sie rücken jede Minute weiter, die Rotation soll
+deswegen nicht von vorn beginnen.
 
 ## Verhalten der Seite
 
@@ -71,6 +74,7 @@ Ergebnis auch Platz). `version` ist eine Prüfsumme über den Inhalt.
 | `ausgeschiedene` | Startnummer, Name und Verein der in der Runde Ausgeschiedenen (Vorgabe: aus) |
 | `ergebnis` | Platz, Startnummer, Name, Verein; Gesamtergebnis über alle Runden, „D“ bei Disqualifikation |
 | `startliste` | nur, wenn ein noch nicht begonnenes Turnier ausdrücklich gewählt ist |
+| `zeitplan` | je Fläche der laufende und die nächsten Blöcke mit voraussichtlicher Zeit (Vorgabe: aus) |
 
 Besteht die Folge nur aus dem Titel, wird sie leer geliefert; die Seite zeigt
 dann die ruhige Tafel.
@@ -124,5 +128,5 @@ Rolle. Die Regeln je Turnier gelten genauso; zusätzlich gibt es die
 
 ## Nicht umgesetzt
 
-Bilder oder Sponsoren zwischen den Listen, Freitext, Anzeige des Zeitplans,
-Einstellungen in der App-Oberfläche.
+Bilder oder Sponsoren zwischen den Listen, Freitext (beides gibt es auf
+dem Zeitplan-Display), Einstellungen in der App-Oberfläche.

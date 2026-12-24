@@ -279,6 +279,9 @@ signals:
     void bogenEntsperrt(int turnierId, int rundenIndex, int wertungsrichterId, int tanz);
     void bogenAbgesendet(int turnierId, int rundenIndex, int wertungsrichterId, int tanz);
     void protokollErweitert();
+    // Neue Freigabe an die Wertungsrichter (Startsignal für den Zeitplan). `tanz`:
+    // freigegebener AJS-Tanz, -1 = ganze Runde.
+    void rundeFreigegeben(int turnierId, int rundenIndex, int tanz);
 
 private:
     struct Sitzung {
