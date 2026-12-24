@@ -7,11 +7,14 @@
 #include "systemmeldung.h"
 
 #include <QMessageBox>
+#include <QAction>
+#include <QApplication>
 #include <QDir>
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLabel>
+#include <QMenu>
 #include <QPixmap>
 #include <QProcess>
 #include <QScreen>
@@ -121,6 +124,43 @@ int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
                       QStringLiteral("„Hauptgruppe C Standard“ mit Startliste und allen Wertungen löschen?"),
                       QMessageBox::Yes | QMessageBox::No, &fenster);
         dialogfoto(d, "10-rueckfrage", [&] { Systemmeldung::zeige(d, QStringLiteral("Turnier löschen")); });
+    }
+    // Übrige Dialoge über ihre Menüpunkte: Foto, dann alles schließen, was neu aufging.
+    const std::pair<QString, const char *> menuepunkte[] = {
+        {QStringLiteral("Sicherungen"), "11-sicherungen"},   {QStringLiteral("Webseiten"), "12-webexport"},
+        {QStringLiteral("Check-in"), "13-checkin"},          {QStringLiteral("Startgeld"), "14-startgeld"},
+        {QStringLiteral("Videoausgabe"), "15-video"},        {QStringLiteral("Kurzanleitung"), "16-kurzanleitung"},
+        {QStringLiteral("Tastenkürzel"), "17-tastenkuerzel"}, {QStringLiteral("Über Tanzturnier"), "18-ueber"},
+        {QStringLiteral("Bereitstellung im Netz"), "19-netz-bereitstellen"}, {QStringLiteral("im Netz suchen"), "20-netz-suchen"},
+    };
+    for (const auto &[text, name] : menuepunkte) {
+        QAction *aktion = nullptr;
+        for (QAction *a : fenster.findChildren<QAction *>())
+            if (!aktion && !a->menu() && a->isEnabled() && a->text().remove(u'&').contains(text))
+                aktion = a;
+        if (!aktion) {
+            qWarning("Kein Menüpunkt für: %s", qPrintable(text));
+            continue;
+        }
+        const QWidgetList vorher = QApplication::topLevelWidgets();
+        bool fertig = false;
+        QTimer::singleShot(900, &fenster, [&] {
+            foto(name);
+            // Von oben nach unten, damit geschachtelte Dialoge sauber enden.
+            for (int n = 0; n < 5 && QApplication::activeModalWidget(); ++n)
+                QApplication::activeModalWidget()->close();
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (w->isVisible() && !vorher.contains(w)) {
+                    qInfo("Dialog %s: %dx%d, mindestens %dx%d", name, w->width(), w->height(),
+                          w->minimumSizeHint().width(), w->minimumSizeHint().height());
+                    w->close();
+                }
+            fertig = true;
+        });
+        aktion->trigger();
+        while (!fertig)
+            warte(50);
+        warte(200);
     }
     if (TurnierFenster *t = fenster.oeffneTurnierfenster(0)) {
         t->move(platz.topLeft() + QPoint(30, 50));
