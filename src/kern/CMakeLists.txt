@@ -23,11 +23,13 @@ add_library(kern STATIC
     vorstellung.h vorstellung.cpp
     startgeld.h startgeld.cpp
     uebersicht.h uebersicht.cpp
+    zeitplan.h zeitplan.cpp
     layout.h layout.cpp
     verfahren.h verfahren.cpp
     ablaufdefinition.h ablaufdefinition.cpp
     engine.h engine.cpp
     ablaufplan.h ablaufplan.cpp
     schnappschuss.h phasenstand.h phasenstand.cpp
+    testmodus.h testmodus.cpp
 )
 target_include_directories(kern PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)

@@ -74,23 +74,28 @@ Wertungsstand wertungsStand(const Turnier &t)
     return a;
 }
 
+bool zeitpunktInSekunden(const std::string &s, long long *sekunden)
+{
+    int j = 0, m = 0, t = 0, h = 0, min = 0, sek = 0;
+    if (std::sscanf(s.c_str(), "%4d-%2d-%2dT%2d:%2d:%2d", &j, &m, &t, &h, &min, &sek) < 5)
+        return false;
+    const std::chrono::year_month_day d{std::chrono::year(j), std::chrono::month(static_cast<unsigned>(m)),
+                                        std::chrono::day(static_cast<unsigned>(t))};
+    if (!d.ok() || h < 0 || h > 23 || min < 0 || min > 59)
+        return false;
+    *sekunden = std::chrono::sys_days(d).time_since_epoch().count() * 86400LL + h * 3600 + min * 60
+                + std::clamp(sek, 0, 59);
+    return true;
+}
+
 bool minutenZwischen(const std::string &a, const std::string &b, int *minuten)
 {
-    auto lies = [](const std::string &s, std::chrono::sys_time<std::chrono::minutes> *z) {
-        int j = 0, m = 0, t = 0, h = 0, min = 0;
-        if (std::sscanf(s.c_str(), "%4d-%2d-%2dT%2d:%2d", &j, &m, &t, &h, &min) != 5)
-            return false;
-        const std::chrono::year_month_day d{std::chrono::year(j), std::chrono::month(static_cast<unsigned>(m)),
-                                            std::chrono::day(static_cast<unsigned>(t))};
-        if (!d.ok() || h < 0 || h > 23 || min < 0 || min > 59)
-            return false;
-        *z = std::chrono::sys_days(d) + std::chrono::hours(h) + std::chrono::minutes(min);
-        return true;
-    };
-    std::chrono::sys_time<std::chrono::minutes> von, bis;
-    if (!lies(a, &von) || !lies(b, &bis))
+    long long von = 0, bis = 0;
+    if (!zeitpunktInSekunden(a, &von) || !zeitpunktInSekunden(b, &bis))
         return false;
-    *minuten = static_cast<int>((bis - von).count());
+    // Ganze Minuten der Uhrzeit, Sekunden zählen nicht mit.
+    auto abgerundet = [](long long s) { return s - ((s % 60) + 60) % 60; };
+    *minuten = static_cast<int>((abgerundet(bis) - abgerundet(von)) / 60);
     return true;
 }
 

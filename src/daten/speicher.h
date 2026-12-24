@@ -19,6 +19,8 @@ namespace tz {
 // Programmstände im Mehrplatzbetrieb den Stand weiter lesen, z. B. Startgeld
 // 2026-12-20: Turnier "startgeld", Meldung "startgeld", oben "zahlungen".
 // Designer 2026-12-20: oben "layouts", "layoutBilder", "layoutWahl" (daten/layoutdatei.h).
+// Zeitplan 2026-12-24: oben "zeitplan", Turnier "zeitvorgaben" und
+// "siegerehrungIst", Runde "istzeiten", Fläche "maxPaare" (docs/zeitplan.md).
 // Version 3 (Regel-Engine Schritt 6, 2026-12-21): je Runde "phase",
 // "phasentyp", "plaetze", "feldAus", "schnappschuss" (nur, was gesetzt ist).
 // Eigene Version statt additiv, weil ein älterer Stand diese Felder still

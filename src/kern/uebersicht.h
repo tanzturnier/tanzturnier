@@ -98,6 +98,9 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
 Checkinstand checkinStand(const Turnier &t);
 // Offene Stichrunde, sonst letzte Runde.
 Wertungsstand wertungsStand(const Turnier &t);
+// Sekunden seit 1970 (Ortszeit, ohne Zeitzone) aus ISO 8601
+// „JJJJ-MM-TTThh:mm[:ss]…“; false, wenn nicht lesbar.
+bool zeitpunktInSekunden(const std::string &zeit, long long *sekunden);
 // Minuten von a bis b (ISO 8601 „JJJJ-MM-TTThh:mm…“); false, wenn nicht lesbar.
 bool minutenZwischen(const std::string &a, const std::string &b, int *minuten);
 
