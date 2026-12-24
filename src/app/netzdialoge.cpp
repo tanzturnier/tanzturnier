@@ -1,4 +1,6 @@
 #include "netzdialoge.h"
+
+#include "anzeigenamen.h"
 #include "systemfarben.h"
 
 #include "kern/startgeld.h"
@@ -72,7 +74,7 @@ QString turnierName(const Veranstaltung &v, int id)
 {
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i)
         if (v.turniere[static_cast<size_t>(i)].id == id)
-            return QStringLiteral("„%1“").arg(anzeigeTitel(v.turniere[static_cast<size_t>(i)], i));
+            return QCoreApplication::translate("tz::NetzAnbindung", "„%1“").arg(anzeigeTitel(v.turniere[static_cast<size_t>(i)], i));
     return QCoreApplication::translate("tz::NetzAnbindung", "Turnier %1").arg(id);
 }
 
@@ -440,14 +442,14 @@ void NetzAnbindung::verknuepfen()
         if (!m_fenster->bucheStartgeld(z, &f))
             melde(tr("Startgeld nicht gebucht"),
                   tr("Eine Buchung von „%1“ über %2 wurde nicht übernommen: %3")
-                      .arg(von, QString::fromStdString(betragText(z.betrag)), f),
+                      .arg(von, anzeigeZahl(betragText(z.betrag)), f),
                   false);
     });
     connect(m_betrieb, &Netzbetrieb::zahlungAbgelehnt, this, [this](const Zahlung &z, const QString &grund) {
         melde(tr("Startgeld nicht gebucht"),
               tr("Der Hauptrechner hat die Buchung über %1 nicht angenommen: %2\n\nBitte erneut buchen, sobald die "
                  "Verbindung steht.")
-                  .arg(QString::fromStdString(betragText(z.betrag)), grund),
+                  .arg(anzeigeZahl(betragText(z.betrag)), grund),
               false);
         if (CheckinFenster *c = m_fenster ? m_fenster->checkinFenster() : nullptr)
             c->zahlungNichtGebucht(z.kennung, grund);
@@ -456,7 +458,7 @@ void NetzAnbindung::verknuepfen()
         melde(tr("Startgeld unbestätigt"),
               tr("Die Verbindung wurde beendet, bevor der Hauptrechner die Buchung über %1 bestätigt hat. Bitte am "
                  "Hauptrechner prüfen, ob sie gebucht ist, bevor erneut kassiert wird.")
-                  .arg(QString::fromStdString(betragText(z.betrag))),
+                  .arg(anzeigeZahl(betragText(z.betrag))),
               false);
         if (CheckinFenster *c = m_fenster ? m_fenster->checkinFenster() : nullptr)
             c->zahlungNichtGebucht(z.kennung, tr("Verbindung beendet, Buchung unbestätigt – am Hauptrechner prüfen"));

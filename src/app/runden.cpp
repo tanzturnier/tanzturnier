@@ -1,4 +1,6 @@
 #include "runden.h"
+
+#include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "entscheidungsdialog.h"
@@ -456,7 +458,7 @@ void RundenSeite::fuelleAuswahl()
         return;
     for (size_t i = 0; i < t->runden.size(); ++i)
         m_auswahl->addItem(starterText(*m_k.v, *t, tr("%1 (%2 Paare)"))
-                               .arg(rundenBezeichnung(*t, static_cast<int>(i), regelnDesTurniers(*m_k.v, *t)))
+                               .arg(anzeigeRundenname(rundenBezeichnung(*t, static_cast<int>(i), regelnDesTurniers(*m_k.v, *t))))
                                .arg(t->runden[i].startnummern.size()));
     if (t->runden.empty())
         m_auswahl->addItem(tr("– noch keine Runde –"));
@@ -604,7 +606,7 @@ void RundenSeite::baueKreuzTabellen()
                 naechste->setFocus();
             }
         });
-        m_tabs->addTab(tab, qs(taenze[static_cast<size_t>(d)]));
+        m_tabs->addTab(tab, anzeigeTanz(taenze[static_cast<size_t>(d)]));
         tab->setCurrentCell(0, 0);
         markiere(d);
     }
@@ -635,7 +637,7 @@ void RundenSeite::markiere(int tanz)
             kopf->setToolTip(tr("%1: %2 von %3 Kreuzen gesetzt").arg(richterName(richter, w)).arg(gesetzt).arg(r->zuQualifizieren));
         }
     }
-    m_tabs->setTabText(tanz, qs(effektiveTaenze(*t, *r)[static_cast<size_t>(tanz)]) + (alleRichtig ? QStringLiteral(" ✓") : QString()));
+    m_tabs->setTabText(tanz, anzeigeTanz(effektiveTaenze(*t, *r)[static_cast<size_t>(tanz)]) + (alleRichtig ? QStringLiteral(" ✓") : QString()));
 }
 
 void RundenSeite::kreuzGeaendert(int tanz, int starter, int wr, bool an)
@@ -680,7 +682,7 @@ void RundenSeite::aktualisiereAuswertung()
         for (size_t w = 0; w < richter.size(); ++w) {
             const int k = kreuzeVon(*r, d, w);
             if (k != r->zuQualifizieren)
-                abw << tr("%1 – %2: %3").arg(qs(taenze[d]), kennungText(richter, static_cast<int>(w))).arg(k);
+                abw << tr("%1 – %2: %3").arg(anzeigeTanz(taenze[d]), kennungText(richter, static_cast<int>(w))).arg(k);
         }
     const int zeigen = 6;
     QString abwText;
@@ -817,7 +819,7 @@ void RundenSeite::aktualisiereAuslosung()
     for (int g = 0; g < gruppen; ++g)
         kopf << tr("Gruppe %1").arg(g + 1);
     for (int d = 0; d < nt; ++d)
-        taenze << (d < static_cast<int>(taenzeDerRunde.size()) ? qs(taenzeDerRunde[static_cast<size_t>(d)])
+        taenze << (d < static_cast<int>(taenzeDerRunde.size()) ? anzeigeTanz(taenzeDerRunde[static_cast<size_t>(d)])
                                                                : tr("Tanz %1").arg(d + 1));
     m_gruppen->setHorizontalHeaderLabels(kopf);
     m_gruppen->setVerticalHeaderLabels(taenze);
@@ -974,7 +976,7 @@ void RundenSeite::externKnopf()
             f->setPlainText(zeilen.join(u'\n'));
         }
         felder << f;
-        reiter->addTab(f, qs(taenze[d]));
+        reiter->addTab(f, anzeigeTanz(taenze[d]));
     }
     l->addWidget(reiter, 1);
     auto *einfuegen = knopf(tr("Aus Zwischenablage einfügen"), &dialog);
@@ -989,7 +991,7 @@ void RundenSeite::externKnopf()
     auto aktualisiere = [&] {
         for (int d = 1; d < reiter->count(); ++d)
             reiter->setTabEnabled(d, !gleich->isChecked());
-        reiter->setTabText(0, gleich->isChecked() ? tr("Alle Tänze") : qs(taenze.front()));
+        reiter->setTabText(0, gleich->isChecked() ? tr("Alle Tänze") : anzeigeTanz(taenze.front()));
         if (gleich->isChecked())
             reiter->setCurrentIndex(0);
     };

@@ -1,4 +1,6 @@
 #include "sicherungsdialog.h"
+
+#include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
 
@@ -194,7 +196,7 @@ void SicherungsDialog::aktualisiere()
     for (const Sicherungseintrag &s : sicherungen(pfad)) {
         auto *it = new QTreeWidgetItem(m_liste);
         it->setText(Zeit, gebiet.toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))));
-        it->setText(Anlass, anlassText(s.anlass));
+        it->setText(Anlass, kernText(anlassText(s.anlass)));
         it->setText(Groesse, gebiet.formattedDataSize(s.groesse));
         it->setText(Turniere, s.lesbar ? QString::number(s.turniere) : QString());
         it->setText(Runden, s.lesbar ? QString::number(s.runden) : QString());
@@ -251,7 +253,7 @@ bool SicherungsDialog::wiederherstellen(const QString &sicherungsPfad, const Rue
     const QString text =
         tr("Sicherung vom %1 (%2) wiederherstellen?\n\nDer aktuelle Stand wird dabei ersetzt. Er wird vorher als "
            "eigene Sicherung abgelegt und lässt sich von dort zurückholen.\n\nUnterschiede:\n• %3")
-            .arg(gebiet.toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))), anlassText(s.anlass),
+            .arg(gebiet.toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))), kernText(anlassText(s.anlass)),
                  unterschiede.join(QStringLiteral("\n• ")));
     if (!frage(text)) {
         melde(tr("Nicht wiederhergestellt."), false);

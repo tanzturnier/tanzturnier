@@ -1,4 +1,6 @@
 #include "checkin.h"
+
+#include "anzeigenamen.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
 
@@ -356,7 +358,7 @@ void PaarCheckinDialog::fuelleStartbuch()
         }
         m_startbuchTabelle->setItem(z, 4, fest(grenze.isEmpty() ? tr("nicht bekannt") : grenze));
         auto *hinweis = m_startbuchTabelle->item(z, 0);
-        hinweis->setToolTip(QString::fromUtf8(startbuchhinweisText(s.hinweis)));
+        hinweis->setToolTip(kernText(startbuchhinweisText(s.hinweis)));
         if (s.daten)
             quellen << tr("%1: Buchdaten aus %2, Stand %3")
                            .arg(qs(s.turnierart), s.stand.quelle.empty() ? tr("unbekannter Quelle") : qs(s.stand.quelle),
@@ -372,7 +374,7 @@ void PaarCheckinDialog::fuelleStartbuch()
             if (s.hinweis == h)
                 sektionen << qs(s.turnierart);
         if (!sektionen.isEmpty())
-            hinweise << sektionen.join(QStringLiteral(", ")) + QStringLiteral(": ") + QString::fromUtf8(startbuchhinweisText(h));
+            hinweise << sektionen.join(QStringLiteral(", ")) + QStringLiteral(": ") + kernText(startbuchhinweisText(h));
     }
     m_startbuchHinweis->setText(hinweise.join(QLatin1Char('\n')));
     m_startbuchHinweis->setVisible(!hinweise.isEmpty());
@@ -874,7 +876,7 @@ void CheckinFenster::suche(const QString &text)
         m_treffer->setItem(z, 4, fest(stand));
         if (mitStartgeld) {
             const Cent o = startgeldDesStarters(m_v, t.starterId).offen;
-            auto *geld = fest(o > 0 ? qs(betragText(o)) : tr("–"));
+            auto *geld = fest(o > 0 ? anzeigeZahl(betragText(o)) : tr("–"));
             geld->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             m_treffer->setItem(z, 5, geld);
         }

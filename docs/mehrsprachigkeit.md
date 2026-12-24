@@ -1,12 +1,13 @@
 # Mehrsprachigkeit
 
-Quellsprache ist Deutsch. Stand 2026-12-24: Gerüst der Oberfläche und englische Digi-Seiten gebaut, die Texte der Oberfläche sind bis auf die Menüs noch nicht übersetzt.
+Quellsprache ist Deutsch. Stand 2026-12-24: Oberfläche und Digi-Seiten gibt es auf Deutsch und Englisch. Meldungen aus dem Kern (Prüfungen, Hinweise, Vermerke) sind noch deutsch, ebenso Monitor, Tablet und Digi-Verwaltung.
 
 ## Wo welche Sprache gewählt wird
 
 | Bereich | Auswahl | Stand Englisch | Ort der Texte |
 |---|---|---|---|
-| Programmoberfläche | Datei → Sprache / Language, je Rechner, ab dem nächsten Start | Menüs; alles andere erscheint deutsch | `src/app/uebersetzungen/tanzturnier_en.ts` |
+| Programmoberfläche | Datei → Sprache / Language, je Rechner, ab dem nächsten Start | vollständig bis auf Kern-Meldungen | `src/app/uebersetzungen/tanzturnier_en.ts` |
+| Videoausgabe | wie die Programmoberfläche | vollständig | dieselbe `.ts` |
 | Digi-Seiten der Wertungsrichter | je Wertungsrichter (Stammdaten → Wertungsrichter), am Gerät umstellbar | vollständig | `TEXTE` in `src/server/web/digi/digi.js` |
 | Ausdrucke | Druckdialoge | fast vollständig | `src/druck/uebersetzung.cpp` |
 | HTML-Export | Exportdialog | vollständig | `T("de", "en")` in `src/html/htmlexport.cpp` |
@@ -18,10 +19,12 @@ Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe
 ## Oberfläche
 
 - `src/app/sprache.*`: Wahl speichern (`oberflaeche/sprache` in den Rechnereinstellungen), Übersetzungen laden, Datums- und Zahlenformate umstellen.
-- Vorgabe ist Deutsch, auch auf einem englischen System. Eine Einstellung „wie das System“ kommt erst, wenn die Übersetzung vollständig ist. Sonst sähen Nutzer mit englischem System ein Gemisch.
+- Vorgabe ist Deutsch, auch auf einem englischen System. Eine Einstellung „wie das System“ kommt erst, wenn auch die Kern-Meldungen übersetzt sind. Sonst sähen Nutzer mit englischem System ein Gemisch.
 - `TANZTURNIER_SPRACHE=de|en` geht der gespeicherten Wahl vor.
 - `--selbsttest`, `--druck-beispiele` und `--video-…` laufen immer deutsch.
-- Datum anzeigen: `anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM.")))`, nie `QLocale(QLocale::German)`. Ausnahme ist die Videoausgabe: Sie sendet weiter deutsche Datumsangaben.
+- Datum anzeigen: `anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM.")))`, nie `QLocale(QLocale::German)`.
+- Die Einblendungen der Videoausgabe folgen der Sprache der Oberfläche. Eine eigene Sendesprache gibt es nicht.
+- Namen aus dem Kern (Turnier, Runde, Tanz, Zustand, Listenname, Planregel) für die Anzeige immer über `src/app/anzeigenamen.*` holen. Feste Texte stehen dort in `kKerntexte`, Kontext `Kern`.
 
 ### Texte übersetzen
 
@@ -34,7 +37,7 @@ Regeln:
 
 - Eigene Fensterklassen brauchen `Q_OBJECT`, Klassen in `.cpp`-Dateien `Q_DECLARE_TR_FUNCTIONS`. Sonst sucht Qt den Text unter dem Namen der Basisklasse und findet ihn nicht. Der Test `uebersetzungskontexte` meldet solche Klassen.
 - Freie Funktionen `tr()` im Namensraum `tz` nutzen den Kontext `tz`.
-- Texte, die in die Veranstaltungsdatei gehen, nicht übersetzen. Der Zeitplan speichert deshalb „Pause“ immer deutsch und übersetzt nur die Anzeige.
+- Texte, die in die Veranstaltungsdatei gehen, nicht übersetzen. Das gilt auch für Vermerke. Tanznamen in Auswahllisten deshalb aus den Daten des Eintrags lesen, nicht aus dem angezeigten Text. Der Zeitplan speichert deshalb „Pause“ immer deutsch und übersetzt nur die Anzeige.
 - `tst_sprache` prüft, dass Übersetzungen dieselben Platzhalter (`%1` …) nennen.
 
 Der Bau braucht `lrelease` und `lupdate` aus Qt Linguist (`docs/bauen.md`). Ohne sie warnt CMake und das Programm bleibt deutsch.
@@ -52,8 +55,7 @@ Der Bau braucht `lrelease` und `lupdate` aus Qt Linguist (`docs/bauen.md`). Ohne
 
 ## Nächste Schritte
 
-1. Oberfläche übersetzen, danach auf abgeschnittene Texte durchsehen.
-2. Kern-Meldungen als Vorlage plus Werte liefern statt als fertige Sätze. Vorher die Stellen lösen, an denen Logik am Wortlaut hängt: `schnittBrauchtBegruendung` in `src/kern/auswertung.cpp` („Turnierbericht“) und `legeNaechsteRundeAn` in `src/kern/ablauf.cpp` („Hinweis: “).
-3. Monitor, Tablet und Digi-Verwaltung.
-4. Sprache gespeicherter Vermerke und des Turnierberichts je Veranstaltung festlegen (offen, Entscheidung des Nutzers).
-5. Englische Regeltexte durch jemanden mit WDSF-Erfahrung prüfen lassen.
+1. Kern-Meldungen als Vorlage plus Werte liefern statt als fertige Sätze. Vorher die Stellen lösen, an denen Logik am Wortlaut hängt: `schnittBrauchtBegruendung` in `src/kern/auswertung.cpp` („Turnierbericht“) und `legeNaechsteRundeAn` in `src/kern/ablauf.cpp` („Hinweis: “).
+2. Monitor, Tablet und Digi-Verwaltung.
+3. Sprache gespeicherter Vermerke und des Turnierberichts je Veranstaltung festlegen (offen, Entscheidung des Nutzers).
+4. Englische Fachbegriffe und Regeltexte durch jemanden mit WDSF-Erfahrung prüfen lassen.

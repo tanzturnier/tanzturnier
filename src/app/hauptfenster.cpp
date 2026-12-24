@@ -1,5 +1,7 @@
 #include "hauptfenster.h"
 
+#include "anzeigenamen.h"
+
 #include "sprache.h"
 #include "daten/regelwerkdatei.h"
 
@@ -321,7 +323,7 @@ void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i,
     item->setText(0, turnierNavigationsTitel(t, i));
     item->setIcon(0, zustandsSymbol(st.zustand));
     // Noch nicht begonnen: Startzeit, dazu die Anwesenheit kurz („14:30 · 20/21“).
-    QString rechts = QString::fromStdString(st.kurz);
+    QString rechts = anzeigeKurzstand(st.kurz);
     if (st.zustand == Turnierzustand::NichtBegonnen) {
         const Checkinstand da = checkinStand(t);
         if (!fuehrend)
@@ -332,11 +334,11 @@ void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i,
     item->setText(1, rechts);
     item->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
     item->setForeground(1, farbe(Farbrolle::Gedaempft));
-    QString hinweis = QString::fromUtf8(zustandText(st.zustand));
+    QString hinweis = kernText(zustandText(st.zustand));
     if (fuehrend) {
-        hinweis += QObject::tr(" – tanzt gemeinsam mit „%1“").arg(QString::fromStdString(fuehrend->titel));
+        hinweis += QObject::tr(" – tanzt gemeinsam mit „%1“").arg(anzeigeBezeichnung(QString::fromStdString(fuehrend->titel)));
     } else if (st.zustand == Turnierzustand::Laeuft && !t.runden.empty()) {
-        hinweis += QObject::tr(" – %1 mit %2").arg(QString::fromStdString(rundenName(t, static_cast<int>(t.runden.size()) - 1)))
+        hinweis += QObject::tr(" – %1 mit %2").arg(anzeigeRunde(t, static_cast<int>(t.runden.size()) - 1))
                        .arg(t.runden.back().startnummern.size());
     } else if (st.zustand == Turnierzustand::NichtBegonnen || st.zustand == Turnierzustand::Laeuft) {
         const Checkinstand da = checkinStand(t);
@@ -917,7 +919,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                         setzeTextrolle(status, Farbrolle::Keine);
                         status->setText(tr("Gesichert %1").arg(zeit));
                         status->setToolTip(tr("Letzte Sicherung (%1): %2")
-                                               .arg(anlassText(a), QDir::toNativeSeparators(r.pfad)));
+                                               .arg(kernText(anlassText(a)), QDir::toNativeSeparators(r.pfad)));
                     } else {
                         status->setProperty("warnung", true);
                         setzeTextrolle(status, Farbrolle::Fehler, true);
@@ -1028,7 +1030,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                        [this] { oeffneDruckDialog(-1, -1); });
     drucken->addSection(tr("Veranstaltung"));
     for (Liste liste : listenDerEbene(Ebene::Veranstaltung))
-        drucken->addAction(listenName(liste) + QStringLiteral(" …"), this, [this, liste] { druckeListe(liste, -1); });
+        drucken->addAction(kernText(listenName(liste)) + QStringLiteral(" …"), this, [this, liste] { druckeListe(liste, -1); });
     m_arbeitsAktionen << drucken->menuAction();
 
     m_netz = new NetzAnbindung(this); // Menü „Netzwerk“, Ampel (Mehrplatz Stufe 2a)
@@ -1678,7 +1680,7 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
             if (!t.uhrzeit.empty())
                 text = QString::fromStdString(t.uhrzeit) + QStringLiteral("   ") + text;
             if (!st.kurz.empty())
-                text += QStringLiteral("   —  ") + QString::fromStdString(st.kurz);
+                text += QStringLiteral("   —  ") + anzeigeKurzstand(st.kurz);
             menue->addAction(text, this, [this, i] { oeffneTurnierfenster(i); });
         }
         menue->addSeparator();
@@ -2363,13 +2365,14 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             gewechselt = true;
         };
         // Entscheidung der Rückfrage im Turnierbericht festhalten (Regel-Engine
-        // Schritt 8, Entwurf 4.4): je Turnier dieses Verbands ein Vermerk.
+        // Schritt 8, Entwurf 4.4): je Turnier dieses Verbands ein Vermerk,
+        // immer auf Deutsch wie alle gespeicherten Vermerke.
         auto vermerkeEntscheidung = [&](bool bleiben, const QString &zusatz) {
             const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-            const QString text = (bleiben ? tr("Beim Öffnen: beim gespeicherten Regelstand „%1“ geblieben; die "
-                                               "installierte Fassung gleicher Kennung weicht ab%2.")
-                                          : tr("Beim Öffnen: vom gespeicherten Regelstand „%1“ auf die installierte "
-                                               "Fassung gleicher Kennung gewechselt%2."))
+            const QString text = (bleiben ? QStringLiteral("Beim Öffnen: beim gespeicherten Regelstand „%1“ geblieben; die "
+                                                           "installierte Fassung gleicher Kennung weicht ab%2.")
+                                          : QStringLiteral("Beim Öffnen: vom gespeicherten Regelstand „%1“ auf die installierte "
+                                                           "Fassung gleicher Kennung gewechselt%2."))
                                      .arg(name, zusatz);
             for (Turnier &t : v.turniere) {
                 if (verbandDesTurniers(t) != a.verband)
@@ -2400,11 +2403,11 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             wechseln();
         } else if (a.art == Standabweichung::GespeicherterStand) {
             const bool alterStandMitgeliefert = a.gespeichert && a.gespeichert->mitgeliefertStand;
-            const QString revisionen = a.gespeichert && a.installiert && a.gespeichert->revision != a.installiert->revision
-                                           ? tr(" (gespeichert: Revision %1, installiert: Revision %2)")
-                                                 .arg(a.gespeichert->revision)
-                                                 .arg(a.installiert->revision)
-                                           : QString();
+            const bool andereRevision = a.gespeichert && a.installiert && a.gespeichert->revision != a.installiert->revision;
+            auto mitRevisionen = [&](const QString &muster) {
+                return andereRevision ? muster.arg(a.gespeichert->revision).arg(a.installiert->revision) : QString();
+            };
+            const QString revisionen = mitRevisionen(tr(" (gespeichert: Revision %1, installiert: Revision %2)"));
             const QString text =
                 (alterStandMitgeliefert
                      ? tr("Die Veranstaltung wurde nach „%1“ in einem früheren Stand der mitgelieferten Fassung bearbeitet%2; "
@@ -2419,7 +2422,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             const bool bleiben = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
                                                   : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
             hinweise << text;
-            vermerkeEntscheidung(bleiben, revisionen);
+            vermerkeEntscheidung(bleiben, mitRevisionen(QStringLiteral(" (gespeichert: Revision %1, installiert: Revision %2)")));
             if (!bleiben)
                 wechseln();
         } else if (!a.einbettungFehler.empty()) {
@@ -2439,7 +2442,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             const bool behalten = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
                                                    : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
             hinweise << text;
-            vermerkeEntscheidung(behalten, tr(" (gespeicherter Stand nicht lesbar; gerechnet wird nach der installierten Fassung)"));
+            vermerkeEntscheidung(behalten, QStringLiteral(" (gespeicherter Stand nicht lesbar; gerechnet wird nach der installierten Fassung)"));
             if (!behalten)
                 wechseln();
         } else {
@@ -2620,7 +2623,7 @@ QString Hauptfenster::druckOrdner() const
 
 void Hauptfenster::druckeListe(Liste liste, int turnier)
 {
-    const QString name = listenName(liste);
+    const QString name = kernText(listenName(liste));
     const bool veranstaltungsweit = eintrag(liste).ebene == Ebene::Veranstaltung;
     if (!veranstaltungsweit && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
         Systemmeldung::information(this, name, tr("Bitte links zuerst ein Turnier wählen."));

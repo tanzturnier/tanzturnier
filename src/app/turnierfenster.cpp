@@ -1,4 +1,6 @@
 #include "turnierfenster.h"
+
+#include "anzeigenamen.h"
 #include "systemfarben.h"
 #include "digiseite.h"
 
@@ -207,9 +209,9 @@ void TurnierFenster::aktualisiereStand()
     case Turnierzustand::Abgeschlossen: zeichen = QStringLiteral("✓"); zustand = QStringLiteral("erledigt"); break;
     case Turnierzustand::Ausgefallen: zeichen = QStringLiteral("✕"); zustand = QStringLiteral("ausgefallen"); break;
     }
-    QString text = zeichen + QLatin1Char(' ') + tr(zustandText(st.zustand));
+    QString text = zeichen + QLatin1Char(' ') + kernText(zustandText(st.zustand));
     if (!st.kurz.empty())
-        text += QStringLiteral(" · ") + QString::fromStdString(st.kurz);
+        text += QStringLiteral(" · ") + anzeigeKurzstand(st.kurz);
     if (m_sperrInhaber.isEmpty() && m_netzbetrieb && !m_netzbetrieb->haeltSperre(m_id))
         m_sperrInhaber = m_netzbetrieb->sperreBei(m_id);
     if (!m_sperrInhaber.isEmpty())

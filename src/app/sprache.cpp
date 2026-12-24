@@ -89,6 +89,7 @@ QString datumsmuster(const QString &deutsch)
     QString m = deutsch;
     m.replace(QStringLiteral("dd.MM.yyyy"), QStringLiteral("d MMM yyyy"));
     m.replace(QStringLiteral("dd.MM."), QStringLiteral("d MMM"));
+    m.replace(QStringLiteral("d."), QStringLiteral("d")); // „d. MMMM“ → „d MMMM“
     return m;
 }
 
@@ -116,7 +117,7 @@ void baueSprachmenue(QMenu *menue, QWidget *fenster)
         return a;
     };
     eintrag(QStringLiteral("Deutsch"), Oberflaechensprache::Deutsch);
-    eintrag(QStringLiteral("English (in progress – im Aufbau)"), Oberflaechensprache::Englisch)
+    eintrag(QStringLiteral("English"), Oberflaechensprache::Englisch)
         ->setEnabled(englischVerfuegbar());
 }
 

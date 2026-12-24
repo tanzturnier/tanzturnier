@@ -1,5 +1,8 @@
 // Sprache der Oberfläche: Laden, Formate, Platzhalter der Übersetzungen.
+#include "anzeigenamen.h"
 #include "sprache.h"
+
+#include "kern/startgeld.h"
 
 #include <QCoreApplication>
 #include <QDate>
@@ -44,6 +47,35 @@ private slots:
         QCOMPARE(datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm")), QStringLiteral("d MMM yyyy HH:mm"));
         // Noch nicht übersetzt: der deutsche Text bleibt stehen.
         QCOMPARE(QCoreApplication::translate("tz::Hauptfenster", "gibt es nicht"), QStringLiteral("gibt es nicht"));
+    }
+
+    // Namen aus dem Kern: englisch nur in der Anzeige, auf Deutsch unverändert.
+    void kernnamen()
+    {
+        richteSpracheEin(Oberflaechensprache::Deutsch);
+        QCOMPARE(kernText("läuft"), QStringLiteral("läuft"));
+        QCOMPARE(anzeigeBezeichnung(QStringLiteral("Hauptgruppe C Latein")), QStringLiteral("Hauptgruppe C Latein"));
+        QCOMPARE(anzeigeTanz("Slowfox"), QStringLiteral("Slowfox"));
+        QCOMPARE(anzeigeTanzkuerzel("Langsamer Walzer"), QStringLiteral("LW"));
+        QCOMPARE(anzeigeKurzstand("1. ZwR: 12"), QStringLiteral("1. ZwR: 12"));
+
+        richteSpracheEin(Oberflaechensprache::Englisch);
+        QCOMPARE(kernText("läuft"), QStringLiteral("in progress"));
+        QCOMPARE(kernText("Unbekannt"), QStringLiteral("Unbekannt"));
+        QCOMPARE(anzeigeBezeichnung(QStringLiteral("Hauptgruppe C Latein")), QStringLiteral("Adult C Latin"));
+        QCOMPARE(anzeigeTanz("Slowfox"), QStringLiteral("Slow Foxtrot"));
+        QCOMPARE(anzeigeTanz("Eigener Tanz"), QStringLiteral("Eigener Tanz"));
+        QCOMPARE(anzeigeTanzkuerzel("Langsamer Walzer"), QStringLiteral("W"));
+        QCOMPARE(anzeigeRundenname(QStringLiteral("2. Zwischenrunde")), QStringLiteral("Intermediate round 2"));
+        QCOMPARE(anzeigePlanrunde("endrunde"), QStringLiteral("Final"));
+        QCOMPARE(anzeigeBlocktitel("Pause"), QStringLiteral("Break"));
+        QCOMPARE(anzeigeKurzstand("1. ZwR: 12"), QStringLiteral("IR 1: 12"));
+        QCOMPARE(anzeigeKurzstand("VR: 36"), QStringLiteral("R1: 36"));
+        QCOMPARE(anzeigeKurzstand("20 von 21 anw."), QStringLiteral("20 of 21 present"));
+        QCOMPARE(anzeigeZahl("2.610,00 €"), QStringLiteral("2,610.00 €"));
+        QCOMPARE(betragFuerEingabe("2.610,00 €"), QStringLiteral("2610.00"));
+        QCOMPARE(leseBetrag(betragFuerEingabe("2.610,00 €").toStdString()), std::optional<Cent>(261000));
+        QCOMPARE(datumsmuster(QStringLiteral("dddd, d. MMMM yyyy")), QStringLiteral("dddd, d MMMM yyyy"));
     }
 
     // Jede fertige Übersetzung nennt dieselben Platzhalter (%1 …) wie das Original.

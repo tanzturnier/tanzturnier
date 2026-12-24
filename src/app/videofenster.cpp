@@ -2,6 +2,8 @@
 // videoausgabe.h). Das Steuerfenster liest das Modell nur; es ändert nichts
 // und ist deshalb auch am Arbeitsplatz „nur Ansicht“ erreichbar.
 #include "videoausgabe.h"
+
+#include "anzeigenamen.h"
 #include "seiten.h"
 #include "systemfarben.h"
 #include "videofernsteuerung.h"
@@ -1292,7 +1294,7 @@ void VideoSteuerung::fuelleAbhaengige()
     if (t) {
         const std::vector<std::string> &taenze = r ? effektiveTaenze(*t, *r) : t->taenze;
         for (std::size_t i = 0; i < taenze.size(); ++i)
-            m_tanz->addItem(q(taenze[i]), static_cast<int>(i));
+            m_tanz->addItem(anzeigeTanz(taenze[i]), static_cast<int>(i));
     }
     waehleNachDaten(m_tanz, altTanz, 0);
 
@@ -1361,7 +1363,7 @@ void VideoSteuerung::fuelleAbhaengige()
         m_pauseMit->clear();
         if (t)
             for (int i = static_cast<int>(t->runden.size()) - 1; i >= 0; --i)
-                m_pauseMit->addItem(videoTurnierName(*t) + QStringLiteral(" · ") + q(rundenName(*t, i)));
+                m_pauseMit->addItem(videoTurnierName(*t) + QStringLiteral(" · ") + anzeigeRunde(*t, i));
         for (const Turnier &x : m_v.turniere)
             m_pauseMit->addItem(videoTurnierName(x));
         m_pauseMit->setCurrentIndex(-1);
@@ -1792,7 +1794,7 @@ void VideoSteuerung::setzeEcke(bool an)
         return;
     m_eckeTurnierId = t->id;
     m_eckeRunde = m_wahl.runde;
-    m_ecke1 = q(taenze[static_cast<std::size_t>(m_wahl.tanz)]);
+    m_ecke1 = anzeigeTanz(taenze[static_cast<std::size_t>(m_wahl.tanz)]);
     m_ecke2 = videoRundenName(*t, m_wahl.runde);
     if (taenze.size() > 1)
         m_ecke2 += tr(" · Tanz %1 von %2").arg(m_wahl.tanz + 1).arg(taenze.size());

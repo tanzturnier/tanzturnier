@@ -1,0 +1,233 @@
+#include "anzeigenamen.h"
+
+#include "sprache.h"
+
+#include "kern/begriffe.h"
+#include "kern/programm.h"
+#include "kern/rundenablauf.h"
+#include "kern/zeitplan.h"
+
+#include <QCoreApplication>
+#include <QRegularExpression>
+
+namespace tz {
+
+namespace {
+
+// Nur zum Einsammeln durch lupdate: Texte, die kernText übersetzt.
+[[maybe_unused]] const char *const kKerntexte[] = {
+    // zustandText
+    QT_TRANSLATE_NOOP("Kern", "noch nicht begonnen"),
+    QT_TRANSLATE_NOOP("Kern", "läuft"),
+    QT_TRANSLATE_NOOP("Kern", "abgeschlossen"),
+    QT_TRANSLATE_NOOP("Kern", "ausgefallen"),
+    QT_TRANSLATE_NOOP("Kern", "kombiniert"),
+    // schrittName
+    QT_TRANSLATE_NOOP("Kern", "Prüfung vor dem Start"),
+    QT_TRANSLATE_NOOP("Kern", "Check-in"),
+    QT_TRANSLATE_NOOP("Kern", "Rundenermittlung"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungen erfassen"),
+    QT_TRANSLATE_NOOP("Kern", "Qualifikation"),
+    QT_TRANSLATE_NOOP("Kern", "Endrundenergebnis"),
+    QT_TRANSLATE_NOOP("Kern", "Turnierende"),
+    // zahlartText
+    QT_TRANSLATE_NOOP("Kern", "bar"),
+    QT_TRANSLATE_NOOP("Kern", "Überweisung"),
+    QT_TRANSLATE_NOOP("Kern", "sonstige"),
+    // Startliste (seiten.cpp) und anlassText
+    QT_TRANSLATE_NOOP("Kern", "offen"),
+    QT_TRANSLATE_NOOP("Kern", "anwesend"),
+    QT_TRANSLATE_NOOP("Kern", "fehlt entschuldigt"),
+    QT_TRANSLATE_NOOP("Kern", "fehlt unentschuldigt"),
+    QT_TRANSLATE_NOOP("Kern", "regulär"),
+    QT_TRANSLATE_NOOP("Kern", "nachgemeldet"),
+    QT_TRANSLATE_NOOP("Kern", "abgemeldet"),
+    QT_TRANSLATE_NOOP("Kern", "mittanzender Sieger"),
+    QT_TRANSLATE_NOOP("Kern", "Aufsteiger"),
+    QT_TRANSLATE_NOOP("Kern", "zeitgesteuert"),
+    QT_TRANSLATE_NOOP("Kern", "von Hand"),
+    QT_TRANSLATE_NOOP("Kern", "nach Auslosung"),
+    QT_TRANSLATE_NOOP("Kern", "nach Wertungsrichterzettel"),
+    QT_TRANSLATE_NOOP("Kern", "Rundenende"),
+    QT_TRANSLATE_NOOP("Kern", "vor Import"),
+    QT_TRANSLATE_NOOP("Kern", "vor Wiederherstellen"),
+    QT_TRANSLATE_NOOP("Kern", "vor Fassungswechsel"),
+    QT_TRANSLATE_NOOP("Kern", "vor Ersetzen der Runden"),
+    QT_TRANSLATE_NOOP("Kern", "unbekannt"),
+    // Listennamen (listenkatalog)
+    QT_TRANSLATE_NOOP("Kern", "Startliste"),
+    QT_TRANSLATE_NOOP("Kern", "Korrigierte Startliste"),
+    QT_TRANSLATE_NOOP("Kern", "Ergebnisliste"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungstabelle Endrunde"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungsrichterzettel"),
+    QT_TRANSLATE_NOOP("Kern", "Rundenauslosung nach Gruppen"),
+    QT_TRANSLATE_NOOP("Kern", "Rundenauslosung nach Paaren"),
+    QT_TRANSLATE_NOOP("Kern", "Qualifizierte Paare"),
+    QT_TRANSLATE_NOOP("Kern", "Ausgeschiedene Paare"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungen der Runde"),
+    QT_TRANSLATE_NOOP("Kern", "Nationen und Vereine"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungsrichter"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungsrichter-Panels"),
+    QT_TRANSLATE_NOOP("Kern", "Turnierleitung und Offizielle"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungsrichter-Einsatzplan"),
+    QT_TRANSLATE_NOOP("Kern", "Einsatzplan Turnierleitung"),
+    QT_TRANSLATE_NOOP("Kern", "Gesamte Startliste"),
+    QT_TRANSLATE_NOOP("Kern", "Programm"),
+    QT_TRANSLATE_NOOP("Kern", "Zeitplan"),
+    QT_TRANSLATE_NOOP("Kern", "Blanko-Endrundentabelle"),
+    QT_TRANSLATE_NOOP("Kern", "Turnierbericht"),
+    QT_TRANSLATE_NOOP("Kern", "Startliste mit Ergebnis"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungstabelle gesamt"),
+    QT_TRANSLATE_NOOP("Kern", "Qualifikationsübersicht"),
+    QT_TRANSLATE_NOOP("Kern", "Deckblatt"),
+    QT_TRANSLATE_NOOP("Kern", "Urkunden"),
+    QT_TRANSLATE_NOOP("Kern", "Startnummern"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungsrichterzettel Stichrunde"),
+    QT_TRANSLATE_NOOP("Kern", "Wertung der Stichrunde"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungsrichterzettel AJS"),
+    QT_TRANSLATE_NOOP("Kern", "Ergebnisliste AJS"),
+    QT_TRANSLATE_NOOP("Kern", "Einzelwertungen AJS"),
+    QT_TRANSLATE_NOOP("Kern", "Check-in-Liste mit Codes"),
+    QT_TRANSLATE_NOOP("Kern", "Siegerehrungsliste"),
+    QT_TRANSLATE_NOOP("Kern", "Vorstellungsliste"),
+    QT_TRANSLATE_NOOP("Kern", "Medaillenspiegel"),
+    QT_TRANSLATE_NOOP("Kern", "Startgeld-Abrechnung"),
+    // Wettbewerbsarten und Turnierformen (regelwerk/*.json)
+    QT_TRANSLATE_NOOP("Kern", "Einzel"),
+    QT_TRANSLATE_NOOP("Kern", "Einzeltanzwettbewerb"),
+    QT_TRANSLATE_NOOP("Kern", "Offenes Turnier"),
+    QT_TRANSLATE_NOOP("Kern", "Einladungsturnier"),
+    QT_TRANSLATE_NOOP("Kern", "Internationales Turnier"),
+    QT_TRANSLATE_NOOP("Kern", "Ranglistenturnier"),
+    QT_TRANSLATE_NOOP("Kern", "Landesmeisterschaft"),
+    QT_TRANSLATE_NOOP("Kern", "Gebietsmeisterschaft"),
+    QT_TRANSLATE_NOOP("Kern", "Regionale Meisterschaft"),
+    QT_TRANSLATE_NOOP("Kern", "Deutsche Meisterschaft"),
+    QT_TRANSLATE_NOOP("Kern", "Deutschland-Cup"),
+    QT_TRANSLATE_NOOP("Kern", "Kombination"),
+    // Planregeln
+    QT_TRANSLATE_NOOP("Kern", "Reihenfolge der Runden"),
+    QT_TRANSLATE_NOOP("Kern", "Pause zwischen den Runden"),
+    QT_TRANSLATE_NOOP("Kern", "WDSF Rules E.9.1; TSO F I 6.5.1.4 und 6.5.5"),
+    QT_TRANSLATE_NOOP("Kern", "Umziehpause zwischen Standard und Latein"),
+    QT_TRANSLATE_NOOP("Kern", "Zeitvorgabe, für Amateure ohne Minutenangabe in den Regeln"),
+    QT_TRANSLATE_NOOP("Kern", "Finale und Siegerehrung der Kinder und Junioren rechtzeitig zu Ende"),
+    QT_TRANSLATE_NOOP("Kern", "Kinder, Junioren und Jugend nicht geteilt"),
+    QT_TRANSLATE_NOOP("Kern", "Beginn nicht vor der angekündigten Zeit"),
+    QT_TRANSLATE_NOOP("Kern", "Eingetragene Uhrzeiten eingehalten"),
+    QT_TRANSLATE_NOOP("Kern", "„Nicht vor“ im Zeitplan"),
+    QT_TRANSLATE_NOOP("Kern", "Meisterschaften und Cups: nicht vor 9 Uhr, höchstens 4 Stunden zwischen zwei Runden"),
+    QT_TRANSLATE_NOOP("Kern", "WDSF-Organisationshinweise"),
+    QT_TRANSLATE_NOOP("Kern", "Paare und Wertungsrichter nicht gleichzeitig auf zwei Flächen"),
+    // startbuchhinweisText
+    QT_TRANSLATE_NOOP("Kern", "Keine Buchdaten vorhanden – Startbuch vorlegen lassen."),
+    QT_TRANSLATE_NOOP("Kern", "Gemeldete Klasse weicht von der Klasse laut Buchdaten ab."),
+    QT_TRANSLATE_NOOP("Kern", "Aufstiegsbedingungen laut Buchdaten bereits erfüllt."),
+    // geschlagenHinweis
+    QT_TRANSLATE_NOOP("Kern", "Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit."),
+    QT_TRANSLATE_NOOP("Kern", "Geschl. = Zahl der geschlagenen Teilnehmenden (TSO C 16.2.2); disqualifizierte Paare zählen nicht mit."),
+    // Ausfälle
+    QT_TRANSLATE_NOOP("Kern", "nicht angetreten"),
+    QT_TRANSLATE_NOOP("Kern", "Aufgabe"),
+    QT_TRANSLATE_NOOP("Kern", "Verletzung"),
+    QT_TRANSLATE_NOOP("Kern", "Disqualifikation"),
+    // layoutPlatzhalter
+    QT_TRANSLATE_NOOP("Kern", "Startnummer"),
+    QT_TRANSLATE_NOOP("Kern", "Kopfzeile aus dem Druckdialog"),
+    QT_TRANSLATE_NOOP("Kern", "Fußzeile aus dem Druckdialog (z. B. Sponsor)"),
+    QT_TRANSLATE_NOOP("Kern", "Paar, „Partner / Partnerin“"),
+    QT_TRANSLATE_NOOP("Kern", "Partner bzw. Einzelstarter oder Team"),
+    QT_TRANSLATE_NOOP("Kern", "Partnerin"),
+    QT_TRANSLATE_NOOP("Kern", "Verein"),
+    QT_TRANSLATE_NOOP("Kern", "Titel der Veranstaltung"),
+    QT_TRANSLATE_NOOP("Kern", "Turnierbezeichnung (nur je Turnier)"),
+    QT_TRANSLATE_NOOP("Kern", "Startgruppe, Klasse, Turnierart (nur je Turnier)"),
+    QT_TRANSLATE_NOOP("Kern", "Datum (Drucksprache)"),
+    QT_TRANSLATE_NOOP("Kern", "Ort der Turnierstätte"),
+    QT_TRANSLATE_NOOP("Kern", "Platz, „1.“ (englisch „1“)"),
+    QT_TRANSLATE_NOOP("Kern", "„1. Platz“ bzw. „Place 1“"),
+    QT_TRANSLATE_NOOP("Kern", "Empfänger: Paar, bei 2 Urkunden je Paar die Person"),
+    QT_TRANSLATE_NOOP("Kern", "Turnierbezeichnung (Drucksprache)"),
+    QT_TRANSLATE_NOOP("Kern", "Startgruppe, Klasse, Turnierart (Drucksprache)"),
+    QT_TRANSLATE_NOOP("Kern", "Datum des Turniers (Drucksprache)"),
+    QT_TRANSLATE_NOOP("Kern", "„Ort, den Datum“"),
+    QT_TRANSLATE_NOOP("Kern", "Name des Turnierleiters"),
+    QT_TRANSLATE_NOOP("Kern", "„Turnierleiter: Name“ (Drucksprache)"),
+};
+
+bool englisch() { return aktiveSprache() == Oberflaechensprache::Englisch; }
+QString q(const std::string &s) { return QString::fromStdString(s); }
+
+} // namespace
+
+QString kernText(const char *deutsch)
+{
+    return englisch() ? QCoreApplication::translate("Kern", deutsch) : QString::fromUtf8(deutsch);
+}
+QString kernText(const QString &deutsch) { return englisch() ? kernText(deutsch.toUtf8().constData()) : deutsch; }
+QString kernText(const std::string &deutsch) { return kernText(deutsch.c_str()); }
+
+QString anzeigeBezeichnung(const QString &deutsch)
+{
+    return englisch() ? q(englischeBezeichnung(deutsch.toStdString())) : deutsch;
+}
+
+QString anzeigeTanz(const std::string &tanz)
+{
+    const std::string e = englisch() ? englischerBegriff(tanz) : std::string();
+    return q(e.empty() ? tanz : e);
+}
+
+QString anzeigeTanzkuerzel(const std::string &tanz)
+{
+    return q(englisch() ? englischesTanzkuerzel(tanz) : tanzkuerzel(tanz));
+}
+
+QString anzeigeRundenname(const QString &deutsch)
+{
+    return englisch() ? q(englischerRundenname(deutsch.toStdString())) : deutsch;
+}
+
+QString anzeigeRunde(const Turnier &t, int runde)
+{
+    return anzeigeRundenname(q(rundenName(t, runde)));
+}
+
+QString anzeigePlanrunde(const std::string &kennung, bool generalLook)
+{
+    return q(englisch() ? programmrundenName(kennung, generalLook, true) : planrundenName(kennung, generalLook));
+}
+
+QString anzeigeBlocktitel(const std::string &titel) { return q(blockTitel(titel, englisch())); }
+
+QString anzeigeZahl(const std::string &zahl)
+{
+    QString s = q(zahl);
+    if (englisch())
+        for (QChar &c : s)
+            c = c == u',' ? u'.' : c == u'.' ? u',' : c;
+    return s;
+}
+
+QString betragFuerEingabe(const std::string &betrag)
+{
+    QString s = anzeigeZahl(betrag).remove(QStringLiteral(" €"));
+    return englisch() ? s.remove(u',') : s;
+}
+
+QString anzeigeKurzstand(const std::string &kurz)
+{
+    if (!englisch())
+        return q(kurz);
+    QString s = q(kurz);
+    static const QRegularExpression zwischen(QStringLiteral(R"((\d+)\. ZwR)"));
+    static const QRegularExpression anwesend(QStringLiteral(R"(^(\d+) von (\d+) anw\.$)"));
+    s.replace(zwischen, QStringLiteral("IR \\1"));
+    s.replace(anwesend, QStringLiteral("\\1 of \\2 present"));
+    s.replace(QStringLiteral("VR"), QStringLiteral("R1"));
+    s.replace(QStringLiteral("HR"), QStringLiteral("RD"));
+    s.replace(QStringLiteral("ER"), QStringLiteral("F"));
+    return kernText(s);
+}
+
+} // namespace tz

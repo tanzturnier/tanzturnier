@@ -1,4 +1,6 @@
 #include "digiseite.h"
+
+#include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "kern/rundenablauf.h"
@@ -547,7 +549,7 @@ void DigiSeite::aktualisiere()
     }
     const bool frei = aktiv["passt"].toBool();
     const bool bereit = r && t->ablauf.schritt == Ablaufschritt::Wertung && turnierstand(*t).zustand == Turnierzustand::Laeuft;
-    m_titel->setText(r ? tr("Digitale Wertung · %1").arg(QString::fromStdString(rundenName(*t, ri))) : tr("Digitale Wertung"));
+    m_titel->setText(r ? tr("Digitale Wertung · %1").arg(anzeigeRunde(*t, ri)) : tr("Digitale Wertung"));
     const auto &ids = r ? effektiveWertungsrichter(*t, *r) : t->wertungsrichterIds;
     const auto daten = (frei ? aktiv : status)["wertungsrichter"].toArray();
     const QSignalBlocker block(m_liste);

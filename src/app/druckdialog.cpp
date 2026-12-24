@@ -1,5 +1,7 @@
 #include "druckdialog.h"
 
+#include "anzeigenamen.h"
+
 #include "sprache.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
@@ -271,7 +273,7 @@ void DruckDialog::fuelleTurniere()
             datum = d.toString(datumsmuster(QStringLiteral("dd.MM.")));
         if (!t.uhrzeit.empty())
             datum += (datum.isEmpty() ? QString() : QStringLiteral(" ")) + QString::fromStdString(t.uhrzeit);
-        QString titel = turnierBezeichnung(t);
+        QString titel = anzeigeBezeichnung(turnierBezeichnung(t));
         if (titel.isEmpty())
             titel = tr("Turnier %1").arg(i + 1);
         auto *item = new QListWidgetItem(QStringLiteral("%1  %2%3").arg(zustandZeichen(t), titel,
@@ -279,8 +281,8 @@ void DruckDialog::fuelleTurniere()
                                                                                         : QStringLiteral("  ·  ") + datum),
                                          m_turniere);
         const Turnierstand st = turnierstand(t);
-        item->setToolTip(tr(zustandText(st.zustand))
-                         + (st.kurz.empty() ? QString() : QStringLiteral(" · ") + QString::fromStdString(st.kurz)));
+        item->setToolTip(kernText(zustandText(st.zustand))
+                         + (st.kurz.empty() ? QString() : QStringLiteral(" · ") + anzeigeKurzstand(st.kurz)));
     }
     m_turniere->setCurrentRow(m_auswahl.turnier() + 1);
     m_fuellt = false;
@@ -298,8 +300,8 @@ void DruckDialog::fuelleRunden()
         for (const Rundeneintrag &e : rundenEintraege(t, regelnDesTurniers(m_v, t))) {
             // Starterbezeichnung der Wettbewerbsart (Schritt 8) im festen Text vor .arg().
             auto *item = new QListWidgetItem(
-                e.geplant ? starterText(m_v, t, tr("%1 (geplant, %2 Paare)")).arg(e.name).arg(e.paare)
-                          : starterText(m_v, t, tr("%1 (%2 Paare)")).arg(e.name).arg(e.paare),
+                e.geplant ? starterText(m_v, t, tr("%1 (geplant, %2 Paare)")).arg(anzeigeRundenname(e.name)).arg(e.paare)
+                          : starterText(m_v, t, tr("%1 (%2 Paare)")).arg(anzeigeRundenname(e.name)).arg(e.paare),
                 m_runden);
             item->setData(Qt::UserRole, e.index);
             if (e.geplant) {
@@ -320,7 +322,7 @@ void DruckDialog::fuelleListen()
     m_listen->clear();
     int verfuegbar = 0;
     for (Liste liste : m_auswahl.angebot()) {
-        auto *item = new QListWidgetItem(listenName(liste), m_listen);
+        auto *item = new QListWidgetItem(kernText(listenName(liste)), m_listen);
         item->setData(Qt::UserRole, static_cast<int>(liste));
         const QString grund = m_auswahl.grund(liste);
         if (grund.isEmpty()) {
@@ -339,7 +341,7 @@ void DruckDialog::fuelleListen()
         zl->setContentsMargins(0, 1, 4, 1);
         auto *b = new QPushButton(tr("Vorschau …"), zeile);
         b->setAutoDefault(false);
-        b->setAccessibleName(tr("Vorschau: %1").arg(listenName(liste)));
+        b->setAccessibleName(tr("Vorschau: %1").arg(kernText(listenName(liste))));
         b->setEnabled(grund.isEmpty());
         b->setToolTip(grund.isEmpty() ? tr("Zeigt nur diese Liste; dort drucken oder als PDF speichern.") : grund);
         connect(b, &QPushButton::clicked, this, [this, liste] { zeigeEine(liste); });

@@ -1,4 +1,6 @@
 #include "einstellungsseiten.h"
+
+#include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
@@ -177,8 +179,8 @@ void TurniereSeite::fuelle()
                                             Qt::AlignCenter));
         // B24: Zustandszeichen und Kurzstand wie in der Navigation („● läuft · VR: 36“).
         const Turnierstand st = turnierstand(t);
-        const QString zustand = QString::fromUtf8(zustandText(st.zustand));
-        auto *stand = festesItem(st.kurz.empty() ? zustand : QStringLiteral("%1 · %2").arg(zustand, qs(st.kurz)));
+        const QString zustand = kernText(zustandText(st.zustand));
+        auto *stand = festesItem(st.kurz.empty() ? zustand : QStringLiteral("%1 · %2").arg(zustand, anzeigeKurzstand(st.kurz)));
         stand->setIcon(zustandsSymbol(st.zustand));
         stand->setToolTip(stand->text());
         m_tabelle->setItem(z, 8, stand);

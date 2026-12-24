@@ -1,4 +1,6 @@
 #include "ablaufseite.h"
+
+#include "anzeigenamen.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "ablaufplanansicht.h"
@@ -1272,13 +1274,13 @@ void AblaufSeite::aktualisiereStatus()
     const Ablaufkontext k = kontext();
     QString kopf = anzeigeTitel(*t, m_turnier);
     if (const Runde *r = runde(); r && t->ablauf.schritt >= Ablaufschritt::Rundenermittlung)
-        kopf += starterText(*m_k.v, *t, tr(" – %1 (%2 Paare)")).arg(qs(rundenName(*t, t->ablauf.runde))).arg(r->startnummern.size());
+        kopf += starterText(*m_k.v, *t, tr(" – %1 (%2 Paare)")).arg(anzeigeRunde(*t, t->ablauf.runde)).arg(r->startnummern.size());
     else
         kopf += starterText(*m_k.v, *t, tr(" (%1 Paare gemeldet)")).arg(nummernErsteRunde(*t, false).size());
     m_kopf->setText(kopf);
     QStringList teile;
     for (int s = 0; s <= static_cast<int>(Ablaufschritt::Turnierende); ++s) {
-        const QString name = qs(schrittName(static_cast<Ablaufschritt>(s)));
+        const QString name = kernText(schrittName(static_cast<Ablaufschritt>(s)));
         teile << (s == static_cast<int>(t->ablauf.schritt) ? QStringLiteral("<b>%1</b>").arg(name.toHtmlEscaped())
                                                            : QStringLiteral("<span style='color:%1'>%2</span>")
                                                                  .arg(htmlFarbe(Farbrolle::Gedaempft), name.toHtmlEscaped()));
@@ -1363,7 +1365,7 @@ void AblaufSeite::aktualisiereStatus()
         } else {
             QString aktion = m_weiter->text().remove(QStringLiteral(" ›"));
             if (aktion == tr("Weiter"))
-                aktion = qs(schrittName(t->ablauf.schritt)) + tr(" fortsetzen");
+                aktion = kernText(schrittName(t->ablauf.schritt)) + tr(" fortsetzen");
             status = tr("<b>NÄCHSTER SCHRITT</b><br>%1").arg(aktion.toHtmlEscaped());
         }
     }
@@ -1467,7 +1469,7 @@ void AblaufSeite::fuelleUnterlagen()
     const Runde *r = runde();
     const bool ajs = r && istAjsRunde(*r);
     auto add = [&neu](const QString &name, int code, int runde) { neu << Unterlage{name, code, runde}; };
-    auto liste = [&](Liste l, int runde = -1) { add(listenName(l), static_cast<int>(l), runde); };
+    auto liste = [&](Liste l, int runde = -1) { add(kernText(listenName(l)), static_cast<int>(l), runde); };
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung:
         liste(Liste::Startliste);
@@ -1563,7 +1565,7 @@ void AblaufSeite::fuellePruefung()
                       + (w->verein.name.empty() ? QString() : QStringLiteral(" (%1)").arg(qs(w->verein.name).toHtmlEscaped()));
     QStringList taenze;
     for (const auto &x : t->taenze)
-        taenze << qs(x).toHtmlEscaped();
+        taenze << anzeigeTanz(x).toHtmlEscaped();
     m_pruefInfo->setText(starterText(v, *t, tr("<p><b>Angesetzt:</b> %1 %2<br><b>Gemeldet:</b> %3 Paare<br><b>Tänze:</b> %4<br>"
                             "<b>Wertungsgericht (%5):</b> %6</p>"))
                              .arg(QDate::fromString(qs(t->datum), Qt::ISODate).isValid()
@@ -1957,7 +1959,7 @@ void AblaufSeite::fuelleRundenermittlung()
     for (int n : r->startnummern)
         nummern << QString::number(n);
     m_rundeInfo->setText(starterText(*m_k.v, *t, tr("<p><b>%1</b> mit %2 Paaren: %3</p>"))
-                             .arg(qs(rundenName(*t, t->ablauf.runde)))
+                             .arg(anzeigeRunde(*t, t->ablauf.runde))
                              .arg(r->startnummern.size())
                              .arg(nummern.join(QStringLiteral(", "))));
     m_vorgabe->setEnabled(kreuz);
@@ -1985,7 +1987,7 @@ void AblaufSeite::fuelleRundenermittlung()
                     nr << QString::number(n);
                 gruppen << QStringLiteral("(") + nr.join(QStringLiteral(" ")) + QStringLiteral(")");
             }
-            zeilen << (d < taenze.size() ? qs(taenze[d]) : tr("Tanz %1").arg(d + 1)) + QStringLiteral(": ")
+            zeilen << (d < taenze.size() ? anzeigeTanz(taenze[d]) : tr("Tanz %1").arg(d + 1)) + QStringLiteral(": ")
                           + gruppen.join(QStringLiteral(" "));
         }
         los = zeilen.join(QLatin1Char('\n'));
@@ -2144,8 +2146,8 @@ void AblaufSeite::fuelleWertung()
         const auto &taenze = effektiveTaenze(*t, *r);
         m_ausfaelle->addItem(tr("Nr. %1: %2 ab %3%4")
                                  .arg(a.startnummer)
-                                 .arg(QString::fromUtf8(arten[static_cast<int>(a.art)]))
-                                 .arg(a.abTanz < static_cast<int>(taenze.size()) ? qs(taenze[static_cast<size_t>(a.abTanz)]) : QString())
+                                 .arg(kernText(arten[static_cast<int>(a.art)]))
+                                 .arg(a.abTanz < static_cast<int>(taenze.size()) ? anzeigeTanz(taenze[static_cast<size_t>(a.abTanz)]) : QString())
                                  .arg(a.begruendung.empty() ? QString() : QStringLiteral(" – ") + qs(a.begruendung)));
     }
     for (const Schrittvermerk &s : r->schrittvermerke)
@@ -2175,7 +2177,7 @@ void AblaufSeite::fuelleZettel()
     m_zettel->setColumnCount(static_cast<int>(taenze.size()));
     QStringList kopf;
     for (const auto &x : taenze)
-        kopf << qs(x);
+        kopf << anzeigeTanz(x);
     m_zettel->setHorizontalHeaderLabels(kopf);
     QStringList zeilen;
     int kreuzeJeTanz[64] = {};
@@ -2207,7 +2209,7 @@ void AblaufSeite::fuelleZettel()
     if (!platz) {
         QStringList z;
         for (int d = 0; d < static_cast<int>(taenze.size()) && d < 64; ++d)
-            z << QStringLiteral("%1: %2").arg(qs(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]);
+            z << QStringLiteral("%1: %2").arg(anzeigeTanz(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]);
         m_zettelStand->setText(tr("Kreuze auf diesem Zettel (Soll %1): %2. Eingabe: x, 1, + oder Leertaste = Kreuz; "
                                   "-, 0, / oder Entf = kein Kreuz.")
                                    .arg(r->zuQualifizieren)
@@ -2399,7 +2401,7 @@ bool AblaufSeite::laufeBisEndrunde()
         const std::string grund = weiterGesperrt(*m_k.v, *turnier(), kontext());
         if (!grund.empty()) {
             meldung(tr("Testmodus"), tr("Angehalten bei „%1“: %2")
-                                         .arg(qs(schrittName(turnier()->ablauf.schritt)), qs(grund)));
+                                         .arg(kernText(schrittName(turnier()->ablauf.schritt)), qs(grund)));
             return false;
         }
         if (!weiter()) // abgelehnte Rückfrage; Meldungen kommen von dort
@@ -2484,7 +2486,7 @@ void AblaufSeite::ausfallDialog()
     }
     auto *ab = new QComboBox(&d);
     for (const auto &x : effektiveTaenze(*t, *r))
-        ab->addItem(qs(x));
+        ab->addItem(anzeigeTanz(x));
     auto *art = new QComboBox(&d);
     art->addItems({tr("nicht angetreten"), tr("Aufgabe"), tr("Verletzung"), tr("Disqualifikation")});
     auto *entsch = new QCheckBox(tr("entschuldigt"), &d);
@@ -3252,7 +3254,7 @@ void AblaufSeite::zeigeListe(Liste liste, int ri)
         return;
     const QList<Dokument> docs{erzeuge(*m_k.v, druckauftrag(liste, m_turnier, ri))};
     if (!docs.front().fehler.isEmpty()) {
-        meldung(listenName(liste), tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(docs.front().fehler));
+        meldung(kernText(listenName(liste)), tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(docs.front().fehler));
         return;
     }
     if (liste == Liste::Turnierbericht)

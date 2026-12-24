@@ -1,5 +1,7 @@
 #include "uebersicht.h"
 
+#include "anzeigenamen.h"
+
 #include "sprache.h"
 #include "hauptfenster.h"
 #include "systemfarben.h"
@@ -271,9 +273,9 @@ QWidget *kachelreihe(const QList<QFrame *> &kacheln)
 // Legende der Standfarben: Farbfeld und Name, Text in Textfarbe.
 QLabel *standLegende()
 {
-    auto *l = new QLabel(QStringLiteral("<span style='color:%1'>■</span> erledigt &nbsp;&nbsp; "
-                                        "<span style='color:%2'>■</span> läuft &nbsp;&nbsp; "
-                                        "<span style='color:%3'>■</span> offen")
+    auto *l = new QLabel(QObject::tr("<span style='color:%1'>■</span> erledigt &nbsp;&nbsp; "
+                                     "<span style='color:%2'>■</span> läuft &nbsp;&nbsp; "
+                                     "<span style='color:%3'>■</span> offen")
                              .arg(gruen().name(), blau().name(), randfarbe(Farbrolle::Keine).name()));
     l->setTextFormat(Qt::RichText);
     return l;
@@ -467,8 +469,8 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
         kachel(tr("Starter"), QString::number(u.starter), tr("aus %1").arg(plural(u.vereine, tr("Verein"), tr("Vereinen")))),
         kachel(tr("Wertungsrichter"), QString::number(u.wertungsrichter), tr("zugeteilt"))};
     if (u.startgeldSoll > 0)
-        kacheln << kachel(tr("Startgeld"), QString::fromStdString(betragText(u.startgeldSoll)),
-                          tr("davon offen %1").arg(QString::fromStdString(betragText(u.startgeldOffen))));
+        kacheln << kachel(tr("Startgeld"), anzeigeZahl(betragText(u.startgeldSoll)),
+                          tr("davon offen %1").arg(anzeigeZahl(betragText(u.startgeldOffen))));
     l->addWidget(kachelreihe(kacheln));
 
     auto *raster = new QGridLayout;
@@ -623,8 +625,8 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         kachel(tr("Zeitplan"), plan, planText, planRolle),
         kachel(tr("Nachmeldungen"), QString::number(u.nachmeldungen), tr("von %1").arg(plural(u.starts, tr("Start"), tr("Starts"))))};
     if (u.startgeldSoll > 0)
-        kacheln << kachel(tr("Startgeld offen"), QString::fromStdString(betragText(u.startgeldOffen)),
-                          tr("von %1").arg(QString::fromStdString(betragText(u.startgeldSoll))), Farbrolle::Keine,
+        kacheln << kachel(tr("Startgeld offen"), anzeigeZahl(betragText(u.startgeldOffen)),
+                          tr("von %1").arg(anzeigeZahl(betragText(u.startgeldSoll))), Farbrolle::Keine,
                           [this] { emit startgeldGewuenscht(); }, tr("Klick öffnet das Startgeld"));
     l->addWidget(kachelreihe(kacheln));
     if (m_reste > 0) {
@@ -664,7 +666,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         if (a.art == Art::Stichrunde)
             zusatz << tr("Stichrunde");
         else if (letzte >= 0)
-            zusatz << QString::fromStdString(rundenName(t, letzte)) + tr(" mit %1").arg(t.runden.back().startnummern.size());
+            zusatz << anzeigeRunde(t, letzte) + tr(" mit %1").arg(t.runden.back().startnummern.size());
         if (t.flaecheId)
             zusatz << flaechenName(t.flaecheId);
         z.zusatz = zusatz.join(QStringLiteral(" · "));

@@ -3,7 +3,8 @@
 // Quellsprache ist Deutsch. Übersetzungen liegen in uebersetzungen/*.ts und
 // stecken als ":/i18n/*.qm" im Programm. Die Wahl gilt ab dem nächsten Start:
 // Fenster setzen ihre Texte beim Aufbau. Unabhängig davon bleiben die Sprache
-// der Ausdrucke (druckoptionen.h), des HTML-Exports und der Digi-Seiten.
+// der Ausdrucke (druckoptionen.h), des HTML-Exports und der Digi-Seiten. Die
+// Videoausgabe folgt der Oberfläche. Namen aus dem Kern: anzeigenamen.h.
 #pragma once
 
 #include <QLocale>

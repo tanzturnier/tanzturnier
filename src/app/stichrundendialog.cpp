@@ -1,5 +1,7 @@
 #include "stichrundendialog.h"
 
+#include "anzeigenamen.h"
+
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 
@@ -106,7 +108,7 @@ void StichrundenDialog::fuelle()
     m_tabelle->setColumnCount(static_cast<int>(taenze.size()));
     QStringList kopf, zeilen;
     for (const auto &x : taenze)
-        kopf << qs(x);
+        kopf << anzeigeTanz(x);
     for (int nr : m_s.startnummern)
         zeilen << QString::number(nr);
     m_tabelle->setHorizontalHeaderLabels(kopf);

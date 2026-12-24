@@ -1,5 +1,7 @@
 #include "startgeld.h"
 
+#include "anzeigenamen.h"
+
 #include "sprache.h"
 #include "druckoptionen.h"
 #include "vorschau.h"
@@ -27,7 +29,7 @@ namespace tz {
 namespace {
 
 QString qs(const std::string &s) { return QString::fromStdString(s); }
-QString euro(Cent c) { return qs(betragText(c)); }
+QString euro(Cent c) { return anzeigeZahl(betragText(c)); }
 
 // Ohne seiten.h (eigene Testbarkeit): Namen wie in den übrigen Listen.
 QString paarName(const Starter &s)
@@ -38,9 +40,9 @@ QString paarName(const Starter &s)
 QString anzeigeTitel(const Turnier &t, int index)
 {
     if (!t.titel.empty())
-        return qs(t.titel).trimmed();
+        return anzeigeBezeichnung(qs(t.titel)).trimmed();
     const QString gebildet = QStringList{qs(t.startgruppe), qs(t.startklasse), qs(t.turnierart)}.join(QLatin1Char(' ')).simplified();
-    return gebildet.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : gebildet;
+    return gebildet.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : anzeigeBezeichnung(gebildet);
 }
 
 QTableWidgetItem *fest(const QString &t, bool rechts = false)
@@ -71,7 +73,7 @@ QString gebuehrartText(Gebuehrart a)
 void zahlartenEintragen(QComboBox *b)
 {
     for (Zahlart a : {Zahlart::Bar, Zahlart::Ueberweisung, Zahlart::Sonstige})
-        b->addItem(qs(zahlartText(a)), static_cast<int>(a));
+        b->addItem(kernText(zahlartText(a)), static_cast<int>(a));
 }
 
 } // namespace
@@ -234,7 +236,7 @@ void StartgeldBereich::aktualisiere()
 {
     aktualisiereStand();
     const StartgeldStarter s = startgeldDesStarters(m_v, m_starter);
-    m_betrag->setText(s.offen > 0 && !wartet() ? qs(betragText(s.offen)).remove(QStringLiteral(" €")) : QString());
+    m_betrag->setText(s.offen > 0 && !wartet() ? betragFuerEingabe(betragText(s.offen)) : QString());
 }
 
 void StartgeldBereich::aktualisiereStand()
@@ -262,7 +264,7 @@ void StartgeldBereich::aktualisiereStand()
         erste->setData(Qt::UserRole + 1, x.ruecknahmeVon.empty() && !zurueckgenommen); // zurücknehmbar
         m_tabelle->setItem(z, 0, erste);
         m_tabelle->setItem(z, 1, fest(euro(x.betrag), true));
-        m_tabelle->setItem(z, 2, fest(qs(zahlartText(x.art))));
+        m_tabelle->setItem(z, 2, fest(kernText(zahlartText(x.art))));
         QString wer = qs(x.rechner);
         if (!x.benutzer.empty())
             wer += QStringLiteral(" (%1)").arg(qs(x.benutzer));
@@ -414,7 +416,7 @@ void StartgeldStarterDialog::fuelle()
         m_tabelle->setCellWidget(z, 2, art);
         const Meldung *md = meldungVon(t, m_starter);
         auto *betrag = new QLineEdit(m_tabelle);
-        betrag->setText(m.art == Gebuehrart::Abweichend && md ? qs(betragText(md->gebuehr.betrag)).remove(QStringLiteral(" €")) : QString());
+        betrag->setText(m.art == Gebuehrart::Abweichend && md ? betragFuerEingabe(betragText(md->gebuehr.betrag)) : QString());
         betrag->setEnabled(!m_nurKasse && m.art == Gebuehrart::Abweichend);
         m_tabelle->setCellWidget(z, 3, betrag);
         m_tabelle->setItem(z, 4, fest(euro(m.soll), true));

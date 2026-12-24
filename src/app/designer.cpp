@@ -1,4 +1,6 @@
 #include "designer.h"
+
+#include "anzeigenamen.h"
 #include "systemfarben.h"
 
 #include "daten/layoutdatei.h"
@@ -391,7 +393,7 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
     m_daten->addItem(tr("Platzhalter zeigen"), -2);
     m_daten->addItem(tr("Beispieldaten"), -1);
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i)
-        m_daten->addItem(tr("Daten: %1").arg(turnierBezeichnung(v.turniere[static_cast<std::size_t>(i)])), i);
+        m_daten->addItem(tr("Daten: %1").arg(anzeigeBezeichnung(turnierBezeichnung(v.turniere[static_cast<std::size_t>(i)]))), i);
     m_daten->setCurrentIndex(1);
     m_sprache = new QComboBox(this);
     m_sprache->addItem(QStringLiteral("Deutsch"), static_cast<int>(DruckSprache::Deutsch));
@@ -490,7 +492,7 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
     m_platzhalter->setMinimumContentsLength(10);
     m_platzhalter->addItem(tr("Platzhalter einfügen …"));
     for (const auto &p : layoutPlatzhalter(art))
-        m_platzhalter->addItem(QStringLiteral("{%1} – %2").arg(p.first, p.second), p.first);
+        m_platzhalter->addItem(QStringLiteral("{%1} – %2").arg(p.first, kernText(p.second)), p.first);
     tf->addRow(QString(), m_platzhalter);
     m_schrift = new QFontComboBox(this);
     m_schrift->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);

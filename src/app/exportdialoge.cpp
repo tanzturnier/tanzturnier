@@ -1,4 +1,6 @@
 #include "exportdialoge.h"
+
+#include "sprache.h"
 #include "systemfarben.h"
 
 #include "kern/regelfassung.h"
@@ -8,6 +10,7 @@
 #include "seiten.h"
 #include "systemmeldung.h"
 
+#include <QHash>
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
@@ -816,6 +819,15 @@ EsvDialog::Korrektur zielFuer(const QString &text)
 // „Wertungsrichter“ → „5 Wertungsrichtern“ (Dativ Plural für die Kopfzeile).
 QString mehrzahl(const QString &gruppe, int n)
 {
+    if (aktiveSprache() == Oberflaechensprache::Englisch) {
+        static const QHash<QString, QString> einzahl{{QStringLiteral("Startnummer"), QStringLiteral("couple")},
+                                                     {QStringLiteral("Runde"), QStringLiteral("round")},
+                                                     {QStringLiteral("Wertungsrichter"), QStringLiteral("adjudicator")},
+                                                     {QStringLiteral("Turnierleiter"), QStringLiteral("Tournament Director")},
+                                                     {QStringLiteral("Beisitzer"), QStringLiteral("Assessor")}};
+        if (const auto it = einzahl.find(gruppe); it != einzahl.end())
+            return QStringLiteral("%1 %2%3").arg(n).arg(*it, n == 1 ? QString() : QStringLiteral("s"));
+    }
     if (gruppe == QLatin1String("Startnummer"))
         return QStringLiteral("%1 %2").arg(n).arg(n == 1 ? QStringLiteral("Paar") : QStringLiteral("Paaren"));
     if (gruppe == QLatin1String("Runde"))

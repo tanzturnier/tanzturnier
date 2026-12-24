@@ -9,6 +9,11 @@ add_library(systemfarben STATIC systemfarben.h systemfarben.cpp systemmeldung.h 
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC Qt6::Widgets)
 
+# Sprache der Oberfläche und Kern-Namen für die Anzeige, auch für die Dialogtests.
+add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp)
+target_include_directories(sprache PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(sprache PUBLIC kern Qt6::Widgets)
+
 # Nativer Fensterrahmen je System (nativ/nativrahmen.h). Swift braucht Ninja oder Xcode.
 if(APPLE)
     enable_language(Swift)
@@ -26,8 +31,6 @@ endif()
 
 qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     main.cpp
-    sprache.h
-    sprache.cpp
     nativ/nativrahmen.h
     nativ/nativformular.h
     nativ/formspiegel.h
@@ -134,7 +137,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload online esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport Qt6::HttpServer
+target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload online esv netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport Qt6::HttpServer
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(APPLE)
     target_link_libraries(tanzturnier PRIVATE rahmenmac "-framework IOKit" "-framework CoreFoundation") # wachhalten.cpp, DeckLink
@@ -164,14 +167,14 @@ if(BUILD_TESTING)
     # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
     add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_ajsdialog PRIVATE kern daten systemfarben Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_ajsdialog PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
     target_compile_definitions(tst_ajsdialog PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_ajsdialog COMMAND tst_ajsdialog)
     set_tests_properties(tst_ajsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Entscheidungsdialog der Turnierleitung (Regel-Engine Schritt 8).
     add_executable(tst_entscheidungsdialog tst_entscheidungsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_entscheidungsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_entscheidungsdialog PRIVATE kern daten systemfarben Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_entscheidungsdialog PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
     target_compile_definitions(tst_entscheidungsdialog PRIVATE TZ_SCHEMA2="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/schema2")
     add_test(NAME tst_entscheidungsdialog COMMAND tst_entscheidungsdialog)
     set_tests_properties(tst_entscheidungsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -249,6 +252,7 @@ if(Qt6LinguistTools_FOUND)
     # Quellen mit Texten der Oberfläche; Demo und Selbsttests nicht.
     file(GLOB TANZTURNIER_TEXTQUELLEN CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
+        "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")
     list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")
     list(JOIN TANZTURNIER_TEXTQUELLEN "\n" TANZTURNIER_TEXTLISTE)
@@ -260,8 +264,8 @@ if(Qt6LinguistTools_FOUND)
     add_custom_target(uebersetzungen COMMAND ${TANZTURNIER_LUPDATE} "${TANZTURNIER_TS}" VERBATIM)
 
     if(BUILD_TESTING)
-        add_executable(tst_sprache tst_sprache.cpp sprache.h sprache.cpp)
-        target_link_libraries(tst_sprache PRIVATE Qt6::Widgets Qt6::Test)
+        add_executable(tst_sprache tst_sprache.cpp)
+        target_link_libraries(tst_sprache PRIVATE sprache Qt6::Test)
         qt_add_resources(tst_sprache "uebersetzungen" PREFIX "/i18n" FILES ${TANZTURNIER_QM})
         target_compile_definitions(tst_sprache PRIVATE TZ_TS="${TANZTURNIER_TS}")
         add_test(NAME tst_sprache COMMAND tst_sprache)
