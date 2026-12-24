@@ -1,10 +1,13 @@
 #include "auswahl.h"
 #include "anzeigenamen.h"
+#include "demoturnier.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
 
 #include "seiten.h" // knopf()
+
+#include "daten/speicher.h"
 
 #include <QDate>
 #include <QDateEdit>
@@ -14,6 +17,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -114,6 +118,11 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     m_oeffnen = knopf(tr("Öffnen"), spalte);
     m_oeffnen->setDefault(true);
     knoepfe->addWidget(neu);
+    m_demo = knopf(tr("Demo-Veranstaltung anlegen"), spalte);
+    m_demo->setToolTip(tr("Legt eine erfundene Veranstaltung mitten im Turniertag an und öffnet sie: zwei Flächen, "
+                          "laufender Zeitplan, Turniere nach TSO und WDSF (auch absolute Wertung, kombinierte Turniere, "
+                          "Formation, 10 Tänze). Zum Ausprobieren; der Testmodus ist eingeschaltet."));
+    knoepfe->addWidget(m_demo);
     auto *netz = knopf(tr("Netz / Adresse …"), spalte);
     netz->setToolTip(tr("Veranstaltungen im Netz erscheinen von selbst in der Liste. Hier: Suchfenster und "
                         "„Adresse von Hand …“, falls die Liste leer bleibt."));
@@ -128,6 +137,7 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
 
     connect(ordnerKnopf, &QPushButton::clicked, this, &AuswahlSeite::ordnerDialog);
     connect(neu, &QPushButton::clicked, this, &AuswahlSeite::neuDialog);
+    connect(m_demo, &QPushButton::clicked, this, &AuswahlSeite::demoAnlegen);
     connect(m_duplizieren, &QPushButton::clicked, this, &AuswahlSeite::duplizierenGewaehlt);
     connect(m_loeschen, &QPushButton::clicked, this, &AuswahlSeite::loeschenGewaehlt);
     connect(m_oeffnen, &QPushButton::clicked, this, &AuswahlSeite::oeffnenGewaehlt);
@@ -202,8 +212,8 @@ void AuswahlSeite::fuelleTabelle()
         m_tabelle->setItem(z, 4, zelle(tr("Stand %1").arg(n.stand)));
     }
     m_leer->setText(tr("In diesem Ordner liegen noch keine Veranstaltungen.\n\n"
-                       "„Neue Veranstaltung …“ legt eine an. Veranstaltungen anderer Rechner im Netz erscheinen hier "
-                       "von selbst."));
+                       "„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im "
+                       "Turniertag zum Ausprobieren. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst."));
     m_inhalt->setCurrentWidget(m_tabelle->rowCount() == 0 ? static_cast<QWidget *>(m_leer) : m_tabelle);
 }
 
@@ -304,6 +314,31 @@ QString AuswahlSeite::dupliziere(const QString &pfad, QString *fehler)
         markiere(neu);
     }
     return neu;
+}
+
+QString AuswahlSeite::demoVeranstaltung(const QDateTime &jetzt, QString *fehler)
+{
+    const Veranstaltung v = laufendeDemoVeranstaltung(jetzt);
+    const QString pfad = ordner::freierPfad(m_ordner, QString::fromStdString(v.titel), QString::fromStdString(v.datumVon));
+    if (!speichere(v, pfad, fehler))
+        return {};
+    aktualisiere();
+    markiere(pfad);
+    return pfad;
+}
+
+void AuswahlSeite::demoAnlegen()
+{
+    // Der Turniertag wird durchgespielt; das dauert einen Augenblick.
+    QGuiApplication::setOverrideCursor(Qt::WaitCursor);
+    QString fehler;
+    const QString pfad = demoVeranstaltung(QDateTime::currentDateTime(), &fehler);
+    QGuiApplication::restoreOverrideCursor();
+    if (pfad.isEmpty()) {
+        Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), kernText(fehler));
+        return;
+    }
+    emit oeffnen(pfad);
 }
 
 void AuswahlSeite::oeffnenGewaehlt()

@@ -5,6 +5,7 @@
 
 #include "ordner.h"
 
+#include <QDateTime>
 #include <QWidget>
 
 class QLabel;
@@ -42,6 +43,9 @@ public:
     QString neueVeranstaltung(const QString &titel, const QString &datumIso, const QString &ort,
                               QString *fehler = nullptr);
     QString dupliziere(const QString &pfad, QString *fehler = nullptr);
+    // Demo-Veranstaltung mitten im Turniertag (demoturnier.h) im Ordner anlegen;
+    // liefert den Pfad. `jetzt`: Uhrzeit, zu der die Demo steht (Selbsttest).
+    QString demoVeranstaltung(const QDateTime &jetzt, QString *fehler = nullptr);
     const QList<Veranstaltungseintrag> &eintraege() const { return m_eintraege; }
     QTableWidget *tabelle() const { return m_tabelle; }
     QString gewaehlterPfad() const;
@@ -56,6 +60,7 @@ public:
     QPushButton *knopfDuplizieren() const { return m_duplizieren; }
     QPushButton *knopfLoeschen() const { return m_loeschen; }
     QPushButton *knopfOeffnen() const { return m_oeffnen; }
+    QPushButton *knopfDemo() const { return m_demo; }
 
 signals:
     void oeffnen(const QString &pfad);
@@ -66,6 +71,7 @@ signals:
 
 private:
     void neuDialog();
+    void demoAnlegen();
     void ordnerDialog();
     void duplizierenGewaehlt();
     void loeschenGewaehlt();
@@ -80,7 +86,7 @@ private:
     QLabel *m_leer;
     QLabel *m_netzHinweis;
     QList<AuswahlNetzeintrag> m_netz;
-    QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen;
+    QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen, *m_demo;
 };
 
 } // namespace tz

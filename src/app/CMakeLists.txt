@@ -48,6 +48,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     runden.cpp
     demo.h
     demo.cpp
+    demoturnier.h
+    demoturnier.cpp
+    demoturnierselbsttest.cpp
     optikfotos.h
     optikfotos.cpp
     tabellenoptik.h

@@ -7254,14 +7254,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>As of %1</translation>
     </message>
     <message>
-        <source>In diesem Ordner liegen noch keine Veranstaltungen.
-
-„Neue Veranstaltung …“ legt eine an. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst.</source>
-        <translation>There are no events in this folder yet.
-
-“New event …” creates one. Events of other computers on the network appear here automatically.</translation>
-    </message>
-    <message>
         <source>Neue Veranstaltung</source>
         <translation>New event</translation>
     </message>
@@ -7304,6 +7296,22 @@ The file %3 can be restored from the bin.</translation>
     <message>
         <source>Löschen fehlgeschlagen</source>
         <translation>Deletion failed</translation>
+    </message>
+    <message>
+        <source>Demo-Veranstaltung anlegen</source>
+        <translation>Create demo event</translation>
+    </message>
+    <message>
+        <source>Legt eine erfundene Veranstaltung mitten im Turniertag an und öffnet sie: zwei Flächen, laufender Zeitplan, Turniere nach TSO und WDSF (auch absolute Wertung, kombinierte Turniere, Formation, 10 Tänze). Zum Ausprobieren; der Testmodus ist eingeschaltet.</source>
+        <translation>Creates a fictitious event in the middle of the competition day and opens it: two floors, a running timetable, competitions under TSO and WDSF rules (including absolute judging, combined competitions, formation, ten dance). For trying things out; test mode is switched on.</translation>
+    </message>
+    <message>
+        <source>In diesem Ordner liegen noch keine Veranstaltungen.
+
+„Neue Veranstaltung …“ legt eine an, „Demo-Veranstaltung anlegen“ eine erfundene mitten im Turniertag zum Ausprobieren. Veranstaltungen anderer Rechner im Netz erscheinen hier von selbst.</source>
+        <translation>There are no events in this folder yet.
+
+“New event …” creates one, “Create demo event” a fictitious one in the middle of the competition day for trying things out. Events of other computers on the network appear here automatically.</translation>
     </message>
 </context>
 <context>
