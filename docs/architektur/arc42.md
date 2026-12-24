@@ -76,7 +76,7 @@ Kennzeichnung in diesem Dokument:
 
 | Randbedingung | Erläuterung |
 |---|---|
-| Qt ≥ 6.8, C++20 | Module Core, Gui, Widgets, PrintSupport, Network, HttpServer, WebSockets, Test (`find_package(Qt6 6.8 …)`). |
+| Qt ≥ 6.8, C++20 | Module Core, Gui, Widgets, PrintSupport, Network, HttpServer, WebSockets, Test (`find_package(Qt6 6.8 …)`), dazu die privaten Header von Gui für QRhi (ADR-24). |
 | Windows 10/11, 64 Bit | Untergrenze durch Qt 6: kein Windows 7/8/8.1, kein 32-Bit-Windows. Genauer Mindeststand von Windows 10 für die verwendete Qt-Fassung ist beim Windows-Build nachzuschlagen [offen]. Ein Rückschritt auf Qt 5 für ältere Systeme ist verworfen. |
 | CMake ≥ 3.21, Ninja | Presets `mac`, `linux`, `windows` (MSVC), `windows-mingw` in `CMakePresets.json`. |
 | Warnungen | GCC/Clang `-Wall -Wextra -Wpedantic`, MSVC `/W4 /utf-8 /permissive-`. Keine Warnung wird zum Fehler. |
@@ -326,7 +326,7 @@ flowchart TB
 - Mehrplatz Stufe 2a (2026-12-20): `netzbetrieb.*` (eigene Bibliothek ohne Widgets, getestet in `tst_netzbetrieb`) koppelt `kern`/`daten` mit `netz`; `netzdialoge.*` (`NetzAnbindung`) bringt Menü „Netzwerk“, Ampel in der Statusleiste, Bereitstellen-, Such- und Statusdialog. Das `Hauptfenster` meldet jede Änderung über das Signal `standGeaendert` und kennt den Modus „nur Ansicht“ (Arbeitsplatz: Eingaben im Arbeitsbereich gesperrt, Turnierfenster und Speichern aus, nichts wird gespeichert; Check-in seit 2026-12-20 nur zur Anzeige und zum Kassieren des Startgelds, 8.11). `src/netz` bleibt frei von `kern`/`daten`. Seit 2026-12-21 gehört `pruefliste.*` (Prüfliste der nicht übertragenen Eingaben: lesen, vergleichen, anwenden, ablegen) zur Bibliothek `netzbetrieb`; der Dialog dazu steht in `prueflistedialog.cpp`.
 - Urkunden- und Startnummerndesigner (2026-12-20): `designer.*` (`LayoutDesigner`, QGraphicsView/-Scene in mm, je Objekt ein Item, das sich über `zeichneFreiesFeld` genau wie im Druck zeichnet; Rückgängig über `QUndoStack` mit Zustandsschnappschüssen der Layouts; Raster 5 mm mit Einrasten). Einstieg über „Designer …“ in den Dialogen „Urkunden drucken“/„Startnummern drucken“ (`LayoutWahl` in `druckoptionen.*`); der Dialog schreibt Layouts und Wahl über `uebernimm` in die Veranstaltung, die im Designer übernommenen Profile auch nach Abbrechen des Druckdialogs. Testdruck nur über `zeigeVorschau`. Selbsttest-Schritt `designerselbsttest.cpp`.
 - Ablaufplan (2026-12-21): `ablaufplanansicht.*` (`AblaufplanAnsicht`, QGraphicsView mit einem Element, das über `zeichneAblaufplan` aus `src/druck/ablaufplan.cpp` zeichnet; Zoom +/−/Einpassen, Strg+Mausrad; Sperrgründe über dem Plan; „Drucken …“ nur über `zeigeVorschau` in der Drucksprache). Einstiege: Knopf „Ablaufplan …“ in der Zeile „Regelwerk“ der Veranstaltungsseite (Fassung, Wettbewerbsart und Ablauf wählbar) und in der Spalte „Unterlagen“ der Ablaufseite (Ablauf des Turniers). Druckseitig `ablaufplanDokument(…)` mit `Abschnitt::ablaufplan` (Zeichnung auf Breite/Restseite eingepasst), Übergangstabelle und Zusatzangaben; bewusst nicht im Listenkatalog, damit Vergleichslauf und Turnierbericht unverändert bleiben.
-- Videoausgabe (2026-12-20): `videoausgabe.h` mit drei Schichten – `videoszene.cpp` (Modell + Auswahl → Texte, Sperre gegen vorzeitige Veröffentlichung), `videozeichnen.cpp` (QPainter, 1080er-Raster, `--video-beispiele`), `videofenster.cpp` (`VideoSteuerung`, `VideoAusgabe` als Fenster oder Vollbild auf einem Bildschirm). Rein lesend, deshalb auch am Arbeitsplatz „nur Ansicht“; Bedienung in `docs/videoausgabe.md`.
+- Videoausgabe (2026-12-20): `videoausgabe.h` mit drei Schichten – `videoszene.cpp` (Modell + Auswahl → Texte, Sperre gegen vorzeitige Veröffentlichung), `videozeichnen.cpp` (QPainter, 1080er-Raster, `--video-beispiele`), `videofenster.cpp` (`VideoSteuerung`, `VideoAusgabe` als Fenster oder Vollbild auf einem Bildschirm). Seit 2026-12-24 zeigt `videogpu.cpp` das Bild wahlweise über die Grafikkarte (ADR-24), Bewegungen, Warteschlange und Zeichnen bleiben in `VideoAusgabe`. Rein lesend, deshalb auch am Arbeitsplatz „nur Ansicht“; Bedienung in `docs/videoausgabe.md`.
 
 ---
 
@@ -1080,6 +1080,24 @@ flowchart LR
   - Der Mac-Bau braucht Xcode (Swift). Der Windows-Bau braucht MSVC und lädt das Windows App SDK (`cmake/WinUI.cmake`); MinGW behält die Qt-Navigation. Die Laufzeit liegt dem Windows-Programm bei.
   - Der Selbsttest prüft nur die Qt-Navigation. Den Rahmen prüft bisher die Sichtprüfung über `.github/workflows/optik.yml` (`--demo --optikfotos`).
 
+### ADR-24: Videoausgabe über die Grafikkarte: Prozessor zeichnet, QRhi zeigt an
+
+- **Status:** angenommen 2026-12-24. Auf echter Hardware (Mac, Windows, 50 Hz) noch zu prüfen, Liste in `docs/videoausgabe.md`.
+- **Kontext:** Das Ausgabefenster zeichnet mit dem Prozessor und einem Zeitgeber von 16 ms, ohne Bezug zum Bildwechsel. Der Bediener soll auf die Grafikkarte umschalten können. Bedingungen: jeder Bildpunkt gleich auf beiden Wegen, harte Kanten zur Key-Farbe, nie ein schwarzes Bild, brauchbar auf alten Windows-Laptops.
+- **Entscheidung:** Beide Wege zeichnen mit demselben QPainter-Code. Bei „Grafikkarte“ entsteht das Bild in einem `QImage` in echten Bildpunkten und geht unverändert als Textur an eine QRhi-Swapchain: Metal, Direct3D 11, unter Linux OpenGL. Den Takt gibt der Bildwechsel. Die Fläche ist ein Kindfenster (`QWindow` in `createWindowContainer`) im bestehenden Ausgabefenster. Zurückschalten heißt, das Kindfenster zu löschen; darunter malt sofort wieder der Prozessor.
+- **Begründung:**
+  - Gemessen mit `QPainter` auf OpenGL (llvmpipe, 1366×768 bis 3840×2160): je Bild 23.000 bis 375.000 abweichende Bildpunkte in Schrift und Farbverläufen, davon bis zu 84.000 um mehr als 8 Stufen. Die Key-Flächen stimmten, die Bedingung „bildpunktgenau“ nicht.
+  - Zeichnen kostet in 1920×1080 nur 1 bis 4 ms je Bild. Dort fehlt der Takt des Bildschirms, nicht Rechenleistung.
+  - macOS: Die Metal-Fläche und der Software-Weg von Qt 6.8 bekommen denselben Farbraum vom Fenster (`qnsview_drawing.mm`, `qcocoabackingstore.mm`), die Key-Farbe wird also gleich behandelt.
+- **Verworfen:**
+  - `QOpenGLWidget` mit QPainter: abweichende Bildpunkte, OpenGL auf macOS veraltet, auf alten Windows-Laptops vom Treiber abhängig.
+  - `QRhiWidget`: Es verlangt im sichtbaren Fenster ein neues natives Fenster und meldet ein verlorenes Gerät oder eine fehlgeschlagene Swapchain nicht. Mit eigener Swapchain ist jedes Bild einzeln prüfbar.
+  - Eigenes Zeichnen auf der Grafikkarte (Flächen, Schrift als Textur): zweite Zeichenlogik, und Schriftkanten wären durch andere Rundung nicht gleich.
+- **Folgen:**
+  - Die Grafikkarte entlastet den Prozessor nicht. In 3840×2160 lassen beide Wege Bilder aus, weil das Zeichnen großer Schrift dort im Mittel über 16 ms dauert.
+  - QRhi steht in privaten Qt-Headern ohne Zusage zur Binärschnittstelle (`docs/bauen.md`).
+  - Software-Treiber (llvmpipe, Microsoft Basic Render Driver) gelten als „keine Grafikkarte“.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1104,6 +1122,7 @@ flowchart LR
 | 2026-12-24 | Videoausgabe: Animationen aus deckenden Flächen, Kanten ohne Glättung in jeder Größe, Einteilung und Paar wechseln nicht mehr von selbst auf Sendung, Freigabe des Ergebnisses für die Fernsteuerung, mehr Information (Tanz n von m, Namen statt Nummern, Herkunft, Medaillenfarben) | Zweite Fernsehgrafik-Prüfung |
 | 2026-12-24 | Videoausgabe: Einblendung „Wertung“ (Plätze je Tanz und Summe der Endrunde), gesperrt wie das Ergebnis; Tanzkürzel einheitlich in `kern/begriffe` | Nutzerauftrag |
 | 2026-12-24 | Videoausgabe: Bauchbinden wahlweise nach einigen Sekunden ausblenden, Pausentafel mit „Weiter um …“ | Nutzerauftrag |
+| 2026-12-24 | Videoausgabe: Ausgabefenster umschaltbar zwischen Prozessor und Grafikkarte, Rückfall mit Meldung, Schalter `--video-messen` (5.3, ADR-24, 2.1 private Header von Qt Gui) | Nutzerauftrag |
 | 2026-12-24 | Videoausgabe: Freigabe des Ergebnisses für Maus und Stream Deck, an den Ergebnisstand gebunden; Ausgabe beginnt leer; Sperre bei offener Stichrunde um Platz 1 und bei Hoffnungsrunde ohne Folgerunde (`folgerundeOhneBeste`, auch Saalmonitor); Windows-Pakete enthalten Microsoft-Laufzeit und OpenSSL | Fünf Prüfungen der Videoausgabe |
 | 2026-12-20 | Mehrplatz 2a: Startauswahl zeigt im Netz gefundene Veranstaltungen live neben den lokalen; Öffnen verbindet als Arbeitsplatz (`mehrplatz.md` 15) | Nutzerauftrag „auf der startzseite möchte ich dirket alles sehen was ich im netzwerk gefunden habe“ |
 | 2026-12-20 | Saalmonitor als Rotation (`server/monitorfolge.*`, `/api/monitor`, `docs/saalmonitor.md`) und Tablet der Turnierleitung mit Kopplungscode (`server/leitungszugang.*`, `server/leitungsdaten.*`, `/api/leitung/…`, Knopf auf der Digi-Seite, `docs/tablet-turnierleitung.md`); `/api/veranstaltung` auf Öffentliches beschränkt, offenes Ergebnis erst nach Abschluss (R24) | Nutzeraufträge Monitor-Rotation und Tablet/Zugriffsschutz |

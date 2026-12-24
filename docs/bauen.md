@@ -16,6 +16,8 @@ Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
 - CMake ≥ 3.21, Ninja (Windows/MSVC: Visual Studio 2022), C++20-Compiler.
 - Qt ≥ 6.8 mit: Core, Gui, Widgets, PrintSupport, Network, Test, **HttpServer**, **WebSockets**.
   - HttpServer und WebSockets sind im Qt-Installer „Zusatzmodule“ (Additional Libraries).
+  - Dazu die privaten Header von Qt Gui (Ziel `Qt6::GuiPrivate`) für QRhi, die Videoausgabe über die Grafikkarte (ADR-24). Der Qt-Installer, aqtinstall und Homebrew liefern sie mit, Debian/Ubuntu im Paket `qt6-base-private-dev`. Fehlen sie, bricht CMake mit diesem Hinweis ab. Ein weiteres Qt-Modul (OpenGL, OpenGLWidgets, ShaderTools) ist nicht nötig; die Shader liegen fertig übersetzt in `src/app/assets/video/`.
+  - Weil QRhi keine feste Binärschnittstelle hat, muss das Programm mit derselben Qt-Fassung laufen, mit der es gebaut wurde. Die Pakete bringen ihr Qt mit. Nach einem Qt-Update auf dem Entwicklungsrechner neu bauen. Übersetzt mit Qt 6.8.3 und 6.11.3.
   - Die 6.8 ergibt sich aus `find_package(Qt6 6.8 …)` in der obersten `CMakeLists.txt`.
 - Build-Ordner: `build/<preset>` (liegt in `.gitignore`).
 - Versionsnummer: Zeitpunkt des Konfigurierens (Ortszeit), Schema `JJ.MMTT.HHMM`, z. B. `26.1220.1835`. Die Paketskripte konfigurieren vor jedem Bau neu; nach einem reinen `cmake --build` bleibt die Nummer des letzten Konfigurierens.
@@ -50,7 +52,7 @@ paket/mac/paket.sh            # Ergebnis in build/plattform-mac-paket/
 Direkt (Distribution mit Qt ≥ 6.8, z. B. Debian 13, Fedora 41+, Ubuntu 25.04):
 
 ```
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-httpserver-dev qt6-websockets-dev libgl-dev libcups2-dev \
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-httpserver-dev qt6-websockets-dev libgl-dev libcups2-dev \
                  libcurl4-openssl-dev libssh2-1-dev libsecret-1-dev
 cmake --preset linux
 cmake --build --preset linux
@@ -109,6 +111,7 @@ ctest --preset windows
 - Preset `windows`: Visual Studio 17 2022, x64, Konfiguration Release; Preset `windows-mingw`: Ninja mit g++ (MinGW-bin im `PATH`).
 - Paket: `paket/windows/bauen.ps1 -QtRoot C:\Qt\6.8.3\msvc2022_64` (konfigurieren, bauen, ctest, Selbsttest, `windeployqt`, ZIP).
 - Qt-Übersetzung: `qtbase_de.qm` wird beim Bauen als Ressource eingebettet (`src/app/CMakeLists.txt`), damit Standardknöpfe deutsch sind, auch wenn `windeployqt --no-translations` läuft.
+- Videoausgabe über die Grafikkarte: Direct3D 11. Die Shader übersetzt `d3dcompiler_47.dll` beim ersten Bild; sie gehört zu Windows 10 und 11, deshalb bleibt `--no-system-d3d-compiler`. Fehlt sie, zeichnet die Ausgabe mit dem Prozessor.
 - Microsoft-Laufzeit (`msvcp140.dll`, `vcruntime140*.dll`) und OpenSSL (`libcrypto-3*.dll`) legen beide Skripte neben die `.exe` (`laufzeit.ps1`; aus dem Redist-Ordner von Visual Studio bzw. der beim Bau benutzten OpenSSL-Fassung). Fehlt etwas, bricht `bauen.ps1` ab, `erstbau.ps1` meldet es im Bericht. **Noch nicht auf Windows ausgeführt**; das Paket auf einem Rechner ohne Visual Studio probieren.
 - Installer: wird bei jedem Windows-Bau erzeugt (`bauen.ps1` neben dem ZIP, `erstbau.ps1` als `build\tanzturnier-<version>-windows-<arch>-Installer.exe`). Dafür muss NSIS installiert sein (`winget install --exact --id NSIS.NSIS`, auch über `abhaengigkeiten.ps1`); fehlt es, bauen beide Skripte nicht.
 - Hochladen (**nicht geprüft**): libcurl mit SSH und TLS über vcpkg, `abhaengigkeiten.ps1` erledigt das (Schritt 4, `vcpkg install curl[ssh,ssl]:<triplet>`, `%VCPKG_ROOT%` oder `C:\vcpkg`). `bauen.ps1`/`erstbau.ps1` finden `<vcpkg>\installed\<triplet>` von selbst (sonst `-CurlRoot`), setzen `TANZTURNIER_UPLOAD=ON` und legen `libcurl*.dll`, `libssh2*.dll`, `libcrypto*`, `libssl*`, `zlib*`, `nghttp2*` neben die `.exe`; der Installer packt den ganzen Ordner. `bauen.ps1` bricht ab, wenn libcurl fehlt; `erstbau.ps1` warnt und baut ohne Hochladen. FTPES prüft gegen den Zertifikatspeicher von Windows (`CURLSSLOPT_NATIVE_CA`). Kennwörter in der Anmeldeinformationsverwaltung („Tanzturnier Hochladen/…“).

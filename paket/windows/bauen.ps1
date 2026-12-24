@@ -75,6 +75,7 @@ New-Item -ItemType Directory -Force $Stage | Out-Null
 Copy-Item $Exe $Stage
 
 $Deploy = Join-Path $QtRoot 'bin\windeployqt.exe'
+# --no-system-d3d-compiler: Die Videoausgabe (Direct3D 11) nimmt die d3dcompiler_47.dll aus Windows 10/11.
 & $Deploy --release --no-translations --no-system-d3d-compiler --no-opengl-sw (Join-Path $Stage 'tanzturnier.exe')
 if ($LASTEXITCODE) { throw 'windeployqt fehlgeschlagen' }
 # WinUI-Laufzeit (cmake/WinUI.cmake); ohne sie startet das Programm nicht. MinGW-Bau: keine.

@@ -1909,10 +1909,8 @@ void Hauptfenster::fuelleTurnierFilter()
     m_tagFilter->clear();
     m_tagFilter->addItem(tr("Alle Tage"), QString());
     for (const auto &[tag, indizes] : turniereNachTagen(m_veranstaltung)) {
-        const QString iso = QString::fromStdString(tag);
-        const QDate d = QDate::fromString(iso, Qt::ISODate);
         // Jedes Turnier hat einen Tag (ergaenzeTurniertageAusTiteln).
-        m_tagFilter->addItem(d.isValid() ? QLocale(QLocale::German).toString(d, QStringLiteral("ddd dd.MM.")) : iso, iso);
+        m_tagFilter->addItem(tagFilterText(tag), QString::fromStdString(tag));
     }
     const int tagIndex = tagVorher.isValid() ? m_tagFilter->findData(tagVorher) : -1;
     m_tagFilter->setCurrentIndex(std::max(tagIndex, 0));
@@ -1923,12 +1921,7 @@ void Hauptfenster::fuelleTurnierFilter()
     QSet<int> bekannt;
     for (const Flaeche &fl : m_veranstaltung.flaechen) {
         bekannt.insert(fl.id);
-        QString text = QString::fromStdString(fl.kuerzel).trimmed();
-        if (text.isEmpty())
-            text = QString::fromStdString(fl.halle).trimmed();
-        if (text.isEmpty())
-            text = tr("Fläche %1").arg(fl.id);
-        m_flaechenFilter->addItem(tr("Fläche %1").arg(text), fl.id);
+        m_flaechenFilter->addItem(flaechenFilterText(fl), fl.id);
     }
     bool ohneFlaeche = false;
     for (const Turnier &t : m_veranstaltung.turniere)
