@@ -1,0 +1,237 @@
+#include "kern/testmodus.h"
+
+#include "kern/ablauf.h"
+#include "kern/ajs.h"
+#include "kern/auswertung.h"
+#include "kern/engine.h"
+#include "kern/stammdaten.h"
+#include "kern/verfahren.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <iterator>
+#include <random>
+#include <set>
+#include <string_view>
+
+namespace tz {
+
+bool istTestveranstaltung(const Veranstaltung &v)
+{
+    constexpr std::string_view praefix = "test:";
+    const auto anfang = v.titel.find_first_not_of(" \t");
+    if (anfang == std::string::npos || v.titel.size() - anfang < praefix.size())
+        return false;
+    return std::equal(praefix.begin(), praefix.end(), v.titel.begin() + static_cast<std::ptrdiff_t>(anfang),
+                      [](char p, char c) { return p == std::tolower(static_cast<unsigned char>(c)); });
+}
+
+namespace {
+
+class Zufallswertung {
+public:
+    Zufallswertung(std::size_t paare, unsigned startwert) : m_zufall(startwert), m_staerke(paare)
+    {
+        for (double &s : m_staerke)
+            s = m_normal(m_zufall);
+    }
+    // Eindruck eines Wertungsrichters von einem Paar in einem Tanz (höher = besser).
+    double eindruck(int paar) { return m_staerke[static_cast<std::size_t>(paar)] + 0.6 * m_normal(m_zufall); }
+    // Die Paare in der Reihenfolge eines Wertungsrichters, bestes zuerst.
+    std::vector<int> reihenfolge(const std::vector<int> &paare)
+    {
+        std::vector<std::pair<double, int>> x;
+        for (int p : paare)
+            x.push_back({-eindruck(p), p});
+        std::sort(x.begin(), x.end());
+        std::vector<int> r;
+        for (const auto &e : x)
+            r.push_back(e.second);
+        return r;
+    }
+
+private:
+    std::mt19937 m_zufall;
+    std::normal_distribution<double> m_normal;
+    std::vector<double> m_staerke;
+};
+
+int fuelleAjs(Runde &r, int taenze, const std::vector<int> &richter, Zufallswertung &z)
+{
+    const AjsRegeln &g = r.ajs.regeln;
+    if (g.schritt <= 0 || g.wertMax <= g.wertMin)
+        return 0;
+    const double spanne = g.wertMax - g.wertMin;
+    auto wert = [&](int paar) {
+        const double w = g.wertMin + spanne * (0.65 + 0.07 * z.eindruck(paar));
+        return std::clamp(static_cast<int>(std::lround(w / g.schritt)) * g.schritt, g.wertMin, g.wertMax);
+    };
+    int neu = 0;
+    for (int d = 0; d < taenze; ++d)
+        for (int id : richter) {
+            if (ajsGruppeVon(r.ajs, id) < 0 || ajsAusgefallen(r.ajs, id))
+                continue;
+            for (int s = 0; s < static_cast<int>(r.startnummern.size()); ++s) {
+                if (feldDurchAusfall(r, d, s))
+                    continue;
+                const int nr = r.startnummern[static_cast<std::size_t>(s)];
+                const AjsEintrag *e = ajsWertung(r.ajs, d, nr, id);
+                int w1 = e ? e->wert1 : -1, w2 = e ? e->wert2 : -1;
+                const int vorher = neu;
+                if (w1 < 0) {
+                    w1 = wert(s);
+                    ++neu;
+                }
+                if (w2 < 0 && ajsTanzart(r, d) == AjsTanzart::Solo) {
+                    w2 = wert(s);
+                    ++neu;
+                }
+                if (neu != vorher)
+                    setzeAjsWertung(r.ajs, d, nr, id, w1, w2);
+            }
+        }
+    return neu;
+}
+
+int fuelleKreuzsummen(Runde &r, int taenze, int richter, Zufallswertung &z)
+{
+    std::vector<int> summen(r.startnummern.size(), 0);
+    for (int d = 0; d < taenze; ++d) {
+        std::vector<int> paare;
+        for (int s = 0; s < static_cast<int>(r.startnummern.size()); ++s)
+            if (!feldDurchAusfall(r, d, s))
+                paare.push_back(s);
+        for (int w = 0; w < richter; ++w) {
+            const auto folge = z.reihenfolge(paare);
+            for (std::size_t i = 0; i < folge.size() && static_cast<int>(i) < r.zuQualifizieren; ++i)
+                ++summen[static_cast<std::size_t>(folge[i])];
+        }
+    }
+    int neu = 0;
+    r.kreuzsummen.resize(r.startnummern.size(), -1);
+    for (std::size_t s = 0; s < summen.size(); ++s)
+        if (r.kreuzsummen[s] < 0) {
+            r.kreuzsummen[s] = summen[s];
+            ++neu;
+        }
+    return neu;
+}
+
+} // namespace
+
+int fuelleRundeZufaellig(Turnier &t, int ri, unsigned startwert)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return 0;
+    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const std::vector<int> richter = effektiveWertungsrichter(t, r);
+    const std::size_t taenze = effektiveTaenze(t, r).size();
+    const std::size_t n = r.startnummern.size();
+    Zufallswertung z(n, startwert);
+
+    const Erfassungsart art = erfassungsart(r);
+    if (art == Erfassungsart::AjsWerte)
+        return fuelleAjs(r, static_cast<int>(taenze), richter, z);
+    const bool kreuze = art == Erfassungsart::Kreuze;
+    if (kreuze && r.eingabeart == Eingabeart::Kreuzsumme)
+        return fuelleKreuzsummen(r, static_cast<int>(taenze), static_cast<int>(richter.size()), z);
+
+    r.wertungen.resize(taenze);
+    for (auto &tanz : r.wertungen) {
+        tanz.resize(n);
+        for (auto &zeile : tanz)
+            zeile.resize(richter.size(), 0);
+    }
+    int neu = 0;
+    for (std::size_t w = 0; w < richter.size(); ++w) {
+        const bool erfasst = std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), richter[w]) != r.erfassteZettel.end();
+        if (kreuze && erfasst)
+            continue;
+        for (std::size_t d = 0; d < taenze; ++d) {
+            auto &tanz = r.wertungen[d];
+            std::vector<int> offen;    // Paare ohne Wertung
+            std::set<int> vergeben;    // Endrunde: schon eingetragene Plätze
+            int bewertbar = 0, gesetzt = 0;
+            for (int s = 0; s < static_cast<int>(n); ++s) {
+                if (feldDurchAusfall(r, static_cast<int>(d), s)
+                    || (!kreuze && feldIstLift(t, r, static_cast<int>(d), s, static_cast<int>(w))))
+                    continue;
+                ++bewertbar;
+                const int x = tanz[static_cast<std::size_t>(s)][w];
+                if (x == 0) {
+                    offen.push_back(s);
+                } else {
+                    ++gesetzt;
+                    vergeben.insert(x);
+                }
+            }
+            int platz = 0;
+            for (int s : z.reihenfolge(offen)) {
+                int &feld = tanz[static_cast<std::size_t>(s)][w];
+                if (kreuze) {
+                    if (gesetzt >= r.zuQualifizieren)
+                        break;
+                    feld = 1;
+                    ++gesetzt;
+                } else {
+                    do
+                        ++platz;
+                    while (vergeben.count(platz));
+                    if (platz > bewertbar) // widersprüchliche Handeingabe: Rest bleibt offen
+                        break;
+                    feld = platz;
+                }
+                ++neu;
+            }
+        }
+        if (!erfasst) {
+            setzeZettelErfasst(r, richter[w], true);
+            ++neu;
+        }
+    }
+    return neu;
+}
+
+StarterArt starterartDesTurniers(const Turnier &t, const Regelwerk &regeln)
+{
+    if (const Ablaufbezug b = ablaufDesTurniers(t, regeln); b.art && !b.art->teilnehmer.art.empty()) {
+        const std::string &a = b.art->teilnehmer.art;
+        return a == "gruppe" || a == "mannschaft" ? StarterArt::Team : a == "einzel" ? StarterArt::Einzel : StarterArt::Paar;
+    }
+    std::string name = t.wettbewerbsart;
+    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    for (const char *team : {"formation", "mannschaft", "team", "gruppe", "group"}) // vor Solo: „Solo-Formation“
+        if (name.find(team) != std::string::npos)
+            return StarterArt::Team;
+    return name.find("solo") != std::string::npos ? StarterArt::Einzel : StarterArt::Paar;
+}
+
+int legeTeststarterAn(Veranstaltung &v, int turnierIndex, int anzahl, StarterArt art)
+{
+    if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size()))
+        return 0;
+    static const char *const partner[] = {"Anton", "Bernd", "Carsten", "David", "Emil", "Felix", "Georg"};
+    static const char *const partnerin[] = {"Anna", "Birgit", "Clara", "Doris", "Eva", "Franziska", "Greta", "Hanna", "Ines"};
+    static const char *const vereine[] = {"TSC Testhausen", "TC Probestadt", "TSG Musterdorf", "Tanzclub Beispielheim", "TSA Versuchsberg"};
+    for (int i = 0; i < anzahl; ++i) {
+        Starter s;
+        s.id = naechsteId(v.starter);
+        const auto n = static_cast<std::size_t>(s.id);
+        s.art = art;
+        const std::string name = "Test-" + std::to_string(s.id);
+        if (art == StarterArt::Team) {
+            s.teamname = "Team " + name;
+        } else {
+            s.partner = {partner[n % std::size(partner)], name, {}, {}};
+            if (art == StarterArt::Paar)
+                s.partnerin = {partnerin[n % std::size(partnerin)], name, {}, {}};
+        }
+        s.verein.name = vereine[n % std::size(vereine)];
+        v.starter.push_back(s);
+        melde(v, v.turniere[static_cast<std::size_t>(turnierIndex)], s.id);
+    }
+    return std::max(0, anzahl);
+}
+
+} // namespace tz

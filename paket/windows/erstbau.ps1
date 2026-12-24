@@ -306,6 +306,16 @@ if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
             if (-not (Get-ChildItem $ProgOrdner -Filter $m -ErrorAction SilentlyContinue)) { Sag "ACHTUNG: $m fehlt im Programmordner - das Programm startet so nicht." }
         }
     }
+    # Microsoft-Laufzeit und Gegenprobe OpenSSL: fehlen auf fremden Rechnern, hier faellt das nicht auf.
+    . (Join-Path $PSScriptRoot 'laufzeit.ps1')
+    try {
+        if (-not (Get-ChildItem $ProgOrdner -Filter 'libcrypto-3*.dll')) { Copy-OpenSslDll $ProgOrdner (Join-Path $BauOrdner 'CMakeCache.txt') }
+        Sag "Microsoft-Laufzeit: $(Copy-MsvcLaufzeit $ProgOrdner $Architektur.ToLower())"
+        $Ergebnis.Laufzeit = 0
+    } catch {
+        $Ergebnis.Laufzeit = 'fehlt'
+        Sag "ACHTUNG: $($_.Exception.Message) Auf anderen Rechnern startet das Programm so womoeglich nicht."
+    }
     Sag "Programm zum Starten: $ProgOrdner\tanzturnier.exe"
 
     Abschnitt 'Installer (NSIS)'
@@ -326,5 +336,5 @@ Sag "Programm (Bauordner): $Exe"
 if (Test-Path (Join-Path $ProgOrdner 'tanzturnier.exe')) { Sag "Programm (Projekt):   $ProgOrdner\tanzturnier.exe" }
 if ($InstallerPfad -and (Test-Path $InstallerPfad)) { Sag "Installer:            $InstallerPfad" }
 Sag "Bericht:  $Bericht"
-$ok = ($Ergebnis.Konfigurieren -eq 0) -and ($Ergebnis.Bauen -eq 0) -and ($Ergebnis.Tests -eq 0) -and ($Ergebnis.Selbsttest -eq 0) -and ($Ergebnis.Installer -eq 0)
+$ok = ($Ergebnis.Konfigurieren -eq 0) -and ($Ergebnis.Bauen -eq 0) -and ($Ergebnis.Tests -eq 0) -and ($Ergebnis.Selbsttest -eq 0) -and ($Ergebnis.Installer -eq 0) -and ($Ergebnis.Laufzeit -eq 0)
 if ($ok) { Sag 'GESAMT: alles gruen'; exit 0 } else { Sag 'GESAMT: nicht alles gruen - siehe oben'; exit 1 }

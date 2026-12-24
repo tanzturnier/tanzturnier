@@ -26,6 +26,7 @@ param(
     [switch]$Installer   # ohne Wirkung, der Installer wird immer erzeugt (fuer alte Aufrufe)
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'laufzeit.ps1')
 
 $Wurzel = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 Set-Location $Wurzel
@@ -89,6 +90,9 @@ if ($MitCurl) {
     }
     if (-not (Get-ChildItem $Stage -Filter 'libcurl*.dll')) { throw 'libcurl*.dll fehlt im Paket' }
 }
+# OpenSSL und Microsoft-Laufzeit: auf dem Baurechner meist vorhanden, auf fremden Rechnern nicht.
+if (-not (Get-ChildItem $Stage -Filter 'libcrypto-3*.dll')) { Copy-OpenSslDll $Stage (Join-Path $BinDir 'CMakeCache.txt') }
+if ($Kit -eq 'msvc') { "Microsoft-Laufzeit: $(Copy-MsvcLaufzeit $Stage 'x64')" }
 
 $Zip = Join-Path $BinDir "$Name.zip"
 if (Test-Path $Zip) { Remove-Item $Zip }

@@ -5,6 +5,7 @@
 #include "stichrundendialog.h"
 #include "ajsdialog.h"
 #include <QPlainTextEdit>
+#include "kern/testmodus.h"
 #include "kern/ajs.h"
 #include "exportdialoge.h"
 #include "liveexport.h"
@@ -2569,6 +2570,168 @@ void wdsfCheckinTest()
            QStringLiteral("WDSF-Check-in: erste Runde mit 196 anwesenden Paaren (über der Open-Tabelle) und manueller Kreuzvorgabe"));
 }
 
+// Testmodus („Test: …“): Turnier mit 48 Paaren nur mit dem Zufallsknopf bis zum
+// Endrundenergebnis durchspielen; ohne das Präfix gibt es den Knopf nicht.
+void testmodusTest(const QString &bildPfad)
+{
+    Veranstaltung v = demoVeranstaltung();
+    v.turniere.resize(1);
+    Turnier &t = v.turniere.front();
+    t.runden.clear();
+    t.meldungen.clear();
+    t.ablauf = {};
+    v.starter.clear();
+    Kontext kontext;
+    kontext.v = &v;
+    kontext.geaendert = [] {};
+    StartlisteSeite liste(kontext);
+    liste.zeige(0);
+    const bool ohneKnopf = !liste.teststarterKnopf()->isVisibleTo(&liste) && liste.legeTeststarterAn(3) == 0;
+    const std::string name = v.titel;
+    v.titel = "Test: " + name;
+    liste.zeige(0);
+    pruefe(ohneKnopf && liste.teststarterKnopf()->isVisibleTo(&liste) && liste.legeTeststarterAn(48) == 48
+               && t.meldungen.size() == 48 && liste.tabelle()->rowCount() == 48,
+           QStringLiteral("Testmodus: 48 Testpaare in der Startliste angelegt, Knopf nur bei „Test: …“"));
+    {
+        Veranstaltung w = v;
+        w.starter.clear();
+        w.turniere[0].meldungen.clear();
+        w.turniere[0].wettbewerbsart = "Formation";
+        Kontext kw;
+        kw.v = &w;
+        kw.geaendert = [] {};
+        StartlisteSeite teams(kw);
+        teams.zeige(0);
+        pruefe(teams.teststarterKnopf()->text().startsWith(QStringLiteral("Testteams")) && teams.legeTeststarterAn(8) == 8
+                   && w.starter[0].art == StarterArt::Team
+                   && teams.tabelle()->item(0, 1)->text() == QStringLiteral("Team Test-1") && teams.tabelle()->item(0, 2)->text().isEmpty(),
+               QStringLiteral("Testmodus: Formationsturnier bekommt Teams statt Paare"));
+    }
+    if (!bildPfad.isEmpty()) {
+        liste.resize(1200, 500);
+        liste.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-startliste.png")));
+    }
+    v.titel = name;
+    AblaufSeite a(kontext, nullptr);
+    a.setzeRueckfrage([](const QString &, const QString &) { return true; });
+    a.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+    a.setzeMeldung([](const QString &, const QString &) {});
+    a.zeige(0);
+    a.weiter();
+    a.alleAnwesend();
+    a.weiter();
+    int zufallsrunden = 0;
+    for (int durchlauf = 0; durchlauf < 8 && t.ablauf.schritt == Ablaufschritt::Rundenermittlung; ++durchlauf) {
+        if (istAuswahlrunde(t.runden.back()))
+            a.lose(2);
+        if (!a.weiter())
+            break;
+        if (durchlauf == 0) {
+            const bool ohne = a.zufallKnopf()->isVisibleTo(&a);
+            a.fuelleZufaellig();
+            const bool leer = t.runden.back().erfassteZettel.empty();
+            v.titel = "Test: " + v.titel;
+            a.auffrischen();
+            pruefe(!ohne && leer && a.zufallKnopf()->isVisibleTo(&a),
+                   QStringLiteral("Testmodus: Zufallsknopf nur bei Veranstaltungen „Test: …“"));
+        }
+        a.zufallKnopf()->click();
+        if (durchlauf == 0 && !bildPfad.isEmpty()) {
+            a.resize(1200, 800);
+            a.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus.png")));
+        }
+        ++zufallsrunden;
+        if (!a.weiter() || t.ablauf.schritt != Ablaufschritt::Qualifikation)
+            break;
+        // Bei Kreuzgleichheit kann der Vorschlag fehlen oder eine Begründung brauchen.
+        for (int i = 0; i < a.schnittWahl()->count() && !a.weiterKnopf()->isEnabled(); ++i) {
+            a.waehleSchnitt(a.schnittWahl()->itemData(i).toInt());
+            a.begruendung()->setText(QStringLiteral("Selbsttest"));
+            emit a.begruendung()->textEdited(a.begruendung()->text());
+        }
+        if (!a.weiter())
+            break;
+    }
+    pruefe(zufallsrunden >= 3 && t.ablauf.schritt == Ablaufschritt::Endrundenergebnis
+               && platzierungAusgewertet(t)
+               && std::ranges::count(t.ablauf.vermerke, std::string("Testmodus"), &Vermerk::art) == zufallsrunden,
+           QStringLiteral("Testmodus: 48 Paare nur mit Zufallswertungen bis zum Endrundenergebnis (%1 Runden), je Runde ein Vermerk")
+               .arg(zufallsrunden));
+
+    // In einem Zug bis zur Endrunde: verschiedene Feldgrößen (viele Zufallslagen), ab der Prüfung.
+    auto neu = [&](int paare) {
+        t.runden.clear();
+        t.meldungen.clear();
+        t.ablauf = {};
+        v.starter.clear();
+        legeTeststarterAn(v, 0, paare, StarterArt::Paar);
+        a.zeige(0);
+    };
+    QStringList fehler;
+    a.setzeMeldung([&](const QString &, const QString &text) { fehler << text; });
+    for (int paare : {5, 7, 8, 13, 20, 25, 37, 48, 60, 97, 150})
+        for (int mal = 0; mal < 4; ++mal) {
+            neu(paare);
+            const bool sichtbar = a.durchlaufKnopf()->isVisibleTo(&a);
+            a.durchlaufKnopf()->click();
+            const Runde *r = t.runden.empty() ? nullptr : &t.runden.back();
+            if (!sichtbar || a.durchlaufKnopf()->isVisibleTo(&a) || !r || !istPlatzierungsrunde(*r)
+                || t.ablauf.schritt != Ablaufschritt::Wertung || t.ablauf.runde + 1 != static_cast<int>(t.runden.size())
+                || !r->erfassteZettel.empty())
+                fehler << QStringLiteral("%1 Paare: Schritt %2").arg(paare).arg(static_cast<int>(t.ablauf.schritt));
+        }
+    pruefe(fehler.isEmpty(), QStringLiteral("Testmodus: 5 bis 150 Paare in einem Zug bis zur offenen Endrunde %1").arg(fehler.join(u'|')));
+    // Fehlende Angabe: anhalten und den Grund nennen. Ohne „Test:“ geschieht nichts.
+    neu(20);
+    const int tl = t.rollen.turnierleiterId;
+    t.rollen.turnierleiterId = 0;
+    fehler.clear();
+    const bool gehalten = !a.laufeBisEndrunde() && fehler.size() == 1 && fehler[0].contains(QStringLiteral("Turnierleiter"))
+                          && t.runden.empty();
+    t.rollen.turnierleiterId = tl;
+    const std::string testname = v.titel;
+    v.titel = "Herbstpokal";
+    a.auffrischen();
+    pruefe(gehalten && !a.durchlaufKnopf()->isVisibleTo(&a) && !a.laufeBisEndrunde() && t.runden.empty(),
+           QStringLiteral("Testmodus: Durchlauf hält bei fehlendem Turnierleiter mit Grund an, ohne „Test:“ kein Durchlauf"));
+    v.titel = testname;
+    if (!bildPfad.isEmpty()) {
+        neu(48);
+        a.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-durchlauf.png")));
+    }
+    // AJS-Runden (WDSF) gehen denselben Weg, ohne den Dialog zu öffnen.
+    if (const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027"); wdsf && wdsf->regeln.ajs.vorhanden) {
+        Veranstaltung w = wdsfOpenMitMeldungen(20, 20, 0);
+        w.titel = "Test: AJS";
+        Turnier &x = w.turniere.front();
+        beginneTurnier(x, "2027-06-01T10:00:00");
+        Kontext kw;
+        kw.v = &w;
+        kw.geaendert = [] {};
+        AblaufSeite aw(kw, nullptr);
+        QStringList mw;
+        aw.setzeMeldung([&](const QString &, const QString &text) { mw << text; });
+        aw.zeige(0);
+        aw.weiter();
+        std::string f;
+        while (x.wertungsrichterIds.size() < 10) {
+            Wertungsrichter j;
+            j.id = naechsteId(w.wertungsrichter);
+            w.wertungsrichter.push_back(j);
+            x.wertungsrichterIds.push_back(j.id);
+        }
+        normalisiere(x);
+        const bool um = !x.runden.empty() && (istAjsRunde(x.runden[0]) || stelleRundeAufAjsUm(x, 0, *wdsf, &f));
+        if (um)
+            x.runden[0].ajs.gruppen = schlageAjsGruppenVor(x.wertungsrichterIds, 2);
+        const bool da = um && aw.laufeBisEndrunde();
+        pruefe(da && x.runden.size() >= 3 && istPlatzierungsrunde(x.runden.back()) && x.ablauf.schritt == Ablaufschritt::Wertung,
+               QStringLiteral("Testmodus: AJS mit 20 Paaren bis zur Endrunde (%1 Runden) %2 %3")
+                   .arg(x.runden.size()).arg(QString::fromStdString(f), mw.join(u'|')));
+    }
+}
+
 // Absolute Wertung (WDSF AJS, kern/ajs.h): ein Halbfinale und ein Finale über
 // den Dialog durchspielen – erfundene Paare und Werte.
 void ajsTest()
@@ -2745,6 +2908,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     exportTest(f, bildPfad);
     digiAblageTest(f);
     ajsTest();
+    testmodusTest(bildPfad);
 
     const Veranstaltung demo = demoVeranstaltung();
     const Runde &demoRunde = *endrunde(demo.turniere[0]);

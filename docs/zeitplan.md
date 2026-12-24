@@ -1,6 +1,8 @@
 # Zeitplan (Konzept)
 
-Stand: 2026-12-24. Konzept, nichts davon ist gebaut.
+Stand: 2026-12-24. Gebaut ist Schritt 1 der Umsetzung, der Kern
+(`kern/zeitplan.h`, Tests in `tests/tst_zeitplan.cpp`). Oberfläche, Displays,
+Druck und Anbindung sind noch Konzept.
 
 Der Zeitplan plant vor dem Turnier die Runden aller Turniere je Tag und Fläche
 aus den aktuellen Starterzahlen, zeigt sie als Zeitachse und führt am Turniertag
@@ -83,9 +85,38 @@ Je Position:
 - berechnete Dauer; Übersteuerung von Tänzen, Gruppenzahl oder Dauer
 - „nicht vor“ (Uhrzeit, optional)
 - veröffentlichte Zeit (eingefroren beim Veröffentlichen)
-- Ist-Start, Ist-Ende; Kennzeichen „geschätzt“
+- Ist-Start, Ist-Ende; Kennzeichen „geschätzt“ (Ablage siehe unten)
 - freier Block: „beginnt von selbst nach dem Vorgänger“, „endet von selbst
   nach der Dauer“, Mindestdauer (für das Aufholen, siehe Prognose)
+
+Paare, Gruppen und Dauer werden nie gespeichert, sondern bei jeder Rechnung
+aus den Turnieren bestimmt.
+
+Runden tragen eine feste Kennung nach ihrer Lage: `vorrunde` (auch General
+Look), `zwischenrunde-1`, `zwischenrunde-2`, …, `hoffnungsrunde`, `endrunde`.
+Fällt eine Zwischenrunde weg, bleibt die Endrunde dieselbe Position mit allen
+Einstellungen.
+
+### Ablage in der Datei
+
+Alle Felder sind additiv, Formatversion 3 bleibt.
+
+- Veranstaltung: `zeitplan` (Vorgaben, Tage mit Positionen, Zeitpunkt der
+  Veröffentlichung).
+- Turnier: `zeitvorgaben` (nur Abweichungen), `siegerehrungIst`.
+- Fläche: `maxPaare` (fehlt = nicht festgelegt).
+- Runde: `istzeiten`, ein Eintrag oder bei Aufteilung einer je Tanz.
+- Freier Block: Ist-Zeiten an der Position.
+
+Die Ist-Zeiten von Runde und Siegerehrung stehen am Turnier, weil ein
+Arbeitsplatz im Netz nur sein ganzes Turnier schickt, nicht den Kopf der
+Veranstaltung.
+
+Dauern stehen in ganzen Sekunden (2,2 Minuten = 132), damit keine
+Gleitkommazahl die Aufrundung verfälscht.
+
+Ein älterer Programmstand übergeht diese Felder und verliert sie beim
+Speichern.
 
 ### Zeitvorgaben
 
@@ -95,11 +126,20 @@ Je Veranstaltung, je Turnier übersteuerbar.
 |---|---|
 | Faktor je Rundentyp (Minuten je Tanz und Gruppe) | Zwischenrunden und Semifinale 2,0 · Finale 2,5 · General Look 1,5 |
 | Faktor erste Runde | 2,0 (Excel: 2,2; siehe „Zuschlag Vorstellung“) |
-| Paare je Gruppe | 8 |
-| Zuschlag Vorstellung (erste Runde eines Turniers) | fest, in Minuten |
+| Paare je Gruppe | 8, siehe unten |
+| Zuschlag Vorstellung (erste Runde eines Turniers) | fest, 3 Minuten |
 | Dauer Siegerehrung | 10 Minuten |
 | Pause zwischen Runden desselben Turniers | aus dem Regelwerk (`pausenvorgabe`) |
-| Aufteilung je Tanz vorschlagen ab | Gruppenzahl, einstellbar |
+| Aufteilung je Tanz vorschlagen ab | 10 Gruppen, einstellbar |
+
+- Der Rundentyp geht vor: Ist die erste Runde ein General Look oder gleich die
+  Endrunde, gilt dessen Faktor; der Zuschlag kommt dazu.
+- Paare je Gruppe: Die Fläche kann festlegen, wie viele Paare im Normalfall
+  höchstens zugleich tanzen. Übersteuerbar je Turnier und je Runde. Es gilt
+  Runde vor Turnier vor Fläche vor Veranstaltung (8). Es zählt die Fläche, auf
+  der die Runde im Plan steht. Eine Gruppenzahl von Hand geht allem vor.
+- Hoffnungsrunden rechnen wie Zwischenrunden, weitere Platzierungsrunden
+  (Kleines Finale) wie das Finale.
 
 ## Berechnung
 
@@ -115,7 +155,10 @@ Je Veranstaltung, je Turnier übersteuerbar.
   Pausenvorgabe liegt.
 - Prüfwerte aus der Excel-Vorlage als Tests im Kern: 5 Tänze × 3 Gruppen ×
   2,2 = 33 min; Finale mit Siegerehrung 5 × 1 × 2,5 + 10 = 23 min; General
-  Look 3 Tänze × 1 × 1,5 = 5 min; Donnerstag 16:45 bis 23:53.
+  Look 3 Tänze × 1 × 1,5 = 5 min; Donnerstag 16:45 bis 23:53. Der letzte ist
+  als Test noch offen, dafür fehlen die Zeilen der Excel-Vorlage.
+- Ohne Rundentabelle im Regelwerk (WDSF außer Open, ab 7 Paaren) gibt es vor
+  dem Turnier keine Runden zum Einplanen. Solange hilft nur ein freier Block.
 
 ### Zuschlag Vorstellung
 
@@ -123,6 +166,7 @@ Je Veranstaltung, je Turnier übersteuerbar.
 - Die Excel rechnet die erste Runde mit Faktor 2,2 statt 2,0. Das ist
   vermutlich derselbe Mehraufwand, nur anteilig. Mit eigenem Zuschlag ist die
   Vorgabe für die erste Runde deshalb 2,0; der Wert bleibt einstellbar.
+- 3 Minuten entsprechen dem Excel-Mehraufwand bei 5 Tänzen und 3 Gruppen.
 
 ### Siegerehrung
 
@@ -149,7 +193,13 @@ Je Veranstaltung, je Turnier übersteuerbar.
   Meldungen neu, nach dem Check-in mit den Anwesenden.
 - Ändert sich die Rundenzahl eines Turniers (eine Zwischenrunde fällt weg oder
   kommt hinzu), erscheint ein Hinweis mit Vorschlag. Das Programm baut den
-  Plan nicht still um.
+  Plan nicht still um. Eine entfallene Runde bleibt markiert stehen und zählt
+  0 Minuten, bis der Vorschlag übernommen ist.
+- „Mit den Anwesenden“ gilt, sobald das Turnier den Schritt Check-in verlassen
+  hat und mindestens zwei Paare anwesend sind.
+- „Turnier einplanen“ setzt zwischen die Runden freie Blöcke „Pause“ nach der
+  Vorgabe des Regelwerks, die von selbst beginnen und enden. Die Uhrzeit des
+  Turniers wird Beginn eines leeren Tages, sonst „nicht vor“ der ersten Runde.
 - Sobald eine Runde angelegt ist, gelten ihre tatsächlichen Werte
   (Startnummern, Tänze, Gruppen der Auslosung) statt der geplanten.
 - Stand „Entwurf“ oder „veröffentlicht“. Beim Veröffentlichen werden die
@@ -161,7 +211,10 @@ Je Veranstaltung, je Turnier übersteuerbar.
 ### Blockwechsel erkennen
 
 Regel wie im Online-Tool: Der Start eines Blocks beendet den laufenden Block
-derselben Fläche. Gebraucht werden also nur Startsignale.
+derselben Fläche. Gebraucht werden also nur Startsignale. Dieses Ende wird
+gerechnet, nicht geschrieben: Der laufende Block kann zu einem Turnier gehören,
+das ein anderer Rechner führt. Einen versehentlichen Start kann man deshalb
+zurücknehmen, der Vorgänger läuft dann weiter.
 
 | Fall | Startsignal |
 |---|---|
@@ -189,8 +242,11 @@ Dauer.
   eines Turnierbeginns gelten als frühester Start.
 - Freie Blöcke dürfen in der Prognose bis zu ihrer Mindestdauer schrumpfen.
   So wird sichtbar, wo sich Verspätung aufholen lässt.
-- Verspätung je Fläche: Prognose minus veröffentlichte Zeit des laufenden
-  bzw. nächsten Blocks, plus Überziehung des laufenden.
+- Verspätung je Fläche: Läuft ein Block, sein Start minus veröffentlichte Zeit
+  plus Überziehung. Sonst Prognose minus veröffentlichte Zeit des nächsten
+  Blocks; darin steckt die Überziehung schon. Negativ heißt vor dem Plan.
+- Runde ohne Startsignal: `Runde::beendet` beendet sie, der Beginn bleibt
+  unbekannt (keine Schätzung, siehe „Offen“).
 - Die Verspätung der Übersicht (`Uebersicht::verspaetung`) kommt künftig aus
   dieser Rechnung.
 
@@ -330,17 +386,20 @@ Phase 2:
 | 2026-12-24 | Lokale Displays liefert das Turnierprogramm selbst als Webseiten |
 | 2026-12-24 | Anbindung an das Online-Tool erst in Phase 2 |
 | 2026-12-24 | Grafische Planung auf der Zeitachse, Blöcke per Ziehen und Ablegen verschiebbar |
+| 2026-12-24 | Erste Runde: Faktor 2,0 plus Zuschlag Vorstellung von 3 Minuten |
+| 2026-12-24 | Aufteilung je Tanz vorschlagen ab 10 Gruppen |
+| 2026-12-24 | Aufgeteilte Runden rechnen in Sekunden, gerundet wird nur die Anzeige |
+| 2026-12-24 | Ist-Zeiten von Runde und Siegerehrung stehen am Turnier, die freier Blöcke an der Position |
+| 2026-12-24 | Entfallene Runde bleibt markiert stehen und zählt 0 Minuten, bis der Vorschlag übernommen ist |
+| 2026-12-24 | Höchstzahl Paare zugleich als Vorgabe je Fläche, übersteuerbar je Turnier und je Runde |
 
 ## Offen
 
 - Umfang der lokalen Displays gegenüber dem Display des Online-Tools
   (Hinweistexte, Logos, Sponsoren, Sprachen).
 - Startsignal für Runden auf Papier (Knopf „Runde läuft“ oder Schätzung).
-- Vorgabe für den Faktor der ersten Runde (2,0 mit Zuschlag oder 2,2 wie
-  Excel) und Rundung aufgeteilter Runden in Sekunden: Vorschlag, nicht
-  bestätigt.
-- Vorgabewert des Zuschlags Vorstellung und Schwelle für die Aufteilung je
-  Tanz.
+- Erneutes Veröffentlichen am Turniertag: Der Kern friert die geplanten Zeiten
+  ein, nicht die Prognose. Ob dann die Prognose gelten soll, ist zu klären.
 - Rundentypen der Excel ohne Entsprechung im Programm (zum Beispiel
   „SF WO“, Faktor 2,5).
 - Mehrere Flächen: Abhängigkeiten zwischen Flächen (ein Turnier wechselt die

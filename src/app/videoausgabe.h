@@ -25,10 +25,10 @@
 #include <QColor>
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QHash>
 #include <QList>
 #include <QPointer>
 #include <QRect>
-#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTime>
@@ -39,6 +39,7 @@
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
+class QFrame;
 class QLabel;
 class QLineEdit;
 class QPainter;
@@ -90,15 +91,17 @@ struct Videowahl {
     QString pauseMit;      // Pause: was danach kommt, darf leer sein
 };
 
+inline constexpr int kOhnePlatz = -1; // disqualifiziert oder ohne Platz
+
 struct Videozeile {
     QString links;  // Platz oder Startnummer
     QString mitte;  // Name
     QString rechts; // Verein
     QString rechtsUnten; // Bundesland oder Ländercode
-    int rang = 0;   // Platz für die Medaillenfarbe; 0 = `links` ist kein Platz
+    int rang = 0;   // Platz für die Medaillenfarbe; 0 = `links` ist kein Platz, kOhnePlatz = graues Feld
     QString flagge; // Kennung für flaggenbild(), "" = keine
     QStringList mitteKurz; // kürzere Fassungen des Namens, längste zuerst
-    QStringList werte;     // je Eintrag in Videoszene::spalten, statt `rechts`
+    QStringList werte;     // je Eintrag in Videoszene::spalten, statt `rechts`; leer = `rechts` über die Spalten
     bool operator==(const Videozeile &) const = default;
 };
 
@@ -131,8 +134,11 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w);
 QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnummer);
 // Turniertitel; ohne Titel aus Startgruppe, Klasse und Art.
 QString videoTurnierName(const Turnier &t);
-// Letzte Runde ist eine Endrunde und werteEndrundeImTurnier(...).auswertbar.
+// Letzte Runde ist eine Endrunde, vollständig ausgewertet, und keine angesetzte
+// Stichrunde um Platz 1 steht noch aus.
 bool videoErgebnisSteht(const Turnier &t);
+// Platz 1 ist geteilt und die angesetzte Stichrunde noch nicht ausgewertet?
+bool videoStichrundeOffen(const Turnier &t);
 
 enum class Videohintergrund { Schwarz, Keyfarbe, Bild };
 
@@ -261,19 +267,23 @@ public:
     bool zuletztGesendet(Videobild bild) const;
     // Vorschau auf Sendung geben; false, wenn dort nichts Zeigbares liegt.
     bool sende();
+    // Wie sende(), fragt aber vor dem ersten Ergebnisbild eines Turniers nach,
+    // wenn die Ausgabe läuft. „Jetzt zeigen“ gibt das Ergebnis zugleich frei.
+    bool sendeMitRueckfrage();
     // Sendebild leeren (nur Hintergrund); `grund` erscheint im Steuerfenster.
     void nimmWeg(const QString &grund = QString());
     Videowahl wahl() const { return m_wahl; }             // Vorschau
     const Videoszene &szene() const { return m_szene; }   // Vorschau
-    // Darf die Fernsteuerung Ergebnis, Wertung und Siegerehrung des gewählten Turniers
-    // senden? Der Bediener hakt das zur Siegerehrung an; nach einer Korrektur
-    // des Ergebnisses erlischt es.
+    // Sind Ergebnis, Wertung und Siegerehrung des gewählten Turniers freigegeben? Sonst
+    // sendet die Fernsteuerung sie nicht und sendeMitRueckfrage() fragt nach. Gilt
+    // nur für den Ergebnisstand bei der Freigabe; jede Korrektur hebt sie auf.
     bool ergebnisFreigegeben() const;
     void setzeErgebnisFreigabe(bool an);
     Videowahl sendewahl() const { return m_sendewahl; }
     const Videoszene &sendeszene() const { return m_sendeszene; }
     VideoAusgabe *ausgabe() const { return m_ausgabe; }
-    // Ausgabefenster auf dem gewählten Bildschirm öffnen bzw. schließen.
+    // Ausgabefenster auf dem gewählten Bildschirm öffnen bzw. schließen. Es
+    // beginnt leer: Was vorher geprobt wurde, geht nicht von selbst hinaus.
     void setzeAusgabeAktiv(bool an);
     bool ausgabeAktiv() const { return m_ausgabe != nullptr; }
     // Zeichenweg des Ausgabefensters, auch bei laufender Ausgabe. Speichert die Wahl.
@@ -285,6 +295,8 @@ protected:
     // Esc schließt das Steuerfenster nicht (die Ausgabe liefe sonst mit zu).
     void keyPressEvent(QKeyEvent *e) override;
     void showEvent(QShowEvent *e) override;
+    // Mausrad über Auswahl- und Zahlenfeldern verstellt nichts, es rollt die Spalte.
+    bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
     void fuelleTurniere();
@@ -301,7 +313,12 @@ private:
     void starteAutoAus();
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
-    int freigabeSchluessel() const;
+    int freigabeSchluessel(int turnier) const;
+    void pruefeFreigaben();
+    // Runde, an der der Ablauf des gewählten Turniers steht, wenn eine andere gewählt ist; sonst -1.
+    int andereLaufendeRunde() const;
+    // Laufendes Turnier, wenn das gewählte nicht läuft; sonst -1.
+    int anderesLaufendesTurnier() const;
     void seiteZurueck();
     void schritt(QComboBox *box, int d);
     void ladeEinstellungen();
@@ -321,7 +338,8 @@ private:
     int m_sendestarterId = 0;   // Paar auf Sendung; die Startnummer kann neu vergeben werden
     int m_listenTurnier = -1;   // Turnier und Runde, zu denen die Auswahllisten gehören
     int m_listenRunde = -1;
-    QSet<int> m_freigegeben;    // Schlüssel siehe freigabeSchluessel()
+    QHash<int, QString> m_freigegeben; // freigabeSchluessel() → Ergebnisstand bei der Freigabe
+    QString m_freigabehinweis;  // warum eine Freigabe erloschen ist
     Videogestaltung m_gestaltung;
     Zeichenweg m_zeichenweg = Zeichenweg::Prozessor;
     QString m_zeichenhinweis;   // warum die Grafikkarte nicht (mehr) genutzt wird
@@ -331,7 +349,8 @@ private:
     QSpinBox *m_gruppe, *m_seite;
     QLineEdit *m_text1, *m_text2;
     QButtonGroup *m_bilder;
-    QPushButton *m_start, *m_farbe, *m_bildwahl, *m_senden, *m_weg;
+    QPushButton *m_start, *m_farbe, *m_bildwahl, *m_senden, *m_weg, *m_zumTurnier, *m_zurRunde;
+    QFrame *m_sendekasten = nullptr;
     QLabel *m_hinweis, *m_sendetitel;
     VideoAusgabe *m_vorschau, *m_sendung;
     QPointer<VideoAusgabe> m_ausgabe;

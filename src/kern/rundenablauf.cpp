@@ -408,6 +408,30 @@ bool istHoffnungsrunde(const Turnier &t, int ri)
     return false;
 }
 
+bool folgerundeOhneBeste(const Turnier &t, int ri)
+{
+    if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
+        return false;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    if (!istAuswahlrunde(r))
+        return false;
+    const std::vector<int> weiter = weitergekommene(t, ri); // aufsteigend
+    const std::vector<int> summen = kreuzsummenDerRunde(r);
+    int besteWeiter = 0;
+    for (std::size_t i = 0; i < summen.size(); ++i)
+        if (std::binary_search(weiter.begin(), weiter.end(), r.startnummern[i]))
+            besteWeiter = std::max(besteWeiter, summen[i]);
+    int bessere = 0;
+    for (std::size_t i = 0; i < summen.size(); ++i) {
+        const int nr = r.startnummern[i];
+        const bool ausfall = std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
+                                         [nr](const Rundenausfall &a) { return a.startnummer == nr; });
+        if (!ausfall && summen[i] > besteWeiter && !std::binary_search(weiter.begin(), weiter.end(), nr))
+            ++bessere;
+    }
+    return bessere >= 2;
+}
+
 std::string rundenName(const Turnier &t, int ri)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
@@ -468,9 +492,10 @@ std::vector<int> kreuzsummenDerRunde(const Runde &r)
     return summen;
 }
 
-int standardGruppenzahl(int paare)
+int standardGruppenzahl(int paare, int paareJeGruppe)
 {
-    return std::max(1, (paare + 7) / 8);
+    const int je = std::max(1, paareJeGruppe);
+    return std::max(1, (paare + je - 1) / je);
 }
 
 int kreuzvorgabeOhneGesetzte(int kreuzvorgabe, int gesetzte)

@@ -32,6 +32,8 @@ tz_test(tst_upload upload)
 tz_test(tst_sicherung daten)
 # Absolute Wertung (WDSF AJS); Testvektoren erfunden (tests/daten/ajs).
 tz_test(tst_ajs daten)
+# Testmodus („Test: …“): zufällig ausgefüllte Runden müssen auswertbar sein.
+tz_test(tst_testmodus daten)
 target_compile_definitions(tst_ajs PRIVATE TZ_AJS_DATEN="${PROJECT_SOURCE_DIR}/tests/daten/ajs/testvektoren.json")
 # Startgeld: Rechenfunktion, Buchen, Speichern/Laden (2026-12-20).
 tz_test(tst_startgeld daten)
@@ -44,6 +46,8 @@ target_compile_definitions(tst_equality PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_D
 tz_test(tst_doppelstart esv daten)
 # Kombinierte Turniere (TSO F I 6.1/6.2, 7.1.10; Paket 1).
 tz_test(tst_kombiniert esv daten)
+# Zeitplan (docs/zeitplan.md): Berechnung, Nachführen, Prognose, Speichern.
+tz_test(tst_zeitplan daten)
 # Vergleichslauf (Regel-Engine-Entwurf 5.2, Schritt 0): Referenzausgabe unter
 # tests/daten/vergleichslauf; neu schreiben mit TANZTURNIER_VERGLEICHSLAUF_NEU=1.
 tz_test(tst_vergleichslauf druck htmlexport esv server)

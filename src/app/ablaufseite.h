@@ -31,6 +31,7 @@ class QStackedWidget;
 namespace tz {
 
 class RundenSeite;
+class AjsRundenDialog;
 enum class AjsDialogSeite;
 
 // Eingabe eines Wertungszettels: Zeilen = Paare, Spalten = Tänze.
@@ -120,6 +121,14 @@ public:
     // nächsten noch offenen wechseln (Fokus aufs erste Feld); sind alle erfasst,
     // Fokus auf „Weiter“. Blättern: nächster (+1) / voriger (-1) Wertungsrichter.
     void zettelFertigUndWeiter();
+    // Testmodus: offene Wertungen der Runde zufällig ausfüllen (kern/testmodus.h).
+    void fuelleZufaellig();
+    QPushButton *zufallKnopf() const { return m_zufall; }
+    // Testmodus: alle Schritte bis zur Wertung der Endrunde ausführen (Check-in,
+    // Auslosung, Wertungen, Schnitt); die Endrunde selbst bleibt offen. Hält an,
+    // wo eine Angabe fehlt, und nennt den Grund. true = Endrunde erreicht.
+    bool laufeBisEndrunde();
+    QPushButton *durchlaufKnopf() const { return m_durchlauf; }
     void blaettereWertungsrichter(int richtung);
     QGroupBox *genehmigungBox() const { return m_genehmigungBox; }
     QPushButton *stichrundenKnopf() const { return m_stichKnopf; }
@@ -197,6 +206,10 @@ private:
     void fuelleRundenermittlung();
     void waehleWertungsverfahren();
     bool ajsDialog(AjsDialogSeite seite);
+    bool uebernehmeAjs(const AjsRundenDialog &d); // Ergebnis des Dialogs ins Turnier
+    bool testWertung();        // Testmodus: Wertungen füllen, bis ein Schnitt möglich ist
+    void testSchnitt();        // Testmodus: zulässigen Schnitt wählen
+    bool testAjsFolgerunde();  // Testmodus: Folgerunde einer AJS-Runde ohne Dialog
     void fuelleWertung();
     void fuelleZettel();
     void fuelleQualifikation();
@@ -260,6 +273,9 @@ private:
     // Wertung
     QStackedWidget *m_wertungStapel;
     QWidget *m_klassischeWertung, *m_ajsWertung;
+    QWidget *m_testleiste = nullptr;
+    QPushButton *m_zufall = nullptr;
+    QPushButton *m_durchlauf = nullptr;
     QComboBox *m_wrWahl;
     ZettelTabelle *m_zettel;
     QCheckBox *m_zettelFertig;

@@ -171,5 +171,8 @@ struct Pausenvorgabe {
 // Werte aus den Pausenregeln des Regelwerks (Minuten, nach General Look,
 // Pflicht für alle oder nur die vergebenen Turnierformen).
 Pausenvorgabe pausenvorgabe(const Turnier &t, int ri, const Regelwerk &regeln);
+// Dasselbe vor dem Turnier, wenn die Runde erst geplant ist (Zeitplan).
+struct GeplanteRunde; // kern/rundenablauf.h
+Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const Regelwerk &regeln);
 
 } // namespace tz
