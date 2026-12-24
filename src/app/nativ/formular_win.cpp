@@ -148,47 +148,44 @@ public:
         }
     }
 
-    // Echte Maus- und Tastatureingabe: prüft auch, dass Qt die Tasten an die Insel weiterreicht.
+    // Echte Maus- und Tastatureingabe: prüft auch, dass der Tastaturfokus in die Insel wechselt.
+    bool probeKlicken() override
+    {
+        const auto t = finde<ctl::TextBox>(QStringLiteral("f_f0"));
+        if (!t)
+            return false;
+        const auto punkt = t.TransformToVisual(m_wurzel).TransformPoint(
+            {static_cast<float>(t.ActualWidth() / 2), static_cast<float>(t.ActualHeight() / 2)});
+        const double f = m_insel->devicePixelRatioF();
+        POINT ort{static_cast<LONG>(punkt.X * f), static_cast<LONG>(punkt.Y * f)};
+        ClientToScreen(reinterpret_cast<HWND>(m_insel->winId()), &ort);
+        SetCursorPos(ort.x, ort.y);
+        INPUT e[2]{};
+        e[0].type = e[1].type = INPUT_MOUSE;
+        e[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+        e[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
+        return SendInput(2, e, sizeof(INPUT)) == 2;
+    }
     bool probeTippen(const QString &text) override
     {
-        for (auto it = m_werte.cbegin(); it != m_werte.cend(); ++it) {
-            const auto t = finde<ctl::TextBox>(QStringLiteral("f_") + it.key());
-            if (!t || it.key() != QLatin1String("f0"))
-                continue;
-            const auto punkt = t.TransformToVisual(m_wurzel).TransformPoint(
-                {static_cast<float>(t.ActualWidth() / 2), static_cast<float>(t.ActualHeight() / 2)});
-            const double f = m_insel->devicePixelRatioF();
-            POINT ort{static_cast<LONG>(punkt.X * f), static_cast<LONG>(punkt.Y * f)};
-            ClientToScreen(reinterpret_cast<HWND>(m_insel->winId()), &ort);
-            SetCursorPos(ort.x, ort.y);
-            std::vector<INPUT> e;
-            auto maus = [&e](DWORD art) {
-                INPUT i{};
-                i.type = INPUT_MOUSE;
-                i.mi.dwFlags = art;
-                e.push_back(i);
-            };
-            auto taste = [&e](WORD vk, WORD zeichen, bool hoch) {
-                INPUT i{};
-                i.type = INPUT_KEYBOARD;
-                i.ki.wVk = vk;
-                i.ki.wScan = zeichen;
-                i.ki.dwFlags = (vk ? 0 : KEYEVENTF_UNICODE) | (hoch ? KEYEVENTF_KEYUP : 0);
-                e.push_back(i);
-            };
-            maus(MOUSEEVENTF_LEFTDOWN);
-            maus(MOUSEEVENTF_LEFTUP);
-            taste(VK_CONTROL, 0, false);
-            taste('A', 0, false);
-            taste('A', 0, true);
-            taste(VK_CONTROL, 0, true);
-            for (const QChar c : text) {
-                taste(0, c.unicode(), false);
-                taste(0, c.unicode(), true);
-            }
-            return SendInput(static_cast<UINT>(e.size()), e.data(), sizeof(INPUT)) == e.size();
+        std::vector<INPUT> e;
+        auto taste = [&e](WORD vk, WORD zeichen, bool hoch) {
+            INPUT i{};
+            i.type = INPUT_KEYBOARD;
+            i.ki.wVk = vk;
+            i.ki.wScan = zeichen;
+            i.ki.dwFlags = (vk ? 0 : KEYEVENTF_UNICODE) | (hoch ? KEYEVENTF_KEYUP : 0);
+            e.push_back(i);
+        };
+        taste(VK_CONTROL, 0, false);
+        taste('A', 0, false);
+        taste('A', 0, true);
+        taste(VK_CONTROL, 0, true);
+        for (const QChar c : text) {
+            taste(0, c.unicode(), false);
+            taste(0, c.unicode(), true);
         }
-        return false;
+        return SendInput(static_cast<UINT>(e.size()), e.data(), sizeof(INPUT)) == e.size();
     }
 
 private:
