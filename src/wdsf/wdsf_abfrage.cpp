@@ -11,6 +11,7 @@
 //   wettbewerb <nummer>
 //   veranstaltungen <von> <bis> [ort]   Ort genau wie bei der WDSF
 //   veranstaltung <gruppe>          alle Wettbewerbe einer Veranstaltung
+//   uebernahme <gruppe>             was „Aus WDSF-Datenbank …“ daraus anlegen würde
 //   startliste <wettbewerb>
 //   teilnehmer <nummer>
 //   offizielle <wettbewerb>
@@ -19,6 +20,7 @@
 //   rangliste <altersgruppe> <disziplin> <division> [anzahl]
 //   export-personen | export-paare  nur die Anzahl
 #include "wdsfclient.h"
+#include "wdsfimport.h"
 
 #include <QCoreApplication>
 #include <QTextStream>
@@ -111,6 +113,37 @@ int main(int argc, char **argv)
                         << w.division << "  " << w.art << "  " << w.status << "\n";
             fertig();
         });
+    } else if (was == QLatin1String("uebernahme")) {
+        auto *lader = new WdsfVeranstaltungslader(c, &c);
+        WdsfGruppe g;
+        g.id = a(1).toInt();
+        QObject::connect(lader, &WdsfVeranstaltungslader::fehlgeschlagen, [&](const QString &text) {
+            aus << "Fehler: " << text << "\n";
+            fertig();
+        });
+        QObject::connect(lader, &WdsfVeranstaltungslader::wettbewerbeGeladen, [&, lader, g](const QList<WdsfWettbewerb> &l) {
+            lader->ladeDaten(g, l);
+        });
+        QObject::connect(lader, &WdsfVeranstaltungslader::datenGeladen, [&](const WdsfVeranstaltungsdaten &daten) {
+            WdsfImportbericht b;
+            const Veranstaltung v = veranstaltungAusWdsf(daten, QStringLiteral("Probe"), &b);
+            aus << QString::fromStdString(v.datumVon) << " bis " << QString::fromStdString(v.datumBis) << ": " << b.turniere
+                << " Turniere, " << b.paare << " Paare, " << b.meldungen << " Meldungen, " << b.wertungsrichter << " Wertungsrichter, "
+                << v.funktionaere.size() << " weitere Offizielle\n";
+            for (const Turnier &t : v.turniere)
+                aus << QString::fromStdString(t.datum) << "  " << QString::fromStdString(t.turnierNummer) << "  "
+                    << QString::fromStdString(t.turnierform) << " | " << QString::fromStdString(t.startgruppe) << " | "
+                    << QString::fromStdString(t.turnierart) << "  " << t.meldungen.size() << " Paare, " << t.wertungsrichterIds.size()
+                    << " WR, Chairperson " << (t.rollen.chairmanId ? "ja" : "nein") << "\n";
+            int ohneMin = 0;
+            for (const Starter &st : v.starter)
+                ohneMin += st.partner.wdsfId.empty() || st.partnerin.wdsfId.empty();
+            aus << "Paare ohne vollständige MIN: " << ohneMin << "\n";
+            for (const QString &h : b.hinweise)
+                aus << "Hinweis: " << h << "\n";
+            fertig();
+        });
+        lader->ladeWettbewerbe(g);
     } else if (was == QLatin1String("wettbewerb")) {
         c.wettbewerb(a(1).toInt(), [&](const auto &e) {
             if (gut(e.fehler)) {

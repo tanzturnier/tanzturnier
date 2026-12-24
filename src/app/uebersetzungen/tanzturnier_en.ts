@@ -7313,6 +7313,34 @@ The file %3 can be restored from the bin.</translation>
 
 “New event …” creates one, “Create demo event” a fictitious one in the middle of the competition day for trying things out. Events of other computers on the network appear here automatically.</translation>
     </message>
+    <message>
+        <source>Aus WDSF-Datenbank …</source>
+        <translation>From WDSF database …</translation>
+    </message>
+    <message>
+        <source>Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter und gemeldete Paare. Braucht das API-Token der WDSF.</source>
+        <translation>Creates an event from the WDSF calendar: competitions, adjudicators and registered couples. Requires the WDSF API token.</translation>
+    </message>
+    <message>
+        <source>Der Ordner „%1“ lässt sich nicht anlegen.</source>
+        <translation>The folder “%1” cannot be created.</translation>
+    </message>
+    <message>
+        <source>WDSF-Zugang fehlt</source>
+        <translation>WDSF access missing</translation>
+    </message>
+    <message>
+        <source>Für den Abruf braucht das Programm das API-Token der WDSF. Es wird im nächsten Schritt eingetragen und lässt sich später unter Turnier → WDSF-Zugang … ändern.</source>
+        <translation>The program needs the WDSF API token to fetch data. You enter it in the next step and can change it later under Competition → WDSF access ….</translation>
+    </message>
+    <message>
+        <source>Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
+        <translation>Imported: %1 competitions, %2 couples with %3 entries, %4 adjudicators. Please check dances, competition type and panel for each competition.</translation>
+    </message>
+    <message>
+        <source>Veranstaltung angelegt</source>
+        <translation>Event created</translation>
+    </message>
 </context>
 <context>
     <name>tz::CheckinFenster</name>
@@ -16169,6 +16197,131 @@ Stop output anyway?</translation>
     <message>
         <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
         <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfVeranstaltungDialog</name>
+    <message>
+        <source>Veranstaltung aus der WDSF-Datenbank</source>
+        <translation>Event from the WDSF database</translation>
+    </message>
+    <message>
+        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter und gemeldete Paare. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
+        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators and registered couples. Data is only read, nothing is sent to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Ort wie im Kalender der WDSF (optional)</source>
+        <translation>Location as in the WDSF calendar (optional)</translation>
+    </message>
+    <message>
+        <source>Die WDSF vergleicht den Ort genau, etwa „Cluj Napoca“. Leer: alle Orte im Zeitraum.</source>
+        <translation>The WDSF matches the location exactly, e.g. “Cluj Napoca”. Empty: all locations in the period.</translation>
+    </message>
+    <message>
+        <source>Suchen</source>
+        <translation>Search</translation>
+    </message>
+    <message>
+        <source>Von</source>
+        <translation>From</translation>
+    </message>
+    <message>
+        <source>bis</source>
+        <translation>to</translation>
+    </message>
+    <message>
+        <source>Datum</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Ort</source>
+        <translation>Location</translation>
+    </message>
+    <message>
+        <source>Land</source>
+        <translation>Country</translation>
+    </message>
+    <message>
+        <source>Wettbewerbe</source>
+        <translation>Competitions</translation>
+    </message>
+    <message>
+        <source>Wettbewerb</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Art</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Titel</source>
+        <translation>Title</translation>
+    </message>
+    <message>
+        <source>Anlegen und öffnen</source>
+        <translation>Create and open</translation>
+    </message>
+    <message>
+        <source>Zu dieser Veranstaltung führt die WDSF keine Wettbewerbe.</source>
+        <translation>The WDSF lists no competitions for this event.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Wettbewerben lassen sich übernehmen.</source>
+        <translation>%1 of %2 competitions can be imported.</translation>
+    </message>
+    <message>
+        <source>Suche im Kalender der WDSF …</source>
+        <translation>Searching the WDSF calendar …</translation>
+    </message>
+    <message>
+        <source>Keine Veranstaltung gefunden. Der Ort muss so geschrieben sein wie im Kalender der WDSF.</source>
+        <translation>No event found. The location must be spelled as in the WDSF calendar.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Veranstaltung(en) gefunden. Eine auswählen, um ihre Wettbewerbe zu sehen.</source>
+        <translation>
+            <numerusform>%n event found. Select it to see its competitions.</numerusform>
+            <numerusform>%n events found. Select one to see its competitions.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lade die Wettbewerbe …</source>
+        <translation>Loading the competitions …</translation>
+    </message>
+    <message>
+        <source>Lade Wertungsrichter und Paare. Jedes Paar wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
+        <translation>Loading adjudicators and couples. Each couple is fetched individually; large fields take a while.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfVeranstaltungslader</name>
+    <message>
+        <source>Disziplin „%1“ führt das Programm nicht.</source>
+        <translation>The program does not handle the discipline “%1”.</translation>
+    </message>
+    <message>
+        <source>Der Wettbewerb ist abgesagt.</source>
+        <translation>The competition is cancelled.</translation>
+    </message>
+    <message>
+        <source>%1 nicht übernommen: %2</source>
+        <translation>%1 not imported: %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 hat bei der WDSF den Buchstaben %3, im Programm %4.</source>
+        <translation>%1: %2 has letter %3 at the WDSF, %4 in the program.</translation>
+    </message>
+    <message>
+        <source>%1: Team „%2“ nicht übernommen.</source>
+        <translation>%1: team “%2” not imported.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.</source>
+        <translation>%1: number %2 of %3 is already taken; the couple has number %4.</translation>
     </message>
 </context>
 <context>

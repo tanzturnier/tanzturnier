@@ -68,6 +68,11 @@ QJsonObject teilnehmerGanz(int id)
         return QJsonObject{{"kind", "onScaleSkating"}, {"adjudicator", wr}, {"tq", 8.5}, {"mm", "9.25"}, {"ps", 8}, {"cp", 9},
                            {"reduction", 0}, {"set", false}};
     };
+    if (id == 502) // zweites Paar der Startliste, ohne Wertungen
+        return {{"id", id}, {"number", 0}, {"status", "Registered"}, {"name", "Probe, Paul - Test, Tina"}, {"country", "Austria"},
+                {"coupleId", "rls-2"}, {"competitionId", 4711},
+                {"athletes", QJsonArray{QJsonObject{{"name", "Paul"}, {"surname", "Probe"}, {"min", 10000003}, {"country", "Austria"}},
+                                        QJsonObject{{"name", "Tina"}, {"surname", "Test"}, {"min", 10000004}, {"country", "Austria"}}}}};
     return {{"id", id},
             {"number", 12},
             {"status", "Present"},

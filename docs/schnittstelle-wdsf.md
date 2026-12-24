@@ -274,6 +274,28 @@ Die WDSF fasst alle Wettbewerbe an einem Ort über ein oder mehrere Tage zu eine
 
 Probe 2026-12-24 an einer abgeschlossenen Veranstaltung: eine Gruppe mit 9 Wettbewerben an zwei Tagen, im geprüften Wettbewerb 51 Teilnehmer und die Offiziellen mit Buchstaben. Was die WDSF nicht liefert: Zeitplan (nur für Auswerter unter `schedule`, nicht gebaut), Flächen, Rundenzahl und Vereine; als Herkunft gibt es nur das Land.
 
+### Veranstaltung aus der WDSF-Datenbank anlegen
+
+In der Veranstaltungsauswahl steht neben „Neue Veranstaltung …“ der Knopf „Aus WDSF-Datenbank …“ (`app/wdsfveranstaltung.h`). Fehlt das Token, öffnet sich zuerst der Dialog „WDSF-Zugang“. Danach: Zeitraum und wahlweise Ort eingeben, suchen, eine Veranstaltung auswählen, Wettbewerbe an- oder abwählen, Titel prüfen, „Anlegen und öffnen“. Das Laden übernimmt `WdsfVeranstaltungslader`, die Abbildung ins Datenmodell `veranstaltungAusWdsf` (beide `wdsf/wdsfimport.h`, ohne Oberfläche testbar).
+
+Was übernommen wird:
+
+| WDSF | Programm |
+| --- | --- |
+| Gruppe: Ort, erster und letzter Tag | Turnierstätte Ort, `datumVon`, `datumBis` |
+| Wettbewerb | Turnier, Wettbewerbsart „Einzel“, Zulassung „WDSF“; die Nummer des Wettbewerbs steht in `turnierNummer` |
+| `discipline` STANDARD, LATIN, TEN DANCE | Turnierart Standard, Latein, Kombination mit den fünf bzw. zehn Tänzen |
+| `age` („JUNIOR II“) | Startgruppe („Junior II“) |
+| `competitionType` | Turnierform: OPEN → WDSF Open, INTERNATIONAL OPEN, WORLD OPEN (auch „NS“), GRAND SLAM, WORLD CHAMPIONSHIP → WDSF WM, WORLD CUP; Kontinent + CHAMPIONSHIP → WDSF KM, andere Region + CHAMPIONSHIP → WDSF SubKM, Kontinent + CUP → WDSF Continental Cup. Unbekanntes bleibt als „WDSF <Art>“ stehen und gilt damit weiter als WDSF-Turnier |
+| Offizielle mit Aufgabe „Adjudicator“ | Wertungsrichter (Buchstabe, Name, Land, MIN als Verbands-ID), je Turnier in der Reihenfolge der Buchstaben |
+| übrige Offizielle | Offizielle; die Chairperson wird dem Turnier als Rolle zugeteilt |
+| Teilnehmer mit `athletes` | Starter (Paar; Vor- und Nachname, MIN je Person, `coupleId` als Paar-ID, Land), Meldung mit der Startnummer der WDSF |
+| Status Excused, Noshow, Withdrawn | Meldung fehlt entschuldigt, fehlt unentschuldigt, abgemeldet |
+
+Regeln der Übernahme: Dasselbe Paar in mehreren Wettbewerben ist ein Starter (erkannt an `coupleId`, sonst an den beiden MIN). Dieselbe Person als Wertungsrichter in mehreren Wettbewerben steht einmal in der Liste; hat sie dort verschiedene Buchstaben, behält sie den ersten und der Bericht nennt die Abweichung. Die Startnummern gelten je Turnier (`StartnummernModus::JeTurnier`), weil die WDSF sie je Wettbewerb vergibt. Ländernamen werden auf das Kürzel des Programms abgebildet („Germany“ → „GER“), zuerst über die eigene Länderliste, sonst über `/country`. Nicht übernommen werden Disziplinen, die das Programm nicht führt (Breaking, Stage, Formation über diesen Weg), abgesagte Wettbewerbe, Teams, Ergebnisse und Wertungen; der Bericht nach dem Anlegen zählt das auf. Flächen, Zeitplan, Runden, Turnierleitung und Startgeld liefert die WDSF nicht.
+
+Probe 2026-12-24 mit `wdsf_abfrage uebernahme 8643` (Cluj Napoca, zwei Tage): 9 Turniere, 188 Paare mit 342 Meldungen, 35 Wertungsrichter, 5 weitere Offizielle, alle Paare mit beiden MIN, Dauer 78 Sekunden.
+
 ### Befund gegen die echte API (2026-12-24)
 
 - Token im Kopf `X-WDSF-API-Key` wird angenommen; `Accept: application/json` genügt, der `Content-Type` der Antwort nennt den Medientyp wie erwartet.
@@ -295,6 +317,6 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 
 ### Was fehlt
 
-- Oberfläche für die Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen, Rangliste anzeigen und Sternpaare zuordnen, Offizielle und Startliste eines Wettbewerbs ins Turnier übernehmen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
-- Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft.
+- Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen, Rangliste anzeigen und Sternpaare zuordnen, Offizielle und Startliste eines Wettbewerbs ins Turnier übernehmen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
+- Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“ ruft bisher ohne diese Sperre ab.
 - Alles Schreibende: Offizielle und Startliste melden, Ergebnisse, Status, Zeitplan (Abschnitt 3).
