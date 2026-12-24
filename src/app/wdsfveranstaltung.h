@@ -1,0 +1,70 @@
+// Dialog „Aus der WDSF-Datenbank …“ der Veranstaltungsauswahl: eine
+// Veranstaltung der WDSF suchen, Wettbewerbe wählen und daraus eine neue
+// Veranstaltung bauen (docs/schnittstelle-wdsf.md Abschnitt 7). Nur lesend.
+#pragma once
+
+#include "wdsf/wdsfimport.h"
+
+#include <QDialog>
+
+class QDateEdit;
+class QLabel;
+class QLineEdit;
+class QProgressBar;
+class QPushButton;
+class QTableWidget;
+class QTreeWidget;
+
+namespace tz {
+
+class WdsfVeranstaltungDialog : public QDialog {
+    Q_OBJECT
+public:
+    explicit WdsfVeranstaltungDialog(const QString &token, QWidget *eltern = nullptr);
+
+    // Nach accept(): die fertige Veranstaltung (ohne Kennung, ungespeichert).
+    const Veranstaltung &veranstaltung() const { return m_veranstaltung; }
+    const WdsfImportbericht &bericht() const { return m_bericht; }
+
+    // Für den Selbsttest
+    void setzeBasis(const QUrl &basis) { m_client.setzeBasis(basis); }
+    void setzeZeitraum(const QDate &von, const QDate &bis) const;
+    WdsfClient &client() { return m_client; }
+    QPushButton *suchKnopf() const { return m_suchen; }
+    QPushButton *anlegeKnopf() const { return m_anlegen; }
+    QTableWidget *gruppenliste() const { return m_gruppen; }
+    QTreeWidget *wettbewerbsliste() const { return m_wettbewerbe; }
+    QLineEdit *titelfeld() const { return m_titel; }
+    QLineEdit *ortfeld() const { return m_ort; }
+    QLabel *meldung() const { return m_meldung; }
+
+    void reject() override; // bricht laufende Abrufe ab
+
+private:
+    void suche();
+    void gruppeGewaehlt();
+    void lade();
+    void aktualisiere();
+    void zeige(const QString &text, bool fehler = false);
+    QList<WdsfWettbewerb> gewaehlt() const;
+
+    WdsfClient m_client;
+    WdsfVeranstaltungslader m_lader;
+    QList<WdsfGruppe> m_treffer;
+    QList<WdsfWettbewerb> m_liste;
+    QHash<QString, QString> m_kuerzel; // Ländername klein → Kürzel
+    Veranstaltung m_veranstaltung;
+    WdsfImportbericht m_bericht;
+    bool m_laedt = false;
+    int m_suchlauf = 0;
+
+    QDateEdit *m_von, *m_bis;
+    QLineEdit *m_ort, *m_titel;
+    QPushButton *m_suchen, *m_anlegen;
+    QTableWidget *m_gruppen;
+    QTreeWidget *m_wettbewerbe;
+    QProgressBar *m_fortschritt;
+    QLabel *m_meldung;
+};
+
+} // namespace tz

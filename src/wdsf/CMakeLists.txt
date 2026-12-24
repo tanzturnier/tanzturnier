@@ -1,0 +1,18 @@
+# WDSF-API v2, nur lesend (docs/schnittstelle-wdsf.md Abschnitt 7). Nur Qt
+# Network, keine Oberfläche; das Token reicht die App herein.
+add_library(wdsf STATIC wdsftypen.h wdsfjson.h wdsfjson.cpp wdsfclient.h wdsfclient.cpp wdsfimport.h wdsfimport.cpp)
+target_include_directories(wdsf PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(wdsf PUBLIC kern Qt6::Core Qt6::Network)
+
+if(BUILD_TESTING)
+    # Nachbau der API und Abfragen von der Kommandozeile; werden nicht installiert.
+    add_library(wdsfattrappe STATIC wdsfattrappe.h wdsfattrappe.cpp)
+    target_link_libraries(wdsfattrappe PUBLIC http)
+    add_executable(wdsf_testserver wdsf_testserver.cpp)
+    target_link_libraries(wdsf_testserver PRIVATE wdsfattrappe)
+    add_executable(wdsf_abfrage wdsf_abfrage.cpp)
+    target_link_libraries(wdsf_abfrage PRIVATE wdsf)
+    add_executable(tst_wdsf tst_wdsf.cpp)
+    target_link_libraries(tst_wdsf PRIVATE wdsf wdsfattrappe Qt6::Test)
+    add_test(NAME tst_wdsf COMMAND tst_wdsf)
+endif()
