@@ -735,16 +735,16 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
         aendere(text, [i, f](Layout &l) { f(l.objekte[static_cast<std::size_t>(i)]); },
                 schluessel.isEmpty() ? QString() : QStringLiteral("%1:%2").arg(schluessel).arg(i));
     };
-    connect(m_schrift, &QFontComboBox::currentFontChanged, this, [objektAenderung, this](const QFont &f) {
+    connect(m_schrift, &QFontComboBox::currentFontChanged, this, [objektAenderung](const QFont &f) {
         const std::string familie = f.family().toStdString();
         objektAenderung(tr("Schrift"), [familie](LayoutObjekt &o) { o.schrift = familie; });
     });
-    connect(m_punkt, &QDoubleSpinBox::valueChanged, this, [objektAenderung, this](double w) {
+    connect(m_punkt, &QDoubleSpinBox::valueChanged, this, [objektAenderung](double w) {
         objektAenderung(tr("Schriftgröße"), [w](LayoutObjekt &o) { o.punkt = w; }, QStringLiteral("punkt"));
     });
     connect(m_fett, &QCheckBox::toggled, this,
-            [objektAenderung, this](bool an) { objektAenderung(tr("Fett"), [an](LayoutObjekt &o) { o.fett = an; }); });
-    connect(m_kursiv, &QCheckBox::toggled, this, [objektAenderung, this](bool an) {
+            [objektAenderung](bool an) { objektAenderung(tr("Fett"), [an](LayoutObjekt &o) { o.fett = an; }); });
+    connect(m_kursiv, &QCheckBox::toggled, this, [objektAenderung](bool an) {
         objektAenderung(tr("Kursiv"), [an](LayoutObjekt &o) { o.kursiv = an; });
     });
     auto ausrichtung = [this, objektAenderung] {
@@ -767,7 +767,7 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
         const std::string farbe = c.name().toStdString();
         objektAenderung(tr("Farbe"), [farbe](LayoutObjekt &o) { o.farbe = farbe; });
     });
-    connect(m_strich, &QDoubleSpinBox::valueChanged, this, [objektAenderung, this](double w) {
+    connect(m_strich, &QDoubleSpinBox::valueChanged, this, [objektAenderung](double w) {
         objektAenderung(tr("Strichstärke"), [w](LayoutObjekt &o) { o.strichMm = w; }, QStringLiteral("strich"));
     });
     connect(anderesBild, &QPushButton::clicked, this, [this, objektAenderung] {

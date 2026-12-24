@@ -261,7 +261,7 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
         if (turnierstand(t).zustand == Turnierzustand::Ausgefallen || t.meldungen.empty())
             continue;
         const Endstand e = turnierstand(t).zustand == Turnierzustand::Abgeschlossen ? endstand(v, t)
-                                                                                   : Endstand{QStringLiteral("offen")};
+                                                                                   : Endstand{QStringLiteral("offen"), -1, {}, false};
         if (!e.fehler.isEmpty()) {
             offen << legende;
             continue;

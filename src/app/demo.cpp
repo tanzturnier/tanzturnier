@@ -2474,7 +2474,7 @@ void sicherungTest(Hauptfenster &f)
     // Hauptziel nicht beschreibbar: sichtbare Warnung statt stillem Scheitern.
     QDir(sicherungsordner(pfad)).removeRecursively();
     QFile sperre(sicherungsordner(pfad));
-    sperre.open(QIODevice::WriteOnly);
+    pruefe(sperre.open(QIODevice::WriteOnly), QStringLiteral("Sicherungsordner für die Prüfung gesperrt"));
     sperre.close();
     e.zweitesZiel.clear();
     dienst->setzeEinstellungen(e);

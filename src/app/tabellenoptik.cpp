@@ -150,7 +150,7 @@ protected:
         if (auto *d = qobject_cast<QDialog *>(o))
             richteDialogEin(d);
         if (auto *l = qobject_cast<QListWidget *>(o); l && l->viewMode() == QListView::ListMode) {
-            if (l->itemDelegate() && typeid(*l->itemDelegate()) == typeid(QStyledItemDelegate))
+            if (const QAbstractItemDelegate *d = l->itemDelegate(); d && typeid(*d) == typeid(QStyledItemDelegate))
                 l->setItemDelegate(new Listenzeile(l));
 #ifdef Q_OS_MACOS
             l->setFrameShape(QFrame::NoFrame);

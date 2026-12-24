@@ -146,7 +146,7 @@ struct FormularAnsicht: View {
         }
         .formStyle(.grouped)
         .environment(\.locale, Locale(identifier: "de_DE"))
-        .onChange(of: fokus) { neu in
+        .onChange(of: fokus) { _, neu in
             if let alt = zuletzt, alt != neu { formular.melde("verlassen", alt, "") }
             if let neu { formular.melde("betreten", neu, "") }
             zuletzt = neu
