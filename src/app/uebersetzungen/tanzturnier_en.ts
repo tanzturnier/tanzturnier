@@ -6706,8 +6706,8 @@ Has %2 ordered a dance-off? No = the place remains shared.</translation>
         <translation>Documents signed by Tournament Director and Assessors</translation>
     </message>
     <message>
-        <source>Übermittlung: ESV-Ergebnisdatei speichern (Knopf unten) und in die ESV hochladen. Turnierleiter und Beisitzer signieren dort digital (TSO D 7.2).</source>
-        <translation>Submission: save the ESV result file (button below) and upload it to the ESV. The Tournament Director and the Assessors sign digitally there (TSO D 7.2).</translation>
+        <source>Übermittlung: ESV-Ergebnisdatei speichern und in die ESV hochladen. Turnierleiter und Beisitzer signieren dort digital (TSO D 7.2).</source>
+        <translation>Submission: save the ESV result file and upload it to the ESV. The Tournament Director and the Assessors sign digitally there (TSO D 7.2).</translation>
     </message>
     <message>
         <source>Wertungszettel zur Einsendung bereitgelegt</source>
@@ -7586,6 +7586,10 @@ This is recorded in the competition report. Continue?</translation>
     <message>
         <source>⚠ Kreuzzahl weicht vom Soll %1 ab: %2.</source>
         <translation>⚠ Number of marks differs from the required %1: %2.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Angaben für den Turnierbericht&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Details for the competition report&lt;/b&gt;</translation>
     </message>
 </context>
 <context>

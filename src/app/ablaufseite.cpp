@@ -1061,7 +1061,7 @@ QWidget *AblaufSeite::baueEnde()
                                 "verlangt TSO D 7.2 die Unterschriften von Turnierleiter und Beisitzer unter den "
                                 "Turnierunterlagen."));
     m_unterschrieben = new QCheckBox(tr("Unterlagen von Turnierleiter und Beisitzer unterschrieben"), w);
-    m_esvHinweis = new QLabel(tr("Übermittlung: ESV-Ergebnisdatei speichern (Knopf unten) und in die ESV hochladen. "
+    m_esvHinweis = new QLabel(tr("Übermittlung: ESV-Ergebnisdatei speichern und in die ESV hochladen. "
                                  "Turnierleiter und Beisitzer signieren dort digital (TSO D 7.2)."), w);
     m_esvHinweis->setObjectName(QStringLiteral("hinweis"));
     m_esvHinweis->setWordWrap(true);
@@ -1094,16 +1094,20 @@ QWidget *AblaufSeite::baueEnde()
     m_trotzdem->setToolTip(tr("Abschluss trotz offener Punkte. Verlangt eine Begründung; sie steht mit den "
                               "offenen Punkten im Turnierbericht."));
     m_trotzdem->setVisible(false);
-    l->addLayout(form);
+    // Die Hauptsache zuerst: was vor dem Abschluss noch offen ist. Angaben zum Turnierbericht
+    // und Nachweise folgen darunter.
     l->addWidget(m_abschlussStatus);
+    l->addWidget(new QLabel(tr("<b>Offene Punkte vor dem Abschluss</b>"), w));
+    l->addWidget(m_offen);
+    l->addSpacing(8);
+    l->addWidget(new QLabel(tr("<b>Angaben für den Turnierbericht</b>"), w));
+    l->addLayout(form);
     l->addWidget(new QLabel(tr("<b>Nachweise</b>"), w));
     l->addWidget(m_papierhaft);
     l->addWidget(m_unterschrieben);
     l->addWidget(m_esvHinweis);
     l->addWidget(m_eingesandt);
     l->addWidget(m_genehmigt);
-    l->addWidget(new QLabel(tr("<b>Offene Punkte vor dem Abschluss</b>"), w));
-    l->addWidget(m_offen);
     l->addStretch(1);
     m_htmlExport = knopf(tr("Webseiten für dieses Turnier …"), w);
     m_htmlExport->setToolTip(tr("Ergebnisse dieses Turniers als Webseiten exportieren"));
@@ -1596,6 +1600,7 @@ void AblaufSeite::fuelleUnterlagen()
         add(tr("Urkunden …"), kUrkunden, -1);
         break;
     case Ablaufschritt::Turnierende:
+        add(tr("Unterlagenpaket (alles)"), kPaket, -1); // das Übliche zuerst, Einzelnes darunter
         liste(Liste::Turnierbericht);
         liste(Liste::Ergebnisliste);
         liste(Liste::Siegerehrungsliste);
@@ -1606,7 +1611,6 @@ void AblaufSeite::fuelleUnterlagen()
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
             liste(Liste::Stichrundenwertung, i);
         add(tr("Urkunden …"), kUrkunden, -1);
-        add(tr("Unterlagenpaket (alles)"), kPaket, -1);
         break;
     }
     if (neu == m_unterlagen)
@@ -3215,6 +3219,9 @@ void AblaufSeite::fuelleEnde()
     m_papierhaft->setChecked(t->ablauf.papierhaft);
     m_unterschrieben->setChecked(t->ablauf.unterschrieben);
     m_unterschrieben->setVisible(t->ablauf.papierhaft);
+    // „Wertungszettel bereitgelegt“: offen steht der Punkt mit Knopf in der Liste; der Haken
+    // erscheint erst gesetzt (zum Zurücknehmen), sonst stünde dasselbe zweimal da.
+    m_eingesandt->setVisible(t->ablauf.zettelZurEinsendung);
     m_esvHinweis->setVisible(!t->ablauf.papierhaft && t->ablauf.zustand != Ablaufzustand::Ausgefallen);
     m_eingesandt->setChecked(t->ablauf.zettelZurEinsendung);
     m_genehmigt->setChecked(t->ablauf.abweichungGenehmigt);
@@ -3249,6 +3256,15 @@ void AblaufSeite::fuelleEnde()
                "neben dem Hauptknopf (Begründung steht im Turnierbericht)."));
         m_abschlussStatus->setProperty("zustand", QStringLiteral("neutral"));
     }
+    // Mit offenen Punkten sagt die Liste selbst, was zu tun ist; der Weg „Trotzdem
+    // abschließen …“ steht am Knopf und in dessen Tooltip.
+    m_abschlussStatus->setVisible(zu || offen.empty());
+    // Die ESV-Datei steht als offener Punkt mit Knopf in der Liste; der Knopf unten kommt
+    // erst danach (erneut speichern), sonst stünde er doppelt da.
+    const bool esvOffen = !zu && std::any_of(offen.begin(), offen.end(), [](const Abschlusspunkt &p) {
+        return p.aktion == Abschlussaktion::EsvDatei;
+    });
+    m_esvDatei->setVisible(!esvOffen);
     m_abschlussStatus->style()->unpolish(m_abschlussStatus);
     m_abschlussStatus->style()->polish(m_abschlussStatus);
     // Offene Punkte zuerst, je mit passender Aktion; darunter die erledigten.
@@ -3271,14 +3287,24 @@ void AblaufSeite::fuelleEnde()
         }
         if (aktion.isEmpty() || zu)
             continue;
+        // Text und Knopf in einer deckenden Zeile: der Text bricht um, statt unter dem Knopf
+        // zu verschwinden (der Eintrag behält seinen Text für Vorlesehilfen).
         auto *zeile = new QWidget(m_offen);
+        zeile->setAutoFillBackground(true);
+        zeile->setBackgroundRole(QPalette::Base);
         auto *zl = new QHBoxLayout(zeile);
-        zl->setContentsMargins(0, 0, 4, 0);
-        zl->addStretch();
+        zl->setContentsMargins(4, 2, 4, 2);
+        auto *text = new QLabel(i->text(), zeile);
+        text->setTextFormat(Qt::PlainText);
+        text->setWordWrap(true);
+        zl->addWidget(text, 1);
         auto *b = knopf(aktion, zeile);
         b->setAccessibleDescription(kernText(p.text));
         zl->addWidget(b);
-        i->setSizeHint(QSize(0, std::max(zeile->sizeHint().height(), 34)));
+        const int breite = std::max(300, (m_offen->viewport()->width() > 100 ? m_offen->viewport()->width() : 800)
+                                             - b->sizeHint().width() - 24);
+        const int textHoehe = text->fontMetrics().boundingRect(QRect(0, 0, breite, 1000), Qt::TextWordWrap, i->text()).height();
+        i->setSizeHint(QSize(0, std::max({b->sizeHint().height() + 6, textHoehe + 8, 34})));
         m_offen->setItemWidget(i, zeile);
         const Abschlussaktion art = p.aktion;
         connect(b, &QPushButton::clicked, this, [this, art] {
