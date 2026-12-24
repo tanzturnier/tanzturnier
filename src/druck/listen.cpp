@@ -5,6 +5,7 @@
 #include "kern/beschluss.h"
 #include "kern/kombiniert.h"
 #include "kern/ajs.h"
+#include "kern/formation.h"
 #include "kern/fundstellen.h"
 #include "intern.h"
 #include "kern/verfahren.h"
@@ -583,7 +584,10 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a)
         if (los->front().size() <= 1)
             los = nullptr; // eine Gruppe: keine Gruppenangabe nötig
     }
-    const std::vector<int> nummern = sortiert(r->startnummern);
+    // Einzelvorträge (Formation): in Auftrittsfolge, sobald sie gelost ist (WDSF CR F.7.6).
+    std::vector<int> nummern = r->einzelvortrag ? startfolge(t, *r) : std::vector<int>{};
+    if (nummern.empty())
+        nummern = sortiert(r->startnummern);
     QStringList namen;
     const QStringList kennung = kennungen(v, t, *r, static_cast<int>(ids.size()), &namen);
     const int n = static_cast<int>(nummern.size());
@@ -813,7 +817,10 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
         return d;
     const AjsRunde &aj = r->ajs;
     const auto &taenze = effektiveTaenze(t, *r);
-    const std::vector<int> nummern = sortiert(r->startnummern);
+    // Einzelvorträge (Formation): in Auftrittsfolge, sobald sie gelost ist (WDSF CR F.7.6).
+    std::vector<int> nummern = r->einzelvortrag ? startfolge(t, *r) : std::vector<int>{};
+    if (nummern.empty())
+        nummern = sortiert(r->startnummern);
     d.querformat = true;
     for (int id : effektiveWertungsrichter(t, *r)) {
         const int g = ajsGruppeVon(aj, id);
@@ -828,7 +835,9 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
         ab.kopfzeilen << tx("Gruppe %1: Sie werten %2.")
                              .arg(q(aj.regeln.gruppen[static_cast<std::size_t>(g)]),
                                   q(ajsKomponentenDerGruppe(aj.regeln, g, AjsTanzart::Solo)))
-                      << tx("Gruppentanz: ein Wert je Paar (zählt für beide Komponenten). Solotanz: je Komponente ein Wert.")
+                      << (aj.regeln.immerZweiWerte
+                              ? tx("Je Vortrag und Komponente ein Wert.")
+                              : tx("Gruppentanz: ein Wert je Paar (zählt für beide Komponenten). Solotanz: je Komponente ein Wert."))
                       << tx("Erlaubte Werte: %1 bis %2 in Schritten von %3.")
                              .arg(dezimal(ajsWertText(aj.regeln.wertMin)), dezimal(ajsWertText(aj.regeln.wertMax)), dezimal(ajsWertText(aj.regeln.schritt)));
         ab.spalten = {{tx("Nr."), 0.7, true}};
@@ -837,7 +846,7 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
                 for (int wi = 0; wi < 2; ++wi)
                     for (const auto &k : aj.regeln.komponenten)
                         if (k.gruppe == g && k.wert == wi)
-                            ab.spalten.append({tanzKuerzel(taenze[ti]) + tx(" Solo ") + q(k.kuerzel), 1, false, true});
+                            ab.spalten.append({aj.regeln.immerZweiWerte ? q(k.kuerzel) : tanzKuerzel(taenze[ti]) + tx(" Solo ") + q(k.kuerzel), 1, false, true});
             } else {
                 ab.spalten.append({tanzKuerzel(taenze[ti]), 1.2, false, true});
             }
@@ -881,7 +890,7 @@ Dokument ajsErgebnis(const Veranstaltung &v, const Druckauftrag &a)
     erg.ueberschrift = tx("Ergebnis (absolute Wertung)");
     erg.spalten = {{tx("Platz"), 0.9}, {tx("Nr."), 0.6, true}, {tx("Paar"), 3.4}};
     for (std::size_t ti = 0; ti < taenze.size(); ++ti)
-        erg.spalten.append({tanzKuerzel(taenze[ti]) + (ajsTanzart(*r, static_cast<int>(ti)) == AjsTanzart::Solo ? tx(" (S)") : QString()),
+        erg.spalten.append({tanzKuerzel(taenze[ti]) + (istAjsSolotanz(*r, static_cast<int>(ti)) ? tx(" (S)") : QString()),
                             0.9, true});
     erg.spalten.append({tx("Gesamt"), 1.0, true});
     for (std::size_t k : e.rangfolge) {
@@ -899,7 +908,7 @@ Dokument ajsErgebnis(const Veranstaltung &v, const Druckauftrag &a)
     d.abschnitte << erg;
     for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
         Abschnitt ab;
-        ab.ueberschrift = tanzName(taenze[ti]) + (ajsTanzart(*r, static_cast<int>(ti)) == AjsTanzart::Solo ? tx(" (Solo)") : QString());
+        ab.ueberschrift = tanzName(taenze[ti]) + (istAjsSolotanz(*r, static_cast<int>(ti)) ? tx(" (Solo)") : QString());
         ab.zusammenhalten = true;
         ab.spalten = {{tx("Nr."), 0.6, true}};
         for (const auto &k : r->ajs.regeln.komponenten)
@@ -944,7 +953,7 @@ Dokument ajsEinzelwertungen(const Veranstaltung &v, const Druckauftrag &a)
         ids.insert(ids.end(), g.begin(), g.end());
     for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
         Abschnitt ab;
-        ab.ueberschrift = tanzName(taenze[ti]) + (ajsTanzart(*r, static_cast<int>(ti)) == AjsTanzart::Solo ? tx(" (Solo)") : QString());
+        ab.ueberschrift = tanzName(taenze[ti]) + (istAjsSolotanz(*r, static_cast<int>(ti)) ? tx(" (Solo)") : QString());
         ab.spalten = {{tx("Nr."), 0.6, true}};
         for (int id : ids)
             ab.spalten.append({ajsWrKennung(v, id) + QStringLiteral(" (") + q(r->ajs.regeln.gruppen[static_cast<std::size_t>(ajsGruppeVon(r->ajs, id))]) + u')',

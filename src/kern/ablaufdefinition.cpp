@@ -77,6 +77,11 @@ std::deque<Bausteinbeschreibung> &katalog()
              {P{"zielgroesse", Parametertyp::ZahlOderText, 1, 999, {"ausPlanung"}},
               P{"gleichstand", Parametertyp::Text, 0, 0, {"geteilt", "entscheidung"}}},
              {}});
+        neu({kPunkteschnitt, Facette::Auswahl, true, "kern/formation, punkteschnittVorschlag/-Hindernis (absolute Wertung, WDSF F.7)",
+             {P{"mindestAnteil", Parametertyp::Bruch, 0, 0, {}}, P{"vorschlagAnteil", Parametertyp::Bruch, 0, 0, {}},
+              P{"alleBis", Parametertyp::Zahl, 1, 99, {}}, P{"hoechstens", Parametertyp::Zahl, 1, 99, {}},
+              P{"hoechstensBeiGleichstand", Parametertyp::Zahl, 1, 99, {}}},
+             {}});
         // Platzierung
         neu({"platz-nach-rangschluessel@1", Facette::Platzierung, true, "ausgeschiedenePaare, setzeGesamtergebnis", {}, {}});
         // Startfolge
@@ -1106,6 +1111,8 @@ private:
             if (!br.entscheidung.empty() && a && !a->phase(br.entscheidung))
                 fehl(R + ".entscheidung", "Phase " + q(br.entscheidung) + " gibt es im Ablauf nicht");
             const std::size_t zahl = br.starter.empty() ? b.starter.size() : br.starter.size();
+            const Wertungsschema *schema = p ? d.wertung(p->wertung) : nullptr;
+            const int jeWr = schema && schema->ajs.regeln.vorhanden ? 2 : 1; // absolute Wertung eines Vortrags
             if (br.wertungen.empty() && p && p->typ != Phasentyp::Sichtung)
                 fehl(R + ".wertungen", "fehlt (Pflichtfeld außer bei Typ sichtung)");
             for (std::size_t t = 0; t < br.wertungen.size(); ++t) {
@@ -1116,9 +1123,10 @@ private:
                 }
                 for (std::size_t s = 0; s < zahl; ++s) {
                     const auto &zeile = br.wertungen[t][s];
-                    if (static_cast<int>(zeile.size()) != b.wertungsrichter)
-                        fehl(T + "[" + std::to_string(s) + "]", std::to_string(b.wertungsrichter)
-                                                                    + " Werte (je Wertungsrichter) erwartet, gefunden "
+                    if (static_cast<int>(zeile.size()) != b.wertungsrichter * jeWr)
+                        fehl(T + "[" + std::to_string(s) + "]", std::to_string(b.wertungsrichter * jeWr)
+                                                                    + (jeWr == 2 ? " Werte (zwei je Wertungsrichter)" : " Werte (je Wertungsrichter)")
+                                                                    + " erwartet, gefunden "
                                                                     + std::to_string(zeile.size()));
                     for (int x : zeile)
                         if (x < 0) {

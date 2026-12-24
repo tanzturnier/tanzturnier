@@ -1995,10 +1995,10 @@ void AblaufSeite::fuelleRundenermittlung()
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     m_wertungsverfahren->clear();
     m_wertungsverfahren->addItem(vorrunde ? tr("Kreuze") : tr("Skating"), static_cast<int>(Wertungsverfahren::Kreuze));
-    if (ajs || regeln.regeln.ajs.vorhanden)
+    if (ajs || ajsRegelnFuer(regeln, *t, t->ablauf.runde).vorhanden)
         m_wertungsverfahren->addItem(tr("Absolute Wertung (AJS)"), static_cast<int>(Wertungsverfahren::Ajs));
     m_wertungsverfahren->setCurrentIndex(m_wertungsverfahren->findData(static_cast<int>(r->verfahren)));
-    m_wertungsverfahren->setEnabled(m_wertungsverfahren->count() > 1);
+    m_wertungsverfahren->setEnabled(m_wertungsverfahren->count() > 1 && !r->einzelvortrag);
     m_rundenForm->setRowVisible(m_ajsFestlegung, ajs);
     m_rundenForm->setRowVisible(m_vorgabe, kreuz);
     m_rundenForm->setRowVisible(m_eingabeart, kreuz);
@@ -2020,7 +2020,7 @@ void AblaufSeite::fuelleRundenermittlung()
     m_gruppen->setVisible(!vortrag);
     m_wrGruppen->setVisible(!r->wrGruppen.empty());
     m_losGruppe->setTitle(!vortrag                 ? tr("Auslosung der Gruppen")
-                          : r->wrGruppen.empty() ? tr("Startfolge")
+                          : r->wrGruppen.empty() && !ajs ? tr("Startfolge")
                                                  : tr("Startfolge und Wertungsrichter-Gruppen"));
     QString los;
     if (vortrag) {
@@ -2041,6 +2041,13 @@ void AblaufSeite::fuelleRundenermittlung()
                          .arg(qs(g.name), gebiete.isEmpty() ? QString() : QStringLiteral(" (") + gebiete + QLatin1Char(')'),
                               wr.isEmpty() ? tr("noch nicht gelost") : wr.join(QStringLiteral(", ")));
         }
+        if (ajs)
+            for (std::size_t i = 0; i < r->ajs.gruppen.size() && i < r->ajs.regeln.gruppen.size(); ++i) {
+                QStringList wr;
+                for (int id : r->ajs.gruppen[i])
+                    wr << wrName(id);
+                los += QLatin1Char('\n') + tr("Gruppe %1: %2").arg(qs(r->ajs.regeln.gruppen[i]), wr.join(QStringLiteral(", ")));
+            }
     } else if (!vorrunde && ajs) {
         los = tr("Die Tanzfolge der AJS-Endrunde legt fest, welche Tänze solo getanzt werden.");
     } else if (!vorrunde) {
@@ -2491,7 +2498,8 @@ bool AblaufSeite::testAjsFolgerunde()
     const int n = static_cast<int>(r->startnummern.size());
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     // Übliche Feldgrößen (ajsRundentyp): 24, 12, sonst Finale.
-    const int ziel = n > 28 ? 24 : n > 14 ? 12 : regeln.regeln.runden.endrundePaare;
+    const Phase *schnitt = punkteschnittphase(*t, t->ablauf.runde, regeln);
+    const int ziel = schnitt ? punkteschnittVorschlag(*schnitt, n) : n > 28 ? 24 : n > 14 ? 12 : regeln.regeln.runden.endrundePaare;
     AjsRundenDialog d(*m_k.v, *t, t->ablauf.runde, regeln, this, AjsDialogSeite::Ergebnis); // wird nicht angezeigt
     return d.legeFolgerundeAn(std::min(ziel, n), 1) && uebernehmeAjs(d);
 }

@@ -561,6 +561,13 @@ def _(c, t):
     gleich([z["mitte"] for z in stand(c)["sendung"]["zeilen"]][-len(soll):], soll, "Felder")
 
 
+@schritt("die Punktefelder heißen „{a}“ und danach „{b}“")
+def _(c, a, b):
+    zeilen = stand(c)["sendung"]["zeilen"]
+    gleich([z["links"] for z in zeilen[:4]], a.split(", "), "Kategorien")
+    gleich([z["mitte"] for z in zeilen[4:]], b.split(", "), "letzte Felder")
+
+
 @schritt("der Platz steht mit „{t}“")
 def _(c, t):
     gleich(stand(c)["sendung"]["zeilen"][-1]["rechtsUnten"], t, "Zusatz am Platz")

@@ -1,7 +1,7 @@
 # Regelanalyse: Formation (Standard/Latein) und Solo-Formation
 
 Stand: 2026-12-20. Quellen: DTV-TSO gültig ab 01.01.2027 (Stand Dezember 2026), WDSF Competition Rules 2027.
-Nur Analyse, keine Umsetzung. Alles, was die Quelle nicht hergibt, ist als **offen** markiert.
+Abschnitte 1 bis 9 sind die Analyse, 10 und 11 die Umsetzung. Alles, was die Quelle nicht hergibt, ist als **offen** markiert.
 
 ## 1. Fundstellen
 
@@ -324,7 +324,7 @@ Einschätzung, keine Regel:
 ### WDSF
 - F.1.2 (mindestens 12 Mitglieder mit Pass) gegen B.2.7.7 (50 % der Startenden) – welche Regel gilt?
 - F.7.1 (erste Runde, Semifinale, Finale) gegen F.7.2 (zweite Runde erst ab mehr als 5 Teams)
-- Rechenverfahren für Formation (RJS-Skating Regeln 5–11 aus E.8.5?) in Teil F nicht festgelegt
+- Rechenverfahren für Formation (RJS-Skating Regeln 5–11 aus E.8.5?) in Teil F nicht festgelegt; WM und EM werden mit AJS gewertet (Abschnitt 11)
 - F.2.1 „optimal maximum“ von 16 Takten – Wortlaut unklar (in F.2.2 „optional maximum“)
 - F.7.7 verlangt mindestens 7 WR, nicht zwingend eine ungerade Zahl
 
@@ -351,4 +351,35 @@ Umgesetzt ist Formation und Solo-Formation nach DTV-TSO 2027 als Ablauf in `rege
 | F-A11 | Wer disqualifiziert ist oder abgebrochen hat, tanzt in keiner weiteren Runde. | C 19.1 |
 | F-A12 | Beim Lift-Verstoß zählen nur die unteren Wertungsrichter; „Mehrzahl“ heißt mehr als die Hälfte. | G I 17.6 |
 
-Noch nicht umgesetzt: Aufstellung mit Ersatz, Trainern und Musik, die ESV-Datei (das Programm lehnt sie mit Meldung ab), WDSF-Formation mit absoluter Wertung.
+Noch nicht umgesetzt: Aufstellung mit Ersatz, Trainern und Musik, die ESV-Datei (das Programm lehnt sie mit Meldung ab).
+
+## 11. WDSF-Formation: Umsetzung, Belege und Annahmen (Stand 2026-12-24)
+
+Umgesetzt in `regelwerk/wdsf-2027.json` (Revision 3) mit zwei Abläufen: „formation-ajs“ (absolute Wertung in allen Runden) für WM, Kontinentalmeisterschaft, World Cup, Continental Cup und auf Wunsch Einladungsturniere; „formation-skating“ (Kreuze, im Finale Plätze) für Einladungsturniere.
+
+Teil F nennt nur Kreuze und Plätze. Das Chairperson's Reference Handbook (4.3, S. 31) führt einen AJS-Aufbau „Formation“ mit anderem Namen der dritten Komponente, aber ohne Zahlen. Belegt ist die Rechnung durch die Wertungen, die die WDSF selbst veröffentlicht. Sechs Meisterschaften wurden nachgerechnet, 171 Vorträge mit 684 Kategoriewerten; alle stimmen auf die dritte Nachkommastelle, ebenso die Summen. Die Zahlen liegen ohne Namen in `tests/daten/ajs/formation-wdsf.json`, der Test ist `tst_formation::wdsfVeroeffentlichteWertungen`.
+
+| Turnier | Formationen je Runde | Toleranz je Runde |
+|---|---|---|
+| [WM Latein, Wiener Neustadt, 13.12.2025](https://www.worlddancesport.org/Competitions/Scores/World-Championship-Wiener-Neustadt-Adult-Formation-Latin-63421) | 13, 9, 6 | 2 / 1,5 / 1 |
+| [WM Standard, Braunschweig, 6.12.2025](https://www.worlddancesport.org/Competitions/Scores/World-Championship-Braunschweig-Adult-Formation-Standard-64509) | 10, 10, 6 | 1,5 / 1,2 / 0,8 |
+| [WM Standard, Schwechat, 8.12.2024](https://www.worlddancesport.org/Competitions/Scores/World-Championship-SchwechatVienna-Adult-Formation-Standard-62653) | 12, 12, 6 | 1,5 / 1,2 / 0,8 |
+| [WM Latein, Schwechat, 7.12.2024](https://www.worlddancesport.org/Competitions/Scores/World-Championship-SchwechatVienna-Adult-Formation-Latin-60124) | 12, 12, 6 | 1,5 / 1,2 / 0,8 |
+| [WM Standard, Braunschweig, 15.10.2022](https://www.worlddancesport.org/Competitions/Scores/World-Championship-Braunschweig-Adult-Formation-Standard-58582) | 15, 10, 6 | 1,5 / 1,2 / 0,8 |
+| [EM Standard, Nürnberg, 24.9.2022](https://www.worlddancesport.org/Event/Competition/European-Championship-Nuremberg-23391/Adult-Formation-Standard-58580/Scores) | 10, 10, 6 | 1,5 / 1,2 / 1 |
+
+Aus diesen Wertungen abgelesen: zehn Wertungsrichter in zwei Gruppen zu fünf, je Runde neu eingeteilt. Gruppe 1 gibt TQ (Technical Quality) und MM (Movement to Music), Gruppe 2 TS (Team Skill, statt PS) und CP (Choreography and Presentation), je Vortrag also zwei Werte. Gerechnet wird wie im Einzel (`docs/wdsf-ajs-berechnung.md`), alle Kategorien zählen gleich.
+
+| Nr. | Annahme | Stelle |
+|---|---|---|
+| F-W1 | WM, Kontinentalmeisterschaft und beide Cups laufen mit absoluter Wertung, Einladungsturniere mit Kreuzen und Plätzen. Belegt nur für WM und EM. | F.7.5, F.7.8, HB 4.3 |
+| F-W2 | Die Toleranz legt die Chairperson fest. In den Wertungen: erste Runde 1,5 (einmal 2,0), zweite 1,2 (einmal 1,5), Finale 0,8 oder 1,0. | HB 4.2 nennt für WM im Einzel 1,2 und 1,0 |
+| F-W3 | Vorschlag für die zweite Runde: bis 12 Formationen alle, darüber zwei Drittel, höchstens 12. Die Chairperson darf davon abweichen, aber nicht unter die Hälfte. | F.7.3 |
+| F-W4 | Bis 5 Formationen folgt auf die erste Runde das Finale. F.7.1 verlangt zugleich ein Semifinale; der Widerspruch steht in den Regeln. | F.7.1, F.7.2 |
+| F-W5 | Sieben im Finale nur, wenn an der Grenze Punktgleichheit besteht. | F.7.4 |
+| F-W6 | Gleiche Summe teilt den Platz, wie bei der WM Latein 2025 (Platz 5 zweimal). | keine Regel |
+| F-W7 | 8, 10 oder 12 Wertungsrichter bei absoluter Wertung, Vorgabe 10. | F.7.7 |
+| F-W8 | Punkte erscheinen in der Videoausgabe nur im Finale, nie die Noten einzelner Wertungsrichter. | E.8.6.3 |
+| F-W9 | Kreuzvorgabe der ersten Runde beim Einladungsturnier: zwei Drittel. Teil F nennt keine Zahl. | F.7 |
+
+Zettel und Wertungsgeräte führen die Formationen in der gelosten Auftrittsfolge (F.7.6). Verstöße bei Hebefiguren erfasst die Chairperson als Disqualifikation (F.8). Nicht geprüft werden Teamgröße, Reserven und Staatsangehörigkeit (F.1), solange die Aufstellung fehlt.

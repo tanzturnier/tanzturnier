@@ -73,7 +73,7 @@ bool Druckauswahl::vorgesehen(Liste liste) const
     if (ajs) {
         // Absolute Wertung nur, wenn die Regeldatei einen AJS-Block hat (WDSF)
         // oder das Turnier schon eine AJS-Runde hat.
-        if (rw.regeln.ajs.vorhanden)
+        if (ajsRegelnFuer(rw, t).vorhanden)
             return true;
         return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return istAjsRunde(r); });
     }

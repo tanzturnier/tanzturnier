@@ -810,7 +810,10 @@ function ansichtAjs(runde, b) {
   box.appendChild(el("p", "hinweis", t("ajsVerfahren", runde.ajs.verfahren) + " · " + runde.ajs.min / 100 + "–" + runde.ajs.max / 100));
   const tabelle = el("div", "ajs-liste");
   const aus = new Set((runde.taenze[0] && runde.taenze[0].ausgefallen) || []);
-  runde.startnummern.forEach((nr, i) => {
+  // Reihenfolge der Zeilen: Auftrittsfolge bei Formationen, sonst Startnummern.
+  const folge = ((runde.taenze[0] && runde.taenze[0].gruppen && runde.taenze[0].gruppen[0]) || []).filter((nr) => runde.startnummern.includes(nr));
+  (folge.length === runde.startnummern.length ? folge : runde.startnummern).forEach((nr) => {
+    const i = runde.startnummern.indexOf(nr);
     const zeile = el("div", "ajs-zeile" + (aus.has(nr) ? " aus" : ""));
     zeile.appendChild(el("span", "ajs-nr", nr));
     if (aus.has(nr)) zeile.appendChild(el("span", "hinweis", t("ausgefallen")));

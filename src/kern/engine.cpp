@@ -2,6 +2,7 @@
 #include "kern/satz.h"
 
 #include "kern/ablauf.h"
+#include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/formation.h"
 #include "kern/phasenstand.h"
@@ -356,6 +357,26 @@ Auswahl mehrheitAuswahl(const Auswahllage &l)
     return w;
 }
 
+// Schnitt nach der Rangfolge der absoluten Wertung (punkteschnitt@1,
+// kern/formation.h): Zahl von der Chairperson, sonst der Vorschlag der Phase.
+Auswahl punkteschnittAuswahl(const Auswahllage &l)
+{
+    Auswahl w;
+    const Turnier &t = *l.turnier;
+    const Runde &r = t.runden[static_cast<std::size_t>(l.runde)];
+    if (erfassungsart(r) != Erfassungsart::AjsWerte)
+        return w;
+    const AjsAuswertung e = werteAjsRunde(t, r);
+    const int n = l.paare > 0 ? l.paare : l.phase ? punkteschnittVorschlag(*l.phase, static_cast<int>(r.startnummern.size())) : 0;
+    if (!e.auswertbar || n <= 0)
+        return w;
+    for (std::size_t i = 0; i < e.rangfolge.size() && static_cast<int>(i) < n; ++i)
+        w.gewaehlte.push_back(e.paare[e.rangfolge[i]].startnummer);
+    std::sort(w.gewaehlte.begin(), w.gewaehlte.end());
+    w.uebrige = ohne(r.startnummern, w.gewaehlte);
+    return w;
+}
+
 // Entscheidung der Turnierleitung (entscheidung@1): immer Ausgang
 // „entscheidung“; mit gewählter Zahl das Feld der Kreuzrunde wie Einzel.
 Auswahl entscheidungAuswahl(const Auswahllage &l)
@@ -381,7 +402,8 @@ std::deque<Planungsbaustein> &planungen()
 
 std::deque<Auswahlbaustein> &auswahlen()
 {
-    static std::deque<Auswahlbaustein> l{{"einzel-tso-schnitt@1", einzelSchnitt}, {kKreuzmehrheit, mehrheitAuswahl}, {"entscheidung@1", entscheidungAuswahl}};
+    static std::deque<Auswahlbaustein> l{{"einzel-tso-schnitt@1", einzelSchnitt}, {kKreuzmehrheit, mehrheitAuswahl},
+                                         {kPunkteschnitt, punkteschnittAuswahl}, {"entscheidung@1", entscheidungAuswahl}};
     return l;
 }
 
@@ -564,6 +586,24 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
         if (!w)
             continue; // Fehler der Prüfung
         const bool platz = p.typ == Phasentyp::Platzierung;
+        // Absolute Wertung eines Vortrags (WDSF-Formation): eigener Weg, kern/ajs.
+        if (w->erfassung == "ajsWerte" && w->ajs.regeln.vorhanden) {
+            const std::string W = "wertungen." + w->name;
+            if (!w->auswertung || w->auswertung->kennung != w->ajs.regeln.verfahren)
+                g.push_back(W + ".auswertung: muss das Verfahren des AJS-Blocks sein (" + w->ajs.regeln.verfahren + ")");
+            if (w->einheit != "vortrag" || !w->ajs.regeln.immerZweiWerte)
+                g.push_back(W + ".einheit: ein eigener AJS-Block" + kann + " (nur „vortrag“ mit zwei Werten je Wertungsrichter)");
+            if (w->rang == "niedrigerBesser" || w->jeBegegnung || !w->aggregationUeber.empty() || w->wrGruppen)
+                g.push_back(W + ": rang, wrGruppen, jeBegegnung oder aggregation neben dem AJS-Block" + kann);
+            for (const Bausteinbezug &gb : w->gleichstand)
+                if (gb.kennung != "geteilt-mittelwert@1")
+                    g.push_back(W + ".gleichstand: " + gb.kennung + kann + " (AJS teilt den Platz)");
+            if (!platz && (!p.auswahl || p.auswahl->kennung != kPunkteschnitt))
+                g.push_back(P + ".auswahl: AJS-Runden" + kann + " (nur mit " + std::string(kPunkteschnitt) + ")");
+            continue;
+        }
+        if (p.auswahl && p.auswahl->kennung == kPunkteschnitt)
+            g.push_back(P + ".auswahl: " + std::string(kPunkteschnitt) + " ohne absolute Wertung" + kann);
         const std::string erfassung = platz ? "plaetze" : "kreuze";
         // Ein Vortrag: majoritaet@1 (Regeln 5–8), sonst skating@1.
         const std::string auswertung = !platz ? kKreuzsumme : w->einheit == "vortrag" ? kMajoritaet : kSkating;
@@ -942,7 +982,7 @@ void setzeRundenangaben(Runde &r, const Turnier &t, const Regelwerk &regeln)
     const Wertungsschema *w = b.daten->wertung(p->wertung);
     if (!w)
         return;
-    if (p->typ == Phasentyp::Platzierung && w->auswertung && w->auswertung->kennung != kSkating)
+    if (p->typ == Phasentyp::Platzierung && w->erfassung != "ajsWerte" && w->auswertung && w->auswertung->kennung != kSkating)
         r.auswertung = w->auswertung->kennung;
     if (w->wrGruppen)
         for (std::size_t i = 0; i < w->wrGruppen->namen.size(); ++i)
@@ -1048,17 +1088,32 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
             abw(R + ".starter", "die Engine legt das Feld " + nummern(rd.startnummern) + " an, erwartet " + nummern(soll));
             return;
         }
-        if (erfassungsart(rd) == Erfassungsart::AjsWerte) {
-            abw(R, "AJS-Runden kann eine Beispielrechnung nicht erfassen");
-            return;
-        }
         // Wertungen nach Startnummer der Beispielrunde in die Reihenfolge der Runde.
         const std::vector<int> &reihe = br.starter.empty() ? b.starter : br.starter;
         for (std::size_t ti = 0; ti < br.wertungen.size() && ti < rd.wertungen.size(); ++ti)
             for (std::size_t s = 0; s < reihe.size() && s < br.wertungen[ti].size(); ++s) {
+                if (erfassungsart(rd) == Erfassungsart::AjsWerte)
+                    continue;
                 const auto it = std::find(rd.startnummern.begin(), rd.startnummern.end(), reihe[s]);
                 rd.wertungen[ti][static_cast<std::size_t>(it - rd.startnummern.begin())] = br.wertungen[ti][s];
             }
+        // Absolute Wertung: je WR zwei Werte (Hundertstel) nebeneinander, WR der
+        // Reihe nach erst Gruppe 1, dann Gruppe 2; Toleranz je Runde in der Datei.
+        if (erfassungsart(rd) == Erfassungsart::AjsWerte) {
+            const std::size_t halb = t.wertungsrichterIds.size() / 2;
+            rd.ajs.toleranz = br.toleranz;
+            rd.ajs.gruppen = {{t.wertungsrichterIds.begin(), t.wertungsrichterIds.begin() + static_cast<std::ptrdiff_t>(halb)},
+                              {t.wertungsrichterIds.begin() + static_cast<std::ptrdiff_t>(halb), t.wertungsrichterIds.end()}};
+            for (std::size_t ti = 0; ti < br.wertungen.size(); ++ti)
+                for (std::size_t s = 0; s < reihe.size() && s < br.wertungen[ti].size(); ++s)
+                    for (std::size_t k = 0; 2 * k + 1 < br.wertungen[ti][s].size() && k < t.wertungsrichterIds.size(); ++k)
+                        setzeAjsWertung(rd.ajs, static_cast<int>(ti), reihe[s], t.wertungsrichterIds[k],
+                                        br.wertungen[ti][s][2 * k], br.wertungen[ti][s][2 * k + 1]);
+            if (const AjsAuswertung e = werteAjsRunde(t, rd); !e.auswertbar) {
+                abw(R + ".wertungen", e.fehler.empty() ? std::string("nicht auswertbar") : e.fehler.front());
+                return;
+            }
+        }
         rd.erfassteZettel = t.wertungsrichterIds;
         rd.zettelstandBekannt = true;
         if (ri + 1 == b.runden.size())
@@ -1101,7 +1156,10 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
         }
         const bool mitEntscheidung =
             !br.entscheidung.empty() && offeneEntscheidung(t, static_cast<int>(ri), anzahl, regeln).noetig;
-        const bool ok = !mitEntscheidung
+        const bool ajs = erfassungsart(rd) == Erfassungsart::AjsWerte;
+        const bool ok = !mitEntscheidung && ajs
+                            ? legeFolgerundeNachAjsAn(t, static_cast<int>(ri), anzahl, art, regeln, &f)
+                        : !mitEntscheidung
                             ? legeNaechsteRundeAn(t, static_cast<int>(ri), anzahl, art, regeln, &f)
                             : legeNaechsteRundeNachEntscheidungAn(t, static_cast<int>(ri), anzahl, br.entscheidung,
                                                                   "Beispielrechnung", {}, regeln, &f);

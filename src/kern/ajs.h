@@ -68,6 +68,11 @@ struct AjsGeltungspruefung {
     std::string text;         // Hinweis für die Oberfläche
 };
 AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int paare, bool endrunde);
+// AJS-Block, der für das Turnier gilt: regeln.ajs, bei einem eigenen Ablauf
+// (Schema 2) allein der Block seiner Wertung (wertungen.<name>.ajs.regeln);
+// ohne solchen Block `vorhanden = false` – nie die Komponenten einer anderen Art.
+// `ri` ≥ 0: nur, wenn die Phase dieser Runde so gewertet wird.
+const AjsRegeln &ajsRegelnFuer(const Regelwerk &regeln, const Turnier &t, int ri = -1);
 // Wie oben für Runde `ri` (Rundentyp nach ajsRundentypImTurnier).
 AjsGeltungspruefung ajsVorgesehen(const Regelwerk &regeln, const Turnier &t, int ri);
 // Prüfung beim Anlegen (2026-12-20): Sieht die Fassung AJS für Turnierform und
@@ -90,6 +95,8 @@ std::vector<std::vector<int>> schlageAjsGruppenVor(const std::vector<int> &wertu
 std::vector<std::string> pruefeAjsFestlegung(const Turnier &t, const Runde &r);
 bool istAjsRunde(const Runde &r);
 AjsTanzart ajsTanzart(const Runde &r, int tanz);
+// Als „Solo“ auszuweisen? Nicht bei Vorträgen, die immer zwei Werte haben.
+bool istAjsSolotanz(const Runde &r, int tanz);
 // Index der Gruppe eines WR in der Runde, -1 = keiner Gruppe zugeordnet.
 int ajsGruppeVon(const AjsRunde &a, int wertungsrichterId);
 // Komponenten, die die Gruppe wertet, als Text ("TQ + PS").

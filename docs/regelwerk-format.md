@@ -202,7 +202,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
   - Auswertung: alle Bausteine aus `src/kern/verfahren.h` (`findeAuswertung`).
   - Übrige Facetten (Planung, Auswahl, Platzierung, Startfolge, Gleichstand): nach Entwurf 2.5.
   - Je Baustein: Facette, „umgesetzt“ ja/nein, Parameter (Name, Typ, Bereich), benannte Ausgänge.
-- Noch nicht umgesetzt: `ziffernsumme@1`, `rundentabelle@1`, `kreuzmehrheit@1`, `rangschnitt@1`, `folge-gelost-je-runde@1`, `folge-auf-absteigend@1`.
+- Noch nicht umgesetzt: `ziffernsumme@1`, `rundentabelle@1`, `rangschnitt@1`, `folge-auf-absteigend@1`.
 - Ein Verweis steht als Text (`"auswertung": "kreuzsumme@1"`) oder als Objekt: `{"baustein", "parameter", "status", "durch", "einheit", "kommentar", "fundstellen"}`.
 - Ein Objekt nur mit `"status": "offen"` ist ein offener Wert ohne Baustein.
 - `bausteine.erfordert`: Liste der verwendeten Bausteine.
@@ -223,7 +223,7 @@ Regel-Engine-Entwurf (`docs/architektur/regel-engine-entwurf.md`) Schritte 4–8
 | `gleichstand` | nein | Liste von Bausteinen der Facette Gleichstand, in der Reihenfolge der Schritte |
 | `aggregation` | nein | `{ueber: "teilstarter", art: "summe"}` |
 | `jeBegegnung` | nein | ja/nein |
-| `ajs` | nein | `{komponenten[{kuerzel, gewicht}], gruppen, wertungsrichter, toleranz (Zahl oder offen), rundung (nur offen)}` |
+| `ajs` | nein | `{komponenten[{kuerzel, gewicht}], gruppen, wertungsrichter, toleranz (Zahl oder offen), rundung (nur offen)}`; oder `{regeln}` mit einem vollständigen Block wie `regeln.ajs`, der nur für diese Wertung gilt (WDSF-Formation). Dort ist `immerZweiWerte: true` Pflicht: jeder Wertungsrichter gibt in jeder Runde zwei Werte je Vortrag |
 | `status`, `kommentar`, `fundstellen` | nein | – |
 
 ### `ablaeufe` (Objekt: Name → Ablauf; Name aus Kleinbuchstaben, Ziffern, Bindestrich)
@@ -390,6 +390,8 @@ Einstieg ohne `start`: die ersten Phasen der Planungsfolgen (`rundentabelle@1`),
 - Weitere gültige Dateien:
   - `formation-dtv.json` (3.2), `mannschaft-dtv.json` (3.3), `showdance-wdsf.json` (3.4).
   - Alle drei mit `"status": "offen"` an der Wettbewerbsart, weil sie noch nicht umgesetzte Bausteine verwenden. Abweichend vom Entwurf, der dort nur einzelne Werte als offen markiert.
+- `punkteschnitt@1` (Auswahl nach der Rangfolge der absoluten Wertung): `alleBis` (bis zu dieser Zahl schlägt das Programm alle vor), `vorschlagAnteil` (sonst dieser Anteil, kaufmännisch gerundet), `mindestAnteil`, `hoechstens`, `hoechstensBeiGleichstand`. Die Zahl legt die Chairperson in diesen Grenzen fest.
+- Beispielrechnungen mit absoluter Wertung: `toleranz` je Runde in Hundertsteln, je Starter zwei Werte je Wertungsrichter nebeneinander, erst die Wertungsrichter der ersten, dann der zweiten Gruppe.
 - Fehlerhafte Varianten je Prüfregel: `tests/daten/regelwerke/schema2/fehlerfaelle.json`.
 
 ### Festhalten, Bericht und Mehrplatz (Bezug zu Schema 2)

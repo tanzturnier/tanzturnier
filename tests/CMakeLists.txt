@@ -71,6 +71,7 @@ tz_test(tst_engine daten)
 target_compile_definitions(tst_engine PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Formation und Solo-Formation (kern/formation.h) mit der mitgelieferten Regeldatei.
 tz_test(tst_formation daten)
+target_compile_definitions(tst_formation PRIVATE TZ_AJS_DATEN="${PROJECT_SOURCE_DIR}/tests/daten/ajs/testvektoren.json")
 # Ablaufplan (kern/ablaufplan.h): Graph und Layout aus den Ablaufdaten der
 # Schema-2-Testdateien und dem impliziten Ablauf der Schema-1-Dateien.
 tz_test(tst_ablaufplan daten)

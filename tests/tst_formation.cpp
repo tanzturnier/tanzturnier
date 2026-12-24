@@ -2,16 +2,27 @@
 // Ablauf mit der mitgelieferten Regeldatei: Mehrheit der Kreuze, Großes und
 // Kleines Finale, Zwischenrunde, Startfolge und WR-Gruppen je Runde,
 // Gleichstand über die unteren Wertungsrichter, Stichrunden, Platzziffern.
-// Erwartete Plätze sind von Hand gerechnet.
+// Erwartete Plätze sind von Hand gerechnet. Dazu die WDSF-Formation (Competition
+// Rules Teil F) mit absoluter Wertung, geprüft an veröffentlichten Wertungen.
 #include "daten/speicher.h"
+#include "kern/ajs.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
+#include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "testregelwerk.h"
 
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QtTest>
+
+#include <set>
 
 using namespace tz;
 
@@ -51,6 +62,25 @@ Platzbereich platz(const Turnier &t, int nr)
         if (z.startnummer == nr)
             return z.platz;
     return {};
+}
+
+const Regelwerk &wdsf()
+{
+    meldeTestRegelwerkeAn();
+    const Regelwerk *r = findeRegelwerk(Verband::WDSF, "2027");
+    if (!r)
+        qFatal("WDSF 2027 nicht geladen");
+    return *r;
+}
+
+// Jeder WR gibt der Formation `nr` in beiden Kategorien denselben Wert.
+void punkte(Turnier &t, int ri, const std::vector<int> &werte)
+{
+    Runde &r = t.runden.at(static_cast<std::size_t>(ri));
+    r.ajs.toleranz = 100;
+    for (std::size_t i = 0; i < r.startnummern.size(); ++i)
+        for (int id : t.wertungsrichterIds)
+            setzeAjsWertung(r.ajs, 0, r.startnummern[i], id, werte.at(i), werte.at(i));
 }
 
 int zahlMitMehrheit(const Schnittanalyse &a) { return a.vorschlag < 0 ? 0 : a.optionen[static_cast<std::size_t>(a.vorschlag)].paare; }
@@ -345,6 +375,193 @@ private slots:
         QCOMPARE(von(4), 40);
         QCOMPARE(von(5), 70); // nicht angetreten: 4 + 3 (G I 20.3)
         QCOMPARE(platzzifferText(35), std::string("3,5"));
+    }
+
+    // --- WDSF, Teil F: absolute Wertung ----------------------------------------
+
+    // Von der WDSF veröffentlichte Wertungen der WM und EM 2022 bis 2025
+    // (Quelle steht in der Datei): jede Kategorie und jede Summe, 171 Vorträge.
+    void wdsfVeroeffentlichteWertungen()
+    {
+        QFile f(QFileInfo(QStringLiteral(TZ_AJS_DATEN)).dir().filePath(QStringLiteral("formation-wdsf.json")));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QJsonArray runden = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("runden")).toArray();
+        QCOMPARE(runden.size(), 18);
+        const AjsRegeln &g = ajsRegelnFuer(wdsf(), turnier(8, 10, "WDSF WM"));
+        QVERIFY(g.vorhanden);
+        QCOMPARE(g.komponenten.at(2).kuerzel, std::string("TS"));
+        int vortraege = 0, kategorien = 0;
+        for (const auto &x : runden) {
+            const QJsonObject o = x.toObject();
+            const QByteArray wo = (o["name"].toString() + u' ' + o["runde"].toString()).toUtf8();
+            AjsRunde a;
+            a.regeln = g;
+            a.toleranz = o["toleranz"].toInt();
+            a.gruppen = {{1, 2, 3, 4, 5}, {6, 7, 8, 9, 10}};
+            a.tanzarten = {AjsTanzart::Solo};
+            std::vector<int> nummern;
+            const QJsonArray nrn = o["starter"].toArray(), werte = o["werte"].toArray();
+            for (qsizetype i = 0; i < nrn.size(); ++i) {
+                nummern.push_back(nrn[i].toInt());
+                const QJsonArray z = werte[i].toArray();
+                for (int w = 0; w < 10; ++w)
+                    setzeAjsWertung(a, 0, nummern.back(), w + 1, z[2 * w].toInt(), z[2 * w + 1].toInt());
+            }
+            const AjsAuswertung e = werteAjs(a, nummern, 1);
+            QVERIFY2(e.auswertbar, wo.constData());
+            for (qsizetype i = 0; i < nrn.size(); ++i, ++vortraege) {
+                const AjsPaarergebnis &p = e.paare[static_cast<std::size_t>(i)];
+                QVERIFY2(p.gesamt == o["gesamt"].toArray()[i].toInt(), wo.constData());
+                for (int k = 0; k < 4; ++k, ++kategorien)
+                    QVERIFY2(p.taenze[0].komponenten[static_cast<std::size_t>(k)].ergebnis
+                                 == o["komponenten"].toArray()[i].toArray()[k].toInt(), wo.constData());
+            }
+        }
+        QCOMPARE(vortraege, 171);
+        QCOMPARE(kategorien, 684);
+    }
+
+    // F.7: mehr als fünf Formationen tanzen eine zweite Runde, bis zu zwölf dürfen alle hinein.
+    void wdsfRundenfolge()
+    {
+        const Regelwerk &rw = wdsf();
+        Turnier t = turnier(8, 10, "WDSF WM");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, rw, &f), f.c_str());
+        QVERIFY(istAjsRunde(t.runden[0]));
+        QVERIFY(t.runden[0].einzelvortrag);
+        QCOMPARE(t.runden[0].ajs.gruppen.size(), std::size_t(2));
+        QCOMPARE(t.runden[0].ajs.regeln.gruppen, (std::vector<std::string>{"TQ+MM", "TS+CP"}));
+        QCOMPARE(int(ajsTanzart(t.runden[0], 0)), int(AjsTanzart::Solo));
+        QVERIFY(!istAjsSolotanz(t.runden[0], 0));
+        // Kreuze sieht der Ablauf hier nicht vor.
+        QVERIFY(!stelleRundeAufKreuzeUm(t, 0, &f));
+        punkte(t, 0, {900, 875, 850, 825, 800, 775, 750, 725});
+        QVERIFY(!legeFolgerundeNachAjsAn(t, 0, 3, Rundenart::Zwischenrunde, rw, &f)); // weniger als die Hälfte
+        QVERIFY2(QByteArray(f.c_str()).contains("Mindestens die Hälfte"), f.c_str());
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 8, Rundenart::Zwischenrunde, rw, &f), f.c_str());
+        QCOMPARE(t.runden[1].phase, std::string("zwischenrunde"));
+        QCOMPARE(int(t.runden[1].startnummern.size()), 8);
+        QVERIFY(t.runden[1].einzelvortrag && istAjsRunde(t.runden[1]));
+        punkte(t, 1, {900, 875, 850, 825, 800, 775, 750, 725});
+        QVERIFY(!legeFolgerundeNachAjsAn(t, 1, 7, Rundenart::Endrunde, rw, &f)); // ohne Gleichstand höchstens 6
+        QVERIFY2(QByteArray(f.c_str()).contains("Höchstens 6"), f.c_str());
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 1, 6, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(t.runden[2].phase, std::string("endrunde"));
+        QVERIFY(istPlatzierungsrunde(t.runden[2]));
+        QCOMPARE(int(ajsTanzart(t.runden[2], 0)), int(AjsTanzart::Solo));
+        punkte(t, 2, {800, 900, 850, 850, 700, 750});
+        const auto pl = [&t, &rw](int nr) {
+            for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, rw).zeilen)
+                if (z.startnummer == nr)
+                    return std::pair(z.platz.von, z.platz.bis);
+            return std::pair(0, 0);
+        };
+        QCOMPARE(pl(2), std::pair(1, 1));
+        QCOMPARE(pl(3), std::pair(2, 3)); // gleiche Summe teilt den Platz
+        QCOMPARE(pl(4), std::pair(2, 3));
+        QCOMPARE(pl(5), std::pair(6, 6));
+        QCOMPARE(pl(7), std::pair(7, 7));
+        QCOMPARE(pl(8), std::pair(8, 8));
+    }
+
+    // F.7.4: sieben im Finale nur bei Gleichstand an der Grenze.
+    void wdsfSiebenBeiGleichstand()
+    {
+        const Regelwerk &rw = wdsf();
+        Turnier t = turnier(8, 10, "WDSF WM");
+        std::string f;
+        QVERIFY(legeErsteRundeAn(t, false, rw, &f));
+        punkte(t, 0, {900, 875, 850, 825, 800, 775, 750, 725});
+        QVERIFY(legeFolgerundeNachAjsAn(t, 0, 8, Rundenart::Zwischenrunde, rw, &f));
+        punkte(t, 1, {900, 875, 850, 825, 800, 775, 775, 725});
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 1, 7, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(int(t.runden[2].startnummern.size()), 7);
+    }
+
+    // Bis fünf Formationen folgt auf die erste Runde das Finale.
+    void wdsfFuenfFormationen()
+    {
+        const Regelwerk &rw = wdsf();
+        Turnier t = turnier(5, 10, "WDSF KM");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, rw, &f), f.c_str());
+        punkte(t, 0, {900, 875, 850, 825, 800});
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 5, Rundenart::Endrunde, rw, &f), f.c_str());
+        QCOMPARE(t.runden[1].phase, std::string("endrunde"));
+    }
+
+    void wdsfVorschlag_data()
+    {
+        QTest::addColumn<int>("starter");
+        QTest::addColumn<int>("erwartet");
+        for (auto [s, e] : {std::pair(5, 5), {10, 10}, {12, 12}, {13, 9}, {15, 10}, // so bei WM und EM 2022 bis 2025
+                            {20, 12}}) // höchstens 12, sonst reicht ein Finale mit 6 nicht für die Hälfte (F.7.3, F.7.4)
+            QTest::addRow("%d", s) << s << e;
+    }
+    void wdsfVorschlag()
+    {
+        QFETCH(int, starter);
+        QFETCH(int, erwartet);
+        Turnier t = turnier(starter, 10, "WDSF WM");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, wdsf(), &f), f.c_str());
+        const Phase *p = punkteschnittphase(t, 0, wdsf());
+        QVERIFY(p);
+        QCOMPARE(punkteschnittVorschlag(*p, starter), erwartet);
+        const Phase *z = ablaufDesTurniers(t, wdsf()).ablauf->phase("zwischenrunde");
+        QCOMPARE(punkteschnittVorschlag(*z, erwartet), std::min(erwartet, 6));
+    }
+
+    // Jede Runde: neue Startfolge, und die Gruppen TQ+MM / TS+CP werden neu gelost.
+    void wdsfGruppenGelost()
+    {
+        Turnier t = turnier(8, 10, "WDSF WM");
+        std::string f;
+        QVERIFY(legeErsteRundeAn(t, false, wdsf(), &f));
+        std::set<std::vector<int>> gesehen;
+        for (unsigned s = 1; s <= 8; ++s) {
+            loseStartfolge(t, 0, s, "2027-12-04T18:00:00");
+            loseWrGruppen(t, 0, s);
+            const auto &g = t.runden[0].ajs.gruppen;
+            QCOMPARE(int(g.at(0).size()), 5);
+            QCOMPARE(int(g.at(1).size()), 5);
+            std::set<int> alle(g[0].begin(), g[0].end());
+            alle.insert(g[1].begin(), g[1].end());
+            QCOMPARE(int(alle.size()), 10);
+            gesehen.insert(g[0]);
+        }
+        QVERIFY(gesehen.size() > 1);
+    }
+
+    // Einladungsturnier: Kreuze und Plätze nach F.7, keine absolute Wertung.
+    void wdsfEinladung()
+    {
+        Turnier t = turnier(9, 7, "WDSF Invitational");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, false, wdsf(), &f), f.c_str());
+        QVERIFY(!istAjsRunde(t.runden[0]));
+        QVERIFY(!ajsRegelnFuer(wdsf(), t).vorhanden);
+        QVERIFY(!stelleRundeAufAjsUm(t, 0, wdsf(), &f));
+        QCOMPARE(t.runden[0].zuQualifizieren, 6);
+    }
+
+    // Speichern und Laden ändert an einer Runde mit eigenem AJS-Block nichts.
+    void wdsfSpeichern()
+    {
+        Veranstaltung v;
+        Turnier t = turnier(8, 10, "WDSF WM");
+        std::string f;
+        QVERIFY(legeErsteRundeAn(t, false, wdsf(), &f));
+        punkte(t, 0, {900, 875, 850, 825, 800, 775, 750, 725});
+        v.regelwerk.wdsf = "2027";
+        v.turniere.push_back(t);
+        Veranstaltung w;
+        QString q;
+        QVERIFY2(ausJson(nachJson(v), w, &q), qPrintable(q));
+        const Runde &r = w.turniere.at(0).runden.at(0);
+        QVERIFY(r.ajs.regeln.immerZweiWerte);
+        QCOMPARE(werteAjsRunde(w.turniere[0], r).paare.at(0).gesamt, werteAjsRunde(t, t.runden[0]).paare.at(0).gesamt);
     }
 };
 

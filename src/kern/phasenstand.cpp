@@ -60,7 +60,8 @@ Rundenschnappschuss schnappschussAusRegelwerk(const Turnier &t, int ri, const Re
             x && x->auswertung && x->auswertung->kennung == auswertung)
             w = x;
         for (const Wertungsschema &x : d->wertungen)
-            if (!w && x.auswertung && x.auswertung->kennung == auswertung)
+            if (!w && x.auswertung && x.auswertung->kennung == auswertung
+                && !(a->implizit && x.ajs.regeln.vorhanden)) // der eigene AJS-Block gilt nur im eigenen Ablauf
                 w = &x;
     }
     if (a)

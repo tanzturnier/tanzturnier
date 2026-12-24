@@ -70,7 +70,7 @@ bool istTenDance(const Turnier &t)
 
 bool nachWdsfPlan(const Turnier &t, const Regelwerk &regeln)
 {
-    if (regeln.verband != "WDSF")
+    if (regeln.verband != "WDSF" || hatEigenenRundenplan(t, regeln))
         return false;
     return istWdsfOpenPaarturnier(t)
            || (!regeln.regeln.runden.wdsfTabelle.empty() && istPaarwettbewerb(t) && (standardOderLatein(t) || istTenDance(t)));
@@ -179,7 +179,8 @@ bool hatEigenenRundenplan(const Turnier &t, const Regelwerk &regeln)
     const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
     return b.ablauf && !b.implizit
            && std::none_of(b.ablauf->phasen.begin(), b.ablauf->phasen.end(), [](const Phase &p) {
-                  return p.typ == Phasentyp::Auswahl && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle");
+                  return p.typ == Phasentyp::Auswahl && !(p.auswahl && p.auswahl->kennung == kPunkteschnitt)
+                         && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle");
               });
 }
 
@@ -209,7 +210,8 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
             g.phase = p->id;
             g.einzelvortrag = p->startfolge && p->startfolge->kennung == kFolgeJeRunde;
             if (z.typ == Phasentyp::Auswahl) {
-                g.kreuze = kreuzvorgabeDerPhase(*p, g.paare, t.turnierform);
+                g.kreuze = p->auswahl && p->auswahl->kennung == kPunkteschnitt ? punkteschnittVorschlag(*p, g.paare)
+                                                                             : kreuzvorgabeDerPhase(*p, g.paare, t.turnierform);
                 auswahl = p;
             }
             // Hintere Plätze zuerst (Kleines vor Großem Finale), wie beim Anlegen.
@@ -222,7 +224,8 @@ std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const R
             break;
         feld = stufe.front().paare;
         gewaehlt = stufe.front().kreuze;
-        if (gewaehlt <= 0 || gewaehlt >= feld)
+        const bool alle = auswahl->auswahl && auswahl->auswahl->kennung == kPunkteschnitt; // dürfen alle weiter
+        if (gewaehlt <= 0 || gewaehlt > feld || (gewaehlt == feld && !alle))
             break;
         lage.starter = feld;
         lage.gewaehlt = gewaehlt;
