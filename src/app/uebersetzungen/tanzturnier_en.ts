@@ -171,6 +171,18 @@
         <source>Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen.</source>
         <translation>The last imported round is a redance. The rules in the program no longer provide for a redance; please check the field of the next round (seeded couples, directly qualified couples and those qualified from the redance) by hand.</translation>
     </message>
+    <message>
+        <source>Das Turnier ist kein WDSF-Turnier.</source>
+        <translation>The competition is not a WDSF competition.</translation>
+    </message>
+    <message>
+        <source>Freilose nach der Weltrangliste gibt es nur für Paare in Standard, Latein und Kombination.</source>
+        <translation>Byes by world ranking exist only for couples in Standard, Latin and Ten Dance.</translation>
+    </message>
+    <message>
+        <source>Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.</source>
+        <translation>There is no world ranking for discipline “%1” and age group “%2”.</translation>
+    </message>
 </context>
 <context>
     <name>Kern</name>
@@ -10481,6 +10493,18 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <source>%1 Turniere aktualisiert, %2 neue Meldungen.</source>
         <translation>%1 competitions updated, %2 new entries.</translation>
     </message>
+    <message>
+        <source>WDSF: Welt&amp;rangliste und Sternpaare …</source>
+        <translation>WDSF: world &amp;ranking and star couples …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, zu dem die Weltrangliste geholt werden soll.</source>
+        <translation>Please select the competition on the left for which the world ranking should be fetched.</translation>
+    </message>
+    <message>
+        <source>Weltrangliste übernommen: %1 Paare mit Platz, %2 Freilose (%3 geändert).</source>
+        <translation>World ranking imported: %1 couples with rank, %2 byes (%3 changed).</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -14656,6 +14680,10 @@ Differences:
         <source>Nr. %1 aus diesem Turnier nehmen? Der Starter bleibt in der zentralen Liste.</source>
         <translation>Remove no. %1 from this competition? The entrant stays in the central list.</translation>
     </message>
+    <message>
+        <source>Weltrangliste der WDSF: Platz %1 (Stand %2).</source>
+        <translation>WDSF world ranking: rank %1 (as of %2).</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartnummernDialog</name>
@@ -18475,6 +18503,89 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
         <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfRanglisteDialog</name>
+    <message>
+        <source>Weltrangliste und Sternpaare</source>
+        <translation>World ranking and star couples</translation>
+    </message>
+    <message>
+        <source>Weltrangliste %1 %2 der WDSF. Angekreuzte Paare bekommen ein Freilos für die erste Runde und steigen in der zweiten ein. Maßgeblich ist die Rangliste vom Ersten des Turniermonats, ein Freilos gibt es nur für die Plätze 1 bis 50. Die Festlegung trifft die Chairperson.</source>
+        <translation>WDSF world ranking %1 %2. Ticked couples get a bye for the first round and enter in the second. The ranking of the first day of the month of the competition applies; a bye is only available for ranks 1 to 50. The chairperson decides.</translation>
+    </message>
+    <message>
+        <source>Stand der Rangliste</source>
+        <translation>Ranking as of</translation>
+    </message>
+    <message>
+        <source>Abrufen</source>
+        <translation>Fetch</translation>
+    </message>
+    <message>
+        <source>nur gemeldete Paare zeigen</source>
+        <translation>show entered couples only</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Rank</translation>
+    </message>
+    <message>
+        <source>Punkte</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>Land</source>
+        <translation>Country</translation>
+    </message>
+    <message>
+        <source>Startnr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Freilos</source>
+        <translation>Bye</translation>
+    </message>
+    <message>
+        <source>Plätze und Freilose übernehmen</source>
+        <translation>Import ranks and byes</translation>
+    </message>
+    <message>
+        <source>Rufe die Rangliste ab …</source>
+        <translation>Fetching the ranking …</translation>
+    </message>
+    <message>
+        <source>Die WDSF führt zu diesem Stand keine Rangliste.</source>
+        <translation>The WDSF has no ranking for this date.</translation>
+    </message>
+    <message>
+        <source>%1 (startet nicht)</source>
+        <translation>%1 (not starting)</translation>
+    </message>
+    <message>
+        <source>Platz %1 liegt hinter Platz %2: nach den Regeln kein Freilos.</source>
+        <translation>Rank %1 is behind rank %2: no bye according to the rules.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 startenden Paaren stehen in der Rangliste.</source>
+        <translation>%1 of %2 starting couples are in the ranking.</translation>
+    </message>
+    <message>
+        <source>Bei %1 Paaren sieht die Rundentabelle höchstens %2 Freilose vor; angekreuzt sind %3.</source>
+        <translation>For %1 couples the round table provides for at most %2 byes; %3 are ticked.</translation>
+    </message>
+    <message>
+        <source>Zu %1 Paaren nennt die Rundentabelle dieses Turniers keine Zahl der Freilose; angekreuzt sind %2.</source>
+        <translation>For %1 couples the round table of this competition gives no number of byes; %2 are ticked.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat schon Runden: Die Freilose bleiben, wie sie sind; übernommen werden nur die Plätze.</source>
+        <translation>The competition already has rounds: the byes stay as they are; only the ranks are imported.</translation>
     </message>
 </context>
 <context>

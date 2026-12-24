@@ -359,6 +359,17 @@ Regeln:
 
 Probe gegen die echte API am 2026-12-24 (`wdsf_abfrage uebernahme <gruppe> ergebnisse`): Cluj Napoca (Gruppe 8643), 9 Wettbewerbe, 39 Runden, darunter World Open mit Kreuzrunden, gesetzten Paaren und absoluter Wertung in Halbfinale und Finale; 4 Runden weichen vom Rundenplan ab (die Chairperson ließ mehr Paare weiter als die Tabelle). Nachgerechnet 332 von 332 Plätzen wie bei der WDSF. World Open Standard 2016 mit Redance (Wettbewerb 49370, `uebernahme wettbewerb <nummer>`): 6 Runden, 58 von 58 Plätzen. Grand Slam Stuttgart 2019 (53997) mit Freilosen für Runde 2 und 3 und absoluter Wertung ab dem Viertelfinale: 7 Runden, 220 von 220 Plätzen. Formations-WM Bremen (Gruppe 8891): 3 Runden absolute Wertung, 14 von 14 Plätzen wie bei der WDSF.
 
+### Weltrangliste und Sternpaare
+
+Gebaut 2026-12-24: `src/wdsf/wdsfrangliste.cpp` (`wdsfRanglisteZumTurnier`, `wdsfSternpaare`, `uebernimmSternpaare`), Dialog `src/app/wdsfrangliste.*`, Menü Turnier, „WDSF: Weltrangliste und Sternpaare …“.
+
+- Abruf `ranking?ageGroup=…&discipline=…&division=General&date=…` für das gewählte Turnier. Altersgruppe ist die Startgruppe, Disziplin Standard, Latin oder Ten Dance. Vorbelegt ist der Erste des Turniermonats (WRL-Regeln § 7, Competition Management 1.13), höchstens der laufende Monat; das Datum lässt sich im Dialog ändern.
+- Die Tabelle zeigt die ganze Rangliste mit Platz, Punkten, Paar und Land, daneben Startnummer und Ankreuzfeld „Freilos“ für die Paare, die im Turnier gemeldet sind. Zugeordnet wird über die Kennung des Paares (`coupleId`), sonst über beide MIN.
+- Vorschlag: die bestplatzierten startenden Paare bis zur Höchstzahl der Rundentabelle des Regelwerks (`wdsfHoechstensGesetzt`), nur Plätze 1 bis 50. Hat das Turnier schon Freilose, bleiben diese angekreuzt. Für WDSF Open und International Open nennt die Tabelle keine Zahl; dort kreuzt die Turnierleitung von Hand an.
+- Übernehmen schreibt `Meldung::weltranglistenplatz` und `Turnier::weltranglisteStand` (neu im Modell und im Speicherformat, additiv) und setzt `Meldung::gesetztFuerRunde` auf 2 bzw. 0. Hat das Turnier schon Runden, bleiben die Freilose stehen und nur die Plätze werden eingetragen. Der Platz erscheint in der Meldeliste als Hinweis am Auswahlfeld für gesetzte Paare.
+- Probe 2026-12-24: World Open Standard Cluj (65310), Rangliste Adult Standard vom 2026-11-01 mit 706 Paaren. 41 der 49 startenden Paare stehen darin; die sechs bestplatzierten (Plätze 12, 13, 16, 27, 28, 33) sind genau die sechs, die dort gesetzt waren.
+- Nicht gebaut: Freilose für Runde 3 (zweite Stufe der Sternregel), Schwellen nach Meldezahl am Vorabend (6 ab 55, 12 ab 68, 16 ab 150 Meldungen), Sperre gegen das Zurücknehmen veröffentlichter Freilose, Ranglisten für Teams und Solo.
+
 ### Befund gegen die echte API (2026-12-24)
 
 - Token im Kopf `X-WDSF-API-Key` wird angenommen; `Accept: application/json` genügt, der `Content-Type` der Antwort nennt den Medientyp wie erwartet.
@@ -380,6 +391,6 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 
 ### Was fehlt
 
-- Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen, Rangliste anzeigen und Sternpaare zuordnen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
+- Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
 - Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“, „WDSF aktualisieren“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
 - Alles Schreibende: Offizielle und Startliste melden, Ergebnisse, Status, Zeitplan (Abschnitt 3).

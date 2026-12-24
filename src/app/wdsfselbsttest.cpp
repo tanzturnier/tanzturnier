@@ -2,6 +2,7 @@
 // Nachbau auf diesem Rechner), speichern, entfernen. Das Token steht nie in
 // den Einstellungen.
 #include "wdsfdialog.h"
+#include "wdsfrangliste.h"
 #include "wdsfturnier.h"
 #include "wdsfveranstaltung.h"
 
@@ -137,6 +138,11 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
                         .arg(10000000 + id).arg(a ? QStringLiteral("Erika") : QStringLiteral("Tina"), a ? QStringLiteral("Beispiel") : QStringLiteral("Test"))
                         .arg(10001000 + id).arg(a ? 1 : 2).arg(endrunde(a ? 1 : 2)).toUtf8());
     });
+    http.route(QStringLiteral("/api/2/ranking"), HttpMethode::Get, [&] {
+        return json("ranking", "[{\"name\":\"Fremd, Franz - Fern, Frieda\",\"country\":\"Italy\",\"rank\":1,\"points\":900,\"manMin\":1,\"womanMin\":2,\"coupleId\":\"rls-1\"},"
+                               "{\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"rank\":4,\"points\":700,\"manMin\":10000502,\"womanMin\":10001502,\"coupleId\":\"rls-502\"},"
+                               "{\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"rank\":61,\"points\":300,\"manMin\":10000501,\"womanMin\":10001501,\"coupleId\":\"rls-501\"}]");
+    });
     http.route(QStringLiteral("/api/2/competition/<arg>"), HttpMethode::Get, [&](int id) {
         if (id != 1001)
             return HttpAntwort(HttpStatus::NotFound);
@@ -256,6 +262,45 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         const bool falsch = warte([&] { return d.abrufKnopf()->isEnabled() && !d.meldung()->text().isEmpty(); }) && !d.uebernehmKnopf()->isEnabled();
         pruefe(verworfen && nurOffizielle && falsch && schreibend == 0,
                QStringLiteral("WDSF-Übernahme: Auswahl nur Offizielle, unbekannte Nummer wird abgewiesen, nur lesende Anfragen"));
+    }
+    // Weltrangliste zum Turnier: Plätze den gemeldeten Paaren zuordnen, Freilos von Hand ankreuzen, übernehmen.
+    {
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-14";
+        Turnier t;
+        t.id = 4;
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "WDSF Open";
+        t.zulassung = "WDSF";
+        t.startgruppe = "Youth";
+        t.turnierart = "Latein";
+        v.turniere.push_back(t);
+        for (int i = 0; i < 2; ++i) {
+            Starter s;
+            s.id = i + 1;
+            s.paarId = i ? "rls-502" : "rls-501";
+            s.partner = {"Herr", i ? "Probe" : "Muster", {}, {}};
+            s.partnerin = {"Dame", i ? "Test" : "Beispiel", {}, {}};
+            v.starter.push_back(s);
+            melde(v, v.turniere[0], s.id);
+        }
+        WdsfRanglisteDialog d(QStringLiteral("nur-im-speicher"), v, 4);
+        d.setzeBasis(basis);
+        d.client().setzeAbstaende(0, 0, 0, 0, 5000);
+        const bool geladen = warte([&] { return d.uebernehmKnopf()->isEnabled(); });
+        const bool zeilen = d.tabelle()->rowCount() == 3 && d.vorschlag().inRangliste == 2 && d.vorschlag().zeilen.value(0).starterId == 0
+                            && d.gesetzt().isEmpty(); // WDSF Open: die Tabelle nennt keine Freilose
+        d.nurGemeldeteWahl()->setChecked(true);
+        const bool gefiltert = geladen && d.tabelle()->isRowHidden(0) && !d.tabelle()->isRowHidden(1);
+        if (geladen)
+            d.tabelle()->item(1, 5)->setCheckState(Qt::Checked);
+        const int geaendert = geladen ? uebernimmSternpaare(v.turniere[0], d.vorschlag(), d.gesetzt(), d.stand()) : -1;
+        const Turnier &z = v.turniere[0];
+        pruefe(geladen && zeilen && gefiltert && geaendert == 1 && meldungVon(z, 2)->gesetztFuerRunde == 2 && meldungVon(z, 2)->weltranglistenplatz == 4
+                   && meldungVon(z, 1)->gesetztFuerRunde == 0 && meldungVon(z, 1)->weltranglistenplatz == 61 && !z.weltranglisteStand.empty()
+                   && schreibend == 0,
+               QStringLiteral("WDSF-Rangliste: Plätze den gemeldeten Paaren zugeordnet, Freilos angekreuzt und übernommen, nur lesende Anfragen (%1)")
+                   .arg(d.uebersicht()->text().left(120)));
     }
     // Geöffnete Veranstaltung: alle WDSF-Turniere auf den Stand der WDSF bringen, mit Runden, wiederholbar.
     {

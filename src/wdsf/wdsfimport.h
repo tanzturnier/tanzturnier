@@ -13,6 +13,7 @@
 #include "wdsfclient.h"
 
 #include <QHash>
+#include <QSet>
 
 #include <functional>
 
@@ -97,6 +98,42 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &v, Turnier &turnier, const WdsfWettb
 int wdsfRundenzahl(const WdsfWettbewerbsdaten &d); // Runden, zu denen die WDSF Wertungen hat
 void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &bericht,
                    const std::function<QString(const QString &)> &nation, const std::string &jetzt);
+
+// --- Weltrangliste und Sternpaare (wdsfrangliste.cpp) ---------------------------
+
+// Welche Rangliste gehört zum Turnier? Altersgruppe und Disziplin in der
+// Schreibweise der WDSF, Division „General“, Stand am Ersten des Turniermonats
+// (Grundlage der Freilose, WRL-Regeln § 7). false mit Grund, wenn es zum
+// Turnier keine Paar-Rangliste gibt (Formation, Solo, kein WDSF-Turnier).
+bool wdsfRanglisteZumTurnier(const Turnier &t, WdsfRanglistenFilter &filter, QString *grund = nullptr);
+
+// Eine Zeile der Rangliste, dem Turnier gegenübergestellt.
+struct WdsfSternzeile {
+    int platz = 0, punkte = 0;
+    QString name, land;
+    int starterId = 0;   // 0 = nicht in diesem Turnier gemeldet
+    int startnummer = 0;
+    bool startet = false;    // gemeldet und nicht abgemeldet oder fehlend
+    bool vorschlag = false;  // Freilos nach Platz und Höchstzahl
+    int gesetztFuerRunde = 0; // Stand im Turnier
+};
+struct WdsfSternvorschlag {
+    QList<WdsfSternzeile> zeilen; // Reihenfolge der Rangliste
+    int paare = 0;       // startende Paare im Turnier
+    int inRangliste = 0; // davon in der Rangliste gefunden
+    int hoechstens = -1; // Freilose laut Rundentabelle des Regelwerks, -1 = keine Angabe
+    int grenze = 50;     // nur bis zu diesem Platz gibt es ein Freilos (Competition Management 1.13)
+};
+// Ordnet die Rangliste den Meldungen zu (Kennung des Paares, sonst beide MIN)
+// und schlägt die Freilose vor: die bestplatzierten startenden Paare bis zur
+// Höchstzahl, nur Plätze 1 bis `grenze`.
+WdsfSternvorschlag wdsfSternpaare(const Veranstaltung &v, const Turnier &t, const QList<WdsfRanglistenplatz> &rangliste, const Regelwerk &regeln);
+// Schreibt die Plätze in die Meldungen (Meldung::weltranglistenplatz, Stand im
+// Turnier) und setzt die Freilose: `gesetzt` (Starter-IDs) bekommt „gesetzt
+// für Runde 2“, wer bisher gesetzt war und nicht mehr gewählt ist, verliert
+// es. Hat das Turnier schon Runden, bleiben die Freilose, wie sie sind.
+// Rückgabe: Zahl der geänderten Freilose.
+int uebernimmSternpaare(Turnier &t, const WdsfSternvorschlag &vorschlag, const QSet<int> &gesetzt, const QDate &stand);
 
 // Neue Veranstaltung aus den Daten. Wettbewerbe, die nicht übernehmbar sind,
 // bleiben weg und stehen im Bericht. `nation` wandelt den Ländernamen der WDSF
