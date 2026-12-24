@@ -226,6 +226,42 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
     return e;
 }
 
+// --- Zettel je Wertungsrichter ------------------------------------------------
+
+Zettelzustand zettelzustand(const Turnier &t, const Runde &r, int wertungsrichterId)
+{
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto spalte = static_cast<std::size_t>(std::find(wr.begin(), wr.end(), wertungsrichterId) - wr.begin());
+    if (spalte == wr.size())
+        return Zettelzustand::Offen;
+    if (erfassungsart(r) == Erfassungsart::Plaetze) {
+        if (r.startnummern.empty() || r.wertungen.empty() || r.wertungen.size() != effektiveTaenze(t, r).size())
+            return Zettelzustand::Offen;
+        for (std::size_t d = 0; d < r.wertungen.size(); ++d) {
+            if (r.wertungen[d].size() != r.startnummern.size())
+                return Zettelzustand::Offen;
+            for (std::size_t s = 0; s < r.wertungen[d].size(); ++s) {
+                const auto &zeile = r.wertungen[d][s];
+                if ((spalte >= zeile.size() || zeile[spalte] == 0) && !feldDurchAusfall(r, static_cast<int>(d), static_cast<int>(s))
+                    && !feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s), static_cast<int>(spalte)))
+                    return Zettelzustand::Offen;
+            }
+        }
+        return Zettelzustand::Fertig;
+    }
+    if (std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), wertungsrichterId) == r.erfassteZettel.end())
+        return Zettelzustand::Offen;
+    if (erfassungsart(r) == Erfassungsart::Kreuze && r.eingabeart == Eingabeart::Einzelkreuze)
+        for (const auto &tanz : effektiveKreuze(r)) {
+            int kreuze = 0;
+            for (const auto &zeile : tanz)
+                kreuze += spalte < zeile.size() && zeile[spalte] ? 1 : 0;
+            if (kreuze != r.zuQualifizieren)
+                return Zettelzustand::Abweichend;
+        }
+    return Zettelzustand::Fertig;
+}
+
 // --- Kreuzrunde ---------------------------------------------------------------
 
 std::string kreuzrundeUnvollstaendig(const Turnier &t, const Runde &r)

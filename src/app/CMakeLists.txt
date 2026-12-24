@@ -75,6 +75,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufplanansicht.h ablaufplanansicht.cpp
     ablaufseite.h
     ablaufseite.cpp
+    zettelleiste.h
+    zettelleiste.cpp
     entscheidungsdialog.h
     entscheidungsdialog.cpp
     druckoptionen.h

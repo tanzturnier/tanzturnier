@@ -6,6 +6,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
+#include "kern/auswertung.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 #include "server/webserver.h"
@@ -662,7 +663,7 @@ void DigiSeite::aktualisiere()
         if (!r || (b && (b->startnummern != r->startnummern || b->taenze != taenze)))
             b = nullptr;
         // AJS kennt keinen Zettel je Runde: erfasst ist der Tanz, wenn sein Bogen übernommen wurde.
-        const bool fertig = ajs ? b && b->abgesendet && b->uebernommen : r && std::ranges::count(r->erfassteZettel, id);
+        const bool fertig = ajs ? b && b->abgesendet && b->uebernommen : r && zettelErfasst(*t, *r, id);
         anzahl += fertig;
         feld(6, fertig ? (w["warnungBestaetigt"].toBool() ? tr("Abweichung bestätigt") : tr("Erfasst"))
                        : b && !b->abgesendet ? tr("Entwurf") : ajs && b ? tr("Abgesendet") : tr("Offen"));

@@ -1,6 +1,7 @@
 #include "uebersicht.h"
 
 #include "ajs.h"
+#include "auswertung.h"
 #include "kombiniert.h"
 #include "stammdaten.h"
 #include "startgeld.h"
@@ -61,6 +62,13 @@ Wertungsstand wertungsStand(const Turnier &t)
         a.fertig = 0;
         for (size_t i = 0; i < r.startnummern.size(); ++i)
             a.fertig += i < r.kreuzsummen.size() && r.kreuzsummen[i] >= 0 ? 1 : 0;
+        return a;
+    }
+    if (erfassungsart(r) == Erfassungsart::Plaetze) { // folgt aus den Plätzen, kein Vermerk nötig
+        const auto &wr = effektiveWertungsrichter(t, r);
+        a.art = Art::Zettel;
+        a.gesamt = static_cast<int>(wr.size());
+        a.fertig = static_cast<int>(std::count_if(wr.begin(), wr.end(), [&](int id) { return zettelErfasst(t, r, id); }));
         return a;
     }
     zettel(Art::Zettel, effektiveWertungsrichter(t, r), r.erfassteZettel);

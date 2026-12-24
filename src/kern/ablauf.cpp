@@ -750,7 +750,7 @@ void zettelstand(const Turnier &t, const Runde &r, std::size_t &ist, std::size_t
     const auto &wr = effektiveWertungsrichter(t, r);
     soll = wr.size();
     for (int id : wr)
-        ist += std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) != r.erfassteZettel.end();
+        ist += zettelErfasst(t, r, id);
 }
 
 } // namespace
@@ -851,8 +851,12 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         std::size_t ist = 0, soll = 0;
         bool kreuzsummen = false;
         zettelstand(t, *r, ist, soll, kreuzsummen);
-        if (soll > 0 && (istKreuzrunde(*r) || r->zettelstandBekannt || !r->erfassteZettel.empty()))
+        if (soll > 0 && (istKreuzrunde(*r) || erfassungsart(*r) == Erfassungsart::Plaetze || r->zettelstandBekannt || !r->erfassteZettel.empty()))
             h.stand = satz("%1 erfasst", vonText(ist, soll, kreuzsummen));
+        auto zettelOffen = [&] {
+            return satz("%1 erfasst – %2 %3 noch.", vonText(ist, soll, kreuzsummen), soll - ist,
+                        (soll - ist == 1 ? satz("fehlt") : satz("fehlen")));
+        };
         if (istKreuzrunde(*r)) {
             // Datei aus der Zeit vor dem geführten Ablauf: vorhandene Kreuze gelten als vollständig.
             if (t.ablauf.zustand == Ablaufzustand::Unbestimmt && !r->zettelstandBekannt && r->erfassteZettel.empty()
@@ -867,14 +871,15 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             if (const std::string offen = kreuzrundeUnvollstaendig(t, *r); !offen.empty()) {
                 if (r->eingabeart == Eingabeart::Kreuzsumme || ist >= soll)
                     return wartet(offen);
-                return wartet(satz("%1 erfasst – %2 %3 noch.", vonText(ist, soll, kreuzsummen), soll - ist,
-                                   (soll - ist == 1 ? satz("fehlt") : satz("fehlen"))));
+                return wartet(zettelOffen());
             }
             return h;
         }
         const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
         if (e.auswertbar)
             return h;
+        if (!e.vollstaendig && erfassungsart(*r) == Erfassungsart::Plaetze && ist < soll)
+            return wartet(zettelOffen());
         if (!e.vollstaendig)
             return wartet(satz("Die Wertungen der Endrunde sind unvollständig."));
         return blockiert(e.fehler.empty() ? satz("Die Endrunde ist nicht auswertbar.") : e.fehler.front());
@@ -1128,20 +1133,10 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                 // Eine Zeile mit den betroffenen Zetteln statt einer je Tanz und Wertungsrichter;
                 // nur erfasste Zettel, ein noch leerer ist keine Abweichung. Die Zahlen je Tanz
                 // zeigt der Zettel selbst.
-                const Kreuzwertungen w = effektiveKreuze(*r);
                 const auto &ids = effektiveWertungsrichter(t, *r);
                 std::string zettel;
                 for (std::size_t j = 0; j < ids.size(); ++j) {
-                    if (std::find(r->erfassteZettel.begin(), r->erfassteZettel.end(), ids[j]) == r->erfassteZettel.end())
-                        continue;
-                    bool weicht = false;
-                    for (const auto &tanz : w) {
-                        int kreuze = 0;
-                        for (const auto &zeile : tanz)
-                            kreuze += j < zeile.size() && zeile[j] ? 1 : 0;
-                        weicht = weicht || kreuze != r->zuQualifizieren;
-                    }
-                    if (!weicht)
+                    if (zettelzustand(t, *r, ids[j]) != Zettelzustand::Abweichend)
                         continue;
                     const Wertungsrichter *x = findeWertungsrichter(v, ids[j]);
                     zettel += (zettel.empty() ? "" : ", ") + (x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1));

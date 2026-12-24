@@ -513,6 +513,15 @@ private slots:
         for (int id : t.wertungsrichterIds)
             setzeZettelErfasst(t.runden[0], id, true);
         QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        {
+            Runde ab = t.runden[0];
+            const int wr = t.wertungsrichterIds[0];
+            QCOMPARE(zettelzustand(t, ab, wr), Zettelzustand::Fertig);
+            ab.wertungen[0][0][0] = 0;
+            QCOMPARE(zettelzustand(t, ab, wr), Zettelzustand::Abweichend);
+            setzeZettelErfasst(ab, wr, false);
+            QCOMPARE(zettelzustand(t, ab, wr), Zettelzustand::Offen);
+        }
         schrittWeiter(t);
         QCOMPARE(t.ablauf.schritt, Ablaufschritt::Qualifikation);
         QVERIFY(!weiterGesperrt(v, t, k).empty()); // Paarzahl nicht gewählt
@@ -534,6 +543,30 @@ private slots:
         QVERIFY(!weiterGesperrt(v, t, k).empty());
         plaetze(t, 1);
         QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        {
+            // Zettelstand der Endrunde folgt aus den Plätzen, ohne Vermerk.
+            Runde &er = t.runden[1];
+            QVERIFY(er.erfassteZettel.empty());
+            QCOMPARE(weiterHindernis(v, t, k).stand, std::string("5 von 5 Zetteln erfasst"));
+            const int wr = t.wertungsrichterIds[1];
+            er.wertungen[0][2][1] = 0;
+            setzeZettelErfasst(er, wr, true); // ein Vermerk ersetzt den fehlenden Platz nicht
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Offen);
+            QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Wartet);
+            QCOMPARE(weiterGesperrt(v, t, k), std::string("4 von 5 Zetteln erfasst – 1 fehlt noch."));
+            er.lifts.push_back({er.startnummern[2], effektiveTaenze(t, er)[0], wr});
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fertig); // Lift gilt als eingegeben
+            er.lifts.clear();
+            er.ausfaelle.push_back({er.startnummern[2], 0});
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fertig); // Ausfall ebenso
+            er.ausfaelle.clear();
+            er.erfassteZettel.clear();
+            er.wertungen[0][2][1] = 2; // doppelter Platz: vollständig, aber gesperrt
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fertig);
+            QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Blockiert);
+            er.wertungen[0][2][1] = 3;
+            QCOMPARE(weiterGesperrt(v, t, k), std::string());
+        }
         schrittWeiter(t);
         QCOMPARE(t.ablauf.schritt, Ablaufschritt::Endrundenergebnis);
         schrittWeiter(t);

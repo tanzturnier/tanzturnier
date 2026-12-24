@@ -32,6 +32,7 @@
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 #include "systemmeldung.h"
+#include "zettelleiste.h"
 
 #include <QAction>
 #include <QMenu>
@@ -723,12 +724,16 @@ QWidget *AblaufSeite::baueWertung()
     auto *zl = new QVBoxLayout(zw);
     zl->setContentsMargins(0, 0, 0, 0);
     auto *kopf = new QHBoxLayout;
-    m_wrWahl = new QComboBox(zw);
+    m_zettelLeiste = new ZettelLeiste(zw);
+    m_zettelName = new QLabel(zw);
+    m_zettelName->setObjectName(QStringLiteral("zettelname"));
     m_zettelFertig = new QCheckBox(tr("Zettel vollständig eingegeben"), zw);
     // B21: Kürzel auch hier, nicht nur im Hilfe-Menü.
     m_zettelFertig->setToolTip(zettelKuerzel());
-    kopf->addWidget(new QLabel(tr("Zettel von"), zw));
-    kopf->addWidget(m_wrWahl, 1);
+    kopf->addWidget(m_zettelLeiste);
+    kopf->addSpacing(6);
+    kopf->addWidget(m_zettelName);
+    kopf->addStretch(1);
     kopf->addWidget(m_zettelFertig);
     // Tastenhilfe auf Abruf statt als Dauertext unter dem Zettel (Text setzt fuelleZettel).
     m_tastenhilfe = knopf(QStringLiteral("?"), zw);
@@ -782,10 +787,8 @@ QWidget *AblaufSeite::baueWertung()
     l->addWidget(m_wertungStapel, 1);
     l->addWidget(m_ausfaelle);
     l->addLayout(knoepfe);
-    connect(m_wrWahl, &QComboBox::currentIndexChanged, this, [this] {
-        if (!m_fuellt)
-            fuelleZettel();
-    });
+    connect(m_zettelLeiste, &ZettelLeiste::gewaehlt, this, &AblaufSeite::fuelleZettel);
+    connect(m_zettelLeiste, &ZettelLeiste::geklickt, this, &AblaufSeite::waehleWertungsrichter);
     connect(m_zettel, &ZettelTabelle::wertGeaendert, this, &AblaufSeite::zettelWert);
     connect(m_zettel, &ZettelTabelle::fertigUndWeiter, this, &AblaufSeite::zettelFertigUndWeiter);
     connect(m_zettel, &ZettelTabelle::blaettern, this, &AblaufSeite::blaettereWertungsrichter);
@@ -794,7 +797,7 @@ QWidget *AblaufSeite::baueWertung()
         Runde *r = runde();
         if (m_fuellt || !r)
             return;
-        setzeZettelErfasst(*r, m_wrWahl->currentData().toInt(), an);
+        setzeZettelErfasst(*r, m_zettelLeiste->gewaehlteId(), an);
         geaendert();
         aktualisiereStatus();
         fuelleZettel();
@@ -2438,17 +2441,21 @@ void AblaufSeite::fuelleWertung()
             m_summen->setItem(z, 2, i);
         }
     } else {
-        const int alt = m_wrWahl->currentData().toInt();
-        m_wrWahl->clear();
         const auto richter = richterDerRunde(*m_k.v, *t, *r);
         const auto &ids = effektiveWertungsrichter(*t, *r);
+        QList<ZettelLeiste::Eintrag> zettel;
         for (size_t i = 0; i < ids.size(); ++i) {
-            const bool fertig = std::find(r->erfassteZettel.begin(), r->erfassteZettel.end(), ids[i]) != r->erfassteZettel.end();
-            m_wrWahl->addItem((fertig ? QStringLiteral("✓ ") : QStringLiteral("   ")) + kennungText(richter, static_cast<int>(i))
-                                  + QStringLiteral(" ") + richterName(richter, static_cast<int>(i)),
-                              ids[i]);
+            const int j = static_cast<int>(i);
+            zettel << ZettelLeiste::Eintrag{ids[i], kennungText(richter, j), richterName(richter, j), zettelzustand(*t, *r, ids[i])};
         }
-        m_wrWahl->setCurrentIndex(std::max(0, m_wrWahl->findData(alt)));
+        m_zettelLeiste->setze(zettel, m_zettelLeiste->gewaehlteId());
+        // Platz für den längsten Namen, damit die Leiste beim Blättern nicht wandert.
+        QFont fett = m_zettelName->font();
+        fett.setBold(true);
+        int breite = 0;
+        for (const auto &z : zettel)
+            breite = std::max(breite, QFontMetrics(fett).horizontalAdvance(z.kennung + QLatin1Char(' ') + z.name));
+        m_zettelName->setMinimumWidth(breite + 2);
     }
     m_ausfaelle->clear();
     for (const Rundenausfall &a : r->ausfaelle) {
@@ -2484,7 +2491,7 @@ void AblaufSeite::fuelleZettel()
     const bool platz = istPlatzierungsrunde(*r);
     const auto &taenze = effektiveTaenze(*t, *r);
     const auto &ids = effektiveWertungsrichter(*t, *r);
-    const int wrId = m_wrWahl->currentData().toInt();
+    const int wrId = m_zettelLeiste->gewaehlteId();
     const int spalte = static_cast<int>(std::find(ids.begin(), ids.end(), wrId) - ids.begin());
     m_fuellt = true;
     m_zettel->setzeModus(platz, static_cast<int>(r->startnummern.size()));
@@ -2515,15 +2522,20 @@ void AblaufSeite::fuelleZettel()
                 text = x ? kKreuzZeichen : QString();
             if (feldDurchAusfall(*r, d, s))
                 text += QStringLiteral(" (A)");
-            if (!platz && x && d < 64)
+            if (!platz && x && d < 64 && !feldDurchAusfall(*r, d, s)) // wie die Auswertung (F I 6.7.4)
                 ++kreuzeJeTanz[d];
             auto *i = fest(text, Qt::AlignCenter);
             m_zettel->setItem(s, d, i);
         }
     }
     m_zettel->setVerticalHeaderLabels(zeilen);
-    const bool fertig = std::find(r->erfassteZettel.begin(), r->erfassteZettel.end(), wrId) != r->erfassteZettel.end();
+    for (int i = 0; i < m_zettelLeiste->anzahl(); ++i)
+        m_zettelLeiste->setzeZustand(i, zettelzustand(*t, *r, m_zettelLeiste->id(i)));
+    m_zettelName->setText(m_zettelLeiste->gewaehlterName());
+    const bool fertig = zettelErfasst(*t, *r, wrId);
     m_zettelFertig->setChecked(fertig);
+    // Platzierungsrunde: vollständig folgt aus den Plätzen (kern/auswertung.h), kein Haken nötig.
+    m_zettelFertig->setVisible(!platz);
     if (!platz) {
         // Kreuze je Tanz gegen das Soll stehen im Spaltenkopf, rot bei Abweichung.
         QStringList weicht;
@@ -2564,7 +2576,7 @@ void AblaufSeite::zettelWert(int zeile, int spalte, int wert)
         return;
     const auto &taenze = effektiveTaenze(*t, *r);
     const auto &ids = effektiveWertungsrichter(*t, *r);
-    const int wrId = m_wrWahl->currentData().toInt();
+    const int wrId = m_zettelLeiste->gewaehlteId();
     const auto it = std::find(ids.begin(), ids.end(), wrId);
     if (it == ids.end() || spalte >= static_cast<int>(r->wertungen.size()))
         return;
@@ -2743,37 +2755,39 @@ bool AblaufSeite::laufeBisEndrunde()
 
 void AblaufSeite::waehleWertungsrichter(int index)
 {
-    if (index < 0 || index >= m_wrWahl->count())
+    if (index < 0 || index >= m_zettelLeiste->anzahl())
         return;
-    m_wrWahl->setCurrentIndex(index); // füllt den Zettel neu
+    m_zettelLeiste->waehle(index); // füllt den Zettel neu
     m_zettel->setzeAnfang();
 }
 
 void AblaufSeite::blaettereWertungsrichter(int richtung)
 {
-    const int n = m_wrWahl->count();
+    const int n = m_zettelLeiste->anzahl();
     if (n == 0)
         return;
-    waehleWertungsrichter(std::clamp(m_wrWahl->currentIndex() + richtung, 0, n - 1));
+    waehleWertungsrichter(std::clamp(m_zettelLeiste->index() + richtung, 0, n - 1));
 }
 
 void AblaufSeite::zettelFertigUndWeiter()
 {
+    Turnier *t = turnier();
     Runde *r = runde();
-    if (!r || m_wrWahl->count() == 0 || !m_zettelFertig->isEnabled())
+    if (!t || !r || m_zettelLeiste->anzahl() == 0 || !m_zettelFertig->isEnabled())
         return;
-    if (!m_zettelFertig->isChecked())
+    if (!istPlatzierungsrunde(*r) && !m_zettelFertig->isChecked())
         m_zettelFertig->setChecked(true); // vermerkt und füllt neu (wie der Haken)
     // Nächster noch nicht erfasster Zettel, ab dem gewählten im Kreis.
-    const int n = m_wrWahl->count(), jetzt = m_wrWahl->currentIndex();
+    const int n = m_zettelLeiste->anzahl(), jetzt = m_zettelLeiste->index();
     for (int i = 1; i < n; ++i) {
         const int k = (jetzt + i) % n;
-        const int id = m_wrWahl->itemData(k).toInt();
-        if (std::find(r->erfassteZettel.begin(), r->erfassteZettel.end(), id) == r->erfassteZettel.end()) {
+        if (!zettelErfasst(*t, *r, m_zettelLeiste->id(k))) {
             waehleWertungsrichter(k);
             return;
         }
     }
+    if (springeZumOffenenFeld()) // der gewählte ist der letzte offene Zettel
+        return;
     // Alle erfasst: weiter mit dem Ablauf.
     m_zettelStand->setText(tr("Alle Zettel sind erfasst. Weiter mit „%1“ (%2→).")
                                .arg(m_weiter->text().remove(QStringLiteral(" ›")), strgPlus()));
@@ -2782,14 +2796,36 @@ void AblaufSeite::zettelFertigUndWeiter()
         m_weiter->setFocus();
 }
 
+bool AblaufSeite::springeZumOffenenFeld()
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r || !istPlatzierungsrunde(*r) || zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId()))
+        return false;
+    int offen = 0, zeile = -1, spalte = -1;
+    for (int d = 0; d < m_zettel->columnCount(); ++d)
+        for (int s = 0; s < m_zettel->rowCount(); ++s)
+            if (const auto *i = m_zettel->item(s, d); i && i->text().isEmpty() && offen++ == 0) {
+                zeile = s;
+                spalte = d;
+            }
+    if (offen == 0)
+        return false;
+    m_zettel->setCurrentCell(zeile, spalte);
+    m_zettel->setFocus();
+    m_zettelStand->setText(tr("Dieser Zettel ist noch nicht vollständig. Offene Felder: %1.").arg(offen));
+    m_zettelStand->setVisible(true);
+    return true;
+}
+
 void AblaufSeite::zettelEnde()
 {
+    Turnier *t = turnier();
     Runde *r = runde();
-    if (!r)
+    if (!t || !r || springeZumOffenenFeld())
         return;
-    const int id = m_wrWahl->currentData().toInt();
-    const bool erfasst = std::find(r->erfassteZettel.begin(), r->erfassteZettel.end(), id) != r->erfassteZettel.end();
-    if (erfasst && m_wrWahl->currentIndex() + 1 < m_wrWahl->count()) {
+    const bool erfasst = zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId());
+    if (erfasst && m_zettelLeiste->index() + 1 < m_zettelLeiste->anzahl()) {
         blaettereWertungsrichter(1);
         return;
     }

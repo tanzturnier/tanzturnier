@@ -104,7 +104,7 @@ Rundenstand standDer(const Turnier &t, const Runde &r)
     const auto &wr = effektiveWertungsrichter(t, r);
     s.wertungsrichter = zahl(wr.size());
     for (int id : wr)
-        s.erfasst += std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) != r.erfassteZettel.end() ? 1 : 0;
+        s.erfasst += zettelErfasst(t, r, id) ? 1 : 0;
     // Baustein der Runde (kern/verfahren.h). Kreuzsummen sind immer verwendbar;
     // eine Kreuzrunde ist erst fertig, wenn alle Kreuze erfasst sind.
     const Rundenergebnis e = werteRunde(t, r);

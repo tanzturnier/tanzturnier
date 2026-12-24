@@ -28,6 +28,7 @@
 #include "hauptfenster.h"
 #include "systemmeldung.h"
 #include "uebersicht.h"
+#include "zettelleiste.h"
 #include "kern/regelfassung.h"
 #include "kern/auslosung.h"
 #include "kern/skating.h"
@@ -1256,7 +1257,7 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
                && stand.wertungen[0][0][3] && d.sendeAb(sitzung, id, anfrage).status == 200,
            QStringLiteral("Digi-Korrektur öffnet nur den gewählten Zettel"));
     klick(seite, QStringLiteral("Zur Wertung im Ablauf"));
-    tf->ablauf()->wrWahl()->setCurrentIndex(0);
+    tf->ablauf()->zettelLeiste()->waehle(0);
     tf->ablauf()->zettel()->trageEin(0, 0, 0);
     pruefe(!d.entsperreBogen(t.id, 0, 1, QStringLiteral("Selbsttest"), QStringLiteral("Selbsttest")) && stand.wertungen[0][1][0] == 1,
            QStringLiteral("Digis überschreiben keine manuelle Korrektur"));
@@ -1982,15 +1983,15 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 return x.contains(strg + QStringLiteral("Eingabe = Zettel fertig")) && x.contains(QStringLiteral("Bild ab/auf"))
                        && x.contains(strg + QStringLiteral("→ = Weiter"));
             };
-            if (a->wrWahl()->count() > 0)
-                a->wrWahl()->setCurrentIndex(0);
+            if (a->zettelLeiste()->anzahl() > 0)
+                a->zettelLeiste()->waehle(0);
             auto *hilfe = a->findChild<QPushButton *>(QStringLiteral("tastenhilfe"));
             pruefe(hilfe && mitKuerzel(hilfe->toolTip()) && mitKuerzel(a->zettelFertig()->toolTip()),
                    QStringLiteral("Zettel %1: Kürzel hinter „?“ und im Tooltip").arg(end ? QStringLiteral("Endrunde")
                                                                                           : QStringLiteral("Kreuzrunde")));
         }
         // B5: Tastatur in der Zettelerfassung (einmal, in der ersten Kreuzrunde).
-        const bool kuerzelRunde = !end && !tastaturGeprueft && a->wrWahl()->count() >= 2;
+        const bool kuerzelRunde = !end && !tastaturGeprueft && a->zettelLeiste()->anzahl() >= 2;
         if (kuerzelRunde) {
             tastaturGeprueft = true;
             ZettelTabelle *z = a->zettel();
@@ -2000,24 +2001,24 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             auto amAnfang = [z] {
                 return z->currentRow() == 0 && z->currentColumn() == 0 && z->window()->focusWidget() == z;
             };
-            a->wrWahl()->setCurrentIndex(0);
-            const int id0 = a->wrWahl()->itemData(0).toInt();
+            a->zettelLeiste()->waehle(0);
+            const int id0 = a->zettelLeiste()->id(0);
             const int letzteZeile = z->rowCount() - 1, letzteSpalte = z->columnCount() - 1;
             z->setCurrentCell(letzteZeile, letzteSpalte);
             tasteCode(z, Qt::Key_Return, QStringLiteral("\r"));
-            const bool bleibt = a->wrWahl()->currentIndex() == 0 && z->currentRow() == letzteZeile
+            const bool bleibt = a->zettelLeiste()->index() == 0 && z->currentRow() == letzteZeile
                                 && z->currentColumn() == letzteSpalte
                                 && a->zettelStand()->text().contains(QStringLiteral("Letztes Feld"));
             tasteCode(z, Qt::Key_PageDown);
-            const bool bildAb = a->wrWahl()->currentIndex() == 1 && amAnfang();
+            const bool bildAb = a->zettelLeiste()->index() == 1 && amAnfang();
             tasteCode(z, Qt::Key_PageUp);
-            const bool bildAuf = a->wrWahl()->currentIndex() == 0 && amAnfang();
+            const bool bildAuf = a->zettelLeiste()->index() == 0 && amAnfang();
             tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier);
-            const bool strgEingabe = erfasst(id0) && a->wrWahl()->currentIndex() == 1 && amAnfang();
-            a->wrWahl()->setCurrentIndex(0);
+            const bool strgEingabe = erfasst(id0) && a->zettelLeiste()->index() == 1 && amAnfang();
+            a->zettelLeiste()->waehle(0);
             z->setCurrentCell(letzteZeile, letzteSpalte);
             tasteCode(z, Qt::Key_Enter, QStringLiteral("\r"), Qt::KeypadModifier);
-            const bool endeWeiter = a->wrWahl()->currentIndex() == 1 && amAnfang();
+            const bool endeWeiter = a->zettelLeiste()->index() == 1 && amAnfang();
             tasteCode(z, Qt::Key_Space, QStringLiteral(" "));
             const bool leertaste = z->currentRow() == 1 && r.wertungen[0][0][1] == 1;
             pruefe(bleibt && bildAb && bildAuf && strgEingabe && endeWeiter && leertaste,
@@ -2031,8 +2032,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             pruefe(kuerzel && kuerzel->key() == QKeySequence(Qt::CTRL | Qt::Key_Right) && t.ablauf.schritt == vorher,
                    QStringLiteral("Weiter-Kürzel Strg+Rechts vorhanden, bei gesperrtem Weiter ohne Wirkung"));
         }
-        for (int w = 0; w < a->wrWahl()->count(); ++w) {
-            a->wrWahl()->setCurrentIndex(w);
+        for (int w = 0; w < a->zettelLeiste()->anzahl(); ++w) {
+            a->zettelLeiste()->waehle(w);
             for (int d = 0; d < a->zettel()->columnCount(); ++d)
                 for (int z = 0; z < n; ++z) {
                     const int kreuz = mitGleichstand ? (z < 5 || ((z == 5 || z == 6) && w < 2))
@@ -2041,6 +2042,56 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 }
             if (!end)
                 a->zettelFertig()->setChecked(true);
+            // Leiste und Statuskasten zählen in Kreuz- und Platzierungsrunde gleich mit.
+            const int alle = a->zettelLeiste()->anzahl();
+            pruefe(zettelErfasst(t, r, a->zettelLeiste()->id(w)) && a->zettelLeiste()->knopf(w)->isChecked()
+                       && a->zettelLeiste()->knopf(w)->property("zustand") != QLatin1String("offen")
+                       && a->zettelName()->text() == a->zettelLeiste()->gewaehlterName()
+                       && a->statusKasten()->text().contains(QStringLiteral("%1 von %2").arg(w + 1).arg(alle)),
+                   QStringLiteral("Zettel %1 von %2: Leiste und Statuskasten zeigen ihn als vollständig").arg(w + 1).arg(alle));
+        }
+        if (end) {
+            // Platzierungsrunde: Zettelstand folgt aus den Plätzen, der Haken entfällt.
+            ZettelLeiste *leiste = a->zettelLeiste();
+            const int letzter = leiste->anzahl() - 1;
+            const int wert = r.wertungen[0][0][static_cast<size_t>(letzter)];
+            a->zettel()->trageEin(0, 0, 0);
+            const bool offen = leiste->knopf(letzter)->property("zustand") == QLatin1String("offen") && !a->weiterKnopf()->isEnabled();
+            leiste->knopf(0)->click();
+            const bool geklickt = leiste->index() == 0 && a->zettelName()->text() == leiste->gewaehlterName();
+            a->zettelFertigUndWeiter(); // zum einzigen offenen Zettel
+            const bool gesprungen = leiste->index() == letzter;
+            a->zettel()->setCurrentCell(1, 0);
+            a->zettelFertigUndWeiter(); // bleibt: ein Feld fehlt noch
+            const bool bleibt = leiste->index() == letzter && a->zettel()->currentRow() == 0
+                                && a->zettelStand()->isVisibleTo(a) && !a->zettelStand()->text().contains(QStringLiteral("Alle Zettel"));
+            a->zettel()->trageEin(0, 0, wert);
+            pruefe(offen && geklickt && gesprungen && bleibt && a->weiterKnopf()->isEnabled() && !a->zettelFertig()->isVisibleTo(a)
+                       && a->statusKasten()->text().contains(QStringLiteral("BEREIT")),
+                   QStringLiteral("Endrunde: fehlender Platz öffnet den Zettel, Klick in der Leiste wählt, Strg+Eingabe springt zum "
+                                  "offenen Feld, kein Haken nötig"));
+        } else {
+            pruefe(a->zettelFertig()->isVisibleTo(a), QStringLiteral("Kreuzrunde: Haken „Zettel vollständig eingegeben“ sichtbar"));
+            if (paare == 14 && ri == 0) {
+                // Großes Wertungsgericht: die Leiste bricht um, kein Knopf wird abgeschnitten.
+                ZettelLeiste *leiste = a->zettelLeiste();
+                const auto alt = leiste->eintraege();
+                const int altId = leiste->gewaehlteId();
+                QList<ZettelLeiste::Eintrag> viele;
+                for (int i = 0; i < 13; ++i)
+                    viele << ZettelLeiste::Eintrag{1000 + i, QString(QChar('A' + i)), QStringLiteral("Selbsttest"),
+                                                   i < 6 ? Zettelzustand::Fertig : i == 6 ? Zettelzustand::Abweichend : Zettelzustand::Offen};
+                leiste->setze(viele, 1007);
+                QApplication::processEvents();
+                bool passt = leiste->anzahl() == 13 && leiste->index() == 7;
+                for (int i = 0; i < leiste->anzahl(); ++i)
+                    passt = passt && leiste->rect().contains(leiste->knopf(i)->geometry());
+                bild(QStringLiteral("runde-0-wertung-13-wr"));
+                leiste->setze(alt, altId);
+                QApplication::processEvents();
+                pruefe(passt && leiste->gewaehlteId() == altId,
+                       QStringLiteral("Zettelleiste: 13 Wertungsrichter passen vollständig in die Zeile (Umbruch)"));
+            }
         }
         if (ersatzId && ri == 0) {
             // F2: nach Beginn Ersatz nur als bestätigte Entscheidung der Chairperson mit Begründung.

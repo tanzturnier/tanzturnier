@@ -258,6 +258,17 @@ QString hauptStil()
     s += QStringLiteral("QLabel#turnierstand { font-size: %4; font-weight: 600; border: 1px solid %1; border-radius: 4px; "
                         "padding: 3px 10px; margin-right: 6px; background: %2; color: %3; }\n")
              .arg(rand, flaeche, text, pt(1.1));
+    // Zettel je Wertungsrichter (zettelleiste.h): gewählt = fett mit kräftigem Rahmen.
+    s += QStringLiteral("QPushButton#zettelwahl { background: %1; border: 1px solid %2; border-radius: 4px; padding: 0; color: %3; }\n")
+             .arg(flaeche, rand, text);
+    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"fertig\"] { background: %1; border-color: %2; color: %3; }\n")
+             .arg(fl(Farbrolle::Erfolg), rd(Farbrolle::Erfolg), f(Farbrolle::Erfolg));
+    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"abweichend\"] { background: %1; border-color: %2; color: %3; }\n")
+             .arg(fl(Farbrolle::Fehler), rd(Farbrolle::Fehler), f(Farbrolle::Fehler));
+    s += QStringLiteral("QPushButton#zettelwahl:hover, QPushButton#zettelwahl:focus { border-color: %1; }\n"
+                        "QPushButton#zettelwahl:checked { border: 2px solid %1; font-weight: 700; }\n"
+                        "QLabel#zettelname { font-weight: 600; }\n")
+             .arg(akzent);
     auto stand = [&](const char *zustand, Farbrolle flaechenrolle, Farbrolle textrolle) {
         s += QStringLiteral("QLabel#turnierstand[zustand=\"%1\"] { background: %2; border-color: %3; color: %4; }\n")
                  .arg(QLatin1String(zustand), fl(flaechenrolle), rd(flaechenrolle), f(textrolle));

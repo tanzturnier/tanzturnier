@@ -32,6 +32,7 @@ class QTimer;
 namespace tz {
 
 class RundenSeite;
+class ZettelLeiste;
 class AjsRundenDialog;
 enum class AjsDialogSeite;
 
@@ -183,7 +184,8 @@ public:
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
     QTableWidget *checkinTabelle() const { return m_checkin; }
-    QComboBox *wrWahl() const { return m_wrWahl; }
+    ZettelLeiste *zettelLeiste() const { return m_zettelLeiste; }
+    QLabel *zettelName() const { return m_zettelName; }
     ZettelTabelle *zettel() const { return m_zettel; }
     QCheckBox *zettelFertig() const { return m_zettelFertig; }
     QLabel *zettelStand() const { return m_zettelStand; }
@@ -235,6 +237,7 @@ private:
     bool testAjsFolgerunde();  // Testmodus: Folgerunde einer AJS-Runde ohne Dialog
     void fuelleWertung();
     void fuelleZettel();
+    bool springeZumOffenenFeld(); // Platzierungsrunde: Hinweis auf offene Felder; false: keine
     void fuelleQualifikation();
     void fuelleEnde();
     void geaendert();
@@ -319,7 +322,8 @@ private:
     QWidget *m_testleiste = nullptr;
     QPushButton *m_zufall = nullptr;
     QPushButton *m_durchlauf = nullptr;
-    QComboBox *m_wrWahl;
+    ZettelLeiste *m_zettelLeiste; // Wahl und Zustand der Zettel
+    QLabel *m_zettelName;         // gewählter Wertungsrichter
     ZettelTabelle *m_zettel;
     QCheckBox *m_zettelFertig;
     QLabel *m_zettelStand;

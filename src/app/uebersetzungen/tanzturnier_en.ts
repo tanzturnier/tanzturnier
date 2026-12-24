@@ -6678,8 +6678,8 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Sheet entered completely</translation>
     </message>
     <message>
-        <source>Zettel von</source>
-        <translation>Sheet of</translation>
+        <source>Dieser Zettel ist noch nicht vollständig. Offene Felder: %1.</source>
+        <translation>This sheet is not complete yet. Open cells: %1.</translation>
     </message>
     <message>
         <source>Wertungszettel des ausgewählten Wertungsrichters</source>
@@ -7716,6 +7716,25 @@ This is recorded in the competition report. Continue?</translation>
     <message>
         <source>Zahl der Gruppen für das nächste Auslosen</source>
         <translation>Number of heats for the next draw</translation>
+    </message>
+</context>
+<context>
+    <name>tz::ZettelLeiste</name>
+    <message>
+        <source>Zettel der Wertungsrichter</source>
+        <translation>Adjudicators’ sheets</translation>
+    </message>
+    <message>
+        <source>Zettel offen</source>
+        <translation>Sheet open</translation>
+    </message>
+    <message>
+        <source>Zettel vollständig</source>
+        <translation>Sheet complete</translation>
+    </message>
+    <message>
+        <source>Zettel vollständig, Kreuzzahl weicht vom Soll ab</source>
+        <translation>Sheet complete, number of marks differs from the required number</translation>
     </message>
 </context>
 <context>

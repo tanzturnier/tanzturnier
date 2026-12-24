@@ -37,6 +37,20 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r);
 bool feldDurchAusfall(const Runde &r, int tanz, int starter);
 bool feldIstLift(const Turnier &t, const Runde &r, int tanz, int starter, int spalte);
 
+// --- Zettel je Wertungsrichter ------------------------------------------------
+
+// Kreuzrunde: vollständig ist der als erfasst vermerkte Zettel (ob ein leeres
+// Feld „kein Kreuz“ heißt, weiß nur, wer eingibt); Abweichend = vermerkt, aber
+// in einem Tanz nicht so viele Kreuze wie verlangt. Platzierungsrunde: folgt
+// aus den Plätzen (jedes Feld mit Platz, Lift oder Ausfall), derselbe Maßstab
+// wie Endrundenauswertung::vollstaendig; ein Vermerk ist nicht nötig.
+enum class Zettelzustand { Offen, Fertig, Abweichend };
+Zettelzustand zettelzustand(const Turnier &t, const Runde &r, int wertungsrichterId);
+inline bool zettelErfasst(const Turnier &t, const Runde &r, int wertungsrichterId)
+{
+    return zettelzustand(t, r, wertungsrichterId) != Zettelzustand::Offen;
+}
+
 // --- Kreuzrunde ---------------------------------------------------------------
 
 // Sind alle Eingaben der Kreuzrunde gemacht? Einzelkreuze: jeder Zettel der
