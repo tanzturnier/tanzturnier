@@ -9,6 +9,7 @@
 #include "druckoptionen.h"
 #include "starterbezeichnung.h"
 #include "vorschau.h"
+#include "systemmeldung.h"
 
 #include <QComboBox>
 #include <QDate>
@@ -198,7 +199,8 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     m_auswahl.setzeSprache(druckSprache());
     m_hinweis = new QLabel(this);
     m_hinweis->setObjectName(QStringLiteral("hinweis"));
-    unten->addWidget(m_hinweis, 1);
+    m_hinweis->setWordWrap(true); // sonst macht der lange Text den Dialog breiter als kleine Bildschirme
+    unten->addStretch(1);
     layout->addLayout(unten);
 
     auto *knoepfe = new QDialogButtonBox(this);
@@ -206,7 +208,10 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     m_vorschau->setDefault(true);
     m_vorschau->setToolTip(tr("Zeigt die gewählten Listen als ein Dokument; dort drucken oder als PDF speichern."));
     knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
-    layout->addWidget(knoepfe);
+    auto *fuss = new QHBoxLayout;
+    fuss->addWidget(m_hinweis, 1);
+    fuss->addWidget(knoepfe);
+    layout->addLayout(fuss);
     connect(m_vorschau, &QPushButton::clicked, this, &DruckDialog::vorschau);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -347,7 +352,7 @@ void DruckDialog::vorschau()
             d << erzeuge(m_v, m_auswahl.auftrag(static_cast<Liste>(i->data(Qt::UserRole).toInt())));
     }
     if (d.isEmpty()) {
-        QMessageBox::information(this, windowTitle(), tr("Bitte mindestens eine verfügbare Liste anhaken."));
+        Systemmeldung::information(this, windowTitle(), tr("Bitte mindestens eine verfügbare Liste anhaken."));
         return;
     }
     zeigeVorschau(d, this, QString(), m_ordner);

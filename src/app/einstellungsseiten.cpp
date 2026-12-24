@@ -1,5 +1,6 @@
 #include "einstellungsseiten.h"
 #include "systemfarben.h"
+#include "systemmeldung.h"
 
 #include <QCheckBox>
 #include <QDate>
@@ -283,7 +284,7 @@ void TurniereSeite::loeschenDialog()
         return;
     const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
     if (const QString bei = m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(t.id) : QString(); !bei.isEmpty()) {
-        QMessageBox::information(this, tr("Turnier löschen"),
+        Systemmeldung::information(this, tr("Turnier löschen"),
                                  tr("„%1“ wird gerade an Rechner „%2“ bearbeitet und kann nicht gelöscht werden.")
                                      .arg(anzeigeTitel(t, i), bei));
         return;
@@ -294,7 +295,7 @@ void TurniereSeite::loeschenDialog()
                                          .arg(t.meldungen.size());
     if (hatWertungen(t))
         frage += QLatin1Char('\n') + tr("Das Turnier enthält schon Wertungen – sie gehen verloren.");
-    if (QMessageBox::question(this, tr("Turnier löschen"), frage, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+    if (Systemmeldung::question(this, tr("Turnier löschen"), frage, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes)
         return;
     loesche(i);
@@ -388,7 +389,7 @@ void FlaechenSeite::entfernenDialog()
     QString frage = tr("Fläche „%1“ entfernen?").arg(qs(f.kuerzel));
     if (n > 0)
         frage += QLatin1Char('\n') + tr("%1 Turnier(e) sind ihr zugeordnet; dort ist danach keine Fläche gewählt.").arg(n);
-    if (QMessageBox::question(this, tr("Fläche entfernen"), frage, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+    if (Systemmeldung::question(this, tr("Fläche entfernen"), frage, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes)
         return;
     entferne(f.id);
@@ -476,7 +477,7 @@ PanelSeite::PanelSeite(Kontext &k, QWidget *eltern)
     connect(minus, &QPushButton::clicked, this, [this] {
         const Panel *p = findePanel(*m_k.v, m_panel);
         if (!p
-            || QMessageBox::question(this, tr("Panel löschen"),
+            || Systemmeldung::question(this, tr("Panel löschen"),
                                      tr("Panel „%1“ löschen? Die Zuteilungen in den Turnieren bleiben unverändert.")
                                          .arg(qs(p->name)),
                                      QMessageBox::Yes | QMessageBox::No, QMessageBox::No)

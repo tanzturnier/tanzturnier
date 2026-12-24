@@ -12,6 +12,7 @@
 
 #include "kern/auslosung.h"
 #include "kern/verfahren.h"
+#include "systemmeldung.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -407,7 +408,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
         box.button(QMessageBox::Ok)->setText(tr("Ersetzen"));
         box.button(QMessageBox::Cancel)->setText(tr("Abbrechen"));
         box.setDefaultButton(QMessageBox::Cancel);
-        return box.exec() == QMessageBox::Ok;
+        return Systemmeldung::zeige(box) == QMessageBox::Ok;
     };
     m_inhalt->addWidget(m_kreuzAnsicht);
 
@@ -1060,7 +1061,7 @@ void RundenSeite::ersteRundeKnopf()
         if (KreuzTabelle *tab = kreuzTabelle(0))
             tab->setFocus();
     } else if (!fehler.isEmpty()) {
-        QMessageBox::information(this, tr("Runde anlegen"), fehler);
+        Systemmeldung::information(this, tr("Runde anlegen"), fehler);
     }
 }
 
@@ -1071,7 +1072,7 @@ void RundenSeite::naechsteRundeKnopf_()
     if (!t || !r)
         return;
     if (!m_abweichung->text().isEmpty()
-        && QMessageBox::question(this, tr("Nächste Runde anlegen"),
+        && Systemmeldung::question(this, tr("Nächste Runde anlegen"),
                                  tr("Nicht alle Wertungsrichter haben die vorgegebene Zahl an Kreuzen gesetzt. "
                                     "Trotzdem auswerten und die nächste Runde anlegen?"))
                != QMessageBox::Yes)
@@ -1082,7 +1083,7 @@ void RundenSeite::naechsteRundeKnopf_()
     QString fehler;
     const auto art = static_cast<Rundenart>(m_naechsteArt->currentData().toInt());
     if (!legeNaechsteRundeAn(m_schnitt->currentData().toInt(), art, &fehler) && !fehler.isEmpty()) // leer: Entscheidung abgebrochen
-        QMessageBox::information(this, tr("Nächste Runde anlegen"), fehler);
+        Systemmeldung::information(this, tr("Nächste Runde anlegen"), fehler);
 }
 
 QString RundenSeite::ersetzenText(int ab, bool ersteRunde) const

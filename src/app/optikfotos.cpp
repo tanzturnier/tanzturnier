@@ -4,9 +4,9 @@
 #include "hauptfenster.h"
 #include "nativ/nativformular.h"
 #include "seiten.h"
+#include "systemmeldung.h"
 
 #include <QMessageBox>
-#include <QCoreApplication>
 #include <QDir>
 #include <QEventLoop>
 #include <QFileInfo>
@@ -17,6 +17,8 @@
 #include <QScreen>
 #include <QStackedWidget>
 #include <QTimer>
+
+#include <functional>
 
 namespace tz {
 
@@ -103,22 +105,22 @@ int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
         foto("08-tippprobe");
     }
     // Dialoge laufen wie im Betrieb modal; das Foto entsteht aus deren eigener Schleife.
-    auto dialogfoto = [&](QDialog &d, const char *name) {
+    auto dialogfoto = [&](QDialog &d, const char *name, const std::function<void()> &zeige) {
         QTimer::singleShot(600, &d, [&] {
             foto(name);
             d.done(QDialog::Rejected);
         });
-        d.exec();
+        zeige();
     };
     {
         DruckDialog d(fenster.veranstaltung(), 0, -1, ordner, &fenster);
-        dialogfoto(d, "09-druckdialog");
+        dialogfoto(d, "09-druckdialog", [&] { d.exec(); });
     }
     {
-        QMessageBox d(QMessageBox::Question, QCoreApplication::applicationName(),
-                      QStringLiteral("Turnier „Hauptgruppe C Standard“ löschen?"),
+        QMessageBox d(QMessageBox::Question, QStringLiteral("Turnier löschen"),
+                      QStringLiteral("„Hauptgruppe C Standard“ mit Startliste und allen Wertungen löschen?"),
                       QMessageBox::Yes | QMessageBox::No, &fenster);
-        dialogfoto(d, "10-rueckfrage");
+        dialogfoto(d, "10-rueckfrage", [&] { Systemmeldung::zeige(d); });
     }
     if (TurnierFenster *t = fenster.oeffneTurnierfenster(0)) {
         t->move(platz.topLeft() + QPoint(30, 50));

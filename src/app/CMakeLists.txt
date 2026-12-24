@@ -5,7 +5,7 @@ set_source_files_properties(${TANZTURNIER_ICON_ICNS} PROPERTIES
 )
 
 # Zentrale Farbtabelle der Oberfläche (Hell/Dunkel), auch für die Dialogtests.
-add_library(systemfarben STATIC systemfarben.h systemfarben.cpp)
+add_library(systemfarben STATIC systemfarben.h systemfarben.cpp systemmeldung.h systemmeldung.cpp)
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC Qt6::Widgets)
 

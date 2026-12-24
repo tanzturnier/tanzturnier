@@ -7,6 +7,7 @@
 #include "kern/regelwerk.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "systemmeldung.h"
 
 #include <algorithm>
 
@@ -617,7 +618,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
     const AjsAuswertung e = werteAjsRunde(m_t, runde());
     if (!e.auswertbar) {
         if (isVisible())
-            QMessageBox::information(this, windowTitle(), zeilen(e.fehler));
+            Systemmeldung::information(this, windowTitle(), zeilen(e.fehler));
         return false;
     }
     const bool zumFinale = anzahl <= m_regeln.regeln.runden.endrundePaare;
@@ -627,7 +628,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
         // WDSF (HB 3.11, Rules E.8.1.2): alle Gleichstehenden kommen weiter.
         n = w.mitAllen;
         if (alle < 0 && isVisible())
-            QMessageBox::information(this, windowTitle(), qs(w.hinweis));
+            Systemmeldung::information(this, windowTitle(), qs(w.hinweis));
         m_vermerke.push_back("AJS: Gleichstand an der Grenze, alle Gleichstehenden kommen weiter (" + std::to_string(n)
                              + " Paare, HB 3.11)");
     } else if (w.gleichstandAnGrenze) {
@@ -637,7 +638,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
             auto *nein = m.addButton(tr("Nur %1 weiter").arg(w.ohne), QMessageBox::RejectRole);
             m.addButton(QMessageBox::Cancel);
             alsSheet(&m); // macOS: Sheet am AJS-Dialog
-            m.exec();
+            Systemmeldung::zeige(m);
             if (m.clickedButton() == ja)
                 alle = 1;
             else if (m.clickedButton() == nein)
@@ -659,7 +660,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
     if (!legeNaechsteRundeMitEntscheidungAn(this, m_t, m_ri, n, art, m_regeln,
                                             QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), &f)) {
         if (isVisible() && !f.empty())
-            QMessageBox::information(this, windowTitle(), qs(f));
+            Systemmeldung::information(this, windowTitle(), qs(f));
         return false;
     }
     m_vermerke.push_back("AJS: " + std::to_string(n) + " Paare kommen weiter, Folgerunde angelegt");

@@ -2,6 +2,7 @@
 #include "systemfarben.h"
 
 #include "daten/speicher.h"
+#include "systemmeldung.h"
 
 #include <QCheckBox>
 #include <QDesktopServices>
@@ -274,7 +275,7 @@ void SicherungsDialog::wiederherstellenGewaehlt()
     if (!it)
         return;
     wiederherstellen(it->data(Zeit, Qt::UserRole).toString(), [this](const QString &text) {
-        return QMessageBox::question(this, tr("Sicherung wiederherstellen"), text, QMessageBox::Yes | QMessageBox::No,
+        return Systemmeldung::question(this, tr("Sicherung wiederherstellen"), text, QMessageBox::Yes | QMessageBox::No,
                                      QMessageBox::No)
                == QMessageBox::Yes;
     });

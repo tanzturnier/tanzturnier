@@ -24,6 +24,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
+#include "systemmeldung.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -1027,7 +1028,7 @@ bool AblaufSeite::frage(const QString &titel, const QString &text) const
 {
     if (m_frage)
         return m_frage(titel, text);
-    return QMessageBox::question(const_cast<AblaufSeite *>(this), titel, text) == QMessageBox::Yes;
+    return Systemmeldung::question(const_cast<AblaufSeite *>(this), titel, text) == QMessageBox::Yes;
 }
 
 void AblaufSeite::meldung(const QString &titel, const QString &text) const
@@ -1035,7 +1036,7 @@ void AblaufSeite::meldung(const QString &titel, const QString &text) const
     if (m_meldung)
         m_meldung(titel, text);
     else
-        QMessageBox::information(const_cast<AblaufSeite *>(this), titel, text);
+        Systemmeldung::information(const_cast<AblaufSeite *>(this), titel, text);
 }
 
 Runde *AblaufSeite::runde() const

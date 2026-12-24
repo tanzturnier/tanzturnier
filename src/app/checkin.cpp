@@ -9,6 +9,7 @@
 
 #include "daten/speicher.h"
 #include "kern/stammdaten.h"
+#include "systemmeldung.h"
 
 #include <QCheckBox>
 #include <QDateTime>
@@ -1044,7 +1045,7 @@ void CheckinFenster::oeffnePaar(int starterId, const QString &hinweis)
         if (!gut.isEmpty())
             m_vorschau(gut);
         else if (!fehler.isEmpty() && !m_ersatz)
-            QMessageBox::information(this, tr("Startnummer"), fehler.join(QLatin1Char('\n')));
+            Systemmeldung::information(this, tr("Startnummer"), fehler.join(QLatin1Char('\n')));
     }
     suche(m_suche->text());
     m_suche->selectAll();

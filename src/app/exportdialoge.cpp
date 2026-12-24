@@ -6,6 +6,7 @@
 #include "druckoptionen.h"
 #include "liveexport.h"
 #include "seiten.h"
+#include "systemmeldung.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -64,7 +65,7 @@ bool rueckfrage(QWidget *eltern, const QString &titel, const QString &text)
     alsSheet(&m); // macOS: Sheet am Exportdialog
     QPushButton *ja = m.addButton(QObject::tr("Trotzdem exportieren"), QMessageBox::AcceptRole);
     m.setDefaultButton(m.addButton(QObject::tr("Abbrechen"), QMessageBox::RejectRole));
-    m.exec();
+    Systemmeldung::zeige(m);
     return m.clickedButton() == ja;
 }
 
@@ -1028,7 +1029,7 @@ bool zeigeEsvDatei(const Veranstaltung &v, int turnierIndex, EsvDialog::Art art,
                    std::function<void(EsvDialog::Korrektur)> korrigieren)
 {
     if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size())) {
-        QMessageBox::information(eltern, QObject::tr("ESV-Datei"),
+        Systemmeldung::information(eltern, QObject::tr("ESV-Datei"),
                                  QObject::tr("Bitte zuerst links ein Turnier auswählen."));
         return false;
     }

@@ -7,6 +7,7 @@
 #include "auswahl.h"
 #include "hauptfenster.h"
 #include "server/qr/qrcode.h"
+#include "systemmeldung.h"
 
 #include <QApplication>
 #include <QDialog>
@@ -496,7 +497,7 @@ bool NetzAnbindung::frage(const QString &titel, const QString &text)
 {
     if (rueckfrage)
         return rueckfrage(titel, text);
-    return QMessageBox::question(m_fenster, titel, text) == QMessageBox::Yes;
+    return Systemmeldung::question(m_fenster, titel, text) == QMessageBox::Yes;
 }
 
 QString NetzAnbindung::frageText(const QString &titel, const QString &text)
@@ -513,7 +514,7 @@ void NetzAnbindung::melde(const QString &titel, const QString &text, bool modal)
         return;
     }
     if (modal) {
-        QMessageBox::information(m_fenster, titel, text);
+        Systemmeldung::information(m_fenster, titel, text);
         return;
     }
     auto *box = new QMessageBox(QMessageBox::Information, titel, text, QMessageBox::Ok, m_fenster);

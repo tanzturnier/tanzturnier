@@ -13,6 +13,7 @@
 #include "upload/zugangsdaten.h"
 #ifdef TANZTURNIER_MIT_UPLOAD
 #include "upload/curltransport.h"
+#include "systemmeldung.h"
 #endif
 
 #include <QCheckBox>
@@ -178,7 +179,7 @@ QWidget *HtmlExportDialog::baueHochladen()
     connect(m_testen, &QPushButton::clicked, this, &HtmlExportDialog::testeVerbindung);
     connect(m_hostVergessen, &QPushButton::clicked, this, [this] {
         const UploadZugang z = zugang();
-        if (QMessageBox::question(this, tr("Hostschlüssel vergessen"),
+        if (Systemmeldung::question(this, tr("Hostschlüssel vergessen"),
                                   tr("Den bestätigten Hostschlüssel von %1 löschen? Beim nächsten „Verbindung testen“ "
                                      "wird der Fingerabdruck erneut angezeigt und muss bestätigt werden.")
                                       .arg(z.server.trimmed()))
@@ -343,7 +344,7 @@ void HtmlExportDialog::holeUndBestaetigeHostschluessel(const QString &alter, std
                 box.setDefaultButton(nein);
                 box.setEscapeButton(nein);
                 alsSheet(&box); // macOS: Sheet am Exportdialog
-                box.exec();
+                Systemmeldung::zeige(box);
                 return box.clickedButton() == ja;
             };
             if (alter.isEmpty()) {

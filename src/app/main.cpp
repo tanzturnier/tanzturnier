@@ -4,6 +4,7 @@
 #include "hauptfenster.h"
 #include "systemfarben.h"
 #include "videoausgabe.h"
+#include "systemmeldung.h"
 
 #include <QApplication>
 #include <QFile>
@@ -170,6 +171,8 @@ int main(int argc, char *argv[])
         return fehler ? 1 : 0;
     }
     const bool selbsttest = argumente.contains(QStringLiteral("--selbsttest"));
+    tz::Systemmeldung::setzeNativ(!selbsttest && QGuiApplication::platformName() != QLatin1String("offscreen")
+                            && qEnvironmentVariable("TANZTURNIER_OPTIK") != QLatin1String("qt"));
     const bool demo = argumente.contains(QStringLiteral("--demo"));
     QString bildPfad;
     const qsizetype i = argumente.indexOf(QStringLiteral("--bildschirmfoto"));

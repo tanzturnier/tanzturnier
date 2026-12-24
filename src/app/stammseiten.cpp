@@ -2,6 +2,7 @@
 #include "kern/startgeld.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
+#include "systemmeldung.h"
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -209,7 +210,7 @@ void WertungsrichterSeite::entferne()
         frage += QLatin1Char('\n') + tr("Zugeteilt in: %1.").arg(turniere.join(QStringLiteral(", ")));
     if (gewertet)
         frage += QLatin1Char('\n') + tr("Seine Wertungen gehen dabei verloren.");
-    if (QMessageBox::question(this, tr("Wertungsrichter entfernen"), frage) != QMessageBox::Yes)
+    if (Systemmeldung::question(this, tr("Wertungsrichter entfernen"), frage) != QMessageBox::Yes)
         return;
     entferneWertungsrichter(*m_k.v, w.id);
     zeige(-1);
@@ -256,7 +257,7 @@ OffizielleSeite::OffizielleSeite(Kontext &k, QWidget *eltern)
         auto &liste = m_k.v->funktionaere;
         if (z < 0 || z >= static_cast<int>(liste.size()))
             return;
-        if (QMessageBox::question(this, tr("Person entfernen"),
+        if (Systemmeldung::question(this, tr("Person entfernen"),
                                   tr("„%1“ entfernen? Ihre Rollen in den Turnieren werden geleert.")
                                       .arg(qs(liste[static_cast<size_t>(z)].name)))
             != QMessageBox::Yes)
@@ -815,7 +816,7 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
             return std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end();
         });
         if (inRunde
-            && QMessageBox::question(this, tr("Teilnahme zurücknehmen"),
+            && Systemmeldung::question(this, tr("Teilnahme zurücknehmen"),
                                      tr("Nr. %1 steht in „%2“ schon in einer Runde; seine Wertungen dort werden "
                                         "gelöscht. Trotzdem zurücknehmen?")
                                          .arg(nr)
@@ -839,7 +840,7 @@ void StarterSeite::loesche()
         return;
     if (!zahlungenDesStarters(*m_k.v, s->id).empty()) {
         // Buchungen bleiben nachvollziehbar und gehen nie auf ein neues Paar mit derselben ID über.
-        QMessageBox::information(this, tr("Starter löschen"),
+        Systemmeldung::information(this, tr("Starter löschen"),
                                  tr("Für „%1“ sind Startgeld-Buchungen vorhanden. Das Paar kann deshalb nicht gelöscht "
                                     "werden; bitte stattdessen in den Turnieren abmelden.")
                                      .arg(paarName(*s)));
@@ -854,7 +855,7 @@ void StarterSeite::loesche()
         frage += QLatin1Char('\n')
                  + tr("Gemeldet in: %1. Die Meldungen und Wertungen dort werden gelöscht.")
                        .arg(turniere.join(QStringLiteral(", ")));
-    if (QMessageBox::question(this, tr("Starter löschen"), frage) != QMessageBox::Yes)
+    if (Systemmeldung::question(this, tr("Starter löschen"), frage) != QMessageBox::Yes)
         return;
     entferneStarter(*m_k.v, s->id);
     m_starter = 0;

@@ -4,6 +4,7 @@
 #include "daten/layoutdatei.h"
 #include "druckoptionen.h"
 #include "vorschau.h"
+#include "systemmeldung.h"
 
 #include <QCheckBox>
 #include <QColor>
@@ -348,7 +349,7 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
         const QString pfad = QFileDialog::getOpenFileName(this, tr("Bild wählen"), QString(),
                                                           tr("Bilder (*.png *.jpg *.jpeg)"));
         if (!pfad.isEmpty() && !fuegeBildEin(pfad))
-            QMessageBox::warning(this, tr("Bild"), tr("Das Bild lässt sich nicht lesen."));
+            Systemmeldung::warning(this, tr("Bild"), tr("Das Bild lässt sich nicht lesen."));
     });
     leiste->addAction(tr("Linie"), this, [this] { fuegeEin(LayoutObjektArt::Linie); });
     leiste->addAction(tr("Rahmen"), this, [this] { fuegeEin(LayoutObjektArt::Rahmen); });
@@ -638,14 +639,14 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
                                                           tr("Layout-Vorlagen (*.json)"));
         QString fehler;
         if (!pfad.isEmpty() && !speichereVorlage(pfad, &fehler))
-            QMessageBox::warning(this, tr("Vorlage"), tr("Die Vorlage ließ sich nicht speichern:\n%1").arg(fehler));
+            Systemmeldung::warning(this, tr("Vorlage"), tr("Die Vorlage ließ sich nicht speichern:\n%1").arg(fehler));
     });
     connect(vorlageLaden, &QPushButton::clicked, this, [this] {
         const QString pfad = QFileDialog::getOpenFileName(this, tr("Aus Vorlage laden"), vorlagenOrdner(),
                                                           tr("Layout-Vorlagen (*.json)"));
         QString fehler;
         if (!pfad.isEmpty() && !ladeVorlage(pfad, &fehler))
-            QMessageBox::warning(this, tr("Vorlage"), fehler);
+            Systemmeldung::warning(this, tr("Vorlage"), fehler);
     });
     connect(m_profile, &QListWidget::currentRowChanged, this, [this](int) {
         if (m_laden || !m_profile->currentItem())
@@ -692,7 +693,7 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
         const QString pfad = QFileDialog::getOpenFileName(this, tr("Hintergrund wählen"), QString(),
                                                           tr("Bilder (*.png *.jpg *.jpeg)"));
         if (!pfad.isEmpty() && !setzeHintergrund(pfad))
-            QMessageBox::warning(this, tr("Hintergrund"), tr("Das Bild lässt sich nicht lesen."));
+            Systemmeldung::warning(this, tr("Hintergrund"), tr("Das Bild lässt sich nicht lesen."));
     });
     connect(hgWeg, &QPushButton::clicked, this, [this] {
         aendere(tr("Hintergrund entfernen"), [](Layout &l) { l.hintergrund.clear(); });
@@ -816,7 +817,7 @@ void LayoutDesigner::reject()
 {
     // Esc/Abbrechen verwirft alles Bearbeitete: nur nach Rückfrage.
     if (!m_verlauf->isClean()
-        && QMessageBox::question(this, windowTitle(), tr("Die Änderungen an den Layouts verwerfen?"),
+        && Systemmeldung::question(this, windowTitle(), tr("Die Änderungen an den Layouts verwerfen?"),
                                  QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel)
                != QMessageBox::Discard)
         return;

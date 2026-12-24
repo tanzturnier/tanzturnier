@@ -18,6 +18,7 @@
 #include "daten/sicherung.h"
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
+#include "systemmeldung.h"
 
 #include <QAction>
 #include <QApplication>
@@ -1814,14 +1815,14 @@ void Hauptfenster::aktualisiereTitel()
 
 void Hauptfenster::fehler(const QString &titel, const QString &text)
 {
-    QMessageBox::critical(this, titel, text);
+    Systemmeldung::critical(this, titel, text);
 }
 
 bool Hauptfenster::frageVerwerfen()
 {
     if (!m_geaendert)
         return true;
-    const auto antwort = QMessageBox::question(this, tr("Ungespeicherte Änderungen"),
+    const auto antwort = Systemmeldung::question(this, tr("Ungespeicherte Änderungen"),
                                                tr("Die Veranstaltung ist in keiner Datei gespeichert. Änderungen "
                                                   "verwerfen?"));
     return antwort == QMessageBox::Yes;
@@ -1935,7 +1936,7 @@ bool Hauptfenster::verlasseVeranstaltung()
     QString meldung;
     if (speichereJetzt(&meldung))
         return true;
-    return QMessageBox::warning(this, tr("Speichern fehlgeschlagen"),
+    return Systemmeldung::warning(this, tr("Speichern fehlgeschlagen"),
                                 tr("Die letzten Änderungen konnten nicht gespeichert werden:\n\n%1\n\nTrotzdem "
                                    "schließen? Die Änderungen gehen dann verloren.")
                                     .arg(meldung),
@@ -1991,9 +1992,9 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
         if (m_regelwerkMeldung)
             m_regelwerkMeldung(tr("Regelwerksstand"), text);
         else if (warnung)
-            QMessageBox::warning(this, tr("Regelwerksstand"), text);
+            Systemmeldung::warning(this, tr("Regelwerksstand"), text);
         else
-            QMessageBox::information(this, tr("Regelwerksstand"), text);
+            Systemmeldung::information(this, tr("Regelwerksstand"), text);
         hinweise << text;
     };
     bool behandelt[2] = {false, false}; // je Verband (DTV, WDSF) schon über pruefeRegelstand gemeldet
@@ -2065,7 +2066,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
                 + tr("Beim gespeicherten Stand bleiben? (Nein: auf die installierte Fassung wechseln.)")
                 + (begonnen ? warnungGewertet : QString());
             const bool bleiben = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
-                                                  : QMessageBox::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
+                                                  : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
             hinweise << text;
             vermerkeEntscheidung(bleiben, revisionen);
             if (!bleiben)
@@ -2085,7 +2086,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
                 + (begonnen ? warnungGewertet : QString());
             // Ja = behalten, wie bei der Rückfrage zum gespeicherten Stand oben.
             const bool behalten = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
-                                                   : QMessageBox::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
+                                                   : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
             hinweise << text;
             vermerkeEntscheidung(behalten, tr(" (gespeicherter Stand nicht lesbar; gerechnet wird nach der installierten Fassung)"));
             if (!behalten)
@@ -2271,7 +2272,7 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
     const QString name = listenName(liste);
     const bool veranstaltungsweit = eintrag(liste).ebene == Ebene::Veranstaltung;
     if (!veranstaltungsweit && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
-        QMessageBox::information(this, name, tr("Bitte links zuerst ein Turnier wählen."));
+        Systemmeldung::information(this, name, tr("Bitte links zuerst ein Turnier wählen."));
         return;
     }
     // Urkunden und Startnummern brauchen Angaben (Auswahl, Format) – erst der Dialog.
@@ -2295,7 +2296,7 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
             docs << urkunden(m_veranstaltung, dlg.auftrag());
         }
         if (!docs.front().fehler.isEmpty()) {
-            QMessageBox::information(this, tr("%1 – nicht möglich").arg(name), docs.front().fehler);
+            Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name), docs.front().fehler);
             return;
         }
         zeigeVorschau(docs, this, QString(), druckOrdner());
@@ -2303,7 +2304,7 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
     }
     const Dokument d = erzeuge(m_veranstaltung, druckauftrag(liste, veranstaltungsweit ? -1 : turnier));
     if (!d.fehler.isEmpty()) {
-        QMessageBox::information(this, tr("%1 – nicht möglich").arg(name),
+        Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name),
                                  tr("Die Liste „%1“ lässt sich noch nicht drucken:\n\n%2").arg(name, d.fehler));
         return;
     }

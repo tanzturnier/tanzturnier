@@ -1,0 +1,88 @@
+#include "systemmeldung.h"
+
+#include <QApplication>
+#include <QLabel>
+#include <QLayout>
+
+namespace tz {
+
+namespace {
+
+bool g_nativ = false;
+
+Systemmeldung::Knopf stelle(QMessageBox::Icon art, QWidget *eltern, const QString &titel, const QString &text,
+                      Systemmeldung::Knoepfe knoepfe, Systemmeldung::Knopf vorgabe)
+{
+    QMessageBox box(art, titel, text, knoepfe, eltern);
+    if (vorgabe != QMessageBox::NoButton)
+        box.setDefaultButton(vorgabe);
+    return static_cast<Systemmeldung::Knopf>(Systemmeldung::zeige(box));
+}
+
+} // namespace
+
+void Systemmeldung::setzeNativ(bool an)
+{
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    g_nativ = an;
+#else
+    Q_UNUSED(an)
+#endif
+}
+
+Systemmeldung::Knopf Systemmeldung::question(QWidget *e, const QString &titel, const QString &text, Knoepfe k, Knopf v)
+{
+    return stelle(QMessageBox::Question, e, titel, text, k, v);
+}
+Systemmeldung::Knopf Systemmeldung::information(QWidget *e, const QString &titel, const QString &text, Knoepfe k, Knopf v)
+{
+    return stelle(QMessageBox::Information, e, titel, text, k, v);
+}
+Systemmeldung::Knopf Systemmeldung::warning(QWidget *e, const QString &titel, const QString &text, Knoepfe k, Knopf v)
+{
+    return stelle(QMessageBox::Warning, e, titel, text, k, v);
+}
+Systemmeldung::Knopf Systemmeldung::critical(QWidget *e, const QString &titel, const QString &text, Knoepfe k, Knopf v)
+{
+    return stelle(QMessageBox::Critical, e, titel, text, k, v);
+}
+
+int Systemmeldung::zeige(QMessageBox &box)
+{
+    if (!g_nativ)
+        return box.exec();
+    // Der Titel gehört auf beiden Systemen als Überschrift in den Dialog.
+    if (box.informativeText().isEmpty() && !box.windowTitle().isEmpty()) {
+        box.setInformativeText(box.text());
+        box.setText(box.windowTitle());
+        box.setWindowTitle(QApplication::applicationDisplayName());
+    }
+#ifdef Q_OS_MACOS
+    // NSAlert machte sonst den ersten Knopf („Ja“) zur Vorgabe der Eingabetaste.
+    if (!box.defaultButton() && box.button(QMessageBox::Yes) && box.button(QMessageBox::No))
+        box.setDefaultButton(QMessageBox::No);
+    // Qt nimmt NSAlert nur ohne Stylesheet (hier gilt eins programmweit) und auf
+    // macOS 26 nur anwendungsweit modal, nicht als Sheet.
+    box.setWindowFlag(Qt::Sheet, false);
+    box.setWindowFlag(Qt::Dialog, true);
+    box.setWindowModality(Qt::ApplicationModal);
+    box.setAttribute(Qt::WA_StyleSheet, false);
+#else
+    if (box.icon() == QMessageBox::Question || box.icon() == QMessageBox::Information)
+        box.setIcon(QMessageBox::NoIcon);
+    QFont text = QApplication::font();
+    box.setFont(text);
+    if (auto *l = box.findChild<QLabel *>(QStringLiteral("qt_msgbox_informativelabel")))
+        l->setFont(text);
+    if (auto *l = box.findChild<QLabel *>(QStringLiteral("qt_msgbox_label"))) {
+        text.setPointSizeF(text.pointSizeF() * 20 / 14); // Überschrift 20, Text 14 Pixel
+        text.setWeight(QFont::DemiBold);
+        l->setFont(text);
+    }
+    if (box.layout())
+        box.layout()->setContentsMargins(24, 20, 24, 20);
+#endif
+    return box.exec();
+}
+
+} // namespace tz

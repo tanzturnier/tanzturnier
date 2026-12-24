@@ -1,0 +1,31 @@
+// Meldungen und Rückfragen im Aufbau des Systems: macOS über NSAlert, Windows
+// wie der Inhaltsdialog von WinUI (Überschrift, Text, kein Fragezeichen).
+// Ohne setzeNativ(true) (Linux, Selbsttest, Testprogramme) bleibt es bei der
+// QMessageBox mit unverändertem Text.
+#pragma once
+
+#include <QMessageBox>
+
+namespace tz {
+
+struct Systemmeldung {
+    using Knopf = QMessageBox::StandardButton;
+    using Knoepfe = QMessageBox::StandardButtons;
+
+    static void setzeNativ(bool an);
+
+    static Knopf question(QWidget *eltern, const QString &titel, const QString &text,
+                          Knoepfe knoepfe = Knoepfe(QMessageBox::Yes | QMessageBox::No),
+                          Knopf vorgabe = QMessageBox::NoButton);
+    static Knopf information(QWidget *eltern, const QString &titel, const QString &text,
+                             Knoepfe knoepfe = QMessageBox::Ok, Knopf vorgabe = QMessageBox::NoButton);
+    static Knopf warning(QWidget *eltern, const QString &titel, const QString &text,
+                         Knoepfe knoepfe = QMessageBox::Ok, Knopf vorgabe = QMessageBox::NoButton);
+    static Knopf critical(QWidget *eltern, const QString &titel, const QString &text,
+                          Knoepfe knoepfe = QMessageBox::Ok, Knopf vorgabe = QMessageBox::NoButton);
+
+    // Fertig zusammengestellte Box (eigene Knöpfe) statt box.exec().
+    static int zeige(QMessageBox &box);
+};
+
+} // namespace tz

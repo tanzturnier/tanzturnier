@@ -17,6 +17,7 @@
 #include "kern/startgeld.h"
 #include "kern/verfahren.h"
 #include "runden.h"
+#include "systemmeldung.h"
 
 #include <QApplication>
 #include <QHash>
@@ -247,7 +248,7 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
     if (text.isEmpty())
         return true;
     const bool ja = frage ? frage(titel, text)
-                          : QMessageBox::warning(eltern, titel, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                          : Systemmeldung::warning(eltern, titel, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                                 == QMessageBox::Yes;
     if (!ja)
         return false;
@@ -264,7 +265,7 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
             if (meldung)
                 meldung(titel, m);
             else
-                QMessageBox::warning(eltern, titel, m);
+                Systemmeldung::warning(eltern, titel, m);
             return false;
         }
     }
@@ -543,7 +544,7 @@ void VeranstaltungSeite::modusGewaehlt(int index)
     if (neu == v.startnummernModus)
         return;
     if (neu == StartnummernModus::Einheitlich && !einheitlichMoeglich(v)) {
-        QMessageBox::information(this, tr("Startnummern"),
+        Systemmeldung::information(this, tr("Startnummern"),
                                  tr("Die vergebenen Nummern passen nicht zu „einheitlich“: Ein Starter hat in "
                                     "verschiedenen Turnieren verschiedene Nummern, oder eine Nummer gehört zwei "
                                     "Startern. Bitte zuerst die Startlisten angleichen."));
@@ -649,7 +650,7 @@ bool VeranstaltungSeite::frage(const QString &titel, const QString &text)
 {
     if (m_frage)
         return m_frage(titel, text);
-    return QMessageBox::question(this, titel, text) == QMessageBox::Yes;
+    return Systemmeldung::question(this, titel, text) == QMessageBox::Yes;
 }
 
 void VeranstaltungSeite::fuelleFassungen()
@@ -682,7 +683,7 @@ void VeranstaltungSeite::melde(const QString &titel, const QString &text)
     if (m_meldung)
         m_meldung(titel, text);
     else
-        QMessageBox::information(this, titel, text);
+        Systemmeldung::information(this, titel, text);
 }
 
 bool VeranstaltungSeite::spieleRegelwerkEin(const QString &pfad)
@@ -1156,14 +1157,14 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             return;
         // Netzbetrieb: Löschen ändert die Turnierliste – nur mit deren Sperre.
         if (const QString grund = m_k.turnierlisteHalten ? m_k.turnierlisteHalten() : QString(); !grund.isEmpty()) {
-            QMessageBox::information(this, tr("Turnier löschen"), grund);
+            Systemmeldung::information(this, tr("Turnier löschen"), grund);
             return;
         }
         const auto loslassen = qScopeGuard([this] {
             if (m_k.turnierlisteLoslassen)
                 m_k.turnierlisteLoslassen();
         });
-        if (QMessageBox::question(this, tr("Turnier löschen"),
+        if (Systemmeldung::question(this, tr("Turnier löschen"),
                                   tr("„%1“ mit Startliste und allen Wertungen löschen? Die Starter bleiben in "
                                      "der zentralen Liste.")
                                       .arg(anzeigeTitel(*t, m_turnier)))
@@ -1409,7 +1410,7 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
             item->setCheckState(Qt::Unchecked);
         };
         if (e.regel == Ersatzregel::Gesperrt) {
-            QMessageBox::information(this, tr("Ersatzwertungsrichter"), qs(e.text));
+            Systemmeldung::information(this, tr("Ersatzwertungsrichter"), qs(e.text));
             zuruecksetzen();
             return;
         }
@@ -1435,7 +1436,7 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
     }
     if (!an) {
         if (std::any_of(t->runden.begin(), t->runden.end(), hatWertungen)
-            && QMessageBox::question(this, tr("Wertungsrichter abwählen"),
+            && Systemmeldung::question(this, tr("Wertungsrichter abwählen"),
                                      tr("Das Turnier enthält schon Wertungen. Die Wertungen dieses "
                                         "Wertungsrichters gehen verloren. Trotzdem abwählen?"))
                    != QMessageBox::Yes) {
@@ -1490,7 +1491,7 @@ void TurnierSeite::panelMenue()
                          [this, id] {
                              const Turnier *t = turnier();
                              if (t && std::any_of(t->runden.begin(), t->runden.end(), hatWertungen)
-                                 && QMessageBox::question(this, tr("Panel übernehmen"),
+                                 && Systemmeldung::question(this, tr("Panel übernehmen"),
                                                           tr("Das Turnier enthält schon Wertungen. Wertungen von "
                                                              "Wertungsrichtern, die nicht im Panel sind, gehen "
                                                              "verloren. Trotzdem übernehmen?"))
@@ -1553,7 +1554,7 @@ void TurnierSeite::kopierenDialog()
             gewertet = gewertet || std::any_of(x.runden.begin(), x.runden.end(), hatWertungen);
         }
     if (gewertet
-        && QMessageBox::question(this, tr("Zuteilung kopieren"),
+        && Systemmeldung::question(this, tr("Zuteilung kopieren"),
                                  tr("Mindestens ein Zielturnier enthält schon Wertungen. Wertungen von "
                                     "Wertungsrichtern, die dort wegfallen, gehen verloren. Trotzdem kopieren?"))
                != QMessageBox::Yes)
@@ -2042,7 +2043,7 @@ void StartlisteSeite::entferne()
     const bool inRunde = std::any_of(t->runden.begin(), t->runden.end(), [&](const Runde &r) {
         return std::find(r.startnummern.begin(), r.startnummern.end(), m.startnummer) != r.startnummern.end();
     });
-    if (QMessageBox::question(this, tr("Aus dem Turnier nehmen"),
+    if (Systemmeldung::question(this, tr("Aus dem Turnier nehmen"),
                               inRunde ? tr("Nr. %1 steht schon in einer Runde; seine Wertungen werden gelöscht. "
                                            "Trotzdem aus dem Turnier nehmen? (Der Starter bleibt in der zentralen "
                                            "Liste.)")
@@ -2561,7 +2562,7 @@ void EndrundeSeite::legeAn()
         return;
     // Ablauf nicht startbar/ausführbar (Regel-Engine Schritt 5): keine Endrunde.
     if (const std::string sperre = ablaufsperre(*t, regelnDesTurniers(*m_k.v, *t)); !sperre.empty()) {
-        QMessageBox::information(this, tr("Endrunde anlegen"), QString::fromStdString(sperre));
+        Systemmeldung::information(this, tr("Endrunde anlegen"), QString::fromStdString(sperre));
         return;
     }
     // Gibt es eine Vor-/Zwischenrunde, kommen die Paare aus deren Auswertung.
@@ -2573,7 +2574,7 @@ void EndrundeSeite::legeAn()
             QStringList nr;
             for (int n : offen)
                 nr << QString::number(n);
-            QMessageBox::information(this, tr("Endrunde anlegen"),
+            Systemmeldung::information(this, tr("Endrunde anlegen"),
                                      tr("Es stehen noch Sternchenpaare aus (%1); sie sind für eine Zwischenrunde "
                                         "gesetzt. Bitte auf der Kreuzrunde „Nächste Runde anlegen“ verwenden.")
                                          .arg(nr.join(QStringLiteral(", "))));
@@ -2587,7 +2588,7 @@ void EndrundeSeite::legeAn()
         std::sort(nummern.begin(), nummern.end());
     }
     if (nummern.size() < 2) {
-        QMessageBox::information(this, tr("Endrunde anlegen"),
+        Systemmeldung::information(this, tr("Endrunde anlegen"),
                                  kreuzrunde >= 0
                                      ? tr("Die Auswertung der letzten Kreuzrunde ergibt keine Endrunde. "
                                           "Bitte die Kreuze vervollständigen oder auf der Kreuzrunde "
@@ -2606,14 +2607,14 @@ void EndrundeSeite::legeAn()
                                  .arg(wertungen == 1 ? tr("Wertung") : tr("Wertungen"))
                            : tr("Die vorhandene Endrunde enthält Wertungen, die dabei gelöscht werden.");
         text += QStringLiteral("\n\n") + sicherungVorErsetzenText(m_k) + QStringLiteral("\n\n") + tr("Fortfahren?");
-        if (QMessageBox::warning(this, tr("Endrunde neu anlegen"), text, QMessageBox::Yes | QMessageBox::No,
+        if (Systemmeldung::warning(this, tr("Endrunde neu anlegen"), text, QMessageBox::Yes | QMessageBox::No,
                                  QMessageBox::No)
             != QMessageBox::Yes)
             return;
         if (sichern) {
             QString fehler;
             if (!m_k.sichereVorErsetzen(&fehler)) {
-                QMessageBox::warning(this, tr("Endrunde neu anlegen"),
+                Systemmeldung::warning(this, tr("Endrunde neu anlegen"),
                                      tr("Die Sicherung vor dem Ersetzen ist fehlgeschlagen; die Endrunde bleibt "
                                         "unverändert.\n\n%1")
                                          .arg(fehler));

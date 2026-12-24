@@ -1,5 +1,7 @@
 #include "vorschau.h"
 
+#include "systemmeldung.h"
+
 #include <QAction>
 #include <QActionGroup>
 #include <QDir>
@@ -163,7 +165,7 @@ void Vorschau::drucken()
     if (dialog.exec() != QDialog::Accepted)
         return;
     if (drucke(m_dok, *m_drucker) < 0)
-        QMessageBox::warning(this, tr("Drucken fehlgeschlagen"), tr("Die Liste konnte nicht gedruckt werden."));
+        Systemmeldung::warning(this, tr("Drucken fehlgeschlagen"), tr("Die Liste konnte nicht gedruckt werden."));
     m_widget->updatePreview();
 }
 
@@ -178,7 +180,7 @@ void Vorschau::alsPdf()
     QString fehler;
     const int seiten = speichereAls(pfad, &fehler);
     if (seiten < 0)
-        QMessageBox::warning(this, tr("PDF nicht gespeichert"), fehler);
+        Systemmeldung::warning(this, tr("PDF nicht gespeichert"), fehler);
     else
         setWindowTitle(tr("Vorschau – gespeichert: %1 (%2 Seite(n))").arg(QFileInfo(pfad).fileName()).arg(seiten));
 }

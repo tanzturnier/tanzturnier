@@ -10,6 +10,7 @@
 #include <QEvent>
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPainter>
 #include <QPushButton>
 #include <QStyledItemDelegate>
@@ -37,6 +38,18 @@ public:
     }
 };
 #endif
+
+// Zeilenhöhe der Systemlisten; Qt nimmt sonst nur die Schrifthöhe.
+class Listenzeile final : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        QSize s = QStyledItemDelegate::sizeHint(option, index);
+        s.setHeight(std::max(s.height(), option.fontMetrics.height() + 10));
+        return s;
+    }
+};
 
 class Tabellenfilter final : public QObject {
 public:
@@ -80,6 +93,14 @@ protected:
         if (auto *b = qobject_cast<QTabBar *>(o))
             b->setDrawBase(false);
 #endif
+        if (auto *l = qobject_cast<QListWidget *>(o); l && l->viewMode() == QListView::ListMode) {
+            if (l->itemDelegate() && typeid(*l->itemDelegate()) == typeid(QStyledItemDelegate))
+                l->setItemDelegate(new Listenzeile(l));
+#ifdef Q_OS_MACOS
+            l->setFrameShape(QFrame::NoFrame);
+            l->setAlternatingRowColors(true);
+#endif
+        }
         auto *t = qobject_cast<QTableWidget *>(o);
         if (!t || dynamic_cast<ZettelTabelle *>(t) || dynamic_cast<KreuzTabelle *>(t) || dynamic_cast<WertungsTabelle *>(t))
             return false;

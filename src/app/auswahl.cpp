@@ -1,5 +1,6 @@
 #include "auswahl.h"
 #include "systemfarben.h"
+#include "systemmeldung.h"
 
 #include "seiten.h" // knopf()
 
@@ -341,7 +342,7 @@ void AuswahlSeite::neuDialog()
     QString fehler;
     const QString pfad = neueVeranstaltung(titel->text(), datum->date().toString(Qt::ISODate), ort->text(), &fehler);
     if (pfad.isEmpty()) {
-        QMessageBox::critical(this, tr("Anlegen fehlgeschlagen"), fehler);
+        Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), fehler);
         return;
     }
     emit oeffnen(pfad);
@@ -361,7 +362,7 @@ void AuswahlSeite::duplizierenGewaehlt()
         return;
     QString fehler;
     if (dupliziere(pfad, &fehler).isEmpty())
-        QMessageBox::critical(this, tr("Duplizieren fehlgeschlagen"), fehler);
+        Systemmeldung::critical(this, tr("Duplizieren fehlgeschlagen"), fehler);
 }
 
 void AuswahlSeite::loeschenGewaehlt()
@@ -371,7 +372,7 @@ void AuswahlSeite::loeschenGewaehlt()
     if (pfad.isEmpty() || z < 0 || z >= m_eintraege.size())
         return;
     const Veranstaltungseintrag &e = m_eintraege[z];
-    if (QMessageBox::question(this, tr("Veranstaltung löschen"),
+    if (Systemmeldung::question(this, tr("Veranstaltung löschen"),
                               tr("„%1“ (%2 Turniere) in den Papierkorb legen?\n\nDie Datei %3 lässt sich aus dem "
                                  "Papierkorb wiederherstellen.")
                                   .arg(e.titel)
@@ -382,7 +383,7 @@ void AuswahlSeite::loeschenGewaehlt()
         return;
     QString fehler;
     if (!ordner::inPapierkorb(pfad, &fehler))
-        QMessageBox::critical(this, tr("Löschen fehlgeschlagen"), fehler);
+        Systemmeldung::critical(this, tr("Löschen fehlgeschlagen"), fehler);
     aktualisiere();
 }
 

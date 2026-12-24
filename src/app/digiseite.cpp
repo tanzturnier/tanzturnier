@@ -9,6 +9,7 @@
 #include "druck/digilisten.h"
 #include "druckoptionen.h"
 #include "vorschau.h"
+#include "systemmeldung.h"
 #include <QCheckBox>
 #include <QDialog>
 #include <QDir>
@@ -271,7 +272,7 @@ public:
                 z.widerrufe(m_liste->item(zeile, 0)->text());
         });
         connect(alle, &QPushButton::clicked, this, [this, &z] {
-            if (QMessageBox::question(this, windowTitle(), tr("Alle gekoppelten Tablets abmelden?")) == QMessageBox::Yes)
+            if (Systemmeldung::question(this, windowTitle(), tr("Alle gekoppelten Tablets abmelden?")) == QMessageBox::Yes)
                 z.widerrufeAlle();
         });
         connect(neu, &QPushButton::clicked, this, [&z] { z.erneuereCode(); }); // Gekoppelte bleiben gekoppelt
@@ -458,7 +459,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         d.setzeVeranstaltung(*m_k.v);
         QString fehler;
         if (d.gibFrei(m_id, turnier()->ablauf.runde, &fehler).isEmpty())
-            QMessageBox::information(this, tr("Freigabe"), fehler);
+            Systemmeldung::information(this, tr("Freigabe"), fehler);
         aktualisiere();
     });
     connect(m_sperren, &QPushButton::clicked, this, [this] {
@@ -496,7 +497,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         form->addRow(knoepfe);
         if (frage.exec() == QDialog::Accepted
             && !m_k.server->digi().entsperreBogen(m_id, ri, wr, grund->toPlainText(), wer->text()))
-            QMessageBox::information(this, tr("Korrektur"), tr("Runde oder Bogen wurde inzwischen geändert."));
+            Systemmeldung::information(this, tr("Korrektur"), tr("Runde oder Bogen wurde inzwischen geändert."));
         aktualisiere();
     });
 }
