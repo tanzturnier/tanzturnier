@@ -26,6 +26,9 @@ public:
     virtual QWidget *ansicht() = 0;
     // Felder mit noch nicht zugestellter Eingabe behalten ihren Wert.
     virtual void setzeInhalt(const QJsonObject &inhalt) = 0;
+    // Nur für die Sichtprüfung (optikfotos): tippt ins erste Textfeld, auf dem Weg
+    // des Systems statt über die eigenen Signale. false, wenn es keins gibt.
+    virtual bool probeTippen(const QString &text) = 0;
 
 signals:
     void betreten(const QString &id); // Feld hat den Fokus bekommen

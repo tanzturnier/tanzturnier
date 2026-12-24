@@ -3,6 +3,7 @@
 #include "winui.h"
 
 #include <chrono>
+#include <vector>
 
 #include "nativformular.h"
 
@@ -145,6 +146,49 @@ public:
         } catch (const winrt::hresult_error &e) {
             qWarning("Formular fehlgeschlagen (0x%08x): %s", static_cast<unsigned>(e.code().value), qPrintable(qs(e.message())));
         }
+    }
+
+    // Echte Maus- und Tastatureingabe: prüft auch, dass Qt die Tasten an die Insel weiterreicht.
+    bool probeTippen(const QString &text) override
+    {
+        for (auto it = m_werte.cbegin(); it != m_werte.cend(); ++it) {
+            const auto t = finde<ctl::TextBox>(QStringLiteral("f_") + it.key());
+            if (!t || it.key() != QLatin1String("f0"))
+                continue;
+            const auto punkt = t.TransformToVisual(m_wurzel).TransformPoint(
+                {static_cast<float>(t.ActualWidth() / 2), static_cast<float>(t.ActualHeight() / 2)});
+            const double f = m_insel->devicePixelRatioF();
+            POINT ort{static_cast<LONG>(punkt.X * f), static_cast<LONG>(punkt.Y * f)};
+            ClientToScreen(reinterpret_cast<HWND>(m_insel->winId()), &ort);
+            SetCursorPos(ort.x, ort.y);
+            std::vector<INPUT> e;
+            auto maus = [&e](DWORD art) {
+                INPUT i{};
+                i.type = INPUT_MOUSE;
+                i.mi.dwFlags = art;
+                e.push_back(i);
+            };
+            auto taste = [&e](WORD vk, WORD zeichen, bool hoch) {
+                INPUT i{};
+                i.type = INPUT_KEYBOARD;
+                i.ki.wVk = vk;
+                i.ki.wScan = zeichen;
+                i.ki.dwFlags = (vk ? 0 : KEYEVENTF_UNICODE) | (hoch ? KEYEVENTF_KEYUP : 0);
+                e.push_back(i);
+            };
+            maus(MOUSEEVENTF_LEFTDOWN);
+            maus(MOUSEEVENTF_LEFTUP);
+            taste(VK_CONTROL, 0, false);
+            taste('A', 0, false);
+            taste('A', 0, true);
+            taste(VK_CONTROL, 0, true);
+            for (const QChar c : text) {
+                taste(0, c.unicode(), false);
+                taste(0, c.unicode(), true);
+            }
+            return SendInput(static_cast<UINT>(e.size()), e.data(), sizeof(INPUT)) == e.size();
+        }
+        return false;
     }
 
 private:

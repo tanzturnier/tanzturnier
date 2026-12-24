@@ -25,6 +25,7 @@ public:
     explicit Attrappe(QObject *eltern) : NativFormular(eltern) {}
     QWidget *ansicht() override { return nullptr; }
     void setzeInhalt(const QJsonObject &i) override { inhalt = i; }
+    bool probeTippen(const QString &) override { return false; }
     QJsonObject feld(const QString &id) const
     {
         for (const QJsonValue &g : inhalt[QStringLiteral("gruppen")].toArray())

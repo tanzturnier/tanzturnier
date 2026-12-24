@@ -180,6 +180,22 @@ public func tzFormularInhalt(_ p: UnsafeMutableRawPointer, _ json: UnsafePointer
     }
 }
 
+// Sichtprüfung: erstes Textfeld wie ein Klick betreten und über das Textsystem schreiben.
+@_cdecl("tz_formular_probe")
+public func tzFormularProbe(_ p: UnsafeMutableRawPointer, _ text: UnsafePointer<CChar>) -> Bool {
+    func feld(_ v: NSView) -> NSTextField? {
+        if let t = v as? NSTextField, t.isEditable { return t }
+        for u in v.subviews { if let t = feld(u) { return t } }
+        return nil
+    }
+    let f = Unmanaged<Formular>.fromOpaque(p).takeUnretainedValue()
+    guard let t = feld(f.ansicht), let w = t.window, w.makeFirstResponder(t),
+          let e = t.currentEditor() as? NSTextView else { return false }
+    e.selectAll(nil)
+    e.insertText(String(cString: text), replacementRange: NSRange(location: NSNotFound, length: 0))
+    return true
+}
+
 @_cdecl("tz_formular_verarbeitet")
 public func tzFormularVerarbeitet(_ p: UnsafeMutableRawPointer, _ id: UnsafePointer<CChar>) {
     Unmanaged<Formular>.fromOpaque(p).takeUnretainedValue().verarbeitet(String(cString: id))

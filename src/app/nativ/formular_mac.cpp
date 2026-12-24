@@ -12,6 +12,7 @@ void *tz_formular_erzeuge(Rueckruf, void *);
 void *tz_formular_ansicht(void *);
 void tz_formular_inhalt(void *, const char *);
 void tz_formular_verarbeitet(void *, const char *);
+bool tz_formular_probe(void *, const char *);
 void tz_formular_frei(void *);
 }
 
@@ -55,6 +56,7 @@ public:
     {
         tz_formular_inhalt(m_f, QJsonDocument(inhalt).toJson(QJsonDocument::Compact).constData());
     }
+    bool probeTippen(const QString &text) override { return tz_formular_probe(m_f, text.toUtf8().constData()); }
 
 private:
     void *m_f = nullptr;

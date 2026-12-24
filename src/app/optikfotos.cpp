@@ -1,6 +1,8 @@
 #include "optikfotos.h"
 
 #include "hauptfenster.h"
+#include "nativ/nativformular.h"
+#include "seiten.h"
 
 #include <QDir>
 #include <QEventLoop>
@@ -77,6 +79,20 @@ int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
     }
     fenster.zeigeSeite(Seitenart::Turnier, 0);
     foto("05-turnier");
+    // Eingabe über das System im nativen Formular muss in der Veranstaltung ankommen.
+    if (auto *f = fenster.veranstaltungSeite()->findChild<NativFormular *>()) {
+        const QString text = QStringLiteral("Tippprobe Ä 1");
+        fenster.zeigeSeite(Seitenart::Veranstaltung);
+        fenster.activateWindow();
+        warte(500);
+        const bool getippt = f->probeTippen(text);
+        warte(900);
+        const QString titel = QString::fromStdString(fenster.veranstaltung().titel);
+        const bool ok = getippt && titel == text;
+        qInfo("Tippprobe: %s (Titel jetzt „%s“)", ok ? "ok" : "FEHLER", qPrintable(titel));
+        fehler += ok ? 0 : 1;
+        foto("08-tippprobe");
+    }
     if (TurnierFenster *t = fenster.oeffneTurnierfenster(0)) {
         t->move(platz.topLeft() + QPoint(30, 50));
         t->raise();
