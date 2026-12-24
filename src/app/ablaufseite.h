@@ -167,6 +167,13 @@ public:
     QPushButton *wrZuteilenKnopf() const { return m_wrZuteilen; }
     QPushButton *trotzdemKnopf() const { return m_trotzdem; }
     QLabel *hinweise() const { return m_hinweise; }
+    QLabel *rundenHinweise() const { return m_rundenHinweise; }
+    QLabel *losText() const { return m_losText; }
+    QLabel *wertungstext() const { return m_wertungstext; }
+    QSpinBox *gruppenFeld() const { return m_gruppen; }
+    QPushButton *losKnopf() const { return m_losen; }
+    QPushButton *externKnopf() const { return m_extern; }
+    QPushButton *nachrueckKnopf() const { return m_nachruecken; }
     QPushButton *weiterKnopf() const { return m_weiter; }
     QPushButton *zurueckKnopf() const { return m_zurueck; }
     QPushButton *laeuftKnopf() const { return m_laeuft; } // Startsignal für den Zeitplan
@@ -219,6 +226,7 @@ private:
     void fuellePruefung();
     void fuelleCheckin();
     void fuelleRundenermittlung();
+    QString auslosungHtml(const Turnier &t, const Runde &r) const;
     void waehleWertungsverfahren();
     bool ajsDialog(AjsDialogSeite seite);
     bool uebernehmeAjs(const AjsRundenDialog &d); // Ergebnis des Dialogs ins Turnier
@@ -297,7 +305,7 @@ private:
     QPushButton *m_nachmeldenKnopf = nullptr, *m_suchenKnopf = nullptr; // Texte mit Starterbezeichnung
     QLabel *m_ergebnisLegende = nullptr; // Text mit Starterbezeichnung
     // Rundenermittlung
-    QLabel *m_rundeInfo, *m_losText;
+    QLabel *m_rundenHinweise, *m_rundeInfo, *m_losText, *m_wertungstext;
     QSpinBox *m_vorgabe, *m_gruppen;
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;

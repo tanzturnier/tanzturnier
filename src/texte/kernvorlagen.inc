@@ -279,7 +279,6 @@ QT_TRANSLATE_NOOP("Kern", "Der Beginn liegt vor der angesetzten Zeit (%1 Uhr). E
 QT_TRANSLATE_NOOP("Kern", "Seit dem Ende der vorigen Runde sind erst %1 Minuten vergangen (%2 %3 Minuten, %4)."),
 QT_TRANSLATE_NOOP("Kern", "Pause mindestens"),
 QT_TRANSLATE_NOOP("Kern", "empfohlene Pause"),
-QT_TRANSLATE_NOOP("Kern", "Die gespeicherte Auslosung passt nicht mehr zum Starterfeld."),
 QT_TRANSLATE_NOOP("Kern", "Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3)."),
 QT_TRANSLATE_NOOP("Kern", "%1 Ausfall/Ausfälle in dieser Runde vermerkt."),
 QT_TRANSLATE_NOOP("Kern", "Schrittbegrenzung: %1 Verwarnung(en), %2 Disqualifikation(en) in dieser Runde vermerkt."),
