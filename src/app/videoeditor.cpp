@@ -94,7 +94,11 @@ public:
         m_art->addItem(VideoEditor::tr("Balken rechts"), QStringLiteral("balkenBis"));
         m_art->addItem(VideoEditor::tr("Akzent"), QStringLiteral("akzent"));
         m_art->addItem(VideoEditor::tr("Schrift"), QStringLiteral("text"));
+        m_art->addItem(VideoEditor::tr("Schrift, blasser"), QStringLiteral("blass"));
         m_art->addItem(VideoEditor::tr("Dunkel"), QStringLiteral("dunkel"));
+        m_art->addItem(VideoEditor::tr("Zeile, heller"), QStringLiteral("zeileHell"));
+        m_art->addItem(VideoEditor::tr("Zeile, hervorgehoben"), QStringLiteral("hervor"));
+        m_art->addItem(VideoEditor::tr("Platte des Logos"), QStringLiteral("logoplatte"));
         m_art->addItem(VideoEditor::tr("Farbe des Platzes"), QStringLiteral("platz"));
         m_art->addItem(VideoEditor::tr("Schrift auf Platzfarbe"), QStringLiteral("platztext"));
         m_art->setToolTip(VideoEditor::tr("Farben des Stils ändern sich mit, wenn der Stil geändert wird.\n"
@@ -307,8 +311,20 @@ protected:
     void keyPressEvent(QKeyEvent *e) override
     {
         const Vorlagenlayout *l = m_e->layout();
+        if (l && e->matches(QKeySequence::Paste)) {
+            m_e->fuegeKopieEin();
+            return;
+        }
         if (!l || m_e->auswahl() < 0 || m_e->auswahl() >= l->elemente.size()) {
             QWidget::keyPressEvent(e);
+            return;
+        }
+        if (e->matches(QKeySequence::Copy)) {
+            m_e->kopiere();
+            return;
+        }
+        if (e->key() == Qt::Key_D && e->modifiers() == Qt::ControlModifier) {
+            m_e->dupliziere();
             return;
         }
         const double schritt = e->modifiers() & Qt::ShiftModifier ? 10 : 1;
@@ -482,6 +498,19 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     leiste->addWidget(m_hgWahl);
     leiste->addWidget(m_linien);
     leiste->addWidget(m_lang);
+    m_beispielzeilen = new QSpinBox;
+    m_beispielzeilen->setRange(0, 40);
+    m_beispielzeilen->setSpecialValueText(tr("Zeilen wie Demo"));
+    m_beispielzeilen->setPrefix(tr("Zeilen: "));
+    m_beispielzeilen->setAccessibleName(tr("Zeilen der Beispieldaten"));
+    m_beispielzeilen->setToolTip(tr("Beispieldaten mit so vielen Zeilen (Paare, Nummern, Felder): zeigt, ob eine volle oder eine knappe Tafel ins Bild passt"));
+    connect(m_beispielzeilen, &QSpinBox::valueChanged, this, [this] { zustandGeaendert(); });
+    leiste->addWidget(m_beispielzeilen);
+    m_rand = new QCheckBox(tr("Tafel und Uhr"));
+    m_rand->setToolTip(tr("Zeigt die stehende Tafel mit Tanz und Runde oben links und die kleine Uhr oben rechts dazu,\n"
+                          "wo das Programm sie neben dieser Einblendung zeigt: So fällt auf, was ihnen im Weg steht."));
+    connect(m_rand, &QCheckBox::toggled, this, [this] { zustandGeaendert(); });
+    leiste->addWidget(m_rand);
     ml->addLayout(leiste);
     m_hinweis = new QLabel;
     m_hinweis->setWordWrap(true);
@@ -617,8 +646,8 @@ void VideoEditor::baueLinks(QWidget *w)
     m_bilderliste = new QListWidget;
     bTitel->setBuddy(m_bilderliste);
     m_bilderliste->setToolTip(tr("Ein Punkt hinter dem Namen: Diese Einblendung hat in der Vorlage ein eigenes Layout."));
-    for (const Videobild b : alleVideobilder()) {
-        auto *i = new QListWidgetItem(videobildName(b));
+    for (const Videobild b : vorlagenEinblendungen()) {
+        auto *i = new QListWidgetItem(einblendungsname(b));
         i->setData(Qt::UserRole, static_cast<int>(b));
         m_bilderliste->addItem(i);
     }
@@ -666,8 +695,20 @@ void VideoEditor::baueLinks(QWidget *w)
     ek->addWidget(vor);
     ek->addWidget(hinter);
     l->addLayout(ek);
+    auto *ek2 = new QHBoxLayout;
+    auto *doppelt = knopf(tr("Duplizieren"), tr("Gewähltes Element noch einmal, leicht versetzt (Strg+D)"));
+    auto *kopieren = knopf(tr("Kopieren"), tr("Gewähltes Element merken (Strg+C), um es hier, in einer anderen Einblendung\n"
+                                              "oder in einer anderen Vorlage einzufügen"));
+    m_einfuegen = knopf(tr("Einfügen"), tr("Gemerktes Element in diese Einblendung einfügen (Strg+V)"));
+    connect(doppelt, &QPushButton::clicked, this, [this] { dupliziere(); });
+    connect(kopieren, &QPushButton::clicked, this, [this] { kopiere(); });
+    connect(m_einfuegen, &QPushButton::clicked, this, [this] { fuegeKopieEin(); });
+    ek2->addWidget(doppelt);
+    ek2->addWidget(kopieren);
+    ek2->addWidget(m_einfuegen);
+    l->addLayout(ek2);
     m_nurLayout << plus;
-    m_nurElement << loeschen << vor << hinter;
+    m_nurElement << loeschen << vor << hinter << doppelt << kopieren;
 }
 
 QWidget *VideoEditor::baueElementseite()
@@ -898,10 +939,22 @@ QWidget *VideoEditor::baueElementseite()
                              "Platzhalter wie {links}, {mitte} und {rechts} gelten dann für die jeweilige Zeile."));
     connect(m_jeZeile, &QCheckBox::toggled, this, [this](bool an) {
         if (!m_laden)
-            aendereElement(tr("Je Zeile"), [an](Vorlagenelement &e) { e.jeZeile = an; });
+            aendereElement(tr("Je Zeile"), [an](Vorlagenelement &e) {
+                e.jeZeile = an;
+                if (an)
+                    e.nachZeilen = false;
+            });
     });
     f->addRow(QString(), m_jeZeile);
-    m_nichtBaustein << bedw << f->labelForField(bedw) << m_jeZeile;
+    m_nachZeilen = new QCheckBox(tr("unter der letzten Zeile"));
+    m_nachZeilen->setToolTip(tr("Das Element steht einmal, versetzt, als wäre es die nächste Zeile: für eine Legende oder einen Abschluss,\n"
+                                "der mit der Länge der Liste wandert. Gesetzt wird es an der Stelle der ersten Zeile."));
+    connect(m_nachZeilen, &QCheckBox::toggled, this, [this](bool an) {
+        if (!m_laden)
+            aendereElement(tr("Unter der letzten Zeile"), [an](Vorlagenelement &e) { e.nachZeilen = an; });
+    });
+    f->addRow(QString(), m_nachZeilen);
+    m_nichtBaustein << bedw << f->labelForField(bedw) << m_jeZeile << m_nachZeilen;
     return m_elementseite;
 }
 
@@ -1029,6 +1082,20 @@ QWidget *VideoEditor::baueLayoutseite()
     aussen->addWidget(m_mitBaustein);
     aussen->addWidget(m_ausElementen);
     aussen->addWidget(m_ohneLayout);
+    auto *quelle = new QHBoxLayout;
+    m_layoutquelle = new QComboBox;
+    m_layoutquelle->setAccessibleName(tr("Einblendung, deren Layout übernommen wird"));
+    auto *nimm = new QPushButton(tr("Layout übernehmen"));
+    nimm->setToolTip(tr("Ersetzt das Layout dieser Einblendung durch das der gewählten. Sinnvoll zwischen Einblendungen derselben Art,\n"
+                        "etwa von „Paar“ nach „Offizieller“ oder von „Ergebnis“ nach „Ausgeschiedene“."));
+    connect(nimm, &QPushButton::clicked, this, [this] {
+        if (m_layoutquelle->currentIndex() >= 0)
+            uebernimmLayoutVon(static_cast<Videobild>(m_layoutquelle->currentData().toInt()));
+    });
+    quelle->addWidget(m_layoutquelle, 1);
+    quelle->addWidget(nimm);
+    aussen->addLayout(quelle);
+    m_nurEigene << m_layoutquelle << nimm;
     m_nurEigene << m_mitBaustein << m_ausElementen;
     m_nurLayout << m_ohneLayout;
 
@@ -1266,7 +1333,7 @@ void VideoEditor::fuelleEinblendungen()
     for (int i = 0; i < m_bilderliste->count(); ++i) {
         QListWidgetItem *e = m_bilderliste->item(i);
         const auto b = static_cast<Videobild>(e->data(Qt::UserRole).toInt());
-        e->setText(videobildName(b) + (v && v->layouts.contains(static_cast<int>(b)) ? QStringLiteral("  ●") : QString()));
+        e->setText(einblendungsname(b) + (v && v->layouts.contains(static_cast<int>(b)) ? QStringLiteral("  ●") : QString()));
         if (b == m_bild)
             m_bilderliste->setCurrentRow(i);
     }
@@ -1305,11 +1372,22 @@ void VideoEditor::ladeEigenschaften()
         w->setEnabled(l != nullptr);
     for (QWidget *w : m_nurElement)
         w->setEnabled(e != nullptr);
-    m_mitBaustein->setVisible(!l);
+    m_mitBaustein->setVisible(!l && !istRandstueck(m_bild)); // Tafel und Uhr gibt es nicht als Baustein
+    m_einfuegen->setEnabled(l != nullptr && m_ablage.has_value());
+    m_rand->setEnabled(!istRandstueck(m_bild));
+    m_layoutquelle->clear();
+    if (v)
+        for (auto it = v->layouts.constBegin(); it != v->layouts.constEnd(); ++it) {
+            const auto b = static_cast<Videobild>(it.key());
+            // Randstücke und Einblendungen tauschen nicht: Die einen haben keinen Baustein, die anderen andere Platzhalter.
+            if (b != m_bild && istRandstueck(b) == istRandstueck(m_bild))
+                m_layoutquelle->addItem(einblendungsname(b), it.key());
+        }
+    m_layoutquelle->setEnabled(v && m_layoutquelle->count() > 0);
     m_ausElementen->setText(l ? tr("Durch einzelne Elemente ersetzen") : tr("Aus einzelnen Elementen aufbauen"));
     m_layoutstand->setText(!v  ? tr("Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.")
-                           : l ? tr("„%1“ hat in dieser Vorlage ein eigenes Layout mit %n Element(en).", nullptr, static_cast<int>(l->elemente.size())).arg(videobildName(m_bild))
-                               : tr("„%1“ sieht aus wie im Auslieferungszustand, mit den Farben und der Schrift des Stils.").arg(videobildName(m_bild)));
+                           : l ? tr("„%1“ hat in dieser Vorlage ein eigenes Layout mit %n Element(en).", nullptr, static_cast<int>(l->elemente.size())).arg(einblendungsname(m_bild))
+                               : tr("„%1“ sieht aus wie im Auslieferungszustand, mit den Farben und der Schrift des Stils.").arg(einblendungsname(m_bild)));
     m_keinElement->setVisible(!e);
     m_keinElement->setText(!v  ? tr("Der Auslieferungszustand lässt sich nicht ändern. „Neu“ legt eine Vorlage an, die genauso aussieht.")
                            : !l ? tr("Diese Einblendung hat noch kein eigenes Layout. Im Reiter „Einblendung“ lässt sich eines beginnen; "
@@ -1322,7 +1400,8 @@ void VideoEditor::ladeEigenschaften()
     m_platzhalter->clear();
     m_platzhalter->addItem(tr("Platzhalter einfügen …"));
     m_bedingungFeld->clear();
-    const Videoszene bsp = szene();
+    // Tafel und kleine Uhr füllen ihre Platzhalter aus dem Tanz und der Runde am Rand.
+    const Videoszene bsp = istRandstueck(m_bild) && layout() ? randszene(szene(), m_bild) : szene();
     for (const Platzhalter &p : vorlagenPlatzhalter(mitZeilen)) {
         const QString jetzt = fuellePlatzhalter(QLatin1Char('{') + p.name + QLatin1Char('}'), bsp, mitZeilen ? 0 : -1);
         m_platzhalter->addItem(QStringLiteral("{%1}  %2%3").arg(p.name, p.beschreibung, jetzt.isEmpty() ? QString() : tr("  – hier: %1").arg(jetzt)), p.name);
@@ -1330,6 +1409,11 @@ void VideoEditor::ladeEigenschaften()
     }
     m_bedingungFeld->addItem(tr("Flagge"), QStringLiteral("flagge"));
     m_bedingungFeld->addItem(tr("Zeile hervorgehoben"), QStringLiteral("hervor"));
+    m_bedingungFeld->addItem(tr("jede zweite Zeile"), QStringLiteral("gerade"));
+    m_bedingungFeld->addItem(tr("Logo vorhanden"), QStringLiteral("logo"));
+    // Mehrere Platzhalter mit Komma kommen aus den mitgelieferten Layouts oder aus einer Datei.
+    if (e && !e->bedingungFeld.isEmpty() && m_bedingungFeld->findData(e->bedingungFeld) < 0)
+        m_bedingungFeld->addItem(e->bedingungFeld, e->bedingungFeld);
 
     if (e) {
         const bool baustein = e->art == Elementart::Baustein;
@@ -1365,7 +1449,9 @@ void VideoEditor::ladeEigenschaften()
         m_bedingungFeld->setCurrentIndex(std::max(0, m_bedingungFeld->findData(e->bedingungFeld)));
         m_bedingungFeld->setEnabled(e->bedingung != Zeigebedingung::Immer);
         m_jeZeile->setChecked(e->jeZeile);
-        m_jeZeile->setEnabled(mitZeilen);
+        m_jeZeile->setEnabled(mitZeilen || e->jeZeile); // ein gesetzter Haken lässt sich immer lösen
+        m_nachZeilen->setChecked(e->nachZeilen);
+        m_nachZeilen->setEnabled((mitZeilen || e->nachZeilen) && !e->jeZeile);
         for (QWidget *w : m_fuerFlaeche)
             w->setVisible(e->art == Elementart::Flaeche);
         for (QWidget *w : m_fuerText)
@@ -1430,7 +1516,7 @@ void VideoEditor::ladeEigenschaften()
     if (!stil.schrift.isEmpty())
         m_stilSchrift->setCurrentFont(QFont(stil.schrift));
     m_ohnePlatte->setChecked(stil.logoplatte.alpha() == 0);
-    const QImage logo = stil.logo.isEmpty() ? QImage() : vorlagenbild(stil.logo);
+    const QImage logo = stil.logo.isEmpty() ? QImage() : vorlagenbild(stil.logo, aktuell());
     m_logoInfo->setText(stil.logo.isEmpty() ? tr("aus dem Steuerfenster") : tr("%1 × %2 Bildpunkte").arg(logo.width()).arg(logo.height()));
     m_laden = false;
 }
@@ -1550,7 +1636,7 @@ void VideoEditor::beginneLayout(bool ausElementen)
 {
     aendere(tr("Eigenes Layout"), [this, ausElementen](Zustand &z) {
         if (Videovorlage *v = bearbeitbar(z)) {
-            v->layouts.insert(static_cast<int>(m_bild), ausElementen ? elementlayout(m_bild) : bausteinlayout());
+            v->layouts.insert(static_cast<int>(m_bild), ausElementen || istRandstueck(m_bild) ? elementlayout(m_bild) : bausteinlayout());
             z.auswahl = -1;
         }
     });
@@ -1570,7 +1656,7 @@ void VideoEditor::fuegeEin(Elementart art)
 {
     aendere(tr("Element hinzufügen"), [this, art](Zustand &z) {
         Vorlagenlayout *l = layoutIn(z);
-        if (!l || (art == Elementart::Baustein && l->hatBaustein()))
+        if (!l || (art == Elementart::Baustein && (l->hatBaustein() || istRandstueck(m_bild))))
             return;
         Vorlagenelement e = neuesElement(art);
         if (art == Elementart::Baustein) { // gehört nach hinten
@@ -1598,7 +1684,7 @@ bool VideoEditor::fuegeBildEin(const QString &pfad, QString *fehler)
         e.bild = k;
         e.name = QFileInfo(pfad).completeBaseName();
         // Im eigenen Seitenverhältnis, höchstens ein Drittel der Bildbreite.
-        const QImage bild = vorlagenbild(k);
+        const QImage bild = vorlagenbild(k, v);
         const double b = std::min(640.0, static_cast<double>(bild.width()));
         e.feld = QRectF(1824 - b, 64, b, std::max(8.0, b * bild.height() / std::max(1, bild.width())));
         l->elemente << e;
@@ -1617,6 +1703,92 @@ void VideoEditor::loescheAuswahl()
         l->elemente.removeAt(z.auswahl);
         z.auswahl = -1;
     });
+}
+
+void VideoEditor::dupliziere()
+{
+    aendere(tr("Element duplizieren"), [this](Zustand &z) {
+        Vorlagenlayout *l = layoutIn(z);
+        if (!l || z.auswahl < 0 || z.auswahl >= l->elemente.size() || l->elemente.at(z.auswahl).art == Elementart::Baustein)
+            return;
+        Vorlagenelement e = l->elemente.at(z.auswahl);
+        e.feld.translate(24, 24);
+        if (!e.name.isEmpty())
+            e.name = tr("%1 (Kopie)").arg(e.name);
+        l->elemente.insert(z.auswahl + 1, e);
+        ++z.auswahl;
+    });
+}
+
+void VideoEditor::kopiere()
+{
+    const Vorlagenlayout *l = layout();
+    const Videovorlage *v = aktuell();
+    if (!l || !v || m_z.auswahl < 0 || m_z.auswahl >= l->elemente.size())
+        return;
+    m_ablage = l->elemente.at(m_z.auswahl);
+    m_ablageBild.reset();
+    for (const Vorlagenbild &b : v->bilder)
+        if (m_ablage->art == Elementart::Bild && b.kennung == m_ablage->bild)
+            m_ablageBild = b;
+    ladeEigenschaften(); // „Einfügen“ wird bedienbar
+}
+
+void VideoEditor::fuegeKopieEin()
+{
+    if (!m_ablage)
+        return;
+    aendere(tr("Element einfügen"), [this](Zustand &z) {
+        Videovorlage *v = bearbeitbar(z);
+        Vorlagenlayout *l = layoutIn(z);
+        if (!v || !l)
+            return;
+        Vorlagenelement e = *m_ablage;
+        if (vorlagenzeilen(szene()) == 0) // hier gibt es keine Zeilen: Das Element bliebe unsichtbar
+            e.jeZeile = e.nachZeilen = false;
+        if (e.art == Elementart::Baustein) {
+            if (l->hatBaustein() || istRandstueck(m_bild))
+                return;
+            l->elemente.prepend(e);
+            z.auswahl = 0;
+            return;
+        }
+        // Das Bild reist mit, wenn die Zielvorlage es nicht kennt.
+        if (m_ablageBild && std::none_of(v->bilder.begin(), v->bilder.end(), [this](const Vorlagenbild &b) { return b.kennung == m_ablageBild->kennung; }))
+            v->bilder << *m_ablageBild;
+        // Liegt an derselben Stelle schon das gleiche Element, rückt die Kopie ein Stück weiter.
+        while (std::any_of(l->elemente.begin(), l->elemente.end(), [&e](const Vorlagenelement &x) { return x.feld == e.feld && x.art == e.art; }))
+            e.feld.translate(24, 24);
+        l->elemente << e;
+        z.auswahl = static_cast<int>(l->elemente.size()) - 1;
+    });
+}
+
+void VideoEditor::uebernimmLayoutVon(Videobild quelle)
+{
+    if (quelle == m_bild || istRandstueck(quelle) != istRandstueck(m_bild))
+        return;
+    aendere(tr("Layout übernehmen"), [this, quelle](Zustand &z) {
+        Videovorlage *v = bearbeitbar(z);
+        if (!v || !v->layouts.contains(static_cast<int>(quelle)))
+            return;
+        Vorlagenlayout l = v->layouts.value(static_cast<int>(quelle));
+        if (vorlagenzeilen(szene()) == 0) // Elemente „je Zeile“ blieben hier unsichtbar
+            for (Vorlagenelement &e : l.elemente)
+                e.jeZeile = e.nachZeilen = false;
+        v->layouts.insert(static_cast<int>(m_bild), l);
+        z.auswahl = -1;
+    });
+}
+
+void VideoEditor::setzeBeispielzeilen(int zeilen)
+{
+    m_beispielzeilen->setValue(zeilen);
+}
+
+void VideoEditor::zeigeRandstuecke(bool an)
+{
+    m_rand->setChecked(an);
 }
 
 void VideoEditor::ebene(int richtung)
@@ -1784,7 +1956,15 @@ Videoszene VideoEditor::szene() const
             m_zeiger = std::make_shared<const Videovorlage>(*v);
         }
     }
-    return mitVorlage(videoBeispielszene(m_bild, m_lang && m_lang->isChecked()), m_zeiger);
+    Videoszene s = videoBeispielszene(m_bild, m_lang && m_lang->isChecked(), m_beispielzeilen ? m_beispielzeilen->value() : 0);
+    if (m_rand && m_rand->isChecked() && !istRandstueck(m_bild)) {
+        const Videoszene rand = videoBeispielszene(kRandTafel);
+        s.ecke1 = rand.ecke1;
+        s.ecke2 = rand.ecke2;
+        s.randfelder = rand.randfelder;
+        s.zusatzuhr = true;
+    }
+    return mitVorlage(s, m_zeiger);
 }
 
 Videogestaltung VideoEditor::gestaltung() const

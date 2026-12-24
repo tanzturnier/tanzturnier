@@ -1,0 +1,437 @@
+#include "esvclient.h"
+
+#include "esvjson.h"
+
+#include <QHostAddress>
+#include <QNetworkRequest>
+#include <QUuid>
+
+#include <utility>
+
+namespace tz {
+
+namespace {
+
+constexpr int kFrist = 60000; // ms ohne ein Byte; Startlisten großer Veranstaltungen brauchen Zeit
+constexpr qint64 kMaxAntwort = 256ll * 1024 * 1024;
+constexpr char kZuGross[] = "tzZuGross";
+const QString kApi = QStringLiteral("/api/v1");
+
+int status(const QNetworkReply *a) { return a->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(); }
+
+// Ein Abschnitt des Pfads; das Komma trennt Ranglisten und bleibt stehen.
+QString abschnitt(const QString &s)
+{
+    return QString::fromLatin1(QUrl::toPercentEncoding(s.trimmed(), ","));
+}
+
+// Für Köpfe: keine Steuerzeichen, kein Zeilenumbruch, nur ASCII.
+QByteArray kopfwert(const QString &s)
+{
+    QByteArray b;
+    for (const QChar c : s.trimmed())
+        b += c.unicode() >= 0x20 && c.unicode() < 0x7f ? static_cast<char>(c.unicode()) : '_';
+    return b;
+}
+
+} // namespace
+
+QUrl esvBasis(const QString &eingabe, QString *grund)
+{
+    const auto ohne = [&](const QString &g) {
+        if (grund)
+            *grund = g;
+        return QUrl();
+    };
+    QString s = eingabe.trimmed();
+    if (s.isEmpty())
+        return ohne(EsvClient::tr("Die Adresse der ESV fehlt. Der DTV nennt sie zusammen mit dem Kennschlüssel."));
+    if (!s.contains(QStringLiteral("://")))
+        s.prepend(QStringLiteral("https://"));
+    QUrl u(s, QUrl::StrictMode);
+    if (!u.isValid() || u.host().isEmpty() || !u.userInfo().isEmpty() || u.hasQuery() || u.hasFragment())
+        return ohne(EsvClient::tr("Das ist keine brauchbare Adresse. Beispiel: https://esv.example.org"));
+    const bool hier = u.host() == QLatin1String("localhost") || QHostAddress(u.host()).isLoopback();
+    if (u.scheme() != QLatin1String("https") && !(hier && u.scheme() == QLatin1String("http")))
+        return ohne(EsvClient::tr("Die Adresse muss mit https:// beginnen, sonst gingen die Zugangsdaten offen durchs Netz."));
+    QString pfad = u.path();
+    while (pfad.endsWith(QLatin1Char('/')))
+        pfad.chop(1);
+    if (pfad.endsWith(kApi, Qt::CaseInsensitive))
+        pfad.chop(kApi.size());
+    u.setPath(pfad);
+    return u;
+}
+
+QByteArray esvMedientyp(esv::Version version, const QByteArray &name)
+{
+    return version == esv::Version::V2_0_0 ? "application/vnd.tanzsport.esv.v1." + name + ".l2+json" : QByteArray("application/json");
+}
+
+QByteArray esvUserAgent(const QString &programm, const QString &programmversion, const QString &token)
+{
+    QByteArray name = kopfwert(programm).replace(' ', '-').replace('/', '-').replace(';', '-');
+    if (name.isEmpty())
+        name = "Tanzturnier";
+    QByteArray v = kopfwert(programmversion).replace(' ', '-').replace(';', '-');
+    if (v.isEmpty())
+        v = "0";
+    return name + '/' + v + "; Token=" + kopfwert(token);
+}
+
+EsvClient::EsvClient(QObject *eltern) : QObject(eltern)
+{
+    m_netz.setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
+}
+
+EsvClient::~EsvClient()
+{
+    abbrechen();
+}
+
+void EsvClient::setzeZugang(const EsvZugang &zugang)
+{
+    abbrechen();
+    m_zugang = {zugang.benutzer.trimmed(), zugang.kennwort, zugang.token.trimmed()};
+}
+
+bool EsvClient::setzeBasis(const QUrl &basis)
+{
+    const QUrl u = esvBasis(basis.toString());
+    if (!u.isValid())
+        return false;
+    abbrechen();
+    m_basis = u;
+    return true;
+}
+
+void EsvClient::setzeVersion(esv::Version version)
+{
+    if (version == m_version)
+        return;
+    abbrechen();
+    m_version = version;
+}
+
+void EsvClient::setzeProgramm(const QString &name, const QString &version)
+{
+    m_programm = name;
+    m_programmversion = version;
+}
+
+void EsvClient::abbrechen()
+{
+    const bool war = wartend() > 0;
+    m_schlange.clear();
+    if (QNetworkReply *a = m_laufend) {
+        m_laufend = nullptr;
+        a->disconnect(this);
+        a->abort();
+        a->deleteLater();
+    }
+    if (war)
+        emit wartendGeaendert();
+}
+
+// --- Anfragen -------------------------------------------------------------
+
+void EsvClient::stelle(Auftrag auftrag)
+{
+    if (!bereit()) {
+        // Wie jede Antwort erst nach der Rückkehr des Aufrufers.
+        const QString text = !m_basis.isValid() ? tr("Die Adresse der ESV ist nicht eingetragen.")
+                             : m_zugang.token.isEmpty() ? tr("Der Kennschlüssel des Programms für die ESV ist nicht eingetragen.")
+                                                        : tr("Die Zugangsdaten für die ESV sind nicht eingetragen.");
+        QMetaObject::invokeMethod(
+            this, [fertig = std::move(auftrag.fertig), text] { fertig({{EsvFehler::Art::KeinZugang, 0, text, {}}, {}}); },
+            Qt::QueuedConnection);
+        return;
+    }
+    m_schlange.push_back(std::move(auftrag));
+    emit wartendGeaendert();
+    weiter();
+}
+
+void EsvClient::weiter()
+{
+    if (m_laufend || m_schlange.empty())
+        return;
+    Auftrag auftrag = std::move(m_schlange.front());
+    m_schlange.pop_front();
+
+    QUrl url = m_basis;
+    url.setPath(m_basis.path(QUrl::FullyEncoded) + kApi + auftrag.pfad, QUrl::StrictMode);
+    QNetworkRequest r(url);
+    // Anmeldung gleich mitschicken (Doku: jeder Aufruf trägt sie), nicht erst auf Nachfrage.
+    r.setRawHeader("Authorization", "Basic " + (m_zugang.benutzer + QLatin1Char(':') + m_zugang.kennwort).toUtf8().toBase64());
+    r.setRawHeader("User-Agent", esvUserAgent(m_programm, m_programmversion, m_zugang.token));
+    if (!auftrag.annehmen.isEmpty())
+        r.setRawHeader("Accept", auftrag.annehmen);
+    for (const auto &[name, wert] : auftrag.koepfe)
+        r.setRawHeader(name, wert);
+    r.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    r.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+    r.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
+    r.setTransferTimeout(kFrist);
+    QNetworkReply *a = nullptr;
+    if (auftrag.schreiben) {
+        r.setRawHeader("Content-Type", auftrag.inhaltstyp);
+        a = m_netz.post(r, auftrag.rumpf);
+    } else {
+        a = m_netz.get(r);
+    }
+    m_laufend = a;
+    connect(a, &QNetworkReply::downloadProgress, this, [a](qint64 da, qint64) {
+        if (da > kMaxAntwort) {
+            a->setProperty(kZuGross, true);
+            a->abort();
+        }
+    });
+    connect(a, &QNetworkReply::finished, this, [this, a, auftrag = std::move(auftrag)]() mutable {
+        a->deleteLater();
+        if (a == m_laufend)
+            beantworte(a, std::move(auftrag));
+    });
+}
+
+void EsvClient::beantworte(QNetworkReply *a, Auftrag auftrag)
+{
+    m_laufend = nullptr;
+    const QByteArray inhalt = a->readAll();
+    Roh roh;
+    roh.fehler = fehlerAus(a, inhalt, auftrag.schreiben);
+    roh.inhalt = inhalt;
+    emit wartendGeaendert();
+    const QPointer<EsvClient> ich(this);
+    auftrag.fertig(roh); // darf neue Anfragen stellen oder diesen Client löschen
+    if (ich)
+        weiter();
+}
+
+EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreiben) const
+{
+    using Art = EsvFehler::Art;
+    const int s = status(a);
+    const EsvAntwort antwort = liesEsvAntwort(inhalt.left(256 * 1024));
+    if (a->property(kZuGross).toBool())
+        return {Art::Antwort, s, tr("Die Antwort der ESV ist zu groß."), {}};
+    if (s == 0) {
+        if (a->error() == QNetworkReply::SslHandshakeFailedError)
+            return {Art::Zertifikat, 0, tr("Das Zertifikat der ESV ist nicht gültig. Es wurde nichts übertragen."), {}};
+        const bool stumm = a->error() == QNetworkReply::OperationCanceledError || a->error() == QNetworkReply::TimeoutError;
+        if (stumm && schreiben)
+            return {Art::Netz, 0,
+                    tr("Die ESV hat nicht geantwortet. Ob die Daten angekommen sind, ist offen; bitte im Vereinsportal nachsehen "
+                       "oder noch einmal senden."),
+                    {}};
+        return {Art::Netz, 0,
+                stumm ? tr("Die ESV antwortet nicht.") : tr("Die ESV ist nicht erreichbar. Besteht eine Verbindung zum Internet?"), {}};
+    }
+    // Maßgeblich ist der HTTP-Code. Meldet die ESV bei 2xx im Rumpf einen Fehlercode, gilt der.
+    int code = s;
+    if (s >= 200 && s < 300) {
+        if (antwort.code < 400)
+            return {};
+        code = antwort.code;
+    }
+    const auto f = [&](Art art, const QString &text) { return EsvFehler{art, code, text, antwort.detail}; };
+    switch (code) {
+    case 400:
+        return f(Art::Ungueltig, tr("Die ESV hält die Daten für ungültig (400)."));
+    case 401:
+    case 403:
+        return f(Art::Anmeldung, tr("Die ESV nimmt Benutzername oder Kennwort nicht an."));
+    case 404:
+        return f(Art::NichtGefunden, tr("Die ESV kennt diesen Eintrag nicht."));
+    case 405:
+        return f(Art::ZuFrueh, tr("Die ESV nimmt das Ergebnis erst ab Turnierbeginn an."));
+    case 406:
+        return f(Art::Medientyp, tr("Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter ESV-Zugang die andere "
+                                    "Fassung wählen."));
+    case 415:
+        return f(Art::ProgrammVeraltet, tr("Die ESV verlangt eine neuere Version des Programms."));
+    case 601:
+        return f(Art::Token, tr("Die ESV lehnt den Kennschlüssel des Programms ab."));
+    case 602:
+        return f(Art::Geschlossen, tr("Das Turnier ist bei der ESV bereits hochgeladen und geschlossen."));
+    case 603:
+        return f(Art::NachFrist, tr("Die Frist für das Hochladen ist vorbei; die ESV rechnet das Turnier der nächsten Woche zu."));
+    case 604:
+        return f(Art::Unvollstaendig, tr("Die ESV hält das Ergebnis für unvollständig."));
+    case 605:
+        return f(Art::NichtStartberechtigt, tr("Ein Starter ist laut ESV in dieser Turnierart nicht startberechtigt."));
+    case 606:
+        return f(Art::Empfang, tr("Die Daten sind bei der ESV unvollständig angekommen. Bitte noch einmal senden."));
+    case 610:
+        return f(Art::Sandbox, tr("Die Testumgebung der ESV lehnt ab: Die Turnier-ID gehört zum Arbeitssystem."));
+    default:
+        break;
+    }
+    if (code >= 300 && code < 400)
+        return f(Art::Antwort, tr("Die Adresse der ESV leitet weiter. Es wurde nichts übertragen."));
+    if (code >= 500 && code < 600)
+        return f(Art::Server, tr("Bei der ESV ist ein Fehler aufgetreten (%1). Bitte später noch einmal versuchen.").arg(code));
+    if (!antwort.fehler.isEmpty())
+        return f(Art::Abgewiesen, tr("Die ESV lehnt ab: %1 (Code %2)").arg(antwort.fehler).arg(code));
+    return f(Art::Abgewiesen, tr("Die ESV lehnt ab (Code %1).").arg(code));
+}
+
+template <typename T, typename L>
+EsvClient::Fertig EsvClient::lesend(EsvRueckruf<T> antwort, L lies)
+{
+    return [antwort = std::move(antwort), lies](const Roh &r) {
+        EsvErgebnis<T> e;
+        e.fehler = r.fehler;
+        if (!r.fehler) {
+            bool ok = false;
+            e.wert = lies(r.inhalt, &ok);
+            if (!ok) {
+                e.wert = {};
+                e.fehler = {EsvFehler::Art::Antwort, 200, tr("Die Antwort der ESV ist nicht lesbar."), {}};
+            }
+        }
+        antwort(e);
+    };
+}
+
+void EsvClient::hole(const QString &pfad, const QByteArray &name, Fertig fertig)
+{
+    Auftrag a;
+    a.pfad = pfad;
+    a.annehmen = esvMedientyp(m_version, name);
+    a.fertig = std::move(fertig);
+    stelle(std::move(a));
+}
+
+void EsvClient::sende(const QString &pfad, const QByteArray &inhaltstyp, const QByteArray &rumpf,
+                      QList<std::pair<QByteArray, QByteArray>> koepfe, EsvRueckruf<EsvAntwort> antwort)
+{
+    Auftrag a;
+    a.pfad = pfad;
+    a.schreiben = true;
+    a.annehmen = "application/json"; // das Antwortobjekt hat keinen eigenen Medientyp
+    a.inhaltstyp = inhaltstyp;
+    a.rumpf = rumpf;
+    a.koepfe = std::move(koepfe);
+    a.fertig = [antwort = std::move(antwort)](const Roh &r) {
+        EsvErgebnis<EsvAntwort> e;
+        e.fehler = r.fehler;
+        e.wert = liesEsvAntwort(r.inhalt.left(256 * 1024));
+        if (e.wert.code == 0)
+            e.wert.code = r.fehler ? r.fehler.code : 200;
+        antwort(e);
+    };
+    stelle(std::move(a));
+}
+
+// --- Aufrufe --------------------------------------------------------------
+
+void EsvClient::pruefeVerbindung(std::function<void(bool, const QString &)> antwort)
+{
+    // Die Liste der Veranstaltungen ist der erste Schritt jedes Ablaufs und klein.
+    veranstaltungen([antwort = std::move(antwort)](const EsvErgebnis<QList<EsvVeranstaltungKurz>> &e) {
+        if (e.fehler.art == EsvFehler::Art::Antwort && e.fehler.code == 200)
+            return antwort(false, tr("Unter dieser Adresse antwortet etwas anderes als die ESV."));
+        if (!e.ok())
+            return antwort(false, e.fehler.text);
+        antwort(true, tr("Verbunden. Die ESV nimmt Zugangsdaten und Kennschlüssel an (%n Veranstaltung(en) sichtbar).", nullptr,
+                         static_cast<int>(e.wert.size())));
+    });
+}
+
+void EsvClient::veranstaltungen(EsvRueckruf<QList<EsvVeranstaltungKurz>> antwort)
+{
+    hole(QStringLiteral("/veranstaltungen"), "veranstaltungsliste",
+         lesend<QList<EsvVeranstaltungKurz>>(std::move(antwort), liesEsvVeranstaltungen));
+}
+
+void EsvClient::veranstaltung(int id, EsvRueckruf<EsvVeranstaltung> antwort)
+{
+    // Der Pfad heißt bei der ESV „turniere“, geliefert wird die Veranstaltung.
+    hole(QStringLiteral("/turniere/%1").arg(id), "veranstaltung", lesend<EsvVeranstaltung>(std::move(antwort), liesEsvVeranstaltung));
+}
+
+void EsvClient::startliste(int veranstaltung, EsvRueckruf<EsvStartliste> antwort)
+{
+    hole(QStringLiteral("/startliste/veranstaltung/%1").arg(veranstaltung), "startliste",
+         lesend<EsvStartliste>(std::move(antwort), liesEsvStartliste));
+}
+
+void EsvClient::startlisteWettbewerbsart(const QString &wettbewerbsart, EsvRueckruf<EsvStartliste> antwort)
+{
+    hole(QStringLiteral("/startliste/wettbewerbsart/") + abschnitt(wettbewerbsart), "startliste",
+         lesend<EsvStartliste>(std::move(antwort), liesEsvStartliste));
+}
+
+void EsvClient::ranglisten(const QStringList &ids, const QDate &stichtag, EsvRueckruf<QList<EsvRangliste>> antwort)
+{
+    QStringList l;
+    for (const QString &id : ids)
+        if (!id.trimmed().isEmpty())
+            l << id.trimmed();
+    QString pfad = QStringLiteral("/ranglisten/");
+    if (stichtag.isValid())
+        pfad += stichtag.toString(QStringLiteral("ddMMyyyy")) + QLatin1Char('/');
+    hole(pfad + abschnitt(l.join(QLatin1Char(','))), "ranglisten", lesend<QList<EsvRangliste>>(std::move(antwort), liesEsvRanglisten));
+}
+
+void EsvClient::funktionaer(const QString &personenId, int jahr, EsvRueckruf<EsvLizenztraeger> antwort)
+{
+    QString pfad = QStringLiteral("/funktionaer/") + abschnitt(personenId);
+    if (m_version == esv::Version::V2_0_0 && jahr > 0)
+        pfad += QStringLiteral("/%1").arg(jahr);
+    hole(pfad, "funktionaer", lesend<EsvLizenztraeger>(std::move(antwort), liesEsvFunktionaer));
+}
+
+void EsvClient::funktionaere(int jahr, EsvRueckruf<QList<EsvLizenztraeger>> antwort)
+{
+    QString pfad = QStringLiteral("/funktionaere");
+    if (m_version == esv::Version::V2_0_0 && jahr > 0)
+        pfad += QStringLiteral("/%1").arg(jahr);
+    hole(pfad, "funktionaere", lesend<QList<EsvLizenztraeger>>(std::move(antwort), liesEsvFunktionaere));
+}
+
+void EsvClient::aufstiegstabellen(const QString &wettbewerbsart, int jahr, EsvRueckruf<QList<EsvAufstiegstabellen>> antwort)
+{
+    hole(QStringLiteral("/aufstiegstabelle/%1/%2").arg(abschnitt(wettbewerbsart)).arg(jahr), "aufstiegstabellen",
+         lesend<QList<EsvAufstiegstabellen>>(std::move(antwort), liesEsvAufstiegstabellen));
+}
+
+void EsvClient::sendeErgebnis(int turnierId, const QByteArray &daten, const QString &pruefsumme, EsvRueckruf<EsvAntwort> antwort)
+{
+    QList<std::pair<QByteArray, QByteArray>> koepfe;
+    // Nur 1.6.2: Die Prüfsumme meldet das Endergebnis. 2.0.0 führt dafür das Feld `endergebnis`.
+    if (m_version == esv::Version::V1_6_2 && !pruefsumme.trimmed().isEmpty())
+        koepfe.append({"X-DTV-Pruefsumme", kopfwert(pruefsumme)});
+    sende(QStringLiteral("/ergebnis/%1").arg(turnierId), esvMedientyp(m_version, "ergebnis"), daten, std::move(koepfe), std::move(antwort));
+}
+
+void EsvClient::sendeAusfall(int turnierId, const QByteArray &daten, EsvRueckruf<EsvAntwort> antwort)
+{
+    sende(QStringLiteral("/ausgefallen/%1").arg(turnierId), esvMedientyp(m_version, "turnierausfall"), daten, {}, std::move(antwort));
+}
+
+void EsvClient::sendeWrZettelPdf(int turnierId, const QList<EsvPdf> &dateien, EsvRueckruf<EsvAntwort> antwort)
+{
+    // Von Hand gebaut, damit die Teile genau der Doku entsprechen (Name frei, Dateiname, application/pdf).
+    const QByteArray grenze = "tz-" + QUuid::createUuid().toByteArray(QUuid::WithoutBraces);
+    QByteArray rumpf;
+    int n = 0;
+    for (const EsvPdf &d : dateien) {
+        QByteArray name = kopfwert(d.dateiname).replace('"', '_').replace('\\', '_').replace('/', '_');
+        if (name.isEmpty())
+            name = "wrzettel" + QByteArray::number(n + 1) + ".pdf";
+        rumpf += "--" + grenze + "\r\nContent-Disposition: form-data; name=\"pdf" + QByteArray::number(++n) + "\"; filename=\"" + name
+                 + "\"\r\nContent-Type: application/pdf\r\n\r\n" + d.inhalt + "\r\n";
+    }
+    rumpf += "--" + grenze + "--\r\n";
+    sende(QStringLiteral("/wrzettelpdf/%1").arg(turnierId), "multipart/form-data; boundary=" + grenze, rumpf, {}, std::move(antwort));
+}
+
+void EsvClient::sendeWrZettelDigital(int turnierId, const QString &runde, const QByteArray &daten, EsvRueckruf<EsvAntwort> antwort)
+{
+    sende(QStringLiteral("/wrzetteldigi/%1/%2").arg(turnierId).arg(abschnitt(runde)), esvMedientyp(m_version, "wrzettel"), daten, {},
+          std::move(antwort));
+}
+
+} // namespace tz

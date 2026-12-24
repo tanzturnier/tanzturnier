@@ -19,6 +19,7 @@
 #include "kern/startgeld.h"
 #include "kern/kombiniert.h"
 #include "kern/rundenablauf.h"
+#include "designer.h"
 #include "druckoptionen.h"
 #include "exportdialoge.h"
 #include "displaysdialog.h"
@@ -26,6 +27,7 @@
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
+#include "esvzugang.h"
 #include "wdsfdialog.h"
 #include "wdsfturnier.h"
 #include "daten/sicherung.h"
@@ -1034,6 +1036,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: &Offizielle, Startliste und Ergebnisse übernehmen …"), this, &Hauptfenster::wdsfUebernehmen);
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
+    turnier->addAction(tr("ES&V-Zugang …"), this, [this] { EsvZugangDialog(this).exec(); });
     turnier->addAction(tr("&WDSF-Zugang …"), this, [this] { WdsfDialog(this).exec(); });
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
     // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
@@ -1049,6 +1052,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     drucken->addSection(tr("Veranstaltung"));
     for (Liste liste : listenDerEbene(Ebene::Veranstaltung))
         drucken->addAction(kernText(listenName(liste)) + QStringLiteral(" …"), this, [this, liste] { druckeListe(liste, -1); });
+    // Designer für Urkunden und Startnummern: auch ohne den Umweg über die Druckdialoge.
+    drucken->addSection(tr("Gestaltung"));
+    drucken->addAction(tr("&Urkundendesigner …"), this, [this] { oeffneDesigner(LayoutArt::Urkunde); })
+        ->setToolTip(tr("Urkunden-Layouts gestalten"));
+    drucken->addAction(tr("&Startnummerndesigner …"), this, [this] { oeffneDesigner(LayoutArt::Startnummer); })
+        ->setToolTip(tr("Startnummern-Layouts gestalten"));
     m_arbeitsAktionen << drucken->menuAction();
 
     m_netz = new NetzAnbindung(this); // Menü „Netzwerk“, Ampel (Mehrplatz Stufe 2a)
@@ -2829,6 +2838,25 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
         return;
     }
     zeigeVorschau({d}, this, QString(), druckOrdner());
+}
+
+void Hauptfenster::oeffneDesigner(LayoutArt art)
+{
+    if (m_nurAnsicht)
+        return; // Layouts gehören zur Veranstaltung, die ändert nur der Hauptrechner
+    const bool urkunde = art == LayoutArt::Urkunde;
+    LayoutDesigner d(m_veranstaltung, art, urkunde ? m_veranstaltung.urkundenLayout : m_veranstaltung.startnummernLayout,
+                     this);
+    if (!fuehreAus(d))
+        return;
+    m_veranstaltung.layouts = d.layouts();
+    m_veranstaltung.layoutBilder = benutzteLayoutBilder(m_veranstaltung.layouts, d.bilder());
+    // Welches Layout gedruckt wird, entscheidet weiter der Druckdialog. Nur ein
+    // gelöschtes Layout fällt hier auf die feste Ausgabe zurück.
+    std::string &wahl = urkunde ? m_veranstaltung.urkundenLayout : m_veranstaltung.startnummernLayout;
+    if (!findeLayout(m_veranstaltung.layouts, wahl))
+        wahl.clear();
+    m_kontext.geaendert();
 }
 
 void Hauptfenster::oeffneDruckDialog(int turnier, int runde)

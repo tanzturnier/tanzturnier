@@ -1,4 +1,6 @@
 #include "exportdialoge.h"
+#include "esvzugang.h"
+#include "esv/esvclient.h"
 #include "anzeigenamen.h"
 
 #include "sprache.h"
@@ -593,8 +595,8 @@ EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget 
         l->addWidget(w);
     }
     auto *nichtSenden = new QLabel(
-        tr("Diese Datei wird nur gespeichert, <b>nicht gesendet</b>. Das Programm stellt keine Verbindung zum "
-           "Verband her und fragt keine Zugangsdaten ab. Das Hochladen erfolgt außerhalb des Programms."),
+        tr("„Datei speichern“ legt die Datei nur ab, es wird dabei <b>nichts gesendet</b>. „An die ESV senden“ überträgt "
+           "dieselben Daten mit dem Zugang aus Turnier → ESV-Zugang … an den Verband, nach einer Rückfrage."),
         this);
     nichtSenden->setObjectName(QStringLiteral("hinweis"));
     nichtSenden->setWordWrap(true);
@@ -684,10 +686,15 @@ EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget 
     // Hauptaktion als AcceptRole (Plattformstelle); accepted() ist bewusst nicht verbunden.
     m_speichern = knoepfe->addButton(tr("Datei speichern …"), QDialogButtonBox::AcceptRole);
     m_speichern->setDefault(true);
+    m_senden = knoepfe->addButton(tr("An die ESV senden …"), QDialogButtonBox::ActionRole);
+    m_senden->setAutoDefault(false);
     knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
     l->addWidget(knoepfe);
 
-    // Vorgabe ist immer 2.0.0-wip (nicht gemerkt).
+    // Vorgabe ist 2.0.0-wip (nicht gemerkt); mit eingetragenem ESV-Zugang dessen Fassung.
+    if (!esvAdresse().isEmpty())
+        setzeVersion(esvFassung());
+    connect(m_senden, &QPushButton::clicked, this, [this] { sende(); });
     connect(m_version, &QComboBox::currentIndexChanged, this, &EsvDialog::pruefe);
     connect(m_trotzdem, &QCheckBox::toggled, this, &EsvDialog::aktualisiereKnopf);
     connect(m_speichern, &QPushButton::clicked, this, [this] { speichere(); });
@@ -717,6 +724,7 @@ void EsvDialog::setzeTrotzdem(bool an) { m_trotzdem->setChecked(an); }
 void EsvDialog::pruefe()
 {
     // Ein früheres Speichern gilt nicht für die neue Prüfung (Version gewechselt).
+    m_gesendet = false;
     m_gespeichert.clear();
     m_pruefsumme.clear();
     m_status->clear();
@@ -754,6 +762,8 @@ void EsvDialog::aktualisiereKnopf()
 {
     const bool gueltig = m_turnier >= 0 && m_turnier < static_cast<int>(m_v.turniere.size());
     m_speichern->setEnabled(gueltig && (!hatFehler() || m_trotzdem->isChecked()));
+    m_senden->setEnabled(m_speichern->isEnabled() && !m_sendet);
+    m_version->setEnabled(!m_sendet);
 }
 
 // Zerlegt einen Befundtext in Betroffenen und Art. Die ESV-Prüfung liefert nur
@@ -1042,6 +1052,77 @@ bool EsvDialog::speichere(const QString &pfad)
     m_summe->setText(summe ? d.pruefsumme : QString());
     if (QWidget *z = findChild<QWidget *>(QStringLiteral("pruefsummeZeile")))
         z->setVisible(summe);
+    return true;
+}
+
+QString EsvDialog::statusText() const { return m_status->text(); }
+
+bool EsvDialog::sende()
+{
+    if (!m_senden->isEnabled() || m_sendet)
+        return false;
+    esv::Optionen o;
+    o.version = version();
+    const bool ergebnis = m_art == Art::Ergebnis;
+    const esv::Ergebnisdatei d = ergebnis ? esv::erzeugeErgebnis(m_v, m_turnier, o) : esv::erzeugeAusfallmeldung(m_v, m_turnier, o);
+    const auto fehler = [this](const QString &text) {
+        m_status->setText(fehlerSpan(esc(text)));
+        return false;
+    };
+    if (!d.turnierId)
+        return fehler(tr("Senden nicht möglich: Dem Turnier fehlt die ESV-Turniernummer (Turnierdaten, Feld Turniernummer)."));
+    if (!m_client)
+        m_client = new EsvClient(this);
+    QString grund;
+    if (!richteEsvEin(*m_client, true, &grund))
+        return fehler(tr("Senden nicht möglich: %1").arg(grund));
+    m_client->setzeVersion(o.version); // die Datei bestimmt die Fassung
+
+    const QString fassung = m_version->currentText();
+    const QString ziel = esvAdresse();
+    QString frage;
+    if (!ergebnis)
+        frage = tr("Ausfallmeldung für ESV-Turnier %1 an %2 senden (Fassung %3)?").arg(*d.turnierId).arg(ziel, fassung);
+    else if (d.endergebnis)
+        frage = tr("Endergebnis für ESV-Turnier %1 an %2 senden (Fassung %3)?\n\nEin angenommenes Endergebnis schließt die ESV ab; "
+                   "ein späteres Hochladen weist sie zurück.")
+                    .arg(*d.turnierId).arg(ziel, fassung);
+    else
+        frage = tr("Zwischenstand für ESV-Turnier %1 an %2 senden (Fassung %3)?").arg(*d.turnierId).arg(ziel, fassung);
+    if (hatFehler())
+        frage += QStringLiteral("\n\n") + tr("Die Prüfung meldet Fehler; die ESV nimmt die Daten so voraussichtlich nicht an.");
+    const bool ja = exportErsatz().rueckfrage ? exportErsatz().rueckfrage(windowTitle(), frage)
+                                              : Systemmeldung::question(this, tr("An die ESV senden"), frage,
+                                                                        QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                                                    == QMessageBox::Yes;
+    if (!ja)
+        return false;
+
+    m_sendet = true;
+    m_gesendet = false;
+    m_status->setText(esc(tr("Sende an die ESV …")));
+    aktualisiereKnopf();
+    const qsizetype bytes = d.daten.size();
+    const auto fertig = [this, bytes](const EsvErgebnis<EsvAntwort> &e) {
+        m_sendet = false;
+        m_gesendet = e.ok();
+        if (e.ok()) {
+            m_status->setText(esc(tr("Von der ESV angenommen (%1 Bytes, Code %2).").arg(bytes).arg(e.wert.code)));
+        } else {
+            QString text = tr("Nicht angenommen: %1").arg(e.fehler.text);
+            if (!e.fehler.detail.isEmpty())
+                text += QLatin1Char(' ') + tr("Angabe der ESV: %1").arg(e.fehler.detail);
+            // Bei einem Netzfehler ist offen, ob die Daten ankamen.
+            if (e.fehler.art == EsvFehler::Art::Netz)
+                text += QLatin1Char(' ') + tr("Ob die Daten ankamen, ist offen; bitte im Portal nachsehen, bevor erneut gesendet wird.");
+            m_status->setText(fehlerSpan(esc(text)));
+        }
+        aktualisiereKnopf();
+    };
+    if (ergebnis)
+        m_client->sendeErgebnis(*d.turnierId, d.daten, d.endergebnis ? d.pruefsumme : QString(), fertig);
+    else
+        m_client->sendeAusfall(*d.turnierId, d.daten, fertig);
     return true;
 }
 

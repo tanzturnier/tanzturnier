@@ -4,6 +4,8 @@
 #include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
+#include "esvveranstaltung.h"
+#include "esvzugang.h"
 #include "wdsfdialog.h"
 #include "wdsfturnier.h" // zeigeWdsfBericht()
 #include "wdsfveranstaltung.h"
@@ -115,6 +117,10 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     m_netzHinweis->hide();
     layout->addWidget(m_netzHinweis);
 
+    // Zwei Zeilen: sieben Knöpfe nebeneinander passen nicht in die Spalte und würden
+    // abgeschnitten. Oben, direkt unter der Liste, was die gewählte Veranstaltung
+    // betrifft; darunter das Anlegen und Suchen.
+    auto *auswahlZeile = new QHBoxLayout;
     auto *knoepfe = new QHBoxLayout;
     auto *neu = knopf(tr("Neue Veranstaltung …"), spalte);
     m_duplizieren = knopf(tr("Duplizieren"), spalte);
@@ -127,6 +133,10 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
                         "Paare und Formationen. Braucht das API-Token der WDSF."));
     knoepfe->addWidget(wdsf);
     connect(wdsf, &QPushButton::clicked, this, &AuswahlSeite::wdsfAnlegen);
+    auto *esv = knopf(tr("Aus der ESV …"), spalte);
+    esv->setToolTip(tr("Legt eine Veranstaltung aus der ESV des DTV an: Turniere, Wertungsrichter, Turnierleitung und gemeldete Paare."));
+    knoepfe->addWidget(esv);
+    connect(esv, &QPushButton::clicked, this, &AuswahlSeite::esvAnlegen);
     m_demo = knopf(tr("Demo-Veranstaltung anlegen"), spalte);
     m_demo->setToolTip(tr("Legt eine erfundene Veranstaltung mitten im Turniertag an und öffnet sie: zwei Flächen, "
                           "laufender Zeitplan, Turniere nach TSO und WDSF (auch absolute Wertung, kombinierte Turniere, "
@@ -138,10 +148,12 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     knoepfe->addWidget(netz);
     connect(netz, &QPushButton::clicked, this, &AuswahlSeite::netzSuchen);
     knoepfe->addStretch();
-    knoepfe->addWidget(m_duplizieren);
-    knoepfe->addWidget(m_loeschen);
-    knoepfe->addSpacing(12);
-    knoepfe->addWidget(m_oeffnen);
+    auswahlZeile->addStretch();
+    auswahlZeile->addWidget(m_duplizieren);
+    auswahlZeile->addWidget(m_loeschen);
+    auswahlZeile->addSpacing(12);
+    auswahlZeile->addWidget(m_oeffnen);
+    layout->addLayout(auswahlZeile);
     layout->addLayout(knoepfe);
 
     connect(ordnerKnopf, &QPushButton::clicked, this, &AuswahlSeite::ordnerDialog);
@@ -351,6 +363,37 @@ QString AuswahlSeite::uebernimmVeranstaltung(Veranstaltung v, QString *fehler)
     aktualisiere();
     markiere(pfad);
     return pfad;
+}
+
+void AuswahlSeite::esvAnlegen()
+{
+    // Ohne Zugang erst der Zugangsdialog; wer dort abbricht, bleibt in der Auswahl.
+    if (esvAdresse().isEmpty() || !ladeEsvZugang(true).vollstaendig()) {
+        Systemmeldung::information(this, tr("ESV-Zugang fehlt"),
+                                   tr("Für den Abruf braucht das Programm die Adresse der ESV, die Zugangsdaten des Vereinsportals und "
+                                      "den Kennschlüssel des Programms. Sie werden im nächsten Schritt eingetragen und lassen sich "
+                                      "später unter Turnier → ESV-Zugang … ändern."));
+        EsvZugangDialog zugang(this);
+        if (zugang.exec() != QDialog::Accepted || esvAdresse().isEmpty() || !ladeEsvZugang(false).vollstaendig())
+            return;
+    }
+    EsvVeranstaltungDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    QString fehler;
+    const QString pfad = uebernimmVeranstaltung(dialog.veranstaltung(), &fehler);
+    if (pfad.isEmpty()) {
+        Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), kernText(fehler));
+        return;
+    }
+    const EsvImportbericht &b = dialog.bericht();
+    QString text = tr("Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und "
+                      "Wertungsgericht bitte je Turnier prüfen.")
+                       .arg(b.turniere).arg(b.starter).arg(b.meldungen).arg(b.wertungsrichter);
+    if (!b.hinweise.isEmpty())
+        text += QStringLiteral("\n\n") + b.hinweise.join(QLatin1Char('\n'));
+    Systemmeldung::information(this, tr("Veranstaltung angelegt"), text);
+    emit oeffnen(pfad);
 }
 
 void AuswahlSeite::wdsfAnlegen()

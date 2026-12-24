@@ -77,6 +77,7 @@ private:
     void neuDialog();
     void demoAnlegen();
     void wdsfAnlegen(); // „Aus WDSF-Datenbank …“
+    void esvAnlegen();  // „Aus der ESV …“
     void ordnerDialog();
     void duplizierenGewaehlt();
     void loeschenGewaehlt();

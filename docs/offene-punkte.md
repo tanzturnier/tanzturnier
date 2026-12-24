@@ -66,7 +66,8 @@ Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis �
 
 ## ESV-Ergebnisdatei (2026-12-19)
 
-- Datei wird erzeugt (`src/esv`), nicht gesendet. Details und Quellen: `docs/schnittstelle-esv.md` Abschnitt 8.
+- Datei wird erzeugt (`src/esv`). Details und Quellen: `docs/schnittstelle-esv.md` Abschnitt 8.
+- Abruf und Versand über das Netz sind seit 2026-12-24 gebaut, für 1.6.2 und 2.0.0-wip (Abschnitt 9). Ohne Kennschlüssel nur gegen einen Nachbau geprüft; offen sind Adresse der ESV, erster Lauf gegen die Sandbox und die Punkte in Abschnitt 9.7.
 - Unklar laut Doku, vor dem ersten echten Upload klären:
   - Platz bei Disqualifikation
   - `aufstieg`/`laufzettel` ohne eigene Berechnung (ab 2027 rechnet die ESV)
@@ -220,7 +221,7 @@ Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschl
   - Jede Kopfänderung (z. B. Startgeld-Buchung) schickt die Bilder mit an alle Arbeitsplätze.
   - Vorschlag: `layoutBilder` in `netzbetrieb` als eigenen Teil verteilen, nur bei Änderung.
   - Bis dahin: Bilder beim Einlesen verkleinert (2000 bzw. 2480 Bildpunkte, JPEG 85).
-- Kein eigener Menüpunkt für den Designer; Einstieg nur über „Designer …“ in „Urkunden drucken“ / „Startnummern drucken“.
+- Behoben 2026-12-24: eigene Menüpunkte „Drucken → Gestaltung → Urkundendesigner … / Startnummerndesigner …“ (`Hauptfenster::oeffneDesigner`). Der Weg über „Designer …“ in „Urkunden drucken“ / „Startnummern drucken“ bleibt. Über das Menü angelegte Layouts werden nicht von selbst zum gewählten Layout; gewählt wird weiter im Druckdialog.
 - Layout je Turnier (Urkunden-/Startnummernlayout im Turnier) fehlt; heute ein gewähltes Layout je Veranstaltung und Art, im Dialog umstellbar.
 - Check-in-Nachdruck der Startnummer nimmt das gewählte Layout der Veranstaltung; eine Auswahl im Check-in selbst fehlt.
 - Druckvorschau „A4 hoch/quer“ wirkt bei Layouts mit eigener Blattgröße nicht (die Größe kommt aus dem Layout).

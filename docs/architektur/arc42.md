@@ -1185,6 +1185,10 @@ flowchart LR
   - Gespeichert wird in der Veranstaltung (`Veranstaltung::videovorlagen`, `videovorlage`; im Kern nur als Text, ohne Qt Gui) und zum Weitergeben als `*.tzvideo`: JSON mit eingebetteten Bildern und Schriften, `docs/videovorlagen.md`.
   - Ob eine Einblendung den Alphakanal braucht, entscheidet das gezeichnete Bild (`videoBrauchtAlpha`), nicht eine Regel über Elemente. Editor und Steuerfenster weisen darauf hin; verhindert wird nichts.
   - NDI bekommt unvormultipliziertes Alpha, umgerechnet nur für Bilder mit halbdurchsichtigen Punkten.
+  - Wechselt der Inhalt einer stehenden Einblendung, entscheidet jedes Stück eines Elements für sich (eine Zeile, ein Element mit Bedingung): Was es vorher und nachher gibt, bleibt stehen und rollt den Text, was neu ist, tritt mit seiner Bewegung auf, was wegfällt, läuft sie rückwärts.
+  - Auf einen laufenden Aufbau aus eigenen Elementen wartet die nächste Einblendung höchstens eine Sekunde. Danach wird der Auftritt an seinem Stand abgelöst (`Videoablauf::stand`, `vonStand` in `zeichneVideouebergang`): Er geht von dort ab oder läuft, wenn nur der Inhalt wechselt, mit dem neuen Text zu Ende. Der Auslieferungszustand bleibt davon unberührt.
+  - Die stehende Tafel und die kleine Uhr am Rand sind keine Einblendungen (`Videobild`), bekommen aber unter eigenen Schlüsseln (`kRandTafel`, `kRandUhr`) ein Layout aus Elementen. Gezeichnet wird es über eine Hilfsszene (`randszene`), sodass Auftritt, Abgang und Textwechsel denselben Code nutzen.
+  - Entschlüsselte Bilder liegen in einem begrenzten Speicher (256 MiB); was verdrängt ist, entsteht aus der Vorlage der Szene neu.
 - **Verworfen:**
   - Alle Einblendungen als reine Daten, ohne Baustein: Tabellen mit Zahlenspalten, Kiss and Cry und das Kürzen der Namen wären entweder verloren gegangen oder als zweite, schwächere Fassung neu entstanden.
   - HTML und CSS als Vorlagensprache (wie bei Browser-Quellen in OBS): bräuchte Qt WebEngine im Paket und hätte den festen Bildtakt des Bildgebers aufgegeben.
@@ -1224,6 +1228,7 @@ flowchart LR
 | 2026-12-24 | Videoausgabe: Kiss and Cry und Punkte im Tanz für AJS-Endrunden (`ajsZwischenstand` in `kern/ajs`), stehende Tafel mit Tanz und Runde, mitgelieferte Schrift Inter (OFL), Zeitgeber mit hoher Auflösung unter Windows (`winmm`) | Nutzerauftrag |
 | 2026-12-24 | Videoausgabe: Ausgabefenster umschaltbar zwischen Prozessor und Grafikkarte, Rückfall mit Meldung, Schalter `--video-messen` (5.3, ADR-24, 2.1 private Header von Qt Gui) | Nutzerauftrag |
 | 2026-12-24 | Videovorlagen (ADR-29): Stil, Baustein und freie Elemente mit Platzhaltern und Stützpunkten, grafischer Editor (`app/videoeditor.*`), Datei `*.tzvideo`, Auswahl je Veranstaltung, Hinweis auf den Alphakanal, NDI mit unvormultipliziertem Alpha; Schalter `--video-vorlagen`, `docs/videovorlagen.md` | Nutzerauftrag |
+| 2026-12-24 | Videovorlagen, zweiter Schritt (ADR-29): zeilenweiser Wechsel beim Blättern, Unterbrechen langer Auftritte nach einer Sekunde, Layouts für Tafel und kleine Uhr am Rand, vollständigere Layouts aus Elementen (Logo, Legende, Land, Zeilenfarben), Duplizieren, Kopieren und Layout übernehmen im Editor, begrenzter Bildspeicher | offene Befunde der TV-Prüfung |
 | 2026-12-24 | Videoausgabe: Freigabe des Ergebnisses für Maus und Stream Deck, an den Ergebnisstand gebunden; Ausgabe beginnt leer; Sperre bei offener Stichrunde um Platz 1 und bei Hoffnungsrunde ohne Folgerunde (`folgerundeOhneBeste`, auch Saalmonitor); Windows-Pakete enthalten Microsoft-Laufzeit und OpenSSL | Fünf Prüfungen der Videoausgabe |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Sprachgerüst der Oberfläche mit Umschalter, englische Digi-Seiten, `rundenNameEnglisch` in `kern/rundenablauf`; Tests `tst_sprache`, `uebersetzungskontexte`, `digi_live` | Nutzerauftrag |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Oberfläche und Videoausgabe vollständig englisch, Namen aus dem Kern über `app/anzeigenamen` | Nutzerauftrag |
@@ -1261,3 +1266,4 @@ flowchart LR
 | 2026-12-24 | Lizenzmodell (ADR-26): EUPL 1.2, Verbandsanbindung mit Lizenzschlüssel; Fremdformat-Werkzeug und nicht öffentliche Unterlagen aus dem Repository entfernt | Auftrag „Open Source veröffentlichen“ |
 | 2026-12-24 | Eigene HTTP-Schicht `src/http` statt Qt HTTP Server (5.1, 2.1, ADR-27), Test `tst_http` | Lizenz (ADR-26), Nutzerauftrag |
 | 2026-12-24 | Lizenzprüfung und Lizenzgenerator `src/lizenz` (5.1, ADR-28), Dialog „Lizenz“ im Menü „Hilfe“, Tests `tst_lizenz`, Selbsttest. Schlüssel 25 Zeichen, Name getrennt | Nutzerauftrag |
+| 2026-12-24 | Urkunden- und Startnummerndesigner im Menü „Drucken → Gestaltung“ (`Hauptfenster::oeffneDesigner`); das gewählte Layout bleibt, gewählt wird im Druckdialog; Selbsttest | Nutzerauftrag |

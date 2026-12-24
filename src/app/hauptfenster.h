@@ -171,6 +171,7 @@ public:
     // Drucken: jeder Weg endet in der Vorschau (zeigeVorschau), siehe vorschau.h.
     void druckeListe(Liste liste, int turnier);         // Vorschau einer Liste
     void oeffneDruckDialog(int turnier, int runde);      // „Listen drucken“ (nicht modal)
+    void oeffneDesigner(LayoutArt art);                 // Urkunden-/Startnummerndesigner (Menü „Drucken“)
     DruckDialog *druckDialog() const { return m_druckDialog; }
     // Druck ohne Dialoge: Liste als PDF schreiben. Seitenzahl oder -1.
     int schreibePdf(Liste liste, int turnier, const QString &pfad, QString *fehler = nullptr);
