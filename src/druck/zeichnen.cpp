@@ -97,8 +97,7 @@ private:
 
     QFont schrift(double punkt, bool fett = false) const
     {
-        QFont f(QStringLiteral("Helvetica"));
-        f.setStyleHint(QFont::SansSerif);
+        QFont f = druckintern::druckschrift();
         f.setPointSizeF(punkt);
         f.setBold(fett);
         return f;
@@ -768,8 +767,7 @@ void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &gera
     }
     if (f.text.isEmpty())
         return;
-    QFont schrift(f.schrift.isEmpty() ? QStringLiteral("Helvetica") : f.schrift);
-    schrift.setStyleHint(QFont::SansSerif);
+    QFont schrift = druckintern::druckschrift(f.schrift);
     schrift.setBold(f.fett);
     schrift.setItalic(f.kursiv);
     double punkt = f.punkt;

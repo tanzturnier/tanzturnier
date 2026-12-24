@@ -3,6 +3,7 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/engine.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -192,7 +193,21 @@ int fuelleRundeZufaellig(Turnier &t, int ri, unsigned startwert)
     return neu;
 }
 
-int legeTestpaareAn(Veranstaltung &v, int turnierIndex, int anzahl)
+StarterArt starterartDesTurniers(const Turnier &t, const Regelwerk &regeln)
+{
+    if (const Ablaufbezug b = ablaufDesTurniers(t, regeln); b.art && !b.art->teilnehmer.art.empty()) {
+        const std::string &a = b.art->teilnehmer.art;
+        return a == "gruppe" || a == "mannschaft" ? StarterArt::Team : a == "einzel" ? StarterArt::Einzel : StarterArt::Paar;
+    }
+    std::string name = t.wettbewerbsart;
+    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    for (const char *team : {"formation", "mannschaft", "team", "gruppe", "group"}) // vor Solo: „Solo-Formation“
+        if (name.find(team) != std::string::npos)
+            return StarterArt::Team;
+    return name.find("solo") != std::string::npos ? StarterArt::Einzel : StarterArt::Paar;
+}
+
+int legeTeststarterAn(Veranstaltung &v, int turnierIndex, int anzahl, StarterArt art)
 {
     if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size()))
         return 0;
@@ -203,9 +218,15 @@ int legeTestpaareAn(Veranstaltung &v, int turnierIndex, int anzahl)
         Starter s;
         s.id = naechsteId(v.starter);
         const auto n = static_cast<std::size_t>(s.id);
-        s.partner.vorname = partner[n % std::size(partner)];
-        s.partnerin.vorname = partnerin[n % std::size(partnerin)];
-        s.partner.nachname = s.partnerin.nachname = "Test-" + std::to_string(s.id);
+        s.art = art;
+        const std::string name = "Test-" + std::to_string(s.id);
+        if (art == StarterArt::Team) {
+            s.teamname = "Team " + name;
+        } else {
+            s.partner = {partner[n % std::size(partner)], name, {}, {}};
+            if (art == StarterArt::Paar)
+                s.partnerin = {partnerin[n % std::size(partnerin)], name, {}, {}};
+        }
         s.verein.name = vereine[n % std::size(vereine)];
         v.starter.push_back(s);
         melde(v, v.turniere[static_cast<std::size_t>(turnierIndex)], s.id);

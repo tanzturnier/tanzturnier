@@ -864,6 +864,50 @@ std::string weiterGesperrt(const Veranstaltung &v, const Turnier &t, const Ablau
     return weiterHindernis(v, t, k).text;
 }
 
+namespace {
+
+// Prüfung des Wertungsgerichts für den Ablauf, ohne das, was dort schon der
+// Blocker (weiterHindernis) bzw. der Genehmigungskasten sagt.
+std::vector<Pruefhinweis> gerichtshinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
+    Wertungsgerichtslage l = wertungsgerichtslage(v, t, k.sollWertungsrichter);
+    if (const Turnierform *f = k.wettbewerbsart ? k.wettbewerbsart->turnierform(t.turnierform) : nullptr)
+        l.zulaessig = f->wertungsrichterZulaessig;
+    // Zu wenige Wertungsrichter mit Genehmigungsmöglichkeit
+    if (wertungsrichterzahlImTurnier(v, t, k).status == WrZahl::GenehmigungNoetig)
+        l.abweichungGenehmigt = true;
+    std::vector<Pruefhinweis> h;
+    for (auto &p : pruefeWertungsgericht(l))
+        if (!(p.zahl && t.wertungsrichterIds.size() < 3))
+            h.push_back(std::move(p));
+    return h;
+}
+
+std::string gerichtstext(const Pruefhinweis &p)
+{
+    return (p.schwere == Pruefhinweis::Schwere::Fehler ? "Wertungsgericht: " : "") + p.text;
+}
+
+} // namespace
+
+std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
+    std::vector<Startwarnung> w;
+    if ((t.ablauf.schritt != Ablaufschritt::Pruefung && t.ablauf.schritt != Ablaufschritt::Checkin)
+        || t.ablauf.zustand == Ablaufzustand::Ausgefallen || t.ablauf.zustand == Ablaufzustand::Abgeschlossen
+        || fuehrendesTurnier(v, t)) // kombiniert: getanzt wird im führenden Turnier
+        return w;
+    for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
+        if (p.schwere == Pruefhinweis::Schwere::Fehler)
+            w.push_back({Startwarnung::Thema::Wertungsgericht, p.schwere, gerichtstext(p)});
+    if (const std::string a = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !a.empty())
+        w.push_back({Startwarnung::Thema::Anwesenheit, Pruefhinweis::Schwere::Fehler, a});
+    else if (!t.wertungsrichterIds.empty() && !wrCheckinGenutzt(v, t))
+        w.push_back({Startwarnung::Thema::Anwesenheit, Pruefhinweis::Schwere::Warnung,
+                     "Noch kein Wertungsrichter als anwesend eingecheckt."});
+    return w;
+}
+
 std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k,
                                          const std::string &jetzt)
 {
@@ -878,16 +922,10 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             h.push_back(m);
         {
             const WrZahlPruefung z = wertungsrichterzahlImTurnier(v, t, k);
-            Wertungsgerichtslage l = wertungsgerichtslage(v, t, k.sollWertungsrichter);
-            if (const Turnierform *f = k.wettbewerbsart ? k.wettbewerbsart->turnierform(t.turnierform) : nullptr)
-                l.zulaessig = f->wertungsrichterZulaessig;
-            // Zu wenige Wertungsrichter mit Genehmigungsmöglichkeit: das sagt schon der
-            // Blocker (weiterHindernis) bzw. der Genehmigungskasten, nicht noch einmal hier.
-            if (z.status == WrZahl::GenehmigungNoetig)
-                l.abweichungGenehmigt = true;
-            for (const auto &p : pruefeWertungsgericht(l))
-                if (!(p.zahl && t.wertungsrichterIds.size() < 3)) // steht schon als Blocker oben
-                    h.push_back((p.schwere == Pruefhinweis::Schwere::Fehler ? "Wertungsgericht: " : "") + p.text);
+            for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
+                h.push_back(gerichtstext(p));
+            if (const std::string w = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !w.empty())
+                h.push_back(w);
             if (const std::string a = ajsWertungsrichterHinweis(regelnDesTurniers(v, t), t); !a.empty())
                 h.push_back(a);
             if (z.status == WrZahl::GenehmigungNoetig && genehmigungWrZahlBestaetigt(t))

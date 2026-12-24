@@ -13,6 +13,9 @@
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
@@ -25,6 +28,9 @@
 #include <QLineEdit>
 #include <QJsonObject>
 #include <QLinearGradient>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QWheelEvent>
 #include <QNetworkAccessManager>
 #include <QNetworkProxy>
 #include <QNetworkReply>
@@ -199,7 +205,7 @@ void begrenzt(QPainter &p, const QRectF &r, F &&zeichne)
     p.restore();
 }
 
-// Feld für Platz oder Nummer: Gold, Silber, Bronze, danach Blau; ohne Rang der Akzent.
+// Feld für Platz oder Nummer: Gold, Silber, Bronze, danach Blau; ohne Rang der Akzent, ohne Platz Grau.
 struct Feldfarbe {
     QColor flaeche;
     QColor schrift;
@@ -207,6 +213,7 @@ struct Feldfarbe {
 Feldfarbe feldfarbe(int rang, const Videogestaltung &g)
 {
     switch (rang) {
+    case kOhnePlatz: return {QColor(90, 98, 112), g.text};
     case 0:
     case 1: return {g.akzent, g.balkenVon};
     case 2: return {QColor(200, 206, 214), g.balkenVon};
@@ -451,7 +458,7 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
         const double mitteB = breite - linksB - rechtsB - 64.0 - flaggeB;
         flagge(p, QRectF(x + linksB + 24.0, y + 13.0, 88.0, zeilenhoehe - 26.0), z.flagge);
         name(p, QRectF(x + linksB + 32.0 + flaggeB, y, mitteB, zeilenhoehe), z.mitte, z.mitteKurz, schrift(44, true), 32, g.text);
-        if (zahlenB > 0) {
+        if (zahlenB > 0 && !z.werte.isEmpty()) {
             zahlen(p, QRectF(x + breite - rechtsB, y, rechtsB, zeilenhoehe), z.werte, s, g, false);
             return;
         }
@@ -788,7 +795,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             }
         Videowahl w = basis;
         w.bild = Videobild::Paar;
-        w.startnummer = nr;
+        w.startnummer = probeNr;
         schreibe(lang, w, QStringLiteral("lang-paar.png"));
         w.bild = Videobild::Ergebnis;
         w.seite = 0;
@@ -857,8 +864,13 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         const Videoszene d = baueVideoszene(dq, w);
         if (d.zeilen.isEmpty())
             melde(d.hinweis);
-        probe(!d.zeilen.isEmpty() && d.zeilen.size() == s.zeilen.size() && d.zeilen.last().links == QLatin1String("D") && d.zeilen.last().rang == 0,
-              QStringLiteral("Disqualifikation steht als D am Ende"));
+        probe(!d.zeilen.isEmpty() && d.zeilen.size() == s.zeilen.size() && d.zeilen.last().links == QLatin1String("D") && d.zeilen.last().rang == kOhnePlatz
+                  && d.zeilen.last().werte.isEmpty() && feldfarbe(kOhnePlatz, gestaltung).flaeche != gestaltung.akzent,
+              QStringLiteral("Disqualifikation steht als D am Ende, grau und ohne Zahlen"));
+        w.runde = endrunde;
+        schreibe(dq, w, QStringLiteral("disqualifiziert-wertung.png"));
+        w.bild = Videobild::Ergebnis;
+        schreibe(dq, w, QStringLiteral("disqualifiziert-ergebnis.png"));
     }
     // Flaggen: WDSF nach Nation, DTV nach Landesverband (erfundene Zuordnung).
     {
@@ -1097,6 +1109,187 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             w.bild = Videobild::Ergebnis;
             sperrprobe(v, w, QStringLiteral("Ergebnis eines Turniers ohne Runden"));
         }
+    }
+
+    // Hoffnungsrunde: solange die Runde danach fehlt, wären Qualifizierte und Ausgeschiedene vertauscht.
+    {
+        auto probe = [&](bool gut, const QString &name) {
+            if (!gut)
+                ++fehler;
+            melde((gut ? QStringLiteral("Hoffnungsprobe in Ordnung: %1") : QStringLiteral("FEHLER: Hoffnungsprobe %1")).arg(name));
+        };
+        Veranstaltung h = v;
+        Turnier &ht = h.turniere[0];
+        const Runde vr = ht.runden.at(static_cast<std::size_t>(vorrunde));
+        const Runde danach = ht.runden.at(static_cast<std::size_t>(vorrunde) + 1);
+        Runde hr = danach; // die Ausgeschiedenen der Vorrunde
+        hr.art = Rundenart::Zwischenrunde;
+        hr.startnummern.clear();
+        for (int x : vr.startnummern)
+            if (std::find(danach.startnummern.begin(), danach.startnummern.end(), x) == danach.startnummern.end())
+                hr.startnummern.push_back(x);
+        ht.runden = {vr, hr};
+        Videowahl w = basis;
+        w.runde = 0;
+        w.bild = Videobild::Qualifizierte;
+        sperrprobe(h, w, QStringLiteral("Qualifizierte, nur die Hoffnungsrunde angelegt"));
+        w.bild = Videobild::Ausgeschiedene;
+        sperrprobe(h, w, QStringLiteral("Ausgeschiedene, nur die Hoffnungsrunde angelegt"));
+        Runde folge = danach;
+        folge.startnummern.push_back(hr.startnummern.at(0));
+        ht.runden.push_back(folge);
+        w.runde = 1;
+        w.bild = Videobild::Qualifizierte;
+        const Videoszene s = baueVideoszene(h, w);
+        probe(s.form != Videoform::Leer && s.zeilen.size() + s.nummern.size() == static_cast<qsizetype>(folge.startnummern.size()),
+              QStringLiteral("nach der Hoffnungsrunde erscheinen alle Qualifizierten"));
+    }
+    // Stichrunde um Platz 1: angesetzt und offen heißt gesperrt, danach gibt es einen Sieger.
+    {
+        Veranstaltung sv = v;
+        Turnier &st = sv.turniere[0];
+        Runde &er = st.runden.back();
+        // Die ersten beiden Paare teilen Platz 1: Alle Wertungsrichter werten gleich,
+        // die beiden tauschen von Tanz zu Tanz die Plätze 1 und 2 (gerade Zahl von Tänzen).
+        if (er.wertungen.size() % 2 == 1) {
+            er.taenze = effektiveTaenze(st, er);
+            er.taenze.pop_back();
+            er.wertungen.pop_back();
+        }
+        for (std::size_t d = 0; d < er.wertungen.size(); ++d)
+            for (std::size_t i = 0; i < er.wertungen[d].size(); ++i)
+                for (int &x : er.wertungen[d][i])
+                    x = i > 1 ? static_cast<int>(i) + 1 : (i + d) % 2 == 0 ? 1 : 2;
+        Stichrunde s;
+        s.zweck = Stichrundenzweck::PlatzEins;
+        s.nachRunde = static_cast<int>(st.runden.size()) - 1;
+        s.startnummern = {er.startnummern.at(0), er.startnummern.at(1)};
+        std::sort(s.startnummern.begin(), s.startnummern.end());
+        s.platzVon = 1;
+        s.platzBis = 2;
+        s.freiePlaetze = 1;
+        s.taenze = {st.taenze.at(0)};
+        s.wertungsrichterIds = effektiveWertungsrichter(st, er);
+        s.wertungen.assign(1, TanzWertungen(2, std::vector<int>(s.wertungsrichterIds.size(), 0)));
+        Videowahl w = basis;
+        w.platz = 0;
+        w.bild = Videobild::Siegerehrung;
+        const Videoszene geteilt = baueVideoszene(sv, w);
+        st.stichrunden.push_back(s);
+        sperrprobe(sv, w, QStringLiteral("Siegerehrung bei offener Stichrunde um Platz 1"));
+        w.bild = Videobild::Wertung;
+        sperrprobe(sv, w, QStringLiteral("Wertung bei offener Stichrunde um Platz 1"));
+        w.bild = Videobild::Ergebnis;
+        sperrprobe(sv, w, QStringLiteral("Ergebnis bei offener Stichrunde um Platz 1"));
+        for (std::size_t i = 0; i < 2; ++i)
+            for (int &x : st.stichrunden.back().wertungen[0][i])
+                x = static_cast<int>(i) + 1;
+        w.bild = Videobild::Siegerehrung;
+        const Videoszene danach = baueVideoszene(sv, w);
+        const bool gut = geteilt.kennung == QStringLiteral("1.–2.") && danach.sieger && danach.kennung == QStringLiteral("1.");
+        if (!gut)
+            ++fehler;
+        melde((gut ? QStringLiteral("Stichrundenprobe in Ordnung: nach der Stichrunde ein Sieger")
+                   : QStringLiteral("FEHLER: Stichrundenprobe (%1, %2 %3)").arg(geteilt.kennung, danach.kennung, danach.hinweis)));
+    }
+
+    // Freigabe, Rückfrage, Start der Ausgabe, Mausrad und Hinweis auf die laufende Runde.
+    {
+        auto probe = [&](bool gut, const QString &name) {
+            if (!gut)
+                ++fehler;
+            melde((gut ? QStringLiteral("Freigabeprobe in Ordnung: %1") : QStringLiteral("FEHLER: Freigabeprobe %1")).arg(name));
+        };
+        Veranstaltung w = v;
+        Turnier &wt = w.turniere[0];
+        VideoSteuerung st(w);
+        st.setAttribute(Qt::WA_DontShowOnScreen);
+        st.show();
+        st.setzeTurnier(0);
+
+        // Geprobtes geht beim Start der Ausgabe nicht hinaus, Ergebnis proben fragt nicht.
+        st.waehle(Videobild::Siegerehrung);
+        probe(st.sendeMitRueckfrage() && !st.ergebnisFreigegeben(), QStringLiteral("proben ohne Ausgabe fragt nicht und gibt nichts frei"));
+        st.setzeAusgabeAktiv(true);
+        probe(st.ausgabeAktiv() && st.ausgabe()->szene().form == Videoform::Leer && st.sendeszene().form == Videoform::Leer,
+              QStringLiteral("die Ausgabe beginnt leer"));
+
+        // Rückfrage beantworten: der Knopf mit der gesuchten Rolle.
+        int gefragt = 0;
+        auto antworte = [&](QMessageBox::ButtonRole rolle, auto &&vorher) {
+            QTimer::singleShot(0, &st, [&, rolle] {
+                auto *frage = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (!frage)
+                    return;
+                ++gefragt;
+                vorher();
+                for (QAbstractButton *k : frage->buttons())
+                    if (frage->buttonRole(k) == rolle)
+                        k->click();
+            });
+            const bool gesendet = st.sendeMitRueckfrage();
+            QCoreApplication::processEvents();
+            return gesendet;
+        };
+        auto nichts = [] {};
+        probe(!antworte(QMessageBox::RejectRole, nichts) && gefragt == 1 && st.sendeszene().form == Videoform::Leer
+                  && !st.ergebnisFreigegeben(),
+              QStringLiteral("Abbrechen zeigt nichts"));
+        probe(!antworte(QMessageBox::AcceptRole, [&] { st.blaettere(QStringLiteral("platz"), 1); }) && gefragt == 2
+                  && st.sendeszene().form == Videoform::Leer,
+              QStringLiteral("wechselt die Vorschau während der Rückfrage, geht nichts hinaus"));
+        probe(antworte(QMessageBox::AcceptRole, nichts) && gefragt == 3 && st.ergebnisFreigegeben(),
+              QStringLiteral("„Jetzt zeigen“ sendet und gibt frei"));
+        st.blaettere(QStringLiteral("platz"), 1);
+        probe(antworte(QMessageBox::AcceptRole, nichts) && gefragt == 3, QStringLiteral("danach keine weitere Rückfrage"));
+
+        // Korrektur, während ein Paar auf Sendung ist: die Freigabe erlischt trotzdem.
+        st.waehle(Videobild::Paar);
+        st.sende();
+        for (Starter &x : w.starter)
+            x.verein.name += " e. V.";
+        st.aktualisiere();
+        probe(st.ergebnisFreigegeben(), QStringLiteral("Schreibkorrektur am Verein lässt die Freigabe stehen"));
+        for (TanzWertungen &tanz : wt.runden.back().wertungen)
+            std::swap(tanz.at(0), tanz.at(1));
+        st.aktualisiere();
+        probe(!st.ergebnisFreigegeben() && st.sendewahl().bild == Videobild::Paar,
+              QStringLiteral("Ergebniskorrektur hebt die Freigabe auf"));
+
+        // Mausrad über jeder Auswahlliste und jedem Zahlenfeld.
+        bool still = true;
+        auto rad = [](QWidget *x) {
+            const QPointF mitte = QRectF(x->rect()).center();
+            QWheelEvent e(mitte, x->mapToGlobal(mitte), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+            QCoreApplication::sendEvent(x, &e);
+        };
+        for (QComboBox *x : st.findChildren<QComboBox *>()) {
+            const int alt = x->currentIndex();
+            rad(x);
+            still = still && x->currentIndex() == alt;
+        }
+        for (QAbstractSpinBox *x : st.findChildren<QAbstractSpinBox *>()) {
+            const QString alt = x->text();
+            rad(x);
+            still = still && x->text() == alt;
+        }
+        probe(still, QStringLiteral("Mausrad verstellt nichts"));
+
+        // Der Ablauf geht weiter, die Auswahl bleibt; der Knopf führt dorthin.
+        wt.ablauf.zustand = Ablaufzustand::Laeuft;
+        wt.ablauf.runde = static_cast<int>(wt.runden.size()) - 1;
+        while (st.wahl().runde > 0)
+            st.blaettere(QStringLiteral("runde"), -1);
+        st.aktualisiere();
+        QPushButton *zur = nullptr;
+        for (QPushButton *k : st.findChildren<QPushButton *>())
+            if (k->isVisibleTo(&st) && k->text() == QStringLiteral("Zur Endrunde"))
+                zur = k;
+        probe(zur && st.wahl().runde == 0, QStringLiteral("Hinweis auf die laufende Runde, ohne umzuschalten"));
+        if (zur)
+            zur->click();
+        probe(st.wahl().runde == wt.ablauf.runde && zur && !zur->isVisibleTo(&st), QStringLiteral("der Knopf wechselt zur laufenden Runde"));
+        st.setzeAusgabeAktiv(false);
     }
 
     // Sendeproben: Vorschau und Sendung getrennt, nichts erscheint von selbst.
