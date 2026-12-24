@@ -18,7 +18,7 @@
 namespace tz {
 
 struct WdsfLand {
-    QString name; // Kürzel der WDSF, z. B. „GER“
+    QString name; // englischer Name, z. B. „Germany“; so steht das Land auch in allen anderen Antworten
     QString iso2;
     bool mitgliedsverband = false;
 };
@@ -43,12 +43,22 @@ struct WdsfWettbewerb {
     int id = 0;
     QString name; // füllt die Liste (ganzer Titel) und der Einzelabruf
     QString disziplin, tanzform, altersgruppe, division, status;
-    QString land, ort;
-    QString art; // nur in der Liste („competitionType“)
+    QString land, ort; // Land als englischer Name („Germany“), nicht als Kürzel
+    QString art;       // z. B. „WORLD OPEN NS“, „OPEN“; Liste „competitionType“, Einzelabruf „type“
     QDate datum;
     double koeffizient = 0;
     QDateTime geaendert; // UTC
     int veranstaltung = 0, gruppe = 0; // nur im Einzelabruf (eventId, groupId)
+};
+
+// Eine Veranstaltung der WDSF: alle Wettbewerbe an einem Ort über ein oder
+// mehrere Tage („event group“). Die Wettbewerbe selbst holt
+// WdsfClient::wettbewerbe mit dem Filter `gruppe`.
+struct WdsfGruppe {
+    int id = 0;
+    QString ort, land;
+    QDate von, bis;
+    QList<int> wettbewerbe; // nur im Einzelabruf
 };
 
 enum class WdsfTeilnehmerart { Paar, Team, Einzel };

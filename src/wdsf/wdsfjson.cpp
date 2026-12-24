@@ -78,13 +78,27 @@ WdsfWettbewerb wettbewerb(const O &o)
     w.status = text(o["status"]);
     w.land = text(o["country"]);
     w.ort = text(o["location"]);
-    w.art = text(o["competitionType"]);
+    w.art = text(o.contains(QLatin1String("competitionType")) ? o["competitionType"] : o["type"]);
     w.datum = wdsfDatum(o["date"]);
     w.koeffizient = kommazahl(o["coefficient"]);
     w.geaendert = zeit(o["lastmodifiedDate"]);
     w.veranstaltung = wdsfZahl(o["eventId"]);
     w.gruppe = wdsfZahl(o["groupId"]);
     return w;
+}
+
+WdsfGruppe gruppe(const O &o)
+{
+    WdsfGruppe g;
+    g.id = wdsfZahl(o["id"]);
+    g.ort = text(o["location"]);
+    g.land = text(o["country"]);
+    g.von = wdsfDatum(o["startDate"]);
+    g.bis = wdsfDatum(o["endDate"]);
+    for (const auto &e : o["competitions"].toArray())
+        if (const int id = wdsfZahl(e.toObject()["id"]); id > 0)
+            g.wettbewerbe << id;
+    return g;
 }
 
 WdsfWertung wertung(const O &o)
@@ -289,6 +303,15 @@ QList<WdsfStartpruefung> liesWdsfStartpruefungen(const QByteArray &json, bool *o
     return liste<WdsfStartpruefung>(json, ok, [](const O &o) {
         return WdsfStartpruefung{wdsfZahl(o["competitionId"]), o["permitted"].toBool(), text(o["reason"])};
     });
+}
+
+QList<WdsfGruppe> liesWdsfGruppen(const QByteArray &json, bool *ok)
+{
+    return liste<WdsfGruppe>(json, ok, gruppe);
+}
+WdsfGruppe liesWdsfGruppe(const QByteArray &json, bool *ok)
+{
+    return gruppe(dokument(json, false, ok).object());
 }
 
 QList<WdsfWettbewerb> liesWdsfWettbewerbe(const QByteArray &json, bool *ok)

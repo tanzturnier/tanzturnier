@@ -9,6 +9,8 @@
 //   laender | altersgruppen
 //   wettbewerbe <von> <bis>         Datum als JJJJ-MM-TT
 //   wettbewerb <nummer>
+//   veranstaltungen <von> <bis> [ort]   Ort genau wie bei der WDSF
+//   veranstaltung <gruppe>          alle Wettbewerbe einer Veranstaltung
 //   startliste <wettbewerb>
 //   teilnehmer <nummer>
 //   offizielle <wettbewerb>
@@ -89,6 +91,24 @@ int main(int argc, char **argv)
                     aus << w.id << "  " << w.datum.toString(Qt::ISODate) << "  " << w.status << "  " << w.name << "\n";
                 aus << e.wert.size() << " Wettbewerbe\n";
             }
+            fertig();
+        });
+    } else if (was == QLatin1String("veranstaltungen")) {
+        c.gruppen(a(3), QDate::fromString(a(1), Qt::ISODate), QDate::fromString(a(2), Qt::ISODate), [&](const auto &e) {
+            if (gut(e.fehler))
+                for (const WdsfGruppe &g : e.wert)
+                    aus << g.id << "  " << g.von.toString(Qt::ISODate) << " bis " << g.bis.toString(Qt::ISODate) << "  " << g.ort << " ("
+                        << g.land << ")\n";
+            fertig();
+        });
+    } else if (was == QLatin1String("veranstaltung")) {
+        WdsfWettbewerbFilter f;
+        f.gruppe = a(1).toInt();
+        c.wettbewerbe(f, [&](const auto &e) {
+            if (gut(e.fehler))
+                for (const WdsfWettbewerb &w : e.wert)
+                    aus << w.id << "  " << w.datum.toString(Qt::ISODate) << "  " << w.altersgruppe << " " << w.disziplin << " "
+                        << w.division << "  " << w.art << "  " << w.status << "\n";
             fertig();
         });
     } else if (was == QLatin1String("wettbewerb")) {

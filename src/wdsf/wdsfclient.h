@@ -128,6 +128,13 @@ public:
     // Eine MIN (Einzel) oder zwei (Paar) gegen einen oder mehrere Wettbewerbe.
     void startpruefung(const QList<int> &min, const QList<int> &wettbewerbe, WdsfRueckruf<QList<WdsfStartpruefung>> antwort);
 
+    // Veranstaltungen der WDSF. Der Ort muss genau stimmen („Cluj Napoca“);
+    // ohne Ort alle im Zeitraum. Eine ganze Veranstaltung laden: `gruppe`,
+    // dann `wettbewerbe` mit dem Filter `gruppe`, je Wettbewerb
+    // `offizielleGanz` und `teilnehmerliste`.
+    void gruppen(const QString &ort, const QDate &von, const QDate &bis, WdsfRueckruf<QList<WdsfGruppe>> antwort);
+    void gruppe(int id, WdsfRueckruf<WdsfGruppe> antwort);
+
     void wettbewerbe(const WdsfWettbewerbFilter &filter, WdsfRueckruf<QList<WdsfWettbewerb>> antwort);
     void wettbewerb(int id, WdsfRueckruf<WdsfWettbewerb> antwort);
 

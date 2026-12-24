@@ -120,10 +120,32 @@ private slots:
         QCOMPARE(w.wert.datum, QDate(2027, 3, 13));
         QCOMPARE(w.wert.koeffizient, 1.25);
         QCOMPARE(w.wert.gruppe, 5);
+        QCOMPARE(w.wert.art, QStringLiteral("WORLD OPEN NS")); // heißt im Einzelabruf „type“
         QCOMPARE(w.wert.geaendert.toUTC().toString(Qt::ISODate), QStringLiteral("2027-01-02T03:04:05Z"));
         const auto fehlt = hole<WdsfWettbewerb>([&](auto r) { a.client.wettbewerb(5, r); });
         QCOMPARE(fehlt.fehler.art, WdsfFehler::Art::NichtGefunden);
         QCOMPARE(fehlt.fehler.nummer, 3000);
+    }
+
+    // Eine ganze Veranstaltung: Gruppe suchen, ihre Wettbewerbe holen.
+    void veranstaltung()
+    {
+        Aufbau a;
+        const auto l = hole<QList<WdsfGruppe>>(
+            [&](auto r) { a.client.gruppen(QStringLiteral("Musterstadt"), QDate(2027, 3, 1), QDate(2027, 3, 31), r); });
+        QVERIFY(l.ok());
+        QCOMPARE(l.wert.size(), 1);
+        QCOMPARE(l.wert.at(0).von, QDate(2027, 3, 13));
+        QCOMPARE(a.api.anfragen.at(0), QStringLiteral("/group?Location=Musterstadt&FromDate=2027-03-01&ToDate=2027-03-31"));
+        const auto g = hole<WdsfGruppe>([&](auto r) { a.client.gruppe(l.wert.at(0).id, r); });
+        QCOMPARE(g.wert.ort, QStringLiteral("Musterstadt"));
+        QCOMPARE(g.wert.bis, QDate(2027, 3, 14));
+        QCOMPARE(g.wert.wettbewerbe, (QList<int>{1000, 1001}));
+        WdsfWettbewerbFilter f;
+        f.gruppe = g.wert.id;
+        const auto w = hole<QList<WdsfWettbewerb>>([&](auto r) { a.client.wettbewerbe(f, r); });
+        QCOMPARE(w.wert.size(), 2);
+        QVERIFY(a.api.anfragen.at(2).startsWith(QStringLiteral("/competition?GroupId=5&")));
     }
 
     void seiten_data()

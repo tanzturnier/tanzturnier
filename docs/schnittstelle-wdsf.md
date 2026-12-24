@@ -210,7 +210,7 @@ Fehlt im Modell insgesamt: WDSF-Wettbewerb-ID und Teilnehmer-/Offiziellen-IDs au
 
 ## 7 Lesender Zugriff im Programm (gebaut 2026-12-24)
 
-Erster Schritt der Anbindung: nur lesen, API v2. Quelle neben der Wiki ist das OpenAPI-Dokument der WDSF (`https://api.wdsf.org/openapi/v2.json`, ohne Anmeldung abrufbar, Stand 2026-12-24); aus ihm stammen Pfade, Filter und Feldnamen. Gegen die echte API ist noch nichts gelaufen, weil dafür ein Token nötig ist. Geprüft ist gegen einen Nachbau (`wdsfattrappe`).
+Erster Schritt der Anbindung: nur lesen, API v2. Quelle neben der Wiki ist das OpenAPI-Dokument der WDSF (`https://api.wdsf.org/openapi/v2.json`, ohne Anmeldung abrufbar, Stand 2026-12-24); aus ihm stammen Pfade, Filter und Feldnamen. Die Tests laufen gegen einen Nachbau (`wdsfattrappe`). Am 2026-12-24 liefen dazu alle Aufrufe einmal lesend gegen die echte API, Ergebnis unter „Befund gegen die echte API“.
 
 ### Aufbau
 
@@ -237,13 +237,14 @@ Erster Schritt der Anbindung: nur lesen, API v2. Quelle neben der Wiki ist das O
 | `person`, `paar` | `person/{min}`, `couple/{id}` | Onlineprüfung Lizenzen: Lizenzart, Status, Ablauf, Sperren |
 | `startpruefung` | `age/CheckForCompetition/{min}/{wettbewerbe}` | – (Startberechtigung eines Paars oder einer Person für Wettbewerbe) |
 | `rangliste` | `ranking` | Weltranglisten herunterladen, Sternpaare zuordnen |
+| `gruppen`, `gruppe` | `group`, `group/{id}` | – (ganze Veranstaltung finden, siehe „Veranstaltung laden“) |
 | `wettbewerbe`, `wettbewerb` | `competition`, `competition/{id}` | Wettbewerb zum Turnier finden |
 | `offizielle`, `offizielleGanz`, `offizieller` | `official?competitionId=`, `official/{id}` | Zugeordnete Officials herunterladen |
 | `teilnehmerliste`, `teilnehmer` | `participant?competitionId=`, `participant/{id}` | Startlisten vom Meldesystem herunterladen |
 | `teams`, `team` | `team`, `team/{id}` | – |
 | `laender`, `altersgruppen` | `country`, `age` | – |
 
-Nicht gebaut, weil für Standard und Latein ohne Nutzen: `group`, `schedule`, `participant/{id}/music`.
+Nicht gebaut, weil für Standard und Latein ohne Nutzen: `schedule`, `participant/{id}/music`.
 
 Die Liste der Offiziellen nennt nur Kennung, Name und Land. Aufgabe, Buchstabe und MIN stehen im Einzelabruf; `offizielleGanz` holt deshalb jeden einzeln nach und liefert entweder alle oder einen Fehler.
 
@@ -262,12 +263,27 @@ Die Liste der Offiziellen nennt nur Kennung, Name und Land. Aufgabe, Buchstabe u
 
 Der Client nimmt deshalb nichts an. Er beginnt mit Seite 0 und Größe 100; lehnt die API Seite 0 ab, mit 1. Eine Seite, die der vorigen Byte für Byte gleicht, zählt nicht (die API hat 0 wie 1 behandelt); kommt sie zweimal, blättert die API nicht. Schluss ist bei einer leeren Seite, bei Meldung 8 oder wenn eine Seite kürzer ist als die längste bisher. Nach 500 Seiten bricht er mit der Bitte ab, die Suche einzugrenzen. Der Test `seiten` prüft alle drei Zählweisen mit 0 bis 250 Einträgen und zwei Seitengrößen.
 
-### Noch zu klären mit einem echten Token
+### Veranstaltung laden
 
-- Zählung und Größe der Seiten (siehe oben); der Client kommt mit jeder Antwort zurecht, braucht aber je nach Zählweise eine Anfrage mehr.
-- Ob `Accept: application/json` für alle Medientypen genügt, wie [Access] es beschreibt. Die Art des Teilnehmers (Paar, Team, Einzel) und der Rangliste liest der Client aus dem `Content-Type` der Antwort.
-- Größe und Dauer der beiden Exporte.
-- Welche Aufrufe ein Token ohne Auswerter-Lizenz darf.
+Die WDSF fasst alle Wettbewerbe an einem Ort über ein oder mehrere Tage zu einer Gruppe zusammen. Damit lässt sich eine Veranstaltung im Programm aus den Daten der WDSF anlegen:
+
+1. `gruppen(ort, von, bis)` findet die Gruppe. Der Ort muss genau stimmen („Cluj Napoca“, nicht „Cluj“); ohne Ort kommen alle Gruppen im Zeitraum. Der Einzelabruf eines Wettbewerbs nennt seine Gruppe ebenfalls (`groupId`).
+2. `wettbewerbe` mit dem Filter `gruppe` liefert alle Wettbewerbe mit Datum, Altersgruppe, Disziplin, Division, Art und Status.
+3. Je Wettbewerb `offizielleGanz` (Wertungsrichter mit Buchstabe und MIN, Chairman) und `teilnehmerliste` (Startnummer, Name, Land, Status).
+4. Namen und MIN der einzelnen Tänzerinnen und Tänzer stehen nur im Einzelabruf `teilnehmer` (Feld `athletes`), also eine Anfrage je Paar; bei 20 je Sekunde sind das für 300 Paare rund 20 Sekunden.
+
+Probe 2026-12-24 an einer abgeschlossenen Veranstaltung: eine Gruppe mit 9 Wettbewerben an zwei Tagen, im geprüften Wettbewerb 51 Teilnehmer und die Offiziellen mit Buchstaben. Was die WDSF nicht liefert: Zeitplan (nur für Auswerter unter `schedule`, nicht gebaut), Flächen, Rundenzahl und Vereine; als Herkunft gibt es nur das Land.
+
+### Befund gegen die echte API (2026-12-24)
+
+- Token im Kopf `X-WDSF-API-Key` wird angenommen; `Accept: application/json` genügt, der `Content-Type` der Antwort nennt den Medientyp wie erwartet.
+- Seiten zählen ab 0. Je Seite gibt es höchstens 100 Einträge, auch wenn mehr verlangt sind. Hinter dem Ende kommt eine leere Liste mit 200, nicht die Meldung 8.
+- Länder stehen überall als englischer Name („Germany“, „Romania“), nicht als Kürzel; das Kürzel gibt es nur als `iso2Code` in der Länderliste. Die Zuordnung zu `Verein::nation` läuft also über diese Liste.
+- Bezeichner kommen groß geschrieben: Altersgruppe „ADULT“, Disziplin „STANDARD“, Tänze „SLOW FOXTROT“. Die Rangliste nimmt „Adult“, „Standard“ auch in gemischter Schreibweise an.
+- Der Einzelabruf eines Wettbewerbs nennt die Art unter `type`, die Liste unter `competitionType`. Beides wird gelesen.
+- Teilnehmer: `rank` ist Text („1“, ohne Platz „0“). Vorrunden kommen als `mark` mit `set`, Semifinale und Finale des geprüften World Open als `onScale3` mit einer Komponente je Wertungsrichter und `maxDeviation` 1,5. Jede Wertung trägt einen Link auf den Offiziellen.
+- Exporte: 6.044 Paare in 2 s, 23.518 Personen in 27 s.
+- Nicht geprüft: Teams und Formationswettbewerbe, `startpruefung`, das Verhalten bei 429.
 
 Probe von der Kommandozeile, Token nur über die Umgebung:
 

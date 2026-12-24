@@ -25,6 +25,8 @@ WdsfStatus liesWdsfStatus(const QByteArray &json);
 QList<WdsfLand> liesWdsfLaender(const QByteArray &json, bool *ok = nullptr);
 QList<WdsfAltersgruppe> liesWdsfAltersgruppen(const QByteArray &json, bool *ok = nullptr);
 QList<WdsfStartpruefung> liesWdsfStartpruefungen(const QByteArray &json, bool *ok = nullptr);
+QList<WdsfGruppe> liesWdsfGruppen(const QByteArray &json, bool *ok = nullptr);
+WdsfGruppe liesWdsfGruppe(const QByteArray &json, bool *ok = nullptr);
 QList<WdsfWettbewerb> liesWdsfWettbewerbe(const QByteArray &json, bool *ok = nullptr);
 WdsfWettbewerb liesWdsfWettbewerb(const QByteArray &json, bool *ok = nullptr);
 // `medientyp` (Content-Type der Antwort) entscheidet über Paar, Team oder Einzel.

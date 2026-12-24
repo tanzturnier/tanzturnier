@@ -391,6 +391,20 @@ void WdsfClient::startpruefung(const QList<int> &min, const QList<int> &wettbewe
          lesend<QList<WdsfStartpruefung>>(std::move(antwort), ohneTyp(liesWdsfStartpruefungen)));
 }
 
+void WdsfClient::gruppen(const QString &ort, const QDate &von, const QDate &bis, WdsfRueckruf<QList<WdsfGruppe>> antwort)
+{
+    hole(QStringLiteral("/group"),
+         {{QStringLiteral("Location"), ort.trimmed()},
+          {QStringLiteral("FromDate"), von.toString(Qt::ISODate)},
+          {QStringLiteral("ToDate"), bis.toString(Qt::ISODate)}},
+         Klasse::Gefiltert, lesend<QList<WdsfGruppe>>(std::move(antwort), ohneTyp(liesWdsfGruppen)));
+}
+
+void WdsfClient::gruppe(int id, WdsfRueckruf<WdsfGruppe> antwort)
+{
+    hole(QStringLiteral("/group/%1").arg(id), {}, Klasse::Einzel, lesend<WdsfGruppe>(std::move(antwort), ohneTyp(liesWdsfGruppe)));
+}
+
 void WdsfClient::wettbewerbe(const WdsfWettbewerbFilter &f, WdsfRueckruf<QList<WdsfWettbewerb>> antwort)
 {
     Parameter p{{QStringLiteral("From"), f.von.toString(Qt::ISODate)},

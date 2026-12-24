@@ -33,6 +33,7 @@ QJsonObject wettbewerb(int id, bool ganz)
                   {"coefficient", "1.25"}, // die API schreibt Zahlen auch als Text
                   {"lastmodifiedDate", "2027-01-02T03:04:05"}};
     if (ganz) {
+        o["type"] = "WORLD OPEN NS";
         o["eventId"] = 77;
         o["groupId"] = 5;
     } else {
@@ -161,6 +162,22 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
         return antwort("age.verifications", json(l));
     });
 
+    const QJsonObject gruppe{{"id", 5}, {"location", "Musterstadt"}, {"country", "Germany"}, {"startDate", "2027-03-13"}, {"endDate", "2027-03-14"}};
+    get(QStringLiteral("/group"), [this, gruppe](const HttpAnfrage &a) {
+        if (auto v = vorab(QStringLiteral("/group"), a))
+            return *v;
+        const QString ort = a.query().queryItemValue("Location", QUrl::FullyDecoded);
+        return antwort("groups", json(ort.isEmpty() || ort == QLatin1String("Musterstadt") ? QJsonArray{gruppe} : QJsonArray{}));
+    });
+    get(QStringLiteral("/group/<arg>"), [this, gruppe](int id, const HttpAnfrage &a) {
+        if (auto v = vorab(QStringLiteral("/group/%1").arg(id), a))
+            return *v;
+        QJsonObject g = gruppe;
+        g["id"] = id;
+        g["competitions"] = QJsonArray{QJsonObject{{"id", 1000}}, QJsonObject{{"id", "1001"}}};
+        return antwort("group", json(g));
+    });
+
     get(QStringLiteral("/competition"), [this](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/competition"), a))
             return *v;
@@ -177,7 +194,7 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
             seite = std::max(0, seite - 1);
         }
         // Ein Filter engt auf wenige ein, damit Tests beides sehen.
-        const int gesamt = q.hasQueryItem("Location") ? 3 : wettbewerbe;
+        const int gesamt = q.hasQueryItem("Location") ? 3 : q.hasQueryItem("GroupId") ? 2 : wettbewerbe;
         const int groesse = std::min(verlangt, groessteSeite);
         if (seite > 0 && seite * groesse >= gesamt)
             return ungueltig;
