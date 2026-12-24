@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         qt6-base-dev qt6-base-private-dev qt6-base-dev-tools qt6-httpserver-dev qt6-websockets-dev \
         libgl-dev libxkbcommon-dev libcups2-dev \
         libcurl4-openssl-dev libssh2-1-dev libsecret-1-dev \
-        fonts-dejavu-core \
+        fonts-dejavu-core fonts-liberation \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Normaler Benutzer: Tests wie „Speichern in schreibgeschützten Ordner" sind

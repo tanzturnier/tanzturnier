@@ -53,6 +53,11 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     auswahl.cpp
     einstellungsseiten.h
     einstellungsseiten.cpp
+    zeitachse.h
+    zeitachse.cpp
+    zeitplanseite.h
+    zeitplanseite.cpp
+    zeitplanselbsttest.cpp
     turnierfenster.h
     turnierfenster.cpp
     druckdialog.h

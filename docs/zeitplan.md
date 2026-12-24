@@ -1,8 +1,11 @@
 # Zeitplan (Konzept)
 
-Stand: 2026-12-24. Gebaut ist Schritt 1 der Umsetzung, der Kern
-(`kern/zeitplan.h`, Tests in `tests/tst_zeitplan.cpp`). Oberfläche, Displays,
-Druck und Anbindung sind noch Konzept.
+Stand: 2026-12-24. Gebaut sind Schritt 1 der Umsetzung, der Kern
+(`kern/zeitplan.h`, Tests in `tests/tst_zeitplan.cpp`), und Schritt 2, die
+Seite „Zeitplan“ (`app/zeitplanseite.h`, `app/zeitachse.h`, geprüft im
+Selbsttest) mit dem Ausdruck als Tabelle. Ist-Zeiten in der Oberfläche,
+Displays und Anbindung sind noch Konzept; was an Schritt 2 fehlt, steht unter
+„Umsetzung Schritt 2“.
 
 Der Zeitplan plant vor dem Turnier die Runden aller Turniere je Tag und Fläche
 aus den aktuellen Starterzahlen, zeigt sie als Zeitachse und führt am Turniertag
@@ -354,6 +357,34 @@ Online-Tool Gateway für die Verteilung im Internet.
 - Im Turnierprogramm: Senden über eine Warteschlange im Arbeits-Thread, nur
   vom Hauptrechner, Fehler als Hinweis in der Statuszeile. Der Ablauf hält
   nie an (Muster `LiveExport`).
+
+### Umsetzung Schritt 2
+
+So ist es gebaut, soweit das Konzept oben es offen lässt:
+
+- Verschieben ändert nur den Zeitplan, nicht Datum und Fläche in den
+  Turnierdaten. Weichen sie voneinander ab, steht das unter „Hinweise“.
+- Ziehen und Verschieben wird abgelehnt, wenn dadurch ein neuer harter Verstoß
+  entsteht. Eingaben in Feldern (Dauer, „nicht vor“) gehen immer, ein Verstoß
+  steht dann unter „Hinweise“. Bestehende Verstöße (etwa aus einer
+  geänderten Vorgabe) sperren den Plan nicht, sie stehen unter „Hinweise“.
+- Eine Siegerehrung vor dem Ende der Endrunde gilt als falsche Reihenfolge.
+- „Alle Turniere einplanen“ hängt die Turniere nach Tag und Uhrzeit auf ihren
+  Flächen an; Turniere ohne Datum bleiben im Vorrat.
+- Die Nachfrage „Ganzes Turnier / Nur die Auswahl“ kommt auch mit den Tasten.
+  Beim ganzen Turnier wandern die Pausen zwischen seinen Runden mit.
+- Tasten: Pfeile wählen, Alt mit Pfeil verschiebt, Eingabe oder F2 bearbeitet,
+  Entf nimmt aus dem Plan.
+- Der Verlauf für „Widerrufen“ beginnt neu, sobald der Plan von anderer Stelle
+  geändert wurde (Netz, gelöschtes Turnier).
+- Die Höchstzahl Paare je Fläche steht unter Stammdaten, Flächen („Max.
+  Paare“). Der Vorschlag für die Gruppenzahl beim Auslosen rechnet mit
+  derselben Vorgabe wie der Plan.
+- Im Netz plant der Hauptrechner, Arbeitsplätze sehen den Plan.
+
+Noch nicht gebaut: die Zeitachse im Druck (gedruckt wird die Tabelle), die
+Jetzt-Linie und Ist-Zeiten (Schritt 3), Hinweise zu Zeitgrenzen (siehe
+„Offen“).
 
 ## Mehrplatzbetrieb
 

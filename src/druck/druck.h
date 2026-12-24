@@ -222,6 +222,8 @@ enum class Liste {
     Medaillenspiegel,                 // Veranstaltung: Plätze 1–3 je Verein (LTV, Nation)
     // Startgeld (startgeldlisten.cpp, 2026-12-20)
     StartgeldAbrechnung,              // Veranstaltung: Soll/bezahlt/offen je Turnier, Kasse, offene Starter, Journal
+    // Zeitplan (kern/zeitplan.h, 2026-12-24)
+    Zeitplan,                         // Veranstaltung: je Tag und Fläche alle Positionen, Stand Entwurf/veröffentlicht
 };
 
 enum class Ebene { Veranstaltung, Turnier, Runde };

@@ -20,6 +20,7 @@
 #include "kern/startgeld.h"
 #include "kern/stichrunde.h"
 #include "kern/vorstellung.h"
+#include "kern/zeitplan.h"
 
 #include <QDir>
 #include <QFile>
@@ -566,7 +567,7 @@ private slots:
         // + Siegerehrungsliste (Turnier), Vorstellungsliste (Runde), Medaillenspiegel (Veranstaltung)
         QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 17);
         QCOMPARE(listenDerEbene(Ebene::Runde).size(), 8);
-        QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 11);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung
+        QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 12);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung, Zeitplan
     }
 
     void rundenauswahl()
@@ -653,7 +654,8 @@ private slots:
         for (Liste l : listenDerEbene(Ebene::Runde))
             QVERIFY2(grund(l, 0).isEmpty(), qPrintable(listenName(l) + grund(l, 0)));
         for (Liste l : listenDerEbene(Ebene::Veranstaltung))
-            QVERIFY2(grund(l, -1, -1).isEmpty(), qPrintable(listenName(l) + grund(l, -1, -1)));
+            if (l != Liste::Zeitplan) // hier nichts eingeplant; geprüft in veranstaltungsweiteListen
+                QVERIFY2(grund(l, -1, -1).isEmpty(), qPrintable(listenName(l) + grund(l, -1, -1)));
         // Endrunde: keine Auslosung gespeichert, keine Folgerunde
         QVERIFY(grund(Liste::Wertungsrichterzettel, 1).isEmpty());
         QVERIFY(grund(Liste::Wertungen, 1).isEmpty());
@@ -1165,6 +1167,29 @@ private slots:
         QCOMPARE(prog.abschnitte.size(), 2); // zwei Tage
         QCOMPARE(prog.abschnitte[0].zeilen[0].zellen[3], QStringLiteral("15")); // 16 gemeldet, 1 abgemeldet
         QVERIFY(prog.abschnitte[0].ueberschrift.contains(QStringLiteral("19. Dezember 2026")));
+        // Zeitplan: ohne Plan mit Grund, sonst je Tag und Fläche ein Abschnitt mit Stand.
+        QVERIFY(!erzeuge(w, {Liste::Zeitplan, -1}).fehler.isEmpty());
+        Veranstaltung zp = w;
+        zp.turniere[0].datum = "2026-12-19";
+        zp.turniere[0].uhrzeit = "14:00";
+        QVERIFY(planeTurnierEin(zp, zp.turniere[0].id, "2026-12-19", 0));
+        Dokument plan2 = erzeuge(zp, {Liste::Zeitplan, -1});
+        QVERIFY2(plan2.fehler.isEmpty(), qPrintable(plan2.fehler));
+        QCOMPARE(plan2.abschnitte.size(), 1);
+        QCOMPARE(plan2.abschnitte[0].zeilen[0].zellen[0], QStringLiteral("14:00"));
+        QVERIFY(plan2.abschnitte[0].zeilen.last().zellen[2].endsWith(QStringLiteral("Siegerehrung")));
+        QCOMPARE(plan2.abschnitte[0].kopfzeilen, QStringList(QStringLiteral("Stand: Entwurf")));
+        veroeffentlicheZeitplan(zp, "2026-12-01T10:00:00");
+        QCOMPARE(erzeuge(zp, {Liste::Zeitplan, -1}).abschnitte[0].kopfzeilen,
+                 QStringList(QStringLiteral("Stand: veröffentlicht am 01.12.2026 10:00")));
+        Druckauftrag en{Liste::Zeitplan, -1};
+        en.sprache = DruckSprache::Englisch;
+        leereFehlendeDruckuebersetzungen();
+        zp.zeitplan.tage[0].beginn = "15:00";
+        plan2 = erzeuge(zp, en);
+        QCOMPARE(plan2.abschnitte[0].kopfzeilen,
+                 QStringList(QStringLiteral("Status: draft, changed since publication on 1 Dec 2026, 10:00")));
+        QCOMPARE(fehlendeDruckuebersetzungen(), QStringList());
         const Dokument ges = erzeuge(w, {Liste::GesamteStartliste, -1});
         QCOMPARE(ges.abschnitte[0].zeilen.size(), 16);
         QCOMPARE(erzeuge(w, {Liste::WertungsrichterPanels, -1}).abschnitte[0].zeilen.size(), 5);

@@ -62,6 +62,7 @@ QT_QPA_PLATFORM=offscreen build/linux/src/app/tanzturnier --selbsttest
 
 - Hochladen: Debian 13 baut `libcurl4-openssl-dev` mit libssh2 (nach Paketangaben; nicht im Container geprüft). Andere Distributionen (z. B. Ubuntu) bauen libcurl teils mit libssh: CMake findet dann SFTP und baut, das Programm meldet aber zur Laufzeit „ohne SFTP über libssh2“ und lädt nicht hoch (Hostschlüssel-Pinning per SHA-256 gibt es nur mit libssh2). Ohne libsecret merkt sich das Programm Kennwörter nur für die Sitzung.
 - Ubuntu 24.04 liefert nur Qt 6.4 → zu alt; Qt über den Qt-Installer oder `aqtinstall` holen und `CMAKE_PREFIX_PATH` setzen.
+- Druckschrift: Gedruckt wird in Helvetica, ersatzweise Arial, Liberation Sans oder Nimbus Sans (gleiche Buchstabenbreiten). Unter Linux muss eine davon installiert sein, z. B. `sudo apt install fonts-liberation`, auch auf Rechnern, die nur das fertige Paket nutzen. Sonst druckt das Programm in einer breiteren Schrift und kürzt Text in schmalen Spalten; `tst_druck` schlägt dann in den Startgeld-Tests fehl.
 - Pro Compiler-Job werden ca. 1,5 GB RAM gebraucht; bei wenig Speicher `cmake --build … -j2`.
 
 Im Container (für Rechner ohne Linux, benötigt Docker):

@@ -318,12 +318,16 @@ FlaechenSeite::FlaechenSeite(Kontext &k, QWidget *eltern)
     knoepfe->addStretch();
     layout->addLayout(knoepfe);
     m_tabelle = neueTabelle(this, {tr("Kürzel"), tr("Belag"), tr("Länge (m)"), tr("Breite (m)"), tr("Halle"),
-                                   tr("Turniere")});
+                                   tr("Turniere"), tr("Max. Paare")});
+    m_tabelle->horizontalHeaderItem(6)->setToolTip(tr("So viele Paare tanzen im Normalfall höchstens zugleich. Leer = Vorgabe "
+                                                      "des Zeitplans; je Turnier und je Runde im Zeitplan übersteuerbar."));
     m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_tabelle->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
     layout->addWidget(m_tabelle, 1);
     layout->addWidget(hinweis(tr("Die Fläche wird je Turnier im Reiter „Allgemein“ gewählt. Felder direkt in der "
-                                 "Tabelle bearbeiten."),
+                                 "Tabelle bearbeiten. „Max. Paare“: so viele tanzen im Normalfall höchstens zugleich; danach "
+                                 "richten sich die Gruppen im Zeitplan und der Vorschlag beim Auslosen (leer = Vorgabe des "
+                                 "Zeitplans)."),
                               this));
     connect(m_tabelle, &QTableWidget::itemChanged, this, &FlaechenSeite::zelleGeaendert);
     connect(plus, &QPushButton::clicked, this, [this] {
@@ -349,6 +353,9 @@ void FlaechenSeite::zeige(int)
         m_tabelle->setItem(z, 3, new QTableWidgetItem(zahl(f.breite)));
         m_tabelle->setItem(z, 4, new QTableWidgetItem(qs(f.halle)));
         m_tabelle->setItem(z, 5, festesItem(QString::number(turniereAufFlaeche(v, f.id)), Qt::AlignCenter));
+        auto *paare = new QTableWidgetItem(f.maxPaare > 0 ? QString::number(f.maxPaare) : QString());
+        paare->setTextAlignment(Qt::AlignCenter);
+        m_tabelle->setItem(z, 6, paare);
     }
     m_fuellt = false;
 }
@@ -408,6 +415,15 @@ void FlaechenSeite::zelleGeaendert(QTableWidgetItem *item)
     case 2: f.laenge = QLocale().toDouble(text); break;
     case 3: f.breite = QLocale().toDouble(text); break;
     case 4: f.halle = ss(text); break;
+    case 6: {
+        bool ok = false;
+        const int n = text.toInt(&ok);
+        f.maxPaare = ok && n > 0 ? std::min(n, 99) : 0;
+        m_fuellt = true; // ungültige Eingabe nicht stehen lassen
+        item->setText(f.maxPaare > 0 ? QString::number(f.maxPaare) : QString());
+        m_fuellt = false;
+        break;
+    }
     default: return;
     }
     m_k.geaendert();

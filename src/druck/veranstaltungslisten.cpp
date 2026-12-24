@@ -1,12 +1,14 @@
 // Veranstaltungsweite Listen: Wertungsrichter, Panels, Offizielle,
-// Einsatzpläne, gesamte Startliste, Programm, Blanko-Endrundentabelle
+// Einsatzpläne, gesamte Startliste, Programm, Zeitplan, Blanko-Endrundentabelle
 // (Medaillenspiegel: moderationslisten.cpp).
 #include "druck.h"
 #include "intern.h"
 
 #include "kern/stammdaten.h"
+#include "kern/zeitplan.h"
 
 #include <QDate>
+#include <QDateTime>
 #include <QLocale>
 
 #include <algorithm>
@@ -260,6 +262,83 @@ Dokument programm(const Veranstaltung &v)
     return d;
 }
 
+// Zeitplan je Tag und Fläche mit den geplanten Zeiten (nicht der Prognose).
+Dokument zeitplan(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::Zeitplan);
+    const Zeitplanrechnung e = berechneZeitplan(v);
+    if (e.zeiten.empty()) {
+        d.fehler = QStringLiteral("Der Zeitplan ist noch leer.");
+        return d;
+    }
+    const auto am = [](const std::string &iso) { return zeitpunkt(QDateTime::fromString(q(iso), Qt::ISODate), sprache()); };
+    const std::string &um = v.zeitplan.veroeffentlichtUm;
+    const QString stand = um.empty() ? tx("Stand: Entwurf")
+                          : abweichendVomVeroeffentlichten(v)
+                              ? tx("Stand: Entwurf, geändert seit der Veröffentlichung am %1").arg(am(um))
+                              : tx("Stand: veröffentlicht am %1").arg(am(um));
+    std::map<int, std::vector<Planrunde>> runden; // für „Semi-final“ in der englischen Ausgabe
+    const auto letzteVorEndrunde = [&](const Zeitplanposition &p) {
+        auto [it, neu] = runden.try_emplace(p.turnierId);
+        if (neu)
+            for (const Turnier &t : v.turniere)
+                if (t.id == p.turnierId)
+                    it->second = planrunden(v, t);
+        for (std::size_t i = 0; i + 1 < it->second.size(); ++i)
+            if (it->second[i].kennung == p.runde)
+                return it->second[i + 1].kennung == "endrunde";
+        return false;
+    };
+    std::vector<const Zeitplantag *> tage;
+    for (const Zeitplantag &t : v.zeitplan.tage)
+        if (!t.positionen.empty())
+            tage.push_back(&t);
+    std::stable_sort(tage.begin(), tage.end(), [&](const Zeitplantag *a, const Zeitplantag *b) {
+        const auto rang = [&](const Zeitplantag *t) {
+            for (std::size_t i = 0; i < v.flaechen.size(); ++i)
+                if (v.flaechen[i].id == t->flaecheId)
+                    return i;
+            return v.flaechen.size();
+        };
+        return a->tag != b->tag ? a->tag < b->tag : rang(a) < rang(b);
+    });
+    for (const Zeitplantag *tag : tage) {
+        Abschnitt a;
+        const QDate dt = QDate::fromString(q(tag->tag), Qt::ISODate);
+        a.ueberschrift = englisch() ? QLocale(QLocale::English).toString(dt, QStringLiteral("dddd, d MMMM yyyy"))
+                                    : QLocale(QLocale::German).toString(dt, QStringLiteral("dddd, d. MMMM yyyy"));
+        if (const Flaeche *f = findeFlaeche(v, tag->flaecheId))
+            a.ueberschrift += QStringLiteral(" – ") + tx("Fläche") + QLatin1Char(' ') + q(f->kuerzel);
+        a.kopfzeilen << stand;
+        a.spalten = {{tx("Beginn"), 0.8}, {tx("Ende"), 0.8},           {tx("Programmpunkt"), 6},
+                     {tx("Paare"), 0.8, true}, {tx("Gruppen"), 0.9, true}, {tx("Tänze"), 0.8, true}};
+        for (const Zeitplanposition &p : tag->positionen) {
+            const Planzeit &z = *e.zeit(p.id);
+            if (z.ohneRunde)
+                continue; // kommt nach dem heutigen Stand nicht mehr vor
+            const auto uhr = [](const std::string &iso) { return iso.size() >= 16 ? q(iso.substr(11, 5)) : QString(); };
+            QString name;
+            if (p.art == Positionsart::FreierBlock) {
+                name = p.titel == "Pause" ? tx("Pause") : q(p.titel);
+            } else {
+                const auto t = std::find_if(v.turniere.begin(), v.turniere.end(),
+                                            [&](const Turnier &x) { return x.id == p.turnierId; });
+                name = kurzTitel(*t, static_cast<int>(t - v.turniere.begin())) + QStringLiteral(" – ");
+                name += p.art == Positionsart::Siegerehrung ? tx("Siegerehrung")
+                                                            : rundeText(planrundenName(p.runde, z.generalLook), letzteVorEndrunde(p));
+                if (p.art == Positionsart::Tanz)
+                    name += QStringLiteral(", ") + tanzName(z.taenze.front());
+            }
+            const bool runde = p.art == Positionsart::Runde || p.art == Positionsart::Tanz;
+            a.zeilen.append({{uhr(z.start), uhr(z.ende), name, runde ? QString::number(z.paare) : QString(),
+                              runde ? QString::number(z.gruppen) : QString(),
+                              runde ? QString::number(z.taenze.size()) : QString()}});
+        }
+        d.abschnitte << a;
+    }
+    return d;
+}
+
 Dokument blanko(const Veranstaltung &v)
 {
     Dokument d = kopf(v, -1, Liste::BlankoEndrundentabelle);
@@ -313,6 +392,7 @@ Dokument erzeugeVeranstaltungsliste(const Veranstaltung &v, Liste liste)
     case Liste::EinsatzplanTurnierleitung: return tlEinsatzplan(v);
     case Liste::GesamteStartliste: return gesamteStartliste(v);
     case Liste::Programm: return programm(v);
+    case Liste::Zeitplan: return zeitplan(v);
     case Liste::BlankoEndrundentabelle: return blanko(v);
     case Liste::Medaillenspiegel: return medaillenspiegelInhalt(v);
     case Liste::StartgeldAbrechnung: return startgeldabrechnungInhalt(v, true);

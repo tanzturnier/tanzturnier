@@ -14,6 +14,7 @@
 #include "daten/speicher.h"
 #include "druckdialog.h"
 #include "vorschau.h"
+#include "zeitplanseite.h"
 #include "sicherungsdialog.h"
 #include <QJsonObject>
 #include <QAction>
@@ -79,6 +80,8 @@ namespace tz {
 // Mehrplatz Stufe 2a, Rumpf in netzselbsttest.cpp.
 void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe);
 void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // checkinselbsttest.cpp
+void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
+                        const std::function<void(bool, const QString &)> &pruefe); // zeitplanselbsttest.cpp
 void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const QString &bildPfad,
                         const std::function<void(bool, const QString &)> &pruefe); // designerselbsttest.cpp
 
@@ -3257,6 +3260,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                                      : [&](const QString &name) { foto(f, variante(name)); });
     pruefe(f.pfad().isEmpty() && !f.speicherTaktLaeuft(), QStringLiteral("Nach dem Ordnertest keine Datei mehr am Fenster"));
 
+    zeitplanSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
+                                             : [&](const QString &name) { foto(f, variante(name)); },
+                       [](bool ok, const QString &text) { pruefe(ok, text); });
+
     // Großveranstaltung: 87 Turniere in der Navigation, Filter, Sprung in ein Turnier.
     {
         const Veranstaltung gross = grossVeranstaltung();
@@ -3605,9 +3612,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                 if (vorschauen.size() == vorher && !offen)
                     ++ohneVorschau;
                 // Stichrunden-Listen ohne angesetzte Stichrunde: Meldung statt Vorschau ist richtig.
-                // Ebenso die AJS-Listen ohne Runde mit absoluter Wertung.
+                // Ebenso die AJS-Listen ohne Runde mit absoluter Wertung und der leere Zeitplan.
                 if (vorschauen.size() == vorher && offen
-                    && (a->text().contains(QStringLiteral("Stichrunde")) || a->text().contains(QStringLiteral("AJS"))))
+                    && (a->text().contains(QStringLiteral("Stichrunde")) || a->text().contains(QStringLiteral("AJS"))
+                        || (a->text().contains(QStringLiteral("Zeitplan")) && f.veranstaltung().zeitplan.tage.empty())))
                     ++nurMeldung;
             }
         // Turnierlisten werden seit dem Turnierfenster-Umbau nur noch über
@@ -3967,6 +3975,32 @@ int schreibeUebersichtFotos(Hauptfenster &f, const QString &ordner)
     f.tagFilter()->setCurrentIndex(0);
     f.zeigeSeite(Seitenart::Wertungsrichter);
     ok = bild("5-stammdaten-aufgeklappt") && ok;
+    // Zeitplan: alles eingeplant, veröffentlicht, danach eine Fläche später begonnen.
+    f.setzeVeranstaltung(vor);
+    f.zeigeSeite(Seitenart::Zeitplan);
+    ZeitplanSeite *zp = f.zeitplanSeite();
+    ok = bild("6-zeitplan-leer") && ok;
+    zp->planeAlleEin();
+    zp->setzeRueckfrage([](const QString &, const QString &) { return true; });
+    zp->veroeffentliche();
+    zp->tabelle()->item(0, 0)->setText(QStringLiteral("10:20"));
+    ok = bild("7-zeitplan") && ok;
+    {
+        const Veranstaltung &pv = f.veranstaltung();
+        const Zeitplanposition &pp = pv.zeitplan.tage.front().positionen.at(2);
+        auto zeige = [&](QDialog &dlg, const char *name) {
+            dlg.show();
+            QApplication::processEvents();
+            return dlg.grab().save(QDir(ordner).filePath(QString::fromLatin1(name)));
+        };
+        PositionDialog a(pv, pp, QStringLiteral("Kin. D Standard, Endrunde"), &f);
+        Zeitplanposition frei = pv.zeitplan.tage.front().positionen.at(1);
+        PositionDialog b(pv, frei, QStringLiteral("Pause"), &f);
+        ZeitvorgabenDialog c(pv, 0, {}, &f);
+        ZeitvorgabenDialog e(pv, pp.turnierId, QStringLiteral("Kin. D Standard"), &f);
+        ok = zeige(a, "8-position.png") && zeige(b, "9-freier-block.png") && zeige(c, "10-vorgaben.png")
+             && zeige(e, "11-vorgaben-turnier.png") && ok;
+    }
     return ok ? 0 : 1;
 }
 
