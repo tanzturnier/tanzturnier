@@ -1,4 +1,4 @@
-// Sprache der Programmoberfläche (NFA-03, docs/mehrsprachigkeit.md).
+// Sprache der Programmoberfläche (docs/mehrsprachigkeit.md).
 //
 // Quellsprache ist Deutsch. Übersetzungen liegen in uebersetzungen/*.ts und
 // stecken als ":/i18n/*.qm" im Programm. Die Wahl gilt ab dem nächsten Start:

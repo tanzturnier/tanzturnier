@@ -310,7 +310,7 @@ private slots:
         QCOMPARE(r["kreuzvorgabe"].toInt(), 3);
         QCOMPARE(r["rundenName"].toString(), QString("Vorrunde"));
         QCOMPARE(r["turnier"].toString(), QString("Hgr. C Standard"));
-        QCOMPARE(r["rundenNameEn"].toString(), QString("First round")); // Sprachwahl am Gerät (DIG-05)
+        QCOMPARE(r["rundenNameEn"].toString(), QString("First round")); // Sprachwahl am Gerät
         QCOMPARE(r["turnierEn"].toString(), QString("Adult C Standard"));
         QCOMPARE(r["startnummern"].toArray().size(), 6);
         const QJsonArray taenze = r["taenze"].toArray();

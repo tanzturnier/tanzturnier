@@ -152,7 +152,7 @@ void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<
 // Entfernt einen Wertungsrichter aus der zentralen Liste und allen Zuteilungen.
 void entferneWertungsrichter(Veranstaltung &v, int id);
 
-// Sprache der Wertungsgeräte (DIG-05), "de" oder "en".
+// Sprache der Wertungsgeräte, "de" oder "en".
 // Bis zur Anmeldung: Englisch, sobald die Veranstaltung ein WDSF-Turnier hat, sonst Deutsch.
 std::string grundsprache(const Veranstaltung &v);
 // Aus der Nation (WDSF-/ISO-Code oder Name): Deutsch für Deutschland,

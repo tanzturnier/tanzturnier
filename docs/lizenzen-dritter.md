@@ -5,7 +5,7 @@ Tanzturnier selbst steht unter der EUPL 1.2 (`LICENSE`). Diese Übersicht nennt 
 | Bestandteil | Verwendung | Lizenz | Bemerkung |
 |---|---|---|---|
 | Qt 6 (Core, Gui, Widgets, PrintSupport, Network, WebSockets) | dynamisch gebunden, liegt den Paketen bei | LGPL 3 (oder kommerziell) | Lizenztext und Hinweis beilegen, Austausch der Bibliotheken möglich halten |
-| **Qt HTTP Server** | `src/server/webserver.*`, `src/app/videofernsteuerung.*` | **nur GPL 3** oder kommerziell | Solange es eingebunden ist, gelten für ausgelieferte Programme die Pflichten der GPL 3. Siehe ADR-26 |
+| **Qt HTTP Server** | `src/server/webserver.*`, `src/app/videofernsteuerung.*`, `src/online/onlineempfaenger.*` | **nur GPL 3** oder kommerziell | Solange es eingebunden ist, gelten für ausgelieferte Programme die Pflichten der GPL 3. Siehe ADR-26 |
 | OpenSSL 3 | `src/netz` | Apache 2.0 | |
 | libcurl, libssh2 | Hochladen (optional) | curl-Lizenz, BSD-3-Clause | |
 | libsecret | Passwortablage unter Linux (optional) | LGPL 2.1 oder neuer | kommt vom System |

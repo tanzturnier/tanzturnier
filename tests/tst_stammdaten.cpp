@@ -48,7 +48,7 @@ class TstStammdaten : public QObject {
     Q_OBJECT
 
 private slots:
-    // Sprache der Wertungsgeräte (DIG-05).
+    // Sprache der Wertungsgeräte.
     void spracheDerWertungsgeraete()
     {
         for (const char *n : {"GER", "de", "Deutschland", " Österreich ", "ÖSTERREICH", "AUT", "SUI", "CHE", "Liechtenstein"})
