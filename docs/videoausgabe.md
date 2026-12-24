@@ -9,6 +9,9 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Links: Turnier (Vorgabe: das laufende), Runde, Tanz, Gruppe, Paar, Offizieller, Platz, Seite, zwei Zeilen Infotext.
   Tanz, Paar, Offizieller und Platz haben Zurück-/Vor-Knöpfe (◀ ▶).
   Bei „Platz“ steht der Sieger am Ende: Vorgabe ist der letzte Platz der Endrunde, ▶ geht zum nächstbesseren.
+- Filter: Vor dem Turnier lässt sich die Liste nach Tag und Fläche filtern (Vorgabe: alle). Die Filter stehen nur da, wenn es mehrere Tage oder Flächen gibt; zur Wahl stehen nur Flächen, auf denen am gewählten Tag getanzt wird.
+  - Passt das gewählte Turnier nicht zum Filter, wechselt die Vorschau zum laufenden, sonst zum ersten passenden Turnier. Das Sendebild bleibt stehen.
+  - Wird das gewählte Turnier verlegt, bleibt es gewählt; ein Filter, der nicht mehr passt, springt auf „alle“ zurück.
 - Darunter ein Knopf je Einblendung: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr.
   - Der Knopf legt die Einblendung nur in die Vorschau; nochmals drücken leert sie. Auch Blättern und Infotext ändern nur die Vorschau.
 - Rechts zwei Bilder: links die Vorschau, rechts mit rotem Rahmen das Sendebild.

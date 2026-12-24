@@ -39,6 +39,8 @@
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
+class QFormLayout;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QPainter;
@@ -248,6 +250,12 @@ protected:
     void showEvent(QShowEvent *e) override;
 
 private:
+    // Tag- und Flächenfilter vor der Turnierliste. Es stehen nur Flächen zur
+    // Wahl, auf denen am gewählten Tag getanzt wird: die Liste ist nie leer.
+    void fuelleFilter();
+    bool passtZumFilter(const Turnier &t) const;
+    void hebeFilterAuf();
+    void filterGeaendert();
     void fuelleTurniere();
     void fuelleRunden();
     void fuelleAbhaengige();
@@ -285,6 +293,9 @@ private:
     Videogestaltung m_gestaltung;
     bool m_fuellt = false;
 
+    QFormLayout *m_form;
+    QHBoxLayout *m_filterZeile;
+    QComboBox *m_tagFilter, *m_flaechenFilter; // Eintrag 0 = alle
     QComboBox *m_turnier, *m_runde, *m_tanz, *m_paar, *m_offizieller, *m_platz, *m_bildschirm, *m_hintergrund;
     QSpinBox *m_gruppe, *m_seite;
     QLineEdit *m_text1, *m_text2;

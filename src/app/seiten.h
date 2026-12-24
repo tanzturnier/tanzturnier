@@ -93,6 +93,9 @@ Runde *endrunde(Turnier &t);
 const Runde *endrunde(const Turnier &t);
 // Anzeigename: Titel oder aus Startgruppe/Klasse/Art gebildet.
 QString anzeigeTitel(const Turnier &t, int index);
+// Beschriftungen der Tag- und Flächenfilter: „So. 20.12.“, „Fläche A“.
+QString tagFilterText(const std::string &iso);
+QString flaechenFilterText(const Flaeche &f);
 QString paarName(const Starter &s);
 // Wertungsrichter der Runde in Spaltenreihenfolge (nullptr = unbekannte ID).
 std::vector<const Wertungsrichter *> richterDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r);

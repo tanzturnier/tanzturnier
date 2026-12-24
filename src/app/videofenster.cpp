@@ -2,6 +2,7 @@
 // videoausgabe.h). Das Steuerfenster liest das Modell nur; es ändert nichts
 // und ist deshalb auch am Arbeitsplatz „nur Ansicht“ erreichbar.
 #include "videoausgabe.h"
+#include "seiten.h"
 #include "systemfarben.h"
 #include "videofernsteuerung.h"
 
@@ -219,7 +220,24 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *links = new QVBoxLayout(linkeSpalte);
     links->setContentsMargins(0, 0, 0, 0);
     auto *form = new QFormLayout;
+    m_form = form;
+    m_tagFilter = new QComboBox;
+    m_tagFilter->setObjectName(QStringLiteral("videotagfilter"));
+    m_tagFilter->setToolTip(tr("Nur Turniere dieses Tages zur Wahl stellen"));
+    m_tagFilter->setAccessibleName(tr("Tag"));
+    m_flaechenFilter = new QComboBox;
+    m_flaechenFilter->setObjectName(QStringLiteral("videoflaechenfilter"));
+    m_flaechenFilter->setToolTip(tr("Nur Turniere auf dieser Fläche zur Wahl stellen"));
+    m_flaechenFilter->setAccessibleName(tr("Fläche"));
+    m_filterZeile = new QHBoxLayout;
+    m_filterZeile->setContentsMargins(0, 0, 0, 0);
+    for (QComboBox *box : {m_tagFilter, m_flaechenFilter}) {
+        box->setMinimumContentsLength(8);
+        box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        m_filterZeile->addWidget(box, 1);
+    }
     m_turnier = new QComboBox;
+    m_turnier->setObjectName(QStringLiteral("videoturnier"));
     m_runde = new QComboBox;
     m_tanz = new QComboBox;
     m_gruppe = new QSpinBox;
@@ -266,6 +284,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         else
             form->addRow(l, feld);
     };
+    reihe(tr("Filter:"), m_tagFilter, m_filterZeile);
     form->addRow(tr("&Turnier:"), m_turnier);
     form->addRow(tr("&Runde:"), m_runde);
     reihe(tr("T&anz:"), m_tanz, mitSchritten(m_tanz));
@@ -458,6 +477,8 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     }
 
     // --- Verbindungen ---
+    for (QComboBox *box : {m_tagFilter, m_flaechenFilter})
+        connect(box, &QComboBox::currentIndexChanged, this, [this] { filterGeaendert(); });
     connect(m_turnier, &QComboBox::currentIndexChanged, this, [this] {
         if (m_fuellt)
             return;
@@ -614,9 +635,14 @@ const Runde *VideoSteuerung::runde() const
 
 void VideoSteuerung::setzeTurnier(int index)
 {
-    const int i = m_turnier->findData(index);
-    if (i < 0)
+    if (index < 0 || static_cast<std::size_t>(index) >= m_v.turniere.size())
         return;
+    // Ausdrücklich verlangt (z. B. aus dem Hauptfenster): der Filter weicht.
+    if (!passtZumFilter(m_v.turniere[static_cast<std::size_t>(index)])) {
+        hebeFilterAuf();
+        fuelleTurniere();
+    }
+    const int i = m_turnier->findData(index);
     m_turnier->setCurrentIndex(i); // löst fuelleRunden/uebernehmeAuswahl aus, wenn neu
     if (m_wahl.turnier != index) {
         fuelleRunden();
@@ -624,8 +650,82 @@ void VideoSteuerung::setzeTurnier(int index)
     }
 }
 
+void VideoSteuerung::fuelleFilter()
+{
+    const QSignalBlocker b1(m_tagFilter);
+    const QSignalBlocker b2(m_flaechenFilter);
+    const auto tage = turniereNachTagen(m_v);
+
+    const QVariant tagVorher = m_tagFilter->currentData();
+    m_tagFilter->clear();
+    m_tagFilter->addItem(tr("Alle Tage"), QString());
+    for (const auto &[tag, indizes] : tage)
+        m_tagFilter->addItem(tagFilterText(tag), q(tag));
+    waehleNachDaten(m_tagFilter, tagVorher, 0);
+
+    // Flächen mit Turnieren: überhaupt (Sichtbarkeit) und am gewählten Tag (Auswahl).
+    QSet<int> alle, amTag;
+    for (const auto &[tag, indizes] : tage)
+        for (int i : indizes) {
+            const int id = m_v.turniere[static_cast<std::size_t>(i)].flaecheId;
+            const int fl = findeFlaeche(m_v, id) ? id : 0;
+            alle.insert(fl);
+            if (m_tagFilter->currentIndex() == 0 || m_tagFilter->currentData().toString() == q(tag))
+                amTag.insert(fl);
+        }
+    const QVariant flaecheVorher = m_flaechenFilter->currentData();
+    m_flaechenFilter->clear();
+    m_flaechenFilter->addItem(tr("Alle Flächen"), -1);
+    for (const Flaeche &f : m_v.flaechen)
+        if (amTag.contains(f.id))
+            m_flaechenFilter->addItem(flaechenFilterText(f), f.id);
+    if (amTag.contains(0))
+        m_flaechenFilter->addItem(tr("Ohne Fläche"), 0);
+    waehleNachDaten(m_flaechenFilter, flaecheVorher, 0);
+
+    // Wo es nichts zu wählen gibt, steht auch kein Filter.
+    const bool mehrereTage = tage.size() > 1;
+    const bool mehrereFlaechen = alle.size() > 1;
+    m_form->setRowVisible(m_filterZeile, mehrereTage || mehrereFlaechen);
+    m_tagFilter->setVisible(mehrereTage);
+    m_flaechenFilter->setVisible(mehrereFlaechen);
+}
+
+bool VideoSteuerung::passtZumFilter(const Turnier &t) const
+{
+    if (m_tagFilter->currentIndex() > 0 && m_tagFilter->currentData().toString() != q(t.datum))
+        return false;
+    if (m_flaechenFilter->currentIndex() <= 0)
+        return true;
+    return m_flaechenFilter->currentData().toInt() == (findeFlaeche(m_v, t.flaecheId) ? t.flaecheId : 0);
+}
+
+void VideoSteuerung::hebeFilterAuf()
+{
+    {
+        const QSignalBlocker b1(m_tagFilter);
+        const QSignalBlocker b2(m_flaechenFilter);
+        m_tagFilter->setCurrentIndex(0);
+        m_flaechenFilter->setCurrentIndex(0);
+    }
+    fuelleFilter(); // wieder die Flächen aller Tage
+}
+
+void VideoSteuerung::filterGeaendert()
+{
+    fuelleFilter();
+    fuelleTurniere();
+    fuelleRunden();
+    uebernehmeAuswahl();
+}
+
 void VideoSteuerung::aktualisiere()
 {
+    fuelleFilter();
+    // Verlegt jemand das gewählte Turnier auf einen anderen Tag oder eine andere
+    // Fläche, bleibt es gewählt; der Filter weicht.
+    if (const Turnier *t = turnier(); t && !passtZumFilter(*t))
+        hebeFilterAuf();
     fuelleTurniere();
     fuelleRunden();
     pruefeSendung();
@@ -641,16 +741,21 @@ void VideoSteuerung::fuelleTurniere()
     int laufend = -1;
     for (std::size_t i = 0; i < m_v.turniere.size(); ++i) {
         const Turnier &t = m_v.turniere[i];
+        if (!passtZumFilter(t))
+            continue;
         QString titel = videoTurnierName(t);
         if (titel.isEmpty())
             titel = tr("Turnier %1").arg(static_cast<int>(i) + 1);
         m_turnier->addItem(titel, static_cast<int>(i));
         if (laufend < 0 && turnierstand(t).zustand == Turnierzustand::Laeuft)
-            laufend = static_cast<int>(i);
+            laufend = m_turnier->count() - 1;
     }
     // Vorgabe: das laufende Turnier.
     waehleNachDaten(m_turnier, alt, std::max(laufend, 0));
-    m_wahl.turnier = datenInt(m_turnier, -1);
+    const int neu = datenInt(m_turnier, -1);
+    if (neu != m_wahl.turnier)
+        m_wahl.runde = -1; // die Runde gehörte zum bisherigen Turnier
+    m_wahl.turnier = neu;
     m_fuellt = vorher;
 }
 

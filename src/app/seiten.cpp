@@ -99,6 +99,22 @@ const Runde *endrunde(const Turnier &t)
     return endrunde(const_cast<Turnier &>(t));
 }
 
+QString tagFilterText(const std::string &iso)
+{
+    const QDate d = QDate::fromString(qs(iso), Qt::ISODate);
+    return d.isValid() ? QLocale(QLocale::German).toString(d, QStringLiteral("ddd dd.MM.")) : qs(iso);
+}
+
+QString flaechenFilterText(const Flaeche &f)
+{
+    QString text = qs(f.kuerzel).trimmed();
+    if (text.isEmpty())
+        text = qs(f.halle).trimmed();
+    if (text.isEmpty())
+        text = QString::number(f.id);
+    return QObject::tr("Fläche %1").arg(text);
+}
+
 QString anzeigeTitel(const Turnier &t, int index)
 {
     if (!t.titel.empty()) {

@@ -13,6 +13,7 @@
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
@@ -1183,6 +1184,79 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             }
         st.aktualisiere();
         probe(st.sendeszene().form == Videoform::Leer, QStringLiteral("anderes Paar unter derselben Nummer wird weggenommen"));
+    }
+    // Turnierwahl nach Tag und Fläche.
+    {
+        auto probe = [&](bool gut, const QString &name) {
+            if (!gut)
+                ++fehler;
+            melde((gut ? QStringLiteral("Filterprobe in Ordnung: %1") : QStringLiteral("FEHLER: Filterprobe %1")).arg(name));
+        };
+        Veranstaltung w = v;
+        w.flaechen = {Flaeche{1, "A", "", 0, 0, ""}, Flaeche{2, "B", "", 0, 0, ""}};
+        const Turnier vorlage = v.turniere[0];
+        w.turniere.clear();
+        // Samstag Fläche A, A und B, Sonntag A und ohne Fläche.
+        const std::vector<std::pair<std::string, int>> plan = {
+            {"2026-12-19", 1}, {"2026-12-19", 1}, {"2026-12-19", 2}, {"2026-12-20", 1}, {"2026-12-20", 0}};
+        for (std::size_t i = 0; i < plan.size(); ++i) {
+            Turnier t = vorlage;
+            t.id = 9001 + static_cast<int>(i);
+            t.datum = plan[i].first;
+            t.flaecheId = plan[i].second;
+            w.turniere.push_back(t);
+        }
+        w.turniere[4].runden.resize(1);
+        VideoSteuerung st(w);
+        auto *tag = st.findChild<QComboBox *>(QStringLiteral("videotagfilter"));
+        auto *flaeche = st.findChild<QComboBox *>(QStringLiteral("videoflaechenfilter"));
+        auto *liste = st.findChild<QComboBox *>(QStringLiteral("videoturnier"));
+        auto waehle = [](QComboBox *box, const QVariant &d) { box->setCurrentIndex(box->findData(d)); };
+        auto inhalt = [liste] {
+            QList<int> l;
+            for (int i = 0; i < liste->count(); ++i)
+                l << liste->itemData(i).toInt();
+            return l;
+        };
+        probe(inhalt() == QList<int>({0, 1, 2, 3, 4}) && tag->count() == 3 && flaeche->count() == 4,
+              QStringLiteral("ohne Filter stehen alle Turniere zur Wahl"));
+        st.setzeTurnier(1);
+        st.schalte(Videobild::Paar);
+        st.sende();
+        const Videoszene gesendet = st.sendeszene();
+        waehle(tag, QStringLiteral("2026-12-19"));
+        probe(inhalt() == QList<int>({0, 1, 2}) && st.wahl().turnier == 1 && flaeche->findData(0) < 0,
+              QStringLiteral("Tag gewählt, passendes Turnier bleibt gewählt"));
+        waehle(flaeche, 2);
+        probe(inhalt() == QList<int>({2}) && st.wahl().turnier == 2, QStringLiteral("Tag und Fläche zusammen"));
+        probe(gesendet.form != Videoform::Leer && st.sendeszene() == gesendet && st.sendewahl().turnier == 1,
+              QStringLiteral("Filtern ändert die Sendung nicht"));
+        st.resize(st.sizeHint().expandedTo(QSize(1100, 700)));
+        st.setAttribute(Qt::WA_DontShowOnScreen);
+        st.show();
+        probe(st.grab().save(dir.filePath(QStringLiteral("steuerfenster-filter.png"))), QStringLiteral("steuerfenster-filter.png"));
+        waehle(tag, QStringLiteral("2026-12-20"));
+        probe(inhalt() == QList<int>({3, 4}) && flaeche->currentIndex() == 0,
+              QStringLiteral("Fläche ohne Turnier an diesem Tag fällt weg"));
+        waehle(flaeche, 0);
+        probe(inhalt() == QList<int>({4}) && st.wahl().runde == 0,
+              QStringLiteral("„Ohne Fläche“, Runde gehört zum neuen Turnier"));
+        w.turniere[4].flaecheId = 1;
+        st.aktualisiere();
+        probe(st.wahl().turnier == 4 && inhalt() == QList<int>({3, 4}),
+              QStringLiteral("verlegt auf andere Fläche: nur der Flächenfilter weicht"));
+        w.turniere[4].datum = "2026-12-19";
+        st.aktualisiere();
+        probe(st.wahl().turnier == 4 && liste->count() == 5, QStringLiteral("verlegt auf anderen Tag: bleibt gewählt, Filter aufgehoben"));
+        waehle(flaeche, 2);
+        st.setzeTurnier(3);
+        probe(st.wahl().turnier == 3 && liste->count() == 5, QStringLiteral("verlangtes Turnier hebt den Filter auf"));
+        for (Turnier &t : w.turniere) {
+            t.datum = "2026-12-19";
+            t.flaecheId = 1;
+        }
+        st.aktualisiere();
+        probe(tag->isHidden() && flaeche->isHidden(), QStringLiteral("ein Tag, eine Fläche: kein Filter"));
     }
     // Fernsteuerung (Stream Deck): Befehle über echtes HTTP am eigenen Rechner.
     {
