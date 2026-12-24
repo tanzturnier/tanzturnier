@@ -347,6 +347,7 @@ private:
     QObject *m_ansichtsSperre = nullptr;
     void nurAnsichtAktionen();
     void schalteNebenAktionen();
+    void merkeDruck(Liste liste, int turnier);
     // Sperrbereiche (2026-12-21): Anfordern bei der ersten Eingabe auf der
     // Seite, Freigeben beim Verlassen der Seite/Veranstaltung.
     QObject *m_seitenSperre = nullptr;

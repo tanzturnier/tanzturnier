@@ -4443,6 +4443,14 @@
         <source>Ersatzwertungsrichter %1 ab der nächsten Runde</source>
         <translation>Substitute adjudicator %1 from the next round</translation>
     </message>
+    <message>
+        <source>Disqualifikation von Nr. %1 zurückgenommen.</source>
+        <translation>Disqualification of no. %1 withdrawn.</translation>
+    </message>
+    <message>
+        <source>Ausfall von Nr. %1 zurückgenommen.</source>
+        <translation>Withdrawal of no. %1 revoked.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7290,6 +7298,34 @@ Has it been uploaded to the ESV yet?</translation>
         <source>Gruppe %1: %2</source>
         <translation>Group %1: %2</translation>
     </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen. Zum Ändern zuerst „Korrektur: Turnier wieder öffnen …“.</source>
+        <translation>The competition is closed. To change anything, first use “Correction: reopen competition …”.</translation>
+    </message>
+    <message>
+        <source>Disqualifikation zurücknehmen</source>
+        <translation>Withdraw disqualification</translation>
+    </message>
+    <message>
+        <source>Ausfall zurücknehmen</source>
+        <translation>Revoke withdrawal</translation>
+    </message>
+    <message>
+        <source>Die Disqualifikation von Nr. %1 wird zurückgenommen; das Paar wird wieder gewertet.</source>
+        <translation>The disqualification of no. %1 is withdrawn; the couple is marked again.</translation>
+    </message>
+    <message>
+        <source>Der Ausfall von Nr. %1 wird zurückgenommen; das Paar wird wieder gewertet.</source>
+        <translation>The withdrawal of no. %1 is revoked; the couple is marked again.</translation>
+    </message>
+    <message>
+        <source>
+
+Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
+        <translation>
+
+This is recorded in the competition report. Continue?</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -8809,6 +8845,14 @@ It is created from all entered and present couples in the start list.</translati
     <message>
         <source>–</source>
         <translation>–</translation>
+    </message>
+    <message>
+        <source>Gleichstand auch nach Regel 11, entschieden durch die Stichrunde um Platz 1</source>
+        <translation>Still tied after rule 11, decided by the dance-off for 1st place</translation>
+    </message>
+    <message>
+        <source>SR</source>
+        <translation>DO</translation>
     </message>
 </context>
 <context>
@@ -12672,6 +12716,18 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <source>Die Turnierliste wurde geändert. Bitte den Paar-Dialog erneut öffnen.</source>
         <translation>The list of competitions has been changed. Please open the couple dialog again.</translation>
     </message>
+    <message>
+        <source>Das Paar ist in diesem Bereich schon überall gemeldet.</source>
+        <translation>The couple is already entered in every competition of this area.</translation>
+    </message>
+    <message>
+        <source>Kein Turnier zum Nachmelden: Das Paar ist in diesem Bereich schon überall gemeldet.</source>
+        <translation>No competition for a late entry: the couple is already entered in every competition of this area.</translation>
+    </message>
+    <message>
+        <source>Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.</source>
+        <translation>The check-in settings do not allow late entries.</translation>
+    </message>
 </context>
 <context>
     <name>tz::PanelSeite</name>
@@ -13177,12 +13233,24 @@ The expected procedure is shown above. The majority of marks decides how many co
         <source>Die Regel lässt keinen eindeutigen Schnitt zu. Die Turnierleitung entscheidet.</source>
         <translation>The rule gives no clear cut. The officials decide.</translation>
     </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.</source>
+        <translation>The competition is closed. Changes only after “Correction: reopen competition …”.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Seite</name>
     <message>
         <source>Öffnet die Druckvorschau; von dort drucken oder als PDF speichern.</source>
         <translation>Opens the print preview; print or save as PDF from there.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen. Änderungen sind nur nach „Korrektur: Turnier wieder öffnen …“ im Reiter „Ablauf“ möglich (mit Vermerk im Turnierbericht).</source>
+        <translation>The competition is closed. Changes are only possible after “Correction: reopen competition …” on the “Procedure” tab (recorded in the competition report).</translation>
+    </message>
+    <message>
+        <source>Turnier abgeschlossen</source>
+        <translation>Competition closed</translation>
     </message>
 </context>
 <context>

@@ -788,11 +788,17 @@ void NetzAnbindung::suchenDialog()
     lay->addWidget(knoepfe);
     connect(knoepfe, &QDialogButtonBox::rejected, dlg, &QDialog::close);
     auto gewaehlt = [this]() -> std::optional<Netzziel> {
+        // Über den Schlüssel der Zeile suchen (fuelleSuchliste), nicht über die Zeilennummer:
+        // Die Liste kann sich zwischen Anzeige und Klick geändert haben.
         const int zeile = m_sucheTabelle ? m_sucheTabelle->currentRow() : -1;
-        const QList<Netzziel> l = m_betrieb->gefunden();
-        if (zeile < 0 || zeile >= l.size())
+        const QTableWidgetItem *item = zeile >= 0 ? m_sucheTabelle->item(zeile, 0) : nullptr;
+        if (!item)
             return std::nullopt;
-        return l.at(zeile);
+        const QString schluessel = item->data(Qt::UserRole).toString();
+        for (const Netzziel &z : m_betrieb->gefunden())
+            if (QStringLiteral("%1|%2|%3:%4").arg(z.kennung, z.hauptrechner, z.adresse).arg(z.port) == schluessel)
+                return z;
+        return std::nullopt;
     };
     connect(verbinden, &QPushButton::clicked, dlg, [this, gewaehlt] {
         if (const auto z = gewaehlt())
@@ -841,8 +847,16 @@ void NetzAnbindung::fuelleSuchliste()
 {
     if (!m_sucheTabelle || !m_betrieb)
         return;
-    const int zeile = m_sucheTabelle->currentRow();
+    // Auswahl über Veranstaltung und Hauptrechner merken, nicht über die Zeile: Die Liste ist nach
+    // Namen sortiert, eine neu gefundene Veranstaltung verschiebt sonst die Auswahl auf eine andere.
+    auto schluessel = [](const Netzziel &z) {
+        return QStringLiteral("%1|%2|%3:%4").arg(z.kennung, z.hauptrechner, z.adresse).arg(z.port);
+    };
+    const QString vorher = m_sucheTabelle->currentRow() >= 0 && m_sucheTabelle->item(m_sucheTabelle->currentRow(), 0)
+                               ? m_sucheTabelle->item(m_sucheTabelle->currentRow(), 0)->data(Qt::UserRole).toString()
+                               : QString();
     const QList<Netzziel> l = m_betrieb->gefunden();
+    int zeile = -1;
     m_sucheTabelle->setRowCount(static_cast<int>(l.size()));
     for (int i = 0; i < l.size(); ++i) {
         const Netzziel &z = l.at(i);
@@ -850,11 +864,16 @@ void NetzAnbindung::fuelleSuchliste()
                                 QString::number(z.stand)};
         for (int s = 0; s < werte.size(); ++s)
             m_sucheTabelle->setItem(i, s, new QTableWidgetItem(werte.at(s)));
+        m_sucheTabelle->item(i, 0)->setData(Qt::UserRole, schluessel(z));
+        if (!vorher.isEmpty() && schluessel(z) == vorher)
+            zeile = i;
     }
-    if (zeile >= 0 && zeile < l.size())
+    if (zeile >= 0)
         m_sucheTabelle->selectRow(zeile);
-    else if (!l.isEmpty() && zeile < 0)
-        m_sucheTabelle->selectRow(0);
+    else if (l.size() == 1 && vorher.isEmpty())
+        m_sucheTabelle->selectRow(0); // nur eine Veranstaltung: Vorwahl ist eindeutig
+    else
+        m_sucheTabelle->setCurrentCell(-1, -1); // gewählte ist verschwunden oder mehrere zur Wahl: nichts vorwählen
     QString h = l.isEmpty()
                     ? tr("Suche läuft … Noch keine Veranstaltung gefunden. Am Hauptrechner muss die Veranstaltung "
                          "gespeichert und geöffnet sein (sie wird dann von selbst bereitgestellt; beim ersten Mal "

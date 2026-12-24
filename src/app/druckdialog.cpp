@@ -355,7 +355,11 @@ QPushButton *DruckDialog::listenKnopf(Liste liste) const
 
 void DruckDialog::zeigeEine(Liste liste)
 {
-    zeigeVorschau({erzeuge(m_v, m_auswahl.auftrag(liste))}, this, QString(), m_ordner);
+    const Dokument d = erzeuge(m_v, m_auswahl.auftrag(liste));
+    const int turnier = m_auswahl.turnier(); // vor der Vorschau: der Melder ändert die Veranstaltung nicht in ihrer Struktur
+    if (d.fehler.isEmpty() && m_gedruckt)
+        m_gedruckt(liste, turnier);
+    zeigeVorschau({d}, this, QString(), m_ordner);
 }
 
 void DruckDialog::vorschau()
@@ -364,6 +368,12 @@ void DruckDialog::vorschau()
     if (d.isEmpty()) {
         Systemmeldung::information(this, windowTitle(), tr("Bitte mindestens eine verfügbare Liste anhaken."));
         return;
+    }
+    if (m_gedruckt) {
+        const QList<Liste> listen = m_auswahl.gewaehlt(); // gleiche Reihenfolge wie die Dokumente
+        for (qsizetype i = 0; i < listen.size() && i < d.size(); ++i)
+            if (d.at(i).fehler.isEmpty())
+                m_gedruckt(listen.at(i), m_auswahl.turnier());
     }
     zeigeVorschau(d, this, QString(), m_ordner);
 }

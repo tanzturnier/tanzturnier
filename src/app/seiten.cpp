@@ -312,6 +312,18 @@ Turnier *Seite::turnier() const
     return &m_k.v->turniere[static_cast<size_t>(m_turnier)];
 }
 
+bool Seite::abgeschlossen(bool melden)
+{
+    const Turnier *t = turnier();
+    if (!t || t->ablauf.zustand != Ablaufzustand::Abgeschlossen)
+        return false;
+    if (melden)
+        Systemmeldung::information(this, tr("Turnier abgeschlossen"),
+                                   tr("Das Turnier ist abgeschlossen. Änderungen sind nur nach „Korrektur: Turnier "
+                                      "wieder öffnen …“ im Reiter „Ablauf“ möglich (mit Vermerk im Turnierbericht)."));
+    return true;
+}
+
 QLabel *Seite::ueberschrift(const QString &text)
 {
     auto *l = new QLabel(text, this);
@@ -2181,7 +2193,12 @@ void WertungsTabelle::keyPressEvent(QKeyEvent *e)
         m_puffer = 0;
 
     const QString text = e->text();
-    if (text.size() == 1 && text.at(0).isDigit() && !(e->modifiers() & Qt::ControlModifier)) {
+    const bool ziffer = text.size() == 1 && text.at(0).isDigit() && !(e->modifiers() & Qt::ControlModifier);
+    if (m_nurLesen && (ziffer || e->key() == Qt::Key_Backspace || e->key() == Qt::Key_Delete)) {
+        QApplication::beep();
+        return;
+    }
+    if (ziffer) {
         const int ziffer = text.at(0).digitValue();
         int wert = m_puffer * 10 + ziffer;
         if (wert < 1 || wert > n) {
@@ -2300,6 +2317,28 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
     std::vector<int> folge;
     for (std::size_t i : endrundenAnzeigefolge(t, *r, e.plaetze))
         folge.push_back(static_cast<int>(i));
+    // Stichrunde um Platz 1 (kern/stichrunde.h): wo sie entschieden hat, gilt der Platz des
+    // Gesamtergebnisses, wie in der gedruckten Ergebnisliste (druck/listen.cpp). Die
+    // betroffenen Zeilen stehen danach geordnet, alle übrigen bleiben unverändert.
+    std::map<int, Platzbereich> durchStichrunde;
+    for (const Ergebniszeile &x : g.zeilen)
+        if (x.nachStichrunde && x.status == Ergebnisstatus::Platziert && !x.platz.ohnePlatz())
+            durchStichrunde[x.startnummer] = x.platz;
+    if (!durchStichrunde.empty()) {
+        std::vector<std::size_t> stellen;
+        std::vector<int> block;
+        for (std::size_t k = 0; k < folge.size(); ++k)
+            if (durchStichrunde.count(r->startnummern[static_cast<size_t>(folge[k])])) {
+                stellen.push_back(k);
+                block.push_back(folge[k]);
+            }
+        std::stable_sort(block.begin(), block.end(), [&](int x, int y) {
+            return durchStichrunde.at(r->startnummern[static_cast<size_t>(x)]).von
+                   < durchStichrunde.at(r->startnummern[static_cast<size_t>(y)]).von;
+        });
+        for (std::size_t k = 0; k < stellen.size(); ++k)
+            folge[stellen[k]] = block[k];
+    }
 
     setRowCount(ab + n);
     const Qt::Alignment mitte = Qt::AlignCenter;
@@ -2313,7 +2352,14 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
         const Starter *s = starterMitNummer(v, t, nr);
         const auto gz = gesamt.find(r->startnummern[i]);
         const bool dq = gz != gesamt.end() && gz->second->status == Ergebnisstatus::Disqualifiziert;
-        auto *platz = festesItem(dq ? tr("D") : platzText(p.platz + davor, gleich), mitte);
+        const auto sr = durchStichrunde.find(nr);
+        const bool stichrunde = !dq && sr != durchStichrunde.end();
+        const bool entschieden = stichrunde && sr->second.von == sr->second.bis;
+        auto *platz = festesItem(dq ? tr("D")
+                                 : stichrunde ? platzText((sr->second.von + sr->second.bis) / 2.0,
+                                                          sr->second.bis - sr->second.von + 1)
+                                              : platzText(p.platz + davor, gleich),
+                                 mitte);
         QFont fett = platz->font();
         fett.setBold(true);
         platz->setFont(fett);
@@ -2324,10 +2370,14 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
             setItem(z, 3 + d, festesItem(zahlText(e.tanzplaetze[static_cast<size_t>(d)][i]), mitte));
         setItem(z, 3 + nt, festesItem(zahlText(p.summe), mitte));
         QString regel = QString::number(p.regel);
-        if (p.geteilt)
+        if (entschieden)
+            regel = tr("SR");
+        else if (p.geteilt)
             regel += tr(" · geteilt");
         auto *ri = festesItem(regel, mitte);
-        if (p.regel > 9)
+        if (entschieden)
+            ri->setToolTip(tr("Gleichstand auch nach Regel 11, entschieden durch die Stichrunde um Platz 1"));
+        else if (p.regel > 9)
             ri->setToolTip(tr("Gleichstand in der Summe, entschieden nach Regel %1").arg(p.regel));
         setItem(z, 4 + nt, ri);
         const int geschlagen = gz == gesamt.end() ? -1 : gz->second->geschlagen;
@@ -2522,6 +2572,7 @@ void EndrundeSeite::baueTabellen()
 
     for (int d = 0; d < static_cast<int>(taenze.size()); ++d) {
         auto *tab = new WertungsTabelle;
+        tab->setzeNurLesen(abgeschlossen(false));
         tab->setRowCount(n);
         tab->setColumnCount(nw);
         tab->setVerticalHeaderLabels(zeilen);
@@ -2603,7 +2654,7 @@ void EndrundeSeite::wertGeaendert(int tanz, int starter, int wr, int platz)
 {
     Turnier *t = turnier();
     Runde *r = t ? platzrunde(*t) : nullptr;
-    if (!r)
+    if (!r || abgeschlossen(false))
         return;
     r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(starter)][static_cast<size_t>(wr)] = platz;
     markiere(tanz);
@@ -2640,6 +2691,8 @@ void EndrundeSeite::leereTanz(int tanz)
     Runde *r = t ? platzrunde(*t) : nullptr;
     if (!r || tanz < 0 || tanz >= static_cast<int>(r->wertungen.size()))
         return;
+    if (abgeschlossen())
+        return;
     for (auto &zeile : r->wertungen[static_cast<size_t>(tanz)])
         std::fill(zeile.begin(), zeile.end(), 0);
     WertungsTabelle *tab = tabelle(tanz);
@@ -2655,6 +2708,8 @@ void EndrundeSeite::legeAn()
 {
     Turnier *t = turnier();
     if (!t)
+        return;
+    if (abgeschlossen())
         return;
     // Ablauf nicht startbar/ausführbar (Regel-Engine Schritt 5): keine Endrunde.
     if (const std::string sperre = ablaufsperre(*t, regelnDesTurniers(*m_k.v, *t)); !sperre.empty()) {

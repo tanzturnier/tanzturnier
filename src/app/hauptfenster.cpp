@@ -2703,7 +2703,22 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
                                  tr("Die Liste „%1“ lässt sich noch nicht drucken:\n\n%2").arg(name, kernText(d.fehler)));
         return;
     }
+    merkeDruck(liste, veranstaltungsweit ? -1 : turnier);
     zeigeVorschau({d}, this, QString(), druckOrdner());
+}
+
+// Merker der Abschlussliste: Turnierbericht und Ergebnisliste gelten als erstellt, gleich über
+// welchen Weg sie in die Vorschau gingen (bisher nur über den Reiter „Ablauf“). Wie esvErstellt.
+void Hauptfenster::merkeDruck(Liste liste, int turnier)
+{
+    if (m_nurAnsicht || turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))
+        return;
+    auto &a = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf;
+    bool &merker = liste == Liste::Turnierbericht ? a.berichtErstellt : a.ergebnislisteErstellt;
+    if ((liste != Liste::Turnierbericht && liste != Liste::Ergebnisliste) || merker)
+        return;
+    merker = true;
+    bearbeitet();
 }
 
 void Hauptfenster::oeffneDesigner(LayoutArt art)
@@ -2730,6 +2745,7 @@ void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
     if (m_druckDialog)
         m_druckDialog->close();
     m_druckDialog = new DruckDialog(m_veranstaltung, turnier, runde, druckOrdner(), this);
+    m_druckDialog->setzeGedrucktMelder([this](Liste liste, int t) { merkeDruck(liste, t); });
     m_druckDialog->setAttribute(Qt::WA_DeleteOnClose);
     m_druckDialog->show();
     m_druckDialog->raise();

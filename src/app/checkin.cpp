@@ -178,6 +178,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     auto *nachZeile = new QHBoxLayout;
     m_nachTurnier = new QComboBox(this);
     auto *nach = new QPushButton(tr("&Nachmelden"), this);
+    m_nachKnopf = nach;
     nachZeile->addWidget(alle);
     nachZeile->addStretch();
     nachZeile->addWidget(new QLabel(tr("Nachmelden zu"), this));
@@ -225,6 +226,11 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     connect(alle, &QPushButton::clicked, this, &PaarCheckinDialog::alleAnwesend);
     connect(nach, &QPushButton::clicked, this, [this] {
         QString f;
+        // Leere Auswahl hieße currentData() == 0, also das erste Turnier der Veranstaltung.
+        if (m_nachTurnier->currentIndex() < 0) {
+            m_meldung->setText(tr("Kein Turnier zum Nachmelden: Das Paar ist in diesem Bereich schon überall gemeldet."));
+            return;
+        }
         if (!nachmelden(m_nachTurnier->currentData().toInt(), &f,
                         static_cast<Sonderstart>(m_sonderart->currentData().toInt())))
             m_meldung->setText(f);
@@ -301,8 +307,17 @@ void PaarCheckinDialog::fuelle()
     m_nachTurnier->clear();
     for (int i : nachmeldbareTurniere(m_entwurf, m_bereich, m_starter))
         m_nachTurnier->addItem(anzeigeTitel(m_entwurf.turniere[static_cast<size_t>(i)], i), i);
-    const bool erlaubt = m_entwurf.checkin.nachmeldung != Nachmeldemodus::NichtErlauben && m_nachTurnier->count() > 0;
-    m_nachTurnier->setEnabled(erlaubt);
+    const bool modus = m_entwurf.checkin.nachmeldung != Nachmeldemodus::NichtErlauben;
+    const bool erlaubt = modus && m_nachTurnier->count() > 0 && !m_nurStartgeld;
+    const QString grund = erlaubt || m_nurStartgeld ? QString()
+                          : !modus ? tr("Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.")
+                                   : tr("Das Paar ist in diesem Bereich schon überall gemeldet.");
+    // Knopf und Sonderart zusammen mit der Auswahl sperren: Ein Klick bei leerer Auswahl träfe sonst Turnier 0.
+    for (QWidget *w : {static_cast<QWidget *>(m_nachTurnier), static_cast<QWidget *>(m_nachKnopf)}) {
+        w->setEnabled(erlaubt);
+        w->setToolTip(grund);
+    }
+    m_sonderart->setEnabled(erlaubt);
 }
 
 void PaarCheckinDialog::setzeHinweis(const QString &text) { m_meldung->setText(text); }
