@@ -1443,7 +1443,7 @@ void VideoSteuerung::zeichneNeu()
         }
     }
     m_szene = baueVideoszene(m_v, m_wahl);
-    m_vorschau->zeige(m_szene, m_gestaltung);
+    m_vorschau->zeige(mitRand(m_szene), m_gestaltung);
     m_senden->setEnabled(m_szene.form != Videoform::Leer);
     {
         const Turnier *t = turnier();
@@ -1500,6 +1500,8 @@ void VideoSteuerung::zeigeHinweise()
         rot << tr("Von der Sendung genommen: %1").arg(m_sendehinweis);
     if (!m_freigabehinweis.isEmpty())
         rot << m_freigabehinweis;
+    if (const QString x = eckeVeraltet(); !x.isEmpty())
+        rot << x;
     for (const QString &x : m_erloschen)
         rot << x;
     if (m_ausgabe) {
@@ -1654,15 +1656,24 @@ bool VideoSteuerung::zurLaufendenRunde()
     return t && turnierstand(*t).zustand == Turnierzustand::Laeuft;
 }
 
+namespace {
+
+// Ohne geführten Ablauf gilt die letzte angelegte Runde als die laufende.
+int laufendeRunde(const Turnier &t)
+{
+    const int r = t.ablauf.zustand == Ablaufzustand::Unbestimmt || t.ablauf.runde < 0 ? static_cast<int>(t.runden.size()) - 1 : t.ablauf.runde;
+    return r >= 0 && r < static_cast<int>(t.runden.size()) ? r : -1;
+}
+
+} // namespace
+
 int VideoSteuerung::andereLaufendeRunde() const
 {
     const Turnier *t = turnier();
     if (!t || turnierstand(*t).zustand != Turnierzustand::Laeuft)
         return -1;
-    // Ohne geführten Ablauf gilt die letzte angelegte Runde als die laufende.
-    const int r = t->ablauf.zustand == Ablaufzustand::Unbestimmt || t->ablauf.runde < 0 ? static_cast<int>(t->runden.size()) - 1
-                                                                                      : t->ablauf.runde;
-    return r >= 0 && r < static_cast<int>(t->runden.size()) && r != m_wahl.runde ? r : -1;
+    const int r = laufendeRunde(*t);
+    return r != m_wahl.runde ? r : -1;
 }
 
 int VideoSteuerung::anderesLaufendesTurnier() const
@@ -1772,17 +1783,50 @@ void VideoSteuerung::setzeEcke(bool an)
 {
     const Turnier *t = turnier();
     const Runde *r = runde();
-    m_gestaltung.ecke1.clear();
-    m_gestaltung.ecke2.clear();
+    m_ecke1.clear();
+    m_ecke2.clear();
     if (!an || !t || !r)
         return;
     const std::vector<std::string> &taenze = effektiveTaenze(*t, *r);
     if (m_wahl.tanz < 0 || static_cast<std::size_t>(m_wahl.tanz) >= taenze.size())
         return;
-    m_gestaltung.ecke1 = q(taenze[static_cast<std::size_t>(m_wahl.tanz)]);
-    m_gestaltung.ecke2 = videoRundenName(*t, m_wahl.runde);
+    m_eckeTurnierId = t->id;
+    m_eckeRunde = m_wahl.runde;
+    m_ecke1 = q(taenze[static_cast<std::size_t>(m_wahl.tanz)]);
+    m_ecke2 = videoRundenName(*t, m_wahl.runde);
     if (taenze.size() > 1)
-        m_gestaltung.ecke2 += tr(" · Tanz %1 von %2").arg(m_wahl.tanz + 1).arg(taenze.size());
+        m_ecke2 += tr(" · Tanz %1 von %2").arg(m_wahl.tanz + 1).arg(taenze.size());
+}
+
+Videoszene VideoSteuerung::mitRand(Videoszene s) const
+{
+    s.ecke1 = m_ecke1;
+    s.ecke2 = m_ecke2;
+    s.zusatzuhr = m_gestaltung.uhrZusatz;
+    return s;
+}
+
+QString VideoSteuerung::eckeVeraltet() const
+{
+    if (!eckeAn())
+        return QString();
+    const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [this](const Turnier &t) { return t.id == m_eckeTurnierId; });
+    QString jetzt;
+    if (it == m_v.turniere.end()) {
+        jetzt = tr("Das Turnier gibt es nicht mehr.");
+    } else if (turnierstand(*it).zustand == Turnierzustand::Laeuft) {
+        if (const int r = laufendeRunde(*it); r >= 0 && r != m_eckeRunde)
+            jetzt = tr("Es läuft: %1.").arg(videoRundenName(*it, r));
+    } else {
+        for (const Turnier &x : m_v.turniere)
+            if (x.flaecheId == it->flaecheId && turnierstand(x).zustand == Turnierzustand::Laeuft) {
+                jetzt = tr("Es läuft: %1.").arg(videoTurnierName(x));
+                break;
+            }
+        if (jetzt.isEmpty() && turnierstand(*it).zustand == Turnierzustand::Abgeschlossen)
+            jetzt = tr("Das Turnier ist beendet.");
+    }
+    return jetzt.isEmpty() ? QString() : tr("Oben links steht noch „%1, %2“. %3 Tanz neu senden oder die Tafel wegnehmen.").arg(m_ecke1, m_ecke2, jetzt);
 }
 
 void VideoSteuerung::schalteEcke(bool an)
@@ -2035,17 +2079,22 @@ void VideoSteuerung::nimmWeg(const QString &grund)
 
 void VideoSteuerung::zeigeSendung()
 {
-    if (m_sendewahl.bild == Videobild::Nichts)
+    if (m_sendewahl.bild == Videobild::Nichts && !eckeAn())
         m_gesendet = m_gestaltung;
+    const Videoszene szene = mitRand(m_sendeszene);
     const Videogestaltung g = sendegestaltung();
-    m_sendung->zeige(m_sendeszene, g);
+    m_sendung->zeige(szene, g);
     if (m_ausgabe)
-        m_ausgabe->zeige(m_sendeszene, g);
+        m_ausgabe->zeige(szene, g);
     for (VideoSignalzeile *z : m_signale)
-        z->zeige(m_sendeszene, g);
+        z->zeige(szene, g);
     const bool belegt = m_sendewahl.bild != Videobild::Nichts;
     m_weg->setEnabled(belegt || m_testbild);
-    const QString name = m_testbild ? tr("TESTBILD") : belegt ? videobildName(m_sendewahl.bild) : tr("nichts");
+    const QString tafel = eckeAn() ? tr("Tafel %1").arg(m_ecke1) : QString();
+    const QString name = m_testbild ? tr("TESTBILD")
+        : belegt                    ? videobildName(m_sendewahl.bild) + (tafel.isEmpty() ? QString() : QStringLiteral(" + ") + tafel)
+        : tafel.isEmpty()           ? tr("nichts")
+                                    : tafel;
     // Rot nur, wenn wirklich jemand zusieht.
     const QString rahmen = monitorrahmen(ausgabeAktiv());
     if (m_sendekasten->styleSheet() != rahmen)
@@ -2132,7 +2181,7 @@ void VideoSteuerung::uhrTakt()
         m_szene = baueVideoszene(m_v, m_wahl);
     if (m_sendewahl.bild == Videobild::Uhr)
         m_sendeszene = baueVideoszene(m_v, m_sendewahl);
-    m_vorschau->zeige(m_szene, m_gestaltung);
+    m_vorschau->zeige(mitRand(m_szene), m_gestaltung);
     zeigeSendung();
     zeigeHinweise();
 }

@@ -27,6 +27,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QTableWidget>
 #include <QLineEdit>
 #include <QTemporaryDir>
@@ -168,6 +169,17 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         return QString();
     };
     apNetz->hinweis = [&hinweise](const QString &t, const QString &x) { hinweise << t + QStringLiteral(": ") + x; };
+    // Auch bei vorzeitigem Ende: der Hauptrechner-Betrieb hängt an `netz`,
+    // `hinweise` und `dir`, das Selbsttest-Fenster lebt aber weiter.
+    const auto aufraeumen = qScopeGuard([&] {
+        f.zeigeAuswahl();
+        hrNetz->setzeAutomatik(false);
+        apNetz->setzeNetzsuche(false);
+        hrNetz->hinweis = nullptr;
+        hrNetz->rueckfrage = nullptr;
+        hrNetz->setzeBetrieb(nullptr);
+        delete hr;
+    });
     apb->starte();
     const QString kennung = QString::fromStdString(f.veranstaltung().kennung);
     apNetz->suchenDialog();
@@ -217,8 +229,14 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
     start->oeffnenGewaehlt(); // wie Doppelklick/Enter
     pruefe(apb->modus() == Netzbetrieb::Modus::Arbeitsplatz && fingerabdruckFragen == 0 && codeFragen == 0,
            QStringLiteral("Öffnen aus der Startauswahl verbindet ohne Rückfrage und ohne Kopplungscode"));
-    pruefe(warteBis([&] { return ap.nurAnsicht() && ap.veranstaltung().kennung == f.veranstaltung().kennung; }, 8000),
-           QStringLiteral("Arbeitsplatz zeigt die Veranstaltung des Hauptrechners"));
+    const bool verbundenMitStand =
+        warteBis([&] { return ap.nurAnsicht() && ap.veranstaltung().kennung == f.veranstaltung().kennung; }, 8000);
+    pruefe(verbundenMitStand, QStringLiteral("Arbeitsplatz zeigt die Veranstaltung des Hauptrechners"));
+    if (!verbundenMitStand) {
+        // Ohne Stand des Hauptrechners ist die Veranstaltung am Arbeitsplatz leer, alles Weitere baut darauf auf.
+        qInfo("  Keine Verbindung über localhost, übrige Mehrplatz-Prüfungen übersprungen");
+        return;
+    }
     pruefe(ap.veranstaltung().turniere.size() == 1 && ap.pfad().isEmpty()
                && ap.windowTitle().contains(QStringLiteral("nur Ansicht")),
            QStringLiteral("Nur Ansicht, ohne eigene Datei: %1").arg(ap.windowTitle()));
@@ -617,13 +635,6 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
                    && !f.veranstaltung().kennung.empty(),
                QStringLiteral("Alte Datei ohne Kennung wird von selbst bereitgestellt"));
     }
-    f.zeigeAuswahl();
-    hrNetz->setzeAutomatik(false);
-    apNetz->setzeNetzsuche(false);
-    hrNetz->hinweis = nullptr;
-    hrNetz->rueckfrage = nullptr;
-    hrNetz->setzeBetrieb(nullptr);
-    delete hr;
 }
 
 } // namespace tz

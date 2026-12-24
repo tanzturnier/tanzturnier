@@ -135,6 +135,10 @@ struct Videoszene {
     // Liste; bei Punkte die Felder: links Kürzel (leer = Ergebnisfeld), mitte Name,
     // rechts Wert (leer = noch verdeckt), rechtsUnten Zusatz, rang Platz.
     QList<Videozeile> zeilen;
+    // Steht unabhängig vom Bild, weicht aber großen Tafeln: oben links der Tanz
+    // („Tango“, „Endrunde · Tanz 2 von 5“, leer = keine), oben rechts die kleine Uhr.
+    QString ecke1, ecke2;
+    bool zusatzuhr = false;
     QStringList spalten;      // Liste mit Zahlen: Spaltenköpfe, sonst leer
     bool summenspalte = false; // die letzte Spalte ist die Summe
     int rang = 0;             // Siegerehrung: Platz für die Medaillenfarbe
@@ -178,7 +182,6 @@ struct Videogestaltung {
     QString logoPfad;       // Logo auf weißer Platte in Köpfen, Tafeln und Bauchbinden; leer = keins
     bool bewegung = true;   // Ein- und Ausblenden animiert
     bool uhrZusatz = false; // kleine Uhr oben rechts zu jeder Einblendung
-    QString ecke1, ecke2;   // stehende Tafel oben links („Tango“, „Endrunde · Tanz 2 von 5“); leer = keine
 };
 
 // Zeichnet Hintergrund und Einblendung in `flaeche` (gedacht für 16:9).
@@ -367,7 +370,8 @@ public:
     bool ausgabeAktiv() const;
     // Signalweg "sdi", "ndi" oder "schirme" starten; false mit Grund, wenn es nicht geht.
     bool starteWeg(const QString &weg, QString *grund);
-    bool eckeAn() const { return !m_gestaltung.ecke1.isEmpty(); }
+    bool eckeAn() const { return !m_ecke1.isEmpty(); }
+    QString ecke() const { return m_ecke1; }
     // Farben und Logo wechseln auf Sendung erst mit dem nächsten Bild.
     Videogestaltung sendegestaltung() const;
     // Stehende Tafel mit Tanz und Runde; folgt jeder gesendeten Tanz-Einblendung.
@@ -413,6 +417,11 @@ private:
     void meldeZeichenwegGefallen(const QString &grund);
     void starteAutoAus();
     void setzeEcke(bool an);
+    // Szene samt stehender Tafel und kleiner Uhr, wie sie hinausgeht.
+    Videoszene mitRand(Videoszene s) const;
+    QString eckeVeraltet() const; // Hinweis, wenn inzwischen etwas anderes läuft
+    QString m_ecke1, m_ecke2;
+    int m_eckeTurnierId = 0, m_eckeRunde = -1;
     void deckeAuf(); // Kiss and Cry auf Sendung: nächstes Feld
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
