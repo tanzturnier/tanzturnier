@@ -468,9 +468,10 @@ std::vector<int> kreuzsummenDerRunde(const Runde &r)
     return summen;
 }
 
-int standardGruppenzahl(int paare)
+int standardGruppenzahl(int paare, int paareJeGruppe)
 {
-    return std::max(1, (paare + 7) / 8);
+    const int je = std::max(1, paareJeGruppe);
+    return std::max(1, (paare + je - 1) / je);
 }
 
 int kreuzvorgabeOhneGesetzte(int kreuzvorgabe, int gesetzte)

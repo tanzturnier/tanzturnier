@@ -1,0 +1,759 @@
+// Zeitplan (src/kern/zeitplan.*, docs/zeitplan.md): Prüfwerte der Excel-Vorlage,
+// Startzeiten, „nicht vor“, Aufteilung je Tanz, Pausenwarnung, Nachführen bei
+// geänderten Meldungen, Prognose und Verspätung, Speichern/Laden.
+// Turniere und Personen ERFUNDEN.
+#include "testregelwerk.h"
+#include "daten/speicher.h"
+#include "kern/kombiniert.h"
+#include "kern/stammdaten.h"
+#include "kern/zeitplan.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QtTest>
+
+#include <set>
+
+using namespace tz;
+
+namespace {
+
+const std::string kTag = "2027-03-13";
+std::string um(const std::string &uhr) { return kTag + "T" + uhr + (uhr.size() == 5 ? ":00" : ""); }
+
+void setzePaare(Turnier &t, int paare)
+{
+    t.meldungen.clear();
+    for (int i = 1; i <= paare; ++i) {
+        Meldung m;
+        m.starterId = t.id * 1000 + i;
+        m.startnummer = i;
+        t.meldungen.push_back(m);
+    }
+}
+Turnier turnier(int id, int paare, const std::string &form = "OT")
+{
+    Turnier t;
+    t.id = id;
+    t.titel = "Turnier " + std::to_string(id);
+    t.wettbewerbsart = "Einzel";
+    t.turnierform = form;
+    t.startgruppe = "Hgr.";
+    t.startklasse = "A";
+    t.turnierart = "Standard";
+    t.taenze = {"LW", "TG", "WW", "SF", "QU"};
+    t.datum = kTag;
+    t.uhrzeit = "10:00";
+    t.flaecheId = 1;
+    setzePaare(t, paare);
+    return t;
+}
+// Ohne Zuschlag Vorstellung, damit die Zeiten im Kopf nachrechenbar bleiben.
+Veranstaltung veranstaltung(std::vector<Turnier> turniere)
+{
+    Veranstaltung v;
+    v.datumVon = v.datumBis = kTag;
+    v.regelwerk.tso = "2027";
+    v.flaechen = {{1, "A", "", 0, 0, "", 0}, {2, "B", "", 0, 0, "", 0}};
+    v.turniere = std::move(turniere);
+    v.zeitplan.vorgaben.zuschlagVorstellung = 0;
+    return v;
+}
+Zeitplanposition frei(int id, int minuten, const std::string &titel = "Pause")
+{
+    Zeitplanposition p;
+    p.id = id;
+    p.art = Positionsart::FreierBlock;
+    p.titel = titel;
+    p.dauer = minuten * 60;
+    return p;
+}
+Zeitplanposition rundenposition(int id, int turnierId, const std::string &kennung)
+{
+    Zeitplanposition p;
+    p.id = id;
+    p.turnierId = turnierId;
+    p.runde = kennung;
+    return p;
+}
+std::vector<std::string> kennungen(const std::vector<Planrunde> &l)
+{
+    std::vector<std::string> k;
+    for (const auto &r : l)
+        k.push_back(r.kennung);
+    return k;
+}
+// Positionen eines Tages als Text, freie Blöcke mit Titel.
+std::vector<std::string> folge(const Zeitplantag &t)
+{
+    std::vector<std::string> l;
+    for (const auto &p : t.positionen)
+        l.push_back(p.art == Positionsart::FreierBlock ? p.titel
+                    : std::to_string(p.turnierId) + ":" + (p.art == Positionsart::Siegerehrung ? "ehrung" : p.runde)
+                          + (p.tanz >= 0 ? "/" + std::to_string(p.tanz) : ""));
+    return l;
+}
+int idVon(const Veranstaltung &v, const std::string &was)
+{
+    for (const auto &t : v.zeitplan.tage) {
+        const auto f = folge(t);
+        for (size_t i = 0; i < f.size(); ++i)
+            if (f[i] == was)
+                return t.positionen[i].id;
+    }
+    return 0;
+}
+void legeRundeAn(Turnier &t, Rundenart art, int paare, int weiter)
+{
+    Runde r;
+    r.art = art;
+    for (int i = 1; i <= paare; ++i)
+        r.startnummern.push_back(i);
+    r.zuQualifizieren = weiter;
+    t.runden.push_back(r);
+}
+
+// Eine Fläche, vier freie Blöcke zu je 30 Minuten ab 10:00, veröffentlicht.
+Veranstaltung vierBloecke()
+{
+    Veranstaltung v = veranstaltung({});
+    v.zeitplan.tage = {{kTag, 1, "10:00", {frei(1, 30, "a"), frei(2, 30, "b"), frei(3, 30, "c"), frei(4, 30, "d")}}};
+    veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
+    return v;
+}
+using Stand = Prognosezeit::Stand;
+
+} // namespace
+
+class TstZeitplan : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    // --- Berechnung ----------------------------------------------------------
+
+    void pruefwerteDerExcel()
+    {
+        QCOMPARE(rundendauer(5, 3, 132, 0), 33 * 60); // 5 × 3 × 2,2
+        QCOMPARE(rundendauer(5, 1, 150, 0) + 600, 23 * 60); // Finale 12,5 → 13, Siegerehrung 10
+        QCOMPARE(rundendauer(3, 1, 90, 0), 5 * 60); // General Look 4,5 → 5
+        QCOMPARE(rundendauer(5, 3, 120, 180), 33 * 60); // Zuschlag nach dem Aufrunden
+        QCOMPARE(rundendauer(3, 1, 90, 180), 8 * 60);
+        QCOMPARE(rundendauer(0, 3, 120, 0), 0);
+    }
+
+    void donnerstagDerExcel()
+    {
+        QSKIP("Prüfwert „Donnerstag 16:45 bis 23:53“ offen: die Zeilen der Excel-Vorlage liegen nicht vor.");
+    }
+
+    void aufgeteilteRundeOhneMehrfacheRundung()
+    {
+        int summe = 0;
+        for (int i = 0; i < 5; ++i)
+            summe += tanzdauer(13, 132, 0);
+        QCOMPARE(summe, 143 * 60); // nicht 5 × 29 = 145
+        QCOMPARE(summe, rundendauer(5, 13, 132, 0));
+    }
+
+    void rundenUndDauernAusMeldungen()
+    {
+        // 20 Paare: Vorrunde 20 (3 Gruppen), Zwischenrunde, Endrunde.
+        Veranstaltung v = veranstaltung({turnier(1, 20)});
+        const auto r = planrunden(v, v.turniere[0]);
+        QCOMPARE(kennungen(r), (std::vector<std::string>{"vorrunde", "zwischenrunde-1", "endrunde"}));
+        QCOMPARE(r[0].paare, 20);
+        QCOMPARE(r[0].gruppen, 3);
+        v.zeitplan.vorgaben.zuschlagVorstellung = 180;
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        const auto e = berechneZeitplan(v);
+        QCOMPARE(e.zeit(idVon(v, "1:vorrunde"))->dauer, (5 * 3 * 2 + 3) * 60);
+        QCOMPARE(e.zeit(idVon(v, "1:endrunde"))->dauer, 13 * 60);
+        QCOMPARE(e.zeit(idVon(v, "1:ehrung"))->dauer, 10 * 60);
+
+        v.turniere[0].zeitvorgaben.faktorErsteRunde = 132;
+        v.turniere[0].zeitvorgaben.paareJeGruppe = 10;
+        QCOMPARE(berechneZeitplan(v).zeit(idVon(v, "1:vorrunde"))->dauer, (5 * 2 * 132 / 60 + 3) * 60);
+        // Von Hand: Gruppen, Tänze, Dauer.
+        Zeitplanposition &p = *findePosition(v.zeitplan, idVon(v, "1:vorrunde"));
+        p.gruppen = 4;
+        p.taenze = {"LW", "TG", "WW", "QU"};
+        v.turniere[0].zeitvorgaben = {};
+        QCOMPARE(berechneZeitplan(v).zeit(p.id)->dauer, (4 * 4 * 2 + 3) * 60);
+        p.dauer = 1234;
+        QCOMPARE(berechneZeitplan(v).zeit(p.id)->dauer, 1234);
+    }
+
+    void paareJeGruppeFlaecheTurnierRunde()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 24)}); // Vorrunde 24, Zwischenrunde 12
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        const int vr = idVon(v, "1:vorrunde"), zr = idVon(v, "1:zwischenrunde-1");
+        auto gruppen = [&](int id) { return berechneZeitplan(v).zeit(id)->gruppen; };
+        QCOMPARE(gruppen(vr), 3); // Veranstaltung: 8
+        v.flaechen[0].maxPaare = 12;
+        QCOMPARE(gruppen(vr), 2);
+        QCOMPARE(gruppen(zr), 1);
+        QCOMPARE(planrunden(v, v.turniere[0])[0].gruppen, 2);
+        v.turniere[0].zeitvorgaben.paareJeGruppe = 6; // Turnier vor Fläche
+        QCOMPARE(gruppen(vr), 4);
+        QCOMPARE(gruppen(zr), 2);
+        findePosition(v.zeitplan, vr)->paareJeGruppe = 5; // Runde vor Turnier, nur diese
+        QCOMPARE(gruppen(vr), 5);
+        QCOMPARE(gruppen(zr), 2);
+        QCOMPARE(berechneZeitplan(v).zeit(vr)->dauer, 5 * 5 * 2 * 60);
+        QVERIFY(teileJeTanz(v, vr));
+        QCOMPARE(gruppen(idVon(v, "1:vorrunde/3")), 5);
+        QVERIFY(fasseTaenzeZusammen(v, vr));
+        findePosition(v.zeitplan, vr)->gruppen = 7; // Gruppenzahl von Hand gewinnt
+        QCOMPARE(gruppen(vr), 7);
+
+        // Es zählt die Fläche im Plan, nicht die am Turnier.
+        findePosition(v.zeitplan, vr)->gruppen = findePosition(v.zeitplan, vr)->paareJeGruppe = 0;
+        v.turniere[0].zeitvorgaben = {};
+        v.flaechen[1].maxPaare = 4;
+        v.zeitplan.tage[0].flaecheId = 2;
+        QCOMPARE(gruppen(vr), 6);
+    }
+
+    void generalLookUndSternchen()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 6)});
+        const auto r = planrunden(v, v.turniere[0]);
+        QCOMPARE(kennungen(r), (std::vector<std::string>{"vorrunde", "endrunde"}));
+        QVERIFY(r[0].generalLook);
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        const auto e = berechneZeitplan(v);
+        QCOMPARE(e.zeiten[0].dauer, 8 * 60); // 5 × 1 × 1,5 = 7,5
+        // Nach dem General Look 5 statt 10 Minuten Pause, schon in der Planung.
+        QCOMPARE(e.zeiten[1].dauer, pausenvorgabe(v.turniere[0], GeplanteRunde{Rundenart::Vorrunde, 6, 0, true}, tso("2027")).minuten * 60);
+        QCOMPARE(e.zeiten[1].dauer, 5 * 60);
+        QVERIFY(e.warnungen.empty());
+
+        // Gesetzte tanzen die erste Runde nicht mit.
+        Turnier dm = turnier(2, 48, "DM");
+        for (int i = 0; i < 8; ++i)
+            dm.meldungen[i].gesetztFuerRunde = 2;
+        QCOMPARE(planrunden(v, dm).front().paare, 40);
+        QCOMPARE(planrunden(v, dm).front().gruppen, 5);
+    }
+
+    void fortlaufendUndNichtVor()
+    {
+        Veranstaltung v = vierBloecke();
+        auto &pos = v.zeitplan.tage[0].positionen;
+        pos[2].nichtVor = "11:30";
+        pos[1].nichtVor = "09:00"; // schon vorbei: ohne Wirkung
+        const auto e = berechneZeitplan(v);
+        QCOMPARE(e.zeiten[0].start, um("10:00"));
+        QCOMPARE(e.zeiten[1].start, um("10:30"));
+        QCOMPARE(e.zeiten[1].ende, um("11:00"));
+        QCOMPARE(e.zeiten[2].start, um("11:30"));
+        QCOMPARE(e.zeiten[3].start, um("12:00"));
+        // Über Mitternacht; ohne Beginn keine Uhrzeiten, aber Dauern.
+        v.zeitplan.tage[0].beginn = "23:45";
+        QCOMPARE(berechneZeitplan(v).zeiten[1].start, std::string("2027-03-14T00:15:00"));
+        v.zeitplan.tage[0].beginn.clear();
+        QCOMPARE(berechneZeitplan(v).zeiten[1].start, std::string());
+        QCOMPARE(berechneZeitplan(v).zeiten[1].dauer, 1800);
+    }
+
+    void aufteilungJeTanz()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 100)}); // 13 Gruppen
+        v.zeitplan.vorgaben.faktorErsteRunde = 132;
+        v.zeitplan.vorgaben.zuschlagVorstellung = 180;
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        const int id = idVon(v, "1:vorrunde");
+        auto e = berechneZeitplan(v);
+        QCOMPARE(e.zeit(id)->gruppen, 13);
+        QVERIFY(e.zeit(id)->aufteilungVorgeschlagen);
+        QVERIFY(!e.zeit(idVon(v, "1:endrunde"))->aufteilungVorgeschlagen);
+        const std::string danach = e.zeiten[1].start;
+        findePosition(v.zeitplan, id)->nichtVor = "10:00";
+
+        QVERIFY(teileJeTanz(v, id));
+        QVERIFY(!teileJeTanz(v, id));
+        const auto &pos = v.zeitplan.tage[0].positionen;
+        for (int i = 0; i < 5; ++i) {
+            QCOMPARE(pos[i].art, Positionsart::Tanz);
+            QCOMPARE(pos[i].tanz, i);
+            QCOMPARE(pos[i].nichtVor.empty(), i > 0);
+        }
+        e = berechneZeitplan(v);
+        QCOMPARE(e.zeiten[0].dauer, 13 * 132 + 180); // Zuschlag am ersten Tanz
+        QCOMPARE(e.zeiten[1].dauer, 13 * 132);
+        QCOMPARE(e.zeiten[1].start, um("10:31:36"));
+        QCOMPARE(e.zeiten[5].start, danach);
+        QVERIFY(pruefeZeitplan(v).empty());
+
+        QVERIFY(fasseTaenzeZusammen(v, pos[3].id));
+        QCOMPARE(berechneZeitplan(v).zeit(id)->dauer, (143 + 3) * 60);
+        QCOMPARE(v.zeitplan.tage[0].positionen[0].nichtVor, std::string("10:00"));
+
+        // Übersteuerte Dauer bleibt in der Summe erhalten.
+        findePosition(v.zeitplan, id)->dauer = 1001;
+        QVERIFY(teileJeTanz(v, id));
+        QVERIFY(fasseTaenzeZusammen(v, id));
+        QCOMPARE(findePosition(v.zeitplan, id)->dauer, 1001);
+    }
+
+    void pausenwarnung()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 20)});
+        v.zeitplan.tage = {{kTag, 1, "10:00",
+                            {rundenposition(1, 1, "vorrunde"), frei(2, 9), rundenposition(3, 1, "zwischenrunde-1"),
+                             frei(4, 10), rundenposition(5, 1, "endrunde")}}};
+        auto w = berechneZeitplan(v).warnungen;
+        QCOMPARE(w.size(), size_t(1));
+        QCOMPARE(w[0], (Pausenwarnung{3, 1, 9, 10, false}));
+        v.turniere[0].turnierform = "DM";
+        QVERIFY(berechneZeitplan(v).warnungen[0].pflicht);
+        // Auch über Flächen hinweg: Endrunde gleichzeitig mit der Zwischenrunde.
+        auto &a = v.zeitplan.tage[0].positionen;
+        a[1].dauer = 600;
+        const auto er = a.back();
+        a.pop_back();
+        v.zeitplan.tage.push_back({kTag, 2, "10:40", {er}});
+        w = berechneZeitplan(v).warnungen; // Zwischenrunde 10:40 bis 11:00
+        QCOMPARE(w.size(), size_t(1));
+        QCOMPARE(w[0].positionId, 5);
+        QCOMPARE(w[0].istMinuten, -20);
+    }
+
+    // --- Einplanen und Nachführen --------------------------------------------
+
+    void einplanen()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 20), turnier(2, 6), turnier(3, 0)});
+        v.turniere[1].uhrzeit = "14:00";
+        QCOMPARE(positionenDesTurniers(v, 1).size(), size_t(4));
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(!planeTurnierEin(v, 1, kTag, 2)); // schon eingeplant
+        QVERIFY(!planeTurnierEin(v, 3, kTag, 1)); // keine Paare
+        QCOMPARE(folge(v.zeitplan.tage[0]), (std::vector<std::string>{"1:vorrunde", "Pause", "1:zwischenrunde-1", "Pause",
+                                                                       "1:endrunde", "1:ehrung"}));
+        QCOMPARE(v.zeitplan.tage[0].beginn, std::string("10:00"));
+        QVERIFY(positionenDesTurniers(v, 1).empty());
+        QVERIFY(berechneZeitplan(v).warnungen.empty());
+        QVERIFY(planeTurnierEin(v, 2, kTag, 1));
+        QCOMPARE(berechneZeitplan(v).zeit(idVon(v, "2:vorrunde"))->start, um("14:00"));
+        QVERIFY(pruefeZeitplan(v).empty());
+
+        std::set<int> ids;
+        for (const auto &p : v.zeitplan.tage[0].positionen)
+            QVERIFY(ids.insert(p.id).second);
+    }
+
+    void meldungenAendernReihenfolgeBleibt()
+    {
+        using Art = Planabweichung::Art;
+        Veranstaltung v = veranstaltung({turnier(1, 20), turnier(2, 20)});
+        auto &tag = zeitplantag(v.zeitplan, kTag, 1);
+        tag.beginn = "10:00";
+        tag.positionen = {rundenposition(1, 1, "vorrunde"),        rundenposition(2, 2, "vorrunde"),
+                          rundenposition(3, 1, "zwischenrunde-1"), rundenposition(4, 2, "zwischenrunde-1"),
+                          rundenposition(5, 1, "endrunde"),        rundenposition(6, 2, "endrunde")};
+        tag.positionen[4].dauer = 777;
+        const auto vorher = v.zeitplan;
+        QVERIFY(pruefeZeitplan(v).empty());
+
+        QCOMPARE(berechneZeitplan(v).zeit(1)->dauer, 30 * 60);
+        setzePaare(v.turniere[0], 16); // gleiche Runden, eine Gruppe weniger
+        QCOMPARE(berechneZeitplan(v).zeit(1)->dauer, 20 * 60);
+        QVERIFY(pruefeZeitplan(v).empty());
+
+        setzePaare(v.turniere[0], 8); // Zwischenrunde entfällt
+        auto a = pruefeZeitplan(v);
+        QCOMPARE(a.size(), size_t(1));
+        QCOMPARE(a[0], (Planabweichung{Art::Entfallen, 1, "zwischenrunde-1", -1, 3, 0}));
+        QVERIFY(berechneZeitplan(v).zeit(3)->ohneRunde);
+        QCOMPARE(berechneZeitplan(v).zeit(3)->dauer, 0);
+        QCOMPARE(v.zeitplan, vorher); // nichts still umgebaut
+        QVERIFY(uebernimmAbweichung(v, a[0]));
+        QVERIFY(!uebernimmAbweichung(v, a[0]));
+        QCOMPARE(folge(tag), (std::vector<std::string>{"1:vorrunde", "2:vorrunde", "2:zwischenrunde-1", "1:endrunde", "2:endrunde"}));
+        QCOMPARE(tag.positionen[3].dauer, 777); // Endrunde behält ihre Einstellungen
+
+        setzePaare(v.turniere[0], 20); // und wieder zurück
+        a = pruefeZeitplan(v);
+        QCOMPARE(a.size(), size_t(1));
+        QCOMPARE(a[0].art, Art::Fehlt);
+        QCOMPARE(a[0].nachPositionId, 1);
+        QVERIFY(uebernimmAbweichung(v, a[0]));
+        QCOMPARE(folge(tag)[1], std::string("1:zwischenrunde-1"));
+        QVERIFY(pruefeZeitplan(v).empty());
+
+        // Erste Runde fehlt: vor die erste Position des Turniers.
+        tag.positionen.erase(tag.positionen.begin());
+        a = pruefeZeitplan(v);
+        QCOMPARE(a[0].nachPositionId, 0);
+        QVERIFY(uebernimmAbweichung(v, a[0]));
+        QCOMPARE(folge(tag)[0], std::string("1:vorrunde"));
+
+        v.turniere[1].ablauf.zustand = Ablaufzustand::Ausgefallen;
+        QCOMPARE(pruefeZeitplan(v).size(), size_t(3));
+    }
+
+    void geaenderteTaenzeBeiAufteilung()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 20)});
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(teileJeTanz(v, idVon(v, "1:vorrunde")));
+        v.turniere[0].taenze.pop_back();
+        auto a = pruefeZeitplan(v);
+        QCOMPARE(a.size(), size_t(1));
+        QCOMPARE(a[0].tanz, 4);
+        QVERIFY(uebernimmAbweichung(v, a[0]));
+        v.turniere[0].taenze.push_back("QU");
+        a = pruefeZeitplan(v);
+        QCOMPARE(a.size(), size_t(1));
+        QVERIFY(uebernimmAbweichung(v, a[0]));
+        QCOMPARE(folge(v.zeitplan.tage[0])[4], std::string("1:vorrunde/4"));
+        QVERIFY(pruefeZeitplan(v).empty());
+    }
+
+    void anwesendeUndAngelegteRunden()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 26)});
+        Turnier &t = v.turniere[0];
+        for (int i = 0; i < 16; ++i)
+            t.meldungen[i].anwesenheit = Anwesenheit::Anwesend;
+        QCOMPARE(planrunden(v, t)[0].paare, 26);
+        t.ablauf.schritt = Ablaufschritt::Checkin; // Check-in läuft noch
+        QCOMPARE(planrunden(v, t)[0].paare, 26);
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        QCOMPARE(planrunden(v, t)[0].paare, 16);
+
+        // Angelegt: Startnummern, Tänze und Gruppen der Auslosung gelten.
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        const int vr = idVon(v, "1:vorrunde");
+        findePosition(v.zeitplan, vr)->gruppen = 9;
+        legeRundeAn(t, Rundenart::Vorrunde, 15, 8);
+        t.runden[0].taenze = {"LW", "TG", "WW", "QU"};
+        t.runden[0].auslosung.gruppen.assign(4, {{1, 2, 3, 4, 5}, {6, 7, 8, 9, 10}, {11, 12, 13, 14, 15}});
+        const auto r = planrunden(v, t);
+        QCOMPARE(r[0].paare, 15);
+        QCOMPARE(r[0].rundenIndex, 0);
+        QCOMPARE(berechneZeitplan(v).zeit(vr)->gruppen, 3);
+        QCOMPARE(berechneZeitplan(v).zeit(vr)->dauer, 4 * 3 * 2 * 60);
+
+        // Schnitt gewählt: gleich in die Endrunde, die Zwischenrunde entfällt.
+        t.runden[0].schnitt = 6;
+        QCOMPARE(kennungen(planrunden(v, t)), (std::vector<std::string>{"vorrunde", "endrunde"}));
+        t.runden[0].schnitt = 10;
+        QCOMPARE(kennungen(planrunden(v, t)), (std::vector<std::string>{"vorrunde", "zwischenrunde-1", "endrunde"}));
+        QCOMPARE(planrunden(v, t)[1].paare, 10);
+        t.runden[0].schnitt = 6;
+        legeRundeAn(t, Rundenart::Endrunde, 6, 0);
+        QCOMPARE(kennungen(planrunden(v, t)), (std::vector<std::string>{"vorrunde", "endrunde"}));
+        QCOMPARE(planrunden(v, t)[1].rundenIndex, 1);
+    }
+
+    void kombinationUndLoeschen()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 10), turnier(2, 4), turnier(3, 6)});
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(planeTurnierEin(v, 3, kTag, 2));
+        for (Meldung &m : v.turniere[1].meldungen)
+            m.startnummer += 100;
+        QCOMPARE(kombiniere(v, 1, 2, "TL", kTag), std::string());
+        QVERIFY(planrunden(v, v.turniere[1]).empty()); // getanzt wird im führenden
+        QCOMPARE(planrunden(v, v.turniere[0])[0].paare, 14);
+
+        const int pause = idVon(v, "Pause");
+        entferneTurnier(v, 0);
+        QCOMPARE(idVon(v, "1:vorrunde"), 0);
+        QVERIFY(findePosition(v.zeitplan, pause));
+        entferneFlaeche(v, 1);
+        entferneFlaeche(v, 2);
+        QCOMPARE(v.zeitplan.tage.size(), size_t(1));
+        QCOMPARE(v.zeitplan.tage[0].flaecheId, 0);
+        QVERIFY(idVon(v, "3:endrunde") > 0);
+        v.turniere[1].siegerehrungIst.start = um("10:00");
+        QVERIFY(v.turniere[static_cast<size_t>(dupliziereTurnier(v, 1, true))].siegerehrungIst.start.empty());
+    }
+
+    // --- Turniertag ------------------------------------------------------------
+
+    void prognoseLaufenderBlock()
+    {
+        Veranstaltung v = vierBloecke();
+        QVERIFY(startePosition(v, 1, um("10:05")));
+        QVERIFY(!startePosition(v, 1, um("10:06")));
+        const auto e = berechnePrognose(v, kTag, um("10:20"));
+        QCOMPARE(e.zeit(1)->stand, Stand::Laeuft);
+        QCOMPARE(e.zeit(1)->ende, um("10:35"));
+        QCOMPARE(e.zeit(2)->stand, Stand::Kommt);
+        QCOMPARE(e.zeit(2)->start, um("10:35"));
+        QCOMPARE(e.zeit(4)->start, um("11:35"));
+        QVERIFY(e.flaechen[0].bekannt);
+        QCOMPARE(e.flaechen[0].minuten, 5);
+        QCOMPARE(e.flaechen[0].ueberzogen, 0);
+        QCOMPARE(e.flaechen[0].positionId, 1);
+    }
+
+    void prognoseUeberzogenerBlock()
+    {
+        Veranstaltung v = vierBloecke();
+        startePosition(v, 1, um("10:05"));
+        const auto e = berechnePrognose(v, kTag, um("10:42"));
+        QCOMPARE(e.zeit(1)->stand, Stand::Laeuft);
+        QCOMPARE(e.zeit(1)->ende, um("10:42")); // frühestens jetzt
+        QCOMPARE(e.zeit(2)->start, um("10:42"));
+        QCOMPARE(e.flaechen[0].minuten, 12);
+        QCOMPARE(e.flaechen[0].ueberzogen, 7);
+    }
+
+    void startBeendetDenLaufenden()
+    {
+        Veranstaltung v = vierBloecke();
+        startePosition(v, 1, um("10:00"));
+        startePosition(v, 2, um("10:20"));
+        auto e = berechnePrognose(v, kTag, um("10:25"));
+        QCOMPARE(e.zeit(1)->stand, Stand::Beendet);
+        QCOMPARE(e.zeit(1)->ende, um("10:20"));
+        QVERIFY(v.zeitplan.tage[0].positionen[0].ist.ende.empty()); // nur gerechnet
+        QCOMPARE(e.flaechen[0].minuten, -10); // vor dem Plan
+        QCOMPARE(e.zeit(3)->start, um("10:50"));
+        // Rücknahme: der Vorgänger läuft wieder.
+        QVERIFY(nimmStartZurueck(v, 2));
+        QCOMPARE(berechnePrognose(v, kTag, um("10:25")).zeit(1)->stand, Stand::Laeuft);
+        // Übersprungener freier Block, danach beendet: nichts läuft, der nächste ab jetzt.
+        startePosition(v, 3, um("10:40"));
+        QVERIFY(beendePosition(v, 3, um("11:10")));
+        e = berechnePrognose(v, kTag, um("11:45"));
+        QCOMPARE(e.zeit(2)->stand, Stand::Beendet);
+        QVERIFY(e.zeit(2)->start.empty());
+        QCOMPARE(e.zeit(4)->start, um("11:45"));
+        QCOMPARE(e.flaechen[0].positionId, 4);
+        QCOMPARE(e.flaechen[0].minuten, 15);
+        beendePosition(v, 4, um("12:00")); // nie gestartet
+        QVERIFY(istzeitDerPosition(v, 4)->ende.empty());
+    }
+
+    void nichtBegonnenUndAndereTage()
+    {
+        Veranstaltung v = vierBloecke();
+        auto e = berechnePrognose(v, kTag, um("09:00"));
+        QCOMPARE(e.zeit(1)->start, um("10:00"));
+        QCOMPARE(e.flaechen[0].minuten, 0);
+        e = berechnePrognose(v, kTag, um("10:17"));
+        QCOMPARE(e.zeit(1)->start, um("10:17"));
+        QCOMPARE(e.flaechen[0].minuten, 17);
+        e = berechnePrognose(v, kTag, "2027-03-20T10:17:00");
+        QVERIFY(!e.flaechen[0].bekannt);
+        QCOMPARE(e.zeit(1)->start, um("10:00"));
+        // Unveröffentlicht: Prognose ja, Verspätung nein.
+        for (auto &p : v.zeitplan.tage[0].positionen)
+            p.veroeffentlicht.clear();
+        QVERIFY(!berechnePrognose(v, kTag, um("10:17")).flaechen[0].bekannt);
+    }
+
+    void freierBlockSchrumpftUndLaeuftVonSelbst()
+    {
+        Veranstaltung v = vierBloecke();
+        auto &b = v.zeitplan.tage[0].positionen[1];
+        b.mindestdauer = 10 * 60;
+        startePosition(v, 1, um("10:15"));
+        auto e = berechnePrognose(v, kTag, um("10:20"));
+        QCOMPARE(e.zeit(2)->start, um("10:45"));
+        QCOMPARE(e.zeit(2)->ende, um("11:00")); // 15 Minuten aufgeholt
+        QCOMPARE(e.zeit(3)->start, um("11:00"));
+        e = berechnePrognose(v, kTag, um("11:00")); // 30 zu spät: nur bis zur Mindestdauer
+        QCOMPARE(e.zeit(2)->ende, um("11:10"));
+
+        b.startetVonSelbst = b.endetVonSelbst = true;
+        beendePosition(v, 1, um("10:45"));
+        e = berechnePrognose(v, kTag, um("10:50"));
+        QCOMPARE(e.zeit(2)->stand, Stand::Laeuft);
+        QCOMPARE(e.zeit(2)->start, um("10:45"));
+        e = berechnePrognose(v, kTag, um("11:05"));
+        QCOMPARE(e.zeit(2)->stand, Stand::Beendet);
+        QCOMPARE(e.zeit(2)->ende, um("11:00"));
+        QCOMPARE(e.zeit(3)->start, um("11:05"));
+        QCOMPARE(e.flaechen[0].minuten, 5);
+    }
+
+    void turnierbeginnNichtVorVeroeffentlichterZeit()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 6)});
+        v.zeitplan.tage = {{kTag, 1, "10:00", {frei(1, 60), rundenposition(2, 1, "vorrunde"), rundenposition(3, 1, "endrunde")}}};
+        veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
+        QCOMPARE(v.zeitplan.tage[0].positionen[1].veroeffentlicht, um("11:00"));
+        QVERIFY(!startePosition(v, 2, um("10:30"))); // Runde noch nicht angelegt
+        startePosition(v, 1, um("10:00"));
+        beendePosition(v, 1, um("10:30"));
+        auto e = berechnePrognose(v, kTag, um("10:31"));
+        QCOMPARE(e.zeit(2)->start, um("11:00"));
+        QCOMPARE(e.zeit(3)->start, um("11:08"));
+        // Innerhalb des Turniers darf es früher weitergehen.
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 6, 0);
+        QVERIFY(startePosition(v, 2, um("10:50"), true));
+        QVERIFY(v.turniere[0].runden[0].istzeiten[0].geschaetzt);
+        e = berechnePrognose(v, kTag, um("10:52"));
+        QCOMPARE(e.zeit(3)->start, um("10:58"));
+        QCOMPARE(e.flaechen[0].minuten, -10);
+    }
+
+    void rundeOhneStartsignal()
+    {
+        // Papier ohne Signal: das Rundenende beendet die Runde und den
+        // laufenden Block davor; der Beginn bleibt unbekannt.
+        Veranstaltung v = veranstaltung({turnier(1, 6)});
+        v.zeitplan.tage = {{kTag, 1, "10:00", {frei(1, 30), rundenposition(2, 1, "vorrunde"), rundenposition(3, 1, "endrunde")}}};
+        veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
+        startePosition(v, 1, um("10:00"));
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 6, 0);
+        v.turniere[0].runden[0].beendet = um("10:45");
+        const auto e = berechnePrognose(v, kTag, um("10:48"));
+        QCOMPARE(e.zeit(1)->stand, Stand::Beendet);
+        QCOMPARE(e.zeit(2)->stand, Stand::Beendet);
+        QVERIFY(e.zeit(2)->start.empty());
+        QCOMPARE(e.zeit(2)->ende, um("10:45"));
+        QCOMPARE(e.zeit(3)->start, um("10:48"));
+        QCOMPARE(e.flaechen[0].minuten, 10); // geplant 10:38
+    }
+
+    void tanzbloeckeLaufenWeiter()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 40)}); // 5 Gruppen, 10 min je Tanz
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(teileJeTanz(v, idVon(v, "1:vorrunde")));
+        veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 40, 24);
+        std::vector<int> t;
+        for (int i = 0; i < 5; ++i)
+            t.push_back(idVon(v, "1:vorrunde/" + std::to_string(i)));
+        QVERIFY(startePosition(v, t[0], um("10:00")));
+        auto e = berechnePrognose(v, kTag, um("10:25"));
+        QCOMPARE(e.zeit(t[0])->stand, Stand::Beendet);
+        QCOMPARE(e.zeit(t[1])->ende, um("10:20"));
+        QCOMPARE(e.zeit(t[2])->stand, Stand::Laeuft);
+        QCOMPARE(e.zeit(t[3])->start, um("10:30"));
+        QCOMPARE(e.flaechen[0].minuten, 0);
+        // Knopf „nächster Tanz“ korrigiert.
+        QVERIFY(startePosition(v, t[2], um("10:27")));
+        e = berechnePrognose(v, kTag, um("10:28"));
+        QCOMPARE(e.zeit(t[1])->ende, um("10:20"));
+        QCOMPARE(e.zeit(t[2])->start, um("10:27"));
+        QCOMPARE(e.zeit(t[3])->stand, Stand::Kommt);
+        QCOMPARE(e.zeit(t[3])->start, um("10:37"));
+        QCOMPARE(e.flaechen[0].minuten, 7);
+        // Der letzte Tanz endet nicht von selbst, er überzieht.
+        e = berechnePrognose(v, kTag, um("11:10"));
+        QCOMPARE(e.zeit(t[4])->stand, Stand::Laeuft);
+        QCOMPARE(e.flaechen[0].ueberzogen, 13); // 10:47 + 10 = 10:57
+        // Rundenende beendet alle Tänze, auch nicht erreichte.
+        v.turniere[0].runden[0].beendet = um("10:40");
+        e = berechnePrognose(v, kTag, um("10:45"));
+        for (int id : t)
+            QCOMPARE(e.zeit(id)->stand, Stand::Beendet);
+        QCOMPARE(e.zeit(t[4])->ende, um("10:40"));
+        QVERIFY(!fasseTaenzeZusammen(v, t[0])); // schon gestartet
+    }
+
+    void schnellereRundeBeendetRestlicheTaenze()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 40)});
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(teileJeTanz(v, idVon(v, "1:vorrunde")));
+        const int pause = idVon(v, "Pause");
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 40, 24);
+        startePosition(v, idVon(v, "1:vorrunde/0"), um("10:00"));
+        startePosition(v, pause, um("10:25"));
+        const auto e = berechnePrognose(v, kTag, um("10:26"));
+        QCOMPARE(e.zeit(idVon(v, "1:vorrunde/2"))->ende, um("10:25"));
+        QCOMPARE(e.zeit(idVon(v, "1:vorrunde/4"))->stand, Stand::Beendet);
+        QCOMPARE(e.zeit(pause)->stand, Stand::Laeuft);
+        QCOMPARE(e.zeit(idVon(v, "1:zwischenrunde-1"))->start, um("10:35"));
+    }
+
+    void siegerehrungUndTurnierende()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 6)});
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        Turnier &t = v.turniere[0];
+        const int ehrung = idVon(v, "1:ehrung");
+        legeRundeAn(t, Rundenart::Endrunde, 6, 0);
+        startePosition(v, idVon(v, "1:endrunde"), um("10:20"));
+        QVERIFY(startePosition(v, ehrung, um("10:40")));
+        QCOMPARE(t.siegerehrungIst.start, um("10:40"));
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        t.ablauf.ende = um("10:55");
+        const auto e = berechnePrognose(v, kTag, um("12:00"));
+        QCOMPARE(e.zeit(ehrung)->stand, Stand::Beendet);
+        QCOMPARE(e.zeit(ehrung)->ende, um("10:55"));
+        QCOMPARE(e.zeit(idVon(v, "1:endrunde"))->ende, um("10:40"));
+        QVERIFY(!e.flaechen[0].bekannt);
+    }
+
+    // --- Speichern -------------------------------------------------------------
+
+    void speichernUndLaden()
+    {
+        Veranstaltung v = veranstaltung({turnier(1, 40), turnier(2, 6)});
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        QVERIFY(planeTurnierEin(v, 2, kTag, 2));
+        QVERIFY(teileJeTanz(v, idVon(v, "1:vorrunde")));
+        auto &p = v.zeitplan.tage[1].positionen[0];
+        p.gruppen = 2;
+        p.paareJeGruppe = 5;
+        v.flaechen[1].maxPaare = 12;
+        p.taenze = {"LW"};
+        p.nichtVor = "12:00";
+        auto &pause = v.zeitplan.tage[1].positionen[1];
+        pause.mindestdauer = 0;
+        veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
+        startePosition(v, pause.id, um("12:30"), true);
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 40, 24);
+        startePosition(v, idVon(v, "1:vorrunde/1"), um("10:10"));
+        beendePosition(v, idVon(v, "1:vorrunde/1"), um("10:20"));
+        startePosition(v, idVon(v, "2:ehrung"), um("13:00"));
+        v.turniere[0].zeitvorgaben.siegerehrung = 0;
+        v.turniere[0].zeitvorgaben.faktorErsteRunde = 132;
+
+        Veranstaltung w;
+        QString f;
+        QVERIFY2(ausJson(nachJson(v), w, &f), qPrintable(f));
+        QCOMPARE(w.zeitplan, v.zeitplan);
+        QCOMPARE(w.flaechen[0].maxPaare, 0);
+        QCOMPARE(w.flaechen[1].maxPaare, 12);
+        QCOMPARE(w.turniere[0].zeitvorgaben, v.turniere[0].zeitvorgaben);
+        QCOMPARE(w.turniere[0].runden[0].istzeiten, v.turniere[0].runden[0].istzeiten);
+        QCOMPARE(w.turniere[0].runden[0].istzeiten.size(), size_t(2));
+        QCOMPARE(w.turniere[1].siegerehrungIst, v.turniere[1].siegerehrungIst);
+        QCOMPARE(nachJson(w), nachJson(v));
+        // Ist-Zeiten von Runde und Siegerehrung gehen mit dem Turnierteil (Netz).
+        QVERIFY(turnierNachJson(v.turniere[1]).contains(QLatin1String("siegerehrungIst")));
+    }
+
+    void alteDatei()
+    {
+        const Veranstaltung v = [] {
+            Veranstaltung x = veranstaltung({turnier(1, 10)});
+            x.zeitplan = {};
+            legeRundeAn(x.turniere[0], Rundenart::Vorrunde, 10, 6);
+            return x;
+        }();
+        // Ohne Zeitplan entsteht dieselbe Datei wie bisher ...
+        const QJsonObject o = nachJson(v);
+        QVERIFY(!o.contains(QLatin1String("zeitplan")));
+        const QJsonObject t = o["turniere"].toArray()[0].toObject();
+        QVERIFY(!t.contains(QLatin1String("zeitvorgaben")) && !t.contains(QLatin1String("siegerehrungIst")));
+        QVERIFY(!t["runden"].toArray()[0].toObject().contains(QLatin1String("istzeiten")));
+        // ... und eine Datei ohne die Felder lädt mit den Vorgaben.
+        Veranstaltung w;
+        QVERIFY(ausJson(o, w));
+        QCOMPARE(w.zeitplan, Zeitplan{});
+        QCOMPARE(w.zeitplan.vorgaben.zuschlagVorstellung, 180);
+        QCOMPARE(w.zeitplan.vorgaben.aufteilenAbGruppen, 10);
+        QCOMPARE(w.turniere[0].zeitvorgaben, ZeitvorgabenTurnier{});
+        QVERIFY(berechneZeitplan(w).zeiten.empty());
+        QVERIFY(berechnePrognose(w, kTag, um("10:00")).flaechen.empty());
+    }
+};
+
+QTEST_APPLESS_MAIN(TstZeitplan)
+#include "tst_zeitplan.moc"

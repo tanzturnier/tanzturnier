@@ -770,11 +770,17 @@ bool istGeneralLook(const Runde &r)
 
 Pausenvorgabe pausenvorgabe(const Turnier &t, int ri, const Regelwerk &regeln)
 {
+    GeplanteRunde r;
+    r.generalLook = ri >= 0 && ri < static_cast<int>(t.runden.size()) && istGeneralLook(t.runden[static_cast<std::size_t>(ri)]);
+    return pausenvorgabe(t, r, regeln);
+}
+
+Pausenvorgabe pausenvorgabe(const Turnier &t, const GeplanteRunde &runde, const Regelwerk &regeln)
+{
     const Pausenregeln &p = regeln.regeln.pausen;
     if (regeln.fehlt)
         return {};
-    if (p.nachGeneralLook > 0 && ri >= 0 && ri < static_cast<int>(t.runden.size())
-        && istGeneralLook(t.runden[static_cast<std::size_t>(ri)]))
+    if (p.nachGeneralLook > 0 && runde.generalLook)
         return {p.nachGeneralLook, true, true};
     const bool pflicht = p.pflicht == "alle"
                          || std::find(p.pflichtFormen.begin(), p.pflichtFormen.end(), t.turnierform) != p.pflichtFormen.end();

@@ -92,7 +92,165 @@ const char *kFeldliste[] = {"gewaehlte", "uebrige"};               // Reihenfolg
 const char *kFacette[] = {"auswertung", "planung", "auswahl", "platzierung", "startfolge", "gleichstand"}; // wie Facette
 
 
+const char *kPositionsart[] = {"runde", "tanz", "siegerehrung", "frei"}; // wie Positionsart
+
 QJsonArray json(const std::vector<int> &liste);
+QJsonArray json(const std::vector<std::string> &liste);
+std::vector<std::string> texte(const QJsonValue &v);
+
+template <size_t N>
+int index(const char *const (&namen)[N], const QString &wert, int ersatz)
+{
+    for (size_t i = 0; i < N; ++i)
+        if (wert == QLatin1String(namen[i]))
+            return static_cast<int>(i);
+    return ersatz;
+}
+
+// --- Zeitplan (docs/zeitplan.md, additiv 2026-12-24) ------------------------
+// Geschrieben wird nur, was von der Vorgabe abweicht.
+QJsonObject json(const Istzeit &i)
+{
+    QJsonObject o{{"start", q(i.start)}};
+    if (!i.ende.empty())
+        o["ende"] = q(i.ende);
+    if (i.geschaetzt)
+        o["geschaetzt"] = true;
+    return o;
+}
+Istzeit istzeit(const QJsonValue &v)
+{
+    const auto o = v.toObject();
+    return {s(o["start"]), s(o["ende"]), o["geschaetzt"].toBool()};
+}
+
+// Feldnamen der Zeitvorgaben (Sekunden bzw. Anzahl), gleich für beide Ebenen.
+// `kleinster`: kleinere Werte in der Datei sind unbrauchbar und fallen weg.
+struct Vorgabefeld {
+    const char *name;
+    int Zeitvorgaben::*allgemein;
+    std::optional<int> ZeitvorgabenTurnier::*jeTurnier;
+    int kleinster;
+};
+const Vorgabefeld kVorgabefelder[] = {
+    {"faktorErsteRunde", &Zeitvorgaben::faktorErsteRunde, &ZeitvorgabenTurnier::faktorErsteRunde, 0},
+    {"faktorZwischenrunde", &Zeitvorgaben::faktorZwischenrunde, &ZeitvorgabenTurnier::faktorZwischenrunde, 0},
+    {"faktorEndrunde", &Zeitvorgaben::faktorEndrunde, &ZeitvorgabenTurnier::faktorEndrunde, 0},
+    {"faktorGeneralLook", &Zeitvorgaben::faktorGeneralLook, &ZeitvorgabenTurnier::faktorGeneralLook, 0},
+    {"paareJeGruppe", &Zeitvorgaben::paareJeGruppe, &ZeitvorgabenTurnier::paareJeGruppe, 1},
+    {"zuschlagVorstellung", &Zeitvorgaben::zuschlagVorstellung, &ZeitvorgabenTurnier::zuschlagVorstellung, 0},
+    {"siegerehrung", &Zeitvorgaben::siegerehrung, &ZeitvorgabenTurnier::siegerehrung, 0},
+    {"aufteilenAbGruppen", &Zeitvorgaben::aufteilenAbGruppen, &ZeitvorgabenTurnier::aufteilenAbGruppen, 0},
+};
+QJsonObject json(const ZeitvorgabenTurnier &z)
+{
+    QJsonObject o;
+    for (const Vorgabefeld &f : kVorgabefelder)
+        if (const auto &w = z.*f.jeTurnier)
+            o[QLatin1String(f.name)] = *w;
+    return o;
+}
+ZeitvorgabenTurnier zeitvorgabenTurnier(const QJsonObject &o)
+{
+    ZeitvorgabenTurnier z;
+    for (const Vorgabefeld &f : kVorgabefelder)
+        if (const int w = o[QLatin1String(f.name)].toInt(-1); w >= f.kleinster)
+            z.*f.jeTurnier = w;
+    return z;
+}
+
+QJsonObject json(const Zeitplanposition &p)
+{
+    QJsonObject o{{"id", p.id}, {"art", kPositionsart[static_cast<int>(p.art)]}};
+    if (p.turnierId != 0)
+        o["turnier"] = p.turnierId;
+    if (!p.runde.empty())
+        o["runde"] = q(p.runde);
+    if (p.tanz >= 0)
+        o["tanz"] = p.tanz;
+    if (!p.titel.empty())
+        o["titel"] = q(p.titel);
+    if (!p.taenze.empty())
+        o["taenze"] = json(p.taenze);
+    if (p.gruppen > 0)
+        o["gruppen"] = p.gruppen;
+    if (p.paareJeGruppe > 0)
+        o["paareJeGruppe"] = p.paareJeGruppe;
+    if (p.dauer >= 0)
+        o["dauer"] = p.dauer;
+    if (!p.nichtVor.empty())
+        o["nichtVor"] = q(p.nichtVor);
+    if (!p.veroeffentlicht.empty())
+        o["veroeffentlicht"] = q(p.veroeffentlicht);
+    if (p.startetVonSelbst)
+        o["startetVonSelbst"] = true;
+    if (p.endetVonSelbst)
+        o["endetVonSelbst"] = true;
+    if (p.mindestdauer >= 0)
+        o["mindestdauer"] = p.mindestdauer;
+    if (p.ist != Istzeit{})
+        o["ist"] = json(p.ist);
+    return o;
+}
+Zeitplanposition zeitplanposition(const QJsonValue &v)
+{
+    const auto o = v.toObject();
+    Zeitplanposition p;
+    p.id = o["id"].toInt();
+    // Unbekannte Art (neuerer Stand): als freier Block, damit die Zeit belegt bleibt.
+    p.art = static_cast<Positionsart>(index(kPositionsart, o["art"].toString(), 3));
+    p.turnierId = o["turnier"].toInt();
+    p.runde = s(o["runde"]);
+    p.tanz = o["tanz"].toInt(-1);
+    p.titel = s(o["titel"]);
+    p.taenze = texte(o["taenze"]);
+    p.gruppen = std::max(0, o["gruppen"].toInt());
+    p.paareJeGruppe = std::max(0, o["paareJeGruppe"].toInt());
+    p.dauer = std::max(-1, o["dauer"].toInt(-1));
+    p.nichtVor = s(o["nichtVor"]);
+    p.veroeffentlicht = s(o["veroeffentlicht"]);
+    p.startetVonSelbst = o["startetVonSelbst"].toBool();
+    p.endetVonSelbst = o["endetVonSelbst"].toBool();
+    p.mindestdauer = std::max(-1, o["mindestdauer"].toInt(-1));
+    p.ist = istzeit(o["ist"]);
+    return p;
+}
+
+QJsonObject json(const Zeitplan &z)
+{
+    QJsonObject vorgaben;
+    for (const Vorgabefeld &f : kVorgabefelder)
+        vorgaben[QLatin1String(f.name)] = z.vorgaben.*f.allgemein;
+    QJsonArray tage;
+    for (const Zeitplantag &t : z.tage) {
+        QJsonArray positionen;
+        for (const Zeitplanposition &p : t.positionen)
+            positionen.append(json(p));
+        tage.append(QJsonObject{{"tag", q(t.tag)}, {"flaeche", t.flaecheId}, {"beginn", q(t.beginn)}, {"positionen", positionen}});
+    }
+    QJsonObject o{{"vorgaben", vorgaben}, {"tage", tage}};
+    if (!z.veroeffentlichtUm.empty())
+        o["veroeffentlichtUm"] = q(z.veroeffentlichtUm);
+    return o;
+}
+Zeitplan zeitplan(const QJsonObject &o)
+{
+    Zeitplan z;
+    const auto vorgaben = o["vorgaben"].toObject();
+    for (const Vorgabefeld &f : kVorgabefelder)
+        if (const int w = vorgaben[QLatin1String(f.name)].toInt(-1); w >= f.kleinster)
+            z.vorgaben.*f.allgemein = w;
+    for (const auto &e : o["tage"].toArray()) {
+        const auto j = e.toObject();
+        Zeitplantag t{s(j["tag"]), j["flaeche"].toInt(), s(j["beginn"]), {}};
+        for (const auto &p : j["positionen"].toArray())
+            t.positionen.push_back(zeitplanposition(p));
+        z.tage.push_back(std::move(t));
+    }
+    z.veroeffentlichtUm = s(o["veroeffentlichtUm"]);
+    return z;
+}
+
 QJsonArray json3(const std::vector<std::vector<std::vector<int>>> &w)
 {
     QJsonArray a;
@@ -103,15 +261,6 @@ QJsonArray json3(const std::vector<std::vector<std::vector<int>>> &w)
         a.append(t);
     }
     return a;
-}
-
-template <size_t N>
-int index(const char *const (&namen)[N], const QString &wert, int ersatz)
-{
-    for (size_t i = 0; i < N; ++i)
-        if (wert == QLatin1String(namen[i]))
-            return static_cast<int>(i);
-    return ersatz;
 }
 
 // Wert eines kanonisch gespeicherten Parameters (wie Bausteinbezug::parameter)
@@ -318,6 +467,12 @@ QJsonObject json(const Runde &r)
         o["feldAus"] = QJsonObject{{"runde", r.feldAus.runde}, {"liste", kFeldliste[static_cast<int>(r.feldAus.liste)]}};
     if (!r.schnappschuss.leer())
         o["schnappschuss"] = json(r.schnappschuss);
+    if (!r.istzeiten.empty()) { // Zeitplan (additiv 2026-12-24)
+        QJsonArray a;
+        for (const Istzeit &i : r.istzeiten)
+            a.append(json(i));
+        o["istzeiten"] = a;
+    }
     return o;
 }
 Runde runde(const QJsonValue &v, int format)
@@ -420,6 +575,8 @@ Runde runde(const QJsonValue &v, int format)
     }
     if (o.contains("schnappschuss"))
         r.schnappschuss = schnappschuss(o["schnappschuss"].toObject());
+    for (const auto &e : o["istzeiten"].toArray()) // fehlt in alten Dateien: keine
+        r.istzeiten.push_back(istzeit(e));
     return r;
 }
 
@@ -657,6 +814,10 @@ QJsonObject json(const Turnier &t)
             k["genehmigtAm"] = q(t.kombination.genehmigtAm);
         o["kombination"] = k;
     }
+    if (t.zeitvorgaben != ZeitvorgabenTurnier{}) // Zeitplan (additiv 2026-12-24)
+        o["zeitvorgaben"] = json(t.zeitvorgaben);
+    if (t.siegerehrungIst != Istzeit{})
+        o["siegerehrungIst"] = json(t.siegerehrungIst);
     return o;
 }
 Turnier turnier(const QJsonValue &v)
@@ -734,6 +895,8 @@ Turnier turnier(const QJsonValue &v)
         t.kombination.genehmigtVon = s(k["genehmigtVon"]);
         t.kombination.genehmigtAm = s(k["genehmigtAm"]);
     }
+    t.zeitvorgaben = zeitvorgabenTurnier(o["zeitvorgaben"].toObject()); // fehlt: Vorgaben der Veranstaltung
+    t.siegerehrungIst = istzeit(o["siegerehrungIst"]);
     return t;
 }
 
@@ -1090,13 +1253,17 @@ QJsonObject nachJson(const Veranstaltung &v)
                                         {"club", json(f.verein)},
                                         {"verbandsId", q(f.verbandsId)}});
     QJsonArray flaechen;
-    for (const auto &f : v.flaechen)
-        flaechen.append(QJsonObject{{"id", f.id},
-                                    {"kuerzel", q(f.kuerzel)},
-                                    {"belag", q(f.belag)},
-                                    {"laenge", f.laenge},
-                                    {"breite", f.breite},
-                                    {"halle", q(f.halle)}});
+    for (const auto &f : v.flaechen) {
+        QJsonObject x{{"id", f.id},
+                      {"kuerzel", q(f.kuerzel)},
+                      {"belag", q(f.belag)},
+                      {"laenge", f.laenge},
+                      {"breite", f.breite},
+                      {"halle", q(f.halle)}};
+        if (f.maxPaare > 0) // Zeitplan (additiv 2026-12-24)
+            x["maxPaare"] = f.maxPaare;
+        flaechen.append(x);
+    }
     QJsonArray panels;
     for (const auto &p : v.panels)
         panels.append(QJsonObject{{"id", p.id}, {"name", q(p.name)}, {"wertungsrichter", json(p.wertungsrichterIds)}});
@@ -1147,6 +1314,8 @@ QJsonObject nachJson(const Veranstaltung &v)
             z.append(zahlungNachJson(x));
         o["zahlungen"] = z;
     }
+    if (v.zeitplan != Zeitplan{}) // Zeitplan (additiv 2026-12-24, docs/zeitplan.md)
+        o["zeitplan"] = json(v.zeitplan);
     layoutsInsJson(v, o); // Designer-Layouts (additiv 2026-12-20, daten/layoutdatei.h)
     return o;
 }
@@ -1299,6 +1468,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         f.laenge = j["laenge"].toDouble();
         f.breite = j["breite"].toDouble();
         f.halle = s(j["halle"]);
+        f.maxPaare = std::max(0, j["maxPaare"].toInt()); // fehlt in alten Dateien: nicht festgelegt
         v.flaechen.push_back(std::move(f));
     }
     for (const auto &e : o["panels"].toArray()) {
@@ -1312,6 +1482,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         if (zahlungAusJson(e.toObject(), z))
             v.zahlungen.push_back(std::move(z));
     }
+    v.zeitplan = zeitplan(o["zeitplan"].toObject()); // fehlt in alten Dateien: leerer Entwurf
     layoutsAusJson(o, v); // fehlt in alten Dateien: keine Layouts, feste Ausgabe
     return true;
 }

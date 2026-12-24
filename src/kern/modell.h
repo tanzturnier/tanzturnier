@@ -154,6 +154,9 @@ struct Flaeche {
     double laenge = 0; // Meter
     double breite = 0;
     std::string halle;
+    // So viele Paare tanzen im Normalfall höchstens zugleich (Zeitplan, additiv
+    // 2026-12-24); 0 = nicht festgelegt. Je Turnier und Runde übersteuerbar.
+    int maxPaare = 0;
 };
 
 // Benanntes Wertungsgericht.
@@ -260,6 +263,77 @@ struct AjsRunde {
     std::vector<AjsAbzug> abzuege;
 };
 
+// --- Zeitplan (docs/zeitplan.md, additiv 2026-12-24, kern/zeitplan.h) ------
+// Ist-Zeiten eines Blocks (ISO 8601). Runde und Siegerehrung führen sie am
+// Turnier, damit sie mit dem Turnierteil durchs Netz gehen; nur freie Blöcke
+// führen sie an der Zeitplanposition.
+struct Istzeit {
+    std::string start;
+    std::string ende;        // leer = läuft oder durch den Start des nächsten Blocks beendet
+    bool geschaetzt = false; // Start nachträglich geschätzt, kein Signal
+    bool operator==(const Istzeit &) const = default;
+};
+
+// Zeitvorgaben der Veranstaltung. Alle Dauern in ganzen Sekunden (2,2 min =
+// 132 s), damit beim Aufrunden auf Minuten keine Gleitkommafehler entstehen.
+struct Zeitvorgaben {
+    // Sekunden je Tanz und Gruppe
+    int faktorErsteRunde = 120;
+    int faktorZwischenrunde = 120;
+    int faktorEndrunde = 150;
+    int faktorGeneralLook = 90;
+    int paareJeGruppe = 8;         // gilt, wenn die Fläche nichts festlegt
+    int zuschlagVorstellung = 180; // fest, nur in der ersten Runde eines Turniers
+    int siegerehrung = 600;
+    int aufteilenAbGruppen = 10;   // Aufteilung je Tanz vorschlagen; 0 = nie
+    bool operator==(const Zeitvorgaben &) const = default;
+};
+// Abweichungen je Turnier; leer = Vorgabe der Veranstaltung.
+struct ZeitvorgabenTurnier {
+    std::optional<int> faktorErsteRunde, faktorZwischenrunde, faktorEndrunde, faktorGeneralLook;
+    std::optional<int> paareJeGruppe, zuschlagVorstellung, siegerehrung, aufteilenAbGruppen;
+    bool operator==(const ZeitvorgabenTurnier &) const = default;
+};
+
+enum class Positionsart { Runde, Tanz, Siegerehrung, FreierBlock };
+
+// Eine Position im Zeitplan. Paare, Gruppen und Dauer werden immer gerechnet
+// (berechneZeitplan) und nie gespeichert; hier steht nur, was der Nutzer festlegt.
+struct Zeitplanposition {
+    int id = 0;                      // eindeutig im Zeitplan
+    Positionsart art = Positionsart::Runde;
+    int turnierId = 0;               // 0 bei FreierBlock
+    std::string runde;               // Kennung der Runde (Planrunde::kennung), nur Runde und Tanz
+    int tanz = -1;                   // Index des Tanzes, nur Tanz
+    std::string titel;               // nur FreierBlock
+    std::vector<std::string> taenze; // geplante Tänze; leer = Tänze des Turniers
+    int gruppen = 0;                 // Übersteuerung; 0 = berechnet
+    int paareJeGruppe = 0;           // nur diese Runde: höchstens so viele Paare zugleich; 0 = Vorgabe
+    int dauer = -1;                  // Übersteuerung in Sekunden, bei FreierBlock die Dauer; -1 = berechnet
+    std::string nichtVor;            // "HH:MM" am Tag der Position; leer = ohne
+    std::string veroeffentlicht;     // eingefrorener Beginn, ISO 8601; leer = nicht veröffentlicht
+    // nur FreierBlock
+    bool startetVonSelbst = false;   // beginnt nach dem Vorgänger
+    bool endetVonSelbst = false;     // endet nach der Dauer
+    int mindestdauer = -1;           // Sekunden; so weit darf die Prognose kürzen, -1 = gar nicht
+    Istzeit ist;
+    bool operator==(const Zeitplanposition &) const = default;
+};
+// Plan einer Fläche an einem Tag; die Positionen stehen in Ablaufreihenfolge.
+struct Zeitplantag {
+    std::string tag;    // ISO 8601, "2026-12-19"
+    int flaecheId = 0;  // 0 = ohne Fläche
+    std::string beginn; // "HH:MM"; leer = noch nicht festgelegt (keine Uhrzeiten)
+    std::vector<Zeitplanposition> positionen;
+    bool operator==(const Zeitplantag &) const = default;
+};
+struct Zeitplan {
+    Zeitvorgaben vorgaben;
+    std::vector<Zeitplantag> tage;
+    std::string veroeffentlichtUm; // ISO 8601; leer = Entwurf
+    bool operator==(const Zeitplan &) const = default;
+};
+
 // Phase einer Runde (Regel-Engine-Entwurf 2.3/2.7, Schritt 3, 2026-12-21).
 // In der Veranstaltungsdatei ab Format 3 (Schritt 6): leer bzw. ohne Phasentyp
 // (Phasentyp aus kern/ablaufdefinition.h) = wie bisher aus Rundenart und Lage
@@ -320,6 +394,9 @@ struct Runde {
     Feldherkunft feldAus;
     // Verwendete Bausteine (Schritt 6, Entwurf 4.2; kern/schnappschuss.h). Leer = nicht festgehalten.
     Rundenschnappschuss schnappschuss;
+    // Zeitplan (additiv 2026-12-24): ein Eintrag für die ganze Runde, bei einer
+    // je Tanz aufgeteilten Runde einer je Tanz. Schreiben nur über kern/zeitplan.h.
+    std::vector<Istzeit> istzeiten;
 };
 
 // Wozu eine Stichrunde getanzt wird.
@@ -438,6 +515,9 @@ struct Turnier {
     Cent startgeld = 0;
     Cent nachmeldezuschlag = 0;
     Kombination kombination; // kombiniertes Turnier, nur am führenden Turnier (additiv 2026-12-21)
+    // Zeitplan (additiv 2026-12-24)
+    ZeitvorgabenTurnier zeitvorgaben;
+    Istzeit siegerehrungIst;
 };
 
 struct Turnierstaette {
@@ -557,6 +637,7 @@ struct Veranstaltung {
     std::vector<Panel> panels;
     std::vector<Turnier> turniere;
     std::vector<Zahlung> zahlungen; // Startgeld-Buchungen (additiv 2026-12-20)
+    Zeitplan zeitplan;              // Zeitplan je Tag und Fläche (additiv 2026-12-24, kern/zeitplan.h)
 };
 
 } // namespace tz

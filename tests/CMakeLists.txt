@@ -46,6 +46,8 @@ target_compile_definitions(tst_equality PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_D
 tz_test(tst_doppelstart esv daten)
 # Kombinierte Turniere (TSO F I 6.1/6.2, 7.1.10; Paket 1).
 tz_test(tst_kombiniert esv daten)
+# Zeitplan (docs/zeitplan.md): Berechnung, Nachführen, Prognose, Speichern.
+tz_test(tst_zeitplan daten)
 # Vergleichslauf (Regel-Engine-Entwurf 5.2, Schritt 0): Referenzausgabe unter
 # tests/daten/vergleichslauf; neu schreiben mit TANZTURNIER_VERGLEICHSLAUF_NEU=1.
 tz_test(tst_vergleichslauf druck htmlexport esv server)
