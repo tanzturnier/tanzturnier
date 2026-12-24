@@ -312,6 +312,12 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_weiter->setAccessibleName(tr("Nächsten Ablaufsschritt ausführen"));
     m_weiter->setDefault(true);
     unten->addWidget(m_zurueck);
+    // Testmodus (kern/testmodus.h): nur bei Veranstaltungen „Test: …“ sichtbar.
+    m_durchlauf = knopf(tr("Test: bis zur Endrunde durchlaufen"), this);
+    m_durchlauf->setToolTip(tr("Testmodus: führt alle Schritte bis zur Wertung der Endrunde aus, mit zufälligen Wertungen. "
+                               "Schon eingetragene Wertungen bleiben."));
+    unten->addWidget(m_durchlauf);
+    connect(m_durchlauf, &QPushButton::clicked, this, [this] { laufeBisEndrunde(); });
     unten->addWidget(m_grund, 1);
     unten->addWidget(m_weiter);
     unten->addWidget(m_trotzdem);
@@ -864,8 +870,15 @@ bool AblaufSeite::ajsDialog(AjsDialogSeite seite)
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     const int ri = t->ablauf.runde;
     AjsRundenDialog d(*m_k.v, *t, ri, regeln, this, seite);
-    if (!fuehreAus(d))
+    return fuehreAus(d) && uebernehmeAjs(d);
+}
+
+bool AblaufSeite::uebernehmeAjs(const AjsRundenDialog &d)
+{
+    Turnier *t = turnier();
+    if (!t)
         return false;
+    const int ri = t->ablauf.runde;
     *t = d.turnier();
     const std::string zeit = jetzt();
     for (const auto &x : d.vermerke())
@@ -1115,12 +1128,27 @@ void AblaufSeite::auffrischen()
     aktualisiereStatus();
 }
 
+namespace {
+// Es gibt nichts mehr bis zur Endrunde durchzulaufen.
+bool vorEndrundeFertig(const Turnier &t)
+{
+    if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen || t.ablauf.zustand == Ablaufzustand::Ausgefallen
+        || t.ablauf.schritt > Ablaufschritt::Qualifikation)
+        return true;
+    return t.ablauf.schritt == Ablaufschritt::Wertung && t.ablauf.runde >= 0
+           && t.ablauf.runde < static_cast<int>(t.runden.size())
+           && istPlatzierungsrunde(t.runden[static_cast<size_t>(t.ablauf.runde)]);
+}
+} // namespace
+
 void AblaufSeite::aktualisiereStatus()
 {
     Turnier *t = turnier();
     if (!t)
         return;
-    m_testleiste->setVisible(istTestveranstaltung(*m_k.v)); // folgt dem Namen der Veranstaltung
+    const bool test = istTestveranstaltung(*m_k.v); // folgt dem Namen der Veranstaltung
+    m_testleiste->setVisible(test);
+    m_durchlauf->setVisible(test && !vorEndrundeFertig(*t));
     const Ablaufkontext k = kontext();
     QString kopf = anzeigeTitel(*t, m_turnier);
     if (const Runde *r = runde(); r && t->ablauf.schritt >= Ablaufschritt::Rundenermittlung)
@@ -2069,6 +2097,135 @@ void AblaufSeite::fuelleZufaellig()
     aktualisiere();
     if (m_weiter->isEnabled())
         m_weiter->setFocus();
+}
+
+bool AblaufSeite::testWertung()
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r)
+        return false;
+    const int ri = t->ablauf.runde;
+    const Runde vorher = *r;
+    // Bei Kreuzgleichheit am Schnitt ist manchmal keine Paarzahl zulässig: dann neu würfeln.
+    for (int versuch = 0; versuch < 20; ++versuch) {
+        *r = vorher;
+        if (fuelleRundeZufaellig(*t, ri, QRandomGenerator::global()->generate()) == 0)
+            return true; // schon vollständig von Hand
+        if (erfassungsart(*r) != Erfassungsart::Kreuze)
+            break;
+        const Schnittanalyse a = schnittanalyse(*t, ri, regelnDesTurniers(*m_k.v, *t));
+        if (std::any_of(a.optionen.begin(), a.optionen.end(),
+                        [](const Schnittoption &o) { return o.paare >= 2 && o.zulaessigkeit != Zulaessigkeit::Unzulaessig; }))
+            break;
+    }
+    vermerke(*t, jetzt(), "Testmodus", rundenName(*t, ri) + ": offene Wertungen zufällig ausgefüllt.");
+    geaendert();
+    aktualisiere();
+    return true;
+}
+
+void AblaufSeite::testSchnitt()
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r || weiterGesperrt(*m_k.v, *t, kontext()).empty())
+        return;
+    // Beste Einstufung zuerst, dann am nächsten an der Vorgabe; gewählt wird, was „Weiter“ freigibt.
+    std::vector<Schnittoption> optionen = schnittanalyse(*t, t->ablauf.runde, regelnDesTurniers(*m_k.v, *t)).optionen;
+    const int ziel = r->zuQualifizieren;
+    std::stable_sort(optionen.begin(), optionen.end(), [ziel](const Schnittoption &a, const Schnittoption &b) {
+        return std::pair(a.zulaessigkeit, std::abs(a.paare - ziel)) < std::pair(b.zulaessigkeit, std::abs(b.paare - ziel));
+    });
+    const int alterSchnitt = r->schnitt;
+    const std::string alteBegruendung = r->schnittBegruendung;
+    if (r->schnittBegruendung.empty())
+        r->schnittBegruendung = "Testmodus: automatisch gewählt";
+    bool frei = weiterGesperrt(*m_k.v, *t, kontext()).empty(); // gewählte Zahl behalten, nur die Begründung fehlte
+    for (std::size_t i = 0; i < optionen.size() && !frei; ++i) {
+        r->schnitt = optionen[i].paare;
+        frei = weiterGesperrt(*m_k.v, *t, kontext()).empty();
+    }
+    if (!frei) {
+        r->schnitt = alterSchnitt;
+        r->schnittBegruendung = alteBegruendung;
+        return;
+    }
+    geaendert();
+    fuelleQualifikation();
+    aktualisiereStatus();
+}
+
+bool AblaufSeite::testAjsFolgerunde()
+{
+    Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r)
+        return false;
+    const int n = static_cast<int>(r->startnummern.size());
+    const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
+    // Übliche Feldgrößen (ajsRundentyp): 24, 12, sonst Finale.
+    const int ziel = n > 28 ? 24 : n > 14 ? 12 : regeln.regeln.runden.endrundePaare;
+    AjsRundenDialog d(*m_k.v, *t, t->ablauf.runde, regeln, this, AjsDialogSeite::Ergebnis); // wird nicht angezeigt
+    return d.legeFolgerundeAn(std::min(ziel, n), 1) && uebernehmeAjs(d);
+}
+
+bool AblaufSeite::laufeBisEndrunde()
+{
+    if (!turnier() || !istTestveranstaltung(*m_k.v))
+        return false;
+    // Je Runde drei Schritte; die Grenze schützt nur vor einem Ablauf ohne Ende.
+    for (int i = 0; i < 60; ++i) {
+        Turnier *t = turnier();
+        if (vorEndrundeFertig(*t))
+            return true;
+        const Runde *r = runde();
+        bool weitergegangen = false;
+        switch (t->ablauf.schritt) {
+        case Ablaufschritt::Checkin:
+            alleAnwesend();
+            break;
+        case Ablaufschritt::Rundenermittlung:
+            if (r && istAuswahlrunde(*r) && !istAjsRunde(*r) && !hatAuslosung(*r))
+                lose(standardGruppenzahl(static_cast<int>(r->startnummern.size())));
+            if (r && istAjsRunde(*r)) {
+                // Toleranz wählt sonst die Chairperson: wie in der Runde davor, sonst eine mittlere der Fassung.
+                AjsRunde &ajs = runde()->ajs;
+                const int ri = t->ablauf.runde;
+                if (ajs.toleranz == 0 && ri > 0)
+                    ajs.toleranz = t->runden[static_cast<std::size_t>(ri - 1)].ajs.toleranz;
+                if (ajs.toleranz == 0 && !ajs.regeln.toleranzen.empty())
+                    ajs.toleranz = ajs.regeln.toleranzen[ajs.regeln.toleranzen.size() / 2];
+                if (const auto maengel = pruefeAjsFestlegung(*t, *r); !maengel.empty()) {
+                    meldung(tr("Testmodus"), tr("Angehalten: %1").arg(qs(maengel.front())));
+                    return false;
+                }
+            }
+            break;
+        case Ablaufschritt::Wertung:
+            testWertung();
+            r = runde();
+            if (r && istAjsRunde(*r) && weiterGesperrt(*m_k.v, *turnier(), kontext()).empty())
+                weitergegangen = testAjsFolgerunde();
+            break;
+        case Ablaufschritt::Qualifikation:
+            testSchnitt();
+            break;
+        default:
+            break;
+        }
+        if (weitergegangen)
+            continue;
+        const std::string grund = weiterGesperrt(*m_k.v, *turnier(), kontext());
+        if (!grund.empty()) {
+            meldung(tr("Testmodus"), tr("Angehalten bei „%1“: %2")
+                                         .arg(qs(schrittName(turnier()->ablauf.schritt)), qs(grund)));
+            return false;
+        }
+        if (!weiter()) // abgelehnte Rückfrage; Meldungen kommen von dort
+            return false;
+    }
+    return false;
 }
 
 void AblaufSeite::waehleWertungsrichter(int index)
