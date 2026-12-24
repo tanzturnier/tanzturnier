@@ -1260,6 +1260,15 @@ bool nurPlatzhalter(const QString &text, const char *name)
     return text.trimmed() == QLatin1Char('{') + QLatin1String(name) + QLatin1Char('}');
 }
 
+// Der Teil des Felds, den `n` Spalten belegen: das ganze, oder mit `spaltenbreite` so viel wie nötig, nach der Ausrichtung.
+QRectF spaltenfeld(const QRectF &r, const Vorlagenelement &e, qsizetype n)
+{
+    if (n <= 0 || e.spaltenbreite <= 0 || e.spaltenbreite * static_cast<double>(n) >= r.width())
+        return r;
+    const double b = e.spaltenbreite * static_cast<double>(n), frei = r.width() - b;
+    return QRectF(r.left() + (e.ausrichtung == 2 ? frei : e.ausrichtung == 1 ? frei / 2 : 0.0), r.top(), b, r.height());
+}
+
 // {werte} und {spalten} allein in einem Text: Zahlen und Köpfe in gleich breiten Spalten über das
 // Feld, sodass sie untereinander stehen, wenn beide Felder gleich breit sind und gleich weit links beginnen.
 void spaltentext(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlagenelement &e, const Videogestaltung &g, int zeile, bool koepfe)
@@ -1269,12 +1278,8 @@ void spaltentext(QPainter &p, const QRectF &r, const Videoszene &s, const Vorlag
     const qsizetype n = std::max(s.spalten.size(), werte.size());
     if (n == 0)
         return;
-    double b = r.width() / static_cast<double>(n), links = r.left();
-    if (e.spaltenbreite > 0 && e.spaltenbreite < b) { // schmaler als das Feld: nach der Ausrichtung des Texts
-        b = e.spaltenbreite;
-        const double frei = r.width() - static_cast<double>(n) * b;
-        links += e.ausrichtung == 2 ? frei : e.ausrichtung == 1 ? frei / 2 : 0.0;
-    }
+    const QRectF belegt = spaltenfeld(r, e, n);
+    const double b = belegt.width() / static_cast<double>(n), links = belegt.left();
     QFont f = schrift(e.groesse, e.fett);
     if (!e.schrift.isEmpty())
         f.setFamilies(schriftfamilien(e.schrift));
@@ -1640,7 +1645,20 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
         for (const Vorlagenelement &x : l.elemente)
             if (x.art == Elementart::Flaeche && x.mindestbreite > 0 && x.jeZeile == e.jeZeile && x.nachZeilen == e.nachZeilen && x.feld.contains(e.feld))
                 platte = &x;
+    // Ein Text, dessen Feld unter Zahlenspalten reicht, endet vor der ersten Spalte: Bei wenigen Spalten hat er mehr Platz.
+    const Vorlagenelement *zahlen = nullptr;
+    const bool selbstSpalten = nurPlatzhalter(e.text, "werte") || nurPlatzhalter(e.text, "spalten");
+    if (e.art == Elementart::Text && !selbstSpalten)
+        for (const Vorlagenelement &x : l.elemente)
+            if (x.art == Elementart::Text && x.jeZeile == e.jeZeile && x.nachZeilen == e.nachZeilen && x.spaltenbreite > 0 && x.feld.intersects(e.feld)
+                && x.feld.left() > e.feld.left() && (nurPlatzhalter(x.text, "werte") || nurPlatzhalter(x.text, "spalten")))
+                zahlen = &x;
     for (int i = 0; i < alle; ++i) {
+        textrechts = 1e9;
+        if (zahlen && stehtIn(s, *zahlen, e.jeZeile ? i : -1, g)) {
+            const qsizetype spalten = std::max(s.spalten.size(), e.jeZeile && i < s.zeilen.size() ? s.zeilen.at(i).werte.size() : qsizetype(0));
+            textrechts = spaltenfeld(elementfeld(s, l, *zahlen, e.jeZeile ? i : -1), *zahlen, spalten).left() - 20.0;
+        }
         if (!platte) {
             eines(i);
             continue;
@@ -1649,7 +1667,7 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
         const double neu = flaechenbreite(s, l, *platte, g, zeile);
         const double breite = von && wechsel.w < 1.0 ? std::round(zwischen(flaechenbreite(*von, l, *platte, g, zeile), neu, wechsel.w)) : neu;
         // Das Textfeld behält seinen Abstand zur rechten Kante der Fläche: Zentriertes und Rechtsbündiges folgt ihr.
-        textrechts = elementfeld(s, l, e, zeile).right() - (platte->feld.width() - breite);
+        textrechts = std::min(textrechts, elementfeld(s, l, e, zeile).right() - (platte->feld.width() - breite));
         p.save();
         p.setClipRect(QRectF(-kBreite, -kHoehe, kBreite + platte->feld.left() + breite, 3 * kHoehe), Qt::IntersectClip);
         eines(i);
@@ -1764,7 +1782,12 @@ void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
             weg.dauer = 1;
             Vorlagenlayout ohneTakt = *l; // alle Zeilen gehen zugleich
             ohneTakt.zeilentakt = 0;
+            // Eine unterbrochene freie Bewegung wischt dort weg, wo sie gerade war.
+            const Vorlagenkeyframe ort = elementdauer(e) > 0 ? elementzustand(e, std::min(stand, elementdauer(e))) : Vorlagenkeyframe();
+            p.save();
+            p.translate(ort.dx, ort.dy);
             element(p, s, ohneTakt, weg, g, 1.0 - t / kHinaus);
+            p.restore();
         } else {
             element(p, s, *l, e, g, (1.0 - t / kHinaus) * gesamt);
         }

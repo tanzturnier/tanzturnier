@@ -6264,14 +6264,6 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <source>Überschrift neben den Spaltenköpfen</source>
         <translation>Heading beside the column heads</translation>
     </message>
-    <message>
-        <source>Name neben wenigen Zahlen</source>
-        <translation>Name beside few figures</translation>
-    </message>
-    <message>
-        <source>Name neben wenigen Zahlen, ohne Flaggen</source>
-        <translation>Name beside few figures, without flags</translation>
-    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>

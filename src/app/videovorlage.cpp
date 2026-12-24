@@ -1235,11 +1235,9 @@ Vorlagenlayout rohlayout(Videobild b)
         // Der Name beginnt neben den Flaggen; hat keine Zeile eine, rückt er an ihren Platz.
         l.elemente << listenname(tr("Name"), 424, 760, QStringLiteral("flaggen,!wert1"))
                    << listenname(tr("Name ohne Flaggen"), 316, 868, QStringLiteral("!flaggen,!wert1"))
-                   // Neben Zahlen: bis vier Spalten bleibt dem Namen mehr Platz als bei fünf und mehr.
-                   << listenname(tr("Name neben wenigen Zahlen"), 424, 836, QStringLiteral("flaggen,wert1,!wert5"), true)
-                   << listenname(tr("Name neben wenigen Zahlen, ohne Flaggen"), 316, 944, QStringLiteral("!flaggen,wert1,!wert5"), true)
-                   << listenname(tr("Name neben den Zahlen"), 424, 580, QStringLiteral("flaggen,wert5"), true)
-                   << listenname(tr("Name neben den Zahlen, ohne Flaggen"), 316, 688, QStringLiteral("!flaggen,wert5"), true)
+                   // Neben Zahlen reicht das Feld bis an den Rand; das Programm lässt es vor der ersten Spalte enden.
+                   << listenname(tr("Name neben den Zahlen"), 424, 1376, QStringLiteral("flaggen,wert1"), true)
+                   << listenname(tr("Name neben den Zahlen, ohne Flaggen"), 316, 1484, QStringLiteral("!flaggen,wert1"), true)
                    // Rechts je nach Inhalt: Verein allein, Verein über dem Land, oder die Zahlen.
                    << jeZeile(wennLeer(text(tr("Verein"), QRectF(1204, 200, 596, 82), QStringLiteral("{rechts}"), 34, 24, false, 2, QStringLiteral("blass"), 340),
                                        QStringLiteral("wert1,rechtsUnten")))
@@ -1336,7 +1334,9 @@ Videoszene handszene(Videobild b)
                                QStringLiteral("Ida Zeile / Jonas Spalte"), QStringLiteral("Kira Balken / Lars Linie")};
     const QStringList vereine = {QStringLiteral("TSC Musterstadt"), QStringLiteral("Tanzclub Beispielhausen"), QStringLiteral("TSG Probeheim"),
                                  QStringLiteral("TC Entwurf"), QStringLiteral("TSA Rasterfeld"), QStringLiteral("TSV Vorlage")};
-    const QString laender[] = {QStringLiteral("GER"), QStringLiteral("AUT"), QStringLiteral("SUI"), QStringLiteral("ITA"), QStringLiteral("FRA"), QStringLiteral("NED")};
+    // Kennungen, zu denen es ein Flaggenbild gibt, wie sie auch die Sendung liefert.
+    const QString laender[] = {QStringLiteral("land/GER"), QStringLiteral("land/AUT"), QStringLiteral("land/SUI"),
+                               QStringLiteral("land/ITA"), QStringLiteral("land/FRA"), QStringLiteral("land/NED")};
     switch (b) {
     case Videobild::Zwischenstand:
     case Videobild::Wertung:
