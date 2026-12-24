@@ -236,7 +236,7 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
     if (k < 0 || k + 1 >= n)
         return;
     const Runde &r = t.runden[static_cast<std::size_t>(k)];
-    if (!istAuswahlrunde(r) || istHoffnungsrunde(t, k + 1))
+    if (!istAuswahlrunde(r) || istHoffnungsrunde(t, k + 1) || folgerundeOhneBeste(t, k))
         return;
     std::vector<int> weiter = t.runden[static_cast<std::size_t>(k) + 1].startnummern;
     std::sort(weiter.begin(), weiter.end());

@@ -19,9 +19,12 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
   „Uhr immer zeigen“ setzt eine kleine Uhr oben rechts zu Bauchbinden und Tafeln.
 - „Pause, weiter“: Haken setzen, Uhrzeit einstellen (Vorschlag: in zehn Minuten) und bei Bedarf auswählen oder schreiben, was danach kommt. Auf der Tafel steht dann „Weiter um 15:30 Uhr“ und „mit …“. Ist die Zeit vorbei, weist das Steuerfenster darauf hin; die Tafel bleibt, wie sie ist.
 - „Bauchbinden von selbst ausblenden nach“: 2 bis 60 Sekunden, ab Werk aus. Gilt für Tanz, Paar, Offizielle und Infotext; Siegerehrung, Listen und Tafeln bleiben stehen. Die Restzeit steht über dem Sendebild, neues Senden beginnt die Zeit von vorn.
-- „Stream Deck darf Ergebnis senden“: je Turnier, erst zur Siegerehrung ankreuzen (siehe Schutz vor vorzeitiger Veröffentlichung).
+- „Ergebnis freigegeben“: je Turnier, erst zur Siegerehrung ankreuzen (siehe Schutz vor vorzeitiger Veröffentlichung).
+- Läuft im Turnier schon eine andere Runde als die gewählte, steht daneben ein Knopf dorthin („Zur Endrunde“), beim Turnier „Zum laufenden“. Umgeschaltet wird nicht von selbst, weil man die Qualifizierten der alten Runde oft noch zeigt. Bei Tanz, Paar und Einteilung weist das Steuerfenster zusätzlich darauf hin.
+- Das Mausrad verstellt keine Auswahl- und Zahlenfelder, es rollt nur die Spalte.
 - Eine neue Einblendung beginnt auf Seite 1; bei anderer Runde beginnen auch Tanz und Gruppe von vorn.
 - Ausgabe: „Fenster“ (1920×1080, auf kleineren Bildschirmen kleiner; die tatsächliche Größe steht über dem Sendebild) oder „Vollbild auf Bildschirm n“ (Vorgabe: zweiter Bildschirm, falls vorhanden), dann „Ausgabe starten“.
+  Die Ausgabe beginnt immer leer. Vorher Geprobtes geht nicht mit hinaus. Ohne Ausgabe heißt das rechte Bild „Ausgabe aus, Probe: …“ und hat einen grauen Rahmen; Rot heißt, dass Zuschauer es sehen.
   Esc im Ausgabefenster beendet die Ausgabe; Esc im Steuerfenster tut nichts (schließt nicht versehentlich beides).
 
 ## Inhalt
@@ -29,7 +32,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - **Tanz:** Turnier, Runde, „Tanz 1 von 5“, Zahl der Paare.
 - **Einteilung, Qualifizierte:** bis 8 Startnummern mit Namen, Flagge und Verein, darüber nur die Nummern. Bei Qualifizierten zusätzlich „6 von 9 weiter“.
 - **Herkunft als Text:** Bundesland (DTV) oder Ländercode (WDSF) beim Verein.
-- **Wertung:** Endrunde mit Platz je Tanz (LW, TG …) und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
+- **Wertung:** Endrunde mit Platz je Tanz (LW, TG …) und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
 - **Plätze:** Feld in Gold, Silber und Bronze, ab Platz 4 Blau. In der Siegerehrung steht der Turniername; der Sieger bekommt „Sieger“ und eine größere Bauchbinde, auch bei geteiltem ersten Platz.
 
 ## Animationen
@@ -97,9 +100,9 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 
 ## Schutz vor vorzeitiger Veröffentlichung
 
-- **Qualifizierte/Ausgeschiedene** nur, wenn die nächste Runde angelegt ist. Der vorgeschlagene oder gewählte Schnitt allein genügt nicht.
-- **Ergebnis/Wertung/Siegerehrung** nur, wenn die letzte Runde eine Endrunde ist und vollständig und fehlerfrei ausgewertet ist. Vorher bleibt auch die Platzliste im Steuerfenster leer, damit sie nichts verrät.
-- **Fernsteuerung:** Ergebnis, Wertung und Siegerehrung sendet sie nur, wenn der Haken „Stream Deck darf Ergebnis senden“ gesetzt ist; sonst landen sie nur in der Vorschau. „Auf Sendung“ im Steuerfenster braucht den Haken nicht. Er gilt bis zum Schließen des Steuerfensters und erlischt, wenn die Auswertung zurückgenommen oder ein gesendetes Ergebnis korrigiert wird.
+- **Qualifizierte/Ausgeschiedene** nur, wenn die nächste Runde angelegt ist. Der vorgeschlagene oder gewählte Schnitt allein genügt nicht. Fehlen in der nächsten Runde die Besten, ist es vermutlich eine Hoffnungsrunde; dann bleibt beides gesperrt, bis die Runde danach steht, auch auf dem Saalmonitor. Nach der Hoffnungsrunde zeigt „Qualifizierte“ auch die direkt Weitergekommenen.
+- **Ergebnis/Wertung/Siegerehrung** nur, wenn die letzte Runde eine Endrunde ist und vollständig und fehlerfrei ausgewertet ist. Eine angesetzte Stichrunde um Platz 1 muss ebenfalls ausgewertet sein; ist sie nur möglich, weist das Steuerfenster darauf hin. Vorher bleibt auch die Platzliste im Steuerfenster leer, damit sie nichts verrät.
+- **Freigabe:** Ergebnis, Wertung und Siegerehrung brauchen je Turnier eine Freigabe. Fehlt der Haken „Ergebnis freigegeben“, fragt „Auf Sendung“ bei laufender Ausgabe einmal nach; „Jetzt zeigen“ setzt ihn. Das Stream Deck sendet ohne Freigabe nicht, die Einblendung landet nur in der Vorschau. Die Freigabe gilt bis zum Schließen des Steuerfensters und nur für genau diesen Stand: Jede Korrektur an Plätzen oder Endrundenwertungen hebt sie auf, auch wenn gerade etwas anderes oder nichts auf Sendung ist.
 - Ändert eine Korrektur ein Ergebnis, eine Qualifikation oder die Einteilung auf Sendung oder gehört eine Startnummer plötzlich zu einem anderen Paar, wird die Einblendung weggenommen und kommt nicht von selbst zurück. Der Bediener prüft und sendet neu.
 - Nichts geht von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.
 - In allen anderen Fällen bleibt die Einblendung leer; das Steuerfenster nennt den Grund.
