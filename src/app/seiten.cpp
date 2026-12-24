@@ -1891,7 +1891,15 @@ void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
             stern->addItem(tr("gesetzt für Runde %1").arg(m.gesetztFuerRunde), m.gesetztFuerRunde);
         stern->setCurrentIndex(std::max(0, stern->findData(m.gesetztFuerRunde)));
         stern->setEnabled(!gesperrt);
-        stern->setToolTip(gesperrt ? tr("Nach dem Anlegen der ersten Runde nicht mehr änderbar.") : QString());
+        QStringList hilfe;
+        if (m.weltranglistenplatz > 0)
+            hilfe << tr("Weltrangliste der WDSF: Platz %1 (Stand %2).")
+                         .arg(m.weltranglistenplatz)
+                         .arg(QDate::fromString(QString::fromStdString(tu ? tu->weltranglisteStand : std::string()), Qt::ISODate)
+                                  .toString(datumsmuster(QStringLiteral("dd.MM.yyyy"))));
+        if (gesperrt)
+            hilfe << tr("Nach dem Anlegen der ersten Runde nicht mehr änderbar.");
+        stern->setToolTip(hilfe.join(QLatin1Char('\n')));
     }
 }
 

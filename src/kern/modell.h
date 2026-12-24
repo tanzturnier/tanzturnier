@@ -129,6 +129,9 @@ struct Meldung {
     // Meldung steht im führenden Turnier, gehört aber zum Ursprungsturnier mit
     // dieser ID (Teilergebnis, ESV). 0 = gehört zu diesem Turnier.
     int ursprungTurnierId = 0;
+    // Platz in der Weltrangliste der WDSF, 0 = keiner bekannt (additiv 2026-12-24).
+    // Grundlage der Freilose; Stand der Rangliste: Turnier::weltranglisteStand.
+    int weltranglistenplatz = 0;
 };
 
 struct Wertungsrichter {
@@ -533,6 +536,7 @@ struct Turnier {
     std::string datum;       // ISO 8601, Beginn
     std::string uhrzeit;     // "HH:MM"
     std::string turnierNummer; // Verbands-Turniernummer
+    std::string weltranglisteStand; // ISO-Datum der Rangliste hinter Meldung::weltranglistenplatz, leer = keine (additiv 2026-12-24)
     std::string kuerzel;
     std::string zulassung;   // z. B. "DTV offen"
     int flaecheId = 0;

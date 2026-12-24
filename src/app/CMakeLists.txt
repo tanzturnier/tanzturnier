@@ -112,6 +112,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     wdsfselbsttest.cpp
     wdsfturnier.h
     wdsfturnier.cpp
+    wdsfrangliste.h
+    wdsfrangliste.cpp
     wdsfveranstaltung.h
     wdsfveranstaltung.cpp
     lizenzendialog.h
@@ -336,7 +338,7 @@ if(Qt6LinguistTools_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.cpp"
-        "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfergebnisse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfergebnisse.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfrangliste.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvclient.h" "${PROJECT_SOURCE_DIR}/src/esv/esvclient.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvimport.h" "${PROJECT_SOURCE_DIR}/src/esv/esvimport.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")

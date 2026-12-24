@@ -1186,6 +1186,91 @@ private slots:
         QCOMPARE(findeMeldung(t, 12)->gesetztFuerRunde, 2);
     }
 
+    void sternpaareNachRangliste()
+    {
+        // 50 Paare in einer WM: die Rundentabelle sieht bis zu 6 Freilose vor. In der Rangliste stehen acht
+        // der Paare; eines davon hinter Platz 50, eines ist abgemeldet.
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(50, 9);
+        d.wettbewerb.art = QStringLiteral("WORLD CHAMPIONSHIP");
+        d.wettbewerb.disziplin = QStringLiteral("STANDARD");
+        WdsfVeranstaltungsdaten alle;
+        alle.wettbewerbe = {d};
+        Veranstaltung v = veranstaltungAusWdsf(alle, QStringLiteral("Probe"));
+        Turnier &t = v.turniere[0];
+        WdsfRanglistenFilter f;
+        QString grund;
+        QVERIFY2(wdsfRanglisteZumTurnier(t, f, &grund), qPrintable(grund));
+        QCOMPARE(f.altersgruppe, QStringLiteral("Adult"));
+        QCOMPARE(f.disziplin, QStringLiteral("Standard"));
+        QCOMPARE(f.division, QStringLiteral("General"));
+        QCOMPARE(f.datum.day(), 1);
+
+        QList<WdsfRanglistenplatz> liste;
+        const auto zeile = [&](int platz, int paar, bool ueberMin = false) {
+            WdsfRanglistenplatz r;
+            r.platz = platz;
+            r.punkte = 5000 - platz;
+            r.name = QStringLiteral("Paar %1").arg(paar);
+            if (paar < 0)
+                r.paarId = QStringLiteral("rls-fremd%1").arg(platz);
+            else if (ueberMin) {
+                r.minHerr = 10000300 + paar;
+                r.minDame = 10000400 + paar;
+            } else
+                r.paarId = QStringLiteral("RLS-%1").arg(paar); // Groß- und Kleinschreibung egal
+            liste << r;
+        };
+        zeile(1, -1);
+        zeile(2, 7);
+        zeile(3, 3, true); // nur über die beiden MIN zu finden
+        zeile(5, 9);
+        zeile(8, 20);
+        zeile(13, 21);
+        zeile(21, 22);
+        zeile(34, 23);
+        zeile(49, 24);
+        zeile(70, 25);
+        findeMeldung(t, 20)->status = Meldestatus::Abgemeldet;
+        const Regelwerk &regeln = regelnDesTurniers(v, t);
+        const WdsfSternvorschlag e = wdsfSternpaare(v, t, liste, regeln);
+        QCOMPARE(e.paare, 49);
+        QCOMPARE(e.hoechstens, 6);
+        QCOMPARE(e.zeilen.size(), 10);
+        QCOMPARE(e.inRangliste, 8);
+        QCOMPARE(e.zeilen[0].starterId, 0);
+        QVERIFY(e.zeilen[2].starterId != 0); // über die MIN
+        QSet<int> vorschlag;
+        for (const WdsfSternzeile &z : e.zeilen)
+            if (z.vorschlag)
+                vorschlag.insert(z.startnummer);
+        // Paar 9 startet nicht, Platz 70 liegt hinter der Grenze: 7, 3, 20, 21, 22, 23 (Startnummer = 11 + Paar).
+        QCOMPARE(vorschlag, (QSet<int>{18, 14, 31, 32, 33, 34}));
+
+        QSet<int> wahl;
+        for (const WdsfSternzeile &z : e.zeilen)
+            if (z.vorschlag)
+                wahl.insert(z.starterId);
+        findeMeldung(t, 40)->gesetztFuerRunde = 2; // von Hand gesetzt, jetzt nicht mehr gewählt
+        QCOMPARE(uebernimmSternpaare(t, e, wahl, QDate(2027, 3, 1)), 7);
+        QCOMPARE(findeMeldung(t, 18)->gesetztFuerRunde, 2);
+        QCOMPARE(findeMeldung(t, 18)->weltranglistenplatz, 2);
+        QCOMPARE(findeMeldung(t, 36)->weltranglistenplatz, 70);
+        QCOMPARE(findeMeldung(t, 36)->gesetztFuerRunde, 0);
+        QCOMPARE(findeMeldung(t, 40)->gesetztFuerRunde, 0);
+        QCOMPARE(t.weltranglisteStand, std::string("2027-03-01"));
+        QCOMPARE(wdsfGesetztePaare(t, false).size(), size_t(6));
+        // Mit Runden bleiben die Freilose stehen, die Plätze kommen trotzdem.
+        t.runden.push_back({});
+        QCOMPARE(uebernimmSternpaare(t, e, {}, QDate(2027, 3, 1)), 0);
+        QCOMPARE(findeMeldung(t, 18)->gesetztFuerRunde, 2);
+        // Formation und fremde Verbände haben keine Paar-Rangliste.
+        Turnier anders = t;
+        anders.wettbewerbsart = "Formation";
+        QVERIFY(!wdsfRanglisteZumTurnier(anders, f, &grund));
+        QVERIFY(!grund.isEmpty());
+    }
+
     void ergebnisseAbsoluteWertung()
     {
         // Formation wie im Echtlauf (Bremen): ein Vortrag, fünf Wertungsrichter mit tq und mm, fünf mit ps und cp.

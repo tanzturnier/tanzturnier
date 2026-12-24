@@ -125,6 +125,7 @@ Veranstaltung beispiel()
     t.datum = "2026-12-19";
     t.uhrzeit = "14:30";
     t.turnierNummer = "123456";
+    t.weltranglisteStand = "2026-12-01";
     t.kuerzel = "HS";
     t.zulassung = "DTV offen";
     t.flaecheId = 3;
@@ -139,6 +140,7 @@ Veranstaltung beispiel()
     m1.startnummer = 101;
     m1.anwesenheit = Anwesenheit::Anwesend;
     m1.gesetztFuerRunde = 2;
+    m1.weltranglistenplatz = 17;
     m1.meldedatum = "2026-11-30";
     Meldung m2;
     m2.starterId = 2;
@@ -1962,6 +1964,9 @@ private:
         QCOMPARE(t.meldungen[0].startnummer, 101);
         QCOMPARE(t.meldungen[0].anwesenheit, Anwesenheit::Anwesend);
         QCOMPARE(t.meldungen[0].gesetztFuerRunde, 2);
+        QCOMPARE(t.meldungen[0].weltranglistenplatz, 17);
+        QCOMPARE(t.meldungen[1].weltranglistenplatz, 0);
+        QCOMPARE(t.weltranglisteStand, std::string("2026-12-01"));
         QCOMPARE(t.meldungen[0].meldedatum, std::string("2026-11-30"));
         QCOMPARE(t.meldungen[1].status, Meldestatus::Nachgemeldet);
         QCOMPARE(t.meldungen[1].anwesenheit, Anwesenheit::FehltEntschuldigt);
