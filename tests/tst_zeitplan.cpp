@@ -466,7 +466,7 @@ private slots:
         QVERIFY(befunde(v, Planregel::Rundenpause).empty());
         // WM: 30 Minuten vor dem Finale.
         v.turniere[0].turnierform = "WDSF WM";
-        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 12, 6); // ohne Rundentabelle zählen nur angelegte Runden
+        legeRundeAn(v.turniere[0], Rundenart::Vorrunde, 12, 6);
         legeRundeAn(v.turniere[0], Rundenart::Endrunde, 6, 0);
         b = befunde(v, Planregel::Rundenpause);
         QCOMPARE(b.size(), size_t(1));
@@ -549,6 +549,26 @@ private slots:
         QCOMPARE(berechneZeitplan(v).zeiten.back().ende, um("10:50:01"));
         QVERIFY(fasseTaenzeZusammen(v, id));
         QCOMPARE(findePosition(v.zeitplan, id)->dauer, 3001);
+    }
+
+    void wdsfTenDance()
+    {
+        // WM über zehn Tänze vor dem Turnier einplanbar: vier Runden, Pausen und Umziehpause stimmen.
+        Turnier t = turnier(1, 40, "WDSF WM");
+        t.startgruppe = "Adult";
+        t.turnierart = "Kombination";
+        t.taenze = {"LW", "TG", "WW", "SF", "QU", "SB", "CC", "RB", "PD", "JV"};
+        Veranstaltung v = veranstaltung({t});
+        v.regelwerk.wdsf = "2027";
+        QCOMPARE(kennungen(planrunden(v, v.turniere[0])),
+                 (std::vector<std::string>{"vorrunde", "zwischenrunde-1", "zwischenrunde-2", "endrunde"}));
+        QVERIFY(planeTurnierEin(v, 1, kTag, 1));
+        const auto e = berechneZeitplan(v);
+        QCOMPARE(e.zeit(idVon(v, "1:endrunde"))->dauer, 10 * 150 + 1200);
+        QCOMPARE(zaehleBefunde(pruefePlanregeln(v)).verstoesse, 0);
+        QVERIFY(e.warnungen.empty());
+        const auto &l = v.zeitplan.tage[0].positionen; // vor dem Finale 30 Minuten (E.9.1)
+        QCOMPARE(l[l.size() - 3].dauer, 30 * 60);
     }
 
     void optimieren()

@@ -1799,6 +1799,30 @@ private slots:
         QCOMPARE(w.runden.front().zuQualifizieren, 24);
     }
 
+    // regeln.runden.wdsfTabelle: Lücken, falsche Ziele und unbekannte Felder lehnt der Lader ab bzw. meldet sie.
+    void regelwerkWdsfTabelle()
+    {
+        QFile datei(QStringLiteral(TZ_REGELWERK_ORDNER "/wdsf-2027.json"));
+        QVERIFY(datei.open(QIODevice::ReadOnly));
+        const QByteArray gut = datei.readAll();
+        Regelwerk r;
+        QString fehler;
+        QVERIFY2(ladeRegelwerk(gut, r, &fehler), qPrintable(fehler));
+        QCOMPARE(r.regeln.runden.wdsfTabelle.size(), std::size_t(29));
+        QCOMPARE(r.regeln.runden.wdsfTabelle.back().bis, 280);
+        QCOMPARE(r.regeln.runden.wdsfTabelle.back().sterne, 24);
+        const QByteArray zeile = "{\"von\": 12, \"bis\": 14, \"sterne\": 0, \"zielgroessen\": [10, 6]}";
+        QCOMPARE(gut.count(zeile), 1);
+        for (const QByteArray &falsch : {QByteArray("{\"von\": 13, \"bis\": 14, \"sterne\": 0, \"zielgroessen\": [10, 6]}"),
+                                         QByteArray("{\"von\": 12, \"bis\": 14, \"sterne\": 0, \"zielgroessen\": [10, 7]}"),
+                                         QByteArray("{\"von\": 12, \"bis\": 14, \"sterne\": 0, \"zielgroessen\": [12, 6]}"),
+                                         QByteArray("{\"von\": 12, \"bis\": 14, \"zielgroessen\": [10, 6]}")}) {
+            fehler.clear();
+            QVERIFY(!ladeRegelwerk(QByteArray(gut).replace(zeile, falsch), r, &fehler));
+            QVERIFY2(fehler.contains(QStringLiteral("wdsfTabelle")), qPrintable(fehler));
+        }
+    }
+
     void regelwerkKaputtesJson()
     {
         Regelwerk r;

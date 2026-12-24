@@ -408,7 +408,8 @@ private slots:
         }
         std::string fehler;
         const int kreuzvorgabe = paare == 14 ? 12 : paare;
-        QVERIFY2(legeErsteRundeAn(t, false, wdsf(), &fehler, kreuzvorgabe), fehler.c_str());
+        QVERIFY2(legeErsteRundeAn(t, false, wdsf(), &fehler), fehler.c_str());
+        t.runden[0].zuQualifizieren = kreuzvorgabe; // von der Chairperson geändert
         QVERIFY(!istAjsRunde(t.runden[0]));
         t.runden[0].eingabeart = Eingabeart::Kreuzsumme;
         auto &summen = t.runden[0].kreuzsummen;

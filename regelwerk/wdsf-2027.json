@@ -5,10 +5,11 @@
  "anzeigename": "WDSF Competition Rules 2027",
  "gueltigAb": "2027-01-01",
  "gueltigBis": "",
- "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management (WDSF Open only); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
+ "quelle": "WDSF Competition Rules, Status 1 January 2027; WDSF Competition Management 2025 V2a (WDSF Open only; Any WDSF Competition); Management of the WDSF World Ranking Tournaments; The Skating System; WDSF World Ranking List 2024 (Abgleich: docs/wdsf-regeln-abgleich.md)",
  "basiertAuf": "",
- "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein",
- "stand": "2026-12-20",
+ "bezeichnung": "WDSF Competition Rules, Status 1 January 2027 – Paartanz Standard/Latein/Ten Dance",
+ "stand": "2026-12-24",
+ "revision": 2,
  "hinweis": "Nur, was docs/wdsf-regeln-abgleich.md belegt. Bei Widersprüchen der Dokumente gelten die Competition Rules 2027; Abweichendes steht unter regeln.offen. Was der Kern noch nicht rechnet, steht unter regeln.nichtUmgesetzt; der Kern meldet dann „für dieses Regelwerk noch nicht umgesetzt“ statt falsch zu rechnen.",
  "regeln": {
   "runden": {
@@ -24,6 +25,37 @@
     {"von": 61, "bis": 96, "zielgroessen": [48, 24, 12, 6]},
     {"von": 97, "bis": 140, "zielgroessen": [80, 48, 24, 12, 6]},
     {"von": 141, "bis": 192, "zielgroessen": [96, 48, 24, 12, 6]}
+   ],
+   "wdsfTabelle": [
+    {"von": 7, "bis": 11, "sterne": 0, "zielgroessen": [6]},
+    {"von": 12, "bis": 14, "sterne": 0, "zielgroessen": [10, 6]},
+    {"von": 15, "bis": 16, "sterne": 0, "zielgroessen": [11, 6]},
+    {"von": 17, "bis": 18, "sterne": 0, "zielgroessen": [12, 6]},
+    {"von": 19, "bis": 20, "sterne": 0, "zielgroessen": [16, 12, 6]},
+    {"von": 21, "bis": 22, "sterne": 0, "zielgroessen": [17, 12, 6]},
+    {"von": 23, "bis": 24, "sterne": 0, "zielgroessen": [18, 12, 6]},
+    {"von": 25, "bis": 26, "sterne": 0, "zielgroessen": [20, 12, 6]},
+    {"von": 27, "bis": 29, "sterne": 0, "zielgroessen": [22, 12, 6]},
+    {"von": 30, "bis": 32, "sterne": 0, "zielgroessen": [24, 12, 6]},
+    {"von": 33, "bis": 38, "sterne": 0, "zielgroessen": [29, 24, 12, 6]},
+    {"von": 39, "bis": 42, "sterne": 0, "zielgroessen": [33, 24, 12, 6]},
+    {"von": 43, "bis": 48, "sterne": 0, "zielgroessen": [38, 24, 12, 6]},
+    {"von": 49, "bis": 53, "sterne": 6, "zielgroessen": [42, 24, 12, 6]},
+    {"von": 54, "bis": 56, "sterne": 6, "zielgroessen": [45, 24, 12, 6]},
+    {"von": 57, "bis": 60, "sterne": 6, "zielgroessen": [48, 24, 12, 6]},
+    {"von": 61, "bis": 71, "sterne": 12, "zielgroessen": [54, 36, 24, 12, 6]},
+    {"von": 72, "bis": 84, "sterne": 12, "zielgroessen": [62, 36, 24, 12, 6]},
+    {"von": 85, "bis": 96, "sterne": 12, "zielgroessen": [74, 48, 24, 12, 6]},
+    {"von": 97, "bis": 111, "sterne": 12, "zielgroessen": [88, 48, 24, 12, 6]},
+    {"von": 112, "bis": 124, "sterne": 12, "zielgroessen": [96, 48, 24, 12, 6]},
+    {"von": 125, "bis": 136, "sterne": 12, "zielgroessen": [106, 72, 48, 24, 12, 6]},
+    {"von": 137, "bis": 148, "sterne": 16, "zielgroessen": [116, 72, 48, 24, 12, 6]},
+    {"von": 149, "bis": 160, "sterne": 16, "zielgroessen": [126, 84, 48, 24, 12, 6]},
+    {"von": 161, "bis": 172, "sterne": 16, "zielgroessen": [136, 84, 48, 24, 12, 6]},
+    {"von": 173, "bis": 184, "sterne": 16, "zielgroessen": [146, 96, 48, 24, 12, 6]},
+    {"von": 185, "bis": 199, "sterne": 16, "zielgroessen": [156, 96, 48, 24, 12, 6]},
+    {"von": 200, "bis": 220, "sterne": 24, "zielgroessen": [180, 96, 48, 24, 12, 6]},
+    {"von": 221, "bis": 280, "sterne": 24, "zielgroessen": [192, 96, 48, 24, 12, 6]}
    ],
    "fortsetzung": "halbieren",
    "teiler": [],
@@ -122,7 +154,8 @@
    "wertungsrichterZahl": "C.3.1–C.3.3"
   },
   "offen": [
-   "Open-Tabelle (runden.wdsfOpen, eingetragen 2026-12-20): belegt sind nur Management (2020) 1.2 (12 Paare ohne Redance direkt ins Finale, erste Runde 6) und 1.4 (19–24 Paare direkt ins Halbfinale 12). Alle übrigen Zeilen sind die Annahme aus docs/wdsf-regeln-abgleich.md c3/c5 (erstes Ziel = Kreuze + Redance-Kreuze + Freilose laut Tabelle, Spannen oberer Wert; bestätigte Freilose werden abgezogen, fehlende damit addiert) – Frage e7 an den Nutzer offen. Das in quelle genannte „Competition Management (WDSF Open only)“ liegt dem Projekt nicht vor.",
+   "Rundentabellen: WDSF Competition Management 2025 V2a (CompetitionManagement-2025V2a.xlsx, Dateistand 2026-02-08, verlinkt auf worlddancesport.org/Rules, abgerufen 2026-12-24). runden.wdsfTabelle = Blatt „Any WDSF Competition“, runden.wdsfOpen = Blatt „WDSF Open only“; bei 12 und 19–24 Paaren der dort erlaubte direkte Weg, bei Zielspannen der obere Wert. Frage e7 ist damit beantwortet. Eine Fassung eigens für 2027 lag nicht vor.",
+   "Ten Dance: Eine eigene Tabelle gibt es nicht. Ab 33 Paaren kürzt das Programm die allgemeine Tabelle auf die nach Rules E.8.1.1 höchstens vier Runden: Viertelfinale 24, Halbfinale 12, Finale 6; ohne AJS kommt in der ersten Runde mindestens die Hälfte weiter (E.8.1.2).",
    "Stichrunde: weder Competition Rules 2027 noch The Skating System sehen eine Stichrunde vor; Gleichstand nach Regel 11 bleibt geteilt (Verfahren stichrunde = keine).",
    "Tänze in frühen Runden: Rules E.8.1.1 (über 60 Paare 4 Tänze) gegen Management § 3 (alle 5) – Rules maßgeblich",
    "Gleichstand am Schnitt: Skating System Regel 1 (Chairperson) gegen Rules E.8.1.2 (alle weiter außer ins Finale) – Rules maßgeblich",
@@ -145,7 +178,7 @@
    "AJS 3.0 Quelle: Rechentabellen von 2021 (AJS3.0, ohne Herausgeber). Laut Nutzer die aktuell gültige Fassung; die Chairperson-Unterlagen nennen keine AJS-Versionsnummer („Version 3.0“ dort ist die Fassung des Handbuchs). Herkunft der Bezeichnung offen."
   ],
   "nichtUmgesetzt": [
-   "Rundentabelle für andere WDSF-Formen und Open ab 193 Paaren",
+   "Rundentabelle für Open ab 193 und andere WDSF-Formen ab 281 Paaren",
    "Automatische Zuteilung von Freilosen nach der Weltrangliste (bestätigte Freilose werden im Rundenplan verwendet)"
   ],
   "ajs": {
@@ -340,6 +373,21 @@
     {
      "name": "Latein",
      "taenze": [
+      "Samba",
+      "Cha-Cha-Cha",
+      "Rumba",
+      "Paso Doble",
+      "Jive"
+     ]
+    },
+    {
+     "name": "Kombination",
+     "taenze": [
+      "Langsamer Walzer",
+      "Tango",
+      "Wiener Walzer",
+      "Slowfox",
+      "Quickstep",
       "Samba",
       "Cha-Cha-Cha",
       "Rumba",

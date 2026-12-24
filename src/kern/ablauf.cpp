@@ -125,7 +125,7 @@ std::vector<std::string> sonderstartDoppelmeldungen(const Veranstaltung &v, cons
 
 int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
 {
-    const bool wdsf = istWdsfOpenPaarturnier(t) && regeln.verband == "WDSF";
+    const bool wdsf = nachWdsfPlan(t, regeln);
     // Sternchen (F I 6.5.4.6/6.5.4.7): Tabelle nach allen Paaren im Turnier,
     // Kreuzvorgabe minus die für die übernächste Runde gesetzten Paare.
     const bool sterne = !wdsf && sternchenWirksam(t, regeln);
@@ -140,7 +140,14 @@ int zielgroesseFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk 
         if (k >= 2 && k < anzahl)
             return k;
     } else if (naechster < plan.size() && plan[naechster].art == Rundenart::Zwischenrunde && plan[naechster].kreuze < anzahl) {
-        return plan[naechster].kreuze;
+        const int kreuze = plan[naechster].kreuze;
+        // Meisterschaften und Cups: Sind durch Gleichstand mehr Paare in der
+        // Runde als geplant, steigt die Kreuzzahl, damit mindestens die Hälfte
+        // weiterkommt (Competition Management, Fußnote; Rules E.8.1.2). Nicht
+        // beim Schnitt ins Finale, nicht bei Ranglistenturnieren und Ten Dance.
+        if (wdsf && istWdsfMeisterschaftOderCup(t) && !istTenDance(t) && kreuze > regeln.regeln.runden.endrundePaare)
+            return std::max(kreuze, (anzahl + 1) / 2);
+        return kreuze;
     }
     return std::max(std::min(regeln.regeln.runden.endrundePaare, anzahl - 1), anzahl / 2);
 }
@@ -258,7 +265,7 @@ std::vector<int> nummernErsteRunde(const Turnier &t, bool nurAnwesende)
 std::vector<int> starterfeldErsteRunde(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln)
 {
     auto nummern = nummernErsteRunde(t, nurAnwesende);
-    if (regeln.verband == "WDSF" && !regeln.regeln.runden.wdsfOpen.empty() && istWdsfOpenPaarturnier(t)) {
+    if (nachWdsfPlan(t, regeln) && !(istWdsfOpenPaarturnier(t) && regeln.regeln.runden.wdsfOpen.empty())) {
         const auto gesetzt = wdsfGesetztePaare(t, nurAnwesende);
         std::erase_if(nummern, [&](int nr) { return std::binary_search(gesetzt.begin(), gesetzt.end(), nr); });
     } else if (const auto sterne = sternchenpaare(t, regeln, nurAnwesende, true); !sterne.empty()) {
@@ -272,7 +279,7 @@ std::string rundenfolgeNichtUmgesetzt(const Regelwerk &regeln, const Turnier &t,
 {
     if (regeln.fehlt)
         return "Regelwerk „" + regeln.fassung + "“ ist nicht geladen; ohne Regelwerk legt das Programm keine Runden an.";
-    if (regeln.verband == "WDSF" && istWdsfOpenPaarturnier(t) && !wdsfOpenRundenfolge(paare, 0, regeln).empty())
+    if (!wdsfRundenfolge(t, paare, 0, regeln).empty())
         return {};
     if (regeln.regeln.runden.tabelle.empty() && paare > regeln.regeln.runden.endrundePaare
         && !ajsVorgesehen(regeln, t, paare, false).vorgesehen)
@@ -325,11 +332,11 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
     r.startnummern = nummern;
     // Einstieg aus dem Ablauf (Regel-Engine Schritt 5): Planungsbaustein und
     // `start`. Einzel: einzel-tso-runden@1/wdsf-open-runden@1, gekapselt.
-    const bool wdsfPlan = !manuell && regeln.verband == "WDSF" && !regeln.regeln.runden.wdsfOpen.empty()
-                          && istWdsfOpenPaarturnier(t);
+    const bool wdsfPlan = !manuell && nachWdsfPlan(t, regeln)
+                          && !(istWdsfOpenPaarturnier(t) && regeln.regeln.runden.wdsfOpen.empty());
     std::vector<GeplanteRunde> plan;
     if (wdsfPlan) {
-        plan = wdsfOpenRundenfolge(n, n - aufDerFlaeche, regeln);
+        plan = wdsfRundenfolge(t, n, n - aufDerFlaeche, regeln);
         if (plan.empty()) {
             if (fehler)
                 *fehler = "Die Zahl der Freilose passt nicht zum WDSF-Rundenplan. Bitte die bestätigten Freilose prüfen.";
@@ -515,7 +522,7 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
     const bool platzierung = zielphase.typ == Phasentyp::Platzierung;
     Runde neu;
     neu.art = art;
-    if (regeln.verband == "WDSF" && istWdsfOpenPaarturnier(t)) {
+    if (nachWdsfPlan(t, regeln)) {
         const Schnittanalyse analyse = schnittanalyse(t, ri, regeln);
         const Rundenziel ziel = platzierung ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde;
         for (const auto &grund : pruefeSchnittwahl(analyse, anzahl, ziel))
@@ -997,7 +1004,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         // WDSF Open: bestätigte Freilose (Meldung::gesetztFuerRunde, z. B. aus dem Import)
         // sichtbar machen – sie fehlen in der ersten Runde und steigen in der zweiten ein.
         if (const Regelwerk &rw = regelnDesTurniers(v, t);
-            t.runden.empty() && rw.verband == "WDSF" && !rw.regeln.runden.wdsfOpen.empty() && istWdsfOpenPaarturnier(t)) {
+            t.runden.empty() && nachWdsfPlan(t, rw) && !(istWdsfOpenPaarturnier(t) && rw.regeln.runden.wdsfOpen.empty())) {
             const auto frei = wdsfGesetztePaare(t, false);
             std::vector<std::string> nr;
             for (int n : frei)
@@ -1007,6 +1014,10 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                             + (frei.size() == 1 ? " Paar hat ein Freilos und steigt" : " Paare haben ein Freilos und steigen")
                             + " erst in der zweiten Runde ein (Startnummern "
                             + verbinde(nr, ", ") + ").");
+            const int gemeldet = static_cast<int>(nummernErsteRunde(t, false).size());
+            if (const int max = wdsfHoechstensGesetzt(t, gemeldet, rw); max >= 0 && static_cast<int>(frei.size()) > max)
+                h.push_back("Das WDSF Competition Management sieht bei " + std::to_string(gemeldet)
+                            + (max == 0 ? " Paaren keine Freilose vor." : " Paaren höchstens " + std::to_string(max) + " Freilose vor."));
         }
         if (!t.datum.empty() && !t.uhrzeit.empty()) {
             const long long angesetzt = minutenAus(t.datum + "T" + t.uhrzeit);
@@ -1072,7 +1083,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         if (!r || !istKreuzrunde(*r))
             break;
         const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(v, t));
-        const bool wdsfOpen = istWdsfOpenPaarturnier(t) && regelnDesTurniers(v, t).verband == "WDSF";
+        const bool wdsfOpen = nachWdsfPlan(t, regelnDesTurniers(v, t));
         if (a.basis.platzgleichheitAmTeiler)
             h.push_back(wdsfOpen ? "Platzgleichheit am Schnitt (WDSF E.8.1.2)."
                                  : "Platzgleichheit am Teiler: mehr Paare als vorgesehen können weiterkommen (TSO F I 6.5.4.3).");

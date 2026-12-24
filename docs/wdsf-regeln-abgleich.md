@@ -524,6 +524,18 @@ Fehlende Turnierformen für `regelwerk/wdsf-2027.json` (nur Vorschlag):
 ### N7 Rundenfolge WDSF Open umgesetzt (2026-12-20)
 
 - `regeln.runden.wdsfOpen` (Format: `regelwerk-format.md`), Kern `wdsfOpenRundenfolge`, `wdsfGesetztePaare`, `starterfeldErsteRunde`; Gesetzte (Freilose) fehlen in der ersten Runde und steigen in der zweiten ein, ihre Zahl wird vom ersten Ziel abgezogen (c5, Management 1.13). Über 192 Paaren bleibt es bei „noch nicht umgesetzt“ mit Kreuzvorgabe von Hand (1.11).
-- Belegt sind nur Management 1.2 (12 Paare direkt ins Finale, erste Runde 6) und 1.4 (19–24 direkt ins Halbfinale 12). Die zuerst eingetragenen Zeilen 12 → 10/6 und 19–24 → 18/12/6 widersprachen dem und sind korrigiert. Alle übrigen Zeilen sind die Annahme aus c3 (Kreuze + Redance-Kreuze + Freilose laut Tabelle, Spannen oberer Wert); Frage e7 bleibt offen.
+- Belegt sind nur Management 1.2 (12 Paare direkt ins Finale, erste Runde 6) und 1.4 (19–24 direkt ins Halbfinale 12). Die zuerst eingetragenen Zeilen 12 → 10/6 und 19–24 → 18/12/6 widersprachen dem und sind korrigiert. Alle übrigen Zeilen sind die Annahme aus c3 (Kreuze + Redance-Kreuze + Freilose laut Tabelle, Spannen oberer Wert); Frage e7 bleibt offen. (Seit 2026-12-24 belegt, siehe N8.)
 - Nicht gebaut: Freilose nach der Weltrangliste zuteilen (Freilose kommen aus dem Import), Eingabe der Freilose in der Oberfläche; der Check-in zeigt sie nur an.
 - `regelwerk/wdsf-2025.json` und `wdsf-2026.json` (am selben Tag eingetragen) stützen sich auf Dokumente, die in (b) nicht stehen; ihre Werte sind nicht belegt (Vermerk jeweils in `offen`). Die Fassung 2026 ist Wert für Wert die Fassung 2027.
+
+### N8 Rundentabellen für alle WDSF-Formen und Ten Dance (2026-12-24)
+
+Quelle: WDSF Competition Management, Datei `CompetitionManagement-2025V2a.xlsx` (Dateistand 2026-02-08), verlinkt auf https://www.worlddancesport.org/Rules, abgerufen am 2026-12-24. Das ist das in Rules E.8.1.2 genannte „Management for all WDSF Competitions“, das bisher fehlte (b2). Die Datei hat zwei Blätter ohne Redance.
+
+- **Blatt „Any WDSF Competition“** → `regeln.runden.wdsfTabelle` (Fassungen 2026 und 2027, jeweils Revision 2): 7 bis 280 Paare mit der Höchstzahl der Freilose. Gilt im Programm für WM, KM, SubKM, Cups, World Open, Grand Slam, Super Grand Prix und alle weiteren WDSF-Formen im Paartanz.
+- **Blatt „WDSF Open only“** → bestätigt `regeln.runden.wdsfOpen` Zeile für Zeile. Der direkte Weg bei 12 und bei 19–24 Paaren ist dort ausdrücklich erlaubt; bei Zielspannen (z. B. 22–24) steht der obere Wert. Frage e7 ist damit beantwortet.
+- **Gleichstand** (Fußnote): Alle Gleichstehenden kommen weiter. Bei Meisterschaften und Cups steigt die Kreuzzahl der nächsten Runde so weit, dass mindestens die Hälfte weiterkommt (nicht beim Schnitt ins Finale). Bei Ranglistenturnieren bleibt sie. Die Tabelle nennt nur „Championships“; die Cups sind aus Rules E.8.1.2 ergänzt.
+- **Ten Dance** (Turnierart „Kombination“, zehn Tänze): keine eigene Tabelle in der Quelle. Rules E.8.1.1 erlaubt höchstens erste Runde, Viertelfinale, Halbfinale, Finale. Bis 32 Paare passt die allgemeine Tabelle. Darüber leitet das Programm ab: erste Runde → 24 → 12 → 6; ohne AJS kommt aus der ersten Runde mindestens die Hälfte weiter, gekürzt wird dann beim Schnitt ins Halbfinale (E.8.1.2). Diese Ableitung ist nicht von der WDSF bestätigt.
+- **Solo, Formation, Duo:** unverändert ohne Tabelle.
+- **Fassung 2025** bleibt unverändert: Die Tabelle trägt den Dateistand Februar 2026, und die 2025er Werte hängen an einem nachgerechneten Turnier.
+- Nicht gebaut: vier statt fünf Tänze in den frühen Runden über 60 Paaren (E.8.1.1), Freilose nach der Weltrangliste.

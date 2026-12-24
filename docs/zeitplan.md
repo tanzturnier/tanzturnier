@@ -167,8 +167,10 @@ Je Veranstaltung, je Turnier übersteuerbar.
   2,2 = 33 min; Finale mit Siegerehrung 5 × 1 × 2,5 + 10 = 23 min; General
   Look 3 Tänze × 1 × 1,5 = 5 min; Donnerstag 16:45 bis 23:53. Der letzte ist
   als Test noch offen, dafür fehlen die Zeilen der Excel-Vorlage.
-- Ohne Rundentabelle im Regelwerk (WDSF außer Open, ab 7 Paaren) gibt es vor
-  dem Turnier keine Runden zum Einplanen. Solange hilft nur ein freier Block.
+- WDSF-Turniere sind vor dem Turnier einplanbar, seit die Rundentabellen für
+  alle Formen und Ten Dance im Regelwerk stehen (2026-12-24, Fassungen 2026
+  und 2027). Ohne Rundentabelle (WDSF 2025 außer Open, Open ab 193 Paaren,
+  andere Formen ab 281) hilft weiter nur ein freier Block.
 
 ### Zuschlag Vorstellung
 

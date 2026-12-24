@@ -20,7 +20,7 @@
   - Gleichstand über den letzten Meisterschaftsplatz in der Endrunde: die TSO sieht dort keine Stichrunde vor (F I 6.5.6.1 nur Vor-/Zwischenrunden) – Frage an den DTV.
   - ESV: Einzel-Stichrunden sind laut Doku nicht übertragbar (PSR/RSR nur Gruppen/Formation). Nach einer Stichrunde um Platz 1 weichen übertragene Plätze und Endrundentabelle ab; der Export warnt. Klärung mit der Ergebnisstelle offen.
 - Noch nicht umgesetzt (R18, Stand 2026-12-19), mit fehlenden Unterlagen:
-  - WDSF Open mit Skating: Rundentabelle (Management 1.1–1.10), Redance und Freilose/gesetzte Paare (WRL je Meldung) sind nicht gebaut. Unterlagen vorhanden; für Redance fehlt in den Dokumenten, wer tanzt und wie die dort Ausgeschiedenen platziert werden – dafür braucht es eine WDSF-Quelle (z. B. Scrutineering-Handbuch). Bis dahin meldet die Regeldatei sie unter `nichtUmgesetzt`.
+  - WDSF: Rundentabellen für alle Paarformen und Ten Dance sind gebaut (2026-12-24, `wdsf-regeln-abgleich.md` N8). Offen: automatische Freilose nach der Weltrangliste, vier Tänze in frühen Runden über 60 Paaren, Bestätigung der Ten-Dance-Ableitung ab 33 Paaren. Redance entfällt seit 2026.
   - DTV-Sternchenpaare über denselben Freilos-Baustein: hängt am vorigen Punkt.
   - AJS (Absolute Judging System): die Datei `Overview_WDSF_Judging_Systems_2026` ist leer (0 Byte); es fehlen das AJS-Regelwerk (Kriterien, Gewichte, Trimmed Mean, Panelaufteilung) und Beispielrechnungen.
   - Formation und Mannschaft: fehlen TSO-Abschnitte zu Formationen/Mannschaften in prüfbarer Form samt ESV-Darstellung (PSR/RSR) und Beispieldaten.
