@@ -654,6 +654,16 @@ int pruefeVideoEditor(const QString &ordner, QStringList *bericht)
                 alle = alle && bunt(37, 68) && bunt(102, 139);
             }
             pruefe(alle, QStringLiteral("Zahlen der Wertung stehen nicht in Spalten unter ihren Köpfen"));
+            // Blättern auf eine kürzere Seite: Die Zeile, die geht, behält im ersten Bild ihr Namensfeld vor den Zahlen.
+            const Videoszene fuenf = mitVorlage(videoBeispielszene(Videobild::Wertung, true, 5), tabellen);
+            Videoszene vier = fuenf;
+            vier.zeilen.removeLast();
+            const QImage steht = zeichne(fuenf, basis), beginnt = uebergang(fuenf, vier, 0);
+            bool gleich = true;
+            for (int y = 281; y < 320; ++y)
+                for (int x = 150; x < 900; ++x)
+                    gleich = gleich && steht.pixel(x, y) == beginnt.pixel(x, y);
+            pruefe(gleich, QStringLiteral("beim Blättern springt der Name der gehenden Zeile in die Zahlenspalten"));
         }
         // Ein Element ohne Bewegung in der Tafel erscheint erst, wenn das alte Bild abgegangen ist.
         auto still = std::make_shared<Videovorlage>(*v);

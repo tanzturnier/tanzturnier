@@ -1646,18 +1646,22 @@ void element(QPainter &p, const Videoszene &s, const Vorlagenlayout &l, const Vo
             if (x.art == Elementart::Flaeche && x.mindestbreite > 0 && x.jeZeile == e.jeZeile && x.nachZeilen == e.nachZeilen && x.feld.contains(e.feld))
                 platte = &x;
     // Ein Text, dessen Feld unter Zahlenspalten reicht, endet vor der ersten Spalte: Bei wenigen Spalten hat er mehr Platz.
-    const Vorlagenelement *zahlen = nullptr;
+    QList<const Vorlagenelement *> zahlen;
     const bool selbstSpalten = nurPlatzhalter(e.text, "werte") || nurPlatzhalter(e.text, "spalten");
     if (e.art == Elementart::Text && !selbstSpalten)
         for (const Vorlagenelement &x : l.elemente)
             if (x.art == Elementart::Text && x.jeZeile == e.jeZeile && x.nachZeilen == e.nachZeilen && x.spaltenbreite > 0 && x.feld.intersects(e.feld)
                 && x.feld.left() > e.feld.left() && (nurPlatzhalter(x.text, "werte") || nurPlatzhalter(x.text, "spalten")))
-                zahlen = &x;
+                zahlen << &x;
     for (int i = 0; i < alle; ++i) {
         textrechts = 1e9;
-        if (zahlen && stehtIn(s, *zahlen, e.jeZeile ? i : -1, g)) {
-            const qsizetype spalten = std::max(s.spalten.size(), e.jeZeile && i < s.zeilen.size() ? s.zeilen.at(i).werte.size() : qsizetype(0));
-            textrechts = spaltenfeld(elementfeld(s, l, *zahlen, e.jeZeile ? i : -1), *zahlen, spalten).left() - 20.0;
+        const int z = e.jeZeile ? i : -1;
+        // Ein Stück, das beim Wechsel geht, misst sich an der Szene, aus der es gezeichnet wird.
+        const Videoszene &q = von && !stehtIn(s, e, z, g) && stehtIn(*von, e, z, g) ? *von : s;
+        for (const Vorlagenelement *x : std::as_const(zahlen)) {
+            const qsizetype spalten = std::max(q.spalten.size(), e.jeZeile && i < q.zeilen.size() ? q.zeilen.at(i).werte.size() : qsizetype(0));
+            if (spalten > 0 && stehtIn(q, *x, z, g)) // unsichtbare oder leere Spalten kürzen nichts
+                textrechts = std::min(textrechts, spaltenfeld(elementfeld(q, l, *x, z), *x, spalten).left() - 20.0);
         }
         if (!platte) {
             eines(i);
@@ -1914,7 +1918,8 @@ bool randtausch(const Videoszene &von, const Videoszene &nach, Videobild art)
     const Videoszene a = randszene(von, art), b = randszene(nach, art);
     const bool ea = a.form != Videoform::Leer, eb = b.form != Videoform::Leer;
     const auto stil = [](const Videoszene &s) { return s.vorlage.p ? s.vorlage.p->stil : Vorlagenstil(); };
-    return ea != eb || (ea && !(*layoutDer(a) == *layoutDer(b))) || !(stil(von) == stil(nach));
+    // Ohne Vorlage gelten die Farben des Steuerfensters: Der Wechsel zu oder von einer Vorlage ist immer ein Tausch.
+    return ea != eb || (ea && !(*layoutDer(a) == *layoutDer(b))) || !(stil(von) == stil(nach)) || bool(von.vorlage.p) != bool(nach.vorlage.p);
 }
 
 bool tafeltausch(const Videoszene &von, const Videoszene &nach)
@@ -2182,7 +2187,7 @@ Videostand Videoablauf::staende(const Videoszene &naechste, double jetzt) const
     const bool gleich = gleichesBild(m_von, m_szene);
     const bool laeuftWeiter = m_stand.bild >= 0 && (gleich || (wechsel && !mitBaustein(m_szene)));
     const double ganz = laeuftWeiter && wechsel ? std::max(auftrittsdauer(m_von), auftrittsdauer(m_szene)) : auftrittsdauer(m_szene);
-    if (eigen && !(wechseltInhalt(m_szene, naechste) && mitBaustein(m_szene))) {
+    if (eigen && !(wechseltInhalt(m_szene, naechste) && mitBaustein(m_szene) && !gleichesBild(m_szene, naechste))) {
         if (!wechsel && !gleich)
             st.bild = t;
         else if (laeuftWeiter)
