@@ -2569,6 +2569,79 @@ void wdsfCheckinTest()
            QStringLiteral("WDSF-Check-in: erste Runde mit 196 anwesenden Paaren (über der Open-Tabelle) und manueller Kreuzvorgabe"));
 }
 
+// Testmodus („Test: …“): Turnier mit 48 Paaren nur mit dem Zufallsknopf bis zum
+// Endrundenergebnis durchspielen; ohne das Präfix gibt es den Knopf nicht.
+void testmodusTest(const QString &bildPfad)
+{
+    Veranstaltung v = demoVeranstaltung();
+    v.turniere.resize(1);
+    Turnier &t = v.turniere.front();
+    t.runden.clear();
+    t.meldungen.clear();
+    t.ablauf = {};
+    const Starter muster = v.starter.front();
+    v.starter.clear();
+    for (int i = 1; i <= 48; ++i) {
+        Starter s = muster;
+        s.id = i;
+        s.globaleNummer = 100 + i;
+        s.partner.nachname = "Testpaar " + std::to_string(i);
+        v.starter.push_back(s);
+        Meldung m;
+        m.starterId = i;
+        m.startnummer = 100 + i;
+        t.meldungen.push_back(m);
+    }
+    Kontext kontext;
+    kontext.v = &v;
+    kontext.geaendert = [] {};
+    AblaufSeite a(kontext, nullptr);
+    a.setzeRueckfrage([](const QString &, const QString &) { return true; });
+    a.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+    a.setzeMeldung([](const QString &, const QString &) {});
+    a.zeige(0);
+    a.weiter();
+    a.alleAnwesend();
+    a.weiter();
+    int zufallsrunden = 0;
+    for (int durchlauf = 0; durchlauf < 8 && t.ablauf.schritt == Ablaufschritt::Rundenermittlung; ++durchlauf) {
+        if (istAuswahlrunde(t.runden.back()))
+            a.lose(2);
+        if (!a.weiter())
+            break;
+        if (durchlauf == 0) {
+            const bool ohne = a.zufallKnopf()->isVisibleTo(&a);
+            a.fuelleZufaellig();
+            const bool leer = t.runden.back().erfassteZettel.empty();
+            v.titel = "Test: " + v.titel;
+            a.auffrischen();
+            pruefe(!ohne && leer && a.zufallKnopf()->isVisibleTo(&a),
+                   QStringLiteral("Testmodus: Zufallsknopf nur bei Veranstaltungen „Test: …“"));
+        }
+        a.zufallKnopf()->click();
+        if (durchlauf == 0 && !bildPfad.isEmpty()) {
+            a.resize(1200, 800);
+            a.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus.png")));
+        }
+        ++zufallsrunden;
+        if (!a.weiter() || t.ablauf.schritt != Ablaufschritt::Qualifikation)
+            break;
+        // Bei Kreuzgleichheit kann der Vorschlag fehlen oder eine Begründung brauchen.
+        for (int i = 0; i < a.schnittWahl()->count() && !a.weiterKnopf()->isEnabled(); ++i) {
+            a.waehleSchnitt(a.schnittWahl()->itemData(i).toInt());
+            a.begruendung()->setText(QStringLiteral("Selbsttest"));
+            emit a.begruendung()->textEdited(a.begruendung()->text());
+        }
+        if (!a.weiter())
+            break;
+    }
+    pruefe(zufallsrunden >= 3 && t.ablauf.schritt == Ablaufschritt::Endrundenergebnis
+               && platzierungAusgewertet(t)
+               && std::ranges::count(t.ablauf.vermerke, std::string("Testmodus"), &Vermerk::art) == zufallsrunden,
+           QStringLiteral("Testmodus: 48 Paare nur mit Zufallswertungen bis zum Endrundenergebnis (%1 Runden), je Runde ein Vermerk")
+               .arg(zufallsrunden));
+}
+
 // Absolute Wertung (WDSF AJS, kern/ajs.h): ein Halbfinale und ein Finale über
 // den Dialog durchspielen – erfundene Paare und Werte.
 void ajsTest()
@@ -2745,6 +2818,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     exportTest(f, bildPfad);
     digiAblageTest(f);
     ajsTest();
+    testmodusTest(bildPfad);
 
     const Veranstaltung demo = demoVeranstaltung();
     const Runde &demoRunde = *endrunde(demo.turniere[0]);

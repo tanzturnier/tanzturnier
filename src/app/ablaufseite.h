@@ -120,6 +120,9 @@ public:
     // nächsten noch offenen wechseln (Fokus aufs erste Feld); sind alle erfasst,
     // Fokus auf „Weiter“. Blättern: nächster (+1) / voriger (-1) Wertungsrichter.
     void zettelFertigUndWeiter();
+    // Testmodus: offene Wertungen der Runde zufällig ausfüllen (kern/testmodus.h).
+    void fuelleZufaellig();
+    QPushButton *zufallKnopf() const { return m_zufall; }
     void blaettereWertungsrichter(int richtung);
     QGroupBox *genehmigungBox() const { return m_genehmigungBox; }
     QPushButton *stichrundenKnopf() const { return m_stichKnopf; }
@@ -260,6 +263,8 @@ private:
     // Wertung
     QStackedWidget *m_wertungStapel;
     QWidget *m_klassischeWertung, *m_ajsWertung;
+    QWidget *m_testleiste = nullptr;
+    QPushButton *m_zufall = nullptr;
     QComboBox *m_wrWahl;
     ZettelTabelle *m_zettel;
     QCheckBox *m_zettelFertig;

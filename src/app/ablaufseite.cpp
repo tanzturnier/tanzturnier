@@ -8,6 +8,7 @@
 #include "runden.h"
 #include "stichrundendialog.h"
 #include "ajsdialog.h"
+#include "kern/testmodus.h"
 #include "kern/equality.h"
 #include "kern/engine.h"
 #include "kern/ajs.h"
@@ -46,6 +47,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QRadioButton>
 #include <QShortcut>
@@ -589,6 +591,20 @@ QWidget *AblaufSeite::baueWertung()
 {
     auto *w = new QWidget(this);
     auto *seite = new QVBoxLayout(w);
+    // Testmodus (kern/testmodus.h): nur bei Veranstaltungen „Test: …“ sichtbar.
+    m_testleiste = new QWidget(w);
+    auto *testLayout = new QHBoxLayout(m_testleiste);
+    testLayout->setContentsMargins(0, 0, 0, 0);
+    auto *testHinweis = new QLabel(tr("<b>TESTMODUS</b>"), m_testleiste);
+    testHinweis->setObjectName(QStringLiteral("warnung"));
+    m_zufall = knopf(tr("Offene Wertungen zufällig ausfüllen"), m_testleiste);
+    m_zufall->setToolTip(tr("Füllt alle noch offenen Zettel dieser Runde mit zufälligen Wertungen. "
+                            "Schon eingetragene Wertungen bleiben."));
+    testLayout->addWidget(testHinweis);
+    testLayout->addWidget(m_zufall);
+    testLayout->addStretch();
+    seite->addWidget(m_testleiste);
+    connect(m_zufall, &QPushButton::clicked, this, &AblaufSeite::fuelleZufaellig);
     m_klassischeWertung = new QWidget(w);
     auto *l = new QVBoxLayout(m_klassischeWertung);
     l->setContentsMargins(0, 0, 0, 0);
@@ -1104,6 +1120,7 @@ void AblaufSeite::aktualisiereStatus()
     Turnier *t = turnier();
     if (!t)
         return;
+    m_testleiste->setVisible(istTestveranstaltung(*m_k.v)); // folgt dem Namen der Veranstaltung
     const Ablaufkontext k = kontext();
     QString kopf = anzeigeTitel(*t, m_turnier);
     if (const Runde *r = runde(); r && t->ablauf.schritt >= Ablaufschritt::Rundenermittlung)
@@ -2034,6 +2051,24 @@ void AblaufSeite::zettelWert(int zeile, int spalte, int wert)
     m_zettel->setCurrentCell(zeile, spalte);
     // Tastatur: weiter springt die Tabelle selbst, hier nur die Auswahl halten.
     aktualisiereStatus();
+}
+
+void AblaufSeite::fuelleZufaellig()
+{
+    Turnier *t = turnier();
+    if (!t || !runde() || !istTestveranstaltung(*m_k.v) || t->ablauf.schritt != Ablaufschritt::Wertung)
+        return;
+    const int ri = t->ablauf.runde;
+    if (fuelleRundeZufaellig(*t, ri, QRandomGenerator::global()->generate()) == 0) {
+        meldung(tr("Testmodus"), tr("In dieser Runde sind keine Wertungen mehr offen."));
+        return;
+    }
+    // Steht im Turnierbericht: die Wertungen stammen nicht von Wertungsrichtern.
+    vermerke(*t, jetzt(), "Testmodus", rundenName(*t, ri) + ": offene Wertungen zufällig ausgefüllt.");
+    geaendert();
+    aktualisiere();
+    if (m_weiter->isEnabled())
+        m_weiter->setFocus();
 }
 
 void AblaufSeite::waehleWertungsrichter(int index)
