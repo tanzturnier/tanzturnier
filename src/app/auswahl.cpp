@@ -7,6 +7,7 @@
 #include "esvveranstaltung.h"
 #include "esvzugang.h"
 #include "wdsfdialog.h"
+#include "wdsfturnier.h" // zeigeWdsfBericht()
 #include "wdsfveranstaltung.h"
 
 #include "seiten.h" // knopf()
@@ -128,8 +129,8 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     m_oeffnen->setDefault(true);
     knoepfe->addWidget(neu);
     auto *wdsf = knopf(tr("Aus WDSF-Datenbank …"), spalte);
-    wdsf->setToolTip(tr("Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter und gemeldete "
-                        "Paare. Braucht das API-Token der WDSF."));
+    wdsf->setToolTip(tr("Legt eine Veranstaltung aus dem Kalender der WDSF an: Wettbewerbe, Wertungsrichter, gemeldete "
+                        "Paare und Formationen. Braucht das API-Token der WDSF."));
     knoepfe->addWidget(wdsf);
     connect(wdsf, &QPushButton::clicked, this, &AuswahlSeite::wdsfAnlegen);
     auto *esv = knopf(tr("Aus der ESV …"), spalte);
@@ -420,12 +421,11 @@ void AuswahlSeite::wdsfAnlegen()
         return;
     }
     const WdsfImportbericht &b = dialog.bericht();
-    QString text = tr("Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und "
+    const QString text = tr("Übernommen: %1 Turniere, %2 Starter mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und "
                       "Wertungsgericht bitte je Turnier prüfen.")
-                       .arg(b.turniere).arg(b.paare).arg(b.meldungen).arg(b.wertungsrichter);
-    if (!b.hinweise.isEmpty())
-        text += QStringLiteral("\n\n") + b.hinweise.join(QLatin1Char('\n'));
-    Systemmeldung::information(this, tr("Veranstaltung angelegt"), text);
+                       .arg(b.turniere).arg(b.paare).arg(b.meldungen).arg(b.wertungsrichter)
+                       + (b.runden > 0 ? QStringLiteral("\n\n") + wdsfErgebnisText(b) : QString());
+    zeigeWdsfBericht(this, tr("Veranstaltung angelegt"), text, b.hinweise);
     emit oeffnen(pfad);
 }
 

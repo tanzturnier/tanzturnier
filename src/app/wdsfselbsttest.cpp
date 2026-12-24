@@ -2,11 +2,13 @@
 // Nachbau auf diesem Rechner), speichern, entfernen. Das Token steht nie in
 // den Einstellungen.
 #include "wdsfdialog.h"
+#include "wdsfturnier.h"
 #include "wdsfveranstaltung.h"
 
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 
 #include "http/httpserver.h"
 #include "upload/zugangsdaten.h"
@@ -15,7 +17,10 @@
 #include <QElapsedTimer>
 #include <QLabel>
 #include <QPushButton>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QSettings>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -112,15 +117,31 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         return json("participants.couple", "[{\"id\":501,\"number\":12,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
                                            "{\"id\":502,\"number\":14,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"}]");
     });
+    // Endrunde der beiden Paare: beide Wertungsrichter setzen dasselbe.
+    const auto endrunde = [](int platz) {
+        QStringList taenze;
+        for (const char *tanz : {"SAMBA", "CHA CHA CHA", "RUMBA", "PASO DOBLE", "JIVE"})
+            taenze << QStringLiteral("{\"name\":\"%1\",\"isGroupDance\":false,\"scores\":[{\"kind\":\"final\",\"rank\":%2,\"adjudicator\":9001},"
+                                     "{\"kind\":\"final\",\"rank\":%2,\"adjudicator\":9002}]}")
+                          .arg(QLatin1String(tanz)).arg(platz);
+        return taenze.join(QLatin1Char(','));
+    };
     http.route(QStringLiteral("/api/2/participant/<arg>"), HttpMethode::Get, [&](int id) {
         const bool a = id == 501;
         return json("participant.couple",
                     QStringLiteral("{\"id\":%1,\"number\":%2,\"country\":\"%3\",\"coupleId\":\"rls-%1\",\"status\":\"Present\",\"athletes\":["
-                                   "{\"name\":\"%4\",\"surname\":\"%5\",\"min\":%6},{\"name\":\"%7\",\"surname\":\"%8\",\"min\":%9}]}")
+                                   "{\"name\":\"%4\",\"surname\":\"%5\",\"min\":%6},{\"name\":\"%7\",\"surname\":\"%8\",\"min\":%9}],"
+                                   "\"rank\":\"%10\",\"rounds\":[{\"name\":\"F\",\"dances\":[%11]}]}")
                         .arg(id).arg(a ? 12 : 14).arg(a ? QStringLiteral("Germany") : QStringLiteral("Austria"),
                                                       a ? QStringLiteral("Max") : QStringLiteral("Paul"), a ? QStringLiteral("Muster") : QStringLiteral("Probe"))
                         .arg(10000000 + id).arg(a ? QStringLiteral("Erika") : QStringLiteral("Tina"), a ? QStringLiteral("Beispiel") : QStringLiteral("Test"))
-                        .arg(10001000 + id).toUtf8());
+                        .arg(10001000 + id).arg(a ? 1 : 2).arg(endrunde(a ? 1 : 2)).toUtf8());
+    });
+    http.route(QStringLiteral("/api/2/competition/<arg>"), HttpMethode::Get, [&](int id) {
+        if (id != 1001)
+            return HttpAntwort(HttpStatus::NotFound);
+        return json("competition", "{\"id\":1001,\"name\":\"Open Latin Youth\",\"discipline\":\"LATIN\",\"age\":\"YOUTH\","
+                                   "\"division\":\"General\",\"status\":\"Registering\",\"date\":\"2027-03-14\",\"type\":\"OPEN\"}");
     });
     for (HttpMethode m : {HttpMethode::Post, HttpMethode::Put, HttpMethode::Delete})
         http.route(QStringLiteral("/api/2/<arg>"), m, [&](const QString &) {
@@ -183,6 +204,104 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         const bool leer = warte([&] { return d.meldung()->text().startsWith(QStringLiteral("Keine Veranstaltung gefunden")); });
         pruefe(leer && d.gruppenliste()->rowCount() == 0 && !d.anlegeKnopf()->isEnabled(),
                QStringLiteral("WDSF-Veranstaltung: unbekannter Ort liefert nichts, Anlegen bleibt gesperrt"));
+    }
+    // Offizielle und Startliste in ein bestehendes Turnier.
+    {
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-14";
+        Starter bekannt;
+        bekannt.id = 1;
+        bekannt.partner = {"Max", "Muster", {}, {}};
+        bekannt.partnerin = {"Erika", "Beispiel", {}, {}};
+        v.starter.push_back(bekannt);
+        Turnier t;
+        t.id = 4;
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "WDSF Open";
+        t.zulassung = "WDSF";
+        t.startgruppe = "Youth";
+        t.turnierart = "Latein";
+        t.datum = "2027-03-14";
+        v.turniere.push_back(t);
+        melde(v, v.turniere[0], 1); // Startnummer 1, bei der WDSF 12
+
+        WdsfTurnierDialog d(QStringLiteral("nur-im-speicher"), v, 4);
+        d.setzeBasis(basis);
+        d.client().setzeAbstaende(0, 0, 0, 0, 5000);
+        const bool anfangs = !d.abrufKnopf()->isEnabled() && !d.uebernehmKnopf()->isEnabled();
+        // Der einzige Latein-Youth-Wettbewerb des Tages wird vorgeschlagen.
+        const bool vorschlag = warte([&] { return d.nummernfeld()->text() == QStringLiteral("1001"); }) && d.wettbewerbsliste()->count() == 2;
+        d.abrufKnopf()->click();
+        const bool geladen = warte([&] { return d.uebernehmKnopf()->isEnabled(); });
+        const QString text = d.vorschau()->toPlainText();
+        pruefe(anfangs && vorschlag && geladen && text.contains(QStringLiteral("2 Wertungsrichter neu")) && text.contains(QStringLiteral("1 neue Meldungen"))
+                   && text.contains(QStringLiteral("Startnummern: 1 ")) && v.wertungsrichter.empty() && v.starter.size() == 1,
+               QStringLiteral("WDSF-Übernahme: Wettbewerb vorgeschlagen, Vorschau nennt die Änderungen, Bestand noch unverändert (%1)")
+                   .arg(text.simplified().left(160)));
+        WdsfImportbericht b;
+        uebernimmWdsfWettbewerb(v, v.turniere[0], d.daten(), d.auswahl(), b, [&](const QString &land) { return d.kuerzel(land); });
+        const Turnier &z = v.turniere[0];
+        pruefe(z.wertungsrichterIds.size() == 2 && z.rollen.chairmanId != 0 && z.meldungen.size() == 2 && v.starter.size() == 2
+                   && meldungVon(z, 1)->startnummer == 12 && v.starter[0].partner.wdsfId == "10000501" && z.turnierNummer == "1001"
+                   && starterMitNummer(v, z, 14) && starterMitNummer(v, z, 14)->verein.nation == "AUT",
+               QStringLiteral("WDSF-Übernahme: Wertungsgericht, Chairperson und Paare im Turnier, bekanntes Paar ergänzt"));
+        // Nur Offizielle: andere Wahl verwirft die Vorschau, der Abruf fragt keine Teilnehmer ab.
+        d.startlisteWahl()->setChecked(false);
+        const bool verworfen = !d.uebernehmKnopf()->isEnabled() && d.vorschau()->toPlainText().isEmpty();
+        d.abrufKnopf()->click();
+        const bool nurOffizielle = warte([&] { return d.uebernehmKnopf()->isEnabled(); }) && d.daten().teilnehmer.isEmpty()
+                                   && d.vorschau()->toPlainText().contains(QStringLiteral("keine Änderung"));
+        d.nummernfeld()->setText(QStringLiteral("999"));
+        d.abrufKnopf()->click();
+        const bool falsch = warte([&] { return d.abrufKnopf()->isEnabled() && !d.meldung()->text().isEmpty(); }) && !d.uebernehmKnopf()->isEnabled();
+        pruefe(verworfen && nurOffizielle && falsch && schreibend == 0,
+               QStringLiteral("WDSF-Übernahme: Auswahl nur Offizielle, unbekannte Nummer wird abgewiesen, nur lesende Anfragen"));
+    }
+    // Geöffnete Veranstaltung: alle WDSF-Turniere auf den Stand der WDSF bringen, mit Runden, wiederholbar.
+    {
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-03-14";
+        Turnier t;
+        t.id = 4;
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "WDSF Open";
+        t.zulassung = "WDSF";
+        t.startgruppe = "Youth";
+        t.turnierart = "Latein";
+        t.taenze = {"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+        t.datum = "2027-03-14";
+        t.turnierNummer = "1001";
+        v.turniere.push_back(t);
+        Turnier ohne = t; // ohne Nummer der WDSF: bleibt außen vor
+        ohne.id = 5;
+        ohne.turnierNummer.clear();
+        v.turniere.push_back(ohne);
+        const bool nurEins = WdsfAktualisierenDialog::wdsfTurniere(v) == std::vector<int>{0};
+        int runden = 0, meldungen = 0;
+        bool plaetze = false, zweiterLauf = false;
+        for (int lauf = 0; lauf < 2; ++lauf) {
+            WdsfAktualisierenDialog d(QStringLiteral("nur-im-speicher"), v);
+            d.setzeBasis(basis);
+            d.client().setzeAbstaende(0, 0, 0, 0, 5000);
+            if (!warte([&] { return d.uebernehmKnopf()->isEnabled(); }))
+                break;
+            const bool vorschau = d.vorschau()->toPlainText().contains(QStringLiteral("1 Runde"));
+            for (const auto &p : d.posten())
+                for (Turnier &ziel : v.turniere)
+                    if (ziel.id == p.turnierId) {
+                        WdsfImportbericht b;
+                        uebernimmWdsf(v, ziel, p.daten, d.auswahl(), b, [&](const QString &land) { return d.kuerzel(land); }, "2027-03-14T12:00:00");
+                        zweiterLauf = lauf == 1 && vorschau && b.rundenVerworfen == 1 && b.meldungen == 0;
+                    }
+            const Turnier &z = v.turniere[0];
+            runden = static_cast<int>(z.runden.size());
+            meldungen = static_cast<int>(z.meldungen.size());
+            plaetze = runden == 1 && istPlatzierungsrunde(z.runden[0]) && z.runden[0].wertungen.size() == 5
+                      && z.runden[0].wertungen[0] == std::vector<std::vector<int>>{{1, 1}, {2, 2}};
+        }
+        pruefe(nurEins && runden == 1 && meldungen == 2 && plaetze && zweiterLauf && v.turniere[1].runden.empty() && schreibend == 0,
+               QStringLiteral("WDSF-Aktualisieren: Startliste, Gericht und Endrunde mit Plätzen im Turnier, zweiter Abruf ersetzt den Stand, nur "
+                              "lesende Anfragen (Runden %1, Meldungen %2)").arg(runden).arg(meldungen));
     }
 }
 
