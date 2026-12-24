@@ -125,7 +125,7 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
         if (m_ausgabeNoetig && !m_steuerung.ausgabeAktiv())
             return gehtNicht(QStringLiteral("Die Ausgabe ist nicht gestartet."));
         if (verraetErgebnis(b) && !m_steuerung.ergebnisFreigegeben())
-            return gehtNicht(QStringLiteral("Das Ergebnis ist im Steuerfenster noch nicht für das Stream Deck freigegeben."));
+            return gehtNicht(QStringLiteral("Das Ergebnis ist im Steuerfenster noch nicht freigegeben."));
         if (m_steuerung.sende())
             return gut();
         return gehtNicht(m_steuerung.szene().hinweis.isEmpty() ? QStringLiteral("In der Vorschau liegt nichts.")
