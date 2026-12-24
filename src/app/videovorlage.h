@@ -95,6 +95,8 @@ struct Vorlagenelement {
     QString bedingungFeld;
     // Einmal je Zeile der Liste (Platzhalter {links}, {mitte} …), versetzt um den Zeilenabstand des Layouts.
     bool jeZeile = false;
+    // Einmal, unter der letzten Zeile (Legende einer Liste): versetzt, als wäre es die nächste Zeile.
+    bool nachZeilen = false;
     // Auftritt; der Abgang läuft dieselbe Bewegung schnell rückwärts.
     Bewegungsart bewegung = Bewegungsart::Wischen;
     Richtung richtung = Richtung::Links;
@@ -184,7 +186,8 @@ bool setzeVideovorlagen(Veranstaltung &v, const QList<Videovorlage> &vorlagen, c
 // Macht Bilder und Schriften der Vorlage dem Zeichnen bekannt (nur im Hauptfaden).
 void meldeVorlageAn(const Videovorlage &v);
 // Bild einer angemeldeten Vorlage; die Kennung ist die Prüfsumme, gilt also für alle Vorlagen.
-QImage vorlagenbild(const QString &kennung);
+// `quelle`: Vorlage, aus der das Bild neu entsteht, wenn der Speicher es schon verdrängt hat.
+QImage vorlagenbild(const QString &kennung, const Videovorlage *quelle = nullptr);
 // Nimmt eine Bilddatei in die Vorlage auf und liefert ihre Kennung ("" bei Fehler).
 QString nimmBildAuf(Videovorlage &v, const QString &pfad, QString *fehler = nullptr);
 // Nimmt eine Schriftdatei auf und liefert die Schriftfamilie ("" bei Fehler).
@@ -195,6 +198,19 @@ void entferneUnbenutzteBilder(Videovorlage &v);
 // --- Anwenden ------------------------------------------------------------------
 // Farben, Schrift und Logo des Stils über die Gestaltung des Steuerfensters.
 Videogestaltung mitStil(Videogestaltung g, const Videovorlage *v);
+
+// Die stehenden Teile am Rand (Tafel mit Tanz und Runde oben links, kleine Uhr oben rechts)
+// sind keine Einblendungen zum Senden; ihre Layouts liegen unter diesen Schlüsseln.
+inline constexpr Videobild kRandTafel = static_cast<Videobild>(1000), kRandUhr = static_cast<Videobild>(1001);
+bool istRandstueck(Videobild b);
+// Alles, wofür eine Vorlage ein Layout haben kann: die Einblendungen und die Randstücke.
+QList<Videobild> vorlagenEinblendungen();
+QString einblendungsname(Videobild b);
+// Szene, aus der ein Randstück seine Elemente füllt ({titel}, {untertitel} oder die Uhrzeit);
+// Form `Leer`, wenn die Vorlage der Szene dafür kein Layout hat.
+Videoszene randszene(const Videoszene &s, Videobild stueck);
+// Trifft die Bedingung des Elements zu? `logo`: Es gibt ein Logo (Bedingung „logo“).
+bool elementGezeigt(const Vorlagenelement &e, const Videoszene &s, int zeile, bool logo);
 // Szene mit ihrer Vorlage versehen (nur, wenn sie für diese Einblendung ein Layout hat).
 Videoszene mitVorlage(Videoszene s, const std::shared_ptr<const Videovorlage> &v);
 // Eigenes Layout der Szene oder nullptr.
@@ -230,7 +246,8 @@ Vorlagenlayout bausteinlayout();
 // Einfaches Layout aus eigenen Elementen für die Form dieser Einblendung, zum Weiterbauen.
 Vorlagenlayout elementlayout(Videobild b);
 // Beispielszene für den Editor: aus der Demo, sonst von Hand gefüllt.
-Videoszene videoBeispielszene(Videobild b, bool langeNamen = false);
+// `zeilen` > 0: so viele Zeilen (Liste, Podest, Punkte, Nummern), um volle und knappe Tafeln zu sehen.
+Videoszene videoBeispielszene(Videobild b, bool langeNamen = false, int zeilen = 0);
 
 // --- Prüfen --------------------------------------------------------------------
 // Enthält das stehende Bild halbdurchsichtige Bildpunkte? Dann trennt eine

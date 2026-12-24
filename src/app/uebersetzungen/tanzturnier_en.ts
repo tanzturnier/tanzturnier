@@ -5970,8 +5970,84 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <translation>%1 of %2 rows do not fit completely into the picture (offset per row on the “Graphic” tab).</translation>
     </message>
     <message>
-        <source>Der Auftritt dauert %1 Sekunden. So lange wartet eine Einblendung, die danach gesendet wird.</source>
-        <translation>The in-animation takes %1 seconds. A graphic sent afterwards waits that long.</translation>
+        <source>Tafel am Rand (Tanz, Runde)</source>
+        <translation>Corner panel (dance, round)</translation>
+    </message>
+    <message>
+        <source>Kleine Uhr am Rand</source>
+        <translation>Small corner clock</translation>
+    </message>
+    <message>
+        <source>Liste mit Zahlen: alle Spaltenköpfe nebeneinander</source>
+        <translation>List with numbers: all column headers side by side</translation>
+    </message>
+    <message>
+        <source>Zeile: alle Zahlen nebeneinander</source>
+        <translation>Row: all numbers side by side</translation>
+    </message>
+    <message>
+        <source>Tafel, Kante</source>
+        <translation>Panel, edge</translation>
+    </message>
+    <message>
+        <source>Runde</source>
+        <translation>Round</translation>
+    </message>
+    <message>
+        <source>Logo, Platte</source>
+        <translation>Logo, plate</translation>
+    </message>
+    <message>
+        <source>Zeile, jede zweite</source>
+        <translation>Row, every second</translation>
+    </message>
+    <message>
+        <source>Zeile, hervorgehoben</source>
+        <translation>Row, highlighted</translation>
+    </message>
+    <message>
+        <source>Zeile, Marke</source>
+        <translation>Row, marker</translation>
+    </message>
+    <message>
+        <source>Verein über dem Land</source>
+        <translation>Club above country</translation>
+    </message>
+    <message>
+        <source>Land</source>
+        <translation>Country</translation>
+    </message>
+    <message>
+        <source>Zahlen</source>
+        <translation>Numbers</translation>
+    </message>
+    <message>
+        <source>Legende, Feld</source>
+        <translation>Legend, field</translation>
+    </message>
+    <message>
+        <source>Legende</source>
+        <translation>Legend</translation>
+    </message>
+    <message>
+        <source>Langsamer Walzer</source>
+        <translation>Slow Waltz</translation>
+    </message>
+    <message>
+        <source>Endrunde · Tanz 2 von 5</source>
+        <translation>Final · dance 2 of 5</translation>
+    </message>
+    <message>
+        <source>„%1“ steht unter der letzten Zeile und passt bei %2 Zeilen nicht mehr ins Bild.</source>
+        <translation>“%1” sits below the last row and no longer fits into the picture with %2 rows.</translation>
+    </message>
+    <message>
+        <source>Der Auftritt dauert %1 Sekunden. Wird in dieser Zeit die nächste Einblendung gesendet, bricht er nach einer Sekunde ab.</source>
+        <translation>The in-animation takes %1 seconds. If the next graphic is sent during that time, it is cut off after one second.</translation>
+    </message>
+    <message>
+        <source>„%1“ braucht für den Auftritt länger als eine Sekunde. Folgt in dieser Zeit etwas Neues, springt das Stück ins fertige Bild.</source>
+        <translation>“%1” takes longer than one second to animate in. If something new follows during that time, the piece jumps to its finished state.</translation>
     </message>
 </context>
 <context>
@@ -16292,6 +16368,114 @@ please check yourself whether the font licence allows that.</translation>
     <message>
         <source>Reihenfolge</source>
         <translation>Order</translation>
+    </message>
+    <message>
+        <source>Schrift, blasser</source>
+        <translation>Text, paler</translation>
+    </message>
+    <message>
+        <source>Zeile, heller</source>
+        <translation>Row, lighter</translation>
+    </message>
+    <message>
+        <source>Zeile, hervorgehoben</source>
+        <translation>Row, highlighted</translation>
+    </message>
+    <message>
+        <source>Platte des Logos</source>
+        <translation>Logo plate</translation>
+    </message>
+    <message>
+        <source>Zeilen wie Demo</source>
+        <translation>Rows as in demo</translation>
+    </message>
+    <message>
+        <source>Zeilen: </source>
+        <translation>Rows: </translation>
+    </message>
+    <message>
+        <source>Zeilen der Beispieldaten</source>
+        <translation>Rows of the sample data</translation>
+    </message>
+    <message>
+        <source>Beispieldaten mit so vielen Zeilen (Paare, Nummern, Felder): zeigt, ob eine volle oder eine knappe Tafel ins Bild passt</source>
+        <translation>Sample data with this many rows (couples, numbers, fields): shows whether a full or a short board fits into the picture</translation>
+    </message>
+    <message>
+        <source>Tafel und Uhr</source>
+        <translation>Panel and clock</translation>
+    </message>
+    <message>
+        <source>Zeigt die stehende Tafel mit Tanz und Runde oben links und die kleine Uhr oben rechts dazu,
+wo das Programm sie neben dieser Einblendung zeigt: So fällt auf, was ihnen im Weg steht.</source>
+        <translation>Also shows the standing panel with dance and round at the top left and the small clock at the top right,
+where the program shows them next to this graphic: this reveals what is in their way.</translation>
+    </message>
+    <message>
+        <source>Duplizieren</source>
+        <translation>Duplicate</translation>
+    </message>
+    <message>
+        <source>Gewähltes Element noch einmal, leicht versetzt (Strg+D)</source>
+        <translation>Selected element once more, slightly offset (Ctrl+D)</translation>
+    </message>
+    <message>
+        <source>Gewähltes Element merken (Strg+C), um es hier, in einer anderen Einblendung
+oder in einer anderen Vorlage einzufügen</source>
+        <translation>Remember the selected element (Ctrl+C) to paste it here, into another graphic
+or into another template</translation>
+    </message>
+    <message>
+        <source>Einfügen</source>
+        <translation>Paste</translation>
+    </message>
+    <message>
+        <source>Gemerktes Element in diese Einblendung einfügen (Strg+V)</source>
+        <translation>Paste the remembered element into this graphic (Ctrl+V)</translation>
+    </message>
+    <message>
+        <source>unter der letzten Zeile</source>
+        <translation>below the last row</translation>
+    </message>
+    <message>
+        <source>Das Element steht einmal, versetzt, als wäre es die nächste Zeile: für eine Legende oder einen Abschluss,
+der mit der Länge der Liste wandert. Gesetzt wird es an der Stelle der ersten Zeile.</source>
+        <translation>The element appears once, offset as if it were the next row: for a legend or a closing bar
+that moves with the length of the list. It is placed at the position of the first row.</translation>
+    </message>
+    <message>
+        <source>Unter der letzten Zeile</source>
+        <translation>Below the last row</translation>
+    </message>
+    <message>
+        <source>Einblendung, deren Layout übernommen wird</source>
+        <translation>Graphic whose layout is taken over</translation>
+    </message>
+    <message>
+        <source>Layout übernehmen</source>
+        <translation>Take over layout</translation>
+    </message>
+    <message>
+        <source>Ersetzt das Layout dieser Einblendung durch das der gewählten. Sinnvoll zwischen Einblendungen derselben Art,
+etwa von „Paar“ nach „Offizieller“ oder von „Ergebnis“ nach „Ausgeschiedene“.</source>
+        <translation>Replaces the layout of this graphic with that of the selected one. Useful between graphics of the same kind,
+e.g. from “Couple” to “Official” or from “Result” to “Eliminated”.</translation>
+    </message>
+    <message>
+        <source>jede zweite Zeile</source>
+        <translation>every second row</translation>
+    </message>
+    <message>
+        <source>Logo vorhanden</source>
+        <translation>logo present</translation>
+    </message>
+    <message>
+        <source>Element duplizieren</source>
+        <translation>Duplicate element</translation>
+    </message>
+    <message>
+        <source>Element einfügen</source>
+        <translation>Paste element</translation>
     </message>
 </context>
 <context>
