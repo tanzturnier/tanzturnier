@@ -2039,6 +2039,19 @@ Videoszene VideoSteuerung::mitRand(Videoszene s) const
     s.ecke1 = m_ecke1;
     s.ecke2 = m_ecke2;
     s.zusatzuhr = m_gestaltung.uhrZusatz;
+    // Platzhalter für ein eigenes Layout der Tafel: aus ihrem Turnier, nicht aus der Einblendung daneben.
+    s.randfelder.clear();
+    if (!m_ecke1.isEmpty()) {
+        s.randfelder.insert(QStringLiteral("veranstaltung"), QString::fromStdString(m_v.titel));
+        s.randfelder.insert(QStringLiteral("ort"),
+                            QString::fromStdString(m_v.turnierstaette.ort.empty() ? m_v.turnierstaette.name : m_v.turnierstaette.ort));
+        s.randfelder.insert(QStringLiteral("tanz"), m_ecke1);
+        const auto it = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [this](const Turnier &t) { return t.id == m_eckeTurnierId; });
+        if (it != m_v.turniere.end()) {
+            s.randfelder.insert(QStringLiteral("turnier"), videoTurnierName(*it));
+            s.randfelder.insert(QStringLiteral("runde"), videoRundenName(*it, m_eckeRunde));
+        }
+    }
     return s;
 }
 

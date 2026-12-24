@@ -12,6 +12,7 @@
 #include "videovorlage.h"
 
 #include <QDialog>
+#include <optional>
 
 #include <functional>
 #include <memory>
@@ -69,6 +70,17 @@ public:
     void fuegeEin(Elementart art);
     bool fuegeBildEin(const QString &pfad, QString *fehler = nullptr);
     void loescheAuswahl();
+    // Das gewählte Element noch einmal, leicht versetzt.
+    void dupliziere();
+    // Zwischenablage des Editors: Elemente wandern so auch in andere Einblendungen und Vorlagen.
+    void kopiere();
+    void fuegeKopieEin();
+    bool hatKopie() const { return m_ablage.has_value(); }
+    // Layout einer anderen Einblendung dieser Vorlage hierher übernehmen.
+    void uebernimmLayoutVon(Videobild quelle);
+    // Beispieldaten: Zahl der Zeilen (0 = wie in der Demo), Tafel und kleine Uhr dazu.
+    void setzeBeispielzeilen(int zeilen);
+    void zeigeRandstuecke(bool an);
     void ebene(int richtung); // +1 nach vorn, -1 nach hinten
     void waehle(int index);
     void setzeFeld(int index, const QRectF &feld);
@@ -129,6 +141,8 @@ private:
     void spiele();
     QString eindeutigerName(const QString &basis) const;
 
+    std::optional<Vorlagenelement> m_ablage;
+    std::optional<Vorlagenbild> m_ablageBild; // Bild des kopierten Elements, falls die Zielvorlage es nicht hat
     Zustand m_z;
     Zustand m_anfang;
     Zustand m_vorZiehen;
@@ -145,7 +159,10 @@ private:
     QListWidget *m_vorlagenliste, *m_bilderliste, *m_elementliste;
     QTabWidget *m_reiter;
     QLabel *m_hinweis, *m_layoutstand, *m_keinElement;
-    QCheckBox *m_linien, *m_lang;
+    QCheckBox *m_linien = nullptr, *m_lang = nullptr, *m_rand = nullptr;
+    QSpinBox *m_beispielzeilen = nullptr;
+    QComboBox *m_layoutquelle = nullptr;
+    QPushButton *m_einfuegen = nullptr;
     QComboBox *m_hgWahl;
     QSlider *m_zeit;
     QPushButton *m_abspielen;
@@ -159,7 +176,7 @@ private:
     QDoubleSpinBox *m_x, *m_y, *m_b, *m_h, *m_radius, *m_groesse, *m_kleinste;
     QSpinBox *m_deckkraft;
     Farbwahl *m_farbe, *m_farbeBis, *m_textfarbe;
-    QCheckBox *m_mitVerlauf, *m_senkrecht, *m_fett, *m_kursiv, *m_versalien, *m_zweizeilig, *m_jeZeile;
+    QCheckBox *m_mitVerlauf, *m_senkrecht, *m_fett, *m_kursiv, *m_versalien, *m_zweizeilig, *m_jeZeile, *m_nachZeilen;
     QComboBox *m_platzhalter, *m_ausrichtung, *m_einpassen, *m_bedingung, *m_bedingungFeld;
     QFontComboBox *m_schrift;
     QCheckBox *m_stilschrift;

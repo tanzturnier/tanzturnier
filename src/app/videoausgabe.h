@@ -172,6 +172,8 @@ struct Videoszene {
     // reist mit der Szene, damit ein neues Layout erst mit dem nächsten Bild auf Sendung geht.
     Videobild bild = Videobild::Nichts;
     QMap<QString, QString> felder;
+    // Dieselben Angaben für die Tafel am Rand: Sie gehört zu ihrem eigenen Turnier, nicht zur Einblendung daneben.
+    QMap<QString, QString> randfelder;
     Vorlagenzeiger vorlage;
     bool operator==(const Videoszene &) const = default;
 };
@@ -247,8 +249,9 @@ Videobinde videoBinde(const Videoszene &s, const Videogestaltung &g);
 double videouebergangDauer(const Videoszene &von, const Videoszene &nach);
 // Bis hierhin baut sich das Bild auf; danach kommt nur noch Zierde (Lichtstreif).
 double videoaufbauDauer(const Videoszene &von, const Videoszene &nach);
+// `vonStand` ≥ 0: Der Auftritt von `von` wurde nach so vielen ms unterbrochen; es geht von dort aus.
 void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &von, const Videoszene &nach, double ms,
-                           const Videogestaltung &g);
+                           const Videogestaltung &g, double vonStand = -1);
 
 // Bewegungsablauf: was steht, was sich gerade bewegt und was danach kommt. Die
 // Zeit (ms, beliebiger Anfang) kommt von außen: im Fenster die Uhr, im
@@ -265,11 +268,15 @@ public:
     void male(QPainter &p, const QRect &flaeche, const Videogestaltung &g, double jetzt) const;
 
 private:
-    void beginne(const Videoszene &s, double jetzt);
+    void beginne(const Videoszene &s, double jetzt, double stand = -1);
+    double stand(const Videoszene &naechste, double jetzt) const;
+    double dauer(bool nurAufbau) const;
     Videoszene m_szene; // Ziel; steht, solange keine Bewegung läuft
     Videoszene m_von;
     std::optional<Videoszene> m_danach;
     double m_seit = 0;
+    double m_stand = -1;     // Auftritt von m_von in ms, als er unterbrochen wurde; < 0 = stand fertig
+    double m_wartetSeit = 0; // seit wann m_danach wartet
     bool m_laeuft = false;
 };
 

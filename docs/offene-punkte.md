@@ -221,7 +221,7 @@ Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschl
   - Jede Kopfänderung (z. B. Startgeld-Buchung) schickt die Bilder mit an alle Arbeitsplätze.
   - Vorschlag: `layoutBilder` in `netzbetrieb` als eigenen Teil verteilen, nur bei Änderung.
   - Bis dahin: Bilder beim Einlesen verkleinert (2000 bzw. 2480 Bildpunkte, JPEG 85).
-- Kein eigener Menüpunkt für den Designer; Einstieg nur über „Designer …“ in „Urkunden drucken“ / „Startnummern drucken“.
+- Behoben 2026-12-24: eigene Menüpunkte „Drucken → Gestaltung → Urkundendesigner … / Startnummerndesigner …“ (`Hauptfenster::oeffneDesigner`). Der Weg über „Designer …“ in „Urkunden drucken“ / „Startnummern drucken“ bleibt. Über das Menü angelegte Layouts werden nicht von selbst zum gewählten Layout; gewählt wird weiter im Druckdialog.
 - Layout je Turnier (Urkunden-/Startnummernlayout im Turnier) fehlt; heute ein gewähltes Layout je Veranstaltung und Art, im Dialog umstellbar.
 - Check-in-Nachdruck der Startnummer nimmt das gewählte Layout der Veranstaltung; eine Auswahl im Check-in selbst fehlt.
 - Druckvorschau „A4 hoch/quer“ wirkt bei Layouts mit eigener Blattgröße nicht (die Größe kommt aus dem Layout).
