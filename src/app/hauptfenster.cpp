@@ -8,6 +8,7 @@
 #include "pruefliste.h"
 #include "kern/ablauf.h"
 #include "kern/regelfassung.h"
+#include "kern/zeitplan.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
 #include "kern/kombiniert.h"
@@ -457,6 +458,17 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             navigationGewaehlt();
         }
     });
+    // Freigabe an die Wertungsrichter = Startsignal im Zeitplan. Eingereiht: Der
+    // Dienst ist sonst noch mitten in der Freigabe.
+    connect(&digi, &DigiDienst::rundeFreigegeben, this, [this, aktuelleRunde](int id, int ri, int tanz) {
+        if (!aktuelleRunde(id, ri)
+            || !meldeRundenstart(m_veranstaltung, id, ri, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()))
+            return;
+        bearbeitet();
+        m_abgleichQuellen.clear(); // auch das Turnierfenster zeigt „läuft seit“
+        if (m_stapel->currentWidget() == m_zeitplan)
+            m_zeitplan->nachziehen();
+    }, Qt::QueuedConnection);
     digi.darfEntsperren = [this, aktuelleRunde](const DigiBogen &b) {
         const auto *r = aktuelleRunde(b.turnierId, b.rundenIndex);
         if (!r || r->eingabeart == Eingabeart::Kreuzsumme)

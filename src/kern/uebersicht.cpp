@@ -5,6 +5,7 @@
 #include "stammdaten.h"
 #include "startgeld.h"
 #include "verfahren.h"
+#include "zeitplan.h"
 
 #include <algorithm>
 #include <chrono>
@@ -205,7 +206,26 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
             u.jeTag.push_back(tagesstand);
     }
 
+    // Geplante Flächen des Tages: Der Zeitplan weiß es genauer als die Uhrzeiten der Turniere.
+    const std::string plantag = !f.tag.empty() ? f.tag : jetzt.substr(0, 10);
+    std::set<int> imPlan;
+    if (!jetzt.empty() && !v.zeitplan.veroeffentlichtUm.empty()) {
+        for (const Zeitplantag &t : v.zeitplan.tage)
+            if (t.tag == plantag && std::any_of(t.positionen.begin(), t.positionen.end(),
+                                                [](const Zeitplanposition &p) { return !p.veroeffentlicht.empty(); }))
+                imPlan.insert(flaechen.contains(t.flaecheId) ? t.flaecheId : 0);
+        for (const Flaechenverspaetung &x : berechnePrognose(v, plantag, jetzt).flaechen) {
+            const int flaeche = flaechen.contains(x.flaecheId) ? x.flaecheId : 0;
+            if (!x.bekannt || (f.flaecheId >= 0 && flaeche != f.flaecheId) || (u.zeitplanBekannt && x.minuten <= u.verspaetung))
+                continue;
+            u.zeitplanBekannt = u.verspaetungAusZeitplan = true;
+            u.verspaetung = x.minuten;
+            u.verspaetungFlaeche = flaeche;
+        }
+    }
     for (const auto &[flaeche, p] : plaene) {
+        if (imPlan.contains(flaeche))
+            continue;
         const bool faellig = p.faelligesTurnier >= 0 && p.faellig > p.verspaetung;
         if (p.beginn.empty() && !faellig)
             continue;
@@ -213,6 +233,7 @@ Uebersicht berechneUebersicht(const Veranstaltung &v, const Uebersichtsfilter &f
         if (!u.zeitplanBekannt || m > u.verspaetung) {
             u.verspaetung = m;
             u.verspaetungFlaeche = flaeche;
+            u.verspaetungAusZeitplan = false;
             u.faelligesTurnier = faellig ? p.faelligesTurnier : -1;
         }
         u.zeitplanBekannt = true;

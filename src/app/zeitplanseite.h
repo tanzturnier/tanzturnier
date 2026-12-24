@@ -45,6 +45,11 @@ public:
     QString pruefeAblage(const QByteArray &nutzlast, int flaecheId, int vorId) const;
     void legeAb(const QByteArray &nutzlast, int flaecheId, int vorId);
     void veroeffentliche();
+    // Turniertag: Startsignal von Hand, für jeden Block.
+    bool starte(int positionId);
+    bool beende(int positionId);
+    bool nimmZurueck(int positionId);
+    void setzeUhr(std::function<std::string()> f) { m_uhr = std::move(f); } // Selbsttest, ISO 8601
     void setzeTag(const QString &iso);
     QString tag() const;
 
@@ -61,12 +66,18 @@ public:
     QLabel *stand() const { return m_stand; }
     QLabel *meldung() const { return m_meldung; }
 
+protected:
+    void showEvent(QShowEvent *e) override;
+
 private:
     friend class Planbefehl;
     // Alles, was diese Seite ändert; Grundlage von Widerrufen und Wiederholen.
     struct Planstand {
         Zeitplan plan;
         std::map<int, ZeitvorgabenTurnier> vorgaben; // je Turnier-ID
+        // Nur zum Vergleich: Mit jedem Start beginnt der Verlauf neu, Widerrufen
+        // könnte sonst einen laufenden Block verschieben.
+        std::map<int, std::vector<Istzeit>> istzeiten;
         bool operator==(const Planstand &) const = default;
     };
     struct Hinweis {
@@ -83,11 +94,19 @@ private:
     bool wendeAn(const Planstand &s); // Widerrufen, Wiederholen
     bool aendere(const QString &name, const std::function<bool(Veranstaltung &)> &f);
     void aktualisiere();
+    void rechne(); // Plan und, am Turniertag, Prognose
+    void tick();
+    bool inEingabe() const;
+    std::string jetzt() const;
+    bool aendereIstzeit(int positionId, const std::function<bool(Veranstaltung &)> &f);
+    // Angezeigte Zeiten: Prognose bzw. Ist-Zeiten, sonst der Plan.
+    std::pair<std::string, std::string> zeiten(int positionId) const;
+    const Prognosezeit *lauf(int positionId) const { return m_prognose ? m_prognose->zeit(positionId) : nullptr; }
     void fuelleTage();
-    void fuelleTabelle(const Zeitplanrechnung &e);
-    void fuelleAchse(const Zeitplanrechnung &e);
+    void fuelleTabelle();
+    void fuelleAchse();
     void fuelleVorrat();
-    void fuelleHinweise(const Zeitplanrechnung &e);
+    void fuelleHinweise();
     void aktualisiereStand();
     void zelleGeaendert(QTableWidgetItem *item);
     void uebernimmAuswahl(const QList<int> &ids);
@@ -110,6 +129,8 @@ private:
     QString turnierName(int id) const;
     QString positionsName(const Zeitplanposition &p, const Planzeit *z) const; // ohne Turnier
     QString nennung(int positionId, const Zeitplanrechnung &e) const;          // mit Turnier
+    QString verspaetungText(int flaecheId) const;
+    bool istVerspaetet(int flaecheId) const;
     QString verstossText(const Planverstoss &x) const;
 
     QTabBar *m_tage = nullptr;
@@ -128,6 +149,11 @@ private:
     QList<int> m_auswahl;
     Planstand m_letzter;
     std::string m_kennung;
+    Zeitplanrechnung m_rechnung;
+    std::optional<Zeitplanprognose> m_prognose;
+    std::string m_minute;
+    std::function<std::string()> m_uhr;
+    QAction *m_start = nullptr, *m_ende = nullptr;
     bool m_fuellt = false;
     bool m_aendert = false; // eigene Änderung wird gerade gemeldet
     std::function<Umfang(const QString &)> m_umfang;

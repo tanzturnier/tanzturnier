@@ -195,13 +195,29 @@ bool beendePosition(Veranstaltung &v, int positionId, const std::string &jetzt);
 // Versehentlichen Start (samt Ende) zurücknehmen.
 bool nimmStartZurueck(Veranstaltung &v, int positionId);
 
+// Grund (deutsch), warum sich die Position jetzt nicht als gestartet melden
+// lässt; leer = möglich. Gemeldet wird nur am Tag der Position, nach Mitternacht
+// bis 6 Uhr, damit Proben vor dem Turnier keine Ist-Zeiten hinterlassen.
+std::string startHindernis(const Veranstaltung &v, int positionId, const std::string &jetzt);
+// Position, die ein Startsignal der angelegten Runde meint (bei Aufteilung der
+// Block des Tanzes, ohne Tanz der erste); `rundenIndex` -1 = Siegerehrung.
+// 0 = nicht eingeplant.
+int positionDerRunde(const Veranstaltung &v, int turnierId, int rundenIndex, int tanz = -1);
+// Startsignal aus dem Ablauf (Freigabe an die Wertungsrichter, bei AJS je
+// Tanz). true, wenn dadurch ein Block begonnen hat; ein zweites Signal für
+// dieselbe Runde ändert nichts.
+bool meldeRundenstart(Veranstaltung &v, int turnierId, int rundenIndex, int tanz, const std::string &jetzt);
+
 struct Prognosezeit {
     enum class Stand { Beendet, Laeuft, Kommt };
     int positionId = 0;
     Stand stand = Stand::Kommt;
-    // Beendet: Ist-Zeiten, leer = unbekannt (kein Startsignal). Laeuft und
+    // Beendet: Ist-Zeiten, leer = unbekannt (übersprungen). Laeuft und
     // Kommt: voraussichtlich.
     std::string start, ende;
+    // Beendete Runde ohne Startsignal: Beginn = Rundenende minus geplante Dauer,
+    // nicht vor dem Ende des Blocks davor. Gerechnet, nicht gespeichert.
+    bool geschaetzt = false;
 };
 struct Flaechenverspaetung {
     int flaecheId = 0;

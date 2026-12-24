@@ -1,11 +1,11 @@
 # Zeitplan (Konzept)
 
-Stand: 2026-12-24. Gebaut sind Schritt 1 der Umsetzung, der Kern
-(`kern/zeitplan.h`, Tests in `tests/tst_zeitplan.cpp`), und Schritt 2, die
-Seite „Zeitplan“ (`app/zeitplanseite.h`, `app/zeitachse.h`, geprüft im
-Selbsttest) mit dem Ausdruck als Tabelle. Ist-Zeiten in der Oberfläche,
-Displays und Anbindung sind noch Konzept; was an Schritt 2 fehlt, steht unter
-„Umsetzung Schritt 2“.
+Stand: 2026-12-24. Gebaut sind die Schritte 1 bis 3 der Umsetzung: der Kern
+(`kern/zeitplan.h`, Tests in `tests/tst_zeitplan.cpp`), die Seite „Zeitplan“
+(`app/zeitplanseite.h`, `app/zeitachse.h`, geprüft im Selbsttest) mit dem
+Ausdruck als Tabelle und der Turniertag mit Ist-Zeiten, Prognose und Verspätung.
+Displays und Anbindung sind noch Konzept; Einzelheiten und Lücken stehen unter
+„Umsetzung Schritt 2“ und „Umsetzung Schritt 3“.
 
 Der Zeitplan plant vor dem Turnier die Runden aller Turniere je Tag und Fläche
 aus den aktuellen Starterzahlen, zeigt sie als Zeitachse und führt am Turniertag
@@ -223,16 +223,28 @@ zurücknehmen, der Vorgänger läuft dann weiter.
 |---|---|
 | Runde mit digitaler Wertung | Freigabe der Runde an die Wertungsrichter |
 | AJS-Runde | Freigabe je Tanz; liefert auch den Fortschritt |
-| Runde auf Papier | offen, siehe unten |
+| Runde auf Papier | Knopf „Runde läuft“, sonst geschätzt (siehe unten) |
 | Tanzblock einer aufgeteilten Runde | läuft nach seiner Dauer von selbst weiter; Knopf „nächster Tanz“ korrigiert |
 | freier Block | von Hand oder von selbst nach dem Vorgänger |
 | Siegerehrung | von Hand; „Turnier abgeschlossen“ beendet sie spätestens |
 
-Offen (Papier): Es gibt kein sauberes Signal. Die Auslosung liegt Minuten vor
-dem ersten Tanz, der erste erfasste Zettel danach. Vorschlag: Knopf „Runde
-läuft“ im Turnierfenster und auf dem Tablet der Turnierleitung; fehlt der
-Klick, wird der Start beim nächsten sicheren Signal rückwirkend geschätzt und
-als geschätzt gekennzeichnet. Nicht entschieden.
+Papier: Es gibt kein sauberes Signal. Die Auslosung liegt Minuten vor dem
+ersten Tanz, der erste erfasste Zettel danach. Deshalb gibt es den Knopf „Runde
+läuft“ im Turnierfenster und „Läuft jetzt“ auf der Seite „Zeitplan“; auf dem
+Tablet der Turnierleitung kommt er mit Schritt 4. Fehlt der Klick, wird der
+Beginn geschätzt, sobald die Runde beendet ist: Rundenende minus geplante
+Dauer, nicht vor dem Ende des Blocks davor auf der Fläche und nicht vor dem
+Ende der Runde davor im Turnier. Die Schätzung wird gerechnet, nicht
+gespeichert, und ist als geschätzt gekennzeichnet. Wird die Runde wieder
+geöffnet, verschwindet sie von selbst.
+
+Startsignale zählen nur am Tag des Blocks (nach Mitternacht bis 6 Uhr), damit
+Proben vor dem Turnier keine Ist-Zeiten hinterlassen. Ein zweites Signal für
+dieselbe Runde ändert nichts.
+
+Eine Siegerehrung ohne Startsignal gilt als vorbei, sobald auf der Fläche ein
+späterer Block begonnen hat; sonst hielte ein vergessener Klick den ganzen Plan
+auf. Wird sie wirklich verschoben, schiebt man den Block nach hinten.
 
 Kreuzrunden gibt die digitale Wertung als ganze Runde frei. Für aufgeteilte
 Vorrunden gibt es deshalb kein Signal je Tanz; daher das Weiterlaufen nach
@@ -248,10 +260,11 @@ Dauer.
 - Verspätung je Fläche: Läuft ein Block, sein Start minus veröffentlichte Zeit
   plus Überziehung. Sonst Prognose minus veröffentlichte Zeit des nächsten
   Blocks; darin steckt die Überziehung schon. Negativ heißt vor dem Plan.
-- Runde ohne Startsignal: `Runde::beendet` beendet sie, der Beginn bleibt
-  unbekannt (keine Schätzung, siehe „Offen“).
-- Die Verspätung der Übersicht (`Uebersicht::verspaetung`) kommt künftig aus
-  dieser Rechnung.
+- Runde ohne Startsignal: `Runde::beendet` beendet sie, der Beginn wird
+  geschätzt.
+- Die Verspätung der Übersicht (`Uebersicht::verspaetung`) kommt aus dieser
+  Rechnung, sobald der Plan des Tages veröffentlicht ist. Flächen ohne
+  veröffentlichten Plan rechnen weiter mit den Uhrzeiten der Turniere.
 
 ## Anzeige
 
@@ -382,9 +395,22 @@ So ist es gebaut, soweit das Konzept oben es offen lässt:
   derselben Vorgabe wie der Plan.
 - Im Netz plant der Hauptrechner, Arbeitsplätze sehen den Plan.
 
-Noch nicht gebaut: die Zeitachse im Druck (gedruckt wird die Tabelle), die
-Jetzt-Linie und Ist-Zeiten (Schritt 3), Hinweise zu Zeitgrenzen (siehe
-„Offen“).
+Noch nicht gebaut: die Zeitachse im Druck (gedruckt wird die Tabelle) und
+Hinweise zu Zeitgrenzen (siehe „Offen“).
+
+### Umsetzung Schritt 3
+
+- Die Seite zeigt Ist-Zeiten und Prognose statt der geplanten Zeiten, sobald am
+  Tag ein Block begonnen hat, am Turniertag selbst schon vorher, wenn der Plan
+  veröffentlicht ist. Die geplanten Zeiten stehen im Hinweisfeld der Zelle.
+- Die Zeiten rücken jede Minute nach. Laufende Blöcke tragen ▶, beendete ✓ und
+  sind blass; die Verspätung steht groß über jeder Fläche.
+- Ist-Zeiten stehen nicht im Verlauf: Ein falscher Start geht über „Start
+  zurücknehmen“ zurück (Kontextmenü, Turnierfenster). „Widerrufen“ beginnt mit
+  jedem Start neu, sonst könnte es einen laufenden Block verschieben.
+- Prüfungen beim Ziehen rechnen auch am Turniertag mit den geplanten Zeiten.
+- Führt ein anderer Rechner das Turnier, wird der Start dort gemeldet; freie
+  Blöcke startet der Hauptrechner.
 
 ## Mehrplatzbetrieb
 
@@ -423,12 +449,12 @@ Phase 2:
 | 2026-12-24 | Ist-Zeiten von Runde und Siegerehrung stehen am Turnier, die freier Blöcke an der Position |
 | 2026-12-24 | Entfallene Runde bleibt markiert stehen und zählt 0 Minuten, bis der Vorschlag übernommen ist |
 | 2026-12-24 | Höchstzahl Paare zugleich als Vorgabe je Fläche, übersteuerbar je Turnier und je Runde |
+| 2026-12-24 | Papier-Runden: Knopf „Runde läuft“; fehlt der Klick, wird der Beginn aus dem Rundenende geschätzt und gekennzeichnet |
 
 ## Offen
 
 - Umfang der lokalen Displays gegenüber dem Display des Online-Tools
   (Hinweistexte, Logos, Sponsoren, Sprachen).
-- Startsignal für Runden auf Papier (Knopf „Runde läuft“ oder Schätzung).
 - Erneutes Veröffentlichen am Turniertag: Der Kern friert die geplanten Zeiten
   ein, nicht die Prognose. Ob dann die Prognose gelten soll, ist zu klären.
 - Rundentypen der Excel ohne Entsprechung im Programm (zum Beispiel
