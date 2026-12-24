@@ -1,4 +1,5 @@
 #include "curltransport.h"
+#include "kern/qsatz.h"
 
 #include <QFile>
 #include <QRegularExpression>
@@ -160,10 +161,10 @@ UploadFehler fehlerAus(CURLcode code, const char *puffer, const UploadZugang &z,
     QString text;
     switch (code) {
     case CURLE_ABORTED_BY_CALLBACK:
-        return {A::Abgebrochen, QStringLiteral("Hochladen abgebrochen."), {}};
+        return {A::Abgebrochen, QSATZ("Hochladen abgebrochen."), {}};
     case CURLE_COULDNT_RESOLVE_HOST:
         art = A::Verbindung;
-        text = QStringLiteral("Server „%1“ nicht gefunden.").arg(z.server.trimmed());
+        text = QSATZ("Server „%1“ nicht gefunden.").arg(z.server.trimmed());
         break;
     case CURLE_COULDNT_CONNECT:
     case CURLE_OPERATION_TIMEDOUT:
@@ -176,20 +177,20 @@ UploadFehler fehlerAus(CURLcode code, const char *puffer, const UploadZugang &z,
     case CURLE_FTP_WEIRD_PASV_REPLY:
     case CURLE_SSH:
         art = A::Verbindung;
-        text = QStringLiteral("Keine Verbindung zum Server (%1).").arg(detail);
+        text = QSATZ("Keine Verbindung zum Server (%1).").arg(detail);
         break;
     case CURLE_LOGIN_DENIED:
         art = A::Anmeldung;
-        text = QStringLiteral("Anmeldung abgelehnt (Benutzer, Kennwort oder Schlüssel prüfen).");
+        text = QSATZ("Anmeldung abgelehnt (Benutzer, Kennwort oder Schlüssel prüfen).");
         break;
     case CURLE_PEER_FAILED_VERIFICATION:
         if (sftp(z)) {
             art = A::HostschluesselGeaendert;
-            text = QStringLiteral("Der Hostschlüssel des Servers stimmt nicht mit dem bestätigten überein. Verbindung "
+            text = QSATZ("Der Hostschlüssel des Servers stimmt nicht mit dem bestätigten überein. Verbindung "
                                   "abgebrochen, nichts übertragen.");
         } else {
             art = A::Zertifikat;
-            text = QStringLiteral("Das TLS-Zertifikat des Servers ist ungültig oder nicht vertrauenswürdig (%1). "
+            text = QSATZ("Das TLS-Zertifikat des Servers ist ungültig oder nicht vertrauenswürdig (%1). "
                                   "Verbindung abgebrochen.")
                        .arg(detail);
         }
@@ -199,24 +200,24 @@ UploadFehler fehlerAus(CURLcode code, const char *puffer, const UploadZugang &z,
     case CURLE_SSL_CERTPROBLEM:
     case CURLE_SSL_ISSUER_ERROR:
         art = A::Zertifikat;
-        text = QStringLiteral("Sichere Verbindung (TLS) gescheitert (%1).").arg(detail);
+        text = QSATZ("Sichere Verbindung (TLS) gescheitert (%1).").arg(detail);
         break;
     case CURLE_USE_SSL_FAILED:
         art = A::Zertifikat;
-        text = QStringLiteral("Der Server bietet keine verschlüsselte Verbindung (AUTH TLS) an. Ohne Verschlüsselung "
+        text = QSATZ("Der Server bietet keine verschlüsselte Verbindung (AUTH TLS) an. Ohne Verschlüsselung "
                               "wird nicht übertragen.");
         break;
     case CURLE_UNSUPPORTED_PROTOCOL:
     case CURLE_NOT_BUILT_IN:
     case CURLE_URL_MALFORMAT:
         art = A::Konfiguration;
-        text = QStringLiteral("Angaben zum Server ungültig (%1).").arg(detail);
+        text = QSATZ("Angaben zum Server ungültig (%1).").arg(detail);
         break;
     case CURLE_REMOTE_DISK_FULL:
-        text = QStringLiteral("Kein Platz mehr auf dem Server.");
+        text = QSATZ("Kein Platz mehr auf dem Server.");
         break;
     default:
-        text = QStringLiteral("Vom Server abgelehnt (%1).").arg(detail);
+        text = QSATZ("Vom Server abgelehnt (%1).").arg(detail);
         break;
     }
     return {art, text, {}};
@@ -296,7 +297,7 @@ struct CurlTransport::Impl {
     bool fuehreAus(const std::atomic<bool> &abbruch, UploadFehler &fehler)
     {
         if (abbruch) {
-            fehler = {UploadFehler::Art::Abgebrochen, QStringLiteral("Hochladen abgebrochen."), {}};
+            fehler = {UploadFehler::Art::Abgebrochen, QSATZ("Hochladen abgebrochen."), {}};
             return false;
         }
         const CURLcode code = curl_easy_perform(curl);
@@ -310,16 +311,16 @@ struct CurlTransport::Impl {
     {
         if (!serverGueltig(zugang.server.trimmed())) {
             fehler = {UploadFehler::Art::Konfiguration,
-                      QStringLiteral("Servername ungültig (nur Name oder Adresse, ohne „sftp://“ und Pfad)."), {}};
+                      QSATZ("Servername ungültig (nur Name oder Adresse, ohne „sftp://“ und Pfad)."), {}};
             return false;
         }
         if (sftp(zugang) && fingerabdruck.isEmpty()) {
             fehler = {UploadFehler::Art::HostschluesselUnbekannt,
-                      QStringLiteral("Der Hostschlüssel des Servers ist noch nicht bestätigt."), {}};
+                      QSATZ("Der Hostschlüssel des Servers ist noch nicht bestätigt."), {}};
             return false;
         }
         if (!curl) {
-            fehler = {UploadFehler::Art::Konfiguration, QStringLiteral("libcurl nicht verfügbar."), {}};
+            fehler = {UploadFehler::Art::Konfiguration, QSATZ("libcurl nicht verfügbar."), {}};
             return false;
         }
         return true;
@@ -361,7 +362,7 @@ bool CurlTransport::legeAb(const QString &pfad, const QByteArray &inhalt, Upload
     if (!d->vorbereitet(fehler))
         return false;
     if (!pfadGueltig(pfad) || pfad.endsWith(QLatin1Char('/'))) {
-        fehler = {UploadFehler::Art::Konfiguration, QStringLiteral("Ungültiger Pfad auf dem Server."), {}};
+        fehler = {UploadFehler::Art::Konfiguration, QSATZ("Ungültiger Pfad auf dem Server."), {}};
         return false;
     }
     curl_easy_reset(d->curl);
@@ -382,7 +383,7 @@ bool CurlTransport::entferne(const QString &pfad, UploadFehler &fehler)
     if (!d->vorbereitet(fehler))
         return false;
     if (!pfadGueltig(pfad)) {
-        fehler = {UploadFehler::Art::Konfiguration, QStringLiteral("Ungültiger Pfad auf dem Server."), {}};
+        fehler = {UploadFehler::Art::Konfiguration, QSATZ("Ungültiger Pfad auf dem Server."), {}};
         return false;
     }
     curl_easy_reset(d->curl);
@@ -406,14 +407,14 @@ QString CurlTransport::holeHostschluessel(const UploadZugang &zugang, UploadFehl
     if (zugang.protokoll != UploadProtokoll::Sftp)
         return {};
     if (!serverGueltig(zugang.server.trimmed())) {
-        fehler = {UploadFehler::Art::Konfiguration, QStringLiteral("Servername ungültig."), {}};
+        fehler = {UploadFehler::Art::Konfiguration, QSATZ("Servername ungültig."), {}};
         return {};
     }
     Impl d;
     d.zugang = zugang;
     d.curl = curl_easy_init();
     if (!d.curl) {
-        fehler = {UploadFehler::Art::Konfiguration, QStringLiteral("libcurl nicht verfügbar."), {}};
+        fehler = {UploadFehler::Art::Konfiguration, QSATZ("libcurl nicht verfügbar."), {}};
         return {};
     }
     Probe p;
@@ -428,7 +429,7 @@ QString CurlTransport::holeHostschluessel(const UploadZugang &zugang, UploadFehl
         return p.fingerabdruck; // Abbruch nach dem Lesen ist gewollt
     fehler = fehlerAus(code == CURLE_OK ? CURLE_SSH : code, d.puffer, zugang, {});
     if (code == CURLE_OK || code == CURLE_PEER_FAILED_VERIFICATION)
-        fehler = {UploadFehler::Art::Verbindung, QStringLiteral("Der Server hat keinen Hostschlüssel gezeigt."), {}};
+        fehler = {UploadFehler::Art::Verbindung, QSATZ("Der Server hat keinen Hostschlüssel gezeigt."), {}};
     return {};
 }
 
@@ -445,11 +446,11 @@ bool CurlTransport::verfuegbar(QString *grund)
     const bool libssh2 = info->libssh_version && std::strncmp(info->libssh_version, "libssh2", 7) == 0;
     QString g;
     if (info->version_num < 0x075400)
-        g = QStringLiteral("libcurl %1 ist zu alt (mindestens 7.84).").arg(QString::fromLatin1(info->version));
+        g = QSATZ("libcurl %1 ist zu alt (mindestens 7.84).").arg(QString::fromLatin1(info->version));
     else if (!sftpDa || !libssh2)
-        g = QStringLiteral("libcurl ohne SFTP über libssh2.");
+        g = QSATZ("libcurl ohne SFTP über libssh2.");
     else if (!ftpDa || !tls)
-        g = QStringLiteral("libcurl ohne FTP mit TLS.");
+        g = QSATZ("libcurl ohne FTP mit TLS.");
     if (grund)
         *grund = g;
     return g.isEmpty();

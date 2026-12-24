@@ -1,4 +1,7 @@
 #include "seiten.h"
+
+#include "anzeigenamen.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "ablaufplanansicht.h"
 #include "starterbezeichnung.h"
@@ -7,6 +10,7 @@
 #include "daten/regelwerkdatei.h"
 #include "nativ/formspiegel.h"
 
+#include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/ablauf.h"
 #include "kern/engine.h"
@@ -71,8 +75,8 @@ bool hatWertungen(const Runde &r) { return !ohneWertungen(r); }
 
 QString tanzKuerzel(const std::string &name)
 {
-    const std::string kurz = tanzkuerzel(name);
-    return kurz.empty() ? qs(name).left(3) : qs(kurz);
+    const QString kurz = anzeigeTanzkuerzel(name);
+    return kurz.isEmpty() ? qs(name).left(3) : kurz;
 }
 
 QTableWidgetItem *festesItem(const QString &text, Qt::Alignment ausrichtung = Qt::AlignLeft | Qt::AlignVCenter)
@@ -102,7 +106,7 @@ const Runde *endrunde(const Turnier &t)
 QString tagFilterText(const std::string &iso)
 {
     const QDate d = QDate::fromString(qs(iso), Qt::ISODate);
-    return d.isValid() ? QLocale(QLocale::German).toString(d, QStringLiteral("ddd dd.MM.")) : qs(iso);
+    return d.isValid() ? anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM."))) : qs(iso);
 }
 
 QString flaechenFilterText(const Flaeche &f)
@@ -128,16 +132,16 @@ QString anzeigeTitel(const Turnier &t, int index)
                 if (kurz.startsWith(QLatin1Char(',')))
                     kurz = kurz.mid(1).trimmed();
                 if (!kurz.isEmpty())
-                    return kurz;
+                    return anzeigeBezeichnung(kurz);
             }
         }
-        return original;
+        return anzeigeBezeichnung(original);
     }
     QStringList teile;
     for (const std::string *s : {&t.startgruppe, &t.startklasse, &t.turnierart})
         if (!s->empty())
             teile << qs(*s);
-    return teile.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : teile.join(QLatin1Char(' '));
+    return teile.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : anzeigeBezeichnung(teile.join(QLatin1Char(' ')));
 }
 
 QString paarName(const Starter &s)
@@ -337,7 +341,7 @@ QDateEdit *datumsfeld(QWidget *eltern)
 {
     auto *d = new QDateEdit(eltern);
     d->setCalendarPopup(true);
-    d->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
+    d->setDisplayFormat(datumsmuster(QStringLiteral("dd.MM.yyyy")));
     d->setMinimumDate(QDate(2000, 1, 1));
     d->setSpecialValueText(QStringLiteral("–")); // Mindestdatum = nicht gesetzt
     return d;
@@ -617,12 +621,12 @@ void VeranstaltungSeite::zeige(int)
         // „Solange es kein aktuelles Regelwerk gibt, gilt das letzte vorhandene“
         // (Nutzer, 2026-12-19): ruhiger Hinweis, kein Sperrgrund.
         if (vorgabe.ersatz && tsoFassung(v) == vorgabe.kennung)
-            info += u' ' + qs(vorgabe.hinweis);
+            info += u' ' + kernText(vorgabe.hinweis);
         const bool mitWdsf = std::any_of(v.turniere.begin(), v.turniere.end(),
                                          [](const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF; });
         const Fassungswahl wdsfVorgabe = waehleFassungFuerDatum(Verband::WDSF, bezugsdatum(v));
         if (mitWdsf && wdsfVorgabe.ersatz && wdsfFassung(v) == wdsfVorgabe.kennung)
-            info += u' ' + tr("WDSF: %1").arg(qs(wdsfVorgabe.hinweis));
+            info += u' ' + tr("WDSF: %1").arg(kernText(wdsfVorgabe.hinweis));
         for (Verband vb : {Verband::DTV, Verband::WDSF}) {
             const Regelwerk &rw = regelnDerVeranstaltung(v, vb);
             if (rw.fehlt) {
@@ -633,7 +637,7 @@ void VeranstaltungSeite::zeige(int)
                     info += u' ' + tr("Zum bewussten Umstellen steht die letzte vorhandene Fassung %1 zur Auswahl.")
                                        .arg(qs(fassungsName(vb, letzte)));
             } else if (vb == Verband::DTV && rw.eigen()) {
-                info += u' ' + tr("Eigene Fassung: Listen und Bericht tragen „%1“.").arg(qs(regelwerkVermerk(rw)));
+                info += u' ' + tr("Eigene Fassung: Listen und Bericht tragen „%1“.").arg(kernText(regelwerkVermerk(rw)));
             }
         }
         m_fassungInfo->setText(info);
@@ -703,7 +707,7 @@ bool VeranstaltungSeite::spieleRegelwerkEin(const QString &pfad)
     QStringList warnungen;
     Regelwerk r;
     if (!tz::spieleRegelwerkEin(pfad, &fehler, &warnungen, &r)) {
-        melde(tr("Regelwerk abgelehnt"), tr("Die Datei wurde nicht übernommen:\n%1").arg(fehler));
+        melde(tr("Regelwerk abgelehnt"), tr("Die Datei wurde nicht übernommen:\n%1").arg(kernText(fehler)));
         return false;
     }
     zeige(-1);
@@ -846,7 +850,7 @@ void VeranstaltungSeite::uebernehme()
             const QSignalBlocker b(m_bis);
             m_bis->setDate(von);
             zeigeDatumHinweis(tr("Das Enddatum lag vor dem neuen Starttag und wurde auf %1 nachgezogen.")
-                                  .arg(QLocale(QLocale::German).toString(von, QStringLiteral("dd.MM.yyyy"))),
+                                  .arg(anzeigeLocale().toString(von, datumsmuster(QStringLiteral("dd.MM.yyyy")))),
                               false);
         } else {
             zeigeDatumHinweis(tr("„bis“ liegt vor „von“. Das Enddatum darf nicht vor dem Starttag liegen; beim "
@@ -893,7 +897,7 @@ void VeranstaltungSeite::pruefeEnddatum()
     }
     uebernehme();
     zeigeDatumHinweis(tr("Das Enddatum lag vor dem Starttag und wurde auf %1 gesetzt.")
-                          .arg(QLocale(QLocale::German).toString(von, QStringLiteral("dd.MM.yyyy"))),
+                          .arg(anzeigeLocale().toString(von, datumsmuster(QStringLiteral("dd.MM.yyyy")))),
                       false);
 }
 
@@ -924,7 +928,7 @@ QList<QPair<QString, QString>> einfach(const std::vector<std::string> &werte)
 {
     QList<QPair<QString, QString>> l;
     for (const auto &w : werte)
-        l.append({qs(w), qs(w)});
+        l.append({qs(w), anzeigeBezeichnung(qs(w))});
     return l;
 }
 
@@ -1168,7 +1172,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             return;
         // Netzbetrieb: Löschen ändert die Turnierliste – nur mit deren Sperre.
         if (const QString grund = m_k.turnierlisteHalten ? m_k.turnierlisteHalten() : QString(); !grund.isEmpty()) {
-            Systemmeldung::information(this, tr("Turnier löschen"), grund);
+            Systemmeldung::information(this, tr("Turnier löschen"), kernText(grund));
             return;
         }
         const auto loslassen = qScopeGuard([this] {
@@ -1234,7 +1238,7 @@ void TurnierSeite::zeige(int index)
     fuelleRollen();
     {
         const QSignalBlocker a(m_startgeld), b(m_nachmeldezuschlag);
-        auto text = [](Cent c) { return c ? QString::fromStdString(betragText(c)).remove(QStringLiteral(" €")) : QString(); };
+        auto text = [](Cent c) { return c ? betragFuerEingabe(betragText(c)) : QString(); };
         m_startgeld->setText(text(t->startgeld));
         m_nachmeldezuschlag->setText(text(t->nachmeldezuschlag));
         m_startgeldHinweis->setText(startgeldHinweisText());
@@ -1288,16 +1292,16 @@ void TurnierSeite::fuelleAuswahl()
     QList<QPair<QString, QString>> arten;
     if (m_k.regelwerk)
         for (const auto &w : m_k.regelwerk->wettbewerbsarten)
-            arten.append({qs(w.name), qs(w.name)});
+            arten.append({qs(w.name), kernText(w.name)});
     setzeListe(m_wettbewerbsart, arten, qs(t->wettbewerbsart));
 
     const Wettbewerbsart *wa = wettbewerbsart();
     QList<QPair<QString, QString>> formen, turnierarten;
     if (wa) {
         for (const auto &f : wa->turnierformen)
-            formen.append({qs(f.kuerzel), QStringLiteral("%1 – %2").arg(qs(f.kuerzel), qs(f.name))});
+            formen.append({qs(f.kuerzel), QStringLiteral("%1 – %2").arg(qs(f.kuerzel), kernText(f.name))});
         for (const auto &a : wa->turnierarten)
-            turnierarten.append({qs(a.name), qs(a.name)});
+            turnierarten.append({qs(a.name), anzeigeBezeichnung(qs(a.name))});
     }
     setzeListe(m_turnierform, formen, qs(t->turnierform));
     setzeListe(m_startgruppe, wa ? einfach(wa->startgruppen) : QList<QPair<QString, QString>>{},
@@ -1375,7 +1379,8 @@ void TurnierSeite::fuelleTaenze()
         if (std::find(alle.begin(), alle.end(), tanz) == alle.end())
             alle.push_back(tanz);
     for (const auto &name : alle) {
-        auto *item = new QListWidgetItem(qs(name), m_taenze);
+        auto *item = new QListWidgetItem(anzeigeTanz(name), m_taenze);
+        item->setData(Qt::UserRole, qs(name)); // gespeichert wird immer der Name des Regelwerks
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
         const bool an = std::find(t->taenze.begin(), t->taenze.end(), name) != t->taenze.end();
         item->setCheckState(an ? Qt::Checked : Qt::Unchecked);
@@ -1391,7 +1396,7 @@ void TurnierSeite::taenzeUebernehmen()
     std::vector<std::string> neu;
     for (int i = 0; i < m_taenze->count(); ++i)
         if (m_taenze->item(i)->checkState() == Qt::Checked)
-            neu.push_back(ss(m_taenze->item(i)->text()));
+            neu.push_back(m_taenze->item(i)->data(Qt::UserRole).toString().toStdString());
     setzeTaenze(*t, neu);
     m_k.geaendert();
 }
@@ -1441,14 +1446,14 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
             item->setCheckState(Qt::Unchecked);
         };
         if (e.regel == Ersatzregel::Gesperrt) {
-            Systemmeldung::information(this, tr("Ersatzwertungsrichter"), qs(e.text));
+            Systemmeldung::information(this, tr("Ersatzwertungsrichter"), kernText(e.text));
             zuruecksetzen();
             return;
         }
         bool ok = false;
         const QString grund = QInputDialog::getText(
             this, tr("Ersatzwertungsrichter"),
-            qs(e.text) + tr("\n\nNur wenn die Chairperson %1 den Ersatz entschieden hat: Begründung für den "
+            kernText(e.text) + tr("\n\nNur wenn die Chairperson %1 den Ersatz entschieden hat: Begründung für den "
                             "Turnierbericht:").arg(qs(cp->name)),
             QLineEdit::Normal, QString(), &ok).trimmed();
         if (!ok || grund.isEmpty()) {
@@ -1456,10 +1461,11 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
             return;
         }
         const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id);
-        ersatzVermerk = "Entscheidung der Chairperson " + cp->name + " ("
-                        + tsoFundstelle(fassung, Fundstelle::ErsatzDurchChairperson) + "): Ersatzwertungsrichter "
-                        + (w ? w->kennung + " " + w->name : std::to_string(id))
-                        + " ab der nächsten Runde. Begründung: " + grund.toStdString();
+        ersatzVermerk = satz("Entscheidung der Chairperson %1 (%2): %3", cp->name,
+                             tsoFundstelle(fassung, Fundstelle::ErsatzDurchChairperson),
+                             satz("Ersatzwertungsrichter %1 ab der nächsten Runde",
+                                  w ? w->kennung + " " + w->name : std::to_string(id)))
+                        + satz(". Begründung: %1", grund.toStdString());
         // Vorhandene Runden behalten ihr Wertungsgericht.
         for (Runde &r : t->runden)
             if (r.wertungsrichterIds.empty())
@@ -1614,7 +1620,7 @@ void TurnierSeite::pruefeWertungsrichter()
     if (n < minimum)
         w << tr("%1 Wertungsrichter zugeteilt – für %2 sind mindestens %3 vorgesehen.")
                  .arg(n)
-                 .arg(form.isEmpty() ? tr("diese Turnierform") : form)
+                 .arg(form.isEmpty() ? tr("diese Turnierform") : kernText(form))
                  .arg(minimum);
     if (n > 0 && n % 2 == 0)
         w << tr("Gerade Anzahl: Eine Mehrheit ist dann nicht immer eindeutig. Üblich ist eine "
@@ -1671,7 +1677,7 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
         return true;
     QStringList texte;
     for (const auto &h : hinweise)
-        texte << qs(h.text);
+        texte << kernText(h.text);
     const QString titel = QObject::tr("Wechsel in der Turnierleitung");
     const QString frage = texte.join(QLatin1Char('\n'))
                           + QObject::tr("\n\nNur in begründeten Ausnahmefällen. Begründung für den Turnierbericht:");
@@ -1693,12 +1699,12 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
     };
     std::string text;
     if (t.rollen.turnierleiterId != neu.turnierleiterId)
-        text += "Turnierleiter gewechselt: " + name(t.rollen.turnierleiterId) + " → " + name(neu.turnierleiterId) + ". ";
+        text += satz("Turnierleiter gewechselt: %1 → %2. ", name(t.rollen.turnierleiterId), name(neu.turnierleiterId));
     const int bAlt = t.rollen.beisitzerIds.empty() ? 0 : t.rollen.beisitzerIds.front();
     const int bNeu = neu.beisitzerIds.empty() ? 0 : neu.beisitzerIds.front();
     if (t.rollen.beisitzerIds != neu.beisitzerIds)
-        text += "Beisitzer gewechselt: " + name(bAlt) + " → " + name(bNeu) + ". ";
-    vermerke(t, jetzt, "Turnierleitung", text + "Begründung: " + grund.toStdString() + " (TSO D 2.2)");
+        text += satz("Beisitzer gewechselt: %1 → %2. ", name(bAlt), name(bNeu));
+    vermerke(t, jetzt, "Turnierleitung", text + satz("Begründung: %1 (TSO D 2.2)", grund.toStdString()));
     return true;
 }
 
@@ -1838,7 +1844,7 @@ void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
         }
         auto *box = new QComboBox;
         for (int i = 0; i < anzahl; ++i)
-            box->addItem(tr(texte[i]));
+            box->addItem(kernText(texte[i]));
         box->setCurrentIndex(wert);
         connect(box, &QComboBox::activated, this, [this, z, setzen](int i) {
             Turnier *t = turnier();
@@ -1922,7 +1928,7 @@ void StartlisteSeite::zeige(int index)
         hinweise << tr("Startnummern sind nicht eindeutig (rot markiert).");
     // Sternchenregeln (DM/RLT): Schwelle, Tabelle 4.2.4.5, Kreuzvorgabe nach Abzug.
     for (const std::string &s : sternchenHinweise(*t, regelnDesTurniers(*m_k.v, *t)))
-        hinweise << qs(s);
+        hinweise << kernText(s);
     m_hinweis->setText(hinweise.join(QLatin1Char('\n')));
 }
 
@@ -1938,7 +1944,7 @@ void StartlisteSeite::zelleGeaendert(QTableWidgetItem *item)
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString();
         !grund.isEmpty()
         && (item->column() != 0 || m_k.v->startnummernModus == StartnummernModus::Einheitlich)) {
-        m_hinweis->setText(grund);
+        m_hinweis->setText(kernText(grund));
         const QSignalBlocker b(m_tabelle);
         zeileFuellen(item->row(), m);
         return;
@@ -1993,7 +1999,7 @@ int StartlisteSeite::meldeStarter(int starterId)
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString();
         !grund.isEmpty() && m_k.v->startnummernModus == StartnummernModus::Einheitlich && starter->globaleNummer == 0
         && !meldungVon(*t, starterId)) {
-        m_hinweis->setText(grund);
+        m_hinweis->setText(kernText(grund));
         return -1;
     }
     const Meldung &m = melde(*m_k.v, *t, starterId);
@@ -2006,7 +2012,7 @@ int StartlisteSeite::meldeStarter(int starterId)
 int StartlisteSeite::neuerStarter()
 {
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString(); !grund.isEmpty()) {
-        m_hinweis->setText(grund); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
+        m_hinweis->setText(kernText(grund)); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
         return -1;
     }
     Starter s;
@@ -2027,7 +2033,7 @@ int StartlisteSeite::legeTeststarterAn(int anzahl)
     if (!turnier() || !istTestveranstaltung(*m_k.v))
         return 0;
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString(); !grund.isEmpty()) {
-        m_hinweis->setText(grund); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
+        m_hinweis->setText(kernText(grund)); // Arbeitsplatz: zentrale Starterliste gehört dem Hauptrechner
         return 0;
     }
     const int neu = tz::legeTeststarterAn(*m_k.v, m_turnier, anzahl,
@@ -2262,10 +2268,10 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     horizontalHeaderItem(1)->setToolTip(abweichend ? tr("Startnummer") : tr("Startnummer des Paares"));
     horizontalHeaderItem(2)->setToolTip(abweichend ? tr("Name und Verein") : tr("Paarname und Verein"));
     for (int i = 0; i < nt; ++i)
-        horizontalHeaderItem(3 + i)->setToolTip(qs(taenze[static_cast<size_t>(i)]));
+        horizontalHeaderItem(3 + i)->setToolTip(anzeigeTanz(taenze[static_cast<size_t>(i)]));
     horizontalHeaderItem(3 + nt)->setToolTip(tr("Summe der Platzierungen über alle Tänze; niedriger ist besser"));
     horizontalHeaderItem(4 + nt)->setToolTip(tr("Angewandte Skating-Regel zur Ermittlung des Platzes"));
-    horizontalHeaderItem(5 + nt)->setToolTip(qs(geschlagenHinweis(regelnDesTurniers(v, t))));
+    horizontalHeaderItem(5 + nt)->setToolTip(kernText(geschlagenHinweis(regelnDesTurniers(v, t))));
     haengeAn(v, t, *r, a);
     for (const Runde &x : t.runden)
         if (!nur && &x != r && istPlatzierungsrunde(x) && effektiveTaenze(t, x).size() == taenze.size())
@@ -2456,7 +2462,7 @@ void EndrundeSeite::zeige(int index)
 
     const int kreuzrunde = letzteKreuzrunde(*t);
     if (kreuzrunde >= 0) {
-        const QString quelle = rundenBezeichnung(*t, kreuzrunde, regelnDesTurniers(*m_k.v, *t));
+        const QString quelle = anzeigeRundenname(rundenBezeichnung(*t, kreuzrunde, regelnDesTurniers(*m_k.v, *t)));
         const int paare = static_cast<int>(qualifizierte(*t, kreuzrunde, regelnDesTurniers(*m_k.v, *t)).size());
         m_anlegen->setText(r ? tr("Neu aus %1 anlegen …").arg(quelle)
                              : starterText(*m_k.v, *t, tr("Endrunde aus %1 anlegen (%2 Paare)")).arg(quelle).arg(paare));
@@ -2535,7 +2541,7 @@ void EndrundeSeite::baueTabellen()
                 naechste->setFocus();
             }
         });
-        m_taenzeTabs->addTab(tab, qs(taenze[static_cast<size_t>(d)]));
+        m_taenzeTabs->addTab(tab, anzeigeTanz(taenze[static_cast<size_t>(d)]));
         tab->setCurrentCell(0, 0);
         markiere(d);
     }
@@ -2589,7 +2595,7 @@ void EndrundeSeite::markiere(int tanz)
             kopf->setToolTip(tip.join(QLatin1Char('\n')));
         }
     }
-    m_taenzeTabs->setTabText(tanz, qs(effektiveTaenze(*t, *r)[static_cast<size_t>(tanz)])
+    m_taenzeTabs->setTabText(tanz, anzeigeTanz(effektiveTaenze(*t, *r)[static_cast<size_t>(tanz)])
                                        + (tanzFertig ? QStringLiteral(" ✓") : QString()));
 }
 
@@ -2616,16 +2622,16 @@ void EndrundeSeite::aktualisiereAuswertung()
     std::vector<std::string> hinweise = a.fehler;
     hinweise.insert(hinweise.end(), a.hinweise.begin(), a.hinweise.end());
     if (!a.vollstaendig)
-        hinweise.insert(hinweise.begin(), "Noch nicht alle Plätze eingegeben.");
+        hinweise.insert(hinweise.begin(), tr("Noch nicht alle Plätze eingegeben.").toStdString());
     if (hinweise.empty()) {
         auto *ok = new QListWidgetItem(tr("Alle Wertungen vollständig und gültig."), m_meldungen);
         ok->setForeground(farbe(Farbrolle::Erfolg));
     }
     for (const auto &h : hinweise)
-        new QListWidgetItem(qs(h), m_meldungen);
+        new QListWidgetItem(kernText(h), m_meldungen);
     QString grund;
     const bool ok = m_ergebnis->zeige(*m_k.v, *t, &grund, r);
-    m_ergebnisStatus->setText(ok ? tr("<b>Ergebnis</b> – wird bei jeder Eingabe neu berechnet") : grund);
+    m_ergebnisStatus->setText(ok ? tr("<b>Ergebnis</b> – wird bei jeder Eingabe neu berechnet") : kernText(grund));
 }
 
 void EndrundeSeite::leereTanz(int tanz)
@@ -2652,7 +2658,7 @@ void EndrundeSeite::legeAn()
         return;
     // Ablauf nicht startbar/ausführbar (Regel-Engine Schritt 5): keine Endrunde.
     if (const std::string sperre = ablaufsperre(*t, regelnDesTurniers(*m_k.v, *t)); !sperre.empty()) {
-        Systemmeldung::information(this, tr("Endrunde anlegen"), QString::fromStdString(sperre));
+        Systemmeldung::information(this, tr("Endrunde anlegen"), kernText(sperre));
         return;
     }
     // Gibt es eine Vor-/Zwischenrunde, kommen die Paare aus deren Auswertung.

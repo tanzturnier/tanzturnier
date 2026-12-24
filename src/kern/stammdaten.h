@@ -152,6 +152,16 @@ void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<
 // Entfernt einen Wertungsrichter aus der zentralen Liste und allen Zuteilungen.
 void entferneWertungsrichter(Veranstaltung &v, int id);
 
+// Sprache der Wertungsgeräte (DIG-05), "de" oder "en".
+// Bis zur Anmeldung: Englisch, sobald die Veranstaltung ein WDSF-Turnier hat, sonst Deutsch.
+std::string grundsprache(const Veranstaltung &v);
+// Aus der Nation (WDSF-/ISO-Code oder Name): Deutsch für Deutschland,
+// Österreich, die Schweiz und Liechtenstein, sonst Englisch; leer ohne Nation.
+std::string spracheDerNation(const std::string &nation);
+// Hinterlegte Sprache, sonst nach der Nation; ohne Nation Deutsch bei
+// eingetragenem Landesverband, sonst die Grundsprache der Veranstaltung.
+std::string spracheDesWertungsrichters(const Veranstaltung &v, const Wertungsrichter &w);
+
 // Bringt alle Wertungsfelder auf effektive Tänze × Starter × Wertungsrichter.
 void normalisiere(Turnier &t);
 void normalisiere(Veranstaltung &v);

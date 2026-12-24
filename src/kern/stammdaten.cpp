@@ -1,6 +1,8 @@
 #include "stammdaten.h"
+#include "kern/satz.h"
 
 #include "kern/kombiniert.h"
+#include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/verfahren.h"
 #include "kern/engine.h"
@@ -76,6 +78,40 @@ std::vector<Wert> umordnen(std::vector<Wert> &werte, const std::vector<Schluesse
 }
 
 } // namespace
+
+std::string grundsprache(const Veranstaltung &v)
+{
+    return std::any_of(v.turniere.begin(), v.turniere.end(),
+                       [](const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF; })
+        ? "en"
+        : "de";
+}
+
+std::string spracheDerNation(const std::string &nation)
+{
+    // Nur ASCII klein; „Ö“ steht in beiden Schreibweisen in der Liste.
+    std::string n;
+    for (char c : nation)
+        n += c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+    const auto anfang = n.find_first_not_of(" \t");
+    if (anfang == std::string::npos)
+        return {};
+    n = n.substr(anfang, n.find_last_not_of(" \t") - anfang + 1);
+    for (const char *x : {"ger", "de", "deu", "deutschland", "germany", "aut", "at", "österreich", "Österreich", "oesterreich",
+                          "austria", "sui", "ch", "che", "schweiz", "switzerland", "lie", "li", "liechtenstein"})
+        if (n == x)
+            return "de";
+    return "en";
+}
+
+std::string spracheDesWertungsrichters(const Veranstaltung &v, const Wertungsrichter &w)
+{
+    if (!w.sprache.empty())
+        return w.sprache;
+    if (const std::string s = spracheDerNation(w.verein.nation); !s.empty())
+        return s;
+    return w.verein.ltv.empty() ? grundsprache(v) : "de";
+}
 
 Starter *findeStarter(Veranstaltung &v, int id) { return findeId(v.starter, id); }
 const Starter *findeStarter(const Veranstaltung &v, int id) { return findeId(v.starter, id); }
@@ -397,7 +433,7 @@ Turnierstand turnierstand(const Turnier &t)
                 ++gemeldet;
                 anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
             }
-            st.kurz = std::to_string(anwesend) + " von " + std::to_string(gemeldet) + " anw.";
+            st.kurz = satz("%1 von %2 anw.", anwesend, gemeldet);
             return st;
         }
         break;
@@ -413,7 +449,7 @@ Turnierstand turnierstand(const Turnier &t)
             anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
         }
         if (anwesend > 0)
-            st.kurz = std::to_string(anwesend) + " von " + std::to_string(gemeldet) + " anw.";
+            st.kurz = satz("%1 von %2 anw.", anwesend, gemeldet);
         return st;
     }
     const Runde &r = t.runden.back();

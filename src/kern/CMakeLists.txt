@@ -24,7 +24,7 @@ add_library(kern STATIC
     startgeld.h startgeld.cpp
     uebersicht.h uebersicht.cpp
     zeitplan.h zeitplan.cpp planregeln.h planregeln.cpp planoptimierung.h planoptimierung.cpp programm.h programm.cpp
-    layout.h layout.cpp
+    layout.h layout.cpp satz.h satz.cpp
     verfahren.h verfahren.cpp
     ablaufdefinition.h ablaufdefinition.cpp
     engine.h engine.cpp

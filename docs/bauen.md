@@ -19,6 +19,7 @@ Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
   - Dazu die privaten Header von Qt Gui (Ziel `Qt6::GuiPrivate`) für QRhi, die Videoausgabe über die Grafikkarte (ADR-24). Der Qt-Installer, aqtinstall und Homebrew liefern sie mit, Debian/Ubuntu im Paket `qt6-base-private-dev`. Fehlen sie, bricht CMake mit diesem Hinweis ab. Ein weiteres Qt-Modul (OpenGL, OpenGLWidgets, ShaderTools) ist nicht nötig; die Shader liegen fertig übersetzt in `src/app/assets/video/`.
   - Weil QRhi keine feste Binärschnittstelle hat, muss das Programm mit derselben Qt-Fassung laufen, mit der es gebaut wurde. Die Pakete bringen ihr Qt mit. Nach einem Qt-Update auf dem Entwicklungsrechner neu bauen. Übersetzt mit Qt 6.8.3 und 6.11.3.
   - Die 6.8 ergibt sich aus `find_package(Qt6 6.8 …)` in der obersten `CMakeLists.txt`.
+- Übersetzungen (`docs/mehrsprachigkeit.md`): `lrelease` und `lupdate` aus Qt Linguist. Im Qt-Installer und bei Homebrew dabei, Debian/Ubuntu in `qt6-tools-dev` und `qt6-l10n-tools`. Fehlen sie, warnt CMake und das Programm gibt es nur auf Deutsch.
 - Build-Ordner: `build/<preset>` (liegt in `.gitignore`).
 - Versionsnummer: Zeitpunkt des Konfigurierens (Ortszeit), Schema `JJ.MMTT.HHMM`, z. B. `26.1220.1835`. Die Paketskripte konfigurieren vor jedem Bau neu; nach einem reinen `cmake --build` bleibt die Nummer des letzten Konfigurierens.
 - Hochladen (SFTP/FTPES, seit 2026-12-21): libcurl ≥ 7.84 mit libssh2 und TLS. Option `-DTANZTURNIER_UPLOAD=AUTO|ON|OFF` (Vorgabe `AUTO`: mit Hochladen, wenn ein passendes libcurl gefunden wird, sonst Warnung und ohne). `ON` bricht mit Anleitung ab, wenn libcurl fehlt oder kein SFTP/FTPS kann; `OFF` baut ohne. Beim Konfigurieren steht die Zeile `Hochladen: libcurl … mit SFTP und FTPS`. Die Paketskripte setzen `ON`. Den Abgleich prüft `tst_upload`; einen echten SFTP-Test gegen einen lokalen sshd beschreibt `docs/html-export.md` „Hochladen“.
@@ -52,7 +53,7 @@ paket/mac/paket.sh            # Ergebnis in build/plattform-mac-paket/
 Direkt (Distribution mit Qt ≥ 6.8, z. B. Debian 13, Fedora 41+, Ubuntu 25.04):
 
 ```
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-httpserver-dev qt6-websockets-dev libgl-dev libcups2-dev \
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-l10n-tools qt6-httpserver-dev qt6-websockets-dev libgl-dev libcups2-dev \
                  libcurl4-openssl-dev libssh2-1-dev libsecret-1-dev
 cmake --preset linux
 cmake --build --preset linux

@@ -4,7 +4,7 @@ add_library(druck STATIC druck.h intern.h listen.cpp veranstaltungslisten.cpp ze
     moderationslisten.cpp startgeldlisten.cpp
     layout.cpp ablaufplan.cpp)
 target_include_directories(druck PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_link_libraries(druck PUBLIC kern Qt6::Gui Qt6::PrintSupport)
+target_link_libraries(druck PUBLIC kern texte Qt6::Gui Qt6::PrintSupport)
 
 if(BUILD_TESTING)
     add_executable(tst_druck tst_druck.cpp)

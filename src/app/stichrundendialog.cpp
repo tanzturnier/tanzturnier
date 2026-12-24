@@ -1,5 +1,7 @@
 #include "stichrundendialog.h"
 
+#include "anzeigenamen.h"
+
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 
@@ -106,7 +108,7 @@ void StichrundenDialog::fuelle()
     m_tabelle->setColumnCount(static_cast<int>(taenze.size()));
     QStringList kopf, zeilen;
     for (const auto &x : taenze)
-        kopf << qs(x);
+        kopf << anzeigeTanz(x);
     for (int nr : m_s.startnummern)
         zeilen << QString::number(nr);
     m_tabelle->setHorizontalHeaderLabels(kopf);
@@ -125,7 +127,7 @@ void StichrundenDialog::fuelle()
 void StichrundenDialog::zeigeStand()
 {
     const std::string fehlt = stichrundeUnvollstaendig(m_t, m_s, m_regeln);
-    m_stand->setText(fehlt.empty() ? qs(stichrundenText(m_t, m_s, m_regeln))
+    m_stand->setText(fehlt.empty() ? kernText(stichrundenText(m_t, m_s, m_regeln))
                                    : tr("Plätze 1 bis %1 je Tanz und Wertungsrichter. %2")
                                          .arg(m_s.startnummern.size())
                                          .arg(qs(fehlt)));

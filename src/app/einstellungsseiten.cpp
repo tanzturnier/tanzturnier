@@ -1,4 +1,7 @@
 #include "einstellungsseiten.h"
+
+#include "anzeigenamen.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
 
@@ -63,7 +66,7 @@ bool hatWertungen(const Turnier &t)
 QString beginnText(const Turnier &t)
 {
     const QDate d = QDate::fromString(qs(t.datum), Qt::ISODate);
-    QString text = d.isValid() ? QLocale().toString(d, QStringLiteral("ddd dd.MM.yyyy")) : QString();
+    QString text = d.isValid() ? QLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM.yyyy"))) : QString();
     if (!t.uhrzeit.empty())
         text += (text.isEmpty() ? QString() : QStringLiteral("  ")) + qs(t.uhrzeit);
     return text;
@@ -176,8 +179,8 @@ void TurniereSeite::fuelle()
                                             Qt::AlignCenter));
         // B24: Zustandszeichen und Kurzstand wie in der Navigation („● läuft · VR: 36“).
         const Turnierstand st = turnierstand(t);
-        const QString zustand = QString::fromUtf8(zustandText(st.zustand));
-        auto *stand = festesItem(st.kurz.empty() ? zustand : QStringLiteral("%1 · %2").arg(zustand, qs(st.kurz)));
+        const QString zustand = kernText(zustandText(st.zustand));
+        auto *stand = festesItem(st.kurz.empty() ? zustand : QStringLiteral("%1 · %2").arg(zustand, anzeigeKurzstand(st.kurz)));
         stand->setIcon(zustandsSymbol(st.zustand));
         stand->setToolTip(stand->text());
         m_tabelle->setItem(z, 8, stand);

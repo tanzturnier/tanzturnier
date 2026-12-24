@@ -1,5 +1,6 @@
 // Ablaufplan: Graph und Layout aus den Ablaufdaten (kern/ablaufplan.h).
 #include "kern/ablaufplan.h"
+#include "kern/satz.h"
 
 #include "kern/begriffe.h"
 #include "kern/regelwerk.h"
@@ -1066,7 +1067,7 @@ Ablaufplan ablaufplanDerArt(const Regelwerk &r, const std::string &art, const st
         Ablaufplan p;
         p.art = art;
         p.ablauf = name;
-        p.fehler = "Ablauf " + q(name) + " gibt es im Regelwerk nicht";
+        p.fehler = satz("Ablauf %1 gibt es im Regelwerk nicht", q(name));
         setzeKopf(p, o);
         return p;
     }
@@ -1085,10 +1086,10 @@ Ablaufplan ablaufplanDerArt(const Regelwerk &r, const std::string &art, const st
                 p.turnierformen.push_back(form);
     // Sperrgründe wie ablaufDesTurniers (kern/engine.cpp)
     if (aa && aa->offen)
-        p.sperrgruende.push_back("Wettbewerbsart " + q(aa->art) + ": status offen");
+        p.sperrgruende.push_back(satz("Wettbewerbsart %1: status offen", q(aa->art)));
     if (geprueft && !a->startbar) {
         if (a->sperrgruende.empty())
-            p.sperrgruende.push_back("Ablauf " + q(name) + " ist nicht geprüft oder nicht startbar");
+            p.sperrgruende.push_back(satz("Ablauf %1 ist nicht geprüft oder nicht startbar", q(name)));
         for (const auto &s : a->sperrgruende)
             p.sperrgruende.push_back(s);
     }
@@ -1109,7 +1110,7 @@ Ablaufplan ablaufplanDesTurniers(const Turnier &t, const Regelwerk &r, Planoptio
     if (b.ablauf && b.daten) {
         p = baueAblaufplan(*b.daten, *b.ablauf, &r, o);
     } else {
-        p.fehler = b.sperrgruende.empty() ? std::string("kein Ablauf") : b.sperrgruende.front();
+        p.fehler = b.sperrgruende.empty() ? satz("kein Ablauf") : b.sperrgruende.front();
     }
     p.art = b.art ? b.art->art : t.wettbewerbsart;
     if (b.ablauf)

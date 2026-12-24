@@ -1,4 +1,5 @@
 #include "kern/equality.h"
+#include "kern/satz.h"
 
 #include "kern/aufstieg.h"
 #include "kern/regelfassung.h"
@@ -97,7 +98,7 @@ std::string fundstelle(const Regelwerk &rw, const std::string &schluessel)
     if (f.empty())
         f = "Anhang 8";
     const std::string p = rw.regeln.fundstellenPraefix.empty() ? std::string("TSO") : rw.regeln.fundstellenPraefix;
-    return "(" + p + " " + f + ", Pilot DVET)";
+    return satz("(%1 %2, Pilot DVET)", p, f);
 }
 
 std::string formname(const Regelwerk &rw, const Turnier &t, const std::string &kuerzel)
@@ -115,33 +116,34 @@ void pruefeTurnier(const Veranstaltung &v, const Turnier &t, const Regelwerk &rw
     const Equalityregeln &e = rw.regeln.equality;
     const std::string datum = turnierdatum(v, t);
     if (!datum.empty() && ((!e.gueltigAb.empty() && datum < e.gueltigAb) || (!e.gueltigBis.empty() && datum > e.gueltigBis)))
-        nein.push_back("Turnierdatum " + deutschesDatum(datum) + " außerhalb des Pilotzeitraums "
-                       + (e.gueltigAb.empty() ? std::string("…") : deutschesDatum(e.gueltigAb)) + "–"
-                       + (e.gueltigBis.empty() ? std::string("…") : deutschesDatum(e.gueltigBis)) + " "
-                       + fundstelle(rw, "pilot"));
+        nein.push_back(satz("Turnierdatum %1 außerhalb des Pilotzeitraums %2–%3 %4", deutschesDatum(datum),
+                            (e.gueltigAb.empty() ? std::string("…") : deutschesDatum(e.gueltigAb)),
+                            (e.gueltigBis.empty() ? std::string("…") : deutschesDatum(e.gueltigBis)), fundstelle(rw, "pilot")));
     gruppe = gruppeInDatei(t.startgruppe, rw, t);
     if (!t.turnierform.empty() && enthaelt(e.ausgeschlosseneFormen, t.turnierform))
-        nein.push_back("in der Turnierform „" + formname(rw, t, t.turnierform) + "“ nicht startberechtigt "
-                       + fundstelle(rw, "ausgeschlossen"));
+        nein.push_back(satz("in der Turnierform „%1“ nicht startberechtigt %2", formname(rw, t, t.turnierform),
+                            fundstelle(rw, "ausgeschlossen")));
     if (t.startgruppe.empty())
-        luecken.push_back("Startgruppe des Turniers fehlt: Startberechtigung von Hand prüfen " + fundstelle(rw, "startgruppen"));
+        luecken.push_back(
+            satz("Startgruppe des Turniers fehlt: Startberechtigung von Hand prüfen %1", fundstelle(rw, "startgruppen")));
     else if (gruppe.empty())
-        luecken.push_back("Startgruppe „" + t.startgruppe + "“ nicht zuzuordnen: Startberechtigung von Hand prüfen "
-                          + fundstelle(rw, "startgruppen"));
+        luecken.push_back(satz("Startgruppe „%1“ nicht zuzuordnen: Startberechtigung von Hand prüfen %2", t.startgruppe,
+                               fundstelle(rw, "startgruppen")));
     else if (!enthaelt(e.startgruppen, gruppe))
-        nein.push_back("in der Startgruppe „" + gruppe + "“ nicht startberechtigt – zulässig: " + verbinde(e.startgruppen, ", ")
-                       + " " + fundstelle(rw, "startgruppen"));
+        nein.push_back(satz("in der Startgruppe „%1“ nicht startberechtigt – zulässig: %2 %3", gruppe,
+                            verbinde(e.startgruppen, ", "), fundstelle(rw, "startgruppen")));
     const bool serie = !gruppe.empty() && enthaelt(e.serien, gruppe);
     if (t.turnierform.empty()) {
         if (!serie)
-            luecken.push_back("Turnierform fehlt: Startberechtigung von Hand prüfen " + fundstelle(rw, "turnierformen"));
+            luecken.push_back(satz("Turnierform fehlt: Startberechtigung von Hand prüfen %1", fundstelle(rw, "turnierformen")));
     } else if (!enthaelt(e.turnierformen, t.turnierform) && !serie && !enthaelt(e.ausgeschlosseneFormen, t.turnierform)) {
         std::vector<std::string> namen;
         for (const std::string &k : e.turnierformen)
             namen.push_back(formname(rw, t, k));
-        nein.push_back("in der Turnierform „" + formname(rw, t, t.turnierform) + "“ nicht startberechtigt – zulässig: "
-                       + verbinde(namen, ", ") + (e.serien.empty() ? std::string() : " und die Senioren-Turnierserien")
-                       + " " + fundstelle(rw, serie ? "serien" : "turnierformen"));
+        nein.push_back(
+            satz("in der Turnierform „%1“ nicht startberechtigt – zulässig: %2 %3", formname(rw, t, t.turnierform),
+                 e.serien.empty() ? verbinde(namen, ", ") : satz("%1 und die Senioren-Turnierserien", verbinde(namen, ", ")),
+                 fundstelle(rw, serie ? "serien" : "turnierformen")));
     }
 }
 
@@ -168,18 +170,17 @@ std::string altersgruppenHinweis(const Regelwerk &rw, const Turnier &t, const St
         const auto ab = std::find(e.altersfolge.begin(), e.altersfolge.end(), e.naechstjuengereAb);
         if (ei - zi == 1 && ab != e.altersfolge.end() && ei >= ab)
             return {}; // nächstjüngere Altersgruppe zulässig
-        return "Altersgruppe laut Startbuch „" + eigen + "“: in der Startgruppe „" + ziel
-               + "“ nicht startberechtigt – " + (e.naechstjuengereAb.empty() ? std::string("nur die eigene Altersgruppe")
-                                                                           : "ab " + e.naechstjuengereAb
-                                                                                 + " nur zusätzlich die nächstjüngere")
-               + " " + fundstelle(rw, "naechstjuengere");
+        return satz("Altersgruppe laut Startbuch „%1“: in der Startgruppe „%2“ nicht startberechtigt – %3 %4", eigen, ziel,
+                    (e.naechstjuengereAb.empty() ? satz("nur die eigene Altersgruppe")
+                                                 : satz("ab %1 nur zusätzlich die nächstjüngere", e.naechstjuengereAb)),
+                    fundstelle(rw, "naechstjuengere"));
     }
     return {};
 }
 
 std::string nr(int startnummer)
 {
-    return startnummer > 0 ? " Nr. " + std::to_string(startnummer) : std::string();
+    return startnummer > 0 ? satz(" Nr. %1", startnummer) : std::string();
 }
 
 std::vector<std::string> sammelnr(const std::vector<int> &l)
@@ -194,10 +195,10 @@ std::vector<std::string> sammelnr(const std::vector<int> &l)
 
 std::string Equalitystatus::zeile() const
 {
-    const char *w = zulassung == Equalityzulassung::Ja     ? "ja"
+    const std::string w = zulassung == Equalityzulassung::Ja     ? "ja"
                     : zulassung == Equalityzulassung::Nein ? "nein"
-                                                           : "nicht prüfbar";
-    std::string s = std::string("Equality-Paare zugelassen: ") + w;
+                                                           : satz("nicht prüfbar");
+    std::string s = satz("Equality-Paare zugelassen: %1", w);
     if (!gruende.empty())
         s += zulassung == Equalityzulassung::Ja ? " (" + verbinde(gruende, "; ") + ")" : " – " + verbinde(gruende, "; ");
     return s;
@@ -209,17 +210,17 @@ Equalitystatus equalityImTurnier(const Veranstaltung &v, const Turnier &t)
     const Regelwerk &rw = regelnDesTurniers(v, t);
     const Equalityregeln &e = rw.regeln.equality;
     if (rw.fehlt) {
-        st.gruende.push_back("Regelwerk des Turniers nicht geladen: keine Equality-Prüfung möglich");
+        st.gruende.push_back(satz("Regelwerk des Turniers nicht geladen: keine Equality-Prüfung möglich"));
         return st;
     }
     if (!e.vorhanden) {
-        st.gruende.push_back("das Regelwerk " + regelwerkAnzeige(rw)
-                             + " enthält keine Equality-Regeln: keine Equality-Prüfung möglich (Pilot DVET nach TSO 2027 "
-                               "Anhang 8 von Hand prüfen)");
+        st.gruende.push_back(satz("das Regelwerk %1 enthält keine Equality-Regeln: keine Equality-Prüfung möglich (Pilot DVET "
+                                  "nach TSO 2027 Anhang 8 von Hand prüfen)",
+                                  regelwerkAnzeige(rw)));
         return st;
     }
     if (!t.wettbewerbsart.empty() && t.wettbewerbsart != "Einzel") {
-        st.gruende.push_back("der Equality-Pilot regelt nur Einzelturniere Paartanz " + fundstelle(rw, "pilot"));
+        st.gruende.push_back(satz("der Equality-Pilot regelt nur Einzelturniere Paartanz %1", fundstelle(rw, "pilot")));
         return st;
     }
     std::vector<std::string> nein, luecken;
@@ -237,7 +238,7 @@ Equalitystatus equalityImTurnier(const Veranstaltung &v, const Turnier &t)
     st.zulassung = Equalityzulassung::Ja;
     const bool serie = enthaelt(e.serien, gruppe);
     st.gruende.push_back((t.turnierform.empty() ? std::string() : formname(rw, t, t.turnierform) + ", ") + gruppe
-                         + (serie && !enthaelt(e.turnierformen, t.turnierform) ? " (Senioren-Turnierserie)" : "") + " "
+                         + (serie && !enthaelt(e.turnierformen, t.turnierform) ? satz(" (Senioren-Turnierserie)") : "") + " "
                          + fundstelle(rw, serie ? "serien" : "turnierformen"));
     return st;
 }
@@ -249,9 +250,8 @@ std::string mindestalterHinweis(const Veranstaltung &v, const Turnier &t)
     if (!e.vorhanden || e.mindestalter <= 0)
         return {};
     const std::string d = turnierdatum(v, t);
-    return "Mindestalter " + std::to_string(e.mindestalter) + " Jahre beider Personen am "
-           + (d.size() >= 4 ? "31.12." + d.substr(0, 4) : std::string("31.12. des Wettkampfjahres")) + " bestätigen "
-           + fundstelle(rw, "mindestalter");
+    return satz("Mindestalter %1 Jahre beider Personen am %2 bestätigen %3", e.mindestalter,
+                (d.size() >= 4 ? "31.12." + d.substr(0, 4) : satz("31.12. des Wettkampfjahres")), fundstelle(rw, "mindestalter"));
 }
 
 std::vector<std::string> zulassungshinweise(const Veranstaltung &v, const Turnier &t, const Starter &s, int startnummer,
@@ -260,7 +260,7 @@ std::vector<std::string> zulassungshinweise(const Veranstaltung &v, const Turnie
     std::vector<std::string> h;
     if (!istEquality(s))
         return h;
-    const std::string wer = "Equality-Paar" + nr(startnummer) + ": ";
+    const std::string wer = satz("Equality-Paar%1: ", nr(startnummer));
     const Equalitystatus st = equalityImTurnier(v, t);
     if (st.zulassung != Equalityzulassung::Ja)
         for (const std::string &g : st.gruende)
@@ -289,7 +289,7 @@ std::vector<std::string> zulassungshinweiseImTurnier(const Veranstaltung &v, con
         return h;
     std::sort(paare.begin(), paare.end());
     std::sort(liste.begin(), liste.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
-    const std::string wer = (paare.size() == 1 ? "Equality-Paar Nr. " : "Equality-Paare Nr. ")
+    const std::string wer = (paare.size() == 1 ? satz("Equality-Paar Nr. ") : satz("Equality-Paare Nr. "))
                             + verbinde(sammelnr(paare), ", ") + ": ";
     const Equalitystatus st = equalityImTurnier(v, t);
     if (st.zulassung != Equalityzulassung::Ja)
@@ -298,7 +298,7 @@ std::vector<std::string> zulassungshinweiseImTurnier(const Veranstaltung &v, con
     if (st.zulassung != Equalityzulassung::Nein)
         for (const auto &[n, s] : liste)
             if (const std::string a = altersgruppenHinweis(regelnDesTurniers(v, t), t, *s); !a.empty())
-                h.push_back("Equality-Paar Nr. " + std::to_string(n) + ": " + a);
+                h.push_back(satz("Equality-Paar Nr. %1: %2", n, a));
     if (const std::string m = mindestalterHinweis(v, t); !m.empty())
         h.push_back(wer + m);
     return h;
@@ -324,7 +324,7 @@ std::vector<std::string> zulassungshinweiseImBereich(const Veranstaltung &v, con
         for (int i : turniere)
             if (meldungVon(v.turniere[static_cast<std::size_t>(i)], starterId))
                 if (const std::string a = mindestalterHinweis(v, v.turniere[static_cast<std::size_t>(i)]); !a.empty()) {
-                    h.push_back("Equality-Paar: " + a);
+                    h.push_back(satz("Equality-Paar: %1", a));
                     break;
                 }
     return h;

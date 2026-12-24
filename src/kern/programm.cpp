@@ -36,7 +36,8 @@ std::string laufenderTag(const std::vector<std::string> &tage, const std::string
     return heute;
 }
 
-// Titel aus dem Vorrat freier Blöcke; eigene Titel bleiben, wie sie sind.
+} // namespace
+
 std::string blockTitel(const std::string &titel, bool englisch)
 {
     if (englisch)
@@ -46,8 +47,6 @@ std::string blockTitel(const std::string &titel, bool englisch)
                 return en;
     return titel;
 }
-
-} // namespace
 
 std::string programmrundenName(const std::string &kennung, bool generalLook, bool englisch)
 {

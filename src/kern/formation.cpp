@@ -1,4 +1,5 @@
 #include "kern/formation.h"
+#include "kern/satz.h"
 
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
@@ -169,13 +170,13 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
     std::string warum;
     if (m >= mindest) {
         soll = m;
-        warum = mal(m) + " mit Mehrheit der Kreuze (mindestens " + mal(wr / 2 + 1) + " von " + mal(wr) + ")";
+        warum = satz("%1 mit Mehrheit der Kreuze (mindestens %2 von %3)", mal(m), mal(wr / 2 + 1), mal(wr));
     } else {
         for (int k : schnitte)
             if (soll == 0 && k >= mindest)
                 soll = k;
-        warum = "nur " + mal(m) + " mit Mehrheit der Kreuze; mindestens " + mal(mindest)
-                + " kommen weiter, aufgefüllt nach Kreuzsumme";
+        warum = satz("nur %1 mit Mehrheit der Kreuze; mindestens %2 kommen weiter, aufgefüllt nach Kreuzsumme", mal(m),
+                     mal(mindest));
     }
     if (hoechst > 0 && soll > hoechst) {
         int unter = 0, ueber = 0;
@@ -187,13 +188,13 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
         }
         if (unter == hoechst) {
             soll = unter;
-            warum = "höchstens " + mal(hoechst) + " in der nächsten Runde, ausgewählt nach Kreuzsumme";
+            warum = satz("höchstens %1 in der nächsten Runde, ausgewählt nach Kreuzsumme", mal(hoechst));
         } else if (ueber > 0 && ueber <= hoechstGleich) {
             soll = ueber;
-            warum = "Gleichstand am Schnitt: " + mal(ueber) + " statt " + mal(hoechst);
+            warum = satz("Gleichstand am Schnitt: %1 statt %2", mal(ueber), mal(hoechst));
         } else if (unter >= mindest) {
             soll = unter;
-            warum = "Gleichstand am Schnitt: höchstens " + mal(hoechst) + " in der nächsten Runde";
+            warum = satz("Gleichstand am Schnitt: höchstens %1 in der nächsten Runde", mal(hoechst));
         } else {
             soll = 0; // die Regel lässt keinen Schnitt zu: Turnierleitung
         }
@@ -233,13 +234,14 @@ Schnittanalyse mehrheitsschnitte(const Turnier &t, int ri, const Phase &p, const
             o.begruendung = warum + fund + ".";
         } else if (k < mindest) {
             o.zulaessigkeit = Zulaessigkeit::Unzulaessig;
-            o.begruendung = "Weniger als " + mal(mindest) + " in der nächsten Runde" + fund + ".";
+            o.begruendung = satz("Weniger als %1 in der nächsten Runde%2.", mal(mindest), fund);
         } else if (hoechstGleich > 0 && k > hoechstGleich && soll > 0) {
             o.zulaessigkeit = Zulaessigkeit::Unzulaessig;
-            o.begruendung = "Mehr als " + mal(hoechstGleich) + " in der nächsten Runde" + fund + ".";
+            o.begruendung = satz("Mehr als %1 in der nächsten Runde%2.", mal(hoechstGleich), fund);
         } else {
             o.zulaessigkeit = Zulaessigkeit::Turnierleitung;
-            o.begruendung = "Abweichend von der Mehrheit der Kreuze" + fund + ": Entscheidung der Turnierleitung mit Begründung.";
+            o.begruendung
+                = satz("Abweichend von der Mehrheit der Kreuze%1: Entscheidung der Turnierleitung mit Begründung.", fund);
         }
         if (k == soll)
             a.vorschlag = static_cast<int>(a.optionen.size());
@@ -289,16 +291,16 @@ std::string punkteschnittHindernis(const Phase &p, const AjsAuswertung &e, int a
         fund += ")";
     const int mindest = std::max(2, mindestzahl(b, n));
     if (anzahl < mindest)
-        return "Mindestens die Hälfte der Runde kommt weiter: " + mal(mindest) + " von " + mal(n) + fund + ".";
+        return satz("Mindestens die Hälfte der Runde kommt weiter: %1 von %2%3.", mindest, n, fund);
     if (anzahl > n)
-        return "Die Runde hat nur " + mal(n) + " Starter.";
+        return satz("Die Runde hat nur %1 Starter.", n);
     const int h = zahlParameter(b, "hoechstens");
     if (h > 0 && anzahl > h) {
         const int gleich = zahlParameter(b, "hoechstensBeiGleichstand");
         const AjsAuswahl w = ajsWeiterkommende(e, h, true);
         if (!(w.gleichstandAnGrenze && anzahl == w.mitAllen && anzahl <= gleich))
-            return "Höchstens " + mal(h) + " in der nächsten Runde"
-                   + (gleich > h ? ", bei Gleichstand an der Grenze " + mal(gleich) : std::string()) + fund + ".";
+            return gleich > h ? satz("Höchstens %1 in der nächsten Runde, bei Gleichstand an der Grenze %2%3.", h, gleich, fund)
+                              : satz("Höchstens %1 in der nächsten Runde%2.", h, fund);
     }
     return {};
 }
@@ -380,16 +382,16 @@ std::string wrGruppenHindernis(const Turnier &t, const Runde &r)
             leer = false;
         }
     if (leer)
-        return "Die WR-Gruppen sind noch nicht gelost.";
+        return satz("Die WR-Gruppen sind noch nicht gelost.");
     const auto &wr = effektiveWertungsrichter(t, r);
     for (int id : wr)
         if (zahl[id] != 1)
-            return "Die WR-Gruppen passen nicht zum Wertungsgericht: bitte neu losen.";
+            return satz("Die WR-Gruppen passen nicht zum Wertungsgericht: bitte neu losen.");
     if (zahl.size() != wr.size())
-        return "Die WR-Gruppen passen nicht zum Wertungsgericht: bitte neu losen.";
+        return satz("Die WR-Gruppen passen nicht zum Wertungsgericht: bitte neu losen.");
     for (const Wrgruppe &g : r.wrGruppen)
         if (g.wertungsrichterIds.size() != r.wrGruppen.front().wertungsrichterIds.size())
-            return "Die WR-Gruppen sind nicht gleich groß; es braucht eine gerade Zahl von Wertungsrichtern.";
+            return satz("Die WR-Gruppen sind nicht gleich groß; es braucht eine gerade Zahl von Wertungsrichtern.");
     return {};
 }
 
@@ -427,8 +429,9 @@ void loeseGleichstandMitGruppe(Endrundenauswertung &e, const Turnier &t, const R
         if (const Wrgruppe *g = wrGruppe(r, wr[w]); g && g->name == r.gleichstandGruppe)
             spalten.push_back(w);
     if (spalten.empty() || !wrGruppenHindernis(t, r).empty()) {
-        e.hinweise.push_back("Gleichstand: Die WR-Gruppe „" + r.gleichstandGruppe
-                             + "“ ist nicht gelost; die Regel über ihre Wertungen lässt sich nicht anwenden, der Platz bleibt geteilt.");
+        e.hinweise.push_back(satz("Gleichstand: Die WR-Gruppe „%1“ ist nicht gelost; die Regel über ihre Wertungen lässt sich "
+                                  "nicht anwenden, der Platz bleibt geteilt.",
+                                  r.gleichstandGruppe));
         return;
     }
     // Majorität nur dieser Wertungsrichter über alle Starter. Die Reihenfolge der
@@ -463,9 +466,11 @@ void loeseGleichstandMitGruppe(Endrundenauswertung &e, const Turnier &t, const R
             }
             i = j;
         }
-        e.hinweise.push_back("Gleichstand auf Platz " + std::to_string(erster) + ": "
-                             + (getrennt ? "entschieden durch die Wertungen der Gruppe „" : "auch nach den Wertungen der Gruppe „")
-                             + r.gleichstandGruppe + "“" + (getrennt ? ", " + text + "." : " gleich, der Platz bleibt geteilt."));
+        e.hinweise.push_back(
+            getrennt ? satz("Gleichstand auf Platz %1: entschieden durch die Wertungen der Gruppe „%2“, %3.", erster,
+                            r.gleichstandGruppe, text)
+                     : satz("Gleichstand auf Platz %1: auch nach den Wertungen der Gruppe „%2“ gleich, der Platz bleibt geteilt.",
+                            erster, r.gleichstandGruppe));
     }
 }
 
@@ -503,14 +508,14 @@ std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
         p.startnummer = z.startnummer;
         if (z.status == Ergebnisstatus::Disqualifiziert) {
             p.zehntel = 10 * letzter; // G I 20.5
-            p.grund = "disqualifiziert: letzter Platz des Turniers";
+            p.grund = satz("disqualifiziert: letzter Platz des Turniers");
         } else if (z.letzteRunde == 0 && ausfall(z.startnummer, Ausfallart::NichtAngetreten)) {
             nichtAngetreten.push_back(z.startnummer);
             continue;
         } else if (z.platz.von > 0) {
             p.zehntel = 5 * (z.platz.von + z.platz.bis); // Mittelwert geteilter Plätze, G I 20.2
             if (ausfall(z.startnummer, Ausfallart::Aufgabe) || ausfall(z.startnummer, Ausfallart::Verletzung))
-                p.grund = "Vortrag abgebrochen: letzter Platz der Runde";
+                p.grund = satz("Vortrag abgebrochen: letzter Platz der Runde");
         } else {
             continue;
         }
@@ -523,8 +528,8 @@ std::vector<Platzziffer> platzziffern(const Turnier &t, const Regelwerk &regeln)
     for (const Platzziffer &p : l)
         schlechteste = std::max(schlechteste, p.zehntel);
     for (int nr : nichtAngetreten) // G I 20.3
-        l.push_back({nr, schlechteste + 10 * regel.nichtAngetretenZuschlag, "nicht angetreten: schlechteste Platzziffer + "
-                                                                             + std::to_string(regel.nichtAngetretenZuschlag)});
+        l.push_back({nr, schlechteste + 10 * regel.nichtAngetretenZuschlag,
+                     satz("nicht angetreten: schlechteste Platzziffer + %1", regel.nichtAngetretenZuschlag)});
     return l;
 }
 

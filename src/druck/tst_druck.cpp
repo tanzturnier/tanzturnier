@@ -2020,8 +2020,9 @@ private slots:
         t.stichrunden.push_back(stichrundeMit(t, Stichrundenzweck::PlatzEins, 100, 101, 1, 2, true));
         t.stichrunden.push_back(stichrundeMit(t, Stichrundenzweck::Meisterschaft, 106, 107, 7, 8, false));
         t.stichrunden.push_back(stichrundeMit(t, Stichrundenzweck::Meisterschaft, 106, 107, 7, 8, true));
-        // Vermerk: Art übersetzt, gespeicherter Text bleibt wie erfasst
+        // Vermerke: Art und Text des Programms übersetzt, Freitext und Begründung wie erfasst
         t.ablauf.vermerke.push_back({"2026-12-19T12:00:00", "Schnitt", "Freitext bleibt"});
+        t.ablauf.vermerke.push_back({"2026-12-19T12:01:00", "Schnitt", "1. Zwischenrunde: 12 Paare weiter in die Endrunde – Wunsch des Ausrichters"});
         Veranstaltung b = beispiel(); // Schrittvermerk ohne vorausgehende Vorrunde
         b.turniere[0].runden[0].schrittvermerke = {{11, false}};
 
@@ -2062,6 +2063,8 @@ private slots:
         QVERIFY(en.contains(QStringLiteral("without a preceding first round")));
         QVERIFY(en.contains(QStringLiteral("Award ceremony from 1st place downwards.")));
         QVERIFY(en.contains(QStringLiteral("\nCut\nFreitext bleibt\n")));
+        QVERIFY(deText.contains(QStringLiteral("1. Zwischenrunde: 12 Paare weiter in die Endrunde – Wunsch des Ausrichters")));
+        QVERIFY(en.contains(QStringLiteral("Intermediate round 1: 12 couples go through to the Final – Wunsch des Ausrichters")));
         static const QRegularExpression deutsch(QStringLiteral(
             "\\b(Stichrunde|Startnummer|Schrittvermerk|Verwarnung|Berechtigt|geteilt|Platz|Rang|nach|und|Siegerehrung)\\b"));
         QStringList treffer;

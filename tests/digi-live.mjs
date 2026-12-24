@@ -8,8 +8,8 @@ import { webcrypto } from "node:crypto";
 const code = readFileSync(new URL("../src/server/web/digi/digi.js", import.meta.url), "utf8");
 const daten = new Map(), anfragen = [];
 const text = {};
-const { Z, geaendert, bogenVon, abgleich } = runInNewContext(
-  code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, geaendert, bogenVon, abgleich });"), {
+const { Z, geaendert, bogenVon, abgleich, TEXTE } = runInNewContext(
+  code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, geaendert, bogenVon, abgleich, TEXTE });"), {
     crypto: webcrypto, AbortController, setTimeout, clearTimeout,
     localStorage: {
       getItem: k => daten.get(k) ?? null, setItem: (k, v) => daten.set(k, v),
@@ -35,7 +35,7 @@ tippe(0);
 assert.equal(anfragen.length, 1);
 anfragen.shift().antwort({ revision: 1 });
 await setImmediate();
-assert.deepEqual(anfragen[0].body, { revision: 3, werte: [[0, 1]] });
+assert.deepEqual(anfragen[0].body, { revision: 3, werte: [[0, 1]], werte2: [], verworfen: 0 });
 assert.equal(text.textContent, "noch nicht bestätigt");
 anfragen.shift().reject(new Error("offline"));
 await setImmediate();
@@ -59,3 +59,42 @@ anfragen.shift().antwort({ revision: 3 });
 await nachNeustart;
 assert.equal(bogenVon(r).gesendet, 3);
 console.log("Digi-Liveübertragung bestanden");
+
+// Sprachen: gleiche Schlüssel (f_… = Meldungen des Turnierrechners, die er
+// deutsch selbst schickt), gleiche Platzhalter, jeder benutzte Schlüssel da.
+const marken = x => (x.match(/\{\d\}/g) || []).sort().join();
+for (const [k, x] of Object.entries(TEXTE.de)) {
+  assert.ok(TEXTE.en[k], "englischer Text fehlt: " + k);
+  assert.equal(marken(TEXTE.en[k]), marken(x), k);
+}
+for (const k of Object.keys(TEXTE.en)) assert.ok(TEXTE.de[k] || k.startsWith("f_"), "deutscher Text fehlt: " + k);
+for (const [, k] of code.matchAll(/\bt\("(\w+)"/g)) assert.ok(TEXTE.de[k], "unbekannter Schlüssel: " + k);
+
+// Vor der Anmeldung gilt die Grundsprache der Veranstaltung, danach die des
+// Wertungsrichters. Eine Wahl am Gerät hält, bis sich ihre Grundlage ändert.
+function seite(ablage = {}) {
+  const lager = new Map(Object.entries(ablage).map(([k, v]) => [k, JSON.stringify(v)]));
+  return runInNewContext(code.replace(/start\(\);\s*$/,
+    "wendeSpracheAn = () => {}; ({ Z, setzeSprachwahl, sprachlage, sprache: () => { bestimmeSprache(); return sprache; } });"), {
+    crypto: webcrypto, document: {},
+    localStorage: { getItem: k => lager.get(k) ?? null, setItem: (k, v) => lager.set(k, v), removeItem: k => lager.delete(k) },
+  });
+}
+{
+  const s = seite();
+  assert.equal(s.sprache(), "de");
+  s.Z.grundsprache = "en"; // WDSF-Turnier
+  assert.equal(s.sprache(), "en");
+  s.Z.sitzung = "x"; s.Z.wr = { id: 4, sprache: "de" };
+  assert.equal(s.sprache(), "de");
+  s.setzeSprachwahl({ fuer: s.sprachlage().fuer, sprache: "en" });
+  assert.equal(s.sprache(), "en", "Wahl am Gerät gilt");
+  s.Z.wr = { id: 5, sprache: "de" };
+  assert.equal(s.sprache(), "de", "Wahl gilt nicht für den nächsten Wertungsrichter");
+  s.Z.sitzung = null; // abgemeldet
+  assert.equal(s.sprache(), "en");
+  s.Z.verdraengt = true;
+  assert.equal(s.sprache(), "de", "Hinweis in der Sprache des Wertungsrichters");
+  const neu = seite({ "tz-digi-grundsprache": "en" });
+  assert.equal(neu.sprache(), "en", "zuletzt bekannte Grundsprache ohne Verbindung");
+}

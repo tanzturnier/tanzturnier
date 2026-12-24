@@ -800,7 +800,7 @@ QStringList ajsVermerkZeilen(const Veranstaltung &v, const Turnier &t, const Run
 {
     QStringList l;
     for (const auto &s : ajsVermerke(t, r, v.wertungsrichter))
-        l << q(s);
+        l << kernsatz(q(s));
     return l;
 }
 
@@ -904,7 +904,7 @@ Dokument ajsErgebnis(const Veranstaltung &v, const Druckauftrag &a)
     }
     erg.hinweise << ajsVermerkZeilen(v, t, *r);
     for (const auto &h : e.hinweise)
-        erg.hinweise << q(h);
+        erg.hinweise << kernsatz(q(h));
     d.abschnitte << erg;
     for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
         Abschnitt ab;

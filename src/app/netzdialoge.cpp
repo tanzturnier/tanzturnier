@@ -1,4 +1,6 @@
 #include "netzdialoge.h"
+
+#include "anzeigenamen.h"
 #include "systemfarben.h"
 
 #include "kern/startgeld.h"
@@ -72,7 +74,7 @@ QString turnierName(const Veranstaltung &v, int id)
 {
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i)
         if (v.turniere[static_cast<size_t>(i)].id == id)
-            return QStringLiteral("„%1“").arg(anzeigeTitel(v.turniere[static_cast<size_t>(i)], i));
+            return QCoreApplication::translate("tz::NetzAnbindung", "„%1“").arg(anzeigeTitel(v.turniere[static_cast<size_t>(i)], i));
     return QCoreApplication::translate("tz::NetzAnbindung", "Turnier %1").arg(id);
 }
 
@@ -361,7 +363,7 @@ void NetzAnbindung::verknuepfen()
                       tr("Turnier %1 kann an diesem Rechner nicht mehr bearbeitet werden. %2%3\n\n"
                          "Das Turnier wird jetzt nur angezeigt. Zum Weiterarbeiten erneut in die Seite klicken, das Turnier erneut öffnen oder "
                          "im Turnierfenster „Bearbeiten übernehmen“ wählen.")
-                          .arg(turnierName(m_fenster->veranstaltung(), turnier), grund, zusatz),
+                          .arg(turnierName(m_fenster->veranstaltung(), turnier), kernText(grund), zusatz),
                       false);
             },
             Qt::QueuedConnection);
@@ -389,7 +391,7 @@ void NetzAnbindung::verknuepfen()
                                            : tr(" Die nicht übertragene Eingabe wurde gesichert unter: %1").arg(gesichert);
                 melde(tr("Bearbeiten nicht mehr möglich"),
                       tr("%1 kann an diesem Rechner nicht mehr bearbeitet werden. %2%3")
-                          .arg(sperrbereichName(m_fenster->veranstaltung(), bereich), grund, zusatz),
+                          .arg(sperrbereichName(m_fenster->veranstaltung(), bereich), kernText(grund), zusatz),
                       false);
             },
             Qt::QueuedConnection);
@@ -409,12 +411,12 @@ void NetzAnbindung::verknuepfen()
             [this](const QString &, bool uebernommen, const QString &text) {
                 zustandAnzeigen();
                 if (uebernommen)
-                    m_fenster->statusBar()->showMessage(tr("Gesicherte Eingabe: %1").arg(text), 8000);
+                    m_fenster->statusBar()->showMessage(tr("Gesicherte Eingabe: %1").arg(kernText(text)), 8000);
                 else
                     melde(tr("Gesicherte Eingabe nicht übernommen"),
                           tr("Der Hauptrechner hat die gesicherte Eingabe nicht übernommen: %1\n\nSie bleibt in der Liste "
                              "„Nicht übertragene Eingaben“ (Netzwerkstatus).")
-                              .arg(text),
+                              .arg(kernText(text)),
                           false);
             },
             Qt::QueuedConnection);
@@ -424,7 +426,7 @@ void NetzAnbindung::verknuepfen()
                 melde(tr("Änderung nicht übernommen"),
                       tr("Der Hauptrechner hat die Änderung an %1 nicht übernommen: %2%3\n\nAngezeigt wird wieder der "
                          "Stand des Hauptrechners.")
-                          .arg(turnierName(m_fenster->veranstaltung(), turnier), grund,
+                          .arg(turnierName(m_fenster->veranstaltung(), turnier), kernText(grund),
                                gesichert.isEmpty() ? QString()
                                                    : tr("\n\nIhre Eingaben wurden gesichert unter: %1").arg(gesichert)),
                       false);
@@ -440,23 +442,23 @@ void NetzAnbindung::verknuepfen()
         if (!m_fenster->bucheStartgeld(z, &f))
             melde(tr("Startgeld nicht gebucht"),
                   tr("Eine Buchung von „%1“ über %2 wurde nicht übernommen: %3")
-                      .arg(von, QString::fromStdString(betragText(z.betrag)), f),
+                      .arg(von, anzeigeZahl(betragText(z.betrag)), f),
                   false);
     });
     connect(m_betrieb, &Netzbetrieb::zahlungAbgelehnt, this, [this](const Zahlung &z, const QString &grund) {
         melde(tr("Startgeld nicht gebucht"),
               tr("Der Hauptrechner hat die Buchung über %1 nicht angenommen: %2\n\nBitte erneut buchen, sobald die "
                  "Verbindung steht.")
-                  .arg(QString::fromStdString(betragText(z.betrag)), grund),
+                  .arg(anzeigeZahl(betragText(z.betrag)), kernText(grund)),
               false);
         if (CheckinFenster *c = m_fenster ? m_fenster->checkinFenster() : nullptr)
-            c->zahlungNichtGebucht(z.kennung, grund);
+            c->zahlungNichtGebucht(z.kennung, kernText(grund));
     }, Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::zahlungUnbestaetigt, this, [this](const Zahlung &z) {
         melde(tr("Startgeld unbestätigt"),
               tr("Die Verbindung wurde beendet, bevor der Hauptrechner die Buchung über %1 bestätigt hat. Bitte am "
                  "Hauptrechner prüfen, ob sie gebucht ist, bevor erneut kassiert wird.")
-                  .arg(QString::fromStdString(betragText(z.betrag))),
+                  .arg(anzeigeZahl(betragText(z.betrag))),
               false);
         if (CheckinFenster *c = m_fenster ? m_fenster->checkinFenster() : nullptr)
             c->zahlungNichtGebucht(z.kennung, tr("Verbindung beendet, Buchung unbestätigt – am Hauptrechner prüfen"));
@@ -932,8 +934,9 @@ void NetzAnbindung::empfangen(const Veranstaltung &v)
     zustandAnzeigen();
 }
 
-void NetzAnbindung::fehlerMelden(Netzbetrieb::Fehlerart art, const QString &text)
+void NetzAnbindung::fehlerMelden(Netzbetrieb::Fehlerart art, const QString &meldung)
 {
+    const QString text = kernText(meldung);
     using F = Netzbetrieb::Fehlerart;
     if (m_meldungOffen)
         return; // eine Meldung genügt; alles steht im Netzprotokoll
@@ -1120,7 +1123,7 @@ void NetzAnbindung::statusDialog()
         const auto l = b->rechnerliste();
         tab->setRowCount(static_cast<int>(l.size()));
         for (int i = 0; i < l.size(); ++i) {
-            const QStringList w{l[i].name, l[i].rolle, l[i].zustand, l[i].stand};
+            const QStringList w{l[i].name, l[i].rolle, kernText(l[i].zustand), l[i].stand};
             for (int s = 0; s < 4; ++s) {
                 auto *it = new QTableWidgetItem(w[s]);
                 if (l[i].konflikt)

@@ -1,10 +1,10 @@
 add_library(server STATIC webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
     leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
-    zeitplananzeige.h zeitplananzeige.cpp
+    zeitplananzeige.h zeitplananzeige.cpp antwortsprache.h antwortsprache.cpp
     digidienst.h digidienst.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp
     qr/qrcode.h qr/qrcode.cpp)
 target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_link_libraries(server PUBLIC kern daten Qt6::Core Qt6::Network Qt6::HttpServer Qt6::WebSockets)
+target_link_libraries(server PUBLIC kern texte daten Qt6::Core Qt6::Network Qt6::HttpServer Qt6::WebSockets)
 
 # Weboberfläche für Tablets und Monitore, vollständig eingebettet (offline).
 qt_add_resources(server web

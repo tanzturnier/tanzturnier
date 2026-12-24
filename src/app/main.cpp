@@ -2,6 +2,7 @@
 #include "optikfotos.h"
 #include "tabellenoptik.h"
 #include "hauptfenster.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "videoausgabe.h"
 #include "videosignal.h"
@@ -15,10 +16,9 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QIcon>
-#include <QLibraryInfo>
-#include <QLocale>
 #include <QTimer>
-#include <QTranslator>
+
+#include <algorithm>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -130,18 +130,12 @@ int main(int argc, char *argv[])
         QApplication::setFont(f);
     }
 #endif
-    // Die Oberfläche ist deutsch: auch Qts eigene Texte (Standardknöpfe wie
-    // „Schließen“, Kontextmenüs, Dateidialoge) deutsch. Eingebettet über
-    // src/app/CMakeLists.txt; sonst aus dem Übersetzungsordner von Qt.
-    QTranslator qtUebersetzung;
-    if (qtUebersetzung.load(QStringLiteral(":/i18n/qtbase_de.qm"))
-        || qtUebersetzung.load(QLocale(QLocale::German), QStringLiteral("qtbase"), QStringLiteral("_"),
-                               QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
-        QApplication::installTranslator(&qtUebersetzung);
-    else
-        qWarning("Deutsche Qt-Übersetzung (qtbase_de.qm) nicht gefunden; Qt-Standardtexte bleiben englisch.");
-
     const QStringList argumente = app.arguments();
+    // Selbsttest und Beispielausgaben prüfen deutsche Texte.
+    const bool festDeutsch = std::any_of(argumente.begin(), argumente.end(), [](const QString &a) {
+        return a == QLatin1String("--selbsttest") || a == QLatin1String("--druck-beispiele") || a.startsWith(QLatin1String("--video-"));
+    });
+    tz::richteSpracheEin(festDeutsch ? tz::Oberflaechensprache::Deutsch : tz::gewaehlteSprache());
 #ifdef Q_OS_WIN
     if (argumente.contains(QStringLiteral("--selbsttest")) || argumente.contains(QStringLiteral("--druck-beispiele"))
         || argumente.contains(QStringLiteral("--video-beispiele")) || argumente.contains(QStringLiteral("--video-messen"))

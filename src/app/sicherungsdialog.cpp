@@ -1,4 +1,7 @@
 #include "sicherungsdialog.h"
+
+#include "anzeigenamen.h"
+#include "sprache.h"
 #include "systemfarben.h"
 
 #include "daten/speicher.h"
@@ -180,7 +183,7 @@ void SicherungsDialog::aktualisiere()
     const bool gespeichert = !pfad.isEmpty();
     m_jetzt->setEnabled(gespeichert);
     const QString grund = gespeichert ? QString() : mitMenuenamen(tr("Erst möglich, wenn die Veranstaltung gespeichert ist (Datei → Jetzt speichern)."));
-    m_jetztGrund->setText(grund);
+    m_jetztGrund->setText(kernText(grund));
     m_jetzt->setToolTip(grund);
     if (!gespeichert) {
         m_ordner->setText(tr("Die Veranstaltung ist noch nicht gespeichert; Sicherungen gibt es erst nach dem "
@@ -189,15 +192,15 @@ void SicherungsDialog::aktualisiere()
         return;
     }
     m_ordner->setText(tr("Sicherungsordner: %1").arg(QDir::toNativeSeparators(sicherungsordner(pfad))));
-    const QLocale de(QLocale::German);
+    const QLocale gebiet = anzeigeLocale();
     for (const Sicherungseintrag &s : sicherungen(pfad)) {
         auto *it = new QTreeWidgetItem(m_liste);
-        it->setText(Zeit, de.toString(s.zeit, QStringLiteral("dd.MM.yyyy HH:mm:ss")));
-        it->setText(Anlass, anlassText(s.anlass));
-        it->setText(Groesse, de.formattedDataSize(s.groesse));
+        it->setText(Zeit, gebiet.toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))));
+        it->setText(Anlass, kernText(anlassText(s.anlass)));
+        it->setText(Groesse, gebiet.formattedDataSize(s.groesse));
         it->setText(Turniere, s.lesbar ? QString::number(s.turniere) : QString());
         it->setText(Runden, s.lesbar ? QString::number(s.runden) : QString());
-        it->setText(Zustand, s.lesbar ? tr("in Ordnung") : tr("beschädigt: %1").arg(s.fehler));
+        it->setText(Zustand, s.lesbar ? tr("in Ordnung") : tr("beschädigt: %1").arg(kernText(s.fehler)));
         if (!s.lesbar)
             it->setForeground(Zustand, farbe(Farbrolle::Fehler));
         it->setData(Zeit, Qt::UserRole, s.pfad);
@@ -211,9 +214,9 @@ Sicherungsergebnis SicherungsDialog::jetztSichern()
 {
     const Sicherungsergebnis r = m_dienst->jetztSichern();
     if (!r.ok)
-        m_meldung->setText(tr("Sicherung fehlgeschlagen: %1").arg(r.fehler));
+        m_meldung->setText(tr("Sicherung fehlgeschlagen: %1").arg(kernText(r.fehler)));
     else if (!r.zweitFehler.isEmpty())
-        m_meldung->setText(tr("Gesichert, aber: %1").arg(r.zweitFehler));
+        m_meldung->setText(tr("Gesichert, aber: %1").arg(kernText(r.zweitFehler)));
     else
         m_meldung->setText(tr("Gesichert: %1").arg(QFileInfo(r.pfad).fileName()));
     const bool gut = r.ok && r.zweitFehler.isEmpty();
@@ -246,11 +249,11 @@ bool SicherungsDialog::wiederherstellen(const QString &sicherungsPfad, const Rue
     QStringList unterschiede = standUnterschiede(*aktuell, gesichert);
     if (unterschiede.isEmpty())
         unterschiede << tr("Turniere, Runden und Zettel stimmen überein; Unterschiede in Einzelheiten sind möglich.");
-    const QLocale de(QLocale::German);
+    const QLocale gebiet = anzeigeLocale();
     const QString text =
         tr("Sicherung vom %1 (%2) wiederherstellen?\n\nDer aktuelle Stand wird dabei ersetzt. Er wird vorher als "
            "eigene Sicherung abgelegt und lässt sich von dort zurückholen.\n\nUnterschiede:\n• %3")
-            .arg(de.toString(s.zeit, QStringLiteral("dd.MM.yyyy HH:mm:ss")), anlassText(s.anlass),
+            .arg(gebiet.toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))), kernText(anlassText(s.anlass)),
                  unterschiede.join(QStringLiteral("\n• ")));
     if (!frage(text)) {
         melde(tr("Nicht wiederhergestellt."), false);

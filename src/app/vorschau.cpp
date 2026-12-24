@@ -1,4 +1,5 @@
 #include "vorschau.h"
+#include "anzeigenamen.h"
 
 #include "systemmeldung.h"
 
@@ -180,7 +181,7 @@ void Vorschau::alsPdf()
     QString fehler;
     const int seiten = speichereAls(pfad, &fehler);
     if (seiten < 0)
-        Systemmeldung::warning(this, tr("PDF nicht gespeichert"), fehler);
+        Systemmeldung::warning(this, tr("PDF nicht gespeichert"), kernText(fehler));
     else
         setWindowTitle(tr("Vorschau – gespeichert: %1 (%2 Seite(n))").arg(QFileInfo(pfad).fileName()).arg(seiten));
 }

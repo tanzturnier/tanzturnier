@@ -1,4 +1,6 @@
 #include "auswahl.h"
+#include "anzeigenamen.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
 
@@ -31,7 +33,7 @@ namespace {
 QString datumText(const QString &iso)
 {
     const QDate d = QDate::fromString(iso, Qt::ISODate);
-    return d.isValid() ? d.toString(QStringLiteral("dd.MM.yyyy")) : QString();
+    return d.isValid() ? d.toString(datumsmuster(QStringLiteral("dd.MM.yyyy"))) : QString();
 }
 
 QString zeitraum(const Veranstaltungseintrag &e)
@@ -166,7 +168,7 @@ void AuswahlSeite::fuelleTabelle()
         const Veranstaltungseintrag &e = m_eintraege[z];
         auto *titel = zelle(e.lesbar ? e.titel : tr("%1 (nicht lesbar)").arg(e.titel));
         titel->setData(Qt::UserRole, e.pfad);
-        titel->setToolTip(e.lesbar ? QDir::toNativeSeparators(e.pfad) : e.fehler);
+        titel->setToolTip(e.lesbar ? QDir::toNativeSeparators(e.pfad) : kernText(e.fehler));
         if (!e.lesbar)
             titel->setForeground(farbe(Farbrolle::Fehler));
         m_tabelle->setItem(z, 0, titel);
@@ -179,7 +181,7 @@ void AuswahlSeite::fuelleTabelle()
             }
         m_tabelle->setItem(z, 2, zelle(ort));
         m_tabelle->setItem(z, 3, zelle(e.lesbar ? QString::number(e.turniere) : QString(), Qt::AlignCenter));
-        m_tabelle->setItem(z, 4, zelle(QLocale().toString(e.geaendert, QStringLiteral("dd.MM.yyyy HH:mm"))));
+        m_tabelle->setItem(z, 4, zelle(QLocale().toString(e.geaendert, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm")))));
     }
     const QColor netzFarbe = farbe(Farbrolle::Aktiv); // Einträge im Netz
     for (int i = 0; i < m_netz.size(); ++i) {
@@ -324,7 +326,7 @@ void AuswahlSeite::neuDialog()
     titel->setMinimumWidth(320);
     auto *datum = new QDateEdit(QDate::currentDate(), &dialog);
     datum->setCalendarPopup(true);
-    datum->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
+    datum->setDisplayFormat(datumsmuster(QStringLiteral("dd.MM.yyyy")));
     auto *ort = new QLineEdit(&dialog);
     form->addRow(tr("Titel"), titel);
     form->addRow(tr("Datum"), datum);
@@ -342,7 +344,7 @@ void AuswahlSeite::neuDialog()
     QString fehler;
     const QString pfad = neueVeranstaltung(titel->text(), datum->date().toString(Qt::ISODate), ort->text(), &fehler);
     if (pfad.isEmpty()) {
-        Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), fehler);
+        Systemmeldung::critical(this, tr("Anlegen fehlgeschlagen"), kernText(fehler));
         return;
     }
     emit oeffnen(pfad);
@@ -362,7 +364,7 @@ void AuswahlSeite::duplizierenGewaehlt()
         return;
     QString fehler;
     if (dupliziere(pfad, &fehler).isEmpty())
-        Systemmeldung::critical(this, tr("Duplizieren fehlgeschlagen"), fehler);
+        Systemmeldung::critical(this, tr("Duplizieren fehlgeschlagen"), kernText(fehler));
 }
 
 void AuswahlSeite::loeschenGewaehlt()
@@ -383,7 +385,7 @@ void AuswahlSeite::loeschenGewaehlt()
         return;
     QString fehler;
     if (!ordner::inPapierkorb(pfad, &fehler))
-        Systemmeldung::critical(this, tr("Löschen fehlgeschlagen"), fehler);
+        Systemmeldung::critical(this, tr("Löschen fehlgeschlagen"), kernText(fehler));
     aktualisiere();
 }
 

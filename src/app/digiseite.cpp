@@ -1,4 +1,7 @@
 #include "digiseite.h"
+
+#include "anzeigenamen.h"
+#include "sprache.h"
 #include "systemfarben.h"
 #include "kern/rundenablauf.h"
 #include "kern/ablauf.h"
@@ -69,6 +72,7 @@ QString artText(const QString &art)
 // Protokoll der digitalen Wertung mit Filter nach Wertungsrichter und Runde;
 // „Drucken …“ öffnet die Vorschau mit der gefilterten Auswahl.
 class DigiProtokollDialog : public QDialog {
+    Q_DECLARE_TR_FUNCTIONS(tz::DigiProtokollDialog)
 public:
     DigiProtokollDialog(Kontext &k, int turnierId, int rundenIndex, QWidget *eltern)
         : QDialog(eltern), m_k(k)
@@ -116,7 +120,7 @@ public:
                 continue;
             const QString schluessel = QStringLiteral("%1/%2").arg(o["turnierId"].toInt()).arg(o["runde"].toInt());
             if (m_runde->findData(schluessel) < 0)
-                m_runde->addItem(o["rundenText"].toString(), schluessel);
+                m_runde->addItem(kernText(o["rundenText"].toString()), schluessel);
         }
         if (const int i = m_runde->findData(QStringLiteral("%1/%2").arg(turnierId).arg(rundenIndex)); i >= 0)
             m_runde->setCurrentIndex(i);
@@ -157,14 +161,14 @@ private:
 
     static QString zeit(const QJsonObject &o)
     {
-        return QDateTime::fromMSecsSinceEpoch(o["ms"].toInteger()).toString("dd.MM.yyyy HH:mm:ss");
+        return QDateTime::fromMSecsSinceEpoch(o["ms"].toInteger()).toString(datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss")));
     }
 
     // Kettenprüfung liest die ganze Datei: nur beim Öffnen und beim Drucken.
     void pruefeKette()
     {
         const auto p = m_k.server->digi().pruefeProtokoll();
-        QString text = (p.ok ? QStringLiteral("✓ ") : QStringLiteral("✗ ")) + p.text;
+        QString text = (p.ok ? QStringLiteral("✓ ") : QStringLiteral("✗ ")) + kernText(p.text);
         const QString pfad = m_k.server->digi().protokollPfad();
         text += pfad.isEmpty() ? tr("\nNur im Speicher – die Veranstaltung ist noch in keiner Datei gespeichert.")
                                : tr("\nDatei: %1").arg(QDir::toNativeSeparators(pfad));
@@ -179,8 +183,8 @@ private:
         for (int z = 0; z < liste.size(); ++z) {
             const QJsonObject &o = liste[z];
             const QStringList zellen{QString::number(o["nr"].toInteger()), zeit(o), artText(o["art"].toString()),
-                                     wrName(o["wertungsrichterId"].toInt()), o["rundenText"].toString(),
-                                     o["text"].toString()};
+                                     wrName(o["wertungsrichterId"].toInt()), kernText(o["rundenText"].toString()),
+                                     kernText(o["text"].toString())};
             for (int sp = 0; sp < zellen.size(); ++sp) {
                 auto *i = m_tabelle->item(z, sp);
                 if (!i)
@@ -217,6 +221,7 @@ private:
 // einzeln oder gesamt widerrufen (server/leitungszugang.h). Der Code wird
 // nur hier gezeigt; Kennungen der Sitzungen sieht die App nicht.
 class LeitungsDialog : public QDialog {
+    Q_DECLARE_TR_FUNCTIONS(tz::LeitungsDialog)
 public:
     LeitungsDialog(Webserver &server, QWidget *eltern) : QDialog(eltern), m_server(server)
     {
@@ -459,7 +464,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         d.setzeVeranstaltung(*m_k.v);
         QString fehler;
         if (d.gibFrei(m_id, turnier()->ablauf.runde, &fehler).isEmpty())
-            Systemmeldung::information(this, tr("Freigabe"), fehler);
+            Systemmeldung::information(this, tr("Freigabe"), kernText(fehler));
         aktualisiere();
     });
     connect(m_sperren, &QPushButton::clicked, this, [this] {
@@ -544,7 +549,7 @@ void DigiSeite::aktualisiere()
     }
     const bool frei = aktiv["passt"].toBool();
     const bool bereit = r && t->ablauf.schritt == Ablaufschritt::Wertung && turnierstand(*t).zustand == Turnierzustand::Laeuft;
-    m_titel->setText(r ? tr("Digitale Wertung · %1").arg(QString::fromStdString(rundenName(*t, ri))) : tr("Digitale Wertung"));
+    m_titel->setText(r ? tr("Digitale Wertung · %1").arg(anzeigeRunde(*t, ri)) : tr("Digitale Wertung"));
     const auto &ids = r ? effektiveWertungsrichter(*t, *r) : t->wertungsrichterIds;
     const auto daten = (frei ? aktiv : status)["wertungsrichter"].toArray();
     const QSignalBlocker block(m_liste);
@@ -649,7 +654,7 @@ void DigiSeite::aktualisiere()
     }
     if (const QString f = d.ablageFehler(); !f.isEmpty())
         grund += QStringLiteral("\n⚠ ") + f;
-    m_hinweis->setText(grund);
+    m_hinweis->setText(kernText(grund));
 }
 
 void DigiSeite::pruefeAutomatischeWeiterleitung()

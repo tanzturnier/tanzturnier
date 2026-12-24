@@ -1,4 +1,5 @@
 #include "auswertung.h"
+#include "kern/satz.h"
 
 #include "kern/ajs.h"
 #include "kern/stichrunde.h"
@@ -169,14 +170,13 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
                     e.wertungen[d][s][w] = n;
             }
             if (liftMehrheit(lift) && r.einzelvortrag)
-                e.hinweise.push_back("Nr. " + std::to_string(r.startnummern[s])
-                                     + ": Mehrheit der " + (gruppen ? r.gleichstandGruppe + "n " : std::string())
-                                     + "Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO G I 17.6)");
+                e.hinweise.push_back(
+                    satz("Nr. %1: Mehrheit der %2Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO G I 17.6)",
+                         r.startnummern[s], (gruppen ? r.gleichstandGruppe + "n " : std::string())));
             else if (liftMehrheit(lift))
-                e.hinweise.push_back("Nr. " + std::to_string(r.startnummern[s]) + ", "
-                                     + (d < taenze.size() ? taenze[d] : "Tanz " + std::to_string(d + 1))
-                                     + ": Mehrheit der Wertungsrichter erkennt Lift – Disqualifikation "
-                                       "Pflicht (TSO F I 6.7.2)");
+                e.hinweise.push_back(
+                    satz("Nr. %1, %2: Mehrheit der Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO F I 6.7.2)",
+                         r.startnummern[s], (d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1))));
         }
     // Ausfälle: ab dem Tanz schlechteste Wertung (F I 6.7.5).
     std::vector<Endrundenausfall> ausfaelle;
@@ -214,12 +214,9 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
                 if (feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s2), static_cast<int>(w)))
                     lifts.push_back({0, static_cast<int>(s2), static_cast<int>(w)});
         const std::vector<TanzWertungen> einTanz{e.wertungen[d]};
-        for (std::string f : pruefeEndrundeMitAusfaellen(einTanz, hier, lifts)) {
-            const std::string name = d < taenze.size() ? taenze[d] : "Tanz " + std::to_string(d + 1);
-            if (f.rfind("Tanz 1", 0) == 0)
-                f = name + f.substr(6);
+        const std::string name = d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1);
+        for (const std::string &f : pruefeEndrundeMitAusfaellen(einTanz, hier, lifts, {name}))
             e.fehler.push_back(f);
-        }
     }
     e.auswertbar = e.fehler.empty();
     if (e.auswertbar) {
@@ -234,24 +231,23 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
 std::string kreuzrundeUnvollstaendig(const Turnier &t, const Runde &r)
 {
     if (r.startnummern.empty())
-        return "Die Runde hat keine Paare.";
+        return satz("Die Runde hat keine Paare.");
     if (r.eingabeart == Eingabeart::Kreuzsumme) {
         int offen = 0;
         for (std::size_t i = 0; i < r.startnummern.size(); ++i)
             offen += (i >= r.kreuzsummen.size() || r.kreuzsummen[i] < 0) && !feldDurchAusfall(r, 0, static_cast<int>(i));
-        return offen ? "Noch " + std::to_string(offen) + " Kreuzsummen offen." : std::string();
+        return offen ? satz("Noch %1 Kreuzsummen offen.", offen) : std::string();
     }
     const auto &wr = effektiveWertungsrichter(t, r);
     if (wr.empty())
-        return "Der Runde sind keine Wertungsrichter zugeteilt.";
+        return satz("Der Runde sind keine Wertungsrichter zugeteilt.");
     std::vector<std::string> offen;
     for (int id : wr)
         if (std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) == r.erfassteZettel.end())
             offen.push_back(std::to_string(id));
     if (offen.empty())
         return {};
-    return "Noch " + std::to_string(offen.size()) + " von " + std::to_string(wr.size())
-           + " Wertungsrichterzetteln nicht vollständig eingegeben.";
+    return satz("Noch %1 von %2 Wertungsrichterzetteln nicht vollständig eingegeben.", offen.size(), wr.size());
 }
 
 Schnittrahmen schnittrahmen(const Turnier &t, int ri)
@@ -297,12 +293,13 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
             return a;
         if (!finale || *abZiel == ziel) {
             a.optionen.push_back({*abZiel, art, Zulaessigkeit::Pflicht,
-                                  *abZiel == ziel ? "Kreuzvorgabe erreicht (WDSF E.8.1.2)."
-                                                  : "Alle am Schnitt gleichplatzierten Paare kommen weiter (WDSF E.8.1.2)."});
+                                  *abZiel == ziel
+                                      ? satz("Kreuzvorgabe erreicht (WDSF E.8.1.2).")
+                                      : satz("Alle am Schnitt gleichplatzierten Paare kommen weiter (WDSF E.8.1.2).")});
             a.vorschlag = 0;
         } else {
             a.basis.entscheidung = Entscheidung::Turnierleitung;
-            const std::string grund = "Die Chairperson entscheidet bei Gleichstand am Finalschnitt (WDSF E.8.1.2).";
+            const std::string grund = satz("Die Chairperson entscheidet bei Gleichstand am Finalschnitt (WDSF E.8.1.2).");
             if (abZiel != schnitte.begin() && *std::prev(abZiel) >= 2)
                 a.optionen.push_back({*std::prev(abZiel), art, Zulaessigkeit::Turnierleitung, grund});
             if (*abZiel <= rr.endrundeHoechstens)
@@ -354,12 +351,7 @@ bool schnittBrauchtBegruendung(const Schnittanalyse &a, int paare)
     if (i < 0)
         return true;
     const Schnittoption &o = a.optionen[static_cast<std::size_t>(i)];
-    if (o.zulaessigkeit == Zulaessigkeit::Turnierleitung || o.zulaessigkeit == Zulaessigkeit::Unzulaessig)
-        return true;
-    for (const auto &g : pruefeSchnittwahl(a, paare, o.ziel))
-        if (g.find("Turnierbericht") != std::string::npos)
-            return true;
-    return false;
+    return o.zulaessigkeit == Zulaessigkeit::Turnierleitung || o.zulaessigkeit == Zulaessigkeit::Unzulaessig;
 }
 
 // --- Gesamtergebnis und Aufstieg ---------------------------------------------
@@ -540,21 +532,21 @@ std::vector<Aufstiegszeile> aufstiegImTurnier(const Turnier &t, const Gesamterge
     if (rang == 0)
         for (Aufstiegszeile &x : z)
             if (x.hinweis.empty())
-                x.hinweis = "Turnierrang der Turnierform „" + t.turnierform
-                            + "“ unbekannt, als I. Ordnung gerechnet";
+                x.hinweis = satz("Turnierrang der Turnierform „%1“ unbekannt, als I. Ordnung gerechnet", t.turnierform);
     if (at.startgruppe.empty() || at.turnierart.empty())
         for (Aufstiegszeile &x : z) {
             x.platzierung = false;
             x.aufstieg = Dreiwert::Unbekannt;
-            x.hinweis = "Startgruppe „" + t.startgruppe + "“/Turnierart „" + t.turnierart
-                        + "“ nicht in der Aufstiegstabelle: Platzierung/Aufstieg nicht berechenbar";
+            x.hinweis
+                = satz("Startgruppe „%1“/Turnierart „%2“ nicht in der Aufstiegstabelle: Platzierung/Aufstieg nicht berechenbar",
+                       t.startgruppe, t.turnierart);
         }
     for (Aufstiegszeile &x : z)
         if (std::find(ohneAufstieg.begin(), ohneAufstieg.end(), x.startnummer) != ohneAufstieg.end()) {
             x.punkte = 0;
             x.platzierung = false;
             x.aufstieg = Dreiwert::Nein;
-            x.hinweis = "Equality-Paar: ohne Aufstiegswertung (TSO Anhang 8, Pilot DVET)";
+            x.hinweis = satz("Equality-Paar: ohne Aufstiegswertung (TSO Anhang 8, Pilot DVET)");
         }
     return z;
 }
@@ -748,17 +740,17 @@ std::vector<Pruefhinweis> pruefeSchrittbegrenzung(const Turnier &t, const Regelw
     for (const Schritthinweis &x : schritthinweise(t, regeln)) {
         switch (x.art) {
         case Schritthinweis::Art::MehrereVermerke:
-            h.push_back({x.schwere, "Startnummer " + std::to_string(x.startnummer) + ": mehr als ein Schrittvermerk in "
-                                        + rundenName(t, x.rundenIndex) + " (je Runde höchstens einer)"});
+            h.push_back({x.schwere, satz("Startnummer %1: mehr als ein Schrittvermerk in %2 (je Runde höchstens einer)",
+                                         x.startnummer, rundenName(t, x.rundenIndex))});
             break;
         case Schritthinweis::Art::OhneVorrunde:
-            h.push_back({x.schwere, "Schrittvermerk ohne vorausgehende Vorrunde oder General Look: eine Schrittkontrolle "
-                                    "ist dann nicht vorgesehen (TSO F I 10.1.4)"});
+            h.push_back({x.schwere, satz("Schrittvermerk ohne vorausgehende Vorrunde oder General Look: eine Schrittkontrolle "
+                                         "ist dann nicht vorgesehen (TSO F I 10.1.4)")});
             break;
         case Schritthinweis::Art::ZweiteVerwarnung:
-            h.push_back({x.schwere, "Startnummer " + std::to_string(x.startnummer)
-                                        + ": zweite Verwarnung wegen Schrittbegrenzung im selben Turnier – nach "
-                                        + x.fundstelle + " ist das Paar zu disqualifizieren"});
+            h.push_back({x.schwere, satz("Startnummer %1: zweite Verwarnung wegen Schrittbegrenzung im selben Turnier – nach %2 "
+                                         "ist das Paar zu disqualifizieren",
+                                         x.startnummer, x.fundstelle)});
             break;
         }
     }
@@ -791,16 +783,14 @@ std::vector<Pruefhinweis> pruefeLeitungswechsel(const Rollen &vorher, const Roll
     if (!begonnen)
         return h;
     if (vorher.turnierleiterId != 0 && vorher.turnierleiterId != nachher.turnierleiterId)
-        h.push_back({Pruefhinweis::Schwere::Fehler,
-                     "Turnierleiter nach Turnierbeginn geändert – während des Turniers einer Startklasse nicht zulässig "
-                     "(TSO D 2.2)"});
+        h.push_back({Pruefhinweis::Schwere::Fehler, satz("Turnierleiter nach Turnierbeginn geändert – während des Turniers einer "
+                                                         "Startklasse nicht zulässig (TSO D 2.2)")});
     std::vector<int> a = vorher.beisitzerIds, b = nachher.beisitzerIds;
     std::sort(a.begin(), a.end());
     std::sort(b.begin(), b.end());
     if (!a.empty() && a != b)
-        h.push_back({Pruefhinweis::Schwere::Fehler,
-                     "Beisitzer nach Turnierbeginn geändert – während des Turniers einer Startklasse nicht zulässig "
-                     "(TSO D 2.2)"});
+        h.push_back({Pruefhinweis::Schwere::Fehler, satz("Beisitzer nach Turnierbeginn geändert – während des Turniers einer "
+                                                         "Startklasse nicht zulässig (TSO D 2.2)")});
     return h;
 }
 

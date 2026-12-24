@@ -42,6 +42,8 @@ const std::map<std::string, std::string> &tabelle()
         // Rundennamen
         {"Vorrunde", "First round"},
         {"Endrunde", "Final"},
+        {"Großes Finale", "A final"},
+        {"Kleines Finale", "B final"},
         {"Hoffnungsrunde", "Re-dance"},
         {"Stichrunde", "Dance-off"},
         {"Halbfinale", "Semi-final"},

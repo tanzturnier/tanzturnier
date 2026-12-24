@@ -1,11 +1,15 @@
 #include "hauptfenster.h"
 
+#include "anzeigenamen.h"
+
+#include "sprache.h"
 #include "daten/regelwerkdatei.h"
 
 #include "daten/speicher.h"
 #include "ordner.h"
 #include "netzdialoge.h"
 #include "pruefliste.h"
+#include "kern/qsatz.h"
 #include "kern/ablauf.h"
 #include "kern/regelfassung.h"
 #include "kern/zeitplan.h"
@@ -320,7 +324,7 @@ void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i,
     item->setText(0, turnierNavigationsTitel(t, i));
     item->setIcon(0, zustandsSymbol(st.zustand));
     // Noch nicht begonnen: Startzeit, dazu die Anwesenheit kurz („14:30 · 20/21“).
-    QString rechts = QString::fromStdString(st.kurz);
+    QString rechts = anzeigeKurzstand(st.kurz);
     if (st.zustand == Turnierzustand::NichtBegonnen) {
         const Checkinstand da = checkinStand(t);
         if (!fuehrend)
@@ -331,11 +335,11 @@ void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i,
     item->setText(1, rechts);
     item->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
     item->setForeground(1, farbe(Farbrolle::Gedaempft));
-    QString hinweis = QString::fromUtf8(zustandText(st.zustand));
+    QString hinweis = kernText(zustandText(st.zustand));
     if (fuehrend) {
-        hinweis += QObject::tr(" – tanzt gemeinsam mit „%1“").arg(QString::fromStdString(fuehrend->titel));
+        hinweis += QObject::tr(" – tanzt gemeinsam mit „%1“").arg(anzeigeBezeichnung(QString::fromStdString(fuehrend->titel)));
     } else if (st.zustand == Turnierzustand::Laeuft && !t.runden.empty()) {
-        hinweis += QObject::tr(" – %1 mit %2").arg(QString::fromStdString(rundenName(t, static_cast<int>(t.runden.size()) - 1)))
+        hinweis += QObject::tr(" – %1 mit %2").arg(anzeigeRunde(t, static_cast<int>(t.runden.size()) - 1))
                        .arg(t.runden.back().startnummern.size());
     } else if (st.zustand == Turnierzustand::NichtBegonnen || st.zustand == Turnierzustand::Laeuft) {
         const Checkinstand da = checkinStand(t);
@@ -365,11 +369,11 @@ QString tagesZeile(const QString &tag, int sichtbar, int gesamt, bool gefiltert)
     const QDate d = QDate::fromString(tag, Qt::ISODate);
     QString datum = QCoreApplication::translate("tz::Hauptfenster", "Ohne Datum");
     if (d.isValid()) {
-        const QLocale de(QLocale::German);
-        QString wochentag = de.dayName(d.dayOfWeek(), QLocale::ShortFormat);
+        const QLocale gebiet = anzeigeLocale();
+        QString wochentag = gebiet.dayName(d.dayOfWeek(), QLocale::ShortFormat);
         if (wochentag.endsWith(QLatin1Char('.')))
             wochentag.chop(1);
-        datum = wochentag + QLatin1Char(' ') + de.toString(d, QStringLiteral("dd.MM."));
+        datum = wochentag + QLatin1Char(' ') + gebiet.toString(d, datumsmuster(QStringLiteral("dd.MM.")));
     }
     const QString anzahl = gefiltert ? QCoreApplication::translate("tz::Hauptfenster", "%1 von %2").arg(sichtbar).arg(gesamt)
                                      : QString::number(gesamt);
@@ -422,6 +426,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                 return &t.runden[ri];
         return nullptr;
     };
+    m_server.setzeSprache(aktiveSprache() == Oberflaechensprache::Englisch ? QStringLiteral("en") : QStringLiteral("de"));
     auto &digi = m_server.digi();
     digi.pruefeAbgabe = [this, aktuelleRunde](const DigiFreigabe &f, int wr) -> QString {
         const Runde *r = aktuelleRunde(f.turnierId, f.rundenIndex);
@@ -486,7 +491,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
         if (!zurueck)
             if (const std::string grund = startHindernis(m_veranstaltung, id, jetzt); !grund.empty())
-                return QString::fromStdString(grund);
+                return kernText(grund);
         if (!(zurueck ? nimmStartZurueck(m_veranstaltung, id) : startePosition(m_veranstaltung, id, jetzt)))
             return tr("Der Beginn lässt sich nicht mehr ändern.");
         bearbeitet();
@@ -916,13 +921,13 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                         setzeTextrolle(status, Farbrolle::Keine);
                         status->setText(tr("Gesichert %1").arg(zeit));
                         status->setToolTip(tr("Letzte Sicherung (%1): %2")
-                                               .arg(anlassText(a), QDir::toNativeSeparators(r.pfad)));
+                                               .arg(kernText(anlassText(a)), QDir::toNativeSeparators(r.pfad)));
                     } else {
                         status->setProperty("warnung", true);
                         setzeTextrolle(status, Farbrolle::Fehler, true);
                         status->setText(tr("Gesichert %1, zweites Ziel fehlt!").arg(zeit));
-                        status->setToolTip(r.zweitFehler);
-                        statusBar()->showMessage(r.zweitFehler, 10000);
+                        status->setToolTip(kernText(r.zweitFehler));
+                        statusBar()->showMessage(kernText(r.zweitFehler), 10000);
                     }
                 });
         connect(sicherung, &Sicherungsdienst::fehlgeschlagen, this, [this, status](const QString &meldung) {
@@ -992,6 +997,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_arbeitsAktionen << datei->addAction(tr("Ergebnisse als &Webseiten exportieren …"), this,
                                           [this] { oeffneHtmlExport(-1); });
     datei->addSeparator();
+    baueSprachmenue(datei, this);
+    datei->addSeparator();
     QAction *beenden = datei->addAction(tr("&Beenden"), QKeySequence::Quit, this, &QWidget::close);
     beenden->setMenuRole(QAction::QuitRole); // macOS: „Tanzturnier beenden“ im Programmmenü
     baueBearbeitenMenue();
@@ -1025,7 +1032,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                        [this] { oeffneDruckDialog(-1, -1); });
     drucken->addSection(tr("Veranstaltung"));
     for (Liste liste : listenDerEbene(Ebene::Veranstaltung))
-        drucken->addAction(listenName(liste) + QStringLiteral(" …"), this, [this, liste] { druckeListe(liste, -1); });
+        drucken->addAction(kernText(listenName(liste)) + QStringLiteral(" …"), this, [this, liste] { druckeListe(liste, -1); });
     m_arbeitsAktionen << drucken->menuAction();
 
     m_netz = new NetzAnbindung(this); // Menü „Netzwerk“, Ampel (Mehrplatz Stufe 2a)
@@ -1661,7 +1668,7 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
             fertig += turnierstand(m_veranstaltung.turniere[static_cast<size_t>(i)]).zustand == Turnierzustand::Abgeschlossen;
         QAction *kopf = menue->addAction(
             tr("%1  (%2 von %3 abgeschlossen)")
-                .arg(d.isValid() ? QLocale().toString(d, QStringLiteral("dddd, dd.MM.yyyy")) : tr("Ohne Datum"))
+                .arg(d.isValid() ? QLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM.yyyy"))) : tr("Ohne Datum"))
                 .arg(fertig)
                 .arg(indizes.size()));
         QFont fett = kopf->font();
@@ -1675,7 +1682,7 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
             if (!t.uhrzeit.empty())
                 text = QString::fromStdString(t.uhrzeit) + QStringLiteral("   ") + text;
             if (!st.kurz.empty())
-                text += QStringLiteral("   —  ") + QString::fromStdString(st.kurz);
+                text += QStringLiteral("   —  ") + anzeigeKurzstand(st.kurz);
             menue->addAction(text, this, [this, i] { oeffneTurnierfenster(i); });
         }
         menue->addSeparator();
@@ -1943,7 +1950,7 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
         gruppe->setFlags(gruppe->flags() & ~Qt::ItemIsSelectable);
         gruppe->setFont(0, fett);
         if (const QDate d = QDate::fromString(schluessel, Qt::ISODate); d.isValid())
-            gruppe->setToolTip(0, tr("Turniere am %1").arg(QLocale(QLocale::German).toString(d, QStringLiteral("dddd, dd.MM.yyyy"))));
+            gruppe->setToolTip(0, tr("Turniere am %1").arg(anzeigeLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM.yyyy")))));
         for (int i : g.turniere) {
             const Turnier &tu = m_veranstaltung.turniere[static_cast<size_t>(i)];
             auto *t = eintrag(m_turnierNav, gruppe, turnierNavigationsTitel(tu, i), Seitenart::Turnier, i);
@@ -2360,13 +2367,14 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             gewechselt = true;
         };
         // Entscheidung der Rückfrage im Turnierbericht festhalten (Regel-Engine
-        // Schritt 8, Entwurf 4.4): je Turnier dieses Verbands ein Vermerk.
+        // Schritt 8, Entwurf 4.4): je Turnier dieses Verbands ein Vermerk,
+        // immer auf Deutsch wie alle gespeicherten Vermerke.
         auto vermerkeEntscheidung = [&](bool bleiben, const QString &zusatz) {
             const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-            const QString text = (bleiben ? tr("Beim Öffnen: beim gespeicherten Regelstand „%1“ geblieben; die "
-                                               "installierte Fassung gleicher Kennung weicht ab%2.")
-                                          : tr("Beim Öffnen: vom gespeicherten Regelstand „%1“ auf die installierte "
-                                               "Fassung gleicher Kennung gewechselt%2."))
+            const QString text = (bleiben ? QSATZ("Beim Öffnen: beim gespeicherten Regelstand „%1“ geblieben; die "
+                                                           "installierte Fassung gleicher Kennung weicht ab%2.")
+                                          : QSATZ("Beim Öffnen: vom gespeicherten Regelstand „%1“ auf die installierte "
+                                                           "Fassung gleicher Kennung gewechselt%2."))
                                      .arg(name, zusatz);
             for (Turnier &t : v.turniere) {
                 if (verbandDesTurniers(t) != a.verband)
@@ -2397,11 +2405,11 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             wechseln();
         } else if (a.art == Standabweichung::GespeicherterStand) {
             const bool alterStandMitgeliefert = a.gespeichert && a.gespeichert->mitgeliefertStand;
-            const QString revisionen = a.gespeichert && a.installiert && a.gespeichert->revision != a.installiert->revision
-                                           ? tr(" (gespeichert: Revision %1, installiert: Revision %2)")
-                                                 .arg(a.gespeichert->revision)
-                                                 .arg(a.installiert->revision)
-                                           : QString();
+            const bool andereRevision = a.gespeichert && a.installiert && a.gespeichert->revision != a.installiert->revision;
+            auto mitRevisionen = [&](const QString &muster) {
+                return andereRevision ? muster.arg(a.gespeichert->revision).arg(a.installiert->revision) : QString();
+            };
+            const QString revisionen = mitRevisionen(tr(" (gespeichert: Revision %1, installiert: Revision %2)"));
             const QString text =
                 (alterStandMitgeliefert
                      ? tr("Die Veranstaltung wurde nach „%1“ in einem früheren Stand der mitgelieferten Fassung bearbeitet%2; "
@@ -2416,7 +2424,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             const bool bleiben = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
                                                   : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
             hinweise << text;
-            vermerkeEntscheidung(bleiben, revisionen);
+            vermerkeEntscheidung(bleiben, mitRevisionen(QSATZ(" (gespeichert: Revision %1, installiert: Revision %2)")));
             if (!bleiben)
                 wechseln();
         } else if (!a.einbettungFehler.empty()) {
@@ -2436,7 +2444,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             const bool behalten = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
                                                    : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
             hinweise << text;
-            vermerkeEntscheidung(behalten, tr(" (gespeicherter Stand nicht lesbar; gerechnet wird nach der installierten Fassung)"));
+            vermerkeEntscheidung(behalten, QSATZ(" (gespeicherter Stand nicht lesbar; gerechnet wird nach der installierten Fassung)"));
             if (!behalten)
                 wechseln();
         } else {
@@ -2464,10 +2472,10 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             melde(tr("Der in der Datei gespeicherte Stand von „%1“ kann nicht gelesen werden:\n%2\n\nEr bleibt "
                      "unverändert in der Datei. Ohne geladenes Regelwerk rechnet das Programm für die betroffenen "
                      "Turniere nicht weiter.")
-                      .arg(name, QString::fromStdString(fehler)),
+                      .arg(name, kernText(fehler)),
                   true);
         if (!hinweis.empty()) {
-            melde(tr("„%1“: %2").arg(name, QString::fromStdString(hinweis)), false);
+            melde(tr("„%1“: %2").arg(name, kernText(hinweis)), false);
             gewechselt = true; // berichtigte Prüfsumme bzw. Kennzeichen beim nächsten Speichern übernehmen
         }
     }
@@ -2617,7 +2625,7 @@ QString Hauptfenster::druckOrdner() const
 
 void Hauptfenster::druckeListe(Liste liste, int turnier)
 {
-    const QString name = listenName(liste);
+    const QString name = kernText(listenName(liste));
     const bool veranstaltungsweit = eintrag(liste).ebene == Ebene::Veranstaltung;
     if (!veranstaltungsweit && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
         Systemmeldung::information(this, name, tr("Bitte links zuerst ein Turnier wählen."));
@@ -2644,7 +2652,7 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
             docs << urkunden(m_veranstaltung, dlg.auftrag());
         }
         if (!docs.front().fehler.isEmpty()) {
-            Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name), docs.front().fehler);
+            Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name), kernText(docs.front().fehler));
             return;
         }
         zeigeVorschau(docs, this, QString(), druckOrdner());
@@ -2653,7 +2661,7 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
     const Dokument d = erzeuge(m_veranstaltung, druckauftrag(liste, veranstaltungsweit ? -1 : turnier));
     if (!d.fehler.isEmpty()) {
         Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name),
-                                 tr("Die Liste „%1“ lässt sich noch nicht drucken:\n\n%2").arg(name, d.fehler));
+                                 tr("Die Liste „%1“ lässt sich noch nicht drucken:\n\n%2").arg(name, kernText(d.fehler)));
         return;
     }
     zeigeVorschau({d}, this, QString(), druckOrdner());

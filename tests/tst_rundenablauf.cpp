@@ -206,6 +206,31 @@ private slots:
             QVERIFY(zwischenrunden(schlageRundenfolgeVor(n)) >= 4);
     }
 
+    // Digi-Seiten auf Englisch: „Semi-final“ nur für die Runde vor der Endrunde,
+    // auch wenn die Endrunde noch nicht angelegt ist.
+    void englischeRundennamen()
+    {
+        const Regelwerk regeln = tso("2027");
+        const auto runde = [](Rundenart art, int paare) {
+            Runde r;
+            r.art = art;
+            for (int i = 1; i <= paare; ++i)
+                r.startnummern.push_back(i);
+            return r;
+        };
+        Turnier t;
+        t.runden = {runde(Rundenart::Vorrunde, 30)};
+        QCOMPARE(rundenNameEnglisch(t, 0, regeln), std::string("First round"));
+        t.runden.push_back(runde(Rundenart::Zwischenrunde, 24)); // Plan: 30 – 24 – 12 – 6
+        QCOMPARE(rundenNameEnglisch(t, 1, regeln), std::string("Intermediate round 1"));
+        t.runden.push_back(runde(Rundenart::Zwischenrunde, 12));
+        QCOMPARE(rundenNameEnglisch(t, 2, regeln), std::string("Semi-final"));
+        t.runden.push_back(runde(Rundenart::Endrunde, 6));
+        QCOMPARE(rundenNameEnglisch(t, 1, regeln), std::string("Intermediate round 1"));
+        QCOMPARE(rundenNameEnglisch(t, 2, regeln), std::string("Semi-final"));
+        QCOMPARE(rundenNameEnglisch(t, 3, regeln), std::string("Final"));
+    }
+
     void endrundeOhneGeneralLook()
     {
         QCOMPARE(QString::fromStdString(kurz(schlageRundenfolgeVor(5, false))), QString("E5"));

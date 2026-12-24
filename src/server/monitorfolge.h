@@ -39,6 +39,7 @@ struct Monitorauswahl {
     bool ergebnis = true;
     bool startliste = true;      // nur bei ausdrücklicher Turnierwahl
     bool zeitplan = false;       // nächste Blöcke des veröffentlichten Zeitplans, je Fläche ein Bildschirm
+    bool englisch = false;       // Rundennamen im Zeitplan; den Rest übersetzt antwortsprache.h
     // Anzeigedauer in Sekunden je Art.
     int dauerTitel = 8;
     int dauerAuslosung = 15;

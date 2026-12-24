@@ -19,7 +19,7 @@ jobs:
       matrix:
         include:
           - name: macOS
-            os: macos-14
+            os: macos-26
             qt_arch: ""
           - name: Linux
             os: ubuntu-24.04
@@ -40,7 +40,7 @@ jobs:
           modules: qthttpserver qtwebsockets
           cache: true
 
-      - name: Linux: Systembibliotheken für Qt/xcb
+      - name: "Linux: Systembibliotheken für Qt/xcb"
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -49,11 +49,11 @@ jobs:
             libxcb-shape0 libxcb-xkb1 libcups2-dev libfontconfig1 libdbus-1-3 \
             fonts-liberation
 
-      - name: macOS: Ninja
+      - name: "macOS: Ninja"
         if: runner.os == 'macOS'
         run: brew install ninja
 
-      - name: Windows: Ninja
+      - name: "Windows: Ninja"
         if: runner.os == 'Windows'
         run: choco install ninja -y --no-progress
 

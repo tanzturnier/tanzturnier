@@ -150,6 +150,7 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
                               const std::function<void(const QString &, const QString &)> &meldung = {});
 
 class Seite : public QWidget {
+    Q_OBJECT
 public:
     explicit Seite(Kontext &k, QWidget *eltern = nullptr);
     // Lädt die Seite neu aus dem Modell (turnier = -1 für Veranstaltung).
@@ -165,6 +166,7 @@ protected:
 };
 
 class VeranstaltungSeite : public Seite {
+    Q_OBJECT
 public:
     explicit VeranstaltungSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
@@ -207,6 +209,7 @@ private:
 };
 
 class TurnierSeite : public Seite {
+    Q_OBJECT
 public:
     explicit TurnierSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
@@ -270,6 +273,7 @@ private:
 // Startliste eines Turniers = seine Meldungen. Namen und Verein gehören dem
 // Starter der zentralen Liste; Bearbeiten wirkt in allen Turnieren.
 class StartlisteSeite : public Seite {
+    Q_OBJECT
 public:
     explicit StartlisteSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
@@ -323,6 +327,7 @@ private:
 
 struct Endrundenauswertung; // kern/auswertung.h
 class ErgebnisTabelle : public QTableWidget {
+    Q_OBJECT
 public:
     explicit ErgebnisTabelle(QWidget *eltern = nullptr);
     // Wertet die Endrunde aus; false, wenn sie (noch) nicht auswertbar ist. Ohne
@@ -334,6 +339,7 @@ private:
 };
 
 class EndrundeSeite : public Seite {
+    Q_OBJECT
 public:
     explicit EndrundeSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
@@ -371,6 +377,7 @@ private:
 };
 
 class ErgebnisSeite : public Seite {
+    Q_OBJECT
 public:
     explicit ErgebnisSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;

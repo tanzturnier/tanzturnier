@@ -1,4 +1,5 @@
 #include "kern/stichrunde.h"
+#include "kern/satz.h"
 
 #include "kern/ablauf.h"
 #include "kern/auswertung.h"
@@ -81,8 +82,8 @@ Platzbereich stichrundenplaetze(const Turnier &t, const Regelwerk &regeln)
 
 std::string stichrundenName(const Stichrunde &s)
 {
-    return s.zweck == Stichrundenzweck::PlatzEins ? "Stichrunde um Platz " + std::to_string(std::max(1, s.platzVon))
-                                                  : std::string("Stichrunde zur Meisterschaftsqualifikation");
+    return s.zweck == Stichrundenzweck::PlatzEins ? satz("Stichrunde um Platz %1", std::max(1, s.platzVon))
+                                                  : satz("Stichrunde zur Meisterschaftsqualifikation");
 }
 
 int stichrundeIndex(const Turnier &t, Stichrundenzweck zweck)
@@ -106,22 +107,22 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
     a.zweck = Stichrundenzweck::PlatzEins;
     a.freiePlaetze = 1;
     if (regeln.fehlt) {
-        a.grund = "Regelwerk nicht geladen.";
+        a.grund = satz("Regelwerk nicht geladen.");
         return a;
     }
     const Platzbereich plaetze = stichrundenplaetze(t, regeln);
     if (plaetze.von == 0) {
-        a.grund = "Das Regelwerk " + (regeln.anzeigename.empty() ? regeln.fassung : regeln.anzeigename)
-                  + " sieht keine Stichrunde vor; der Platz bleibt geteilt.";
+        a.grund = satz("Das Regelwerk %1 sieht keine Stichrunde vor; der Platz bleibt geteilt.",
+                       (regeln.anzeigename.empty() ? regeln.fassung : regeln.anzeigename));
         return a;
     }
     a.nachRunde = letzteEndrunde(t);
     if (a.nachRunde < 0) {
-        a.grund = "Keine Endrunde.";
+        a.grund = satz("Keine Endrunde.");
         return a;
     }
     if (!werteEndrundeImTurnier(t, t.runden.back()).auswertbar) {
-        a.grund = "Die Endrunde ist noch nicht ausgewertet.";
+        a.grund = satz("Die Endrunde ist noch nicht ausgewertet.");
         return a;
     }
     std::vector<int> angesetzt; // erster Platz schon angesetzter Stichrunden
@@ -129,8 +130,8 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
         if (s.zweck != Stichrundenzweck::PlatzEins)
             continue;
         if (stichrundeUeberholt(t, s)) {
-            a.grund = "Die angesetzte " + stichrundenName(s)
-                      + " passt nicht mehr zum Ergebnis der Endrunde. Sie muss erst entfernt werden.";
+            a.grund = satz("Die angesetzte %1 passt nicht mehr zum Ergebnis der Endrunde. Sie muss erst entfernt werden.",
+                           stichrundenName(s));
             return a;
         }
         angesetzt.push_back(s.platzVon);
@@ -149,9 +150,9 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
     if (a.startnummern.size() < 2) {
         a.startnummern.clear();
         a.platz = {};
-        a.grund = !angesetzt.empty()    ? "Die Stichrunde um Platz " + std::to_string(angesetzt.front()) + " ist schon angesetzt."
-                  : plaetze.bis > 1 ? "Kein Platz von " + std::to_string(plaetze.von) + " bis " + std::to_string(plaetze.bis) + " ist geteilt."
-                                    : std::string("Platz 1 ist nicht geteilt.");
+        a.grund = !angesetzt.empty()    ? satz("Die Stichrunde um Platz %1 ist schon angesetzt.", angesetzt.front())
+                  : plaetze.bis > 1 ? satz("Kein Platz von %1 bis %2 ist geteilt.", plaetze.von, plaetze.bis)
+                                    : satz("Platz 1 ist nicht geteilt.");
         return a;
     }
     a.moeglich = true;
@@ -163,30 +164,30 @@ Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &
     Stichrundenanlass a;
     a.zweck = Stichrundenzweck::Meisterschaft;
     if (regeln.fehlt) {
-        a.grund = "Regelwerk nicht geladen.";
+        a.grund = satz("Regelwerk nicht geladen.");
         return a;
     }
     if (t.meisterschaftsplaetze <= 0) {
-        a.grund = "Keine Meisterschaftsqualifikation (keine berechtigten Plätze eingetragen).";
+        a.grund = satz("Keine Meisterschaftsqualifikation (keine berechtigten Plätze eingetragen).");
         return a;
     }
     if (!stichrundenVorgesehen(regeln)) {
-        a.grund = "Das Regelwerk sieht keine Stichrunde vor.";
+        a.grund = satz("Das Regelwerk sieht keine Stichrunde vor.");
         return a;
     }
     if (stichrundeIndex(t, Stichrundenzweck::Meisterschaft) >= 0) {
-        a.grund = "Die Stichrunde zur Meisterschaftsqualifikation ist schon angesetzt.";
+        a.grund = satz("Die Stichrunde zur Meisterschaftsqualifikation ist schon angesetzt.");
         return a;
     }
     const Stichrundenbedarf b = pruefeStichrunde(gesamtergebnisOhneStichrunden(t), t.meisterschaftsplaetze);
     if (b.gleichstandInEndrunde) {
-        a.grund = "Der Gleichstand über den letzten berechtigten Platz liegt in der Endrunde: dort gilt der geteilte "
-                  "Platz, eine Stichrunde ist nur für Vor- und Zwischenrunden vorgesehen ("
-                  + tsoFundstelle(regeln, Fundstelle::StichrundePflicht) + ").";
+        a.grund = satz("Der Gleichstand über den letzten berechtigten Platz liegt in der Endrunde: dort gilt der geteilte Platz, "
+                       "eine Stichrunde ist nur für Vor- und Zwischenrunden vorgesehen (%1).",
+                       tsoFundstelle(regeln, Fundstelle::StichrundePflicht));
         return a;
     }
     if (!b.noetig) {
-        a.grund = "Kein Gleichstand über den letzten berechtigten Platz.";
+        a.grund = satz("Kein Gleichstand über den letzten berechtigten Platz.");
         return a;
     }
     a.startnummern = b.startnummern;
@@ -210,13 +211,13 @@ bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &a, const std::string 
         return false;
     };
     if (!a.moeglich)
-        return nein(a.grund.empty() ? "Keine Stichrunde möglich." : a.grund);
+        return nein(a.grund.empty() ? satz("Keine Stichrunde möglich.") : a.grund);
     if (a.zweck == Stichrundenzweck::PlatzEins && durch.empty())
-        return nein("Wer über die Stichrunde entschieden hat, muss angegeben sein (" + zustaendigFuerPlatzEins(regeln) + ").");
+        return nein(satz("Wer über die Stichrunde entschieden hat, muss angegeben sein (%1).", zustaendigFuerPlatzEins(regeln)));
     if (t.taenze.empty())
-        return nein("Für das Turnier sind keine Tänze festgelegt.");
+        return nein(satz("Für das Turnier sind keine Tänze festgelegt."));
     if (t.wertungsrichterIds.empty())
-        return nein("Dem Turnier sind keine Wertungsrichter zugeteilt.");
+        return nein(satz("Dem Turnier sind keine Wertungsrichter zugeteilt."));
     Stichrunde s;
     s.zweck = a.zweck;
     s.nachRunde = a.nachRunde;
@@ -233,14 +234,15 @@ bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &a, const std::string 
     t.stichrunden.push_back(s);
     std::string text;
     if (a.zweck == Stichrundenzweck::PlatzEins)
-        text = stichrundenName(s) + " angesetzt (Gleichstand nach Skating, " + tsoFundstelle(regeln, Fundstelle::GleichstandPlatzEins)
-               + "; Entscheidung: " + zustaendigFuerPlatzEins(regeln) + ", " + durch + "): " + nummernText(s.startnummern)
-               + ", in allen Turniertänzen (Annahme). Nur der geteilte Platz wird entschieden.";
+        text = satz("%1 angesetzt (Gleichstand nach Skating, %2; Entscheidung: %3, %4): %5, in allen Turniertänzen (Annahme). "
+                    "Nur der geteilte Platz wird entschieden.",
+                    stichrundenName(s), tsoFundstelle(regeln, Fundstelle::GleichstandPlatzEins), zustaendigFuerPlatzEins(regeln),
+                    durch, nummernText(s.startnummern));
     else
-        text = "Stichrunde zur Meisterschaftsqualifikation angesetzt (" + tsoFundstelle(regeln, Fundstelle::StichrundePflicht)
-               + "): " + nummernText(s.startnummern) + " auf Platz " + platzText(a.platz) + ", " + std::to_string(a.freiePlaetze)
-               + " Platz/Plätze noch berechtigt, alle Turniertänze ("
-               + tsoFundstelle(regeln, Fundstelle::StichrundeAlleTaenze) + ")" + (durch.empty() ? "" : "; " + durch) + ".";
+        text = satz("Stichrunde zur Meisterschaftsqualifikation angesetzt (%1): %2 auf Platz %3, %4 Platz/Plätze noch "
+                    "berechtigt, alle Turniertänze (%5)%6.",
+                    tsoFundstelle(regeln, Fundstelle::StichrundePflicht), nummernText(s.startnummern), platzText(a.platz),
+                    a.freiePlaetze, tsoFundstelle(regeln, Fundstelle::StichrundeAlleTaenze), (durch.empty() ? "" : "; " + durch));
     vermerke(t, jetzt, "Stichrunde", text);
     return true;
 }
@@ -252,8 +254,7 @@ bool entferneStichrunde(Turnier &t, int index, const std::string &jetzt, const s
     const Stichrunde s = t.stichrunden[static_cast<std::size_t>(index)];
     t.stichrunden.erase(t.stichrunden.begin() + index);
     vermerke(t, jetzt, "Stichrunde",
-             stichrundenName(s)
-                 + " entfernt" + (grund.empty() ? "" : ": " + grund) + ".");
+             satz("%1 entfernt%2.", stichrundenName(s), (grund.empty() ? "" : ": " + grund)));
     return true;
 }
 
@@ -297,8 +298,8 @@ Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrund
             std::sort(plaetze.begin(), plaetze.end());
             for (std::size_t i = 0; i < n; ++i)
                 if (plaetze[i] != static_cast<int>(i) + 1) {
-                    a.fehler.push_back("Tanz " + taenzeDerStichrunde(t, s)[d] + ", Wertungsrichter " + std::to_string(w + 1)
-                                       + ": Plätze 1 bis " + std::to_string(n) + " je genau einmal vergeben.");
+                    a.fehler.push_back(satz("Tanz %1, Wertungsrichter %2: Plätze 1 bis %3 je genau einmal vergeben.",
+                                            taenzeDerStichrunde(t, s)[d], w + 1, n));
                     break;
                 }
         }
@@ -315,12 +316,14 @@ std::string stichrundeUnvollstaendig(const Turnier &t, const Stichrunde &s, cons
     const Stichrundenauswertung a = werteStichrundeImTurnier(t, s, regeln);
     const std::string was = stichrundenName(s);
     if (stichrundeUeberholt(t, s))
-        return was + ": passt nicht mehr zum Ergebnis der Endrunde und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.";
+        return satz(
+            "%1: passt nicht mehr zum Ergebnis der Endrunde und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.",
+            was);
     if (a.auswertbar)
         return {};
     if (!a.fehler.empty())
         return was + ": " + a.fehler.front();
-    return was + ": Wertung noch nicht vollständig eingegeben.";
+    return satz("%1: Wertung noch nicht vollständig eingegeben.", was);
 }
 
 void wendeStichrundenAn(Gesamtergebnis &g, const Turnier &t)
@@ -404,17 +407,18 @@ std::string stichrundenText(const Turnier &t, const Stichrunde &s, const Regelwe
     for (const auto &[p, nr] : b.reihe)
         reihe += (reihe.empty() ? "" : ", ") + platzText(p) + " Nr. " + std::to_string(nr);
     if (b.zweck == Stichrundenzweck::PlatzEins) {
-        std::string x = stichrundenName(s) + " (Skating): " + reihe + ".";
+        std::string x = satz("%1 (Skating): %2.", stichrundenName(s), reihe);
         if (b.platzEinsGeteilt)
-            x += " Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie " + b.fundstelleGeteilt + ").";
+            x += satz(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).", b.fundstelleGeteilt);
         return x;
     }
-    std::string x = "Stichrunde zur Meisterschaftsqualifikation (Skating): Rang " + reihe + ". Berechtigt: "
-                    + (b.berechtigt.empty() ? std::string("–") : nummernText(b.berechtigt));
+    std::string x = satz("Stichrunde zur Meisterschaftsqualifikation (Skating): Rang %1. Berechtigt: %2", reihe,
+                         (b.berechtigt.empty() ? std::string("–") : nummernText(b.berechtigt)));
     if (!b.weiterGeteilt.empty())
-        x += "; weiterhin geteilt (" + b.fundstelleGeteilt + "): " + nummernText(b.weiterGeteilt);
-    x += ". Im Ergebnis bleibt der geteilte Platz " + platzText(b.imErgebnis)
-         + " stehen; die Stichrunde entscheidet nur die Berechtigung (" + b.fundstelleGeteilt + " und folgende Ziffer).";
+        x += satz("; weiterhin geteilt (%1): %2", b.fundstelleGeteilt, nummernText(b.weiterGeteilt));
+    x += satz(". Im Ergebnis bleibt der geteilte Platz %1 stehen; die Stichrunde entscheidet nur die Berechtigung (%2 und "
+              "folgende Ziffer).",
+              platzText(b.imErgebnis), b.fundstelleGeteilt);
     return x;
 }
 

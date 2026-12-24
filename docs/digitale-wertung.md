@@ -93,7 +93,7 @@ Das Digi schickt Änderungen sofort. Läuft noch eine Übertragung, folgt direkt
 - Rückfrage beim Schließen, solange etwas ungesendet ist.
 - Hell/dunkel (nach Gerät oder fest) und drei Schriftgrößen, unter „Aa“.
 - Bildschirm wach halten (Wake Lock) und Akkustand nur, wo der Browser es erlaubt: beides nur in sicherem Kontext (https oder localhost), über `http://192.168.…` also nicht. Siehe Sicherheitsannahmen.
-- Alle Texte stehen in einer Tabelle in `digi.js` (`TEXTE.de`). Englisch = weiterer Eintrag.
+- Deutsch oder Englisch, umschaltbar auf der Anmeldeseite und unter „Aa“; bis zur PIN Englisch bei WDSF-Turnieren und Deutsch bei DTV-Turnieren, danach die Sprache des Wertungsrichters (hinterlegt oder nach der Nation). Alle Texte stehen in einer Tabelle in `digi.js` (`TEXTE`), siehe `docs/mehrsprachigkeit.md`.
 
 ## Schnittstelle v1
 
@@ -104,7 +104,8 @@ Geräte authentisieren sich mit `Authorization: Bearer <sitzung>`.
 
 | Methode | Pfad | Inhalt | Antwort |
 |---|---|---|---|
-| POST | `/api/digi/v1/anmelden` | `{pin \| token, geraet, ersetzen?}` | 200 `{version, sitzung, wertungsrichter:{id,kennung,name}}`; 401 `pin_falsch`/`token_ungueltig`; 409 `bereits_angemeldet` `{andererVerbunden}`; 429 `zu_viele_versuche` `{sekunden}`; 400 `geraet_fehlt` |
+| GET | `/api/digi/v1/start` | ohne Anmeldung | 200 `{version, sprache}`: Sprache bis zur Anmeldung (`de`/`en`) |
+| POST | `/api/digi/v1/anmelden` | `{pin \| token, geraet, ersetzen?}` | 200 `{version, sitzung, wertungsrichter:{id,kennung,name,sprache}}`; 401 `pin_falsch`/`token_ungueltig`; 409 `bereits_angemeldet` `{andererVerbunden}`; 429 `zu_viele_versuche` `{sekunden}`; 400 `geraet_fehlt` |
 | POST | `/api/digi/v1/abmelden` | – | 200 |
 | GET | `/api/digi/v1/auftrag?akku=57&laedt=0` | – | 200 `{version, wertungsrichter, veranstaltung, runden:[Runde]}`; 401 `verdraengt`/`sitzung_unbekannt` |
 | PUT | `/api/digi/v1/runde/<freigabe>/entwurf` | `{revision, werte}` | 200 `{revision, fertig}` oder `{veraltet:true}`; 403 `nicht_eingeteilt`/`fremde_spalte`; 404 `freigabe_unbekannt`; 409 `abgesendet`/`runde_geaendert`; 422 `werte_ungueltig` |
@@ -112,9 +113,9 @@ Geräte authentisieren sich mit `Authorization: Bearer <sitzung>`.
 
 `Runde`:
 
-    {freigabe, turnierId, runde, passt, turnier, rundenName, art: "kreuze"|"plaetze", kreuzvorgabe,
+    {freigabe, turnierId, runde, passt, turnier, turnierEn, rundenName, rundenNameEn, art: "kreuze"|"plaetze", kreuzvorgabe,
      startnummern: [..],            // Reihenfolge der Spalten in "werte"
-     taenze: [{name, gruppen: [[nr..]..], ausgefallen: [nr..]}],
+     taenze: [{name, nameEn, gruppen: [[nr..]..], ausgefallen: [nr..]}],
      bogen: null | {revision, werte, abgesendet, fertig}}
 
 `werte[tanz][starter]` folgt der Reihenfolge `startnummern`:

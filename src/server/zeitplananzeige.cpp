@@ -1,5 +1,6 @@
 #include "zeitplananzeige.h"
 
+#include "kern/qsatz.h"
 #include "kern/programm.h"
 #include "kern/zeitplan.h"
 #include "server/monitorfolge.h"
@@ -129,10 +130,10 @@ QJsonObject zeitplanAnzeige(const Veranstaltung &v, const QUrlQuery &a, const QS
     return o;
 }
 
-QJsonObject leitungZeitplan(const Veranstaltung &v, const QString &jetzt, bool meldenMoeglich)
+QJsonObject leitungZeitplan(const Veranstaltung &v, const QString &jetzt, bool meldenMoeglich, bool englisch)
 {
     const std::string zeit = jetzt.toStdString();
-    const Programm p = berechneProgramm(v, programmtag(v, zeit), zeit);
+    const Programm p = berechneProgramm(v, programmtag(v, zeit), zeit, englisch);
     QJsonArray flaechen;
     for (const Programmflaeche &f : p.flaechen) {
         QJsonArray punkte;
@@ -153,10 +154,10 @@ QJsonObject leitungZeitplan(const Veranstaltung &v, const QString &jetzt, bool m
                                                && !ist->start.empty()}};
             punkte.append(o);
         }
-        flaechen.append(QJsonObject{{"id", f.flaecheId}, {"name", q(f.name)}, {"verspaetung", verspaetungstext(f, false)},
+        flaechen.append(QJsonObject{{"id", f.flaecheId}, {"name", q(f.name)}, {"verspaetung", verspaetungstext(f, englisch)},
                                     {"spaet", f.verspaetungBekannt && f.verspaetung >= 5}, {"punkte", punkte}});
     }
-    return QJsonObject{{"titel", q(v.titel)}, {"tag", p.tag.empty() ? QString() : tagestext(p.tag, false)}, {"flaechen", flaechen}};
+    return QJsonObject{{"titel", q(v.titel)}, {"tag", p.tag.empty() ? QString() : tagestext(p.tag, englisch)}, {"flaechen", flaechen}};
 }
 
 QJsonObject leitungBlock(const Veranstaltung &v, const Turnier &t, const QString &jetzt)
@@ -174,7 +175,7 @@ QJsonObject leitungBlock(const Veranstaltung &v, const Turnier &t, const QString
     if (!startbar && (!ist || ist->start.empty()))
         return {};
     return QJsonObject{{"position", id},
-                       {"was", ehrung ? QStringLiteral("Siegerehrung") : QStringLiteral("Runde")},
+                       {"was", ehrung ? QSATZ("Siegerehrung") : QSATZ("Runde")},
                        {"geplant", uhr(findePosition(v.zeitplan, id)->veroeffentlicht)},
                        {"seit", ist ? uhr(ist->start) : QString()},
                        {"bis", ist ? uhr(ist->ende) : QString()},

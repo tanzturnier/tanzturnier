@@ -45,6 +45,7 @@ bool fuehreAus(QDialog &d);
 // Hält die im Designer übernommenen Profile, bis der Aufrufer sie mit
 // `uebernimm` in die Veranstaltung schreibt.
 class LayoutWahl : public QWidget {
+    Q_OBJECT
 public:
     LayoutWahl(const Veranstaltung &v, LayoutArt art, QWidget *eltern = nullptr);
     // kFesteAusgabe oder die Kennung des gewählten Profils.

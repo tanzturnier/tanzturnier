@@ -48,6 +48,8 @@ std::string programmtag(const Veranstaltung &v, const std::string &jetzt);
 // `flaecheId` 0 = alle Flächen.
 Programm berechneProgramm(const Veranstaltung &v, const std::string &tag, const std::string &jetzt, bool englisch = false,
                           int flaecheId = 0);
+// Titel aus dem Vorrat freier Blöcke; eigene Titel bleiben, wie sie sind.
+std::string blockTitel(const std::string &titel, bool englisch);
 // Rundenname zur Kennung, deutsch wie planrundenName.
 std::string programmrundenName(const std::string &kennung, bool generalLook, bool englisch);
 

@@ -1,4 +1,5 @@
 #include "speicher.h"
+#include "kern/qsatz.h"
 
 #include <algorithm>
 #include <cmath>
@@ -640,61 +641,61 @@ QString pruefeRundenfelder(const QJsonObject &ro, int ri, int format)
     // angetreten“ zu lesen. Format 1/2 bleiben beim bisherigen Ersatz.
     if (format >= 3) {
         if (!bekannt(kRundenart, ro["art"]))
-            return ro.contains(QLatin1String("art")) ? QStringLiteral(".art: unbekannte Rundenart „%1“").arg(text(ro["art"]))
-                                                     : QStringLiteral(".art: fehlt (Pflichtfeld ab Format 3)");
+            return ro.contains(QLatin1String("art")) ? QSATZ(".art: unbekannte Rundenart „%1“").arg(text(ro["art"]))
+                                                     : QSATZ(".art: fehlt (Pflichtfeld ab Format 3)");
         const QJsonArray ausfaelle = ro["ausfaelle"].toArray();
         for (int k = 0; k < ausfaelle.size(); ++k) {
             const QJsonValue a = ausfaelle[k].toObject()["art"];
             if (!bekannt(kAusfallart, a))
-                return a.isUndefined() ? QStringLiteral(".ausfaelle[%1].art: fehlt (Pflichtfeld ab Format 3)").arg(k)
-                                       : QStringLiteral(".ausfaelle[%1].art: unbekannte Ausfallart „%2“").arg(k).arg(text(a));
+                return a.isUndefined() ? QSATZ(".ausfaelle[%1].art: fehlt (Pflichtfeld ab Format 3)").arg(k)
+                                       : QSATZ(".ausfaelle[%1].art: unbekannte Ausfallart „%2“").arg(k).arg(text(a));
         }
     }
     if (ro.contains(QLatin1String("phase")) && (!ro["phase"].isString() || ro["phase"].toString().isEmpty()))
-        return QStringLiteral(".phase: keine Phasenkennung (%1)").arg(text(ro["phase"]));
+        return QSATZ(".phase: keine Phasenkennung (%1)").arg(text(ro["phase"]));
     if (ro.contains(QLatin1String("phasentyp")) && !bekannt(kPhasentyp, ro["phasentyp"]))
-        return QStringLiteral(".phasentyp: unbekannter Phasentyp „%1“").arg(text(ro["phasentyp"]));
+        return QSATZ(".phasentyp: unbekannter Phasentyp „%1“").arg(text(ro["phasentyp"]));
     if (ro.contains(QLatin1String("plaetze"))) {
         const QJsonObject p = ro["plaetze"].toObject();
         const QJsonValue ab = p["ab"], an = p["anschliessendAn"];
         if (!ro["plaetze"].isObject() || (ab.isUndefined() && an.isUndefined()))
-            return QStringLiteral(".plaetze: weder „ab“ noch „anschliessendAn“");
+            return QSATZ(".plaetze: weder „ab“ noch „anschliessendAn“");
         if (!ab.isUndefined() && (!ab.isDouble() || ab.toInt() < 1 || ab.toDouble() != ab.toInt()))
-            return QStringLiteral(".plaetze.ab: keine Platzzahl ab 1 (%1)").arg(text(ab));
+            return QSATZ(".plaetze.ab: keine Platzzahl ab 1 (%1)").arg(text(ab));
         if (!an.isUndefined() && (!an.isString() || an.toString().isEmpty()))
-            return QStringLiteral(".plaetze.anschliessendAn: keine Phasenkennung (%1)").arg(text(an));
+            return QSATZ(".plaetze.anschliessendAn: keine Phasenkennung (%1)").arg(text(an));
     }
     if (ro.contains(QLatin1String("feldAus"))) {
         const QJsonObject f = ro["feldAus"].toObject();
         const QJsonValue rn = f["runde"];
         if (!rn.isDouble() || rn.toDouble() != rn.toInt() || rn.toInt() < 0 || rn.toInt() >= ri)
-            return QStringLiteral(".feldAus.runde: keine frühere Runde (%1)").arg(text(rn));
+            return QSATZ(".feldAus.runde: keine frühere Runde (%1)").arg(text(rn));
         if (!bekannt(kFeldliste, f["liste"]))
-            return QStringLiteral(".feldAus.liste: unbekannte Liste „%1“").arg(text(f["liste"]));
+            return QSATZ(".feldAus.liste: unbekannte Liste „%1“").arg(text(f["liste"]));
     }
     if (ro.contains(QLatin1String("schnappschuss"))) {
         if (!ro["schnappschuss"].isObject())
-            return QStringLiteral(".schnappschuss: kein Objekt");
+            return QSATZ(".schnappschuss: kein Objekt");
         const QJsonObject sn = ro["schnappschuss"].toObject();
         const QJsonArray bausteine = sn["bausteine"].toArray();
         for (int k = 0; k < bausteine.size(); ++k) {
             const QString B = QStringLiteral(".schnappschuss.bausteine[%1]").arg(k);
             const QJsonObject b = bausteine[k].toObject();
             if (!bekannt(kFacette, b["facette"]))
-                return B + QStringLiteral(".facette: unbekannte Facette „%1“").arg(text(b["facette"]));
+                return B + QSATZ(".facette: unbekannte Facette „%1“").arg(text(b["facette"]));
             const std::string kennung = b["baustein"].toString().toStdString();
             const Bausteinbeschreibung *x = findeBaustein(kennung);
             if (!x)
-                return B + QStringLiteral(".baustein: unbekannter Baustein „%1“").arg(text(b["baustein"]));
+                return B + QSATZ(".baustein: unbekannter Baustein „%1“").arg(text(b["baustein"]));
             if (!x->umgesetzt)
-                return B + QStringLiteral(".baustein: Baustein „%1“ ist in diesem Programmstand nicht umgesetzt")
+                return B + QSATZ(".baustein: Baustein „%1“ ist in diesem Programmstand nicht umgesetzt")
                                .arg(text(b["baustein"]));
             if (QLatin1String(kFacette[static_cast<int>(x->facette)]) != b["facette"].toString())
-                return B + QStringLiteral(".facette: Baustein „%1“ rechnet für die Facette %2, nicht „%3“")
+                return B + QSATZ(".facette: Baustein „%1“ rechnet für die Facette %2, nicht „%3“")
                                .arg(text(b["baustein"]), QLatin1String(kFacette[static_cast<int>(x->facette)]),
                                     b["facette"].toString());
             if (b.contains(QLatin1String("parameter")) && !b["parameter"].isObject())
-                return B + QStringLiteral(".parameter: kein Objekt");
+                return B + QSATZ(".parameter: kein Objekt");
         }
     }
     return {};
@@ -947,30 +948,30 @@ QString pruefeKombinationsfelder(const QJsonObject &to)
     if (to.contains(QLatin1String("kombination"))) {
         const QJsonValue kv = to["kombination"];
         if (!kv.isObject())
-            return QStringLiteral(".kombination: Objekt erwartet");
+            return QSATZ(".kombination: Objekt erwartet");
         const QJsonObject k = kv.toObject();
         for (auto it = k.begin(); it != k.end(); ++it)
             if (it.key() != QLatin1String("mit") && it.key() != QLatin1String("genehmigtVon") && it.key() != QLatin1String("genehmigtAm"))
-                return QStringLiteral(".kombination.%1: unbekanntes Feld").arg(it.key());
+                return QSATZ(".kombination.%1: unbekanntes Feld").arg(it.key());
         const QJsonArray mit = k["mit"].toArray();
         if (!k["mit"].isArray() || mit.isEmpty())
-            return QStringLiteral(".kombination.mit: Liste von Turnier-IDs erwartet");
+            return QSATZ(".kombination.mit: Liste von Turnier-IDs erwartet");
         for (int i = 0; i < mit.size(); ++i) {
             if (!turnierId(mit[i]))
-                return QStringLiteral(".kombination.mit[%1]: Turnier-ID (> 0, nicht das Turnier selbst) erwartet").arg(i);
+                return QSATZ(".kombination.mit[%1]: Turnier-ID (> 0, nicht das Turnier selbst) erwartet").arg(i);
             for (int j = 0; j < i; ++j)
                 if (mit[j].toInt() == mit[i].toInt())
-                    return QStringLiteral(".kombination.mit[%1]: Turnier %2 doppelt").arg(i).arg(mit[i].toInt());
+                    return QSATZ(".kombination.mit[%1]: Turnier %2 doppelt").arg(i).arg(mit[i].toInt());
         }
         for (const char *f : {"genehmigtVon", "genehmigtAm"})
             if (k.contains(QLatin1String(f)) && !k[QLatin1String(f)].isString())
-                return QStringLiteral(".kombination.%1: Text erwartet").arg(QLatin1String(f));
+                return QSATZ(".kombination.%1: Text erwartet").arg(QLatin1String(f));
     }
     const QJsonArray meldungen = to["meldungen"].toArray();
     for (int i = 0; i < meldungen.size(); ++i) {
         const QJsonObject m = meldungen[i].toObject();
         if (m.contains(QLatin1String("ursprung")) && !turnierId(m["ursprung"]))
-            return QStringLiteral(".meldungen[%1].ursprung: Turnier-ID (> 0, nicht das Turnier selbst) erwartet").arg(i);
+            return QSATZ(".meldungen[%1].ursprung: Turnier-ID (> 0, nicht das Turnier selbst) erwartet").arg(i);
     }
     return {};
 }
@@ -1172,15 +1173,15 @@ void eingebetteteFassung(const QJsonObject &r, Verband verband, Regelwerksfassun
     Regelwerk rw;
     QString meldung;
     if (!ladeRegelwerk(roh, rw, &meldung)) {
-        fehler = QStringLiteral("Eingebettetes Regelwerk abgelehnt: %1").arg(meldung).toStdString();
+        fehler = QSATZ("Eingebettetes Regelwerk abgelehnt: %1").arg(meldung).toStdString();
         inhalt = roh.toStdString();
         return;
     }
     QStringList h;
     if (summe != rw.pruefsumme) {
         h << (summe.empty()
-                  ? QStringLiteral("Zum eingebetteten Stand fehlte die Prüfsumme; sie wurde aus dem Inhalt berechnet.")
-                  : QStringLiteral("Die gespeicherte Prüfsumme (%1…) passt nicht zum eingebetteten Stand; maßgeblich ist "
+                  ? QSATZ("Zum eingebetteten Stand fehlte die Prüfsumme; sie wurde aus dem Inhalt berechnet.")
+                  : QSATZ("Die gespeicherte Prüfsumme (%1…) passt nicht zum eingebetteten Stand; maßgeblich ist "
                                    "die aus dem Inhalt berechnete (%2…).")
                         .arg(QString::fromStdString(summe.substr(0, 12)),
                              QString::fromStdString(rw.pruefsumme.substr(0, 12))));
@@ -1192,7 +1193,7 @@ void eingebetteteFassung(const QJsonObject &r, Verband verband, Regelwerksfassun
         const Regelwerk *m = verbandAusKennung(rw.verband, rv) ? findeRegelwerk(rv, rw.fassung) : nullptr;
         if (!m || m->herkunft != Regelherkunft::Mitgeliefert) {
             mitgeliefertGilt = false;
-            h << QStringLiteral("Der gespeicherte Stand ist als mitgeliefert gekennzeichnet, zu „%1“ ist aber keine "
+            h << QSATZ("Der gespeicherte Stand ist als mitgeliefert gekennzeichnet, zu „%1“ ist aber keine "
                                 "mitgelieferte Fassung installiert; er gilt als angepasstes Regelwerk.")
                      .arg(QString::fromStdString(rw.anzeigename.empty() ? rw.fassung : rw.anzeigename));
         }
@@ -1280,12 +1281,16 @@ QJsonObject nachJson(const Veranstaltung &v)
         starter.append(o);
     }
     QJsonArray wertungsrichter;
-    for (const auto &w : v.wertungsrichter)
-        wertungsrichter.append(QJsonObject{{"id", w.id},
-                                           {"kennung", q(w.kennung)},
-                                           {"name", q(w.name)},
-                                           {"club", json(w.verein)},
-                                           {"verbandsId", q(w.verbandsId)}});
+    for (const auto &w : v.wertungsrichter) {
+        QJsonObject o{{"id", w.id},
+                      {"kennung", q(w.kennung)},
+                      {"name", q(w.name)},
+                      {"club", json(w.verein)},
+                      {"verbandsId", q(w.verbandsId)}};
+        if (!w.sprache.empty())
+            o["sprache"] = q(w.sprache);
+        wertungsrichter.append(o);
+    }
     QJsonArray funktionaere;
     for (const auto &f : v.funktionaere)
         funktionaere.append(QJsonObject{{"id", f.id},
@@ -1367,14 +1372,14 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     if (format > kFormatVersion) {
         // Kein Versuch, Teile zu lesen: ein neueres Format kann Runden enthalten,
         // die dieser Stand falsch rechnen würde (Regel-Engine-Entwurf 4.4, R7).
-        setzeFehler(fehler, QStringLiteral("Formatversion %1: Die Datei stammt aus einem neueren Programmstand (dieser liest "
+        setzeFehler(fehler, QSATZ("Formatversion %1: Die Datei stammt aus einem neueren Programmstand (dieser liest "
                                            "bis Format %2). Bitte mit dem neueren Programm öffnen.")
                                 .arg(format)
                                 .arg(kFormatVersion));
         return false;
     }
     if (format < 1) {
-        setzeFehler(fehler, QStringLiteral("Unbekannte Formatversion %1").arg(format));
+        setzeFehler(fehler, QSATZ("Unbekannte Formatversion %1").arg(format));
         return false;
     }
     // Unbekanntes Wertungsverfahren einer Runde: ablehnen statt still als
@@ -1383,7 +1388,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     const QJsonArray turniere = o["turniere"].toArray();
     for (int i = 0; i < turniere.size(); ++i) {
         if (const QString f = pruefeKombinationsfelder(turniere[i].toObject()); !f.isEmpty()) {
-            setzeFehler(fehler, QStringLiteral("Feld turniere[%1]%2. Die Datei ist beschädigt oder stammt aus einem neueren "
+            setzeFehler(fehler, QSATZ("Feld turniere[%1]%2. Die Datei ist beschädigt oder stammt aus einem neueren "
                                                "Programmstand.")
                                     .arg(i)
                                     .arg(f));
@@ -1393,7 +1398,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         for (int j = 0; j < runden.size(); ++j) {
             const QJsonObject ro = runden[j].toObject();
             if (const QString f = pruefeRundenfelder(ro, j, format); !f.isEmpty()) {
-                setzeFehler(fehler, QStringLiteral("Feld turniere[%1].runden[%2]%3. Die Datei stammt vermutlich aus einem "
+                setzeFehler(fehler, QSATZ("Feld turniere[%1].runden[%2]%3. Die Datei stammt vermutlich aus einem "
                                                    "neueren Programmstand; dieser kann die Runde nicht richtig rechnen. "
                                                    "Bitte mit dem neueren Programm öffnen.")
                                         .arg(i)
@@ -1404,7 +1409,7 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
             if (!ro.contains(QLatin1String("verfahren")) || ro["verfahren"].toString() == QLatin1String("ajs"))
                 continue;
             const QJsonValue w = ro["verfahren"];
-            setzeFehler(fehler, QStringLiteral("Feld turniere[%1].runden[%2].verfahren: unbekanntes Wertungsverfahren „%3“. "
+            setzeFehler(fehler, QSATZ("Feld turniere[%1].runden[%2].verfahren: unbekanntes Wertungsverfahren „%3“. "
                                                "Die Datei stammt vermutlich aus einem neueren Programmstand; dieser kann die "
                                                "Runde nicht richtig rechnen. Bitte mit dem neueren Programm öffnen.")
                                     .arg(i)
@@ -1490,6 +1495,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         w.name = s(j["name"]);
         w.verein = verein(j["club"]);
         w.verbandsId = s(j["verbandsId"]);
+        if (const std::string sprache = s(j["sprache"]); sprache == "de" || sprache == "en")
+            w.sprache = sprache; // fehlt oder unbekannt: nach der Nation
         v.wertungsrichter.push_back(std::move(w));
     }
     for (const auto &e : o["funktionaere"].toArray()) {
@@ -1619,7 +1626,7 @@ bool ladeAufstiegstabelle(const QByteArray &daten, Aufstiegstabelle &t, QString 
                             j["bisPlatz"].toInt(), j["punkte"].toInt()});
     }
     if (t.regeln.empty() || t.klassenfolge.empty()) {
-        setzeFehler(fehler, QStringLiteral("Aufstiegstabelle ohne Regeln oder Klassenfolge"));
+        setzeFehler(fehler, QSATZ("Aufstiegstabelle ohne Regeln oder Klassenfolge"));
         return false;
     }
     return true;

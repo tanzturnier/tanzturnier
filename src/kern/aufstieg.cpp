@@ -1,4 +1,5 @@
 #include "aufstieg.h"
+#include "kern/satz.h"
 
 #include <algorithm>
 
@@ -113,14 +114,14 @@ std::vector<Aufstiegszeile> berechneAufstieg(const Aufstiegsturnier &t,
         const bool gewertet = !p.disqualifiziert && !p.platz.ohnePlatz();
         if (!t.ersterOrdnung) {
             z.aufstieg = Dreiwert::Nein;
-            z.hinweis = "Kein Turnier I. Ordnung: keine Aufstiegspunkte und -plätze (TSO F I 7.1.1)";
+            z.hinweis = satz("Kein Turnier I. Ordnung: keine Aufstiegspunkte und -plätze (TSO F I 7.1.1)");
             zeilen.push_back(z);
             continue;
         }
         if (!gewertet) {
             z.aufstieg = Dreiwert::Nein;
-            z.hinweis = p.disqualifiziert ? "Disqualifiziert: keine Punkte, keine Platzierung (C 19.1)"
-                                          : "Ohne Platz";
+            z.hinweis = p.disqualifiziert ? satz("Disqualifiziert: keine Punkte, keine Platzierung (C 19.1)")
+                                          : satz("Ohne Platz");
             zeilen.push_back(z);
             continue;
         }
@@ -140,13 +141,13 @@ std::vector<Aufstiegszeile> berechneAufstieg(const Aufstiegsturnier &t,
                     *p.bisherigePlatzierungen + (z.platzierung ? 1 : 0) >= regel->platzierungen;
                 z.aufstieg = punkteOk && plaetzeOk ? Dreiwert::Ja : Dreiwert::Nein;
             } else {
-                z.hinweis = "Startbuchstand fehlt: Aufstieg nicht berechenbar";
+                z.hinweis = satz("Startbuchstand fehlt: Aufstieg nicht berechenbar");
             }
         } else {
-            z.hinweis = ohnePunkte ? "Sonderklasse: keine Aufstiegspunkte (TSO F I 7.1.5)"
-                                   : "Keine Aufstiegsregel für " + t.startgruppe + " "
-                                         + t.turnierart + " " + t.startklasse
-                                         + " in der Tabelle: Platzierung/Aufstieg nicht berechenbar";
+            z.hinweis = ohnePunkte
+                            ? satz("Sonderklasse: keine Aufstiegspunkte (TSO F I 7.1.5)")
+                            : satz("Keine Aufstiegsregel für %1 %2 %3 in der Tabelle: Platzierung/Aufstieg nicht berechenbar",
+                                   t.startgruppe, t.turnierart, t.startklasse);
             if (ohnePunkte)
                 z.aufstieg = Dreiwert::Nein;
         }

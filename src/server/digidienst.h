@@ -258,6 +258,8 @@ public:
     // entsteht automatisch ein neues.
     QString anmeldeToken(int wertungsrichterId);
     // [{id, kennung, name, pin}] nach Kennung, für die WR-PIN-Liste.
+    // "de"/"en": Sprache der Geräte bis zur Anmeldung (grundsprache, kern/stammdaten.h).
+    QString spracheVorAnmeldung() const;
     QJsonArray pinListe() const;
     // Gerätestatus für den Turnierrechner (auch per WebSocket verteilt).
     QJsonObject status() const;

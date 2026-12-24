@@ -1,4 +1,5 @@
 #include "ablaufplanansicht.h"
+#include "anzeigenamen.h"
 
 #include "druck/druck.h"
 #include "druckoptionen.h"
@@ -165,7 +166,7 @@ void AblaufplanAnsicht::fuelleFassungen(const std::string &verband, const std::s
     m_fassung->clear();
     for (const Regelwerk *r : angemeldeteRegelwerke()) {
         m_fassung->addItem(QStringLiteral("%1 – %2").arg(QString::fromStdString(r->verband),
-                                                          QString::fromStdString(regelwerkAnzeige(*r))),
+                                                          kernText(regelwerkAnzeige(*r))),
                            QStringList{QString::fromStdString(r->verband), QString::fromStdString(r->fassung)});
         if (r->verband == verband && r->fassung == fassung)
             m_fassung->setCurrentIndex(m_fassung->count() - 1);
@@ -198,7 +199,7 @@ void AblaufplanAnsicht::fuelleArten()
         if (!a.turnierformen.empty()) {
             QStringList f;
             for (const auto &x : a.turnierformen)
-                f << QString::fromStdString(x);
+                f << kernText(x);
             text += tr(" · Turnierform %1").arg(f.join(QStringLiteral(", ")));
         }
         m_art->addItem(text, QStringList{QString::fromStdString(a.art), QString::fromStdString(a.ablauf)});
@@ -227,13 +228,13 @@ void AblaufplanAnsicht::zeigePlan()
         }
     }
     m_kopf->setText(m_plan.fehler.empty() ? QString::fromStdString(m_plan.kopf)
-                                          : QString::fromStdString(m_plan.fehler));
+                                          : kernText(m_plan.fehler));
     if (m_plan.sperrgruende.empty()) {
         m_sperre->hide();
     } else {
         QString html = QStringLiteral("<b>%1</b><ul style=\"margin:0\">").arg(QString::fromStdString(m_plan.sperrtitel).toHtmlEscaped());
         for (const auto &s : m_plan.sperrgruende)
-            html += QStringLiteral("<li>%1</li>").arg(QString::fromStdString(s).toHtmlEscaped());
+            html += QStringLiteral("<li>%1</li>").arg(kernText(s).toHtmlEscaped());
         m_sperre->setText(html + QStringLiteral("</ul>"));
         m_sperre->show();
     }

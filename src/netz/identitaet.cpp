@@ -1,4 +1,5 @@
 #include "netz/identitaet.h"
+#include "kern/qsatz.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -98,7 +99,7 @@ QString tlsUmgebung()
     for (const auto &[m, name] : merkmale)
         if (QSslSocket::isFeatureSupported(m))
             f << QString::fromUtf8(name);
-    return QStringLiteral("TLS-Backend „%1“ (verfügbar: %2), Bibliothek: %3, QSslSocket: %4, Funktionen: %5, "
+    return QSATZ("TLS-Backend „%1“ (verfügbar: %2), Bibliothek: %3, QSslSocket: %4, Funktionen: %5, "
                           "Schlüsseltyp neu: %6")
         .arg(QSslSocket::activeBackend(), QSslSocket::availableBackends().join(QStringLiteral(", ")),
              QSslSocket::sslLibraryVersionString().isEmpty() ? QStringLiteral("–") : QSslSocket::sslLibraryVersionString(),
@@ -123,12 +124,12 @@ std::optional<Identitaet> identitaetErzeugen(const QString &rechnerName, QString
     const QSsl::KeyAlgorithm typ = schluesseltypFuerBackend();
     PKey schluessel(typ == QSsl::Rsa ? EVP_RSA_gen(3072) : EVP_EC_gen("P-256"));
     if (!schluessel) {
-        setze(fehler, QStringLiteral("Schlüsselpaar konnte nicht erzeugt werden (OpenSSL)"));
+        setze(fehler, QSATZ("Schlüsselpaar konnte nicht erzeugt werden (OpenSSL)"));
         return std::nullopt;
     }
     X509p x(X509_new());
     if (!x) {
-        setze(fehler, QStringLiteral("Zertifikat konnte nicht angelegt werden (OpenSSL)"));
+        setze(fehler, QSATZ("Zertifikat konnte nicht angelegt werden (OpenSSL)"));
         return std::nullopt;
     }
     X509_set_version(x.get(), 2); // X.509 v3
@@ -155,7 +156,7 @@ std::optional<Identitaet> identitaetErzeugen(const QString &rechnerName, QString
     X509_set_issuer_name(x.get(), name);
     X509_NAME_free(name);
     if (X509_sign(x.get(), schluessel.get(), EVP_sha256()) <= 0) {
-        setze(fehler, QStringLiteral("Zertifikat konnte nicht signiert werden (OpenSSL)"));
+        setze(fehler, QSATZ("Zertifikat konnte nicht signiert werden (OpenSSL)"));
         return std::nullopt;
     }
     Bio bk(BIO_new(BIO_s_mem())), bz(BIO_new(BIO_s_mem()));
@@ -167,14 +168,14 @@ std::optional<Identitaet> identitaetErzeugen(const QString &rechnerName, QString
         ? PEM_write_bio_PrivateKey_traditional(bk.get(), schluessel.get(), nullptr, nullptr, 0, nullptr, nullptr)
         : PEM_write_bio_PrivateKey(bk.get(), schluessel.get(), nullptr, nullptr, 0, nullptr, nullptr);
     if (!bk || !bz || ok != 1 || PEM_write_bio_X509(bz.get(), x.get()) != 1) {
-        setze(fehler, QStringLiteral("PEM-Ausgabe fehlgeschlagen (OpenSSL)"));
+        setze(fehler, QSATZ("PEM-Ausgabe fehlgeschlagen (OpenSSL)"));
         return std::nullopt;
     }
     Identitaet id;
     id.schluessel = QSslKey(bioInhalt(bk.get()), typ, QSsl::Pem, QSsl::PrivateKey);
     id.zertifikat = QSslCertificate(bioInhalt(bz.get()), QSsl::Pem);
     if (!id.gueltig()) {
-        setze(fehler, QStringLiteral("Qt kann Schlüssel/Zertifikat nicht lesen (TLS-Backend?)"));
+        setze(fehler, QSATZ("Qt kann Schlüssel/Zertifikat nicht lesen (TLS-Backend?)"));
         return std::nullopt;
     }
     return id;
@@ -201,11 +202,11 @@ std::optional<Identitaet> identitaetLadenOderErzeugen(const QString &verzeichnis
                 return id;
             }
         }
-        setze(fehler, QStringLiteral("Gespeicherte Netz-Identität ist unlesbar: %1").arg(verzeichnis));
+        setze(fehler, QSATZ("Gespeicherte Netz-Identität ist unlesbar: %1").arg(verzeichnis));
         return std::nullopt; // nicht still überschreiben: Fingerabdruck würde wechseln
     }
     if (!d.exists() && !QDir().mkpath(verzeichnis)) {
-        setze(fehler, QStringLiteral("Verzeichnis nicht anlegbar: %1").arg(verzeichnis));
+        setze(fehler, QSATZ("Verzeichnis nicht anlegbar: %1").arg(verzeichnis));
         return std::nullopt;
     }
     auto id = identitaetErzeugen(rechnerName, fehler);
@@ -213,7 +214,7 @@ std::optional<Identitaet> identitaetLadenOderErzeugen(const QString &verzeichnis
         return std::nullopt;
     if (!schreibeGeschuetzt(ps, id->schluessel.toPem(), true)
         || !schreibeGeschuetzt(pz, id->zertifikat.toPem(), false)) {
-        setze(fehler, QStringLiteral("Netz-Identität nicht speicherbar: %1").arg(verzeichnis));
+        setze(fehler, QSATZ("Netz-Identität nicht speicherbar: %1").arg(verzeichnis));
         return std::nullopt;
     }
     return id;

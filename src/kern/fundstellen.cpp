@@ -1,4 +1,5 @@
 #include "kern/fundstellen.h"
+#include "kern/satz.h"
 
 namespace tz {
 
@@ -97,9 +98,8 @@ std::string geschlagenHinweis(const Regelwerk &r)
     const std::string f = r.regeln.schalter.geschlageneAusweisen
                               ? tsoFundstelle(r, Fundstelle::GeschlageneTeilnehmende)
                               : std::string();
-    return "Geschl. = Zahl der geschlagenen Teilnehmenden ("
-           + (f.empty() ? std::string("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht") : f)
-           + "); disqualifizierte Paare zählen nicht mit.";
+    return satz("Geschl. = Zahl der geschlagenen Teilnehmenden (%1); disqualifizierte Paare zählen nicht mit.",
+                (f.empty() ? satz("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht") : f));
 }
 
 } // namespace tz

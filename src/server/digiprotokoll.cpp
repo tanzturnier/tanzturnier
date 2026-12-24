@@ -1,4 +1,5 @@
 #include "digiprotokoll.h"
+#include "kern/qsatz.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -38,7 +39,7 @@ DigiProtokollPruefung pruefeDigiProtokoll(const QByteArray &inhalt, qint64 anker
     if (!zeilen.isEmpty() && zeilen.last().isEmpty())
         zeilen.removeLast();
     else if (!zeilen.isEmpty())
-        return fehler(static_cast<int>(zeilen.size()), QStringLiteral("Letzte Zeile ist unvollständig (kein Zeilenende)."));
+        return fehler(static_cast<int>(zeilen.size()), QSATZ("Letzte Zeile ist unvollständig (kein Zeilenende)."));
     QString vorher;
     qint64 nr = 0;
     for (int i = 0; i < zeilen.size(); ++i) {
@@ -46,31 +47,31 @@ DigiProtokollPruefung pruefeDigiProtokoll(const QByteArray &inhalt, qint64 anker
         QJsonParseError pe{};
         const QJsonDocument d = QJsonDocument::fromJson(z, &pe);
         if (pe.error != QJsonParseError::NoError || !d.isObject())
-            return fehler(i + 1, QStringLiteral("Zeile %1 ist kein gültiges JSON.").arg(i + 1));
+            return fehler(i + 1, QSATZ("Zeile %1 ist kein gültiges JSON.").arg(i + 1));
         const QJsonObject o = d.object();
         if (o.value(QStringLiteral("vorher")).toString() != vorher)
-            return fehler(i + 1, QStringLiteral("Zeile %1: Verkettung unterbrochen – die Zeile davor wurde "
+            return fehler(i + 1, QSATZ("Zeile %1: Verkettung unterbrochen – die Zeile davor wurde "
                                                 "geändert, entfernt oder eingefügt.")
                                      .arg(i + 1));
         const qint64 n = o.value(QStringLiteral("nr")).toInteger(-1);
         if (n != nr + 1)
-            return fehler(i + 1, QStringLiteral("Zeile %1: laufende Nummer %2 statt %3.").arg(i + 1).arg(n).arg(nr + 1));
+            return fehler(i + 1, QSATZ("Zeile %1: laufende Nummer %2 statt %3.").arg(i + 1).arg(n).arg(nr + 1));
         nr = n;
         vorher = digiZeilenHash(z);
         ++p.eintraege;
         if (nr == ankerNr && !ankerHash.isEmpty() && vorher != ankerHash)
-            return fehler(i + 1, QStringLiteral("Zeile Nr. %1 passt nicht zum Anker im Digi-Zustand – sie wurde "
+            return fehler(i + 1, QSATZ("Zeile Nr. %1 passt nicht zum Anker im Digi-Zustand – sie wurde "
                                                 "geändert.")
                                      .arg(nr));
     }
     if (ankerNr >= 0 && nr < ankerNr)
-        return fehler(int(nr) + 1, QStringLiteral("Protokoll endet bei Nr. %1, der Digi-Zustand kennt Einträge "
+        return fehler(int(nr) + 1, QSATZ("Protokoll endet bei Nr. %1, der Digi-Zustand kennt Einträge "
                                                  "bis Nr. %2 – das Ende fehlt.")
                                        .arg(nr)
                                        .arg(ankerNr));
-    p.text = p.eintraege ? QStringLiteral("Kette vollständig geprüft: %1 Einträge, keine Änderung erkannt.")
+    p.text = p.eintraege ? QSATZ("Kette vollständig geprüft: %1 Einträge, keine Änderung erkannt.")
                                .arg(p.eintraege)
-                         : QStringLiteral("Protokoll ist leer.");
+                         : QSATZ("Protokoll ist leer.");
     return p;
 }
 
@@ -110,13 +111,13 @@ bool DigiProtokoll::schreibe(const QByteArray &zeilen, bool neu)
     QFile f(m_pfad);
     const bool gabEs = f.exists();
     if (!f.open(neu ? QIODevice::WriteOnly | QIODevice::Truncate : QIODevice::WriteOnly | QIODevice::Append)) {
-        m_fehler = QStringLiteral("Protokoll nicht schreibbar: %1").arg(f.errorString());
+        m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(f.errorString());
         return false;
     }
     if (!gabEs)
         f.setPermissions(kNurBesitzer);
     if (f.write(zeilen) != zeilen.size() || !f.flush()) {
-        m_fehler = QStringLiteral("Protokoll nicht schreibbar: %1").arg(f.errorString());
+        m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(f.errorString());
         return false;
     }
     return true;
@@ -146,7 +147,7 @@ bool DigiProtokoll::setzeDatei(const QString &pfad, qint64 jetztMs)
         return schreibe(alles, true);
     }
     if (!f.open(QIODevice::ReadOnly)) {
-        m_fehler = QStringLiteral("Protokoll nicht lesbar: %1").arg(f.errorString());
+        m_fehler = QSATZ("Protokoll nicht lesbar: %1").arg(f.errorString());
         m_pfad.clear(); // nicht blind anhängen
         return false;
     }
@@ -160,7 +161,7 @@ bool DigiProtokoll::setzeDatei(const QString &pfad, qint64 jetztMs)
         inhalt.truncate(schnitt);
         QFile k(pfad);
         if (!k.open(QIODevice::ReadWrite) || !k.resize(schnitt)) {
-            m_fehler = QStringLiteral("Abgerissene Protokollzeile nicht abtrennbar: %1").arg(k.errorString());
+            m_fehler = QSATZ("Abgerissene Protokollzeile nicht abtrennbar: %1").arg(k.errorString());
             m_pfad.clear();
             return false;
         }
@@ -175,7 +176,7 @@ bool DigiProtokoll::setzeDatei(const QString &pfad, qint64 jetztMs)
             merke(z);
     if (!abgerissen.isEmpty())
         haengeAn(QStringLiteral("protokoll_abgerissen"),
-                 QStringLiteral("Unvollständige letzte Zeile nach Absturz abgetrennt (%1 Bytes, hier aufbewahrt).")
+                 QSATZ("Unvollständige letzte Zeile nach Absturz abgetrennt (%1 Bytes, hier aufbewahrt).")
                      .arg(abgerissen.size()),
                  QJsonObject{{QStringLiteral("rest"), QString::fromLatin1(abgerissen.toBase64())}}, jetztMs);
     // Vorher nur im Speicher gesammelte Einträge neu verkettet anhängen.
@@ -203,7 +204,7 @@ DigiProtokollPruefung DigiProtokoll::pruefe(qint64 ankerNr, const QString &anker
     if (!f.open(QIODevice::ReadOnly)) {
         DigiProtokollPruefung p;
         p.ok = false;
-        p.text = QStringLiteral("Protokolldatei nicht lesbar: %1").arg(f.errorString());
+        p.text = QSATZ("Protokolldatei nicht lesbar: %1").arg(f.errorString());
         return p;
     }
     return pruefeDigiProtokoll(f.readAll(), ankerNr, ankerHash);

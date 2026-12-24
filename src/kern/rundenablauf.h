@@ -247,6 +247,9 @@ std::string rundeMitArtikel(const std::string &name);
 // Name nach der Lage im Turnier: erste Kreuzrunde „Vorrunde“, weitere
 // „n. Zwischenrunde“, Hoffnungsrunde „Hoffnungsrunde“, sonst „Endrunde“.
 std::string rundenName(const Turnier &t, int rundenIndex);
+// Derselbe Name englisch (kern/begriffe.h); „Semi-final“ für die Zwischenrunde,
+// auf die laut Turnier oder Rundenplan die Endrunde folgt.
+std::string rundenNameEnglisch(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
 
 // Vorgabe der Gruppenzahl für die Auslosung: eine Gruppe je angefangene 8 Paare
 // (im Zeitplan einstellbar: `paareJeGruppe`).

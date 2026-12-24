@@ -1,4 +1,5 @@
 #include "druckoptionen.h"
+#include "anzeigenamen.h"
 
 #include "designer.h"
 #include "starterbezeichnung.h"
@@ -260,7 +261,7 @@ void StartnummernDialog::aktualisiere()
     m_nummer->setEnabled(art == 3);
     const Dokument d = startnummern(m_v, auftrag());
     if (!d.fehler.isEmpty())
-        m_info->setText(d.fehler);
+        m_info->setText(kernText(d.fehler));
     else
         m_info->setText(tr("%1 Startnummern auf %2 Blatt")
                             .arg(startnummernFuer(m_v, auftrag()).size())
@@ -432,7 +433,7 @@ void UrkundenDialog::aktualisiere()
     m_komplett->setEnabled(fest);
     m_vordruck->setEnabled(fest);
     const Dokument d = urkunden(m_v, auftrag());
-    m_info->setText(d.fehler.isEmpty() ? tr("%1 Urkunden").arg(d.freieSeiten.size()) : d.fehler);
+    m_info->setText(d.fehler.isEmpty() ? tr("%1 Urkunden").arg(d.freieSeiten.size()) : kernText(d.fehler));
 }
 
 } // namespace tz

@@ -1,5 +1,8 @@
 #include "uebersicht.h"
 
+#include "anzeigenamen.h"
+
+#include "sprache.h"
 #include "hauptfenster.h"
 #include "systemfarben.h"
 
@@ -270,9 +273,9 @@ QWidget *kachelreihe(const QList<QFrame *> &kacheln)
 // Legende der Standfarben: Farbfeld und Name, Text in Textfarbe.
 QLabel *standLegende()
 {
-    auto *l = new QLabel(QStringLiteral("<span style='color:%1'>■</span> erledigt &nbsp;&nbsp; "
-                                        "<span style='color:%2'>■</span> läuft &nbsp;&nbsp; "
-                                        "<span style='color:%3'>■</span> offen")
+    auto *l = new QLabel(QObject::tr("<span style='color:%1'>■</span> erledigt &nbsp;&nbsp; "
+                                     "<span style='color:%2'>■</span> läuft &nbsp;&nbsp; "
+                                     "<span style='color:%3'>■</span> offen")
                              .arg(gruen().name(), blau().name(), randfarbe(Farbrolle::Keine).name()));
     l->setTextFormat(Qt::RichText);
     return l;
@@ -299,7 +302,7 @@ Balkenzeile standZeile(const QString &name, const Standgruppe &g)
 QString tagName(const std::string &iso)
 {
     const QDate d = QDate::fromString(QString::fromStdString(iso), Qt::ISODate);
-    return d.isValid() ? QLocale(QLocale::German).toString(d, QStringLiteral("dddd, dd.MM.")) : QObject::tr("Ohne Datum");
+    return d.isValid() ? anzeigeLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM."))) : QObject::tr("Ohne Datum");
 }
 
 QString plural(int n, const QString &eins, const QString &viele)
@@ -462,12 +465,12 @@ QWidget *UebersichtSeite::baueVorbereitung(const Uebersicht &u)
                plural(static_cast<int>(u.jeTag.size()), tr("Tag"), tr("Tage")) + QStringLiteral(", ")
                    + plural(static_cast<int>(m_k.v->flaechen.size()), tr("Fläche"), tr("Flächen"))),
         kachel(tr("Starts"), QString::number(u.starts),
-               anzahl ? tr("im Schnitt %1 je Turnier").arg(QLocale(QLocale::German).toString(double(u.starts) / anzahl, 'f', 1)) : QString()),
+               anzahl ? tr("im Schnitt %1 je Turnier").arg(anzeigeLocale().toString(double(u.starts) / anzahl, 'f', 1)) : QString()),
         kachel(tr("Starter"), QString::number(u.starter), tr("aus %1").arg(plural(u.vereine, tr("Verein"), tr("Vereinen")))),
         kachel(tr("Wertungsrichter"), QString::number(u.wertungsrichter), tr("zugeteilt"))};
     if (u.startgeldSoll > 0)
-        kacheln << kachel(tr("Startgeld"), QString::fromStdString(betragText(u.startgeldSoll)),
-                          tr("davon offen %1").arg(QString::fromStdString(betragText(u.startgeldOffen))));
+        kacheln << kachel(tr("Startgeld"), anzeigeZahl(betragText(u.startgeldSoll)),
+                          tr("davon offen %1").arg(anzeigeZahl(betragText(u.startgeldOffen))));
     l->addWidget(kachelreihe(kacheln));
 
     auto *raster = new QGridLayout;
@@ -622,8 +625,8 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         kachel(tr("Zeitplan"), plan, planText, planRolle),
         kachel(tr("Nachmeldungen"), QString::number(u.nachmeldungen), tr("von %1").arg(plural(u.starts, tr("Start"), tr("Starts"))))};
     if (u.startgeldSoll > 0)
-        kacheln << kachel(tr("Startgeld offen"), QString::fromStdString(betragText(u.startgeldOffen)),
-                          tr("von %1").arg(QString::fromStdString(betragText(u.startgeldSoll))), Farbrolle::Keine,
+        kacheln << kachel(tr("Startgeld offen"), anzeigeZahl(betragText(u.startgeldOffen)),
+                          tr("von %1").arg(anzeigeZahl(betragText(u.startgeldSoll))), Farbrolle::Keine,
                           [this] { emit startgeldGewuenscht(); }, tr("Klick öffnet das Startgeld"));
     l->addWidget(kachelreihe(kacheln));
     if (m_reste > 0) {
@@ -659,11 +662,11 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
                        : schritt == Ablaufschritt::Qualifikation     ? tr("nächste Runde festlegen")
                                                                      : tr("bereit zum Auswerten"));
         if (t.datum != m_tag && !t.datum.empty())
-            zusatz << QLocale(QLocale::German).toString(QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate), QStringLiteral("ddd dd.MM."));
+            zusatz << anzeigeLocale().toString(QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate), datumsmuster(QStringLiteral("ddd dd.MM.")));
         if (a.art == Art::Stichrunde)
             zusatz << tr("Stichrunde");
         else if (letzte >= 0)
-            zusatz << QString::fromStdString(rundenName(t, letzte)) + tr(" mit %1").arg(t.runden.back().startnummern.size());
+            zusatz << anzeigeRunde(t, letzte) + tr(" mit %1").arg(t.runden.back().startnummern.size());
         if (t.flaecheId)
             zusatz << flaechenName(t.flaecheId);
         z.zusatz = zusatz.join(QStringLiteral(" · "));
@@ -700,7 +703,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         if (geplant.isValid() && !t.uhrzeit.empty()) {
             const qint64 minuten = geplant.secsTo(jetzt()) / 60;
             if (geplant.date() != jetzt().date())
-                zusatz << QLocale(QLocale::German).toString(geplant, QStringLiteral("ddd HH:mm"));
+                zusatz << anzeigeLocale().toString(geplant, QStringLiteral("ddd HH:mm"));
             else if (minuten >= 5)
                 zusatz << tr("%1 ⚠ seit %2 min fällig").arg(QString::fromStdString(t.uhrzeit)).arg(minuten);
             else

@@ -470,6 +470,19 @@ private slots:
         QVERIFY(r->rawHeader("Cache-Control").contains("no-store"));
         r->deleteLater();
 
+        hole(QStringLiteral("/api/monitor?sprache=en"), &roh, &r);
+        r->deleteLater();
+        const QJsonObject en = QJsonDocument::fromJson(roh).object();
+        QCOMPARE(en["titel"].toString(), QString("Winterball (Testdaten)"));
+        const QJsonObject bild = en["bildschirme"].toArray().last().toObject();
+        QCOMPARE(bild["turnier"].toString(), QString("Adult B Standard"));
+        QCOMPARE(bild["ueberschrift"].toString(), QString("Final result"));
+        QCOMPARE(bild["untertitel"].toString(), QString("3 entrants"));
+        QCOMPARE(bild["zeilen"].toArray()[0].toObject()["platz"].toString(), QString("1"));
+        QCOMPARE(bild["zeilen"].toArray()[0].toObject()["name"].toString(), QString("Pat301 Muster / Kim301 Probe"));
+        hole(QStringLiteral("/api/monitor"), &roh, &r);
+        r->deleteLater();
+
         const QJsonObject o = QJsonDocument::fromJson(roh).object();
         QCOMPARE(o["titel"].toString(), QString("Winterball (Testdaten)"));
         QCOMPARE(o["version"].toString().size(), 16);

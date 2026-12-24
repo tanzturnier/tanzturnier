@@ -7,6 +7,9 @@
 // Siegerehrung nur, wenn die Endrunde vollständig und fehlerfrei ausgewertet
 // ist. In allen anderen Fällen bleibt die Szene leer, mit Hinweis.
 #include "flaggen.h"
+
+#include "anzeigenamen.h"
+#include "sprache.h"
 #include "videoausgabe.h"
 #include "starterbezeichnung.h"
 
@@ -48,7 +51,7 @@ QString q(const std::string &s)
 
 QString tr(const char *text)
 {
-    return QCoreApplication::translate("tz::Videoszene", text);
+    return QCoreApplication::translate("tz", text);
 }
 
 Videoszene leereSzene(const QString &hinweis)
@@ -265,7 +268,7 @@ void setzeSpalten(Videoszene &s, const std::vector<std::string> &taenze)
 {
     for (const std::string &tanz : taenze) {
         const std::string kurz = tanzkuerzel(tanz);
-        s.spalten << (taenze.size() <= 5 || kurz.empty() ? q(tanz) : q(kurz));
+        s.spalten << (taenze.size() <= 5 || kurz.empty() ? anzeigeTanz(tanz) : anzeigeTanzkuerzel(tanz));
     }
     s.summenspalte = taenze.size() > 1;
     if (s.summenspalte)
@@ -278,9 +281,9 @@ QStringList ajsWerte(const AjsPaarergebnis &p, bool gesamt)
     QStringList aus;
     for (std::size_t i = 0; i < p.taenze.size(); ++i)
         aus << (p.gewertetBis >= 0 && static_cast<int>(i) >= p.gewertetBis ? QStringLiteral("–")
-                                                                           : q(ajsPunkteText(p.taenze[i].summe)));
+                                                                           : anzeigeZahl(ajsPunkteText(p.taenze[i].summe)));
     if (gesamt)
-        aus << q(ajsPunkteText(p.gesamt));
+        aus << anzeigeZahl(ajsPunkteText(p.gesamt));
     return aus;
 }
 
@@ -310,7 +313,7 @@ QString zielfinale(const Turnier &t, const Phase &p, const Regelwerk &regeln, in
         for (const Ziel &z : u.ziele)
             if (z.feld == "gewaehlte") {
                 const Phase *ziel = b.ablauf->phase(z.ziel);
-                return ziel && ziel->typ == Phasentyp::Platzierung ? q(ziel->name) : QString();
+                return ziel && ziel->typ == Phasentyp::Platzierung ? anzeigeRundenname(q(ziel->name)) : QString();
             }
     }
     return QString();
@@ -358,7 +361,7 @@ QString bisherigeFuehrung(const Turnier &t, const Runde &r, int startnummer)
     for (std::size_t i : e.rangfolge) {
         const AjsPaarergebnis &p = e.paare[i];
         if (!p.letzter && !p.disqualifiziert && std::find(folge.begin(), bis, p.startnummer) != bis)
-            return tr("Bisherige Führung: %1").arg(q(ajsPunkteText(p.gesamt)));
+            return tr("Bisherige Führung: %1").arg(anzeigeZahl(ajsPunkteText(p.gesamt)));
     }
     return QString();
 }
@@ -475,7 +478,7 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
         return leereSzene(tr("Keine Startnummer dieser Runde gewählt."));
     const AjsAuswertung e = ajsZwischenstand(t, r, w.tanz + 1);
     const AjsPaarergebnis *p = e.auswertbar ? ajsPaar(e, w.startnummer) : nullptr;
-    const QString tanz = q(taenze[static_cast<std::size_t>(w.tanz)]);
+    const QString tanz = anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]);
     if (!p)
         return leereSzene(tr("Startnummer %1: Die Wertungen bis einschließlich %2 sind noch nicht vollständig.").arg(w.startnummer).arg(tanz));
     if (p->letzter || (p->gewertetBis >= 0 && w.tanz >= p->gewertetBis))
@@ -495,13 +498,13 @@ Videoszene punkteszene(const Veranstaltung &v, const Turnier &t, const Runde &r,
     for (std::size_t i = 0; i < te.komponenten.size(); ++i) {
         const AjsKomponentenergebnis &k = te.komponenten[i];
         const AjsKomponentenregel &regel = r.ajs.regeln.komponenten[i];
-        feld(q(k.kuerzel), q(regel.name), q(ajsPunkteText(ajsGewichtet(k.ergebnis, regel.gewicht))));
+        feld(q(k.kuerzel), q(regel.name), anzeigeZahl(ajsPunkteText(ajsGewichtet(k.ergebnis, regel.gewicht))));
     }
     if (te.abzug > 0)
-        feld(QString(), tr("Abzug"), QStringLiteral("−") + q(ajsPunkteText(te.abzug)));
+        feld(QString(), tr("Abzug"), QStringLiteral("−") + anzeigeZahl(ajsPunkteText(te.abzug)));
     if (w.tanz > 0)
-        feld(QString(), tanz, q(ajsPunkteText(te.summe)));
-    feld(QString(), tr("Gesamt"), q(ajsPunkteText(p->gesamt)));
+        feld(QString(), tanz, anzeigeZahl(ajsPunkteText(te.summe)));
+    feld(QString(), tr("Gesamt"), anzeigeZahl(ajsPunkteText(p->gesamt)));
     feld(QString(), tr("Platz"), q(platzText(p->platz)));
     const auto im = std::count_if(e.paare.begin(), e.paare.end(), [](const AjsPaarergebnis &x) { return !x.letzter; });
     s.zeilen.last().rechtsUnten = tr("von %1").arg(im);
@@ -538,12 +541,12 @@ QList<Videozeile> kategorienListe(Videoszene &s, const Veranstaltung &v, const T
             z.rechtsUnten.clear();
         } else {
             for (std::size_t k = 0; k < te.komponenten.size(); ++k)
-                z.werte << q(ajsPunkteText(ajsGewichtet(te.komponenten[k].ergebnis, r.ajs.regeln.komponenten[k].gewicht)));
+                z.werte << anzeigeZahl(ajsPunkteText(ajsGewichtet(te.komponenten[k].ergebnis, r.ajs.regeln.komponenten[k].gewicht)));
             if (abzug)
-                z.werte << (te.abzug > 0 ? QStringLiteral("−") + q(ajsPunkteText(te.abzug)) : QStringLiteral("–"));
+                z.werte << (te.abzug > 0 ? QStringLiteral("−") + anzeigeZahl(ajsPunkteText(te.abzug)) : QStringLiteral("–"));
             if (tanz > 0)
-                z.werte << q(ajsPunkteText(te.summe));
-            z.werte << q(ajsPunkteText(p.gesamt));
+                z.werte << anzeigeZahl(ajsPunkteText(te.summe));
+            z.werte << anzeigeZahl(ajsPunkteText(p.gesamt));
         }
         if (r.einzelvortrag && z.flagge.startsWith(QLatin1String("land/")))
             z.kuerzel = flaggentext(z.flagge);
@@ -568,7 +571,7 @@ void setzeLegende(Videoszene &s, const Runde &r)
 struct Tanzteil {
     std::size_t von = 0, bis = 0;
     bool geteilt = false;
-    QString text() const { return tr("Tanz %1 bis %2").arg(von + 1).arg(bis); }
+    QString text() const { return QCoreApplication::translate("tz", "Tanz %1 bis %2").arg(von + 1).arg(bis); }
 };
 
 Tanzteil setzeTanzspalten(Videoszene &s, const std::vector<std::string> &taenze, int seite)
@@ -597,17 +600,17 @@ bool setzeTanzseite(Videoszene &s, QList<Videozeile> alle, const Tanzteil &t, in
 
 QString datumText(const Veranstaltung &v)
 {
-    const QLocale de(QLocale::German, QLocale::Germany);
+    const QLocale de = anzeigeLocale();
     const QDate von = QDate::fromString(q(v.datumVon), Qt::ISODate);
     const QDate bis = QDate::fromString(q(v.datumBis), Qt::ISODate);
     if (!von.isValid())
         return QString();
     if (!bis.isValid() || bis == von)
-        return de.toString(von, QStringLiteral("d. MMMM yyyy"));
-    return de.toString(von, von.year() != bis.year()  ? QStringLiteral("d. MMMM yyyy")
-                            : von.month() != bis.month() ? QStringLiteral("d. MMMM")
-                                                         : QStringLiteral("d."))
-        + QStringLiteral(" bis ") + de.toString(bis, QStringLiteral("d. MMMM yyyy"));
+        return de.toString(von, datumsmuster(QStringLiteral("d. MMMM yyyy")));
+    return de.toString(von, von.year() != bis.year()  ? datumsmuster(QStringLiteral("d. MMMM yyyy"))
+                            : von.month() != bis.month() ? datumsmuster(QStringLiteral("d. MMMM"))
+                                                         : datumsmuster(QStringLiteral("d.")))
+        + QStringLiteral(" bis ") + de.toString(bis, datumsmuster(QStringLiteral("d. MMMM yyyy")));
 }
 
 // Fläche des gewählten Turniers; ohne Turnier oder ohne Block dort die erste.
@@ -641,7 +644,7 @@ Videoszene zeitplanSzene(const Veranstaltung &v, const Videowahl &w)
     // Fläche nur nennen, wenn es mehrere gibt; ein anderer Tag gehört immer dazu.
     QString wo = p.flaechen.size() > 1 && !f->name.empty() ? tr("Fläche %1").arg(q(f->name)) : QString();
     if (!p.prognose && p.tag != zeit.substr(0, 10))
-        wo = verbinde(wo, QLocale(QLocale::German).toString(QDate::fromString(q(p.tag), Qt::ISODate), QStringLiteral("dddd, d. MMMM")));
+        wo = verbinde(wo, anzeigeLocale().toString(QDate::fromString(q(p.tag), Qt::ISODate), datumsmuster(QStringLiteral("dddd, d. MMMM"))));
 
     Videoszene s;
     if (w.bild == Videobild::AlsNaechstes) {
@@ -716,7 +719,7 @@ QString videoRundenName(const Turnier &t, int runde)
         if (istPlatzierungsrunde(r) && r.feldAus.runde >= 0 && r.feldAus.liste == Feldliste::Uebrige)
             return tr("Kleines Finale");
     }
-    return q(rundenName(t, runde));
+    return anzeigeRunde(t, runde);
 }
 
 bool videoNachrangig(const Turnier &t, int runde)
@@ -755,12 +758,12 @@ QString videoStarterName(const Veranstaltung &v, const Turnier &t, int startnumm
 QString videoTurnierName(const Turnier &t)
 {
     if (!t.titel.empty())
-        return q(t.titel);
+        return anzeigeBezeichnung(q(t.titel));
     QStringList teile;
     for (const std::string *x : {&t.startgruppe, &t.startklasse, &t.turnierart})
         if (!x->empty())
             teile << q(*x);
-    return teile.join(QLatin1Char(' '));
+    return anzeigeBezeichnung(teile.join(QLatin1Char(' ')));
 }
 
 bool videoErgebnisSteht(const Turnier &t)
@@ -1128,15 +1131,15 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         const auto ti = static_cast<std::size_t>(w.tanz);
         const AjsAuswertung e = ajsZwischenstand(t, r, w.tanz + 1);
         if (!e.auswertbar || !e.vollstaendig)
-            return leereSzene(tr("%1 ist noch nicht für alle vollständig gewertet.").arg(q(taenze[ti])));
+            return leereSzene(tr("%1 ist noch nicht für alle vollständig gewertet.").arg(anzeigeTanz(taenze[ti])));
         QList<Videozeile> alle = kategorienListe(s, v, t, r, e, w.tanz);
         ohnePlatzNachUnten(alle);
         s.form = Videoform::Liste;
         if (!setzeSeite(s, alle, w.seite))
             return leereSzene(tr("Diese Seite gibt es nicht."));
         s.titel = r.einzelvortrag ? tr("Punkte %1").arg(rname)
-            : taenze.size() > 1 ? tr("Punkte %1, Tanz %2 von %3").arg(q(taenze[ti])).arg(w.tanz + 1).arg(taenze.size())
-                                    : tr("Punkte %1").arg(q(taenze[ti]));
+            : taenze.size() > 1 ? tr("Punkte %1, Tanz %2 von %3").arg(anzeigeTanz(taenze[ti])).arg(w.tanz + 1).arg(taenze.size())
+                                    : tr("Punkte %1").arg(anzeigeTanz(taenze[ti]));
         s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), seitenText(s, w.seite));
         return s;
     }
@@ -1262,7 +1265,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         s.form = Videoform::Bauchbinde;
         // Worum es geht: Fortschritt und Feld. Bei Einzelvorträgen gibt es keinen
         // Tanz zu nennen, dann trägt die Runde den Titel.
-        s.titel = r.einzelvortrag ? rname : q(taenze[static_cast<std::size_t>(w.tanz)]);
+        s.titel = r.einzelvortrag ? rname : anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]);
         s.untertitel = r.einzelvortrag ? videoTurnierName(t)
                                        : verbinde(verbinde(videoTurnierName(t), rname),
                                                   tr("Tanz %1 von %2").arg(w.tanz + 1).arg(static_cast<int>(taenze.size())));
@@ -1314,7 +1317,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             return leereSzene(tr("Die Gruppe ist leer."));
         if (!setzeFeld(s, v, t, gruppe, w.seite))
             return leereSzene(tr("Diese Seite gibt es nicht."));
-        const QString tanz = gueltig(taenze, w.tanz) ? q(taenze[static_cast<std::size_t>(w.tanz)]) : QString();
+        const QString tanz = gueltig(taenze, w.tanz) ? anzeigeTanz(taenze[static_cast<std::size_t>(w.tanz)]) : QString();
         s.titel = verbinde(tanz, tr("Gruppe %1 von %2").arg(w.gruppe + 1).arg(static_cast<int>(gruppen.size())));
         s.untertitel = verbinde(verbinde(videoTurnierName(t), rname), seitenText(s, w.seite));
         return s;
@@ -1351,7 +1354,7 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
                 return leereSzene(starterText(v, t, tr("Keine qualifizierten Paare.")));
             if (!setzeFeld(s, v, t, weiter, w.seite)) // std::set: aufsteigend
                 return leereSzene(tr("Diese Seite gibt es nicht."));
-            s.titel = tr("Qualifiziert für %1").arg(q(rundeMitArtikel(rundenName(t, rundeDerGewaehlten(t, w.runde)))));
+            s.titel = tr("Qualifiziert für %1").arg(anzeigeRundeMitArtikel(rundenName(t, rundeDerGewaehlten(t, w.runde))));
             s.untertitel = verbinde(verbinde(verbinde(videoTurnierName(t), rname), tr("%1 von %2 weiter")
                                         .arg(static_cast<int>(weiter.size())).arg(static_cast<int>(feld))), seitenText(s, w.seite));
             return s;

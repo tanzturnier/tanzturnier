@@ -1,4 +1,5 @@
 #include "planoptimierung.h"
+#include "kern/satz.h"
 
 #include "kern/planregeln.h"
 #include "kern/regelfassung.h"
@@ -350,7 +351,7 @@ Aufgabe stelleAuf(const Veranstaltung &v, const std::string &tag, const Zeitplan
 Planoptimierung optimiereZeitplan(const Veranstaltung &v, const std::string &tag)
 {
     Planoptimierung erg;
-    auto ohne = [&](const char *grund) {
+    auto ohne = [&](const std::string &grund) {
         erg.grund = grund;
         return erg;
     };
@@ -358,14 +359,14 @@ Planoptimierung optimiereZeitplan(const Veranstaltung &v, const std::string &tag
     for (const Zeitplantag &z : v.zeitplan.tage)
         if (z.tag == tag && !z.positionen.empty()) {
             if (sek(z.tag + "T" + z.beginn) < 0 || z.beginn.empty())
-                return ohne("Eine Fläche hat noch keinen Beginn.");
+                return ohne(satz("Eine Fläche hat noch keinen Beginn."));
             for (const Zeitplanposition &p : z.positionen)
                 if (istFest(v, p.id))
-                    return ohne("An diesem Tag hat schon ein Block begonnen. Optimiert wird nur vor dem Turnier.");
+                    return ohne(satz("An diesem Tag hat schon ein Block begonnen. Optimiert wird nur vor dem Turnier."));
         }
     const Aufgabe a = stelleAuf(v, tag, e);
     if (a.auftraege.size() < 2)
-        return ohne("An diesem Tag gibt es nichts umzuordnen.");
+        return ohne(satz("An diesem Tag gibt es nichts umzuordnen."));
 
     // Heutiger Stand mit demselben Maß.
     Lauf alt;
@@ -382,7 +383,7 @@ Planoptimierung optimiereZeitplan(const Veranstaltung &v, const std::string &tag
         wunsch.push_back(static_cast<double>(x.alt - *std::min_element(a.beginn.begin(), a.beginn.end())) / 20);
     Lauf jetzt, bester;
     if (!baue(a, wunsch, jetzt))
-        return ohne("Für diesen Plan findet sich keine Reihenfolge.");
+        return ohne(satz("Für diesen Plan findet sich keine Reihenfolge."));
     bester = jetzt;
     std::mt19937 zufall(20271);
     // Eigene Verteilung: std::uniform_* rechnet je Bibliothek anders.
@@ -434,7 +435,7 @@ Planoptimierung optimiereZeitplan(const Veranstaltung &v, const std::string &tag
     // Lohnt es sich? Mindestens eine Minute, sonst bleibt der Plan, wie er ist.
     if (bester.kosten > alt.kosten - 60) {
         warten(alt);
-        return ohne("Der Plan lässt sich nicht weiter verdichten, ohne Pausen oder eingetragene Uhrzeiten zu verletzen.");
+        return ohne(satz("Der Plan lässt sich nicht weiter verdichten, ohne Pausen oder eingetragene Uhrzeiten zu verletzen."));
     }
     warten(bester);
 
@@ -474,7 +475,7 @@ Planoptimierung optimiereZeitplan(const Veranstaltung &v, const std::string &tag
         if (harte(nachher[i]) > harte(vorher[i])) {
             erg.plan = {};
             erg.warten.clear();
-            return ohne("Kein Vorschlag gefunden, der alle Regeln einhält.");
+            return ohne(satz("Kein Vorschlag gefunden, der alle Regeln einhält."));
         }
     }
     const Zeitplanrechnung en = berechneZeitplan(w);

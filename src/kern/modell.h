@@ -137,6 +137,9 @@ struct Wertungsrichter {
     std::string name;
     Verein verein;
     std::string verbandsId;
+    // Sprache am Wertungsgerät: "de", "en"; leer = nach der Nation
+    // (kern/stammdaten.h, spracheDesWertungsrichters). Additiv 2026-12-24.
+    std::string sprache;
 };
 
 // Turnierleitung und Offizielle. `funktion` ist frei (z. B. aus dem Import

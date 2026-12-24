@@ -20,7 +20,7 @@ namespace {
 
 QString tr(const char *s, const char *c = nullptr, int n = -1)
 {
-    return QCoreApplication::translate("Pruefliste", s, c, n);
+    return QCoreApplication::translate("tz", s, c, n);
 }
 
 const QString kAblageUebernommen = QStringLiteral("uebernommen");
@@ -64,34 +64,34 @@ QString kurz(const QJsonValue &w)
 QString feldName(const QString &f)
 {
     static const QHash<QString, const char *> namen{
-        {QStringLiteral("titel"), QT_TRANSLATE_NOOP("Pruefliste", "Titel")},
-        {QStringLiteral("datumVon"), QT_TRANSLATE_NOOP("Pruefliste", "Datum von")},
-        {QStringLiteral("datumBis"), QT_TRANSLATE_NOOP("Pruefliste", "Datum bis")},
-        {QStringLiteral("turnierstaette"), QT_TRANSLATE_NOOP("Pruefliste", "Turnierstätte")},
-        {QStringLiteral("veranstalter"), QT_TRANSLATE_NOOP("Pruefliste", "Veranstalter")},
-        {QStringLiteral("ausrichter"), QT_TRANSLATE_NOOP("Pruefliste", "Ausrichter")},
-        {QStringLiteral("startnummernModus"), QT_TRANSLATE_NOOP("Pruefliste", "Startnummern")},
-        {QStringLiteral("aufstiegBerechnen"), QT_TRANSLATE_NOOP("Pruefliste", "Aufstieg berechnen")},
-        {QStringLiteral("regelwerk"), QT_TRANSLATE_NOOP("Pruefliste", "Regelwerk")},
-        {QStringLiteral("flaechen"), QT_TRANSLATE_NOOP("Pruefliste", "Fläche")},
-        {QStringLiteral("meldungen"), QT_TRANSLATE_NOOP("Pruefliste", "Meldungen")},
-        {QStringLiteral("runden"), QT_TRANSLATE_NOOP("Pruefliste", "Runden")},
-        {QStringLiteral("wertungsrichter"), QT_TRANSLATE_NOOP("Pruefliste", "Wertungsrichter")},
-        {QStringLiteral("taenze"), QT_TRANSLATE_NOOP("Pruefliste", "Tänze")},
-        {QStringLiteral("flaeche"), QT_TRANSLATE_NOOP("Pruefliste", "Fläche")},
-        {QStringLiteral("zustand"), QT_TRANSLATE_NOOP("Pruefliste", "Zustand")},
-        {QStringLiteral("vermerke"), QT_TRANSLATE_NOOP("Pruefliste", "Vermerke")},
-        {QStringLiteral("startklasse"), QT_TRANSLATE_NOOP("Pruefliste", "Startklasse")},
-        {QStringLiteral("startgruppe"), QT_TRANSLATE_NOOP("Pruefliste", "Startgruppe")},
-        {QStringLiteral("turnierart"), QT_TRANSLATE_NOOP("Pruefliste", "Turnierart")},
-        {QStringLiteral("datum"), QT_TRANSLATE_NOOP("Pruefliste", "Datum")},
-        {QStringLiteral("uhrzeit"), QT_TRANSLATE_NOOP("Pruefliste", "Uhrzeit")},
-        {QStringLiteral("startnummer"), QT_TRANSLATE_NOOP("Pruefliste", "Startnummer")},
-        {QStringLiteral("anwesenheit"), QT_TRANSLATE_NOOP("Pruefliste", "Anwesenheit")},
-        {QStringLiteral("status"), QT_TRANSLATE_NOOP("Pruefliste", "Status")},
-        {QStringLiteral("wertungen"), QT_TRANSLATE_NOOP("Pruefliste", "Wertungen")},
-        {QStringLiteral("ablauf"), QT_TRANSLATE_NOOP("Pruefliste", "Ablauf")},
-        {QStringLiteral("protokoll"), QT_TRANSLATE_NOOP("Pruefliste", "Protokoll")},
+        {QStringLiteral("titel"), QT_TRANSLATE_NOOP("tz", "Titel")},
+        {QStringLiteral("datumVon"), QT_TRANSLATE_NOOP("tz", "Datum von")},
+        {QStringLiteral("datumBis"), QT_TRANSLATE_NOOP("tz", "Datum bis")},
+        {QStringLiteral("turnierstaette"), QT_TRANSLATE_NOOP("tz", "Turnierstätte")},
+        {QStringLiteral("veranstalter"), QT_TRANSLATE_NOOP("tz", "Veranstalter")},
+        {QStringLiteral("ausrichter"), QT_TRANSLATE_NOOP("tz", "Ausrichter")},
+        {QStringLiteral("startnummernModus"), QT_TRANSLATE_NOOP("tz", "Startnummern")},
+        {QStringLiteral("aufstiegBerechnen"), QT_TRANSLATE_NOOP("tz", "Aufstieg berechnen")},
+        {QStringLiteral("regelwerk"), QT_TRANSLATE_NOOP("tz", "Regelwerk")},
+        {QStringLiteral("flaechen"), QT_TRANSLATE_NOOP("tz", "Fläche")},
+        {QStringLiteral("meldungen"), QT_TRANSLATE_NOOP("tz", "Meldungen")},
+        {QStringLiteral("runden"), QT_TRANSLATE_NOOP("tz", "Runden")},
+        {QStringLiteral("wertungsrichter"), QT_TRANSLATE_NOOP("tz", "Wertungsrichter")},
+        {QStringLiteral("taenze"), QT_TRANSLATE_NOOP("tz", "Tänze")},
+        {QStringLiteral("flaeche"), QT_TRANSLATE_NOOP("tz", "Fläche")},
+        {QStringLiteral("zustand"), QT_TRANSLATE_NOOP("tz", "Zustand")},
+        {QStringLiteral("vermerke"), QT_TRANSLATE_NOOP("tz", "Vermerke")},
+        {QStringLiteral("startklasse"), QT_TRANSLATE_NOOP("tz", "Startklasse")},
+        {QStringLiteral("startgruppe"), QT_TRANSLATE_NOOP("tz", "Startgruppe")},
+        {QStringLiteral("turnierart"), QT_TRANSLATE_NOOP("tz", "Turnierart")},
+        {QStringLiteral("datum"), QT_TRANSLATE_NOOP("tz", "Datum")},
+        {QStringLiteral("uhrzeit"), QT_TRANSLATE_NOOP("tz", "Uhrzeit")},
+        {QStringLiteral("startnummer"), QT_TRANSLATE_NOOP("tz", "Startnummer")},
+        {QStringLiteral("anwesenheit"), QT_TRANSLATE_NOOP("tz", "Anwesenheit")},
+        {QStringLiteral("status"), QT_TRANSLATE_NOOP("tz", "Status")},
+        {QStringLiteral("wertungen"), QT_TRANSLATE_NOOP("tz", "Wertungen")},
+        {QStringLiteral("ablauf"), QT_TRANSLATE_NOOP("tz", "Ablauf")},
+        {QStringLiteral("protokoll"), QT_TRANSLATE_NOOP("tz", "Protokoll")},
     };
     const auto it = namen.constFind(f);
     return it == namen.constEnd() ? f : tr(it.value());

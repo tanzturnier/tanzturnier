@@ -1,4 +1,5 @@
 #include "layoutdatei.h"
+#include "kern/qsatz.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -178,11 +179,11 @@ QJsonObject layoutVorlageNachJson(const Layout &l, const std::vector<LayoutBild>
 bool layoutVorlageAusJson(const QJsonObject &o, Layout &l, std::vector<LayoutBild> &bilder, QString *fehler)
 {
     if (o["art"].toString() != QLatin1String("tanzturnier-layout") || !o["layout"].isObject()) {
-        setzeFehler(fehler, QStringLiteral("Die Datei ist keine Layout-Vorlage."));
+        setzeFehler(fehler, QSATZ("Die Datei ist keine Layout-Vorlage."));
         return false;
     }
     if (o["format"].toInt() < 1 || o["format"].toInt() > 1) {
-        setzeFehler(fehler, QStringLiteral("Unbekannte Formatversion %1 der Layout-Vorlage").arg(o["format"].toInt()));
+        setzeFehler(fehler, QSATZ("Unbekannte Formatversion %1 der Layout-Vorlage").arg(o["format"].toInt()));
         return false;
     }
     l = layoutAusJson(o["layout"].toObject());

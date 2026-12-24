@@ -1,4 +1,5 @@
 #include "onlinedialog.h"
+#include "anzeigenamen.h"
 
 #include "systemfarben.h"
 #include "upload/zugangsdaten.h"
@@ -174,7 +175,7 @@ void OnlineDialog::accept()
         if (!geheimspeicher().schreibe(konto(m_v, z.adresse), z.schluessel, m_merken->isChecked(), &fehler)) {
             // Er gilt trotzdem für diese Sitzung; ein zweites OK schließt.
             zeigeMeldung(false, tr("Der Schlüssel ließ sich nicht im %1 speichern (%2). Er gilt nur, bis das Programm endet.")
-                                    .arg(geheimspeicher().name(), fehler));
+                                    .arg(kernText(geheimspeicher().name()), kernText(fehler)));
             m_merken->setChecked(false);
             return;
         }

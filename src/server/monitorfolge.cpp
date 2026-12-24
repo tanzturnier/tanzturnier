@@ -1,5 +1,6 @@
 #include "monitorfolge.h"
 
+#include "kern/satz.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/gesamtergebnis.h"
@@ -60,7 +61,7 @@ std::string turnierTitel(const Turnier &t)
     for (const std::string *teil : {&t.startgruppe, &t.startklasse, &t.turnierart})
         if (!teil->empty())
             s += (s.empty() ? "" : " ") + *teil;
-    return s.empty() ? "Turnier " + std::to_string(t.id) : s;
+    return s.empty() ? satz("Turnier %1", t.id) : s;
 }
 
 bool endrundeAuswertbar(const Turnier &t)
@@ -100,7 +101,7 @@ int zahl(std::size_t n)
 
 std::string paareText(std::size_t n)
 {
-    return std::to_string(n) + " Starter";
+    return satz("%1 Starter", n);
 }
 
 Monitorzeile zeileFuer(const Veranstaltung &v, const Turnier &t, int nummer)
@@ -158,7 +159,7 @@ void haengeGruppenAn(std::vector<Bildschirm> &aus, const Bildschirm &vorlage, co
     for (const Monitorgruppe &g : gruppen) {
         for (std::size_t i = 0; i < g.nummern.size(); i += maxNummern) {
             Monitorgruppe s;
-            s.name = i == 0 ? g.name : g.name + " (Fortsetzung)";
+            s.name = i == 0 ? g.name : satz("%1 (Fortsetzung)", g.name);
             const std::size_t ende = std::min(g.nummern.size(), i + maxNummern);
             s.nummern.assign(g.nummern.begin() + static_cast<std::ptrdiff_t>(i),
                              g.nummern.begin() + static_cast<std::ptrdiff_t>(ende));
@@ -207,23 +208,23 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Turnier &t, int r
         std::vector<Monitorgruppe> gruppen;
         if (reihenfolge) {
             Monitorgruppe g;
-            g.name = "Startreihenfolge";
+            g.name = satz("Startreihenfolge");
             for (const auto &x : tanz)
                 g.nummern.push_back(x.front());
             gruppen.push_back(std::move(g));
         } else {
             for (std::size_t i = 0; i < tanz.size(); ++i)
-                gruppen.push_back(Monitorgruppe{"Gruppe " + std::to_string(i + 1), tanz[i]});
+                gruppen.push_back(Monitorgruppe{satz("Gruppe %1", i + 1), tanz[i]});
         }
         Bildschirm b;
         b.art = Bildschirmart::Auslosung;
         b.dauer = a.dauerAuslosung;
         b.turnier = turnierTitel(t);
-        b.ueberschrift = rundenName(t, ri) + (reihenfolge ? " – Startreihenfolge" : " – Gruppeneinteilung");
+        b.ueberschrift = reihenfolge ? satz("%1 – Startreihenfolge", rundenName(t, ri)) : satz("%1 – Gruppeneinteilung", rundenName(t, ri));
         if (alleGleich)
-            b.untertitel = los.size() > 1 || taenze.size() > 1 ? "für alle Tänze" : (taenze.empty() ? "" : taenze.front());
+            b.untertitel = los.size() > 1 || taenze.size() > 1 ? satz("für alle Tänze") : (taenze.empty() ? std::string() : taenze.front());
         else
-            b.untertitel = d < taenze.size() ? taenze[d] : "Tanz " + std::to_string(d + 1);
+            b.untertitel = d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1);
         haengeGruppenAn(aus, b, gruppen, a.zeilen);
     }
 }
@@ -251,8 +252,8 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
         b.art = Bildschirmart::Qualifizierte;
         b.dauer = a.dauerQualifizierte;
         b.turnier = turnierTitel(t);
-        b.ueberschrift = "Qualifiziert für " + rundeMitArtikel(naechste);
-        b.untertitel = "nach der " + diese + " · " + paareText(weiter.size());
+        b.ueberschrift = satz("Qualifiziert für %1", rundeMitArtikel(naechste));
+        b.untertitel = satz("nach der %1 · %2", diese, paareText(weiter.size()));
         haengeNummernAn(aus, b, weiter, a.zeilen * kNummernJeZeile);
     }
     if (a.ausgeschiedene) {
@@ -269,7 +270,7 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
         b.art = Bildschirmart::Ausgeschiedene;
         b.dauer = a.dauerAusgeschiedene;
         b.turnier = turnierTitel(t);
-        b.ueberschrift = "Ausgeschieden in der " + diese;
+        b.ueberschrift = satz("Ausgeschieden in der %1", diese);
         b.untertitel = paareText(zeilen.size());
         haengeZeilenAn(aus, b, zeilen, a.zeilen);
     }
@@ -316,7 +317,7 @@ void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
     b.art = Bildschirmart::Ergebnis;
     b.dauer = a.dauerErgebnis;
     b.turnier = turnierTitel(t);
-    b.ueberschrift = "Endergebnis";
+    b.ueberschrift = satz("Endergebnis");
     b.untertitel = paareText(zeilen.size());
     haengeZeilenAn(aus, b, zeilen, a.zeilen);
 }
@@ -336,21 +337,22 @@ void startlistenBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v
     b.art = Bildschirmart::Startliste;
     b.dauer = a.dauerStartliste;
     b.turnier = turnierTitel(t);
-    b.ueberschrift = "Startliste";
-    b.untertitel = (t.uhrzeit.empty() ? std::string() : "Beginn " + t.uhrzeit + " Uhr · ") + paareText(zeilen.size());
+    b.ueberschrift = satz("Startliste");
+    b.untertitel = t.uhrzeit.empty() ? paareText(zeilen.size())
+                                       : satz("Beginn %1 Uhr · %2", t.uhrzeit, paareText(zeilen.size()));
     haengeZeilenAn(aus, b, zeilen, a.zeilen);
 }
 
 // Je Fläche der laufende und die nächsten Blöcke, so viele wie auf einen Bildschirm passen.
 void zeitplanBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, const Monitorauswahl &a, const std::string &jetzt)
 {
-    const Programm p = berechneProgramm(v, programmtag(v, jetzt), jetzt, false, a.flaecheId);
+    const Programm p = berechneProgramm(v, programmtag(v, jetzt), jetzt, a.englisch, a.flaecheId);
     for (const Programmflaeche &f : p.flaechen) {
         Bildschirm b;
         b.art = Bildschirmart::Zeitplan;
         b.dauer = a.dauerZeitplan;
-        b.turnier = f.name.empty() ? "Zeitplan" : "Fläche " + f.name;
-        b.ueberschrift = f.name.empty() ? "" : "Zeitplan";
+        b.turnier = f.name.empty() ? satz("Zeitplan") : satz("Fläche %1", f.name);
+        b.ueberschrift = f.name.empty() ? std::string() : satz("Zeitplan");
         for (const Programmpunkt &x : f.punkte) {
             if (x.stand == Prognosezeit::Stand::Beendet)
                 continue;
@@ -362,7 +364,7 @@ void zeitplanBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
         }
         // Anderer Tag: Datum dazu, sonst hielte man die Zeiten für heutige.
         if (p.tag.substr(0, 10) != jetzt.substr(0, 10) && p.tag.size() >= 10)
-            b.untertitel = "am " + p.tag.substr(8, 2) + "." + p.tag.substr(5, 2) + ".";
+            b.untertitel = satz("am %1.%2.", p.tag.substr(8, 2), p.tag.substr(5, 2));
         if (!b.bloecke.empty())
             aus.push_back(std::move(b));
     }

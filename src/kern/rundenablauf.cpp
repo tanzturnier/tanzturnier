@@ -1,6 +1,8 @@
 #include "rundenablauf.h"
+#include "kern/satz.h"
 
 #include "kern/ajs.h"
+#include "kern/begriffe.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
 
@@ -622,7 +624,24 @@ std::string rundenName(const Turnier &t, int ri)
     int zwischen = 0;
     for (int j = 1; j <= ri; ++j)
         zwischen += istAuswahlrunde(t.runden[static_cast<std::size_t>(j)]) && !istHoffnungsrunde(t, j);
-    return std::to_string(zwischen) + ". Zwischenrunde";
+    return satz("%1. Zwischenrunde", zwischen);
+}
+
+std::string rundenNameEnglisch(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    const std::string de = rundenName(t, ri);
+    const std::size_t naechste = static_cast<std::size_t>(ri) + 1;
+    bool vorEndrunde = false;
+    if (ri > 0 && naechste < t.runden.size()) {
+        vorEndrunde = istPlatzierungsrunde(t.runden[naechste]);
+    } else if (ri > 0 && naechste == t.runden.size() && !platzierungErreicht(t)) {
+        // Nächste Runde noch nicht angelegt: Plan wie bei den Ausdrucken (druck, rundenEintraege).
+        const auto plan = sternchenWirksam(t, regeln)
+            ? rundenplanDesTurniers(t, false, regeln)
+            : schlageRundenfolgeVor(static_cast<int>(t.runden.front().startnummern.size()), true, regeln);
+        vorEndrunde = naechste + 1 == plan.size(); // der Plan endet mit der Endrunde
+    }
+    return englischerRundenname(de, vorEndrunde);
 }
 
 bool kreuzeLiegenVor(const Runde &r)
@@ -687,8 +706,7 @@ std::string pruefeSternchen(const std::string &turnierform, int paare, int geset
         return {};
     const bool betroffen = std::find(s.formen.begin(), s.formen.end(), turnierform) != s.formen.end();
     if (betroffen && paare < s.mindestpaare)
-        return "Sternchen erst ab " + std::to_string(s.mindestpaare) + " Paaren (TSO F I 4.2.4.1/4.4.4.1); gemeldet sind "
-               + std::to_string(paare) + " Paare.";
+        return satz("Sternchen erst ab %1 Paaren (TSO F I 4.2.4.1/4.4.4.1); gemeldet sind %2 Paare.", s.mindestpaare, paare);
     return {};
 }
 
@@ -838,9 +856,9 @@ std::string sternchenSperreErsteRunde(const Turnier &t, const Regelwerk &regeln,
         std::string nr;
         for (const auto &s : ohneZr)
             nr += (nr.empty() ? "" : ", ") + s;
-        return "Sternchenpaare (" + nr + ") sind für eine Runde gesetzt, die bei " + std::to_string(paare)
-               + " Paaren keine Zwischenrunde ist (TSO F I 4.2.4.1: ein Stern = 1., zwei Sterne = 2. Zwischenrunde). "
-                 "Bitte die Markierung in der Startliste prüfen.";
+        return satz("Sternchenpaare (%1) sind für eine Runde gesetzt, die bei %2 Paaren keine Zwischenrunde ist (TSO F I "
+                    "4.2.4.1: ein Stern = 1., zwei Sterne = 2. Zwischenrunde). Bitte die Markierung in der Startliste prüfen.",
+                    nr, paare);
     }
     // Die Runde vor einer Einstiegsrunde muss nach Abzug noch eine Zwischenrunde
     // ansteuern (Kreuzvorgabe über der Endrundengröße); sonst regelt die TSO den
@@ -852,10 +870,10 @@ std::string sternchenSperreErsteRunde(const Turnier &t, const Regelwerk &regeln,
             continue;
         const int k = kreuzvorgabeOhneGesetzte(plan[i].kreuze, gesetzteDanach);
         if (k <= endrunde)
-            return "Kreuzvorgabe vor Runde " + std::to_string(i + 2) + " nach Abzug der " + std::to_string(gesetzteDanach)
-                   + " Sternchenpaare (TSO F I 6.5.4.7) nur " + std::to_string(k) + "; die Runde mit den Gesetzten "
-                   + "wäre dann keine Zwischenrunde mehr. Die TSO regelt diesen Fall nicht; bitte mit der "
-                     "Turnierleitung/Chairperson klären und die Sternchen in der Startliste anpassen.";
+            return satz("Kreuzvorgabe vor Runde %1 nach Abzug der %2 Sternchenpaare (TSO F I 6.5.4.7) nur %3; die Runde mit den "
+                        "Gesetzten wäre dann keine Zwischenrunde mehr. Die TSO regelt diesen Fall nicht; bitte mit der "
+                        "Turnierleitung/Chairperson klären und die Sternchen in der Startliste anpassen.",
+                        i + 2, gesetzteDanach, k);
     }
     return {};
 }
@@ -877,27 +895,27 @@ std::vector<std::string> sternchenHinweise(const Turnier &t, const Regelwerk &re
     const int alle = einStern + zweiSterne + weiter;
     const int paare = sternchenPaareImTurnier(t, false);
     if (alle > 0 && paare < s.mindestpaare) {
-        h.push_back(pruefeSternchen(t.turnierform, paare, alle, regeln)
-                    + " Die gesetzten Paare tanzen deshalb ab der ersten Runde.");
+        h.push_back(satz("%1 Die gesetzten Paare tanzen deshalb ab der ersten Runde.",
+                         pruefeSternchen(t.turnierform, paare, alle, regeln)));
         return h;
     }
     if (const Sternchenregeln::Zeile *z = sternchenzeile(paare, regeln);
         z && (z->einStern != einStern || z->zweiSterne != zweiSterne)) {
-        std::string text = "Tabelle 4.2.4.5 (TSO F I 4.2.4/4.4.4) sieht bei " + std::to_string(paare) + " Paaren "
-                           + std::to_string(z->einStern) + " Paare mit einem Stern";
-        if (z->zweiSterne > 0 || zweiSterne > 0)
-            text += " und " + std::to_string(z->zweiSterne) + " mit zwei Sternen";
-        text += " vor; gesetzt sind " + std::to_string(einStern);
-        if (z->zweiSterne > 0 || zweiSterne > 0)
-            text += " bzw. " + std::to_string(zweiSterne);
-        text += ". Verbindlich ist die Meldezahl bei der Veröffentlichung (4.2.4.4); bei geteilten Ranglistenplätzen "
-                "werden alle betroffenen Paare gesetzt (4.2.4.3).";
-        h.push_back(text);
+        h.push_back(
+            z->zweiSterne > 0 || zweiSterne > 0
+                ? satz("Tabelle 4.2.4.5 (TSO F I 4.2.4/4.4.4) sieht bei %1 Paaren %2 Paare mit einem Stern und %3 mit zwei "
+                       "Sternen vor; gesetzt sind %4 bzw. %5. Verbindlich ist die Meldezahl bei der Veröffentlichung (4.2.4.4); "
+                       "bei geteilten Ranglistenplätzen werden alle betroffenen Paare gesetzt (4.2.4.3).",
+                       paare, z->einStern, z->zweiSterne, einStern, zweiSterne)
+                : satz("Tabelle 4.2.4.5 (TSO F I 4.2.4/4.4.4) sieht bei %1 Paaren %2 Paare mit einem Stern vor; gesetzt sind %3. "
+                       "Verbindlich ist die Meldezahl bei der Veröffentlichung (4.2.4.4); bei geteilten Ranglistenplätzen werden "
+                       "alle betroffenen Paare gesetzt (4.2.4.3).",
+                       paare, z->einStern, einStern));
     }
     if (weiter > 0)
-        h.push_back(std::to_string(weiter) + (weiter == 1 ? " Paar ist" : " Paare sind")
-                    + " für eine spätere Runde als die zweite Zwischenrunde gesetzt; die TSO kennt nur einen oder "
-                      "zwei Sterne (F I 4.2.4.1).");
+        h.push_back(satz("%1 %2 für eine spätere Runde als die zweite Zwischenrunde gesetzt; die TSO kennt nur einen oder zwei "
+                         "Sterne (F I 4.2.4.1).",
+                         weiter, (weiter == 1 ? satz("Paar ist") : satz("Paare sind"))));
     if (alle > 0) {
         const auto plan = schlageRundenfolgeVor(paare, false, regeln);
         const auto pruefe = [&](std::size_t runde, int gesetzteDort) {
@@ -905,16 +923,17 @@ std::vector<std::string> sternchenHinweise(const Turnier &t, const Regelwerk &re
             if (gesetzteDort == 0)
                 return;
             if (plan.size() < runde || plan[runde - 1].art != Rundenart::Zwischenrunde) {
-                h.push_back("Für Runde " + std::to_string(runde) + " gesetzte Paare: Bei " + std::to_string(paare)
-                            + " Paaren sieht die Rundenfolge diese Runde nicht als Zwischenrunde vor.");
+                h.push_back(satz(
+                    "Für Runde %1 gesetzte Paare: Bei %2 Paaren sieht die Rundenfolge diese Runde nicht als Zwischenrunde vor.",
+                    runde, paare));
                 return;
             }
             const int k = kreuzvorgabeOhneGesetzte(plan[runde - 2].kreuze, gesetzteDort);
             if (k <= regeln.regeln.runden.endrundePaare)
-                h.push_back("Kreuzvorgabe vor Runde " + std::to_string(runde) + " nach Abzug der "
-                            + std::to_string(gesetzteDort) + " gesetzten Paare nur " + std::to_string(k)
-                            + " (TSO F I 6.5.4.7); die Runde mit den Gesetzten wäre keine Zwischenrunde mehr. "
-                              "Die erste Runde lässt sich so nicht anlegen.");
+                h.push_back(
+                    satz("Kreuzvorgabe vor Runde %1 nach Abzug der %2 gesetzten Paare nur %3 (TSO F I 6.5.4.7); die Runde mit "
+                         "den Gesetzten wäre keine Zwischenrunde mehr. Die erste Runde lässt sich so nicht anlegen.",
+                         runde, gesetzteDort, k));
         };
         pruefe(2, einStern);
         pruefe(3, zweiSterne);

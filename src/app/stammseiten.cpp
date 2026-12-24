@@ -1,4 +1,5 @@
 #include "stammseiten.h"
+#include "anzeigenamen.h"
 #include "kern/startgeld.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
@@ -89,7 +90,10 @@ WertungsrichterSeite::WertungsrichterSeite(Kontext &k, QWidget *eltern)
     layout->addLayout(knoepfe);
 
     m_tabelle = neueTabelle(this, {tr("Kennung"), tr("Name"), tr("Verein"), tr("LTV"), tr("Nation"), tr("Verbands-ID"),
-                               tr("Turniere")});
+                               tr("Turniere"), tr("Sprache am Gerät")});
+    m_tabelle->horizontalHeaderItem(7)->setToolTip(
+        tr("Sprache der digitalen Wertung nach der Anmeldung. „Automatisch“ nach der Nation: Deutsch für Deutschland, Österreich, die Schweiz "
+           "und Liechtenstein, sonst Englisch. Am Gerät lässt sie sich jederzeit umstellen."));
     m_tabelle->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_tabelle->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     layout->addWidget(m_tabelle, 1);
@@ -149,9 +153,35 @@ void WertungsrichterSeite::zeige(int)
         for (const Turnier &t : v.turniere)
             turniere += std::count(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), w.id) ? 1 : 0;
         m_tabelle->setItem(z, 6, festesItem(QString::number(turniere), Qt::AlignCenter));
+        auto *sprache = new QComboBox(m_tabelle);
+        sprache->setAccessibleName(tr("Sprache am Gerät"));
+        for (const char *k : {"", "de", "en"})
+            sprache->addItem(QString(), QString::fromLatin1(k));
+        sprache->setItemText(1, QStringLiteral("Deutsch"));
+        sprache->setItemText(2, QStringLiteral("English"));
+        sprache->setCurrentIndex(std::max(0, sprache->findData(qs(w.sprache))));
+        connect(sprache, &QComboBox::activated, this, [this, sprache, id = w.id] {
+            for (Wertungsrichter &x : m_k.v->wertungsrichter)
+                if (const std::string neu = ss(sprache->currentData().toString()); x.id == id && x.sprache != neu) {
+                    x.sprache = neu;
+                    m_k.geaendert();
+                }
+        });
+        m_tabelle->setCellWidget(z, 7, sprache);
+        zeigeNationssprache(z);
     }
     m_fuellt = false;
     m_zaehler->setText(tr("%1 Wertungsrichter").arg(v.wertungsrichter.size()));
+}
+
+// Erster Eintrag der Sprachauswahl nennt, was sich aus der Nation ergibt.
+void WertungsrichterSeite::zeigeNationssprache(int zeile)
+{
+    Wertungsrichter w = m_k.v->wertungsrichter[static_cast<size_t>(zeile)];
+    w.sprache.clear();
+    if (auto *box = qobject_cast<QComboBox *>(m_tabelle->cellWidget(zeile, 7)))
+        box->setItemText(0, tr("Automatisch (%1)")
+                                .arg(spracheDesWertungsrichters(*m_k.v, w) == "de" ? QStringLiteral("Deutsch") : QStringLiteral("English")));
 }
 
 void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
@@ -186,6 +216,7 @@ void WertungsrichterSeite::zelleGeaendert(QTableWidgetItem *item)
     case 5: w.verbandsId = text; break;
     default: return;
     }
+    zeigeNationssprache(item->row());
     m_k.geaendert();
 }
 
@@ -582,7 +613,7 @@ QString listenName(const Veranstaltung &v, const Starter &s)
     if (istEquality(s))
         n += QStringLiteral(" (%1)").arg(QLatin1String(kEqualityKennzeichen));
     if (istDoppelstarter(v, s))
-        n += QCoreApplication::translate("StarterSeite", " (Doppelstart)");
+        n += QCoreApplication::translate("tz::StarterSeite", " (Doppelstart)");
     return n;
 }
 } // namespace
@@ -711,7 +742,7 @@ void StarterSeite::zeigeZulassung(const Starter *s)
                 continue;
             erstes = erstes ? erstes : &t;
             for (const std::string &h : zulassungshinweise(*m_k.v, t, *s, m->startnummer, false))
-                zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + qs(h);
+                zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + kernText(h);
         }
     // Mindestalter ist nicht erfasst: bei jeder Meldung bestätigen lassen.
     if (erstes)
@@ -722,7 +753,7 @@ void StarterSeite::zeigeZulassung(const Starter *s)
             const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
             if (const Meldung *m = meldungVon(t, s->id); m && startet(*m))
                 for (const std::string &h : doppelstarthinweise(*m_k.v, t, *s, m->startnummer))
-                    zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + qs(h);
+                    zeilen << (m_k.v->turniere.size() > 1 ? anzeigeTitel(t, i) + QStringLiteral(": ") : QString()) + kernText(h);
         }
     m_zulassungHinweis->setText(zeilen.join(u'\n'));
     m_zulassungHinweis->setVisible(!zeilen.isEmpty());

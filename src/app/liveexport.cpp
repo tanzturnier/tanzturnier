@@ -1,4 +1,5 @@
 #include "liveexport.h"
+#include "anzeigenamen.h"
 
 #include "seiten.h"
 #include "upload/zugangsdaten.h"
@@ -321,10 +322,10 @@ void LiveExport::abgeschlossen(const std::string &kennung, int turnierId, const 
                    .arg(QDir::toNativeSeparators(ordner));
     else if (!erg.server.isEmpty())
         text = tr("Webseiten lokal aktualisiert, Hochladen nach %1 fehlgeschlagen (%2, %3): %4")
-                   .arg(erg.server, name, zeit, erg.fehler.value(0, tr("unbekannter Fehler")));
+                   .arg(erg.server, name, zeit, kernText(erg.fehler.value(0, tr("unbekannter Fehler"))));
     else
         text = tr("Automatischer Webseiten-Export fehlgeschlagen (%1, %2): %3")
-                   .arg(name, zeit, erg.fehler.value(0, tr("unbekannter Fehler")));
+                   .arg(name, zeit, kernText(erg.fehler.value(0, tr("unbekannter Fehler"))));
     // Unter der Veranstaltung des Laufs, und nur, wenn ihre Einstellungen noch bestehen.
     if (QSettings einst; !kennung.empty() && einst.contains(praefix(kennung) + QStringLiteral("ordner")))
         einst.setValue(praefix(kennung) + QStringLiteral("letzterLauf"), text);

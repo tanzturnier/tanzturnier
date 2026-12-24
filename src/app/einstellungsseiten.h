@@ -10,6 +10,7 @@ class QListWidgetItem;
 namespace tz {
 
 class TurniereSeite : public Seite {
+    Q_OBJECT
 public:
     explicit TurniereSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
@@ -35,6 +36,7 @@ private:
 };
 
 class FlaechenSeite : public Seite {
+    Q_OBJECT
 public:
     explicit FlaechenSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
@@ -52,6 +54,7 @@ private:
 };
 
 class PanelSeite : public Seite {
+    Q_OBJECT
 public:
     explicit PanelSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;

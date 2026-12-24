@@ -16,6 +16,7 @@
 #include "kern/fundstellen.h"
 #include "kern/rundenablauf.h"
 #include "kern/stichrunde.h"
+#include "texte/kernsaetze.h"
 
 #include <QLocale>
 #include <QMutex>
@@ -458,9 +459,11 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
          "following clause)."},
 
         // --- Arten der Vermerke im Turnierbericht (kern/ablauf.h, vermerke) ----------
-        // Nur die Art wird übersetzt; der gespeicherte Text bleibt, wie er erfasst wurde.
+        // Den Text übersetzt kernsatz() aus seiner Vorlage; Begründungen bleiben, wie sie erfasst wurden.
         {"Vermerkart|AJS", "AJS"},
         {"Vermerkart|Abschluss", "Completion"},
+        {"Vermerkart|Auslosung", "Draw"},
+        {"Vermerkart|Testmodus", "Test mode"},
         {"Vermerkart|Aufstieg durch Beschluss", "Promotion by decision"},
         {"Vermerkart|Ausfall", "Withdrawal"},
         {"Vermerkart|Chairperson", "Chairperson"},
@@ -907,6 +910,11 @@ QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &
             "und folgende Ziffer).")
              .arg(platzAusgabe(platzText(b.imErgebnis)), f);
     return x;
+}
+
+QString kernsatz(const QString &deutsch)
+{
+    return t_sprache == DruckSprache::Englisch ? mitBezeichnung(uebersetzeKernsatz(deutsch)) : deutsch;
 }
 
 QString ordnungszahl(const QString &zahl)

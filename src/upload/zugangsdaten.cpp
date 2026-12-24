@@ -1,5 +1,7 @@
 #include "zugangsdaten.h"
 
+#include "kern/qsatz.h"
+
 #include <QSettings>
 
 #if defined(Q_OS_MACOS)
@@ -41,7 +43,7 @@ void SitzungsGeheimspeicher::entferne(const QString &konto)
     m_kennwoerter.erase(konto);
 }
 
-QString SitzungsGeheimspeicher::name() const { return QStringLiteral("nur für diese Sitzung"); }
+QString SitzungsGeheimspeicher::name() const { return QSATZ("nur für diese Sitzung"); }
 
 namespace {
 
@@ -87,11 +89,11 @@ public:
     QString name() const override
     {
 #if defined(Q_OS_MACOS)
-        return QStringLiteral("Schlüsselbund");
+        return QSATZ("Schlüsselbund");
 #elif defined(Q_OS_WIN)
-        return QStringLiteral("Windows-Anmeldeinformationsverwaltung");
+        return QSATZ("Windows-Anmeldeinformationsverwaltung");
 #elif defined(TANZTURNIER_MIT_LIBSECRET)
-        return QStringLiteral("Schlüsselring des Systems");
+        return QSATZ("Schlüsselring des Systems");
 #else
         return m_sitzung.name();
 #endif
@@ -161,7 +163,7 @@ private:
         CFRelease(daten);
         if (st != errSecSuccess && fehler) {
             CFStringRef text = SecCopyErrorMessageString(st, nullptr);
-            *fehler = text ? QString::fromCFString(text) : QStringLiteral("Fehler %1").arg(st);
+            *fehler = text ? QString::fromCFString(text) : QSATZ("Fehler %1").arg(st);
             if (text)
                 CFRelease(text);
         }
@@ -203,7 +205,7 @@ private:
         c.Persist = CRED_PERSIST_LOCAL_MACHINE;
         const bool ok = CredWriteW(&c, 0);
         if (!ok && fehler)
-            *fehler = QStringLiteral("Windows-Fehler %1").arg(GetLastError());
+            *fehler = QSATZ("Windows-Fehler %1").arg(GetLastError());
         utf8.fill('\0');
         return ok;
     }

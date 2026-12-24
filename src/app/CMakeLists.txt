@@ -9,6 +9,11 @@ add_library(systemfarben STATIC systemfarben.h systemfarben.cpp systemmeldung.h 
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC Qt6::Widgets)
 
+# Sprache der Oberfläche und Kern-Namen für die Anzeige, auch für die Dialogtests.
+add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp)
+target_include_directories(sprache PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(sprache PUBLIC kern texte Qt6::Widgets)
+
 # Nativer Fensterrahmen je System (nativ/nativrahmen.h). Swift braucht Ninja oder Xcode.
 if(APPLE)
     enable_language(Swift)
@@ -133,7 +138,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload online esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport Qt6::HttpServer
+target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload online esv netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport Qt6::HttpServer
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(APPLE)
     target_link_libraries(tanzturnier PRIVATE rahmenmac "-framework IOKit" "-framework CoreFoundation") # wachhalten.cpp, DeckLink
@@ -163,14 +168,14 @@ if(BUILD_TESTING)
     # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
     add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_ajsdialog PRIVATE kern daten systemfarben Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_ajsdialog PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
     target_compile_definitions(tst_ajsdialog PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_ajsdialog COMMAND tst_ajsdialog)
     set_tests_properties(tst_ajsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Entscheidungsdialog der Turnierleitung (Regel-Engine Schritt 8).
     add_executable(tst_entscheidungsdialog tst_entscheidungsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_entscheidungsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_entscheidungsdialog PRIVATE kern daten systemfarben Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_entscheidungsdialog PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
     target_compile_definitions(tst_entscheidungsdialog PRIVATE TZ_SCHEMA2="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/schema2")
     add_test(NAME tst_entscheidungsdialog COMMAND tst_entscheidungsdialog)
     set_tests_properties(tst_entscheidungsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -233,6 +238,40 @@ if(EXISTS "${TANZTURNIER_QTBASE_DE}")
 else()
     message(WARNING "qtbase_de.qm nicht gefunden (${TANZTURNIER_QTBASE_DE}); Qt-Standardknöpfe bleiben englisch, "
                     "sofern die Übersetzung nicht zur Laufzeit im Qt-Ordner liegt.")
+endif()
+
+# Übersetzungen der Oberfläche (docs/mehrsprachigkeit.md): uebersetzungen/*.ts.
+# Eingebaut werden sie in src/texte; hier sammelt lupdate die Texte ein.
+set(TANZTURNIER_TS "${CMAKE_CURRENT_SOURCE_DIR}/uebersetzungen/tanzturnier_en.ts")
+find_package(Qt6LinguistTools ${Qt6_VERSION} QUIET)
+if(Qt6LinguistTools_FOUND)
+    # Quellen mit Texten der Oberfläche; Demo und Selbsttests nicht.
+    file(GLOB TANZTURNIER_TEXTQUELLEN CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
+        "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")
+    list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")
+    list(JOIN TANZTURNIER_TEXTQUELLEN "\n" TANZTURNIER_TEXTLISTE)
+    set(TANZTURNIER_TEXTDATEI "${CMAKE_CURRENT_BINARY_DIR}/textquellen.lst")
+    file(GENERATE OUTPUT "${TANZTURNIER_TEXTDATEI}" CONTENT "${TANZTURNIER_TEXTLISTE}\n")
+    set(TANZTURNIER_LUPDATE Qt6::lupdate -locations none -no-obsolete -source-language de_DE -target-language en_GB
+        "@${TANZTURNIER_TEXTDATEI}" -ts)
+    # Neue und geänderte Texte in die .ts übernehmen: cmake --build … --target uebersetzungen
+    add_custom_target(uebersetzungen COMMAND ${TANZTURNIER_LUPDATE} "${TANZTURNIER_TS}" VERBATIM)
+
+    if(BUILD_TESTING)
+        add_executable(tst_sprache tst_sprache.cpp)
+        target_link_libraries(tst_sprache PRIVATE sprache Qt6::Test)
+        target_compile_definitions(tst_sprache PRIVATE TZ_TS="${TANZTURNIER_TS}" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
+        add_test(NAME tst_sprache COMMAND tst_sprache)
+        set_tests_properties(tst_sprache PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        # Klassen ohne Q_OBJECT suchen ihre Texte zur Laufzeit unter dem Namen der
+        # Basisklasse und bleiben unübersetzt; lupdate meldet sie.
+        add_test(NAME uebersetzungskontexte
+            COMMAND ${TANZTURNIER_LUPDATE} "${CMAKE_CURRENT_BINARY_DIR}/kontexte_en.ts")
+        set_tests_properties(uebersetzungskontexte PROPERTIES
+            FAIL_REGULAR_EXPRESSION "Class '[^']*::[^']*' lacks Q_OBJECT;unknown namespace")
+    endif()
 endif()
 
 if(WIN32)

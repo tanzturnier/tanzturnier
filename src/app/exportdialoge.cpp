@@ -1,4 +1,7 @@
 #include "exportdialoge.h"
+#include "anzeigenamen.h"
+
+#include "sprache.h"
 #include "systemfarben.h"
 
 #include "kern/regelfassung.h"
@@ -8,6 +11,7 @@
 #include "seiten.h"
 #include "systemmeldung.h"
 
+#include <QHash>
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
@@ -580,7 +584,7 @@ EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget 
         if (rw.fehlt || rw.eigen() || rw.verband != "DTV")
             m_regelwerkWarnung = tr("Achtung: Dieses Turnier lief nicht nach einer mitgelieferten DTV-Fassung, sondern %1. "
                                     "Die ESV erwartet Turniere nach der gültigen TSO; bitte vor dem Hochladen klären.")
-                                     .arg(QString::fromStdString(regelwerkVermerk(m_v, t)));
+                                     .arg(kernText(regelwerkVermerk(m_v, t)));
     }
     if (!m_regelwerkWarnung.isEmpty()) {
         auto *w = new QLabel(QStringLiteral("<b>%1</b>").arg(esc(m_regelwerkWarnung)), this);
@@ -816,6 +820,15 @@ EsvDialog::Korrektur zielFuer(const QString &text)
 // „Wertungsrichter“ → „5 Wertungsrichtern“ (Dativ Plural für die Kopfzeile).
 QString mehrzahl(const QString &gruppe, int n)
 {
+    if (aktiveSprache() == Oberflaechensprache::Englisch) {
+        static const QHash<QString, QString> einzahl{{QStringLiteral("Startnummer"), QStringLiteral("couple")},
+                                                     {QStringLiteral("Runde"), QStringLiteral("round")},
+                                                     {QStringLiteral("Wertungsrichter"), QStringLiteral("adjudicator")},
+                                                     {QStringLiteral("Turnierleiter"), QStringLiteral("Tournament Director")},
+                                                     {QStringLiteral("Beisitzer"), QStringLiteral("Assessor")}};
+        if (const auto it = einzahl.find(gruppe); it != einzahl.end())
+            return QStringLiteral("%1 %2%3").arg(n).arg(*it, n == 1 ? QString() : QStringLiteral("s"));
+    }
     if (gruppe == QLatin1String("Startnummer"))
         return QStringLiteral("%1 %2").arg(n).arg(n == 1 ? QStringLiteral("Paar") : QStringLiteral("Paaren"));
     if (gruppe == QLatin1String("Runde"))
@@ -825,6 +838,20 @@ QString mehrzahl(const QString &gruppe, int n)
     if (gruppe == QLatin1String("Chairman"))
         return QStringLiteral("%1 Chairmen").arg(n);
     return QStringLiteral("%1 %2%3").arg(n).arg(gruppe, gruppe.endsWith(u'n') ? QString() : QStringLiteral("n"));
+}
+
+// Befundart ohne Betroffenen in der Sprache der Oberfläche. Die Vorlagen des
+// Kerns nennen den Betroffenen; hier steht ein Platzhalter davor.
+QString artText(const QString &art)
+{
+    if (art == QLatin1String("DTV-ID fehlt (Pflicht bei DTV-Paaren)."))
+        return EsvDialog::tr("DTV-ID fehlt (Pflicht bei DTV-Paaren).");
+    for (const QString &davor : {QString(), QStringLiteral(": "), QStringLiteral("X „X“: "), QStringLiteral("Runde 1: ")}) {
+        const QString s = kernText(davor + art);
+        if (s != davor + art)
+            return davor.isEmpty() ? s : s.section(QStringLiteral(": "), 1);
+    }
+    return art;
 }
 
 QString ohnePunkt(QString s)
@@ -876,7 +903,7 @@ void EsvDialog::gruppiere()
                               ? tr("%1 Personen in Paaren fehlt die DTV-ID").arg(n)
                               : tr("%1 fehlt die DTV-ID").arg(mehrzahl(gruppe, n));
             else
-                g.titel = tr("%1 – bei %2").arg(ohnePunkt(g.erlaeuterung), mehrzahl(gruppe, n));
+                g.titel = tr("%1 – bei %2").arg(ohnePunkt(artText(g.erlaeuterung)), mehrzahl(gruppe, n));
         }
         m_gruppen << gruppen;
     }
@@ -891,7 +918,8 @@ void EsvDialog::zeigeGruppen()
         const Gruppe &g = m_gruppen[gi];
         const bool fehler = g.schwere == esv::Schwere::Fehler;
         const bool klappbar = !g.eintraege.isEmpty();
-        QString text = fehler ? tr("Fehler: %1").arg(g.titel) : g.titel;
+        const QString titel = kernText(g.titel);
+        QString text = fehler ? tr("Fehler: %1").arg(titel) : titel;
         if (klappbar)
             text = QStringLiteral("▸ ") + text;
         auto *kopf = new QListWidgetItem(text, m_liste);
@@ -904,7 +932,7 @@ void EsvDialog::zeigeGruppen()
             kopf->setFont(f);
         }
         if (klappbar) {
-            kopf->setToolTip(tr("%1\nKlicken zeigt die Namen.").arg(g.erlaeuterung));
+            kopf->setToolTip(tr("%1\nKlicken zeigt die Namen.").arg(artText(g.erlaeuterung)));
             for (const QString &e : g.eintraege) {
                 auto *i = new QListWidgetItem(QStringLiteral("      ") + e, m_liste);
                 i->setData(Qt::UserRole, -1);

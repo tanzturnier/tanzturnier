@@ -386,6 +386,49 @@ private slots:
         QVERIFY(e["zeilen"].toArray()[1].toObject()["geteilt"].toBool());
     }
 
+    // ?sprache=en: Programmtexte englisch, Namen und Veranstaltungstitel unverändert.
+    void englisch()
+    {
+        Veranstaltung v = veranstaltung(QDate::currentDate().toString(Qt::ISODate).toStdString());
+        v.turniere[2].titel = "Hauptgruppe C Standard";
+        Webserver server;
+        const quint16 port = starte(server);
+        QVERIFY(port != 0);
+        server.setzeVeranstaltung(v);
+        server.leitung().setzeCode(kTestCode);
+        const QString sitzung = QJsonDocument::fromJson(anfrage(port, QStringLiteral("/api/kopplung/leitung"), {},
+                                                                (QStringLiteral("{\"code\":\"") + kTestCode + QStringLiteral("\",\"geraet\":\"Test\"}")).toUtf8())
+                                                            .inhalt).object()["sitzung"].toString();
+        QVERIFY(!sitzung.isEmpty());
+        const auto hole = [&](const char *pfad) {
+            return QJsonDocument::fromJson(anfrage(port, QString::fromLatin1(pfad), sitzung).inhalt).object();
+        };
+        const QJsonObject u = hole("/api/leitung/uebersicht?sprache=en");
+        QCOMPARE(u["titel"].toString(), QString("Frühlingsball (Testdaten)"));
+        const QJsonObject drei = u["turniere"].toArray()[2].toObject();
+        QCOMPARE(drei["titel"].toString(), QString("Adult C Standard"));
+        QCOMPARE(drei["zustand"].toString(), QString("in progress"));
+        QCOMPARE(drei["zustandDe"].toString(), QString("läuft")); // Farbe der Kachel
+        const QJsonObject kopf = hole("/api/leitung/turnier/3?sprache=en");
+        QCOMPARE(kopf["titel"].toString(), QString("Adult C Standard"));
+        QCOMPARE(kopf["runden"].toArray()[0].toObject()["name"].toString(), QString("First round"));
+        QCOMPARE(kopf["runden"].toArray()[0].toObject()["stand"].toString(), QString("evaluated"));
+        const QJsonObject w = hole("/api/leitung/turnier/3/wertung?runde=1&sprache=en");
+        QVERIFY(w["skating"].toString().startsWith(QString("Decided by skating rules – No. ")));
+        const QJsonObject geteilt = w["zeilen"].toArray()[1].toObject();
+        QCOMPARE(geteilt["platz"].toString(), QString("2.5*"));
+        QCOMPARE(w["taenze"].toArray()[1].toString(), QString("Quickstep"));
+        QCOMPARE(hole("/api/leitung/turnier/2/wertung?sprache=en")["grund"].toString(),
+                 QString("Judging in progress, 1 of 3 adjudicators entered"));
+        const QJsonObject s = hole("/api/leitung/turnier/1/starter?sprache=en")["zeilen"].toArray()[0].toObject();
+        QVERIFY(s["name"].toString().contains(QString("Muster")));
+        QVERIFY(!s["anwesenheitDe"].toString().isEmpty());
+        QCOMPARE(hole("/api/leitung/besetzung?sprache=en")["turniere"].toArray()[0].toObject()["rollen"].toArray()[0]
+                     .toObject()["aufgabe"].toString(), QString("Tournament Director"));
+        QCOMPARE(hole("/api/info")["sprache"].toString(), QString("de"));
+        QCOMPARE(hole("/api/leitung/turnier/3")["runden"].toArray()[0].toObject()["name"].toString(), QString("Vorrunde"));
+    }
+
     void abgeschlossenesTurnier()
     {
         const Veranstaltung v = veranstaltung("2026-12-20");
