@@ -1,6 +1,6 @@
 # WDSF-API v2, nur lesend (docs/schnittstelle-wdsf.md Abschnitt 7). Nur Qt
 # Network, keine Oberfläche; das Token reicht die App herein.
-add_library(wdsf STATIC wdsftypen.h wdsfjson.h wdsfjson.cpp wdsfclient.h wdsfclient.cpp wdsfimport.h wdsfimport.cpp)
+add_library(wdsf STATIC wdsftypen.h wdsfjson.h wdsfjson.cpp wdsfclient.h wdsfclient.cpp wdsfimport.h wdsfimport.cpp wdsfergebnisse.cpp)
 target_include_directories(wdsf PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(wdsf PUBLIC kern Qt6::Core Qt6::Network)
 
@@ -11,8 +11,10 @@ if(BUILD_TESTING)
     add_executable(wdsf_testserver wdsf_testserver.cpp)
     target_link_libraries(wdsf_testserver PRIVATE wdsfattrappe)
     add_executable(wdsf_abfrage wdsf_abfrage.cpp)
-    target_link_libraries(wdsf_abfrage PRIVATE wdsf)
+    target_link_libraries(wdsf_abfrage PRIVATE wdsf daten)
+    target_compile_definitions(wdsf_abfrage PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_executable(tst_wdsf tst_wdsf.cpp)
-    target_link_libraries(tst_wdsf PRIVATE wdsf wdsfattrappe Qt6::Test)
+    target_link_libraries(tst_wdsf PRIVATE wdsf wdsfattrappe daten Qt6::Test)
+    target_compile_definitions(tst_wdsf PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_wdsf COMMAND tst_wdsf)
 endif()

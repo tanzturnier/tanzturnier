@@ -4,6 +4,7 @@
 #include "kern/stammdaten.h"
 
 #include <QHash>
+#include <QDateTime>
 #include <QSet>
 
 #include <algorithm>
@@ -189,6 +190,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         // Ein laufendes Turnier behält sein Wertungsgericht: Die Spalten der Wertungen hängen daran.
         std::vector<int> gericht;
         bool neuePerson = false;
+        b.richterZuOffiziellem.clear();
         const auto finde = [&](const WdsfOffizieller &o) -> Wertungsrichter * {
             const std::string min = o.min ? std::to_string(o.min) : std::string();
             for (Wertungsrichter &x : v.wertungsrichter)
@@ -200,6 +202,8 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             for (const WdsfOffizieller &o : richter) {
                 const Wertungsrichter *r = finde(o);
                 neuePerson |= !r;
+                if (r)
+                    b.richterZuOffiziellem.insert(o.id, r->id);
                 gericht.push_back(r ? r->id : 0);
             }
             if (!richter.isEmpty() && (neuePerson || gericht != turnier.wertungsrichterIds))
@@ -234,6 +238,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                         andereBuchstaben << QStringLiteral("%1 %2 (%3)").arg(o.name, o.kennung.toUpper(), QString::fromStdString(r->kennung));
                 }
                 gericht.push_back(r->id);
+                b.richterZuOffiziellem.insert(o.id, r->id);
             }
             // Das Programm führt einen Buchstaben je Person für die ganze Veranstaltung, die
             // WDSF einen je Wettbewerb: eine Zeile je Turnier, nicht eine je Person.
@@ -301,11 +306,14 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     };
     QSet<int> inListe;
     QStringList nichtGemeldet;
+    b.starterZuTeilnehmer.clear();
     // Erst alle mit freier Nummer der WDSF, dann die übrigen: Eine vom Programm
     // vergebene Nummer darf keinem späteren Paar die seine nehmen.
     const auto uebernimm = [&](const WdsfTeilnehmer &p, bool zweiterLauf) {
         Starter *s = findeStarterZu(p);
         Meldung *gemeldet = s ? meldungVon(turnier, s->id) : nullptr;
+        if (s)
+            b.starterZuTeilnehmer.insert(p.id, s->id);
         if (s && inListe.contains(s->id) && gemeldet)
             return true; // doppelt in der Liste
         const bool nummerFrei = startnummerFrei(v, turnier, p.startnummer, s ? s->id : 0);
@@ -361,6 +369,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         }
         const int id = s->id;
         inListe.insert(id);
+        b.starterZuTeilnehmer.insert(p.id, id);
         if (gemeldet) {
             // Schon gemeldet: nur die Startnummer angleichen, solange nichts getanzt ist.
             if (p.startnummer > 0 && gemeldet->startnummer != p.startnummer) {
@@ -413,6 +422,45 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
                 nurHier << QStringLiteral("%1 %2").arg(m.startnummer).arg(QString::fromStdString(anzeigename(*s)));
     if (!nurHier.isEmpty() && !d.teilnehmer.isEmpty())
         b.hinweise << L::tr("%1: gemeldet, aber nicht in der Startliste der WDSF: %2.").arg(kurz, nurHier.join(QStringLiteral("; ")));
+}
+
+int wdsfRundenzahl(const WdsfWettbewerbsdaten &d)
+{
+    QSet<QString> namen;
+    for (const WdsfTeilnehmer &p : d.teilnehmer)
+        for (const WdsfRunde &r : p.runden)
+            namen.insert(r.name);
+    return static_cast<int>(namen.size());
+}
+
+void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &b,
+                   const std::function<QString(const QString &)> &nation, const std::string &jetzt)
+{
+    const bool hatErgebnisse = std::any_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return !p.runden.isEmpty(); });
+    if (was.ergebnisse) {
+        was.offizielle = was.startliste = true; // ohne Paare und Gericht keine Wertungen
+        if (!hatErgebnisse) {
+            b.hinweise << WdsfVeranstaltungslader::tr("Die WDSF führt zu diesem Wettbewerb noch keine Ergebnisse.");
+        } else if (was.rundenErsetzen && static_cast<int>(turnier.runden.size()) > wdsfRundenzahl(d)) {
+            // Hier ist das Turnier weiter als bei der WDSF: nichts verwerfen.
+            was.ergebnisse = false;
+            b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Das Turnier hat hier %3 Runden, die WDSF erst %4; die Runden bleiben, wie sie sind.")
+                              .arg(QString::fromStdString(turnier.startgruppe), QString::fromStdString(turnier.turnierart))
+                              .arg(turnier.runden.size()).arg(wdsfRundenzahl(d));
+        } else if (was.rundenErsetzen && !turnier.runden.empty()) {
+            b.rundenVerworfen = static_cast<int>(turnier.runden.size());
+            turnier.runden.clear();
+            turnier.stichrunden.clear();
+            turnier.ablauf.runde = -1;
+            turnier.ablauf.schritt = Ablaufschritt::Checkin;
+        }
+    }
+    uebernimmWdsfWettbewerb(v, turnier, d, was, b, nation);
+    if (was.ergebnisse && hatErgebnisse) {
+        const int vorher = b.runden;
+        uebernimmWdsfErgebnisse(v, turnier, d, regelnDesTurniers(v, turnier), b, jetzt);
+        b.turniereMitErgebnissen += b.runden > vorher;
+    }
 }
 
 Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const QString &titel, WdsfImportbericht *bericht,
@@ -468,7 +516,10 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
             ++solo;
         }
         v.turniere.push_back(std::move(t));
-        uebernimmWdsfWettbewerb(v, v.turniere.back(), d, {}, b, nation);
+        // Ergebnisse, soweit der Lader sie mitgebracht hat (WdsfUebernahme::ergebnisse beim Laden).
+        WdsfUebernahme was;
+        was.ergebnisse = std::any_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return !p.runden.isEmpty(); });
+        uebernimmWdsf(v, v.turniere.back(), d, was, b, nation, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
         ++b.turniere;
     }
     if (solo > 0)
@@ -532,6 +583,7 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
     m_gescheitert = false;
     m_daten = {};
     m_daten.gruppe = gruppe;
+    m_mitErgebnissen = was.ergebnisse;
     for (const WdsfWettbewerb &w : wettbewerbe)
         m_daten.wettbewerbe << WdsfWettbewerbsdaten{w, {}, {}};
     // Je Wettbewerb zwei Listen; die Teilnehmer kommen dazu, sobald ihre Zahl feststeht.
@@ -580,7 +632,8 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
                         ganz.startnummer = kurz.startnummer;
                     if (ganz.status.isEmpty())
                         ganz.status = kurz.status;
-                    ganz.runden.clear(); // Wertungen werden nicht übernommen
+                    if (!m_mitErgebnissen)
+                        ganz.runden.clear();
                     m_daten.wettbewerbe[i].teilnehmer[k] = ganz;
                     --m_offen;
                     schritt();

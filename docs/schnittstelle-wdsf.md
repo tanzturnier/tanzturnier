@@ -317,6 +317,43 @@ Die Arbeit macht `uebernimmWdsfWettbewerb` (`wdsf/wdsfimport.h`), dieselbe Funkt
 - Hat das Turnier schon Runden, bleiben Wertungsgericht, Chairperson, Meldungen und Startnummern stehen; der Bericht nennt, was die WDSF anders führt. Fehlende Kennungen bekannter Paare werden trotzdem nachgetragen.
 - Ein zweiter Lauf mit denselben Daten ändert nichts.
 
+### Ergebnisse übernehmen (Runden mit Wertungen)
+
+Gebaut 2026-12-24 in `src/wdsf/wdsfergebnisse.cpp` (`uebernimmWdsfErgebnisse`, darüber `uebernimmWdsf`). Anlass: Bei WDSF-Turnieren geht nach jeder Runde der Zwischenstand an die WDSF. Wird die Software mitten im Turnier gewechselt, holt das Programm die schon gewerteten Runden von dort und macht mit der nächsten Runde weiter. Dasselbe dient dazu, ein abgeschlossenes Turnier mit seinem Ergebnis anzulegen.
+
+Drei Wege in der Oberfläche:
+
+- „Aus WDSF-Datenbank …“ in der Veranstaltungsauswahl: Ankreuzfeld „Runden mit Wertungen mit übernehmen“, vorbelegt.
+- Menü Turnier, „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“: Ankreuzfeld „Ergebnisse“ für ein einzelnes Turnier.
+- Knopf „WDSF aktualisieren“ unten in der Statusleiste der geöffneten Veranstaltung (auch Menü Turnier, „WDSF: Alle Turniere aktualisieren …“, Strg+Umschalt+W): holt für alle Turniere mit Wettbewerbsnummer der WDSF den aktuellen Stand, zeigt je Turnier die Änderungen und übernimmt auf Knopfdruck. Der Abruf beginnt beim Öffnen des Dialogs und lässt sich beliebig oft wiederholen. Der Knopf erscheint nur, wenn die Veranstaltung ein WDSF-Turnier mit Nummer hat.
+
+Zuordnung:
+
+| WDSF (`participant/{id}`, `rounds[]`) | Programm |
+|---|---|
+| Runden gleichen Namens über alle Teilnehmer | eine `Runde`; Reihenfolge 1, R, 2 … 9, F |
+| wer die Runde in seinen `rounds` hat | `Runde::startnummern` |
+| `kind: mark` (ein Eintrag je Kreuz, kein Eintrag = kein Kreuz) | `wertungen[tanz][starter][wr] = 1` |
+| Runde 1 mit lauter `set: true` | Freilos: nicht im Feld der Runde 1, `Meldung::gesetztFuerRunde = 2` |
+| `kind: final`, `rank` | Platz in `wertungen` der Endrunde |
+| `kind: onScale…` mit `tq`, `mm`, `ps`, `cp` | `AjsRunde::wertungen` in Hundertsteln; Gruppe 0 wertet TQ (Solotanz dazu PS), Gruppe 1 MM (dazu CP); Formation: Gruppe 0 TQ und MM, Gruppe 1 `ps` (im Programm TS) und CP |
+| `isGroupDance` | `AjsRunde::tanzarten` |
+| `maxDeviation` (1.5, 1.2, 1.0) | `AjsRunde::toleranz` (150, 120, 100) |
+| `reduction` | `AjsAbzug`, mit Hinweis im Bericht |
+| `adjudicator` (Kennung des Offiziellen im Wettbewerb) | Wertungsrichter über die Zuordnung aus der Übernahme der Offiziellen |
+| Zahl der Paare, die in der nächsten Runde stehen | `Runde::schnitt` |
+| `rank` des Teilnehmers | wird nicht gespeichert, nur gegen das nachgerechnete Ergebnis verglichen |
+
+Regeln:
+
+- Die Runden entstehen über den Ablauf des Programms (`legeErsteRundeAn`, `legeNaechsteRundeAn`, `legeFolgerundeNachAjsAn`), damit Phase, Bezeichnung und Regelstand stimmen. Führt die WDSF eine Runde anders, als der Rundenplan des Regelwerks sie vorsieht (andere Paarzahl, Redance), steht die Runde so wie bei der WDSF, und der Bericht nennt es. Die Tatsachen der WDSF gehen dem Plan vor.
+- Der Ablauf steht danach an der letzten übernommenen Runde bei der Wertung. Von dort legt die Turnierleitung die nächste Runde an.
+- Ist der Wettbewerb bei der WDSF zu Ende (Runde F vorhanden), rechnet das Programm das Gesamtergebnis nach und vergleicht die Plätze mit `rank`. Abweichungen stehen mit Startnummer im Bericht.
+- Ein Turnier, das im Programm schon Runden hat, bleibt unberührt, solange „ersetzen“ nicht angekreuzt ist. Mit „ersetzen“ fallen seine Runden weg und der Stand der WDSF kommt an ihre Stelle, vorher legt das Hauptfenster eine Sicherung an (Anlass „vor dem Ersetzen von Runden“). Hat das Turnier im Programm mehr Runden als die WDSF, bleibt es in jedem Fall stehen: Dann ist das Programm weiter.
+- Nicht übernommen: `onScaleSkating` (jeder Wertungsrichter alle vier Komponenten), Stichrunden, Auslosung und Heats. Trifft die Übernahme auf eine Runde, die sie nicht führen kann, endet sie dort mit Hinweis; die Runden davor bleiben.
+
+Probe gegen die echte API am 2026-12-24 (`wdsf_abfrage uebernahme <gruppe> ergebnisse`): Cluj Napoca (Gruppe 8643), 9 Wettbewerbe, 39 Runden, darunter World Open mit Kreuzrunden, gesetzten Paaren und absoluter Wertung in Halbfinale und Finale; 4 Runden weichen vom Rundenplan ab (die Chairperson ließ mehr Paare weiter als die Tabelle). Nachgerechnet 332 von 332 Plätzen wie bei der WDSF. Formations-WM Bremen (Gruppe 8891): 3 Runden absolute Wertung, 14 von 14 Plätzen wie bei der WDSF.
+
 ### Befund gegen die echte API (2026-12-24)
 
 - Token im Kopf `X-WDSF-API-Key` wird angenommen; `Accept: application/json` genügt, der `Content-Type` der Antwort nennt den Medientyp wie erwartet.
@@ -339,5 +376,5 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 ### Was fehlt
 
 - Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen, Rangliste anzeigen und Sternpaare zuordnen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
-- Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
+- Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“, „WDSF aktualisieren“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
 - Alles Schreibende: Offizielle und Startliste melden, Ergebnisse, Status, Zeitplan (Abschnitt 3).

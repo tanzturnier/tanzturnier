@@ -1,6 +1,7 @@
-// Dialog „WDSF: Offizielle und Startliste übernehmen …“ im Menü „Turnier“:
-// holt zu einem bestehenden Turnier die Offiziellen und die Startliste des
-// Wettbewerbs bei der WDSF, zeigt, was sich ändern würde, und übernimmt es
+// Dialog „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ im Menü
+// „Turnier“: holt zu einem bestehenden Turnier die Offiziellen, die Startliste
+// und auf Wunsch die schon gewerteten Runden des Wettbewerbs bei der WDSF
+// (Wechsel der Software mitten im Turnier), zeigt, was sich ändern würde, und übernimmt es
 // erst auf Knopfdruck (docs/schnittstelle-wdsf.md Abschnitt 7). Nur lesend.
 #pragma once
 
@@ -12,6 +13,7 @@ class QCheckBox;
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QListWidget;
 class QPlainTextEdit;
 class QProgressBar;
 class QPushButton;
@@ -20,6 +22,9 @@ namespace tz {
 
 // Bericht einer Übernahme als Text für Vorschau und Meldung.
 QString wdsfUebernahmeText(const WdsfImportbericht &b, const WdsfUebernahme &was, bool mitHinweisen = true);
+
+// Ein Satz zu den übernommenen Runden (auch für „Veranstaltung angelegt“).
+QString wdsfErgebnisText(const WdsfImportbericht &b);
 
 // Zeigt das Ergebnis einer Übernahme: die Zusammenfassung, darunter die
 // Hinweise in einem Feld mit Rollbalken, damit auch ein langer Bericht auf
@@ -46,6 +51,8 @@ public:
     QPushButton *uebernehmKnopf() const { return m_uebernehmen; }
     QCheckBox *offizielleWahl() const { return m_offizielle; }
     QCheckBox *startlisteWahl() const { return m_startliste; }
+    QCheckBox *ergebnisseWahl() const { return m_ergebnisse; }
+    QCheckBox *ersetzenWahl() const { return m_ersetzen; }
     QPlainTextEdit *vorschau() const { return m_vorschau; }
     QLabel *meldung() const { return m_meldung; }
     void sucheWettbewerbe(); // Wettbewerbe am Tag des Turniers in die Liste
@@ -69,7 +76,59 @@ private:
 
     QLineEdit *m_nummer;
     QComboBox *m_liste;
-    QCheckBox *m_offizielle, *m_startliste;
+    QCheckBox *m_offizielle, *m_startliste, *m_ergebnisse, *m_ersetzen;
+    QPushButton *m_abrufen, *m_uebernehmen;
+    QProgressBar *m_fortschritt;
+    QPlainTextEdit *m_vorschau;
+    QLabel *m_meldung;
+};
+
+// Dialog „WDSF-Daten aktualisieren“: holt für alle Turniere der Veranstaltung,
+// die eine Wettbewerbsnummer der WDSF tragen, den aktuellen Stand (Offizielle,
+// Startliste, Runden mit Wertungen), zeigt je Turnier, was sich ändert, und
+// übernimmt auf Knopfdruck. Beliebig oft wiederholbar; der Abruf beginnt beim
+// Öffnen. Nur lesend.
+class WdsfAktualisierenDialog : public QDialog {
+    Q_OBJECT
+public:
+    struct Posten {
+        int turnierId = 0;
+        WdsfWettbewerbsdaten daten;
+    };
+    WdsfAktualisierenDialog(const QString &token, const Veranstaltung &v, QWidget *eltern = nullptr);
+
+    // Turniere der Veranstaltung mit Wettbewerbsnummer der WDSF (Index in v.turniere).
+    static std::vector<int> wdsfTurniere(const Veranstaltung &v);
+
+    const QList<Posten> &posten() const { return m_posten; } // nach accept()
+    WdsfUebernahme auswahl() const;
+    QString kuerzel(const QString &land) const;
+
+    // Für den Selbsttest
+    void setzeBasis(const QUrl &basis) { m_client.setzeBasis(basis); }
+    QPushButton *abrufKnopf() const { return m_abrufen; }
+    QPushButton *uebernehmKnopf() const { return m_uebernehmen; }
+    QPlainTextEdit *vorschau() const { return m_vorschau; }
+    QLabel *meldung() const { return m_meldung; }
+    QCheckBox *ergebnisseWahl() const { return m_ergebnisse; }
+    WdsfClient &client() { return m_client; }
+
+    void reject() override;
+
+private:
+    void rufeAb();
+    void aktualisiere();
+    void zeige(const QString &text, bool fehler = false);
+
+    const Veranstaltung &m_v;
+    WdsfClient m_client;
+    WdsfVeranstaltungslader m_lader;
+    QList<Posten> m_posten;
+    QHash<QString, QString> m_kuerzel;
+    bool m_laedt = false, m_geladen = false;
+
+    QListWidget *m_liste;
+    QCheckBox *m_ergebnisse, *m_ersetzen;
     QPushButton *m_abrufen, *m_uebernehmen;
     QProgressBar *m_fortschritt;
     QPlainTextEdit *m_vorschau;

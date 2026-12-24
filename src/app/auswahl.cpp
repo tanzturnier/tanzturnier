@@ -380,7 +380,8 @@ void AuswahlSeite::wdsfAnlegen()
     const WdsfImportbericht &b = dialog.bericht();
     const QString text = tr("Übernommen: %1 Turniere, %2 Starter mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und "
                       "Wertungsgericht bitte je Turnier prüfen.")
-                       .arg(b.turniere).arg(b.paare).arg(b.meldungen).arg(b.wertungsrichter);
+                       .arg(b.turniere).arg(b.paare).arg(b.meldungen).arg(b.wertungsrichter)
+                       + (b.runden > 0 ? QStringLiteral("\n\n") + wdsfErgebnisText(b) : QString());
     zeigeWdsfBericht(this, tr("Veranstaltung angelegt"), text, b.hinweise);
     emit oeffnen(pfad);
 }

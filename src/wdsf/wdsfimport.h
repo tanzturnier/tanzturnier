@@ -5,12 +5,14 @@
 // Zwei Teile: `WdsfVeranstaltungslader` holt die Daten (nur lesend),
 // `veranstaltungAusWdsf` baut daraus das Datenmodell. Übernommen werden
 // Wettbewerbe, Wertungsrichter und Chairperson, Paare mit Startnummer und
-// MIN, Formationen mit Teamnamen und Thema. Ergebnisse und Wertungen werden
-// nicht übernommen.
+// MIN, Formationen mit Teamnamen und Thema, auf Wunsch die Runden mit ihren
+// Wertungen (uebernimmWdsfErgebnisse).
 #pragma once
 
 #include "kern/modell.h"
 #include "wdsfclient.h"
+
+#include <QHash>
 
 #include <functional>
 
@@ -45,6 +47,15 @@ struct WdsfImportbericht {
     int nummernGeaendert = 0; // Startnummern schon gemeldeter Paare angeglichen
     int ergaenzt = 0;         // bekannte Starter, bei denen MIN, Paar-ID oder Land nachgetragen wurde
     bool gerichtGesetzt = false; // Wertungsgericht des Turniers neu zugeteilt
+    // Ergebnisse (uebernimmWdsfErgebnisse)
+    int runden = 0;    // übernommene Runden
+    int turniereMitErgebnissen = 0;
+    int rundenVerworfen = 0; // Runden des Turniers, die der Übernahme weichen mussten
+    int rundenRoh = 0; // davon abweichend vom Rundenplan des Regelwerks angelegt
+    int plaetzeVerglichen = 0, plaetzeGleich = 0; // Plätze des Programms gegen die der WDSF
+    // Zuordnung des letzten Laufs von uebernimmWdsfWettbewerb, für die Ergebnisse:
+    QHash<int, int> starterZuTeilnehmer;  // Teilnehmer-ID der WDSF → Starter-ID
+    QHash<int, int> richterZuOffiziellem; // Offiziellen-ID der WDSF → Wertungsrichter-ID
     QStringList hinweise; // was nicht eins zu eins ging, als Sätze
 };
 
@@ -57,9 +68,35 @@ struct WdsfImportbericht {
 struct WdsfUebernahme {
     bool offizielle = true;
     bool startliste = true;
+    // Runden mit Wertungen, soweit die WDSF sie hat; braucht Offizielle und Startliste.
+    bool ergebnisse = false;
+    // Nur mit `ergebnisse`: Runden, die das Turnier schon hat, vorher verwerfen.
+    bool rundenErsetzen = false;
 };
 void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const WdsfUebernahme &was,
                              WdsfImportbericht &bericht, const std::function<QString(const QString &)> &nation = {});
+
+// Ergebnisse des Wettbewerbs als Runden ins Turnier: Kreuze der Vor- und
+// Zwischenrunden, Plätze der Endrunde, absolute Wertung (TQ, MM, PS, CP). Für
+// den Wechsel der Software mitten im Turnier und für abgeschlossene Turniere.
+// Vorher muss uebernimmWdsfWettbewerb mit demselben `bericht` gelaufen sein
+// (Zuordnung der Paare und Wertungsrichter); das Turnier darf keine Runden
+// haben. Die Runden entstehen über den Ablauf des Programms (kern/ablauf.h);
+// führt die WDSF eine Runde anders als der Rundenplan des Regelwerks, steht sie
+// wie bei der WDSF und der Bericht nennt es. Der Ablauf steht danach an der
+// letzten Runde bei der Wertung. `jetzt`: ISO 8601, Beginn des Turniers im
+// Programm. false = nichts übernommen.
+struct Regelwerk;
+bool uebernimmWdsfErgebnisse(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, const Regelwerk &regeln,
+                             WdsfImportbericht &bericht, const std::string &jetzt);
+
+// Alles nach `was` in einem Zug, für die Dialoge: mit `rundenErsetzen` fallen
+// zuerst die Runden des Turniers weg (nur wenn die WDSF mindestens so viele
+// Runden hat wie das Turnier), dann Offizielle und Startliste, dann die Ergebnisse. Das Regelwerk
+// ist das des Turniers (regelnDesTurniers).
+int wdsfRundenzahl(const WdsfWettbewerbsdaten &d); // Runden, zu denen die WDSF Wertungen hat
+void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &bericht,
+                   const std::function<QString(const QString &)> &nation, const std::string &jetzt);
 
 // Neue Veranstaltung aus den Daten. Wettbewerbe, die nicht übernehmbar sind,
 // bleiben weg und stehen im Bericht. `nation` wandelt den Ländernamen der WDSF
@@ -95,6 +132,7 @@ private:
     int m_lauf = 0; // verwirft Antworten eines abgebrochenen Laufs
     int m_offen = 0, m_gesamt = 0;
     bool m_gescheitert = false;
+    bool m_mitErgebnissen = false;
 };
 
 } // namespace tz
