@@ -161,6 +161,7 @@ Schemabekannte Unstimmigkeiten: `wdsfMin` String-oder-Zahl („FIXME"), `platzTu
 ## 5. Abbildung auf unser Datenmodell
 
 > Teilweise überholt (2026-12-19): Inzwischen hat das Modell `Turnierablauf::beginn/ende/zuschauer/vorkommnisse`. Die aktuelle Zuordnung für das Ergebnis steht in Abschnitt 8.3/8.4, der Modellbedarf in 8.9.
+Quelle: `src/kern/modell.h` (nur gelesen; wird gerade umgebaut – Stand beim Lesen, ggf. veraltet).
 
 Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 
@@ -175,6 +176,7 @@ Legende: ✔ vorhanden, ~ teilweise, ✘ fehlt.
 | veranstalter / ausrichter (id, name, ltv) | `Verein` (name, ltv, nation) | ~ (keine ID; Kontakt Telefon/E-Mail fehlt) |
 | flaechen (id string, typ, laenge, breite) | `Flaeche` (id int, kuerzel, belag, laenge, breite, halle) | ~ (ESV-ID ist String → `kuerzel`? klären) |
 | wertungsrichter / funktionaere (Lizenzträger) | `Wertungsrichter`, `Funktionaer` | ~ (Name ungetrennt; ESV: vorname/nachname/titel, lizenzen[], wdsfMin, lizenzNr, staat fehlen) |
+| Turnier.id | `Turnier::id` (lokal); Portal-ID | ✘ (Portal-`turnierId` separat nötig) |
 | datumVon/Bis, startzeitPlan | `datum`, `uhrzeit` | ~ (kein Ende, keine korrigierte Zeit) |
 | titel | `Turnier::titel` | ✔ |
 | wettbewerbsart | `wettbewerbsart` (Freitext) | ~ (ESV-Enum, Abbildung nötig) |
@@ -237,6 +239,7 @@ Aus dem Gesehenen ableitbarer Bedarf: eigene Felder für Portal-IDs (Veranstaltu
 3. `GET /turniere/{id}` → Veranstaltung, Fläche(n), Turniere, WR/Funktionäre anlegen oder abgleichen (Portal-IDs merken).
 4. `GET /startliste/veranstaltung/{id}` → Starter, Personen, Vereine, Meldungen je Turnier (Status 0/1/2 beachten, Abmeldungen, Startsperre, Nachmeldungen).
 5. Optional: Funktionäre (`/funktionaer…`), Aufstiegstabellen, Ranglisten.
+6. Abgleich mit lokalen Daten; Konflikte anzeigen statt überschreiben; manuell angelegte Starter behalten.
 7. Offline: Antworten lokal sichern, erneuter Abruf jederzeit.
 
 ### 6.2 Ergebnis übermitteln

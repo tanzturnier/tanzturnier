@@ -7,6 +7,7 @@ Stand: Aufbau mit Qt-Arbeitsoberfläche. Veranstaltung, Starter, Check-in und Tu
 ## Was das ist
 
 - Eigenständiger Neubau.
+- Entwickelt nach TSO- und WDSF-Regelwerk. Das Programm kennt nur sein eigenes Dateiformat.
 - Kein fremder Code, keine fremden Inhalte (Vorlagen, Hilfetexte, Vereinsdatenbank).
 - Der endgültige Name ist offen; „Tanzturnier" ist ein Arbeitstitel.
 
@@ -86,3 +87,9 @@ ctest --preset windows
 
 - `docs/offene-punkte.md`: offene Fragen und nächste Schritte
 - `docs/videoausgabe.md`: Einblendungen für Livestream und Saalbild (Menü „Turnier → Videoausgabe …“)
+
+## Lizenz
+
+Tanzturnier steht unter der European Union Public Licence, Version 1.2 (EUPL-1.2), siehe `LICENSE`. Alle Sprachfassungen der EUPL sind gleichermaßen gültig; die deutsche steht unter https://eupl.eu/1.2/de/. Fremde Bestandteile: `docs/lizenzen-dritter.md`.
+
+Das Programm darf frei genutzt, verändert und weitergegeben werden. Der geplante Datenaustausch mit der ESV und der WDSF wird in den offiziellen Paketen mit einem Lizenzschlüssel freigeschaltet. Support gibt es nur mit gültiger Lizenz.

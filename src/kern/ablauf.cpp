@@ -86,7 +86,7 @@ bool nochNichtGestartet(const Turnier &t)
            && !turnierHatBegonnen(t);
 }
 
-// F I 6.6, C 16.3.4, RND-08: Ein Paar, das in einem Turnier als mittanzender Sieger
+// F I 6.6, C 16.3.4: Ein Paar, das in einem Turnier als mittanzender Sieger
 // oder Aufsteiger startet, steht am selben Tag in derselben Startgruppe und Turnierart
 // nicht mehr in einem noch nicht begonnenen Turnier der niedrigeren Klasse. Nur Hinweis:
 // aus dem Turnier nehmen entscheidet der Turnierleiter (Annahme, siehe docs/tso-2027-abgleich.md).

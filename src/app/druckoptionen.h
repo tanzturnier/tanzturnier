@@ -3,7 +3,7 @@
 // Hintergrundbild) wird je Veranstaltung gespeichert, ebenso die im Designer
 // (designer.h) bearbeiteten Layouts und das gewählte Layout.
 //
-// Sprache der Ausdrucke (DRK-07): eine Druckoption für alle Druckwege,
+// Sprache der Ausdrucke: eine Druckoption für alle Druckwege,
 // unabhängig von der Oberflächensprache, gespeichert in den Einstellungen des
 // Rechners (wie die übrigen Druckvorgaben, die nicht zur Veranstaltung
 // gehören). Gewählt wird sie im Dialog „Listen drucken“ und in den beiden

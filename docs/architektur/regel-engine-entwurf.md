@@ -36,10 +36,12 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
 
 - Zertifizierbarkeit:
   - Der DTV prüft Rechenergebnisse. Ein Baustein mit Kennung und Version (`skating@1`) ist ein fester Prüfgegenstand.
+  - Eine Formel in einer Datei wäre ein neuer Prüfgegenstand je Datei. Die offene Frage an den DTV (gilt die Zertifizierung für eigene Fassungen?) würde zum Normalfall.
 - Nachrechenbarkeit:
   - Jede TSO-Regel hat einen Namen und eine Fundstelle. Bausteine tragen genau diese (`majoritaet@1` = Anhang 2 Regeln 5–8).
   - Der Turnierbericht kann je Runde nennen: Fassung, Ablauf, Baustein, Parameter.
 - Testbarkeit:
+  - Skating Regel 10/11, 7er-Endrunde, AJS-Rundung sind die fehlerträchtigen Stellen. Sie haben heute Fachtests (`tst_skating`, `tst_ajs`). In einer Ausdruckssprache müssten sie je Datei neu bewiesen werden.
 - Fehlkonfiguration:
   - Die Analysen zeigen, dass die Arten sich in **Zahlen und Reihenfolge** unterscheiden, kaum in der Rechenart (Abschnitt 1.4). Mehr Freiheit als nötig schafft nur Fehlerquellen.
 - Wunsch des Auftraggebers:
@@ -535,6 +537,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
   - Welche Plätze, wer ist ausgeschieden, letzte Runde: `istPlatzierungsrunde`, `istAuswahlrunde`, `indexDerPlatzierungsrunde`, `platzierungsrunde`, `platzierungErreicht`, `platzierungAusgewertet` in `kern/verfahren.h`; heute aus `Rundenart::Endrunde`, mit den Phasen (Schritt 3/5) eine Stelle.
   - Seit Schritt 5 (Zähler 14 → 7, im Kern 7 → 1): Zielart neuer Runden in `ablauf.cpp`/`ajs.cpp` und geplante Runden der Rundenseite fragen den Phasentyp (`phasentypDerArt`, Zielphase der Engine).
   - Offen (Wert vom Typ `Rundenart` statt Runde, oder andere Frage): ESV-Zuordnung `zuordnung.cpp` (5.3, Phasentyp aus der Regeldatei), Namen je Rundenart (`rundenName(Rundenart)`, `nameFuer`, Kürzel in `stammdaten.cpp`, Schritt 8), Verfahrenswahl der Ablaufseite (5.3), Speichern des AJS-Blocks (`speicher.cpp`, Schritt 6), Schnittregel „Gleichstand am Teiler der Runde davor“ (über `istAuswahlrunde`, bleibt in `einzel-tso-schnitt@1`).
+  - Erfassungsfragen, die vorerst über die Phase beantwortet werden, damit AJS-Runden sich nicht ändern (Schritt 3/8 je Erfassungsart lösen, nicht nur über die Phase): Kreuz- oder Platzzettel und Spalten der Wertungstabelle gesamt (`listen.cpp`, `unterlagen.cpp`), Vorschau Zahl oder × (`digiseite.cpp`), Platzfeld und Lift-Zweig (`ablaufseite.cpp`), Endrunden- oder Kreuzansicht (`runden.cpp`), `DigiDienst::istEndrunde`/`kreuzvorgabe` und Art der Freigabe (`digidienst.cpp`).
   - Gefunden, nicht geändert: Der HTML-Zwischenstand nimmt bei AJS-Auswahlrunden die Gesamtpunkte auch für Paare mit Rückzug/DQ (`letzter`), das Gesamtergebnis setzt sie auf 0.
 
 ### 5.2 Migrationspfad
@@ -542,6 +545,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
 - Regel für jeden Schritt: alter und neuer Weg laufen nebeneinander, ein **Vergleichslauf** belegt Gleichheit, erst dann wird der alte Weg entfernt.
 - Vergleichslauf (einmal bauen, in jedem Schritt nutzen):
   - Rundenfolge und Schnitt für 1–200 Paare, beide DTV-Fassungen, WDSF 2025–2027 (wie der Lauf vom 2026-12-19)
+  - alle Veranstaltungen unter `tests/daten`
   - Zufallsturniere mit festem Startwert: Kreuz- und Platzmatrizen, 3–11 WR, 2–48 Paare, Ausfälle, Lifts, DQ, Sternchen, AJS; verglichen werden `Gesamtergebnis`, `Kreuzauswertung`, `Endrundenauswertung`, `AjsAuswertung` feldweise
   - Ausgaben: Ergebnisliste, Wertungstabelle, HTML, ESV-JSON bytegleich für die Bestandsdateien
 
@@ -667,6 +671,7 @@ Risiken, die die Schätzung nach oben treiben:
    - Empfehlung: Entscheidung der Turnierleitung mit Vermerk; keine erfundene Regel. Beim DTV nachfragen, ob es Durchführungsbestimmungen gibt.
 10. **Dürfen eigene Fassungen (Landesregeln) auch Abläufe ändern, oder nur Zahlen wie bisher?**
     - Empfehlung: Abläufe ja, aber nur mit Beispielrechnungen in der Datei und weiter mit Kennzeichnung „nach angepasstem Regelwerk“; kein Editor im Programm.
+11. **Zertifizierung: Soll der DTV jetzt gefragt werden**, ob er Bausteine + Regeldatei + Beispielrechnungen als Prüfgegenstand annimmt und ob je Wettbewerbsart getrennt zertifiziert wird?
     - Empfehlung: ja, vor Schritt 4, weil die Antwort die Nachweisform bestimmt.
 12. **Reihenfolge nach der Engine:** zuerst JMD Solo/Duo (wenig Neues), dann Formation, Mannschaft, ShowDance wie in der README der Analysen?
     - Empfehlung: ja; Starter-Modell parallel zu den Schritten 3–6 beginnen.

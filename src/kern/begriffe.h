@@ -1,4 +1,4 @@
-// Englische Fachbegriffe des Tanzsports (DRK-07, WDSF): Tänze, Startgruppen,
+// Englische Fachbegriffe des Tanzsports (WDSF): Tänze, Startgruppen,
 // Turnierarten, Rundennamen und Rollen. Eine gemeinsame Tabelle für alle
 // englischen Ausgaben (Druck, später auch der HTML-Export), damit derselbe
 // deutsche Begriff überall gleich übersetzt wird. Quellen der Wortwahl:

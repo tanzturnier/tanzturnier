@@ -28,7 +28,7 @@ tz_test(tst_html htmlexport)
 set_tests_properties(tst_html PROPERTIES ENVIRONMENT "TZ_HTML_BEISPIEL=${CMAKE_BINARY_DIR}/beispiel")
 # Hochladen (src/upload): Abgleich gegen eine Attrappe, kein Netz.
 tz_test(tst_upload upload)
-# Sicherungskopien der Veranstaltungsdatei (DAT-01, R13).
+# Sicherungskopien der Veranstaltungsdatei (R13).
 tz_test(tst_sicherung daten)
 # Absolute Wertung (WDSF AJS); Testvektoren erfunden (tests/daten/ajs).
 tz_test(tst_ajs daten)

@@ -1,4 +1,4 @@
-// Sicherungskopien der Veranstaltungsdatei (daten/sicherung.h, DAT-01, R13).
+// Sicherungskopien der Veranstaltungsdatei (daten/sicherung.h, R13).
 #include "daten/sicherung.h"
 #include "daten/speicher.h"
 

@@ -301,7 +301,7 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
     c.oeffnePaar(v.starter[1].id);
     pruefe(offenNachEingabe && v.zahlungen.size() == vorher + 1 && v.zahlungen.back().betrag == 300,
            QStringLiteral("Startgeld: Eingabetaste im Betragsfeld bucht und lässt den Dialog offen"));
-    // DRK-07: Startnummern aus dem Check-in in der gespeicherten Drucksprache.
+    // Startnummern aus dem Check-in in der gespeicherten Drucksprache.
     const DruckSprache spracheVorher = druckSprache();
     setzeDruckSprache(DruckSprache::Englisch);
     QList<Dokument> nummern;

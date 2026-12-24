@@ -1,4 +1,4 @@
-// Listen für Moderation und Siegerehrung (DRK-06): Siegerehrungsliste je
+// Listen für Moderation und Siegerehrung: Siegerehrungsliste je
 // Turnier, Vorstellungsliste je Runde, Medaillenspiegel der Veranstaltung.
 //
 // Keine eigene Auswertung: Plätze kommen aus dem Gesamtergebnis des Kerns
@@ -101,7 +101,7 @@ void landSpalten(const std::vector<const Starter *> &starter, bool &ltv, bool &n
     nation = nationen.size() >= 2;
 }
 
-// Vermerk aus erfassten Daten (DRK-08): Sonderstart der Meldung (F I 6.6,
+// Vermerk aus erfassten Daten: Sonderstart der Meldung (F I 6.6,
 // C 16.3.4) und wirksamer Aufstieg durch Beschluss (F I 7.2.4). Aus dem Platz
 // allein wird nie ein Aufstieg abgeleitet.
 QString vermerk(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nummer,

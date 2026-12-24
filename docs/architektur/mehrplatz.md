@@ -394,6 +394,7 @@ Damals erwogene Wege (Stand vor E3):
 1. **Veranstaltungskennung** (UUID) in `Veranstaltung` und in der Datei.
    - Beim Anlegen erzeugen. Alte Dateien bekommen sie beim ersten Laden; das ist additiv nach 8.1.
    - „Speichern unter als neue Veranstaltung" erzeugt eine neue.
+   - **Gebaut 2026-12-20:** `Veranstaltung::kennung`, Feld `kennung` in der Datei (additiv, `kFormatVersion` bleibt 2). Vergabe bei „Neu“, „Duplizieren“, „Speichern unter“ (immer neu) und beim ersten Speichern alter Dateien. Eine Kopie im Dateisystem behält sie.
 2. **Höchste bekannte Amtszeit** und **Position** (Nummer, Amtszeit) der Datei. Ein Neustart darf nicht hinter eine schon gesehene Amtszeit zurückfallen (`Rollenautomat::kenneAmtszeit`).
 3. **Änderungsprotokoll neben der Datei** (z. B. `<datei>.aenderungen`, nur anhängen).
    - Dazu der **Ausgang** und die **Übernahmeliste**.

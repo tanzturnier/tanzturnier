@@ -32,7 +32,7 @@ inline QFont druckschrift(const QString &familie = {})
 
 inline QString q(const std::string &s) { return QString::fromStdString(s); }
 
-// --- Sprache der Ausgabe (DRK-07, uebersetzung.cpp) --------------------------
+// --- Sprache der Ausgabe (uebersetzung.cpp) --------------------------
 // Die Erzeuger schreiben deutsche Texte und schicken jeden festen Text durch
 // `tx`. Welche Sprache gilt, setzt ein `Sprachrahmen` für die Dauer des
 // Erzeugens (je Thread); ohne Rahmen gilt Deutsch. Bei Deutsch gibt `tx` den
@@ -145,7 +145,7 @@ QString kurzTitel(const Turnier &t, int index);
 // (listen.cpp, dieselbe Prüfung wie Ergebnisliste und Wertungstabelle).
 QString endrundeOffen(const Turnier &t);
 
-// --- Vom Kern als Daten gelieferte Sätze (uebersetzung.cpp, DRK-07) ----------
+// --- Vom Kern als Daten gelieferte Sätze (uebersetzung.cpp) ----------
 // Hinweise zur Schrittbegrenzung (kern/auswertung.h, schritthinweise).
 QStringList schrittHinweisZeilen(const Turnier &t, const Regelwerk &regeln);
 // Ergebnissatz einer Stichrunde (kern/stichrunde.h, stichrundenBericht);

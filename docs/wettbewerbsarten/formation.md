@@ -214,6 +214,7 @@ Abschnitte 1 bis 9 sind die Analyse, 10 und 11 die Umsetzung. Alles, was die Que
 - Stichrundenmechanik (`src/kern/stichrunde.*`) als Ablauf, aber mit anderen Auslösern (nur DM 1–2, Aufstieg 1–4)
 - Geteilte Plätze als Mittelwert: gleiches Prinzip wie in `werteTanz`
 - Skating Regeln 9–11 nur für die Rangliste über mehrere Ligaturniere (21.2) – also nicht im Turnier selbst
+- Auslosung: Grundfunktion vorhanden; Formation braucht Startfolge je Runde
 - WR-Gruppen mit Bezeichnern gibt es schon im AJS-Block der Regeldatei (`regeln.ajs.gruppen`); Idee übertragbar, Inhalt nicht
 
 ### Neu
@@ -249,6 +250,8 @@ Einschätzung, keine Regel:
   - Sperren nach Einsätzen in ranghöherer Formation (11.8, 11.9)
   - Oberliga-Einrichtung, Ligenzuschnitt
 - Begründung:
+  - die Turniersoftware hat nur die Daten einer Veranstaltung
+  - Aufstiege führt nur die ESV (TSO 2027 E 8.3.1)
   - viele Auf-/Abstiegsregeln stehen nur als „laut Bestimmung des SAS/Ligabereichs“ in der TSO
 - Möglicher Graubereich: eine Anzeige des Tabellenstands nach dem Turnier am Veranstaltungsort; wäre nur mit Vorergebnissen aus der ESV möglich → **offen**, ob gewünscht
 

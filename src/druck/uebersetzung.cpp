@@ -1,4 +1,4 @@
-// Sprache der Ausdrucke (DRK-07): Sprachrahmen, `tx` und die Begriffstabelle
+// Sprache der Ausdrucke: Sprachrahmen, `tx` und die Begriffstabelle
 // der festen Drucktexte Deutsch → Englisch.
 //
 // Eine Tabelle für den ganzen Druck. Schlüssel ist der deutsche Text, wie er

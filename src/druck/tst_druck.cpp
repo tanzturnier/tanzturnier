@@ -1387,9 +1387,9 @@ private slots:
         speicherePdf(unterlagenpaket(w, 0), ziel.filePath(QStringLiteral("unterlagenpaket.pdf")));
     }
 
-    // DRK-07: englische Ausdrucke. Jeder feste Text steht in der Begriffstabelle,
+    // englische Ausdrucke. Jeder feste Text steht in der Begriffstabelle,
     // Überschriften, Datum und Zahlen sind englisch, die deutsche Ausgabe bleibt.
-    // --- Moderation und Siegerehrung (DRK-06) --------------------------------
+    // --- Moderation und Siegerehrung --------------------------------
 
     void siegerehrungReihenfolge()
     {
@@ -1414,7 +1414,7 @@ private slots:
         QCOMPARE(auf.abschnitte[0].zeilen.first().zellen[0], QStringLiteral("1."));
         QCOMPARE(auf.abschnitte[0].zeilen.first().zellen[1], erg.abschnitte[0].zeilen.first().zellen[1]);
         QVERIFY(auf.abschnitte[0].hinweise.contains(QStringLiteral("Siegerehrung von Platz 1 abwärts.")));
-        // DRK-08: ohne erfasste Angaben kein Vermerk (keine Spalte); mit Sonderstart nur bei diesem Paar.
+        // ohne erfasste Angaben kein Vermerk (keine Spalte); mit Sonderstart nur bei diesem Paar.
         for (const Spalte &sp : d.abschnitte[0].spalten)
             QVERIFY(sp.titel != QStringLiteral("Vermerk"));
         Veranstaltung mit = v;
@@ -2005,7 +2005,7 @@ private slots:
         QVERIFY(nichtVerfuegbar(w, {Liste::Vorstellungsliste, 0, 2}).contains(QStringLiteral("geplant")));
     }
 
-    // Kern-Sätze zu Schrittbegrenzung und Stichrunde (DRK-07): deutsch gleich
+    // Kern-Sätze zu Schrittbegrenzung und Stichrunde: deutsch gleich
     // den Texten des Kerns, englisch vollständig übersetzt.
     void kernsaetzeZweisprachig()
     {

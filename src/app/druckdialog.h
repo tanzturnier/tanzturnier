@@ -50,7 +50,7 @@ public:
     Ausrichtung ausrichtung() const { return m_ausrichtung; }
     void setzeZettelJeBlatt(int n) { m_zettelJeBlatt = n; }
     int zettelJeBlatt() const { return m_zettelJeBlatt; }
-    // Sprache der Ausdrucke (DRK-07); Vorgabe Deutsch, der Dialog setzt die gespeicherte.
+    // Sprache der Ausdrucke; Vorgabe Deutsch, der Dialog setzt die gespeicherte.
     void setzeSprache(DruckSprache s) { m_sprache = s; }
     DruckSprache sprache() const { return m_sprache; }
     // Siegerehrungsliste: false vom letzten Endrundenplatz zu Platz 1 (Vorgabe), true ab Platz 1.
