@@ -9345,6 +9345,10 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <source>&lt;h3&gt;Tanzturnier %1&lt;/h3&gt;&lt;p&gt;Programm zur Durchführung von Tanzturnieren nach DTV-TSO und WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Tanzturnier %1&lt;/h3&gt;&lt;p&gt;Program for running dance competitions under the DTV TSO and WDSF rules: prepare competitions, enter and evaluate marks, print lists.&lt;/p&gt;</translation>
     </message>
+    <message>
+        <source>Lizenzen &amp;Dritter …</source>
+        <translation>Third-Party &amp;Licences …</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -10684,6 +10688,29 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
     <message>
         <source>Lizenzschlüssel</source>
         <translation>Licence key</translation>
+    </message>
+</context>
+<context>
+    <name>tz::LizenzenDialog</name>
+    <message>
+        <source>Lizenzen Dritter</source>
+        <translation>Third-Party Licences</translation>
+    </message>
+    <message>
+        <source>Tanzturnier steht unter der EUPL 1.2 und enthält Bestandteile anderer Projekte. Ihre Lizenzen stehen hier und im Ordner „Lizenzen“ des Programms.</source>
+        <translation>Tanzturnier is licensed under the EUPL 1.2 and contains components of other projects. Their licences are shown here and in the program’s “Lizenzen” folder.</translation>
+    </message>
+    <message>
+        <source>Über Qt …</source>
+        <translation>About Qt …</translation>
+    </message>
+    <message>
+        <source>Ordner öffnen</source>
+        <translation>Open folder</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · Datei %3</source>
+        <translation>%1 · %2 · file %3</translation>
     </message>
 </context>
 <context>

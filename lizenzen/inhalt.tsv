@@ -1,0 +1,25 @@
+# Datei	Bestandteil	Lizenz	Plattformen
+# Grundlage für LIESMICH.txt und „Hilfe → Lizenzen Dritter …“. Nach jedem neuen Paketinhalt abgleichen (docs/lizenzen-dritter.md).
+Tanzturnier-EUPL-1.2.txt	Tanzturnier	EUPL-1.2	Linux, macOS, Windows
+qt.txt	Qt 6	LGPL-3.0-only	Linux, macOS, Windows
+qt-drittkomponenten.txt	Bestandteile von Qt (FreeType, HarfBuzz, PCRE2 …)	MIT, BSD, Zlib, FTL, Unicode-3.0 und andere	Linux, macOS, Windows
+LGPL-3.0.txt	GNU LGPL 3 (Qt, libidn2)	LGPL-3.0	Linux, macOS, Windows
+GPL-3.0.txt	GNU GPL 3 (Bezug der LGPL 3)	GPL-3.0	Linux, macOS, Windows
+openssl.txt	OpenSSL 3	Apache-2.0	macOS, Windows
+curl.txt	libcurl	curl	macOS, Windows
+libssh2.txt	libssh2	BSD-3-Clause	macOS, Windows
+zlib.txt	zlib	Zlib	macOS, Windows
+nghttp2.txt	nghttp2	MIT	macOS, Windows
+nghttp3.txt	nghttp3	MIT	macOS
+ngtcp2.txt	ngtcp2	MIT	macOS
+zstd.txt	Zstandard	BSD-3-Clause	macOS
+brotli.txt	Brotli	MIT	macOS
+LGPL-2.1.txt	GNU LGPL 2.1 (librtmp, sofern mitgeliefert)	LGPL-2.1	macOS
+icu.txt	ICU	Unicode-3.0	Linux
+libb2.txt	libb2 (BLAKE2)	CC0-1.0	Linux
+md4c.txt	MD4C	MIT	Linux
+inter-ofl.txt	Schrift Inter 4.0	OFL-1.1	Linux, macOS, Windows
+decklink.txt	DeckLink SDK (Kopfdateien)	Lizenz von Blackmagic Design	Linux, macOS, Windows
+ndi.txt	NDI SDK (Kopfdateien)	MIT	Linux, macOS, Windows
+windowsappsdk-license.txt	Windows App SDK (Laufzeit)	Microsoft Software License Terms	Windows
+windowsappsdk-notice.txt	Windows App SDK (Hinweise)	verschiedene	Windows

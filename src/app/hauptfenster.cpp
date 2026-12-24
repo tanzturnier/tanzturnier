@@ -8,6 +8,7 @@
 #include "daten/speicher.h"
 #include "ordner.h"
 #include "lizenzdialog.h"
+#include "lizenzendialog.h"
 #include "netzdialoge.h"
 #include "pruefliste.h"
 #include "kern/qsatz.h"
@@ -1057,6 +1058,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     connect(hilfe, &QMenu::aboutToShow, lizenz, [lizenz] {
         const QString h = lizenzablaufHinweis(eingetrageneLizenz(), QDate::currentDate());
         lizenz->setText(h.isEmpty() ? tr("L&izenz …") : tr("L&izenz (%1) …").arg(h));
+    });
+    hilfe->addAction(tr("Lizenzen &Dritter …"), this, [this] {
+        LizenzenDialog d(this);
+        d.exec();
     });
     QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, &Hauptfenster::zeigeUeber);
     ueber->setMenuRole(QAction::AboutRole); // macOS: im Programmmenü

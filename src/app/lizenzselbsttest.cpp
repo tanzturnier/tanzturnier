@@ -1,6 +1,10 @@
 // Selbsttest-Schritt Lizenz: eintragen, Tippfehler und falschen Namen ablehnen,
 // entfernen. Das Geheimnis ist weggeworfen und steckt in keinem Paket.
 #include "lizenzdialog.h"
+#include "lizenzendialog.h"
+
+#include <QListWidget>
+#include <QPlainTextEdit>
 
 #include <QLineEdit>
 #include <QPushButton>
@@ -49,6 +53,17 @@ void lizenzTest(const std::function<void(bool, const QString &)> &pruefe)
                && !lizenzablaufHinweis(p, QDate(2027, 12, 31)).isEmpty(),
            QStringLiteral("Lizenz: Hinweis ab 30 Tagen vor dem Ablauf"));
     speichereLizenz(vorher.inhaber, vorher.schluessel);
+
+    LizenzenDialog dritte;
+    QString alle;
+    for (int i = 0; i < dritte.liste()->count(); ++i) {
+        dritte.liste()->setCurrentRow(i);
+        alle += dritte.text()->toPlainText();
+    }
+    pruefe(dritte.liste()->count() >= 8 && dritte.text()->toPlainText().isEmpty() == false
+               && alle.contains(QStringLiteral("EUROPEAN UNION PUBLIC LICENCE")) && alle.contains(QStringLiteral("GNU LESSER GENERAL PUBLIC LICENSE"))
+               && alle.contains(QStringLiteral("HarfBuzz")) && alle.contains(QStringLiteral("SIL Open Font License")),
+           QStringLiteral("Lizenzen Dritter: alle Texte eingebettet (EUPL, LGPL, Qt-Bestandteile, Schrift)"));
 }
 
 } // namespace tz
