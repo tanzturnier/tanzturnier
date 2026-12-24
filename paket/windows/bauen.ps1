@@ -83,6 +83,8 @@ foreach ($w in Get-ChildItem (Join-Path $BinDir 'winui') -Directory -Filter 'lau
     Copy-Item (Join-Path $w.FullName '*') $Stage -Recurse -Force
 }
 Copy-Item (Join-Path $Wurzel 'README.md') $Stage
+# Lizenztexte fremder Bestandteile (vom Bau neben das Programm gelegt, docs/lizenzen-dritter.md)
+Copy-Item (Join-Path (Split-Path $Exe) 'Lizenzen') $Stage -Recurse -Force
 # libcurl und Abhaengigkeiten aus vcpkg (Hochladen per SFTP/FTPES); NSIS packt den ganzen Ordner.
 if ($MitCurl) {
     foreach ($m in 'libcurl*.dll', 'libssh2*.dll', 'libcrypto*.dll', 'libssl*.dll', 'zlib*.dll', 'nghttp2*.dll') {

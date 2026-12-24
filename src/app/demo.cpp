@@ -84,6 +84,8 @@ void checkinZusatzTest(const QString &bildPfad, const std::function<void(bool, c
 void lizenzTest(const std::function<void(bool, const QString &)> &pruefe); // lizenzselbsttest.cpp
 void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                         const std::function<void(bool, const QString &)> &pruefe); // zeitplanselbsttest.cpp
+void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QString &)> &bildpfad,
+                        const std::function<void(bool, const QString &)> &pruefe); // demoturnierselbsttest.cpp
 void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const QString &bildPfad,
                         const std::function<void(bool, const QString &)> &pruefe); // designerselbsttest.cpp
 
@@ -3309,6 +3311,8 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     ordnerTest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                      : [&](const QString &name) { foto(f, variante(name)); });
     pruefe(f.pfad().isEmpty() && !f.speicherTaktLaeuft(), QStringLiteral("Nach dem Ordnertest keine Datei mehr am Fenster"));
+    demoturniertagTest(f, bildPfad.isEmpty() ? std::function<QString(const QString &)>() : variante,
+                       [](bool ok, const QString &text) { pruefe(ok, text); });
 
     zeitplanSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                              : [&](const QString &name) { foto(f, variante(name)); },

@@ -48,6 +48,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     runden.cpp
     demo.h
     demo.cpp
+    demoturnier.h
+    demoturnier.cpp
+    demoturnierselbsttest.cpp
     optikfotos.h
     optikfotos.cpp
     tabellenoptik.h
@@ -97,6 +100,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     displaysdialog.cpp
     onlinedialog.h
     onlinedialog.cpp
+    lizenzendialog.h
+    lizenzendialog.cpp
     lizenzdialog.h
     lizenzdialog.cpp
     lizenzselbsttest.cpp
@@ -198,6 +203,65 @@ qt_add_resources(tanzturnier "regelwerk"
           "${CMAKE_SOURCE_DIR}/regelwerk/wdsf-2027.json"
           "${CMAKE_SOURCE_DIR}/regelwerk/dtv-aufstieg.json" # Startbuch-Grenzen im Check-in
 )
+
+# Lizenzhinweise fremder Bestandteile (lizenzen/inhalt.tsv, docs/lizenzen-dritter.md):
+# eingebettet für „Hilfe → Lizenzen Dritter …“ und als Ordner „Lizenzen“ im Paket.
+set(_liz_quelle "${PROJECT_SOURCE_DIR}/lizenzen")
+set(_liz_ziel "${CMAKE_CURRENT_BINARY_DIR}/lizenzhinweise") # nicht der Ordner neben dem Programm
+file(REMOVE_RECURSE "${_liz_ziel}")
+file(STRINGS "${_liz_quelle}/inhalt.tsv" _liz_zeilen ENCODING UTF-8)
+set(_liz_dateien "${_liz_ziel}/inhalt.tsv")
+set(_liz_liesmich "Lizenzen der Bestandteile von Tanzturnier\n\nTanzturnier steht unter der EUPL 1.2. Es enthält Bestandteile anderer Projekte\nunter deren Lizenzen; die Texte liegen in diesem Ordner. Was auf welcher\nPlattform mitgeliefert wird, steht jeweils hinter der Lizenz.\n\n")
+configure_file("${_liz_quelle}/inhalt.tsv" "${_liz_ziel}/inhalt.tsv" COPYONLY)
+foreach(_z IN LISTS _liz_zeilen)
+    if(_z MATCHES "^#" OR _z STREQUAL "")
+        continue()
+    endif()
+    string(REPLACE "\t" ";" _f "${_z}")
+    list(GET _f 0 _datei)
+    list(GET _f 1 _was)
+    list(GET _f 2 _lizenz)
+    list(GET _f 3 _wo)
+    set(_von "${_liz_quelle}/${_datei}")
+    if(_datei STREQUAL "Tanzturnier-EUPL-1.2.txt")
+        set(_von "${PROJECT_SOURCE_DIR}/LICENSE")
+    elseif(_datei STREQUAL "inter-ofl.txt")
+        set(_von "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL.txt")
+    elseif(_datei STREQUAL "decklink.txt")
+        set(_von "${PROJECT_SOURCE_DIR}/src/extern/decklink/LIZENZ.txt")
+    elseif(_datei STREQUAL "windowsappsdk-license.txt")
+        set(_von "${WINUI_SDK}/license.txt") # nur unter Windows vorhanden
+    elseif(_datei STREQUAL "windowsappsdk-notice.txt")
+        set(_von "${WINUI_SDK}/NOTICE.txt")
+    endif()
+    if(NOT EXISTS "${_von}")
+        if(NOT _wo STREQUAL "Windows")
+            message(FATAL_ERROR "Lizenzhinweis fehlt: ${_von} (lizenzen/inhalt.tsv)")
+        endif()
+        continue()
+    endif()
+    configure_file("${_von}" "${_liz_ziel}/${_datei}" COPYONLY)
+    list(APPEND _liz_dateien "${_liz_ziel}/${_datei}")
+    string(APPEND _liz_liesmich "${_datei}\n    ${_was}\n    ${_lizenz}; ${_wo}\n")
+endforeach()
+file(WRITE "${_liz_ziel}/LIESMICH.txt" "${_liz_liesmich}")
+qt_add_resources(tanzturnier "lizenzen"
+    PREFIX "/lizenzen"
+    BASE "${_liz_ziel}"
+    FILES ${_liz_dateien}
+)
+if(APPLE)
+    add_custom_command(TARGET tanzturnier POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${_liz_ziel}" "$<TARGET_BUNDLE_CONTENT_DIR:tanzturnier>/Resources/Lizenzen"
+        COMMAND ${CMAKE_COMMAND} -E rm -f "$<TARGET_BUNDLE_CONTENT_DIR:tanzturnier>/Resources/Lizenzen/inhalt.tsv"
+        VERBATIM)
+else()
+    add_custom_command(TARGET tanzturnier POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${_liz_ziel}" "$<TARGET_FILE_DIR:tanzturnier>/Lizenzen"
+        COMMAND ${CMAKE_COMMAND} -E rm -f "$<TARGET_FILE_DIR:tanzturnier>/Lizenzen/inhalt.tsv"
+        VERBATIM)
+    install(DIRECTORY "${_liz_ziel}/" DESTINATION Lizenzen PATTERN "inhalt.tsv" EXCLUDE)
+endif()
 
 # Programmlogo für Fenster, Dock und Paketierung.
 qt_add_resources(tanzturnier "branding"

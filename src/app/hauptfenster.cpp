@@ -8,6 +8,7 @@
 #include "daten/speicher.h"
 #include "ordner.h"
 #include "lizenzdialog.h"
+#include "lizenzendialog.h"
 #include "netzdialoge.h"
 #include "pruefliste.h"
 #include "kern/qsatz.h"
@@ -1057,6 +1058,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     connect(hilfe, &QMenu::aboutToShow, lizenz, [lizenz] {
         const QString h = lizenzablaufHinweis(eingetrageneLizenz(), QDate::currentDate());
         lizenz->setText(h.isEmpty() ? tr("L&izenz …") : tr("L&izenz (%1) …").arg(h));
+    });
+    hilfe->addAction(tr("Lizenzen &Dritter …"), this, [this] {
+        LizenzenDialog d(this);
+        d.exec();
     });
     QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, &Hauptfenster::zeigeUeber);
     ueber->setMenuRole(QAction::AboutRole); // macOS: im Programmmenü
@@ -3089,10 +3094,12 @@ void Hauptfenster::zeigeUeber()
     const QString lizenz = lizenzzeile(eingetrageneLizenz());
     QMessageBox::about(this, tr("Über Tanzturnier"),
                        tr("<h3>Tanzturnier %1</h3><p>Programm zur Durchführung von Tanzturnieren nach DTV-TSO und "
-                          "WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.</p>"
-                          "<p>Qt %2</p>")
-                               .arg(QCoreApplication::applicationVersion().toHtmlEscaped(), QString::fromLatin1(qVersion()))
-                           + (lizenz.isEmpty() ? QString() : QStringLiteral("<p>%1</p>").arg(lizenz.toHtmlEscaped())));
+                          "WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.</p>")
+                               .arg(QCoreApplication::applicationVersion().toHtmlEscaped())
+                           + (lizenz.isEmpty() ? QString() : QStringLiteral("<p>%1</p>").arg(lizenz.toHtmlEscaped()))
+                           + tr("<p>Kontakt, Lizenzen und Unterstützung:<br/>%1</p>")
+                                 .arg(QStringLiteral("Johannes Rudolph, "
+                                                     "<a href=\"mailto:johannes.rudolph@gmx.com\">johannes.rudolph@gmx.com</a>")));
 }
 
 QString Hauptfenster::nurAnsichtText() const

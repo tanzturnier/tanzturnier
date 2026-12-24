@@ -2,11 +2,22 @@
 
 Tanzturnier selbst steht unter der EUPL 1.2 (`LICENSE`). Diese Übersicht nennt fremde Bestandteile und Laufzeiten. Stand 2026-12-24, vor jeder Auslieferung mit dem tatsächlichen Paketinhalt abgleichen.
 
+## Wo die Hinweise stehen
+
+- Im Programm: „Hilfe → Lizenzen Dritter …“ zeigt alle Texte für die laufende Plattform, dazu „Über Qt“.
+- Im Paket: Ordner `Lizenzen` neben dem Programm (macOS: `Tanzturnier.app/Contents/Resources/Lizenzen`) mit `LIESMICH.txt` und allen Texten.
+- Quelle: `lizenzen/inhalt.tsv` (Datei, Bestandteil, Lizenz, Plattformen) und die Texte in `lizenzen/`. Der Bau (`src/app/CMakeLists.txt`) bettet sie ein, legt den Ordner neben das Programm und schreibt `LIESMICH.txt`. EUPL, Schrift, DeckLink und unter Windows die Bedingungen des Windows App SDK (aus dem NuGet-Paket) holt er aus ihren Quellorten.
+- `lizenzen/qt-drittkomponenten.txt` entsteht mit `paket/lizenzen/qt_drittkomponenten.py` aus dem Qt-Quelltext; nach jedem Wechsel der Qt-Fassung neu erzeugen.
+
+Vor einer Auslieferung den Paketinhalt (Bibliotheken im Ordner bzw. in `Contents/Frameworks`) mit `lizenzen/inhalt.tsv` abgleichen. Fehlt eine Bibliothek in der Liste, Text nach `lizenzen/` legen und eine Zeile ergänzen. Die Texte von curl, libssh2, OpenSSL, nghttp2/3, ngtcp2, zstd, Brotli, zlib, ICU, libb2 und MD4C stammen aus den Quellen dieser Projekte (Stand 2026-12-24).
+
 | Bestandteil | Verwendung | Lizenz | Bemerkung |
 |---|---|---|---|
 | Qt 6 (Core, Gui, Widgets, PrintSupport, Network, WebSockets) | dynamisch gebunden, liegt den Paketen bei | LGPL 3 (oder kommerziell) | Lizenztext und Hinweis beilegen, Austausch der Bibliotheken möglich halten |
-| OpenSSL 3 | `src/netz` | Apache 2.0 | |
-| libcurl, libssh2 | Hochladen (optional) | curl-Lizenz, BSD-3-Clause | |
+| OpenSSL 3 | `src/netz`, Lizenzgenerator | Apache 2.0 | liegt den Paketen für macOS und Windows bei |
+| libcurl, libssh2 | Hochladen (optional) | curl-Lizenz, BSD-3-Clause | macOS und Windows mit zlib, nghttp2, unter macOS auch nghttp3, ngtcp2, zstd, Brotli, libidn2 (LGPL 3), gegebenenfalls librtmp (LGPL 2.1) |
+| ICU, libb2, double-conversion, PCRE2, MD4C | Linux-Paket, mit Qt mitgenommen | Unicode-3.0, CC0, BSD-3-Clause, BSD-3-Clause, MIT | |
+| Microsoft-C++-Laufzeit | Windows | Microsoft Visual C++ Redistributable | Weitergabe erlaubt, kein eigener Hinweistext nötig |
 | libsecret | Passwortablage unter Linux (optional) | LGPL 2.1 oder neuer | kommt vom System |
 | Windows App SDK (WinUI 3) | Oberfläche unter Windows, Laufzeit liegt dem Paket bei | Lizenz von Microsoft | Bedingungen für die Weitergabe der Laufzeit beachten |
 | DeckLink-Kopfdateien | `src/extern/decklink` | siehe `src/extern/decklink/LIZENZ.txt` | Treiber wird zur Laufzeit geladen, liegt nicht bei |

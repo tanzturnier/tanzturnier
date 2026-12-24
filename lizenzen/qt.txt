@@ -1,0 +1,15 @@
+Qt 6
+
+Tanzturnier nutzt das Qt-Framework (Core, Gui, Widgets, PrintSupport, Network,
+WebSockets) unter der GNU Lesser General Public License, Version 3
+(LGPL-3.0.txt, dazu GPL-3.0.txt, auf die sie verweist).
+Copyright (C) The Qt Company Ltd. and other contributors.
+
+Die Qt-Bibliotheken liegen als eigene Dateien neben dem Programm und lassen sich
+durch andere, kompatible Fassungen ersetzen. Der Quelltext der verwendeten
+Fassung steht unter https://download.qt.io/archive/qt/ bereit; auf Anfrage
+schicken wir ihn auch zu. Fremde Bestandteile in Qt: qt-drittkomponenten.txt.
+
+Qt is used under the GNU Lesser General Public License version 3. The Qt
+libraries are separate files next to the program and can be replaced. Source
+code: https://download.qt.io/archive/qt/

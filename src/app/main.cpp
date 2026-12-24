@@ -1,4 +1,6 @@
 #include "demo.h"
+#include "demoturnier.h"
+#include "daten/speicher.h"
 #include "optikfotos.h"
 #include "tabellenoptik.h"
 #include "hauptfenster.h"
@@ -86,6 +88,9 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 // Aufruf:
 //   tanzturnier                      Auswahl der Veranstaltungen im Veranstaltungsordner
 //   tanzturnier --demo               mit Beispielveranstaltung
+//   tanzturnier --demo-turniertag [HH:MM] [--speichern DATEI]
+//                                    Demo mitten im Turniertag (wie der Knopf der Startseite), auf Wunsch
+//                                    für eine andere Uhrzeit; mit --speichern nur die Datei schreiben
 //   tanzturnier --selbsttest [--bildschirmfoto PFAD.png]
 //                                    Oberfläche durchspielen, Exit-Code 0 = bestanden
 //   tanzturnier --druck-beispiele ORDNER
@@ -224,7 +229,23 @@ int main(int argc, char *argv[])
     fenster.show();
     const bool serverOk = fenster.starteServer();
 
-    if (demo) {
+    if (const qsizetype o = argumente.indexOf(QStringLiteral("--demo-turniertag")); o >= 0) {
+        QDateTime jetzt = QDateTime::currentDateTime();
+        if (const QTime uhr = QTime::fromString(argumente.value(o + 1), QStringLiteral("HH:mm")); uhr.isValid())
+            jetzt.setTime(uhr);
+        QStringList bericht;
+        const tz::Veranstaltung v = tz::laufendeDemoVeranstaltung(jetzt, &bericht);
+        for (const QString &zeile : std::as_const(bericht))
+            qInfo("Demo: %s", qPrintable(zeile));
+        if (const qsizetype s = argumente.indexOf(QStringLiteral("--speichern")); s >= 0 && s + 1 < argumente.size()) {
+            QString fehler;
+            if (tz::speichere(v, argumente.at(s + 1), &fehler))
+                return bericht.isEmpty() ? 0 : 2;
+            qWarning("%s", qPrintable(fehler));
+            return 1;
+        }
+        fenster.setzeVeranstaltung(v);
+    } else if (demo) {
         fenster.setzeVeranstaltung(tz::demoVeranstaltung());
         fenster.zeigeSeite(tz::Seitenart::Runden, 0);
     } else if (!selbsttest) {
