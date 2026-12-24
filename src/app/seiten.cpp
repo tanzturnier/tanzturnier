@@ -1519,7 +1519,7 @@ void TurnierSeite::panelMenue()
     QMenu *menue = m_panelKnopf->menu();
     menue->clear();
     if (m_k.v->panels.empty()) {
-        menue->addAction(tr("Noch keine Panels – unter „Veranstaltung → WR-Panels“ anlegen"))->setEnabled(false);
+        menue->addAction(tr("Noch keine Panels – unter „Stammdaten → WR-Panels“ anlegen"))->setEnabled(false);
         return;
     }
     for (const Panel &p : m_k.v->panels) {

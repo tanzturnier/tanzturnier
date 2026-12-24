@@ -202,12 +202,13 @@ void TurnierFenster::aktualisiereStand()
     const QString veranstaltung = QString::fromStdString(m_k.v->titel);
     setWindowTitle(veranstaltung.isEmpty() ? titel() : tr("%1 – %2").arg(titel(), veranstaltung));
     const Turnierstand st = turnierstand(t);
-    QString zeichen, zustand;
+    const QString zeichen = zustandsZeichen(st.zustand); // dieselben Zeichen wie Turnierliste und Druckdialog
+    QString zustand;
     switch (st.zustand) {
-    case Turnierzustand::NichtBegonnen: zeichen = QStringLiteral("○"); zustand = QStringLiteral("bereit"); break;
-    case Turnierzustand::Laeuft: zeichen = QStringLiteral("●"); zustand = QStringLiteral("laeuft"); break;
-    case Turnierzustand::Abgeschlossen: zeichen = QStringLiteral("✓"); zustand = QStringLiteral("erledigt"); break;
-    case Turnierzustand::Ausgefallen: zeichen = QStringLiteral("✕"); zustand = QStringLiteral("ausgefallen"); break;
+    case Turnierzustand::NichtBegonnen: zustand = QStringLiteral("bereit"); break;
+    case Turnierzustand::Laeuft: zustand = QStringLiteral("laeuft"); break;
+    case Turnierzustand::Abgeschlossen: zustand = QStringLiteral("erledigt"); break;
+    case Turnierzustand::Ausgefallen: zustand = QStringLiteral("ausgefallen"); break;
     }
     QString text = zeichen + QLatin1Char(' ') + kernText(zustandText(st.zustand));
     if (!st.kurz.empty())

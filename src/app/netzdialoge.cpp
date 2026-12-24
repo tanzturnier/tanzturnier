@@ -603,7 +603,8 @@ bool NetzAnbindung::bereitstellen(QString *meldung)
             if (z.kennung == kennung && z.hauptrechner != m_betrieb->einstellungen().rechnerKennung)
                 return fehler(tr("„%1“ läuft schon auf dem Rechner „%2“ (%3). Ein zweiter Hauptrechner derselben "
                                  "Veranstaltung würde beide anhalten. Hier als Arbeitsplatz verbinden: Veranstaltung "
-                                 "schließen und „Im Netz suchen …“.")
+                                 "schließen und "
+                                 "„Netzwerk → Veranstaltung im Netz suchen …“.")
                                   .arg(z.name, z.hauptrechnerName, z.adresse));
     }
     m_nichtVonSelbst.clear();
@@ -619,7 +620,8 @@ bool NetzAnbindung::bereitstellen(QString *meldung)
                           .arg(m_betrieb->veranstaltungName()));
     case Netzbetrieb::Bereitstellung::AndererHauptrechnerAktiv:
         return fehler(tr("Für diese Veranstaltung ist im Netz schon ein Hauptrechner aktiv. Diesen Rechner als "
-                         "Arbeitsplatz verbinden: Veranstaltung schließen und „Im Netz suchen …“."));
+                         "Arbeitsplatz verbinden: Veranstaltung schließen und "
+                         "„Netzwerk → Veranstaltung im Netz suchen …“."));
     case Netzbetrieb::Bereitstellung::DienstNichtGestartet:
         return fehler(tr("Der Netzdienst ließ sich nicht starten (Port %1/TCP belegt oder die Netz-Identität "
                          "fehlt). Läuft das Programm schon ein zweites Mal?")
@@ -675,11 +677,12 @@ void NetzAnbindung::bereitstellenDialog()
         if (!m_betrieb)
             return;
         const bool mitCode = m_betrieb->codeVerlangt();
-        kopf->setText(mitCode ? tr("„%1“ ist im Netz bereitgestellt. Arbeitsplätze wählen „Im Netz suchen …“ und "
+        kopf->setText(mitCode ? tr("„%1“ ist im Netz bereitgestellt. Arbeitsplätze wählen "
+                                   "„Netzwerk → Veranstaltung im Netz suchen …“ und "
                                    "geben diesen Kopplungscode ein:")
                                     .arg(m_betrieb->veranstaltungName())
-                              : tr("„%1“ ist im Netz bereitgestellt – ohne Kopplungscode. Arbeitsplätze wählen „Im Netz "
-                                   "suchen …“ und verbinden per Doppelklick. Jedes Gerät im selben Netz kann die "
+                              : tr("„%1“ ist im Netz bereitgestellt – ohne Kopplungscode. Arbeitsplätze wählen "
+                                   "„Netzwerk → Veranstaltung im Netz suchen …“ und verbinden per Doppelklick. Jedes Gerät im selben Netz kann die "
                                    "Veranstaltung damit lesen (verschlüsselt, aber ohne Zugangsschutz); in offenen "
                                    "WLANs „Netzwerk → Kopplungscode verlangen“ einschalten.")
                                     .arg(m_betrieb->veranstaltungName()));

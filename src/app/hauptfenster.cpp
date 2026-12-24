@@ -414,8 +414,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         for (const QString &w : m_regelwerkWarnungen)
             qWarning("Regelwerk: Warnung %s", qPrintable(w));
         if (!m_regelwerkWarnungen.isEmpty())
-            statusBar()->showMessage(tr("Regeldateien mit Hinweisen beim Laden (%1), siehe Veranstaltungsdaten → "
-                                        "Regelwerke verwalten.")
+            statusBar()->showMessage(tr("Regeldateien mit Hinweisen beim Laden (%1), siehe Stammdaten → "
+                                        "Veranstaltung → Regelwerke verwalten.")
                                          .arg(m_regelwerkWarnungen.size()),
                                      20000);
     }
@@ -1031,20 +1031,26 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         // Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
         if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && !a->isSeparator())
             m_arbeitsAktionen << a;
+    // Ohne geöffnete Veranstaltung täten beide wortlos nichts: dort ausgrauen.
+    m_offenAktionen << checkinAktion << startgeldAktion;
 
     // Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
     QMenu *drucken = menuBar()->addMenu(tr("&Drucken"));
     drucken->addAction(tr("&Listen drucken …"), QKeySequence::Print, this,
-                       [this] { oeffneDruckDialog(-1, -1); });
+                       [this] { oeffneDruckDialog(gewaehltesTurnier(), -1); });
     drucken->addSection(tr("Veranstaltung"));
     for (Liste liste : listenDerEbene(Ebene::Veranstaltung))
         drucken->addAction(kernText(listenName(liste)) + QStringLiteral(" …"), this, [this, liste] { druckeListe(liste, -1); });
     // Designer für Urkunden und Startnummern: auch ohne den Umweg über die Druckdialoge.
     drucken->addSection(tr("Gestaltung"));
-    drucken->addAction(tr("&Urkundendesigner …"), this, [this] { oeffneDesigner(LayoutArt::Urkunde); })
-        ->setToolTip(tr("Urkunden-Layouts gestalten"));
-    drucken->addAction(tr("&Startnummerndesigner …"), this, [this] { oeffneDesigner(LayoutArt::Startnummer); })
-        ->setToolTip(tr("Startnummern-Layouts gestalten"));
+    QAction *urkundenDesigner =
+        drucken->addAction(tr("&Urkundendesigner …"), this, [this] { oeffneDesigner(LayoutArt::Urkunde); });
+    urkundenDesigner->setToolTip(tr("Urkunden-Layouts gestalten"));
+    QAction *nummernDesigner =
+        drucken->addAction(tr("&Startnummerndesigner …"), this, [this] { oeffneDesigner(LayoutArt::Startnummer); });
+    nummernDesigner->setToolTip(tr("Startnummern-Layouts gestalten"));
+    // Am Arbeitsplatz „nur Ansicht“ bleibt das Menü Drucken frei; die Designer wären dort wirkungslos.
+    m_designerAktionen << urkundenDesigner << nummernDesigner;
     m_arbeitsAktionen << drucken->menuAction();
 
     m_netz = new NetzAnbindung(this); // Menü „Netzwerk“, Ampel (Mehrplatz Stufe 2a)
@@ -1513,7 +1519,7 @@ void Hauptfenster::verbindeRahmen()
         else if (name == QLatin1String("neu"))
             neuesTurnier();
         else if (name == QLatin1String("drucken"))
-            oeffneDruckDialog(-1, -1);
+            oeffneDruckDialog(gewaehltesTurnier(), -1);
     });
 }
 
@@ -2244,6 +2250,7 @@ void Hauptfenster::zeigeArbeitsbereich()
         a->setEnabled(true);
     if (m_videoAktion)
         m_videoAktion->setEnabled(true);
+    schalteNebenAktionen();
 }
 
 bool Hauptfenster::speicherTaktLaeuft() const
@@ -2357,6 +2364,7 @@ bool Hauptfenster::zeigeAuswahl()
         a->setEnabled(false);
     if (m_videoAktion)
         m_videoAktion->setEnabled(false);
+    schalteNebenAktionen();
     aktualisiereTitel();
     m_auswahl->tabelle()->setFocus();
     return true;
@@ -3151,6 +3159,17 @@ void Hauptfenster::nurAnsichtAktionen()
                           || a->text() == tr("Ergebnisse als &Webseiten exportieren …")));
     if (m_videoAktion)
         m_videoAktion->setEnabled(!zeigtAuswahl()); // rein lesend, auch „nur Ansicht“
+    schalteNebenAktionen();
+}
+
+// Menüpunkte außerhalb von m_arbeitsAktionen, die sonst anklickbar wären und nichts täten.
+void Hauptfenster::schalteNebenAktionen()
+{
+    const bool offen = !zeigtAuswahl();
+    for (QAction *a : m_offenAktionen)
+        a->setEnabled(offen);
+    for (QAction *a : m_designerAktionen)
+        a->setEnabled(offen && !m_nurAnsicht);
 }
 
 bool Hauptfenster::setzeNurAnsicht(bool an)

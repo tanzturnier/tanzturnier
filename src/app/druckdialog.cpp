@@ -10,6 +10,7 @@
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "druckoptionen.h"
+#include "seiten.h"
 #include "starterbezeichnung.h"
 #include "vorschau.h"
 #include "systemmeldung.h"
@@ -144,19 +145,6 @@ QList<Dokument> Druckauswahl::dokumente(QString *fehler) const
 // Dialog
 // ---------------------------------------------------------------------------
 
-namespace {
-QString zustandZeichen(const Turnier &t)
-{
-    switch (turnierstand(t).zustand) {
-    case Turnierzustand::Abgeschlossen: return QStringLiteral("✓");
-    case Turnierzustand::Laeuft: return QStringLiteral("○");
-    case Turnierzustand::Ausgefallen: return QStringLiteral("⊘");
-    case Turnierzustand::NichtBegonnen: break;
-    }
-    return QStringLiteral("  ");
-}
-} // namespace
-
 DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const QString &ordner, QWidget *eltern)
     : QDialog(eltern)
     , m_v(v)
@@ -276,7 +264,7 @@ void DruckDialog::fuelleTurniere()
         QString titel = anzeigeBezeichnung(turnierBezeichnung(t));
         if (titel.isEmpty())
             titel = tr("Turnier %1").arg(i + 1);
-        auto *item = new QListWidgetItem(QStringLiteral("%1  %2%3").arg(zustandZeichen(t), titel,
+        auto *item = new QListWidgetItem(QStringLiteral("%1  %2%3").arg(zustandsZeichen(turnierstand(t).zustand), titel,
                                                                         datum.isEmpty() ? QString()
                                                                                         : QStringLiteral("  ·  ") + datum),
                                          m_turniere);

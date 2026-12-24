@@ -9054,8 +9054,8 @@ Click to show the names.</translation>
         <translation>Done · %1</translation>
     </message>
     <message>
-        <source>Regeldateien mit Hinweisen beim Laden (%1), siehe Veranstaltungsdaten → Regelwerke verwalten.</source>
-        <translation>Rules files with notices on loading (%1), see event data → Manage rules.</translation>
+        <source>Regeldateien mit Hinweisen beim Laden (%1), siehe Stammdaten → Veranstaltung → Regelwerke verwalten.</source>
+        <translation>Rules files with notices on loading (%1), see Master data → Event → Manage rules.</translation>
     </message>
     <message>
         <source>Die Runde ist nicht mehr zur Einzelwertung geöffnet.</source>
@@ -11467,8 +11467,8 @@ Please record it again once the connection is up.</translation>
         <translation>The event could not be saved; it cannot be shared without a saved state.</translation>
     </message>
     <message>
-        <source>„%1“ läuft schon auf dem Rechner „%2“ (%3). Ein zweiter Hauptrechner derselben Veranstaltung würde beide anhalten. Hier als Arbeitsplatz verbinden: Veranstaltung schließen und „Im Netz suchen …“.</source>
-        <translation>“%1” is already running on computer “%2” (%3). A second main computer for the same event would stop both. To connect as a workstation here: close the event and “Find on the network …”.</translation>
+        <source>„%1“ läuft schon auf dem Rechner „%2“ (%3). Ein zweiter Hauptrechner derselben Veranstaltung würde beide anhalten. Hier als Arbeitsplatz verbinden: Veranstaltung schließen und „Netzwerk → Veranstaltung im Netz suchen …“.</source>
+        <translation>“%1” is already running on computer “%2” (%3). A second main computer for the same event would stop both. To connect as a workstation here: close the event and “Network → Find an event on the network …”.</translation>
     </message>
     <message>
         <source>Die Veranstaltung ist noch nicht vollständig gespeichert; bitte speichern.</source>
@@ -11479,8 +11479,8 @@ Please record it again once the connection is up.</translation>
         <translation>This computer already takes part in “%1”. A computer can only take part in one event at a time.</translation>
     </message>
     <message>
-        <source>Für diese Veranstaltung ist im Netz schon ein Hauptrechner aktiv. Diesen Rechner als Arbeitsplatz verbinden: Veranstaltung schließen und „Im Netz suchen …“.</source>
-        <translation>There is already an active main computer for this event on the network. To connect this computer as a workstation: close the event and “Find on the network …”.</translation>
+        <source>Für diese Veranstaltung ist im Netz schon ein Hauptrechner aktiv. Diesen Rechner als Arbeitsplatz verbinden: Veranstaltung schließen und „Netzwerk → Veranstaltung im Netz suchen …“.</source>
+        <translation>There is already an active main computer for this event on the network. To connect this computer as a workstation: close the event and “Network → Find an event on the network …”.</translation>
     </message>
     <message>
         <source>Der Netzdienst ließ sich nicht starten (Port %1/TCP belegt oder die Netz-Identität fehlt). Läuft das Programm schon ein zweites Mal?</source>
@@ -11503,12 +11503,12 @@ Please record it again once the connection is up.</translation>
         <translation>Technical details (comparison, entering the address)</translation>
     </message>
     <message>
-        <source>„%1“ ist im Netz bereitgestellt. Arbeitsplätze wählen „Im Netz suchen …“ und geben diesen Kopplungscode ein:</source>
-        <translation>“%1” is shared on the network. Workstations choose “Find on the network …” and enter this pairing code:</translation>
+        <source>„%1“ ist im Netz bereitgestellt. Arbeitsplätze wählen „Netzwerk → Veranstaltung im Netz suchen …“ und geben diesen Kopplungscode ein:</source>
+        <translation>“%1” is shared on the network. Workstations choose “Network → Find an event on the network …” and enter this pairing code:</translation>
     </message>
     <message>
-        <source>„%1“ ist im Netz bereitgestellt – ohne Kopplungscode. Arbeitsplätze wählen „Im Netz suchen …“ und verbinden per Doppelklick. Jedes Gerät im selben Netz kann die Veranstaltung damit lesen (verschlüsselt, aber ohne Zugangsschutz); in offenen WLANs „Netzwerk → Kopplungscode verlangen“ einschalten.</source>
-        <translation>“%1” is shared on the network – without a pairing code. Workstations choose “Find on the network …” and connect by double-clicking. Every device on the same network can then read the event (encrypted, but without access protection); on open Wi-Fi networks switch on “Network → Require pairing code”.</translation>
+        <source>„%1“ ist im Netz bereitgestellt – ohne Kopplungscode. Arbeitsplätze wählen „Netzwerk → Veranstaltung im Netz suchen …“ und verbinden per Doppelklick. Jedes Gerät im selben Netz kann die Veranstaltung damit lesen (verschlüsselt, aber ohne Zugangsschutz); in offenen WLANs „Netzwerk → Kopplungscode verlangen“ einschalten.</source>
+        <translation>“%1” is shared on the network – without a pairing code. Workstations choose “Network → Find an event on the network …” and connect by double-clicking. Every device on the same network can then read the event (encrypted, but without access protection); on open Wi-Fi networks switch on “Network → Require pairing code”.</translation>
     </message>
     <message>
         <source>(QR-Code: Text zu lang)</source>
@@ -13819,8 +13819,8 @@ Differences:
         <translation> · overpaid %1</translation>
     </message>
     <message>
-        <source>&lt;br&gt;Noch keine Gebühren festgelegt: Turnier wählen, Reiter „Startgeld“.</source>
-        <translation>&lt;br&gt;No fees set yet: choose a competition, “Entry fee” tab.</translation>
+        <source>&lt;br&gt;Noch keine Gebühren festgelegt: links das Turnier anklicken, Reiter „Startgeld“.</source>
+        <translation>&lt;br&gt;No fees set yet: click the competition on the left, “Entry fee” tab.</translation>
     </message>
 </context>
 <context>
@@ -14421,8 +14421,8 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
         <translation>The competition already contains marks. The marks of this adjudicator will be lost. Deselect anyway?</translation>
     </message>
     <message>
-        <source>Noch keine Panels – unter „Veranstaltung → WR-Panels“ anlegen</source>
-        <translation>No panels yet – create them under “Event → Adjudicator panels”</translation>
+        <source>Noch keine Panels – unter „Stammdaten → WR-Panels“ anlegen</source>
+        <translation>No panels yet – create them under “Master data → Adjudicator panels”</translation>
     </message>
     <message>
         <source>%1 (%2 Wertungsrichter)</source>
