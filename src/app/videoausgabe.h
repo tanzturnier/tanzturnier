@@ -263,8 +263,9 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
 // Bildgeber (videosignal.h) die Bildnummer.
 class Videoablauf {
 public:
-    // Wechselt zu `s`. Baut sich noch ein Bild auf, folgt `s` danach; Wegnehmen
-    // mitten im Aufbau schneidet sofort. true = es bewegt sich jetzt etwas.
+    // Wechselt zu `s`. Baut sich noch ein Bild auf, folgt `s` danach. Wegnehmen
+    // mitten im Aufbau schneidet sofort; steht nur Tafel oder Uhr aus eigenen
+    // Elementen auf Sendung, geht sie sofort von ihrem Stand aus ab. true = es bewegt sich jetzt etwas.
     bool zeige(const Videoszene &s, bool bewegt, double jetzt);
     // Vor jedem Bild; true = es ist neu zu zeichnen (Bewegung läuft oder endet gerade).
     bool weiter(double jetzt);
@@ -276,6 +277,7 @@ private:
     void beginne(const Videoszene &s, double jetzt, const Videostand &stand = {});
     Videostand staende(const Videoszene &naechste, double jetzt) const;
     double dauer(bool nurAufbau) const;
+    bool raeumtNoch(double jetzt) const;
     Videoszene m_szene; // Ziel; steht, solange keine Bewegung läuft
     Videoszene m_von;
     std::optional<Videoszene> m_danach;
