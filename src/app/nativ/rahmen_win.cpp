@@ -49,6 +49,40 @@ ctl::FontIcon symbolbild(const QString &name)
     return bild;
 }
 
+// Farbe des Zustands wie in der Turnierliste; ohne Zustand bleibt die Textfarbe.
+void faerbe(const ctl::FontIcon &bild, const QString &zustand)
+{
+    if (zustand.isEmpty())
+        return;
+    const QColor f = zustand == QLatin1String("laeuft")        ? farbe(Farbrolle::Aktiv)
+                     : zustand == QLatin1String("erledigt")    ? farbe(Farbrolle::Erfolg)
+                     : zustand == QLatin1String("ausgefallen") ? farbe(Farbrolle::Wartet)
+                                                               : farbe(Farbrolle::Gedaempft);
+    bild.Foreground(xaml::Media::SolidColorBrush(
+        winrt::Windows::UI::Color{255, static_cast<uint8_t>(f.red()), static_cast<uint8_t>(f.green()), static_cast<uint8_t>(f.blue())}));
+}
+
+// Inhalt einer Zeile: Name links (wird bei Platzmangel gekürzt), Zusatz rechts.
+ctl::Grid zeileninhalt()
+{
+    ctl::Grid g;
+    g.ColumnSpacing(8);
+    ctl::ColumnDefinition links, rechts;
+    links.Width({1, xaml::GridUnitType::Star});
+    rechts.Width({0, xaml::GridUnitType::Auto});
+    g.ColumnDefinitions().Append(links);
+    g.ColumnDefinitions().Append(rechts);
+    ctl::TextBlock titel, zusatz;
+    titel.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+    zusatz.FontSize(12);
+    zusatz.Opacity(0.7);
+    zusatz.VerticalAlignment(xaml::VerticalAlignment::Center);
+    ctl::Grid::SetColumn(zusatz, 1);
+    g.Children().Append(titel);
+    g.Children().Append(zusatz);
+    return g;
+}
+
 // Aufbau der Liste ohne Beschriftungen und Klappstand: Nur wenn er sich ändert,
 // muss die Liste neu gebaut werden.
 QStringList geruest(const QJsonArray &abschnitte)
@@ -123,7 +157,10 @@ public:
         m_leiste->setMinimumWidth(220);
         m_leiste->setMaximumWidth(380);
         setzeThema();
-        connect(Farbschema::instanz(), &Farbschema::geaendert, this, [this] { setzeThema(); });
+        connect(Farbschema::instanz(), &Farbschema::geaendert, this, [this] {
+            setzeThema();
+            beschrifteListe(); // Farben der Zustände
+        });
     }
 
     QWidget *seitenleiste() override { return m_leiste; }
@@ -189,9 +226,8 @@ private:
                 const QString id = ev.toObject()[QStringLiteral("id")].toString();
                 ctl::NavigationViewItem zeile;
                 zeile.Tag(winrt::box_value(hs(id)));
-                ctl::TextBlock text;
-                text.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
-                zeile.Content(text);
+                zeile.HorizontalContentAlignment(xaml::HorizontalAlignment::Stretch);
+                zeile.Content(zeileninhalt());
                 zeile.DoubleTapped([this, id](auto &&, auto &&) {
                     QTimer::singleShot(0, this, [this, id] { emit geoeffnet(id); });
                 });
@@ -225,10 +261,16 @@ private:
                 const QString titel = e[QStringLiteral("titel")].toString();
                 const QString zusatz = e[QStringLiteral("zusatz")].toString();
                 const QString hinweis = e[QStringLiteral("hinweis")].toString();
-                zeile.Content().as<ctl::TextBlock>().Text(hs(zusatz.isEmpty() ? titel : titel + QStringLiteral("  ·  ") + zusatz));
+                const auto teile = zeile.Content().as<ctl::Grid>().Children();
+                teile.GetAt(0).as<ctl::TextBlock>().Text(hs(titel));
+                teile.GetAt(1).as<ctl::TextBlock>().Text(hs(zusatz));
+                xaml::Automation::AutomationProperties::SetName(
+                    zeile, hs(zusatz.isEmpty() ? titel : titel + QStringLiteral(", ") + zusatz));
                 ctl::ToolTipService::SetToolTip(
                     zeile, winrt::box_value(hs(hinweis.isEmpty() ? titel : titel + QStringLiteral(": ") + hinweis)));
-                zeile.Icon(symbolbild(e[QStringLiteral("symbol")].toString()));
+                const auto bild = symbolbild(e[QStringLiteral("symbol")].toString());
+                faerbe(bild, e[QStringLiteral("zustand")].toString());
+                zeile.Icon(bild);
             }
         }
     }
@@ -241,8 +283,8 @@ private:
         m_filter = filter;
         m_fuellt = true;
         ctl::Grid zeile;
-        zeile.Margin({12, 4, 12, 4});
-        zeile.ColumnSpacing(6);
+        zeile.Margin({8, 4, 8, 4});
+        zeile.ColumnSpacing(4);
         for (int spalte = 0; spalte < filter.size(); ++spalte) {
             const QJsonObject f = filter[spalte].toObject();
             const QString id = f[QStringLiteral("id")].toString();
@@ -251,6 +293,8 @@ private:
             zeile.ColumnDefinitions().Append(breite);
             ctl::ComboBox box;
             box.HorizontalAlignment(xaml::HorizontalAlignment::Stretch);
+            box.Padding({8, 5, 0, 7}); // „Alle Flächen“ soll in die halbe Leistenbreite passen
+            box.FontSize(13);
             for (const QJsonValue &o : f[QStringLiteral("optionen")].toArray())
                 box.Items().Append(winrt::box_value(hs(o.toString())));
             box.SelectedIndex(f[QStringLiteral("wahl")].toInt());
