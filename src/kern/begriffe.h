@@ -21,6 +21,10 @@ namespace tz {
 // Groß-/Kleinschreibung und Abkürzungen wie im Bestand ("Hgr.", "Sen. II").
 std::string englischerBegriff(const std::string &deutsch);
 
+// Deutsches Kurzzeichen eines Tanzes (LW, TG, WW, SF, QS, SB, CC, RB, PD, JV);
+// leer bei unbekanntem Tanz.
+std::string tanzkuerzel(const std::string &tanz);
+
 // Englisches Kurzzeichen eines Tanzes (W, T, V, F, Q, S, C, R, P, J);
 // leer bei unbekanntem Tanz.
 std::string englischesTanzkuerzel(const std::string &tanz);

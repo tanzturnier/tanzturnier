@@ -11,6 +11,7 @@
 #include "kern/engine.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/begriffe.h"
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/skating.h"
@@ -69,15 +70,8 @@ bool hatWertungen(const Runde &r) { return !ohneWertungen(r); }
 
 QString tanzKuerzel(const std::string &name)
 {
-    static const std::pair<const char *, const char *> k[] = {
-        {"Langsamer Walzer", "LW"}, {"Tango", "TG"},  {"Wiener Walzer", "WW"},
-        {"Slowfox", "SF"},          {"Quickstep", "QS"}, {"Samba", "SB"},
-        {"Cha-Cha-Cha", "CC"},      {"Rumba", "RB"},  {"Paso Doble", "PD"},
-        {"Jive", "JV"}};
-    for (const auto &[n, kz] : k)
-        if (name == n)
-            return QString::fromLatin1(kz);
-    return qs(name).left(3);
+    const std::string kurz = tanzkuerzel(name);
+    return kurz.empty() ? qs(name).left(3) : qs(kurz);
 }
 
 QTableWidgetItem *festesItem(const QString &text, Qt::Alignment ausrichtung = Qt::AlignLeft | Qt::AlignVCenter)

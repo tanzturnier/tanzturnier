@@ -88,8 +88,8 @@ int datenInt(const QComboBox *box, int ersatz)
 QList<Videobild> knopfbilder()
 {
     return {Videobild::Tanz,          Videobild::Paar,     Videobild::Offizieller,  Videobild::Einteilung,
-            Videobild::Qualifizierte, Videobild::Ausgeschiedene, Videobild::Ergebnis, Videobild::Siegerehrung,
-            Videobild::Pause,         Videobild::Infotext, Videobild::Uhr};
+            Videobild::Qualifizierte, Videobild::Ausgeschiedene, Videobild::Ergebnis, Videobild::Wertung,
+            Videobild::Siegerehrung,  Videobild::Pause,    Videobild::Infotext, Videobild::Uhr};
 }
 
 } // namespace
@@ -273,7 +273,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     reihe(tr("&Offizieller:"), m_offizieller, mitSchritten(m_offizieller));
     reihe(tr("P&latz:"), m_platz, mitSchritten(m_platz));
     m_freigabe = new QCheckBox(tr("Stream Deck darf Ergebnis senden"));
-    m_freigabe->setToolTip(tr("Erst zur Siegerehrung ankreuzen. Vorher legt die Fernsteuerung Ergebnis und Siegerehrung "
+    m_freigabe->setToolTip(tr("Erst zur Siegerehrung ankreuzen. Vorher legt die Fernsteuerung Ergebnis, Wertung und Siegerehrung "
                               "dieses Turniers nur in die Vorschau. Nach einer Korrektur erlischt der Haken."));
     form->addRow(QString(), m_freigabe);
     form->addRow(tr("Se&ite:"), m_seite);
@@ -744,7 +744,8 @@ void VideoSteuerung::schalte(Videobild bild)
 void VideoSteuerung::zeichneNeu()
 {
     // Seitenzahl der Liste ermitteln und die Seitenwahl begrenzen.
-    if (m_wahl.bild == Videobild::Ergebnis || m_wahl.bild == Videobild::Ausgeschiedene) {
+    if (m_wahl.bild == Videobild::Ergebnis || m_wahl.bild == Videobild::Wertung
+        || m_wahl.bild == Videobild::Ausgeschiedene) {
         Videowahl erste = m_wahl;
         erste.seite = 0;
         const int seiten = std::max(1, baueVideoszene(m_v, erste).seiten);
@@ -1013,11 +1014,11 @@ void VideoSteuerung::pruefeSendung()
     }
     // Entscheidungen und Auslosung nicht vor den Augen der Zuschauer umschreiben: nach einer
     // Korrektur wegnehmen, der Bediener prüft und sendet neu.
-    const bool entscheidung = m_sendewahl.bild == Videobild::Ergebnis || m_sendewahl.bild == Videobild::Siegerehrung
+    const bool entscheidung = verraetErgebnis(m_sendewahl.bild)
         || m_sendewahl.bild == Videobild::Qualifizierte || m_sendewahl.bild == Videobild::Ausgeschiedene
         || m_sendewahl.bild == Videobild::Einteilung;
     if (entscheidung && !(neu == m_sendeszene)) {
-        if (m_sendewahl.bild == Videobild::Ergebnis || m_sendewahl.bild == Videobild::Siegerehrung)
+        if (verraetErgebnis(m_sendewahl.bild))
             m_freigegeben.remove(m_sendeturnierId != 0 ? m_sendeturnierId : -1 - m_sendewahl.turnier);
         nimmWeg(tr("Die Daten dazu haben sich geändert. Bitte prüfen und neu senden."));
         return;

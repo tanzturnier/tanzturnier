@@ -11,6 +11,7 @@
 #include "starterbezeichnung.h"
 
 #include "kern/auswertung.h"
+#include "kern/begriffe.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
@@ -23,6 +24,7 @@
 #include <QTime>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <set>
 #include <vector>
@@ -166,6 +168,20 @@ void setzeFeld(Videoszene &s, const Veranstaltung &v, const Turnier &t, const C 
     }
 }
 
+// Tanzplatz oder Summe: "2" bzw. "2,5" bei geteiltem Tanzplatz.
+QString zahl(double x)
+{
+    return QString::number(x, 'f', x == std::floor(x) ? 0 : 1).replace(QLatin1Char('.'), QLatin1Char(','));
+}
+
+// Platzfeld einer Ergebniszeile: "1.", "8.–9.", "D" (disqualifiziert), "–".
+void setzePlatz(Videozeile &zeile, const Ergebniszeile &z)
+{
+    const bool dq = z.status == Ergebnisstatus::Disqualifiziert;
+    zeile.links = dq ? QStringLiteral("D") : z.platz.ohnePlatz() ? QStringLiteral("–") : q(platzText(z.platz));
+    zeile.rang = dq ? 0 : z.platz.von;
+}
+
 // Zeilen seitenweise; false, wenn die Seite nicht existiert.
 bool setzeSeite(Videoszene &s, const QList<Videozeile> &alle, int seite)
 {
@@ -200,6 +216,7 @@ QString videobildName(Videobild b)
     case Videobild::Qualifizierte: return tr("Qualifizierte");
     case Videobild::Ausgeschiedene: return tr("Ausgeschiedene");
     case Videobild::Ergebnis: return tr("Ergebnis");
+    case Videobild::Wertung: return tr("Wertung");
     case Videobild::Siegerehrung: return tr("Siegerehrung");
     case Videobild::Pause: return tr("Pause");
     case Videobild::Infotext: return tr("Infotext");
@@ -334,13 +351,9 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
         for (const Ergebniszeile &z : g.zeilen) {
             const Starter *st = starterMitNummer(v, t, z.startnummer);
             Videozeile zeile = zeileFuer(st, t, s);
-            zeile.links = z.status == Ergebnisstatus::Disqualifiziert ? QStringLiteral("D")
-                : z.platz.ohnePlatz()                                  ? QStringLiteral("–")
-                                                                       : q(platzText(z.platz));
+            setzePlatz(zeile, z);
             if (!st)
                 zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
-            if (z.status != Ergebnisstatus::Disqualifiziert)
-                zeile.rang = z.platz.von;
             alle.append(zeile);
         }
         s.form = Videoform::Liste;
@@ -348,6 +361,65 @@ Videoszene baueVideoszene(const Veranstaltung &v, const Videowahl &w)
             return leereSzene(tr("Diese Seite gibt es nicht."));
         s.titel = tr("Ergebnis");
         s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
+        return s;
+    }
+    case Videobild::Wertung: {
+        if (!videoErgebnisSteht(t))
+            return leereSzene(tr("Die Wertung wird erst nach der vollständigen und fehlerfreien Auswertung "
+                                 "der Endrunde gezeigt."));
+        // Die gewählte Endrunde (z. B. Kleines Finale), sonst die letzte.
+        auto mitPlaetzen = [&](int i) {
+            return gueltig(t.runden, i) && erfassungsart(t.runden[static_cast<std::size_t>(i)]) == Erfassungsart::Plaetze;
+        };
+        const int ri = mitPlaetzen(w.runde) ? w.runde : static_cast<int>(t.runden.size()) - 1;
+        if (!mitPlaetzen(ri))
+            return leereSzene(tr("Plätze je Tanz gibt es nur in Endrunden mit Platzwertung, nicht bei absoluter Wertung."));
+        const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+        const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
+        if (!e.auswertbar)
+            return leereSzene(tr("Diese Endrunde ist noch nicht vollständig ausgewertet."));
+        for (const std::string &tanz : effektiveTaenze(t, r)) {
+            const std::string kurz = tanzkuerzel(tanz);
+            s.spalten << (kurz.empty() ? q(tanz).left(3) : q(kurz));
+        }
+        s.summenspalte = s.spalten.size() > 1;
+        if (s.summenspalte)
+            s.spalten << tr("Summe");
+        // Plätze und Folge wie in der Ergebnisliste (Disqualifikation, Stichrunde).
+        QList<Videozeile> alle;
+        bool gleichstand = false;
+        bool stichrunde = false;
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+        for (const Ergebniszeile &z : g.zeilen) {
+            const auto it = std::find(r.startnummern.begin(), r.startnummern.end(), z.startnummer);
+            if (z.letzteRunde != ri || it == r.startnummern.end())
+                continue;
+            const auto i = static_cast<std::size_t>(it - r.startnummern.begin());
+            const Endplatz &p = e.ergebnis.plaetze[i];
+            Videozeile zeile = zeileFuer(starterMitNummer(v, t, z.startnummer), t, s);
+            setzePlatz(zeile, z);
+            if (zeile.mitte.isEmpty())
+                zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
+            for (const std::vector<double> &tanz : e.ergebnis.tanzplaetze)
+                zeile.werte << zahl(tanz[i]);
+            if (s.summenspalte)
+                zeile.werte << zahl(p.summe);
+            stichrunde = stichrunde || z.nachStichrunde;
+            gleichstand = gleichstand || (p.regel > 9 && !p.geteilt);
+            alle.append(zeile);
+        }
+        if (alle.isEmpty())
+            return leereSzene(tr("Das Gesamtergebnis ist leer."));
+        s.form = Videoform::Liste;
+        if (!setzeSeite(s, alle, w.seite))
+            return leereSzene(tr("Diese Seite gibt es nicht."));
+        s.titel = tr("Wertung %1").arg(q(rundenName(t, ri)));
+        // Für Zuschauer: wie die Zahlen zu lesen sind.
+        const QString erklaerung = !s.summenspalte ? QString()
+            : stichrunde                           ? tr("Platz 1 nach Stichrunde")
+            : gleichstand                          ? tr("gleiche Summe: Skatingregel entscheidet")
+                                                   : tr("niedrigste Summe gewinnt");
+        s.untertitel = verbinde(verbinde(videoTurnierName(t), erklaerung), seitenText(s, w.seite));
         return s;
     }
     default:

@@ -364,6 +364,46 @@ double kopf(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
     return unten;
 }
 
+constexpr double kSpaltenkopf = 52.0;
+
+// Oberkante der ersten Zeile; Listen mit Zahlen haben davor die Spaltenköpfe.
+double zeilenOben(const Videoszene &s)
+{
+    return kRandOben + 136.0 + (s.spalten.isEmpty() ? 24.0 : 8.0 + kSpaltenkopf + 8.0);
+}
+
+// Zahlenspalten rechtsbündig in `r`; `kopf` für die Spaltenköpfe.
+void zahlen(QPainter &p, const QRectF &r, const QStringList &werte, const Videoszene &s, const Videogestaltung &g, bool kopf)
+{
+    const qsizetype n = s.spalten.size();
+    if (n == 0)
+        return;
+    const double summeB = s.summenspalte ? 190.0 : 0.0;
+    const double b = (r.width() - summeB) / static_cast<double>(s.summenspalte ? n - 1 : n);
+    double x = r.left();
+    for (qsizetype i = 0; i < n && i < werte.size(); ++i) {
+        const bool summe = s.summenspalte && i == n - 1;
+        const QRectF feld(x, r.top(), summe ? summeB : b, r.height());
+        x = feld.right();
+        const QString &w = werte.at(i);
+        // Gewonnene Tänze in der Akzentfarbe.
+        const QColor farbe = !kopf && !summe && w == QLatin1String("1") ? g.akzent
+            : kopf || summe                                             ? g.text
+                                                                        : mische(g.text, g.balkenBis, 0.18);
+        text(p, feld, w, passend(schrift(kopf ? 34 : 44, kopf || summe || farbe == g.akzent), w, feld.width() - 8.0, 24), farbe,
+             Qt::AlignCenter);
+    }
+}
+
+// Breite aller Zahlenspalten; bis fünf Tänze großzügig, bei zehn schmaler.
+double zahlenbreite(const Videoszene &s)
+{
+    if (s.spalten.isEmpty())
+        return 0;
+    const double n = static_cast<double>(s.spalten.size() - (s.summenspalte ? 1 : 0));
+    return std::round(std::min(120.0, 760.0 / n) * n) + (s.summenspalte ? 190.0 : 0.0);
+}
+
 // `von`: Liste, die schon steht (vorherige Seite); dann bleibt der Kopf und die
 // neuen Zeilen decken die alten nacheinander zu.
 void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g, double t, const Videoszene *von = nullptr)
@@ -372,7 +412,7 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
     if (von) // neuer Kopf („Seite 2 von 3“) deckt den alten zu
         begrenzt(p, QRectF(kRand, kRandOben, b - 2 * kRand, 136.0 * weichAus(t / kZeileAuf)),
                  [&] { kopf(p, b, s, g, kSteht); });
-    y = kRandOben + 136.0 + 24.0;
+    y = zeilenOben(s);
     if (!von)
         kopf(p, b, s, g, t);
     const double zeilenAb = von ? 0.0 : 200.0;
@@ -381,13 +421,21 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
     const double x = kRand;
     const double breite = b - 2 * kRand;
     const double linksB = 190.0;
-    const double rechtsB = std::min(620.0, breite * 0.36);
+    const double zahlenB = zahlenbreite(s);
+    const double rechtsB = zahlenB > 0 ? zahlenB : std::min(620.0, breite * 0.36);
     const QColor zeileA = mische(g.balkenVon, QColor(0, 0, 0), 0.25);
     const QColor zeileB = mische(g.balkenVon, g.balkenBis, 0.35);
     // Spalte für Flaggen nur, wenn eine Zeile eine hat; Namen bleiben bündig.
     const bool mitFlaggen = std::any_of(s.zeilen.begin(), s.zeilen.end(),
                                         [](const Videozeile &z) { return !z.flagge.isEmpty(); });
     const double flaggeB = mitFlaggen ? 108.0 : 0.0;
+    if (!s.spalten.isEmpty()) {
+        const QRectF r(x, y - 8.0 - kSpaltenkopf, breite, kSpaltenkopf);
+        begrenzt(p, QRectF(r.left(), r.top(), r.width() * (von ? 1.0 : weichAus((t - 120.0) / 300.0)), r.height()), [&] {
+            p.fillRect(r, g.balkenVon);
+            zahlen(p, QRectF(x + breite - rechtsB, r.top(), rechtsB, r.height()), s.spalten, s, g, true);
+        });
+    }
     for (qsizetype i = 0; i < s.zeilen.size(); ++i) {
         const Videozeile &z = s.zeilen.at(i);
         const QRectF r(x, y, breite, zeilenhoehe);
@@ -402,6 +450,10 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
         const double mitteB = breite - linksB - rechtsB - 64.0 - flaggeB;
         flagge(p, QRectF(x + linksB + 24.0, y + 13.0, 88.0, zeilenhoehe - 26.0), z.flagge);
         name(p, QRectF(x + linksB + 32.0 + flaggeB, y, mitteB, zeilenhoehe), z.mitte, z.mitteKurz, schrift(44, true), 32, g.text);
+        if (zahlenB > 0) {
+            zahlen(p, QRectF(x + breite - rechtsB, y, rechtsB, zeilenhoehe), z.werte, s, g, false);
+            return;
+        }
         const QRectF rechts(x + breite - rechtsB - 16.0, y, rechtsB - 16.0, zeilenhoehe);
         const bool zweizeilig = !z.rechtsUnten.isEmpty();
         const QColor blass = mische(g.text, g.balkenBis, 0.18);
@@ -535,7 +587,7 @@ void abgang(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
 // klappen von unten nach oben weg.
 void listenrest(QPainter &p, double b, const Videoszene &von, const Videoszene &nach, const Videogestaltung &g, double t)
 {
-    const double oben = kRandOben + 136.0 + 24.0;
+    const double oben = zeilenOben(von);
     const double grenze = oben + static_cast<double>(std::min(von.zeilen.size(), nach.zeilen.size())) * 90.0;
     const double unten = oben + static_cast<double>(von.zeilen.size()) * 90.0;
     begrenzt(p, QRectF(0, 0, b, grenze + (unten - grenze) * (1.0 - weichEin(t / kZeileAuf))),
@@ -549,7 +601,7 @@ bool wechseltInhalt(const Videoszene &von, const Videoszene &nach)
         return false;
     if (von.form == Videoform::Bauchbinde)
         return true;
-    return von.form == Videoform::Liste && von.titel == nach.titel; // Blättern
+    return von.form == Videoform::Liste && von.titel == nach.titel && von.spalten == nach.spalten; // Blättern
 }
 
 double auftrittsdauer(const Videoszene &s)
@@ -702,6 +754,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         w.text2 = QString::fromStdString(v.titel);
     });
     bild(Videobild::Uhr, nichts);
+    bild(Videobild::Wertung, nichts);
 
     // Langtext-Probe: erfundene lange Namen und ein geteilter Platz.
     {
@@ -723,6 +776,72 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         w.bild = Videobild::Ergebnis;
         w.seite = 0;
         schreibe(lang, w, QStringLiteral("lang-ergebnis.png"));
+        // Zehn Tänze, lange Namen, Flaggen: engster Fall der Wertungstafel.
+        lt.zulassung = "WDSF Open";
+        Runde &er = lt.runden.back();
+        lt.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep",
+                     "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+        er.taenze = lt.taenze;
+        const std::vector<TanzWertungen> fuenf = er.wertungen;
+        for (std::size_t i = 0; er.wertungen.size() < lt.taenze.size() && !fuenf.empty(); ++i)
+            er.wertungen.push_back(fuenf[i % fuenf.size()]);
+        for (Starter &st : lang.starter)
+            st.verein.nation = "ITA";
+        w.bild = Videobild::Wertung;
+        schreibe(lang, w, QStringLiteral("lang-wertung.png"));
+        if (baueVideoszene(lang, w).spalten.size() != 11) {
+            ++fehler;
+            melde(QStringLiteral("FEHLER: Wertungsprobe zehn Tänze (%1)").arg(baueVideoszene(lang, w).hinweis));
+        }
+    }
+    // Wertung: Spalten und Summe gegen die Auswertung des Kerns, Plätze wie im Ergebnis.
+    {
+        auto probe = [&](bool gut, const QString &name) {
+            if (!gut)
+                ++fehler;
+            melde((gut ? QStringLiteral("Wertungsprobe in Ordnung: %1") : QStringLiteral("FEHLER: Wertungsprobe %1")).arg(name));
+        };
+        Videowahl w = basis;
+        w.bild = Videobild::Wertung;
+        const Videoszene s = baueVideoszene(v, w);
+        w.bild = Videobild::Ergebnis;
+        const Videoszene e = baueVideoszene(v, w);
+        bool summen = !s.zeilen.isEmpty();
+        bool plaetze = s.zeilen.size() <= e.zeilen.size();
+        for (qsizetype i = 0; i < s.zeilen.size(); ++i) {
+            const QStringList &x = s.zeilen.at(i).werte;
+            double summe = 0;
+            for (qsizetype k = 0; k + 1 < x.size(); ++k)
+                summe += QString(x.at(k)).replace(QLatin1Char(','), QLatin1Char('.')).toDouble();
+            summen = summen && x.size() == s.spalten.size()
+                && summe == QString(x.last()).replace(QLatin1Char(','), QLatin1Char('.')).toDouble();
+            plaetze = plaetze && s.zeilen.at(i).links == e.zeilen.at(i).links && s.zeilen.at(i).mitte == e.zeilen.at(i).mitte;
+        }
+        probe(summen, QStringLiteral("Tanzplätze ergeben die Summe"));
+        probe(plaetze, QStringLiteral("Plätze und Reihenfolge wie im Ergebnis"));
+        w.bild = Videobild::Wertung;
+        w.runde = vorrunde;
+        probe(baueVideoszene(v, w) == s, QStringLiteral("bei gewählter Vorrunde erscheint die Endrunde"));
+        // Disqualifikation in der Endrunde: „D“ am Ende, wie im Ergebnis.
+        Veranstaltung dq = v;
+        Runde &er = dq.turniere[0].runden.back();
+        Rundenausfall a;
+        a.startnummer = er.startnummern.at(0);
+        a.art = Ausfallart::Disqualifikation;
+        er.ausfaelle.push_back(a);
+        // Die übrigen Paare auf 1…n-1 werten, das disqualifizierte auf n.
+        for (TanzWertungen &tanz : er.wertungen)
+            for (std::size_t k = 0; k < tanz.at(0).size(); ++k) {
+                for (std::size_t i = 1; i < tanz.size(); ++i)
+                    if (tanz[i][k] > tanz[0][k])
+                        --tanz[i][k];
+                tanz[0][k] = static_cast<int>(tanz.size());
+            }
+        const Videoszene d = baueVideoszene(dq, w);
+        if (d.zeilen.isEmpty())
+            melde(d.hinweis);
+        probe(!d.zeilen.isEmpty() && d.zeilen.size() == s.zeilen.size() && d.zeilen.last().links == QLatin1String("D") && d.zeilen.last().rang == 0,
+              QStringLiteral("Disqualifikation steht als D am Ende"));
     }
     // Flaggen: WDSF nach Nation, DTV nach Landesverband (erfundene Zuordnung).
     {
@@ -824,6 +943,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         const Videoszene paar2 = szene(Videobild::Paar, [&](Videowahl &w) { w.startnummer = feld.at(1); });
         const Videoszene sieger = szene(Videobild::Siegerehrung, [](Videowahl &w) { w.platz = 0; });
         const Videoszene ergebnis = szene(Videobild::Ergebnis, [](Videowahl &) {});
+        const Videoszene wertung = szene(Videobild::Wertung, [](Videowahl &) {});
         const Videoszene ergebnis2 = szene(Videobild::Ergebnis, [](Videowahl &w) { w.seite = 1; });
         const Videoszene quali = szene(Videobild::Qualifizierte, [&](Videowahl &w) { w.runde = vorrunde; });
         const Videoszene pause = szene(Videobild::Pause, [](Videowahl &) {});
@@ -836,7 +956,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             {"paar-ein", leer, paar},          {"paar-wechsel", paar, paar2}, {"paar-aus", paar, leer},
             {"sieger-ein", leer, sieger},      {"ergebnis-ein", leer, ergebnis}, {"ergebnis-seite", ergebnis, ergebnis2},
             {"ergebnis-zurueck", ergebnis2, ergebnis}, {"qualifizierte-ein", leer, quali}, {"pause-ein", leer, pause},
-            {"paar-ergebnis", paar, ergebnis},
+            {"paar-ergebnis", paar, ergebnis}, {"wertung-ein", leer, wertung}, {"ergebnis-wertung", ergebnis, wertung},
         };
         auto male = [&](const QSize &groesse, auto &&zeichne) {
             QImage b(groesse, QImage::Format_RGB32);
@@ -877,7 +997,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         // Kein Ton der Grafik ist magentastichig, eine Mischung mit dem Key schon.
         for (const QSize &g : {QSize(960, 540), QSize(1280, 720), QSize(1366, 768), QSize(1920, 1080), QSize(2560, 1440)}) {
             int gemischt = 0;
-            for (const Videoszene *s : {&paar, &sieger, &ergebnis, &quali, &pause})
+            for (const Videoszene *s : {&paar, &sieger, &ergebnis, &wertung, &quali, &pause})
                 for (const double anteil : {0.4, 1.0}) {
                     const QImage b = male(g, [&](QPainter &p, const QRect &r) {
                         zeichneVideouebergang(p, r, leer, *s, videouebergangDauer(leer, *s) * anteil, gestaltung);
@@ -927,6 +1047,8 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         Videowahl w = basis;
         w.bild = Videobild::Ergebnis;
         sperrprobe(offen, w, QStringLiteral("Ergebnis bei unvollständiger Endrunde"));
+        w.bild = Videobild::Wertung;
+        sperrprobe(offen, w, QStringLiteral("Wertung bei unvollständiger Endrunde"));
         w.bild = Videobild::Siegerehrung;
         sperrprobe(offen, w, QStringLiteral("Siegerehrung bei unvollständiger Endrunde"));
     }
@@ -1096,7 +1218,7 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe(rufe(QStringLiteral("probe/naechstes/paar")) == 200 && st.sendewahl().startnummer > vorher,
               QStringLiteral("nächstes Paar mit einem Druck"));
         probe(rufe(QStringLiteral("probe/umschalten/ergebnis")) == 409 && st.sendewahl().bild == Videobild::Paar
-                  && rufe(QStringLiteral("probe/senden")) == 409 && rufe(QStringLiteral("probe/naechstes/platz")) == 409,
+                  && rufe(QStringLiteral("probe/umschalten/wertung")) == 409 && rufe(QStringLiteral("probe/senden")) == 409 && rufe(QStringLiteral("probe/naechstes/platz")) == 409,
               QStringLiteral("Ergebnis ohne Freigabe nur in der Vorschau"));
         st.setzeErgebnisFreigabe(true);
         probe(rufe(QStringLiteral("probe/umschalten/ergebnis")) == 200 && st.sendewahl().bild == Videobild::Ergebnis,

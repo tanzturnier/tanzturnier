@@ -25,6 +25,7 @@ const QList<std::pair<QString, Videobild>> &bildnamen()
         {QStringLiteral("qualifizierte"), Videobild::Qualifizierte},
         {QStringLiteral("ausgeschiedene"), Videobild::Ausgeschiedene},
         {QStringLiteral("ergebnis"), Videobild::Ergebnis},
+        {QStringLiteral("wertung"), Videobild::Wertung},
         {QStringLiteral("siegerehrung"), Videobild::Siegerehrung},
         {QStringLiteral("pause"), Videobild::Pause},
         {QStringLiteral("infotext"), Videobild::Infotext},
@@ -122,7 +123,7 @@ VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &bef
         const Videobild b = m_steuerung.wahl().bild;
         if (m_ausgabeNoetig && !m_steuerung.ausgabeAktiv())
             return gehtNicht(QStringLiteral("Die Ausgabe ist nicht gestartet."));
-        if ((b == Videobild::Ergebnis || b == Videobild::Siegerehrung) && !m_steuerung.ergebnisFreigegeben())
+        if (verraetErgebnis(b) && !m_steuerung.ergebnisFreigegeben())
             return gehtNicht(QStringLiteral("Das Ergebnis ist im Steuerfenster noch nicht für das Stream Deck freigegeben."));
         if (m_steuerung.sende())
             return gut();

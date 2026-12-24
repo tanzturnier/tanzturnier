@@ -9,7 +9,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Links: Turnier (Vorgabe: das laufende), Runde, Tanz, Gruppe, Paar, Offizieller, Platz, Seite, zwei Zeilen Infotext.
   Tanz, Paar, Offizieller und Platz haben Zurück-/Vor-Knöpfe (◀ ▶).
   Bei „Platz“ steht der Sieger am Ende: Vorgabe ist der letzte Platz der Endrunde, ▶ geht zum nächstbesseren.
-- Darunter ein Knopf je Einblendung: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Siegerehrung, Pause, Infotext, Uhr.
+- Darunter ein Knopf je Einblendung: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr.
   - Der Knopf legt die Einblendung nur in die Vorschau; nochmals drücken leert sie. Auch Blättern und Infotext ändern nur die Vorschau.
 - Rechts zwei Bilder: links die Vorschau, rechts mit rotem Rahmen das Sendebild.
   - „Auf Sendung“ (Strg+Eingabe, Mac ⌘+Eingabe) übernimmt die Vorschau in die Ausgabe.
@@ -27,6 +27,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - **Tanz:** Turnier, Runde, „Tanz 1 von 5“, Zahl der Paare.
 - **Einteilung, Qualifizierte:** bis 8 Startnummern mit Namen, Flagge und Verein, darüber nur die Nummern. Bei Qualifizierten zusätzlich „6 von 9 weiter“.
 - **Herkunft als Text:** Bundesland (DTV) oder Ländercode (WDSF) beim Verein.
+- **Wertung:** Endrunde mit Platz je Tanz (LW, TG …) und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
 - **Plätze:** Feld in Gold, Silber und Bronze, ab Platz 4 Blau. In der Siegerehrung steht der Turniername; der Sieger bekommt „Sieger“ und eine größere Bauchbinde, auch bei geteiltem ersten Platz.
 
 ## Animationen
@@ -38,7 +39,7 @@ Einblendungen kommen und gehen bewegt, im Sendebild und in der Ausgabe. Die Vors
 | Bauchbinde | goldenes Feld wischt auf, Balken klappt nach rechts, Text schiebt sich hoch | 0,55 s |
 | Paar zu Paar, Tanz zu Tanz | Balken bleibt, nur der Text wechselt | 0,28 s |
 | Sieger | wie Bauchbinde, danach läuft ein Lichtstreif einmal über den Balken | 1,4 s |
-| Ergebnis, Ausgeschiedene | Kopf, dann Zeile für Zeile; beim Blättern bleibt die Tafel stehen, überzählige Zeilen klappen weg | bis 1 s |
+| Ergebnis, Wertung, Ausgeschiedene | Kopf, dann Zeile für Zeile; beim Blättern bleibt die Tafel stehen, überzählige Zeilen klappen weg | bis 1 s |
 | Nummern | Kachel für Kachel | 0,9 s |
 | Pause | klappt aus der Mitte auf | 0,4 s |
 | Ausblenden | klappt zusammen | 0,25 s |
@@ -85,7 +86,7 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 | `ausgabe/an`, `ausgabe/aus` | Ausgabe starten, beenden |
 | `status` | Vorschau und Sendebild als JSON |
 
-- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `siegerehrung`, `pause`, `infotext`, `uhr`.
+- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`.
 - FELD: `runde`, `tanz`, `gruppe`, `paar`, `offizieller`, `platz`, `seite`.
 - Lässt sich etwas nicht senden, antwortet das Programm mit 409 und dem Grund, auch wenn die Ausgabe nicht gestartet ist.
 - Erreichbar nur vom eigenen Rechner und nur mit dem Schlüssel. Der Schlüssel bleibt gleich, die Tasten müssen also nur einmal belegt werden. Die Sperren im nächsten Abschnitt gelten auch hier.
@@ -94,8 +95,8 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 ## Schutz vor vorzeitiger Veröffentlichung
 
 - **Qualifizierte/Ausgeschiedene** nur, wenn die nächste Runde angelegt ist. Der vorgeschlagene oder gewählte Schnitt allein genügt nicht.
-- **Ergebnis/Siegerehrung** nur, wenn die letzte Runde eine Endrunde ist und vollständig und fehlerfrei ausgewertet ist. Vorher bleibt auch die Platzliste im Steuerfenster leer, damit sie nichts verrät.
-- **Fernsteuerung:** Ergebnis und Siegerehrung sendet sie nur, wenn der Haken „Stream Deck darf Ergebnis senden“ gesetzt ist; sonst landen sie nur in der Vorschau. „Auf Sendung“ im Steuerfenster braucht den Haken nicht. Er gilt bis zum Schließen des Steuerfensters und erlischt, wenn die Auswertung zurückgenommen oder ein gesendetes Ergebnis korrigiert wird.
+- **Ergebnis/Wertung/Siegerehrung** nur, wenn die letzte Runde eine Endrunde ist und vollständig und fehlerfrei ausgewertet ist. Vorher bleibt auch die Platzliste im Steuerfenster leer, damit sie nichts verrät.
+- **Fernsteuerung:** Ergebnis, Wertung und Siegerehrung sendet sie nur, wenn der Haken „Stream Deck darf Ergebnis senden“ gesetzt ist; sonst landen sie nur in der Vorschau. „Auf Sendung“ im Steuerfenster braucht den Haken nicht. Er gilt bis zum Schließen des Steuerfensters und erlischt, wenn die Auswertung zurückgenommen oder ein gesendetes Ergebnis korrigiert wird.
 - Ändert eine Korrektur ein Ergebnis, eine Qualifikation oder die Einteilung auf Sendung oder gehört eine Startnummer plötzlich zu einem anderen Paar, wird die Einblendung weggenommen und kommt nicht von selbst zurück. Der Bediener prüft und sendet neu.
 - Nichts geht von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.
 - In allen anderen Fällen bleibt die Einblendung leer; das Steuerfenster nennt den Grund.

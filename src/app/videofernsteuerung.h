@@ -5,8 +5,8 @@
 // Sicherheit: erreichbar nur vom eigenen Rechner (127.0.0.1) und nur mit dem
 // Schlüssel in der Adresse; sonst könnte jede im Browser geöffnete Webseite
 // Einblendungen auslösen. Alle Sperren gegen vorzeitige Veröffentlichung gelten
-// unverändert, denn gesendet wird über VideoSteuerung::sende(). Ergebnis und
-// Siegerehrung brauchen zusätzlich die Freigabe im Steuerfenster.
+// unverändert, denn gesendet wird über VideoSteuerung::sende(). Ergebnis,
+// Wertung und Siegerehrung brauchen zusätzlich die Freigabe im Steuerfenster.
 #pragma once
 
 #include <QHttpServer>

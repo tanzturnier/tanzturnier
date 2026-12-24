@@ -58,6 +58,7 @@ enum class Videobild {
     Qualifizierte,   // Startnummern für die nächste Runde
     Ausgeschiedene,  // in dieser Runde ausgeschiedene Paare
     Ergebnis,        // Ergebnisliste, seitenweise
+    Wertung,         // Endrunde: Plätze je Tanz und Summe
     Siegerehrung,    // ein Platz groß
     Pause,           // Pausentafel
     Infotext,        // freie Bauchbinde, zwei Zeilen
@@ -65,6 +66,11 @@ enum class Videobild {
 };
 
 QString videobildName(Videobild b);
+// Zeigt das Bild, wer gewonnen hat? Dann braucht die Fernsteuerung die Freigabe.
+inline bool verraetErgebnis(Videobild b)
+{
+    return b == Videobild::Ergebnis || b == Videobild::Wertung || b == Videobild::Siegerehrung;
+}
 
 // Was gezeigt werden soll. Indizes beziehen sich auf die Veranstaltung.
 struct Videowahl {
@@ -88,6 +94,7 @@ struct Videozeile {
     int rang = 0;   // Platz für die Medaillenfarbe; 0 = `links` ist kein Platz
     QString flagge; // Kennung für flaggenbild(), "" = keine
     QStringList mitteKurz; // kürzere Fassungen des Namens, längste zuerst
+    QStringList werte;     // je Eintrag in Videoszene::spalten, statt `rechts`
     bool operator==(const Videozeile &) const = default;
 };
 
@@ -101,6 +108,8 @@ struct Videoszene {
     QString untertitel;       // zweite Zeile
     QString flagge;           // Bauchbinde: Kennung für flaggenbild(), "" = keine
     QList<Videozeile> zeilen; // Liste
+    QStringList spalten;      // Liste mit Zahlen: Spaltenköpfe, sonst leer
+    bool summenspalte = false; // die letzte Spalte ist die Summe
     int rang = 0;             // Siegerehrung: Platz für die Medaillenfarbe
     bool sieger = false;      // Siegerehrung, Platz 1: größere Bauchbinde, Lichtstreif beim Auftritt
     QString herkunftHinweis;  // nicht erkannte Nation/LTV (nur für die Steuerung)
@@ -209,7 +218,7 @@ public:
     void nimmWeg(const QString &grund = QString());
     Videowahl wahl() const { return m_wahl; }             // Vorschau
     const Videoszene &szene() const { return m_szene; }   // Vorschau
-    // Darf die Fernsteuerung Ergebnis und Siegerehrung des gewählten Turniers
+    // Darf die Fernsteuerung Ergebnis, Wertung und Siegerehrung des gewählten Turniers
     // senden? Der Bediener hakt das zur Siegerehrung an; nach einer Korrektur
     // des Ergebnisses erlischt es.
     bool ergebnisFreigegeben() const;
