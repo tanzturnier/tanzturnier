@@ -12,7 +12,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - Filter: Vor dem Turnier lässt sich die Liste nach Tag und Fläche filtern (Vorgabe: alle). Die Filter stehen nur da, wenn es mehrere Tage oder Flächen gibt; zur Wahl stehen nur Flächen, auf denen am gewählten Tag getanzt wird.
   - Passt das gewählte Turnier nicht zum Filter, wechselt die Vorschau zum laufenden, sonst zum ersten passenden Turnier. Das Sendebild bleibt stehen.
   - Wird das gewählte Turnier verlegt, bleibt es gewählt; ein Filter, der nicht mehr passt, springt auf „alle“ zurück.
-- Darunter ein Knopf je Einblendung, F1 bis F12 und Umschalt+F1 bis F6 in derselben Reihenfolge: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr, Eröffnung, Wertungsgericht, Zwischenstand, Podest, Zeitplan, Als Nächstes.
+- Darunter ein Knopf je Einblendung, F1 bis F12 und Umschalt+F1 bis F8 in derselben Reihenfolge: Tanz, Paar, Offizielle, Einteilung, Qualifizierte, Ausgeschiedene, Ergebnis, Wertung, Siegerehrung, Pause, Infotext, Uhr, Eröffnung, Wertungsgericht, Zwischenstand, Podest, Zeitplan, Als Nächstes, Kiss and Cry, Punkte im Tanz.
   - Der Knopf legt die Einblendung nur in die Vorschau; nochmals drücken leert sie. Auch Blättern und Infotext ändern nur die Vorschau.
 - Rechts zwei Bilder: links die Vorschau, rechts mit rotem Rahmen das Sendebild.
   - „Auf Sendung“ (Strg+Eingabe, Mac ⌘+Eingabe) übernimmt die Vorschau in die Ausgabe.
@@ -32,7 +32,7 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
   Steht etwas auf Sendung, fragt das Programm vor dem Beenden nach, egal ob über Esc, X, den Knopf, das Steuerfenster oder das Programmende. Esc im Steuerfenster tut nichts.
   Verschwindet der Ausgabebildschirm (Kabel, Wandler), verschwindet auch die Ausgabe, statt über die Bedienung zu springen. Kommt er zurück, geht es dort mit demselben Bild weiter.
   Solange eine Ausgabe läuft, bleiben Rechner und Bildschirme wach. Benachrichtigungen des Systems stellt man selbst ab („Nicht stören“).
-- Reiter „Darstellung“: Hintergrund, eigene Balkenfarben und Akzentfarbe, Logo der Veranstaltung (steht auf weißer Platte), Sicherheitsränder in der Vorschau (3,5 % und 5 %).
+- Reiter „Darstellung“: Hintergrund, eigene Balkenfarben und Akzentfarbe, Logo der Veranstaltung (steht auf weißer Platte). Neue Farben und ein neues Logo erscheinen auf Sendung erst mit dem nächsten Bild, in der Vorschau sofort. Sicherheitsränder in der Vorschau: 3,5 % und 5 %.
 
 ## Inhalt
 
@@ -41,9 +41,13 @@ Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (B
 - **Paar:** über dem Balken Turnier und Runde. **Ausgeschiedene:** mit erreichtem Platz.
 - **Eröffnung:** Titel, Turnier, Ort, Datum, Logo. **Wertungsgericht:** alle Wertungsrichter der Runde. **Podest:** die ersten drei nebeneinander, auch bei geteilten Plätzen.
 - **Zwischenstand:** in der Endrunde nach jedem vollständig gewerteten Tanz Platz je Tanz und Summe, gerechnet wie am Ende. Nach dem letzten Tanz verweist er auf die Wertung.
+- **Kiss and Cry** (Endrunden mit absoluter Wertung, AJS): die Punkte eines Paars nach seinem Tanz, Feld für Feld: TQ, MM, PS, CP, ein Abzug, der Tanz, die Gesamtsumme, zuletzt der Platz. Paar und Tanz wählen, dann deckt jedes „Auf Sendung“ das nächste Feld auf; mit „von selbst aufdecken“ (Reiter „Darstellung“) laufen die Felder im eingestellten Abstand. Der Platz zählt nur Paare, die bis zu diesem Tanz fertig gewertet sind („1 von 3“), und bleibt stehen, wenn das nächste Paar dazukommt. Die Wertungen einzelner Wertungsrichter zeigt das Programm nie. Geht bei Einzel- und Solotänzen, auch für Teams.
+- **Punkte im Tanz** (AJS-Endrunden): alle Paare mit Kategorien, Tanz, Gesamt und Platz, sobald der Tanz für alle gewertet ist.
 - Endrunden der Übrigen heißen „Kleines Finale“.
 - **Herkunft als Text:** Bundesland (DTV) oder Ländercode (WDSF) beim Verein.
-- **Wertung:** Endrunde mit Platz je Tanz (bis fünf Tänze ausgeschrieben, sonst LW, TG …) und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
+- **Wertung:** Endrunde mit Platz je Tanz und Summe; gewonnene Tänze in Gold. Die Kopfzeile erklärt die Zählweise: niedrigste Summe gewinnt, bei gleicher Summe entscheidet die Skatingregel oder die Stichrunde. Gezeigt wird die gewählte Endrunde, sonst die letzte. Paare ohne Platz (disqualifiziert) stehen mit grauem Feld und „ohne Platz“ statt Zahlen am Ende. Bei mehr als fünf Tänzen stehen die Tänze auf zwei Seiten, jeweils mit Namen und Summe. Bei AJS stehen Punkte statt Plätzen, die höchste Summe gewinnt. Bei absoluter Wertung (AJS) gibt es sie nicht. Einen Zwischenstand nach einzelnen Tänzen zeigt sie nicht.
+- **Ergebnis:** Seite 1 zeigt die ganze Endrunde, die übrigen Paare folgen ab Seite 2.
+- **Tanz stehen lassen** (Reiter „Darstellung“): kleine Tafel oben links mit Tanz, Runde und „Tanz 2 von 5“. Sie bleibt über „Ausblenden“ hinweg stehen, folgt jeder gesendeten Einblendung „Tanz“ und macht großen Tafeln Platz.
 - **Plätze:** Feld in Gold, Silber und Bronze, ab Platz 4 Blau. In der Siegerehrung steht der Turniername; der Sieger bekommt „Sieger“ und eine größere Bauchbinde, auch bei geteiltem ersten Platz.
 - **Zeitplan, Als Nächstes:** „Zeitplan“ zeigt den laufenden und die nächsten Blöcke der Fläche des gewählten Turniers, seitenweise; „Als Nächstes“ den nächsten Block mit voraussichtlicher Zeit. Beide nur aus dem veröffentlichten Zeitplan (docs/zeitplan.md), die Zeiten rücken auch auf Sendung jede Minute nach.
 
@@ -58,6 +62,7 @@ Einblendungen kommen und gehen bewegt, im Sendebild und in der Ausgabe. Die Vors
 | Sieger | wie Bauchbinde, danach läuft ein Lichtstreif einmal über den Balken | 1,4 s |
 | Ergebnis, Wertung, Ausgeschiedene | Kopf, dann Zeile für Zeile; beim Blättern bleibt die Tafel stehen, überzählige Zeilen klappen weg | bis 1 s |
 | Nummern | Kachel für Kachel | 0,9 s |
+| Kiss and Cry | nur das neue Feld klappt auf | 0,6 s |
 | Pause | klappt aus der Mitte auf | 0,4 s |
 | Ausblenden | klappt zusammen | 0,25 s |
 
@@ -78,7 +83,9 @@ Jeder Weg startet für sich, auch mehrere zugleich; alle zeigen dasselbe Sendebi
 - **Formate** für SDI und NDI: 1080p25, p29,97, p50, p59,94, p60, 1080i50, 1080i59,94 und 2160p25 bis p60. Das Format muss zur Produktion passen. Bei 1080i stammen die beiden Halbbilder aus verschiedenen Zeitpunkten, die Bewegung ist also so flüssig wie bei 50p.
 - **Bildtakt:** Ein eigener Programmfaden rechnet jedes Bild auf seinen Zeitpunkt. Was im Turnierbüro geschieht, hält die Bewegung nicht an. Der Stand neben dem Weg zählt ausgefallene Bilder.
 - **Alpha:** Jeder Bildpunkt ist ganz deckend oder ganz durchsichtig (schwarz). Es ist deshalb gleich, ob der Mischer auf vormultipliziertes („shaped“, „linear“) oder einfaches Alpha steht, und es gibt keine Farbsäume.
-- **Testbild:** Farbbalken, Graukeil, Pegel (0/8 und 255/247), Key-Feld, Sicherheitsränder und ein Laufbalken auf alle laufenden Wege. Damit den Mischer einstellen: Im Key-Feld muss das Kamerabild stehen, der Laufbalken darf nicht springen. Das nächste „Auf Sendung“ beendet es.
+- **Testbild:** Farbbalken, Graukeil, Pegel (0/8 und 255/247), Key-Feld, Sicherheitsränder und ein Laufbalken auf alle laufenden Wege. Damit den Mischer einstellen: Im Key-Feld muss das Kamerabild stehen, der Laufbalken darf nicht springen. Es endet mit „Ausblenden“ oder dem nächsten „Auf Sendung“. Steht etwas auf Sendung oder meldet der Mischer Rotlicht, fragt das Programm vorher nach.
+- **Farbraum und Pegel:** SDR nach Rec. 709, auch in 2160p. Das Programm übergibt 8 Bit RGB mit Alpha, das SDI-Gerät wandelt in Videopegel. HDR (HLG, PQ) und Rec. 2020 gibt es nicht; in einer HDR-Produktion wandelt der Mischer.
+- **Gleichmaß:** Weicht der Takt mehr als 4 ms vom Soll ab, steht „Takt schwankt um … ms“ im Stand.
 
 ### SDI mit DeckLink oder UltraStudio
 
@@ -87,6 +94,13 @@ Jeder Weg startet für sich, auch mehrere zugleich; alle zeigen dasselbe Sendebi
 3. „Key und Fill getrennt“: Fill liegt auf dem ersten, Key auf dem zweiten SDI-Ausgang. Ob das Gerät das kann, fragt das Programm beim Gerät ab. Manche können es nur in SD; dann kommt beim Starten eine Meldung.
 4. Geräte ohne getrennten Key (etwa solche mit nur einem SDI-Ausgang) senden das Bild mit Hintergrund: Magenta als Key-Farbe oder Schwarz.
 5. Liegt am Referenzeingang ein Haustakt, zeigt der Stand „Haustakt gekoppelt“.
+
+Vor der Sendung mit der Technik klären:
+
+- Verbindung für 2160p50/60: ein Kabel 12G oder vier Kabel 3G (Square Division oder 2SI). Das stellt man in „Desktop Video Setup“ ein.
+- 3G-SDI: Level A oder Level B, ebenfalls in „Desktop Video Setup“. Bleibt der Mischer bei 1080p50 schwarz, ist das der erste Verdacht.
+- Geräteprofil: Bei Karten mit umschaltbaren Anschlüssen müssen Key und Fill zum selben Ausgangspaar gehören.
+- Haustakt anschließen und die Phase am Mischer prüfen. Key und Fill kommen aus demselben Gerät und liegen bildgenau zueinander.
 
 Wird ein UltraStudio im Betrieb abgezogen, meldet das Steuerfenster die Unterbrechung und sendet weiter, sobald es wieder da ist. Reine Aufnahmegeräte (Recorder) erscheinen nicht. Zwischen Tastendruck und Bild liegen rund vier Bilder Vorlauf, bei 50p also etwa 80 ms.
 
@@ -101,6 +115,7 @@ Im Mehrplatzbetrieb kann ein zweiter Rechner dieselbe Veranstaltung öffnen und 
 ### Key-Farbe und Schärfe
 
 - Kanten liegen in jeder Ausgabegröße auf ganzen Bildpunkten und mischen sich nicht mit der Key-Farbe. Gezeichnet wird immer in der Auflösung der Ausgabe, in 4K also mit echter 4K-Schärfe; nichts wird hochgerechnet.
+- **Schrift:** Inter liegt dem Programm bei (`src/app/assets/schrift`), Einblendungen sehen also auf jedem System gleich aus. Ziffern sind gleich breit.
 - **Key-Farbe:** Vorgabe ist seit 2026-12-24 Magenta (255, 0, 255). Ein grüner Key stanzt auch das Grün aus Flaggen (Italien, Sachsen …). Eine früher gespeicherte grüne Farbe bleibt erhalten, das Steuerfenster weist dann darauf hin. OBS oder Bildmischer müssen auf dieselbe Farbe stehen.
 
 ## Bildschirmausgabe: Bewegung normal oder im Takt des Bildschirms
@@ -163,9 +178,11 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 | `pause?minuten=10`, `pause?bis=15:30&mit=…` | Pausentafel in die Vorschau; ohne Angaben ohne Uhrzeit |
 | `laufend` | springt zur laufenden Runde des laufenden Turniers |
 | `ausgabe/an`, `ausgabe/aus` | Bildschirmausgabe starten; alle Ausgaben beenden, ohne Rückfrage |
+| `ausgabe/sdi`, `ausgabe/ndi`, `ausgabe/schirme` | diesen Signalweg mit den eingestellten Werten starten; beginnt leer |
+| `ecke/an`, `ecke/aus` | stehende Tafel mit dem gewählten Tanz |
 | `status` | Vorschau und Sendebild als JSON |
 
-- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `eroeffnung`, `wertungsgericht`, `zwischenstand`, `podest`, `zeitplan`, `naechstes`.
+- BILD: `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `eroeffnung`, `wertungsgericht`, `zwischenstand`, `podest`, `zeitplan`, `naechstes`, `kissandcry`, `tanzpunkte`.
 - FELD: `runde`, `tanz`, `gruppe`, `paar`, `offizieller`, `platz`, `seite`.
 - Lässt sich etwas nicht senden, antwortet das Programm mit 409 und dem Grund, auch wenn keine Ausgabe läuft. Der Grund erscheint auch im Steuerfenster. Tanz, Paar und Einteilung lehnt es ab, wenn eine andere Runde läuft als die gewählte; dafür gibt es `laufend`.
 - Erreichbar nur vom eigenen Rechner und nur mit dem Schlüssel. „Auch aus dem Netz erreichbar“ öffnet sie für Steuerpulte an anderen Rechnern; die Übertragung ist unverschlüsselt, deshalb nur im eigenen Produktionsnetz einschalten. Der Schlüssel bleibt gleich, die Tasten müssen also nur einmal belegt werden. Die Sperren im nächsten Abschnitt gelten auch hier.
@@ -176,7 +193,8 @@ Aufbau: `http://127.0.0.1:8790/video/SCHLÜSSEL/BEFEHL`
 - **Qualifizierte/Ausgeschiedene** nur, wenn die nächste Runde angelegt ist. Der vorgeschlagene oder gewählte Schnitt allein genügt nicht. Fehlen in der nächsten Runde die Besten, ist es vermutlich eine Hoffnungsrunde; dann bleibt beides gesperrt, bis die Runde danach steht, auch auf dem Saalmonitor. Nach der Hoffnungsrunde zeigt „Qualifizierte“ auch die direkt Weitergekommenen.
 - **Ergebnis/Wertung/Siegerehrung** nur, wenn die letzte Runde eine Endrunde ist und vollständig und fehlerfrei ausgewertet ist. Eine angesetzte Stichrunde um Platz 1 muss ebenfalls ausgewertet sein; ist sie nur möglich, weist das Steuerfenster darauf hin. Vorher bleibt auch die Platzliste im Steuerfenster leer, damit sie nichts verrät.
 - **Freigabe in zwei Stufen:** Ohne Freigabe fragt „Auf Sendung“ nach, solange eine Ausgabe läuft, und das Stream Deck sendet nicht. „Siegerehrung, Platz für Platz“ gibt nur die einzelnen Plätze frei; Ergebnis, Wertung und Podest bleiben gesperrt, bis Platz 1 gezeigt ist. „Alles frei“ gibt sofort alles frei. Die Freigabe gilt bis zum Schließen des Steuerfensters und nur für genau diesen Stand: Jede Korrektur an Plätzen, Tanzplätzen, Disqualifikation oder Stichrunde hebt sie auf, das steht dann rot im Steuerfenster, bis neu freigegeben ist. Während der Rückfrage wirkt „Ausblenden“ (Strg+Umschalt+Eingabe) weiter.
-- **Zwischenstand:** eigene Freigabe je gewertetem Tanz.
+- **Zwischenstand:** eigene Freigabe je gewertetem Tanz. **Punkte im Tanz:** nach dem letzten Tanz erst mit „Alles frei“, denn dann ist es das Endergebnis.
+- **Kiss and Cry** braucht keine Freigabe: Es nennt nur, was dieses Paar erreicht hat, und das nur auf Knopfdruck. Ändern sich seine Punkte, verschwindet die Tafel.
 - Eine Stichrunde wirkt nur, wenn genau ihre Paare noch den Platz teilen. Ändert eine Korrektur die Gleichstände, gilt sie als überholt und das Ergebnis bleibt gesperrt, bis sie entfernt oder neu angesetzt ist.
 - Ändert eine Korrektur ein Ergebnis, eine Qualifikation oder die Einteilung auf Sendung oder gehört eine Startnummer plötzlich zu einem anderen Paar, wird die Einblendung weggenommen und kommt nicht von selbst zurück. Der Bediener prüft und sendet neu.
 - Nichts geht von selbst auf Sendung, auch nicht, wenn eine gesperrte Einblendung in der Vorschau liegt und die Sperre fällt.

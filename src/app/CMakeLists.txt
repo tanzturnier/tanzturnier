@@ -198,6 +198,15 @@ qt_add_resources(tanzturnier "videoshader"
           "${CMAKE_CURRENT_SOURCE_DIR}/assets/video/anzeige.frag.qsb"
 )
 
+# Schrift der Videoeinblendungen (Herkunft und Lizenz: assets/schrift/README.md)
+qt_add_resources(tanzturnier "videoschrift"
+    PREFIX "/schrift"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift"
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/Inter-Regular.otf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/Inter-Bold.otf"
+          "${CMAKE_CURRENT_SOURCE_DIR}/assets/schrift/OFL.txt"
+)
+
 # Flaggen der Videoeinblendungen (Herkunft: assets/flaggen/README.md)
 file(GLOB TANZTURNIER_FLAGGEN CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/flaggen/*/*.png")
 qt_add_resources(tanzturnier "flaggen"
@@ -221,4 +230,8 @@ if(EXISTS "${TANZTURNIER_QTBASE_DE}")
 else()
     message(WARNING "qtbase_de.qm nicht gefunden (${TANZTURNIER_QTBASE_DE}); Qt-Standardknöpfe bleiben englisch, "
                     "sofern die Übersetzung nicht zur Laufzeit im Qt-Ordner liegt.")
+endif()
+
+if(WIN32)
+    target_link_libraries(tanzturnier PRIVATE winmm) # Zeitgeber des Bildgebers, videosignal.cpp
 endif()

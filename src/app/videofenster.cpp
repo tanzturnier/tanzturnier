@@ -9,6 +9,7 @@
 #include "videosignalzeile.h"
 #include "wachhalten.h"
 
+#include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/regelfassung.h"
@@ -113,6 +114,10 @@ QString ergebnisstand(const Turnier &t)
                    .arg(static_cast<int>(z.status)).arg(z.letzteRunde);
     }
     for (const Runde &r : t.runden) {
+        if (istAjsRunde(r) && istPlatzierungsrunde(r))
+            for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare)
+                for (const AjsTanzergebnis &tanz : p.taenze)
+                    aus << QString::number(tanz.summe);
         if (erfassungsart(r) != Erfassungsart::Plaetze)
             continue;
         const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
@@ -145,7 +150,7 @@ QList<Videobild> knopfbilder()
             Videobild::Qualifizierte, Videobild::Ausgeschiedene, Videobild::Ergebnis, Videobild::Wertung,
             Videobild::Siegerehrung,  Videobild::Pause,    Videobild::Infotext, Videobild::Uhr,
             Videobild::Eroeffnung,    Videobild::Wertungsgericht, Videobild::Zwischenstand, Videobild::Podest,
-            Videobild::Zeitplan,      Videobild::AlsNaechstes};
+            Videobild::Zeitplan,      Videobild::AlsNaechstes,    Videobild::KissAndCry,    Videobild::Tanzpunkte};
 }
 
 } // namespace
@@ -609,6 +614,11 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     hgZeile->addWidget(m_farbe);
     hgZeile->addWidget(m_bildwahl);
     hgZeile->addWidget(uhrZusatz);
+    m_eckeAn = new QCheckBox(tr("Tanz stehen lassen"));
+    m_eckeAn->setToolTip(tr("Kleine Tafel oben links mit Tanz, Runde und Fortschritt, unabhängig von den Einblendungen.\n"
+                            "Sie beginnt mit dem gewählten Tanz und folgt jeder gesendeten Einblendung „Tanz“."));
+    connect(m_eckeAn, &QCheckBox::toggled, this, [this](bool an) { schalteEcke(an); });
+    hgZeile->addWidget(m_eckeAn);
     auto *bewegung = new QCheckBox(tr("Animatione&n"));
     bewegung->setToolTip(tr("Einblendungen bewegt ein- und ausblenden. Ausschalten, wenn der Rechner ruckelt."));
     bewegung->setChecked(m_gestaltung.bewegung);
@@ -664,16 +674,28 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     });
     m_autoAn = new QCheckBox(tr("Bauchbinden von selbst ausblenden na&ch"));
     m_autoAn->setToolTip(tr("Gilt für Tanz, Paar, Offizielle und Infotext. Siegerehrung, Listen und Tafeln bleiben stehen."));
+    m_aufdeckAn = new QCheckBox(tr("Kiss and Cry von selbst aufdecken, alle"));
+    m_aufdeckAn->setToolTip(tr("Nach dem ersten „Auf Sendung“ folgen Kategorien, Gesamt und Platz im eingestellten Abstand.\n"
+                               "Ohne Haken deckt jedes „Auf Sendung“ das nächste Feld auf."));
+    m_aufdeckSek = new QSpinBox;
+    m_aufdeckSek->setRange(1, 10);
+    m_aufdeckSek->setSuffix(tr(" s"));
+    m_aufdeckSek->setAccessibleName(tr("Sekunden je Feld"));
     m_autoSek = new QSpinBox;
     m_autoSek->setRange(2, 60);
     m_autoSek->setSuffix(tr(" s"));
     m_autoSek->setAccessibleName(tr("Sekunden bis zum Ausblenden"));
     autoZeile->addWidget(m_autoAn);
     autoZeile->addWidget(m_autoSek);
-    autoZeile->addSpacing(16);
-    autoZeile->addWidget(linien);
     autoZeile->addStretch(1);
     hgSpalte->addLayout(autoZeile);
+    auto *weitere = new QHBoxLayout;
+    weitere->addWidget(m_aufdeckAn);
+    weitere->addWidget(m_aufdeckSek);
+    weitere->addSpacing(16);
+    weitere->addWidget(linien);
+    weitere->addStretch(1);
+    hgSpalte->addLayout(weitere);
     hgSpalte->addStretch(1);
 
     auto *ausgabeKasten = new QWidget;
@@ -698,10 +720,26 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *wegZeile = new QHBoxLayout;
     m_testknopf = new QPushButton(tr("Testbild"));
     m_testknopf->setCheckable(true);
+    m_testknopf->setObjectName(QStringLiteral("videotestbild"));
     m_testknopf->setToolTip(tr("Farbbalken, Pegel, Key-Feld und Laufbalken auf alle laufenden Ausgaben. Endet mit dem nächsten "
                                "„Auf Sendung“."));
-    connect(m_testknopf, &QPushButton::clicked, this, [this](bool an) { setzeTestbild(an); });
-    wegZeile->addWidget(m_testknopf);
+    connect(m_testknopf, &QPushButton::clicked, this, [this](bool an) {
+        // Farbbalken über dem Kamerabild: nur ohne Rückfrage, wenn sicher niemand zusieht.
+        const bool rot = std::any_of(m_signale.begin(), m_signale.end(), [](const VideoSignalzeile *z) { return z->rotlicht(); });
+        if (an && ausgabeAktiv() && (rot || m_sendewahl.bild != Videobild::Nichts || eckeAn())) {
+            QMessageBox frage(QMessageBox::Warning, tr("Testbild senden"),
+                              rot ? tr("Der Bildmischer sendet dieses Signal gerade.\nTestbild trotzdem senden?")
+                                  : tr("Es steht etwas auf Sendung.\nDas Testbild deckt das ganze Bild zu. Trotzdem senden?"),
+                              QMessageBox::NoButton, this);
+            QPushButton *ja = frage.addButton(tr("&Testbild senden"), QMessageBox::DestructiveRole);
+            QPushButton *nein = frage.addButton(tr("&Abbrechen"), QMessageBox::RejectRole);
+            frage.setDefaultButton(nein);
+            frage.setEscapeButton(nein);
+            frage.exec();
+            an = frage.clickedButton() == ja;
+        }
+        setzeTestbild(an);
+    });
     wegZeile->addStretch(1);
     m_zeichenmit = new QComboBox;
     m_zeichenmit->addItem(tr("normal"), static_cast<int>(Zeichenweg::Prozessor));
@@ -761,6 +799,7 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     fernSpalte->addWidget(m_fernStand);
     fernSpalte->addStretch(1);
     reiter->addTab(fernKasten, tr("Fernsteuerung"));
+    reiter->setCornerWidget(m_testknopf); // gilt für alle Wege, also in jedem Reiter erreichbar
     rechts->addWidget(reiter);
     haupt->addLayout(rechts, 1);
 
@@ -770,6 +809,25 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     m_autoAus = new QTimer(this);
     m_autoAus->setSingleShot(true);
     connect(m_autoAus, &QTimer::timeout, this, [this] { nimmWeg(); });
+    m_aufdecken = new QTimer(this);
+    m_aufdecken->setSingleShot(true);
+    connect(m_aufdecken, &QTimer::timeout, this, [this] { deckeAuf(); });
+    {
+        QSettings s;
+        m_aufdeckAn->setChecked(s.value(QStringLiteral("video/aufdecken"), false).toBool());
+        m_aufdeckSek->setValue(s.value(QStringLiteral("video/aufdeckSekunden"), 2).toInt());
+        m_aufdeckSek->setEnabled(m_aufdeckAn->isChecked());
+        setzeAufdecken(m_aufdeckAn->isChecked() ? m_aufdeckSek->value() : 0);
+        const auto geaendert = [this] {
+            QSettings s;
+            s.setValue(QStringLiteral("video/aufdecken"), m_aufdeckAn->isChecked());
+            s.setValue(QStringLiteral("video/aufdeckSekunden"), m_aufdeckSek->value());
+            m_aufdeckSek->setEnabled(m_aufdeckAn->isChecked());
+            setzeAufdecken(m_aufdeckAn->isChecked() ? m_aufdeckSek->value() : 0);
+        };
+        connect(m_aufdeckAn, &QCheckBox::toggled, this, geaendert);
+        connect(m_aufdeckSek, &QSpinBox::valueChanged, this, geaendert);
+    }
     {
         QSettings s;
         m_autoAn->setChecked(s.value(QStringLiteral("video/autoAus"), false).toBool());
@@ -981,7 +1039,8 @@ void VideoSteuerung::keyPressEvent(QKeyEvent *e)
         ziffer(QString());
         if (const int i = m_paar->findData(nr); i >= 0) {
             m_paar->setCurrentIndex(i);
-            waehle(Videobild::Paar);
+            if (m_wahl.bild != Videobild::KissAndCry) // dort gleich die Punkte dieses Paars
+                waehle(Videobild::Paar);
         } else {
             m_freigabehinweis = tr("Startnummer %1 ist nicht in dieser Runde.").arg(nr);
             zeigeHinweise();
@@ -1024,10 +1083,10 @@ void VideoSteuerung::closeEvent(QCloseEvent *e)
 
 bool VideoSteuerung::darfEnden()
 {
-    if (!ausgabeAktiv() || (m_sendewahl.bild == Videobild::Nichts && !m_testbild))
+    if (!ausgabeAktiv() || (m_sendewahl.bild == Videobild::Nichts && !m_testbild && !eckeAn()))
         return true;
     QMessageBox frage(QMessageBox::Warning, tr("Ausgabe beenden"),
-                      tr("Auf Sendung ist: %1.\nAusgabe trotzdem beenden?").arg(m_testbild ? tr("Testbild") : videobildName(m_sendewahl.bild)),
+                      tr("Auf Sendung ist: %1.\nAusgabe trotzdem beenden?").arg(m_testbild ? tr("Testbild") : m_sendewahl.bild == Videobild::Nichts ? tr("die Tafel mit dem Tanz") : videobildName(m_sendewahl.bild)),
                       QMessageBox::NoButton, this);
     QPushButton *ja = frage.addButton(tr("&Beenden"), QMessageBox::DestructiveRole);
     QPushButton *nein = frage.addButton(tr("&Weiter senden"), QMessageBox::RejectRole);
@@ -1365,6 +1424,12 @@ void VideoSteuerung::schalte(Videobild bild)
 
 void VideoSteuerung::zeichneNeu()
 {
+    // Anderes Paar oder anderer Tanz: Kiss and Cry beginnt wieder verdeckt.
+    if (const QList<int> fuer{m_wahl.turnier, m_wahl.runde, m_wahl.tanz, m_wahl.startnummer}; fuer != m_punkteFuer) {
+        m_punkteFuer = fuer;
+        if (m_wahl.bild == Videobild::KissAndCry)
+            seiteZurueck();
+    }
     // Seitenzahl der Liste ermitteln und die Seitenwahl begrenzen.
     {
         Videowahl erste = m_wahl;
@@ -1373,6 +1438,7 @@ void VideoSteuerung::zeichneNeu()
         if (m_seite->maximum() != seiten || m_wahl.seite >= seiten) {
             const QSignalBlocker sperre(m_seite);
             m_seite->setRange(1, seiten);
+            m_seite->setSuffix(seiten > 1 ? tr(" von %1").arg(seiten) : QString());
             m_wahl.seite = m_seite->value() - 1;
         }
     }
@@ -1524,6 +1590,12 @@ bool VideoSteuerung::freigegeben(Videobild bild) const
 {
     if (bild == Videobild::Zwischenstand)
         return !zwischenstand().isEmpty() && m_zwischenFrei.value(freigabeSchluessel(m_wahl.turnier)) == zwischenstand();
+    // Nach dem letzten Tanz ist die Punktetafel aller Paare das Endergebnis.
+    if (bild == Videobild::Tanzpunkte) {
+        const Turnier *t = turnier();
+        const Runde *r = runde();
+        return !t || !r || m_wahl.tanz + 1 < static_cast<int>(effektiveTaenze(*t, *r).size()) || freigabe() == Freigabe::Alles;
+    }
     if (!verraetErgebnis(bild))
         return true;
     return freigabe() == Freigabe::Alles || (bild == Videobild::Siegerehrung && freigabe() == Freigabe::Siegerehrung);
@@ -1685,6 +1757,84 @@ void VideoSteuerung::starteAutoAus()
         m_autoAus->stop();
 }
 
+Videogestaltung VideoSteuerung::sendegestaltung() const
+{
+    Videogestaltung g = m_gestaltung;
+    g.balkenVon = m_gesendet.balkenVon;
+    g.balkenBis = m_gesendet.balkenBis;
+    g.akzent = m_gesendet.akzent;
+    g.text = m_gesendet.text;
+    g.logoPfad = m_gesendet.logoPfad;
+    return g;
+}
+
+void VideoSteuerung::setzeEcke(bool an)
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    m_gestaltung.ecke1.clear();
+    m_gestaltung.ecke2.clear();
+    if (!an || !t || !r)
+        return;
+    const std::vector<std::string> &taenze = effektiveTaenze(*t, *r);
+    if (m_wahl.tanz < 0 || static_cast<std::size_t>(m_wahl.tanz) >= taenze.size())
+        return;
+    m_gestaltung.ecke1 = q(taenze[static_cast<std::size_t>(m_wahl.tanz)]);
+    m_gestaltung.ecke2 = videoRundenName(*t, m_wahl.runde);
+    if (taenze.size() > 1)
+        m_gestaltung.ecke2 += tr(" · Tanz %1 von %2").arg(m_wahl.tanz + 1).arg(taenze.size());
+}
+
+void VideoSteuerung::schalteEcke(bool an)
+{
+    setzeEcke(an);
+    const QSignalBlocker sperre(m_eckeAn);
+    m_eckeAn->setChecked(eckeAn());
+    zeichneNeu();
+}
+
+bool VideoSteuerung::starteWeg(const QString &weg, QString *grund)
+{
+    const auto art = weg == QLatin1String("sdi") ? VideoSignalzeile::Art::Sdi
+        : weg == QLatin1String("ndi")            ? VideoSignalzeile::Art::Ndi
+                                                 : VideoSignalzeile::Art::Schirme;
+    for (VideoSignalzeile *z : m_signale)
+        if (z->art() == art)
+            return z->schalteEin(grund);
+    return false;
+}
+
+void VideoSteuerung::setzeAufdecken(int sekunden)
+{
+    m_aufdeckSekunden = std::max(0, sekunden);
+    if (m_aufdeckSekunden == 0)
+        m_aufdecken->stop();
+}
+
+// Läuft auf dem, was auf Sendung ist; die Vorschau darf inzwischen etwas anderes zeigen.
+void VideoSteuerung::deckeAuf()
+{
+    if (m_sendewahl.bild != Videobild::KissAndCry || m_aufdeckSekunden <= 0)
+        return;
+    Videowahl w = m_sendewahl;
+    ++w.seite;
+    const Videoszene s = baueVideoszene(m_v, w);
+    if (s.form == Videoform::Leer)
+        return;
+    m_sendewahl = m_letzteSendung = w;
+    m_sendeszene = s;
+    const bool dasselbe = m_wahl.bild == w.bild && m_wahl.turnier == w.turnier && m_wahl.runde == w.runde && m_wahl.tanz == w.tanz
+        && m_wahl.startnummer == w.startnummer;
+    if (dasselbe) {
+        const QSignalBlocker sperre(m_seite);
+        m_seite->setValue(std::min(w.seite + 2, s.seiten));
+        m_wahl.seite = m_seite->value() - 1;
+    }
+    if (w.seite + 1 < s.seiten)
+        m_aufdecken->start(m_aufdeckSekunden * 1000);
+    zeichneNeu();
+}
+
 bool VideoSteuerung::zuletztGesendet(Videobild bild) const
 {
     const Videowahl &a = m_letzteSendung;
@@ -1695,6 +1845,8 @@ bool VideoSteuerung::zuletztGesendet(Videobild bild) const
     case Videobild::Tanz: return a.tanz == b.tanz;
     case Videobild::Einteilung: return a.tanz == b.tanz && a.gruppe == b.gruppe;
     case Videobild::Paar: return a.startnummer == b.startnummer;
+    case Videobild::Tanzpunkte: return a.tanz == b.tanz;
+    case Videobild::KissAndCry: return a.startnummer == b.startnummer && a.tanz == b.tanz;
     case Videobild::Offizieller: return a.offizieller == b.offizieller;
     case Videobild::Siegerehrung: return a.platz == b.platz;
     default: return true;
@@ -1783,9 +1935,14 @@ bool VideoSteuerung::sende()
         setzeTestbild(false);
     m_sendewahl = m_wahl;
     m_sendeszene = m_szene;
+    const Videowahl gesendet = m_wahl;
+    m_gesendet = m_gestaltung;
+    if (m_wahl.bild == Videobild::Tanz && eckeAn())
+        setzeEcke(true);
     const Turnier *t = turnier();
     m_sendeturnierId = t ? t->id : 0;
-    const Starter *st = t && m_wahl.bild == Videobild::Paar ? starterMitNummer(m_v, *t, m_wahl.startnummer) : nullptr;
+    const Starter *st = t && (m_wahl.bild == Videobild::Paar || m_wahl.bild == Videobild::KissAndCry)
+        ? starterMitNummer(m_v, *t, m_wahl.startnummer) : nullptr;
     m_sendestarterId = st ? st->id : 0;
     m_sendehinweis.clear();
     m_freigabehinweis.clear();
@@ -1793,8 +1950,17 @@ bool VideoSteuerung::sende()
     // Der Sieger ist gezeigt, jetzt gibt es nichts mehr zu verraten.
     if (m_wahl.bild == Videobild::Siegerehrung && m_szene.sieger && ausgabeAktiv() && freigabe() == Freigabe::Siegerehrung)
         m_freigegeben[freigabeSchluessel(m_wahl.turnier)].stufe = Freigabe::Alles;
-    m_letzteSendung = m_wahl;
+    m_letzteSendung = gesendet;
     starteAutoAus();
+    m_aufdecken->stop();
+    if (m_wahl.bild == Videobild::KissAndCry && m_wahl.seite + 1 < m_szene.seiten) {
+        // Das nächste Feld liegt gleich in der Vorschau: Jedes „Auf Sendung“ deckt eins auf.
+        const QSignalBlocker sperre(m_seite);
+        m_seite->setValue(m_seite->value() + 1);
+        m_wahl.seite = m_seite->value() - 1;
+        if (m_aufdeckSekunden > 0)
+            m_aufdecken->start(m_aufdeckSekunden * 1000);
+    }
     zeichneNeu();
     return true;
 }
@@ -1860,19 +2026,25 @@ void VideoSteuerung::nimmWeg(const QString &grund)
     m_sendeszene = Videoszene();
     m_sendeturnierId = 0;
     m_sendehinweis = grund;
+    if (m_testbild)
+        setzeTestbild(false); // sonst bliebe es nach „Ausblenden“ stehen
     m_autoAus->stop();
+    m_aufdecken->stop();
     zeichneNeu();
 }
 
 void VideoSteuerung::zeigeSendung()
 {
-    m_sendung->zeige(m_sendeszene, m_gestaltung);
+    if (m_sendewahl.bild == Videobild::Nichts)
+        m_gesendet = m_gestaltung;
+    const Videogestaltung g = sendegestaltung();
+    m_sendung->zeige(m_sendeszene, g);
     if (m_ausgabe)
-        m_ausgabe->zeige(m_sendeszene, m_gestaltung);
+        m_ausgabe->zeige(m_sendeszene, g);
     for (VideoSignalzeile *z : m_signale)
-        z->zeige(m_sendeszene, m_gestaltung);
+        z->zeige(m_sendeszene, g);
     const bool belegt = m_sendewahl.bild != Videobild::Nichts;
-    m_weg->setEnabled(belegt);
+    m_weg->setEnabled(belegt || m_testbild);
     const QString name = m_testbild ? tr("TESTBILD") : belegt ? videobildName(m_sendewahl.bild) : tr("nichts");
     // Rot nur, wenn wirklich jemand zusieht.
     const QString rahmen = monitorrahmen(ausgabeAktiv());
@@ -1914,7 +2086,7 @@ void VideoSteuerung::pruefeSendung()
         nimmWeg(neu.hinweis);
         return;
     }
-    if (m_sendewahl.bild == Videobild::Paar) {
+    if (m_sendewahl.bild == Videobild::Paar || m_sendewahl.bild == Videobild::KissAndCry) {
         const Starter *st = starterMitNummer(m_v, m_v.turniere[static_cast<std::size_t>(m_sendewahl.turnier)],
                                              m_sendewahl.startnummer);
         if (!st || st->id != m_sendestarterId) {
@@ -1922,10 +2094,20 @@ void VideoSteuerung::pruefeSendung()
             return;
         }
     }
+    if (m_sendewahl.bild == Videobild::KissAndCry) {
+        // Der Platz gilt für den Augenblick des Aufdeckens. Kommt danach das nächste Paar
+        // in die Wertung, bleibt er stehen; ändern sich die eigenen Punkte, geht alles weg.
+        Videoszene alt = m_sendeszene, jetzt = neu;
+        if (!alt.zeilen.isEmpty() && !jetzt.zeilen.isEmpty())
+            jetzt.zeilen.last() = alt.zeilen.last();
+        if (!(jetzt == alt))
+            nimmWeg(tr("Die Punkte dieses Paars haben sich geändert. Bitte prüfen und neu senden."));
+        return;
+    }
     // Entscheidungen und Auslosung nicht vor den Augen der Zuschauer umschreiben: nach einer
     // Korrektur wegnehmen, der Bediener prüft und sendet neu.
     const bool entscheidung = verraetErgebnis(m_sendewahl.bild) || m_sendewahl.bild == Videobild::Zwischenstand
-        || m_sendewahl.bild == Videobild::Qualifizierte || m_sendewahl.bild == Videobild::Ausgeschiedene
+        || m_sendewahl.bild == Videobild::Tanzpunkte || m_sendewahl.bild == Videobild::Qualifizierte || m_sendewahl.bild == Videobild::Ausgeschiedene
         || m_sendewahl.bild == Videobild::Einteilung;
     if (entscheidung && !(neu == m_sendeszene)) {
         nimmWeg(tr("Die Daten dazu haben sich geändert. Bitte prüfen und neu senden."));
@@ -1972,6 +2154,7 @@ void VideoSteuerung::beginneErsteAusgabe()
     if (ausgabeAktiv())
         return; // kommt zu einer laufenden dazu und zeigt dasselbe
     nimmWeg(); // eine Probe geht nicht von selbst hinaus
+    schalteEcke(false);
     m_letzteSendung = Videowahl(); // „nächstes Paar“ überspringt das geprobte nicht
 }
 

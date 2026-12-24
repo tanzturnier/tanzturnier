@@ -12,6 +12,7 @@
 #include <QMutex>
 #include <QTemporaryDir>
 #include <QFont>
+#include <QFontDatabase>
 #include <QIcon>
 #include <QLibraryInfo>
 #include <QLocale>
@@ -111,6 +112,9 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("Tanzturnier"));
     QApplication::setApplicationVersion(QStringLiteral(TANZTURNIER_VERSION));
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/branding/tanzturnier-logo.png")));
+    // Schrift der Videoeinblendungen, auf jedem System dieselbe (assets/schrift/README.md).
+    for (const char *datei : {":/schrift/Inter-Regular.otf", ":/schrift/Inter-Bold.otf"})
+        QFontDatabase::addApplicationFont(QString::fromLatin1(datei));
     // Kein eigener Stil: Qt wählt den nativen („macos“, „windows11“). Farben der
     // Oberfläche folgen Hell/Dunkel (systemfarben.h); TANZTURNIER_FARBSCHEMA=hell|dunkel
     // erzwingt das Schema nur für diese App (Prüfen, Bildschirmfotos).

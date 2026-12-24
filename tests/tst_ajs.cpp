@@ -341,6 +341,39 @@ private slots:
         QVERIFY(!werteAjs(b, {1}, 1).auswertbar);
     }
 
+    // Kiss and Cry: Stand nach n Tänzen, nur mit den schon gewerteten Paaren.
+    void zwischenstand()
+    {
+        Turnier t;
+        t.taenze = {"Tango", "Quickstep"};
+        Runde r;
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.startnummern = {1, 2, 3};
+        r.ajs = einTanz({8, 8, 8, 8}, {8, 8, 8, 8});
+        r.ajs.wertungen.clear();
+        auto werte = [&](int tanz, int nr, int wert) {
+            for (const auto &gruppe : r.ajs.gruppen)
+                for (int id : gruppe)
+                    setzeAjsWertung(r.ajs, tanz, nr, id, wert, wert);
+        };
+        QVERIFY(!ajsZwischenstand(t, r, 1).auswertbar);
+        werte(0, 1, 800);
+        werte(0, 2, 900);
+        AjsAuswertung e = ajsZwischenstand(t, r, 1);
+        QVERIFY(e.auswertbar && !e.vollstaendig);
+        QCOMPARE(e.paare.size(), std::size_t(2));
+        QCOMPARE(e.paare[e.rangfolge[0]].startnummer, 2);
+        werte(0, 3, 850);
+        QVERIFY(ajsZwischenstand(t, r, 1).vollstaendig);
+        // Zweiter Tanz: nur Paar 1 fertig, es ist dort Erster von einem.
+        werte(1, 1, 1000);
+        e = ajsZwischenstand(t, r, 2);
+        QCOMPARE(e.paare.size(), std::size_t(1));
+        QCOMPARE(e.paare[0].gesamt, 4 * 8000 + 4 * 10000);
+        QCOMPARE(e.paare[0].platz.von, 1);
+        QVERIFY(!ajsZwischenstand(t, r, 0).auswertbar);
+    }
+
     void vorbelegungNachKreuzrunde_data()
     {
         QTest::addColumn<QString>("form");

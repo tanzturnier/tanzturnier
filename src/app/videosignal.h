@@ -18,6 +18,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <utility>
 #include <functional>
 #include <memory>
 
@@ -57,7 +58,11 @@ public:
     // Zeigt der Bildmischer dieses Signal gerade in der Sendung (Rotlicht)? -1 = unbekannt.
     virtual int aufSendung() const { return -1; }
 
+    // Größte Verspätung gegenüber dem Solltakt seit dem letzten Aufruf (nur Takt nach der Rechneruhr).
+    double holeAbweichungMs() { return std::exchange(m_abweichungMs, 0.0); }
+
 protected:
+    double m_abweichungMs = 0;
     Videoformat m_format;
     std::chrono::steady_clock::time_point m_beginn;
 };
@@ -78,6 +83,7 @@ public:
         qint64 ausgefallen = 0;
         double zeichnenMs = 0;    // Mittel der gezeichneten Bilder
         double zeichnenMaxMs = 0;
+        double abweichungMs = 0; // größte Abweichung vom Solltakt der letzten Sekunden
         QString senke;
         int aufSendung = -1;
     };
