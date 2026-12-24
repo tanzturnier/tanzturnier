@@ -9341,6 +9341,10 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <source>L&amp;izenz (%1) …</source>
         <translation>L&amp;icence (%1) …</translation>
     </message>
+    <message>
+        <source>&lt;p&gt;Kontakt, Lizenzen und Unterstützung:&lt;br/&gt;%1&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Contact, licences and support:&lt;br/&gt;%1&lt;/p&gt;</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>

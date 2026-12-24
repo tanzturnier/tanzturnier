@@ -3086,7 +3086,10 @@ void Hauptfenster::zeigeUeber()
                           "WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.</p>"
                           "<p>Qt %2</p>")
                                .arg(QCoreApplication::applicationVersion().toHtmlEscaped(), QString::fromLatin1(qVersion()))
-                           + (lizenz.isEmpty() ? QString() : QStringLiteral("<p>%1</p>").arg(lizenz.toHtmlEscaped())));
+                           + (lizenz.isEmpty() ? QString() : QStringLiteral("<p>%1</p>").arg(lizenz.toHtmlEscaped()))
+                           + tr("<p>Kontakt, Lizenzen und Unterstützung:<br/>%1</p>")
+                                 .arg(QStringLiteral("Johannes Rudolph, "
+                                                     "<a href=\"mailto:johannes.rudolph@gmx.com\">johannes.rudolph@gmx.com</a>")));
 }
 
 QString Hauptfenster::nurAnsichtText() const
