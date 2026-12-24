@@ -33,6 +33,8 @@ public:
     // Wie der Knopf „Starten“; false mit Grund, wenn der Weg nicht bereit ist.
     bool schalteEin(QString *grund);
     Art art() const { return m_art; }
+    // Geht das Bild mit Alphakanal hinaus? Sonst liegt es auf dem Hintergrund der Gestaltung.
+    bool mitAlpha() const;
     // Meldet der Bildmischer, dass er dieses Signal gerade sendet?
     bool rotlicht() const { return m_signal && m_signal->stand().aufSendung == 1; }
     // Geräte und Bildschirme neu suchen (nur, solange der Weg aus ist).

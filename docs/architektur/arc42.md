@@ -1173,6 +1173,28 @@ flowchart LR
   - Beginn 2026 bis 2115, Laufzeit bis 89 Jahre oder unbefristet; 10 Module.
   - Das Programm kann mehrere Geheimnisse kennen, alte Lizenzen gelten nach einem Wechsel weiter.
 
+### ADR-29: Videovorlagen aus Stil, Baustein und freien Elementen
+
+- **Status:** angenommen 2026-12-24, gebaut. Auf einem Bildmischer mit halbdurchsichtigen Einblendungen noch nicht geprüft.
+- **Kontext:** Das Aussehen der Einblendungen war fest im Zeichencode. Veranstalter wollen eigene Farben, Schriften, Grafiken und Anordnungen, als Datei weitergeben und je Veranstaltung wählen. Was in einer Einblendung steht und wann sie gesperrt ist, soll beim Programm bleiben. Die mitgelieferten Einblendungen enthalten Logik, die sich als reine Daten schlecht beschreiben lässt: Spalten, deren Zahl vom Turnier abhängt, Namen in mehreren Fassungen, Kanten auf ganzen Bildpunkten in jeder Auflösung.
+- **Entscheidung:**
+  - Eine Vorlage (`app/videovorlage.*`) besteht aus einem Stil (Farben, Schrift, Logo) und je Einblendung höchstens einem Layout. Ein Layout ist eine Liste von Elementen im Raster 1920×1080: Fläche, Text mit Platzhaltern, Bild, Flagge, Logo und der Baustein.
+  - Der Baustein ist die mitgelieferte Zeichnung einer Einblendung, gezeichnet in ein frei wählbares Feld. Ohne Layout, und mit dem Baustein in voller Größe, entsteht dasselbe Bild wie bisher, Bildpunkt für Bildpunkt; `--video-vorlagen` prüft das. Ein Layout ohne Baustein besteht nur aus eigenen Elementen.
+  - Jedes Element hat einen Auftritt aus Stützpunkten (Zeit, Versatz, Deckkraft, sichtbarer Anteil, Kurve). Aufwischen, Hereinschieben und Einblenden sind vorbelegte Stützpunkte; der Abgang ist der Auftritt rückwärts.
+  - Die Vorlage reist mit der Szene (`Videoszene::vorlage`). Eine geänderte Vorlage geht dadurch erst mit dem nächsten gesendeten Bild hinaus, und Vorschau und Sendung können verschiedene Vorlagen zeigen.
+  - Gespeichert wird in der Veranstaltung (`Veranstaltung::videovorlagen`, `videovorlage`; im Kern nur als Text, ohne Qt Gui) und zum Weitergeben als `*.tzvideo`: JSON mit eingebetteten Bildern und Schriften, `docs/videovorlagen.md`.
+  - Ob eine Einblendung den Alphakanal braucht, entscheidet das gezeichnete Bild (`videoBrauchtAlpha`), nicht eine Regel über Elemente. Editor und Steuerfenster weisen darauf hin; verhindert wird nichts.
+  - NDI bekommt unvormultipliziertes Alpha, umgerechnet nur für Bilder mit halbdurchsichtigen Punkten.
+- **Verworfen:**
+  - Alle Einblendungen als reine Daten, ohne Baustein: Tabellen mit Zahlenspalten, Kiss and Cry und das Kürzen der Namen wären entweder verloren gegangen oder als zweite, schwächere Fassung neu entstanden.
+  - HTML und CSS als Vorlagensprache (wie bei Browser-Quellen in OBS): bräuchte Qt WebEngine im Paket und hätte den festen Bildtakt des Bildgebers aufgegeben.
+  - Vorlagen nur als Dateien neben dem Programm: Im Mehrplatzbetrieb hätte jeder Platz sie einzeln gebraucht.
+- **Folgen:**
+  - Der Baustein lässt sich nur als Ganzes verschieben und verkleinern. Wer seine Teile einzeln setzen will, baut die Einblendung aus Elementen und verzichtet bei Wertung, Zwischenstand und Punkten im Tanz auf diese Möglichkeit.
+  - Mit Vorlagen kann halbdurchsichtiges Bild entstehen. Die Aussage „jeder Bildpunkt deckt ganz oder gar nicht“ gilt nur noch für den Auslieferungszustand.
+  - Bilder und Schriften vergrößern die Veranstaltungsdatei und jede Übertragung im Mehrplatzbetrieb.
+  - Neue Platzhalter und Elementarten lassen sich ergänzen, ohne `format` zu erhöhen, solange ältere Fassungen sie überlesen dürfen.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1201,6 +1223,7 @@ flowchart LR
 | 2026-12-24 | Anforderungen des Prüfers für Fernsehgrafik als Behave-Szenarien (`tests/behave`), Schalter `--video-pruefstand` steuert dafür die echte Videosteuerung; Pausentafel wechselt nach Ablauf von selbst, Blättern auf eine längere Seite ohne Schlitz | Nutzerwunsch |
 | 2026-12-24 | Videoausgabe: Kiss and Cry und Punkte im Tanz für AJS-Endrunden (`ajsZwischenstand` in `kern/ajs`), stehende Tafel mit Tanz und Runde, mitgelieferte Schrift Inter (OFL), Zeitgeber mit hoher Auflösung unter Windows (`winmm`) | Nutzerauftrag |
 | 2026-12-24 | Videoausgabe: Ausgabefenster umschaltbar zwischen Prozessor und Grafikkarte, Rückfall mit Meldung, Schalter `--video-messen` (5.3, ADR-24, 2.1 private Header von Qt Gui) | Nutzerauftrag |
+| 2026-12-24 | Videovorlagen (ADR-29): Stil, Baustein und freie Elemente mit Platzhaltern und Stützpunkten, grafischer Editor (`app/videoeditor.*`), Datei `*.tzvideo`, Auswahl je Veranstaltung, Hinweis auf den Alphakanal, NDI mit unvormultipliziertem Alpha; Schalter `--video-vorlagen`, `docs/videovorlagen.md` | Nutzerauftrag |
 | 2026-12-24 | Videoausgabe: Freigabe des Ergebnisses für Maus und Stream Deck, an den Ergebnisstand gebunden; Ausgabe beginnt leer; Sperre bei offener Stichrunde um Platz 1 und bei Hoffnungsrunde ohne Folgerunde (`folgerundeOhneBeste`, auch Saalmonitor); Windows-Pakete enthalten Microsoft-Laufzeit und OpenSSL | Fünf Prüfungen der Videoausgabe |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Sprachgerüst der Oberfläche mit Umschalter, englische Digi-Seiten, `rundenNameEnglisch` in `kern/rundenablauf`; Tests `tst_sprache`, `uebersetzungskontexte`, `digi_live` | Nutzerauftrag |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Oberfläche und Videoausgabe vollständig englisch, Namen aus dem Kern über `app/anzeigenamen` | Nutzerauftrag |

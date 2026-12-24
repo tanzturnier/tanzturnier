@@ -7,6 +7,7 @@
 #include "sprache.h"
 #include "systemfarben.h"
 #include "videoausgabe.h"
+#include "videoeditor.h"
 #include "videosignal.h"
 #include "systemmeldung.h"
 
@@ -178,6 +179,14 @@ int main(int argc, char *argv[])
     if (const qsizetype b = argumente.indexOf(QStringLiteral("--video-beispiele")); b >= 0 && b + 1 < argumente.size()) {
         QStringList bericht;
         const int fehler = tz::schreibeVideoBeispiele(argumente.at(b + 1), &bericht);
+        for (const QString &z : bericht)
+            qInfo("%s", qPrintable(z));
+        return fehler ? 1 : 0;
+    }
+    // Nur die Proben der Videovorlagen und ihres Editors (ADR-29); schneller Teil von --video-beispiele.
+    if (const qsizetype b = argumente.indexOf(QStringLiteral("--video-vorlagen")); b >= 0 && b + 1 < argumente.size()) {
+        QStringList bericht;
+        const int fehler = tz::pruefeVideoEditor(argumente.at(b + 1), &bericht);
         for (const QString &z : bericht)
             qInfo("%s", qPrintable(z));
         return fehler ? 1 : 0;

@@ -636,6 +636,14 @@ struct Zahlung {
     std::string vermerk;      // frei, optional
 };
 
+// Eine Videovorlage, wie sie in der Veranstaltungsdatei steht.
+struct Videovorlagedaten {
+    std::string kennung;
+    std::string name;
+    std::string inhalt; // JSON der Vorlage (videovorlage.h)
+    bool operator==(const Videovorlagedaten &) const = default;
+};
+
 struct Veranstaltung {
     // Stabile Veranstaltungskennung (UUID) für den Mehrplatzbetrieb; leer =
     // noch keine (alte Datei, wird beim nächsten Speichern vergeben).
@@ -659,6 +667,11 @@ struct Veranstaltung {
     std::vector<LayoutBild> layoutBilder;
     std::string urkundenLayout;
     std::string startnummernLayout;
+    // Videovorlagen (app/videovorlage.h, additiv 2026-12-24): eigene Gestaltung
+    // der Einblendungen samt Bildern und Schriften und die gewählte Vorlage
+    // (Kennung; leer = Auslieferungszustand). Für den Kern nur Text.
+    std::vector<Videovorlagedaten> videovorlagen;
+    std::string videovorlage;
     Checkineinstellung checkin;
     std::vector<WrCheckin> wrCheckin; // Wertungsrichter je Tag (additiv 2026-12-20)
     std::vector<Starter> starter;

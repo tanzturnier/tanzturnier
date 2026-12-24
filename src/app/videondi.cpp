@@ -7,6 +7,7 @@
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QDir>
+#include <QImage>
 #include <QLibrary>
 #include <QMutex>
 #include <QMutexLocker>
@@ -153,8 +154,27 @@ public:
         p.seitenverhaeltnis = 0; // quadratische Bildpunkte
         p.bildart = m_format.halbbilder ? 0 : 1;
         p.zeitcode = std::numeric_limits<std::int64_t>::max(); // vergibt NDI
-        p.daten = const_cast<std::uint8_t *>(bild.constBits()); // wird nur gelesen
-        p.zeilenlaenge = static_cast<int>(bild.bytesPerLine());
+        // NDI erwartet in BGRA unvormultipliziertes Alpha, gezeichnet wird vormultipliziert.
+        // Solange jeder Bildpunkt ganz deckt oder ganz durchsichtig ist, sind beide gleich;
+        // erst halbdurchsichtige Vorlagen (ADR-29) brauchen die Umrechnung. Das Bild bleibt
+        // bis zum nächsten Aufruf gültig, wie sendVideoAsync es verlangt.
+        const QImage *quelle = &bild;
+        if (bild.format() == QImage::Format_ARGB32_Premultiplied) {
+            // Nur ein neues Bild prüfen und umrechnen; ein stehendes kostet nichts. Zwei Puffer im
+            // Wechsel, weil NDI das vorige Bild noch lesen darf, bis der nächste Aufruf zurückkehrt.
+            if (bild.cacheKey() != m_schluessel) {
+                m_schluessel = bild.cacheKey();
+                m_teilalpha = hatTeilalpha(bild);
+                if (m_teilalpha) {
+                    m_platz ^= 1;
+                    m_gerade[m_platz] = bild.convertToFormat(QImage::Format_ARGB32);
+                }
+            }
+            if (m_teilalpha)
+                quelle = &m_gerade[m_platz];
+        }
+        p.daten = const_cast<std::uint8_t *>(quelle->constBits()); // wird nur gelesen
+        p.zeilenlaenge = static_cast<int>(quelle->bytesPerLine());
         ndi().sendVideoAsync(m_sender, &p);
         if (nr % 25 == 0) {
             Rotlicht r{};
@@ -163,6 +183,22 @@ public:
             m_rot = r.sendung ? 1 : 0;
         }
         return true;
+    }
+
+    // Ohne Sprung in der Schleife, damit der Übersetzer sie in Vektorbefehle fasst:
+    // (a + 1) & 0xFE ist genau für a = 0 und a = 255 null.
+    static bool hatTeilalpha(const QImage &bild)
+    {
+        for (int y = 0; y < bild.height(); ++y) {
+            const auto *z = reinterpret_cast<const QRgb *>(bild.constScanLine(y));
+            const int n = bild.width();
+            quint32 teil = 0;
+            for (int x = 0; x < n; ++x)
+                teil |= ((z[x] >> 24) + 1) & 0xFE;
+            if (teil)
+                return true;
+        }
+        return false;
     }
 
     void schliesse() override
@@ -184,6 +220,10 @@ public:
 private:
     QByteArray m_name;
     void *m_sender = nullptr;
+    QImage m_gerade[2]; // unvormultiplizierte Bilder; eines liest NDI gerade
+    int m_platz = 0;
+    qint64 m_schluessel = -1;
+    bool m_teilalpha = false;
     std::atomic_int m_empfaenger = 0;
     std::atomic_int m_rot = 0;
 };

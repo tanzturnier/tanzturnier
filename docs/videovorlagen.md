@@ -1,0 +1,118 @@
+# Videovorlagen (`*.tzvideo`)
+
+Eine Videovorlage legt fest, wie die Einblendungen der Videoausgabe aussehen. Das Programm gibt vor, welche Einblendungen es gibt und welche Texte sie tragen; Lage, Größe, Farben, Schrift, Deckkraft, eigene Grafiken und die Bewegung beim Auftritt bestimmt die Vorlage. Ohne Vorlage gilt der Auslieferungszustand. Bedienung und Editor beschreibt `docs/videoausgabe.md`, die Entscheidung dahinter ADR-29 in `docs/architektur/arc42.md`. Der Quelltext liegt in `src/app/videovorlage.*` (Daten, Datei, Platzhalter) und `src/app/videoeditor.*` (Editor), gezeichnet wird in `src/app/videozeichnen.cpp`.
+
+## Wo Vorlagen liegen
+
+Die Vorlagen einer Veranstaltung stehen in deren Datei, im Feld `videovorlagen`; `videovorlage` nennt die Kennung der gewählten. Beide Felder sind additiv: Fehlen sie, gilt der Auslieferungszustand, und ältere Programmfassungen lesen die Datei weiter. Im Mehrplatzbetrieb wandern die Vorlagen mit der Veranstaltung an jeden Platz.
+
+Zum Weitergeben schreibt der Editor eine Vorlage als Datei mit der Endung `.tzvideo`. Die Datei ist JSON in UTF-8 und enthält alles, was die Vorlage braucht, auch Bilder und Schriftdateien (Base64). Vorgeschlagen wird der Ordner `Dokumente/Tanzturnier/Videovorlagen`. Beim Laden bekommt die Vorlage eine neue Kennung, dieselbe Datei lässt sich also mehrmals laden.
+
+## Aufbau der Datei
+
+```json
+{
+  "art": "tanzturnier-videovorlage",
+  "format": 1,
+  "kennung": "…",
+  "name": "Vereinsfarben",
+  "stil": {
+    "balkenVon": "#122856", "balkenBis": "#2454a0", "akzent": "#e8b020", "text": "#ffffff",
+    "silber": "#c8ced6", "bronze": "#cd8950",
+    "schrift": "", "logo": "", "logoplatte": "#ffffff"
+  },
+  "einblendungen": {
+    "paar": {
+      "zeileDx": 0, "zeileDy": 90, "umbruchNach": 0, "umbruchDx": 0, "umbruchDy": 0, "zeilentakt": 80,
+      "elemente": [
+        { "art": "baustein", "x": 0, "y": 0, "b": 1920, "h": 1080 },
+        { "art": "flaeche", "x": 96, "y": 60, "b": 900, "h": 60, "farbe": "@dunkel", "deckkraft": 0.8 },
+        { "art": "text", "x": 104, "y": 60, "b": 880, "h": 60, "text": "{veranstaltung} · {turnier}",
+          "groesse": 32, "kleinste": 22, "fett": true, "ausrichtung": "links", "farbe": "@text",
+          "bewegung": "wischen", "richtung": "links", "verzoegerung": 100, "dauer": 300 }
+      ]
+    }
+  },
+  "bilder": [ { "kennung": "<SHA-256>", "typ": "png", "daten": "<Base64>" } ],
+  "schriften": [ { "name": "Hausschrift.ttf", "daten": "<Base64>" } ]
+}
+```
+
+`format` zählt hoch, wenn eine neuere Fassung etwas schreibt, das eine ältere nicht versteht; eine Datei mit höherer Zahl lehnt das Programm mit einer Meldung ab. Unbekannte Schlüssel überliest es, fehlende ersetzt es durch die Vorgabe.
+
+Alle Maße beziehen sich auf ein Raster von 1920×1080, gleich in welcher Auflösung gesendet wird. Farben stehen als `#rrggbb` oder mit Deckkraft als `#aarrggbb`. Beginnt der Wert mit `@`, verweist er auf eine Farbe des Stils und ändert sich mit ihm: `@balkenVon`, `@balkenBis`, `@akzent`, `@text`, `@dunkel`, dazu in Zeilen `@platz` (Gold, Silber, Bronze, sonst die Balkenfarbe) und `@platztext` (dunkle Schrift auf heller Platzfarbe).
+
+Unter `einblendungen` steht je Einblendung höchstens ein Layout. Die Schlüssel sind `tanz`, `paar`, `offizielle`, `einteilung`, `qualifizierte`, `ausgeschiedene`, `ergebnis`, `wertung`, `siegerehrung`, `pause`, `infotext`, `uhr`, `eroeffnung`, `wertungsgericht`, `zwischenstand`, `podest`, `zeitplan`, `naechstes`, `kissandcry` und `tanzpunkte`. Fehlt eine Einblendung, sieht sie aus wie im Auslieferungszustand, nur mit Farben, Schrift und Logo des Stils.
+
+## Elemente
+
+Ein Layout ist eine Liste von Elementen, gezeichnet von hinten nach vorn. Jedes hat `art`, die Lage `x`, `y`, `b`, `h` und wahlweise `name`.
+
+| `art` | Bedeutung | eigene Schlüssel |
+|---|---|---|
+| `baustein` | die mitgelieferte Einblendung als Ganzes, verschoben und verkleinert auf das Feld (immer 16:9) | keine |
+| `flaeche` | Rechteck | `farbe`, `farbeBis` und `verlauf` (`waagrecht`, `senkrecht`), `radius` |
+| `text` | eine Zeile Text mit Platzhaltern | `text`, `schrift`, `groesse`, `kleinste`, `fett`, `kursiv`, `versalien`, `zweizeilig`, `ausrichtung`, `farbe` |
+| `bild` | Bild aus `bilder` | `bild` (Kennung), `einpassen` (`ganz`, `fuellen`, `strecken`) |
+| `flagge` | Flagge des Paars oder der Zeile | keine |
+| `logo` | Logo des Stils oder des Steuerfensters | keine |
+
+Für alle außer dem Baustein gelten außerdem `deckkraft` (0 bis 1), `nur` mit `nurFeld` (`gefuellt` oder `leer`: Das Element erscheint nur, wenn der genannte Platzhalter gefüllt beziehungsweise leer ist), `jeZeile` und die Bewegung.
+
+Ein Layout mit Baustein zeigt die mitgelieferte Einblendung und davor oder dahinter eigene Elemente. Ein Layout ohne Baustein besteht nur aus eigenen Elementen. Der Editor kann zu jeder Einblendung ein solches Layout als Ausgangspunkt erzeugen; Wertung, Zwischenstand und Punkte im Tanz behalten dabei den Baustein, weil Zahl und Breite ihrer Spalten vom Turnier abhängen.
+
+`jeZeile` wiederholt ein Element für jede Zeile der Einblendung (Paar, Startnummer, Feld), versetzt um `zeileDx` und `zeileDy`. Nach `umbruchNach` Zeilen beginnt eine neue Reihe, versetzt um `umbruchDx` und `umbruchDy`. `zeilentakt` verzögert den Auftritt je Zeile in Millisekunden (höchstens 500). Mit `zeilenVonHinten` tritt die letzte Zeile zuerst auf; das mitgelieferte Podest nutzt das, damit der Sieger zuletzt erscheint.
+
+Manche Einblendungen wechseln mit dem Inhalt ihre Form: Einteilung und Qualifizierte zeigen ab 25 Paaren Kacheln mit Startnummern statt Zeilen. Ein Layout ohne Baustein gilt nur für die Form, für die es gebaut ist; in der anderen zeichnet das Programm die mitgelieferte Fassung in den Farben des Stils.
+
+## Platzhalter
+
+Platzhalter stehen in geschweiften Klammern im Text. Den Inhalt liefert das Programm; die Sperren gegen vorzeitige Veröffentlichung gelten unverändert, weil die Vorlage nur zeichnet, was die Szene enthält.
+
+| Platzhalter | Inhalt |
+|---|---|
+| `{titel}`, `{untertitel}` | Haupt- und Unterzeile der Einblendung |
+| `{kennung}` | Startnummer, Platz, Uhrzeit oder Kürzel im linken Feld |
+| `{oberzeile}` | kleine Zeile über der Bauchbinde |
+| `{hervorgehoben}` | hervorgehobene Zeile einer Tafel (etwa „Weiter um 15:30 Uhr“) |
+| `{legende}` | Fußzeile einer Liste |
+| `{veranstaltung}`, `{ort}`, `{turnier}` | Name der Veranstaltung, Ort, Turnier |
+| `{runde}`, `{tanz}` | Runde und Tanz, bei Einblendungen zu einer Runde oder einem Tanz |
+| `{uhrzeit}`, `{datum}` | Uhrzeit und Datum des Rechners |
+| `{spalte1}` … | Spaltenköpfe einer Tabelle |
+| `{links}`, `{mitte}`, `{rechts}`, `{rechtsUnten}`, `{kuerzel}`, `{nr}`, `{wert1}` … | Felder der jeweiligen Zeile, nur in Elementen mit `jeZeile` |
+
+Passt ein Text nicht in sein Feld, verkleinert das Programm die Schrift bis `kleinste`, nimmt danach die kürzere Fassung des Namens, die es auch im Auslieferungszustand verwendet, und kürzt erst zuletzt mit „…“. Mit `zweizeilig` bricht es vorher in zwei Zeilen um.
+
+## Bewegung
+
+Jedes Element hat einen Auftritt: `bewegung` ist `keine`, `wischen` (deckt das Element von `richtung` aus auf), `schieben` (schiebt es aus der eigenen Kante herein), `einblenden` oder `frei`. `verzoegerung` und `dauer` stehen in Millisekunden und reichen bis 5000, Stützpunkte bis 10 000; größere Werte kürzt das Programm beim Laden, weil eine Einblendung, die danach gesendet wird, auf das Ende des Auftritts wartet. Beim Abgang läuft der ganze Auftritt in 250 ms rückwärts. Ein Element, das zu Beginn seiner freien Bewegung schon sichtbar ist, wischt beim Abgang nach links weg.
+
+Wechselt nur der Inhalt derselben Einblendung (nächstes Paar, nächste Seite), rollt der Text; Flächen bleiben stehen. Ändert sich dabei die Zahl der Zeilen oder der Stil, tritt die Einblendung ab und neu auf.
+
+`frei` nimmt eigene Stützpunkte:
+
+```json
+"bewegung": "frei", "richtung": "links",
+"keyframes": [
+  { "ms": 0,   "dx": -300, "dy": 0, "deckkraft": 0, "aufgedeckt": 1, "kurve": "linear" },
+  { "ms": 400, "dx": 20,   "dy": 0, "deckkraft": 1, "aufgedeckt": 1, "kurve": "weichAus" },
+  { "ms": 600, "dx": 0,    "dy": 0, "deckkraft": 1, "aufgedeckt": 1, "kurve": "weich" }
+]
+```
+
+Ein Stützpunkt nennt den Zeitpunkt seit Beginn des Auftritts, den Versatz im Raster, die Deckkraft und den Anteil, der von `richtung` aus schon sichtbar ist. `kurve` beschreibt den Weg vom vorigen Stützpunkt hierher: `linear`, `weichAus` (bremst ab), `weichEin` (beschleunigt) oder `weich`. Die einfachen Bewegungen sind intern dieselben Stützpunkte; der Editor schreibt sie auf Wunsch aus.
+
+## Halbdurchsichtiges
+
+Der Auslieferungszustand kennt nur ganz deckende und ganz durchsichtige Bildpunkte und geht deshalb über jeden Ausgabeweg. Eine Vorlage kann das ändern: durch Deckkraft unter 100 %, runde Ecken, Bilder mit weichem Rand, freistehende Schrift ohne Fläche darunter oder eine Bewegung, die einblendet. Solche Einblendungen brauchen den Alphakanal, also NDI oder SDI mit Key und Fill. Über eine Key-Farbe entstünden Farbsäume. Editor und Steuerfenster erkennen den Fall am gezeichneten Bild, auch zu mehreren Zeitpunkten von Auftritt und Abgang, und weisen darauf hin, das Steuerfenster in Rot, sobald eine solche Einblendung über eine Key-Farbe auf Sendung ist.
+
+NDI bekommt unvormultipliziertes Alpha, wie es die NDI-Dokumentation für BGRA verlangt. Bei SDI und bei Key und Fill auf zwei Bildschirmen ist das Fill-Signal vormultipliziert; der Bildmischer muss dafür auf vormultipliziertes Alpha stehen (je nach Hersteller „shaped“, „linear“ oder „pre-multiplied key“).
+
+## Was das Programm prüft
+
+Beim Laden ersetzt es fehlende Werte durch die Vorgabe, lässt Elemente unbekannter Art weg und macht die Farben des Stils deckend, weil sie auch die mitgelieferten Einblendungen färben. Editor und Steuerfenster melden, wenn eine Schrift auf dem Rechner fehlt oder nicht in der Vorlage enthalten ist, wenn ein Bild fehlt, wenn ein Layout keine Elemente hat, wenn Zeilen mit den echten Daten nicht ins Bild passen (etwa vier Paare auf dem Podest) und wenn ein Auftritt länger als drei Sekunden dauert. Eine Vorlage aus einer neueren Programmfassung, die sich nicht lesen lässt, bleibt unverändert in der Veranstaltung und wird im Steuerfenster genannt.
+
+## Grenzen
+
+Der Baustein lässt sich als Ganzes verschieben und verkleinern, seine Teile einzeln nicht; wer das will, baut die Einblendung aus Elementen. Texte bleiben einzeilig oder zweizeilig, Fließtext gibt es nicht. Schriftdateien wandern mit der Vorlage; ob die Lizenz der Schrift das erlaubt, muss der Nutzer prüfen. Gedrehte Elemente, Masken und Videoclips gibt es nicht. Die stehende Tafel mit Tanz und Runde oben links und die kleine Uhr oben rechts gehören nicht zu den Einblendungen und lassen sich nicht umbauen; sie nehmen Farben und Schrift des Stils an und liegen über eigenen Elementen an dieser Stelle. Die mitgelieferten Layouts aus Elementen sind einfacher als der Baustein: Ihnen fehlen das Logo, die Legende, die zweite Angabe unter dem Verein und die wechselnde Zeilenfarbe; wer das braucht, behält den Baustein und setzt eigene Elemente dazu.
