@@ -6,6 +6,7 @@
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "wdsf/wdsfbestand.h"
 #include "wdsf/wdsfclient.h"
 #include "wdsf/wdsfimport.h"
 #include "wdsf/wdsfjson.h"
@@ -15,6 +16,7 @@
 #include <QJsonValue>
 #include <QSet>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace tz;
@@ -523,7 +525,16 @@ private slots:
     {
         QCOMPARE(wdsfTurnierart(QStringLiteral("LATIN")), QStringLiteral("Latein"));
         QCOMPARE(wdsfTurnierart(QStringLiteral("Ten Dance")), QStringLiteral("Kombination"));
-        QVERIFY(wdsfTurnierart(QStringLiteral("BREAKING")).isEmpty());
+        // Fremde Disziplinen behalten ihren Namen als Turnierart; nur ohne Disziplin geht nichts.
+        QCOMPARE(wdsfTurnierart(QStringLiteral("BREAKING")), QStringLiteral("Breaking"));
+        QVERIFY(!wdsfDisziplinBekannt(QStringLiteral("BREAKING")) && wdsfTurnierart(QString()).isEmpty());
+        QCOMPARE(wdsfTurnierart(QStringLiteral("SALSA SHINE")), QStringLiteral("Salsa Shine"));
+        QCOMPARE(wdsfWettbewerbsart(QStringLiteral("TEN DANCE")), QStringLiteral("Einzel"));
+        // Professional Division und Rising Star tanzen dieselben Tänze.
+        QCOMPARE(wdsfTurnierart(QStringLiteral("PD STANDARD")), QStringLiteral("Standard"));
+        QCOMPARE(wdsfTurnierart(QStringLiteral("PD TEN DANCE")), QStringLiteral("Kombination"));
+        QCOMPARE(wdsfTurnierart(QStringLiteral("RISING STAR LATIN")), QStringLiteral("Latein"));
+        QVERIFY(wdsfDisziplinBekannt(QStringLiteral("PD LATIN")));
         QCOMPARE(wdsfTurnierart(QStringLiteral("FORMATION LATIN")), QStringLiteral("Latein"));
         QCOMPARE(wdsfTurnierart(QStringLiteral("Formation Standard")), QStringLiteral("Standard"));
         QCOMPARE(wdsfWettbewerbsart(QStringLiteral("FORMATION LATIN")), QStringLiteral("Formation"));
@@ -533,6 +544,62 @@ private slots:
         QCOMPARE(wdsfWettbewerbsart(QStringLiteral("SOLO LATIN")), QStringLiteral("Einzel"));
         QVERIFY(wdsfSolo(QStringLiteral("SOLO LATIN")));
         QVERIFY(!wdsfSolo(QStringLiteral("LATIN")));
+        // Wettbewerbe über einen einzelnen Tanz, für Solo und für Paare (Athen 2027).
+        QCOMPARE(wdsfEinzeltanz(QStringLiteral("SOLo JIVE")), QStringLiteral("Jive"));
+        QCOMPARE(wdsfTurnierart(QStringLiteral("SOLO CHA CHA CHA")), QStringLiteral("Latein"));
+        QCOMPARE(wdsfTurnierart(QStringLiteral("PASO DOBLE")), QStringLiteral("Latein"));
+        QCOMPARE(wdsfTurnierart(QStringLiteral("SOLO WALTZ")), QStringLiteral("Standard"));
+        QCOMPARE(wdsfEinzeltanz(QStringLiteral("SOLO WALTZ")), QStringLiteral("Langsamer Walzer"));
+        QCOMPARE(wdsfTurnierart(QStringLiteral("TANGO")), QStringLiteral("Standard"));
+        QVERIFY(wdsfSolo(QStringLiteral("SOLO TANGO")) && !wdsfSolo(QStringLiteral("SAMBA")));
+        QVERIFY(wdsfEinzeltanz(QStringLiteral("SOLO LATIN")).isEmpty() && wdsfEinzeltanz(QStringLiteral("BREAKING")).isEmpty());
+        {
+            WdsfVeranstaltungsdaten alle;
+            WdsfWettbewerbsdaten samba;
+            samba.wettbewerb.id = 70338;
+            samba.wettbewerb.name = QStringLiteral("1 Dance Basic Solo Samba Female Youth in Athens - Greece on 23/01/2027");
+            samba.wettbewerb.disziplin = QStringLiteral("SOLO SAMBA");
+            samba.wettbewerb.altersgruppe = QStringLiteral("YOUTH");
+            samba.wettbewerb.art = QStringLiteral("CUSTOM");
+            samba.wettbewerb.datum = QDate(2027, 1, 23);
+            WdsfWettbewerbsdaten tango = samba;
+            tango.wettbewerb.id = 70339;
+            tango.wettbewerb.name.clear();
+            tango.wettbewerb.disziplin = QStringLiteral("TANGO");
+            alle.wettbewerbe = {samba, tango};
+            const Veranstaltung v = veranstaltungAusWdsf(alle, QStringLiteral("Athen"));
+            QCOMPARE(v.turniere.size(), size_t(2));
+            QCOMPARE(v.turniere[0].taenze, (std::vector<std::string>{"Samba"}));
+            QCOMPARE(v.turniere[0].turnierart, std::string("Latein"));
+            QCOMPARE(v.turniere[0].titel, std::string("1 Dance Basic Solo Samba Female Youth"));
+            QCOMPARE(v.turniere[1].taenze, (std::vector<std::string>{"Tango"}));
+            QCOMPARE(v.turniere[1].turnierart, std::string("Standard"));
+            QCOMPARE(v.turniere[1].titel, std::string("Tango Youth"));
+            // Fremde Disziplin und Professional Division
+            WdsfWettbewerbsdaten shine = samba, pd = samba;
+            shine.wettbewerb.name = QStringLiteral("WDSF Open Salsa Shine Solo Female Juvenile in Alicante - Spain on 09/10/2026");
+            shine.wettbewerb.disziplin = QStringLiteral("SALSA SHINE");
+            pd.wettbewerb.name = QStringLiteral("WDSF World Championship PD Standard Adult in Leipzig - Germany on 10/10/2026");
+            pd.wettbewerb.disziplin = QStringLiteral("PD STANDARD");
+            WdsfWettbewerbsdaten team = samba; // Bühnendisziplin mit Teams: an Altersgruppe und Name erkennbar
+            team.wettbewerb.name = QStringLiteral("WDSF Open Jazz Dance Small Team Juvenile in Istanbul - Türkiye on 12/11/2026");
+            team.wettbewerb.disziplin = QStringLiteral("JAZZ");
+            team.wettbewerb.altersgruppe = QStringLiteral("JUVENILE T");
+            alle.wettbewerbe = {shine, pd, team};
+            WdsfImportbericht b;
+            const Veranstaltung w = veranstaltungAusWdsf(alle, QStringLiteral("Probe"), &b);
+            QCOMPARE(w.turniere.size(), size_t(3));
+            QCOMPARE(w.turniere[2].wettbewerbsart, std::string("Formation"));
+            QCOMPARE(w.turniere[2].turnierart, std::string("Jazz"));
+            QCOMPARE(w.turniere[0].wettbewerbsart, std::string("Einzel"));
+            QCOMPARE(w.turniere[0].turnierart, std::string("Salsa Shine"));
+            QCOMPARE(w.turniere[0].taenze, (std::vector<std::string>{"Salsa Shine"}));
+            QCOMPARE(w.turniere[0].titel, std::string("WDSF Open Salsa Shine Solo Female Juvenile"));
+            QCOMPARE(w.turniere[1].turnierart, std::string("Standard"));
+            QCOMPARE(w.turniere[1].taenze.size(), size_t(5));
+            QCOMPARE(w.turniere[1].titel, std::string("WDSF World Championship PD Standard Adult"));
+            QVERIFY2(b.hinweise.join(' ').contains(QStringLiteral("Salsa Shine")), qPrintable(b.hinweise.join(' ')));
+        }
         QCOMPARE(wdsfStartgruppe(QStringLiteral("JUNIOR II")), QStringLiteral("Junior II"));
         QCOMPARE(wdsfStartgruppe(QStringLiteral("UNDER 21")), QStringLiteral("Under 21"));
         QCOMPARE(wdsfTurnierform(QStringLiteral("OPEN")), QStringLiteral("WDSF Open"));
@@ -595,7 +662,7 @@ private slots:
         standard.offizielle = {richter(1, QStringLiteral("Adjudicator"), QStringLiteral("C")), richter(3, QStringLiteral("Adjudicator"), QStringLiteral("A"))};
         standard.teilnehmer = {paar(7, QStringLiteral("b"), 200)}; // dasselbe Paar, andere Nummer
         breaking.wettbewerb.name = QStringLiteral("Breaking B-Boys");
-        breaking.wettbewerb.disziplin = QStringLiteral("BREAKING");
+        breaking.wettbewerb.disziplin = QString(); // ohne Disziplin nicht übernehmbar
         d.wettbewerbe = {latein, standard, breaking};
 
         WdsfImportbericht b;
@@ -1186,6 +1253,150 @@ private slots:
         QCOMPARE(t.runden[1].startnummern, (std::vector<int>{12, 13, 14, 15, 16, 17, 18}));
         QCOMPARE(findeMeldung(t, 11)->gesetztFuerRunde, 3);
         QCOMPARE(findeMeldung(t, 12)->gesetztFuerRunde, 2);
+    }
+
+    void bestandUndLizenzen()
+    {
+        WdsfBestand b;
+        b.stand = QDateTime(QDate(2026, 12, 24), QTime(23, 31));
+        const auto person = [&](int min, const QString &vor, const QString &nach, const QString &art, const QString &division = QStringLiteral("General")) {
+            WdsfPerson p;
+            p.min = min;
+            p.vorname = vor;
+            p.nachname = nach;
+            p.name = vor + QLatin1Char(' ') + nach;
+            WdsfLizenz l;
+            l.art = art;
+            l.division = division;
+            p.lizenzen << l;
+            b.personen << p;
+        };
+        const auto paar = [&](const QString &id, int h, int d) {
+            WdsfPaar p;
+            p.id = id;
+            p.minHerr = h;
+            p.minDame = d;
+            p.vornameHerr = b.personen[b.personen.size() - 2].vorname;
+            p.nachnameHerr = b.personen[b.personen.size() - 2].nachname;
+            p.vornameDame = b.personen.last().vorname;
+            p.nachnameDame = b.personen.last().nachname;
+            p.name = p.vornameHerr + QStringLiteral(" - ") + p.vornameDame;
+            b.paare << p;
+        };
+        person(101, QStringLiteral("Max"), QStringLiteral("Muster"), QStringLiteral("Athlete"));
+        person(102, QStringLiteral("Erika"), QStringLiteral("Beispiel"), QStringLiteral("Athlete"));
+        paar(QStringLiteral("rls-1"), 101, 102);
+        person(201, QStringLiteral("José"), QStringLiteral("Núñez"), QStringLiteral("Athlete"));
+        person(202, QStringLiteral("Zoë"), QStringLiteral("Šimek"), QStringLiteral("Athlete"));
+        paar(QStringLiteral("rls-2"), 201, 202);
+        person(302, QStringLiteral("Dana"), QStringLiteral("Allein"), QStringLiteral("Athlete"));
+        person(901, QStringLiteral("Rita"), QStringLiteral("Richter"), QStringLiteral("Adjudicator"));
+        person(902, QStringLiteral("Tom"), QStringLiteral("Tänzer"), QStringLiteral("Athlete")); // wertet ohne Lizenz
+        person(903, QStringLiteral("Carla"), QStringLiteral("Chair"), QStringLiteral("Chairperson"));
+        b.indiziere();
+
+        // Gültigkeit: sieben Tage ab Abruf.
+        QCOMPARE(b.gueltigBis(), QDate(2026, 12, 31));
+        QVERIFY(!b.abgelaufen(QDate(2026, 12, 31)));
+        QVERIFY(b.abgelaufen(QDate(2027, 1, 1)));
+        QVERIFY(WdsfBestand().abgelaufen());
+
+        // Ablage und Suche
+        QTemporaryDir ordner;
+        const QString datei = ordner.filePath(QStringLiteral("wdsf/bestand.tzb"));
+        QString fehler;
+        QVERIFY2(speichereWdsfBestand(b, datei, &fehler), qPrintable(fehler));
+        WdsfBestand g;
+        QVERIFY(ladeWdsfBestand(g, datei, &fehler));
+        QCOMPARE(g.personen.size(), b.personen.size());
+        QCOMPARE(g.paare.size(), 2);
+        QCOMPARE(g.stand.toUTC(), b.stand.toUTC());
+        QVERIFY(g.person(201) && g.person(201)->lizenzen.value(0).art == QLatin1String("Athlete"));
+        QVERIFY(g.paar(QStringLiteral("RLS-2")) && g.paar(202, 201) == g.paar(QStringLiteral("rls-2")));
+        QCOMPARE(g.suchePersonen(QStringLiteral("nunez jose")).size(), 1); // ohne Akzente, Reihenfolge egal
+        QCOMPARE(g.suchePaare(QStringLiteral("simek")).size(), 1);
+        QCOMPARE(g.suchePersonen(QStringLiteral("902")).size(), 1);
+        WdsfBestand keiner;
+        QVERIFY(!ladeWdsfBestand(keiner, ordner.filePath(QStringLiteral("fehlt.tzb")), &fehler) && keiner.leer());
+
+        // Veranstaltung: drei Paare, zwei Wertungsrichter, Chairperson
+        Veranstaltung v;
+        Turnier t;
+        t.id = 1;
+        t.wettbewerbsart = "Einzel";
+        t.turnierform = "WDSF Open";
+        t.zulassung = "WDSF";
+        t.turnierart = "Standard";
+        t.datum = "2026-12-27";
+        const auto starter = [&](int id, const char *vh, const char *nh, const char *mh, const char *vd, const char *nd, const char *md, const char *paarId) {
+            Starter s;
+            s.id = id;
+            s.partner = {vh, nh, {}, mh};
+            s.partnerin = {vd, nd, {}, md};
+            s.paarId = paarId;
+            v.starter.push_back(s);
+            Meldung m;
+            m.starterId = id;
+            m.startnummer = 10 + id;
+            t.meldungen.push_back(m);
+        };
+        starter(1, "Max", "Muster", "101", "Erika", "Beispiel", "102", "");      // in Ordnung, Kennung fehlt bei uns
+        starter(2, "Zoe", "Simek", "", "Jose", "Nunez", "", "");                 // ohne MIN, Namen gedreht und ohne Akzente
+        starter(3, "Otto", "Ohne", "301", "Dana", "Allein", "302", "");          // Herr nicht im Bestand
+        v.wertungsrichter.push_back({1, "A", "Rita Richter", {}, "901", {}});
+        v.wertungsrichter.push_back({2, "B", "Tom Tänzer", {}, "902", {}});
+        t.wertungsrichterIds = {1, 2};
+        v.funktionaere.push_back({1, "Chairperson", "Carla Chair", {}, "903"});
+        t.rollen.chairmanId = 1;
+        v.turniere.push_back(t);
+        Turnier dtv = t; // kein WDSF-Turnier: bleibt außen vor
+        dtv.id = 2;
+        dtv.turnierform = "";
+        dtv.zulassung = "";
+        v.turniere.push_back(dtv);
+        QCOMPARE(wdsfTurniereZurPruefung(v), QList<int>{1});
+
+        const WdsfLizenzpruefung p = pruefeWdsfLizenzen(v, {}, g);
+        QCOMPARE(p.geprueft, 6);
+        QCOMPARE(p.befunde[0].stufe, WdsfBefundstufe::InOrdnung);
+        QCOMPARE(p.befunde[0].paarId, QStringLiteral("rls-1"));
+        QCOMPARE(p.befunde[1].stufe, WdsfBefundstufe::Hinweis);
+        QCOMPARE(p.befunde[1].minHerr, 202); // unsere erste Person ist dort die Dame
+        QCOMPARE(p.befunde[1].minDame, 201);
+        QCOMPARE(p.befunde[1].paarId, QStringLiteral("rls-2"));
+        QCOMPARE(p.befunde[2].stufe, WdsfBefundstufe::Fehler);
+        QVERIFY2(p.befunde[2].texte.join(' ').contains(QStringLiteral("301")), qPrintable(p.befunde[2].texte.join(' ')));
+        QCOMPARE(p.befunde[3].stufe, WdsfBefundstufe::InOrdnung); // Wertungsrichterin
+        QCOMPARE(p.befunde[4].stufe, WdsfBefundstufe::Fehler);    // ohne Lizenz als Wertungsrichter
+        QCOMPARE(p.befunde[5].stufe, WdsfBefundstufe::InOrdnung); // Chairperson
+        QCOMPARE(p.fehler, 2);
+        QCOMPARE(p.hinweise, 1);
+        QCOMPARE(p.vorschlaege, 2);
+
+        QCOMPARE(ergaenzeWdsfKennungen(v, p), 2);
+        QCOMPARE(v.starter[0].paarId, std::string("rls-1"));
+        QCOMPARE(v.starter[1].partner.wdsfId, std::string("202"));
+        QCOMPARE(v.starter[1].partnerin.wdsfId, std::string("201"));
+        QCOMPARE(pruefeWdsfLizenzen(v, {}, g).vorschlaege, 0);
+        QCOMPARE(pruefeWdsfLizenzen(v, {}, g).befunde[1].stufe, WdsfBefundstufe::InOrdnung);
+
+        // Onlineprüfung: Einzelabrufe mit Status, Ablauf und Sperre.
+        WdsfBestand o;
+        o.vollstaendig = false;
+        o.personen = {g.personen[0], g.personen[1]};
+        o.personen[0].lizenzen[0].status = QStringLiteral("Expired");
+        o.personen[0].lizenzen[0].gueltigBis = QDate(2026, 11, 1);
+        o.personen[1].lizenzen[0].status = QStringLiteral("Active");
+        o.personen[1].lizenzen[0].meisterschaftGesperrtBis = QDate(2027, 1, 31);
+        o.paare = {g.paare[0]};
+        o.paare[0].status = QStringLiteral("Retired");
+        o.indiziere();
+        const WdsfLizenzpruefung online = pruefeWdsfLizenzen(v, {}, o);
+        const QString text = online.befunde[0].texte.join(' ');
+        QCOMPARE(online.befunde[0].stufe, WdsfBefundstufe::Fehler);
+        QVERIFY2(text.contains(QStringLiteral("Expired")) && text.contains(QStringLiteral("01.11.2026")) && text.contains(QStringLiteral("Retired"))
+                     && text.contains(QStringLiteral("31.01.2027")),
+                 qPrintable(text));
     }
 
     void sternpaareNachRangliste()

@@ -1961,8 +1961,9 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             };
             if (a->wrWahl()->count() > 0)
                 a->wrWahl()->setCurrentIndex(0);
-            pruefe(mitKuerzel(a->zettelStand()->text()) && mitKuerzel(a->zettelFertig()->toolTip()),
-                   QStringLiteral("Zettel %1: Kürzel in Hinweiszeile und Tooltip").arg(end ? QStringLiteral("Endrunde")
+            auto *hilfe = a->findChild<QPushButton *>(QStringLiteral("tastenhilfe"));
+            pruefe(hilfe && mitKuerzel(hilfe->toolTip()) && mitKuerzel(a->zettelFertig()->toolTip()),
+                   QStringLiteral("Zettel %1: Kürzel hinter „?“ und im Tooltip").arg(end ? QStringLiteral("Endrunde")
                                                                                           : QStringLiteral("Kreuzrunde")));
         }
         // B5: Tastatur in der Zettelerfassung (einmal, in der ersten Kreuzrunde).
@@ -2335,9 +2336,18 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             }
             a->zettelEingesandt()->setChecked(true);
             bild(QStringLiteral("abschluss"));
-            pruefe(a->htmlExportKnopf()->isVisible() && a->htmlExportKnopf()->isEnabled() && a->esvKnopf()->isVisible()
-                       && a->esvKnopf()->isEnabled(),
-                   QStringLiteral("Ablauf Turnierende: Knöpfe Webseiten und ESV-Datei sichtbar"));
+            {
+                // Die ESV-Datei steht genau einmal da: als Zeilenknopf, solange der Punkt offen ist, sonst unten.
+                int esvZeile = 0;
+                for (int i = 0; i < a->offenePunkte()->count(); ++i)
+                    if (QWidget *w = a->offenePunkte()->itemWidget(a->offenePunkte()->item(i)))
+                        for (QPushButton *b : w->findChildren<QPushButton *>())
+                            esvZeile += b->text() == QStringLiteral("ESV-Ergebnisdatei speichern …");
+                pruefe(a->htmlExportKnopf()->isVisible() && a->htmlExportKnopf()->isEnabled() && a->esvKnopf()->isEnabled()
+                           && esvZeile + (a->esvKnopf()->isVisible() ? 1 : 0) == 1,
+                       QStringLiteral("Ablauf Turnierende: Knopf Webseiten sichtbar, ESV-Datei genau einmal (%1)")
+                           .arg(esvZeile ? QStringLiteral("in der Liste") : QStringLiteral("unten")));
+            }
             if (a->weiter()) {
                 pruefe(true, QStringLiteral("Ablauf %1 Paare: Turnier abschließen (alle Punkte erledigt)").arg(paare));
             } else {

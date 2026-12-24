@@ -359,6 +359,22 @@ Regeln:
 
 Probe gegen die echte API am 2026-12-24 (`wdsf_abfrage uebernahme <gruppe> ergebnisse`): Cluj Napoca (Gruppe 8643), 9 Wettbewerbe, 39 Runden, darunter World Open mit Kreuzrunden, gesetzten Paaren und absoluter Wertung in Halbfinale und Finale; 4 Runden weichen vom Rundenplan ab (die Chairperson ließ mehr Paare weiter als die Tabelle). Nachgerechnet 332 von 332 Plätzen wie bei der WDSF. World Open Standard 2016 mit Redance (Wettbewerb 49370, `uebernahme wettbewerb <nummer>`): 6 Runden, 58 von 58 Plätzen. Grand Slam Stuttgart 2019 (53997) mit Freilosen für Runde 2 und 3 und absoluter Wertung ab dem Viertelfinale: 7 Runden, 220 von 220 Plätzen. Formations-WM Bremen (Gruppe 8891): 3 Runden absolute Wertung, 14 von 14 Plätzen wie bei der WDSF.
 
+### Disziplinen (Stand 2026-12-24)
+
+`wdsfTurnierart`, `wdsfEinzeltanz`, `wdsfDisziplinBekannt` in `wdsf/wdsfimport.cpp`. Übernommen wird jeder Wettbewerb mit einer Disziplin; nur abgesagte bleiben außen vor.
+
+| Disziplin bei der WDSF | Im Programm |
+|---|---|
+| `STANDARD`, `LATIN`, `TEN DANCE` | Turnierart Standard, Latein, Kombination mit ihren Tänzen |
+| `SOLO …`, `PD …` (Professional Division), `RISING STAR …` | dieselbe Turnierart und dieselben Tänze; der Titel aus dem Namen der WDSF unterscheidet sie |
+| ein einzelner Tanz: `SAMBA`, `CHA CHA CHA`, `RUMBA`, `PASO DOBLE`, `JIVE`, `WALTZ`, `TANGO`, `VIENNESE WALTZ`, `SLOW FOXTROT`, `QUICKSTEP`, auch mit `SOLO` | Turnierart des Tanzes, als Tänze nur dieser eine |
+| `FORMATION LATIN`, `FORMATION STANDARD` | Wettbewerbsart Formation |
+| alles andere: `SALSA SHINE`, `BACHATA SHINE`, `SALSA ONE`, `BACHATA`, `JAZZ`, `SHOW DANCE STAGE`, `MODERN PERFOMING DANCE`, `BREAKING` … | Turnierart mit dem Namen der Disziplin, ein Tanz dieses Namens, Hinweis im Bericht. Das Regelwerk führt sie nicht: Tänze, Runden und Wertungsverfahren legt die Turnierleitung fest |
+
+Teams der Bühnendisziplinen nennt die Disziplin nicht; sie stehen in der Altersgruppe (`JUVENILE T`) und im Namen („Small Team“). Sind nur Teams gemeldet oder trägt der Wettbewerb diese Zeichen, wird das Turnier als Formation angelegt.
+
+Probe 2026-12-24: Athen (8960) 159 von 159 Wettbewerben statt 57; Bachata Shine (65764) vier Runden, Plätze 37 von 37 gleich; Salsa One (68843) zwei Runden, 9 von 9. Grenzen: Die Professional Division wertet mit `onScaleSkating`, das führt das Programm nicht, die Runden bleiben dort weg. Die absolute Wertung der Bühnendisziplinen (Jazz, Show Dance, Modern) kommt mit Noten ins Turnier, das Programm rechnet daraus aber kein Ergebnis.
+
 ### Weltrangliste und Sternpaare
 
 Gebaut 2026-12-24: `src/wdsf/wdsfrangliste.cpp` (`wdsfRanglisteZumTurnier`, `wdsfSternpaare`, `uebernimmSternpaare`), Dialog `src/app/wdsfrangliste.*`, Menü Turnier, „WDSF: Weltrangliste und Sternpaare …“.
@@ -369,6 +385,19 @@ Gebaut 2026-12-24: `src/wdsf/wdsfrangliste.cpp` (`wdsfRanglisteZumTurnier`, `wds
 - Übernehmen schreibt `Meldung::weltranglistenplatz` und `Turnier::weltranglisteStand` (neu im Modell und im Speicherformat, additiv) und setzt `Meldung::gesetztFuerRunde` auf 2 bzw. 0. Hat das Turnier schon Runden, bleiben die Freilose stehen und nur die Plätze werden eingetragen. Der Platz erscheint in der Meldeliste als Hinweis am Auswahlfeld für gesetzte Paare.
 - Probe 2026-12-24: World Open Standard Cluj (65310), Rangliste Adult Standard vom 2026-11-01 mit 706 Paaren. 41 der 49 startenden Paare stehen darin; die sechs bestplatzierten (Plätze 12, 13, 16, 27, 28, 33) sind genau die sechs, die dort gesetzt waren.
 - Nicht gebaut: Freilose für Runde 3 (zweite Stufe der Sternregel), Schwellen nach Meldezahl am Vorabend (6 ab 55, 12 ab 68, 16 ab 150 Meldungen), Sperre gegen das Zurücknehmen veröffentlichter Freilose, Ranglisten für Teams und Solo.
+
+### Bestand herunterladen und Lizenzen prüfen
+
+Gebaut 2026-12-24: `src/wdsf/wdsfbestand.*` (`WdsfBestand`, `WdsfBestandLader`, `pruefeWdsfLizenzen`, `ergaenzeWdsfKennungen`, `WdsfLizenzabruf`), Dialog `src/app/wdsflizenzen.*`, Menü Turnier, „WDSF: Bestand und Lizenzen …“.
+
+- Bestand: `person/export` und `couple/export` liefern in zwei Abrufen alle aktiven Personen mit Lizenzart und Division und alle aktiven Paare mit beiden MIN (2026-12-24: 23 519 Personen, 6 044 Paare, zusammen 13 MB, fünf Sekunden). Abgelegt wird gepackt in einer Datei im Datenordner des Programms (`wdsf/bestand.tzb`, rund 640 KB), eine für alle Veranstaltungen.
+- Gültigkeit: sieben Tage ab Abruf (`WdsfBestand::gueltigTage`), wie beim Altprogramm. Der Dialog zeigt „gültig bis“. Ein abgelaufener Bestand sperrt die Prüfung ohne Internet, bis er neu geholt ist; die Suche bleibt möglich.
+- Prüfung ohne Internet: für alle WDSF-Turniere der Veranstaltung jedes Paar, jeder Solist, jeder Wertungsrichter und die Chairperson. Fehler: MIN fehlt, Person steht nicht im Bestand (keine aktive Lizenz), keine Lizenz der verlangten Art (Athlete, Adjudicator, Chairperson), die beiden sind nicht als aktives Paar geführt, Paarkennung und MIN passen nicht zusammen. Hinweise: Name zur MIN weicht ab, Lizenz nur in einer anderen Division.
+- Starter ohne MIN: Steht genau ein Paar mit beiden Namen im Bestand (Schreibweise, Akzente und Reihenfolge egal), schlägt die Prüfung MIN und Paarkennung vor. „Gefundene MIN und Paarkennungen eintragen“ füllt nur leere Felder.
+- Onlineprüfung: `person/{min}` und `couple/{id}` je Person und Paar. Nur dort stehen Status, Ablaufdatum und Sperren für Ranglistenturniere, Meisterschaften und Cups; geprüft wird gegen den Turniertag. Probe Cluj (8643): 414 Personen und 188 Paare, gut drei Minuten.
+- Suche im Bestand nach Name, MIN oder Paarkennung, ohne Internet.
+- Probe 2026-12-24 mit `wdsf_abfrage bestand <datei>` und `wdsf_abfrage lizenzen 8643 <datei>|online`: 446 Starter und Offizielle geprüft. Ohne Internet ein Paar mit Fehler (Herr nicht mehr im Bestand), online derselbe Fall mit Grund (Lizenz „Expired“ seit 2026-11-01, Paar „Retired“) und zusätzlich eine Sperre für Meisterschaften.
+- Nicht gebaut: Formationen (der Bestand führt keine Teams), Prüfung von Altersgruppe und Staatsangehörigkeit, Beisitzer und Auswerter, Lizenzgrad der Wertungsrichter.
 
 ### Befund gegen die echte API (2026-12-24)
 
@@ -391,6 +420,5 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 
 ### Was fehlt
 
-- Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
 - Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“, „WDSF aktualisieren“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
 - Alles Schreibende: Offizielle und Startliste melden, Ergebnisse, Status, Zeitplan (Abschnitt 3).

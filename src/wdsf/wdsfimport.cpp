@@ -47,30 +47,75 @@ std::vector<std::string> taenze(const QString &wettbewerbsart, const QString &tu
     return alle;
 }
 
+
+
+// Disziplin ohne die Zusätze, die nichts an den Tänzen ändern: „PD“ (Professional
+// Division), „RISING STAR“, „SOLO“ und „FORMATION“.
+QString disziplinKern(const QString &disziplin)
+{
+    QString d = disziplin.simplified().toUpper();
+    d.remove(QLatin1String("FORMATION"));
+    d = d.simplified();
+    for (bool weiter = true; weiter;) {
+        weiter = false;
+        for (const char *vor : {"PD ", "RISING STAR ", "SOLO "})
+            if (d.startsWith(QLatin1String(vor))) {
+                d = d.mid(qstrlen(vor)).simplified();
+                weiter = true;
+            }
+    }
+    return d;
+}
+
 } // namespace
 
 QString wdsfWettbewerbsart(const QString &disziplin)
 {
-    return disziplin.simplified().toUpper().contains(QLatin1String("FORMATION")) ? QStringLiteral("Formation") : QStringLiteral("Einzel");
+    const QString d = disziplin.simplified().toUpper();
+    return d.contains(QLatin1String("FORMATION")) ? QStringLiteral("Formation") : QStringLiteral("Einzel");
 }
 
 bool wdsfSolo(const QString &disziplin)
 {
-    return disziplin.simplified().toUpper().startsWith(QLatin1String("SOLO "));
+    const QString d = disziplin.simplified().toUpper();
+    return d.startsWith(QLatin1String("SOLO ")) || d.contains(QLatin1String(" SOLO"));
+}
+
+QString wdsfEinzeltanz(const QString &disziplin)
+{
+    static const QHash<QString, QString> tanz{
+        {QStringLiteral("WALTZ"), QStringLiteral("Langsamer Walzer")},     {QStringLiteral("SLOW WALTZ"), QStringLiteral("Langsamer Walzer")},
+        {QStringLiteral("TANGO"), QStringLiteral("Tango")},                {QStringLiteral("VIENNESE WALTZ"), QStringLiteral("Wiener Walzer")},
+        {QStringLiteral("SLOW FOXTROT"), QStringLiteral("Slowfox")},       {QStringLiteral("FOXTROT"), QStringLiteral("Slowfox")},
+        {QStringLiteral("SLOWFOX"), QStringLiteral("Slowfox")},            {QStringLiteral("QUICKSTEP"), QStringLiteral("Quickstep")},
+        {QStringLiteral("SAMBA"), QStringLiteral("Samba")},                {QStringLiteral("CHA CHA CHA"), QStringLiteral("Cha-Cha-Cha")},
+        {QStringLiteral("CHA-CHA-CHA"), QStringLiteral("Cha-Cha-Cha")},    {QStringLiteral("RUMBA"), QStringLiteral("Rumba")},
+        {QStringLiteral("PASO DOBLE"), QStringLiteral("Paso Doble")},      {QStringLiteral("JIVE"), QStringLiteral("Jive")}};
+    return tanz.value(disziplinKern(disziplin));
+}
+
+bool wdsfDisziplinBekannt(const QString &disziplin)
+{
+    const QString d = disziplinKern(disziplin);
+    return d == QLatin1String("STANDARD") || d == QLatin1String("LATIN")
+           || (d == QLatin1String("TEN DANCE") && wdsfWettbewerbsart(disziplin) == QLatin1String("Einzel")) || !wdsfEinzeltanz(disziplin).isEmpty();
 }
 
 QString wdsfTurnierart(const QString &disziplin)
 {
-    // Formationen heißen „FORMATION LATIN“ und „FORMATION STANDARD“.
-    QString d = disziplin.simplified().toUpper();
-    d.remove(QLatin1String("FORMATION"));
-    if (d.startsWith(QLatin1String("SOLO "))) // „SOLO LATIN“, „SOLO STANDARD“
-        d = d.mid(5);
-    d = d.simplified();
-    return d == QLatin1String("STANDARD") ? QStringLiteral("Standard")
-           : d == QLatin1String("LATIN") ? QStringLiteral("Latein")
-           : d == QLatin1String("TEN DANCE") && wdsfWettbewerbsart(disziplin) == QLatin1String("Einzel") ? QStringLiteral("Kombination")
-                                                                                                        : QString();
+    // Wettbewerbe über einen einzelnen Tanz („SAMBA“, „SOLO TANGO“) zählen zur Turnierart des Tanzes.
+    if (const QString tanz = wdsfEinzeltanz(disziplin); !tanz.isEmpty())
+        return std::find(kLatein.begin(), kLatein.end(), tanz.toStdString()) != kLatein.end() ? QStringLiteral("Latein") : QStringLiteral("Standard");
+    const QString d = disziplinKern(disziplin);
+    if (d == QLatin1String("STANDARD"))
+        return QStringLiteral("Standard");
+    if (d == QLatin1String("LATIN"))
+        return QStringLiteral("Latein");
+    if (d == QLatin1String("TEN DANCE"))
+        return wdsfWettbewerbsart(disziplin) == QLatin1String("Einzel") ? QStringLiteral("Kombination") : QString();
+    // Alles andere (Salsa Shine, Bachata, Jazz, Show Dance …) führt das Regelwerk nicht: Die Turnierart
+    // trägt den Namen der Disziplin, das Turnier bekommt einen Tanz dieses Namens.
+    return wortweise(d);
 }
 
 QString wdsfStartgruppe(const QString &altersgruppe)
@@ -504,6 +549,7 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
     std::stable_sort(sortiert.begin(), sortiert.end(),
                      [](const auto &a, const auto &b) { return a.wettbewerb.datum < b.wettbewerb.datum; });
 
+    QStringList fremd; // Disziplinen, die das Regelwerk nicht führt
     for (const WdsfWettbewerbsdaten &d : sortiert) {
         const WdsfWettbewerb &w = d.wettbewerb;
         QString grund;
@@ -514,21 +560,37 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
         Turnier t;
         t.id = naechsteId(v.turniere);
         t.wettbewerbsart = ss(wdsfWettbewerbsart(w.disziplin));
+        // Teams der Bühnendisziplinen (Jazz, Show Dance, Modern) nennt die Disziplin nicht: Dort steht das Team in der
+        // Altersgruppe („JUVENILE T“) und im Namen („Small Team“), und gemeldet sind Teams.
+        const bool teams = d.teilnehmer.isEmpty()
+                               ? w.name.contains(QLatin1String(" Team "), Qt::CaseInsensitive) || w.altersgruppe.simplified().toUpper().endsWith(QLatin1String(" T"))
+                               : std::all_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return p.art == WdsfTeilnehmerart::Team; });
+        if (teams && !wdsfDisziplinBekannt(w.disziplin))
+            t.wettbewerbsart = "Formation";
         t.turnierform = ss(wdsfTurnierform(w.art));
         t.startgruppe = ss(wdsfStartgruppe(w.altersgruppe));
         t.turnierart = ss(wdsfTurnierart(w.disziplin));
-        t.taenze = taenze(QString::fromStdString(t.wettbewerbsart), QString::fromStdString(t.turnierart));
+        const QString einzeltanz = wdsfEinzeltanz(w.disziplin);
+        const bool bekannt = wdsfDisziplinBekannt(w.disziplin) || t.wettbewerbsart == "Formation";
+        t.taenze = !einzeltanz.isEmpty() ? std::vector<std::string>{ss(einzeltanz)}
+                   : bekannt             ? taenze(QString::fromStdString(t.wettbewerbsart), QString::fromStdString(t.turnierart))
+                                         : std::vector<std::string>{t.turnierart};
+        if (!wdsfDisziplinBekannt(w.disziplin) && !fremd.contains(QString::fromStdString(t.turnierart)))
+            fremd << QString::fromStdString(t.turnierart);
         t.datum = ss(w.datum.toString(Qt::ISODate));
         t.wdsfNummer = std::to_string(w.id);
         t.zulassung = "WDSF";
-        if (wdsfSolo(w.disziplin)) {
-            // Solo und Paare derselben Altersgruppe stehen nebeneinander: Der Titel unterscheidet sie
-            // („WDSF Open Solo Latin Female Junior I“, ohne Ort und Datum).
+        // Reine Paarturniere in Standard, Latein und Kombination tragen keinen eigenen Titel.
+        const QString schlicht = w.disziplin.simplified().toUpper();
+        if (schlicht != QLatin1String("STANDARD") && schlicht != QLatin1String("LATIN") && schlicht != QLatin1String("TEN DANCE")
+            && !(schlicht.contains(QLatin1String("FORMATION")) && wdsfDisziplinBekannt(w.disziplin))) {
+            // Solo, Einzeltanz und Paare derselben Altersgruppe stehen nebeneinander: Der Titel unterscheidet sie
+            // („WDSF Open Solo Latin Female Junior I“, „1 Dance Basic Solo Samba Female Youth“, ohne Ort und Datum).
             const qsizetype ende = w.name.indexOf(QStringLiteral(" in "));
             t.titel = ss((ende > 0 ? w.name.left(ende) : w.name).simplified());
             if (t.titel.empty())
-                t.titel = "Solo " + t.turnierart + " " + t.startgruppe;
-            ++solo;
+                t.titel = (wdsfSolo(w.disziplin) ? "Solo " : "") + (einzeltanz.isEmpty() ? t.turnierart : ss(einzeltanz)) + " " + t.startgruppe;
+            solo += wdsfSolo(w.disziplin);
         }
         v.turniere.push_back(std::move(t));
         // Ergebnisse, soweit der Lader sie mitgebracht hat (WdsfUebernahme::ergebnisse beim Laden).
@@ -537,6 +599,10 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
         uebernimmWdsf(v, v.turniere.back(), d, was, b, nation, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
         ++b.turniere;
     }
+    if (!fremd.isEmpty())
+        b.hinweise.prepend(WdsfVeranstaltungslader::tr("Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem "
+                                                       "Tanz dieses Namens angelegt; Tänze, Runden und Wertungsverfahren bitte selbst festlegen.")
+                               .arg(fremd.join(QStringLiteral(", "))));
     if (solo > 0)
         b.hinweise.prepend(WdsfVeranstaltungslader::tr("%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel "
                                                        "erkennbar. Das WDSF-Regelwerk im Programm kennt Solo nicht eigens; Tänze und Runden bitte prüfen.",

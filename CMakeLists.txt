@@ -74,6 +74,8 @@ add_subdirectory(src/app)
 add_subdirectory(src/esv)
 # HTML-Ergebnisexport (statische Seiten, nur Qt Core)
 add_subdirectory(src/html)
+# TV-/Grafik-Export (CSV/XML für die Fernseh-Grafik, Format Altprogramm-kompatibel)
+add_subdirectory(src/tvexport)
 # Hochladen des Exports per SFTP/FTPES (libcurl, optional; src/upload/CMakeLists.txt)
 add_subdirectory(src/upload)
 

@@ -199,6 +199,110 @@
         <source>Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.</source>
         <translation>There is no world ranking for discipline “%1” and age group “%2”.</translation>
     </message>
+    <message>
+        <source>Der Bestand lässt sich nicht speichern (%1): %2</source>
+        <translation>The database cannot be saved (%1): %2</translation>
+    </message>
+    <message>
+        <source>Der gespeicherte Bestand ist nicht lesbar. Bitte neu herunterladen.</source>
+        <translation>The stored database cannot be read. Please download it again.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): keine Lizenz als %3.</source>
+        <translation>%1 (MIN %2): no licence as %3.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): Lizenz als %3 nicht gültig (Status %4, gültig bis %5).</source>
+        <translation>%1 (MIN %2): licence as %3 not valid (status %4, valid until %5).</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): Lizenz als %3 nicht gültig (Status %4).</source>
+        <translation>%1 (MIN %2): licence as %3 not valid (status %4).</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): Lizenz nur in der Division %3.</source>
+        <translation>%1 (MIN %2): licence only in division %3.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): für Ranglistenturniere gesperrt bis %3.</source>
+        <translation>%1 (MIN %2): blocked for ranking competitions until %3.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): für Meisterschaften und Cups gesperrt bis %3.</source>
+        <translation>%1 (MIN %2): blocked for championships and cups until %3.</translation>
+    </message>
+    <message>
+        <source>MIN %1 gehört bei der WDSF zu %2, gemeldet ist %3.</source>
+        <translation>At the WDSF, MIN %1 belongs to %2; entered is %3.</translation>
+    </message>
+    <message>
+        <source>%1: MIN fehlt.</source>
+        <translation>%1: MIN missing.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2) steht nicht im Bestand: keine aktive Lizenz bei der WDSF.</source>
+        <translation>%1 (MIN %2) is not in the database: no active WDSF licence.</translation>
+    </message>
+    <message>
+        <source>%1 (MIN %2): bei der WDSF nicht gefunden.</source>
+        <translation>%1 (MIN %2): not found at the WDSF.</translation>
+    </message>
+    <message>
+        <source>Solo</source>
+        <translation>Solo</translation>
+    </message>
+    <message>
+        <source>Athlet</source>
+        <translation>athlete</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>MIN fehlt; im Bestand über die Namen gefunden: %1 (MIN %2 und %3).</source>
+        <translation>MIN missing; found in the database by name: %1 (MIN %2 and %3).</translation>
+    </message>
+    <message>
+        <source>MIN fehlt; im Bestand stehen %1 Paare mit diesen Namen.</source>
+        <translation>MIN missing; the database has %1 couples with these names.</translation>
+    </message>
+    <message>
+        <source>Die beiden sind bei der WDSF nicht als aktives Paar geführt.</source>
+        <translation>The two are not listed as an active couple at the WDSF.</translation>
+    </message>
+    <message>
+        <source>Das Paar ist bei der WDSF nicht zu finden.</source>
+        <translation>The couple cannot be found at the WDSF.</translation>
+    </message>
+    <message>
+        <source>Paar %1 besteht bei der WDSF aus MIN %2 und %3, gemeldet sind %4 und %5.</source>
+        <translation>At the WDSF, couple %1 consists of MIN %2 and %3; entered are %4 and %5.</translation>
+    </message>
+    <message>
+        <source>Paar %1 ist bei der WDSF nicht aktiv (Status %2).</source>
+        <translation>Couple %1 is not active at the WDSF (status %2).</translation>
+    </message>
+    <message>
+        <source>Paar %1 endet bei der WDSF am %2.</source>
+        <translation>Couple %1 ends at the WDSF on %2.</translation>
+    </message>
+    <message>
+        <source>Paar für Ranglistenturniere gesperrt bis %1.</source>
+        <translation>Couple blocked for ranking competitions until %1.</translation>
+    </message>
+    <message>
+        <source>Paar für Meisterschaften und Cups gesperrt bis %1.</source>
+        <translation>Couple blocked for championships and cups until %1.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1</source>
+        <translation>Adjudicator %1</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter</source>
+        <translation>adjudicator</translation>
+    </message>
 </context>
 <context>
     <name>Kern</name>
@@ -1519,10 +1623,6 @@
         <translation>No adjudicator checked in as present yet.</translation>
     </message>
     <message>
-        <source>Abweichende Zahl der Wertungsrichter genehmigt (%1).</source>
-        <translation>Different number of adjudicators approved (%1).</translation>
-    </message>
-    <message>
         <source>Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.</source>
         <translation>Class %1 is not provided for in age group %2 under the rules.</translation>
     </message>
@@ -1603,12 +1703,8 @@
         <translation>The stored draw no longer matches the field of entrants.</translation>
     </message>
     <message>
-        <source>Kreuzzahl: %1 (wird wie abgegeben gewertet)</source>
-        <translation>Number of marks: %1 (counted as given)</translation>
-    </message>
-    <message>
-        <source>… und %1 weitere Abweichungen der Kreuzzahl.</source>
-        <translation>… and %1 further differences in the number of marks.</translation>
+        <source>Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).</source>
+        <translation>Number of marks differs from the required %1 on sheet %2 (counted as given, TSO F I 6.7.3).</translation>
     </message>
     <message>
         <source>%1 Ausfall/Ausfälle in dieser Runde vermerkt.</source>
@@ -6710,8 +6806,8 @@ Has %2 ordered a dance-off? No = the place remains shared.</translation>
         <translation>Documents signed by Tournament Director and Assessors</translation>
     </message>
     <message>
-        <source>Übermittlung: ESV-Ergebnisdatei speichern (Knopf unten) und in die ESV hochladen. Turnierleiter und Beisitzer signieren dort digital (TSO D 7.2).</source>
-        <translation>Submission: save the ESV result file (button below) and upload it to the ESV. The Tournament Director and the Assessors sign digitally there (TSO D 7.2).</translation>
+        <source>Übermittlung: ESV-Ergebnisdatei speichern und in die ESV hochladen. Turnierleiter und Beisitzer signieren dort digital (TSO D 7.2).</source>
+        <translation>Submission: save the ESV result file and upload it to the ESV. The Tournament Director and the Assessors sign digitally there (TSO D 7.2).</translation>
     </message>
     <message>
         <source>Wertungszettel zur Einsendung bereitgelegt</source>
@@ -7546,6 +7642,62 @@ Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
         <translation>
 
 This is recorded in the competition report. Continue?</translation>
+    </message>
+    <message>
+        <source>%1
+%2 von %3</source>
+        <translation>%1
+%2 of %3</translation>
+    </message>
+    <message>
+        <source>Ausfall, Disqualifikation, Schrittbegrenzung oder Ausfall eines Wertungsrichters vermerken</source>
+        <translation>Record a withdrawal, a disqualification, a step restriction or the loss of an adjudicator</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst den Vermerk in der Liste anklicken.</source>
+        <translation>Please click the note in the list first.</translation>
+    </message>
+    <message>
+        <source>Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht
+(A) = Ausfall, wird bei der Auswertung eingesetzt</source>
+        <translation>Places 1 to %1 per dance · L = lift (counts as the worst mark) · Del clears
+(A) = withdrawal, filled in during calculation</translation>
+    </message>
+    <message>
+        <source>Sonderfall …</source>
+        <translation>Special case …</translation>
+    </message>
+    <message>
+        <source>Tasten für die Eingabe</source>
+        <translation>Keys for data entry</translation>
+    </message>
+    <message>
+        <source>Vermerke dieser Runde</source>
+        <translation>Notes of this round</translation>
+    </message>
+    <message>
+        <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz</source>
+        <translation>x, 1, + or space = mark · -, 0, / or Del = no mark</translation>
+    </message>
+    <message>
+        <source>⚠ Kreuzzahl weicht vom Soll %1 ab: %2.</source>
+        <translation>⚠ Number of marks differs from the required %1: %2.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Angaben für den Turnierbericht&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Details for the competition report&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Mit anderem Turnier kombinieren …</source>
+        <translation>Combine with another competition …</translation>
+    </message>
+    <message>
+        <source>Zwei Turniere gemeinsam tanzen, Plätze und Aufstiegspunkte getrennt (TSO F I 6.1/6.2). Nur auf Antrag und mit Genehmigung.</source>
+        <translation>Dance two competitions together, with separate places and promotion points (TSO F I 6.1/6.2). Only on application and with approval.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;START MÖGLICH&lt;/b&gt;&lt;br&gt;%1 · Hinweise unten prüfen</source>
+        <translation>&lt;b&gt;START POSSIBLE&lt;/b&gt;&lt;br&gt;%1 · check the notes below</translation>
     </message>
 </context>
 <context>
@@ -10834,6 +10986,14 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF. Die Nummer steht in den Turnierdaten im Feld WDSF-Nummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein.</source>
         <translation>No competition of this event has a WDSF competition number. The number is in the competition data in the field WDSF number; “WDSF: import officials, start list and results …” fills it in.</translation>
+    </message>
+    <message>
+        <source>WDSF: &amp;Bestand und Lizenzen …</source>
+        <translation>WDSF: data&amp;base and licences …</translation>
+    </message>
+    <message>
+        <source>MIN und Paarkennungen aus dem WDSF-Bestand bei %1 Startern eingetragen.</source>
+        <translation>MINs and couple IDs from the WDSF database filled in for %1 competitors.</translation>
     </message>
 </context>
 <context>
@@ -18818,6 +18978,21 @@ On air it only applies from the next graphic.</translation>
     </message>
 </context>
 <context>
+    <name>tz::WdsfBestandLader</name>
+    <message>
+        <source>Lade die Personen mit ihren Lizenzen …</source>
+        <translation>Loading persons with their licences …</translation>
+    </message>
+    <message>
+        <source>%1 Personen geladen. Lade die Paare …</source>
+        <translation>%1 persons loaded. Loading couples …</translation>
+    </message>
+    <message>
+        <source>Die WDSF hat einen leeren Bestand geliefert.</source>
+        <translation>The WDSF returned an empty database.</translation>
+    </message>
+</context>
+<context>
     <name>tz::WdsfClient</name>
     <message>
         <source>Das ist keine brauchbare Adresse. Beispiel: https://api.wdsf.org/api/2</source>
@@ -18953,6 +19128,165 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
         <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfLizenzDialog</name>
+    <message>
+        <source>WDSF: Bestand und Lizenzen</source>
+        <translation>WDSF: database and licences</translation>
+    </message>
+    <message>
+        <source>Bestand herunterladen</source>
+        <translation>Download database</translation>
+    </message>
+    <message>
+        <source>Holt alle aktiven Personen mit ihren Lizenzen und alle aktiven Paare von der WDSF und legt sie auf diesem Rechner ab. Der Bestand gilt %1 Tage; in dieser Zeit laufen Prüfung und Suche ohne Internet.</source>
+        <translation>Fetches all active persons with their licences and all active couples from the WDSF and stores them on this computer. The database is valid for %1 days; during that time checking and searching work without internet.</translation>
+    </message>
+    <message>
+        <source>gegen den heruntergeladenen Bestand (ohne Internet)</source>
+        <translation>against the downloaded database (without internet)</translation>
+    </message>
+    <message>
+        <source>online bei der WDSF, mit Ablaufdatum und Sperren</source>
+        <translation>online at the WDSF, with expiry dates and blocks</translation>
+    </message>
+    <message>
+        <source>Fragt jede Person und jedes Paar einzeln ab. Das dauert bei einer großen Veranstaltung einige Minuten.</source>
+        <translation>Queries every person and every couple individually. For a large event this takes a few minutes.</translation>
+    </message>
+    <message>
+        <source>Prüfen</source>
+        <translation>Check</translation>
+    </message>
+    <message>
+        <source>nur Auffälligkeiten zeigen</source>
+        <translation>show findings only</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Nr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Wer</source>
+        <translation>Who</translation>
+    </message>
+    <message>
+        <source>Als</source>
+        <translation>As</translation>
+    </message>
+    <message>
+        <source>Befund</source>
+        <translation>Finding</translation>
+    </message>
+    <message>
+        <source>Lizenzen prüfen</source>
+        <translation>Check licences</translation>
+    </message>
+    <message>
+        <source>Name, MIN oder Paarkennung</source>
+        <translation>Name, MIN or couple ID</translation>
+    </message>
+    <message>
+        <source>Art</source>
+        <translation>Kind</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>MIN / Kennung</source>
+        <translation>MIN / ID</translation>
+    </message>
+    <message>
+        <source>Land</source>
+        <translation>Country</translation>
+    </message>
+    <message>
+        <source>Altersgruppe</source>
+        <translation>Age group</translation>
+    </message>
+    <message>
+        <source>Lizenzen / Division</source>
+        <translation>Licences / division</translation>
+    </message>
+    <message>
+        <source>Im Bestand suchen</source>
+        <translation>Search the database</translation>
+    </message>
+    <message>
+        <source>Gefundene MIN und Paarkennungen eintragen</source>
+        <translation>Fill in found MINs and couple IDs</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung hat kein WDSF-Turnier. Die Suche im Bestand geht trotzdem.</source>
+        <translation>This event has no WDSF competition. Searching the database works anyway.</translation>
+    </message>
+    <message>
+        <source>Auf diesem Rechner liegt noch kein Bestand der WDSF.</source>
+        <translation>There is no WDSF database on this computer yet.</translation>
+    </message>
+    <message>
+        <source>%1 Personen, %2 Paare</source>
+        <translation>%1 persons, %2 couples</translation>
+    </message>
+    <message>
+        <source>WDSF-Bestand vom %1 (%2) ist abgelaufen: gültig war er bis %3. Bitte neu herunterladen.</source>
+        <translation>WDSF database of %1 (%2) has expired: it was valid until %3. Please download it again.</translation>
+    </message>
+    <message>
+        <source>WDSF-Bestand vom %1 (%2), gültig bis %3.</source>
+        <translation>WDSF database of %1 (%2), valid until %3.</translation>
+    </message>
+    <message>
+        <source>Dafür zuerst den Bestand herunterladen.</source>
+        <translation>Download the database first.</translation>
+    </message>
+    <message>
+        <source>Bestand heruntergeladen und gespeichert.</source>
+        <translation>Database downloaded and saved.</translation>
+    </message>
+    <message>
+        <source>Frage die WDSF: %1 von %2 …</source>
+        <translation>Querying the WDSF: %1 of %2 …</translation>
+    </message>
+    <message>
+        <source>Die Onlineprüfung ist nicht durchgelaufen: %1</source>
+        <translation>The online check did not complete: %1</translation>
+    </message>
+    <message>
+        <source>Paarkennung %1 kann eingetragen werden.</source>
+        <translation>Couple ID %1 can be filled in.</translation>
+    </message>
+    <message>
+        <source>in Ordnung</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>%1 geprüft: %2 mit Fehler, %3 mit Hinweis.</source>
+        <translation>%1 checked: %2 with errors, %3 with notes.</translation>
+    </message>
+    <message>
+        <source>Für %1 Starter stehen fehlende MIN oder Paarkennungen im Bestand.</source>
+        <translation>For %1 competitors the database has missing MINs or couple IDs.</translation>
+    </message>
+    <message>
+        <source>%1 Formationen sind nicht geprüft: Der Bestand führt keine Teams.</source>
+        <translation>%1 formations were not checked: the database contains no teams.</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Person</translation>
     </message>
 </context>
 <context>
@@ -19342,6 +19676,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>%1 %2: Das Turnier hat hier %3 Runden, die WDSF erst %4; die Runden bleiben, wie sie sind.</source>
         <translation>%1 %2: the competition has %3 rounds here, the WDSF only %4; the rounds stay as they are.</translation>
+    </message>
+    <message>
+        <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt; Tänze, Runden und Wertungsverfahren bitte selbst festlegen.</source>
+        <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name; please define dances, rounds and judging system yourself.</translation>
     </message>
 </context>
 <context>

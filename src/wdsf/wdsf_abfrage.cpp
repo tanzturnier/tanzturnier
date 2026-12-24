@@ -20,6 +20,7 @@
 //   rangliste <altersgruppe> <disziplin> <division> [anzahl]
 //   export-personen | export-paare  nur die Anzahl
 #include "wdsfclient.h"
+#include "wdsfbestand.h"
 #include "wdsfimport.h"
 
 #include "daten/regelwerkdatei.h"
@@ -30,6 +31,7 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QFileInfo>
 #include <QTextStream>
 
 using namespace tz;
@@ -140,6 +142,64 @@ const std::function<void(const WdsfVeranstaltungsdaten &)> zeigeUebernahme = [&]
             }
             fertig();
         });
+    } else if (was == QLatin1String("bestand")) {
+        // bestand <datei>: ganzen Bestand herunterladen und ablegen
+        auto *lader = new WdsfBestandLader(&c, &c);
+        QObject::connect(lader, &WdsfBestandLader::fortschritt, [&](const QString &t) { aus << t << "\n"; aus.flush(); });
+        QObject::connect(lader, &WdsfBestandLader::fertig, [&, lader](bool ok, const QString &fehler) {
+            QString grund;
+            if (!ok)
+                aus << "Fehler: " << fehler << "\n";
+            else if (!speichereWdsfBestand(lader->bestand(), a(1), &grund))
+                aus << grund << "\n";
+            else
+                aus << lader->bestand().personen.size() << " Personen, " << lader->bestand().paare.size() << " Paare, gültig bis "
+                    << lader->bestand().gueltigBis().toString(Qt::ISODate) << ", Datei " << QFileInfo(a(1)).size() / 1024 << " KB\n";
+            fertig();
+        });
+        lader->lade();
+    } else if (was == QLatin1String("lizenzen")) {
+        // lizenzen <gruppe> <datei>|online: Starter und Offizielle der Veranstaltung prüfen
+        auto *lader = new WdsfVeranstaltungslader(c, &c);
+        WdsfGruppe g;
+        g.id = a(1).toInt();
+        QObject::connect(lader, &WdsfVeranstaltungslader::fehlgeschlagen, [&](const QString &text) {
+            aus << "Fehler: " << text << "\n";
+            fertig();
+        });
+        QObject::connect(lader, &WdsfVeranstaltungslader::wettbewerbeGeladen,
+                         [&, lader, g](const QList<WdsfWettbewerb> &l) { lader->ladeDaten(g, l, {}); });
+        QObject::connect(lader, &WdsfVeranstaltungslader::datenGeladen, [&](const WdsfVeranstaltungsdaten &daten) {
+            static Veranstaltung v;
+            v = veranstaltungAusWdsf(daten, QStringLiteral("Probe"));
+            const auto zeige = [&](const WdsfBestand &b) {
+                const WdsfLizenzpruefung p = pruefeWdsfLizenzen(v, {}, b);
+                for (const WdsfLizenzbefund &f : p.befunde)
+                    if (f.stufe != WdsfBefundstufe::InOrdnung)
+                        aus << (f.stufe == WdsfBefundstufe::Fehler ? "FEHLER  " : "Hinweis ") << f.turnierId << " " << f.rolle << " "
+                            << f.startnummer << " " << f.wer << ": " << f.texte.join(QStringLiteral(" | ")) << "\n";
+                aus << p.geprueft << " geprüft, " << p.fehler << " Fehler, " << p.hinweise << " Hinweise, " << p.vorschlaege
+                    << " Vorschläge, " << p.teams << " Teams ungeprüft\n";
+                fertig();
+            };
+            if (a(2) == QLatin1String("online")) {
+                auto *abruf = new WdsfLizenzabruf(&c, &c);
+                QObject::connect(abruf, &WdsfLizenzabruf::fertig, [&, abruf, zeige](bool ok, const QString &fehler) {
+                    if (!ok)
+                        aus << "Fehler: " << fehler << "\n";
+                    aus << abruf->bestand().personen.size() << " Personen, " << abruf->bestand().paare.size() << " Paare abgefragt\n";
+                    zeige(abruf->bestand());
+                });
+                abruf->lade(v, {});
+            } else {
+                WdsfBestand b;
+                QString grund;
+                if (!ladeWdsfBestand(b, a(2), &grund))
+                    aus << "Bestand nicht lesbar: " << grund << "\n";
+                zeige(b);
+            }
+        });
+        lader->ladeWettbewerbe(g);
     } else if (was == QLatin1String("veranstaltungen")) {
         c.gruppen(a(3), QDate::fromString(a(1), Qt::ISODate), QDate::fromString(a(2), Qt::ISODate), [&](const auto &e) {
             if (gut(e.fehler))
