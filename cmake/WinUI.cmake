@@ -90,14 +90,11 @@ if(NOT EXISTS "${WINUI_MANIFEST}")
     file(GLOB_RECURSE dateien RELATIVE "${roh}" "${roh}/*.dll" "${roh}/*.mui" "${roh}/*.pri" "${roh}/*.xbf"
          "${roh}/*.png" "${roh}/*.xaml")
     foreach(d IN LISTS dateien)
-        if(NOT d STREQUAL "resources.pri")
-            get_filename_component(ordner "${d}" DIRECTORY)
-            file(COPY "${roh}/${d}" DESTINATION "${WINUI_LAUFZEIT}/${ordner}")
-        endif()
+        get_filename_component(ordner "${d}" DIRECTORY)
+        file(COPY "${roh}/${d}" DESTINATION "${WINUI_LAUFZEIT}/${ordner}")
     endforeach()
-    # Das Programm hat keine eigenen XAML-Ressourcen: Die der Steuerelemente
-    # dienen als Ressourcendatei der Anwendung.
-    file(COPY_FILE "${roh}/Microsoft.UI.Xaml.Controls.pri" "${WINUI_LAUFZEIT}/resources.pri")
+    # Das Programm hat keine eigenen XAML-Ressourcen: resources.pri der Laufzeit
+    # (Karten Microsoft.UI und Microsoft.UI.Xaml) dient als Ressourcendatei der Anwendung.
     file(REMOVE_RECURSE "${roh}")
     file(WRITE "${WINUI_MANIFEST}" "${xml}")
 endif()

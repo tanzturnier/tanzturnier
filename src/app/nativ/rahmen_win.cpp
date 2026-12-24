@@ -1,79 +1,22 @@
 // Windows: Seitenleiste als WinUI-3-NavigationView (XAML-Insel im Qt-Fenster)
-// mit Mica-Hintergrund. WinRT-Köpfe vor Qt, wegen gleichnamiger Makros.
-#include <windows.h>
-#undef GetCurrentTime
-#include <dwmapi.h>
-
-#include <winrt/Microsoft.UI.Content.h>
-#include <winrt/Microsoft.UI.Dispatching.h>
-#include <winrt/Microsoft.UI.Interop.h>
-#include <winrt/Microsoft.UI.Xaml.Controls.Primitives.h>
-#include <winrt/Microsoft.UI.Xaml.Controls.h>
-#include <winrt/Microsoft.UI.Xaml.Hosting.h>
-#include <winrt/Microsoft.UI.Xaml.Input.h>
-#include <winrt/Microsoft.UI.Xaml.Markup.h>
-#include <winrt/Microsoft.UI.Xaml.Media.h>
-#include <winrt/Microsoft.UI.Xaml.XamlTypeInfo.h>
-#include <winrt/Microsoft.UI.Xaml.h>
-#include <winrt/Windows.Foundation.Collections.h>
-#include <winrt/Windows.Foundation.h>
-#include <winrt/Windows.Graphics.h>
-#include <winrt/Windows.UI.Xaml.Interop.h>
-
-#include <Microsoft.UI.Dispatching.Interop.h>
+// mit Mica-Hintergrund.
+#include "winui.h"
 
 #include "nativrahmen.h"
 
 #include "systemfarben.h"
 
-#include <QAbstractNativeEventFilter>
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QHash>
 #include <QJsonArray>
-#include <QLoggingCategory>
 #include <QMainWindow>
-#include <QResizeEvent>
 #include <QTimer>
 #include <QWidget>
-
-namespace xaml = winrt::Microsoft::UI::Xaml;
-namespace ctl = winrt::Microsoft::UI::Xaml::Controls;
 
 namespace tz {
 
 namespace {
-
-Q_LOGGING_CATEGORY(kRahmen, "tanzturnier.rahmen", QtInfoMsg)
-
-winrt::hstring hs(const QString &s)
-{
-    return winrt::hstring(std::wstring_view(reinterpret_cast<const wchar_t *>(s.utf16()), static_cast<size_t>(s.size())));
-}
-
-QString qs(const winrt::hstring &s)
-{
-    return QString::fromWCharArray(s.c_str(), static_cast<qsizetype>(s.size()));
-}
-
-// XAML braucht ein Application-Objekt, das die Typen der Steuerelemente kennt.
-struct XamlAnwendung : xaml::ApplicationT<XamlAnwendung, xaml::Markup::IXamlMetadataProvider> {
-    xaml::Markup::IXamlType GetXamlType(winrt::Windows::UI::Xaml::Interop::TypeName const &t) { return m_typen.GetXamlType(t); }
-    xaml::Markup::IXamlType GetXamlType(winrt::hstring const &name) { return m_typen.GetXamlType(name); }
-    winrt::com_array<xaml::Markup::XmlnsDefinition> GetXmlnsDefinitions() { return m_typen.GetXmlnsDefinitions(); }
-
-private:
-    xaml::XamlTypeInfo::XamlControlsXamlMetaDataProvider m_typen;
-};
-
-// Tastatur und Fokus der XAML-Insel: Nachrichten zuerst dem Content-System zeigen.
-class Vorfilter final : public QAbstractNativeEventFilter {
-public:
-    bool nativeEventFilter(const QByteArray &art, void *nachricht, qintptr *) override
-    {
-        return art == "windows_generic_MSG" && ContentPreTranslateMessage(static_cast<const MSG *>(nachricht));
-    }
-};
 
 // Symbolnamen der Navigation (SF Symbols) -> Zeichen in „Segoe Fluent Icons“.
 wchar_t glyphe(const QString &symbol)
@@ -95,46 +38,10 @@ wchar_t glyphe(const QString &symbol)
     return tabelle.value(symbol, L'\xE7C3');
 }
 
-class Leiste final : public QWidget {
-public:
-    explicit Leiste(QWidget *eltern) : QWidget(eltern)
-    {
-        setAttribute(Qt::WA_NativeWindow);
-        setAttribute(Qt::WA_DontCreateNativeAncestors);
-        setMinimumWidth(220);
-        setMaximumWidth(380);
-    }
-    std::function<void()> groesse;
-
-protected:
-    void resizeEvent(QResizeEvent *e) override
-    {
-        QWidget::resizeEvent(e);
-        if (groesse)
-            groesse();
-    }
-    void showEvent(QShowEvent *e) override
-    {
-        QWidget::showEvent(e);
-        if (groesse)
-            groesse();
-    }
-};
-
 class RahmenWin final : public NativRahmen {
 public:
     explicit RahmenWin(QMainWindow *fenster) : NativRahmen(fenster), m_fenster(fenster)
     {
-        m_schlange = winrt::Microsoft::UI::Dispatching::DispatcherQueueController::CreateOnCurrentThread();
-        qCDebug(kRahmen, "Schlange bereit");
-        m_anwendung = winrt::make<XamlAnwendung>();
-        qCDebug(kRahmen, "Anwendung bereit");
-        m_xaml = xaml::Hosting::WindowsXamlManager::InitializeForCurrentThread();
-        qCDebug(kRahmen, "XAML bereit");
-        m_anwendung.Resources().MergedDictionaries().Append(ctl::XamlControlsResources());
-
-        qCDebug(kRahmen, "Ressourcen bereit");
-        m_leiste = new Leiste(fenster);
         m_nav = ctl::NavigationView();
         m_nav.PaneDisplayMode(ctl::NavigationViewPaneDisplayMode::Left);
         m_nav.IsSettingsVisible(false);
@@ -155,19 +62,13 @@ public:
                 QTimer::singleShot(0, this, [this, id] { emit gewaehlt(id); });
             }
         });
+        m_nav.SizeChanged([this](auto &&, xaml::SizeChangedEventArgs const &a) { m_nav.OpenPaneLength(a.NewSize().Width); });
         qCDebug(kRahmen, "Navigation bereit");
-        m_leiste->groesse = [this] { passeAn(); };
-        QCoreApplication::instance()->installNativeEventFilter(&m_vorfilter);
+        m_leiste = new Insel(m_nav, fenster);
+        m_leiste->setMinimumWidth(220);
+        m_leiste->setMaximumWidth(380);
         setzeThema();
         connect(Farbschema::instanz(), &Farbschema::geaendert, this, [this] { setzeThema(); });
-    }
-
-    ~RahmenWin() override
-    {
-        QCoreApplication::instance()->removeNativeEventFilter(&m_vorfilter);
-        m_leiste->groesse = {};
-        if (m_insel)
-            m_insel.Close();
     }
 
     QWidget *seitenleiste() override { return m_leiste; }
@@ -185,47 +86,9 @@ public:
                                                       : nullptr);
     }
 
-    void richteFensterEin() override
-    {
-        if (!m_insel)
-            legeInselAn();
-        setzeThema();
-        passeAn();
-    }
+    void richteFensterEin() override { setzeThema(); }
 
 private:
-    // Erst wenn das Fenster steht: Die Insel hängt am endgültigen Fensterhandle.
-    void legeInselAn()
-    {
-        try {
-            const HWND h = reinterpret_cast<HWND>(m_leiste->winId());
-            xaml::Hosting::DesktopWindowXamlSource insel;
-            qCDebug(kRahmen, "Insel angelegt");
-            insel.Initialize(winrt::Microsoft::UI::GetWindowIdFromWindow(h));
-            qCDebug(kRahmen, "Insel verbunden");
-            insel.Content(m_nav);
-            qCDebug(kRahmen, "Inhalt gesetzt");
-            // Mica erst mit Inhalt: vorher greift XAML auf eine leere Wurzel zu.
-            insel.SystemBackdrop(xaml::Media::MicaBackdrop());
-            qCDebug(kRahmen, "Mica gesetzt");
-            m_insel = insel;
-        } catch (const winrt::hresult_error &e) {
-            qWarning("WinUI-Insel fehlgeschlagen (0x%08x): %s", static_cast<unsigned>(e.code().value),
-                     qPrintable(qs(e.message())));
-        }
-    }
-
-    void passeAn()
-    {
-        if (!m_insel)
-            return;
-        const qreal f = m_leiste->devicePixelRatioF();
-        const int w = qRound(m_leiste->width() * f), h = qRound(m_leiste->height() * f);
-        m_insel.SiteBridge().MoveAndResize({0, 0, w, h});
-        m_insel.SiteBridge().Show();
-        m_nav.OpenPaneLength(m_leiste->width());
-    }
-
     void setzeThema()
     {
         const bool dunkel = dunkelModus();
@@ -270,12 +133,7 @@ private:
     }
 
     QMainWindow *m_fenster;
-    Leiste *m_leiste = nullptr;
-    Vorfilter m_vorfilter;
-    winrt::Microsoft::UI::Dispatching::DispatcherQueueController m_schlange{nullptr};
-    xaml::Application m_anwendung{nullptr};
-    xaml::Hosting::WindowsXamlManager m_xaml{nullptr};
-    xaml::Hosting::DesktopWindowXamlSource m_insel{nullptr};
+    Insel *m_leiste = nullptr;
     ctl::NavigationView m_nav{nullptr};
     QHash<QString, ctl::NavigationViewItem> m_zeilen;
     QJsonArray m_abschnitte;
@@ -289,10 +147,11 @@ NativRahmen *NativRahmen::erzeuge(QMainWindow *fenster)
         || QCoreApplication::arguments().contains(QStringLiteral("--selbsttest"))
         || qEnvironmentVariable("TANZTURNIER_OPTIK") == QLatin1String("qt"))
         return nullptr;
+    if (!winuiBereit())
+        return nullptr; // Laufzeit fehlt oder Windows zu alt: Die Qt-Navigation bleibt nutzbar.
     try {
         return new RahmenWin(fenster);
     } catch (const winrt::hresult_error &e) {
-        // Laufzeit fehlt oder Windows zu alt: Die Qt-Navigation bleibt nutzbar.
         qWarning("WinUI nicht verfügbar (0x%08x): %s", static_cast<unsigned>(e.code().value),
                  qPrintable(qs(e.message())));
         return nullptr;
