@@ -290,6 +290,10 @@ if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
     if ((Get-Item (Join-Path $ProgOrdner 'tanzturnier.exe')).LastWriteTime -lt (Get-Item $Exe).LastWriteTime) { Sag 'ACHTUNG: tanzturnier.exe im Projektordner ist ALT - das Programm laeuft noch von dort. Bitte schliessen und erstbau.ps1 erneut starten.' }
     $deploy = Join-Path $QtRoot 'bin\windeployqt.exe'
     $Ergebnis.Kopie = Lauf 'windeployqt' $deploy @('--release', '--no-translations', '--no-system-d3d-compiler', '--no-opengl-sw', (Join-Path $ProgOrdner 'tanzturnier.exe'))
+    # WinUI-Laufzeit (cmake/WinUI.cmake); ohne sie startet das Programm nicht.
+    foreach ($w in Get-ChildItem (Join-Path $BauOrdner 'winui') -Directory -Filter 'laufzeit-*' -ErrorAction SilentlyContinue) {
+        Copy-Item (Join-Path $w.FullName '*') $ProgOrdner -Recurse -Force
+    }
     Get-ChildItem $sslBin -Filter 'lib*.dll' -ErrorAction SilentlyContinue | Copy-Item -Destination $ProgOrdner
     # libcurl und Abhaengigkeiten aus vcpkg (ueberschreibt gleichnamige OpenSSL-3-DLLs; beide sind OpenSSL 3)
     if ($CurlRoot) {

@@ -76,6 +76,10 @@ Copy-Item $Exe $Stage
 $Deploy = Join-Path $QtRoot 'bin\windeployqt.exe'
 & $Deploy --release --no-translations --no-system-d3d-compiler --no-opengl-sw (Join-Path $Stage 'tanzturnier.exe')
 if ($LASTEXITCODE) { throw 'windeployqt fehlgeschlagen' }
+# WinUI-Laufzeit (cmake/WinUI.cmake); ohne sie startet das Programm nicht. MinGW-Bau: keine.
+foreach ($w in Get-ChildItem (Join-Path $BinDir 'winui') -Directory -Filter 'laufzeit-*' -ErrorAction SilentlyContinue) {
+    Copy-Item (Join-Path $w.FullName '*') $Stage -Recurse -Force
+}
 Copy-Item (Join-Path $Wurzel 'README.md') $Stage
 # libcurl und Abhaengigkeiten aus vcpkg (Hochladen per SFTP/FTPES); NSIS packt den ganzen Ordner.
 if ($MitCurl) {
