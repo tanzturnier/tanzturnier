@@ -112,6 +112,7 @@ QJsonObject VideoFernsteuerung::stand() const
                            {QStringLiteral("hinweis"), s.hinweis}};
     };
     return {{QStringLiteral("ausgabe"), m_steuerung.ausgabeAktiv()},
+            {QStringLiteral("tafel"), m_steuerung.ecke()},
             {QStringLiteral("vorschau"), bild(m_steuerung.wahl(), m_steuerung.szene())},
             {QStringLiteral("sendung"), bild(m_steuerung.sendewahl(), m_steuerung.sendeszene())}};
 }
@@ -284,8 +285,13 @@ QList<std::pair<QString, QString>> VideoFernsteuerung::adressen() const
                 basis + QStringLiteral("infotext?zeile1=Herzlich%20willkommen&zeile2=zweite%20Zeile")});
     aus.append({tr("Pause in die Vorschau, weiter in 10 Minuten"), basis + QStringLiteral("pause?minuten=10")});
     aus.append({tr("Pause in die Vorschau, weiter um 15:30 Uhr"), basis + QStringLiteral("pause?bis=15:30&mit=Endrunde")});
-    aus.append({tr("Ausgabe starten"), basis + QStringLiteral("ausgabe/an")});
-    aus.append({tr("Ausgabe beenden"), basis + QStringLiteral("ausgabe/aus")});
+    aus.append({tr("Tanz oben links stehen lassen"), basis + QStringLiteral("ecke/an")});
+    aus.append({tr("Tanz oben links wegnehmen"), basis + QStringLiteral("ecke/aus")});
+    aus.append({tr("Ausgabe auf Bildschirm starten"), basis + QStringLiteral("ausgabe/an")});
+    aus.append({tr("SDI starten"), basis + QStringLiteral("ausgabe/sdi")});
+    aus.append({tr("NDI starten"), basis + QStringLiteral("ausgabe/ndi")});
+    aus.append({tr("Key und Fill auf zwei Bildschirmen starten"), basis + QStringLiteral("ausgabe/schirme")});
+    aus.append({tr("Alle Ausgaben beenden"), basis + QStringLiteral("ausgabe/aus")});
     aus.append({tr("Stand als JSON"), basis + QStringLiteral("status")});
     return aus;
 }

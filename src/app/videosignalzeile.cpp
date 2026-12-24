@@ -176,7 +176,10 @@ void VideoSignalzeile::sucheGeraete()
                 if (schirme.size() < 3)
                     grund = tr("Braucht zwei Bildschirme zusätzlich zu diesem.");
             }
-            box->setCurrentIndex(std::max(box->count() > 0 ? 0 : -1, box->findData(alt)));
+            // Fehlt ein zuletzt gewählter Bildschirm, wird nichts gewählt: Sonst läge die Matte
+            // vielleicht bildfüllend über der Bedienung.
+            const int ersatz = box->count() > 0 && (m_art == Art::Sdi || !alt.isValid()) ? 0 : -1;
+            box->setCurrentIndex(std::max(ersatz, box->findData(alt)));
         };
         fuelle(m_geraet, "geraet");
         if (m_zweiter)
@@ -193,7 +196,7 @@ void VideoSignalzeile::bedienbar()
         return;
     bool geht = m_art == Art::Ndi ? ndiVorhanden() : m_geraet->currentIndex() >= 0;
     if (m_zweiter)
-        geht = geht && m_zweiter->currentData() != m_geraet->currentData();
+        geht = geht && m_zweiter->currentIndex() >= 0 && m_zweiter->currentData() != m_geraet->currentData();
     // Geräte ohne getrennten Key: nur das Bild mit Hintergrund.
     if (m_art == Art::Sdi && m_geraet->currentIndex() >= 0 && !m_geraet->currentData(Qt::UserRole + 1).toBool()) {
         m_inhalt->setCurrentIndex(m_inhalt->findData(false));
@@ -309,8 +312,11 @@ bool VideoSignalzeile::schalteEin(QString *grund)
         return false;
     }
     // Aus der Ferne nie auf ein anderes Gerät als das zuletzt benutzte ausweichen.
-    const QString benutzt = m_geraet ? QSettings().value(schluessel(m_art, "geraet")).toString() : QString();
-    if (!benutzt.isEmpty() && benutzt != m_geraet->currentData().toString()) {
+    const auto anderes = [this](const QComboBox *box, const char *was) {
+        const QString benutzt = box ? QSettings().value(schluessel(m_art, was)).toString() : QString();
+        return !benutzt.isEmpty() && benutzt != box->currentData().toString();
+    };
+    if (anderes(m_geraet, "geraet") || anderes(m_zweiter, "zweiter")) {
         *grund = tr("Das zuletzt benutzte Gerät fehlt. Bitte im Steuerfenster wählen und starten.");
         return false;
     }

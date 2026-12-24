@@ -59,6 +59,7 @@
 #include <QVariant>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <functional>
@@ -73,6 +74,25 @@ constexpr double kRand = 96.0;    // seitlicher Sicherheitsrand (5 % von 1920)
 constexpr double kRandOben = 64.0;
 constexpr double kRandUnten = 64.0;
 
+// Für Zahlen, die untereinander oder an fester Stelle stehen: gleich breite Ziffern.
+// Nicht für Text, sonst wird in Inter auch der Bindestrich so breit wie eine Ziffer.
+QFont ziffern(QFont f)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+    f.setFeature("tnum", 1);
+#endif
+    return f;
+}
+
+bool istZiffernschrift(const QFont &f)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+    return f.isFeatureSet("tnum");
+#else
+    return false;
+#endif
+}
+
 QFont schrift(double pixel, bool fett)
 {
     QFont f;
@@ -81,9 +101,6 @@ QFont schrift(double pixel, bool fett)
     f.setPixelSize(std::max(1, static_cast<int>(std::lround(pixel))));
     f.setBold(fett);
     f.setStyleStrategy(QFont::PreferAntialias);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-    f.setFeature("tnum", 1); // gleich breite Ziffern: Punkte und Uhrzeiten stehen untereinander
-#endif
     return f;
 }
 
@@ -119,6 +136,8 @@ void setzeBild(QPainter &p, const QPointF &ort, const QImage &bild)
     p.setWorldTransform(vorher);
 }
 
+std::atomic_int gekuerzteTexte = 0; // zählt mit für die Proben in schreibeVideoBeispiele
+
 // Text in `r` einpassen: zu lang → mit „…“ gekürzt.
 void text(QPainter &p, const QRectF &r, const QString &t, const QFont &f, const QColor &farbe,
           Qt::Alignment ausrichtung = Qt::AlignLeft | Qt::AlignVCenter)
@@ -126,11 +145,13 @@ void text(QPainter &p, const QRectF &r, const QString &t, const QFont &f, const 
     if (t.isEmpty() || r.width() <= 0)
         return;
     const QFontMetricsF fm(f);
-    const QString kurz = fm.elidedText(t, Qt::ElideRight, r.width());
+    const QString kurz = fm.elidedText(t, Qt::ElideRight, r.width() + 1.0); // ein gerundetes Feld kürzt nicht
+    if (kurz != t)
+        ++gekuerzteTexte;
     const double k = p.deviceTransform().m11();
     const double rand = 4.0; // Überhang der Buchstaben
     const double breite = fm.horizontalAdvance(kurz);
-    const QImage bild = ausSpeicher(QStringLiteral("t|%1|%2|%3|%4|%5").arg(k).arg(f.pixelSize()).arg(f.bold()).arg(farbe.rgba()).arg(kurz), [&] {
+    const QImage bild = ausSpeicher(QStringLiteral("t|%1|%2|%3|%4|%5").arg(k).arg(f.pixelSize()).arg((f.bold() ? 1 : 0) + (istZiffernschrift(f) ? 2 : 0)).arg(farbe.rgba()).arg(kurz), [&] {
         QImage b(static_cast<int>(std::ceil((breite + 2 * rand) * k)), static_cast<int>(std::ceil((fm.height() + 2 * rand) * k)),
                  QImage::Format_ARGB32_Premultiplied);
         b.fill(Qt::transparent);
@@ -308,6 +329,7 @@ void hintergrund(QPainter &p, const QRect &flaeche, const Videogestaltung &g)
 // deckender Flächen. Überblenden mit der Key-Farbe gäbe Farbsäume.
 constexpr double kSteht = 1e9;
 constexpr double kHinaus = 250.0;    // Abgang jeder Form
+constexpr double kRandAuf = 300.0;   // stehende Tafel und kleine Uhr klappen auf
 constexpr double kWechsel = 280.0;   // Textwechsel in stehender Bauchbinde
 constexpr double kZeileAuf = 250.0;  // eine Listenzeile
 constexpr double kZeileTakt = 80.0;  // Abstand der Listenzeilen
@@ -373,7 +395,7 @@ struct Bindenmass {
 
 QFont kennungsschrift(const Videoszene &s, const Bindenmass &m)
 {
-    return schrift((s.untertitel.isEmpty() ? 72 : 84) * (s.sieger ? 1.7 : m.k), true);
+    return ziffern(schrift((s.untertitel.isEmpty() ? 72 : 84) * (s.sieger ? 1.7 : m.k), true));
 }
 
 Bindenmass bindenmass(double b, const Videoszene &s, const Videogestaltung &g)
@@ -385,17 +407,17 @@ Bindenmass bindenmass(double b, const Videoszene &s, const Videogestaltung &g)
     m.flaggeB = s.flagge.isEmpty() ? 0.0 : 160.0; // 132 Flagge + 28 Abstand
     m.logoB = logobreite(g, m.h);
     if (!s.kennung.isEmpty())
-        m.kennungB = std::round(std::max(m.h, std::min(360.0, QFontMetricsF(kennungsschrift(s, m)).horizontalAdvance(s.kennung) + 56.0)));
+        m.kennungB = std::ceil(std::max(m.h, std::min(360.0, QFontMetricsF(kennungsschrift(s, m)).horizontalAdvance(s.kennung) + 56.0)));
     if (!s.oberzeile.isEmpty()) {
         m.oberH = std::round(48.0 * m.k);
-        m.oberB = std::round(std::min(b - 2 * kRand, QFontMetricsF(schrift(28 * m.k, true)).horizontalAdvance(s.oberzeile) + 56.0));
+        m.oberB = std::ceil(std::min(b - 2 * kRand, QFontMetricsF(schrift(28 * m.k, true)).horizontalAdvance(s.oberzeile) + 56.0));
     }
     // So breit wie der Inhalt; erst am Sicherheitsrand wird verkleinert und gekürzt.
     const double bedarf = m.kennungB + m.flaggeB + m.logoB + 80.0
         + std::max(QFontMetricsF(schrift(62 * m.k, true)).horizontalAdvance(s.titel),
                    QFontMetricsF(schrift(38 * m.k, false)).horizontalAdvance(s.untertitel));
     // Ganze Rasterpunkte: gebrochene Kanten mischten sich mit der Key-Farbe.
-    m.rechts = std::round(kRand + std::min(b - 2 * kRand, std::max({860.0, bedarf, m.oberB})));
+    m.rechts = std::ceil(kRand + std::min(b - 2 * kRand, std::max({860.0, bedarf, m.oberB})));
     return m;
 }
 
@@ -570,7 +592,7 @@ void zahlen(QPainter &p, const QRectF &r, const QStringList &werte, const Videos
     const double b = (r.width() - summeB) / static_cast<double>(s.summenspalte ? n - 1 : n);
     double x = r.left();
     // Punkte einer Tafel in einer Größe: Der längste Wert bestimmt sie für alle Spalten.
-    QFont wertF = schrift(44, true);
+    QFont wertF = ziffern(schrift(44, true));
     if (!kopf) {
         QString lang, langSumme;
         for (const Videozeile &z : s.zeilen)
@@ -698,7 +720,7 @@ void liste(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
         const QRectF feld(x, y, linksB, zeilenhoehe);
         const Feldfarbe farbe = feldfarbe(z.rang, g);
         fuelleFeld(p, feld, z.rang, g);
-        text(p, feld.adjusted(0, 0, farbe.rand ? -8.0 : 0.0, 0), z.links, passend(schrift(46, true), z.links, linksB - 20.0, 30), farbe.schrift, Qt::AlignCenter);
+        text(p, feld.adjusted(0, 0, farbe.rand ? -8.0 : 0.0, 0), z.links, passend(ziffern(schrift(46, true)), z.links, linksB - 20.0, 30), farbe.schrift, Qt::AlignCenter);
         flagge(p, QRectF(x + linksB + 24.0, y + 13.0, 88.0, zeilenhoehe - 26.0), z.flagge);
         const QRectF mitte(x + linksB + 32.0 + flaggeB, y, mitteB, zeilenhoehe);
         if (untereinander)
@@ -753,7 +775,7 @@ void nummern(QPainter &p, double b, const Videoszene &s, const Videogestaltung &
     const double x0 = std::round((b - gesamtB) / 2.0);
     const double y0 = std::round(oben + std::max(0.0, (verfuegbarH - gesamtH) / 3.0)); // etwas oberhalb der Mitte
     // Eine Schriftgröße für alle Kacheln, nach der breitesten Nummer.
-    QFont f = schrift(kachelH * 0.6, true);
+    QFont f = ziffern(schrift(kachelH * 0.6, true));
     for (const QString &nr : s.nummern)
         f = passend(f, nr, kachelB - 20.0, 20);
     for (int i = 0; i < n; ++i) {
@@ -782,7 +804,7 @@ void tafel(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g,
 {
     const double h = tafelhoehe(s, g);
     // Mindestens 1200, für lange Titel bis zum Sicherheitsrand.
-    const double breite = std::round(std::min(b - 2 * kRand, std::max(1200.0, QFontMetricsF(schrift(110, true)).horizontalAdvance(s.titel) + 96.0)));
+    const double breite = std::ceil(std::min(b - 2 * kRand, std::max(1200.0, QFontMetricsF(schrift(110, true)).horizontalAdvance(s.titel) + 96.0)));
     const QRectF r(std::round((b - breite) / 2.0), std::round((kHoehe - h) / 2.0), breite, h);
     const double logoB = logobreite(g, 150.0);
     const double auf = weichAus(t / 400.0); // klappt aus der Mitte auf
@@ -884,7 +906,7 @@ void punkte(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
     const QColor blass = mische(g.text, g.balkenBis, 0.18);
     begrenzt(p, QRectF(kRand, oben - 48.0, breite * auftritt, 48.0), [&] {
         const QFont f = passend(schrift(28, true), s.oberzeile, breite - 56.0, 20);
-        const double ob = std::round(std::min(breite, QFontMetricsF(f).horizontalAdvance(s.oberzeile) + 56.0));
+        const double ob = std::ceil(std::min(breite, QFontMetricsF(f).horizontalAdvance(s.oberzeile) + 56.0));
         p.fillRect(QRectF(kRand, oben - 48.0, ob, 48.0), dunkel);
         text(p, QRectF(kRand + 28.0, oben - 48.0, ob - 56.0, 48.0), s.oberzeile, f, g.akzent);
     });
@@ -893,7 +915,7 @@ void punkte(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
         balken(p, r, g);
         const QRectF nr(kRand, oben, 140.0, kPunkteNamenH);
         fuelleFeld(p, nr, 0, g);
-        text(p, nr.adjusted(0, 0, -8.0, 0), s.kennung, passend(schrift(62, true), s.kennung, 116.0, 30), g.text, Qt::AlignCenter);
+        text(p, nr.adjusted(0, 0, -8.0, 0), s.kennung, passend(ziffern(schrift(62, true)), s.kennung, 116.0, 30), g.text, Qt::AlignCenter);
         const double logoB = logobreite(g, kPunkteNamenH);
         logoplatte(p, QRectF(r.right() - logoB, oben, logoB, kPunkteNamenH), g);
         double x = nr.right() + 28.0;
@@ -911,7 +933,7 @@ void punkte(QPainter &p, double b, const Videoszene &s, const Videogestaltung &g
     const auto n = static_cast<double>(s.zeilen.size());
     // Eine Schriftgröße für alle Kategorien und eine für alle Werte.
     const double schmal = std::floor(breite / std::max(1.0, n));
-    QFont namen = schrift(26, false), werte = schrift(64, true);
+    QFont namen = schrift(26, false), werte = ziffern(schrift(64, true));
     // Höchstens zwei Zeilen, umbrochen, wo die breitere am schmalsten wird.
     const auto umbruch = [](const QString &t) {
         const QStringList w = t.split(QLatin1Char(' '));
@@ -984,22 +1006,39 @@ void uhr(QPainter &p, double b, const QString &zeit, const Videogestaltung &g, b
     p.setClipRect(QRectF(r.left(), r.top(), breite, h * weichAus(t / 300.0)), Qt::IntersectClip);
     balken(p, r, g);
     p.fillRect(QRectF(r.left(), r.bottom() - 6.0, r.width(), 6.0), g.akzent);
-    text(p, r.adjusted(0, 0, 0, -6.0), zeit, schrift(gross ? 76 : 50, true), g.text, Qt::AlignCenter);
+    text(p, r.adjusted(0, 0, 0, -6.0), zeit, ziffern(schrift(gross ? 76 : 50, true)), g.text, Qt::AlignCenter);
     p.restore();
 }
 
-// Stehende Tafel oben links: Tanz groß, darunter Runde und Fortschritt.
-void ecke(QPainter &p, const Videogestaltung &g)
+// Stehende Tafel oben links: Tanz groß, darunter Runde und Fortschritt. `auf` = Teil,
+// der schon offen ist; mit `von` bleibt die Fläche und nur der Text wechselt (Anteil `w`).
+void ecke(QPainter &p, const Videoszene &s, const Videogestaltung &g, double auf, const Videoszene *von = nullptr, double w = 1.0)
 {
     const QFont gross = schrift(38, true), klein = schrift(26, false);
-    const double breite = std::round(std::clamp(56.0 + std::max(QFontMetricsF(gross).horizontalAdvance(g.ecke1),
-                                                                QFontMetricsF(klein).horizontalAdvance(g.ecke2)), 260.0, 700.0));
-    const QRectF r(kRand, kRandOben, breite, 100.0);
-    balken(p, r, g);
-    p.fillRect(QRectF(r.left(), r.top(), 8.0, r.height()), g.akzent);
-    text(p, QRectF(r.left() + 28.0, r.top() + 8.0, breite - 48.0, 48.0), g.ecke1, passend(gross, g.ecke1, breite - 48.0, 26), g.text);
-    text(p, QRectF(r.left() + 28.0, r.top() + 56.0, breite - 48.0, 34.0), g.ecke2, passend(klein, g.ecke2, breite - 48.0, 20),
-         mische(g.text, g.balkenBis, 0.18));
+    const auto breite = [&](const Videoszene &x) {
+        return std::ceil(std::clamp(56.0 + std::max(QFontMetricsF(gross).horizontalAdvance(x.ecke1),
+                                                    QFontMetricsF(klein).horizontalAdvance(x.ecke2)), 260.0, 700.0));
+    };
+    const QRectF r(kRand, kRandOben, von ? std::round(zwischen(breite(*von), breite(s), w)) : breite(s), 100.0);
+    const auto texte = [&](const Videoszene &x) {
+        const double tb = breite(x) - 48.0;
+        text(p, QRectF(r.left() + 28.0, r.top() + 8.0, tb, 48.0), x.ecke1, passend(gross, x.ecke1, tb, 26), g.text);
+        text(p, QRectF(r.left() + 28.0, r.top() + 56.0, tb, 34.0), x.ecke2, passend(klein, x.ecke2, tb, 20), mische(g.text, g.balkenBis, 0.18));
+    };
+    begrenzt(p, QRectF(r.left(), r.top(), r.width() * auf, r.height()), [&] {
+        balken(p, r, g);
+        p.fillRect(QRectF(r.left(), r.top(), 8.0, r.height()), g.akzent);
+        begrenzt(p, r.adjusted(8.0, 0, 0, 0), [&] {
+            if (von) {
+                p.save();
+                p.translate(0, -w * r.height());
+                texte(*von);
+                p.restore();
+                p.translate(0, (1.0 - w) * r.height());
+            }
+            texte(s);
+        });
+    });
 }
 
 QString dateiName(int nr, Videobild b, const QString &zusatz = QString())
@@ -1089,10 +1128,68 @@ double auftrittsdauer(const Videoszene &s)
 
 } // namespace
 
+namespace {
+
+// Listen und große Tafeln haben oben links ihren Kopf, Listen auch oben rechts.
+bool zeigtEcke(const Videoszene &s)
+{
+    return !s.ecke1.isEmpty()
+        && (s.form == Videoform::Leer || s.form == Videoform::Bauchbinde || s.form == Videoform::Punkte || s.form == Videoform::Uhr);
+}
+
+bool zeigtZusatzuhr(const Videoszene &s)
+{
+    return s.zusatzuhr
+        && (s.form == Videoform::Leer || s.form == Videoform::Bauchbinde || s.form == Videoform::Tafel || s.form == Videoform::Punkte);
+}
+
+// Dasselbe Bild, nur Tafel oder kleine Uhr am Rand verschieden?
+bool gleichesBild(const Videoszene &von, const Videoszene &nach)
+{
+    Videoszene a = von;
+    a.ecke1 = nach.ecke1;
+    a.ecke2 = nach.ecke2;
+    a.zusatzuhr = nach.zusatzuhr;
+    return a == nach || (von.form == Videoform::Uhr && nach.form == Videoform::Uhr); // die laufende Uhr springt nur um
+}
+
+// So lange räumt das alte Bild, bevor das neue beginnt.
+double abgangsdauer(const Videoszene &von, const Videoszene &nach)
+{
+    if (gleichesBild(von, nach) || wechseltInhalt(von, nach))
+        return 0;
+    return von.form != Videoform::Leer || (zeigtEcke(von) && !zeigtEcke(nach)) || (zeigtZusatzuhr(von) && !zeigtZusatzuhr(nach)) ? kHinaus : 0.0;
+}
+
+double randdauer(const Videoszene &von, const Videoszene &nach)
+{
+    double d = 0;
+    const auto stueck = [&](bool vorher, bool jetzt) {
+        if (vorher != jetzt)
+            d = std::max(d, vorher ? kHinaus : abgangsdauer(von, nach) + kRandAuf);
+    };
+    stueck(zeigtEcke(von), zeigtEcke(nach));
+    stueck(zeigtZusatzuhr(von), zeigtZusatzuhr(nach));
+    if (zeigtEcke(von) && zeigtEcke(nach) && (von.ecke1 != nach.ecke1 || von.ecke2 != nach.ecke2))
+        d = std::max(d, kWechsel);
+    return d;
+}
+
+double bilddauer(const Videoszene &von, const Videoszene &nach);
+
+} // namespace
+
 double videouebergangDauer(const Videoszene &von, const Videoszene &nach)
 {
-    if (von == nach || (von.form == Videoform::Uhr && nach.form == Videoform::Uhr))
-        return 0; // die laufende Uhr springt nur um
+    return std::max(bilddauer(von, nach), randdauer(von, nach));
+}
+
+namespace {
+
+double bilddauer(const Videoszene &von, const Videoszene &nach)
+{
+    if (gleichesBild(von, nach))
+        return 0;
     if (wechseltInhalt(von, nach)) {
         if (nach.form == Videoform::Liste)
             return static_cast<double>(std::max<qsizetype>(0, nach.zeilen.size() - 1)) * kZeileTakt + kZeileAuf;
@@ -1100,17 +1197,19 @@ double videouebergangDauer(const Videoszene &von, const Videoszene &nach)
             return kPunkteAuf;
         return nach.sieger ? kGlanzAb + kGlanzDauer : kWechsel;
     }
-    return (von.form == Videoform::Leer ? 0.0 : kHinaus) + auftrittsdauer(nach);
+    return abgangsdauer(von, nach) + auftrittsdauer(nach);
 }
+
+} // namespace
 
 double videoaufbauDauer(const Videoszene &von, const Videoszene &nach)
 {
-    const double ganz = videouebergangDauer(von, nach);
+    const double ganz = bilddauer(von, nach), rand = randdauer(von, nach);
     if (nach.form == Videoform::Podest && ganz > 0)
-        return ganz - kGlanzDauer;
+        return std::max(rand, ganz - kGlanzDauer);
     if (!nach.sieger || ganz <= 0)
-        return ganz;
-    return ganz - (kGlanzAb + kGlanzDauer) + (wechseltInhalt(von, nach) ? kWechsel : 550.0);
+        return std::max(rand, ganz);
+    return std::max(rand, ganz - (kGlanzAb + kGlanzDauer) + (wechseltInhalt(von, nach) ? kWechsel : 550.0));
 }
 
 void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &von, const Videoszene &nach, double ms,
@@ -1131,28 +1230,37 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
     p.scale(k, k);
     p.setClipRect(QRectF(0, 0, b, kHoehe));
 
-    Videoform sichtbar = nach.form;
-    if (ms >= videouebergangDauer(von, nach)) {
+    const double ab = abgangsdauer(von, nach);
+    if (ms >= bilddauer(von, nach)) {
         form(p, b, nach, g, kSteht);
     } else if (wechseltInhalt(von, nach)) {
         if (nach.form == Videoform::Liste)
             listenrest(p, b, von, nach, g, ms); // alte Seite darunter
         form(p, b, nach, g, ms, &von);
-    } else if (von.form != Videoform::Leer && ms < kHinaus) {
-        sichtbar = von.form;
-        abgang(p, b, von, g, ms);
+    } else if (ms < ab) {
+        if (von.form != Videoform::Leer)
+            abgang(p, b, von, g, ms);
     } else {
-        form(p, b, nach, g, ms - (von.form == Videoform::Leer ? 0.0 : kHinaus));
+        form(p, b, nach, g, ms - ab);
     }
-    // Zusatzuhr nicht über Kopfbalken (Liste/Nummern) und nicht doppelt.
-    if (g.uhrZusatz
-        && (sichtbar == Videoform::Leer || sichtbar == Videoform::Bauchbinde || sichtbar == Videoform::Tafel
-            || sichtbar == Videoform::Punkte))
-        uhr(p, b, QTime::currentTime().toString(QStringLiteral("HH:mm")), g, false);
-    // Nur zu dem, was oben links Platz lässt; Listen haben dort ihren Kopf.
-    if (!g.ecke1.isEmpty()
-        && (sichtbar == Videoform::Leer || sichtbar == Videoform::Bauchbinde || sichtbar == Videoform::Punkte || sichtbar == Videoform::Uhr))
-        ecke(p, g);
+    // Stehende Teile am Rand: weichen, bevor eine große Tafel kommt, und kehren danach zurück.
+    const bool uhrVorher = zeigtZusatzuhr(von), uhrJetzt = zeigtZusatzuhr(nach);
+    if (uhrVorher || uhrJetzt) {
+        const auto male = [&](double t) { uhr(p, b, QTime::currentTime().toString(QStringLiteral("HH:mm")), g, false, t); };
+        if (uhrJetzt)
+            male(uhrVorher ? kSteht : ms - ab);
+        else
+            begrenzt(p, QRectF(0, kRandOben, b, 80.0 * (1.0 - weichEin(ms / kHinaus))), [&] { male(kSteht); });
+    }
+    const bool eckeVorher = zeigtEcke(von), eckeJetzt = zeigtEcke(nach);
+    if (eckeVorher && eckeJetzt) {
+        const double w = von.ecke1 == nach.ecke1 && von.ecke2 == nach.ecke2 ? 1.0 : weichAus(ms / kWechsel);
+        ecke(p, nach, g, 1.0, w < 1.0 ? &von : nullptr, w);
+    } else if (eckeJetzt) {
+        ecke(p, nach, g, weichAus((ms - ab) / kRandAuf));
+    } else if (eckeVorher) {
+        ecke(p, von, g, 1.0 - weichEin(ms / kHinaus));
+    }
     p.restore();
 }
 
@@ -1691,6 +1799,37 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             at.wertungsrichterIds.push_back(x.id);
         }
         const int ri = static_cast<int>(at.runden.size()) - 1;
+        // Zehn Tänze, neun gewertet: der engste Zwischenstand.
+        {
+            Veranstaltung zehn = a;
+            Turnier &zt = zehn.turniere[0];
+            Runde &zr = zt.runden.back();
+            zt.taenze = zr.taenze = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep",
+                                     "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+            zr.wertungen.clear();
+            zr.erfassteZettel.clear();
+            zr.wertungsrichterIds.clear();
+            std::string f;
+            if (wdsf && stelleRundeAufAjsUm(zt, ri, *wdsf, &f)) {
+                zr.ajs.toleranz = 120;
+                for (int d = 0; d < 9; ++d)
+                    for (std::size_t i = 0; i < zr.startnummern.size(); ++i)
+                        for (int id : zt.wertungsrichterIds)
+                            setzeAjsWertung(zr.ajs, d, zr.startnummern[i], id, 925 - static_cast<int>(i) * 25, 900 - static_cast<int>(i) * 25);
+            }
+            Videowahl w = basis;
+            w.bild = Videobild::Zwischenstand;
+            w.runde = ri;
+            const int vorher = gekuerzteTexte;
+            const Videoszene vorn = baueVideoszene(zehn, w);
+            schreibe(zehn, w, QStringLiteral("ajs-zehn-zwischenstand-1.png"));
+            w.seite = 1;
+            const Videoszene hinten = baueVideoszene(zehn, w);
+            schreibe(zehn, w, QStringLiteral("ajs-zehn-zwischenstand-2.png"));
+            probe(vorn.spalten.size() == 6 && hinten.spalten.size() == 5 && vorn.seiten == 2 && gekuerzteTexte == vorher
+                      && vorn.zeilen.first().werte.last() == hinten.zeilen.first().werte.last(),
+                  QStringLiteral("Zwischenstand nach neun von zehn Tänzen auf zwei Seiten, keine Zahl gekürzt"));
+        }
         Runde &er = at.runden.back();
         er.wertungen.clear();
         er.erfassteZettel.clear();
@@ -1808,6 +1947,44 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             schreibe(a, w, QStringLiteral("ajs-wertung.png"));
             probe(baueVideoszene(a, w).form == Videoform::Liste, QStringLiteral("Wertung mit Punkten je Tanz nach dem letzten Tanz"));
         }
+    }
+
+    // Übliche Turniernamen: Die Zeile über Sieger, Paar und Punkten bleibt ganz.
+    {
+        const int vorher = gekuerzteTexte;
+        int anzahl = 0;
+        QImage b(1920, 1080, QImage::Format_RGB32);
+        for (const QString &gruppe : {QStringLiteral("Kinder"), QStringLiteral("Junioren I"), QStringLiteral("Junioren II"), QStringLiteral("Jugend"),
+                                      QStringLiteral("Hauptgruppe"), QStringLiteral("Hauptgruppe II"), QStringLiteral("Senioren I"),
+                                      QStringLiteral("Senioren III"), QStringLiteral("Adult")})
+            for (const QString &klasse : {QStringLiteral("D"), QStringLiteral("C"), QStringLiteral("B"), QStringLiteral("A"), QStringLiteral("S")})
+                for (const QString &art : {QStringLiteral("Standard"), QStringLiteral("Latein"), QStringLiteral("Kombination")}) {
+                    const QString titel = gruppe + QLatin1Char(' ') + klasse + QLatin1Char(' ') + art;
+                    Videoszene s;
+                    s.form = Videoform::Bauchbinde;
+                    s.kennung = QStringLiteral("1.");
+                    s.rang = 1;
+                    s.titel = QStringLiteral("Felix Brandner / Sophie Lorenz");
+                    s.untertitel = QStringLiteral("TC Rot-Weiß Beispielhausen");
+                    s.oberzeile = QStringLiteral("Sieger · ") + titel;
+                    s.sieger = true;
+                    Videoszene paar = s;
+                    paar.sieger = false;
+                    paar.rang = 0;
+                    paar.oberzeile = titel + QStringLiteral(" · Endrunde");
+                    Videoszene punkte = paar;
+                    punkte.form = Videoform::Punkte;
+                    punkte.oberzeile += QStringLiteral(" · Tango, Tanz 2 von 5");
+                    for (const Videoszene &x : {s, paar, punkte}) {
+                        QPainter p(&b);
+                        zeichneVideoszene(p, b.rect(), x, gestaltung);
+                        ++anzahl;
+                    }
+                }
+        const int gekuerzt = gekuerzteTexte - vorher;
+        fehler += gekuerzt ? 1 : 0;
+        melde(gekuerzt ? QStringLiteral("FEHLER: Titelprobe, %1 von %2 Einblendungen gekürzt").arg(gekuerzt).arg(anzahl)
+                       : QStringLiteral("Titelprobe in Ordnung: %1 Einblendungen, keine Zeile gekürzt").arg(anzahl));
     }
 
     // Langtext-Probe: erfundene lange Namen und ein geteilter Platz.
@@ -2369,12 +2546,12 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
 
         // Stehende Tafel: beginnt mit dem gewählten Tanz, folgt nur gesendeten Tanz-Einblendungen.
         st.schalteEcke(true);
-        const QString tanzVorher = st.sendegestaltung().ecke1;
+        const QString tanzVorher = st.ecke();
         st.blaettere(QStringLiteral("tanz"), 1);
-        const bool bleibt = !tanzVorher.isEmpty() && st.sendegestaltung().ecke1 == tanzVorher;
+        const bool bleibt = !tanzVorher.isEmpty() && st.ecke() == tanzVorher;
         st.waehle(Videobild::Tanz);
         st.sende();
-        probe(bleibt && st.sendegestaltung().ecke1 != tanzVorher && !st.sendegestaltung().ecke2.isEmpty(),
+        probe(bleibt && !st.ecke().isEmpty() && st.ecke() != tanzVorher,
               QStringLiteral("die stehende Tafel wechselt erst mit dem gesendeten Tanz"));
         st.schalteEcke(false);
 
@@ -2802,16 +2979,43 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
             b.save(dir.filePath(QStringLiteral("testbild.png")));
         }
         {
-            Videogestaltung mitEcke = gestaltung;
-            mitEcke.ecke1 = QStringLiteral("Tango");
-            mitEcke.ecke2 = QStringLiteral("Endrunde · Tanz 2 von 5");
             Videowahl w = basis;
             w.bild = Videobild::Paar;
             w.startnummer = v.turniere[0].runden.back().startnummern.at(0);
+            const auto rand = [](Videoszene x, const QString &tanz, int nr) {
+                x.ecke1 = tanz;
+                x.ecke2 = QStringLiteral("Endrunde · Tanz %1 von 5").arg(nr);
+                x.zusatzuhr = true;
+                return x;
+            };
+            const Videoszene paar = baueVideoszene(v, w);
             QImage b(1920, 1080, QImage::Format_RGB32);
             QPainter p(&b);
-            zeichneVideoszene(p, b.rect(), baueVideoszene(v, w), mitEcke);
+            zeichneVideoszene(p, b.rect(), rand(paar, QStringLiteral("Tango"), 2), gestaltung);
             p.end();
+            w.bild = Videobild::Ergebnis;
+            const Videoszene leer = rand({}, QStringLiteral("Tango"), 2), liste = rand(baueVideoszene(v, w), QStringLiteral("Tango"), 2);
+            const std::pair<Videoszene, Videoszene> folgen[] = {
+                {Videoszene(), leer}, {leer, rand({}, QStringLiteral("Wiener Walzer"), 3)}, {leer, liste}, {liste, leer}};
+            QImage bogen(1920, 4 * 270, QImage::Format_RGB32);
+            QPainter q(&bogen);
+            for (int zeile = 0; zeile < 4; ++zeile) {
+                const auto &[von, nach] = folgen[zeile];
+                const double dauer = videouebergangDauer(von, nach);
+                for (int i = 0; i < 4; ++i) {
+                    QImage x(1920, 1080, QImage::Format_RGB32);
+                    QPainter m(&x);
+                    zeichneVideouebergang(m, x.rect(), von, nach, std::min(dauer, i == 3 ? dauer : 60.0 + i * 90.0), gestaltung);
+                    m.end();
+                    q.drawImage(QRect(i * 480, zeile * 270, 480, 270), x.scaled(480, 270, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+                }
+                if (dauer < 200 || dauer > 1700) {
+                    ++fehler;
+                    melde(QStringLiteral("FEHLER: stehende Tafel, Folge %1 dauert %2 ms").arg(zeile + 1).arg(dauer));
+                }
+            }
+            q.end();
+            bogen.save(dir.filePath(QStringLiteral("bewegung-ecke.png")));
             b.save(dir.filePath(QStringLiteral("ecke-paar.png")));
         }
         // Eigene Farben und Logo.
