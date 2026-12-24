@@ -185,6 +185,10 @@ bool KreuzTabelle::kreuz(int zeile, int spalte) const
 
 void KreuzTabelle::schalte(int zeile, int spalte, bool an)
 {
+    if (m_nurLesen) {
+        QApplication::beep();
+        return;
+    }
     setzeKreuz(zeile, spalte, an);
     emit kreuzGeaendert(zeile, spalte, an);
 }
@@ -276,7 +280,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     kl->addLayout(info);
     connect(m_vorgabe, &QSpinBox::valueChanged, this, [this](int wert) {
         Runde *r = runde();
-        if (m_fuellt || !r)
+        if (m_fuellt || !r || abgeschlossen(false))
             return;
         r->zuQualifizieren = wert;
         gibPhaseFrei(*r); // Vorgabe geändert: Phase neu ableiten (z. B. General Look)
@@ -560,6 +564,7 @@ void RundenSeite::waehleRunde(int index)
                                   "Eingabetaste springt weiter, Entf löscht. Doppelklick schaltet um."));
     m_vorgabe->setMaximum(std::max(1, static_cast<int>(r->startnummern.size())));
     m_vorgabe->setValue(std::max(1, r->zuQualifizieren));
+    m_vorgabe->setEnabled(!abgeschlossen(false));
     const int n = static_cast<int>(r->startnummern.size());
     m_gruppenzahl->setMaximum(std::max(1, n));
     if (hatAuslosung(*r) && !r->auslosung.gruppen.front().empty()) {
@@ -599,6 +604,7 @@ void RundenSeite::baueKreuzTabellen()
     }
     for (int d = 0; d < static_cast<int>(taenze.size()); ++d) {
         auto *tab = new KreuzTabelle;
+        tab->setzeNurLesen(abgeschlossen(false));
         tab->setRowCount(n);
         tab->setColumnCount(nw);
         tab->setVerticalHeaderLabels(zeilen);
@@ -654,7 +660,7 @@ void RundenSeite::markiere(int tanz)
 void RundenSeite::kreuzGeaendert(int tanz, int starter, int wr, bool an)
 {
     Runde *r = runde();
-    if (!r)
+    if (!r || abgeschlossen(false))
         return;
     r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(starter)][static_cast<size_t>(wr)] = an ? 1 : 0;
     markiere(tanz);
@@ -666,6 +672,8 @@ void RundenSeite::leereKreuzTanz(int tanz)
 {
     Runde *r = runde();
     if (!r || tanz < 0 || tanz >= static_cast<int>(r->wertungen.size()))
+        return;
+    if (abgeschlossen())
         return;
     for (auto &zeile : r->wertungen[static_cast<size_t>(tanz)])
         std::fill(zeile.begin(), zeile.end(), 0);
@@ -874,6 +882,8 @@ bool RundenSeite::lose()
     Runde *r = runde();
     if (!t || !r || r->startnummern.empty())
         return false;
+    if (abgeschlossen())
+        return false;
     if (hatAuslosung(*r)
         && !(m_frage && m_frage(tr("Neu auslosen"),
                                 tr("Für diese Runde liegt bereits eine Auslosung vor. Sie wird ersetzt; bereits "
@@ -905,6 +915,8 @@ bool RundenSeite::passeAuslosungAn()
     Runde *r = runde();
     if (!t || !r || !hatAuslosung(*r) || auslosungPasst(*t, *r))
         return false;
+    if (abgeschlossen())
+        return false;
     if (!(m_frage && m_frage(tr("Auslosung anpassen"),
                              starterText(*m_k.v, *t,
                                          tr("Entfallene Paare werden aus der Auslosung gestrichen, neue Paare in die "
@@ -926,6 +938,11 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
     Runde *r = runde();
     if (!t || !r)
         return false;
+    if (abgeschlossen(false)) {
+        if (fehler)
+            *fehler = tr("Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.");
+        return false;
+    }
     const auto &taenze = effektiveTaenze(*t, *r);
     const int nt = static_cast<int>(taenze.size());
     std::vector<std::string> hinweise;
@@ -1065,6 +1082,11 @@ bool RundenSeite::legeErsteRundeAn(QString *fehler)
     Turnier *t = turnier();
     if (!t)
         return false;
+    if (abgeschlossen(false)) {
+        if (fehler)
+            *fehler = tr("Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.");
+        return false;
+    }
     // Nur als anwesend vermerkte Paare (Annahme F10); ist noch niemand
     // vermerkt (freie Seiten ohne Check-in), alle startenden.
     const bool nurAnwesende = annahmen().nurAnwesendeInErsteRunde && nummernErsteRunde(*t, true).size() >= 2;
@@ -1084,6 +1106,11 @@ bool RundenSeite::legeNaechsteRundeAn(int anzahl, Rundenart art, QString *fehler
     Turnier *t = turnier();
     if (!t)
         return false;
+    if (abgeschlossen(false)) {
+        if (fehler)
+            *fehler = tr("Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.");
+        return false;
+    }
     std::string f;
     // Verlangt der Ablauf (Schema 2) eine Entscheidung der Turnierleitung: Dialog (Schritt 8).
     if (!legeNaechsteRundeMitEntscheidungAn(this, *t, m_runde, anzahl, art, regelnDesTurniers(*m_k.v, *t),
@@ -1102,6 +1129,8 @@ void RundenSeite::ersteRundeKnopf()
     Turnier *t = turnier();
     if (!t)
         return;
+    if (abgeschlossen())
+        return;
     if (!t->runden.empty() && !bestaetigeErsetzen(tr("Neu beginnen"), 0, true))
         return;
     QString fehler;
@@ -1117,7 +1146,7 @@ void RundenSeite::naechsteRundeKnopf_()
 {
     Turnier *t = turnier();
     Runde *r = runde();
-    if (!t || !r)
+    if (!t || !r || abgeschlossen())
         return;
     if (!m_abweichung->text().isEmpty()
         && Systemmeldung::question(this, tr("Nächste Runde anlegen"),

@@ -38,6 +38,7 @@ public:
     explicit KreuzTabelle(QWidget *eltern = nullptr);
     void setzeKreuz(int zeile, int spalte, bool an);
     bool kreuz(int zeile, int spalte) const;
+    void setzeNurLesen(bool an) { m_nurLesen = an; } // abgeschlossenes Turnier: Tasten und Doppelklick ändern nichts
 
 signals:
     void kreuzGeaendert(int starter, int wertungsrichter, bool an);
@@ -49,6 +50,7 @@ protected:
 private:
     void schalte(int zeile, int spalte, bool an);
     void weiter();
+    bool m_nurLesen = false;
 };
 
 class RundenSeite : public Seite {

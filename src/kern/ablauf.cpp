@@ -1288,6 +1288,9 @@ void schrittWeiter(Turnier &t)
 void schrittZurueck(Turnier &t)
 {
     auto &a = t.ablauf;
+    // Abgeschlossen: kein Weg zurück in die Erfassung; Korrekturen nur nach oeffneTurnierWieder (mit Vermerk).
+    if (a.zustand == Ablaufzustand::Abgeschlossen)
+        return;
     switch (a.schritt) {
     case Ablaufschritt::Pruefung: break;
     case Ablaufschritt::Checkin:

@@ -5,6 +5,7 @@
 #include "systemfarben.h"
 #include "kern/rundenablauf.h"
 #include "kern/ablauf.h"
+#include "kern/ajs.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 #include "server/webserver.h"
@@ -375,6 +376,17 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     auto *rechts = new QWidget;
     auto *bogen = new QVBoxLayout(rechts);
     bogen->setContentsMargins(6, 0, 0, 0);
+    auto *tanzZeile = new QHBoxLayout;
+    m_tanzText = new QLabel(tr("Tanz:"));
+    m_tanz = new QComboBox;
+    m_tanz->setObjectName(QStringLiteral("digiTanz"));
+    m_tanz->setAccessibleName(tr("Tanz der absolut gewerteten Runde"));
+    m_tanz->setToolTip(tr("Absolut gewertete Runden werden Tanz für Tanz freigegeben. Stand, Bogen und Korrektur "
+                          "gelten für den hier gewählten Tanz."));
+    m_tanzText->setBuddy(m_tanz);
+    tanzZeile->addWidget(m_tanzText);
+    tanzZeile->addWidget(m_tanz, 1);
+    bogen->addLayout(tanzZeile);
     m_stand = new QLabel;
     m_stand->setTextFormat(Qt::PlainText);
     m_stand->setWordWrap(true);
@@ -442,6 +454,10 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         QSettings().setValue(QStringLiteral("digi/automatischZurAuswertung"), an);
     });
     connect(m_liste, &QTableWidget::currentCellChanged, this, &DigiSeite::aktualisiere);
+    connect(m_tanz, &QComboBox::activated, this, [this] {
+        m_tanzVonHand = true;
+        aktualisiere();
+    });
     connect(&k.server->digi(), &DigiDienst::entwurfGeaendert, this, [this](int id, int, int) {
         if (isVisible() && id == m_id)
             aktualisiere();
@@ -465,6 +481,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         QString fehler;
         if (d.gibFrei(m_id, turnier()->ablauf.runde, &fehler).isEmpty())
             Systemmeldung::information(this, tr("Freigabe"), kernText(fehler));
+        m_tanzVonHand = false; // AJS: die Anzeige springt auf den eben freigegebenen Tanz
         aktualisiere();
     });
     connect(m_sperren, &QPushButton::clicked, this, [this] {
@@ -478,12 +495,16 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         if (!i || !t || t->id != m_id)
             return;
         const int wr = i->data(Qt::UserRole).toInt(), ri = t->ablauf.runde;
+        const int tanz = gewaehlterTanz();
         // Wer und warum: beides steht im Protokoll, die Begründung ist Pflicht.
         QDialog frage(this);
         frage.setWindowTitle(tr("Korrektur"));
         auto *form = new QFormLayout(&frage);
-        auto *text = new QLabel(tr("Bogen von %1 wieder öffnen? Die bisherige Wertung wird aus der Auswertung "
-                                   "entfernt, bis das Gerät erneut absendet.").arg(i->text()));
+        auto *text = new QLabel((tanz < 0 ? tr("Bogen von %1 wieder öffnen? Die bisherige Wertung wird aus der "
+                                               "Auswertung entfernt, bis das Gerät erneut absendet.").arg(i->text())
+                                          : tr("Bogen von %1 für den Tanz „%2“ wieder öffnen? Die bisherige Wertung "
+                                               "dieses Tanzes wird aus der Auswertung entfernt, bis das Gerät "
+                                               "erneut absendet.").arg(i->text(), m_tanz->currentData(Qt::UserRole + 1).toString())));
         text->setWordWrap(true);
         form->addRow(text);
         auto *wer = new QLineEdit(qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
@@ -501,7 +522,7 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         connect(knoepfe, &QDialogButtonBox::rejected, &frage, &QDialog::reject);
         form->addRow(knoepfe);
         if (frage.exec() == QDialog::Accepted
-            && !m_k.server->digi().entsperreBogen(m_id, ri, wr, grund->toPlainText(), wer->text()))
+            && !m_k.server->digi().entsperreBogen(m_id, ri, wr, grund->toPlainText(), wer->text(), tanz))
             Systemmeldung::information(this, tr("Korrektur"), tr("Runde oder Bogen wurde inzwischen geändert."));
         aktualisiere();
     });
@@ -529,6 +550,11 @@ void DigiSeite::hideEvent(QHideEvent *e)
     Seite::hideEvent(e);
 }
 
+int DigiSeite::gewaehlterTanz() const
+{
+    return !m_tanz->isHidden() && m_tanz->currentIndex() >= 0 ? m_tanz->currentIndex() : -1;
+}
+
 void DigiSeite::aktualisiere()
 {
     const Turnier *t = turnier();
@@ -541,12 +567,50 @@ void DigiSeite::aktualisiere()
     const auto *r = ri >= 0 && ri < static_cast<int>(t->runden.size()) ? &t->runden[ri] : nullptr;
     auto &d = m_k.server->digi();
     const auto status = d.status();
-    QJsonObject aktiv;
+    const auto taenze = r ? effektiveTaenze(*t, *r) : std::vector<std::string>{};
+    const bool ajs = r && istAjsRunde(*r);
+    // Freigaben der Runde je Tanz (Kreuze und Plätze: eine Freigabe unter -1).
+    QHash<int, QJsonObject> jeTanz;
     for (const auto &eintrag : status["freigaben"].toArray()) {
         const auto o = eintrag.toObject();
         if (o["turnierId"].toInt() == m_id && o["runde"].toInt() == ri)
-            aktiv = o;
+            jeTanz.insert(o["tanz"].toInt(-1), o);
     }
+    // AJS: Tanzwahl füllen; ohne Wahl von Hand steht sie auf dem zuletzt freigegebenen Tanz.
+    const int nTaenze = static_cast<int>(taenze.size());
+    int naechster = -1, letzterFreier = -1, freieTaenze = 0;
+    for (int i = 0; ajs && i < nTaenze; ++i) {
+        const bool passt = jeTanz.value(i)["passt"].toBool();
+        freieTaenze += passt;
+        if (passt)
+            letzterFreier = i;
+        else if (naechster < 0)
+            naechster = i;
+    }
+    m_tanz->setVisible(ajs);
+    m_tanzText->setVisible(ajs);
+    if (ajs) {
+        const QSignalBlocker ruhe(m_tanz);
+        int wahl = m_tanzVonHand ? m_tanz->currentIndex() : std::max(0, letzterFreier);
+        if (m_tanz->count() != nTaenze) {
+            m_tanz->clear();
+            for (int i = 0; i < nTaenze; ++i)
+                m_tanz->addItem(QString(), i);
+        }
+        for (int i = 0; i < nTaenze; ++i) {
+            const QString name = anzeigeTanz(taenze[static_cast<size_t>(i)]);
+            const QJsonObject f = jeTanz.value(i);
+            m_tanz->setItemText(i, tr("%1. %2 – %3").arg(i + 1).arg(name, f.isEmpty() ? tr("noch nicht freigegeben")
+                                                                         : f["passt"].toBool() ? tr("freigegeben")
+                                                                                               : tr("Runde geändert")));
+            m_tanz->setItemData(i, name, Qt::UserRole + 1);
+        }
+        m_tanz->setCurrentIndex(std::clamp(wahl, 0, std::max(0, nTaenze - 1)));
+    } else {
+        m_tanzVonHand = false;
+    }
+    const int tanz = ajs && m_tanz->currentIndex() >= 0 ? m_tanz->currentIndex() : -1;
+    const QJsonObject aktiv = jeTanz.value(tanz);
     const bool frei = aktiv["passt"].toBool();
     const bool bereit = r && t->ablauf.schritt == Ablaufschritt::Wertung && turnierstand(*t).zustand == Turnierzustand::Laeuft;
     m_titel->setText(r ? tr("Digitale Wertung · %1").arg(anzeigeRunde(*t, ri)) : tr("Digitale Wertung"));
@@ -567,7 +631,6 @@ void DigiSeite::aktualisiere()
         }
         m_liste->setCurrentCell(auswahl, 0);
     }
-    const auto taenze = r ? effektiveTaenze(*t, *r) : std::vector<std::string>{};
     const DigiBogen *auswahl = nullptr;
     QString beschriftung;
     int anzahl = 0;
@@ -591,14 +654,18 @@ void DigiSeite::aktualisiere()
             ->setForeground(online ? farbe(Farbrolle::Erfolg) : w["angemeldet"].toBool() ? farbe(Farbrolle::Fehler) : palette().text().color());
         feld(3, w["angemeldet"].toBool() ? tr("vor %1 s").arg(w["sekundenSeitKontakt"].toInt()) : tr("–"));
         feld(4, w["akku"].isDouble() ? tr("%1 %").arg(w["akku"].toInt()) : tr("–"));
-        feld(5, frei ? tr("%1 / %2").arg(w["fertig"].toInt()).arg(w["taenze"].toInt()) : tr("–"));
-        const bool fertig = r && std::ranges::count(r->erfassteZettel, id);
-        anzahl += fertig;
-        const auto *b = d.bogen(m_id, ri, id);
+        // AJS: Spalte nennt die offenen Werte des gewählten Tanzes statt fertiger Tänze.
+        feld(5, !frei ? tr("–")
+                : ajs ? (w["fertig"].toBool() ? tr("vollständig") : tr("%1 offen").arg(w["fehlend"].toInt()))
+                      : tr("%1 / %2").arg(w["fertig"].toInt()).arg(w["taenze"].toInt()));
+        const auto *b = d.bogen(m_id, ri, id, tanz);
         if (!r || (b && (b->startnummern != r->startnummern || b->taenze != taenze)))
             b = nullptr;
+        // AJS kennt keinen Zettel je Runde: erfasst ist der Tanz, wenn sein Bogen übernommen wurde.
+        const bool fertig = ajs ? b && b->abgesendet && b->uebernommen : r && std::ranges::count(r->erfassteZettel, id);
+        anzahl += fertig;
         feld(6, fertig ? (w["warnungBestaetigt"].toBool() ? tr("Abweichung bestätigt") : tr("Erfasst"))
-                       : b && !b->abgesendet ? tr("Entwurf") : tr("Offen"));
+                       : b && !b->abgesendet ? tr("Entwurf") : ajs && b ? tr("Abgesendet") : tr("Offen"));
         if (z == m_liste->currentRow()) {
             auswahl = b;
             beschriftung = m_liste->item(z, 0)->text();
@@ -614,11 +681,16 @@ void DigiSeite::aktualisiere()
     }
     m_stand->setText(beschriftung);
     m_vorschau->setRowCount(auswahl ? static_cast<int>(auswahl->startnummern.size()) : 0);
-    m_vorschau->setColumnCount(auswahl ? static_cast<int>(taenze.size()) : 0);
+    // AJS: ein Bogen je Tanz mit einem Wert je Paar, im Solotanz zwei.
+    const bool zweiWerte = ajs && auswahl && ajsTanzart(*r, tanz) == AjsTanzart::Solo;
+    m_vorschau->setColumnCount(!auswahl ? 0 : ajs ? (zweiWerte ? 2 : 1) : static_cast<int>(taenze.size()));
     if (auswahl) {
         QStringList spalten, nummern;
-        for (const auto &tanz : taenze)
-            spalten << QString::fromStdString(tanz);
+        if (ajs)
+            spalten = zweiWerte ? QStringList{tr("Wert 1"), tr("Wert 2")} : QStringList{tr("Wert")};
+        for (const auto &name : taenze)
+            if (!ajs)
+                spalten << QString::fromStdString(name);
         for (int nr : auswahl->startnummern)
             nummern << QString::number(nr);
         m_vorschau->setHorizontalHeaderLabels(spalten);
@@ -631,11 +703,20 @@ void DigiSeite::aktualisiere()
                     feld->setTextAlignment(Qt::AlignCenter);
                     m_vorschau->setItem(z, sp, feld);
                 }
+                if (ajs) { // Hundertstel, -1 = offen
+                    const auto &reihe = sp == 0 ? auswahl->werte : auswahl->werte2;
+                    const int wert = reihe.size() == 1 && z < static_cast<int>(reihe[0].size()) ? reihe[0][static_cast<size_t>(z)] : -1;
+                    feld->setText(wert < 0 ? QString() : QString::fromStdString(ajsWertText(wert)));
+                    continue;
+                }
                 const int wert = auswahl->werte[sp][z];
                 feld->setText(!wert ? QString() : istPlatzierungsrunde(*r) ? QString::number(wert) : tr("×"));
             }
     }
-    m_sperren->setEnabled(!aktiv.isEmpty());
+    m_sperren->setEnabled(!jeTanz.isEmpty());
+    m_frei->setText(!ajs ? tr("Runde freigeben")
+                    : naechster < 0 ? tr("Alle Tänze freigegeben")
+                                    : tr("Tanz freigeben: %1").arg(anzeigeTanz(taenze[static_cast<size_t>(naechster)])));
     QString grund;
     if (!m_k.server->port())
         grund = tr("Webserver nicht gestartet.");
@@ -647,7 +728,16 @@ void DigiSeite::aktualisiere()
         grund = tr("Im Ablauf bis „Wertungen erfassen“ weitergehen, um die Runde freizugeben.");
     else if (r->eingabeart == Eingabeart::Kreuzsumme)
         grund = tr("Für Digis in der Rundenermittlung Einzelkreuze auswählen.");
-    else {
+    else if (ajs) {
+        // Je Tanz eine Freigabe: der Knopf gibt den nächsten Tanz frei, solange einer fehlt.
+        m_frei->setEnabled(naechster >= 0);
+        grund = tr("%1 von %2 Tänzen freigegeben").arg(freieTaenze).arg(nTaenze);
+        if (frei)
+            grund += tr(" · %1: %2 von %3 Bögen erfasst")
+                         .arg(m_tanz->currentData(Qt::UserRole + 1).toString()).arg(anzahl).arg(ids.size());
+        else if (!aktiv.isEmpty())
+            grund += tr(" · Runde geändert – Tanz erneut freigeben");
+    } else {
         m_frei->setEnabled(!frei);
         grund = frei ? tr("Freigegeben") : aktiv.isEmpty() ? tr("Gesperrt") : tr("Runde geändert – erneut freigeben");
         grund += tr(" · %1 von %2 Bögen erfasst").arg(anzahl).arg(ids.size());

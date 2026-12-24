@@ -3,6 +3,7 @@
 #include "daten/speicher.h"
 #include "kern/regelfassung.h"
 
+#include "daten/sicherung.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -150,6 +151,15 @@ bool inPapierkorb(const QString &pfad, QString *fehler)
         if (QFile digi(info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QLatin1String(endung));
             digi.exists())
             digi.moveToTrash();
+    // Die Sicherungen sind vollständige Kopien der Veranstaltung: ohne sie mitzunehmen,
+    // blieben alle Personendaten im Ordner liegen.
+    if (const QString sich = sicherungsordner(pfad); QFileInfo::exists(sich) && !QFile::moveToTrash(sich)) {
+        if (fehler)
+            *fehler = QObject::tr("„%1“ liegt im Papierkorb, der Ordner mit den Sicherungen aber nicht:\n%2\n\n"
+                                  "Bitte von Hand löschen – er enthält alle Daten der Veranstaltung.")
+                          .arg(info.fileName(), QDir::toNativeSeparators(sich));
+        return false;
+    }
     return true;
 }
 

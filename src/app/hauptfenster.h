@@ -319,6 +319,8 @@ private:
     QLabel *m_speicherStatus = nullptr;
     bool m_speicherFehlerGemeldet = false;
     QList<QAction *> m_arbeitsAktionen;
+    QList<QAction *> m_offenAktionen;    // brauchen nur eine geöffnete Veranstaltung (Check-in, Startgeld)
+    QList<QAction *> m_designerAktionen; // ändern die Veranstaltung: nicht am Arbeitsplatz „nur Ansicht“
     QList<QPointer<TurnierFenster>> m_fenster;
     QPointer<TurnierFenster> m_aktivesFenster;
     QListWidget *m_offeneListe = nullptr;
@@ -351,6 +353,8 @@ private:
     QLabel *m_netzHinweis = nullptr;
     QObject *m_ansichtsSperre = nullptr;
     void nurAnsichtAktionen();
+    void schalteNebenAktionen();
+    void merkeDruck(Liste liste, int turnier);
     // Sperrbereiche (2026-12-21): Anfordern bei der ersten Eingabe auf der
     // Seite, Freigeben beim Verlassen der Seite/Veranstaltung.
     QObject *m_seitenSperre = nullptr;
