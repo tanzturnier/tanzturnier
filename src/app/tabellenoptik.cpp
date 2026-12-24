@@ -10,12 +10,33 @@
 #include <QEvent>
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QPainter>
 #include <QPushButton>
+#include <QStyledItemDelegate>
+#include <QTabBar>
 #include <QTableWidget>
+
+#include <typeinfo>
 
 namespace tz {
 
 namespace {
+
+#ifdef Q_OS_WIN
+// Qts Stil „windows11“ zeichnet auch ohne Gitter Spaltenlinien, jeweils auf dem
+// letzten Pixel der Zelle; Windows 11 hat keine.
+class OhneSpaltenlinien final : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    void paint(QPainter *p, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        p->save();
+        p->setClipRect(option.rect.adjusted(0, 0, -1, 0), Qt::IntersectClip);
+        QStyledItemDelegate::paint(p, option, index);
+        p->restore();
+    }
+};
+#endif
 
 class Tabellenfilter final : public QObject {
 public:
@@ -50,11 +71,17 @@ protected:
             return false;
 #ifdef Q_OS_WIN
         windowsMass(qobject_cast<QWidget *>(o));
+        if (auto *b = qobject_cast<QTabBar *>(o))
+            b->setDrawBase(false);
 #endif
         auto *t = qobject_cast<QTableWidget *>(o);
         if (!t || dynamic_cast<ZettelTabelle *>(t) || dynamic_cast<KreuzTabelle *>(t) || dynamic_cast<WertungsTabelle *>(t))
             return false;
         t->setShowGrid(false);
+#ifdef Q_OS_WIN
+        if (t->itemDelegate() && typeid(*t->itemDelegate()) == typeid(QStyledItemDelegate))
+            t->setItemDelegate(new OhneSpaltenlinien(t));
+#endif
         t->setAlternatingRowColors(true);
         t->setFrameShape(QFrame::NoFrame);
         QHeaderView *kopf = t->horizontalHeader();

@@ -82,11 +82,19 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          # Aus dem Paketordner starten (Aufbau wie paket/windows/bauen.ps1), ohne Qt im Suchpfad.
+          New-Item -ItemType Directory paket-probe | Out-Null
+          Copy-Item build\ci\src\app\tanzturnier.exe paket-probe
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations --no-system-d3d-compiler --no-opengl-sw paket-probe\tanzturnier.exe | Out-Null
+          if ($LASTEXITCODE) { throw 'windeployqt fehlgeschlagen' }
+          Get-ChildItem build\ci\winui -Directory -Filter 'laufzeit-*' | ForEach-Object { Copy-Item (Join-Path $_.FullName '*') paket-probe -Recurse -Force }
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Qt\\' }) -join ';'
+          'Paketordner: {0:N0} MB' -f ((Get-ChildItem paket-probe -Recurse | Measure-Object Length -Sum).Sum / 1MB)
           $env:QT_LOGGING_RULES = 'tanzturnier.rahmen.debug=true'
           $rc = 0
           foreach ($s in 'hell','dunkel') {
             $env:TANZTURNIER_FARBSCHEMA = $s
-            $p = Start-Process build\ci\src\app\tanzturnier.exe -ArgumentList '--demo','--optikfotos',"$PWD\fotos\$s",'--protokoll',"$PWD\fotos-$s.log" -PassThru
+            $p = Start-Process paket-probe\tanzturnier.exe -ArgumentList '--demo','--optikfotos',"$PWD\fotos\$s",'--protokoll',"$PWD\fotos-$s.log" -PassThru
             if (-not $p.WaitForExit(90000)) { $p.Kill(); 'Zeitüberschreitung'; $rc = 1 }
             'Exitcode 0x{0:x8}' -f $p.ExitCode
             if (Test-Path "fotos-$s.log") { Get-Content "fotos-$s.log" }

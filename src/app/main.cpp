@@ -110,11 +110,11 @@ int main(int argc, char *argv[])
     tz::richteTabellenoptikEin();
 #ifdef Q_OS_WIN
     {
-        // Fließtext von Windows 11 (14 Pixel), passend zu den WinUI-Teilen. Nur für
-        // Widgets: Die Vorgabeschrift bleibt, damit Ausdrucke unverändert umbrechen.
+        // Fließtext von Windows 11 (14 Pixel), passend zu den WinUI-Teilen.
+        // Ausdrucke und Videoeinblendungen setzen Schrift und Größe selbst.
         QFont f = QApplication::font();
         f.setPointSizeF(10.5);
-        QApplication::setFont(f, "QWidget");
+        QApplication::setFont(f);
     }
 #endif
     // Die Oberfläche ist deutsch: auch Qts eigene Texte (Standardknöpfe wie
