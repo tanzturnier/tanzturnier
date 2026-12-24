@@ -623,6 +623,7 @@ private slots:
         {
             // Stichrunde um Platz 1 (kern/stichrunde.h): Zettel je Wertungsrichter, Wertung, Turnierbericht.
             Veranstaltung s = w;
+            geteilterPlatz(s, 0);
             Turnier &t = s.turniere[0];
             Stichrunde st;
             st.zweck = Stichrundenzweck::PlatzEins;
@@ -645,6 +646,12 @@ private slots:
             const Dokument e = erzeuge(s, a);
             QVERIFY2(e.fehler.isEmpty(), qPrintable(e.fehler));
             QVERIFY(e.abschnitte.back().hinweise.join(QString()).contains(QStringLiteral("Stichrunde um Platz 1")));
+            // Endrunde korrigiert, kein Gleichstand mehr: Die Stichrunde zählt nicht, beide Drucke sagen es.
+            Veranstaltung k = s;
+            k.turniere[0].runden[1] = w.turniere[0].runden[1];
+            const Dokument alt = erzeuge(k, a);
+            QVERIFY(alt.abschnitte.back().hinweise.join(QString()).contains(QStringLiteral("Zählt nicht")));
+            QVERIFY(::textabzug(turnierbericht(k, 0)).contains(QStringLiteral("Zählt nicht")));
             const Dokument b = turnierbericht(s, 0);
             QVERIFY(std::any_of(b.abschnitte.begin(), b.abschnitte.end(),
                                 [](const Abschnitt &x) { return x.ueberschrift == QStringLiteral("Stichrunden"); }));
@@ -1948,6 +1955,7 @@ private slots:
     void kernsaetzeZweisprachig()
     {
         Veranstaltung w = mitRunden();
+        geteilterPlatz(w, 0);
         Turnier &t = w.turniere[0];
         // Schrittbegrenzung: zwei Vermerke je Runde, zweite Verwarnung
         t.runden[0].schrittvermerke = {{100, false}, {100, false}, {101, false}};
