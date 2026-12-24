@@ -5601,6 +5601,14 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <source>Mehrheit der Kreuze: %1</source>
         <translation>Majority of marks: %1</translation>
     </message>
+    <message>
+        <source>Musik: %1</source>
+        <translation>Music: %1</translation>
+    </message>
+    <message>
+        <source>Training: %1</source>
+        <translation>Coaching: %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -12921,6 +12929,18 @@ Differences:
     <message>
         <source> (Doppelstart)</source>
         <translation> (double entry)</translation>
+    </message>
+    <message>
+        <source>erscheint in der Videoausgabe</source>
+        <translation>shown in the video output</translation>
+    </message>
+    <message>
+        <source>Musikthema</source>
+        <translation>Music theme</translation>
+    </message>
+    <message>
+        <source>Trainer/in</source>
+        <translation>Coach</translation>
     </message>
 </context>
 <context>
