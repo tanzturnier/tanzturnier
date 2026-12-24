@@ -60,6 +60,13 @@ void setzeBandrolle(QWidget *w, Farbrolle r, bool fett, int abstand);
 // er unverändert anwendungsmodal. Vor exec()/open() aufrufen; braucht ein Elternteil.
 void alsSheet(QWidget *dialog);
 
+// Rollbereich um lange Dialogseiten, damit die Knöpfe auch auf kleinen
+// Bildschirmen (1366 x 768 bei 125 %) erreichbar bleiben. Senkrecht nur bei Bedarf.
+QWidget *rollbar(QWidget *inhalt);
+
+// Verweise auf das Menü „Datei“: heißt auf dem Mac „Ablage“.
+QString mitMenuenamen(QString text);
+
 // Wacht über das Farbschema des Systems.
 class Farbschema : public QObject {
     Q_OBJECT

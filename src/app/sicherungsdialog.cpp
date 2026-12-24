@@ -179,7 +179,7 @@ void SicherungsDialog::aktualisiere()
     m_liste->clear();
     const bool gespeichert = !pfad.isEmpty();
     m_jetzt->setEnabled(gespeichert);
-    const QString grund = gespeichert ? QString() : tr("Erst möglich, wenn die Veranstaltung gespeichert ist (Datei → Jetzt speichern).");
+    const QString grund = gespeichert ? QString() : mitMenuenamen(tr("Erst möglich, wenn die Veranstaltung gespeichert ist (Datei → Jetzt speichern)."));
     m_jetztGrund->setText(grund);
     m_jetzt->setToolTip(grund);
     if (!gespeichert) {

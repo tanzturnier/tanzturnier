@@ -146,7 +146,9 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *haupt = new QHBoxLayout(this);
 
     // --- links: Auswahl und Einblendungen ---
-    auto *links = new QVBoxLayout;
+    auto *linkeSpalte = new QWidget;
+    auto *links = new QVBoxLayout(linkeSpalte);
+    links->setContentsMargins(0, 0, 0, 0);
     auto *form = new QFormLayout;
     m_turnier = new QComboBox;
     m_runde = new QComboBox;
@@ -208,24 +210,28 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     auto *raster = new QGridLayout(knoepfe);
     m_bilder = new QButtonGroup(this);
     m_bilder->setExclusive(false); // höchstens eine aktiv, aber abwählbar
-    QFont fett = font();
+    [[maybe_unused]] QFont fett = font();
     fett.setBold(true);
     fett.setPointSizeF(fett.pointSizeF() * 1.15);
     const QList<Videobild> bilder = knopfbilder();
     for (qsizetype i = 0; i < bilder.size(); ++i) {
         auto *k = new QPushButton(videobildName(bilder.at(i)));
         k->setCheckable(true);
+#ifndef Q_OS_MACOS // höhere Knöpfe zeichnet macOS als alte Rechtecke
         k->setMinimumHeight(48);
         k->setFont(fett);
+#endif
         m_bilder->addButton(k, static_cast<int>(bilder.at(i)));
         raster->addWidget(k, static_cast<int>(i / 3), static_cast<int>(i % 3));
     }
     auto *aus = new QPushButton(tr("Alles ausblende&n"));
+#ifndef Q_OS_MACOS // höhere Knöpfe zeichnet macOS als alte Rechtecke
     aus->setMinimumHeight(48);
+#endif
     raster->addWidget(aus, static_cast<int>((bilder.size() + 2) / 3), 0, 1, 3);
     links->addWidget(knoepfe);
     links->addStretch(1);
-    haupt->addLayout(links, 0);
+    haupt->addWidget(rollbar(linkeSpalte), 0);
 
     // --- rechts: Vorschau, Hinweis, Hintergrund, Ausgabe ---
     auto *rechts = new QVBoxLayout;
@@ -273,7 +279,9 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     // Vorgabe: zweiter Bildschirm, falls vorhanden, sonst Fenster.
     m_bildschirm->setCurrentIndex(schirme.size() > 1 ? 2 : 0);
     m_start = new QPushButton(tr("Ausgabe &starten"));
+#ifndef Q_OS_MACOS // höhere Knöpfe zeichnet macOS als alte Rechtecke
     m_start->setMinimumHeight(40);
+#endif
     ausZeile->addWidget(m_bildschirm, 1);
     ausZeile->addWidget(m_start);
     rechts->addWidget(ausgabeKasten);

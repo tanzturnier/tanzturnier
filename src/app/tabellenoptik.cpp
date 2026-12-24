@@ -7,15 +7,20 @@
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QComboBox>
+#include <QDialog>
 #include <QEvent>
+#include <QFormLayout>
 #include <QHeaderView>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
+#include <QScreen>
 #include <QStyledItemDelegate>
 #include <QTabBar>
 #include <QTableWidget>
+#include <QTextBrowser>
 
 #include <typeinfo>
 
@@ -77,6 +82,32 @@ private:
     }
 #endif
 
+    static void richteDialogEin(QDialog *d)
+    {
+#ifdef Q_OS_WIN
+        if (qobject_cast<QMessageBox *>(d))
+            d->setFont(QApplication::font()); // eigene, kleinere Meldungsschrift von Windows
+        else if (QLayout *l = d->layout(); l && l->contentsMargins().left() > 0 && l->contentsMargins().left() < 24)
+            l->setContentsMargins(24, 20, 24, 20);
+#endif
+#ifdef Q_OS_MACOS
+        // Qt lässt Textfelder in Formularen auf dem Mac sonst auf Mindestbreite.
+        for (QFormLayout *f : d->findChildren<QFormLayout *>())
+            if (f->fieldGrowthPolicy() == QFormLayout::FieldsStayAtSizeHint)
+                f->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+        for (QTextBrowser *t : d->findChildren<QTextBrowser *>())
+            t->setFrameShape(QFrame::NoFrame);
+#endif
+        // Nicht höher als der Bildschirm, sonst liegen die Knöpfe unten außerhalb.
+        if (const QScreen *s = d->screen(); s && !d->isFullScreen() && !qobject_cast<QMessageBox *>(d)) {
+            const QSize platz = s->availableGeometry().size() - QSize(16, 48);
+            // Ohne eigene Größe misst Qt erst beim Anzeigen; ein resize() hier schaltet das ab.
+            const QSize g = d->testAttribute(Qt::WA_Resized) ? d->size() : d->sizeHint();
+            if (g.width() > platz.width() || g.height() > platz.height())
+                d->resize(g.boundedTo(platz));
+        }
+    }
+
 protected:
     bool eventFilter(QObject *o, QEvent *e) override
     {
@@ -93,6 +124,8 @@ protected:
         if (auto *b = qobject_cast<QTabBar *>(o))
             b->setDrawBase(false);
 #endif
+        if (auto *d = qobject_cast<QDialog *>(o))
+            richteDialogEin(d);
         if (auto *l = qobject_cast<QListWidget *>(o); l && l->viewMode() == QListView::ListMode) {
             if (l->itemDelegate() && typeid(*l->itemDelegate()) == typeid(QStyledItemDelegate))
                 l->setItemDelegate(new Listenzeile(l));
@@ -114,6 +147,11 @@ protected:
         QHeaderView *kopf = t->horizontalHeader();
         kopf->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         kopf->setHighlightSections(false);
+#ifdef Q_OS_MACOS
+        // Sonst misst Qt in manchen Dialogen mit der kleinen Kopfschrift und zeichnet
+        // mit der größeren: „Anlass“ und „überzahlt“ wurden abgeschnitten.
+        kopf->setFont(QApplication::font("QHeaderView"));
+#endif
         QHeaderView *zeilen = t->verticalHeader();
         if (!zeilen->isVisible())
             zeilen->setDefaultSectionSize(std::max(zeilen->defaultSectionSize(), t->fontMetrics().height() + 12));

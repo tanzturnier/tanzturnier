@@ -96,7 +96,7 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     haupt->addWidget(reiter);
     auto *seite1 = new QWidget(reiter);
     auto *l = new QVBoxLayout(seite1);
-    reiter->addTab(seite1, tr("Export"));
+    reiter->addTab(rollbar(seite1), tr("Export"));
     auto *info = new QLabel(tr("Schreibt statische Webseiten (index.html und je Turnier eigene Seiten) in einen "
                                "Ordner. Den Ordner können Sie auf einen Webserver legen oder direkt im Browser "
                                "öffnen. Ein erneuter Export überschreibt nur die eigenen Dateien."),
@@ -191,8 +191,8 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     al->addWidget(m_liveStand);
     l->addWidget(auto_);
     l->addStretch();
-    reiter->addTab(baueVorlage(), tr("Eigenes Layout"));
-    reiter->addTab(baueHochladen(), tr("Hochladen"));
+    reiter->addTab(rollbar(baueVorlage()), tr("Eigenes Layout"));
+    reiter->addTab(rollbar(baueHochladen()), tr("Hochladen"));
 
     m_bericht = new QTextBrowser(this);
     m_bericht->setObjectName(QStringLiteral("exportBericht"));

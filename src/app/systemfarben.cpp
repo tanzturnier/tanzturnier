@@ -1,5 +1,8 @@
 #include "systemfarben.h"
 
+#include <QEvent>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QApplication>
 #include <QEvent>
 #include <QHash>
@@ -200,6 +203,51 @@ void alsSheet(QWidget *dialog)
 #else
     Q_UNUSED(dialog);
 #endif
+}
+
+namespace {
+class Rollbereich final : public QScrollArea {
+public:
+    using QScrollArea::QScrollArea;
+    // Der Inhalt darf erst beim Anzeigen gemessen werden, er wird oft später gefüllt.
+    QSize minimumSizeHint() const override
+    {
+        const int b = widget() ? widget()->minimumSizeHint().width() + verticalScrollBar()->sizeHint().width() : 0;
+        return {b, 160};
+    }
+    QSize sizeHint() const override
+    {
+        const QSize s = widget() ? widget()->sizeHint() : QSize();
+        return {s.width() + verticalScrollBar()->sizeHint().width(), s.height()};
+    }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o == widget() && e->type() == QEvent::LayoutRequest)
+            updateGeometry();
+        return QScrollArea::eventFilter(o, e);
+    }
+};
+} // namespace
+
+QWidget *rollbar(QWidget *inhalt)
+{
+    auto *r = new Rollbereich;
+    r->setFrameShape(QFrame::NoFrame);
+    r->setWidgetResizable(true);
+    r->setWidget(inhalt);
+    inhalt->setAutoFillBackground(false); // setWidget() schaltet das ein
+    r->viewport()->setAutoFillBackground(false);
+    return r;
+}
+
+QString mitMenuenamen(QString text)
+{
+#ifdef Q_OS_MACOS
+    text.replace(QStringLiteral("Datei →"), QStringLiteral("Ablage →"));
+#endif
+    return text;
 }
 
 Farbschema *Farbschema::instanz()

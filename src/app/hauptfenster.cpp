@@ -239,6 +239,12 @@ QString hauptStil()
     stand("laeuft", Farbrolle::Aktiv, Farbrolle::Aktiv);
     stand("erledigt", Farbrolle::Erfolg, Farbrolle::Erfolg);
     stand("ausgefallen", Farbrolle::Wartet, Farbrolle::Wartet);
+#ifdef Q_OS_WIN
+    // Gruppen wie die Karten von WinUI: Titel darüber, Fläche mit feinem Rand.
+    s += QStringLiteral("QGroupBox { background: %1; border: 1px solid %2; border-radius: 4px; margin-top: 28px; padding: 4px; }\n"
+                        "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; padding: 4px 0 4px 0; }\n")
+             .arg(flaeche, rand);
+#endif
     return s;
 }
 
@@ -2631,7 +2637,7 @@ QDialog *hilfeDialog(QWidget *eltern, const QString &titel, const QString &html,
     auto *lay = new QVBoxLayout(dlg);
     auto *text = new QTextBrowser(dlg);
     text->setOpenExternalLinks(false);
-    text->setHtml(html);
+    text->setHtml(mitMenuenamen(html));
     lay->addWidget(text, 1);
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Close, dlg);
     QObject::connect(knoepfe, &QDialogButtonBox::rejected, dlg, &QDialog::close);

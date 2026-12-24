@@ -202,8 +202,8 @@ QString strgPlus()
 QString sicherungVorErsetzenText(const Kontext &k)
 {
     const bool sichern = k.kannSichern && k.sichereVorErsetzen && k.kannSichern();
-    return sichern ? QObject::tr("Vorher wird automatisch eine Sicherung des jetzigen Stands angelegt "
-                                 "(wiederherstellbar über Datei → Sicherungen …).")
+    return sichern ? mitMenuenamen(QObject::tr("Vorher wird automatisch eine Sicherung des jetzigen Stands angelegt "
+                                               "(wiederherstellbar über Datei → Sicherungen …)."))
                    : QObject::tr("Eine automatische Sicherung ist nicht möglich (Veranstaltung noch nicht gespeichert "
                                  "oder Sicherung ausgeschaltet). Das Löschen lässt sich nicht rückgängig machen.");
 }
