@@ -1,6 +1,7 @@
 // Abfragen an die ESV von der Kommandozeile, zum Prüfen von Zugang und
 // Antworten ohne die Oberfläche. Zugangsdaten und Kennschlüssel kommen aus den
-// Umgebungsvariablen ESV_BENUTZER, ESV_KENNWORT und ESV_TOKEN und nie über die
+// Umgebungsvariablen ESV_BENUTZER, ESV_KENNWORT, ESV_TOKEN (dazu wahlweise
+// ESV_USERAGENT, die Kennung „Name/Version“ im Kopf User-Agent) und nie über die
 // Kommandozeile (sie stünden in der Prozessliste und im Verlauf der Shell).
 // Die Adresse aus --basis oder ESV_BASIS; die Doku der ESV nennt keine.
 //
@@ -56,6 +57,7 @@ int main(int argc, char **argv)
         err << grund << "\n";
         return 2;
     }
+    c.setzeKennung(qEnvironmentVariable("ESV_USERAGENT")); // „Name/Version“; leer: Tanzturnier/0
     c.setzeZugang({qEnvironmentVariable("ESV_BENUTZER"), qEnvironmentVariable("ESV_KENNWORT"), qEnvironmentVariable("ESV_TOKEN")});
     const QString was = arg.at(0);
     const auto a = [&](int i) { return arg.value(i); };

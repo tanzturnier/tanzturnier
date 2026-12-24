@@ -67,7 +67,7 @@ Veranstaltung → Turnier → Check-in → Auslosung → Wertung → Ergebnis �
 ## ESV-Ergebnisdatei (2026-12-19)
 
 - Datei wird erzeugt (`src/esv`). Details und Quellen: `docs/schnittstelle-esv.md` Abschnitt 8.
-- Abruf und Versand über das Netz sind seit 2026-12-24 gebaut, für 1.6.2 und 2.0.0-wip (Abschnitt 9). Ohne Kennschlüssel nur gegen einen Nachbau geprüft; offen sind Adresse der ESV, erster Lauf gegen die Sandbox und die Punkte in Abschnitt 9.7.
+- Abruf und Versand über das Netz sind seit 2026-12-24 gebaut, für 1.6.2 und 2.0.0-wip (Abschnitt 9). Ohne Kennschlüssel nur gegen einen Nachbau geprüft; offen sind der erste Lauf gegen das Testsystem und die Punkte in Abschnitt 9.7. Der Import legt auch Formationen und JMD-Turniere an; für JMD fehlt der Ablauf im Regelwerk.
 - Unklar laut Doku, vor dem ersten echten Upload klären:
   - Platz bei Disqualifikation
   - `aufstieg`/`laufzettel` ohne eigene Berechnung (ab 2027 rechnet die ESV)

@@ -29,6 +29,7 @@
 #include "vorschau.h"
 #include "esvzugang.h"
 #include "wdsfdialog.h"
+#include "wdsfrangliste.h"
 #include "wdsfturnier.h"
 #include "daten/sicherung.h"
 #include "sicherungsdialog.h"
@@ -310,7 +311,7 @@ void ergaenzeTurniertageAusTiteln(Veranstaltung &v)
 QString turnierSuchtext(const Turnier &t, int i)
 {
     return turnierNavigationsTitel(t, i) + QLatin1Char(' ') + anzeigeTitel(t, i) + QLatin1Char(' ')
-           + QString::fromStdString(t.turnierNummer);
+           + QString::fromStdString(t.turnierNummer) + QLatin1Char(' ') + QString::fromStdString(t.wdsfNummer);
 }
 
 // Zustandszeichen, -farbe und -symbol: gemeinsam mit der Turniertabelle (seiten.h).
@@ -1037,6 +1038,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
     turnier->addAction(tr("ES&V-Zugang …"), this, [this] { EsvZugangDialog(this).exec(); });
+    turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
     turnier->addAction(tr("&WDSF-Zugang …"), this, [this] { WdsfDialog(this).exec(); });
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
     // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
@@ -2697,6 +2699,49 @@ void Hauptfenster::wdsfUebernehmen()
     zeigeWdsfBericht(this, tr("Aus der WDSF-Datenbank übernommen"), wdsfUebernahmeText(b, was, false), b.hinweise);
 }
 
+void Hauptfenster::wdsfRangliste()
+{
+    if (zeigtAuswahl() || m_nurAnsicht)
+        return;
+    const int index = gewaehltesTurnier();
+    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
+        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, zu dem die Weltrangliste geholt werden soll."));
+        return;
+    }
+    const int turnierId = m_veranstaltung.turniere[static_cast<size_t>(index)].id;
+    QString token = ladeWdsfToken(true);
+    if (token.isEmpty()) {
+        if (WdsfDialog(this).exec() != QDialog::Accepted)
+            return;
+        token = ladeWdsfToken(false);
+        if (token.isEmpty())
+            return;
+    }
+    WdsfRanglisteDialog dialog(token, m_veranstaltung, turnierId, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
+        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
+        return;
+    }
+    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
+    for (size_t i = 0; i < m_veranstaltung.turniere.size(); ++i) {
+        Turnier &t = m_veranstaltung.turniere[i];
+        if (t.id != turnierId)
+            continue;
+        const int geaendert = uebernimmSternpaare(t, dialog.vorschlag(), dialog.gesetzt(), dialog.stand());
+        int freilose = 0, plaetze = 0;
+        for (const Meldung &m : t.meldungen) {
+            freilose += m.gesetztFuerRunde >= 2;
+            plaetze += m.weltranglistenplatz > 0;
+        }
+        m_kontext.struktur(static_cast<int>(i));
+        statusBar()->showMessage(tr("Weltrangliste übernommen: %1 Paare mit Platz, %2 Freilose (%3 geändert).").arg(plaetze).arg(freilose).arg(geaendert),
+                                 10000);
+        return;
+    }
+}
+
 void Hauptfenster::zeigeWdsfKnopf()
 {
     if (m_wdsfKnopf)
@@ -2710,7 +2755,7 @@ void Hauptfenster::wdsfAktualisieren()
     if (WdsfAktualisierenDialog::wdsfTurniere(m_veranstaltung).empty()) {
         Systemmeldung::information(this, tr("Kein WDSF-Turnier"),
                                    tr("Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF. Die Nummer steht in den "
-                                      "Turnierdaten im Feld Turniernummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein."));
+                                      "Turnierdaten im Feld WDSF-Nummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein."));
         return;
     }
     QString token = ladeWdsfToken(true);

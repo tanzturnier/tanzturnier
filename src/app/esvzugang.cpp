@@ -16,6 +16,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
 
 namespace tz {
@@ -25,6 +26,7 @@ namespace {
 const QString kKonto = QStringLiteral("esv-api|zugang");
 const QString kAdresse = QStringLiteral("esvNetz/adresse");
 const QString kFassung = QStringLiteral("esvNetz/fassung");
+const QString kKennung = QStringLiteral("esvNetz/userAgent");
 
 EsvZugang ausText(const QString &text)
 {
@@ -56,6 +58,18 @@ esv::Version esvFassung()
     return QSettings().value(kFassung).toString() == QLatin1String("2.0.0") ? esv::Version::V2_0_0 : esv::Version::V1_6_2;
 }
 
+QString esvKennungVorgabe()
+{
+    const QString v = QCoreApplication::applicationVersion();
+    return QStringLiteral("Tanzturnier/%1").arg(v.isEmpty() ? QStringLiteral("0") : v);
+}
+
+QString esvKennung()
+{
+    const QString k = QSettings().value(kKennung).toString().trimmed();
+    return k.isEmpty() ? esvKennungVorgabe() : k;
+}
+
 bool richteEsvEin(EsvClient &client, bool rueckfrage, QString *grund)
 {
     const auto nein = [&](const QString &text) {
@@ -74,7 +88,7 @@ bool richteEsvEin(EsvClient &client, bool rueckfrage, QString *grund)
     if (!zugang.vollstaendig())
         return nein(EsvZugangDialog::tr("Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → ESV-Zugang …)."));
     client.setzeVersion(esvFassung());
-    client.setzeProgramm(QStringLiteral("Tanzturnier"), QCoreApplication::applicationVersion());
+    client.setzeKennung(esvKennung());
     client.setzeZugang(zugang);
     return true;
 }
@@ -91,10 +105,33 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
 
     auto *kasten = new QGroupBox(tr("Zugangsdaten ESV"), this);
     auto *f = new QFormLayout(kasten);
-    m_adresse = new QLineEdit(esvAdresse(), kasten);
+    // Noch nichts eingetragen: das Arbeitssystem als Vorschlag; gespeichert wird es erst mit OK.
+    m_adresse = new QLineEdit(esvAdresse().isEmpty() ? kEsvArbeitssystem : esvAdresse(), kasten);
     m_adresse->setMinimumWidth(380);
-    m_adresse->setPlaceholderText(tr("https://… (vom DTV mit dem Kennschlüssel mitgeteilt)"));
-    m_adresse->setToolTip(tr("Adresse des Arbeitssystems oder der Sandbox, ohne „/api/v1“."));
+    m_adresse->setPlaceholderText(kEsvArbeitssystem);
+    m_adresse->setToolTip(tr("Adresse der ESV ohne „/api/v1“. Zum Erproben das Testsystem wählen."));
+    m_system = new QComboBox(kasten);
+    m_system->addItem(tr("Arbeitssystem"), kEsvArbeitssystem);
+    m_system->addItem(tr("Testsystem (QA)"), kEsvTestsystem);
+    m_system->addItem(tr("Andere Adresse"), QString());
+    m_system->setToolTip(tr("Im Testsystem bleiben Ergebnisse ohne Folgen. Das Arbeitssystem ist der echte Bestand des DTV."));
+    const auto systemAusAdresse = [this] {
+        const QString basis = esvBasis(m_adresse->text()).toString();
+        const int i = m_system->findData(basis);
+        const QSignalBlocker ruhe(m_system);
+        m_system->setCurrentIndex(i >= 0 && !basis.isEmpty() ? i : m_system->count() - 1);
+    };
+    systemAusAdresse();
+    connect(m_adresse, &QLineEdit::textChanged, this, systemAusAdresse);
+    connect(m_system, &QComboBox::currentIndexChanged, this, [this] {
+        const QString adresse = m_system->currentData().toString();
+        if (adresse.isEmpty()) {
+            m_adresse->setFocus();
+            m_adresse->selectAll();
+        } else {
+            m_adresse->setText(adresse);
+        }
+    });
     m_fassung = new QComboBox(kasten);
     m_fassung->addItem(tr("1.6.2 (gültig)"), QStringLiteral("1.6.2"));
     m_fassung->addItem(tr("2.0.0-wip (in Arbeit, mit Formationen)"), QStringLiteral("2.0.0"));
@@ -103,6 +140,14 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
     m_benutzer = new QLineEdit(kasten);
     m_kennwort = new QLineEdit(kasten);
     m_token = new QLineEdit(kasten);
+    m_kennung = new QLineEdit(esvKennung(), kasten);
+    m_kennung->setPlaceholderText(esvKennungVorgabe());
+    m_kennung->setToolTip(tr("Name und Version des Programms, wie sie der DTV zum Kennschlüssel erwartet, z. B. „Tanzturnier/1.0“. "
+                             "Der Kennschlüssel wird als „; Token=…“ angehängt."));
+    m_vorschau = new QLabel(kasten);
+    m_vorschau->setWordWrap(true);
+    m_vorschau->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    setzeTextrolle(m_vorschau, Farbrolle::Gedaempft);
     for (QLineEdit *e : {m_kennwort, m_token}) {
         e->setEchoMode(QLineEdit::Password);
         e->setInputMethodHints(Qt::ImhHiddenText | Qt::ImhNoPredictiveText | Qt::ImhNoAutoUppercase);
@@ -120,11 +165,14 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
     auto *woher = new QLabel(tr("Benutzer und Kennwort sind die des Vereinsportals. Den Kennschlüssel vergibt der DTV für das Programm."), kasten);
     woher->setWordWrap(true);
     setzeTextrolle(woher, Farbrolle::Gedaempft);
+    f->addRow(tr("System"), m_system);
     f->addRow(tr("Adresse der ESV"), m_adresse);
     f->addRow(tr("Fassung der Schnittstelle"), m_fassung);
     f->addRow(tr("Benutzer"), m_benutzer);
     f->addRow(tr("Kennwort"), m_kennwort);
-    f->addRow(tr("Kennschlüssel"), m_token);
+    f->addRow(tr("User-Agent"), m_kennung);
+    f->addRow(tr("Kennschlüssel (Software-Token)"), m_token);
+    f->addRow(QString(), m_vorschau);
     f->addRow(QString(), woher);
     f->addRow(QString(), m_merken);
     f->addRow(QString(), m_pruefen);
@@ -157,7 +205,7 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
         }
         m_pruefen->setEnabled(false);
         m_client.setzeVersion(m_fassung->currentIndex() == 1 ? esv::Version::V2_0_0 : esv::Version::V1_6_2);
-        m_client.setzeProgramm(QStringLiteral("Tanzturnier"), QCoreApplication::applicationVersion());
+        m_client.setzeKennung(m_kennung->text());
         m_client.setzeZugang(z);
         m_client.pruefeVerbindung([this](bool ok, const QString &text) {
             m_pruefen->setEnabled(true);
@@ -177,10 +225,21 @@ EsvZugangDialog::EsvZugangDialog(QWidget *eltern) : QDialog(eltern)
                 m_entfernt = false;
             aktualisiere();
         });
+    // So geht der Kopf hinaus; der Kennschlüssel bleibt verdeckt.
+    const auto zeigeKopf = [this] {
+        const bool da = !m_token->text().trimmed().isEmpty() || (!m_entfernt && geheimspeicher().lies(kKonto, false).has_value());
+        const QString kopf = QString::fromUtf8(esvUserAgentAus(m_kennung->text(), da ? QStringLiteral("••••") : tr("(fehlt)")));
+        m_vorschau->setText(tr("Gesendet wird: User-Agent: %1").arg(kopf));
+    };
+    connect(m_kennung, &QLineEdit::textChanged, this, zeigeKopf);
+    connect(m_token, &QLineEdit::textChanged, this, zeigeKopf);
+    zeigeKopf();
     // Der Benutzername ist kein Geheimnis: anzeigen, wenn das ohne Rückfrage geht.
     m_benutzer->setText(ladeEsvZugang(false).benutzer);
     aktualisiere();
 }
+
+QString EsvZugangDialog::adresse() const { return m_adresse->text(); }
 
 void EsvZugangDialog::setzeEingabe(const QString &adresse, const QString &benutzer, const QString &kennwort, const QString &token) const
 {
@@ -236,6 +295,11 @@ void EsvZugangDialog::accept()
     QSettings s;
     s.setValue(kAdresse, adresse);
     s.setValue(kFassung, m_fassung->currentData().toString());
+    // Die Vorgabe nicht festschreiben: Sie soll der Programmversion folgen.
+    if (const QString k = m_kennung->text().trimmed(); k.isEmpty() || k == esvKennungVorgabe())
+        s.remove(kKennung);
+    else
+        s.setValue(kKennung, k);
 
     const bool neu = !m_kennwort->text().isEmpty() || !m_token->text().trimmed().isEmpty()
                      || m_benutzer->text().trimmed() != ladeEsvZugang(false).benutzer;

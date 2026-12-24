@@ -159,7 +159,7 @@ Schreibbar/anlegbar je Feld wie in [Media]. „Pflicht“ ist in der Wiki nicht 
 
 | API-Feld | Quelle im Modell | Lücke / Hinweis |
 |---|---|---|
-| Wettbewerb-`id` | nicht vorhanden | `Turnier` hat nur `turnierNummer` (Verband); WDSF-Wettbewerb-ID fehlt |
+| Wettbewerb-`id` | nicht vorhanden | seit 2026-12-24 `Turnier::wdsfNummer`; `turnierNummer` bleibt die Nummer des eigenen Verbands |
 | `discipline`, `age`, `division`, `type`, `coefficient`, `location`, `date` | `Turnier::turnierart`, `startgruppe`/`startklasse`, `datum`, `Turnierstaette::ort` | Abbildung DTV→WDSF-Begriffe fehlt (Disziplin, Altersgruppe, Division); nur lesen, nicht schreibbar |
 | Wettbewerb-`status` | `Turnierablauf::zustand`, `Ablaufschritt` | Kein WDSF-Status; Zuordnung Ablaufzustand→Status (Registering … Closed) neu |
 | Teilnehmer-`id` | nicht vorhanden | Rückgabe aus `POST participant` speichern (je `Meldung`) |
@@ -283,7 +283,7 @@ Was übernommen wird:
 | WDSF | Programm |
 | --- | --- |
 | Gruppe: Ort, erster und letzter Tag | Turnierstätte Ort, `datumVon`, `datumBis` |
-| Wettbewerb | Turnier, Wettbewerbsart „Einzel“ oder „Formation“, Zulassung „WDSF“; die Nummer des Wettbewerbs steht in `turnierNummer` |
+| Wettbewerb | Turnier, Wettbewerbsart „Einzel“ oder „Formation“, Zulassung „WDSF“; die Nummer des Wettbewerbs steht in `wdsfNummer` (eigenes Feld „WDSF-Nummer“ in den Turnierdaten). `turnierNummer` bleibt frei für die Nummer des DTV, die ein WDSF-Turnier in Deutschland zusätzlich hat. Dateien vom 2026-12-24 mit der WDSF-Nummer in `turnierNummer` liest `wdsfWettbewerbsnummer` weiter; die nächste Übernahme trägt sie um |
 | `discipline` STANDARD, LATIN, TEN DANCE | Turnierart Standard, Latein, Kombination mit den fünf bzw. zehn Tänzen |
 | `discipline` FORMATION LATIN, FORMATION STANDARD | Wettbewerbsart Formation, Turnierart Latein bzw. Standard, ein Tanz „Vortrag“ |
 | `age` („JUNIOR II“) | Startgruppe („Junior II“) |
@@ -306,7 +306,7 @@ Probe Formation 2026-12-24 mit `wdsf_abfrage uebernahme 8891` (Weltmeisterschaft
 
 ### Offizielle und Startliste in ein bestehendes Turnier
 
-Menü „Turnier“ → „WDSF: Offizielle und Startliste übernehmen …“ (`app/wdsfturnier.h`) wirkt auf das links gewählte Turnier. Der Dialog nimmt die Nummer des Wettbewerbs aus der Turniernummer eines WDSF-Turniers oder sucht die Wettbewerbe am Tag des Turniers mit gleicher Wettbewerbsart, Turnierart und Startgruppe; gibt es genau einen (oder genau einen am Ort der Veranstaltung), ist er vorgeschlagen. Offizielle und Startliste lassen sich einzeln wählen. „Abrufen und vergleichen“ holt die Daten und zeigt, was sich ändern würde; geändert wird erst mit „Übernehmen“, und zwar am dann aktuellen Stand der Veranstaltung. Im Netzbetrieb hält der Hauptrechner dabei die Sperre der Turnierliste; am Arbeitsplatz ist der Eintrag gesperrt.
+Menü „Turnier“ → „WDSF: Offizielle und Startliste übernehmen …“ (`app/wdsfturnier.h`) wirkt auf das links gewählte Turnier. Der Dialog nimmt die Nummer des Wettbewerbs aus dem Feld „WDSF-Nummer“ des Turniers oder sucht die Wettbewerbe am Tag des Turniers mit gleicher Wettbewerbsart, Turnierart und Startgruppe; gibt es genau einen (oder genau einen am Ort der Veranstaltung), ist er vorgeschlagen. Offizielle und Startliste lassen sich einzeln wählen. „Abrufen und vergleichen“ holt die Daten und zeigt, was sich ändern würde; geändert wird erst mit „Übernehmen“, und zwar am dann aktuellen Stand der Veranstaltung. Im Netzbetrieb hält der Hauptrechner dabei die Sperre der Turnierliste; am Arbeitsplatz ist der Eintrag gesperrt.
 
 Die Arbeit macht `uebernimmWdsfWettbewerb` (`wdsf/wdsfimport.h`), dieselbe Funktion wie beim Anlegen einer Veranstaltung:
 
@@ -359,6 +359,17 @@ Regeln:
 
 Probe gegen die echte API am 2026-12-24 (`wdsf_abfrage uebernahme <gruppe> ergebnisse`): Cluj Napoca (Gruppe 8643), 9 Wettbewerbe, 39 Runden, darunter World Open mit Kreuzrunden, gesetzten Paaren und absoluter Wertung in Halbfinale und Finale; 4 Runden weichen vom Rundenplan ab (die Chairperson ließ mehr Paare weiter als die Tabelle). Nachgerechnet 332 von 332 Plätzen wie bei der WDSF. World Open Standard 2016 mit Redance (Wettbewerb 49370, `uebernahme wettbewerb <nummer>`): 6 Runden, 58 von 58 Plätzen. Grand Slam Stuttgart 2019 (53997) mit Freilosen für Runde 2 und 3 und absoluter Wertung ab dem Viertelfinale: 7 Runden, 220 von 220 Plätzen. Formations-WM Bremen (Gruppe 8891): 3 Runden absolute Wertung, 14 von 14 Plätzen wie bei der WDSF.
 
+### Weltrangliste und Sternpaare
+
+Gebaut 2026-12-24: `src/wdsf/wdsfrangliste.cpp` (`wdsfRanglisteZumTurnier`, `wdsfSternpaare`, `uebernimmSternpaare`), Dialog `src/app/wdsfrangliste.*`, Menü Turnier, „WDSF: Weltrangliste und Sternpaare …“.
+
+- Abruf `ranking?ageGroup=…&discipline=…&division=General&date=…` für das gewählte Turnier. Altersgruppe ist die Startgruppe, Disziplin Standard, Latin oder Ten Dance. Vorbelegt ist der Erste des Turniermonats (WRL-Regeln § 7, Competition Management 1.13), höchstens der laufende Monat; das Datum lässt sich im Dialog ändern.
+- Die Tabelle zeigt die ganze Rangliste mit Platz, Punkten, Paar und Land, daneben Startnummer und Ankreuzfeld „Freilos“ für die Paare, die im Turnier gemeldet sind. Zugeordnet wird über die Kennung des Paares (`coupleId`), sonst über beide MIN.
+- Vorschlag: die bestplatzierten startenden Paare bis zur Höchstzahl der Rundentabelle des Regelwerks (`wdsfHoechstensGesetzt`), nur Plätze 1 bis 50. Hat das Turnier schon Freilose, bleiben diese angekreuzt. Für WDSF Open und International Open nennt die Tabelle keine Zahl; dort kreuzt die Turnierleitung von Hand an.
+- Übernehmen schreibt `Meldung::weltranglistenplatz` und `Turnier::weltranglisteStand` (neu im Modell und im Speicherformat, additiv) und setzt `Meldung::gesetztFuerRunde` auf 2 bzw. 0. Hat das Turnier schon Runden, bleiben die Freilose stehen und nur die Plätze werden eingetragen. Der Platz erscheint in der Meldeliste als Hinweis am Auswahlfeld für gesetzte Paare.
+- Probe 2026-12-24: World Open Standard Cluj (65310), Rangliste Adult Standard vom 2026-11-01 mit 706 Paaren. 41 der 49 startenden Paare stehen darin; die sechs bestplatzierten (Plätze 12, 13, 16, 27, 28, 33) sind genau die sechs, die dort gesetzt waren.
+- Nicht gebaut: Freilose für Runde 3 (zweite Stufe der Sternregel), Schwellen nach Meldezahl am Vorabend (6 ab 55, 12 ab 68, 16 ab 150 Meldungen), Sperre gegen das Zurücknehmen veröffentlichter Freilose, Ranglisten für Teams und Solo.
+
 ### Befund gegen die echte API (2026-12-24)
 
 - Token im Kopf `X-WDSF-API-Key` wird angenommen; `Accept: application/json` genügt, der `Content-Type` der Antwort nennt den Medientyp wie erwartet.
@@ -380,6 +391,6 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 
 ### Was fehlt
 
-- Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen, Rangliste anzeigen und Sternpaare zuordnen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
+- Oberfläche für die übrigen Abrufe: Bestand herunterladen und offline suchen, Lizenzen der Starter und Funktionäre prüfen. Die Abbildung auf `kern/modell.h` steht in Abschnitt 4.
 - Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“, „WDSF aktualisieren“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
 - Alles Schreibende: Offizielle und Startliste melden, Ergebnisse, Status, Zeitplan (Abschnitt 3).

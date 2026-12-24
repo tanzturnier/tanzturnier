@@ -63,7 +63,8 @@ A alleLizenztraeger(bool mitNamen)
             lizenztraeger("DE100000009", "Carl", "Zeder", {"WR-S-DM-Std"}, mitNamen)};
 }
 
-O turnier(int id, const QString &art, const QString &klasse, const QString &zeit, bool level2)
+O turnier(int id, const QString &art, const QString &klasse, const QString &zeit, bool level2, const QString &wettbewerbsart = {},
+          const QString &startgruppe = QStringLiteral("Hgr"))
 {
     const bool formation = id == EsvAttrappe::kTurnierFormation;
     O o{{"id", id},
@@ -74,9 +75,9 @@ O turnier(int id, const QString &art, const QString &klasse, const QString &zeit
         {"titel", QJsonValue()},
         {"veranstalter", verein(501, "TSC Erfunden Musterstadt")},
         {"ausrichter", verein(501, "TSC Erfunden Musterstadt")},
-        {"wettbewerbsart", formation ? "FormationStdLat" : "Einzel"},
-        {"turnierform", formation ? "LT" : "OT"},
-        {"startgruppe", "Hgr"},
+        {"wettbewerbsart", !wettbewerbsart.isEmpty() ? wettbewerbsart : formation ? QStringLiteral("FormationStdLat") : QStringLiteral("Einzel")},
+        {"turnierform", formation || wettbewerbsart == QLatin1String("FormationJMD") ? "LT" : wettbewerbsart.isEmpty() ? "OT" : "RLT"},
+        {"startgruppe", startgruppe},
         {"startklasseLiga", klasse},
         {"turnierart", art},
         {"zulassung", A{"DTV"}},
@@ -101,7 +102,13 @@ O veranstaltung(bool level2)
     A turniere{turnier(EsvAttrappe::kTurnierStandard, "Std", "D", "14:00", level2),
                turnier(EsvAttrappe::kTurnierLatein, "Lat", "C", "15:00", level2)};
     if (level2) // Formationen gibt es nur über Level 2
+    {
         turniere.append(turnier(EsvAttrappe::kTurnierFormation, "Lat", "OL", "18:00", level2));
+        turniere.append(turnier(EsvAttrappe::kTurnierJmdFormation, "JMD", "VL", "19:00", level2, "FormationJMD", "Jug"));
+        turniere.append(turnier(EsvAttrappe::kTurnierJmdSolo, "JMD", "A", "20:00", level2, "SoloWeiblich"));
+        turniere.append(turnier(EsvAttrappe::kTurnierJmdDuo, "JMD", "A", "20:30", level2, "Duo"));
+        turniere.append(turnier(EsvAttrappe::kTurnierMannschaft, "Std", "A", "21:00", level2, "Mannschaft"));
+    }
     O ausrichter = verein(501, "TSC Erfunden Musterstadt");
     ausrichter["kontaktTelefon"] = "01234 567890";
     ausrichter["kontaktEmail"] = "turnier@tsc-erfunden.example";
@@ -180,11 +187,37 @@ O startliste(bool veranstaltung, bool level2, bool formation)
                          {"personen", personen},
                          {"club", verein(501, "TSC Erfunden Musterstadt")},
                          {"staat", "GER"},
-                         {"meldungen", veranstaltung ? A{meldung(EsvAttrappe::kTurnierFormation, true, 3)} : A{}},
+                         {"meldungen", veranstaltung ? A{meldung(EsvAttrappe::kTurnierFormation, true, 12)} : A{}},
                          {"startbuch", A{O{{"wettbewerbsart", "FormationStdLat"}, {"turnierart", "Lat"}, {"startgruppe", "Hgr"}, {"startliga", "OL"},
                                            {"startklasse", QJsonValue()}, {"naechsteStartklasse", QJsonValue()}, {"punkte", QJsonValue()},
                                            {"platzierungen", QJsonValue()}, {"regeln", QJsonValue()}, {"flags", QJsonValue()}}}},
                          {"aufstellung", O{{"min", 6}, {"max", 8}, {"ausland", QJsonValue()}}}});
+    }
+    if (level2 && veranstaltung) {
+        // JMD: Formation als Team ohne Trainer, Solistin, Duo aus zwei Tänzerinnen.
+        A gruppe;
+        for (int i = 0; i < 3; ++i)
+            gruppe.append(person(QStringLiteral("DE40000000%1").arg(i), QStringLiteral("Jazz%1").arg(i), QStringLiteral("Tänzerin%1").arg(i), "w", true, true));
+        const auto jmdBuch = [](const char *art, const QJsonValue &liga, const QJsonValue &klasse) {
+            return A{O{{"wettbewerbsart", art}, {"turnierart", "JMD"}, {"startgruppe", "Hgr"}, {"startliga", liga}, {"startklasse", klasse},
+                       {"naechsteStartklasse", QJsonValue()}, {"punkte", QJsonValue()}, {"platzierungen", QJsonValue()}, {"regeln", QJsonValue()},
+                       {"flags", QJsonValue()}}};
+        };
+        starter.append(O{{"id", 80002},
+                         {"team", O{{"name", "Jazzwerk"}, {"kapitaen", QJsonValue()}, {"trainer", QJsonValue()}, {"musikTitel", "Nachtzug"}}},
+                         {"personen", gruppe}, {"club", verein(502, "TC Beispiel Neustadt")}, {"staat", "GER"},
+                         {"meldungen", A{meldung(EsvAttrappe::kTurnierJmdFormation, true, 7)}},
+                         {"startbuch", jmdBuch("FormationJMD", "VL", QJsonValue())},
+                         {"aufstellung", O{{"min", 8}, {"max", 16}, {"ausland", QJsonValue()}}}});
+        starter.append(O{{"id", 70010}, {"team", QJsonValue()}, {"personen", A{person("DE400000010", "Sina", "Solo", "w", true, true)}},
+                         {"club", verein(502, "TC Beispiel Neustadt")}, {"staat", "GER"},
+                         {"meldungen", A{meldung(EsvAttrappe::kTurnierJmdSolo, true)}}, {"startbuch", jmdBuch("SoloWeiblich", QJsonValue(), "A")},
+                         {"aufstellung", QJsonValue()}});
+        starter.append(O{{"id", 70011}, {"team", QJsonValue()},
+                         {"personen", A{person("DE400000011", "Dana", "Duett", "w", true, true), person("DE400000012", "Elif", "Zweit", "w", true, true)}},
+                         {"club", verein(501, "TSC Erfunden Musterstadt")}, {"staat", "GER"},
+                         {"meldungen", A{meldung(EsvAttrappe::kTurnierJmdDuo, true)}}, {"startbuch", jmdBuch("Duo", QJsonValue(), "A")},
+                         {"aufstellung", QJsonValue()}});
     }
     return {{"status", veranstaltung ? QJsonValue(1) : QJsonValue()},
             {"nachmeldungen", veranstaltung ? A{EsvAttrappe::kTurnierStandard} : A{}},
@@ -193,7 +226,7 @@ O startliste(bool veranstaltung, bool level2, bool formation)
 
 bool bekanntesTurnier(int id)
 {
-    return id == EsvAttrappe::kTurnierStandard || id == EsvAttrappe::kTurnierLatein || id == EsvAttrappe::kTurnierFormation;
+    return id == EsvAttrappe::kTurnierStandard || id == EsvAttrappe::kTurnierLatein || (id >= EsvAttrappe::kTurnierFormation && id <= EsvAttrappe::kTurnierMannschaft);
 }
 
 } // namespace
@@ -396,7 +429,7 @@ std::optional<HttpAntwort> EsvAttrappe::vorab(const QString &zeile, const HttpAn
         return r;
     }
     if (antworteMit > 0)
-        return meldung(antworteMit, fehlertext(antworteMit));
+        return meldung(antworteMit, antworteMit == 403 && !fehlertextFuer403.isEmpty() ? fehlertextFuer403 : fehlertext(antworteMit));
     // Level aus dem Medientyp. Die PDF-Zettel haben keinen (multipart).
     const QByteArray typ = schreiben ? a.value("Content-Type") : a.value("Accept");
     const QByteArray basis = "application/vnd.tanzsport.esv.v1." + name;

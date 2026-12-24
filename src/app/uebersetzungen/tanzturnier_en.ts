@@ -164,12 +164,40 @@
         <translation>%1 is barred from starting according to the ESV (%2 %3 %4).</translation>
     </message>
     <message>
+        <source>%1: Die Liga „%2“ führt das Regelwerk so nicht (z. B. Staffel der 2. Bundesliga); bitte in den Turnierdaten wählen.</source>
+        <translation>%1: the rules do not list the league “%2” in this form (e.g. division of the 2. Bundesliga); please choose it in the competition data.</translation>
+    </message>
+    <message>
+        <source>JMD (%1): Turnier, Starter und Meldungen sind angelegt. Einen Ablauf für JMD hat das Regelwerk des Programms noch nicht; diese Turniere lassen sich vorbereiten, aber noch nicht nach Regelwerk durchführen.</source>
+        <translation>JMD (%1): competition, competitors and entries have been created. The program&apos;s rules do not yet contain a procedure for JMD; these competitions can be prepared but not yet run according to the rules.</translation>
+    </message>
+    <message>
+        <source>Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.</source>
+        <translation>ESV competitor %1 comes without persons and without a team; not imported.</translation>
+    </message>
+    <message>
+        <source>Formationen und Gruppen sind mit Name, Verein, Trainer und Musiktitel übernommen. Die Aufstellung (%1 Personen laut ESV) führt das Programm nicht.</source>
+        <translation>Formations and groups are imported with name, club, coach and music title. The program does not keep the line-up (%1 persons according to the ESV).</translation>
+    </message>
+    <message>
         <source>Plätze weichen von der WDSF ab bei Startnummer %1.</source>
         <translation>Places differ from the WDSF for number %1.</translation>
     </message>
     <message>
         <source>Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen.</source>
         <translation>The last imported round is a redance. The rules in the program no longer provide for a redance; please check the field of the next round (seeded couples, directly qualified couples and those qualified from the redance) by hand.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist kein WDSF-Turnier.</source>
+        <translation>The competition is not a WDSF competition.</translation>
+    </message>
+    <message>
+        <source>Freilose nach der Weltrangliste gibt es nur für Paare in Standard, Latein und Kombination.</source>
+        <translation>Byes by world ranking exist only for couples in Standard, Latin and Ten Dance.</translation>
+    </message>
+    <message>
+        <source>Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.</source>
+        <translation>There is no world ranking for discipline “%1” and age group “%2”.</translation>
     </message>
 </context>
 <context>
@@ -9077,10 +9105,6 @@ It is created from all entered and present couples in the start list.</translati
         <translation>The ESV considers the data invalid (400).</translation>
     </message>
     <message>
-        <source>Die ESV nimmt Benutzername oder Kennwort nicht an.</source>
-        <translation>The ESV does not accept the user name or password.</translation>
-    </message>
-    <message>
         <source>Die ESV kennt diesen Eintrag nicht.</source>
         <translation>The ESV does not know this entry.</translation>
     </message>
@@ -9154,6 +9178,18 @@ It is created from all entered and present couples in the start list.</translati
             <numerusform>Connected. The ESV accepts credentials and software token (%n event visible).</numerusform>
             <numerusform>Connected. The ESV accepts credentials and software token (%n events visible).</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt den Kennschlüssel des Programms ab (403: %1).</source>
+        <translation>The ESV rejects the program&apos;s software token (403: %1).</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht.</source>
+        <translation>The ESV refuses the login: user name, password or software token is wrong.</translation>
+    </message>
+    <message>
+        <source>Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht (%1).</source>
+        <translation>The ESV refuses the login: user name, password or software token is wrong (%1).</translation>
     </message>
 </context>
 <context>
@@ -9461,8 +9497,8 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>The program does not yet import competition type “%1” from the ESV.</translation>
     </message>
     <message>
-        <source>Turnierart „%1“ führt das Programm nicht.</source>
-        <translation>The program does not run discipline “%1”.</translation>
+        <source>Turnierart „%1“ führt das Programm in dieser Wettbewerbsart nicht.</source>
+        <translation>The program does not run discipline “%1” in this competition type.</translation>
     </message>
 </context>
 <context>
@@ -9486,14 +9522,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Zugangsdaten ESV</source>
         <translation>ESV credentials</translation>
-    </message>
-    <message>
-        <source>https://… (vom DTV mit dem Kennschlüssel mitgeteilt)</source>
-        <translation>https://… (provided by the DTV with the software token)</translation>
-    </message>
-    <message>
-        <source>Adresse des Arbeitssystems oder der Sandbox, ohne „/api/v1“.</source>
-        <translation>Address of the production system or the sandbox, without “/api/v1”.</translation>
     </message>
     <message>
         <source>1.6.2 (gültig)</source>
@@ -9544,10 +9572,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <translation>Password</translation>
     </message>
     <message>
-        <source>Kennschlüssel</source>
-        <translation>Software token</translation>
-    </message>
-    <message>
         <source>Bitte zuerst Benutzer, Kennwort und Kennschlüssel eintragen.</source>
         <translation>Please enter user, password and software token first.</translation>
     </message>
@@ -9562,6 +9586,50 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Die Zugangsdaten ließen sich nicht im %1 speichern (%2). Sie gelten nur, bis das Programm endet.</source>
         <translation>The credentials could not be stored in the %1 (%2). They are valid only until the program ends.</translation>
+    </message>
+    <message>
+        <source>Adresse der ESV ohne „/api/v1“. Zum Erproben das Testsystem wählen.</source>
+        <translation>Address of the ESV without “/api/v1”. Choose the test system for trials.</translation>
+    </message>
+    <message>
+        <source>Arbeitssystem</source>
+        <translation>Production system</translation>
+    </message>
+    <message>
+        <source>Testsystem (QA)</source>
+        <translation>Test system (QA)</translation>
+    </message>
+    <message>
+        <source>Andere Adresse</source>
+        <translation>Other address</translation>
+    </message>
+    <message>
+        <source>Im Testsystem bleiben Ergebnisse ohne Folgen. Das Arbeitssystem ist der echte Bestand des DTV.</source>
+        <translation>Results in the test system have no consequences. The production system holds the DTV&apos;s real data.</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <source>Name und Version des Programms, wie sie der DTV zum Kennschlüssel erwartet, z. B. „Tanzturnier/1.0“. Der Kennschlüssel wird als „; Token=…“ angehängt.</source>
+        <translation>Name and version of the program as the DTV expects them with the software token, e.g. “Tanzturnier/1.0”. The software token is appended as “; Token=…”.</translation>
+    </message>
+    <message>
+        <source>User-Agent</source>
+        <translation>User-Agent</translation>
+    </message>
+    <message>
+        <source>Kennschlüssel (Software-Token)</source>
+        <translation>Software token</translation>
+    </message>
+    <message>
+        <source>(fehlt)</source>
+        <translation>(missing)</translation>
+    </message>
+    <message>
+        <source>Gesendet wird: User-Agent: %1</source>
+        <translation>Sent as: User-Agent: %1</translation>
     </message>
 </context>
 <context>
@@ -10490,10 +10558,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>No WDSF competition</translation>
     </message>
     <message>
-        <source>Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF. Die Nummer steht in den Turnierdaten im Feld Turniernummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein.</source>
-        <translation>No competition of this event carries a WDSF competition number. The number is in the competition data, field competition number; “WDSF: import officials, start list and results …” fills it in.</translation>
-    </message>
-    <message>
         <source>WDSF-Daten aktualisiert</source>
         <translation>WDSF data updated</translation>
     </message>
@@ -10504,6 +10568,22 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>%1 Turniere aktualisiert, %2 neue Meldungen.</source>
         <translation>%1 competitions updated, %2 new entries.</translation>
+    </message>
+    <message>
+        <source>WDSF: Welt&amp;rangliste und Sternpaare …</source>
+        <translation>WDSF: world &amp;ranking and star couples …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, zu dem die Weltrangliste geholt werden soll.</source>
+        <translation>Please select the competition on the left for which the world ranking should be fetched.</translation>
+    </message>
+    <message>
+        <source>Weltrangliste übernommen: %1 Paare mit Platz, %2 Freilose (%3 geändert).</source>
+        <translation>World ranking imported: %1 couples with rank, %2 byes (%3 changed).</translation>
+    </message>
+    <message>
+        <source>Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF. Die Nummer steht in den Turnierdaten im Feld WDSF-Nummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein.</source>
+        <translation>No competition of this event has a WDSF competition number. The number is in the competition data in the field WDSF number; “WDSF: import officials, start list and results …” fills it in.</translation>
     </message>
 </context>
 <context>
@@ -14680,6 +14760,10 @@ Differences:
         <source>Nr. %1 aus diesem Turnier nehmen? Der Starter bleibt in der zentralen Liste.</source>
         <translation>Remove no. %1 from this competition? The entrant stays in the central list.</translation>
     </message>
+    <message>
+        <source>Weltrangliste der WDSF: Platz %1 (Stand %2).</source>
+        <translation>WDSF world ranking: rank %1 (as of %2).</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartnummernDialog</name>
@@ -15123,6 +15207,22 @@ Only if Chairperson %1 has decided on the substitution: reason for the competiti
     <message>
         <source>Gerade Anzahl: Eine Mehrheit ist dann nicht immer eindeutig. Üblich ist eine ungerade Zahl von Wertungsrichtern.</source>
         <translation>Even number: a majority is then not always clear. An odd number of adjudicators is usual.</translation>
+    </message>
+    <message>
+        <source>Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld.</source>
+        <translation>Number of the competition at your own federation (DTV, ESV). The WDSF number has its own field.</translation>
+    </message>
+    <message>
+        <source>WDSF-Nummer</source>
+        <translation>WDSF number</translation>
+    </message>
+    <message>
+        <source>Nummer des Wettbewerbs bei der WDSF</source>
+        <translation>Competition number at the WDSF</translation>
+    </message>
+    <message>
+        <source>Über diese Nummer holt „WDSF aktualisieren“ Offizielle, Startliste und Ergebnisse. Ein WDSF-Turnier in Deutschland hat zusätzlich eine Turniernummer des DTV.</source>
+        <translation>“Update from WDSF” uses this number to fetch officials, start list and results. A WDSF competition in Germany additionally has a DTV competition number.</translation>
     </message>
 </context>
 <context>
@@ -18539,6 +18639,89 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
         <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfRanglisteDialog</name>
+    <message>
+        <source>Weltrangliste und Sternpaare</source>
+        <translation>World ranking and star couples</translation>
+    </message>
+    <message>
+        <source>Weltrangliste %1 %2 der WDSF. Angekreuzte Paare bekommen ein Freilos für die erste Runde und steigen in der zweiten ein. Maßgeblich ist die Rangliste vom Ersten des Turniermonats, ein Freilos gibt es nur für die Plätze 1 bis 50. Die Festlegung trifft die Chairperson.</source>
+        <translation>WDSF world ranking %1 %2. Ticked couples get a bye for the first round and enter in the second. The ranking of the first day of the month of the competition applies; a bye is only available for ranks 1 to 50. The chairperson decides.</translation>
+    </message>
+    <message>
+        <source>Stand der Rangliste</source>
+        <translation>Ranking as of</translation>
+    </message>
+    <message>
+        <source>Abrufen</source>
+        <translation>Fetch</translation>
+    </message>
+    <message>
+        <source>nur gemeldete Paare zeigen</source>
+        <translation>show entered couples only</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Rank</translation>
+    </message>
+    <message>
+        <source>Punkte</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>Land</source>
+        <translation>Country</translation>
+    </message>
+    <message>
+        <source>Startnr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Freilos</source>
+        <translation>Bye</translation>
+    </message>
+    <message>
+        <source>Plätze und Freilose übernehmen</source>
+        <translation>Import ranks and byes</translation>
+    </message>
+    <message>
+        <source>Rufe die Rangliste ab …</source>
+        <translation>Fetching the ranking …</translation>
+    </message>
+    <message>
+        <source>Die WDSF führt zu diesem Stand keine Rangliste.</source>
+        <translation>The WDSF has no ranking for this date.</translation>
+    </message>
+    <message>
+        <source>%1 (startet nicht)</source>
+        <translation>%1 (not starting)</translation>
+    </message>
+    <message>
+        <source>Platz %1 liegt hinter Platz %2: nach den Regeln kein Freilos.</source>
+        <translation>Rank %1 is behind rank %2: no bye according to the rules.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 startenden Paaren stehen in der Rangliste.</source>
+        <translation>%1 of %2 starting couples are in the ranking.</translation>
+    </message>
+    <message>
+        <source>Bei %1 Paaren sieht die Rundentabelle höchstens %2 Freilose vor; angekreuzt sind %3.</source>
+        <translation>For %1 couples the round table provides for at most %2 byes; %3 are ticked.</translation>
+    </message>
+    <message>
+        <source>Zu %1 Paaren nennt die Rundentabelle dieses Turniers keine Zahl der Freilose; angekreuzt sind %2.</source>
+        <translation>For %1 couples the round table of this competition gives no number of byes; %2 are ticked.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat schon Runden: Die Freilose bleiben, wie sie sind; übernommen werden nur die Plätze.</source>
+        <translation>The competition already has rounds: the byes stay as they are; only the ranks are imported.</translation>
     </message>
 </context>
 <context>

@@ -12,6 +12,7 @@
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
 #include <QTableWidget>
@@ -30,10 +31,11 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
 
     HttpServer http;
     int anfragen = 0, schreibend = 0;
-    QByteArray gesendet, inhaltstyp, summe;
+    QByteArray gesendet, inhaltstyp, summe, agent;
     const QByteArray anmeldung = "Basic " + QByteArray("verein:ganz-geheim").toBase64();
     const auto erlaubt = [&](const HttpAnfrage &a) {
         ++anfragen;
+        agent = a.value("User-Agent");
         return a.value("Authorization") == anmeldung && a.value("User-Agent").endsWith("; Token=nur-im-speicher");
     };
     const auto abgelehnt = [] { return HttpAntwort("application/json", "{\"code\":403,\"fehler\":\"Login inkorrekt\"}", HttpStatus::Forbidden); };
@@ -112,7 +114,15 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
     // Zugang
     {
         EsvZugangDialog d;
-        const bool ohneAdresse = pruefeZugang(d).contains(QStringLiteral("Adresse")) && anfragen == 0;
+        const bool vorschlag = d.adresse() == kEsvArbeitssystem && esvAdresse().isEmpty(); // nur Vorschlag, nichts gespeichert
+        d.systemWahl()->setCurrentIndex(1);
+        const bool test = d.adresse() == kEsvTestsystem;
+        d.setzeEingabe(QStringLiteral("https://esv.example.org/api/v1"), QString(), QString(), QString());
+        const bool andere = test && d.systemWahl()->currentIndex() == 2;
+        d.setzeEingabe(kEsvArbeitssystem + QStringLiteral("/api/v1"), QString(), QString(), QString());
+        const bool erkannt = andere && d.systemWahl()->currentIndex() == 0; // auch mit angehängtem /api/v1
+        d.setzeEingabe(QString(), QString(), QString(), QString());
+        const bool ohneAdresse = vorschlag && erkannt && pruefeZugang(d).contains(QStringLiteral("Adresse")) && anfragen == 0;
         d.setzeEingabe(QStringLiteral("http://esv.example.org"), QStringLiteral("verein"), QStringLiteral("ganz-geheim"), QStringLiteral("nur-im-speicher"));
         const bool offen = pruefeZugang(d).contains(QStringLiteral("https")) && anfragen == 0; // nie unverschlüsselt hinaus
         d.setzeEingabe(adresse, QStringLiteral("verein"), QString(), QString());
@@ -122,6 +132,13 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         const bool falsch = !text.startsWith(QStringLiteral("Verbunden")) && !text.contains(QStringLiteral("falsch")) && anfragen == 1;
         d.setzeEingabe(adresse, QStringLiteral("verein"), QStringLiteral("ganz-geheim"), QStringLiteral("nur-im-speicher"));
         const bool richtig = pruefeZugang(d).startsWith(QStringLiteral("Verbunden"));
+        // User-Agent: Vorgabe mit Programmversion, eintragbar; die Vorschau zeigt den Kennschlüssel nicht
+        const bool vorgabeKopf = d.kennungFeld()->text() == esvKennungVorgabe() && agent == esvKennungVorgabe().toUtf8() + "; Token=nur-im-speicher";
+        d.kennungFeld()->setText(QStringLiteral("Probeprogramm/0.9"));
+        const bool eigenerKopf = pruefeZugang(d).startsWith(QStringLiteral("Verbunden")) && agent == "Probeprogramm/0.9; Token=nur-im-speicher"
+                                 && d.kopfVorschau()->text().contains(QStringLiteral("Probeprogramm/0.9; Token="))
+                                 && !d.kopfVorschau()->text().contains(QStringLiteral("nur-im-speicher"));
+        pruefe(vorgabeKopf && eigenerKopf, QStringLiteral("ESV-Zugang: User-Agent mit Vorgabe und eigener Kennung, Kennschlüssel in der Vorschau verdeckt"));
         pruefe(ohneAdresse && offen && ohneDaten && falsch && richtig && d.fassungWahl()->currentIndex() == 0,
                QStringLiteral("ESV-Zugang: ohne Adresse, mit http oder ohne Daten keine Anfrage; falsches Kennwort abgelehnt, richtiges angenommen"));
         d.accept();
@@ -132,7 +149,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         imKlartext |= einst.value(k).toString().contains(QStringLiteral("nur-im-speicher")) || einst.value(k).toString().contains(QStringLiteral("ganz-geheim"));
     const EsvZugang z = ladeEsvZugang(false);
     pruefe(z.vollstaendig() && z.benutzer == QStringLiteral("verein") && !imKlartext && esvAdresse() == adresse
-               && esvFassung() == esv::Version::V1_6_2,
+               && esvFassung() == esv::Version::V1_6_2 && esvKennung() == QStringLiteral("Probeprogramm/0.9"),
            QStringLiteral("ESV-Zugang: gespeichert, Kennwort und Kennschlüssel nicht in den Einstellungen"));
 
     // Veranstaltung aus der ESV
@@ -140,10 +157,12 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         EsvVeranstaltungDialog d;
         const bool anfangs = !d.anlegeKnopf()->isEnabled();
         const bool geladen = warte([&] { return d.turnierliste()->topLevelItemCount() == 2; }) && d.veranstaltungsliste()->rowCount() == 1;
-        // Formationen führt der Import noch nicht: gesperrt und nicht angekreuzt.
+        // Auch die Formation lässt sich übernehmen; hier bleibt sie abgewählt.
         const bool wahl = geladen && d.turnierliste()->topLevelItem(0)->checkState(0) == Qt::Checked
-                          && d.turnierliste()->topLevelItem(1)->checkState(0) == Qt::Unchecked
-                          && !(d.turnierliste()->topLevelItem(1)->flags() & Qt::ItemIsEnabled);
+                          && d.turnierliste()->topLevelItem(1)->checkState(0) == Qt::Checked
+                          && d.turnierliste()->topLevelItem(1)->text(0).startsWith(QStringLiteral("Formation"));
+        if (wahl)
+            d.turnierliste()->topLevelItem(1)->setCheckState(0, Qt::Unchecked);
         pruefe(anfangs && wahl && d.anlegeKnopf()->isEnabled(),
                QStringLiteral("ESV-Veranstaltung: Liste und Turniere geladen, übernehmbare Turniere sind angekreuzt"));
         d.anlegeKnopf()->click();
@@ -186,7 +205,8 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             gesendet.clear();
             const bool los = d.sende() && d.sendet() && !d.sendeKnopf()->isEnabled();
             const bool durch = warte([&] { return !d.sendet(); }) && d.gesendet() && d.statusText().contains(QStringLiteral("angenommen"));
-            const bool kopf = alt ? inhaltstyp == "application/json" && summe == (soll.endergebnis ? soll.pruefsumme.toLatin1() : QByteArray())
+            const bool kennung = agent == "Probeprogramm/0.9; Token=nur-im-speicher"; // auch beim Senden
+            const bool kopf = !kennung ? false : alt ? inhaltstyp == "application/json" && summe == (soll.endergebnis ? soll.pruefsumme.toLatin1() : QByteArray())
                                   : inhaltstyp == "application/vnd.tanzsport.esv.v1.ergebnis.l2+json" && summe.isEmpty();
             pruefe(vorgabe && nein && los && durch && gesendet == soll.daten && !gesendet.isEmpty() && kopf,
                    QStringLiteral("ESV senden %1: erst nach Rückfrage, Bytes der Datei unverändert, Köpfe der Fassung").arg(name));

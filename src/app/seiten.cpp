@@ -992,6 +992,11 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         return e;
     };
     m_nummer = textfeld(tr("Turniernummer"), &Turnier::turnierNummer);
+    m_nummer->setToolTip(tr("Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld."));
+    m_wdsfNummer = textfeld(tr("WDSF-Nummer"), &Turnier::wdsfNummer);
+    m_wdsfNummer->setPlaceholderText(tr("Nummer des Wettbewerbs bei der WDSF"));
+    m_wdsfNummer->setToolTip(tr("Über diese Nummer holt „WDSF aktualisieren“ Offizielle, Startliste und Ergebnisse. Ein WDSF-Turnier in "
+                                "Deutschland hat zusätzlich eine Turniernummer des DTV."));
     m_kuerzel = textfeld(tr("Kürzel"), &Turnier::kuerzel);
     m_zulassung = textfeld(tr("Zulassung"), &Turnier::zulassung);
     m_zulassung->setPlaceholderText(tr("z. B. offen, nur Landesverband"));
@@ -1054,6 +1059,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         f.ankreuzliste(m_taenze);
         f.gruppe(tr("Angaben zur Meldung"));
         f.feld(tr("Turniernummer"), m_nummer);
+        f.feld(tr("WDSF-Nummer"), m_wdsfNummer);
         f.feld(tr("Kürzel"), m_kuerzel);
         f.feld(tr("Zulassung"), m_zulassung);
     });
@@ -1209,6 +1215,10 @@ void TurnierSeite::zeige(int index)
         w->blockSignals(true);
     m_titel->setText(qs(t->titel));
     m_nummer->setText(qs(t->turnierNummer));
+    {
+        const QSignalBlocker sperre(m_wdsfNummer);
+        m_wdsfNummer->setText(qs(t->wdsfNummer));
+    }
     m_kuerzel->setText(qs(t->kuerzel));
     m_zulassung->setText(qs(t->zulassung));
     setzeDatum(m_datum, t->datum);
@@ -1891,7 +1901,15 @@ void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
             stern->addItem(tr("gesetzt für Runde %1").arg(m.gesetztFuerRunde), m.gesetztFuerRunde);
         stern->setCurrentIndex(std::max(0, stern->findData(m.gesetztFuerRunde)));
         stern->setEnabled(!gesperrt);
-        stern->setToolTip(gesperrt ? tr("Nach dem Anlegen der ersten Runde nicht mehr änderbar.") : QString());
+        QStringList hilfe;
+        if (m.weltranglistenplatz > 0)
+            hilfe << tr("Weltrangliste der WDSF: Platz %1 (Stand %2).")
+                         .arg(m.weltranglistenplatz)
+                         .arg(QDate::fromString(QString::fromStdString(tu ? tu->weltranglisteStand : std::string()), Qt::ISODate)
+                                  .toString(datumsmuster(QStringLiteral("dd.MM.yyyy"))));
+        if (gesperrt)
+            hilfe << tr("Nach dem Anlegen der ersten Runde nicht mehr änderbar.");
+        stern->setToolTip(hilfe.join(QLatin1Char('\n')));
     }
 }
 

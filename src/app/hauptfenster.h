@@ -207,6 +207,7 @@ public:
     // Menü Turnier: Offizielle und Startliste des gewählten Turniers aus der WDSF-Datenbank.
     void wdsfUebernehmen();
     void wdsfAktualisieren(); // alle WDSF-Turniere der Veranstaltung
+    void wdsfRangliste();     // Weltrangliste und Sternpaare zum gewählten Turnier
     void zeigeWdsfKnopf();
     QPushButton *m_wdsfKnopf = nullptr;
     QString turnierlisteHalten();

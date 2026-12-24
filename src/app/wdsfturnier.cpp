@@ -113,8 +113,8 @@ WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &
     m_nummer = new QLineEdit(this);
     m_nummer->setValidator(new QIntValidator(1, 99999999, this));
     m_nummer->setPlaceholderText(tr("Nummer des Wettbewerbs bei der WDSF"));
-    if (t && verbandDesTurniers(*t) == Verband::WDSF && QString::fromStdString(t->turnierNummer).toInt() > 0)
-        m_nummer->setText(QString::fromStdString(t->turnierNummer));
+    if (t && wdsfWettbewerbsnummer(*t) > 0)
+        m_nummer->setText(QString::number(wdsfWettbewerbsnummer(*t)));
     form->addRow(tr("Wettbewerb"), m_nummer);
     m_liste = new QComboBox(this);
     m_liste->setMinimumWidth(460);
@@ -368,7 +368,7 @@ QString turniername(const Turnier &t)
         if (!x.empty())
             teile << QString::fromStdString(x);
     const QString name = t.titel.empty() ? teile.join(QStringLiteral(" · ")) : QString::fromStdString(t.titel);
-    return QStringLiteral("%1 (%2)").arg(name, QString::fromStdString(t.turnierNummer));
+    return QStringLiteral("%1 (%2)").arg(name).arg(wdsfWettbewerbsnummer(t));
 }
 
 } // namespace
@@ -377,7 +377,7 @@ std::vector<int> WdsfAktualisierenDialog::wdsfTurniere(const Veranstaltung &v)
 {
     std::vector<int> l;
     for (std::size_t i = 0; i < v.turniere.size(); ++i)
-        if (const Turnier &t = v.turniere[i]; verbandDesTurniers(t) == Verband::WDSF && QString::fromStdString(t.turnierNummer).toInt() > 0)
+        if (const Turnier &t = v.turniere[i]; wdsfWettbewerbsnummer(t) > 0)
             l.push_back(static_cast<int>(i));
     return l;
 }
@@ -465,7 +465,7 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
         const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
         for (const WdsfWettbewerbsdaten &d : daten.wettbewerbe)
             for (Turnier &t : kopie.turniere) {
-                if (QString::fromStdString(t.turnierNummer).toInt() != d.wettbewerb.id || verbandDesTurniers(t) != Verband::WDSF)
+                if (wdsfWettbewerbsnummer(t) != d.wettbewerb.id)
                     continue;
                 WdsfImportbericht b;
                 uebernimmWdsf(kopie, t, d, auswahl(), b, [this](const QString &land) { return kuerzel(land); }, jetzt);
@@ -534,7 +534,7 @@ void WdsfAktualisierenDialog::rufeAb()
         for (const Turnier &t : m_v.turniere)
             if (t.id == m_liste->item(i)->data(Qt::UserRole).toInt()) {
                 WdsfWettbewerb w;
-                w.id = QString::fromStdString(t.turnierNummer).toInt();
+                w.id = wdsfWettbewerbsnummer(t);
                 wettbewerbe << w;
             }
     }
