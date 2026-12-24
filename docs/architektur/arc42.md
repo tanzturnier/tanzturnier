@@ -1186,7 +1186,7 @@ flowchart LR
   - Ob eine Einblendung den Alphakanal braucht, entscheidet das gezeichnete Bild (`videoBrauchtAlpha`), nicht eine Regel über Elemente. Editor und Steuerfenster weisen darauf hin; verhindert wird nichts.
   - NDI bekommt unvormultipliziertes Alpha, umgerechnet nur für Bilder mit halbdurchsichtigen Punkten.
   - Wechselt der Inhalt einer stehenden Einblendung, entscheidet jedes Stück eines Elements für sich (eine Zeile, ein Element mit Bedingung): Was es vorher und nachher gibt, bleibt stehen und rollt den Text, was neu ist, tritt mit seiner Bewegung auf, was wegfällt, läuft sie rückwärts.
-  - Auf einen laufenden Aufbau aus eigenen Elementen wartet die nächste Einblendung höchstens eine Sekunde. Danach wird der Auftritt an seinem Stand abgelöst (`Videoablauf::stand`, `vonStand` in `zeichneVideouebergang`): Er geht von dort ab oder läuft, wenn nur der Inhalt wechselt, mit dem neuen Text zu Ende. Der Auslieferungszustand bleibt davon unberührt.
+  - Auf einen laufenden Aufbau aus eigenen Elementen wartet die nächste Einblendung höchstens eine Sekunde. Danach wird der Auftritt an seinem Stand abgelöst (`Videoablauf::staende`, `Videostand` in `zeichneVideouebergang`, je ein Stand für Einblendung, Tafel und kleine Uhr): Er geht von dort ab oder läuft, wenn nur der Inhalt wechselt, mit dem neuen Text zu Ende. Der Auslieferungszustand bleibt davon unberührt.
   - Die stehende Tafel und die kleine Uhr am Rand sind keine Einblendungen (`Videobild`), bekommen aber unter eigenen Schlüsseln (`kRandTafel`, `kRandUhr`) ein Layout aus Elementen. Gezeichnet wird es über eine Hilfsszene (`randszene`), sodass Auftritt, Abgang und Textwechsel denselben Code nutzen.
   - Entschlüsselte Bilder liegen in einem begrenzten Speicher (256 MiB); was verdrängt ist, entsteht aus der Vorlage der Szene neu.
 - **Verworfen:**
@@ -1194,7 +1194,7 @@ flowchart LR
   - HTML und CSS als Vorlagensprache (wie bei Browser-Quellen in OBS): bräuchte Qt WebEngine im Paket und hätte den festen Bildtakt des Bildgebers aufgegeben.
   - Vorlagen nur als Dateien neben dem Programm: Im Mehrplatzbetrieb hätte jeder Platz sie einzeln gebraucht.
 - **Folgen:**
-  - Der Baustein lässt sich nur als Ganzes verschieben und verkleinern. Wer seine Teile einzeln setzen will, baut die Einblendung aus Elementen und verzichtet bei Wertung, Zwischenstand und Punkten im Tanz auf diese Möglichkeit.
+  - Der Baustein lässt sich nur als Ganzes verschieben und verkleinern. Wer seine Teile einzeln setzen will, baut die Einblendung aus Elementen. Tabellen mit Zahlenspalten gehen dabei über einen Text, der nur `{werte}` oder `{spalten}` enthält und sein Feld in gleich breite Spalten teilt; die Breite des Namens richtet sich anders als im Baustein nicht nach der Spaltenzahl.
   - Mit Vorlagen kann halbdurchsichtiges Bild entstehen. Die Aussage „jeder Bildpunkt deckt ganz oder gar nicht“ gilt nur noch für den Auslieferungszustand.
   - Bilder und Schriften vergrößern die Veranstaltungsdatei und jede Übertragung im Mehrplatzbetrieb.
   - Neue Platzhalter und Elementarten lassen sich ergänzen, ohne `format` zu erhöhen, solange ältere Fassungen sie überlesen dürfen.
@@ -1229,6 +1229,7 @@ flowchart LR
 | 2026-12-24 | Videoausgabe: Ausgabefenster umschaltbar zwischen Prozessor und Grafikkarte, Rückfall mit Meldung, Schalter `--video-messen` (5.3, ADR-24, 2.1 private Header von Qt Gui) | Nutzerauftrag |
 | 2026-12-24 | Videovorlagen (ADR-29): Stil, Baustein und freie Elemente mit Platzhaltern und Stützpunkten, grafischer Editor (`app/videoeditor.*`), Datei `*.tzvideo`, Auswahl je Veranstaltung, Hinweis auf den Alphakanal, NDI mit unvormultipliziertem Alpha; Schalter `--video-vorlagen`, `docs/videovorlagen.md` | Nutzerauftrag |
 | 2026-12-24 | Videovorlagen, zweiter Schritt (ADR-29): zeilenweiser Wechsel beim Blättern, Unterbrechen langer Auftritte nach einer Sekunde, Layouts für Tafel und kleine Uhr am Rand, vollständigere Layouts aus Elementen (Logo, Legende, Land, Zeilenfarben), Duplizieren, Kopieren und Layout übernehmen im Editor, begrenzter Bildspeicher | offene Befunde der TV-Prüfung |
+| 2026-12-24 | Videovorlagen, dritter Schritt (ADR-29): Ablösung auch für Tafel und kleine Uhr, Zahlenspalten aus Elementen (`{werte}`, `{spalten}`), Fläche mit `mindestbreite`, Bedingungen mit Umkehr und `flaggen`, Legende im Takt der Zeilen, Tafeltausch beim Vorlagenwechsel, Mausprobe des Editors. |
 | 2026-12-24 | Videoausgabe: Freigabe des Ergebnisses für Maus und Stream Deck, an den Ergebnisstand gebunden; Ausgabe beginnt leer; Sperre bei offener Stichrunde um Platz 1 und bei Hoffnungsrunde ohne Folgerunde (`folgerundeOhneBeste`, auch Saalmonitor); Windows-Pakete enthalten Microsoft-Laufzeit und OpenSSL | Fünf Prüfungen der Videoausgabe |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Sprachgerüst der Oberfläche mit Umschalter, englische Digi-Seiten, `rundenNameEnglisch` in `kern/rundenablauf`; Tests `tst_sprache`, `uebersetzungskontexte`, `digi_live` | Nutzerauftrag |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Oberfläche und Videoausgabe vollständig englisch, Namen aus dem Kern über `app/anzeigenamen` | Nutzerauftrag |

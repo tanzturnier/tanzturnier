@@ -6233,8 +6233,24 @@ Only in justified exceptional cases. Reason for the competition report:</transla
         <translation>The in-animation takes %1 seconds. If the next graphic is sent during that time, it is cut off after one second.</translation>
     </message>
     <message>
-        <source>„%1“ braucht für den Auftritt länger als eine Sekunde. Folgt in dieser Zeit etwas Neues, springt das Stück ins fertige Bild.</source>
-        <translation>“%1” takes longer than one second to animate in. If something new follows during that time, the piece jumps to its finished state.</translation>
+        <source>Spaltenköpfe</source>
+        <translation>Column heads</translation>
+    </message>
+    <message>
+        <source>Name ohne Flaggen</source>
+        <translation>Name without flags</translation>
+    </message>
+    <message>
+        <source>Name neben den Zahlen</source>
+        <translation>Name beside the figures</translation>
+    </message>
+    <message>
+        <source>Name neben den Zahlen, ohne Flaggen</source>
+        <translation>Name beside the figures, without flags</translation>
+    </message>
+    <message>
+        <source>Überschrift neben den Spaltenköpfen</source>
+        <translation>Heading beside the column heads</translation>
     </message>
 </context>
 <context>
@@ -17216,6 +17232,28 @@ e.g. from “Couple” to “Official” or from “Result” to “Eliminated�
     <message>
         <source>Element einfügen</source>
         <translation>Paste element</translation>
+    </message>
+    <message>
+        <source>fest</source>
+        <translation>fixed</translation>
+    </message>
+    <message>
+        <source>Größer als 0: Die Fläche wird so schmal, wie die Texte in ihr es zulassen, aber nicht schmaler als dieser Wert.
+Das gezeichnete Feld ist dann die größte Breite, die linke Kante bleibt stehen.</source>
+        <translation>Above 0: the area becomes as narrow as the texts inside it allow, but not narrower than this value.
+The drawn field is then the largest width; the left edge stays in place.</translation>
+    </message>
+    <message>
+        <source>Breite nach Text</source>
+        <translation>Width follows text</translation>
+    </message>
+    <message>
+        <source>Schmal bis:</source>
+        <translation>Narrow down to:</translation>
+    </message>
+    <message>
+        <source>Flaggen in der Liste</source>
+        <translation>Flags in the list</translation>
     </message>
 </context>
 <context>

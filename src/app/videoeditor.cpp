@@ -468,6 +468,7 @@ VideoEditor::VideoEditor(const QList<Videovorlage> &vorlagen, const QString &gew
     auto *ml = new QVBoxLayout(mitte);
     ml->setContentsMargins(0, 0, 0, 0);
     m_flaeche = new VideoEditorFlaeche(this);
+    m_flaeche->setObjectName(QStringLiteral("zeichenflaeche"));
     ml->addWidget(m_flaeche, 1);
     auto *leiste = new QHBoxLayout;
     m_abspielen = new QPushButton(tr("&Abspielen"));
@@ -797,7 +798,17 @@ QWidget *VideoEditor::baueElementseite()
             aendereElement(tr("Ecken"), [v](Vorlagenelement &e) { e.radius = v; }, QStringLiteral("radius"));
     });
     f->addRow(tr("Runde Ecken:"), m_radius);
-    m_fuerFlaeche << m_farbe << f->labelForField(m_farbe) << m_mitVerlauf << m_farbeBis << m_senkrecht << m_radius << f->labelForField(m_radius);
+    m_mindestbreite = zahl(0, 1920, 2);
+    m_mindestbreite->setSpecialValueText(tr("fest"));
+    m_mindestbreite->setToolTip(tr("Größer als 0: Die Fläche wird so schmal, wie die Texte in ihr es zulassen, aber nicht schmaler als dieser Wert.\n"
+                                   "Das gezeichnete Feld ist dann die größte Breite, die linke Kante bleibt stehen."));
+    connect(m_mindestbreite, &QDoubleSpinBox::valueChanged, this, [this](double v) {
+        if (!m_laden)
+            aendereElement(tr("Breite nach Text"), [v](Vorlagenelement &e) { e.mindestbreite = v; });
+    });
+    f->addRow(tr("Schmal bis:"), m_mindestbreite);
+    m_fuerFlaeche << m_farbe << f->labelForField(m_farbe) << m_mitVerlauf << m_farbeBis << m_senkrecht << m_radius << f->labelForField(m_radius)
+                  << m_mindestbreite << f->labelForField(m_mindestbreite);
 
     // Text
     m_text = new QLineEdit;
@@ -1408,6 +1419,7 @@ void VideoEditor::ladeEigenschaften()
         m_bedingungFeld->addItem(QStringLiteral("{%1}").arg(p.name), p.name);
     }
     m_bedingungFeld->addItem(tr("Flagge"), QStringLiteral("flagge"));
+    m_bedingungFeld->addItem(tr("Flaggen in der Liste"), QStringLiteral("flaggen"));
     m_bedingungFeld->addItem(tr("Zeile hervorgehoben"), QStringLiteral("hervor"));
     m_bedingungFeld->addItem(tr("jede zweite Zeile"), QStringLiteral("gerade"));
     m_bedingungFeld->addItem(tr("Logo vorhanden"), QStringLiteral("logo"));
@@ -1431,6 +1443,7 @@ void VideoEditor::ladeEigenschaften()
         m_mitVerlauf->setChecked(e->verlauf);
         m_senkrecht->setChecked(e->verlaufSenkrecht);
         m_radius->setValue(e->radius);
+        m_mindestbreite->setValue(e->mindestbreite);
         m_text->setText(e->text);
         m_stilschrift->setChecked(e->schrift.isEmpty());
         m_schrift->setEnabled(!e->schrift.isEmpty());
@@ -1731,6 +1744,11 @@ void VideoEditor::kopiere()
     for (const Vorlagenbild &b : v->bilder)
         if (m_ablage->art == Elementart::Bild && b.kennung == m_ablage->bild)
             m_ablageBild = b;
+    m_ablageSchrift.reset();
+    if (m_ablage->art == Elementart::Text && !m_ablage->schrift.isEmpty())
+        for (const Vorlagenschrift &x : v->schriften)
+            if (vorlagenschriftFamilien(x).contains(m_ablage->schrift, Qt::CaseInsensitive))
+                m_ablageSchrift = x;
     ladeEigenschaften(); // „Einfügen“ wird bedienbar
 }
 
@@ -1756,6 +1774,8 @@ void VideoEditor::fuegeKopieEin()
         // Das Bild reist mit, wenn die Zielvorlage es nicht kennt.
         if (m_ablageBild && std::none_of(v->bilder.begin(), v->bilder.end(), [this](const Vorlagenbild &b) { return b.kennung == m_ablageBild->kennung; }))
             v->bilder << *m_ablageBild;
+        if (m_ablageSchrift && std::none_of(v->schriften.begin(), v->schriften.end(), [this](const Vorlagenschrift &x) { return x.daten == m_ablageSchrift->daten; }))
+            v->schriften << *m_ablageSchrift;
         // Liegt an derselben Stelle schon das gleiche Element, rückt die Kopie ein Stück weiter.
         while (std::any_of(l->elemente.begin(), l->elemente.end(), [&e](const Vorlagenelement &x) { return x.feld == e.feld && x.art == e.art; }))
             e.feld.translate(24, 24);
