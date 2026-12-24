@@ -172,6 +172,22 @@ void zeichneVideouebergang(QPainter &p, const QRect &flaeche, const Videoszene &
 // Beispielbilder aller Einblendungen der Demo-Veranstaltung als PNG (1920×1080)
 // in `ordner`; liefert die Zahl der Fehler. Für `--video-beispiele ORDNER`.
 int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht = nullptr);
+// Umschalten und Rückfall prüfen und beide Zeichenwege in echten Fenstern messen
+// (Zeichenzeit, ausgelassene Bilder), 1920×1080 und 3840×2160. Für `--video-messen`.
+QStringList messeVideowege(int *fehler);
+
+// Womit das Ausgabefenster arbeitet. Gezeichnet wird auf beiden Wegen vom
+// selben Code in dieselben Bildpunkte; „Grafikkarte“ zeigt die Bilder über
+// videogpu.h im Takt des Bildschirms (ADR-24).
+enum class Zeichenweg { Prozessor, Grafikkarte };
+
+// Zeitpunkte und Zeichenzeiten der Bilder einer Messung.
+struct Videomessung {
+    QList<qint64> fertigNs;
+    QList<qint64> zeichnenNs;
+};
+
+class VideoGpuflaeche;
 
 // Zeichenfläche; als Vorschau im Steuerfenster und als Ausgabefenster.
 class VideoAusgabe : public QWidget {
@@ -183,13 +199,23 @@ public:
     // schneidet dann sofort.
     void zeige(const Videoszene &s, const Videogestaltung &g);
     void setzeBewegt(bool an) { m_bewegt = an; }
-    bool laeuft() const { return m_takt.isActive(); }
+    bool laeuft() const { return m_laeuft; }
     const Videoszene &szene() const { return m_szene; }
+    // Wechselt sofort, auch mitten in einer Bewegung; Bild und Warteschlange
+    // bleiben. Geht die Grafikkarte nicht, bleibt der Prozessor, `grund` sagt, warum.
+    bool setzeZeichenweg(Zeichenweg w, QString *grund = nullptr);
+    Zeichenweg zeichenweg() const { return m_flaeche ? Zeichenweg::Grafikkarte : Zeichenweg::Prozessor; }
+    VideoGpuflaeche *gpuflaeche() const { return m_flaeche; }
+    void setzeMessung(Videomessung *m) { m_messung = m; }
 
 signals:
     void geschlossen();
+    // Die Grafikkarte ist ausgefallen, der Prozessor hat übernommen.
+    void zeichenwegGefallen(const QString &grund);
 
 protected:
+    bool event(QEvent *e) override;
+    void resizeEvent(QResizeEvent *e) override;
     void paintEvent(QPaintEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
     void closeEvent(QCloseEvent *e) override;
@@ -197,14 +223,23 @@ protected:
 
 private:
     void beginne(const Videoszene &s);
+    void setzeLaeuft(bool an);
+    void schalteWeiter();        // Bewegung zu Ende? Nächste aus der Warteschlange?
+    void fordereBild();          // auf dem gewählten Weg neu zeichnen
+    void male(QPainter &p);      // ganze Fläche, in Fensterpunkten
 
     Videoszene m_szene; // Ziel; steht, solange keine Bewegung läuft
     Videoszene m_von;
     std::optional<Videoszene> m_danach;
     Videogestaltung m_gestaltung;
     bool m_bewegt = false;
-    QBasicTimer m_takt;
+    bool m_laeuft = false;
+    QBasicTimer m_takt;  // Bildtakt beim Prozessor; bei der Grafikkarte gibt ihn der Bildwechsel
+    QBasicTimer m_wacht; // überwacht die Grafikkarte
     QElapsedTimer m_zeit;
+    QWidget *m_rahmen = nullptr;          // bettet m_flaeche ein und besitzt sie
+    VideoGpuflaeche *m_flaeche = nullptr; // nullptr = Prozessor
+    Videomessung *m_messung = nullptr;
 };
 
 class VideoSteuerung : public QDialog {
@@ -253,6 +288,10 @@ public:
     // beginnt leer: Was vorher geprobt wurde, geht nicht von selbst hinaus.
     void setzeAusgabeAktiv(bool an);
     bool ausgabeAktiv() const { return m_ausgabe != nullptr; }
+    // Zeichenweg des Ausgabefensters, auch bei laufender Ausgabe. Speichert die Wahl.
+    void setzeZeichenweg(Zeichenweg w);
+    Zeichenweg zeichenweg() const { return m_zeichenweg; }
+    const QString &zeichenhinweis() const { return m_zeichenhinweis; }
 
 protected:
     // Esc schließt das Steuerfenster nicht (die Ausgabe liefe sonst mit zu).
@@ -278,6 +317,7 @@ private:
     void pruefeSendung();
     void uhrTakt();
     void zeigeHinweise();
+    void meldeZeichenwegGefallen(const QString &grund);
     void starteAutoAus();
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
@@ -309,12 +349,14 @@ private:
     QHash<int, QString> m_freigegeben; // freigabeSchluessel() → Ergebnisstand bei der Freigabe
     QString m_freigabehinweis;  // warum eine Freigabe erloschen ist
     Videogestaltung m_gestaltung;
+    Zeichenweg m_zeichenweg = Zeichenweg::Prozessor;
+    QString m_zeichenhinweis;   // warum die Grafikkarte nicht (mehr) genutzt wird
     bool m_fuellt = false;
 
     QFormLayout *m_form;
     QHBoxLayout *m_filterZeile;
     QComboBox *m_tagFilter, *m_flaechenFilter; // Eintrag 0 = alle
-    QComboBox *m_turnier, *m_runde, *m_tanz, *m_paar, *m_offizieller, *m_platz, *m_bildschirm, *m_hintergrund;
+    QComboBox *m_turnier, *m_runde, *m_tanz, *m_paar, *m_offizieller, *m_platz, *m_bildschirm, *m_hintergrund, *m_zeichenmit;
     QSpinBox *m_gruppe, *m_seite;
     QLineEdit *m_text1, *m_text2;
     QButtonGroup *m_bilder;

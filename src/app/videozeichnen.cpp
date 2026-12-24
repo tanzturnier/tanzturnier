@@ -5,6 +5,7 @@
 // Bildmischer sauber trennt (keine halbtransparenten Ränder auf der Key-Farbe).
 #include "videoausgabe.h"
 #include "videofernsteuerung.h"
+#include "videogpu.h"
 
 #include "demo.h"
 #include "flaggen.h"
@@ -23,6 +24,7 @@
 #include <QEvent>
 #include <QFont>
 #include <QFontMetricsF>
+#include <QGuiApplication>
 #include <QImage>
 #include <QKeyEvent>
 #include <QLineEdit>
@@ -38,11 +40,14 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QRectF>
+#include <QScreen>
+#include <QSettings>
 #include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTime>
 #include <QTimer>
+#include <QVariant>
 
 #include <algorithm>
 #include <cmath>
@@ -703,6 +708,226 @@ void zeichneVideoszene(QPainter &p, const QRect &flaeche, const Videoszene &s, c
     zeichneVideouebergang(p, flaeche, s, s, 0, g);
 }
 
+namespace {
+
+// Ereignisse bearbeiten, bis `fertig()` oder die Zeit um ist.
+template <typename F>
+bool warteBis(F &&fertig, int hoechstensMs = 4000)
+{
+    QElapsedTimer z;
+    z.start();
+    while (!fertig() && z.elapsed() < hoechstensMs)
+        QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 20);
+    return fertig();
+}
+
+// Umschalten und Rückfall am Steuerfenster mit laufender Ausgabe. Öffnet das
+// Ausgabefenster. Liefert die Zahl der Fehler.
+int pruefeZeichenwege(QStringList *bericht)
+{
+    int fehler = 0;
+    auto probe = [&](bool gut, const QString &name) {
+        if (!gut)
+            ++fehler;
+        if (bericht)
+            *bericht << (gut ? QStringLiteral("Zeichenwegprobe in Ordnung: %1") : QStringLiteral("FEHLER: Zeichenwegprobe %1")).arg(name);
+    };
+    // Einstellung des Benutzers und Schalter der Umgebung danach wiederherstellen.
+    struct Merker {
+        QString schluessel = QStringLiteral("video/zeichnenMit");
+        QVariant alt = QSettings().value(schluessel);
+        QByteArray umgebung = qgetenv("TANZTURNIER_VIDEO_GPU");
+        ~Merker()
+        {
+            if (alt.isValid())
+                QSettings().setValue(schluessel, alt);
+            else
+                QSettings().remove(schluessel);
+            if (umgebung.isEmpty())
+                qunsetenv("TANZTURNIER_VIDEO_GPU");
+            else
+                qputenv("TANZTURNIER_VIDEO_GPU", umgebung);
+        }
+    } merker;
+    QSettings().remove(merker.schluessel);
+
+    const Veranstaltung v = druckDemo();
+    VideoSteuerung st(v);
+    probe(st.zeichenweg() == Zeichenweg::Prozessor, QStringLiteral("Vorgabe ist der Prozessor"));
+    st.setzeTurnier(0);
+    st.setzeAusgabeAktiv(true);
+    VideoAusgabe *a = st.ausgabe();
+    st.waehle(Videobild::Tanz);
+    st.sende();
+    warteBis([&] { return !a->laeuft(); });
+    // Was der Prozessor zeigt, muss dem Sendebild entsprechen, nie schwarz oder leer.
+    auto zeigtSendung = [&] {
+        const QImage ist = a->grab().toImage().convertToFormat(QImage::Format_RGB32);
+        QImage soll(ist.size(), QImage::Format_RGB32);
+        soll.setDevicePixelRatio(ist.devicePixelRatio());
+        VideoAusgabe b;
+        b.resize(a->size());
+        Videogestaltung g; // Gestaltung wie im Steuerfenster gespeichert
+        QSettings e;
+        g.uhrZusatz = e.value(QStringLiteral("video/uhrZusatz"), false).toBool();
+        g.keyfarbe = QColor(e.value(QStringLiteral("video/keyfarbe"), g.keyfarbe.name()).toString());
+        g.hintergrund = static_cast<Videohintergrund>(e.value(QStringLiteral("video/hintergrund"), static_cast<int>(g.hintergrund)).toInt());
+        g.bildPfad = e.value(QStringLiteral("video/bild")).toString();
+        b.zeige(st.sendeszene(), g);
+        b.render(&soll);
+        return ist == soll && a->szene() == st.sendeszene();
+    };
+    probe(zeigtSendung(), QStringLiteral("Prozessor zeigt das Sendebild"));
+
+    // Keine Grafikkarte: Wahl mitten in einer Bewegung, die Sendung läuft weiter.
+    qputenv("TANZTURNIER_VIDEO_GPU", "aus");
+    st.waehle(Videobild::Paar);
+    st.sende();
+    st.setzeZeichenweg(Zeichenweg::Grafikkarte);
+    probe(st.zeichenweg() == Zeichenweg::Prozessor && a->zeichenweg() == Zeichenweg::Prozessor && !st.zeichenhinweis().isEmpty(),
+          QStringLiteral("ohne Grafikkarte bleibt der Prozessor, das Steuerfenster meldet es"));
+    probe(a->laeuft() && a->szene() == st.sendeszene(), QStringLiteral("und die laufende Bewegung geht weiter"));
+    warteBis([&] { return !a->laeuft(); });
+    probe(zeigtSendung(), QStringLiteral("und die Einblendung bleibt stehen"));
+    probe(QSettings().value(merker.schluessel).toString() == QLatin1String("prozessor"),
+          QStringLiteral("gespeichert bleibt der Prozessor"));
+
+    // Mit Grafikkarte; hier genügt auch ein Software-Treiber.
+    qputenv("TANZTURNIER_VIDEO_GPU", "software");
+    st.waehle(Videobild::Tanz);
+    st.sende();
+    st.setzeZeichenweg(Zeichenweg::Grafikkarte);
+    if (a->zeichenweg() != Zeichenweg::Grafikkarte) {
+        if (bericht)
+            *bericht << QStringLiteral("Zeichenwegprobe mit Grafikkarte übersprungen: %1").arg(st.zeichenhinweis());
+        return fehler;
+    }
+    if (bericht)
+        *bericht << QStringLiteral("Grafikkarte im Ausgabefenster: %1").arg(a->gpuflaeche()->name());
+    auto gpuZeigt = [&] { return a->gpuflaeche() && a->gpuflaeche()->zeigtBild(); };
+    probe(a->laeuft() && a->szene() == st.sendeszene() && st.zeichenhinweis().isEmpty(),
+          QStringLiteral("Umschalten auf die Grafikkarte mitten in der Bewegung"));
+    probe(QSettings().value(merker.schluessel).toString() == QLatin1String("grafikkarte"), QStringLiteral("Wahl gespeichert"));
+    probe(warteBis(gpuZeigt), QStringLiteral("Grafikkarte zeigt Bilder"));
+    probe(warteBis([&] { return !a->laeuft(); }) && a->szene() == st.sendeszene(),
+          QStringLiteral("Bewegung kommt mit der Grafikkarte ans Ende"));
+    const Videoszene tanz = st.sendeszene();
+    st.waehle(Videobild::Paar);
+    st.sende();
+    st.waehle(Videobild::Pause);
+    st.sende();
+    probe(a->laeuft() && !(a->szene() == st.sendeszene()) && !(a->szene() == tanz), QStringLiteral("Warteschlange mit der Grafikkarte"));
+    probe(warteBis([&] { return !a->laeuft(); }) && a->szene() == st.sendeszene(), QStringLiteral("und die nächste Einblendung folgt"));
+    st.waehle(Videobild::Tanz);
+    st.sende();
+    st.setzeZeichenweg(Zeichenweg::Prozessor);
+    probe(a->laeuft() && !a->gpuflaeche() && a->szene() == st.sendeszene(), QStringLiteral("zurück zum Prozessor mitten in der Bewegung"));
+    warteBis([&] { return !a->laeuft(); });
+    probe(zeigtSendung(), QStringLiteral("und das Sendebild stimmt"));
+
+    // Gerät geht verloren, während ein Bild steht: niemand sendet etwas Neues.
+    st.setzeZeichenweg(Zeichenweg::Grafikkarte);
+    probe(warteBis(gpuZeigt), QStringLiteral("erneut auf die Grafikkarte"));
+    warteBis([] { return false; }, 400); // bis kein Bild mehr aussteht
+    a->gpuflaeche()->simuliereAusfall();
+    QElapsedTimer z;
+    z.start();
+    const bool bemerkt = warteBis([&] { return !a->gpuflaeche(); });
+    probe(bemerkt, QStringLiteral("Ausfall bei stehendem Bild bemerkt nach %1 ms").arg(z.elapsed()));
+    probe(st.zeichenweg() == Zeichenweg::Prozessor && !st.zeichenhinweis().isEmpty() && zeigtSendung(),
+          QStringLiteral("Prozessor übernimmt dasselbe Bild, das Steuerfenster meldet es"));
+
+    // Esc kommt beim Kindfenster der Grafikkarte an und beendet trotzdem die Ausgabe.
+    st.setzeZeichenweg(Zeichenweg::Grafikkarte);
+    warteBis(gpuZeigt);
+    if (a->gpuflaeche()) {
+        a->setCursor(Qt::BlankCursor);
+        probe(a->gpuflaeche()->cursor().shape() == Qt::BlankCursor, QStringLiteral("Mauszeiger bleibt mit der Grafikkarte verborgen"));
+        QKeyEvent druck(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QCoreApplication::sendEvent(a->gpuflaeche(), &druck);
+    }
+    probe(!st.ausgabeAktiv(), QStringLiteral("Esc beendet die Ausgabe auch mit der Grafikkarte"));
+    // Neu gestartete Ausgabe nimmt die gespeicherte Wahl.
+    st.setzeAusgabeAktiv(true);
+    probe(st.ausgabe() && st.ausgabe()->gpuflaeche(), QStringLiteral("neu gestartete Ausgabe nutzt die gespeicherte Wahl"));
+    st.setzeAusgabeAktiv(false);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return fehler;
+}
+
+} // namespace
+
+QStringList messeVideowege(int *fehler)
+{
+    QStringList bericht;
+    *fehler = pruefeZeichenwege(&bericht);
+    const Veranstaltung v = druckDemo();
+    const Videogestaltung g;
+    QList<Videoszene> folge;
+    for (const Videobild b : {Videobild::Ergebnis, Videobild::Wertung, Videobild::Siegerehrung, Videobild::Nichts}) {
+        Videowahl w;
+        w.turnier = 0;
+        w.runde = static_cast<int>(v.turniere.at(0).runden.size()) - 1;
+        w.bild = b;
+        folge << baueVideoszene(v, w);
+    }
+    for (const QSize &groesse : {QSize(1920, 1080), QSize(3840, 2160)})
+        for (const Zeichenweg weg : {Zeichenweg::Prozessor, Zeichenweg::Grafikkarte}) {
+            const QString kopf = QStringLiteral("%1 %2×%3")
+                                     .arg(weg == Zeichenweg::Prozessor ? QStringLiteral("Prozessor") : QStringLiteral("Grafikkarte"))
+                                     .arg(groesse.width())
+                                     .arg(groesse.height());
+            VideoAusgabe a;
+            a.setWindowFlag(Qt::FramelessWindowHint);
+            a.setzeBewegt(true);
+            a.resize((QSizeF(groesse) / a.devicePixelRatio()).toSize());
+            a.show();
+            QString grund;
+            if (!a.setzeZeichenweg(weg, &grund)) {
+                bericht << QStringLiteral("%1: übersprungen, %2").arg(kopf, grund);
+                continue;
+            }
+            a.zeige(Videoszene(), g);
+            warteBis([&] { return !a.gpuflaeche() || a.gpuflaeche()->zeigtBild(); });
+            const double bildMs = 1000.0 / a.screen()->refreshRate();
+            int bilder = 0, ausgelassen = 0;
+            double zeichnen = 0, zeichnenMax = 0, luecke = 0;
+            for (int runde = 0; runde < 3; ++runde)
+                for (const Videoszene &s : folge) {
+                    Videomessung m;
+                    a.setzeMessung(&m);
+                    a.zeige(s, g);
+                    warteBis([&] { return !a.laeuft(); });
+                    a.setzeMessung(nullptr);
+                    for (const qint64 ns : m.zeichnenNs) {
+                        const double ms = static_cast<double>(ns) / 1e6;
+                        zeichnen += ms;
+                        zeichnenMax = std::max(zeichnenMax, ms);
+                    }
+                    bilder += static_cast<int>(m.zeichnenNs.size());
+                    for (qsizetype i = 1; i < m.fertigNs.size(); ++i) {
+                        const double ms = static_cast<double>(m.fertigNs.at(i) - m.fertigNs.at(i - 1)) / 1e6;
+                        luecke = std::max(luecke, ms);
+                        ausgelassen += std::max(0, static_cast<int>(std::lround(ms / bildMs)) - 1);
+                    }
+                }
+            const bool gewechselt = a.zeichenweg() != weg;
+            if (gewechselt)
+                ++*fehler;
+            bericht << QStringLiteral("%1 (%2 Hz): %3 Bilder, Zeichnen im Mittel %4 ms, höchstens %5 ms, ausgelassen %6 (%7 %), längste Lücke %8 ms%9")
+                           .arg(kopf)
+                           .arg(a.screen()->refreshRate(), 0, 'f', 0)
+                           .arg(bilder)
+                           .arg(zeichnen / std::max(1, bilder), 0, 'f', 1)
+                           .arg(zeichnenMax, 0, 'f', 1)
+                           .arg(ausgelassen)
+                           .arg(100.0 * ausgelassen / std::max(1, ausgelassen + bilder), 0, 'f', 0)
+                           .arg(luecke, 0, 'f', 0)
+                           .arg(gewechselt ? QStringLiteral(" – FEHLER: unterwegs auf den Prozessor zurückgefallen") : QString());
+        }
+    return bericht;
+}
+
 int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
 {
     const Veranstaltung v = druckDemo();
@@ -1024,26 +1249,53 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         }
         // Key-Kanten: in keiner Größe darf ein Bildpunkt halb Key, halb Grafik sein.
         // Kein Ton der Grafik ist magentastichig, eine Mischung mit dem Key schon.
-        for (const QSize &g : {QSize(960, 540), QSize(1280, 720), QSize(1366, 768), QSize(1920, 1080), QSize(2560, 1440)}) {
+        // Dieselben Bilder gehen auch über die Grafikkarte: gleiche Kanten, jeder Bildpunkt gleich.
+        const auto mischpunkte = [&](const QImage &b) {
             int gemischt = 0;
+            for (int y = 0; y < b.height(); ++y) {
+                const QRgb *zeile = reinterpret_cast<const QRgb *>(b.constScanLine(y));
+                for (int x = 0; x < b.width(); ++x)
+                    gemischt += zeile[x] != gestaltung.keyfarbe.rgb()
+                        && std::min(qRed(zeile[x]), qBlue(zeile[x])) - qGreen(zeile[x]) > 25;
+            }
+            return gemischt;
+        };
+        VideoGpuprobe gpu;
+        melde(gpu.bereit() ? QStringLiteral("Grafikkarte für die Kantenproben: %1").arg(gpu.name())
+                           : QStringLiteral("Kantenprobe Grafikkarte übersprungen: %1").arg(gpu.grund()));
+        for (const QSize &g : {QSize(960, 540), QSize(1280, 720), QSize(1366, 768), QSize(1920, 1080), QSize(2560, 1440)}) {
+            int gemischt = 0, gemischtGpu = 0, anders = 0;
             for (const Videoszene *s : {&paar, &sieger, &ergebnis, &wertung, &quali, &pause})
                 for (const double anteil : {0.4, 1.0}) {
                     const QImage b = male(g, [&](QPainter &p, const QRect &r) {
                         zeichneVideouebergang(p, r, leer, *s, videouebergangDauer(leer, *s) * anteil, gestaltung);
                     });
-                    for (int y = 0; y < b.height(); ++y) {
-                        const QRgb *zeile = reinterpret_cast<const QRgb *>(b.constScanLine(y));
-                        for (int x = 0; x < b.width(); ++x)
-                            gemischt += zeile[x] != gestaltung.keyfarbe.rgb()
-                                && std::min(qRed(zeile[x]), qBlue(zeile[x])) - qGreen(zeile[x]) > 25;
+                    gemischt += mischpunkte(b);
+                    if (gpu.bereit()) {
+                        const QImage c = gpu.zeige(b);
+                        gemischtGpu += mischpunkte(c);
+                        anders += c != b;
                     }
                 }
-            if (gemischt > 0)
-                ++fehler;
-            melde((gemischt == 0 ? QStringLiteral("Kantenprobe in Ordnung: %1×%2")
-                                 : QStringLiteral("FEHLER: Kantenprobe %1×%2, %3 Mischpunkte").arg(QStringLiteral("%1"), QStringLiteral("%2")).arg(gemischt))
-                      .arg(g.width())
-                      .arg(g.height()));
+            auto kante = [&](const QString &was, int punkte) {
+                if (punkte > 0)
+                    ++fehler;
+                melde((punkte == 0 ? QStringLiteral("%1 in Ordnung: %2×%3")
+                                   : QStringLiteral("FEHLER: %1 %2×%3, %4 Mischpunkte").arg(QStringLiteral("%1"), QStringLiteral("%2"), QStringLiteral("%3")).arg(punkte))
+                          .arg(was)
+                          .arg(g.width())
+                          .arg(g.height()));
+            };
+            kante(QStringLiteral("Kantenprobe"), gemischt);
+            if (gpu.bereit()) {
+                kante(QStringLiteral("Kantenprobe Grafikkarte"), gemischtGpu);
+                if (anders > 0)
+                    ++fehler;
+                melde((anders == 0 ? QStringLiteral("Farbprobe Grafikkarte in Ordnung: %1×%2, jeder Bildpunkt gleich")
+                                   : QStringLiteral("FEHLER: Farbprobe Grafikkarte %1×%2, %3 Bilder anders").arg(QStringLiteral("%1"), QStringLiteral("%2")).arg(anders))
+                          .arg(g.width())
+                          .arg(g.height()));
+            }
         }
         // Rechenzeit je Bild in voller Größe, nur zur Auskunft.
         QImage voll(1920, 1080, QImage::Format_RGB32);
@@ -1623,6 +1875,13 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         a.zeige(tanz, still);
         probe(!a.laeuft() && a.szene() == tanz, QStringLiteral("ohne Animationen steht das Bild sofort"));
     }
+
+    // Umschalten zwischen Prozessor und Grafikkarte braucht ein echtes Ausgabefenster;
+    // auf einem Arbeitsplatz soll hier keins aufgehen.
+    if (QGuiApplication::platformName() == QLatin1String("offscreen"))
+        fehler += pruefeZeichenwege(bericht);
+    else
+        melde(QStringLiteral("Zeichenwegproben übersprungen: öffnen das Ausgabefenster, dafür --video-messen nehmen"));
 
     // Steuerfenster einmal ohne Anzeige aufbauen und abfotografieren.
     {
