@@ -253,7 +253,7 @@ private:
 
     QLabel *m_kopf;
     QTabWidget *m_reiter;
-    QLineEdit *m_titel, *m_nummer, *m_kuerzel, *m_zulassung;
+    QLineEdit *m_titel, *m_nummer, *m_wdsfNummer, *m_kuerzel, *m_zulassung;
     QDateEdit *m_datum;
     QTimeEdit *m_uhrzeit;
     QComboBox *m_flaeche;

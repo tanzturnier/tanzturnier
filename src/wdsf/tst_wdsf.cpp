@@ -612,7 +612,9 @@ private slots:
         QCOMPARE(la.turnierart, std::string("Latein"));
         QCOMPARE(la.turnierform, std::string("WDSF Open"));
         QCOMPARE(la.startgruppe, std::string("Adult"));
-        QCOMPARE(la.turnierNummer, std::string("65310"));
+        QCOMPARE(la.wdsfNummer, std::string("65310"));
+        QVERIFY(la.turnierNummer.empty()); // bleibt frei für die Nummer des DTV
+        QCOMPARE(wdsfWettbewerbsnummer(la), 65310);
         QCOMPARE(la.zulassung, std::string("WDSF"));
         QCOMPARE(la.taenze.size(), size_t(5));
         QCOMPARE(la.taenze.front(), std::string("Samba"));
@@ -791,7 +793,7 @@ private slots:
         QCOMPARE(turnier.wertungsrichterIds, (std::vector<int>{1, 2}));
         QCOMPARE(b.offizielleNeu, 1);
         QCOMPARE(turnier.rollen.chairmanId, v.funktionaere[0].id);
-        QCOMPARE(turnier.turnierNummer, std::string("65310"));
+        QCOMPARE(turnier.wdsfNummer, std::string("65310"));
         // Startliste: bekanntes Paar ergänzt und umnummeriert, neues gemeldet, das dritte bleibt.
         QCOMPARE(v.starter.size(), size_t(3));
         QCOMPARE(b.paare, 1);

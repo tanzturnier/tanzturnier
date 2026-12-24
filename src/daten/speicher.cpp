@@ -843,6 +843,8 @@ QJsonObject json(const Turnier &t)
                  return a;
              }()},
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
+    if (!t.wdsfNummer.empty()) // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24)
+        o["wdsfNummer"] = q(t.wdsfNummer);
     if (!t.weltranglisteStand.empty()) // WDSF-Weltrangliste (additiv 2026-12-24)
         o["weltranglisteStand"] = q(t.weltranglisteStand);
     if (t.startgeld != 0 || t.nachmeldezuschlag != 0) // Startgeld in Cent (additiv 2026-12-20)
@@ -870,6 +872,7 @@ Turnier turnier(const QJsonValue &v)
     t.datum = s(o["datum"]);
     t.uhrzeit = s(o["uhrzeit"]);
     t.turnierNummer = s(o["turnierNummer"]);
+    t.wdsfNummer = s(o["wdsfNummer"]); // fehlt in alten Dateien: leer
     t.weltranglisteStand = s(o["weltranglisteStand"]); // fehlt in alten Dateien: leer
     t.kuerzel = s(o["kuerzel"]);
     t.zulassung = s(o["zulassung"]);

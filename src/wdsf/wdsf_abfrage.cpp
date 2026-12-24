@@ -86,14 +86,14 @@ const std::function<void(const WdsfVeranstaltungsdaten &)> zeigeUebernahme = [&]
                 << " Turniere, " << b.paare << " Starter, " << b.meldungen << " Meldungen, " << b.wertungsrichter << " Wertungsrichter, "
                 << v.funktionaere.size() << " weitere Offizielle\n";
             for (const Turnier &t : v.turniere)
-                aus << QString::fromStdString(t.datum) << "  " << QString::fromStdString(t.turnierNummer) << "  "
+                aus << QString::fromStdString(t.datum) << "  " << QString::fromStdString(t.wdsfNummer) << "  "
                     << QString::fromStdString(t.turnierform) << " | " << QString::fromStdString(t.startgruppe) << " | "
                     << QString::fromStdString(t.turnierart) << "  " << t.meldungen.size() << " Starter, " << t.wertungsrichterIds.size()
                     << " WR, Chairperson " << (t.rollen.chairmanId ? "ja" : "nein") << "\n";
             for (const Turnier &t : v.turniere)
                 for (std::size_t i = 0; i < t.runden.size(); ++i) {
                     const Runde &r = t.runden[i];
-                    aus << "   " << QString::fromStdString(t.turnierNummer) << " Runde " << i + 1 << ": "
+                    aus << "   " << QString::fromStdString(t.wdsfNummer) << " Runde " << i + 1 << ": "
                         << QString::fromStdString(r.bezeichnung) << " " << (istAjsRunde(r) ? "AJS" : istPlatzierungsrunde(r) ? "Plätze" : "Kreuze")
                         << ", " << r.startnummern.size() << " Starter, Kreuzvorgabe " << r.zuQualifizieren << ", weiter " << r.schnitt
                         << ", WR " << effektiveWertungsrichter(t, r).size() << ", Toleranz " << r.ajs.toleranz << "\n";

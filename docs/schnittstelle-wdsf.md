@@ -159,7 +159,7 @@ Schreibbar/anlegbar je Feld wie in [Media]. „Pflicht“ ist in der Wiki nicht 
 
 | API-Feld | Quelle im Modell | Lücke / Hinweis |
 |---|---|---|
-| Wettbewerb-`id` | nicht vorhanden | `Turnier` hat nur `turnierNummer` (Verband); WDSF-Wettbewerb-ID fehlt |
+| Wettbewerb-`id` | nicht vorhanden | seit 2026-12-24 `Turnier::wdsfNummer`; `turnierNummer` bleibt die Nummer des eigenen Verbands |
 | `discipline`, `age`, `division`, `type`, `coefficient`, `location`, `date` | `Turnier::turnierart`, `startgruppe`/`startklasse`, `datum`, `Turnierstaette::ort` | Abbildung DTV→WDSF-Begriffe fehlt (Disziplin, Altersgruppe, Division); nur lesen, nicht schreibbar |
 | Wettbewerb-`status` | `Turnierablauf::zustand`, `Ablaufschritt` | Kein WDSF-Status; Zuordnung Ablaufzustand→Status (Registering … Closed) neu |
 | Teilnehmer-`id` | nicht vorhanden | Rückgabe aus `POST participant` speichern (je `Meldung`) |
@@ -283,7 +283,7 @@ Was übernommen wird:
 | WDSF | Programm |
 | --- | --- |
 | Gruppe: Ort, erster und letzter Tag | Turnierstätte Ort, `datumVon`, `datumBis` |
-| Wettbewerb | Turnier, Wettbewerbsart „Einzel“ oder „Formation“, Zulassung „WDSF“; die Nummer des Wettbewerbs steht in `turnierNummer` |
+| Wettbewerb | Turnier, Wettbewerbsart „Einzel“ oder „Formation“, Zulassung „WDSF“; die Nummer des Wettbewerbs steht in `wdsfNummer` (eigenes Feld „WDSF-Nummer“ in den Turnierdaten). `turnierNummer` bleibt frei für die Nummer des DTV, die ein WDSF-Turnier in Deutschland zusätzlich hat. Dateien vom 2026-12-24 mit der WDSF-Nummer in `turnierNummer` liest `wdsfWettbewerbsnummer` weiter; die nächste Übernahme trägt sie um |
 | `discipline` STANDARD, LATIN, TEN DANCE | Turnierart Standard, Latein, Kombination mit den fünf bzw. zehn Tänzen |
 | `discipline` FORMATION LATIN, FORMATION STANDARD | Wettbewerbsart Formation, Turnierart Latein bzw. Standard, ein Tanz „Vortrag“ |
 | `age` („JUNIOR II“) | Startgruppe („Junior II“) |
@@ -306,7 +306,7 @@ Probe Formation 2026-12-24 mit `wdsf_abfrage uebernahme 8891` (Weltmeisterschaft
 
 ### Offizielle und Startliste in ein bestehendes Turnier
 
-Menü „Turnier“ → „WDSF: Offizielle und Startliste übernehmen …“ (`app/wdsfturnier.h`) wirkt auf das links gewählte Turnier. Der Dialog nimmt die Nummer des Wettbewerbs aus der Turniernummer eines WDSF-Turniers oder sucht die Wettbewerbe am Tag des Turniers mit gleicher Wettbewerbsart, Turnierart und Startgruppe; gibt es genau einen (oder genau einen am Ort der Veranstaltung), ist er vorgeschlagen. Offizielle und Startliste lassen sich einzeln wählen. „Abrufen und vergleichen“ holt die Daten und zeigt, was sich ändern würde; geändert wird erst mit „Übernehmen“, und zwar am dann aktuellen Stand der Veranstaltung. Im Netzbetrieb hält der Hauptrechner dabei die Sperre der Turnierliste; am Arbeitsplatz ist der Eintrag gesperrt.
+Menü „Turnier“ → „WDSF: Offizielle und Startliste übernehmen …“ (`app/wdsfturnier.h`) wirkt auf das links gewählte Turnier. Der Dialog nimmt die Nummer des Wettbewerbs aus dem Feld „WDSF-Nummer“ des Turniers oder sucht die Wettbewerbe am Tag des Turniers mit gleicher Wettbewerbsart, Turnierart und Startgruppe; gibt es genau einen (oder genau einen am Ort der Veranstaltung), ist er vorgeschlagen. Offizielle und Startliste lassen sich einzeln wählen. „Abrufen und vergleichen“ holt die Daten und zeigt, was sich ändern würde; geändert wird erst mit „Übernehmen“, und zwar am dann aktuellen Stand der Veranstaltung. Im Netzbetrieb hält der Hauptrechner dabei die Sperre der Turnierliste; am Arbeitsplatz ist der Eintrag gesperrt.
 
 Die Arbeit macht `uebernimmWdsfWettbewerb` (`wdsf/wdsfimport.h`), dieselbe Funktion wie beim Anlegen einer Veranstaltung:
 

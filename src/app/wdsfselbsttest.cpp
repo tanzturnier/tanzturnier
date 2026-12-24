@@ -186,7 +186,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             const Turnier &st = v.turniere[0], &la = v.turniere[1];
             const Starter *s = starterMitNummer(v, la, 14);
             inhalt = st.turnierform == "WDSF Open" && la.turnierform == "WDSF World Open" && la.startgruppe == "Youth"
-                     && la.turnierart == "Latein" && la.taenze.size() == 5 && st.turnierNummer == "1000"
+                     && la.turnierart == "Latein" && la.taenze.size() == 5 && st.wdsfNummer == "1000" && st.turnierNummer.empty()
                      && verbandDesTurniers(la) == Verband::WDSF && st.rollen.chairmanId == v.funktionaere[0].id
                      && v.wertungsrichter[0].kennung == "A" && v.wertungsrichter[0].verein.nation == "AUT" && s
                      && s->partner.nachname == "Probe" && s->partnerin.wdsfId == "10001502" && s->verein.nation == "AUT"
@@ -248,7 +248,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         uebernimmWdsfWettbewerb(v, v.turniere[0], d.daten(), d.auswahl(), b, [&](const QString &land) { return d.kuerzel(land); });
         const Turnier &z = v.turniere[0];
         pruefe(z.wertungsrichterIds.size() == 2 && z.rollen.chairmanId != 0 && z.meldungen.size() == 2 && v.starter.size() == 2
-                   && meldungVon(z, 1)->startnummer == 12 && v.starter[0].partner.wdsfId == "10000501" && z.turnierNummer == "1001"
+                   && meldungVon(z, 1)->startnummer == 12 && v.starter[0].partner.wdsfId == "10000501" && z.wdsfNummer == "1001"
                    && starterMitNummer(v, z, 14) && starterMitNummer(v, z, 14)->verein.nation == "AUT",
                QStringLiteral("WDSF-Übernahme: Wertungsgericht, Chairperson und Paare im Turnier, bekanntes Paar ergänzt"));
         // Nur Offizielle: andere Wahl verwirft die Vorschau, der Abruf fragt keine Teilnehmer ab.
@@ -315,7 +315,7 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         t.turnierart = "Latein";
         t.taenze = {"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
         t.datum = "2027-03-14";
-        t.turnierNummer = "1001";
+        t.turnierNummer = "1001"; // alte Datei: Nummer der WDSF noch in der Turniernummer
         v.turniere.push_back(t);
         Turnier ohne = t; // ohne Nummer der WDSF: bleibt außen vor
         ohne.id = 5;
