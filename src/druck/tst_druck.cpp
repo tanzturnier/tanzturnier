@@ -276,14 +276,6 @@ void geteilterDritterPlatz(Veranstaltung &w)
     geteilterPlatz(w, 2);
 }
 
-int zaehle(const QList<Zeile> &zeilen, bool trenner)
-{
-    int n = 0;
-    for (const auto &z : zeilen)
-        n += z.trenner == trenner;
-    return n;
-}
-
 QString zahl(double x)
 {
     if (x == std::floor(x))

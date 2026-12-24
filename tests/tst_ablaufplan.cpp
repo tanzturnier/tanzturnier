@@ -61,6 +61,8 @@ const Planknoten &knoten(const Ablaufplan &p, const std::string &id)
         qFatal("Knoten %s fehlt", id.c_str());
     return p.knoten[static_cast<std::size_t>(i)];
 }
+// knoten(p, "phase:…"): ohne std::string-Temporäre (GCC 13, -Wdangling-reference)
+const Planknoten &knoten(const Ablaufplan &p, const char *id) { return knoten(p, std::string(id)); }
 
 int ebene(const Ablaufplan &p, const std::string &id) { return knoten(p, id).ebene; }
 

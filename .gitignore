@@ -13,3 +13,6 @@ tests/behave/.venv/
 # Lizenzgenerator: Geheimnis und Kundenliste
 lizenz-geheimnis*.tzg
 lizenzen.csv
+
+# Lokale Einstellungen, z. B. TANZTURNIER_LIZENZ_GEHEIMNIS (docs/lizenzschluessel.md)
+.env

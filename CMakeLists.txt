@@ -19,6 +19,21 @@ if(MSVC)
 else()
     # Nur C++ (und Moc-Erzeugtes): der Swift-Compiler kennt diese Schalter nicht.
     add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wall> $<$<COMPILE_LANGUAGE:CXX>:-Wextra> $<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>)
+    # Strukturen wachsen „additiv“ um Felder mit Vorgabewert; Code, der nur die
+    # vorderen Felder belegt ({art, paare}), ist so gewollt. GCC schweigt dazu,
+    # Clang (macOS) warnte an jeder solchen Stelle.
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wno-missing-field-initializers>)
+    # CMake wiederholt statische Bibliotheken auf der Linkerzeile, weil GNU ld sie
+    # in Abhängigkeitsfolge braucht. Der Linker von Xcode 15+ meldet das bei jedem
+    # Programm („ignoring duplicate libraries“); harmlos, deshalb abgeschaltet.
+    # (CMP0156 würde es lösen, Qt setzt die Richtlinie aber für seine Befehle zurück.)
+    if(APPLE)
+        include(CheckLinkerFlag)
+        check_linker_flag(CXX "-Wl,-no_warn_duplicate_libraries" TZ_LD_OHNE_DOPPELWARNUNG)
+        if(TZ_LD_OHNE_DOPPELWARNUNG)
+            add_link_options("-Wl,-no_warn_duplicate_libraries")
+        endif()
+    endif()
 endif()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Network WebSockets Test)
