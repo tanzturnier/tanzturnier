@@ -268,6 +268,9 @@ public:
     // neuen Starter anlegen und melden. Liefert die Zeile oder -1.
     int meldeStarter(int starterId);
     int neuerStarter();
+    // Testmodus (kern/testmodus.h): erfundene Paare anlegen und melden; liefert ihre Zahl.
+    int legeTestpaareAn(int anzahl);
+    QPushButton *testpaareKnopf() const { return m_testpaare; }
     QTableWidget *tabelle() const { return m_tabelle; }
     // Innerhalb der Starter-Seite: ohne eigene Überschrift und Ränder.
     void setzeEingebettet();
@@ -277,6 +280,7 @@ private:
     void fuegeHinzu();
     void entferne();
     void zeileFuellen(int zeile, const Meldung &m);
+    QPushButton *m_testpaare;
     QLabel *m_kopf;
     QTableWidget *m_tabelle;
     QLabel *m_hinweis;

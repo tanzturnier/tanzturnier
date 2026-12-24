@@ -2579,22 +2579,24 @@ void testmodusTest(const QString &bildPfad)
     t.runden.clear();
     t.meldungen.clear();
     t.ablauf = {};
-    const Starter muster = v.starter.front();
     v.starter.clear();
-    for (int i = 1; i <= 48; ++i) {
-        Starter s = muster;
-        s.id = i;
-        s.globaleNummer = 100 + i;
-        s.partner.nachname = "Testpaar " + std::to_string(i);
-        v.starter.push_back(s);
-        Meldung m;
-        m.starterId = i;
-        m.startnummer = 100 + i;
-        t.meldungen.push_back(m);
-    }
     Kontext kontext;
     kontext.v = &v;
     kontext.geaendert = [] {};
+    StartlisteSeite liste(kontext);
+    liste.zeige(0);
+    const bool ohneKnopf = !liste.testpaareKnopf()->isVisibleTo(&liste) && liste.legeTestpaareAn(3) == 0;
+    const std::string name = v.titel;
+    v.titel = "Test: " + name;
+    liste.zeige(0);
+    pruefe(ohneKnopf && liste.testpaareKnopf()->isVisibleTo(&liste) && liste.legeTestpaareAn(48) == 48
+               && t.meldungen.size() == 48 && liste.tabelle()->rowCount() == 48,
+           QStringLiteral("Testmodus: 48 Testpaare in der Startliste angelegt, Knopf nur bei „Test: …“"));
+    if (!bildPfad.isEmpty()) {
+        liste.resize(1200, 500);
+        liste.grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("testmodus-startliste.png")));
+    }
+    v.titel = name;
     AblaufSeite a(kontext, nullptr);
     a.setzeRueckfrage([](const QString &, const QString &) { return true; });
     a.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });

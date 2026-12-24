@@ -1,6 +1,6 @@
 // Testmodus: Beginnt der Name der Veranstaltung mit „Test:“, bietet der
-// geführte Ablauf Hilfen zum schnellen Durchspielen an. Bisher eine: offene
-// Wertungen einer Runde zufällig ausfüllen.
+// das Programm Hilfen zum schnellen Durchspielen an: Testpaare anlegen (Startliste)
+// und offene Wertungen einer Runde zufällig ausfüllen (geführter Ablauf).
 #pragma once
 
 #include "kern/modell.h"
@@ -21,5 +21,11 @@ bool istTestveranstaltung(const Veranstaltung &v);
 // so ähneln die Ergebnisse echten Runden, statt sich fast überall zu gleichen.
 // Rückgabe: Zahl der ergänzten Wertungen und neu vermerkten Zettel (0 = nichts war offen).
 int fuelleRundeZufaellig(Turnier &t, int ri, unsigned startwert);
+
+// Legt `anzahl` erfundene Paare in der zentralen Starterliste an und meldet sie
+// im Turnier `turnierIndex` (Startnummern wie bei jeder Meldung, Anwesenheit
+// offen). Nachname „Test-<ID>“, dadurch eindeutig und erkennbar.
+// Rückgabe: Zahl der angelegten Paare.
+int legeTestpaareAn(Veranstaltung &v, int turnierIndex, int anzahl);
 
 } // namespace tz

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <iterator>
 #include <random>
 #include <set>
 #include <string_view>
@@ -189,6 +190,27 @@ int fuelleRundeZufaellig(Turnier &t, int ri, unsigned startwert)
         }
     }
     return neu;
+}
+
+int legeTestpaareAn(Veranstaltung &v, int turnierIndex, int anzahl)
+{
+    if (turnierIndex < 0 || turnierIndex >= static_cast<int>(v.turniere.size()))
+        return 0;
+    static const char *const partner[] = {"Anton", "Bernd", "Carsten", "David", "Emil", "Felix", "Georg"};
+    static const char *const partnerin[] = {"Anna", "Birgit", "Clara", "Doris", "Eva", "Franziska", "Greta", "Hanna", "Ines"};
+    static const char *const vereine[] = {"TSC Testhausen", "TC Probestadt", "TSG Musterdorf", "Tanzclub Beispielheim", "TSA Versuchsberg"};
+    for (int i = 0; i < anzahl; ++i) {
+        Starter s;
+        s.id = naechsteId(v.starter);
+        const auto n = static_cast<std::size_t>(s.id);
+        s.partner.vorname = partner[n % std::size(partner)];
+        s.partnerin.vorname = partnerin[n % std::size(partnerin)];
+        s.partner.nachname = s.partnerin.nachname = "Test-" + std::to_string(s.id);
+        s.verein.name = vereine[n % std::size(vereine)];
+        v.starter.push_back(s);
+        melde(v, v.turniere[static_cast<std::size_t>(turnierIndex)], s.id);
+    }
+    return std::max(0, anzahl);
 }
 
 } // namespace tz

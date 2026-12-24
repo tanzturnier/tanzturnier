@@ -8,6 +8,7 @@
 #include "kern/testmodus.h"
 
 #include <algorithm>
+#include <set>
 
 using namespace tz;
 
@@ -160,6 +161,34 @@ private slots:
         const AjsAuswertung a = werteAjsRunde(t, r);
         QVERIFY2(a.auswertbar, a.fehler.empty() ? "unvollständig" : a.fehler.front().c_str());
         QCOMPARE(fuelleRundeZufaellig(t, 0, 12), 0);
+    }
+
+    void testpaare()
+    {
+        for (const auto modus : {StartnummernModus::Einheitlich, StartnummernModus::JeTurnier}) {
+            Veranstaltung v;
+            v.startnummernModus = modus;
+            v.turniere.resize(2);
+            v.turniere[0].id = 1;
+            v.turniere[1].id = 2;
+            QCOMPARE(legeTestpaareAn(v, 0, 60), 60);
+            QCOMPARE(legeTestpaareAn(v, 0, 5), 5); // kommt hinzu
+            QCOMPARE(legeTestpaareAn(v, 1, 7), 7);
+            QCOMPARE(v.starter.size(), std::size_t(72));
+            QCOMPARE(v.turniere[0].meldungen.size(), std::size_t(65));
+            QCOMPARE(v.turniere[1].meldungen.size(), std::size_t(7));
+            std::set<int> nummern;
+            for (const Meldung &m : v.turniere[0].meldungen)
+                nummern.insert(m.startnummer);
+            QCOMPARE(nummern.size(), std::size_t(65));
+            QVERIFY(*nummern.begin() > 0);
+            std::set<std::string> namen;
+            for (const Starter &s : v.starter)
+                namen.insert(s.partner.nachname);
+            QCOMPARE(namen.size(), std::size_t(72));
+            QCOMPARE(legeTestpaareAn(v, 2, 3), 0);
+            QCOMPARE(legeTestpaareAn(v, 0, 0), 0);
+        }
     }
 
     void ungueltigeRunde()
