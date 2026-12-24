@@ -7,12 +7,12 @@ Funktionalität: Einblendungen für Formationsturniere
     Angenommen ein Turnier mit neun Paaren, Vorrunde und gewerteter Endrunde
     Und die Lage ist „Formation Vorrunde“
 
-  Szenario: Die Formation steht mit Name, Verein, Bundesland und Auftritt
+  Szenario: Die Formation steht mit Name, Bundesland und Auftritt
     Angenommen es ist Startnummer 3 gewählt
     Wenn ich „Paar“ in die Vorschau lege
     Dann ist die Vorschau eine Bauchbinde
     Und der Titel lautet „TSC Beispielstadt 3 A“
-    Und der Untertitel enthält „Bayern“
+    Und der Untertitel lautet „Bayern“
     Und die Flagge beginnt mit „ltv/“
     Und die Zeile darüber enthält „Regionalliga Süd Latein · Vorrunde · Formation “
 
@@ -25,7 +25,19 @@ Funktionalität: Einblendungen für Formationsturniere
   Szenario: Statt eines Tanzes steht die Runde
     Wenn ich „Tanz“ in die Vorschau lege
     Dann lautet der Titel „Vorrunde“
-    Und der Untertitel enthält „8 Formationen“
+    Und der Untertitel enthält „8 Formationen · Mehrheit der Kreuze: Großes Finale“
+    Und der Untertitel enthält kein „Ziel“
+
+  Szenario: Vor dem Kleinen Finale steht, um welche Plätze es geht
+    Angenommen die Lage ist „Formation Finals“
+    Und es ist Runde 2 gewählt
+    Wenn ich „Tanz“ in die Vorschau lege
+    Dann lautet der Titel „Kleines Finale“
+    Und der Untertitel enthält „3 Formationen · um die Plätze 6 bis 8“
+
+  Szenario: Der Verein steht nicht doppelt neben dem Teamnamen
+    Wenn ich „Einteilung“ in die Vorschau lege
+    Dann nennt keine Zeile rechts „TSC Beispielstadt“
 
   Szenario: Vor der Entscheidung bleibt alles verdeckt
     Wenn ich „Qualifizierte“ in die Vorschau lege
@@ -49,6 +61,66 @@ Funktionalität: Einblendungen für Formationsturniere
     Wenn ich „Siegerehrung“ in die Vorschau lege
     Dann ist die Vorschau leer
 
+  Szenario: Das Kleine Finale zeigt seine Wertung, sobald es gewertet ist
+    Angenommen die Lage ist „Formation Finals“
+    Und es ist Runde 2 gewählt
+    Wenn ich „Wertung“ in die Vorschau lege
+    Dann ist die Vorschau leer
+    Angenommen die Lage ist „Formation Kleines Finale gewertet“
+    Wenn ich „Wertung“ in die Vorschau lege
+    Dann lautet der Titel „Wertung Kleines Finale“
+    Und stehen in der Liste die Plätze „6., 7., 8.“
+    Wenn ich „Zwischenstand“ in die Vorschau lege
+    Dann lautet der Titel „Wertung Kleines Finale“
+    Angenommen es ist Runde 3 gewählt
+    Wenn ich „Wertung“ in die Vorschau lege
+    Dann ist die Vorschau leer
+
+  Szenario: Die Freigabe des Kleinen Finales gibt das Große nicht frei
+    Angenommen die Lage ist „Formation Finals“
+    Und die Lage ist „Formation Kleines Finale gewertet“
+    Und es ist Runde 2 gewählt
+    Und die Ausgabe läuft
+    Wenn ich „Wertung“ in die Vorschau lege
+    Und ich sende und die Rückfrage ablehne
+    Dann ist die Sendung leer
+    Wenn ich sende und die Rückfrage bestätige
+    Dann ist auf Sendung „Wertung“
+    Wenn die Lage zu „Formation gewertet“ wird
+    Dann ist das Ergebnis gesperrt
+    Und ist auf Sendung noch „Wertung“
+    Wenn ich „Ergebnis“ in die Vorschau lege
+    Und ich sende und die Rückfrage ablehne
+    Dann ist auf Sendung noch „Wertung“
+
+  Szenario: Die Plätze der Wertungsrichter decken sich Feld für Feld auf
+    Angenommen die Lage ist „Formation Finals“
+    Und die Lage ist „Formation Kleines Finale gewertet“
+    Und es ist Runde 2 gewählt
+    Und es ist die 1. Formation der Startfolge gewählt
+    Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Dann ist kein Punktefeld aufgedeckt
+    Und die Zeile darüber enthält „Kleines Finale · Formation 1 von 3“
+    Wenn ich so oft sende, bis alle Felder offen sind
+    Dann ist bei jedem Senden genau ein Feld dazugekommen
+    Und die letzten Felder heißen „A, B, C, D, E, F, Platz“
+    Und der Platz liegt zwischen 6 und 8
+
+  Szenario: Im Großen Finale brauchen die Plätze die Freigabe
+    Angenommen die Lage ist „Formation Finals“
+    Und die Lage ist „Formation Kleines Finale gewertet“
+    Und es ist Runde 3 gewählt
+    Und es ist die 1. Formation der Startfolge gewählt
+    Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Dann ist die Vorschau leer
+    Angenommen die Lage ist „Formation gewertet“
+    Und die Ausgabe läuft
+    Wenn ich „Kiss and Cry“ in die Vorschau lege
+    Und ich sende und die Rückfrage ablehne
+    Dann ist die Sendung leer
+    Wenn ich sende und die Rückfrage bestätige
+    Dann ist nur die Siegerehrung freigegeben
+
   Szenario: Das Ergebnis zählt über beide Finals durch
     Angenommen die Lage ist „Formation Finals“
     Und die Lage ist „Formation Kleines Finale gewertet“
@@ -65,12 +137,14 @@ Funktionalität: Einblendungen für Formationsturniere
     Dann lautet der Titel „Wertung Kleines Finale“
     Und stehen in der Liste die Plätze „6., 7., 8.“
     Und heißen die Spalten „A, B, C, D, E, F“
-    Und der Untertitel enthält „die Mehrheit entscheidet“
+    Und der Untertitel enthält „um die Plätze 6 bis 8 · 1 = bester Platz in diesem Finale, die Mehrheit entscheidet“
 
   Szenariogrundriss: „<Einblendung>“ hält Rand und kürzt keinen Namen
     Angenommen die Lage ist „Formation Finals“
     Und die Lage ist „Formation Kleines Finale gewertet“
     Und die Lage ist „Formation gewertet“
+    Und es ist Runde 2 gewählt
+    Und es ist die 1. Formation der Startfolge gewählt
     Wenn ich „<Einblendung>“ in die Vorschau lege
     Dann bleiben im Bild ringsum 5 Prozent frei
     Und jeder Bildpunkt ist ganz deckend oder ganz durchsichtig
@@ -83,5 +157,6 @@ Funktionalität: Einblendungen für Formationsturniere
       | Einteilung   |
       | Ergebnis     |
       | Wertung      |
+      | Kiss and Cry |
       | Siegerehrung |
       | Podest       |

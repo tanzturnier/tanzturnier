@@ -112,6 +112,7 @@ struct Videowahl {
     QDateTime jetzt;       // Zeitplan und Pause: Uhrzeit dazu, ungültig = jetzt
 };
 
+inline constexpr int kNeutralerPlatz = 99; // Platz ohne Medaillenfarbe (Zwischenstand)
 inline constexpr int kOhnePlatz = -1; // disqualifiziert oder ohne Platz
 
 struct Videozeile {
@@ -121,6 +122,8 @@ struct Videozeile {
     QString rechtsUnten; // Bundesland oder Ländercode
     int rang = 0;   // Platz für die Medaillenfarbe; 0 = `links` ist kein Platz, kOhnePlatz = graues Feld
     QString flagge; // Kennung für flaggenbild(), "" = keine
+    QString kuerzel; // Liste mit Zahlen: Nation neben der Flagge („GER“), weil `rechts` dort fehlt
+    bool hervor = false; // Liste: hervorgehoben (wer eben getanzt hat)
     QStringList mitteKurz; // kürzere Fassungen des Namens, längste zuerst
     QStringList werte;     // je Eintrag in Videoszene::spalten, statt `rechts`; leer = `rechts` über die Spalten
     bool operator==(const Videozeile &) const = default;
@@ -145,6 +148,7 @@ struct Videoszene {
     QString ecke1, ecke2;
     bool zusatzuhr = false;
     QStringList spalten;      // Liste mit Zahlen: Spaltenköpfe, sonst leer
+    QString legende;          // Liste: schmale Zeile unter der letzten („TQ Technical Quality · …“)
     bool summenspalte = false; // die letzte Spalte ist die Summe
     int rang = 0;             // Siegerehrung: Platz für die Medaillenfarbe
     bool sieger = false;      // Siegerehrung, Platz 1: größere Bauchbinde, Lichtstreif beim Auftritt
@@ -170,6 +174,14 @@ QString videoTurnierName(const Turnier &t);
 // Letzte Runde ist eine Endrunde, vollständig ausgewertet, und keine angesetzte
 // Stichrunde um Platz 1 steht noch aus.
 bool videoErgebnisSteht(const Turnier &t);
+// Kommt diese Endrunde nach Plätzen hinter einer anderen (Kleines Finale)?
+bool videoNachrangig(const Turnier &t, int runde);
+// Wie videoErgebnisSteht; das Kleine Finale steht schon, wenn es selbst gewertet ist.
+bool videoWertungSteht(const Turnier &t, int runde);
+// Endrunde mit einem Vortrag und offen gezeigten Plätzen (DTV-Formation)?
+bool videoOffenePlaetze(const Runde &r);
+// Zwischenstand nach dem letzten Auftritt? Dann zeigt er die Wertung und braucht deren Freigabe.
+bool videoIstEndstand(const Veranstaltung &v, const Videowahl &w);
 // Platz 1 ist geteilt und die angesetzte Stichrunde noch nicht ausgewertet?
 bool videoStichrundeOffen(const Turnier &t);
 
@@ -445,7 +457,11 @@ private:
     void merkeFarben();
     // Zum gezeigten Bild passendes Feld für Strg+Pfeiltasten.
     QString blaetterfeld() const;
-    QString zwischenstand() const; // Inhalt des Zwischenstands zum Vergleichen
+    QString listenstand(Videobild bild) const; // Inhalt aller Seiten zum Vergleichen
+    QString zwischenstand() const { return listenstand(Videobild::Zwischenstand); }
+    // Zeigt das Bild nur ein nachrangiges Finale (Kleines Finale)? Das hat seine eigene Freigabe.
+    bool nurNachrangig(Videobild bild) const;
+    bool offenePlaetze(Videobild bild) const; // Kiss and Cry mit Plätzen statt Punkten: verrät das Ergebnis
     int freigabeSchluessel(int turnier) const;
     void pruefeFreigaben();
     // Runde, an der der Ablauf des gewählten Turniers steht, wenn eine andere gewählt ist; sonst -1.
@@ -479,6 +495,7 @@ private:
     };
     QHash<int, Freigabestand> m_freigegeben; // freigabeSchluessel() → Stand bei der Freigabe
     QHash<int, QString> m_erloschen;  // freigabeSchluessel() → Hinweis, bis neu freigegeben ist
+    QHash<int, QString> m_teilFrei;     // freigabeSchluessel() → freigegebene Wertung des Kleinen Finales
     QHash<int, QString> m_zwischenFrei; // freigabeSchluessel() → freigegebener Zwischenstand
     QHash<int, int> m_platzJeTurnier; // Siegerehrung: wo die Reihe steht
     QString m_freigabehinweis;  // warum etwas nicht gesendet wurde

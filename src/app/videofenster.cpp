@@ -1594,6 +1594,16 @@ VideoSteuerung::Freigabe VideoSteuerung::freigabe() const
 
 bool VideoSteuerung::freigegeben(Videobild bild) const
 {
+    // Nach dem letzten Auftritt zeigt der Zwischenstand die Wertung.
+    Videowahl w = m_wahl;
+    w.bild = bild;
+    if (videoIstEndstand(m_v, w))
+        return freigegeben(Videobild::Wertung);
+    if (nurNachrangig(bild) && !listenstand(Videobild::Wertung).isEmpty()
+        && m_teilFrei.value(freigabeSchluessel(m_wahl.turnier)) == listenstand(Videobild::Wertung))
+        return true;
+    if (offenePlaetze(bild))
+        return freigabe() != Freigabe::Gesperrt;
     if (bild == Videobild::Zwischenstand)
         return !zwischenstand().isEmpty() && m_zwischenFrei.value(freigabeSchluessel(m_wahl.turnier)) == zwischenstand();
     // Nach dem letzten Tanz ist die Punktetafel aller Paare das Endergebnis.
@@ -1607,10 +1617,22 @@ bool VideoSteuerung::freigegeben(Videobild bild) const
     return freigabe() == Freigabe::Alles || (bild == Videobild::Siegerehrung && freigabe() == Freigabe::Siegerehrung);
 }
 
-QString VideoSteuerung::zwischenstand() const
+bool VideoSteuerung::offenePlaetze(Videobild bild) const
+{
+    const Runde *r = runde();
+    return bild == Videobild::KissAndCry && r && videoOffenePlaetze(*r);
+}
+
+bool VideoSteuerung::nurNachrangig(Videobild bild) const
+{
+    const Turnier *t = turnier();
+    return t && videoNachrangig(*t, m_wahl.runde) && (bild == Videobild::Wertung || offenePlaetze(bild));
+}
+
+QString VideoSteuerung::listenstand(Videobild bild) const
 {
     Videowahl w = m_wahl;
-    w.bild = Videobild::Zwischenstand;
+    w.bild = bild;
     w.seite = 0;
     QStringList aus;
     for (int seiten = 1; w.seite < seiten; ++w.seite) {
@@ -2020,19 +2042,25 @@ bool VideoSteuerung::sendeMitRueckfrage()
     if (!ausgabeAktiv() || m_szene.form == Videoform::Leer || freigegeben(m_wahl.bild))
         return sende();
     const Turnier *t = turnier();
-    const Videobild bild = m_wahl.bild;
+    const Videobild bild = videoIstEndstand(m_v, m_wahl) ? Videobild::Wertung : m_wahl.bild;
+    const bool teil = nurNachrangig(bild); // nur das Kleine Finale, das Große bleibt gesperrt
+    const bool einzeln = bild == Videobild::Siegerehrung || offenePlaetze(bild);
     const int k = freigabeSchluessel(m_wahl.turnier);
-    auto stand = [&] { return bild == Videobild::Zwischenstand ? zwischenstand() : ergebnisstand(*turnier()); };
+    auto stand = [&] {
+        return teil ? listenstand(Videobild::Wertung) : bild == Videobild::Zwischenstand ? zwischenstand() : ergebnisstand(*turnier());
+    };
     const QString vorher = stand();
     const Videoszene gefragt = m_szene;
     QMessageBox frage(QMessageBox::Question, bild == Videobild::Zwischenstand ? tr("Zwischenstand zeigen") : tr("Ergebnis zeigen"),
                       m_erloschen.contains(k) ? tr("Das Ergebnis wurde seit der Freigabe geändert. Plätze geprüft?\n%1").arg(videoTurnierName(*t))
+                          : teil ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(videoRundenName(*t, m_wahl.runde), videoTurnierName(*t))
                           : bild == Videobild::Zwischenstand ? tr("Zwischenstand jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t))
                                                              : tr("Ergebnis jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t)),
                       QMessageBox::NoButton, this);
     frage.setInformativeText(
-        bild == Videobild::Zwischenstand ? tr("Die Runde läuft noch. Gefragt wird nach jedem gewerteten Tanz neu.")
-        : bild == Videobild::Siegerehrung
+        teil ? tr("Freigegeben werden nur die Plätze dieses Finales. Ergebnis, Siegerehrung und Podest bleiben gesperrt.")
+        : bild == Videobild::Zwischenstand ? tr("Die Runde läuft noch. Gefragt wird nach jedem gewerteten Tanz neu.")
+        : einzeln
             ? tr("Freigegeben wird nur die Siegerehrung, Platz für Platz. Ergebnis, Wertung und Podest gehen erst, wenn Platz 1 gezeigt ist.")
             : tr("Danach senden auch die Stream-Deck-Tasten Ergebnis, Wertung, Podest und Siegerehrung dieses Turniers."));
     QPushButton *ja = frage.addButton(tr("&Jetzt zeigen"), QMessageBox::AcceptRole);
@@ -2061,10 +2089,12 @@ bool VideoSteuerung::sendeMitRueckfrage()
         zeigeHinweise();
         return false;
     }
-    if (bild == Videobild::Zwischenstand)
+    if (teil)
+        m_teilFrei.insert(k, vorher);
+    else if (bild == Videobild::Zwischenstand)
         m_zwischenFrei.insert(k, vorher);
     else
-        setzeFreigabe(bild == Videobild::Siegerehrung ? Freigabe::Siegerehrung : Freigabe::Alles);
+        setzeFreigabe(einzeln ? Freigabe::Siegerehrung : Freigabe::Alles);
     return sende();
 }
 
@@ -2151,7 +2181,7 @@ void VideoSteuerung::pruefeSendung()
         // Der Platz gilt für den Augenblick des Aufdeckens. Kommt danach das nächste Paar
         // in die Wertung, bleibt er stehen; ändern sich die eigenen Punkte, geht alles weg.
         Videoszene alt = m_sendeszene, jetzt = neu;
-        if (!alt.zeilen.isEmpty() && !jetzt.zeilen.isEmpty())
+        if (!alt.zeilen.isEmpty() && !jetzt.zeilen.isEmpty() && !alt.zeilen.last().rechtsUnten.isEmpty()) // „1 von 3“
             jetzt.zeilen.last() = alt.zeilen.last();
         if (!(jetzt == alt))
             nimmWeg(tr("Die Punkte dieses Paars haben sich geändert. Bitte prüfen und neu senden."));
