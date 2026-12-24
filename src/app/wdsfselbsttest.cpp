@@ -1,0 +1,189 @@
+// Selbsttest-Schritt WDSF-Zugang: Token eintragen, prüfen (gegen einen
+// Nachbau auf diesem Rechner), speichern, entfernen. Das Token steht nie in
+// den Einstellungen.
+#include "wdsfdialog.h"
+#include "wdsfveranstaltung.h"
+
+#include "daten/speicher.h"
+#include "kern/regelfassung.h"
+#include "kern/stammdaten.h"
+
+#include "http/httpserver.h"
+#include "upload/zugangsdaten.h"
+
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QLabel>
+#include <QPushButton>
+#include <QLineEdit>
+#include <QSettings>
+#include <QTableWidget>
+#include <QTemporaryDir>
+#include <QTreeWidget>
+#include <QUrlQuery>
+
+#include <functional>
+
+namespace tz {
+
+void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
+{
+    setzeGeheimspeicher(std::make_unique<SitzungsGeheimspeicher>());
+    HttpServer http;
+    int anfragen = 0;
+    http.route(QStringLiteral("/api/2/country"), HttpMethode::Get, [&](const HttpAnfrage &a) {
+        ++anfragen;
+        if (a.value("X-WDSF-API-Key") != "nur-im-speicher")
+            return HttpAntwort(HttpStatus::Unauthorized);
+        return HttpAntwort("application/vnd.worlddancesport.countries+json", "[{\"name\":\"GER\",\"iso2Code\":\"DE\",\"isActiveNMB\":true}]");
+    });
+    http.oeffne(QHostAddress::LocalHost, 0);
+    const QUrl basis(QStringLiteral("http://localhost:%1/api/2").arg(http.port()));
+    const auto pruefeToken = [&](WdsfDialog &d) {
+        d.meldung()->clear();
+        d.pruefKnopf()->click();
+        QElapsedTimer uhr;
+        uhr.start();
+        while (!d.pruefKnopf()->isEnabled() && uhr.elapsed() < 5000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        return d.meldung()->text();
+    };
+    {
+        WdsfDialog d;
+        d.setzeBasis(basis);
+        const bool ohne = pruefeToken(d).contains(QStringLiteral("eintragen")) && anfragen == 0;
+        d.setzeEingabe(QStringLiteral("falsch"));
+        const bool falsch = pruefeToken(d).contains(QStringLiteral("nimmt das Token nicht an"));
+        d.setzeEingabe(QStringLiteral("nur-im-speicher"));
+        const bool richtig = pruefeToken(d).startsWith(QStringLiteral("Verbunden"));
+        pruefe(ohne && falsch && richtig && !d.entfernKnopf()->isEnabled(),
+               QStringLiteral("WDSF-Zugang: ohne Token keine Anfrage, falsches abgelehnt, richtiges angenommen"));
+        d.accept();
+    }
+    QSettings einst;
+    einst.sync();
+    bool imKlartext = false;
+    for (const QString &k : einst.allKeys())
+        imKlartext |= einst.value(k).toString().contains(QStringLiteral("nur-im-speicher"));
+    pruefe(ladeWdsfToken(false) == QStringLiteral("nur-im-speicher") && !imKlartext,
+           QStringLiteral("WDSF-Zugang: Token gespeichert, nicht in den Einstellungen"));
+    {
+        WdsfDialog d;
+        d.setzeBasis(basis);
+        const bool gespeichertes = pruefeToken(d).startsWith(QStringLiteral("Verbunden")); // leeres Feld = das gespeicherte
+        d.entfernKnopf()->click();
+        const bool nochDa = ladeWdsfToken(false) == QStringLiteral("nur-im-speicher"); // erst mit OK
+        d.accept();
+        pruefe(gespeichertes && nochDa && ladeWdsfToken(false).isEmpty(), QStringLiteral("WDSF-Zugang: gespeichertes Token geprüft und entfernt"));
+    }
+    setzeGeheimspeicher(nullptr);
+
+    // Veranstaltung aus der WDSF-Datenbank: suchen, wählen, laden, speichern.
+    int schreibend = 0;
+    const auto json = [&](const char *typ, const QByteArray &inhalt) {
+        return HttpAntwort(QByteArray("application/vnd.worlddancesport.") + typ + "+json", inhalt);
+    };
+    http.route(QStringLiteral("/api/2/group"), HttpMethode::Get, [&](const HttpAnfrage &a) {
+        const bool passt = a.query().queryItemValue("Location", QUrl::FullyDecoded) != QLatin1String("Nirgendwo");
+        return json("groups", passt ? "[{\"id\":5,\"location\":\"Musterstadt\",\"country\":\"Germany\",\"startDate\":\"2027-03-13\",\"endDate\":\"2027-03-14\"}]" : "[]");
+    });
+    http.route(QStringLiteral("/api/2/competition"), HttpMethode::Get, [&] {
+        return json("competitions",
+                    "[{\"id\":1000,\"name\":\"Open Standard Adult\",\"discipline\":\"STANDARD\",\"age\":\"ADULT\",\"division\":\"General\","
+                    "\"status\":\"Registering\",\"date\":\"2027-03-13\",\"competitionType\":\"OPEN\"},"
+                    "{\"id\":1001,\"name\":\"Open Latin Youth\",\"discipline\":\"LATIN\",\"age\":\"YOUTH\",\"division\":\"General\","
+                    "\"status\":\"Registering\",\"date\":\"2027-03-14\",\"competitionType\":\"WORLD OPEN NS\"},"
+                    "{\"id\":1002,\"name\":\"Breaking B-Boys\",\"discipline\":\"BREAKING\",\"age\":\"ADULT\",\"division\":\"General\","
+                    "\"status\":\"Registering\",\"date\":\"2027-03-14\",\"competitionType\":\"OPEN\"}]");
+    });
+    http.route(QStringLiteral("/api/2/official"), HttpMethode::Get, [&] {
+        return json("officials", "[{\"id\":9000,\"name\":\"Carla Chair (Chairman)\"},{\"id\":9001,\"name\":\"Anna Acht (Adjudicator)\"},"
+                                 "{\"id\":9002,\"name\":\"Bernd Blick (Adjudicator)\"}]");
+    });
+    http.route(QStringLiteral("/api/2/official/<arg>"), HttpMethode::Get, [&](int id) {
+        const char *namen[] = {"Carla Chair", "Anna Acht", "Bernd Blick"};
+        const int n = qBound(0, id - 9000, 2);
+        return json("official", QStringLiteral("{\"id\":%1,\"name\":\"%2\",\"country\":\"Austria\",\"task\":\"%3\",\"letter\":%4,\"min\":%5}")
+                                    .arg(id).arg(QLatin1String(namen[n]), n ? QStringLiteral("Adjudicator") : QStringLiteral("Chairman"),
+                                         n ? QStringLiteral("\"%1\"").arg(QChar('A' + n - 1)) : QStringLiteral("null"))
+                                    .arg(10090000 + n).toUtf8());
+    });
+    http.route(QStringLiteral("/api/2/participant"), HttpMethode::Get, [&] {
+        return json("participants.couple", "[{\"id\":501,\"number\":12,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
+                                           "{\"id\":502,\"number\":14,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"}]");
+    });
+    http.route(QStringLiteral("/api/2/participant/<arg>"), HttpMethode::Get, [&](int id) {
+        const bool a = id == 501;
+        return json("participant.couple",
+                    QStringLiteral("{\"id\":%1,\"number\":%2,\"country\":\"%3\",\"coupleId\":\"rls-%1\",\"status\":\"Present\",\"athletes\":["
+                                   "{\"name\":\"%4\",\"surname\":\"%5\",\"min\":%6},{\"name\":\"%7\",\"surname\":\"%8\",\"min\":%9}]}")
+                        .arg(id).arg(a ? 12 : 14).arg(a ? QStringLiteral("Germany") : QStringLiteral("Austria"),
+                                                      a ? QStringLiteral("Max") : QStringLiteral("Paul"), a ? QStringLiteral("Muster") : QStringLiteral("Probe"))
+                        .arg(10000000 + id).arg(a ? QStringLiteral("Erika") : QStringLiteral("Tina"), a ? QStringLiteral("Beispiel") : QStringLiteral("Test"))
+                        .arg(10001000 + id).toUtf8());
+    });
+    for (HttpMethode m : {HttpMethode::Post, HttpMethode::Put, HttpMethode::Delete})
+        http.route(QStringLiteral("/api/2/<arg>"), m, [&](const QString &) {
+            ++schreibend;
+            return HttpAntwort(HttpStatus::Forbidden);
+        });
+    const auto warte = [](const std::function<bool()> &fertig) {
+        QElapsedTimer uhr;
+        uhr.start();
+        while (!fertig() && uhr.elapsed() < 10000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        return fertig();
+    };
+    {
+        WdsfVeranstaltungDialog d(QStringLiteral("nur-im-speicher"));
+        d.setzeBasis(basis);
+        d.client().setzeAbstaende(0, 0, 0, 0, 5000);
+        d.setzeZeitraum(QDate(2027, 3, 1), QDate(2027, 3, 31));
+        const bool anfangs = !d.anlegeKnopf()->isEnabled();
+        d.suchKnopf()->click();
+        const bool gefunden = warte([&] { return d.wettbewerbsliste()->topLevelItemCount() == 3; }) && d.gruppenliste()->rowCount() == 1;
+        // Breaking führt das Programm nicht: gesperrt und nicht angekreuzt.
+        const bool wahl = gefunden && d.wettbewerbsliste()->topLevelItem(0)->checkState(0) == Qt::Checked
+                          && d.wettbewerbsliste()->topLevelItem(2)->checkState(0) == Qt::Unchecked
+                          && !(d.wettbewerbsliste()->topLevelItem(2)->flags() & Qt::ItemIsEnabled);
+        pruefe(anfangs && wahl && d.titelfeld()->text() == QStringLiteral("WDSF Musterstadt 2027") && d.anlegeKnopf()->isEnabled(),
+               QStringLiteral("WDSF-Veranstaltung: Suche zeigt die Veranstaltung, übernehmbare Wettbewerbe sind angekreuzt"));
+        d.titelfeld()->setText(QStringLiteral("Musterstadt Open 2027"));
+        d.anlegeKnopf()->click();
+        const bool fertig = warte([&] { return d.result() == QDialog::Accepted; });
+        Veranstaltung v = d.veranstaltung();
+        belegeRegelwerkVor(v);
+        bool inhalt = fertig && v.turniere.size() == 2 && v.starter.size() == 2 && v.wertungsrichter.size() == 2
+                      && d.bericht().meldungen == 4 && v.funktionaere.size() == 1;
+        if (inhalt) {
+            const Turnier &st = v.turniere[0], &la = v.turniere[1];
+            const Starter *s = starterMitNummer(v, la, 14);
+            inhalt = st.turnierform == "WDSF Open" && la.turnierform == "WDSF World Open" && la.startgruppe == "Youth"
+                     && la.turnierart == "Latein" && la.taenze.size() == 5 && st.turnierNummer == "1000"
+                     && verbandDesTurniers(la) == Verband::WDSF && st.rollen.chairmanId == v.funktionaere[0].id
+                     && v.wertungsrichter[0].kennung == "A" && v.wertungsrichter[0].verein.nation == "AUT" && s
+                     && s->partner.nachname == "Probe" && s->partnerin.wdsfId == "10001502" && s->verein.nation == "AUT"
+                     && starterMitNummer(v, st, 12) && v.datumVon == "2027-03-13" && v.datumBis == "2027-03-14";
+        }
+        pruefe(inhalt, QStringLiteral("WDSF-Veranstaltung: Turniere, Wertungsrichter, Chairperson und Paare mit MIN übernommen"));
+        QTemporaryDir tmp;
+        const QString pfad = tmp.filePath(QStringLiteral("wdsf.tanzturnier"));
+        Veranstaltung gelesen;
+        QString fehler;
+        const bool rund = speichere(v, pfad, &fehler) && lade(pfad, gelesen, &fehler) && gelesen.turniere.size() == 2
+                          && gelesen.turniere[1].meldungen.size() == 2 && gelesen.startnummernModus == StartnummernModus::JeTurnier;
+        pruefe(rund && schreibend == 0, QStringLiteral("WDSF-Veranstaltung: gespeichert und wieder gelesen, an die WDSF nur lesende Anfragen"));
+    }
+    {
+        WdsfVeranstaltungDialog d(QStringLiteral("nur-im-speicher"));
+        d.setzeBasis(basis);
+        d.client().setzeAbstaende(0, 0, 0, 0, 5000);
+        d.ortfeld()->setText(QStringLiteral("Nirgendwo"));
+        d.suchKnopf()->click();
+        const bool leer = warte([&] { return d.meldung()->text().startsWith(QStringLiteral("Keine Veranstaltung gefunden")); });
+        pruefe(leer && d.gruppenliste()->rowCount() == 0 && !d.anlegeKnopf()->isEnabled(),
+               QStringLiteral("WDSF-Veranstaltung: unbekannter Ort liefert nichts, Anlegen bleibt gesperrt"));
+    }
+}
+
+} // namespace tz

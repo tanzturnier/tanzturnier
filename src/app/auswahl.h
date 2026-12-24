@@ -3,6 +3,7 @@
 // Papierkorb legen; Ordner änderbar (wird gemerkt).
 #pragma once
 
+#include "kern/modell.h"
 #include "ordner.h"
 
 #include <QDateTime>
@@ -46,6 +47,9 @@ public:
     // Demo-Veranstaltung mitten im Turniertag (demoturnier.h) im Ordner anlegen;
     // liefert den Pfad. `jetzt`: Uhrzeit, zu der die Demo steht (Selbsttest).
     QString demoVeranstaltung(const QDateTime &jetzt, QString *fehler = nullptr);
+    // Speichert eine fertig gebaute Veranstaltung (z. B. aus der WDSF-Datenbank)
+    // unter neuer Kennung im Ordner; liefert den Pfad, leer bei Fehler.
+    QString uebernimmVeranstaltung(Veranstaltung v, QString *fehler = nullptr);
     const QList<Veranstaltungseintrag> &eintraege() const { return m_eintraege; }
     QTableWidget *tabelle() const { return m_tabelle; }
     QString gewaehlterPfad() const;
@@ -72,6 +76,7 @@ signals:
 private:
     void neuDialog();
     void demoAnlegen();
+    void wdsfAnlegen(); // „Aus WDSF-Datenbank …“
     void ordnerDialog();
     void duplizierenGewaehlt();
     void loeschenGewaehlt();
