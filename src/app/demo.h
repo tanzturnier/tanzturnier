@@ -34,4 +34,8 @@ Veranstaltung druckDemo();
 // Anzahl der Fehler (nicht geschriebene, aber verfügbare Listen).
 int schreibeDruckBeispiele(const QString &ordner, QStringList *bericht = nullptr);
 
+// Bilder der Seitenleiste und der Übersicht (--demo --uebersichtfotos ORDNER) mit
+// einer erzeugten Veranstaltung über zwei Tage und drei Flächen. 0 = geschrieben.
+int schreibeUebersichtFotos(Hauptfenster &fenster, const QString &ordner);
+
 } // namespace tz

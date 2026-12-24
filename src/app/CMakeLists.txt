@@ -37,6 +37,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     seiten.cpp
     stammseiten.h
     stammseiten.cpp
+    uebersicht.h
+    uebersicht.cpp
     runden.h
     runden.cpp
     demo.h

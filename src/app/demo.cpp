@@ -19,6 +19,7 @@
 #include <QLabel>
 #include <QTreeWidget>
 #include "hauptfenster.h"
+#include "uebersicht.h"
 #include "kern/regelfassung.h"
 #include "kern/auslosung.h"
 #include "kern/skating.h"
@@ -3049,9 +3050,29 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         int navigationsTurniere = 0;
         for (int i = 0; i < nav->topLevelItemCount(); ++i)
             navigationsTurniere += nav->topLevelItem(i)->childCount();
-        pruefe(navigationsTurniere == 87 && nav->topLevelItemCount() == 2 && aufgeklappt == 0 && !f.zeigtAuswahl(),
-               QStringLiteral("87 Turniere nach zwei Tagen gruppiert, alle Gruppen eingeklappt"));
-        if (auto *tag = nav->topLevelItem(0)) {
+        // Turnier 1 ist gewertet: Turniertag mit „Als Nächstes“ offen, der Rest zugeklappt.
+        pruefe(navigationsTurniere == 87 && nav->topLevelItemCount() == 3 && aufgeklappt == 1
+                   && nav->topLevelItem(0)->isExpanded() && !f.zeigtAuswahl(),
+               QStringLiteral("87 Turniere gruppiert: Als Nächstes offen, Erledigt und der andere Tag zugeklappt"));
+        {
+            Veranstaltung vorher = gross;
+            for (Turnier &t : vorher.turniere) {
+                t.runden.clear();
+                t.ablauf = {};
+            }
+            f.setzeVeranstaltung(vorher);
+            pruefe(nav->topLevelItemCount() == 2 && !nav->topLevelItem(0)->isExpanded()
+                       && !nav->topLevelItem(1)->isExpanded() && f.uebersichtSeite()->isVisible()
+                       && !f.uebersichtSeite()->zeigtTurniertag(),
+                   QStringLiteral("Vorbereitung: nach zwei Tagen gruppiert, Übersicht zeigt die Vorbereitung"));
+            f.setzeVeranstaltung(gross);
+            pruefe(f.uebersichtSeite()->isVisible() && f.uebersichtSeite()->zeigtTurniertag(),
+                   QStringLiteral("Begonnene Veranstaltung: Übersicht zeigt den Turniertag"));
+        }
+        for (int g = 0; g < nav->topLevelItemCount(); ++g) {
+            auto *tag = nav->topLevelItem(g);
+            if (tag->child(0)->text(0).isEmpty() || !tag->data(0, Qt::DisplayRole).toString().startsWith(QStringLiteral("Erledigt")))
+                continue;
             f.zeigeSeite(Seitenart::Veranstaltung);
             auto *verwaltung = f.findChild<QTreeWidget *>(QStringLiteral("navigation"));
             nav->setCurrentItem(tag, 0, QItemSelectionModel::NoUpdate);
@@ -3548,6 +3569,111 @@ int schreibeDruckBeispiele(const QString &ordner, QStringList *bericht)
         }
     }
     return fehler;
+}
+
+int schreibeUebersichtFotos(Hauptfenster &f, const QString &ordner)
+{
+    QDir().mkpath(ordner);
+    // Zwei Tage, drei Flächen, 24 Turniere mit erzeugten Meldungen; Tag 1 = heute.
+    Veranstaltung v = grossVeranstaltung();
+    v.titel = "Herbstpokal Musterstadt 2026";
+    const QDate heute = QDate::currentDate();
+    v.turniere.erase(v.turniere.begin(), v.turniere.begin() + 2);
+    v.turniere.resize(24);
+    const char *const vereine[] = {"TSC Blau-Gold Musterstadt", "Grün-Gold-Club Nordheim", "TC Rot-Weiß Lindenau",
+                                   "Tanzsportclub Am See", "TSZ Weststadt", "Casino Blau-Weiß"};
+    const char *const namen[] = {"Berger", "Keller", "Brandner", "Sommer", "Albrecht", "Winter", "Frank", "Roth", "Seidel", "Wolff"};
+    v.starter.clear();
+    for (int i = 0; i < 140; ++i) {
+        Starter s;
+        s.id = i + 1;
+        s.globaleNummer = 101 + i;
+        s.partner.nachname = namen[i % 10];
+        s.partnerin.nachname = namen[(i / 10 + 3) % 10];
+        s.verein.name = vereine[(i * i + i / 3) % 6];
+        v.starter.push_back(s);
+    }
+    int paar = 0;
+    for (int i = 0; i < 24; ++i) {
+        Turnier &t = v.turniere[static_cast<size_t>(i)];
+        const bool tag2 = i >= 13;
+        const int minuten = 10 * 60 + ((tag2 ? i - 13 : i) / 3) * 75;
+        t.titel = t.startgruppe + " " + t.startklasse + " " + t.turnierart;
+        t.datum = heute.addDays(tag2 ? 1 : 0).toString(Qt::ISODate).toStdString();
+        t.uhrzeit = QStringLiteral("%1:%2").arg(minuten / 60, 2, 10, QLatin1Char('0')).arg(minuten % 60, 2, 10, QLatin1Char('0')).toStdString();
+        t.flaecheId = 1 + (tag2 ? i - 13 : i) % 3;
+        t.runden.clear();
+        t.ablauf = {};
+        t.startgeld = 1500;
+        t.wertungsrichterIds = {1, 2, 3, 4, 5};
+        t.rollen.turnierleiterId = 1;
+        const int feld = 6 + (i * 7) % 15;
+        for (int n = 0; n < feld; ++n, ++paar) {
+            Meldung m;
+            m.starterId = 1 + paar % 140;
+            m.startnummer = 100 + m.starterId;
+            t.meldungen.push_back(m);
+        }
+    }
+    v.datumVon = heute.addDays(12).toString(Qt::ISODate).toStdString();
+    const auto bild = [&](const char *name) {
+        warteMs(700);
+        return f.grab().save(QDir(ordner).filePath(QString::fromLatin1(name) + QStringLiteral(".png")));
+    };
+    bool ok = true;
+    // Vorbereitung: einige Angaben fehlen noch.
+    Veranstaltung vor = v;
+    for (int i : {7, 11, 15, 19, 22})
+        vor.turniere[static_cast<size_t>(i)].wertungsrichterIds.clear();
+    for (int i : {15, 22})
+        vor.turniere[static_cast<size_t>(i)].flaecheId = 0;
+    for (Turnier &t : vor.turniere) {
+        const qint64 plus = 12;
+        t.datum = QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate).addDays(plus).toString(Qt::ISODate).toStdString();
+    }
+    vor.turniere[20].meldungen.clear();
+    f.resize(1360, 860);
+    f.uebersichtSeite()->setzeJetzt(QDateTime(heute, QTime(18, 5)));
+    f.setzeVeranstaltung(vor);
+    ok = bild("1-vorbereitung") && ok;
+    // Turniertag, 13:58 Uhr.
+    v.datumVon = heute.toString(Qt::ISODate).toStdString();
+    for (int i = 0; i < 13; ++i) {
+        Turnier &t = v.turniere[static_cast<size_t>(i)];
+        const int da = i < 9 ? 100 : i < 12 ? 70 - 20 * (i - 9) : 0;
+        for (size_t n = 0; n < t.meldungen.size(); ++n)
+            if (static_cast<int>(n * 100 / t.meldungen.size()) < da)
+                t.meldungen[n].anwesenheit = Anwesenheit::Anwesend;
+        if (i % 4 == 1)
+            t.meldungen.back().status = Meldestatus::Nachgemeldet;
+        if (i < 9) {
+            t.ablauf.zustand = i < 6 ? Ablaufzustand::Abgeschlossen : Ablaufzustand::Laeuft;
+            t.ablauf.beginn = QDateTime(heute, QTime::fromString(QString::fromStdString(t.uhrzeit), QStringLiteral("HH:mm")))
+                                  .addSecs(60 * (4 + 2 * i)).toString(Qt::ISODate).toStdString();
+        }
+        if (i >= 6 && i < 9) {
+            Runde r;
+            r.art = i == 6 ? Rundenart::Endrunde : Rundenart::Vorrunde;
+            for (size_t n = 0; n < (i == 6 ? std::min<size_t>(6, t.meldungen.size()) : t.meldungen.size()); ++n)
+                r.startnummern.push_back(t.meldungen[n].startnummer);
+            r.zuQualifizieren = i == 6 ? 0 : 6;
+            for (int wr = 1; wr <= (i == 6 ? 3 : i == 7 ? 5 : 1); ++wr)
+                r.erfassteZettel.push_back(wr);
+            t.runden.push_back(r);
+        }
+    }
+    f.uebersichtSeite()->setzeJetzt(QDateTime(heute, QTime(13, 58)));
+    f.setzeVeranstaltung(v);
+    ok = bild("2-turniertag") && ok;
+    f.flaechenFilter()->setCurrentIndex(1);
+    ok = bild("3-turniertag-flaeche-a") && ok;
+    f.flaechenFilter()->setCurrentIndex(0);
+    f.tagFilter()->setCurrentIndex(2);
+    ok = bild("4-turniertag-anderer-tag") && ok;
+    f.tagFilter()->setCurrentIndex(0);
+    f.zeigeSeite(Seitenart::Wertungsrichter);
+    ok = bild("5-stammdaten-aufgeklappt") && ok;
+    return ok ? 0 : 1;
 }
 
 } // namespace tz

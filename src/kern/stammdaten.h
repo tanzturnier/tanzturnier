@@ -108,6 +108,23 @@ Turnierstand turnierstand(const Turnier &t);
 // Ende), je Tag in Ablaufreihenfolge (Uhrzeit, sonst Position).
 std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Veranstaltung &v);
 
+// Gruppe der Turnierliste in der Seitenleiste. Schlüssel: „laeuft“, „naechste“,
+// „erledigt“ oder ein ISO-Tag ("" = ohne Datum).
+struct Turniergruppe {
+    std::string schluessel;
+    std::vector<int> turniere;
+    bool operator==(const Turniergruppe &) const = default;
+};
+// Turniertag: mindestens ein Turnier hat begonnen (läuft oder abgeschlossen).
+bool istTurniertag(const Veranstaltung &v);
+// `heute` (ISO), falls es dort Turniere gibt; sonst der erste Tag mit
+// laufendem, dann der erste mit offenem Turnier, sonst der letzte.
+std::string aktuellerTag(const Veranstaltung &v, const std::string &heute);
+// Vorbereitung: eine Gruppe je Tag. Turniertag: alle laufenden Turniere (auch
+// anderer Tage), dann vom aktuellerTag() die nächsten und die erledigten (samt
+// ausgefallenen), danach die übrigen Tage. Leere Gruppen fehlen.
+std::vector<Turniergruppe> turniergruppen(const Veranstaltung &v, const std::string &heute);
+
 // --- Panels -----------------------------------------------------------------
 Panel *findePanel(Veranstaltung &v, int id);
 const Panel *findePanel(const Veranstaltung &v, int id);

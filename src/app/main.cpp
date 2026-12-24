@@ -87,6 +87,7 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 //   tanzturnier --druck-beispiele ORDNER
 //                                    alle Druckstücke der Demo als PDF in ORDNER, ohne Fenster
 //   tanzturnier --demo --optikfotos ORDNER
+//   tanzturnier --demo --uebersichtfotos ORDNER
 //                                    Bildschirmfotos der echten Fenster (Sichtprüfung der Systemoptik)
 //   tanzturnier --video-beispiele ORDNER
 //                                    alle Videoeinblendungen der Demo als PNG (1920×1080) in ORDNER
@@ -199,6 +200,11 @@ int main(int argc, char *argv[])
     if (const qsizetype o = argumente.indexOf(QStringLiteral("--optikfotos")); demo && o >= 0 && o + 1 < argumente.size()) {
         const QString ziel = argumente.at(o + 1);
         QTimer::singleShot(1500, &app, [&app, &fenster, ziel] { app.exit(tz::schreibeOptikFotos(fenster, ziel)); });
+        return app.exec();
+    }
+    if (const qsizetype o = argumente.indexOf(QStringLiteral("--uebersichtfotos")); demo && o >= 0 && o + 1 < argumente.size()) {
+        const QString ziel = argumente.at(o + 1);
+        QTimer::singleShot(300, &app, [&app, &fenster, ziel] { app.exit(tz::schreibeUebersichtFotos(fenster, ziel)); });
         return app.exec();
     }
     if (selbsttest) {

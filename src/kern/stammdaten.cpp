@@ -482,6 +482,58 @@ std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Ve
     return tage;
 }
 
+bool istTurniertag(const Veranstaltung &v)
+{
+    return std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
+        const Turnierzustand z = turnierstand(t).zustand;
+        return z == Turnierzustand::Laeuft || z == Turnierzustand::Abgeschlossen;
+    });
+}
+
+std::string aktuellerTag(const Veranstaltung &v, const std::string &heute)
+{
+    const auto tage = turniereNachTagen(v);
+    if (tage.empty() || std::any_of(tage.begin(), tage.end(), [&](const auto &t) { return t.first == heute; }))
+        return heute;
+    for (Turnierzustand z : {Turnierzustand::Laeuft, Turnierzustand::NichtBegonnen})
+        for (const auto &[tag, turniere] : tage)
+            for (int i : turniere)
+                if (turnierstand(v.turniere[static_cast<size_t>(i)]).zustand == z)
+                    return tag;
+    return tage.back().first;
+}
+
+std::vector<Turniergruppe> turniergruppen(const Veranstaltung &v, const std::string &heute)
+{
+    const auto tage = turniereNachTagen(v);
+    std::vector<Turniergruppe> gruppen;
+    if (!istTurniertag(v)) {
+        for (const auto &[tag, turniere] : tage)
+            gruppen.push_back({tag, turniere});
+        return gruppen;
+    }
+    const std::string aktuell = aktuellerTag(v, heute);
+    Turniergruppe laeuft{"laeuft", {}}, naechste{"naechste", {}}, erledigt{"erledigt", {}};
+    std::vector<Turniergruppe> andere;
+    for (const auto &[tag, turniere] : tage) {
+        Turniergruppe rest{tag, {}};
+        for (int i : turniere) {
+            const Turnierzustand z = turnierstand(v.turniere[static_cast<size_t>(i)]).zustand;
+            if (z == Turnierzustand::Laeuft)
+                laeuft.turniere.push_back(i);
+            else if (tag != aktuell)
+                rest.turniere.push_back(i);
+            else
+                (z == Turnierzustand::NichtBegonnen ? naechste : erledigt).turniere.push_back(i);
+        }
+        andere.push_back(std::move(rest));
+    }
+    gruppen = {std::move(laeuft), std::move(naechste), std::move(erledigt)};
+    gruppen.insert(gruppen.end(), andere.begin(), andere.end());
+    std::erase_if(gruppen, [](const Turniergruppe &g) { return g.turniere.empty(); });
+    return gruppen;
+}
+
 // --- Panels -----------------------------------------------------------------
 
 Panel *findePanel(Veranstaltung &v, int id) { return findeId(v.panels, id); }

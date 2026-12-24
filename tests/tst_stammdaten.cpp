@@ -2,6 +2,7 @@
 // Alle Fälle sind SELBST KONSTRUIERT.
 
 #include "kern/stammdaten.h"
+#include "kern/uebersicht.h"
 
 #include <QtTest>
 
@@ -410,6 +411,95 @@ private slots:
         QCOMPARE(tage[1].second, (std::vector<int>{4, 0}));
         QCOMPARE(tage[2].first, std::string());
         QCOMPARE(tage[2].second, (std::vector<int>{2}));
+    }
+
+    void uebersichtZahlen()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        v.flaechen.push_back({1, "A", "", 0, 0, ""});
+        v.flaechen.push_back({2, "B", "", 0, 0, ""});
+        v.turniere.resize(2);
+        for (Turnier &t : v.turniere) {
+            t.runden.clear();
+            t.ablauf = {};
+            t.datum = "2026-12-19";
+            t.uhrzeit = "10:00";
+            t.flaecheId = 1;
+        }
+        v.turniere[1].uhrzeit = "11:00";
+        v.turniere[1].flaecheId = 77; // gibt es nicht
+        v.turniere[0].wertungsrichterIds = {11, 12, 13};
+        v.turniere[1].wertungsrichterIds.clear();
+        for (int id : {1, 2, 3})
+            melde(v, v.turniere[0], id);
+        melde(v, v.turniere[1], 1);
+        const int m0 = static_cast<int>(v.turniere[0].meldungen.size()), m1 = static_cast<int>(v.turniere[1].meldungen.size());
+        QVERIFY(m0 > 1);
+        Uebersicht u = berechneUebersicht(v);
+        QCOMPARE(u.starts, m0 + m1);
+        QCOMPARE(u.mitFlaeche, (Anteil{1, 2}));
+        QCOMPARE(u.mitUhrzeit, (Anteil{2, 2}));
+        QCOMPARE(u.mitWertungsgericht.fertig, 1);
+        QVERIFY(!u.zeitplanBekannt);
+        QCOMPARE(u.jeFlaeche.size(), size_t(2)); // A und „ohne Fläche“
+        QCOMPARE(berechneUebersicht(v, {"", 1}).turniere, (std::vector<int>{0}));
+        QCOMPARE(berechneUebersicht(v, {"", 0}).turniere, (std::vector<int>{1}));
+        QVERIFY(berechneUebersicht(v, {"2026-12-20", -1}).turniere.empty());
+
+        // Abgemeldete zählen nicht, Anwesende als eingecheckt; Beginn 12 min später.
+        v.turniere[0].meldungen[0].status = Meldestatus::Abgemeldet;
+        v.turniere[0].meldungen[1].anwesenheit = Anwesenheit::Anwesend;
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
+        v.turniere[0].ablauf.beginn = "2026-12-19T10:12:30";
+        u = berechneUebersicht(v);
+        QCOMPARE(u.eingecheckt, (Anteil{1, m0 + m1 - 1}));
+        QCOMPARE(u.laufende, (std::vector<int>{0}));
+        QCOMPARE(u.naechste, (std::vector<int>{1}));
+        QVERIFY(u.zeitplanBekannt);
+        QCOMPARE(u.verspaetung, 12);
+        v.turniere[0].ablauf.beginn = "2026-12-24T10:12:30"; // anderer Tag: keine Aussage
+        QVERIFY(!berechneUebersicht(v).zeitplanBekannt);
+        v.turniere[1].ablauf.zustand = Ablaufzustand::Ausgefallen;
+        u = berechneUebersicht(v);
+        QCOMPARE(u.ausgefallen, 1);
+        QCOMPARE(u.turniere, (std::vector<int>{0}));
+        int minuten = 0;
+        QVERIFY(minutenZwischen("2026-12-31T23:50", "2027-01-01T00:05:00", &minuten));
+        QCOMPARE(minuten, 15);
+        QVERIFY(!minutenZwischen("", "2027-01-01T00:05", &minuten));
+    }
+
+    void gruppenDerSeitenleiste()
+    {
+        Veranstaltung v;
+        for (int i = 0; i < 6; ++i) {
+            Turnier t;
+            t.id = i + 1;
+            t.datum = i < 4 ? "2026-12-19" : "2026-12-20";
+            t.uhrzeit = "1" + std::to_string(i) + ":00";
+            v.turniere.push_back(t);
+        }
+        using G = std::vector<Turniergruppe>;
+        // Vorbereitung: nach Tagen, auch am Tag selbst.
+        QVERIFY(!istTurniertag(v));
+        QCOMPARE(turniergruppen(v, "2026-12-19"), (G{{"2026-12-19", {0, 1, 2, 3}}, {"2026-12-20", {4, 5}}}));
+        // Nur ausgefallen: noch kein Turniertag.
+        v.turniere[3].ablauf.zustand = Ablaufzustand::Ausgefallen;
+        QVERIFY(!istTurniertag(v));
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        v.turniere[1].ablauf.zustand = Ablaufzustand::Laeuft;
+        const G samstag{{"laeuft", {1}}, {"naechste", {2}}, {"erledigt", {0, 3}}, {"2026-12-20", {4, 5}}};
+        QCOMPARE(turniergruppen(v, "2026-12-19"), samstag);
+        QCOMPARE(turniergruppen(v, "2027-01-01"), samstag); // fremdes Datum: Tag des laufenden Turniers
+        // Sonntag gewählt: das laufende vom Samstag bleibt sichtbar.
+        QCOMPARE(turniergruppen(v, "2026-12-20"),
+                 (G{{"laeuft", {1}}, {"naechste", {4, 5}}, {"2026-12-19", {0, 2, 3}}}));
+        // Samstag fertig, fremdes Datum: Sonntag ist dran.
+        v.turniere[1].ablauf.zustand = v.turniere[2].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QCOMPARE(turniergruppen(v, ""), (G{{"naechste", {4, 5}}, {"2026-12-19", {0, 1, 2, 3}}}));
+        v.turniere[4].ablauf.zustand = v.turniere[5].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QCOMPARE(turniergruppen(v, ""), (G{{"erledigt", {4, 5}}, {"2026-12-19", {0, 1, 2, 3}}}));
+        QVERIFY(turniergruppen(Veranstaltung{}, "").empty());
     }
 
     void flaechenUndPanels()

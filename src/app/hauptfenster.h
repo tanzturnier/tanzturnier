@@ -46,6 +46,7 @@ class QJsonObject;
 
 namespace tz {
 
+class UebersichtSeite;
 class NativRahmen;
 class NetzAnbindung;
 class Netzbetrieb;
@@ -54,7 +55,7 @@ struct GesicherteEingabe;
 
 enum class Seitenart {
     Veranstaltung, Wertungsrichter, Offizielle, Starter, Turnier, Startliste, Runden, Ergebnis, Zusatz,
-    Turniere, Flaechen, Panels
+    Turniere, Flaechen, Panels, Uebersicht
 };
 
 class Hauptfenster : public QMainWindow {
@@ -118,6 +119,7 @@ public:
     StarterSeite *starterSeite() const { return m_starter; }
     WertungsrichterSeite *wertungsrichterSeite() const { return m_wertungsrichter; }
     TurniereSeite *turniereSeite() const { return m_turniere; }
+    UebersichtSeite *uebersichtSeite() const { return m_uebersicht; }
     FlaechenSeite *flaechenSeite() const { return m_flaechen; }
     PanelSeite *panelSeite() const { return m_panels; }
     QLineEdit *turnierFilter() const { return m_filter; }
@@ -232,6 +234,11 @@ private:
     QString druckOrdner() const;
     void neuesTurnier();
     void baueNavigation(Seitenart art, int turnier);
+    QTreeWidgetItem *fuelleNavigation(Seitenart art, int turnier);
+    std::vector<Turniergruppe> aktuelleGruppen() const;
+    void gruppiereNeu();
+    bool gruppeOffen(const QString &schluessel) const;
+    void passeNavigationshoeheAn();
     void navigationGewaehlt();
     void bearbeitet();
     void aktualisiereTitel();
@@ -258,7 +265,7 @@ private:
     bool m_spiegelnGeplant = false;
     AuswahlSeite *m_auswahl = nullptr;
     QWidget *m_arbeit = nullptr;
-    QTreeWidget *m_navigation = nullptr;   // Veranstaltung, Einstellungen, Starter
+    QTreeWidget *m_navigation = nullptr;   // Starter, Stammdaten
     QTreeWidget *m_turnierNav = nullptr;   // Turniere
     QTreeWidget *m_letzteNav = nullptr;    // Baum mit der aktuellen Auswahl
     QLineEdit *m_filter = nullptr;
@@ -269,10 +276,12 @@ private:
     void zeigeKurzanleitung();
     void zeigeTastenkuerzel();
     void zeigeUeber();
-    QSet<int> m_aufgeklappt;               // Turnier-IDs
-    QSet<QString> m_aufgeklappteTage;      // Datumsgruppen in der Turniernavigation
+    QTreeWidgetItem *m_stammdaten = nullptr;  // klappbare Gruppe in m_navigation
+    std::vector<Turniergruppe> m_gruppen;     // Stand der Turniernavigation
+    QHash<QString, bool> m_klappwunsch;       // Gruppenschlüssel -> vom Nutzer auf/zu
     QStackedWidget *m_stapel = nullptr;
     TurniereSeite *m_turniere = nullptr;
+    UebersichtSeite *m_uebersicht = nullptr;
     FlaechenSeite *m_flaechen = nullptr;
     PanelSeite *m_panels = nullptr;
     QTimer *m_speicherTakt = nullptr;

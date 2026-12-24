@@ -24,8 +24,11 @@ public:
 
     // Seitenleiste als Qt-Widget zum Einsetzen in das Fensterlayout.
     virtual QWidget *seitenleiste() = 0;
-    // {"titel", "auswahl", "abschnitte":[{"id","titel","eintraege":
-    //   [{"id","titel","symbol","zusatz","zustand"}]}]}
+    // {"titel", "auswahl",
+    //  "filter":[{"id","titel","wahl","optionen":[Text]}],
+    //  "abschnitte":[{"id","titel","symbol","klappbar","offen","fuss","eintraege":
+    //   [{"id","titel","symbol","zusatz","hinweis","zustand"}]}]}
+    // fuss: steht fest am unteren Rand der Leiste.
     virtual void setzeStand(const QJsonObject &stand) = 0;
     // Nach dem ersten Anzeigen des Fensters: Werkzeugleiste, Titelleiste, Material.
     virtual void richteFensterEin() = 0;
@@ -35,6 +38,8 @@ public:
 signals:
     void gewaehlt(const QString &id);
     void geoeffnet(const QString &id); // Doppelklick
+    void geklappt(const QString &id, bool offen); // Abschnitt auf- oder zugeklappt
+    void gefiltert(const QString &id, int index);
     void gesucht(const QString &text);
     void aktion(const QString &name);  // "drucken", "checkin", "neu"
 
