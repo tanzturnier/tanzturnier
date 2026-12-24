@@ -4,6 +4,7 @@
 #include "videoausgabe.h"
 #include "systemfarben.h"
 #include "videofernsteuerung.h"
+#include "videogpu.h"
 
 #include "kern/auswertung.h"
 #include "kern/gesamtergebnis.h"
@@ -19,6 +20,7 @@
 #include <QColor>
 #include <QColorDialog>
 #include <QComboBox>
+#include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFont>
@@ -30,6 +32,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QIcon>
+#include <QImage>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
@@ -41,6 +44,7 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QRect>
+#include <QResizeEvent>
 #include <QScreen>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -55,8 +59,10 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QVariant>
+#include <QWindow>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <utility>
@@ -110,29 +116,29 @@ VideoAusgabe::VideoAusgabe(QWidget *eltern)
 void VideoAusgabe::zeige(const Videoszene &s, const Videogestaltung &g)
 {
     m_gestaltung = g;
-    update();
+    fordereBild();
     const Videoszene &ziel = m_danach ? *m_danach : m_szene;
     if (s == ziel)
         return;
     if (!m_bewegt || !g.bewegung || !isVisible()) {
-        m_takt.stop();
+        setzeLaeuft(false);
         m_danach.reset();
         m_szene = s;
         return;
     }
     // Steht das Bild schon (fast), gilt die laufende Bewegung als beendet.
-    if (m_takt.isActive() && static_cast<double>(m_zeit.elapsed()) < 0.8 * videoaufbauDauer(m_von, m_szene)) {
+    if (m_laeuft && static_cast<double>(m_zeit.elapsed()) < 0.8 * videoaufbauDauer(m_von, m_szene)) {
         if (s.form != Videoform::Leer) {
             m_danach = s;
             return;
         }
         // Mitten im Auftritt weggenommen: vermutlich ein Fehlgriff, sofort weg.
-        m_takt.stop();
+        setzeLaeuft(false);
         m_danach.reset();
         m_szene = s;
         return;
     }
-    m_takt.stop();
+    setzeLaeuft(false);
     m_danach.reset();
     beginne(s);
 }
@@ -144,32 +150,146 @@ void VideoAusgabe::beginne(const Videoszene &s)
     if (videouebergangDauer(m_von, m_szene) <= 0)
         return;
     m_zeit.start();
-    m_takt.start(16, Qt::PreciseTimer, this); // rund 60 Bilder je Sekunde
+    setzeLaeuft(true);
+}
+
+void VideoAusgabe::setzeLaeuft(bool an)
+{
+    m_laeuft = an;
+    if (!an || m_flaeche)
+        m_takt.stop();
+    else
+        m_takt.start(16, Qt::PreciseTimer, this); // rund 60 Bilder je Sekunde
+    if (an)
+        fordereBild();
+}
+
+void VideoAusgabe::fordereBild()
+{
+    if (m_flaeche)
+        m_flaeche->fordereBild();
+    else
+        update();
+}
+
+// Nach der Uhr, nicht nach Bildern: ein langsamer Rechner lässt Bilder aus,
+// die Bewegung dauert trotzdem gleich lang.
+void VideoAusgabe::schalteWeiter()
+{
+    if (!m_laeuft)
+        return;
+    const double ende = m_danach ? videoaufbauDauer(m_von, m_szene) : videouebergangDauer(m_von, m_szene);
+    if (static_cast<double>(m_zeit.elapsed()) < ende)
+        return;
+    setzeLaeuft(false);
+    if (m_danach) {
+        const Videoszene naechste = *m_danach;
+        m_danach.reset();
+        beginne(naechste);
+    }
 }
 
 void VideoAusgabe::timerEvent(QTimerEvent *e)
 {
-    if (e->timerId() != m_takt.timerId()) {
-        QWidget::timerEvent(e);
-        return;
-    }
-    // Nach der Uhr, nicht nach Bildern: ein langsamer Rechner lässt Bilder aus,
-    // die Bewegung dauert trotzdem gleich lang.
-    const double ende = m_danach ? videoaufbauDauer(m_von, m_szene) : videouebergangDauer(m_von, m_szene);
-    if (static_cast<double>(m_zeit.elapsed()) >= ende) {
-        m_takt.stop();
-        if (m_danach) {
-            const Videoszene naechste = *m_danach;
-            m_danach.reset();
-            beginne(naechste);
+    if (e->timerId() == m_takt.timerId()) {
+        schalteWeiter();
+        update();
+    } else if (e->timerId() == m_wacht.timerId()) {
+        // Verdeckte Fenster bekommen keinen Bildwechsel; der Ablauf geht trotzdem weiter.
+        if (m_laeuft) {
+            schalteWeiter();
+            fordereBild();
         }
+        const QWindow *fenster = window()->windowHandle();
+        if (m_flaeche)
+            m_flaeche->pruefe(isVisible() && fenster && fenster->isExposed());
+    } else {
+        QWidget::timerEvent(e);
     }
-    update();
+}
+
+bool VideoAusgabe::setzeZeichenweg(Zeichenweg w, QString *grund)
+{
+    if (w == zeichenweg())
+        return true;
+    if (w == Zeichenweg::Grafikkarte) {
+        QString warum;
+        VideoGpuflaeche *f = VideoGpuflaeche::erzeuge(
+            [this](QImage &bild) {
+                schalteWeiter();
+                const qreal dpr = devicePixelRatio();
+                if (bild.size() != (QSizeF(size()) * dpr).toSize())
+                    bild.fill(Qt::black); // sonst bliebe ein Rand unbemalt
+                bild.setDevicePixelRatio(dpr);
+                QPainter p(&bild);
+                male(p);
+            },
+            this, &warum);
+        if (!f) {
+            if (grund)
+                *grund = warum;
+            return false;
+        }
+        m_flaeche = f;
+        f->setCursor(cursor());
+        // Der Bildwechsel gibt den Takt.
+        connect(f, &VideoGpuflaeche::bildGezeigt, this, [this] {
+            if (m_laeuft)
+                fordereBild();
+        });
+        // Verzögert: Das Signal kommt aus der Fläche, die hier gelöscht wird.
+        connect(f, &VideoGpuflaeche::ausgefallen, this, [this, f](const QString &warumWeg) {
+            if (m_flaeche != f)
+                return; // inzwischen von Hand umgeschaltet
+            setzeZeichenweg(Zeichenweg::Prozessor);
+            emit zeichenwegGefallen(warumWeg);
+        }, Qt::QueuedConnection);
+        m_rahmen = createWindowContainer(f, this);
+        m_rahmen->setFocusPolicy(Qt::NoFocus);
+        m_rahmen->setGeometry(rect());
+        m_rahmen->show();
+        m_wacht.start(250, this);
+    } else {
+        m_wacht.stop();
+        m_flaeche = nullptr;
+        delete m_rahmen; // samt Fläche
+        m_rahmen = nullptr;
+        if (isVisible())
+            repaint(); // gleich, damit keine Lücke entsteht
+    }
+    if (m_laeuft)
+        setzeLaeuft(true); // Takt des neuen Wegs
+    fordereBild();
+    return true;
+}
+
+bool VideoAusgabe::event(QEvent *e)
+{
+    if (e->type() == QEvent::CursorChange && m_flaeche)
+        m_flaeche->setCursor(cursor());
+    return QWidget::event(e);
+}
+
+void VideoAusgabe::resizeEvent(QResizeEvent *e)
+{
+    if (m_rahmen)
+        m_rahmen->setGeometry(rect());
+    QWidget::resizeEvent(e);
 }
 
 void VideoAusgabe::paintEvent(QPaintEvent *)
 {
+    // Bis die Grafikkarte ihr erstes Bild zeigt, malt noch der Prozessor.
+    if (m_flaeche && m_flaeche->zeigtBild())
+        return;
     QPainter p(this);
+    male(p);
+}
+
+void VideoAusgabe::male(QPainter &p)
+{
+    QElapsedTimer uhrwerk;
+    uhrwerk.start();
     p.fillRect(rect(), Qt::black);
     // 16:9 eingepasst, Rest schwarz.
     int b = width();
@@ -179,10 +299,14 @@ void VideoAusgabe::paintEvent(QPaintEvent *)
         b = h * 16 / 9;
     }
     const QRect flaeche((width() - b) / 2, (height() - h) / 2, b, h);
-    if (m_takt.isActive())
+    if (m_laeuft)
         zeichneVideouebergang(p, flaeche, m_von, m_szene, static_cast<double>(m_zeit.elapsed()), m_gestaltung);
     else
         zeichneVideoszene(p, flaeche, m_szene, m_gestaltung);
+    if (m_messung) {
+        m_messung->zeichnenNs << uhrwerk.nsecsElapsed();
+        m_messung->fertigNs << std::chrono::steady_clock::now().time_since_epoch().count();
+    }
 }
 
 void VideoAusgabe::keyPressEvent(QKeyEvent *e)
@@ -404,6 +528,20 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     autoZeile->addWidget(m_autoSek);
     autoZeile->addStretch(1);
     hgSpalte->addLayout(autoZeile);
+    auto *wegZeile = new QHBoxLayout;
+    m_zeichenmit = new QComboBox;
+    m_zeichenmit->addItem(tr("Prozessor"), static_cast<int>(Zeichenweg::Prozessor));
+    m_zeichenmit->addItem(tr("Grafikkarte"), static_cast<int>(Zeichenweg::Grafikkarte));
+    m_zeichenmit->setCurrentIndex(m_zeichenmit->findData(static_cast<int>(m_zeichenweg)));
+    m_zeichenmit->setToolTip(tr("Gilt nur für das Ausgabefenster und wirkt sofort. „Grafikkarte“ zeigt die Bilder im Takt des "
+                                "Bildschirms, das macht Bewegungen gleichmäßiger. Das Bild ist auf beiden Wegen dasselbe. "
+                                "Fällt die Grafikkarte aus, übernimmt der Prozessor."));
+    auto *wegText = new QLabel(tr("&Zeichnen mit:"));
+    wegText->setBuddy(m_zeichenmit);
+    wegZeile->addWidget(wegText);
+    wegZeile->addWidget(m_zeichenmit);
+    wegZeile->addStretch(1);
+    hgSpalte->addLayout(wegZeile);
     rechts->addWidget(hg);
 
     auto *ausgabeKasten = new QGroupBox(tr("Ausgabe"));
@@ -548,6 +686,8 @@ VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
         speichereEinstellungen();
         zeichneNeu();
     });
+    connect(m_zeichenmit, &QComboBox::activated, this,
+            [this] { setzeZeichenweg(static_cast<Zeichenweg>(datenInt(m_zeichenmit, 0))); });
     connect(m_fernAn, &QCheckBox::toggled, this, [this](bool an) {
         QSettings().setValue(QStringLiteral("video/fernsteuerung"), an);
         setzeFernsteuerung(an);
@@ -871,6 +1011,8 @@ void VideoSteuerung::zeichneNeu()
 void VideoSteuerung::zeigeHinweise()
 {
     QStringList hinweise;
+    if (!m_zeichenhinweis.isEmpty())
+        hinweise << m_zeichenhinweis;
     if (!m_sendehinweis.isEmpty())
         hinweise << tr("Von der Sendung genommen: %1").arg(m_sendehinweis);
     if (m_szene.form == Videoform::Leer && !m_szene.hinweis.isEmpty())
@@ -1196,6 +1338,8 @@ void VideoSteuerung::setzeAusgabeAktiv(bool an)
         m_ausgabe->setAttribute(Qt::WA_DeleteOnClose);
         m_ausgabe->setAttribute(Qt::WA_QuitOnClose, false);
         m_ausgabe->setWindowTitle(tr("Videoausgabe – Bild"));
+        connect(m_ausgabe, &VideoAusgabe::zeichenwegGefallen, this,
+                [this](const QString &grund) { meldeZeichenwegGefallen(grund); });
         connect(m_ausgabe, &VideoAusgabe::geschlossen, this, [this] {
             m_ausgabe = nullptr;
             m_start->setText(tr("Ausgabe &starten"));
@@ -1220,6 +1364,8 @@ void VideoSteuerung::setzeAusgabeAktiv(bool an)
                                   : QSize(16, 9).scaled(platz, Qt::KeepAspectRatio));
             m_ausgabe->show();
         }
+        // Erst jetzt: Das Fenster steht schon mit dem Bild vom Prozessor.
+        setzeZeichenweg(m_zeichenweg);
         m_start->setText(tr("Ausgabe b&eenden"));
         zeigeSendung(); // jetzt steht die Größe fest
         m_bildschirm->setEnabled(false);
@@ -1229,6 +1375,31 @@ void VideoSteuerung::setzeAusgabeAktiv(bool an)
     } else if (!an && m_ausgabe) {
         m_ausgabe->close(); // closeEvent → geschlossen → Zeiger leeren
     }
+}
+
+void VideoSteuerung::setzeZeichenweg(Zeichenweg w)
+{
+    m_zeichenhinweis.clear();
+    m_zeichenweg = w;
+    QString grund;
+    if (m_ausgabe && !m_ausgabe->setzeZeichenweg(w, &grund)) {
+        meldeZeichenwegGefallen(grund);
+        return;
+    }
+    m_zeichenmit->setCurrentIndex(m_zeichenmit->findData(static_cast<int>(w)));
+    speichereEinstellungen();
+    zeigeHinweise();
+}
+
+// Beim Prozessor bleiben, bis der Bediener die Grafikkarte wieder wählt: Ein
+// Treiber, der einmal ausfiel, soll die Sendung nicht noch einmal stören.
+void VideoSteuerung::meldeZeichenwegGefallen(const QString &grund)
+{
+    m_zeichenweg = Zeichenweg::Prozessor;
+    m_zeichenhinweis = tr("Die Ausgabe zeichnet jetzt mit dem Prozessor. %1").arg(grund);
+    m_zeichenmit->setCurrentIndex(m_zeichenmit->findData(static_cast<int>(m_zeichenweg)));
+    speichereEinstellungen();
+    zeigeHinweise();
 }
 
 void VideoSteuerung::ladeEinstellungen()
@@ -1244,6 +1415,8 @@ void VideoSteuerung::ladeEinstellungen()
     m_gestaltung.bildPfad = s.value(QStringLiteral("bild")).toString();
     m_gestaltung.bewegung = s.value(QStringLiteral("bewegung"), true).toBool();
     m_gestaltung.uhrZusatz = s.value(QStringLiteral("uhrZusatz"), false).toBool();
+    if (s.value(QStringLiteral("zeichnenMit")).toString() == QLatin1String("grafikkarte"))
+        m_zeichenweg = Zeichenweg::Grafikkarte;
     s.endGroup();
 }
 
@@ -1256,6 +1429,8 @@ void VideoSteuerung::speichereEinstellungen() const
     s.setValue(QStringLiteral("bild"), m_gestaltung.bildPfad);
     s.setValue(QStringLiteral("bewegung"), m_gestaltung.bewegung);
     s.setValue(QStringLiteral("uhrZusatz"), m_gestaltung.uhrZusatz);
+    s.setValue(QStringLiteral("zeichnenMit"), m_zeichenweg == Zeichenweg::Grafikkarte ? QStringLiteral("grafikkarte")
+                                                                                     : QStringLiteral("prozessor"));
     s.endGroup();
 }
 

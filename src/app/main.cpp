@@ -91,6 +91,8 @@ void protokollHandler(QtMsgType typ, const QMessageLogContext &kontext, const QS
 //                                    Bildschirmfotos der echten Fenster (Sichtprüfung der Systemoptik)
 //   tanzturnier --video-beispiele ORDNER
 //                                    alle Videoeinblendungen der Demo als PNG (1920×1080) in ORDNER
+//   tanzturnier --video-messen       Zeichenwege der Videoausgabe (Prozessor, Grafikkarte) prüfen und messen,
+//                                    öffnet dafür für etwa eine halbe Minute Ausgabefenster
 //   zusätzlich --protokoll PFAD      alle Meldungen auch in die Datei PFAD (überschrieben)
 int main(int argc, char *argv[])
 {
@@ -133,7 +135,7 @@ int main(int argc, char *argv[])
     const QStringList argumente = app.arguments();
 #ifdef Q_OS_WIN
     if (argumente.contains(QStringLiteral("--selbsttest")) || argumente.contains(QStringLiteral("--druck-beispiele"))
-        || argumente.contains(QStringLiteral("--video-beispiele")))
+        || argumente.contains(QStringLiteral("--video-beispiele")) || argumente.contains(QStringLiteral("--video-messen")))
         anKonsoleHaengen();
 #endif
     QFile protokollDatei;
@@ -168,6 +170,12 @@ int main(int argc, char *argv[])
         QStringList bericht;
         const int fehler = tz::schreibeVideoBeispiele(argumente.at(b + 1), &bericht);
         for (const QString &z : bericht)
+            qInfo("%s", qPrintable(z));
+        return fehler ? 1 : 0;
+    }
+    if (argumente.contains(QStringLiteral("--video-messen"))) {
+        int fehler = 0;
+        for (const QString &z : tz::messeVideowege(&fehler))
             qInfo("%s", qPrintable(z));
         return fehler ? 1 : 0;
     }

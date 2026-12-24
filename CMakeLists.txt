@@ -22,6 +22,15 @@ else()
 endif()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Network HttpServer WebSockets Test)
+# QRhi (Videoausgabe über die Grafikkarte, ADR-24) liegt in den privaten Headern von
+# Qt Gui. Bis Qt 6.9 kommt das Ziel mit Gui, ab 6.10 ist es ein eigenes Paket.
+if(NOT TARGET Qt6::GuiPrivate)
+    set(QT_NO_PRIVATE_MODULE_WARNING ON) # bewusst, die Pakete bringen ihr Qt mit
+    find_package(Qt6GuiPrivate ${Qt6_VERSION} EXACT QUIET)
+endif()
+if(NOT TARGET Qt6::GuiPrivate)
+    message(FATAL_ERROR "Private Header von Qt Gui fehlen (Debian/Ubuntu: qt6-base-private-dev), siehe docs/bauen.md")
+endif()
 
 # Schichten, von innen nach außen. Abhängigkeiten zeigen nur nach innen:
 #   kern    – Fachlogik, reines C++ ohne Qt

@@ -9,7 +9,11 @@
 # eigene Abhängigkeiten (nghttp2/3, ngtcp2, libpsl, librtmp, LDAP, Kerberos …);
 # nur einen Teil mitzunehmen wäre brüchiger als keine. Debian 13: libcurl4t64.
 #
-# Läuft auf jedem Linux mit Qt >= 6.8 Entwicklungspaketen, cmake, ninja.
+# Die Videoausgabe über die Grafikkarte nimmt OpenGL vom System; die nötigen
+# Qt-Plugins (xcbglintegrations, wayland-graphics-integration-client) sind dabei.
+#
+# Läuft auf jedem Linux mit Qt >= 6.8 Entwicklungspaketen (auch den privaten
+# Headern, Debian: qt6-base-private-dev), cmake, ninja.
 # Gedacht für den Container aus paket/linux/Dockerfile (siehe pruefen.sh).
 #
 # Aufruf:  paket.sh [Quellordner] [Bauordner] [Zielordner]
