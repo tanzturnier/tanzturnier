@@ -100,9 +100,16 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     displaysdialog.cpp
     onlinedialog.h
     onlinedialog.cpp
+    esvzugang.h
+    esvzugang.cpp
+    esvveranstaltung.h
+    esvveranstaltung.cpp
+    esvselbsttest.cpp
     wdsfdialog.h
     wdsfdialog.cpp
     wdsfselbsttest.cpp
+    wdsfturnier.h
+    wdsfturnier.cpp
     wdsfveranstaltung.h
     wdsfveranstaltung.cpp
     lizenzendialog.h
@@ -156,7 +163,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload online wdsf lizenz esv netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload online wdsf lizenz esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(APPLE)
     target_link_libraries(tanzturnier PRIVATE rahmenmac "-framework IOKit" "-framework CoreFoundation") # wachhalten.cpp, DeckLink
@@ -327,7 +334,9 @@ if(Qt6LinguistTools_FOUND)
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.cpp"
-        "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp"
+        "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfergebnisse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/esv/esvclient.h" "${PROJECT_SOURCE_DIR}/src/esv/esvclient.cpp"
+        "${PROJECT_SOURCE_DIR}/src/esv/esvimport.h" "${PROJECT_SOURCE_DIR}/src/esv/esvimport.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")
     list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|videoeditorprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")
     list(JOIN TANZTURNIER_TEXTQUELLEN "\n" TANZTURNIER_TEXTLISTE)
