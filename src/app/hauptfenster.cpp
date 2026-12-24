@@ -689,7 +689,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     split->addWidget(seitenRahmen);
     split->setStretchFactor(1, 1);
     split->setChildrenCollapsible(false);
-    split->setSizes({260, 1000});
+    split->setSizes({m_rahmen ? 270 : 260, 1000});
     split->setObjectName(QStringLiteral("arbeitsteiler"));
     m_arbeit = split;
 

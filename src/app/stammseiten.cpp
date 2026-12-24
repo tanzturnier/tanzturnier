@@ -435,8 +435,8 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     form->addRow(tr("Verein"), verein);
     m_paarId = feld(tr("optional"));
     form->addRow(tr("Paar-/Team-ID"), m_paarId);
-    m_equality = new QCheckBox(tr("Equality-Paar (Zulassung über DVET, Pilot TSO Anhang 8)"), m_detail);
-    m_equality->setToolTip(tr("Gleichgeschlechtliches oder geschlechtsunabhängiges Paar mit DVET-Zulassung: "
+    m_equality = new QCheckBox(tr("Equality-Paar (DVET-Zulassung)"), m_detail);
+    m_equality->setToolTip(tr("Gleichgeschlechtliches oder geschlechtsunabhängiges Paar mit DVET-Zulassung (Pilot, TSO Anhang 8): "
                               "startet ohne Aufstiegswertung; Startberechtigung je Turnier wird als Hinweis geprüft."));
     connect(m_equality, &QCheckBox::toggled, this, &StarterSeite::detailGeaendert);
     form->addRow(QString(), m_equality);

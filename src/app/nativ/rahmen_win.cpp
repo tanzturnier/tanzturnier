@@ -65,7 +65,7 @@ public:
         m_nav.SizeChanged([this](auto &&, xaml::SizeChangedEventArgs const &a) { m_nav.OpenPaneLength(a.NewSize().Width); });
         qCDebug(kRahmen, "Navigation bereit");
         m_leiste = new Insel(m_nav, fenster);
-        m_leiste->setMinimumWidth(264);
+        m_leiste->setMinimumWidth(220);
         m_leiste->setMaximumWidth(380);
         setzeThema();
         connect(Farbschema::instanz(), &Farbschema::geaendert, this, [this] { setzeThema(); });
@@ -118,7 +118,10 @@ private:
                 const QString zusatz = e[QStringLiteral("zusatz")].toString();
                 ctl::NavigationViewItem zeile;
                 zeile.Tag(winrt::box_value(hs(id)));
-                zeile.Content(winrt::box_value(hs(zusatz.isEmpty() ? titel : titel + QStringLiteral("  ·  ") + zusatz)));
+                ctl::TextBlock text;
+                text.Text(hs(zusatz.isEmpty() ? titel : titel + QStringLiteral("  ·  ") + zusatz));
+                text.TextTrimming(xaml::TextTrimming::CharacterEllipsis);
+                zeile.Content(text);
                 ctl::ToolTipService::SetToolTip(zeile, winrt::box_value(hs(titel)));
                 ctl::FontIcon symbol;
                 symbol.Glyph(winrt::hstring(std::wstring(1, glyphe(e[QStringLiteral("symbol")].toString()))));

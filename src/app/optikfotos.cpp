@@ -6,9 +6,11 @@
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QLabel>
 #include <QPixmap>
 #include <QProcess>
 #include <QScreen>
+#include <QStackedWidget>
 #include <QTimer>
 
 namespace tz {
@@ -54,6 +56,15 @@ int schreibeOptikFotos(Hauptfenster &fenster, const QString &ordner)
     const QRect platz = fenster.screen()->availableGeometry();
     fenster.setGeometry(platz.adjusted(20, 50, -20, -20));
     fenster.raise();
+    // Mindestbreiten: Das Fenster muss auf kleine Bildschirme passen (1366 Pixel bei 125 % = 1093).
+    qInfo("Mindestbreite Fenster: %d", fenster.minimumSizeHint().width());
+    for (QStackedWidget *s : fenster.findChildren<QStackedWidget *>())
+        for (int i = 0; i < s->count(); ++i)
+            if (const int b = s->widget(i)->minimumSizeHint().width(); b > 600) {
+                const auto *kopf = s->widget(i)->findChild<QLabel *>(QStringLiteral("ueberschrift"));
+                qInfo("  Seite %s „%s“: %d", s->widget(i)->metaObject()->className(),
+                      kopf ? qPrintable(kopf->text()) : "", b);
+            }
     fenster.activateWindow();
 
     const std::pair<Seitenart, const char *> seiten[] = {
