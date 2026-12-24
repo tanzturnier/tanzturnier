@@ -26,6 +26,7 @@
 #include <QUndoStack>
 
 #include <functional>
+#include <type_traits>
 
 namespace tz {
 
@@ -202,6 +203,17 @@ void turniertagTest(Hauptfenster &f, const std::function<void(const QString &)> 
     s->setzeUhr({});
 }
 
+// Neuere Qt-Fassungen nehmen die Stelle als QPointF, ältere (ab 6.8) nur als QPoint.
+template <typename Ereignis>
+Ereignis ziehEreignis(const QPointF &wo, const QMimeData *m)
+{
+    if constexpr (std::is_constructible_v<Ereignis, QPointF, Qt::DropActions, const QMimeData *, Qt::MouseButtons,
+                                          Qt::KeyboardModifiers>)
+        return Ereignis(wo, Qt::MoveAction, m, Qt::LeftButton, Qt::NoModifier);
+    else
+        return Ereignis(wo.toPoint(), Qt::MoveAction, m, Qt::LeftButton, Qt::NoModifier);
+}
+
 } // namespace
 
 void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
@@ -217,9 +229,9 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
     auto ziehe = [&](const QByteArray &n, const QPointF &wo) {
         QMimeData m;
         m.setData(kZeitplanMime, n);
-        QDragEnterEvent rein(wo.toPoint(), Qt::MoveAction, &m, Qt::LeftButton, Qt::NoModifier);
+        auto rein = ziehEreignis<QDragEnterEvent>(wo, &m);
         QApplication::sendEvent(a, &rein);
-        QDragMoveEvent zug(wo.toPoint(), Qt::MoveAction, &m, Qt::LeftButton, Qt::NoModifier);
+        auto zug = ziehEreignis<QDragMoveEvent>(wo, &m);
         QApplication::sendEvent(a, &zug);
         const bool erlaubt = zug.isAccepted();
         QDropEvent los(wo, Qt::MoveAction, &m, Qt::LeftButton, Qt::NoModifier);
