@@ -22,6 +22,7 @@
 #include <QtTest>
 
 #include <functional>
+#include <set>
 
 using namespace tz;
 

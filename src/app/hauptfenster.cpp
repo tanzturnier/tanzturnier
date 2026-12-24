@@ -13,6 +13,7 @@
 #include "druckoptionen.h"
 #include "exportdialoge.h"
 #include "liveexport.h"
+#include "nativ/nativrahmen.h"
 #include "vorschau.h"
 #include "daten/sicherung.h"
 #include "sicherungsdialog.h"
@@ -29,6 +30,8 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHostAddress>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -670,7 +673,17 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     qApp->installEventFilter(m_seitenSperre);
 
     auto *split = new QSplitter;
-    split->addWidget(leiste);
+    m_rahmen = NativRahmen::erzeuge(this);
+    if (m_rahmen) {
+        // Die Qt-Leiste bleibt als Modell bestehen, sichtbar ist die native.
+        leiste->setParent(this);
+        leiste->hide();
+        split->addWidget(m_rahmen->seitenleiste());
+        split->setHandleWidth(1);
+        verbindeRahmen();
+    } else {
+        split->addWidget(leiste);
+    }
     split->addWidget(seitenRahmen);
     split->setStretchFactor(1, 1);
     split->setChildrenCollapsible(false);
@@ -688,6 +701,15 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_zentral->addWidget(m_arbeit);
     m_zentral->addWidget(m_auswahl);
     setCentralWidget(m_zentral);
+#if defined(Q_OS_MACOS) && QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+    if (m_rahmen) {
+        // Seitenleiste bis unter die Titelleiste; nur die Arbeitsseiten halten
+        // den Abstand zur Werkzeugleiste ein.
+        setWindowFlags(windowFlags() | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint);
+        for (QWidget *w : std::initializer_list<QWidget *>{this, m_zentral, m_arbeit})
+            w->setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+    }
+#endif
 
     m_speicherStatus = new QLabel;
     statusBar()->addPermanentWidget(m_speicherStatus);
@@ -1133,6 +1155,151 @@ VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
     return m_video;
 }
 
+// ---------------------------------------------------------------------------
+// Nativer Rahmen
+// ---------------------------------------------------------------------------
+
+void Hauptfenster::showEvent(QShowEvent *e)
+{
+    QMainWindow::showEvent(e);
+    if (m_rahmen && !e->spontaneous())
+        m_rahmen->richteFensterEin();
+}
+
+void Hauptfenster::verbindeRahmen()
+{
+    connect(m_rahmen, &NativRahmen::gewaehlt, this, &Hauptfenster::waehleNavigation);
+    connect(m_rahmen, &NativRahmen::geoeffnet, this, [this](const QString &id) {
+        if (id.startsWith(QLatin1String("turnier:")))
+            oeffneTurnierfenster(id.section(QLatin1Char(':'), 1).toInt());
+    });
+    connect(m_rahmen, &NativRahmen::gesucht, this, [this](const QString &text) { m_filter->setText(text); });
+    connect(m_rahmen, &NativRahmen::aktion, this, [this](const QString &name) {
+        if (zeigtAuswahl())
+            return;
+        if (name == QLatin1String("checkin"))
+            oeffneCheckin();
+        else if (m_nurAnsicht)
+            statusBar()->showMessage(nurAnsichtText(), 6000);
+        else if (name == QLatin1String("neu"))
+            neuesTurnier();
+        else if (name == QLatin1String("drucken"))
+            oeffneDruckDialog(-1, -1);
+    });
+}
+
+void Hauptfenster::waehleNavigation(const QString &id)
+{
+    const QString art = id.section(QLatin1Char(':'), 0, 0);
+    const int nr = id.section(QLatin1Char(':'), 1).toInt();
+    if (art == QLatin1String("fenster")) {
+        if (const auto *f = m_fenster.value(nr).data())
+            oeffneTurnierfenster(f->turnierIndex());
+        spiegeleNavigation(); // Auswahl der Leiste bleibt auf der Seite
+        return;
+    }
+    QTreeWidget *baum = art == QLatin1String("turnier") ? m_turnierNav : m_navigation;
+    const int rolle = art == QLatin1String("seite") ? RolleArt : art == QLatin1String("zusatz") ? RolleZusatz : RolleTurnier;
+    for (QTreeWidgetItemIterator it(baum); *it; ++it) {
+        const QVariant wert = (*it)->data(0, rolle);
+        if (wert.isValid() && wert.toInt() == nr && (*it)->flags().testFlag(Qt::ItemIsSelectable)) {
+            baum->setCurrentItem(*it); // löst den Seitenwechsel aus
+            return;
+        }
+    }
+}
+
+void Hauptfenster::spiegeleNavigation()
+{
+    if (!m_rahmen || m_spiegelnGeplant)
+        return;
+    m_spiegelnGeplant = true;
+    // Gesammelt: Neuaufbau, Filter und Auswahl ändern die Bäume in einem Zug.
+    QTimer::singleShot(0, this, [this] {
+        m_spiegelnGeplant = false;
+        const QTreeWidgetItem *aktuell = aktuellesItem();
+        QString auswahl;
+        auto zeile = [&](const QTreeWidgetItem *i) {
+            const auto art = static_cast<Seitenart>(i->data(0, RolleArt).toInt());
+            const int turnier = i->data(0, RolleTurnier).toInt();
+            QString id = QStringLiteral("seite:%1").arg(static_cast<int>(art));
+            QString symbol, zustand;
+            switch (art) {
+            case Seitenart::Veranstaltung: symbol = QStringLiteral("calendar"); break;
+            case Seitenart::Turniere: symbol = QStringLiteral("trophy"); break;
+            case Seitenart::Flaechen: symbol = QStringLiteral("square.dashed"); break;
+            case Seitenart::Wertungsrichter: symbol = QStringLiteral("checklist"); break;
+            case Seitenart::Offizielle: symbol = QStringLiteral("person.badge.key"); break;
+            case Seitenart::Panels: symbol = QStringLiteral("rectangle.3.group"); break;
+            case Seitenart::Starter: symbol = QStringLiteral("person.2"); break;
+            case Seitenart::Zusatz:
+                id = QStringLiteral("zusatz:%1").arg(i->data(0, RolleZusatz).toInt());
+                symbol = QStringLiteral("doc");
+                break;
+            default:
+                id = QStringLiteral("turnier:%1").arg(turnier);
+                symbol = QStringLiteral("circle");
+                zustand = QStringLiteral("bereit");
+                if (turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size()))
+                    switch (turnierstand(m_veranstaltung.turniere[static_cast<size_t>(turnier)]).zustand) {
+                    case Turnierzustand::NichtBegonnen: break;
+                    case Turnierzustand::Laeuft:
+                        symbol = QStringLiteral("circle.inset.filled");
+                        zustand = QStringLiteral("laeuft");
+                        break;
+                    case Turnierzustand::Abgeschlossen:
+                        symbol = QStringLiteral("checkmark.circle.fill");
+                        zustand = QStringLiteral("erledigt");
+                        break;
+                    case Turnierzustand::Ausgefallen:
+                        symbol = QStringLiteral("xmark.circle");
+                        zustand = QStringLiteral("ausgefallen");
+                        break;
+                    }
+                break;
+            }
+            if (i == aktuell)
+                auswahl = id;
+            return QJsonObject{{QStringLiteral("id"), id},
+                               {QStringLiteral("titel"), i->text(0)},
+                               {QStringLiteral("symbol"), symbol},
+                               {QStringLiteral("zusatz"), i->text(1)},
+                               {QStringLiteral("zustand"), zustand}};
+        };
+        auto abschnitt = [](const QString &id, const QString &titel, const QJsonArray &eintraege) {
+            return QJsonObject{{QStringLiteral("id"), id},
+                               {QStringLiteral("titel"), titel},
+                               {QStringLiteral("eintraege"), eintraege}};
+        };
+        QJsonArray abschnitte, allgemein;
+        for (QTreeWidgetItemIterator it(m_navigation); *it; ++it)
+            allgemein.append(zeile(*it));
+        abschnitte.append(abschnitt(QStringLiteral("allgemein"), tr("Verwaltung"), allgemein));
+        for (int g = 0; g < m_turnierNav->topLevelItemCount(); ++g) {
+            const QTreeWidgetItem *gruppe = m_turnierNav->topLevelItem(g);
+            QJsonArray turniere;
+            for (int j = 0; j < gruppe->childCount(); ++j)
+                if (!gruppe->child(j)->isHidden())
+                    turniere.append(zeile(gruppe->child(j)));
+            if (!turniere.isEmpty())
+                abschnitte.append(abschnitt(QStringLiteral("tag:") + gruppe->data(0, RolleTag).toString(),
+                                            gruppe->text(0), turniere));
+        }
+        QJsonArray offen;
+        for (int i = 0; i < m_offeneListe->count(); ++i)
+            offen.append(QJsonObject{{QStringLiteral("id"), QStringLiteral("fenster:%1").arg(i)},
+                                     {QStringLiteral("titel"), m_offeneListe->item(i)->text()},
+                                     {QStringLiteral("symbol"), QStringLiteral("macwindow")},
+                                     {QStringLiteral("zusatz"), QString()},
+                                     {QStringLiteral("zustand"), QString()}});
+        if (!offen.isEmpty())
+            abschnitte.append(abschnitt(QStringLiteral("fenster"), tr("Geöffnete Fenster"), offen));
+        m_rahmen->setzeStand({{QStringLiteral("titel"), QString::fromStdString(m_veranstaltung.titel)},
+                              {QStringLiteral("auswahl"), auswahl},
+                              {QStringLiteral("abschnitte"), abschnitte}});
+    });
+}
+
 void Hauptfenster::fuelleOffeneListe()
 {
     const auto alle = turnierfenster();
@@ -1152,6 +1319,7 @@ void Hauptfenster::fuelleOffeneListe()
     m_offeneListe->setFixedHeight(std::min<int>(static_cast<int>(alle.size()), 5) * zeile + 6);
     m_offeneListe->setVisible(!alle.isEmpty());
     m_offenKopf->setVisible(!alle.isEmpty());
+    spiegeleNavigation();
 }
 
 void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
@@ -1445,6 +1613,7 @@ void Hauptfenster::filtereTurniere()
     m_turnierKopf->setText(!gefiltert ? tr("TURNIERE (%1)").arg(gesamt)
                                       : tr("TURNIERE (%1 von %2)").arg(sichtbar).arg(gesamt));
     m_filter->setVisible(gesamt > 1 || !text.isEmpty());
+    spiegeleNavigation();
 }
 
 QTreeWidgetItem *Hauptfenster::aktuellesItem() const
@@ -1470,6 +1639,7 @@ void Hauptfenster::navigationsBaumGewaehlt(QTreeWidget *baum)
 
 void Hauptfenster::navigationGewaehlt()
 {
+    spiegeleNavigation();
     QTreeWidgetItem *item = aktuellesItem();
     if (!item)
         return;
@@ -1517,6 +1687,14 @@ void Hauptfenster::aktualisiereTitel()
         return;
     }
     const QString titel = QString::fromStdString(m_veranstaltung.titel);
+#ifdef Q_OS_MACOS
+    // Mac-üblich: nur der Dokumentname, dazu das Dokumentsymbol; Version im Über-Dialog.
+    setWindowFilePath(m_pfad);
+    setWindowTitle((titel.isEmpty() ? QStringLiteral("Tanzturnier") : titel) + (m_nurAnsicht ? tr(" – nur Ansicht") : QString())
+                   + QStringLiteral("[*]"));
+    setWindowModified(m_geaendert);
+    return;
+#endif
     const QString appTitel = QStringLiteral("Tanzturnier %1").arg(QCoreApplication::applicationVersion());
     setWindowTitle(titel.isEmpty() ? appTitel + QStringLiteral("[*]")
                                    : appTitel + QStringLiteral(" – %1[*]").arg(titel));

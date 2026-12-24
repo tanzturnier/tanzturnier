@@ -9,8 +9,21 @@ add_library(systemfarben STATIC systemfarben.h systemfarben.cpp)
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC Qt6::Widgets)
 
+# Nativer Fensterrahmen je System (nativ/nativrahmen.h). Swift braucht Ninja oder Xcode.
+if(APPLE)
+    enable_language(Swift)
+    add_library(rahmenmac STATIC nativ/rahmen_mac.swift)
+    set_target_properties(rahmenmac PROPERTIES Swift_LANGUAGE_VERSION 5 AUTOMOC OFF)
+    target_link_libraries(rahmenmac PUBLIC "-framework AppKit" "-framework SwiftUI")
+    set(TANZTURNIER_RAHMEN nativ/rahmen_mac.cpp)
+else()
+    set(TANZTURNIER_RAHMEN nativ/nativrahmen.cpp)
+endif()
+
 qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     main.cpp
+    nativ/nativrahmen.h
+    ${TANZTURNIER_RAHMEN}
     hauptfenster.h
     hauptfenster.cpp
     seiten.h
@@ -85,6 +98,9 @@ target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAK
 target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
 target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload esv netzbetrieb systemfarben Qt6::Widgets Qt6::PrintSupport)
+if(APPLE)
+    target_link_libraries(tanzturnier PRIVATE rahmenmac)
+endif()
 target_compile_definitions(tanzturnier PRIVATE TANZTURNIER_VERSION="${PROJECT_VERSION}")
 
 if(BUILD_TESTING)

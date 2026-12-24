@@ -45,6 +45,7 @@ class QJsonObject;
 
 namespace tz {
 
+class NativRahmen;
 class NetzAnbindung;
 class Netzbetrieb;
 class LiveExport;
@@ -217,6 +218,11 @@ private:
     void aenderungAusFenster(TurnierFenster *f);
     void fuelleOffeneListe();
     void aktualisiereNavigationsfarben();
+    // Nativer Rahmen (nativ/nativrahmen.h): Die Qt-Bäume bleiben das Modell der
+    // Navigation, der Rahmen zeigt sie an und meldet Klicks zurück.
+    void verbindeRahmen();
+    void spiegeleNavigation();
+    void waehleNavigation(const QString &id);
     int gewaehltesTurnier() const;
     QString druckOrdner() const;
     void neuesTurnier();
@@ -242,6 +248,8 @@ private:
     QTimer *m_serverTakt = nullptr;
 
     QStackedWidget *m_zentral = nullptr;
+    NativRahmen *m_rahmen = nullptr; // nullptr = Qt-Navigation
+    bool m_spiegelnGeplant = false;
     AuswahlSeite *m_auswahl = nullptr;
     QWidget *m_arbeit = nullptr;
     QTreeWidget *m_navigation = nullptr;   // Veranstaltung, Einstellungen, Starter
@@ -309,6 +317,7 @@ private:
 
 protected:
     void closeEvent(QCloseEvent *e) override;
+    void showEvent(QShowEvent *e) override;
 };
 
 } // namespace tz
