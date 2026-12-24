@@ -355,7 +355,8 @@ private:
             reihe << QStringLiteral("%1 No. %2").arg(platz(p)).arg(nr);
         const QString f = q(b.fundstelleGeteilt);
         if (b.zweck == Stichrundenzweck::PlatzEins) {
-            QString x = QStringLiteral("Dance-off for 1st place (skating): %1.").arg(reihe.join(QStringLiteral(", ")));
+            QString x = (b.imErgebnis.von > 1 ? QStringLiteral("Dance-off for place %1 (skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
+                                        : QStringLiteral("Dance-off for 1st place (skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
             if (b.platzEinsGeteilt)
                 x += QStringLiteral(" Still equal after the dance-off: the place remains shared (assumption as %1).").arg(f);
             return x;
@@ -1265,7 +1266,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     s += unterseitenNav(t, l, rundeDatei(t, ri));
 
     const bool weiterBekannt = ri + 1 < static_cast<int>(t.runden.size());
-    const std::vector<int> naechste = weiterBekannt ? t.runden[static_cast<std::size_t>(ri) + 1].startnummern : std::vector<int>{};
+    const std::vector<int> naechste = weiterBekannt ? t.runden[static_cast<std::size_t>(rundeDerGewaehlten(t, ri))].startnummern : std::vector<int>{};
     auto kommtWeiter = [&](int nr) { return std::find(naechste.begin(), naechste.end(), nr) != naechste.end(); };
     // Noch in der Eingabe (keine nächste Runde, Zettel fehlen): keine
     // Teilsummen veröffentlichen. Importierte Runden ohne erfasste Zettel
@@ -1280,7 +1281,9 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
         dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n")
                   .arg(T("Kreuzvorgabe", "Marks required"), T("%1 je Wertungsrichter und Tanz", "%1 per adjudicator and dance").arg(r.zuQualifizieren));
     if (weiterBekannt) {
-        QString weiter = T("%1 Paare in die %2", "%1 couples to the %2").arg(naechste.size()).arg(rundenName(t, ri + 1));
+        const QString ziel = rundenName(t, rundeDerGewaehlten(t, ri));
+        QString weiter = T("%1 Paare in %2", "%1 couples to the %2").arg(naechste.size())
+                             .arg(en_ ? ziel : QString::fromStdString(rundeMitArtikel(ziel.toStdString())));
         if (kreuze) {
             int grenze = -1;
             for (std::size_t i = 0; i < r.startnummern.size() && i < summen.size(); ++i)

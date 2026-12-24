@@ -19,6 +19,7 @@
 #include "kern/beschluss.h"
 #include "kern/kombiniert.h"
 #include "kern/stammdaten.h"
+#include "kern/formation.h"
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/sonderfaelle.h"
@@ -566,7 +567,7 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_rundenForm->addRow(m_ajsFestlegung);
     m_rundenForm->addRow(tr("Kreuzvorgabe"), m_vorgabe);
     m_rundenForm->addRow(tr("Eingabe"), m_eingabeart);
-    auto *los = new QGroupBox(tr("Auslosung der Gruppen"), w);
+    auto *los = m_losGruppe = new QGroupBox(tr("Auslosung der Gruppen"), w);
     auto *ll = new QVBoxLayout(los);
     auto *lz = new QHBoxLayout;
     m_gruppen = new QSpinBox(los);
@@ -577,6 +578,12 @@ QWidget *AblaufSeite::baueRundenermittlung()
     lz->addWidget(m_gruppen);
     lz->addWidget(m_losen);
     lz->addWidget(m_extern);
+    // Nur Vortragswettbewerbe mit WR-Gruppen (Formation, TSO G I 18.1)
+    m_wrGruppen = knopf(tr("WR-Gruppen ändern …"), los);
+    m_wrGruppen->setObjectName(QStringLiteral("wrGruppen"));
+    m_wrGruppen->setToolTip(tr("Hat der Beisitzer die Gruppen von Hand gelost, tragen Sie das Ergebnis hier ein."));
+    lz->addWidget(m_wrGruppen);
+    connect(m_wrGruppen, &QPushButton::clicked, this, [this] { wrGruppenDialog(); });
     lz->addStretch();
     m_losText = new QLabel(los);
     m_losText->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -873,7 +880,7 @@ void AblaufSeite::stichrundeEntfernen()
     QStringList nr;
     for (int n : s.startnummern)
         nr << QString::number(n);
-    const QString welche = s.zweck == Stichrundenzweck::PlatzEins ? tr("Stichrunde um Platz 1")
+    const QString welche = s.zweck == Stichrundenzweck::PlatzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon))
                                                                   : tr("Stichrunde Meisterschaftsqualifikation");
     const QString frageText = tr("%1 (Nr. %2) samt ihren Wertungen entfernen? Bitte den Grund angeben:")
                                   .arg(welche, nr.join(QStringLiteral(", ")));
@@ -892,10 +899,19 @@ void AblaufSeite::stichrunde(bool platzEins)
         return;
     const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
     const Stichrundenzweck zweck = platzEins ? Stichrundenzweck::PlatzEins : Stichrundenzweck::Meisterschaft;
-    const QString titel = platzEins ? tr("Stichrunde um Platz 1") : tr("Stichrunde Meisterschaftsqualifikation");
-    int index = stichrundeIndex(*t, zweck);
+    const Stichrundenanlass a = platzEins ? stichrundeUmPlatzEins(*t, regeln) : stichrundeZurMeisterschaft(*t, regeln);
+    int index = a.moeglich ? -1 : stichrundeIndex(*t, zweck);
+    if (platzEins && !a.moeglich) // mehrere möglich (Formation): die erste noch nicht ausgewertete
+        for (std::size_t i = 0; i < t->stichrunden.size(); ++i)
+            if (t->stichrunden[i].zweck == zweck && !werteStichrundeImTurnier(*t, t->stichrunden[i], regeln).auswertbar) {
+                index = static_cast<int>(i);
+                break;
+            }
+    const int platz = a.moeglich ? a.platz.von : index >= 0 ? t->stichrunden[static_cast<std::size_t>(index)].platzVon : 1;
+    const QString titel = platzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, platz)) : tr("Stichrunde Meisterschaftsqualifikation");
+    // Nach den Regeln des Ablaufs angeordnet, keine Wahl des Veranstalters (Formation G I 15.4).
+    const bool pflicht = platzEins && !ablaufDesTurniers(*t, regeln, false).implizit;
     if (index < 0) {
-        const Stichrundenanlass a = platzEins ? stichrundeUmPlatzEins(*t, regeln) : stichrundeZurMeisterschaft(*t, regeln);
         if (!a.moeglich) {
             meldung(titel, qs(a.grund));
             return;
@@ -904,7 +920,12 @@ void AblaufSeite::stichrunde(bool platzEins)
         for (int n : a.startnummern)
             nr << QString::number(n);
         std::string durch;
-        if (platzEins) {
+        if (pflicht) {
+            if (!frage(titel, tr("Platz %1 ist geteilt (Nr. %2). Das Regelwerk sieht dafür eine Stichrunde vor. Jetzt ansetzen?")
+                                  .arg(qs(platzText(a.platz)), nr.join(QStringLiteral(", ")))))
+                return;
+            durch = "Regelwerk";
+        } else if (platzEins) {
             const QString wer = qs(zustaendigFuerPlatzEins(regeln));
             if (!frage(titel, tr("Platz 1 ist auch nach Regel 11 geteilt (Nr. %1).\n\nÜber Stichrunde oder geteilten Platz "
                                  "entscheidet: %2 (%3).\n\nHat %2 eine Stichrunde angeordnet? Nein = der Platz bleibt geteilt.")
@@ -1322,7 +1343,15 @@ void AblaufSeite::aktualisiereStatus()
     case Ablaufschritt::Rundenermittlung: m_weiter->setText(tr("Wertung starten ›")); break;
     case Ablaufschritt::Wertung: m_weiter->setText(tr("Auswertung anzeigen ›")); break;
     case Ablaufschritt::Qualifikation: m_weiter->setText(tr("Nächste Runde anlegen ›")); break;
-    case Ablaufschritt::Endrundenergebnis: m_weiter->setText(tr("Turnierende vorbereiten ›")); break;
+    case Ablaufschritt::Endrundenergebnis: {
+        // Danach noch das Große Finale (Formation)? Dann dorthin.
+        Turnier folge = *t;
+        schrittWeiter(folge);
+        m_weiter->setText(folge.ablauf.runde > t->ablauf.runde
+                              ? tr("Weiter zu: %1 ›").arg(qs(rundenName(*t, folge.ablauf.runde)))
+                              : tr("Turnierende vorbereiten ›"));
+        break;
+    }
     case Ablaufschritt::Turnierende: m_weiter->setText(tr("Turnier abschließen")); break;
     default: m_weiter->setText(tr("Schritt fortsetzen ›")); break;
     }
@@ -1440,6 +1469,13 @@ void AblaufSeite::fuelleSchritt()
                                                               "<b>Geschl.</b> = geschlagene Paare")));
         const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
         m_stichKnopf->setToolTip(qs(gleichstandPlatzEinsHinweis(regeln)));
+        // Eigener Ablauf: nur, wo er Stichrunden vorsieht, mit dem geteilten Platz.
+        const bool eigener = !ablaufDesTurniers(*t, regeln, false).implizit;
+        const Stichrundenanlass anlass = eigener ? stichrundeUmPlatzEins(*t, regeln) : Stichrundenanlass{};
+        m_stichKnopf->setText(tr("Stichrunde um Platz %1 …").arg(anlass.moeglich ? anlass.platz.von : 1));
+        m_stichKnopf->setVisible(!eigener || stichrundenplaetze(*t, regeln).von > 0);
+        if (eigener)
+            m_stichKnopf->setToolTip(tr("Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor."));
         m_meisterStichKnopf->setVisible(t->meisterschaftsplaetze > 0);
         QStringList stand;
         for (const Stichrunde &st : t->stichrunden) {
@@ -1899,8 +1935,14 @@ void AblaufSeite::nachmeldeDialog()
     auto *partner = new QLineEdit(&d);
     auto *partnerin = new QLineEdit(&d);
     auto *verein = new QLineEdit(&d);
-    form->addRow(tr("Partner"), partner);
-    form->addRow(tr("Partnerin"), partnerin);
+    // Formation/Mannschaft: ein Name; Solo: eine Person.
+    const StarterArt starterart = starterartDesTurniers(*t, regelnDesTurniers(*m_k.v, *t));
+    form->addRow(starterart == StarterArt::Team ? tr("Name") : starterart == StarterArt::Einzel ? tr("Starter") : tr("Partner"),
+                 partner);
+    if (starterart == StarterArt::Paar)
+        form->addRow(tr("Partnerin"), partnerin);
+    else
+        partnerin->hide();
     form->addRow(tr("Verein"), verein);
     // F I 6.6, C 12.4.1: mittanzender Sieger / Aufsteiger als solche vermerken.
     auto *art = new QComboBox(&d);
@@ -1915,8 +1957,13 @@ void AblaufSeite::nachmeldeDialog()
         return;
     Starter s;
     s.id = naechsteId(m_k.v->starter);
-    s.partner = personAus(partner->text());
-    s.partnerin = personAus(partnerin->text());
+    s.art = starterart;
+    if (starterart == StarterArt::Team) {
+        s.teamname = partner->text().trimmed().toStdString();
+    } else {
+        s.partner = personAus(partner->text());
+        s.partnerin = personAus(partnerin->text());
+    }
     s.verein.name = verein->text().trimmed().toStdString();
     m_k.v->starter.push_back(s);
     Meldung &m = melde(*m_k.v, *t, s.id);
@@ -1964,10 +2011,34 @@ void AblaufSeite::fuelleRundenermittlung()
     m_eingabeart->setEnabled(kreuz);
     m_eingabeart->setCurrentIndex(r->eingabeart == Eingabeart::Kreuzsumme ? 1 : 0);
     m_gruppen->setValue(gruppenvorschlag(*m_k.v, *t, t->ablauf.runde));
+    const bool vortrag = r->einzelvortrag; // Startfolge in jeder Runde, auch im Finale
     for (QWidget *w : std::initializer_list<QWidget *>{m_gruppen, m_losen, m_extern})
-        w->setEnabled(vorrunde);
+        w->setEnabled(vorrunde || vortrag);
+    m_gruppen->setVisible(!vortrag);
+    m_wrGruppen->setVisible(!r->wrGruppen.empty());
+    m_losGruppe->setTitle(!vortrag                 ? tr("Auslosung der Gruppen")
+                          : r->wrGruppen.empty() ? tr("Startfolge")
+                                                 : tr("Startfolge und Wertungsrichter-Gruppen"));
     QString los;
-    if (!vorrunde && ajs) {
+    if (vortrag) {
+        const std::vector<int> folge = startfolge(*t, *r);
+        QStringList nr;
+        for (int n : folge)
+            nr << QString::number(n);
+        los = !hatAuslosung(*r) ? tr("Startfolge noch nicht gelost.")
+              : folge.empty()   ? tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu losen oder übernehmen.")
+                                : tr("Startfolge: %1").arg(nr.join(QStringLiteral(", ")));
+        for (const Wrgruppe &g : r->wrGruppen) {
+            QStringList wr;
+            for (int id : g.wertungsrichterIds)
+                wr << wrName(id);
+            const QString gebiete = qs(gebieteText(g));
+            los += QLatin1Char('\n')
+                   + tr("WR-Gruppe „%1“%2: %3")
+                         .arg(qs(g.name), gebiete.isEmpty() ? QString() : QStringLiteral(" (") + gebiete + QLatin1Char(')'),
+                              wr.isEmpty() ? tr("noch nicht gelost") : wr.join(QStringLiteral(", ")));
+        }
+    } else if (!vorrunde && ajs) {
         los = tr("Die Tanzfolge der AJS-Endrunde legt fest, welche Tänze solo getanzt werden.");
     } else if (!vorrunde) {
         los = tr("Die Endrunde tanzt ohne Gruppen.");
@@ -2037,7 +2108,7 @@ bool AblaufSeite::lose(int gruppen)
 {
     Turnier *t = turnier();
     Runde *r = runde();
-    if (!t || !r || istPlatzierungsrunde(*r))
+    if (!t || !r || (istPlatzierungsrunde(*r) && !r->einzelvortrag))
         return false;
     // Liegt schon eine Auslosung vor, wird nie stillschweigend neu gelost.
     if (hatAuslosung(*r)
@@ -2046,6 +2117,14 @@ bool AblaufSeite::lose(int gruppen)
         return false;
     const int nt = static_cast<int>(effektiveTaenze(*t, *r).size());
     const auto startwert = static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
+    if (r->einzelvortrag) {
+        loseStartfolge(*t, t->ablauf.runde, startwert, jetzt());
+        loseWrGruppen(*t, t->ablauf.runde, startwert);
+        geaendert();
+        fuelleRundenermittlung();
+        aktualisiereStatus();
+        return true;
+    }
     r->auslosung.gruppen = loseGruppen(r->startnummern, nt, gruppen, startwert);
     r->auslosung.herkunft = Losherkunft::Ausgelost;
     r->auslosung.jeTanz = true;
@@ -2055,6 +2134,71 @@ bool AblaufSeite::lose(int gruppen)
     fuelleRundenermittlung();
     aktualisiereStatus();
     return true;
+}
+
+QString AblaufSeite::wrName(int id) const
+{
+    const Turnier *t = turnier();
+    const auto &wr = effektiveWertungsrichter(*t, *runde());
+    const auto it = std::find(wr.begin(), wr.end(), id);
+    if (it == wr.end())
+        return QStringLiteral("?");
+    const auto richter = richterDerRunde(*m_k.v, *t, *runde());
+    const int i = static_cast<int>(it - wr.begin());
+    return kennungText(richter, i) + QLatin1Char(' ') + richterName(richter, i);
+}
+
+void AblaufSeite::wrGruppenDialog()
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r || r->wrGruppen.empty())
+        return;
+    QDialog d(this);
+    d.setWindowTitle(tr("Wertungsrichter-Gruppen"));
+    auto *l = new QFormLayout(&d);
+    std::vector<std::pair<int, QComboBox *>> felder;
+    const std::vector<int> wr = effektiveWertungsrichter(*t, *r);
+    for (std::size_t i = 0; i < wr.size(); ++i) {
+        auto *c = new QComboBox(&d);
+        for (const Wrgruppe &g : r->wrGruppen)
+            c->addItem(qs(g.name) + QStringLiteral(" (") + qs(gebieteText(g)) + QLatin1Char(')'));
+        for (std::size_t g = 0; g < r->wrGruppen.size(); ++g)
+            if (wrGruppe(*r, wr[i]) == &r->wrGruppen[g])
+                c->setCurrentIndex(static_cast<int>(g));
+        l->addRow(wrName(wr[i]), c);
+        felder.push_back({wr[i], c});
+    }
+    auto *hinweis = new QLabel(&d);
+    hinweis->setWordWrap(true);
+    l->addRow(hinweis);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    l->addRow(knoepfe);
+    connect(knoepfe, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    auto probe = [&] {
+        Runde x = *r;
+        for (Wrgruppe &g : x.wrGruppen)
+            g.wertungsrichterIds.clear();
+        for (const auto &[id, c] : felder)
+            x.wrGruppen[static_cast<std::size_t>(c->currentIndex())].wertungsrichterIds.push_back(id);
+        return x;
+    };
+    auto pruefe = [&] {
+        const QString m = qs(wrGruppenHindernis(*t, probe()));
+        hinweis->setText(m);
+        knoepfe->button(QDialogButtonBox::Ok)->setEnabled(m.isEmpty());
+    };
+    for (const auto &f : felder)
+        connect(f.second, &QComboBox::currentIndexChanged, &d, pruefe);
+    pruefe();
+    if (!fuehreAus(d))
+        return;
+    r->wrGruppen = probe().wrGruppen;
+    vermerke(*t, jetzt(), "Auslosung", rundenName(*t, t->ablauf.runde) + ": Wertungsrichter-Gruppen von Hand eingetragen.");
+    geaendert();
+    fuelleRundenermittlung();
+    aktualisiereStatus();
 }
 
 void AblaufSeite::nachrueckDialog()
@@ -2365,7 +2509,7 @@ bool AblaufSeite::laufeBisEndrunde()
             alleAnwesend();
             break;
         case Ablaufschritt::Rundenermittlung:
-            if (r && istAuswahlrunde(*r) && !istAjsRunde(*r) && !hatAuslosung(*r))
+            if (r && (r->einzelvortrag || (istAuswahlrunde(*r) && !istAjsRunde(*r))) && !hatAuslosung(*r))
                 lose(standardGruppenzahl(static_cast<int>(r->startnummern.size())));
             if (r && istAjsRunde(*r)) {
                 // Toleranz wählt sonst die Chairperson: wie in der Runde davor, sonst eine mittlere der Fassung.
@@ -3181,7 +3325,7 @@ bool AblaufSeite::weiter()
             }
             const Runde &rr = t->runden[static_cast<size_t>(ri)];
             vermerke(*t, jetzt(), "Schnitt",
-                     rundenName(*t, ri) + ": " + std::to_string(paare) + " Paare weiter in die " + rundenName(*t, ri + 1)
+                     rundenName(*t, ri) + ": " + std::to_string(paare) + " Paare weiter in " + rundeMitArtikel(rundenName(*t, rundeDerGewaehlten(*t, ri)))
                          + (rr.schnittBegruendung.empty() ? "." : " – " + rr.schnittBegruendung));
         }
         schrittWeiter(*t);

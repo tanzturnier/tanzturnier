@@ -197,6 +197,10 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"___ Kreuze je Tanz", "___ marks per dance"},
         {"Kleine Ziffer im Feld = Gruppe; Gruppeneinteilung ", "Small digit in the box = heat; heats "},
         {"Stichrunde um Platz 1", "Dance-off for 1st place"},
+        {"Stichrunde um Platz %1", "Dance-off for place %1"},
+        {"Stichrunde um Platz %1 (Skating): ", "Dance-off for place %1 (skating): "},
+        {"Eine Stichrunde um Platz %1 ist angesetzt, aber noch nicht ausgewertet; dieser Platz steht noch nicht fest.",
+         "A dance-off for place %1 is scheduled but not yet evaluated; this place is not yet final."},
         {"Stichrunde Meisterschaftsqualifikation", "Dance-off for championship qualification"},
         {"Angesetzt durch: ", "Ordered by: "},
         {"Gruppe %1: Sie werten %2.", "Group %1: you mark %2."},
@@ -231,6 +235,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Je Tanz die Gruppe, in der das Paar tanzt. ", "Per dance the heat in which the couple dances. "},
         {"Auslosung: ", "Draw: "},
         {"Weiter in die %1", "Qualified for the %1"},
+        {"Weiter in das %1", "Qualified for the %1"},
+        {"%1 von %2 Paaren erreichen das %3.", "%1 of %2 couples reach the %3."},
         {"%1 von %2 Paaren erreichen die %3.", "%1 of %2 couples reach the %3."},
         {"Kreuze", "Marks"},
         {"Kreuze je Tanz", "Marks per dance"},
@@ -887,7 +893,8 @@ QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &
         reihe << tx("%1 Nr. %2").arg(platzAusgabe(platzText(p))).arg(nr);
     const QString f = q(b.fundstelleGeteilt);
     if (b.zweck == Stichrundenzweck::PlatzEins) {
-        QString x = tx("Stichrunde um Platz 1 (Skating): %1.").arg(reihe.join(QStringLiteral(", ")));
+        QString x = (b.imErgebnis.von > 1 ? tx("Stichrunde um Platz %1 (Skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
+                                    : tx("Stichrunde um Platz 1 (Skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
         if (b.platzEinsGeteilt)
             x += tx(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).").arg(f);
         return x;

@@ -498,11 +498,13 @@ private slots:
         setzePhase(neu, k.ziele[0], 0);
         QCOMPARE(neu.feldAus.liste, Feldliste::Uebrige);
         QCOMPARE(neu.plaetze.anschliessendAn, std::string("gross"));
-        // Parallele Zielphasen sperren den geführten Ablauf (noch nicht angelegt).
+        // Parallele Zielphasen: beide Finals kommen aus demselben Schritt.
         r.ablaeufe.ablaeufe[0] = finalAblauf();
         const std::string sperre = ablaufsperre(t, r);
-        QVERIFY2(sperre.find("parallele Zielphasen") != std::string::npos, sperre.c_str());
-        QCOMPARE(naechsterSchritt(t, r, q).art, Schrittart::Fehler);
+        QVERIFY2(sperre.empty(), sperre.c_str());
+        const Engineschritt beide = naechsterSchritt(t, r, q);
+        QCOMPARE(beide.art, Schrittart::Phase);
+        QCOMPARE(beide.ziele.size(), std::size_t(2));
     }
 
     void entscheidungsknoten()
@@ -842,20 +844,23 @@ private slots:
         sperrt("Startfolge mit Parameter", [&](Ablaufdaten &d, Regelwerk &) {
             phaseVon(d, "vorrunde").startfolge->parameter = {{"gruppen", "3"}};
         }, "ablaeufe.einzel.phasen[0].startfolge.parameter");
-        sperrt("Stichrunde fehlt", [&](Ablaufdaten &d, Regelwerk &) { d.ablaeufe.front().stichrunde.pop_back(); },
-               "ablaeufe.einzel.stichrunde:");
         sperrt("Stichrunde ohne Regel", [&](Ablaufdaten &, Regelwerk &r) {
             for (auto &v : r.regeln.verfahren)
                 if (v.first == "stichrunde")
                     v.second = "keine";
         },
-               "ablaeufe.einzel.stichrunde:");
-        sperrt("Stichrunde nur für eine Form", [&](Ablaufdaten &d, Regelwerk &) {
-            d.ablaeufe.front().stichrunde.front().turnierformen = {"DM"};
-        }, "ablaeufe.einzel.stichrunde[0]");
+               "ablaeufe.einzel.stichrunde[0]:");
         sperrt("Stichrunde falsch zuständig", [&](Ablaufdaten &d, Regelwerk &) {
             d.ablaeufe.front().stichrunde.front().baustein.durch = "turnierleiter";
         }, "ablaeufe.einzel.stichrunde[0].durch");
+        // Weniger Stichrunden oder eine nur für eine Turnierform führt der Kern aus.
+        {
+            Regelwerk r = e;
+            r.ablaeufe.ablaeufe.front().stichrunde.pop_back();
+            r.ablaeufe.ablaeufe.front().stichrunde.front().turnierformen = {"DM"};
+            const auto g = nichtAusfuehrbar(r.ablaeufe, *r.ablaeufe.ablaufdefinition("einzel"), r);
+            QVERIFY2(g.empty(), g.empty() ? "" : g.front().c_str());
+        }
         // Gleichstand der Plätze wie der Kern: keine Sperre.
         {
             Regelwerk r = e;

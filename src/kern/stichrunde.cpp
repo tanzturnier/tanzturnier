@@ -2,6 +2,7 @@
 
 #include "kern/ablauf.h"
 #include "kern/auswertung.h"
+#include "kern/engine.h"
 #include "kern/fundstellen.h"
 #include "kern/verfahren.h"
 
@@ -59,6 +60,31 @@ std::string zustaendigFuerPlatzEins(const Regelwerk &regeln)
     return "Turnierleiter";
 }
 
+Platzbereich stichrundenplaetze(const Turnier &t, const Regelwerk &regeln)
+{
+    if (regeln.fehlt || !stichrundenVorgesehen(regeln))
+        return {};
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    if (b.implizit || !b.ablauf)
+        return {1, 1};
+    Platzbereich p;
+    for (const Stichrundenregel &r : b.ablauf->stichrunde) {
+        if (r.zweck == "meisterschaft"
+            || (!r.turnierformen.empty()
+                && std::find(r.turnierformen.begin(), r.turnierformen.end(), t.turnierform) == r.turnierformen.end()))
+            continue;
+        const Platzbereich x = r.zweck == "platzEins" ? Platzbereich{1, 1} : Platzbereich{r.platzVon, r.platzBis};
+        p = p.von == 0 ? x : Platzbereich{std::min(p.von, x.von), std::max(p.bis, x.bis)};
+    }
+    return p;
+}
+
+std::string stichrundenName(const Stichrunde &s)
+{
+    return s.zweck == Stichrundenzweck::PlatzEins ? "Stichrunde um Platz " + std::to_string(std::max(1, s.platzVon))
+                                                  : std::string("Stichrunde zur Meisterschaftsqualifikation");
+}
+
 int stichrundeIndex(const Turnier &t, Stichrundenzweck zweck)
 {
     for (std::size_t i = 0; i < t.stichrunden.size(); ++i)
@@ -83,7 +109,8 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
         a.grund = "Regelwerk nicht geladen.";
         return a;
     }
-    if (!stichrundenVorgesehen(regeln)) {
+    const Platzbereich plaetze = stichrundenplaetze(t, regeln);
+    if (plaetze.von == 0) {
         a.grund = "Das Regelwerk " + (regeln.anzeigename.empty() ? regeln.fassung : regeln.anzeigename)
                   + " sieht keine Stichrunde vor; der Platz bleibt geteilt.";
         return a;
@@ -97,22 +124,34 @@ Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regel
         a.grund = "Die Endrunde ist noch nicht ausgewertet.";
         return a;
     }
-    if (const int i = stichrundeIndex(t, Stichrundenzweck::PlatzEins); i >= 0) {
-        a.grund = stichrundeUeberholt(t, t.stichrunden[static_cast<std::size_t>(i)])
-            ? "Die angesetzte Stichrunde um Platz 1 passt nicht mehr zum Ergebnis der Endrunde. Sie muss erst entfernt werden."
-            : "Die Stichrunde um Platz 1 ist schon angesetzt.";
-        return a;
+    std::vector<int> angesetzt; // erster Platz schon angesetzter Stichrunden
+    for (const Stichrunde &s : t.stichrunden) {
+        if (s.zweck != Stichrundenzweck::PlatzEins)
+            continue;
+        if (stichrundeUeberholt(t, s)) {
+            a.grund = "Die angesetzte " + stichrundenName(s)
+                      + " passt nicht mehr zum Ergebnis der Endrunde. Sie muss erst entfernt werden.";
+            return a;
+        }
+        angesetzt.push_back(s.platzVon);
     }
     const Gesamtergebnis g = gesamtergebnisOhneStichrunden(t);
-    for (const Ergebniszeile &z : g.zeilen)
-        if (z.status == Ergebnisstatus::Platziert && z.platz.von == 1 && z.platz.geteilt() && z.letzteRunde == a.nachRunde) {
+    for (const Ergebniszeile &z : g.zeilen) { // bester Platz zuerst
+        if (z.status != Ergebnisstatus::Platziert || !z.platz.geteilt() || z.platz.von < plaetze.von || z.platz.von > plaetze.bis
+            || z.letzteRunde != a.nachRunde || std::find(angesetzt.begin(), angesetzt.end(), z.platz.von) != angesetzt.end())
+            continue;
+        if (a.platz.von == 0)
             a.platz = z.platz;
+        if (z.platz == a.platz)
             a.startnummern.push_back(z.startnummer);
-        }
+    }
     std::sort(a.startnummern.begin(), a.startnummern.end());
     if (a.startnummern.size() < 2) {
         a.startnummern.clear();
-        a.grund = "Platz 1 ist nicht geteilt.";
+        a.platz = {};
+        a.grund = !angesetzt.empty()    ? "Die Stichrunde um Platz " + std::to_string(angesetzt.front()) + " ist schon angesetzt."
+                  : plaetze.bis > 1 ? "Kein Platz von " + std::to_string(plaetze.von) + " bis " + std::to_string(plaetze.bis) + " ist geteilt."
+                                    : std::string("Platz 1 ist nicht geteilt.");
         return a;
     }
     a.moeglich = true;
@@ -194,7 +233,7 @@ bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &a, const std::string 
     t.stichrunden.push_back(s);
     std::string text;
     if (a.zweck == Stichrundenzweck::PlatzEins)
-        text = "Stichrunde um Platz 1 angesetzt (Gleichstand nach Skating, " + tsoFundstelle(regeln, Fundstelle::GleichstandPlatzEins)
+        text = stichrundenName(s) + " angesetzt (Gleichstand nach Skating, " + tsoFundstelle(regeln, Fundstelle::GleichstandPlatzEins)
                + "; Entscheidung: " + zustaendigFuerPlatzEins(regeln) + ", " + durch + "): " + nummernText(s.startnummern)
                + ", in allen Turniertänzen (Annahme). Nur der geteilte Platz wird entschieden.";
     else
@@ -213,7 +252,7 @@ bool entferneStichrunde(Turnier &t, int index, const std::string &jetzt, const s
     const Stichrunde s = t.stichrunden[static_cast<std::size_t>(index)];
     t.stichrunden.erase(t.stichrunden.begin() + index);
     vermerke(t, jetzt, "Stichrunde",
-             std::string(s.zweck == Stichrundenzweck::PlatzEins ? "Stichrunde um Platz 1" : "Stichrunde zur Meisterschaftsqualifikation")
+             stichrundenName(s)
                  + " entfernt" + (grund.empty() ? "" : ": " + grund) + ".");
     return true;
 }
@@ -274,7 +313,7 @@ Stichrundenauswertung werteStichrundeImTurnier(const Turnier &t, const Stichrund
 std::string stichrundeUnvollstaendig(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln)
 {
     const Stichrundenauswertung a = werteStichrundeImTurnier(t, s, regeln);
-    const std::string was = s.zweck == Stichrundenzweck::PlatzEins ? "Stichrunde um Platz 1" : "Stichrunde zur Meisterschaftsqualifikation";
+    const std::string was = stichrundenName(s);
     if (stichrundeUeberholt(t, s))
         return was + ": passt nicht mehr zum Ergebnis der Endrunde und zählt nicht. Bitte entfernen und, wenn nötig, neu ansetzen.";
     if (a.auswertbar)
@@ -342,7 +381,9 @@ Stichrundenbericht stichrundenBericht(const Turnier &t, const Stichrunde &s, con
     std::sort(l.begin(), l.end(), [](const auto &x, const auto &y) {
         return x.first.von != y.first.von ? x.first.von < y.first.von : x.second < y.second;
     });
-    b.platzEinsGeteilt = s.zweck == Stichrundenzweck::PlatzEins && l.size() >= 2 && l[0].first.geteilt();
+    b.platzEinsGeteilt = s.zweck == Stichrundenzweck::PlatzEins && l.size() >= 2
+                         && (l[0].first.geteilt()
+                             || (s.platzVon > 1 && std::any_of(l.begin(), l.end(), [](const auto &x) { return x.first.geteilt(); })));
     for (const auto &[p, nr] : l)
         b.reihe.push_back({s.zweck == Stichrundenzweck::PlatzEins
                                ? Platzbereich{s.platzVon + p.von - 1, s.platzVon + p.bis - 1}
@@ -363,7 +404,7 @@ std::string stichrundenText(const Turnier &t, const Stichrunde &s, const Regelwe
     for (const auto &[p, nr] : b.reihe)
         reihe += (reihe.empty() ? "" : ", ") + platzText(p) + " Nr. " + std::to_string(nr);
     if (b.zweck == Stichrundenzweck::PlatzEins) {
-        std::string x = "Stichrunde um Platz 1 (Skating): " + reihe + ".";
+        std::string x = stichrundenName(s) + " (Skating): " + reihe + ".";
         if (b.platzEinsGeteilt)
             x += " Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie " + b.fundstelleGeteilt + ").";
         return x;

@@ -600,12 +600,28 @@ void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
 
 void setzeWertungsrichter(Turnier &t, const std::vector<int> &neu)
 {
+    // WR-Gruppen (Formation): Wer an derselben Stelle ersetzt wird, gibt seinen
+    // Platz in der Gruppe weiter; wer ersatzlos entfällt, verlässt sie.
+    const auto &alt = t.wertungsrichterIds;
+    auto nachfolger = [&](int id) {
+        if (std::find(neu.begin(), neu.end(), id) != neu.end())
+            return id;
+        const auto i = static_cast<std::size_t>(std::find(alt.begin(), alt.end(), id) - alt.begin());
+        const bool ersetzt = alt.size() == neu.size() && i < neu.size()
+                             && std::find(alt.begin(), alt.end(), neu[i]) == alt.end();
+        return ersetzt ? neu[i] : 0;
+    };
     for (Runde &r : t.runden) {
         if (!r.wertungsrichterIds.empty())
             continue;
         for (auto &tanz : r.wertungen)
             for (auto &zeile : tanz)
                 zeile = umordnen(zeile, t.wertungsrichterIds, neu);
+        for (Wrgruppe &g : r.wrGruppen) {
+            for (int &id : g.wertungsrichterIds)
+                id = nachfolger(id);
+            std::erase(g.wertungsrichterIds, 0);
+        }
     }
     t.wertungsrichterIds = neu;
     normalisiere(t);
@@ -636,6 +652,8 @@ void entferneWertungsrichter(Veranstaltung &v, int id)
                 for (auto &zeile : tanz)
                     zeile = umordnen(zeile, r.wertungsrichterIds, neu);
             r.wertungsrichterIds = neu;
+            for (Wrgruppe &g : r.wrGruppen)
+                g.wertungsrichterIds = ohne(g.wertungsrichterIds);
         }
         setzeWertungsrichter(t, ohne(t.wertungsrichterIds));
     }

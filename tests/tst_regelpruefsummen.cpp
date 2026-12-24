@@ -40,8 +40,12 @@ const Festgenagelt kFestgenagelt[] = {
     // alles vor Auslieferung, daher eine Revision.
     // Revision 1: fa89df0ad60c665042c7d83b5eefa08b2ba9d34d5ab934f8e119b02fcdbf62bd /
     // Rechengrundlage 01306fa4aa20c3a2d875fb1f21e3c5cd06357a60964c99d389bcf1011b88c7d3.
-    {"dtv-tso-2027.json", 2, "a0438a7c4464df261a444728c76b4b7bbafce237d48384b0f5cf751840df7f3b",
-     "7f2f145b710bae077e6b4c88eb9e12884a1d712442c2d976020d470a07799fab"},
+    // Revision 2: a0438a7c4464df261a444728c76b4b7bbafce237d48384b0f5cf751840df7f3b /
+    // Rechengrundlage 7f2f145b710bae077e6b4c88eb9e12884a1d712442c2d976020d470a07799fab.
+    // Revision 3 (2026-12-24): Schema 2, Formation und Solo-Formation (Teil G I/G II); Einzel
+    // unverändert (tst_vergleichslauf).
+    {"dtv-tso-2027.json", 3, "6d450ecdde8c0b365d303cbce4b37f8b796b150178b175b6b9ddc24fb6258ecb",
+     "fb3ef01dbe14b7a56fd5503ea2021c729ad389b8da464db6a6f68ed0b0efa4cb"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     {"wdsf-2026.json", 1, "8b3036225364fd5d886a002af7cfb65c4f8614f4f4d1f7b61a56ba64fdbb9841",

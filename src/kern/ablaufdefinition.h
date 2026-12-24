@@ -72,6 +72,10 @@ struct Bausteinbeschreibung {
 
 // std::deque: Zeiger aus findeBaustein bleiben gültig, auch wenn ein Test den
 // Katalog ergänzt (Review-Fund 10).
+// Kennungen, nach denen der Kern selbst fragt (kern/formation.h, kern/engine.cpp).
+inline constexpr const char *kKreuzmehrheit = "kreuzmehrheit@1";
+inline constexpr const char *kFolgeJeRunde = "folge-gelost-je-runde@1";
+inline constexpr const char *kUntereWr = "untere-wr@1";
 const std::deque<Bausteinbeschreibung> &bausteinkatalog();
 // Genau diese Kennung, sonst nullptr (kein Rückfall, keine Ergänzung der Version).
 const Bausteinbeschreibung *findeBaustein(const std::string &kennung);
@@ -231,6 +235,9 @@ struct Ablaufdefinition {
     // Ergebnis der Prüfung (pruefeAblaufdaten):
     bool startbar = false;
     std::vector<std::string> sperrgruende; // warum nicht startbar (Feldpfad: Grund)
+    // Ablauf „einzel“ aus den Werten von regeln.runden (impliziteAblaufdaten),
+    // auch in einer Schema-2-Datei für Arten ohne eigenen Ablauf.
+    bool implizit = false;
 
     const Phase *phase(const std::string &id) const
     {
@@ -285,6 +292,7 @@ struct Wertungsschema {
     std::string aggregationUeber;     // "teilstarter"
     std::string aggregationArt;       // "summe"
     AjsVorgabe ajs;
+    bool implizit = false;            // aus Schema 1 ergänzt (ergaenzeImplizitenAblauf)
     bool offen = false;
     std::string kommentar;
     std::vector<std::string> fundstellen;
@@ -317,6 +325,7 @@ struct Artablauf {
     std::vector<std::pair<std::string, std::string>> ablaufJeForm; // Turnierform → Ablauf
     bool wrGerade = false;                   // wertungsrichter.gerade
     Esvangabe esv;
+    bool implizit = false;                   // ohne „ablauf“: läuft wie in Schema 1 (Ablauf „einzel“)
     bool offen = false;                      // "status": "offen" an der Art
     std::vector<std::string> fundstellen;
     // Ergebnis der Prüfung: Art startbar (alle ihre Abläufe startbar, selbst nicht offen).
@@ -411,6 +420,13 @@ struct Ablaufmeldung {
 // einzel-tso-schnitt@1, Stichrunde nach regeln.verfahren.stichrunde; jede Art
 // nutzt „einzel“. Liest nur Werte aus `r`, keine Fassung.
 Ablaufdaten impliziteAblaufdaten(const Regelwerk &r);
+
+// Schema 2: Arten mit „ablauf“: „implizit“ laufen wie in Schema 1. Ergänzt dafür
+// Wertungen und Ablauf „einzel“ aus regeln.* und trägt ihn bei diesen Arten ein.
+// Führt die Datei selbst schon solche Namen, bleibt „implizit“ stehen und die
+// Prüfung meldet es.
+inline constexpr const char *kAblaufImplizit = "implizit";
+void ergaenzeImplizitenAblauf(Regelwerk &r);
 
 // Prüft r.ablaeufe gegen Katalog, Regelwerk und Graphregeln und setzt
 // `startbar`/`sperrgruende` je Ablauf und `startbar` je Art. Rückgabe: Fehler

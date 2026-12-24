@@ -457,6 +457,61 @@ private slots:
         QCOMPARE(a.zeilen[0].zellen[2], QStringLiteral("Jürgen Müller / Käthe Böhm"));
     }
 
+    // Formation mit Großem und Kleinem Finale: beide in der Ergebnisliste, das
+    // Kleine mit den Plätzen dahinter; „weiter“ meint das Große Finale.
+    void ergebnislisteFormation()
+    {
+        Veranstaltung v;
+        Turnier t;
+        t.id = 1;
+        t.wettbewerbsart = "Formation";
+        t.turnierform = "LT";
+        t.startgruppe = "Hauptgruppe";
+        t.startklasse = "Regionalliga";
+        t.taenze = {"Vortrag"};
+        for (int i = 1; i <= 6; ++i) {
+            Wertungsrichter w;
+            w.id = i;
+            w.kennung = std::string(1, static_cast<char>('A' + i - 1));
+            v.wertungsrichter.push_back(w);
+            t.wertungsrichterIds.push_back(i);
+        }
+        for (int nr = 1; nr <= 8; ++nr)
+            meldePaar(v, t, nr, "", "", "", "", "Beispielclub " + std::to_string(nr), "Bayern", Anwesenheit::Anwesend);
+        const Regelwerk &rw = tso("2027");
+        std::string f;
+        QVERIFY2(legeErsteRundeAn(t, true, rw, &f), f.c_str());
+        const std::vector<int> summen{6, 6, 5, 4, 4, 3, 1, 1};
+        for (std::size_t s = 0; s < 8; ++s)
+            for (int w = 0; w < 6; ++w)
+                t.runden[0].wertungen[0][s][static_cast<std::size_t>(w)] = w < summen[s] ? 1 : 0;
+        QVERIFY2(legeNaechsteRundeAn(t, 0, 5, Rundenart::Endrunde, rw, &f), f.c_str());
+        t.runden[1].wertungen = {{{2, 2, 2, 2, 1, 1}, {1, 1, 1, 1, 2, 2}, {3, 3, 3, 3, 3, 3}}};
+        t.runden[2].wertungen = {{std::vector<int>(6, 1), std::vector<int>(6, 2), std::vector<int>(6, 3), std::vector<int>(6, 4),
+                                  std::vector<int>(6, 5)}};
+        v.turniere.push_back(t);
+
+        const Dokument d = ergebnisliste(v, 0);
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QCOMPARE(d.abschnitte.size(), 2);
+        QCOMPARE(d.abschnitte[0].ueberschrift, QStringLiteral("Großes Finale"));
+        QCOMPARE(d.abschnitte[1].ueberschrift, QStringLiteral("Kleines Finale"));
+        QStringList plaetze;
+        for (const Abschnitt &a : d.abschnitte)
+            for (const Zeile &z : a.zeilen)
+                plaetze << z.zellen[0] + u'/' + z.zellen[1];
+        QCOMPARE(plaetze, (QStringList{"1./1", "2./2", "3./3", "4./4", "5./5", "6./7", "7./6", "8./8"}));
+
+        Druckauftrag q;
+        q.liste = Liste::QualifiziertePaare;
+        q.turnierIndex = 0;
+        q.rundenIndex = 0;
+        const Dokument w = erzeuge(v, q);
+        QVERIFY2(w.fehler.isEmpty(), qPrintable(w.fehler));
+        QVERIFY2(w.abschnitte[0].ueberschrift.contains("Große"), qPrintable(w.abschnitte[0].ueberschrift));
+        QCOMPARE(w.abschnitte[0].zeilen.size(), 5);
+    }
+
     void wertungstabelleInhalt()
     {
         const Dokument d = wertungstabelle(v, 0);

@@ -244,14 +244,14 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
     const std::vector<int> weiter = weitergekommene(t, k);
     if (weiter.empty())
         return;
-    const std::string naechste = rundenName(t, k + 1);
+    const std::string naechste = rundenName(t, rundeDerGewaehlten(t, k));
     const std::string diese = rundenName(t, k);
     if (a.qualifizierte) {
         Bildschirm b;
         b.art = Bildschirmart::Qualifizierte;
         b.dauer = a.dauerQualifizierte;
         b.turnier = turnierTitel(t);
-        b.ueberschrift = "Qualifiziert für die " + naechste;
+        b.ueberschrift = "Qualifiziert für " + rundeMitArtikel(naechste);
         b.untertitel = "nach der " + diese + " · " + paareText(weiter.size());
         haengeNummernAn(aus, b, weiter, a.zeilen * kNummernJeZeile);
     }

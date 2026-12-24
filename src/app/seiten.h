@@ -319,11 +319,16 @@ private:
     int m_pufferZeile = -1, m_pufferSpalte = -1;
 };
 
+struct Endrundenauswertung; // kern/auswertung.h
 class ErgebnisTabelle : public QTableWidget {
 public:
     explicit ErgebnisTabelle(QWidget *eltern = nullptr);
-    // Wertet die Endrunde aus; false, wenn sie (noch) nicht auswertbar ist.
-    bool zeige(const Veranstaltung &v, const Turnier &t, QString *grund = nullptr);
+    // Wertet die Endrunde aus; false, wenn sie (noch) nicht auswertbar ist. Ohne
+    // `nur` stehen weitere Finals (Kleines Finale) mit ihren Plätzen darunter.
+    bool zeige(const Veranstaltung &v, const Turnier &t, QString *grund = nullptr, const Runde *nur = nullptr);
+
+private:
+    void haengeAn(const Veranstaltung &v, const Turnier &t, const Runde &r, const Endrundenauswertung &a);
 };
 
 class EndrundeSeite : public Seite {
@@ -338,6 +343,8 @@ public:
     void leereTanz(int tanz);
     // Innerhalb der Runden-Seite: ohne eigene Überschrift und Ränder.
     void setzeEingebettet();
+    // Gezeigte Platzierungsrunde bei mehreren (Kleines/Großes Finale); -1 = die um Platz 1.
+    void setzeRunde(int runde) { m_runde = runde; }
 
 private:
     void legeAn();
@@ -345,7 +352,9 @@ private:
     void wertGeaendert(int tanz, int starter, int wr, int platz);
     void markiere(int tanz);
     void aktualisiereAuswertung();
+    Runde *platzrunde(Turnier &t) const;
 
+    int m_runde = -1;
     QLabel *m_kopf;
     QLabel *m_hinweis;
     QPushButton *m_anlegen;

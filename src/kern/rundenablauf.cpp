@@ -1,6 +1,8 @@
 #include "rundenablauf.h"
 
 #include "kern/ajs.h"
+#include "kern/engine.h"
+#include "kern/formation.h"
 
 #include "kern/qualifikation.h"
 #include "kern/regelfassung.h"
@@ -89,6 +91,71 @@ std::vector<GeplanteRunde> wdsfOpenRundenfolge(int paare, int gesetzte, const Re
     return {};
 }
 
+bool hatEigenenRundenplan(const Turnier &t, const Regelwerk &regeln)
+{
+    if (regeln.ablaeufe.implizit || regeln.ablaeufe.ablaeufe.empty())
+        return false;
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    return b.ablauf && !b.implizit
+           && std::none_of(b.ablauf->phasen.begin(), b.ablauf->phasen.end(), [](const Phase &p) {
+                  return p.typ == Phasentyp::Auswahl && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle");
+              });
+}
+
+std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const Regelwerk &regeln)
+{
+    std::vector<GeplanteRunde> plan;
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    if (!b.ablauf || b.implizit || starter < 2)
+        return plan;
+    Graphlage lage;
+    lage.starter = starter;
+    lage.turnierform = t.turnierform;
+    Engineschritt s = ersterSchritt(*b.ablauf, lage);
+    int feld = starter, gewaehlt = starter;
+    for (int i = 0; i < 12 && s.art == Schrittart::Phase; ++i) { // 12: Schutz vor einem Kreis im Ablauf
+        std::vector<GeplanteRunde> stufe;
+        std::vector<int> platzVon;
+        const Phase *auswahl = nullptr;
+        for (const Schrittziel &z : s.ziele) {
+            const Phase *p = b.ablauf->phase(z.phase);
+            if (!p)
+                return plan;
+            GeplanteRunde g;
+            g.art = rundenartDesTyps(z.typ, plan.empty());
+            g.paare = z.feld == "uebrige" ? feld - gewaehlt : z.feld == "gewaehlte" ? gewaehlt : feld;
+            g.name = p->name;
+            g.phase = p->id;
+            g.einzelvortrag = p->startfolge && p->startfolge->kennung == kFolgeJeRunde;
+            if (z.typ == Phasentyp::Auswahl) {
+                g.kreuze = kreuzvorgabeDerPhase(*p, g.paare, t.turnierform);
+                auswahl = p;
+            }
+            // Hintere Plätze zuerst (Kleines vor Großem Finale), wie beim Anlegen.
+            const auto stelle = std::find_if(platzVon.begin(), platzVon.end(), [&](int v) { return v < z.platzVon; });
+            stufe.insert(stufe.begin() + (stelle - platzVon.begin()), g);
+            platzVon.insert(stelle, z.platzVon);
+        }
+        plan.insert(plan.end(), stufe.begin(), stufe.end());
+        if (!auswahl || stufe.size() != 1)
+            break;
+        feld = stufe.front().paare;
+        gewaehlt = stufe.front().kreuze;
+        if (gewaehlt <= 0 || gewaehlt >= feld)
+            break;
+        lage.starter = feld;
+        lage.gewaehlt = gewaehlt;
+        lage.uebrige = feld - gewaehlt;
+        const auto g = std::find_if(lage.getanzt.begin(), lage.getanzt.end(), [&](const auto &x) { return x.first == auswahl->id; });
+        if (g == lage.getanzt.end())
+            lage.getanzt.push_back({auswahl->id, 1});
+        else
+            ++g->second;
+        s = naechsterSchritt(*b.ablauf, auswahl->id, lage);
+    }
+    return plan;
+}
+
 std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln)
 {
     const int paare = t.runden.empty()
@@ -96,6 +163,8 @@ std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwes
               return startet(m) && (!nurAnwesende || m.anwesenheit == Anwesenheit::Anwesend);
           }))
         : static_cast<int>(t.runden.front().startnummern.size());
+    if (hatEigenenRundenplan(t, regeln))
+        return ablaufvorschau(t, paare, regeln);
     if ((!istWdsfOpenPaarturnier(t) || regeln.verband != "WDSF") && sternchenWirksam(t, regeln, nurAnwesende)) {
         // Sternchen (F I 4.2.4, 6.5.4.6/6.5.4.7): Tabelle nach allen Paaren im
         // Turnier; die erste Runde ohne alle Gesetzten, jede Kreuzvorgabe minus
@@ -379,6 +448,27 @@ std::vector<int> weitergekommene(const Turnier &t, int ri)
     return n;
 }
 
+int rundeDerGewaehlten(const Turnier &t, int ri)
+{
+    const int n = static_cast<int>(t.runden.size());
+    if (ri < 0 || ri + 1 >= n)
+        return -1;
+    for (int j = ri + 1; j < n && feldquelle(t, j) == ri; ++j) {
+        const Feldherkunft &f = t.runden[static_cast<std::size_t>(j)].feldAus;
+        if (f.runde < 0 || f.liste != Feldliste::Uebrige)
+            return j;
+    }
+    return ri + 1;
+}
+
+std::string rundeMitArtikel(const std::string &name)
+{
+    if (!name.ends_with("Finale"))
+        return "die " + name;
+    const std::size_t endung = name.find("es ");
+    return "das " + (endung == std::string::npos ? name : name.substr(0, endung) + "e " + name.substr(endung + 3));
+}
+
 std::vector<int> nummernSpaetererRunden(const Turnier &t, int ri)
 {
     std::vector<int> n;
@@ -439,6 +529,8 @@ std::string rundenName(const Turnier &t, int ri)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return {};
+    if (const std::string &b = t.runden[static_cast<std::size_t>(ri)].bezeichnung; !b.empty())
+        return b; // vom Ablauf der Regeldatei („Großes Finale“)
     if (istPlatzierungsrunde(t.runden[static_cast<std::size_t>(ri)]))
         return "Endrunde";
     if (ri == 0)

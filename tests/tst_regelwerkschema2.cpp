@@ -77,6 +77,15 @@ QJsonValue aendere(const QJsonValue &v, const QJsonArray &pfad, int i, const QJs
     return a;
 }
 
+// dtv-tso-2027 steht seit Revision 3 (Formation) in Schema 2. Revision 2 bleibt
+// hier eingefroren und prüft weiter, wie Schema 1 gelesen wird.
+const QString kDtvSchema1 = QStringLiteral(TZ_TESTDATEN "/regelwerke/schema1/dtv-tso-2027.json");
+QString inSchema1(const QDir &d, const QString &name)
+{
+    const QString alt = QStringLiteral(TZ_TESTDATEN "/regelwerke/schema1/") + name;
+    return QFile::exists(alt) ? alt : d.filePath(name);
+}
+
 } // namespace
 
 class TstRegelwerkSchema2 : public QObject
@@ -98,7 +107,7 @@ private slots:
             Regelwerk r;
             QString fehler;
             QStringList warnungen;
-            QVERIFY2(lade(lies(d.filePath(name)), r, &fehler, &warnungen), qPrintable(name + u'\n' + fehler));
+            QVERIFY2(lade(lies(inSchema1(d, name)), r, &fehler, &warnungen), qPrintable(name + u'\n' + fehler));
             QVERIFY2(warnungen.isEmpty(), qPrintable(warnungen.join(u'\n')));
             const QByteArray ist = regelwerkWerteText(r).toUtf8();
             const QString refPfad = ref.filePath(name + QStringLiteral(".txt"));
@@ -122,7 +131,7 @@ private slots:
         for (const QString &name : dateien) {
             Regelwerk r;
             QString fehler;
-            QVERIFY2(lade(lies(d.filePath(name)), r, &fehler), qPrintable(fehler));
+            QVERIFY2(lade(lies(inSchema1(d, name)), r, &fehler), qPrintable(fehler));
             const Ablaufdaten &a = r.ablaeufe;
             QVERIFY(a.implizit);
             QCOMPARE(a.ablaeufe.size(), std::size_t(1));
@@ -223,7 +232,7 @@ private slots:
         QVERIFY(f.ablaeufe.arten[0].wrGerade);
         // Gesperrt mit Grund: Art offen, nicht umgesetzte Bausteine, offene Werte.
         QVERIFY(std::any_of(fl->sperrgruende.begin(), fl->sperrgruende.end(),
-                            [](const std::string &s) { return s.find("kreuzmehrheit@1 noch nicht umgesetzt") != std::string::npos; }));
+                            [](const std::string &s) { return s.find("formation-platz.gleichstand[0]: status offen") != std::string::npos; }));
         QVERIFY(std::any_of(fl->sperrgruende.begin(), fl->sperrgruende.end(),
                             [](const std::string &s) { return s.find("kreuzvorgabe.rundung: status offen") != std::string::npos; }));
 
@@ -257,7 +266,7 @@ private slots:
     void schema2LiestRegelnWieSchema1()
     {
         Regelwerk alt, neu;
-        QVERIFY(lade(lies(QStringLiteral(TZ_REGELWERK_ORDNER "/dtv-tso-2027.json")), alt));
+        QVERIFY(lade(lies(kDtvSchema1), alt));
         QVERIFY(lade(lies(kSchema2 + QStringLiteral("/einzel-dtv.json")), neu));
         auto ohneKopf = [](const Regelwerk &r) {
             QStringList z = regelwerkWerteText(r).split(u'\n');
@@ -271,6 +280,34 @@ private slots:
             return z.join(u'\n');
         };
         QCOMPARE(ohneKopf(neu), ohneKopf(alt));
+    }
+
+    // Revision 3 der TSO 2027 bringt nur die Formation dazu: Für Einzel stehen
+    // dieselben Werte darin wie in Revision 2.
+    void dtv2027EinzelUnveraendert()
+    {
+        Regelwerk alt, neu;
+        QVERIFY(lade(lies(kDtvSchema1), alt));
+        QVERIFY(lade(lies(QStringLiteral(TZ_REGELWERK_ORDNER "/dtv-tso-2027.json")), neu));
+        auto ohneFormation = [](const Regelwerk &r) {
+            QStringList z = regelwerkWerteText(r).split(u'\n');
+            bool formation = false; // eingerückte Zeilen gehören zur Art darüber
+            z.removeIf([&formation](const QString &x) {
+                if (!x.startsWith(u' '))
+                    formation = x.startsWith(QLatin1String("art ")) && x.contains(QLatin1String("Formation"));
+                if (formation)
+                    return true;
+                for (const char *k : {"schema=", "bezeichnung=", "stand=", "quelle=", "pruefsumme=", "rechengrundlage=", "inhaltLaenge=", "revision="})
+                    if (x.startsWith(QLatin1String(k)))
+                        return true;
+                return false;
+            });
+            return z.join(u'\n');
+        };
+        const QStringList n = ohneFormation(neu).split(u'\n'), a = ohneFormation(alt).split(u'\n');
+        for (qsizetype i = 0; i < std::min(n.size(), a.size()); ++i)
+            QVERIFY2(n[i] == a[i], qPrintable(n[i] + QStringLiteral("\n  statt ") + a[i]));
+        QCOMPARE(n.size(), a.size());
     }
 
     // Prüfsumme über die kanonische Form, wie bei Schema 1; Schema-2-Felder
@@ -294,7 +331,7 @@ private slots:
     // Lesen (Schema 1 bleibt unverändert).
     void schema2FelderInSchema1NurWarnung()
     {
-        QJsonObject o = QJsonDocument::fromJson(lies(QStringLiteral(TZ_REGELWERK_ORDNER "/dtv-tso-2027.json"))).object();
+        QJsonObject o = QJsonDocument::fromJson(lies(kDtvSchema1)).object();
         o["ablaeufe"] = QJsonObject{{"x", 1}};
         Regelwerk r;
         QString f;
@@ -320,7 +357,7 @@ private slots:
             o["regeln"] = r;
             return QJsonDocument(o).toJson();
         };
-        const QJsonObject s1 = QJsonDocument::fromJson(lies(QStringLiteral(TZ_REGELWERK_ORDNER "/dtv-tso-2027.json"))).object();
+        const QJsonObject s1 = QJsonDocument::fromJson(lies(kDtvSchema1)).object();
         const QJsonObject s2 = QJsonDocument::fromJson(lies(kSchema2 + QStringLiteral("/einzel-dtv.json"))).object();
         for (const QJsonObject *o : {&s1, &s2}) {
             Regelwerk r;
@@ -383,7 +420,7 @@ private slots:
             o["regeln"] = r;
             return QJsonDocument(o).toJson();
         };
-        const QJsonObject s1 = QJsonDocument::fromJson(lies(QStringLiteral(TZ_REGELWERK_ORDNER "/dtv-tso-2027.json"))).object();
+        const QJsonObject s1 = QJsonDocument::fromJson(lies(kDtvSchema1)).object();
         const QJsonObject s2 = QJsonDocument::fromJson(lies(kSchema2 + QStringLiteral("/einzel-dtv.json"))).object();
         for (const QJsonObject *o : {&s1, &s2}) {
             Regelwerk r;
@@ -464,7 +501,7 @@ private slots:
             o["regeln"] = r;
             return QJsonDocument(o).toJson();
         };
-        const QJsonObject s1 = QJsonDocument::fromJson(lies(QStringLiteral(TZ_REGELWERK_ORDNER "/dtv-tso-2027.json"))).object();
+        const QJsonObject s1 = QJsonDocument::fromJson(lies(kDtvSchema1)).object();
         const QJsonObject s2 = QJsonDocument::fromJson(lies(kSchema2 + QStringLiteral("/einzel-dtv.json"))).object();
         for (const QJsonObject *o : {&s1, &s2}) {
             Regelwerk r;
@@ -591,10 +628,10 @@ private slots:
             const Bausteinbeschreibung *b = findeBaustein(x);
             QVERIFY(b && b->umgesetzt && b->facette == Facette::Auswertung);
         }
-        for (const char *x : {"kreuzmehrheit@1", "ziffernsumme@1", "rangschnitt@1", "rundentabelle@1", "folge-gelost-je-runde@1"})
+        for (const char *x : {"ziffernsumme@1", "rangschnitt@1", "rundentabelle@1"})
             QVERIFY(findeBaustein(x) && !findeBaustein(x)->umgesetzt);
         for (const char *x : {"einzel-tso-runden@1", "einzel-tso-schnitt@1", "platz-nach-rangschluessel@1", "gruppen-gelost@1",
-                              "stichrunde-skating@1"})
+                              "stichrunde-skating@1", "kreuzmehrheit@1", "folge-gelost-je-runde@1", "untere-wr@1"})
             QVERIFY(findeBaustein(x) && findeBaustein(x)->umgesetzt);
         QVERIFY(!findeBaustein("skating"));   // keine Ergänzung der Version
         QVERIFY(!findeBaustein("skating@2")); // keine andere Version

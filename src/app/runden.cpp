@@ -6,6 +6,7 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/engine.h"
+#include "kern/formation.h"
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/annahmen.h"
@@ -472,10 +473,14 @@ void RundenSeite::zeigePlan()
     const int paare = t->runden.empty() ? startend : static_cast<int>(t->runden.front().startnummern.size());
     const Regelwerk &rw = regelnDesTurniers(*m_k.v, *t);
     // Sternchen (DM/RLT, F I 4.2.4/6.5.4.7): Plan nach allen Paaren im Turnier mit gesenkter Kreuzvorgabe.
-    const auto plan = sternchenWirksam(*t, rw) ? rundenplanDesTurniers(*t, true, rw) : schlageRundenfolgeVor(paare, true, rw);
+    const bool eigenerAblauf = hatEigenenRundenplan(*t, rw);
+    const auto plan = sternchenWirksam(*t, rw) || eigenerAblauf ? rundenplanDesTurniers(*t, true, rw) : schlageRundenfolgeVor(paare, true, rw);
     QStringList teile;
     for (const GeplanteRunde &g : plan) {
-        if (g.generalLook)
+        if (eigenerAblauf)
+            teile << starterText(*m_k.v, *t, g.kreuze > 0 ? tr("%1 (%2 Paare, %3 Kreuze)").arg(qs(g.name)).arg(g.paare).arg(g.kreuze)
+                                                          : tr("%1 (%2 Paare)").arg(qs(g.name)).arg(g.paare));
+        else if (g.generalLook)
             teile << starterText(*m_k.v, *t, tr("General Look (%1 Paare, ohne Kreuze)")).arg(g.paare);
         else if (phasentypDerArt(g.art) == Phasentyp::Platzierung)
             teile << starterText(*m_k.v, *t, tr("Endrunde (%1 Paare)")).arg(g.paare);
@@ -483,9 +488,10 @@ void RundenSeite::zeigePlan()
             teile << starterText(*m_k.v, *t, tr("%1 (%2 Paare, %3 Kreuze)")).arg(rundenName(g.art)).arg(g.paare).arg(g.kreuze);
     }
     m_plan->setText(plan.empty() ? starterText(*m_k.v, *t, tr("Rundenplan: kein Vorschlag für %1 Paare.")).arg(paare)
-                                 : starterText(*m_k.v, *t, tr("Rundenplan für %1 Paare: %2")).arg(paare).arg(teile.join(QStringLiteral(" → "))));
+                                 : starterText(*m_k.v, *t, eigenerAblauf ? tr("Voraussichtlicher Ablauf für %1 Paare: %2") : tr("Rundenplan für %1 Paare: %2")).arg(paare).arg(teile.join(QStringLiteral(" → "))));
     const bool vorrunde = startend > 6;
-    const QString art = vorrunde ? rundenName(Rundenart::Vorrunde) : rundenName(Rundenart::Endrunde);
+    const QString art = eigenerAblauf && !plan.empty() ? qs(plan.front().name)
+                        : vorrunde ? rundenName(Rundenart::Vorrunde) : rundenName(Rundenart::Endrunde);
     const bool gewertet = std::any_of(t->runden.begin(), t->runden.end(), hatWertungen);
     m_erste->setText(t->runden.empty() ? starterText(*m_k.v, *t, tr("%1 aus Startliste anlegen (%2 Paare)")).arg(art).arg(startend)
                                        : tr("Neu beginnen …"));
@@ -511,11 +517,16 @@ void RundenSeite::waehleRunde(int index)
                            "Oben steht der Rundenplan aus der Zahl der Paare. Die erste Runde wird aus "
                            "allen gemeldeten und anwesenden Paaren der Startliste angelegt: bis 6 Paare "
                            "direkt die Endrunde, sonst eine Vorrunde.")));
+        if (hatEigenenRundenplan(*t, regelnDesTurniers(*m_k.v, *t)))
+            m_leer->setText(starterText(*m_k.v, *t, tr("Für dieses Turnier gibt es noch keine Runde.\n\n"
+                               "Oben steht der voraussichtliche Ablauf. Wie viele Paare weiterkommen, "
+                               "entscheidet die Mehrheit der Kreuze.")));
         m_inhalt->setCurrentWidget(m_leer);
         return;
     }
     if (istPlatzierungsrunde(*r)) {
         m_inhalt->setCurrentWidget(m_endrunde);
+        m_endrunde->setzeRunde(m_runde);
         m_endrunde->zeige(m_turnier);
         return;
     }
@@ -691,8 +702,22 @@ void RundenSeite::aktualisiereAuswertung()
     m_abweichung->setText(abwText);
 
     const Kreuzauswertung a = werteKreuzrunde(*t, m_runde, regelnDesTurniers(*m_k.v, *t));
-    const Vorrundenergebnis &e = a.ergebnis;
-    const NaechsteRunde &x = a.naechste;
+    Vorrundenergebnis e = a.ergebnis;
+    NaechsteRunde x = a.naechste;
+    // Mehrheit der Kreuze (Formation): Schnitt und Begründung aus der Schnittanalyse.
+    const bool mehrheit = mehrheitsphase(*t, m_runde, regelnDesTurniers(*m_k.v, *t)) != nullptr;
+    QString mehrheitText;
+    if (mehrheit) {
+        const Schnittanalyse sa = schnittanalyse(*t, m_runde, regelnDesTurniers(*m_k.v, *t));
+        x = sa.basis;
+        e.moeglicheSchnitte = sa.basis.moeglicheSchnitte;
+        if (sa.vorschlag >= 0)
+            mehrheitText = tr("%1 kommen weiter: %2")
+                               .arg(sa.optionen[static_cast<size_t>(sa.vorschlag)].paare)
+                               .arg(qs(sa.optionen[static_cast<size_t>(sa.vorschlag)].begruendung));
+        else
+            mehrheitText = tr("Die Regel lässt keinen eindeutigen Schnitt zu. Die Turnierleitung entscheidet.");
+    }
 
     // Schnitt: Vorschlag aus bestimmeNaechsteRunde, Nutzerwahl bleibt erhalten.
     int schnitt = static_cast<int>(x.starter.size());
@@ -742,8 +767,12 @@ void RundenSeite::aktualisiereAuswertung()
 
     // Entscheidung
     QStringList zeilen;
-    zeilen << starterText(*m_k.v, *t, tr("Vorgabe: %1 Paare kommen weiter.")).arg(a.teiler);
-    switch (x.entscheidung) {
+    if (mehrheit)
+        zeilen << mehrheitText;
+    else
+        zeilen << starterText(*m_k.v, *t, tr("Vorgabe: %1 Paare kommen weiter.")).arg(a.teiler);
+    if (!mehrheit)
+        switch (x.entscheidung) {
     case Entscheidung::Zwischenrunde: zeilen << tr("Nach TSO: weiter mit einer <b>Zwischenrunde</b>."); break;
     case Entscheidung::Endrunde: zeilen << tr("Nach TSO: weiter mit der <b>Endrunde</b>."); break;
     case Entscheidung::Turnierleitung:
@@ -752,7 +781,7 @@ void RundenSeite::aktualisiereAuswertung()
                       .arg(htmlFarbe(Farbrolle::Fehler));
         break;
     }
-    if (x.platzgleichheitAmTeiler)
+    if (x.platzgleichheitAmTeiler && !mehrheit)
         zeilen << starterText(*m_k.v, *t, tr("<b>Gleichstand am Schnitt:</b> %1 statt %2 Paare kommen weiter (TSO F I 6.5.4.3)."))
                       .arg(x.starter.size())
                       .arg(a.teiler);
@@ -848,6 +877,13 @@ bool RundenSeite::lose()
                                    "gedruckte Wertungsrichterzettel und Auslosungslisten werden damit ungültig.\n\n"
                                    "Wirklich neu auslosen?"))))
         return false;
+    if (r->einzelvortrag) { // Formation: Startfolge und WR-Gruppen (kern/formation.h)
+        loseStartfolge(*t, m_runde, static_cast<std::uint64_t>(m_startwert->value()), jetztIso());
+        loseWrGruppen(*t, m_runde, static_cast<std::uint64_t>(m_startwert->value()));
+        aktualisiereAuslosung();
+        m_k.geaendert();
+        return true;
+    }
     const int nt = static_cast<int>(effektiveTaenze(*t, *r).size());
     r->auslosung.gruppen = loseGruppen(r->startnummern, nt, m_gruppenzahl->value(),
                                        static_cast<std::uint64_t>(m_startwert->value()));
@@ -922,6 +958,14 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
                                    "Zettel werden ungültig.\n\nÜbernehmen?"))))
         return false;
     r->auslosung.gruppen = a;
+    if (r->einzelvortrag) // je Auftritt eine Startnummer, auch wenn alle in einer Zeile stehen
+        for (auto &tanz : r->auslosung.gruppen) {
+            std::vector<std::vector<int>> einzeln;
+            for (const auto &g : tanz)
+                for (int nr : g)
+                    einzeln.push_back({nr});
+            tanz = std::move(einzeln);
+        }
     r->auslosung.herkunft = Losherkunft::Extern;
     r->auslosung.jeTanz = !alleGleich;
     r->auslosung.startwert = 0;
@@ -1046,7 +1090,7 @@ bool RundenSeite::legeNaechsteRundeAn(int anzahl, Rundenart art, QString *fehler
         return false;
     }
     m_k.geaendert();
-    waehleRunde(static_cast<int>(t->runden.size()) - 1);
+    waehleRunde(m_runde + 1);
     return true;
 }
 

@@ -127,7 +127,7 @@ class TstEquality : public QObject
 private slots:
     void initTestCase() { QVERIFY(meldeTestRegelwerkeAn()); }
 
-    // Regeldaten aus dtv-tso-2027.json (Revision 2).
+    // Regeldaten aus dtv-tso-2027.json (seit Revision 2).
     void regeldaten()
     {
         const Equalityregeln &e = tso("2027").regeln.equality;
@@ -138,7 +138,7 @@ private slots:
         QCOMPARE(e.mindestalter, 18);
         QVERIFY(!e.aufstiegswertung);
         QCOMPARE(e.fundstelle("pilot"), std::string("Anhang 8"));
-        QCOMPARE(tso("2027").revision, 2);
+        QCOMPARE(tso("2027").revision, 3);
         QVERIFY(!tso("2026").regeln.equality.vorhanden); // 2026 bleibt unverändert
     }
 
@@ -279,7 +279,7 @@ private slots:
         QCOMPARE(abw.size(), std::size_t(1));
         QCOMPARE(abw[0].art, Standabweichung::GespeicherterStand);
         QCOMPARE(abw[0].gespeichert->revision, 1);
-        QCOMPARE(abw[0].installiert->revision, 2);
+        QCOMPARE(abw[0].installiert->revision, 3);
         QVERIFY(!v.turniere.empty() && !v.starter.empty());
         v.starter[0].zulassung = Startzulassung::DvetEquality;
         Turnier &t = v.turniere[0];
@@ -292,12 +292,12 @@ private slots:
                 QVERIFY(ohneAufstieg(v, t, m.startnummer));
         // Rechnung unverändert: Gesamtergebnis vor und nach dem Wechsel gleich.
         const Gesamtergebnis vorher = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
-        // Wechseln (wie Hauptfenster::pruefeRegelwerksstand): installierte Revision 2.
+        // Wechseln (wie Hauptfenster::pruefeRegelwerksstand): installierte Revision.
         v.regelwerk.tsoPruefsumme.clear();
         v.regelwerk.tsoInhalt.clear();
         v.regelwerk.tsoMitgeliefert = false;
         QVERIFY(regelnDesTurniers(v, t).regeln.equality.vorhanden);
-        QCOMPARE(regelnDesTurniers(v, t).revision, 2);
+        QCOMPARE(regelnDesTurniers(v, t).revision, 3);
         QVERIFY(equalityImTurnier(v, t).zulassung != Equalityzulassung::NichtPruefbar
                 || !enthaelt(equalityImTurnier(v, t).gruende, "keine Equality-Regeln"));
         const Gesamtergebnis nachher = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));

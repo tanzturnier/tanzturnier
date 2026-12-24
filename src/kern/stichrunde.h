@@ -39,7 +39,17 @@ struct Stichrundenanlass {
     std::string grund;              // warum nicht möglich (leer, wenn möglich)
 };
 
-// Gleichstand um Platz 1 nach Skating in der ausgewerteten Endrunde?
+// Um welche Plätze sieht das Regelwerk Stichrunden vor? {1, 1} beim Einzel,
+// {0, 0} = keine. Mit eigenem Ablauf (Schema 2) nach dessen `stichrunde` und der
+// Turnierform, z. B. DM Formation Platz 1 und 2, Aufstiegsturnier Platz 1 bis 4
+// (TSO G I 15.4).
+Platzbereich stichrundenplaetze(const Turnier &t, const Regelwerk &regeln);
+// "Stichrunde um Platz 2" bzw. "Stichrunde zur Meisterschaftsqualifikation".
+std::string stichrundenName(const Stichrunde &s);
+
+// Gleichstand um einen dieser Plätze in der ausgewerteten Endrunde? Der beste
+// geteilte Platz zuerst; schon angesetzte Stichrunden zählen als erledigt.
+// (Beim Einzel ist das der Gleichstand um Platz 1 nach Skating, daher der Name.)
 Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regeln);
 // Gleichstand über den letzten Meisterschaftsplatz (Turnier::meisterschaftsplaetze)?
 Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &regeln);
