@@ -1,7 +1,7 @@
 // Testserver für die digitale Wertung mit erfundener Veranstaltung: startet
 // den Webserver, gibt Vor- und Endrunde frei und schreibt PINs und
 // Anmelde-Adressen auf die Standardausgabe. Nur für Browser-Prüfungen.
-//   digi_testserver [port] [wdsf]   – wdsf: WDSF-Turnier (Anmeldeseite englisch)
+//   digi_testserver [port] [wdsf]   – wdsf: WDSF-Turnier (Anmelde- und Verwaltungsseite englisch)
 // Sprachen: A ohne Angabe, B Nation GER, C Nation ITA, D ITA mit hinterlegtem Deutsch.
 #include "server/webserver.h"
 
@@ -65,6 +65,8 @@ int main(int argc, char **argv)
     v.turniere = {t};
 
     Webserver server;
+    if (argc > 2 && qstrcmp(argv[2], "wdsf") == 0)
+        server.setzeSprache(QStringLiteral("en")); // Verwaltungsseite englisch
     if (!server.starte(port)) {
         QTextStream(stderr) << "Port " << port << " belegt\n";
         return 1;

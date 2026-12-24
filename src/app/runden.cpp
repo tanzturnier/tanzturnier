@@ -6,6 +6,7 @@
 #include "entscheidungsdialog.h"
 #include "starterbezeichnung.h"
 
+#include "kern/satz.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/engine.h"
@@ -133,8 +134,7 @@ bool legeErsteRundeMitDialogAn(QWidget *eltern, Turnier &t, bool nurAnwesende,
     }
     if (kreuze > 0)
         vermerke(t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Kreuzvorgabe",
-                 "Erste Runde: " + std::to_string(kreuze) + " Kreuze je Tanz und Wertungsrichter bei "
-                     + std::to_string(paare) + " Paaren (manuell festgelegt).");
+                 satz("Erste Runde: %1 Kreuze je Tanz und Wertungsrichter bei %2 Paaren (manuell festgelegt).", kreuze, paare));
     return true;
 }
 

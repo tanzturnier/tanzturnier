@@ -10,6 +10,7 @@
 #include "daten/regelwerkdatei.h"
 #include "nativ/formspiegel.h"
 
+#include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/ablauf.h"
 #include "kern/engine.h"
@@ -1460,10 +1461,11 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
             return;
         }
         const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id);
-        ersatzVermerk = "Entscheidung der Chairperson " + cp->name + " ("
-                        + tsoFundstelle(fassung, Fundstelle::ErsatzDurchChairperson) + "): Ersatzwertungsrichter "
-                        + (w ? w->kennung + " " + w->name : std::to_string(id))
-                        + " ab der nächsten Runde. Begründung: " + grund.toStdString();
+        ersatzVermerk = satz("Entscheidung der Chairperson %1 (%2): %3", cp->name,
+                             tsoFundstelle(fassung, Fundstelle::ErsatzDurchChairperson),
+                             satz("Ersatzwertungsrichter %1 ab der nächsten Runde",
+                                  w ? w->kennung + " " + w->name : std::to_string(id)))
+                        + satz(". Begründung: %1", grund.toStdString());
         // Vorhandene Runden behalten ihr Wertungsgericht.
         for (Runde &r : t->runden)
             if (r.wertungsrichterIds.empty())
@@ -1697,12 +1699,12 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
     };
     std::string text;
     if (t.rollen.turnierleiterId != neu.turnierleiterId)
-        text += "Turnierleiter gewechselt: " + name(t.rollen.turnierleiterId) + " → " + name(neu.turnierleiterId) + ". ";
+        text += satz("Turnierleiter gewechselt: %1 → %2. ", name(t.rollen.turnierleiterId), name(neu.turnierleiterId));
     const int bAlt = t.rollen.beisitzerIds.empty() ? 0 : t.rollen.beisitzerIds.front();
     const int bNeu = neu.beisitzerIds.empty() ? 0 : neu.beisitzerIds.front();
     if (t.rollen.beisitzerIds != neu.beisitzerIds)
-        text += "Beisitzer gewechselt: " + name(bAlt) + " → " + name(bNeu) + ". ";
-    vermerke(t, jetzt, "Turnierleitung", text + "Begründung: " + grund.toStdString() + " (TSO D 2.2)");
+        text += satz("Beisitzer gewechselt: %1 → %2. ", name(bAlt), name(bNeu));
+    vermerke(t, jetzt, "Turnierleitung", text + satz("Begründung: %1 (TSO D 2.2)", grund.toStdString()));
     return true;
 }
 

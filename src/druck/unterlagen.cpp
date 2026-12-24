@@ -335,7 +335,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     verm.ueberschrift = tx("Entscheidungen und Vermerke");
     verm.spalten = {{tx("Zeit"), 1.6}, {tx("Art"), 1.6}, {tx("Text"), 6}};
     for (const Vermerk &m : t.ablauf.vermerke)
-        verm.zeilen.append({{zeit(m.zeitpunkt), txk("Vermerkart", m.art.c_str()), q(m.text)}}); // Text bleibt wie gespeichert
+        verm.zeilen.append({{zeit(m.zeitpunkt), txk("Vermerkart", m.art.c_str()), kernsatz(q(m.text))}});
     if (!verm.zeilen.isEmpty())
         d.abschnitte << verm;
 

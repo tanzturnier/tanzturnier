@@ -57,6 +57,9 @@ public:
     // Rückgabe: Grund der Ablehnung, leer = ausgeführt. Nicht gesetzt = nur Anzeige.
     std::function<QString(int positionId, bool zurueck)> starteBlock;
 
+    // "de"/"en": Sprache des Programms, Vorgabe für die Verwaltungsseite der Digis.
+    void setzeSprache(const QString &kennung) { m_sprache = kennung; }
+
     void setzeUhr(std::function<QDateTime()> f) { m_uhr = std::move(f); } // Tests, Beispielbilder
 
 private:
@@ -77,6 +80,7 @@ private:
     QByteArray m_logo;
     QList<QByteArray> m_sponsoren;
     std::function<QDateTime()> m_uhr;
+    QString m_sprache = QStringLiteral("de");
     quint16 m_port = 0;
 };
 

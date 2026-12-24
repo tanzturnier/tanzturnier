@@ -120,7 +120,7 @@ public:
                 continue;
             const QString schluessel = QStringLiteral("%1/%2").arg(o["turnierId"].toInt()).arg(o["runde"].toInt());
             if (m_runde->findData(schluessel) < 0)
-                m_runde->addItem(o["rundenText"].toString(), schluessel);
+                m_runde->addItem(kernText(o["rundenText"].toString()), schluessel);
         }
         if (const int i = m_runde->findData(QStringLiteral("%1/%2").arg(turnierId).arg(rundenIndex)); i >= 0)
             m_runde->setCurrentIndex(i);
@@ -168,7 +168,7 @@ private:
     void pruefeKette()
     {
         const auto p = m_k.server->digi().pruefeProtokoll();
-        QString text = (p.ok ? QStringLiteral("✓ ") : QStringLiteral("✗ ")) + p.text;
+        QString text = (p.ok ? QStringLiteral("✓ ") : QStringLiteral("✗ ")) + kernText(p.text);
         const QString pfad = m_k.server->digi().protokollPfad();
         text += pfad.isEmpty() ? tr("\nNur im Speicher – die Veranstaltung ist noch in keiner Datei gespeichert.")
                                : tr("\nDatei: %1").arg(QDir::toNativeSeparators(pfad));
@@ -183,8 +183,8 @@ private:
         for (int z = 0; z < liste.size(); ++z) {
             const QJsonObject &o = liste[z];
             const QStringList zellen{QString::number(o["nr"].toInteger()), zeit(o), artText(o["art"].toString()),
-                                     wrName(o["wertungsrichterId"].toInt()), o["rundenText"].toString(),
-                                     o["text"].toString()};
+                                     wrName(o["wertungsrichterId"].toInt()), kernText(o["rundenText"].toString()),
+                                     kernText(o["text"].toString())};
             for (int sp = 0; sp < zellen.size(); ++sp) {
                 auto *i = m_tabelle->item(z, sp);
                 if (!i)

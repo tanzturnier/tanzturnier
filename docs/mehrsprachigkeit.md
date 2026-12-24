@@ -1,19 +1,20 @@
 # Mehrsprachigkeit
 
-Quellsprache ist Deutsch. Stand 2026-12-24: Oberfläche, Meldungen aus dem Kern (Prüfungen, Hinweise, Fehler) und Digi-Seiten gibt es auf Deutsch und Englisch. Noch deutsch sind Monitor, Tablet und Digi-Verwaltung sowie gespeicherte Vermerke.
+Quellsprache ist Deutsch. Stand 2026-12-24: Oberfläche, Meldungen aus dem Kern (Prüfungen, Hinweise, Fehler), Ausdrucke, HTML-Export und alle Webseiten gibt es auf Deutsch und Englisch. Gespeichert wird immer deutsch, übersetzt wird erst bei der Anzeige und beim Druck. Was deutsch bleibt, steht unter „Kern-Meldungen“.
 
 ## Wo welche Sprache gewählt wird
 
 | Bereich | Auswahl | Stand Englisch | Ort der Texte |
 |---|---|---|---|
 | Programmoberfläche | Datei → Sprache / Language, je Rechner, ab dem nächsten Start | vollständig | `src/app/uebersetzungen/tanzturnier_en.ts` |
-| Kern-Meldungen | wie die Programmoberfläche | vollständig, Ausnahmen siehe unten | `src/app/kernvorlagen.inc` und dieselbe `.ts` |
+| Kern-Meldungen | wie die Programmoberfläche | vollständig, Ausnahmen siehe unten | `src/texte/kernvorlagen.inc` und dieselbe `.ts` |
 | Videoausgabe | wie die Programmoberfläche | vollständig | dieselbe `.ts` |
 | Digi-Seiten der Wertungsrichter | je Wertungsrichter (Stammdaten → Wertungsrichter), am Gerät umstellbar | vollständig | `TEXTE` in `src/server/web/digi/digi.js` |
-| Ausdrucke | Druckdialoge | fast vollständig | `src/druck/uebersetzung.cpp` |
+| Ausdrucke | Druckdialoge | vollständig | `src/druck/uebersetzung.cpp`, Sätze des Kerns wie oben |
 | HTML-Export | Exportdialog | vollständig | `T("de", "en")` in `src/html/htmlexport.cpp` |
 | Zeitplan-Display | `/zeitplan?sprache=en` | vollständig | `src/server/zeitplananzeige.cpp`, `src/kern/programm.cpp` |
-| Monitor, Tablet, Digi-Verwaltung | – | fehlt | im Quelltext |
+| Übersicht, Monitor, Tablet | `?sprache=en`, Knopf auf Übersicht und Tablet, sonst Grundsprache | vollständig | `EN` in `src/server/web/app.js` |
+| Digi-Verwaltung | wie die Programmoberfläche | vollständig | `EN` in `src/server/web/digi/verwaltung.js` |
 
 Fachbegriffe (Tänze, Startgruppen, Runden, Rollen) stehen in `src/kern/begriffe.cpp`. Neue Übersetzungen richten sich danach.
 
@@ -38,7 +39,7 @@ Regeln:
 
 - Eigene Fensterklassen brauchen `Q_OBJECT`, Klassen in `.cpp`-Dateien `Q_DECLARE_TR_FUNCTIONS`. Sonst sucht Qt den Text unter dem Namen der Basisklasse und findet ihn nicht. Der Test `uebersetzungskontexte` meldet solche Klassen.
 - Freie Funktionen `tr()` im Namensraum `tz` nutzen den Kontext `tz`.
-- Texte, die in die Veranstaltungsdatei gehen, nicht übersetzen. Das gilt auch für Vermerke. Tanznamen in Auswahllisten deshalb aus den Daten des Eintrags lesen, nicht aus dem angezeigten Text. Der Zeitplan speichert deshalb „Pause“ immer deutsch und übersetzt nur die Anzeige.
+- Texte, die in die Veranstaltungsdatei gehen, nicht übersetzen. Das gilt auch für Vermerke: Sie entstehen mit `satz()` und werden bei der Anzeige übersetzt. Tanznamen in Auswahllisten deshalb aus den Daten des Eintrags lesen, nicht aus dem angezeigten Text. Der Zeitplan speichert deshalb „Pause“ immer deutsch und übersetzt nur die Anzeige.
 - `tst_sprache` prüft, dass Übersetzungen dieselben Platzhalter (`%1` …) nennen.
 
 Der Bau braucht `lrelease` und `lupdate` aus Qt Linguist (`docs/bauen.md`). Ohne sie warnt CMake und das Programm bleibt deutsch.
@@ -48,8 +49,8 @@ Der Bau braucht `lrelease` und `lupdate` aus Qt Linguist (`docs/bauen.md`). Ohne
 Der Kern liefert weiter fertige deutsche Sätze. Sie stehen in Dateien, Ausdrucken und Tests, und der Kern kennt keine Oberflächensprache. Übersetzt wird erst bei der Anzeige.
 
 - Im Kern jeden Satz mit `satz("Platz %1 ist geteilt (%2).", platz, fundstelle)` bilden (`src/kern/satz.h`), nicht mit `+`. Für `const char *` gibt es `SATZTEXT`, für `QString` `QSATZ` (`src/kern/qsatz.h`).
-- `src/app/kernvorlagen.inc` listet alle Vorlagen. Fehlt eine, nennt `tst_sprache` die Zeile zum Einfügen. Danach wie oben mit dem Ziel `uebersetzungen` weiter.
-- Bei der Anzeige `kernText(…)` statt `QString::fromStdString(…)` verwenden. `src/app/kernsaetze.cpp` sucht die Vorlage zum fertigen Satz, übersetzt die Werte darin (Runden, Tänze, Teilsätze) und setzt den englischen Satz zusammen. Auf deutscher Oberfläche geschieht nichts.
+- `src/texte/kernvorlagen.inc` listet alle Vorlagen. Fehlt eine, nennt `tst_sprache` die Zeile zum Einfügen. Danach wie oben mit dem Ziel `uebersetzungen` weiter.
+- Bei der Anzeige `kernText(…)` statt `QString::fromStdString(…)` verwenden. `src/texte/kernsaetze.cpp` sucht die Vorlage zum fertigen Satz, übersetzt die Werte darin (Runden, Tänze, Teilsätze) und setzt den englischen Satz zusammen. Auf deutscher Oberfläche geschieht nichts. Im Druck heißt der Aufruf `kernsatz(…)` (`src/druck/intern.h`) und richtet sich nach der Drucksprache.
 - Was zu keiner Vorlage passt, bleibt deutsch. Kurze Vorlagen wie `%1 und %2` gelten nur, wenn alle Werte bekannt sind, damit Namen unverändert bleiben.
 - Keine Logik am Wortlaut festmachen und keine Rückgabe von `kernText` speichern.
 
@@ -57,7 +58,8 @@ Deutsch bleiben:
 
 - die Prüfung eingelesener Regeldateien und die Beispielrechnung (`regelwerkdatei.cpp`, `ablaufdefinition.cpp`, Teile von `engine.cpp`), dazu die Sperrgründe im Ablaufplan
 - Fundstellen („i. V. m. Anhang 8“)
-- alles Gespeicherte: Vermerke, Turnierbericht, Namen und freie Eingaben
+- Namen, Titel und freie Eingaben, auch Begründungen in Vermerken. Der feste Teil eines Vermerks erscheint englisch, in der Datei steht er deutsch.
+- Vermerke aus älteren Veranstaltungsdateien, wenn ihr Wortlaut zu keiner Vorlage passt
 - das Netzprotokoll
 
 ## Digi-Seiten
@@ -68,11 +70,17 @@ Deutsch bleiben:
 - Dateiformat: `wertungsrichter[].sprache` = `de` oder `en`, fehlt bei „Automatisch“. Schnittstelle: `GET /api/digi/v1/start` (ohne Anmeldung) und `wertungsrichter.sprache` in `anmelden` und `auftrag`.
 - Namen von Turnier, Runde und Tanz schickt der Turnierrechner zusätzlich englisch (`turnierEn`, `rundenNameEn`, `nameEn`). Der Wechsel geht deshalb auch ohne Verbindung.
 - Fehler übersetzt das Gerät nach dem Fehlercode (`f_<code>` in `TEXTE.en`), der Text des Turnierrechners ist immer deutsch.
-- Die Protokolle am Turnierrechner bleiben deutsch.
+- Das Protokoll der digitalen Wertung wird deutsch gespeichert. Programm und Ausdruck zeigen es in ihrer Sprache.
 - `tests/digi-live.mjs` prüft, dass beide Sprachen dieselben Schlüssel und Platzhalter haben.
+
+## Übersicht, Monitor, Tablet und Digi-Verwaltung
+
+- Reihenfolge der Wahl: `?sprache=de|en` in der Adresse, dann die am Gerät gemerkte Wahl (Knopf „English“/„Deutsch“, `localStorage` `tz-sprache`), dann die Grundsprache der Veranstaltung aus `/api/info`. Ein WDSF-Turnier in der Veranstaltung stellt die Seiten also ohne Zutun auf Englisch.
+- Die Adresse geht vor, damit ein Saalmonitor seine Sprache behält. Links und Abfragen geben sie weiter.
+- Die Seiten schreiben deutsch und holen den englischen Text mit `T("Runde {0}", …)` aus der Tabelle `EN`. `tests/webseiten-sprache.mjs` (ctest `webseiten_sprache`) meldet fehlende Einträge und ungleiche Platzhalter.
+- Daten übersetzt der Server: Abfragen mit `?sprache=en` laufen durch `englischeAntwort` (`src/server/antwortsprache.cpp`), das nur bekannte Felder anfasst. Namen und Vereine gehören nicht dazu. Neue Felder mit festem Text dort eintragen.
+- Die Digi-Verwaltung folgt der Sprache des Programms (`sprache` in `verwaltung/status`).
 
 ## Nächste Schritte
 
-1. Monitor, Tablet und Digi-Verwaltung.
-2. Sprache gespeicherter Vermerke und des Turnierberichts je Veranstaltung festlegen (offen, Entscheidung des Nutzers).
-3. Englische Fachbegriffe und Regeltexte durch jemanden mit WDSF-Erfahrung prüfen lassen.
+1. Englische Fachbegriffe und Regeltexte durch jemanden mit WDSF-Erfahrung prüfen lassen.

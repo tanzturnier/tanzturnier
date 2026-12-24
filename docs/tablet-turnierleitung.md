@@ -42,6 +42,7 @@ bzw. „Runde läuft“ und „Start zurücknehmen“. Alles andere bleibt am Tu
   erste, danach der letzte Turniertag) mit Startzeit, Fläche, Zustand, laufender
   Runde, Startern und Anwesenden. Flächenwahl nur bei mehreren Flächen, im
   Gerät gemerkt. Verweis „Besetzung“.
+- Sprache: Knopf „English“/„Deutsch“ oben, im Gerät gemerkt (`docs/mehrsprachigkeit.md`).
 - Turnier: Reiter Starter | Auslosung | Zwischenstand | Wertung | Ergebnis |
   Vorstellung. Reiter ohne Daten sind ausgegraut und nennen den Grund. Bei
   Auslosung, Zwischenstand und Wertung eine Rundenwahl, vorbelegt mit der

@@ -10,9 +10,9 @@ target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC Qt6::Widgets)
 
 # Sprache der Oberfläche und Kern-Namen für die Anzeige, auch für die Dialogtests.
-add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp kernsaetze.h kernsaetze.cpp kernvorlagen.inc)
+add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp)
 target_include_directories(sprache PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(sprache PUBLIC kern Qt6::Widgets)
+target_link_libraries(sprache PUBLIC kern texte Qt6::Widgets)
 
 # Nativer Fensterrahmen je System (nativ/nativrahmen.h). Swift braucht Ninja oder Xcode.
 if(APPLE)
@@ -240,19 +240,14 @@ else()
                     "sofern die Übersetzung nicht zur Laufzeit im Qt-Ordner liegt.")
 endif()
 
-# Übersetzungen der Oberfläche (docs/mehrsprachigkeit.md): uebersetzungen/*.ts →
-# ":/i18n/*.qm". lrelease/lupdate kommen aus Qt Linguist (Qt-Installer: dabei;
-# Debian: qt6-tools-dev, qt6-l10n-tools). Ohne sie bleibt das Programm deutsch.
+# Übersetzungen der Oberfläche (docs/mehrsprachigkeit.md): uebersetzungen/*.ts.
+# Eingebaut werden sie in src/texte; hier sammelt lupdate die Texte ein.
 set(TANZTURNIER_TS "${CMAKE_CURRENT_SOURCE_DIR}/uebersetzungen/tanzturnier_en.ts")
 find_package(Qt6LinguistTools ${Qt6_VERSION} QUIET)
 if(Qt6LinguistTools_FOUND)
-    qt_add_lrelease(TS_FILES "${TANZTURNIER_TS}" QM_FILES_OUTPUT_VARIABLE TANZTURNIER_QM)
-    set_source_files_properties(${TANZTURNIER_QM} PROPERTIES QT_RESOURCE_ALIAS "tanzturnier_en.qm")
-    qt_add_resources(tanzturnier "uebersetzungen" PREFIX "/i18n" FILES ${TANZTURNIER_QM})
-
     # Quellen mit Texten der Oberfläche; Demo und Selbsttests nicht.
     file(GLOB TANZTURNIER_TEXTQUELLEN CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/kernvorlagen.inc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/nativ/*.cpp")
     list(FILTER TANZTURNIER_TEXTQUELLEN EXCLUDE REGEX "/(demo|optikfotos|videosignalprobe|tst_[a-z]*|[a-z]*selbsttest)\\.(h|cpp)$")
@@ -267,7 +262,6 @@ if(Qt6LinguistTools_FOUND)
     if(BUILD_TESTING)
         add_executable(tst_sprache tst_sprache.cpp)
         target_link_libraries(tst_sprache PRIVATE sprache Qt6::Test)
-        qt_add_resources(tst_sprache "uebersetzungen" PREFIX "/i18n" FILES ${TANZTURNIER_QM})
         target_compile_definitions(tst_sprache PRIVATE TZ_TS="${TANZTURNIER_TS}" TZ_QUELLEN="${PROJECT_SOURCE_DIR}/src")
         add_test(NAME tst_sprache COMMAND tst_sprache)
         set_tests_properties(tst_sprache PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -278,8 +272,6 @@ if(Qt6LinguistTools_FOUND)
         set_tests_properties(uebersetzungskontexte PROPERTIES
             FAIL_REGULAR_EXPRESSION "Class '[^']*::[^']*' lacks Q_OBJECT;unknown namespace")
     endif()
-else()
-    message(WARNING "Qt Linguist (lrelease) nicht gefunden; die Oberfläche gibt es nur auf Deutsch.")
 endif()
 
 if(WIN32)

@@ -1281,7 +1281,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
   -- Adjudicator B – WR B [neue Seite]
     k Group MM+CP: you mark MM + CP.
@@ -1294,7 +1294,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
   -- Adjudicator C – WR C [neue Seite]
     k Group TQ+PS: you mark TQ + PS.
@@ -1307,7 +1307,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
   -- Adjudicator D – WR D [neue Seite]
     k Group MM+CP: you mark MM + CP.
@@ -1320,7 +1320,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
   -- Adjudicator E – WR E [neue Seite]
     k Group TQ+PS: you mark TQ + PS.
@@ -1333,7 +1333,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
   -- Adjudicator F – WR F [neue Seite]
     k Group MM+CP: you mark MM + CP.
@@ -1346,7 +1346,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
   -- Adjudicator G – WR G [neue Seite]
     k Group TQ+PS: you mark TQ + PS.
@@ -1359,7 +1359,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
   -- Adjudicator H – WR H [neue Seite]
     k Group MM+CP: you mark MM + CP.
@@ -1372,7 +1372,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
   -- Adjudicator I – WR I [neue Seite]
     k Group TQ+PS: you mark TQ + PS.
@@ -1385,7 +1385,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
   -- Adjudicator J – WR J [neue Seite]
     k Group MM+CP: you mark MM + CP.
@@ -1398,7 +1398,7 @@
        104 |  |  |  | 
        105 |  |  |  | 
        111 |  |  |  | 
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
     u Adjudicator's signature
 === turnier 0 de ajs-ergebnis
   kopf Ergebnisliste AJS | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | quer
@@ -1452,11 +1452,11 @@
        4 | 101 |  | 29.834 | 31.146 | 29.666 | 90.646
        5 | 104 |  | 29.916 | 33.871 | 25.676 | 89.463
        6 | 111 |  | 26.334 | 30.042 | 30.126 | 86.502
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
-    h Toleranz: 1,0
-    h Gruppe TQ+PS: A C E G I
-    h Gruppe MM+CP: B D F H J
-    h Solotänze: TG
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
+    h Tolerance: 1.0
+    h Group TQ+PS: A C E G I
+    h Group MM+CP: B D F H J
+    h Solo dances: TG
   -- LW
     s No. | TQ | MM | PS | CP | Deduction | Dance
        103 | 7.875 | 9.000 | 7.875 | 9.000 |  | 33.750
@@ -1543,11 +1543,11 @@
        105 | [7.00] | 8.25 | 9.25 | 7.50 | 8.50 | 9.00 | 7.50 | [6.75] | [9.75] | 8.00
        111 | [10.00] | 6.00 | [5.50] | 7.00 | 7.25 | 8.00 | 9.00 | [10.00] | 8.00 | 8.25
     h [ ] = discarded, outside the tolerance window; out = dropped out in this round
-    h Absolute Wertung AJS 3.0 (Verfahren ajs-3), Regelwerk WDSF Competition Rules 2027
-    h Toleranz: 1,0
-    h Gruppe TQ+PS: A C E G I
-    h Gruppe MM+CP: B D F H J
-    h Solotänze: TG
+    h Absolute judging AJS 3.0 (method ajs-3), rules WDSF Competition Rules 2027
+    h Tolerance: 1.0
+    h Group TQ+PS: A C E G I
+    h Group MM+CP: B D F H J
+    h Solo dances: TG
 === veranstaltung checkin-codes
   fehler An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.
 === turnier 0 de siegerehrung

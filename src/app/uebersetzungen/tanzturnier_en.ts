@@ -3639,6 +3639,810 @@
         <source>Windows-Fehler %1</source>
         <translation>Windows error %1</translation>
     </message>
+    <message>
+        <source>Nr. %1 nachgemeldet.</source>
+        <translation>No. %1 entered late.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 nachgemeldet als %2.</source>
+        <translation>No. %1 entered late as %2.</translation>
+    </message>
+    <message>
+        <source>Runde auf absolute Wertung (AJS %1) umgestellt</source>
+        <translation>Round changed to absolute judging (AJS %1)</translation>
+    </message>
+    <message>
+        <source>Runde auf Kreuze/Skating zurückgestellt</source>
+        <translation>Round changed back to marks/Skating</translation>
+    </message>
+    <message>
+        <source>%1: Wertungsrichter-Gruppen von Hand eingetragen.</source>
+        <translation>%1: adjudicator groups entered by hand.</translation>
+    </message>
+    <message>
+        <source>Der Turnierleiter lässt Nr. %1 in die %2 nachrücken.</source>
+        <translation>The Tournament Director calls up No. %1 to the %2.</translation>
+    </message>
+    <message>
+        <source>%1: offene Wertungen zufällig ausgefüllt.</source>
+        <translation>%1: open marks filled in at random.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Disqualifikation wegen Schrittbegrenzung (TSO F I 10)</source>
+        <translation>No. %1: disqualification for figure restrictions (TSO F I 10)</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Verwarnung wegen Schrittbegrenzung (TSO F I 10)</source>
+        <translation>No. %1: warning for figure restrictions (TSO F I 10)</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Vermerk wegen Schrittbegrenzung zurückgenommen</source>
+        <translation>No. %1: note for figure restrictions withdrawn</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter %1 für %2 ab der nächsten Runde</source>
+        <translation>Substitute adjudicator %1 for %2 from the next round</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter %1 für %2 ab Turnierbeginn</source>
+        <translation>Substitute adjudicator %1 for %2 from the start of the competition</translation>
+    </message>
+    <message>
+        <source>Entscheidung der Chairperson %1 (%2): %3</source>
+        <translation>Decision of Chairperson %1 (%2): %3</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 fällt aus (%2)</source>
+        <translation>Adjudicator %1 is unavailable (%2)</translation>
+    </message>
+    <message>
+        <source>. Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet (kein Austausch während des Turniers, %2).</source>
+        <translation>. From the next round on, judging continues with the remaining %1 adjudicators (no substitution during the competition, %2).</translation>
+    </message>
+    <message>
+        <source>. Vorerst nur vermerkt.</source>
+        <translation>. Only recorded for now.</translation>
+    </message>
+    <message>
+        <source>%1: %2 Paare weiter in %3.</source>
+        <translation>%1: %2 couples go through to %3.</translation>
+    </message>
+    <message>
+        <source>%1: %2 Paare weiter in %3 – %4</source>
+        <translation>%1: %2 couples go through to %3 – %4</translation>
+    </message>
+    <message>
+        <source>Turnier abgeschlossen.</source>
+        <translation>Competition completed.</translation>
+    </message>
+    <message>
+        <source>AJS: Toleranz %1 von der Chairperson festgelegt</source>
+        <translation>AJS: tolerance %1 set by the Chairperson</translation>
+    </message>
+    <message>
+        <source>AJS: Toleranz %1 abweichend von der Vorgabe %2 (Chairperson&apos;s Handbook 4.2)</source>
+        <translation>AJS: tolerance %1 different from the default %2 (Chairperson&apos;s Handbook 4.2)</translation>
+    </message>
+    <message>
+        <source>AJS: Paar %1 disqualifiziert (%2)</source>
+        <translation>AJS: couple %1 disqualified (%2)</translation>
+    </message>
+    <message>
+        <source>AJS: Paar %1 zieht vor der Runde zurück</source>
+        <translation>AJS: couple %1 withdraws before the round</translation>
+    </message>
+    <message>
+        <source>AJS: Paar %1 zieht ab %2 zurück</source>
+        <translation>AJS: couple %1 withdraws from %2 on</translation>
+    </message>
+    <message>
+        <source>AJS: Rückzug bzw. Disqualifikation von Paar %1 zurückgenommen</source>
+        <translation>AJS: withdrawal or disqualification of couple %1 undone</translation>
+    </message>
+    <message>
+        <source>AJS: %1 für diese Runde als ausgefallen markiert</source>
+        <translation>AJS: %1 marked as unavailable for this round</translation>
+    </message>
+    <message>
+        <source>AJS: %1 wieder dabei</source>
+        <translation>AJS: %1 taking part again</translation>
+    </message>
+    <message>
+        <source>AJS: Gleichstand an der Grenze, alle Gleichstehenden kommen weiter (%1 Paare, HB 3.11)</source>
+        <translation>AJS: tie at the limit, all tied couples go through (%1 couples, HB 3.11)</translation>
+    </message>
+    <message>
+        <source>AJS: Gleichstand an der Grenze, alle Gleichstehenden kommen weiter (%1 Paare)</source>
+        <translation>AJS: tie at the limit, all tied couples go through (%1 couples)</translation>
+    </message>
+    <message>
+        <source>AJS: Gleichstand an der Grenze, keines der gleichstehenden Paare kommt weiter (%1 Paare)</source>
+        <translation>AJS: tie at the limit, none of the tied couples goes through (%1 couples)</translation>
+    </message>
+    <message>
+        <source>AJS: %1 Paare kommen weiter, Folgerunde angelegt</source>
+        <translation>AJS: %1 couples go through, next round created</translation>
+    </message>
+    <message>
+        <source>Beim Öffnen: beim gespeicherten Regelstand „%1“ geblieben; die installierte Fassung gleicher Kennung weicht ab%2.</source>
+        <translation>On opening: kept the stored rules “%1”; the installed version with the same ID is different%2.</translation>
+    </message>
+    <message>
+        <source>Beim Öffnen: vom gespeicherten Regelstand „%1“ auf die installierte Fassung gleicher Kennung gewechselt%2.</source>
+        <translation>On opening: changed from the stored rules “%1” to the installed version with the same ID%2.</translation>
+    </message>
+    <message>
+        <source> (gespeichert: Revision %1, installiert: Revision %2)</source>
+        <translation> (saved: revision %1, installed: revision %2)</translation>
+    </message>
+    <message>
+        <source> (gespeicherter Stand nicht lesbar; gerechnet wird nach der installierten Fassung)</source>
+        <translation> (stored rules not readable; the installed version is used for calculation)</translation>
+    </message>
+    <message>
+        <source>Erste Runde: %1 Kreuze je Tanz und Wertungsrichter bei %2 Paaren (manuell festgelegt).</source>
+        <translation>First round: %1 marks per dance and adjudicator with %2 couples (set by hand).</translation>
+    </message>
+    <message>
+        <source>Turnierleiter gewechselt: %1 → %2. </source>
+        <translation>Tournament Director changed: %1 → %2. </translation>
+    </message>
+    <message>
+        <source>Beisitzer gewechselt: %1 → %2. </source>
+        <translation>Assessor changed: %1 → %2. </translation>
+    </message>
+    <message>
+        <source>Begründung: %1 (TSO D 2.2)</source>
+        <translation>Reason: %1 (TSO D 2.2)</translation>
+    </message>
+    <message>
+        <source>AJS %1 ist für %2 in dieser Runde vorgesehen.</source>
+        <translation>AJS %1 is intended for %2 in this round.</translation>
+    </message>
+    <message>
+        <source>Das Regelwerk %1 sieht für diese Turnierform keine absolute Wertung vor.</source>
+        <translation>The rules %1 provide for no absolute judging for this type of competition.</translation>
+    </message>
+    <message>
+        <source>Für diese Turnierform ist die absolute Wertung (AJS) vorgesehen. Mit Kreuzen und Plätzen wird gewertet, wenn eine entsprechende Turnierform gewählt ist.</source>
+        <translation>Absolute judging (AJS) is intended for this type of competition. Marks and places are used if a corresponding type of competition is selected.</translation>
+    </message>
+    <message>
+        <source>Mindestens die Hälfte der Runde kommt weiter: %1 von %2%3.</source>
+        <translation>At least half of the round goes through: %1 of %2%3.</translation>
+    </message>
+    <message>
+        <source>Die Runde hat nur %1 Starter.</source>
+        <translation>The round has only %1 entrants.</translation>
+    </message>
+    <message>
+        <source>Höchstens %1 in der nächsten Runde, bei Gleichstand an der Grenze %2%3.</source>
+        <translation>At most %1 in the next round, with a tie at the limit %2%3.</translation>
+    </message>
+    <message>
+        <source>Höchstens %1 in der nächsten Runde%2.</source>
+        <translation>At most %1 in the next round%2.</translation>
+    </message>
+    <message>
+        <source>WR %1</source>
+        <translation>Adj. %1</translation>
+    </message>
+    <message>
+        <source>Turnier %1 · Runde %2</source>
+        <translation>Competition %1 · Round %2</translation>
+    </message>
+    <message>
+        <source>Beim Laden festgestellt: %1 – seitdem: %2</source>
+        <translation>Found on loading: %1 – since then: %2</translation>
+    </message>
+    <message>
+        <source>%1, %2: Bogen mit unpassender Form verworfen</source>
+        <translation>%1, %2: sheet with unsuitable format discarded</translation>
+    </message>
+    <message>
+        <source>Digi-Zustand nicht gespeichert (%1): %2</source>
+        <translation>Digital judging state not saved (%1): %2</translation>
+    </message>
+    <message>
+        <source>Digi-Zustand nicht gespeichert</source>
+        <translation>Digital judging state not saved</translation>
+    </message>
+    <message>
+        <source>Digi-Zustand %1 war nicht lesbar und liegt jetzt unter %2.</source>
+        <translation>Digital judging state %1 was not readable and is now stored as %2.</translation>
+    </message>
+    <message>
+        <source>keine Protokolldatei</source>
+        <translation>no log file</translation>
+    </message>
+    <message>
+        <source>Protokolldatei fehlt, der Digi-Zustand kennt %1 Einträge.</source>
+        <translation>Log file missing, the digital judging state knows %1 entries.</translation>
+    </message>
+    <message>
+        <source>Protokollprüfung beim Laden: %1</source>
+        <translation>Log check on loading: %1</translation>
+    </message>
+    <message>
+        <source>Digi-Zustand geladen: %1 Freigaben, %2 Bögen, %3 Sitzungen – Protokoll: %4</source>
+        <translation>Digital judging state loaded: %1 releases, %2 sheets, %3 sessions – log: %4</translation>
+    </message>
+    <message>
+        <source>Digi-Zustand und Protokoll von %1 nach %2 übernommen</source>
+        <translation>Digital judging state and log taken over from %1 to %2</translation>
+    </message>
+    <message>
+        <source>Digi-Zustand angelegt neben %1</source>
+        <translation>Digital judging state created next to %1</translation>
+    </message>
+    <message>
+        <source>%1, %2: Bogen ins Veranstaltungsmodell übernommen</source>
+        <translation>%1, %2: sheet transferred to the event</translation>
+    </message>
+    <message>
+        <source>%1, %2: Bogen NICHT übernommen (Runde nicht mehr in der Wertung oder geändert)</source>
+        <translation>%1, %2: sheet NOT transferred (round no longer being judged or changed)</translation>
+    </message>
+    <message>
+        <source>%1, %2: abgesendeter Bogen fehlte im Modell, wird erneut übernommen</source>
+        <translation>%1, %2: submitted sheet was missing in the event, is being transferred again</translation>
+    </message>
+    <message>
+        <source>Turnier oder Runde nicht gefunden.</source>
+        <translation>Competition or round not found.</translation>
+    </message>
+    <message>
+        <source>Die Runde hat noch keine Paare.</source>
+        <translation>The round has no couples yet.</translation>
+    </message>
+    <message>
+        <source>Das AJS-Verfahren „%1“ der Runde ist in diesem Programm nicht umgesetzt.</source>
+        <translation>The AJS procedure “%1” of the round is not supported by this program.</translation>
+    </message>
+    <message>
+        <source>AJS-Festlegung unvollständig: %1</source>
+        <translation>AJS settings incomplete: %1</translation>
+    </message>
+    <message>
+        <source>Diesen Tanz gibt es in der Runde nicht.</source>
+        <translation>This dance does not exist in the round.</translation>
+    </message>
+    <message>
+        <source>Nur absolut gewertete Runden (AJS) werden je Tanz freigegeben.</source>
+        <translation>Only rounds with absolute judging (AJS) are released per dance.</translation>
+    </message>
+    <message>
+        <source>Digitale Wertung braucht Einzelkreuze, die Runde ist auf Kreuzsummen gestellt.</source>
+        <translation>Digital judging needs individual marks; the round is set to total marks.</translation>
+    </message>
+    <message>
+        <source>%1: Freigabe %2 ersetzt, die Runde wurde geändert</source>
+        <translation>%1: release %2 replaced, the round was changed</translation>
+    </message>
+    <message>
+        <source>%1, %2: Bogen (Rev. %3) verworfen, Paare, Tänze oder Wertungsverfahren der Runde geändert</source>
+        <translation>%1, %2: sheet (rev. %3) discarded, couples, dances or judging system of the round changed</translation>
+    </message>
+    <message>
+        <source>%1: %2 freigegeben (AJS %3, %4 Paare, %5 Wertungsrichter)</source>
+        <translation>%1: %2 released (AJS %3, %4 couples, %5 adjudicators)</translation>
+    </message>
+    <message>
+        <source>%1 freigegeben (%2 Paare, %3 Tänze, %4 Wertungsrichter)</source>
+        <translation>%1 released (%2 couples, %3 dances, %4 adjudicators)</translation>
+    </message>
+    <message>
+        <source>%1 gesperrt</source>
+        <translation>%1 locked</translation>
+    </message>
+    <message>
+        <source>%1, %2%3: zur Korrektur geöffnet von %4 – Begründung: %5</source>
+        <translation>%1, %2%3: opened for correction by %4 – reason: %5</translation>
+    </message>
+    <message>
+        <source>(ohne Namen)</source>
+        <translation>(no name)</translation>
+    </message>
+    <message>
+        <source>Neue PINs für alle Wertungsrichter, alle Geräte abgemeldet</source>
+        <translation>New PINs for all adjudicators, all devices signed out</translation>
+    </message>
+    <message>
+        <source>%1: Sitzung beendet von %2</source>
+        <translation>%1: session ended by %2</translation>
+    </message>
+    <message>
+        <source>%1: neue PIN von %2</source>
+        <translation>%1: new PIN from %2</translation>
+    </message>
+    <message>
+        <source>%1, %2: Entwurf verworfen von %3 – %4</source>
+        <translation>%1, %2: draft discarded by %3 – %4</translation>
+    </message>
+    <message>
+        <source>%1 an %2 gebunden von %3</source>
+        <translation>%1 bound to %2 by %3</translation>
+    </message>
+    <message>
+        <source>Der Wertungsrichter ist nicht angemeldet.</source>
+        <translation>The adjudicator is not signed in.</translation>
+    </message>
+    <message>
+        <source>Gerätebindung von %1 durch %2 gelöst</source>
+        <translation>Device binding of %1 removed by %2</translation>
+    </message>
+    <message>
+        <source>Gerätename für %1 von %2 geändert</source>
+        <translation>Device name for %1 changed by %2</translation>
+    </message>
+    <message>
+        <source>Eine Begründung ist erforderlich.</source>
+        <translation>A reason is required.</translation>
+    </message>
+    <message>
+        <source>Unbekannte Verwaltungsaktion.</source>
+        <translation>Unknown administration action.</translation>
+    </message>
+    <message>
+        <source>Aktion nicht möglich.</source>
+        <translation>Action not possible.</translation>
+    </message>
+    <message>
+        <source>%1: Bogen von %2 ist zur Korrektur geöffnet.</source>
+        <translation>%1: sheet of %2 is open for correction.</translation>
+    </message>
+    <message>
+        <source>%1: %2 statt Vorgabe (bestätigt).</source>
+        <translation>%1: %2 instead of the required number (confirmed).</translation>
+    </message>
+    <message>
+        <source>%1: Bogen ist zur Korrektur geöffnet.</source>
+        <translation>%1: sheet is open for correction.</translation>
+    </message>
+    <message>
+        <source>%1: Alle Bögen da (%2/%3), %4</source>
+        <translation>%1: all sheets received (%2/%3), %4</translation>
+    </message>
+    <message>
+        <source>zur Auswertung weitergeleitet</source>
+        <translation>passed on for evaluation</translation>
+    </message>
+    <message>
+        <source>Diese Sitzung wurde am Turnierrechner beendet.</source>
+        <translation>This session was ended on the competition computer.</translation>
+    </message>
+    <message>
+        <source>Auf einem anderen Gerät angemeldet.</source>
+        <translation>Signed in on another device.</translation>
+    </message>
+    <message>
+        <source>Bitte neu anmelden.</source>
+        <translation>Please sign in again.</translation>
+    </message>
+    <message>
+        <source>Zu viele falsche Eingaben. Bitte kurz warten.</source>
+        <translation>Too many wrong entries. Please wait a moment.</translation>
+    </message>
+    <message>
+        <source>Anmeldeversuch von %1 während der Sperre abgewiesen</source>
+        <translation>Sign-in attempt from %1 rejected during the lockout</translation>
+    </message>
+    <message>
+        <source>Gerätekennung fehlt.</source>
+        <translation>Device ID missing.</translation>
+    </message>
+    <message>
+        <source>Anmeldung abgelehnt (%1, %2. Fehlversuch) von %3, Gerät %4</source>
+        <translation>Sign-in rejected (%1, failed attempt %2) from %3, device %4</translation>
+    </message>
+    <message>
+        <source>PIN unbekannt</source>
+        <translation>unknown PIN</translation>
+    </message>
+    <message>
+        <source>QR-Code ungültig</source>
+        <translation>QR code invalid</translation>
+    </message>
+    <message>
+        <source>Adresse %1 nach 5 Fehlversuchen für 30 s gesperrt</source>
+        <translation>Address %1 locked for 30 s after 5 failed attempts</translation>
+    </message>
+    <message>
+        <source>Der QR-Code ist nicht mehr gültig. Bitte PIN eingeben.</source>
+        <translation>The QR code is no longer valid. Please enter the PIN.</translation>
+    </message>
+    <message>
+        <source>PIN unbekannt.</source>
+        <translation>Unknown PIN.</translation>
+    </message>
+    <message>
+        <source>%1: Anmeldung von gebundenem Gerät %2 abgewiesen (gebunden an %3)</source>
+        <translation>%1: sign-in from bound device %2 rejected (bound to %3)</translation>
+    </message>
+    <message>
+        <source>Dieser Wertungsrichter ist an ein anderes Gerät gebunden.</source>
+        <translation>This adjudicator is bound to another device.</translation>
+    </message>
+    <message>
+        <source>Dieser Wertungsrichter ist schon auf einem anderen Gerät angemeldet.</source>
+        <translation>This adjudicator is already signed in on another device.</translation>
+    </message>
+    <message>
+        <source>%1: Gerät %2 (%3) durch Gerät %4 (%5) ersetzt</source>
+        <translation>%1: device %2 (%3) replaced by device %4 (%5)</translation>
+    </message>
+    <message>
+        <source>%1 angemeldet (%2) von %3, Gerät %4</source>
+        <translation>%1 signed in (%2) from %3, device %4</translation>
+    </message>
+    <message>
+        <source>QR-Code</source>
+        <translation>QR code</translation>
+    </message>
+    <message>
+        <source>PIN</source>
+        <translation>PIN</translation>
+    </message>
+    <message>
+        <source>%1 abgemeldet, Gerät %2</source>
+        <translation>%1 signed out, device %2</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter gehört keiner AJS-Gruppe an.</source>
+        <translation>The adjudicator does not belong to any AJS group.</translation>
+    </message>
+    <message>
+        <source>Die angeforderten Komponenten gehören nicht zur eigenen Gruppe.</source>
+        <translation>The requested components do not belong to your own group.</translation>
+    </message>
+    <message>
+        <source>AJS-Bogen: Anzahl oder Werte des ersten Werts sind ungültig.</source>
+        <translation>AJS sheet: number or values of the first score are invalid.</translation>
+    </message>
+    <message>
+        <source>Ein Gruppentanz hat keinen zweiten AJS-Wert.</source>
+        <translation>A group dance has no second AJS score.</translation>
+    </message>
+    <message>
+        <source>AJS-Bogen: Anzahl oder Werte des zweiten Werts sind ungültig.</source>
+        <translation>AJS sheet: number or values of the second score are invalid.</translation>
+    </message>
+    <message>
+        <source>Anzahl der Tänze passt nicht.</source>
+        <translation>The number of dances does not match.</translation>
+    </message>
+    <message>
+        <source>Anzahl der Paare passt nicht.</source>
+        <translation>The number of couples does not match.</translation>
+    </message>
+    <message>
+        <source>Ungültiger Wert.</source>
+        <translation>Invalid value.</translation>
+    </message>
+    <message>
+        <source>Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner.</source>
+        <translation>The marks have been submitted. Changes only after release on the competition computer.</translation>
+    </message>
+    <message>
+        <source>Der Entwurf wurde am Turnierrechner verworfen.</source>
+        <translation>The draft was discarded on the competition computer.</translation>
+    </message>
+    <message>
+        <source>%1 Werte fehlen.</source>
+        <translation>%1 scores missing.</translation>
+    </message>
+    <message>
+        <source>Der AJS-Bogen ist noch nicht vollständig.</source>
+        <translation>The AJS sheet is not complete yet.</translation>
+    </message>
+    <message>
+        <source>Die Wertung wurde am Turnierrechner bereits manuell erfasst.</source>
+        <translation>The marks have already been entered by hand on the competition computer.</translation>
+    </message>
+    <message>
+        <source>%1, %2: AJS-Entwurf Rev. %3</source>
+        <translation>%1, %2: AJS draft rev. %3</translation>
+    </message>
+    <message>
+        <source>%1, %2: AJS-Bogen für Tanz %3 Rev. %4 – Prüfsumme %5</source>
+        <translation>%1, %2: AJS sheet for dance %3 rev. %4 – checksum %5</translation>
+    </message>
+    <message>
+        <source>Die Runde ist nicht (mehr) zur Wertung freigegeben.</source>
+        <translation>The round is not (or no longer) released for judging.</translation>
+    </message>
+    <message>
+        <source>Sie sind für diese Runde nicht eingeteilt.</source>
+        <translation>You are not assigned to this round.</translation>
+    </message>
+    <message>
+        <source>Es kann nur die eigene Wertung abgegeben werden.</source>
+        <translation>You can only submit your own marks.</translation>
+    </message>
+    <message>
+        <source>Die Runde wurde am Turnierrechner geändert.</source>
+        <translation>The round was changed on the competition computer.</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2 fehlt.</source>
+        <translation>%1: place %2 missing.</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2 ist %3-mal vergeben.</source>
+        <translation>%1: place %2 given %3 times.</translation>
+    </message>
+    <message>
+        <source>%1: %2 statt %3 Kreuze.</source>
+        <translation>%1: %2 instead of %3 marks.</translation>
+    </message>
+    <message>
+        <source>Jeder Platz muss je Tanz genau einmal vergeben sein.</source>
+        <translation>Each place must be given exactly once per dance.</translation>
+    </message>
+    <message>
+        <source>Kreuzzahl weicht von der Vorgabe ab.</source>
+        <translation>The number of marks differs from the required number.</translation>
+    </message>
+    <message>
+        <source>%1 Nr. %2: %3→%4</source>
+        <translation>%1 No. %2: %3→%4</translation>
+    </message>
+    <message>
+        <source>keine Zelle geändert</source>
+        <translation>no cell changed</translation>
+    </message>
+    <message>
+        <source>%1, %2: Entwurf Rev. %3, %4 Werte gesetzt – %5</source>
+        <translation>%1, %2: draft rev. %3, %4 values set – %5</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3 Rev. %4%5 – %6 – Prüfsumme %7</source>
+        <translation>%1, %2: %3 rev. %4%5 – %6 – checksum %7</translation>
+    </message>
+    <message>
+        <source>Korrektur abgesendet</source>
+        <translation>correction submitted</translation>
+    </message>
+    <message>
+        <source>Bogen abgesendet</source>
+        <translation>sheet submitted</translation>
+    </message>
+    <message>
+        <source> (Abweichung bestätigt)</source>
+        <translation> (deviation confirmed)</translation>
+    </message>
+    <message>
+        <source>Letzte Zeile ist unvollständig (kein Zeilenende).</source>
+        <translation>The last line is incomplete (no line end).</translation>
+    </message>
+    <message>
+        <source>Zeile %1 ist kein gültiges JSON.</source>
+        <translation>Line %1 is not valid JSON.</translation>
+    </message>
+    <message>
+        <source>Zeile %1: Verkettung unterbrochen – die Zeile davor wurde geändert, entfernt oder eingefügt.</source>
+        <translation>Line %1: chain broken – the line before was changed, removed or inserted.</translation>
+    </message>
+    <message>
+        <source>Zeile %1: laufende Nummer %2 statt %3.</source>
+        <translation>Line %1: sequence number %2 instead of %3.</translation>
+    </message>
+    <message>
+        <source>Zeile Nr. %1 passt nicht zum Anker im Digi-Zustand – sie wurde geändert.</source>
+        <translation>Line No. %1 does not match the anchor in the digital judging state – it was changed.</translation>
+    </message>
+    <message>
+        <source>Protokoll endet bei Nr. %1, der Digi-Zustand kennt Einträge bis Nr. %2 – das Ende fehlt.</source>
+        <translation>The log ends at No. %1, the digital judging state knows entries up to No. %2 – the end is missing.</translation>
+    </message>
+    <message>
+        <source>Kette vollständig geprüft: %1 Einträge, keine Änderung erkannt.</source>
+        <translation>Chain fully checked: %1 entries, no change detected.</translation>
+    </message>
+    <message>
+        <source>Protokoll ist leer.</source>
+        <translation>The log is empty.</translation>
+    </message>
+    <message>
+        <source>Protokoll nicht schreibbar: %1</source>
+        <translation>Log not writable: %1</translation>
+    </message>
+    <message>
+        <source>Protokoll nicht lesbar: %1</source>
+        <translation>Log not readable: %1</translation>
+    </message>
+    <message>
+        <source>Abgerissene Protokollzeile nicht abtrennbar: %1</source>
+        <translation>Broken log line cannot be separated: %1</translation>
+    </message>
+    <message>
+        <source>Unvollständige letzte Zeile nach Absturz abgetrennt (%1 Bytes, hier aufbewahrt).</source>
+        <translation>Incomplete last line separated after a crash (%1 bytes, kept here).</translation>
+    </message>
+    <message>
+        <source>Protokolldatei nicht lesbar: %1</source>
+        <translation>Log file not readable: %1</translation>
+    </message>
+    <message>
+        <source>ausgewertet</source>
+        <translation>evaluated</translation>
+    </message>
+    <message>
+        <source>Wertung läuft (Kreuzsummen offen)</source>
+        <translation>Judging in progress (total marks open)</translation>
+    </message>
+    <message>
+        <source>Wertung läuft, %1 von %2 Wertungsrichtern erfasst</source>
+        <translation>Judging in progress, %1 of %2 adjudicators entered</translation>
+    </message>
+    <message>
+        <source>Endrunde</source>
+        <translation>Final</translation>
+    </message>
+    <message>
+        <source>alle Starter</source>
+        <translation>all entrants</translation>
+    </message>
+    <message>
+        <source>Runde noch nicht ausgelost</source>
+        <translation>Round not drawn yet</translation>
+    </message>
+    <message>
+        <source>alle Tänze</source>
+        <translation>all dances</translation>
+    </message>
+    <message>
+        <source>Keine Vor- oder Zwischenrunde</source>
+        <translation>No first or intermediate round</translation>
+    </message>
+    <message>
+        <source>Aufstiegspunkte werden nicht angezeigt (Berechnung nach Regelfassung abgeschaltet).</source>
+        <translation>Promotion points are not shown (calculation switched off for this version of the rules).</translation>
+    </message>
+    <message>
+        <source>Schnitt noch nicht entschieden</source>
+        <translation>Cut not decided yet</translation>
+    </message>
+    <message>
+        <source>Absolute Wertung mit Fehlern, noch kein Ergebnis</source>
+        <translation>Absolute judging with errors, no result yet</translation>
+    </message>
+    <message>
+        <source>Eingaben fehlerhaft: %1</source>
+        <translation>Entries contain errors: %1</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Regel %2</source>
+        <translation>No. %1: rule %2</translation>
+    </message>
+    <message>
+        <source>Skating-Regeln entschieden – %1</source>
+        <translation>Decided by skating rules – %1</translation>
+    </message>
+    <message>
+        <source>Endrunde noch nicht ausgewertet</source>
+        <translation>Final not evaluated yet</translation>
+    </message>
+    <message>
+        <source>Keine Meldungen</source>
+        <translation>No entries</translation>
+    </message>
+    <message>
+        <source>Noch keine Kreuzrunde ausgewertet</source>
+        <translation>No round with marks evaluated yet</translation>
+    </message>
+    <message>
+        <source>Noch keine Wertungen erfasst</source>
+        <translation>No marks entered yet</translation>
+    </message>
+    <message>
+        <source>ohne Aufgabe</source>
+        <translation>no function</translation>
+    </message>
+    <message>
+        <source>Turnierleiter</source>
+        <translation>Tournament Director</translation>
+    </message>
+    <message>
+        <source>Beisitzer</source>
+        <translation>Assessors</translation>
+    </message>
+    <message>
+        <source>Protokoll</source>
+        <translation>Scrutineer</translation>
+    </message>
+    <message>
+        <source>Chairperson</source>
+        <translation>Chairperson</translation>
+    </message>
+    <message>
+        <source>Turnier %1</source>
+        <translation>Competition %1</translation>
+    </message>
+    <message>
+        <source>%1 Starter</source>
+        <translation>%1 entrants</translation>
+    </message>
+    <message>
+        <source>%1 (Fortsetzung)</source>
+        <translation>%1 (continued)</translation>
+    </message>
+    <message>
+        <source>Startreihenfolge</source>
+        <translation>Starting order</translation>
+    </message>
+    <message>
+        <source>Gruppe %1</source>
+        <translation>Heat %1</translation>
+    </message>
+    <message>
+        <source>%1 – Startreihenfolge</source>
+        <translation>%1 – starting order</translation>
+    </message>
+    <message>
+        <source>%1 – Gruppeneinteilung</source>
+        <translation>%1 – heats</translation>
+    </message>
+    <message>
+        <source>für alle Tänze</source>
+        <translation>for all dances</translation>
+    </message>
+    <message>
+        <source>Qualifiziert für %1</source>
+        <translation>Qualified for %1</translation>
+    </message>
+    <message>
+        <source>nach der %1 · %2</source>
+        <translation>after the %1 · %2</translation>
+    </message>
+    <message>
+        <source>Ausgeschieden in der %1</source>
+        <translation>Eliminated in the %1</translation>
+    </message>
+    <message>
+        <source>Endergebnis</source>
+        <translation>Final result</translation>
+    </message>
+    <message>
+        <source>Beginn %1 Uhr · %2</source>
+        <translation>Start %1 · %2</translation>
+    </message>
+    <message>
+        <source>Fläche %1</source>
+        <translation>Floor %1</translation>
+    </message>
+    <message>
+        <source>am %1.%2.</source>
+        <translation>on %1.%2.</translation>
+    </message>
+    <message>
+        <source>Bitte eine Begründung für die Korrektur angeben.</source>
+        <translation>Please give a reason for the correction.</translation>
+    </message>
+    <message>
+        <source>Verwaltungsseite (lokal)</source>
+        <translation>Administration page (local)</translation>
+    </message>
+    <message>
+        <source>Hier ist nur Anzeige.</source>
+        <translation>Display only here.</translation>
+    </message>
+    <message>
+        <source>Siegerehrung</source>
+        <translation>Prize-giving</translation>
+    </message>
+    <message>
+        <source>Runde</source>
+        <translation>Round</translation>
+    </message>
+    <message>
+        <source>Gruppe %1: %2</source>
+        <translation>Group %1: %2</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter %1 ab der nächsten Runde</source>
+        <translation>Substitute adjudicator %1 from the next round</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -4752,6 +5556,14 @@ Only in justified exceptional cases. Reason for the competition report:</transla
     <message>
         <source>Qualifiziert für %1</source>
         <translation>Qualified for %1</translation>
+    </message>
+    <message>
+        <source>In dieser Runde ist noch keine Wertung vollständig.</source>
+        <translation>No marks are complete in this round yet.</translation>
+    </message>
+    <message>
+        <source>Stand nach %1 von %2 Paaren</source>
+        <translation>Status after %1 of %2 couples</translation>
     </message>
 </context>
 <context>
@@ -5990,6 +6802,10 @@ Has it been uploaded to the ESV yet?</translation>
         <source>• &lt;b&gt;TSO-Hinweis:&lt;/b&gt; </source>
         <translation>• &lt;b&gt;TSO note:&lt;/b&gt; </translation>
     </message>
+    <message>
+        <source>Gruppe %1: %2</source>
+        <translation>Group %1: %2</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -6111,10 +6927,6 @@ Has it been uploaded to the ESV yet?</translation>
     <message>
         <source>Tanz</source>
         <translation>Dance</translation>
-    </message>
-    <message>
-        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zum nächsten Paar.</source>
-        <translation>Can be entered without a decimal separator: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next couple.</translation>
     </message>
     <message>
         <source>Erfassung</source>
@@ -6313,6 +7125,10 @@ Has it been uploaded to the ESV yet?</translation>
     <message>
         <source>Nur %1 weiter</source>
         <translation>Only %1 qualify</translation>
+    </message>
+    <message>
+        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zur nächsten Zeile.</source>
+        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next line.</translation>
     </message>
 </context>
 <context>

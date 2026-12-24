@@ -9,6 +9,7 @@
 #include "ordner.h"
 #include "netzdialoge.h"
 #include "pruefliste.h"
+#include "kern/qsatz.h"
 #include "kern/ablauf.h"
 #include "kern/regelfassung.h"
 #include "kern/zeitplan.h"
@@ -425,6 +426,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                 return &t.runden[ri];
         return nullptr;
     };
+    m_server.setzeSprache(aktiveSprache() == Oberflaechensprache::Englisch ? QStringLiteral("en") : QStringLiteral("de"));
     auto &digi = m_server.digi();
     digi.pruefeAbgabe = [this, aktuelleRunde](const DigiFreigabe &f, int wr) -> QString {
         const Runde *r = aktuelleRunde(f.turnierId, f.rundenIndex);
@@ -2369,9 +2371,9 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
         // immer auf Deutsch wie alle gespeicherten Vermerke.
         auto vermerkeEntscheidung = [&](bool bleiben, const QString &zusatz) {
             const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-            const QString text = (bleiben ? QStringLiteral("Beim Öffnen: beim gespeicherten Regelstand „%1“ geblieben; die "
+            const QString text = (bleiben ? QSATZ("Beim Öffnen: beim gespeicherten Regelstand „%1“ geblieben; die "
                                                            "installierte Fassung gleicher Kennung weicht ab%2.")
-                                          : QStringLiteral("Beim Öffnen: vom gespeicherten Regelstand „%1“ auf die installierte "
+                                          : QSATZ("Beim Öffnen: vom gespeicherten Regelstand „%1“ auf die installierte "
                                                            "Fassung gleicher Kennung gewechselt%2."))
                                      .arg(name, zusatz);
             for (Turnier &t : v.turniere) {
@@ -2422,7 +2424,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             const bool bleiben = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
                                                   : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
             hinweise << text;
-            vermerkeEntscheidung(bleiben, mitRevisionen(QStringLiteral(" (gespeichert: Revision %1, installiert: Revision %2)")));
+            vermerkeEntscheidung(bleiben, mitRevisionen(QSATZ(" (gespeichert: Revision %1, installiert: Revision %2)")));
             if (!bleiben)
                 wechseln();
         } else if (!a.einbettungFehler.empty()) {
@@ -2442,7 +2444,7 @@ bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
             const bool behalten = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
                                                    : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
             hinweise << text;
-            vermerkeEntscheidung(behalten, QStringLiteral(" (gespeicherter Stand nicht lesbar; gerechnet wird nach der installierten Fassung)"));
+            vermerkeEntscheidung(behalten, QSATZ(" (gespeicherter Stand nicht lesbar; gerechnet wird nach der installierten Fassung)"));
             if (!behalten)
                 wechseln();
         } else {

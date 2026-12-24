@@ -197,6 +197,7 @@ flowchart BT
 | Modul | Ordner | Verantwortung | Wichtige Header | Stand |
 |---|---|---|---|---|
 | kern | `src/kern` | Datenmodell, Regelwerk, Skating, Kreuzrunden/Schnitt, Rundenablauf, Sonderfälle, Gesamtergebnis, geführter Ablauf, Check-in-Logik, Auslosung, Aufstieg (abgeschaltet), Annahmen, Layout-Modell für Urkunden/Startnummern | `modell.h`, `skating.h`, `auswertung.h`, `rundenablauf.h`, `qualifikation.h`, `ablauf.h`, `annahmen.h`, `layout.h` | [gebaut] |
+| texte | `src/texte` | Fertige deutsche Sätze des Kerns englisch wiedergeben (Vorlagentabelle, eingebettete Übersetzung `tanzturnier_en.qm`); genutzt von `druck`, `server`, `app` | `kernsaetze.h` | [gebaut] |
 | daten | `src/daten` | Speichern/Laden des eigenen JSON-Formats, Regelwerk- und Aufstiegstabelle laden, Layouts und Layout-Vorlagen (`layoutdatei.*`) | `speicher.h`, `layoutdatei.h` | [gebaut] |
 | druck | `src/druck` | Listenkatalog, Dokument als reine Daten, Zeichnen auf Drucker/PDF; Sprache der Ausdrucke (Begriffstabelle `uebersetzung.cpp`); Moderationslisten (Siegerehrung, Vorstellung, Medaillenspiegel, `moderationslisten.cpp`); Startgeld-Quittung und -Abrechnung (`startgeldlisten.cpp`); Urkunden/Startnummern nach Designer-Layout mit Platzhaltern (`layout.cpp`, `urkunden.cpp`) | `druck.h` | [gebaut] |
 | esv | `src/esv` | ESV-Ergebnisdatei und Ausfallmeldung, Prüfsumme (1.6.2), Begriffszuordnung, abstrakter Versand | `esv.h`, `zuordnung.h`, `versand.h` | [teilweise]: Versand nicht implementiert |
@@ -682,9 +683,11 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
 ### 8.9 Internationalisierung [teilweise]
 
 - Überblick und Vorgehen: `docs/mehrsprachigkeit.md`.
-- Oberfläche: Texte über Qt `tr()`, Übersetzungen in `src/app/uebersetzungen/*.ts`, Sprachwahl und Formate in `src/app/sprache.*` [2026-12-24]. Namen aus dem Kern übersetzt `src/app/anzeigenamen.*` nur für die Anzeige; gespeichert wird deutsch. Der Kern bildet Meldungen mit `satz()` (`kern/satz.h`) weiter deutsch; `app/kernsaetze` erkennt bei der Anzeige die Vorlage (`kernvorlagen.inc`) und setzt den Satz englisch neu zusammen.
+- Oberfläche: Texte über Qt `tr()`, Übersetzungen in `src/app/uebersetzungen/*.ts`, Sprachwahl und Formate in `src/app/sprache.*` [2026-12-24]. Namen aus dem Kern übersetzt `src/app/anzeigenamen.*` nur für die Anzeige; gespeichert wird deutsch. Der Kern bildet Meldungen mit `satz()` (`kern/satz.h`) weiter deutsch; `src/texte/kernsaetze` erkennt bei der Anzeige und beim Druck die Vorlage (`kernvorlagen.inc`) und setzt den Satz englisch neu zusammen.
 - HTML-Export: feste Texte Deutsch oder Englisch wählbar.
 - Digi-Web-App: deutsch und englisch, Sprache je Wertungsrichter (`Wertungsrichter::sprache`, sonst nach der Nation), am Gerät umschaltbar (`TEXTE` in `digi.js`) [2026-12-24].
+- Übersicht, Monitor, Tablet und Digi-Verwaltung: Texte in `EN` (`app.js`, `verwaltung.js`), Daten über `?sprache=en` und `server/antwortsprache.*` [2026-12-24].
+- Vermerke und Digi-Protokoll: deutsch gespeichert, in Oberfläche und Druck übersetzt [2026-12-24].
 - Quelltext: UTF-8 (MSVC `/utf-8`).
 
 ### 8.10 Nebenläufigkeit und Synchronisation
@@ -1140,6 +1143,7 @@ flowchart LR
 | 2026-12-24 | Mehrsprachigkeit (8.9): Sprachgerüst der Oberfläche mit Umschalter, englische Digi-Seiten, `rundenNameEnglisch` in `kern/rundenablauf`; Tests `tst_sprache`, `uebersetzungskontexte`, `digi_live` | Nutzerauftrag |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Oberfläche und Videoausgabe vollständig englisch, Namen aus dem Kern über `app/anzeigenamen` | Nutzerauftrag |
 | 2026-12-24 | Mehrsprachigkeit (8.9): Kern-Meldungen englisch (`kern/satz.h`, `app/kernsaetze`, `kernvorlagen.inc`); keine Logik mehr am Wortlaut; `tst_sprache` prüft die Vorlagen auf Vollständigkeit | Nutzerauftrag |
+| 2026-12-24 | Mehrsprachigkeit (8.9): Monitor, Tablet und Digi-Verwaltung englisch, Vermerke und Digi-Protokoll in Anzeige und Druck übersetzt; neues Modul `texte` (aus `app` herausgelöst), `server/antwortsprache.*`; Test `webseiten_sprache` | Nutzerauftrag |
 | 2026-12-20 | Mehrplatz 2a: Startauswahl zeigt im Netz gefundene Veranstaltungen live neben den lokalen; Öffnen verbindet als Arbeitsplatz (`mehrplatz.md` 15) | Nutzerauftrag „auf der startzseite möchte ich dirket alles sehen was ich im netzwerk gefunden habe“ |
 | 2026-12-20 | Saalmonitor als Rotation (`server/monitorfolge.*`, `/api/monitor`, `docs/saalmonitor.md`) und Tablet der Turnierleitung mit Kopplungscode (`server/leitungszugang.*`, `server/leitungsdaten.*`, `/api/leitung/…`, Knopf auf der Digi-Seite, `docs/tablet-turnierleitung.md`); `/api/veranstaltung` auf Öffentliches beschränkt, offenes Ergebnis erst nach Abschluss (R24) | Nutzeraufträge Monitor-Rotation und Tablet/Zugriffsschutz |
 | 2026-12-20 | Rundenfolge WDSF Open als Daten (8.2a, ADR-17): `regeln.runden.wdsfOpen`, Freilose (`gesetztFuerRunde`) erst ab Runde 2, Hinweis im Check-in; Zeilen 12 und 19–24 nach Management 1.2/1.4 korrigiert; Fassungen `wdsf-2025/2026.json` mit unbelegter Herkunft als Annahme vermerkt (Entscheidung offen); Form-Erkennung der Opens noch im Code | Nutzerauftrag „Ja, fertigstellen“ |

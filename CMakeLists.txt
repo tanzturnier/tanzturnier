@@ -42,6 +42,7 @@ endif()
 include(CTest)
 
 add_subdirectory(src/kern)
+add_subdirectory(src/texte)
 add_subdirectory(src/daten)
 add_subdirectory(src/druck)
 add_subdirectory(src/server)

@@ -4,7 +4,7 @@
 //
 // Der Kern liefert und speichert weiter den fertigen deutschen Satz. Die
 // Oberfläche erkennt ihn an seiner Vorlage wieder und setzt ihn auf Englisch
-// zusammen (app/kernsaetze.h). Dafür steht jede Vorlage dort in der Tabelle;
+// zusammen (texte/kernsaetze.h). Dafür steht jede Vorlage dort in der Tabelle;
 // tst_sprache liest die Quellen und meldet, was fehlt.
 //
 // Deshalb: die Vorlage immer als Zeichenkette direkt in den Aufruf schreiben,

@@ -105,6 +105,8 @@ QString geschlagenHinweisText(const Regelwerk &r);
 QString regelwerkText(const std::string &deutsch);
 // Platz mit Ordnungspunkt: Deutsch "7." / Englisch "7"; `platzAusgabe` nimmt
 // den Platztext des Kerns ("7.", "7.–9.") und lässt bei Englisch die Punkte weg.
+// Fertiger Satz des Kerns (Vermerk, Hinweis) in der Drucksprache (texte/kernsaetze.h).
+QString kernsatz(const QString &deutsch);
 QString ordnungszahl(const QString &zahl);
 QString platzAusgabe(const std::string &platz);
 // Dezimalzahl des Kerns ("8,75"): bei Englisch mit Punkt ("8.75").

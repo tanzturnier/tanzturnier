@@ -14,7 +14,7 @@
 namespace tz {
 
 // Text aus dem Kern: Zustand, Ablaufschritt, Planregel, Listenname oder eine
-// ganze Meldung (Hinweis, Fehler, Sperrgrund; kernsaetze.h). Unbekannte Texte
+// ganze Meldung (Hinweis, Fehler, Sperrgrund; texte/kernsaetze.h). Unbekannte Texte
 // kommen unverändert zurück.
 QString kernText(const QString &deutsch);
 QString kernText(const char *deutsch);

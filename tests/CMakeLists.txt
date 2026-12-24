@@ -98,6 +98,7 @@ endif()
 find_program(TANZTURNIER_NODE node)
 if(TANZTURNIER_NODE)
     add_test(NAME digi_live COMMAND ${TANZTURNIER_NODE} "${CMAKE_CURRENT_SOURCE_DIR}/digi-live.mjs")
+    add_test(NAME webseiten_sprache COMMAND ${TANZTURNIER_NODE} "${CMAKE_CURRENT_SOURCE_DIR}/webseiten-sprache.mjs")
 endif()
 
 # Anforderungen an die Videoausgabe als Behave-Szenarien (tests/behave/README.md).

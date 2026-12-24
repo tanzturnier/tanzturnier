@@ -17,6 +17,7 @@
 #include "digidienst.h"
 #include "monitorfolge.h"
 
+#include "kern/qsatz.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 
@@ -110,7 +111,7 @@ QString DigiDienst::wrText(int wertungsrichterId) const
 {
     const Wertungsrichter *w = findeWertungsrichter(m_veranstaltung, wertungsrichterId);
     if (!w)
-        return tr("WR %1").arg(wertungsrichterId);
+        return QSATZ("WR %1").arg(wertungsrichterId);
     return (QString::fromStdString(w->kennung) + QLatin1Char(' ') + QString::fromStdString(w->name)).trimmed();
 }
 
@@ -120,10 +121,10 @@ QString DigiDienst::rundenText(int turnierId, int rundenIndex) const
         if (t.id == turnierId) {
             const QString runde = rundenIndex >= 0 && rundenIndex < static_cast<int>(t.runden.size())
                                       ? QString::fromStdString(rundenName(t, rundenIndex))
-                                      : tr("Runde %1").arg(rundenIndex + 1);
+                                      : QSATZ("Runde %1").arg(rundenIndex + 1);
             return QString::fromStdString(turnierTitel(t)) + QStringLiteral(" · ") + runde;
         }
-    return tr("Turnier %1 · Runde %2").arg(turnierId).arg(rundenIndex + 1);
+    return QSATZ("Turnier %1 · Runde %2").arg(turnierId).arg(rundenIndex + 1);
 }
 
 QJsonObject DigiDienst::rundenDaten(int turnierId, int rundenIndex, const QString &freigabeId) const
@@ -147,7 +148,7 @@ DigiProtokollPruefung DigiDienst::pruefeProtokoll() const
     // Ein beim Laden erkannter Befund bleibt sichtbar, auch wenn danach
     // stimmig weitergeschrieben (und der Anker erneuert) wurde.
     if (!m_protokollBefund.isEmpty()) {
-        p.text = tr("Beim Laden festgestellt: %1 – seitdem: %2").arg(m_protokollBefund, p.text);
+        p.text = QSATZ("Beim Laden festgestellt: %1 – seitdem: %2").arg(m_protokollBefund, p.text);
         p.ok = false;
     }
     return p;
@@ -314,7 +315,7 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
                                });
         if (!formOk) {
             if (verworfen)
-                *verworfen << tr("%1, %2: Bogen mit unpassender Form verworfen")
+                *verworfen << QSATZ("%1, %2: Bogen mit unpassender Form verworfen")
                                   .arg(rundenText(b.turnierId, b.rundenIndex), wrText(b.wertungsrichterId));
             continue;
         }
@@ -332,11 +333,11 @@ bool DigiDienst::speichereAblage()
     QSaveFile f(ziel);
     const QByteArray inhalt = QJsonDocument(zustandAlsJson()).toJson(QJsonDocument::Indented);
     if (!f.open(QIODevice::WriteOnly) || f.write(inhalt) != inhalt.size() || !f.commit()) {
-        m_ablageFehler = tr("Digi-Zustand nicht gespeichert (%1): %2").arg(ziel, f.errorString());
+        m_ablageFehler = QSATZ("Digi-Zustand nicht gespeichert (%1): %2").arg(ziel, f.errorString());
         return false;
     }
     QFile::setPermissions(ziel, kNurBesitzer);
-    if (m_ablageFehler.startsWith(tr("Digi-Zustand nicht gespeichert")))
+    if (m_ablageFehler.startsWith(QSATZ("Digi-Zustand nicht gespeichert")))
         m_ablageFehler.clear();
     return true;
 }
@@ -376,13 +377,13 @@ void DigiDienst::setzeAblage(const QString &veranstaltungsPfad, bool mitnehmen)
             // Defekte Datei beiseitelegen, nie überschreiben.
             const QString beiseite = digi + QStringLiteral(".defekt-") + zeitstempel(jetzt());
             QFile::rename(digi, beiseite);
-            m_ablageFehler = tr("Digi-Zustand %1 war nicht lesbar und liegt jetzt unter %2.").arg(digi, beiseite);
+            m_ablageFehler = QSATZ("Digi-Zustand %1 war nicht lesbar und liegt jetzt unter %2.").arg(digi, beiseite);
         }
         // Protokollkette samt Anker prüfen, bevor angehängt wird. Eine beim
         // Absturz abgerissene letzte Zeile ist kein Befund (wird abgetrennt
         // und vermerkt), alles andere bleibt als Befund stehen.
         DigiProtokollPruefung pruefung;
-        pruefung.text = tr("keine Protokolldatei");
+        pruefung.text = QSATZ("keine Protokolldatei");
         m_protokollBefund = anker["befund"].toString();
         if (QFile p(prot); p.open(QIODevice::ReadOnly)) {
             QByteArray inhalt = p.readAll();
@@ -392,14 +393,14 @@ void DigiDienst::setzeAblage(const QString &veranstaltungsPfad, bool mitnehmen)
                                            anker["hash"].toString());
         } else if (!anker.isEmpty() && anker["nr"].toInteger() > 0) {
             pruefung.ok = false;
-            pruefung.text = tr("Protokolldatei fehlt, der Digi-Zustand kennt %1 Einträge.").arg(anker["nr"].toInteger());
+            pruefung.text = QSATZ("Protokolldatei fehlt, der Digi-Zustand kennt %1 Einträge.").arg(anker["nr"].toInteger());
         }
         if (!pruefung.ok && m_protokollBefund.isEmpty())
             m_protokollBefund = pruefung.text;
         m_ablagePfad = neu;
         m_protokoll.setzeDatei(prot, jetzt());
         if (!pruefung.ok && m_ablageFehler.isEmpty())
-            m_ablageFehler = tr("Protokollprüfung beim Laden: %1").arg(pruefung.text);
+            m_ablageFehler = QSATZ("Protokollprüfung beim Laden: %1").arg(pruefung.text);
         if (geladen) {
             ergaenzePins();
             for (DigiFreigabe &fr : m_freigaben)
@@ -411,7 +412,7 @@ void DigiDienst::setzeAblage(const QString &veranstaltungsPfad, bool mitnehmen)
             ergaenzePins();
         }
         protokolliere(geladen ? QStringLiteral("ablage_geladen") : QStringLiteral("ablage_defekt"),
-                      geladen ? tr("Digi-Zustand geladen: %1 Freigaben, %2 Bögen, %3 Sitzungen – Protokoll: %4")
+                      geladen ? QSATZ("Digi-Zustand geladen: %1 Freigaben, %2 Bögen, %3 Sitzungen – Protokoll: %4")
                                     .arg(m_freigaben.size())
                                     .arg(m_boegen.size())
                                     .arg(m_sitzungen.size())
@@ -438,9 +439,9 @@ void DigiDienst::setzeAblage(const QString &veranstaltungsPfad, bool mitnehmen)
     m_ablagePfad = neu;
     m_protokoll.setzeDatei(prot, jetzt());
     protokolliere(!alt.isEmpty() ? QStringLiteral("ablage_umgezogen") : QStringLiteral("ablage_angelegt"),
-                  !alt.isEmpty() ? tr("Digi-Zustand und Protokoll von %1 nach %2 übernommen")
+                  !alt.isEmpty() ? QSATZ("Digi-Zustand und Protokoll von %1 nach %2 übernommen")
                               .arg(QFileInfo(alt).fileName(), QFileInfo(neu).fileName())
-                        : tr("Digi-Zustand angelegt neben %1").arg(QFileInfo(neu).fileName()),
+                        : QSATZ("Digi-Zustand angelegt neben %1").arg(QFileInfo(neu).fileName()),
                   QJsonObject{{"datei", QFileInfo(digi).fileName()}});
     speichereAblage();
 }
@@ -459,9 +460,9 @@ void DigiDienst::meldeUebernahme(int turnierId, int rundenIndex, int wertungsric
         d["revision"] = b->revision;
     }
     protokolliere(QStringLiteral("uebernahme"),
-                  uebernommen ? tr("%1, %2: Bogen ins Veranstaltungsmodell übernommen")
+                  uebernommen ? QSATZ("%1, %2: Bogen ins Veranstaltungsmodell übernommen")
                                     .arg(rundenText(turnierId, rundenIndex), wrText(wertungsrichterId))
-                              : tr("%1, %2: Bogen NICHT übernommen (Runde nicht mehr in der Wertung oder geändert)")
+                              : QSATZ("%1, %2: Bogen NICHT übernommen (Runde nicht mehr in der Wertung oder geändert)")
                                     .arg(rundenText(turnierId, rundenIndex), wrText(wertungsrichterId)),
                   d);
 }
@@ -481,7 +482,7 @@ int DigiDienst::meldeAbgesendeteNach()
     }
     for (const auto &[t, r, wr, tz] : nachholen) {
         protokolliere(QStringLiteral("nachgeholt"),
-                      tr("%1, %2: abgesendeter Bogen fehlte im Modell, wird erneut übernommen")
+                      QSATZ("%1, %2: abgesendeter Bogen fehlte im Modell, wird erneut übernommen")
                           .arg(rundenText(t, r), wrText(wr)),
                       [&] {
                           QJsonObject d = rundenDaten(t, r, {});

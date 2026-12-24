@@ -1,6 +1,6 @@
 // Sprache der Oberfläche: Laden, Formate, Platzhalter der Übersetzungen.
 #include "anzeigenamen.h"
-#include "kernsaetze.h"
+#include "texte/kernsaetze.h"
 #include "sprache.h"
 
 #include "kern/satz.h"
@@ -111,6 +111,17 @@ private slots:
                               satz("Pause mindestens"), 10, "TSO F I 6.5.1.4"))
                     .contains(QStringLiteral("(break of at least 10 minutes")));
         QCOMPARE(kernText("1 " + satz("Fehler im Wertungsgericht (TSO D 8)")), QStringLiteral("1 error(s) in the panel of adjudicators (TSO D 8)"));
+        // Runde im Satz (rundeMitArtikel) und Vermerke des Turnierberichts.
+        QCOMPARE(kernText(satz("Qualifiziert für %1", "die Endrunde")), QStringLiteral("Qualified for the Final"));
+        QCOMPARE(kernText(satz("Qualifiziert für %1", "das Große Finale")), QStringLiteral("Qualified for the A final"));
+        QCOMPARE(kernText(satz("Entscheidung der Chairperson %1 (%2): %3", "Kim Muster", "TSO D 8",
+                               satz("Ersatzwertungsrichter %1 für %2 ab der nächsten Runde", "F Alex Probe", "C Robin Test"))
+                          + satz(". Begründung: %1", "krank")),
+                 QStringLiteral("Decision of Chairperson Kim Muster (TSO D 8): Substitute adjudicator F Alex Probe for C Robin Test "
+                                "from the next round. Reason: krank"));
+        // Wertungsrichtergruppe der AJS, keine Startgruppe; Dezimalzeichen.
+        QCOMPARE(kernText(satz("Gruppe %1: %2", "TQ+PS", "A C E")), QStringLiteral("Group TQ+PS: A C E"));
+        QCOMPARE(kernText(satz("Toleranz: %1", "1,5")), QStringLiteral("Tolerance: 1.5"));
         // Namen bleiben, auch wenn sie wie eine Aufzählung aussehen.
         QCOMPARE(kernText("Anna und Bernd Muster"), QStringLiteral("Anna und Bernd Muster"));
         QCOMPARE(kernText(satz("„%1“ führt selbst eine Kombination.", "Pokal und Ball")),

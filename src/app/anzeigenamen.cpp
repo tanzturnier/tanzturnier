@@ -1,12 +1,12 @@
 #include "anzeigenamen.h"
 
-#include "kernsaetze.h"
 #include "sprache.h"
 
 #include "kern/begriffe.h"
 #include "kern/programm.h"
 #include "kern/rundenablauf.h"
 #include "kern/zeitplan.h"
+#include "texte/kernsaetze.h"
 
 #include <QCoreApplication>
 #include <QRegularExpression>

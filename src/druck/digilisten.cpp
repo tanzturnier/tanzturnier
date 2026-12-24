@@ -105,16 +105,16 @@ Dokument digiProtokollListe(const Veranstaltung &v, const QString &turnierTitel,
     d.veranstaltung = q(v.titel);
     d.datum = datum(v.datumVon);
     d.turnier = turnierTitel;
-    d.runde = runde;
+    d.runde = kernsatz(runde);
     d.querformat = true;
     Abschnitt a;
-    a.kopfzeilen << tr("Kettenprüfung: %1").arg(pruefung.isEmpty() ? tr("nicht geprüft") : pruefung);
+    a.kopfzeilen << tr("Kettenprüfung: %1").arg(pruefung.isEmpty() ? tr("nicht geprüft") : kernsatz(pruefung));
     if (!datei.isEmpty())
         a.kopfzeilen << tr("Protokolldatei: %1 (vollständige Bögen mit Prüfsumme)").arg(datei);
     a.spalten = {{tr("Nr."), 0.6, true}, {tr("Zeit"), 1.6}, {tr("Ereignis"), 1.5}, {tr("Wertungsrichter"), 1.8},
                  {tr("Beschreibung"), 7}};
     for (const DigiProtokollZeile &z : zeilen)
-        a.zeilen << Zeile{{z.nr, z.zeit, z.art, z.wertungsrichter, z.text}, z.hervorheben};
+        a.zeilen << Zeile{{z.nr, z.zeit, z.art, z.wertungsrichter, kernsatz(z.text)}, z.hervorheben};
     if (zeilen.isEmpty())
         a.zeilen << Zeile{{QString(), QString(), QString(), QString(), tr("Keine Einträge für diese Auswahl.")}};
     a.hinweise << tr("Jede Zeile der Protokolldatei trägt den SHA-256-Hash ihrer Vorzeile; nachträgliche "

@@ -947,10 +947,10 @@ std::vector<std::string> ajsVermerke(const Turnier &t, const Runde &r, const std
         l.push_back(s);
     }
     for (std::size_t i = 0; i < a.gruppen.size() && i < a.regeln.gruppen.size(); ++i) {
-        std::string s = satz("Gruppe %1:", a.regeln.gruppen[i]);
+        std::string wer;
         for (int id : a.gruppen[i])
-            s += " " + kennung(id) + (ajsAusgefallen(a, id) ? satz(" (ausgefallen)") : "");
-        l.push_back(s);
+            wer += (wer.empty() ? "" : " ") + kennung(id) + (ajsAusgefallen(a, id) ? satz(" (ausgefallen)") : "");
+        l.push_back(wer.empty() ? satz("Gruppe %1:", a.regeln.gruppen[i]) : satz("Gruppe %1: %2", a.regeln.gruppen[i], wer));
     }
     const auto &taenze = effektiveTaenze(t, r);
     std::string solo;

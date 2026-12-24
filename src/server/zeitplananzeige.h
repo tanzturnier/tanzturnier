@@ -24,7 +24,9 @@ QJsonObject zeitplanAnzeige(const Veranstaltung &v, const QUrlQuery &q, const QS
                             const QList<QByteArray> &sponsoren);
 
 // Programm des Tages für das Tablet, je Block mit `startbar` und `ruecknehmbar`.
-QJsonObject leitungZeitplan(const Veranstaltung &v, const QString &jetzt, bool meldenMoeglich);
+// `englisch` betrifft Rundennamen, Tag und Verspätung; den Rest übersetzt antwortsprache.h.
+QJsonObject leitungZeitplan(const Veranstaltung &v, const QString &jetzt, bool meldenMoeglich,
+                            bool englisch = false);
 // Block der laufenden Runde bzw. der Siegerehrung: position, was, geplant,
 // seit, startbar. Leer, wenn nicht (für heute) eingeplant.
 QJsonObject leitungBlock(const Veranstaltung &v, const Turnier &t, const QString &jetzt);

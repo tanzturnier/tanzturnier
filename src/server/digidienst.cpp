@@ -1,6 +1,7 @@
 #include "digidienst.h"
 #include "monitorfolge.h"
 
+#include "kern/qsatz.h"
 #include "kern/ajs.h"
 #include "kern/formation.h"
 #include "kern/auslosung.h"
@@ -499,28 +500,28 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
     const Turnier *t = nullptr;
     const Runde *r = findeRunde(m_veranstaltung, turnierId, rundenIndex, &t);
     if (!r)
-        return melde(tr("Turnier oder Runde nicht gefunden."));
+        return melde(QSATZ("Turnier oder Runde nicht gefunden."));
     if (r->startnummern.empty())
-        return melde(starterSatz(m_veranstaltung, t, tr("Die Runde hat noch keine Paare.")));
+        return melde(starterSatz(m_veranstaltung, t, QSATZ("Die Runde hat noch keine Paare.")));
     if (effektiveWertungsrichter(*t, *r).empty())
-        return melde(tr("Der Runde sind keine Wertungsrichter zugeteilt."));
+        return melde(QSATZ("Der Runde sind keine Wertungsrichter zugeteilt."));
     if (effektiveTaenze(*t, *r).empty())
-        return melde(tr("Die Runde hat keine Tänze."));
+        return melde(QSATZ("Die Runde hat keine Tänze."));
     const bool ajs = istAjsRunde(*r);
     if (ajs) {
         if (!r->ajs.regelnUnlesbar.empty() || !ajsVerfahrenUmgesetzt(r->ajs.regeln.verfahren))
-            return melde(tr("Das AJS-Verfahren „%1“ der Runde ist in diesem Programm nicht umgesetzt.")
+            return melde(QSATZ("Das AJS-Verfahren „%1“ der Runde ist in diesem Programm nicht umgesetzt.")
                              .arg(q(r->ajs.regeln.verfahren)));
         const std::vector<std::string> maengel = pruefeAjsFestlegung(*t, *r);
         if (!maengel.empty())
-            return melde(tr("AJS-Festlegung unvollständig: %1").arg(q(maengel.front())));
+            return melde(QSATZ("AJS-Festlegung unvollständig: %1").arg(q(maengel.front())));
         if (tanz < 0 || tanz >= static_cast<int>(effektiveTaenze(*t, *r).size()))
-            return melde(tr("Diesen Tanz gibt es in der Runde nicht."));
+            return melde(QSATZ("Diesen Tanz gibt es in der Runde nicht."));
     } else {
         if (tanz >= 0)
-            return melde(tr("Nur absolut gewertete Runden (AJS) werden je Tanz freigegeben."));
+            return melde(QSATZ("Nur absolut gewertete Runden (AJS) werden je Tanz freigegeben."));
         if (erfassungsart(*r) == Erfassungsart::Kreuze && r->eingabeart == Eingabeart::Kreuzsumme)
-            return melde(tr("Digitale Wertung braucht Einzelkreuze, die Runde ist auf Kreuzsummen gestellt."));
+            return melde(QSATZ("Digitale Wertung braucht Einzelkreuze, die Runde ist auf Kreuzsummen gestellt."));
     }
 
     DigiFreigabe neu;
@@ -551,7 +552,7 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
         if (f.tanz >= 0 && f.ajsAbdruck != neu.ajsAbdruck)
             verwerfeTaenze.insert(f.tanz);
         protokolliere(QStringLiteral("freigabe_ersetzt"),
-                      tr("%1: Freigabe %2 ersetzt, die Runde wurde geändert").arg(rundenText(turnierId, rundenIndex), f.id),
+                      QSATZ("%1: Freigabe %2 ersetzt, die Runde wurde geändert").arg(rundenText(turnierId, rundenIndex), f.id),
                       rundenDaten(turnierId, rundenIndex, f.id));
         m_freigaben.removeAt(i);
     }
@@ -580,7 +581,7 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
                 d["abgesendet"] = b.abgesendet;
                 protokolliere(QStringLiteral("bogen_verworfen"),
                               starterSatz(m_veranstaltung, t,
-                                          tr("%1, %2: Bogen (Rev. %3) verworfen, Paare, Tänze oder Wertungsverfahren der "
+                                          QSATZ("%1, %2: Bogen (Rev. %3) verworfen, Paare, Tänze oder Wertungsverfahren der "
                                              "Runde geändert"))
                                   .arg(rundenText(turnierId, rundenIndex), wrText(b.wertungsrichterId))
                                   .arg(b.revision),
@@ -604,7 +605,7 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
         d["verfahren"] = q(r->ajs.regeln.verfahren);
         d["fassung"] = q(r->ajs.regeln.fassung);
         protokolliere(QStringLiteral("freigabe"),
-                      starterSatz(m_veranstaltung, t, tr("%1: %2 freigegeben (AJS %3, %4 Paare, %5 Wertungsrichter)"))
+                      starterSatz(m_veranstaltung, t, QSATZ("%1: %2 freigegeben (AJS %3, %4 Paare, %5 Wertungsrichter)"))
                           .arg(rundenText(turnierId, rundenIndex), q(neu.taenze[static_cast<std::size_t>(tanz)]),
                                q(r->ajs.regeln.fassung))
                           .arg(neu.startnummern.size())
@@ -612,7 +613,7 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
                       d);
     } else {
         protokolliere(QStringLiteral("freigabe"),
-                      starterSatz(m_veranstaltung, t, tr("%1 freigegeben (%2 Paare, %3 Tänze, %4 Wertungsrichter)"))
+                      starterSatz(m_veranstaltung, t, QSATZ("%1 freigegeben (%2 Paare, %3 Tänze, %4 Wertungsrichter)"))
                                                       .arg(rundenText(turnierId, rundenIndex))
                                                       .arg(neu.startnummern.size())
                                                       .arg(neu.taenze.size())
@@ -630,7 +631,7 @@ void DigiDienst::sperre(int turnierId, int rundenIndex)
     bool gesperrt = false;
     for (int i = 0; i < m_freigaben.size();) {
         if (m_freigaben[i].turnierId == turnierId && m_freigaben[i].rundenIndex == rundenIndex) {
-            protokolliere(QStringLiteral("sperre"), tr("%1 gesperrt").arg(rundenText(turnierId, rundenIndex)),
+            protokolliere(QStringLiteral("sperre"), QSATZ("%1 gesperrt").arg(rundenText(turnierId, rundenIndex)),
                           rundenDaten(turnierId, rundenIndex, m_freigaben[i].id));
             m_freigaben.removeAt(i);
             gesperrt = true;
@@ -675,9 +676,9 @@ bool DigiDienst::entsperreBogen(int turnierId, int rundenIndex, int wertungsrich
             tanzText = QStringLiteral(" (") + q(it->second.taenze[static_cast<std::size_t>(tanz)]) + QLatin1Char(')');
     }
     protokolliere(QStringLiteral("entsperrt"),
-                  tr("%1, %2%3: zur Korrektur geöffnet von %4 – Begründung: %5")
+                  QSATZ("%1, %2%3: zur Korrektur geöffnet von %4 – Begründung: %5")
                       .arg(rundenText(turnierId, rundenIndex), wrText(wertungsrichterId), tanzText,
-                           wer.trimmed().isEmpty() ? tr("(ohne Namen)") : wer.trimmed(), begruendung.trimmed()),
+                           wer.trimmed().isEmpty() ? QSATZ("(ohne Namen)") : wer.trimmed(), begruendung.trimmed()),
                   d);
     geaendert(true);
     emit bogenEntsperrt(turnierId, rundenIndex, wertungsrichterId, tanz);
@@ -709,7 +710,7 @@ void DigiDienst::erzeugePins()
         m_verdraengt.insert(it.key(), it->wertungsrichterId);
     m_sitzungen.clear();
     ergaenzePins();
-    protokolliere(QStringLiteral("pins_neu"), tr("Neue PINs für alle Wertungsrichter, alle Geräte abgemeldet"), {});
+    protokolliere(QStringLiteral("pins_neu"), QSATZ("Neue PINs für alle Wertungsrichter, alle Geräte abgemeldet"), {});
     geaendert(true);
     emit statusGeaendert();
 }
@@ -740,7 +741,7 @@ bool DigiDienst::beendeSitzung(int wertungsrichterId, const QString &wer)
     if (!vorhanden)
         return false;
     beendeSitzungenVon(wertungsrichterId);
-    protokolliere(QStringLiteral("sitzung_beendet"), tr("%1: Sitzung beendet von %2").arg(wrText(wertungsrichterId), wer.trimmed()),
+    protokolliere(QStringLiteral("sitzung_beendet"), QSATZ("%1: Sitzung beendet von %2").arg(wrText(wertungsrichterId), wer.trimmed()),
                   QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"wer", wer.trimmed()}});
     geaendert(true);
     emit statusGeaendert();
@@ -761,7 +762,7 @@ bool DigiDienst::erneuerePin(int wertungsrichterId, const QString &wer)
     m_pins[wertungsrichterId] = neu;
     m_tokens[wertungsrichterId] = zufallsToken(16);
     beendeSitzungenVon(wertungsrichterId);
-    protokolliere(QStringLiteral("pin_neu"), tr("%1: neue PIN von %2").arg(wrText(wertungsrichterId), wer.trimmed()),
+    protokolliere(QStringLiteral("pin_neu"), QSATZ("%1: neue PIN von %2").arg(wrText(wertungsrichterId), wer.trimmed()),
                   QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"wer", wer.trimmed()}});
     geaendert(true);
     emit statusGeaendert();
@@ -788,7 +789,7 @@ bool DigiDienst::verwirfEntwurf(int turnierId, int rundenIndex, int wertungsrich
     d["verworfen"] = b.verworfen;
     d["wer"] = wer.trimmed();
     d["begruendung"] = begruendung.trimmed();
-    protokolliere(QStringLiteral("entwurf_verworfen"), tr("%1, %2: Entwurf verworfen von %3 – %4")
+    protokolliere(QStringLiteral("entwurf_verworfen"), QSATZ("%1, %2: Entwurf verworfen von %3 – %4")
                       .arg(rundenText(turnierId, rundenIndex), wrText(wertungsrichterId), wer.trimmed(), begruendung.trimmed()), d);
     geaendert(true);
     emit entwurfGeaendert(turnierId, rundenIndex, wertungsrichterId, tanz);
@@ -801,7 +802,7 @@ bool DigiDienst::bindeGeraet(int wertungsrichterId, const QString &name, const Q
         if (s.wertungsrichterId != wertungsrichterId)
             continue;
         m_bindungen[wertungsrichterId] = Bindung{s.geraet, name.trimmed().left(80)};
-        protokolliere(QStringLiteral("geraet_gebunden"), tr("%1 an %2 gebunden von %3")
+        protokolliere(QStringLiteral("geraet_gebunden"), QSATZ("%1 an %2 gebunden von %3")
                           .arg(wrText(wertungsrichterId), geraetText(wertungsrichterId, s.geraet), wer.trimmed()),
                       QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"geraet", s.geraet},
                                   {"name", name.trimmed().left(80)}, {"wer", wer.trimmed()}});
@@ -810,7 +811,7 @@ bool DigiDienst::bindeGeraet(int wertungsrichterId, const QString &name, const Q
         return true;
     }
     if (fehler)
-        *fehler = tr("Der Wertungsrichter ist nicht angemeldet.");
+        *fehler = QSATZ("Der Wertungsrichter ist nicht angemeldet.");
     return false;
 }
 
@@ -818,7 +819,7 @@ bool DigiDienst::loeseBindung(int wertungsrichterId, const QString &wer)
 {
     if (!m_bindungen.remove(wertungsrichterId))
         return false;
-    protokolliere(QStringLiteral("bindung_geloest"), tr("Gerätebindung von %1 durch %2 gelöst")
+    protokolliere(QStringLiteral("bindung_geloest"), QSATZ("Gerätebindung von %1 durch %2 gelöst")
                       .arg(wrText(wertungsrichterId), wer.trimmed()),
                   QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"wer", wer.trimmed()}});
     geaendert(true);
@@ -831,7 +832,7 @@ bool DigiDienst::setzeGeraetename(int wertungsrichterId, const QString &name, co
     if (!m_bindungen.contains(wertungsrichterId))
         return false;
     m_bindungen[wertungsrichterId].name = name.trimmed().left(80);
-    protokolliere(QStringLiteral("geraetename"), tr("Gerätename für %1 von %2 geändert")
+    protokolliere(QStringLiteral("geraetename"), QSATZ("Gerätename für %1 von %2 geändert")
                       .arg(wrText(wertungsrichterId), wer.trimmed()),
                   QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"name", m_bindungen[wertungsrichterId].name},
                               {"wer", wer.trimmed()}});
@@ -851,7 +852,7 @@ DigiDienst::Antwort DigiDienst::verwaltungsAktion(const QJsonObject &anfrage)
     if (aktion == QLatin1String("sitzung_beenden")) ok = beendeSitzung(wr, wer);
     else if (aktion == QLatin1String("neue_pin")) ok = erneuerePin(wr, wer);
     else if (aktion == QLatin1String("entwurf_verwerfen")) {
-        if (begruendung.isEmpty()) return fehlerAntwort(422, "begruendung_fehlt", tr("Eine Begründung ist erforderlich."));
+        if (begruendung.isEmpty()) return fehlerAntwort(422, "begruendung_fehlt", QSATZ("Eine Begründung ist erforderlich."));
         ok = verwirfEntwurf(anfrage["turnierId"].toInt(), anfrage["runde"].toInt(), wr, begruendung, wer,
                             anfrage["tanz"].toInt(-1));
     } else if (aktion == QLatin1String("binden")) ok = bindeGeraet(wr, anfrage["name"].toString(), wer, &fehler);
@@ -862,8 +863,8 @@ DigiDienst::Antwort DigiDienst::verwaltungsAktion(const QJsonObject &anfrage)
         const QString id = tanz < 0 ? gibFrei(anfrage["turnierId"].toInt(), anfrage["runde"].toInt(), &fehler)
                                     : gibTanzFrei(anfrage["turnierId"].toInt(), anfrage["runde"].toInt(), tanz, &fehler);
         if (!id.isEmpty()) return {200, QJsonObject{{"ok", true}, {"freigabe", id}}};
-    } else return fehlerAntwort(400, "aktion_unbekannt", tr("Unbekannte Verwaltungsaktion."));
-    if (!ok) return fehlerAntwort(404, "aktion_nicht_moeglich", fehler.isEmpty() ? tr("Aktion nicht möglich.") : fehler);
+    } else return fehlerAntwort(400, "aktion_unbekannt", QSATZ("Unbekannte Verwaltungsaktion."));
+    if (!ok) return fehlerAntwort(404, "aktion_nicht_moeglich", fehler.isEmpty() ? QSATZ("Aktion nicht möglich.") : fehler);
     return {200, QJsonObject{{"ok", true}}};
 }
 
@@ -1019,7 +1020,7 @@ DigiRundenstand DigiDienst::rundenstand(int turnierId, int rundenIndex) const
                     if (b && b->abgesendet && b->uebernommen)
                         ++stand.da;
                     if (b && b->korrektur)
-                        stand.befunde << tr("%1: Bogen von %2 ist zur Korrektur geöffnet.")
+                        stand.befunde << QSATZ("%1: Bogen von %2 ist zur Korrektur geöffnet.")
                                            .arg(q(f->taenze[static_cast<std::size_t>(f->tanz)]), wrText(wr));
                 }
         } else {
@@ -1030,10 +1031,10 @@ DigiRundenstand DigiDienst::rundenstand(int turnierId, int rundenIndex) const
                 if (b && b->abgesendet && b->uebernommen)
                     ++stand.da;
                 if (b && b->warnungBestaetigt)
-                    stand.befunde << tr("%1: %2 statt Vorgabe (bestätigt).")
+                    stand.befunde << QSATZ("%1: %2 statt Vorgabe (bestätigt).")
                                        .arg(wrText(wr), rundenText(turnierId, rundenIndex));
                 if (b && b->korrektur)
-                    stand.befunde << tr("%1: Bogen ist zur Korrektur geöffnet.").arg(wrText(wr));
+                    stand.befunde << QSATZ("%1: Bogen ist zur Korrektur geöffnet.").arg(wrText(wr));
             }
         }
     }
@@ -1051,9 +1052,9 @@ void DigiDienst::meldeAlleBoegenDa(int turnierId, int rundenIndex, bool weiterge
     d["weitergeleitet"] = weitergeleitet;
     d["grund"] = grund;
     protokolliere(QStringLiteral("alle_boegen"),
-                  tr("%1: Alle Bögen da (%2/%3), %4")
+                  QSATZ("%1: Alle Bögen da (%2/%3), %4")
                       .arg(rundenText(turnierId, rundenIndex)).arg(s.da).arg(s.eingeteilt)
-                      .arg(weitergeleitet ? tr("zur Auswertung weitergeleitet") : grund), d);
+                      .arg(weitergeleitet ? QSATZ("zur Auswertung weitergeleitet") : grund), d);
 }
 
 QJsonArray DigiDienst::rundenUebersicht() const
@@ -1107,10 +1108,10 @@ DigiDienst::Sitzung *DigiDienst::sitzung(const QString &token, Antwort *fehler)
     const auto it = m_sitzungen.find(token);
     if (it == m_sitzungen.end()) {
         *fehler = m_beendet.contains(token)
-                      ? fehlerAntwort(401, "sitzung_beendet", tr("Diese Sitzung wurde am Turnierrechner beendet."))
+                      ? fehlerAntwort(401, "sitzung_beendet", QSATZ("Diese Sitzung wurde am Turnierrechner beendet."))
                       : m_verdraengt.contains(token)
-                      ? fehlerAntwort(401, "verdraengt", tr("Auf einem anderen Gerät angemeldet."))
-                      : fehlerAntwort(401, "sitzung_unbekannt", tr("Bitte neu anmelden."));
+                      ? fehlerAntwort(401, "verdraengt", QSATZ("Auf einem anderen Gerät angemeldet."))
+                      : fehlerAntwort(401, "sitzung_unbekannt", QSATZ("Bitte neu anmelden."));
         return nullptr;
     }
     Sitzung &s = *it;
@@ -1128,16 +1129,16 @@ DigiDienst::Antwort DigiDienst::anmelden(const QJsonObject &anfrage, const QHost
     const QString adresse = von.toString();
     auto &versuche = m_fehlversuche[adresse];
     if (versuche.second > nun) {
-        Antwort a = fehlerAntwort(429, "zu_viele_versuche", tr("Zu viele falsche Eingaben. Bitte kurz warten."));
+        Antwort a = fehlerAntwort(429, "zu_viele_versuche", QSATZ("Zu viele falsche Eingaben. Bitte kurz warten."));
         a.inhalt["sekunden"] = int((versuche.second - nun + 999) / 1000);
         protokolliere(QStringLiteral("anmeldung_abgewiesen"),
-                      tr("Anmeldeversuch von %1 während der Sperre abgewiesen").arg(adresse),
+                      QSATZ("Anmeldeversuch von %1 während der Sperre abgewiesen").arg(adresse),
                       QJsonObject{{"adresse", adresse}, {"geraet", anfrage["geraet"].toString().left(64)}});
         return a;
     }
     const QString geraet = anfrage["geraet"].toString().left(64);
     if (geraet.isEmpty())
-        return fehlerAntwort(400, "geraet_fehlt", tr("Gerätekennung fehlt."));
+        return fehlerAntwort(400, "geraet_fehlt", QSATZ("Gerätekennung fehlt."));
 
     const QString pin = anfrage["pin"].toString().trimmed();
     const QString token = anfrage["token"].toString().trimmed();
@@ -1157,31 +1158,31 @@ DigiDienst::Antwort DigiDienst::anmelden(const QJsonObject &anfrage, const QHost
         const int versuch = ++versuche.first;
         // Eingegebene PINs und Tokens nie ins Protokoll.
         protokolliere(QStringLiteral("anmeldung_fehlgeschlagen"),
-                      tr("Anmeldung abgelehnt (%1, %2. Fehlversuch) von %3, Gerät %4")
-                          .arg(grund == QLatin1String("pin_falsch") ? tr("PIN unbekannt") : tr("QR-Code ungültig"))
+                      QSATZ("Anmeldung abgelehnt (%1, %2. Fehlversuch) von %3, Gerät %4")
+                          .arg(grund == QLatin1String("pin_falsch") ? QSATZ("PIN unbekannt") : QSATZ("QR-Code ungültig"))
                           .arg(versuch)
                           .arg(adresse, geraet),
                       QJsonObject{{"grund", grund}, {"versuch", versuch}, {"geraet", geraet}, {"adresse", adresse}});
         if (versuch >= 5) {
             versuche = {0, nun + 30000};
             protokolliere(QStringLiteral("anmeldung_gesperrt"),
-                          tr("Adresse %1 nach 5 Fehlversuchen für 30 s gesperrt").arg(adresse),
+                          QSATZ("Adresse %1 nach 5 Fehlversuchen für 30 s gesperrt").arg(adresse),
                           QJsonObject{{"adresse", adresse}, {"geraet", geraet}, {"sekunden", 30}});
         }
         return perToken || !token.isEmpty()
-                   ? fehlerAntwort(401, "token_ungueltig", tr("Der QR-Code ist nicht mehr gültig. Bitte PIN eingeben."))
-                   : fehlerAntwort(401, "pin_falsch", tr("PIN unbekannt."));
+                   ? fehlerAntwort(401, "token_ungueltig", QSATZ("Der QR-Code ist nicht mehr gültig. Bitte PIN eingeben."))
+                   : fehlerAntwort(401, "pin_falsch", QSATZ("PIN unbekannt."));
     }
     versuche = {0, 0};
 
     if (const auto gebunden = m_bindungen.constFind(wrId); gebunden != m_bindungen.cend()
         && gebunden->geraet != geraet) {
         protokolliere(QStringLiteral("anmeldung_abgewiesen"),
-                      tr("%1: Anmeldung von gebundenem Gerät %2 abgewiesen (gebunden an %3)")
+                      QSATZ("%1: Anmeldung von gebundenem Gerät %2 abgewiesen (gebunden an %3)")
                           .arg(wrText(wrId), geraet, gebunden->geraet),
                       QJsonObject{{"wertungsrichterId", wrId}, {"geraet", geraet},
                                   {"gebundenesGeraet", gebunden->geraet}, {"grund", "gebunden"}});
-        return fehlerAntwort(409, "geraet_gebunden", tr("Dieser Wertungsrichter ist an ein anderes Gerät gebunden."));
+        return fehlerAntwort(409, "geraet_gebunden", QSATZ("Dieser Wertungsrichter ist an ein anderes Gerät gebunden."));
     }
 
     // Schon auf einem anderen Gerät angemeldet? Erst nach Rückfrage verdrängen.
@@ -1197,7 +1198,7 @@ DigiDienst::Antwort DigiDienst::anmelden(const QJsonObject &anfrage, const QHost
         }
     if (anderesGeraet && !anfrage["ersetzen"].toBool()) {
         Antwort a = fehlerAntwort(409, "bereits_angemeldet",
-                                  tr("Dieser Wertungsrichter ist schon auf einem anderen Gerät angemeldet."));
+                                  QSATZ("Dieser Wertungsrichter ist schon auf einem anderen Gerät angemeldet."));
         a.inhalt["wertungsrichter"] = wrJson(wrId);
         a.inhalt["andererVerbunden"] = andererVerbunden;
         return a;
@@ -1207,7 +1208,7 @@ DigiDienst::Antwort DigiDienst::anmelden(const QJsonObject &anfrage, const QHost
         if (vorher.geraet != geraet) {
             m_verdraengt.insert(alt, wrId);
             protokolliere(QStringLiteral("verdraengt"),
-                          tr("%1: Gerät %2 (%3) durch Gerät %4 (%5) ersetzt")
+                          QSATZ("%1: Gerät %2 (%3) durch Gerät %4 (%5) ersetzt")
                               .arg(wrText(wrId), vorher.geraet, vorher.adresse, geraet, adresse),
                           QJsonObject{{"wertungsrichterId", wrId},
                                       {"altesGeraet", vorher.geraet},
@@ -1220,8 +1221,8 @@ DigiDienst::Antwort DigiDienst::anmelden(const QJsonObject &anfrage, const QHost
     if (perToken)
         m_tokens[wrId] = zufallsToken(16); // Einmal-Token verbraucht
     protokolliere(QStringLiteral("anmeldung"),
-                  tr("%1 angemeldet (%2) von %3, Gerät %4")
-                      .arg(wrText(wrId), perToken ? tr("QR-Code") : tr("PIN"), adresse, geraet),
+                  QSATZ("%1 angemeldet (%2) von %3, Gerät %4")
+                      .arg(wrText(wrId), perToken ? QSATZ("QR-Code") : QSATZ("PIN"), adresse, geraet),
                   QJsonObject{{"wertungsrichterId", wrId},
                               {"weg", perToken ? "token" : "pin"},
                               {"geraet", geraet},
@@ -1243,8 +1244,8 @@ DigiDienst::Antwort DigiDienst::abmelden(const QString &token)
 {
     const Sitzung s = m_sitzungen.value(token);
     if (!m_sitzungen.remove(token))
-        return fehlerAntwort(401, "sitzung_unbekannt", tr("Bitte neu anmelden."));
-    protokolliere(QStringLiteral("abmeldung"), tr("%1 abgemeldet, Gerät %2").arg(wrText(s.wertungsrichterId), s.geraet),
+        return fehlerAntwort(401, "sitzung_unbekannt", QSATZ("Bitte neu anmelden."));
+    protokolliere(QStringLiteral("abmeldung"), QSATZ("%1 abgemeldet, Gerät %2").arg(wrText(s.wertungsrichterId), s.geraet),
                   QJsonObject{{"wertungsrichterId", s.wertungsrichterId}, {"geraet", s.geraet}, {"adresse", s.adresse}});
     geaendert();
     emit statusGeaendert();
@@ -1314,7 +1315,7 @@ bool DigiDienst::leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, cons
     const Runde *r = runde(f);
     const AjsVorgabe vorgabe = ajsVorgabe(f, wertungsrichterId);
     if (!r || vorgabe.gruppe < 0) {
-        *fehler = tr("Wertungsrichter gehört keiner AJS-Gruppe an.");
+        *fehler = QSATZ("Wertungsrichter gehört keiner AJS-Gruppe an.");
         return false;
     }
     if (anfrage.contains("komponenten")) {
@@ -1322,7 +1323,7 @@ bool DigiDienst::leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, cons
         for (const QJsonValue &x : anfrage["komponenten"].toArray())
             erhalten << x.toString();
         if (erhalten != vorgabe.komponenten) {
-            *fehler = tr("Die angeforderten Komponenten gehören nicht zur eigenen Gruppe.");
+            *fehler = QSATZ("Die angeforderten Komponenten gehören nicht zur eigenen Gruppe.");
             return false;
         }
     }
@@ -1343,18 +1344,18 @@ bool DigiDienst::leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, cons
     };
     const QJsonArray werte = anfrage["werte"].toArray();
     if (werte.size() != 1 || !lese(werte[0], w1)) {
-        *fehler = tr("AJS-Bogen: Anzahl oder Werte des ersten Werts sind ungültig.");
+        *fehler = QSATZ("AJS-Bogen: Anzahl oder Werte des ersten Werts sind ungültig.");
         return false;
     }
     w2->assign(f.startnummern.size(), -1);
     if (anfrage.contains("werte2")) {
         if (!vorgabe.solo) {
-            *fehler = tr("Ein Gruppentanz hat keinen zweiten AJS-Wert.");
+            *fehler = QSATZ("Ein Gruppentanz hat keinen zweiten AJS-Wert.");
             return false;
         }
         const QJsonArray zweite = anfrage["werte2"].toArray();
         if (zweite.size() != 1 || !lese(zweite[0], w2)) {
-            *fehler = tr("AJS-Bogen: Anzahl oder Werte des zweiten Werts sind ungültig.");
+            *fehler = QSATZ("AJS-Bogen: Anzahl oder Werte des zweiten Werts sind ungültig.");
             return false;
         }
     }
@@ -1473,7 +1474,7 @@ bool DigiDienst::leseWerte(const DigiFreigabe &f, const QJsonObject &anfrage, st
     const int n = static_cast<int>(f.startnummern.size());
     const bool endrunde = istEndrunde(f);
     if (taenze.size() != static_cast<int>(f.taenze.size())) {
-        *fehler = tr("Anzahl der Tänze passt nicht.");
+        *fehler = QSATZ("Anzahl der Tänze passt nicht.");
         return false;
     }
     werte->clear();
@@ -1481,14 +1482,14 @@ bool DigiDienst::leseWerte(const DigiFreigabe &f, const QJsonObject &anfrage, st
         const QJsonArray zeile = tv.toArray();
         if (zeile.size() != n) {
             *fehler = starterSatz(m_veranstaltung, findeTurnier(m_veranstaltung, f.turnierId),
-                                  tr("Anzahl der Paare passt nicht."));
+                                  QSATZ("Anzahl der Paare passt nicht."));
             return false;
         }
         std::vector<int> z;
         for (const QJsonValue &w : zeile) {
             const int x = w.toInt(-1);
             if (!w.isDouble() || x < 0 || x > (endrunde ? n : 1)) {
-                *fehler = tr("Ungültiger Wert.");
+                *fehler = QSATZ("Ungültiger Wert.");
                 return false;
             }
             z.push_back(x);
@@ -1522,12 +1523,12 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
         if (!nurEntwurf && it->second.werte.size() == 1 && it->second.werte[0] == w1 && it->second.werte2 == std::vector<std::vector<int>>{w2})
             return {200, QJsonObject{{"abgesendet", true}, {"wiederholt", true}, {"revision", it->second.revision},
                                      {"pruefsumme", it->second.pruefsumme}, {"kurz", kurzePruefsumme(it->second.pruefsumme)}}};
-        return fehlerAntwort(409, "abgesendet", tr("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
+        return fehlerAntwort(409, "abgesendet", QSATZ("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
     }
     if (nurEntwurf && it != m_boegen.end() && revision <= it->second.revision)
         return {200, QJsonObject{{"revision", it->second.revision}, {"veraltet", true}}};
     if (it != m_boegen.end() && anfrage.contains("verworfen") && anfrage["verworfen"].toInt() < it->second.verworfen)
-        return fehlerAntwort(409, "entwurf_verworfen", tr("Der Entwurf wurde am Turnierrechner verworfen."));
+        return fehlerAntwort(409, "entwurf_verworfen", QSATZ("Der Entwurf wurde am Turnierrechner verworfen."));
     if (!nurEntwurf) {
         const Runde *r = runde(f);
         DigiBogen probe;
@@ -1539,13 +1540,13 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
         const int fehlend = fehlendeAjsWerte(f, probe);
         if (fehlend > 0) {
             QJsonArray meldungen;
-            meldungen.append(tr("%1 Werte fehlen.").arg(fehlend));
-            DigiDienst::Antwort a = fehlerAntwort(422, "unvollstaendig", tr("Der AJS-Bogen ist noch nicht vollständig."));
+            meldungen.append(QSATZ("%1 Werte fehlen.").arg(fehlend));
+            DigiDienst::Antwort a = fehlerAntwort(422, "unvollstaendig", QSATZ("Der AJS-Bogen ist noch nicht vollständig."));
             a.inhalt["meldungen"] = meldungen;
             return a;
         }
         if (r && it != m_boegen.end() && it->second.abgesendet == false && ajsBogenStehtImModell(*r, it->second))
-            return fehlerAntwort(409, "runde_geaendert", tr("Die Wertung wurde am Turnierrechner bereits manuell erfasst."));
+            return fehlerAntwort(409, "runde_geaendert", QSATZ("Die Wertung wurde am Turnierrechner bereits manuell erfasst."));
         if (pruefeAbgabe) {
             const QString grund = pruefeAbgabe(f, s.wertungsrichterId);
             if (!grund.isEmpty())
@@ -1569,7 +1570,7 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
     b.zeitpunkt = jetzt();
     b.geraet = s.geraet;
     if (nurEntwurf) {
-        protokolliere(QStringLiteral("entwurf"), tr("%1, %2: AJS-Entwurf Rev. %3").arg(rundenText(f.turnierId, f.rundenIndex), wrText(s.wertungsrichterId)).arg(b.revision),
+        protokolliere(QStringLiteral("entwurf"), QSATZ("%1, %2: AJS-Entwurf Rev. %3").arg(rundenText(f.turnierId, f.rundenIndex), wrText(s.wertungsrichterId)).arg(b.revision),
                       rundenDaten(f.turnierId, f.rundenIndex, f.id));
         geaendert();
         emit entwurfGeaendert(b.turnierId, b.rundenIndex, b.wertungsrichterId, tanz);
@@ -1587,7 +1588,7 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
     d["pruefsumme"] = b.pruefsumme;
     d["kurz"] = kurzePruefsumme(b.pruefsumme);
     protokolliere(korrektur ? QStringLiteral("ajs_korrektur") : QStringLiteral("ajs_absendung"),
-                  tr("%1, %2: AJS-Bogen für Tanz %3 Rev. %4 – Prüfsumme %5")
+                  QSATZ("%1, %2: AJS-Bogen für Tanz %3 Rev. %4 – Prüfsumme %5")
                       .arg(rundenText(f.turnierId, f.rundenIndex), wrText(s.wertungsrichterId)).arg(tanz + 1).arg(b.revision)
                       .arg(kurzePruefsumme(b.pruefsumme)), d);
     geaendert(true);
@@ -1608,13 +1609,13 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     const int wrId = s->wertungsrichterId;
     const DigiFreigabe *f = freigabe(freigabeId);
     if (!f)
-        return fehlerAntwort(404, "freigabe_unbekannt", tr("Die Runde ist nicht (mehr) zur Wertung freigegeben."));
+        return fehlerAntwort(404, "freigabe_unbekannt", QSATZ("Die Runde ist nicht (mehr) zur Wertung freigegeben."));
     if (spalte(f->wertungsrichterIds, wrId) < 0)
-        return fehlerAntwort(403, "nicht_eingeteilt", tr("Sie sind für diese Runde nicht eingeteilt."));
+        return fehlerAntwort(403, "nicht_eingeteilt", QSATZ("Sie sind für diese Runde nicht eingeteilt."));
     if (anfrage.contains("wertungsrichterId") && anfrage["wertungsrichterId"].toInt() != wrId)
-        return fehlerAntwort(403, "fremde_spalte", tr("Es kann nur die eigene Wertung abgegeben werden."));
+        return fehlerAntwort(403, "fremde_spalte", QSATZ("Es kann nur die eigene Wertung abgegeben werden."));
     if (!f->passt)
-        return fehlerAntwort(409, "runde_geaendert", tr("Die Runde wurde am Turnierrechner geändert."));
+        return fehlerAntwort(409, "runde_geaendert", QSATZ("Die Runde wurde am Turnierrechner geändert."));
     if (istAjs(*f))
         return sendeAbAjs(*s, *f, anfrage, nurEntwurf);
 
@@ -1629,7 +1630,7 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         if (!nurEntwurf && it->second.werte == werte)
             return {200, QJsonObject{{"abgesendet", true}, {"wiederholt", true}, {"revision", it->second.revision}}};
         return fehlerAntwort(409, "abgesendet",
-                             tr("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
+                             QSATZ("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
     }
     const int revision = anfrage["revision"].toInt();
     if (nurEntwurf && it != m_boegen.end() && revision <= it->second.revision)
@@ -1646,22 +1647,22 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
                 for (int platz = 1; platz <= n; ++platz) {
                     const auto k = std::count(werte[i].begin(), werte[i].end(), platz);
                     if (k != 1)
-                        meldungen.append(k == 0 ? tr("%1: Platz %2 fehlt.").arg(tanz).arg(platz)
-                                                : tr("%1: Platz %2 ist %3-mal vergeben.").arg(tanz).arg(platz).arg(k));
+                        meldungen.append(k == 0 ? QSATZ("%1: Platz %2 fehlt.").arg(tanz).arg(platz)
+                                                : QSATZ("%1: Platz %2 ist %3-mal vergeben.").arg(tanz).arg(platz).arg(k));
                 }
             } else if (vorgabe > 0) {
                 const auto k = std::count(werte[i].begin(), werte[i].end(), 1);
                 if (k != vorgabe)
-                    meldungen.append(tr("%1: %2 statt %3 Kreuze.").arg(tanz).arg(k).arg(vorgabe));
+                    meldungen.append(QSATZ("%1: %2 statt %3 Kreuze.").arg(tanz).arg(k).arg(vorgabe));
             }
         }
         if (!meldungen.isEmpty() && istEndrunde(*f)) {
-            Antwort a = fehlerAntwort(422, "plaetze", tr("Jeder Platz muss je Tanz genau einmal vergeben sein."));
+            Antwort a = fehlerAntwort(422, "plaetze", QSATZ("Jeder Platz muss je Tanz genau einmal vergeben sein."));
             a.inhalt["meldungen"] = meldungen;
             return a;
         }
         if (!meldungen.isEmpty() && !anfrage["bestaetigt"].toBool()) {
-            Antwort a = fehlerAntwort(409, "warnung", tr("Kreuzzahl weicht von der Vorgabe ab."));
+            Antwort a = fehlerAntwort(409, "warnung", QSATZ("Kreuzzahl weicht von der Vorgabe ab."));
             a.inhalt["warnungen"] = meldungen;
             return a;
         }
@@ -1716,16 +1717,16 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         QStringList teile;
         for (const QJsonValue &a : std::as_const(aenderungen)) {
             const QJsonObject o = a.toObject();
-            teile << tr("%1 Nr. %2: %3→%4")
+            teile << QSATZ("%1 Nr. %2: %3→%4")
                          .arg(o["tanz"].toString())
                          .arg(o["startnummer"].toInt())
                          .arg(o["alt"].toInt())
                          .arg(o["neu"].toInt());
         }
-        return teile.isEmpty() ? tr("keine Zelle geändert") : teile.join(QStringLiteral(", "));
+        return teile.isEmpty() ? QSATZ("keine Zelle geändert") : teile.join(QStringLiteral(", "));
     };
     if (nurEntwurf) {
-        protokolliere(QStringLiteral("entwurf"), tr("%1, %2: Entwurf Rev. %3, %4 Werte gesetzt – %5")
+        protokolliere(QStringLiteral("entwurf"), QSATZ("%1, %2: Entwurf Rev. %3, %4 Werte gesetzt – %5")
                                                      .arg(rundenText(f->turnierId, f->rundenIndex), wrText(wrId))
                                                      .arg(b.revision)
                                                      .arg(gesetzt)
@@ -1762,11 +1763,11 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     d["pruefsumme"] = pruefsumme;
     d["warnungBestaetigt"] = warnung;
     protokolliere(korrektur ? QStringLiteral("korrektur") : QStringLiteral("absendung"),
-                  tr("%1, %2: %3 Rev. %4%5 – %6 – Prüfsumme %7")
+                  QSATZ("%1, %2: %3 Rev. %4%5 – %6 – Prüfsumme %7")
                       .arg(rundenText(f->turnierId, f->rundenIndex), wrText(wrId),
-                           korrektur ? tr("Korrektur abgesendet") : tr("Bogen abgesendet"))
+                           korrektur ? QSATZ("Korrektur abgesendet") : QSATZ("Bogen abgesendet"))
                       .arg(b.revision)
-                      .arg(warnung ? tr(" (Abweichung bestätigt)") : QString(), zellen(), pruefsumme.left(19)),
+                      .arg(warnung ? QSATZ(" (Abweichung bestätigt)") : QString(), zellen(), pruefsumme.left(19)),
                   d);
     geaendert(true);
     const int turnierId = b.turnierId, rundenIndex = b.rundenIndex;

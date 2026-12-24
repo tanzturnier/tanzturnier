@@ -2,6 +2,148 @@
 // ausschließlich per textContent eingesetzt, nie als HTML.
 "use strict";
 
+// ---- Sprache ----
+// Deutsch steht im Code, hier die englischen Texte ({0}, {1} … = Werte). Gilt
+// der Reihe nach: ?sprache= in der Adresse, Wahl am Gerät (Knopf), Sprache der
+// Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
+// der Server (?sprache=en, server/antwortsprache.h).
+const EN = {
+  "Tanzturnier – Übersicht": "Tanzturnier – Overview",
+  "Tanzturnier – Monitor": "Tanzturnier – Monitor",
+  "Tanzturnier – Turnierleitung": "Tanzturnier – Officials",
+  "Verbindung unterbrochen – verbinde neu …": "Connection lost – reconnecting …",
+  "* geteilter Platz": "* tied place",
+  "Alle Flächen": "All floors",
+  "Alle Markierungen dieser Runde auf diesem Gerät löschen?": "Delete all ticks of this round on this device?",
+  "Alle Markierungen dieser Runde löschen": "Delete all ticks of this round",
+  "Antippen = Gruppe aufgerufen.": "Tap = heat called.",
+  "Anwesenheit": "Attendance",
+  "Aufgabe": "Function",
+  "Ausgeschieden ({0})": "Eliminated ({0})",
+  "Auslosung": "Draw",
+  "Ausrichter": "Host",
+  "Besetzung": "Officials",
+  "Bitte ?turnier=<Nummer> angeben.": "Please add ?turnier=<number>.",
+  "Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet der Turnierleitung …“ (auch im Reiter „Digis“).": "Please enter the pairing code. It is shown on the competition computer in the competition window at the top right under “Tablet for officials …” (also in the “Devices” tab).",
+  "Das hat nicht geklappt.": "That did not work.",
+  "Den gemeldeten Beginn zurücknehmen?": "Undo the reported start?",
+  "Der Code stimmt nicht.": "The code is not correct.",
+  "Der Zeitplan ist noch nicht veröffentlicht.": "The schedule has not been published yet.",
+  "Die Auslosung passt nicht mehr zum Starterfeld der Runde.": "The draw no longer matches the entrants of the round.",
+  "Endergebnis": "Final result",
+  "Ergebnis": "Result",
+  "Fläche {0}": "Floor {0}",
+  "Gruppe {0}": "Heat {0}",
+  "Jetzt": "Now",
+  "Keine Turniere an diesem Tag.": "No competitions on this day.",
+  "Keine Verbindung zum Turnierrechner.": "No connection to the competition computer.",
+  "Keine Verbindung zum Turnierrechner. Nicht gemeldet.": "No connection to the competition computer. Not reported.",
+  "Koppeln": "Pair",
+  "Kopplungscode": "Pairing code",
+  "Kreuze": "Marks",
+  "Läuft jetzt": "Running now",
+  "Monitor": "Monitor",
+  "Monitor (Rotation)": "Monitor (rotation)",
+  "Monitor Fläche {0}": "Monitor floor {0}",
+  "Name": "Name",
+  "Noch keine Turniere.": "No competitions yet.",
+  "Nr.": "No.",
+  "Ohne Fläche": "No floor",
+  "Pl.": "Pl.",
+  "Platz": "Place",
+  "Punkte": "Points",
+  "Qualifiziert für die {0} ({1})": "Qualified for the {0} ({1})",
+  "Reihenfolge: {0}, nach Startnummer. Antippen = vorgestellt.": "Order: {0}, by start number. Tap = introduced.",
+  "Saalmonitor": "Hall monitor",
+  "Seite {0} von {1}": "Page {0} of {1}",
+  "Stand: {0}": "Status: {0}",
+  "Start zurücknehmen": "Undo start",
+  "Starter": "Entrants",
+  "Startliste": "Start list",
+  "Summe": "Total",
+  "Teil {0} von {1}": "Part {0} of {1}",
+  "Turnier nicht gefunden.": "Competition not found.",
+  "Turnier noch nicht abgeschlossen – Ergebnis nicht veröffentlichen.": "Competition not completed yet – do not publish the result.",
+  "Turniere am {0}": "Competitions on {0}",
+  "Turnierleitung": "Officials",
+  "Veranstalter": "Organiser",
+  "Verein": "Club",
+  "Vorstellung": "Introduction",
+  "Wertung": "Marks",
+  "Wertungsrichter {0}": "Adjudicator {0}",
+  "Zeitplan": "Schedule",
+  "Zu viele falsche Eingaben. Bitte {0} s warten.": "Too many wrong entries. Please wait {0} s.",
+  "Zwischenstand": "Interim result",
+  "geplant um {0} Uhr": "scheduled for {0}",
+  "geplant {0}": "scheduled {0}",
+  "geschätzt": "estimated",
+  "zeigt laufende und nächste Blöcke, Verspätung und Uhr": "shows current and next items, delay and clock",
+  "zeigt reihum Auslosung, Qualifizierte und Ergebnisse des Tages": "shows the draw, qualified entrants and results of the day in turn",
+  "{0} Starter": "{0} entrants",
+  "{0} Starter, {1} anwesend": "{0} entrants, {1} present",
+  "{0} Uhr": "{0}",
+  "{0} gemeldet, {1} anwesend": "{0} entered, {1} present",
+  "{0} läuft": "{0} running",
+  "{0} und {1}": "{0} and {1}",
+  "{0} – absolute Wertung": "{0} – absolute judging",
+  "▶ {0} läuft seit {1} Uhr": "▶ {0} running since {1}",
+  "✓ {0} von {1} bis {2} Uhr": "✓ {0} from {1} to {2}",
+  "‹ Turniere": "‹ Competitions",
+};
+const SPRACHWAHL = "tz-sprache";
+let sprache = "de";
+
+function sprachwahl() {
+  const a = new URLSearchParams(location.search).get("sprache");
+  if (a === "de" || a === "en") return a;
+  try { const w = localStorage.getItem(SPRACHWAHL); return w === "de" || w === "en" ? w : ""; } catch (e) { return ""; }
+}
+function englisch() { return sprache === "en"; }
+function T(deutsch, ...werte) {
+  const text = englisch() && EN[deutsch] || deutsch;
+  return text.replace(/\{(\d)\}/g, (m, i) => werte[i]);
+}
+function mitSprache(pfad) {
+  return englisch() && !/[?&]sprache=/.test(pfad) ? pfad + (pfad.includes("?") ? "&" : "?") + "sprache=en" : pfad;
+}
+// Verweise auf andere Anzeigen: nur eine bewusste Wahl weitergeben, sonst folgen sie der Veranstaltung.
+function mitWahl(pfad) {
+  const w = sprachwahl();
+  return w ? pfad + (pfad.includes("?") ? "&" : "?") + "sprache=" + w : pfad;
+}
+function planAdresse(flaeche, en) {
+  const p = new URLSearchParams();
+  if (flaeche) p.set("flaeche", flaeche);
+  if (en) p.set("sprache", "en");
+  return "/zeitplan" + (p.toString() ? "?" + p : "");
+}
+
+const seitentitel = document.title;
+async function holeSprache() {
+  let neu = sprachwahl();
+  if (!neu) {
+    try { neu = (await holeJson("/api/info")).sprache; } catch (e) { neu = sprache; }
+  }
+  sprache = neu === "en" ? "en" : "de";
+  document.documentElement.lang = sprache;
+  document.title = T(seitentitel);
+  document.getElementById("status").textContent = T("Verbindung unterbrochen – verbinde neu …");
+}
+
+function sprachknopf() {
+  const k = el("button", "knopf sprachknopf", englisch() ? "Deutsch" : "English"); k.type = "button";
+  k.lang = englisch() ? "de" : "en";
+  k.onclick = () => {
+    const w = englisch() ? "de" : "en";
+    try { localStorage.setItem(SPRACHWAHL, w); } catch (e) { /* gesperrt */ }
+    const u = new URL(location.href);
+    if (u.searchParams.has("sprache") || sprachwahl() !== w) u.searchParams.set("sprache", w);
+    history.replaceState(null, "", u);
+    location.reload();
+  };
+  return k;
+}
+
 function el(tag, klasse, text) {
   const e = document.createElement(tag);
   if (klasse) e.className = klasse;
@@ -21,7 +163,7 @@ function name(p) { return ((p.vorname || "") + " " + (p.nachname || "")).trim();
 function paarName(s) {
   return [name(s.partner), name(s.partnerin)].filter(Boolean).join(" / ");
 }
-function zahl(x) { return Number.isInteger(x) ? String(x) : String(x).replace(".", ","); }
+function zahl(x) { return Number.isInteger(x) || englisch() ? String(x) : String(x).replace(".", ","); }
 
 // Verbindet sich mit dem WebSocket und ruft bei "geaendert" `beiAenderung`.
 // Bei Verbindungsverlust wird alle 2 s neu verbunden.
@@ -33,10 +175,10 @@ async function halteVerbindung(beiAenderung) {
     try {
       if (!port) port = (await holeJson("/api/info")).websocketPort;
       const ws = new WebSocket("ws://" + location.hostname + ":" + port);
-      ws.onopen = () => { zeige(false); beiAenderung(); };
+      ws.onopen = () => { zeige(false); holeSprache().then(beiAenderung); };
       ws.onmessage = (m) => {
         // "leitung": Sitzungen der Turnierleitung geändert (z. B. widerrufen).
-        try { const e = JSON.parse(m.data).ereignis; if (e === "geaendert" || e === "leitung") beiAenderung(); } catch (e) { /* ignorieren */ }
+        try { const e = JSON.parse(m.data).ereignis; if (e === "geaendert" || e === "leitung") holeSprache().then(beiAenderung); } catch (e) { /* ignorieren */ }
       };
       ws.onclose = () => { zeige(true); setTimeout(verbinde, 2000); };
       ws.onerror = () => ws.close();
@@ -51,7 +193,7 @@ async function halteVerbindung(beiAenderung) {
 function startTabelle(turnier, zeilen) {
   const t = el("table");
   const kopf = el("tr");
-  ["Nr.", "Starter", "Verein"].forEach((s, i) => kopf.appendChild(el("th", i === 0 ? "zahl" : "", s)));
+  ["Nr.", "Starter", "Verein"].forEach((s, i) => kopf.appendChild(el("th", i === 0 ? "zahl" : "", T(s))));
   t.appendChild(kopf);
   zeilen.forEach((s) => {
     const z = el("tr");
@@ -66,12 +208,12 @@ function startTabelle(turnier, zeilen) {
 function ergebnisTabelle(erg, zeilen) {
   const t = el("table");
   const kopf = el("tr");
-  kopf.appendChild(el("th", "zahl", "Platz"));
-  kopf.appendChild(el("th", "zahl", "Nr."));
-  kopf.appendChild(el("th", "", "Starter"));
-  kopf.appendChild(el("th", "", "Verein"));
+  kopf.appendChild(el("th", "zahl", T("Platz")));
+  kopf.appendChild(el("th", "zahl", T("Nr.")));
+  kopf.appendChild(el("th", "", T("Starter")));
+  kopf.appendChild(el("th", "", T("Verein")));
   erg.taenze.forEach((x) => kopf.appendChild(el("th", "zahl", x)));
-  kopf.appendChild(el("th", "zahl", "Summe"));
+  kopf.appendChild(el("th", "zahl", T("Summe")));
   t.appendChild(kopf);
   zeilen.forEach((s) => {
     const z = el("tr");
@@ -102,8 +244,8 @@ function statusklasse(text) {
 
 async function ladeTurnier(id) {
   const [v, erg] = await Promise.all([
-    holeJson("/api/veranstaltung"),
-    holeJson("/api/turnier/" + encodeURIComponent(id) + "/ergebnis").catch(() => null),
+    holeJson(mitSprache("/api/veranstaltung")),
+    holeJson(mitSprache("/api/turnier/" + encodeURIComponent(id) + "/ergebnis")).catch(() => null),
   ]);
   const turnier = (v.turniere || []).find((t) => String(t.id) === String(id));
   return { v, turnier, erg };
@@ -113,40 +255,41 @@ async function ladeTurnier(id) {
 function seiteUebersicht() {
   const wurzel = document.getElementById("wurzel");
   const lade = async () => {
-    const v = await holeJson("/api/veranstaltung");
+    const v = await holeJson(mitSprache("/api/veranstaltung"));
     leere(wurzel);
     wurzel.appendChild(el("h1", "", v.titel || "Tanzturnier"));
+    wurzel.appendChild(sprachknopf());
     // Saalmonitor: Rotation über alle Turniere des Tages, je Fläche eine eigene.
     const saal = el("div", "kachel");
-    const saalTitel = el("div", "titel", "Saalmonitor");
-    saalTitel.appendChild(el("div", "hinweis", "zeigt reihum Auslosung, Qualifizierte und Ergebnisse des Tages"));
+    const saalTitel = el("div", "titel", T("Saalmonitor"));
+    saalTitel.appendChild(el("div", "hinweis", T("zeigt reihum Auslosung, Qualifizierte und Ergebnisse des Tages")));
     saal.appendChild(saalTitel);
-    const rot = el("a", "knopf", "Monitor (Rotation)"); rot.href = "/monitor";
+    const rot = el("a", "knopf", T("Monitor (Rotation)")); rot.href = mitWahl("/monitor");
     saal.appendChild(rot);
     (v.flaechen || []).forEach((f) => {
-      const k = el("a", "knopf", "Monitor Fläche " + (f.kuerzel || f.id)); k.href = "/monitor?flaeche=" + encodeURIComponent(f.id);
+      const k = el("a", "knopf", T("Monitor Fläche {0}", f.kuerzel || f.id)); k.href = mitWahl("/monitor?flaeche=" + encodeURIComponent(f.id));
       saal.appendChild(k);
     });
     wurzel.appendChild(saal);
     // Zeitplan-Displays: alle Flächen oder je Fläche eines, auch englisch.
     const plan = el("div", "kachel");
-    const planTitel = el("div", "titel", "Zeitplan");
-    planTitel.appendChild(el("div", "hinweis", "zeigt laufende und nächste Blöcke, Verspätung und Uhr"));
+    const planTitel = el("div", "titel", T("Zeitplan"));
+    planTitel.appendChild(el("div", "hinweis", T("zeigt laufende und nächste Blöcke, Verspätung und Uhr")));
     plan.appendChild(planTitel);
     const verweis = (text, adresse) => { const k = el("a", "knopf", text); k.href = adresse; plan.appendChild(k); };
-    verweis((v.flaechen || []).length > 1 ? "Alle Flächen" : "Zeitplan", "/zeitplan");
+    verweis((v.flaechen || []).length > 1 ? T("Alle Flächen") : T("Zeitplan"), planAdresse("", englisch()));
     if ((v.flaechen || []).length > 1)
-      v.flaechen.forEach((f) => verweis("Fläche " + (f.kuerzel || f.id), "/zeitplan?flaeche=" + encodeURIComponent(f.id)));
-    verweis("English", "/zeitplan?sprache=en");
+      v.flaechen.forEach((f) => verweis(T("Fläche {0}", f.kuerzel || f.id), planAdresse(f.id, englisch())));
+    verweis(englisch() ? "Deutsch" : "English", planAdresse("", !englisch()));
     wurzel.appendChild(plan);
-    if (!(v.turniere || []).length) wurzel.appendChild(el("p", "hinweis", "Noch keine Turniere."));
+    if (!(v.turniere || []).length) wurzel.appendChild(el("p", "hinweis", T("Noch keine Turniere.")));
     (v.turniere || []).forEach((t) => {
       const k = el("div", "kachel");
       const titel = el("div", "titel", t.titel);
-      titel.appendChild(el("div", "hinweis", turnierBeschreibung(t) + " · " + (t.starter || []).length + " Starter"));
+      titel.appendChild(el("div", "hinweis", turnierBeschreibung(t) + " · " + T("{0} Starter", (t.starter || []).length)));
       k.appendChild(titel);
-      const m = el("a", "knopf", "Monitor"); m.href = "/monitor?turnier=" + encodeURIComponent(t.id);
-      const b = el("a", "knopf", "Turnierleitung"); b.href = "/tablet#a=turnier&t=" + encodeURIComponent(t.id);
+      const m = el("a", "knopf", T("Monitor")); m.href = mitWahl("/monitor?turnier=" + encodeURIComponent(t.id));
+      const b = el("a", "knopf", T("Turnierleitung")); b.href = "/tablet#a=turnier&t=" + encodeURIComponent(t.id);
       k.appendChild(m); k.appendChild(b);
       wurzel.appendChild(k);
     });
@@ -172,10 +315,10 @@ function zeilenTabelle(b) {
   const mitPlatz = b.art === "ergebnis";
   const t = el("table", "liste");
   const kopf = el("tr");
-  if (mitPlatz) kopf.appendChild(el("th", "zahl", "Platz"));
-  kopf.appendChild(el("th", "zahl", "Nr."));
-  kopf.appendChild(el("th", "", "Starter"));
-  kopf.appendChild(el("th", "verein", "Verein"));
+  if (mitPlatz) kopf.appendChild(el("th", "zahl", T("Platz")));
+  kopf.appendChild(el("th", "zahl", T("Nr.")));
+  kopf.appendChild(el("th", "", T("Starter")));
+  kopf.appendChild(el("th", "verein", T("Verein")));
   t.appendChild(kopf);
   (b.zeilen || []).forEach((z) => {
     const r = el("tr");
@@ -192,7 +335,7 @@ function planTabelle(b) {
   const t = el("table", "plan");
   (b.bloecke || []).forEach((x) => {
     const r = el("tr", x.laeuft ? "laeuft" : "");
-    r.appendChild(el("td", "zahl", x.laeuft ? "▶ Jetzt" : x.zeit));
+    r.appendChild(el("td", "zahl", x.laeuft ? "▶ " + T("Jetzt") : x.zeit));
     r.appendChild(el("td", "", x.turnier || x.text));
     r.appendChild(el("td", "", x.turnier ? x.text : ""));
     t.appendChild(r);
@@ -261,7 +404,7 @@ function seiteRotation(wurzel) {
     const b = folge[index];
     wurzel.appendChild(bildschirm(b));
     const fuss = el("div", "fortschritt");
-    if (b.teile > 1) fuss.appendChild(el("span", "", "Teil " + b.teil + " von " + b.teile + " · "));
+    if (b.teile > 1) fuss.appendChild(el("span", "", T("Teil {0} von {1}", b.teil, b.teile) + " · "));
     fuss.appendChild(el("span", "", (index + 1) + " / " + folge.length));
     wurzel.appendChild(fuss);
   };
@@ -278,7 +421,7 @@ function seiteRotation(wurzel) {
   };
 
   const lade = async () => {
-    const d = await holeJson(anfrage);
+    const d = await holeJson(mitSprache(anfrage));
     titel = d.titel || "";
     if (d.version === version) { // gleicher Inhalt: weiterblättern wie bisher
       folge = Array.isArray(d.bildschirme) ? d.bildschirme : []; // nur Zeiten im Zeitplan können neu sein
@@ -312,14 +455,14 @@ function seiteMonitor() {
   const zeichne = () => {
     leere(wurzel);
     if (!daten || !daten.turnier) {
-      wurzel.appendChild(el("p", "hinweis", id ? "Turnier nicht gefunden." : "Bitte ?turnier=<Nummer> angeben."));
+      wurzel.appendChild(el("p", "hinweis", id ? T("Turnier nicht gefunden.") : T("Bitte ?turnier=<Nummer> angeben.")));
       return;
     }
     const { turnier, erg } = daten;
     const ergebnis = erg && erg.vollstaendig && erg.starter.length > 0;
     const kopf = el("div", "kopf");
     kopf.appendChild(el("h1", "", turnier.titel));
-    kopf.appendChild(el("div", "art", ergebnis ? "Endergebnis" : "Startliste"));
+    kopf.appendChild(el("div", "art", ergebnis ? T("Endergebnis") : T("Startliste")));
     wurzel.appendChild(kopf);
     const alle = ergebnis ? erg.starter : turnier.starter || [];
     const proSeite = Math.max(4, Math.floor((window.innerHeight * 0.74) / (window.innerHeight * 0.036 * 1.9)));
@@ -327,7 +470,7 @@ function seiteMonitor() {
     if (seite >= seiten) seite = 0;
     const teil = alle.slice(seite * proSeite, (seite + 1) * proSeite);
     wurzel.appendChild(ergebnis ? ergebnisTabelle(erg, teil) : startTabelle(turnier, teil));
-    if (seiten > 1) wurzel.appendChild(el("div", "seite", "Seite " + (seite + 1) + " von " + seiten));
+    if (seiten > 1) wurzel.appendChild(el("div", "seite", T("Seite {0} von {1}", seite + 1, seiten)));
   };
 
   const lade = async () => {
@@ -411,7 +554,7 @@ function seiteTablet() {
   };
 
   const api = async (pfad) => {
-    const antwort = await fetch(pfad, { cache: "no-store", headers: { Authorization: "Bearer " + sitzung } });
+    const antwort = await fetch(mitSprache(pfad), { cache: "no-store", headers: { Authorization: "Bearer " + sitzung } });
     if (antwort.status === 401) { ohneSitzung(); throw new Error("ohne Sitzung"); }
     if (!antwort.ok) throw new Error(pfad + ": " + antwort.status);
     return antwort.json();
@@ -421,13 +564,13 @@ function seiteTablet() {
   function zeigeKopplung(meldung) {
     leere(wurzel);
     const k = el("form", "kopplung");
-    k.appendChild(el("h1", "", "Turnierleitung"));
-    k.appendChild(el("p", "", "Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet der Turnierleitung …“ (auch im Reiter „Digis“)."));
+    k.appendChild(el("h1", "", T("Turnierleitung")));
+    k.appendChild(el("p", "", T("Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet der Turnierleitung …“ (auch im Reiter „Digis“).")));
     const feld = el("input", "codefeld");
     feld.type = "text"; feld.autocomplete = "off"; feld.autocapitalize = "characters"; feld.spellcheck = false;
-    feld.maxLength = 16; feld.setAttribute("aria-label", "Kopplungscode"); feld.placeholder = "Code";
+    feld.maxLength = 16; feld.setAttribute("aria-label", T("Kopplungscode")); feld.placeholder = "Code";
     k.appendChild(feld);
-    const knopf = el("button", "knopf haupt", "Koppeln"); knopf.type = "submit";
+    const knopf = el("button", "knopf haupt", T("Koppeln")); knopf.type = "submit";
     k.appendChild(knopf);
     const hinweis = el("p", "fehlerhinweis", meldung || "");
     k.appendChild(hinweis);
@@ -447,13 +590,14 @@ function seiteTablet() {
           lade();
           return;
         }
-        hinweis.textContent = a.status === 429 ? "Zu viele falsche Eingaben. Bitte " + (d.sekunden || 30) + " s warten."
-                                               : "Der Code stimmt nicht.";
+        hinweis.textContent = a.status === 429 ? T("Zu viele falsche Eingaben. Bitte {0} s warten.", d.sekunden || 30)
+                                               : T("Der Code stimmt nicht.");
       } catch (err) {
-        hinweis.textContent = "Keine Verbindung zum Turnierrechner.";
+        hinweis.textContent = T("Keine Verbindung zum Turnierrechner.");
       }
       knopf.disabled = false;
     };
+    k.appendChild(sprachknopf());
     wurzel.appendChild(k);
     feld.focus();
   }
@@ -462,22 +606,23 @@ function seiteTablet() {
   const leiste = (zurueck) => {
     const l = el("div", "kopfleiste");
     if (zurueck) {
-      const z = el("button", "knopf", "‹ Turniere"); z.type = "button";
+      const z = el("button", "knopf", T("‹ Turniere")); z.type = "button";
       z.onclick = () => { setzeAnker({ ansicht: "start" }); lade(); };
       l.appendChild(z);
     }
-    const b = el("button", "knopf", "Besetzung"); b.type = "button";
+    const b = el("button", "knopf", T("Besetzung")); b.type = "button";
     b.onclick = () => { setzeAnker({ ansicht: "besetzung" }); lade(); };
     l.appendChild(b);
-    const p = el("button", "knopf", "Zeitplan"); p.type = "button";
+    const p = el("button", "knopf", T("Zeitplan")); p.type = "button";
     p.onclick = () => { setzeAnker({ ansicht: "zeitplan" }); lade(); };
     l.appendChild(p);
+    l.appendChild(sprachknopf());
     return l;
   };
   const tabelle = (koepfe, zeilen, klasse) => {
     const t = el("table", klasse || "");
     const k = el("tr");
-    koepfe.forEach((h) => k.appendChild(el("th", h[1] || "", h[0])));
+    koepfe.forEach((h) => k.appendChild(el("th", h[1] || "", T(h[0]))));
     t.appendChild(k);
     zeilen.forEach((z) => t.appendChild(z));
     return t;
@@ -495,15 +640,15 @@ function seiteTablet() {
     document.querySelectorAll(".meldeknopf").forEach((k) => { k.disabled = true; });
     let grund = "";
     try {
-      const a = await fetch("/api/leitung/zeitplan/" + (zurueck ? "zurueck" : "start"), {
+      const a = await fetch(mitSprache("/api/leitung/zeitplan/" + (zurueck ? "zurueck" : "start")), {
         method: "POST", cache: "no-store",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + sitzung },
         body: JSON.stringify({ position }),
       });
       if (a.status === 401) { ohneSitzung(); return; }
-      if (!a.ok) grund = (await a.json().catch(() => ({}))).grund || "Das hat nicht geklappt.";
+      if (!a.ok) grund = (await a.json().catch(() => ({}))).grund || T("Das hat nicht geklappt.");
     } catch (e) {
-      grund = "Keine Verbindung zum Turnierrechner. Nicht gemeldet.";
+      grund = T("Keine Verbindung zum Turnierrechner. Nicht gemeldet.");
     }
     await lade();
     if (grund) alert(grund);
@@ -511,36 +656,36 @@ function seiteTablet() {
   const meldeknopf = (text, position, zurueck) => {
     const k = el("button", "knopf meldeknopf" + (zurueck ? "" : " aktiv"), text); k.type = "button";
     k.onclick = () => {
-      if (zurueck && !confirm("Den gemeldeten Beginn zurücknehmen?")) return;
+      if (zurueck && !confirm(T("Den gemeldeten Beginn zurücknehmen?"))) return;
       melde(position, zurueck);
     };
     return k;
   };
   const zeigeZeitplan = (d) => {
     leere(wurzel);
-    wurzel.appendChild(el("h1", "", "Zeitplan"));
+    wurzel.appendChild(el("h1", "", T("Zeitplan")));
     wurzel.appendChild(leiste(true));
-    if (!(d.flaechen || []).length) { wurzel.appendChild(el("p", "hinweis gross", "Der Zeitplan ist noch nicht veröffentlicht.")); return; }
+    if (!(d.flaechen || []).length) { wurzel.appendChild(el("p", "hinweis gross", T("Der Zeitplan ist noch nicht veröffentlicht."))); return; }
     wurzel.appendChild(el("p", "hinweis", d.tag));
     const gewaehlt = String(lsLies(LEITUNG.flaecheSchluessel, ""));
     const zeigen = d.flaechen.filter((f) => !gewaehlt || String(f.id) === gewaehlt);
     (zeigen.length ? zeigen : d.flaechen).forEach((f) => {
-      const h = el("h2", "", f.name ? "Fläche " + f.name : "Ohne Fläche");
+      const h = el("h2", "", f.name ? T("Fläche {0}", f.name) : T("Ohne Fläche"));
       if (f.verspaetung) h.appendChild(el("span", f.spaet ? "verspaetet" : "", " · " + f.verspaetung));
       wurzel.appendChild(h);
       f.punkte.forEach((b) => {
         const z = el("div", "planblock " + b.stand);
         const zeit = el("div", "zeit");
         zeit.appendChild(el("strong", "", (b.stand === "laeuft" ? "▶ " : b.stand === "beendet" ? "✓ " : "") + (b.zeit || "")));
-        if (b.geplant && b.geplant !== b.zeit) zeit.appendChild(el("div", "", "geplant " + b.geplant));
-        if (b.geschaetzt) zeit.appendChild(el("div", "", "geschätzt"));
+        if (b.geplant && b.geplant !== b.zeit) zeit.appendChild(el("div", "", T("geplant {0}", b.geplant)));
+        if (b.geschaetzt) zeit.appendChild(el("div", "", T("geschätzt")));
         z.appendChild(zeit);
         const was = el("div", "was");
         was.appendChild(el("strong", "", b.turnier || b.text));
         if (b.turnier) was.appendChild(el("div", "", b.text));
         z.appendChild(was);
-        if (b.startbar) z.appendChild(meldeknopf("Läuft jetzt", b.position, false));
-        if (b.ruecknehmbar) z.appendChild(meldeknopf("Start zurücknehmen", b.position, true));
+        if (b.startbar) z.appendChild(meldeknopf(T("Läuft jetzt"), b.position, false));
+        if (b.ruecknehmbar) z.appendChild(meldeknopf(T("Start zurücknehmen"), b.position, true));
         wurzel.appendChild(z);
       });
     });
@@ -549,29 +694,29 @@ function seiteTablet() {
   // ---- Startseite ----
   const zeigeStart = (u) => {
     leere(wurzel);
-    wurzel.appendChild(el("h1", "", u.titel || "Turnierleitung"));
+    wurzel.appendChild(el("h1", "", u.titel || T("Turnierleitung")));
     wurzel.appendChild(leiste(false));
     if ((u.flaechen || []).length > 1) {
       const wahl = el("div", "leiste");
       const gewaehlt = String(lsLies(LEITUNG.flaecheSchluessel, ""));
-      [{ id: "", kuerzel: "Alle Flächen" }].concat(u.flaechen).forEach((f) => {
-        const k = el("button", "knopf" + (String(f.id) === gewaehlt ? " aktiv" : ""), f.id === "" ? f.kuerzel : "Fläche " + (f.kuerzel || f.id));
+      [{ id: "", kuerzel: T("Alle Flächen") }].concat(u.flaechen).forEach((f) => {
+        const k = el("button", "knopf" + (String(f.id) === gewaehlt ? " aktiv" : ""), f.id === "" ? f.kuerzel : T("Fläche {0}", f.kuerzel || f.id));
         k.type = "button";
         k.onclick = () => { lsSchreib(LEITUNG.flaecheSchluessel, String(f.id)); lade(); };
         wahl.appendChild(k);
       });
       wurzel.appendChild(wahl);
     }
-    wurzel.appendChild(el("p", "hinweis", "Turniere am " + (u.tag || "")));
-    if (!(u.turniere || []).length) wurzel.appendChild(el("p", "hinweis", "Keine Turniere an diesem Tag."));
+    wurzel.appendChild(el("p", "hinweis", T("Turniere am {0}", u.tag || "")));
+    if (!(u.turniere || []).length) wurzel.appendChild(el("p", "hinweis", T("Keine Turniere an diesem Tag.")));
     const raster = el("div", "kacheln");
     (u.turniere || []).forEach((t) => {
       const k = el("button", "turnierkachel"); k.type = "button";
       k.appendChild(el("div", "titel", t.titel));
-      k.appendChild(el("div", "zeit", [t.uhrzeit ? t.uhrzeit + " Uhr" : "", t.flaeche ? "Fläche " + t.flaeche : ""].filter(Boolean).join(" · ")));
-      k.appendChild(el("div", "zustand status-" + statusklasse(t.zustand),
+      k.appendChild(el("div", "zeit", [t.uhrzeit ? T("{0} Uhr", t.uhrzeit) : "", t.flaeche ? T("Fläche {0}", t.flaeche) : ""].filter(Boolean).join(" · ")));
+      k.appendChild(el("div", "zustand status-" + statusklasse(t.zustandDe || t.zustand),
                        t.zustand + (t.runde ? " · " + t.runde : "")));
-      k.appendChild(el("div", "hinweis", t.starter + " Starter, " + t.anwesend + " anwesend"));
+      k.appendChild(el("div", "hinweis", T("{0} Starter, {1} anwesend", t.starter, t.anwesend)));
       k.onclick = () => { setzeAnker({ ansicht: "turnier", turnier: String(t.id), reiter: "starter" }); lade(); };
       raster.appendChild(k);
     });
@@ -581,17 +726,17 @@ function seiteTablet() {
   // ---- Besetzung ----
   const zeigeBesetzung = (b) => {
     leere(wurzel);
-    wurzel.appendChild(el("h1", "", "Besetzung"));
+    wurzel.appendChild(el("h1", "", T("Besetzung")));
     wurzel.appendChild(leiste(true));
     const liste = [];
-    if (b.veranstalter) liste.push(zeile([["Veranstalter"], [b.veranstalter]]));
-    if (b.ausrichter) liste.push(zeile([["Ausrichter"], [b.ausrichter]]));
+    if (b.veranstalter) liste.push(zeile([[T("Veranstalter")], [b.veranstalter]]));
+    if (b.ausrichter) liste.push(zeile([[T("Ausrichter")], [b.ausrichter]]));
     (b.funktionen || []).forEach((f) => f.personen.forEach((p) => liste.push(zeile([[f.aufgabe], [p.name + (p.verein ? " (" + p.verein + ")" : "")]]))));
     if (liste.length) wurzel.appendChild(tabelle([["Aufgabe"], ["Name"]], liste));
     (b.turniere || []).forEach((t) => {
       wurzel.appendChild(el("h2", "", t.titel));
       const z = (t.rollen || []).map((r) => zeile([[r.aufgabe], [r.name]]));
-      (t.wertungsgericht || []).forEach((w) => z.push(zeile([["Wertungsrichter " + w.kennung], [w.name + (w.verein ? " (" + w.verein + ")" : "")]])));
+      (t.wertungsgericht || []).forEach((w) => z.push(zeile([[T("Wertungsrichter {0}", w.kennung)], [w.name + (w.verein ? " (" + w.verein + ")" : "")]])));
       wurzel.appendChild(tabelle([["Aufgabe"], ["Name"]], z));
     });
   };
@@ -603,9 +748,9 @@ function seiteTablet() {
     knoten.onclick = () => knoten.classList.toggle("erledigt", marken.umschalten(bereich, id));
   };
   const loeschKnopf = (bereich) => {
-    const k = el("button", "knopf leise", "Alle Markierungen dieser Runde löschen"); k.type = "button";
+    const k = el("button", "knopf leise", T("Alle Markierungen dieser Runde löschen")); k.type = "button";
     k.onclick = () => {
-      if (!confirm("Alle Markierungen dieser Runde auf diesem Gerät löschen?")) return;
+      if (!confirm(T("Alle Markierungen dieser Runde auf diesem Gerät löschen?"))) return;
       marken.loeschen(bereich);
       document.querySelectorAll(".erledigt").forEach((n) => n.classList.remove("erledigt"));
     };
@@ -614,20 +759,20 @@ function seiteTablet() {
   const grund = (d) => { if (d.grund) { wurzel.appendChild(el("p", "hinweis gross", d.grund)); return true; } return false; };
 
   const teilStarter = (d) => {
-    wurzel.appendChild(el("p", "hinweis", d.gemeldet + " gemeldet, " + d.anwesend + " anwesend"));
+    wurzel.appendChild(el("p", "hinweis", T("{0} gemeldet, {1} anwesend", d.gemeldet, d.anwesend)));
     wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Verein"], ["Anwesenheit"]],
-      (d.zeilen || []).map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.verein], [s.anwesenheit, "anw " + s.anwesenheit.replace(/ /g, "-")]]))));
+      (d.zeilen || []).map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.verein], [s.anwesenheit, "anw " + (s.anwesenheitDe || s.anwesenheit).replace(/ /g, "-")]]))));
   };
   const teilVorstellung = (d, z) => {
     const bereich = z.turnier + "|vorstellung";
-    wurzel.appendChild(el("p", "hinweis", "Reihenfolge: " + d.grundlage + ", nach Startnummer. Antippen = vorgestellt."));
+    wurzel.appendChild(el("p", "hinweis", T("Reihenfolge: {0}, nach Startnummer. Antippen = vorgestellt.", d.grundlage)));
     const liste = el("div", "vorstellung");
     (d.zeilen || []).forEach((s) => {
       const k = el("div", "vorstellungszeile");
       k.appendChild(el("div", "nummer", s.startnummer));
       const text = el("div", "namen");
       if (s.teamname) text.appendChild(el("div", "name", s.teamname));
-      if (s.partner) text.appendChild(el("div", s.teamname ? "unter" : "name", s.partner + (s.partnerin ? " und " + s.partnerin : "")));
+      if (s.partner) text.appendChild(el("div", s.teamname ? "unter" : "name", s.partnerin ? T("{0} und {1}", s.partner, s.partnerin) : s.partner));
       text.appendChild(el("div", "unter", s.verein || ""));
       k.appendChild(text);
       abstreichbar(k, bereich, String(s.startnummer));
@@ -638,15 +783,15 @@ function seiteTablet() {
   };
   const teilAuslosung = (d, z) => {
     if (grund(d)) return;
-    if (d.passt === false) wurzel.appendChild(el("p", "fehlerhinweis", "Die Auslosung passt nicht mehr zum Starterfeld der Runde."));
+    if (d.passt === false) wurzel.appendChild(el("p", "fehlerhinweis", T("Die Auslosung passt nicht mehr zum Starterfeld der Runde.")));
     const bereich = z.turnier + "|" + d.runde + "|auslosung";
-    wurzel.appendChild(el("p", "hinweis", "Antippen = Gruppe aufgerufen."));
+    wurzel.appendChild(el("p", "hinweis", T("Antippen = Gruppe aufgerufen.")));
     (d.taenze || []).forEach((tanz, ti) => {
       wurzel.appendChild(el("h2", "", tanz.tanz));
       const reihe = el("div", "gruppen");
       tanz.gruppen.forEach((g, gi) => {
         const k = el("div", "gruppe");
-        k.appendChild(el("div", "gruppenname", "Gruppe " + (gi + 1)));
+        k.appendChild(el("div", "gruppenname", T("Gruppe {0}", gi + 1)));
         const n = el("div", "nummern");
         g.forEach((nr) => n.appendChild(el("span", "", nr)));
         k.appendChild(n);
@@ -666,36 +811,36 @@ function seiteTablet() {
         d.kreuzsummen.map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.kreuze, "zahl"]]))));
       return;
     }
-    wurzel.appendChild(el("h2", "", "Qualifiziert für die " + d.naechste + " (" + d.qualifiziert.length + ")"));
+    wurzel.appendChild(el("h2", "", T("Qualifiziert für die {0} ({1})", d.naechste, d.qualifiziert.length)));
     wurzel.appendChild(tabelle([["Nr.", "zahl"], ["Starter"], ["Kreuze", "zahl"]],
       d.qualifiziert.map((s) => zeile([[s.startnummer, "zahl"], [s.name], [s.kreuze === undefined ? "" : s.kreuze, "zahl"]]))));
-    wurzel.appendChild(el("h2", "", "Ausgeschieden (" + d.ausgeschieden.length + ")"));
+    wurzel.appendChild(el("h2", "", T("Ausgeschieden ({0})", d.ausgeschieden.length)));
     wurzel.appendChild(tabelle([["Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein"], ["Kreuze", "zahl"]],
       d.ausgeschieden.map((s) => zeile([[s.platz, "zahl"], [s.startnummer, "zahl"], [s.name], [s.verein], [s.kreuze === undefined ? "–" : s.kreuze, "zahl"]]))));
     if (d.aufstieg) wurzel.appendChild(el("p", "hinweis", d.aufstieg));
   };
   const teilWertung = (d) => {
-    if (d.rundenname) wurzel.appendChild(el("h2", "", d.rundenname + (d.art === "absolut" ? " – absolute Wertung" : "")));
+    if (d.rundenname) wurzel.appendChild(el("h2", "", d.art === "absolut" ? T("{0} – absolute Wertung", d.rundenname) : d.rundenname));
     if (grund(d)) return;
     const huelle = el("div", "breit");
     const t = el("table", "wertung");
     const k1 = el("tr"), k2 = el("tr");
     const fest = (tag, text, klasse) => el(tag, "fest " + (klasse || ""), text);
-    k1.appendChild(fest("th", "", "zahl")); k2.appendChild(fest("th", "Nr.", "zahl"));
+    k1.appendChild(fest("th", "", "zahl")); k2.appendChild(fest("th", T("Nr."), "zahl"));
     const wr = d.wertungsrichter || [];
     if (d.art === "absolut") {
       d.taenze.forEach((tanz) => { k1.appendChild(el("th", "zahl", "")); k2.appendChild(el("th", "zahl", tanz)); });
-      ["Punkte", "Platz"].forEach((h) => { k1.appendChild(el("th", "", "")); k2.appendChild(el("th", "zahl", h)); });
+      ["Punkte", "Platz"].forEach((h) => { k1.appendChild(el("th", "", "")); k2.appendChild(el("th", "zahl", T(h))); });
     } else {
       d.taenze.forEach((tanz) => {
         const spalten = (d.nurSumme ? 0 : wr.length) + (d.art === "endrunde" ? 1 : 0);
         if (!spalten) return;
         const h = el("th", "tanz", tanz); h.colSpan = spalten; k1.appendChild(h);
         if (!d.nurSumme) wr.forEach((w) => k2.appendChild(el("th", "zahl", w)));
-        if (d.art === "endrunde") k2.appendChild(el("th", "zahl tp", "Pl."));
+        if (d.art === "endrunde") k2.appendChild(el("th", "zahl tp", T("Pl.")));
       });
       const schluss = d.art === "endrunde" ? ["Summe", "Platz"] : ["Σ"];
-      schluss.forEach((h) => { k1.appendChild(el("th", "", "")); k2.appendChild(el("th", "zahl", h)); });
+      schluss.forEach((h) => { k1.appendChild(el("th", "", "")); k2.appendChild(el("th", "zahl", T(h))); });
     }
     t.appendChild(k1); t.appendChild(k2);
     (d.zeilen || []).forEach((z) => {
@@ -718,11 +863,11 @@ function seiteTablet() {
     wurzel.appendChild(huelle);
     if (d.skating) wurzel.appendChild(el("p", "hinweis", d.skating));
     (d.hinweise || []).forEach((h) => wurzel.appendChild(el("p", "hinweis", h)));
-    if ((d.zeilen || []).some((z) => z.geteilt)) wurzel.appendChild(el("p", "hinweis", "* geteilter Platz"));
+    if ((d.zeilen || []).some((z) => z.geteilt)) wurzel.appendChild(el("p", "hinweis", T("* geteilter Platz")));
   };
   const teilErgebnis = (d) => {
     if (grund(d)) return;
-    if (!d.abgeschlossen) wurzel.appendChild(el("p", "fehlerhinweis", "Turnier noch nicht abgeschlossen – Ergebnis nicht veröffentlichen."));
+    if (!d.abgeschlossen) wurzel.appendChild(el("p", "fehlerhinweis", T("Turnier noch nicht abgeschlossen – Ergebnis nicht veröffentlichen.")));
     wurzel.appendChild(tabelle([["Platz", "zahl"], ["Nr.", "zahl"], ["Starter"], ["Verein"]],
       (d.zeilen || []).map((s) => zeile([[s.platz, "zahl" + (s.geteilt ? " geteilt" : "")], [s.startnummer, "zahl"], [s.name], [s.verein]]))));
   };
@@ -730,19 +875,19 @@ function seiteTablet() {
   const zeigeTurnier = (kopf, teil, z) => {
     leere(wurzel);
     wurzel.appendChild(el("h1", "", kopf.titel));
-    wurzel.appendChild(el("p", "statusband status-" + statusklasse(kopf.zustand),
-                          [kopf.uhrzeit ? kopf.uhrzeit + " Uhr" : "", kopf.flaeche ? "Fläche " + kopf.flaeche : "",
+    wurzel.appendChild(el("p", "statusband status-" + statusklasse(kopf.zustandDe || kopf.zustand),
+                          [kopf.uhrzeit ? T("{0} Uhr", kopf.uhrzeit) : "", kopf.flaeche ? T("Fläche {0}", kopf.flaeche) : "",
                            kopf.zustand].filter(Boolean).join(" · ")));
     wurzel.appendChild(leiste(true));
     if (kopf.block) {
       const b = kopf.block;
       const band = el("div", "blockband");
       if (b.startbar) {
-        band.appendChild(meldeknopf(b.was + " läuft", b.position, false));
-        if (b.geplant) band.appendChild(el("span", "", "geplant um " + b.geplant + " Uhr"));
+        band.appendChild(meldeknopf(T("{0} läuft", b.was), b.position, false));
+        if (b.geplant) band.appendChild(el("span", "", T("geplant um {0} Uhr", b.geplant)));
       } else {
-        band.appendChild(el("span", "", b.bis ? "✓ " + b.was + " von " + b.seit + " bis " + b.bis + " Uhr" : "▶ " + b.was + " läuft seit " + b.seit + " Uhr"));
-        if (!b.bis) band.appendChild(meldeknopf("Start zurücknehmen", b.position, true));
+        band.appendChild(el("span", "", b.bis ? T("✓ {0} von {1} bis {2} Uhr", b.was, b.seit, b.bis) : T("▶ {0} läuft seit {1} Uhr", b.was, b.seit)));
+        if (!b.bis) band.appendChild(meldeknopf(T("Start zurücknehmen"), b.position, true));
       }
       wurzel.appendChild(band);
     }
@@ -751,7 +896,7 @@ function seiteTablet() {
       const info = (kopf.reiter || {})[id] || { daten: false };
       const k = el("button", "reiterknopf" + (id === z.reiter ? " aktiv" : "") + (info.daten ? "" : " leer"));
       k.type = "button";
-      k.appendChild(el("span", "", text));
+      k.appendChild(el("span", "", T(text)));
       if (!info.daten && info.grund) k.appendChild(el("small", "", info.grund));
       k.onclick = () => { setzeAnker(Object.assign({}, z, { reiter: id })); window.scrollTo(0, 0); lade(); };
       reiter.appendChild(k);
@@ -767,7 +912,7 @@ function seiteTablet() {
       });
       wurzel.appendChild(wahl);
       const aktuell = kopf.runden.find((r) => String(r.index) === String(teil.runde));
-      if (aktuell && z.reiter !== "zwischenstand") wurzel.appendChild(el("p", "hinweis", "Stand: " + aktuell.stand));
+      if (aktuell && z.reiter !== "zwischenstand") wurzel.appendChild(el("p", "hinweis", T("Stand: {0}", aktuell.stand)));
     }
     const zeichner = { starter: teilStarter, vorstellung: teilVorstellung, auslosung: teilAuslosung,
                        zwischenstand: teilZwischenstand, wertung: teilWertung, ergebnis: teilErgebnis }[z.reiter] || teilStarter;
@@ -816,6 +961,8 @@ function seiteTablet() {
 }
 
 const seitenart = document.body.className;
-if (seitenart === "seite-monitor") seiteMonitor();
-else if (seitenart === "seite-tablet") seiteTablet();
-else seiteUebersicht();
+holeSprache().then(() => {
+  if (seitenart === "seite-monitor") seiteMonitor();
+  else if (seitenart === "seite-tablet") seiteTablet();
+  else seiteUebersicht();
+});

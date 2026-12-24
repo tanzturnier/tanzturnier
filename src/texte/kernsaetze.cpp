@@ -1,13 +1,13 @@
 #include "kernsaetze.h"
 
-#include "anzeigenamen.h"
-
 #include "kern/begriffe.h"
+#include "kern/programm.h"
 
-#include <QCoreApplication>
 #include <QHash>
 #include <QList>
+#include <QMutex>
 #include <QRegularExpression>
+#include <QTranslator>
 
 #include <algorithm>
 
@@ -18,6 +18,23 @@ namespace {
 constexpr const char *kVorlagen[] = {
 #include "kernvorlagen.inc"
 };
+
+QString q(const std::string &s) { return QString::fromStdString(s); }
+
+// Übersetzung aus dem Kontext „Kern“, sonst der deutsche Text.
+QString nachgeschlagen(const char *deutsch)
+{
+    static const QTranslator *t = [] {
+        auto *neu = new QTranslator;
+        if (!neu->load(QStringLiteral(":/i18n/tanzturnier_en.qm")))
+            qWarning("Englische Übersetzung (tanzturnier_en.qm) ist nicht eingebaut; Meldungen bleiben deutsch.");
+        return neu;
+    }();
+    const QString s = t->translate("Kern", deutsch);
+    return s.isEmpty() ? QString::fromUtf8(deutsch) : s;
+}
+
+QString rundenname(const QString &t) { return q(englischerRundenname(t.toStdString())); }
 
 struct Vorlage {
     QStringList fest;   // feste Stücke, dazwischen steht je ein Wert
@@ -74,8 +91,11 @@ const QList<Vorlage> &vorlagen()
     static const QList<Vorlage> liste = [] {
         QList<Vorlage> l;
         for (const char *deutsch : kVorlagen)
-            l << zerlege(QString::fromUtf8(deutsch), QCoreApplication::translate("Kern", deutsch));
-        std::stable_sort(l.begin(), l.end(), [](const Vorlage &a, const Vorlage &b) { return a.laenge > b.laenge; });
+            l << zerlege(QString::fromUtf8(deutsch), nachgeschlagen(deutsch));
+        // Bei gleich vielen Buchstaben zuerst die mit mehr Werten: „Gruppe %1: %2“ vor „Gruppe %1“.
+        std::stable_sort(l.begin(), l.end(), [](const Vorlage &a, const Vorlage &b) {
+            return a.laenge != b.laenge ? a.laenge > b.laenge : a.nummern.size() > b.nummern.size();
+        });
         return l;
     }();
     return liste;
@@ -117,20 +137,25 @@ bool mehrteilig(const QString &s)
 // Runden, Tänze, Startgruppen und Beträge; sonst leer.
 QString begriff(const QString &t)
 {
-    if (const QString s = QCoreApplication::translate("Kern", t.toUtf8().constData()); s != t)
+    if (const QString s = nachgeschlagen(t.toUtf8().constData()); s != t)
         return s;
-    if (const QString s = anzeigeRundenname(t); s != t)
+    if (const QString s = rundenname(t); s != t)
         return s;
-    if (const QString s = anzeigeBlocktitel(t.toStdString()); s != t)
+    if (const QString s = q(blockTitel(t.toStdString(), true)); s != t)
         return s;
     // Startgruppe ohne Punkt („Jug“, „Jun II“), wie in der Doppelstarttabelle.
     static const QRegularExpression gruppe(QStringLiteral("^(Kin|Jun|Jug|Hgr|Sen|Mas)( [IVX]+)?$"));
     if (const auto m = gruppe.match(t); m.hasMatch())
-        return anzeigeBezeichnung(m.captured(1) + u'.' + m.captured(2));
+        return q(englischeBezeichnung((m.captured(1) + u'.' + m.captured(2)).toStdString()));
+    // Runde im Satz (rundeMitArtikel): „die Endrunde“, „das Große Finale“.
+    if (t.startsWith(QLatin1String("die ")) || t.startsWith(QLatin1String("das ")))
+        for (QString runde : {t.mid(4), t.mid(4).replace(QLatin1String("e Finale"), QLatin1String("es Finale"))})
+            if (const QString s = rundenname(runde); s != runde)
+                return QStringLiteral("the ") + s;
     // Anzahl vor einem festen Text („1 Fehler im Wertungsgericht“).
     static const QRegularExpression anzahl(QStringLiteral("^(\\d+ )(.+)$"));
     if (const auto m = anzahl.match(t); m.hasMatch())
-        if (const QString s = QCoreApplication::translate("Kern", m.captured(2).toUtf8().constData()); s != m.captured(2))
+        if (const QString s = nachgeschlagen(m.captured(2).toUtf8().constData()); s != m.captured(2))
             return m.captured(1) + s;
     return {};
 }
@@ -222,9 +247,13 @@ QString nachTeilen(const QString &text, int tiefe)
 QString uebersetze(const QString &text, int tiefe)
 {
     const QString kern = text.trimmed();
-    if (tiefe > 8 || ohneBuchstaben(kern))
+    if (tiefe > 8)
         return text;
-    static QHash<QString, QString> bekannt; // nur im Oberflächenfaden
+    if (ohneBuchstaben(kern)) { // „1,5“ → „1.5“; Aufzählungen haben ein Leerzeichen
+        static const QRegularExpression dezimal(QStringLiteral("^([-−+]?\\d+),(\\d+)( ?%)?$"));
+        return dezimal.match(kern).hasMatch() ? QString(text).replace(u',', u'.') : text;
+    }
+    static QHash<QString, QString> bekannt; // geschützt durch uebersetzeKernsatz
     if (const auto it = bekannt.constFind(text); it != bekannt.cend())
         return *it;
 
@@ -240,7 +269,7 @@ QString uebersetze(const QString &text, int tiefe)
     if (s.isEmpty())
         s = nachVorlage(kern, tiefe, false);
     if (s.isEmpty())
-        s = anzeigeBezeichnung(kern);
+        s = q(englischeBezeichnung(kern.toStdString()));
     if (const qsizetype vorn = text.indexOf(kern); vorn > 0 || kern.size() < text.size())
         s = text.left(vorn) + s + text.mid(vorn + kern.size());
     if (bekannt.size() > 4000)
@@ -251,7 +280,12 @@ QString uebersetze(const QString &text, int tiefe)
 
 } // namespace
 
-QString uebersetzeKernsatz(const QString &deutsch) { return uebersetze(deutsch, 0); }
+QString uebersetzeKernsatz(const QString &deutsch)
+{
+    static QMutex sperre; // Druck und Server dürfen aus eigenen Fäden rufen
+    const QMutexLocker halter(&sperre);
+    return uebersetze(deutsch, 0);
+}
 
 QStringList kernvorlagen()
 {

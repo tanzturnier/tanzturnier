@@ -11,6 +11,7 @@
 #include "runden.h"
 #include "stichrundendialog.h"
 #include "ajsdialog.h"
+#include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/equality.h"
 #include "kern/engine.h"
@@ -1974,9 +1975,9 @@ void AblaufSeite::nachmeldeDialog()
     m.anwesenheit = Anwesenheit::Anwesend;
     m.sonderstart = static_cast<Sonderstart>(art->currentData().toInt());
     vermerke(*t, jetzt(), "Nachmeldung",
-             "Nr. " + std::to_string(m.startnummer) + " nachgemeldet"
-                 + (m.sonderstart == Sonderstart::Keine ? std::string(".")
-                                                        : " als " + sonderstartName(m.sonderstart).toStdString() + "."));
+             m.sonderstart == Sonderstart::Keine
+                 ? satz("Nr. %1 nachgemeldet.", m.startnummer)
+                 : satz("Nr. %1 nachgemeldet als %2.", m.startnummer, m.sonderstart == Sonderstart::Aufsteiger ? SATZTEXT("Aufsteiger") : SATZTEXT("mittanzender Sieger")));
     geaendert();
     fuelleCheckin();
     aktualisiereStatus();
@@ -2105,8 +2106,8 @@ void AblaufSeite::waehleWertungsverfahren()
                         : stelleRundeAufKreuzeUm(*t, ri, &fehler);
     if (ok) {
         vermerke(*t, jetzt(), "AJS",
-                 ajs ? "Runde auf absolute Wertung (AJS " + r->ajs.regeln.fassung + ") umgestellt"
-                     : "Runde auf Kreuze/Skating zurückgestellt");
+                 ajs ? satz("Runde auf absolute Wertung (AJS %1) umgestellt", r->ajs.regeln.fassung)
+                     : satz("Runde auf Kreuze/Skating zurückgestellt"));
         geaendert();
     } else {
         meldung(tr("Wertungssystem"), kernText(fehler));
@@ -2205,7 +2206,7 @@ void AblaufSeite::wrGruppenDialog()
     if (!fuehreAus(d))
         return;
     r->wrGruppen = probe().wrGruppen;
-    vermerke(*t, jetzt(), "Auslosung", rundenName(*t, t->ablauf.runde) + ": Wertungsrichter-Gruppen von Hand eingetragen.");
+    vermerke(*t, jetzt(), "Auslosung", satz("%1: Wertungsrichter-Gruppen von Hand eingetragen.", rundenName(*t, t->ablauf.runde)));
     geaendert();
     fuelleRundenermittlung();
     aktualisiereStatus();
@@ -2244,8 +2245,7 @@ void AblaufSeite::rueckeNachAn(const std::vector<int> &nummern)
     std::string liste;
     for (int n : nummern)
         liste += (liste.empty() ? "" : ", ") + std::to_string(n);
-    vermerke(*t, jetzt(), "Nachrücken", "Der Turnierleiter lässt Nr. " + liste + " in die " + rundenName(*t, t->ablauf.runde)
-                                            + " nachrücken.");
+    vermerke(*t, jetzt(), "Nachrücken", satz("Der Turnierleiter lässt Nr. %1 in die %2 nachrücken.", liste, rundenName(*t, t->ablauf.runde)));
     geaendert();
     fuelleSchritt();
     aktualisiereStatus();
@@ -2425,7 +2425,7 @@ void AblaufSeite::fuelleZufaellig()
         return;
     }
     // Steht im Turnierbericht: die Wertungen stammen nicht von Wertungsrichtern.
-    vermerke(*t, jetzt(), "Testmodus", rundenName(*t, ri) + ": offene Wertungen zufällig ausgefüllt.");
+    vermerke(*t, jetzt(), "Testmodus", satz("%1: offene Wertungen zufällig ausgefüllt.", rundenName(*t, ri)));
     geaendert();
     aktualisiere();
     if (m_weiter->isEnabled())
@@ -2452,7 +2452,7 @@ bool AblaufSeite::testWertung()
                         [](const Schnittoption &o) { return o.paare >= 2 && o.zulaessigkeit != Zulaessigkeit::Unzulaessig; }))
             break;
     }
-    vermerke(*t, jetzt(), "Testmodus", rundenName(*t, ri) + ": offene Wertungen zufällig ausgefüllt.");
+    vermerke(*t, jetzt(), "Testmodus", satz("%1: offene Wertungen zufällig ausgefüllt.", rundenName(*t, ri)));
     geaendert();
     aktualisiere();
     return true;
@@ -2701,8 +2701,8 @@ void AblaufSeite::trageSchrittvermerkEin(int startnummer, bool disqualifikation)
         return;
     setzeSchrittvermerk(*r, startnummer, disqualifikation);
     vermerke(*t, jetzt(), "Kontrollkommission",
-             "Nr. " + std::to_string(startnummer) + ": "
-                 + (disqualifikation ? "Disqualifikation" : "Verwarnung") + " wegen Schrittbegrenzung (TSO F I 10)");
+             disqualifikation ? satz("Nr. %1: Disqualifikation wegen Schrittbegrenzung (TSO F I 10)", startnummer)
+                              : satz("Nr. %1: Verwarnung wegen Schrittbegrenzung (TSO F I 10)", startnummer));
     geaendert();
     fuelleWertung();
     aktualisiereStatus();
@@ -2716,7 +2716,7 @@ void AblaufSeite::entferneSchrittvermerkFuer(int startnummer)
         return;
     entferneSchrittvermerk(*r, startnummer);
     vermerke(*t, jetzt(), "Kontrollkommission",
-             "Nr. " + std::to_string(startnummer) + ": Vermerk wegen Schrittbegrenzung zurückgenommen");
+             satz("Nr. %1: Vermerk wegen Schrittbegrenzung zurückgenommen", startnummer));
     geaendert();
     fuelleWertung();
     aktualisiereStatus();
@@ -3022,15 +3022,15 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
         return false;
     }
     auto name = [](const Wertungsrichter *w, int id) { return w ? w->kennung + " " + w->name : std::to_string(id); };
-    std::string text = "Ersatzwertungsrichter " + name(neu, neuId) + " für " + name(alt, altId) + " ab "
-                       + (turnierHatBegonnen(*t) ? "der nächsten Runde" : "Turnierbeginn");
+    std::string text = turnierHatBegonnen(*t)
+                           ? satz("Ersatzwertungsrichter %1 für %2 ab der nächsten Runde", name(neu, neuId), name(alt, altId))
+                           : satz("Ersatzwertungsrichter %1 für %2 ab Turnierbeginn", name(neu, neuId), name(alt, altId));
     if (e.regel == Ersatzregel::NurDurchChairperson)
-        text = "Entscheidung der Chairperson " + cp->name + " (" + tsoFundstelle(fassung, Fundstelle::ErsatzDurchChairperson)
-               + "): " + text;
+        text = satz("Entscheidung der Chairperson %1 (%2): %3", cp->name, tsoFundstelle(fassung, Fundstelle::ErsatzDurchChairperson), text);
     else
         text += " (" + tsoFundstelle(fassung, Fundstelle::ErsatzBeiTurnierbeginn) + ")";
     if (!begruendung.trimmed().isEmpty())
-        text += ". Begründung: " + begruendung.trimmed().toStdString();
+        text += satz(". Begründung: %1", begruendung.trimmed().toStdString());
     vermerke(*t, jetzt(), e.regel == Ersatzregel::NurDurchChairperson ? "Chairperson" : "Wertungsgericht", text);
     geaendert();
     aktualisiereStatus();
@@ -3043,8 +3043,8 @@ void AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
     if (!t)
         return;
     const Wertungsrichter *w = findeWertungsrichter(*m_k.v, wrId);
-    std::string text = "Wertungsrichter " + (w ? w->kennung + " " + w->name : std::to_string(wrId)) + " fällt aus ("
-                       + rundenName(*t, t->ablauf.runde) + ")";
+    std::string text = satz("Wertungsrichter %1 fällt aus (%2)", w ? w->kennung + " " + w->name : std::to_string(wrId),
+                            rundenName(*t, t->ablauf.runde));
     if (!begruendung.isEmpty())
         text += ": " + begruendung.toStdString();
     if (abNaechsterRundeOhne) {
@@ -3055,11 +3055,11 @@ void AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
         std::vector<int> neu = t->wertungsrichterIds;
         neu.erase(std::remove(neu.begin(), neu.end(), wrId), neu.end());
         setzeWertungsrichter(*t, neu);
-        text += ". Ab der nächsten Runde wird mit den verbliebenen " + std::to_string(neu.size())
-                + " Wertungsrichtern weitergewertet (kein Austausch während des Turniers, "
-                + tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter) + ").";
+        text += satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet "
+                     "(kein Austausch während des Turniers, %2).",
+                     neu.size(), tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter));
     } else {
-        text += ". Vorerst nur vermerkt.";
+        text += satz(". Vorerst nur vermerkt.");
     }
     vermerke(*t, jetzt(), "Wertungsgericht", text);
     geaendert();
@@ -3336,8 +3336,10 @@ bool AblaufSeite::weiter()
             }
             const Runde &rr = t->runden[static_cast<size_t>(ri)];
             vermerke(*t, jetzt(), "Schnitt",
-                     rundenName(*t, ri) + ": " + std::to_string(paare) + " Paare weiter in " + rundeMitArtikel(rundenName(*t, rundeDerGewaehlten(*t, ri)))
-                         + (rr.schnittBegruendung.empty() ? "." : " – " + rr.schnittBegruendung));
+                     rr.schnittBegruendung.empty()
+                         ? satz("%1: %2 Paare weiter in %3.", rundenName(*t, ri), paare, rundeMitArtikel(rundenName(*t, rundeDerGewaehlten(*t, ri))))
+                         : satz("%1: %2 Paare weiter in %3 – %4", rundenName(*t, ri), paare,
+                                rundeMitArtikel(rundenName(*t, rundeDerGewaehlten(*t, ri))), rr.schnittBegruendung));
         }
         schrittWeiter(*t);
         break;
@@ -3352,7 +3354,7 @@ bool AblaufSeite::weiter()
                                                  "„Turnier wieder öffnen“ möglich (mit Vermerk).")))
             return false;
         schliesseTurnierAb(*t, jetzt());
-        vermerke(*t, jetzt(), "Abschluss", "Turnier abgeschlossen.");
+        vermerke(*t, jetzt(), "Abschluss", satz("Turnier abgeschlossen."));
         break;
     }
     geaendert();
