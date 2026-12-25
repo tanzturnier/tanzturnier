@@ -3,9 +3,9 @@
 # (Qt-Modulnamen, Versionsnummern der Actions, Pfade).
 name: build
 
+# Nur von Hand (Entscheidung vom 2026-12-25): kein automatischer Build bei Push oder Pull Request.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 env:
   QT_VERSION: "6.8.3"
