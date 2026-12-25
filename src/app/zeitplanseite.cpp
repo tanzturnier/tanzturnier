@@ -173,6 +173,7 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     connect(m_regeln, &QPushButton::clicked, this, &ZeitplanSeite::zeigeRegeln);
     kopf->addWidget(m_regeln);
     m_drucken = knopf(tr("Drucken …"), this);
+    setzeDrucksymbol(m_drucken);
     m_veroeffentlichen = knopf(tr("Veröffentlichen …"), this);
     m_veroeffentlichen->setToolTip(tr("Die geplanten Zeiten festschreiben. An ihnen wird am Turniertag die Verspätung gemessen."));
     m_displays = knopf(tr("Displays …"), this);
