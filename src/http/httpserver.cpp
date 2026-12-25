@@ -1,6 +1,7 @@
 #include "http/httpserver.h"
 #include "http/httpverbindung.h"
 
+#include <QNetworkProxy>
 #include <QJsonDocument>
 #include <QPointer>
 #include <QTcpServer>
@@ -149,6 +150,7 @@ bool HttpServer::oeffne(const QHostAddress &adresse, quint16 port)
 {
     schliesse();
     auto *tcp = new QTcpServer(this);
+    tcp->setProxy(QNetworkProxy::NoProxy);
     if (!tcp->listen(adresse, port)) {
         delete tcp;
         return false;

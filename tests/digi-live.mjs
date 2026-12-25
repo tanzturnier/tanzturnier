@@ -36,7 +36,7 @@ assert.equal(anfragen.length, 1);
 anfragen.shift().antwort({ revision: 1 });
 await setImmediate();
 assert.deepEqual(anfragen[0].body, { revision: 3, werte: [[0, 1]], werte2: [], verworfen: 0 });
-assert.equal(text.textContent, "noch nicht bestätigt");
+assert.equal(text.textContent, "↻ sendet");
 anfragen.shift().reject(new Error("offline"));
 await setImmediate();
 assert.equal(bogenVon(r).gesendet, 1);
@@ -46,7 +46,7 @@ await setImmediate();
 assert.equal(anfragen[0].body.revision, 3);
 anfragen.shift().antwort({ revision: 3 });
 await neu;
-assert.equal(text.textContent, "am Rechner gesichert");
+assert.equal(text.textContent, "✓ gesichert");
 assert.equal(bogenVon(r).gesendet, 3);
 // Turnierrechner neu gestartet, die letzte Quittung (Rev. 3) lag noch nicht
 // auf Platte: der Server kennt nur Rev. 2, das Gerät sendet Rev. 3 erneut.

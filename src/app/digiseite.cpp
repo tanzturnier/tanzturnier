@@ -107,6 +107,7 @@ public:
         l->addWidget(m_tabelle, 1);
         auto *knoepfe = new QHBoxLayout;
         auto *drucken = new QPushButton(tr("Drucken …"));
+        setzeDrucksymbol(drucken);
         auto *zu = new QPushButton(tr("Schließen"));
         knoepfe->addStretch();
         knoepfe->addWidget(drucken);
@@ -354,12 +355,6 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     aktionen->addWidget(m_frei);
     aktionen->addWidget(m_sperren);
     aktionen->addStretch();
-    auto *tablet = new QPushButton(tr("Tablet der Turnierleitung …"));
-    aktionen->addWidget(tablet);
-    connect(tablet, &QPushButton::clicked, this, [this] {
-        if (m_k.server)
-            zeigeTabletDialog(*m_k.server, this);
-    });
     info->addLayout(aktionen);
     oben->addLayout(info, 1);
     l->addLayout(oben);
@@ -405,9 +400,10 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     teilung->setChildrenCollapsible(false);
     l->addWidget(teilung, 1);
     auto *unten = new QHBoxLayout;
-    m_korrektur = new QPushButton(tr("Ausgewählten Bogen korrigieren …"));
+    m_korrektur = new QPushButton(tr("Bogen korrigieren …"));
     unten->addWidget(m_korrektur);
     auto *pinListe = new QPushButton(tr("WR-PIN-Liste drucken …"));
+    setzeDrucksymbol(pinListe);
     auto *protokoll = new QPushButton(tr("Protokoll …"));
     unten->addWidget(pinListe);
     unten->addWidget(protokoll);

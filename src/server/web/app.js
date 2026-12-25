@@ -24,7 +24,7 @@ const EN = {
   "Ausrichter": "Host",
   "Besetzung": "Officials",
   "Bitte ?turnier=<Nummer> angeben.": "Please add ?turnier=<number>.",
-  "Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet der Turnierleitung …“ (auch im Reiter „Digis“).": "Please enter the pairing code. It is shown on the competition computer in the competition window at the top right under “Tablet for officials …” (also in the “Devices” tab).",
+  "Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet koppeln …“.": "Please enter the pairing code. It is shown on the competition computer in the competition window at the top right under “Pair tablet …”.",
   "Das hat nicht geklappt.": "That did not work.",
   "Den gemeldeten Beginn zurücknehmen?": "Undo the reported start?",
   "Der Code stimmt nicht.": "The code is not correct.",
@@ -41,7 +41,7 @@ const EN = {
   "Koppeln": "Pair",
   "Kopplungscode": "Pairing code",
   "Kreuze": "Marks",
-  "Läuft jetzt": "Running now",
+  "▶ Start melden": "▶ Report start",
   "Monitor": "Monitor",
   "Monitor (Rotation)": "Monitor (rotation)",
   "Monitor Fläche {0}": "Monitor floor {0}",
@@ -57,7 +57,7 @@ const EN = {
   "Saalmonitor": "Hall monitor",
   "Seite {0} von {1}": "Page {0} of {1}",
   "Stand: {0}": "Status: {0}",
-  "Start zurücknehmen": "Undo start",
+  "↶ Start zurücknehmen": "↶ Undo start",
   "Starter": "Entrants",
   "Startliste": "Start list",
   "Summe": "Total",
@@ -83,7 +83,7 @@ const EN = {
   "{0} Starter, {1} anwesend": "{0} entrants, {1} present",
   "{0} Uhr": "{0}",
   "{0} gemeldet, {1} anwesend": "{0} entered, {1} present",
-  "{0} läuft": "{0} running",
+  "▶ Start melden: {0}": "▶ Report start: {0}",
   "{0} und {1}": "{0} and {1}",
   "{0} – absolute Wertung": "{0} – absolute judging",
   "▶ {0} läuft seit {1} Uhr": "▶ {0} running since {1}",
@@ -241,6 +241,9 @@ function statusklasse(text) {
   if (s.includes("läuft") || s.includes("laeuft")) return "laeuft";
   return "bereit";
 }
+// Zeichen zum Zustand (Design-System: Farbe trägt nie allein), wie am Turnierrechner.
+const STATUSZEICHEN = { bereit: "○", laeuft: "●", wartet: "◷", blockiert: "⚠", erledigt: "✓", ausgefallen: "⊘" };
+function statuszeichen(text) { return STATUSZEICHEN[statusklasse(text)] + " "; }
 
 async function ladeTurnier(id) {
   const [v, erg] = await Promise.all([
@@ -565,7 +568,7 @@ function seiteTablet() {
     leere(wurzel);
     const k = el("form", "kopplung");
     k.appendChild(el("h1", "", T("Turnierleitung")));
-    k.appendChild(el("p", "", T("Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet der Turnierleitung …“ (auch im Reiter „Digis“).")));
+    k.appendChild(el("p", "", T("Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet koppeln …“.")));
     const feld = el("input", "codefeld");
     feld.type = "text"; feld.autocomplete = "off"; feld.autocapitalize = "characters"; feld.spellcheck = false;
     feld.maxLength = 16; feld.setAttribute("aria-label", T("Kopplungscode")); feld.placeholder = "Code";
@@ -684,8 +687,8 @@ function seiteTablet() {
         was.appendChild(el("strong", "", b.turnier || b.text));
         if (b.turnier) was.appendChild(el("div", "", b.text));
         z.appendChild(was);
-        if (b.startbar) z.appendChild(meldeknopf(T("Läuft jetzt"), b.position, false));
-        if (b.ruecknehmbar) z.appendChild(meldeknopf(T("Start zurücknehmen"), b.position, true));
+        if (b.startbar) z.appendChild(meldeknopf(T("▶ Start melden"), b.position, false));
+        if (b.ruecknehmbar) z.appendChild(meldeknopf(T("↶ Start zurücknehmen"), b.position, true));
         wurzel.appendChild(z);
       });
     });
@@ -715,7 +718,7 @@ function seiteTablet() {
       k.appendChild(el("div", "titel", t.titel));
       k.appendChild(el("div", "zeit", [t.uhrzeit ? T("{0} Uhr", t.uhrzeit) : "", t.flaeche ? T("Fläche {0}", t.flaeche) : ""].filter(Boolean).join(" · ")));
       k.appendChild(el("div", "zustand status-" + statusklasse(t.zustandDe || t.zustand),
-                       t.zustand + (t.runde ? " · " + t.runde : "")));
+                       statuszeichen(t.zustandDe || t.zustand) + t.zustand + (t.runde ? " · " + t.runde : "")));
       k.appendChild(el("div", "hinweis", T("{0} Starter, {1} anwesend", t.starter, t.anwesend)));
       k.onclick = () => { setzeAnker({ ansicht: "turnier", turnier: String(t.id), reiter: "starter" }); lade(); };
       raster.appendChild(k);
@@ -877,17 +880,17 @@ function seiteTablet() {
     wurzel.appendChild(el("h1", "", kopf.titel));
     wurzel.appendChild(el("p", "statusband status-" + statusklasse(kopf.zustandDe || kopf.zustand),
                           [kopf.uhrzeit ? T("{0} Uhr", kopf.uhrzeit) : "", kopf.flaeche ? T("Fläche {0}", kopf.flaeche) : "",
-                           kopf.zustand].filter(Boolean).join(" · ")));
+                           kopf.zustand && statuszeichen(kopf.zustandDe || kopf.zustand) + kopf.zustand].filter(Boolean).join(" · ")));
     wurzel.appendChild(leiste(true));
     if (kopf.block) {
       const b = kopf.block;
       const band = el("div", "blockband");
       if (b.startbar) {
-        band.appendChild(meldeknopf(T("{0} läuft", b.was), b.position, false));
+        band.appendChild(meldeknopf(T("▶ Start melden: {0}", b.was), b.position, false));
         if (b.geplant) band.appendChild(el("span", "", T("geplant um {0} Uhr", b.geplant)));
       } else {
         band.appendChild(el("span", "", b.bis ? T("✓ {0} von {1} bis {2} Uhr", b.was, b.seit, b.bis) : T("▶ {0} läuft seit {1} Uhr", b.was, b.seit)));
-        if (!b.bis) band.appendChild(meldeknopf(T("Start zurücknehmen"), b.position, true));
+        if (!b.bis) band.appendChild(meldeknopf(T("↶ Start zurücknehmen"), b.position, true));
       }
       wurzel.appendChild(band);
     }

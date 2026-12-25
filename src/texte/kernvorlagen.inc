@@ -26,6 +26,7 @@ QT_TRANSLATE_NOOP("Kern", ". Ab der nächsten Runde wird mit den verbliebenen %1
 QT_TRANSLATE_NOOP("Kern", ". Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet (kein Austausch während des Turniers, %2)."),
 QT_TRANSLATE_NOOP("Kern", ". Vorerst nur vermerkt."),
 QT_TRANSLATE_NOOP("Kern", "%1: %2 Paare weiter in %3."),
+QT_TRANSLATE_NOOP("Kern", "%1: angelegte Runde trotz abweichendem Starterfeld unverändert beibehalten."),
 QT_TRANSLATE_NOOP("Kern", "%1: %2 Paare weiter in %3 – %4"),
 QT_TRANSLATE_NOOP("Kern", "Turnier abgeschlossen."),
 QT_TRANSLATE_NOOP("Kern", "AJS: Toleranz %1 von der Chairperson festgelegt"),

@@ -17,6 +17,8 @@
 
 class QWidget;
 
+class QAbstractButton;
+
 namespace tz {
 
 enum class Farbrolle {
@@ -58,6 +60,12 @@ QColor akzentMarkierung(int alpha);
 QString htmlFarbe(Farbrolle r);
 // Farbiger Punkt als Symbol (statt gefärbter Knopfschrift); hohl = Ring.
 QIcon farbpunkt(Farbrolle r, bool hohl = false);
+// Drucker als Symbol vor dem Text, an jedem Knopf, der etwas druckt oder dessen Vorschau
+// öffnet (docs/design-system.md, Buttons). Systemsymbol, sonst selbst gezeichnet.
+void setzeDrucksymbol(QAbstractButton *knopf);
+// Zeichen vor dem Zustandswort im Statuskasten (Zustandsmodell im Design-System).
+// schluessel = Eigenschaft „zustand“ des Kastens; unbekannt = leer.
+QString statuszeichen(const QString &schluessel);
 
 // Textfarbe einer Beschriftung über die Tabelle (Stylesheet nur am QLabel, nie
 // an Knöpfen). Rolle Keine entfernt Farbe und Fettdruck wieder.

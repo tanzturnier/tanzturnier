@@ -150,17 +150,17 @@ void turniertagTest(Hauptfenster &f, const std::function<void(const QString &)> 
                && s->tabelle()->item(0, 8)->text() == QStringLiteral("20 min hinter dem Plan"),
            QStringLiteral("Turniertag: Prognose ab jetzt, Jetzt-Linie um 10:20, 20 Minuten hinter dem Plan"));
 
-    // Papier: Knopf „Runde läuft“ im Turnierfenster.
+    // Papier: Knopf „Start der Runde melden“ im Turnierfenster.
     TurnierFenster *tf = f.oeffneTurnierfenster(0);
     AblaufSeite *a = tf->ablauf();
     QApplication::processEvents();
-    const bool knopf = !a->laeuftKnopf()->isHidden() && a->laeuftKnopf()->text() == QStringLiteral("Runde läuft")
+    const bool knopf = !a->laeuftKnopf()->isHidden() && a->laeuftKnopf()->text() == QStringLiteral("Start der Runde melden")
                        && a->laufText()->text().contains(QStringLiteral("10:00"));
     a->laeuftKnopf()->click();
     warte(500); // Abgleich der Fenster
     pruefe(knopf && !istzeitDerPosition(v, vr)->start.empty() && a->laeuftKnopf()->isHidden()
                && a->laufText()->text().contains(QStringLiteral("läuft seit")) && zelle(vr, 8).contains(QStringLiteral("läuft")),
-           QStringLiteral("Turniertag: „Runde läuft“ im Turnierfenster erscheint im Zeitplan"));
+           QStringLiteral("Turniertag: gemeldeter Start im Turnierfenster erscheint im Zeitplan"));
     pruefe(s->nimmZurueck(vr) && istzeitDerPosition(v, vr)->start.empty() && !zelle(vr, 8).contains(QStringLiteral("läuft")),
            QStringLiteral("Turniertag: Start im Zeitplan zurückgenommen"));
 

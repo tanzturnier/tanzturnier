@@ -1,0 +1,252 @@
+// Selbsttest-Schritt Papierzettel (2026-12-25): tippt Zettel wie das
+// Turnierbüro, Taste für Taste an das Feld mit dem Tastenfokus. So fällt auf,
+// wenn der Fokus verloren geht, ein Griff zur Maus nötig wird oder die
+// Reihenfolge am Bildschirm nicht zum gedruckten Zettel passt.
+#include "ablaufseite.h"
+#include "demo.h"
+#include "druck/druck.h"
+#include "hauptfenster.h"
+#include "kern/auslosung.h"
+#include "kern/auswertung.h"
+#include "kern/stammdaten.h"
+#include "turnierfenster.h"
+#include "zettelleiste.h"
+
+#include <QApplication>
+#include <QComboBox>
+#include <QElapsedTimer>
+#include <QFileInfo>
+#include <QDir>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QPushButton>
+#include <QTableWidget>
+
+#include <algorithm>
+#include <functional>
+
+namespace tz {
+
+namespace {
+
+void druecke(QWidget *fenster, int key, const QString &text = QString(), Qt::KeyboardModifiers mod = Qt::NoModifier,
+             bool wiederholt = false)
+{
+    if (QWidget *w = fenster->focusWidget()) {
+        QKeyEvent e(QEvent::KeyPress, key, mod, text, wiederholt);
+        QApplication::sendEvent(w, &e);
+    }
+}
+
+void ziffer(QWidget *fenster, int z)
+{
+    druecke(fenster, Qt::Key_0 + z, QString::number(z), Qt::KeypadModifier);
+}
+
+void eingabe(QWidget *fenster, Qt::KeyboardModifiers mod = Qt::KeypadModifier)
+{
+    druecke(fenster, Qt::Key_Enter, QStringLiteral("\r"), mod);
+}
+
+} // namespace
+
+void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe)
+{
+    constexpr int paare = 48;
+    qInfo("Papierzettel tippen (%d Paare)", paare);
+    Veranstaltung v = demoVeranstaltung();
+    v.turniere.resize(1);
+    Turnier &vorlage = v.turniere.front();
+    vorlage.runden.clear();
+    vorlage.meldungen.clear();
+    vorlage.ablauf = {};
+    while (static_cast<int>(v.starter.size()) < paare) {
+        Starter s = v.starter.front();
+        s.id = naechsteId(v.starter);
+        s.globaleNummer = 100 + s.id;
+        s.partner.nachname = "Testpaar " + std::to_string(s.id);
+        v.starter.push_back(s);
+    }
+    for (int i = 0; i < paare; ++i) {
+        Meldung m;
+        m.starterId = v.starter[static_cast<std::size_t>(i)].id;
+        m.startnummer = 101 + i;
+        vorlage.meldungen.push_back(m);
+    }
+    f.setzeVeranstaltung(v);
+    TurnierFenster *tf = f.oeffneTurnierfenster(0);
+    tf->resize(1280, 760); // Notebook im Turnierbüro
+    AblaufSeite *a = tf->ablauf();
+    a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+    a->setzeMeldung([](const QString &, const QString &text) { qInfo("Ablauf: %s", qPrintable(text)); });
+    a->setzeUhr([] { return std::string("2026-12-19T10:00:00"); });
+    const Turnier &t = f.veranstaltung().turniere.front();
+    auto bild = [&](const QString &name) {
+        if (bildPfad.isEmpty())
+            return;
+        QApplication::processEvents();
+        tf->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("erfassung-%1.png").arg(name)));
+    };
+    a->weiter();
+    a->alleAnwesend();
+    a->weiter();
+    a->lose(4);
+    pruefe(a->weiter() && t.ablauf.schritt == Ablaufschritt::Wertung, QStringLiteral("Papierzettel: Erfassung der Vorrunde offen"));
+    if (t.ablauf.schritt != Ablaufschritt::Wertung)
+        return;
+    QWidget *fenster = tf;
+    ZettelTabelle *z = a->zettel();
+    ZettelLeiste *leiste = a->zettelLeiste();
+    // Runde 0 über den Index holen: das Anlegen der nächsten Runde verschiebt den Speicher.
+    auto runde = [&t](int ri) -> const Runde & { return t.runden[static_cast<std::size_t>(ri)]; };
+    const int taenze = z->columnCount(), soll = runde(0).zuQualifizieren;
+    auto kreuz = [&](int d, int p) { return (p + 7 * d) % paare < soll; };
+    int tasten = 0;
+    qint64 langsamste = 0;
+    // Ein Zettel, wie er gedruckt ist: je Seite 15 Paare, darin Tanz für Tanz.
+    auto tippe = [&](const std::function<bool(int, int)> &wert) {
+        for (int von = 0; von < paare; von += zettelFelder)
+            for (int d = 0; d < taenze; ++d)
+                for (int p = von; p < std::min(paare, von + zettelFelder); ++p) {
+                    QElapsedTimer eine;
+                    eine.start();
+                    ziffer(fenster, wert(d, p) ? 1 : 0);
+                    QApplication::processEvents();
+                    langsamste = std::max(langsamste, eine.nsecsElapsed());
+                    ++tasten;
+                }
+    };
+    auto stimmt = [&](int w) {
+        for (int d = 0; d < taenze; ++d)
+            for (int p = 0; p < paare; ++p)
+                if ((runde(0).wertungen[static_cast<std::size_t>(d)][static_cast<std::size_t>(p)][static_cast<std::size_t>(w)] != 0) != kreuz(d, p))
+                    return false;
+        return true;
+    };
+    auto erfasst = [&](int w) { return zettelErfasst(t, runde(0), leiste->id(w)); };
+
+    QElapsedTimer uhr;
+    uhr.start();
+    tippe(kreuz);
+    const double jeTaste = static_cast<double>(uhr.elapsed()) / tasten;
+    qInfo("  %d Tasten je Zettel, %.1f ms je Taste, langsamste %.1f ms", tasten + 1, jeTaste, static_cast<double>(langsamste) / 1e6);
+    pruefe(stimmt(0) && a->zettelseite()->text() == QStringLiteral("Seite 4 von 4"),
+           QStringLiteral("Papierzettel: %1 Paare in der Folge des Ausdrucks getippt (15 je Seite, Tanz für Tanz)").arg(paare));
+    bild(QStringLiteral("zettel-getippt"));
+    eingabe(fenster);
+    pruefe(erfasst(0) && leiste->index() == 1 && z->currentRow() == 0 && z->currentColumn() == 0 && fenster->focusWidget() == z,
+           QStringLiteral("Papierzettel: stimmt die Kreuzzahl, übernimmt eine Eingabetaste und öffnet den nächsten Zettel"));
+
+    // Vertippt: Rücktaste nimmt genau die letzte Eingabe zurück, auch über den Tanzwechsel.
+    ziffer(fenster, 1);
+    ziffer(fenster, 1);
+    druecke(fenster, Qt::Key_Backspace);
+    const bool zurueckgenommen = z->currentRow() == 1 && z->item(0, 0)->text() != QString() && z->item(1, 0)->text().isEmpty();
+    druecke(fenster, Qt::Key_Backspace);
+    const bool nochmal = z->currentRow() == 0 && z->item(0, 0)->text().isEmpty();
+    ziffer(fenster, 7); // bedeutungslose Taste: bleibt stehen (und piept)
+    const bool steht = z->currentRow() == 0;
+    z->setCurrentCell(zettelFelder, 0);
+    z->setCurrentCell(zettelFelder - 1, 0);
+    ziffer(fenster, 1);
+    const bool naechsterTanz = z->currentRow() == 0 && z->currentColumn() == 1;
+    druecke(fenster, Qt::Key_Backspace);
+    pruefe(zurueckgenommen && nochmal && steht && naechsterTanz && z->currentRow() == zettelFelder - 1 && z->currentColumn() == 0,
+           QStringLiteral("Papierzettel: Rücktaste geht zur letzten Eingabe zurück, unbekannte Ziffern verschieben nichts"));
+    // Mit den Pfeiltasten angesteuertes Feld: Rücktaste leert dieses, nicht das davor.
+    ziffer(fenster, 1);
+    z->setCurrentCell(zettelFelder - 1, 0);
+    druecke(fenster, Qt::Key_Backspace);
+    pruefe(z->currentRow() == zettelFelder - 1 && z->item(zettelFelder - 1, 0)->text().isEmpty(),
+           QStringLiteral("Papierzettel: Rücktaste leert ein angesteuertes Feld selbst"));
+
+    // Kreuz übersehen: Eingabe übernimmt nicht und nennt den Tanz; Strg+Eingabe übernimmt wie abgegeben.
+    z->setCurrentCell(0, 0);
+    tippe([&](int d, int p) { return kreuz(d, p) && !(d == 1 && p == 0); });
+    eingabe(fenster);
+    const bool haelt = !erfasst(1) && leiste->index() == 1 && z->currentColumn() == 1 && a->zettelStand()->isVisibleTo(a)
+                       && a->zettelStand()->text().contains(QStringLiteral("%1 statt %2").arg(soll - 1).arg(soll));
+    bild(QStringLiteral("kreuz-fehlt"));
+    druecke(fenster, Qt::Key_Enter, QStringLiteral("\r"), Qt::ControlModifier | Qt::KeypadModifier, true); // gehalten
+    const bool gehalten = !erfasst(1);
+    eingabe(fenster, Qt::ControlModifier | Qt::KeypadModifier);
+    pruefe(haelt && gehalten && erfasst(1) && leiste->index() == 2,
+           QStringLiteral("Papierzettel: falsche Kreuzzahl hält an und nennt den Tanz, Strg+Eingabe übernimmt wie abgegeben (%1)")
+               .arg(a->zettelStand()->text()));
+
+    while (leiste->index() >= 0 && !erfasst(leiste->index())) {
+        tippe(kreuz);
+        eingabe(fenster);
+    }
+    const bool alle = a->weiterKnopf()->isEnabled() && fenster->focusWidget() == a->weiterKnopf();
+    eingabe(fenster);
+    const bool auswertung = t.ablauf.schritt == Ablaufschritt::Qualifikation;
+    eingabe(fenster); // doppelt gedrückt
+    druecke(fenster, Qt::Key_Enter, QStringLiteral("\r"), Qt::KeypadModifier, true); // und gehalten
+    pruefe(alle && auswertung && t.ablauf.schritt == Ablaufschritt::Qualifikation && t.runden.size() == 1,
+           QStringLiteral("Papierzettel: nach dem letzten Zettel führt die Eingabetaste zur Auswertung, doppelt gedrückt legt sie keine Runde an"));
+    auto pause = [] { // länger als die Sperre gegen doppeltes Drücken
+        QElapsedTimer u;
+        u.start();
+        while (u.elapsed() < 550)
+            QApplication::processEvents(QEventLoop::AllEvents, 20);
+    };
+    bild(QStringLiteral("qualifikation"));
+
+    // Korrektur, bevor es weitergeht: der vorbelegte Schnitt folgt dem neuen Vorschlag.
+    const int schnittVorher = runde(0).schnitt;
+    a->zurueck();
+    const bool schutz = fenster->focusWidget() != z; // eine Taste ändert keinen fertigen Zettel
+    druecke(fenster, Qt::Key_X, QStringLiteral("x"));
+    pruefe(schutz && stimmt(0), QStringLiteral("Papierzettel: zurück in eine fertig erfasste Runde ändert eine Taste nichts"));
+    const Runde sicher = runde(0);
+    for (int w = 0; w < leiste->anzahl(); ++w) { // zwei Paare tauschen ihre Kreuze: Schnitt bleibt möglich, Vorschlag wird neu bestimmt
+        leiste->knopf(w)->click();
+        for (int d = 0; d < taenze; ++d)
+            for (int p = 0; p < paare; ++p)
+                if (const bool soll2 = p < soll + 1; (sicher.wertungen[static_cast<std::size_t>(d)][static_cast<std::size_t>(p)][static_cast<std::size_t>(w)] != 0) != soll2)
+                    z->trageEin(p, d, soll2);
+    }
+    a->weiter();
+    pruefe(runde(0).schnitt == soll + 1, QStringLiteral("Papierzettel: nach der Korrektur gilt der neue Schnittvorschlag (%1 statt %2)")
+                                             .arg(runde(0).schnitt).arg(schnittVorher));
+
+    // Bis zur nächsten Runde nur mit der Eingabetaste.
+    a->weiterKnopf()->setFocus();
+    pause();
+    eingabe(fenster);
+    const bool angelegt = t.ablauf.schritt == Ablaufschritt::Rundenermittlung && t.ablauf.runde == 1 && fenster->focusWidget() == a->losKnopf();
+    bild(QStringLiteral("naechste-runde"));
+    eingabe(fenster);
+    const bool gelost = hatAuslosung(runde(1)) && fenster->focusWidget() == a->weiterKnopf();
+    a->eingabeart()->setCurrentIndex(1);
+    emit a->eingabeart()->activated(1);
+    pause();
+    a->weiterKnopf()->setFocus();
+    eingabe(fenster);
+    pruefe(angelegt && gelost && t.ablauf.schritt == Ablaufschritt::Wertung,
+           QStringLiteral("Papierzettel: Runde anlegen, auslosen und Wertung starten je mit einer Eingabetaste"));
+
+    // Kreuzsummen: Zahl und Eingabetaste, ungültige bleiben stehen.
+    auto summe = [&](int n) {
+        for (const QChar c : QString::number(n))
+            ziffer(fenster, c.digitValue());
+        eingabe(fenster);
+        QApplication::processEvents();
+    };
+    QTableWidget *s = a->kreuzsummen();
+    const bool fokus = fenster->focusWidget() == s && s->currentRow() == 0 && s->currentColumn() == 2;
+    summe(999);
+    const bool ungueltig = s->currentRow() == 0 && runde(1).kreuzsummen.front() < 0;
+    for (int p = 0; p < s->rowCount(); ++p)
+        summe(p % 2 ? 12 : 9);
+    bild(QStringLiteral("kreuzsummen"));
+    pruefe(fokus && ungueltig && runde(1).kreuzsummen.front() == 9 && runde(1).kreuzsummen[1] == 12
+               && a->summenStand()->text().contains(QStringLiteral("Bitte die Summen nachsehen"))
+               && std::none_of(runde(1).kreuzsummen.begin(), runde(1).kreuzsummen.end(), [](int n) { return n < 0; })
+               && fenster->focusWidget() == a->weiterKnopf(),
+           QStringLiteral("Papierzettel: Kreuzsummen nur mit Ziffernblock, unmögliche Summe wird nicht übernommen"));
+    tf->close();
+}
+
+} // namespace tz
