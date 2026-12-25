@@ -754,12 +754,15 @@ QJsonObject json(const Turnierablauf &a)
             QJsonArray gruppen;
             for (const auto &g : w.gruppen)
                 gruppen.append(QJsonObject{{"runde", g.runde}, {"ajs", listen(g.ajs)}, {"wr", listen(g.wr)}});
-            wechsel.append(QJsonObject{{"alt", w.altId},
-                                       {"neu", w.neuId},
-                                       {"abRunde", w.abRunde},
-                                       {"vorher", json(w.vorher)},
-                                       {"nachher", json(w.nachher)},
-                                       {"gruppen", gruppen}});
+            QJsonObject x{{"alt", w.altId},
+                          {"neu", w.neuId},
+                          {"abRunde", w.abRunde},
+                          {"vorher", json(w.vorher)},
+                          {"nachher", json(w.nachher)},
+                          {"gruppen", gruppen}};
+            if (!w.entschiedenVon.empty())
+                x["entschiedenVon"] = q(w.entschiedenVon);
+            wechsel.append(x);
         }
         o["gerichtswechsel"] = wechsel;
     }
@@ -800,7 +803,7 @@ Turnierablauf ablauf(const QJsonValue &v)
                 x.push_back(zahlen(g));
             return x;
         };
-        Gerichtswechsel w{j["alt"].toInt(), j["neu"].toInt(), std::max(0, j["abRunde"].toInt()), zahlen(j["vorher"]), zahlen(j["nachher"]), {}};
+        Gerichtswechsel w{j["alt"].toInt(), j["neu"].toInt(), std::max(0, j["abRunde"].toInt()), zahlen(j["vorher"]), zahlen(j["nachher"]), {}, s(j["entschiedenVon"])};
         for (const auto &g : j["gruppen"].toArray())
             w.gruppen.push_back({g.toObject()["runde"].toInt(), listen(g.toObject()["ajs"]), listen(g.toObject()["wr"])});
         a.gerichtswechsel.push_back(std::move(w));

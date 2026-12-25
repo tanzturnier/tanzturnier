@@ -324,6 +324,11 @@ private slots:
         vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
         QCOMPARE(t.ablauf.vermerke.size(), size_t(3));
         QCOMPARE(t.ablauf.vermerke[1].text, std::string("Name des Wertungsrichters A geändert: Anna Ahorn → Anna Birke"));
+        Wertungsrichter kennung = neu;
+        kennung.kennung = "K";
+        vermerkeWertungsrichterangaben(v, neu, kennung, "2027-03-01T20:00:00");
+        QCOMPARE(t.ablauf.vermerke.size(), size_t(4));
+        QCOMPARE(t.ablauf.vermerke[3].text, std::string("Kennung des Wertungsrichters Anna Birke geändert: A → K"));
     }
 
     // Ankreuzen in den Turnierdaten: frei, bis in einer Runde etwas erfasst ist, danach abgelehnt.
@@ -372,6 +377,8 @@ private slots:
         t = leer;
         t.runden[0].kreuzsummen = {-1, -1};
         QVERIFY(!wertungsgerichtGesperrt(t));
+        QVERIFY(!entferneWertungsrichter(v, 13)); // gehört zum Gericht des laufenden Turniers
+        QVERIFY(aendereZuteilung(t, {11}));
         QVERIFY(entferneWertungsrichter(v, 13));
         QCOMPARE(t.wertungsrichterIds, std::vector<int>{11});
     }
@@ -509,6 +516,60 @@ private slots:
                 for (int &w : tanz[s])
                     w = static_cast<int>(s) + 1;
         QCOMPARE(turnierstand(t).zustand, Turnierzustand::Abgeschlossen);
+
+        // Geführter Ablauf: Mit dem Endergebnis zeigen die Listen „abgeschlossen“,
+        // die Folgen (Digis, Saalmonitor, ESV) warten auf das Turnierende.
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        QCOMPARE(turnierstand(t).zustand, Turnierzustand::Laeuft);
+        QVERIFY(endergebnisSteht(t));
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Abgeschlossen);
+        QCOMPARE(anzeigestand(t).kurz, std::string("Turnierende offen"));
+        QCOMPARE(standText(anzeigestand(t)), "fertig");
+        QCOMPARE(standText(turnierstand(t)), "läuft");
+        QCOMPARE(zustandImAblauf(v, t), Turnierzustand::Abgeschlossen);
+        // Unterlagen: ab dem Schritt Turnierende ist es das Endergebnis, vorher ein Zwischenstand.
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        QVERIFY(!endergebnisFuerUnterlagen(t));
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        QVERIFY(endergebnisFuerUnterlagen(t));
+        // Die Übersicht zählt es als erledigt und nennt das offene Turnierende.
+        const int index = static_cast<int>(&t - v.turniere.data());
+        QCOMPARE(berechneUebersicht(v).ohneTurnierende, (std::vector<int>{index}));
+        // Mitgeführt in einer Kombination: Stand des führenden.
+        Veranstaltung komb;
+        komb.turniere = {t, Turnier{}};
+        komb.turniere[0].id = 1;
+        komb.turniere[1].id = 2;
+        komb.turniere[0].kombination.mitTurnierIds = {2};
+        QCOMPARE(standText(anzeigestand(komb, komb.turniere[1])), "fertig");
+        QCOMPARE(anzeigestand(komb, komb.turniere[1]).kurz, std::string("kombiniert"));
+        QCOMPARE(berechneUebersicht(komb).ohneTurnierende, (std::vector<int>{0}));
+        // Gleichstand um Platz 1 ohne Stichrunde: fertig, der Gleichstand wird genannt.
+        Turnier gleich = t;
+        const size_t tanzzahl = gleich.runden.back().wertungen.size();
+        if (tanzzahl % 2 == 0) {
+            for (size_t k = 0; k < tanzzahl; k += 2)
+                for (auto &zeile : gleich.runden.back().wertungen[k])
+                    for (int &platz : zeile)
+                        platz = 3 - platz;
+            QCOMPARE(standText(anzeigestand(gleich)), "fertig");
+            QCOMPARE(anzeigestand(gleich).kurz, std::string("Platz 1 geteilt"));
+        }
+        // Eine Wertung fehlt oder ein Platz ist doppelt vergeben: kein Ergebnis, das Turnier läuft.
+        int &w = t.runden.back().wertungen[0][0][0];
+        for (int falsch : {0, 2}) {
+            w = falsch;
+            QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Laeuft);
+            QCOMPARE(anzeigestand(t).kurz, std::string("ER: 2"));
+        }
+        w = 1;
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Abgeschlossen);
+        QCOMPARE(anzeigestand(t).kurz, std::string());
+        QCOMPARE(standText(anzeigestand(t)), "abgeschlossen");
+        QVERIFY(berechneUebersicht(v).ohneTurnierende.empty());
+        t.ablauf.zustand = Ablaufzustand::Ausgefallen;
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Ausgefallen);
     }
 
     void nachTagen()

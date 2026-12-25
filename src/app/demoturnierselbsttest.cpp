@@ -19,6 +19,7 @@
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 
+#include <QLabel>
 #include <QApplication>
 #include <QDir>
 #include <QPushButton>
@@ -189,6 +190,9 @@ void demoturniertagTest(Hauptfenster &f, const std::function<QString(const QStri
         if (i == offenStandard) {
             tf->resize(1280, 860);
             foto(*tf, "demotag-halbfinale-ajs");
+            const QString kopf = tf->ablauf()->kopf()->text();
+            pruefe(kopf.startsWith(QStringLiteral("Adult Standard (WDSF World Open) – Halbfinale (")),
+                   QStringLiteral("Demo: Ablauf nennt Turnierform und Halbfinale (%1)").arg(kopf));
         }
         const bool durch = tf->ablauf()->laufeBisEndrunde();
         const Turnier &t = turnier(i);

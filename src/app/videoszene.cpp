@@ -777,23 +777,10 @@ QString videoTurnierName(const Turnier &t)
 
 bool videoErgebnisSteht(const Turnier &t)
 {
-    return platzierungAusgewertet(t) && !videoStichrundeOffen(t);
+    return endergebnisSteht(t);
 }
 
-bool videoStichrundeOffen(const Turnier &t)
-{
-    // Leeres Regelwerk: geprüft werden nur die Eingaben, wie in wendeStichrundenAn.
-    const bool offen = std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [&t](const Stichrunde &s) {
-        return s.zweck == Stichrundenzweck::PlatzEins
-            && (!werteStichrundeImTurnier(t, s, Regelwerk()).auswertbar || stichrundeUeberholt(t, s));
-    });
-    if (!offen || !platzierungAusgewertet(t))
-        return false;
-    // Hat eine Korrektur den Gleichstand aufgelöst, hält die alte Stichrunde nichts mehr auf.
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t);
-    return std::any_of(g.zeilen.begin(), g.zeilen.end(),
-                       [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });
-}
+bool videoStichrundeOffen(const Turnier &t) { return stichrundeUmPlatzEinsOffen(t); }
 
 namespace {
 Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w);
@@ -1421,7 +1408,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         s.form = Videoform::Liste;
         if (!setzeSeite(s, alle, w.seite))
             return leereSzene(tr("Diese Seite gibt es nicht."));
-        s.titel = tr("Ausgeschieden in der %1").arg(rname);
+        s.titel = (rundenName(t, w.runde).ends_with("finale") ? tr("Ausgeschieden im %1") : tr("Ausgeschieden in der %1")).arg(rname);
         s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
         return s;
     }

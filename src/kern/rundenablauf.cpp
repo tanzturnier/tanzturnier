@@ -594,12 +594,13 @@ int rundeDerGewaehlten(const Turnier &t, int ri)
     return ri + 1;
 }
 
-std::string rundeMitArtikel(const std::string &name)
+std::string rundeMitArtikel(const std::string &name, bool dativ)
 {
-    if (!name.ends_with("Finale"))
-        return "die " + name;
+    if (!name.ends_with("Finale") && !name.ends_with("finale")) // „Großes Finale“, „Halbfinale“
+        return (dativ ? "der " : "die ") + name;
     const std::size_t endung = name.find("es ");
-    return "das " + (endung == std::string::npos ? name : name.substr(0, endung) + "e " + name.substr(endung + 3));
+    return (dativ ? "dem " : "das ")
+           + (endung == std::string::npos ? name : name.substr(0, endung) + (dativ ? "en " : "e ") + name.substr(endung + 3));
 }
 
 std::vector<int> nummernSpaetererRunden(const Turnier &t, int ri)
@@ -658,6 +659,24 @@ bool folgerundeOhneBeste(const Turnier &t, int ri)
     return bessere >= 2;
 }
 
+// WDSF-Name der Auswahlrunde `ri` (Rules E.8.1.1) oder leer. Steht die nächste Runde, entscheidet sie;
+// sonst die Paarzahl wie bei der absoluten Wertung (ajsRundentyp, mit den Gleichständen nach HB 4.2).
+// Die Zielgrößen der Rundentabellen (12 bzw. 16 bis 24) ergeben dasselbe.
+static std::string wdsfRundenname(const Turnier &t, int ri)
+{
+    const int n = static_cast<int>(t.runden.size());
+    int j = ri + 1;
+    while (j < n && istHoffnungsrunde(t, j))
+        ++j;
+    if (j < n) {
+        if (istPlatzierungsrunde(t.runden[static_cast<std::size_t>(j)]))
+            return "Halbfinale";
+        return wdsfRundenname(t, j) == "Halbfinale" ? "Viertelfinale" : "";
+    }
+    const std::size_t paare = t.runden[static_cast<std::size_t>(ri)].startnummern.size();
+    return paare <= 14 ? "Halbfinale" : paare <= 28 ? "Viertelfinale" : "";
+}
+
 std::string rundenName(const Turnier &t, int ri)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
@@ -670,6 +689,9 @@ std::string rundenName(const Turnier &t, int ri)
         return "Vorrunde";
     if (istHoffnungsrunde(t, ri))
         return "Hoffnungsrunde";
+    if (verbandDesTurniers(t) == Verband::WDSF)
+        if (const std::string w = wdsfRundenname(t, ri); !w.empty())
+            return w;
     int zwischen = 0;
     for (int j = 1; j <= ri; ++j)
         zwischen += istAuswahlrunde(t.runden[static_cast<std::size_t>(j)]) && !istHoffnungsrunde(t, j);

@@ -6,6 +6,8 @@
 #include "seiten.h"
 #include "stammseiten.h"
 #include "esvzugang.h"
+#include "wdsfdialog.h"
+#include "zugangsdialog.h"
 #include "exportdialoge.h"
 
 #include "http/httpserver.h"
@@ -21,6 +23,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTreeWidget>
 
@@ -129,7 +132,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
         return fertig();
     };
-    const auto pruefeZugang = [&](EsvZugangDialog &d) {
+    const auto pruefeZugang = [&](EsvZugangSeite &d) {
         d.meldung()->clear();
         d.pruefKnopf()->click();
         warte([&] { return d.pruefKnopf()->isEnabled() && !d.meldung()->text().isEmpty(); });
@@ -138,7 +141,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
 
     // Zugang
     {
-        EsvZugangDialog d;
+        EsvZugangSeite d;
         const bool vorschlag = d.adresse() == kEsvArbeitssystem && esvAdresse().isEmpty(); // nur Vorschlag, nichts gespeichert
         d.systemWahl()->setCurrentIndex(1);
         const bool test = d.adresse() == kEsvTestsystem;
@@ -166,7 +169,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         pruefe(vorgabeKopf && eigenerKopf, QStringLiteral("ESV-Zugang: User-Agent mit Vorgabe und eigener Kennung, Kennschlüssel in der Vorschau verdeckt"));
         pruefe(ohneAdresse && offen && ohneDaten && falsch && richtig && d.fassungWahl()->currentIndex() == 0,
                QStringLiteral("ESV-Zugang: ohne Adresse, mit http oder ohne Daten keine Anfrage; falsches Kennwort abgelehnt, richtiges angenommen"));
-        d.accept();
+        d.speichere();
     }
     einst.sync();
     bool imKlartext = false;
@@ -367,10 +370,10 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
 
     // Entfernen
     {
-        EsvZugangDialog d;
+        EsvZugangSeite d;
         d.entfernKnopf()->click();
         const bool nochDa = ladeEsvZugang(false).vollstaendig(); // erst mit OK
-        d.accept();
+        d.speichere();
         pruefe(nochDa && !ladeEsvZugang(false).vollstaendig(), QStringLiteral("ESV-Zugang: gespeicherte Zugangsdaten entfernt"));
     }
     // Ohne hinterlegten Zugang geschieht nichts
@@ -389,6 +392,28 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
         QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
         pruefe(anfragen == n && !seite.esvLaeuft() && seite.esvMeldung()->isHidden() && v.funktionaere[0].verbandsId == "DE100000007",
                QStringLiteral("ESV-Prüfung von selbst: ohne hinterlegten Zugang keine Anfrage und keine Meldung"));
+    }
+    // Beide Zugänge in einem Dialog
+    {
+        einst.remove(QStringLiteral("esvNetz"));
+        ZugangsDialog d(ZugangsDialog::Reiter::Wdsf);
+        const bool gewaehlt = d.reiter()->count() == 2 && d.reiter()->currentWidget() == d.wdsf();
+        d.wdsf()->setzeEingabe(QStringLiteral("token-wdsf"));
+        d.esv()->setzeEingabe(QStringLiteral("http://esv.example.org"), QString(), QString(), QString());
+        d.accept();
+        const bool haelt = d.result() != QDialog::Accepted && d.reiter()->currentWidget() == d.esv() && !d.esv()->meldung()->text().isEmpty()
+                           && ladeWdsfToken(false).isEmpty(); // unbrauchbare Adresse: nichts gespeichert
+        d.esv()->setzeEingabe(kEsvArbeitssystem, QString(), QString(), QString());
+        d.accept();
+        pruefe(gewaehlt && haelt && d.result() == QDialog::Accepted && ladeWdsfToken(false) == QStringLiteral("token-wdsf") && esvAdresse().isEmpty(),
+               QStringLiteral("Zugangsdaten DTV/WDSF: ungültige ESV-Adresse hält auf, nur WDSF eingetragen lässt die ESV unberührt"));
+        ZugangsDialog e(ZugangsDialog::Reiter::Esv);
+        const bool esvOffen = e.reiter()->currentWidget() == e.esv();
+        e.esv()->setzeEingabe(kEsvTestsystem, QStringLiteral("verein"), QStringLiteral("ganz-geheim"), QStringLiteral("nur-im-speicher"));
+        e.accept();
+        pruefe(esvOffen && e.result() == QDialog::Accepted && esvAdresse() == kEsvTestsystem && ladeEsvZugang(false).vollstaendig()
+                   && ladeWdsfToken(false) == QStringLiteral("token-wdsf"),
+               QStringLiteral("Zugangsdaten DTV/WDSF: ESV gespeichert, das Token der WDSF bleibt"));
     }
     setzeGeheimspeicher(nullptr);
     einst.remove(QStringLiteral("esvNetz"));

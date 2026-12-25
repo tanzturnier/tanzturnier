@@ -8,6 +8,7 @@
 #include "kern/auslosung.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
+#include "kern/stammdaten.h"
 #include "kern/vorrunde.h"
 
 #include <QRegularExpression>
@@ -229,6 +230,48 @@ private slots:
         QCOMPARE(rundenNameEnglisch(t, 1, regeln), std::string("Intermediate round 1"));
         QCOMPARE(rundenNameEnglisch(t, 2, regeln), std::string("Semi-final"));
         QCOMPARE(rundenNameEnglisch(t, 3, regeln), std::string("Final"));
+    }
+
+    // WDSF (Rules E.8.1.1): „Halbfinale“ vor der Endrunde, davor „Viertelfinale“; beim DTV gezählte Zwischenrunden.
+    void wdsfRundennamen()
+    {
+        const auto turnier = [](const char *form, std::vector<int> paare, bool mitEndrunde) {
+            Turnier t;
+            t.turnierform = form;
+            for (std::size_t i = 0; i < paare.size(); ++i) {
+                Runde r;
+                r.art = i == 0 ? Rundenart::Vorrunde : mitEndrunde && i + 1 == paare.size() ? Rundenart::Endrunde : Rundenart::Zwischenrunde;
+                for (int n = 1; n <= paare[i]; ++n)
+                    r.startnummern.push_back(n);
+                t.runden.push_back(r);
+            }
+            return t;
+        };
+        const auto namen = [](const Turnier &t) {
+            std::string s;
+            for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
+                s += (i ? "|" : "") + rundenName(t, i);
+            return QString::fromStdString(s);
+        };
+        const char *w = "WDSF World Open";
+        QCOMPARE(namen(turnier(w, {60, 48, 24, 12, 6}, true)), QStringLiteral("Vorrunde|1. Zwischenrunde|Viertelfinale|Halbfinale|Endrunde"));
+        QCOMPARE(namen(turnier(w, {17, 12, 6}, true)), QStringLiteral("Vorrunde|Halbfinale|Endrunde"));
+        QCOMPARE(namen(turnier(w, {10, 6}, true)), QStringLiteral("Vorrunde|Endrunde"));
+        // Nächste Runde noch nicht angelegt: Paarzahl, auch mit Gleichstand (HB 4.2).
+        QCOMPARE(namen(turnier(w, {60, 48}, false)), QStringLiteral("Vorrunde|1. Zwischenrunde"));
+        QCOMPARE(namen(turnier(w, {60, 48, 25}, false)), QStringLiteral("Vorrunde|1. Zwischenrunde|Viertelfinale"));
+        QCOMPARE(namen(turnier(w, {60, 48, 25, 13}, false)), QStringLiteral("Vorrunde|1. Zwischenrunde|Viertelfinale|Halbfinale"));
+        QCOMPARE(namen(turnier("OT", {60, 48, 24, 12, 6}, true)),
+                 QStringLiteral("Vorrunde|1. Zwischenrunde|2. Zwischenrunde|3. Zwischenrunde|Endrunde"));
+        const Turnier t = turnier(w, {60, 48, 24, 12}, false);
+        QCOMPARE(rundenNameEnglisch(t, 3, tso("2027")), std::string("Semi-final"));
+        QCOMPARE(rundenNameEnglisch(t, 2, tso("2027")), std::string("Quarter-final"));
+        QCOMPARE(turnierstand(t).kurz, std::string("HF: 12"));
+        QCOMPARE(rundeMitArtikel("Halbfinale"), std::string("das Halbfinale"));
+        QCOMPARE(rundeMitArtikel("Halbfinale", true), std::string("dem Halbfinale"));
+        QCOMPARE(rundeMitArtikel("Großes Finale"), std::string("das Große Finale"));
+        QCOMPARE(rundeMitArtikel("Großes Finale", true), std::string("dem Großen Finale"));
+        QCOMPARE(rundeMitArtikel("Endrunde", true), std::string("der Endrunde"));
     }
 
     void endrundeOhneGeneralLook()

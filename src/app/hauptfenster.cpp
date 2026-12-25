@@ -27,8 +27,8 @@
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
-#include "esvzugang.h"
 #include "wdsfdialog.h"
+#include "zugangsdialog.h"
 #include "wdsflizenzen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
@@ -345,12 +345,8 @@ QString turnierSuchtext(const Turnier &t, int i)
 void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i, bool turniertag)
 {
     const Turnier &t = v.turniere[static_cast<size_t>(i)];
-    Turnierstand st = turnierstand(t);
+    const Turnierstand st = anzeigestand(v, t);
     const Turnier *fuehrend = fuehrendesTurnier(v, t);
-    if (fuehrend) {
-        st.zustand = zustandImAblauf(v, t);
-        st.kurz = "kombiniert";
-    }
     item->setText(0, turnierNavigationsTitel(t, i));
     item->setIcon(0, zustandsSymbol(st.zustand));
     // Noch nicht begonnen: Startzeit, dazu die Anwesenheit kurz („14:30 · 20/21“).
@@ -365,7 +361,12 @@ void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i,
     item->setText(1, rechts);
     item->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
     item->setForeground(1, farbe(Farbrolle::Gedaempft));
-    QString hinweis = kernText(zustandText(st.zustand));
+    // Die Leiste ist schmal: „fertig“ genügt, was noch offen ist, steht im Tooltip.
+    QString hinweis = kernText(standText(st));
+    if (st.endeOffen && !fuehrend) {
+        item->setText(1, hinweis);
+        hinweis += QStringLiteral(" · ") + anzeigeKurzstand(st.kurz);
+    }
     if (fuehrend) {
         hinweis += QObject::tr(" – tanzt gemeinsam mit „%1“").arg(anzeigeBezeichnung(QString::fromStdString(fuehrend->titel)));
     } else if (st.zustand == Turnierzustand::Laeuft && !t.runden.empty()) {
@@ -1079,15 +1080,17 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: &Offizielle, Startliste und Ergebnisse übernehmen …"), this, &Hauptfenster::wdsfUebernehmen);
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
-    turnier->addAction(tr("ES&V-Zugang …"), this, [this] { EsvZugangDialog(this).exec(); });
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
     turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
-    turnier->addAction(tr("&WDSF-Zugang …"), this, [this] { WdsfDialog(this).exec(); });
+    turnier->addSeparator();
+    QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
+                                               [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
     // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
     for (QAction *a : turnier->actions())
         // Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
-        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && !a->isSeparator())
+        // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
+        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != zugangAktion && !a->isSeparator())
             m_arbeitsAktionen << a;
     // Ohne geöffnete Veranstaltung täten beide wortlos nichts: dort ausgrauen.
     m_offenAktionen << checkinAktion << startgeldAktion;
@@ -1740,7 +1743,7 @@ void Hauptfenster::fuelleOffeneListe()
         i->setToolTip(f->standText());
         // B24: Zustandszeichen wie in der Navigation.
         if (index >= 0 && index < static_cast<int>(m_veranstaltung.turniere.size()))
-            i->setIcon(zustandsSymbol(turnierstand(m_veranstaltung.turniere[static_cast<size_t>(index)]).zustand));
+            i->setIcon(zustandsSymbol(anzeigestand(m_veranstaltung, m_veranstaltung.turniere[static_cast<size_t>(index)]).zustand));
     }
     const int zeile = std::max(m_offeneListe->sizeHintForRow(0), 22);
     m_offeneListe->setFixedHeight(std::min<int>(static_cast<int>(alle.size()), 5) * zeile + 6);
@@ -1760,9 +1763,9 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
         const QDate d = QDate::fromString(QString::fromStdString(tag), Qt::ISODate);
         int fertig = 0;
         for (int i : indizes)
-            fertig += turnierstand(m_veranstaltung.turniere[static_cast<size_t>(i)]).zustand == Turnierzustand::Abgeschlossen;
+            fertig += anzeigestand(m_veranstaltung, m_veranstaltung.turniere[static_cast<size_t>(i)]).zustand == Turnierzustand::Abgeschlossen;
         QAction *kopf = menue->addAction(
-            tr("%1  (%2 von %3 abgeschlossen)")
+            tr("%1  (%2 von %3 erledigt)")
                 .arg(d.isValid() ? QLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM.yyyy"))) : tr("Ohne Datum"))
                 .arg(fertig)
                 .arg(indizes.size()));
@@ -1772,7 +1775,7 @@ void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
         kopf->setEnabled(false);
         for (int i : indizes) {
             const Turnier &t = m_veranstaltung.turniere[static_cast<size_t>(i)];
-            const Turnierstand st = turnierstand(t);
+            const Turnierstand st = anzeigestand(m_veranstaltung, t);
             QString text = QStringLiteral("%1   %2").arg(zustandsZeichen(st.zustand), turnierNavigationsTitel(t, i));
             if (!t.uhrzeit.empty())
                 text = QString::fromStdString(t.uhrzeit) + QStringLiteral("   ") + text;
@@ -2686,11 +2689,31 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
         raise();
         activateWindow();
     };
+    // Mit feststehendem Ergebnis im Schritt Turnierende ist die Datei das Endergebnis und
+    // braucht eine Endzeit; ohne Speichern bleibt sie offen.
+    const auto zuId = [this](int id) -> Turnier * {
+        const auto it = std::find_if(m_veranstaltung.turniere.begin(), m_veranstaltung.turniere.end(),
+                                     [id](const Turnier &x) { return x.id == id; });
+        return it == m_veranstaltung.turniere.end() ? nullptr : &*it;
+    };
+    Turnier *t = turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
+                     ? &m_veranstaltung.turniere[static_cast<std::size_t>(turnier)] : nullptr;
+    if (t)
+        if (const Turnier *f = fuehrendesTurnier(m_veranstaltung, *t))
+            t = zuId(f->id);
+    const bool endergebnis = t && !ausfall && endergebnisFuerUnterlagen(*t);
+    const int endeId = endergebnis && t->ablauf.ende.empty() && t->ablauf.zustand == Ablaufzustand::Laeuft ? t->id : 0;
+    if (endeId)
+        t->ablauf.ende = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
     const bool gespeichert =
         zeigeEsvDatei(m_veranstaltung, turnier, ausfall ? EsvDialog::Art::Ausfall : EsvDialog::Art::Ergebnis,
                       QApplication::activeWindow() ? QApplication::activeWindow() : this, korrigieren);
+    if (Turnier *x = endeId && !gespeichert ? zuId(endeId) : nullptr;
+        x && x->ablauf.zustand == Ablaufzustand::Laeuft)
+        x->ablauf.ende.clear();
     // Merker für die Abschlussliste: Ergebnisdatei liegt bereit (Upload und Signatur in der ESV).
-    if (gespeichert && !ausfall && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
+    // Ein Zwischenstand erledigt den Punkt nicht.
+    if (gespeichert && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
         && !m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt) {
         m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt = true;
         bearbeitet();
@@ -2710,7 +2733,7 @@ void Hauptfenster::wdsfUebernehmen()
     const int turnierId = m_veranstaltung.turniere[index].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -2781,7 +2804,7 @@ void Hauptfenster::wdsfRangliste()
     const int turnierId = m_veranstaltung.turniere[static_cast<size_t>(index)].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -2830,7 +2853,7 @@ void Hauptfenster::wdsfAktualisieren()
     }
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -2871,6 +2894,7 @@ void Hauptfenster::wdsfAktualisieren()
             uebernimmWdsf(m_veranstaltung, *t, p.daten, was, b, [&dialog](const QString &land) { return dialog.kuerzel(land); }, jetzt);
             ++gesamt.turniere;
             gesamt.runden += b.runden;
+            gesamt.abgeschlossen += b.abgeschlossen;
             gesamt.rundenRoh += b.rundenRoh;
             gesamt.plaetzeVerglichen += b.plaetzeVerglichen;
             gesamt.plaetzeGleich += b.plaetzeGleich;

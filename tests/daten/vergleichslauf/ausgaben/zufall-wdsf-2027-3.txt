@@ -147,12 +147,12 @@
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
   -- Vor- und Zwischenrunden
     s Platz | Nr. | Paar | Verein | Runde | Geschl.
-       7. | 120 |  |  | 1. Zwischenrunde | 17
-       8. | 105 |  |  | 1. Zwischenrunde | 16
-       9.–12. | 103 |  |  | 1. Zwischenrunde | 12
-       9.–12. | 106 |  |  | 1. Zwischenrunde | 12
-       9.–12. | 112 |  |  | 1. Zwischenrunde | 12
-       9.–12. | 114 |  |  | 1. Zwischenrunde | 12
+       7. | 120 |  |  | Halbfinale | 17
+       8. | 105 |  |  | Halbfinale | 16
+       9.–12. | 103 |  |  | Halbfinale | 12
+       9.–12. | 106 |  |  | Halbfinale | 12
+       9.–12. | 112 |  |  | Halbfinale | 12
+       9.–12. | 114 |  |  | Halbfinale | 12
        13. | 102 |  |  | Vorrunde | 11
        14. | 107 |  |  | Vorrunde | 10
        15.–16. | 118 |  |  | Vorrunde | 8
@@ -350,22 +350,22 @@
   zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | H WR H | pos 8 | 12 Kreuze je Tanz
     nr 115,116,117,118,119,120,121,122,123 taenze LW,TG,WW,SF,QS paare 24 hinweis 
 === runde 0/1 wr-zettel
-  kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach WDSF Competition Rules 2027 |  | hoch
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | A WR A | pos 1 | 6 Kreuze je Tanz
+  kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Halbfinale | nach WDSF Competition Rules 2027 |  | hoch
+  zettel  # 2 #  | 01.01.2027 | Standard | Halbfinale | S.1 | A WR A | pos 1 | 6 Kreuze je Tanz
     nr 103,104,105,106,112,113,114,116,117,120,121,123 taenze LW,TG,WW,SF,QS paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | B WR B | pos 2 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | Halbfinale | S.1 | B WR B | pos 2 | 6 Kreuze je Tanz
     nr 103,104,105,106,112,113,114,116,117,120,121,123 taenze LW,TG,WW,SF,QS paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | C WR C | pos 3 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | Halbfinale | S.1 | C WR C | pos 3 | 6 Kreuze je Tanz
     nr 103,104,105,106,112,113,114,116,117,120,121,123 taenze LW,TG,WW,SF,QS paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | D WR D | pos 4 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | Halbfinale | S.1 | D WR D | pos 4 | 6 Kreuze je Tanz
     nr 103,104,105,106,112,113,114,116,117,120,121,123 taenze LW,TG,WW,SF,QS paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | E WR E | pos 5 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | Halbfinale | S.1 | E WR E | pos 5 | 6 Kreuze je Tanz
     nr 103,104,105,106,112,113,114,116,117,120,121,123 taenze LW,TG,WW,SF,QS paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | F WR F | pos 6 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | Halbfinale | S.1 | F WR F | pos 6 | 6 Kreuze je Tanz
     nr 103,104,105,106,112,113,114,116,117,120,121,123 taenze LW,TG,WW,SF,QS paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | G WR G | pos 7 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | Halbfinale | S.1 | G WR G | pos 7 | 6 Kreuze je Tanz
     nr 103,104,105,106,112,113,114,116,117,120,121,123 taenze LW,TG,WW,SF,QS paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | H WR H | pos 8 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | Halbfinale | S.1 | H WR H | pos 8 | 6 Kreuze je Tanz
     nr 103,104,105,106,112,113,114,116,117,120,121,123 taenze LW,TG,WW,SF,QS paare 12 hinweis 
 === runde 0/2 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach WDSF Competition Rules 2027 |  | hoch
@@ -399,7 +399,7 @@
   fehler Für die Runde liegt keine Auslosung vor (auf der Runden-Seite auslosen oder eine externe Auslosung übernehmen).
 === runde 0/0 qualifizierte
   kopf Qualifizierte Paare | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach WDSF Competition Rules 2027 |  | hoch
-  -- Weiter in die 1. Zwischenrunde
+  -- Weiter in das Halbfinale
     s Nr. | Paar | Verein | Kreuze
        103 |  |  | 40
        104 |  |  | 29
@@ -413,9 +413,9 @@
        120 |  |  | 40
        121 |  |  | 35
        123 |  |  | 35
-    h 12 von 24 Paaren erreichen die 1. Zwischenrunde.
+    h 12 von 24 Paaren erreichen das Halbfinale.
 === runde 0/1 qualifizierte
-  kopf Qualifizierte Paare | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach WDSF Competition Rules 2027 |  | hoch
+  kopf Qualifizierte Paare | Vergleichslauf | 01.01.2027 |  | Zufall | Halbfinale | nach WDSF Competition Rules 2027 |  | hoch
   -- Weiter in die Endrunde
     s Nr. | Paar | Verein | Kreuze
        104 |  |  | 37
@@ -446,7 +446,7 @@
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
     h 12 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/1 ausgeschiedene
-  kopf Ausgeschiedene Paare | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach WDSF Competition Rules 2027 |  | hoch
+  kopf Ausgeschiedene Paare | Vergleichslauf | 01.01.2027 |  | Zufall | Halbfinale | nach WDSF Competition Rules 2027 |  | hoch
   -- 
     s Platz | Nr. | Paar | Verein | Kreuze | Geschl.
        7. | 120 |  |  | 21 | 17
@@ -625,7 +625,7 @@
        123 |  | x |  | x | x | x | x | x | 6
     *  Σ | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 96
 === runde 0/1 wertungen
-  kopf Wertungen der Runde | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach WDSF Competition Rules 2027 |  | hoch
+  kopf Wertungen der Runde | Vergleichslauf | 01.01.2027 |  | Zufall | Halbfinale | nach WDSF Competition Rules 2027 |  | hoch
   -- Kreuze je Tanz
     s Nr. | Paar | LW | TG | WW | SF | QS | Summe | weiter
     *  113 |  | 8 | 8 | 8 | 8 | 8 | 40 | ✓
@@ -786,7 +786,7 @@
         |  | 24
     h 1 Vereine.
 === runde 0/1 nationen-vereine
-  kopf Nationen und Vereine | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach WDSF Competition Rules 2027 |  | hoch
+  kopf Nationen und Vereine | Vergleichslauf | 01.01.2027 |  | Zufall | Halbfinale | nach WDSF Competition Rules 2027 |  | hoch
   -- Nationen
     s Nation | Paare
        – | 12
@@ -976,14 +976,14 @@
   -- Runden
     s Runde | Paare | Kreuze | Weiter | Entscheidung / Begründung
        Vorrunde | 24 | 12 | 12 | 
-       1. Zwischenrunde | 12 | 6 | 6 | 
+       Halbfinale | 12 | 6 | 6 | 
        Endrunde | 6 | – | – | 
   -- Regelgrundlage
     k Regelwerk: WDSF Competition Rules 2027, Revision 3
     k Ablauf: einzel (aus den Regeln der Fassung abgeleitet)
     s Runde | Bausteine
        Vorrunde | Auswertung: kreuzsumme@1; Planung: wdsf-open-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
-       1. Zwischenrunde | Auswertung: kreuzsumme@1; Planung: wdsf-open-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
+       Halbfinale | Auswertung: kreuzsumme@1; Planung: wdsf-open-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
        Endrunde | Auswertung: skating@1; Planung: wdsf-open-runden@1
   -- Besondere Vorkommnisse
     k Keine.
@@ -1039,24 +1039,24 @@
        100 |  |  | offen | 19. | Vorrunde | 5
        101 |  |  | offen | 20.–24. | Vorrunde | 0
        102 |  |  | offen | 13. | Vorrunde | 11
-       103 |  |  | offen | 9.–12. | 1. Zwischenrunde | 12
+       103 |  |  | offen | 9.–12. | Halbfinale | 12
        104 |  |  | offen | 3. | Endrunde | 21
-       105 |  |  | offen | 8. | 1. Zwischenrunde | 16
-       106 |  |  | offen | 9.–12. | 1. Zwischenrunde | 12
+       105 |  |  | offen | 8. | Halbfinale | 16
+       106 |  |  | offen | 9.–12. | Halbfinale | 12
        107 |  |  | offen | 14. | Vorrunde | 10
        108 |  |  | offen | 20.–24. | Vorrunde | 0
        109 |  |  | offen | 20.–24. | Vorrunde | 0
        110 |  |  | offen | 17. | Vorrunde | 7
        111 |  |  | offen | 20.–24. | Vorrunde | 0
-       112 |  |  | offen | 9.–12. | 1. Zwischenrunde | 12
+       112 |  |  | offen | 9.–12. | Halbfinale | 12
        113 |  |  | offen | 6. | Endrunde | 18
-       114 |  |  | offen | 9.–12. | 1. Zwischenrunde | 12
+       114 |  |  | offen | 9.–12. | Halbfinale | 12
        115 |  |  | offen | 20.–24. | Vorrunde | 0
        116 |  |  | offen | 4. | Endrunde | 20
        117 |  |  | offen | 1. | Endrunde | 23
        118 |  |  | offen | 15.–16. | Vorrunde | 8
        119 |  |  | offen | 18. | Vorrunde | 6
-       120 |  |  | offen | 7. | 1. Zwischenrunde | 17
+       120 |  |  | offen | 7. | Halbfinale | 17
        121 |  |  | offen | 2. | Endrunde | 22
        122 |  |  | offen | 15.–16. | Vorrunde | 8
        123 |  |  | offen | 5. | Endrunde | 19
@@ -1120,7 +1120,7 @@
        122 | ·B···F·· | ···D··GH | ···DE··· | ········ | ···D·FG· | 10
     *  123 | A·CDEFGH | ABCDEFGH | A·CDEFGH | ABCDEF·H | ·B·DEFGH | 35
     h Je Tanz die Kennungen der Wertungsrichter mit Kreuz (· = kein Kreuz); fett = weiter.
-  -- 1. Zwischenrunde
+  -- Halbfinale
     k Wertungsrichter: A B C D E F G H
     s Nr. | LW | TG | WW | SF | QS | Summe
        103 | ········ | ········ | ········ | ········ | ········ | 0
@@ -1204,7 +1204,7 @@
     h Per dance the marks in adjudicator order and the place in the dance.
 === turnier 0 de qualifikation
   kopf Qualifikationsübersicht | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
-  -- Vorrunde → 1. Zwischenrunde
+  -- Vorrunde → Halbfinale
     k 24 Paare, Kreuzvorgabe 12, weiter: 12 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
     *  103 |  |  | 40 | weiter
@@ -1231,7 +1231,7 @@
        109 |  |  | 0 | ausgeschieden 20.–24.
        111 |  |  | 0 | ausgeschieden 20.–24.
        115 |  |  | 0 | ausgeschieden 20.–24.
-  -- 1. Zwischenrunde → Endrunde
+  -- Halbfinale → Endrunde
     k 12 Paare, Kreuzvorgabe 6, weiter: 6 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
     *  113 |  |  | 40 | weiter
@@ -1844,7 +1844,7 @@
        123 |  | 
     h Reihenfolge nach Startnummer. 24 Paare. Ohne Wertungen und Plätze.
 === runde 0/1 vorstellung
-  kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach WDSF Competition Rules 2027 |  | hoch
+  kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | Halbfinale | nach WDSF Competition Rules 2027 |  | hoch
   -- 
     s Nr. | Paar | Verein
        103 |  | 
@@ -1956,7 +1956,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Wertungstabelle Endrunde</span></nav>
 <main>
 <h1>Zufall – Wertungstabelle Endrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><span aria-current="page">Wertungstabelle Endrunde</span></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><span aria-current="page">Wertungstabelle Endrunde</span></li></ul></nav>
 <div class="rahmen" role="region" tabindex="0" aria-label="LW">
 <table class="liste eng">
 <caption>LW</caption>
@@ -2146,11 +2146,11 @@ Stand: 01.12.2026, 12:00 Uhr
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Vorrunde</span></nav>
 <main>
 <h1>Zufall – Vorrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
 <div><dt>Paare</dt><dd>24</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>12 je Wertungsrichter und Tanz</dd></div>
-<div><dt>Weiter</dt><dd>12 Paare in die 1. Zwischenrunde (ab 22 Kreuzen)</dd></div>
+<div><dt>Weiter</dt><dd>12 Paare in das Halbfinale (ab 22 Kreuzen)</dd></div>
 </dl>
 <section aria-labelledby="kreuze">
 <h2 id="kreuze">Kreuze</h2>
@@ -2406,7 +2406,7 @@ Zufall – Vorrunde
 =================
 Paare: 24
 Kreuzvorgabe: 12 je Wertungsrichter und Tanz
-Weiter: 12 Paare in die 1. Zwischenrunde (ab 22 Kreuzen)
+Weiter: 12 Paare in das Halbfinale (ab 22 Kreuzen)
 
 Kreuze
 ------
@@ -2616,15 +2616,15 @@ Stand: 01.12.2026, 12:00 Uhr
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zufall – 1. Zwischenrunde – Vergleichslauf</title>
+<title>Zufall – Halbfinale – Vergleichslauf</title>
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
-<nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">1. Zwischenrunde</span></nav>
+<nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Halbfinale</span></nav>
 <main>
-<h1>Zufall – 1. Zwischenrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><span aria-current="page">1. Zwischenrunde</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<h1>Zufall – Halbfinale</h1>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><span aria-current="page">Halbfinale</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
 <div><dt>Paare</dt><dd>12</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>6 je Wertungsrichter und Tanz</dd></div>
@@ -2776,9 +2776,9 @@ Stand: 01.12.2026, 12:00 Uhr
 </section>
 <section aria-labelledby="ausgeschieden">
 <h2 id="ausgeschieden">Ausgeschiedene Paare</h2>
-<div class="rahmen" role="region" tabindex="0" aria-label="Ausgeschieden in der 1. Zwischenrunde">
+<div class="rahmen" role="region" tabindex="0" aria-label="Ausgeschieden im Halbfinale">
 <table class="liste">
-<caption>Ausgeschieden in der 1. Zwischenrunde</caption>
+<caption>Ausgeschieden im Halbfinale</caption>
 <thead>
 <tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl">Kreuze</th></tr>
 </thead>
@@ -2802,8 +2802,8 @@ Stand: 01.12.2026, 12:00 Uhr
 Vergleichslauf
 01.01.2027
 
-Zufall – 1. Zwischenrunde
-=========================
+Zufall – Halbfinale
+===================
 Paare: 12
 Kreuzvorgabe: 6 je Wertungsrichter und Tanz
 Weiter: 6 Paare in die Endrunde (ab 25 Kreuzen)
@@ -2920,7 +2920,7 @@ Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H
 Ausgeschiedene Paare
 --------------------
 
-Ausgeschieden in der 1. Zwischenrunde
+Ausgeschieden im Halbfinale
 Platz   Nr.  Paar / Verein  Kreuze
 ------  ---  -------------  ------
 7.      120                     21
@@ -2946,7 +2946,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Startliste</span></nav>
 <main>
 <h1>Zufall – Startliste</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><span aria-current="page">Startliste</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><span aria-current="page">Startliste</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <div class="rahmen" role="region" tabindex="0" aria-label="Startliste">
 <table class="liste">
 <caption>Startliste</caption>
@@ -3048,7 +3048,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <div><dt>Paare</dt><dd>24 gemeldet, 24 gestartet</dd></div>
 <div><dt>Stand</dt><dd><span class="zustand z-fertig">abgeschlossen</span></dd></div>
 </dl>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <section aria-labelledby="rangliste">
 <h2 id="rangliste">Ergebnis</h2>
 <div class="rahmen" role="region" tabindex="0" aria-label="Rangliste">
@@ -3064,12 +3064,12 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr id="t1-nr-116"><td class="f1">4.</td><th scope="row" class="f2 zahl">116</th><td class="paar"></td><td>Endrunde</td><td class="zahl">20</td><td></td></tr>
 <tr id="t1-nr-123"><td class="f1">5.</td><th scope="row" class="f2 zahl">123</th><td class="paar"></td><td>Endrunde</td><td class="zahl">19</td><td></td></tr>
 <tr id="t1-nr-113"><td class="f1">6.</td><th scope="row" class="f2 zahl">113</th><td class="paar"></td><td>Endrunde</td><td class="zahl">18</td><td></td></tr>
-<tr id="t1-nr-120"><td class="f1">7.</td><th scope="row" class="f2 zahl">120</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">17</td><td></td></tr>
-<tr id="t1-nr-105"><td class="f1">8.</td><th scope="row" class="f2 zahl">105</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">16</td><td></td></tr>
-<tr id="t1-nr-103"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">103</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">12</td><td></td></tr>
-<tr id="t1-nr-106"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">106</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">12</td><td></td></tr>
-<tr id="t1-nr-112"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">112</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">12</td><td></td></tr>
-<tr id="t1-nr-114"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">114</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">12</td><td></td></tr>
+<tr id="t1-nr-120"><td class="f1">7.</td><th scope="row" class="f2 zahl">120</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">17</td><td></td></tr>
+<tr id="t1-nr-105"><td class="f1">8.</td><th scope="row" class="f2 zahl">105</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">16</td><td></td></tr>
+<tr id="t1-nr-103"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">103</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">12</td><td></td></tr>
+<tr id="t1-nr-106"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">106</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">12</td><td></td></tr>
+<tr id="t1-nr-112"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">112</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">12</td><td></td></tr>
+<tr id="t1-nr-114"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">114</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">12</td><td></td></tr>
 <tr id="t1-nr-102"><td class="f1">13.</td><th scope="row" class="f2 zahl">102</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">11</td><td></td></tr>
 <tr id="t1-nr-107"><td class="f1">14.</td><th scope="row" class="f2 zahl">107</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">10</td><td></td></tr>
 <tr id="t1-nr-118"><td class="f1">15.–16.</td><th scope="row" class="f2 zahl">118</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">8</td><td></td></tr>
@@ -3150,32 +3150,32 @@ Ergebnis
 --------
 
 Rangliste
-Platz    Nr.  Paar / Verein  Erreicht          Geschl.  Vermerk
--------  ---  -------------  ----------------  -------  -------
-1.       117                 Endrunde               23
-2.       121                 Endrunde               22
-3.       104                 Endrunde               21
-4.       116                 Endrunde               20
-5.       123                 Endrunde               19
-6.       113                 Endrunde               18
-7.       120                 1. Zwischenrunde       17
-8.       105                 1. Zwischenrunde       16
-9.–12.   103                 1. Zwischenrunde       12
-9.–12.   106                 1. Zwischenrunde       12
-9.–12.   112                 1. Zwischenrunde       12
-9.–12.   114                 1. Zwischenrunde       12
-13.      102                 Vorrunde               11
-14.      107                 Vorrunde               10
-15.–16.  118                 Vorrunde                8
-15.–16.  122                 Vorrunde                8
-17.      110                 Vorrunde                7
-18.      119                 Vorrunde                6
-19.      100                 Vorrunde                5
-20.–24.  101                 Vorrunde                0
-20.–24.  108                 Vorrunde                0
-20.–24.  109                 Vorrunde                0
-20.–24.  111                 Vorrunde                0
-20.–24.  115                 Vorrunde                0
+Platz    Nr.  Paar / Verein  Erreicht    Geschl.  Vermerk
+-------  ---  -------------  ----------  -------  -------
+1.       117                 Endrunde         23
+2.       121                 Endrunde         22
+3.       104                 Endrunde         21
+4.       116                 Endrunde         20
+5.       123                 Endrunde         19
+6.       113                 Endrunde         18
+7.       120                 Halbfinale       17
+8.       105                 Halbfinale       16
+9.–12.   103                 Halbfinale       12
+9.–12.   106                 Halbfinale       12
+9.–12.   112                 Halbfinale       12
+9.–12.   114                 Halbfinale       12
+13.      102                 Vorrunde         11
+14.      107                 Vorrunde         10
+15.–16.  118                 Vorrunde          8
+15.–16.  122                 Vorrunde          8
+17.      110                 Vorrunde          7
+18.      119                 Vorrunde          6
+19.      100                 Vorrunde          5
+20.–24.  101                 Vorrunde          0
+20.–24.  108                 Vorrunde          0
+20.–24.  109                 Vorrunde          0
+20.–24.  111                 Vorrunde          0
+20.–24.  115                 Vorrunde          0
 
 Gleich viele Kreuze ergeben denselben Platzbereich.
 
@@ -3451,7 +3451,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "fertig": false,
             "index": 1,
             "laufend": false,
-            "name": "1. Zwischenrunde",
+            "name": "Halbfinale",
             "paare": 12,
             "stand": "Wertung läuft, 0 von 8 Wertungsrichtern erfasst"
         },
@@ -4231,7 +4231,7 @@ Stand: 01.12.2026, 12:00 Uhr
 {
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "teil": "auslosung"
 }
 
@@ -4325,7 +4325,7 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
@@ -4419,7 +4419,7 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "entschieden": true,
-    "naechste": "1. Zwischenrunde",
+    "naechste": "Halbfinale",
     "qualifiziert": [
         {
             "name": "",
@@ -4569,7 +4569,7 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
@@ -4655,7 +4655,7 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
@@ -5111,7 +5111,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "art": "kreuze",
     "grund": "Wertung läuft, 0 von 8 Wertungsrichtern erfasst",
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "stand": "Wertung läuft, 0 von 8 Wertungsrichtern erfasst",
     "taenze": [
         "LW",
@@ -6603,7 +6603,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Wertungstabelle Endrunde</span></nav>
 <main>
 <h1>Zufall – Wertungstabelle Endrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><span aria-current="page">Wertungstabelle Endrunde</span></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><span aria-current="page">Wertungstabelle Endrunde</span></li></ul></nav>
 <div class="rahmen" role="region" tabindex="0" aria-label="LW">
 <table class="liste eng">
 <caption>LW</caption>
@@ -6793,11 +6793,11 @@ Stand: 01.12.2026, 12:00 Uhr
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Vorrunde</span></nav>
 <main>
 <h1>Zufall – Vorrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
 <div><dt>Paare</dt><dd>24</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>12 je Wertungsrichter und Tanz</dd></div>
-<div><dt>Weiter</dt><dd>12 Paare in die 1. Zwischenrunde (ab 22 Kreuzen)</dd></div>
+<div><dt>Weiter</dt><dd>12 Paare in das Halbfinale (ab 22 Kreuzen)</dd></div>
 </dl>
 <section aria-labelledby="kreuze">
 <h2 id="kreuze">Kreuze</h2>
@@ -7053,7 +7053,7 @@ Zufall – Vorrunde
 =================
 Paare: 24
 Kreuzvorgabe: 12 je Wertungsrichter und Tanz
-Weiter: 12 Paare in die 1. Zwischenrunde (ab 22 Kreuzen)
+Weiter: 12 Paare in das Halbfinale (ab 22 Kreuzen)
 
 Kreuze
 ------
@@ -7263,15 +7263,15 @@ Stand: 01.12.2026, 12:00 Uhr
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zufall – 1. Zwischenrunde – Vergleichslauf</title>
+<title>Zufall – Halbfinale – Vergleichslauf</title>
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
-<nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">1. Zwischenrunde</span></nav>
+<nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Halbfinale</span></nav>
 <main>
-<h1>Zufall – 1. Zwischenrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><span aria-current="page">1. Zwischenrunde</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<h1>Zufall – Halbfinale</h1>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><span aria-current="page">Halbfinale</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
 <div><dt>Paare</dt><dd>12</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>6 je Wertungsrichter und Tanz</dd></div>
@@ -7423,9 +7423,9 @@ Stand: 01.12.2026, 12:00 Uhr
 </section>
 <section aria-labelledby="ausgeschieden">
 <h2 id="ausgeschieden">Ausgeschiedene Paare</h2>
-<div class="rahmen" role="region" tabindex="0" aria-label="Ausgeschieden in der 1. Zwischenrunde">
+<div class="rahmen" role="region" tabindex="0" aria-label="Ausgeschieden im Halbfinale">
 <table class="liste">
-<caption>Ausgeschieden in der 1. Zwischenrunde</caption>
+<caption>Ausgeschieden im Halbfinale</caption>
 <thead>
 <tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl">Kreuze</th></tr>
 </thead>
@@ -7449,8 +7449,8 @@ Stand: 01.12.2026, 12:00 Uhr
 Vergleichslauf
 01.01.2027
 
-Zufall – 1. Zwischenrunde
-=========================
+Zufall – Halbfinale
+===================
 Paare: 12
 Kreuzvorgabe: 6 je Wertungsrichter und Tanz
 Weiter: 6 Paare in die Endrunde (ab 25 Kreuzen)
@@ -7567,7 +7567,7 @@ Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H
 Ausgeschiedene Paare
 --------------------
 
-Ausgeschieden in der 1. Zwischenrunde
+Ausgeschieden im Halbfinale
 Platz   Nr.  Paar / Verein  Kreuze
 ------  ---  -------------  ------
 7.      120                     21
@@ -7593,7 +7593,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Startliste</span></nav>
 <main>
 <h1>Zufall – Startliste</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><span aria-current="page">Startliste</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><span aria-current="page">Startliste</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <div class="rahmen" role="region" tabindex="0" aria-label="Startliste">
 <table class="liste">
 <caption>Startliste</caption>
@@ -7695,7 +7695,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <div><dt>Paare</dt><dd>24 gemeldet, 24 gestartet</dd></div>
 <div><dt>Stand</dt><dd><span class="zustand z-fertig">abgeschlossen</span></dd></div>
 </dl>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">1. Zwischenrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <section aria-labelledby="rangliste">
 <h2 id="rangliste">Ergebnis</h2>
 <div class="rahmen" role="region" tabindex="0" aria-label="Rangliste">
@@ -7711,12 +7711,12 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr id="t1-nr-116"><td class="f1">4.</td><th scope="row" class="f2 zahl">116</th><td class="paar"></td><td>Endrunde</td><td class="zahl">20</td><td></td></tr>
 <tr id="t1-nr-123"><td class="f1">5.</td><th scope="row" class="f2 zahl">123</th><td class="paar"></td><td>Endrunde</td><td class="zahl">19</td><td></td></tr>
 <tr id="t1-nr-113"><td class="f1">6.</td><th scope="row" class="f2 zahl">113</th><td class="paar"></td><td>Endrunde</td><td class="zahl">18</td><td></td></tr>
-<tr id="t1-nr-120"><td class="f1">7.</td><th scope="row" class="f2 zahl">120</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">17</td><td></td></tr>
-<tr id="t1-nr-105"><td class="f1">8.</td><th scope="row" class="f2 zahl">105</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">16</td><td></td></tr>
-<tr id="t1-nr-103"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">103</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">12</td><td></td></tr>
-<tr id="t1-nr-106"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">106</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">12</td><td></td></tr>
-<tr id="t1-nr-112"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">112</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">12</td><td></td></tr>
-<tr id="t1-nr-114"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">114</th><td class="paar"></td><td>1. Zwischenrunde</td><td class="zahl">12</td><td></td></tr>
+<tr id="t1-nr-120"><td class="f1">7.</td><th scope="row" class="f2 zahl">120</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">17</td><td></td></tr>
+<tr id="t1-nr-105"><td class="f1">8.</td><th scope="row" class="f2 zahl">105</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">16</td><td></td></tr>
+<tr id="t1-nr-103"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">103</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">12</td><td></td></tr>
+<tr id="t1-nr-106"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">106</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">12</td><td></td></tr>
+<tr id="t1-nr-112"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">112</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">12</td><td></td></tr>
+<tr id="t1-nr-114"><td class="f1">9.–12.</td><th scope="row" class="f2 zahl">114</th><td class="paar"></td><td>Halbfinale</td><td class="zahl">12</td><td></td></tr>
 <tr id="t1-nr-102"><td class="f1">13.</td><th scope="row" class="f2 zahl">102</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">11</td><td></td></tr>
 <tr id="t1-nr-107"><td class="f1">14.</td><th scope="row" class="f2 zahl">107</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">10</td><td></td></tr>
 <tr id="t1-nr-118"><td class="f1">15.–16.</td><th scope="row" class="f2 zahl">118</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">8</td><td></td></tr>
@@ -7797,32 +7797,32 @@ Ergebnis
 --------
 
 Rangliste
-Platz    Nr.  Paar / Verein  Erreicht          Geschl.  Vermerk
--------  ---  -------------  ----------------  -------  -------
-1.       117                 Endrunde               23
-2.       121                 Endrunde               22
-3.       104                 Endrunde               21
-4.       116                 Endrunde               20
-5.       123                 Endrunde               19
-6.       113                 Endrunde               18
-7.       120                 1. Zwischenrunde       17
-8.       105                 1. Zwischenrunde       16
-9.–12.   103                 1. Zwischenrunde       12
-9.–12.   106                 1. Zwischenrunde       12
-9.–12.   112                 1. Zwischenrunde       12
-9.–12.   114                 1. Zwischenrunde       12
-13.      102                 Vorrunde               11
-14.      107                 Vorrunde               10
-15.–16.  118                 Vorrunde                8
-15.–16.  122                 Vorrunde                8
-17.      110                 Vorrunde                7
-18.      119                 Vorrunde                6
-19.      100                 Vorrunde                5
-20.–24.  101                 Vorrunde                0
-20.–24.  108                 Vorrunde                0
-20.–24.  109                 Vorrunde                0
-20.–24.  111                 Vorrunde                0
-20.–24.  115                 Vorrunde                0
+Platz    Nr.  Paar / Verein  Erreicht    Geschl.  Vermerk
+-------  ---  -------------  ----------  -------  -------
+1.       117                 Endrunde         23
+2.       121                 Endrunde         22
+3.       104                 Endrunde         21
+4.       116                 Endrunde         20
+5.       123                 Endrunde         19
+6.       113                 Endrunde         18
+7.       120                 Halbfinale       17
+8.       105                 Halbfinale       16
+9.–12.   103                 Halbfinale       12
+9.–12.   106                 Halbfinale       12
+9.–12.   112                 Halbfinale       12
+9.–12.   114                 Halbfinale       12
+13.      102                 Vorrunde         11
+14.      107                 Vorrunde         10
+15.–16.  118                 Vorrunde          8
+15.–16.  122                 Vorrunde          8
+17.      110                 Vorrunde          7
+18.      119                 Vorrunde          6
+19.      100                 Vorrunde          5
+20.–24.  101                 Vorrunde          0
+20.–24.  108                 Vorrunde          0
+20.–24.  109                 Vorrunde          0
+20.–24.  111                 Vorrunde          0
+20.–24.  115                 Vorrunde          0
 
 Gleich viele Kreuze ergeben denselben Platzbereich.
 
@@ -8098,7 +8098,7 @@ Stand: 01.12.2026, 12:00 Uhr
             "fertig": false,
             "index": 1,
             "laufend": false,
-            "name": "1. Zwischenrunde",
+            "name": "Halbfinale",
             "paare": 12,
             "stand": "Wertung läuft, 0 von 8 Wertungsrichtern erfasst"
         },
@@ -8878,7 +8878,7 @@ Stand: 01.12.2026, 12:00 Uhr
 {
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "teil": "auslosung"
 }
 
@@ -8972,7 +8972,7 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
@@ -9066,7 +9066,7 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "entschieden": true,
-    "naechste": "1. Zwischenrunde",
+    "naechste": "Halbfinale",
     "qualifiziert": [
         {
             "name": "",
@@ -9216,7 +9216,7 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
@@ -9302,7 +9302,7 @@ Stand: 01.12.2026, 12:00 Uhr
         }
     ],
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "teil": "zwischenstand"
 }
 
@@ -9758,7 +9758,7 @@ Stand: 01.12.2026, 12:00 Uhr
     "art": "kreuze",
     "grund": "Wertung läuft, 0 von 8 Wertungsrichtern erfasst",
     "runde": 1,
-    "rundenname": "1. Zwischenrunde",
+    "rundenname": "Halbfinale",
     "stand": "Wertung läuft, 0 von 8 Wertungsrichtern erfasst",
     "taenze": [
         "LW",
