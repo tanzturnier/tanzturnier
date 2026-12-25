@@ -928,8 +928,8 @@ private slots:
             for (int i : {1, 2}) {
                 Starter s;
                 s.id = i;
-                s.partner = {"Tim", "Tausch" + std::to_string(i), {}, std::to_string(500 + i)};
-                s.partnerin = {"Tina", "Tausch" + std::to_string(i), {}, std::to_string(600 + i)};
+                s.partner = {"Tim", "Tausch" + std::to_string(i), {}, std::to_string(500 + 10 * i)};
+                s.partnerin = {"Tina", "Tausch" + std::to_string(i), {}, std::to_string(501 + 10 * i)};
                 w.starter.push_back(s);
             }
             w.turniere.resize(2);
@@ -937,9 +937,9 @@ private slots:
             w.turniere[1].id = 2;
             for (int i : {1, 2})
                 w.turniere[0].meldungen.push_back({i, 20 + i, Meldestatus::Regulaer, Anwesenheit::Offen, 0, {}, Sonderstart::Keine});
-            WdsfWettbewerbsdaten dw = nurListe;
-            dw.teilnehmer = {paar(22, QStringLiteral("t1"), 501, QStringLiteral("Tim"), QStringLiteral("Tausch1")),
-                             paar(21, QStringLiteral("t2"), 502, QStringLiteral("Tim"), QStringLiteral("Tausch2"))};
+            WdsfWettbewerbsdaten dw = d;
+            dw.teilnehmer = {paar(22, QStringLiteral("t1"), 510, QStringLiteral("Tim"), QStringLiteral("Tausch1")),
+                             paar(21, QStringLiteral("t2"), 520, QStringLiteral("Tim"), QStringLiteral("Tausch2"))};
             WdsfImportbericht bw;
             uebernimmWdsfWettbewerb(w, w.turniere[1], dw, {false, true}, bw, nation);
             const QString text = bw.hinweise.join(QLatin1Char('|'));
