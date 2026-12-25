@@ -1565,10 +1565,10 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
         // „Was erscheint wann“: Schalter wirken auf den Export und werden je Veranstaltung gemerkt.
         QCheckBox *startlisteLaufend = h->phasenSchalter(1, 1);
         pruefe(startlisteLaufend && !h->phasenSchalter(2, 0) && !h->phasenSchalter(4, 1)
-                   && htmlPhasenText(h->optionen().phasen) == htmlPhasenText({}) && !h->optionen().endergebnisErstNachAbschluss,
+                   && htmlPhasenText(h->optionen().phasen) == htmlPhasenText({}) && h->optionen().ergebnisErstNachAbschluss,
                QStringLiteral("HTML-Export: Tabelle „was erscheint wann“ mit den Vorgaben"));
-        startlisteLaufend->setChecked(true);
-        h->endeWahl()->setCurrentIndex(1);
+        startlisteLaufend->setChecked(false);
+        h->endeWahl()->setCurrentIndex(0);
         {
             Veranstaltung kopie = f.veranstaltung();
             kopie.kennung = "selbsttest-phasen-" + std::to_string(QCoreApplication::applicationPid());
@@ -1578,11 +1578,11 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
             speichereExportEinstellungen(kopie, e);
             const HtmlExportDialog wieder(kopie, -1);
             const HtmlExportOptionen o = wieder.optionen();
-            pruefe(o.phasen.startliste[1] && o.endergebnisErstNachAbschluss, QStringLiteral("HTML-Export: Inhalte je Phase bleiben gemerkt"));
+            pruefe(!o.phasen.startliste[1] && o.phasen.startliste[0] && !o.ergebnisErstNachAbschluss, QStringLiteral("HTML-Export: Inhalte je Phase bleiben gemerkt"));
             QSettings().remove(QStringLiteral("htmlExport/veranstaltung/%1").arg(QString::fromStdString(kopie.kennung)));
         }
-        startlisteLaufend->setChecked(false);
-        h->endeWahl()->setCurrentIndex(0);
+        startlisteLaufend->setChecked(true);
+        h->endeWahl()->setCurrentIndex(1);
         return true;
     };
     f.oeffneHtmlExport(-1);
@@ -1852,7 +1852,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
     // Selbsttests desselben Benutzers.
     QTemporaryDir liveOrdner;
     std::vector<std::size_t> liveRundenBeimStart;
-    int liveFertig = 0, liveFehler = 0;
+    int liveGestartet = 0, liveFertig = 0, liveFehler = 0;
     bool liveFehlerGemeldet = false;
     QList<QMetaObject::Connection> liveVerbindungen;
     const std::string liveKennung = "selbsttest-liveexport-" + QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
@@ -1893,8 +1893,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
     }
     f.setzeVeranstaltung(v);
     if (paare == 14) {
-        liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::gestartet, [&f, &liveRundenBeimStart](int) {
-            liveRundenBeimStart.push_back(f.veranstaltung().turniere.front().runden.size());
+        liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::gestartet, [&f, &liveRundenBeimStart, &liveGestartet](int id) {
+            ++liveGestartet;
+            if (id) // 0 = Abgleich nach sonstigen Änderungen, darf jederzeit kommen
+                liveRundenBeimStart.push_back(f.veranstaltung().turniere.front().runden.size());
         });
         liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::fertig, [&](const HtmlExportErgebnis &erg) {
             ++liveFertig;
@@ -2945,7 +2947,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         const bool ruhig = warteLive();
         const QDir d(liveOrdner.path());
         const QString id = QString::number(t.id);
-        pruefe(ruhig && liveRundenBeimStart.size() >= 3 && liveRundenBeimStart.front() >= 2 && liveFertig == static_cast<int>(liveRundenBeimStart.size())
+        pruefe(ruhig && liveRundenBeimStart.size() >= 3 && liveRundenBeimStart.front() >= 2 && liveFertig == liveGestartet
                    && liveFehler == 0,
                QStringLiteral("Automatischer Export: %1 Läufe (erster bei %2 Runden), %3 fertig, %4 Fehler")
                    .arg(liveRundenBeimStart.size())

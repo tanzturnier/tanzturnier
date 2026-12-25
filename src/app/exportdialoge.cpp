@@ -64,13 +64,13 @@ QString fehlerSpan(const QString &text)
 
 QString qs(const std::string &s) { return QString::fromStdString(s); }
 
-bool rueckfrage(QWidget *eltern, const QString &titel, const QString &text)
+bool rueckfrage(QWidget *eltern, const QString &titel, const QString &text, const QString &jaText = {})
 {
     if (exportErsatz().rueckfrage)
         return exportErsatz().rueckfrage(titel, text);
     QMessageBox m(QMessageBox::Question, titel, text, QMessageBox::NoButton, eltern);
     alsSheet(&m); // macOS: Sheet am Exportdialog
-    QPushButton *ja = m.addButton(QObject::tr("Trotzdem exportieren"), QMessageBox::AcceptRole);
+    QPushButton *ja = m.addButton(jaText.isEmpty() ? QObject::tr("Trotzdem exportieren") : jaText, QMessageBox::AcceptRole);
     m.setDefaultButton(m.addButton(QObject::tr("Abbrechen"), QMessageBox::RejectRole));
     Systemmeldung::zeige(m, titel);
     return m.clickedButton() == ja;
@@ -176,29 +176,31 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     auto *inhalt = new QGroupBox(tr("Inhalt"), this);
     auto *il = new QVBoxLayout(inhalt);
     il->addWidget(bauePhasen(inhalt)); // zuerst erzeugt: Tabulatorfolge wie auf dem Bildschirm
+    m_suchmaschinen = new QCheckBox(tr("In Suchmaschinen auffindbar"), inhalt);
     m_wertungen = new QCheckBox(tr("Wertungen je Wertungsrichter zeigen"), inhalt);
     m_vereine = new QCheckBox(tr("Vereine zeigen"), inhalt);
     m_nichtDurchgefuehrt = new QCheckBox(tr("Nicht durchgeführte Turniere (ohne Runde) als ausgefallen zeigen"), inhalt);
     m_ausgefalleneWeg = new QCheckBox(tr("Ausgefallene Turniere nicht exportieren"), inhalt);
-    for (QCheckBox *c : {m_wertungen, m_vereine, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
+    m_suchmaschinen->setToolTip(tr("Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von "
+                                   "Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf."));
+    for (QCheckBox *c : {m_suchmaschinen, m_wertungen, m_vereine, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
         il->addWidget(c);
     l->addWidget(inhalt);
 
     auto *auto_ = new QGroupBox(tr("Automatisch"), seite1);
     auto *al = new QVBoxLayout(auto_);
-    m_live = new QCheckBox(tr("Nach jeder Runde automatisch exportieren"), auto_);
+    m_live = new QCheckBox(tr("Webseiten automatisch aktuell halten"), auto_);
     m_live->setObjectName(QStringLiteral("liveExport"));
-    m_live->setToolTip(tr("Exportiert nach jeder entschiedenen Runde, nach dem Endrundenergebnis und beim Abschluss "
-                          "das Turnier mit diesen Einstellungen in den Zielordner (nur geänderte Seiten). Es erscheint "
-                          "nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf "
-                          "diesem Rechner."));
+    m_live->setToolTip(tr("Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen "
+                          "und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem "
+                          "Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein "
+                          "Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner."));
     m_liveStand = new QLabel(auto_);
     m_liveStand->setWordWrap(true);
     setzeTextrolle(m_liveStand, Farbrolle::Gedaempft);
     al->addWidget(m_live);
-    auto *liveErklaerung = new QLabel(tr("Schreibt nach jeder entschiedenen Runde nur dieses Turnier und die Übersicht, mit dem Inhalt aus der "
-                                         "Tabelle oben. Für die Startlisten vor dem ersten Turnier und nach Änderungen an der Tabelle einmal "
-                                         "„Exportieren“ für die ganze Veranstaltung wählen."),
+    auto *liveErklaerung = new QLabel(tr("Es gilt die Tabelle oben. Nach jeder entschiedenen Runde wird nur dieses Turnier mit der Übersicht "
+                                         "geschrieben, Startlisten, Korrekturen und Änderungen in diesem Dialog kurz danach."),
                                       auto_);
     liveErklaerung->setWordWrap(true);
     al->addWidget(liveErklaerung);
@@ -263,16 +265,54 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
             m_bericht->setHtml(fehlerHtml(tr("Für den automatischen Export bitte zuerst einen Zielordner wählen.")));
             return;
         }
+        if (an && !ordnerErlaubt(zielordner())) {
+            m_live->setChecked(false);
+            return;
+        }
         merkeJeVeranstaltung();
         zeigeLiveStand();
     });
-    // Geänderte Optionen gelten auch ohne erneuten Export von Hand: der automatische
-    // Export veröffentlichte sonst weiter mit den alten, Eingerichtetes ginge verloren.
+    // Einstellungen gelten auch ohne Export von Hand: für den automatischen
+    // Export und damit eingerichtete Zugangsdaten nicht verloren gehen.
     connect(this, &QDialog::finished, this, [this] {
         merkeKennwort();
+        if (m_hochladen->isChecked())
+            merkeZugang(zugang());
         merkeJeVeranstaltung();
     });
+    connect(m_hochladen, &QGroupBox::toggled, this, &HtmlExportDialog::aktualisiereExportKnopf);
+    aktualisiereExportKnopf();
     resize(640, 700);
+}
+
+void HtmlExportDialog::aktualisiereExportKnopf()
+{
+    m_exportieren->setText(m_hochladen->isChecked() ? tr("Exportieren und hochladen") : tr("Exportieren"));
+    zeigeLiveStand();
+}
+
+void HtmlExportDialog::reject()
+{
+    if (m_laedtHoch
+        && !rueckfrage(this, tr("Hochladen läuft"),
+                       tr("Die Seiten werden noch hochgeladen. Schließen bricht das ab; im Netz bliebe dann ein "
+                          "unvollständiger Stand, bis erneut hochgeladen wird."),
+                       tr("Trotzdem schließen")))
+        return;
+    QDialog::reject();
+}
+
+// Fremder, nicht leerer Ordner: nur nach Rückfrage.
+bool HtmlExportDialog::ordnerErlaubt(const QString &ordner)
+{
+    const QDir d(ordner);
+    return !d.exists() || d.isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)
+           || QFileInfo::exists(d.filePath(QStringLiteral(".tanzturnier-html")))
+           || rueckfrage(this, tr("Ordner nicht leer"),
+                         tr("Der Ordner „%1“ enthält bereits Dateien, die nicht von einem früheren Export stammen.\n\n"
+                            "Fremde Dateien bleiben unberührt, gleichnamige Dateien (z. B. index.html) werden aber "
+                            "überschrieben. Trotzdem exportieren?")
+                             .arg(QDir::toNativeSeparators(ordner)));
 }
 
 QWidget *HtmlExportDialog::bauePhasen(QWidget *eltern)
@@ -319,9 +359,9 @@ QWidget *HtmlExportDialog::bauePhasen(QWidget *eltern)
     m_ende->setObjectName(QStringLiteral("turnierendeOnline"));
     m_ende->addItem(tr("sobald die Endrunde vollständig gewertet ist"), false);
     m_ende->addItem(tr("erst mit „Turnier abschließen“ (nach der Siegerehrung)"), true);
-    m_ende->setToolTip(tr("Bis dahin steht das Turnier online wie während der Endrunde, auch bei einem Export der ganzen Veranstaltung. "
-                          "Der automatische Export schreibt das Endergebnis mit „Weiter“ aus dem Schritt Endrundenergebnis oder, "
-                          "bei der zweiten Wahl, mit „Turnier abschließen“."));
+    m_ende->setToolTip(tr("Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde "
+                          "läuft, auch bei einem Export der ganzen Veranstaltung. Bei der ersten Wahl erscheint das Ergebnis, "
+                          "sobald die Endrunde ausgewertet ist."));
     auto *endeText = new QLabel(tr("„Nach dem Ende“ beginnt"), w);
     endeText->setBuddy(m_ende);
     g->addWidget(endeText, 7, 0);
@@ -447,9 +487,10 @@ HtmlExportOptionen HtmlExportDialog::optionen() const
     o.farbschema = static_cast<HtmlFarbschema>(m_farbschema->currentData().toInt());
     o.farbe = m_farbe->text().trimmed();
     o.wertungenJeWertungsrichter = m_wertungen->isChecked();
-    o.vereine = m_vereine->isChecked();
     o.phasen = phasen();
-    o.endergebnisErstNachAbschluss = m_ende->currentData().toBool();
+    o.ergebnisErstNachAbschluss = m_ende->currentData().toBool();
+    o.suchmaschinen = m_suchmaschinen->isChecked();
+    o.vereine = m_vereine->isChecked();
     o.umfang = static_cast<HtmlUmfang>(m_umfang->currentData().toInt());
     if (o.umfang == HtmlUmfang::Tag)
         o.tag = m_auswahl->currentData().toString();
@@ -492,7 +533,8 @@ void HtmlExportDialog::ladeEinstellungen()
     m_nurGeaenderte->setChecked(wert("nurGeaenderte", false).toBool());
     m_wertungen->setChecked(wert("wertungen", true).toBool());
     m_vereine->setChecked(wert("vereine", true).toBool());
-    setzePhasen(htmlPhasenAusText(wert("phasen", QString()).toString()), wert("endergebnisErstNachAbschluss", false).toBool());
+    setzePhasen(htmlPhasenAusText(wert("phasen", QString()).toString()), true); // sofort zeigen: nur je Veranstaltung
+    m_suchmaschinen->setChecked(wert("suchmaschinen", false).toBool());
     m_nichtDurchgefuehrt->setChecked(wert("nichtDurchgefuehrtAusgefallen", false).toBool());
     m_ausgefalleneWeg->setChecked(wert("ausgefalleneWeglassen", false).toBool());
     m_formatHtml->setChecked(wert("formatHtml", true).toBool());
@@ -521,7 +563,8 @@ void HtmlExportDialog::ladeEinstellungen()
         m_farbe->setText(o.farbe);
         m_wertungen->setChecked(o.wertungenJeWertungsrichter);
         m_vereine->setChecked(o.vereine);
-        setzePhasen(o.phasen, o.endergebnisErstNachAbschluss);
+        setzePhasen(o.phasen, o.ergebnisErstNachAbschluss);
+        m_suchmaschinen->setChecked(o.suchmaschinen);
         m_nichtDurchgefuehrt->setChecked(o.nichtDurchgefuehrteAlsAusgefallen);
         m_ausgefalleneWeg->setChecked(o.ausgefalleneNichtExportieren);
         m_formatHtml->setChecked(o.html);
@@ -560,8 +603,10 @@ void HtmlExportDialog::zeigeLiveStand()
     if (!exportEinstellungenMoeglich(m_v))
         text = tr("Erst möglich, wenn die Veranstaltung einmal gespeichert ist.");
     else if (m_live->isChecked())
-        text = tr("Eingeschaltet für diese Veranstaltung auf diesem Rechner.");
-    const QString letzter = letzterLiveExport(m_v);
+        text = m_hochladen->isChecked() ? tr("Eingeschaltet für diese Veranstaltung auf diesem Rechner, mit Hochladen.")
+                                        : tr("Eingeschaltet für diese Veranstaltung auf diesem Rechner, nur in den Zielordner "
+                                             "(Hochladen: siehe Reiter „Hochladen“).");
+    const QString letzter = letzterExport(m_v).text;
     if (!letzter.isEmpty())
         text += (text.isEmpty() ? QString() : QStringLiteral("\n")) + tr("Zuletzt: %1").arg(letzter);
     m_liveStand->setText(text);
@@ -583,7 +628,7 @@ void HtmlExportDialog::merkeEinstellungen() const
     setze("wertungen", m_wertungen->isChecked());
     setze("vereine", m_vereine->isChecked());
     setze("phasen", htmlPhasenText(phasen()));
-    setze("endergebnisErstNachAbschluss", m_ende->currentData());
+    setze("suchmaschinen", m_suchmaschinen->isChecked());
     setze("nichtDurchgefuehrtAusgefallen", m_nichtDurchgefuehrt->isChecked());
     setze("ausgefalleneWeglassen", m_ausgefalleneWeg->isChecked());
     setze("formatHtml", m_formatHtml->isChecked());
@@ -622,15 +667,8 @@ bool HtmlExportDialog::exportiere()
         return false;
     }
     const QDir d(ordner);
-    if (d.exists() && !d.isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)
-        && !QFileInfo::exists(d.filePath(QStringLiteral(".tanzturnier-html")))) {
-        if (!rueckfrage(this, tr("Ordner nicht leer"),
-                        tr("Der Ordner „%1“ enthält bereits Dateien, die nicht von einem früheren Export stammen.\n\n"
-                           "Fremde Dateien bleiben unberührt, gleichnamige Dateien (z. B. index.html) werden aber "
-                           "überschrieben. Trotzdem exportieren?")
-                            .arg(QDir::toNativeSeparators(ordner))))
-            return false;
-    }
+    if (!ordnerErlaubt(ordner))
+        return false;
     QApplication::setOverrideCursor(Qt::WaitCursor);
     m_ergebnis = exportiereHtml(m_v, ordner, optionen());
     QApplication::restoreOverrideCursor();
@@ -639,7 +677,7 @@ bool HtmlExportDialog::exportiere()
     QString html;
     if (m_ergebnis.ok)
         html += QStringLiteral("<p><b>%1</b><br>%2</p>")
-                    .arg(tr("Export abgeschlossen."),
+                    .arg(m_hochladen->isChecked() ? tr("Seiten geschrieben, noch nicht im Netz.") : tr("Export abgeschlossen."),
                          tr("%1 Dateien geschrieben, %2 unverändert, %3 veraltete eigene Dateien entfernt.")
                              .arg(m_ergebnis.dateien.size())
                              .arg(m_ergebnis.behalten.size())
@@ -654,6 +692,8 @@ bool HtmlExportDialog::exportiere()
     const bool index = QFileInfo::exists(d.filePath(QStringLiteral("index.html")));
     m_ordnerOeffnen->setEnabled(d.exists());
     m_browser->setEnabled(index);
+    if (!m_hochladen->isChecked())
+        merkeExport(m_v.kennung, m_ergebnis, m_ergebnis.ok ? tr("von Hand exportiert") : tr("Export von Hand fehlgeschlagen"));
     if (m_ergebnis.ok && m_hochladen->isChecked())
         starteHochladen(ordner); // im Hintergrund; Ergebnis erscheint im Bericht
     return m_ergebnis.ok;
