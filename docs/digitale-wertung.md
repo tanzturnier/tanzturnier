@@ -1,7 +1,7 @@
 # Digitale Wertung („Digis“) – Machbarkeitsnachweis
 
 Stand 2026-12-19. Wertungsrichter werten auf dem eigenen Handy oder Tablet im Browser. Der Turnierrechner nimmt die Bögen an.
-Später soll eine eigene Android-App dieselbe Schnittstelle nutzen.
+Dieselbe Seite läuft auch in der App für Android und iOS mit Sperre gegen Verlassen (`digi-app.md`).
 
 ## Im Turnierfenster
 
@@ -183,10 +183,10 @@ Für den Echtbetrieb fehlt:
 - Vorsitzenden-/Chairman-Funktionen (Freigabe, Korrektur, Einsicht) und die Rechte dazu.
 - Mehrere Säle/Server.
 
-## Abgrenzung Machbarkeitsnachweis ↔ Android-App
+## Abgrenzung Browser ↔ App
 
-- Die App nutzt dieselbe Schnittstelle v1 (oder eine Nachfolgeversion); `anmelden` mit `geraet` = feste Geräte-ID.
-- Was die App zusätzlich kann: Bildschirm sicher wach halten, Akkustand, Kiosk-Modus, TLS mit festem Zertifikat, QR-Scan in der App, Signatur.
+- Die App (`mobil/`, `digi-app.md`) zeigt dieselbe Seite und nutzt dieselbe Schnittstelle v1. Die Seite erkennt sie an `TanzturnierDigi/` in der Browserkennung; den Akkustand meldet sie über `setzeAkku(stand, laedt)`.
+- Was die App zusätzlich kann: Bildschirm wach halten, Akkustand, Sperre gegen Verlassen, QR-Scan. Offen: TLS mit festem Zertifikat, Signatur.
 - Die Weboberfläche bleibt als Rückfall für fremde Geräte.
 
 ## Tests und Prüfungen

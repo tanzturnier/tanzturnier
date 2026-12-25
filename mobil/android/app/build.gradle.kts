@@ -1,0 +1,56 @@
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// Fassung aus der Bauzeit wie beim Hauptprogramm (JJ.MMTT.HHMM); der versionCode zählt Minuten und steigt damit immer.
+val bauzeit: LocalDateTime = LocalDateTime.now(ZoneOffset.UTC)
+val schluesseldatei: String? = System.getenv("DIGI_KEYSTORE")
+
+android {
+    namespace = "de.tanzturnier.digi"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "de.tanzturnier.digi"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = (bauzeit.toEpochSecond(ZoneOffset.UTC) / 60).toInt()
+        versionName = bauzeit.format(DateTimeFormatter.ofPattern("yy.MMdd.HHmm"))
+    }
+
+    buildFeatures { buildConfig = true }
+
+    signingConfigs {
+        if (schluesseldatei != null) create("verteilung") {
+            storeFile = file(schluesseldatei)
+            storePassword = System.getenv("DIGI_KEYSTORE_PASSWORT")
+            keyAlias = System.getenv("DIGI_KEYSTORE_ALIAS") ?: "digi"
+            keyPassword = System.getenv("DIGI_KEY_PASSWORT") ?: System.getenv("DIGI_KEYSTORE_PASSWORT")
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("verteilung")
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests.isIncludeAndroidResources = true }
+}
+
+dependencies {
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+}

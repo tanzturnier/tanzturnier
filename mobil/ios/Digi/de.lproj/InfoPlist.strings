@@ -1,0 +1,3 @@
+CFBundleDisplayName = "Digi-Wertung";
+NSCameraUsageDescription = "Zum Scannen des QR-Codes vom Turnierrechner.";
+NSLocalNetworkUsageDescription = "Für die Verbindung mit dem Turnierrechner im WLAN der Veranstaltung.";

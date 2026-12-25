@@ -1,0 +1,111 @@
+# Digi-App für Wertungsrichter (docs/digi-app.md): APK für Android, IPA für iOS.
+# Ohne Secrets entstehen eine Test-APK und eine unsignierte IPA.
+name: mobil
+
+# Nur von Hand: Mac-Läufe verbrauchen viel vom Actions-Kontingent.
+on:
+  workflow_dispatch:
+    inputs:
+      ios_verfahren:
+        description: "iOS: Signierung (nur mit Secrets)"
+        type: choice
+        options: [ad-hoc, testflight]
+        default: ad-hoc
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SCHLUESSEL: ${{ secrets.DIGI_KEYSTORE_BASE64 }}
+      DIGI_KEYSTORE_PASSWORT: ${{ secrets.DIGI_KEYSTORE_PASSWORT }}
+    defaults:
+      run:
+        working-directory: mobil/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: ./gradlew testDebugUnitTest lintDebug
+      - name: APK bauen
+        run: |
+          mkdir -p build/aus
+          if [ -n "$SCHLUESSEL" ]; then
+            export DIGI_KEYSTORE="$RUNNER_TEMP/digi.jks"
+            base64 -d <<<"$SCHLUESSEL" > "$DIGI_KEYSTORE"
+            ./gradlew assembleRelease
+            rm "$DIGI_KEYSTORE"
+            cp app/build/outputs/apk/release/app-release.apk build/aus/tanzturnier-digi.apk
+          else
+            echo "::warning::Kein Signaturschlüssel hinterlegt, nur Test-APK"
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk build/aus/tanzturnier-digi-test.apk
+          fi
+          cd build/aus && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digi-android
+          path: mobil/android/build/aus
+          retention-days: 7
+
+  ios:
+    name: iOS
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      ZERTIFIKAT: ${{ secrets.DIGI_IOS_P12_BASE64 }}
+      ZERTIFIKAT_PASSWORT: ${{ secrets.DIGI_IOS_P12_PASSWORT }}
+      PROFIL: ${{ secrets.DIGI_IOS_PROFIL_BASE64 }}
+    defaults:
+      run:
+        working-directory: mobil/ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests im Simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(g['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for g in v if 'iPhone' in g['name']))")
+          xcodebuild test -project Digi.xcodeproj -scheme Digi -destination "id=$id" CODE_SIGNING_ALLOWED=NO
+      - name: Zertifikat und Profil einrichten
+        if: env.ZERTIFIKAT != '' && env.PROFIL != ''
+        run: |
+          kette="$RUNNER_TEMP/digi.keychain-db"
+          geheim=$(openssl rand -hex 16)
+          base64 -D <<<"$ZERTIFIKAT" > "$RUNNER_TEMP/z.p12"
+          base64 -D <<<"$PROFIL" > "$RUNNER_TEMP/p.mobileprovision"
+          security create-keychain -p "$geheim" "$kette"
+          security set-keychain-settings -lut 3600 "$kette"
+          security unlock-keychain -p "$geheim" "$kette"
+          security import "$RUNNER_TEMP/z.p12" -k "$kette" -P "$ZERTIFIKAT_PASSWORT" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$geheim" "$kette" >/dev/null
+          security list-keychains -d user -s "$kette" login.keychain-db
+          security cms -D -i "$RUNNER_TEMP/p.mobileprovision" > "$RUNNER_TEMP/p.plist"
+          lies() { /usr/libexec/PlistBuddy -c "Print $1" "$RUNNER_TEMP/p.plist"; }
+          for ordner in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$ordner"
+            cp "$RUNNER_TEMP/p.mobileprovision" "$ordner/$(lies UUID).mobileprovision"
+          done
+          kennung=$(lies Entitlements:application-identifier)
+          {
+            echo "DIGI_TEAM=$(lies TeamIdentifier:0)"
+            echo "DIGI_PROFIL=$(lies Name)"
+            echo "DIGI_BUNDLE_ID=${kennung#*.}"
+          } >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP"/z.p12 "$RUNNER_TEMP"/p.*
+      - name: IPA bauen
+        env:
+          DIGI_VERFAHREN: ${{ inputs.ios_verfahren }}
+          DIGI_WEBADRESSE: ${{ vars.DIGI_WEBADRESSE }}
+        run: ./bauen.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digi-ios
+          path: |
+            mobil/ios/build/*.ipa
+            mobil/ios/build/install.plist
+          retention-days: 7

@@ -1101,7 +1101,7 @@ function zeigeEinstellungen() {
   };
   wahl(t("schrift"), "tz-digi-schrift", 1, [[1, "A"], [2, "A+"], [3, "A++"]]);
   wahl(t("farben"), "tz-digi-schema", "auto", [["auto", t("auto")], ["hell", t("hell")], ["dunkel", t("dunkel")]]);
-  if (!("wakeLock" in navigator)) inhalt.push(el("p", "hinweis", t("wachHinweis")));
+  if (!("wakeLock" in navigator) && !IN_APP) inhalt.push(el("p", "hinweis", t("wachHinweis")));
   if (Z.akku !== null) inhalt.push(el("p", "hinweis", t("akku", Math.round(Z.akku * 100))));
   const knoepfe = [[t("schliessen"), "knopf haupt breit", () => {}]];
   if (Z.sitzung) knoepfe.push([t("abmelden"), "knopf gefahr breit", () => zeigeDialog(t("abmelden"), [el("p", "", t("abmeldenFrage"))], [
@@ -1123,11 +1123,14 @@ async function halteWach() {
     wachSperre.addEventListener("release", () => { wachSperre = null; });
   } catch (e) { /* abgelehnt, z. B. Energiesparmodus */ }
 }
+// Die Digi-App (mobil/) hält den Bildschirm selbst wach und meldet den Akku über setzeAkku().
+const IN_APP = /\bTanzturnierDigi\//.test((globalThis.navigator || {}).userAgent || "");
+function setzeAkku(stand, laedt) { Z.akku = stand; Z.laedt = laedt; }
 async function beobachteAkku() {
-  if (!navigator.getBattery) return; // ohne https meist nicht vorhanden
+  if (IN_APP || !navigator.getBattery) return; // ohne https meist nicht vorhanden
   try {
     const akku = await navigator.getBattery();
-    const merke = () => { Z.akku = akku.level; Z.laedt = akku.charging; };
+    const merke = () => setzeAkku(akku.level, akku.charging);
     merke();
     akku.addEventListener("levelchange", merke);
     akku.addEventListener("chargingchange", merke);
