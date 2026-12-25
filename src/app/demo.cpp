@@ -3251,14 +3251,66 @@ void testmodusTest(const QString &bildPfad)
         s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
         s.zeige(0);
         const bool durch = s.laufeBisEndrunde();
-        std::vector<int> ist;
+        // `felder` gilt ohne Punktgleichheit. Die Wertungen sind gewürfelt: Stehen an der Grenze
+        // mehrere gleich, kommen alle weiter; ins Finale höchstens 7, sonst keines von ihnen.
+        std::vector<int> ist, soll{felder.front()};
         bool ajs = true;
-        for (const Runde &r : x.runden) {
+        for (std::size_t i = 0; i < x.runden.size(); ++i) {
+            const Runde &r = x.runden[i];
             ist.push_back(static_cast<int>(r.startnummern.size()));
             ajs = ajs && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2;
+            if (i + 1 < felder.size()) {
+                const bool insFinale = i + 2 == felder.size();
+                const AjsAuswahl a = ajsWeiterkommende(werteAjsRunde(x, r), felder[i + 1], insFinale);
+                soll.push_back(insFinale && a.mitAllen > 7 ? a.ohne : a.mitAllen);
+            }
         }
-        pruefe(durch && ist == felder && ajs && istPlatzierungsrunde(x.runden.back()),
-               QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet %2").arg(teams).arg(text.join(QStringLiteral(" | "))));
+        QStringList groessen;
+        for (int n : ist)
+            groessen << QString::number(n);
+        pruefe(durch && ist == soll && ajs && istPlatzierungsrunde(x.runden.back()),
+               QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet (Felder %2) %3")
+                   .arg(teams).arg(groessen.join(QStringLiteral(", ")), text.join(QStringLiteral(" | "))));
+        if (teams != 8 || x.runden.size() < 2)
+            continue;
+        // Gleichstand an der Finalgrenze von Hand: 2 Gleiche = 7 im Finale, 3 Gleiche = nur 5, 6 Gleiche = nichts
+        // davon zulässig. Nie darf dabei ein Dialog aufgehen: Er hielte den Durchlauf an.
+        const Turnier fertig = x;
+        const auto alterErsatz = druckoptionenAbfangen();
+        int dialoge = 0;
+        druckoptionenAbfangen() = [&dialoge](QDialog &) {
+            ++dialoge;
+            return false;
+        };
+        for (const auto &[besser, gleich, finale] : {std::tuple(5, 2, 7), std::tuple(5, 3, 5), std::tuple(2, 6, 0)}) {
+            x = fertig;
+            x.runden.resize(2);
+            x.ablauf.runde = 1;
+            x.ablauf.schritt = Ablaufschritt::Wertung;
+            Runde &r = x.runden[1];
+            r.beendet.clear();
+            r.schnitt = 0;
+            r.ajs.wertungen.clear();
+            const AjsRegeln &g = r.ajs.regeln;
+            for (int d = 0; d < static_cast<int>(effektiveTaenze(x, r).size()); ++d)
+                for (int id : effektiveWertungsrichter(x, r))
+                    for (int i = 0; i < static_cast<int>(r.startnummern.size()); ++i) {
+                        // Stufe 0 ist die beste; die Gleichen teilen sich eine Stufe.
+                        const int stufe = i < besser ? i : i < besser + gleich ? besser : i;
+                        const int wert = g.wertMax - (stufe + 1) * 2 * g.schritt;
+                        setzeAjsWertung(r.ajs, d, r.startnummern[static_cast<std::size_t>(i)], id, wert,
+                                        ajsTanzart(r, d) == AjsTanzart::Solo ? wert : -1);
+                    }
+            text.clear();
+            dialoge = 0;
+            s.zeige(0);
+            const bool lief = s.laufeBisEndrunde();
+            const int imFinale = x.runden.size() == 3 ? static_cast<int>(x.runden[2].startnummern.size()) : 0;
+            pruefe(dialoge == 0 && lief == (finale > 0) && imFinale == finale && text.isEmpty() == (finale > 0),
+                   QStringLiteral("WDSF-Formation: %1 Gleiche an der Finalgrenze, %2 im Finale, %3 Dialoge %4")
+                       .arg(gleich).arg(imFinale).arg(dialoge).arg(text.join(QStringLiteral(" | "))));
+        }
+        druckoptionenAbfangen() = alterErsatz;
     }
     if (!bildPfad.isEmpty()) {
         liste.resize(1200, 500);

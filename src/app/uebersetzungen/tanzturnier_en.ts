@@ -8021,9 +8021,10 @@ Who decided to undo this? (name)</translation>
         <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson, %1)</source>
         <translation>Appoint substitute adjudicator (decision of the Chairperson, %1)</translation>
     </message>
-</context>
-<context>
-    <name>tz::ZettelLeiste</name>
+    <message>
+        <source>Eingabe am letzten Feld = Zettel übernehmen, wenn er stimmt · %1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
+        <translation>Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page down/up = browse sheets · %1→ = Next</translation>
+    </message>
     <message>
         <source>Start der Runde melden</source>
         <translation>Report start of round</translation>
@@ -8053,8 +8054,24 @@ Who decided to undo this? (name)</translation>
         <translation>Switch</translation>
     </message>
     <message>
+        <source>Seite des gedruckten Zettels (15 Startnummern je Seite)</source>
+        <translation>Page of the printed sheet (15 start numbers per page)</translation>
+    </message>
+    <message>
+        <source>Kreuzsummen der Paare</source>
+        <translation>Mark totals of the couples</translation>
+    </message>
+    <message>
         <source>Vermerk entfernen …</source>
         <translation>Remove note …</translation>
+    </message>
+    <message>
+        <source>Keine gültige Kreuzsumme: erlaubt sind 0 bis %1.</source>
+        <translation>Not a valid mark total: 0 to %1 is allowed.</translation>
+    </message>
+    <message>
+        <source>Nr. %1:</source>
+        <translation>No. %1:</translation>
     </message>
     <message>
         <source>Der Vermerk wegen Schrittbegrenzung für Nr. %1 wird entfernt.</source>
@@ -8085,6 +8102,14 @@ Dance-off or tied place is decided by: %2 (%3).
 Has %2 ordered a dance-off?</translation>
     </message>
     <message>
+        <source>&amp;Stichrunde ansetzen</source>
+        <translation>&amp;Schedule dance-off</translation>
+    </message>
+    <message>
+        <source>&amp;Platz bleibt geteilt</source>
+        <translation>&amp;Place stays tied</translation>
+    </message>
+    <message>
         <source>Abbrechen</source>
         <translation>Cancel</translation>
     </message>
@@ -8097,52 +8122,12 @@ Has %2 ordered a dance-off?</translation>
         <translation>Goes back one step. Draw and marks are kept.</translation>
     </message>
     <message>
-        <source>Aufnehmen</source>
-        <translation>Add</translation>
-    </message>
-    <message>
-        <source>Aus dem Gericht nehmen</source>
-        <translation>Remove from panel</translation>
-    </message>
-    <message>
-        <source>Ersatz einsetzen</source>
-        <translation>Appoint replacement</translation>
-    </message>
-    <message>
-        <source>Trotzdem einsetzen</source>
-        <translation>Appoint anyway</translation>
-    </message>
-    <message>
-        <source>&amp;Stichrunde ansetzen</source>
-        <translation>&amp;Schedule dance-off</translation>
-    </message>
-    <message>
-        <source>&amp;Platz bleibt geteilt</source>
-        <translation>&amp;Place stays tied</translation>
-    </message>
-    <message>
-        <source>Eingabe am letzten Feld = Zettel übernehmen, wenn er stimmt · %1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
-        <translation>Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page down/up = browse sheets · %1→ = Next</translation>
-    </message>
-    <message>
-        <source>Seite des gedruckten Zettels (15 Startnummern je Seite)</source>
-        <translation>Page of the printed sheet (15 start numbers per page)</translation>
-    </message>
-    <message>
-        <source>Kreuzsummen der Paare</source>
-        <translation>Mark totals of the couples</translation>
-    </message>
-    <message>
-        <source>Keine gültige Kreuzsumme: erlaubt sind 0 bis %1.</source>
-        <translation>Not a valid mark total: 0 to %1 is allowed.</translation>
-    </message>
-    <message>
-        <source>Nr. %1:</source>
-        <translation>No. %1:</translation>
-    </message>
-    <message>
         <source>Rundenunterlagen (alles)</source>
         <translation>Round documents (all)</translation>
+    </message>
+    <message>
+        <source>Aufnehmen</source>
+        <translation>Add</translation>
     </message>
     <message>
         <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz · Rücktaste = letzte Eingabe zurück
@@ -8169,12 +8154,28 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>. Please check the totals unless a sheet deviates.</translation>
     </message>
     <message>
+        <source>Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. Bitte die nächste Runde von Hand anlegen.</source>
+        <translation>Stopped: because of a tie on points at the cut, the usual number of couples is not possible. Please create the next round manually.</translation>
+    </message>
+    <message>
         <source>%1 %2 statt %3</source>
         <translation>%1 %2 instead of %3</translation>
     </message>
     <message>
         <source>⚠ Noch nicht übernommen, Kreuzzahl weicht ab: %1. Steht es so auf dem Papier, übernimmt %2Eingabe den Zettel.</source>
         <translation>⚠ Not accepted yet, number of marks differs: %1. If the paper says the same, %2Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>Aus dem Gericht nehmen</source>
+        <translation>Remove from panel</translation>
+    </message>
+    <message>
+        <source>Ersatz einsetzen</source>
+        <translation>Appoint replacement</translation>
+    </message>
+    <message>
+        <source>Trotzdem einsetzen</source>
+        <translation>Appoint anyway</translation>
     </message>
     <message>
         <source>Schnitt prüfen</source>
