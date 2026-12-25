@@ -1,9 +1,16 @@
-// Nachbau der lesenden WDSF-API v2 für Tests und zum Ausprobieren ohne Token
-// der WDSF (wdsf_testserver). Alle Namen, Nummern und Ergebnisse sind erfunden.
+// Nachbau der WDSF-API v2 für Tests und zum Ausprobieren ohne Token der WDSF
+// (wdsf_testserver). Alle Namen, Nummern und Ergebnisse sind erfunden.
+//
+// Schreibend: Was in `teilnehmer`, `offizielle` und `wettbewerbsstatus` steht,
+// lässt sich ändern und danach wieder lesen. Die Prüfungen und Meldungsnummern
+// folgen der Wiki und dem OpenAPI-Dokument der WDSF; ob die echte API in jedem
+// Fall genauso antwortet, ist nicht erprobt.
 #pragma once
 
 #include "http/httpserver.h"
 
+#include <QJsonObject>
+#include <QMap>
 #include <QStringList>
 
 namespace tz {
@@ -27,7 +34,22 @@ public:
     int antworteMit = 0;      // > 0: jede Anfrage mit diesem Status
     bool leiteWeiter = false; // 307 auf /api/2/fremd
 
+    bool nurLesen = false;    // das Token darf nicht schreiben: 403, Meldung 101
+
+    // Bestand für das Schreiben, nach Kennung; jeder Eintrag nennt seine „competitionId“.
+    // Teilnehmer tragen dazu „art“: couple, team oder single.
+    QMap<int, QJsonObject> teilnehmer;
+    QMap<int, QJsonObject> offizielle;
+    QMap<int, QString> wettbewerbsstatus; // Wettbewerb → Status
+
     // Beobachtet
+    struct Geschrieben {
+        QString zeile; // „PUT /participant/200“
+        QByteArray typ;
+        QByteArray roh;
+        QJsonObject inhalt;
+    };
+    QList<Geschrieben> geschrieben; // jede schreibende Anfrage, auch abgelehnte
     QStringList anfragen; // Pfad mit Parametern, in der Reihenfolge des Eingangs
     int fremd = 0;        // Aufrufe des Weiterleitungsziels
     int ohneAccept = 0;   // Anfragen ohne „Accept: application/json“
@@ -35,6 +57,9 @@ public:
 private:
     HttpAntwort antwort(const QByteArray &typ, const QByteArray &json) const;
     std::optional<HttpAntwort> vorab(const QString &pfad, const HttpAnfrage &a);
+    std::optional<HttpAntwort> vorabSchreibend(const QString &zeile, const QString &typ, const HttpAnfrage &a);
+    std::optional<HttpAntwort> pruefeTeilnehmer(int wettbewerb, int id, const QJsonObject &o, const QByteArray &roh) const;
+    void schreibrouten();
 
     HttpServer m_http;
     QByteArray m_token;
