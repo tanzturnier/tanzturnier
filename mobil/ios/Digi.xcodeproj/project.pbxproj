@@ -88,7 +88,6 @@
 				806B8B2D19C51BAE1BF7EF67 /* Localizable.strings */,
 				40198686579CB12737305B60 /* InfoPlist.strings */,
 			);
-			name = Digi;
 			path = Digi;
 			sourceTree = "<group>";
 		};
@@ -106,7 +105,6 @@
 			children = (
 				F6DA75B855DDB737BD400ED0 /* KernTests.swift */,
 			);
-			name = Tests;
 			path = Tests;
 			sourceTree = "<group>";
 		};
@@ -156,6 +154,15 @@
 			attributes = {
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					F1805FF20D8906285101CC6E = {
+						DevelopmentTeam = 2AKGEZS43R;
+						ProvisioningStyle = Automatic;
+					};
+					F3F1D5C5401C49D0155A0BDA = {
+						ProvisioningStyle = Automatic;
+					};
+				};
 			};
 			buildConfigurationList = CAEA1C1CFE238BED0926F732 /* Build configuration list for PBXProject "Digi" */;
 			compatibilityVersion = "Xcode 3.2";
@@ -167,8 +174,6 @@
 				Base,
 			);
 			mainGroup = 195304AF87065014F2641A6A;
-			minimizedProjectReferenceProxies = 0;
-			preferredProjectObjectVersion = 100;
 			productRefGroup = 7C932160D26FA36A6DE9C99B /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -277,6 +282,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2AKGEZS43R;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -296,6 +302,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2AKGEZS43R;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -418,8 +425,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_OPTIMIZATION_LEVEL = "-Owholemodule";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
