@@ -34,5 +34,6 @@ add_library(kern STATIC
     ablaufplan.h ablaufplan.cpp
     schnappschuss.h phasenstand.h phasenstand.cpp
     testmodus.h testmodus.cpp
+    eingabemaske.h eingabemaske.cpp
 )
 target_include_directories(kern PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)

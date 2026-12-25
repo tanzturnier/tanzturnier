@@ -77,6 +77,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufseite.cpp
     zettelleiste.h
     zettelleiste.cpp
+    tanzmaske.h
+    tanzmaske.cpp
     entscheidungsdialog.h
     entscheidungsdialog.cpp
     druckoptionen.h
@@ -136,6 +138,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     lizenzselbsttest.cpp
     liveexport.h
     liveexport.cpp
+    updateanbindung.h
+    updateanbindung.cpp
     sicherungsdialog.h
     sicherungsdialog.cpp
     netzdialoge.h
@@ -180,7 +184,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport tvexport upload online wdsf lizenz esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport tvexport upload online wdsf lizenz update esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(APPLE)
     target_link_libraries(tanzturnier PRIVATE rahmenmac "-framework IOKit" "-framework CoreFoundation") # wachhalten.cpp, DeckLink
@@ -356,6 +360,7 @@ if(Qt6LinguistTools_FOUND)
     file(GLOB TANZTURNIER_TEXTQUELLEN CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
+        "${PROJECT_SOURCE_DIR}/src/update/*.h" "${PROJECT_SOURCE_DIR}/src/update/*.cpp"
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfclient.cpp"
         "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfimport.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfergebnisse.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfrangliste.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfbestand.cpp" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.h" "${PROJECT_SOURCE_DIR}/src/wdsf/wdsfupload.cpp"
         "${PROJECT_SOURCE_DIR}/src/esv/esvclient.h" "${PROJECT_SOURCE_DIR}/src/esv/esvclient.cpp"

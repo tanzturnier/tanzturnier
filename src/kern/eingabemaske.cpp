@@ -1,0 +1,207 @@
+#include "kern/eingabemaske.h"
+
+#include "kern/ablauf.h"
+#include "kern/skating.h"
+#include "kern/stammdaten.h"
+#include "kern/verfahren.h"
+
+#include <algorithm>
+#include <functional>
+#include <map>
+
+namespace tz {
+
+namespace {
+
+std::size_t spalteVon(const Turnier &t, const Runde &r, int wertungsrichterId)
+{
+    const auto &wr = effektiveWertungsrichter(t, r);
+    return static_cast<std::size_t>(std::find(wr.begin(), wr.end(), wertungsrichterId) - wr.begin());
+}
+
+} // namespace
+
+// --- Eingabe nach jedem Tanz ---------------------------------------------------
+
+Zettelzustand tanzzettelzustand(const Turnier &t, const Runde &r, int id, int tanz)
+{
+    const auto &taenze = effektiveTaenze(t, r);
+    const std::size_t spalte = spalteVon(t, r, id), d = static_cast<std::size_t>(tanz);
+    if (tanz < 0 || d >= taenze.size() || d >= r.wertungen.size() || spalte >= effektiveWertungsrichter(t, r).size())
+        return Zettelzustand::Offen;
+    if (erfassungsart(r) == Erfassungsart::Plaetze) {
+        if (r.startnummern.empty() || r.wertungen[d].size() != r.startnummern.size())
+            return Zettelzustand::Offen;
+        for (std::size_t s = 0; s < r.wertungen[d].size(); ++s) {
+            const auto &zeile = r.wertungen[d][s];
+            if ((spalte >= zeile.size() || zeile[spalte] == 0) && !feldDurchAusfall(r, tanz, static_cast<int>(s))
+                && !feldIstLift(t, r, tanz, static_cast<int>(s), static_cast<int>(spalte)))
+                return Zettelzustand::Offen;
+        }
+        for (const Zettelmangel &m : zettelmaengel(t, r, id))
+            if (m.tanz == tanz)
+                return Zettelzustand::Fehlerhaft;
+        return Zettelzustand::Fertig;
+    }
+    const bool ganz = std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) != r.erfassteZettel.end();
+    if (!ganz && std::find(r.erfassteTanzzettel.begin(), r.erfassteTanzzettel.end(), Tanzzettel{id, taenze[d]}) == r.erfassteTanzzettel.end())
+        return Zettelzustand::Offen;
+    for (const Kreuzabweichung &x : kreuzabweichungen(t, r, id))
+        if (x.tanz == tanz)
+            return Zettelzustand::Abweichend;
+    return Zettelzustand::Fertig;
+}
+
+Zettelzustand tanzzustand(const Turnier &t, const Runde &r, int tanz)
+{
+    const auto &wr = effektiveWertungsrichter(t, r);
+    Zettelzustand z = wr.empty() ? Zettelzustand::Offen : Zettelzustand::Fertig;
+    bool offen = false;
+    for (int id : wr) {
+        const Zettelzustand x = tanzzettelzustand(t, r, id, tanz);
+        if (x == Zettelzustand::Fehlerhaft) // gleich zeigen, auch wenn andere noch fehlen
+            return x;
+        offen = offen || x == Zettelzustand::Offen;
+        if (x == Zettelzustand::Abweichend)
+            z = x;
+    }
+    return offen ? Zettelzustand::Offen : z;
+}
+
+void uebernehmeTanzzettel(const Turnier &t, Runde &r, int id, int tanz)
+{
+    const auto taenze = effektiveTaenze(t, r);
+    if (tanz < 0 || tanz >= static_cast<int>(taenze.size()) || spalteVon(t, r, id) >= effektiveWertungsrichter(t, r).size()
+        || tanzzettelzustand(t, r, id, tanz) != Zettelzustand::Offen)
+        return;
+    r.erfassteTanzzettel.push_back({id, taenze[static_cast<std::size_t>(tanz)]});
+    for (int d = 0; d < static_cast<int>(taenze.size()); ++d)
+        if (tanzzettelzustand(t, r, id, d) == Zettelzustand::Offen)
+            return;
+    setzeZettelErfasst(r, id, true); // räumt die Tanzzettel weg
+}
+
+// --- Kreuzsummen je Wertungsrichter --------------------------------------------
+
+int zettelsumme(const Runde &r, int id, int startnummer)
+{
+    for (const Zettelsumme &z : r.zettelsummen)
+        if (z.wertungsrichterId == id && z.startnummer == startnummer)
+            return z.summe;
+    return -1;
+}
+
+void setzeZettelsumme(const Turnier &t, Runde &r, int id, int startnummer, int summe)
+{
+    std::erase_if(r.zettelsummen, [&](const Zettelsumme &z) { return z.wertungsrichterId == id && z.startnummer == startnummer; });
+    if (summe >= 0)
+        r.zettelsummen.push_back({id, startnummer, summe});
+    rechneZettelsummen(t, r);
+}
+
+bool summenzettelErfasst(const Runde &r, int id)
+{
+    for (std::size_t s = 0; s < r.startnummern.size(); ++s)
+        if (zettelsumme(r, id, r.startnummern[s]) < 0 && !feldDurchAusfall(r, 0, static_cast<int>(s)))
+            return false;
+    return !r.startnummern.empty();
+}
+
+void rechneZettelsummen(const Turnier &t, Runde &r)
+{
+    if (r.maske != Eingabemaske::Summenzettel || r.eingabeart != Eingabeart::Kreuzsumme)
+        return;
+    const auto &wr = effektiveWertungsrichter(t, r);
+    r.kreuzsummen.assign(r.startnummern.size(), -1);
+    for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
+        int summe = 0;
+        for (int id : wr) {
+            const int x = zettelsumme(r, id, r.startnummern[s]);
+            summe = x < 0 || summe < 0 ? -1 : summe + x;
+        }
+        if (!wr.empty())
+            r.kreuzsummen[s] = summe;
+    }
+}
+
+// --- Zwischenrechnung der Platzierungsrunde -------------------------------------
+
+Tanzrechnung rechneTanz(const Turnier &t, const Runde &r, int tanz)
+{
+    Tanzrechnung x;
+    if (erfassungsart(r) != Erfassungsart::Plaetze || tanz < 0)
+        return x;
+    // Eingesetzte Ausfälle und Lifts, auch solange die Runde noch unvollständig ist.
+    const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
+    if (tanz >= static_cast<int>(e.wertungen.size()))
+        return x;
+    const TanzWertungen &w = e.wertungen[static_cast<std::size_t>(tanz)];
+    const std::size_t n = r.startnummern.size();
+    if (w.size() != n || n == 0)
+        return x;
+    const std::size_t mehrheit = effektiveWertungsrichter(t, r).size() / 2 + 1;
+    x.spalten.assign(n, std::vector<Majoritaetszelle>(n));
+    for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t c = 0; c < n; ++c)
+            for (int platz : w[i])
+                if (platz > 0 && platz <= static_cast<int>(c) + 1) {
+                    ++x.spalten[i][c].anzahl;
+                    x.spalten[i][c].summe += platz;
+                }
+    std::vector<std::size_t> bis(n, n - 1);
+    // Regeln 5 bis 8: Paare mit Mehrheit in Spalte c trennen; wer gleichauf bleibt, geht in die nächste Spalte.
+    const std::function<void(const std::vector<std::size_t> &, std::size_t)> trenne = [&](const std::vector<std::size_t> &gruppe, std::size_t c) {
+        std::map<std::pair<int, int>, std::vector<std::size_t>> gleiche;
+        std::map<int, int> jeAnzahl;
+        for (std::size_t i : gruppe) {
+            bis[i] = c;
+            gleiche[{-x.spalten[i][c].anzahl, x.spalten[i][c].summe}].push_back(i);
+            ++jeAnzahl[x.spalten[i][c].anzahl];
+        }
+        for (std::size_t i : gruppe)
+            x.spalten[i][c].mitSumme = jeAnzahl[x.spalten[i][c].anzahl] > 1;
+        for (const auto &[wert, g] : gleiche)
+            if (g.size() > 1 && c + 1 < n)
+                trenne(g, c + 1);
+    };
+    std::vector<std::size_t> uebrig(n);
+    for (std::size_t i = 0; i < n; ++i)
+        uebrig[i] = i;
+    for (std::size_t c = 0; c < n && !uebrig.empty(); ++c) {
+        std::vector<std::size_t> gruppe, rest;
+        for (std::size_t i : uebrig)
+            (static_cast<std::size_t>(x.spalten[i][c].anzahl) >= mehrheit ? gruppe : rest).push_back(i);
+        if (!gruppe.empty())
+            trenne(gruppe, c);
+        uebrig = std::move(rest);
+    }
+    for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t c = bis[i] + 1; c < n; ++c)
+            x.spalten[i][c].entschieden = true;
+    if (tanzzustand(t, r, tanz) == Zettelzustand::Fertig)
+        x.plaetze = werteTanz(w);
+    return x;
+}
+
+// --- Vorgabe ---------------------------------------------------------------------
+
+bool offeneWertungErlaubt(const Turnier &t)
+{
+    return !vomDtvVergeben(t.turnierform) && t.turnierform != "GM";
+}
+
+Eingabemaske maskeWieZuletzt(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    const Runde *zuletzt = nullptr;
+    for (const Turnier &x : v.turniere)
+        if (x.id != t.id)
+            for (const Runde &y : x.runden)
+                if (!y.beendet.empty() && y.eingabe == Eingabeweg::Papier && erfassungsart(y) == erfassungsart(r)
+                    && y.eingabeart == r.eingabeart && (!zuletzt || y.beendet > zuletzt->beendet))
+                    zuletzt = &y;
+    if (!zuletzt)
+        return r.maske;
+    return zuletzt->maske == Eingabemaske::TanzOffen && !offeneWertungErlaubt(t) ? Eingabemaske::Tanz : zuletzt->maske;
+}
+
+} // namespace tz

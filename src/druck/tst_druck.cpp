@@ -437,6 +437,21 @@ private slots:
                 QCOMPARE(platz(liste.abschnitte[0], r.startnummern[static_cast<std::size_t>(i)]), soll);
                 QCOMPARE(platz(tabelle.abschnitte.back(), r.startnummern[static_cast<std::size_t>(i)]), soll);
             }
+            // Neue Listen: derselbe Platz
+            const Dokument matrix = erzeuge(w, {Liste::WertungstabelleGesamt, 0, 0});
+            qsizetype sp = 0;
+            while (sp < matrix.abschnitte[0].spalten.size() && matrix.abschnitte[0].spalten[sp].titel.toInt() != r.startnummern[0])
+                ++sp;
+            for (const Zeile &z : matrix.abschnitte[0].zeilen)
+                if (z.zellen[0] == QStringLiteral("Platz von"))
+                    QCOMPARE(z.zellen[sp], wdsf ? QStringLiteral("%1 D").arg(n) : QStringLiteral("D"));
+            const Dokument einzeln = erzeuge(w, {Liste::IndividuelleWertungen, 0, 0});
+            for (const Abschnitt &a : einzeln.abschnitte)
+                if (a.ueberschrift.startsWith(QStringLiteral("%1)").arg(r.startnummern[0])))
+                    QVERIFY(a.kopfzeilen.contains(QStringLiteral("Platz: ") + dq));
+            for (const Zeile &z : erzeuge(w, {Liste::ErgebnisNachLtv, 0, 0}).abschnitte[0].zeilen)
+                if (z.zellen[0].toInt() == r.startnummern[0])
+                    QCOMPARE(z.zellen.last(), dq);
             const QString hinweise = liste.abschnitte[0].hinweise.join(u' ');
             QCOMPARE(hinweise.contains(QStringLiteral("letzter Platz der Runde")), wdsf);
             QCOMPARE(hinweise.contains(QStringLiteral("TSO C 19.1")), !wdsf);
@@ -456,14 +471,14 @@ private slots:
         const Endergebnis e = werteEndrunde(r.wertungen);
         const Abschnitt &a = d.abschnitte[0];
         QCOMPARE(a.zeilen.size(), 6);
-        // Spalten: Platz, Nr., Paar, Verein, 5 Tänze, Summe, Regel, Geschl. (C 16.2.2)
+        // Spalten: Nr., Paar, Verein, 5 Tänze, Summe, Regel, Platz, Geschl. (C 16.2.2)
         QCOMPARE(a.spalten.size(), 12);
         QCOMPARE(a.spalten.back().titel, QStringLiteral("Geschl."));
 
         double vorher = 0;
         bool regel10oder11 = false;
         for (const Zeile &z : a.zeilen) {
-            const int nummer = z.zellen[1].toInt();
+            const int nummer = z.zellen[0].toInt();
             const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), nummer)
                                                     - r.startnummern.begin());
             QVERIFY(i < r.startnummern.size());
@@ -471,17 +486,17 @@ private slots:
             QVERIFY(p.platz >= vorher);
             vorher = p.platz;
             if (!p.geteilt)
-                QCOMPARE(z.zellen[0], zahl(p.platz) + u'.');
+                QCOMPARE(z.zellen[10], zahl(p.platz) + u'.');
             else
-                QVERIFY(z.zellen[0].contains(u'–'));
+                QVERIFY(z.zellen[10].contains(u'–'));
             for (int t = 0; t < 5; ++t)
-                QCOMPARE(z.zellen[4 + t], zahl(e.tanzplaetze[t][i]));
-            QCOMPARE(z.zellen[9], zahl(p.summe));
+                QCOMPARE(z.zellen[3 + t], zahl(e.tanzplaetze[t][i]));
+            QCOMPARE(z.zellen[8], zahl(p.summe));
             if (p.regel != 9) {
                 regel10oder11 = true;
-                QCOMPARE(z.zellen[10], QStringLiteral("R%1").arg(p.regel) + (p.geteilt ? " geteilt" : ""));
+                QCOMPARE(z.zellen[9], QStringLiteral("R%1").arg(p.regel) + (p.geteilt ? " geteilt" : ""));
             } else {
-                QVERIFY(z.zellen[10].isEmpty() || p.geteilt);
+                QVERIFY(z.zellen[9].isEmpty() || p.geteilt);
             }
             // C 16.2.2: schlechtere, nicht gleiche Plätze unter 6 Finalisten
             int schlechter = 0;
@@ -492,8 +507,8 @@ private slots:
         QVERIFY2(regel10oder11, "Testdaten sollen Regel 10/11 auslösen");
         QVERIFY(a.hinweise.join(u' ').contains(QStringLiteral("Regel 1")));
         // Paar mit Startnummer 11 gewinnt alle Tänze
-        QCOMPARE(a.zeilen[0].zellen[1], QStringLiteral("11"));
-        QCOMPARE(a.zeilen[0].zellen[2], QStringLiteral("Jürgen Müller / Käthe Böhm"));
+        QCOMPARE(a.zeilen[0].zellen[0], QStringLiteral("11"));
+        QCOMPARE(a.zeilen[0].zellen[1], QStringLiteral("Jürgen Müller / Käthe Böhm"));
     }
 
     // Formation mit Großem und Kleinem Finale: beide in der Ergebnisliste, das
@@ -538,7 +553,7 @@ private slots:
         QStringList plaetze;
         for (const Abschnitt &a : d.abschnitte)
             for (const Zeile &z : a.zeilen)
-                plaetze << z.zellen[0] + u'/' + z.zellen[1];
+                plaetze << z.zellen[z.zellen.size() - 2] + u'/' + z.zellen[0]; // Platz/Nr.
         QCOMPARE(plaetze, (QStringList{"1./1", "2./2", "3./3", "4./4", "5./5", "6./7", "7./6", "8./8"}));
 
         Druckauftrag q;
@@ -568,7 +583,7 @@ private slots:
         QCOMPARE(z15.zellen[0], QStringLiteral("15"));
         QCOMPARE(z15.zellen.mid(1, 5), QStringList({"5", "6", "5", "5", "5"}));
         QCOMPARE(z15.zellen[12], QStringLiteral("5."));
-        QCOMPARE(z15.zellen.last(), QStringLiteral("26")); // 5+6+5+5+5
+        QCOMPARE(z15.zellen.last(), QStringLiteral("5")); // laufende Summe der Tanzplätze
         // Mehrheitsspalten: 1 bis 1–4 null, 1–5 vier WR
         QCOMPARE(z15.zellen[6 + 4], QStringLiteral("4"));
 
@@ -659,8 +674,10 @@ private slots:
         // gesamt, Qualifikationsübersicht, Deckblatt, Urkunden, Startnummern,
         // Stichrunden-Zettel und -Wertung, AJS-Zettel, -Ergebnis und -Einzelwertungen
         // + Siegerehrungsliste (Turnier), Vorstellungsliste (Runde), Medaillenspiegel (Veranstaltung)
-        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 17);
-        QCOMPARE(listenDerEbene(Ebene::Runde).size(), 8);
+        // + individuelle Wertungen, vorläufige und Skating-Wertungstabelle, Ergebnis nach LTV,
+        // WDSF-Turnierbericht (Turnier), ausgefüllte Wertungsrichterzettel (Runde)
+        QCOMPARE(listenDerEbene(Ebene::Turnier).size(), 22);
+        QCOMPARE(listenDerEbene(Ebene::Runde).size(), 9);
         QCOMPARE(listenDerEbene(Ebene::Veranstaltung).size(), 12);  // dazu: Check-in-Liste mit Codes, Startgeld-Abrechnung, Zeitplan
     }
 
@@ -734,7 +751,7 @@ private slots:
             Druckauftrag a{Liste::StichrundenZettel, 0, 0};
             const Dokument z = erzeuge(s, a);
             QVERIFY2(z.fehler.isEmpty(), qPrintable(z.fehler));
-            QCOMPARE(z.zettel.size(), static_cast<int>(wr.size()));
+            QCOMPARE(z.zettel.size(), static_cast<int>(wr.size() * t.taenze.size())); // je WR und Tanz ein Zettel
             QCOMPARE(z.zettel.front().nummern.size(), 2);
             a.liste = Liste::Stichrundenwertung;
             const Dokument e = erzeuge(s, a);
@@ -820,16 +837,17 @@ private slots:
         QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
         QCOMPARE(d.runde, QStringLiteral("Vorrunde"));
         QVERIFY(d.abschnitte.isEmpty());
-        QCOMPARE(d.zettel.size(), 5); // je WR ein Zettel (14 Paare passen ins 15er-Raster)
+        QCOMPARE(d.zettel.size(), 5); // je WR ein Zettel mit allen Tänzen
         const WrZettel &z = d.zettel[2];
         QCOMPARE(z.kennzeile, QStringLiteral("900001 # 1 # WR-TEST-3"));
         QCOMPARE(z.kuerzel, QStringLiteral("C"));
         QCOMPARE(z.name, QStringLiteral("Richterin C. Erfunden"));
-        QCOMPARE(z.position, 3);
+        QCOMPARE(z.position, 0); // Aufstellung nur in der Endrunde
+        QVERIFY(z.summenzeile);
         QCOMPARE(z.paare, 14);
         QCOMPARE(z.seite, 1);
         QCOMPARE(z.runde, QStringLiteral("Vorrunde"));
-        QCOMPARE(z.vorgabe, QStringLiteral("6 Kreuze je Tanz"));
+        QCOMPARE(z.vorgabe, QStringLiteral("6 Kreuze"));
         QCOMPARE(z.taenze.size(), 5);
         QCOMPARE(z.nummern.size(), 14);
         // Gruppen je Tanz bleiben erhalten: je Feld die Gruppe aus der gespeicherten Auslosung
@@ -868,53 +886,78 @@ private slots:
         Veranstaltung w = mitRunden();
         w.turniere[0].turnierNummer = "900002";
         const Dokument d = erzeuge(w, {Liste::Wertungsrichterzettel, 0, 1});
-        QCOMPARE(d.zettel.size(), 5);
+        QCOMPARE(d.zettel.size(), 25); // je WR und Tanz ein Zettel
         const WrZettel &z = d.zettel[0];
         QCOMPARE(z.nummern.size(), 6);
-        QCOMPARE(z.taenze.size(), 5);
+        QCOMPARE(z.taenze, QStringList{QStringLiteral("Langsamer Walzer")});
+        QCOMPARE(d.zettel[1].taenze, QStringList{QStringLiteral("Tango")});
+        QCOMPARE(d.zettel[1].kuerzel, z.kuerzel);
+        QVERIFY(!z.summenzeile);
         QVERIFY(z.gruppen.isEmpty());
         QVERIFY(z.vorgabe.isEmpty());
         QCOMPARE(z.kennzeile, QStringLiteral("900002 # F # "));
-        QCOMPARE(d.zettel[4].position, 5);
+        QCOMPARE(d.zettel[24].position, 5);
         Druckstatistik st;
         QPdfWriter pdf(dir.filePath(QStringLiteral("wr-er.pdf")));
         pdf.setResolution(300);
-        QCOMPARE(drucke(d, pdf, &st), 5);
-        QCOMPARE(st.zettel, 5);
+        QCOMPARE(drucke(d, pdf, &st), 25);
+        QCOMPARE(st.zettel, 25);
         QCOMPARE(st.gekuerzteZahlen, 0);
-        // mehrere Zettel je Blatt: bis 3 untereinander
+        // mehrere Zettel je Blatt: alle fünf Tänze eines WR passen auf ein Blatt
         Druckauftrag a{Liste::Wertungsrichterzettel, 0, 1};
-        a.zettelJeBlatt = 3;
-        const Dokument drei = erzeuge(w, a);
-        QCOMPARE(drei.zettelJeBlatt, 3);
+        a.zettelJeBlatt = 5;
+        const Dokument fuenf = erzeuge(w, a);
+        QCOMPARE(fuenf.zettelJeBlatt, 5);
         QPdfWriter pdf3(dir.filePath(QStringLiteral("wr-er-3.pdf")));
         pdf3.setResolution(300);
-        QCOMPARE(drucke(drei, pdf3), 2); // 5 Zettel → 3 + 2
+        QCOMPARE(drucke(fuenf, pdf3), 5);
         a.zettelJeBlatt = 9;
-        QCOMPARE(erzeuge(w, a).zettelJeBlatt, 3);
+        QCOMPARE(erzeuge(w, a).zettelJeBlatt, 5);
     }
 
-    // 15er-Raster: bei 16 und mehr Paaren je Wertungsrichter ein Fortsetzungszettel „Seite 2“.
+    // 15er-Blöcke: bei 16 und mehr Paaren ein weiterer Block auf demselben
+    // Zettel. Passt das Feld mit allen Tänzen nicht auf ein Blatt, je Tanz ein
+    // Zettel ohne Summenzeile; ein sehr großes Feld läuft auf „Seite 2“ weiter.
     void wrZettelFortsetzung()
     {
         const Veranstaltung w = mitRunden(16, 2);
         const Dokument d = erzeuge(w, {Liste::Wertungsrichterzettel, 0, 0});
         QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
-        QCOMPARE(d.zettel.size(), 10); // 5 WR × 2 Seiten
+        QCOMPARE(d.zettel.size(), 5);
         QCOMPARE(d.zettel[0].seite, 1);
-        QCOMPARE(d.zettel[0].nummern.size(), zettelFelder);
-        QCOMPARE(d.zettel[1].seite, 2);
-        QCOMPARE(d.zettel[1].nummern.size(), 1);
-        QCOMPARE(d.zettel[1].kuerzel, d.zettel[0].kuerzel);
-        QCOMPARE(d.zettel[1].paare, 16);
-        QCOMPARE(d.zettel[1].gruppen[0].size(), 1);
-        QStringList alle = d.zettel[0].nummern + d.zettel[1].nummern;
-        QCOMPARE(QSet<QString>(alle.begin(), alle.end()).size(), 16);
+        QCOMPARE(d.zettel[0].nummern.size(), 16);
+        QCOMPARE(d.zettel[0].gruppen[0].size(), 16);
+        QCOMPARE(d.zettel[0].paare, 16);
         Druckstatistik st;
         QPdfWriter pdf(dir.filePath(QStringLiteral("wr-16.pdf")));
         pdf.setResolution(300);
-        QCOMPARE(drucke(d, pdf, &st), 10);
+        QCOMPARE(drucke(d, pdf, &st), 5);
         QCOMPARE(st.gekuerzteZahlen, 0);
+
+        // Jeder Zettel bleibt auf einem Blatt, jede Nummer steht je WR und Tanz genau einmal.
+        for (int n : {15, 45, 60, 61, 80, 150, 200}) {
+            const Veranstaltung g = mitRunden(n, 1);
+            const Dokument z = erzeuge(g, {Liste::Wertungsrichterzettel, 0, 0});
+            QVERIFY2(z.fehler.isEmpty(), qPrintable(z.fehler));
+            QMap<QString, QStringList> jeTanz;
+            for (const WrZettel &x : z.zettel) {
+                QCOMPARE(x.summenzeile, x.taenze.size() == 5);
+                for (const QString &tanz : x.taenze)
+                    jeTanz[x.kuerzel + tanz] += x.nummern;
+            }
+            QCOMPARE(jeTanz.size(), 25);
+            for (const QStringList &l : jeTanz) {
+                QCOMPARE(l.size(), n);
+                QCOMPARE(QSet<QString>(l.begin(), l.end()).size(), n);
+            }
+            Druckstatistik gs;
+            QPdfWriter gp(dir.filePath(QStringLiteral("wr-gross.pdf")));
+            gp.setResolution(300);
+            QCOMPARE(drucke(z, gp, &gs), z.zettel.size());
+            QCOMPARE(gs.gekuerzteZahlen, 0);
+        }
+        QCOMPARE(erzeuge(mitRunden(150, 1), {Liste::Wertungsrichterzettel, 0, 0}).zettel.size(), 25);
+        QVERIFY(erzeuge(mitRunden(200, 1), {Liste::Wertungsrichterzettel, 0, 0}).zettel[1].seite == 2);
     }
 
     // Turnierkürzel als Wasserzeichen nur, wenn gesetzt.
@@ -1006,11 +1049,11 @@ private slots:
         const auto &z = a.abschnitte[0].zeilen;
         QCOMPARE(z.size(), 8);
         for (int i = 0; i < 4; ++i) {
-            QCOMPARE(z[i].zellen[0], QStringLiteral("7.–10."));
-            QCOMPARE(z[i].zellen[4], QStringLiteral("5"));
+            QCOMPARE(z[i].zellen[4], QStringLiteral("7.–10."));
+            QCOMPARE(z[i].zellen[3], QStringLiteral("5"));
         }
         for (int i = 4; i < 8; ++i)
-            QCOMPARE(z[i].zellen[0], QStringLiteral("11.–14."));
+            QCOMPARE(z[i].zellen[4], QStringLiteral("11.–14."));
         // C 16.2.2: Zahl der geschlagenen Teilnehmenden (7.–10. schlagen 11.–14.)
         for (int i = 0; i < 8; ++i)
             QCOMPARE(z[i].zellen[5], i < 4 ? QStringLiteral("4") : QStringLiteral("0"));
@@ -1018,20 +1061,20 @@ private slots:
         const Dokument e = ergebnisliste(w, 0);
         QCOMPARE(e.abschnitte.size(), 2);
         QCOMPARE(e.abschnitte[1].zeilen.size(), 8);
-        QCOMPARE(e.abschnitte[1].zeilen[0].zellen[4], QStringLiteral("Vorrunde"));
+        QCOMPARE(e.abschnitte[1].zeilen[0].zellen[3], QStringLiteral("Vorrunde"));
         QCOMPARE(e.abschnitte[1].zeilen[0].zellen[5], QStringLiteral("4"));
 
         // Disqualifikation wegen Schrittbegrenzung (F I 10.2.3) eines Paares auf
         // 11.–14.: zählt bei niemandem als geschlagen (C 16.2.2, C 19.1) und
         // steht als Vermerk in Ergebnisliste und Turnierbericht.
         Veranstaltung dq = w;
-        const int dqNr = z[7].zellen[1].toInt();
+        const int dqNr = z[7].zellen[0].toInt();
         setzeSchrittvermerk(dq.turniere[0].runden[0], dqNr, true);
         const Dokument a2 = erzeuge(dq, {Liste::AusgeschiedenePaare, 0, 0});
         for (const Zeile &x : a2.abschnitte[0].zeilen) {
-            if (x.zellen[1].toInt() == dqNr)
+            if (x.zellen[0].toInt() == dqNr)
                 QCOMPARE(x.zellen[5], QStringLiteral("–"));
-            else if (x.zellen[0] == QStringLiteral("7.–10."))
+            else if (x.zellen[4] == QStringLiteral("7.–10."))
                 QCOMPARE(x.zellen[5], QStringLiteral("3"));
         }
         const Dokument e2 = ergebnisliste(dq, 0);
@@ -1064,9 +1107,9 @@ private slots:
         const Dokument e = ergebnisliste(w, 0);
         int mitVermerk = 0;
         for (const Zeile &z : e.abschnitte[0].zeilen)
-            if (z.zellen[2].contains(QStringLiteral("(Aufstieg durch Beschluss)"))) {
+            if (z.zellen[1].contains(QStringLiteral("(Aufstieg durch Beschluss)"))) {
                 ++mitVermerk;
-                QCOMPARE(z.zellen[1], QStringLiteral("100"));
+                QCOMPARE(z.zellen[0], QStringLiteral("100"));
             }
         QCOMPARE(mitVermerk, 1);
         const Dokument b = turnierbericht(w, 0);
@@ -1198,17 +1241,17 @@ private slots:
         const auto &z = e.abschnitte[1].zeilen;
         QCOMPARE(z.size(), 8);
         for (int i = 0; i < 4; ++i) {
-            QCOMPARE(z[i].zellen[0], QStringLiteral("7.–10."));
-            QCOMPARE(z[i].zellen[4], QStringLiteral("1. Zwischenrunde"));
+            QCOMPARE(z[i].zellen[4], QStringLiteral("7.–10."));
+            QCOMPARE(z[i].zellen[3], QStringLiteral("1. Zwischenrunde"));
         }
         for (int i = 4; i < 8; ++i) {
-            QCOMPARE(z[i].zellen[0], QStringLiteral("11.–14."));
-            QCOMPARE(z[i].zellen[4], QStringLiteral("Vorrunde"));
+            QCOMPARE(z[i].zellen[4], QStringLiteral("11.–14."));
+            QCOMPARE(z[i].zellen[3], QStringLiteral("Vorrunde"));
         }
         QVERIFY(e.abschnitte[1].hinweise.join(u' ').contains(QStringLiteral("Kreuze dieser Runde liegen nicht vor")));
         const Dokument a = erzeuge(w, {Liste::AusgeschiedenePaare, 0, 0});
         QCOMPARE(a.abschnitte[0].zeilen.size(), 4);
-        QCOMPARE(a.abschnitte[0].zeilen[0].zellen[4], QStringLiteral("–"));
+        QCOMPARE(a.abschnitte[0].zeilen[0].zellen[3], QStringLiteral("–"));
         QVERIFY(a.abschnitte[0].hinweise.join(u' ').contains(QStringLiteral("Kreuze dieser Runde liegen nicht vor")));
     }
 
@@ -1216,8 +1259,11 @@ private slots:
     {
         const Veranstaltung w = mitRunden();
         const Dokument d = erzeuge(w, {Liste::Wertungen, 0, 0});
-        QCOMPARE(d.abschnitte.size(), 6); // Übersicht + 5 Tänze
-        const Abschnitt &g = d.abschnitte[0];
+        QCOMPARE(d.abschnitte.size(), 7); // Paar × WR, Übersicht je Tanz, 5 Tänze
+        QCOMPARE(d.titel, QStringLiteral("Wertungen der Vorrunde"));
+        QCOMPARE(d.abschnitte[0].zeilen.size(), 14);
+        QCOMPARE(d.abschnitte[0].zeilen[0].zellen.mid(2), QStringList({"5", "5", "5", "5", "5", "25"}));
+        const Abschnitt &g = d.abschnitte[1];
         QCOMPARE(g.zeilen.size(), 14);
         QCOMPARE(g.zeilen[0].zellen[7], QStringLiteral("25")); // Summe
         QCOMPARE(g.zeilen[0].zellen[8], QStringLiteral("✓"));
@@ -1225,7 +1271,7 @@ private slots:
         for (const auto &z : g.zeilen)
             weiter += z.zellen[8] == QStringLiteral("✓");
         QCOMPARE(weiter, 6);
-        const Abschnitt &lw = d.abschnitte[1];
+        const Abschnitt &lw = d.abschnitte[2];
         QCOMPARE(lw.zeilen.size(), 15); // 14 Paare + Summenzeile
         QCOMPARE(lw.zeilen.last().zellen, QStringList({"Σ", "6", "6", "6", "6", "6", "30"}));
         QCOMPARE(lw.zeilen[0].zellen.mid(1), QStringList({"x", "x", "x", "x", "x", "5"}));
@@ -1233,6 +1279,157 @@ private slots:
         const Dokument er = erzeuge(w, {Liste::Wertungen, 0, 1});
         QCOMPARE(er.abschnitte.size(), 6);
         QCOMPARE(er.abschnitte.last().ueberschrift, QStringLiteral("Gesamtergebnis"));
+    }
+
+    // --- Wertungsunterlagen (wertungslisten.cpp) -------------------------
+
+    void wertungsmatrixen()
+    {
+        const Veranstaltung w = mitRunden(40, 3);
+        const Dokument g = erzeuge(w, {Liste::WertungstabelleGesamt, 0});
+        QVERIFY2(g.fehler.isEmpty(), qPrintable(g.fehler));
+        QCOMPARE(g.abschnitte.size(), 3); // 40 Startnummern in Blöcken zu 15
+        const Runde &r = w.turniere[0].runden[0];
+        const auto summen = kreuzsummenDerRunde(r);
+        const int wr = static_cast<int>(w.turniere[0].wertungsrichterIds.size());
+        int geprueft = 0;
+        for (const Abschnitt &a : g.abschnitte) {
+            // WR-Zeilen, Ergebnis, Qual., Ergebnis Endrunde, Platz von/bis, geschlagene Paare
+            QCOMPARE(a.zeilen.size(), wr + 6);
+            QCOMPARE(a.zeilen[wr].zellen[0], QStringLiteral("Ergebnis der Vorrunde"));
+            QCOMPARE(a.zeilen[wr + 1].zellen[0], QStringLiteral("Qual. für die Endrunde"));
+            for (int c = 1; c < a.zeilen[0].zellen.size(); ++c) {
+                const int nr = a.spalten[c].titel.toInt();
+                int summe = 0;
+                for (int k = 0; k < wr; ++k)
+                    summe += a.zeilen[k].zellen[c].toInt();
+                const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), nr)
+                                                        - r.startnummern.begin());
+                QCOMPARE(summe, summen[i]);
+                QCOMPARE(a.zeilen[wr].zellen[c].toInt(), summen[i]);
+                const auto &er = w.turniere[0].runden[1].startnummern;
+                QCOMPARE(a.zeilen[wr + 1].zellen[c] == QStringLiteral("X"), std::find(er.begin(), er.end(), nr) != er.end());
+                ++geprueft;
+            }
+        }
+        QCOMPARE(geprueft, 40);
+        // Vorläufig: ohne Endrunde und Plätze, auch schon vor der Endrunde
+        Veranstaltung vor = mitRunden();
+        vor.turniere[0].runden.pop_back();
+        const Dokument l = erzeuge(vor, {Liste::VorlaeufigeWertungstabelle, 0});
+        QVERIFY2(l.fehler.isEmpty(), qPrintable(l.fehler));
+        QCOMPARE(l.abschnitte[0].zeilen.size(), wr + 1);
+        vor.turniere[0].runden.clear();
+        QVERIFY(!nichtVerfuegbar(vor, {Liste::VorlaeufigeWertungstabelle, 0}).isEmpty());
+    }
+
+    // Jedes Paar hat seinen Platz genau einmal: bei der Summe, unter Regel 10 oder unter Regel 11.
+    void skatingTabelle()
+    {
+        const Dokument d = erzeuge(v, {Liste::WertungstabelleSkating, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        const Runde &r = v.turniere[0].runden[0];
+        const Endergebnis e = werteEndrunde(r.wertungen);
+        QVERIFY(d.abschnitte.size() >= 2);
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
+            QStringList plaetze;
+            QStringList unter;
+            for (const Abschnitt &a : d.abschnitte)
+                for (const Zeile &z : a.zeilen)
+                    if (z.zellen[0].toInt() == r.startnummern[i] && !z.zellen.last().isEmpty()) {
+                        plaetze << z.zellen.last();
+                        unter << a.ueberschrift;
+                    }
+            QCOMPARE(plaetze, QStringList{zahl(e.plaetze[i].platz)});
+            if (e.plaetze[i].regel != 9 && !e.plaetze[i].geteilt)
+                QVERIFY(unter[0].startsWith(QStringLiteral("Regel %1").arg(e.plaetze[i].regel)));
+        }
+        QDir ziel(qEnvironmentVariable("TZ_DRUCK_BEISPIEL", dir.path()));
+        ziel.mkpath(QStringLiteral("alle-listen"));
+        speicherePdf(d, ziel.filePath(QStringLiteral("alle-listen/skating-regel-10-11.pdf")));
+        // Ohne Gleichstand nur die Summentabelle
+        QCOMPARE(erzeuge(mitRunden(), {Liste::WertungstabelleSkating, 0}).abschnitte.size(), 1);
+    }
+
+    void individuelleWertungen()
+    {
+        const Veranstaltung w = mitRunden();
+        const Dokument d = erzeuge(w, {Liste::IndividuelleWertungen, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QVERIFY(d.ohneKopf);
+        QCOMPARE(d.abschnitte.size(), 14); // je Paar ein Streifen
+        QCOMPARE(d.abschnitte[0].ueberschrift, QStringLiteral("100) Erik Muster0 / Eva Beispiel"));
+        QCOMPARE(d.abschnitte[0].zeilen.size(), 6); // Vorrunde + 5 Tänze der Endrunde
+        QCOMPARE(d.abschnitte[0].zeilen[0].zellen.mid(2), QStringList({"xxxxx", "xxxxx", "xxxxx", "xxxxx", "xxxxx", "25"}));
+        QVERIFY(d.abschnitte[0].kopfzeilen.join(u' ').contains(QStringLiteral("Platz: 1. von 14 Paaren")));
+        QCOMPARE(d.abschnitte[13].zeilen.size(), 1);
+        QCOMPARE(d.abschnitte[13].zeilen[0].zellen[2], QStringLiteral("-----"));
+        // Vor der Endrunde kein Platz
+        Veranstaltung vor = w;
+        vor.turniere[0].runden.pop_back();
+        const Dokument o = erzeuge(vor, {Liste::IndividuelleWertungen, 0});
+        QCOMPARE(o.abschnitte[0].kopfzeilen.size(), 1);
+    }
+
+    void ergebnisNachLtv()
+    {
+        Veranstaltung w = mitRunden();
+        for (std::size_t i = 0; i < w.starter.size(); ++i)
+            w.starter[i].verein.ltv = i % 2 ? "TNW" : "HTV";
+        const Dokument d = erzeuge(w, {Liste::ErgebnisNachLtv, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        const auto &z = d.abschnitte[0].zeilen;
+        QCOMPARE(z.size(), 16); // 14 Paare + 2 Verbände
+        QVERIFY(z[0].trenner);
+        QCOMPARE(z[0].zellen[0], QStringLiteral("HTV"));
+        QCOMPARE(z[1].zellen.mid(3), QStringList({"1.", "1."}));
+        QCOMPARE(z[2].zellen.mid(3), QStringList({"2.", "3."}));
+        QCOMPARE(z[4].zellen.mid(3), QStringList({"4.–5.", "7.–10."}));
+    }
+
+    void ausgefuellteZettel()
+    {
+        const Veranstaltung w = mitRunden();
+        const Dokument d = erzeuge(w, {Liste::AusgefuellteZettel, 0, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QCOMPARE(d.zettel.size(), 5);
+        const Runde &r = w.turniere[0].runden[0];
+        for (int k = 0; k < 5; ++k) {
+            const WrZettel &z = d.zettel[k];
+            QCOMPARE(z.eintraege.size(), 5);
+            for (int i = 0; i < z.nummern.size(); ++i) {
+                const auto s = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), z.nummern[i].toInt())
+                                                        - r.startnummern.begin());
+                int summe = 0;
+                for (int ti = 0; ti < 5; ++ti) {
+                    const bool x = r.wertungen[static_cast<std::size_t>(ti)][s][static_cast<std::size_t>(k)] != 0;
+                    summe += x;
+                    QCOMPARE(z.eintraege[ti][i], x ? QStringLiteral("X") : QStringLiteral("-"));
+                }
+                QCOMPARE(z.summen[i], QString::number(summe));
+            }
+        }
+        const Dokument e = erzeuge(w, {Liste::AusgefuellteZettel, 0, 1});
+        QCOMPARE(e.zettel.size(), 25);
+        QCOMPARE(e.zettel[0].eintraege[0], QStringList({"1", "2", "3", "4", "5", "6"}));
+        QVERIFY(e.zettel[0].summen.isEmpty());
+        // Das Formular selbst bleibt leer; ohne Wertungen gibt es keinen ausgefüllten Zettel.
+        QVERIFY(erzeuge(w, {Liste::Wertungsrichterzettel, 0, 0}).zettel[0].eintraege.isEmpty());
+        Veranstaltung leer = w;
+        leer.turniere[0].runden[0].wertungen.clear();
+        QVERIFY(!nichtVerfuegbar(leer, {Liste::AusgefuellteZettel, 0, 0}).isEmpty());
+    }
+
+    // Immer englisch, auch bei deutscher Druckoption.
+    void wdsfTurnierbericht()
+    {
+        const Dokument d = erzeuge(mitRunden(), {Liste::WdsfTurnierbericht, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QCOMPARE(d.sprache, DruckSprache::Englisch);
+        QCOMPARE(d.titel, QStringLiteral("Competition Report"));
+        QCOMPARE(d.abschnitte.size(), 3);
+        QCOMPARE(d.abschnitte[1].zeilen.size(), 6);
+        QCOMPARE(d.abschnitte[2].zeilen[0].zellen, QStringList({"No. of couples danced", "14", "6"}));
     }
 
     void nationenVereine()
@@ -1316,15 +1513,15 @@ private slots:
         QVERIFY(seiten >= 2);
         QCOMPARE(st.tabellenkoepfe, seiten); // Kopf auf jeder Seite wiederholt
         pruefePdf(dir.filePath(QStringLiteral("80.pdf")), seiten);
-        // WR-Zettel mit 10 Gruppen: je WR mehr als eine Seite, Kopf wiederholt
+        // WR-Zettel mit 10 Gruppen: großes Feld, je WR und Tanz ein Blatt
         Druckstatistik zs;
         QPdfWriter pdf2(dir.filePath(QStringLiteral("80-wr.pdf")));
         pdf2.setResolution(300);
         const Dokument z = erzeuge(w, {Liste::Wertungsrichterzettel, 0, 0});
         const int wr = static_cast<int>(w.turniere[0].wertungsrichterIds.size());
-        QCOMPARE(z.zettel.size(), wr * 6); // 80 Paare → 6 Zettel à 15 Felder je WR
+        QCOMPARE(z.zettel.size(), wr * 5);
         const int zseiten = drucke(z, pdf2, &zs);
-        QCOMPARE(zseiten, wr * 6);
+        QCOMPARE(zseiten, wr * 5);
         QCOMPARE(zs.tabellenkoepfe, zseiten);
         QCOMPARE(zs.gekuerzteZahlen, 0);
     }
@@ -1499,7 +1696,7 @@ private slots:
         for (const Zeile &z : d.abschnitte[0].zeilen)
             folge << z.zellen[1];
         for (const Zeile &z : erg.abschnitte[0].zeilen)
-            ergebnisfolge.prepend(z.zellen[1]);
+            ergebnisfolge.prepend(z.zellen[0]);
         QCOMPARE(folge, ergebnisfolge);
         QCOMPARE(d.abschnitte[0].zeilen.first().zellen[0], QStringLiteral("6."));
         QCOMPARE(d.abschnitte[0].zeilen.last().zellen[0], QStringLiteral("1."));
@@ -1508,7 +1705,7 @@ private slots:
         a.siegerehrungAbPlatzEins = true;
         const Dokument auf = erzeuge(v, a);
         QCOMPARE(auf.abschnitte[0].zeilen.first().zellen[0], QStringLiteral("1."));
-        QCOMPARE(auf.abschnitte[0].zeilen.first().zellen[1], erg.abschnitte[0].zeilen.first().zellen[1]);
+        QCOMPARE(auf.abschnitte[0].zeilen.first().zellen[1], erg.abschnitte[0].zeilen.first().zellen[0]);
         QVERIFY(auf.abschnitte[0].hinweise.contains(QStringLiteral("Siegerehrung von Platz 1 abwärts.")));
         // ohne erfasste Angaben kein Vermerk (keine Spalte); mit Sonderstart nur bei diesem Paar.
         for (const Spalte &sp : d.abschnitte[0].spalten)
@@ -1560,7 +1757,7 @@ private slots:
         Turnier &t = w.turniere[0];
         auto platzUndNummer = [](const Dokument &d, int zeile) {
             const Zeile &z = d.abschnitte[0].zeilen[zeile];
-            return z.zellen[0] + u' ' + z.zellen[1];
+            return z.zellen[z.zellen.size() - 2] + u' ' + z.zellen[0];
         };
         const Dokument vorher = erzeuge(w, {Liste::Ergebnisliste, 0});
         QVERIFY2(vorher.fehler.isEmpty(), qPrintable(vorher.fehler));
@@ -1588,7 +1785,7 @@ private slots:
         QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
         QCOMPARE(platzUndNummer(d, 0), QStringLiteral("1. 101"));
         QCOMPARE(platzUndNummer(d, 1), QStringLiteral("2. 100"));
-        const int regel = static_cast<int>(d.abschnitte[0].spalten.size()) - 2;
+        const int regel = static_cast<int>(d.abschnitte[0].spalten.size()) - 3;
         QCOMPARE(d.abschnitte[0].zeilen[0].zellen[regel], QStringLiteral("SR"));
         // dieselben Plätze wie Siegerehrungsliste und Gesamtergebnis
         Druckauftrag sa{Liste::Siegerehrungsliste, 0};
@@ -2704,6 +2901,25 @@ private slots:
         QVERIFY(speicherePdf(ergebnisliste(v, 0), d.filePath("beispiel-ergebnisliste.pdf")) > 0);
         QVERIFY(speicherePdf(wertungstabelle(v, 0), d.filePath("beispiel-wertungstabelle.pdf")) > 0);
         QVERIFY(speicherePdf(startliste(v, 1), d.filePath("beispiel-startliste.pdf")) > 0);
+        // Jede Liste des Katalogs einmal (Turnier 0; Rundenlisten je Runde),
+        // zum Vergleich mit den Vorbildern (docs/druckvorlagen-vergleich.md).
+        d.mkpath(QStringLiteral("alle-listen"));
+        const QDir alle(d.filePath(QStringLiteral("alle-listen")));
+        for (const Veranstaltung &w : {mitRunden(), mitRunden(40, 3)}) {
+            const QString gr = w.turniere[0].meldungen.size() > 20 ? QStringLiteral("-gross") : QString();
+            for (const Listeneintrag &e : listenkatalog())
+                for (int ri = e.ebene == Ebene::Runde ? 0 : -1; ri < (e.ebene == Ebene::Runde ? 2 : 0); ++ri)
+                    for (DruckSprache s : {DruckSprache::Deutsch, DruckSprache::Englisch}) {
+                        Druckauftrag a{e.liste, 0, ri};
+                        a.sprache = s;
+                        const Dokument dok = erzeuge(w, a);
+                        if (!dok.fehler.isEmpty())
+                            continue;
+                        const QString name = e.kennung + gr + (ri >= 0 ? QStringLiteral("-r%1").arg(ri) : QString())
+                                             + (s == DruckSprache::Englisch ? QStringLiteral("-en") : QString());
+                        QVERIFY(speicherePdf(dok, alle.filePath(name + QStringLiteral(".pdf"))) > 0);
+                    }
+        }
     }
 
 private:

@@ -893,7 +893,7 @@ private slots:
         QCOMPARE(v.starter.size(), size_t(3));
         QCOMPARE(v.wertungsrichter.size(), size_t(2));
 
-        // Die WDSF führt die Nummern im Ring vertauscht: alle angeglichen, ohne Hinweis. Ein eingechecktes
+        // Die WDSF führt die Nummern im Ring vertauscht: alle angeglichen und genannt. Ein eingechecktes
         // Paar behält seine Nummer; wer sie bekommen sollte, bleibt ebenfalls und steht im Bericht.
         for (const bool eingecheckt : {false, true}) {
             Veranstaltung vt = v;
@@ -917,6 +917,39 @@ private slots:
             QCOMPARE(meldungVon(tt, 3)->startnummer, eingecheckt ? 8 : 9);
             QCOMPARE(meldungVon(tt, dritter)->startnummer, eingecheckt ? 9 : 7);
             QCOMPARE(text.count(QStringLiteral("nicht geändert")), eingecheckt ? 3 : 0);
+            QCOMPARE(text.count(QStringLiteral(" → ")), eingecheckt ? 0 : 3);
+        }
+
+        // Erster Import: Beide Paare tanzen bisher nur ein anderes Turnier, die WDSF führt ihre Nummern
+        // vertauscht. Ein Lauf genügt.
+        {
+            Veranstaltung w;
+            w.startnummernModus = StartnummernModus::Einheitlich;
+            for (int i : {1, 2}) {
+                Starter s;
+                s.id = i;
+                s.partner = {"Tim", "Tausch" + std::to_string(i), {}, std::to_string(500 + 10 * i)};
+                s.partnerin = {"Tina", "Tausch" + std::to_string(i), {}, std::to_string(501 + 10 * i)};
+                w.starter.push_back(s);
+            }
+            w.turniere.resize(2);
+            w.turniere[0].id = 1;
+            w.turniere[1].id = 2;
+            for (int i : {1, 2})
+                w.turniere[0].meldungen.push_back({i, 20 + i, Meldestatus::Regulaer, Anwesenheit::Offen, 0, {}, Sonderstart::Keine});
+            WdsfWettbewerbsdaten dw = d;
+            dw.teilnehmer = {paar(22, QStringLiteral("t1"), 510, QStringLiteral("Tim"), QStringLiteral("Tausch1")),
+                             paar(21, QStringLiteral("t2"), 520, QStringLiteral("Tim"), QStringLiteral("Tausch2"))};
+            WdsfImportbericht bw;
+            uebernimmWdsfWettbewerb(w, w.turniere[1], dw, {false, true}, bw, nation);
+            const QString text = bw.hinweise.join(QLatin1Char('|'));
+            QCOMPARE(w.starter.size(), size_t(2));
+            for (const Turnier &x : w.turniere) {
+                QCOMPARE(meldungVon(x, 1)->startnummer, 22);
+                QCOMPARE(meldungVon(x, 2)->startnummer, 21);
+            }
+            QCOMPARE(bw.nummernGeaendert, 2);
+            QVERIFY2(!text.contains(QStringLiteral("schon vergeben")) && text.contains(QStringLiteral("21 → 22")), qPrintable(text));
         }
 
         // Nur die Startliste: die Offiziellen bleiben unberührt.

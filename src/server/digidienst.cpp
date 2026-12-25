@@ -316,7 +316,7 @@ void nimmBogenHeraus(Veranstaltung &v, int turnierId, int ri, int wertungsrichte
                 vermerkeKorrektur(*t, ri, zeit, wertungsfeld(v, *t, r, j, static_cast<int>(d), static_cast<int>(s)), digiWertText(r, feld), digiWertText(r, 0));
                 feld = 0;
             }
-    std::erase(r.erfassteZettel, wertungsrichterId);
+    setzeZettelErfasst(r, wertungsrichterId, false); // auch einzeln übernommene Tanzzettel
 }
 
 bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
@@ -381,8 +381,7 @@ bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
                               digiWertText(r, feld), digiWertText(r, b.werte[tanz][s]));
             feld = b.werte[tanz][s];
         }
-    if (std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), b.wertungsrichterId) == r.erfassteZettel.end())
-        r.erfassteZettel.push_back(b.wertungsrichterId);
+    setzeZettelErfasst(r, b.wertungsrichterId, true);
     return true;
 }
 

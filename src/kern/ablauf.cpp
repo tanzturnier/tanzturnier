@@ -6,6 +6,7 @@
 #include "kern/annahmen.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/eingabemaske.h"
 #include "kern/checkin.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
@@ -657,6 +658,8 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
         // Eingabeart der Vorrunde übernehmen. Gewertet wird vom Wertungsgericht des Turniers
         // (leere Liste): Ersatz und Ausfall gelten damit auch hier (setzeWertungsrichter).
         neu.eingabeart = platzierung ? Eingabeart::Einzelkreuze : vorher.eingabeart;
+        // Wer die Kreuze nach jedem Tanz holt, holt auch die Plätze so.
+        neu.maske = platzierung && vorher.maske != Eingabemaske::Tanz ? Eingabemaske::Zettel : vorher.maske;
         setzePhase(neu, z, ri);
         setzeRundenangaben(neu, t, regeln);
         // WDSF HB 1.22: Wer sich trotz Rückzug qualifiziert, steht mit Rückzug vor der Runde im neuen Feld (wie bei AJS).
@@ -1051,25 +1054,48 @@ void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt)
 
 namespace {
 
-std::string vonText(std::size_t ist, std::size_t soll, bool kreuzsummen)
+enum class Zaehlung { Zettel, Kreuzsummen, Taenze };
+
+std::string vonText(std::size_t ist, std::size_t soll, Zaehlung was)
 {
-    return kreuzsummen ? satz("%1 von %2 Kreuzsummen", ist, soll) : satz("%1 von %2 Zetteln", ist, soll);
+    switch (was) {
+    case Zaehlung::Kreuzsummen: return satz("%1 von %2 Kreuzsummen", ist, soll);
+    case Zaehlung::Taenze: return satz("%1 von %2 Tänzen", ist, soll);
+    case Zaehlung::Zettel: break;
+    }
+    return satz("%1 von %2 Zetteln", ist, soll);
 }
 
 // Zettelstand einer Runde: erfasste/zugeteilte Wertungsrichter (bzw.
-// Kreuzsummen bei Eingabeart::Kreuzsumme). soll == 0: nicht bestimmbar.
-void zettelstand(const Turnier &t, const Runde &r, std::size_t &ist, std::size_t &soll, bool &kreuzsummen)
+// Kreuzsummen bei Eingabeart::Kreuzsumme, Tänze bei Eingabe nach jedem Tanz). soll == 0: nicht bestimmbar.
+void zettelstand(const Turnier &t, const Runde &r, std::size_t &ist, std::size_t &soll, Zaehlung &was)
 {
     ist = soll = 0;
+    was = Zaehlung::Zettel;
+    if (r.eingabeart == Eingabeart::Kreuzsumme && r.maske == Eingabemaske::Summenzettel && istKreuzrunde(r)) {
+        const auto &ids = effektiveWertungsrichter(t, r);
+        soll = ids.size();
+        for (int id : ids)
+            ist += summenzettelErfasst(r, id);
+        return;
+    }
     if (r.eingabeart == Eingabeart::Kreuzsumme && istKreuzrunde(r)) {
-        kreuzsummen = true;
+        was = Zaehlung::Kreuzsummen;
         soll = r.startnummern.size();
         for (std::size_t i = 0; i < r.startnummern.size(); ++i)
             ist += (i < r.kreuzsummen.size() && r.kreuzsummen[i] >= 0) || feldDurchAusfall(r, 0, static_cast<int>(i));
         return;
     }
-    kreuzsummen = false;
     const auto &wr = effektiveWertungsrichter(t, r);
+    if ((r.maske == Eingabemaske::Tanz || r.maske == Eingabemaske::TanzOffen) && !wr.empty() && !istAjsRunde(r)) {
+        was = Zaehlung::Taenze; // der einzelne Zettel ist erst mit dem letzten Tanz voll
+        soll = effektiveTaenze(t, r).size();
+        for (std::size_t d = 0; d < soll; ++d) {
+            const Zettelzustand z = tanzzustand(t, r, static_cast<int>(d));
+            ist += z == Zettelzustand::Fertig || z == Zettelzustand::Abweichend;
+        }
+        return;
+    }
     soll = wr.size();
     for (int id : wr)
         ist += zettelErfasst(t, r, id);
@@ -1197,12 +1223,12 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
         if (!r)
             return blockiert(satz("Die Runde ist noch nicht angelegt."));
         std::size_t ist = 0, soll = 0;
-        bool kreuzsummen = false;
-        zettelstand(t, *r, ist, soll, kreuzsummen);
+        Zaehlung was = Zaehlung::Zettel;
+        zettelstand(t, *r, ist, soll, was);
         if (soll > 0 && (istKreuzrunde(*r) || erfassungsart(*r) == Erfassungsart::Plaetze || r->zettelstandBekannt || !r->erfassteZettel.empty()))
-            h.stand = satz("%1 erfasst", vonText(ist, soll, kreuzsummen));
+            h.stand = satz("%1 erfasst", vonText(ist, soll, was));
         auto zettelOffen = [&] {
-            return satz("%1 erfasst – %2 %3 noch.", vonText(ist, soll, kreuzsummen), soll - ist,
+            return satz("%1 erfasst – %2 %3 noch.", vonText(ist, soll, was), soll - ist,
                         (soll - ist == 1 ? satz("fehlt") : satz("fehlen")));
         };
         if (istKreuzrunde(*r)) {
@@ -1217,14 +1243,19 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             if (soll == 0)
                 return blockiert(satz("Der Runde sind keine Wertungsrichter zugeteilt."));
             if (const std::string offen = kreuzrundeUnvollstaendig(t, *r); !offen.empty()) {
-                if (r->eingabeart == Eingabeart::Kreuzsumme || ist >= soll)
+                if (was == Zaehlung::Kreuzsummen || ist >= soll)
                     return wartet(offen);
                 return wartet(zettelOffen());
             }
             if (r->eingabeart == Eingabeart::Einzelkreuze) {
                 const auto &ids = effektiveWertungsrichter(t, *r);
-                const auto ab = std::count_if(ids.begin(), ids.end(),
-                                              [&](int id) { return zettelzustand(t, *r, id) == Zettelzustand::Abweichend; });
+                auto ab = std::count_if(ids.begin(), ids.end(),
+                                        [&](int id) { return zettelzustand(t, *r, id) == Zettelzustand::Abweichend; });
+                if (was == Zaehlung::Taenze) {
+                    ab = 0;
+                    for (std::size_t d = 0; d < soll; ++d)
+                        ab += tanzzustand(t, *r, static_cast<int>(d)) == Zettelzustand::Abweichend;
+                }
                 if (ab > 0)
                     h.stand = satz("%1 · %2 davon mit abweichender Kreuzzahl", h.stand, ab);
             }
@@ -1236,14 +1267,14 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             ist = static_cast<std::size_t>(z.ist);
             soll = static_cast<std::size_t>(z.soll);
             if (e.auswertbar) {
-                h.stand = satz("%1 erfasst", vonText(ist, soll, false));
+                h.stand = satz("%1 erfasst", vonText(ist, soll, Zaehlung::Zettel));
                 return h;
             }
             h.stand.clear(); // steht im Grund
             if (!e.vollstaendig) {
                 if (const auto maengel = pruefeAjsFestlegung(t, *r); !maengel.empty())
                     return wartet(satz("AJS-Festlegung unvollständig: %1", maengel.front()));
-                return wartet(satz("%1: %2 erfasst. Offen: %3.", rundenName(t, ri), vonText(ist, soll, false), offeneAjsZettel(v, t, *r)));
+                return wartet(satz("%1: %2 erfasst. Offen: %3.", rundenName(t, ri), vonText(ist, soll, Zaehlung::Zettel), offeneAjsZettel(v, t, *r)));
             }
             return blockiert(e.fehler.empty() ? satz("%1: Wertungen unvollständig", rundenName(t, ri)) : e.fehler.front());
         }
@@ -1251,7 +1282,7 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return h;
         // Doppelte oder fehlende Plätze gleich nennen, nicht erst nach dem letzten Zettel.
         if (const std::string m = zettelmaengelText(v, t, *r); !m.empty()) {
-            const std::string text = satz("%1 erfasst. %2.", vonText(ist, soll, kreuzsummen), m);
+            const std::string text = satz("%1 erfasst. %2.", vonText(ist, soll, was), m);
             return e.vollstaendig ? blockiert(text) : wartet(text);
         }
         if (!e.vollstaendig && erfassungsart(*r) == Erfassungsart::Plaetze && ist < soll)
@@ -1898,6 +1929,7 @@ static bool etwasErfasst(const Runde &r, std::size_t i)
     if (i < r.startnummern.size()) {
         const int nr = r.startnummern[i];
         if (std::any_of(r.lifts.begin(), r.lifts.end(), [nr](const Liftwertung &l) { return l.startnummer == nr; })
+            || std::any_of(r.zettelsummen.begin(), r.zettelsummen.end(), [nr](const Zettelsumme &z) { return z.startnummer == nr; })
             || std::any_of(r.ajs.wertungen.begin(), r.ajs.wertungen.end(), [nr](const AjsEintrag &e) { return e.startnummer == nr; }))
             return true;
     }
@@ -2128,6 +2160,7 @@ int minutenSeitRundenende(const Turnier &t, int ri, const std::string &jetzt)
 
 void setzeZettelErfasst(Runde &r, int wertungsrichterId, bool erfasst)
 {
+    std::erase_if(r.erfassteTanzzettel, [&](const Tanzzettel &x) { return x.wertungsrichterId == wertungsrichterId; });
     auto &z = r.erfassteZettel;
     const auto it = std::find(z.begin(), z.end(), wertungsrichterId);
     if (erfasst && it == z.end())

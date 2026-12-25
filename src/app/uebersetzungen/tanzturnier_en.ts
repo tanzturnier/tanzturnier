@@ -471,6 +471,10 @@
         <source>%1: Startnummer %2 von %3 liegt über %4 und ist in WDSF-Turnieren nicht zulässig; das Paar hat die Nummer %5.</source>
         <translation>%1: start number %2 of %3 is above %4 and not allowed in WDSF competitions; the couple has number %5.</translation>
     </message>
+    <message>
+        <source>%1: Startnummern an die WDSF angeglichen: %2. Schon gedruckte Startnummern austauschen.</source>
+        <translation>%1: Start numbers matched to the WDSF: %2. Replace start numbers already printed.</translation>
+    </message>
 </context>
 <context>
     <name>Kern</name>
@@ -693,6 +697,30 @@
     <message>
         <source>Startgeld-Abrechnung</source>
         <translation>Entry fee statement</translation>
+    </message>
+    <message>
+        <source>Individuelle Wertungen</source>
+        <translation>Individual marks</translation>
+    </message>
+    <message>
+        <source>Vorläufige Wertungstabelle</source>
+        <translation>Preliminary marking sheet</translation>
+    </message>
+    <message>
+        <source>Wertungstabelle Skating</source>
+        <translation>Skating table</translation>
+    </message>
+    <message>
+        <source>Ergebnis nach LTV</source>
+        <translation>Result by regional federation</translation>
+    </message>
+    <message>
+        <source>Ausgefüllte Wertungsrichterzettel</source>
+        <translation>Completed adjudicator sheets</translation>
+    </message>
+    <message>
+        <source>WDSF-Turnierbericht</source>
+        <translation>WDSF competition report</translation>
     </message>
     <message>
         <source>Einzel</source>
@@ -2317,6 +2345,14 @@
     <message>
         <source> (ausgefallen)</source>
         <translation> (dropped out)</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Tänzen</source>
+        <translation>%1 of %2 dances</translation>
+    </message>
+    <message>
+        <source>Kreuzsumme Nr. %1 auf Zettel %2</source>
+        <translation>Total marks no. %1 on sheet %2</translation>
     </message>
     <message>
         <source>Solotänze: %1</source>
@@ -7466,6 +7502,10 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Complete despite open points. Requires a reason, which appears in the competition report together with the open points.</translation>
     </message>
     <message>
+        <source>Alle Zettel sind erfasst, die Kreuzzahl weicht wie bestätigt ab. Weiter mit „%1“ (%2→).</source>
+        <translation>All sheets have been entered; the number of marks differs as confirmed. Continue with “%1” (%2→).</translation>
+    </message>
+    <message>
         <source>Webseiten für dieses Turnier …</source>
         <translation>Web pages for this competition …</translation>
     </message>
@@ -7560,6 +7600,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Turnierende vorbereiten ›</source>
         <translation>Prepare end of competition ›</translation>
+    </message>
+    <message>
+        <source>Alle Zettel sind erfasst. Weiter mit „%1“ (%2→).</source>
+        <translation>All sheets have been entered. Continue with “%1” (%2→).</translation>
     </message>
     <message>
         <source>Turnier abschließen</source>
@@ -7686,6 +7730,34 @@ Confirmed.</translation>
     <message>
         <source>Absolute Wertung (AJS)</source>
         <translation>Absolute Judging System (AJS)</translation>
+    </message>
+    <message>
+        <source>Einzelkreuze nach der Runde (Zettel für Zettel)</source>
+        <translation>Individual marks after the round (sheet by sheet)</translation>
+    </message>
+    <message>
+        <source>Einzelkreuze nach jedem Tanz</source>
+        <translation>Individual marks after each dance</translation>
+    </message>
+    <message>
+        <source>Kreuzsummen je Wertungsrichter nach der Runde</source>
+        <translation>Total marks per adjudicator after the round</translation>
+    </message>
+    <message>
+        <source>Plätze nach der Runde (Zettel für Zettel)</source>
+        <translation>Places after the round (sheet by sheet)</translation>
+    </message>
+    <message>
+        <source>Plätze nach jedem Tanz, verdeckt (Zettel für Zettel)</source>
+        <translation>Places after each dance, closed marking (sheet by sheet)</translation>
+    </message>
+    <message>
+        <source>Plätze nach jedem Tanz, offen (Paar für Paar, wie angesagt)</source>
+        <translation>Places after each dance, open marking (couple by couple, as announced)</translation>
+    </message>
+    <message>
+        <source>Offene Wertung ist bei diesem Turnier nicht erlaubt: Hier wird nach jedem Tanz verdeckt gewertet (TSO F I 6.7.5).</source>
+        <translation>Open marking is not allowed in this competition: marking after each dance is closed (TSO F I 6.7.5).</translation>
     </message>
     <message>
         <source>Tanz %1</source>
@@ -8716,10 +8788,6 @@ Show and print it now?</translation>
     <message>
         <source>‹ Zurück</source>
         <translation>‹ Back</translation>
-    </message>
-    <message>
-        <source>Einzelkreuze</source>
-        <translation>Individual marks</translation>
     </message>
     <message>
         <source>Kreuzsumme je Paar</source>
@@ -15698,6 +15766,14 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <source>Startnummer für WDSF-Turnier</source>
         <translation>Start number for WDSF competition</translation>
     </message>
+    <message>
+        <source>Nr. %1 passt nicht auf die gewählte WDSF-Karte (nur zwei bis drei Ziffern). Die Vorlage lässt sich unter „Startnummern drucken“ wechseln.</source>
+        <translation>No. %1 does not fit the selected WDSF card (two to three digits only). The template can be changed under “Print start numbers”.</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet. Mit der neuen Nummer lässt sich erst speichern, wenn dort die Seite verlassen ist.</source>
+        <translation>“%1” is being edited on %2. With the new number you can only save once the page has been left there.</translation>
+    </message>
 </context>
 <context>
     <name>tz::PanelSeite</name>
@@ -16679,10 +16755,6 @@ Differences:
         <translation>… and %1 more; see “By competition”.</translation>
     </message>
     <message>
-        <source>„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.</source>
-        <translation>“%1” is being edited on %2; close it there first.</translation>
-    </message>
-    <message>
         <source>Startnummern vergeben</source>
         <translation>Assign start numbers</translation>
     </message>
@@ -16757,6 +16829,14 @@ Differences:
     <message>
         <source>Person</source>
         <translation>Person</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet. Bitte dort die Seite verlassen und hier noch einmal versuchen.</source>
+        <translation>“%1” is being edited on %2. Please leave the page there and try again here.</translation>
+    </message>
+    <message>
+        <source>Das Wiederherstellen setzt die ganze Veranstaltung auf diesen Stand zurück, auch alles, was danach eingegeben wurde.</source>
+        <translation>Restoring resets the whole event to that state, including everything entered afterwards.</translation>
     </message>
 </context>
 <context>
@@ -17187,12 +17267,12 @@ Differences:
         <translation>Deletes the entry from this competition, including marks already entered (with confirmation). To withdraw an entry, use the “Entry” column.</translation>
     </message>
     <message>
-        <source>„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.</source>
-        <translation>“%1” is being edited on %2; close it there first.</translation>
-    </message>
-    <message>
         <source>Startnummer %1 ist an diesem Turniertag schon vergeben.</source>
         <translation>Start number %1 is already taken on this competition day.</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet. Bitte dort die Seite verlassen und hier noch einmal versuchen.</source>
+        <translation>“%1” is being edited on %2. Please leave the page there and try again here.</translation>
     </message>
 </context>
 <context>
@@ -17294,10 +17374,6 @@ Differences:
         <translation>single, sheet in card size</translation>
     </message>
     <message>
-        <source>WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1</source>
-        <translation>WDSF: start numbers have two to three digits. Not permitted: %1</translation>
-    </message>
-    <message>
         <source>%1 und %2 weitere</source>
         <translation>%1 and %2 more</translation>
     </message>
@@ -17352,6 +17428,10 @@ Differences:
     <message>
         <source>Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen Turnieren). Gedruckt wird ein Blatt für jeden, unterschieden in der Fußzeile.</source>
         <translation>No. %1 is worn by several entrants (couple and solo dancer, on different days or in different competitions). One sheet is printed for each, told apart in the footer.</translation>
+    </message>
+    <message>
+        <source>WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1. Für diese Starter eine andere Vorlage wählen.</source>
+        <translation>WDSF: start numbers have two to three digits. Not permitted: %1. Choose another template for these entrants.</translation>
     </message>
 </context>
 <context>
@@ -17537,6 +17617,131 @@ Change to the free No. %5?</translation>
     <message>
         <source>Abbrechen</source>
         <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Tanzmaske</name>
+    <message>
+        <source>Startnummern mit Kreuz</source>
+        <translation>Numbers with a mark</translation>
+    </message>
+    <message>
+        <source>Nummer und Eingabe: Kreuz setzen, nochmals: zurücknehmen · Eingabe im leeren Feld: Zettel übernehmen</source>
+        <translation>Number and Enter: set mark, again: remove it · Enter in the empty field: accept the sheet</translation>
+    </message>
+    <message>
+        <source>Wertungen aller Wertungsrichter</source>
+        <translation>Marks of all adjudicators</translation>
+    </message>
+    <message>
+        <source>Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.</source>
+        <translation>There is no place %1 in this round, only 1 to %2.</translation>
+    </message>
+    <message>
+        <source>Mehr als %1 Kreuze kann ein Wertungsrichter einem Paar in dieser Runde nicht geben.</source>
+        <translation>An adjudicator cannot give a couple more than %1 marks in this round.</translation>
+    </message>
+    <message>
+        <source>Kreuze</source>
+        <translation>Marks</translation>
+    </message>
+    <message>
+        <source>Kreuzsumme</source>
+        <translation>Total marks</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Summe</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>%1
+%2 von %3</source>
+        <translation>%1
+%2 of %3</translation>
+    </message>
+    <message>
+        <source>Nr. %1 %2</source>
+        <translation>No. %1 %2</translation>
+    </message>
+    <message>
+        <source>‹ Voriger Tanz</source>
+        <translation>‹ Previous dance</translation>
+    </message>
+    <message>
+        <source>‹ Voriger WR</source>
+        <translation>‹ Previous adj.</translation>
+    </message>
+    <message>
+        <source>Nächster Tanz ›</source>
+        <translation>Next dance ›</translation>
+    </message>
+    <message>
+        <source>Nächster WR ›</source>
+        <translation>Next adj. ›</translation>
+    </message>
+    <message>
+        <source>Eingabe geht weiter.</source>
+        <translation>Enter moves on.</translation>
+    </message>
+    <message>
+        <source>%1 Kreuze statt %2.</source>
+        <translation>%1 marks instead of %2.</translation>
+    </message>
+    <message>
+        <source>✓ Kreuzzahl stimmt. Eingabe übernimmt den Zettel.</source>
+        <translation>✓ Number of marks is correct. Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>x, 1, + oder * = Kreuz · -, 0 oder / = kein Kreuz · Bild ab/auf = nächster/voriger Wertungsrichter · Alt+Kennung holt einen Zettel</source>
+        <translation>x, 1, + or * = mark · -, 0 or / = no mark · Page Down/Up = next/previous adjudicator · Alt+letter opens a sheet</translation>
+    </message>
+    <message>
+        <source>✓ Summe stimmt. </source>
+        <translation>✓ Total is correct. </translation>
+    </message>
+    <message>
+        <source>Summe der Kreuze je Paar, wie sie auf dem Zettel steht (0 bis %1) · Bild ab/auf = nächster/voriger Wertungsrichter</source>
+        <translation>Total marks per couple as on the sheet (0 to %1) · Page Down/Up = next/previous adjudicator</translation>
+    </message>
+    <message>
+        <source>✓ Tanz vollständig. </source>
+        <translation>✓ Dance complete. </translation>
+    </message>
+    <message>
+        <source>Plätze 1 bis %1 · L = Lift · Rücktaste = letzte Eingabe zurück · Bild ab/auf = nächster/voriger Tanz</source>
+        <translation>Places 1 to %1 · L = lift · Backspace = undo last entry · Page Down/Up = next/previous dance</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tanzt in dieser Runde nicht. Es ist nichts eingetragen.</source>
+        <translation>No. %1 is not dancing in this round. Nothing has been entered.</translation>
+    </message>
+    <message>
+        <source> Steht es so auf dem Papier, übernimmt %1Eingabe den Zettel.</source>
+        <translation> If the paper says so, %1Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>Auf diesem Zettel ist noch kein Kreuz eingetragen. Bild ab geht zum nächsten Zettel.</source>
+        <translation>This sheet has no mark entered yet. Page Down goes to the next sheet.</translation>
+    </message>
+    <message>
+        <source>⚠ Noch nicht übernommen: %1 Kreuze statt %2.</source>
+        <translation>⚠ Not accepted yet: %1 marks instead of %2.</translation>
+    </message>
+    <message>
+        <source>Dieser Zettel ist noch nicht vollständig.</source>
+        <translation>This sheet is not complete yet.</translation>
+    </message>
+    <message>
+        <source>⚠ Zusammen %1 Kreuze statt %2 (%3 Tänze × %4). Bitte nachsehen.</source>
+        <translation>⚠ %1 marks in total instead of %2 (%3 dances × %4). Please check.</translation>
+    </message>
+    <message>
+        <source>Dieser Tanz ist noch nicht vollständig.</source>
+        <translation>This dance is not complete yet.</translation>
     </message>
 </context>
 <context>
@@ -18397,6 +18602,163 @@ Click opens “%2”</translation>
     <message>
         <source>Fortschritt je Tag</source>
         <translation>Progress per day</translation>
+    </message>
+</context>
+<context>
+    <name>tz::UpdateAnbindung</name>
+    <message>
+        <source>Update wird vorbereitet …</source>
+        <translation>Preparing the update …</translation>
+    </message>
+    <message>
+        <source>Nach &amp;Updates suchen …</source>
+        <translation>Check for &amp;updates …</translation>
+    </message>
+    <message>
+        <source>&amp;Beim Start nach Updates suchen</source>
+        <translation>Check for updates at &amp;startup</translation>
+    </message>
+    <message>
+        <source>Suche nach Updates …</source>
+        <translation>Checking for updates …</translation>
+    </message>
+    <message>
+        <source>Update auf Version %1 verfügbar.</source>
+        <translation>Update to version %1 available.</translation>
+    </message>
+    <message>
+        <source>Updates</source>
+        <translation>Updates</translation>
+    </message>
+    <message>
+        <source>Für dieses System steht kein Update bereit.</source>
+        <translation>No update is available for this system.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier ist auf dem neuesten Stand (Version %1).</source>
+        <translation>Tanzturnier is up to date (version %1).</translation>
+    </message>
+    <message>
+        <source>Update verfügbar</source>
+        <translation>Update available</translation>
+    </message>
+    <message>
+        <source>Version %1 ist verfügbar. Installiert ist Version %2.</source>
+        <translation>Version %1 is available. Version %2 is installed.</translation>
+    </message>
+    <message>
+        <source>Zum Installieren zuerst die Veranstaltung schließen und dann noch einmal nach Updates suchen.</source>
+        <translation>To install it, close the event first and then check for updates again.</translation>
+    </message>
+    <message>
+        <source>Download-Seite öffnen</source>
+        <translation>Open download page</translation>
+    </message>
+    <message>
+        <source>Tanzturnier lädt das Update herunter, installiert es und startet neu. Arbeiten mehrere Rechner zusammen, bitte alle aktualisieren.</source>
+        <translation>Tanzturnier downloads the update, installs it and restarts. If several computers work together, please update all of them.</translation>
+    </message>
+    <message>
+        <source>Jetzt aktualisieren</source>
+        <translation>Update now</translation>
+    </message>
+    <message>
+        <source>Später</source>
+        <translation>Later</translation>
+    </message>
+    <message>
+        <source>Version %1 wird heruntergeladen …</source>
+        <translation>Downloading version %1 …</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Update</translation>
+    </message>
+    <message>
+        <source>Das Programm ließ sich nicht schließen. Bitte später erneut nach Updates suchen.</source>
+        <translation>The program could not be closed. Please check for updates again later.</translation>
+    </message>
+    <message>
+        <source>Update nicht installiert</source>
+        <translation>Update not installed</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Updatedienst</name>
+    <message>
+        <source>Die Antwort des Update-Servers ist nicht lesbar.</source>
+        <translation>The reply from the update server cannot be read.</translation>
+    </message>
+    <message>
+        <source>Die Angaben des Update-Servers sind nicht gültig unterschrieben. Es wird nichts installiert.</source>
+        <translation>The information from the update server is not validly signed. Nothing will be installed.</translation>
+    </message>
+    <message>
+        <source>Die Angaben des Update-Servers passen nicht zu diesem Programm.</source>
+        <translation>The information from the update server does not match this program.</translation>
+    </message>
+    <message>
+        <source>Die Angaben zum Update sind unvollständig.</source>
+        <translation>The update information is incomplete.</translation>
+    </message>
+    <message>
+        <source>Die Adresse des Update-Servers ist ungültig.</source>
+        <translation>The address of the update server is invalid.</translation>
+    </message>
+    <message>
+        <source>Der Update-Server ist nicht erreichbar. Besteht eine Internetverbindung?</source>
+        <translation>The update server cannot be reached. Is there an internet connection?</translation>
+    </message>
+    <message>
+        <source>Das Update lässt sich nicht speichern: %1</source>
+        <translation>The update cannot be saved: %1</translation>
+    </message>
+    <message>
+        <source>Das Herunterladen wurde unterbrochen. Bitte später erneut versuchen.</source>
+        <translation>The download was interrupted. Please try again later.</translation>
+    </message>
+    <message>
+        <source>Die heruntergeladene Datei ist beschädigt. Es wird nichts installiert.</source>
+        <translation>The downloaded file is damaged. Nothing will be installed.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Updateinstallation</name>
+    <message>
+        <source>Dieses Programm stammt nicht aus einem Paket und lässt sich deshalb nicht von selbst aktualisieren.</source>
+        <translation>This program was not installed from a package and therefore cannot update itself.</translation>
+    </message>
+    <message>
+        <source>Bitte Tanzturnier zuerst in den Ordner „Programme“ ziehen und von dort starten.</source>
+        <translation>Please drag Tanzturnier to the Applications folder first and start it from there.</translation>
+    </message>
+    <message>
+        <source>Der Ordner, in dem Tanzturnier liegt, ist für diesen Benutzer schreibgeschützt.</source>
+        <translation>The folder containing Tanzturnier is write-protected for this user.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier wurde auf diesem Rechner nicht mit dem Installer eingerichtet.</source>
+        <translation>Tanzturnier was not set up with the installer on this computer.</translation>
+    </message>
+    <message>
+        <source>Unter Linux gibt es kein selbsttätiges Update.</source>
+        <translation>There is no automatic update on Linux.</translation>
+    </message>
+    <message>
+        <source>Das Update lässt sich nicht vorbereiten: %1</source>
+        <translation>The update cannot be prepared: %1</translation>
+    </message>
+    <message>
+        <source>Das Update lässt sich nicht entpacken. Die installierte Version bleibt unverändert.</source>
+        <translation>The update cannot be unpacked. The installed version remains unchanged.</translation>
+    </message>
+    <message>
+        <source>Das Update lässt sich nicht starten: %1</source>
+        <translation>The update cannot be started: %1</translation>
     </message>
 </context>
 <context>

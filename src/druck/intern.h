@@ -115,6 +115,28 @@ QString dezimal(const std::string &zahl);
 // Datum und Uhrzeit.
 QString zeitpunkt(const QDateTime &z, DruckSprache s); // "19.12.2026 14:05" / "19 Dec 2026, 14:05"
 
+// --- Maße der Wertungsrichterzettel (mm) --------------------------------------
+// Erzeuger (listen.cpp) und Zeichnung (zeichnen.cpp) rechnen mit denselben
+// Werten: Der Erzeuger entscheidet damit, ob alle Tänze einer Kreuzrunde auf
+// einen Zettel passen oder je Tanz ein Zettel nötig ist.
+namespace zettelmass {
+inline constexpr double kenn = 4.5, kopfkasten = 13, rasterKopf = 9, tanzZeile = 8, blockAbstand = 4;
+inline constexpr int hoechstensJeBlatt = 5;
+// Nutzbare Höhe eines A4-Blatts hoch für einen Zettel (Ränder und Fußzeile abgezogen).
+inline constexpr double blattHoehe = 262;
+inline constexpr double fuss(int zeilen) { return zeilen >= 3 ? 17 : 13.5; }
+inline constexpr int bloecke(int nummern) { return nummern <= 0 ? 1 : (nummern + zettelFelder - 1) / zettelFelder; }
+inline constexpr double bloeckeHoehe(int anzahl, int taenze, bool summe)
+{
+    return anzahl * (rasterKopf + (taenze + (summe ? 1 : 0)) * tanzZeile) + (anzahl - 1) * blockAbstand;
+}
+// Höhe eines ganzen Zettels mit `zeilen` Zeilen im Fußkasten.
+inline constexpr double zettelHoehe(int nummern, int taenze, bool summe, int fussZeilen)
+{
+    return kenn + kopfkasten + bloeckeHoehe(bloecke(nummern), taenze, summe) + fuss(fussZeilen);
+}
+} // namespace zettelmass
+
 QString paar(const Starter &s);
 // Legende zum Equality-Kennzeichen anhängen, wenn es im Dokument steht
 // (TSO 2027 Anhang 8); jeder öffentliche Erzeuger mit `paar()` ruft sie.
@@ -131,6 +153,11 @@ QList<QPair<QString, QString>> turnierAngaben(const Turnier *t);
 // Linke Angaben: „Turnier am“, „in“ (t == nullptr: leer).
 QList<QPair<QString, QString>> ortAngaben(const Veranstaltung &v, const Turnier *t);
 
+// „Verein, LTV“ unter dem Paar.
+QString vereinUndLtv(const Starter *s);
+// Listen im gewohnten Aufbau: Verein als zweite Zeile unter dem Paar.
+void vereinUnterPaar(Abschnitt &a);
+
 // Kopf eines Dokuments; turnierIndex < 0: veranstaltungsweit (ohne Turnier).
 // Ungültiger Turnierindex ≥ 0 setzt den Fehler.
 Dokument kopf(const Veranstaltung &v, int turnierIndex, Liste liste);
@@ -141,6 +168,17 @@ Dokument erzeugeVeranstaltungsliste(const Veranstaltung &v, Liste liste);
 Dokument medaillenspiegelInhalt(const Veranstaltung &v);
 // Startgeld-Abrechnung in der Sprache des Rahmens (startgeldlisten.cpp).
 Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal);
+// --- Wertungsunterlagen (wertungslisten.cpp), in der Sprache des Rahmens -----
+// Tabelle Wertungsrichter × Startnummern; `endrunde`: bis zum Endergebnis.
+void wertungsmatrix(Dokument &d, const Veranstaltung &v, const Turnier &t, bool endrunde);
+Dokument vorlaeufigeWertungstabelle(const Veranstaltung &v, int turnierIndex);
+Dokument wertungstabelleSkating(const Veranstaltung &v, int turnierIndex);
+Dokument individuelleWertungen(const Veranstaltung &v, int turnierIndex);
+Dokument ergebnisNachLtv(const Veranstaltung &v, int turnierIndex);
+Dokument wdsfTurnierbericht(const Veranstaltung &v, int turnierIndex); // immer englisch
+// Unterschriften von Turnierleiter und Beisitzer (unterlagen.cpp): Linien nur bei
+// papierhafter Durchführung, sonst Hinweis auf die digitale Signatur (TSO D 7.2).
+void setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, const Turnier &t);
 // Kurztitel eines Turniers für Legenden: Bezeichnung, sonst „Turnier n“.
 QString kurzTitel(const Turnier &t, int index);
 // Grund, warum die Skating-Endrunde noch kein Ergebnis hat; leer = auswertbar

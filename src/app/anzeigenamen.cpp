@@ -99,6 +99,12 @@ namespace {
     QT_TRANSLATE_NOOP("Kern", "Vorstellungsliste"),
     QT_TRANSLATE_NOOP("Kern", "Medaillenspiegel"),
     QT_TRANSLATE_NOOP("Kern", "Startgeld-Abrechnung"),
+    QT_TRANSLATE_NOOP("Kern", "Individuelle Wertungen"),
+    QT_TRANSLATE_NOOP("Kern", "Vorläufige Wertungstabelle"),
+    QT_TRANSLATE_NOOP("Kern", "Wertungstabelle Skating"),
+    QT_TRANSLATE_NOOP("Kern", "Ergebnis nach LTV"),
+    QT_TRANSLATE_NOOP("Kern", "Ausgefüllte Wertungsrichterzettel"),
+    QT_TRANSLATE_NOOP("Kern", "WDSF-Turnierbericht"),
     // Wettbewerbsarten und Turnierformen (regelwerk/*.json)
     QT_TRANSLATE_NOOP("Kern", "Einzel"),
     QT_TRANSLATE_NOOP("Kern", "Einzeltanzwettbewerb"),

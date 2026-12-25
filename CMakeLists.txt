@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
-# Versionsnummer = Zeitpunkt des Konfigurierens (Ortszeit), Schema JJ.MMTT.HHMM.
+# Versionsnummer = Zeitpunkt des Git-Commits (MEZ), Schema JJ.MMTT.HHMM.
 # Die Paketskripte konfigurieren vor jedem Bau neu; ein reines "cmake --build"
 # behaelt die Nummer des letzten Konfigurierens.
-string(TIMESTAMP TANZTURNIER_ZEITVERSION "%y.%m%d.%H%M")
+include(cmake/Version.cmake)
 project(Tanzturnier VERSION ${TANZTURNIER_ZEITVERSION} LANGUAGES CXX)
 message(STATUS "Tanzturnier-Version: ${PROJECT_VERSION}")
 
@@ -52,6 +52,7 @@ endif()
 #   daten   – Speichern/Laden des eigenen Formats (Qt Core)
 #   http    – kleiner HTTP-Server (Qt Network)
 #   lizenz  – Lizenzschlüssel prüfen (Qt Core, OpenSSL), dazu der Lizenzgenerator
+#   update  – Updates prüfen, laden, einspielen (Qt Network, OpenSSL)
 #   server  – HTTP/WebSocket für Tablets und Monitore (Qt Network)
 #   wdsf    – WDSF-API v2, nur lesend (Qt Network)
 #   esv     – ESV-Dateien erzeugen (Qt Core); esvnetz: ESV-Schnittstelle 1.6.2 und 2.0.0-wip (Qt Network)
@@ -70,6 +71,7 @@ add_subdirectory(src/netz)
 add_subdirectory(src/online)
 add_subdirectory(src/wdsf)
 add_subdirectory(src/lizenz)
+add_subdirectory(src/update)
 add_subdirectory(src/app)
 add_subdirectory(src/esv)
 # HTML-Ergebnisexport (statische Seiten, nur Qt Core)

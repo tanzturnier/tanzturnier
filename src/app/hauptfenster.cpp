@@ -38,6 +38,7 @@
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
+#include "updateanbindung.h"
 
 #include <QAction>
 #include <QApplication>
@@ -518,6 +519,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                 continue;
             }
             if (std::ranges::count(r->erfassteZettel, wr)
+                || std::ranges::count(r->erfassteTanzzettel, wr, &Tanzzettel::wertungsrichterId)
                 || std::ranges::any_of(r->lifts, [wr](const auto &l) { return l.wertungsrichterId == wr; }))
                 return tr("Für diesen Zettel liegt bereits eine Wertung vor.");
             for (const auto &tanz : r->wertungen)
@@ -1261,6 +1263,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         LizenzenDialog d(this);
         d.exec();
     });
+    hilfe->addSeparator();
+    m_update = new UpdateAnbindung(this);
+    m_update->baueMenue(hilfe);
+    hilfe->addSeparator();
     QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, &Hauptfenster::zeigeUeber);
     ueber->setMenuRole(QAction::AboutRole); // macOS: im Programmmenü
     resize(1280, 800);

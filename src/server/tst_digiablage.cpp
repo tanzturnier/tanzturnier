@@ -4,6 +4,7 @@
 // Zeile, defekte Zustandsdatei. Alle Namen sind erfunden.
 #include "server/digidienst.h"
 
+#include "kern/eingabemaske.h"
 #include "kern/ablauf.h"
 
 #include <QDir>
@@ -224,6 +225,31 @@ private slots:
         QCOMPARE(l.size(), std::size_t(3)); // Unverändertes verschwindet: Öffnung, Nr. 13 weg, Nr. 14 dazu
         d.wendeAn(v);
         QCOMPARE(l.size(), std::size_t(3));
+    }
+
+    // Eingabe nach jedem Tanz und Digi in derselben Runde: ein übernommener Tanzzettel überlebt weder Bogen noch Rücknahme.
+    void bogenUndTanzzettel()
+    {
+        Veranstaltung v = erfunden();
+        Runde &r = v.turniere[0].runden[0];
+        r.maske = Eingabemaske::Tanz;
+        DigiDienst d;
+        d.setzeVeranstaltung(v);
+        const QString f = d.gibFrei(7, 0);
+        const QString s = sitzungVon(d, 1, "Tablet-1");
+        QCOMPARE(d.sendeAb(s, f, {{"werte", werte({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}})}, {"revision", 1}}).status, 200);
+        r.erfassteTanzzettel = {{1, d.bogen(7, 0, 1)->taenze[0]}, {2, d.bogen(7, 0, 1)->taenze[0]}};
+        QVERIFY(d.wendeAn(v));
+        QCOMPARE(r.erfassteZettel, std::vector<int>{1});
+        QCOMPARE(r.erfassteTanzzettel.size(), std::size_t(1)); // nur der des anderen
+        QCOMPARE(tanzzettelzustand(v.turniere[0], r, 1, 0), Zettelzustand::Fertig);
+        QCOMPARE(tanzzettelzustand(v.turniere[0], r, 1, 1), Zettelzustand::Fertig);
+        d.wendeAn(v); // zweimal übernommen zählt einmal
+        QCOMPARE(r.erfassteZettel, std::vector<int>{1});
+        r.erfassteTanzzettel.push_back({1, d.bogen(7, 0, 1)->taenze[0]});
+        nimmBogenHeraus(v, 7, 0, 1, -1, "2026-12-25T10:05:00", "Test", "Tina Leitung");
+        QCOMPARE(r.erfassteTanzzettel.size(), std::size_t(1));
+        QCOMPARE(tanzzettelzustand(v.turniere[0], r, 1, 0), Zettelzustand::Offen); // leer heißt offen, nicht „keine Kreuze“
     }
 
     void protokollInhalt()

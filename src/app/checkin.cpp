@@ -280,6 +280,17 @@ QString PaarCheckinDialog::wdsfHinweis() const
             .arg(kWdsfStartnummerBis)
             .arg(frei > 0 ? tr(", frei ist zum Beispiel Nr. %1").arg(frei) : QString());
     }
+    // Vor dem Drucken: Auf die WDSF-Karte passen nur zwei bis drei Ziffern.
+    for (const Checkinzeile &c : m_zeilen) {
+        Startnummernauftrag a;
+        a.turnierIndex = c.turnier;
+        a.auswahl = Startnummernauftrag::Auswahl::Einzeln;
+        a.nummer = c.startnummer;
+        if (!nummernAusserhalbWdsf(m_entwurf, a).empty())
+            return tr("Nr. %1 passt nicht auf die gewählte WDSF-Karte (nur zwei bis drei Ziffern). Die Vorlage lässt sich unter "
+                      "„Startnummern drucken“ wechseln.")
+                .arg(c.startnummer);
+    }
     return {};
 }
 
@@ -527,15 +538,21 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
     m_nachmeldungen.push_back(turnier);
     m_sonderstarts[turnier] = art;
     Turnier &ziel = m_entwurf.turniere[static_cast<size_t>(turnier)];
-    // Gilt die Nummer auch in einem Turnier, das ein anderer Rechner bearbeitet, bleibt es beim Hinweis.
-    const bool gesperrt = m_v.startnummernModus != StartnummernModus::JeTurnier
-                          && std::any_of(m_entwurf.turniere.begin(), m_entwurf.turniere.end(), [&](const Turnier &x) {
-                                 return gleicherNummernkreis(m_entwurf, x, ziel) && meldungVon(x, m_starter) && m_bearbeitetVon
-                                        && !m_bearbeitetVon(x.id).isEmpty();
-                             });
-    if (!gesperrt && wdsfNummerUnzulaessig(m_entwurf, ziel, m_starter))
+    if (wdsfNummerUnzulaessig(m_entwurf, ziel, m_starter))
         if (const int neu = freieWdsfNummer(m_entwurf, ziel, m_starter); neu > 0) {
-            const QString text = wdsfUmnummernText(m_entwurf, ziel, m_starter, neu);
+            QString text = wdsfUmnummernText(m_entwurf, ziel, m_starter, neu);
+            // Gilt die Nummer auch in einem Turnier, das ein anderer Rechner bearbeitet, lehnt speichere() bis zur
+            // Freigabe ab: vorher sagen.
+            for (int i = 0; m_bearbeitetVon && i < static_cast<int>(m_entwurf.turniere.size()); ++i)
+                if (const Turnier &x = m_entwurf.turniere[static_cast<size_t>(i)];
+                    (i == turnier || gleicherNummernkreis(m_entwurf, x, ziel)) && meldungVon(x, m_starter))
+                    if (const QString wer = m_bearbeitetVon(x.id); !wer.isEmpty()) {
+                        text += QStringLiteral("\n\n")
+                                + tr("„%1“ wird gerade an %2 bearbeitet. Mit der neuen Nummer lässt sich erst speichern, wenn dort die "
+                                     "Seite verlassen ist.")
+                                      .arg(anzeigeTitel(x, i), wer);
+                        break;
+                    }
             if ((m_frage ? m_frage(text) : Systemmeldung::question(this, tr("Startnummer für WDSF-Turnier"), text) == QMessageBox::Yes)
                 && setzeStartnummer(m_entwurf, ziel, m_starter, neu))
                 m_umnummern[turnier] = neu;
