@@ -1,13 +1,16 @@
 #include "wdsfimport.h"
 
+#include "kern/ajs.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 
 #include <QHash>
 #include <QDateTime>
 #include <QSet>
 
 #include <algorithm>
+#include <set>
 
 namespace tz {
 
@@ -551,8 +554,35 @@ void fuehreUebernahmeAus(Veranstaltung &v, Turnier &turnier, const WdsfWettbewer
             turnier.ablauf.zustand = Ablaufzustand::Abgeschlossen;
             turnier.ablauf.schritt = Ablaufschritt::Turnierende;
             ++b.abgeschlossen;
+        } else if (b.runden > vorher && turnier.ablauf.zustand != Ablaufzustand::Abgeschlossen && endergebnisSteht(turnier)) {
+            b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt "
+                                                      "das Ergebnis im Saal frei.")
+                              .arg(QString::fromStdString(turnier.startgruppe), QString::fromStdString(turnier.turnierart));
         }
     }
+}
+
+// Wie viel gewertet ist, unabhängig von der Größe des Feldes. Kreuze: Zettel (Tanz und Wertungsrichter) mit
+// mindestens einem Kreuz, denn eine Korrektur darf die Zahl der Kreuze ändern; sonst Wertungen je Starter.
+double wertungsumfang(const Runde &r)
+{
+    if (r.startnummern.empty())
+        return 0;
+    const double starter = static_cast<double>(r.startnummern.size());
+    if (istAjsRunde(r))
+        return static_cast<double>(r.ajs.wertungen.size()) / starter;
+    int werte = 0, zettel = 0;
+    for (const auto &tanz : r.wertungen) {
+        std::set<std::size_t> richter;
+        for (const auto &zeile : tanz)
+            for (std::size_t k = 0; k < zeile.size(); ++k)
+                if (zeile[k] != 0) {
+                    ++werte;
+                    richter.insert(k);
+                }
+        zettel += static_cast<int>(richter.size());
+    }
+    return istPlatzierungsrunde(r) ? werte / starter : zettel;
 }
 
 } // namespace
@@ -570,12 +600,22 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
         fuehreUebernahmeAus(probe, p, d, was, pb, nation, jetzt);
         const bool abgeschlossenVerloren =
             turnier.ablauf.zustand == Ablaufzustand::Abgeschlossen && p.ablauf.zustand != Ablaufzustand::Abgeschlossen;
-        if (p.runden.size() < turnier.runden.size() || (endergebnisSteht(turnier) && !endergebnisSteht(p)) || abgeschlossenVerloren) {
+        // Weniger Wertungen zählen nur als Lücke, solange der Stand der WDSF kein vollständiges Endergebnis ist oder ihr
+        // Wertungsrichter fehlen. Sonst ist es eine Korrektur, etwa ein herausgenommener Wertungsrichter.
+        const bool lueckenhaft = !endergebnisSteht(p) || !pb.nichtZugeordnet.isEmpty();
+        bool wenigerWertungen = false;
+        for (std::size_t i = 0; lueckenhaft && i < turnier.runden.size() && i < p.runden.size(); ++i)
+            wenigerWertungen = wenigerWertungen
+                               || (turnier.runden[i].verfahren == p.runden[i].verfahren
+                                   && wertungsumfang(p.runden[i]) < wertungsumfang(turnier.runden[i]) - 1e-9);
+        if (p.runden.size() < turnier.runden.size() || wenigerWertungen || (endergebnisSteht(turnier) && !endergebnisSteht(p)) || abgeschlossenVerloren) {
             was.ergebnisse = false;
             b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und "
                                                       "das Ergebnis hier bleiben, wie sie sind.")
                               .arg(QString::fromStdString(turnier.startgruppe), QString::fromStdString(turnier.turnierart),
-                                   pb.hinweise.isEmpty() ? WdsfVeranstaltungslader::tr("Wertungen fehlen") : pb.hinweise.last());
+                                   !pb.nichtZugeordnet.isEmpty()   ? pb.nichtZugeordnet
+                                   : !pb.ohneEndergebnis.isEmpty() ? pb.ohneEndergebnis
+                                                                   : WdsfVeranstaltungslader::tr("es fehlen Runden oder Wertungen"));
         }
     }
     fuehreUebernahmeAus(v, turnier, d, was, b, nation, jetzt);

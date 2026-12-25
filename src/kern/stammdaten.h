@@ -117,8 +117,9 @@ bool endergebnisSteht(const Turnier &t);
 // Mit dem Endergebnis ist ein Turnier fertig und zählt als erledigt, auch wenn
 // das Turnierende noch nicht gesetzt ist (endeOffen); der Kurzstand sagt dann
 // „Turnierende offen“, bei Gleichstand ohne Stichrunde „Platz 1 geteilt“.
-// Alles mit Folgen (Freigabe an Digis, Veröffentlichung, Saalmonitor, Tablet
-// der Turnierleitung, Korrektursperre) fragt weiter turnierstand bzw. ablauf.zustand.
+// Alles mit Folgen (Freigabe an Digis, Saalmonitor, Videoausgabe, Tablet der
+// Turnierleitung, Korrektursperre) fragt weiter turnierstand bzw. ablauf.zustand.
+// Der HTML-Export richtet sich nach dem Schritt des Ablaufs (docs/html-export.md).
 Turnierstand anzeigestand(const Turnier &t);
 // Ebenso; ein mitgeführtes Turnier einer Kombination zeigt den Stand des
 // führenden, Kurzstand „kombiniert“.

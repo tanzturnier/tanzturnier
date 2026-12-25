@@ -1907,6 +1907,16 @@ private slots:
         laeuft.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft; // Endrunde fertig, Turnierende nicht gesetzt
         QVERIFY(!nichtVerfuegbar(laeuft, {Liste::Medaillenspiegel, -1}).isEmpty());
         QVERIFY(nichtVerfuegbar(mitRunden(), {Liste::Medaillenspiegel, -1}).isEmpty());
+        // Mitgeführtes Turnier einer Kombination: kein offenes Turnierende, gewertet wird im führenden.
+        Veranstaltung komb = mitRunden();
+        Turnier mit = komb.turniere[0];
+        mit.id = 4711;
+        mit.runden.clear();
+        mit.ablauf = {};
+        komb.turniere.push_back(mit);
+        komb.turniere[0].kombination.mitTurnierIds = {4711};
+        const QString fuss = erzeuge(komb, {Liste::Medaillenspiegel, -1}).abschnitte.last().hinweise.join('\n');
+        QVERIFY2(fuss.contains(QStringLiteral("kombiniert")) && !fuss.contains(QStringLiteral("Turnierende noch offen")), qPrintable(fuss));
     }
 
     void medaillenspiegelGeteiltePlaetze()
