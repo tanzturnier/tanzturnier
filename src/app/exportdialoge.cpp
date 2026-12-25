@@ -596,7 +596,7 @@ EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget 
     }
     auto *nichtSenden = new QLabel(
         tr("„Datei speichern“ legt die Datei nur ab, es wird dabei <b>nichts gesendet</b>. „An die ESV senden“ überträgt "
-           "dieselben Daten mit dem Zugang aus Turnier → ESV-Zugang … an den Verband, nach einer Rückfrage."),
+           "dieselben Daten mit dem Zugang aus Turnier → Zugangsdaten DTV/WDSF … an den Verband, nach einer Rückfrage."),
         this);
     nichtSenden->setObjectName(QStringLiteral("hinweis"));
     nichtSenden->setWordWrap(true);

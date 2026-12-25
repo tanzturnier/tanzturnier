@@ -8531,10 +8531,6 @@ The file %3 can be restored from the bin.</translation>
         <translation>WDSF access missing</translation>
     </message>
     <message>
-        <source>Für den Abruf braucht das Programm das API-Token der WDSF. Es wird im nächsten Schritt eingetragen und lässt sich später unter Turnier → WDSF-Zugang … ändern.</source>
-        <translation>The program needs the WDSF API token to fetch data. You enter it in the next step and can change it later under Competition → WDSF access ….</translation>
-    </message>
-    <message>
         <source>Veranstaltung angelegt</source>
         <translation>Event created</translation>
     </message>
@@ -8553,10 +8549,6 @@ The file %3 can be restored from the bin.</translation>
     <message>
         <source>ESV-Zugang fehlt</source>
         <translation>ESV access missing</translation>
-    </message>
-    <message>
-        <source>Für den Abruf braucht das Programm die Adresse der ESV, die Zugangsdaten des Vereinsportals und den Kennschlüssel des Programms. Sie werden im nächsten Schritt eingetragen und lassen sich später unter Turnier → ESV-Zugang … ändern.</source>
-        <translation>To fetch data the program needs the address of the ESV, the credentials of the club portal and the program&apos;s software token. They are entered in the next step and can be changed later under Competition → ESV access ….</translation>
     </message>
     <message>
         <source>Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
@@ -8583,6 +8575,22 @@ Im zweiten Sicherungsziel bleiben %1 Sicherungen liegen:
 
 %1 backups remain in the second backup location:
 %2</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten DTV/WDSF …</source>
+        <translation>DTV/WDSF credentials …</translation>
+    </message>
+    <message>
+        <source>Zugang zur ESV des DTV und API-Token der WDSF eintragen, prüfen oder entfernen. Gilt für diesen Rechner und alle Veranstaltungen.</source>
+        <translation>Enter, check or remove the access to the ESV of the DTV and the WDSF API token. Applies to this computer and all events.</translation>
+    </message>
+    <message>
+        <source>Für den Abruf braucht das Programm die Adresse der ESV, die Zugangsdaten des Vereinsportals und den Kennschlüssel des Programms. Sie werden im nächsten Schritt eingetragen und lassen sich später über „Zugangsdaten DTV/WDSF …“ ändern.</source>
+        <translation>To fetch data the program needs the address of the ESV, the credentials of the club portal and the program&apos;s software token. They are entered in the next step and can be changed later under “DTV/WDSF credentials …”.</translation>
+    </message>
+    <message>
+        <source>Für den Abruf braucht das Programm das API-Token der WDSF. Es wird im nächsten Schritt eingetragen und lässt sich später über „Zugangsdaten DTV/WDSF …“ ändern.</source>
+        <translation>The program needs the WDSF API token to fetch data. You enter it in the next step and can change it later under “DTV/WDSF credentials …”.</translation>
     </message>
 </context>
 <context>
@@ -9777,10 +9785,6 @@ It is created from all entered and present couples in the start list.</translati
         <translation>The ESV accepts the result only from the start of the competition.</translation>
     </message>
     <message>
-        <source>Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter ESV-Zugang die andere Fassung wählen.</source>
-        <translation>The ESV does not support this version of the interface here (406). Choose the other version under ESV access.</translation>
-    </message>
-    <message>
         <source>Die ESV verlangt eine neuere Version des Programms.</source>
         <translation>The ESV requires a newer version of the program.</translation>
     </message>
@@ -9854,6 +9858,10 @@ It is created from all entered and present couples in the start list.</translati
     <message>
         <source>Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht (%1).</source>
         <translation>The ESV refuses the login: user name, password or software token is wrong (%1).</translation>
+    </message>
+    <message>
+        <source>Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter Zugangsdaten DTV/WDSF die andere Fassung wählen.</source>
+        <translation>The ESV does not support this version of the interface here (406). Choose the other version under DTV/WDSF credentials.</translation>
     </message>
 </context>
 <context>
@@ -10009,10 +10017,6 @@ Click to show the names.</translation>
         <translation>DTV ID missing (mandatory for DTV couples).</translation>
     </message>
     <message>
-        <source>„Datei speichern“ legt die Datei nur ab, es wird dabei &lt;b&gt;nichts gesendet&lt;/b&gt;. „An die ESV senden“ überträgt dieselben Daten mit dem Zugang aus Turnier → ESV-Zugang … an den Verband, nach einer Rückfrage.</source>
-        <translation>“Save file” only stores the file, &lt;b&gt;nothing is sent&lt;/b&gt;. “Send to the ESV” transmits the same data to the federation using the access from Competition → ESV access …, after a confirmation.</translation>
-    </message>
-    <message>
         <source>An die ESV senden …</source>
         <translation>Send to the ESV …</translation>
     </message>
@@ -10067,6 +10071,10 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Ob die Daten ankamen, ist offen; bitte im Portal nachsehen, bevor erneut gesendet wird.</source>
         <translation>Whether the data arrived is unknown; please check in the portal before sending again.</translation>
+    </message>
+    <message>
+        <source>„Datei speichern“ legt die Datei nur ab, es wird dabei &lt;b&gt;nichts gesendet&lt;/b&gt;. „An die ESV senden“ überträgt dieselben Daten mit dem Zugang aus Turnier → Zugangsdaten DTV/WDSF … an den Verband, nach einer Rückfrage.</source>
+        <translation>“Save file” only stores the file, &lt;b&gt;nothing is sent&lt;/b&gt;. “Send to the ESV” transmits the same data to the federation using the access from Competition → DTV/WDSF credentials …, after a confirmation.</translation>
     </message>
 </context>
 <context>
@@ -10280,19 +10288,7 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     </message>
 </context>
 <context>
-    <name>tz::EsvZugangDialog</name>
-    <message>
-        <source>Die Adresse der ESV ist noch nicht eingetragen (Turnier → ESV-Zugang …).</source>
-        <translation>The address of the ESV has not been entered yet (Competition → ESV access …).</translation>
-    </message>
-    <message>
-        <source>Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → ESV-Zugang …).</source>
-        <translation>The ESV credentials have not been entered completely yet (Competition → ESV access …).</translation>
-    </message>
-    <message>
-        <source>ESV-Zugang</source>
-        <translation>ESV access</translation>
-    </message>
+    <name>tz::EsvZugangSeite</name>
     <message>
         <source>Mit diesem Zugang liest das Programm bei der ESV des DTV Veranstaltungen, Startlisten und Lizenzträger und sendet auf Knopfdruck Ergebnisse und Ausfallmeldungen. Von selbst wird nichts gesendet.</source>
         <translation>With this access the program reads events, start lists and licence holders from the DTV&apos;s ESV and sends results and cancellation notices at the push of a button. Nothing is sent automatically.</translation>
@@ -10408,6 +10404,14 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Gesendet wird: User-Agent: %1</source>
         <translation>Sent as: User-Agent: %1</translation>
+    </message>
+    <message>
+        <source>Die Adresse der ESV ist noch nicht eingetragen (Turnier → Zugangsdaten DTV/WDSF …).</source>
+        <translation>The address of the ESV has not been entered yet (Competition → DTV/WDSF credentials …).</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → Zugangsdaten DTV/WDSF …).</source>
+        <translation>The ESV credentials have not been entered completely yet (Competition → DTV/WDSF credentials …).</translation>
     </message>
 </context>
 <context>
@@ -11288,10 +11292,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Third-Party &amp;Licences …</translation>
     </message>
     <message>
-        <source>&amp;WDSF-Zugang …</source>
-        <translation>&amp;WDSF access …</translation>
-    </message>
-    <message>
         <source>Kein Turnier gewählt</source>
         <translation>No competition selected</translation>
     </message>
@@ -11340,10 +11340,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>WDSF data updated</translation>
     </message>
     <message>
-        <source>ES&amp;V-Zugang …</source>
-        <translation>ES&amp;V access …</translation>
-    </message>
-    <message>
         <source>%1 Turniere aktualisiert, %2 neue Meldungen.</source>
         <translation>%1 competitions updated, %2 new entries.</translation>
     </message>
@@ -11370,6 +11366,10 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>MIN und Paarkennungen aus dem WDSF-Bestand bei %1 Startern eingetragen.</source>
         <translation>MINs and couple IDs from the WDSF database filled in for %1 competitors.</translation>
+    </message>
+    <message>
+        <source>&amp;Zugangsdaten DTV/WDSF …</source>
+        <translation>&amp;DTV/WDSF credentials …</translation>
     </message>
 </context>
 <context>
@@ -19462,61 +19462,6 @@ On air it only applies from the next graphic.</translation>
     </message>
 </context>
 <context>
-    <name>tz::WdsfDialog</name>
-    <message>
-        <source>WDSF-Zugang</source>
-        <translation>WDSF access</translation>
-    </message>
-    <message>
-        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts.</source>
-        <translation>With the API token the program reads competitions, start lists, officials, persons, couples and world rankings from the WDSF. Nothing is sent to the WDSF with it.</translation>
-    </message>
-    <message>
-        <source>Zugangsdaten WDSF-API</source>
-        <translation>WDSF API credentials</translation>
-    </message>
-    <message>
-        <source>Token im %1 speichern</source>
-        <translation>Save token in %1</translation>
-    </message>
-    <message>
-        <source>Token gilt nur, bis das Programm endet (kein Schlüsselspeicher vorhanden)</source>
-        <translation>Token is only valid until the program closes (no key store available)</translation>
-    </message>
-    <message>
-        <source>Verbindung prüfen</source>
-        <translation>Check connection</translation>
-    </message>
-    <message>
-        <source>Gespeichertes Token entfernen</source>
-        <translation>Remove saved token</translation>
-    </message>
-    <message>
-        <source>Das Token erzeugt man im eigenen WDSF-Profil (my.wdsf.org, „Tokens“).</source>
-        <translation>The token is created in your own WDSF profile (my.wdsf.org, “Tokens”).</translation>
-    </message>
-    <message>
-        <source>API-Token</source>
-        <translation>API token</translation>
-    </message>
-    <message>
-        <source>Bitte zuerst das Token eintragen.</source>
-        <translation>Please enter the token first.</translation>
-    </message>
-    <message>
-        <source>Das Token wird mit OK entfernt.</source>
-        <translation>The token will be removed with OK.</translation>
-    </message>
-    <message>
-        <source>gespeichert, leer lassen, um es zu behalten</source>
-        <translation>saved, leave empty to keep it</translation>
-    </message>
-    <message>
-        <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
-        <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
-    </message>
-</context>
-<context>
     <name>tz::WdsfLizenzDialog</name>
     <message>
         <source>WDSF: Bestand und Lizenzen</source>
@@ -20066,6 +20011,57 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt; Tänze, Runden und Wertungsverfahren bitte selbst festlegen.</source>
         <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name; please define dances, rounds and judging system yourself.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfZugangSeite</name>
+    <message>
+        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts.</source>
+        <translation>With the API token the program reads competitions, start lists, officials, persons, couples and world rankings from the WDSF. Nothing is sent to the WDSF with it.</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten WDSF-API</source>
+        <translation>WDSF API credentials</translation>
+    </message>
+    <message>
+        <source>Token im %1 speichern</source>
+        <translation>Save token in %1</translation>
+    </message>
+    <message>
+        <source>Token gilt nur, bis das Programm endet (kein Schlüsselspeicher vorhanden)</source>
+        <translation>Token is only valid until the program closes (no key store available)</translation>
+    </message>
+    <message>
+        <source>Verbindung prüfen</source>
+        <translation>Check connection</translation>
+    </message>
+    <message>
+        <source>Gespeichertes Token entfernen</source>
+        <translation>Remove saved token</translation>
+    </message>
+    <message>
+        <source>Das Token erzeugt man im eigenen WDSF-Profil (my.wdsf.org, „Tokens“).</source>
+        <translation>The token is created in your own WDSF profile (my.wdsf.org, “Tokens”).</translation>
+    </message>
+    <message>
+        <source>API-Token</source>
+        <translation>API token</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst das Token eintragen.</source>
+        <translation>Please enter the token first.</translation>
+    </message>
+    <message>
+        <source>Das Token wird mit OK entfernt.</source>
+        <translation>The token will be removed with OK.</translation>
+    </message>
+    <message>
+        <source>gespeichert, leer lassen, um es zu behalten</source>
+        <translation>saved, leave empty to keep it</translation>
+    </message>
+    <message>
+        <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
+        <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
     </message>
 </context>
 <context>
@@ -21214,6 +21210,21 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Bild ab/auf = Zettel blättern</source>
         <translation>PgDn/PgUp = browse sheets</translation>
+    </message>
+</context>
+<context>
+    <name>tz::ZugangsDialog</name>
+    <message>
+        <source>Zugangsdaten DTV/WDSF</source>
+        <translation>DTV/WDSF credentials</translation>
+    </message>
+    <message>
+        <source>DTV (ESV)</source>
+        <translation>DTV (ESV)</translation>
+    </message>
+    <message>
+        <source>WDSF</source>
+        <translation>WDSF</translation>
     </message>
 </context>
 </TS>
