@@ -66,6 +66,8 @@ public:
     bool nachmelden(int turnier, QString *fehler = nullptr, Sonderstart art = Sonderstart::Keine);
     // Ersatz für die Rückfrage (Selbsttest).
     void setzeRueckfrage(std::function<bool(const QString &)> f) { m_frage = std::move(f); }
+    // Name des Rechners, der das Turnier (ID) gerade bearbeitet; leer = frei.
+    void setzeSperrpruefung(std::function<QString(int)> f) { m_bearbeitetVon = std::move(f); }
     QLabel *meldung() const { return m_meldung; }
     QComboBox *sonderstartWahl() const { return m_sonderart; }
     // Hinweis über der Knopfzeile (z. B. „keine Meldung im Arbeitsbereich“ nach einem Scan).
@@ -94,6 +96,7 @@ private:
     std::map<int, Sonderstart> m_sonderstarts; // Turnierindex → Art der Nachmeldung
     std::map<int, int> m_umnummern;            // Turnierindex → neue Nummer
     std::function<bool(const QString &)> m_frage;
+    std::function<QString(int)> m_bearbeitetVon;
     QString wdsfHinweis() const;
     Checkinbereich m_bereich;
     int m_starter;
@@ -164,6 +167,8 @@ public:
     // die gewählte Trefferzeile öffnen.
     void bestaetigeEingabe();
     void setzeUhr(Checkinuhr uhr) { m_uhr = std::move(uhr); }
+    // Siehe PaarCheckinDialog::setzeSperrpruefung.
+    void setzeSperrpruefung(std::function<QString(int)> f) { m_bearbeitetVon = std::move(f); }
     // Startgeld: Buchungsweg (Hauptfenster::bucheStartgeld) und Kasse.
     // `ueberNetz`: Arbeitsplatz (Buchung geht an den Hauptrechner).
     void setzeZahlungsweg(Zahlungsweg w, const Kasse &k, bool ueberNetz = false);
@@ -196,6 +201,7 @@ private:
     std::function<void()> m_geaendert;
     std::function<void(const QList<Dokument> &)> m_vorschau;
     std::function<bool(PaarCheckinDialog &)> m_ersatz;
+    std::function<QString(int)> m_bearbeitetVon;
     std::function<bool(WrCheckinDialog &)> m_wrErsatz;
     Checkinuhr m_uhr;
     QComboBox *m_bereichWahl, *m_nachmeldung;

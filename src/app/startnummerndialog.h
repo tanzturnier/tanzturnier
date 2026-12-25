@@ -37,10 +37,15 @@ private:
 // Widersprüche und für WDSF unzulässige Nummern, je Turnier eine Zeile.
 QStringList nummernHinweise(const Veranstaltung &v);
 
+// Wer aus `starterIds` in `t` eine unzulässige Nummer hat und hier umgestellt werden darf.
+std::vector<int> wdsfUmnummern(const Kontext &k, const Turnier &t, const std::vector<int> &starterIds);
+// Gibt ihnen freie Nummern von 10 bis 999; `zeilen`: „alt → neu   Name“. Liefert die Zahl der Umgestellten.
+int stelleWdsfNummernUm(Veranstaltung &v, Turnier &t, const std::vector<int> &starterIds, QStringList *zeilen = nullptr);
+
 // Rückfrage, wenn ein Starter mit einer für WDSF unzulässigen Nummer zu einem WDSF-Turnier
 // gemeldet ist: neue Nummer, wo sie sonst noch gilt, schon begonnene Turniere.
 QString wdsfUmnummernText(const Veranstaltung &v, const Turnier &t, int starterId, int neu);
-// Bietet den gerade gemeldeten Startern nacheinander eine freie Nummer von 10 bis 999 an.
+// Bietet den gerade gemeldeten Startern freie Nummern von 10 bis 999 an, mehreren in einer gemeinsamen Rückfrage.
 // true: Es wurde etwas geändert. Am Arbeitsplatz und neben fremden Sperren keine Rückfrage.
 bool bieteWdsfNummernAn(QWidget *eltern, const Kontext &k, Turnier &t, const std::vector<int> &starterIds);
 

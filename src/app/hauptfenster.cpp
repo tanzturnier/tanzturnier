@@ -1424,6 +1424,7 @@ CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
         m_checkin = new CheckinFenster(m_veranstaltung, m_kontext.geaendert, m_kontext.vorschau, this);
         m_checkin->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
+        m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
         // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
         m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
                                     Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),

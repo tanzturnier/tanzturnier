@@ -215,6 +215,44 @@ private slots:
         QVERIFY(!nummernPassenZu(v, StartnummernModus::JeTag));
     }
 
+    // Aus einem Turnier genommen und am selben Tag im anderen gemeldet: Die Nummer bleibt.
+    void startnummerBeimUmmelden()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::JeTag);
+        v.datumVon = "2027-05-01";
+        for (int id : {1, 2, 3})
+            melde(v, v.turniere[0], id);
+        meldeAb(v, v.turniere[0], 1);
+        QCOMPARE(melde(v, v.turniere[1], 1).startnummer, 1);
+        // Inzwischen vergeben: dann doch eine neue.
+        meldeAb(v, v.turniere[1], 1);
+        v.starter[0].art = v.starter[1].art;
+        QVERIFY(setzeStartnummer(v, v.turniere[0], 2, 1));
+        QVERIFY(melde(v, v.turniere[1], 1).startnummer != 1);
+        // Eine vierstellige Nummer nimmt er nicht in ein WDSF-Turnier mit.
+        QVERIFY(setzeStartnummer(v, v.turniere[1], 1, 1200));
+        meldeAb(v, v.turniere[1], 1);
+        v.turniere[1].turnierform = "WDSF Open";
+        QVERIFY(melde(v, v.turniere[1], 1).startnummer <= 999);
+    }
+
+    void starternummernUebernehmen()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::JeTurnier);
+        v.starter[0].art = v.starter[1].art = v.starter[2].art = StarterArt::Paar;
+        melde(v, v.turniere[0], 1);
+        v.turniere[0].meldungen[0].startnummer = 5;
+        v.starter[0].globaleNummer = 1; // veraltet
+        v.starter[1].globaleNummer = 5; // nicht gemeldet, Nummer inzwischen vergeben
+        v.starter[2].globaleNummer = 7; // nicht gemeldet, noch frei
+        QVERIFY(!nummernPassenZu(v, StartnummernModus::Einheitlich));
+        uebernimmStarternummern(v);
+        QCOMPARE(v.starter[0].globaleNummer, 5);
+        QCOMPARE(v.starter[1].globaleNummer, 0);
+        QCOMPARE(v.starter[2].globaleNummer, 7);
+        QVERIFY(nummernPassenZu(v, StartnummernModus::Einheitlich));
+    }
+
     // 1200 Paare, 300 davon in einem WDSF-Turnier; dazu Solisten.
     void startnummernWdsfZuerst()
     {
@@ -394,8 +432,10 @@ private slots:
         melde(t, t.turniere[1], 2);
         QCOMPARE(nummernkonfliktHinweis(t, t.turniere[1]), std::string());
         t.turniere[1].datum = "2027-05-01";
-        QVERIFY(nummernkonfliktHinweis(t, t.turniere[0]).find("zusammen: 1.") != std::string::npos);
+        QVERIFY(nummernkonfliktHinweis(t, t.turniere[0]).find("Nr. 1 tragen ") != std::string::npos);
         QVERIFY(!nummernkonfliktHinweis(t, t.turniere[1]).empty());
+        // Beide Turniere nennen denselben Fall mit demselben Wortlaut.
+        QCOMPARE(nummernkonfliktHinweis(t, t.turniere[0]), nummernkonfliktHinweis(t, t.turniere[1]));
         t.starter[1].art = StarterArt::Einzel; // anderer Nummernkreis
         QCOMPARE(nummernkonfliktHinweis(t, t.turniere[1]), std::string());
     }

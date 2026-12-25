@@ -628,7 +628,11 @@ void VeranstaltungSeite::modusGewaehlt(int index)
     const auto neu = static_cast<StartnummernModus>(index);
     if (neu == v.startnummernModus)
         return;
-    if (!nummernPassenZu(v, neu)) {
+    // Alte Nummern am Starter zählen nicht als Widerspruch, die Meldungen gehen vor.
+    Veranstaltung angeglichen = v;
+    if (neu == StartnummernModus::Einheitlich)
+        uebernimmStarternummern(angeglichen);
+    if (!nummernPassenZu(angeglichen, neu)) {
         const auto zurueck = [&] {
             const QSignalBlocker b(m_modus);
             m_modus->setCurrentIndex(static_cast<int>(v.startnummernModus));
@@ -645,20 +649,18 @@ void VeranstaltungSeite::modusGewaehlt(int index)
             zurueck();
             return;
         }
-        if (!frage(tr("Startnummern"),
+        if (!frage(tr("Startnummern umstellen"),
                    tr("Die vergebenen Nummern passen nicht zu dieser Einstellung: Ein Starter hat mehrere Nummern, oder eine Nummer "
                       "gehört zwei Startern.\n\nTrotzdem umstellen? Die Nummern bleiben zunächst, wie sie sind. Danach bitte unter "
-                      "„Starter“ auf „Startnummern vergeben …“ gehen."))) {
+                      "„Starter“ auf „Startnummern vergeben …“ gehen."),
+                   tr("Umstellen"))) {
             zurueck();
             return;
         }
     }
     v.startnummernModus = neu;
     if (neu == StartnummernModus::Einheitlich)
-        for (const Turnier &t : v.turniere)
-            for (const Meldung &m : t.meldungen)
-                if (Starter *s = findeStarter(v, m.starterId); s && m.startnummer > 0)
-                    s->globaleNummer = m.startnummer;
+        uebernimmStarternummern(v);
     m_k.geaendert();
     zeigeNummernEinstellung();
 }
@@ -820,10 +822,12 @@ void VeranstaltungSeite::zeige(int)
         m_spiegel->spiegele();
 }
 
-bool VeranstaltungSeite::frage(const QString &titel, const QString &text)
+bool VeranstaltungSeite::frage(const QString &titel, const QString &text, const QString &verb)
 {
     if (m_frage)
         return m_frage(titel, text);
+    if (!verb.isEmpty())
+        return Systemmeldung::bestaetige(this, titel, text, verb);
     return Systemmeldung::question(this, titel, text) == QMessageBox::Yes;
 }
 
@@ -2118,6 +2122,13 @@ void StartlisteSeite::zeige(int index)
     m_hinweis->setText(hinweise.join(QLatin1Char('\n')));
 }
 
+void StartlisteSeite::geaendert()
+{
+    m_k.geaendert();
+    if (beiAenderung)
+        beiAenderung();
+}
+
 void StartlisteSeite::zelleGeaendert(QTableWidgetItem *item)
 {
     Turnier *t = turnier();
@@ -2174,7 +2185,7 @@ void StartlisteSeite::zelleGeaendert(QTableWidgetItem *item)
         break;
     default: return;
     }
-    m_k.geaendert();
+    geaendert();
 }
 
 int StartlisteSeite::meldeStarter(int starterId)
@@ -2193,7 +2204,7 @@ int StartlisteSeite::meldeStarter(int starterId)
     const Meldung &m = melde(*m_k.v, *t, starterId);
     const int z = static_cast<int>(&m - t->meldungen.data());
     zeige(m_turnier);
-    m_k.geaendert();
+    geaendert();
     return z;
 }
 
@@ -2227,7 +2238,7 @@ int StartlisteSeite::legeTeststarterAn(int anzahl)
     const int neu = tz::legeTeststarterAn(*m_k.v, m_turnier, anzahl,
                                           starterartDesTurniers(*turnier(), regelnDesTurniers(*m_k.v, *turnier())));
     zeige(m_turnier);
-    m_k.geaendert();
+    geaendert();
     return neu;
 }
 
@@ -2295,7 +2306,7 @@ void StartlisteSeite::fuegeHinzu()
         meldeStarter(id);
     if (Turnier *neuGemeldet = turnier(); neuGemeldet && bieteWdsfNummernAn(this, m_k, *neuGemeldet, ids)) {
         zeige(m_turnier);
-        m_k.geaendert();
+        geaendert();
     }
 }
 
@@ -2319,9 +2330,9 @@ void StartlisteSeite::entferne()
                                             .arg(m.startnummer),
                                   tr("Aus dem Turnier nehmen")))
         return;
-    entferneMeldung(*t, m.starterId);
+    meldeAb(*m_k.v, *t, m.starterId);
     zeige(m_turnier);
-    m_k.geaendert();
+    geaendert();
 }
 
 // ---------------------------------------------------------------------------

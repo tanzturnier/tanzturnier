@@ -1350,10 +1350,17 @@ private slots:
         QVERIFY(!startnummern(w, sa).fehler.isEmpty()); // niemand als anwesend vermerkt
         w.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
         QCOMPARE(startnummern(w, sa).freieSeiten.size(), 1);
-        // Je Turnier vergebene Nummern: veranstaltungsweit abgelehnt
+        // Je Turnier vergebene Nummern: ein Blatt je Meldung, nach Turnieren geordnet
         Startnummernauftrag alle;
         w.startnummernModus = StartnummernModus::JeTurnier;
-        QVERIFY(startnummern(w, alle).fehler.contains(QStringLiteral("je Turnier")));
+        std::vector<int> einzeln;
+        for (int i = 0; i < static_cast<int>(w.turniere.size()); ++i) {
+            Startnummernauftrag eins;
+            eins.turnierIndex = i;
+            const std::vector<int> n1 = startnummernFuer(w, eins);
+            einzeln.insert(einzeln.end(), n1.begin(), n1.end());
+        }
+        QCOMPARE(startnummernFuer(w, alle), einzeln);
         w.startnummernModus = StartnummernModus::Einheitlich;
         QVERIFY(startnummern(w, alle).fehler.isEmpty());
         // Getrennte Nummernkreise: Ein Solist mit der Nummer eines Paares bekommt sein eigenes Blatt.

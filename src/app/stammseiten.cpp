@@ -581,6 +581,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     connect(m_nummernKnopf, &QPushButton::clicked, this, &StarterSeite::oeffneNummernvergabe);
     kopf->addWidget(m_nummernKnopf);
     auto *nummernDruck = knopf(tr("Startnummern drucken …"), this);
+    setzeDrucksymbol(nummernDruck);
     connect(nummernDruck, &QPushButton::clicked, this, [this] {
         if (m_k.drucken)
             m_k.drucken(Liste::Startnummern, nachTurnieren() || m_k.v->startnummernModus == StartnummernModus::JeTurnier
@@ -613,6 +614,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     pl->addLayout(wahl);
     m_startliste = new StartlisteSeite(k, proTurnier);
     m_startliste->setzeEingebettet();
+    m_startliste->beiAenderung = [this] { zeigeNummernHinweise(); };
     pl->addWidget(m_startliste, 1);
     m_ansichten->addWidget(proTurnier);
     connect(m_knopfAlle, &QPushButton::clicked, this, &StarterSeite::zeigeAlle);
@@ -1012,7 +1014,7 @@ void StarterSeite::zeigeDetail()
 
     const bool einheitlich = m_k.v->startnummernModus == StartnummernModus::Einheitlich;
     m_nummer->setEnabled(einheitlich);
-    m_nummer->setValue(x.globaleNummer);
+    m_nummer->setValue(einheitlich ? x.globaleNummer : 0);
     m_nummerHinweis->setText(einheitlich ? tr("gilt in allen Turnieren")
                              : m_k.v->startnummernModus == StartnummernModus::JeTag
                                  ? tr("je Turniertag – in der Startliste eines Turniers ändern")
@@ -1160,6 +1162,7 @@ void StarterSeite::nummerGeaendert()
     m_nummerHinweis->setText(tr("gilt in allen Turnieren"));
     fuelleListe();
     zeigeDetail();
+    zeigeNummernHinweise();
     m_k.geaendert();
 }
 
@@ -1191,7 +1194,7 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
             item->setCheckState(Qt::Checked);
             return;
         }
-        entferneMeldung(t, s->id);
+        meldeAb(*m_k.v, t, s->id);
     }
     fuelleListe();
     zeigeDetail();

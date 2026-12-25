@@ -202,7 +202,7 @@ public:
     void setzeRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_frage = std::move(f); }
 
 private:
-    bool frage(const QString &titel, const QString &text);
+    bool frage(const QString &titel, const QString &text, const QString &verb = {});
     std::function<bool(const QString &, const QString &)> m_frage;
     QComboBox *m_tso = nullptr, *m_wdsf = nullptr;
     QLabel *m_fassungInfo = nullptr, *m_fassungListe = nullptr;
@@ -312,8 +312,10 @@ public:
     QTableWidget *tabelle() const { return m_tabelle; }
     // Innerhalb der Starter-Seite: ohne eigene Überschrift und Ränder.
     void setzeEingebettet();
+    std::function<void()> beiAenderung; // zusätzlich zu Kontext::geaendert, für die umgebende Seite
 
 private:
+    void geaendert();
     void zelleGeaendert(QTableWidgetItem *item);
     void fuegeHinzu();
     void entferne();

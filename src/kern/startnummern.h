@@ -55,6 +55,12 @@ Meldung &melde(Veranstaltung &v, Turnier &t, int starterId);
 bool setzeStartnummer(Veranstaltung &v, Turnier &t, int starterId, int nummer);
 // Nimmt die Meldung zurück; Startnummer verschwindet auch aus den Runden.
 void entferneMeldung(Turnier &t, int starterId);
+// Wie entferneMeldung; je Turniertag bleibt die Nummer am Starter gemerkt, damit
+// er sie beim Ummelden behält, solange sie frei ist.
+void meldeAb(Veranstaltung &v, Turnier &t, int starterId);
+// Gleicht die Nummern der Starter an ihre Meldungen an (vor dem Umstellen auf
+// einheitlich). Nummern nicht gemeldeter Starter entfallen, wenn sie vergeben sind.
+void uebernimmStarternummern(Veranstaltung &v);
 
 // Erfüllen die vorhandenen Meldungen den Modus (ein Starter hat in der Reichweite
 // eine Nummer, keine Nummer gehört dort zwei Startern derselben Art)?

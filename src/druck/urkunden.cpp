@@ -218,6 +218,12 @@ std::vector<Nummernblatt> nummernblaetter(const Veranstaltung &v, const Startnum
     std::map<std::tuple<std::string, int, int, int>, Nummernblatt> n;
     const bool alleTurniere = a.turnierIndex < 0;
     const bool jeTag = v.startnummernModus == StartnummernModus::JeTag;
+    const bool jeTurnier = v.startnummernModus == StartnummernModus::JeTurnier;
+    // Je Turnier vergeben und alle gewählt: ein Blatt je Meldung, nach Turnieren.
+    const auto kreis = [&](const Turnier &t) {
+        return jeTurnier ? QStringLiteral("%1").arg(&t - v.turniere.data(), 5, 10, QLatin1Char('0')).toStdString()
+                         : jeTag ? nummerntag(v, t) : std::string();
+    };
     // Welche Starterarten tragen die Nummer (am Tag)?
     std::map<std::pair<std::string, int>, std::set<StarterArt>> arten;
     if (v.startnummernModus != StartnummernModus::JeTurnier)
@@ -230,6 +236,8 @@ std::vector<Nummernblatt> nummernblaetter(const Veranstaltung &v, const Startnum
         const std::string tag = jeTag ? nummerntag(v, t) : std::string();
         if (jeTag)
             vermerk << datum(tag);
+        if (jeTurnier && alleTurniere)
+            vermerk << kurzTitel(t, static_cast<int>(&t - v.turniere.data()));
         const Starter *s = findeStarter(v, m.starterId);
         if (const auto x = arten.find({tag, m.startnummer}); s && x != arten.end() && x->second.size() > 1)
             vermerk << (s->art == StarterArt::Paar ? tx("Paar") : s->art == StarterArt::Einzel ? tx("Einzel") : tx("Team"));
@@ -250,7 +258,7 @@ std::vector<Nummernblatt> nummernblaetter(const Veranstaltung &v, const Startnum
                 continue;
             }
             const Starter *s = findeStarter(v, m.starterId);
-            n.emplace(std::tuple(jeTag ? nummerntag(v, t) : std::string(), s ? static_cast<int>(s->art) : 0, m.startnummer,
+            n.emplace(std::tuple(kreis(t), s ? static_cast<int>(s->art) : 0, m.startnummer,
                                  m.starterId),
                       blatt(t, m));
         }
@@ -286,10 +294,6 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
     if (a.turnierIndex < 0) {
         d.fehler.clear();
         d.turnier.clear();
-        if (v.startnummernModus == StartnummernModus::JeTurnier) {
-            d.fehler = QStringLiteral("Die Startnummern werden je Turnier vergeben – bitte ein Turnier wählen.");
-            return d;
-        }
     }
     if (!d.fehler.isEmpty())
         return d;

@@ -704,6 +704,33 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
         pruefe(!f.starterSeite()->nummernHinweisText()->isHidden()
                    && f.starterSeite()->nummernHinweisText()->text().contains(QStringLiteral("Startnummern vergeben")),
                QStringLiteral("Startnummern vergeben: Starterseite meldet das Ergebnis"));
+        // Vierstellige Nummer in der Startliste: Der Hinweis oben kommt sofort und verschwindet nach der Korrektur.
+        {
+            StarterSeite *st = f.starterSeite();
+            st->startliste()->zeige(1);
+            QTableWidget *tab = st->startliste()->tabelle();
+            const QString vorher = tab->item(0, 0)->text();
+            tab->item(0, 0)->setText(QStringLiteral("1500"));
+            const bool kommt = st->nummernHinweisText()->text().contains(QStringLiteral("1500"));
+            tab->item(0, 0)->setText(vorher);
+            const bool geht = !st->nummernHinweisText()->text().contains(QStringLiteral("1500"));
+            pruefe(kommt && geht, QStringLiteral("Startnummern: Hinweis der Starterseite folgt der Änderung in der Startliste"));
+        }
+        // Mehrere Starter mit vierstelliger Nummer im WDSF-Turnier werden gemeinsam umgestellt.
+        {
+            Veranstaltung x = f.veranstaltung();
+            std::vector<int> neu;
+            for (const Meldung &m : x.turniere[0].meldungen)
+                if (m.startnummer >= 1000 && neu.size() < 3)
+                    neu.push_back(m.starterId);
+            for (int id : neu)
+                melde(x, x.turniere[1], id);
+            QStringList zeilen;
+            const int n = stelleWdsfNummernUm(x, x.turniere[1], neu, &zeilen);
+            pruefe(n == 3 && zeilen.size() == 3 && zeilen.front().startsWith(QStringLiteral("1000 → "))
+                       && nummernHinweise(x).isEmpty(),
+                   QStringLiteral("Startnummern: drei Nachgemeldete auf freie WDSF-Nummern umgestellt (%1)").arg(zeilen.join(QStringLiteral("; "))));
+        }
         f.zeigeSeite(Seitenart::Veranstaltung);
         f.veranstaltungSeite()->modusGewaehlt(static_cast<int>(StartnummernModus::JeTag));
         pruefe(f.veranstaltung().startnummernModus == StartnummernModus::JeTag, QStringLiteral("Startnummern-Modus je Turniertag gewählt"));

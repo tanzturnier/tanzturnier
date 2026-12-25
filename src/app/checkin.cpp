@@ -29,6 +29,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QShortcut>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTabBar>
@@ -37,6 +38,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <set>
 
@@ -502,7 +504,13 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
     m_nachmeldungen.push_back(turnier);
     m_sonderstarts[turnier] = art;
     Turnier &ziel = m_entwurf.turniere[static_cast<size_t>(turnier)];
-    if (wdsfNummerUnzulaessig(m_entwurf, ziel, m_starter))
+    // Gilt die Nummer auch in einem Turnier, das ein anderer Rechner bearbeitet, bleibt es beim Hinweis.
+    const bool gesperrt = m_v.startnummernModus != StartnummernModus::JeTurnier
+                          && std::any_of(m_entwurf.turniere.begin(), m_entwurf.turniere.end(), [&](const Turnier &x) {
+                                 return gleicherNummernkreis(m_entwurf, x, ziel) && meldungVon(x, m_starter) && m_bearbeitetVon
+                                        && !m_bearbeitetVon(x.id).isEmpty();
+                             });
+    if (!gesperrt && wdsfNummerUnzulaessig(m_entwurf, ziel, m_starter))
         if (const int neu = freieWdsfNummer(m_entwurf, ziel, m_starter); neu > 0) {
             const QString text = wdsfUmnummernText(m_entwurf, ziel, m_starter, neu);
             if ((m_frage ? m_frage(text) : Systemmeldung::question(this, tr("Startnummer für WDSF-Turnier"), text) == QMessageBox::Yes)
@@ -750,6 +758,14 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     connect(m_suche, &QLineEdit::textChanged, this, &CheckinFenster::suche);
     connect(m_suche, &QLineEdit::returnPressed, this, &CheckinFenster::bestaetigeEingabe);
     connect(m_treffer, &QTableWidget::cellActivated, this, [this](int z, int) { oeffneZeile(z); });
+    // Unter macOS löst die Eingabetaste in einer Tabelle kein „activated“ aus.
+    for (int taste : {int(Qt::Key_Return), int(Qt::Key_Enter)}) {
+        auto *k = new QShortcut(QKeySequence(taste), m_treffer, nullptr, nullptr, Qt::WidgetShortcut);
+        connect(k, &QShortcut::activated, this, [this] {
+            if (m_treffer->currentRow() >= 0)
+                oeffneZeile(m_treffer->currentRow());
+        });
+    }
     m_suche->installEventFilter(this);
     m_suche->setFocus();
     suche(QString());
@@ -946,13 +962,18 @@ void CheckinFenster::suche(const QString &text)
             if (!s)
                 continue;
             arten.insert(s->art);
-            std::set<std::string> eigene;
-            for (const Checkinzeile &c : meldungenZumCheckin(m_v, b, t.starterId))
-                eigene.insert(nummerntag(m_v, m_v.turniere[static_cast<size_t>(c.turnier)]));
-            tage.insert(eigene.begin(), eigene.end());
+            std::map<std::string, int> eigene; // Tag → Nummer
+            for (const Checkinzeile &c : meldungenZumCheckin(m_v, b, t.starterId)) {
+                const Turnier &x = m_v.turniere[static_cast<size_t>(c.turnier)];
+                const Meldung *m = meldungVon(x, t.starterId);
+                eigene.emplace(nummerntag(m_v, x), m ? m->startnummer : 0);
+                tage.insert(nummerntag(m_v, x));
+            }
+            // Je Tag eine andere Nummer: dazuschreiben, welche wann gilt.
+            const bool jeTag = m_v.startnummernModus == StartnummernModus::JeTag && t.startnummern.size() > 1;
             QStringList teile{s->art == StarterArt::Paar ? tr("Paar") : s->art == StarterArt::Einzel ? tr("Einzel") : tr("Team")};
-            for (const std::string &tag : eigene)
-                teile << tagFilterText(tag);
+            for (const auto &[tag, n] : eigene)
+                teile << (jeTag ? tr("%1: Nr. %2").arg(tagFilterText(tag)).arg(n) : tagFilterText(tag));
             m_treffer->setItem(z, 6, fest(teile.join(QStringLiteral(", "))));
         }
         m_treffer->setColumnHidden(6, arten.size() < 2 && tage.size() < 2);
@@ -1066,10 +1087,11 @@ void CheckinFenster::bestaetigeEingabe()
         return;
     }
     // Eine Startnummer, die zwei Startern gehört: nicht einfach den ersten öffnen.
-    if (bool zahl = false; !wrModus() && text.trimmed().toInt(&zahl) > 0 && zahl && m_treffer->rowCount() > 1) {
+    const QString nummer = QString(text).remove(QLatin1Char(' ')).remove(QLatin1Char('*')); // wie die Suche
+    if (bool zahl = false; !wrModus() && nummer.toInt(&zahl) > 0 && zahl && m_treffer->rowCount() > 1) {
         m_stand->setText(tr("<b>Nr. %1 gibt es %2-mal.</b><br>Bitte Namen, Art und Tag vergleichen, mit den Pfeiltasten wählen und mit der "
                             "Eingabetaste öffnen.")
-                             .arg(text.trimmed().toHtmlEscaped())
+                             .arg(nummer)
                              .arg(m_treffer->rowCount()));
         m_stand->setProperty("zustand", QStringLiteral("wartet"));
         m_stand->style()->unpolish(m_stand);
@@ -1111,6 +1133,7 @@ void CheckinFenster::oeffnePaar(int starterId, const QString &hinweis)
         return;
     }
     PaarCheckinDialog d(m_v, bereich(), starterId, this);
+    d.setzeSperrpruefung(m_bearbeitetVon);
     m_paarDialog = &d;
     d.setzeUhr(m_uhr);
     d.setzeZahlungsweg(m_zahlungsweg, m_kasse, m_ueberNetz);

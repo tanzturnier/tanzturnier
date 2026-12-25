@@ -238,8 +238,13 @@ int naechsteStartnummer(const Veranstaltung &v, const Turnier &t, int starterId)
                 return m->startnummer;
 
     const StarterArt art = starter ? starter->art : StarterArt::Paar;
+    const bool wdsf = verbandDesTurniers(t) == Verband::WDSF || tanztWdsfTurnier(v, t, starterId);
+    // Umgemeldet: die gemerkte Nummer (meldeAb), sie ist vielleicht schon gedruckt.
+    if (const int alt = starter && !einheitlich && !jeTurnier ? starter->globaleNummer : 0;
+        alt > 0 && (!wdsf || imWdsfBereich(alt)) && startnummerFrei(v, t, alt, starterId))
+        return alt;
     const std::set<int> vergeben = vergebeneNummern(v, t, art);
-    if (verbandDesTurniers(t) == Verband::WDSF || tanztWdsfTurnier(v, t, starterId))
+    if (wdsf)
         if (const int n = freieWdsfNummer(v, t, starterId, vergeben))
             return n;
     const bool getrennt = v.startnummernWdsfZuerst && !jeTurnier;
@@ -318,6 +323,33 @@ void entferneMeldung(Turnier &t, int starterId)
     }
 }
 
+void meldeAb(Veranstaltung &v, Turnier &t, int starterId)
+{
+    if (v.startnummernModus == StartnummernModus::JeTag)
+        if (const Meldung *m = meldungVon(t, starterId); m && m->startnummer > 0)
+            if (Starter *s = findeStarter(v, starterId))
+                s->globaleNummer = m->startnummer;
+    entferneMeldung(t, starterId);
+}
+
+void uebernimmStarternummern(Veranstaltung &v)
+{
+    std::map<int, int> gemeldet;
+    for (const Turnier &t : v.turniere)
+        for (const Meldung &m : t.meldungen)
+            if (m.startnummer > 0)
+                gemeldet[m.starterId] = m.startnummer;
+    std::set<std::pair<StarterArt, int>> belegt;
+    for (Starter &s : v.starter)
+        if (const auto g = gemeldet.find(s.id); g != gemeldet.end()) {
+            s.globaleNummer = g->second;
+            belegt.emplace(s.art, g->second);
+        }
+    for (Starter &s : v.starter)
+        if (s.globaleNummer > 0 && !gemeldet.contains(s.id) && !belegt.emplace(s.art, s.globaleNummer).second)
+            s.globaleNummer = 0;
+}
+
 bool nummernPassenZu(const Veranstaltung &v, StartnummernModus modus)
 {
     std::map<std::pair<std::string, int>, int> nummerVon;               // Tag, Starter → Nummer
@@ -390,7 +422,8 @@ std::string nummernkonfliktHinweis(const Veranstaltung &v, const Turnier &t)
             nummerVon.emplace(m.starterId, m.startnummer);
             starterMit.emplace(std::pair(artVon(m.starterId), m.startnummer), m.starterId);
         }
-    std::set<int> betroffen;
+    std::map<int, std::set<int>> mehrere;   // Starter → seine Nummern
+    std::map<std::pair<int, StarterArt>, std::set<int>> geteilt; // Nummer, Art → Starter
     for (const Turnier &x : v.turniere) {
         if (&x == &t || !gleicherNummernkreis(v, x, t))
             continue;
@@ -398,25 +431,35 @@ std::string nummernkonfliktHinweis(const Veranstaltung &v, const Turnier &t)
             if (m.startnummer <= 0)
                 continue;
             if (const auto n = nummerVon.find(m.starterId); n != nummerVon.end() && n->second != m.startnummer)
-                betroffen.insert(n->second);
-            if (const auto s = starterMit.find(std::pair(artVon(m.starterId), m.startnummer));
-                s != starterMit.end() && s->second != m.starterId)
-                betroffen.insert(m.startnummer);
+                mehrere[m.starterId].insert({n->second, m.startnummer});
+            const StarterArt art = artVon(m.starterId);
+            if (const auto s = starterMit.find(std::pair(art, m.startnummer)); s != starterMit.end() && s->second != m.starterId)
+                geteilt[{m.startnummer, art}].insert({s->second, m.starterId});
         }
     }
-    if (betroffen.empty())
-        return {};
     std::vector<std::string> liste;
-    for (int n : betroffen)
-        liste.push_back(std::to_string(n));
-    const std::string nummern = aufzaehlung(liste, 8, ", ");
+    for (const auto &[id, nummern] : mehrere) {
+        std::vector<std::string> l;
+        for (int n : nummern)
+            l.push_back(std::to_string(n));
+        liste.push_back(satz("%1 hat die Nummern %2", nameVon(v, id), aufzaehlung(l, 4, ", ")));
+    }
+    for (const auto &[schluessel, starter] : geteilt) {
+        std::vector<std::string> l;
+        for (int id : starter)
+            l.push_back(nameVon(v, id));
+        liste.push_back(satz("Nr. %1 tragen %2", schluessel.first, aufzaehlung(l, 4, "; ")));
+    }
+    if (liste.empty())
+        return {};
+    const std::string text = aufzaehlung(liste, 4, " · ");
     return v.startnummernModus == StartnummernModus::JeTag
-               ? satz("Startnummern passen am Turniertag nicht zusammen: %1. Diese Starter haben dort in einem anderen Turnier eine "
-                      "andere Nummer, oder die Nummer gehört dort noch jemandem. Hier ändern oder unter „Starter“ neu vergeben.",
-                      nummern)
-               : satz("Startnummern passen in der Veranstaltung nicht zusammen: %1. Diese Starter haben in einem anderen Turnier eine "
-                      "andere Nummer, oder die Nummer gehört noch jemandem. Hier ändern oder unter „Starter“ neu vergeben.",
-                      nummern);
+               ? satz("Startnummern passen am Turniertag nicht zusammen: %1. In der Startliste des Turniers ändern oder unter „Starter“ "
+                      "alle neu vergeben.",
+                      text)
+               : satz("Startnummern passen in der Veranstaltung nicht zusammen: %1. In der Startliste des Turniers ändern oder unter "
+                      "„Starter“ alle neu vergeben.",
+                      text);
 }
 
 bool nummerStehtFest(const Veranstaltung &v, const Turnier &t, int starterId)

@@ -174,7 +174,7 @@ StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWid
     std::set<std::string> tage;
     for (const Turnier &t : v.turniere)
         tage.insert(nummerntag(v, t));
-    if (tage.size() > 1 && v.startnummernModus != StartnummernModus::JeTurnier)
+    if (tage.size() > 1)
         for (const std::string &tag : tage) {
             m_turnier->addItem(tr("Alle Turniere am %1").arg(tagFilterText(tag)), -1);
             m_turnier->setItemData(m_turnier->count() - 1, qs(tag), Qt::UserRole + 1);
@@ -266,8 +266,8 @@ void StartnummernDialog::aktualisiere()
     const int art = m_auswahl->currentIndex();
     // Starterbezeichnung (Schritt 8): gewähltes Turnier, bei „alle“ nur eine
     // gemeinsame abweichende Bezeichnung; sonst „Paare“.
+    std::vector<const Turnier *> turniere;
     {
-        std::vector<const Turnier *> turniere;
         const int ti = m_turnier->currentData().toInt();
         const std::string tag = m_turnier->currentData(Qt::UserRole + 1).toString().toStdString();
         for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
@@ -284,10 +284,15 @@ void StartnummernDialog::aktualisiere()
     else {
         const size_t anzahl = startnummernFuer(m_v, auftrag()).size();
         QString text = tr("%1 Startnummern auf %2 Blatt").arg(anzahl).arg(d.freieSeiten.size());
-        if (art == 3 && anzahl > 1)
+        std::set<int> starter; // derselbe Starter an zwei Tagen ist kein Fall für den Hinweis
+        for (const Turnier *t : turniere)
+            for (const Meldung &m : t->meldungen)
+                if (m.startnummer == m_nummer->value() && m.status != Meldestatus::Abgemeldet)
+                    starter.insert(m.starterId);
+        if (art == 3 && anzahl > 1 && starter.size() > 1)
             text += QLatin1Char('\n')
-                    + tr("Nr. %1 tragen mehrere Starter (Paar und Solist oder an verschiedenen Tagen). Gedruckt wird ein Blatt für "
-                         "jeden; Tag und Art stehen in der Fußzeile.")
+                    + tr("Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen "
+                         "Turnieren). Gedruckt wird ein Blatt für jeden, unterschieden in der Fußzeile.")
                           .arg(m_nummer->value());
         m_info->setText(text);
     }
