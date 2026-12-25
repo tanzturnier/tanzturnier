@@ -472,15 +472,22 @@ void wertungstabelleInhalt(Dokument &d, const Veranstaltung &v, const Turnier &t
     g.spalten.append({tx("Regel"), 1.1, false, true});
     // Ohne Stichrunde (steht darunter), aber nach Disqualifikationen aufgerückt wie überall.
     const Gesamtergebnis ohneStich = gesamtergebnisOhneStichrunden(t, &regelnDesTurniers(v, t));
+    const std::map<int, Platzbereich> imGesamt = plaetzeImGesamt(ohneStich, static_cast<int>(e.runde - t.runden.data()));
+    const std::vector<int> dqListe = disqualifizierte(t);
+    std::vector<Endplatz> plaetzeFuerHinweis = e.ergebnis.plaetze;
+    bool mitD = false;
     for (std::size_t i : nachPlatz(t, e)) {
         const Starter *s = starterMitNummer(v, t, r.startnummern[i]);
+        mitD |= std::find(dqListe.begin(), dqListe.end(), r.startnummern[i]) != dqListe.end();
+        if (const auto p = imGesamt.find(r.startnummern[i]); p != imGesamt.end() && !p->second.geteilt())
+            plaetzeFuerHinweis[i].geteilt = false; // wer den Platz teilte, ist disqualifiziert
         Zeile z;
         z.zellen << QString::number(r.startnummern[i]) << (s ? paar(*s) : QString());
         for (const auto &tanz : e.ergebnis.tanzplaetze)
             z.zellen << zahl(tanz[i]);
         z.zellen << zahl(e.ergebnis.plaetze[i].summe) << platzAusGesamt(ohneStich, r.startnummern[i], e.ergebnis.plaetze, i)
-                 << regelText(e.ergebnis.plaetze[i]);
-        z.hervorheben = e.ergebnis.plaetze[i].regel != 9 || e.ergebnis.plaetze[i].geteilt;
+                 << regelText(plaetzeFuerHinweis[i]);
+        z.hervorheben = e.ergebnis.plaetze[i].regel != 9 || plaetzeFuerHinweis[i].geteilt;
         g.zeilen << z;
     }
     QStringList l;
@@ -491,7 +498,9 @@ void wertungstabelleInhalt(Dokument &d, const Veranstaltung &v, const Turnier &t
                                  "diesen oder einen besseren Platz gesetzt haben (Mehrheit: %1); "
                                  "in Klammern die Summe dieser Plätze bei gleicher Mehrheit.")
                       .arg(mehrheit);
-    g.hinweise << regelHinweise(e.ergebnis.plaetze);
+    g.hinweise << regelHinweise(plaetzeFuerHinweis);
+    if (mitD)
+        g.hinweise << disqualifikationsHinweis(regelnDesTurniers(v, t));
     // Die Tabelle zeigt den Rechenweg der Endrunde; eine Stichrunde um Platz 1
     // entscheidet danach (Plätze im Ergebnis: Ergebnisliste, Gesamtergebnis).
     for (const Stichrunde &sr : t.stichrunden)

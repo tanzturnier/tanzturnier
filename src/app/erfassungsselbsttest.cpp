@@ -9,6 +9,7 @@
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/stammdaten.h"
+#include "kern/verfahren.h"
 #include "turnierfenster.h"
 #include "zettelleiste.h"
 
@@ -358,6 +359,59 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
            QStringLiteral("Papierzettel: erst mit stimmender Kreuzsumme geht die Eingabetaste zu „Weiter“"));
     pruefe(tf->minimumSizeHint().height() <= 760,
            QStringLiteral("Turnierfenster passt auf ein Notebook (Mindesthöhe %1)").arg(tf->minimumSizeHint().height()));
+    tf->close();
+
+    // Endrunde mit sechs Paaren: Plätze tippen, ein Zettel mit zwei Lücken geht zurück und kommt wieder.
+    v.turniere.front().meldungen.resize(6);
+    f.setzeVeranstaltung(v);
+    tf = f.oeffneTurnierfenster(0);
+    tf->resize(1280, 760);
+    a = tf->ablauf();
+    a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+    a->setzeMeldung([](const QString &, const QString &text) { qInfo("Ablauf: %s", qPrintable(text)); });
+    a->setzeUhr([] { return std::string("2026-12-19T10:00:00"); });
+    const Turnier &e = f.veranstaltung().turniere.front();
+    a->weiter();
+    a->alleAnwesend();
+    for (int i = 0; i < 3 && e.ablauf.schritt != Ablaufschritt::Wertung; ++i) {
+        if (e.ablauf.schritt == Ablaufschritt::Rundenermittlung && !hatAuslosung(e.runden.front()))
+            a->lose(1);
+        a->weiter();
+    }
+    const bool offen = e.ablauf.schritt == Ablaufschritt::Wertung && !e.runden.empty() && erfassungsart(e.runden.front()) == Erfassungsart::Plaetze;
+    pruefe(offen, QStringLiteral("Endrundenzettel: Erfassung offen"));
+    if (!offen)
+        return;
+    z = a->zettel();
+    leiste = a->zettelLeiste();
+    const int felder = z->rowCount() * z->columnCount();
+    auto fertig = [&](int i) { return zettelErfasst(e, e.runden.front(), leiste->id(i)); };
+    auto feld = [&] { return z->currentColumn() * z->rowCount() + z->currentRow(); };
+    auto platz = [&] { ziffer(tf, z->currentRow() + 1); };
+    for (int k = 0; k < felder; ++k)
+        k == 3 || k == 10 ? eingabe(tf) : platz();
+    eingabe(tf);
+    const bool ersteLuecke = leiste->index() == 0 && feld() == 3;
+    platz();
+    eingabe(tf, Qt::ControlModifier);
+    const bool zweiteLuecke = leiste->index() == 0 && feld() == 10;
+    eingabe(tf, Qt::ControlModifier);
+    pruefe(ersteLuecke && zweiteLuecke && leiste->index() == 1 && !fertig(0),
+           QStringLiteral("Endrundenzettel: zwei Lücken werden nacheinander gezeigt, erst dann geht der Zettel zurück"));
+    bool jeEineTaste = true;
+    for (int w = 1; w < leiste->anzahl(); ++w) {
+        jeEineTaste &= leiste->index() == w;
+        for (int k = 0; k < felder; ++k)
+            platz();
+        eingabe(tf);
+        jeEineTaste &= fertig(w);
+    }
+    pruefe(jeEineTaste, QStringLiteral("Endrundenzettel: eine Taste je Platz, die Eingabetaste holt den nächsten Zettel"));
+    const bool wiederDa = leiste->index() == 0 && feld() == 10;
+    platz();
+    eingabe(tf);
+    pruefe(wiederDa && fertig(0) && tf->focusWidget() == a->weiterKnopf(),
+           QStringLiteral("Endrundenzettel: der zurückgelegte kommt wieder; Lücke gefüllt, eine Eingabetaste übernimmt ihn"));
     tf->close();
 }
 

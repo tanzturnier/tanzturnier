@@ -1711,6 +1711,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         kopf += QStringLiteral("</tr>\n");
         const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v_, t));
         QString rumpf;
+        bool mitD = false;
         for (const Ergebniszeile &z : g.zeilen) {
             if (z.letzteRunde != ri)
                 continue;
@@ -1719,7 +1720,9 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
                 continue;
             const auto i = static_cast<std::size_t>(it - r.startnummern.begin());
             QString zeile = QStringLiteral("<tr id=\"t%1-er-%2\">").arg(t.id).arg(z.startnummer);
-            zeile += td(h(z.platz.ohnePlatz() ? QStringLiteral("–") : q(platzText(z.platz))), QStringLiteral("f1"));
+            const bool dq = z.status == Ergebnisstatus::Disqualifiziert && !z.platz.ohnePlatz(); // WDSF: Letzter der Runde
+            mitD |= dq;
+            zeile += td(h(z.platz.ohnePlatz() ? QStringLiteral("–") : q(platzText(z.platz)) + (dq ? u' ' + T("D", "DQ") : QString())), QStringLiteral("f1"));
             zeile += QStringLiteral("<th scope=\"row\" class=\"f2 zahl\">%1</th>").arg(z.startnummer);
             zeile += td(h(kurzName(t, z.startnummer)), QStringLiteral("kurz"));
             zeile += td(h(zahl(e.ergebnis.plaetze[i].summe)), QStringLiteral("zahl"));
@@ -1729,6 +1732,9 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             rumpf += zeile;
         }
         s += tabelle(T("Plätze je Tanz", "Places per dance"), kopf, rumpf, QStringLiteral("eng"));
+        if (mitD)
+            s += hinweis(T("D = disqualifiziert, letzter Platz der Runde; die übrigen Paare rücken auf.",
+                           "DQ = disqualified, last place of the round; the other couples move up."));
         s += tanzLegende(taenze);
         if (istAjsRunde(r))
             s += hinweis(T("Absolute Wertung (WDSF): veröffentlicht werden Platz und Punkte, nicht die Einzelwertungen.",

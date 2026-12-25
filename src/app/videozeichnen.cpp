@@ -3122,6 +3122,21 @@ int schreibeVideoBeispiele(const QString &ordner, QStringList *bericht)
         probe(!d.zeilen.isEmpty() && d.zeilen.size() == s.zeilen.size() && d.zeilen.last().links == QStringLiteral("–") && d.zeilen.last().rang == kOhnePlatz
                   && d.zeilen.last().werte.isEmpty() && feldfarbe(kOhnePlatz, gestaltung).flaeche != gestaltung.akzent,
               QStringLiteral("Disqualifikation steht ohne Platz am Ende, grau und ohne Zahlen"));
+        {   // WDSF, nach dem letzten Tanz: letzter Platz der Runde, aber keine Siegerzahlen daneben.
+            Veranstaltung wd = v;
+            wd.turniere[0].turnierform = "WDSF World Open";
+            Runde &letzte = wd.turniere[0].runden.back();
+            const Gesamtergebnis vorher = gesamtergebnisImTurnier(wd.turniere[0]);
+            Rundenausfall x;
+            x.startnummer = vorher.zeilen.empty() ? letzte.startnummern.at(0) : vorher.zeilen.front().startnummer;
+            x.abTanz = static_cast<int>(letzte.wertungen.size());
+            x.art = Ausfallart::Disqualifikation;
+            letzte.ausfaelle.push_back(x);
+            const Videoszene b = baueVideoszene(wd, w);
+            probe(!b.zeilen.isEmpty() && b.zeilen.last().links == QStringLiteral("%1.").arg(letzte.startnummern.size()) && b.zeilen.last().werte.isEmpty()
+                      && b.zeilen.first().links == QStringLiteral("1.") && !b.zeilen.first().werte.isEmpty(),
+                  QStringLiteral("WDSF-Disqualifikation steht auf dem letzten Platz ohne Zahlen, die anderen rücken auf"));
+        }
         w.runde = endrunde;
         schreibe(dq, w, QStringLiteral("disqualifiziert-wertung.png"));
         w.bild = Videobild::Ergebnis;

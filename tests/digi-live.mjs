@@ -61,12 +61,12 @@ assert.equal(bogenVon(r).gesendet, 3);
 console.log("Digi-Liveübertragung bestanden");
 
 // Neu freigegeben mit anderen Paaren: Hinweis. Liegt der Bogen von einem früheren Turnier da, bleibt es still.
-for (const [tag, hinweis] of [["2026-12-25", "nichtUebertragen"], ["2026-11-01", undefined]]) {
+for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefined]]) {
   const runde = nr => ({ passt: true, turnierId: 1, runde: 0, taenze: ["SW"], startnummern: nr });
   daten.clear(); Z.hinweise = {};
-  Z.auftrag = { veranstaltungstag: tag, runden: [] };
+  Z.auftrag = { veranstaltungskennung: tag, runden: [] };
   speichereBogen({ ...runde([1, 2]), freigabe: "alt" }, { werte: [[1, 0]], revision: 2, gesendet: 2, abgesendet: true });
-  Z.auftrag = { veranstaltungstag: "2026-12-25", runden: [{ ...runde([3, 4]), freigabe: "neu" }] };
+  Z.auftrag = { veranstaltungskennung: "heute", runden: [{ ...runde([3, 4]), freigabe: "neu" }] };
   uebernimmAlteBoegen();
   assert.equal(Z.hinweise.neu, hinweis, tag);
   assert.equal(daten.size, 0, tag);

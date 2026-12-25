@@ -303,7 +303,7 @@ function uebernimmAlteBoegen() {
     speicher.weg(schluessel);
   }
 }
-function veranstaltung() { return (Z.auftrag && Z.auftrag.veranstaltungstag) || ""; }
+function veranstaltung() { return (Z.auftrag && Z.auftrag.veranstaltungskennung) || ""; }
 function speichereBogen(runde, b) {
   b.runde = { veranstaltung: veranstaltung(), turnierId: runde.turnierId, runde: runde.runde, tanz: runde.tanz === undefined ? null : runde.tanz, abdruck: abdruck(runde) };
   speicher.schreib(bogenSchluessel(runde.freigabe), b);

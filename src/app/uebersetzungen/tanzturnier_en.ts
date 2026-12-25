@@ -7038,6 +7038,18 @@ Please delete it by hand – it contains all data of the event.</translation>
         <source>Übrige Startnummern ab</source>
         <translation>Other start numbers from</translation>
     </message>
+    <message>
+        <source>Für diese Startnummer wird keine Wertung gezeigt.</source>
+        <translation>No marks are shown for this number.</translation>
+    </message>
+    <message>
+        <source>Diese Startnummer gehört nicht zur Siegerehrung.</source>
+        <translation>This number is not part of the award ceremony.</translation>
+    </message>
+    <message>
+        <source>Dieses Paar gehört nicht zur Siegerehrung.</source>
+        <translation>This couple is not part of the award ceremony.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>

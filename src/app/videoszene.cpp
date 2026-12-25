@@ -446,6 +446,8 @@ Videoszene platzszene(const Veranstaltung &v, const Turnier &t, const Runde &r, 
     const bool steht = videoWertungSteht(t, w.runde);
     const Gesamtergebnis g = steht ? gesamtergebnisImTurnier(t) : Gesamtergebnis();
     const auto z = std::find_if(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &x) { return x.startnummer == w.startnummer; });
+    if (steht && z != g.zeilen.end() && z->letzteRunde == w.runde && z->status == Ergebnisstatus::Disqualifiziert && !z->platz.ohnePlatz())
+        return leereSzene(tr("Für diese Startnummer wird keine Wertung gezeigt."));
     if (steht && (z == g.zeilen.end() || z->letzteRunde != w.runde || z->status == Ergebnisstatus::Disqualifiziert || z->platz.ohnePlatz()))
         return leereSzene(tr("Diese Startnummer hat keinen Platz."));
     Videoszene s = punktekopf(v, t, r, *st, w);
@@ -975,6 +977,8 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             if (!gueltig(g.zeilen, w.platz))
                 return leereSzene(tr("Kein Platz gewählt."));
             const Ergebniszeile &z = g.zeilen[static_cast<std::size_t>(w.platz)];
+            if (z.status == Ergebnisstatus::Disqualifiziert && !z.platz.ohnePlatz())
+                return leereSzene(abweichend ? tr("Diese Startnummer gehört nicht zur Siegerehrung.") : tr("Dieses Paar gehört nicht zur Siegerehrung."));
             if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz())
                 return leereSzene(abweichend ? tr("Diese Startnummer hat keinen Platz.") : tr("Dieses Paar hat keinen Platz."));
             const Starter *st = starterMitNummer(v, t, z.startnummer);
@@ -1092,6 +1096,10 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
             if (zeile.rang == kOhnePlatz) {
                 zeile.rechts = tr("ohne Platz");
                 zeile.rechtsUnten.clear();
+                alle.append(zeile);
+                continue;
+            }
+            if (z.status == Ergebnisstatus::Disqualifiziert) { // WDSF: Letzter der Runde, mit Platz, aber ebenso ohne Zahlen
                 alle.append(zeile);
                 continue;
             }

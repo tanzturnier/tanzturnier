@@ -182,6 +182,15 @@ void TurnierFenster::verbindeNetz()
         if (m_schliesst || m_anfrageOffen)
             return;
         const auto modus = m_netzbetrieb->modus();
+        if (modus == Netzbetrieb::Modus::Hauptrechner && m_bearbeiten && !m_hatte && !m_netzbetrieb->haeltSperre(m_id)) {
+            // War nur frei, weil das Netz kurz aus war: ohne Sperre wird am Hauptrechner nichts geändert.
+            const QString inhaber = m_netzbetrieb->sperreBei(m_id);
+            setzeBearbeiten(false, inhaber);
+            zeigeNurAnsicht(inhaber.isEmpty() ? tr("Nur Ansicht: Das Turnier ist jetzt frei und lässt sich hier übernehmen.")
+                                              : tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(inhaber));
+            aktualisiereStand();
+            return;
+        }
         m_nurWeilAus = modus == Netzbetrieb::Modus::Aus && !m_bearbeiten && !m_hatte;
         if ((modus == Netzbetrieb::Modus::Aus && !m_bearbeiten)
             || (modus == Netzbetrieb::Modus::Hauptrechner && m_hatte && !m_netzbetrieb->haeltSperre(m_id)

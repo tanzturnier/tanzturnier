@@ -3722,8 +3722,11 @@ void AblaufSeite::sperreSchritte()
     for (int i = 0; i < m_stapel->count(); ++i) {
         QWidget *w = m_stapel->widget(i);
         const bool lesetabelle = w->isAncestorOf(m_quali) || w->isAncestorOf(m_ergebnis); // wer kommt weiter, wer hat gewonnen
-        if (auto *rollbar = qobject_cast<QScrollArea *>(w); rollbar && rollbar->widget() && !lesetabelle)
-            rollbar->widget()->setEnabled(!m_nurAnsicht);
+        auto *rollbar = qobject_cast<QScrollArea *>(w);
+        if (rollbar && rollbar->widget())
+            w = rollbar->widget(); // die Rollbalken daneben bleiben frei
+        if (rollbar && !lesetabelle)
+            w->setEnabled(!m_nurAnsicht);
         else if (m_nurAnsicht)
             sperreAusserTabellen(w);
         else
@@ -4049,6 +4052,8 @@ void AblaufSeite::beginneZettel()
 {
     const Turnier *t = turnier();
     const Runde *r = runde();
+    // Endrunde: Ist die letzte Lücke gefüllt, übernimmt die Eingabetaste aus jedem Feld, auch auf einem zurückgeholten Zettel.
+    m_abweichungGemeldet = t && r && istPlatzierungsrunde(*r) && !zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId());
     if (!m_zettel->setzeAnfang(t && r && !zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId())))
         return;
     if (m_zettel->voll()) {
@@ -4056,7 +4061,6 @@ void AblaufSeite::beginneZettel()
         m_zettelStand->setVisible(true);
         return;
     }
-    m_abweichungGemeldet = istPlatzierungsrunde(*r); // letzte Lücke gefüllt: Eingabe übernimmt aus jedem Feld
     m_zettelStand->setText(tr("Dieser Zettel ist angefangen. Es geht hinter dem letzten Kreuz weiter: Nr. %1, %2.")
                                .arg(r->startnummern[static_cast<size_t>(m_zettel->currentRow())])
                                .arg(anzeigeTanz(effektiveTaenze(*t, *r)[static_cast<size_t>(m_zettel->currentColumn())])));
@@ -4209,7 +4213,8 @@ void AblaufSeite::zettelEnde()
         meldeAbweichung();
         return;
     }
-    if (erfasst && m_zettelLeiste->index() + 1 < m_zettelLeiste->anzahl()) {
+    // Gerade vervollständigter Endrundenzettel: gleich zum nächsten offenen oder zu „Weiter“, nicht durch die fertigen blättern.
+    if (erfasst && !(m_zettelGeaendert && istPlatzierungsrunde(*r)) && m_zettelLeiste->index() + 1 < m_zettelLeiste->anzahl()) {
         blaettereWertungsrichter(1);
         return;
     }

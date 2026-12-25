@@ -90,13 +90,23 @@ Zehn Prüfer, zwei Fehler im Regelkern (S1, S2), beide nur bei WDSF-Turnieren.
 | T2 | stört | Das disqualifizierte Paar stand je Ausgabe anders da; die Fußnote nannte auch bei der WDSF die TSO. | WDSF: „6. D“ und eigene Fußnote; DTV wie bisher „D“ ohne Platz. |
 | T3 | stört | Ein abgeschlossenes Turnier ließ sich nach einer Freigabe im Netz ohne Vermerk ändern (Zuschauer, Genehmigung). | Nach der Freigabe gilt wieder der Stand des Turniers; nach dem Abschluss nehmen die Felder nichts an. |
 | T4 | stört | „Nur Ansicht“: Qualifikation und Endrundenergebnis ließen sich nicht rollen. | Beide Tabellen bleiben rollbar. |
-| T5 | stört | Digi: Ein Bogen vom letzten Turnier auf demselben Tablet löste „bitte neu werten“ aus. | Der Bogen merkt sich den Tag der Veranstaltung; fremde werden still entfernt. |
+| T5 | stört | Digi: Ein Bogen vom letzten Turnier auf demselben Tablet löste „bitte neu werten“ aus. | Der Bogen merkt sich die Kennung der Veranstaltung; fremde werden still entfernt. |
 | T6 | stört | Digi, absolute Wertung: „2 von 3 Bögen erfasst“ zählte Ausgefallene mit. | Sie zählen nicht mehr mit. |
 | T7 | klein | Endrunde mit zwei Lücken: Strg+Eingabe legte den Zettel zurück, ohne die zweite zu zeigen. Nach dem Zurückholen übernahm die Eingabetaste nicht. | Strg+Eingabe springt zur nächsten Lücke, die Eingabetaste übernimmt auch nach dem Zurückholen. |
 | T8 | klein | Kreuzsummen kamen nach zwei gestrichenen Wertungsrichtern für das falsche Gericht zurück. | Sie kommen nur zurück, wenn wieder dieselben werten, sonst bleiben sie leer. |
 | T9 | klein | Absolute Wertung: Zurückgezogene galten als Gleichstand an der Grenze, die Folgerunde ließ sich nicht anlegen. | Es kommen höchstens die gewerteten Paare weiter. |
 | T10 | klein | WDSF-Bericht ohne Unterschriftslinie der Chairperson; TSO in zwei Kurzhinweisen. | Linie ergänzt, Hinweise ohne TSO. |
 | T11 | klein | Neustart der Bereitstellung: Ein „Nur Ansicht“-Fenster am Hauptrechner nahm dem anderen Rechner das Turnier weg; auf Startliste und Digis waren danach gesperrte Felder frei. | Es bleibt bei „Nur Ansicht“; die sichtbare Seite wird nach dem Stand des Turniers neu gefüllt. |
+
+## Befunde der sechsten Runde
+
+| # | Schwere | Befund | Lösung |
+|---|---|---|---|
+| U1 | stört | Videoausgabe, WDSF: Das disqualifizierte Paar stand auf dem letzten Platz, daneben seine Siegerzahlen. | Der Platz bleibt, die Zahlen entfallen; mit Probe. |
+| U2 | klein | T7 wirkte nur halb: Auf einem zurückgeholten Endrundenzettel übernahm die Eingabetaste nach der letzten Lücke nicht; danach ging es durch die fertigen Zettel statt zu „Weiter“. | Eine Eingabetaste übernimmt und geht zum nächsten offenen Zettel oder zu „Weiter“. Der Selbsttest tippt jetzt eine ganze Endrunde. |
+| U3 | klein | HTML „Plätze je Tanz“ und gedruckte Wertungstabelle nannten die Disqualifikation nicht oder ließen „geteilt“ stehen. | Beide wie die Ergebnisliste, mit Fußnote. |
+| U4 | klein | Digi: Ein korrigiertes Datum der Veranstaltung konnte einen nicht übertragenen Bogen entfernen. | Es zählt die feste Kennung der Veranstaltung. |
+| U5 | klein | Neustart der Bereitstellung: War am Hauptrechner nur ein „Nur Ansicht“-Fenster offen, blieb es ohne Sperre bedienbar. | Es geht sofort wieder auf „Nur Ansicht“. |
 
 ## Bewusst so
 
