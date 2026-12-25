@@ -57,15 +57,15 @@ class AblaufTest {
         assertEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
     }
 
-    @Test fun ohnePinKeineSperre() {
+    @Test fun abgeschalteteSperreBleibtAus() {
         e.ursprung = "http://192.168.1.20:8090"
+        e.sperren = false
         starte()
         assertEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
     }
 
     @Test fun startSperrtUndNurPinLoest() {
         e.ursprung = "http://192.168.1.20:8090"
-        e.setzePin("4711")
         val a = starte()
         assertNotEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
 
@@ -78,7 +78,7 @@ class AblaufTest {
         gibPin("0000")
         assertTrue(dialog().isShowing)
         assertEquals("PIN-Dialog bleibt stehen", 1, felder(dialog().window!!.decorView).size)
-        gibPin("4711")
+        gibPin("123698")
         val liste = dialog().listView
         assertNotNull("Menü ist offen", liste)
         assertNotEquals("PIN allein löst noch nicht", ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
@@ -93,16 +93,8 @@ class AblaufTest {
         val admin = ComponentName(app, Geraeteverwaltung::class.java)
         shadowOf(dpm).setDeviceOwner(admin)
         e.ursprung = "http://192.168.1.20:8090"
-        e.setzePin("4711")
         starte()
         assertTrue(dpm.isLockTaskPermitted(app.packageName))
         assertNotEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
-    }
-
-    @Test fun pinWirdNichtImKlartextGespeichert() {
-        e.setzePin("471199")
-        assertTrue(e.stimmtPin("471199"))
-        assertFalse(e.stimmtPin("471198"))
-        assertFalse(app.getSharedPreferences("digi", 0).all.values.any { it.toString().contains("471199") })
     }
 }

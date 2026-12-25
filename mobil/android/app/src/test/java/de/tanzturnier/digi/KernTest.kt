@@ -32,14 +32,6 @@ class KernTest {
         assertFalse(a.gehoertDazu("http://10.0.0.2:8090.example.org/"))
     }
 
-    @Test fun pin() {
-        for (p in listOf("1234", "12345678")) assertTrue(Pin.formGueltig(p))
-        for (p in listOf("", "123", "123456789", "12a4", "١٢٣٤")) assertFalse(p, Pin.formGueltig(p))
-        val salz = ByteArray(16) { 1 }
-        assertTrue(Pin.gleich(Pin.streuwert("4711", salz), Pin.streuwert("4711", salz)))
-        assertFalse(Pin.gleich(Pin.streuwert("4711", salz), Pin.streuwert("4712", salz)))
-    }
-
     @Test fun bremse() {
         val b = Versuchsbremse()
         repeat(4) { b.falsch(0) }

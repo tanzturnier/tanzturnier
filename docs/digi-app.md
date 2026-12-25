@@ -14,11 +14,11 @@ Die App ist eine Hülle um die Digi-Seite des Turnierrechners (`/digi`, siehe `d
 
 ## Bedienung für die Turnierleitung
 
-Beim ersten Verbinden fragt die App nach einer Freigabe-PIN (4 bis 8 Ziffern) oder „Ohne Sperre“. Mit PIN sperrt sie sich sofort und bei jedem Start.
+Nach dem Verbinden sperrt sich die App von selbst, danach bei jedem Start.
 
-**Menü öffnen: fünfmal kurz (innerhalb von drei Sekunden) in die Ecke oben links tippen, dann die Freigabe-PIN.** Dort: zurück zur Wertung, Seite neu laden, anderer Turnierrechner, PIN ändern, Sperre abschalten, App beenden (iOS: freigeben). Nach fünf falschen PINs 30 Sekunden Pause.
+**Menü öffnen: fünfmal kurz (innerhalb von drei Sekunden) in die Ecke oben links tippen, dann die Freigabe-PIN eingeben.** Dort: zurück zur Wertung, Seite neu laden, anderer Turnierrechner, Sperre für dieses Gerät ab- oder einschalten, App beenden (iOS: freigeben). Nach fünf falschen PINs 30 Sekunden Pause.
 
-Die Freigabe-PIN hat nichts mit der PIN des Wertungsrichters zu tun. Sie gilt je Gerät.
+Die Freigabe-PIN ist fest eingebaut und auf allen Geräten gleich (`FREIGABE_PIN` in `Kern.kt`, `freigabePin` in `Kern.swift`). Ändern heißt: beide Stellen anpassen und die Apps neu verteilen. Aus der APK lässt sie sich mit Fachkenntnis auslesen; sie schützt vor Versehen und Neugier, nicht vor Angreifern. Mit der PIN des Wertungsrichters hat sie nichts zu tun.
 
 ## Wie fest die Sperre ist
 
@@ -35,7 +35,7 @@ Mehr erlauben Android und iOS einer App auf einem privaten Gerät nicht.
 
 Einmalig je Gerät. Das Gerät muss frisch zurückgesetzt sein und darf **kein Google-Konto** haben, sonst lehnt Android ab.
 
-1. Einrichtungsassistent ohne Konto durchlaufen, WLAN der Veranstaltung eintragen.
+1. Einrichtungsassistent ohne Konto durchlaufen, WLAN der Veranstaltung eintragen. Auf älteren Geräten Systemupdates einspielen: Die Digi-Seite braucht „Android System WebView“ ab Fassung 86, ohne Konto aktualisiert der Play Store sie nicht. Die App meldet eine zu alte Fassung.
 2. Entwickleroptionen und USB-Debugging einschalten, Gerät an den Rechner.
 3. App installieren und zum Geräteinhaber machen:
 
@@ -44,7 +44,7 @@ adb install tanzturnier-digi.apk
 adb shell dpm set-device-owner de.tanzturnier.digi/.Geraeteverwaltung
 ```
 
-4. USB-Debugging wieder ausschalten (sonst lässt sich die Sperre vom Rechner aus umgehen), App öffnen, verbinden, PIN festlegen.
+4. USB-Debugging wieder ausschalten (sonst lässt sich die Sperre vom Rechner aus umgehen), App öffnen, verbinden.
 
 Rückgängig: Menü → „Vereinsgerät-Einrichtung entfernen“. Ohne PIN hilft nur der Werksreset.
 
@@ -54,7 +54,7 @@ Braucht einen Mac mit dem Apple Configurator; das iPhone wird dabei gelöscht.
 
 1. Im Configurator „Vorbereiten“ und „Geräte betreuen“ wählen.
 2. `mobil/ios/vereinsgeraet.mobileconfig` auf das Gerät laden. Es erlaubt der App den autonomen Einzel-App-Modus. Bei anderer Bundle-ID die Zeile unter `autonomousSingleAppModePermittedAppIDs` anpassen.
-3. App installieren, verbinden, PIN festlegen.
+3. App installieren, verbinden.
 
 Privates iPhone: Einstellungen → Bedienungshilfen → Geführter Zugriff einschalten und Code setzen. In der App die Seitentaste dreimal drücken.
 
@@ -103,7 +103,7 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 
 ## Tests
 
-- `KernTest.kt` und `KernTests.swift`: Adressen, PIN-Form, Fehlversuche, Geste; dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
+- `KernTest.kt` und `KernTests.swift`: Adressen, Fehlversuche, Geste; dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
 - `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät.
 
 ## Offen

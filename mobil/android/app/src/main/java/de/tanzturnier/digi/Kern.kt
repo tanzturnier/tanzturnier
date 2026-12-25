@@ -2,9 +2,6 @@
 package de.tanzturnier.digi
 
 import java.net.URI
-import java.security.MessageDigest
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
 
 /** Turnierrechner im Hallennetz. [marke] ist das Einmal-Token der PIN-Karte und wird nie gespeichert. */
 data class Adresse(val ursprung: String, val marke: String? = null) {
@@ -41,14 +38,8 @@ data class Adresse(val ursprung: String, val marke: String? = null) {
     }
 }
 
-object Pin {
-    fun formGueltig(pin: String) = pin.length in 4..8 && pin.all { it in '0'..'9' }
-
-    fun streuwert(pin: String, salz: ByteArray): ByteArray =
-        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(pin.toCharArray(), salz, 60_000, 256)).encoded
-
-    fun gleich(a: ByteArray, b: ByteArray) = MessageDigest.isEqual(a, b)
-}
+/** Fest für alle Geräte (Entscheidung vom 2026-12-25). Ändern: hier und in Kern.swift, dann beide Apps neu verteilen. */
+const val FREIGABE_PIN = "123698"
 
 /** Nach fünf falschen PINs 30 Sekunden Pause, danach bei jedem weiteren Fehler wieder. */
 class Versuchsbremse {

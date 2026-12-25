@@ -43,9 +43,8 @@ struct Adresse: Equatable {
 
 private func istZiffer(_ z: Character) -> Bool { ("0"..."9").contains(z) && z.isASCII }
 
-enum Pin {
-    static func formGueltig(_ pin: String) -> Bool { (4...8).contains(pin.count) && pin.allSatisfy(istZiffer) }
-}
+/// Fest für alle Geräte (Entscheidung vom 2026-12-25). Ändern: hier und in Kern.kt, dann beide Apps neu verteilen.
+let freigabePin = "123698"
 
 /// Nach fünf falschen PINs 30 Sekunden Pause, danach bei jedem weiteren Fehler wieder. Zeiten in Sekunden.
 struct Versuchsbremse {

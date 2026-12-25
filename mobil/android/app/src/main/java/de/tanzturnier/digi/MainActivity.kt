@@ -120,9 +120,9 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /** Sperrt, sobald eine PIN gesetzt und ein Turnierrechner gewählt ist, also auch bei jedem Neustart der App. */
+    /** Sperrt, sobald ein Turnierrechner gewählt ist, also auch bei jedem Neustart der App. */
     private fun haltFest() {
-        if (imVordergrund && !freigegeben && adresse != null && einstellungen.hatPin) sperre.sperren()
+        if (imVordergrund && !freigegeben && adresse != null && einstellungen.sperren) sperre.sperren()
     }
 
     // --- Geste ------------------------------------------------------------------
@@ -138,11 +138,11 @@ class MainActivity : ComponentActivity() {
 
     private fun oeffneMenue() {
         if (adresse == null || dialog?.isShowing == true) return
-        if (freigegeben || !einstellungen.hatPin) zeigeMenue() else fragePin()
+        if (freigegeben) zeigeMenue() else fragePin()
     }
 
     private fun fragePin() {
-        val feld = pinFeld(R.string.pin)
+        val feld = pinFeld()
         val meldung = TextView(this)
         val d = AlertDialog.Builder(this).setTitle(R.string.pin_eingeben).setView(spalte(feld, meldung))
             .setPositiveButton(R.string.weiter, null).setNegativeButton(R.string.abbrechen, null).create()
@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
             val warten = bremse.wartezeit(jetzt)
             when {
                 warten > 0 -> meldung.text = getString(R.string.pin_warten, warten)
-                einstellungen.stimmtPin(feld.text.toString()) -> {
+                feld.text.toString() == FREIGABE_PIN -> {
                     bremse.richtig()
                     d.dismiss()
                     freigegeben = true
@@ -172,13 +172,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun zeigeMenue() {
-        val hatPin = einstellungen.hatPin
         val punkte = buildList<Pair<Int, () -> Unit>> {
             add(R.string.m_weiter to { zurueckZurWertung() })
             add(R.string.m_neuladen to { freigegeben = false; haltFest(); lade() })
             add(R.string.m_rechner to { sperre.loesen(); zeigeEinrichtung() })
-            add((if (hatPin) R.string.m_pin else R.string.m_pin_setzen) to { legePinFest { zurueckZurWertung() } })
-            if (hatPin) add(R.string.m_ohne to { sperre.loesen(); einstellungen.loeschePin(); zurueckZurWertung() })
+            if (einstellungen.sperren) add(R.string.m_ohne to { sperre.loesen(); einstellungen.sperren = false; zurueckZurWertung() })
+            else add(R.string.m_mit to { einstellungen.sperren = true; zurueckZurWertung() })
             if (sperre.vereinsgeraet) add(R.string.m_entfernen to { frageEntfernen() })
             add(R.string.m_beenden to { sperre.loesen(); finishAndRemoveTask() })
         }
@@ -198,32 +197,6 @@ class MainActivity : ComponentActivity() {
             .setPositiveButton(R.string.entfernen) { _, _ -> sperre.entferneEinrichtung(); zurueckZurWertung() }
             .setNegativeButton(R.string.abbrechen) { _, _ -> zurueckZurWertung() }.create(),
     )
-
-    // --- PIN festlegen ------------------------------------------------------------
-    private fun frageSperre() = zeige(
-        AlertDialog.Builder(this).setTitle(R.string.sperre_frage)
-            .setMessage(if (sperre.vereinsgeraet) R.string.sperre_frage_voll else R.string.sperre_frage_einfach)
-            .setPositiveButton(R.string.pin_festlegen) { _, _ -> legePinFest { zurueckZurWertung() } }
-            .setNegativeButton(R.string.ohne_sperre) { _, _ -> einstellungen.ohneSperre = true }.create(),
-    )
-
-    private fun legePinFest(danach: () -> Unit) {
-        val eins = pinFeld(R.string.pin)
-        val zwei = pinFeld(R.string.pin_wiederholen)
-        val meldung = TextView(this)
-        val d = AlertDialog.Builder(this).setTitle(R.string.pin_neu).setMessage(R.string.pin_neu_text).setView(spalte(eins, zwei, meldung))
-            .setPositiveButton(R.string.speichern, null).setNegativeButton(R.string.abbrechen) { _, _ -> danach() }.create()
-        zeige(d)
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val pin = eins.text.toString()
-            when {
-                !Pin.formGueltig(pin) -> meldung.setText(R.string.pin_form)
-                pin != zwei.text.toString() -> meldung.setText(R.string.pin_ungleich)
-                else -> { einstellungen.setzePin(pin); d.dismiss(); danach() }
-            }
-        }
-        tastatur(d, eins)
-    }
 
     // --- Einrichtung ---------------------------------------------------------------
     private fun zeigeEinrichtung() {
@@ -265,7 +238,7 @@ class MainActivity : ComponentActivity() {
         adresse = neu
         einstellungen.ursprung = neu.ursprung
         lade()
-        if (einstellungen.hatPin) haltFest() else if (!einstellungen.ohneSperre) frageSperre()
+        haltFest()
     }
 
     // --- Webseite --------------------------------------------------------------------
@@ -324,9 +297,12 @@ class MainActivity : ComponentActivity() {
                 val a = adresse ?: return
                 if (ladefehler || geladen || !a.gehoertDazu(url)) return
                 // Kein Fehler, aber eine fremde Seite (z. B. Anmeldung eines Gast-WLANs)?
-                v.evaluateJavascript("typeof abgleich === 'function' && !!document.getElementById('wurzel')") { digi ->
+                v.evaluateJavascript(PRUEFUNG) { digi ->
                     if (ladefehler || adresse != a) return@evaluateJavascript
-                    if (digi != "true") { meldeFehler(getString(R.string.kein_digi, a.anzeige)); return@evaluateJavascript }
+                    if (digi != "1") {
+                        meldeFehler(if (digi == "0") getString(R.string.webview_alt) else getString(R.string.kein_digi, a.anzeige))
+                        return@evaluateJavascript
+                    }
                     geladen = true
                     adresse = Adresse(a.ursprung) // Einmal-Token ist verbraucht
                     entferneDecke()
@@ -375,8 +351,8 @@ class MainActivity : ComponentActivity() {
         setOnClickListener { tu() }
     }
 
-    private fun pinFeld(hinweis: Int) = EditText(this).apply {
-        setHint(hinweis)
+    private fun pinFeld() = EditText(this).apply {
+        setHint(R.string.pin)
         inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
         filters = arrayOf(InputFilter.LengthFilter(8))
         textSize = 22f
@@ -420,5 +396,10 @@ class MainActivity : ComponentActivity() {
     private fun tastatur(d: AlertDialog, feld: EditText) {
         feld.requestFocus()
         d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+    }
+
+    private companion object {
+        /** 1 = Digi-Seite, 0 = Digi-Seite, aber WebView zu alt (vor Chrome 86 bliebe sie leer), sonst fremde Seite. */
+        const val PRUEFUNG = "typeof abgleich === 'function' && document.getElementById('wurzel') ? (Element.prototype.replaceChildren ? 1 : 0) : -1"
     }
 }

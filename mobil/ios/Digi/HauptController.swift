@@ -60,9 +60,9 @@ final class HauptController: UIViewController, WKNavigationDelegate, UIGestureRe
 
     func imVordergrund() { haltFest() }
 
-    /// Sperrt, sobald eine PIN gesetzt und ein Turnierrechner gewählt ist, also auch bei jedem Neustart der App.
+    /// Sperrt, sobald ein Turnierrechner gewählt ist, also auch bei jedem Neustart der App.
     private func haltFest() {
-        guard !freigegeben, adresse != nil, einstellungen.hatPin, UIApplication.shared.applicationState == .active else { return }
+        guard !freigegeben, adresse != nil, einstellungen.sperren, UIApplication.shared.applicationState == .active else { return }
         Sperre.setze(true) { [weak self] gelungen in
             guard let self, !gelungen, !Sperre.aktiv, !self.hinweisGezeigt, self.presentedViewController == nil else { return }
             self.hinweisGezeigt = true
@@ -79,7 +79,7 @@ final class HauptController: UIViewController, WKNavigationDelegate, UIGestureRe
         let rand = view.safeAreaInsets
         let drin = p.x < rand.left + Eckgeste.ecke && p.y < rand.top + Eckgeste.ecke
         guard geste.tipp(inEcke: drin, jetzt), adresse != nil, presentedViewController == nil else { return }
-        if freigegeben || !einstellungen.hatPin { zeigeMenue() } else { fragePin(nil) }
+        if freigegeben { zeigeMenue() } else { fragePin(nil) }
     }
 
     private func fragePin(_ hinweis: String?) {
@@ -90,7 +90,7 @@ final class HauptController: UIViewController, WKNavigationDelegate, UIGestureRe
             guard let self else { return }
             let warten = self.bremse.wartezeit(self.jetzt)
             if warten > 0 { self.fragePin(text("pin_warten", warten)); return }
-            if self.einstellungen.stimmtPin(a?.textFields?.first?.text ?? "") {
+            if a?.textFields?.first?.text == freigabePin {
                 self.bremse.richtig()
                 self.freigegeben = true
                 self.zeigeMenue()
@@ -104,7 +104,6 @@ final class HauptController: UIViewController, WKNavigationDelegate, UIGestureRe
     }
 
     private func zeigeMenue() {
-        let hatPin = einstellungen.hatPin
         let a = UIAlertController(title: text("menue"), message: nil, preferredStyle: .alert)
         func punkt(_ s: String, _ tu: @escaping () -> Void) {
             a.addAction(UIAlertAction(title: text(s), style: .default) { _ in tu() })
@@ -112,11 +111,12 @@ final class HauptController: UIViewController, WKNavigationDelegate, UIGestureRe
         punkt("m_weiter") { [weak self] in self?.zurueckZurWertung() }
         punkt("m_neuladen") { [weak self] in self?.zurueckZurWertung(); self?.lade() }
         punkt("m_rechner") { [weak self] in self?.loese { self?.zeigeEinrichtung() } }
-        punkt(hatPin ? "m_pin" : "m_pin_setzen") { [weak self] in self?.legePinFest(nil) }
-        if hatPin {
-            punkt("m_ohne") { [weak self] in self?.loese { self?.einstellungen.loeschePin(); self?.zurueckZurWertung() } }
+        if einstellungen.sperren {
+            punkt("m_ohne") { [weak self] in self?.loese { self?.einstellungen.sperren = false; self?.zurueckZurWertung() } }
             // iOS lässt keine App sich selbst beenden: freigeben, dann geht es wie gewohnt hinaus.
             punkt("m_freigeben") { [weak self] in self?.loese { self?.meldung(text("frei_titel"), text("frei")) } }
+        } else {
+            punkt("m_mit") { [weak self] in self?.einstellungen.sperren = true; self?.zurueckZurWertung() }
         }
         present(a, animated: true)
     }
@@ -130,31 +130,6 @@ final class HauptController: UIViewController, WKNavigationDelegate, UIGestureRe
     private func zurueckZurWertung() {
         freigegeben = false
         haltFest()
-    }
-
-    // MARK: PIN festlegen
-
-    private func frageSperre() {
-        let a = UIAlertController(title: text("sperre_frage"), message: text("sperre_frage_text"), preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: text("ohne_sperre"), style: .cancel) { [weak self] _ in self?.einstellungen.ohneSperre = true })
-        a.addAction(UIAlertAction(title: text("pin_festlegen"), style: .default) { [weak self] _ in self?.legePinFest(nil) })
-        present(a, animated: true)
-    }
-
-    private func legePinFest(_ fehler: String?) {
-        let a = UIAlertController(title: text("pin_neu"), message: fehler ?? text("pin_neu_text"), preferredStyle: .alert)
-        a.addTextField(configurationHandler: pinFeld(text("pin")))
-        a.addTextField(configurationHandler: pinFeld(text("pin_wiederholen")))
-        a.addAction(UIAlertAction(title: text("abbrechen"), style: .cancel) { [weak self] _ in self?.zurueckZurWertung() })
-        a.addAction(UIAlertAction(title: text("speichern"), style: .default) { [weak self, weak a] _ in
-            guard let self, let f = a?.textFields, f.count == 2 else { return }
-            let pin = f[0].text ?? ""
-            if !Pin.formGueltig(pin) { self.legePinFest(text("pin_form")); return }
-            if pin != f[1].text { self.legePinFest(text("pin_ungleich")); return }
-            self.einstellungen.setzePin(pin)
-            self.zurueckZurWertung()
-        })
-        present(a, animated: true)
     }
 
     private func pinFeld(_ hinweis: String) -> (UITextField) -> Void {
@@ -207,7 +182,7 @@ final class HauptController: UIViewController, WKNavigationDelegate, UIGestureRe
         adresse = neu
         einstellungen.ursprung = neu.ursprung
         lade()
-        if einstellungen.hatPin { haltFest() } else if !einstellungen.ohneSperre { frageSperre() }
+        haltFest()
     }
 
     // MARK: Webseite
