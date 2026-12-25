@@ -5055,8 +5055,64 @@
         <translation>Eliminated in the %1</translation>
     </message>
     <message>
-        <source>%1: angelegte Runde trotz abweichendem Starterfeld unverändert beibehalten.</source>
-        <translation>%1: existing round kept unchanged despite a different field.</translation>
+        <source>. Seine Wertungen in dieser Runde sind gestrichen; sie wird mit den verbliebenen %1 Wertungsrichtern zu Ende gewertet (Entscheidung der Turnierleitung; kein Austausch während des Turniers, %2).</source>
+        <translation>. Their marks in this round are deleted; it is completed with the remaining %1 adjudicators (decision of the chairperson; no replacement during the competition, %2).</translation>
+    </message>
+    <message>
+        <source>%1: Nach Korrektur der Wertungen %2 statt %3 Paare vorgeschlagen.</source>
+        <translation>%1: after correcting the marks, %2 instead of %3 couples proposed.</translation>
+    </message>
+    <message>
+        <source>Kreuz</source>
+        <translation>mark</translation>
+    </message>
+    <message>
+        <source>%1: Wertungen im Tanz %2 geleert.</source>
+        <translation>%1: marks in the dance %2 cleared.</translation>
+    </message>
+    <message>
+        <source>%1 trotz abweichendem Starterfeld beibehalten (zusätzlich dabei: %2; fehlen: %3). Begründung: %4</source>
+        <translation>%1 kept despite a different field (additional: %2; missing: %3). Reason: %4</translation>
+    </message>
+    <message>
+        <source>Die schon angelegte Runde nach der %1 wurde verworfen und neu angelegt.</source>
+        <translation>The round already created after the %1 was discarded and created again.</translation>
+    </message>
+    <message>
+        <source>%1, Nr. %2: Vermerk „%3“ ersetzt durch „%4“.</source>
+        <translation>%1, No. %2: note “%3” replaced with “%4”.</translation>
+    </message>
+    <message>
+        <source>Kreuzsumme Nr. %1</source>
+        <translation>Total of marks No. %1</translation>
+    </message>
+    <message>
+        <source>Nr. %1 zieht vor der %2 zurück.</source>
+        <translation>No. %1 withdraws before the %2.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 zieht vor der %2 zurück; Nr. %3 rückt nach und übernimmt den Platz in der Auslosung.</source>
+        <translation>No. %1 withdraws before the %2; No. %3 moves up and takes the place in the draw.</translation>
+    </message>
+    <message>
+        <source>%1, %2, Nr. %3</source>
+        <translation>%1, %2, No. %3</translation>
+    </message>
+    <message>
+        <source>leer</source>
+        <translation>empty</translation>
+    </message>
+    <message>
+        <source>Korrektur %1, %2: %3 → %4</source>
+        <translation>Correction %1, %2: %3 → %4</translation>
+    </message>
+    <message>
+        <source>Abzug, %1, Nr. %2</source>
+        <translation>Deduction, %1, No. %2</translation>
+    </message>
+    <message>
+        <source>kein Kreuz</source>
+        <translation>no mark</translation>
     </message>
     <message>
         <source>Diese Veranstaltung wird schon von einem anderen Rechner aus ins Netz gestellt. Damit sich die Rechner nicht gegenseitig überschreiben, wurde nichts übertragen.</source>
@@ -8398,10 +8454,6 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
     </message>
     <message>
-        <source>. Bitte die Summen nachsehen, wenn kein Zettel abweicht.</source>
-        <translation>. Please check the totals unless a sheet deviates.</translation>
-    </message>
-    <message>
         <source>%1 %2 statt %3</source>
         <translation>%1 %2 instead of %3</translation>
     </message>
@@ -8436,6 +8488,98 @@ Enter = next field without change · arrow keys move freely</translation>
     <message>
         <source>Runde behalten</source>
         <translation>Keep the round</translation>
+    </message>
+    <message>
+        <source>Paar zieht zurück …</source>
+        <translation>Couple withdraws …</translation>
+    </message>
+    <message>
+        <source>Auf diesem Zettel ist noch kein Kreuz eingetragen.</source>
+        <translation>This sheet has no mark entered yet.</translation>
+    </message>
+    <message>
+        <source>Bitte den Grund angeben, er steht im Turnierbericht.</source>
+        <translation>Please state the reason; it goes into the competition report.</translation>
+    </message>
+    <message>
+        <source>Stichrunde erfassen …</source>
+        <translation>Enter dance-off …</translation>
+    </message>
+    <message>
+        <source>Tritt zu dieser Runde nicht an: als nicht angetreten vermerken und auf Wunsch gleich nachrücken lassen</source>
+        <translation>Does not dance this round: record as not started and, if wanted, let the next couple move up</translation>
+    </message>
+    <message>
+        <source>Paar zieht zurück</source>
+        <translation>Couple withdraws</translation>
+    </message>
+    <message>
+        <source>Nr. %1 %2 rückt nach und übernimmt den Platz in der Auslosung</source>
+        <translation>No. %1 %2 moves up and takes the place in the draw</translation>
+    </message>
+    <message>
+        <source>Austragen</source>
+        <translation>Withdraw</translation>
+    </message>
+    <message>
+        <source>Eingabe am Ende: prüfen und übernehmen</source>
+        <translation>Enter at the end: check and accept</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Kreuze ab %2 nicht mitzählen.</source>
+        <translation>No. %1: do not count marks from %2 onwards.</translation>
+    </message>
+    <message>
+        <source>. Bitte die Summen nachsehen, wenn kein Zettel abweicht. Stimmt es so: %1→ geht weiter.</source>
+        <translation>. Please check the totals unless a sheet deviates. If it is correct: %1→ continues.</translation>
+    </message>
+    <message>
+        <source>✓ Kreuzzahl stimmt. Eingabe übernimmt den Zettel.</source>
+        <translation>✓ Number of marks is correct. Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>Auf diesem Zettel ist noch kein Kreuz eingetragen. Bild ab geht zum nächsten Zettel.</source>
+        <translation>This sheet has no mark entered yet. Page Down goes to the next sheet.</translation>
+    </message>
+    <message>
+        <source>Vermerken</source>
+        <translation>Record</translation>
+    </message>
+    <message>
+        <source>Vermerk ersetzen</source>
+        <translation>Replace note</translation>
+    </message>
+    <message>
+        <source>Für Nr. %1 ist schon vermerkt: %2.
+
+Durch „%3“ ersetzen? Das wird im Turnierbericht vermerkt.</source>
+        <translation>No. %1 already has a note: %2.
+
+Replace it with “%3”? This is recorded in the competition report.</translation>
+    </message>
+    <message>
+        <source>Ersetzen</source>
+        <translation>Replace</translation>
+    </message>
+    <message>
+        <source>Auch in der laufenden Runde: dort schon erfasste Wertungen streichen</source>
+        <translation>Also in the current round: delete the marks already entered there</translation>
+    </message>
+    <message>
+        <source>Das gilt schon in der laufenden Runde: Seine Wertungen dieser Runde werden gelöscht, die Runde wird ohne ihn zu Ende gewertet.</source>
+        <translation>This applies to the current round already: the adjudicator’s marks of this round are deleted and the round is completed without them.</translation>
+    </message>
+    <message>
+        <source>disqualifiziert</source>
+        <translation>disqualified</translation>
+    </message>
+    <message>
+        <source>Begründung (steht im Turnierbericht):</source>
+        <translation>Reason (appears in the competition report):</translation>
+    </message>
+    <message>
+        <source>Ohne Begründung bleibt es bei der Qualifikation.</source>
+        <translation>Without a reason the qualification step stays open.</translation>
     </message>
 </context>
 <context>
@@ -8758,16 +8902,44 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>Only %1 qualify</translation>
     </message>
     <message>
-        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zur nächsten Zeile, am Ende zum nächsten offenen Zettel; Bild ab/auf blättert.</source>
-        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next row and, at the end, to the next open sheet; Page down/up browses.</translation>
-    </message>
-    <message>
         <source>Alle Zettel dieser Runde sind vollständig.</source>
         <translation>All sheets of this round are complete.</translation>
     </message>
     <message>
-        <source>Die seit dem Öffnen erfassten Wertungen werden verworfen. Fortfahren?</source>
-        <translation>The marks entered since opening will be discarded. Continue?</translation>
+        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Eingabe springt zur nächsten Zeile, am Ende zum nächsten Tanz, danach zum nächsten Wertungsrichter; Bild ab/auf blättert ebenso. Jeder Wert ist sofort gespeichert.</source>
+        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next row, at the end to the next dance, then to the next adjudicator; Page Down/Up moves the same way. Every value is saved at once.</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Zum Grund fehlen noch die Abzugspunkte; ohne Punkte wird er nicht gespeichert.</source>
+        <translation>The deduction points for this reason are missing; without points it is not saved.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Zetteln vollständig</source>
+        <translation>%1 of %2 sheets complete</translation>
+    </message>
+    <message>
+        <source>%1 · zuletzt übernommen: ✓ %2</source>
+        <translation>%1 · last accepted: ✓ %2</translation>
+    </message>
+    <message>
+        <source>Nicht übernommen: %1</source>
+        <translation>Not applied: %1</translation>
+    </message>
+    <message>
+        <source>Die seit dem Öffnen gemachten Eingaben werden verworfen.</source>
+        <translation>The entries made since opening are discarded.</translation>
+    </message>
+    <message>
+        <source>Änderungen an Gruppen, Toleranz, Ausfällen oder der Folgerunde werden verworfen. Erfasste Wertungen bleiben gespeichert.</source>
+        <translation>Changes to groups, tolerance, withdrawals or the next round are discarded. Entered scores stay saved.</translation>
+    </message>
+    <message>
+        <source>Verwerfen</source>
+        <translation>Discard</translation>
     </message>
 </context>
 <context>
@@ -15439,6 +15611,10 @@ The expected procedure is shown above. The majority of marks decides how many co
         <source>Trotzdem anlegen</source>
         <translation>Create anyway</translation>
     </message>
+    <message>
+        <source>disq.</source>
+        <translation>DSQ</translation>
+    </message>
 </context>
 <context>
     <name>tz::Seite</name>
@@ -16682,6 +16858,30 @@ Change to the free No. %5?</translation>
     <message>
         <source>Stichrunde um Platz %1</source>
         <translation>Dance-off for place %1</translation>
+    </message>
+    <message>
+        <source>Wertungszettel des ausgewählten Wertungsrichters</source>
+        <translation>Marking sheet of the selected adjudicator</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.</source>
+        <translation>There is no place %1 in this round, only 1 to %2.</translation>
+    </message>
+    <message>
+        <source>⚠ %1: Jeder Platz von 1 bis %2 muss genau einmal vorkommen.</source>
+        <translation>⚠ %1: every place from 1 to %2 must occur exactly once.</translation>
+    </message>
+    <message>
+        <source>Die eingegebenen Plätze sind noch nicht übernommen. Verwerfen?</source>
+        <translation>The places entered have not been accepted yet. Discard them?</translation>
+    </message>
+    <message>
+        <source>Verwerfen</source>
+        <translation>Discard</translation>
     </message>
 </context>
 <context>

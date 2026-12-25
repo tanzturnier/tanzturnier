@@ -67,15 +67,22 @@ public:
     void trageEin(int zeile, int spalte, int wert);
     // Erstes Feld wählen, Fokus setzen, angefangene Zifferneingabe verwerfen.
     void setzeAnfang();
+    // Eingabe übernimmt aus jedem Feld (nach einer berichtigten Abweichung), nicht erst am letzten.
+    void setzeUeberallUebernehmen(bool an) { m_ueberall = an; }
+    // Anfangsbuchstaben der Wertungsrichter: Alt + Buchstabe holt den Zettel.
+    void setzeKennungen(const QString &buchstaben) { m_kennungen = buchstaben; }
 
 signals:
     void wertGeaendert(int zeile, int spalte, int wert);
     void fertigUndWeiter();
     void blaettern(int richtung);
     void amZettelende();
+    void letztesFeld();             // das letzte Feld ist getippt; weitere Werte nimmt der Zettel nicht an
+    void kennungGewaehlt(QChar kennung);
     void ungueltigerPlatz(int platz); // nichts eingetragen, die Marke bleibt stehen
 
 protected:
+    bool event(QEvent *e) override; // Alt + Kennbuchstabe vor den Menükürzeln
     void keyPressEvent(QKeyEvent *e) override;
     void paintEvent(QPaintEvent *e) override; // Trennlinie zwischen den Zettelseiten
 
@@ -89,6 +96,10 @@ private:
     int m_paare = 0;
     int m_puffer = 0;                       // erste Ziffer eines zweistelligen Platzes, steht schon im Feld
     std::pair<int, int> m_pufferFeld{-1, -1};
+    bool m_voll = false;     // letztes Feld getippt: eine Taste zu viel darf es nicht überschreiben
+    bool m_ueberall = false;
+    QString m_kennungen;
+    QElapsedTimer m_gewechselt; // läuft ab dem Zettelwechsel bis zur ersten Eingabe
     std::pair<int, int> m_nachEingabe{-1, -1}; // Feld, in das die letzte Eingabe weitergesprungen ist
 };
 
@@ -122,6 +133,11 @@ public:
     void setzeMeldung(std::function<void(const QString &, const QString &)> f) { m_meldung = std::move(f); }
     void setzeUhr(std::function<std::string()> f) { m_uhr = std::move(f); }
 
+protected:
+    void keyPressEvent(QKeyEvent *e) override;
+
+public:
+
     // Ohne Dialog (Knöpfe rufen sie nach ihrer Abfrage; auch Selbsttest).
     void setzeAnwesenheit(int startnummer, Anwesenheit a);
     void alleAnwesend();
@@ -132,7 +148,7 @@ public:
     void entferneSchrittvermerkFuer(int startnummer);
     bool schrittkontrolleFreigegeben() const;
     // weiterOhne: mit den übrigen weiterwerten; false, wenn dafür zu wenige bleiben (Meldung).
-    bool wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool weiterOhne);
+    bool wertungsrichterFaelltAus(int wrId, const QString &begruendung, bool weiterOhne, bool auchLaufendeRunde = false);
     // Letzten Ausfall oder Ersatz zurücknehmen, mit Rückfrage und Vermerk; false = gesperrt (Meldung) oder verneint.
     bool nimmWrWechselZurueck();
     // F2: Ersatzwertungsrichter nach pruefeWertungsrichterErsatz (vor Beginn
@@ -199,6 +215,8 @@ public:
     QSpinBox *gruppenFeld() const { return m_gruppen; }
     QPushButton *losKnopf() const { return m_losen; }
     QPushButton *externKnopf() const { return m_extern; }
+    // Rückzug vor der Runde; nachruecker 0 = niemand rückt nach.
+    void zieheZurueck(int startnummer, bool entschuldigt, int nachruecker);
     QPushButton *nachrueckKnopf() const { return m_nachruecken; }
     QPushButton *weiterKnopf() const { return m_weiter; }
     QPushButton *zurueckKnopf() const { return m_zurueck; }
@@ -283,11 +301,17 @@ private:
 
     void zettelWert(int zeile, int spalte, int wert);
     void zettelEnde();
+    void pruefeNachEingabe(int spalte); // Ton und Text zum eben geänderten Zettel
+    bool zettelLeer() const;
+    QStringList abweichungenText() const; // „Tango 5 statt 6“, je Tanz des gewählten Zettels
+    void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
     void zeigeZettelseite();
     void zeigeSummenstand(); // Kontrolle: alle Kreuze gegen Wertungsrichter × Tänze × Vorgabe
+    bool summenWeichenAb() const; // alles eingegeben, die Summe aller Kreuze stimmt aber nicht
     void summeWeiter(int zeile); // Kreuzsummen: nächstes Paar, nach dem letzten das erste offene oder „Weiter“
     // Nach einer geänderten Wertung: gedruckte Ergebnisliste und Bericht gelten nicht mehr als erstellt.
     void wertungGeaendert();
+    void fokusAjs(); // „Wertungen erfassen …“, wenn alles da ist „Weiter“
     int schnittvorschlag() const; // Paare des Vorschlags, 0 = keiner
     // Nach dem Schrittwechsel: Fokus auf die nächste Hauptaktion; ein zweiter Druck im selben Zug gilt nicht.
     void fokusNachSchritt();
@@ -300,11 +324,15 @@ private:
     bool gerichtswechselAbDieserRunde() const;
     QString wrWechselText() const; // letzter Ausfall oder Ersatz in Worten; leer = keiner
     void nachrueckDialog();
+    void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
     void nachmeldeDialog();
     void rolleGewaehlt(bool beisitzer);
 
+    bool m_zettelGeaendert = false;    // seit der Zettel offen ist
+    bool m_abweichungGemeldet = false; // Meldung steht, bis alle Tänze stimmen
+    bool m_strgUebernimmt = false;     // Abweichung gemeldet und seither nichts geändert
     RundenSeite *m_runden;
     QObject *m_radsperre; // Mausrad verstellt keine Felder in rollenden Listen und Seiten
     bool m_fuellt = false;
@@ -367,7 +395,7 @@ private:
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;
-    QPushButton *m_losen, *m_extern, *m_nachruecken;
+    QPushButton *m_losen, *m_extern, *m_nachruecken, *m_rueckzug;
     QPushButton *m_wrGruppen = nullptr;
     QGroupBox *m_losGruppe = nullptr;
     // Wertung
@@ -385,7 +413,6 @@ private:
     QCheckBox *m_zettelFertig;
     QLabel *m_zettelTasten = nullptr; // Platzierungsrunde: Strg+Eingabe, sonst am Haken
     QElapsedTimer m_schrittUhr; // seit dem letzten Schrittwechsel, gegen doppeltes Enter
-    int m_vorschlagVorher = 0;  // Schnittvorschlag beim Eintritt in die Erfassung
     std::pair<int, int> m_erfasst{-1, -1}; // Turnier und Runde, deren Erfassung begonnen ist
     QLabel *m_zettelStand;
     EingabeTabelle *m_summen;

@@ -272,7 +272,7 @@ QJsonObject teilZwischenstand(const Veranstaltung &v, const Turnier &t, int ri)
     QJsonArray ausgeschieden;
     for (const AusgeschiedenesPaar &p : ausgeschiedenePaare(t, k)) {
         QJsonObject z = starterJson(v, t, p.startnummer);
-        z["platz"] = q(platzText(Platzbereich{p.platzVon, p.platzBis}));
+        z["platz"] = p.platzVon > 0 ? q(platzText(Platzbereich{p.platzVon, p.platzBis})) : QStringLiteral("disq.");
         if (!p.ohneKreuze)
             z["kreuze"] = p.kreuze;
         ausgeschieden.append(z);

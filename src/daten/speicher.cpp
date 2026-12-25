@@ -430,6 +430,8 @@ QJsonObject json(const Runde &r)
     }
     if (r.schnitt > 0)
         o["schnitt"] = r.schnitt;
+    if (r.schnittVorschlag > 0)
+        o["schnittVorschlag"] = r.schnittVorschlag;
     if (!r.schnittBegruendung.empty())
         o["schnittBegruendung"] = q(r.schnittBegruendung);
     if (!r.beendet.empty())
@@ -558,6 +560,7 @@ Runde runde(const QJsonValue &v, int format)
     }
     r.schnitt = o["schnitt"].toInt();
     r.schnittBegruendung = s(o["schnittBegruendung"]);
+    r.schnittVorschlag = o["schnittVorschlag"].toInt();
     r.beendet = s(o["beendet"]);
     if (o["verfahren"].toString() == QLatin1String("ajs")) {
         r.verfahren = Wertungsverfahren::Ajs;
