@@ -463,6 +463,7 @@ sequenceDiagram
   2. PIN-Eingabe: Die App fragt alle Rechner, der zuständige antwortet mit einem Schein (2 min, einmal gültig). Damit öffnet sie dessen Seite und trennt die übrigen Verbindungen.
   3. Nach der Quittung (bei AJS nach dem letzten Tanz) kehrt sie nach 10 s zurück und verbindet sich wieder mit allen. Liegt noch Ungesendetes auf dem Gerät, bleibt sie stehen.
   - Bindungen und Zuordnungen stehen in `<name>.digi`. Wem ein Digi gehört, entscheidet die App: Der erste Rechner behält es bis 60 s nach seinem letzten Lebenszeichen.
+- Ausführlich in eigenem arc42-Dokument: [`digi-kommunikation.md`](digi-kommunikation.md) (Kanäle, Abläufe bei Störungen, Fristen, Sicherheit).
 - Geprüft durch `tst_digi`, den Selbsttest (`digiTest`) und `tests/digi-live.mjs` (nicht in CTest). Echte Geräte sind nicht geprüft.
 
 ### 6.5 Druck über Vorschau [gebaut]
@@ -1331,3 +1332,4 @@ flowchart LR
 | 2026-12-25 | Updates (5.1, ADR-30): Modul `src/update`, Suche beim Start und im Menü, Einspielen mit Neustart, Hochladen per FTPS aus den Paketskripten, `download.tanzturnier.app`; Test `tst_update`, `docs/updates.md` | Nutzerauftrag |
 | 2026-12-25 | Linux-Paket `.deb` (7.1): Qt bleibt im Paket, übrige Bibliotheken als Abhängigkeiten; x86-64 geht über `paketablage` als `linux-deb` auf den Download-Server (ADR-30); Architektur in `pruefen.sh` wählbar; Abbruch, wenn sich der Quellstand während des Baus ändert | Nutzerauftrag |
 | 2026-12-25 | Digi-App: Suche per DNS-SD und verschlüsselte Verbindung zu allen Turnierrechnern, PIN-Freigabe je Turnier, feste Bindung und Zuordnung, Digi-Übersicht (3.2, 4, 5.1, 6.3, 7, 8.7, Q11, R5, ADR-04 ergänzt, ADR-31 neu); Module `digisuche`, `digiverbindungen`, `app/digiuebersicht`; Tests `tst_digisuche`, `tst_digiverbindungen`, `ZentraleTest` | Nutzerauftrag |
+| 2026-12-25 | Digi-Kommunikation als eigenes arc42-Dokument `digi-kommunikation.md`, Verweis in 6.3 | Nutzerauftrag |

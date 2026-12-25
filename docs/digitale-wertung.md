@@ -2,6 +2,7 @@
 
 Stand 2026-12-19. Wertungsrichter werten auf dem eigenen Handy oder Tablet im Browser. Der Turnierrechner nimmt die Bögen an.
 Dieselbe Seite läuft auch in der App für Android und iOS mit Sperre gegen Verlassen (`digi-app.md`).
+Architektur der Kommunikation zwischen Digi und Turnierrechner: `architektur/digi-kommunikation.md`.
 
 ## Im Turnierfenster
 
