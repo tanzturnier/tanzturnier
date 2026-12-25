@@ -186,6 +186,10 @@ public:
     QLabel *datumHinweis() const { return m_datumHinweis; }
     void fassungGewaehlt();
     // Eigene Regelwerke (ADR „Regelwerk als Daten“); öffentlich für den Selbsttest.
+    // Startnummern an alle Gemeldeten vergeben; ohne Dialog für den Selbsttest.
+    void oeffneNummernvergabe();
+    bool vergebeNummern(bool wdsfZuerst, int uebrigeAb, QString *fehler = nullptr);
+    QLabel *nummernHinweis() const { return m_nummernHinweis; }
     bool spieleRegelwerkEin(const QString &pfad);
     bool exportiereRegelwerk(const QString &pfad);
     QLabel *fassungInfo() const { return m_fassungInfo; }
@@ -209,6 +213,10 @@ private:
     QLineEdit *m_veranstalter, *m_veranstalterLtv, *m_ausrichter, *m_ausrichterLtv;
     QDateEdit *m_von, *m_bis;
     QComboBox *m_modus;
+    QPushButton *m_nummernVergeben = nullptr;
+    QLabel *m_nummernHinweis = nullptr;
+    void zeigeNummernHinweis();
+    QString nummernvergabeGesperrt() const; // Grund oder leer
     QLabel *m_zusammenfassung;
     FormSpiegel *m_spiegel = nullptr; // Anzeige in Systemelementen, sonst Qt-Felder
 };

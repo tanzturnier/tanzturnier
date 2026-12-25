@@ -600,7 +600,9 @@ struct Turnierstaette {
     std::string ort;
 };
 
-enum class StartnummernModus { Einheitlich, JeTurnier };
+// Reichweite einer Startnummer (kern/startnummern.h): die ganze Veranstaltung,
+// ein Turnier oder ein Turniertag (JeTag additiv 2026-12-25).
+enum class StartnummernModus { Einheitlich, JeTurnier, JeTag };
 
 // Urkundendruck: komplett oder nur Textfelder „auf Vordruck“ (Abstände in mm).
 struct Urkundeneinstellung {
@@ -698,6 +700,10 @@ struct Veranstaltung {
     Verein veranstalter;
     Verein ausrichter;
     StartnummernModus startnummernModus = StartnummernModus::Einheitlich;
+    // Große Veranstaltungen (additiv 2026-12-25): dreistellige Nummern nur an Starter,
+    // die ein WDSF-Turnier tanzen; alle übrigen ab `startnummernUebrigeAb`.
+    bool startnummernWdsfZuerst = false;
+    int startnummernUebrigeAb = 1000;
     // Aufstiegspunkte und Platzierungen berechnen und anzeigen. Vorgabe aus:
     // ab 2027 rechnet der Verband sie nach dem Upload (Nutzer, 2026-12-19).
     bool aufstiegBerechnen = false;

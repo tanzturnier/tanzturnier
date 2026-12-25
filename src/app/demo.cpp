@@ -19,6 +19,7 @@
 #include "druckdialog.h"
 #include "vorschau.h"
 #include "displaysdialog.h"
+#include "startnummerndialog.h"
 #include "zeitplanseite.h"
 #include "sicherungsdialog.h"
 #include <QJsonObject>
@@ -659,6 +660,35 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
                && findeStarter(f.veranstaltung(), 1)->globaleNummer == 11
                && findeStarter(f.veranstaltung(), 12)->globaleNummer == 22,
            QStringLiteral("Startnummern-Modus: je Turnier und zurück zu einheitlich übernimmt die Nummern"));
+
+    // Startnummern vergeben: dreistellige zuerst für das WDSF-Turnier, Rest ab 1000.
+    {
+        Veranstaltung w = demo;
+        w.turniere[1].turnierform = "WDSF Open";
+        for (Turnier &t : w.turniere) {
+            t.runden.clear();
+            for (Meldung &m : t.meldungen)
+                m.anwesenheit = Anwesenheit::Offen;
+        }
+        f.setzeVeranstaltung(w);
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        warte();
+        StartnummernvergabeDialog d(f.veranstaltung());
+        const bool ohneNot = d.wdsfWahl()->isEnabled() && !d.wdsfWahl()->isChecked();
+        d.wdsfWahl()->setChecked(true);
+        const bool vorschau = d.vorschau()->text().contains(QStringLiteral("mit WDSF-Turnier (Nr. 10–"))
+                              && d.vorschau()->text().contains(QStringLiteral("(Nr. 1000"));
+        const bool ok = f.veranstaltungSeite()->vergebeNummern(d.wdsfZuerst(), d.uebrigeAb());
+        const Veranstaltung &n = f.veranstaltung();
+        pruefe(ohneNot && vorschau && ok && n.startnummernWdsfZuerst
+                   && std::all_of(n.turniere[1].meldungen.begin(), n.turniere[1].meldungen.end(),
+                                  [](const Meldung &m) { return m.startnummer >= 10 && m.startnummer <= 999; })
+                   && std::any_of(n.turniere[0].meldungen.begin(), n.turniere[0].meldungen.end(),
+                                  [](const Meldung &m) { return m.startnummer >= 1000; }),
+               QStringLiteral("Startnummern vergeben: WDSF-Turnier dreistellig, übrige ab 1000, Vorschau nennt beides"));
+        f.veranstaltungSeite()->modusGewaehlt(static_cast<int>(StartnummernModus::JeTag));
+        pruefe(f.veranstaltung().startnummernModus == StartnummernModus::JeTag, QStringLiteral("Startnummern-Modus je Turniertag gewählt"));
+    }
 
     // Wertungsrichter: ankreuzen und Zuteilung kopieren.
     f.setzeVeranstaltung(demo);

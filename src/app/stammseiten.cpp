@@ -913,7 +913,9 @@ void StarterSeite::zeigeDetail()
     m_nummer->setEnabled(einheitlich);
     m_nummer->setValue(x.globaleNummer);
     m_nummerHinweis->setText(einheitlich ? tr("gilt in allen Turnieren")
-                                         : tr("je Turnier – in der Startliste des Turniers ändern"));
+                             : m_k.v->startnummernModus == StartnummernModus::JeTag
+                                 ? tr("je Turniertag – in der Startliste eines Turniers ändern")
+                                 : tr("je Turnier – in der Startliste des Turniers ändern"));
 
     m_teilnahme->clear();
     for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
@@ -974,7 +976,16 @@ void StarterSeite::detailGeaendert()
     Starter *s = starter();
     if (m_fuellt || !s)
         return;
-    s->art = static_cast<StarterArt>(m_art->currentIndex());
+    if (const auto art = static_cast<StarterArt>(m_art->currentIndex()); art != s->art) {
+        // Paare, Einzelstarter und Teams haben getrennte Nummernkreise: Die Nummer kann dort schon vergeben sein.
+        if (!starterartMoeglich(*m_k.v, s->id, art)) {
+            const QSignalBlocker b(m_art);
+            m_art->setCurrentIndex(static_cast<int>(s->art));
+            m_nummerHinweis->setText(tr("Art nicht geändert: Die Nummer trägt dort schon ein anderer Starter. Zuerst die Nummer ändern."));
+            return;
+        }
+        s->art = art;
+    }
     s->partner.vorname = ss(m_herrVor->text());
     s->partner.nachname = ss(m_herrNach->text());
     s->partner.dtvId = ss(m_herrDtv->text());

@@ -204,7 +204,7 @@ Dokument gesamteStartliste(const Veranstaltung &v)
     }
     std::vector<Eintrag> liste;
     for (auto &[id, e] : nachStarter) {
-        if (e.s->globaleNummer > 0)
+        if (v.startnummernModus == StartnummernModus::Einheitlich && e.s->globaleNummer > 0)
             e.nummer = e.s->globaleNummer;
         liste.push_back(e);
     }

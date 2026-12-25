@@ -1275,6 +1275,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             h.push_back(satz("Kein Beisitzer benannt."));
         for (const std::string &x : sonderstartDoppelmeldungen(v, t))
             h.push_back(x);
+        if (const std::string n = wdsfNummernHinweis(v, t); !n.empty())
+            h.push_back(n);
         // Equality-Paare (TSO 2027 Anhang 8): Zulassung nur als Hinweis.
         for (const std::string &x : zulassungshinweiseImTurnier(v, t))
             h.push_back(x);
@@ -1297,6 +1299,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             offen += startet(m) && m.anwesenheit == Anwesenheit::Offen;
         for (const std::string &x : sonderstartDoppelmeldungen(v, t))
             h.push_back(x);
+        if (const std::string n = wdsfNummernHinweis(v, t); !n.empty())
+            h.push_back(n);
         for (const std::string &x : zulassungshinweiseImTurnier(v, t)) // Equality-Paare (Anhang 8)
             h.push_back(x);
         for (const std::string &x : doppelstarthinweiseImTurnier(v, t)) // Doppelstart (F I 5.3)

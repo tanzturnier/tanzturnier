@@ -167,6 +167,153 @@ private slots:
         QCOMPARE(meldungVon(a, 1)->startnummer, 1);
     }
 
+    // Getrennte Nummernkreise: Paar und Solist dürfen dieselbe Nummer tragen.
+    void startnummernJeStarterart()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
+        Turnier &a = v.turniere[0];
+        Turnier &b = v.turniere[1];
+        v.starter[2].art = StarterArt::Einzel;
+        QCOMPARE(melde(v, a, 1).startnummer, 1);
+        QCOMPARE(melde(v, a, 2).startnummer, 2);
+        QCOMPARE(melde(v, b, 3).startnummer, 1); // Solist: eigener Kreis
+        QVERIFY(einheitlichMoeglich(v));
+        QVERIFY(startnummerFrei(v, b, 2, 3));
+        QVERIFY(!startnummerFrei(v, a, 1, 2)); // unter Paaren nie doppelt
+        QVERIFY(!startnummerFrei(v, a, 1, 3)); // im selben Turnier auch nicht über die Art hinweg
+        QVERIFY(!startnummerFrei(v, b, 2, 99)); // unbekannte Art: im Zweifel belegt
+        QVERIFY(startnummerFrei(v, b, 2, 99, StarterArt::Einzel));
+        // Der Solist würde als Paar mit Nr. 1 zusammenstoßen.
+        QVERIFY(!starterartMoeglich(v, 3, StarterArt::Paar));
+        QVERIFY(setzeStartnummer(v, b, 3, 7));
+        QVERIFY(starterartMoeglich(v, 3, StarterArt::Paar));
+    }
+
+    void startnummernJeTag()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::JeTag);
+        v.datumVon = "2027-05-01";
+        Turnier c;
+        c.id = 3;
+        v.turniere.push_back(c);
+        v.turniere[0].datum = "2027-05-01";
+        v.turniere[1].datum = "2027-05-02";
+        v.turniere[2].datum = ""; // ohne Datum: erster Tag
+        QCOMPARE(melde(v, v.turniere[0], 1).startnummer, 1);
+        QCOMPARE(melde(v, v.turniere[0], 2).startnummer, 2);
+        QCOMPARE(melde(v, v.turniere[2], 2).startnummer, 2); // selber Tag, selbe Nummer
+        QVERIFY(brauchtNeueNummer(v, v.turniere[1], 2));
+        QCOMPARE(melde(v, v.turniere[1], 3).startnummer, 1); // neuer Tag zählt neu
+        QCOMPARE(melde(v, v.turniere[1], 2).startnummer, 2);
+        QCOMPARE(v.starter[1].globaleNummer, 0);
+        QVERIFY(setzeStartnummer(v, v.turniere[0], 2, 9)); // wirkt am ganzen Tag, nur dort
+        QCOMPARE(meldungVon(v.turniere[2], 2)->startnummer, 9);
+        QCOMPARE(meldungVon(v.turniere[1], 2)->startnummer, 2);
+        QVERIFY(nummernPassenZu(v, StartnummernModus::JeTag));
+        QVERIFY(!nummernPassenZu(v, StartnummernModus::Einheitlich));
+        v.turniere[1].datum = "2027-05-01"; // verlegt: jetzt zwei Nummern an einem Tag
+        QVERIFY(!nummernPassenZu(v, StartnummernModus::JeTag));
+    }
+
+    // 1200 Paare, 300 davon in einem WDSF-Turnier; dazu Solisten.
+    void startnummernWdsfZuerst()
+    {
+        Veranstaltung v;
+        Turnier dtv, wdsf, solo;
+        dtv.id = 1;
+        wdsf.id = 2;
+        wdsf.turnierform = "WDSF Open";
+        solo.id = 3;
+        v.turniere = {dtv, wdsf, solo};
+        for (int i = 1; i <= 1240; ++i) {
+            Starter s;
+            s.id = i;
+            s.art = i > 1200 ? StarterArt::Einzel : StarterArt::Paar;
+            s.partner.wdsfId = "1000" + std::to_string(i); // alle haben eine Kennung: ohne Belang
+            v.starter.push_back(s);
+            const bool w = i > 900 && i <= 1200;
+            melde(v, v.turniere[i > 1200 ? 2 : 0], i);
+            if (w)
+                melde(v, v.turniere[1], i);
+        }
+        meldungVon(v.turniere[1], 1200)->status = Meldestatus::Abgemeldet; // tanzt nicht
+        QVERIFY(!wdsfNummernHinweis(v, v.turniere[1]).empty());
+        v.startnummernWdsfZuerst = true;
+        const Nummernvergabe e = vergebeStartnummern(v);
+        QVERIFY(e.fehler.empty());
+        QCOMPARE(e.kreise.size(), size_t(2));
+        QCOMPARE(e.kreise[0].wdsf.anzahl, 299);
+        QCOMPARE(e.kreise[0].wdsf.von, 10);
+        QCOMPARE(e.kreise[0].wdsf.bis, 308);
+        QCOMPARE(e.kreise[0].uebrige.anzahl, 901);
+        QCOMPARE(e.kreise[0].uebrige.von, 1000);
+        QCOMPARE(e.kreise[0].uebrige.bis, 1900);
+        QCOMPARE(e.kreise[1].uebrige.von, 1); // Solisten ohne WDSF-Turnier zählen ab 1
+        QCOMPARE(e.kreise[1].uebrige.bis, 40);
+        QVERIFY(einheitlichMoeglich(v));
+        QCOMPARE(wdsfNummernHinweis(v, v.turniere[1]), std::string());
+        QCOMPARE(meldungVon(v.turniere[0], 901)->startnummer, meldungVon(v.turniere[1], 901)->startnummer);
+        QCOMPARE(v.starter[900].globaleNummer, 10);
+        // Nachmeldungen folgen derselben Teilung.
+        for (int id : {2001, 2002}) {
+            Starter s;
+            s.id = id;
+            v.starter.push_back(s);
+        }
+        QCOMPARE(melde(v, v.turniere[1], 2001).startnummer, 309);
+        QCOMPARE(melde(v, v.turniere[0], 2002).startnummer, 1901);
+        // Vierstellig und dann noch zum WDSF-Turnier: Nummer bleibt, der Hinweis nennt sie.
+        QCOMPARE(melde(v, v.turniere[1], 1).startnummer, 1000);
+        QVERIFY(wdsfNummernHinweis(v, v.turniere[1]).find("1000") != std::string::npos);
+        // Eingecheckt oder Turnier begonnen: Nummer bleibt, niemand sonst bekommt sie.
+        meldungVon(v.turniere[0], 5)->startnummer = 0;
+        QVERIFY(setzeStartnummer(v, v.turniere[0], 5, 10 + 700));
+        meldungVon(v.turniere[0], 5)->anwesenheit = Anwesenheit::Anwesend;
+        const Nummernvergabe f = vergebeStartnummern(v);
+        QCOMPARE(f.kreise[0].behalten, 1);
+        QCOMPARE(meldungVon(v.turniere[0], 5)->startnummer, 710);
+        QVERIFY(einheitlichMoeglich(v));
+    }
+
+    void startnummernZuVieleWdsf()
+    {
+        Veranstaltung v;
+        Turnier t;
+        t.id = 1;
+        t.turnierform = "WDSF Open";
+        v.turniere = {t};
+        for (int i = 1; i <= 991; ++i) {
+            Starter s;
+            s.id = i;
+            v.starter.push_back(s);
+            Meldung m;
+            m.starterId = i;
+            m.startnummer = i;
+            v.turniere[0].meldungen.push_back(m);
+        }
+        v.startnummernWdsfZuerst = true;
+        QVERIFY(!vergebeStartnummern(v).fehler.empty()); // 990 Nummern für 991 Paare
+        QCOMPARE(v.turniere[0].meldungen[990].startnummer, 991); // nichts geändert
+        v.turniere[0].meldungen.pop_back();
+        v.starter.pop_back();
+        QVERIFY(vergebeStartnummern(v).fehler.empty());
+        QCOMPARE(v.turniere[0].meldungen[989].startnummer, 999);
+    }
+
+    void startnummernVergabeJeTurnier()
+    {
+        Veranstaltung v = beispiel(StartnummernModus::JeTurnier);
+        v.turniere[1].turnierform = "WDSF Open";
+        melde(v, v.turniere[0], 2);
+        melde(v, v.turniere[0], 1);
+        QCOMPARE(melde(v, v.turniere[1], 3).startnummer, 10);
+        const Nummernvergabe e = vergebeStartnummern(v);
+        QCOMPARE(e.kreise.size(), size_t(2));
+        QCOMPARE(meldungVon(v.turniere[0], 1)->startnummer, 1); // Reihenfolge der Starterliste
+        QCOMPARE(meldungVon(v.turniere[0], 2)->startnummer, 2);
+        QCOMPARE(meldungVon(v.turniere[1], 3)->startnummer, 10);
+    }
+
     void meldungEntfernen()
     {
         Veranstaltung v = beispiel(StartnummernModus::JeTurnier);

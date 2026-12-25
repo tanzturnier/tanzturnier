@@ -1041,3 +1041,5 @@ QT_TRANSLATE_NOOP("Kern", "Ausfall von Wertungsrichter %1 zurückgenommen; das b
 QT_TRANSLATE_NOOP("Kern", "ohne Angabe"),
 QT_TRANSLATE_NOOP("Kern", "Name des Wertungsrichters %1 geändert: %2 → %3"),
 QT_TRANSLATE_NOOP("Kern", "Verein des Wertungsrichters %1 geändert: %2 → %3"),
+QT_TRANSLATE_NOOP("Kern", "WDSF-Turnier: Startnummern müssen zwischen %1 und %2 liegen (WDSF Rules D.4.5). Zu ändern: %3."),
+QT_TRANSLATE_NOOP("Kern", "%1 Starter tanzen WDSF-Turniere, das sind %2 mehr, als Nummern von %3 bis %4 frei sind."),

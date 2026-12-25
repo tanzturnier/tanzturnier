@@ -1356,6 +1356,29 @@ private slots:
         QVERIFY(startnummern(w, alle).fehler.contains(QStringLiteral("je Turnier")));
         w.startnummernModus = StartnummernModus::Einheitlich;
         QVERIFY(startnummern(w, alle).fehler.isEmpty());
+        // Getrennte Nummernkreise: Ein Solist mit der Nummer eines Paares bekommt sein eigenes Blatt.
+        {
+            Veranstaltung x = w;
+            const std::vector<int> vorher = startnummernFuer(x, alle);
+            Starter solo;
+            solo.id = naechsteId(x.starter);
+            solo.art = StarterArt::Einzel;
+            solo.partner.nachname = "Solist";
+            solo.globaleNummer = vorher.front();
+            x.starter.push_back(solo);
+            Turnier t;
+            t.id = naechsteId(x.turniere);
+            Meldung m;
+            m.starterId = solo.id;
+            m.startnummer = vorher.front();
+            t.meldungen.push_back(m);
+            x.turniere.push_back(t);
+            const std::vector<int> nachher = startnummernFuer(x, alle);
+            QCOMPARE(nachher.size(), vorher.size() + 1);
+            QCOMPARE(nachher.back(), vorher.front());
+            QCOMPARE(startnummernWerte(x, -1, vorher.front(), {}, {}, DruckSprache::Deutsch, solo.id).value(QStringLiteral("paar")),
+                     QStringLiteral("Solist"));
+        }
         // Urkunden: Auswahl und Vordruck
         Urkundenauftrag ua;
         const int alleUrkunden = static_cast<int>(urkunden(w, ua).freieSeiten.size());

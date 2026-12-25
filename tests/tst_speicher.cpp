@@ -581,6 +581,22 @@ private slots:
         QVERIFY(!fehler.isEmpty());
     }
 
+    // Vergabe je Turniertag und dreistellige Nummern für WDSF (additiv 2026-12-25).
+    void startnummernvergabe()
+    {
+        Veranstaltung v = beispiel();
+        QVERIFY(!nachJson(v).contains("startnummernWdsfZuerst"));
+        QVERIFY(!nachJson(v).contains("startnummernUebrigeAb"));
+        v.startnummernModus = StartnummernModus::JeTag;
+        v.startnummernWdsfZuerst = true;
+        v.startnummernUebrigeAb = 500;
+        Veranstaltung w;
+        QVERIFY(ausJson(nachJson(v), w));
+        QCOMPARE(w.startnummernModus, StartnummernModus::JeTag);
+        QVERIFY(w.startnummernWdsfZuerst);
+        QCOMPARE(w.startnummernUebrigeAb, 500);
+    }
+
     void unbekannteEnumWerteFallenAufStandardZurueck()
     {
         QJsonObject json = nachJson(beispiel());

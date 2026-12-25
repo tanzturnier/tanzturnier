@@ -367,7 +367,10 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             b.starterZuTeilnehmer.insert(p.id, s->id);
         if (s && inListe.contains(s->id) && gemeldet)
             return true; // doppelt in der Liste
-        const bool nummerFrei = startnummerFrei(v, turnier, p.startnummer, s ? s->id : 0);
+        const StarterArt art = p.art == WdsfTeilnehmerart::Team ? StarterArt::Team
+                               : p.art == WdsfTeilnehmerart::Einzel || p.athleten.size() == 1 ? StarterArt::Einzel
+                                                                                               : StarterArt::Paar;
+        const bool nummerFrei = startnummerFrei(v, turnier, p.startnummer, s ? s->id : 0, s ? s->art : art);
         if (!zweiterLauf && !nummerFrei && !gemeldet)
             return false;
         if (!gemeldet && begonnen) {
@@ -397,7 +400,7 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         } else if (!s) {
             Starter neu;
             neu.id = naechsteId(v.starter);
-            neu.art = p.art == WdsfTeilnehmerart::Einzel || p.athleten.size() == 1 ? StarterArt::Einzel : StarterArt::Paar;
+            neu.art = art;
             if (!p.athleten.isEmpty())
                 neu.partner = person(p.athleten.first());
             else
