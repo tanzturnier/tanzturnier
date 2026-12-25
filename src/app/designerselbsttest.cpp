@@ -221,12 +221,33 @@ void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const
         const bool vorgabe = wahl->currentData().toString() == QLatin1String(kNummerStandard) && !d.uebernimm(w, true)
                              && w.startnummernLayout.empty();
         bool alle = true;
-        for (const char *k : {kNummerWdsf, kNummerWdsfKinder, kNummerFest}) {
+        for (const char *k : {kNummerWdsf, kNummerWdsfKinder, kNummerWdsfWerbung, kNummerWdsfKinderWerbung, kNummerFest}) {
             wahl->setCurrentIndex(wahl->findData(QString::fromLatin1(k)));
             alle = alle && d.uebernimm(w, true) && w.startnummernLayout == k;
         }
         wahl->setCurrentIndex(wahl->findData(QString::fromLatin1(kNummerWdsfKinder)));
         foto(d, QStringLiteral("startnummern-vorlagen.png"));
+        // Werbebild: wählen, speichern, bleibt nach Übernahme im Urkundendialog, entfernen.
+        wahl->setCurrentIndex(wahl->findData(QString::fromLatin1(kNummerWdsfWerbung)));
+        QTemporaryDir ordner;
+        QImage logo(900, 200, QImage::Format_RGB32);
+        logo.fill(Qt::darkBlue);
+        const QString logoPfad = ordner.filePath(QStringLiteral("logo.png"));
+        logo.save(logoPfad);
+        bool werbung = !d.setzeWerbebild(ordner.filePath(QStringLiteral("fehlt.png"))) && d.setzeWerbebild(logoPfad)
+                       && d.uebernimm(w, true) && findeLayoutBild(w.layoutBilder, w.startnummernWerbebild);
+        foto(d, QStringLiteral("startnummern-werbeflaeche.png"));
+        {
+            const auto alt = druckoptionenAbfangen();
+            druckoptionenAbfangen() = [](QDialog &) { return true; };
+            UrkundenDialog u(w, 0);
+            u.layoutWahl()->oeffneDesigner();
+            u.uebernimm(w, true);
+            druckoptionenAbfangen() = alt;
+        }
+        werbung = werbung && findeLayoutBild(w.layoutBilder, w.startnummernWerbebild);
+        werbung = werbung && d.setzeWerbebild({}) && d.uebernimm(w, true) && w.startnummernWerbebild.empty();
+        pruefe(werbung, QStringLiteral("Startnummern drucken: Werbebild wählen, behalten, entfernen"));
         pruefe(vorgabe && alle, QStringLiteral("Startnummern drucken: Standard, WDSF, WDSF Kinder und formatfüllend wählbar"));
     }
 

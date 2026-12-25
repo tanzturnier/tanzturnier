@@ -12653,6 +12653,14 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <source>Formatfüllend – A5 oder A4 quer</source>
         <translation>Full size – A5 or A4 landscape</translation>
     </message>
+    <message>
+        <source>WDSF Standard mit Werbefläche – 21 × 18 cm</source>
+        <translation>WDSF Standard with advertising area – 21 × 18 cm</translation>
+    </message>
+    <message>
+        <source>WDSF Kinder mit Werbefläche – 17 × 15 cm</source>
+        <translation>WDSF Children with advertising area – 17 × 15 cm</translation>
+    </message>
 </context>
 <context>
     <name>tz::LeitungsDialog</name>
@@ -15907,6 +15915,46 @@ Differences:
     <message>
         <source>%1 und %2 weitere</source>
         <translation>%1 and %2 more</translation>
+    </message>
+    <message>
+        <source>Logo oder Banner für die Werbefläche der WDSF-Karten. Es wird ohne Verzerrung eingepasst und mit der Veranstaltung gespeichert.</source>
+        <translation>Logo or banner for the advertising area of the WDSF cards. It is fitted without distortion and saved with the event.</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Werbebild</source>
+        <translation>Advertising image</translation>
+    </message>
+    <message>
+        <source>Bild wählen</source>
+        <translation>Choose image</translation>
+    </message>
+    <message>
+        <source>Bilder (*.png *.jpg *.jpeg)</source>
+        <translation>Images (*.png *.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <source>Das Bild lässt sich nicht lesen.</source>
+        <translation>The image cannot be read.</translation>
+    </message>
+    <message>
+        <source>eine je A4-Blatt</source>
+        <translation>one per A4 sheet</translation>
+    </message>
+    <message>
+        <source>Werbetext</source>
+        <translation>Advertising text</translation>
+    </message>
+    <message>
+        <source>Anderes Bild …</source>
+        <translation>Other image …</translation>
+    </message>
+    <message>
+        <source>Bild wählen …</source>
+        <translation>Choose image …</translation>
     </message>
 </context>
 <context>

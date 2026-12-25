@@ -350,11 +350,13 @@ struct Startnummernauftrag {
     int nummer = 0;                   // Einzeln (Nachdruck)
     int kopien = 1;                   // je Nummer so oft (Check-in: Kopienzahl wählbar)
     DruckSprache sprache = DruckSprache::Deutsch;
-    // Vorlage (kNummerStandard, kNummerWdsf, kNummerWdsfKinder) oder Layout
+    // Vorlage (kNummerStandard, kNummerWdsf … in kern/layout.h) oder Layout
     // (Designer): leer = Wahl der Veranstaltung (Veranstaltung::startnummernLayout,
     // dort leer = kNummerStandard), kFesteAusgabe = Nummer formatfüllend.
     // Mit Vorlage oder Layout im Format A5 quer und `a5`: zwei je A4-Blatt
-    // hoch, sonst einzeln auf einem Blatt in der Größe der Karte.
+    // hoch, sonst einzeln auf einem Blatt in der Größe der Karte. Karten mit
+    // Werbefläche: eine je A4-Blatt; in der Fläche steht das Werbebild der
+    // Veranstaltung, ohne Bild die Kopfzeile.
     QString layout;
 };
 // Wert für Startnummern-/Urkundenauftrag::layout: feste Ausgabe ohne Layout.

@@ -711,6 +711,9 @@ struct Veranstaltung {
     std::vector<LayoutBild> layoutBilder;
     std::string urkundenLayout;
     std::string startnummernLayout;
+    // Bild in der Werbefläche der WDSF-Startnummern (Kennung in layoutBilder;
+    // leer = Kopfzeile als Text). Additiv 2026-12-25.
+    std::string startnummernWerbebild;
     // Videovorlagen (app/videovorlage.h, additiv 2026-12-24): eigene Gestaltung
     // der Einblendungen samt Bildern und Schriften und die gewählte Vorlage
     // (Kennung; leer = Auslieferungszustand). Für den Kern nur Text.

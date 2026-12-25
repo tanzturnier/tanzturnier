@@ -76,7 +76,10 @@ public:
     Startnummernauftrag auftrag() const;
     // Layouts und gewähltes Layout in die Veranstaltung (auch nach Abbrechen
     // die im Designer übernommenen Profile). true: geändert.
-    bool uebernimm(Veranstaltung &v, bool angenommen) const { return m_layout->uebernimm(v, angenommen); }
+    // Das Werbebild nur, wenn angenommen.
+    bool uebernimm(Veranstaltung &v, bool angenommen) const;
+    // Bilddatei für die Werbefläche; leer = entfernen. false: nicht lesbar.
+    bool setzeWerbebild(const QString &pfad);
     // Für den Selbsttest
     LayoutWahl *layoutWahl() const { return m_layout; }
     QComboBox *auswahl() const { return m_auswahl; }
@@ -93,6 +96,9 @@ private:
     QSpinBox *m_von, *m_bis, *m_nummer;
     QLabel *m_info;
     LayoutWahl *m_layout;
+    QLabel *m_kopfText;
+    QPushButton *m_bildWahl, *m_bildWeg;
+    LayoutBild m_werbebild; // Kennung leer: kein Bild
 };
 
 class UrkundenDialog : public QDialog {

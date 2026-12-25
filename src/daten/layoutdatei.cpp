@@ -137,17 +137,21 @@ Layout layoutAusJson(const QJsonObject &j)
 
 void layoutsInsJson(const Veranstaltung &v, QJsonObject &o)
 {
-    if (v.layouts.empty() && v.urkundenLayout.empty() && v.startnummernLayout.empty())
+    if (v.layouts.empty() && v.urkundenLayout.empty() && v.startnummernLayout.empty()
+        && v.startnummernWerbebild.empty())
         return;
     QJsonArray layouts;
     for (const Layout &l : v.layouts)
         layouts.append(layoutNachJson(l));
     QJsonArray bilder;
-    for (const LayoutBild &b : benutzteLayoutBilder(v.layouts, v.layoutBilder))
+    for (const LayoutBild &b : benutzteLayoutBilder(v.layouts, v.layoutBilder, v.startnummernWerbebild))
         bilder.append(bildNachJson(b));
     o["layouts"] = layouts;
     o["layoutBilder"] = bilder;
-    o["layoutWahl"] = QJsonObject{{"urkunde", q(v.urkundenLayout)}, {"startnummer", q(v.startnummernLayout)}};
+    QJsonObject wahl{{"urkunde", q(v.urkundenLayout)}, {"startnummer", q(v.startnummernLayout)}};
+    if (!v.startnummernWerbebild.empty())
+        wahl["werbebild"] = q(v.startnummernWerbebild);
+    o["layoutWahl"] = wahl;
 }
 
 void layoutsAusJson(const QJsonObject &o, Veranstaltung &v)
@@ -161,6 +165,9 @@ void layoutsAusJson(const QJsonObject &o, Veranstaltung &v)
     const QJsonObject wahl = o["layoutWahl"].toObject();
     v.urkundenLayout = s(wahl["urkunde"]);
     v.startnummernLayout = s(wahl["startnummer"]);
+    v.startnummernWerbebild = s(wahl["werbebild"]);
+    if (!findeLayoutBild(v.layoutBilder, v.startnummernWerbebild))
+        v.startnummernWerbebild.clear();
     // Verweis auf ein fehlendes Layout: Vorgabe statt Fehler.
     if (!findeLayout(v.layouts, v.urkundenLayout))
         v.urkundenLayout.clear();

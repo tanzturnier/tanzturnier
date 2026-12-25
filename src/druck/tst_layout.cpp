@@ -282,7 +282,11 @@ private slots:
                                {kNummerWdsfKinder, 170, 130, {110, 120}, {45, 50}, 35},
                                {kNummerStandard, 210, 148, {125, 135}, {55, 60}, 40}};
         const double dpmm = 10, tol = 0.25; // Bildpunkte je mm, Messgenauigkeit
-        for (const Fall &f : faelle)
+        const Fall werbung[] = {{kNummerWdsfWerbung, 210, 180, {125, 135}, {55, 60}, 40},
+                                {kNummerWdsfKinderWerbung, 170, 150, {110, 120}, {45, 50}, 35}};
+        QList<Fall> alle(std::begin(faelle), std::end(faelle));
+        alle << werbung[0] << werbung[1];
+        for (const Fall &f : alle)
             for (int nr : {10, 17, 171, 234, 568, 999, 777, 111, 1000, 2468, 8888}) {
                 const bool vier = nr > 999;
                 if (vier && std::string(f.vorlage) != kNummerStandard)
@@ -323,12 +327,14 @@ private slots:
                         spalten.last().second = x;
                     drin = farbe;
                 }
+                // Werbefläche oben: 30 bzw. 20 mm, hier leer (keine Kopfzeile).
+                const int versatz = !hatWerbeflaeche(f.vorlage) ? 0 : f.breite > 200 ? 300 : 200;
                 const QString text = QString::number(nr);
                 const QByteArray wo = QByteArray(f.vorlage) + " " + text.toLatin1();
                 QVERIFY2(spalten.size() == text.size(), wo.constData());
                 const double h = (unten - oben + 1) / dpmm;
                 QVERIFY2(h >= f.zifferHoehe[0] - tol && h <= f.zifferHoehe[1] + tol, wo.constData());
-                QVERIFY2(std::abs(oben - (bild.height() - 1 - unten)) <= 3, wo.constData()); // mittig
+                QVERIFY2(std::abs(oben - versatz - (bild.height() - 1 - unten)) <= 3, wo.constData()); // mittig
                 QVERIFY2(spalten.first().first / dpmm >= 4.5 && spalten.last().second / dpmm <= f.breite - 4.5, wo.constData());
                 for (int i = 0; i < spalten.size(); ++i) {
                     const double b = (spalten[i].second - spalten[i].first + 1) / dpmm;
@@ -396,6 +402,62 @@ private slots:
         QCOMPARE(nummernAusserhalbWdsf(v, a), (std::vector<int>{9, 1000}));
         a.layout = QString::fromLatin1(kNummerStandard);
         QVERIFY(nummernAusserhalbWdsf(v, a).empty());
+    }
+
+    // WDSF-Karten mit Werbefläche: Bild oder Text oben, eine Karte je A4-Blatt.
+    void startnummernWerbeflaeche()
+    {
+        QTemporaryDir dir;
+        LayoutBild logo;
+        QVERIFY(layoutBildAusDatei(testbild(dir, "logo.png", QColor(0x17, 0x69, 0xaa), 900, 200), logo));
+        for (const char *k : {kNummerWdsfWerbung, kNummerWdsfKinderWerbung}) {
+            const bool gross = std::string(k) == kNummerWdsfWerbung;
+            const double breite = gross ? 210 : 170, hoehe = gross ? 180 : 150, werbung = gross ? 30 : 20;
+            Veranstaltung v = beispiel();
+            v.startnummernLayout = k;
+            Startnummernauftrag a;
+            a.turnierIndex = 0;
+            a.kopf = QStringLiteral("Sponsor");
+            QCOMPARE(alleTexte(startnummern(v, a)).count(QStringLiteral("Sponsor")), 6);
+            v.layoutBilder.push_back(logo);
+            v.startnummernWerbebild = logo.kennung;
+            for (bool a4 : {true, false}) {
+                a.a5 = a4;
+                const Dokument d = startnummern(v, a);
+                QCOMPARE(d.freieSeiten.size(), 6);
+                const double x = a4 ? (210 - breite) / 2 : 0, y = a4 && !gross ? (297 - hoehe) / 2 : 0;
+                for (const FreieSeite &s : d.freieSeiten) {
+                    int bilder = 0, ziffern = 0;
+                    for (const FreiesFeld &f : s.felder) {
+                        QVERIFY(f.x >= x - 0.01 && f.x + f.b <= x + breite + 0.01);
+                        QVERIFY(f.y >= y - 0.01 && f.y + f.h <= y + hoehe + 0.01);
+                        if (!f.bild.isEmpty()) {
+                            ++bilder;
+                            QVERIFY(f.y + f.h <= y + werbung);
+                        }
+                        if (f.ziffern.hoehe > 0) {
+                            ++ziffern;
+                            QVERIFY(gleich(f.y, y + werbung) && gleich(f.h, hoehe - werbung));
+                        }
+                    }
+                    QCOMPARE(bilder, 1);
+                    QCOMPARE(ziffern, 1);
+                }
+                QVERIFY(!alleTexte(d).contains(QStringLiteral("Sponsor"))); // Bild geht vor
+                const QString ordner = qEnvironmentVariable("TZ_DRUCK_BEISPIEL");
+                if (a4 && !ordner.isEmpty())
+                    speicherePdf(d, QDir(ordner).filePath(d.kennung + QStringLiteral(".pdf")));
+            }
+            // Bild und Wahl überstehen Speichern und Laden; ohne Bilddaten entfällt der Verweis.
+            Veranstaltung w;
+            QJsonObject j = nachJson(v);
+            QVERIFY(ausJson(j, w));
+            QCOMPARE(w.startnummernWerbebild, logo.kennung);
+            QCOMPARE(w.layoutBilder.size(), std::size_t(1));
+            j["layoutBilder"] = QJsonArray();
+            QVERIFY(ausJson(j, w));
+            QVERIFY(w.startnummernWerbebild.empty());
+        }
     }
 
     void zweiJePaarUndPlatzhalterdaten()
