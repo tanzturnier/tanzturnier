@@ -24,6 +24,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -174,17 +175,15 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
 
     auto *inhalt = new QGroupBox(tr("Inhalt"), this);
     auto *il = new QVBoxLayout(inhalt);
+    il->addWidget(bauePhasen(inhalt)); // zuerst erzeugt: Tabulatorfolge wie auf dem Bildschirm
+    m_suchmaschinen = new QCheckBox(tr("In Suchmaschinen auffindbar"), inhalt);
     m_wertungen = new QCheckBox(tr("Wertungen je Wertungsrichter zeigen"), inhalt);
     m_vereine = new QCheckBox(tr("Vereine zeigen"), inhalt);
     m_nichtDurchgefuehrt = new QCheckBox(tr("Nicht durchgeführte Turniere (ohne Runde) als ausgefallen zeigen"), inhalt);
     m_ausgefalleneWeg = new QCheckBox(tr("Ausgefallene Turniere nicht exportieren"), inhalt);
-    m_nachAbschluss = new QCheckBox(tr("Endergebnis erst nach Abschluss des Turniers zeigen (nach der Siegerehrung)"), inhalt);
-    m_nachAbschluss->setToolTip(tr("Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde "
-                                   "läuft. Ausgeschaltet erscheint das Ergebnis, sobald die Endrunde ausgewertet ist."));
-    m_suchmaschinen = new QCheckBox(tr("In Suchmaschinen auffindbar"), inhalt);
     m_suchmaschinen->setToolTip(tr("Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von "
                                    "Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf."));
-    for (QCheckBox *c : {m_nachAbschluss, m_suchmaschinen, m_wertungen, m_vereine, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
+    for (QCheckBox *c : {m_suchmaschinen, m_wertungen, m_vereine, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
         il->addWidget(c);
     l->addWidget(inhalt);
 
@@ -200,6 +199,11 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     m_liveStand->setWordWrap(true);
     setzeTextrolle(m_liveStand, Farbrolle::Gedaempft);
     al->addWidget(m_live);
+    auto *liveErklaerung = new QLabel(tr("Es gilt die Tabelle oben. Nach jeder entschiedenen Runde wird nur dieses Turnier mit der Übersicht "
+                                         "geschrieben, Startlisten, Korrekturen und Änderungen in diesem Dialog kurz danach."),
+                                      auto_);
+    liveErklaerung->setWordWrap(true);
+    al->addWidget(liveErklaerung);
     al->addWidget(m_liveStand);
     l->addWidget(auto_);
     l->addStretch();
@@ -244,6 +248,14 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
         m_umfang->setCurrentIndex(m_umfang->findData(static_cast<int>(HtmlUmfang::Turnier)));
     fuelleAuswahl();
     m_farbe->setEnabled(m_farbschema->currentData().toInt() == static_cast<int>(HtmlFarbschema::Eigene));
+    // Ohne Einzelwertungen gibt es keine Wertungstabelle.
+    const auto wertungstabelleSperren = [this](bool an) {
+        QCheckBox *c = m_phasen[4][2];
+        c->setEnabled(an);
+        c->setToolTip(an ? c->accessibleName() : tr("Braucht „Wertungen je Wertungsrichter zeigen“."));
+    };
+    wertungstabelleSperren(m_wertungen->isChecked());
+    connect(m_wertungen, &QCheckBox::toggled, this, wertungstabelleSperren);
     zeigeLiveStand();
     // Umschalten wirkt sofort: die aktuellen Einstellungen gelten dann für den
     // automatischen Export dieser Veranstaltung.
@@ -301,6 +313,81 @@ bool HtmlExportDialog::ordnerErlaubt(const QString &ordner)
                             "Fremde Dateien bleiben unberührt, gleichnamige Dateien (z. B. index.html) werden aber "
                             "überschrieben. Trotzdem exportieren?")
                              .arg(QDir::toNativeSeparators(ordner)));
+}
+
+QWidget *HtmlExportDialog::bauePhasen(QWidget *eltern)
+{
+    auto *w = new QWidget(eltern);
+    auto *g = new QGridLayout(w);
+    g->setContentsMargins(0, 0, 0, 0);
+    auto *was = new QLabel(tr("Was je Turnier erscheint, abhängig vom Stand dieses Turniers:"), w);
+    was->setWordWrap(true);
+    g->addWidget(was, 0, 0, 1, 4);
+    const std::array spalten{tr("Vor dem Start"), tr("Nach dem Start"), tr("Nach dem Ende")};
+    for (int p = 0; p < 3; ++p)
+    {
+        auto *kopf = new QLabel(spalten[static_cast<std::size_t>(p)], w);
+        if (p == 1)
+            kopf->setToolTip(tr("Ab der ersten Runde. Während des Check-ins gilt noch „Vor dem Start“."));
+        g->addWidget(kopf, 1, p + 1, Qt::AlignHCenter);
+    }
+    struct Zeile {
+        QString text;
+        std::array<bool, 3> moeglich; // ein Ergebnis gibt es nicht vor dem Start, die Wertungstabelle erst am Ende
+    };
+    const std::array<Zeile, 5> zeilen{{{tr("Turnierleitung und Wertungsrichter"), {true, true, true}},
+                                       {tr("Startliste"), {true, true, true}},
+                                       {tr("Zwischenstand und Ergebnis"), {false, true, true}},
+                                       {tr("Vor- und Zwischenrunden mit Kreuzen"), {false, true, true}},
+                                       {tr("Wertungstabelle der Endrunde"), {false, false, true}}}};
+    for (std::size_t z = 0; z < zeilen.size(); ++z) {
+        const int reihe = static_cast<int>(z) + 2;
+        g->addWidget(new QLabel(zeilen[z].text, w), reihe, 0);
+        for (std::size_t p = 0; p < 3; ++p) {
+            if (!zeilen[z].moeglich[p]) {
+                g->addWidget(new QLabel(QStringLiteral("–"), w), reihe, static_cast<int>(p) + 1, Qt::AlignHCenter);
+                continue;
+            }
+            auto *c = new QCheckBox(w);
+            c->setAccessibleName(QStringLiteral("%1: %2").arg(zeilen[z].text, spalten[p]));
+            c->setToolTip(c->accessibleName());
+            g->addWidget(c, reihe, static_cast<int>(p) + 1, Qt::AlignHCenter);
+            m_phasen[z][p] = c;
+        }
+    }
+    m_ende = new QComboBox(w);
+    m_ende->setObjectName(QStringLiteral("turnierendeOnline"));
+    m_ende->addItem(tr("sobald die Endrunde vollständig gewertet ist"), false);
+    m_ende->addItem(tr("erst mit „Turnier abschließen“ (nach der Siegerehrung)"), true);
+    m_ende->setToolTip(tr("Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde "
+                          "läuft, auch bei einem Export der ganzen Veranstaltung. Bei der ersten Wahl erscheint das Ergebnis, "
+                          "sobald die Endrunde ausgewertet ist."));
+    auto *endeText = new QLabel(tr("„Nach dem Ende“ beginnt"), w);
+    endeText->setBuddy(m_ende);
+    g->addWidget(endeText, 7, 0);
+    g->addWidget(m_ende, 7, 1, 1, 3);
+    g->setColumnStretch(0, 1);
+    return w;
+}
+
+void HtmlExportDialog::setzePhasen(const HtmlPhasen &p, bool erstNachAbschluss)
+{
+    const std::array zeilen{&p.deckblatt, &p.startliste, &p.ergebnis, &p.runden, &p.endrundentabelle};
+    for (std::size_t z = 0; z < zeilen.size(); ++z)
+        for (std::size_t i = 0; i < 3; ++i)
+            if (m_phasen[z][i])
+                m_phasen[z][i]->setChecked((*zeilen[z])[i]);
+    m_ende->setCurrentIndex(m_ende->findData(erstNachAbschluss));
+}
+
+HtmlPhasen HtmlExportDialog::phasen() const
+{
+    HtmlPhasen p;
+    const std::array zeilen{&p.deckblatt, &p.startliste, &p.ergebnis, &p.runden, &p.endrundentabelle};
+    for (std::size_t z = 0; z < zeilen.size(); ++z)
+        for (std::size_t i = 0; i < 3; ++i)
+            (*zeilen[z])[i] = m_phasen[z][i] && m_phasen[z][i]->isChecked();
+    return p;
 }
 
 QWidget *HtmlExportDialog::baueVorlage()
@@ -400,7 +487,8 @@ HtmlExportOptionen HtmlExportDialog::optionen() const
     o.farbschema = static_cast<HtmlFarbschema>(m_farbschema->currentData().toInt());
     o.farbe = m_farbe->text().trimmed();
     o.wertungenJeWertungsrichter = m_wertungen->isChecked();
-    o.ergebnisErstNachAbschluss = m_nachAbschluss->isChecked();
+    o.phasen = phasen();
+    o.ergebnisErstNachAbschluss = m_ende->currentData().toBool();
     o.suchmaschinen = m_suchmaschinen->isChecked();
     o.vereine = m_vereine->isChecked();
     o.umfang = static_cast<HtmlUmfang>(m_umfang->currentData().toInt());
@@ -445,7 +533,7 @@ void HtmlExportDialog::ladeEinstellungen()
     m_nurGeaenderte->setChecked(wert("nurGeaenderte", false).toBool());
     m_wertungen->setChecked(wert("wertungen", true).toBool());
     m_vereine->setChecked(wert("vereine", true).toBool());
-    m_nachAbschluss->setChecked(true); // Abweichung nur je Veranstaltung
+    setzePhasen(htmlPhasenAusText(wert("phasen", QString()).toString()), true); // sofort zeigen: nur je Veranstaltung
     m_suchmaschinen->setChecked(wert("suchmaschinen", false).toBool());
     m_nichtDurchgefuehrt->setChecked(wert("nichtDurchgefuehrtAusgefallen", false).toBool());
     m_ausgefalleneWeg->setChecked(wert("ausgefalleneWeglassen", false).toBool());
@@ -475,7 +563,7 @@ void HtmlExportDialog::ladeEinstellungen()
         m_farbe->setText(o.farbe);
         m_wertungen->setChecked(o.wertungenJeWertungsrichter);
         m_vereine->setChecked(o.vereine);
-        m_nachAbschluss->setChecked(o.ergebnisErstNachAbschluss);
+        setzePhasen(o.phasen, o.ergebnisErstNachAbschluss);
         m_suchmaschinen->setChecked(o.suchmaschinen);
         m_nichtDurchgefuehrt->setChecked(o.nichtDurchgefuehrteAlsAusgefallen);
         m_ausgefalleneWeg->setChecked(o.ausgefalleneNichtExportieren);
@@ -539,6 +627,7 @@ void HtmlExportDialog::merkeEinstellungen() const
     setze("nurGeaenderte", m_nurGeaenderte->isChecked());
     setze("wertungen", m_wertungen->isChecked());
     setze("vereine", m_vereine->isChecked());
+    setze("phasen", htmlPhasenText(phasen()));
     setze("suchmaschinen", m_suchmaschinen->isChecked());
     setze("nichtDurchgefuehrtAusgefallen", m_nichtDurchgefuehrt->isChecked());
     setze("ausgefalleneWeglassen", m_ausgefalleneWeg->isChecked());

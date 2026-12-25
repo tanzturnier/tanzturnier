@@ -11961,6 +11961,70 @@ It stays unchanged in the file. Without loaded rules the program does not contin
 <context>
     <name>tz::HtmlExportDialog</name>
     <message>
+        <source>Es gilt die Tabelle oben. Nach jeder entschiedenen Runde wird nur dieses Turnier mit der Übersicht geschrieben, Startlisten, Korrekturen und Änderungen in diesem Dialog kurz danach.</source>
+        <translation>The table above applies. After each decided round only this competition and the overview are written; start lists, corrections and changes in this dialog follow shortly afterwards.</translation>
+    </message>
+    <message>
+        <source>Was je Turnier erscheint, abhängig vom Stand dieses Turniers:</source>
+        <translation>What appears for each competition, depending on its status:</translation>
+    </message>
+    <message>
+        <source>Ab der ersten Runde. Während des Check-ins gilt noch „Vor dem Start“.</source>
+        <translation>From the first round on. During check-in “Before the start” still applies.</translation>
+    </message>
+    <message>
+        <source>Braucht „Wertungen je Wertungsrichter zeigen“.</source>
+        <translation>Needs “Show marks of each adjudicator”.</translation>
+    </message>
+    <message>
+        <source>Vor dem Start</source>
+        <translation>Before the start</translation>
+    </message>
+    <message>
+        <source>Nach dem Start</source>
+        <translation>After the start</translation>
+    </message>
+    <message>
+        <source>Nach dem Ende</source>
+        <translation>After the end</translation>
+    </message>
+    <message>
+        <source>Turnierleitung und Wertungsrichter</source>
+        <translation>Officials and adjudicators</translation>
+    </message>
+    <message>
+        <source>Startliste</source>
+        <translation>Start list</translation>
+    </message>
+    <message>
+        <source>Zwischenstand und Ergebnis</source>
+        <translation>Standings and result</translation>
+    </message>
+    <message>
+        <source>Vor- und Zwischenrunden mit Kreuzen</source>
+        <translation>First and intermediate rounds with marks</translation>
+    </message>
+    <message>
+        <source>Wertungstabelle der Endrunde</source>
+        <translation>Marks table of the final</translation>
+    </message>
+    <message>
+        <source>sobald die Endrunde vollständig gewertet ist</source>
+        <translation>as soon as the final is completely judged</translation>
+    </message>
+    <message>
+        <source>erst mit „Turnier abschließen“ (nach der Siegerehrung)</source>
+        <translation>only with “Complete competition” (after the prize-giving)</translation>
+    </message>
+    <message>
+        <source>Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde läuft, auch bei einem Export der ganzen Veranstaltung. Bei der ersten Wahl erscheint das Ergebnis, sobald die Endrunde ausgewertet ist.</source>
+        <translation>Until the competition is completed the pages only say that the final is in progress, also when the whole event is exported. With the first choice the result appears as soon as the final is evaluated.</translation>
+    </message>
+    <message>
+        <source>„Nach dem Ende“ beginnt</source>
+        <translation>“After the end” begins</translation>
+    </message>
+    <message>
         <source>Ergebnisse als Webseiten exportieren</source>
         <translation>Export results as web pages</translation>
     </message>
@@ -12501,14 +12565,6 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>%1 Dateien nicht übertragen; der nächste Export holt sie nach.</source>
         <translation>%1 files not transferred; the next export catches up on them.</translation>
-    </message>
-    <message>
-        <source>Endergebnis erst nach Abschluss des Turniers zeigen (nach der Siegerehrung)</source>
-        <translation>Show the final result only once the competition is closed (after the award ceremony)</translation>
-    </message>
-    <message>
-        <source>Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde läuft. Ausgeschaltet erscheint das Ergebnis, sobald die Endrunde ausgewertet ist.</source>
-        <translation>Until the competition is closed, the pages only say that the final is in progress. When switched off, the result appears as soon as the final has been evaluated.</translation>
     </message>
     <message>
         <source>In Suchmaschinen auffindbar</source>

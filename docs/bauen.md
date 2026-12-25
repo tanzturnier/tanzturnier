@@ -75,6 +75,7 @@ paket/linux/pruefen.sh test           # nur bauen + ctest
 ```
 
 - Image `paket/linux/Dockerfile` (Debian 13, Qt 6.8.2), Quellbaum nur lesend eingehängt, Build im Docker-Volume `tanzturnier-linux-build`.
+- Nur die Papiererfassung (Sekunden statt Minuten): `TANZTURNIER_SELBSTTEST_TEIL=erfassung` davor setzen.
 - Läuft als normaler Benutzer. Als root scheitert der Selbsttest „Speichern in schreibgeschützten Ordner“, weil root dort schreiben darf; das ist kein Programmfehler.
 - Auf Apple Silicon ist das Image `aarch64`; ein x86-64-Paket entsteht so nicht (dafür `--platform linux/amd64`, läuft emuliert langsam; nicht geprüft).
 
