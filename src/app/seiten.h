@@ -295,12 +295,12 @@ private:
     bool m_fuellt = false;
 };
 
-// Startliste eines Turniers = seine Meldungen. Namen und Verein gehören dem
-// Starter der zentralen Liste; Bearbeiten wirkt in allen Turnieren.
 // Ein anderer Rechner bearbeitet ein Turnier, in dem sich mit der Nummer des Starters auch
 // die Meldung in `t` ändern würde: Text mit Turnier und Rechner, sonst leer.
 QString nummerGesperrt(const Kontext &k, const Turnier &t, int starterId);
 
+// Startliste eines Turniers = seine Meldungen. Namen und Verein gehören dem
+// Starter der zentralen Liste; Bearbeiten wirkt in allen Turnieren.
 class StartlisteSeite : public Seite {
     Q_OBJECT
 public:

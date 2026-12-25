@@ -5,6 +5,7 @@
 #include "pruefliste.h"
 
 #include "daten/speicher.h"
+#include "kern/stammdaten.h"
 #include "kern/startgeld.h"
 
 #include <QDir>
