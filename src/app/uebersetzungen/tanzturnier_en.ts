@@ -304,6 +304,14 @@
         <translation>adjudicator</translation>
     </message>
     <message>
+        <source>%1 ist hier nicht gemeldet</source>
+        <translation type="unfinished">%1 is not registered here</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
+        <translation type="unfinished">adjudicators are missing in the list of officials</translation>
+    </message>
+    <message>
         <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
         <translation type="unfinished">Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
     </message>
@@ -320,12 +328,8 @@
         <translation type="unfinished">marks are missing in the final</translation>
     </message>
     <message>
-        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Fehlende Wertungen bitte im Reiter „Ablauf“ ergänzen und das Turnier dort abschließen.</source>
-        <translation type="unfinished">No complete final result (%1); the competition stays open. Please add the missing marks on the “Procedure” tab and complete the competition there.</translation>
-    </message>
-    <message>
-        <source>Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
-        <translation type="unfinished">The final result is available. Please complete the competition yourself on the “Procedure” tab: this releases the result in the hall.</translation>
+        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
+        <translation type="unfinished">No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
     </message>
 </context>
 <context>
@@ -16797,15 +16801,15 @@ Click opens “%2”</translation>
     </message>
     <message>
         <source>%1 ohne Turnierende</source>
-        <translation>%1 not yet closed</translation>
+        <translation>%1 to be completed</translation>
     </message>
     <message>
         <source>Turnierende offen</source>
-        <translation>not yet closed</translation>
+        <translation>to be completed</translation>
     </message>
     <message>
         <source>Alle Turniere haben ein Ergebnis; Turnierende noch offen.</source>
-        <translation>All competitions have a result; some are not yet closed.</translation>
+        <translation>All competitions have a result; some are still to be completed.</translation>
     </message>
     <message>
         <source>Gerade läuft kein Turnier.</source>
@@ -20098,8 +20102,8 @@ On air it only applies from the next graphic.</translation>
     <message numerus="yes">
         <source>%n Turnier(e) mit Endergebnis als abgeschlossen übernommen.</source>
         <translation>
-            <numerusform>%n competition with a final result imported as finished.</numerusform>
-            <numerusform>%n competitions with a final result imported as finished.</numerusform>
+            <numerusform>%n competition with a final result imported as completed.</numerusform>
+            <numerusform>%n competitions with a final result imported as completed.</numerusform>
         </translation>
     </message>
     <message>
@@ -20242,6 +20246,14 @@ On air it only applies from the next graphic.</translation>
 <context>
     <name>tz::WdsfVeranstaltungslader</name>
     <message>
+        <source>es fehlen Runden oder Wertungen</source>
+        <translation>rounds or marks are missing</translation>
+    </message>
+    <message>
+        <source>%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
+        <translation>%1 %2: The final result is available. Please complete the competition yourself on the “Procedure” tab: this releases the result in the hall.</translation>
+    </message>
+    <message>
         <source>%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und das Ergebnis hier bleiben, wie sie sind.</source>
         <translation>%1 %2: The data of the WDSF cannot be imported completely (%3). The rounds and the result here stay as they are.</translation>
     </message>
@@ -20275,10 +20287,6 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt; Tänze, Runden und Wertungsverfahren bitte selbst festlegen.</source>
         <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name; please define dances, rounds and judging system yourself.</translation>
-    </message>
-    <message>
-        <source>Wertungen fehlen</source>
-        <translation type="unfinished">marks missing</translation>
     </message>
 </context>
 <context>

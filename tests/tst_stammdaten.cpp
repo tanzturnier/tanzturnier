@@ -544,6 +544,9 @@ private slots:
         QCOMPARE(standText(anzeigestand(komb, komb.turniere[1])), "fertig");
         QCOMPARE(anzeigestand(komb, komb.turniere[1]).kurz, std::string("kombiniert"));
         QCOMPARE(berechneUebersicht(komb).ohneTurnierende, (std::vector<int>{0}));
+        komb.turniere[1].ablauf.zustand = Ablaufzustand::Ausgefallen; // für sich ausgefallen: bleibt so
+        QCOMPARE(anzeigestand(komb, komb.turniere[1]).zustand, Turnierzustand::Ausgefallen);
+        QCOMPARE(zustandImAblauf(komb, komb.turniere[1]), Turnierzustand::Ausgefallen);
         // Gleichstand um Platz 1 ohne Stichrunde: fertig, der Gleichstand wird genannt.
         Turnier gleich = t;
         const size_t tanzzahl = gleich.runden.back().wertungen.size();
