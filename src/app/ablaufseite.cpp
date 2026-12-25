@@ -887,7 +887,7 @@ QWidget *AblaufSeite::baueQualifikation()
     auto *l = new QVBoxLayout(w);
     m_quali = new QTableWidget(w);
     m_quali->setColumnCount(5);
-    m_quali->setHorizontalHeaderLabels({tr("Platz"), tr("Nr."), tr("Paar"), tr("Kreuze"), tr("")});
+    m_quali->setHorizontalHeaderLabels({tr("Platz"), tr("Nr."), tr("Paar"), tr("Kreuze"), tr("Ergebnis")});
     m_quali->verticalHeader()->hide();
     m_quali->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     auto *form = new QFormLayout;
@@ -919,7 +919,7 @@ QWidget *AblaufSeite::baueErgebnis()
     auto *w = new QWidget(this);
     auto *l = new QVBoxLayout(w);
     m_ergebnis = new ErgebnisTabelle(w);
-    auto *legende = new QLabel(tr("Tanzkürzel stehen als Tooltip im Spaltenkopf. "
+    auto *legende = new QLabel(tr("Tanznamen stehen als Tooltip im Spaltenkopf. "
                                   "<b>Summe</b> = Platzierungen über alle Tänze · <b>Regel</b> = Skating-Regel · "
                                   "<b>Geschl.</b> = geschlagene Paare"), w);
     m_ergebnisLegende = legende;
@@ -1593,17 +1593,22 @@ void AblaufSeite::fuelleSchritt()
                                                    : QStringLiteral("<p><b>%1</b></p>").arg(tr("Teilergebnisse (TSO F I 7.1.10)")) + teil);
             m_teilErgebnis->setVisible(!teil.isEmpty());
         }
-        m_ergebnisLegende->setText(starterText(*m_k.v, *t, tr("Tanzkürzel stehen als Tooltip im Spaltenkopf. "
+        m_ergebnisLegende->setText(starterText(*m_k.v, *t, tr("Tanznamen stehen als Tooltip im Spaltenkopf. "
                                                               "<b>Summe</b> = Platzierungen über alle Tänze · "
                                                               "<b>Regel</b> = Skating-Regel · "
                                                               "<b>Geschl.</b> = geschlagene Paare")));
         const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
         m_stichKnopf->setToolTip(kernText(gleichstandPlatzEinsHinweis(regeln)));
-        // Eigener Ablauf: nur, wo er Stichrunden vorsieht, mit dem geteilten Platz.
+        // Nur, wenn ein Platz geteilt ist, um den das Regelwerk eine Stichrunde vorsieht
+        // (Einzel: Platz 1, Anhang 2 Regel 11), oder eine angesetzte noch zu öffnen ist.
         const bool eigener = !ablaufDesTurniers(*t, regeln, false).implizit;
-        const Stichrundenanlass anlass = eigener ? stichrundeUmPlatzEins(*t, regeln) : Stichrundenanlass{};
-        m_stichKnopf->setText(tr("Stichrunde um Platz %1 …").arg(anlass.moeglich ? anlass.platz.von : 1));
-        m_stichKnopf->setVisible(!eigener || stichrundenplaetze(*t, regeln).von > 0);
+        const Stichrundenanlass anlass = stichrundeUmPlatzEins(*t, regeln);
+        const int angesetzt = stichrundeIndex(*t, Stichrundenzweck::PlatzEins);
+        m_stichKnopf->setText(tr("Stichrunde um Platz %1 …")
+                                  .arg(anlass.moeglich  ? anlass.platz.von
+                                       : angesetzt >= 0 ? std::max(1, t->stichrunden[static_cast<size_t>(angesetzt)].platzVon)
+                                                        : 1));
+        m_stichKnopf->setVisible(anlass.moeglich || angesetzt >= 0);
         if (eigener)
             m_stichKnopf->setToolTip(tr("Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor."));
         m_meisterStichKnopf->setVisible(t->meisterschaftsplaetze > 0);
@@ -3406,31 +3411,46 @@ void AblaufSeite::fuelleQualifikation()
     if (!t || !r || istPlatzierungsrunde(*r))
         return;
     const int ri = t->ablauf.runde;
-    const Kreuzauswertung ka = werteKreuzrunde(*t, ri, regelnDesTurniers(*m_k.v, *t));
     const Schnittanalyse a = schnittanalyse(*t, ri, regelnDesTurniers(*m_k.v, *t));
     if (r->schnitt < 2 && a.vorschlag >= 0) {
         r->schnitt = a.optionen[static_cast<size_t>(a.vorschlag)].paare; // Vorschlag vorbelegen
         geaendert();
     }
     m_fuellt = true;
-    const auto summen = kreuzsummenDerRunde(*r);
-    const int n = static_cast<int>(ka.ergebnis.reihenfolge.size());
+    const auto zeilen = qualifikationszeilen(*t, ri, r->schnitt, regelnDesTurniers(*m_k.v, *t));
+    const int n = static_cast<int>(zeilen.size());
     m_quali->setRowCount(n);
     m_quali->horizontalHeaderItem(2)->setText(starterText(*m_k.v, *t, tr("Paar")));
     for (int z = 0; z < n; ++z) {
-        const size_t i = static_cast<size_t>(ka.ergebnis.reihenfolge[static_cast<size_t>(z)]);
-        const int nr = r->startnummern[i];
-        const Starter *s = starterMitNummer(*m_k.v, *t, nr);
-        const bool weiter = z < r->schnitt;
-        m_quali->setItem(z, 0, fest(QString::number(z + 1), Qt::AlignRight | Qt::AlignVCenter));
-        m_quali->setItem(z, 1, fest(QString::number(nr), Qt::AlignRight | Qt::AlignVCenter));
+        const Qualifikationszeile &q = zeilen[static_cast<size_t>(z)];
+        const Starter *s = starterMitNummer(*m_k.v, *t, q.startnummer);
+        const bool weiter = q.lage == Qualifikationszeile::Lage::Weiter;
+        const bool aus = q.lage == Qualifikationszeile::Lage::Ausgeschieden;
+        m_quali->setItem(z, 0, fest(qs(platzText(q.platz)), Qt::AlignRight | Qt::AlignVCenter));
+        m_quali->setItem(z, 1, fest(QString::number(q.startnummer), Qt::AlignRight | Qt::AlignVCenter));
         m_quali->setItem(z, 2, fest(s ? paarName(*s) : QString()));
-        m_quali->setItem(z, 3, fest(i < summen.size() ? QString::number(summen[i]) : QString(), Qt::AlignRight | Qt::AlignVCenter));
-        m_quali->setItem(z, 4, fest(weiter ? tr("weiter") : QString()));
+        m_quali->setItem(z, 3, fest(QString::number(q.kreuze), Qt::AlignRight | Qt::AlignVCenter));
+        // Ausgang in Worten, nicht nur als Farbe; am Schnitt gleichstehende Paare mit Grund.
+        QString ausgang = weiter ? tr("weiter") : aus ? tr("ausgeschieden") : kernText(q.runde);
+        if (q.gleichstandAmSchnitt)
+            ausgang = ausgang.isEmpty() ? tr("Gleichstand am Schnitt") : tr("%1 (Gleichstand am Schnitt)").arg(ausgang);
+        auto *ergebnis = fest(ausgang);
+        // Trennt ein (nach einer Korrektur überholter) Schnitt die Gleichstehenden, gilt „alle“ nicht; der Statuskasten sperrt.
+        const bool getrennt = std::any_of(zeilen.begin(), zeilen.end(), [&q](const Qualifikationszeile &x) {
+            return x.kreuze == q.kreuze && x.lage != q.lage;
+        });
+        if (q.gleichstandAmSchnitt && !getrennt && (weiter || aus))
+            ergebnis->setToolTip(starterText(*m_k.v, *t, weiter ? tr("Vorgesehen waren %1 Paare. Alle %2 Paare mit %3 Kreuzen kommen weiter.")
+                                                                : tr("Vorgesehen waren %1 Paare. Alle %2 Paare mit %3 Kreuzen scheiden aus."))
+                                     .arg(r->zuQualifizieren)
+                                     .arg(q.gleichstehende)
+                                     .arg(q.kreuze));
+        m_quali->setItem(z, 4, ergebnis);
         for (int c = 0; c < 5; ++c)
             if (weiter)
                 m_quali->item(z, c)->setBackground(markierung(Farbrolle::Erfolg, 45));
     }
+    m_quali->resizeColumnToContents(4);
     m_schnittWahl->clear();
     std::vector<int> gezeigt;
     for (const Schnittoption &o : a.optionen) {

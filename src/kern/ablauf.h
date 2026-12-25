@@ -92,6 +92,28 @@ bool legeNaechsteRundeNachEntscheidungAn(Turnier &t, int ri, int anzahl, const s
 // der Reihenfolge, dazu WDSF-Freilose und Sternchenpaare (aufsteigend). Feld
 // „gewaehlte“ des Bausteins einzel-tso-schnitt@1 (kern/engine.h).
 std::vector<int> feldDerFolgerunde(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
+// Anzeige der Qualifikation nach Kreuzrunde `ri`, wenn die ersten `anzahl` Paare
+// weiterkommen (< 2 = Schnitt noch offen). Rechnet keine Plätze selbst: die der
+// Ausgeschiedenen kommen aus ausgeschiedenePaare (wie Druck und HTML), die der
+// übrigen sind die in der Runde; gleiche Kreuzzahl = geteilter Platz.
+struct Qualifikationszeile {
+    int startnummer = 0;
+    int kreuze = 0;
+    Platzbereich platz;
+    enum class Lage {
+        Offen,         // Schnitt noch nicht gewählt
+        Weiter,        // in der Folgerunde
+        AndereRunde,   // nicht gewählt, tanzt aber in `runde` weiter (z. B. Kleines Finale)
+        Ausgeschieden,
+    } lage = Lage::Offen;
+    std::string runde;                 // nur AndereRunde: Name der Phase
+    // Steht mit gleicher Kreuzzahl über den Teiler hinweg (F I 6.5.4.3); nicht
+    // bei Auswahl nach Mehrheit der Kreuze, dort gibt es keinen Teiler.
+    bool gleichstandAmSchnitt = false;
+    int gleichstehende = 0;            // Paare mit dieser Kreuzzahl
+};
+// Meiste Kreuze zuerst; leer, wenn `ri` keine Kreuzrunde ist.
+std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
 // Würde die Folgerunde von `ri` mit `anzahl` Paaren ein anderes Starterfeld
 // ergeben als die vorhandene? (false, wenn es keine Folgerunde gibt.)
 bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);

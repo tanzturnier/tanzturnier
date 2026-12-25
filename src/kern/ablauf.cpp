@@ -634,6 +634,72 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
     return folgefeld(t, ri, anzahl, regeln) != t.runden[static_cast<size_t>(ri) + 1].startnummern;
 }
 
+std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
+{
+    std::vector<Qualifikationszeile> zeilen;
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istKreuzrunde(t.runden[static_cast<size_t>(ri)]))
+        return zeilen;
+    const Runde &r = t.runden[static_cast<size_t>(ri)];
+    const Vorrundenergebnis e = ergebnisAusKreuzsummen(kreuzsummenDerRunde(r), r.zuQualifizieren);
+    std::vector<double> rang; // weniger ist besser, wie die Endplätze einer Endrunde
+    for (int k : e.kreuze)
+        rang.push_back(-k);
+    const std::vector<Platzbereich> plaetze = plaetzeAusEndrunde(rang);
+    const bool mehrheit = nachMehrheit(t, ri, regeln);
+    for (int i : e.reihenfolge) {
+        const Platzbereich &p = plaetze[static_cast<size_t>(i)];
+        Qualifikationszeile z;
+        z.startnummer = r.startnummern[static_cast<size_t>(i)];
+        z.kreuze = e.kreuze[static_cast<size_t>(i)];
+        z.platz = p;
+        z.gleichstehende = p.bis - p.von + 1;
+        z.gleichstandAmSchnitt = !mehrheit && p.von <= r.zuQualifizieren && r.zuQualifizieren < p.bis;
+        zeilen.push_back(z);
+    }
+    if (anzahl < 2)
+        return zeilen;
+
+    // Felder der Folgerunden: eigener Ablauf aus der Engine (parallele Phasen), sonst wie beim Anlegen.
+    std::vector<Schrittziel> ziele;
+    if (!ablaufDesTurniers(t, regeln, false).implizit) {
+        Schrittanfrage a;
+        a.runde = ri;
+        a.paare = anzahl;
+        if (Engineschritt s = naechsterSchritt(t, regeln, a); s.art == Schrittart::Phase)
+            ziele = std::move(s.ziele);
+    }
+    if (ziele.empty()) {
+        Schrittziel z;
+        z.starter = folgefeld(t, ri, anzahl, regeln);
+        ziele.push_back(std::move(z));
+    }
+    // Plätze der Ausgeschiedenen, als wären diese Runden schon angelegt.
+    Turnier danach = t;
+    danach.runden.resize(static_cast<size_t>(ri) + 1);
+    for (const Schrittziel &z : ziele) {
+        Runde neu;
+        neu.art = Rundenart::Zwischenrunde;
+        neu.startnummern = z.starter;
+        danach.runden.push_back(std::move(neu));
+    }
+    const std::vector<AusgeschiedenesPaar> aus = ausgeschiedenePaare(danach, ri);
+    for (Qualifikationszeile &z : zeilen) {
+        const auto p = std::find_if(aus.begin(), aus.end(), [&](const AusgeschiedenesPaar &x) { return x.startnummer == z.startnummer; });
+        if (p != aus.end()) {
+            z.lage = Qualifikationszeile::Lage::Ausgeschieden;
+            z.platz = {p->platzVon, p->platzBis};
+            continue;
+        }
+        z.lage = Qualifikationszeile::Lage::Weiter;
+        for (const Schrittziel &x : ziele)
+            if (x.feld == "uebrige" && std::find(x.starter.begin(), x.starter.end(), z.startnummer) != x.starter.end()) {
+                z.lage = Qualifikationszeile::Lage::AndereRunde;
+                z.runde = x.name;
+            }
+    }
+    return zeilen;
+}
+
 Rundenart zielFuerSchnitt(const Turnier &t, int ri, int paare, const Regelwerk &regeln)
 {
     // Engine (Schritt 5): Auswahlbaustein der Phase (Einzel: einzel-tso-schnitt@1,

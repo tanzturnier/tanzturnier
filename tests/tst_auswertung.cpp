@@ -936,6 +936,57 @@ private slots:
         QCOMPARE(g.zeilen[10].platz.von, 11);
     }
 
+    // Anzeige der Qualifikation: geteilte Plätze, Ausgang und Gleichstand am Teiler.
+    void qualifikationszeilenTeilenPlaetze()
+    {
+        using Lage = Qualifikationszeile::Lage;
+        Veranstaltung v = veranstaltung(9);
+        Turnier &t = v.turniere[0];
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        for (int i = 0; i < 9; ++i)
+            vr.startnummern.push_back(100 + i);
+        vr.zuQualifizieren = 6;
+        t.runden = {vr};
+        normalisiere(t);
+        t.runden[0].kreuzsummen = {20, 20, 18, 15, 12, 9, 9, 3, 3};
+        const Regelwerk &regeln = regelnDesTurniers(v, t);
+        auto platz = [](const Qualifikationszeile &z) { return platzText(z.platz); };
+
+        const auto offen = qualifikationszeilen(t, 0, 0, regeln);
+        QCOMPARE(offen.size(), size_t(9));
+        QVERIFY(std::all_of(offen.begin(), offen.end(), [](const auto &z) { return z.lage == Lage::Offen; }));
+
+        const auto sieben = qualifikationszeilen(t, 0, 7, regeln);
+        QCOMPARE(platz(sieben[0]), std::string("1.–2."));
+        QCOMPARE(platz(sieben[1]), std::string("1.–2."));
+        QCOMPARE(platz(sieben[2]), std::string("3."));
+        QCOMPARE(platz(sieben[5]), std::string("6.–7."));
+        QCOMPARE(platz(sieben[8]), std::string("8.–9."));
+        QVERIFY(sieben[6].lage == Lage::Weiter && sieben[7].lage == Lage::Ausgeschieden);
+        for (size_t i = 0; i < sieben.size(); ++i)
+            QCOMPARE(sieben[i].gleichstandAmSchnitt, i == 5 || i == 6); // Teiler 6 liegt zwischen 6. und 7.
+        QCOMPARE(sieben[5].gleichstehende, 2);
+
+        // Schnitt darunter: die Gleichstehenden scheiden gemeinsam aus.
+        const auto fuenf = qualifikationszeilen(t, 0, 5, regeln);
+        QVERIFY(fuenf[4].lage == Lage::Weiter && !fuenf[4].gleichstandAmSchnitt);
+        QVERIFY(fuenf[5].lage == Lage::Ausgeschieden && fuenf[5].gleichstandAmSchnitt);
+        QCOMPARE(platz(fuenf[5]), std::string("6.–7."));
+
+        // Dieselben Plätze wie Druck und HTML nach dem Anlegen der Folgerunde.
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = feldDerFolgerunde(t, 0, 7, regeln);
+        t.runden.push_back(er);
+        for (const AusgeschiedenesPaar &p : ausgeschiedenePaare(t, 0))
+            QVERIFY(std::any_of(sieben.begin(), sieben.end(), [&](const auto &z) {
+                return z.startnummer == p.startnummer && z.platz == (Platzbereich{p.platzVon, p.platzBis});
+            }));
+        QVERIFY(qualifikationszeilen(t, 1, 3, regeln).empty()); // Endrunde
+    }
+
     void ausfallLaesstTurnierAusfallen()
     {
         Veranstaltung v = veranstaltung(1);

@@ -6382,6 +6382,30 @@ Please delete it by hand – it contains all data of the event.</translation>
 <context>
     <name>tz::AblaufSeite</name>
     <message>
+        <source>Vorgesehen waren %1 Paare. Alle %2 Paare mit %3 Kreuzen scheiden aus.</source>
+        <translation>%1 couples were planned. All %2 couples with %3 marks are eliminated.</translation>
+    </message>
+    <message>
+        <source>Vorgesehen waren %1 Paare. Alle %2 Paare mit %3 Kreuzen kommen weiter.</source>
+        <translation>%1 couples were planned. All %2 couples with %3 marks qualify.</translation>
+    </message>
+    <message>
+        <source>%1 (Gleichstand am Schnitt)</source>
+        <translation>%1 (tie at the cut)</translation>
+    </message>
+    <message>
+        <source>Gleichstand am Schnitt</source>
+        <translation>tie at the cut</translation>
+    </message>
+    <message>
+        <source>Ergebnis</source>
+        <translation>Result</translation>
+    </message>
+    <message>
+        <source>ausgeschieden</source>
+        <translation>eliminated</translation>
+    </message>
+    <message>
         <source>%1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
         <translation>%1Enter = sheet done, next adjudicator · Page Up/Down = browse sheets · %1→ = Next</translation>
     </message>
@@ -6734,8 +6758,8 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Reason</translation>
     </message>
     <message>
-        <source>Tanzkürzel stehen als Tooltip im Spaltenkopf. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
-        <translation>Dance abbreviations are explained in the column header tooltips. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
+        <source>Tanznamen stehen als Tooltip im Spaltenkopf. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
+        <translation>Dance names are shown in the column header tooltips. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
     </message>
     <message>
         <source>Stichrunde um Platz 1 …</source>
@@ -9169,8 +9193,8 @@ No input from the device yet</translation>
         <translation>Digit = place, moves to the next couple. Del deletes, Enter moves on.</translation>
     </message>
     <message>
-        <source>Tanzkürzel stehen als Tooltip im Spaltenkopf. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
-        <translation>Dance abbreviations are explained in the column header tooltips. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
+        <source>Tanznamen stehen als Tooltip im Spaltenkopf. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
+        <translation>Dance names are shown in the column header tooltips. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
     </message>
     <message>
         <source>Endrunde – %1</source>
@@ -9308,8 +9332,8 @@ It is created from all entered and present couples in the start list.</translati
         <translation>Print marks table …</translation>
     </message>
     <message>
-        <source>Tanzkürzel stehen als Tooltip im Spaltenkopf. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
-        <translation>Dance abbreviations are explained in the column header tooltips. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
+        <source>Tanznamen stehen als Tooltip im Spaltenkopf. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
+        <translation>Dance names are shown in the column header tooltips. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
     </message>
     <message>
         <source>Ergebnis – %1</source>
@@ -9322,6 +9346,30 @@ It is created from all entered and present couples in the start list.</translati
 </context>
 <context>
     <name>tz::ErgebnisTabelle</name>
+    <message>
+        <source>Grund: %1</source>
+        <translation>Reason: %1</translation>
+    </message>
+    <message>
+        <source>Kein Grund eingetragen.</source>
+        <translation>No reason entered.</translation>
+    </message>
+    <message>
+        <source>%1 ab %2</source>
+        <translation>%1 from %2</translation>
+    </message>
+    <message>
+        <source>disqualifiziert</source>
+        <translation>disqualified</translation>
+    </message>
+    <message>
+        <source>Aufgabe</source>
+        <translation>withdrew</translation>
+    </message>
+    <message>
+        <source>nicht angetreten</source>
+        <translation>did not start</translation>
+    </message>
     <message>
         <source>Noch keine Endrunde angelegt.</source>
         <translation>No final created yet.</translation>

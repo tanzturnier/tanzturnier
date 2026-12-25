@@ -2240,6 +2240,24 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         if (end) {
             pruefe(a->ergebnis()->rowCount() == n,
                    QStringLiteral("Ablauf: Endrundenergebnis enthält alle %1 Finalpaare").arg(n));
+            pruefe(!a->stichrundenKnopf()->isVisibleTo(a),
+                   QStringLiteral("Ablauf %1 Paare: ohne geteilten Platz 1 kein Knopf „Stichrunde um Platz 1 …“").arg(paare));
+            if (paare == 14) {
+                // Aufgabe in der Endrunde: Vermerk in der Zeile, Grund im Tooltip; sonst keine Zeile mit Vermerk.
+                int mitVermerk = 0;
+                bool richtig = false;
+                for (int z = 0; z < a->ergebnis()->rowCount(); ++z) {
+                    const QTableWidgetItem *it = a->ergebnis()->item(z, 2);
+                    if (!it->text().contains(QStringLiteral("Aufgabe")))
+                        continue;
+                    ++mitVermerk;
+                    richtig = a->ergebnis()->item(z, 1)->text() == QString::number(r.startnummern.back())
+                              && it->text().endsWith(QStringLiteral("(Aufgabe ab Wiener Walzer)"))
+                              && it->toolTip().contains(QStringLiteral("Aufgabe im dritten Tanz (Selbsttest)"));
+                }
+                pruefe(mitVermerk == 1 && richtig,
+                       QStringLiteral("Ablauf: Endrundenergebnis vermerkt die Aufgabe beim Paar, Grund im Tooltip"));
+            }
             {
                 // F7a: Zuständigkeit bei Gleichstand um Platz 1 je Regelwerksfassung.
                 const bool neu = regelnDesTurniers(f.veranstaltung(), t).regeln.zustaendig.gleichstandPlatzEins == "veranstalter";
@@ -2281,8 +2299,11 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                         }
                     return true;
                 };
+                const bool angeboten = a->stichrundenKnopf()->isVisibleTo(a);
                 a->stichrundenKnopf()->click();
                 druckoptionenAbfangen() = alterErsatz;
+                pruefe(angeboten && a->stichrundenKnopf()->isVisibleTo(a),
+                       QStringLiteral("Ablauf: Knopf für die Stichrunde bei geteiltem Platz 1 und solange sie angesetzt ist"));
                 const Gesamtergebnis g = gesamtergebnisImTurnier(tm);
                 const bool platz = tm.stichrunden.size() == 1 && !g.zeilen.empty() && g.zeilen[0].startnummer == er.startnummern[1]
                                    && g.zeilen[0].platz == (Platzbereich{1, 1}) && g.zeilen[1].platz == (Platzbereich{2, 2});
@@ -2473,6 +2494,26 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         }
         a->waehleSchnitt(mitGleichstand ? 7 : r.zuQualifizieren);
         a->begruendung()->setText(QStringLiteral("Gleichstand gemeinsam weiternehmen (Selbsttest)"));
+        {
+            // Plätze: gleiche Kreuzzahl = derselbe geteilte Platz; Ausgang je Zeile in Worten.
+            const QTableWidget *q = a->qualifikation();
+            const int weiter = mitGleichstand ? 7 : r.zuQualifizieren;
+            bool plaetze = q->rowCount() == n, ausgang = plaetze;
+            int amSchnitt = 0;
+            for (int z = 0; z < q->rowCount(); ++z) {
+                int von = z, bis = z;
+                while (von > 0 && q->item(von - 1, 3)->text() == q->item(z, 3)->text())
+                    --von;
+                while (bis + 1 < q->rowCount() && q->item(bis + 1, 3)->text() == q->item(z, 3)->text())
+                    ++bis;
+                plaetze &= q->item(z, 0)->text() == QString::fromStdString(platzText(Platzbereich{von + 1, bis + 1}));
+                ausgang &= q->item(z, 4)->text().startsWith(z < weiter ? QStringLiteral("weiter") : QStringLiteral("ausgeschieden"));
+                amSchnitt += q->item(z, 4)->text().contains(QStringLiteral("Gleichstand am Schnitt"));
+            }
+            pruefe(plaetze && ausgang && amSchnitt == (mitGleichstand ? 2 : 0),
+                   QStringLiteral("Ablauf %1 Paare, Runde %2: geteilte Plätze, Ausgang je Zeile, %3 am Schnitt gleich")
+                       .arg(paare).arg(ri + 1).arg(amSchnitt));
+        }
         bild(QStringLiteral("runde-%1-qualifikation").arg(ri));
         if (!schritt(QStringLiteral("Folgerunde anlegen")))
             return;
