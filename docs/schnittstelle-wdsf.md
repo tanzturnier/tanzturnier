@@ -208,15 +208,16 @@ Fehlt im Modell insgesamt: WDSF-Wettbewerb-ID und Teilnehmer-/Offiziellen-IDs au
 - Ob das WDSF-System Plätze selbst aus Rohwertungen nachrechnet und abweichende Plätze ablehnt, geht aus der Doku nicht hervor.
 - Hinweis zum Datenschutz: Personen-/Paardaten (E-Mail, Geburtsjahr) kommen nur mit Auswerter-Token; Umgang festlegen, bevor Anbindung gebaut wird.
 
-## 7 Lesender Zugriff im Programm (gebaut 2026-12-24)
+## 7 Zugriff im Programm (lesend gebaut 2026-12-24, schreibend 2026-12-25)
 
-Erster Schritt der Anbindung: nur lesen, API v2. Quelle neben der Wiki ist das OpenAPI-Dokument der WDSF (`https://api.wdsf.org/openapi/v2.json`, ohne Anmeldung abrufbar, Stand 2026-12-24); aus ihm stammen Pfade, Filter und Feldnamen. Die Tests laufen gegen einen Nachbau (`wdsfattrappe`). Am 2026-12-24 liefen dazu alle Aufrufe einmal lesend gegen die echte API, Ergebnis unter „Befund gegen die echte API“.
+Anbindung an die API v2: zuerst lesend, seit 2026-12-25 auch das Hochladen von Ergebnissen (Unterabschnitt „Ergebnisse hochladen“; nur gegen den Nachbau erprobt). Quelle neben der Wiki ist das OpenAPI-Dokument der WDSF (`https://api.wdsf.org/openapi/v2.json`, ohne Anmeldung abrufbar, Stand 2026-12-24); aus ihm stammen Pfade, Filter und Feldnamen. Die Tests laufen gegen einen Nachbau (`wdsfattrappe`). Am 2026-12-24 liefen dazu alle Aufrufe einmal lesend gegen die echte API, Ergebnis unter „Befund gegen die echte API“.
 
 ### Aufbau
 
 - `src/wdsf/wdsftypen.h`: Strukturen der Antworten (`WdsfWettbewerb`, `WdsfTeilnehmer`, `WdsfOffizieller`, `WdsfPerson`, `WdsfPaar`, `WdsfTeam`, `WdsfRanglistenplatz`, `WdsfLand`, `WdsfAltersgruppe`, `WdsfStartpruefung`). Bezeichner der WDSF (Altersgruppe, Disziplin, Status) bleiben Text, weil die Listen ohne Ankündigung wachsen.
 - `src/wdsf/wdsfjson.*`: liest JSON in diese Strukturen. Zahlen kommen laut OpenAPI als Zahl oder als Text, beides wird gelesen. Namen werden von Zeilenumbrüchen und Steuerzeichen befreit.
-- `src/wdsf/wdsfclient.*`: `WdsfClient`, Qt Network. Die Klasse sendet an genau einer Stelle und dort nur GET. Schreibende Aufrufe kommen später in eine eigene Klasse.
+- `src/wdsf/wdsfclient.*`: `WdsfClient`, Qt Network. Die Klasse sendet an genau einer Stelle. Lesende Aufrufe sind GET; die schreibenden stehen getrennt davon und sind abgeschaltet, bis der Aufrufer sie mit `setzeSchreibenErlaubt` freigibt.
+- `src/wdsf/wdsfupload.*`: baut aus einem Turnier, was gesendet würde, und schickt es auf Aufruf ab.
 - `src/app/wdsfdialog.*`: Turnier → „WDSF-Zugang …“, Token eintragen, prüfen, entfernen.
 - Zum Ausprobieren, nur mit `BUILD_TESTING`, nicht im Paket: `wdsf_abfrage` (Abfragen von der Kommandozeile) und `wdsf_testserver` (Nachbau der API auf diesem Rechner).
 
@@ -399,6 +400,49 @@ Gebaut 2026-12-24: `src/wdsf/wdsfbestand.*` (`WdsfBestand`, `WdsfBestandLader`, 
 - Probe 2026-12-24 mit `wdsf_abfrage bestand <datei>` und `wdsf_abfrage lizenzen 8643 <datei>|online`: 446 Starter und Offizielle geprüft. Ohne Internet ein Paar mit Fehler (Herr nicht mehr im Bestand), online derselbe Fall mit Grund (Lizenz „Expired“ seit 2026-11-01, Paar „Retired“) und zusätzlich eine Sperre für Meisterschaften.
 - Nicht gebaut: Formationen (der Bestand führt keine Teams), Prüfung von Altersgruppe und Staatsangehörigkeit, Beisitzer und Auswerter, Lizenzgrad der Wertungsrichter.
 
+### Ergebnisse hochladen
+
+Gebaut 2026-12-25: `src/wdsf/wdsfupload.*` (`planeWdsfUpload`, `WdsfHochlader`), Dialog `src/app/wdsfhochladen.*`, Menü Turnier, „WDSF: Ergebnisse hochladen …“ für das gewählte Turnier. **Erprobt nur gegen den Nachbau (`wdsfattrappe`), noch nie gegen die echte API.**
+
+Schreibende Aufrufe im Client:
+
+| Aufruf in `WdsfClient` | Anfrage | Oberfläche |
+|---|---|---|
+| `aendereTeilnehmer` | `PUT participant/{id}`, `participant.couple\|team\|single+json` | „Ergebnisse hochladen“ |
+| `sendeTeilnehmer` | `POST participant`, dieselben Medientypen | keine |
+| `meldeOffiziellen` | `POST official`, `official+json` | keine |
+| `setzeWettbewerbStatus` | `PUT competition/{id}`, `competition+json` | keine |
+
+- Schalter `setzeSchreibenErlaubt`, Voreinstellung aus. Ohne ihn antwortet jeder dieser Aufrufe mit `SchreibenGesperrt` und sendet nichts. Ein anderes Token oder eine andere Adresse schaltet ihn ab; Abschalten stoppt auch wartende Aufträge. Der Dialog schaltet ihn nur für die Dauer eines Laufs ein.
+- Fachliche Ablehnungen (409, 415) kommen als `Abgewiesen` mit der `messageId`, fehlende Rechte als `Verboten`. Bei einem Netzfehler ist offen, ob die Daten angekommen sind, und der Satz sagt das. Von selbst wiederholt wird nur nach 429. `PUT` lässt sich gefahrlos wiederholen, `POST` nicht.
+- `competitionId` geht bei jeder Änderung mit: Gehört der Teilnehmer zu einem anderen Wettbewerb, weist die WDSF sie ab (1003).
+
+Kennungen: Die Wertungen nennen die Kennung des Offiziellen im Wettbewerb, die Änderung die des Teilnehmers. `uebernimmWdsfWettbewerb` hält beide am Turnier fest (`Meldung::wdsfTeilnehmer`, `Turnier::wdsfZuordnung`; additiv im Speicherformat, nur geschrieben, wenn gesetzt). Vor dem ersten Hochladen müssen also Offizielle und Startliste übernommen sein, auch bei Turnieren aus älteren Dateien. `wdsfZuordnung.wettbewerb` hält fest, wozu die Kennungen gehören; passt die WDSF-Nummer des Turniers nicht mehr dazu, ist das Hochladen gesperrt. Beim Duplizieren eines Turniers fallen sie weg.
+
+Was gesendet wird: je gemeldetem Teilnehmer eine Änderung mit Startnummer, Status, Platz und Runden, in der Abbildung aus „Ergebnisse übernehmen“, nur umgekehrt.
+
+- Runden von vorn, so weit sie im Programm vollständig gewertet sind; eine angefangene geht nicht mit. General Look entfällt, eine Redance geht erst mit, wenn die Runde danach angelegt ist.
+- Einen Platz bekommt, wer ausgeschieden ist, nach der gewerteten Endrunde alle. Sonst wird „0“ gesendet, das löscht einen früheren Platz.
+- Status: in einer Runde oder mit Freilos → Present; disqualifiziert → Disqualified; vor dem ersten Tanz der ersten Runde nicht angetreten oder als fehlend vermerkt → Excused bzw. Noshow; abgemeldet → Withdrawn. Außer bei Present gehen weder Platz noch Runden mit, weil die WDSF sie bei jedem anderen Status löscht.
+- Hindernisse sperren den ganzen Lauf, damit kein halber Stand entsteht: keine WDSF-Nummer, fehlende oder fremde Kennungen, kombiniertes Turnier, nur Kreuzsummen erfasst, Tanz ohne Namen bei der WDSF, mehr als eine Endrunde, mehr als neun Runden davor, Abzüge ohne zugeordnete Chairperson, noch keine fertige Runde.
+- Gesendet wird ein Teilnehmer nach dem anderen. Lehnt die WDSF einen ab, geht es mit dem nächsten weiter, und der Bericht nennt ihn. Bei Token, Rechten, Netz, Serverfehler, abgeschlossenem Wettbewerb (3002, 3003) und fehlender Auswerterlizenz (9500 bis 9503) endet der Lauf.
+- Der Wettbewerb selbst wird nicht verändert, insbesondere nicht abgeschlossen: „Closed“ ist bei der WDSF endgültig.
+- Der Dialog zeigt Zieladresse und Wettbewerb, Hindernisse, Hinweise und je Teilnehmer eine Zeile. Senden geht erst nach dem Häkchen „Ich habe die Vorschau geprüft …“ und dem Knopf; jeder weitere Lauf braucht ein neues Häkchen. Am Arbeitsplatz im Netz ist der Eintrag gesperrt.
+
+Annahmen, die Wiki und OpenAPI nicht klären und die ein Versuch gegen die echte API bestätigen muss:
+
+1. `kind` steht in jeder Wertung als erstes Feld. Das OpenAPI-Dokument deutet auf .NET; dort muss das Kennzeichen in der Voreinstellung vorn stehen. Schadet nicht, falls die WDSF es nicht verlangt.
+2. Ein Tanz ohne Kreuz geht mit leerer Liste `scores` hinaus statt zu fehlen. Der Typ `nomark` kommt nicht vor.
+3. `recalls` und `marksRequested` werden nicht gesendet; das OpenAPI nennt sie nur zu `onScaleSkating`.
+4. Gesetzte Paare bekommen `set: true` von jedem Wertungsrichter für jeden Tanz (`mark`, in Runden nach absoluter Wertung `onScale3`).
+5. Abzüge der absoluten Wertung gehen als eigener `onScale3`-Eintrag mit `reduction` und der Kennung der Chairperson.
+6. Disqualifizierte: Die WDSF löscht mit dem Status Platz und Wertungen. Wie sie dort trotzdem geführt oder platziert werden, ist unklar.
+7. Lift („L“) und Ausfall in der Endrunde kennt die Schnittstelle nicht; gesendet wird der letzte Platz, wie das Programm ihn rechnet. In Kreuzrunden und bei absoluter Wertung fehlen die Wertungen der nicht getanzten Tänze.
+8. „Withdrawn“ steht nur in der Wiki, nicht im OpenAPI-Dokument.
+9. Ob das Hochladen einen bestimmten Status des Wettbewerbs voraussetzt (etwa InProgress), ist nicht beschrieben. Das Programm setzt und prüft ihn nicht; lehnt die WDSF deshalb ab, steht ihr Grund im Bericht.
+
+Beim Bauen geändert, auch fürs Übernehmen: Eine Runde nach absoluter Wertung richtet sich jetzt nach dem Rundennamen der WDSF (F = Endrunde), auch wenn der Rundenplan des Programms für diese Paarzahl etwas anderes vorsieht. Vorher wurde eine Formations-Endrunde ohne Vorrunde als Vorrunde angelegt.
+
 ### Befund gegen die echte API (2026-12-24)
 
 - Token im Kopf `X-WDSF-API-Key` wird angenommen; `Accept: application/json` genügt, der `Content-Type` der Antwort nennt den Medientyp wie erwartet.
@@ -421,4 +465,5 @@ WDSF_API_KEY=… build/linux/src/wdsf/wdsf_abfrage offizielle <wettbewerb>
 ### Was fehlt
 
 - Freischaltung: Nach ADR-26 sind Abrufe bei der WDSF an das Lizenzmodul WDSF gebunden. Der Dialog für das Token ist frei; die Sperre gehört an die Stellen, an denen die Oberfläche Daten abruft. „Aus WDSF-Datenbank …“, „WDSF aktualisieren“ und „WDSF: Offizielle und Startliste übernehmen …“ rufen bisher ohne diese Sperre ab (Entscheidung des Nutzers vom 2026-12-24: vorerst frei).
-- Alles Schreibende: Offizielle und Startliste melden, Ergebnisse, Status, Zeitplan (Abschnitt 3).
+- Schreibend nur im Client, ohne Oberfläche: Offizielle melden, Teilnehmer melden, Status des Wettbewerbs setzen. Gar nicht gebaut: Zeitplan, Löschen, Sammel-Ergebnis (`PUT result/{id}`: kennt keinen Status, und Teilfehler wären einzeln zuzuordnen).
+- Ein Versuch gegen die echte API steht für alles Schreibende aus. Vorher gehört ein Wettbewerb dafür mit der WDSF abgesprochen; eine Sandbox für v2 beschreibt die Wiki nicht.

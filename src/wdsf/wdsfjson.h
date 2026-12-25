@@ -1,4 +1,5 @@
-// Liest die JSON-Antworten der WDSF-API v2 in die Strukturen aus wdsftypen.h.
+// Liest die JSON-Antworten der WDSF-API v2 in die Strukturen aus wdsftypen.h und
+// schreibt den Inhalt der schreibenden Anfragen.
 //
 // Nachsichtig: Die API schreibt Zahlen mal als Zahl, mal als Text; fehlende
 // oder unbekannte Felder bleiben leer bzw. werden übergangen. Hart geprüft
@@ -19,6 +20,7 @@ struct WdsfStatus {
     int code = 0;
     int nummer = 0;
     QString text;
+    int id = 0; // Kennung des angelegten oder geänderten Eintrags, sonst 0
 };
 WdsfStatus liesWdsfStatus(const QByteArray &json);
 
@@ -42,6 +44,16 @@ WdsfPaar liesWdsfPaar(const QByteArray &json, bool *ok = nullptr);
 QList<WdsfTeam> liesWdsfTeams(const QByteArray &json, bool *ok = nullptr);
 WdsfTeam liesWdsfTeam(const QByteArray &json, bool *ok = nullptr);
 QList<WdsfRanglistenplatz> liesWdsfRangliste(const QByteArray &json, const QByteArray &medientyp, bool *ok = nullptr);
+
+// Inhalt der schreibenden Anfragen. In jeder Wertung steht „kind“ zuerst: Der
+// Server erkennt daran die Art der Wertung, und .NET verlangt das Kennzeichen in
+// der Voreinstellung vor allen anderen Feldern (Annahme, dass die WDSF so liest).
+QByteArray schreibeWdsfTeilnehmer(const WdsfNeuerTeilnehmer &t);
+QByteArray schreibeWdsfTeilnehmer(const WdsfTeilnehmeraenderung &t);
+QByteArray schreibeWdsfOffiziellen(const WdsfNeuerOffizieller &o);
+QByteArray schreibeWdsfWettbewerbStatus(const QString &status);
+// Medientyp des Teilnehmers, z. B. „application/vnd.worlddancesport.participant.couple+json“.
+QByteArray wdsfTeilnehmertyp(WdsfTeilnehmerart art);
 
 // Bausteine, auch für Tests: Zahl als Zahl oder Text; Datum mit oder ohne Uhrzeit.
 int wdsfZahl(const QJsonValue &w);

@@ -243,8 +243,10 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         {
             Runde &r = t.runden[static_cast<std::size_t>(ri)];
             // Art und Feld sind Tatsachen der WDSF; weicht der Plan ab, gilt die WDSF.
-            const bool platz = q.art == Art::Plaetze;
-            if (platz != (istPlatzierungsrunde(r) && !istAjsRunde(r)) && q.art != Art::Ajs) {
+            // Eine Runde nach absoluter Wertung sagt nur über ihren Namen, ob sie die Endrunde ist.
+            const bool anders = q.art == Art::Ajs ? (lage(q.name) >= 1000) != istPlatzierungsrunde(r)
+                                                  : (q.art == Art::Plaetze) != (istPlatzierungsrunde(r) && !istAjsRunde(r));
+            if (anders) {
                 t.runden.pop_back();
                 legeRohAn(i, L::tr("andere Rundenart"));
             } else if (r.startnummern != q.feld) {

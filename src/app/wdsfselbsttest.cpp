@@ -2,6 +2,7 @@
 // Nachbau auf diesem Rechner), speichern, entfernen. Das Token steht nie in
 // den Einstellungen.
 #include "wdsfdialog.h"
+#include "wdsfhochladen.h"
 #include "wdsflizenzen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
@@ -23,6 +24,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QMap>
 #include <QPlainTextEdit>
 #include <QSettings>
 #include <QTableWidget>
@@ -120,6 +122,11 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         return json("participants.couple", "[{\"id\":501,\"number\":12,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
                                            "{\"id\":502,\"number\":14,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"}]");
     });
+    QMap<int, QByteArray> geaendert; // PUT participant/{id}: nur der Schritt „WDSF-Hochladen“ darf das
+    http.route(QStringLiteral("/api/2/participant/<arg>"), HttpMethode::Put, [&](int id, const HttpAnfrage &a) {
+        geaendert[id] = a.body();
+        return json("status", "{\"code\":200,\"messageId\":3,\"message\":\"Entity updated.\"}");
+    });
     // Endrunde der beiden Paare: beide Wertungsrichter setzen dasselbe.
     const auto endrunde = [](int platz) {
         QStringList taenze;
@@ -178,11 +185,16 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         return json("competition", "{\"id\":1001,\"name\":\"Open Latin Youth\",\"discipline\":\"LATIN\",\"age\":\"YOUTH\","
                                    "\"division\":\"General\",\"status\":\"Registering\",\"date\":\"2027-03-14\",\"type\":\"OPEN\"}");
     });
-    for (HttpMethode m : {HttpMethode::Post, HttpMethode::Put, HttpMethode::Delete})
+    for (HttpMethode m : {HttpMethode::Post, HttpMethode::Put, HttpMethode::Delete}) {
         http.route(QStringLiteral("/api/2/<arg>"), m, [&](const QString &) {
             ++schreibend;
             return HttpAntwort(HttpStatus::Forbidden);
         });
+        http.route(QStringLiteral("/api/2/<arg>/<arg>"), m, [&](const QString &, const QString &) {
+            ++schreibend;
+            return HttpAntwort(HttpStatus::Forbidden);
+        });
+    }
     const auto warte = [](const std::function<bool()> &fertig) {
         QElapsedTimer uhr;
         uhr.start();
@@ -435,9 +447,35 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             plaetze = runden == 1 && istPlatzierungsrunde(z.runden[0]) && z.runden[0].wertungen.size() == 5
                       && z.runden[0].wertungen[0] == std::vector<std::vector<int>>{{1, 1}, {2, 2}};
         }
-        pruefe(nurEins && runden == 1 && meldungen == 2 && plaetze && zweiterLauf && v.turniere[1].runden.empty() && schreibend == 0,
+        pruefe(nurEins && runden == 1 && meldungen == 2 && plaetze && zweiterLauf && v.turniere[1].runden.empty() && schreibend == 0 && geaendert.isEmpty(),
                QStringLiteral("WDSF-Aktualisieren: Startliste, Gericht und Endrunde mit Plätzen im Turnier, zweiter Abruf ersetzt den Stand, nur "
                               "lesende Anfragen (Runden %1, Meldungen %2)").arg(runden).arg(meldungen));
+        // Hochladen: erst Vorschau, dann Bestätigung; ohne sie geht nichts hinaus.
+        int gesperrt = 0;
+        bool zu = false;
+        {
+            WdsfHochladenDialog d(QStringLiteral("nur-im-speicher"), v, 1); // Turnier ohne Nummer der WDSF
+            zu = !d.plan().moeglich() && !d.bestaetigung()->isEnabled() && !d.sendeKnopf()->isEnabled();
+        }
+        WdsfHochladenDialog d(QStringLiteral("nur-im-speicher"), v, 0);
+        d.setzeBasis(basis);
+        d.client().setzeAbstaende(0, 0, 0, 0, 5000);
+        const bool vorschau = d.plan().moeglich() && d.vorschau()->toPlainText().contains(QStringLiteral("12 "))
+                              && d.vorschau()->toPlainText().contains(QStringLiteral("Runden F")) && d.zielzeile()->text().contains(basis.toString())
+                              && d.zielzeile()->text().contains(QStringLiteral("1001"));
+        gesperrt += !d.sendeKnopf()->isEnabled() && !d.client().schreibenErlaubt();
+        d.sendeKnopf()->click();
+        d.bestaetigung()->setChecked(true);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        gesperrt += !d.laeuft() && geaendert.isEmpty() && schreibend == 0;
+        d.sendeKnopf()->click();
+        const bool durch = warte([&] { return !d.laeuft(); }) && d.ergebnis().gesendet == 2 && d.ergebnis().ganz();
+        const bool danach = !d.client().schreibenErlaubt() && !d.sendeKnopf()->isEnabled();
+        const bool inhalt = geaendert.size() == 2 && geaendert.value(501).contains("\"rank\":\"1\"") && geaendert.value(502).contains("\"rank\":\"2\"")
+                            && geaendert.value(501).contains("{\"kind\":\"final\",\"adjudicator\":9001,\"rank\":1}");
+        pruefe(zu && vorschau && gesperrt == 2 && durch && danach && inhalt && schreibend == 0,
+               QStringLiteral("WDSF-Hochladen: Vorschau mit Zieladresse, ohne Bestätigung nichts gesendet, danach beide Paare mit Platz und "
+                              "Wertungen (%1%2%3%4%5%6)").arg(zu).arg(vorschau).arg(gesperrt).arg(durch).arg(danach).arg(inhalt));
     }
 }
 
