@@ -15,6 +15,7 @@
 #include "kern/auswertung.h"
 #include "kern/beschluss.h"
 #include "kern/gesamtergebnis.h"
+#include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
@@ -254,17 +255,21 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
         int gold = 0, silber = 0, bronze = 0;
     };
     std::map<QString, Zaehler> vereine, ltvs, nationen;
-    QStringList eingeflossen, offen, ohneEnde;
+    QStringList eingeflossen, offen, ohneEnde, kombiniert;
     for (std::size_t ti = 0; ti < v.turniere.size(); ++ti) {
         const Turnier &t = v.turniere[ti];
         const QString legende = QStringLiteral("%1 = %2").arg(ti + 1).arg(kurzTitel(t, static_cast<int>(ti)));
         if (turnierstand(t).zustand == Turnierzustand::Ausgefallen || t.meldungen.empty())
             continue;
+        if (fuehrendesTurnier(v, t)) { // ohne eigene Runden: gewertet wird im führenden Turnier
+            kombiniert << legende;
+            continue;
+        }
         const Endstand e = turnierstand(t).zustand == Turnierzustand::Abgeschlossen ? endstand(v, t)
                                                                                    : Endstand{QStringLiteral("offen"), -1, {}, false};
         if (!e.fehler.isEmpty()) {
             // Ergebnis da, aber nicht abgeschlossen: vor der Siegerehrung nicht in die Moderation.
-            (anzeigestand(v, t).zustand == Turnierzustand::Abgeschlossen ? ohneEnde : offen) << legende;
+            (anzeigestand(t).zustand == Turnierzustand::Abgeschlossen ? ohneEnde : offen) << legende;
             continue;
         }
         eingeflossen << legende;
@@ -330,6 +335,9 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
     if (!ohneEnde.isEmpty())
         letzter.hinweise << tx("Nicht berücksichtigt (Ergebnis liegt vor, Turnierende noch offen): ")
                                 + ohneEnde.join(QStringLiteral("; "));
+    if (!kombiniert.isEmpty())
+        letzter.hinweise << tx("Nicht eigens gezählt (kombiniert, gewertet im führenden Turnier): ")
+                                + kombiniert.join(QStringLiteral("; "));
     return d;
 }
 

@@ -622,7 +622,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Nach Nationen", "By nation"},
         {"(ohne Verein)", "(no club)"},
         {"Eingeflossene Turniere: ", "Competitions included: "},
-        {"Nicht berücksichtigt (Ergebnis liegt vor, Turnierende noch offen): ", "Not included (result available, competition not yet closed): "},
+        {"Nicht eigens gezählt (kombiniert, gewertet im führenden Turnier): ", "Not counted separately (combined, judged in the leading competition): "},
+        {"Nicht berücksichtigt (Ergebnis liegt vor, Turnierende noch offen): ", "Not included (result available, competition still to be completed): "},
         {"Nicht berücksichtigt (nicht abgeschlossen oder Endergebnis offen): ",
          "Not included (not completed or final result open): "},
         {"Gold = Platz 1, Silber = Platz 2, Bronze = Platz 3 der Endrunde; geteilte Plätze zählen für jedes Paar "
