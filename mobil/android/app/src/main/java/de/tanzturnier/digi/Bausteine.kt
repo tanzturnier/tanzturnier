@@ -102,13 +102,15 @@ class Taste(kontext: Context, private val s: Stil, private val radius: Double, g
 /** Gleich breite Spalten: feste Zahl oder so viele, wie mit [mindest] Breite passen. */
 @SuppressLint("ViewConstructor")
 class Raster(kontext: Context, private val spalten: Int, private val mindest: Int, private val luecke: Int) : ViewGroup(kontext) {
+    /** Wenige Teile nehmen die ganze Breite ein (nur ohne feste Spaltenzahl). */
+    var fuellend = false
     private var n = 1
     private var breite = 0
     private val hoehen = ArrayList<Int>()
 
     override fun onMeasure(b: Int, h: Int) {
         val gesamt = MeasureSpec.getSize(b)
-        n = if (spalten > 0) spalten else maxOf(1, (gesamt + luecke) / (mindest + luecke))
+        n = if (spalten > 0) spalten else maxOf(1, (gesamt + luecke) / (mindest + luecke)).coerceAtMost(if (fuellend) maxOf(1, childCount) else Int.MAX_VALUE)
         breite = maxOf(0, (gesamt - luecke * (n - 1)) / n)
         hoehen.clear()
         val sb = MeasureSpec.makeMeasureSpec(breite, MeasureSpec.EXACTLY)

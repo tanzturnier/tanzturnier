@@ -481,7 +481,8 @@ function sitzungVerloren(antwort) {
   zeichne();
 }
 
-// In der App gibt es nur eine Anmeldung: die Startseite der App mit der Turnierliste
+// Ältere Digi-Apps zeigen diese Seite in einer WebView (heute eigene Maske, ADR-32).
+// Dort gibt es nur eine Anmeldung: die Startseite der App mit der Turnierliste
 // aller Rechner. Fehlt die Brücke (Browser, ältere App), bleibt die Anmeldeseite hier.
 function appBruecke() {
   if (typeof window === "undefined") return null;
@@ -1643,7 +1644,7 @@ async function halteWach() {
     wachSperre.addEventListener("release", () => { wachSperre = null; });
   } catch (e) { /* abgelehnt, z. B. Energiesparmodus */ }
 }
-// Die Digi-App (mobil/) hält den Bildschirm selbst wach und meldet den Akku über setzeAkku().
+// Die ältere Digi-App (siehe appBruecke) hält den Bildschirm selbst wach und meldet den Akku über setzeAkku().
 const IN_APP = /\bTanzturnierDigi\//.test(typeof navigator === "undefined" ? "" : navigator.userAgent);
 function setzeAkku(stand, laedt) { Z.akku = stand; Z.laedt = laedt; }
 async function beobachteAkku() {

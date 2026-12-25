@@ -258,6 +258,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         fun an(nr: Int) = w.bogen(r).werte[i][r.spalte(nr)] == 1
         if (alle.size > 1) { // je Gruppe eine Seite; innerhalb des Tanzes frei hin und her
             val wahl = Raster(context, 0, s.e(6.5), s.e(0.4))
+            wahl.fuellend = true
             alle.forEachIndexed { n, g ->
                 val k = Taste(context, s, 0.6, 1.0, 2.9, true).apply { setOnClickListener { w.waehleHeat(n) } }
                 immer += { k.beschrifte("${t("gruppe", n + 1)} ✕${g.count { an(it) }}"); if (n == w.heat) k.faerbe(s.flaeche, s.akzent, s.akzent, true, 4f) else k.faerbe(s.flaeche, s.linie, s.tinte) }

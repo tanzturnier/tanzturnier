@@ -345,6 +345,7 @@ final class Maske: UIView {
         func an(_ nr: Int) -> Bool { w.bogen(r).werte[i][r.spalte(nr)] == 1 }
         if alle.count > 1 { // je Gruppe eine Seite; innerhalb des Tanzes frei hin und her
             let wahl = Raster(0, mindest: s.e(6.5), luecke: s.e(0.4))
+            wahl.fuellend = true
             for (n, g) in alle.enumerated() {
                 let k = Taste(s, 0.6, 1.0, 2.9) { [w] in w.waehleHeat(n) }
                 immer.append { [unowned self] in

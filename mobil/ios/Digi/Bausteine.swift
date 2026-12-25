@@ -131,6 +131,8 @@ final class Zeile: UIView {
 
 /// Gleich breite Spalten: feste Zahl oder so viele, wie mit `mindest` Breite passen.
 final class Raster: UIView {
+    /// Wenige Teile nehmen die ganze Breite ein (nur ohne feste Spaltenzahl).
+    var fuellend = false
     private let spalten: Int
     private let mindest: CGFloat
     private let luecke: CGFloat
@@ -138,7 +140,7 @@ final class Raster: UIView {
     required init?(coder: NSCoder) { fatalError("nicht aus einer Datei") }
 
     private func anordnung(_ gesamt: CGFloat) -> (n: Int, breite: CGFloat, hoehen: [CGFloat]) {
-        let n = spalten > 0 ? spalten : max(1, Int((gesamt + luecke) / (mindest + luecke)))
+        let n = spalten > 0 ? spalten : min(fuellend ? max(1, subviews.count) : .max, max(1, Int((gesamt + luecke) / (mindest + luecke))))
         let b = max(0, (gesamt - luecke * CGFloat(n - 1)) / CGFloat(n))
         return (n, b, stride(from: 0, to: subviews.count, by: n).map { a in subviews[a..<min(subviews.count, a + n)].map { $0.hoehe(bei: b) }.max() ?? 0 })
     }

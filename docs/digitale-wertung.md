@@ -1,7 +1,7 @@
 # Digitale Wertung („Digis“) – Machbarkeitsnachweis
 
 Stand 2026-12-19. Wertungsrichter werten auf dem eigenen Handy oder Tablet im Browser. Der Turnierrechner nimmt die Bögen an.
-Mit der App für Android und iOS geht es verschlüsselt und mit Sperre gegen Verlassen (`digi-app.md`). Android bringt dafür eine eigene Maske mit, iOS zeigt noch diese Seite.
+Mit der App für Android und iOS geht es verschlüsselt und mit Sperre gegen Verlassen (`digi-app.md`). Sie bringt dafür eine eigene Maske mit.
 Architektur der Kommunikation zwischen Digi und Turnierrechner: `architektur/digi-kommunikation.md`.
 
 ## Im Turnierfenster
@@ -292,6 +292,7 @@ Für den Echtbetrieb fehlt:
 - `tests/digi-live.mjs`: zusätzlich Neustart des Rechners mit verlorener Quittung (Gerät sendet erneut).
 - Selbsttest „Digi-Ablage“: Öffnen → Freigabe/Entwurf/Abgabe → PIN-Liste und Protokoll über die Vorschau → Schließen/Öffnen mit gleichem Zustand → Absturzfall nachgeholt.
 - `tests/digi-regeln.json`: gemeinsame Fälle für die Wertungsregeln (Kreuzzahl, Plätze, Bestätigung, Gruppen, Unterschrift, Prüfsumme samt den Beispielen der WDSF). `tests/digi-live.mjs` prüft damit die Webseite, die Apps nutzen dieselbe Datei.
+- `tests/app-texte.mjs`: Die Texte der App (`mobil/gemeinsam/wertung.json`) stimmen mit denen der Seite überein, deutsch und englisch vollständig.
 - `digi_testserver [port] [wdsf] [ajs]`: Testserver mit erfundener Veranstaltung für Browser-Prüfungen.
 
 ## Offene Punkte

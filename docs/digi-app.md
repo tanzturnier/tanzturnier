@@ -4,7 +4,7 @@ Stand 2026-12-25. Quelltext in `mobil/android` (Kotlin) und `mobil/ios` (Swift).
 
 ## Was die App macht
 
-Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske. Unter Android ist die Maske Teil der App (ADR-32), vom Turnierrechner kommen nur Daten. Unter iOS zeigt sie bis zur Umstellung die Seite `/digi` des Turnierrechners. Im Einzelnen:
+Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske. Die Maske ist Teil der App (ADR-32), vom Turnierrechner kommen nur Daten. Im Einzelnen:
 
 - Suche: Sie findet alle Turnierrechner im Netz von selbst (Bonjour) und hält zu jedem eine verschlüsselte Verbindung. Kein QR-Scan, keine Adresseingabe. Technik: `digitale-wertung.md`, Abschnitt „Digi-App: Suche und Verbindung“
 - Startseite: freigegebene Turniere aller Säle mit einem gemeinsamen PIN-Feld, sonst das Logo; dazu Digi-ID, IP-Adresse, WLAN-Name und Signalstärke
@@ -12,10 +12,9 @@ Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske
 - Sperre: App lässt sich nicht ohne Freigabe-PIN verlassen (Grenzen siehe unten)
 - Bildschirm bleibt an, Akkustand geht an den Turnierrechner (im Browser fehlt beides ohne https)
 - Wertung über https; die App prüft das Zertifikat des Turnierrechners gegen dessen Fingerabdruck
-- Ist der Turnierrechner weg, wird weiter gewertet und danach von selbst nachgesendet. Android: Die Maske erscheint auch nach einem Neustart der App ohne Turnierrechner. iOS: Die Seite braucht ihn dann wieder.
-- iOS: Geladen wird nur die Seite des Turnierrechners, der die PIN angenommen hat, fremde Seiten blockt sie.
+- Ist der Turnierrechner weg, wird weiter gewertet und danach von selbst nachgesendet. Die Maske erscheint auch nach einem Neustart der App ohne Turnierrechner.
 
-## Wertungsmaske unter Android
+## Wertungsmaske
 
 Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernommen:
 
@@ -34,9 +33,9 @@ Neu gegenüber der Seite:
 - Meldung, ob App oder Turnierrechner zu alt ist; unbekannte Rundenarten und AJS-Verfahren werden nicht angezeigt
 - Warnung, wenn das Gerät nicht speichern kann oder das Zertifikat nicht passt
 
-Eingaben liegen als Dateien unter `files/`, getrennt nach Turnierrechner (Fingerabdruck), Veranstaltung, Wertungsrichter und Freigabe. Übertragenes löscht die App nach 30 Tagen, Ungesendetes nie.
+Eingaben liegen als Dateien im Speicher der App, getrennt nach Turnierrechner (Fingerabdruck), Veranstaltung, Wertungsrichter und Freigabe. Übertragenes löscht die App nach 30 Tagen, Ungesendetes nie.
 
-**Update von einer älteren App:** Noch nicht übertragene Bögen und die Anmeldung aus dem Speicher der WebView zieht die App beim ersten Öffnen desselben Turnierrechners um (`Altbestand.kt`). Das geht nur, wenn er unter derselben Adresse erreichbar ist wie vorher, und nicht für Bögen aus sehr alten Fassungen, die keine Veranstaltung nennen. Sicherer ist es, vor dem Update alles abzusenden.
+**Update von einer älteren App:** Noch nicht übertragene Bögen und die Anmeldung aus dem Speicher der WebView zieht die App beim ersten Öffnen desselben Turnierrechners um (`Altbestand.kt`, `Altbestand.swift`). Das geht nur, wenn er unter derselben Adresse erreichbar ist wie vorher, und nicht für Bögen aus sehr alten Fassungen, die keine Veranstaltung nennen. Sicherer ist es, vor dem Update alles abzusenden.
 
 ## Ablauf für Wertungsrichter
 
@@ -63,7 +62,7 @@ Die **Digi-ID** (etwa „K7M4“) steht auf der Startseite der App und in der Ü
 
 Ab der ersten geglückten Verbindung sperrt sich die App von selbst, danach bei jedem Start.
 
-**Menü öffnen: fünfmal kurz (innerhalb von drei Sekunden) in die Ecke oben links tippen, dann die Freigabe-PIN eingeben.** Das geht auch auf der Startseite. Dort: zurück, Seite neu laden (nur iOS), Wertung verlassen, feste Bindung lösen, Adresse des Turnierrechners (Notlösung, falls die Suche nichts findet; sie steht in der Digi-Übersicht), WLAN-Namen anzeigen, Sperre für dieses Gerät ab- oder einschalten, App beenden (iOS: freigeben). Nach fünf falschen PINs 30 Sekunden Pause.
+**Menü öffnen: fünfmal kurz (innerhalb von drei Sekunden) in die Ecke oben links tippen, dann die Freigabe-PIN eingeben.** Das geht auch auf der Startseite. Dort: zurück, Wertung verlassen, feste Bindung lösen, Adresse des Turnierrechners (Notlösung, falls die Suche nichts findet; sie steht in der Digi-Übersicht), WLAN-Namen anzeigen, Sperre für dieses Gerät ab- oder einschalten, App beenden (iOS: freigeben). Nach fünf falschen PINs 30 Sekunden Pause.
 
 Die Freigabe-PIN ist fest eingebaut und auf allen Geräten gleich (`FREIGABE_PIN` in `Kern.kt`, `freigabePin` in `Kern.swift`). Ändern heißt: beide Stellen anpassen und die Apps neu verteilen. Aus der APK lässt sie sich mit Fachkenntnis auslesen; sie schützt vor Versehen und Neugier, nicht vor Angreifern. Mit der PIN des Wertungsrichters hat sie nichts zu tun.
 
@@ -160,11 +159,13 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 ## Tests
 
 - `KernTest.kt`/`KernTests.swift` (Adressen, Digi-ID, Fehlversuche, Geste) und `ZentraleTest.kt`/`ZentraleTests.swift` (Bindung, 60-s-Regel, PIN-Frage, Startseite, Rückkehr): dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
-- `WertungTest.kt`: Regeln und Ablauf der Wertung aus `tests/digi-regeln.json` und `tests/digi-ablauf.json`, Dateiablage, Übernahme alter Entwürfe, Texte. Neue Fälle kommen in die JSON-Dateien.
+- `WertungTest.kt`/`WertungTests.swift`: Regeln und Ablauf der Wertung aus `tests/digi-regeln.json` und `tests/digi-ablauf.json`, Dateiablage, Übernahme alter Entwürfe, Texte. Neue Fälle kommen in die JSON-Dateien.
 - `ProbelaufTest.kt`: ganze App gegen zwei `digi_testserver` über TLS. Läuft nur mit `DIGI_TESTSERVER=<Pfad zum Programm>`; mit `BILDER=<Ordner>` legt er Bildschirmbilder ab.
 - `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät.
 
 ### Probelauf am 2026-12-25
+
+Beim iOS-Lauf zeigte die App noch die Webseite. Für die eigene Maske steht er aus.
 
 Zwei `digi_testserver` („Saal 1“, „Saal 2“), iPhone 17 Pro im Simulator (iOS 26.5) und Pixel 10 Pro im Emulator (Android 17):
 
@@ -179,5 +180,5 @@ Zwei `digi_testserver` („Saal 1“, „Saal 2“), iPhone 17 Pro im Simulator 
 - Nur in Tests, nicht von Hand geprüft: Auswahl, wenn eine PIN zu mehreren Sälen passt, und das Lösen der Bindung.
 - iOS: WLAN-Name mit Apples Berechtigung ungeprüft.
 
-- iOS: mit Xcode auf dem Mac gebaut, eine Wertung von Hand durchgespielt (Rückmeldung vom Anwender, 2026-12-25). Offen: Sperre auf einem betreuten iPhone, Workflow `mobil`.
+- iOS: mit Xcode auf dem Mac gebaut, eine Wertung von Hand durchgespielt (Rückmeldung vom Anwender, 2026-12-25), beides noch mit der Webseite. Offen: Bau in Xcode und Probelauf mit der eigenen Maske, Übernahme alter Bögen, Sperre auf einem betreuten iPhone, Workflow `mobil`.
 - Android: Sperre als Vereinsgerät im Emulator geprüft (Android 9: Home, Übersicht, Zurück und fremde Apps blockiert, falsche und richtige PIN, Beenden, nach einem Neustart wieder gesperrt). Probe auf echten Geräten steht aus.

@@ -19,7 +19,7 @@ Die Kennzeichen [gebaut], [teilweise], [geplant] und [offen] bedeuten dasselbe w
 
 Wertungsrichter setzen Kreuze, vergeben Plätze oder geben Punkte nach dem absoluten Verfahren (AJS) auf einem Handy oder Tablet ein. Der Turnierrechner gibt dafür Runden frei, nimmt die Bögen an und übernimmt sie in die Veranstaltung. Zwischen beiden liegt ein WLAN in einer Turnierhalle, das ausfallen, langsam sein oder Geräte voneinander trennen kann.
 
-Es gibt zwei Wege. Im Browser öffnet der Wertungsrichter die Adresse des Turnierrechners über einen QR-Code. Die Digi-App für Android und iOS findet alle Turnierrechner im Netz selbst. Unter Android zeigt sie danach eine eigene Wertungsmaske, unter iOS bis zur Umstellung noch die Wertungsseite des Turnierrechners (ADR-32). Anmeldung und Übertragung der Wertung laufen auf beiden Wegen über dieselbe Schnittstelle v1.
+Es gibt zwei Wege. Im Browser öffnet der Wertungsrichter die Adresse des Turnierrechners über einen QR-Code. Die Digi-App für Android und iOS findet alle Turnierrechner im Netz selbst. Danach zeigt sie eine eigene Wertungsmaske (ADR-32). Anmeldung und Übertragung der Wertung laufen auf beiden Wegen über dieselbe Schnittstelle v1.
 
 ### 1.2 Qualitätsziele
 
@@ -87,11 +87,11 @@ P ist der HTTP-Port des Turnierrechners. Das Programm versucht 8090, dann 8092 u
 |---|---|---|---|---|
 | HTTP | TCP P (ab 8090) | Browser der Digis | Seite `/digi`, Schnittstelle `/api/digi/v1/…` | keiner |
 | WebSocket | TCP P+1 (ab 8091) | Monitore, Tablet der Turnierleitung | Meldungen `geaendert`, `leitung`, ohne weiteren Inhalt | keiner, auch keine Anmeldung |
-| HTTPS | TCP P+100 (ab 8190) | Wertungsmaske der App (Android), Wertungsseite in der App (iOS) | dieselben Routen wie HTTP | TLS ab 1.2, Fingerabdruck |
+| HTTPS | TCP P+100 (ab 8190) | Wertungsmaske der App | dieselben Routen wie HTTP | TLS ab 1.2, Fingerabdruck |
 | WebSocket über TLS | TCP Port der App + 1 (ab 8191) | Digi-App | Lebenszeichen, Startseite, PIN-Frage, Bindung | TLS ab 1.2, Fingerabdruck |
 | mDNS | UDP 5353, Gruppe 224.0.0.251 | Digi-App | Dienst `_tanzdigi._tcp` mit Adresse, Port und Fingerabdruck | keiner, nicht unterschrieben |
 
-Weder die Seite `/digi` noch die Verwaltungsseite öffnet einen WebSocket. Beide fragen über HTTP nach, `/digi` auch in der iOS-App. Die Android-App holt den Auftrag ebenfalls alle drei Sekunden über HTTPS und zusätzlich sofort, wenn der Rechner auf dem WebSocket eine Änderung meldet. Der Kanal auf P+1 gehört zu Monitoren und Tablet. Den Gerätestatus verteilt der Server dort nicht mehr (DK-2).
+Weder die Seite `/digi` noch die Verwaltungsseite öffnet einen WebSocket. Beide fragen über HTTP nach. Die App holt den Auftrag ebenfalls alle drei Sekunden über HTTPS und zusätzlich sofort, wenn der Rechner auf dem WebSocket eine Änderung meldet. Der Kanal auf P+1 gehört zu Monitoren und Tablet. Den Gerätestatus verteilt der Server dort nicht mehr (DK-2).
 
 ---
 
@@ -118,14 +118,13 @@ Vertrauen entsteht über den Fingerabdruck des selbst ausgestellten Zertifikats.
 ```mermaid
 flowchart TB
     subgraph Digi["Digi"]
-        SEITE["Wertungsseite<br/>digi.js (Browser, iOS-App)"]
+        SEITE["Wertungsseite<br/>digi.js (Browser)"]
         subgraph App["Digi-App"]
             HUELLE["Hülle<br/>MainActivity, HauptController"]
-            WERTUNG["Wertung und Maske<br/>nur Android"]
+            WERTUNG["Wertung und Maske"]
             ZENTRALE["Zentrale<br/>Regeln ohne Netz"]
             NETZ["Netz<br/>Suche, TLS, WebSocket"]
         end
-        HUELLE ---|"WebView, nur iOS"| SEITE
         HUELLE --- WERTUNG
         WERTUNG --- NETZ
         HUELLE --- ZENTRALE
@@ -172,11 +171,13 @@ flowchart TB
 | Zentrale | `Zentrale.kt`, `Zentrale.swift` | Regeln der App: Bindung, PIN-Frage, Startseite, Wechsel zwischen Startseite und Wertung. Ohne Netz und Oberfläche, auf beiden Systemen mit gleichen Testfällen. |
 | Wertung (Android) | `Wertung.kt`, `Regeln.kt` | Anmeldung, Auftrag, Eingabe, Entwurf, Abgleich, Absenden, Korrektur, Ende der Runde. Ohne Netz und Oberfläche. |
 | Maske (Android) | `Maske.kt`, `Bausteine.kt`, `Texte.kt` | Anzeige und Tippflächen; Texte deutsch und englisch aus `mobil/gemeinsam/wertung.json` |
-| Dateiablage (Android) | `Dateiablage.kt`, `Altbestand.kt` | Bögen, Auftrag und Sitzung als Dateien im Gerät; einmalige Übernahme aus dem Speicher der früheren WebView |
-| Netz | `Netz.kt`, `Netz.swift` | Suche, TLS mit Vergleich des Fingerabdrucks, WebSocket, WLAN-Daten; unter Android auch die Aufrufe der Schnittstelle v1 |
-| Hülle | `MainActivity.kt`, `HauptController.swift` | Startseite, Menü und Sperre; unter iOS zusätzlich WebView und Prüfung des Zertifikats beim Laden der Seite |
+| Dateiablage | `Dateiablage.kt`, `Altbestand.kt`; `Dateiablage.swift`, `Altbestand.swift`, `Altspeicher.swift` | Bögen, Auftrag und Sitzung als Dateien im Gerät; einmalige Übernahme aus dem Speicher der früheren WebView |
+| Netz | `Netz.kt`, `Netz.swift`, `Http.swift` | Suche, TLS mit Vergleich des Fingerabdrucks, WebSocket, WLAN-Daten, Aufrufe der Schnittstelle v1 |
+| Hülle | `MainActivity.kt`, `HauptController.swift` | Startseite, Menü und Sperre |
 
-Unter iOS und in älteren Android-Apps sprechen Seite und Hülle über drei kleine Schnittstellen miteinander. Die Seite ruft `zurStartseite(text)` auf, sobald niemand mehr angemeldet ist. Die Hülle ruft `setzeAkku(stand, laedt)` und `abgleich()` auf. An `TanzturnierDigi/` in der Browserkennung erkennt die Seite, dass sie in der App läuft.
+iOS stellt die Anfragen der Maske über das Network-Framework (`NWConnection`), nicht über `URLSession`. Dessen Transportsicherheit (ATS) prüft Zertifikate zusätzlich selbst, und ein selbst ausgestelltes Zertifikat an einer IP-Adresse kann daran scheitern. So gilt für Anfragen dieselbe Prüfung wie für den WebSocket, und die App braucht keine ATS-Ausnahme.
+
+In älteren Apps mit WebView sprechen Seite und Hülle über drei kleine Schnittstellen miteinander. Die Seite ruft `zurStartseite(text)` auf, sobald niemand mehr angemeldet ist. Die Hülle ruft `setzeAkku(stand, laedt)` und `abgleich()` auf. An `TanzturnierDigi/` in der Browserkennung erkennt die Seite, dass sie in der App läuft.
 
 ---
 
@@ -236,7 +237,7 @@ sequenceDiagram
     W->>R2: GET auftrag
 ```
 
-Unter Android bekommt die Maske den Schein direkt, unter iOS hängt ihn die App hinter `#s=` an die Adresse der Seite. Sie wartet höchstens drei Sekunden auf Antworten. Passt die PIN in mehreren Sälen, wählt der Wertungsrichter. Der Schein gilt zwei Minuten, nur für dieses Digi und nur einmal. Während der Wertung bleibt allein die Verbindung zum zuständigen Rechner offen.
+Die Maske bekommt den Schein direkt; ältere Apps mit WebView hängen ihn hinter `#s=` an die Adresse der Seite. Die App wartet höchstens drei Sekunden auf Antworten. Passt die PIN in mehreren Sälen, wählt der Wertungsrichter. Der Schein gilt zwei Minuten, nur für dieses Digi und nur einmal. Während der Wertung bleibt allein die Verbindung zum zuständigen Rechner offen.
 
 Ist das Digi einem Wertungsrichter fest zugeordnet, schickt die App statt der PIN die Nachricht `werten`, sobald der Rechner `bereit` meldet. Sie bekommt den Schein dann ohne Eingabe.
 
@@ -311,13 +312,13 @@ Eine Anfrage gilt nach sechs Sekunden ohne Antwort als gescheitert. Wiederholt w
 
 Geht nur die Quittung verloren, sendet das Gerät den Bogen noch einmal. Der Server erkennt gleiche Werte und antwortet mit `wiederholt: true`, ohne ein zweites Mal zu buchen. Ältere Entwürfe beantwortet er mit `veraltet: true`.
 
-### 6.5a App startet neu, der Turnierrechner ist weg [gebaut, nur Android]
+### 6.5a App startet neu, der Turnierrechner ist weg [gebaut]
 
 Die App legt nach jeder Eingabe den ganzen Bogen als Datei ab, bevor sie ihn sendet. Dazu speichert sie den letzten Auftrag und die Sitzung. Getrennt wird nach Fingerabdruck des Rechners, Veranstaltung, Wertungsrichter und Freigabe. Geschrieben wird in eine zweite Datei, die nach `fsync` die alte ersetzt; ein Abbruch mittendrin lässt den vorigen Stand gültig. Scheitert das Speichern, steht das über der Maske.
 
 Nach dem Neustart öffnet sich die Maske ohne Anfrage an den Rechner und ist bedienbar. Ist er wieder da, gleicht sie ab und sendet nach. Ist die Sitzung inzwischen beendet und noch etwas ungesendet, bleibt die Maske bei der PIN-Eingabe stehen. Zur Startseite kehrt sie erst zurück, wenn nichts mehr offen ist.
 
-In der iOS-App und im Browser braucht die Seite nach einem Neustart den Turnierrechner. Die Eingaben selbst liegen auch dort weiter auf dem Gerät.
+Im Browser braucht die Seite nach einem Neustart den Turnierrechner. Die Eingaben selbst liegen auch dort weiter auf dem Gerät.
 
 ### 6.6 Digi fällt aus, Ersatzgerät übernimmt [gebaut]
 
@@ -470,7 +471,7 @@ Ist ein Bogen abgesendet, ändert ihn kein Gerät mehr. Vor der Quittung prüft 
 
 ### 8.6 Sicherheit
 
-In der App läuft alles nach der Suche über TLS. Sie vergleicht das Zertifikat des Rechners mit dem Fingerabdruck, beim WebSocket ebenso wie bei jeder Anfrage der Maske und beim Laden der Seite; passt es nicht, geht nichts hinaus. Fremde Seiten blockt die iOS-Hülle. Im Browser gibt es keine Verschlüsselung, dort sind PIN, Sitzung und Wertung mitlesbar. Wer das nicht will, schaltet den Browserweg aus (6.3).
+In der App läuft alles nach der Suche über TLS. Sie vergleicht das Zertifikat des Rechners mit dem Fingerabdruck, beim WebSocket ebenso wie bei jeder Anfrage der Maske; passt es nicht, geht nichts hinaus. Im Browser gibt es keine Verschlüsselung, dort sind PIN, Sitzung und Wertung mitlesbar. Wer das nicht will, schaltet den Browserweg aus (6.3).
 
 PIN-Liste, Verwaltungsseite und QR-Codes gibt der Server nur an Loopback-Adressen heraus. Schreibende Aufrufe der Verwaltung brauchen zusätzlich den Kopf `X-Tz-Verwaltung: 1`. Eine fremde Webseite im Browser des Turnierrechners löst damit eine Vorabprüfung aus, die der Server nie beantwortet.
 
@@ -507,14 +508,14 @@ Die Entscheidungen stehen mit Begründung und verworfenen Wegen in `arc42.md`. D
 
 | ADR | Entscheidung | Folge für die Kommunikation |
 |---|---|---|
-| ADR-04 | Werten auf einer Web-Seite | Oberfläche für den Browser, in der iOS-App bis zur Umstellung |
+| ADR-04 | Werten auf einer Web-Seite | Oberfläche für den Browser |
 | ADR-15 | Zustand und Protokoll in Begleitdateien | Sitzungen und Entwürfe überstehen den Neustart |
 | ADR-16 | Selbst ausgestelltes Zertifikat, Vergleich des Fingerabdrucks | TLS ohne Zertifizierungsstelle; die App nutzt dieselbe Identität |
 | ADR-27 | Eigene HTTP-Schicht | WebSocket braucht einen eigenen Port |
 | ADR-31 | Suche über DNS-SD, ständige TLS-Verbindung zu allen Rechnern | Kein QR-Scan in der App, dafür UDP 5353 und zwei weitere TCP-Ports |
 | ADR-32 | Wertungsmaske in der App | Vom Rechner kommen nur Daten; Neustart ohne Rechner möglich, dafür Versionsprüfung nötig |
 
-Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der App sind fest und werden nie zufällig gewählt, weil der Browserspeicher an Adresse und Port hängt; auf einem anderen Port fände die Seite ihre ungesendeten Wertungen nicht wieder. Das betrifft Browser und iOS-App, die Android-App speichert nach dem Fingerabdruck. Und über die Bindung entscheidet die App, nicht der Rechner, weil zwei Rechner einander nicht kennen müssen.
+Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der App sind fest und werden nie zufällig gewählt, weil der Browserspeicher an Adresse und Port hängt; auf einem anderen Port fände die Seite ihre ungesendeten Wertungen nicht wieder. Das betrifft den Browser und ältere Apps mit WebView; die App speichert heute nach dem Fingerabdruck. Beim Umzug aus dem alten Speicher zählt die Adresse ein letztes Mal. Und über die Bindung entscheidet die App, nicht der Rechner, weil zwei Rechner einander nicht kennen müssen.
 
 ---
 
@@ -531,8 +532,8 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 | DK-Q7 | Jemand probiert PINs durch | Pause nach 5 Fehlern bei der Anmeldung, nach 10 bei der PIN-Frage | [gebaut], `tst_digi`, `tst_digiverbindungen` |
 | DK-Q8 | Jemand liest im WLAN mit | PIN und Wertung bleiben geheim | App [gebaut]; Browser nicht erfüllt, aber abschaltbar [gebaut], `tst_digi`, `tst_digiverbindungen`, `digi_live` |
 | DK-Q10 | Turnierrechner kann nicht speichern | Keine Quittung, das Gerät sendet weiter | [gebaut], `tst_digiablage`, `digi_live` |
-| DK-Q11 | App startet neu, während der Turnierrechner weg ist | Maske erscheint mit allen Eingaben und bleibt bedienbar | Android [gebaut], `WertungTest`, `ProbelaufTest`; iOS [geplant] |
-| DK-Q12 | App und Turnierrechner sprechen verschiedene Fassungen | Meldung, welche Seite zu alt ist, keine falsche Maske | Android [gebaut], `WertungTest`, `tst_digi`; iOS [geplant] |
+| DK-Q11 | App startet neu, während der Turnierrechner weg ist | Maske erscheint mit allen Eingaben und bleibt bedienbar | Android [gebaut], `WertungTest`, `ProbelaufTest`; iOS [teilweise], `WertungTests`, in Xcode noch nicht gebaut |
+| DK-Q12 | App und Turnierrechner sprechen verschiedene Fassungen | Meldung, welche Seite zu alt ist, keine falsche Maske | Android [gebaut], `WertungTest`, `tst_digi`; iOS [teilweise], `WertungTests`, in Xcode noch nicht gebaut |
 | DK-Q9 | Viele Digis gleichzeitig | Bis zu 300 App-Verbindungen je Rechner sind zugelassen | [offen], kein Lasttest belegt |
 
 ---
