@@ -48,7 +48,8 @@ class LayoutWahl : public QWidget {
     Q_OBJECT
 public:
     LayoutWahl(const Veranstaltung &v, LayoutArt art, QWidget *eltern = nullptr);
-    // kFesteAusgabe oder die Kennung des gewählten Profils.
+    // kFesteAusgabe, eine Startnummern-Vorlage (kern/layout.h) oder die Kennung
+    // des gewählten Profils.
     QString kennung() const;
     // Schreibt die im Designer übernommenen Profile und, wenn `mitWahl`, das
     // gewählte Layout in `v`. true: `v` wurde geändert.

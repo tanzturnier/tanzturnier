@@ -6,15 +6,18 @@
 #include "daten/speicher.h"
 #include "druck/druck.h"
 
+#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QPainter>
 #include <QPdfWriter>
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <algorithm>
 #include <cmath>
 
 using namespace tz;
@@ -247,7 +250,9 @@ private slots:
                     a.a5 = a5;
                     a.kopf = kopf;
                     a.fuss = fuss;
+                    a.layout = kFesteAusgabe;
                     const Dokument fest = startnummern(v, a);
+                    a.layout.clear();
                     Layout l = standardStartnummernLayout(a5, !kopf.isEmpty(), !fuss.isEmpty());
                     l.kennung = "nr";
                     v.layouts.push_back(l);
@@ -263,6 +268,134 @@ private slots:
                     a.layout = kFesteAusgabe;
                     QVERIFY(vergleiche(fest, startnummern(v, a)).isEmpty());
                 }
+    }
+
+    // Feste Startnummern-Vorlagen: Millimeter am gezeichneten Blatt gemessen
+    // (WDSF Number Cards, Stand 2027-01-01).
+    void startnummernVorlagenMasse()
+    {
+        struct Fall {
+            const char *vorlage;
+            double breite, hoehe, zifferHoehe[2], zifferBreite[2], schmalMin;
+        };
+        const Fall faelle[] = {{kNummerWdsf, 210, 148, {125, 135}, {55, 60}, 40},
+                               {kNummerWdsfKinder, 170, 130, {110, 120}, {45, 50}, 35},
+                               {kNummerStandard, 210, 148, {125, 135}, {55, 60}, 40}};
+        const double dpmm = 10, tol = 0.25; // Bildpunkte je mm, Messgenauigkeit
+        for (const Fall &f : faelle)
+            for (int nr : {10, 17, 171, 234, 568, 999, 777, 111, 1000, 2468, 8888}) {
+                const bool vier = nr > 999;
+                if (vier && std::string(f.vorlage) != kNummerStandard)
+                    continue; // auf WDSF-Karten nicht zulässig
+                Veranstaltung v = beispiel();
+                v.turniere[0].meldungen.resize(1);
+                v.turniere[0].meldungen[0].startnummer = nr;
+                Startnummernauftrag a;
+                a.turnierIndex = 0;
+                a.a5 = false;
+                a.layout = QString::fromLatin1(f.vorlage);
+                const Dokument d = startnummern(v, a);
+                QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+                QCOMPARE(d.seiteBreiteMm, f.breite);
+                QCOMPARE(d.seiteHoeheMm, f.hoehe);
+                QImage bild(qRound(f.breite * dpmm), qRound(f.hoehe * dpmm), QImage::Format_Grayscale8);
+                bild.fill(Qt::white);
+                QPainter p(&bild);
+                QCOMPARE(d.freieSeiten.size(), 1);
+                for (const FreiesFeld &feld : d.freieSeiten[0].felder)
+                    zeichneFreiesFeld(p, feld, dpmm, bild);
+                p.end();
+                // Ziffern = zusammenhängende Spalten mit Farbe.
+                QList<QPair<int, int>> spalten;
+                int oben = bild.height(), unten = -1;
+                bool drin = false;
+                for (int x = 0; x < bild.width(); ++x) {
+                    bool farbe = false;
+                    for (int y = 0; y < bild.height(); ++y)
+                        if (bild.constScanLine(y)[x] < 128) {
+                            farbe = true;
+                            oben = std::min(oben, y);
+                            unten = std::max(unten, y);
+                        }
+                    if (farbe && !drin)
+                        spalten << qMakePair(x, x);
+                    if (farbe)
+                        spalten.last().second = x;
+                    drin = farbe;
+                }
+                const QString text = QString::number(nr);
+                const QByteArray wo = QByteArray(f.vorlage) + " " + text.toLatin1();
+                QVERIFY2(spalten.size() == text.size(), wo.constData());
+                const double h = (unten - oben + 1) / dpmm;
+                QVERIFY2(h >= f.zifferHoehe[0] - tol && h <= f.zifferHoehe[1] + tol, wo.constData());
+                QVERIFY2(std::abs(oben - (bild.height() - 1 - unten)) <= 3, wo.constData()); // mittig
+                QVERIFY2(spalten.first().first / dpmm >= 4.5 && spalten.last().second / dpmm <= f.breite - 4.5, wo.constData());
+                for (int i = 0; i < spalten.size(); ++i) {
+                    const double b = (spalten[i].second - spalten[i].first + 1) / dpmm;
+                    const bool schmal = text[i] == QLatin1Char('1') || text[i] == QLatin1Char('7');
+                    const double min = vier ? 30 : schmal ? f.schmalMin : f.zifferBreite[0];
+                    QVERIFY2(b >= min - tol && b <= f.zifferBreite[1] + tol,
+                             (wo + ": Breite " + QByteArray::number(b)).constData());
+                    if (i > 0)
+                        QVERIFY2((spalten[i].first - spalten[i - 1].second - 1) / dpmm >= 6 - tol, wo.constData());
+                }
+            }
+    }
+
+    // Wahl der Vorlage, zwei je A4-Blatt, Kopfzeile, Speichern, Ziffernzahl der WDSF.
+    void startnummernVorlagenWahl()
+    {
+        Veranstaltung v = beispiel();
+        Startnummernauftrag a;
+        a.turnierIndex = 0;
+        a.kopf = QStringLiteral("Kopf");
+        // Ohne Wahl gilt die Standardvorlage, mit Kopfzeile.
+        Dokument d = startnummern(v, a);
+        QCOMPARE(d.freieSeiten.size(), 3);
+        QVERIFY(!d.querformat && d.seiteBreiteMm <= 0);
+        QCOMPARE(alleTexte(d).count(QStringLiteral("Kopf")), 6);
+        QVERIFY(std::any_of(d.freieSeiten[0].felder.begin(), d.freieSeiten[0].felder.end(),
+                            [](const FreiesFeld &f) { return f.ziffern.hoehe >= 125; }));
+        // WDSF: nur die Nummer; Kinderkarte mit Schnittrahmen 170 × 130 auf dem Blatt.
+        for (const char *k : {kNummerWdsf, kNummerWdsfKinder}) {
+            v.startnummernLayout = k;
+            d = startnummern(v, a);
+            QCOMPARE(alleTexte(d), (QStringList{"11", "12", "13", "14", "15", "16"}));
+            for (const FreieSeite &s : d.freieSeiten)
+                for (const FreiesFeld &f : s.felder) {
+                    QVERIFY(f.x >= 0 && f.y >= 0 && f.x + f.b <= 210 && f.y + f.h <= 297.01);
+                    if (f.rahmen)
+                        QVERIFY(gleich(f.b, 170) && gleich(f.h, 130));
+                }
+        }
+        // Beispiel-PDFs zum Ansehen.
+        const QString ordner = qEnvironmentVariable("TZ_DRUCK_BEISPIEL");
+        if (!ordner.isEmpty())
+            for (const char *k : {kNummerStandard, kNummerWdsf, kNummerWdsfKinder}) {
+                Veranstaltung w = v;
+                w.turniere[0].meldungen[0].startnummer = 171;
+                w.turniere[0].meldungen[1].startnummer = 999;
+                w.turniere[0].meldungen[2].startnummer = 2468;
+                Startnummernauftrag bsp = a;
+                bsp.layout = QString::fromLatin1(k);
+                const Dokument x = startnummern(w, bsp);
+                QPdfWriter pdf(QDir(ordner).filePath(x.kennung + QStringLiteral(".pdf")));
+                QCOMPARE(drucke(x, pdf), 3);
+            }
+        // Die Wahl übersteht Speichern und Laden, auch die formatfüllende Ausgabe.
+        for (const char *k : {kNummerWdsf, kNummerWdsfKinder, kNummerFest}) {
+            v.startnummernLayout = k;
+            Veranstaltung w;
+            QVERIFY(ausJson(nachJson(v), w));
+            QCOMPARE(w.startnummernLayout, std::string(k));
+        }
+        // WDSF lässt zwei bis drei Ziffern zu.
+        v.turniere[0].meldungen[0].startnummer = 9;
+        v.turniere[0].meldungen[1].startnummer = 1000;
+        a.layout = QString::fromLatin1(kNummerWdsf);
+        QCOMPARE(nummernAusserhalbWdsf(v, a), (std::vector<int>{9, 1000}));
+        a.layout = QString::fromLatin1(kNummerStandard);
+        QVERIFY(nummernAusserhalbWdsf(v, a).empty());
     }
 
     void zweiJePaarUndPlatzhalterdaten()

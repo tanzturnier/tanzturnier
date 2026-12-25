@@ -222,6 +222,8 @@ Grundlage: `wdsf-regeln-abgleich.md`, Nachtrag 2026-12-20 (N1–N6). Nur Vorschl
   - Vorschlag: `layoutBilder` in `netzbetrieb` als eigenen Teil verteilen, nur bei Änderung.
   - Bis dahin: Bilder beim Einlesen verkleinert (2000 bzw. 2480 Bildpunkte, JPEG 85).
 - Behoben 2026-12-24: eigene Menüpunkte „Drucken → Gestaltung → Urkundendesigner … / Startnummerndesigner …“ (`Hauptfenster::oeffneDesigner`). Der Weg über „Designer …“ in „Urkunden drucken“ / „Startnummern drucken“ bleibt. Über das Menü angelegte Layouts werden nicht von selbst zum gewählten Layout; gewählt wird weiter im Druckdialog.
+- Startnummern-Vorlagen (2026-12-25): Karten mit Werbefläche (WDSF 18 × 21 bzw. 15 × 17 cm) fehlen; auf den WDSF-Karten steht nur die Nummer. Kein Vorschlag der Kinderkarte nach Altersgruppe, die Wahl trifft der Nutzer im Druckdialog.
+- Startnummern-Vorlagen: Ziffernform aus Arial Narrow, ersatzweise Arial, Helvetica oder Liberation Sans, auf die WDSF-Maße gebracht. Ohne Arial (übliches Linux) hat die 1 einen Fußstrich; für WDSF-Turniere auf einem Rechner mit Arial drucken.
 - Layout je Turnier (Urkunden-/Startnummernlayout im Turnier) fehlt; heute ein gewähltes Layout je Veranstaltung und Art, im Dialog umstellbar.
 - Check-in-Nachdruck der Startnummer nimmt das gewählte Layout der Veranstaltung; eine Auswahl im Check-in selbst fehlt.
 - Druckvorschau „A4 hoch/quer“ wirkt bei Layouts mit eigener Blattgröße nicht (die Größe kommt aus dem Layout).

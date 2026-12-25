@@ -705,7 +705,8 @@ struct Veranstaltung {
     Urkundeneinstellung urkunden;
     // Designer (kern/layout.h, additiv 2026-12-20): Layout-Profile für
     // Urkunden und Startnummern, ihre eingebetteten Bilder und das je Art
-    // gewählte Profil (Kennung; leer = feste Ausgabe wie bisher).
+    // gewählte Profil (Kennung; leer = Urkunde: feste Ausgabe, Startnummer:
+    // Standardvorlage; feste Startnummern-Vorlagen siehe kern/layout.h).
     std::vector<Layout> layouts;
     std::vector<LayoutBild> layoutBilder;
     std::string urkundenLayout;

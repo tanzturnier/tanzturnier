@@ -35,6 +35,19 @@ const Layout *findeLayout(const std::vector<Layout> &layouts, const std::string 
     return nullptr;
 }
 
+bool istStartnummernVorlage(const std::string &kennung)
+{
+    return kennung == kNummerStandard || kennung == kNummerWdsf || kennung == kNummerWdsfKinder;
+}
+
+bool gueltigeStartnummernWahl(const std::vector<Layout> &layouts, const std::string &kennung)
+{
+    if (kennung == kNummerFest || istStartnummernVorlage(kennung))
+        return true;
+    const Layout *l = findeLayout(layouts, kennung);
+    return l && l->art == LayoutArt::Startnummer;
+}
+
 const LayoutBild *findeLayoutBild(const std::vector<LayoutBild> &bilder, const std::string &kennung)
 {
     if (kennung.empty())

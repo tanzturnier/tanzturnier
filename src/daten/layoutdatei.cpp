@@ -161,10 +161,10 @@ void layoutsAusJson(const QJsonObject &o, Veranstaltung &v)
     const QJsonObject wahl = o["layoutWahl"].toObject();
     v.urkundenLayout = s(wahl["urkunde"]);
     v.startnummernLayout = s(wahl["startnummer"]);
-    // Verweis auf ein fehlendes Layout: feste Ausgabe statt Fehler.
+    // Verweis auf ein fehlendes Layout: Vorgabe statt Fehler.
     if (!findeLayout(v.layouts, v.urkundenLayout))
         v.urkundenLayout.clear();
-    if (!findeLayout(v.layouts, v.startnummernLayout))
+    if (!gueltigeStartnummernWahl(v.layouts, v.startnummernLayout))
         v.startnummernLayout.clear();
 }
 

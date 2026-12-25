@@ -88,6 +88,16 @@ struct Abschnitt {
 
 // Frei gesetztes Feld (Urkunden, Startnummern): Lage in mm ab der linken
 // oberen Blattecke, ohne Kopf und Fuß der Listen.
+// Maße für Ziffern, die einzeln auf Höhe und Breite gesetzt werden (Startnummern
+// nach WDSF): Umriss jeder Ziffer in mm, unabhängig von der Schrift am Rechner.
+struct Ziffernmass {
+    double hoehe = 0;                 // 0: Feld ohne Ziffernmaß
+    double breite = 0;                // Sollbreite der 8; die übrigen im Verhältnis der Schrift
+    double breiteMin = 0, breiteMax = 0;
+    double schmalMin = 0;             // Mindestbreite für 1 und 7
+    double abstand = 0, abstandMin = 0;
+};
+
 struct FreiesFeld {
     double x = 0, y = 0, b = 0, h = 0; // mm
     QString text;
@@ -109,6 +119,9 @@ struct FreiesFeld {
     double strichMm = 0;              // Linie/Rahmen; 0: 0,25 bzw. 0,4 mm
     bool strecke = false;             // Linie von der linken oberen zur rechten unteren Feldecke
     QByteArray bild;                  // Bilddaten (PNG/JPEG), seitentreu ins Feld eingepasst
+    // Gesetzt (hoehe > 0): Text aus Ziffern nach Maß, mittig im Feld; zu lange
+    // Nummern werden erst im Abstand, dann in der Breite gestaucht.
+    Ziffernmass ziffern;
     bool bildFuellt = false;          // Bild füllt das Feld ganz (Hintergrund einer Blatthälfte)
 };
 
@@ -337,9 +350,11 @@ struct Startnummernauftrag {
     int nummer = 0;                   // Einzeln (Nachdruck)
     int kopien = 1;                   // je Nummer so oft (Check-in: Kopienzahl wählbar)
     DruckSprache sprache = DruckSprache::Deutsch;
-    // Layout (Designer): leer = das in der Veranstaltung gewählte
-    // (Veranstaltung::startnummernLayout), kFesteAusgabe = ohne Layout.
-    // Mit Layout im Format A5 quer und `a5`: zwei je A4-Blatt hoch.
+    // Vorlage (kNummerStandard, kNummerWdsf, kNummerWdsfKinder) oder Layout
+    // (Designer): leer = Wahl der Veranstaltung (Veranstaltung::startnummernLayout,
+    // dort leer = kNummerStandard), kFesteAusgabe = Nummer formatfüllend.
+    // Mit Vorlage oder Layout im Format A5 quer und `a5`: zwei je A4-Blatt
+    // hoch, sonst einzeln auf einem Blatt in der Größe der Karte.
     QString layout;
 };
 // Wert für Startnummern-/Urkundenauftrag::layout: feste Ausgabe ohne Layout.
@@ -348,6 +363,9 @@ inline const QString kFesteAusgabe = QStringLiteral("-");
 Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a);
 // Die Startnummern, die der Auftrag drucken würde (aufsteigend, ohne Doppel).
 std::vector<int> startnummernFuer(const Veranstaltung &v, const Startnummernauftrag &a);
+// Nummern des Auftrags, die eine WDSF-Vorlage nicht zulässt (Rule D.4.5: zwei
+// bis drei Ziffern); leer bei anderen Vorlagen.
+std::vector<int> nummernAusserhalbWdsf(const Veranstaltung &v, const Startnummernauftrag &a);
 
 struct Urkundenauftrag {
     int turnierIndex = 0;

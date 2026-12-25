@@ -1334,6 +1334,7 @@ private slots:
         QVERIFY(n > 2);
         QCOMPARE(startnummern(w, sa).freieSeiten.size(), (n + 1) / 2);
         sa.a5 = false;
+        sa.layout = kFesteAusgabe; // A4 quer
         sa.kopf = QStringLiteral("Frühjahrsball");
         sa.fuss = QStringLiteral("Mit freundlicher Unterstützung: Bäckerei Erfunden");
         QCOMPARE(startnummern(w, sa).freieSeiten.size(), n);

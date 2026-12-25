@@ -212,6 +212,24 @@ void designerSelbsttest(Hauptfenster &f, const Veranstaltung &mitErgebnis, const
         foto(d, QStringLiteral("designer-startnummer.png"));
     }
 
+    // „Startnummern drucken“: feste Vorlagen, WDSF-Hinweis, Speichern der Wahl.
+    {
+        Veranstaltung w = v;
+        w.startnummernLayout.clear();
+        StartnummernDialog d(w, 0);
+        QComboBox *wahl = d.layoutWahl()->auswahl();
+        const bool vorgabe = wahl->currentData().toString() == QLatin1String(kNummerStandard) && !d.uebernimm(w, true)
+                             && w.startnummernLayout.empty();
+        bool alle = true;
+        for (const char *k : {kNummerWdsf, kNummerWdsfKinder, kNummerFest}) {
+            wahl->setCurrentIndex(wahl->findData(QString::fromLatin1(k)));
+            alle = alle && d.uebernimm(w, true) && w.startnummernLayout == k;
+        }
+        wahl->setCurrentIndex(wahl->findData(QString::fromLatin1(kNummerWdsfKinder)));
+        foto(d, QStringLiteral("startnummern-vorlagen.png"));
+        pruefe(vorgabe && alle, QStringLiteral("Startnummern drucken: Standard, WDSF, WDSF Kinder und formatfüllend wählbar"));
+    }
+
     // Weg über „Urkunden drucken“: Designer öffnen, Layout anlegen, 2 je Paar, Vorschau.
     {
         QList<Dokument> gezeigt;
