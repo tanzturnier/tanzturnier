@@ -128,6 +128,38 @@ private slots:
         QVERIFY(geladen && geladen->abgesendet);
         QCOMPARE(geladen->pruefsumme, b->pruefsumme);
     }
+
+    // Ersatz in der absoluten Wertung: Die übrigen werten mit ihrer Freigabe und ihrem Entwurf weiter.
+    void ersatzLaesstEntwuerfeStehen()
+    {
+        DigiDienst d;
+        d.setzeUhr([] { return qint64(1'800'000'000'000); });
+        Veranstaltung v = ajsVeranstaltung();
+        v.wertungsrichter.push_back({3, "C", "Cora"});
+        d.setzeVeranstaltung(v);
+        QString fehler;
+        const QString freigabe = d.gibTanzFrei(7, 0, 0, &fehler);
+        QVERIFY2(!freigabe.isEmpty(), qPrintable(fehler));
+        const QString sitzung = d.anmelden({{"pin", d.pin(1)}, {"geraet", "ajs-tablet"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        QCOMPARE(d.speichereEntwurf(sitzung, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({875, -1}))}}, {"revision", 1}}).status, 200);
+        Turnier &t = v.turniere[0];
+        t.wertungsrichterIds = t.runden[0].wertungsrichterIds = {1, 3};
+        t.runden[0].ajs.gruppen = {{1, 3}};
+        d.setzeVeranstaltung(v);
+        QCOMPARE(d.gibFrei(7, 0, &fehler), freigabe); // gilt weiter
+        const QJsonObject runde = d.auftrag(sitzung, -1, -1).inhalt["runden"].toArray().at(0).toObject();
+        QVERIFY(runde["passt"].toBool());
+        QCOMPARE(runde["bogen"].toObject()["werte"].toArray().at(0).toArray().at(0).toInt(), 875);
+        const auto h = d.sendeAb(sitzung, freigabe, {{"werte", QJsonArray{QJsonValue(zeile({875, 900}))}}, {"revision", 2}});
+        QVERIFY2(h.status == 200, qPrintable(h.inhalt["text"].toString()));
+        // Der Ersatz wertet auf demselben Blatt mit.
+        const QString neu = d.anmelden({{"pin", d.pin(3)}, {"geraet", "ersatz"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        QVERIFY(d.auftrag(neu, -1, -1).inhalt["runden"].toArray().at(0).toObject()["passt"].toBool());
+        // Andere Gruppe, also andere Komponenten: Dann gilt die Freigabe nicht mehr.
+        t.runden[0].ajs.gruppen = {{3}, {1}};
+        d.setzeVeranstaltung(v);
+        QVERIFY(!d.auftrag(sitzung, -1, -1).inhalt["runden"].toArray().at(0).toObject()["passt"].toBool());
+    }
 };
 
 QTEST_GUILESS_MAIN(TstDigiAjs)

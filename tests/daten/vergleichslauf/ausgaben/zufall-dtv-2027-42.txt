@@ -1600,8 +1600,8 @@
        114 |  |  | 3 | ausgeschieden 28.–29.
        101 |  |  | 1 | ausgeschieden 30.–31.
        115 |  |  | 1 | ausgeschieden 30.–31.
-       116 |  |  | 0 | ausgeschieden 32.–33.
        125 |  |  | 0 | ausgeschieden 32.–33.
+       116 |  |  | 0 | ausgeschieden 32.–33.
   -- 1. Zwischenrunde → 2. Zwischenrunde
     k 24 Paare, Kreuzvorgabe 12, weiter: 12 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
@@ -1642,8 +1642,8 @@
        121 |  |  | 2 | ausgeschieden 8.
        109 |  |  | 0 | ausgeschieden 9.–12.
        112 |  |  | 0 | ausgeschieden 9.–12.
-       118 |  |  | 0 | ausgeschieden 9.–12.
        123 |  |  | 0 | ausgeschieden 9.–12.
+       118 |  |  | 0 | ausgeschieden 9.–12.
 === turnier 0 en qualifikation
   kopf Qualification overview | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
   -- First round → Intermediate round 1
@@ -1680,8 +1680,8 @@
        114 |  |  | 3 | eliminated 28–29
        101 |  |  | 1 | eliminated 30–31
        115 |  |  | 1 | eliminated 30–31
-       116 |  |  | 0 | eliminated 32–33
        125 |  |  | 0 | eliminated 32–33
+       116 |  |  | 0 | eliminated 32–33
   -- Intermediate round 1 → Semi-final
     k 24 couples, marks required 12, qualified: 12 couples
     s No. | Couple | Club | Marks | Result
@@ -1722,8 +1722,8 @@
        121 |  |  | 2 | eliminated 8
        109 |  |  | 0 | eliminated 9–12
        112 |  |  | 0 | eliminated 9–12
-       118 |  |  | 0 | eliminated 9–12
        123 |  |  | 0 | eliminated 9–12
+       118 |  |  | 0 | eliminated 9–12
 === turnier 0 de deckblatt
   kopf Deckblatt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
   -- Standard

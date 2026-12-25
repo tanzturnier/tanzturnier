@@ -211,6 +211,44 @@ std::string digiAjsAbdruck(const Runde &r)
     return s;
 }
 
+// Hat nur das Wertungsgericht gewechselt (Ersatz auf demselben Platz) und bleibt jeder andere in seiner Gruppe?
+static bool nurGerichtGewechselt(const std::string &alt, const std::string &neu)
+{
+    struct Teile {
+        std::string rest;
+        std::vector<std::set<std::string>> gruppen;
+    };
+    const auto teile = [](const std::string &s) {
+        Teile t;
+        const std::size_t von = s.find("|G"), bis = s.find("|T", von == std::string::npos ? 0 : von);
+        if (von == std::string::npos || bis == std::string::npos)
+            return t;
+        t.rest = s.substr(0, von) + s.substr(bis);
+        std::string id;
+        for (std::size_t i = von + 2; i < bis; ++i) {
+            if (s[i] == '[')
+                t.gruppen.emplace_back();
+            else if (s[i] == ',' && !t.gruppen.empty())
+                t.gruppen.back().insert(std::exchange(id, {}));
+            else if (s[i] != ']')
+                id += s[i];
+        }
+        return t;
+    };
+    const Teile a = teile(alt), b = teile(neu);
+    if (a.rest.empty() || a.rest != b.rest || a.gruppen.size() != b.gruppen.size())
+        return false;
+    for (std::size_t g = 0; g < a.gruppen.size(); ++g) {
+        if (a.gruppen[g].size() != b.gruppen[g].size())
+            return false;
+        for (const std::string &id : a.gruppen[g])
+            for (std::size_t h = 0; h < b.gruppen.size(); ++h)
+                if (h != g && b.gruppen[h].count(id))
+                    return false; // wertet jetzt andere Komponenten
+    }
+    return true;
+}
+
 bool ajsBogenStehtImModell(const Runde &r, const DigiBogen &b)
 {
     if (!istAjsRunde(r) || b.tanz < 0 || b.werte.size() != 1 || r.startnummern != b.startnummern)
@@ -481,8 +519,15 @@ void DigiDienst::setzeVeranstaltung(const Veranstaltung &v)
         if (const Runde *r = findeRunde(m_veranstaltung, f.turnierId, f.rundenIndex, &t)) {
             DigiFreigabe neu = f;
             neu.wertungsrichterIds = effektiveWertungsrichter(*t, *r);
+            if (const std::string jetzt = digiAjsAbdruck(*r); nurGerichtGewechselt(f.ajsAbdruck, jetzt))
+                neu.ajsAbdruck = jetzt; // absolute Wertung: der Abdruck nennt die Gruppen mit ihren Wertungsrichtern
             if (neu.wertungsrichterIds != f.wertungsrichterIds && !neu.wertungsrichterIds.empty() && passtNoch(neu)) {
                 f.wertungsrichterIds = neu.wertungsrichterIds;
+                for (auto &[schluessel, b] : m_boegen) // die Bögen der übrigen gelten weiter
+                    if (b.turnierId == f.turnierId && b.rundenIndex == f.rundenIndex && !b.ajsAbdruck.empty() && b.ajsAbdruck == f.ajsAbdruck
+                        && std::find(neu.wertungsrichterIds.begin(), neu.wertungsrichterIds.end(), b.wertungsrichterId) != neu.wertungsrichterIds.end())
+                        b.ajsAbdruck = neu.ajsAbdruck;
+                f.ajsAbdruck = neu.ajsAbdruck;
                 geaendert = true;
                 QJsonObject d = rundenDaten(f.turnierId, f.rundenIndex, f.id);
                 d["wertungsrichter"] = alsJson(f.wertungsrichterIds);

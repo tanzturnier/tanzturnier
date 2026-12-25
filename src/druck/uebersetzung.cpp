@@ -258,6 +258,9 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Geschl.", "Beaten"},
         {"Geschl. = Zahl der geschlagenen Teilnehmenden (%1); disqualifizierte Paare zählen nicht mit.",
          "Beaten = number of competitors beaten (%1); disqualified couples are not counted."},
+        {"Angabe des Programms", "provided by the program"},
+        {"Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.",
+         "Withdrawn couples receive no mark from the affected dance onwards."},
         {"Angabe des Programms, nach dieser TSO-Fassung keine Pflicht",
          "provided by the program, not required by this version of the TSO"},
         {"In dieser Runde ist kein Paar ausgeschieden.", "No couple was eliminated in this round."},
@@ -866,7 +869,7 @@ QString geschlagenHinweisText(const Regelwerk &r)
                               ? tsoFundstelle(r, Fundstelle::GeschlageneTeilnehmende)
                               : std::string();
     return tx("Geschl. = Zahl der geschlagenen Teilnehmenden (%1); disqualifizierte Paare zählen nicht mit.")
-        .arg(f.empty() ? tx("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht") : q(f));
+        .arg(!f.empty() ? q(f) : r.verband == "WDSF" ? tx("Angabe des Programms") : tx("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht"));
 }
 
 QStringList schrittHinweisZeilen(const Turnier &t, const Regelwerk &regeln)

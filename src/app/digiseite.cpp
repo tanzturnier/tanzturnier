@@ -644,7 +644,18 @@ void DigiSeite::aktualisiere()
             i->setText(text);
             return i;
         };
-        feld(0, w["kennung"].toString() + "  " + w["name"].toString())->setData(Qt::UserRole, id);
+        // Absolute Wertung: Ein Ausgefallener bleibt in seiner Gruppe stehen, wertet aber nicht mehr.
+        const bool weg = ajs && ajsAusgefallen(r->ajs, id);
+        const Wertungsrichter *wr = findeWertungsrichter(*m_k.v, id);
+        const QString name = w.isEmpty() && wr ? QString::fromStdString(wr->kennung + "  " + wr->name) : w["kennung"].toString() + "  " + w["name"].toString();
+        feld(0, weg ? tr("%1 (ausgefallen)").arg(name) : name)->setData(Qt::UserRole, id);
+        if (weg) {
+            for (int sp = 1; sp < m_liste->columnCount(); ++sp)
+                feld(sp, QStringLiteral("–"))->setForeground(palette().text().color());
+            if (z == m_liste->currentRow())
+                beschriftung = m_liste->item(z, 0)->text();
+            continue;
+        }
         feld(1, m_pins->isChecked() ? d.pin(id) : QString());
         const bool online = w["verbunden"].toBool();
         feld(2, online ? tr("● Verbunden") : w["angemeldet"].toBool() ? tr("● Getrennt") : tr("Nicht angemeldet"))

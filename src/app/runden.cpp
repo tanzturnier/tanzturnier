@@ -803,6 +803,7 @@ void RundenSeite::aktualisiereAuswertung()
     }
 
     // Entscheidung
+    const bool wdsf = verbandDesTurniers(*t) == Verband::WDSF;
     QStringList zeilen;
     if (mehrheit)
         zeilen << mehrheitText;
@@ -810,16 +811,19 @@ void RundenSeite::aktualisiereAuswertung()
         zeilen << starterText(*m_k.v, *t, tr("Vorgabe: %1 Paare kommen weiter.")).arg(a.teiler);
     if (!mehrheit)
         switch (x.entscheidung) {
-    case Entscheidung::Zwischenrunde: zeilen << tr("Nach TSO: weiter mit einer <b>Zwischenrunde</b>."); break;
-    case Entscheidung::Endrunde: zeilen << tr("Nach TSO: weiter mit der <b>Endrunde</b>."); break;
+    case Entscheidung::Zwischenrunde: zeilen << (wdsf ? tr("Weiter mit einer <b>Zwischenrunde</b>.") : tr("Nach TSO: weiter mit einer <b>Zwischenrunde</b>.")); break;
+    case Entscheidung::Endrunde: zeilen << (wdsf ? tr("Weiter mit der <b>Endrunde</b>.") : tr("Nach TSO: weiter mit der <b>Endrunde</b>.")); break;
     case Entscheidung::Turnierleitung:
-        zeilen << tr("<span style='color:%1'><b>Entscheidung der Turnierleitung</b></span> – die TSO "
-                     "regelt diesen Fall nicht ausdrücklich. Schnitt und Art der nächsten Runde unten wählen.")
+        zeilen << (wdsf ? tr("<span style='color:%1'><b>Entscheidung der Chairperson</b></span> bei Gleichstand am Finalschnitt "
+                             "(WDSF E.8.1.2). Schnitt und Art der nächsten Runde unten wählen.")
+                        : tr("<span style='color:%1'><b>Entscheidung der Turnierleitung</b></span> – die TSO "
+                             "regelt diesen Fall nicht ausdrücklich. Schnitt und Art der nächsten Runde unten wählen."))
                       .arg(htmlFarbe(Farbrolle::Fehler));
         break;
     }
     if (x.platzgleichheitAmTeiler && !mehrheit)
-        zeilen << starterText(*m_k.v, *t, tr("<b>Gleichstand am Schnitt:</b> %1 statt %2 Paare kommen weiter (TSO F I 6.5.4.3)."))
+        zeilen << starterText(*m_k.v, *t, wdsf ? tr("<b>Gleichstand am Schnitt:</b> %1 statt %2 Paare kommen weiter (WDSF E.8.1.2).")
+                                                     : tr("<b>Gleichstand am Schnitt:</b> %1 statt %2 Paare kommen weiter (TSO F I 6.5.4.3)."))
                       .arg(x.starter.size())
                       .arg(a.teiler);
     QStringList schnitte;

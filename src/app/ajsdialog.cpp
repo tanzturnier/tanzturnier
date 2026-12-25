@@ -250,9 +250,24 @@ bool AjsRundenDialog::markiereAusfall(int nr, int abTanz, Ausfallart art, const 
     if (art == Ausfallart::Disqualifikation && begruendung.empty())
         return false;
     auto &l = r.ausfaelle;
-    l.erase(std::remove_if(l.begin(), l.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; }), l.end());
-    l.push_back({nr, abTanz, art, false, begruendung});
     const auto &tn = effektiveTaenze(m_t, r);
+    const auto text = [&](const Rundenausfall &x) {
+        const std::string art = x.art == Ausfallart::Disqualifikation ? satz("Disqualifikation") : satz("Rückzug");
+        return (x.abTanz > 0 && x.abTanz < taenze ? satz("%1 ab %2", art, tn[static_cast<std::size_t>(x.abTanz)]) : art)
+               + (x.begruendung.empty() ? "" : " (" + x.begruendung + ")");
+    };
+    const Rundenausfall neu{nr, abTanz, art, false, begruendung};
+    if (const auto alt = std::find_if(l.begin(), l.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; }); alt != l.end()) {
+        if (alt->art == Ausfallart::Disqualifikation && begruendung.empty())
+            return false; // eine Entscheidung verschwindet nicht ohne Begründung (C 19.2)
+        const std::string vorher = text(*alt);
+        l.erase(alt);
+        l.push_back(neu);
+        vermerke(satz("AJS, Nr. %1: Vermerk „%2“ ersetzt durch „%3“", nr, vorher, text(neu)));
+        fuelleErgebnis();
+        return true;
+    }
+    l.push_back(neu);
     vermerke(art == Ausfallart::Disqualifikation ? satz("AJS: Paar %1 disqualifiziert (%2)", nr, begruendung)
              : abTanz == 0                     ? satz("AJS: Paar %1 zieht vor der Runde zurück", nr)
                                                : satz("AJS: Paar %1 zieht ab %2 zurück", nr, tn[static_cast<std::size_t>(abTanz)]));
@@ -266,14 +281,19 @@ void AjsRundenDialog::vermerke(const std::string &text)
     m_vermerke.push_back(starterText(m_v, m_t, qs(text)).toStdString());
 }
 
-bool AjsRundenDialog::hebeAusfallAuf(int nr)
+bool AjsRundenDialog::hebeAusfallAuf(int nr, const std::string &begruendung)
 {
     auto &l = runde().ausfaelle;
-    const auto alt = l.size();
-    l.erase(std::remove_if(l.begin(), l.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; }), l.end());
-    if (l.size() == alt)
+    const auto alt = std::find_if(l.begin(), l.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; });
+    if (alt == l.end())
         return false;
-    vermerke(satz("AJS: Rückzug bzw. Disqualifikation von Paar %1 zurückgenommen", nr));
+    const bool dq = alt->art == Ausfallart::Disqualifikation;
+    if (dq && begruendung.empty())
+        return false; // wie beim Eintragen: Entscheidung mit Begründung (C 19.2)
+    const std::string grund = alt->begruendung.empty() ? "–" : alt->begruendung;
+    l.erase(alt);
+    vermerke(dq ? satz("AJS: Disqualifikation von Paar %1 (%2) zurückgenommen. Begründung: %3", nr, grund, begruendung)
+                : satz("AJS: Rückzug von Paar %1 zurückgenommen", nr));
     fuelleErgebnis();
     return true;
 }
@@ -301,8 +321,21 @@ void AjsRundenDialog::frageAusfall()
     const int i = static_cast<int>(arten.indexOf(a)) - 1;
     if (i < 0)
         return;
+    const auto da = std::find_if(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; });
+    const bool warDq = da != r.ausfaelle.end() && da->art == Ausfallart::Disqualifikation;
+    const auto frageGrund = [&] {
+        return QInputDialog::getText(this, windowTitle(), tr("Begründung (Pflicht)"), QLineEdit::Normal, {}, &ok).trimmed().toStdString();
+    };
     if (i == 3) {
-        hebeAusfallAuf(nr);
+        std::string grund;
+        if (warDq) {
+            grund = frageGrund();
+            if (!ok || grund.empty()) {
+                Systemmeldung::information(this, windowTitle(), tr("Ohne Begründung bleibt die Disqualifikation bestehen."));
+                return;
+            }
+        }
+        hebeAusfallAuf(nr, grund);
         return;
     }
     for (const Rundenausfall &x : r.ausfaelle) // eine Disqualifikation verschwindet nie stillschweigend
@@ -326,12 +359,13 @@ void AjsRundenDialog::frageAusfall()
         ab = static_cast<int>(tn.indexOf(t)) + 1;
     }
     std::string grund;
-    if (i == 2) {
-        grund = QInputDialog::getText(this, windowTitle(), tr("Begründung (Pflicht)"), QLineEdit::Normal, {}, &ok)
-                    .trimmed()
-                    .toStdString();
-        if (!ok || grund.empty())
+    if (i == 2 || warDq) { // auch wer eine Disqualifikation ersetzt, begründet es
+        grund = frageGrund();
+        if (!ok || grund.empty()) {
+            if (warDq)
+                Systemmeldung::information(this, windowTitle(), tr("Ohne Begründung bleibt die Disqualifikation bestehen."));
             return;
+        }
     }
     markiereAusfall(nr, ab, i == 2 ? Ausfallart::Disqualifikation : Ausfallart::Aufgabe, grund);
 }
@@ -852,11 +886,16 @@ void AjsRundenDialog::zeigeDetail(int zeile)
 
 bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
 {
+    m_vorFolgerunde = m_vermerke.size();
+    const auto nichts = [this] { // keine Folgerunde: auch die Antwort zum Gleichstand gilt nicht
+        m_vermerke.resize(m_vorFolgerunde);
+        return false;
+    };
     const AjsAuswertung e = werteAjsRunde(m_t, runde());
     if (!e.auswertbar) {
         if (isVisible())
             Systemmeldung::information(this, windowTitle(), starterText(m_v, m_t, zeilen(e.fehler)));
-        return false;
+        return nichts();
     }
     // Eigener Ablauf (Formation): welche Runde folgt, sagt der Ablauf, nicht die Zahl.
     const bool eigener = punkteschnittphase(m_t, m_ri, m_regeln) != nullptr;
@@ -898,7 +937,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
             else if (nein && m.clickedButton() == nein)
                 alle = 0;
             else
-                return false;
+                return nichts();
         }
         n = alle ? w.mitAllen : w.ohne;
         vermerke(alle ? satz("AJS: Gleichstand an der Grenze, alle Gleichstehenden kommen weiter (%1 Paare)", n)
@@ -915,7 +954,7 @@ bool AjsRundenDialog::legeFolgerundeAn(int anzahl, int alle)
                                             QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), &f)) {
         if (isVisible() && !f.empty())
             Systemmeldung::information(this, windowTitle(), starterText(m_v, m_t, kernText(f)));
-        return false;
+        return nichts();
     }
     vermerke(satz("AJS: %1 Paare kommen weiter, Folgerunde angelegt", n));
     m_ri = static_cast<int>(m_t.runden.size()) - 1;

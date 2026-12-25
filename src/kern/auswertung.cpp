@@ -271,8 +271,19 @@ Summenkontrolle kreuzsummenkontrolle(const Turnier &t, const Runde &r)
     // Wer gar nicht antritt, bekommt kein Kreuz, die Wertungsrichter vergeben trotzdem alle: Die Summe muss stimmen.
     // Erst ein Ausfall während der Runde lässt schon vergebene Kreuze wegfallen.
     const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
-    const bool genau = std::all_of(r.ausfaelle.begin(), r.ausfaelle.end(), [taenze](const Rundenausfall &a) {
-                           return (a.art == Ausfallart::NichtAngetreten && a.abTanz <= 0) || a.abTanz >= taenze;
+    // WDSF HB 1.22: Der Rückzug aus einer früheren Runde steht mit seiner Art auch hier; getanzt hat das Paar nicht mehr.
+    const auto uebernommen = [&](const Rundenausfall &a) {
+        for (const Runde &x : t.runden) {
+            if (&x == &r)
+                break;
+            for (const Rundenausfall &y : x.ausfaelle)
+                if (y.startnummer == a.startnummer)
+                    return true;
+        }
+        return false;
+    };
+    const bool genau = std::all_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &a) {
+                           return (a.abTanz <= 0 && (a.art == Ausfallart::NichtAngetreten || uebernommen(a))) || a.abTanz >= taenze;
                        }) && static_cast<int>(antretendePaare(r).size()) >= r.zuQualifizieren;
     k.weichtAb = fertig && (r.ausfaelle.empty() || genau ? k.summe != k.soll : k.summe > k.soll);
     return k;
@@ -401,8 +412,8 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     if (nachWdsfPlan(t, regeln)) {
         Schnittanalyse a;
         const auto &rr = regeln.regeln.runden;
-        // Nach Disqualifikationen können weniger Paare übrig sein, als weiterkommen sollten: dann alle.
-        const int vorgabe = r.zuQualifizieren, ziel = std::min(vorgabe, static_cast<int>(e.reihenfolge.size()));
+        // Nach Ausfällen und Disqualifikationen können weniger Paare übrig sein, als weiterkommen sollten: dann alle.
+        const int vorgabe = r.zuQualifizieren, ziel = std::min(vorgabe, static_cast<int>(e.reihenfolge.size()) - e.abwesend);
         if (ziel < 2)
             return a;
         a.basis = bestimmeNaechsteRunde(e, ziel, {}, regeln);
@@ -414,7 +425,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
             return a;
         if (!finale || *abZiel == ziel) {
             a.optionen.push_back({*abZiel, art, Zulaessigkeit::Pflicht,
-                                  ziel < vorgabe ? satz("Nach den Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.")
+                                  ziel < vorgabe ? satz("Nach Ausfällen oder Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.")
                                   : *abZiel == ziel
                                       ? satz("Kreuzvorgabe erreicht (WDSF E.8.1.2).")
                                       : satz("Alle am Schnitt gleichplatzierten Paare kommen weiter (WDSF E.8.1.2).")});

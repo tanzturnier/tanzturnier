@@ -244,6 +244,7 @@ bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &a, const std::string 
                     tsoFundstelle(regeln, Fundstelle::StichrundePflicht), nummernText(s.startnummern), platzText(a.platz),
                     a.freiePlaetze, tsoFundstelle(regeln, Fundstelle::StichrundeAlleTaenze), (durch.empty() ? "" : "; " + durch));
     vermerke(t, jetzt, "Stichrunde", text);
+    unterlagenVeraltet(t); // im gedruckten Bericht fehlt sie
     return true;
 }
 

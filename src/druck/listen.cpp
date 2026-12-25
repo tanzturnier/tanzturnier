@@ -1259,7 +1259,8 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
     if (nurSummen)
         g.hinweise << tx("Eingabe als Kreuzsumme je Paar; Einzelkreuze liegen nicht vor.");
     if (!r->ausfaelle.empty())
-        g.hinweise << tx("Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz (TSO F I 6.7.4).");
+        g.hinweise << (verbandDesTurniers(t) == Verband::WDSF ? tx("Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.")
+                                                             : tx("Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz (TSO F I 6.7.4)."));
     d.abschnitte << g;
 
     for (std::size_t ti = 0; ti < ew.size() && ti < taenze.size(); ++ti) {

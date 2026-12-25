@@ -72,7 +72,7 @@
        5. | 104 |  |  | 3 | 5 | 2 | 2 | 126,9 |  | 1
        6. | 105 |  |  | 5 | 6 | 5 | 6 | 117,5 |  | 0
     h LW = LW, TG = TG, WW = WW, SF = SF
-    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
+    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
 === turnier 0 en ergebnisliste
   kopf Result list | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- Final
@@ -84,7 +84,7 @@
        5 | 104 |  |  | 3 | 5 | 2 | 2 | 126.9 |  | 1
        6 | 105 |  |  | 5 | 6 | 5 | 6 | 117.5 |  | 0
     h LW = LW, TG = TG, WW = WW, SF = SF
-    h Beaten = number of competitors beaten (provided by the program, not required by this version of the TSO); disqualified couples are not counted.
+    h Beaten = number of competitors beaten (provided by the program); disqualified couples are not counted.
 === turnier 0 de wertungstabelle
   kopf Wertungstabelle Endrunde | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
@@ -432,7 +432,8 @@
   -- Besondere Vorkommnisse
     k Keine.
     h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
-    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+    u Turnierleiter: –
+    u Beisitzer: –
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- General information
@@ -471,7 +472,8 @@
   -- Special incidents
     k None.
     h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
-    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+    u Tournament Director: –
+    u Assessor: –
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   -- 
@@ -482,7 +484,7 @@
        103 |  |  | offen | 3. | Endrunde | 3
        104 |  |  | offen | 5. | Endrunde | 1
        105 |  |  | offen | 6. | Endrunde | 0
-    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
+    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
 === turnier 0 en startliste-ergebnis
   kopf Start list with results | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- 
@@ -493,7 +495,7 @@
        103 |  |  | open | 3 | Final | 3
        104 |  |  | open | 5 | Final | 1
        105 |  |  | open | 6 | Final | 0
-    h Beaten = number of competitors beaten (provided by the program, not required by this version of the TSO); disqualified couples are not counted.
+    h Beaten = number of competitors beaten (provided by the program); disqualified couples are not counted.
 === turnier 0 de wertungstabelle-gesamt
   kopf Wertungstabelle gesamt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | quer
   -- Endrunde
@@ -553,7 +555,8 @@
        Wertungstabelle gesamt | ☐
        Qualifikationsübersicht | ☐
        Wertungszettel der Wertungsrichter | ☐
-    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+    u Turnierleiter: –
+    u Beisitzer: –
 === turnier 0 en deckblatt
   kopf Cover sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- Adult Standard
@@ -585,7 +588,8 @@
        Complete marking sheet | ☐
        Qualification overview | ☐
        Adjudicators' marking sheets | ☐
-    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+    u Tournament Director: –
+    u Assessor: –
 === turnier 0 de urkunden
   kopf Urkunden | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   seite

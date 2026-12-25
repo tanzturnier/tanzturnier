@@ -473,7 +473,27 @@ private slots:
         QVERIFY(ajsAusgefallen(t.runden[0].ajs, 3));
         QCOMPARE(aktiveWertungsrichter(t), 7);
         QVERIFY(stelleRundeAufKreuzeUm(t, 0)); // für Kreuze zählt er nicht
-        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 4, 5, 6, 7, 8}));
+        const std::vector<int> ohne{1, 2, 4, 5, 6, 7, 8};
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), ohne);
+        QCOMPARE(t.wertungsrichterIds, ohne); // auch in den folgenden Runden
+        QCOMPARE(aktiveWertungsrichter(t), 7);
+        // Hin und her, und der Ausfall bleibt zurücknehmbar.
+        QVERIFY2(stelleRundeAufAjsUm(t, 0, wdsf(), &fehler), fehler.c_str());
+        QVERIFY(ajsAusgefallen(t.runden[0].ajs, 3));
+        QVERIFY(stelleRundeAufKreuzeUm(t, 0));
+        QCOMPARE(t.wertungsrichterIds, ohne);
+        QVERIFY(nimmGerichtswechselZurueck({}, t, "", "Test"));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5, 6, 7, 8}));
+        // Zwei Ausfälle in der absoluten Wertung, danach Kreuze: einzeln zurückzunehmen.
+        QVERIFY2(stelleRundeAufAjsUm(t, 0, wdsf(), &fehler), fehler.c_str());
+        t.ablauf.runde = 0;
+        QVERIFY(nimmWertungsrichterHeraus(t, 2) && nimmWertungsrichterHeraus(t, 5));
+        QVERIFY(stelleRundeAufKreuzeUm(t, 0));
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 3, 4, 6, 7, 8}));
+        QVERIFY(nimmGerichtswechselZurueck({}, t, "", "Test"));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 3, 4, 5, 6, 7, 8}));
+        QVERIFY(nimmGerichtswechselZurueck({}, t, "", "Test"));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5, 6, 7, 8}));
     }
 
     // Rundenablauf: AJS-Halbfinale nach Punkten, Finale mit Solotänzen,
@@ -1070,11 +1090,13 @@ private slots:
                 QCOMPARE(z.platz.von, 0);
             else if (z.startnummer == 15)
                 QCOMPARE(z.platz, (Platzbereich{4, 4}));
-        // Finale: D-Paar behält den Platz aus der Wertung (dort ab dem Ausfall Letzter).
+        // Finale: auch dort Letzter der Runde, selbst mit gewonnener Wertung (Disqualifikation nach dem letzten Tanz).
         g = setzeGesamtergebnis({vr, fr}, {12}, true, true);
-        QCOMPARE(g.zeilen[0].startnummer, 12);
+        QCOMPARE(g.zeilen[0].startnummer, 11);
         QCOMPARE(g.zeilen[0].platz, (Platzbereich{1, 1}));
-        QCOMPARE(g.zeilen[0].status, Ergebnisstatus::Disqualifiziert);
+        QCOMPARE(g.zeilen[1].startnummer, 12);
+        QCOMPARE(g.zeilen[1].platz, (Platzbereich{2, 2}));
+        QCOMPARE(g.zeilen[1].status, Ergebnisstatus::Disqualifiziert);
     }
 
     void ladepruefungGeltung()

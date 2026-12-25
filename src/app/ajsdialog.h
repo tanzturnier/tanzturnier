@@ -37,6 +37,7 @@ public:
     const Turnier &turnier() const { return m_t; }
     int rundenIndex() const { return m_ri; }
     std::vector<std::string> vermerke() const { return m_vermerke; }
+    std::size_t vermerkeVorFolgerunde() const { return m_vorFolgerunde; } // danach nur noch, was zur Folgerunde gehört
     // Digi-Bögen, die während der Bearbeitung eintrafen, in die Kopie des Dialogs nehmen.
     void uebernehmeEingetroffene(const AjsRunde &beginn, const AjsRunde &aktuell);
 
@@ -56,7 +57,7 @@ public:
     // Ersetzt einen vorhandenen Eintrag des Paares; Vermerk im Protokoll.
     bool markiereAusfall(int startnummer, int abTanz, Ausfallart art, const std::string &begruendung = {});
     // Rückzug zurücknehmen (HB 1.23), solange die Runde läuft.
-    bool hebeAusfallAuf(int startnummer);
+    bool hebeAusfallAuf(int startnummer, const std::string &begruendung = {}); // Disqualifikation: nur mit Begründung
     void zeigeErgebnisFuerTest();
     void zeigeErfassungsstand();
     void zumErstenOffenen(); // erstes leere Feld des Zettels
@@ -100,6 +101,7 @@ private:
     int m_ri = 0;
     int m_beginn = 0; // Runde beim Öffnen (m_ri wechselt mit der Folgerunde)
     std::vector<std::string> m_vermerke;
+    std::size_t m_vorFolgerunde = 0;
     bool m_fuellt = false;
     bool m_eingegeben = false; // etwas erfasst, das noch nicht gespeichert ist
     Sofortspeicher m_speichere;

@@ -1242,6 +1242,136 @@ private slots:
         QVERIFY(g.zeilen[2].platz.ohnePlatz());
     }
 
+    // Weniger Paare angetreten, als weiterkommen sollen: Die Runde lässt sich trotzdem abschließen, alle Anwesenden kommen weiter.
+    void wdsfSchnittMitAbwesenden()
+    {
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf != nullptr);
+        const struct { int paare, abwesend, vorgabe, schnitt; } faelle[] = {{8, 3, 6, 5}, {13, 2, 12, 11}, {20, 8, 12, 12}, {20, 9, 12, 11}};
+        for (const auto &f : faelle) {
+            Veranstaltung v = veranstaltung(f.paare);
+            Turnier &t = v.turniere[0];
+            t.turnierform = "WDSF World Open";
+            Runde r;
+            r.art = Rundenart::Zwischenrunde;
+            r.zuQualifizieren = f.vorgabe;
+            r.eingabeart = Eingabeart::Kreuzsumme;
+            for (int i = 0; i < f.paare; ++i) {
+                r.startnummern.push_back(100 + i);
+                r.kreuzsummen.push_back(i < f.abwesend ? -1 : 100 - i);
+                if (i < f.abwesend)
+                    r.ausfaelle.push_back({100 + i, 0, Ausfallart::NichtAngetreten, false, "", {}});
+            }
+            t.runden.push_back(r);
+            const Schnittanalyse a = schnittanalyse(t, 0, *wdsf);
+            QCOMPARE(a.vorschlag, 0);
+            QCOMPARE(a.optionen[0].paare, f.schnitt);
+            for (const Qualifikationszeile &z : qualifikationszeilen(t, 0, f.schnitt, *wdsf))
+                QVERIFY(!z.gleichstandAmSchnitt);
+        }
+    }
+
+    // WDSF: Ein disqualifiziertes Paar ist Letzter der Endrunde, gleich wann die Entscheidung fiel; die anderen rücken auf.
+    void wdsfDisqualifikationInDerEndrunde()
+    {
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf != nullptr);
+        for (int abTanz : {0, 1, 2}) { // 2 = nach der Runde, alle Tänze gewertet
+            Veranstaltung v = veranstaltung(6);
+            Turnier &t = v.turniere[0];
+            t.turnierform = "WDSF World Open";
+            Runde r;
+            r.art = Rundenart::Endrunde;
+            r.startnummern = {100, 101, 102, 103, 104, 105};
+            r.wertungen.assign(2, TanzWertungen(6, std::vector<int>(5)));
+            for (int d = 0; d < 2; ++d)
+                for (std::size_t s = 0; s < 6; ++s)
+                    for (int &platz : r.wertungen[static_cast<std::size_t>(d)][s])
+                        platz = abTanz <= d ? (s == 0 ? 0 : static_cast<int>(s)) : static_cast<int>(s) + 1;
+            r.ausfaelle.push_back({100, abTanz, Ausfallart::Disqualifikation, false, "Test", {}});
+            t.runden.push_back(r);
+            const Gesamtergebnis g = gesamtergebnisImTurnier(t, *wdsf);
+            QCOMPARE(g.zeilen.size(), std::size_t(6));
+            for (int i = 0; i < 5; ++i) {
+                QCOMPARE(g.zeilen[static_cast<std::size_t>(i)].startnummer, 101 + i);
+                QCOMPARE(g.zeilen[static_cast<std::size_t>(i)].platz, (Platzbereich{i + 1, i + 1}));
+            }
+            QCOMPARE(g.zeilen[5].startnummer, 100);
+            QCOMPARE(g.zeilen[5].platz, (Platzbereich{6, 6}));
+            QCOMPARE(g.zeilen[5].status, Ergebnisstatus::Disqualifiziert);
+        }
+    }
+
+    // WDSF HB 1.22: Der Zurückgezogene steht hinter einem Paar, das mit null Kreuzen getanzt hat.
+    void wdsfRueckzugHinterNullKreuzen()
+    {
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf != nullptr);
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        t.turnierform = "WDSF World Open";
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.zuQualifizieren = 2;
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.startnummern = {100, 101, 102, 103};
+        r.kreuzsummen = {-1, 0, 10, 10};
+        r.ausfaelle.push_back({100, 0, Ausfallart::Verletzung, false, "", {}});
+        t.runden.push_back(r);
+        Runde folge;
+        folge.art = Rundenart::Endrunde;
+        folge.startnummern = {102, 103};
+        t.runden.push_back(folge);
+        const auto aus = ausgeschiedenePaare(t, 0);
+        QCOMPARE(aus.size(), std::size_t(2));
+        QCOMPARE(aus[0].startnummer, 101);
+        QCOMPARE(aus[0].platzVon, 3);
+        QCOMPARE(aus[1].startnummer, 100);
+        QCOMPARE(aus[1].platzVon, 4);
+        QCOMPARE(aus[1].kreuze, 0);
+    }
+
+    // Kreuzsummen nach einem übernommenen Rückzug: Die Wertungsrichter vergeben alle Kreuze, eine fehlende Summe fällt auf.
+    void wdsfUebernommenerRueckzugUndSumme()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        t.turnierform = "WDSF World Open";
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.zuQualifizieren = 2;
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.startnummern = {100, 101, 102, 103};
+        r.ausfaelle.push_back({100, 1, Ausfallart::Verletzung, false, "", {}});
+        t.runden = {r, r};
+        t.runden[1].ausfaelle[0].abTanz = 0;
+        t.runden[1].kreuzsummen = {-1, 0, 10, 10}; // 5 Wertungsrichter × 2 Tänze × 2 Kreuze
+        QVERIFY(!kreuzsummenkontrolle(t, t.runden[1]).weichtAb);
+        t.runden[1].kreuzsummen = {-1, 0, 10, 9};
+        QVERIFY(kreuzsummenkontrolle(t, t.runden[1]).weichtAb);
+    }
+
+    // Wer in der Vorgängerrunde nicht antrat, rückt nicht nach.
+    void nichtAngetreteneRueckenNichtNach()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.startnummern = {100, 101, 102, 103};
+        r.kreuzsummen = {5, 5, -1, 0};
+        r.ausfaelle.push_back({102, 0, Ausfallart::NichtAngetreten, false, "", {}});
+        t.runden.push_back(r);
+        Runde folge;
+        folge.art = Rundenart::Endrunde;
+        folge.startnummern = {100, 101};
+        t.runden.push_back(folge);
+        QCOMPARE(nachrueckKandidaten(t, 1), (std::vector<int>{103}));
+        t.runden[0].ausfaelle.push_back({103, 0, Ausfallart::NichtAngetreten, false, "", {}});
+        QVERIFY(nachrueckKandidaten(t, 1).empty());
+    }
+
     void alteDateiSetztAnLetzterRundeAn()
     {
         Veranstaltung v = veranstaltung(8);

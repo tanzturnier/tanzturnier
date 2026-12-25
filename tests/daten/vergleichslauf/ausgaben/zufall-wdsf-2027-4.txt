@@ -100,7 +100,7 @@
        5. | 104 |  |  | 2 | 1 | 6 | 89,5 |  | 8
        6. | 111 |  |  | 6 | 5 | 3 | 86,5 |  | 7
     h LW = LW, TG = TG, WW = WW
-    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
+    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
   -- Vor- und Zwischenrunden
     s Platz | Nr. | Paar | Verein | Runde | Geschl.
        7. | 107 |  |  | Halbfinale | 6
@@ -122,7 +122,7 @@
        5 | 104 |  |  | 2 | 1 | 6 | 89.5 |  | 8
        6 | 111 |  |  | 6 | 5 | 3 | 86.5 |  | 7
     h LW = LW, TG = TG, WW = WW
-    h Beaten = number of competitors beaten (provided by the program, not required by this version of the TSO); disqualified couples are not counted.
+    h Beaten = number of competitors beaten (provided by the program); disqualified couples are not counted.
   -- First and intermediate rounds
     s Place | No. | Couple | Club | Round | Beaten
        7 | 107 |  |  | Semi-final | 6
@@ -330,7 +330,7 @@
        11. | 109 |  |  | 89,852 | 2
        12. | 102 |  |  | 87,910 | 1
        13. | 108 |  |  | 86,500 | 0
-    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
+    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
     h 3 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/1 ausgeschiedene
   kopf Ausgeschiedene Paare | Vergleichslauf | 01.01.2027 |  | Zufall | Halbfinale | nach WDSF Competition Rules 2027 |  | hoch
@@ -340,7 +340,7 @@
        8. | 110 |  |  | 88,626 | 5
        9. | 106 |  |  | 87,626 | 4
        10. | 112 |  |  | 86,336 | 3
-    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
+    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
     h 4 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/2 ausgeschiedene
   fehler Nach der Endrunde gibt es keine weitere Runde.
@@ -598,7 +598,8 @@
   -- Besondere Vorkommnisse
     k Keine.
     h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
-    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+    u Turnierleiter: –
+    u Beisitzer: –
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- General information
@@ -643,7 +644,8 @@
   -- Special incidents
     k None.
     h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
-    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+    u Tournament Director: –
+    u Assessor: –
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   -- 
@@ -661,7 +663,7 @@
        110 |  |  | offen | 8. | Halbfinale | 5
        111 |  |  | offen | 6. | Endrunde | 7
        112 |  |  | offen | 10. | Halbfinale | 3
-    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
+    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
 === turnier 0 en startliste-ergebnis
   kopf Start list with results | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- 
@@ -679,7 +681,7 @@
        110 |  |  | open | 8 | Semi-final | 5
        111 |  |  | open | 6 | Final | 7
        112 |  |  | open | 10 | Semi-final | 3
-    h Beaten = number of competitors beaten (provided by the program, not required by this version of the TSO); disqualified couples are not counted.
+    h Beaten = number of competitors beaten (provided by the program); disqualified couples are not counted.
 === turnier 0 de wertungstabelle-gesamt
   kopf Wertungstabelle gesamt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | quer
   -- Vorrunde
@@ -861,7 +863,8 @@
        Wertungstabelle gesamt | ☐
        Qualifikationsübersicht | ☐
        Wertungszettel der Wertungsrichter | ☐
-    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+    u Turnierleiter: –
+    u Beisitzer: –
 === turnier 0 en deckblatt
   kopf Cover sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- Adult Standard
@@ -895,7 +898,8 @@
        Complete marking sheet | ☐
        Qualification overview | ☐
        Adjudicators' marking sheets | ☐
-    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+    u Tournament Director: –
+    u Assessor: –
 === turnier 0 de urkunden
   kopf Urkunden | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   seite

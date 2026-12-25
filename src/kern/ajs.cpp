@@ -542,6 +542,31 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
     return true;
 }
 
+// Bei Kreuzen und Plätzen gibt es für einen Ausgefallenen keinen Zettel: Er verlässt das Wertungsgericht, wie bei einem
+// Ausfall in einer Kreuzrunde, auch für die folgenden Runden. Gewertete Runden behalten ihres.
+static void nimmAusgefalleneAusDemGericht(Turnier &t, Runde &r)
+{
+    const std::vector<int> aus = std::move(t.ablauf.ajsAusgefallen);
+    t.ablauf.ajsAusgefallen.clear();
+    if (aus.empty())
+        return;
+    const auto ohne = [&aus](std::vector<int> ids) {
+        std::erase_if(ids, [&](int id) { return enthaeltZahl(aus, id); });
+        return ids;
+    };
+    r.wertungsrichterIds = ohne(effektiveWertungsrichter(t, r));
+    r.wertungen.clear();
+    setzeWertungsrichter(t, ohne(t.wertungsrichterIds));
+    // Jeder Ausfall bleibt zurücknehmbar: vorher noch mit ihm, nachher ohne ihn.
+    std::vector<int> weg;
+    for (Gerichtswechsel &w : t.ablauf.gerichtswechsel) {
+        std::erase_if(w.vorher, [&](int id) { return enthaeltZahl(weg, id); });
+        if (w.neuId == 0 && enthaeltZahl(aus, w.altId))
+            weg.push_back(w.altId);
+        std::erase_if(w.nachher, [&](int id) { return enthaeltZahl(weg, id); });
+    }
+}
+
 bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size())) {
@@ -561,18 +586,10 @@ bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler)
                            "gewertet, wenn eine entsprechende Turnierform gewählt ist.");
         return false;
     }
-    bool ohneAusgefallene = false;
-    if (!t.ablauf.ajsAusgefallen.empty()) { // bei Kreuzen gäbe es für einen Ausgefallenen keinen Zettel
-        r.wertungsrichterIds = effektiveWertungsrichter(t, r);
-        std::erase_if(r.wertungsrichterIds, [&](int id) { return enthaeltZahl(t.ablauf.ajsAusgefallen, id); });
-        r.wertungen.clear();
-        ohneAusgefallene = true;
-    }
     r.verfahren = Wertungsverfahren::Kreuze;
     r.schnappschuss = {}; // Auswertung gewechselt: Schnappschuss neu (Schritt 6)
     r.ajs = AjsRunde{};
-    if (ohneAusgefallene)
-        normalisiere(t);
+    nimmAusgefalleneAusDemGericht(t, r);
     return true;
 }
 

@@ -88,13 +88,13 @@
        5. | 104 |  |  | 5 | 5 |  | 5
        6. | 106 |  |  | 6 | 6 |  | 4
     h LW = LW
-    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
+    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
   -- Vor- und Zwischenrunden
     s Platz | Nr. | Paar | Verein | Runde | Geschl.
        7. | 109 |  |  | Vorrunde | 3
-       8.–10. | 100 |  |  | Vorrunde | 0
-       8.–10. | 101 |  |  | Vorrunde | 0
-       8.–10. | 102 |  |  | Vorrunde | 0
+       8.–9. | 101 |  |  | Vorrunde | 1
+       8.–9. | 102 |  |  | Vorrunde | 1
+       10. | 100 |  |  | Vorrunde | 0
     h Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben Platzbereich.
 === turnier 0 en ergebnisliste
   kopf Result list | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -107,13 +107,13 @@
        5 | 104 |  |  | 5 | 5 |  | 5
        6 | 106 |  |  | 6 | 6 |  | 4
     h LW = LW
-    h Beaten = number of competitors beaten (provided by the program, not required by this version of the TSO); disqualified couples are not counted.
+    h Beaten = number of competitors beaten (provided by the program); disqualified couples are not counted.
   -- First and intermediate rounds
     s Place | No. | Couple | Club | Round | Beaten
        7 | 109 |  |  | First round | 3
-       8–10 | 100 |  |  | First round | 0
-       8–10 | 101 |  |  | First round | 0
-       8–10 | 102 |  |  | First round | 0
+       8–9 | 101 |  |  | First round | 1
+       8–9 | 102 |  |  | First round | 1
+       10 | 100 |  |  | First round | 0
     h Eliminated couples by marks; equal marks give the same range of places.
 === turnier 0 de wertungstabelle
   kopf Wertungstabelle Endrunde | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
@@ -237,10 +237,10 @@
   -- 
     s Platz | Nr. | Paar | Verein | Kreuze | Geschl.
        7. | 109 |  |  | 2 | 3
-       8.–10. | 100 |  |  | 0 | 0
-       8.–10. | 101 |  |  | 0 | 0
-       8.–10. | 102 |  |  | 0 | 0
-    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
+       8.–9. | 101 |  |  | 0 | 1
+       8.–9. | 102 |  |  | 0 | 1
+       10. | 100 |  |  | 0 | 0
+    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
     h 4 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/1 ausgeschiedene
   fehler Nach der Endrunde gibt es keine weitere Runde.
@@ -260,7 +260,7 @@
        102 |  | 0 | 0 | 
     h Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J
     h Kreuzvorgabe: 6 Kreuze je Wertungsrichter und Tanz.
-    h Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz (TSO F I 6.7.4).
+    h Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.
   -- LW
     s Nr. | A | B | C | D | E | F | G | H | I | J | Summe
        100 |  |  |  |  |  |  |  |  |  |  | 0
@@ -496,7 +496,8 @@
   -- Besondere Vorkommnisse
     k Keine weiteren als die oben genannten.
     h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
-    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+    u Turnierleiter: –
+    u Beisitzer: –
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- General information
@@ -542,14 +543,15 @@
   -- Special incidents
     k None other than those listed above.
     h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
-    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+    u Tournament Director: –
+    u Assessor: –
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   -- 
     s Nr. | Paar | Verein | Status | Platz | Erreicht | Geschl.
-       100 |  |  | offen | 8.–10. | Vorrunde | 0
-       101 |  |  | offen | 8.–10. | Vorrunde | 0
-       102 |  |  | offen | 8.–10. | Vorrunde | 0
+       100 |  |  | offen | 10. | Vorrunde | 0
+       101 |  |  | offen | 8.–9. | Vorrunde | 1
+       102 |  |  | offen | 8.–9. | Vorrunde | 1
        103 |  |  | offen | 2. | Endrunde | 8
        104 |  |  | offen | 5. | Endrunde | 5
        105 |  |  | offen | 3. | Endrunde | 7
@@ -557,14 +559,14 @@
        107 |  |  | offen | 1. | Endrunde | 9
        108 |  |  | offen | 4. | Endrunde | 6
        109 |  |  | offen | 7. | Vorrunde | 3
-    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
+    h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms); disqualifizierte Paare zählen nicht mit.
 === turnier 0 en startliste-ergebnis
   kopf Start list with results | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- 
     s No. | Couple | Club | Status | Place | Reached | Beaten
-       100 |  |  | open | 8–10 | First round | 0
-       101 |  |  | open | 8–10 | First round | 0
-       102 |  |  | open | 8–10 | First round | 0
+       100 |  |  | open | 10 | First round | 0
+       101 |  |  | open | 8–9 | First round | 1
+       102 |  |  | open | 8–9 | First round | 1
        103 |  |  | open | 2 | Final | 8
        104 |  |  | open | 5 | Final | 5
        105 |  |  | open | 3 | Final | 7
@@ -572,7 +574,7 @@
        107 |  |  | open | 1 | Final | 9
        108 |  |  | open | 4 | Final | 6
        109 |  |  | open | 7 | First round | 3
-    h Beaten = number of competitors beaten (provided by the program, not required by this version of the TSO); disqualified couples are not counted.
+    h Beaten = number of competitors beaten (provided by the program); disqualified couples are not counted.
 === turnier 0 de wertungstabelle-gesamt
   kopf Wertungstabelle gesamt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | quer
   -- Vorrunde
@@ -637,9 +639,9 @@
     *  103 |  |  | 7 | weiter
     *  104 |  |  | 3 | weiter
        109 |  |  | 2 | ausgeschieden 7.
-       100 |  |  | 0 | ausgeschieden 8.–10.
-       101 |  |  | 0 | ausgeschieden 8.–10.
-       102 |  |  | 0 | ausgeschieden 8.–10.
+       101 |  |  | 0 | ausgeschieden 8.–9.
+       102 |  |  | 0 | ausgeschieden 8.–9.
+       100 |  |  | 0 | ausgeschieden 10.
 === turnier 0 en qualifikation
   kopf Qualification overview | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- First round → Final
@@ -652,9 +654,9 @@
     *  103 |  |  | 7 | qualified
     *  104 |  |  | 3 | qualified
        109 |  |  | 2 | eliminated 7
-       100 |  |  | 0 | eliminated 8–10
-       101 |  |  | 0 | eliminated 8–10
-       102 |  |  | 0 | eliminated 8–10
+       101 |  |  | 0 | eliminated 8–9
+       102 |  |  | 0 | eliminated 8–9
+       100 |  |  | 0 | eliminated 10
 === turnier 0 de deckblatt
   kopf Deckblatt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   -- Standard
@@ -688,7 +690,8 @@
        Wertungstabelle gesamt | ☐
        Qualifikationsübersicht | ☐
        Wertungszettel der Wertungsrichter | ☐
-    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+    u Turnierleiter: –
+    u Beisitzer: –
 === turnier 0 en deckblatt
   kopf Cover sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- Standard
@@ -722,7 +725,8 @@
        Complete marking sheet | ☐
        Qualification overview | ☐
        Adjudicators' marking sheets | ☐
-    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+    u Tournament Director: –
+    u Assessor: –
 === turnier 0 de urkunden
   kopf Urkunden | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   seite
@@ -778,21 +782,21 @@
     f Urkunde
     f Vergleichslauf
     f Zufall
-    f 8.–10. Platz
+    f 8.–9. Platz
     f 01.01.2027
     f Turnierleiter
   seite
     f Urkunde
     f Vergleichslauf
     f Zufall
-    f 8.–10. Platz
+    f 8.–9. Platz
     f 01.01.2027
     f Turnierleiter
   seite
     f Urkunde
     f Vergleichslauf
     f Zufall
-    f 8.–10. Platz
+    f 10. Platz
     f 01.01.2027
     f Turnierleiter
 === turnier 0 en urkunden
@@ -850,21 +854,21 @@
     f Certificate
     f Vergleichslauf
     f Zufall
-    f Place 8–10
+    f Place 8–9
     f 1 Jan 2027
     f Tournament Director
   seite
     f Certificate
     f Vergleichslauf
     f Zufall
-    f Place 8–10
+    f Place 8–9
     f 1 Jan 2027
     f Tournament Director
   seite
     f Certificate
     f Vergleichslauf
     f Zufall
-    f Place 8–10
+    f Place 10
     f 1 Jan 2027
     f Tournament Director
 === turnier 0 de startnummern-a5
@@ -1074,9 +1078,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col" class="paar">Paar / Verein</th><th scope="col">Nr., Turnier und Stand</th></tr>
 </thead>
 <tbody>
-<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a> <span class="verein">Platz 8.–10.</span></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a> <span class="verein">Platz 8.–10.</span></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a> <span class="verein">Platz 8.–10.</span></td></tr>
+<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a> <span class="verein">Platz 10.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a> <span class="verein">Platz 8.–9.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a> <span class="verein">Platz 8.–9.</span></td></tr>
 <tr><td class="paar"></td><td class="ziele"><strong>103</strong> <a href="turnier-1.html#t1-nr-103">Zufall</a> <span class="verein">Platz 2.</span></td></tr>
 <tr><td class="paar"></td><td class="ziele"><strong>104</strong> <a href="turnier-1.html#t1-nr-104">Zufall</a> <span class="verein">Platz 5.</span></td></tr>
 <tr><td class="paar"></td><td class="ziele"><strong>105</strong> <a href="turnier-1.html#t1-nr-105">Zufall</a> <span class="verein">Platz 3.</span></td></tr>
@@ -1102,10 +1106,10 @@ Jedes Paar steht unter beiden Nachnamen.
 
 Alle Paare A–Z
 Paar / Verein  Nr., Turnier und Stand
--------------  -----------------------
-               100 Zufall Platz 8.–10.
-               101 Zufall Platz 8.–10.
-               102 Zufall Platz 8.–10.
+-------------  ----------------------
+               100 Zufall Platz 10.
+               101 Zufall Platz 8.–9.
+               102 Zufall Platz 8.–9.
                103 Zufall Platz 2.
                104 Zufall Platz 5.
                105 Zufall Platz 3.
@@ -1258,9 +1262,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr id="t1-r1-104" class="weiter"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td class="zahl">3</td><td class="ausgang">weiter</td><td class="zahl">3</td></tr>
 <tr class="gruppe"><th colspan="5" scope="colgroup"><span>ausgeschieden</span></th></tr>
 <tr id="t1-r1-109" class="aus"><th scope="row" class="f1 zahl">109</th><td class="paar"></td><td class="zahl">2</td><td class="ausgang">7.</td><td class="zahl">2</td></tr>
-<tr id="t1-r1-100" class="aus"><th scope="row" class="f1 zahl">100</th><td class="paar"><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
-<tr id="t1-r1-101" class="aus"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
-<tr id="t1-r1-102" class="aus"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-100" class="aus"><th scope="row" class="f1 zahl">100</th><td class="paar"><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td><td class="ausgang">10.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-101" class="aus"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–9.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-102" class="aus"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–9.</td><td class="zahl">0</td></tr>
 </tbody>
 </table>
 </div>
@@ -1325,9 +1329,9 @@ Nr.  Paar / Verein                  Kreuze  Platz   LW
 104                                      3  weiter   3
 — ausgeschieden —
 109                                      2  7.       2
-100  · nicht angetreten (Vorrunde)       0  8.–10.   0
-101                                      0  8.–10.   0
-102                                      0  8.–10.   0
+100  · nicht angetreten (Vorrunde)       0  10.      0
+101                                      0  8.–9.    0
+102                                      0  8.–9.    0
 
 LW = LW
 In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
@@ -1520,18 +1524,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 2 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
-<table class="liste karte" id="t1-w-100">
-<caption>Platz 8.–10. · Nr. 100 ·  <span class="vermerk">(nicht angetreten (Vorrunde))</span></caption>
-<thead>
-<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
-</thead>
-<tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
-<tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
-</tbody>
-</table>
 <table class="liste karte" id="t1-w-101">
-<caption>Platz 8.–10. · Nr. 101 · </caption>
+<caption>Platz 8.–9. · Nr. 101 · </caption>
 <thead>
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
@@ -1541,7 +1535,17 @@ Stand: 01.12.2026, 12:00 Uhr
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-102">
-<caption>Platz 8.–10. · Nr. 102 · </caption>
+<caption>Platz 8.–9. · Nr. 102 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
+<tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-100">
+<caption>Platz 10. · Nr. 100 ·  <span class="vermerk">(nicht angetreten (Vorrunde))</span></caption>
 <thead>
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
@@ -1612,19 +1616,19 @@ Runde                                                                         LW
 VR                                                                        2 · EH  2 · Kreuze
 Ausgeschieden in der Vorrunde: 2 Kreuze, zum Weiterkommen waren 3 nötig.
 
-Platz 8.–10. · Nr. 100 · (nicht angetreten (Vorrunde))
+Platz 8.–9. · Nr. 101 ·
 Runde                                                                      LW       Summe
 ------------------------------------------------------------------------  ---  ----------
 VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
-Platz 8.–10. · Nr. 101 ·
+Platz 8.–9. · Nr. 102 ·
 Runde                                                                      LW       Summe
 ------------------------------------------------------------------------  ---  ----------
 VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
-Platz 8.–10. · Nr. 102 ·
+Platz 10. · Nr. 100 · (nicht angetreten (Vorrunde))
 Runde                                                                      LW       Summe
 ------------------------------------------------------------------------  ---  ----------
 VR                                                                        0 ·  0 · Kreuze
@@ -1680,9 +1684,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr id="t1-nr-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-106"></a></td><td class="zahl">4</td></tr>
 <tr class="gruppe"><th colspan="4" scope="colgroup"><span>ausgeschieden in der Vorrunde</span></th></tr>
 <tr id="t1-nr-109"><td class="f1">7.</td><th scope="row" class="f2 zahl">109</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-109"></a></td><td class="zahl">3</td></tr>
-<tr id="t1-nr-100"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-100"></a><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td></tr>
-<tr id="t1-nr-101"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">101</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-101"></a></td><td class="zahl">0</td></tr>
-<tr id="t1-nr-102"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">102</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-102"></a></td><td class="zahl">0</td></tr>
+<tr id="t1-nr-101"><td class="f1">8.–9.</td><th scope="row" class="f2 zahl">101</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-101"></a></td><td class="zahl">1</td></tr>
+<tr id="t1-nr-102"><td class="f1">8.–9.</td><th scope="row" class="f2 zahl">102</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-102"></a></td><td class="zahl">1</td></tr>
+<tr id="t1-nr-100"><td class="f1">10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-100"></a><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td></tr>
 </tbody>
 </table>
 </div>
@@ -1759,20 +1763,20 @@ Ergebnis
 --------
 
 Rangliste
-Platz   Nr.  Paar / Verein                  Paare geschlagen
-------  ---  -----------------------------  ----------------
+Platz  Nr.  Paar / Verein                  Paare geschlagen
+-----  ---  -----------------------------  ----------------
 — Endrunde —
-1.      107                                                9
-2.      103                                                8
-3.      105                                                7
-4.      108                                                6
-5.      104                                                5
-6.      106                                                4
+1.     107                                                9
+2.     103                                                8
+3.     105                                                7
+4.     108                                                6
+5.     104                                                5
+6.     106                                                4
 — ausgeschieden in der Vorrunde —
-7.      109                                                3
-8.–10.  100  · nicht angetreten (Vorrunde)                 0
-8.–10.  101                                                0
-8.–10.  102                                                0
+7.     109                                                3
+8.–9.  101                                                1
+8.–9.  102                                                1
+10.    100  · nicht angetreten (Vorrunde)                 0
 
 Ein Klick auf das Paar zeigt alle seine Wertungen.
 
@@ -1816,8 +1820,8 @@ Regelwerk: WDSF Competition Rules 2027
 
 Stand: 01.12.2026, 12:00 Uhr
 
-=== esv 0 1.6.2 endergebnis=1 pruefsumme=30282a
-{"ablauf":[{"runde":1,"typ":"K"},{"runde":"F","typ":"P"}],"beginn":null,"bs":[],"ch":[],"ende":null,"endrundentabellen":[[[[{"anzahl":9,"summe":null},null,null,null,null,null],[{"anzahl":1,"summe":null},{"anzahl":6,"summe":null},null,null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":6,"summe":null},null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":3,"summe":null},{"anzahl":6,"summe":19},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":6,"summe":23},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":10,"summe":null}]]]],"kombiniertMit":null,"skatingtabellen":[],"starter":[{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":1,"platzGesamtVon":1,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":107,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[1,1,1,1,1,1,1,2,1,1,1,1]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":2,"platzGesamtVon":2,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":103,"status":1,"sterne":null,"wertung":[[[1,1],[0,0],[1,1],[1,1],[0,0],[0,0],[1,1],[1,1],[1,1],[1,1],7],[[3,3,2,3,3,2,2,1,2,2,2,2]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":3,"platzGesamtVon":3,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":105,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[5,2,3,4,2,3,4,3,5,3,3,3]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":4,"platzGesamtVon":4,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":108,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],9],[[2,4,5,2,5,5,5,4,3,4,4,4]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":5,"platzGesamtVon":5,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":104,"status":1,"sterne":null,"wertung":[[[0,0],[1,1],[0,0],[0,0],[0,0],[1,1],[1,1],[0,0],[0,0],[0,0],3],[[4,5,4,5,4,4,3,5,4,6,5,5]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":6,"platzGesamtVon":6,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":106,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],[1,1],9],[[6,6,6,6,6,6,6,6,6,5,6,6]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":7,"platzGesamtVon":7,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":109,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[1,1],[0,0],[0,0],[1,1],[0,0],[0,0],2]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":100,"status":1,"sterne":null,"wertung":[[[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],0]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":101,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":102,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]]}],"taenze":["LW"],"tl":[],"vorkommnisse":null,"wr":[{"club":null,"id":null,"nachname":"A","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"B","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"C","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"D","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"E","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"F","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"G","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"H","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"I","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"J","staat":"","vorname":"WR"}],"zuschauer":null}
+=== esv 0 1.6.2 endergebnis=1 pruefsumme=dd5077
+{"ablauf":[{"runde":1,"typ":"K"},{"runde":"F","typ":"P"}],"beginn":null,"bs":[],"ch":[],"ende":null,"endrundentabellen":[[[[{"anzahl":9,"summe":null},null,null,null,null,null],[{"anzahl":1,"summe":null},{"anzahl":6,"summe":null},null,null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":6,"summe":null},null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":3,"summe":null},{"anzahl":6,"summe":19},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":6,"summe":23},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":10,"summe":null}]]]],"kombiniertMit":null,"skatingtabellen":[],"starter":[{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":1,"platzGesamtVon":1,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":107,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[1,1,1,1,1,1,1,2,1,1,1,1]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":2,"platzGesamtVon":2,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":103,"status":1,"sterne":null,"wertung":[[[1,1],[0,0],[1,1],[1,1],[0,0],[0,0],[1,1],[1,1],[1,1],[1,1],7],[[3,3,2,3,3,2,2,1,2,2,2,2]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":3,"platzGesamtVon":3,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":105,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[5,2,3,4,2,3,4,3,5,3,3,3]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":4,"platzGesamtVon":4,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":108,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],9],[[2,4,5,2,5,5,5,4,3,4,4,4]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":5,"platzGesamtVon":5,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":104,"status":1,"sterne":null,"wertung":[[[0,0],[1,1],[0,0],[0,0],[0,0],[1,1],[1,1],[0,0],[0,0],[0,0],3],[[4,5,4,5,4,4,3,5,4,6,5,5]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":6,"platzGesamtVon":6,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":106,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],[1,1],9],[[6,6,6,6,6,6,6,6,6,5,6,6]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":7,"platzGesamtVon":7,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":109,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[1,1],[0,0],[0,0],[1,1],[0,0],[0,0],2]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":9,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":101,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":9,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":102,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":10,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":100,"status":1,"sterne":null,"wertung":[[[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],0]]}],"taenze":["LW"],"tl":[],"vorkommnisse":null,"wr":[{"club":null,"id":null,"nachname":"A","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"B","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"C","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"D","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"E","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"F","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"G","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"H","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"I","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"J","staat":"","vorname":"WR"}],"zuschauer":null}
   befund F ESV-Turnier-ID fehlt: Feld „Turniernummer“ leer oder keine Zahl (wird für die Zuordnung gebraucht).
   befund F Wertungsrichter „WR A“: DTV-ID fehlt (Pflicht, außer die ESV hat eine Ausnahme hinterlegt oder die Person ist Ausländer).
   befund F Wertungsrichter „WR A“: Staat (3-Buchstaben-Code) fehlt.
@@ -1865,18 +1869,18 @@ Stand: 01.12.2026, 12:00 Uhr
   befund F Startnummer 109 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 109 (): keine Personen erfasst.
   befund F Startnummer 109 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
-  befund F Startnummer 100 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
-  befund F Startnummer 100 (): keine Personen erfasst.
-  befund F Startnummer 100 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund F Startnummer 101 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 101 (): keine Personen erfasst.
   befund F Startnummer 101 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund F Startnummer 102 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 102 (): keine Personen erfasst.
   befund F Startnummer 102 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
+  befund F Startnummer 100 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
+  befund F Startnummer 100 (): keine Personen erfasst.
+  befund F Startnummer 100 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund H Punkte, Platzierungen und Aufstieg nicht berechnet (rechnet die ESV): punkte, platzierungenGesamt, punkteGesamt = null; aufstieg = 0 (2 nur bei erfasstem Aufstieg durch Beschluss, TSO F I 7.2.4); laufzettel = false.
 === esv 0 2.0.0 endergebnis=1 pruefsumme=
-{"ablauf":[{"kreuzvorgabe":{"bis":6,"von":6},"platz":null,"runde":1,"startreihenfolge":null,"typ":"K"},{"kreuzvorgabe":null,"platz":null,"runde":"F","startreihenfolge":null,"typ":"P"}],"beginn":null,"bs":[],"ch":[],"ende":null,"endergebnis":true,"endrundentabellen":[[[[{"anzahl":9,"summe":null},null,null,null,null,null],[{"anzahl":1,"summe":null},{"anzahl":6,"summe":null},null,null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":6,"summe":null},null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":3,"summe":null},{"anzahl":6,"summe":19},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":6,"summe":23},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":10,"summe":null}]]]],"kombiniertMit":null,"moderatoren":[],"protokoll":[],"skatingtabellen":[],"starter":[{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":1,"platzGesamtVon":1,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":107,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[1,1,1,1,1,1,1,2,1,1,1,1]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":2,"platzGesamtVon":2,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":103,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[0,0],[1,1],[1,1],[0,0],[0,0],[1,1],[1,1],[1,1],[1,1],7],[[3,3,2,3,3,2,2,1,2,2,2,2]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":3,"platzGesamtVon":3,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":105,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[5,2,3,4,2,3,4,3,5,3,3,3]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":4,"platzGesamtVon":4,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":108,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],9],[[2,4,5,2,5,5,5,4,3,4,4,4]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":5,"platzGesamtVon":5,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":104,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[1,1],[0,0],[0,0],[0,0],[1,1],[1,1],[0,0],[0,0],[0,0],3],[[4,5,4,5,4,4,3,5,4,6,5,5]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":6,"platzGesamtVon":6,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":106,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],[1,1],9],[[6,6,6,6,6,6,6,6,6,5,6,6]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":7,"platzGesamtVon":7,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":109,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[1,1],[0,0],[0,0],[1,1],[0,0],[0,0],2]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":100,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],0]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":101,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":102,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]],"wettbewerbsart":null}],"stichrunden":null,"stichrundentabellen":null,"taenze":["LW"],"tl":[],"vorkommnisse":null,"wr":[{"club":null,"id":null,"kuerzel":"A","nachname":"A","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"B","nachname":"B","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"C","nachname":"C","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"D","nachname":"D","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"E","nachname":"E","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"F","nachname":"F","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"G","nachname":"G","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"H","nachname":"H","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"I","nachname":"I","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"J","nachname":"J","staat":"","vorname":"WR"}],"zuschauer":null}
+{"ablauf":[{"kreuzvorgabe":{"bis":6,"von":6},"platz":null,"runde":1,"startreihenfolge":null,"typ":"K"},{"kreuzvorgabe":null,"platz":null,"runde":"F","startreihenfolge":null,"typ":"P"}],"beginn":null,"bs":[],"ch":[],"ende":null,"endergebnis":true,"endrundentabellen":[[[[{"anzahl":9,"summe":null},null,null,null,null,null],[{"anzahl":1,"summe":null},{"anzahl":6,"summe":null},null,null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":6,"summe":null},null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":3,"summe":null},{"anzahl":6,"summe":19},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":6,"summe":23},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":10,"summe":null}]]]],"kombiniertMit":null,"moderatoren":[],"protokoll":[],"skatingtabellen":[],"starter":[{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":1,"platzGesamtVon":1,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":107,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[1,1,1,1,1,1,1,2,1,1,1,1]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":2,"platzGesamtVon":2,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":103,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[0,0],[1,1],[1,1],[0,0],[0,0],[1,1],[1,1],[1,1],[1,1],7],[[3,3,2,3,3,2,2,1,2,2,2,2]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":3,"platzGesamtVon":3,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":105,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[5,2,3,4,2,3,4,3,5,3,3,3]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":4,"platzGesamtVon":4,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":108,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],9],[[2,4,5,2,5,5,5,4,3,4,4,4]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":5,"platzGesamtVon":5,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":104,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[1,1],[0,0],[0,0],[0,0],[1,1],[1,1],[0,0],[0,0],[0,0],3],[[4,5,4,5,4,4,3,5,4,6,5,5]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":6,"platzGesamtVon":6,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":106,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],[1,1],9],[[6,6,6,6,6,6,6,6,6,5,6,6]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":7,"platzGesamtVon":7,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":109,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[1,1],[0,0],[0,0],[1,1],[0,0],[0,0],2]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":9,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":101,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":9,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":102,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":10,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":100,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],0]],"wettbewerbsart":null}],"stichrunden":null,"stichrundentabellen":null,"taenze":["LW"],"tl":[],"vorkommnisse":null,"wr":[{"club":null,"id":null,"kuerzel":"A","nachname":"A","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"B","nachname":"B","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"C","nachname":"C","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"D","nachname":"D","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"E","nachname":"E","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"F","nachname":"F","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"G","nachname":"G","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"H","nachname":"H","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"I","nachname":"I","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"J","nachname":"J","staat":"","vorname":"WR"}],"zuschauer":null}
   befund F ESV-Turnier-ID fehlt: Feld „Turniernummer“ leer oder keine Zahl (wird für die Zuordnung gebraucht).
   befund F Wertungsrichter „WR A“: DTV-ID fehlt (Pflicht, außer die ESV hat eine Ausnahme hinterlegt oder die Person ist Ausländer).
   befund F Wertungsrichter „WR A“: Staat (3-Buchstaben-Code) fehlt.
@@ -1924,15 +1928,15 @@ Stand: 01.12.2026, 12:00 Uhr
   befund F Startnummer 109 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 109 (): keine Personen erfasst.
   befund F Startnummer 109 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
-  befund F Startnummer 100 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
-  befund F Startnummer 100 (): keine Personen erfasst.
-  befund F Startnummer 100 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund F Startnummer 101 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 101 (): keine Personen erfasst.
   befund F Startnummer 101 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund F Startnummer 102 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 102 (): keine Personen erfasst.
   befund F Startnummer 102 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
+  befund F Startnummer 100 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
+  befund F Startnummer 100 (): keine Personen erfasst.
+  befund F Startnummer 100 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund H Punkte, Platzierungen und Aufstieg nicht berechnet (rechnet die ESV): punkte, platzierungenGesamt, punkteGesamt = null; aufstieg = 0 (2 nur bei erfasstem Aufstieg durch Beschluss, TSO F I 7.2.4); laufzettel = false.
 === leitung turnier 0
 {
@@ -2329,22 +2333,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "kreuze": 0,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "kreuze": 0,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ],
@@ -2401,22 +2405,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "kreuze": 0,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "kreuze": 0,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ],
@@ -2473,22 +2477,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "kreuze": 0,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "kreuze": 0,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ],
@@ -2945,22 +2949,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "geteilt": true,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "geteilt": false,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ]
@@ -3023,22 +3027,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "geteilt": true,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "geteilt": false,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ]
@@ -3101,22 +3105,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "geteilt": true,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "geteilt": false,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ]
@@ -3187,20 +3191,20 @@ Stand: 01.12.2026, 12:00 Uhr
                 },
                 {
                     "name": "",
-                    "platz": "8.–10.",
-                    "startnummer": 100,
-                    "verein": ""
-                },
-                {
-                    "name": "",
-                    "platz": "8.–10.",
+                    "platz": "8.–9.",
                     "startnummer": 101,
                     "verein": ""
                 },
                 {
                     "name": "",
-                    "platz": "8.–10.",
+                    "platz": "8.–9.",
                     "startnummer": 102,
+                    "verein": ""
+                },
+                {
+                    "name": "",
+                    "platz": "10.",
+                    "startnummer": 100,
                     "verein": ""
                 }
             ]
@@ -3364,9 +3368,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col" class="paar">Paar / Verein</th><th scope="col">Nr., Turnier und Stand</th></tr>
 </thead>
 <tbody>
-<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a> <span class="verein">Platz 8.–10.</span></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a> <span class="verein">Platz 8.–10.</span></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a> <span class="verein">Platz 8.–10.</span></td></tr>
+<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a> <span class="verein">Platz 10.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a> <span class="verein">Platz 8.–9.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a> <span class="verein">Platz 8.–9.</span></td></tr>
 <tr><td class="paar"></td><td class="ziele"><strong>103</strong> <a href="turnier-1.html#t1-nr-103">Zufall</a> <span class="verein">Platz 2.</span></td></tr>
 <tr><td class="paar"></td><td class="ziele"><strong>104</strong> <a href="turnier-1.html#t1-nr-104">Zufall</a> <span class="verein">Platz 5.</span></td></tr>
 <tr><td class="paar"></td><td class="ziele"><strong>105</strong> <a href="turnier-1.html#t1-nr-105">Zufall</a> <span class="verein">Platz 3.</span></td></tr>
@@ -3392,10 +3396,10 @@ Jedes Paar steht unter beiden Nachnamen.
 
 Alle Paare A–Z
 Paar / Verein  Nr., Turnier und Stand
--------------  -----------------------
-               100 Zufall Platz 8.–10.
-               101 Zufall Platz 8.–10.
-               102 Zufall Platz 8.–10.
+-------------  ----------------------
+               100 Zufall Platz 10.
+               101 Zufall Platz 8.–9.
+               102 Zufall Platz 8.–9.
                103 Zufall Platz 2.
                104 Zufall Platz 5.
                105 Zufall Platz 3.
@@ -3548,9 +3552,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr id="t1-r1-104" class="weiter"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td class="zahl">3</td><td class="ausgang">weiter</td><td class="zahl">3</td></tr>
 <tr class="gruppe"><th colspan="5" scope="colgroup"><span>ausgeschieden</span></th></tr>
 <tr id="t1-r1-109" class="aus"><th scope="row" class="f1 zahl">109</th><td class="paar"></td><td class="zahl">2</td><td class="ausgang">7.</td><td class="zahl">2</td></tr>
-<tr id="t1-r1-100" class="aus"><th scope="row" class="f1 zahl">100</th><td class="paar"><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
-<tr id="t1-r1-101" class="aus"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
-<tr id="t1-r1-102" class="aus"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-100" class="aus"><th scope="row" class="f1 zahl">100</th><td class="paar"><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td><td class="ausgang">10.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-101" class="aus"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–9.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-102" class="aus"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–9.</td><td class="zahl">0</td></tr>
 </tbody>
 </table>
 </div>
@@ -3615,9 +3619,9 @@ Nr.  Paar / Verein                  Kreuze  Platz   LW
 104                                      3  weiter   3
 — ausgeschieden —
 109                                      2  7.       2
-100  · nicht angetreten (Vorrunde)       0  8.–10.   0
-101                                      0  8.–10.   0
-102                                      0  8.–10.   0
+100  · nicht angetreten (Vorrunde)       0  10.      0
+101                                      0  8.–9.    0
+102                                      0  8.–9.    0
 
 LW = LW
 In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
@@ -3810,18 +3814,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 2 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
-<table class="liste karte" id="t1-w-100">
-<caption>Platz 8.–10. · Nr. 100 ·  <span class="vermerk">(nicht angetreten (Vorrunde))</span></caption>
-<thead>
-<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
-</thead>
-<tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
-<tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
-</tbody>
-</table>
 <table class="liste karte" id="t1-w-101">
-<caption>Platz 8.–10. · Nr. 101 · </caption>
+<caption>Platz 8.–9. · Nr. 101 · </caption>
 <thead>
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
@@ -3831,7 +3825,17 @@ Stand: 01.12.2026, 12:00 Uhr
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-102">
-<caption>Platz 8.–10. · Nr. 102 · </caption>
+<caption>Platz 8.–9. · Nr. 102 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
+<tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-100">
+<caption>Platz 10. · Nr. 100 ·  <span class="vermerk">(nicht angetreten (Vorrunde))</span></caption>
 <thead>
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
@@ -3902,19 +3906,19 @@ Runde                                                                         LW
 VR                                                                        2 · EH  2 · Kreuze
 Ausgeschieden in der Vorrunde: 2 Kreuze, zum Weiterkommen waren 3 nötig.
 
-Platz 8.–10. · Nr. 100 · (nicht angetreten (Vorrunde))
+Platz 8.–9. · Nr. 101 ·
 Runde                                                                      LW       Summe
 ------------------------------------------------------------------------  ---  ----------
 VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
-Platz 8.–10. · Nr. 101 ·
+Platz 8.–9. · Nr. 102 ·
 Runde                                                                      LW       Summe
 ------------------------------------------------------------------------  ---  ----------
 VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
-Platz 8.–10. · Nr. 102 ·
+Platz 10. · Nr. 100 · (nicht angetreten (Vorrunde))
 Runde                                                                      LW       Summe
 ------------------------------------------------------------------------  ---  ----------
 VR                                                                        0 ·  0 · Kreuze
@@ -3970,9 +3974,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr id="t1-nr-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-106"></a></td><td class="zahl">4</td></tr>
 <tr class="gruppe"><th colspan="4" scope="colgroup"><span>ausgeschieden in der Vorrunde</span></th></tr>
 <tr id="t1-nr-109"><td class="f1">7.</td><th scope="row" class="f2 zahl">109</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-109"></a></td><td class="zahl">3</td></tr>
-<tr id="t1-nr-100"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-100"></a><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td></tr>
-<tr id="t1-nr-101"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">101</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-101"></a></td><td class="zahl">0</td></tr>
-<tr id="t1-nr-102"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">102</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-102"></a></td><td class="zahl">0</td></tr>
+<tr id="t1-nr-101"><td class="f1">8.–9.</td><th scope="row" class="f2 zahl">101</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-101"></a></td><td class="zahl">1</td></tr>
+<tr id="t1-nr-102"><td class="f1">8.–9.</td><th scope="row" class="f2 zahl">102</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-102"></a></td><td class="zahl">1</td></tr>
+<tr id="t1-nr-100"><td class="f1">10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-100"></a><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td></tr>
 </tbody>
 </table>
 </div>
@@ -4049,20 +4053,20 @@ Ergebnis
 --------
 
 Rangliste
-Platz   Nr.  Paar / Verein                  Paare geschlagen
-------  ---  -----------------------------  ----------------
+Platz  Nr.  Paar / Verein                  Paare geschlagen
+-----  ---  -----------------------------  ----------------
 — Endrunde —
-1.      107                                                9
-2.      103                                                8
-3.      105                                                7
-4.      108                                                6
-5.      104                                                5
-6.      106                                                4
+1.     107                                                9
+2.     103                                                8
+3.     105                                                7
+4.     108                                                6
+5.     104                                                5
+6.     106                                                4
 — ausgeschieden in der Vorrunde —
-7.      109                                                3
-8.–10.  100  · nicht angetreten (Vorrunde)                 0
-8.–10.  101                                                0
-8.–10.  102                                                0
+7.     109                                                3
+8.–9.  101                                                1
+8.–9.  102                                                1
+10.    100  · nicht angetreten (Vorrunde)                 0
 
 Ein Klick auf das Paar zeigt alle seine Wertungen.
 
@@ -4106,8 +4110,8 @@ Regelwerk: WDSF Competition Rules 2027
 
 Stand: 01.12.2026, 12:00 Uhr
 
-=== esv 0 1.6.2 endergebnis=1 pruefsumme=30282a
-{"ablauf":[{"runde":1,"typ":"K"},{"runde":"F","typ":"P"}],"beginn":null,"bs":[],"ch":[],"ende":null,"endrundentabellen":[[[[{"anzahl":9,"summe":null},null,null,null,null,null],[{"anzahl":1,"summe":null},{"anzahl":6,"summe":null},null,null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":6,"summe":null},null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":3,"summe":null},{"anzahl":6,"summe":19},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":6,"summe":23},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":10,"summe":null}]]]],"kombiniertMit":null,"skatingtabellen":[],"starter":[{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":1,"platzGesamtVon":1,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":107,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[1,1,1,1,1,1,1,2,1,1,1,1]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":2,"platzGesamtVon":2,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":103,"status":1,"sterne":null,"wertung":[[[1,1],[0,0],[1,1],[1,1],[0,0],[0,0],[1,1],[1,1],[1,1],[1,1],7],[[3,3,2,3,3,2,2,1,2,2,2,2]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":3,"platzGesamtVon":3,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":105,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[5,2,3,4,2,3,4,3,5,3,3,3]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":4,"platzGesamtVon":4,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":108,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],9],[[2,4,5,2,5,5,5,4,3,4,4,4]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":5,"platzGesamtVon":5,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":104,"status":1,"sterne":null,"wertung":[[[0,0],[1,1],[0,0],[0,0],[0,0],[1,1],[1,1],[0,0],[0,0],[0,0],3],[[4,5,4,5,4,4,3,5,4,6,5,5]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":6,"platzGesamtVon":6,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":106,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],[1,1],9],[[6,6,6,6,6,6,6,6,6,5,6,6]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":7,"platzGesamtVon":7,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":109,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[1,1],[0,0],[0,0],[1,1],[0,0],[0,0],2]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":100,"status":1,"sterne":null,"wertung":[[[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],0]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":101,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":102,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]]}],"taenze":["LW"],"tl":[],"vorkommnisse":null,"wr":[{"club":null,"id":null,"nachname":"A","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"B","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"C","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"D","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"E","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"F","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"G","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"H","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"I","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"J","staat":"","vorname":"WR"}],"zuschauer":null}
+=== esv 0 1.6.2 endergebnis=1 pruefsumme=dd5077
+{"ablauf":[{"runde":1,"typ":"K"},{"runde":"F","typ":"P"}],"beginn":null,"bs":[],"ch":[],"ende":null,"endrundentabellen":[[[[{"anzahl":9,"summe":null},null,null,null,null,null],[{"anzahl":1,"summe":null},{"anzahl":6,"summe":null},null,null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":6,"summe":null},null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":3,"summe":null},{"anzahl":6,"summe":19},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":6,"summe":23},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":10,"summe":null}]]]],"kombiniertMit":null,"skatingtabellen":[],"starter":[{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":1,"platzGesamtVon":1,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":107,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[1,1,1,1,1,1,1,2,1,1,1,1]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":2,"platzGesamtVon":2,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":103,"status":1,"sterne":null,"wertung":[[[1,1],[0,0],[1,1],[1,1],[0,0],[0,0],[1,1],[1,1],[1,1],[1,1],7],[[3,3,2,3,3,2,2,1,2,2,2,2]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":3,"platzGesamtVon":3,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":105,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[5,2,3,4,2,3,4,3,5,3,3,3]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":4,"platzGesamtVon":4,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":108,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],9],[[2,4,5,2,5,5,5,4,3,4,4,4]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":5,"platzGesamtVon":5,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":104,"status":1,"sterne":null,"wertung":[[[0,0],[1,1],[0,0],[0,0],[0,0],[1,1],[1,1],[0,0],[0,0],[0,0],3],[[4,5,4,5,4,4,3,5,4,6,5,5]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":6,"platzGesamtVon":6,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":106,"status":1,"sterne":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],[1,1],9],[[6,6,6,6,6,6,6,6,6,5,6,6]]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":7,"platzGesamtVon":7,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":109,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[1,1],[0,0],[0,0],[1,1],[0,0],[0,0],2]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":9,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":101,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":9,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":102,"status":1,"sterne":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]]},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":10,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":100,"status":1,"sterne":null,"wertung":[[[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],0]]}],"taenze":["LW"],"tl":[],"vorkommnisse":null,"wr":[{"club":null,"id":null,"nachname":"A","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"B","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"C","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"D","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"E","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"F","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"G","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"H","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"I","staat":"","vorname":"WR"},{"club":null,"id":null,"nachname":"J","staat":"","vorname":"WR"}],"zuschauer":null}
   befund F ESV-Turnier-ID fehlt: Feld „Turniernummer“ leer oder keine Zahl (wird für die Zuordnung gebraucht).
   befund F Wertungsrichter „WR A“: DTV-ID fehlt (Pflicht, außer die ESV hat eine Ausnahme hinterlegt oder die Person ist Ausländer).
   befund F Wertungsrichter „WR A“: Staat (3-Buchstaben-Code) fehlt.
@@ -4155,18 +4159,18 @@ Stand: 01.12.2026, 12:00 Uhr
   befund F Startnummer 109 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 109 (): keine Personen erfasst.
   befund F Startnummer 109 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
-  befund F Startnummer 100 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
-  befund F Startnummer 100 (): keine Personen erfasst.
-  befund F Startnummer 100 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund F Startnummer 101 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 101 (): keine Personen erfasst.
   befund F Startnummer 101 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund F Startnummer 102 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 102 (): keine Personen erfasst.
   befund F Startnummer 102 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
+  befund F Startnummer 100 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
+  befund F Startnummer 100 (): keine Personen erfasst.
+  befund F Startnummer 100 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund H Punkte, Platzierungen und Aufstieg nicht berechnet (rechnet die ESV): punkte, platzierungenGesamt, punkteGesamt = null; aufstieg = 0 (2 nur bei erfasstem Aufstieg durch Beschluss, TSO F I 7.2.4); laufzettel = false.
 === esv 0 2.0.0 endergebnis=1 pruefsumme=
-{"ablauf":[{"kreuzvorgabe":{"bis":6,"von":6},"platz":null,"runde":1,"startreihenfolge":null,"typ":"K"},{"kreuzvorgabe":null,"platz":null,"runde":"F","startreihenfolge":null,"typ":"P"}],"beginn":null,"bs":[],"ch":[],"ende":null,"endergebnis":true,"endrundentabellen":[[[[{"anzahl":9,"summe":null},null,null,null,null,null],[{"anzahl":1,"summe":null},{"anzahl":6,"summe":null},null,null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":6,"summe":null},null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":3,"summe":null},{"anzahl":6,"summe":19},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":6,"summe":23},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":10,"summe":null}]]]],"kombiniertMit":null,"moderatoren":[],"protokoll":[],"skatingtabellen":[],"starter":[{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":1,"platzGesamtVon":1,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":107,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[1,1,1,1,1,1,1,2,1,1,1,1]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":2,"platzGesamtVon":2,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":103,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[0,0],[1,1],[1,1],[0,0],[0,0],[1,1],[1,1],[1,1],[1,1],7],[[3,3,2,3,3,2,2,1,2,2,2,2]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":3,"platzGesamtVon":3,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":105,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[5,2,3,4,2,3,4,3,5,3,3,3]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":4,"platzGesamtVon":4,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":108,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],9],[[2,4,5,2,5,5,5,4,3,4,4,4]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":5,"platzGesamtVon":5,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":104,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[1,1],[0,0],[0,0],[0,0],[1,1],[1,1],[0,0],[0,0],[0,0],3],[[4,5,4,5,4,4,3,5,4,6,5,5]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":6,"platzGesamtVon":6,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":106,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],[1,1],9],[[6,6,6,6,6,6,6,6,6,5,6,6]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":7,"platzGesamtVon":7,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":109,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[1,1],[0,0],[0,0],[1,1],[0,0],[0,0],2]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":100,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],0]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":101,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":102,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]],"wettbewerbsart":null}],"stichrunden":null,"stichrundentabellen":null,"taenze":["LW"],"tl":[],"vorkommnisse":null,"wr":[{"club":null,"id":null,"kuerzel":"A","nachname":"A","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"B","nachname":"B","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"C","nachname":"C","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"D","nachname":"D","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"E","nachname":"E","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"F","nachname":"F","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"G","nachname":"G","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"H","nachname":"H","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"I","nachname":"I","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"J","nachname":"J","staat":"","vorname":"WR"}],"zuschauer":null}
+{"ablauf":[{"kreuzvorgabe":{"bis":6,"von":6},"platz":null,"runde":1,"startreihenfolge":null,"typ":"K"},{"kreuzvorgabe":null,"platz":null,"runde":"F","startreihenfolge":null,"typ":"P"}],"beginn":null,"bs":[],"ch":[],"ende":null,"endergebnis":true,"endrundentabellen":[[[[{"anzahl":9,"summe":null},null,null,null,null,null],[{"anzahl":1,"summe":null},{"anzahl":6,"summe":null},null,null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":6,"summe":null},null,null,null],[{"anzahl":0,"summe":null},{"anzahl":2,"summe":null},{"anzahl":3,"summe":null},{"anzahl":6,"summe":19},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":6,"summe":23},null,null],[{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":0,"summe":null},{"anzahl":1,"summe":null},{"anzahl":10,"summe":null}]]]],"kombiniertMit":null,"moderatoren":[],"protokoll":[],"skatingtabellen":[],"starter":[{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":1,"platzGesamtVon":1,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":107,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[1,1,1,1,1,1,1,2,1,1,1,1]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":2,"platzGesamtVon":2,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":103,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[0,0],[1,1],[1,1],[0,0],[0,0],[1,1],[1,1],[1,1],[1,1],7],[[3,3,2,3,3,2,2,1,2,2,2,2]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":3,"platzGesamtVon":3,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":105,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],10],[[5,2,3,4,2,3,4,3,5,3,3,3]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":4,"platzGesamtVon":4,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":108,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],9],[[2,4,5,2,5,5,5,4,3,4,4,4]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":5,"platzGesamtVon":5,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":104,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[1,1],[0,0],[0,0],[0,0],[1,1],[1,1],[0,0],[0,0],[0,0],3],[[4,5,4,5,4,4,3,5,4,6,5,5]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":6,"platzGesamtVon":6,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":106,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1],[0,0],[1,1],[1,1],[1,1],9],[[6,6,6,6,6,6,6,6,6,5,6,6]]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":7,"platzGesamtVon":7,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":109,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[1,1],[0,0],[0,0],[1,1],[0,0],[0,0],2]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":9,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":101,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":9,"platzGesamtVon":8,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":102,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],0]],"wettbewerbsart":null},{"ergebnis":{"aufstieg":0,"laufzettel":false,"platzGesamtBis":10,"platzGesamtVon":10,"platzTurnierBis":null,"platzTurnierVon":null,"platzierungenGesamt":null,"punkte":null,"punkteGesamt":null,"vd":0},"id":null,"meldungsTyp":1,"personen":[],"staat":"","startNr":100,"startgruppe":null,"startklasse":null,"status":1,"sterne":null,"stichrundenwertung":null,"wertung":[[[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],[null,null],0]],"wettbewerbsart":null}],"stichrunden":null,"stichrundentabellen":null,"taenze":["LW"],"tl":[],"vorkommnisse":null,"wr":[{"club":null,"id":null,"kuerzel":"A","nachname":"A","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"B","nachname":"B","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"C","nachname":"C","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"D","nachname":"D","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"E","nachname":"E","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"F","nachname":"F","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"G","nachname":"G","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"H","nachname":"H","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"I","nachname":"I","staat":"","vorname":"WR"},{"club":null,"id":null,"kuerzel":"J","nachname":"J","staat":"","vorname":"WR"}],"zuschauer":null}
   befund F ESV-Turnier-ID fehlt: Feld „Turniernummer“ leer oder keine Zahl (wird für die Zuordnung gebraucht).
   befund F Wertungsrichter „WR A“: DTV-ID fehlt (Pflicht, außer die ESV hat eine Ausnahme hinterlegt oder die Person ist Ausländer).
   befund F Wertungsrichter „WR A“: Staat (3-Buchstaben-Code) fehlt.
@@ -4214,15 +4218,15 @@ Stand: 01.12.2026, 12:00 Uhr
   befund F Startnummer 109 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 109 (): keine Personen erfasst.
   befund F Startnummer 109 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
-  befund F Startnummer 100 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
-  befund F Startnummer 100 (): keine Personen erfasst.
-  befund F Startnummer 100 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund F Startnummer 101 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 101 (): keine Personen erfasst.
   befund F Startnummer 101 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund F Startnummer 102 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
   befund F Startnummer 102 (): keine Personen erfasst.
   befund F Startnummer 102 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
+  befund F Startnummer 100 (): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).
+  befund F Startnummer 100 (): keine Personen erfasst.
+  befund F Startnummer 100 (): Staat (3-Buchstaben-Code, z. B. GER) fehlt.
   befund H Punkte, Platzierungen und Aufstieg nicht berechnet (rechnet die ESV): punkte, platzierungenGesamt, punkteGesamt = null; aufstieg = 0 (2 nur bei erfasstem Aufstieg durch Beschluss, TSO F I 7.2.4); laufzettel = false.
 === leitung turnier 0
 {
@@ -4619,22 +4623,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "kreuze": 0,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "kreuze": 0,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ],
@@ -4691,22 +4695,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "kreuze": 0,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "kreuze": 0,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ],
@@ -4763,22 +4767,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "kreuze": 0,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "kreuze": 0,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "kreuze": 0,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ],
@@ -5235,22 +5239,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "geteilt": true,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "geteilt": false,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ]
@@ -5313,22 +5317,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "geteilt": true,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "geteilt": false,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ]
@@ -5391,22 +5395,22 @@ Stand: 01.12.2026, 12:00 Uhr
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
-            "startnummer": 100,
-            "verein": ""
-        },
-        {
-            "geteilt": true,
-            "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 101,
             "verein": ""
         },
         {
             "geteilt": true,
             "name": "",
-            "platz": "8.–10.",
+            "platz": "8.–9.",
             "startnummer": 102,
+            "verein": ""
+        },
+        {
+            "geteilt": false,
+            "name": "",
+            "platz": "10.",
+            "startnummer": 100,
             "verein": ""
         }
     ]
@@ -5477,20 +5481,20 @@ Stand: 01.12.2026, 12:00 Uhr
                 },
                 {
                     "name": "",
-                    "platz": "8.–10.",
-                    "startnummer": 100,
-                    "verein": ""
-                },
-                {
-                    "name": "",
-                    "platz": "8.–10.",
+                    "platz": "8.–9.",
                     "startnummer": 101,
                     "verein": ""
                 },
                 {
                     "name": "",
-                    "platz": "8.–10.",
+                    "platz": "8.–9.",
                     "startnummer": 102,
+                    "verein": ""
+                },
+                {
+                    "name": "",
+                    "platz": "10.",
+                    "startnummer": 100,
                     "verein": ""
                 }
             ]

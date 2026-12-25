@@ -131,6 +131,7 @@ void TurnierFenster::verbindeNetz()
         if (id != m_id || m_schliesst)
             return;
         m_anfrageOffen = false;
+        m_hatte = erteilt;
         setzeBearbeiten(erteilt, erteilt ? QString() : inhaber);
         if (erteilt) {
             m_sperrHinweis->clear();
@@ -158,17 +159,23 @@ void TurnierFenster::verbindeNetz()
     connect(m_netzbetrieb, &Netzbetrieb::sperreVerloren, this, [this](int id, const QString &grund, const QString &) {
         if (id != m_id || m_schliesst)
             return;
-        m_anfrageOffen = false;
+        m_anfrageOffen = m_hatte = false;
         setzeBearbeiten(false, m_netzbetrieb->sperreBei(m_id));
         zeigeNurAnsicht(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(kernText(grund)));
         m_sperrHinweis->setToolTip(grund);
         m_stand->setToolTip(grund);
         aktualisiereStand();
     });
-    // Mit dem Bereitstellen beginnen alle Sperren neu: Offene Fenster melden sich wieder an, sonst stünden sie auf „Nur Ansicht“.
+    // Mit dem Bereitstellen beginnen alle Sperren neu: Fenster, die bearbeiten durften, melden sich wieder an, sonst stünden
+    // sie auf „Nur Ansicht“. Wird nur ein fremd bearbeitetes Turnier frei, bleibt es beim Angebot „Bearbeiten übernehmen“:
+    // Der andere Rechner will es vielleicht gleich wieder. Ohne Netz gibt es keinen anderen.
     connect(m_netzbetrieb, &Netzbetrieb::zustandGeaendert, this, [this] {
-        if (!m_schliesst && !m_anfrageOffen && m_netzbetrieb->modus() == Netzbetrieb::Modus::Hauptrechner
-            && !m_netzbetrieb->haeltSperre(m_id) && m_netzbetrieb->sperreBei(m_id).isEmpty())
+        if (m_schliesst || m_anfrageOffen)
+            return;
+        const auto modus = m_netzbetrieb->modus();
+        if ((modus == Netzbetrieb::Modus::Aus && !m_bearbeiten)
+            || (modus == Netzbetrieb::Modus::Hauptrechner && m_hatte && !m_netzbetrieb->haeltSperre(m_id)
+                && m_netzbetrieb->sperreBei(m_id).isEmpty()))
             fordereAn();
     });
     setzeBearbeiten(false);
@@ -266,11 +273,16 @@ void TurnierFenster::zeigeReiter()
     aktualisiereStand(); // Kurzstand nur außerhalb des Reiters „Ablauf“
     if (auto *s = dynamic_cast<Seite *>(m_reiter->currentWidget()))
         s->zeige(i);
+    if (!m_bearbeiten)
+        setzeBearbeiten(false, m_sperrInhaber); // die Seite hat neue, bedienbare Felder angelegt
 }
 
 void TurnierFenster::setzeBearbeiten(bool erlaubt, const QString &inhaber)
 {
     m_sperrInhaber = inhaber;
+    if (!erlaubt && m_bearbeiten)
+        m_fokusVorher = focusWidget();
+    m_bearbeiten = erlaubt;
     for (QWidget *w : findChildren<QWidget *>()) {
         if (auto *t = qobject_cast<QTableWidget *>(w)) {
             constexpr const char *kGemerkt = "eigeneBearbeitung"; // jede Tabelle hat ihre eigene Art zu tippen
@@ -291,6 +303,8 @@ void TurnierFenster::setzeBearbeiten(bool erlaubt, const QString &inhaber)
     m_sperrErneut->setEnabled(!erlaubt);
     m_reiter->setEnabled(true);
     m_ablauf->setzeNurAnsicht(!erlaubt); // zuletzt: stellt auch „Weiter“ wieder nach dem Stand des Ablaufs
+    if (erlaubt && m_fokusVorher) // beim Bereitstellen kurz gesperrt: Die Eingabemarke steht wieder, wo sie war
+        std::exchange(m_fokusVorher, nullptr)->setFocus();
 }
 
 void TurnierFenster::changeEvent(QEvent *e)

@@ -78,6 +78,7 @@ public:
     void setzeUeberallUebernehmen(bool an) { m_ueberall = an; }
     // Anfangsbuchstaben der Wertungsrichter: Alt + Buchstabe holt den Zettel.
     void setzeKennungen(const QString &buchstaben) { m_kennungen = buchstaben; }
+    bool voll() const { return m_voll; } // das letzte Feld ist ausgefüllt, die Marke steht darauf
     void setzeLiftErlaubt(bool an) { m_lift = an; } // Stichrunde: kein Lift
 
 signals:

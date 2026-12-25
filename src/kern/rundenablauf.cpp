@@ -583,6 +583,9 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
         }
         i = j;
     }
+    if (richtung == Rangrichtung::HoeherBesser && !ohneKreuze)
+        for (AusgeschiedenesPaar &p : aus)
+            p.kreuze = std::max(0, p.kreuze); // der Schlüssel „ganz hinten“ ist keine Kreuzzahl
     return aus;
 }
 

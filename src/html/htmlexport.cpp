@@ -1273,8 +1273,11 @@ QString Exporter::offizielle(const Turnier &t) const
         const Wertungsrichter *w = findeWertungsrichter(v_, t.wertungsrichterIds[i]);
         if (!w)
             continue;
+        const auto &aus = t.ablauf.ajsAusgefallen; // absolute Wertung: bleibt in seiner Gruppe stehen
+        const bool weg = std::find(aus.begin(), aus.end(), w->id) != aus.end();
         wr += QStringLiteral("<tr><th scope=\"row\">%1</th>%2%3</tr>\n")
-                  .arg(h(w->kennung.empty() ? wrKennung(static_cast<int>(i)) : w->kennung), td(h(w->name)),
+                  .arg(h(w->kennung.empty() ? wrKennung(static_cast<int>(i)) : w->kennung),
+                       td(weg ? T("%1 (ausgefallen)", "%1 (withdrawn)").arg(h(w->name)) : h(w->name)),
                        o_.vereine ? td(h(w->verein.name)) : QString());
     }
     // Ersetzte und ausgefallene: ihre Kennung steht noch in den Tabellen der früheren Runden.

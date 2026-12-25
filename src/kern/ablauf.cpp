@@ -274,7 +274,15 @@ void vermerkeKorrektur(Turnier &t, int ri, const std::string &jetzt, const std::
     auto &l = t.ablauf.vermerke;
     // Mehrere Änderungen desselben Felds in einem Zug: ein Vermerk vom ersten auf den letzten Wert.
     const std::string beginn = "Korrektur " + runde + ", " + feld + ": ", pfeil = " → ";
-    for (std::size_t i = l.size(); i-- > 0 && l[i].art == "Korrektur";) {
+    for (std::size_t i = l.size(); i-- > 0;) {
+        if (l[i].art != "Korrektur") {
+            // Dazwischen den Zettel eines anderen zur Korrektur geöffnet: gehört zu demselben Zug.
+            const std::string geoeffnet = runde + ": Digi-Zettel von ", wer = feld.substr(0, feld.find(','));
+            if (l[i].art == "Wertungsgericht" && l[i].text.compare(0, geoeffnet.size(), geoeffnet) == 0
+                && l[i].text.compare(geoeffnet.size(), wer.size() + 1, wer + " ") != 0)
+                continue;
+            break;
+        }
         if (l[i].text.compare(0, beginn.size(), beginn) != 0)
             continue;
         const std::size_t p = l[i].text.find(pfeil, beginn.size());
@@ -750,6 +758,7 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         rang[static_cast<size_t>(i)] = 1; // hinter allen Kreuzsummen
     const std::vector<Platzbereich> plaetze = plaetzeAusEndrunde(rang);
     const bool mehrheit = nachMehrheit(t, ri, regeln);
+    const std::vector<int> da = antretendePaare(r);
     for (int i : e.reihenfolge) {
         const Platzbereich &p = plaetze[static_cast<size_t>(i)];
         Qualifikationszeile z;
@@ -757,7 +766,8 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         z.kreuze = e.kreuze[static_cast<size_t>(i)];
         z.platz = p;
         z.gleichstehende = p.bis - p.von + 1;
-        z.gleichstandAmSchnitt = !mehrheit && p.von <= r.zuQualifizieren && r.zuQualifizieren < p.bis;
+        z.gleichstandAmSchnitt = !mehrheit && p.von <= r.zuQualifizieren && r.zuQualifizieren < p.bis
+                                 && std::find(da.begin(), da.end(), z.startnummer) != da.end();
         zeilen.push_back(z);
     }
     auto haengeDisqualifizierteAn = [&] {
@@ -1547,8 +1557,10 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                     zettel += (zettel.empty() ? "" : ", ") + (x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1));
                 }
                 if (!zettel.empty())
-                    h.push_back(satz("Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).",
-                                     r->zuQualifizieren, zettel));
+                    h.push_back(verbandDesTurniers(t) == Verband::WDSF
+                                    ? satz("Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet).", r->zuQualifizieren, zettel)
+                                    : satz("Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet, TSO F I 6.7.3).",
+                                           r->zuQualifizieren, zettel));
             }
         } else {
             const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
@@ -1766,10 +1778,12 @@ std::vector<int> nachrueckKandidaten(const Turnier &t, int ri)
     const auto aus = ausgeschiedenePaare(t, ri - 1);
     const auto &feld = t.runden[static_cast<size_t>(ri)].startnummern;
     const std::vector<int> dq = disqualifizierte(t); // Disqualifizierte rücken nie nach
+    const std::vector<int> da = antretendePaare(t.runden[static_cast<std::size_t>(ri) - 1]); // und nicht, wer dort nicht antrat
     int platz = -1;
     for (const auto &p : aus) {
         if (std::find(feld.begin(), feld.end(), p.startnummer) != feld.end()
-            || std::find(dq.begin(), dq.end(), p.startnummer) != dq.end())
+            || std::find(dq.begin(), dq.end(), p.startnummer) != dq.end()
+            || std::find(da.begin(), da.end(), p.startnummer) == da.end())
             continue;
         if (platz < 0)
             platz = p.platzVon;
@@ -1883,6 +1897,18 @@ static void entferneAusRunde(Runde &r, std::size_t i)
         r.kreuzsummen.erase(r.kreuzsummen.begin() + static_cast<std::ptrdiff_t>(i));
 }
 
+// Warum sich ein Nachrücken nicht zurücknehmen lässt, und was vorher zu tun ist.
+static std::string nachrueckerHindernis(const Runde &r, std::size_t i)
+{
+    const int nr = r.startnummern[i];
+    const auto a = std::find_if(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; });
+    if (a != r.ausfaelle.end())
+        return a->art == Ausfallart::Disqualifikation
+                   ? satz("Nr. %1 (nachgerückt) ist in dieser Runde disqualifiziert. Erst diese Disqualifikation zurücknehmen.", nr)
+                   : satz("Nr. %1 (nachgerückt) ist selbst ausgefallen. Erst den Rückzug von Nr. %1 zurücknehmen.", nr);
+    return satz("Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst. Erst die Eingaben zu Nr. %1 löschen.", nr);
+}
+
 std::string nimmNachrueckenZurueck(Turnier &t, int ri, int startnummer, bool nurPruefen)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
@@ -1893,7 +1919,7 @@ std::string nimmNachrueckenZurueck(Turnier &t, int ri, int startnummer, bool nur
     if (n == r.nachgerueckt.end() || i >= r.startnummern.size())
         return satz("Startnummer fehlt");
     if (etwasErfasst(r, i) || std::any_of(r.nachgerueckt.begin(), r.nachgerueckt.end(), [startnummer](const Nachruecker &x) { return x.fuer == startnummer; }))
-        return satz("Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst.", startnummer);
+        return nachrueckerHindernis(r, i);
     if (nurPruefen)
         return {};
     r.nachgerueckt.erase(n);
@@ -1924,11 +1950,8 @@ std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPru
     const int ersatz = n == r.nachgerueckt.end() ? 0 : n->startnummer;
     const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), ersatz) - r.startnummern.begin());
     if (ersatz > 0 && i < r.startnummern.size()) {
-        bool erfasst = etwasErfasst(r, i);
-        for (const Rundenausfall &x : r.ausfaelle)
-            erfasst = erfasst || x.startnummer == ersatz;
-        if (erfasst)
-            return satz("Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst.", ersatz);
+        if (etwasErfasst(r, i) || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &x) { return x.startnummer == ersatz; }))
+            return nachrueckerHindernis(r, i);
     }
     if (nurPruefen)
         return {};
@@ -2020,23 +2043,39 @@ static void stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechsel::Gestr
         return;
     Runde &r = t.runden[static_cast<std::size_t>(g.runde)];
     if (g.ajs) {
-        setzeAjsAusgefallen(r.ajs, id, false);
+        if (istAjsRunde(r)) {
+            setzeAjsAusgefallen(r.ajs, id, false);
+        } else if (!rundeGewertet(r)) { // inzwischen auf Kreuze umgestellt: wieder das ganze Gericht des Turniers
+            r.wertungsrichterIds.clear();
+            r.wertungen.clear();
+            normalisiere(t);
+        }
         return;
     }
     // Nach Kennung, nicht nach Stelle: Jeder behält seine eigenen Wertungen, gleich wie viele inzwischen wechselten.
     const std::vector<int> jetzige = effektiveWertungsrichter(t, r);
+    // Nur er kommt dazu. Wer vor oder nach ihm gestrichen wurde, folgt seiner eigenen Rücknahme.
+    const auto stelle = [](const std::vector<int> &l, int wr) { return std::find(l.begin(), l.end(), wr) - l.begin(); };
+    const std::vector<int> &folge = std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), id) != t.wertungsrichterIds.end()
+                                        ? t.wertungsrichterIds : g.wertungsrichterIds;
+    std::vector<int> gericht = jetzige;
+    if (std::find(gericht.begin(), gericht.end(), id) == gericht.end())
+        gericht.insert(std::find_if(gericht.begin(), gericht.end(), [&](int wr) {
+            const auto p = stelle(folge, wr);
+            return p < static_cast<std::ptrdiff_t>(folge.size()) && p > stelle(folge, id);
+        }), id);
     for (std::size_t d = 0; d < r.wertungen.size(); ++d)
         for (std::size_t s = 0; s < r.wertungen[d].size() && s < r.startnummern.size(); ++s) {
             const auto paar = static_cast<std::size_t>(std::find(g.startnummern.begin(), g.startnummern.end(), r.startnummern[s]) - g.startnummern.begin());
             const std::vector<int> alt = r.wertungen[d][s];
             std::vector<int> neu;
-            for (const int wr : g.wertungsrichterIds) {
+            for (const int wr : gericht) {
                 const auto k = static_cast<std::size_t>(std::find(jetzige.begin(), jetzige.end(), wr) - jetzige.begin());
                 neu.push_back(wr == id ? (d < g.werte.size() && paar < g.werte[d].size() ? g.werte[d][paar] : 0) : k < alt.size() ? alt[k] : 0);
             }
             r.wertungen[d][s] = std::move(neu);
         }
-    r.wertungsrichterIds = g.wertungsrichterIds;
+    r.wertungsrichterIds = gericht;
     if (g.kreuzsummen.size() == r.kreuzsummen.size() && !g.kreuzsummen.empty())
         r.kreuzsummen = g.kreuzsummen;
     if (g.erfasst && std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) == r.erfassteZettel.end())

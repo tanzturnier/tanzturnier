@@ -1196,12 +1196,12 @@
        101 |  |  | 5 | ausgeschieden 16.
        120 |  |  | 4 | ausgeschieden 17.–18.
        121 |  |  | 4 | ausgeschieden 17.–18.
-       102 |  |  | 0 | ausgeschieden 19.–24.
        103 |  |  | 0 | ausgeschieden 19.–24.
        110 |  |  | 0 | ausgeschieden 19.–24.
        111 |  |  | 0 | ausgeschieden 19.–24.
        113 |  |  | 0 | ausgeschieden 19.–24.
        117 |  |  | 0 | ausgeschieden 19.–24.
+       102 |  |  | 0 | ausgeschieden 19.–24.
   -- 1. Zwischenrunde → Endrunde
     k 12 Paare, Kreuzvorgabe 6, weiter: 6 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
@@ -1240,12 +1240,12 @@
        101 |  |  | 5 | eliminated 16
        120 |  |  | 4 | eliminated 17–18
        121 |  |  | 4 | eliminated 17–18
-       102 |  |  | 0 | eliminated 19–24
        103 |  |  | 0 | eliminated 19–24
        110 |  |  | 0 | eliminated 19–24
        111 |  |  | 0 | eliminated 19–24
        113 |  |  | 0 | eliminated 19–24
        117 |  |  | 0 | eliminated 19–24
+       102 |  |  | 0 | eliminated 19–24
   -- Semi-final → Final
     k 12 couples, marks required 6, qualified: 6 couples
     s No. | Couple | Club | Marks | Result

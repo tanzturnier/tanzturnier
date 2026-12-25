@@ -60,12 +60,37 @@ Zehn Prüfer (zusätzlich Wertungsrichter am Tablet, Moderation/Publikum, DTV-Ze
 | R12 | stört | Digi: Ein geändertes Wertungsgericht verlangte eine neue Freigabe, angefangene Bögen gingen verloren. | Die Freigabe folgt dem Gericht, der angefangene Bogen zieht um. |
 | R13 | stört | Dauernde Eingabe hielt den Stand für die anderen Rechner zurück; „Zurück“ ging trotz „Nur Ansicht“. | Gesendet wird spätestens nach zwei Sekunden; „Zurück“ und alle Schritte sind gesperrt, Rollen geht. |
 
+## Befunde der vierten Runde
+
+Zehn Prüfer, zwei Fehler im Regelkern (S1, S2), beide nur bei WDSF-Turnieren.
+
+| Nr. | Schwere | Befund | Lösung |
+|---|---|---|---|
+| S1 | blockierend | WDSF: Traten weniger Paare an, als weiterkommen sollten, gab es keinen wählbaren Schnitt. | Alle Angetretenen kommen weiter. |
+| S2 | blockierend | WDSF-Endrunde: Bei einer Disqualifikation nach dem letzten Tanz behielt das Paar seinen Platz, auch Platz 1. | Es ist immer Letzter der Runde, die anderen rücken auf. |
+| S3 | stört | WDSF: Ein vor der Runde zurückgezogenes Paar teilte den Platz mit einem, das mit null Kreuzen getanzt hat; eine falsche Kreuzsumme fiel nach einem übernommenen Rückzug nicht auf. | Der Zurückgezogene steht dahinter; die Summe wird wieder genau geprüft. |
+| S4 | stört | Papierzettel: Mit einem ausgefallenen Paar begann ein leerer Zettel hinter dessen Feld. | Nur eingetragene Kreuze zählen, der leere Zettel beginnt beim ersten Feld. |
+| S5 | stört | Endrunde: War eine Lücke gefüllt, musste der Zettel bis zum Ende durchlaufen werden. | Die Eingabetaste übernimmt ihn aus dem gerade gefüllten Feld. |
+| S6 | stört | Ein Ersatz in der absoluten Wertung verwarf die Entwürfe aller Tablets. | Die Freigabe folgt dem Wechsel, solange jeder andere in seiner Gruppe bleibt. |
+| S7 | stört | Nach dem Zurückstellen von der absoluten Wertung auf Kreuze saß ein ausgefallener Wertungsrichter in der Folgerunde wieder im Gericht. | Er verlässt das Wertungsgericht des Turniers; der Ausfall bleibt zurücknehmbar. |
+| S8 | stört | Zwei gestrichene Wertungsrichter: Das Zurücknehmen des einen holte den anderen leer zurück. | Jede Rücknahme holt nur den eigenen zurück. |
+| S9 | stört | Absolute Wertung: Eine Disqualifikation ließ sich ohne Begründung ersetzen oder zurücknehmen. | Begründung ist Pflicht, der Vermerk nennt alten und neuen Stand. |
+| S10 | stört | Ein offenes „Nur Ansicht“-Fenster am Hauptrechner nahm jedes frei werdende Turnier an sich. | Nur wer vorher bearbeiten durfte, meldet sich selbst wieder an; sonst bleibt der Knopf. |
+| S11 | stört | „Nur Ansicht“: Die Startliste blieb bedienbar, Tabellen im Ablauf ließen sich nicht rollen. | Neu angelegte Felder werden mitgesperrt, Tabellen bleiben rollbar. |
+| S12 | stört | Nach „Trotzdem abschließen“ galt der alte unterschriebene Bericht weiter; nach einem geteilten ersten Platz oder einer Stichrunde auch der gedruckte. | Beides gilt als neu zu drucken, „unterschrieben“ lässt sich danach noch setzen. |
+| S13 | stört | WDSF-Drucke und Dialoge verwiesen auf TSO und ESV oder zeigten leere Klammern. | Eigene Texte für die WDSF, Unterschriftslinien statt ESV-Hinweis. |
+| S14 | klein | Meldungen zum Nachrücken und zur Folgerunde sagten nicht, was zu tun ist. | Sie nennen den nächsten Schritt. |
+| S15 | klein | Nichtangetretene wurden als Nachrücker angeboten und trugen „Gleichstand am Schnitt“. | Beides entfällt; in der Qualifikationsübersicht stehen sie hinter den Angetretenen. |
+
 ## Bewusst so
 
 - Die Erfassung folgt dem Zettel, den dieses Programm druckt: 15 Paare je Seite, Tanz für Tanz. Wer fremde Zettel verwendet, kann mit den
   Pfeiltasten anders gehen.
 - Einzelne Korrekturen werden vermerkt, aber nicht einzeln begründet.
 - Abbruch innerhalb eines Tanzes der Endrunde: Die TSO regelt nicht, wie ein halb gewerteter Tanz zählt; Entscheidung der Turnierleitung.
+- Zeigt das Turnierfenster „Nur Ansicht“ und wird das Turnier frei, übernimmt es das Bearbeiten erst auf Knopfdruck.
+- Ein Paar, das nicht antritt, zählt bei der Obergrenze von zwölf Paaren (TSO F I 6.5.4.4) mit: Die TSO sagt nicht, ob gemeldete oder
+  angetretene Paare gemeint sind.
 
 ## Selbst prüfen
 

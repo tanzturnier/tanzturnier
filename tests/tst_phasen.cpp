@@ -87,7 +87,7 @@ Gesamtergebnis setzeGesamtergebnisAlt(const std::vector<Rundenteilnahme> &runden
             // Paare ohne Endplatz (Eingabe fehlt) bekommen keinen Platz und stehen hinten.
             std::vector<std::size_t> gueltig, fehlend;
             std::vector<std::size_t> mitDq = raus;
-            if (endrundeOhneAufruecken) // „bleibt Letzter“: D-Paare zählen bei der Platzvergabe mit
+            if (endrundeOhneAufruecken && !dqMitPlatz) // „bleibt Letzter“: D-Paare zählen bei der Platzvergabe mit
                 mitDq.insert(mitDq.end(), dqHier.begin(), dqHier.end());
             for (std::size_t i : mitDq) {
                 const double w = i < r.endplaetze.size() ? r.endplaetze[i] : 0;
@@ -113,7 +113,7 @@ Gesamtergebnis setzeGesamtergebnisAlt(const std::vector<Rundenteilnahme> &runden
                 return r.startnummern[gueltig[a]] < r.startnummern[gueltig[b]];
             });
             for (std::size_t k : reihenfolge) {
-                if (dq.count(r.startnummern[gueltig[k]]) && !dqMitPlatz)
+                if (dq.count(r.startnummern[gueltig[k]]))
                     continue; // steht unten mit Status D
                 Ergebniszeile z;
                 z.startnummer = r.startnummern[gueltig[k]];
@@ -144,28 +144,21 @@ Gesamtergebnis setzeGesamtergebnisAlt(const std::vector<Rundenteilnahme> &runden
                     z.startnummer = r.startnummern[raus[k]];
                     z.platz = {naechsterPlatz + static_cast<int>(i), naechsterPlatz + static_cast<int>(j) - 1};
                     z.letzteRunde = ri;
-                    z.kreuze = kreuzeVon(raus[k]);
+                    z.kreuze = std::max(0, kreuzeVon(raus[k]));
                     g.zeilen.push_back(z);
                 }
                 i = j;
             }
         }
         naechsterPlatz += static_cast<int>(raus.size());
-        if (r.endrunde && endrundeOhneAufruecken)
+        if (r.endrunde && endrundeOhneAufruecken && !dqMitPlatz)
             naechsterPlatz += static_cast<int>(dqHier.size());
 
         // C 19.1: ans Ende der zuletzt getanzten Runde, ohne Platz, Status D.
-        // WDSF (dqMitPlatz): letzter Platz der Runde, geteilt; in der Endrunde
-        // steht das Paar schon oben mit seinem Platz.
+        // WDSF (dqMitPlatz): letzter Platz der Runde, geteilt. Seit 2026-12-25 auch in der
+        // Endrunde (bewusste Änderung, vorher behielt das Paar dort seinen Platz).
         std::sort(dqHier.begin(), dqHier.end(),
                   [&](std::size_t a, std::size_t b) { return r.startnummern[a] < r.startnummern[b]; });
-        if (dqMitPlatz && r.endrunde) {
-            for (Ergebniszeile &z : g.zeilen)
-                for (std::size_t i : dqHier)
-                    if (z.startnummer == r.startnummern[i] && z.letzteRunde == ri)
-                        z.status = Ergebnisstatus::Disqualifiziert;
-            dqHier.clear();
-        }
         const Platzbereich dqPlatz{naechsterPlatz, naechsterPlatz + static_cast<int>(dqHier.size()) - 1};
         for (std::size_t i : dqHier) {
             Ergebniszeile z;
@@ -175,7 +168,7 @@ Gesamtergebnis setzeGesamtergebnisAlt(const std::vector<Rundenteilnahme> &runden
             if (dqMitPlatz)
                 z.platz = dqPlatz;
             if (!r.endrunde && i < r.kreuze.size())
-                z.kreuze = r.kreuze[i];
+                z.kreuze = std::max(0, r.kreuze[i]);
             g.zeilen.push_back(z);
         }
         if (dqMitPlatz)
@@ -226,7 +219,7 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
             continue;
         AusgeschiedenesPaar p;
         p.startnummer = nr;
-        p.kreuze = i < ergebnis.starter.size() ? ergebnis.starter[i].rangschluessel : 0;
+        p.kreuze = i >= ergebnis.starter.size() ? 0 : ergebnis.starter[i].letzter ? -1 : ergebnis.starter[i].rangschluessel;
         if (ohneKreuze) {
             p.kreuze = -1;
             p.ohneKreuze = true;
@@ -275,6 +268,9 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
         return a.kreuze != b.kreuze ? a.kreuze > b.kreuze : a.startnummer < b.startnummer;
     });
     aus.insert(aus.end(), ohnePlatz.begin(), ohnePlatz.end());
+    if (!ohneKreuze)
+        for (AusgeschiedenesPaar &p : aus)
+            p.kreuze = std::max(0, p.kreuze);
     return aus;
 }
 
@@ -299,7 +295,7 @@ Gesamtergebnis gesamtergebnisOhneStichrundenAlt(const Turnier &t, const Regelwer
             if (x.endrunde)
                 x.endplaetze.push_back(z.endplatz);
             else
-                x.kreuze.push_back(z.letzter ? 0 : z.rangschluessel); // Rückzug vor der Runde/DQ: hinten
+                x.kreuze.push_back(z.letzter ? -1 : z.rangschluessel); // Rückzug vor der Runde/DQ: hinten, seit 2026-12-25 auch hinter 0
         }
         runden.push_back(x);
     }
@@ -712,7 +708,7 @@ private slots:
     // Richtung des Rangschlüssels.
     void rangrichtung()
     {
-        QCOMPARE(hintersterSchluessel(Rangrichtung::HoeherBesser), 0);
+        QCOMPARE(hintersterSchluessel(Rangrichtung::HoeherBesser), -1); // auch hinter 0 Kreuzen
         QCOMPARE(hintersterSchluessel(Rangrichtung::NiedrigerBesser), std::numeric_limits<int>::max());
         QVERIFY(schluesselBesser(5, 3, Rangrichtung::HoeherBesser));
         QVERIFY(!schluesselBesser(3, 5, Rangrichtung::HoeherBesser));

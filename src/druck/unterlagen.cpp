@@ -3,6 +3,7 @@
 // Ergebnisse kommen aus dem einen Auswertungsweg in kern/auswertung.
 
 #include "druck.h"
+#include "kern/auslosung.h"
 #include "kern/regelfassung.h"
 #include "kern/equality.h"
 #include "kern/beschluss.h"
@@ -126,7 +127,7 @@ QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &
 void setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, const Turnier &t)
 {
     const QStringList namen = unterschriftenTurnierleitung(v, t);
-    if (t.ablauf.papierhaft)
+    if (t.ablauf.papierhaft || verbandDesTurniers(t) == Verband::WDSF) // WDSF: keine ESV, also zum Unterschreiben
         a.unterschriften = namen;
     else
         a.hinweise << namen.join(QStringLiteral(" · "))
@@ -564,12 +565,17 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         for (std::size_t i = 0; i < idx.size(); ++i)
             idx[i] = i;
         const std::vector<int> dq = disqualifizierteBis(t, ri);
+        const std::vector<int> da = antretendePaare(r);
+        const auto abwesend = [&](std::size_t i) { return std::find(da.begin(), da.end(), r.startnummern[i]) == da.end(); };
         const auto disqualifiziert = [&](std::size_t i) { return std::binary_search(dq.begin(), dq.end(), r.startnummern[i]); };
         std::stable_sort(idx.begin(), idx.end(), [&](std::size_t x, std::size_t y) {
             if (const bool dx = disqualifiziert(x), dy = disqualifiziert(y); dx != dy)
                 return dy; // Disqualifizierte ohne Platz am Ende
             const int sx = x < summen.size() ? summen[x] : 0, sy = y < summen.size() ? summen[y] : 0;
-            return sx != sy ? sx > sy : r.startnummern[x] < r.startnummern[y];
+            if (sx != sy)
+                return sx > sy;
+            const bool ax = abwesend(x), ay = abwesend(y); // wie am Bildschirm: hinter den Angetretenen mit 0 Kreuzen
+            return ax != ay ? ay : r.startnummern[x] < r.startnummern[y];
         });
         std::map<int, QString> platzAus;
         for (const auto &p : ausgeschiedenePaare(t, ri))

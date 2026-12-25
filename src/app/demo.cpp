@@ -2442,7 +2442,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             const bool bleibt = leiste->index() == letzter && a->zettel()->currentRow() == 0
                                 && a->zettelStand()->isVisibleTo(a) && !a->zettelStand()->text().contains(QStringLiteral("Alle Zettel"));
             a->zettel()->trageEin(0, 0, wert);
-            pruefe(offen && geklickt && gesprungen && bleibt && a->weiterKnopf()->isEnabled() && !a->zettelFertig()->isVisibleTo(a)
+            const bool gefuellt = a->zettelStand()->text().contains(QStringLiteral("Zettel stimmt")); // Eingabe übernimmt von hier aus
+            pruefe(offen && geklickt && gesprungen && bleibt && gefuellt && a->weiterKnopf()->isEnabled() && !a->zettelFertig()->isVisibleTo(a)
                        && a->statusKasten()->text().contains(QStringLiteral("BEREIT")),
                    QStringLiteral("Endrunde: fehlender Platz öffnet den Zettel, Klick in der Leiste wählt, Strg+Eingabe springt zum "
                                   "offenen Feld, kein Haken nötig"));

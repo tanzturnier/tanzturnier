@@ -2,7 +2,9 @@
 #include "kern/satz.h"
 
 #include "kern/ajs.h"
+#include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 
 #include <algorithm>
@@ -26,8 +28,11 @@ Rundenergebnis werteKreuzsumme(const Turnier &t, const Runde &r)
     e.auswertbar = true;
     e.liegtVor = kreuzeLiegenVor(r);
     const std::vector<int> summen = kreuzsummenDerRunde(r); // je Starter wie r.startnummern
+    // WDSF HB 1.22: Wer sich vor der Runde zurückzieht, ist Letzter, auch hinter Paaren mit 0 Kreuzen.
+    const std::vector<int> da = verbandDesTurniers(t) == Verband::WDSF ? antretendePaare(r) : r.startnummern;
     for (std::size_t i = 0; i < r.startnummern.size(); ++i)
-        e.starter.push_back({r.startnummern[i], i < summen.size() ? summen[i] : 0, 0, false});
+        e.starter.push_back({r.startnummern[i], i < summen.size() ? summen[i] : 0, 0,
+                             std::find(da.begin(), da.end(), r.startnummern[i]) == da.end()});
     return e;
 }
 

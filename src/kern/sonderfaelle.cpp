@@ -331,6 +331,13 @@ Ersatzpruefung pruefeWertungsrichterErsatz(bool begonnen, bool chairperson, cons
                       tsoFundstelle(fassung, Fundstelle::ErsatzBeiTurnierbeginn));
         return e;
     }
+    if (fassung.verband == "WDSF") { // keine TSO-Fundstellen
+        e.regel = chairperson ? Ersatzregel::NurDurchChairperson : Ersatzregel::Gesperrt;
+        e.text = chairperson ? satz("Einen Ersatzwertungsrichter setzt die Chairperson ein; ihre Entscheidung steht mit Begründung im Turnierbericht.")
+                             : satz("Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte. Möglich ist nur, mit den "
+                                    "verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.");
+        return e;
+    }
     const std::string kein = begonnen ? satz("Nach Turnierbeginn dürfen Wertungsrichter nicht ausgetauscht werden (%1).",
                                              tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter))
                                       : std::string();

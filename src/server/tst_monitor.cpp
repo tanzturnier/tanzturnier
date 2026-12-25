@@ -172,6 +172,21 @@ private slots:
         QCOMPARE(anzahl(f, Bildschirmart::Auslosung), 1);
         QCOMPARE(erster(f, Bildschirmart::Auslosung)->untertitel, std::string("für alle Tänze"));
 
+        // Startreihenfolge (einzeln): Wer zurückzog, steht nicht mehr darin.
+        {
+            Veranstaltung einzeln = v;
+            Runde &x = einzeln.turniere[0].runden[0];
+            x.auslosung.gruppen.clear();
+            for (std::size_t tanz = 0; tanz < 2; ++tanz) {
+                x.auslosung.gruppen.emplace_back();
+                for (int nr = 110; nr > 100; --nr)
+                    x.auslosung.gruppen.back().push_back({nr});
+            }
+            x.ausfaelle.push_back({108, 0, Ausfallart::NichtAngetreten, false, "", {}});
+            const Monitorfolge m = monitorfolge(einzeln, {}, kHeute);
+            QCOMPARE(erster(m, Bildschirmart::Auslosung)->gruppen[0].nummern, (std::vector<int>{110, 109, 107, 106, 105, 104, 103, 102, 101}));
+        }
+
         // Unpassende Auslosung (fremde Nummer) wird nicht gezeigt.
         v.turniere[0].runden[0].auslosung.gruppen[0][0][0] = 999;
         v.turniere[0].runden[0].auslosung.gruppen[1][0][0] = 999;

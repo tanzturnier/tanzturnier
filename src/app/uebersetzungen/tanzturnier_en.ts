@@ -4207,10 +4207,6 @@
         <translation>AJS: couple %1 withdraws from %2 on</translation>
     </message>
     <message>
-        <source>AJS: Rückzug bzw. Disqualifikation von Paar %1 zurückgenommen</source>
-        <translation>AJS: withdrawal or disqualification of couple %1 undone</translation>
-    </message>
-    <message>
         <source>AJS: %1 für diese Runde als ausgefallen markiert</source>
         <translation>AJS: %1 marked as unavailable for this round</translation>
     </message>
@@ -5227,20 +5223,12 @@
         <translation> The total marks of this round were cleared and entered again without their sheet.</translation>
     </message>
     <message>
-        <source>Nach den Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.</source>
-        <translation>After the disqualifications no more couples are left: all of them advance.</translation>
-    </message>
-    <message>
         <source>entschuldigt</source>
         <translation>excused</translation>
     </message>
     <message>
         <source>%1: Nr. %2 disqualifiziert wegen Schrittbegrenzung.</source>
         <translation>%1: No. %2 disqualified for a restricted-figures violation.</translation>
-    </message>
-    <message>
-        <source>Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst.</source>
-        <translation>Something has already been entered in this round for No. %1 (moved up).</translation>
     </message>
     <message>
         <source>AJS: %1 Paare kommen weiter, die schon angelegte Runde bleibt</source>
@@ -5329,6 +5317,58 @@
     <message>
         <source>Weiterwerten mit den übrigen ist möglich; der Ausfall steht im Turnierbericht</source>
         <translation>Judging can continue with the others; the withdrawal is recorded in the competition report</translation>
+    </message>
+    <message>
+        <source>AJS: Rückzug von Paar %1 zurückgenommen</source>
+        <translation>AJS: withdrawal of couple %1 undone</translation>
+    </message>
+    <message>
+        <source>Einen Ersatzwertungsrichter setzt die Chairperson ein; ihre Entscheidung steht mit Begründung im Turnierbericht.</source>
+        <translation>A substitute adjudicator is appointed by the Chairperson; the decision and its reason go into the competition report.</translation>
+    </message>
+    <message>
+        <source>Entscheidung der Chairperson %1: %2</source>
+        <translation>Decision of the Chairperson %1: %2</translation>
+    </message>
+    <message>
+        <source>Kreuzzahl weicht vom Soll %1 ab bei Zettel %2 (wird wie abgegeben gewertet).</source>
+        <translation>Number of marks differs from the required %1 on sheet %2 (counted as submitted).</translation>
+    </message>
+    <message>
+        <source>AJS, Nr. %1: Vermerk „%2“ ersetzt durch „%3“</source>
+        <translation>AJS, No. %1: note “%2” replaced by “%3”</translation>
+    </message>
+    <message>
+        <source>Angabe des Programms</source>
+        <translation>provided by the program</translation>
+    </message>
+    <message>
+        <source>Nr. %1 (nachgerückt) ist selbst ausgefallen. Erst den Rückzug von Nr. %1 zurücknehmen.</source>
+        <translation>No. %1 (moved up) has withdrawn too. First undo the withdrawal of No. %1.</translation>
+    </message>
+    <message>
+        <source>Rückzug</source>
+        <translation>Withdrawal</translation>
+    </message>
+    <message>
+        <source>AJS: Disqualifikation von Paar %1 (%2) zurückgenommen. Begründung: %3</source>
+        <translation>AJS: disqualification of couple %1 (%2) revoked. Reason: %3</translation>
+    </message>
+    <message>
+        <source>Nr. %1 (nachgerückt) ist in dieser Runde disqualifiziert. Erst diese Disqualifikation zurücknehmen.</source>
+        <translation>No. %1 (moved up) is disqualified in this round. First revoke that disqualification.</translation>
+    </message>
+    <message>
+        <source>Es ist keine Chairperson benannt, die einen Ersatz einsetzen könnte. Möglich ist nur, mit den verbliebenen Wertungsrichtern weiterzuwerten, wenn mindestens drei bleiben.</source>
+        <translation>No Chairperson is named who could appoint a substitute. The only option is to continue with the remaining adjudicators if at least three are left.</translation>
+    </message>
+    <message>
+        <source>Nach Ausfällen oder Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.</source>
+        <translation>After withdrawals or disqualifications no more couples are left: all of them advance.</translation>
+    </message>
+    <message>
+        <source>Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst. Erst die Eingaben zu Nr. %1 löschen.</source>
+        <translation>Something has already been entered for No. %1 (moved up) in this round. First delete the entries for No. %1.</translation>
     </message>
 </context>
 <context>
@@ -8436,10 +8476,6 @@ Who decided to undo this? (name)</translation>
         <translation>Only %1 instead of %2 will then be judging: only with approval (%3)</translation>
     </message>
     <message>
-        <source>Ersatzwertungsrichter einsetzen: gesperrt, keine Chairperson benannt (%1)</source>
-        <translation>Appoint substitute adjudicator: locked, no Chairperson named (%1)</translation>
-    </message>
-    <message>
         <source>Ersatzwertungsrichter einsetzen: gesperrt, kein weiterer in der Liste</source>
         <translation>Appoint substitute adjudicator: locked, no other adjudicator in the list</translation>
     </message>
@@ -8784,10 +8820,6 @@ Reprint lists that have already been printed. This is recorded in the competitio
         <translation>Undo moving up …</translation>
     </message>
     <message>
-        <source>Ohne Begründung bleibt es bei der bisherigen Runde; der nächste Schritt ist noch offen.</source>
-        <translation>Without a reason the existing round stays as it is; the next step is still open.</translation>
-    </message>
-    <message>
         <source>✓ Nr. %1 nachgerückt</source>
         <translation>✓ No. %1 moved up</translation>
     </message>
@@ -8846,10 +8878,6 @@ Reprint any lists already printed. This is recorded in the competition report.</
         <translation>%1Enter again puts the sheet aside.</translation>
     </message>
     <message>
-        <source>nach der Runde (alle Tänze gewertet)</source>
-        <translation>after the round (all dances judged)</translation>
-    </message>
-    <message>
         <source>Der Wechsel gilt ab dieser Runde (%1).
 Schon gedruckte Zettel neu drucken; Digis übernehmen den Wechsel von selbst.</source>
         <translation>The change applies from this round (%1).
@@ -8896,6 +8924,34 @@ Jetzt neu anzeigen und drucken?</source>
         <translation>The open items and the reason are now in the competition report. A copy already printed does not have them.
 
 Show and print it again now?</translation>
+    </message>
+    <message>
+        <source>Ohne Begründung ist noch nichts entschieden. Bitte „%1“ erneut wählen.</source>
+        <translation>Without a reason nothing has been decided yet. Please choose “%1” again.</translation>
+    </message>
+    <message>
+        <source>Dieser Zettel ist bis zum letzten Feld ausgefüllt. Eingabe prüft und übernimmt ihn.</source>
+        <translation>This sheet is filled in up to the last field. Enter checks and accepts it.</translation>
+    </message>
+    <message>
+        <source>nach der Runde (nur Disqualifikation)</source>
+        <translation>after the round (disqualification only)</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen: gesperrt, keine Chairperson benannt%1</source>
+        <translation>Appoint substitute adjudicator: blocked, no Chairperson named%1</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson)</source>
+        <translation>Appoint substitute adjudicator (decision of the Chairperson)</translation>
+    </message>
+    <message>
+        <source>Die offenen Punkte und die Begründung stehen jetzt im Turnierbericht. Auf dem schon unterschriebenen fehlen sie: bitte neu drucken und noch einmal unterschreiben lassen.
+
+Jetzt neu anzeigen und drucken?</source>
+        <translation>The open items and the reason are now in the competition report. They are missing from the one already signed: please print it again and have it signed again.
+
+Show and print it now?</translation>
     </message>
 </context>
 <context>
@@ -9276,6 +9332,10 @@ Show and print it again now?</translation>
     <message>
         <source>Hier fehlt noch die Wertung für Nr. %1. Mit den Pfeiltasten bleibt das Feld offen.</source>
         <translation>The mark for No. %1 is still missing here. Use the arrow keys to leave the field open.</translation>
+    </message>
+    <message>
+        <source>Ohne Begründung bleibt die Disqualifikation bestehen.</source>
+        <translation>Without a reason the disqualification stands.</translation>
     </message>
 </context>
 <context>
@@ -10111,6 +10171,10 @@ No input from the device yet</translation>
     <message>
         <source>Bogen korrigieren …</source>
         <translation>Correct sheet …</translation>
+    </message>
+    <message>
+        <source>%1 (ausgefallen)</source>
+        <translation>%1 (withdrawn)</translation>
     </message>
 </context>
 <context>
@@ -16186,6 +16250,22 @@ The expected procedure is shown above. The majority of marks decides how many co
     <message>
         <source>⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung entscheidet im Reiter „Ablauf“: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.</source>
         <translation>⚠ With this result other couples would advance than in the next round already created. The competition management decides on the “Procedure” tab: “Back” to the qualification, then “Create next round”.</translation>
+    </message>
+    <message>
+        <source>Weiter mit einer &lt;b&gt;Zwischenrunde&lt;/b&gt;.</source>
+        <translation>Continue with an &lt;b&gt;intermediate round&lt;/b&gt;.</translation>
+    </message>
+    <message>
+        <source>Weiter mit der &lt;b&gt;Endrunde&lt;/b&gt;.</source>
+        <translation>Continue with the &lt;b&gt;final&lt;/b&gt;.</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;&lt;b&gt;Entscheidung der Chairperson&lt;/b&gt;&lt;/span&gt; bei Gleichstand am Finalschnitt (WDSF E.8.1.2). Schnitt und Art der nächsten Runde unten wählen.</source>
+        <translation>&lt;span style=&apos;color:%1&apos;&gt;&lt;b&gt;Decision of the Chairperson&lt;/b&gt;&lt;/span&gt; on a tie at the final cut (WDSF E.8.1.2). Choose the cut and the type of the next round below.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Gleichstand am Schnitt:&lt;/b&gt; %1 statt %2 Paare kommen weiter (WDSF E.8.1.2).</source>
+        <translation>&lt;b&gt;Tie at the cut:&lt;/b&gt; %1 instead of %2 couples advance (WDSF E.8.1.2).</translation>
     </message>
 </context>
 <context>

@@ -174,8 +174,17 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     a->setzeNurAnsicht(true);
     ziffer(fenster, kreuz(1, 3) ? 0 : 1);
     const bool nichts = stimmt(0) && !a->weiterKnopf()->isEnabled();
+    const bool rollbar = z->isEnabled() && !leiste->isEnabled();
     a->setzeNurAnsicht(false);
-    pruefe(nichts, QStringLiteral("Papierzettel: Nur Ansicht nimmt keine Wertung an"));
+    pruefe(nichts && rollbar && leiste->isEnabled(), QStringLiteral("Papierzettel: Nur Ansicht nimmt keine Wertung an, der Zettel lässt sich rollen"));
+    // Ein Paar trat nicht an: „(A)“ ist kein Kreuz, der leere Zettel beginnt beim ersten Feld.
+    const_cast<Runde &>(runde(0)).ausfaelle.push_back({runde(0).startnummern.back(), 0, Ausfallart::NichtAngetreten, false, {}, {}});
+    leiste->knopf(1)->click();
+    pruefe(z->item(z->rowCount() - 1, 0)->text().contains(QStringLiteral("(A)")) && z->currentRow() == 0 && z->currentColumn() == 0
+               && !a->zettelStand()->isVisibleTo(a),
+           QStringLiteral("Papierzettel: mit einem ausgefallenen Paar beginnt ein leerer Zettel beim ersten Feld"));
+    const_cast<Runde &>(runde(0)).ausfaelle.clear();
+    leiste->knopf(0)->click();
     leiste->knopf(1)->click();
     z->setFocus();
 

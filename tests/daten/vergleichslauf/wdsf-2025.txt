@@ -426,8 +426,8 @@
     platz 6. nr=100 6-6 runde=1 kreuze=-1 end=6.00 status=P geschlagen=4 stich=0
     platz 7. nr=104 7-7 runde=0 kreuze=4 end=0.00 status=P geschlagen=3 stich=0
     platz 8. nr=109 8-8 runde=0 kreuze=2 end=0.00 status=P geschlagen=2 stich=0
-    platz 9.–10. nr=101 9-10 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 9.–10. nr=102 9-10 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
+    platz 9. nr=102 9-9 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 10. nr=101 10-10 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
   rundreise gleich
 # Zufallsturnier 2: paare=10 wr=5 taenze=2 form=WDSF Open
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109 ziel=6
@@ -488,18 +488,18 @@
     platz 4. nr=103 4-4 runde=3 kreuze=-1 end=4.00 status=P geschlagen=20 stich=0
     platz 5. nr=120 5-5 runde=3 kreuze=-1 end=5.00 status=P geschlagen=19 stich=0
     platz 6. nr=107 6-6 runde=3 kreuze=-1 end=6.00 status=P geschlagen=18 stich=0
-    platz 7.–12. nr=104 7-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=12 stich=0
-    platz 7.–12. nr=105 7-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=12 stich=0
-    platz 7.–12. nr=112 7-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=12 stich=0
-    platz 7.–12. nr=117 7-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=12 stich=0
-    platz 7.–12. nr=118 7-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=12 stich=0
-    platz 7.–12. nr=123 7-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=12 stich=0
+    platz 7.–11. nr=104 7-11 runde=2 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
+    platz 7.–11. nr=105 7-11 runde=2 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
+    platz 7.–11. nr=112 7-11 runde=2 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
+    platz 7.–11. nr=117 7-11 runde=2 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
+    platz 7.–11. nr=123 7-11 runde=2 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
+    platz 12. nr=118 12-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=12 stich=0
     platz 13. nr=116 13-13 runde=1 kreuze=11 end=0.00 status=P geschlagen=11 stich=0
     platz 14.–16. nr=113 14-16 runde=1 kreuze=2 end=0.00 status=P geschlagen=8 stich=0
     platz 14.–16. nr=114 14-16 runde=1 kreuze=2 end=0.00 status=P geschlagen=8 stich=0
     platz 14.–16. nr=121 14-16 runde=1 kreuze=2 end=0.00 status=P geschlagen=8 stich=0
-    platz 17.–18. nr=106 17-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=6 stich=0
-    platz 17.–18. nr=119 17-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=6 stich=0
+    platz 17. nr=106 17-17 runde=1 kreuze=0 end=0.00 status=P geschlagen=7 stich=0
+    platz 18. nr=119 18-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=6 stich=0
     platz 19. nr=122 19-19 runde=0 kreuze=13 end=0.00 status=P geschlagen=5 stich=0
     platz 20. nr=109 20-20 runde=0 kreuze=7 end=0.00 status=P geschlagen=4 stich=0
     platz 21. nr=111 21-21 runde=0 kreuze=4 end=0.00 status=P geschlagen=3 stich=0
@@ -649,7 +649,7 @@
     platz 3. nr=120 3-3 runde=3 kreuze=-1 end=3.00 status=P geschlagen=27 stich=0
     platz 4. nr=106 4-4 runde=3 kreuze=-1 end=4.00 status=P geschlagen=26 stich=0
     platz 5. nr=127 5-5 runde=3 kreuze=-1 end=5.00 status=P geschlagen=25 stich=0
-    platz 6. nr=130 6-6 runde=3 kreuze=-1 end=6.00 status=D geschlagen=-1 stich=0
+    platz 6. nr=130 6-6 runde=3 kreuze=-1 end=0.00 status=D geschlagen=-1 stich=0
     platz 7. nr=126 7-7 runde=2 kreuze=8 end=0.00 status=P geschlagen=24 stich=0
     platz 8. nr=101 8-8 runde=2 kreuze=3 end=0.00 status=P geschlagen=23 stich=0
     platz 9.–12. nr=100 9-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=19 stich=0
@@ -707,7 +707,7 @@
     platz 3. nr=108 3-3 runde=2 kreuze=-1 end=3.00 status=P geschlagen=9 stich=0
     platz 4. nr=102 4-4 runde=2 kreuze=-1 end=4.00 status=P geschlagen=8 stich=0
     platz 5. nr=104 5-5 runde=2 kreuze=-1 end=5.00 status=P geschlagen=7 stich=0
-    platz 6. nr=111 6-6 runde=2 kreuze=-1 end=6.00 status=D geschlagen=-1 stich=0
+    platz 6. nr=111 6-6 runde=2 kreuze=-1 end=0.00 status=D geschlagen=-1 stich=0
     platz 7. nr=110 7-7 runde=1 kreuze=7 end=0.00 status=P geschlagen=6 stich=0
     platz 8.–9. nr=100 8-9 runde=1 kreuze=4 end=0.00 status=P geschlagen=4 stich=0
     platz 8.–9. nr=105 8-9 runde=1 kreuze=4 end=0.00 status=P geschlagen=4 stich=0
@@ -745,7 +745,7 @@
     platz 3. nr=112 3-3 runde=2 kreuze=-1 end=3.00 status=P geschlagen=11 stich=0
     platz 4. nr=108 4-4 runde=2 kreuze=-1 end=4.00 status=P geschlagen=10 stich=0
     platz 5. nr=102 5-5 runde=2 kreuze=-1 end=5.00 status=P geschlagen=9 stich=0
-    platz 6. nr=114 6-6 runde=2 kreuze=-1 end=6.00 status=D geschlagen=-1 stich=0
+    platz 6. nr=114 6-6 runde=2 kreuze=-1 end=0.00 status=D geschlagen=-1 stich=0
     platz 7. nr=103 7-7 runde=1 kreuze=7 end=0.00 status=P geschlagen=8 stich=0
     platz 8. nr=105 8-8 runde=1 kreuze=1 end=0.00 status=P geschlagen=7 stich=0
     platz 9.–12. nr=100 9-12 runde=1 kreuze=0 end=0.00 status=P geschlagen=3 stich=0
@@ -827,15 +827,15 @@
     platz 30.–31. nr=119 30-31 runde=0 kreuze=3 end=0.00 status=P geschlagen=10 stich=0
     platz 30.–31. nr=125 30-31 runde=0 kreuze=3 end=0.00 status=P geschlagen=10 stich=0
     platz 32. nr=103 32-32 runde=0 kreuze=1 end=0.00 status=P geschlagen=9 stich=0
-    platz 33.–41. nr=106 33-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 33.–41. nr=114 33-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 33.–41. nr=116 33-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 33.–41. nr=117 33-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 33.–41. nr=126 33-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 33.–41. nr=127 33-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 33.–41. nr=132 33-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 33.–41. nr=133 33-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 33.–41. nr=135 33-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
+    platz 33.–40. nr=106 33-40 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 33.–40. nr=114 33-40 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 33.–40. nr=116 33-40 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 33.–40. nr=117 33-40 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 33.–40. nr=126 33-40 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 33.–40. nr=127 33-40 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 33.–40. nr=132 33-40 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 33.–40. nr=135 33-40 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 41. nr=133 41-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
     hinweis Startnummer 100 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
     hinweis Startnummer 101 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
   rundreise gleich
@@ -886,11 +886,11 @@
     platz 17.–18. nr=107 17-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=6 stich=0
     platz 17.–18. nr=123 17-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=6 stich=0
     platz 19. nr=105 19-19 runde=0 kreuze=9 end=0.00 status=P geschlagen=5 stich=0
-    platz 20.–24. nr=108 20-24 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 20.–24. nr=111 20-24 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 20.–24. nr=112 20-24 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 20.–24. nr=115 20-24 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 20.–24. nr=122 20-24 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
+    platz 20.–23. nr=108 20-23 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 20.–23. nr=112 20-23 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 20.–23. nr=115 20-23 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 20.–23. nr=122 20-23 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 24. nr=111 24-24 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
   rundreise gleich
 # Zufallsturnier 18: paare=17 wr=9 taenze=1 form=WDSF Grand Slam
     erste Runde abgelehnt: Rundenfolge und Kreuzvorgabe nach WDSF-Rundenvorgaben 2025: für dieses Regelwerk noch nicht umgesetzt (Regeldatei: nichtUmgesetzt).
@@ -1239,11 +1239,11 @@
     platz 9.–13. nr=114 9-13 runde=2 kreuze=0 end=0.00 status=P geschlagen=10 stich=0
     platz 9.–13. nr=115 9-13 runde=2 kreuze=0 end=0.00 status=P geschlagen=10 stich=0
     platz 9.–13. nr=116 9-13 runde=2 kreuze=0 end=0.00 status=P geschlagen=10 stich=0
-    platz 14.–18. nr=100 14-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=5 stich=0
-    platz 14.–18. nr=106 14-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=5 stich=0
-    platz 14.–18. nr=107 14-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=5 stich=0
-    platz 14.–18. nr=119 14-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=5 stich=0
-    platz 14.–18. nr=122 14-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=5 stich=0
+    platz 14.–17. nr=100 14-17 runde=1 kreuze=0 end=0.00 status=P geschlagen=6 stich=0
+    platz 14.–17. nr=107 14-17 runde=1 kreuze=0 end=0.00 status=P geschlagen=6 stich=0
+    platz 14.–17. nr=119 14-17 runde=1 kreuze=0 end=0.00 status=P geschlagen=6 stich=0
+    platz 14.–17. nr=122 14-17 runde=1 kreuze=0 end=0.00 status=P geschlagen=6 stich=0
+    platz 18. nr=106 18-18 runde=1 kreuze=0 end=0.00 status=P geschlagen=5 stich=0
     platz 19.–20. nr=117 19-20 runde=0 kreuze=2 end=0.00 status=P geschlagen=3 stich=0
     platz 19.–20. nr=121 19-20 runde=0 kreuze=2 end=0.00 status=P geschlagen=3 stich=0
     platz 21.–22. nr=103 21-22 runde=0 kreuze=1 end=0.00 status=P geschlagen=1 stich=0
@@ -1279,13 +1279,13 @@
     platz 3. nr=105 3-3 runde=2 kreuze=-1 end=3.00 status=P geschlagen=9 stich=0
     platz 4. nr=109 4-4 runde=2 kreuze=-1 end=4.00 status=P geschlagen=8 stich=0
     platz 5. nr=106 5-5 runde=2 kreuze=-1 end=5.00 status=P geschlagen=7 stich=0
-    platz 6. nr=112 6-6 runde=2 kreuze=-1 end=6.00 status=D geschlagen=-1 stich=0
+    platz 6. nr=112 6-6 runde=2 kreuze=-1 end=0.00 status=D geschlagen=-1 stich=0
     platz 7. nr=100 7-7 runde=1 kreuze=4 end=0.00 status=P geschlagen=6 stich=0
     platz 8. nr=101 8-8 runde=1 kreuze=1 end=0.00 status=P geschlagen=5 stich=0
-    platz 9.–12. nr=103 9-12 runde=1 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
-    platz 9.–12. nr=107 9-12 runde=1 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
-    platz 9.–12. nr=108 9-12 runde=1 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
-    platz 9.–12. nr=110 9-12 runde=1 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 9.–11. nr=107 9-11 runde=1 kreuze=0 end=0.00 status=P geschlagen=2 stich=0
+    platz 9.–11. nr=108 9-11 runde=1 kreuze=0 end=0.00 status=P geschlagen=2 stich=0
+    platz 9.–11. nr=110 9-11 runde=1 kreuze=0 end=0.00 status=P geschlagen=2 stich=0
+    platz 12. nr=103 12-12 runde=1 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
     platz 13. nr=111 13-13 runde=0 kreuze=1 end=0.00 status=P geschlagen=0 stich=0
     hinweis Startnummer 100 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
     hinweis Startnummer 101 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
@@ -1391,7 +1391,7 @@
     platz 3. nr=109 3-3 runde=3 kreuze=-1 end=3.00 status=P geschlagen=25 stich=0
     platz 4. nr=104 4-4 runde=3 kreuze=-1 end=4.00 status=P geschlagen=24 stich=0
     platz 5. nr=101 5-5 runde=3 kreuze=-1 end=5.00 status=P geschlagen=23 stich=0
-    platz 6. nr=116 6-6 runde=3 kreuze=-1 end=6.00 status=D geschlagen=-1 stich=0
+    platz 6. nr=116 6-6 runde=3 kreuze=-1 end=0.00 status=D geschlagen=-1 stich=0
     platz 7. nr=106 7-7 runde=2 kreuze=11 end=0.00 status=P geschlagen=22 stich=0
     platz 8. nr=118 8-8 runde=2 kreuze=4 end=0.00 status=P geschlagen=21 stich=0
     platz 9.–10. nr=100 9-10 runde=2 kreuze=2 end=0.00 status=P geschlagen=19 stich=0
@@ -1502,13 +1502,13 @@
     platz 3. nr=105 3-3 runde=3 kreuze=-1 end=3.00 status=P geschlagen=41 stich=0
     platz 4. nr=130 4-4 runde=3 kreuze=-1 end=4.00 status=P geschlagen=40 stich=0
     platz 5. nr=126 5-5 runde=3 kreuze=-1 end=5.00 status=P geschlagen=39 stich=0
-    platz 6. nr=143 6-6 runde=3 kreuze=-1 end=6.00 status=D geschlagen=-1 stich=0
+    platz 6. nr=143 6-6 runde=3 kreuze=-1 end=0.00 status=D geschlagen=-1 stich=0
     platz 7. nr=118 7-7 runde=2 kreuze=5 end=0.00 status=P geschlagen=38 stich=0
     platz 8. nr=116 8-8 runde=2 kreuze=3 end=0.00 status=P geschlagen=37 stich=0
-    platz 9.–12. nr=101 9-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=33 stich=0
-    platz 9.–12. nr=104 9-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=33 stich=0
-    platz 9.–12. nr=107 9-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=33 stich=0
-    platz 9.–12. nr=109 9-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=33 stich=0
+    platz 9.–11. nr=101 9-11 runde=2 kreuze=0 end=0.00 status=P geschlagen=34 stich=0
+    platz 9.–11. nr=107 9-11 runde=2 kreuze=0 end=0.00 status=P geschlagen=34 stich=0
+    platz 9.–11. nr=109 9-11 runde=2 kreuze=0 end=0.00 status=P geschlagen=34 stich=0
+    platz 12. nr=104 12-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=33 stich=0
     platz 13. nr=120 13-13 runde=1 kreuze=7 end=0.00 status=P geschlagen=32 stich=0
     platz 14. nr=138 14-14 runde=1 kreuze=5 end=0.00 status=P geschlagen=31 stich=0
     platz 15. nr=137 15-15 runde=1 kreuze=4 end=0.00 status=P geschlagen=30 stich=0
@@ -1531,17 +1531,17 @@
     platz 31.–32. nr=141 31-32 runde=0 kreuze=3 end=0.00 status=P geschlagen=13 stich=0
     platz 33. nr=139 33-33 runde=0 kreuze=2 end=0.00 status=P geschlagen=12 stich=0
     platz 34. nr=131 34-34 runde=0 kreuze=1 end=0.00 status=P geschlagen=11 stich=0
-    platz 35.–45. nr=103 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=110 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=111 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=114 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=115 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=119 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=123 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=127 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=135 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=140 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 35.–45. nr=144 35-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
+    platz 35.–44. nr=103 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 35.–44. nr=110 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 35.–44. nr=111 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 35.–44. nr=114 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 35.–44. nr=115 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 35.–44. nr=123 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 35.–44. nr=127 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 35.–44. nr=135 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 35.–44. nr=140 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 35.–44. nr=144 35-44 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 45. nr=119 45-45 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
     hinweis Startnummer 100 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
     hinweis Startnummer 101 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
   rundreise gleich
@@ -1749,16 +1749,16 @@
     platz 10.–12. nr=126 10-12 runde=2 kreuze=0 end=0.00 status=P geschlagen=25 stich=0
     platz 13. nr=116 13-13 runde=1 kreuze=6 end=0.00 status=P geschlagen=24 stich=0
     platz 14. nr=123 14-14 runde=1 kreuze=1 end=0.00 status=P geschlagen=23 stich=0
-    platz 15.–24. nr=100 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
-    platz 15.–24. nr=103 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
-    platz 15.–24. nr=105 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
-    platz 15.–24. nr=109 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
-    platz 15.–24. nr=111 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
-    platz 15.–24. nr=113 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
-    platz 15.–24. nr=127 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
-    platz 15.–24. nr=128 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
-    platz 15.–24. nr=129 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
-    platz 15.–24. nr=133 15-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
+    platz 15.–23. nr=100 15-23 runde=1 kreuze=0 end=0.00 status=P geschlagen=14 stich=0
+    platz 15.–23. nr=105 15-23 runde=1 kreuze=0 end=0.00 status=P geschlagen=14 stich=0
+    platz 15.–23. nr=109 15-23 runde=1 kreuze=0 end=0.00 status=P geschlagen=14 stich=0
+    platz 15.–23. nr=111 15-23 runde=1 kreuze=0 end=0.00 status=P geschlagen=14 stich=0
+    platz 15.–23. nr=113 15-23 runde=1 kreuze=0 end=0.00 status=P geschlagen=14 stich=0
+    platz 15.–23. nr=127 15-23 runde=1 kreuze=0 end=0.00 status=P geschlagen=14 stich=0
+    platz 15.–23. nr=128 15-23 runde=1 kreuze=0 end=0.00 status=P geschlagen=14 stich=0
+    platz 15.–23. nr=129 15-23 runde=1 kreuze=0 end=0.00 status=P geschlagen=14 stich=0
+    platz 15.–23. nr=133 15-23 runde=1 kreuze=0 end=0.00 status=P geschlagen=14 stich=0
+    platz 24. nr=103 24-24 runde=1 kreuze=0 end=0.00 status=P geschlagen=13 stich=0
     platz 25. nr=102 25-25 runde=0 kreuze=7 end=0.00 status=P geschlagen=12 stich=0
     platz 26.–27. nr=120 26-27 runde=0 kreuze=5 end=0.00 status=P geschlagen=10 stich=0
     platz 26.–27. nr=132 26-27 runde=0 kreuze=5 end=0.00 status=P geschlagen=10 stich=0
@@ -1766,12 +1766,12 @@
     platz 28.–29. nr=124 28-29 runde=0 kreuze=2 end=0.00 status=P geschlagen=8 stich=0
     platz 30.–31. nr=118 30-31 runde=0 kreuze=1 end=0.00 status=P geschlagen=6 stich=0
     platz 30.–31. nr=135 30-31 runde=0 kreuze=1 end=0.00 status=P geschlagen=6 stich=0
-    platz 32.–37. nr=104 32-37 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–37. nr=115 32-37 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–37. nr=121 32-37 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–37. nr=122 32-37 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–37. nr=131 32-37 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–37. nr=134 32-37 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
+    platz 32.–36. nr=104 32-36 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–36. nr=115 32-36 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–36. nr=121 32-36 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–36. nr=122 32-36 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–36. nr=131 32-36 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 37. nr=134 37-37 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
     hinweis Startnummer 100 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
     hinweis Startnummer 101 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
   rundreise gleich
@@ -1831,23 +1831,23 @@
     platz 28.–29. nr=147 28-29 runde=0 kreuze=2 end=0.00 status=P geschlagen=19 stich=0
     platz 30.–31. nr=109 30-31 runde=0 kreuze=1 end=0.00 status=P geschlagen=17 stich=0
     platz 30.–31. nr=116 30-31 runde=0 kreuze=1 end=0.00 status=P geschlagen=17 stich=0
-    platz 32.–48. nr=100 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=103 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=105 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=107 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=111 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=112 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=113 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=114 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=124 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=130 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=131 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=133 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=136 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=140 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=141 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=142 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 32.–48. nr=145 32-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
+    platz 32.–47. nr=100 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=103 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=105 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=107 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=111 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=112 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=113 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=114 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=124 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=130 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=131 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=133 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=136 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=140 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=142 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 32.–47. nr=145 32-47 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 48. nr=141 48-48 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
   rundreise gleich
 # Zufallsturnier 45: paare=8 wr=9 taenze=2 form=WDSF Grand Slam
     erste Runde abgelehnt: Rundenfolge und Kreuzvorgabe nach WDSF-Rundenvorgaben 2025: für dieses Regelwerk noch nicht umgesetzt (Regeldatei: nichtUmgesetzt).
@@ -2130,19 +2130,19 @@
     platz 26.–27. nr=130 26-27 runde=0 kreuze=2 end=0.00 status=P geschlagen=15 stich=0
     platz 28.–29. nr=103 28-29 runde=0 kreuze=1 end=0.00 status=P geschlagen=13 stich=0
     platz 28.–29. nr=129 28-29 runde=0 kreuze=1 end=0.00 status=P geschlagen=13 stich=0
-    platz 30.–42. nr=100 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=104 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=110 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=115 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=119 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=122 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=123 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=128 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=132 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=135 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=136 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=137 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
-    platz 30.–42. nr=138 30-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
+    platz 30.–41. nr=100 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=104 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=110 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=115 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=119 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=122 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=123 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=128 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=135 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=136 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=137 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 30.–41. nr=138 30-41 runde=0 kreuze=0 end=0.00 status=P geschlagen=1 stich=0
+    platz 42. nr=132 42-42 runde=0 kreuze=0 end=0.00 status=P geschlagen=0 stich=0
   rundreise gleich
 # Zufallsturnier 57: paare=48 wr=11 taenze=5 form=WDSF Open
   runde 0 art=V gl=0 ajs=0 nr=102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147 ziel=22

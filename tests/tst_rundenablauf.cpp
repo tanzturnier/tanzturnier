@@ -1342,6 +1342,36 @@ private slots:
         QVERIFY(nimmGerichtswechselZurueck(v, t, "2026-12-25T10:01:00", "Irrtum", {}));
         QCOMPARE(t.runden[0].wertungen, alle);
         QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (Liste{11, 12, 13, 14, 15}));
+        // 11 fällt aus, wertet die Runde aber noch zu Ende und wird erst nach 14 gestrichen.
+        QVERIFY(nimmWertungsrichterHeraus(t, 11));
+        QVERIFY(nimmWertungsrichterHeraus(t, 14));
+        QVERIFY(streicheAusLaufenderRunde(t, 0, 14));
+        QVERIFY(streicheAusLaufenderRunde(t, 0, 11));
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2026-12-25T10:02:00", "Irrtum", {}));
+        QCOMPARE(t.runden[0].wertungen[0][0], (Liste{2, 3, 4, 5})); // 11 bleibt gestrichen
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2026-12-25T10:03:00", "Irrtum", {}));
+        QCOMPARE(t.runden[0].wertungen, alle);
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (Liste{11, 12, 13, 14, 15}));
+    }
+
+    // Zwei Zettel nacheinander zur Korrektur geöffnet: je Feld bleibt ein Vermerk vom ersten auf den letzten Wert.
+    void korrekturUeberMehrereZettel()
+    {
+        Turnier t;
+        Runde r;
+        r.beendet = "2026-12-25T09:00:00";
+        t.runden.push_back(r);
+        const std::string runde = rundenName(t, 0);
+        const auto geoeffnet = [&](const std::string &wer) { vermerke(t, "2026-12-25T10:00:00", "Wertungsgericht", runde + ": Digi-Zettel von " + wer + " Name nach dem Rundenende zur Korrektur geöffnet (x). Begründung: y"); };
+        geoeffnet("A");
+        vermerkeKorrektur(t, 0, "2026-12-25T10:00:00", "A, Tango, Nr. 1", "1", "2");
+        geoeffnet("B");
+        vermerkeKorrektur(t, 0, "2026-12-25T10:00:01", "A, Tango, Nr. 1", "2", "3");
+        QCOMPARE(t.ablauf.vermerke.size(), std::size_t(3));
+        QCOMPARE(t.ablauf.vermerke[1].text, "Korrektur " + runde + ", A, Tango, Nr. 1: 1 → 3");
+        geoeffnet("A"); // neu geöffnet: neuer Vorgang
+        vermerkeKorrektur(t, 0, "2026-12-25T10:00:02", "A, Tango, Nr. 1", "3", "4");
+        QCOMPARE(t.ablauf.vermerke.size(), std::size_t(5));
     }
 
     // Wer gar nicht antrat, steht hinter allen Angetretenen (auch hinter null Kreuzen) und kommt nie weiter.

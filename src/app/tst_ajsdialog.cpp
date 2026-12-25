@@ -48,6 +48,25 @@ class TstAjsDialog : public QObject {
     }
 
 private slots:
+    // Eine Disqualifikation verschwindet nur mit Begründung; der Vermerk nennt den alten und den neuen Stand.
+    void disqualifikationNurMitBegruendung()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        Veranstaltung v = beispiel();
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
+        QVERIFY(d.markiereAusfall(202, 0, Ausfallart::Disqualifikation, "Lift"));
+        QVERIFY(!d.hebeAusfallAuf(202));
+        QVERIFY(!d.markiereAusfall(202, 0, Ausfallart::Aufgabe));
+        QCOMPARE(d.turnier().runden[0].ausfaelle[0].art, Ausfallart::Disqualifikation);
+        QVERIFY(d.markiereAusfall(202, 1, Ausfallart::Aufgabe, "Verwechslung"));
+        QVERIFY(d.vermerke().back().find("Lift") != std::string::npos && d.vermerke().back().find("Verwechslung") != std::string::npos);
+        QVERIFY(d.hebeAusfallAuf(202));
+        QVERIFY(d.turnier().runden[0].ausfaelle.empty());
+    }
+
     // Papierzettel nur mit der Tastatur: Eingabetaste übernimmt, geht weiter und öffnet den nächsten offenen Zettel.
     void nurMitTastatur()
     {

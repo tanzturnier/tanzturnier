@@ -99,7 +99,7 @@ std::string geschlagenHinweis(const Regelwerk &r)
                               ? tsoFundstelle(r, Fundstelle::GeschlageneTeilnehmende)
                               : std::string();
     return satz("Geschl. = Zahl der geschlagenen Teilnehmenden (%1); disqualifizierte Paare zählen nicht mit.",
-                (f.empty() ? satz("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht") : f));
+                (!f.empty() ? f : r.verband == "WDSF" ? satz("Angabe des Programms") : satz("Angabe des Programms, nach dieser TSO-Fassung keine Pflicht")));
 }
 
 } // namespace tz
