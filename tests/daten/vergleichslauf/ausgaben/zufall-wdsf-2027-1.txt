@@ -1447,7 +1447,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <main>
 <h1>Zufall – Wertungen je Paar</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Wertungen je Paar</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
-<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.</p>
+<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.</p>
 <p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J</p>
 <p class="hinweis">VR = Vorrunde, ER = Endrunde</p>
 <p class="hinweis">LW = LW</p>
@@ -1457,8 +1457,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">1111111211</span></td><td class="zahl">1</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">alle</span></td><td class="zahl">10</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">1111111211</span></td><td class="zahl">1<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">alle</span></td><td class="zahl">10<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-103">
@@ -1467,8 +1467,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">3323322122</span></td><td class="zahl">2</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDGHIJ</span></td><td class="zahl">7</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">3323322122</span></td><td class="zahl">2<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDGHIJ</span></td><td class="zahl">7<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-105">
@@ -1477,8 +1477,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">5234234353</span></td><td class="zahl">3</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">alle</span></td><td class="zahl">10</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">5234234353</span></td><td class="zahl">3<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">alle</span></td><td class="zahl">10<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-108">
@@ -1487,8 +1487,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">2452555434</span></td><td class="zahl">4</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFGIJ</span></td><td class="zahl">9</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">2452555434</span></td><td class="zahl">4<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFGIJ</span></td><td class="zahl">9<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-104">
@@ -1497,8 +1497,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">4545443546</span></td><td class="zahl">5</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BFG</span></td><td class="zahl">3</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">4545443546</span></td><td class="zahl">5<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BFG</span></td><td class="zahl">3<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-106">
@@ -1507,8 +1507,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">6666666665</span></td><td class="zahl">6</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFHIJ</span></td><td class="zahl">9</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">6666666665</span></td><td class="zahl">6<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFHIJ</span></td><td class="zahl">9<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-109">
@@ -1517,7 +1517,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">EH</span></td><td class="zahl">2</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">EH</span></td><td class="zahl">2<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 2 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
@@ -1527,7 +1527,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
@@ -1537,7 +1537,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
@@ -1547,7 +1547,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
@@ -1566,69 +1566,69 @@ Vergleichslauf
 
 Zufall – Wertungen je Paar
 ==========================
-Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.
+Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.
 Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J
 VR = Vorrunde, ER = Endrunde
 LW = LW
 
 Platz 1. · Nr. 107 ·
-Runde              LW  Summe
------  --------------  -----
-ER     1 · 1111111211      1
-VR          10 · alle     10
+Runde                           LW        Summe
+-----  ---------------------------  -----------
+ER     1 · ABCDEFGHIJ · 1111111211   1 · Plätze
+VR                       10 · alle  10 · Kreuze
 
 Platz 2. · Nr. 103 ·
-Runde              LW  Summe
------  --------------  -----
-ER     2 · 3323322122      2
-VR        7 · ACDGHIJ      7
+Runde                           LW       Summe
+-----  ---------------------------  ----------
+ER     2 · ABCDEFGHIJ · 3323322122  2 · Plätze
+VR                     7 · ACDGHIJ  7 · Kreuze
 
 Platz 3. · Nr. 105 ·
-Runde              LW  Summe
------  --------------  -----
-ER     3 · 5234234353      3
-VR          10 · alle     10
+Runde                           LW        Summe
+-----  ---------------------------  -----------
+ER     3 · ABCDEFGHIJ · 5234234353   3 · Plätze
+VR                       10 · alle  10 · Kreuze
 
 Platz 4. · Nr. 108 ·
-Runde              LW  Summe
------  --------------  -----
-ER     4 · 2452555434      4
-VR      9 · ABCDEFGIJ      9
+Runde                           LW       Summe
+-----  ---------------------------  ----------
+ER     4 · ABCDEFGHIJ · 2452555434  4 · Plätze
+VR                   9 · ABCDEFGIJ  9 · Kreuze
 
 Platz 5. · Nr. 104 ·
-Runde              LW  Summe
------  --------------  -----
-ER     5 · 4545443546      5
-VR            3 · BFG      3
+Runde                           LW       Summe
+-----  ---------------------------  ----------
+ER     5 · ABCDEFGHIJ · 4545443546  5 · Plätze
+VR                         3 · BFG  3 · Kreuze
 
 Platz 6. · Nr. 106 ·
-Runde              LW  Summe
------  --------------  -----
-ER     6 · 6666666665      6
-VR      9 · ABCDEFHIJ      9
+Runde                           LW       Summe
+-----  ---------------------------  ----------
+ER     6 · ABCDEFGHIJ · 6666666665  6 · Plätze
+VR                   9 · ABCDEFHIJ  9 · Kreuze
 
 Platz 7. · Nr. 109 ·
-Runde                                                                         LW  Summe
-------------------------------------------------------------------------  ------  -----
-VR                                                                        2 · EH      2
+Runde                                                                         LW       Summe
+------------------------------------------------------------------------  ------  ----------
+VR                                                                        2 · EH  2 · Kreuze
 Ausgeschieden in der Vorrunde: 2 Kreuze, zum Weiterkommen waren 3 nötig.
 
 Platz 8.–10. · Nr. 100 · (nicht angetreten (Vorrunde))
-Runde                                                                      LW  Summe
-------------------------------------------------------------------------  ---  -----
-VR                                                                        0 ·      0
+Runde                                                                      LW       Summe
+------------------------------------------------------------------------  ---  ----------
+VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
 Platz 8.–10. · Nr. 101 ·
-Runde                                                                      LW  Summe
-------------------------------------------------------------------------  ---  -----
-VR                                                                        0 ·      0
+Runde                                                                      LW       Summe
+------------------------------------------------------------------------  ---  ----------
+VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
 Platz 8.–10. · Nr. 102 ·
-Runde                                                                      LW  Summe
-------------------------------------------------------------------------  ---  -----
-VR                                                                        0 ·      0
+Runde                                                                      LW       Summe
+------------------------------------------------------------------------  ---  ----------
+VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
 In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
@@ -3737,7 +3737,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <main>
 <h1>Zufall – Wertungen je Paar</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Wertungen je Paar</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
-<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.</p>
+<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.</p>
 <p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J</p>
 <p class="hinweis">VR = Vorrunde, ER = Endrunde</p>
 <p class="hinweis">LW = LW</p>
@@ -3747,8 +3747,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">1111111211</span></td><td class="zahl">1</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">alle</span></td><td class="zahl">10</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">1111111211</span></td><td class="zahl">1<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">alle</span></td><td class="zahl">10<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-103">
@@ -3757,8 +3757,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">3323322122</span></td><td class="zahl">2</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDGHIJ</span></td><td class="zahl">7</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">3323322122</span></td><td class="zahl">2<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDGHIJ</span></td><td class="zahl">7<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-105">
@@ -3767,8 +3767,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">5234234353</span></td><td class="zahl">3</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">alle</span></td><td class="zahl">10</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">5234234353</span></td><td class="zahl">3<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">alle</span></td><td class="zahl">10<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-108">
@@ -3777,8 +3777,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">2452555434</span></td><td class="zahl">4</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFGIJ</span></td><td class="zahl">9</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">2452555434</span></td><td class="zahl">4<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFGIJ</span></td><td class="zahl">9<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-104">
@@ -3787,8 +3787,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">4545443546</span></td><td class="zahl">5</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BFG</span></td><td class="zahl">3</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">4545443546</span></td><td class="zahl">5<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BFG</span></td><td class="zahl">3<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-106">
@@ -3797,8 +3797,8 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">6666666665</span></td><td class="zahl">6</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFHIJ</span></td><td class="zahl">9</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGHIJ</span><br><span class="einzeln">6666666665</span></td><td class="zahl">6<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFHIJ</span></td><td class="zahl">9<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-109">
@@ -3807,7 +3807,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">EH</span></td><td class="zahl">2</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">EH</span></td><td class="zahl">2<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 2 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
@@ -3817,7 +3817,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
@@ -3827,7 +3827,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
@@ -3837,7 +3837,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="3">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.</td></tr>
 </tbody>
 </table>
@@ -3856,69 +3856,69 @@ Vergleichslauf
 
 Zufall – Wertungen je Paar
 ==========================
-Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.
+Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.
 Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J
 VR = Vorrunde, ER = Endrunde
 LW = LW
 
 Platz 1. · Nr. 107 ·
-Runde              LW  Summe
------  --------------  -----
-ER     1 · 1111111211      1
-VR          10 · alle     10
+Runde                           LW        Summe
+-----  ---------------------------  -----------
+ER     1 · ABCDEFGHIJ · 1111111211   1 · Plätze
+VR                       10 · alle  10 · Kreuze
 
 Platz 2. · Nr. 103 ·
-Runde              LW  Summe
------  --------------  -----
-ER     2 · 3323322122      2
-VR        7 · ACDGHIJ      7
+Runde                           LW       Summe
+-----  ---------------------------  ----------
+ER     2 · ABCDEFGHIJ · 3323322122  2 · Plätze
+VR                     7 · ACDGHIJ  7 · Kreuze
 
 Platz 3. · Nr. 105 ·
-Runde              LW  Summe
------  --------------  -----
-ER     3 · 5234234353      3
-VR          10 · alle     10
+Runde                           LW        Summe
+-----  ---------------------------  -----------
+ER     3 · ABCDEFGHIJ · 5234234353   3 · Plätze
+VR                       10 · alle  10 · Kreuze
 
 Platz 4. · Nr. 108 ·
-Runde              LW  Summe
------  --------------  -----
-ER     4 · 2452555434      4
-VR      9 · ABCDEFGIJ      9
+Runde                           LW       Summe
+-----  ---------------------------  ----------
+ER     4 · ABCDEFGHIJ · 2452555434  4 · Plätze
+VR                   9 · ABCDEFGIJ  9 · Kreuze
 
 Platz 5. · Nr. 104 ·
-Runde              LW  Summe
------  --------------  -----
-ER     5 · 4545443546      5
-VR            3 · BFG      3
+Runde                           LW       Summe
+-----  ---------------------------  ----------
+ER     5 · ABCDEFGHIJ · 4545443546  5 · Plätze
+VR                         3 · BFG  3 · Kreuze
 
 Platz 6. · Nr. 106 ·
-Runde              LW  Summe
------  --------------  -----
-ER     6 · 6666666665      6
-VR      9 · ABCDEFHIJ      9
+Runde                           LW       Summe
+-----  ---------------------------  ----------
+ER     6 · ABCDEFGHIJ · 6666666665  6 · Plätze
+VR                   9 · ABCDEFHIJ  9 · Kreuze
 
 Platz 7. · Nr. 109 ·
-Runde                                                                         LW  Summe
-------------------------------------------------------------------------  ------  -----
-VR                                                                        2 · EH      2
+Runde                                                                         LW       Summe
+------------------------------------------------------------------------  ------  ----------
+VR                                                                        2 · EH  2 · Kreuze
 Ausgeschieden in der Vorrunde: 2 Kreuze, zum Weiterkommen waren 3 nötig.
 
 Platz 8.–10. · Nr. 100 · (nicht angetreten (Vorrunde))
-Runde                                                                      LW  Summe
-------------------------------------------------------------------------  ---  -----
-VR                                                                        0 ·      0
+Runde                                                                      LW       Summe
+------------------------------------------------------------------------  ---  ----------
+VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
 Platz 8.–10. · Nr. 101 ·
-Runde                                                                      LW  Summe
-------------------------------------------------------------------------  ---  -----
-VR                                                                        0 ·      0
+Runde                                                                      LW       Summe
+------------------------------------------------------------------------  ---  ----------
+VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
 Platz 8.–10. · Nr. 102 ·
-Runde                                                                      LW  Summe
-------------------------------------------------------------------------  ---  -----
-VR                                                                        0 ·      0
+Runde                                                                      LW       Summe
+------------------------------------------------------------------------  ---  ----------
+VR                                                                        0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 3 nötig.
 
 In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.

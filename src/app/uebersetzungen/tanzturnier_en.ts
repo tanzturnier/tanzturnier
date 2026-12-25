@@ -12001,6 +12001,26 @@ Replace the pages with the contents of the open file and update from it in futur
         <source>Bisher kamen die Webseiten aus %1. Aus dieser Datei gehen sie erst nach „Jetzt aktualisieren“ ins Netz.</source>
         <translation>So far the web pages came from %1. From this file they only go online after “Update now”.</translation>
     </message>
+    <message>
+        <source>TV-Grafik-Export fehlgeschlagen: %1</source>
+        <translation>TV graphics export failed: %1</translation>
+    </message>
+    <message>
+        <source>TV-&amp;Grafik-Export-Ordner festlegen …</source>
+        <translation>Set TV &amp;graphics export folder …</translation>
+    </message>
+    <message>
+        <source>Bitte die Veranstaltung zuerst speichern.</source>
+        <translation>Please save the event first.</translation>
+    </message>
+    <message>
+        <source>Ordner für den TV-Grafik-Export</source>
+        <translation>Folder for the TV graphics export</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export-Ordner gesetzt: %1</source>
+        <translation>TV graphics export folder set: %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>

@@ -3123,7 +3123,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <main>
 <h1>Zufall – Wertungen je Paar</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Wertungen je Paar</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
-<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.</p>
+<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.</p>
 <p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H</p>
 <p class="hinweis">VR = Vorrunde, HF = Halbfinale, ER = Endrunde</p>
 <p class="hinweis">LW = LW, TG = TG, WW = WW, SF = SF, QS = QS</p>
@@ -3133,9 +3133,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="zahl">5</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="zahl">5<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-121">
@@ -3144,9 +3144,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">23643222</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">32322353</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">32223333</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">42245334</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">42555652</span></td><td class="zahl">12</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABDEFGH</span></td><td class="zahl">37</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDEH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">35</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">23643222</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">32322353</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">32223333</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">42245334</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">42555652</span></td><td class="zahl">12<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABDEFGH</span></td><td class="zahl">37<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDEH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">35<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-104">
@@ -3155,9 +3155,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">62525633</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">24445232</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">23542252</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">33653652</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">26243334</span></td><td class="zahl">18</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">37</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">CDEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFG</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCEGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BDEFGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BDEFH</span></td><td class="zahl">29</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">62525633</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">24445232</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">23542252</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">33653652</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">26243334</span></td><td class="zahl">18<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">37<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">CDEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFG</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCEGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BDEFGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BDEFH</span></td><td class="zahl">29<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-116">
@@ -3166,9 +3166,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">45254455</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">53636526</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">55454424</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">55422425</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">35432426</span></td><td class="zahl">20</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">BDEGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACDEH</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">BCDF</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="zahl">25</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">ABDEFH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABCFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDFG</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">32</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">45254455</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">53636526</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">55454424</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">55422425</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">35432426</span></td><td class="zahl">20<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">BDEGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACDEH</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">BCDF</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="zahl">25<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">ABDEFH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABCFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDFG</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">32<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-123">
@@ -3177,9 +3177,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">56436344</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">45264465</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">46366545</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">26566566</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">64326265</span></td><td class="zahl">24</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BDFGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEFG</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">BCDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFG</span></td><td class="zahl">33</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BDEFGH</span></td><td class="zahl">35</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">56436344</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">45264465</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">46366545</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">26566566</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">64326265</span></td><td class="zahl">24<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BDFGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEFG</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">BCDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFG</span></td><td class="zahl">33<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BDEFGH</span></td><td class="zahl">35<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-113">
@@ -3188,9 +3188,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">34362566</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">66553644</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">64635666</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">64334243</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">53664543</span></td><td class="zahl">26</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABDEFGH</span></td><td class="zahl">38</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">34362566</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">66553644</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">64635666</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">64334243</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">53664543</span></td><td class="zahl">26<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABDEFGH</span></td><td class="zahl">38<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-120">
@@ -3199,9 +3199,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">ACF</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">ACGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABEFH</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">AEFH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDFH</span></td><td class="zahl">21</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">ACF</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">ACGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABEFH</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">AEFH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDFH</span></td><td class="zahl">21<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 21 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-105">
@@ -3210,9 +3210,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">AEF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AG</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">7</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">AEF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AG</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">7<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 7 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">CFGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDEH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDFG</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">C</span></td><td class="zahl">22</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">CFGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDEH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDFG</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">C</span></td><td class="zahl">22<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-103">
@@ -3221,9 +3221,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-106">
@@ -3232,9 +3232,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ABD</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABDEH</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ACE</span></td><td class="zahl">24</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ABD</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABDEH</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ACE</span></td><td class="zahl">24<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-112">
@@ -3243,9 +3243,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">CDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDFGH</span></td><td class="zahl">31</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">CDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDFGH</span></td><td class="zahl">31<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-114">
@@ -3254,9 +3254,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-102">
@@ -3265,7 +3265,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">ABEGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CDH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABCGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="zahl">20</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">ABEGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CDH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABCGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="zahl">20<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 20 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3275,7 +3275,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BDF</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FG</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">E</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">ABDF</span></td><td class="zahl">16</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BDF</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FG</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">E</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">ABDF</span></td><td class="zahl">16<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 16 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3285,7 +3285,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">AD</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CFG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ABC</span></td><td class="zahl">10</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">AD</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CFG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ABC</span></td><td class="zahl">10<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 10 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3295,7 +3295,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">BF</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">DGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">DE</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">DFG</span></td><td class="zahl">10</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">BF</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">DGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">DE</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">DFG</span></td><td class="zahl">10<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 10 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3305,7 +3305,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">CG</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">B</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CEH</span></td><td class="zahl">8</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">CG</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">B</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CEH</span></td><td class="zahl">8<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 8 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3315,7 +3315,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">AB</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">DG</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">6</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">AB</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">DG</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">6<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 6 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3325,7 +3325,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">EF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">E</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="zahl">4</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">EF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">E</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="zahl">4<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 4 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3335,7 +3335,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3345,7 +3345,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3355,7 +3355,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3365,7 +3365,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3375,7 +3375,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -3394,165 +3394,165 @@ Vergleichslauf
 
 Zufall – Wertungen je Paar
 ==========================
-Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.
+Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.
 Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H
 VR = Vorrunde, HF = Halbfinale, ER = Endrunde
 LW = LW, TG = TG, WW = WW, SF = SF, QS = QS
 
 Platz 1. · Nr. 117 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     1 · 11111111  1 · 11111111  1 · 11111111  1 · 11111111  1 · 11111111      5
-HF         8 · alle      8 · alle      8 · alle      8 · alle      8 · alle     40
-VR         8 · alle      8 · alle      8 · alle      8 · alle      8 · alle     40
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     1 · ABCDEFGH · 11111111  1 · ABCDEFGH · 11111111  1 · ABCDEFGH · 11111111  1 · ABCDEFGH · 11111111  1 · ABCDEFGH · 11111111   5 · Plätze
+HF                    8 · alle                 8 · alle                 8 · alle                 8 · alle                 8 · alle  40 · Kreuze
+VR                    8 · alle                 8 · alle                 8 · alle                 8 · alle                 8 · alle  40 · Kreuze
 
 Platz 2. · Nr. 121 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     2 · 23643222  2 · 32322353  2 · 32223333  2 · 42245334  4 · 42555652     12
-HF         8 · alle   7 · ABCDEFH   7 · ABCDFGH      8 · alle   7 · ABDEFGH     37
-VR       6 · ABCDEH      8 · alle    6 · ABCDFH   7 · ABCDEFH      8 · alle     35
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     2 · ABCDEFGH · 23643222  2 · ABCDEFGH · 32322353  2 · ABCDEFGH · 32223333  2 · ABCDEFGH · 42245334  4 · ABCDEFGH · 42555652  12 · Plätze
+HF                    8 · alle              7 · ABCDEFH              7 · ABCDFGH                 8 · alle              7 · ABDEFGH  37 · Kreuze
+VR                  6 · ABCDEH                 8 · alle               6 · ABCDFH              7 · ABCDEFH                 8 · alle  35 · Kreuze
 
 Platz 3. · Nr. 104 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     5 · 62525633  3 · 24445232  3 · 23542252  5 · 33653652  2 · 26243334     18
-HF      7 · ABCDEFH   7 · ABCDEGH      8 · alle   7 · ABCDEGH      8 · alle     37
-VR        5 · CDEGH   7 · ABCDEFG    6 · ABCEGH    6 · BDEFGH     5 · BDEFH     29
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     5 · ABCDEFGH · 62525633  3 · ABCDEFGH · 24445232  3 · ABCDEFGH · 23542252  5 · ABCDEFGH · 33653652  2 · ABCDEFGH · 26243334  18 · Plätze
+HF                 7 · ABCDEFH              7 · ABCDEGH                 8 · alle              7 · ABCDEGH                 8 · alle  37 · Kreuze
+VR                   5 · CDEGH              7 · ABCDEFG               6 · ABCEGH               6 · BDEFGH                5 · BDEFH  29 · Kreuze
 
 Platz 4. · Nr. 116 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     4 · 45254455  5 · 53636526  4 · 55454424  4 · 55422425  3 · 35432426     20
-HF        5 · BDEGH    6 · BCDEFG     5 · ACDEH      4 · BCDF     5 · ACEGH     25
-VR       6 · ABDEFH     5 · ABCFH   7 · ABCDEFH    6 · ABCDFG      8 · alle     32
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     4 · ABCDEFGH · 45254455  5 · ABCDEFGH · 53636526  4 · ABCDEFGH · 55454424  4 · ABCDEFGH · 55422425  3 · ABCDEFGH · 35432426  20 · Plätze
+HF                   5 · BDEGH               6 · BCDEFG                5 · ACDEH                 4 · BCDF                5 · ACEGH  25 · Kreuze
+VR                  6 · ABDEFH                5 · ABCFH              7 · ABCDEFH               6 · ABCDFG                 8 · alle  32 · Kreuze
 
 Platz 5. · Nr. 123 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     3 · 56436344  4 · 45264465  5 · 46366545  6 · 26566566  6 · 64326265     24
-HF         8 · alle     5 · BDFGH    6 · BCDEFG   7 · BCDEFGH   7 · ABCDEFG     33
-VR      7 · ACDEFGH      8 · alle   7 · ACDEFGH   7 · ABCDEFH    6 · BDEFGH     35
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     3 · ABCDEFGH · 56436344  4 · ABCDEFGH · 45264465  5 · ABCDEFGH · 46366545  6 · ABCDEFGH · 26566566  6 · ABCDEFGH · 64326265  24 · Plätze
+HF                    8 · alle                5 · BDFGH               6 · BCDEFG              7 · BCDEFGH              7 · ABCDEFG  33 · Kreuze
+VR                 7 · ACDEFGH                 8 · alle              7 · ACDEFGH              7 · ABCDEFH               6 · BDEFGH  35 · Kreuze
 
 Platz 6. · Nr. 113 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     6 · 34362566  6 · 66553644  6 · 64635666  3 · 64334243  5 · 53664543     26
-HF         8 · alle      8 · alle      8 · alle      8 · alle      8 · alle     40
-VR         8 · alle      8 · alle   7 · ABCEFGH      8 · alle   7 · ABDEFGH     38
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     6 · ABCDEFGH · 34362566  6 · ABCDEFGH · 66553644  6 · ABCDEFGH · 64635666  3 · ABCDEFGH · 64334243  5 · ABCDEFGH · 53664543  26 · Plätze
+HF                    8 · alle                 8 · alle                 8 · alle                 8 · alle                 8 · alle  40 · Kreuze
+VR                    8 · alle                 8 · alle              7 · ABCEFGH                 8 · alle              7 · ABDEFGH  38 · Kreuze
 
 Platz 7. · Nr. 120 ·
-Runde                                                                           LW        TG         WW        SF         QS  Summe
-------------------------------------------------------------------------  --------  --------  ---------  --------  ---------  -----
-HF                                                                         3 · ACF  4 · ACGH  5 · ABEFH  4 · AEFH  5 · BCDFH     21
+Runde                                                                           LW        TG         WW        SF         QS        Summe
+------------------------------------------------------------------------  --------  --------  ---------  --------  ---------  -----------
+HF                                                                         3 · ACF  4 · ACGH  5 · ABEFH  4 · AEFH  5 · BCDFH  21 · Kreuze
 Ausgeschieden im Halbfinale: 21 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                        8 · alle  8 · alle   8 · alle  8 · alle   8 · alle     40
+VR                                                                        8 · alle  8 · alle   8 · alle  8 · alle   8 · alle  40 · Kreuze
 
 Platz 8. · Nr. 105 ·
-Runde                                                                          LW         TG         WW           SF     QS  Summe
------------------------------------------------------------------------  --------  ---------  ---------  -----------  -----  -----
-HF                                                                          1 · G    3 · AEF      1 · G       2 · AG    0 ·      7
+Runde                                                                          LW         TG         WW           SF     QS        Summe
+-----------------------------------------------------------------------  --------  ---------  ---------  -----------  -----  -----------
+HF                                                                          1 · G    3 · AEF      1 · G       2 · AG    0 ·   7 · Kreuze
 Ausgeschieden im Halbfinale: 7 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       4 · CFGH  5 · BCDEH  5 · BCDFG  7 · ABCEFGH  1 · C     22
+VR                                                                       4 · CFGH  5 · BCDEH  5 · BCDFG  7 · ABCEFGH  1 · C  22 · Kreuze
 
 Platz 9.–12. · Nr. 103 ·
-Runde                                                                          LW        TG        WW        SF        QS  Summe
------------------------------------------------------------------------  --------  --------  --------  --------  --------  -----
-HF                                                                            0 ·       0 ·       0 ·       0 ·       0 ·      0
+Runde                                                                          LW        TG        WW        SF        QS        Summe
+-----------------------------------------------------------------------  --------  --------  --------  --------  --------  -----------
+HF                                                                            0 ·       0 ·       0 ·       0 ·       0 ·   0 · Kreuze
 Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       8 · alle  8 · alle  8 · alle  8 · alle  8 · alle     40
+VR                                                                       8 · alle  8 · alle  8 · alle  8 · alle  8 · alle  40 · Kreuze
 
 Platz 9.–12. · Nr. 106 ·
-Runde                                                                             LW       TG          WW         SF       QS  Summe
------------------------------------------------------------------------  -----------  -------  ----------  ---------  -------  -----
-HF                                                                               0 ·      0 ·         0 ·        0 ·      0 ·      0
+Runde                                                                             LW       TG          WW         SF       QS        Summe
+-----------------------------------------------------------------------  -----------  -------  ----------  ---------  -------  -----------
+HF                                                                               0 ·      0 ·         0 ·        0 ·      0 ·   0 · Kreuze
 Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       7 · ABCEFGH  3 · ABD  6 · ABDEFG  5 · ABDEH  3 · ACE     24
+VR                                                                       7 · ABCEFGH  3 · ABD  6 · ABDEFG  5 · ABDEH  3 · ACE  24 · Kreuze
 
 Platz 9.–12. · Nr. 112 ·
-Runde                                                                           LW         TG           WW           SF           QS  Summe
------------------------------------------------------------------------  ---------  ---------  -----------  -----------  -----------  -----
-HF                                                                             0 ·        0 ·          0 ·          0 ·          0 ·      0
+Runde                                                                           LW         TG           WW           SF           QS        Summe
+-----------------------------------------------------------------------  ---------  ---------  -----------  -----------  -----------  -----------
+HF                                                                             0 ·        0 ·          0 ·          0 ·          0 ·   0 · Kreuze
 Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       5 · CDEFG  5 · ACEGH  7 · ABCDEGH  7 · ACDEFGH  7 · ABCDFGH     31
+VR                                                                       5 · CDEFG  5 · ACEGH  7 · ABCDEGH  7 · ACDEFGH  7 · ABCDFGH  31 · Kreuze
 
 Platz 9.–12. · Nr. 114 ·
-Runde                                                                          LW        TG        WW        SF        QS  Summe
------------------------------------------------------------------------  --------  --------  --------  --------  --------  -----
-HF                                                                            0 ·       0 ·       0 ·       0 ·       0 ·      0
+Runde                                                                          LW        TG        WW        SF        QS        Summe
+-----------------------------------------------------------------------  --------  --------  --------  --------  --------  -----------
+HF                                                                            0 ·       0 ·       0 ·       0 ·       0 ·   0 · Kreuze
 Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       8 · alle  8 · alle  8 · alle  8 · alle  8 · alle     40
+VR                                                                       8 · alle  8 · alle  8 · alle  8 · alle  8 · alle  40 · Kreuze
 
 Platz 13. · Nr. 102 ·
-Runde                                                                              LW      TG       WW         SF         QS  Summe
---------------------------------------------------------------------------  ---------  ------  -------  ---------  ---------  -----
-VR                                                                          5 · ABEGH  2 · FG  3 · CDH  5 · ABCGH  5 · ACEGH     20
+Runde                                                                              LW      TG       WW         SF         QS        Summe
+--------------------------------------------------------------------------  ---------  ------  -------  ---------  ---------  -----------
+VR                                                                          5 · ABEGH  2 · FG  3 · CDH  5 · ABCGH  5 · ACEGH  20 · Kreuze
 Ausgeschieden in der Vorrunde: 20 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 14. · Nr. 107 ·
-Runde                                                                            LW          TG      WW     SF        QS  Summe
---------------------------------------------------------------------------  -------  ----------  ------  -----  --------  -----
-VR                                                                          3 · BDF  6 · BCDEGH  2 · FG  1 · E  4 · ABDF     16
+Runde                                                                            LW          TG      WW     SF        QS        Summe
+--------------------------------------------------------------------------  -------  ----------  ------  -----  --------  -----------
+VR                                                                          3 · BDF  6 · BCDEGH  2 · FG  1 · E  4 · ABDF  16 · Kreuze
 Ausgeschieden in der Vorrunde: 16 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 15.–16. · Nr. 118 ·
-Runde                                                                           LW   TG      WW       SF       QS  Summe
---------------------------------------------------------------------------  ------  ---  ------  -------  -------  -----
-VR                                                                          2 · AD  0 ·  2 · AG  3 · CFG  3 · ABC     10
+Runde                                                                           LW   TG      WW       SF       QS        Summe
+--------------------------------------------------------------------------  ------  ---  ------  -------  -------  -----------
+VR                                                                          2 · AD  0 ·  2 · AG  3 · CFG  3 · ABC  10 · Kreuze
 Ausgeschieden in der Vorrunde: 10 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 15.–16. · Nr. 122 ·
-Runde                                                                           LW       TG      WW   SF       QS  Summe
---------------------------------------------------------------------------  ------  -------  ------  ---  -------  -----
-VR                                                                          2 · BF  3 · DGH  2 · DE  0 ·  3 · DFG     10
+Runde                                                                           LW       TG      WW   SF       QS        Summe
+--------------------------------------------------------------------------  ------  -------  ------  ---  -------  -----------
+VR                                                                          2 · BF  3 · DGH  2 · DE  0 ·  3 · DFG  10 · Kreuze
 Ausgeschieden in der Vorrunde: 10 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 17. · Nr. 110 ·
-Runde                                                                          LW      TG     WW   SF       QS  Summe
--------------------------------------------------------------------------  ------  ------  -----  ---  -------  -----
-VR                                                                         2 · CG  2 · AF  1 · B  0 ·  3 · CEH      8
+Runde                                                                          LW      TG     WW   SF       QS       Summe
+-------------------------------------------------------------------------  ------  ------  -----  ---  -------  ----------
+VR                                                                         2 · CG  2 · AF  1 · B  0 ·  3 · CEH  8 · Kreuze
 Ausgeschieden in der Vorrunde: 8 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 18. · Nr. 119 ·
-Runde                                                                          LW   TG      WW      SF   QS  Summe
--------------------------------------------------------------------------  ------  ---  ------  ------  ---  -----
-VR                                                                         2 · AB  0 ·  2 · FH  2 · DG  0 ·      6
+Runde                                                                          LW   TG      WW      SF   QS       Summe
+-------------------------------------------------------------------------  ------  ---  ------  ------  ---  ----------
+VR                                                                         2 · AB  0 ·  2 · FH  2 · DG  0 ·  6 · Kreuze
 Ausgeschieden in der Vorrunde: 6 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 19. · Nr. 100 ·
-Runde                                                                       LW      TG     WW   SF     QS  Summe
--------------------------------------------------------------------------  ---  ------  -----  ---  -----  -----
-VR                                                                         0 ·  2 · EF  1 · E  0 ·  1 · G      4
+Runde                                                                       LW      TG     WW   SF     QS       Summe
+-------------------------------------------------------------------------  ---  ------  -----  ---  -----  ----------
+VR                                                                         0 ·  2 · EF  1 · E  0 ·  1 · G  4 · Kreuze
 Ausgeschieden in der Vorrunde: 4 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 101 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 108 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 109 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 111 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 115 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
@@ -8326,7 +8326,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <main>
 <h1>Zufall – Wertungen je Paar</h1>
 <nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Wertungen je Paar</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-runde-2.html">Halbfinale</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
-<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.</p>
+<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.</p>
 <p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H</p>
 <p class="hinweis">VR = Vorrunde, HF = Halbfinale, ER = Endrunde</p>
 <p class="hinweis">LW = LW, TG = TG, WW = WW, SF = SF, QS = QS</p>
@@ -8336,9 +8336,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">11111111</span></td><td class="zahl">5</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">11111111</span></td><td class="zahl">5<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-121">
@@ -8347,9 +8347,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">23643222</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">32322353</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">32223333</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">42245334</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">42555652</span></td><td class="zahl">12</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABDEFGH</span></td><td class="zahl">37</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDEH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">35</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">23643222</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">32322353</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">32223333</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">42245334</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">42555652</span></td><td class="zahl">12<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABDEFGH</span></td><td class="zahl">37<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDEH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">35<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-104">
@@ -8358,9 +8358,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">62525633</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">24445232</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">23542252</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">33653652</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">26243334</span></td><td class="zahl">18</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">37</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">CDEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFG</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCEGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BDEFGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BDEFH</span></td><td class="zahl">29</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">62525633</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">24445232</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">23542252</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">33653652</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">26243334</span></td><td class="zahl">18<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">37<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">CDEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFG</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCEGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BDEFGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BDEFH</span></td><td class="zahl">29<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-116">
@@ -8369,9 +8369,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">45254455</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">53636526</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">55454424</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">55422425</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">35432426</span></td><td class="zahl">20</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">BDEGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACDEH</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">BCDF</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="zahl">25</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">ABDEFH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABCFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDFG</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">32</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">45254455</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">53636526</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">55454424</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">55422425</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">35432426</span></td><td class="zahl">20<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">BDEGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACDEH</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">BCDF</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="zahl">25<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">ABDEFH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABCFH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABCDFG</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">32<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-123">
@@ -8380,9 +8380,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">56436344</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">45264465</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">46366545</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">26566566</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">64326265</span></td><td class="zahl">24</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BDFGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEFG</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">BCDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFG</span></td><td class="zahl">33</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BDEFGH</span></td><td class="zahl">35</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">56436344</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">45264465</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">46366545</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">26566566</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">64326265</span></td><td class="zahl">24<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BDFGH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEFG</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">BCDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFG</span></td><td class="zahl">33<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEFH</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BDEFGH</span></td><td class="zahl">35<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-113">
@@ -8391,9 +8391,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">34362566</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">66553644</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">64635666</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">64334243</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">53664543</span></td><td class="zahl">26</td></tr>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABDEFGH</span></td><td class="zahl">38</td></tr>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">34362566</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">66553644</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">64635666</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">64334243</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln wr">ABCDEFGH</span><br><span class="einzeln">53664543</span></td><td class="zahl">26<br><span class="einzeln">Plätze</span></td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABDEFGH</span></td><td class="zahl">38<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-120">
@@ -8402,9 +8402,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">ACF</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">ACGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABEFH</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">AEFH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDFH</span></td><td class="zahl">21</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">ACF</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">ACGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABEFH</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">AEFH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDFH</span></td><td class="zahl">21<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 21 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-105">
@@ -8413,9 +8413,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">AEF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AG</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">7</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">AEF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AG</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">7<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 7 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">CFGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDEH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDFG</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">C</span></td><td class="zahl">22</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">CFGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDEH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">BCDFG</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">C</span></td><td class="zahl">22<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-103">
@@ -8424,9 +8424,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-106">
@@ -8435,9 +8435,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ABD</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABDEH</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ACE</span></td><td class="zahl">24</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCEFGH</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ABD</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">ABDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABDEH</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ACE</span></td><td class="zahl">24<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-112">
@@ -8446,9 +8446,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">CDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDFGH</span></td><td class="zahl">31</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">CDEFG</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDEGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDEFGH</span></td><td class="mitte"><strong>7</strong><br><span class="einzeln">ABCDFGH</span></td><td class="zahl">31<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-114">
@@ -8457,9 +8457,9 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Halbfinale">HF</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.</td></tr>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="mitte"><strong>8</strong><br><span class="einzeln">alle</span></td><td class="zahl">40<br><span class="einzeln">Kreuze</span></td></tr>
 </tbody>
 </table>
 <table class="liste karte" id="t1-w-102">
@@ -8468,7 +8468,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">ABEGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CDH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABCGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="zahl">20</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">ABEGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CDH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ABCGH</span></td><td class="mitte"><strong>5</strong><br><span class="einzeln">ACEGH</span></td><td class="zahl">20<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 20 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8478,7 +8478,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BDF</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FG</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">E</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">ABDF</span></td><td class="zahl">16</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BDF</span></td><td class="mitte"><strong>6</strong><br><span class="einzeln">BCDEGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FG</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">E</span></td><td class="mitte"><strong>4</strong><br><span class="einzeln">ABDF</span></td><td class="zahl">16<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 16 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8488,7 +8488,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">AD</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CFG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ABC</span></td><td class="zahl">10</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">AD</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CFG</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">ABC</span></td><td class="zahl">10<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 10 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8498,7 +8498,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">BF</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">DGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">DE</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">DFG</span></td><td class="zahl">10</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">BF</span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">DGH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">DE</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">DFG</span></td><td class="zahl">10<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 10 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8508,7 +8508,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">CG</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">B</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CEH</span></td><td class="zahl">8</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">CG</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">AF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">B</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>3</strong><br><span class="einzeln">CEH</span></td><td class="zahl">8<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 8 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8518,7 +8518,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">AB</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">DG</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">6</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">AB</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">FH</span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">DG</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">6<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 6 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8528,7 +8528,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">EF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">E</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="zahl">4</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>2</strong><br><span class="einzeln">EF</span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">E</span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>1</strong><br><span class="einzeln">G</span></td><td class="zahl">4<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 4 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8538,7 +8538,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8548,7 +8548,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8558,7 +8558,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8568,7 +8568,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8578,7 +8578,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="mitte"><abbr title="TG">TG</abbr></th><th scope="col" class="mitte"><abbr title="WW">WW</abbr></th><th scope="col" class="mitte"><abbr title="SF">SF</abbr></th><th scope="col" class="mitte"><abbr title="QS">QS</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0<br><span class="einzeln">Kreuze</span></td></tr>
 <tr class="aus"><td colspan="7">Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.</td></tr>
 </tbody>
 </table>
@@ -8597,165 +8597,165 @@ Vergleichslauf
 
 Zufall – Wertungen je Paar
 ==========================
-Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.
+Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten („alle“ = jeder). Endrunde: Platz im Tanz, darunter die Wertungsrichter und ihre Plätze. Kreuze: viele sind gut. Plätze: eine kleine Summe ist gut.
 Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H
 VR = Vorrunde, HF = Halbfinale, ER = Endrunde
 LW = LW, TG = TG, WW = WW, SF = SF, QS = QS
 
 Platz 1. · Nr. 117 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     1 · 11111111  1 · 11111111  1 · 11111111  1 · 11111111  1 · 11111111      5
-HF         8 · alle      8 · alle      8 · alle      8 · alle      8 · alle     40
-VR         8 · alle      8 · alle      8 · alle      8 · alle      8 · alle     40
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     1 · ABCDEFGH · 11111111  1 · ABCDEFGH · 11111111  1 · ABCDEFGH · 11111111  1 · ABCDEFGH · 11111111  1 · ABCDEFGH · 11111111   5 · Plätze
+HF                    8 · alle                 8 · alle                 8 · alle                 8 · alle                 8 · alle  40 · Kreuze
+VR                    8 · alle                 8 · alle                 8 · alle                 8 · alle                 8 · alle  40 · Kreuze
 
 Platz 2. · Nr. 121 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     2 · 23643222  2 · 32322353  2 · 32223333  2 · 42245334  4 · 42555652     12
-HF         8 · alle   7 · ABCDEFH   7 · ABCDFGH      8 · alle   7 · ABDEFGH     37
-VR       6 · ABCDEH      8 · alle    6 · ABCDFH   7 · ABCDEFH      8 · alle     35
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     2 · ABCDEFGH · 23643222  2 · ABCDEFGH · 32322353  2 · ABCDEFGH · 32223333  2 · ABCDEFGH · 42245334  4 · ABCDEFGH · 42555652  12 · Plätze
+HF                    8 · alle              7 · ABCDEFH              7 · ABCDFGH                 8 · alle              7 · ABDEFGH  37 · Kreuze
+VR                  6 · ABCDEH                 8 · alle               6 · ABCDFH              7 · ABCDEFH                 8 · alle  35 · Kreuze
 
 Platz 3. · Nr. 104 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     5 · 62525633  3 · 24445232  3 · 23542252  5 · 33653652  2 · 26243334     18
-HF      7 · ABCDEFH   7 · ABCDEGH      8 · alle   7 · ABCDEGH      8 · alle     37
-VR        5 · CDEGH   7 · ABCDEFG    6 · ABCEGH    6 · BDEFGH     5 · BDEFH     29
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     5 · ABCDEFGH · 62525633  3 · ABCDEFGH · 24445232  3 · ABCDEFGH · 23542252  5 · ABCDEFGH · 33653652  2 · ABCDEFGH · 26243334  18 · Plätze
+HF                 7 · ABCDEFH              7 · ABCDEGH                 8 · alle              7 · ABCDEGH                 8 · alle  37 · Kreuze
+VR                   5 · CDEGH              7 · ABCDEFG               6 · ABCEGH               6 · BDEFGH                5 · BDEFH  29 · Kreuze
 
 Platz 4. · Nr. 116 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     4 · 45254455  5 · 53636526  4 · 55454424  4 · 55422425  3 · 35432426     20
-HF        5 · BDEGH    6 · BCDEFG     5 · ACDEH      4 · BCDF     5 · ACEGH     25
-VR       6 · ABDEFH     5 · ABCFH   7 · ABCDEFH    6 · ABCDFG      8 · alle     32
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     4 · ABCDEFGH · 45254455  5 · ABCDEFGH · 53636526  4 · ABCDEFGH · 55454424  4 · ABCDEFGH · 55422425  3 · ABCDEFGH · 35432426  20 · Plätze
+HF                   5 · BDEGH               6 · BCDEFG                5 · ACDEH                 4 · BCDF                5 · ACEGH  25 · Kreuze
+VR                  6 · ABDEFH                5 · ABCFH              7 · ABCDEFH               6 · ABCDFG                 8 · alle  32 · Kreuze
 
 Platz 5. · Nr. 123 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     3 · 56436344  4 · 45264465  5 · 46366545  6 · 26566566  6 · 64326265     24
-HF         8 · alle     5 · BDFGH    6 · BCDEFG   7 · BCDEFGH   7 · ABCDEFG     33
-VR      7 · ACDEFGH      8 · alle   7 · ACDEFGH   7 · ABCDEFH    6 · BDEFGH     35
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     3 · ABCDEFGH · 56436344  4 · ABCDEFGH · 45264465  5 · ABCDEFGH · 46366545  6 · ABCDEFGH · 26566566  6 · ABCDEFGH · 64326265  24 · Plätze
+HF                    8 · alle                5 · BDFGH               6 · BCDEFG              7 · BCDEFGH              7 · ABCDEFG  33 · Kreuze
+VR                 7 · ACDEFGH                 8 · alle              7 · ACDEFGH              7 · ABCDEFH               6 · BDEFGH  35 · Kreuze
 
 Platz 6. · Nr. 113 ·
-Runde            LW            TG            WW            SF            QS  Summe
------  ------------  ------------  ------------  ------------  ------------  -----
-ER     6 · 34362566  6 · 66553644  6 · 64635666  3 · 64334243  5 · 53664543     26
-HF         8 · alle      8 · alle      8 · alle      8 · alle      8 · alle     40
-VR         8 · alle      8 · alle   7 · ABCEFGH      8 · alle   7 · ABDEFGH     38
+Runde                       LW                       TG                       WW                       SF                       QS        Summe
+-----  -----------------------  -----------------------  -----------------------  -----------------------  -----------------------  -----------
+ER     6 · ABCDEFGH · 34362566  6 · ABCDEFGH · 66553644  6 · ABCDEFGH · 64635666  3 · ABCDEFGH · 64334243  5 · ABCDEFGH · 53664543  26 · Plätze
+HF                    8 · alle                 8 · alle                 8 · alle                 8 · alle                 8 · alle  40 · Kreuze
+VR                    8 · alle                 8 · alle              7 · ABCEFGH                 8 · alle              7 · ABDEFGH  38 · Kreuze
 
 Platz 7. · Nr. 120 ·
-Runde                                                                           LW        TG         WW        SF         QS  Summe
-------------------------------------------------------------------------  --------  --------  ---------  --------  ---------  -----
-HF                                                                         3 · ACF  4 · ACGH  5 · ABEFH  4 · AEFH  5 · BCDFH     21
+Runde                                                                           LW        TG         WW        SF         QS        Summe
+------------------------------------------------------------------------  --------  --------  ---------  --------  ---------  -----------
+HF                                                                         3 · ACF  4 · ACGH  5 · ABEFH  4 · AEFH  5 · BCDFH  21 · Kreuze
 Ausgeschieden im Halbfinale: 21 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                        8 · alle  8 · alle   8 · alle  8 · alle   8 · alle     40
+VR                                                                        8 · alle  8 · alle   8 · alle  8 · alle   8 · alle  40 · Kreuze
 
 Platz 8. · Nr. 105 ·
-Runde                                                                          LW         TG         WW           SF     QS  Summe
------------------------------------------------------------------------  --------  ---------  ---------  -----------  -----  -----
-HF                                                                          1 · G    3 · AEF      1 · G       2 · AG    0 ·      7
+Runde                                                                          LW         TG         WW           SF     QS        Summe
+-----------------------------------------------------------------------  --------  ---------  ---------  -----------  -----  -----------
+HF                                                                          1 · G    3 · AEF      1 · G       2 · AG    0 ·   7 · Kreuze
 Ausgeschieden im Halbfinale: 7 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       4 · CFGH  5 · BCDEH  5 · BCDFG  7 · ABCEFGH  1 · C     22
+VR                                                                       4 · CFGH  5 · BCDEH  5 · BCDFG  7 · ABCEFGH  1 · C  22 · Kreuze
 
 Platz 9.–12. · Nr. 103 ·
-Runde                                                                          LW        TG        WW        SF        QS  Summe
------------------------------------------------------------------------  --------  --------  --------  --------  --------  -----
-HF                                                                            0 ·       0 ·       0 ·       0 ·       0 ·      0
+Runde                                                                          LW        TG        WW        SF        QS        Summe
+-----------------------------------------------------------------------  --------  --------  --------  --------  --------  -----------
+HF                                                                            0 ·       0 ·       0 ·       0 ·       0 ·   0 · Kreuze
 Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       8 · alle  8 · alle  8 · alle  8 · alle  8 · alle     40
+VR                                                                       8 · alle  8 · alle  8 · alle  8 · alle  8 · alle  40 · Kreuze
 
 Platz 9.–12. · Nr. 106 ·
-Runde                                                                             LW       TG          WW         SF       QS  Summe
------------------------------------------------------------------------  -----------  -------  ----------  ---------  -------  -----
-HF                                                                               0 ·      0 ·         0 ·        0 ·      0 ·      0
+Runde                                                                             LW       TG          WW         SF       QS        Summe
+-----------------------------------------------------------------------  -----------  -------  ----------  ---------  -------  -----------
+HF                                                                               0 ·      0 ·         0 ·        0 ·      0 ·   0 · Kreuze
 Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       7 · ABCEFGH  3 · ABD  6 · ABDEFG  5 · ABDEH  3 · ACE     24
+VR                                                                       7 · ABCEFGH  3 · ABD  6 · ABDEFG  5 · ABDEH  3 · ACE  24 · Kreuze
 
 Platz 9.–12. · Nr. 112 ·
-Runde                                                                           LW         TG           WW           SF           QS  Summe
------------------------------------------------------------------------  ---------  ---------  -----------  -----------  -----------  -----
-HF                                                                             0 ·        0 ·          0 ·          0 ·          0 ·      0
+Runde                                                                           LW         TG           WW           SF           QS        Summe
+-----------------------------------------------------------------------  ---------  ---------  -----------  -----------  -----------  -----------
+HF                                                                             0 ·        0 ·          0 ·          0 ·          0 ·   0 · Kreuze
 Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       5 · CDEFG  5 · ACEGH  7 · ABCDEGH  7 · ACDEFGH  7 · ABCDFGH     31
+VR                                                                       5 · CDEFG  5 · ACEGH  7 · ABCDEGH  7 · ACDEFGH  7 · ABCDFGH  31 · Kreuze
 
 Platz 9.–12. · Nr. 114 ·
-Runde                                                                          LW        TG        WW        SF        QS  Summe
------------------------------------------------------------------------  --------  --------  --------  --------  --------  -----
-HF                                                                            0 ·       0 ·       0 ·       0 ·       0 ·      0
+Runde                                                                          LW        TG        WW        SF        QS        Summe
+-----------------------------------------------------------------------  --------  --------  --------  --------  --------  -----------
+HF                                                                            0 ·       0 ·       0 ·       0 ·       0 ·   0 · Kreuze
 Ausgeschieden im Halbfinale: 0 Kreuze, zum Weiterkommen waren 25 nötig.
-VR                                                                       8 · alle  8 · alle  8 · alle  8 · alle  8 · alle     40
+VR                                                                       8 · alle  8 · alle  8 · alle  8 · alle  8 · alle  40 · Kreuze
 
 Platz 13. · Nr. 102 ·
-Runde                                                                              LW      TG       WW         SF         QS  Summe
---------------------------------------------------------------------------  ---------  ------  -------  ---------  ---------  -----
-VR                                                                          5 · ABEGH  2 · FG  3 · CDH  5 · ABCGH  5 · ACEGH     20
+Runde                                                                              LW      TG       WW         SF         QS        Summe
+--------------------------------------------------------------------------  ---------  ------  -------  ---------  ---------  -----------
+VR                                                                          5 · ABEGH  2 · FG  3 · CDH  5 · ABCGH  5 · ACEGH  20 · Kreuze
 Ausgeschieden in der Vorrunde: 20 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 14. · Nr. 107 ·
-Runde                                                                            LW          TG      WW     SF        QS  Summe
---------------------------------------------------------------------------  -------  ----------  ------  -----  --------  -----
-VR                                                                          3 · BDF  6 · BCDEGH  2 · FG  1 · E  4 · ABDF     16
+Runde                                                                            LW          TG      WW     SF        QS        Summe
+--------------------------------------------------------------------------  -------  ----------  ------  -----  --------  -----------
+VR                                                                          3 · BDF  6 · BCDEGH  2 · FG  1 · E  4 · ABDF  16 · Kreuze
 Ausgeschieden in der Vorrunde: 16 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 15.–16. · Nr. 118 ·
-Runde                                                                           LW   TG      WW       SF       QS  Summe
---------------------------------------------------------------------------  ------  ---  ------  -------  -------  -----
-VR                                                                          2 · AD  0 ·  2 · AG  3 · CFG  3 · ABC     10
+Runde                                                                           LW   TG      WW       SF       QS        Summe
+--------------------------------------------------------------------------  ------  ---  ------  -------  -------  -----------
+VR                                                                          2 · AD  0 ·  2 · AG  3 · CFG  3 · ABC  10 · Kreuze
 Ausgeschieden in der Vorrunde: 10 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 15.–16. · Nr. 122 ·
-Runde                                                                           LW       TG      WW   SF       QS  Summe
---------------------------------------------------------------------------  ------  -------  ------  ---  -------  -----
-VR                                                                          2 · BF  3 · DGH  2 · DE  0 ·  3 · DFG     10
+Runde                                                                           LW       TG      WW   SF       QS        Summe
+--------------------------------------------------------------------------  ------  -------  ------  ---  -------  -----------
+VR                                                                          2 · BF  3 · DGH  2 · DE  0 ·  3 · DFG  10 · Kreuze
 Ausgeschieden in der Vorrunde: 10 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 17. · Nr. 110 ·
-Runde                                                                          LW      TG     WW   SF       QS  Summe
--------------------------------------------------------------------------  ------  ------  -----  ---  -------  -----
-VR                                                                         2 · CG  2 · AF  1 · B  0 ·  3 · CEH      8
+Runde                                                                          LW      TG     WW   SF       QS       Summe
+-------------------------------------------------------------------------  ------  ------  -----  ---  -------  ----------
+VR                                                                         2 · CG  2 · AF  1 · B  0 ·  3 · CEH  8 · Kreuze
 Ausgeschieden in der Vorrunde: 8 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 18. · Nr. 119 ·
-Runde                                                                          LW   TG      WW      SF   QS  Summe
--------------------------------------------------------------------------  ------  ---  ------  ------  ---  -----
-VR                                                                         2 · AB  0 ·  2 · FH  2 · DG  0 ·      6
+Runde                                                                          LW   TG      WW      SF   QS       Summe
+-------------------------------------------------------------------------  ------  ---  ------  ------  ---  ----------
+VR                                                                         2 · AB  0 ·  2 · FH  2 · DG  0 ·  6 · Kreuze
 Ausgeschieden in der Vorrunde: 6 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 19. · Nr. 100 ·
-Runde                                                                       LW      TG     WW   SF     QS  Summe
--------------------------------------------------------------------------  ---  ------  -----  ---  -----  -----
-VR                                                                         0 ·  2 · EF  1 · E  0 ·  1 · G      4
+Runde                                                                       LW      TG     WW   SF     QS       Summe
+-------------------------------------------------------------------------  ---  ------  -----  ---  -----  ----------
+VR                                                                         0 ·  2 · EF  1 · E  0 ·  1 · G  4 · Kreuze
 Ausgeschieden in der Vorrunde: 4 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 101 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 108 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 109 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 111 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 Platz 20.–24. · Nr. 115 ·
-Runde                                                                       LW   TG   WW   SF   QS  Summe
--------------------------------------------------------------------------  ---  ---  ---  ---  ---  -----
-VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·      0
+Runde                                                                       LW   TG   WW   SF   QS       Summe
+-------------------------------------------------------------------------  ---  ---  ---  ---  ---  ----------
+VR                                                                         0 ·  0 ·  0 ·  0 ·  0 ·  0 · Kreuze
 Ausgeschieden in der Vorrunde: 0 Kreuze, zum Weiterkommen waren 22 nötig.
 
 In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
