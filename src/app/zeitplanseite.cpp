@@ -173,6 +173,7 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     connect(m_regeln, &QPushButton::clicked, this, &ZeitplanSeite::zeigeRegeln);
     kopf->addWidget(m_regeln);
     m_drucken = knopf(tr("Drucken …"), this);
+    setzeDrucksymbol(m_drucken);
     m_veroeffentlichen = knopf(tr("Veröffentlichen …"), this);
     m_veroeffentlichen->setToolTip(tr("Die geplanten Zeiten festschreiben. An ihnen wird am Turniertag die Verspätung gemessen."));
     m_displays = knopf(tr("Displays …"), this);
@@ -234,7 +235,7 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     befehl(tr("Aus dem Plan nehmen"), tr("Gewählte Positionen in den Vorrat zurücklegen"), QKeySequence::Delete,
            [this] { entferneAuswahl(); }, true);
     zeile->addSpacing(12);
-    m_start = befehl(tr("Läuft jetzt"), tr("Turniertag: Der gewählte Block hat gerade begonnen; der laufende Block der Fläche endet damit"), {},
+    m_start = befehl(tr("Start melden"), tr("Turniertag: Der gewählte Block hat gerade begonnen; der laufende Block der Fläche endet damit"), {},
                      [this] { if (m_auswahl.size() == 1) starte(m_auswahl.first()); }, false);
     m_ende = befehl(tr("Beendet"), tr("Turniertag: Der gewählte Block ist zu Ende, ohne dass schon der nächste beginnt"), {},
                     [this] { if (m_auswahl.size() == 1) beende(m_auswahl.first()); }, false);
@@ -1612,7 +1613,7 @@ void ZeitplanSeite::zeigeMenue(int id, const QPoint &wo)
         uebernimmAuswahl({id});
     QMenu m(this);
     if (startHindernis(*m_k.v, id, jetzt()).empty())
-        m.addAction(tr("Läuft jetzt"), this, [this, id] { starte(id); });
+        m.addAction(tr("Start melden"), this, [this, id] { starte(id); });
     if (const Prognosezeit *l = lauf(id); l && l->stand == Prognosezeit::Stand::Laeuft)
         m.addAction(tr("Beendet"), this, [this, id] { beende(id); });
     if (const Istzeit *i = istzeitDerPosition(*m_k.v, id); i && !i->start.empty())

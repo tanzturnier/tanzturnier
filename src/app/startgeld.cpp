@@ -3,6 +3,7 @@
 #include "anzeigenamen.h"
 
 #include "sprache.h"
+#include "systemfarben.h"
 #include "druckoptionen.h"
 #include "vorschau.h"
 
@@ -158,6 +159,7 @@ StartgeldBereich::StartgeldBereich(const Veranstaltung &v, int starterId, QWidge
     m_meldung->setObjectName(QStringLiteral("warnung"));
     m_meldung->setWordWrap(true);
     m_quittung = new QPushButton(tr("&Quittung …"), this);
+    setzeDrucksymbol(m_quittung);
     m_quittung->setAutoDefault(false);
     m_quittung->setToolTip(tr("Quittung über alle Buchungen des Paares – öffnet die Vorschau"));
     auto *unten = new QHBoxLayout;
@@ -531,8 +533,10 @@ StartgeldFenster::StartgeldFenster(Veranstaltung &v, std::function<void()> geaen
     m_abrechnung->setToolTip(tr("Startgeld-Abrechnung der Veranstaltung – öffnet die Vorschau"));
     m_mitJournal = new QCheckBox(tr("Abrechnung mit &Buchungsjournal"), this);
     m_mitJournal->setChecked(true);
-    for (QPushButton *k : {m_quittung, m_abrechnung})
+    for (QPushButton *k : {m_quittung, m_abrechnung}) {
         k->setAutoDefault(false);
+        setzeDrucksymbol(k);
+    }
     auto *belege = new QHBoxLayout;
     belege->addWidget(m_mitJournal);
     belege->addStretch();

@@ -220,6 +220,7 @@ h2 { font-size: 1.1rem; margin: 1rem 0 .5rem; }
 .uebersicht tr.gut td.stand { color: var(--gut); }
 .uebersicht tr.warn td.stand { color: var(--warn); }
 .uebersicht tr.fehler td.stand { color: var(--fehler); }
+.uebersicht td.pfeil { width: 1.6rem; padding-left: 0; color: var(--leise); font-size: 1.3rem; text-align: right; }
 .uebersicht tr { cursor: pointer; }
 .stapel { display: flex; flex-direction: column; gap: .6rem; margin-top: 1rem; }
 
@@ -250,6 +251,11 @@ h2 { font-size: 1.1rem; margin: 1rem 0 .5rem; }
 
 @media (max-width: 480px) {
   .verbindung .text { max-width: 9em; white-space: normal; }
+  /* Platzfelder so breit wie möglich für den Daumen. */
+  main { padding-left: .5rem; padding-right: .5rem; }
+  .platzzeile { gap: .25rem; padding: .3rem; }
+  .platzzeile .nr { flex-basis: 2.1rem; font-size: 1.35rem; }
+  .platzknoepfe { gap: .2rem; }
 }
 @media (min-width: 700px) {
   .dialog-huelle { align-items: center; }

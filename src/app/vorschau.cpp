@@ -115,7 +115,7 @@ Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, c
             a->setToolTip(tr("Blattgröße und Lage stehen im Layout"));
         }
     leiste->addSeparator();
-    leiste->addAction(tr("Drucken …"), this, &Vorschau::drucken);
+    leiste->addAction(tr("Drucken …"), QKeySequence(QKeySequence::Print), this, &Vorschau::drucken);
     leiste->addAction(tr("Als PDF speichern …"), this, &Vorschau::alsPdf);
     auto *abstand = new QWidget(leiste);
     abstand->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
