@@ -6,17 +6,41 @@ Stand 2026-12-25. Quelltext in `mobil/android` (Kotlin) und `mobil/ios` (Swift).
 
 Die App ist eine Hülle um die Digi-Seite des Turnierrechners (`/digi`, siehe `digitale-wertung.md`). Gewertet wird in der Seite, die Oberfläche passt damit immer zur Fassung des Turnierrechners und die App muss selten aktualisiert werden. Die App ergänzt:
 
-- QR-Scan der Adresse oder der persönlichen PIN-Karte, sonst Adresse eintippen
+- Suche: Sie findet alle Turnierrechner im Netz von selbst (Bonjour) und hält zu jedem eine verschlüsselte Verbindung. Kein QR-Scan, keine Adresseingabe. Technik: `digitale-wertung.md`, Abschnitt „Digi-App: Suche und Verbindung“
+- Startseite: freigegebene Turniere aller Säle mit einem gemeinsamen PIN-Feld, sonst das Logo; dazu Digi-ID, IP-Adresse, WLAN-Name und Signalstärke
+- Feste Bindung an einen Turnierrechner und feste Zuordnung zu einem Wertungsrichter
 - Sperre: App lässt sich nicht ohne Freigabe-PIN verlassen (Grenzen siehe unten)
 - Bildschirm bleibt an, Akkustand geht an den Turnierrechner (im Browser fehlt beides ohne https)
+- Wertung über https; die App prüft das Zertifikat des Turnierrechners gegen dessen Fingerabdruck
 - Ist der Turnierrechner weg, versucht sie es alle drei Sekunden erneut. Eine offene Seite bleibt bei einer Störung stehen, Eingaben liegen wie im Browser auf dem Gerät. Nach einem Neustart der App braucht die Seite den Turnierrechner wieder.
-- Geladen werden nur Adressen aus dem Hallennetz (IPv4-Adresse, Rechnername, `.local`), fremde Seiten blockt sie.
+- Geladen wird nur die Seite des Turnierrechners, der die PIN angenommen hat, fremde Seiten blockt sie.
+
+## Ablauf für Wertungsrichter
+
+1. App öffnen. Solange nichts freigegeben ist, steht dort das Logo.
+2. Die Turnierleitung gibt die PINs eines Turniers oder eine Runde frei, das Turnier erscheint.
+3. PIN eingeben. Die App findet selbst heraus, zu welchem Saal sie gehört; passt sie zu mehreren, fragt sie nach.
+4. Werten und absenden. 10 s nach der Quittung oder mit „Fertig“ geht es zurück zur Startseite.
+5. Für die nächste Runde die PIN neu eingeben, ebenso wenn die Turnierleitung einen Bogen zur Korrektur öffnet.
+
+Ist das Digi einem Wertungsrichter fest zugeordnet, steht sein Name groß auf der Startseite und die Wertung öffnet sich ohne PIN, sobald sie freigegeben ist. Die App fragt nicht nach, ob das Gerät beim Richtigen liegt.
+
+## Digis verwalten (Turnierrechner)
+
+**Turnier → Digis …** oder **Digis …** im Reiter „Digis“ zeigt alle Digis, die sich bei diesem Rechner gemeldet haben:
+
+- Name vergeben („Tablet 3“)
+- **Fest binden**: Das Digi hört nur noch auf diesen Rechner. Meldet er sich 60 s nicht, ist es frei; kommt er zurück, gilt die Bindung wieder, außer es wird gerade woanders gewertet. Ein zweiter Rechner sieht „fest zugeordnet bei …“ und kann es nicht wegnehmen.
+- **Wertungsrichter zuordnen** bindet das Digi zugleich an diesen Rechner.
+- Lösen: am ersten Rechner oder im Menü am Digi.
+
+Die **Digi-ID** (etwa „K7M4“) steht auf der Startseite der App und in der Übersicht. Sie dient nur der Anzeige, intern zählt eine lange Gerätekennung. Vier Zeichen aus 28 ergeben 614.656 IDs: Bei 30 Digis haben mit 0,07 % Wahrscheinlichkeit zwei dieselbe, bei 100 mit 0,8 %. Dann hilft der vergebene Name. Auf iOS übersteht sie eine Neuinstallation (Schlüsselbund), auf Android bei gleichem Signaturschlüssel, nicht aber einen Werksreset.
 
 ## Bedienung für die Turnierleitung
 
-Nach dem Verbinden sperrt sich die App von selbst, danach bei jedem Start.
+Ab der ersten geglückten Verbindung sperrt sich die App von selbst, danach bei jedem Start.
 
-**Menü öffnen: fünfmal kurz (innerhalb von drei Sekunden) in die Ecke oben links tippen, dann die Freigabe-PIN eingeben.** Dort: zurück zur Wertung, Seite neu laden, anderer Turnierrechner, Sperre für dieses Gerät ab- oder einschalten, App beenden (iOS: freigeben). Nach fünf falschen PINs 30 Sekunden Pause.
+**Menü öffnen: fünfmal kurz (innerhalb von drei Sekunden) in die Ecke oben links tippen, dann die Freigabe-PIN eingeben.** Das geht auch auf der Startseite. Dort: zurück, Seite neu laden, Wertung verlassen, feste Bindung lösen, Adresse des Turnierrechners (Notlösung, falls die Suche nichts findet; sie steht in der Digi-Übersicht), WLAN-Namen anzeigen, Sperre für dieses Gerät ab- oder einschalten, App beenden (iOS: freigeben). Nach fünf falschen PINs 30 Sekunden Pause.
 
 Die Freigabe-PIN ist fest eingebaut und auf allen Geräten gleich (`FREIGABE_PIN` in `Kern.kt`, `freigabePin` in `Kern.swift`). Ändern heißt: beide Stellen anpassen und die Apps neu verteilen. Aus der APK lässt sie sich mit Fachkenntnis auslesen; sie schützt vor Versehen und Neugier, nicht vor Angreifern. Mit der PIN des Wertungsrichters hat sie nichts zu tun.
 
@@ -30,6 +54,15 @@ Die Freigabe-PIN ist fest eingebaut und auf allen Geräten gleich (`FREIGABE_PIN
 | iOS, privat | keine eigene; Geführter Zugriff von Hand (Dreifachklick) | Ende nur mit dem Code des Geführten Zugriffs, nicht mit der Freigabe-PIN |
 
 Mehr erlauben Android und iOS einer App auf einem privaten Gerät nicht.
+
+## WLAN-Name und Signalstärke
+
+| | Name | Signalstärke |
+|---|---|---|
+| Android | erst nach Freigabe des Standorts (Menü → „WLAN-Namen anzeigen“); auf Vereinsgeräten von selbst | ja |
+| iOS | nur, wenn mit `DIGI_WLANNAME=1` gebaut (`bauen.sh`); braucht in Apples Entwicklerkonto die Berechtigung „Access Wi-Fi Information“ und den Standort | nein, Apple gibt sie nicht heraus |
+
+Beide Systeme behandeln den WLAN-Namen als Standort. Ohne Freigabe steht dort ein Strich, alles andere funktioniert. iOS fragt beim ersten Start außerdem nach dem lokalen Netzwerk; ohne diese Erlaubnis findet die App keinen Turnierrechner.
 
 ## Vereinsgerät einrichten: Android
 
@@ -103,11 +136,23 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 
 ## Tests
 
-- `KernTest.kt` und `KernTests.swift`: Adressen, Fehlversuche, Geste; dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
+- `KernTest.kt`/`KernTests.swift` (Adressen, Digi-ID, Fehlversuche, Geste) und `ZentraleTest.kt`/`ZentraleTests.swift` (Bindung, 60-s-Regel, PIN-Frage, Startseite, Rückkehr): dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
 - `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät.
+
+### Probelauf am 2026-12-25
+
+Zwei `digi_testserver` („Saal 1“, „Saal 2“), iPhone 17 Pro im Simulator (iOS 26.5) und Pixel 10 Pro im Emulator (Android 17):
+
+- iOS: beide Rechner per Bonjour gefunden, PIN dem richtigen Saal zugeordnet, Endrunde gewertet und abgesendet, Rückkehr nach 10 s, feste Zuordnung ohne PIN, Abweisung des zweiten Rechners, Neustart der App mitten in der Runde ohne Verlust (fest zugeordnetes Digi), gleiche Digi-ID nach Neuinstallation, frei nach 60 s ohne Rechner, Bindung gilt nach dessen Rückkehr wieder. Ein Rechner mit falschem Zertifikats-Fingerabdruck wird nicht verbunden.
+- Android: Verbindung über die Notadresse, PIN, Wertung über https, Abgabe, Rückkehr, Korrektur mit neuer PIN-Eingabe, Bildschirm angeheftet.
+- Die Rechner waren dabei über den Bonjour-Dienst des Mac nur auf dem Mac selbst angemeldet. Die eigene Antwort des Programms wurde mit `dig` geprüft; außerdem fand die App im Simulator ein gleichzeitig laufendes Turnierprogramm auf demselben Mac.
 
 ## Offen
 
-- Kein TLS: Die App spricht wie der Browser Klartext im Hallennetz.
+- Auf echten Geräten ist die neue Suche und Verbindung nicht geprüft: Bonjour im Hallen-WLAN (manche Access Points filtern Multicast oder trennen die Geräte voneinander), WLAN ohne Internet, Ausschalten des Bildschirms.
+- Android: Suche per Bonjour ungeprüft, der Emulator empfängt kein Multicast. Ungeprüft sind auch mehrere Rechner zugleich, ein falsches Zertifikat, der Dunkelmodus und Android 8 und 9.
+- Nur in Tests, nicht von Hand geprüft: Auswahl, wenn eine PIN zu mehreren Sälen passt, und das Lösen der Bindung.
+- iOS: WLAN-Name mit Apples Berechtigung ungeprüft.
+
 - iOS: mit Xcode auf dem Mac gebaut, eine Wertung von Hand durchgespielt (Rückmeldung vom Anwender, 2026-12-25). Offen: Sperre auf einem betreuten iPhone, Workflow `mobil`.
-- Android: Sperre als Vereinsgerät im Emulator geprüft (Android 9: Home, Übersicht, Zurück und fremde Apps blockiert, falsche und richtige PIN, Beenden, nach einem Neustart wieder gesperrt). Probe auf echten Geräten steht aus, ebenso QR-Scan mit Kamera.
+- Android: Sperre als Vereinsgerät im Emulator geprüft (Android 9: Home, Übersicht, Zurück und fremde Apps blockiert, falsche und richtige PIN, Beenden, nach einem Neustart wieder gesperrt). Probe auf echten Geräten steht aus.

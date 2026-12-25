@@ -1,5 +1,6 @@
 package de.tanzturnier.digi
 
+import android.Manifest
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.admin.DeviceAdminReceiver
@@ -57,6 +58,8 @@ class Sperre(private val a: Activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
             dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO)
         dpm.addUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT) // im abgesicherten Modus liefe die App nicht
+        for (r in listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) // für den WLAN-Namen
+            dpm.setPermissionGrantState(admin, a.packageName, r, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
         schalteStartbildschirm(true)
         val filter = IntentFilter(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)

@@ -94,6 +94,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     stichrundendialog.cpp
     digiseite.cpp
     digiseite.h
+    digiuebersicht.cpp
+    digiuebersicht.h
     checkin.h
     checkin.cpp
     checkinselbsttest.cpp

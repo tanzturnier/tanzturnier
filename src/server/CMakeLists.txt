@@ -2,9 +2,10 @@ add_library(server STATIC webserver.h webserver.cpp monitorfolge.h monitorfolge.
     leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
     zeitplananzeige.h zeitplananzeige.cpp antwortsprache.h antwortsprache.cpp
     digidienst.h digidienst.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp
+    digisuche.h digisuche.cpp digiverbindungen.h digiverbindungen.cpp
     qr/qrcode.h qr/qrcode.cpp)
 target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_link_libraries(server PUBLIC kern texte daten http Qt6::Core Qt6::Network Qt6::WebSockets)
+target_link_libraries(server PUBLIC kern texte daten http netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
 # Weboberfläche für Tablets und Monitore, vollständig eingebettet (offline).
 qt_add_resources(server web
@@ -41,6 +42,16 @@ if(BUILD_TESTING)
     add_executable(tst_digi tst_digi.cpp)
     target_link_libraries(tst_digi PRIVATE server Qt6::Test Qt6::Network Qt6::WebSockets)
     add_test(NAME tst_digi COMMAND tst_digi)
+
+    # Suche der Digi-App im Netz (Bonjour).
+    add_executable(tst_digisuche tst_digisuche.cpp)
+    target_link_libraries(tst_digisuche PRIVATE server Qt6::Test Qt6::Network)
+    add_test(NAME tst_digisuche COMMAND tst_digisuche)
+
+    # Ständige Verbindungen zu den Digis: PIN-Frage, Schein, Bindung, Lebenszeichen.
+    add_executable(tst_digiverbindungen tst_digiverbindungen.cpp)
+    target_link_libraries(tst_digiverbindungen PRIVATE server Qt6::Test Qt6::Network Qt6::WebSockets)
+    add_test(NAME tst_digiverbindungen COMMAND tst_digiverbindungen)
 
     add_executable(tst_digiajs tst_digiajs.cpp)
     target_link_libraries(tst_digiajs PRIVATE server Qt6::Test Qt6::Network)

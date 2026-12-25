@@ -1,6 +1,7 @@
 #include "digiseite.h"
 
 #include "anzeigenamen.h"
+#include "digiuebersicht.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "kern/rundenablauf.h"
@@ -52,6 +53,12 @@ QString artText(const QString &art)
         {"abmeldung", QObject::tr("Abmeldung")},
         {"verdraengt", QObject::tr("Gerät ersetzt")},
         {"pins_neu", QObject::tr("Neue PINs")},
+        {"pins_frei", QObject::tr("PINs freigegeben")},
+        {"pins_gesperrt", QObject::tr("PIN-Freigabe zurückgenommen")},
+        {"digi_gebunden", QObject::tr("Digi fest gebunden")},
+        {"digi_zugeordnet", QObject::tr("Digi zugeordnet")},
+        {"digi_geloest", QObject::tr("Digi gelöst")},
+        {"digi_benannt", QObject::tr("Digi benannt")},
         {"freigabe", QObject::tr("Freigabe")},
         {"freigabe_ersetzt", QObject::tr("Freigabe ersetzt")},
         {"sperre", QObject::tr("Sperre der Runde")},
@@ -337,7 +344,9 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     m_qr = new QLabel;
     oben->addWidget(m_qr);
     auto *info = new QVBoxLayout;
-    info->addWidget(new QLabel(tr("Geräte mit dem Turnier-WLAN verbinden, QR-Code scannen und mit PIN anmelden.")));
+    info->addWidget(new QLabel(tr("Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs "
+                                   "freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden.")));
+    qobject_cast<QLabel *>(info->itemAt(0)->widget())->setWordWrap(true);
     m_adresse = new QComboBox;
     info->addWidget(m_adresse);
     m_pins = new QCheckBox(tr("PINs anzeigen"));
@@ -352,6 +361,11 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     auto *aktionen = new QHBoxLayout;
     m_frei = new QPushButton(tr("Runde freigeben"));
     m_sperren = new QPushButton(tr("Runde sperren"));
+    m_pinFrei = new QPushButton(tr("PINs freigeben"));
+    m_pinFrei->setObjectName(QStringLiteral("digiPinFrei"));
+    m_pinFrei->setToolTip(tr("Zeigt das Turnier auf der Startseite der Digi-App. Die Wertungsrichter können sich dann schon vor "
+                             "der ersten Runde anmelden. Mit der Freigabe einer Runde geschieht das von selbst."));
+    aktionen->addWidget(m_pinFrei);
     aktionen->addWidget(m_frei);
     aktionen->addWidget(m_sperren);
     aktionen->addStretch();
@@ -409,6 +423,11 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
                           "gekoppelte Geräte widerrufen"));
     unten->addWidget(tablet);
     connect(tablet, &QPushButton::clicked, this, [this] { zeigeTabletDialog(*m_k.server, this); });
+    auto *digis = new QPushButton(tr("Digis …"));
+    digis->setObjectName(QStringLiteral("digisKnopf"));
+    digis->setToolTip(tr("Alle Geräte mit der Digi-App im Netz: benennen, fest an diesen Rechner binden, einem Wertungsrichter zuordnen"));
+    unten->addWidget(digis);
+    connect(digis, &QPushButton::clicked, this, [this] { zeigeDigiUebersicht(*m_k.server, window()); });
     auto *pinListe = new QPushButton(tr("WR-PIN-Liste drucken …"));
     setzeDrucksymbol(pinListe);
     auto *protokoll = new QPushButton(tr("Protokoll …"));
@@ -486,6 +505,12 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         if (d.gibFrei(m_id, turnier()->ablauf.runde, &fehler).isEmpty())
             Systemmeldung::information(this, tr("Freigabe"), kernText(fehler));
         m_tanzVonHand = false; // AJS: die Anzeige springt auf den eben freigegebenen Tanz
+        aktualisiere();
+    });
+    connect(m_pinFrei, &QPushButton::clicked, this, [this] {
+        auto &d = m_k.server->digi();
+        d.setzeVeranstaltung(*m_k.v);
+        d.setzePinFreigabe(m_id, !d.pinsFrei(m_id), qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
         aktualisiere();
     });
     connect(m_sperren, &QPushButton::clicked, this, [this] {
@@ -732,6 +757,9 @@ void DigiSeite::aktualisiere()
     m_frei->setText(!ajs ? tr("Runde freigeben")
                     : naechster < 0 ? tr("Alle Tänze freigegeben")
                                     : tr("Tanz freigeben: %1").arg(anzeigeTanz(taenze[static_cast<size_t>(naechster)])));
+    m_pinFrei->setText(d.pinsFrei(m_id) ? tr("PIN-Freigabe zurücknehmen") : tr("PINs freigeben"));
+    const Turnierzustand zustand = turnierstand(*t).zustand;
+    m_pinFrei->setEnabled(m_k.server->port() && zustand != Turnierzustand::Abgeschlossen && zustand != Turnierzustand::Ausgefallen);
     QString grund;
     if (!m_k.server->port())
         grund = tr("Webserver nicht gestartet.");

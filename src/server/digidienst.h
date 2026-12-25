@@ -27,6 +27,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -254,6 +255,51 @@ public:
     // entwurf_verwerfen | binden | loesen | geraetename | tanz_freigeben.
     Antwort verwaltungsAktion(const QJsonObject &anfrage);
 
+    // --- PIN-Freigabe je Turnier (Digi-App) ---------------------------------
+    // Freigegebene Turniere zeigt die App auf ihrer Startseite; erst dann nimmt
+    // sie eine PIN an. Die Freigabe einer Runde gibt die PINs des Turniers mit
+    // frei. Die Anmeldung im Browser hängt nicht daran.
+    bool setzePinFreigabe(int turnierId, bool frei, const QString &wer);
+    bool pinsFrei(int turnierId) const { return m_pinTurniere.contains(turnierId); }
+    // [{id, name, flaeche}] ohne abgeschlossene und ausgefallene Turniere.
+    QJsonArray offeneTurniere() const;
+    // --- Digi-App (docs/digitale-wertung.md, „Suche und Verbindung“) --------
+    // `geraet` ist die vom Rechner abgeleitete Kennung (digiKennung in
+    // digiverbindungen.h), nicht das Geheimnis der App: Sie steht im Protokoll
+    // und im Gerätestatus. `digi` ist die Kurzform auf der Startseite („K7M4“).
+    // Gehört die PIN zu einem Turnier mit freigegebenen PINs? Dann gibt es einen
+    // Schein, mit dem sich genau dieses Gerät anmelden kann. Zählt Fehlversuche
+    // getrennt von der Anmeldung: Die App fragt alle Rechner im Netz.
+    QJsonObject fragePin(const QString &pin, const QString &geraet, const QHostAddress &von);
+    // Schein für den fest zugeordneten Wertungsrichter, ohne PIN.
+    QJsonObject werteOhnePin(const QString &geraet);
+    // Hat der Wertungsrichter hier gerade etwas zu werten? Ja, wenn die PINs
+    // eines seiner Turniere frei sind und dort entweder noch keine Runde
+    // freigegeben oder eine seiner freigegebenen Runden nicht fertig ist.
+    bool bereit(int wertungsrichterId) const;
+    // Alle Bögen des Wertungsrichters abgesendet? AJS: für jeden Tanz der Runde.
+    bool rundeFertig(int turnierId, int rundenIndex, int wertungsrichterId) const;
+    // {turniere, wr, bereit, name, freigaben} für die Startseite dieses Geräts.
+    QJsonObject digiStand(const QString &geraet) const;
+    // Das Gerät ist auf der Startseite: seine Sitzungen enden.
+    void digiZurueck(const QString &geraet);
+
+    struct Digi {
+        QString digi;
+        QString name;      // „Tablet 3“, leer = ohne
+        bool fest = false; // fest an diesen Rechner gebunden
+    };
+    // Hier gebundene oder benannte Geräte (Gerätekennung → Digi), in der Ablage.
+    const QHash<QString, Digi> &digis() const { return m_digis; }
+    bool digiFest(const QString &geraet) const { return m_digis.value(geraet).fest; }
+    int digiWertungsrichter(const QString &geraet) const; // 0 = keiner
+    void bindeDigi(const QString &geraet, const QString &digi, const QString &wer);
+    // Ordnet das Gerät fest einem Wertungsrichter zu (und bindet es an diesen Rechner).
+    bool ordneDigiZu(const QString &geraet, const QString &digi, int wertungsrichterId, const QString &wer);
+    // Hebt Bindung und Zuordnung auf. `grund` steht im Protokoll.
+    bool loeseDigi(const QString &geraet, const QString &grund);
+    void benenneDigi(const QString &geraet, const QString &digi, const QString &name, const QString &wer);
+
     // Neue PINs für alle Wertungsrichter; bestehende Sitzungen enden.
     void erzeugePins();
     QString pin(int wertungsrichterId) const;
@@ -304,6 +350,16 @@ private:
         QString geraet;
         QString name;
     };
+    struct Schein {
+        int wertungsrichterId = 0;
+        QString geraet;
+        qint64 bis = 0;
+    };
+    // Turniere mit freigegebenen PINs, die noch nicht abgeschlossen oder
+    // ausgefallen sind; `wertungsrichterId` 0 = alle.
+    std::vector<const Turnier *> pinfreieTurniere(int wertungsrichterId = 0) const;
+    QJsonObject stelleScheinAus(int wertungsrichterId, const QString &geraet);
+    QString digiText(const QString &geraet) const;
 
     qint64 jetzt() const { return m_uhr ? m_uhr() : 0; }
     // AJS (digidienst.cpp)
@@ -355,6 +411,11 @@ private:
     QHash<QString, int> m_beendet;    // vom Turnierrechner beendete Sitzung → WR-ID
     QHash<int, Bindung> m_bindungen;  // WR-ID → gebundenes Gerät
     QHash<QString, std::pair<int, qint64>> m_fehlversuche; // Adresse → Anzahl, Sperre bis
+    QHash<QString, std::pair<int, qint64>> m_pinFragen;    // ebenso für fragePin (Anzahl seit m_pinFrageSeit)
+    QHash<QString, qint64> m_pinFrageSeit;                 // Adresse → Beginn der Zählung
+    QHash<QString, Schein> m_scheine;                      // nur im Speicher
+    QHash<QString, Digi> m_digis;
+    QSet<int> m_pinTurniere;                               // Turniere mit freigegebenen PINs
     Uhr m_uhr;
     qint64 m_frist = 10000;
     QTimer *m_takt = nullptr;

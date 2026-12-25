@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0FDB3F38732E56373587420E /* ScannerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB6879CCC2E9977107C8266B /* ScannerController.swift */; };
 		12EB26AA6445B458B266AFCB /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C242B434F4C633CBCB4F21F /* AppDelegate.swift */; };
 		2CD945EB4A04136C35A723B7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FDD1DAF23748B9D521A62DB7 /* Assets.xcassets */; };
 		330F92E033C6B0043B06D0DE /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 40198686579CB12737305B60 /* InfoPlist.strings */; };
@@ -17,6 +16,9 @@
 		AF257ACEFDDAEA63AF40C3B5 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 806B8B2D19C51BAE1BF7EF67 /* Localizable.strings */; };
 		F1D17E9B9B6284D3948B3BDA /* Einstellungen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88BA26E93DAE2541FA7D29CA /* Einstellungen.swift */; };
 		F7C603A1B1AF70C75C73AE63 /* HauptController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 364AA8F302F94A12CEBCF8E4 /* HauptController.swift */; };
+		A1D1610000000000000000A1 /* Netz.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000B1 /* Netz.swift */; };
+		A1D1610000000000000000A2 /* Zentrale.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000B2 /* Zentrale.swift */; };
+		A1D1610000000000000000A3 /* ZentraleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D1610000000000000000B3 /* ZentraleTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,9 +44,11 @@
 		96630574D2126509050DAD3B /* Sperre.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sperre.swift; sourceTree = "<group>"; };
 		D203FA3119B5CC1885F394F9 /* Digi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Digi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D31FBA97B74F1ED6E18BA4E9 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
-		DB6879CCC2E9977107C8266B /* ScannerController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScannerController.swift; sourceTree = "<group>"; };
 		F6DA75B855DDB737BD400ED0 /* KernTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KernTests.swift; sourceTree = "<group>"; };
 		FDD1DAF23748B9D521A62DB7 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1D1610000000000000000B1 /* Netz.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Netz.swift; sourceTree = "<group>"; };
+		A1D1610000000000000000B2 /* Zentrale.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Zentrale.swift; sourceTree = "<group>"; };
+		A1D1610000000000000000B3 /* ZentraleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ZentraleTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -82,7 +86,8 @@
 				88BA26E93DAE2541FA7D29CA /* Einstellungen.swift */,
 				364AA8F302F94A12CEBCF8E4 /* HauptController.swift */,
 				29BE8688A07B9618A6721650 /* Kern.swift */,
-				DB6879CCC2E9977107C8266B /* ScannerController.swift */,
+				A1D1610000000000000000B2 /* Zentrale.swift */,
+				A1D1610000000000000000B1 /* Netz.swift */,
 				96630574D2126509050DAD3B /* Sperre.swift */,
 				FDD1DAF23748B9D521A62DB7 /* Assets.xcassets */,
 				806B8B2D19C51BAE1BF7EF67 /* Localizable.strings */,
@@ -104,6 +109,7 @@
 			isa = PBXGroup;
 			children = (
 				F6DA75B855DDB737BD400ED0 /* KernTests.swift */,
+				A1D1610000000000000000B3 /* ZentraleTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -210,6 +216,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8F8CA068363AF3511FA1CBA3 /* KernTests.swift in Sources */,
+				A1D1610000000000000000A3 /* ZentraleTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -221,7 +228,8 @@
 				F1D17E9B9B6284D3948B3BDA /* Einstellungen.swift in Sources */,
 				F7C603A1B1AF70C75C73AE63 /* HauptController.swift in Sources */,
 				7C26AAB8A50F528948199738 /* Kern.swift in Sources */,
-				0FDB3F38732E56373587420E /* ScannerController.swift in Sources */,
+				A1D1610000000000000000A2 /* Zentrale.swift in Sources */,
+				A1D1610000000000000000A1 /* Netz.swift in Sources */,
 				6BCFB9033F6AAB8BBED12E16 /* Sperre.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -282,6 +290,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DIGI_WLANNAME = NO;
 				DEVELOPMENT_TEAM = 2AKGEZS43R;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
@@ -302,6 +311,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DIGI_WLANNAME = NO;
 				DEVELOPMENT_TEAM = 2AKGEZS43R;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;

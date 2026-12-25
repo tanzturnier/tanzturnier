@@ -7,6 +7,7 @@
 #include "kern/auswertung.h"
 #include "kern/skating.h"
 #include "kern/verfahren.h"
+#include "netz/identitaet.h"
 #include "server/antwortsprache.h"
 #include "server/leitungsdaten.h"
 #include "server/monitorfolge.h"
@@ -20,6 +21,9 @@
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QNetworkProxy>
+#include <QSslConfiguration>
+#include <QSslSocket>
+#include <QSysInfo>
 #include <QUrlQuery>
 #include <QWebSocket>
 
@@ -131,8 +135,38 @@ bool Webserver::starte(quint16 port)
     return true;
 }
 
+bool Webserver::starteApp(const QString &ordner, QString *fehler)
+{
+    const QString rechner = !m_rechner.isEmpty() ? m_rechner : QSysInfo::machineHostName().section(QLatin1Char('.'), 0, 0);
+    const auto ich = netz::identitaetLadenOderErzeugen(ordner, rechner, fehler);
+    if (!ich)
+        return false;
+    QSslConfiguration tls = QSslConfiguration::defaultConfiguration();
+    tls.setProtocol(QSsl::TlsV1_2OrLater);
+    tls.setPeerVerifyMode(QSslSocket::VerifyNone); // die Digis weisen sich über Schein und Sitzung aus
+    tls.setLocalCertificate(ich->zertifikat);
+    tls.setPrivateKey(ich->schluessel);
+    m_kennung = ich->fingerabdruck();
+    // Feste Ports statt freier: Die Wertungsseite hält Ungesendetes im Speicher
+    // ihres Ursprungs, nach einem Neustart muss sie es wiederfinden.
+    for (int i = 0; i < 20; ++i) {
+        const int port = m_port + 100 + 2 * i;
+        if (port > 65534)
+            break;
+        if (!m_http.oeffneTls(QHostAddress::Any, static_cast<quint16>(port), tls))
+            continue;
+        if (m_verbindungen.starte(static_cast<quint16>(port + 1), tls, m_kennung, rechner))
+            return true;
+        m_http.schliesseTls();
+    }
+    if (fehler)
+        *fehler = QSATZ("Kein freier Port für die Digi-App.");
+    return false;
+}
+
 void Webserver::stoppe()
 {
+    m_verbindungen.stoppe();
     m_ws.close();
     for (QWebSocket *c : std::as_const(m_clients)) {
         c->disconnect(this);

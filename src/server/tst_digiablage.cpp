@@ -442,6 +442,25 @@ private slots:
         QCOMPARE(QDir(dir.path()).entryList({"neu.digi.ersetzt-*"}).size(), 1);
     }
 
+    void pinFreigabeUeberstehtNeustart()
+    {
+        QTemporaryDir dir;
+        const QString pfad = dir.filePath("ball.json");
+        const int id = erfunden().turniere.front().id;
+        {
+            DigiDienst d;
+            d.setzeVeranstaltung(erfunden());
+            d.setzeAblage(pfad);
+            QVERIFY(d.setzePinFreigabe(id, true, "Test"));
+        }
+        DigiDienst d;
+        d.setzeVeranstaltung(erfunden());
+        d.setzeAblage(pfad);
+        QVERIFY(d.pinsFrei(id));
+        d.zuruecksetzen();
+        QVERIFY(!d.pinsFrei(id));
+    }
+
     void defekteZustandsdatei()
     {
         QTemporaryDir dir;

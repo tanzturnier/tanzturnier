@@ -5,6 +5,7 @@
 #include "http/httpserver.h"
 #include "kern/modell.h"
 #include "server/digidienst.h"
+#include "server/digiverbindungen.h"
 #include "server/leitungszugang.h"
 
 #include <QByteArray>
@@ -35,6 +36,14 @@ public:
     // von beidem, bleibt nichts offen.
     bool starte(quint16 port);
     void stoppe();
+    // Verschlüsselter Zugang für die Digi-App (HTTPS und WebSocket über TLS auf
+    // dem Port danach), nach `starte`. `ordner`: Schlüssel und Zertifikat des
+    // Rechners, wie im Mehrplatzbetrieb. false: Die App bleibt außen vor, der
+    // Browserweg läuft weiter.
+    bool starteApp(const QString &ordner, QString *fehler = nullptr);
+    void setzeRechnername(const QString &n) { m_rechner = n; } // vor starteApp, sonst der Name des Rechners im Netz
+    quint16 appPort() const { return m_http.tlsPort(); }
+    DigiVerbindungen &verbindungen() { return m_verbindungen; }
     quint16 port() const { return m_port; }
     quint16 websocketPort() const { return m_port ? static_cast<quint16>(m_port + 1) : 0; }
 
@@ -56,6 +65,9 @@ public:
     // Rückgabe: Grund der Ablehnung, leer = ausgeführt. Nicht gesetzt = nur Anzeige.
     std::function<QString(int positionId, bool zurueck)> starteBlock;
 
+    // Fingerabdruck des Zertifikats, daran erkennt die Digi-App den Rechner.
+    QString kennung() const { return m_kennung; }
+
     // "de"/"en": Sprache des Programms, Vorgabe für die Verwaltungsseite der Digis.
     void setzeSprache(const QString &kennung) { m_sprache = kennung; }
 
@@ -71,6 +83,7 @@ private:
 
     Veranstaltung m_veranstaltung;
     DigiDienst m_digi;
+    DigiVerbindungen m_verbindungen{m_digi};
     Leitungszugang m_leitung;
     HttpServer m_http;
     QWebSocketServer m_ws;
@@ -79,6 +92,7 @@ private:
     QList<QByteArray> m_sponsoren;
     std::function<QDateTime()> m_uhr;
     QString m_sprache = QStringLiteral("de");
+    QString m_kennung, m_rechner;
     quint16 m_port = 0;
 };
 

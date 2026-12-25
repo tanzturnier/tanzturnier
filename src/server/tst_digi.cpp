@@ -208,6 +208,26 @@ private slots:
         m_server.setzeVeranstaltung(erfunden());
     }
 
+    // Digi-App: Turniere erscheinen erst mit der PIN-Freigabe. Die Startseite des
+    // Browsers verrät davon nichts.
+    void pinFreigabe()
+    {
+        DigiDienst &d = m_server.digi();
+        d.setzePinFreigabe(7, false, "Test");
+        QVERIFY(d.offeneTurniere().isEmpty());
+        QVERIFY(!d.setzePinFreigabe(99, true, "Test"));
+        QVERIFY(d.setzePinFreigabe(7, true, "Test"));
+        QCOMPARE(d.offeneTurniere().size(), 1);
+        QCOMPARE(d.offeneTurniere()[0].toObject()["name"].toString(), QString("Hgr. C Standard"));
+        QCOMPARE(sende("GET", "/api/digi/v1/start").json.keys(), QStringList({"sprache", "version"}));
+        // Zurückgenommen, danach gibt die Runde die PINs von selbst wieder frei.
+        QVERIFY(d.setzePinFreigabe(7, false, "Test"));
+        QVERIFY(!freigeben(0).isEmpty());
+        QCOMPARE(d.offeneTurniere().size(), 1);
+        d.sperre(7, 0);
+        d.setzePinFreigabe(7, false, "Test");
+    }
+
     void pinListe()
     {
         const QJsonArray pins = sende("GET", "/api/digi/v1/verwaltung/pins").json["pins"].toArray();

@@ -36,7 +36,7 @@ private:
     int gewaehlterTanz() const;
     QCheckBox *m_pins;
     QCheckBox *m_autoWeiter;
-    QPushButton *m_frei, *m_sperren, *m_korrektur;
+    QPushButton *m_pinFrei, *m_frei, *m_sperren, *m_korrektur;
     QTimer *m_takt;
 };
 }

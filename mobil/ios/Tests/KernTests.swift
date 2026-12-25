@@ -4,30 +4,40 @@ import XCTest
 final class KernTests: XCTestCase {
     func testAdressen() {
         let gut: [(String, Adresse)] = [
-            ("http://192.168.178.23:8090/digi#t=K7Q2M9X4P8R3", Adresse(ursprung: "http://192.168.178.23:8090", marke: "K7Q2M9X4P8R3")),
-            ("http://192.168.1.20:8090/digi", Adresse(ursprung: "http://192.168.1.20:8090")),
-            (" 192.168.1.20:8090 ", Adresse(ursprung: "http://192.168.1.20:8090")),
-            ("192.168.1.20", Adresse(ursprung: "http://192.168.1.20")),
-            ("HTTP://10.0.0.2:8091/", Adresse(ursprung: "http://10.0.0.2:8091")),
-            ("turnier-pc.local:8090", Adresse(ursprung: "http://turnier-pc.local:8090")),
-            ("localhost:8090", Adresse(ursprung: "http://localhost:8090")),
+            ("192.168.1.20", Adresse(host: "192.168.1.20", port: 8190)),
+            (" 192.168.1.20:8192 ", Adresse(host: "192.168.1.20", port: 8192)),
+            ("https://192.168.1.20:8190/digi", Adresse(host: "192.168.1.20", port: 8190)),
+            ("HTTPS://10.0.0.2:8191/", Adresse(host: "10.0.0.2", port: 8191)),
         ]
         for (ein, aus) in gut { XCTAssertEqual(Adresse.lies(ein), aus, ein) }
         let schlecht = [
-            "", "   ", "https://www.example.org/digi", "example.org", "ftp://192.168.1.20/digi", "http://192.168.1.20:8090/verwaltung/digis",
-            "http://192.168.1.300:8090", "http://1234:8090", "http://192.168.1.20@boese.example:80/digi", "http://192.168.1.20@10.0.0.1/digi",
-            "192.168.1.20:99999", "WIFI:S:Halle;T:WPA;P:geheim;;", "javascript:alert(1)", "192.168.1.20:abc",
+            "", "   ", "https://www.example.org/digi", "example.org", "http://192.168.1.20:8090/digi", "https://192.168.1.20:8190/verwaltung/digis",
+            "192.168.1.300", "https://1234:8190", "https://192.168.1.20@boese.example:80/digi", "https://192.168.1.20@10.0.0.1/digi",
+            "192.168.1.20:99999", "192.168.1.20:0", "WIFI:S:Halle;T:WPA;P:geheim;;", "javascript:alert(1)", "192.168.1.20:abc", "turnier-pc.local",
         ]
         for ein in schlecht { XCTAssertNil(Adresse.lies(ein), ein) }
     }
 
-    func testSeiteUndZugehoerigkeit() {
-        let a = Adresse(ursprung: "http://10.0.0.2:8090", marke: "ABC")
-        XCTAssertEqual(a.seite(7), "http://10.0.0.2:8090/digi?app=7#t=ABC")
-        XCTAssertEqual(Adresse(ursprung: a.ursprung).seite(7), "http://10.0.0.2:8090/digi?app=7")
-        XCTAssertTrue(a.gehoertDazu("http://10.0.0.2:8090/digi?app=7"))
-        XCTAssertFalse(a.gehoertDazu("http://10.0.0.2:80901/digi"))
-        XCTAssertFalse(a.gehoertDazu("http://10.0.0.2:8090.example.org/"))
+    func testRechner() throws {
+        let k = String(repeating: "ab", count: 32)
+        let r = try XCTUnwrap(Rechner.lies(k, 8190, "10.0.0.2"))
+        XCTAssertEqual(r.seite(7, "ABC"), "https://10.0.0.2:8190/digi?app=7#s=ABC")
+        XCTAssertEqual(r.seite(7, nil), "https://10.0.0.2:8190/digi?app=7")
+        XCTAssertTrue(r.gehoertDazu("https://10.0.0.2:8190/digi?app=7"))
+        XCTAssertFalse(r.gehoertDazu("https://10.0.0.2:81901/digi"))
+        XCTAssertFalse(r.gehoertDazu("https://10.0.0.2:8190.example.org/"))
+        XCTAssertFalse(r.gehoertDazu("http://10.0.0.2:8190/digi"))
+        XCTAssertEqual(Rechner.ausText(r.alsText), r)
+        XCTAssertNil(Rechner.ausText("kaputt"))
+        XCTAssertNil(Rechner.lies(k.uppercased(), 8190, "10.0.0.2"))
+        XCTAssertNil(Rechner.lies(k, 0, "10.0.0.2"))
+        XCTAssertNil(Rechner.lies(k, 8190, "boese.example"))
+    }
+
+    func testKennung() {
+        XCTAssertEqual(digiId("geheimnis-eins-123"), "TEAG")
+        XCTAssertEqual(digiId("geheimnis-zwei-456"), "KVPU")
+        XCTAssertEqual(Einstellungen.geheimnis(), Einstellungen.geheimnis())
     }
 
     func testBremse() {

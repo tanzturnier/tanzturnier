@@ -6,6 +6,7 @@
 #   DIGI_VERFAHREN    ad-hoc (Vorgabe) oder testflight (IPA zum Hochladen bei Apple)
 #   DIGI_PROFIL       Name des Bereitstellungsprofils; leer = Xcode verwaltet die Signierung
 #   DIGI_BUNDLE_ID    eigene Kennung statt de.tanzturnier.digi
+#   DIGI_WLANNAME     1 = WLAN-Namen anzeigen; das Konto braucht dafür die Berechtigung „Access Wi-Fi Information“
 #   DIGI_WEBADRESSE   https-Ordner auf dem Spiegelserver; legt install.plist für die Installation per Link dazu (Ad-hoc)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -22,6 +23,7 @@ IFS=. read -r a b c <<<"$fassung"
 apple="$((10#$a)).$((10#$b)).$((10#$c))"
 gemeinsam=(-project Digi.xcodeproj -scheme Digi -configuration Release -destination generic/platform=iOS
     -archivePath "$aus/Digi.xcarchive" MARKETING_VERSION="$apple" CURRENT_PROJECT_VERSION="$(($(date -u +%s) / 60))")
+[ -z "${DIGI_WLANNAME:-}" ] || gemeinsam+=(DIGI_WLANNAME=YES CODE_SIGN_ENTITLEMENTS=Digi/WlanName.entitlements)
 [ "$kennung" = de.tanzturnier.digi ] || sed -i '' "s/= de\.tanzturnier\.digi;/= $kennung;/" Digi.xcodeproj/project.pbxproj
 
 if [ -z "${DIGI_TEAM:-}" ]; then

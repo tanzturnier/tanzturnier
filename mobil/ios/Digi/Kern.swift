@@ -1,47 +1,67 @@
-// Alles ohne UIKit: Adresse, PIN, Geste. Gegenstück: mobil/android/…/Kern.kt, gleiche Regeln, gleiche Testfälle.
+// Alles ohne UIKit: Adresse, Kennung, PIN, Geste. Gegenstück: mobil/android/…/Kern.kt, gleiche Regeln, gleiche Testfälle.
+import CryptoKit
 import Foundation
 
-/// Turnierrechner im Hallennetz. `marke` ist das Einmal-Token der PIN-Karte und wird nie gespeichert.
-struct Adresse: Equatable {
-    let ursprung: String
-    var marke: String?
+/// Ein gefundener Turnierrechner (docs/digitale-wertung.md, „Digi-App: Suche und Verbindung“).
+/// `k` = SHA-256-Fingerabdruck seines Zertifikats, `p` = HTTPS-Port; die WebSocket-Verbindung liegt auf `p` + 1.
+struct Rechner: Hashable {
+    let k: String
+    let p: Int
+    let adresse: String
 
-    init(ursprung: String, marke: String? = nil) {
-        self.ursprung = ursprung
-        self.marke = marke
+    private init(_ k: String, _ p: Int, _ adresse: String) { self.k = k; self.p = p; self.adresse = adresse }
+
+    static func lies(_ k: String, _ p: Int, _ adresse: String) -> Rechner? {
+        k.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil && (1...65534).contains(p) && Adresse.istIPv4(adresse)
+            ? Rechner(k, p, adresse) : nil
     }
 
-    /// `lauf` macht die Adresse einmalig: sonst wäre ein neues #t=… nur ein Sprung in der offenen Seite.
-    func seite(_ lauf: Int64) -> String { "\(ursprung)/digi?app=\(lauf)" + (marke.map { "#t=\($0)" } ?? "") }
-    var anzeige: String { ursprung.components(separatedBy: "://").last ?? ursprung }
-    func gehoertDazu(_ url: String) -> Bool { url == ursprung || url.hasPrefix(ursprung + "/") }
+    static func ausText(_ text: String?) -> Rechner? {
+        let t = (text ?? "").components(separatedBy: " ")
+        return t.count == 3 ? lies(t[0], Int(t[1]) ?? 0, t[2]) : nil
+    }
 
-    /// QR-Inhalt oder von Hand getippt; nil, wenn es kein Turnierrechner sein kann.
+    /// Eine Zeile für die Einstellungen.
+    var alsText: String { "\(k) \(p) \(adresse)" }
+    /// Derselbe Rechner unter mehreren Adressen (Kabel und WLAN) bleibt einer.
+    var schluessel: String { "\(k):\(p)" }
+    var ursprung: String { "https://\(adresse):\(p)" }
+    /// `lauf` macht die Adresse einmalig: sonst wäre ein neuer Schein nur ein Sprung in der offenen Seite.
+    func seite(_ lauf: Int64, _ schein: String?) -> String { "\(ursprung)/digi?app=\(lauf)" + (schein.map { "#s=\($0)" } ?? "") }
+    func gehoertDazu(_ url: String) -> Bool { url == ursprung || url.hasPrefix(ursprung + "/") }
+}
+
+/// Notlösung im Menü der Turnierleitung, falls das Netz die Suche nicht durchlässt: nur IPv4-Adressen des Hallennetzes.
+struct Adresse: Equatable {
+    static let standardPort = 8190
+    let host: String
+    let port: Int
+
     static func lies(_ eingabe: String) -> Adresse? {
         let roh = eingabe.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !roh.isEmpty, let u = URLComponents(string: roh.contains("://") ? roh : "http://" + roh),
-              let schema = u.scheme?.lowercased(), schema == "http" || schema == "https",
-              u.user == nil, u.password == nil, let host = u.host?.lowercased(),
-              // Nur Hallennetz: IPv4-Adresse, einfacher Rechnername oder .local, keine Internetnamen.
-              istIPv4(host) || istName(host),
-              u.port.map({ (1...65535).contains($0) }) ?? true,
+        guard !roh.isEmpty, let u = URLComponents(string: roh.contains("://") ? roh : "https://" + roh),
+              u.scheme?.lowercased() == "https", u.user == nil, u.password == nil, let host = u.host, istIPv4(host),
+              u.port.map({ (1...65534).contains($0) }) ?? true,
               ["", "/", "/digi", "/digi/"].contains(u.path) else { return nil }
-        let marke = (u.fragment ?? "").components(separatedBy: "&").first { $0.hasPrefix("t=") }.map { String($0.dropFirst(2)) }
-        let gueltig = marke.flatMap { m in !m.isEmpty && m.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } ? m : nil }
-        return Adresse(ursprung: "\(schema)://\(host)" + (u.port.map { ":\($0)" } ?? ""), marke: gueltig)
+        return Adresse(host: host, port: u.port ?? standardPort)
     }
 
-    private static func istIPv4(_ host: String) -> Bool {
+    static func istIPv4(_ host: String) -> Bool {
         let teile = host.components(separatedBy: ".")
         return teile.count == 4 && teile.allSatisfy { (1...3).contains($0.count) && $0.allSatisfy(istZiffer) && Int($0)! <= 255 }
-    }
-
-    private static func istName(_ host: String) -> Bool {
-        host.range(of: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.local)?$", options: .regularExpression) != nil && host.contains { $0.isLetter }
     }
 }
 
 private func istZiffer(_ z: Character) -> Bool { ("0"..."9").contains(z) && z.isASCII }
+
+func sha256(_ daten: Data) -> String { SHA256.hash(data: daten).map { String(format: "%02x", $0) }.joined() }
+
+private let zeichen = Array("ABCDEFGHJKLMNPQRTUVWXY346789") // ohne 0/O, 1/I, 2/Z, 5/S
+
+/// Vier gut lesbare Zeichen aus der geheimen Gerätekennung, etwa „K7M4“.
+func digiId(_ geheimnis: String) -> String {
+    String(SHA256.hash(data: Data("tzdigi-kurz|\(geheimnis)".utf8)).prefix(4).map { zeichen[Int($0) % zeichen.count] })
+}
 
 /// Fest für alle Geräte (Entscheidung vom 2026-12-25). Ändern: hier und in Kern.kt, dann beide Apps neu verteilen.
 let freigabePin = "123698"

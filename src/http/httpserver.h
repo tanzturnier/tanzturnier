@@ -1,7 +1,7 @@
 // Kleiner HTTP/1.1-Server für die eingebauten Seiten und Schnittstellen,
 // nur auf Qt Network (ADR-27). Bewusst schmal: feste Routen, vollständig
-// gelesene Anfragen, fertige Antworten. Kein TLS, kein Chunked-Empfang, keine
-// Dateien vom Datenträger, kein Protokollwechsel (WebSocket hat einen eigenen Port).
+// gelesene Anfragen, fertige Antworten. TLS auf Wunsch als zweiter Zugang zu
+// denselben Routen (oeffneTls). Kein Chunked-Empfang, keine Dateien vom Datenträger, kein Protokollwechsel (WebSocket hat einen eigenen Port).
 //
 // Alles läuft im Faden des Servers. Ein Handler darf eine Ereignisschleife
 // öffnen (Rückfrage) und dabei den Server schließen oder löschen.
@@ -23,6 +23,7 @@
 #include <type_traits>
 #include <utility>
 
+class QSslConfiguration;
 class QTcpServer;
 
 namespace tz {
@@ -115,6 +116,10 @@ public:
 
     // Port 0 = freien wählen. Ein offener Server wird vorher geschlossen.
     bool oeffne(const QHostAddress &adresse, quint16 port);
+    // Zusätzlicher Zugang über TLS (Digi-App). `oeffne` und `schliesse` beenden auch ihn.
+    bool oeffneTls(const QHostAddress &adresse, quint16 port, const QSslConfiguration &tls);
+    void schliesseTls();
+    quint16 tlsPort() const;
     // Nimmt nichts mehr an; begonnene Antworten gehen noch hinaus.
     void schliesse();
     quint16 port() const;
@@ -183,12 +188,14 @@ private:
 
     void trageEin(const QString &pfad, HttpMethode methode, int angaben, Handler handler);
     HttpAntwort beantworte(const HttpAnfrage &a) const;
-    void neueVerbindung();
+    void neueVerbindung(QTcpServer *von);
+    static void gibFrei(QTcpServer *&s);
 
     HttpGrenzen m_grenzen;
     HttpKoepfe m_standard;
     QList<Route> m_routen;
     QTcpServer *m_tcp = nullptr;
+    QTcpServer *m_tls = nullptr;
 };
 
 } // namespace tz

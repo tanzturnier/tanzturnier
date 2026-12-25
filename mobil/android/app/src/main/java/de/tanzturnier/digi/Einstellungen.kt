@@ -1,17 +1,52 @@
 package de.tanzturnier.digi
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.provider.Settings
+import java.util.UUID
 
 /** Dauerhafte Einstellungen. Wertungen liegen nicht hier, sondern wie im Browser im Speicher der Webseite. */
-class Einstellungen(kontext: Context) {
+class Einstellungen(private val kontext: Context) {
     private val p = kontext.getSharedPreferences("digi", Context.MODE_PRIVATE)
-
-    var ursprung: String?
-        get() = p.getString("ursprung", null)
-        set(w) = p.edit().putString("ursprung", w).apply()
+    private fun text(n: String): String? = p.getString(n, null)
+    private fun setze(n: String, w: String?) = p.edit().putString(n, w).apply()
 
     /** Vorgabe an; die Turnierleitung schaltet sie im Menü für dieses Gerät ab. */
     var sperren: Boolean
         get() = p.getBoolean("sperren", true)
         set(w) = p.edit().putBoolean("sperren", w).apply()
+
+    /** Hatte schon einmal Verbindung; vorher sperrt sich kein Gerät. „ursprung“ stammt aus Fassungen mit QR-Code. */
+    var eingerichtet: Boolean
+        get() = p.getBoolean("eingerichtet", false) || p.contains("ursprung")
+        set(w) = p.edit().putBoolean("eingerichtet", w).apply()
+
+    /** Geheime Gerätekennung; übersteht die Neuinstallation, solange die App gleich signiert ist. */
+    val geheimnis: String by lazy {
+        @SuppressLint("HardwareIds") val android = Settings.Secure.getString(kontext.contentResolver, Settings.Secure.ANDROID_ID)
+        if (!android.isNullOrEmpty()) sha256("tzdigi-geraet|$android".toByteArray())
+        else text("geheimnis") ?: UUID.randomUUID().toString().also { setze("geheimnis", it) }
+    }
+
+    var name: String
+        get() = text("name").orEmpty()
+        set(w) = setze("name", w)
+
+    /** Notlösung: von Hand eingetragener Rechner samt Fingerabdruck. */
+    var vonHand: Rechner?
+        get() = text("vonHand")?.let { Rechner.ausText(it) }
+        set(w) = setze("vonHand", w?.alsText())
+
+    /** Laufende Wertung: Nach einem Absturz geht es auf derselben Seite weiter. */
+    var wertung: Rechner?
+        get() = text("wertung")?.let { Rechner.ausText(it) }
+        set(w) = setze("wertung", w?.alsText())
+
+    var besitzer: Besitzer?
+        get() = text("besitzer")?.let { Rechner.ausText(it) }?.let { Besitzer(it, text("besitzerName").orEmpty()) }
+        set(w) { setze("besitzer", w?.rechner?.alsText()); setze("besitzerName", w?.name) }
+
+    var geloest: Set<String>
+        get() = p.getStringSet("geloest", emptySet()).orEmpty().toSet()
+        set(w) = p.edit().putStringSet("geloest", w.toSet()).apply()
 }

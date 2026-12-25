@@ -22,6 +22,7 @@
 #include "designer.h"
 #include "druckoptionen.h"
 #include "exportdialoge.h"
+#include "digiuebersicht.h"
 #include "displaysdialog.h"
 #include "liveexport.h"
 #include "tvexport/tvexport.h"
@@ -1193,6 +1194,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (CheckinFenster *c = oeffneCheckin())
             c->oeffneStartgeld();
     });
+    turnier->addAction(tr("Di&gis …"), this, [this] { zeigeDigiUebersicht(m_server, this); });
     m_videoAktion = turnier->addAction(tr("&Videoausgabe …"), this, [this] { oeffneVideo(); });
     turnier->addSeparator();
     turnier->addAction(tr("&ESV-Ergebnisdatei speichern …"), this,
@@ -2016,6 +2018,12 @@ bool Hauptfenster::starteServer()
         const quint16 port = static_cast<quint16>(kStartPort + 2 * i);
         if (m_server.starte(port)) {
             m_server.setzeVeranstaltung(m_veranstaltung);
+            if (!QCoreApplication::arguments().contains(QStringLiteral("--selbsttest"))) { // keine Testturniere auf echten Geräten
+                if (QString fehler; !m_server.starteApp(Netzeinstellungen::standardOrdner(), &fehler))
+                    qWarning().noquote() << "Digi-App:" << fehler;
+                else
+                    m_digiSuche.starte(m_server.appPort(), m_server.kennung());
+            }
             m_adresse->setText(tr("Webserver: http://%1:%2/").arg(lokaleAdresse()).arg(port));
             return true;
         }

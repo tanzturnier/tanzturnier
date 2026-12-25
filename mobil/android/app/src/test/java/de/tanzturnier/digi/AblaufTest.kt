@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
 import org.junit.Test
@@ -57,15 +58,50 @@ class AblaufTest {
         assertEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
     }
 
+    /** Ein fremdes WLAN, keine Verbindung: Das Menü muss trotzdem aufgehen, sonst ist das Gerät nicht mehr freizubekommen. */
+    @Test fun menueGehtOhneVerbindungAuf() {
+        val a = starte()
+        tippe(a, 5)
+        gibPin("123698")
+        assertNotNull(dialog().listView)
+    }
+
+    @Test fun startseiteZeigtKennungUndFreigabe() {
+        val a = starte()
+        val z = a.zentrale
+        assertTrue(texte(a).any { it.startsWith("Digi ${z.digi}") })
+        assertFalse("ohne Freigabe keine PIN", felder(a.window.decorView).any())
+        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+        z.gefunden(r, SystemClock.elapsedRealtime())
+        a.offen(r)
+        a.nachricht(r, mapOf("art" to "hallo", "rechner" to "Saal 1"))
+        a.nachricht(r, mapOf("art" to "stand", "turniere" to listOf(mapOf("name" to "Hgr S Standard", "flaeche" to "Fläche A"))))
+        assertTrue(texte(a).contains("Hgr S Standard\nFläche A, Saal 1"))
+        assertEquals(1, felder(a.window.decorView).size)
+        assertTrue("ab jetzt gesperrt", e.eingerichtet)
+    }
+
+    /** Nach Absturz oder Neustart geht es auf derselben Seite weiter, nicht auf der Startseite. */
+    @Test fun laufendeWertungGehtWeiter() {
+        val r = Rechner("ab".repeat(32), 8190, "127.0.0.1")
+        e.wertung = r
+        assertEquals(r, starte().zentrale.wertung)
+    }
+
+    private fun texte(a: MainActivity): List<String> {
+        fun alle(v: View): List<View> = if (v is ViewGroup) (0 until v.childCount).flatMap { alle(v.getChildAt(it)) } else listOf(v)
+        return alle(a.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
+    }
+
     @Test fun abgeschalteteSperreBleibtAus() {
-        e.ursprung = "http://192.168.1.20:8090"
+        e.eingerichtet = true
         e.sperren = false
         starte()
         assertEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
     }
 
     @Test fun startSperrtUndNurPinLoest() {
-        e.ursprung = "http://192.168.1.20:8090"
+        e.eingerichtet = true
         val a = starte()
         assertNotEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)
 
@@ -92,7 +128,7 @@ class AblaufTest {
     @Test fun vereinsgeraetWirdEingerichtet() {
         val admin = ComponentName(app, Geraeteverwaltung::class.java)
         shadowOf(dpm).setDeviceOwner(admin)
-        e.ursprung = "http://192.168.1.20:8090"
+        e.eingerichtet = true
         starte()
         assertTrue(dpm.isLockTaskPermitted(app.packageName))
         assertNotEquals(ActivityManager.LOCK_TASK_MODE_NONE, am.lockTaskModeState)

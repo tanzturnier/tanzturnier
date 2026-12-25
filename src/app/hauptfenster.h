@@ -19,6 +19,7 @@
 #include "stammseiten.h"
 #include "turnierfenster.h"
 #include "videoausgabe.h"
+#include "server/digisuche.h"
 #include "server/webserver.h"
 
 #include <QElapsedTimer>
@@ -297,6 +298,7 @@ private:
     QString m_pfad;
     bool m_geaendert = false;
     Webserver m_server;
+    DigiSuche m_digiSuche; // die Digi-App findet diesen Rechner von selbst
     QTimer *m_serverTakt = nullptr;
 
     QStackedWidget *m_zentral = nullptr;

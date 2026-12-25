@@ -211,11 +211,19 @@ QJsonObject DigiDienst::zustandAlsJson() const
                                   {"verworfen", b.verworfen},
                                   {"ajsAbdruck", QString::fromStdString(b.ajsAbdruck)}});
     }
+    QJsonArray pinTurniere;
+    for (int id : m_pinTurniere)
+        pinTurniere.append(id);
+    QJsonArray digis;
+    for (auto it = m_digis.cbegin(); it != m_digis.cend(); ++it)
+        digis.append(QJsonObject{{"geraet", it.key()}, {"digi", it->digi}, {"name", it->name}, {"fest", it->fest}});
     return QJsonObject{{"format", "tanzturnier-digi"},
                        {"version", kAblageVersion},
                        {"veranstaltung", QString::fromStdString(m_veranstaltung.titel)},
                        {"gespeichert", double(jetzt())},
                        {"pins", pins},
+                       {"pinTurniere", pinTurniere}, // additiv 2026-12-25
+                       {"digis", digis},             // additiv 2026-12-25
                        {"tokens", tokens},
                        {"sitzungen", sitzungen},
                        {"verdraengt", verdraengt},
@@ -234,6 +242,8 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
         || o["version"].toInt() > kAblageVersion)
         return false;
     m_pins.clear();
+    m_pinTurniere.clear();
+    m_digis.clear();
     m_tokens.clear();
     m_sitzungen.clear();
     m_verdraengt.clear();
@@ -284,6 +294,14 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
         if (!f.id.isEmpty())
             m_freigaben.append(f);
     }
+    for (const QJsonValue &v : o["pinTurniere"].toArray())
+        m_pinTurniere.insert(v.toInt());
+    for (const QJsonValue &v : o["digis"].toArray())
+        if (const QString g = v["geraet"].toString(); !g.isEmpty())
+            m_digis.insert(g, {v["digi"].toString(), v["name"].toString(), v["fest"].toBool()});
+    if (!o.contains("pinTurniere")) // ältere Datei: wo schon gewertet wird, sind die PINs verteilt
+        for (const DigiFreigabe &f : std::as_const(m_freigaben))
+            m_pinTurniere.insert(f.turnierId);
     for (const QJsonValue &v : o["boegen"].toArray()) {
         DigiBogen b;
         b.freigabeId = v["freigabe"].toString();

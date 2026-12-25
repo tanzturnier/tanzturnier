@@ -6,30 +6,43 @@ import org.junit.Test
 class KernTest {
     @Test fun adressen() {
         val gut = mapOf(
-            "http://192.168.178.23:8090/digi#t=K7Q2M9X4P8R3" to Adresse("http://192.168.178.23:8090", "K7Q2M9X4P8R3"),
-            "http://192.168.1.20:8090/digi" to Adresse("http://192.168.1.20:8090"),
-            " 192.168.1.20:8090 " to Adresse("http://192.168.1.20:8090"),
-            "192.168.1.20" to Adresse("http://192.168.1.20"),
-            "HTTP://10.0.0.2:8091/" to Adresse("http://10.0.0.2:8091"),
-            "turnier-pc.local:8090" to Adresse("http://turnier-pc.local:8090"),
-            "localhost:8090" to Adresse("http://localhost:8090"),
+            "192.168.1.20" to Adresse("192.168.1.20", 8190),
+            " 192.168.1.20:8192 " to Adresse("192.168.1.20", 8192),
+            "https://192.168.1.20:8190/digi" to Adresse("192.168.1.20", 8190),
+            "HTTPS://10.0.0.2:8191/" to Adresse("10.0.0.2", 8191),
         )
         for ((ein, aus) in gut) assertEquals(ein, aus, Adresse.lies(ein))
         val schlecht = listOf(
-            "", "   ", "https://www.example.org/digi", "example.org", "ftp://192.168.1.20/digi", "http://192.168.1.20:8090/verwaltung/digis",
-            "http://192.168.1.300:8090", "http://1234:8090", "http://192.168.1.20@boese.example:80/digi", "http://192.168.1.20@10.0.0.1/digi",
-            "192.168.1.20:99999", "WIFI:S:Halle;T:WPA;P:geheim;;", "javascript:alert(1)", "192.168.1.20:abc",
+            "", "   ", "https://www.example.org/digi", "example.org", "http://192.168.1.20:8090/digi", "https://192.168.1.20:8190/verwaltung/digis",
+            "192.168.1.300", "https://1234:8190", "https://192.168.1.20@boese.example:80/digi", "https://192.168.1.20@10.0.0.1/digi",
+            "192.168.1.20:99999", "192.168.1.20:0", "WIFI:S:Halle;T:WPA;P:geheim;;", "javascript:alert(1)", "192.168.1.20:abc", "turnier-pc.local",
         )
         for (ein in schlecht) assertNull(ein, Adresse.lies(ein))
     }
 
-    @Test fun seiteUndZugehoerigkeit() {
-        val a = Adresse("http://10.0.0.2:8090", "ABC")
-        assertEquals("http://10.0.0.2:8090/digi?app=7#t=ABC", a.seite(7))
-        assertEquals("http://10.0.0.2:8090/digi?app=7", Adresse(a.ursprung).seite(7))
-        assertTrue(a.gehoertDazu("http://10.0.0.2:8090/digi?app=7"))
-        assertFalse(a.gehoertDazu("http://10.0.0.2:80901/digi"))
-        assertFalse(a.gehoertDazu("http://10.0.0.2:8090.example.org/"))
+    @Test fun rechner() {
+        val k = "ab".repeat(32)
+        val r = Rechner.lies(k, 8190, "10.0.0.2")!!
+        assertEquals("https://10.0.0.2:8190/digi?app=7#s=ABC", r.seite(7, "ABC"))
+        assertEquals("https://10.0.0.2:8190/digi?app=7", r.seite(7, null))
+        assertTrue(r.gehoertDazu("https://10.0.0.2:8190/digi?app=7"))
+        assertFalse(r.gehoertDazu("https://10.0.0.2:81901/digi"))
+        assertFalse(r.gehoertDazu("https://10.0.0.2:8190.example.org/"))
+        assertFalse(r.gehoertDazu("http://10.0.0.2:8190/digi"))
+        assertEquals(r, Rechner.ausText(r.alsText()))
+        assertNull(Rechner.ausText("kaputt"))
+        assertNull(Rechner.lies(k.uppercase(), 8190, "10.0.0.2"))
+        assertNull(Rechner.lies(k, 0, "10.0.0.2"))
+        assertNull(Rechner.lies(k, 8190, "boese.example"))
+    }
+
+    @Test fun kennung() {
+        assertEquals("TEAG", digiId("geheimnis-eins-123"))
+        assertEquals("KVPU", digiId("geheimnis-zwei-456"))
+    }
+
+    @Test fun signal() {
+        assertEquals(listOf(-1, 0, 0, 50, 90, 100, -1), listOf(-127, -110, -100, -75, -56, -40, 0).map { signalProzent(it) })
     }
 
     @Test fun bremse() {

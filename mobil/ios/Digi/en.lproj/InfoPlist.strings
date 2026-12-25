@@ -1,3 +1,3 @@
 CFBundleDisplayName = "Digi Judging";
-NSCameraUsageDescription = "To scan the QR code from the competition computer.";
+NSLocationWhenInUseUsageDescription = "Only to show the name of the Wi-Fi network. Your location is neither stored nor sent.";
 NSLocalNetworkUsageDescription = "To connect to the competition computer on the event's Wi-Fi.";

@@ -1,0 +1,205 @@
+package de.tanzturnier.digi
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
+import android.os.Handler
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.Inet4Address
+import java.net.InetSocketAddress
+import java.security.cert.CertificateException
+import java.security.cert.X509Certificate
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.X509TrustManager
+
+private const val DIENST = "_tanzdigi._tcp."
+
+/** WLAN, Suche und WebSocket-Verbindungen. Alle Meldungen kommen über [takt] auf dem Hauptthread an. */
+class Netz(kontext: Context, private val takt: Handler, private val e: Ereignisse) {
+    interface Ereignisse {
+        fun gefunden(r: Rechner)
+        fun verschwunden(r: Rechner)
+        fun offen(r: Rechner)
+        fun getrennt(r: Rechner)
+        fun nachricht(r: Rechner, n: Nachricht)
+    }
+
+    private val app = kontext.applicationContext
+    private val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    private val wlan = app.getSystemService(Context.WIFI_SERVICE) as WifiManager
+    private val nsd = app.getSystemService(Context.NSD_SERVICE) as? NsdManager
+    private val mehrfach = wlan.createMulticastLock("digi").apply { setReferenceCounted(false) }
+
+    // --- WLAN --------------------------------------------------------------------------
+    var ip = ""; private set
+    private var netz: Network? = null
+
+    private val netzwaechter = object : ConnectivityManager.NetworkCallback() {
+        // Hallen-WLANs haben oft kein Internet; ohne feste Wahl schickte Android alles über das Mobilfunknetz.
+        override fun onAvailable(n: Network) { takt.post { netz = n; cm.bindProcessToNetwork(n); sucheNeu() } }
+        override fun onLinkPropertiesChanged(n: Network, l: LinkProperties) {
+            val a = l.linkAddresses.map { it.address }.firstOrNull { it is Inet4Address }?.hostAddress.orEmpty()
+            takt.post { ip = a }
+        }
+        override fun onLost(n: Network) { takt.post { if (netz == n) { netz = null; ip = ""; cm.bindProcessToNetwork(null) } } }
+    }
+
+    @Suppress("DEPRECATION") // der Nachfolger meldet die Stärke nur über den Netzwächter und nur mit Standortfreigabe den Namen
+    fun wlanStand(): Pair<String, Int> {
+        val i = wlan.connectionInfo
+        if (netz == null || i == null) return "" to -1
+        val name = i.ssid.orEmpty().removeSurrounding("\"").takeIf { it != WifiManager.UNKNOWN_SSID && it != "0x" }.orEmpty()
+        return name to signalProzent(i.rssi)
+    }
+
+    fun starte() {
+        cm.registerNetworkCallback(
+            NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), netzwaechter,
+        )
+        mehrfach.acquire()
+        sucheNeu()
+    }
+
+    fun stoppe() {
+        cm.unregisterNetworkCallback(netzwaechter)
+        cm.bindProcessToNetwork(null)
+        beendeSuche()
+        if (mehrfach.isHeld) mehrfach.release()
+        sockets.values.forEach { it.cancel() }
+        sockets.clear()
+    }
+
+    // --- Suche ---------------------------------------------------------------------------
+    private var suche: NsdManager.DiscoveryListener? = null
+    private val namen = HashMap<String, Rechner>()
+    private val warten = ArrayDeque<NsdServiceInfo>()
+    private var loestAuf = false
+
+    /** Von vorn suchen: bei neuem WLAN und wenn lange nichts zu finden war. */
+    fun sucheNeu() {
+        beendeSuche()
+        val s = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(t: String) {}
+            override fun onDiscoveryStopped(t: String) {}
+            override fun onStartDiscoveryFailed(t: String, code: Int) { takt.post { if (suche === this) suche = null } }
+            override fun onStopDiscoveryFailed(t: String, code: Int) {}
+            override fun onServiceFound(i: NsdServiceInfo) { takt.post { if (suche === this) { warten += i; loeseAuf() } } }
+            override fun onServiceLost(i: NsdServiceInfo) {
+                takt.post { if (suche === this) namen.remove(i.serviceName)?.let { e.verschwunden(it) } }
+            }
+        }
+        suche = s
+        try { nsd?.discoverServices(DIENST, NsdManager.PROTOCOL_DNS_SD, s) } catch (x: RuntimeException) { suche = null }
+    }
+
+    private fun beendeSuche() {
+        warten.clear()
+        suche?.let { try { nsd?.stopServiceDiscovery(it) } catch (x: IllegalArgumentException) { /* nie angelaufen */ } }
+        suche = null
+    }
+
+    /** Android löst vor Fassung 14 nur einen Dienst gleichzeitig auf. */
+    @Suppress("DEPRECATION")
+    private fun loeseAuf() {
+        if (loestAuf) return
+        val i = warten.removeFirstOrNull() ?: return
+        loestAuf = true
+        nsd?.resolveService(i, object : NsdManager.ResolveListener {
+            override fun onResolveFailed(x: NsdServiceInfo, code: Int) { takt.post { loestAuf = false; loeseAuf() } }
+            override fun onServiceResolved(x: NsdServiceInfo) {
+                fun feld(n: String) = x.attributes[n]?.toString(Charsets.UTF_8).orEmpty()
+                val r = Rechner.lies(feld("k"), feld("p").toIntOrNull() ?: 0, feld("a"))
+                takt.post {
+                    loestAuf = false
+                    if (r != null) { namen[i.serviceName] = r; e.gefunden(r) }
+                    loeseAuf()
+                }
+            }
+        })
+    }
+
+    // --- Verbindungen -----------------------------------------------------------------------
+    private val kunde = OkHttpClient.Builder().connectTimeout(4, TimeUnit.SECONDS).build()
+    private val sockets = HashMap<Rechner, WebSocket>()
+
+    fun verbinde(r: Rechner) {
+        val pruefer = Fingerabdruck(r.k)
+        val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(pruefer), null) }
+        val k = kunde.newBuilder().sslSocketFactory(tls.socketFactory, pruefer)
+            .hostnameVerifier { _, _ -> true } // der Fingerabdruck sagt mehr als der Name im selbst ausgestellten Zertifikat
+            .build()
+        lateinit var s: WebSocket
+        fun wenn(w: WebSocket, tu: () -> Unit) { takt.post { if (sockets[r] === w) tu() } }
+        s = k.newWebSocket(
+            Request.Builder().url("wss://${r.adresse}:${r.p + 1}/").build(),
+            object : WebSocketListener() {
+                override fun onOpen(w: WebSocket, a: Response) = wenn(w) { e.offen(r) }
+                override fun onMessage(w: WebSocket, text: String) {
+                    val n = try { alsMap(JSONObject(text)) } catch (x: org.json.JSONException) { return }
+                    wenn(w) { e.nachricht(r, n) }
+                }
+                private fun ende(w: WebSocket) = wenn(w) { sockets.remove(r); e.getrennt(r) }
+                override fun onClosing(w: WebSocket, code: Int, grund: String) { w.close(1000, null); ende(w) }
+                override fun onFailure(w: WebSocket, f: Throwable, a: Response?) = ende(w)
+            },
+        )
+        sockets[r] = s // vor jeder Meldung: die kommen über [takt]
+    }
+
+    fun trenne(r: Rechner) {
+        val s = sockets.remove(r) ?: return
+        s.close(1000, null) // schickt noch ab, was davor kam
+        takt.postDelayed({ s.cancel() }, 1_000)
+    }
+
+    fun sende(r: Rechner, n: Nachricht) { sockets[r]?.send(JSONObject(n).toString()) }
+
+    /** Notlösung ohne Suche: Fingerabdruck bei der ersten Verbindung übernehmen; null = nichts erreichbar. */
+    fun frage(a: Adresse, fertig: (Rechner?) -> Unit) = Thread {
+        val r = try {
+            val alles = Fingerabdruck(null)
+            val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(alles), null) }
+            (tls.socketFactory.createSocket() as SSLSocket).use { s ->
+                s.connect(InetSocketAddress(a.host, a.port), 4_000)
+                s.soTimeout = 4_000
+                s.startHandshake()
+                Rechner.lies(sha256(s.session.peerCertificates[0].encoded), a.port, a.host)
+            }
+        } catch (x: Exception) { null }
+        takt.post { fertig(r) }
+    }.start()
+
+    private fun alsMap(o: JSONObject): Nachricht = o.keys().asSequence().associateWith { wert(o.get(it)) }
+    private fun wert(x: Any?): Any? = when (x) {
+        JSONObject.NULL -> null
+        is JSONObject -> alsMap(x)
+        is JSONArray -> (0 until x.length()).map { wert(x.get(it)) }
+        else -> x
+    }
+}
+
+/** Kein Zertifikat des Turnierrechners ist öffentlich beglaubigt; es zählt allein der Fingerabdruck. null nur beim ersten Kontakt von Hand. */
+@SuppressLint("CustomX509TrustManager")
+private class Fingerabdruck(private val k: String?) : X509TrustManager {
+    override fun checkClientTrusted(kette: Array<X509Certificate>, art: String) = throw CertificateException()
+    override fun checkServerTrusted(kette: Array<X509Certificate>, art: String) {
+        if (kette.isEmpty() || (k != null && sha256(kette[0].encoded) != k)) throw CertificateException("fremder Rechner")
+    }
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+}

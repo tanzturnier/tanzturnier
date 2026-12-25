@@ -133,6 +133,7 @@ flowchart LR
 |---|---|---|---|
 | Dateisystem: eigene Veranstaltungsdatei | lesen/schreiben | JSON, `kFormatVersion = 3` (seit 2026-12-21; liest 1–3), über temporäre Datei | [gebaut] |
 | Browser der Wertungsrichter-Geräte (Digis) | beidseitig | HTTP `/digi`, `/api/digi/v1/…`, Port P (ab 8090, sonst 8092, 8094 …, bis 20 Versuche; WebSocket P+1) | [teilweise]: nur mit headless Chrome geprüft, echte Geräte nicht |
+| Digi-App (Android, iOS) | beidseitig | Suche: DNS-SD `_tanzdigi._tcp`, UDP 5353. Seite `/digi` und `/api/digi/v1/…` über HTTPS, HTTP-Port + 100 (ab 8190); Meldungen über WSS auf dem Port danach (`docs/digitale-wertung.md`) | [teilweise 2026-12-25]: Simulator und Emulator, echte Geräte nicht |
 | Browser Tablets/Monitore | Server → Browser | HTTP `/tablet`, `/monitor`, `/api/veranstaltung`, `/api/turnier/<id>/ergebnis`; WebSocket P+1 (`geaendert`) | [teilweise] |
 | Browser des Turnierrechners (Verwaltung) | beidseitig, nur Loopback | `/verwaltung/digis`, `/api/digi/v1/verwaltung/…` | [gebaut] |
 | Drucker / PDF | System → Drucker | `QPrinter`/`QPdfWriter` über Vorschau | [gebaut] (CUPS unter Linux nicht geprüft) |
@@ -155,6 +156,7 @@ flowchart LR
 | Datensicherheit | Eine Datei je Veranstaltung. Atomares Speichern über temporäre Datei. Entprelltes automatisches Speichern nach jeder Änderung. |
 | Bedienung unter Zeitdruck | Geführter Ablauf im Kern (`kern/ablauf.h`): Sperrgründe für „Weiter", Hinweise, Übergänge. Die Oberfläche zeigt nur an. |
 | Digitale Wertung ohne App-Installation | Eingebetteter Webserver. Wertungsrichter öffnen eine Web-App im Browser per QR-Code. |
+| Digitale Wertung mit Vereins- und Privatgeräten in mehreren Sälen | App als Hülle um dieselbe Web-App. Sie findet alle Turnierrechner selbst und hält zu jedem eine verschlüsselte Verbindung (ADR-31). |
 | Schichtung | Abhängigkeiten zeigen nur nach innen: `kern` ← `daten`/`import`/`druck`/`esv`/`htmlexport` ← `server` ← `app`. |
 | Austausch mit Verband | Exporte als Datei (ESV, HTML). Netzversand erst nach Klärung von Zugang und Zertifizierung. |
 
@@ -216,7 +218,7 @@ flowchart BT
 | lizenz | `src/lizenz` | Lizenzschlüssel ohne Internet prüfen, Eintrag dieses Rechners; getrennt davon `lizenzausgabe` und das Programm `lizenzgenerator` zum Ausstellen (ADR-28, `docs/lizenzschluessel.md`) | `lizenz.h`, `lizenzablage.h`, `ausgabe.h` | [gebaut 2026-12-24]: noch keine Funktion, die ein Modul braucht |
 | update | `src/update` | Updates: unterschriebenes Verzeichnis lesen, Paket laden und prüfen, einspielen; dazu das Werkzeug `paketablage` zum Hochladen (ADR-30, `docs/updates.md`). Dialoge: `src/app/updateanbindung` | `update.h` | [gebaut 2026-12-25]: Einspielen unter Windows ungeprüft |
 | http | `src/http` | HTTP/1.1-Server für feste Routen mit Grenzen und Fristen (ADR-27); genutzt von `server`, der Video-Fernsteuerung und dem Empfänger-Nachbau in `online` | `httpserver.h` | [gebaut 2026-12-24] |
-| server | `src/server` | Eingebetteter HTTP-/WebSocket-Server, Digi-Dienst, eigener QR-Erzeuger, Web-Oberflächen (`web/`), Bildschirmfolge des Saalmonitors (`monitorfolge`, `docs/saalmonitor.md`), Tablet der Turnierleitung mit Kopplung (`leitungszugang`, `leitungsdaten`, `docs/tablet-turnierleitung.md`) | `webserver.h`, `digidienst.h`, `qr/qrcode.h`, `monitorfolge.h`, `leitungszugang.h`, `leitungsdaten.h` | [teilweise] |
+| server | `src/server` | Eingebetteter HTTP-/WebSocket-Server, Digi-Dienst, eigener QR-Erzeuger, Web-Oberflächen (`web/`), Bildschirmfolge des Saalmonitors (`monitorfolge`, `docs/saalmonitor.md`), Suche und Verbindungen der Digi-App (`digisuche`, `digiverbindungen`), Tablet der Turnierleitung mit Kopplung (`leitungszugang`, `leitungsdaten`, `docs/tablet-turnierleitung.md`) | `webserver.h`, `digidienst.h`, `qr/qrcode.h`, `monitorfolge.h`, `leitungszugang.h`, `leitungsdaten.h` | [teilweise] |
 | netz | `src/netz` | Mehrplatzbetrieb: UDP-Ankündigung, Rollenautomat, Verbindung Arbeitsplatz ↔ Hauptrechner, Änderungsprotokoll, Turniersperren. Unabhängig von `kern`/`daten` (Nutzlast undurchsichtig). Konzept: `docs/architektur/mehrplatz.md` | `knoten.h`, `rollenautomat.h`, `aenderungsprotokoll.h`, `sperrverwaltung.h`, `verbindung.h`, `identitaet.h` (TLS über OpenSSL) | [teilweise]: gebaut und getestet (`tst_netzlogik`, `tst_netzverbindung`, `tst_netzudp`), seit Stufe 2a (2026-12-20) über `app/netzbetrieb.*` angebunden (Finden, Koppeln, Stand verteilen; Arbeitsplatz nur Ansicht) |
 | app | `src/app` | Qt-Widgets-Oberfläche: Hauptfenster, Turnierfenster mit Ablauf, Check-in, Digi-Seite, Druckdialog/Vorschau, Exportdialoge, Selbsttest | `hauptfenster.h`, `turnierfenster.h`, `ablaufseite.h`, `tanzmaske.h` (alle Wertungsrichter nebeneinander, `docs/eingabemasken-vergleich.md`), `digiseite.h` | [gebaut] (Bedienprüfung am echten Bildschirm teilweise offen) |
 | Regelwerk-Daten | `regelwerk/` | `dtv-tso-2026.json`, `dtv-tso-2027.json` (je Fassung), `dtv-aufstieg.json` (Fassung 2026); als Qt-Ressource in die App eingebunden | – | [teilweise]: gegen TSO 2027 zu ergänzen |
@@ -456,6 +458,11 @@ sequenceDiagram
 - Korrektur: Das Büro gibt den Bogen zurück (`entsperreBogen`). Die Spalte wird aus der Wertung entfernt, bis neu abgesendet wird.
 - Seit 2026-12-19: PINs, Sitzungen, Freigaben und Entwürfe liegen zusätzlich in `<name>.digi`, jedes Ereignis im Protokoll `<name>.digiprotokoll` (8.3, 8.7, ADR-15). Nach einem Neustart setzt der Dienst mit gleichen Freigabe-IDs fort; Geräte mit neuerem lokalem Entwurf senden ihn über die Revision nach. Entsperren verlangt eine Begründung. Die Oberfläche meldet jede Übernahme ins Modell zurück (`meldeUebernahme`).
 - **Grenze:** Ohne gespeicherte Veranstaltungsdatei bleibt der Digi-Zustand im Speicher.
+- **Weg über die App [gebaut 2026-12-25]** (ADR-31): Nur Anfang und Ende unterscheiden sich vom Bild oben.
+  1. Die App findet die Rechner und verbindet sich mit allen. Jeder meldet Turniere mit freigegebenen PINs, Zuordnung und Bindung; Lebenszeichen jede Sekunde, getrennt nach 5 s.
+  2. PIN-Eingabe: Die App fragt alle Rechner, der zuständige antwortet mit einem Schein (2 min, einmal gültig). Damit öffnet sie dessen Seite und trennt die übrigen Verbindungen.
+  3. Nach der Quittung (bei AJS nach dem letzten Tanz) kehrt sie nach 10 s zurück und verbindet sich wieder mit allen. Liegt noch Ungesendetes auf dem Gerät, bleibt sie stehen.
+  - Bindungen und Zuordnungen stehen in `<name>.digi`. Wem ein Digi gehört, entscheidet die App: Der erste Rechner behält es bis 60 s nach seinem letzten Lebenszeichen.
 - Geprüft durch `tst_digi`, den Selbsttest (`digiTest`) und `tests/digi-live.mjs` (nicht in CTest). Echte Geräte sind nicht geprüft.
 
 ### 6.5 Druck über Vorschau [gebaut]
@@ -502,9 +509,11 @@ flowchart LR
     subgraph Hallennetz["eigenes Hallennetz (LAN / WLAN)"]
         DIGI["Digis: Handys/Tablets der WR<br/>Browser /digi"]
         MON["Monitore / Tablets<br/>Browser /monitor, /tablet"]
+        DAPP["Digi-App<br/>Android, iOS"]
     end
     APP --> DRUCKER
     WS <-->|"HTTP, unverschlüsselt"| DIGI
+    WS <-->|"HTTPS + WSS, Suche per mDNS"| DAPP
     WS -->|"HTTP + WebSocket"| MON
 ```
 
@@ -649,7 +658,7 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
   - Zweites Ziel (z. B. USB-Stick) wahlweise; fehlt der Ordner, wird er nicht angelegt, sondern als Fehler gemeldet.
   - Wiederherstellen (`Datei → Sicherungen …`): Rückfrage mit Unterschieden (Turniere, Runden, Zettel, Abschlüsse, Fassung), vorher Sicherung des aktuellen Stands; beschädigte Sicherungen werden in der Liste markiert und nicht wiederhergestellt. Statuszeile: Zeit der letzten Sicherung, rot bei Fehlschlag.
   - Einstellungen programmweit (`QSettings`, Gruppe `sicherung`). Tests: `tst_sicherung`, Selbsttest `sicherungTest`.
-- **Digi-Zustand dauerhaft [gebaut 2026-12-19]** (`src/server/digiablage.cpp`, ADR-15): `<name>.digi` neben der Veranstaltungsdatei mit PINs, Einmal-Tokens, Sitzungen, Freigaben (ID + Fingerabdruck), Entwürfen (Revision, Gerät) und abgesendeten Bögen (Zeit, Gerät). Schreiben über `QSaveFile`, entprellt höchstens 250 ms nach einer Änderung, Absenden/Freigabe/Sperre/Entsperren/neue PINs sofort, Ausstehendes beim Beenden und Veranstaltungswechsel. Neustart/Öffnen lädt den Zustand (gleiche Freigabe-IDs, Geräte arbeiten ohne neue Anmeldung weiter), fehlende abgesendete Bögen werden ins Modell nachgeholt (`meldeAbgesendeteNach`). „Speichern unter“ nimmt Zustand und Protokoll mit. Unlesbare `.digi` → `*.defekt-<zeit>`. Ohne Veranstaltungsdatei nur im Speicher. Das Hauptfenster ruft nur `setzeAblage(m_pfad)` in `setzeVeranstaltung()` und nach erfolgreichem Speichern. Tests: `tst_digiablage`, Selbsttest `digiAblageTest`.
+- **Digi-Zustand dauerhaft [gebaut 2026-12-19]** (`src/server/digiablage.cpp`, ADR-15): `<name>.digi` neben der Veranstaltungsdatei mit PINs, PIN-Freigaben, Digis samt Name, Bindung und Zuordnung, Einmal-Tokens, Sitzungen, Freigaben (ID + Fingerabdruck), Entwürfen (Revision, Gerät) und abgesendeten Bögen (Zeit, Gerät). Schreiben über `QSaveFile`, entprellt höchstens 250 ms nach einer Änderung, Absenden/Freigabe/Sperre/Entsperren/neue PINs sofort, Ausstehendes beim Beenden und Veranstaltungswechsel. Neustart/Öffnen lädt den Zustand (gleiche Freigabe-IDs, Geräte arbeiten ohne neue Anmeldung weiter), fehlende abgesendete Bögen werden ins Modell nachgeholt (`meldeAbgesendeteNach`). „Speichern unter“ nimmt Zustand und Protokoll mit. Unlesbare `.digi` → `*.defekt-<zeit>`. Ohne Veranstaltungsdatei nur im Speicher. Das Hauptfenster ruft nur `setzeAblage(m_pfad)` in `setzeVeranstaltung()` und nach erfolgreichem Speichern. Tests: `tst_digiablage`, Selbsttest `digiAblageTest`.
 - **Protokoll der digitalen Wertung [gebaut 2026-12-19]** (`src/server/digiprotokoll.*`): `<name>.digiprotokoll`, nur anhängend, eine JSON-Zeile je Ereignis mit laufender Nummer, Zeit und SHA-256 der Vorzeile; Anker (letzte Nr./Hash) in `.digi`. Details und Ereignisliste in `docs/digitale-wertung.md`.
 
 ### 8.4 Druckpipeline [gebaut]
@@ -690,7 +699,9 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
 - Sitzung per `Authorization: Bearer`. Die Spalte (WR) ergibt sich nur aus der Sitzung.
 - Neues Gerät verdrängt altes erst nach ausdrücklicher Bestätigung.
 - Verwaltung, PIN-Liste und QR-Erzeugung nur über Loopback (`istLokaleAdresse`). Schreibende Verwaltungsaufrufe brauchen den Kopf `X-Tz-Verwaltung: 1` (erzwingt CORS-Vorabprüfung).
-- **Fehlt**: TLS. Im Netz sind PINs, Sitzungen und Wertungen mitlesbar. Ohne sicheren Kontext gibt es im Browser auch kein Wake Lock und keinen Akkustand.
+- **App [gebaut 2026-12-25]**: alles über TLS mit selbst signiertem Zertifikat je Rechner; die App vergleicht den Fingerabdruck aus der Suche, bei fester Bindung den gemerkten. PINs gehen nie an die Geräte. Eigene Bremse für PIN-Fragen: 10 Fehler je Adresse in 60 s, dann 30 s Pause.
+- **Grenze App**: Die Antwort auf die Suche ist nicht unterschrieben. Ein falscher Turnierrechner im selben Netz könnte eingegebene PINs abgreifen (R5).
+- **Fehlt im Browser**: TLS. Dort sind PINs, Sitzungen und Wertungen mitlesbar, und es gibt weder Wake Lock noch Akkustand.
 - Protokoll aller Anmeldungen (auch Fehlversuche und Sperren, ohne eingegebene PINs), Geräteersatz, Freigaben/Sperren, Entwürfe (Änderung je Zelle), Absendungen (Bogen + `sha256`-Prüfsumme), Entsperren (Name, Pflichtbegründung), Korrekturen und Übernahmen ins Modell, als Hash-Kette mit Prüffunktion (`pruefeDigiProtokoll`); Anzeige mit Filter und Druck je Runde im Reiter Digis [gebaut 2026-12-19].
 - PINs und Tokens liegen im Klartext in `<name>.digi` (WR-PIN-Liste muss neu druckbar sein); Dateirechte nur Besitzer, unter Windows wirkungslos (R22).
 - **Fehlt**: WDSF-Prüfsumme je WR/Runde, Signatur (auch des Protokolls), Chairperson-Rechte.
@@ -784,7 +795,7 @@ Alle ADRs mit Datum 2026-12-19 (Datum der Dokumentation; die Entscheidungen selb
 ### ADR-04: Web-App im Browser statt nativer App für Digis (Machbarkeitsnachweis)
 
 - Entscheidung: Wertungsrichter werten im Browser des eigenen Geräts. Versionierte API `/api/digi/v1/`.
-- Begründung: keine Installation, beliebige Geräte. Eine spätere Android-App soll dieselbe API nutzen, die Web-App bleibt Rückfall.
+- Begründung: keine Installation, beliebige Geräte. Eine spätere Android-App soll dieselbe API nutzen, die Web-App bleibt Rückfall. (Ergänzt durch ADR-31: Apps für Android und iOS zeigen dieselbe Web-App.)
 - Folgen: Ohne TLS kein sicherer Kontext (kein Wake Lock, kein Akkustand). Ein reiner Browser reicht laut Abgleich mit den Verbandsanforderungen für den Echtbetrieb nicht sicher.
 
 ### ADR-05: Eigener QR-Erzeuger
@@ -948,7 +959,7 @@ flowchart LR
 | Q8 | Bedienbarkeit | Check-in will Startnummer drucken | Vorschau öffnet sich, kein Direktdruck | [gebaut] |
 | Q9 | Portabilität | Build und Tests unter Windows | Grün wie unter macOS | [teilweise]: am 2026-12-19 erstmals gebaut (Windows 11 ARM64 in Parallels, MSVC 19.44, Qt 6.12.1 msvc2022_arm64, OpenSSL 4.1.1): 0 Fehler, 11 Warnungen; 14 von 24 Tests grün. Rot: 7 Tests mit Absturz vor dem ersten Testfall (Regelwerk-Anmeldung bei der statischen Initialisierung), `tst_digiablage` (Laufwerksbuchstabe), `tst_netzlogik` (Unix-Dateirechte), `tst_netzverbindung` (Schannel kann den EC-Schlüssel nicht importieren). Korrekturen am 2026-12-20 nur unter macOS geprüft, Windows-Lauf steht aus |
 | Q10 | Sicherheit | Fremdes Gerät im Hallennetz ruft die PIN-Liste ab | Abgelehnt (nur Loopback) | [gebaut], `tst_digi` |
-| Q11 | Sicherheit | Mitlauschen im WLAN | PINs und Wertungen bleiben geheim | **nicht erfüllt**: kein TLS |
+| Q11 | Sicherheit | Mitlauschen im WLAN | PINs und Wertungen bleiben geheim | App: gebaut (TLS, ADR-31). Browser: **nicht erfüllt**, kein TLS |
 | Q12 | Zuverlässigkeit | Zwei Rechner halten sich gleichzeitig für Hauptrechner | Konflikt wird an beiden angezeigt | [teilweise]: im Netzmodul gebaut, Konflikt an allen Plätzen, niemand nimmt Änderungen an (`tst_netzverbindung`); Anzeige in der Oberfläche fehlt |
 | Q13 | Sparsamkeit | Programmstart auf dem Bezugsrechner (2 Kerne, 4 GB, Windows 10) | Hauptfenster bedienbar in unter 3 s | [teilweise]: 2026-12-19 unter Windows 11 ARM64 (Parallels, 1 Kern, 8 GB – nicht der Bezugsrechner) 0,2 s bis bedienbar |
 | Q14 | Sparsamkeit | Leerlauf mit geöffneter Veranstaltung | Unter 150 MB Arbeitsspeicher, 0 % Prozessor | [teilweise]: am 2026-12-19 unter macOS rund 100 MB und 0 % gemessen (Beispielveranstaltung); unter Windows 11 ARM64 (Parallels, 1 Kern, 8 GB, nicht der Bezugsrechner) 74 MB Working Set / 40 MB privat |
@@ -966,7 +977,7 @@ flowchart LR
 | R2 | Windows nie gebaut. CI nie ausgeführt. Bekannte MSVC-Stolpersteine (fehlendes `#include <algorithm>` in `tst_druck.cpp`) | `docs/bauen.md`, `build.yml` | Unbekannte Build-Fehler |
 | R3 | **Nachtrag 2026-12-21 (Nutzervorgabe Sperren):** Stammdaten der Veranstaltung, Flächen, Turnierliste und Turnierseite/Startliste haben netzweite Sperren mit Anzeige des bearbeitenden Rechners; ein Arbeitsplatz mit Sperre darf diese Seiten bearbeiten (Ausschnitts-Aufträge `kopf:*`), sonst bleibt er „nur Ansicht“. Rest-Risiko: nicht gesperrte Seiten (Starter, Wertungsrichter, Offizielle, Panels) nur am Hauptrechner bearbeitbar, dort gilt die letzte Änderung; Freigabe bei Absturz erst nach 30 s Verfall oder von Hand („Bearbeitung freigeben …“). **Nachtrag 2026-12-20 (Nutzervorgabe „bereitstellung im netzwerk immer“, „kopplungscode brauchen wir aktuell nicht“):** Gespeicherte Veranstaltungen werden von selbst bereitgestellt. Verbunden wird ohne Kopplungscode; der Code ist Option, Vorgabe aus. Folge: Jedes Gerät im selben Netz kann die Veranstaltung mitlesen (Namen, Geburtsdaten); verschlüsselt, aber nicht zugangsbeschränkt. Empfehlung: eigenes Turniernetz oder Code einschalten. Für Stufe 2b (Bearbeiten vom Arbeitsplatz) muss die Zugangsfrage neu entschieden werden (offen). Details `mehrplatz.md` 15. **Stand 2026-12-20: Stufe 2a gebaut** (Kennung im Modell, Finden/Koppeln/Verteilen, Arbeitsplatz nur Ansicht, Ampel, Netzwerkstatus; `tst_netzbetrieb`, Selbsttest). Offen (2b): Bearbeiten vom Arbeitsplatz, Sperren in der Oberfläche, Offline-Weiterwerten, Hauptrechnerwechsel, Stand je Arbeitsplatz am Hauptrechner; Kopplungscode am Hauptrechner im Klartext in `netz.json` (0600, unter Windows ohne Unix-Rechte); Handprüfung Mac ↔ Windows steht aus. **Teilweise behoben (2026-12-19):** Konzept (`docs/architektur/mehrplatz.md`) und Netzmodul `src/netz` mit Sperren, Versionen je Bereich, Amtszeiten und Tests gebaut. Offen: Anbindung an die Oberfläche, Veranstaltungskennung und Protokoll im Modell/Speicherformat, Entscheidungen E1–E5. Ursprünglich: „Mehrplatzbetrieb nicht gebaut. Kein Sperrkonzept und keine Versionen im Modell" | Abschnitt 7.2, `mehrplatz.md` | Großveranstaltungen noch nicht möglich, bis Stufe 2 gebaut ist |
 | R4 | **Behoben 2026-12-19** (8.3, ADR-15, Restrisiko R22): Zustand in `<name>.digi`, Neustart behält PINs, Freigabe-IDs, Entwürfe, Bögen und Sitzungen; WR-PIN-Liste mit QR-Code über die Vorschau druckbar. Offen nur: ohne gespeicherte Veranstaltungsdatei weiter flüchtig. Ursprünglich: Digi-Zustand flüchtig: PINs, Sitzungen, Entwürfe nur im RAM. Neustart = neue PINs, Entwürfe am Rechner verloren. WR-PIN-Liste nicht druckbar | `docs/digitale-wertung.md` | Verlust bei Absturz des Turnierrechners. Verband bewertet Offline-Verlust der Digi-Wertung als „katastrophal" |
-| R5 | Kein TLS für Digis | `docs/digitale-wertung.md` | Mitlesen im Netz. Keine Wake-Lock-/Akku-Funktionen |
+| R5 | **Teilweise behoben 2026-12-25** (ADR-31): Die App verschlüsselt. Rest: kein TLS für Digis im Browser; Suchantworten nicht unterschrieben | `docs/digitale-wertung.md` | Browser: Mitlesen im Netz, keine Wake-Lock-/Akku-Funktionen. App: falscher Turnierrechner im selben Netz könnte PINs abgreifen. Den Netzzugang regelt der Veranstalter |
 | R6 | Digis nur mit headless Chrome geprüft, nicht mit echten Android-/iOS-Geräten | `docs/digitale-wertung.md` | Unerwartetes Verhalten im Echtbetrieb |
 | R8 | Zertifizierungsverfahren des DTV unbekannt, Pflicht nach TSO 2027 C 16.1 | `docs/tso-2027-abgleich.md` | Ohne Zertifikat für DTV-Turniere nicht zulässig |
 | R9 | Lücken gegenüber TSO 2027: Kreuzvorgabe ab 60 Paaren, Zahl der geschlagenen Paare im Aushang, Erfassungsmaske Beschlussaufstieg, Schrittvermerke in der ESV-Datei, umnummerierte Fundstellen | `docs/tso-2027-abgleich.md` | Regelabweichungen bei großen Turnieren und in Listen |
@@ -1225,6 +1236,23 @@ flowchart LR
   - Jeder Paketbau mit FTP-Daten erreicht alle Anwender. Probebauten brauchen `TANZTURNIER_HOCHLADEN=0`.
   - Der Offline-Betrieb bleibt: Ohne Internet startet das Programm ohne Meldung und ohne Verzögerung.
 
+### ADR-31: Digi-App findet Turnierrechner per DNS-SD und hält zu allen eine TLS-Verbindung
+
+- **Status:** angenommen 2026-12-25 (mit dem Nutzer abgestimmt), gebaut. Geprüft mit zwei Testservern, iOS-Simulator und Android-Emulator; auf echten Geräten nicht.
+- **Kontext:** Mehrere Turnierrechner in mehreren Sälen, Geräte wechseln zwischen ihnen. QR-Scan und Adresseingabe je Rechner sind am Turniertag zu umständlich. iOS erlaubt eigenes Multicast nur mit Sonderberechtigung von Apple, Bonjour dagegen ohne.
+- **Entscheidung:**
+  - Suche per Bonjour/DNS-SD. Der Rechner antwortet mit eigenem kleinem mDNS-Teil (`digisuche.*`), nichts wird zusätzlich installiert.
+  - Je Rechner ein WebSocket über TLS; der Rechner meldet von sich aus. Die Wertungsmaske bleibt `/digi` in der WebView, der Browserweg bleibt.
+  - PINs bleiben am Rechner. Die App fragt alle Rechner, der zuständige gibt einen Schein aus.
+  - Die Regeln (Bindung, PIN-Frage, Startseite) stehen in beiden Apps in einer Klasse ohne Oberfläche und Netz (`Zentrale.kt`, `Zentrale.swift`) mit gleichen Testfällen.
+  - Feste Ports (HTTP-Port + 100), weil die Seite Ungesendetes je Adresse und Port speichert.
+- **Annahmen:** Rückkehr zur Startseite 10 s nach der Quittung oder mit „Fertig“. Wer einen Wertungsrichter zuordnet, bindet das Digi mit. Ein gebundenes Digi meldet seinen Zustand weiter allen Rechnern, nimmt Turniere und PINs aber nur vom eigenen.
+- **Verworfen:** Suchformat des Mehrplatzbetriebs (UDP 47800; iOS bräuchte die Sonderberechtigung), PIN-Listen auf den Geräten, Bonjour-Dienst des Betriebssystems (unter Windows nachzuinstallieren).
+- **Folgen:**
+  - Der Rechner braucht UDP 5353 und zwei weitere TCP-Ports; die Firewall muss sie zulassen (unter Windows nicht geprüft).
+  - WLANs, die Multicast filtern oder Geräte voneinander trennen, verhindern die Suche. Ausweg: Adresse im Menü der Turnierleitung.
+  - Neu in der Android-App: OkHttp (Apache 2.0) statt der QR-Bibliothek.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1302,3 +1330,4 @@ flowchart LR
 | 2026-12-25 | HTML-Export: Tabelle „was erscheint wann“ (Inhalt je Turnierphase) im Exportdialog, gemerkt je Veranstaltung; Endergebnis wahlweise erst mit „Turnier abschließen“ (`ergebnisErstNachAbschluss`), für Export von Hand und automatisch gleich | Nutzerauftrag |
 | 2026-12-25 | Updates (5.1, ADR-30): Modul `src/update`, Suche beim Start und im Menü, Einspielen mit Neustart, Hochladen per FTPS aus den Paketskripten, `download.tanzturnier.app`; Test `tst_update`, `docs/updates.md` | Nutzerauftrag |
 | 2026-12-25 | Linux-Paket `.deb` (7.1): Qt bleibt im Paket, übrige Bibliotheken als Abhängigkeiten; x86-64 geht über `paketablage` als `linux-deb` auf den Download-Server (ADR-30); Architektur in `pruefen.sh` wählbar; Abbruch, wenn sich der Quellstand während des Baus ändert | Nutzerauftrag |
+| 2026-12-25 | Digi-App: Suche per DNS-SD und verschlüsselte Verbindung zu allen Turnierrechnern, PIN-Freigabe je Turnier, feste Bindung und Zuordnung, Digi-Übersicht (3.2, 4, 5.1, 6.3, 7, 8.7, Q11, R5, ADR-04 ergänzt, ADR-31 neu); Module `digisuche`, `digiverbindungen`, `app/digiuebersicht`; Tests `tst_digisuche`, `tst_digiverbindungen`, `ZentraleTest` | Nutzerauftrag |

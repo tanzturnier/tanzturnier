@@ -13,13 +13,15 @@
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
 	<key>LSRequiresIPhoneOS</key><true/>
-	<!-- Klartext nur in der Webansicht und im Hallennetz: Der Turnierrechner spricht nur http. -->
+	<!-- Die Zertifikate der Turnierrechner sind selbst ausgestellt; geprüft wird ihr Fingerabdruck (HauptController, Netz). -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoadsInWebContent</key><true/>
 		<key>NSAllowsLocalNetworking</key><true/>
 	</dict>
-	<key>NSCameraUsageDescription</key><string>Zum Scannen des QR-Codes vom Turnierrechner.</string>
+	<key>DigiWlanName</key><string>$(DIGI_WLANNAME)</string>
+	<key>NSBonjourServices</key><array><string>_tanzdigi._tcp</string></array>
+	<key>NSLocationWhenInUseUsageDescription</key><string>Nur um den Namen des WLANs anzuzeigen. Der Standort wird nicht gespeichert oder gesendet.</string>
 	<key>NSLocalNetworkUsageDescription</key><string>Für die Verbindung mit dem Turnierrechner im WLAN der Veranstaltung.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

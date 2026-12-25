@@ -1,42 +1,69 @@
-// Alles ohne Android: Adresse, PIN, Geste. Gegenstück: mobil/ios/Digi/Kern.swift, gleiche Regeln, gleiche Testfälle.
+// Alles ohne Android: Adresse, Kennung, PIN, Geste. Gegenstück: mobil/ios/Digi/Kern.swift, gleiche Regeln, gleiche Testfälle.
 package de.tanzturnier.digi
 
 import java.net.URI
+import java.security.MessageDigest
 
-/** Turnierrechner im Hallennetz. [marke] ist das Einmal-Token der PIN-Karte und wird nie gespeichert. */
-data class Adresse(val ursprung: String, val marke: String? = null) {
-    /** [lauf] macht die Adresse einmalig: sonst wäre ein neues #t=… nur ein Sprung in der offenen Seite. */
-    fun seite(lauf: Long): String = "$ursprung/digi?app=$lauf" + (marke?.let { "#t=$it" } ?: "")
-    val anzeige: String get() = ursprung.substringAfter("://")
+/**
+ * Ein gefundener Turnierrechner (docs/digitale-wertung.md, „Digi-App: Suche und Verbindung“).
+ * [k] = SHA-256-Fingerabdruck seines Zertifikats, [p] = HTTPS-Port; die WebSocket-Verbindung liegt auf [p] + 1.
+ */
+data class Rechner(val k: String, val p: Int, val adresse: String) {
+    /** Derselbe Rechner unter mehreren Adressen (Kabel und WLAN) bleibt einer. */
+    val schluessel: String get() = "$k:$p"
+    val ursprung: String get() = "https://$adresse:$p"
+    /** [lauf] macht die Adresse einmalig: sonst wäre ein neuer Schein nur ein Sprung in der offenen Seite. */
+    fun seite(lauf: Long, schein: String?): String = "$ursprung/digi?app=$lauf" + (schein?.let { "#s=$it" } ?: "")
     fun gehoertDazu(url: String): Boolean = url == ursprung || url.startsWith("$ursprung/")
+    /** Eine Zeile für die Einstellungen. */
+    fun alsText(): String = "$k $p $adresse"
 
     companion object {
-        private val MARKE = Regex("(?:^|&)t=([A-Za-z0-9]+)")
-        private val NAME = Regex("[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.local)?")
+        private val K = Regex("[0-9a-f]{64}")
+        fun lies(k: String, p: Int, adresse: String): Rechner? =
+            if (K.matches(k) && p in 1..65534 && Adresse.istIpv4(adresse)) Rechner(k, p, adresse) else null
+        fun ausText(text: String): Rechner? {
+            val t = text.split(" ")
+            return if (t.size == 3) lies(t[0], t[1].toIntOrNull() ?: 0, t[2]) else null
+        }
+    }
+}
 
-        /** QR-Inhalt oder von Hand getippt; null, wenn es kein Turnierrechner sein kann. */
+/** Notlösung im Menü der Turnierleitung, falls das Netz die Suche nicht durchlässt: nur IPv4-Adressen des Hallennetzes. */
+data class Adresse(val host: String, val port: Int) {
+    companion object {
+        const val PORT = 8190
+
         fun lies(eingabe: String): Adresse? {
             val roh = eingabe.trim()
             if (roh.isEmpty()) return null
-            val uri = try { URI(if ("://" in roh) roh else "http://$roh") } catch (e: Exception) { return null }
-            val schema = uri.scheme?.lowercase()
-            if (schema != "http" && schema != "https") return null
-            if (uri.rawUserInfo != null) return null
-            val host = uri.host?.lowercase() ?: return null
-            // Nur Hallennetz: IPv4-Adresse, einfacher Rechnername oder .local, keine Internetnamen.
-            if (!istIpv4(host) && !(NAME.matches(host) && host.any { it.isLetter() })) return null
-            if (uri.port == 0 || uri.port > 65535) return null
+            val uri = try { URI(if ("://" in roh) roh else "https://$roh") } catch (e: Exception) { return null }
+            if (uri.scheme?.lowercase() != "https" || uri.rawUserInfo != null) return null
+            val host = uri.host ?: return null
+            if (!istIpv4(host) || uri.port == 0 || uri.port > 65534) return null
             if (uri.path !in listOf("", "/", "/digi", "/digi/")) return null
-            val port = if (uri.port > 0) ":${uri.port}" else ""
-            return Adresse("$schema://$host$port", MARKE.find(uri.rawFragment ?: "")?.groupValues?.get(1))
+            return Adresse(host, if (uri.port > 0) uri.port else PORT)
         }
 
-        private fun istIpv4(host: String): Boolean {
+        fun istIpv4(host: String): Boolean {
             val teile = host.split(".")
             return teile.size == 4 && teile.all { t -> t.length in 1..3 && t.all { it in '0'..'9' } && t.toInt() <= 255 }
         }
     }
 }
+
+fun sha256(daten: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(daten).joinToString("") { "%02x".format(it) }
+
+private const val ZEICHEN = "ABCDEFGHJKLMNPQRTUVWXY346789" // ohne 0/O, 1/I, 2/Z, 5/S
+
+/** Vier gut lesbare Zeichen aus der geheimen Gerätekennung, etwa „K7M4“. */
+fun digiId(geheimnis: String): String {
+    val h = MessageDigest.getInstance("SHA-256").digest("tzdigi-kurz|$geheimnis".toByteArray())
+    return (0 until 4).map { ZEICHEN[(h[it].toInt() and 0xff) % ZEICHEN.length] }.joinToString("")
+}
+
+/** Empfangsstärke in Zehnerschritten, damit nicht jedes Zittern eine Meldung auslöst: -100 dBm = 0, -50 dBm = 100. */
+fun signalProzent(dbm: Int): Int = if (dbm <= -127 || dbm >= 0) -1 else (((dbm + 100) * 2).coerceIn(0, 100) + 5) / 10 * 10
 
 /** Fest für alle Geräte (Entscheidung vom 2026-12-25). Ändern: hier und in Kern.swift, dann beide Apps neu verteilen. */
 const val FREIGABE_PIN = "123698"

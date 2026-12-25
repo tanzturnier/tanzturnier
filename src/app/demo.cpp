@@ -1362,6 +1362,22 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
                QStringLiteral("Tablet-Dialog zeigt Adresse, Kopplungscode und Sitzungstabelle"));
         if (dialog)
             dialog->close();
+        // Digi-Übersicht: ein gebundenes Digi steht da, auch wenn es sich noch nicht gemeldet hat.
+        auto &digi = f.server().digi();
+        digi.bindeDigi(QStringLiteral("K7M4-test"), QStringLiteral("K7M4"), QStringLiteral("Selbsttest"));
+        pruefe(klick(tf, QStringLiteral("Digis …")), QStringLiteral("Digi-Übersicht bei offenem Reiter „Digis“ öffnen"));
+        auto *uebersicht = tf->findChild<QDialog *>(QStringLiteral("digiUebersicht"));
+        auto *digis = uebersicht ? uebersicht->findChild<QTableWidget *>(QStringLiteral("digiListe")) : nullptr;
+        pruefe(digis && digis->rowCount() == 1 && digis->item(0, 0)->text() == QStringLiteral("K7M4"),
+               QStringLiteral("Digi-Übersicht zeigt das gebundene Digi"));
+        auto *binden = uebersicht ? uebersicht->findChild<QPushButton *>(QStringLiteral("digiBinden")) : nullptr;
+        if (digis && binden) {
+            digis->selectRow(0);
+            binden->click();
+        }
+        pruefe(!digi.digiFest(QStringLiteral("K7M4-test")), QStringLiteral("Bindung in der Digi-Übersicht lösen"));
+        if (uebersicht)
+            uebersicht->close();
     }
     {
         tf->reiter()->setCurrentWidget(tf->ablauf());

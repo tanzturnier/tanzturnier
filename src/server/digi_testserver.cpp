@@ -1,20 +1,103 @@
 // Testserver für die digitale Wertung mit erfundener Veranstaltung: startet
 // den Webserver, gibt Vor- und Endrunde frei und schreibt PINs und
-// Anmelde-Adressen auf die Standardausgabe. Nur für Browser-Prüfungen.
-//   digi_testserver [port] [wdsf]   – wdsf: WDSF-Turnier (Anmelde- und Verwaltungsseite englisch)
+// Anmelde-Adressen auf die Standardausgabe. Nur für Prüfungen mit Browser und App.
+//   digi_testserver [port] [wdsf] [name=Saal 2] [turnier=Titel] [zu] [suche] [suche=<UDP-Port>]
+//     wdsf: WDSF-Turnier (Anmelde- und Verwaltungsseite englisch); zu: noch nichts freigegeben
+//     suche: im Netz per Bonjour antworten (UDP 5353, echte Digis finden den Testserver); ohne: nur über die Adresse
+// Befehle über die Standardeingabe (zeilenweise), <digi> = Kurzform wie K7M4:
+//   digis | pins an|aus | frei <runde> | sperre <runde> | binde <digi> | wr <digi> <kennung>
+//   loese <digi> | name <digi> <text> | korrektur <runde> <kennung> | bogen <runde> <kennung> | ende
 // Sprachen: A ohne Angabe, B Nation GER, C Nation ITA, D ITA mit hinterlegtem Deutsch.
+#include "server/digisuche.h"
 #include "server/webserver.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QJsonArray>
+#include <QSocketNotifier>
 #include <QTextStream>
 
+#include <cstdio>
+
 using namespace tz;
+
+namespace {
+
+void befehl(Webserver &server, const QString &zeile)
+{
+    QTextStream aus(stdout);
+    const QStringList w = zeile.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (w.isEmpty())
+        return;
+    DigiDienst &d = server.digi();
+    DigiVerbindungen &v = server.verbindungen();
+    const auto wr = [&](const QString &kennung) {
+        for (const Wertungsrichter &x : d.veranstaltung().wertungsrichter)
+            if (QString::fromStdString(x.kennung) == kennung)
+                return x.id;
+        return 0;
+    };
+    const auto geraet = [&](const QString &digi) {
+        for (const DigiGeraet &g : v.digis())
+            if (g.digi == digi)
+                return g.geraet;
+        return QString();
+    };
+    const QString b = w[0], x = w.value(1), wer = QStringLiteral("Testserver");
+    if (b == "digis") {
+        for (const DigiGeraet &g : v.digis())
+            aus << g.digi << " name=" << g.name << " " << g.system << " ip=" << g.ip << " wlan=" << g.wlan << " signal=" << g.signal
+                << " akku=" << g.akku << (g.verbunden ? " verbunden" : " getrennt") << (g.wertet ? " wertet" : "")
+                << (g.wertetBei.isEmpty() ? QString() : " bei=" + g.wertetBei) << (g.gehoert.isEmpty() ? QString() : " gehoert=" + g.gehoert)
+                << (g.fest ? " fest" : "") << " wr=" << g.wertungsrichterId << "\n";
+    } else if (b == "pins") {
+        d.setzePinFreigabe(1, x == "an", wer);
+    } else if (b == "frei") {
+        QString fehler;
+        aus << d.gibFrei(1, x.toInt(), &fehler) << fehler << "\n";
+    } else if (b == "sperre") {
+        d.sperre(1, x.toInt());
+    } else if (b == "binde") {
+        aus << v.binde(geraet(x), wer) << "\n";
+    } else if (b == "wr") {
+        aus << v.ordneZu(geraet(x), wr(w.value(2)), wer) << "\n";
+    } else if (b == "loese") {
+        v.loese(geraet(x), wer);
+    } else if (b == "name") {
+        v.benenne(geraet(x), w.mid(2).join(QLatin1Char(' ')), wer);
+    } else if (b == "korrektur") {
+        aus << (d.entsperreBogen(1, x.toInt(), wr(w.value(2)), "Test", wer) ? "offen" : "nicht möglich") << "\n";
+    } else if (b == "bogen") {
+        const DigiBogen *g = d.bogen(1, x.toInt(), wr(w.value(2)));
+        aus << (!g ? "keiner" : g->abgesendet ? "abgesendet" : "Entwurf") << "\n";
+    } else if (b == "ende") {
+        QCoreApplication::quit();
+    }
+    aus << "ok\n";
+}
+
+} // namespace
 
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     const quint16 port = argc > 1 ? static_cast<quint16>(QString::fromLatin1(argv[1]).toUInt()) : 8090;
+
+    QString name, titel;
+    bool wdsf = false, zu = false;
+    quint16 suchPort = 0;
+    for (const QString &a : app.arguments().mid(2)) {
+        wdsf = wdsf || a == "wdsf";
+        zu = zu || a == "zu";
+        if (a == "suche")
+            suchPort = kMdnsPort;
+        if (a.startsWith("suche="))
+            suchPort = static_cast<quint16>(a.mid(6).toUInt());
+        if (a.startsWith("name="))
+            name = a.mid(5);
+        if (a.startsWith("turnier="))
+            titel = a.mid(8);
+    }
 
     Veranstaltung v;
     v.titel = "Herbstball (Testdaten)";
@@ -31,9 +114,9 @@ int main(int argc, char **argv)
     v.wertungsrichter[3].sprache = "de";
     Turnier t;
     t.id = 1;
-    if (argc > 2 && qstrcmp(argv[2], "wdsf") == 0)
+    if (wdsf)
         t.turnierform = "WDSF Open";
-    t.titel = "Hgr. C Standard";
+    t.titel = titel.isEmpty() ? "Hgr. C Standard" : titel.toStdString();
     t.taenze = {"Langsamer Walzer", "Tango", "Quickstep"};
     t.wertungsrichterIds = {1, 2, 3, 4, 5};
     Runde vor;
@@ -65,15 +148,25 @@ int main(int argc, char **argv)
     v.turniere = {t};
 
     Webserver server;
-    if (argc > 2 && qstrcmp(argv[2], "wdsf") == 0)
+    if (wdsf)
         server.setzeSprache(QStringLiteral("en")); // Verwaltungsseite englisch
     if (!server.starte(port)) {
         QTextStream(stderr) << "Port " << port << " belegt\n";
         return 1;
     }
     server.setzeVeranstaltung(v);
-    server.digi().gibFrei(1, 0);
-    server.digi().gibFrei(1, 1);
+    server.setzeRechnername(name);
+    // Je Port eine eigene Identität: Mehrere Testserver sind so mehrere Rechner.
+    QString fehler;
+    DigiSuche suche;
+    if (!server.starteApp(QDir::temp().filePath(QStringLiteral("digi_testserver-%1").arg(port)), &fehler))
+        QTextStream(stderr) << "Digi-App nicht verfügbar: " << fehler << "\n";
+    else if (suchPort && !suche.starte(server.appPort(), server.kennung(), suchPort))
+        QTextStream(stderr) << "Digi-Suche nicht verfügbar\n";
+    if (!zu) {
+        server.digi().gibFrei(1, 0);
+        server.digi().gibFrei(1, 1);
+    }
 
     QTextStream aus(stdout);
     const QStringList adressen = digiAdressen(port);
@@ -83,6 +176,18 @@ int main(int argc, char **argv)
         aus << o["kennung"].toString() << " PIN " << o["pin"].toString() << " TOKEN "
             << server.digi().anmeldeToken(o["id"].toInt()) << "\n";
     }
+    aus << "App-Port " << server.appPort() << " Kennung " << server.kennung() << "\n";
     aus.flush();
+#ifndef Q_OS_WIN // QSocketNotifier nimmt dort keine Konsole
+    QSocketNotifier ein(0, QSocketNotifier::Read);
+    QObject::connect(&ein, &QSocketNotifier::activated, &app, [&] {
+        char puffer[512];
+        if (!fgets(puffer, sizeof puffer, stdin))
+            ein.setEnabled(false);
+        else
+            befehl(server, QString::fromUtf8(puffer).trimmed());
+    });
+    setvbuf(stdin, nullptr, _IONBF, 0);
+#endif
     return app.exec();
 }

@@ -4055,6 +4055,66 @@
         <translation> (%1 files not transferred; the next export will send them.)</translation>
     </message>
     <message>
+        <source>%1: PINs freigegeben von %2</source>
+        <translation>%1: PINs released by %2</translation>
+    </message>
+    <message>
+        <source>Bitte die PIN noch einmal eingeben.</source>
+        <translation>Please enter the PIN again.</translation>
+    </message>
+    <message>
+        <source>Digi %1 nicht mehr fest an diesen Turnierrechner gebunden: %2</source>
+        <translation>Digi %1 no longer assigned to this competition computer: %2</translation>
+    </message>
+    <message>
+        <source>Kein freier Port für die Digi-App.</source>
+        <translation>No free port for the Digi app.</translation>
+    </message>
+    <message>
+        <source>im Menü der Turnierleitung am Digi gelöst</source>
+        <translation>released in the officials&apos; menu on the Digi</translation>
+    </message>
+    <message>
+        <source>Digi %1 heißt jetzt „%2“ (%3)</source>
+        <translation>Digi %1 is now called “%2” (%3)</translation>
+    </message>
+    <message>
+        <source>Digi-App</source>
+        <translation>Digi app</translation>
+    </message>
+    <message>
+        <source>%1: PIN-Freigabe zurückgenommen von %2</source>
+        <translation>%1: PIN release withdrawn by %2</translation>
+    </message>
+    <message>
+        <source>am Turnierrechner gelöst von %1</source>
+        <translation>released on the competition computer by %1</translation>
+    </message>
+    <message>
+        <source>fest zugeordnet bei %1</source>
+        <translation>assigned to %1</translation>
+    </message>
+    <message>
+        <source>Digi %1 fest %2 zugeordnet von %3</source>
+        <translation>Digi %1 assigned to %2 by %3</translation>
+    </message>
+    <message>
+        <source>Diesen Wertungsrichter gibt es nicht mehr.</source>
+        <translation>This adjudicator no longer exists.</translation>
+    </message>
+    <message>
+        <source>einem anderen Rechner</source>
+        <translation>another computer</translation>
+    </message>
+    <message>
+        <source>Das Digi ist fest zugeordnet bei %1. Lösen geht nur dort oder am Digi selbst.</source>
+        <translation>The Digi is assigned to %1. It can only be released there or on the Digi itself.</translation>
+    </message>
+    <message>
+        <source>Digi %1 fest an diesen Turnierrechner gebunden von %2</source>
+        <translation>Digi %1 assigned to this competition computer by %2</translation>
+    </message>
+    <message>
         <source>Die Datei ist keine Layout-Vorlage.</source>
         <translation>The file is not a layout template.</translation>
     </message>
@@ -5508,6 +5568,30 @@
     <message>
         <source>Neue PINs</source>
         <translation>New PINs</translation>
+    </message>
+    <message>
+        <source>PINs freigegeben</source>
+        <translation>PINs released</translation>
+    </message>
+    <message>
+        <source>PIN-Freigabe zurückgenommen</source>
+        <translation>PIN release withdrawn</translation>
+    </message>
+    <message>
+        <source>Digi fest gebunden</source>
+        <translation>Digi assigned to computer</translation>
+    </message>
+    <message>
+        <source>Digi zugeordnet</source>
+        <translation>Digi assigned to adjudicator</translation>
+    </message>
+    <message>
+        <source>Digi gelöst</source>
+        <translation>Digi released</translation>
+    </message>
+    <message>
+        <source>Digi benannt</source>
+        <translation>Digi named</translation>
     </message>
     <message>
         <source>Freigabe</source>
@@ -9915,10 +9999,6 @@ File: %1</translation>
         <translation>Digital judging</translation>
     </message>
     <message>
-        <source>Geräte mit dem Turnier-WLAN verbinden, QR-Code scannen und mit PIN anmelden.</source>
-        <translation>Connect the devices to the competition Wi-Fi, scan the QR code and sign in with the PIN.</translation>
-    </message>
-    <message>
         <source>PINs anzeigen</source>
         <translation>Show PINs</translation>
     </message>
@@ -9937,6 +10017,14 @@ File: %1</translation>
     <message>
         <source>Runde sperren</source>
         <translation>Lock round</translation>
+    </message>
+    <message>
+        <source>PINs freigeben</source>
+        <translation>Release PINs</translation>
+    </message>
+    <message>
+        <source>Zeigt das Turnier auf der Startseite der Digi-App. Die Wertungsrichter können sich dann schon vor der ersten Runde anmelden. Mit der Freigabe einer Runde geschieht das von selbst.</source>
+        <translation>Shows the competition on the start screen of the Digi app. Adjudicators can then sign in before the first round. Releasing a round does this automatically.</translation>
     </message>
     <message>
         <source>Wertungsrichter</source>
@@ -9965,6 +10053,14 @@ File: %1</translation>
     <message>
         <source>Bogen</source>
         <translation>Sheet</translation>
+    </message>
+    <message>
+        <source>Digis …</source>
+        <translation>Digis …</translation>
+    </message>
+    <message>
+        <source>Alle Geräte mit der Digi-App im Netz: benennen, fest an diesen Rechner binden, einem Wertungsrichter zuordnen</source>
+        <translation>All devices with the Digi app on the network: name them, assign them to this computer or to an adjudicator</translation>
     </message>
     <message>
         <source>WR-PIN-Liste drucken …</source>
@@ -10085,6 +10181,10 @@ No input from the device yet</translation>
         <translation>×</translation>
     </message>
     <message>
+        <source>PIN-Freigabe zurücknehmen</source>
+        <translation>Withdraw PIN release</translation>
+    </message>
+    <message>
         <source>Webserver nicht gestartet.</source>
         <translation>Web server not started.</translation>
     </message>
@@ -10177,6 +10277,10 @@ No input from the device yet</translation>
         <translation>Dance:</translation>
     </message>
     <message>
+        <source>Geräte mit dem Turnier-WLAN verbinden. Die Digi-App findet das Turnier von selbst, sobald die PINs freigegeben sind. Im Browser: QR-Code scannen und mit PIN anmelden.</source>
+        <translation>Connect the devices to the competition Wi-Fi. The Digi app finds the competition by itself once the PINs are released. In a browser: scan the QR code and sign in with the PIN.</translation>
+    </message>
+    <message>
         <source>Wert</source>
         <translation>Value</translation>
     </message>
@@ -10215,6 +10319,145 @@ No input from the device yet</translation>
     <message>
         <source>Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, gekoppelte Geräte widerrufen</source>
         <translation>Pair a tablet for the officials (Tournament Director, Assessors): show address and pairing code, revoke paired devices</translation>
+    </message>
+</context>
+<context>
+    <name>tz::DigiUebersicht</name>
+    <message>
+        <source>Digis im Netz</source>
+        <translation>Digis on the network</translation>
+    </message>
+    <message>
+        <source>Geräte mit der Digi-App melden sich von selbst, sobald sie im selben Netz sind. Ein fest gebundenes Digi zeigt nur Turniere dieses Rechners. Ist es einem Wertungsrichter zugeordnet, steht sein Name auf dem Digi, und er wertet ohne PIN.</source>
+        <translation>Devices with the Digi app appear by themselves once they are on the same network. A Digi assigned to this computer shows only its competitions. If it is assigned to an adjudicator, it displays their name and they judge without a PIN.</translation>
+    </message>
+    <message>
+        <source>Digi</source>
+        <translation>Digi</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Zustand</source>
+        <translation>State</translation>
+    </message>
+    <message>
+        <source>Fest gebunden</source>
+        <translation>Assigned</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter</source>
+        <translation>Adjudicator</translation>
+    </message>
+    <message>
+        <source>Akku</source>
+        <translation>Battery</translation>
+    </message>
+    <message>
+        <source>WLAN</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Adresse</source>
+        <translation>Address</translation>
+    </message>
+    <message>
+        <source>Name …</source>
+        <translation>Name …</translation>
+    </message>
+    <message>
+        <source>Kurzer Name wie „Tablet 3“. Er steht auch auf dem Digi und gilt bei allen Rechnern.</source>
+        <translation>Short name such as “Tablet 3”. It is also shown on the Digi and applies on all computers.</translation>
+    </message>
+    <message>
+        <source>Fest binden</source>
+        <translation>Assign to this computer</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter zuordnen …</source>
+        <translation>Assign adjudicator …</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Name für Digi %1:</source>
+        <translation>Name for Digi %1:</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung hat noch keine Wertungsrichter.</source>
+        <translation>The event has no adjudicators yet.</translation>
+    </message>
+    <message>
+        <source>Digi %1 fest zuordnen:</source>
+        <translation>Assign Digi %1 to:</translation>
+    </message>
+    <message>
+        <source>wertet bei %1</source>
+        <translation>judging at %1</translation>
+    </message>
+    <message>
+        <source>noch nicht gemeldet</source>
+        <translation>not seen yet</translation>
+    </message>
+    <message>
+        <source>getrennt seit %1 s</source>
+        <translation>disconnected for %1 s</translation>
+    </message>
+    <message>
+        <source>getrennt seit %1 min</source>
+        <translation>disconnected for %1 min</translation>
+    </message>
+    <message>
+        <source>wertet</source>
+        <translation>judging</translation>
+    </message>
+    <message>
+        <source>bereit</source>
+        <translation>ready</translation>
+    </message>
+    <message>
+        <source>Bindung lösen</source>
+        <translation>Release</translation>
+    </message>
+    <message>
+        <source>Fest zugeordnet bei %1. Lösen geht nur dort oder am Digi selbst.</source>
+        <translation>Assigned to %1. It can only be released there or on the Digi itself.</translation>
+    </message>
+    <message>
+        <source>Die Digi-App ist gerade nicht erreichbar. Werten im Browser geht weiter.</source>
+        <translation>The Digi app is currently unavailable. Judging in the browser still works.</translation>
+    </message>
+    <message>
+        <source>Findet ein Digi diesen Rechner nicht, im Menü der Turnierleitung am Digi eintragen: %1</source>
+        <translation>If a Digi does not find this computer, enter this in the officials&apos; menu on the Digi: %1</translation>
+    </message>
+    <message>
+        <source>an diesen Rechner</source>
+        <translation>to this computer</translation>
+    </message>
+    <message>
+        <source>bei %1</source>
+        <translation>to %1</translation>
+    </message>
+    <message>
+        <source>%1 %, lädt</source>
+        <translation>%1 %, charging</translation>
+    </message>
+    <message>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <source>(%1 %)</source>
+        <translation>(%1 %)</translation>
+    </message>
+    <message>
+        <source>%1, App %2</source>
+        <translation>%1, app %2</translation>
     </message>
 </context>
 <context>
@@ -11760,6 +12003,10 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Veranstaltung</source>
         <translation>Event</translation>
+    </message>
+    <message>
+        <source>Di&amp;gis …</source>
+        <translation>Di&amp;gis …</translation>
     </message>
     <message>
         <source>&amp;Hilfe</source>

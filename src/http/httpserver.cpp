@@ -4,6 +4,8 @@
 #include <QNetworkProxy>
 #include <QJsonDocument>
 #include <QPointer>
+#include <QSslConfiguration>
+#include <QSslServer>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QUrl>
@@ -156,18 +158,51 @@ bool HttpServer::oeffne(const QHostAddress &adresse, quint16 port)
         return false;
     }
     m_tcp = tcp;
-    connect(tcp, &QTcpServer::newConnection, this, &HttpServer::neueVerbindung);
+    connect(tcp, &QTcpServer::newConnection, this, [this, tcp] { neueVerbindung(tcp); });
     return true;
+}
+
+bool HttpServer::oeffneTls(const QHostAddress &adresse, quint16 port, const QSslConfiguration &konfiguration)
+{
+    if (m_tls)
+        return false;
+    auto *tls = new QSslServer(this);
+    tls->setProxy(QNetworkProxy::NoProxy);
+    tls->setSslConfiguration(konfiguration);
+    if (!tls->listen(adresse, port)) {
+        delete tls;
+        return false;
+    }
+    m_tls = tls;
+    // Erst nach dem Handshake (nicht newConnection): vorher ist nichts zu lesen.
+    connect(tls, &QTcpServer::pendingConnectionAvailable, this, [this, tls] { neueVerbindung(tls); });
+    return true;
+}
+
+quint16 HttpServer::tlsPort() const
+{
+    return m_tls ? m_tls->serverPort() : 0;
+}
+
+void HttpServer::gibFrei(QTcpServer *&s)
+{
+    if (!s)
+        return;
+    s->close();
+    s->disconnect();
+    s->deleteLater();
+    s = nullptr;
+}
+
+void HttpServer::schliesseTls()
+{
+    gibFrei(m_tls);
 }
 
 void HttpServer::schliesse()
 {
-    if (m_tcp) {
-        m_tcp->close();
-        m_tcp->disconnect(this);
-        m_tcp->deleteLater();
-        m_tcp = nullptr;
-    }
+    gibFrei(m_tcp);
+    gibFrei(m_tls);
     const auto offen = findChildren<HttpVerbindung *>(Qt::FindDirectChildrenOnly);
     for (HttpVerbindung *v : offen)
         v->beende();
@@ -216,9 +251,9 @@ HttpAntwort HttpServer::beantworte(const HttpAnfrage &a) const
     return HttpStatus::NotFound;
 }
 
-void HttpServer::neueVerbindung()
+void HttpServer::neueVerbindung(QTcpServer *von)
 {
-    while (QTcpSocket *s = m_tcp ? m_tcp->nextPendingConnection() : nullptr) {
+    while (QTcpSocket *s = von == m_tcp || von == m_tls ? von->nextPendingConnection() : nullptr) {
         const auto offen = findChildren<HttpVerbindung *>(Qt::FindDirectChildrenOnly);
         const auto vonHier = std::count_if(offen.begin(), offen.end(), [&](const HttpVerbindung *v) {
             return v->gegenstelle() == s->peerAddress();

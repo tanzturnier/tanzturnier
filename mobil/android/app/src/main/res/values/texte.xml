@@ -1,13 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Digi-Wertung</string>
-    <string name="einrichten_titel">Mit dem Turnierrechner verbinden</string>
-    <string name="einrichten_text">QR-Code vom Turnierrechner oder von der persönlichen PIN-Karte scannen. Das Gerät muss im WLAN der Veranstaltung sein.</string>
-    <string name="qr_scannen">QR-Code scannen</string>
-    <string name="oder_adresse">oder Adresse eintippen</string>
-    <string name="adresse_beispiel">z. B. 192.168.1.20:8090</string>
+    <string name="adresse_beispiel">z. B. 192.168.1.20:8190</string>
     <string name="verbinden">Verbinden</string>
-    <string name="adresse_ungueltig">Das ist keine Adresse eines Turnierrechners. Erwartet wird etwas wie 192.168.1.20:8090.</string>
+    <string name="adresse_ungueltig">Das ist keine Adresse eines Turnierrechners. Erwartet wird etwas wie 192.168.1.20:8190.</string>
     <string name="verbinde">Verbinde mit %1$s …</string>
     <string name="nicht_erreichbar">Digitale Wertung nicht verfügbar</string>
     <string name="nicht_erreichbar_text">%1$s antwortet nicht. WLAN prüfen. Die App versucht es von selbst weiter.</string>
@@ -23,7 +19,6 @@
     <string name="menue">Menü der Turnierleitung</string>
     <string name="m_weiter">Zurück zur Wertung</string>
     <string name="m_neuladen">Seite neu laden</string>
-    <string name="m_rechner">Anderer Turnierrechner …</string>
     <string name="m_ohne">Sperre abschalten</string>
     <string name="m_mit">Sperre einschalten</string>
     <string name="webview_alt">Die Komponente „Android System WebView“ auf diesem Gerät ist zu alt. Bitte im Play Store oder über ein Systemupdate aktualisieren.</string>
@@ -31,5 +26,26 @@
     <string name="m_entfernen">Vereinsgerät-Einrichtung entfernen …</string>
     <string name="entfernen_frage">Danach kann die App das Gerät nicht mehr vollständig sperren und lässt sich normal deinstallieren. Zum erneuten Einrichten muss das Gerät wieder an einen Rechner.</string>
     <string name="entfernen">Entfernen</string>
-    <string name="scan_text">QR-Code in den Rahmen halten</string>
+    <string name="m_zu">Zurück zur Startseite</string>
+    <string name="m_verlassen">Wertung verlassen …</string>
+    <string name="verlassen_frage">Zur Startseite wechseln? Nicht gesendete Wertungen bleiben auf diesem Gerät gespeichert, erreichen den Turnierrechner aber erst, wenn sich der Wertungsrichter hier wieder anmeldet.</string>
+    <string name="verlassen">Verlassen</string>
+    <string name="m_loesen">Feste Bindung lösen</string>
+    <string name="m_adresse">Adresse des Turnierrechners …</string>
+    <string name="adresse_text">Nur nötig, wenn das Digi den Turnierrechner nicht von selbst findet. Die Adresse steht am Turnierrechner unter „Digis“. Leer lassen, um sie zu löschen.</string>
+    <string name="m_wlan">WLAN-Namen anzeigen …</string>
+    <string name="sucht">Sucht Turnierrechner …</string>
+    <string name="wartet">Noch keine Wertung freigegeben</string>
+    <string name="wartet_wr">Die Wertung öffnet sich, sobald die Runde freigegeben ist.</string>
+    <string name="digi_von">Dieses Digi gehört</string>
+    <string name="pin_wr">PIN des Wertungsrichters</string>
+    <string name="pin_prueft">PIN wird geprüft …</string>
+    <string name="pin_unbekannt">Diese PIN gehört zu keinem freigegebenen Turnier.</string>
+    <string name="pin_niemand">Kein Turnierrechner hat geantwortet. Bitte noch einmal versuchen.</string>
+    <string name="wo_werten">Wo wird gewertet?</string>
+    <string name="verbunden">Verbunden: %1$s</string>
+    <string name="fest_bei">Fest gebunden an %1$s</string>
+    <string name="unbekannt">–</string>
+    <string name="fuss">Digi %1$s\nIP %2$s · WLAN %3$s · Signal %4$s</string>
+    <string name="fremd">%1$s hat sich nicht als der erwartete Turnierrechner ausgewiesen. Bitte die Turnierleitung rufen.</string>
 </resources>

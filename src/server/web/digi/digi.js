@@ -67,6 +67,9 @@ const TEXTE = {
     plaetzeUnvollstaendig: "Jeder Platz muss je Tanz genau einmal vergeben sein:",
     gesendet: "Wertung abgesendet",
     ausstehend: "Wird abgesendet, sobald die Verbindung steht …",
+    fertig: "Fertig",
+    zurueckIn: "Zurück zur Startseite in {0} s",
+    scheinUngueltig: "Bitte die PIN noch einmal eingeben.",
     gesendetHinweis: "Gesperrt. Korrekturen nur nach Freigabe am Turnierrechner.",
     naechste: "Zur nächsten Runde",
     korrektur: "Der Turnierrechner hat die Wertung zur Korrektur freigegeben.",
@@ -160,6 +163,9 @@ const TEXTE = {
     plaetzeUnvollstaendig: "Every place must be given exactly once in each dance:",
     gesendet: "Marks submitted",
     ausstehend: "Will be submitted as soon as the connection is back …",
+    fertig: "Done",
+    zurueckIn: "Back to the start screen in {0} s",
+    scheinUngueltig: "Please enter the PIN again.",
     gesendetHinweis: "Locked. Corrections only after release at the competition computer.",
     naechste: "To the next round",
     korrektur: "The competition computer has released your marks for correction.",
@@ -257,6 +263,7 @@ const Z = {
   pin: "",
   meldung: null,          // {art, text: () => Text} auf der Anmeldeseite
   verdraengt: false,
+  anmeldung: false,       // Anmeldung läuft (auch während der Rückfrage „übernehmen?“)
   online: false,
   netzFehler: false, // letzte Anfrage scheiterte am Netz (nicht: Ablehnung durch den Server)
   letzterKontakt: 0,
@@ -265,6 +272,8 @@ const Z = {
   grundsprache: speicher.lies("tz-digi-grundsprache", "de"), // vor der Anmeldung, vom Turnierrechner
   sprachwahl: speicher.lies("tz-digi-sprache", null), // {fuer, sprache}: Wahl am Gerät, siehe sprachlage()
   hinweise: {},           // Freigabe-ID → Textschlüssel (korrektur, rundeGeaendert)
+  gesendeteRunde: speicher.lies("tz-digi-gesendet", null), // {turnierId, runde, freigabe}: zuletzt in dieser Sitzung abgesendet
+  rueckkehr: 0,           // nur in der App: Zeitpunkt der Rückkehr zur Startseite nach dem Rundenende
   ajsFokus: null,         // zuletzt fokussiertes AJS-Feld für die Gerätezifferntastatur
 };
 
@@ -323,6 +332,17 @@ function ungesendet() {
     const b = speicher.lies("tz-digi-bogen:" + Z.wr.id + ":" + id, null);
     return b && ((b.revision > b.gesendet && !b.abgesendet) || b.ausstehend);
   }).length;
+}
+// Etwas, das nur diese Seite noch loswird. Freigaben, die es am Turnierrechner
+// nicht mehr gibt, halten niemanden fest; ihr Bogen bleibt im Speicher.
+function haeltFest() {
+  if (!Z.wr) return false;
+  if (!Z.auftrag) return alleBoegen().some((id) => (speicher.lies("tz-digi-bogen:" + Z.wr.id + ":" + id, null) || {}).ausstehend);
+  return runden().some((r) => {
+    if (!r.passt) return false;
+    const b = bogenVon(r);
+    return b.ausstehend || (!b.abgesendet && b.revision > b.gesendet);
+  });
 }
 function runden() { return (Z.auftrag && Z.auftrag.runden) || []; }
 function aktiveRunde() { return runden().find((r) => r.freigabe === Z.aktiv) || null; }
@@ -403,12 +423,56 @@ function sitzungVerloren(antwort) {
   zeichne();
 }
 
+// In der App gibt es nur eine Anmeldung: die Startseite der App mit der Turnierliste
+// aller Rechner. Fehlt die Brücke (Browser, ältere App), bleibt die Anmeldeseite hier.
+function appBruecke() {
+  if (typeof window === "undefined") return null;
+  if (window.TanzturnierApp) return (text) => window.TanzturnierApp.zurStartseite(text);
+  const ios = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zurStartseite;
+  return ios ? (text) => ios.postMessage(text) : null;
+}
+
+// Nach jeder Runde gibt der Wertungsrichter das Digi zurück: Die App kehrt nach
+// der Quittung zur Startseite zurück. Bei absoluter Wertung erst nach dem letzten
+// Tanz (rundeFertig vom Turnierrechner), und nie, solange hier etwas ungesendet liegt.
+const RUECKKEHR_MS = 10000;
+function merkeGesendet(runde) {
+  Z.gesendeteRunde = runde && { turnierId: runde.turnierId, runde: runde.runde, freigabe: runde.freigabe };
+  if (runde) speicher.schreib("tz-digi-gesendet", Z.gesendeteRunde); else speicher.weg("tz-digi-gesendet");
+}
+function fertigeRunde() {
+  const g = Z.gesendeteRunde;
+  if (!g || !Z.sitzung || !appBruecke() || haeltFest()) return null;
+  const dieser = runden().filter((r) => r.turnierId === g.turnierId && r.runde === g.runde && r.rundeFertig);
+  return dieser.find((r) => r.freigabe === g.freigabe) || dieser[0] || null;
+}
+function pruefeRueckkehr() {
+  if (!fertigeRunde()) { Z.rueckkehr = 0; return; }
+  if (!Z.rueckkehr) Z.rueckkehr = Date.now() + RUECKKEHR_MS;
+  else if (Date.now() >= Z.rueckkehr) kehreZurueck();
+}
+function restSekunden() { return Math.max(0, Math.ceil((Z.rueckkehr - Date.now()) / 1000)); }
+async function kehreZurueck() {
+  if (!fertigeRunde()) return;
+  const abmeldung = api("POST", "/api/digi/v1/abmelden"); // kommt sie nicht an, beendet die Meldung der App die Sitzung
+  Z.sitzung = null; speicher.weg("tz-digi-sitzung");
+  Z.rueckkehr = 0; Z.auftrag = null; Z.aktiv = null; speicher.weg("tz-digi-aktiv");
+  merkeGesendet(null);
+  setzeSprachwahl(null);
+  Z.anmeldung = true; // bis zur Quittung nichts anderes zeigen
+  await abmeldung;
+  Z.anmeldung = false;
+  zeichne();
+}
+
 async function anmelden(daten, ersetzen) {
+  Z.anmeldung = true;
   Z.meldung = { art: "", text: () => t("pruefe") };
   zeichne();
   const a = await api("POST", "/api/digi/v1/anmelden", Object.assign({ geraet: Z.geraet, ersetzen: !!ersetzen }, daten));
-  if (a.netz) { Z.meldung = { art: "fehler", text: () => t("keinServer") }; zeichne(); return; }
+  if (a.netz) { Z.anmeldung = false; Z.meldung = { art: "fehler", text: () => t("keinServer") }; zeichne(); return; }
   if (a.status === 200) {
+    Z.anmeldung = false;
     // Anderer Wertungsrichter als zuvor auf diesem Gerät: Auswahl zurücksetzen.
     if (!Z.wr || Z.wr.id !== a.json.wertungsrichter.id) { Z.aktiv = null; speicher.weg("tz-digi-aktiv"); }
     Z.sitzung = a.json.sitzung;
@@ -416,6 +480,7 @@ async function anmelden(daten, ersetzen) {
     speicher.schreib("tz-digi-sitzung", Z.sitzung);
     speicher.schreib("tz-digi-wr", Z.wr);
     Z.pin = ""; Z.meldung = null; Z.verdraengt = false;
+    merkeGesendet(null);
     setzeSprachwahl(null); // jetzt gilt die Sprache des Wertungsrichters
     zeichne();
     abgleich();
@@ -428,12 +493,14 @@ async function anmelden(daten, ersetzen) {
     Z.meldung = null;
     zeigeDialog(t("uebernehmenTitel"), inhalt, [
       [t("uebernehmen"), "knopf haupt breit", () => anmelden(daten, true)],
-      [t("abbrechen"), "knopf breit", () => { zeichne(); }],
+      [t("abbrechen"), "knopf breit", () => { Z.anmeldung = false; zeichne(); }],
     ]);
     zeichne();
     return;
   }
+  Z.anmeldung = false;
   const texte = { pin_falsch: () => t("pinFalsch"), token_ungueltig: () => t("tokenUngueltig"),
+                  schein_ungueltig: () => t("scheinUngueltig"),
                   zu_viele_versuche: () => t("zuViele", a.json.sekunden || 30),
                   geraet_gebunden: () => t("f_geraet_gebunden") };
   Z.pin = "";
@@ -511,6 +578,7 @@ async function abgleich() {
       const offen = runden().filter((r) => r.passt && !bogenVon(r).abgesendet);
       if (runden().length === 1 || offen.length === 1) waehleRunde((offen[0] || runden()[0]).freigabe, false);
     }
+    pruefeRueckkehr();
     zeichne();
   } finally {
     abgleichLaeuft = false;
@@ -521,6 +589,7 @@ async function abgleich() {
 
 // Liefert false, wenn wegen eines Netzfehlers später erneut versucht werden muss.
 async function sendeAb(runde, b) {
+  const vorher = Z.sitzung;
   const a = await api("POST", "/api/digi/v1/runde/" + encodeURIComponent(runde.freigabe) + "/absenden",
                       { revision: b.revision, werte: b.werte, werte2: b.werte2, verworfen: b.verworfen,
                         bestaetigt: !!b.bestaetigt });
@@ -533,6 +602,8 @@ async function sendeAb(runde, b) {
     neu.gesendet = neu.revision;
     neu.pruefsumme = a.json.pruefsumme || "";
     neu.kurz = a.json.kurz || "";
+    if (Z.sitzung === vorher) merkeGesendet(runde);
+    if (appBruecke()) abgleichNochmal = true; // ist damit die Runde fertig?
   } else if (a.status === 409 && a.json.fehler === "entwurf_verworfen") {
     neu.abgesendet = false; neu.ausstehend = false; neu.werte = runde.art === "ajs" ? [runde.startnummern.map(() => -1)] : runde.taenze.map(() => runde.startnummern.map(() => 0));
     neu.werte2 = runde.art === "ajs" && runde.ajs && runde.ajs.solo ? [runde.startnummern.map(() => -1)] : [];
@@ -542,6 +613,7 @@ async function sendeAb(runde, b) {
     zeigeAbweichung(runde, eigene.length ? eigene : a.json.warnungen || []);
   } else if (a.status === 409 && a.json.fehler === "abgesendet") {
     neu.abgesendet = true;
+    if (Z.sitzung === vorher) merkeGesendet(runde);
   } else {
     const eigene = maengel(runde, neu);
     const ul = el("ul");
@@ -678,6 +750,13 @@ function fuss(inhalt) {
 
 function zeichne() {
   bestimmeSprache();
+  const zurApp = !Z.sitzung && !Z.verdraengt && !Z.anmeldung && !haeltFest() && appBruecke();
+  if (zurApp) {
+    const text = Z.meldung ? Z.meldung.text() : "";
+    Z.meldung = null;
+    zurApp(text);
+    return;
+  }
   const w = $("wurzel");
   const teile = [];
   if (!Z.sitzung) {
@@ -686,7 +765,7 @@ function zeichne() {
     teile.push(Z.verdraengt ? ansichtVerdraengt() : ansichtAnmeldung());
   } else {
     const wrText = Z.wr ? t("angemeldetAls", Z.wr.kennung, Z.wr.name) : "";
-    const runde = aktiveRunde();
+    const runde = (Z.rueckkehr && fertigeRunde()) || aktiveRunde();
     if (!runde) {
       kopf(wrText, Z.auftrag ? Z.auftrag.veranstaltung : "");
       fuss(null);
@@ -1029,6 +1108,15 @@ function ansichtAbgesendet(runde, b) {
   box.appendChild(el("h1", "", b.abgesendet ? t("gesendet") : t("ausstehend")));
   if (b.abgesendet && b.kurz) box.appendChild(el("p", "pruefsumme", t("vergleich", b.kurz)));
   if (b.abgesendet) box.appendChild(el("p", "hinweis", t("gesendetHinweis")));
+  if (Z.rueckkehr) {
+    const stapel = el("div", "stapel");
+    stapel.appendChild(knopf(t("fertig"), "knopf haupt breit", kehreZurueck));
+    box.appendChild(stapel);
+    const rest = el("p", "hinweis", t("zurueckIn", restSekunden()));
+    rest.id = "rueckkehr";
+    box.appendChild(rest);
+    return box;
+  }
   const andere = runden().filter((r) => r.freigabe !== runde.freigabe && r.passt);
   if (andere.length) {
     const stapel = el("div", "stapel");
@@ -1152,16 +1240,24 @@ function start() {
 
   // Anmeldung per QR-Code: #t=<Einmal-Token>. Danach aus der Adresse entfernen,
   // damit Neuladen das verbrauchte Token nicht erneut schickt.
-  const treffer = /[#&]t=([A-Za-z0-9]+)/.exec(location.hash);
+  // Die App übergibt so den Schein, den es für die PIN gab: #s=<Schein>.
+  const treffer = /[#&]([ts])=([A-Za-z0-9]+)/.exec(location.hash);
   if (treffer) {
     history.replaceState(null, "", location.pathname + location.search);
-    anmelden({ token: treffer[1] });
+    if (treffer[1] === "s") { Z.sitzung = null; speicher.weg("tz-digi-sitzung"); } // von einem früheren Wertungsrichter
+    anmelden(treffer[1] === "s" ? { schein: treffer[2] } : { token: treffer[2] });
   } else {
     zeichne();
   }
   abgleich();
   setInterval(abgleich, 3000);
-  setInterval(zeigeVerbindung, 1000);
+  setInterval(() => {
+    zeigeVerbindung();
+    if (!Z.rueckkehr) return;
+    pruefeRueckkehr();
+    const rest = $("rueckkehr");
+    if (rest) rest.textContent = t("zurueckIn", restSekunden());
+  }, 1000);
 }
 
 start();

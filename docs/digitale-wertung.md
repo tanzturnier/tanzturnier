@@ -5,7 +5,7 @@ Dieselbe Seite läuft auch in der App für Android und iOS mit Sperre gegen Verl
 
 ## Im Turnierfenster
 
-Im Turnierfenster im Reiter **Digis** die passende Netzwerkadresse wählen. Den QR-Code mit den Geräten scannen und die PINs über **PINs anzeigen** kurz einblenden. Beim Verlassen des Reiters werden sie ausgeblendet.
+Im Turnierfenster im Reiter **Digis** die passende Netzwerkadresse wählen. Den QR-Code mit den Geräten scannen und die PINs über **PINs anzeigen** kurz einblenden. Beim Verlassen des Reiters werden sie ausgeblendet. Für die App gibt ein Knopf die PINs des Turniers frei (die Freigabe einer Runde tut das mit), **Digis …** zeigt die gemeldeten Geräte (`digi-app.md`).
 
 **Runde freigeben** öffnet die aktuelle Wertung für die eingeteilten Wertungsrichter. Kreuzrunden benötigen Einzelkreuze. Der erste übernommene Bogen markiert die Runde als digital. Bereits manuell ausgefüllte Zettel sind vor Überschreiben geschützt. Die Tabelle zeigt Verbindung, Kontakt, Akku, Tanzfortschritt und erfasste Bögen. Über **Runde sperren** lässt sich die Annahme unterbrechen.
 
@@ -105,7 +105,7 @@ Geräte authentisieren sich mit `Authorization: Bearer <sitzung>`.
 | Methode | Pfad | Inhalt | Antwort |
 |---|---|---|---|
 | GET | `/api/digi/v1/start` | ohne Anmeldung | 200 `{version, sprache}`: Sprache bis zur Anmeldung (`de`/`en`) |
-| POST | `/api/digi/v1/anmelden` | `{pin \| token, geraet, ersetzen?}` | 200 `{version, sitzung, wertungsrichter:{id,kennung,name,sprache}}`; 401 `pin_falsch`/`token_ungueltig`; 409 `bereits_angemeldet` `{andererVerbunden}`; 429 `zu_viele_versuche` `{sekunden}`; 400 `geraet_fehlt` |
+| POST | `/api/digi/v1/anmelden` | `{pin \| token \| schein, geraet, ersetzen?}` | 200 `{version, sitzung, wertungsrichter:{id,kennung,name,sprache}}`; 401 `pin_falsch`/`token_ungueltig`/`schein_ungueltig`; 409 `bereits_angemeldet` `{andererVerbunden}`; 429 `zu_viele_versuche` `{sekunden}`; 400 `geraet_fehlt` |
 | POST | `/api/digi/v1/abmelden` | – | 200 |
 | GET | `/api/digi/v1/auftrag?akku=57&laedt=0` | – | 200 `{version, wertungsrichter, veranstaltung, runden:[Runde]}`; 401 `verdraengt`/`sitzung_unbekannt` |
 | PUT | `/api/digi/v1/runde/<freigabe>/entwurf` | `{revision, werte}` | 200 `{revision, fertig}` oder `{veraltet:true}`; 403 `nicht_eingeteilt`/`fremde_spalte`; 404 `freigabe_unbekannt`; 409 `abgesendet`/`runde_geaendert`; 422 `werte_ungueltig` |
@@ -141,6 +141,71 @@ Die Spalte (Wertungsrichter) ergibt sich allein aus der Sitzung. Ein mitgeschick
 
 Versionierung: Pfad `/api/digi/v<N>/` und Feld `version`. Inkompatible Änderungen nur mit neuer Version; v1 bleibt dann eine Zeit lang parallel.
 
+## Digi-App: Suche und Verbindung
+
+Gilt nur für die App (`mobil/`). Der Browserweg mit QR-Code oder PIN über http bleibt davon unberührt.
+
+### Suche
+
+- Bonjour/DNS-SD, Dienst `_tanzdigi._tcp` in `local`. Der Rechner beantwortet die Suche selbst (`digisuche.cpp`), ohne Systemdienst.
+- TXT-Einträge: `a` = IPv4-Adresse, `p` = HTTPS-Port, `k` = SHA-256-Fingerabdruck des Zertifikats (64 Hex-Zeichen, klein).
+- WebSocket (TLS) liegt auf `p + 1`.
+- Ein Rechner = `k` und `p`. Unter mehreren Adressen (Kabel und WLAN) nimmt die App eine davon.
+- Ports: HTTP-Port + 100, also ab 8190. Sind sie belegt, das nächste Paar. Nie zufällig, weil die Seite nicht abgesendete Wertungen im Speicher ihres Ursprungs (Adresse und Port) hält.
+- Vertrauen: Die App vergleicht das Zertifikat mit `k`. Bei der Adresseingabe von Hand (Notlösung) gilt der erste gesehene Fingerabdruck.
+
+### Nachrichten
+
+JSON als Text, Feld `art`. Beide Seiten senden jede Sekunde `puls`. Kommt 5 s lang nichts, gilt die Gegenseite als getrennt.
+
+App → Rechner:
+
+| `art` | Felder | Zweck |
+|---|---|---|
+| `hallo` | `version`, `geraet`, dazu alles aus `stand` | erste Nachricht, sonst trennt der Rechner nach 5 s |
+| `stand` | `digi`, `name`, `system`, `app`, `ip`, `wlan`, `signal` (0–100, -1 unbekannt), `akku` (-1 unbekannt), `laedt`, `zustand` (`start`/`wertung`), `fest` (`null` oder `{kennung, rechner}`) | bei jeder Änderung |
+| `puls` | – | Lebenszeichen |
+| `pin` | `nr`, `pin` | Gehört diese PIN zu dir? |
+| `werten` | `nr` | fest zugeordneter Wertungsrichter will ohne PIN beginnen |
+| `loesen` | – | Bindung im Menü der Turnierleitung am Digi gelöst |
+| `tschuess` | `bei` | wertet jetzt bei einem anderen Rechner, die Verbindung endet |
+
+Rechner → App:
+
+| `art` | Felder | Zweck |
+|---|---|---|
+| `hallo` | `version`, `kennung`, `rechner`, `veranstaltung` | Antwort auf `hallo` |
+| `stand` | `turniere` `[{id, name, flaeche}]` (nur mit freigegebenen PINs), `wr` (`null` oder `{kennung, name}`), `bereit`, `name`, `freigaben` | sofort nach `hallo` und bei jeder Änderung |
+| `puls` | `fest` | Lebenszeichen, beansprucht zugleich das Digi oder gibt es frei |
+| `pin` | `nr`, `gefunden`, `schein`, `wr`, `turniere` bzw. `sekunden` | Antwort auf `pin` und `werten` |
+
+- `geraet` ist die geheime Gerätekennung (nie angezeigt), `digi` die daraus gebildete Kurzform mit vier Zeichen. Der Rechner speichert und protokolliert nur eine daraus abgeleitete Kennung.
+- `name` im `stand` des Rechners ist der dort vergebene Name („Tablet 3“). Die App speichert ihn und meldet ihn allen Rechnern.
+- `freigaben` ändert sich mit jeder Freigabe; die Wertungsseite holt dann sofort ihren Auftrag.
+
+### PIN und Schein
+
+- PINs verlassen den Rechner nie. Die App schickt die eingegebene PIN an alle verbundenen Rechner, der zuständige meldet sich mit einem Schein. Melden sich mehrere, wählt der Wertungsrichter den Saal.
+- Zuständig ist ein Rechner nur, wenn der Wertungsrichter zu einem Turnier mit freigegebenen PINs gehört.
+- Bremse: 10 Fehler je Adresse in 60 s, dann 30 s Pause. Sie zählt getrennt von der Anmeldung.
+- Schein: zufällig, 2 Minuten gültig, an das Digi gebunden, mit der Anmeldung verbraucht. Die App öffnet `https://<rechner>:<p>/digi#s=<Schein>`; die Seite meldet sich mit `{schein, geraet}` an.
+
+### Feste Bindung an einen Rechner
+
+- Der Rechner beansprucht das Digi mit jedem `puls` (`fest: true`), die App entscheidet: Der erste behält es, die anderen lesen im `stand`, wem es gehört.
+- 60 s ohne Lebenszeichen des Besitzers: das Digi ist frei. Kommt er zurück, gilt die Bindung wieder, sofern sie niemand übernommen hat und gerade nicht woanders gewertet wird.
+- Ein gebundenes Digi zeigt nur Turniere seines Besitzers und fragt nur ihn nach der PIN. Seinen Zustand meldet es weiter allen.
+- Lösen: am Besitzer (`fest: false`) oder im Menü der Turnierleitung am Digi (`loesen`).
+- Erfährt ein Rechner, dass das Digi einem anderen gehört, gibt er Anspruch und Zuordnung auf und schreibt es ins Protokoll.
+- Einem Wertungsrichter fest zugeordnet: Das Digi ist damit auch gebunden. `wr` steht dauerhaft auf der Startseite; mit `bereit: true` beginnt die Wertung ohne PIN.
+
+### Ende der Runde
+
+- `Runde` trägt `rundeFertig`: Bogen abgesendet, bei absoluter Wertung die Bögen aller Tänze.
+- Die Seite zeigt dann die Quittung und kehrt nach 10 s oder mit „Fertig“ zur Startseite zurück. Dabei meldet sie sich ab.
+- Solange auf dem Gerät noch etwas Ungesendetes liegt, bleibt sie stehen.
+- Während der Wertung hält die App nur die Verbindung zu diesem Rechner.
+
 ## Einbindung in die Oberfläche (C++)
 
 `Webserver::digi()` liefert den `DigiDienst` (`src/server/digidienst.h`), ohne Widgets:
@@ -168,25 +233,25 @@ Kreuzsummen-Runden (`Eingabeart::Kreuzsumme`) lassen sich nicht freigeben.
 ## Sicherheitsannahmen und was für den Echtbetrieb fehlt
 
 Annahmen des Machbarkeitsnachweises:
-- Geschlossenes lokales Netz (eigenes WLAN des Turniers), unverschlüsseltes HTTP.
-- Wer im Netz mitlauscht, sieht PINs, Sitzungen und Wertungen.
+- Geschlossenes lokales Netz (eigenes WLAN des Turniers). Browser: unverschlüsseltes HTTP, wer mitlauscht, sieht PINs, Sitzungen und Wertungen. App: alles über TLS.
+- Die Antworten der Suche sind nicht unterschrieben. Wer im Netz einen falschen Turnierrechner ausgibt, bekäme eingegebene PINs zu sehen. Den Zugang zum Netz regelt der Veranstalter; fest gebundene Digis fragen nur ihren Rechner, erkannt am Fingerabdruck.
 - PIN: 6 Ziffern je Wertungsrichter, zufällig je Veranstaltung. Nach 5 Fehlversuchen je Adresse 30 s Sperre.
 - QR-Token: einmal gültig, steht im Adressteil hinter `#` und wird deshalb nicht in Server-Anfragen mitgeschickt. Die Seite entfernt es nach dem Lesen.
 - PIN-Liste, Verwaltung und QR-Erzeugung nur vom Turnierrechner selbst (Loopback-Prüfung `istLokaleAdresse`, auch `::ffff:127.0.0.1`).
 - Zustand (PINs, Tokens, Sitzungen, Freigaben, Bögen) dauerhaft in `<name>.digi`, PINs im Klartext mit Rechten nur für den Besitzer (siehe oben). Ohne gespeicherte Veranstaltungsdatei nur im Speicher.
 
 Für den Echtbetrieb fehlt:
-- TLS (eigenes Zertifikat bzw. lokale CA oder Android-App mit festem Schlüssel). Erst damit gibt es Wake Lock, Akkustand und `crypto.randomUUID` im Browser.
+- TLS für den Browserweg (eigenes Zertifikat bzw. lokale CA). Erst damit gibt es dort Wake Lock, Akkustand und `crypto.randomUUID`. In der App ist TLS gebaut.
 - Prüfsumme je Wertungsrichter und Runde nach WDSF („scoring checksum“, Q-CHK in `anforderungen-wdsf.md`), Signatur des Wertungsrichters nach jeder Runde (WDSF 7.3/7.4), Druck auf den Wertungsbögen.
 - Helpmarks (WDSF 7.6/7.7), Lifts („L“) in der Endrunde, Behandlung ausgefallener Paare in der Endrunde (zurzeit nur markiert).
 - Signatur oder externe Verankerung des Protokolls (die Hash-Kette erkennt Änderungen, verhindert aber kein vollständiges Neuschreiben beider Begleitdateien).
 - Vorsitzenden-/Chairman-Funktionen (Freigabe, Korrektur, Einsicht) und die Rechte dazu.
-- Mehrere Säle/Server.
+- Mehrere Säle/Server im Browser: je Rechner eine eigene Adresse. In der App gebaut.
 
 ## Abgrenzung Browser ↔ App
 
 - Die App (`mobil/`, `digi-app.md`) zeigt dieselbe Seite und nutzt dieselbe Schnittstelle v1. Die Seite erkennt sie an `TanzturnierDigi/` in der Browserkennung; den Akkustand meldet sie über `setzeAkku(stand, laedt)`.
-- Was die App zusätzlich kann: Bildschirm wach halten, Akkustand, Sperre gegen Verlassen, QR-Scan. Offen: TLS mit festem Zertifikat, Signatur.
+- Was die App zusätzlich kann: Turnierrechner selbst finden, mehrere Säle zugleich, TLS mit angeheftetem Zertifikat, feste Bindung und Zuordnung, Bildschirm wach halten, Akkustand, Sperre gegen Verlassen. Offen: Signatur.
 - Die Weboberfläche bleibt als Rückfall für fremde Geräte.
 
 ## Tests und Prüfungen
@@ -199,6 +264,9 @@ Für den Echtbetrieb fehlt:
   - Funktionsmuster,
   - eingefrorene Muster, die vorher mit Apple Vision dekodiert wurden: alle 8 Masken, Versionen 1, 6, 7 und 10 sowie eine URL.
 - `tst_digi`: Anmeldung (PIN, Token, Verdrängen mit Rückfrage), Rechte, Kreuz- und Endrunde über HTTP bis ins Modell, Warnung, doppeltes Absenden, Sperre und Korrektur, geänderte Runde, Verbindung mit gestellter Uhr, Fehlversuche, WebSocket-Ereignis.
+- `tst_digisuche`: DNS-SD-Fragen lesen, Antworten bauen, kaputte Pakete. Nicht auf Port 5353.
+- `tst_digiverbindungen`: Begrüßung, Lebenszeichen, PIN-Frage mit Bremse, Schein, Bindung zwischen zwei Rechnern, Zuordnung.
+- `digi_testserver`: mehrere Rechner nachstellen, Befehle über die Standardeingabe (Kopf der Datei). Antwortet nur mit `suche` im Netz.
 - `tst_digiablage`: Neustart-Rundgang (Zustand schreiben, Dienst neu erzeugen, PINs/Freigabe-ID/Entwürfe/Bögen/Sitzung/Token gleich; älterer Entwurf abgelehnt, neuerer übernommen; Entprellung ≤ 1 s), Protokollinhalt (Zellen­änderungen, Prüfsumme, Pflichtbegründung, keine PINs), Manipulation (geänderte/entfernte Zeile, abgeschnittenes/geändertes Ende über den Anker), abgerissene Zeile, Veranstaltungswechsel, „Speichern unter“, defekte `.digi`.
 - `tst_digilisten`: WR-PIN-Liste (8 Karten je Blatt, PIN, QR-Code je Wertungsrichter, PDF) und Protokolldruck.
 - `tests/digi-live.mjs`: zusätzlich Neustart des Rechners mit verlorener Quittung (Gerät sendet erneut).
