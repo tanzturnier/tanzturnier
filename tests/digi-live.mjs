@@ -8,11 +8,11 @@ import { webcrypto } from "node:crypto";
 const code = readFileSync(new URL("../src/server/web/digi/digi.js", import.meta.url), "utf8");
 const daten = new Map(), anfragen = [];
 const text = {};
-const { Z, geaendert, bogenVon, abgleich, TEXTE } = runInNewContext(
-  code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, geaendert, bogenVon, abgleich, TEXTE });"), {
+const { Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen } = runInNewContext(
+  code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen });"), {
     crypto: webcrypto, AbortController, setTimeout, clearTimeout,
     localStorage: {
-      getItem: k => daten.get(k) ?? null, setItem: (k, v) => daten.set(k, v),
+      getItem: k => daten.get(k) ?? null, setItem: (k, v) => daten.set(k, v), removeItem: k => daten.delete(k),
       get length() { return daten.size; }, key: i => [...daten.keys()][i],
     },
     document: { getElementById: () => ({ classList: { toggle() {} }, querySelector: () => text }) },
@@ -59,6 +59,18 @@ anfragen.shift().antwort({ revision: 3 });
 await nachNeustart;
 assert.equal(bogenVon(r).gesendet, 3);
 console.log("Digi-Liveübertragung bestanden");
+
+// Neu freigegeben mit anderen Paaren: Hinweis. Liegt der Bogen von einem früheren Turnier da, bleibt es still.
+for (const [tag, hinweis] of [["2026-12-25", "nichtUebertragen"], ["2026-11-01", undefined]]) {
+  const runde = nr => ({ passt: true, turnierId: 1, runde: 0, taenze: ["SW"], startnummern: nr });
+  daten.clear(); Z.hinweise = {};
+  Z.auftrag = { veranstaltungstag: tag, runden: [] };
+  speichereBogen({ ...runde([1, 2]), freigabe: "alt" }, { werte: [[1, 0]], revision: 2, gesendet: 2, abgesendet: true });
+  Z.auftrag = { veranstaltungstag: "2026-12-25", runden: [{ ...runde([3, 4]), freigabe: "neu" }] };
+  uebernimmAlteBoegen();
+  assert.equal(Z.hinweise.neu, hinweis, tag);
+  assert.equal(daten.size, 0, tag);
+}
 
 // Sprachen: gleiche Schlüssel (f_… = Meldungen des Turnierrechners, die er
 // deutsch selbst schickt), gleiche Platzhalter, jeder benutzte Schlüssel da.

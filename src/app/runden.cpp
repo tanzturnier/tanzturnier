@@ -553,7 +553,9 @@ void RundenSeite::waehleRunde(int index)
     // Starterbezeichnung (Schritt 8): Hinweise aus der tr()-Quelle neu setzen,
     // damit ein Einzel-Turnier danach wieder „Paar“ zeigt. Satz mit Genus
     // („zum nächsten Paar“) abweichend neutral; Einzel unverändert.
-    m_vorgabe->setToolTip(starterText(*m_k.v, *t, tr("Vorgabe: so viele Paare sollen weiterkommen (TSO F I 6.7.3)")));
+    m_vorgabe->setToolTip(starterText(*m_k.v, *t, verbandDesTurniers(*t) == Verband::WDSF
+                                                       ? tr("Vorgabe: so viele Paare sollen weiterkommen")
+                                                       : tr("Vorgabe: so viele Paare sollen weiterkommen (TSO F I 6.7.3)")));
     m_anpassen->setToolTip(
         starterText(*m_k.v, *t, tr("Entfallene Paare streichen, neue Paare anhängen; die übrige Einteilung bleibt.")));
     m_bedienung->setText(starterAbweichend(*m_k.v, *t)

@@ -1,6 +1,9 @@
 // Vorlagen aller Meldungen aus satz(), SATZTEXT() und QSATZ() in src/ (kern/satz.h).
 // lupdate sammelt sie hier ein (Kontext „Kern“); tst_sprache vergleicht die Liste
 // mit den Quellen und nennt fehlende Zeilen zum Einfügen.
+QT_TRANSLATE_NOOP("Kern", "Nr. %1 (nachgerückt) ist in dieser Runde ausgefallen. Erst in der Wertung den Ausfall von Nr. %1 zurücknehmen."),
+QT_TRANSLATE_NOOP("Kern", "Nach Rückzügen oder Disqualifikationen kommen alle %1 übrigen Paare weiter."),
+QT_TRANSLATE_NOOP("Kern", "Höchstens %1 Paare können weiterkommen: Die übrigen sind zurückgezogen oder disqualifiziert."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 nachgemeldet."),
 QT_TRANSLATE_NOOP("Kern", "Nr. %1 nachgemeldet als %2."),
 QT_TRANSLATE_NOOP("Kern", "Aufsteiger"),

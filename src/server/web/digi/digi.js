@@ -294,6 +294,8 @@ function uebernimmAlteBoegen() {
     const alt = speicher.lies(schluessel, null);
     if (da.has(id) || !alt || !alt.runde || !(alt.ausstehend || alt.abgesendet || alt.revision > 0)) continue;
     const offen = alt.ausstehend || (!alt.abgesendet && alt.revision > alt.gesendet);
+    // Vom letzten Turnier auf demselben Tablet: Die Nummern beginnen dort wieder bei 1, mit dieser Runde hat er nichts zu tun.
+    if (alt.runde.veranstaltung === undefined ? !offen : alt.runde.veranstaltung !== veranstaltung()) { speicher.weg(schluessel); continue; }
     const neu = runden().find((r) => r.passt && r.turnierId === alt.runde.turnierId && r.runde === alt.runde.runde && (r.tanz === undefined ? null : r.tanz) === alt.runde.tanz);
     if (!neu || speicher.lies(bogenSchluessel(neu.freigabe), null)) continue;
     if (alt.runde.abdruck === abdruck(neu)) { if (!offen) continue; alt.gesendet = 0; speichereBogen(neu, alt); }
@@ -301,8 +303,9 @@ function uebernimmAlteBoegen() {
     speicher.weg(schluessel);
   }
 }
+function veranstaltung() { return (Z.auftrag && Z.auftrag.veranstaltungstag) || ""; }
 function speichereBogen(runde, b) {
-  b.runde = { turnierId: runde.turnierId, runde: runde.runde, tanz: runde.tanz === undefined ? null : runde.tanz, abdruck: abdruck(runde) };
+  b.runde = { veranstaltung: veranstaltung(), turnierId: runde.turnierId, runde: runde.runde, tanz: runde.tanz === undefined ? null : runde.tanz, abdruck: abdruck(runde) };
   speicher.schreib(bogenSchluessel(runde.freigabe), b);
 }
 function alleBoegen() {

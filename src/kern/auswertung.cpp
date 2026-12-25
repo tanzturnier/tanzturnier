@@ -501,6 +501,22 @@ int plaetzeVorDerEndrunde(const Turnier &t, const Runde &r)
     return std::max(0, erster - 1);
 }
 
+std::map<int, Platzbereich> plaetzeImGesamt(const Gesamtergebnis &g, int ri)
+{
+    std::map<int, Platzbereich> m;
+    for (const Ergebniszeile &z : g.zeilen)
+        if (z.letzteRunde == ri && !z.platz.ohnePlatz())
+            m[z.startnummer] = z.platz;
+    return m;
+}
+
+std::string platzMitStatus(const Ergebniszeile &z)
+{
+    if (z.status != Ergebnisstatus::Disqualifiziert)
+        return platzText(z.platz);
+    return z.platz.ohnePlatz() ? std::string("D") : platzText(z.platz) + " D";
+}
+
 std::vector<std::size_t> endrundenAnzeigefolge(const Turnier &t, const Runde &r, const std::vector<Endplatz> &plaetze)
 {
     const std::vector<int> dqListe = disqualifizierte(t);

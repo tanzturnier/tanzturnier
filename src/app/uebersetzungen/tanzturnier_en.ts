@@ -5370,6 +5370,18 @@
         <source>Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst. Erst die Eingaben zu Nr. %1 löschen.</source>
         <translation>Something has already been entered for No. %1 (moved up) in this round. First delete the entries for No. %1.</translation>
     </message>
+    <message>
+        <source>Nr. %1 (nachgerückt) ist in dieser Runde ausgefallen. Erst in der Wertung den Ausfall von Nr. %1 zurücknehmen.</source>
+        <translation>No. %1 (moved up) has withdrawn during this round. First undo the withdrawal of No. %1 in the marking step.</translation>
+    </message>
+    <message>
+        <source>Nach Rückzügen oder Disqualifikationen kommen alle %1 übrigen Paare weiter.</source>
+        <translation>After withdrawals or disqualifications, all %1 remaining couples advance.</translation>
+    </message>
+    <message>
+        <source>Höchstens %1 Paare können weiterkommen: Die übrigen sind zurückgezogen oder disqualifiziert.</source>
+        <translation>At most %1 couples can advance: the others have withdrawn or been disqualified.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -16266,6 +16278,10 @@ The expected procedure is shown above. The majority of marks decides how many co
     <message>
         <source>&lt;b&gt;Gleichstand am Schnitt:&lt;/b&gt; %1 statt %2 Paare kommen weiter (WDSF E.8.1.2).</source>
         <translation>&lt;b&gt;Tie at the cut:&lt;/b&gt; %1 instead of %2 couples advance (WDSF E.8.1.2).</translation>
+    </message>
+    <message>
+        <source>Vorgabe: so viele Paare sollen weiterkommen</source>
+        <translation>Target: this many couples should advance</translation>
     </message>
 </context>
 <context>

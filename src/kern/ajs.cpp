@@ -923,6 +923,16 @@ AjsAuswahl ajsWeiterkommende(const AjsAuswertung &e, int anzahl, bool zumFinale)
         a.mitAllen = a.ohne = a.vorschlag = n;
         return a;
     }
+    // Mehr verlangt, als Paare gewertet wurden: Alle Gewerteten kommen weiter, sonst niemand.
+    const int gewertet = n - static_cast<int>(std::count_if(e.paare.begin(), e.paare.end(), [](const AjsPaarergebnis &p) { return p.letzter; }));
+    if (gewertet > 0 && anzahl > gewertet) {
+        for (std::size_t i : e.rangfolge)
+            if (!e.paare[i].letzter)
+                a.sicher.push_back(e.paare[i].startnummer);
+        a.mitAllen = a.ohne = a.vorschlag = gewertet;
+        a.hinweis = satz("Nach Rückzügen oder Disqualifikationen kommen alle %1 übrigen Paare weiter.", gewertet);
+        return a;
+    }
     // Rückzug vor der Runde/Disqualifikation steht hinter allen (eigener Schlüssel).
     auto schluessel = [](const AjsPaarergebnis &p) {
         return p.letzter ? std::numeric_limits<long long>::min() : static_cast<long long>(p.gesamt);
@@ -996,6 +1006,8 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
             return nicht(h);
     const AjsAuswahl w = ajsWeiterkommende(e, anzahl, finale);
     if (anzahl != w.mitAllen && !(w.wahl && anzahl == w.ohne)) {
+        if (anzahl > w.mitAllen)
+            return nicht(satz("Höchstens %1 Paare können weiterkommen: Die übrigen sind zurückgezogen oder disqualifiziert.", w.mitAllen));
         if (w.gleichstandAnGrenze && anzahl == w.ohne)
             return nicht(satz("Bei Gleichstand an der Grenze kommen nach WDSF alle Gleichstehenden weiter (%1 Paare; "
                               "Chairperson's Handbook 3.11, Rules E.8.1.2).",

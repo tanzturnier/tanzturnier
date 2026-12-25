@@ -314,7 +314,7 @@ void ergebnisBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung &v, c
     std::vector<Monitorzeile> zeilen;
     for (const Ergebniszeile &e : g.zeilen) {
         Monitorzeile z = zeileFuer(v, t, e.startnummer);
-        z.platz = e.status == Ergebnisstatus::Disqualifiziert ? std::string("D") : platzText(e.platz);
+        z.platz = platzMitStatus(e);
         zeilen.push_back(std::move(z));
     }
     Bildschirm b;

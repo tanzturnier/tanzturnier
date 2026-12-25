@@ -20,6 +20,8 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QSpinBox>
+#include <QStackedWidget>
 #include <QTableWidget>
 
 #include <algorithm>
@@ -234,6 +236,39 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     pruefe(alle && auswertung && t.ablauf.schritt == Ablaufschritt::Qualifikation && t.runden.size() == 1,
            QStringLiteral("Papierzettel: nach dem letzten Zettel führt die Eingabetaste zur Auswertung, doppelt gedrückt legt sie keine Runde an"));
     bild(QStringLiteral("qualifikation"));
+    // „Nur Ansicht“: Wer weiterkommt, lässt sich nachlesen; ändern lässt sich nichts.
+    {
+        QWidget *seite = a->findChild<QStackedWidget *>()->currentWidget();
+        auto *liste = seite->findChild<QTableWidget *>();
+        auto *schnitt = seite->findChild<QComboBox *>();
+        const bool vorherAn = schnitt->isEnabled();
+        a->setzeNurAnsicht(true);
+        const bool lesbar = liste->isEnabled() && !schnitt->isEnabled();
+        a->setzeNurAnsicht(false);
+        pruefe(lesbar && liste->isEnabled() && schnitt->isEnabled() == vorherAn,
+               QStringLiteral("Nur Ansicht: Qualifikation lässt sich rollen, der Schnitt ist gesperrt"));
+    }
+    // Abgeschlossen, dann am Netz gesperrt und wieder frei: Angaben zum Bericht bleiben zu.
+    {
+        Turnier &offen = const_cast<Turnier &>(t);
+        const Turnierablauf sicher = offen.ablauf;
+        offen.ablauf.schritt = Ablaufschritt::Turnierende;
+        offen.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        a->auffrischen();
+        auto *zuschauer = a->findChild<QSpinBox *>(QStringLiteral("zuschauer"));
+        a->setzeNurAnsicht(true);
+        zuschauer->setEnabled(true); // die Freigabe des Fensters schaltet erst einmal alles ein
+        a->setzeNurAnsicht(false);
+        const bool zu = !zuschauer->isEnabled();
+        const int vorher = offen.ablauf.zuschauer;
+        zuschauer->setValue(vorher + 250);
+        QApplication::processEvents();
+        pruefe(zu && offen.ablauf.zuschauer == vorher && zuschauer->value() == vorher,
+               QStringLiteral("Abgeschlossenes Turnier: nach der Netzfreigabe bleiben die Angaben zum Bericht gesperrt"));
+        offen.ablauf = sicher;
+        a->auffrischen();
+        a->weiterKnopf()->setFocus();
+    }
 
     // Korrektur, bevor es weitergeht: der vorbelegte Schnitt folgt dem neuen Vorschlag.
     const int schnittVorher = runde(0).schnitt;

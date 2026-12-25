@@ -742,7 +742,8 @@ void DigiSeite::aktualisiere()
         grund = tr("%1 von %2 Tänzen freigegeben").arg(freieTaenze).arg(nTaenze);
         if (frei)
             grund += tr(" · %1: %2 von %3 Bögen erfasst")
-                         .arg(m_tanz->currentData(Qt::UserRole + 1).toString()).arg(anzahl).arg(ids.size());
+                         .arg(m_tanz->currentData(Qt::UserRole + 1).toString()).arg(anzahl)
+                         .arg(std::count_if(ids.begin(), ids.end(), [&](int id) { return !ajsAusgefallen(r->ajs, id); }));
         else if (!aktiv.isEmpty())
             grund += tr(" · Runde geändert – Tanz erneut freigeben");
     } else {

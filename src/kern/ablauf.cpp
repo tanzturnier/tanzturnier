@@ -765,9 +765,13 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         z.startnummer = r.startnummern[static_cast<size_t>(i)];
         z.kreuze = e.kreuze[static_cast<size_t>(i)];
         z.platz = p;
-        z.gleichstehende = p.bis - p.von + 1;
-        z.gleichstandAmSchnitt = !mehrheit && p.von <= r.zuQualifizieren && r.zuQualifizieren < p.bis
-                                 && std::find(da.begin(), da.end(), z.startnummer) != da.end();
+        // Wer nicht angetreten ist, zählt beim Gleichstand nicht mit.
+        const auto tanzte = [&](int nr) { return std::find(da.begin(), da.end(), nr) != da.end(); };
+        int gleich = 0;
+        for (std::size_t k = 0; k < plaetze.size(); ++k)
+            gleich += plaetze[k] == p && tanzte(r.startnummern[k]) ? 1 : 0;
+        z.gleichstehende = tanzte(z.startnummer) ? gleich : p.bis - p.von + 1;
+        z.gleichstandAmSchnitt = !mehrheit && tanzte(z.startnummer) && p.von <= r.zuQualifizieren && r.zuQualifizieren < p.von + gleich - 1;
         zeilen.push_back(z);
     }
     auto haengeDisqualifizierteAn = [&] {
@@ -1610,15 +1614,11 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
         if (!e.auswertbar)
             break;
-        // Erster Platz des Bereichs: `platz` ist bei geteilten Plätzen der Mittelwert
-        // (drei auf Platz 1 bis 3: 2,0), also nicht mit ihm selbst vergleichen.
-        auto platzVon = [&](const Endplatz &p) {
-            const auto n = std::count_if(e.ergebnis.plaetze.begin(), e.ergebnis.plaetze.end(),
-                                         [&](const Endplatz &x) { return x.geteilt && x.platz == p.platz; });
-            return p.geteilt ? p.platz - static_cast<double>(n - 1) / 2 : p.platz;
-        };
-        const auto ersten = std::count_if(e.ergebnis.plaetze.begin(), e.ergebnis.plaetze.end(),
-                                          [&](const Endplatz &p) { return platzVon(p) < 2.0; });
+        // Aus dem Gesamtergebnis: Nach einer Disqualifikation können andere auf Platz 1 aufrücken (WDSF).
+        const Gesamtergebnis ohneStich = gesamtergebnisOhneStichrunden(t);
+        const auto ersten = std::count_if(ohneStich.zeilen.begin(), ohneStich.zeilen.end(), [](const Ergebniszeile &z) {
+            return z.status == Ergebnisstatus::Platziert && z.platz.von == 1;
+        });
         // Eigener Ablauf: Stichrunde nur um die dort genannten Plätze.
         if (const Regelwerk &rw = regelnDesTurniers(v, t); !r->plaetze.leer() && !ablaufDesTurniers(t, rw, false).implizit) {
             const Stichrundenanlass a = stichrundeUmPlatzEins(t, rw);
@@ -1638,8 +1638,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             else
                 h.push_back(satz("Platz 1 ist geteilt. %1", gleichstandPlatzEinsHinweis(rw)));
         }
-        for (const auto &p : e.ergebnis.plaetze)
-            if (p.geteilt && platzVon(p) >= 2.0) {
+        for (const Ergebniszeile &z : ohneStich.zeilen)
+            if (z.status == Ergebnisstatus::Platziert && z.letzteRunde == static_cast<int>(r - t.runden.data()) && z.platz.geteilt() && z.platz.von >= 2) {
                 h.push_back(satz("Mindestens ein Platz ist nach allen Skating-Regeln geteilt."));
                 break;
             }
@@ -1905,6 +1905,8 @@ static std::string nachrueckerHindernis(const Runde &r, std::size_t i)
     if (a != r.ausfaelle.end())
         return a->art == Ausfallart::Disqualifikation
                    ? satz("Nr. %1 (nachgerückt) ist in dieser Runde disqualifiziert. Erst diese Disqualifikation zurücknehmen.", nr)
+               : a->abTanz > 0
+                   ? satz("Nr. %1 (nachgerückt) ist in dieser Runde ausgefallen. Erst in der Wertung den Ausfall von Nr. %1 zurücknehmen.", nr)
                    : satz("Nr. %1 (nachgerückt) ist selbst ausgefallen. Erst den Rückzug von Nr. %1 zurücknehmen.", nr);
     return satz("Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst. Erst die Eingaben zu Nr. %1 löschen.", nr);
 }
@@ -2076,8 +2078,13 @@ static void stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechsel::Gestr
             r.wertungen[d][s] = std::move(neu);
         }
     r.wertungsrichterIds = gericht;
-    if (g.kreuzsummen.size() == r.kreuzsummen.size() && !g.kreuzsummen.empty())
-        r.kreuzsummen = g.kreuzsummen;
+    // Kreuzsummen gehören zum ganzen Gericht: Die alten gelten nur, wenn wieder dieselben werten, sonst neu eingeben.
+    if (g.kreuzsummen.size() == r.kreuzsummen.size() && !g.kreuzsummen.empty()) {
+        if (std::is_permutation(gericht.begin(), gericht.end(), g.wertungsrichterIds.begin(), g.wertungsrichterIds.end()))
+            r.kreuzsummen = g.kreuzsummen;
+        else
+            std::fill(r.kreuzsummen.begin(), r.kreuzsummen.end(), -1);
+    }
     if (g.erfasst && std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) == r.erfassteZettel.end())
         r.erfassteZettel.push_back(id);
     for (std::size_t i = 0; i < g.liftTanz.size() && i < g.liftPaar.size(); ++i)

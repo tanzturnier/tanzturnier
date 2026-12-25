@@ -1354,6 +1354,39 @@ private slots:
         QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (Liste{11, 12, 13, 14, 15}));
     }
 
+    // Kreuzsummen gelten für das ganze Gericht: zurück kommen sie nur, wenn wieder dieselben werten.
+    void kreuzsummenNachZweiGestrichenen()
+    {
+        Veranstaltung v;
+        Turnier t;
+        t.wertungsrichterIds = {11, 12, 13, 14, 15};
+        for (int id : t.wertungsrichterIds)
+            v.wertungsrichter.push_back({.id = id, .name = std::to_string(id)});
+        Runde r;
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.zuQualifizieren = 2;
+        r.startnummern = {1, 2, 3};
+        r.taenze = {"Tango"};
+        r.wertungsrichterIds = t.wertungsrichterIds;
+        r.kreuzsummen = {5, 4, 1};
+        t.runden.push_back(r);
+        t.ablauf.runde = 0;
+        QVERIFY(nimmWertungsrichterHeraus(t, 11));
+        QVERIFY(nimmWertungsrichterHeraus(t, 14));
+        QVERIFY(streicheAusLaufenderRunde(t, 0, 14));
+        QVERIFY(streicheAusLaufenderRunde(t, 0, 11));
+        for (const char *zeit : {"2026-12-25T10:00:00", "2026-12-25T10:01:00"}) {
+            QVERIFY(nimmGerichtswechselZurueck(v, t, zeit, "Irrtum", {}));
+            QCOMPARE(t.runden[0].kreuzsummen, (Liste{-1, -1, -1}));
+        }
+        // In der richtigen Reihenfolge ist danach alles wie vorher.
+        t.runden[0].kreuzsummen = {5, 4, 1};
+        QVERIFY(nimmWertungsrichterHeraus(t, 11));
+        QVERIFY(streicheAusLaufenderRunde(t, 0, 11));
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2026-12-25T10:02:00", "Irrtum", {}));
+        QCOMPARE(t.runden[0].kreuzsummen, (Liste{5, 4, 1}));
+    }
+
     // Zwei Zettel nacheinander zur Korrektur geöffnet: je Feld bleibt ein Vermerk vom ersten auf den letzten Wert.
     void korrekturUeberMehrereZettel()
     {

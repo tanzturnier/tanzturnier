@@ -16,6 +16,7 @@
 #include "kern/skating.h"
 #include "kern/sonderfaelle.h"
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -108,6 +109,11 @@ std::vector<int> disqualifizierte(const Turnier &t);
 // Plätze vor dieser Endrunde: 0 bei der, die Platz 1 vergibt; beim Kleinen Finale
 // die Zahl der Plätze des Großen (Rechnung in der Runde beginnt immer bei 1).
 int plaetzeVorDerEndrunde(const Turnier &t, const Runde &r);
+// Platz der Paare, für die Runde `ri` die letzte war, wie im Gesamtergebnis `g` (nach einer
+// Disqualifikation aufgerückt, WDSF); ohne Eintrag gilt der Platz der Skating-Tabelle.
+std::map<int, Platzbereich> plaetzeImGesamt(const Gesamtergebnis &g, int ri);
+// Platzfeld: "3.", "6. D" (disqualifiziert als Letzter der Runde, WDSF) oder "D" (ohne Platz, TSO C 19.1).
+std::string platzMitStatus(const Ergebniszeile &z);
 std::vector<std::size_t> endrundenAnzeigefolge(const Turnier &t, const Runde &r, const std::vector<Endplatz> &plaetze);
 // Alle Ausfälle des Turniers mit Rundenindex (für Bericht und Abschluss).
 std::vector<Ausfall> alleAusfaelle(const Turnier &t);

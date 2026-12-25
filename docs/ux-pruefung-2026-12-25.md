@@ -82,6 +82,21 @@ Zehn Prüfer, zwei Fehler im Regelkern (S1, S2), beide nur bei WDSF-Turnieren.
 | S14 | klein | Meldungen zum Nachrücken und zur Folgerunde sagten nicht, was zu tun ist. | Sie nennen den nächsten Schritt. |
 | S15 | klein | Nichtangetretene wurden als Nachrücker angeboten und trugen „Gleichstand am Schnitt“. | Beides entfällt; in der Qualifikationsübersicht stehen sie hinter den Angetretenen. |
 
+## Befunde der fünften Runde
+
+| # | Schwere | Befund | Lösung |
+|---|---|---|---|
+| T1 | blockierend | WDSF-Endrunde mit Disqualifikation: Ergebnisliste, Wertungstabelle und Bildschirm zeigten noch die Plätze vor dem Aufrücken, Siegerehrung und Urkunden die danach. | Alle nehmen den Platz aus dem Gesamtergebnis. |
+| T2 | stört | Das disqualifizierte Paar stand je Ausgabe anders da; die Fußnote nannte auch bei der WDSF die TSO. | WDSF: „6. D“ und eigene Fußnote; DTV wie bisher „D“ ohne Platz. |
+| T3 | stört | Ein abgeschlossenes Turnier ließ sich nach einer Freigabe im Netz ohne Vermerk ändern (Zuschauer, Genehmigung). | Nach der Freigabe gilt wieder der Stand des Turniers; nach dem Abschluss nehmen die Felder nichts an. |
+| T4 | stört | „Nur Ansicht“: Qualifikation und Endrundenergebnis ließen sich nicht rollen. | Beide Tabellen bleiben rollbar. |
+| T5 | stört | Digi: Ein Bogen vom letzten Turnier auf demselben Tablet löste „bitte neu werten“ aus. | Der Bogen merkt sich den Tag der Veranstaltung; fremde werden still entfernt. |
+| T6 | stört | Digi, absolute Wertung: „2 von 3 Bögen erfasst“ zählte Ausgefallene mit. | Sie zählen nicht mehr mit. |
+| T7 | klein | Endrunde mit zwei Lücken: Strg+Eingabe legte den Zettel zurück, ohne die zweite zu zeigen. Nach dem Zurückholen übernahm die Eingabetaste nicht. | Strg+Eingabe springt zur nächsten Lücke, die Eingabetaste übernimmt auch nach dem Zurückholen. |
+| T8 | klein | Kreuzsummen kamen nach zwei gestrichenen Wertungsrichtern für das falsche Gericht zurück. | Sie kommen nur zurück, wenn wieder dieselben werten, sonst bleiben sie leer. |
+| T9 | klein | Absolute Wertung: Zurückgezogene galten als Gleichstand an der Grenze, die Folgerunde ließ sich nicht anlegen. | Es kommen höchstens die gewerteten Paare weiter. |
+| T10 | klein | WDSF-Bericht ohne Unterschriftslinie der Chairperson; TSO in zwei Kurzhinweisen. | Linie ergänzt, Hinweise ohne TSO. |
+
 ## Bewusst so
 
 - Die Erfassung folgt dem Zettel, den dieses Programm druckt: 15 Paare je Seite, Tanz für Tanz. Wer fremde Zettel verwendet, kann mit den

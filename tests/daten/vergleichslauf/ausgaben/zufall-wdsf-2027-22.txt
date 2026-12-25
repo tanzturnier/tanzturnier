@@ -433,7 +433,7 @@
     k Keine.
     h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
     u Turnierleiter: –
-    u Beisitzer: –
+    u Chairperson: –
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- General information
@@ -473,7 +473,7 @@
     k None.
     h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
     u Tournament Director: –
-    u Assessor: –
+    u Chairperson: –
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   -- 
@@ -556,7 +556,7 @@
        Qualifikationsübersicht | ☐
        Wertungszettel der Wertungsrichter | ☐
     u Turnierleiter: –
-    u Beisitzer: –
+    u Chairperson: –
 === turnier 0 en deckblatt
   kopf Cover sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
   -- Adult Standard
@@ -589,7 +589,7 @@
        Qualification overview | ☐
        Adjudicators' marking sheets | ☐
     u Tournament Director: –
-    u Assessor: –
+    u Chairperson: –
 === turnier 0 de urkunden
   kopf Urkunden | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
   seite

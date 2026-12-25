@@ -69,11 +69,13 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QPointer>
 #include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <initializer_list>
+#include <tuple>
 #include <utility>
 
 namespace tz {
@@ -1623,6 +1625,7 @@ QWidget *AblaufSeite::baueEnde()
     auto *l = new QVBoxLayout(w);
     auto *form = new QFormLayout;
     m_zuschauer = new QSpinBox(w);
+    m_zuschauer->setObjectName(QStringLiteral("zuschauer"));
     m_zuschauer->setRange(0, 100000);
     m_vorkommnisse = new QPlainTextEdit(w);
     m_vorkommnisse->setPlaceholderText(tr("Besondere Vorkommnisse (Turnierbericht)"));
@@ -1703,20 +1706,21 @@ QWidget *AblaufSeite::baueEnde()
             m_k.esvDatei(m_turnier, t->ablauf.zustand == Ablaufzustand::Ausgefallen);
     });
     connect(m_zuschauer, &QSpinBox::valueChanged, this, [this](int n) {
-        if (Turnier *t = turnier(); t && !m_fuellt) {
+        if (Turnier *t = turnier(); t && !m_fuellt && berichtsangabeErlaubt()) {
             t->ablauf.zuschauer = n;
             berichtsangabeGeaendert();
         }
     });
     connect(m_vorkommnisse, &QPlainTextEdit::textChanged, this, [this] {
-        if (Turnier *t = turnier(); t && !m_fuellt) {
+        if (Turnier *t = turnier(); t && !m_fuellt && berichtsangabeErlaubt()) {
             t->ablauf.vorkommnisse = m_vorkommnisse->toPlainText().toStdString();
             berichtsangabeGeaendert();
         }
     });
     auto haken = [this](QCheckBox *c, bool Turnierablauf::*feld) {
         connect(c, &QCheckBox::toggled, this, [this, feld](bool an) {
-            if (Turnier *t = turnier(); t && !m_fuellt) {
+            // Unterschrieben wird auch nach dem Abschluss.
+            if (Turnier *t = turnier(); t && !m_fuellt && (feld == &Turnierablauf::unterschrieben || berichtsangabeErlaubt())) {
                 t->ablauf.*feld = an;
                 geaendert();
                 fuelleEnde();
@@ -3315,6 +3319,7 @@ void AblaufSeite::fuelleWertung()
                                  .arg(s.startnummer)
                                  .arg(s.disqualifikation ? tr("Disqualifikation") : tr("Verwarnung")));
     m_schritt->setEnabled(schrittkontrolleFreigegeben());
+    m_schritt->setVisible(verbandDesTurniers(*t) != Verband::WDSF); // Regel der TSO
     m_ausfaelle->setVisible(m_ausfaelle->count() > 0);
     m_vermerkWeg->setVisible(m_ausfaelle->count() > 0);
     // So hoch wie die Vermerke, höchstens drei Zeilen.
@@ -3518,6 +3523,21 @@ void AblaufSeite::wertungGeaendert()
         unterlagenVeraltet(*t);
 }
 
+// Nach dem Abschluss gehen Angaben nur noch über „Turnier wieder öffnen“ (mit Vermerk); das Feld zeigt wieder den Stand.
+bool AblaufSeite::berichtsangabeErlaubt()
+{
+    const Turnier *t = turnier();
+    if (t && t->ablauf.zustand != Ablaufzustand::Abgeschlossen)
+        return true;
+    QApplication::beep();
+    QTimer::singleShot(0, this, [this] {
+        const Turnier *t = turnier();
+        if (t && t->ablauf.schritt == Ablaufschritt::Turnierende)
+            fuelleEnde();
+    });
+    return false;
+}
+
 void AblaufSeite::berichtsangabeGeaendert()
 {
     Turnier *t = turnier();
@@ -3701,7 +3721,8 @@ void AblaufSeite::sperreSchritte()
 {
     for (int i = 0; i < m_stapel->count(); ++i) {
         QWidget *w = m_stapel->widget(i);
-        if (auto *rollbar = qobject_cast<QScrollArea *>(w); rollbar && rollbar->widget())
+        const bool lesetabelle = w->isAncestorOf(m_quali) || w->isAncestorOf(m_ergebnis); // wer kommt weiter, wer hat gewonnen
+        if (auto *rollbar = qobject_cast<QScrollArea *>(w); rollbar && rollbar->widget() && !lesetabelle)
             rollbar->widget()->setEnabled(!m_nurAnsicht);
         else if (m_nurAnsicht)
             sperreAusserTabellen(w);
@@ -3712,8 +3733,21 @@ void AblaufSeite::sperreSchritte()
 
 void AblaufSeite::setzeNurAnsicht(bool an)
 {
+    const bool frei = m_nurAnsicht && !an;
     m_nurAnsicht = an;
     sperreSchritte();
+    if (frei && turnier()) { // welche Felder jetzt gelten, sagt der Stand des Turniers (z. B. abgeschlossen)
+        std::vector<std::tuple<QPointer<QTableWidget>, int, int>> stellen; // die Eingabemarke bleibt, wo sie war
+        for (QTableWidget *w : m_stapel->currentWidget()->findChildren<QTableWidget *>())
+            stellen.emplace_back(w, w->currentRow(), w->currentColumn());
+        fuelleSchritt();
+        fuelleUnterlagen();
+        for (const auto &[w, zeile, spalte] : stellen)
+            if (w && zeile >= 0 && zeile < w->rowCount() && spalte >= 0 && spalte < w->columnCount())
+                w->setCurrentCell(zeile, spalte);
+        if (m_abweichungGemeldet)
+            pruefeNachEingabe(-1); // die Meldung unter dem Zettel wieder zeigen
+    }
     aktualisiereStatus();
 }
 
@@ -3764,7 +3798,8 @@ void AblaufSeite::zettelWert(int zeile, int spalte, int wert)
     m_zettelGeaendert = true;
     // Was nach dem Berichtigen noch abweicht, war schon gemeldet: Dann übernimmt Strg+Eingabe gleich.
     const QStringList rest = abweichungenText();
-    m_strgUebernimmt = m_abweichungGemeldet && std::all_of(rest.begin(), rest.end(), [this](const QString &x) { return m_gemeldet.contains(x); });
+    // Endrunde: erst die nächste Lücke oder der doppelte Platz, dann zurücklegen.
+    m_strgUebernimmt = !platzrunde && m_abweichungGemeldet && std::all_of(rest.begin(), rest.end(), [this](const QString &x) { return m_gemeldet.contains(x); });
     pruefeNachEingabe(spalte);
 }
 
@@ -4021,6 +4056,7 @@ void AblaufSeite::beginneZettel()
         m_zettelStand->setVisible(true);
         return;
     }
+    m_abweichungGemeldet = istPlatzierungsrunde(*r); // letzte Lücke gefüllt: Eingabe übernimmt aus jedem Feld
     m_zettelStand->setText(tr("Dieser Zettel ist angefangen. Es geht hinter dem letzten Kreuz weiter: Nr. %1, %2.")
                                .arg(r->startnummern[static_cast<size_t>(m_zettel->currentRow())])
                                .arg(anzeigeTanz(effektiveTaenze(*t, *r)[static_cast<size_t>(m_zettel->currentColumn())])));

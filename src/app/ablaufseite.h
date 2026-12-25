@@ -333,6 +333,7 @@ private:
     bool zettelLeer() const;
     void beginneZettel();
     bool zeigePlatzmangel(); // springt zum Tanz mit doppeltem oder unmöglichem Platz
+    bool berichtsangabeErlaubt();
     void berichtsangabeGeaendert(); // Zuschauer, Vorkommnisse
     QStringList abweichungenText() const; // „Tango 5 statt 6“, je Tanz des gewählten Zettels
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben

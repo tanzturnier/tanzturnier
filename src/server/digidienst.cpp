@@ -1598,6 +1598,7 @@ DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laed
     return {200, QJsonObject{{"version", kDigiSchnittstelle},
                              {"wertungsrichter", wrJson(wrId)},
                              {"veranstaltung", q(m_veranstaltung.titel)},
+                             {"veranstaltungstag", q(m_veranstaltung.datumVon)}, // unterscheidet liegen gebliebene Bögen früherer Turniere
                              {"runden", runden}}};
 }
 

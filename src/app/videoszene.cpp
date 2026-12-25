@@ -182,7 +182,7 @@ QString zahl(double x)
 // graues „–“ und „ohne Platz“ in Worten; den Grund nennt die Einblendung nicht.
 void setzePlatz(Videozeile &zeile, const Ergebniszeile &z)
 {
-    const bool ohne = z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz();
+    const bool ohne = z.platz.ohnePlatz(); // bei der WDSF ist auch ein disqualifiziertes Paar platziert (Letzter der Runde)
     zeile.links = ohne ? QStringLiteral("–") : q(platzText(z.platz));
     zeile.rang = ohne ? kOhnePlatz : z.platz.von;
     if (ohne)

@@ -396,6 +396,53 @@ private slots:
         QVERIFY(pruefeEndrunde(v.turniere[0].runden[0].wertungen).empty());
     }
 
+    // WDSF: Der Sieger wird nach dem letzten Tanz disqualifiziert. Er ist Letzter der Runde, die anderen
+    // rücken auf, in jeder Unterlage gleich. DTV: Der Platz bleibt frei (TSO C 19.1).
+    void disqualifikationInDerEndrundeUeberallGleich()
+    {
+        for (const bool wdsf : {true, false}) {
+            Veranstaltung w = v;
+            Turnier &t = w.turniere[0];
+            if (wdsf)
+                t.turnierform = "WDSF World Open";
+            Runde &r = t.runden[0];
+            for (TanzWertungen &tanz : r.wertungen)
+                for (std::size_t s = 0; s < tanz.size(); ++s)
+                    for (int &platz : tanz[s])
+                        platz = static_cast<int>(s) + 1;
+            const int n = static_cast<int>(r.startnummern.size());
+            r.ausfaelle.push_back({r.startnummern[0], static_cast<int>(r.wertungen.size()), Ausfallart::Disqualifikation, false, "Test", {}});
+            const auto platz = [&](const Abschnitt &a, int nummer) {
+                qsizetype nr = -1, pl = -1;
+                for (qsizetype i = 0; i < a.spalten.size(); ++i) {
+                    if (a.spalten[i].titel == QStringLiteral("Nr."))
+                        nr = i;
+                    if (a.spalten[i].titel == QStringLiteral("Platz"))
+                        pl = i;
+                }
+                for (const Zeile &z : a.zeilen)
+                    if (nr >= 0 && pl >= 0 && z.zellen[nr].toInt() == nummer)
+                        return z.zellen[pl];
+                return QString();
+            };
+            const Dokument liste = ergebnisliste(w, 0);
+            const Dokument tabelle = erzeuge(w, {Liste::Wertungstabelle, 0, 0});
+            QVERIFY2(liste.fehler.isEmpty(), qPrintable(liste.fehler));
+            QVERIFY2(tabelle.fehler.isEmpty(), qPrintable(tabelle.fehler));
+            const QString dq = wdsf ? QStringLiteral("%1. D").arg(n) : QStringLiteral("D");
+            QCOMPARE(platz(liste.abschnitte[0], r.startnummern[0]), dq);
+            QCOMPARE(platz(tabelle.abschnitte.back(), r.startnummern[0]), dq);
+            for (int i = 1; i < n; ++i) {
+                const QString soll = QStringLiteral("%1.").arg(wdsf ? i : i + 1);
+                QCOMPARE(platz(liste.abschnitte[0], r.startnummern[static_cast<std::size_t>(i)]), soll);
+                QCOMPARE(platz(tabelle.abschnitte.back(), r.startnummern[static_cast<std::size_t>(i)]), soll);
+            }
+            const QString hinweise = liste.abschnitte[0].hinweise.join(u' ');
+            QCOMPARE(hinweise.contains(QStringLiteral("letzter Platz der Runde")), wdsf);
+            QCOMPARE(hinweise.contains(QStringLiteral("TSO C 19.1")), !wdsf);
+        }
+    }
+
     void ergebnislisteStimmtMitSkating()
     {
         const Dokument d = ergebnisliste(v, 0);

@@ -117,6 +117,11 @@ Abschnitt wertungsgericht(const Veranstaltung &v, const Turnier &t)
 QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &t)
 {
     QStringList u{tx("Turnierleiter: ") + person(v, t.rollen.turnierleiterId)};
+    if (verbandDesTurniers(t) == Verband::WDSF) {
+        u << tx("Chairperson: ") + person(v, t.rollen.chairmanId);
+        if (t.rollen.beisitzerIds.empty())
+            return u; // international ist kein Beisitzer vorgesehen
+    }
     u << tx("Beisitzer: ")
              + (t.rollen.beisitzerIds.empty() ? QStringLiteral("–") : person(v, t.rollen.beisitzerIds.front()));
     return u;
@@ -432,7 +437,7 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
         auto it = nachNummer.find(m->startnummer);
         if (it != nachNummer.end()) {
             const Ergebniszeile &z = *it->second;
-            platz = z.status == Ergebnisstatus::Disqualifiziert ? txk("Platzzelle", "D") : platzAusgabe(platzText(z.platz));
+            platz = platzZelle(z);
             erreicht = z.letzteRunde >= 0 ? rundeName(t, z.letzteRunde) : QString();
             geschlagen = z.geschlagen < 0 ? QStringLiteral("–") : QString::number(z.geschlagen); // C 16.2.2
         }
@@ -511,6 +516,7 @@ Dokument wertungstabelleGesamt(const Veranstaltung &v, int ti, DruckSprache spra
         } else {
             a.spalten.append({tx("Platz"), 1, true});
             const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
+            const Gesamtergebnis gesamt = gesamtergebnisOhneStichrunden(t, &regelnDesTurniers(v, t));
             for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
                 Zeile z;
                 z.zellen << QString::number(r.startnummern[s]);
@@ -523,7 +529,11 @@ Dokument wertungstabelleGesamt(const Veranstaltung &v, int ti, DruckSprache spra
                         zelle += QStringLiteral(" → ") + zahl(e.ergebnis.tanzplaetze[ta][s]);
                     z.zellen << zelle;
                 }
-                z.zellen << (e.auswertbar ? zahl(e.ergebnis.plaetze[s].platz) : QString());
+                QString platz = e.auswertbar ? zahl(e.ergebnis.plaetze[s].platz) : QString();
+                for (const Ergebniszeile &g : gesamt.zeilen)
+                    if (e.auswertbar && g.startnummer == r.startnummern[s] && (g.status == Ergebnisstatus::Disqualifiziert || !g.platz.ohnePlatz()))
+                        platz = g.status == Ergebnisstatus::Disqualifiziert ? platzZelle(g) : zahl((g.platz.von + g.platz.bis) / 2.0);
+                z.zellen << platz;
                 a.zeilen << z;
             }
             a.hinweise << tx("Je Tanz die Wertungen in WR-Reihenfolge und der Tanzplatz.");

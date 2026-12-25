@@ -908,6 +908,11 @@ private slots:
         QVERIFY(e.paare[1].disqualifiziert);
         const AjsAuswahl w = ajsWeiterkommende(e, 2);
         QCOMPARE(w.sicher, (std::vector<int>{1, 3}));
+        // Drei verlangt, nur zwei gewertet: Beide kommen weiter, die Ausgeschiedenen sind kein Gleichstand an der Grenze.
+        const AjsAuswahl zuViele = ajsWeiterkommende(e, 3);
+        QCOMPARE(zuViele.sicher, (std::vector<int>{1, 3}));
+        QCOMPARE(zuViele.vorschlag, 2);
+        QVERIFY(!zuViele.gleichstandAnGrenze);
     }
 
     void rueckzugQualifiziertRuecktNiemandNach()

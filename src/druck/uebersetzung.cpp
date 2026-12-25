@@ -197,6 +197,10 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
          "(Mehrheit: %1); in Klammern die Summe dieser Plätze bei gleicher Mehrheit.",
          "Columns 1, 1–2, …: number of adjudicators who placed the couple in this or a better place (majority: %1); "
          "in brackets the sum of these places for equal majorities."},
+        {"D = disqualifiziert, letzter Platz der Runde; die übrigen Paare rücken auf.",
+         "DQ = disqualified, last place of the round; the other couples move up."},
+        {"D = disqualifiziert, ohne Platz; die dahinter platzierten Paare rücken auf.",
+         "DQ = disqualified, without place; the couples placed behind move up."},
         {"D = disqualifiziert, ohne Platz; der frei gewordene Platz bleibt unbesetzt (TSO C 19.1).",
          "DQ = disqualified, without place; the vacated place remains unfilled (TSO C 19.1)."},
         {"Die Endrunde ist noch nicht auswertbar.", "The final cannot be evaluated yet."},

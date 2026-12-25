@@ -2553,7 +2553,8 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
     const int ab = rowCount();
     // C 16.2.2 / C 19.1 aus dem Gesamtergebnis (ein Auswertungsweg).
     std::map<int, const Ergebniszeile *> gesamt;
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+    const std::map<int, Platzbereich> imGesamt = plaetzeImGesamt(g, static_cast<int>(r - t.runden.data()));
     for (const Ergebniszeile &x : g.zeilen)
         gesamt[x.startnummer] = &x;
 
@@ -2599,11 +2600,13 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
         const auto sr = durchStichrunde.find(nr);
         const bool stichrunde = !dq && sr != durchStichrunde.end();
         const bool entschieden = stichrunde && sr->second.von == sr->second.bis;
-        auto *platz = festesItem(dq ? tr("D")
-                                 : stichrunde ? platzText((sr->second.von + sr->second.bis) / 2.0,
-                                                          sr->second.bis - sr->second.von + 1)
-                                              : platzText(p.platz + davor, gleich),
-                                 mitte);
+        // Platz des Gesamtergebnisses: nach Stichrunde und Disqualifikation (WDSF: aufgerückt) wie im Ausdruck.
+        const auto im = imGesamt.find(nr);
+        QString platzfeld = im == imGesamt.end() ? platzText(p.platz + davor, gleich)
+                                                 : platzText((im->second.von + im->second.bis) / 2.0, im->second.bis - im->second.von + 1);
+        if (dq)
+            platzfeld = im == imGesamt.end() ? tr("D") : platzfeld + QLatin1Char(' ') + tr("D");
+        auto *platz = festesItem(platzfeld, mitte);
         QFont fett = platz->font();
         fett.setBold(true);
         platz->setFont(fett);
@@ -2625,7 +2628,7 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
         m_mitStichrunde |= entschieden;
         if (entschieden)
             regel = tr("SR");
-        else if (p.geteilt)
+        else if (p.geteilt && (im == imGesamt.end() || im->second.geteilt()))
             regel += tr(" · geteilt");
         auto *ri = festesItem(regel, mitte);
         if (entschieden)

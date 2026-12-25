@@ -384,6 +384,7 @@ QJsonObject teilWertung(const Veranstaltung &v, const Turnier &t, int ri)
     }
     QJsonArray zeilen;
     QStringList regeln;
+    const Gesamtergebnis gesamt = gesamtergebnisOhneStichrunden(t, &regelnDesTurniers(v, t));
     for (std::size_t i : endrundenAnzeigefolge(t, r, e.ergebnis.plaetze)) {
         QJsonObject z{{"startnummer", r.startnummern[i]}};
         QJsonArray je, tanzplaetze;
@@ -401,8 +402,17 @@ QJsonObject teilWertung(const Veranstaltung &v, const Turnier &t, int ri)
         z["werte"] = je;
         z["tanzplaetze"] = tanzplaetze;
         z["summe"] = zahlText(p.summe);
-        z["platz"] = zahlText(p.platz) + (p.geteilt ? QStringLiteral("*") : QString());
-        z["geteilt"] = p.geteilt;
+        QString platz = zahlText(p.platz) + (p.geteilt ? QStringLiteral("*") : QString());
+        bool geteilt = p.geteilt;
+        for (const Ergebniszeile &x : gesamt.zeilen) // nach einer Disqualifikation aufgerückt (WDSF)
+            if (x.startnummer == r.startnummern[i] && (x.status == Ergebnisstatus::Disqualifiziert || !x.platz.ohnePlatz())) {
+                geteilt = x.platz.geteilt();
+                platz = x.status == Ergebnisstatus::Disqualifiziert
+                            ? q(platzMitStatus(x))
+                            : zahlText((x.platz.von + x.platz.bis) / 2.0) + (geteilt ? QStringLiteral("*") : QString());
+            }
+        z["platz"] = platz;
+        z["geteilt"] = geteilt;
         if (p.regel == 10 || p.regel == 11) {
             z["regel"] = p.regel;
             regeln << QSATZ("Nr. %1: Regel %2").arg(r.startnummern[i]).arg(p.regel);
@@ -430,7 +440,7 @@ QJsonObject teilErgebnis(const Veranstaltung &v, const Turnier &t)
     QJsonArray zeilen;
     for (const Ergebniszeile &e : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t)).zeilen) {
         QJsonObject z = starterJson(v, t, e.startnummer);
-        z["platz"] = e.status == Ergebnisstatus::Disqualifiziert ? QStringLiteral("D") : q(platzText(e.platz));
+        z["platz"] = q(platzMitStatus(e));
         z["geteilt"] = e.platz.geteilt();
         zeilen.append(z);
     }
