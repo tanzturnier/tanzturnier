@@ -27,7 +27,7 @@ Die Namen stehen im ausgelieferten Programm (`updateSystem()`) und lassen sich d
 Die Paketskripte laden jede neue Version am Ende von selbst hoch **und bieten sie damit allen Anwendern als Update an**:
 
 - `paket/mac/paket.sh`
-- `paket/windows/erstbau.ps1`: nur wenn Tests, Selbsttest und Installer in Ordnung sind
+- `paket/windows/erstbau.ps1`: nur mit `-MitTests` und nur wenn Tests, Selbsttest und Installer in Ordnung sind
 - `paket/windows/bauen.ps1`
 - `mobil/android/paket.sh`: APK der Digi-App; die App sucht nicht selbst nach Updates, die neue Fassung steht nur auf der Download-Seite
 - `paket/linux/pruefen.sh paket amd64` (oder `paket/linux/paket.sh` auf einem Debian-Rechner): nur das `.deb` für x86-64; das für ARM bleibt lokal, weil das Programm dort nicht nach Updates sucht
