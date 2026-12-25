@@ -1068,6 +1068,14 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_wdsfKnopf->hide();
     statusBar()->addPermanentWidget(m_wdsfKnopf);
     connect(m_wdsfKnopf, &QPushButton::clicked, this, &Hauptfenster::wdsfAktualisieren);
+    m_lizenzKnopf = new QPushButton(tr("Senden an die ESV: Programmlizenz fehlt"));
+    m_lizenzKnopf->setObjectName(QStringLiteral("programmlizenzKnopf"));
+    m_lizenzKnopf->setToolTip(tr("Diese Veranstaltung enthält Turniere mit ESV-Nummer, und auf diesem Rechner ist keine Programmlizenz mit dem "
+                                 "Modul DTV eingetragen, die am Tag des Turniers gilt. Alles außer dem Senden an die ESV geht auch ohne."));
+    m_lizenzKnopf->setFlat(true);
+    m_lizenzKnopf->hide();
+    statusBar()->addPermanentWidget(m_lizenzKnopf);
+    connect(m_lizenzKnopf, &QPushButton::clicked, this, &Hauptfenster::zeigeLizenz);
     m_onlineStatus = new QLabel;
     m_onlineStatus->setObjectName(QStringLiteral("onlinestatus"));
     statusBar()->addPermanentWidget(m_onlineStatus);
@@ -1253,14 +1261,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     hilfe->addAction(tr("&Kurzanleitung …"), this, &Hauptfenster::zeigeKurzanleitung);
     hilfe->addAction(tr("&Tastenkürzel …"), this, &Hauptfenster::zeigeTastenkuerzel);
     hilfe->addSeparator();
-    QAction *lizenz = hilfe->addAction(tr("L&izenz …"), this, [this] {
-        LizenzDialog d(this);
-        alsSheet(&d);
-        d.exec();
-    });
+    QAction *lizenz = hilfe->addAction(tr("Programml&izenz …"), this, &Hauptfenster::zeigeLizenz);
     connect(hilfe, &QMenu::aboutToShow, lizenz, [lizenz] {
         const QString h = lizenzablaufHinweis(eingetrageneLizenz(), QDate::currentDate());
-        lizenz->setText(h.isEmpty() ? tr("L&izenz …") : tr("L&izenz (%1) …").arg(h));
+        lizenz->setText(h.isEmpty() ? tr("Programml&izenz …") : tr("Programml&izenz (%1) …").arg(h));
     });
     hilfe->addAction(tr("Lizenzen &Dritter …"), this, [this] {
         LizenzenDialog d(this);
@@ -2022,6 +2026,7 @@ bool Hauptfenster::starteServer()
 void Hauptfenster::baueNavigation(Seitenart art, int turnier, bool nutzer)
 {
     zeigeWdsfKnopf();
+    zeigeLizenzhinweis();
     if (fuelleNavigation(art, turnier)->isHidden() && nutzer) {
         hebeTurnierFilterAuf();
         fuelleNavigation(art, turnier);
@@ -2490,6 +2495,7 @@ void Hauptfenster::zeigeArbeitsbereich()
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(true);
     zeigeWdsfKnopf();
+    zeigeLizenzhinweis();
     if (m_videoAktion)
         m_videoAktion->setEnabled(true);
     schalteNebenAktionen();
@@ -2665,6 +2671,7 @@ bool Hauptfenster::zeigeAuswahl()
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(false);
     zeigeWdsfKnopf();
+    zeigeLizenzhinweis();
     if (m_videoAktion)
         m_videoAktion->setEnabled(false);
     schalteNebenAktionen();
@@ -2959,6 +2966,7 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     const bool abgegeben = // gespeichert oder gesendet
         zeigeEsvDatei(m_veranstaltung, turnier, ausfall ? EsvDialog::Art::Ausfall : EsvDialog::Art::Ergebnis,
                       QApplication::activeWindow() ? QApplication::activeWindow() : this, korrigieren);
+    zeigeLizenzhinweis(); // im Dialog kann eine Lizenz eingetragen worden sein
     if (Turnier *x = endeId && !abgegeben ? zuId(endeId) : nullptr;
         x && x->ablauf.zustand == Ablaufzustand::Laeuft)
         x->ablauf.ende.clear();
@@ -2968,6 +2976,7 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
         && !m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt) {
         m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt = true;
         bearbeitet();
+        zeigeLizenzhinweis();
     }
 }
 
@@ -3110,6 +3119,20 @@ void Hauptfenster::zeigeWdsfKnopf()
 {
     if (m_wdsfKnopf)
         m_wdsfKnopf->setVisible(!zeigtAuswahl() && !m_nurAnsicht && !WdsfAktualisierenDialog::wdsfTurniere(m_veranstaltung).empty());
+}
+
+void Hauptfenster::zeigeLizenzhinweis()
+{
+    if (m_lizenzKnopf)
+        m_lizenzKnopf->setVisible(!zeigtAuswahl() && !m_nurAnsicht && esvVersandlizenzFehlt(m_veranstaltung));
+}
+
+void Hauptfenster::zeigeLizenz()
+{
+    LizenzDialog d(this);
+    alsSheet(&d);
+    d.exec();
+    zeigeLizenzhinweis();
 }
 
 void Hauptfenster::wdsfAktualisieren()

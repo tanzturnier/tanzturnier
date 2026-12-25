@@ -13,10 +13,20 @@ Der Name steht nicht im Schlüssel, er gehört aber zum Schlüssel: Mit einem an
 
 | Modul | Kennung | Schaltet frei |
 |---|---|---|
-| DTV | `dtv` | Abruf und Versand mit der ESV [geplant] |
-| WDSF | `wdsf` | Abruf und Versand mit der WDSF-API [geplant] |
+| DTV | `dtv` | Versand an die ESV: Ergebnisse, Zwischenstände, Ausfallmeldungen |
+| WDSF | `wdsf` | Versand an die WDSF-API [geplant, schaltet derzeit nichts frei] |
 
-Alles andere läuft ohne Lizenz, auch das Erzeugen der ESV-Ergebnisdatei.
+Alles andere läuft ohne Lizenz, auch das Herunterladen von der ESV und der WDSF und das Erzeugen der ESV-Ergebnisdatei.
+
+Ohne Lizenz weist das Programm an drei Stellen darauf hin:
+
+- In den Dialogen, die von der ESV herunterladen, steht, dass erst das Senden eine Lizenz braucht.
+- In der Statuszeile steht „Senden an die ESV: Programmlizenz fehlt“, wenn die Veranstaltung ein Turnier mit ESV-Nummer enthält und am Turniertag keine Lizenz gilt. Der Hinweis entfällt bei Testveranstaltungen, für Turniere mit schon gespeicherter ESV-Datei und am Arbeitsplatz „nur Ansicht“.
+- Beim Senden nennt ein Dialog den Grund und bietet „Lizenz eintragen …“ und „Datei speichern …“ an. Nach dem Eintragen geht es mit der Rückfrage vor dem Senden weiter.
+
+Maßgeblich ist der Tag des Turniers, ersatzweise der erste Tag der Veranstaltung. Eine Lizenz lässt sich also auch nach dem Turnier noch ausstellen, wenn ihr Beginn (`--ab`) am Turniertag oder davor liegt. Ist sie inzwischen abgelaufen, lässt sie sich nur über den Hinweis beim Senden eintragen, nicht über das Menü.
+
+In der Oberfläche heißt sie „Programmlizenz“, damit sie nicht mit den Lizenzen der Wertungsrichter und Turnierleiter verwechselt wird.
 
 ## Das Geheimnis
 
@@ -62,7 +72,7 @@ Verlängern heißt: neue Lizenz ausstellen, sie ersetzt die eingetragene. Dassel
 
 ## Lizenz eintragen
 
-Im Programm unter „Hilfe → Lizenz …“. Die Lizenz gilt für diesen Rechner und Benutzer und steht nicht in der Veranstaltungsdatei. Ab 30 Tagen vor dem Ablauf steht das im Menü.
+Im Programm unter „Hilfe → Programmlizenz …“. Die Lizenz gilt für diesen Rechner und Benutzer und steht nicht in der Veranstaltungsdatei. Ab 30 Tagen vor dem Ablauf steht das im Menü.
 
 ## Aufbau
 
@@ -83,7 +93,7 @@ Vor einer lizenzpflichtigen Funktion mit dem Tag des Turniers fragen:
 
 ```cpp
 if (!eingetrageneLizenz(turniertag).erlaubt(Lizenzmodul::Dtv))
-    return; // Hinweis auf „Hilfe → Lizenz …“
+    return; // Hinweis auf „Hilfe → Programmlizenz …“
 ```
 
 Neues Modul: `Lizenzmodul` und `lizenzmodule()` in `src/lizenz/lizenz.*` mit dem nächsten freien Bit ergänzen, dazu die Tabelle oben. Ein vergebenes Bit nie umwidmen. Dialog und Generator zeigen das Modul dann von selbst.

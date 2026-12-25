@@ -5,10 +5,10 @@
 //   (src/upload, Reiter „Hochladen“ in exporthochladen.cpp);
 // - „ESV-Ergebnisdatei speichern“ / „ESV-Ausfallmeldung speichern“ (src/esv).
 //
-// Die ESV-Dialoge speichern nur eine Datei. Es gibt keinen Versand, keinen
-// Netzwerkcode und keine Zugangsdaten. Netz und Zugangsdaten gibt es nur im
-// Reiter „Hochladen“ des Webseiten-Exports; Kennwörter gehen dort nur in den
-// Geheimspeicher (upload/zugangsdaten.h), nie in die Einstellungen.
+// Der ESV-Dialog speichert die Datei ohne Lizenz. An die ESV senden darf nur,
+// wer am Tag des Turniers eine Programmlizenz mit dem Modul DTV hat (ADR-26).
+// Kennwörter gehen nur in den Geheimspeicher (upload/zugangsdaten.h), nie in
+// die Einstellungen.
 //
 // Geöffnet werden die Dialoge über fuehreAus() (druckoptionen.h), damit der
 // Selbsttest sie ohne exec() bedienen kann. Rückfragen und Dateiwahl lassen
@@ -18,6 +18,7 @@
 #include "esv/esv.h"
 #include "html/htmlexport.h"
 #include "kern/modell.h"
+#include "lizenz/lizenz.h"
 #include "upload/upload.h"
 
 #include <QDialog>
@@ -46,13 +47,27 @@ namespace tz {
 
 class EsvClient;
 
-// Ersatz für Rückfragen und Dateiwahl (Selbsttest); leer = echte Dialoge.
+// Antwort auf „Zum Senden fehlt eine Programmlizenz“.
+enum class Lizenzwahl { Abbrechen, Eintragen, DateiSpeichern };
+
+// Ersatz für Rückfragen, Dateiwahl und Lizenz (Selbsttest); leer = echte Dialoge.
 struct ExportErsatz {
     std::function<bool(const QString &titel, const QString &text)> rueckfrage;
     // Vorschlag (Ordner bzw. Dateipfad) → gewählter Pfad, leer = abgebrochen.
     std::function<QString(const QString &vorschlag)> dateiwahl;
+    std::function<Lizenzpruefung(const QDate &tag)> lizenz;
+    std::function<Lizenzwahl(const QString &text)> lizenzwahl;
 };
 ExportErsatz &exportErsatz();
+
+// Maßgeblicher Tag für die Lizenz: Tag des Turniers, sonst der Veranstaltung, sonst heute.
+QDate lizenztag(const Veranstaltung &v, const Turnier &t);
+// Hat die Veranstaltung ein Turnier mit ESV-Nummer, dessen Ergebnis sich mangels
+// Programmlizenz nicht senden lässt? Testveranstaltungen und Turniere mit schon
+// gespeicherter ESV-Datei zählen nicht.
+bool esvVersandlizenzFehlt(const Veranstaltung &v);
+// Satz für die Dialoge, die von der ESV herunterladen; leer mit gültiger Lizenz.
+QString esvHerunterladenHinweis();
 
 class HtmlExportDialog : public QDialog {
     Q_OBJECT
@@ -181,7 +196,8 @@ public:
     bool speichere(const QString &pfad = {});
     QString gespeichert() const { return m_gespeichert; }
     // Sendet dieselben Bytes an die ESV (Zugang unter Turnier → Zugangsdaten DTV/WDSF …),
-    // nach einer Rückfrage. false: gesperrt, kein Zugang, abgelehnt oder schon
+    // nach einer Rückfrage. Ohne Programmlizenz für den Turniertag steht dort, was
+    // fehlt, und es geht nichts hinaus. false: gesperrt, kein Zugang, abgelehnt oder schon
     // unterwegs; das Ergebnis steht später im Status (gesendet()).
     bool sende();
     bool sendet() const { return m_sendet; }
@@ -210,6 +226,7 @@ private:
     };
     void pruefe();
     void aktualisiereKnopf();
+    bool lizenzVorhanden(); // fragt sonst nach: eintragen, Datei speichern oder abbrechen
     void gruppiere();
     void zeigeGruppen();
     void klappe(QListWidgetItem *kopf);

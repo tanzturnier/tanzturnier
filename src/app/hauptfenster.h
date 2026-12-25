@@ -215,6 +215,9 @@ public:
     void wdsfHochladen();     // Ergebnisse des gewählten Turniers zur WDSF, mit Vorschau und Bestätigung
     void zeigeWdsfKnopf();
     QPushButton *m_wdsfKnopf = nullptr;
+    void zeigeLizenz();         // Hilfe → Programmlizenz …
+    void zeigeLizenzhinweis();  // Statuszeile: ESV-Turniere, aber keine Programmlizenz zum Senden
+    QPushButton *m_lizenzKnopf = nullptr;
     QString turnierlisteHalten();
     void turnierlisteLoslassen();
     // Menü „Hilfe“: Liste der Tastenkürzel (aus den Menüs gelesen); öffentlich für den Selbsttest.

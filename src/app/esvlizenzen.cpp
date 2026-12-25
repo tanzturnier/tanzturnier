@@ -1,5 +1,7 @@
 #include "esvlizenzen.h"
 
+#include "exportdialoge.h"
+
 #include "esv/esvimport.h"
 #include "kern/stammdaten.h"
 #include "esvzugang.h"
@@ -119,6 +121,13 @@ EsvLizenzDialog::EsvLizenzDialog(Veranstaltung &v, QWidget *eltern) : QDialog(el
                            this);
     was->setWordWrap(true);
     layout->addWidget(was);
+    if (const QString h = esvHerunterladenHinweis(); !h.isEmpty()) {
+        auto *lizenz = new QLabel(h, this);
+        lizenz->setObjectName(QStringLiteral("programmlizenzHinweis"));
+        lizenz->setWordWrap(true);
+        setzeTextrolle(lizenz, Farbrolle::Gedaempft);
+        layout->addWidget(lizenz);
+    }
 
     m_tabelle = new QTableWidget(0, Anzahl, this);
     m_tabelle->setHorizontalHeaderLabels({tr("Aufgabe"), tr("Name"), tr("DTV-ID"), tr("Name laut ESV"), tr("Verein laut ESV"),

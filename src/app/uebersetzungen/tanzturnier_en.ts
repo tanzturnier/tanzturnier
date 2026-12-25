@@ -10674,6 +10674,38 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <source>„Datei speichern“ legt die Datei nur ab, es wird dabei &lt;b&gt;nichts gesendet&lt;/b&gt;. „An die ESV senden“ überträgt dieselben Daten mit dem Zugang aus Turnier → Zugangsdaten DTV/WDSF … an den Verband, nach einer Rückfrage.</source>
         <translation>“Save file” only stores the file, &lt;b&gt;nothing is sent&lt;/b&gt;. “Send to the ESV” transmits the same data to the federation using the access from Competition → DTV/WDSF credentials …, after a confirmation.</translation>
     </message>
+    <message>
+        <source>Herunterladen geht ohne Programmlizenz. Um später Ergebnisse an die ESV zu senden, brauchen Sie eine (Modul DTV, Hilfe → Programmlizenz …).</source>
+        <translation>Downloading works without a program licence. To send results to the ESV later, you need one (DTV module, Help → Program Licence …).</translation>
+    </message>
+    <message>
+        <source>Programmlizenz fehlt</source>
+        <translation>Program licence missing</translation>
+    </message>
+    <message>
+        <source>Zum Senden an die ESV brauchen Sie eine Programmlizenz mit dem Modul DTV, die am Tag des Turniers gilt (%1).</source>
+        <translation>To send to the ESV you need a program licence with the DTV module that is valid on the day of the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Ihre Daten bleiben erhalten. Die Datei können Sie auch ohne Lizenz speichern.</source>
+        <translation>Your data is kept. You can save the file without a licence.</translation>
+    </message>
+    <message>
+        <source>Eine Lizenz lässt sich auch nach dem Turnier noch erwerben, wenn sie den Turniertag einschließt.</source>
+        <translation>You can still obtain a licence after the competition, provided it covers the day of the competition.</translation>
+    </message>
+    <message>
+        <source>Lizenz eintragen …</source>
+        <translation>Enter Licence …</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul DTV für den Turniertag.</source>
+        <translation>Not sent: a program licence with the DTV module for the day of the competition is missing.</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvLizenzDialog</name>
@@ -11854,14 +11886,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Online tool: waiting</translation>
     </message>
     <message>
-        <source>L&amp;izenz …</source>
-        <translation>L&amp;icence …</translation>
-    </message>
-    <message>
-        <source>L&amp;izenz (%1) …</source>
-        <translation>L&amp;icence (%1) …</translation>
-    </message>
-    <message>
         <source>&lt;p&gt;Kontakt, Lizenzen und Unterstützung:&lt;br/&gt;%1&lt;/p&gt;</source>
         <translation>&lt;p&gt;Contact, licences and support:&lt;br/&gt;%1&lt;/p&gt;</translation>
     </message>
@@ -12104,6 +12128,22 @@ Replace the pages with the contents of the open file and update from it in futur
     <message>
         <source>Abbrechen</source>
         <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Senden an die ESV: Programmlizenz fehlt</source>
+        <translation>Sending to the ESV: program licence missing</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung enthält Turniere mit ESV-Nummer, und auf diesem Rechner ist keine Programmlizenz mit dem Modul DTV eingetragen, die am Tag des Turniers gilt. Alles außer dem Senden an die ESV geht auch ohne.</source>
+        <translation>This event contains competitions with an ESV number, and no program licence with the DTV module that is valid on the day of the competition has been entered on this computer. Everything except sending to the ESV works without one.</translation>
+    </message>
+    <message>
+        <source>Programml&amp;izenz …</source>
+        <translation>Program L&amp;icence …</translation>
+    </message>
+    <message>
+        <source>Programml&amp;izenz (%1) …</source>
+        <translation>Program L&amp;icence (%1) …</translation>
     </message>
     <message>
         <source>Starterdaten und Startnummern, die für mehrere Turniere gelten, ändert nur der Hauptrechner (zentrale Starterliste); hier nur Meldungen dieses Turniers.</source>
@@ -13652,10 +13692,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>expires in %1 days</translation>
     </message>
     <message>
-        <source>Lizenz</source>
-        <translation>Licence</translation>
-    </message>
-    <message>
         <source>Eingetragen</source>
         <translation>Current licence</translation>
     </message>
@@ -13688,10 +13724,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>%1: not yet included in this version of the program</translation>
     </message>
     <message>
-        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz. Eine Lizenz schaltet die Anbindung an Verbände frei (in Vorbereitung) und gibt Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
-        <translation>Preparing, scoring and printing competitions works without a licence. A licence unlocks the connection to federations (in preparation) and entitles you to support. It is checked without internet access.</translation>
-    </message>
-    <message>
         <source>Ein Lizenzschlüssel hat 25 Zeichen in fünf Gruppen, zum Beispiel K7Q2M-9XH4T-….</source>
         <translation>A licence key has 25 characters in five groups, for example K7Q2M-9XH4T-….</translation>
     </message>
@@ -13722,6 +13754,18 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     <message>
         <source>Lizenzschlüssel</source>
         <translation>Licence key</translation>
+    </message>
+    <message>
+        <source>Die eingetragene Lizenz enthält das Modul %1 nicht.</source>
+        <translation>The licence entered does not include the %1 module.</translation>
+    </message>
+    <message>
+        <source>Programmlizenz</source>
+        <translation>Program Licence</translation>
+    </message>
+    <message>
+        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und der WDSF. Eine Lizenz mit dem Modul DTV schaltet das Senden an die ESV frei; das Senden an die WDSF (Modul WDSF) ist in Vorbereitung. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
+        <translation>Preparing, scoring and printing competitions works without a licence, and so does downloading from the ESV and the WDSF. A licence with the DTV module unlocks sending to the ESV; sending to the WDSF (WDSF module) is in preparation. It also entitles you to support. It is checked without internet access.</translation>
     </message>
 </context>
 <context>
@@ -21510,10 +21554,6 @@ On air it only applies from the next graphic.</translation>
         <translation>Loading the competitions …</translation>
     </message>
     <message>
-        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
-        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF.</translation>
-    </message>
-    <message>
         <source>Lade Wertungsrichter und Starter. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
         <translation>Loading adjudicators and competitors. Each competitor is fetched individually; large fields take a while.</translation>
     </message>
@@ -21528,6 +21568,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Ergebnisse</source>
         <translation>Results</translation>
+    </message>
+    <message>
+        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet. Eine Programmlizenz ist dafür nicht nötig.</source>
+        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF. No program licence is needed for this.</translation>
     </message>
 </context>
 <context>
