@@ -65,6 +65,7 @@ public:
     QPushButton *knopfLoeschen() const { return m_loeschen; }
     QPushButton *knopfOeffnen() const { return m_oeffnen; }
     QPushButton *knopfDemo() const { return m_demo; }
+    QPushButton *knopfZugang() const { return m_zugang; }
 
 signals:
     void oeffnen(const QString &pfad);
@@ -92,7 +93,7 @@ private:
     QLabel *m_leer;
     QLabel *m_netzHinweis;
     QList<AuswahlNetzeintrag> m_netz;
-    QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen, *m_demo;
+    QPushButton *m_oeffnen, *m_duplizieren, *m_loeschen, *m_demo, *m_zugang;
 };
 
 } // namespace tz

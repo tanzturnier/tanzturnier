@@ -254,15 +254,26 @@ Zettelzustand zettelzustand(const Turnier &t, const Runde &r, int wertungsrichte
     }
     if (std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), wertungsrichterId) == r.erfassteZettel.end())
         return Zettelzustand::Offen;
-    if (erfassungsart(r) == Erfassungsart::Kreuze && r.eingabeart == Eingabeart::Einzelkreuze)
-        for (const auto &tanz : effektiveKreuze(r)) {
-            int kreuze = 0;
-            for (const auto &zeile : tanz)
-                kreuze += spalte < zeile.size() && zeile[spalte] ? 1 : 0;
-            if (kreuze != r.zuQualifizieren)
-                return Zettelzustand::Abweichend;
-        }
-    return Zettelzustand::Fertig;
+    return kreuzabweichungen(t, r, wertungsrichterId).empty() ? Zettelzustand::Fertig : Zettelzustand::Abweichend;
+}
+
+std::vector<Kreuzabweichung> kreuzabweichungen(const Turnier &t, const Runde &r, int wertungsrichterId)
+{
+    std::vector<Kreuzabweichung> l;
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto spalte = static_cast<std::size_t>(std::find(wr.begin(), wr.end(), wertungsrichterId) - wr.begin());
+    if (spalte == wr.size() || erfassungsart(r) != Erfassungsart::Kreuze || r.eingabeart != Eingabeart::Einzelkreuze)
+        return l;
+    int d = 0;
+    for (const auto &tanz : effektiveKreuze(r)) {
+        int kreuze = 0;
+        for (const auto &zeile : tanz)
+            kreuze += spalte < zeile.size() && zeile[spalte] ? 1 : 0;
+        if (kreuze != r.zuQualifizieren)
+            l.push_back({d, kreuze});
+        ++d;
+    }
+    return l;
 }
 
 std::vector<Zettelmangel> zettelmaengel(const Turnier &t, const Runde &r, int wertungsrichterId)
