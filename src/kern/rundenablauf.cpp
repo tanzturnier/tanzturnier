@@ -422,6 +422,46 @@ int letzteKreuzrunde(const Turnier &t)
     return -1;
 }
 
+std::vector<int> disqualifizierteBis(const Turnier &t, int ri)
+{
+    std::vector<int> d;
+    for (int i = 0; i <= ri && i < static_cast<int>(t.runden.size()); ++i) {
+        const Runde &r = t.runden[static_cast<std::size_t>(i)];
+        for (const Rundenausfall &a : r.ausfaelle)
+            if (a.art == Ausfallart::Disqualifikation)
+                d.push_back(a.startnummer);
+        for (const Schrittvermerk &x : r.schrittvermerke)
+            if (x.disqualifikation)
+                d.push_back(x.startnummer);
+    }
+    std::sort(d.begin(), d.end());
+    d.erase(std::unique(d.begin(), d.end()), d.end());
+    return d;
+}
+
+Vorrundenergebnis vorrundenergebnis(const Turnier &t, int ri)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return {};
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const std::vector<int> summen = kreuzsummenDerRunde(r), dq = disqualifizierteBis(t, ri);
+    std::vector<int> index, kreuze, raus;
+    for (int i = 0; i < static_cast<int>(summen.size()); ++i) {
+        if (std::binary_search(dq.begin(), dq.end(), r.startnummern[static_cast<std::size_t>(i)])) {
+            raus.push_back(i);
+            continue;
+        }
+        index.push_back(i);
+        kreuze.push_back(summen[static_cast<std::size_t>(i)]);
+    }
+    Vorrundenergebnis e = ergebnisAusKreuzsummen(kreuze, r.zuQualifizieren);
+    e.kreuze = summen;
+    for (int &i : e.reihenfolge)
+        i = index[static_cast<std::size_t>(i)];
+    e.ausgeschlossen = std::move(raus);
+    return e;
+}
+
 Kreuzauswertung werteKreuzrunde(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     Kreuzauswertung a;
@@ -433,7 +473,7 @@ Kreuzauswertung werteKreuzrunde(const Turnier &t, int ri, const Regelwerk &regel
     for (int i = 0; i <= ri; ++i)
         if (t.runden[static_cast<std::size_t>(i)].art == Rundenart::Zwischenrunde)
             ++a.lage.getanzteZwischenrunden;
-    a.ergebnis = ergebnisAusKreuzsummen(kreuzsummenDerRunde(r), r.zuQualifizieren);
+    a.ergebnis = vorrundenergebnis(t, ri);
     a.naechste = bestimmeNaechsteRunde(a.ergebnis, r.zuQualifizieren, a.lage, regeln);
     return a;
 }
@@ -472,6 +512,8 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     const std::vector<int> spaeter = nummernSpaetererRunden(t, ri);
     if (istPlatzierungsrunde(r))
         return aus;
+    const std::vector<int> dq = disqualifizierteBis(t, ri);
+    const bool dqMitPlatz = verbandDesTurniers(t) == Verband::WDSF; // dort Letzte der Runde
     // Rangschlüssel aus dem Rechenbaustein der Runde (kern/verfahren.h): Kreuzsumme,
     // bei AJS Gesamtpunkte in Tausendsteln (Annahme AJS-A9); Richtung aus dem
     // Baustein (Schritt 3: Kreuzsumme und AJS höher ist besser).
@@ -491,9 +533,14 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
             p.kreuze = -1;
             p.ohneKreuze = true;
         }
+        p.disqualifiziert = std::binary_search(dq.begin(), dq.end(), nr);
+        if (p.disqualifiziert && dqMitPlatz && !ohneKreuze)
+            p.kreuze = hintersterSchluessel(richtung);
         aus.push_back(p);
     }
-    std::sort(aus.begin(), aus.end(), [richtung](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
+    std::sort(aus.begin(), aus.end(), [richtung, dqMitPlatz](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
+        if (a.disqualifiziert != b.disqualifiziert && !dqMitPlatz)
+            return b.disqualifiziert;
         if (a.kreuze != b.kreuze)
             return schluesselBesser(a.kreuze, b.kreuze, richtung);
         return a.startnummer < b.startnummer;
@@ -501,9 +548,11 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
     const int erster = static_cast<int>(spaeter.size()) + 1;
     for (std::size_t i = 0; i < aus.size();) {
         std::size_t j = i;
-        while (j < aus.size() && aus[j].kreuze == aus[i].kreuze)
+        while (j < aus.size() && aus[j].kreuze == aus[i].kreuze && (dqMitPlatz || aus[j].disqualifiziert == aus[i].disqualifiziert))
             ++j;
         for (std::size_t k = i; k < j; ++k) {
+            if (aus[k].disqualifiziert && !dqMitPlatz)
+                continue; // ohne Platz
             aus[k].platzVon = erster + static_cast<int>(i);
             aus[k].platzBis = erster + static_cast<int>(j) - 1;
         }

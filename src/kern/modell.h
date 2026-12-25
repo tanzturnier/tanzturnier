@@ -423,6 +423,7 @@ struct Runde {
     // TSO die Entscheidung ihm überlässt oder er vom Vorschlag abweicht.
     int schnitt = 0;
     std::string schnittBegruendung;
+    int schnittVorschlag = 0;            // Vorschlag bei dieser Wahl (0 = unbekannt); weicht er später ab, wurde korrigiert
     std::string beendet;                 // ISO 8601, Zeitpunkt des Rundenendes (Pausenhinweis)
     // --- Absolute Wertung (additiv 2026-12-20) ---
     Wertungsverfahren verfahren = Wertungsverfahren::Kreuze;

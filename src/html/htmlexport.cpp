@@ -1429,7 +1429,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
                      .arg(t.id)
                      .arg(ri + 1)
                      .arg(p.startnummer)
-                     .arg(td(h(q(platzText({p.platzVon, p.platzBis}))), QStringLiteral("f1")), paarZelle(t, p.startnummer),
+                     .arg(td(p.platzVon > 0 ? h(q(platzText({p.platzVon, p.platzBis}))) : T("disq.", "DSQ"), QStringLiteral("f1")), paarZelle(t, p.startnummer),
                           QString(),
                           td(p.ohneKreuze ? QStringLiteral("–")
                              : istAjsRunde(t.runden[static_cast<std::size_t>(ri)]) ? q(ajsPunkteText(p.kreuze)) // nur Punkte (Annahme AJS-A6)

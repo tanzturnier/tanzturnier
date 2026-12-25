@@ -324,6 +324,8 @@ private slots:
         QCOMPARE(ajsWertAusEingabe("10"), 1000);
         QCOMPARE(ajsWertAusEingabe("85"), 850);
         QCOMPARE(ajsWertAusEingabe("1000"), 1000);
+        QCOMPARE(ajsWertAusEingabe("05"), -1); // mehrdeutig
+        QCOMPARE(ajsWertAusEingabe("0,5"), 50);
         QCOMPARE(ajsWertAusEingabe("x"), -1);
         QCOMPARE(ajsWertAusEingabe(""), -1);
         QCOMPARE(ajsWertAusEingabe("8,755"), -1);

@@ -133,6 +133,8 @@ QList<QPair<QString, QString>> ortAngaben(const Veranstaltung &v, const Turnier 
 
 QString platzBereich(int von, int bis)
 {
+    if (von <= 0)
+        return tx("disq."); // C 19.1: ohne Platz
     if (englisch())
         return von == bis ? QString::number(von) : QStringLiteral("%1–%2").arg(von).arg(bis);
     return von == bis ? QStringLiteral("%1.").arg(von) : QStringLiteral("%1.–%2.").arg(von).arg(bis);

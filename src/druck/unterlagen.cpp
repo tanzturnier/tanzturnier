@@ -357,8 +357,27 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     if (an.endrundeDisqualifiziertBleibtLetzter)
         schluss.hinweise << tx("Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der "
                                            "übrigen bleiben wie gerechnet (Festlegung des Veranstalters).");
-    if (an.falscheKreuzzahlNurWarnung)
-        schluss.hinweise << tx("Wertungszettel mit abweichender Kreuzzahl werden wie abgegeben gewertet.");
+    if (an.falscheKreuzzahlNurWarnung) {
+        // Welche Zettel es waren, gehört in den Bericht; ohne Abweichung auch kein allgemeiner Satz.
+        QStringList zettel;
+        for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
+            const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+            if (erfassungsart(r) != Erfassungsart::Kreuze || r.eingabeart != Eingabeart::Einzelkreuze)
+                continue;
+            const auto &ids = effektiveWertungsrichter(t, r);
+            for (std::size_t w = 0; w < ids.size(); ++w) {
+                if (!zettelErfasst(t, r, ids[w]))
+                    continue;
+                const Wertungsrichter *x = findeWertungsrichter(v, ids[w]);
+                for (const Kreuzabweichung &a : kreuzabweichungen(t, r, ids[w]))
+                    zettel << tx("%1, %2, %3: %4 statt %5")
+                                  .arg(rundeText(t, ri, regelnDesTurniers(v, t)), x && !x->kennung.empty() ? q(x->kennung) : q(wrKennung(static_cast<int>(w))),
+                                       tanzName(effektiveTaenze(t, r)[static_cast<std::size_t>(a.tanz)])).arg(a.kreuze).arg(r.zuQualifizieren);
+            }
+        }
+        if (!zettel.isEmpty())
+            schluss.hinweise << tx("Wertungszettel mit abweichender Kreuzzahl, gewertet wie abgegeben: %1.").arg(zettel.join(QStringLiteral("; ")));
+    }
     setzeUnterschriften(schluss, v, t);
     schluss.zusammenhalten = true;
     d.abschnitte << schluss;
@@ -535,7 +554,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         });
         std::map<int, QString> platzAus;
         for (const auto &p : ausgeschiedenePaare(t, ri))
-            platzAus[p.startnummer] = platzBereich(p.platzVon, p.platzBis);
+            platzAus[p.startnummer] = p.platzVon > 0 ? tx("ausgeschieden ") + platzBereich(p.platzVon, p.platzBis) : tx("disqualifiziert");
         for (std::size_t i : idx) {
             const int nr = r.startnummern[i];
             const Starter *s = starterMitNummer(v, t, nr);
@@ -543,7 +562,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
             Zeile z;
             z.zellen << QString::number(nr) << (s ? paar(*s) : QString()) << (s ? q(s->verein.name) : QString())
                      << (kreuzeLiegenVor(r) && i < summen.size() ? QString::number(summen[i]) : QStringLiteral("–"))
-                     << (w ? tx("weiter") : tx("ausgeschieden ") + platzAus[nr]);
+                     << (w ? tx("weiter") : platzAus[nr]);
             z.hervorheben = w;
             a.zeilen << z;
         }

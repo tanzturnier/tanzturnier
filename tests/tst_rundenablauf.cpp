@@ -1074,6 +1074,126 @@ private slots:
         QCOMPARE(pruefeAuslosung(b, {1, 2, 3}, 2).size(), std::size_t(1));
     }
 
+    // C 19.1: Ein disqualifiziertes Paar kommt nicht weiter und zählt beim Schnitt nicht mit.
+    void disqualifizierteNichtImSchnitt()
+    {
+        Turnier t;
+        t.turnierform = "Einzel";
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.zuQualifizieren = 6;
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        for (int nr = 101; nr <= 112; ++nr)
+            vr.startnummern.push_back(nr);
+        vr.kreuzsummen = {10, 10, 10, 10, 10, 8, 2, 0, 0, 0, 0, 0};
+        t.runden.push_back(vr);
+        const Regelwerk &rw = regelnDesTurniers(Veranstaltung{}, t);
+        QCOMPARE(feldDerFolgerunde(t, 0, 6, rw), (Liste{101, 102, 103, 104, 105, 106}));
+
+        t.runden[0].ausfaelle.push_back({101, 1, Ausfallart::Disqualifikation, false, "Grund"});
+        QCOMPARE(disqualifizierteBis(t, 0), (Liste{101}));
+        QCOMPARE(feldDerFolgerunde(t, 0, 6, rw), (Liste{102, 103, 104, 105, 106, 107}));
+        const auto e = vorrundenergebnis(t, 0);
+        QCOMPARE(e.reihenfolge.size(), std::size_t(11));
+        QCOMPARE(e.ausgeschlossen, (Liste{0}));
+        const Schnittanalyse sa = schnittanalyse(t, 0, rw);
+        for (const auto &o : sa.optionen)
+            QVERIFY(o.paare < 12);
+        const auto q = qualifikationszeilen(t, 0, 6, rw);
+        QCOMPARE(q.size(), std::size_t(12));
+        QCOMPARE(q.back().startnummer, 101);
+        QVERIFY(q.back().lage == Qualifikationszeile::Lage::Disqualifiziert);
+
+        // Ein Ausfall ohne Disqualifikation nimmt niemanden aus dem Schnitt.
+        t.runden[0].ausfaelle[0].art = Ausfallart::Verletzung;
+        QCOMPARE(feldDerFolgerunde(t, 0, 6, rw).front(), 101);
+        // Disqualifikation wegen Schrittbegrenzung wirkt wie jede andere.
+        t.runden[0].ausfaelle.clear();
+        setzeSchrittvermerk(t.runden[0], 101, true);
+        QCOMPARE(feldDerFolgerunde(t, 0, 6, rw).front(), 102);
+
+        // Ausgeschiedene: disqualifiziert am Ende und ohne Platz, die übrigen Plätze lückenlos.
+        Runde er;
+        er.startnummern = {102, 103, 104, 105, 106, 107};
+        t.runden.push_back(er);
+        const auto a = ausgeschiedenePaare(t, 0);
+        QCOMPARE(a.size(), std::size_t(6));
+        QCOMPARE(a.back().startnummer, 101);
+        QVERIFY(a.back().disqualifiziert);
+        QCOMPARE(a.back().platzVon, 0);
+        QCOMPARE(a.front().platzVon, 7);
+        QCOMPARE(a.front().platzBis, 11);
+    }
+
+    void korrekturNachRundenende()
+    {
+        Turnier t;
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.startnummern = {1, 2};
+        t.runden.push_back(vr);
+        t.ablauf.esvErstellt = t.ablauf.unterschrieben = t.ablauf.berichtErstellt = t.ablauf.ergebnislisteErstellt = true;
+        unterlagenVeraltet(t);
+        QVERIFY(!t.ablauf.esvErstellt && !t.ablauf.unterschrieben && !t.ablauf.berichtErstellt && !t.ablauf.ergebnislisteErstellt);
+        vermerkeKorrektur(t, 0, "2026-12-25T10:00:00", "B, Tango, Nr. 1", "leer", "3");
+        QVERIFY(t.ablauf.vermerke.empty()); // Runde läuft noch: Eingabe, keine Korrektur
+        t.runden[0].beendet = "2026-12-25T09:00:00";
+        vermerkeKorrektur(t, 0, "2026-12-25T10:00:00", "B, Tango, Nr. 1", "2", "leer");
+        vermerkeKorrektur(t, 0, "2026-12-25T10:00:01", "B, Tango, Nr. 2", "1", "2");
+        vermerkeKorrektur(t, 0, "2026-12-25T10:00:02", "B, Tango, Nr. 1", "leer", "1");
+        QCOMPARE(t.ablauf.vermerke.size(), std::size_t(2));
+        QVERIFY(t.ablauf.vermerke[0].text.find("Nr. 1: 2 → 1") != std::string::npos);
+        vermerkeKorrektur(t, 0, "2026-12-25T10:00:03", "B, Tango, Nr. 1", "1", "2"); // zurück auf den alten Wert
+        QCOMPARE(t.ablauf.vermerke.size(), std::size_t(1));
+    }
+
+    void rueckzugMitNachruecker()
+    {
+        Turnier t;
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.zuQualifizieren = 4;
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        vr.startnummern = {1, 2, 3, 4, 5, 6};
+        vr.kreuzsummen = {9, 8, 7, 6, 5, 1};
+        vr.taenze = {"Tango"};
+        t.runden.push_back(vr);
+        Runde zr = vr;
+        zr.art = Rundenart::Zwischenrunde;
+        zr.kreuzsummen.clear();
+        zr.startnummern = {1, 2, 3, 4};
+        zr.auslosung.gruppen = {{{4, 1}, {3, 2}}};
+        zr.auslosung.herkunft = Losherkunft::Ausgelost;
+        t.runden.push_back(zr);
+        QVERIFY(auslosungPasst(t, t.runden[1]));
+        t.runden[1].ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten, true, {}});
+        rueckeFuerNach(t, 1, 3, 5);
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {5, 2}}}));
+        QCOMPARE(t.runden[1].startnummern, (Liste{1, 2, 3, 4, 5}));
+        QVERIFY(auslosungPasst(t, t.runden[1]));
+    }
+
+    void wertungsrichterMittenInDerRunde()
+    {
+        Turnier t;
+        t.wertungsrichterIds = {11, 12, 13, 14, 15};
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {1, 2};
+        er.taenze = {"Tango"};
+        er.wertungsrichterIds = t.wertungsrichterIds;
+        er.wertungen = {{{1, 2, 1, 1, 0}, {2, 1, 2, 2, 0}}};
+        er.erfassteZettel = {12};
+        t.runden.push_back(er);
+        QVERIFY(streicheAusLaufenderRunde(t, 0, 12));
+        QCOMPARE(t.runden[0].wertungsrichterIds, (Liste{11, 13, 14, 15}));
+        QCOMPARE(t.runden[0].wertungen[0][0], (Liste{1, 1, 1, 0}));
+        QVERIFY(t.runden[0].erfassteZettel.empty());
+        QVERIFY(streicheAusLaufenderRunde(t, 0, 15));
+        QVERIFY(!streicheAusLaufenderRunde(t, 0, 14)); // mindestens drei
+        QCOMPARE(t.runden[0].wertungsrichterIds.size(), std::size_t(3));
+    }
+
     void ausgeschiedeneMitPlatzbereich()
     {
         Turnier t;

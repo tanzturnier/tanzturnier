@@ -2704,7 +2704,11 @@ void EndrundeSeite::wertGeaendert(int tanz, int starter, int wr, int platz)
     Runde *r = t ? platzrunde(*t) : nullptr;
     if (!r || abgeschlossen(false))
         return;
-    r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(starter)][static_cast<size_t>(wr)] = platz;
+    int &feld = r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(starter)][static_cast<size_t>(wr)];
+    unterlagenVeraltet(*t);
+    vermerkeKorrektur(*t, static_cast<int>(r - t->runden.data()), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(),
+                      wertungsfeld(*m_k.v, *t, *r, wr, tanz, starter), platzwertText(feld), platzwertText(platz));
+    feld = platz;
     markiere(tanz);
     aktualisiereAuswertung();
     m_k.geaendert();
@@ -2742,6 +2746,11 @@ void EndrundeSeite::leereTanz(int tanz)
         return;
     if (abgeschlossen())
         return;
+    unterlagenVeraltet(*t);
+    if (!r->beendet.empty())
+        vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Korrektur",
+                 satz("%1: Wertungen im Tanz %2 geleert.", rundenName(*t, static_cast<int>(r - t->runden.data())),
+                      effektiveTaenze(*t, *r)[static_cast<size_t>(tanz)]));
     for (auto &zeile : r->wertungen[static_cast<size_t>(tanz)])
         std::fill(zeile.begin(), zeile.end(), 0);
     WertungsTabelle *tab = tabelle(tanz);
