@@ -36,4 +36,9 @@ add_library(kern STATIC
     testmodus.h testmodus.cpp
     eingabemaske.h eingabemaske.cpp
 )
+tz_vorkompiliert(kern STD)
+if(MSVC)
+    # sscanf mit reinen Zahlenfeldern schreibt nichts über Grenzen hinaus (C4996).
+    target_compile_definitions(kern PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
 target_include_directories(kern PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)

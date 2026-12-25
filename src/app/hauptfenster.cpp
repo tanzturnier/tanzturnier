@@ -3064,7 +3064,8 @@ void Hauptfenster::wdsfLizenzen()
 
 void Hauptfenster::wdsfHochladen()
 {
-    if (!kWdsfHochladenFreigegeben || zeigtAuswahl() || m_nurAnsicht)
+    const bool freigegeben = kWdsfHochladenFreigegeben;
+    if (!freigegeben || zeigtAuswahl() || m_nurAnsicht)
         return;
     const int index = gewaehltesTurnier();
     if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {

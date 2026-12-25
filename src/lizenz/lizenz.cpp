@@ -57,7 +57,7 @@ quint64 crc5(const Bits &b)
 {
     unsigned r = 0x1F;
     for (int i = 0; i < kPruefBits; ++i) {
-        const bool oben = ((r >> 4) & 1) != b.bit(i);
+        const bool oben = (((r >> 4) & 1) != 0) != b.bit(i);
         r = (r << 1) & 0x1F;
         if (oben)
             r ^= 0x05;

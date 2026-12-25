@@ -12,7 +12,7 @@ QByteArray mdnsFrage(const QByteArray &name, bool antwort = false)
 {
     QByteArray b("\0\0\0\0\0\1\0\0\0\0\0\0", 12);
     if (antwort)
-        b[2] = char(0x84);
+        b[2] = '\x84';
     for (const QByteArray &teil : name.split('.'))
         b.append(char(teil.size())).append(teil);
     return b.append('\0').append("\0\x0c\0\1", 4);

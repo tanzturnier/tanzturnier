@@ -131,7 +131,7 @@ bool Leitungszugang::pruefe(const QString &sitzung)
 
 void Leitungszugang::abmelden(const QString &sitzung)
 {
-    if (m_sitzungen.remove(sitzung) > 0)
+    if (m_sitzungen.remove(sitzung))
         emit geaendert();
 }
 

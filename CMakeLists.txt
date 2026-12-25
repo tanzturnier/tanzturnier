@@ -15,6 +15,9 @@ if(MSVC)
     # /utf-8: Quelltext mit Umlauten; /permissive-: strikter Standard wie GCC/Clang;
     # NOMINMAX/_USE_MATH_DEFINES: keine min/max-Makros aus windows.h, M_PI verfügbar.
     add_compile_options(/W4 /utf-8 /permissive- /Zc:__cplusplus)
+    # Gleicher Name in einem inneren Block (C4456-C4459): -Wall -Wextra von GCC und
+    # Clang melden das nicht; gleicher Maßstab auf allen Systemen.
+    add_compile_options(/wd4456 /wd4457 /wd4458 /wd4459)
     add_compile_definitions(NOMINMAX _USE_MATH_DEFINES WIN32_LEAN_AND_MEAN)
 else()
     # Nur C++ (und Moc-Erzeugtes): der Swift-Compiler kennt diese Schalter nicht.
@@ -60,6 +63,7 @@ endif()
 # include(CTest) vor den Unterverzeichnissen, damit BUILD_TESTING und
 # enable_testing() auch für die Tests in src/druck und src/server gelten.
 include(CTest)
+include(cmake/VorkompilierteKoepfe.cmake)
 
 add_subdirectory(src/kern)
 add_subdirectory(src/texte)
