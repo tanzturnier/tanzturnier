@@ -396,7 +396,7 @@ public:
     // `nur` stehen weitere Finals (Kleines Finale) mit ihren Plätzen darunter.
     bool zeige(const Veranstaltung &v, const Turnier &t, QString *grund = nullptr, const Runde *nur = nullptr);
     // Erklärung der Spalten nach `zeige`; „SR“ nur, wenn es in der Tabelle steht.
-    QString legende(const Veranstaltung &v, const Turnier &t) const;
+    QString legende() const; // leer, wenn nichts zu erklären ist
 
 private:
     void haengeAn(const Veranstaltung &v, const Turnier &t, const Runde &r, const Endrundenauswertung &a);

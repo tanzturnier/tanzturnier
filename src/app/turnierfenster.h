@@ -45,7 +45,6 @@ public:
     RundenSeite *runden() const { return m_runden; }
     ErgebnisSeite *ergebnis() const { return m_ergebnis; }
     QPushButton *druckKnopf() const { return m_drucken; }
-    QPushButton *tabletKnopf() const { return m_tablet; }
     QLabel *standFeld() const { return m_stand; }
 
 signals:
@@ -70,7 +69,6 @@ private:
     RundenSeite *m_runden;
     ErgebnisSeite *m_ergebnis;
     QPushButton *m_drucken;
-    QPushButton *m_tablet;
     QPushButton *m_sperrErneut;
     QPointer<Netzbetrieb> m_netzbetrieb;
     QString m_sperrInhaber;

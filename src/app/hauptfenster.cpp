@@ -272,28 +272,28 @@ QString hauptStil()
              .arg(pt(0.85), f(Farbrolle::Gedaempft), flaeche, rand);
     s += QStringLiteral("QLabel#speicherfehler { color: %1; font-weight: 600; }\n").arg(f(Farbrolle::Fehler));
     // Statuskästen: Fläche, Rand und Text immer aus demselben Schema.
-    s += QStringLiteral("QLabel#ablaufstatus, QLabel#abschlussstatus { background: %1; border: 1px solid %2; "
-                        "border-left: 4px solid %3; border-radius: 4px; color: %4; padding: 9px 12px; margin: 4px 0 8px 0; }\n")
+    s += QStringLiteral("QLabel#ablaufstatus { background: %1; border: 1px solid %2; "
+                        "border-left: 4px solid %3; border-radius: 4px; color: %4; padding: 9px 12px; margin: 4px 0 8px 0; }\n"
+                        "QLabel#ablaufstatus[leiste=\"true\"] { padding: 5px 10px; margin: 0; }\n"
+                        "QLabel#ablaufstatus[leiste=\"true\"][zustand=\"bereit\"] { background: transparent; border: none; }\n")
              .arg(flaeche, rand, akzent, text);
     s += QStringLiteral("QSplitter#arbeitsteiler::handle { background: %1; }\n").arg(rand);
     auto kasten = [&](const QString &waehler, Farbrolle r) {
         s += QStringLiteral("%1 { background: %2; border-color: %3; border-left-color: %4; }\n")
                  .arg(waehler, fl(r), rd(r), f(r));
     };
-    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"blockiert\"], QLabel#abschlussstatus[zustand=\"blockiert\"]"),
+    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"blockiert\"]"),
            Farbrolle::Fehler);
-    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"erledigt\"], QLabel#abschlussstatus[zustand=\"erledigt\"]"),
+    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"erledigt\"]"),
            Farbrolle::Erfolg);
     kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"wartet\"]"), Farbrolle::Wartet);
-    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"hinweis\"], QLabel#abschlussstatus[zustand=\"hinweis\"]"),
+    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"hinweis\"]"),
            Farbrolle::Hinweis);
     // Startwarnung: volle Fläche statt getöntem Kasten; im Puls kurz getönt.
     kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"alarm\"]"), Farbrolle::Fehler);
     s += QStringLiteral("QLabel#ablaufstatus[zustand=\"alarm\"] { background: %1; color: %2; }\n"
                         "QLabel#ablaufstatus[zustand=\"alarm\"][puls=\"true\"] { background: %2; color: %1; }\n")
              .arg(f(Farbrolle::Fehler), fl(Farbrolle::Fehler));
-    s += QStringLiteral("QLabel#abschlussstatus[zustand=\"neutral\"] { background: transparent; border: none; "
-                        "color: palette(placeholder-text); padding: 0; margin: 2px 0 6px 0; }\n");
     s += QStringLiteral("QLabel#turnierstand { font-size: %4; font-weight: 600; border: 1px solid %1; border-radius: 4px; "
                         "padding: 3px 10px; margin-right: 6px; background: %2; color: %3; }\n")
              .arg(rand, flaeche, text, pt(1.1));

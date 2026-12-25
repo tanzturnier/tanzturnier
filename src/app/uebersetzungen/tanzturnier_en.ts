@@ -1827,8 +1827,8 @@
         <translation>No Assessor named.</translation>
     </message>
     <message>
-        <source>%1 %2 noch nicht als anwesend vermerkt und gehen nicht in die erste Runde.</source>
-        <translation>%1 %2 not marked as present yet and will not enter the first round.</translation>
+        <source>Noch offen und damit nicht in der ersten Runde: %1.</source>
+        <translation>Still open and therefore not in the first round: %1.</translation>
     </message>
     <message>
         <source>Paar ist</source>
@@ -1875,8 +1875,8 @@
         <translation>The WDSF Competition Management provides for at most %2 byes with %1 couples.</translation>
     </message>
     <message>
-        <source>Der Beginn liegt vor der angesetzten Zeit (%1 Uhr). Ein früherer Beginn ist Entscheidung des Turnierleiters; bitte vermerken.</source>
-        <translation>The start is before the scheduled time (%1). An earlier start is the decision of the Tournament Director; please note it.</translation>
+        <source>Beginn vor der angesetzten Zeit (%1 Uhr): Entscheidung des Turnierleiters, bitte vermerken.</source>
+        <translation>Start before the scheduled time (%1): decision of the Tournament Director, please note it.</translation>
     </message>
     <message>
         <source>Pause mindestens</source>
@@ -4915,8 +4915,8 @@
         <translation>%1: %2 entered. Open: %3.</translation>
     </message>
     <message>
-        <source>Diese Runde frühestens ab %1 Uhr (%2 %3 Minuten seit dem Ende der vorigen Runde, %4).</source>
-        <translation>This round no earlier than %1 (%2 %3 minutes since the end of the previous round, %4).</translation>
+        <source>Frühestens ab %1 Uhr (%2 %3 Minuten, %4).</source>
+        <translation>No earlier than %1 (%2 %3 minutes, %4).</translation>
     </message>
     <message>
         <source>Platz %1 war geteilt; die Stichrunde ist angesetzt.</source>
@@ -4939,8 +4939,8 @@
         <translation>%1, of which %2 errors (can no longer be corrected) – check the adjudicators’ details (club, code letter), otherwise close with a reason via “Complete anyway …”.</translation>
     </message>
     <message>
-        <source>Diese Runde empfohlen ab %1 Uhr (Pause von %2 Minuten seit dem Ende der vorigen Runde, %3).</source>
-        <translation>This round is recommended from %1 (break of %2 minutes since the end of the previous round, %3).</translation>
+        <source>Empfohlen ab %1 Uhr (Pause %2 Minuten, %3).</source>
+        <translation>Recommended from %1 (break %2 minutes, %3).</translation>
     </message>
     <message>
         <source>Ersatzwertungsrichter %1 für %2 ab dieser Runde (%3)</source>
@@ -7118,18 +7118,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Flow chart …</translation>
     </message>
     <message>
-        <source>Rundenablauf dieses Turniers als Plan (aus den Regeldaten der Fassung)</source>
-        <translation>Sequence of rounds of this competition as a chart (from the rules data of this version)</translation>
-    </message>
-    <message>
-        <source>Fachliche Hinweise in Klartext; TSO-Fundstellen werden direkt gekennzeichnet.</source>
-        <translation>Explanations in plain language; TSO references are marked directly.</translation>
-    </message>
-    <message>
-        <source>‹ Zurück / Korrektur</source>
-        <translation>‹ Back / correction</translation>
-    </message>
-    <message>
         <source>Zum vorherigen Ablaufsschritt zurück</source>
         <translation>Back to the previous step</translation>
     </message>
@@ -7282,10 +7270,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Add late entry …</translation>
     </message>
     <message>
-        <source>Startnummern drucken …</source>
-        <translation>Print start numbers …</translation>
-    </message>
-    <message>
         <source>Startnummern …</source>
         <translation>Start numbers …</translation>
     </message>
@@ -7296,14 +7280,6 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Kreuze je Wertungsrichter und Tanz = Zielgröße der nächsten Runde</source>
         <translation>Marks per adjudicator and dance = target size of the next round</translation>
-    </message>
-    <message>
-        <source>Einzelkreuze je Wertungsrichter (wie der Zettel)</source>
-        <translation>Individual marks per adjudicator (as on the sheet)</translation>
-    </message>
-    <message>
-        <source>Nur Kreuzsumme je Paar</source>
-        <translation>Only total marks per couple</translation>
     </message>
     <message>
         <source>Wertungssystem</source>
@@ -7362,14 +7338,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Enter marks …</translation>
     </message>
     <message>
-        <source>Zettel vollständig (%1Eingabe)</source>
-        <translation>Sheet complete (%1Enter)</translation>
-    </message>
-    <message>
-        <source>Dieser Zettel ist noch nicht vollständig. Offene Felder: %1.</source>
-        <translation>This sheet is not complete yet. Open cells: %1.</translation>
-    </message>
-    <message>
         <source>Wertungszettel des ausgewählten Wertungsrichters</source>
         <translation>Marking sheet of the selected adjudicator</translation>
     </message>
@@ -7392,10 +7360,6 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Schrittbegrenzung …</source>
         <translation>Figure restrictions …</translation>
-    </message>
-    <message>
-        <source>Verwarnung oder Disqualifikation wegen Schrittbegrenzung (TSO F I 10)</source>
-        <translation>Warning or disqualification for figure restrictions (TSO F I 10)</translation>
     </message>
     <message>
         <source>Platz</source>
@@ -7458,24 +7422,12 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Tie for the last qualifying place (no. %1, place %2, %3 left to qualify). The dance-off is mandatory (%4). Order it now?</translation>
     </message>
     <message>
-        <source>Besondere Vorkommnisse (Turnierbericht)</source>
-        <translation>Special incidents (competition report)</translation>
-    </message>
-    <message>
-        <source>Papierhafte Durchführung (Unterlagen werden vor Ort unterschrieben)</source>
-        <translation>Paper-based competition (documents are signed on site)</translation>
-    </message>
-    <message>
         <source>Nur ankreuzen, wenn das Turnier ausnahmsweise papierhaft durchgeführt wird. Dann verlangt TSO D 7.2 die Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen.</source>
         <translation>Only tick this if the competition is exceptionally run on paper. TSO D 7.2 then requires the signatures of the Tournament Director and the Assessors on the competition documents.</translation>
     </message>
     <message>
         <source>Unterlagen von Turnierleiter und Beisitzer unterschrieben</source>
         <translation>Documents signed by Tournament Director and Assessors</translation>
-    </message>
-    <message>
-        <source>Übermittlung: ESV-Ergebnisdatei speichern und in die ESV hochladen. Turnierleiter und Beisitzer signieren dort digital (TSO D 7.2).</source>
-        <translation>Submission: save the ESV result file and upload it to the ESV. The Tournament Director and the Assessors sign digitally there (TSO D 7.2).</translation>
     </message>
     <message>
         <source>Wertungszettel zur Einsendung bereitgelegt</source>
@@ -7494,14 +7446,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Incidents</translation>
     </message>
     <message>
-        <source>Punkte vor dem Abschluss, offene zuerst</source>
-        <translation>Points before completion, open ones first</translation>
-    </message>
-    <message>
-        <source>Offene Punkte zuerst, darunter die erledigten. Ein offener Punkt wird über seine Aktion erledigt oder über „Trotzdem abschließen …“ mit Begründung übergangen.</source>
-        <translation>Open points first, completed ones below. An open point is settled by its action or skipped with a reason via “Complete anyway …”.</translation>
-    </message>
-    <message>
         <source>Korrektur: Turnier wieder öffnen …</source>
         <translation>Correction: reopen competition …</translation>
     </message>
@@ -7514,20 +7458,8 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Complete despite open points. Requires a reason, which appears in the competition report together with the open points.</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Nachweise&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Records&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Offene Punkte vor dem Abschluss&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Open points before completion&lt;/b&gt;</translation>
-    </message>
-    <message>
         <source>Webseiten für dieses Turnier …</source>
         <translation>Web pages for this competition …</translation>
-    </message>
-    <message>
-        <source>Ergebnisse dieses Turniers als Webseiten exportieren</source>
-        <translation>Export the results of this competition as web pages</translation>
     </message>
     <message>
         <source>ESV-Ergebnisdatei speichern …</source>
@@ -7598,14 +7530,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation> (%1 couples entered)</translation>
     </message>
     <message>
-        <source>Wartet – siehe Stand oben.</source>
-        <translation>Waiting – see status above.</translation>
-    </message>
-    <message>
-        <source>Gesperrt – Grund oben im Kasten.</source>
-        <translation>Locked – reason in the box above.</translation>
-    </message>
-    <message>
         <source>Ausfall zurücknehmen …</source>
         <translation>Undo cancellation …</translation>
     </message>
@@ -7640,42 +7564,6 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Schritt fortsetzen ›</source>
         <translation>Continue step ›</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;ERLEDIGT&lt;/b&gt;&lt;br&gt;Das Turnier ist abgeschlossen.</source>
-        <translation>&lt;b&gt;DONE&lt;/b&gt;&lt;br&gt;The competition is completed.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;AUSGEFALLEN&lt;/b&gt;&lt;br&gt;Das Turnier wurde als ausgefallen vermerkt.</source>
-        <translation>&lt;b&gt;CANCELLED&lt;/b&gt;&lt;br&gt;The competition was recorded as cancelled.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;WARTET&lt;/b&gt;&lt;br&gt;%1</source>
-        <translation>&lt;b&gt;WAITING&lt;/b&gt;&lt;br&gt;%1</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;BLOCKIERT&lt;/b&gt;&lt;br&gt;%1</source>
-        <translation>&lt;b&gt;BLOCKED&lt;/b&gt;&lt;br&gt;%1</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;BEREIT&lt;/b&gt;&lt;br&gt;%1</source>
-        <translation>&lt;b&gt;READY&lt;/b&gt;&lt;br&gt;%1</translation>
-    </message>
-    <message>
-        <source>Weiter</source>
-        <translation>Next</translation>
-    </message>
-    <message>
-        <source> fortsetzen</source>
-        <translation> : continue</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;NÄCHSTER SCHRITT&lt;/b&gt;&lt;br&gt;%1</source>
-        <translation>&lt;b&gt;NEXT STEP&lt;/b&gt;&lt;br&gt;%1</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;BITTE PRÜFEN&lt;/b&gt; – der Start bleibt möglich&lt;br&gt;%1</source>
-        <translation>&lt;b&gt;PLEASE CHECK&lt;/b&gt; – starting is still possible&lt;br&gt;%1</translation>
     </message>
     <message>
         <source>Teilergebnisse (TSO F I 7.1.10)</source>
@@ -7772,10 +7660,6 @@ Confirmed.</translation>
         <translation> (late entry)</translation>
     </message>
     <message>
-        <source>In die erste Runde gehen nur als anwesend vermerkte Paare.</source>
-        <translation>Only couples marked as present go into the first round.</translation>
-    </message>
-    <message>
         <source>Paar nachmelden</source>
         <translation>Add late entry</translation>
     </message>
@@ -7798,14 +7682,6 @@ Confirmed.</translation>
     <message>
         <source>Absolute Wertung (AJS)</source>
         <translation>Absolute Judging System (AJS)</translation>
-    </message>
-    <message>
-        <source>Die Endrunde tanzt ohne Gruppen.</source>
-        <translation>The final is danced without heats.</translation>
-    </message>
-    <message>
-        <source>Noch keine Auslosung.</source>
-        <translation>No draw yet.</translation>
     </message>
     <message>
         <source>Tanz %1</source>
@@ -7870,10 +7746,6 @@ Really draw again?</translation>
     <message>
         <source>Angehalten bei „%1“: %2</source>
         <translation>Stopped at “%1”: %2</translation>
-    </message>
-    <message>
-        <source>Alle Zettel sind erfasst. Weiter mit „%1“ (%2→).</source>
-        <translation>All sheets have been entered. Continue with “%1” (%2→).</translation>
     </message>
     <message>
         <source>Ausfall / Disqualifikation</source>
@@ -8056,10 +7928,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>Intermediate round</translation>
     </message>
     <message>
-        <source>Diese Wahl braucht eine Begründung.</source>
-        <translation>This choice needs a reason.</translation>
-    </message>
-    <message>
         <source>Abweichende Zahl der Wertungsrichter genehmigt (%1)</source>
         <translation>Different number of adjudicators approved (%1)</translation>
     </message>
@@ -8070,22 +7938,6 @@ Has it been uploaded to the ESV yet?</translation>
     <message>
         <source>ESV-Ausfallmeldung speichern …</source>
         <translation>Save ESV cancellation notice …</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;ABGESCHLOSSEN&lt;/b&gt;&lt;br&gt;Korrekturen nur über „Turnier wieder öffnen“ (mit Vermerk).</source>
-        <translation>&lt;b&gt;COMPLETED&lt;/b&gt;&lt;br&gt;Corrections only via “Reopen competition” (recorded).</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;ABSCHLUSS BEREIT&lt;/b&gt;&lt;br&gt;Alle erforderlichen Unterlagen und Prüfungen sind erledigt.</source>
-        <translation>&lt;b&gt;READY FOR COMPLETION&lt;/b&gt;&lt;br&gt;All required documents and checks are done.</translation>
-    </message>
-    <message>
-        <source>Offene Punkte über die Knöpfe in der Liste erledigen. Geht das nicht, „Trotzdem abschließen …“ neben dem Hauptknopf (Begründung steht im Turnierbericht).</source>
-        <translation>Settle open points with the buttons in the list. If that is not possible, use “Complete anyway …” next to the main button (the reason appears in the competition report).</translation>
-    </message>
-    <message>
-        <source>Offen: %1</source>
-        <translation>Open: %1</translation>
     </message>
     <message>
         <source>Ergebnisliste anzeigen …</source>
@@ -8106,10 +7958,6 @@ Has it been uploaded to the ESV yet?</translation>
     <message>
         <source>Wertungsgericht prüfen …</source>
         <translation>Check adjudicator panel …</translation>
-    </message>
-    <message>
-        <source>✓ %1</source>
-        <translation>✓ %1</translation>
     </message>
     <message>
         <source>Erste Runde</source>
@@ -8160,10 +8008,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>Change adjudicator groups …</translation>
     </message>
     <message>
-        <source>Hat der Beisitzer die Gruppen von Hand gelost, tragen Sie das Ergebnis hier ein.</source>
-        <translation>If the Assessor drew the groups by hand, enter the result here.</translation>
-    </message>
-    <message>
         <source>Stichrunde um Platz %1</source>
         <translation>Dance-off for place %1</translation>
     </message>
@@ -8200,10 +8044,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>Running order and adjudicator groups</translation>
     </message>
     <message>
-        <source>Startfolge noch nicht gelost.</source>
-        <translation>Running order not drawn yet.</translation>
-    </message>
-    <message>
         <source>Die Startfolge passt nicht mehr zum Starterfeld – bitte neu losen oder übernehmen.</source>
         <translation>The running order no longer matches the field of entrants – please draw again or accept it.</translation>
     </message>
@@ -8218,10 +8058,6 @@ Has it been uploaded to the ESV yet?</translation>
     <message>
         <source>Wertungsrichter-Gruppen</source>
         <translation>Adjudicator groups</translation>
-    </message>
-    <message>
-        <source>• &lt;b&gt;TSO-Hinweis:&lt;/b&gt; </source>
-        <translation>• &lt;b&gt;TSO note:&lt;/b&gt; </translation>
     </message>
     <message>
         <source>Gruppe %1: %2</source>
@@ -8250,10 +8086,6 @@ Has it been uploaded to the ESV yet?</translation>
 %2 of %3</translation>
     </message>
     <message>
-        <source>Ausfall, Disqualifikation, Schrittbegrenzung oder Ausfall eines Wertungsrichters vermerken</source>
-        <translation>Record a withdrawal, a disqualification, a step restriction or the loss of an adjudicator</translation>
-    </message>
-    <message>
         <source>Bitte zuerst den Vermerk in der Liste anklicken.</source>
         <translation>Please click the note in the list first.</translation>
     </message>
@@ -8270,24 +8102,12 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>Notes of this round</translation>
     </message>
     <message>
-        <source>Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.</source>
-        <translation>There is no place %1 in this round, only 1 to %2.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Angaben für den Turnierbericht&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Details for the competition report&lt;/b&gt;</translation>
-    </message>
-    <message>
         <source>Mit anderem Turnier kombinieren …</source>
         <translation>Combine with another competition …</translation>
     </message>
     <message>
         <source>Zwei Turniere gemeinsam tanzen, Plätze und Aufstiegspunkte getrennt (TSO F I 6.1/6.2). Nur auf Antrag und mit Genehmigung.</source>
         <translation>Dance two competitions together, with separate places and promotion points (TSO F I 6.1/6.2). Only on application and with approval.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;START MÖGLICH&lt;/b&gt;&lt;br&gt;%1 · Hinweise unten prüfen</source>
-        <translation>&lt;b&gt;START POSSIBLE&lt;/b&gt;&lt;br&gt;%1 · check the notes below</translation>
     </message>
     <message>
         <source>%1 (solo)</source>
@@ -8446,10 +8266,6 @@ Continue?</translation>
         <translation>Undo dropout of an adjudicator …</translation>
     </message>
     <message>
-        <source>Ausfall vermerken, mit den übrigen weiterwerten, einen Ersatz einsetzen oder das wieder zurücknehmen</source>
-        <translation>Record the dropout, continue with the others, appoint a substitute or undo this again</translation>
-    </message>
-    <message>
         <source>Bitte eine Begründung angeben, sie steht im Turnierbericht.</source>
         <translation>Please give a reason; it appears in the competition report.</translation>
     </message>
@@ -8600,10 +8416,6 @@ Has %2 ordered a dance-off?</translation>
         <translation>Report start of prize-giving</translation>
     </message>
     <message>
-        <source>Blättert einen Schritt zurück. Auslosung und Wertungen bleiben erhalten.</source>
-        <translation>Goes back one step. Draw and marks are kept.</translation>
-    </message>
-    <message>
         <source>Rundenunterlagen (alles)</source>
         <translation>Round documents (all)</translation>
     </message>
@@ -8628,20 +8440,12 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>Page %1 of %2</translation>
     </message>
     <message>
-        <source>Alle Kreuze zusammen: %1 von %2 (%3 Wertungsrichter × %4 Tänze × %5 Kreuze)</source>
-        <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
-    </message>
-    <message>
         <source>Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. Bitte die nächste Runde von Hand anlegen.</source>
         <translation>Stopped: because of a tie on points at the cut, the usual number of couples is not possible. Please create the next round manually.</translation>
     </message>
     <message>
         <source>%1 %2 statt %3</source>
         <translation>%1 %2 instead of %3</translation>
-    </message>
-    <message>
-        <source>⚠ Noch nicht übernommen, Kreuzzahl weicht ab: %1. Steht es so auf dem Papier, übernimmt %2Eingabe den Zettel.</source>
-        <translation>⚠ Not accepted yet, number of marks differs: %1. If the paper says the same, %2Enter accepts the sheet.</translation>
     </message>
     <message>
         <source>Aus dem Gericht nehmen</source>
@@ -8676,10 +8480,6 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>Couple withdraws …</translation>
     </message>
     <message>
-        <source>Auf diesem Zettel ist noch kein Kreuz eingetragen.</source>
-        <translation>This sheet has no mark entered yet.</translation>
-    </message>
-    <message>
         <source>Bitte den Grund angeben, er steht im Turnierbericht.</source>
         <translation>Please state the reason; it goes into the competition report.</translation>
     </message>
@@ -8704,24 +8504,8 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>Withdraw</translation>
     </message>
     <message>
-        <source>Eingabe am Ende: prüfen und übernehmen</source>
-        <translation>Enter at the end: check and accept</translation>
-    </message>
-    <message>
         <source>Nr. %1: Kreuze ab %2 nicht mitzählen.</source>
         <translation>No. %1: do not count marks from %2 onwards.</translation>
-    </message>
-    <message>
-        <source>. Bitte die Summen nachsehen, wenn kein Zettel abweicht. Stimmt es so: %1→ geht weiter.</source>
-        <translation>. Please check the totals unless a sheet deviates. If it is correct: %1→ continues.</translation>
-    </message>
-    <message>
-        <source>✓ Kreuzzahl stimmt. Eingabe übernimmt den Zettel.</source>
-        <translation>✓ Number of marks is correct. Enter accepts the sheet.</translation>
-    </message>
-    <message>
-        <source>Auf diesem Zettel ist noch kein Kreuz eingetragen. Bild ab geht zum nächsten Zettel.</source>
-        <translation>This sheet has no mark entered yet. Page Down goes to the next sheet.</translation>
     </message>
     <message>
         <source>Vermerken</source>
@@ -8804,10 +8588,6 @@ Schon gedruckte Listen neu drucken. Das wird im Turnierbericht vermerkt.</source
 Reprint lists that have already been printed. This is recorded in the competition report.</translation>
     </message>
     <message>
-        <source>Nur Ansicht: Dieses Turnier wird an einem anderen Rechner bearbeitet. Es ist nichts eingetragen.</source>
-        <translation>View only: this competition is being edited on another computer. Nothing has been entered.</translation>
-    </message>
-    <message>
         <source>%1 (nur noch in der laufenden Runde)</source>
         <translation>%1 (current round only)</translation>
     </message>
@@ -8882,26 +8662,6 @@ Reprint any lists already printed. This is recorded in the competition report.</
         <translation>No. %1: %2 after the round%3</translation>
     </message>
     <message>
-        <source>Eingabe am Ende: nächster Zettel</source>
-        <translation>Enter at the end: next sheet</translation>
-    </message>
-    <message>
-        <source>Nr. %1 hat noch keine Summe. Pfeil ab lässt das Feld offen.</source>
-        <translation>No. %1 has no total yet. Arrow down leaves the field open.</translation>
-    </message>
-    <message>
-        <source>✓ Zettel stimmt. Eingabe übernimmt ihn.</source>
-        <translation>✓ The sheet is correct. Enter accepts it.</translation>
-    </message>
-    <message>
-        <source>Dieser Zettel ist angefangen. Es geht hinter dem letzten Kreuz weiter: Nr. %1, %2.</source>
-        <translation>This sheet has been started. Continue after the last mark: No. %1, %2.</translation>
-    </message>
-    <message>
-        <source>Nochmals %1Eingabe legt den Zettel zurück.</source>
-        <translation>%1Enter again puts the sheet aside.</translation>
-    </message>
-    <message>
         <source>Der Wechsel gilt ab dieser Runde (%1).
 Schon gedruckte Zettel neu drucken; Digis übernehmen den Wechsel von selbst.</source>
         <translation>The change applies from this round (%1).
@@ -8954,10 +8714,6 @@ Show and print it again now?</translation>
         <translation>Without a reason nothing has been decided yet. Please choose “%1” again.</translation>
     </message>
     <message>
-        <source>Dieser Zettel ist bis zum letzten Feld ausgefüllt. Eingabe prüft und übernimmt ihn.</source>
-        <translation>This sheet is filled in up to the last field. Enter checks and accepts it.</translation>
-    </message>
-    <message>
         <source>nach der Runde (nur Disqualifikation)</source>
         <translation>after the round (disqualification only)</translation>
     </message>
@@ -8976,6 +8732,118 @@ Jetzt neu anzeigen und drucken?</source>
         <translation>The open items and the reason are now in the competition report. They are missing from the one already signed: please print it again and have it signed again.
 
 Show and print it now?</translation>
+    </message>
+    <message>
+        <source>Weitere …</source>
+        <translation>More …</translation>
+    </message>
+    <message>
+        <source>‹ Zurück</source>
+        <translation>‹ Back</translation>
+    </message>
+    <message>
+        <source>Einzelkreuze</source>
+        <translation>Individual marks</translation>
+    </message>
+    <message>
+        <source>Kreuzsumme je Paar</source>
+        <translation>Total marks per couple</translation>
+    </message>
+    <message>
+        <source>Zettel vollständig</source>
+        <translation>Sheet complete</translation>
+    </message>
+    <message>
+        <source>Platz %1 gibt es nicht, nur 1 bis %2</source>
+        <translation>There is no place %1, only 1 to %2</translation>
+    </message>
+    <message>
+        <source>Noch kein Kreuz eingetragen</source>
+        <translation>No mark entered yet</translation>
+    </message>
+    <message>
+        <source>für den Turnierbericht</source>
+        <translation>for the competition report</translation>
+    </message>
+    <message>
+        <source>Papierhafte Durchführung</source>
+        <translation>Run on paper</translation>
+    </message>
+    <message>
+        <source>Offene Punkte vor dem Abschluss</source>
+        <translation>Open items before completion</translation>
+    </message>
+    <message>
+        <source>Auslosung und Wertungen bleiben erhalten.</source>
+        <translation>Draw and marks are kept.</translation>
+    </message>
+    <message>
+        <source>Erledigt</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist abgeschlossen.</source>
+        <translation>The competition is completed.</translation>
+    </message>
+    <message>
+        <source>Ausgefallen</source>
+        <translation>Cancelled</translation>
+    </message>
+    <message>
+        <source>Wartet</source>
+        <translation>Waiting</translation>
+    </message>
+    <message>
+        <source>Blockiert</source>
+        <translation>Blocked</translation>
+    </message>
+    <message>
+        <source>Bereit</source>
+        <translation>Ready</translation>
+    </message>
+    <message>
+        <source>Kreuze: %1 von %2</source>
+        <translation>Marks: %1 of %2</translation>
+    </message>
+    <message>
+        <source> · Summen nachsehen · %1→ geht trotzdem weiter</source>
+        <translation> · check the totals · %1→ continues anyway</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ohne Summe · Pfeil ab lässt sie offen</source>
+        <translation>No. %1 without total · arrow down leaves it open</translation>
+    </message>
+    <message>
+        <source>Nur Ansicht: nichts eingetragen</source>
+        <translation>View only: nothing entered</translation>
+    </message>
+    <message>
+        <source>✓ Zettel stimmt · Eingabe übernimmt</source>
+        <translation>✓ Sheet correct · Enter accepts</translation>
+    </message>
+    <message>
+        <source>✓ Kreuzzahl stimmt · Eingabe übernimmt</source>
+        <translation>✓ Number of marks correct · Enter accepts</translation>
+    </message>
+    <message>
+        <source>⚠ Noch nicht übernommen: %1 · %2Eingabe übernimmt trotzdem</source>
+        <translation>⚠ Not accepted yet: %1 · %2Enter accepts anyway</translation>
+    </message>
+    <message>
+        <source>Zettel ausgefüllt · Eingabe übernimmt</source>
+        <translation>Sheet filled in · Enter accepts</translation>
+    </message>
+    <message>
+        <source>Angefangener Zettel, weiter bei Nr. %1, %2</source>
+        <translation>Sheet in progress, continue at No. %1, %2</translation>
+    </message>
+    <message>
+        <source>· %1Eingabe legt den Zettel zurück</source>
+        <translation>· %1Enter puts the sheet back</translation>
+    </message>
+    <message>
+        <source>Offene Felder: %1</source>
+        <translation>Open fields: %1</translation>
     </message>
 </context>
 <context>
@@ -10200,6 +10068,14 @@ No input from the device yet</translation>
         <source>%1 (ausgefallen)</source>
         <translation>%1 (withdrawn)</translation>
     </message>
+    <message>
+        <source>Tablet koppeln …</source>
+        <translation>Pair tablet …</translation>
+    </message>
+    <message>
+        <source>Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, gekoppelte Geräte widerrufen</source>
+        <translation>Pair a tablet for the officials (Tournament Director, Assessors): show address and pairing code, revoke paired devices</translation>
+    </message>
 </context>
 <context>
     <name>tz::DisplaysDialog</name>
@@ -10596,10 +10472,6 @@ It is created from all entered and present couples in the start list.</translati
         <source>Ergebnis – %1</source>
         <translation>Result – %1</translation>
     </message>
-    <message>
-        <source>Endergebnis nach dem Skatingsystem. Spalte „Regel“: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst.</source>
-        <translation>Final result according to the skating system. Column “Rule”: 9 = total of the dance places, 10/11 = tie broken.</translation>
-    </message>
 </context>
 <context>
     <name>tz::ErgebnisTabelle</name>
@@ -10692,10 +10564,6 @@ It is created from all entered and present couples in the start list.</translati
         <translation>Total of the places over all dances; lower is better</translation>
     </message>
     <message>
-        <source>Angewandte Skating-Regel zur Ermittlung des Platzes</source>
-        <translation>Skating rule applied to determine the place</translation>
-    </message>
-    <message>
         <source>D</source>
         <translation>D</translation>
     </message>
@@ -10724,12 +10592,12 @@ It is created from all entered and present couples in the start list.</translati
         <translation>DO</translation>
     </message>
     <message>
-        <source>Der Tanzname erscheint, wenn der Mauszeiger auf dem Spaltenkopf steht. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
-        <translation>The dance name appears when the mouse pointer rests on the column header. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
-    </message>
-    <message>
         <source>&lt;b&gt;SR&lt;/b&gt; = durch Stichrunde entschieden</source>
         <translation>&lt;b&gt;DO&lt;/b&gt; = decided by dance-off</translation>
+    </message>
+    <message>
+        <source>Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst</source>
+        <translation>Skating rule applied: 9 = total of dance places, 10/11 = tie resolved</translation>
     </message>
 </context>
 <context>
@@ -17636,14 +17504,6 @@ Change to the free No. %5?</translation>
     <message>
         <source> · wird an Rechner „%1“ bearbeitet</source>
         <translation> · being edited on computer “%1”</translation>
-    </message>
-    <message>
-        <source>Tablet koppeln …</source>
-        <translation>Pair tablet …</translation>
-    </message>
-    <message>
-        <source>Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, gekoppelte Geräte widerrufen</source>
-        <translation>Pair a tablet for the officials (Tournament Director, Assessors): show address and pairing code, revoke paired devices</translation>
     </message>
     <message>
         <source>Nur Ansicht: Das Turnier ist jetzt frei und lässt sich hier übernehmen.</source>

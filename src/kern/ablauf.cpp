@@ -1456,9 +1456,11 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         break;
     }
     case Ablaufschritt::Checkin: {
-        int offen = 0;
-        for (const Meldung &m : t.meldungen)
+        int offen = 0, anwesend = 0;
+        for (const Meldung &m : t.meldungen) {
             offen += startet(m) && m.anwesenheit == Anwesenheit::Offen;
+            anwesend += startet(m) && m.anwesenheit == Anwesenheit::Anwesend;
+        }
         for (const std::string &x : sonderstartDoppelmeldungen(v, t))
             h.push_back(x);
         for (const std::string &n : {wdsfNummernHinweis(v, t), nummernkonfliktHinweis(v, t)})
@@ -1468,9 +1470,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             h.push_back(x);
         for (const std::string &x : doppelstarthinweiseImTurnier(v, t)) // Doppelstart (F I 5.3)
             h.push_back(x);
-        if (offen)
-            h.push_back(satz("%1 %2 noch nicht als anwesend vermerkt und gehen nicht in die erste Runde.", offen,
-                             (offen == 1 ? satz("Paar ist") : satz("Paare sind"))));
+        if (offen && anwesend) // ist noch niemand da, sperrt der Schritt und sagt es selbst
+            h.push_back(satz("Noch offen und damit nicht in der ersten Runde: %1.", offen));
         // Sternchenpaare (DM/RLT, F I 4.2.4, 4.4.4): nicht in der ersten Runde;
         // sie müssen erst vor dem Anlegen ihrer Zwischenrunde eingecheckt sein.
         if (const auto sterne = sternchenpaare(t, regelnDesTurniers(v, t), true, true); t.runden.empty() && !sterne.empty()) {
@@ -1515,9 +1516,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             const long long angesetzt = minutenAus(t.datum + "T" + t.uhrzeit);
             const long long nun = minutenAus(jetzt);
             if (angesetzt >= 0 && nun >= 0 && nun < angesetzt)
-                h.push_back(satz("Der Beginn liegt vor der angesetzten Zeit (%1 Uhr). Ein früherer Beginn ist Entscheidung des "
-                                 "Turnierleiters; bitte vermerken.",
-                                 t.uhrzeit));
+                h.push_back(satz("Beginn vor der angesetzten Zeit (%1 Uhr): Entscheidung des Turnierleiters, bitte vermerken.", t.uhrzeit));
         }
         // WR-Check-in: nur Hinweis, nur wenn am Tag schon jemand eingecheckt ist.
         if (const std::string w = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !w.empty())
@@ -1536,9 +1535,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
                 const std::string uhr = uhrzeitAus(minutenAus(t.runden[static_cast<size_t>(ri) - 1].beendet) + p.minuten);
                 const std::string fs = tsoFundstelle(regelnDesTurniers(v, t), p.nachGeneralLook ? Fundstelle::GeneralLookPause
                                                                                                 : Fundstelle::PauseZwischenRunden);
-                h.push_back(p.pflicht ? satz("Diese Runde frühestens ab %1 Uhr (%2 %3 Minuten seit dem Ende der vorigen Runde, %4).",
+                h.push_back(p.pflicht ? satz("Frühestens ab %1 Uhr (%2 %3 Minuten, %4).",
                                              uhr, satz("Pause mindestens"), p.minuten, fs)
-                                      : satz("Diese Runde empfohlen ab %1 Uhr (Pause von %2 Minuten seit dem Ende der vorigen Runde, %3).",
+                                      : satz("Empfohlen ab %1 Uhr (Pause %2 Minuten, %3).",
                                              uhr, p.minuten, fs));
             }
         }
@@ -1570,10 +1569,11 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
             h.insert(h.end(), e.hinweise.begin(), e.hinweise.end());
         }
-        if (!r->ausfaelle.empty())
+        const bool ajs = istAjsRunde(*r); // sonst stehen die Vermerke dieser Runde einzeln unter dem Zettel
+        if (ajs && !r->ausfaelle.empty())
             h.push_back(satz("%1 Ausfall/Ausfälle in dieser Runde vermerkt.", r->ausfaelle.size()));
         // Schrittbegrenzung (TSO F I 10): Vermerke dieser Runde und Prüfung aller Vermerke.
-        if (!r->schrittvermerke.empty()) {
+        if (ajs && !r->schrittvermerke.empty()) {
             int dq = 0;
             for (const Schrittvermerk &s : r->schrittvermerke)
                 dq += s.disqualifikation;

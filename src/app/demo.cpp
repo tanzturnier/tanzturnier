@@ -526,16 +526,16 @@ void kombiniertTest(Hauptfenster &f)
                && t0.meldungen.back().ursprungTurnierId == t1.id,
            QStringLiteral("Kombiniertes Turnier: über „Kombinieren“ verknüpft, Meldungen des Partners übernommen (%1+%2 → %3) %4")
                .arg(n0).arg(n1).arg(t0.meldungen.size()).arg(meldungen.join(QStringLiteral(" | "))));
-    const bool gesperrt = !a->weiter() && a->sperrgrund()->toolTip().contains(QStringLiteral("6.2.7"));
+    const bool gesperrt = !a->weiter() && a->statusZeile()->toolTip().contains(QStringLiteral("6.2.7"));
     pruefe(gesperrt, QStringLiteral("Kombiniertes Turnier: Start gesperrt, bis die Genehmigung eingetragen ist (TSO F I 6.2.7): %1")
-                         .arg(a->sperrgrund()->toolTip()));
+                         .arg(a->statusZeile()->toolTip()));
     a->kombiGenehmigtVon()->setText(QStringLiteral("LTV-Sportwart"));
     a->kombiGenehmigtAm()->setText(QStringLiteral("13.03.2027"));
     a->kombiKnopf()->click();
     warte();
     const QString text = a->kombiText()->text();
     pruefe(f.veranstaltung().turniere[0].kombination.genehmigtVon == "LTV-Sportwart"
-               && !a->sperrgrund()->toolTip().contains(QStringLiteral("6.2.7")) && text.contains(QStringLiteral("zulässig"))
+               && !a->statusZeile()->toolTip().contains(QStringLiteral("6.2.7")) && text.contains(QStringLiteral("zulässig"))
                && text.contains(QStringLiteral("TSO F I 6.2.4")),
            QStringLiteral("Kombiniertes Turnier: Genehmigung gespeichert, Prüfung „zulässig“ mit Fundstelle: %1").arg(text.left(200)));
     Druckauftrag bericht;
@@ -1255,20 +1255,7 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
             dialog->close();
     }
     {
-        // B6: Kopplung auch oben rechts im Turnierfenster, unabhängig vom Reiter.
         tf->reiter()->setCurrentWidget(tf->ablauf());
-        QPushButton *k = tf->tabletKnopf();
-        const bool sichtbar = k && k->isVisibleTo(tf) && k->isEnabled();
-        if (sichtbar)
-            k->click();
-        QDialog *dialog = nullptr;
-        for (auto *d : tf->findChildren<QDialog *>(QStringLiteral("leitungsDialog"), Qt::FindDirectChildrenOnly))
-            if (d->isVisible())
-                dialog = d;
-        pruefe(sichtbar && dialog && dialog->windowTitle() == QStringLiteral("Tablet der Turnierleitung"),
-               QStringLiteral("Tablet der Turnierleitung direkt aus dem Turnierfenster (neben „Drucken …“)"));
-        if (dialog)
-            dialog->close();
         auto *uebernehmen = tf->findChild<QPushButton *>(QStringLiteral("bearbeitenUebernehmen"));
         pruefe(uebernehmen && uebernehmen->text() == QStringLiteral("Bearbeiten übernehmen") && uebernehmen->isHidden(),
                QStringLiteral("Turnierfenster: Knopf „Bearbeiten übernehmen“ (statt „Sperre …“), im Einzelplatz verborgen"));
@@ -1695,8 +1682,9 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
                                 && h->optionen().turnierId == f.veranstaltung().turniere.front().id;
             return true;
         };
-        a->htmlExportKnopf()->click();
-        pruefe(turnierUmfang, QStringLiteral("Ablauf: Webseiten-Knopf öffnet Export mit Umfang dieses Turnier"));
+        if (auto *web = a->findChild<QAction *>(QStringLiteral("webseitenTurnier")))
+            web->trigger();
+        pruefe(turnierUmfang, QStringLiteral("Ablauf: „Weitere …“ → Webseiten öffnet Export mit Umfang dieses Turnier"));
         bool esvOffen = false;
         druckoptionenAbfangen() = [&](QDialog &d) {
             esvOffen = dynamic_cast<EsvDialog *>(&d) != nullptr;
@@ -1707,9 +1695,8 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
 
         // Ablaufplan (2026-12-21): Knopf der Ablaufseite öffnet den Plan des Turniers,
         // Drucken nur über die Vorschau.
-        QPushButton *planKnopf = a->findChild<QPushButton *>(QStringLiteral("ablaufplanTurnier"));
-        if (planKnopf)
-            planKnopf->click();
+        if (auto *aktion = a->findChild<QAction *>(QStringLiteral("ablaufplanTurnier")))
+            aktion->trigger();
         auto *plan = a->findChild<AblaufplanAnsicht *>();
         bool planGedruckt = false;
         if (plan) {
@@ -1897,9 +1884,9 @@ void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(
         knoepfe.first()->click();
     warte();
     vorschauAbfangen() = vorher;
-    pruefe(knoepfe.size() == a->unterlagen().size() && gezeigt.size() == 1
+    pruefe(knoepfe.size() + a->weitereKnopf()->menu()->actions().size() - 3 == a->unterlagen().size() && gezeigt.size() == 1
                && gezeigt.first().liste == listenName(Liste::Startliste),
-           QStringLiteral("Ablauf: %1 Unterlagen mit eigenem Knopf, Klick öffnet die Vorschau").arg(knoepfe.size()));
+           QStringLiteral("Ablauf: %1 Unterlagen als Knopf, der Rest unter „Weitere …“, Klick öffnet die Vorschau").arg(knoepfe.size()));
 }
 
 void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
@@ -2006,7 +1993,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
     const auto &t = f.veranstaltung().turniere.front();
     auto schritt = [&](const QString &name) {
         const bool ok = a->weiter();
-        pruefe(ok, QStringLiteral("Ablauf %1 Paare: %2 (%3)").arg(paare).arg(name, a->statusKasten()->text()));
+        pruefe(ok, QStringLiteral("Ablauf %1 Paare: %2 (%3)").arg(paare).arg(name, a->statusZeile()->text()));
         return ok;
     };
     auto bild = [&](const QString &name) {
@@ -2019,17 +2006,16 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
     };
     if (ersatzId) {
         // F1: Start gesperrt, bis die Genehmigung mit „wer/wann“ bestätigt ist.
-        const bool gesperrt = !a->weiter() && a->sperrgrund()->toolTip().contains(QStringLiteral("D 8.1.8"));
+        const bool gesperrt = !a->weiter() && a->statusZeile()->toolTip().contains(QStringLiteral("D 8.1.8"));
         // B3: Blocker einmal oben (BLOCKIERT), Reparaturknopf daneben, keine Wiederholung in den Hinweisen.
         {
             const QString hinweise = a->hinweise()->text();
-            const bool einmal = a->statusKasten()->text().contains(QStringLiteral("BLOCKIERT"))
-                                && a->statusKasten()->text().contains(QStringLiteral("D 8.1.8"))
-                                && a->statusKasten()->property("zustand").toString() == QStringLiteral("blockiert")
+            const bool einmal = a->statusZeile()->text().contains(QStringLiteral("D 8.1.8"))
+                                && a->statusZeile()->isVisibleTo(a)
+                                && a->statusZeile()->property("zustand").toString() == QStringLiteral("blockiert")
                                 && !hinweise.contains(QStringLiteral("Prüfpunkt Wertungsgericht"))
                                 && !hinweise.contains(QStringLiteral("Weniger Wertungsrichter"))
-                                && !hinweise.contains(QStringLiteral("Hinweis:</b> Hinweis"))
-                                && !a->sperrgrund()->text().contains(QStringLiteral("D 8.1.8"));
+                                && !hinweise.contains(QStringLiteral("Weniger als vorgesehen"));
             const bool knopf = a->wrZuteilenKnopf()->isVisibleTo(tf);
             const QList<QLabel *> labels = a->findChildren<QLabel *>();
             const bool datum = t.datum.empty()
@@ -2063,8 +2049,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         }
         pruefe(lesbar, QStringLiteral("Hauptaktion: Schrift auf der Akzentfarbe mindestens 4,5:1"));
     }
+    bild(QStringLiteral("pruefung"));
     if (!schritt(QStringLiteral("Turnier beginnen")))
         return;
+    bild(QStringLiteral("checkin"));
     for (auto *b : a->findChildren<QPushButton *>())
         if (b->text() == QStringLiteral("Check-in öffnen …"))
             b->click();
@@ -2080,9 +2068,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
     } else {
         pruefe(false, QStringLiteral("Ablauf: Check-in-Fenster geöffnet"));
     }
-    pruefe(!a->weiter() && a->statusKasten()->property("zustand").toString() == QStringLiteral("wartet")
-               && a->statusKasten()->text().contains(QStringLiteral("WARTET"))
-               && a->statusKasten()->text().contains(QStringLiteral("0 von %1 Paaren anwesend").arg(paare)),
+    pruefe(!a->weiter() && a->statusZeile()->property("zustand").toString() == QStringLiteral("wartet")
+               && a->statusZeile()->text().contains(QStringLiteral("0 von %1 Paaren anwesend").arg(paare)),
            QStringLiteral("Ablauf: ohne anwesende Paare bleibt Weiter gesperrt (WARTET mit Zahl, nicht BLOCKIERT)"));
     {
         // Mausrad über dem Auswahlfeld: nicht angenommen, also Sache der Liste; die Anwesenheit bleibt.
@@ -2136,19 +2123,18 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                    QStringLiteral("Rundenermittlung: nach dem Losen „Neu auslosen …“ und %1 Gruppe(n) im Feld und in der Tabelle").arg(gruppen));
         }
         {
-            const bool losbar = a->losKnopf()->isVisibleTo(a) && a->externKnopf()->isVisibleTo(a) && a->gruppenFeld()->isVisibleTo(a);
-            const bool weg = !a->losKnopf()->isVisibleTo(a) && !a->externKnopf()->isVisibleTo(a) && !a->gruppenFeld()->isVisibleTo(a);
+            const bool losbar = a->losKnopf()->isVisibleTo(a) && a->externAktion()->isVisible() && a->gruppenFeld()->isVisibleTo(a);
+            const bool weg = !a->losKnopf()->isVisibleTo(a) && !a->externAktion()->isVisible() && !a->gruppenFeld()->isVisibleTo(a);
             const bool gruppenliste = std::any_of(a->unterlagen().begin(), a->unterlagen().end(), [](const auto &u) {
                 return u.code == static_cast<int>(Liste::AuslosungGruppen) || u.code == static_cast<int>(Liste::AuslosungPaare);
             });
             pruefe(end ? weg && !gruppenliste && a->losText()->text().contains(anzeigeTanz(effektiveTaenze(t, r).back()))
                        : losbar && gruppenliste,
                    QStringLiteral("Rundenermittlung: Losen und Auslosungslisten nur, wo gelost wird; die Endrunde zeigt ihre Tänze"));
-            pruefe(a->wertungstext()->isVisibleTo(a) && !a->wertungstext()->text().isEmpty()
-                       && a->nachrueckKnopf()->isVisibleTo(a) == (ri > 0)
+            pruefe(a->nachrueckAktion()->isVisible() == (ri > 0)
                        && a->rundenHinweise()->isVisibleTo(a) == (ri > 0)
                        && a->rundenHinweise()->text().contains(QStringLiteral("Pause")) == (ri > 0) && a->hinweise()->text().isEmpty(),
-                   QStringLiteral("Rundenermittlung: Wertungssystem als Text, Nachrücken ab der zweiten Runde, Pausenhinweis oben"));
+                   QStringLiteral("Rundenermittlung: Nachrücken ab der zweiten Runde, Pausenhinweis oben"));
         }
         bild(QStringLiteral("runde-%1-auslosung").arg(ri));
         {
@@ -2156,7 +2142,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             auto &tm = const_cast<Turnier &>(t); // dasselbe Objekt wie in der Ablaufseite
             const Turnier vorher = tm;
             const QString name = kernText(rundenName(t, ri));
-            const bool text = a->wrAusfallKnopf()->isVisibleTo(a)
+            const bool text = a->wrAusfallAktion()->isVisible()
                               && a->gerichtswechselText().contains(QStringLiteral("ab dieser Runde (%1)").arg(name));
             QString imDialog;
             const bool genug = tm.wertungsrichterIds.size() > 3;
@@ -2186,7 +2172,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     d->close();
                 }
             });
-            a->wrAusfallKnopf()->click();
+            a->wrAusfallAktion()->trigger();
             pruefe(leer && regelgerecht,
                    QStringLiteral("Wertungsrichter fällt aus: niemand vorgewählt, OK gesperrt; Weiterwerten bei %1 Wertungsrichtern %2")
                        .arg(t.wertungsrichterIds.size()).arg(genug ? QStringLiteral("vorgewählt") : QStringLiteral("gesperrt mit Grund")));
@@ -2205,7 +2191,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                         ok->click();
                     }
                 });
-                a->wrAusfallKnopf()->click();
+                a->wrAusfallAktion()->trigger();
                 const Wertungsrichter *w = findeWertungsrichter(f.veranstaltung(), weg);
                 pruefe(gemeldet.contains(QStringLiteral("Begründung")) && w && gefragt.contains(QString::fromStdString(w->name)) && gefragt.contains(name)
                            && gefragt.contains(QStringLiteral("Es werten weiter")),
@@ -2284,7 +2270,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                                 d->close();
                         }
                     });
-                    a->wrAusfallKnopf()->click();
+                    a->wrAusfallAktion()->trigger();
                 };
                 tm.runden[static_cast<size_t>(ri)].erfassteZettel = {t.wertungsrichterIds.front()};
                 imDialogZurueck(false);
@@ -2374,7 +2360,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             const int letzteZeile = z->rowCount() - 1, letzteSpalte = z->columnCount() - 1;
             z->setCurrentCell(letzteZeile, letzteSpalte);
             tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier);
-            const bool leerBleibt = !erfasst(id0) && a->zettelStand()->text().contains(QStringLiteral("noch kein Kreuz"));
+            const bool leerBleibt = !erfasst(id0) && a->zettelStand()->text().contains(QStringLiteral("Noch kein Kreuz"));
             z->trageEin(0, 0, 1);
             z->setCurrentCell(letzteZeile, letzteSpalte);
             tasteCode(z, Qt::Key_Return, QStringLiteral("\r"));
@@ -2418,13 +2404,13 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 }
             if (!end)
                 a->zettelFertig()->setChecked(true);
-            // Leiste und Statuskasten zählen in Kreuz- und Platzierungsrunde gleich mit.
+            // Leiste und Statuszeile zählen in Kreuz- und Platzierungsrunde gleich mit.
             const int alle = a->zettelLeiste()->anzahl();
             pruefe(zettelErfasst(t, r, a->zettelLeiste()->id(w)) && a->zettelLeiste()->knopf(w)->isChecked()
                        && a->zettelLeiste()->knopf(w)->property("zustand") != QLatin1String("offen")
                        && a->zettelName()->text() == a->zettelLeiste()->gewaehlterName()
-                       && a->statusKasten()->text().contains(QStringLiteral("%1 von %2").arg(w + 1).arg(alle)),
-                   QStringLiteral("Zettel %1 von %2: Leiste und Statuskasten zeigen ihn als vollständig").arg(w + 1).arg(alle));
+                       && a->statusZeile()->text().contains(QStringLiteral("%1 von %2").arg(w + 1).arg(alle)),
+                   QStringLiteral("Zettel %1 von %2: Leiste und Statuszeile zeigen ihn als vollständig").arg(w + 1).arg(alle));
         }
         if (end) {
             // Platzierungsrunde: Zettelstand folgt aus den Plätzen, der Haken entfällt.
@@ -2444,10 +2430,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             a->zettel()->trageEin(0, 0, wert);
             const bool gefuellt = a->zettelStand()->text().contains(QStringLiteral("Zettel stimmt")); // Eingabe übernimmt von hier aus
             pruefe(offen && geklickt && gesprungen && bleibt && gefuellt && a->weiterKnopf()->isEnabled() && !a->zettelFertig()->isVisibleTo(a)
-                       && a->statusKasten()->text().contains(QStringLiteral("BEREIT")),
+                       && a->statusZeile()->property("zustand").toString() == QStringLiteral("bereit"),
                    QStringLiteral("Endrunde: fehlender Platz öffnet den Zettel, Klick in der Leiste wählt, Strg+Eingabe springt zum "
                                   "offenen Feld, kein Haken nötig"));
-            // Doppelter Platz: sofort am Zettel, in der Leiste und im Statuskasten; Weiter bleibt gesperrt.
+            // Doppelter Platz: sofort am Zettel, in der Leiste und in der Statuszeile; Weiter bleibt gesperrt.
             ZettelTabelle *z = a->zettel();
             const QString tanz = anzeigeTanz(effektiveTaenze(t, r)[1]);
             z->trageEin(0, 1, 2);
@@ -2457,8 +2443,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                                   && !z->horizontalHeaderItem(0)->text().contains(QStringLiteral("⚠"))
                                   && a->zettelStand()->isVisibleTo(a)
                                   && a->zettelStand()->text().contains(tanz + QStringLiteral(": Platz 2 doppelt, Platz 1 fehlt"));
-            const QString kasten = a->statusKasten()->text();
-            const bool gesperrt = !a->weiterKnopf()->isEnabled() && kasten.contains(QStringLiteral("BLOCKIERT"))
+            const QString kasten = a->statusZeile()->text();
+            const bool gesperrt = !a->weiterKnopf()->isEnabled() && a->statusZeile()->property("zustand").toString() == QStringLiteral("blockiert")
                                   && kasten.contains(QStringLiteral("%1 von %2 Zetteln erfasst").arg(letzter).arg(letzter + 1))
                                   && kasten.contains(QStringLiteral("Zettel %1, %2 – Platz 2 doppelt, Platz 1 fehlt")
                                                          .arg(leiste->eintraege()[letzter].kennung, tanz));
@@ -2485,9 +2471,9 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         } else {
             if (mitGleichstand)
                 pruefe(!a->zettelStand()->isVisibleTo(a) && a->hinweise()->text().contains(QStringLiteral("wird wie abgegeben gewertet"))
-                           && a->statusKasten()->text().contains(QStringLiteral("davon mit abweichender Kreuzzahl")),
-                       QStringLiteral("Kreuzrunde: abweichende Kreuzzahl im Statuskasten und in einer Zeile unten (%1)")
-                           .arg(a->statusKasten()->text()));
+                           && a->statusZeile()->text().contains(QStringLiteral("davon mit abweichender Kreuzzahl")),
+                       QStringLiteral("Kreuzrunde: abweichende Kreuzzahl in der Statuszeile und in einer Zeile unten (%1)")
+                           .arg(a->statusZeile()->text()));
             pruefe(a->zettelFertig()->isVisibleTo(a), QStringLiteral("Kreuzrunde: Haken „Zettel vollständig“ sichtbar"));
             if (paare == 14 && ri == 0) {
                 // Großes Wertungsgericht: die Leiste bricht um, kein Knopf wird abgeschnitten.
@@ -2673,8 +2659,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                    QStringLiteral("Ablauf: Endrundenergebnis enthält alle %1 Finalpaare").arg(n));
             {
                 const Beschlussrahmen rahmen = beschlussrahmen(t, regelnDesTurniers(f.veranstaltung(), t));
-                auto *b = a->findChild<QPushButton *>(QStringLiteral("aufstiegDurchBeschluss"));
-                pruefe(b && b->isVisibleTo(a) == rahmen.erlaubt && !a->ergebnis()->legende(f.veranstaltung(), t).contains(QStringLiteral("SR")),
+                const QAction *b = a->beschlussAktion();
+                pruefe(b->isVisible() == rahmen.erlaubt && !a->ergebnis()->legende().contains(QStringLiteral("SR")),
                        QStringLiteral("Endrundenergebnis: „Aufstieg durch Beschluss …“ nur, wo die Regel gilt; „SR“ nur nach Stichrunde"));
             }
             pruefe(!a->stichrundenKnopf()->isVisibleTo(a),
@@ -2787,7 +2773,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 pruefe(a->hinweise()->text().contains(QStringLiteral("durch Stichrunde entschieden"))
                            && !a->hinweise()->text().contains(QStringLiteral("ist angesetzt"))
                            && a->stichrundenKnopf()->text() == QStringLiteral("Stichrunde ansehen/ändern …")
-                           && a->ergebnis()->legende(f.veranstaltung(), tm).contains(QStringLiteral("SR")),
+                           && a->ergebnis()->legende().contains(QStringLiteral("SR")),
                        QStringLiteral("Ablauf: gewertete Stichrunde als entschieden, Knopf zum Ansehen, „SR“ in der Legende (%1)")
                            .arg(a->hinweise()->text()));
                 const Dokument zet = erzeuge(f.veranstaltung(), {Liste::StichrundenZettel, ti, 0});
@@ -2805,7 +2791,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 a->zeige(ti);
             }
             bild(QStringLiteral("ergebnis"));
-            pruefe(a->statusKasten()->text().contains(QStringLiteral("BEREIT")) && !a->statusKasten()->text().contains(QStringLiteral("Endrunde"))
+            pruefe(a->weiterKnopf()->isEnabled() && !a->statusZeile()->isVisibleTo(a)
                        && !tf->standFeld()->text().contains(QStringLiteral("ER:"))
                        && tf->standFeld()->text().contains(QStringLiteral("fertig · Turnierende offen"))
                        && t.ablauf.zustand == Ablaufzustand::Laeuft,
@@ -2814,29 +2800,22 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 return;
             pruefe(!a->weiter(), QStringLiteral("Ablauf: offene Unterlagen verhindern Abschluss"));
             {
-                // B19: Restarbeit = gelb „WARTET“; nur echte Fehler (Wertungsgericht) = „BLOCKIERT“.
-                // Kein zweiter roter Kasten auf der Seite.
+                // B19: Restarbeit = wartet (gelb); nur echte Fehler (Wertungsgericht) = blockiert (rot).
                 const auto punkte = offeneAbschlusspunkte(abschlusslageImTurnier(f.veranstaltung(), t, Abschlussangaben{}));
-                const QString zustand = a->statusKasten()->property("zustand").toString();
-                const QString text = a->statusKasten()->text();
-                QLabel *innen = a->findChild<QLabel *>(QStringLiteral("abschlussstatus"));
-                const bool innenNeutral = innen && innen->property("zustand").toString() == QStringLiteral("neutral")
-                                          && !innen->text().contains(QStringLiteral("NICHT ABSCHLIESSBAR"));
-                const bool wartet = zustand == QStringLiteral("wartet") && text.contains(QStringLiteral("WARTET"))
-                                    && text.contains(QStringLiteral("vor dem Abschluss offen"));
+                const QString zustand = a->statusZeile()->property("zustand").toString();
+                const QString text = a->statusZeile()->text();
+                const bool wartet = zustand == QStringLiteral("wartet") && text.contains(QStringLiteral("vor dem Abschluss offen"));
                 const bool blockiert = zustand == QStringLiteral("blockiert") && text.contains(QStringLiteral("Fehler"));
-                pruefe(innenNeutral && (wartet || blockiert),
-                       QStringLiteral("Turnierende: Banner %1, innen nur neutrale Zeile")
-                           .arg(wartet ? QStringLiteral("gelb „WARTET – … vor dem Abschluss offen“")
-                                       : QStringLiteral("„BLOCKIERT“ wegen Fehler")));
+                pruefe(wartet || blockiert,
+                       QStringLiteral("Turnierende: Stand neben dem Hauptknopf %1")
+                           .arg(wartet ? QStringLiteral("gelb „… vor dem Abschluss offen“")
+                                       : QStringLiteral("gesperrt wegen Fehler")));
                 // Aufgabe 5: im Normalfall keine Unterschrift als offener Punkt, Hinweis auf die ESV.
                 bool unterschriftOffen = false;
                 for (int i = 0; i < a->offenePunkte()->count(); ++i)
                     unterschriftOffen |= a->offenePunkte()->item(i)->text().contains(QStringLiteral("Unterschrift"));
-                pruefe(!unterschriftOffen && a->unterschrieben()->isHidden() && !a->papierhaft()->isChecked()
-                           && !a->esvHinweis()->isHidden() && a->esvHinweis()->text().contains(QStringLiteral("digital")),
-                       QStringLiteral("Turnierende: ohne papierhafte Durchführung keine Unterschrift offen, Hinweis auf "
-                                      "digitale Signatur in der ESV"));
+                pruefe(!unterschriftOffen && a->unterschrieben()->isHidden() && !a->papierhaft()->isChecked(),
+                       QStringLiteral("Turnierende: ohne papierhafte Durchführung keine Unterschrift offen"));
                 auto linien = [&] {
                     const Dokument b = turnierbericht(f.veranstaltung(), 0);
                     return b.abschnitte.isEmpty() ? -1 : static_cast<int>(b.abschnitte.last().unterschriften.size());
@@ -2849,7 +2828,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 bool unterschriftDa = false;
                 for (int i = 0; i < a->offenePunkte()->count(); ++i)
                     unterschriftDa |= a->offenePunkte()->item(i)->text().contains(QStringLiteral("Unterschriften"));
-                const bool kaestchen = !a->unterschrieben()->isHidden() && a->esvHinweis()->isHidden();
+                const bool kaestchen = !a->unterschrieben()->isHidden();
                 a->papierhaft()->setChecked(false);
                 pruefe(unterschriftDa && kaestchen && !t.ablauf.papierhaft,
                        QStringLiteral("Turnierende: papierhafte Durchführung verlangt die Unterschriften (TSO D 7.2)"));
@@ -2887,7 +2866,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     }
                     bool klartext = false;
                     for (int i = 0; i < ol->count(); ++i)
-                        klartext |= ol->item(i)->text().startsWith(QStringLiteral("Offen: Wertungsgericht: "))
+                        klartext |= ol->item(i)->text().startsWith(QStringLiteral("Wertungsgericht: "))
                                     && ol->item(i)->text().contains(QStringLiteral("D 8.3.3"));
                     pruefe(klartext && text.contains(QStringLiteral("nicht mehr korrigierbar"))
                                && text.contains(QStringLiteral("Angaben der Wertungsrichter (Verein, Kennung) prüfen")) && !text.contains(QStringLiteral("erst korrigieren")),
@@ -2931,7 +2910,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 for (int i = 0; i < l->count(); ++i) {
                     QListWidgetItem *it = l->item(i);
                     ankreuzbar |= (it->flags() & Qt::ItemIsUserCheckable) != 0;
-                    const bool offen = it->text().startsWith(QStringLiteral("Offen: "));
+                    const bool offen = !it->text().startsWith(QStringLiteral("✓ "));
                     const bool erledigt = it->text().startsWith(QStringLiteral("✓ "));
                     ordnung &= !(offen && erledigtGesehen);
                     erledigtGesehen |= erledigt;
@@ -2979,9 +2958,9 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     if (QWidget *w = a->offenePunkte()->itemWidget(a->offenePunkte()->item(i)))
                         for (QPushButton *b : w->findChildren<QPushButton *>())
                             esvZeile += b->text() == QStringLiteral("ESV-Ergebnisdatei speichern …");
-                pruefe(a->htmlExportKnopf()->isVisible() && a->htmlExportKnopf()->isEnabled() && a->esvKnopf()->isEnabled()
+                pruefe(a->esvKnopf()->isEnabled()
                            && esvZeile + (a->esvKnopf()->isVisible() ? 1 : 0) == 1,
-                       QStringLiteral("Ablauf Turnierende: Knopf Webseiten sichtbar, ESV-Datei genau einmal (%1)")
+                       QStringLiteral("Ablauf Turnierende: ESV-Datei genau einmal (%1)")
                            .arg(esvZeile ? QStringLiteral("in der Liste") : QStringLiteral("unten")));
             }
             if (a->weiter()) {
@@ -3754,7 +3733,7 @@ void ajsTest()
     ablauf.zeige(0);
     auto *verfahren = ablauf.findChild<QComboBox *>(QStringLiteral("wertungsverfahren"));
     const int ajsIndex = verfahren ? verfahren->findData(static_cast<int>(Wertungsverfahren::Ajs)) : -1;
-    pruefe(ajsIndex >= 0 && verfahren->isEnabled() && verfahren->isVisibleTo(&ablauf) && !ablauf.wertungstext()->isVisibleTo(&ablauf),
+    pruefe(ajsIndex >= 0 && verfahren->isEnabled() && verfahren->isVisibleTo(&ablauf),
            QStringLiteral("AJS: Wertungssystem in der Rundenermittlung auswählbar"));
     if (ajsIndex < 0)
         return;
@@ -3771,14 +3750,14 @@ void ajsTest()
         const AjsRunde vorher = r.ajs;
         QTableWidget *stand = ablauf.ajsStand();
         auto text = [&](int z, int s) { return stand->item(z, s) ? stand->item(z, s)->text() : QString(); };
-        auto *status = ablauf.findChild<QLabel *>(QStringLiteral("ablaufstatus"));
+        auto *status = ablauf.statusZeile();
         pruefe(stand->isVisibleTo(&ablauf) && stand->rowCount() == 10 && stand->columnCount() == 5 && text(9, 4).contains(QStringLiteral("offen"))
                    && ablauf.ajsKopf()->text().contains(QStringLiteral("Toleranz 1,5"))
                    && ablauf.ajsKopf()->text().contains(QStringLiteral("A, C, E, G, I")) && ablauf.ajsErfassenKnopf()->isDefault()
                    && ablauf.zufallKnopf()->isHidden() == false,
                QStringLiteral("AJS-Wertung: Stand je Wertungsrichter und Tanz, Kopfzeile mit Toleranz und Gruppen"));
         pruefe(status && status->text().contains(QStringLiteral("0 von 50 Zetteln")) && !status->text().contains(QStringLiteral("runde")),
-               QStringLiteral("AJS-Wertung: Statuskasten nennt offene Zettel, nicht die Runde"));
+               QStringLiteral("AJS-Wertung: Statuszeile nennt offene Zettel, nicht die Runde"));
         QString gewaehlt;
         // Zettel von A im ersten Tanz füllen; „währenddessen“ trifft ein Digi-Wert von B ein.
         druckoptionenAbfangen() = [&](QDialog &x) {
@@ -4098,6 +4077,11 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("erfassung")) { // nur Papierzettel, in Sekunden
         erfassungTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ablauf")) { // nur zwei Turniere durch alle Schritte
+        ablaufTest(f, 7, bildPfad);
+        ablaufTest(f, 14, bildPfad);
         return fehlerzahl ? 1 : 0;
     }
     checkinTest(f, bildPfad);

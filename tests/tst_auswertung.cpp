@@ -554,11 +554,11 @@ private slots:
         QVERIFY(!pausenvorgabe(t, 0, regelnDesTurniers(v, t)).pflicht);
         const int pause = pausenvorgabe(t, 0, regelnDesTurniers(v, t)).minuten;
         QVERIFY(pause >= 5 && pause < 60);
-        const std::string uhr = std::string("empfohlen ab 00:") + std::string(pause - 5 < 10 ? "0" : "") + std::to_string(pause - 5) + " Uhr";
+        const std::string uhr = std::string("Empfohlen ab 00:") + std::string(pause - 5 < 10 ? "0" : "") + std::to_string(pause - 5) + " Uhr";
         auto h = schrittHinweise(v, t, {}, "2026-12-19T23:56:00");
         QVERIFY(std::any_of(h.begin(), h.end(), [&](const std::string &x) { return x.find(uhr) != std::string::npos; }));
         h = schrittHinweise(v, t, {}, "2026-12-20T01:00:00");
-        QVERIFY(std::none_of(h.begin(), h.end(), [](const std::string &x) { return x.find("frühestens") != std::string::npos || x.find("empfohlen") != std::string::npos; }));
+        QVERIFY(std::none_of(h.begin(), h.end(), [](const std::string &x) { return x.find("Frühestens") != std::string::npos || x.find("Empfohlen") != std::string::npos; }));
     }
 
     // F7a: Zuständigkeit bei Gleichstand um Platz 1 je Fassung.

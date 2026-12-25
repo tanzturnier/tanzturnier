@@ -8,8 +8,8 @@ und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
 
 ## Koppeln
 
-- Am Turnierrechner: im Turnierfenster oben rechts (neben „Drucken …“)
-  „Tablet koppeln …“, in jedem Reiter erreichbar.
+- Am Turnierrechner: im Turnierfenster im Reiter „Digis“ unten
+  „Tablet koppeln …“.
   Der Dialog zeigt die Adresse (`http://<rechner>:<port>/tablet`) und einen
   Kopplungscode mit 8 Zeichen.
 - Am Tablet die Adresse öffnen und den Code einmal eingeben (Groß-/Klein-

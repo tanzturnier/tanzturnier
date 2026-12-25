@@ -402,6 +402,13 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     auto *unten = new QHBoxLayout;
     m_korrektur = new QPushButton(tr("Bogen korrigieren …"));
     unten->addWidget(m_korrektur);
+    // Kopplung des Tablets der Turnierleitung; auch bei Papierwertung gebraucht.
+    auto *tablet = new QPushButton(tr("Tablet koppeln …"));
+    tablet->setObjectName(QStringLiteral("tabletKnopf"));
+    tablet->setToolTip(tr("Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, "
+                          "gekoppelte Geräte widerrufen"));
+    unten->addWidget(tablet);
+    connect(tablet, &QPushButton::clicked, this, [this] { zeigeTabletDialog(*m_k.server, this); });
     auto *pinListe = new QPushButton(tr("WR-PIN-Liste drucken …"));
     setzeDrucksymbol(pinListe);
     auto *protokoll = new QPushButton(tr("Protokoll …"));

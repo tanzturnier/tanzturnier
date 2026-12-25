@@ -425,7 +425,7 @@ private:
     {
         if (m_seite.weiter())
             return true;
-        melde(QStringLiteral("Turnier %1, %2: %3").arg(t.id).arg(QString::fromUtf8(wo), m_seite.sperrgrund()->toolTip()));
+        melde(QStringLiteral("Turnier %1, %2: %3").arg(t.id).arg(QString::fromUtf8(wo), m_seite.statusZeile()->toolTip()));
         return false;
     }
     bool gleicheZeitplanAb(int turnierId);
@@ -626,7 +626,7 @@ bool Turniertag::schliesseTurnierAb(Turnier &t, const QDateTime &ende)
     stelleUhr(ende.addSecs(4 * 60));
     if (m_seite.weiter() || m_seite.schliesseTrotzdemAb(QStringLiteral("Demo-Veranstaltung")))
         return true;
-    melde(QStringLiteral("Turnier %1: nicht abgeschlossen: %2").arg(t.id).arg(m_seite.sperrgrund()->toolTip()));
+    melde(QStringLiteral("Turnier %1: nicht abgeschlossen: %2").arg(t.id).arg(m_seite.statusZeile()->toolTip()));
     return false;
 }
 

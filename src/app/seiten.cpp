@@ -2521,7 +2521,7 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     for (int i = 0; i < nt; ++i)
         horizontalHeaderItem(3 + i)->setToolTip(anzeigeTanz(taenze[static_cast<size_t>(i)]));
     horizontalHeaderItem(3 + nt)->setToolTip(tr("Summe der Platzierungen über alle Tänze; niedriger ist besser"));
-    horizontalHeaderItem(4 + nt)->setToolTip(tr("Angewandte Skating-Regel zur Ermittlung des Platzes"));
+    horizontalHeaderItem(4 + nt)->setToolTip(tr("Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst"));
     horizontalHeaderItem(5 + nt)->setToolTip(kernText(geschlagenHinweis(regelnDesTurniers(v, t))));
     haengeAn(v, t, *r, a);
     for (const Runde &x : t.runden)
@@ -2533,14 +2533,10 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     return true;
 }
 
-QString ErgebnisTabelle::legende(const Veranstaltung &v, const Turnier &t) const
+// Die übrigen Spalten erklärt der Spaltenkopf (Tooltip).
+QString ErgebnisTabelle::legende() const
 {
-    QString s = starterText(v, t, tr("Der Tanzname erscheint, wenn der Mauszeiger auf dem Spaltenkopf steht. "
-                                     "<b>Summe</b> = Platzierungen über alle Tänze · <b>Regel</b> = Skating-Regel · "
-                                     "<b>Geschl.</b> = geschlagene Paare"));
-    if (m_mitStichrunde)
-        s += QStringLiteral(" · ") + tr("<b>SR</b> = durch Stichrunde entschieden");
-    return s;
+    return m_mitStichrunde ? tr("<b>SR</b> = durch Stichrunde entschieden") : QString();
 }
 
 void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const Runde &runde, const Endrundenauswertung &a)
@@ -2937,7 +2933,8 @@ void EndrundeSeite::aktualisiereAuswertung()
         new QListWidgetItem(kernText(h), m_meldungen);
     QString grund;
     const bool ok = m_ergebnis->zeige(*m_k.v, *t, &grund, r);
-    m_legende->setText(m_ergebnis->legende(*m_k.v, *t));
+    m_legende->setText(m_ergebnis->legende());
+    m_legende->setVisible(!m_legende->text().isEmpty());
     m_ergebnisStatus->setText(ok ? tr("<b>Ergebnis</b> – wird bei jeder Eingabe neu berechnet") : kernText(grund));
 }
 
@@ -3090,10 +3087,10 @@ void ErgebnisSeite::zeige(int index)
     m_kopf->setText(tr("Ergebnis – %1").arg(anzeigeTitel(*t, m_turnier)));
     QString grund;
     const bool ok = m_ergebnis->zeige(*m_k.v, *t, &grund);
-    m_legende->setText(m_ergebnis->legende(*m_k.v, *t));
-    m_status->setText(ok ? tr("Endergebnis nach dem Skatingsystem. Spalte „Regel“: 9 = Summe der "
-                              "Tanzplätze, 10/11 = Gleichstand aufgelöst.")
-                         : grund);
+    m_legende->setText(m_ergebnis->legende());
+    m_legende->setVisible(!m_legende->text().isEmpty());
+    m_status->setText(ok ? QString() : grund);
+    m_status->setVisible(!ok);
 }
 
 // Zustandszeichen, gemeinsam für das Menü „Turnier öffnen“, die Turnierliste links,

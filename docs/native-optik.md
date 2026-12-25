@@ -91,7 +91,7 @@ Nicht fotografiert (nur im echten Fenster sichtbar, Bedienung nötig):
 | `QLabel#ueberschrift` 20 px, `#marke` 15 px | feste Größen | nein (nicht relativ zur Systemschrift) |
 | `QLineEdit#filter` nur `margin` | Suchfeld sieht nativ aus | ja |
 | `QListWidget#offene` `border/background/padding` | Liste wird selbst gezeichnet, fällt kaum auf | halb |
-| Statuskästen `#ablaufstatus`, `#abschlussstatus`, `#turnierstand` | eigene Karten und Plaketten (Design-System) | bewusst eigen: Inhalt, kein Bedienelement – bleibt |
+| Statuskästen `#ablaufstatus`, `#turnierstand` | eigene Karten und Plaketten (Design-System) | bewusst eigen: Inhalt, kein Bedienelement – bleibt |
 
 ### Schriftgrößen außerhalb des Stylesheets
 

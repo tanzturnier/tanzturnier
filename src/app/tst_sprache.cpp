@@ -127,7 +127,7 @@ private slots:
         QCOMPARE(kernText("zulässig (" + satz("%1 und %2 aufeinanderfolgend, gleiche Startklasse (%3)", "Jug", "Jun II", "TSO F I 6.2.4") + ")."),
                  QStringLiteral("allowed (Youth and Junior II adjacent, same class (TSO F I 6.2.4))."));
         // Benachbarte Werte: die Grenze liegt hinter „Pause mindestens“.
-        QVERIFY(kernText(satz("Diese Runde frühestens ab %1 Uhr (%2 %3 Minuten seit dem Ende der vorigen Runde, %4).", "14:05",
+        QVERIFY(kernText(satz("Frühestens ab %1 Uhr (%2 %3 Minuten, %4).", "14:05",
                               satz("Pause mindestens"), 10, "TSO F I 6.5.1.4"))
                     .contains(QStringLiteral("(break of at least 10 minutes")));
         QCOMPARE(kernText("1 " + satz("Ausfall-Vermerk(e) unvollständig")), QStringLiteral("1 Withdrawal note(s) incomplete"));

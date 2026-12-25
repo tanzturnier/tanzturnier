@@ -347,7 +347,7 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
         summe(p % 2 ? 12 : 9);
     bild(QStringLiteral("kreuzsummen"));
     pruefe(fokus && ungueltig && runde(1).kreuzsummen.front() == 9 && runde(1).kreuzsummen[1] == 12
-               && a->summenStand()->text().contains(QStringLiteral("Bitte die Summen nachsehen"))
+               && a->summenStand()->text().contains(QStringLiteral("Summen nachsehen"))
                && std::none_of(runde(1).kreuzsummen.begin(), runde(1).kreuzsummen.end(), [](int n) { return n < 0; })
                && fenster->focusWidget() == s,
            QStringLiteral("Papierzettel: Kreuzsummen nur mit Ziffernblock, unmögliche Summe wird nicht übernommen"));

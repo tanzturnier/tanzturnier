@@ -1,9 +1,9 @@
 // Geführter Turnierablauf im Turnierfenster (Reiter „Ablauf“): ein Schritt
 // nach dem anderen von der Prüfung vor dem Start bis zum Turnierende, für ein
-// Einzelturnier mit Papierwertung. Oben Turnier, Runde und Schritt; links
-// „Zurück / Korrektur“ (reine Navigation), rechts „Weiter“ – gesperrt mit
-// dem Grund daneben. Rechts die Unterlagen des Schritts (jede öffnet die
-// Vorschau) mit einem Knopf je Liste. Die Steuerung steckt in kern/ablauf (ohne Oberfläche); die
+// Einzelturnier mit Papierwertung. Oben Turnier, Runde und Schritt; unten
+// „Zurück“ (reine Navigation), „Sonderfall …“ (Menü mit allem Seltenen), der
+// Stand in einer Zeile und „Weiter“. Rechts die üblichen Unterlagen des
+// Schritts (jede öffnet die Vorschau), der Rest unter „Weitere …“. Die Steuerung steckt in kern/ablauf (ohne Oberfläche); die
 // Seite zeigt sie an und fragt nach, wo etwas ersetzt würde. Der Stand liegt
 // im Turnier (Turnier::ablauf) und wird mit der Veranstaltung gespeichert.
 #pragma once
@@ -29,6 +29,7 @@ class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QMenu;
 class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
@@ -176,7 +177,7 @@ public:
     bool streicheWertungsrichter(int wrId, const QString &begruendung);
     // Ab welcher Runde ein Ausfall oder Ersatz jetzt gilt, wie im Dialog „Wertungsrichter fällt aus“.
     QString gerichtswechselText() const;
-    QPushButton *wrAusfallKnopf() const { return m_wrAusfall; }
+    QAction *wrAusfallAktion() const { return m_wrAusfall; }
     // F1: Genehmigung nach TSO D 8.1.8 bestätigen (wer/wann); false bei leerem Text.
     bool bestaetigeGenehmigung(const QString &durch);
     // B5: Zettel des gewählten Wertungsrichters als vollständig vermerken und zum
@@ -204,7 +205,7 @@ public:
     QPushButton *stichrundenKnopf() const { return m_stichKnopf; }
     QPushButton *meisterschaftsStichKnopf() const { return m_meisterStichKnopf; }
     QLabel *stichrundenStand() const { return m_stichStand; }
-    QPushButton *beschlussKnopf() const { return m_beschlussKnopf; }
+    QAction *beschlussAktion() const { return m_beschluss; }
     // Stichrunde ansetzen (falls nötig mit Rückfrage) und Erfassung öffnen (kern/stichrunde.h).
     void stichrunde(bool platzEins);
     void stichrundeEntfernen();
@@ -215,6 +216,7 @@ public:
         QString name;
         int code = 0;   // Liste oder Sonderfall (Startnummern, Urkunden, Paket)
         int runde = -1; // Runde bzw. Stichrunde, -1: Turnier
+        bool weitere = false; // im Menü „Weitere …“ statt als Knopf
         bool operator==(const Unterlage &) const = default;
     };
     void druckeUnterlage(const Unterlage &u);
@@ -231,26 +233,26 @@ public:
     // Für den Selbsttest
     QLabel *kopf() const { return m_kopf; }
     QLabel *schrittleiste() const { return m_leiste; }
-    QLabel *sperrgrund() const { return m_grund; }
-    QLabel *statusKasten() const { return m_status; }
+    QLabel *statusZeile() const { return m_status; } // Tooltip: der volle Sperrgrund, leer = „Weiter“ geht
+    QPushButton *sonderfallKnopf() const { return m_sonderfall; }
     QPushButton *wrZuteilenKnopf() const { return m_wrZuteilen; }
     QPushButton *trotzdemKnopf() const { return m_trotzdem; }
     QLabel *hinweise() const { return m_hinweise; }
     QLabel *rundenHinweise() const { return m_rundenHinweise; }
     QLabel *losText() const { return m_losText; }
-    QLabel *wertungstext() const { return m_wertungstext; }
     QSpinBox *gruppenFeld() const { return m_gruppen; }
     QPushButton *losKnopf() const { return m_losen; }
-    QPushButton *externKnopf() const { return m_extern; }
+    QAction *externAktion() const { return m_extern; }
     // Rückzug vor der Runde; nachruecker 0 = niemand rückt nach.
     void zieheZurueck(int startnummer, bool entschuldigt, int nachruecker);
-    QPushButton *nachrueckKnopf() const { return m_nachruecken; }
+    QAction *nachrueckAktion() const { return m_nachruecken; }
     QPushButton *weiterKnopf() const { return m_weiter; }
     QPushButton *zurueckKnopf() const { return m_zurueck; }
     QPushButton *laeuftKnopf() const { return m_laeuft; } // Startsignal für den Zeitplan
     QLabel *laufText() const { return m_laufText; }
     const QList<Unterlage> &unterlagen() const { return m_unterlagen; }
-    QList<QPushButton *> unterlagenKnoepfe() const;
+    QList<QPushButton *> unterlagenKnoepfe() const; // ohne „Weitere …“
+    QPushButton *weitereKnopf() const { return m_weitere; }
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
     QTableWidget *checkinTabelle() const { return m_checkin; }
@@ -275,10 +277,8 @@ public:
     QListWidget *offenePunkte() const { return m_offen; }
     QCheckBox *unterschrieben() const { return m_unterschrieben; }
     QCheckBox *papierhaft() const { return m_papierhaft; }
-    QLabel *esvHinweis() const { return m_esvHinweis; }
     QCheckBox *zettelEingesandt() const { return m_eingesandt; }
     QSpinBox *zuschauer() const { return m_zuschauer; }
-    QPushButton *htmlExportKnopf() const { return m_htmlExport; }
     QPushButton *esvKnopf() const { return m_esvDatei; }
 
 private:
@@ -354,7 +354,7 @@ private:
     void ausfallDialog();
     void schrittDialog();
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
-    void aktualisiereBeschlussKnoepfe();
+    void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
     void wrAusfallDialog();
     bool gerichtswechselAbDieserRunde() const;
     QString wrWechselText() const; // letzter Ausfall oder Ersatz in Worten; leer = keiner
@@ -383,8 +383,10 @@ private:
     std::mt19937 m_startwerte{QRandomGenerator::global()->generate()}; // Testmodus
     std::optional<std::mt19937> m_losung; // nur mit setzeStartwert
 
-    QLabel *m_kopf, *m_leiste, *m_status, *m_hinweise, *m_grund;
-    QPushButton *m_ausfall = nullptr; // „Turnier fällt aus …“ bzw. „Ausfall zurücknehmen …“
+    QLabel *m_kopf, *m_leiste, *m_status, *m_hinweise;
+    QPushButton *m_sonderfall = nullptr, *m_weitere = nullptr;
+    QMenu *m_sonderMenue = nullptr;
+    QAction *m_ausfall = nullptr; // „Turnier fällt aus …“ bzw. „Ausfall zurücknehmen …“
     QPushButton *m_wrZuteilen; // Reparaturaktion neben dem Blocker (B3)
     QStackedWidget *m_stapel;
     QList<Unterlage> m_unterlagen;
@@ -395,7 +397,7 @@ private:
     QLabel *m_warnung;
     QPushButton *m_wrEinchecken, *m_wrPruefen;
     QAction *m_wrWechselZurueck = nullptr; // Menü „Sonderfall …“
-    QPushButton *m_wrAusfall = nullptr; // Schritt „Rundenermittlung“
+    QAction *m_wrAusfall = nullptr;
     QTimer *m_pulsUhr;
     int m_pulse = 0;
     QString m_warnungAlt;
@@ -412,9 +414,9 @@ private:
     QPushButton *m_genehmigungKnopf;
     // Kombiniertes Turnier (TSO F I 6.1/6.2)
     QGroupBox *m_kombiBox = nullptr;
-    // Kombinieren ist die Ausnahme: der Block erscheint erst über diesen Knopf oder wenn das
+    // Kombinieren ist die Ausnahme: der Block erscheint erst über das Menü oder wenn das
     // Turnier schon kombiniert ist.
-    QPushButton *m_kombiOeffnen = nullptr;
+    QAction *m_kombiOeffnen = nullptr;
     bool m_kombiOffen = false;
     QLabel *m_kombiText = nullptr;
     QComboBox *m_kombiPartner = nullptr;
@@ -426,20 +428,20 @@ private:
     void fuelleKombination();
     // Check-in
     QTableWidget *m_checkin;
-    QLabel *m_checkinRegel;
     QPushButton *m_alleAnwesend = nullptr;
     QPushButton *m_nachmeldenKnopf = nullptr; // Text mit Starterbezeichnung
     QLabel *m_begruendungZeile = nullptr; // nur sichtbar, wo eine Begründung nötig oder eingetragen ist
     QLabel *m_ergebnisLegende = nullptr; // Text mit Starterbezeichnung
     // Rundenermittlung
-    QLabel *m_rundenHinweise, *m_rundeInfo, *m_losText, *m_wertungstext;
+    QLabel *m_rundenHinweise, *m_rundeInfo, *m_losText;
     QSpinBox *m_vorgabe, *m_gruppen;
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;
-    QPushButton *m_losen, *m_extern, *m_nachruecken, *m_rueckzug, *m_rueckzugWeg, *m_nachrueckenWeg;
+    QPushButton *m_losen, *m_rueckzugWeg, *m_nachrueckenWeg;
+    QAction *m_extern, *m_nachruecken, *m_rueckzug;
     QLabel *m_rueckzugListe;
-    QPushButton *m_wrGruppen = nullptr;
+    QAction *m_wrGruppen = nullptr;
     QGroupBox *m_losGruppe = nullptr;
     // Wertung
     QStackedWidget *m_wertungStapel;
@@ -454,7 +456,6 @@ private:
     QLabel *m_zettelName;         // gewählter Wertungsrichter
     ZettelTabelle *m_zettel;
     QCheckBox *m_zettelFertig;
-    QLabel *m_zettelTasten = nullptr; // Platzierungsrunde: Strg+Eingabe, sonst am Haken
     QElapsedTimer m_schrittUhr; // seit dem letzten Schrittwechsel, gegen doppeltes Enter
     std::pair<int, int> m_erfasst{-1, -1}; // Turnier und Runde, deren Erfassung begonnen ist
     QLabel *m_zettelStand;
@@ -462,7 +463,7 @@ private:
     QLabel *m_summenStand = nullptr;
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels
     QListWidget *m_ausfaelle;
-    QAction *m_schritt = nullptr;       // im Menü „Sonderfall …“
+    QAction *m_ausfallPaar = nullptr, *m_schritt = nullptr; // im Menü „Sonderfall …“
     QPushButton *m_vermerkWeg = nullptr; // wie die Liste der Vermerke nur sichtbar, wenn es einen gibt
     QPushButton *m_tastenhilfe = nullptr;
     // Qualifikation
@@ -474,22 +475,19 @@ private:
     ErgebnisTabelle *m_ergebnis;
     QPushButton *m_stichKnopf = nullptr;
     QPushButton *m_meisterStichKnopf = nullptr;
-    QPushButton *m_stichWegKnopf = nullptr;
+    QAction *m_stichWeg = nullptr;
     QLabel *m_stichStand = nullptr;
     QLabel *m_teilErgebnis = nullptr; // kombiniertes Turnier: Teilergebnisse je Ursprungsturnier
-    QPushButton *m_beschlussKnopf = nullptr;     // im Endrundenergebnis
-    QPushButton *m_beschlussEndeKnopf = nullptr; // am Turnierende (Rücknahme bis zur Übermittlung)
+    QAction *m_beschluss = nullptr; // Endrundenergebnis und Turnierende (Rücknahme bis zur Übermittlung)
     // Ende
     QSpinBox *m_zuschauer;
     QPlainTextEdit *m_vorkommnisse;
     QCheckBox *m_unterschrieben, *m_eingesandt, *m_genehmigt;
     QCheckBox *m_papierhaft = nullptr;
-    QLabel *m_esvHinweis = nullptr;
-    QLabel *m_abschlussStatus;
     QListWidget *m_offen;
     QPushButton *m_wiederOeffnen;
     QPushButton *m_trotzdem;
-    QPushButton *m_htmlExport, *m_esvDatei;
+    QPushButton *m_esvDatei;
 };
 
 } // namespace tz

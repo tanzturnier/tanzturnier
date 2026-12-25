@@ -63,7 +63,7 @@ QIcon farbpunkt(Farbrolle r, bool hohl = false);
 // Drucker als Symbol vor dem Text, an jedem Knopf, der etwas druckt oder dessen Vorschau
 // öffnet (docs/design-system.md, Buttons). Systemsymbol, sonst selbst gezeichnet.
 void setzeDrucksymbol(QAbstractButton *knopf);
-// Zeichen vor dem Zustandswort im Statuskasten (Zustandsmodell im Design-System).
+// Zeichen vor dem Zustandswort in der Statuszeile (Zustandsmodell im Design-System).
 // schluessel = Eigenschaft „zustand“ des Kastens; unbekannt = leer.
 QString statuszeichen(const QString &schluessel);
 

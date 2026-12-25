@@ -83,18 +83,6 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     m_sperrErneut->hide();
     el->addWidget(m_sperrErneut);
     el->addStretch(1);
-    // B6: Kopplung des Tablets der Turnierleitung auch hier, nicht nur im Reiter „Digis“
-    // (wird auch bei Papierwertung gebraucht). Derselbe Dialog wie dort.
-    m_tablet = new QPushButton(tr("Tablet koppeln …"), ecke);
-    m_tablet->setObjectName(QStringLiteral("tabletKnopf"));
-    m_tablet->setToolTip(tr("Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, "
-                            "gekoppelte Geräte widerrufen"));
-    m_tablet->setVisible(m_k.server != nullptr);
-    el->addWidget(m_tablet);
-    connect(m_tablet, &QPushButton::clicked, this, [this] {
-        if (m_k.server)
-            zeigeTabletDialog(*m_k.server, this);
-    });
     m_drucken = new QPushButton(tr("Drucken …"), ecke);
     setzeDrucksymbol(m_drucken);
     m_drucken->setToolTip(tr("Listen dieses Turniers drucken (mit Vorschau)"));
@@ -263,7 +251,7 @@ void TurnierFenster::aktualisiereStand()
     if (!m_sperrInhaber.isEmpty())
         sperre = tr(" · wird an Rechner „%1“ bearbeitet").arg(m_sperrInhaber);
     m_standText = kern + kurz + sperre;
-    // Im Reiter „Ablauf“ stehen Runde und Paarzahl (bzw. die Anwesenden) in Überschrift und Statuskasten.
+    // Im Reiter „Ablauf“ stehen Runde und Paarzahl (bzw. die Anwesenden) in Überschrift und Statuszeile.
     // Der Zusatz zu „fertig“ steht auch dort: Darunter folgen noch offene Punkte.
     m_stand->setText(m_reiter->currentWidget() == m_ablauf && !st.endeOffen ? kern + sperre : m_standText);
     if (m_stand->property("zustand").toString() != zustand) {
@@ -335,7 +323,7 @@ void TurnierFenster::changeEvent(QEvent *e)
 {
     QWidget::changeEvent(e);
     // Zurück aus dem Hauptfenster (z. B. nach „Wertungsrichter zuteilen …“):
-    // Statuskasten und Prüfung neu, ohne laufende Eingaben neu aufzubauen.
+    // Statuszeile und Prüfung neu, ohne laufende Eingaben neu aufzubauen.
     if (e->type() == QEvent::ActivationChange && isActiveWindow() && m_reiter->currentWidget() == m_ablauf)
         m_ablauf->auffrischen();
 }

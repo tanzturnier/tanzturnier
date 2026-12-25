@@ -88,7 +88,17 @@ Regel: Hinweise, die eine Entscheidung verhindern, dürfen nicht kleiner oder ko
 | `Erledigt` | Haken | „Runde abgeschlossen“ | `success` |
 | `Hinweis` | Info | „Nach TSO werden 6 Paare weitergenommen“ | `info` |
 
-Abgrenzung `Wartet`/`Blockiert` im Ablauf: Die Art kommt aus der Prüfung selbst (`weiterHindernis` in `src/kern/ablauf.h`), nicht aus dem Text. `Wartet` = normaler Arbeitsstand, es fehlt noch eine Eingabe (Anwesenheit, Zettel, Auslosung, Begründung, Turnierleiter; am Turnierende fehlende Unterlagen wie Ergebnisliste, Turnierbericht, Bereitlegen der Zettel: „WARTET – 5 Punkte vor dem Abschluss offen“). `Blockiert` = Fehler oder Regelverstoß (z. B. zu wenige Wertungsrichter ohne Genehmigung, Auslosung passt nicht, Endrunde nicht auswertbar; am Turnierende Fehler im Wertungsgericht, Eingabefehler, keine Endrunde). Ist nichts offen, nennt der Kasten den Stand („2 von 5 Paaren anwesend“) statt den Knopftext zu wiederholen. Turnier, Runde und Paarzahl stehen nur in der Überschrift, nicht im Kasten. Der Grund steht nur im Kasten; neben dem gesperrten Knopf steht ein kurzer Verweis.
+Abgrenzung `Wartet`/`Blockiert` im Ablauf: Die Art kommt aus der Prüfung selbst (`weiterHindernis` in `src/kern/ablauf.h`), nicht aus dem Text. `Wartet` = normaler Arbeitsstand, es fehlt noch eine Eingabe (Anwesenheit, Zettel, Auslosung, Begründung, Turnierleiter; am Turnierende fehlende Unterlagen wie Ergebnisliste, Turnierbericht, Bereitlegen der Zettel: „5 Punkte vor dem Abschluss offen“). `Blockiert` = Fehler oder Regelverstoß (z. B. zu wenige Wertungsrichter ohne Genehmigung, Auslosung passt nicht, Endrunde nicht auswertbar; am Turnierende Fehler im Wertungsgericht, Eingabefehler, keine Endrunde). Ist nichts offen, nennt die Statuszeile höchstens eine Zahl („5 von 5 Zetteln erfasst“, ohne Kasten) oder entfällt. Turnier, Runde und Paarzahl stehen nur in der Überschrift. Der Grund steht genau einmal, direkt neben dem gesperrten Knopf.
+
+## Ablauf: so wenig Text wie möglich
+
+Zielgruppe des Reiters „Ablauf“ ist, wer Turniere kennt (Entscheidung 2026-12-25). Der Bildschirm zeigt Daten, Zahlen und Knöpfe; er erklärt weder Regeln noch Bedienung.
+
+- Kein Text, der wiederholt, was Knopf, Überschrift oder Tabelle schon sagen. Erklärungen gehören in den Tooltip, Tasten in die Hilfe hinter `?`.
+- Sichtbar bleibt, was den nächsten Schritt sperrt, ein Regelverstoß oder eine Eingabe, die nicht stimmt, mit Zahl, Stelle und Fundstelle.
+- Unterlagen: nur die im Schritt üblichen als Knopf, der Rest im Menü „Weitere …“ (dort auch Ablaufplan und Webseiten).
+- Seltene Aktionen stehen im Menü „Sonderfall …“ neben „‹ Zurück“ und nur in den Schritten, in denen sie möglich sind (`aktualisiereSonderfaelle` in `src/app/ablaufseite.cpp`).
+- Rückfragen vor Folgenreichem bleiben ausführlich: dort wird entschieden, nicht erklärt.
 
 ## Kernkomponente: Nächster Schritt / Blocker
 
@@ -102,7 +112,7 @@ Abgrenzung `Wartet`/`Blockiert` im Ablauf: Die Art kommt aus der Prüfung selbst
 
 ### Regeln
 
-- Der Status steht in der Kopfzone des Arbeitsbereichs.
+- Im Ablauf steht der Status als eine Zeile unten zwischen „‹ Zurück“ und der Hauptaktion (`#ablaufstatus`), das Zustandswort nur für Vorlesehilfen.
 - Die Erklärung nennt Zahlen, wenn sie die Entscheidung erleichtern.
 - Der Primärbutton beschreibt die Handlung, nicht nur das Ziel: `Wertung fortsetzen` statt `Weiter`.
 - Bei einem Blocker steht die Reparaturaktion direkt daneben.
@@ -117,20 +127,18 @@ WARTET AUF EINGABE
 ```
 
 ```text
-WARTET
-3 Punkte vor dem Abschluss offen
-Offen: Ergebnisliste nicht erstellt (TSO D 5.5.5)        [Ergebnisliste anzeigen …]
-Offen: Turnierbericht fehlt (TSO C 16.3.2)               [Turnierbericht anzeigen …]
-                                [Trotzdem abschließen …] [Turnier abschließen]
+Ergebnisliste nicht erstellt (TSO D 5.5.5)               [Ergebnisliste anzeigen …]
+Turnierbericht fehlt (TSO C 16.3.2)                      [Turnierbericht anzeigen …]
+[‹ Zurück]  2 Punkte vor dem Abschluss offen  [Trotzdem abschließen …] [Turnier abschließen]
 ```
 
 Fehlende Unterlagen sind am Turnierende normale Restarbeit (`Wartet`, gelb), kein zweiter roter Kasten. Nur ein Fehler (z. B. im Wertungsgericht, mit Knopf „Wertungsgericht prüfen …“) macht den Stand `Blockiert`.
 
 ### Startwarnung (Schritte Prüfung und Check-in)
 
-Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, stehen in einem eigenen Kasten unter dem Status (`startwarnungen` in `src/kern/ablauf.h`):
+Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, stehen in einem eigenen Kasten über dem Inhalt (`startwarnungen` in `src/kern/ablauf.h`):
 
-- Voll rot („BITTE PRÜFEN – der Start bleibt möglich“): Regelverstoß im Wertungsgericht, z. B. zwei Wertungsrichter eines Vereins, für den ein Paar startet (TSO D 8.3.3), oder Wertungsrichter, die am Turniertag nicht eingecheckt sind.
+- Voll rot, ohne Überschrift: Regelverstoß im Wertungsgericht, z. B. zwei Wertungsrichter eines Vereins, für den ein Paar startet (TSO D 8.3.3), oder Wertungsrichter, die am Turniertag nicht eingecheckt sind.
 - Gelb, ohne Puls: am Turniertag ist noch gar kein Wertungsrichter eingecheckt. Wer den Check-in der Wertungsrichter nicht nutzt, bekommt keinen roten Kasten.
 - Der rote Kasten pulst dreimal im Sekundentakt, wenn er auftaucht oder sich sein Inhalt ändert, und bleibt dann ruhig stehen. Kein Dauerblinken.
 - Daneben die Reparaturaktion: „Wertungsrichter einchecken …“ bzw. „Wertungsgericht ändern …“. Der Text steht nicht noch einmal in den Hinweisen unten.
@@ -166,10 +174,8 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 
 ### Checklisten
 
-- Erledigte Punkte und offene Punkte visuell trennen.
-- Offene Punkte zuerst zeigen.
+- Nur offene Punkte zeigen; Erledigtes verschwindet aus der Liste.
 - Checkboxen nicht als Statusanzeige verwenden, wenn sie nicht vom Nutzer aktiv bearbeitet werden.
-- Abschlussstatus als eigener Banner über der Liste.
 - Offene Punkte werden nicht abgehakt. Je Zeile die passende Aktion (z. B. „Ergebnisliste anzeigen …“); Abschluss trotz offener Punkte nur über „Trotzdem abschließen …“ mit Pflicht-Begründung, die mit den offenen Punkten als Vermerk in den Turnierbericht geht.
 
 ## Prozessmuster für die Hauptabläufe

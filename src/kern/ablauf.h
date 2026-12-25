@@ -237,7 +237,7 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
 // entscheidet. Fehler = Regelverstoß im Wertungsgericht (z. B. zwei aus einem
 // Verein, TSO D 8.3.3) oder fehlende Wertungsrichter; Warnung = am Turniertag
 // ist noch gar kein Wertungsrichter eingecheckt. Was schon als Blocker
-// (weiterHindernis) im Statuskasten steht, fehlt hier. Dieselben Texte stehen
+// (weiterHindernis) in der Statuszeile steht, fehlt hier. Dieselben Texte stehen
 // auch in schrittHinweise; die Oberfläche zeigt sie nur einmal.
 struct Startwarnung {
     enum class Thema { Wertungsgericht, Anwesenheit };

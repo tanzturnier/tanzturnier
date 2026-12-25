@@ -24,7 +24,7 @@ const EN = {
   "Ausrichter": "Host",
   "Besetzung": "Officials",
   "Bitte ?turnier=<Nummer> angeben.": "Please add ?turnier=<number>.",
-  "Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet koppeln …“.": "Please enter the pairing code. It is shown on the competition computer in the competition window at the top right under “Pair tablet …”.",
+  "Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster im Reiter „Digis“ unter „Tablet koppeln …“.": "Please enter the pairing code. It is shown on the competition computer in the competition window on the “Digis” tab under “Pair tablet …”.",
   "Das hat nicht geklappt.": "That did not work.",
   "Den gemeldeten Beginn zurücknehmen?": "Undo the reported start?",
   "Der Code stimmt nicht.": "The code is not correct.",
@@ -568,7 +568,7 @@ function seiteTablet() {
     leere(wurzel);
     const k = el("form", "kopplung");
     k.appendChild(el("h1", "", T("Turnierleitung")));
-    k.appendChild(el("p", "", T("Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster oben rechts unter „Tablet koppeln …“.")));
+    k.appendChild(el("p", "", T("Bitte den Kopplungscode eingeben. Er steht am Turnierrechner im Turnierfenster im Reiter „Digis“ unter „Tablet koppeln …“.")));
     const feld = el("input", "codefeld");
     feld.type = "text"; feld.autocomplete = "off"; feld.autocapitalize = "characters"; feld.spellcheck = false;
     feld.maxLength = 16; feld.setAttribute("aria-label", T("Kopplungscode")); feld.placeholder = "Code";
