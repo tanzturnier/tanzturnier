@@ -233,6 +233,18 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
         }
         aus.push_back(p);
     }
+    // Seit 2026-12-25 neu: Disqualifizierte stehen (außer bei der WDSF) ohne Platz am Ende (C 19.1).
+    std::vector<AusgeschiedenesPaar> ohnePlatz;
+    if (verbandDesTurniers(t) != Verband::WDSF) {
+        const std::vector<int> dq = disqualifizierteBis(t, ri);
+        for (std::size_t i = 0; i < aus.size();)
+            if (std::binary_search(dq.begin(), dq.end(), aus[i].startnummer)) {
+                ohnePlatz.push_back(aus[i]);
+                aus.erase(aus.begin() + static_cast<std::ptrdiff_t>(i));
+            } else {
+                ++i;
+            }
+    }
     std::sort(aus.begin(), aus.end(), [](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
         if (a.kreuze != b.kreuze)
             return a.kreuze > b.kreuze;
@@ -249,6 +261,10 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
         }
         i = j;
     }
+    std::sort(ohnePlatz.begin(), ohnePlatz.end(), [](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
+        return a.kreuze != b.kreuze ? a.kreuze > b.kreuze : a.startnummer < b.startnummer;
+    });
+    aus.insert(aus.end(), ohnePlatz.begin(), ohnePlatz.end());
     return aus;
 }
 

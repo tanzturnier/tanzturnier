@@ -2278,6 +2278,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             const int id0 = a->zettelLeiste()->id(0);
             const int letzteZeile = z->rowCount() - 1, letzteSpalte = z->columnCount() - 1;
             z->setCurrentCell(letzteZeile, letzteSpalte);
+            tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier);
+            const bool leerBleibt = !erfasst(id0) && a->zettelStand()->text().contains(QStringLiteral("noch kein Kreuz"));
+            z->trageEin(0, 0, 1);
+            z->setCurrentCell(letzteZeile, letzteSpalte);
             tasteCode(z, Qt::Key_Return, QStringLiteral("\r"));
             const bool bleibt = a->zettelLeiste()->index() == 0 && !erfasst(id0) && z->currentRow() == 0
                                 && a->zettelStand()->text().contains(QStringLiteral("Noch nicht übernommen"));
@@ -2285,8 +2289,12 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             const bool bildAb = a->zettelLeiste()->index() == 1 && amAnfang();
             tasteCode(z, Qt::Key_PageUp);
             const bool bildAuf = a->zettelLeiste()->index() == 0 && amAnfang();
-            tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier);
-            const bool strgEingabe = erfasst(id0) && a->zettelLeiste()->index() == 1 && amAnfang();
+            z->setCurrentCell(1, 0);
+            tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier); // meldet
+            const bool gemeldet = !erfasst(id0) && a->zettelStand()->text().contains(QStringLiteral("Noch nicht übernommen"));
+            z->setCurrentCell(0, 0);
+            tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier); // übernimmt wie abgegeben
+            const bool strgEingabe = leerBleibt && gemeldet && erfasst(id0) && a->zettelLeiste()->index() == 1 && amAnfang();
             a->zettelLeiste()->waehle(0);
             z->setCurrentCell(letzteZeile, letzteSpalte);
             tasteCode(z, Qt::Key_Enter, QStringLiteral("\r"), Qt::KeypadModifier);
@@ -2666,6 +2674,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     return true;
                 };
                 const bool angeboten = a->stichrundenKnopf()->isVisibleTo(a);
+                a->stichrundenKnopf()->click(); // ansetzen, dann erst (nach dem Tanzen) erfassen
+                pruefe(tm.stichrunden.size() == 1 && tm.stichrunden.front().erfassteZettel.empty()
+                           && a->stichrundenKnopf()->text() == QStringLiteral("Stichrunde erfassen …"),
+                       QStringLiteral("Ablauf: Stichrunde wird erst angesetzt, die Zettel kommen danach"));
                 a->stichrundenKnopf()->click();
                 druckoptionenAbfangen() = alterErsatz;
                 pruefe(angeboten && a->stichrundenKnopf()->isVisibleTo(a),
@@ -3535,7 +3547,7 @@ void ajsTest()
         pruefe(text(0, 0).contains(QStringLiteral("vollständig")) && text(1, 0).contains(QStringLiteral("1 von 8")) && text(2, 0).contains(QStringLiteral("offen")),
                QStringLiteral("AJS-Wertung: nach dem Dialog neuer Stand, inzwischen eingetroffener Digi-Wert bleibt (%1 | %2 | %3)")
                    .arg(text(0, 0), text(1, 0), text(2, 0)));
-        // Doppelklick auf C / Slowfox und danach der Knopf: erster offener Zettel ist B / erster Tanz.
+        // Doppelklick auf C / Slowfox und danach der Knopf: erster offener Zettel ist A / zweiter Tanz (A 1 ist voll).
         druckoptionenAbfangen() = [&](QDialog &x) {
             for (auto *c : x.findChildren<QComboBox *>())
                 if (c->isVisibleTo(&x))
@@ -3546,8 +3558,8 @@ void ajsTest()
         const QString zelle = std::exchange(gewaehlt, QString());
         ablauf.ajsErfassenKnopf()->click();
         druckoptionenAbfangen() = nullptr;
-        pruefe(zelle.startsWith(QStringLiteral("C – ")) && zelle.contains(QStringLiteral("Slowfox")) && gewaehlt.startsWith(QStringLiteral("B – "))
-                   && gewaehlt.contains(QStringLiteral("Langsamer Walzer")),
+        pruefe(zelle.startsWith(QStringLiteral("C – ")) && zelle.contains(QStringLiteral("Slowfox")) && gewaehlt.startsWith(QStringLiteral("A – "))
+                   && gewaehlt.contains(QStringLiteral("Tango")),
                QStringLiteral("AJS-Wertung: Doppelklick öffnet den Zettel, der Knopf den ersten offenen (%1 / %2)").arg(zelle, gewaehlt));
         r.ajs = vorher;
         ablauf.zeige(0);
@@ -3748,11 +3760,13 @@ void digiAjsTest(Hauptfenster &f)
     const int neu = d.sendeAb(sa, id, anfrage(2)).status;
     pruefe(auf && leer == 0 && neu == 200 && ajsZettelstand(f.veranstaltung().turniere.front(), r, a, 0).ist == n,
            QStringLiteral("Digis (AJS): Korrektur öffnet den Zettel und nimmt ihn neu an"));
-    // Papierzettel von B über den Dialog (der erste offene Zettel), dann sendet das Digi von B.
-    druckoptionenAbfangen() = [](QDialog &x) {
+    // Papierzettel von B über den Dialog, dann sendet das Digi von B.
+    druckoptionenAbfangen() = [b](QDialog &x) {
         auto *dialog = qobject_cast<AjsRundenDialog *>(&x);
-        if (dialog)
+        if (dialog) {
+            dialog->waehleZettel(b, 0);
             dialog->tippe(0, 1, QStringLiteral("650"));
+        }
         return dialog != nullptr;
     };
     tf->ablauf()->ajsErfassenKnopf()->click();
