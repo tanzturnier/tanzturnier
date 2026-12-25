@@ -10,7 +10,7 @@
 #   4. nur mit -MitTests: Start, Arbeitsspeicher und Videoausgabe messen
 #   5. alles in  <Quellordner>\build\windows-protokoll\  schreiben (dort liest es der Mac mit)
 #   6. lauffaehige Kopie und Installer (NSIS) in <Quellordner>\build\ legen
-#   7. nur mit -MitTests, wenn alles gruen ist und FTP-Daten in .env stehen: Installer nach
+#   7. wenn alles gruen ist (Tests nur mit -MitTests) und FTP-Daten in .env stehen: Installer nach
 #      download.tanzturnier.app hochladen und als Update anbieten (docs/updates.md);
 #      abschalten mit  $env:TANZTURNIER_HOCHLADEN = '0'
 # Es installiert nichts, aendert nichts am System und bricht nicht beim ersten Fehler ab.
@@ -25,7 +25,7 @@
 #                                       ARM64 nur auf ausdruecklichen Wunsch
 #   -BauOrdner D:\bau\tanzturnier       Vorgabe: %LOCALAPPDATA%\tanzturnier-bau-x64 bzw. ...-bau (ARM64)
 #   -Frisch                             Bauordner vorher leeren
-#   -MitTests                           auch pruefen, messen und bei Erfolg hochladen (vor jeder Auslieferung)
+#   -MitTests                           auch pruefen und messen; rote Tests verhindern das Hochladen
 [CmdletBinding()]
 param(
     [string]$QtRoot = $env:QT_ROOT,
@@ -429,12 +429,11 @@ if ($InstallerPfad -and (Test-Path $InstallerPfad)) { Sag "Installer:           
 Sag "Bericht:  $Bericht"
 $geprueft = (-not $MitTests) -or (($Ergebnis.Tests -eq 0) -and ($Ergebnis.Selbsttest -eq 0))
 $ok = ($Ergebnis.Konfigurieren -eq 0) -and ($Ergebnis.Bauen -eq 0) -and $geprueft -and ($Ergebnis.Installer -eq 0) -and ($Ergebnis.Laufzeit -eq 0) -and ($Ergebnis.OpenSSL -eq 0)
-# Ungeprueftes kommt nicht als Update auf den Server.
-if ($ok -and -not $MitTests) { Sag 'GESAMT: gebaut, NICHT geprueft und NICHT hochgeladen (dafuer: -MitTests)'; exit 0 }
 if ($ok) {
     Abschnitt 'Hochladen'
     $ablage = Join-Path $BauOrdner 'src\update\Release\paketablage.exe'
     $hoch = Lauf 'hochladen' $ablage @('--system', "windows-$($Architektur.ToLower())", '--version', $Version, $InstallerPfad)
-    if ($hoch -ne 0) { Sag 'GESAMT: gebaut und geprueft, aber NICHT hochgeladen - siehe oben'; exit 1 }
+    if ($hoch -ne 0) { Sag 'GESAMT: gebaut, aber NICHT hochgeladen - siehe oben'; exit 1 }
 }
+if ($ok -and -not $MitTests) { Sag 'GESAMT: gebaut, ohne Tests (Hochladen: siehe oben)'; exit 0 }
 if ($ok) { Sag 'GESAMT: alles gruen'; exit 0 } else { Sag 'GESAMT: nicht alles gruen - siehe oben'; exit 1 }

@@ -3064,7 +3064,7 @@ void Hauptfenster::wdsfLizenzen()
 
 void Hauptfenster::wdsfHochladen()
 {
-    const bool freigegeben = kWdsfHochladenFreigegeben;
+    bool freigegeben = kWdsfHochladenFreigegeben; // nicht const: MSVC meldet sonst eine konstante Bedingung (C4127)
     if (!freigegeben || zeigtAuswahl() || m_nurAnsicht)
         return;
     const int index = gewaehltesTurnier();
