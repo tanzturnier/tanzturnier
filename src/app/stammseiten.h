@@ -8,6 +8,7 @@
 
 #include "seiten.h"
 
+class QButtonGroup;
 class QCheckBox;
 class QComboBox;
 class QLineEdit;
@@ -67,7 +68,8 @@ public:
     bool esvLaeuft() const;
 };
 
-// Zentrale Starterliste mit Suche; rechts die Angaben des gewählten Starters
+// Zentrale Starterliste mit Suche und Auswahl nach Art (Paare, Einzel, Formationen)
+// und Disziplin (Latein, Formation Latein, …); rechts die Angaben des gewählten Starters
 // und seine Teilnahme an den Turnieren (ankreuzbar). Umschaltbar auf „nach
 // Turnieren“: Turnier wählen, darunter dessen Meldungen (Startliste).
 class StarterSeite : public Seite {
@@ -82,7 +84,7 @@ public:
     QListWidget *teilnahme() const { return m_teilnahme; }
     QCheckBox *equality() const { return m_equality; }
     QLabel *zulassungHinweis() const { return m_zulassungHinweis; }
-    void waehleStarter(int id);
+    void waehleStarter(int id); // hebt die Auswahl auf, wenn sie den Starter ausblendet
     int gewaehlterStarter() const { return m_starter; }
     int neuerStarter();
     // Startnummern an alle Gemeldeten nach den Einstellungen der Veranstaltung: Dialog mit
@@ -100,11 +102,22 @@ public:
     // Umschalten der Ansicht (verändert nichts; am Arbeitsplatz frei, 2026-12-21).
     QPushButton *knopfAlle() const { return m_knopfAlle; }
     QPushButton *knopfTurniere() const { return m_knopfTurniere; }
+    // Auswahl über der Liste: Knopf je Art (-1 = alle, sonst StarterArt) und Disziplin.
+    // Verändert nichts, daher am Arbeitsplatz mitsamt der Suche frei.
+    QWidget *filterleiste() const { return m_filterleiste; }
+    QPushButton *artKnopf(int art) const;
+    QComboBox *disziplinWahl() const { return m_disziplin; }
 
 private:
     void fuelleTurnierWahl();
     void fuelleListe();
     void filtere();
+    void filterGewaehlt(); // wie filtere(); die Angaben rechts folgen der sichtbaren Liste
+    void waehleSichtbaren();
+    void fuelleDisziplinen();
+    void zaehleArten();
+    void filterAufheben();
+    int artFilter() const; // -1 = alle, sonst StarterArt
     void zeigeDetail();
     void detailGeaendert();
     void teilnahmeGeaendert(QListWidgetItem *item);
@@ -113,7 +126,9 @@ private:
     Starter *starter() const;
 
     QLineEdit *m_suche;
-    QComboBox *m_artFilter;
+    QWidget *m_filterleiste;
+    QButtonGroup *m_artFilter; // Kennung = StarterArt + 1, 0 = alle
+    QComboBox *m_disziplin;
     QTableWidget *m_liste;
     QLabel *m_zaehler;
     QWidget *m_detail;

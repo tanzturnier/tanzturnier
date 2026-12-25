@@ -42,6 +42,7 @@
 #include <QToolTip>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCompleter>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
@@ -76,6 +77,8 @@
 
 #include <algorithm>
 #include <initializer_list>
+#include <map>
+#include <optional>
 #include <tuple>
 #include <utility>
 
@@ -4725,7 +4728,60 @@ void AblaufSeite::wrAusfallDialog()
     for (const Wertungsrichter &w : m_k.v->wertungsrichter)
         if (std::find(t->wertungsrichterIds.begin(), t->wertungsrichterIds.end(), w.id) == t->wertungsrichterIds.end())
             kandidat->addItem(qs(w.kennung + " " + w.name), w.id);
-    kandidat->setCurrentIndex(-1);
+    // Jemand aus dem Saal springt ein: gleich hier eintragen, ohne den Ablauf zu verlassen.
+    const QString neuGesperrt = m_k.wertungsrichterGesperrt ? m_k.wertungsrichterGesperrt() : QString();
+    const bool nurNeu = kandidat->count() == 0 && neuGesperrt.isEmpty();
+    if (neuGesperrt.isEmpty())
+        kandidat->addItem(tr("Neue Person eintragen …"), 0); // 0 = noch ohne ID
+    kandidat->setCurrentIndex(nurNeu ? 0 : -1);
+    auto *neueName = new QLineEdit(&d);
+    auto *neueVerein = new QLineEdit(&d);
+    auto *neueLtv = new QLineEdit(&d);
+    auto *neueNation = new QLineEdit(&d);
+    auto *neuePerson = new QWidget(&d);
+    {
+        auto *z = new QHBoxLayout(neuePerson);
+        z->setContentsMargins(0, 0, 0, 0);
+        const auto feld = [&](QLineEdit *e, const QString &name, const QString &was, int dehnung) {
+            e->setObjectName(name);
+            e->setPlaceholderText(was);
+            e->setAccessibleName(was);
+            z->addWidget(e, dehnung);
+        };
+        feld(neueName, QStringLiteral("wrNeuName"), tr("Vorname Nachname"), 4);
+        feld(neueVerein, QStringLiteral("wrNeuVerein"), tr("Verein"), 4);
+        feld(neueLtv, QStringLiteral("wrNeuLtv"), tr("LTV"), 1);
+        feld(neueNation, QStringLiteral("wrNeuNation"), tr("Nation"), 1);
+    }
+    // Bekannte Vereine anbieten: Die Vereinsregel vergleicht den Namen, und LTV und Nation stehen dann schon fest.
+    std::map<QString, Verein> vereine;
+    for (const Wertungsrichter &w : m_k.v->wertungsrichter)
+        if (!w.verein.name.empty())
+            vereine.emplace(qs(w.verein.name), w.verein);
+    for (const Starter &s : m_k.v->starter)
+        if (!s.verein.name.empty())
+            vereine.emplace(qs(s.verein.name), s.verein);
+    QStringList vereinsnamen;
+    for (const auto &[name, x] : vereine)
+        vereinsnamen << name;
+    auto *vorschlag = new QCompleter(vereinsnamen, neueVerein);
+    vorschlag->setCaseSensitivity(Qt::CaseInsensitive);
+    vorschlag->setFilterMode(Qt::MatchContains);
+    neueVerein->setCompleter(vorschlag);
+    connect(neueVerein, &QLineEdit::textChanged, &d, [=](const QString &text) {
+        if (const auto v = vereine.find(text.trimmed()); v != vereine.end()) {
+            neueLtv->setText(qs(v->second.ltv));
+            neueNation->setText(qs(v->second.nation));
+        }
+    });
+    auto *neuHinweis = new QLabel(neuGesperrt.isEmpty() ? tr("Ohne Verein wird die Vereinsregel nicht geprüft. Lizenz und Verbandsnummer später unter „Wertungsrichter“ ergänzen.")
+                                                       : neuGesperrt,
+                                  &d);
+    neuHinweis->setObjectName(QStringLiteral("hinweis"));
+    neuHinweis->setWordWrap(true);
+    neuHinweis->ensurePolished();
+    neuHinweis->setMinimumHeight(neuHinweis->heightForWidth(430));
+    const auto istNeu = [=] { return kandidat->currentIndex() >= 0 && kandidat->currentData().toInt() == 0; };
     const Funktionaer *cp = chair ? findeFunktionaer(*m_k.v, t->rollen.chairmanId) : nullptr;
     auto *bestaetigt = new QCheckBox(cp ? tr("Die Chairperson %1 hat den Ersatz entschieden").arg(qs(cp->name))
                                         : tr("Entscheidung der Chairperson"),
@@ -4745,7 +4801,7 @@ void AblaufSeite::wrAusfallDialog()
         const int id = wr->currentData().toInt();
         return wr->currentIndex() >= 0 && (!dabei(ids, id) || dabei(aus, id));
     };
-    const auto wirkung = [=] {
+    const auto wirkung = [=, &d] {
         const bool nur = nurLaufend(); // sein Wechsel gilt schon, es geht nur noch um diese Runde
         for (QWidget *x : std::initializer_list<QWidget *>{weiter, ersetzen, offen})
             x->setEnabled(!nur && (x != weiter || genug) && (x != ersetzen || ersatzMoeglich));
@@ -4755,12 +4811,20 @@ void AblaufSeite::wrAusfallDialog()
         streichen->setEnabled(!nur && !offen->isChecked());
         kandidat->setEnabled(!nur && ersetzen->isChecked());
         bestaetigt->setEnabled(!nur && ersetzen->isChecked());
+        const bool neu = kandidat->isEnabled() && istNeu();
+        form->setRowVisible(neuePerson, neu);
+        form->setRowVisible(neuHinweis, neu || (kandidat->isEnabled() && !neuGesperrt.isEmpty()));
+        d.adjustSize();
     };
     connect(wr, &QComboBox::currentIndexChanged, &d, wirkung);
     connect(weiter, &QRadioButton::toggled, &d, wirkung);
     connect(ersetzen, &QRadioButton::toggled, &d, wirkung);
     connect(offen, &QRadioButton::toggled, &d, wirkung);
-    wirkung();
+    connect(kandidat, &QComboBox::currentIndexChanged, &d, wirkung);
+    connect(kandidat, &QComboBox::activated, &d, [=] {
+        if (istNeu())
+            neueName->setFocus();
+    });
     auto *grund = new QLineEdit(&d);
     grund->setObjectName(QStringLiteral("wrAusfallGrund"));
     // Umbrechende Texte brauchen im Formular eine feste Mindesthöhe, sonst schneidet es sie ab.
@@ -4799,6 +4863,8 @@ void AblaufSeite::wrAusfallDialog()
         form->addRow(QString(), weniger);
     form->addRow(QString(), ersetzen);
     form->addRow(tr("Ersatz"), kandidat);
+    form->addRow(tr("Neue Person"), neuePerson);
+    form->addRow(QString(), neuHinweis);
     form->addRow(QString(), bestaetigt);
     form->addRow(QString(), offen);
     if (streichbar)
@@ -4807,9 +4873,13 @@ void AblaufSeite::wrAusfallDialog()
     auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
     k->button(QDialogButtonBox::Ok)->setText(tr("Ausfall eintragen"));
     form->addRow(k);
+    wirkung(); // erst jetzt stehen alle Zeilen im Formular
     auto freigabe = [=] {
-        k->button(QDialogButtonBox::Ok)->setEnabled(wr->currentIndex() >= 0 && (nurLaufend() || !ersetzen->isChecked() || kandidat->currentIndex() >= 0));
+        k->button(QDialogButtonBox::Ok)->setEnabled(wr->currentIndex() >= 0
+                                                    && (nurLaufend() || !ersetzen->isChecked()
+                                                        || (istNeu() ? !neueName->text().trimmed().isEmpty() : kandidat->currentIndex() >= 0)));
     };
+    connect(neueName, &QLineEdit::textChanged, &d, freigabe);
     connect(wr, &QComboBox::currentIndexChanged, &d, freigabe);
     connect(kandidat, &QComboBox::currentIndexChanged, &d, freigabe);
     connect(ersetzen, &QRadioButton::toggled, &d, freigabe);
@@ -4827,6 +4897,22 @@ void AblaufSeite::wrAusfallDialog()
             (bestaetigt->isChecked() ? static_cast<QWidget *>(grund) : bestaetigt)->setFocus();
             return;
         }
+        if (!nurLaufend() && ersetzen->isChecked() && istNeu()) { // steht schon in der Liste: keinen zweiten Eintrag anlegen
+            const QString name = neueName->text().simplified(), verein = neueVerein->text().simplified();
+            for (const Wertungsrichter &w : m_k.v->wertungsrichter) {
+                if (qs(w.name).simplified().compare(name, Qt::CaseInsensitive) != 0
+                    || (!verein.isEmpty() && !w.verein.name.empty() && qs(w.verein.name).simplified().compare(verein, Qt::CaseInsensitive) != 0))
+                    continue;
+                const int i = kandidat->findData(w.id);
+                meldung(tr("Ersatzwertungsrichter"), i < 0 ? tr("%1 gehört schon zum Wertungsgericht dieses Turniers.").arg(qs(w.kennung + " " + w.name))
+                                                           : tr("%1 steht schon in der Liste und ist jetzt ausgewählt.").arg(qs(w.kennung + " " + w.name)));
+                if (i >= 0)
+                    kandidat->setCurrentIndex(i);
+                else
+                    neueName->setFocus();
+                return;
+            }
+        }
         d.accept();
     });
     connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
@@ -4839,7 +4925,17 @@ void AblaufSeite::wrAusfallDialog()
     }
     if (ergebnis != QDialog::Accepted)
         return;
+    t = turnier(); // während der Dialog offen war, kann ein Netzstand gekommen sein
+    r = runde();
+    if (!t || !r)
+        return;
     const int wer = wr->currentData().toInt();
+    std::optional<Wertungsrichter> neueR; // in die Liste erst, wenn der Ersatz gilt
+    if (!nurLaufend() && ersetzen->isChecked() && istNeu()) {
+        neueR = neuerWertungsrichter(*m_k.v);
+        neueR->name = neueName->text().simplified().toStdString();
+        neueR->verein = {neueVerein->text().simplified().toStdString(), neueLtv->text().trimmed().toStdString(), neueNation->text().trimmed().toUpper().toStdString()};
+    }
     QString jetztSchon; // was in der laufenden Runde geschieht
     if (streichen->isVisibleTo(&d) && streichen->isChecked() && (nurLaufend() || !offen->isChecked())) {
         jetztSchon = tr("Seine Wertungen der laufenden Runde werden gestrichen, sie wird ohne ihn zu Ende gewertet. Digis der übrigen werten weiter.");
@@ -4866,15 +4962,19 @@ void AblaufSeite::wrAusfallDialog()
             return;
     } else if (ersetzen->isChecked()
                && !frage(tr("Ersatzwertungsrichter"), tr("%1 wird aus dem Wertungsgericht genommen, %2 wertet dafür.\n%3\n\nFortfahren?")
-                                                          .arg(wr->currentText(), kandidat->currentText(),
+                                                          .arg(wr->currentText(), neueR ? qs(neueR->kennung + " " + neueR->name) : kandidat->currentText(),
                                                                jetztSchon.isEmpty() ? gerichtswechselText()
                                                                                     : tr("Der Ersatz wertet ab der nächsten Runde.") + QLatin1Char(' ') + jetztSchon),
                          tr("Ersatz einsetzen"))) {
         return;
     }
-    if (ersetzen->isChecked())
-        ersetzeWertungsrichter(wer, kandidat->currentData().toInt(), grund->text().trimmed(), bestaetigt->isChecked(), !jetztSchon.isEmpty());
-    else
+    if (ersetzen->isChecked()) {
+        if (neueR)
+            m_k.v->wertungsrichter.push_back(*neueR);
+        const int neuId = neueR ? neueR->id : kandidat->currentData().toInt();
+        if (!ersetzeWertungsrichter(wer, neuId, grund->text().trimmed(), bestaetigt->isChecked(), !jetztSchon.isEmpty()) && neueR)
+            std::erase_if(m_k.v->wertungsrichter, [neuId](const Wertungsrichter &w) { return w.id == neuId; }); // nichts bleibt zurück
+    } else
         wertungsrichterFaelltAus(wer, grund->text().trimmed(), weiter->isChecked(), !jetztSchon.isEmpty());
     fokusErfassung();
 }

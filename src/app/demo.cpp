@@ -813,6 +813,93 @@ Veranstaltung grossVeranstaltung()
     return v;
 }
 
+// Starterseite: Auswahl nach Art (Paare, Einzel, Formationen) und Disziplin.
+void starterauswahlTest()
+{
+    Veranstaltung v;
+    const auto starter = [&](StarterArt art, const char *name) {
+        Starter s;
+        s.id = static_cast<int>(v.starter.size()) + 1;
+        s.art = art;
+        (art == StarterArt::Team ? s.teamname : s.partner.nachname) = name;
+        v.starter.push_back(s);
+        return s.id;
+    };
+    const auto turnier = [&](const char *wettbewerb, const char *art, const std::vector<int> &gemeldet) {
+        Turnier t;
+        t.id = static_cast<int>(v.turniere.size()) + 1;
+        t.wettbewerbsart = wettbewerb;
+        t.turnierart = art;
+        for (const int id : gemeldet) {
+            Meldung m;
+            m.starterId = id;
+            m.startnummer = id;
+            t.meldungen.push_back(m);
+        }
+        v.turniere.push_back(t);
+    };
+    const int p1 = starter(StarterArt::Paar, "Adler"), p2 = starter(StarterArt::Paar, "Berg");
+    const int solo = starter(StarterArt::Einzel, "Clausen"), team = starter(StarterArt::Team, "Formation Nord");
+    turnier("Formation", "Latein", {team});
+    turnier("Einzel", "Latein", {p1, p2});
+    turnier("Einzel", "Standard", {p1});
+    Kontext k;
+    k.v = &v;
+    k.geaendert = [] {};
+    StarterSeite s(k);
+    s.zeige(-1);
+    const auto sichtbar = [&] {
+        std::vector<int> ids;
+        for (int z = 0; z < s.liste()->rowCount(); ++z)
+            if (!s.liste()->isRowHidden(z))
+                ids.push_back(s.liste()->item(z, 0)->data(Qt::UserRole).toInt());
+        return ids;
+    };
+    const auto disziplin = [&](const QString &anfang) {
+        for (int i = 0; i < s.disziplinWahl()->count(); ++i)
+            if (s.disziplinWahl()->itemText(i).startsWith(anfang)) {
+                s.disziplinWahl()->setCurrentIndex(i);
+                emit s.disziplinWahl()->activated(i);
+                return true;
+            }
+        return false;
+    };
+    using Ids = std::vector<int>;
+    QStringList texte;
+    for (int i = 0; i < s.disziplinWahl()->count(); ++i)
+        texte << s.disziplinWahl()->itemText(i);
+    pruefe(sichtbar().size() == 4 && s.gewaehlterStarter() == p1
+               && s.artKnopf(0)->text() == QStringLiteral("Paare (2)") && s.artKnopf(2)->text().endsWith(QStringLiteral("(1)"))
+               && texte
+                      == QStringList({QStringLiteral("Alle Disziplinen"), QStringLiteral("Latein (2)"), QStringLiteral("Standard (1)"),
+                                      QStringLiteral("Formation Latein (1)"), QStringLiteral("Ohne Meldung (1)")}),
+           QStringLiteral("Starterauswahl: Arten und Disziplinen mit Anzahl (%1)").arg(texte.join(QStringLiteral(", "))));
+    s.artKnopf(2)->click();
+    const bool formationen = sichtbar() == Ids{team} && s.gewaehlterStarter() == team;
+    s.artKnopf(1)->click();
+    const bool einzel = sichtbar() == Ids{solo} && s.gewaehlterStarter() == solo;
+    s.artKnopf(0)->click();
+    pruefe(formationen && einzel && sichtbar() == Ids({p1, p2}),
+           QStringLiteral("Starterauswahl: Formationen, Einzel und Paare getrennt, rechts der erste sichtbare Starter"));
+    const bool standard = disziplin(QStringLiteral("Standard")) && sichtbar() == Ids{p1}
+                          && s.artKnopf(-1)->text() == QStringLiteral("Alle (1)");
+    const bool leer = disziplin(QStringLiteral("Formation")) && sichtbar().empty() && s.gewaehlterStarter() == 0;
+    s.artKnopf(-1)->click();
+    const bool formation = sichtbar() == Ids{team};
+    const bool ohne = disziplin(QStringLiteral("Ohne")) && sichtbar() == Ids{solo};
+    pruefe(standard && leer && formation && ohne,
+           QStringLiteral("Starterauswahl: Disziplin und Art zusammen, ohne Treffer kein Starter gewählt"));
+    s.zeige(-1); // Abgleich im Netz: Auswahl bleibt
+    const bool bleibt = sichtbar() == Ids{solo};
+    s.waehleStarter(p2);
+    const bool aufgehoben = sichtbar().size() == 4 && s.gewaehlterStarter() == p2;
+    s.artKnopf(2)->click();
+    const int neu = s.neuerStarter();
+    const Starter *n = findeStarter(v, neu);
+    pruefe(bleibt && aufgehoben && n && n->art == StarterArt::Team && sichtbar() == Ids({team, neu}),
+           QStringLiteral("Starterauswahl: bleibt beim Abgleich, neuer Starter unter „Formationen“ ist eine Formation"));
+}
+
 // Veranstaltungsordner (in einem temporären Ordner): neu anlegen, Liste,
 // automatisch speichern über die Seiten, Turniere duplizieren/umsortieren,
 // Flächen, Panels, Wechsel und Wiederöffnen, Duplizieren der Veranstaltung,
@@ -1143,6 +1230,7 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
                             && ss->startliste()->tabelle()->rowCount() == 1;
     ss->zeigeAlle();
     pruefe(proTurnier && !ss->nachTurnieren(), QStringLiteral("Starter: Umschalten „nach Turnieren“ zeigt die Meldungen des Turniers"));
+    starterauswahlTest();
 
     // Speicherfehler: Ordner schreibgeschützt, Speichern muss sichtbar scheitern.
     const auto rechte = QFile::permissions(ordner);
@@ -2541,6 +2629,72 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             pruefe(ohneBestaetigung && ohneGrund && ersetzt && spalte && rundeBleibt && vermerkt,
                    QStringLiteral("Ablauf: Ersatz-WR nach Beginn nur durch die Chairperson, gewertete Runde unverändert, "
                                   "Vermerk (TSO D 6.2, D 8.2)"));
+        }
+        if (ersatzId && ri == 0) {
+            // Jemand aus dem Saal springt ein: im Dialog neu eintragen. „Nein“ lässt die Liste, wie sie war.
+            auto &alles = const_cast<Veranstaltung &>(f.veranstaltung());
+            const Veranstaltung sicher = alles;
+            const QString verein = QString::fromStdString(alles.wertungsrichter.front().verein.name);
+            QStringList gemeldet;
+            QString gefragt;
+            bool ja = false, felder = false, vorschlag = false;
+            a->setzeMeldung([&](const QString &, const QString &x) { gemeldet << x; });
+            a->setzeRueckfrage([&](const QString &, const QString &x) { gefragt += x; return ja; });
+            const auto einsetzen = [&](const QString &name, const QString &club) {
+                QTimer::singleShot(0, a, [&, name, club] {
+                    QWidget *d = QApplication::activeModalWidget();
+                    if (!d)
+                        return;
+                    auto *ok = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+                    auto *kandidat = d->findChild<QComboBox *>(QStringLiteral("wrAusfallKandidat"));
+                    auto *n = d->findChild<QLineEdit *>(QStringLiteral("wrNeuName"));
+                    d->findChild<QComboBox *>(QStringLiteral("wrAusfallWer"))->setCurrentIndex(0);
+                    d->findChild<QRadioButton *>(QStringLiteral("wrAusfallErsatz"))->setChecked(true);
+                    for (QCheckBox *c : d->findChildren<QCheckBox *>())
+                        c->setChecked(c->objectName() != QStringLiteral("wrAusfallStreichen"));
+                    d->findChild<QLineEdit *>(QStringLiteral("wrAusfallGrund"))->setText(QStringLiteral("Selbsttest"));
+                    const bool vorherWeg = !n->isVisibleTo(d);
+                    kandidat->setCurrentIndex(kandidat->findData(0));
+                    felder = vorherWeg && n->isVisibleTo(d) && !ok->isEnabled();
+                    n->setText(name);
+                    d->findChild<QLineEdit *>(QStringLiteral("wrNeuVerein"))->setText(club);
+                    vorschlag = d->findChild<QLineEdit *>(QStringLiteral("wrNeuLtv"))->text() == QString::fromStdString(sicher.wertungsrichter.front().verein.ltv);
+                    if (!bildPfad.isEmpty())
+                        d->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-wr-ersatz-neu.png")));
+                    ok->click();
+                    if (d->isVisible())
+                        static_cast<QDialog *>(d)->reject();
+                });
+                a->wrAusfallAktion()->trigger();
+            };
+            const int erster = t.wertungsrichterIds.front();
+            einsetzen(QStringLiteral("  Kim   Einspringer "), verein);
+            const bool nein = felder && vorschlag && f.veranstaltung().wertungsrichter.size() == sicher.wertungsrichter.size()
+                              && t.wertungsrichterIds.front() == erster && gefragt.contains(QStringLiteral("Kim Einspringer"));
+            einsetzen(QStringLiteral("ersatz selbsttest"), QString()); // sitzt seit eben im Gericht
+            const auto &pool = sicher.wertungsrichter;
+            const auto frei = std::find_if(pool.begin(), pool.end(), [&](const Wertungsrichter &w) {
+                return std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), w.id) == t.wertungsrichterIds.end();
+            });
+            if (frei != pool.end())
+                einsetzen(QString::fromStdString(frei->name).toUpper(), QString());
+            const bool doppelt = gemeldet.size() == 2 && gemeldet.front().contains(QStringLiteral("gehört schon zum Wertungsgericht"))
+                                 && gemeldet.back().contains(QStringLiteral("steht schon in der Liste"))
+                                 && f.veranstaltung().wertungsrichter.size() == sicher.wertungsrichter.size();
+            ja = true;
+            einsetzen(QStringLiteral("Kim Einspringer"), QStringLiteral("TC Nirgendwo"));
+            const Wertungsrichter &neu = f.veranstaltung().wertungsrichter.back();
+            const bool drin = f.veranstaltung().wertungsrichter.size() == sicher.wertungsrichter.size() + 1 && neu.name == "Kim Einspringer"
+                              && neu.verein.name == "TC Nirgendwo" && !neu.kennung.empty() && t.wertungsrichterIds.front() == neu.id
+                              && effektiveWertungsrichter(t, t.runden[0]).front() == erster
+                              && t.ablauf.vermerke.back().text.find("Kim Einspringer") != std::string::npos;
+            pruefe(nein, QStringLiteral("Ersatz: neue Person im Dialog, Verein ergänzt den LTV; „Nein“ lässt Liste und Gericht unverändert"));
+            pruefe(doppelt, QStringLiteral("Ersatz: wer schon in der Liste steht, wird ausgewählt statt doppelt angelegt"));
+            pruefe(drin, QStringLiteral("Ersatz: neue Person steht in der Liste, im Gericht ab der nächsten Runde und im Vermerk"));
+            alles = sicher;
+            a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+            a->setzeMeldung([](const QString &, const QString &x) { qInfo("Ablauf: %s", qPrintable(x)); });
+            a->zeige(0);
         }
         if (paare == 14 && ri == 0) {
             // Schrittbegrenzung (TSO F I 10): setzen, ersetzen, zurücknehmen; nichts bleibt stehen.

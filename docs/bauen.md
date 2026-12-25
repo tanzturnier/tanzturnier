@@ -141,4 +141,4 @@ Siehe Bericht in der Sitzung; Kurzfassung:
 
 ## CI
 
-`.github/workflows/build.yml`: Matrix macOS 14, Ubuntu 24.04, Windows 2022; Qt 6.8.3 über `jurplel/install-qt-action`; bauen, ctest, Selbsttest offscreen (Linux, macOS). **Nie ausgeführt.**
+`.github/workflows/build.yml`: Matrix macOS 14, Ubuntu 24.04, Windows 2022; Qt 6.8.3 über `jurplel/install-qt-action`; bauen, ctest, Selbsttest offscreen (Linux, macOS). Startet nur von Hand (Actions → build → Run workflow), nicht bei Push oder Pull Request. Noch kein erfolgreicher Lauf bekannt.

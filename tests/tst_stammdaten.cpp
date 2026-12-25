@@ -49,6 +49,18 @@ class TstStammdaten : public QObject {
     Q_OBJECT
 
 private slots:
+    // Ersatz aus dem Saal: nächste ID, erste freie Kennung, Liste bleibt unberührt.
+    void neuerWertungsrichterNimmtFreieKennung()
+    {
+        Veranstaltung v;
+        QCOMPARE(neuerWertungsrichter(v).kennung, std::string("A"));
+        v.wertungsrichter = {{4, "A", "Eins"}, {9, "C", "Drei"}};
+        const Wertungsrichter w = neuerWertungsrichter(v);
+        QCOMPARE(w.kennung, std::string("B"));
+        QCOMPARE(w.id, 10);
+        QCOMPARE(v.wertungsrichter.size(), size_t(2));
+    }
+
     // Sprache der Wertungsgeräte.
     void spracheDerWertungsgeraete()
     {

@@ -8845,6 +8845,38 @@ Show and print it now?</translation>
         <source>Zum Nachrücken stehen mehrere gleich platziert (Nr. %1). Danach „Sonderfall …“, „%2“ wählen.</source>
         <translation>Several couples are tied for moving up (No. %1). Then choose “Special case …”, “%2”.</translation>
     </message>
+    <message>
+        <source>Neue Person eintragen …</source>
+        <translation>Enter new person …</translation>
+    </message>
+    <message>
+        <source>Vorname Nachname</source>
+        <translation>First name Last name</translation>
+    </message>
+    <message>
+        <source>LTV</source>
+        <translation>LTV</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Nation</translation>
+    </message>
+    <message>
+        <source>Ohne Verein wird die Vereinsregel nicht geprüft. Lizenz und Verbandsnummer später unter „Wertungsrichter“ ergänzen.</source>
+        <translation>Without a club, the club rule is not checked. Add licence and association number later under “Adjudicators”.</translation>
+    </message>
+    <message>
+        <source>Neue Person</source>
+        <translation>New person</translation>
+    </message>
+    <message>
+        <source>%1 gehört schon zum Wertungsgericht dieses Turniers.</source>
+        <translation>%1 is already on the adjudicating panel of this competition.</translation>
+    </message>
+    <message>
+        <source>%1 steht schon in der Liste und ist jetzt ausgewählt.</source>
+        <translation>%1 is already in the list and is now selected.</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufplanAnsicht</name>
@@ -12432,6 +12464,10 @@ Replace the pages with the contents of the open file and update from it in futur
     <message>
         <source>Ablauf: Zettel dieses Wertungsrichters öffnen</source>
         <translation>Procedure: open this adjudicator’s sheet</translation>
+    </message>
+    <message>
+        <source>Steht die Person nicht in der Liste, trägt sie der Hauptrechner unter „Wertungsrichter“ ein.</source>
+        <translation>If the person is not in the list, the main computer adds them under “Adjudicators”.</translation>
     </message>
 </context>
 <context>
@@ -16395,20 +16431,12 @@ Differences:
         <translation>Search by name, club or number</translation>
     </message>
     <message>
-        <source>alle</source>
-        <translation>all</translation>
-    </message>
-    <message>
         <source>Paare</source>
         <translation>Couples</translation>
     </message>
     <message>
         <source>Einzel/Solo</source>
         <translation>Single/solo</translation>
-    </message>
-    <message>
-        <source>Teams/Formationen</source>
-        <translation>Teams/formations</translation>
     </message>
     <message>
         <source>Nr.</source>
@@ -16657,6 +16685,26 @@ Differences:
     <message>
         <source>Teilnahme an den Turnieren</source>
         <translation>Participation in the competitions</translation>
+    </message>
+    <message>
+        <source>Nur Starter zeigen, die in einem Turnier dieser Disziplin gemeldet sind</source>
+        <translation>Show only entrants entered in a competition of this discipline</translation>
+    </message>
+    <message>
+        <source>Alle Disziplinen</source>
+        <translation>All disciplines</translation>
+    </message>
+    <message>
+        <source>Ohne Meldung (%1)</source>
+        <translation>Not entered (%1)</translation>
+    </message>
+    <message>
+        <source>Alle</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <source>Formationen/Teams</source>
+        <translation>Formations/teams</translation>
     </message>
 </context>
 <context>
