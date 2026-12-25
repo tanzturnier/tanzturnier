@@ -183,6 +183,22 @@ void speichereExportEinstellungen(const Veranstaltung &v, const ExportEinstellun
     speichereZugang(s, p + QStringLiteral("upload/"), e.upload);
 }
 
+QString tvExportOrdner(const Veranstaltung &v)
+{
+    if (v.kennung.empty())
+        return {};
+    QSettings s;
+    return s.value(QStringLiteral("tvExport/veranstaltung/%1/ordner").arg(QString::fromStdString(v.kennung))).toString();
+}
+
+void speichereTvExportOrdner(const Veranstaltung &v, const QString &ordner)
+{
+    if (v.kennung.empty())
+        return;
+    QSettings s;
+    s.setValue(QStringLiteral("tvExport/veranstaltung/%1/ordner").arg(QString::fromStdString(v.kennung)), ordner.trimmed());
+}
+
 UploadZugang zuletztGenutzterZugang()
 {
     UploadZugang z;
