@@ -35,6 +35,29 @@ const Layout *findeLayout(const std::vector<Layout> &layouts, const std::string 
     return nullptr;
 }
 
+bool istStartnummernVorlage(const std::string &kennung)
+{
+    return kennung == kNummerStandard || istWdsfVorlage(kennung);
+}
+
+bool istWdsfVorlage(const std::string &kennung)
+{
+    return kennung == kNummerWdsf || kennung == kNummerWdsfKinder || hatWerbeflaeche(kennung);
+}
+
+bool hatWerbeflaeche(const std::string &kennung)
+{
+    return kennung == kNummerWdsfWerbung || kennung == kNummerWdsfKinderWerbung;
+}
+
+bool gueltigeStartnummernWahl(const std::vector<Layout> &layouts, const std::string &kennung)
+{
+    if (kennung == kNummerFest || istStartnummernVorlage(kennung))
+        return true;
+    const Layout *l = findeLayout(layouts, kennung);
+    return l && l->art == LayoutArt::Startnummer;
+}
+
 const LayoutBild *findeLayoutBild(const std::vector<LayoutBild> &bilder, const std::string &kennung)
 {
     if (kennung.empty())
@@ -45,9 +68,12 @@ const LayoutBild *findeLayoutBild(const std::vector<LayoutBild> &bilder, const s
     return nullptr;
 }
 
-std::vector<LayoutBild> benutzteLayoutBilder(const std::vector<Layout> &layouts, const std::vector<LayoutBild> &bilder)
+std::vector<LayoutBild> benutzteLayoutBilder(const std::vector<Layout> &layouts, const std::vector<LayoutBild> &bilder,
+                                             const std::string &werbebild)
 {
     std::set<std::string> benutzt;
+    if (!werbebild.empty())
+        benutzt.insert(werbebild);
     for (const Layout &l : layouts) {
         if (!l.hintergrund.empty())
             benutzt.insert(l.hintergrund);

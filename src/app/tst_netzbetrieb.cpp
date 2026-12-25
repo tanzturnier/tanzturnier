@@ -7,6 +7,7 @@
 #include "daten/speicher.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
+#include "netz/ankuendigung.h"
 
 #include <QDir>
 #include <QElapsedTimer>
@@ -14,6 +15,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkInterface>
+#include <QNetworkProxy>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -79,6 +83,29 @@ struct Feld {
     }
     ~Feld() { betriebe.clear(); }
 };
+
+// Programmweiter Proxy, den niemand erreicht; zählt mit, wer nach ihm fragt.
+struct ToterProxy : QNetworkProxyFactory {
+    explicit ToterProxy(int *n) : fragen(n) {}
+    QList<QNetworkProxy> queryProxy(const QNetworkProxyQuery &) override
+    {
+        ++*fragen;
+        return {QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"), 1)};
+    }
+    int *fragen;
+};
+
+// Eigene Adresse im Netz. Loopback taugt für Proxy-Prüfungen nicht: Qt
+// umgeht dort jeden Proxy von selbst.
+QHostAddress eigeneNetzadresse()
+{
+    for (const QNetworkInterface &n : QNetworkInterface::allInterfaces())
+        if (n.flags().testFlag(QNetworkInterface::IsUp) && n.flags().testFlag(QNetworkInterface::IsRunning))
+            for (const QNetworkAddressEntry &e : n.addressEntries())
+                if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && !e.ip().isLoopback() && !e.ip().isLinkLocal())
+                    return e.ip();
+    return {};
+}
 
 // Stufe 2b: Veranstaltung mit Turnieren (IDs 1 und 2) und Meldungen.
 Veranstaltung probe2b(const char *kennung, int turniere = 2, int starter = 6)
@@ -1788,6 +1815,83 @@ private slots:
         QCOMPARE(ap->verbinden(z, hr->kopplungscode()), Netzbetrieb::Verbinden::Ok);
         QTRY_VERIFY_WITH_TIMEOUT(ap->empfangen().has_value(), 8000);
         QCOMPARE(ap->empfangen()->titel, std::string("UDP-Probe"));
+    }
+
+    // Mehrplatzbetrieb läuft im lokalen Netz und darf keinen eingestellten
+    // Proxy benutzen (Suche, Hauptrechnerdienst, Sondierung, Verbindung).
+    void proxyWirdImLokalenNetzUmgangen_data()
+    {
+        QTest::addColumn<bool>("umgebung");
+        QTest::newRow("Umgebungsvariablen") << true; // wirkt nur, wo Qt sie auswertet (Linux)
+        QTest::newRow("programmweit") << false;
+    }
+    void proxyWirdImLokalenNetzUmgangen()
+    {
+        QFETCH(bool, umgebung);
+        const QHostAddress adresse = eigeneNetzadresse();
+        if (adresse.isNull())
+            QSKIP("Keine Netzadresse außer Loopback (Umgebung)");
+
+        int fragen = 0;
+        const bool system = QNetworkProxyFactory::usesSystemConfiguration();
+        QList<std::pair<QByteArray, QByteArray>> vorher; // nicht gesetzt = Null
+        for (const char *n : {"http_proxy", "https_proxy", "all_proxy", "no_proxy"})
+            vorher.append({n, qEnvironmentVariableIsSet(n) ? qgetenv(n) : QByteArray()});
+        const auto zurueck = qScopeGuard([&] {
+            QNetworkProxyFactory::setApplicationProxyFactory(nullptr);
+            QNetworkProxyFactory::setUseSystemConfiguration(system);
+            for (const auto &[n, w] : vorher)
+                w.isNull() ? qunsetenv(n.constData()) : qputenv(n.constData(), w);
+        });
+        if (umgebung) {
+            for (const char *n : {"http_proxy", "https_proxy", "all_proxy"})
+                qputenv(n, "http://127.0.0.1:1");
+            qunsetenv("no_proxy");
+            QNetworkProxyFactory::setUseSystemConfiguration(true);
+        } else {
+            QNetworkProxyFactory::setApplicationProxyFactory(new ToterProxy(&fragen)); // Qt übernimmt sie
+        }
+
+        netz::UdpKanal udp;
+        QVERIFY(udp.starte(0));
+
+        Feld f;
+        const auto anlegen = [&f](const QString &name, netz::Speichernetz &n) {
+            Netzeinstellungen e = Netzeinstellungen::laden(f.dir.filePath(name));
+            e.rechnerName = name;
+            e.dienstPort = 0;
+            auto b = std::make_unique<Netzbetrieb>(e);
+            b->setzeKanal(n.neuerKanal(b.get()));
+            b->setzeZeiten(kurz());
+            b->setzeFluechtig(true);
+            return b;
+        };
+        // Getrennte Ankündigungsnetze: es gilt allein die Adresse von Hand,
+        // das In-Speicher-Netz würde 127.0.0.1 melden.
+        netz::Speichernetz leer;
+        const auto hr = anlegen(QStringLiteral("HR"), f.netz);
+        const auto ap = anlegen(QStringLiteral("AP"), leer);
+        hr->setzeDienstAdresse(adresse);
+        QVERIFY(hr->starte());
+        QVERIFY(ap->starte());
+        Veranstaltung v = probe("kennung-A", "Ball");
+        QCOMPARE(hr->bereitstellen([&v] { return &v; }), Netzbetrieb::Bereitstellung::Ok);
+
+        QSignalSpy sondiert(ap.get(), &Netzbetrieb::sondiert);
+        ap->sondieren(adresse.toString(), hr->knoten()->dienst()->port());
+        // Bei Misserfolg weiter: die eigentliche Verbindung getrennt prüfen.
+        const bool sondierungOk = QTest::qWaitFor([&] { return !sondiert.isEmpty(); }, 3000);
+        Netzziel z;
+        z.kennung = QStringLiteral("kennung-A");
+        z.adresse = adresse.toString();
+        z.port = hr->knoten()->dienst()->port();
+        QCOMPARE(ap->verbinden(z, hr->kopplungscode()), Netzbetrieb::Verbinden::Ok);
+        const bool verbunden = QTest::qWaitFor([&] { return ap->empfangen().has_value(); }, 5000);
+        QVERIFY2(sondierungOk && verbunden,
+                 qPrintable(QStringLiteral("sondiert: %1, verbunden: %2, Proxy-Anfragen: %3")
+                                .arg(sondierungOk).arg(verbunden).arg(fragen)));
+        QCOMPARE(ap->empfangen()->titel, std::string("Ball"));
+        QCOMPARE(fragen, 0);
     }
 
     void einstellungenBleibenErhalten()

@@ -9,6 +9,11 @@
 //   eigene Datei, deren Inhalt vom Abgleichstand abweicht; entfernt wird,
 //   was im Abgleichstand steht, aber nicht mehr erzeugt wird. Bricht ein
 //   Lauf ab, holt der nächste das Fehlende nach (auch bei „nur geänderte“).
+// - Schutz fremder Inhalte: Neben den Seiten liegt eine kleine Kennungsdatei
+//   (`tanzturnier-kennung.txt`: Prüfwerte der Veranstaltung und des Rechners,
+//   nichts Lesbares). Liegt im Zielverzeichnis eine andere Veranstaltung, der
+//   Export eines anderen Rechners oder eine fremde index.html, wird nichts
+//   übertragen und nichts entfernt; überschreiben lässt sich nur im Dialog.
 // - UploadTransport: austauschbare Übertragung (curltransport.h für echte
 //   Server, in den Tests eine Attrappe). Die Logik hier kennt kein Netz.
 //
@@ -46,7 +51,8 @@ struct UploadZugang {
     int port = 0; // 0 = Vorgabe des Protokolls (22 bzw. 21)
     QString benutzer;
     QString verzeichnis;              // Zielverzeichnis auf dem Server ("" = Anmeldeverzeichnis)
-    bool veranstaltungAnhaengen = false; // Unterverzeichnis mit dem Veranstaltungsnamen
+    bool veranstaltungAnhaengen = true; // Unterverzeichnis mit dem Veranstaltungsnamen
+    QString webadresse;               // Adresse des Zielverzeichnisses im Internet ("" = unbekannt, nur für Anzeige und Link)
     QString schluesseldatei;          // nur SFTP: privater SSH-Schlüssel statt Kennwort
 
     int portOderVorgabe() const;
@@ -65,6 +71,9 @@ QString uploadVerzeichnisName(const QString &veranstaltung);
 // abschließenden "/". Führender "/" = absolut, sonst relativ zum Anmeldeverzeichnis.
 // Bestandteile "." und ".." werden verworfen.
 QString uploadZielverzeichnis(const UploadZugang &z, const QString &veranstaltung);
+// Adresse der Übersicht im Internet, samt angehängtem Veranstaltungsnamen und
+// abschließendem "/"; leer ohne gültige Webadresse. Ohne Schema gilt https.
+QString uploadWebadresse(const UploadZugang &z, const QString &veranstaltung);
 
 // Fingerabdruck eines SSH-Hostschlüssels: Base64 des SHA-256 (44 Zeichen,
 // wie ihn libcurl für die Prüfung erwartet).
@@ -84,6 +93,7 @@ struct UploadFehler {
         HostschluesselUnbekannt,
         HostschluesselGeaendert,
         Zertifikat,          // TLS-Zertifikat ungültig oder nicht vertrauenswürdig
+        FremderInhalt,       // Zielverzeichnis gehört einer anderen Veranstaltung, einem anderen Rechner oder ist fremd
         Datei,               // einzelne Datei/Verzeichnis abgelehnt (Rechte, Platz)
         Abgebrochen,
         Konfiguration,       // unvollständige Angaben, kein Kennwort, Build ohne Hochladen
@@ -95,6 +105,9 @@ struct UploadFehler {
     explicit operator bool() const { return art != Art::Keiner; }
     // Fehler, nach denen kein weiterer Versuch im selben Lauf sinnvoll ist.
     bool beendetLauf() const { return art != Art::Datei && art != Art::Keiner; }
+    // Später ohne Zutun neu versuchen? Nicht nach abgelehnter Anmeldung (der
+    // Anbieter könnte das Konto sperren) oder wenn jemand entscheiden muss.
+    bool voruebergehend() const { return art == Art::Verbindung || art == Art::Datei; }
 };
 
 // Eine Verbindung zu einem Server. Pfade sind vollständige Pfade auf dem
@@ -110,8 +123,15 @@ public:
     virtual bool legeAb(const QString &pfad, const QByteArray &inhalt, UploadFehler &fehler) = 0;
     // Entfernt eine Datei; eine schon fehlende Datei gilt als entfernt.
     virtual bool entferne(const QString &pfad, UploadFehler &fehler) = 0;
+    // Liest eine kleine Datei (Kennung, höchstens einige KB; mehr wird
+    // abgeschnitten). Fehlt sie, ist das kein Fehler: `vorhanden` = false.
+    virtual bool lies(const QString &pfad, QByteArray &inhalt, bool &vorhanden, UploadFehler &fehler) = 0;
     virtual void abbrechen() = 0;
 };
+
+// Prüft auf einer bestehenden Verbindung das Schreibrecht im Zielverzeichnis:
+// legt eine Probedatei ab und entfernt sie wieder.
+bool pruefeSchreibrecht(UploadTransport &transport, const QString &zielverzeichnis, UploadFehler &fehler);
 
 // Erzeugt die Verbindung für einen Lauf (pro Lauf eine neue).
 using UploadTransportFabrik = std::function<std::unique_ptr<UploadTransport>()>;
@@ -130,6 +150,12 @@ public:
     // `veranstaltung`: Titel für „Veranstaltungsname an Verzeichnis anhängen“.
     ServerZiel(UploadZugang zugang, QString fingerabdruck, QString veranstaltung, UploadTransportFabrik fabrik);
 
+    // Wem die Seiten im Zielverzeichnis gehören: Kennung der Veranstaltung und
+    // dieses Rechners (beliebige Texte; auf den Server gehen nur Prüfwerte).
+    void setzeHerkunft(const QString &veranstaltung, const QString &rechner);
+    // Fremden Inhalt im Zielverzeichnis überschreiben – nur nach Rückfrage im Dialog.
+    void setzeUeberschreiben(bool an) { m_ueberschreiben = an; }
+
     QString beschreibung() const override;
     // Lokaler Ordner, danach Abgleich mit dem Server. Das Ergebnis ist nur ok,
     // wenn beides gelang; Fehler beim Hochladen stehen in `fehler`.
@@ -138,12 +164,18 @@ public:
 
     // Nur der Abgleich eines schon geschriebenen lokalen Exports (Export von Hand).
     UploadAbgleich gleicheAb(const QString &zielordner, const HtmlExportErgebnis &lokal);
+    // Entfernt alles, was dieser Ordner dort veröffentlicht hat, samt Kennung.
+    UploadAbgleich nimmVomServer(const QString &zielordner);
     QString zielverzeichnis() const { return m_verzeichnis; }
 
 private:
+    UploadAbgleich gleicheAb(const QString &zielordner, const HtmlExportErgebnis &lokal, bool raeumen);
+    bool pruefeInhalt(UploadTransport &transport, bool &leer, bool eigenerStand, bool raeumen, UploadFehler &fehler);
     UploadZugang m_zugang;
     QString m_fingerabdruck;
     QString m_verzeichnis;
+    QByteArray m_veranstaltung, m_rechner; // Prüfwerte für die Kennungsdatei
+    bool m_ueberschreiben = false;
     UploadTransportFabrik m_fabrik;
     std::atomic<bool> m_abbruch{false};
     std::mutex m_mutex; // schützt m_transport gegen abbrechen() aus einem anderen Thread
@@ -152,6 +184,9 @@ private:
 
 // Name der Datei mit dem Abgleichstand im lokalen Exportordner.
 QString uploadAbgleichDatei();
+
+// Name der Kennungsdatei im Zielverzeichnis auf dem Server.
+QString uploadKennungsDatei();
 
 // Ergänzt Fehlermeldung und Ergebnis um den Abgleich (für Meldungen).
 void uebernimmAbgleich(HtmlExportErgebnis &erg, const UploadAbgleich &a);

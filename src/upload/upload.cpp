@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QUrl>
 
 #include <algorithm>
 #include <map>
@@ -19,6 +20,8 @@ namespace tz {
 namespace {
 
 const QString kAbgleich = QStringLiteral(".tanzturnier-hochgeladen");
+// Sichtbarer Name: manche FTP-Server lehnen Dateien mit führendem Punkt ab.
+const QString kKennung = QStringLiteral("tanzturnier-kennung.txt");
 
 // Nur flache, eigene Dateinamen übertragen (kein Pfad, keine versteckte Datei).
 bool uebertragbar(const QString &name)
@@ -138,6 +141,25 @@ QString uploadZielverzeichnis(const UploadZugang &z, const QString &veranstaltun
     return absolut ? QLatin1Char('/') + pfad : pfad;
 }
 
+QString uploadWebadresse(const UploadZugang &z, const QString &veranstaltung)
+{
+    QString roh = z.webadresse.trimmed();
+    if (roh.isEmpty())
+        return {};
+    if (!roh.contains(QStringLiteral("://")))
+        roh.prepend(QStringLiteral("https://"));
+    if (roh.endsWith(QStringLiteral("/index.html")))
+        roh.chop(10);
+    if (!roh.endsWith(QLatin1Char('/')))
+        roh += QLatin1Char('/');
+    const QString name = uploadVerzeichnisName(veranstaltung) + QLatin1Char('/');
+    if (z.veranstaltungAnhaengen && !roh.endsWith(QLatin1Char('/') + name))
+        roh += name;
+    const QUrl url(roh, QUrl::StrictMode);
+    const bool web = url.scheme() == QLatin1String("https") || url.scheme() == QLatin1String("http");
+    return url.isValid() && web && !url.host().isEmpty() && url.userInfo().isEmpty() ? url.toString(QUrl::FullyEncoded) : QString();
+}
+
 QString hostschluesselFingerabdruck(const QByteArray &schluessel)
 {
     return QString::fromLatin1(QCryptographicHash::hash(schluessel, QCryptographicHash::Sha256).toBase64());
@@ -159,6 +181,13 @@ Hostschluesselpruefung pruefeHostschluessel(const QString &gespeichert, const QS
 }
 
 QString uploadAbgleichDatei() { return kAbgleich; }
+QString uploadKennungsDatei() { return kKennung; }
+
+bool pruefeSchreibrecht(UploadTransport &transport, const QString &zielverzeichnis, UploadFehler &fehler)
+{
+    const QString probe = verbinde(zielverzeichnis, QStringLiteral("tanzturnier-probe.txt"));
+    return transport.legeAb(probe, "Tanzturnier: Probe\n", fehler) && transport.entferne(probe, fehler);
+}
 
 // ---------------------------------------------------------------------------
 
@@ -166,6 +195,13 @@ ServerZiel::ServerZiel(UploadZugang zugang, QString fingerabdruck, QString veran
     : m_zugang(std::move(zugang)), m_fingerabdruck(std::move(fingerabdruck)),
       m_verzeichnis(uploadZielverzeichnis(m_zugang, veranstaltung)), m_fabrik(std::move(fabrik))
 {
+    setzeHerkunft(veranstaltung, {});
+}
+
+void ServerZiel::setzeHerkunft(const QString &veranstaltung, const QString &rechner)
+{
+    m_veranstaltung = hashVon(QStringLiteral("veranstaltung|%1").arg(veranstaltung).toUtf8()).left(32).toLatin1();
+    m_rechner = hashVon(QStringLiteral("rechner|%1").arg(rechner).toUtf8()).left(32).toLatin1();
 }
 
 QString ServerZiel::beschreibung() const
@@ -197,6 +233,55 @@ HtmlExportErgebnis ServerZiel::uebernimm(const HtmlExportPlan &plan)
 
 UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExportErgebnis &lokal)
 {
+    return gleicheAb(zielordner, lokal, false);
+}
+
+UploadAbgleich ServerZiel::nimmVomServer(const QString &zielordner) { return gleicheAb(zielordner, {}, true); }
+
+// Gehört das Zielverzeichnis zu dieser Veranstaltung und diesem Rechner?
+// `leer`: dort liegt kein Export (mehr), alles ist neu zu übertragen.
+bool ServerZiel::pruefeInhalt(UploadTransport &transport, bool &leer, bool eigenerStand, bool raeumen, UploadFehler &fehler)
+{
+    leer = false;
+    const QString pfad = verbinde(m_verzeichnis, kKennung);
+    const QByteArray eigene = "Tanzturnier-Export\nveranstaltung " + m_veranstaltung + "\nrechner " + m_rechner + '\n';
+    QByteArray dort;
+    bool vorhanden = false;
+    if (!transport.lies(pfad, dort, vorhanden, fehler))
+        return false;
+    if (vorhanden && dort == eigene)
+        return true;
+    if (vorhanden && !m_ueberschreiben) {
+        const bool veranstaltungGleich = dort.contains("veranstaltung " + m_veranstaltung);
+        fehler = {UploadFehler::Art::FremderInhalt,
+                  veranstaltungGleich
+                      ? QSATZ("Diese Veranstaltung wird schon von einem anderen Rechner aus ins Netz gestellt. Damit sich die "
+                              "Rechner nicht gegenseitig überschreiben, wurde nichts übertragen.")
+                      : QSATZ("Im Zielverzeichnis liegt eine andere Veranstaltung. Damit sie erhalten bleibt, wurde nichts "
+                              "übertragen. Bitte ein eigenes Verzeichnis wählen."),
+                  {}};
+        return false;
+    }
+    if (!vorhanden) {
+        bool index = false;
+        QByteArray egal;
+        if (!transport.lies(verbinde(m_verzeichnis, QStringLiteral("index.html")), egal, index, fehler))
+            return false;
+        // Export einer älteren Programmversion: am Abgleichstand erkennbar.
+        if (index && !eigenerStand && !m_ueberschreiben) {
+            fehler = {UploadFehler::Art::FremderInhalt,
+                      QSATZ("Im Zielverzeichnis liegt schon eine index.html, die nicht von diesem Export stammt (vielleicht die "
+                            "Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen."),
+                      {}};
+            return false;
+        }
+        leer = !index;
+    }
+    return raeumen || transport.legeAb(pfad, eigene, fehler);
+}
+
+UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExportErgebnis &lokal, bool raeumen)
+{
     UploadAbgleich a;
     const QDir ordner(zielordner);
     // Eigene Dateien des aktuellen Exports: geschrieben oder unverändert stehen geblieben.
@@ -219,28 +304,32 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
     std::map<QString, QString> stand = ladeAbgleich(ordner, schluessel);
 
     // Was zu tun ist: Inhalt abweichend → hochladen; im Stand, aber nicht mehr eigen → entfernen.
+    // Entfernt wird nur, was laut Abgleichstand von hier hochgeladen wurde.
     std::vector<std::pair<QString, QByteArray>> hoch;
-    for (const QString &name : eigene) {
-        QFile f(ordner.filePath(name));
-        if (!f.open(QIODevice::ReadOnly)) {
-            a.offen << name;
-            continue;
-        }
-        QByteArray inhalt = f.readAll();
-        const auto it = stand.find(name);
-        if (it == stand.end() || it->second != hashVon(inhalt))
-            hoch.emplace_back(name, std::move(inhalt));
-    }
-    // Übersicht zuletzt: verlinkte Seiten liegen dann schon auf dem Server.
-    std::stable_partition(hoch.begin(), hoch.end(),
-                          [](const auto &e) { return !e.first.startsWith(QLatin1String("index.")); });
     QStringList weg;
-    for (const auto &[name, hash] : stand)
-        if (!eigene.count(name))
-            weg << name;
-    for (const QString &name : lokal.entfernt)
-        if (uebertragbar(name) && !eigene.count(name) && !weg.contains(name))
-            weg << name;
+    const auto stelleZusammen = [&] {
+        hoch.clear();
+        weg.clear();
+        a.offen.clear();
+        for (const QString &name : eigene) {
+            QFile f(ordner.filePath(name));
+            if (!f.open(QIODevice::ReadOnly)) {
+                a.offen << name;
+                continue;
+            }
+            QByteArray inhalt = f.readAll();
+            const auto it = stand.find(name);
+            if (it == stand.end() || it->second != hashVon(inhalt))
+                hoch.emplace_back(name, std::move(inhalt));
+        }
+        // Übersicht zuletzt: verlinkte Seiten liegen dann schon auf dem Server.
+        std::stable_partition(hoch.begin(), hoch.end(),
+                              [](const auto &e) { return !e.first.startsWith(QLatin1String("index.")); });
+        for (const auto &[name, hash] : stand)
+            if (!eigene.count(name))
+                weg << name;
+    };
+    stelleZusammen();
 
     if (a.fehler) {
         for (const auto &e : hoch)
@@ -275,6 +364,16 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
         if (!transport->verbinde(f)) {
             a.fehler = f;
             weiter = false;
+        }
+        bool leer = false;
+        if (weiter && !pruefeInhalt(*transport, leer, !stand.empty(), raeumen, f)) {
+            a.fehler = f;
+            weiter = false;
+        }
+        if (weiter && leer && !stand.empty()) {
+            // Jemand hat das Verzeichnis auf dem Server geleert: alles neu übertragen.
+            stand.clear();
+            stelleZusammen();
         }
     }
     std::size_t i = 0;
@@ -314,6 +413,9 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
                     break;
             }
         }
+        UploadFehler f;
+        if (raeumen && !a.fehler && !m_abbruch && !transport->entferne(verbinde(m_verzeichnis, kKennung), f))
+            a.fehler = f;
     }
     {
         std::lock_guard<std::mutex> sperre(m_mutex);
@@ -328,6 +430,7 @@ void uebernimmAbgleich(HtmlExportErgebnis &erg, const UploadAbgleich &a)
 {
     erg.hochgeladen = a.hochgeladen;
     erg.serverEntfernt = a.entfernt;
+    erg.erneutVersuchen = a.fehler.voruebergehend();
     if (a.fehler) {
         QString text = QStringLiteral("Hochladen: %1").arg(a.fehler.text);
         if (!a.offen.isEmpty())

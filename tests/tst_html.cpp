@@ -333,6 +333,160 @@ QStringList pruefeVerweise(const QString &ordner)
     return fehler;
 }
 
+// Erfundene, aber glaubwürdige Veranstaltung für den Beispielexport: sieben
+// Wertungsrichter, fünf Tänze, ein fertiges, ein laufendes, ein ausgefallenes
+// und zwei noch nicht begonnene Turniere, veröffentlichter Zeitplan.
+Veranstaltung beispielveranstaltung()
+{
+    Veranstaltung v;
+    v.titel = "Frühlingspokal Musterstadt";
+    v.datumVon = "2027-03-13";
+    v.datumBis = "2027-03-14";
+    v.turnierstaette = {"Stadthalle", "Hauptstraße 1", "12345", "Musterstadt"};
+    v.veranstalter.name = v.ausrichter.name = "TSC Beispiel Musterstadt";
+    v.regelwerk.tso = "2027";
+    const char *herren[] = {"Jan", "Lukas", "Felix", "Moritz", "Jonas", "Paul", "Leon", "Tim", "Erik", "Simon", "David", "Nils"};
+    const char *damen[] = {"Anna", "Lena", "Marie", "Sophie", "Clara", "Julia", "Nele", "Ida", "Mia", "Greta", "Laura", "Eva"};
+    const char *namen[] = {"Ahrens", "Becker", "Conrad", "Dietrich", "Ebert", "Falk", "Gerdes", "Hansen", "Ivers", "Jensen", "Köhler", "Lorenz",
+                           "Matthies", "Neumann", "Özdemir", "Petersen", "Quast", "Rademacher", "Schütte", "Tietjen", "Ullrich", "Vogt", "Wiechmann",
+                           "Zander", "Albers", "Brinkmann", "Claasen", "Dreyer", "Engel", "Freese", "Grote", "Hartwig", "Janssen", "Krüger", "Lehmann", "Meyer-Lüdenscheidt"};
+    const char *vereine[] = {"TSC Beispiel Musterstadt", "Grün-Gold-Club Nordstadt", "TC Blau-Weiß Hafenstadt", "TSA im SV Süderfeld", "Tanzzentrum Weststadt e. V."};
+    for (int i = 0; i < 36; ++i) {
+        Starter s;
+        s.id = i + 1;
+        s.partner = {herren[i % 12], namen[i], "", ""};
+        s.partnerin = {damen[(i * 5 + 3) % 12], namen[(i * 11 + 7) % 36], "", ""};
+        s.verein.name = vereine[(i * 3) % 5];
+        v.starter.push_back(s);
+    }
+    const char *wr[] = {"Berg, Sabine", "Dorn, Michael", "Frank, Petra", "Haas, Thomas", "Kern, Ulrike", "Lang, Stefan", "Roth, Birgit"};
+    for (int i = 0; i < 7; ++i) {
+        Wertungsrichter w;
+        w.id = i + 1;
+        w.kennung = std::string(1, static_cast<char>('A' + i));
+        w.name = wr[i];
+        w.verein.name = vereine[(i + 1) % 5];
+        v.wertungsrichter.push_back(w);
+    }
+    v.funktionaere.push_back({1, "Turnierleiter", "Nora Winter", {vereine[0], "", ""}, ""});
+    v.funktionaere.push_back({2, "Beisitzer", "Karl Sommer", {vereine[1], "", ""}, ""});
+    v.funktionaere.push_back({3, "Protokoll", "Heike Moor", {vereine[0], "", ""}, ""});
+    const std::vector<std::string> standard = {"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+    const std::vector<std::string> latein = {"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+    auto neu = [&](int id, const char *gruppe, const char *klasse, bool std, const char *tag, const char *uhr, int ab, int anzahl) {
+        Turnier t;
+        t.id = id;
+        t.startgruppe = gruppe;
+        t.startklasse = klasse;
+        t.turnierart = std ? "Standard" : "Latein";
+        t.turnierform = "OT";
+        t.datum = tag;
+        t.uhrzeit = uhr;
+        t.taenze = std ? standard : latein;
+        t.wertungsrichterIds = {1, 2, 3, 4, 5, 6, 7};
+        t.rollen.turnierleiterId = 1;
+        t.rollen.beisitzerIds = {2};
+        t.rollen.protokollId = 3;
+        for (int i = 0; i < anzahl; ++i)
+            melde(t, ab + i, 100 + ab + i);
+        return t;
+    };
+    // Güte je Paar plus kleine, feste Abweichung je Wertungsrichter und Tanz.
+    auto guete = [](int nr, int tanz, int w) { return ((nr * 37) % 23) * 4 + ((nr * 13 + tanz * 29 + w * 41 + nr * w * 7) % 47); };
+    auto kreuzrunde = [&](const Turnier &t, Rundenart art, const std::vector<int> &nummern, int ziel) {
+        Runde r;
+        r.art = art;
+        r.startnummern = nummern;
+        r.zuQualifizieren = ziel;
+        r.wertungen.assign(t.taenze.size(), std::vector<std::vector<int>>(nummern.size(), std::vector<int>(7, 0)));
+        for (std::size_t d = 0; d < t.taenze.size(); ++d)
+            for (int w = 0; w < 7; ++w) {
+                std::vector<std::size_t> i(nummern.size());
+                for (std::size_t k = 0; k < i.size(); ++k)
+                    i[k] = k;
+                std::stable_sort(i.begin(), i.end(), [&](auto a, auto b) {
+                    return guete(nummern[a], static_cast<int>(d), w) > guete(nummern[b], static_cast<int>(d), w);
+                });
+                for (int k = 0; k < ziel; ++k)
+                    r.wertungen[d][i[static_cast<std::size_t>(k)]][static_cast<std::size_t>(w)] = 1;
+            }
+        r.erfassteZettel = t.wertungsrichterIds;
+        return r;
+    };
+    auto endrunde = [&](const Turnier &t, const std::vector<int> &nummern, bool gewertet) {
+        Runde r;
+        r.art = Rundenart::Endrunde;
+        r.startnummern = nummern;
+        r.wertungen.assign(t.taenze.size(), std::vector<std::vector<int>>(nummern.size(), std::vector<int>(7, 0)));
+        for (std::size_t d = 0; gewertet && d < t.taenze.size(); ++d)
+            for (int w = 0; w < 7; ++w)
+                for (std::size_t a = 0; a < nummern.size(); ++a) {
+                    int platz = 1;
+                    for (std::size_t b = 0; b < nummern.size(); ++b) {
+                        const int ga = guete(nummern[a], static_cast<int>(d), w), gb = guete(nummern[b], static_cast<int>(d), w);
+                        platz += gb > ga || (gb == ga && b < a);
+                    }
+                    r.wertungen[d][a][static_cast<std::size_t>(w)] = platz;
+                }
+        return r;
+    };
+    auto alle = [](const Turnier &t) {
+        std::vector<int> n;
+        for (const Meldung &m : t.meldungen)
+            n.push_back(m.startnummer);
+        return n;
+    };
+
+    Turnier a = neu(1, "Hgr.", "B", true, "2027-03-13", "10:00", 1, 22);
+    a.runden.push_back(kreuzrunde(a, Rundenart::Vorrunde, alle(a), 12));
+    a.runden[0].ausfaelle.push_back({117, 3, Ausfallart::Verletzung, false, ""});
+    a.runden.push_back(kreuzrunde(a, Rundenart::Zwischenrunde, weiter(a.runden[0], 12), 6));
+    a.runden.push_back(endrunde(a, weiter(a.runden[1], 6), true));
+    a.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+    v.turniere.push_back(a);
+    Turnier b = neu(2, "Mas. II", "S", false, "2027-03-13", "13:00", 21, 14);
+    b.runden.push_back(kreuzrunde(b, Rundenart::Vorrunde, alle(b), 7));
+    b.runden.push_back(endrunde(b, weiter(b.runden[0], 6), true)); // gewertet, Siegerehrung steht aus
+    b.ablauf.zustand = Ablaufzustand::Laeuft;
+    v.turniere.push_back(b);
+    Turnier e = neu(5, "Hgr.", "A", false, "2027-03-13", "15:00", 3, 16);
+    e.runden.push_back(kreuzrunde(e, Rundenart::Vorrunde, alle(e), 8)); // alle Zettel da, Folgerunde nicht entschieden
+    e.ablauf.zustand = Ablaufzustand::Laeuft;
+    v.turniere.push_back(e);
+    Turnier c = neu(3, "Jug.", "D", true, "2027-03-13", "16:30", 30, 3);
+    c.ablauf.zustand = Ablaufzustand::Ausgefallen;
+    v.turniere.push_back(c);
+    v.turniere.push_back(neu(4, "Hgr.", "S", true, "2027-03-14", "11:00", 5, 12));
+
+    const auto block = [&](const char *titel, int dauer, const char *tag) {
+        Zeitplanposition p;
+        p.art = Positionsart::FreierBlock;
+        p.titel = titel;
+        p.dauer = dauer * 60;
+        fuegePositionEin(v, p, tag, 0, 0);
+    };
+    for (const Turnier &t : v.turniere)
+        if (t.ablauf.zustand != Ablaufzustand::Ausgefallen)
+            planeTurnierEin(v, t.id, t.datum, 0);
+    block("Siegerehrungen", 20, "2027-03-13");
+    for (Zeitplantag &tag : v.zeitplan.tage)
+        tag.beginn = tag.tag == "2027-03-13" ? "10:00" : "11:00";
+    // Was schon getanzt ist, steht auch im Zeitplan als gewesen.
+    int k = 0;
+    for (Zeitplantag &tag : v.zeitplan.tage)
+        for (Zeitplanposition &p : tag.positionen)
+            if (tag.tag == "2027-03-13") {
+                const char *zeiten[] = {"10:04", "10:45", "10:55", "11:16", "11:26", "11:41", "11:52", "13:06", "13:32"};
+                if (k + 1 < 9) {
+                    p.ist.start = std::string("2027-03-13T") + zeiten[k] + ":00";
+                    p.ist.ende = std::string("2027-03-13T") + zeiten[k + 1] + ":00";
+                    ++k;
+                }
+            }
+    veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
+    return v;
+}
+
 HtmlExportOptionen festeZeit()
 {
     HtmlExportOptionen o;
@@ -396,8 +550,8 @@ private slots:
         en.sprache = HtmlSprache::Englisch;
         QVERIFY(exportiereHtml(w, englisch.path(), en).ok);
 
-        const QString vorher = lies(einzel.filePath("turnier-7-endrunde.html"));
-        const QString nachher = lies(formation.filePath("turnier-7-endrunde.html"));
+        const QString vorher = lies(einzel.filePath("turnier-7-startliste.html"));
+        const QString nachher = lies(formation.filePath("turnier-7-startliste.html"));
         // Spaltenköpfe ersetzt; Namen aus den Daten („Paar5 Muster“) bleiben.
         const QRegularExpression kopfPaar(QStringLiteral(">Paar( / Verein)?</th>"));
         QVERIFY(vorher.contains(kopfPaar));
@@ -428,9 +582,11 @@ private slots:
             QVERIFY2(QFile::exists(dir.filePath(f)), qPrintable(f));
         QVERIFY(!QFile::exists(dir.filePath("turnier-9-endrunde.html"))); // Endrunde ohne Wertungen
         QVERIFY(!QFile::exists(dir.filePath("turnier-8-startliste.html")));
-        // Phasen-Vorgabe: Startliste nur vor dem Start, Ergebnis erst danach.
-        QVERIFY(!QFile::exists(dir.filePath("turnier-7-startliste.html")));
-        QVERIFY(!QFile::exists(dir.filePath("turnier-9-startliste.html")));
+        // Phasen-Vorgabe: Startliste bleibt stehen (alte Links), Ergebnis erst nach dem Start.
+        QVERIFY(QFile::exists(dir.filePath("turnier-7-startliste.html")));
+        QVERIFY(QFile::exists(dir.filePath("turnier-9-startliste.html")));
+        QVERIFY(QFile::exists(dir.filePath("turnier-7-wertungen.html")));
+        QVERIFY(QFile::exists(dir.filePath("paare.html")));
         const QString neu = lies(dir.filePath("turnier-10.html"));
         QVERIFY(neu.contains(QStringLiteral("href=\"turnier-10-startliste.html\"")));
         QVERIFY(!neu.contains(QStringLiteral("Rangliste")));
@@ -440,7 +596,10 @@ private slots:
         for (const QString &datei : html) {
             const QString s = lies(dir.filePath(datei));
             QVERIFY2(s.contains(QStringLiteral("<html lang=\"de\">")), qPrintable(datei));
-            QVERIFY2(s.contains(QStringLiteral("Stand: 04.10.2026, 18:30 Uhr")), qPrintable(datei));
+            // Stand oben neben der Navigation und im Fuß; keine Suchmaschinen.
+            QCOMPARE(s.count(QStringLiteral("Stand: 04.10.2026, 18:30 Uhr")), 2);
+            QVERIFY2(s.indexOf(QStringLiteral("Stand: 04.10.2026")) < s.indexOf(QStringLiteral("<main>")), qPrintable(datei));
+            QVERIFY2(s.contains(QStringLiteral("<meta name=\"robots\" content=\"noindex\">")), qPrintable(datei));
         }
         const QStringList fehler = pruefeVerweise(dir.path());
         QVERIFY2(fehler.isEmpty(), qPrintable(fehler.join(u'\n')));
@@ -464,12 +623,17 @@ private slots:
                 dqGesehen = true;
                 QVERIFY(zeile(seite, id).contains(QStringLiteral("disqualifiziert")));
             }
-            // C 16.2.2: Spalte „Geschl.“ mit der Zahl aus dem Kern
+            // C 16.2.2: Spalte „Paare geschlagen“ mit der Zahl aus dem Kern
             const QString geschlagen = z.geschlagen < 0 ? QStringLiteral("–") : QString::number(z.geschlagen);
             QVERIFY2(zeile(seite, id).contains(QStringLiteral("<td class=\"zahl\">%1</td>").arg(geschlagen)), qPrintable(id));
         }
         QVERIFY(dqGesehen);
-        QVERIFY(seite.contains(QStringLiteral("Geschl.")));
+        QVERIFY(seite.contains(QStringLiteral("Paare geschlagen")));
+        // Gegliedert nach erreichter Runde.
+        const qsizetype gruppeEr = seite.indexOf(QStringLiteral("<span>Endrunde</span>"));
+        const qsizetype gruppeZr = seite.indexOf(QStringLiteral("<span>ausgeschieden in der 1. Zwischenrunde</span>"));
+        const qsizetype gruppeVr = seite.indexOf(QStringLiteral("<span>ausgeschieden in der Vorrunde</span>"));
+        QVERIFY(gruppeEr > 0 && gruppeEr < gruppeZr && gruppeZr < gruppeVr);
         // Geteilter Platz in der Endrunde, vierstellige Startnummer vollständig.
         QCOMPARE(ersteZelle(seite, "t7-nr-1234"), QStringLiteral("1.–2."));
         QCOMPARE(ersteZelle(seite, "t7-er-1234"), QStringLiteral("1.–2."));
@@ -487,11 +651,21 @@ private slots:
             QVERIFY2(zeile(vr, QStringLiteral("t7-r1-%1").arg(nr)).contains(QStringLiteral("<td class=\"zahl\">%1</td>").arg(summen[i])),
                      qPrintable(QString::number(nr)));
         }
-        const auto aus = ausgeschiedenePaare(t, 0);
-        QVERIFY(!aus.empty());
-        for (const auto &p : aus)
-            QCOMPARE(ersteZelle(vr, QStringLiteral("t7-aus1-%1").arg(p.startnummer)),
-                     QString::fromStdString(platzText({p.platzVon, p.platzBis})));
+        // Plätze auf den Rundenseiten gleich denen der Rangliste – auch nach der
+        // Disqualifikation in der Zwischenrunde, nach der die Paare aufrücken.
+        int ausgeschieden = 0;
+        for (const auto &z : g.zeilen) {
+            if (z.letzteRunde > 1)
+                continue;
+            ++ausgeschieden;
+            const QString rs = lies(dir.filePath(QStringLiteral("turnier-7-runde-%1.html").arg(z.letzteRunde + 1)));
+            const QString platz = z.platz.ohnePlatz() ? QStringLiteral("–") : QString::fromStdString(platzText(z.platz));
+            QVERIFY2(zeile(rs, QStringLiteral("t7-r%1-%2").arg(z.letzteRunde + 1).arg(z.startnummer))
+                         .contains(QStringLiteral("<td class=\"ausgang\">%1</td>").arg(platz)),
+                     qPrintable(QString::number(z.startnummer)));
+        }
+        QCOMPARE(ausgeschieden, 8);
+        QVERIFY(vr.contains(QStringLiteral("<span>weiter in die 1. Zwischenrunde</span>")) && vr.contains(QStringLiteral("<span>ausgeschieden</span>")));
         QVERIFY(vr.contains(QStringLiteral("Kreuze je Wertungsrichter")));
         // Zwischenrunde mit Kreuzsumme: ehrlich ohne Einzelkreuze.
         const QString zr = lies(dir.filePath("turnier-7-runde-2.html"));
@@ -507,7 +681,7 @@ private slots:
         for (std::size_t d = 0; d < e.ergebnis.tanzplaetze.size(); ++d)
             for (std::size_t i = 0; i < er.startnummern.size(); ++i) {
                 const QString z = zeile(et, QStringLiteral("t7-d%1-%2").arg(d + 1).arg(er.startnummern[i]));
-                QVERIFY2(z.endsWith(QStringLiteral("<td class=\"zahl\">%1.</td>").arg(zahl(e.ergebnis.tanzplaetze[d][i]))),
+                QVERIFY2(z.contains(QStringLiteral("<td class=\"zahl platz\">%1</td>").arg(zahl(e.ergebnis.tanzplaetze[d][i]))),
                          qPrintable(z));
             }
         // Spalte 1–4 im ersten Tanz für Index 2: Anzahl und Summe der Wertungen ≤ 4.
@@ -688,7 +862,7 @@ private slots:
         QTemporaryDir dir;
         QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
         const QString lauf = lies(dir.filePath("turnier-9.html"));
-        QVERIFY(lauf.contains(QStringLiteral("läuft – Zwischenstand nach Vorrunde")));
+        QVERIFY(lauf.contains(QStringLiteral("läuft – Endrunde")) && lauf.contains(QStringLiteral("Zwischenstand nach Vorrunde")));
         QCOMPARE(ersteZelle(lauf, "t9-nr-21"), QStringLiteral("7."));
         // Disqualifiziert: ohne Platz, mit Vermerk; Paar 21 rückt deshalb auf Platz 7.
         QCOMPARE(ersteZelle(lauf, "t9-nr-22"), QStringLiteral("–"));
@@ -709,11 +883,11 @@ private slots:
         const Veranstaltung v = fixture();
         QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
         const QString lauf = lies(dir.filePath("turnier-9.html"));
-        QVERIFY(lauf.contains(QStringLiteral("läuft – Zwischenstand nach Vorrunde")));
+        QVERIFY(lauf.contains(QStringLiteral("läuft – Endrunde")) && lauf.contains(QStringLiteral("Zwischenstand nach Vorrunde")));
         for (int nr : {23, 24, 25, 26, 27, 28}) {
             QCOMPARE(ersteZelle(lauf, QStringLiteral("t9-nr-%1").arg(nr)), QStringLiteral("–"));
-            QVERIFY(zeile(lauf, QStringLiteral("t9-nr-%1").arg(nr)).contains(QStringLiteral("noch im Turnier")));
         }
+        QVERIFY(lauf.contains(QStringLiteral("<span>noch im Turnier</span>")));
         // Ohne Kreuze teilen sich die Ausgeschiedenen den Bereich der Runde.
         QCOMPARE(ersteZelle(lauf, "t9-nr-21"), QStringLiteral("7.–8."));
         QCOMPARE(ersteZelle(lauf, "t9-nr-22"), QStringLiteral("7.–8."));
@@ -725,7 +899,8 @@ private slots:
 
         // Als abgeschlossen markiert, letzte Runde nicht auswertbar: nichts „läuft“.
         const QString fo = lies(dir.filePath("turnier-12.html"));
-        QVERIFY(fo.contains(QStringLiteral("abgeschlossen – Ergebnis der Endrunde liegt nicht vor")));
+        QVERIFY(fo.contains(QStringLiteral("abgeschlossen – Ergebnis fehlt")));
+        QVERIFY(fo.contains(QStringLiteral("Das Ergebnis der Endrunde liegt nicht vor.")));
         QVERIFY(!fo.contains(QStringLiteral("läuft")));
         QVERIFY(!fo.contains(QStringLiteral("noch im Turnier")));
         QVERIFY(!fo.contains(QStringLiteral("Zwischenstand")));
@@ -877,7 +1052,7 @@ private slots:
         QVERIFY(t7.contains(QStringLiteral(">Final<")));
         QVERIFY(!t7.contains(QStringLiteral("Club 1")));
         QVERIFY(!t7.contains(QStringLiteral("WR-Club")));
-        QVERIFY(lies(dir.filePath("turnier-9.html")).contains(QStringLiteral("running – standings after First round")));
+        QVERIFY(lies(dir.filePath("turnier-9.html")).contains(QStringLiteral("running – Final")));
         // 5b: Der Turnierleiter heißt englisch nicht „Chairperson“ (das ist die Rolle nach TSO D 6).
         QVERIFY(t7.contains(QStringLiteral(">Tournament Director</th>")));
         QVERIFY(!t7.contains(QStringLiteral(">Chairperson</th>")));
@@ -895,8 +1070,8 @@ private slots:
         o.ausgefalleneNichtExportieren = true;
         QVERIFY(exportiereHtml(v, dir.path(), o).ok);
         QVERIFY(QFile::exists(dir.filePath("turnier-7-startliste.html")));
-        QVERIFY(!lies(dir.filePath("turnier-7.html")).contains(QStringLiteral("Offizielle")));
-        QVERIFY(lies(dir.filePath("turnier-9.html")).contains(QStringLiteral("Offizielle")));
+        QVERIFY(!lies(dir.filePath("turnier-7.html")).contains(QStringLiteral("Turnierleitung und Wertungsrichter")));
+        QVERIFY(lies(dir.filePath("turnier-9.html")).contains(QStringLiteral("Turnierleitung und Wertungsrichter")));
         QVERIFY(lies(dir.filePath("ergebnisse.css")).contains(QStringLiteral("--akzent:#1f5f3a")));
         // Nicht begonnen → fällt aus → wegen des zweiten Schalters gar nicht exportiert.
         QVERIFY(!QFile::exists(dir.filePath("turnier-8.html")));
@@ -978,7 +1153,6 @@ private slots:
             QVERIFY2(QFile::exists(dir.filePath(f)), f);
         // Gleiche Freigabe wie HTML: keine Endrunden-Wertungstabelle für das laufende Turnier.
         QVERIFY(!QFile::exists(dir.filePath("turnier-9-endrunde.txt")));
-        QVERIFY(!QFile::exists(dir.filePath("turnier-7-startliste.txt")));
         const QByteArray roh = liesRoh(dir.filePath("turnier-7.txt"));
         QVERIFY(roh.startsWith("\xEF\xBB\xBF"));
         const QString t7 = QString::fromUtf8(roh.mid(3));
@@ -999,13 +1173,16 @@ private slots:
         const QStringList zeilen = t7.split(u'\n');
         qsizetype kopf = -1;
         for (qsizetype i = 0; i < zeilen.size(); ++i)
-            if (zeilen[i].startsWith(QStringLiteral("Platz")) && zeilen[i].contains(QStringLiteral("Geschl.")) && kopf < 0)
+            if (zeilen[i].startsWith(QStringLiteral("Platz")) && zeilen[i].contains(QStringLiteral("Paare geschlagen")) && kopf < 0)
                 kopf = i;
         QVERIFY(kopf >= 0);
         QVERIFY(zeilen[kopf + 1].startsWith(QStringLiteral("-----")));
         const qsizetype nrEnde = zeilen[kopf].indexOf(QStringLiteral("Nr.")) + 3;
         bool gesehen = false;
+        QVERIFY(t7.contains(QStringLiteral("— ausgeschieden in der Vorrunde —")));
         for (qsizetype i = kopf + 2; i < zeilen.size() && !zeilen[i].isEmpty(); ++i) {
+            if (zeilen[i].startsWith(QStringLiteral("— "))) // Gliederung nach erreichter Runde
+                continue;
             const QRegularExpression nr(QStringLiteral("^\\S+\\s+(\\d+)\\b"));
             const auto m = nr.match(zeilen[i]);
             QVERIFY2(m.hasMatch(), qPrintable(zeilen[i]));
@@ -1017,7 +1194,7 @@ private slots:
         }
         QVERIFY(gesehen);
         const QString index = lies(dir.filePath("index.txt"));
-        QVERIFY(index.contains(QStringLiteral("läuft – Zwischenstand nach Vorrunde")));
+        QVERIFY(index.contains(QStringLiteral("läuft – Endrunde")));
         QVERIFY(index.contains(QStringLiteral("Turnierstätte: Stadthalle")));
         QVERIFY(lies(dir.filePath("turnier-7-runde-1.txt")).contains(QStringLiteral("Kreuze je Wertungsrichter")));
 
@@ -1199,7 +1376,12 @@ private slots:
         QVERIFY(!QFile::exists(dir.filePath("turnier-9.txt")));
         QVERIFY(!QFile::exists(dir.filePath("turnier-9.html")));
 
-        // Endrunde vollständig gewertet: erst jetzt erscheint die Wertungstabelle.
+        // Endrunde vollständig gewertet, Turnier noch nicht abgeschlossen: nichts
+        // verrät das Ergebnis, die Seiten sind Byte für Byte die von vorher.
+        live(9, gespeichert);
+        std::map<QString, QByteArray> vorher;
+        for (const QString &f : QDir(dir.path()).entryList({"turnier-9*"}, QDir::Files))
+            vorher[f] = liesRoh(dir.filePath(f));
         Runde &er = v.turniere[2].runden[1];
         for (std::size_t d = 0; d < er.wertungen.size(); ++d)
             for (std::size_t i = 0; i < er.wertungen[d].size(); ++i)
@@ -1208,13 +1390,99 @@ private slots:
         QVERIFY(werteEndrundeImTurnier(v.turniere[2], er).auswertbar);
         erg = live(9, gespeichert);
         QVERIFY(erg.ok);
+        QVERIFY(!erg.dateien.contains(QStringLiteral("turnier-9.html")));
+        QCOMPARE(QDir(dir.path()).entryList({"turnier-9*"}, QDir::Files).size(), static_cast<int>(vorher.size()));
+        for (const auto &[f, inhalt] : vorher)
+            QVERIFY2(liesRoh(dir.filePath(f)) == inhalt, qPrintable(f));
+        QVERIFY(lies(dir.filePath("turnier-9.html")).contains(QStringLiteral("nach der Siegerehrung")));
+        QVERIFY(!lies(dir.filePath("index.html")).contains(QStringLiteral("Paar17")));
+        // Auch der Export von Hand hält es zurück; ausdrücklich abgeschaltet nicht.
+        QTemporaryDir hand;
+        QVERIFY(exportiereHtml(v, hand.path(), festeZeit()).ok);
+        QVERIFY(!QFile::exists(hand.filePath("turnier-9-endrunde.html")));
+        HtmlExportOptionen sofort = festeZeit();
+        sofort.ergebnisErstNachAbschluss = false;
+        QVERIFY(exportiereHtml(v, hand.path(), sofort).ok);
+        QVERIFY(QFile::exists(hand.filePath("turnier-9-endrunde.html")));
+        // Mit dem Abschluss erscheint alles.
+        v.turniere[2].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        erg = live(9, gespeichert);
+        QVERIFY(erg.ok);
         QVERIFY(erg.dateien.contains(QStringLiteral("turnier-9-endrunde.txt")));
+        QVERIFY(lies(dir.filePath("index.html")).contains(QStringLiteral("Platz 1: Paar17")));
         QVERIFY(lies(dir.filePath("turnier-9.txt")).contains(QStringLiteral("Ergebnis")));
         // Unverändert: ein zweiter Lauf schreibt das Turnier nicht neu.
         erg = live(9, gespeichert);
         QVERIFY(!erg.dateien.contains(QStringLiteral("turnier-9.html")));
         QVERIFY(erg.behalten.contains(QStringLiteral("turnier-9-endrunde.txt")));
         QVERIFY(erg.dateien.contains(QStringLiteral("index.html")));
+    }
+
+    // Kreuze erst mit der angelegten Folgerunde, auch wenn schon alle Zettel da sind.
+    void kreuzeErstMitFolgerunde()
+    {
+        Veranstaltung v = fixture();
+        Turnier *t = nullptr;
+        for (Turnier &x : v.turniere)
+            if (x.id == 11)
+                t = &x;
+        QVERIFY(t);
+        Runde &r = t->runden[0];
+        for (auto &tanz : r.wertungen)
+            for (int w = 0; w < 3; ++w)
+                for (int i = 0; i < 8; ++i)
+                    tanz[static_cast<std::size_t>(i)][static_cast<std::size_t>(w)] = i < 4;
+        r.erfassteZettel = {1, 2, 3};
+        QVERIFY(kreuzrundeUnvollstaendig(*t, r).empty());
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        QString s = lies(dir.filePath("turnier-11-runde-1.html"));
+        QVERIFY(s.contains(QStringLiteral("Die Runde läuft")) && !s.contains(QStringLiteral("<td class=\"zahl\">")));
+        QVERIFY(!QFile::exists(dir.filePath("turnier-11-wertungen.html")));
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {31, 32, 33, 34};
+        er.wertungen.assign(2, std::vector<std::vector<int>>(4, std::vector<int>(3, 0)));
+        t->runden.push_back(er);
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        s = lies(dir.filePath("turnier-11-runde-1.html"));
+        QVERIFY(s.contains(QStringLiteral("<td class=\"zahl\">6</td>")) && s.contains(QStringLiteral("Kreuze je Wertungsrichter")));
+        const QString w = lies(dir.filePath("turnier-11-wertungen.html"));
+        QVERIFY(w.contains(QStringLiteral("<strong>3</strong><br><span class=\"einzeln\">ABC</span>")));
+        QVERIFY(!w.contains(QStringLiteral(">ER<"))); // Endrunde läuft
+    }
+
+    // Alle Paare A–Z und Wertungen je Paar: Verweise treffen die eigene Zeile.
+    void paareUndWertungenJePaar()
+    {
+        QTemporaryDir dir;
+        const Veranstaltung v = fixture();
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        const QString p = lies(dir.filePath("paare.html"));
+        QVERIFY(lies(dir.filePath("index.html")).contains(QStringLiteral("href=\"paare.html\"")));
+        QVERIFY(p.contains(QStringLiteral("href=\"turnier-7.html#t7-nr-1234\"")));
+        QVERIFY(p.contains(QStringLiteral("href=\"turnier-10-startliste.html#t10-sl-1\"")));
+        QVERIFY(!p.contains(QStringLiteral("turnier-8"))); // fällt aus
+        const QString t7 = lies(dir.filePath("turnier-7.html"));
+        QVERIFY(zeile(t7, "t7-nr-1234").contains(QStringLiteral("href=\"turnier-7-wertungen.html#t7-w-1234\"")));
+        const QString w = lies(dir.filePath("turnier-7-wertungen.html"));
+        const qsizetype karte = w.indexOf(QStringLiteral("id=\"t7-w-1234\""));
+        QVERIFY(karte > 0);
+        const QString k = w.mid(karte, w.indexOf(QStringLiteral("</table>"), karte) - karte);
+        QVERIFY(k.contains(QStringLiteral("Platz 1.–2. · Nr. 1234")));
+        QVERIFY(k.contains(QStringLiteral("<strong>1</strong><br><span class=\"einzeln\">1 1 1 2 2</span>"))
+                || k.contains(QStringLiteral("<strong>1</strong><br><span class=\"einzeln\">11122</span>")));
+        // Ohne Einzelwertungen gibt es die Seite nicht.
+        HtmlExportOptionen o = festeZeit();
+        o.wertungenJeWertungsrichter = false;
+        QVERIFY(exportiereHtml(v, dir.path(), o).entfernt.contains(QStringLiteral("turnier-7-wertungen.html")));
+        // Abgemeldete stehen in keiner öffentlichen Liste.
+        Veranstaltung w2 = v;
+        w2.turniere.back().meldungen[0].status = Meldestatus::Abgemeldet;
+        QVERIFY(exportiereHtml(w2, dir.path(), festeZeit()).ok);
+        QVERIFY(!lies(dir.filePath("turnier-10-startliste.html")).contains(QStringLiteral("t10-sl-1\"")));
+        const QStringList fehler = pruefeVerweise(dir.path());
+        QVERIFY2(fehler.isEmpty(), qPrintable(fehler.join(u'\n')));
     }
 
     void zeitplan()
@@ -1244,7 +1512,7 @@ private slots:
         QString s = lies(dir.filePath("zeitplan.html"));
         QVERIFY(lies(dir.filePath("index.html")).contains(QStringLiteral("href=\"zeitplan.html\"")));
         QVERIFY(s.contains(QStringLiteral("10:30")) && s.contains(QStringLiteral("Eintanzen &lt;A&gt;")));
-        QVERIFY(!s.contains(QStringLiteral("Voraussichtlich")) && !s.contains(QStringLiteral("<strong>Stand")));
+        QVERIFY(!s.contains(QStringLiteral("Erwartet")) && !s.contains(QStringLiteral("<strong>Stand")));
 
         // Turniertag: 20 Minuten später, mit deutlichem Stand; auch im Export eines einzelnen Turniers.
         QVERIFY(startePosition(v, eins, "2027-03-13T10:20:00"));
@@ -1275,8 +1543,9 @@ private slots:
             QSKIP("TZ_HTML_BEISPIEL nicht gesetzt");
         HtmlExportOptionen o;
         o.untertitel = QStringLiteral("Beispielexport mit erfundenen Daten");
+        o.zeitstempel = QDateTime(QDate(2027, 3, 13), QTime(14, 5));
         o.text = true; // Textfassung daneben (docs/html-export.md)
-        const auto erg = exportiereHtml(fixture(), QString::fromLocal8Bit(ziel), o);
+        const auto erg = exportiereHtml(beispielveranstaltung(), QString::fromLocal8Bit(ziel), o);
         QVERIFY2(erg.ok, qPrintable(erg.fehler.join(u'\n')));
     }
 };

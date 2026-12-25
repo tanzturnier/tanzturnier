@@ -2,6 +2,7 @@
 #include "anzeigenamen.h"
 
 #include "designer.h"
+#include "systemmeldung.h"
 #include "starterbezeichnung.h"
 #include "kern/stammdaten.h"
 #include "seiten.h"
@@ -92,7 +93,11 @@ LayoutWahl::LayoutWahl(const Veranstaltung &v, LayoutArt art, QWidget *eltern)
     , m_bilder(v.layoutBilder)
 {
     m_auswahl = new QComboBox(this);
-    m_auswahl->setToolTip(tr("Feste Ausgabe oder ein im Designer gestaltetes Layout"));
+    m_auswahl->setToolTip(art == LayoutArt::Urkunde
+                              ? tr("Feste Ausgabe oder ein im Designer gestaltetes Layout")
+                              : tr("Feste Vorlage oder ein im Designer gestaltetes Layout.\n"
+                                   "WDSF Kinder ist bei Juvenile I und II und Junior I Pflicht, "
+                                   "WDSF Standard gilt ab Junior II."));
     auto *designer = new QPushButton(tr("Designer …"), this);
     designer->setAutoDefault(false);
     designer->setToolTip(art == LayoutArt::Urkunde ? tr("Urkunden-Layouts gestalten") : tr("Startnummern-Layouts gestalten"));
@@ -112,8 +117,16 @@ void LayoutWahl::fuelle(const std::string &wahl)
 {
     const QSignalBlocker sperre(m_auswahl);
     m_auswahl->clear();
-    m_auswahl->addItem(m_art == LayoutArt::Urkunde ? tr("Feste Ausgabe (Einstellungen unten)") : tr("Feste Ausgabe"),
-                       kFesteAusgabe);
+    if (m_art == LayoutArt::Urkunde) {
+        m_auswahl->addItem(tr("Feste Ausgabe (Einstellungen unten)"), kFesteAusgabe);
+    } else { // die erste ist die Vorgabe
+        m_auswahl->addItem(tr("Standard – A5 quer, bis vier Ziffern"), qs(kNummerStandard));
+        m_auswahl->addItem(tr("WDSF Standard – A5 quer, zwei bis drei Ziffern"), qs(kNummerWdsf));
+        m_auswahl->addItem(tr("WDSF Kinder – 17 × 13 cm, zwei bis drei Ziffern"), qs(kNummerWdsfKinder));
+        m_auswahl->addItem(tr("WDSF Standard mit Werbefläche – 21 × 18 cm"), qs(kNummerWdsfWerbung));
+        m_auswahl->addItem(tr("WDSF Kinder mit Werbefläche – 17 × 15 cm"), qs(kNummerWdsfKinderWerbung));
+        m_auswahl->addItem(tr("Formatfüllend – A5 oder A4 quer"), kFesteAusgabe);
+    }
     for (const Layout &l : m_layouts)
         if (l.art == m_art)
             m_auswahl->addItem(qs(l.name), qs(l.kennung));
@@ -128,13 +141,14 @@ void LayoutWahl::oeffneDesigner()
     kopie.layouts = m_layouts;
     kopie.layoutBilder = m_bilder;
     const QString k = kennung();
-    LayoutDesigner d(kopie, m_art, k == kFesteAusgabe ? std::string() : k.toStdString(), this);
+    const bool eigenes = findeLayout(m_layouts, k.toStdString()) != nullptr;
+    LayoutDesigner d(kopie, m_art, eigenes ? k.toStdString() : std::string(), this);
     if (!fuehreAus(d))
         return;
     m_layouts = d.layouts();
-    m_bilder = benutzteLayoutBilder(m_layouts, d.bilder());
+    m_bilder = benutzteLayoutBilder(m_layouts, d.bilder(), m_v.startnummernWerbebild);
     m_geaendert = true;
-    fuelle(d.gewaehlt()); // das zuletzt gezeigte Profil wird gewählt
+    fuelle(d.gewaehlt().empty() ? k.toStdString() : d.gewaehlt()); // das zuletzt gezeigte Profil wird gewählt
     if (beiAenderung)
         beiAenderung();
 }
@@ -148,13 +162,14 @@ bool LayoutWahl::uebernimm(Veranstaltung &v, bool mitWahl) const
         geaendert = true;
     }
     std::string &ziel = m_art == LayoutArt::Urkunde ? v.urkundenLayout : v.startnummernLayout;
-    if (!findeLayout(v.layouts, ziel)) {
+    if (m_art == LayoutArt::Urkunde ? !findeLayout(v.layouts, ziel) : !gueltigeStartnummernWahl(v.layouts, ziel)) {
         geaendert = geaendert || !ziel.empty();
         ziel.clear();
     }
     if (mitWahl) {
         const QString k = kennung();
-        const std::string neu = k == kFesteAusgabe ? std::string() : k.toStdString();
+        const QString vorgabe = m_art == LayoutArt::Urkunde ? kFesteAusgabe : qs(kNummerStandard);
+        const std::string neu = k == vorgabe ? std::string() : k.toStdString(); // Vorgabe = leer
         geaendert = geaendert || neu != ziel;
         ziel = neu;
     }
@@ -220,8 +235,29 @@ StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWid
     m_kopf = new QLineEdit(qs(v.titel), this);
     m_fuss = new QLineEdit(this);
     m_fuss->setPlaceholderText(tr("z. B. Sponsor"));
-    form->addRow(tr("Kopfzeile"), m_kopf);
+    m_kopfText = new QLabel(tr("Kopfzeile"), this);
+    m_kopfText->setBuddy(m_kopf);
+    form->addRow(m_kopfText, m_kopf);
     form->addRow(tr("Fußzeile"), m_fuss);
+    if (const LayoutBild *b = findeLayoutBild(v.layoutBilder, v.startnummernWerbebild))
+        m_werbebild = *b;
+    auto *bildZeile = new QHBoxLayout;
+    m_bildWahl = new QPushButton(this);
+    m_bildWahl->setAutoDefault(false);
+    m_bildWahl->setToolTip(tr("Logo oder Banner für die Werbefläche der WDSF-Karten. Es wird ohne Verzerrung eingepasst "
+                              "und mit der Veranstaltung gespeichert."));
+    m_bildWeg = new QPushButton(tr("Entfernen"), this);
+    m_bildWeg->setAutoDefault(false);
+    bildZeile->addWidget(m_bildWahl, 1);
+    bildZeile->addWidget(m_bildWeg);
+    form->addRow(tr("Werbebild"), bildZeile);
+    connect(m_bildWahl, &QPushButton::clicked, this, [this] {
+        const QString pfad = QFileDialog::getOpenFileName(this, tr("Bild wählen"), QString(),
+                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
+        if (!pfad.isEmpty() && !setzeWerbebild(pfad))
+            Systemmeldung::warning(this, tr("Werbebild"), tr("Das Bild lässt sich nicht lesen."));
+    });
+    connect(m_bildWeg, &QPushButton::clicked, this, [this] { setzeWerbebild({}); });
     m_sprache = druckSpracheAuswahl(this);
     form->addRow(tr("Sprache"), m_sprache);
     m_info = new QLabel(this);
@@ -242,6 +278,29 @@ StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWid
     connect(m_a5, &QRadioButton::toggled, this, &StartnummernDialog::aktualisiere);
     m_layout->beiAenderung = [this] { aktualisiere(); };
     aktualisiere();
+}
+
+bool StartnummernDialog::setzeWerbebild(const QString &pfad)
+{
+    LayoutBild b;
+    if (!pfad.isEmpty() && !layoutBildAusDatei(pfad, b))
+        return false;
+    m_werbebild = b;
+    aktualisiere();
+    return true;
+}
+
+bool StartnummernDialog::uebernimm(Veranstaltung &v, bool angenommen) const
+{
+    bool geaendert = m_layout->uebernimm(v, angenommen);
+    if (angenommen && v.startnummernWerbebild != m_werbebild.kennung) {
+        v.startnummernWerbebild = m_werbebild.kennung;
+        if (!m_werbebild.kennung.empty() && !findeLayoutBild(v.layoutBilder, m_werbebild.kennung))
+            v.layoutBilder.push_back(m_werbebild);
+        v.layoutBilder = benutzteLayoutBilder(v.layouts, v.layoutBilder, v.startnummernWerbebild);
+        geaendert = true;
+    }
+    return geaendert;
 }
 
 Startnummernauftrag StartnummernDialog::auftrag() const
@@ -278,23 +337,47 @@ void StartnummernDialog::aktualisiere()
     m_von->setEnabled(art == 2);
     m_bis->setEnabled(art == 2);
     m_nummer->setEnabled(art == 3);
-    const Dokument d = startnummern(m_v, auftrag());
+    const std::string wahl = m_layout->kennung().toStdString();
+    const bool vorlage = istStartnummernVorlage(wahl);
+    const bool werbung = hatWerbeflaeche(wahl);
+    m_a5->setText(werbung   ? tr("eine je A4-Blatt")
+                  : vorlage ? tr("zwei je A4-Blatt") : tr("A5 quer (zwei je A4-Blatt)"));
+    m_a4->setText(vorlage ? tr("einzeln, Blatt in Kartengröße") : tr("A4 quer"));
+    // Auf WDSF-Karten steht nur die Nummer, in der Werbefläche ein Bild oder Text.
+    const bool bild = !m_werbebild.kennung.empty();
+    m_kopfText->setText(werbung ? tr("Werbetext") : tr("Kopfzeile"));
+    m_kopf->setEnabled(werbung ? !bild : !istWdsfVorlage(wahl));
+    m_fuss->setEnabled(!istWdsfVorlage(wahl));
+    m_bildWahl->setText(bild ? tr("Anderes Bild …") : tr("Bild wählen …"));
+    m_bildWahl->setEnabled(werbung);
+    m_bildWeg->setEnabled(werbung && bild);
+    Veranstaltung v = m_v; // samt der hier im Designer übernommenen Layouts
+    uebernimm(v, true);
+    const Dokument d = startnummern(v, auftrag());
+    const std::vector<int> ausserhalb = nummernAusserhalbWdsf(v, auftrag());
     if (!d.fehler.isEmpty())
         m_info->setText(kernText(d.fehler));
     else {
         const size_t anzahl = startnummernFuer(m_v, auftrag()).size();
-        QString text = tr("%1 Startnummern auf %2 Blatt").arg(anzahl).arg(d.freieSeiten.size());
+        QStringList zeilen{tr("%1 Startnummern auf %2 Blatt").arg(anzahl).arg(d.freieSeiten.size())};
+        if (!ausserhalb.empty())
+            zeilen = {tr("WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1")
+                          .arg(ausserhalb.size() == 1
+                                   ? QString::number(ausserhalb.front())
+                                   : tr("%1 und %2 weitere").arg(ausserhalb.front()).arg(ausserhalb.size() - 1))};
         std::set<int> starter; // derselbe Starter an zwei Tagen ist kein Fall für den Hinweis
         for (const Turnier *t : turniere)
             for (const Meldung &m : t->meldungen)
                 if (m.startnummer == m_nummer->value() && m.status != Meldestatus::Abgemeldet)
                     starter.insert(m.starterId);
         if (art == 3 && anzahl > 1 && starter.size() > 1)
-            text += QLatin1Char('\n')
-                    + tr("Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen "
-                         "Turnieren). Gedruckt wird ein Blatt für jeden, unterschieden in der Fußzeile.")
+            zeilen << (istWdsfVorlage(wahl)
+                           ? tr("Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen "
+                                "Turnieren). Gedruckt wird ein Blatt für jeden; auf WDSF-Karten steht nur die Nummer.")
+                           : tr("Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen "
+                                "Turnieren). Gedruckt wird ein Blatt für jeden, unterschieden in der Fußzeile."))
                           .arg(m_nummer->value());
-        m_info->setText(text);
+        m_info->setText(zeilen.join(QLatin1Char('\n')));
     }
 }
 

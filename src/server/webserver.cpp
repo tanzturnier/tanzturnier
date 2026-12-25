@@ -19,6 +19,7 @@
 #include <QJsonArray>
 #include <QHostAddress>
 #include <QJsonDocument>
+#include <QNetworkProxy>
 #include <QUrlQuery>
 #include <QWebSocket>
 
@@ -46,6 +47,7 @@ Webserver::Webserver(QObject *eltern)
 {
     m_http.setParent(this);
     m_ws.setParent(this);
+    m_ws.setProxy(QNetworkProxy::NoProxy); // wie HttpServer::oeffne
 
     // Die Rückrufe halten nur `this`; die Veranstaltung wird bei jeder
     // Anfrage aus dem Mitglied gelesen, nicht als Zeiger gemerkt.

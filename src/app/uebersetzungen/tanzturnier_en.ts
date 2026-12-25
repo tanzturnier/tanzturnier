@@ -5059,6 +5059,18 @@
         <translation>%1: existing round kept unchanged despite a different field.</translation>
     </message>
     <message>
+        <source>Diese Veranstaltung wird schon von einem anderen Rechner aus ins Netz gestellt. Damit sich die Rechner nicht gegenseitig überschreiben, wurde nichts übertragen.</source>
+        <translation>This event is already being published from another computer. Nothing was transferred, so that the computers do not overwrite each other.</translation>
+    </message>
+    <message>
+        <source>Im Zielverzeichnis liegt eine andere Veranstaltung. Damit sie erhalten bleibt, wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
+        <translation>The target directory contains another event. Nothing was transferred, so that it is preserved. Please choose a separate directory.</translation>
+    </message>
+    <message>
+        <source>Im Zielverzeichnis liegt schon eine index.html, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
+        <translation>The target directory already contains an index.html that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
+    </message>
+    <message>
         <source>WDSF-Turnier: Startnummern müssen zwischen %1 und %2 liegen (WDSF Rules D.4.5). Zu ändern: %3.</source>
         <translation>WDSF competition: start numbers must be between %1 and %2 (WDSF Rules D.4.5). To be changed: %3.</translation>
     </message>
@@ -11782,6 +11794,54 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Please first select the competition on the left whose results should go to the WDSF.</translation>
     </message>
     <message>
+        <source>Jetzt aktualisieren</source>
+        <translation>Update now</translation>
+    </message>
+    <message>
+        <source>Im Internet ansehen</source>
+        <translation>View online</translation>
+    </message>
+    <message>
+        <source>Link kopieren</source>
+        <translation>Copy link</translation>
+    </message>
+    <message>
+        <source>Einstellungen …</source>
+        <translation>Settings …</translation>
+    </message>
+    <message>
+        <source>Webseiten: werden aktualisiert …</source>
+        <translation>Web pages: updating …</translation>
+    </message>
+    <message>
+        <source>Webseiten: nicht aktualisiert!</source>
+        <translation>Web pages: not updated!</translation>
+    </message>
+    <message>
+        <source>Webseiten: nicht im Netz!</source>
+        <translation>Web pages: not online!</translation>
+    </message>
+    <message>
+        <source>Webseiten: im Netz noch Stand %1!</source>
+        <translation>Web pages: online version still from %1!</translation>
+    </message>
+    <message>
+        <source>Webseiten: noch kein Export</source>
+        <translation>Web pages: not exported yet</translation>
+    </message>
+    <message>
+        <source>Im Netz: Stand %1</source>
+        <translation>Online: as of %1</translation>
+    </message>
+    <message>
+        <source>Webseiten: Stand %1</source>
+        <translation>Web pages: as of %1</translation>
+    </message>
+    <message>
+        <source>Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.</source>
+        <translation>Saved. The web pages are not updated automatically from this copy; if needed, switch this on under “Export results as web pages …”.</translation>
+    </message>
+    <message>
         <source>Starterdaten und Startnummern, die für mehrere Turniere gelten, ändert nur der Hauptrechner (zentrale Starterliste); hier nur Meldungen dieses Turniers.</source>
         <translation>Entrant data and start numbers that apply to several competitions are changed on the main computer only (central entrant list); here only the entries of this competition.</translation>
     </message>
@@ -11933,14 +11993,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Automatic</translation>
     </message>
     <message>
-        <source>Nach jeder Runde automatisch exportieren</source>
-        <translation>Export automatically after every round</translation>
-    </message>
-    <message>
-        <source>Exportiert nach jeder entschiedenen Runde, nach dem Endrundenergebnis und beim Abschluss das Turnier mit diesen Einstellungen in den Zielordner (nur geänderte Seiten). Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner.</source>
-        <translation>Exports the competition with these settings to the destination folder after every decided round, after the result of the final and on completion (changed pages only). Nothing appears that a manual export would not show as well. Applies to this event on this computer.</translation>
-    </message>
-    <message>
         <source>Eigenes Layout</source>
         <translation>Custom layout</translation>
     </message>
@@ -12045,10 +12097,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Only possible once the event has been saved.</translation>
     </message>
     <message>
-        <source>Eingeschaltet für diese Veranstaltung auf diesem Rechner.</source>
-        <translation>Switched on for this event on this computer.</translation>
-    </message>
-    <message>
         <source>Zuletzt: %1</source>
         <translation>Last: %1</translation>
     </message>
@@ -12091,10 +12139,6 @@ Other files are left alone, but files with the same name (e.g. index.html) are o
     <message>
         <source>Fehler:</source>
         <translation>Error:</translation>
-    </message>
-    <message>
-        <source>Lädt den Export nach dem Schreiben in den Zielordner auf den Webserver des Vereins. Übertragen werden nur geänderte Dateien; nicht mehr erzeugte eigene Dateien werden auf dem Server entfernt, fremde bleiben unberührt. Gilt auch für den automatischen Export nach jeder Runde.</source>
-        <translation>After writing to the destination folder, uploads the export to the club&apos;s web server. Only changed files are transferred; the program&apos;s own files that are no longer generated are removed from the server, other files are left alone. Also applies to the automatic export after every round.</translation>
     </message>
     <message>
         <source>Nach dem Export hochladen</source>
@@ -12163,10 +12207,6 @@ Other files are left alone, but files with the same name (e.g. index.html) are o
     <message>
         <source>Zielverzeichnis</source>
         <translation>Destination directory</translation>
-    </message>
-    <message>
-        <source>Veranstaltungsname an Verzeichnis anhängen</source>
-        <translation>Append event name to directory</translation>
     </message>
     <message>
         <source>Vergessen …</source>
@@ -12319,10 +12359,6 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Connection OK.</translation>
     </message>
     <message>
-        <source>Verbindung und Anmeldung bei %1 in Ordnung (%2). Zielverzeichnis: %3 – es wird beim ersten Hochladen angelegt, falls es fehlt.</source>
-        <translation>Connection and login at %1 OK (%2). Destination directory: %3 – it is created on the first upload if it does not exist.</translation>
-    </message>
-    <message>
         <source>Anmeldeverzeichnis</source>
         <translation>Login directory</translation>
     </message>
@@ -12353,6 +12389,162 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>%1 Dateien nicht übertragen; der nächste Export holt sie nach.</source>
         <translation>%1 files not transferred; the next export catches up on them.</translation>
+    </message>
+    <message>
+        <source>Endergebnis erst nach Abschluss des Turniers zeigen (nach der Siegerehrung)</source>
+        <translation>Show the final result only once the competition is closed (after the award ceremony)</translation>
+    </message>
+    <message>
+        <source>Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde läuft. Ausgeschaltet erscheint das Ergebnis, sobald die Endrunde ausgewertet ist.</source>
+        <translation>Until the competition is closed, the pages only say that the final is in progress. When switched off, the result appears as soon as the final has been evaluated.</translation>
+    </message>
+    <message>
+        <source>In Suchmaschinen auffindbar</source>
+        <translation>Can be found in search engines</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf.</source>
+        <translation>When switched off, the pages ask search engines not to index them, so couples’ names do not stay in search results.</translation>
+    </message>
+    <message>
+        <source>Webseiten automatisch aktuell halten</source>
+        <translation>Keep web pages up to date automatically</translation>
+    </message>
+    <message>
+        <source>Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner.</source>
+        <translation>Exports after every decided round and when the competition is closed, and shortly after corrections and changes to the start list. Only changed pages are written; if “Upload after export” is switched on, they go online right away. Nothing appears that a manual export would not show as well. Applies to this event on this computer.</translation>
+    </message>
+    <message>
+        <source>Exportieren und hochladen</source>
+        <translation>Export and upload</translation>
+    </message>
+    <message>
+        <source>Hochladen läuft</source>
+        <translation>Upload in progress</translation>
+    </message>
+    <message>
+        <source>Die Seiten werden noch hochgeladen. Schließen bricht das ab; im Netz bliebe dann ein unvollständiger Stand, bis erneut hochgeladen wird.</source>
+        <translation>The pages are still being uploaded. Closing cancels this; the online version would then stay incomplete until the next upload.</translation>
+    </message>
+    <message>
+        <source>Trotzdem schließen</source>
+        <translation>Close anyway</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet für diese Veranstaltung auf diesem Rechner, mit Hochladen.</source>
+        <translation>Switched on for this event on this computer, with upload.</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet für diese Veranstaltung auf diesem Rechner, nur in den Zielordner (Hochladen: siehe Reiter „Hochladen“).</source>
+        <translation>Switched on for this event on this computer, target folder only (for uploading see the “Upload” tab).</translation>
+    </message>
+    <message>
+        <source>Seiten geschrieben, noch nicht im Netz.</source>
+        <translation>Pages written, not online yet.</translation>
+    </message>
+    <message>
+        <source>von Hand exportiert</source>
+        <translation>exported manually</translation>
+    </message>
+    <message>
+        <source>Export von Hand fehlgeschlagen</source>
+        <translation>manual export failed</translation>
+    </message>
+    <message>
+        <source>Lädt den Export nach dem Schreiben in den Zielordner auf den Webserver des Vereins. Die Zugangsdaten nennt der Anbieter der Vereinsseite, meist unter „FTP“ oder „SSH“. Bietet er beides an, nehmen Sie SFTP; steht dort nur „FTP“, nehmen Sie FTPES. Fremde Dateien auf dem Server bleiben unberührt. Gilt auch, wenn die Webseiten automatisch aktuell gehalten werden.</source>
+        <translation>Uploads the export to the club’s web server after writing it to the target folder. The provider of the club website lists the access data, usually under “FTP” or “SSH”. If both are offered, use SFTP; if only “FTP” is mentioned, use FTPES. Other files on the server are not touched. Also applies when the web pages are kept up to date automatically.</translation>
+    </message>
+    <message>
+        <source>Eigenes Unterverzeichnis für diese Veranstaltung (empfohlen)</source>
+        <translation>Separate subdirectory for this event (recommended)</translation>
+    </message>
+    <message>
+        <source>z. B. https://www.example.de/ergebnisse</source>
+        <translation>e.g. https://www.example.org/results</translation>
+    </message>
+    <message>
+        <source>Unter dieser Adresse ist das Zielverzeichnis im Internet zu sehen. Nur für „Ansehen“ und „Link kopieren“.</source>
+        <translation>The address at which the target directory can be seen online. Only used for “View” and “Copy link”.</translation>
+    </message>
+    <message>
+        <source>Ansehen</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <source>Link kopieren</source>
+        <translation>Copy link</translation>
+    </message>
+    <message>
+        <source>Adresse im Internet</source>
+        <translation>Web address</translation>
+    </message>
+    <message>
+        <source>Erweitert</source>
+        <translation>Advanced</translation>
+    </message>
+    <message>
+        <source>Vom Server nehmen …</source>
+        <translation>Remove from server …</translation>
+    </message>
+    <message>
+        <source>Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server.</source>
+        <translation>Removes the pages of this event that were uploaded from here from the server.</translation>
+    </message>
+    <message>
+        <source>Link kopiert.</source>
+        <translation>Link copied.</translation>
+    </message>
+    <message>
+        <source>Verbindung, Anmeldung und Schreibrecht bei %1 in Ordnung (%2). Zielverzeichnis: %3.</source>
+        <translation>Connection, login and write permission at %1 are fine (%2). Target directory: %3.</translation>
+    </message>
+    <message>
+        <source>Kein Schreibrecht.</source>
+        <translation>No write permission.</translation>
+    </message>
+    <message>
+        <source>Die Anmeldung klappt, aber im Zielverzeichnis lässt sich nichts ablegen. Bitte das Zielverzeichnis prüfen. %1</source>
+        <translation>Login works, but nothing can be stored in the target directory. Please check the target directory. %1</translation>
+    </message>
+    <message>
+        <source>Vom Server nehmen</source>
+        <translation>Remove from server</translation>
+    </message>
+    <message>
+        <source>Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien im Zielordner auf diesem Rechner bleiben. Das automatische Aktualisieren wird ausgeschaltet.</source>
+        <translation>Remove the pages of this event from the server? Old links will no longer work. The files in the target folder on this computer remain. Automatic updating is switched off.</translation>
+    </message>
+    <message>
+        <source>Entferne die Seiten von %1 …</source>
+        <translation>Removing the pages from %1 …</translation>
+    </message>
+    <message>
+        <source>Entfernen gescheitert: %1</source>
+        <translation>Removal failed: %1</translation>
+    </message>
+    <message>
+        <source>Von hier aus wurde dort noch nichts hochgeladen.</source>
+        <translation>Nothing has been uploaded there from here yet.</translation>
+    </message>
+    <message>
+        <source>%1 Dateien von %2 entfernt.</source>
+        <translation>%1 files removed from %2.</translation>
+    </message>
+    <message>
+        <source>von Hand hochgeladen nach %1</source>
+        <translation>uploaded manually to %1</translation>
+    </message>
+    <message>
+        <source>Zielverzeichnis gehört nicht zu diesem Export</source>
+        <translation>Target directory does not belong to this export</translation>
+    </message>
+    <message>
+        <source>Trotzdem überschreiben? Gleichnamige Dateien dort (z. B. index.html) gehen verloren.</source>
+        <translation>Overwrite anyway? Files of the same name there (e.g. index.html) will be lost.</translation>
+    </message>
+    <message>
+        <source>Trotzdem überschreiben</source>
+        <translation>Overwrite anyway</translation>
     </message>
 </context>
 <context>
@@ -12893,8 +13085,34 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
         <translation>Fixed output (settings below)</translation>
     </message>
     <message>
-        <source>Feste Ausgabe</source>
-        <translation>Fixed output</translation>
+        <source>Feste Vorlage oder ein im Designer gestaltetes Layout.
+WDSF Kinder ist bei Juvenile I und II und Junior I Pflicht, WDSF Standard gilt ab Junior II.</source>
+        <translation>Fixed template or a layout made in the designer.
+WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard applies from Junior II.</translation>
+    </message>
+    <message>
+        <source>Standard – A5 quer, bis vier Ziffern</source>
+        <translation>Standard – A5 landscape, up to four digits</translation>
+    </message>
+    <message>
+        <source>WDSF Standard – A5 quer, zwei bis drei Ziffern</source>
+        <translation>WDSF Standard – A5 landscape, two to three digits</translation>
+    </message>
+    <message>
+        <source>WDSF Kinder – 17 × 13 cm, zwei bis drei Ziffern</source>
+        <translation>WDSF Children – 17 × 13 cm, two to three digits</translation>
+    </message>
+    <message>
+        <source>Formatfüllend – A5 oder A4 quer</source>
+        <translation>Full size – A5 or A4 landscape</translation>
+    </message>
+    <message>
+        <source>WDSF Standard mit Werbefläche – 21 × 18 cm</source>
+        <translation>WDSF Standard with advertising area – 21 × 18 cm</translation>
+    </message>
+    <message>
+        <source>WDSF Kinder mit Werbefläche – 17 × 15 cm</source>
+        <translation>WDSF Children with advertising area – 17 × 15 cm</translation>
     </message>
 </context>
 <context>
@@ -12997,6 +13215,18 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
     <message>
         <source>Automatischer Webseiten-Export fehlgeschlagen (%1, %2): %3</source>
         <translation>Automatic web page export failed (%1, %2): %3</translation>
+    </message>
+    <message>
+        <source>Die Webseiten werden noch aktualisiert. „Abbrechen“ lässt den alten Stand im Netz.</source>
+        <translation>The web pages are still being updated. “Cancel” leaves the old version online.</translation>
+    </message>
+    <message>
+        <source>ganze Veranstaltung</source>
+        <translation>whole event</translation>
+    </message>
+    <message>
+        <source>Neuer Versuch in %1 min.</source>
+        <translation>Next attempt in %1 min.</translation>
     </message>
 </context>
 <context>
@@ -13953,6 +14183,10 @@ The file is moved to the folder “verworfen” and kept there.</translation>
         <source>„%1“</source>
         <translation>“%1”</translation>
     </message>
+    <message>
+        <source>Änderung nicht verteilt</source>
+        <translation>Change not distributed</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -14271,6 +14505,14 @@ Prüfen: beide Rechner im selben Netz, Firewall am Hauptrechner (Port %3/TCP erl
         <translation>The main computer “%1” at %2:%3 is not reachable. The program keeps trying in the background.
 
 Check: both computers on the same network, firewall on the main computer (allow port %3/TCP), correct address.</translation>
+    </message>
+    <message>
+        <source>Am Hauptrechner geändert</source>
+        <translation>Changed on the main computer</translation>
+    </message>
+    <message>
+        <source>Es wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort.</source>
+        <translation>It was changed on the main computer during the interruption. The version from there now applies.</translation>
     </message>
 </context>
 <context>
@@ -14671,6 +14913,10 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>, frei ist zum Beispiel Nr. %1</source>
         <translation>, for example No. %1 is free</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet. Nichts gespeichert: bitte dort die Seite verlassen und hier noch einmal speichern.</source>
+        <translation>“%1” is being edited on %2. Nothing was saved: please leave the page there and save here again.</translation>
     </message>
     <message>
         <source>Die Startnummer %1 ist inzwischen vergeben. Bitte den Dialog schließen und neu öffnen.</source>
@@ -15661,6 +15907,10 @@ Differences:
         <translation>An automatic backup is not possible (event not saved yet or backup switched off); the previous numbers cannot be restored then.</translation>
     </message>
     <message>
+        <source>Einstellungen oder Meldungen haben sich inzwischen geändert. Es wurde nichts vergeben; bitte die Vorschau noch einmal prüfen.</source>
+        <translation>Settings or entries have changed in the meantime. Nothing was assigned; please check the preview again.</translation>
+    </message>
+    <message>
         <source>Die Sicherung vor dem Vergeben ist fehlgeschlagen; die Nummern bleiben unverändert.
 
 %1</source>
@@ -15679,6 +15929,10 @@ Differences:
     <message>
         <source>Art nicht geändert: Die Nummer trägt dort schon ein anderer Starter. Zuerst die Nummer ändern.</source>
         <translation>Type not changed: another starter of that type already has this number. Change the number first.</translation>
+    </message>
+    <message>
+        <source>Teilnahme an den Turnieren</source>
+        <translation>Participation in the competitions</translation>
     </message>
 </context>
 <context>
@@ -16109,6 +16363,10 @@ Differences:
         <translation>Deletes the entry from this competition, including marks already entered (with confirmation). To withdraw an entry, use the “Entry” column.</translation>
     </message>
     <message>
+        <source>„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.</source>
+        <translation>“%1” is being edited on %2; close it there first.</translation>
+    </message>
+    <message>
         <source>Startnummer %1 ist an diesem Turniertag schon vergeben.</source>
         <translation>Start number %1 is already taken on this competition day.</translation>
     </message>
@@ -16204,8 +16462,68 @@ Differences:
         <translation>%1 start numbers on %2 sheets</translation>
     </message>
     <message>
+        <source>zwei je A4-Blatt</source>
+        <translation>two per A4 sheet</translation>
+    </message>
+    <message>
+        <source>einzeln, Blatt in Kartengröße</source>
+        <translation>single, sheet in card size</translation>
+    </message>
+    <message>
+        <source>WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1</source>
+        <translation>WDSF: start numbers have two to three digits. Not permitted: %1</translation>
+    </message>
+    <message>
+        <source>%1 und %2 weitere</source>
+        <translation>%1 and %2 more</translation>
+    </message>
+    <message>
+        <source>Logo oder Banner für die Werbefläche der WDSF-Karten. Es wird ohne Verzerrung eingepasst und mit der Veranstaltung gespeichert.</source>
+        <translation>Logo or banner for the advertising area of the WDSF cards. It is fitted without distortion and saved with the event.</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Werbebild</source>
+        <translation>Advertising image</translation>
+    </message>
+    <message>
+        <source>Bild wählen</source>
+        <translation>Choose image</translation>
+    </message>
+    <message>
+        <source>Bilder (*.png *.jpg *.jpeg)</source>
+        <translation>Images (*.png *.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <source>Das Bild lässt sich nicht lesen.</source>
+        <translation>The image cannot be read.</translation>
+    </message>
+    <message>
+        <source>eine je A4-Blatt</source>
+        <translation>one per A4 sheet</translation>
+    </message>
+    <message>
+        <source>Werbetext</source>
+        <translation>Advertising text</translation>
+    </message>
+    <message>
+        <source>Anderes Bild …</source>
+        <translation>Other image …</translation>
+    </message>
+    <message>
+        <source>Bild wählen …</source>
+        <translation>Choose image …</translation>
+    </message>
+    <message>
         <source>Alle Turniere am %1</source>
         <translation>All competitions on %1</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen Turnieren). Gedruckt wird ein Blatt für jeden; auf WDSF-Karten steht nur die Nummer.</source>
+        <translation>No. %1 is worn by several entrants (couple and solo dancer, on different days or in different competitions). One sheet is printed for each; WDSF cards show the number only.</translation>
     </message>
     <message>
         <source>Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen Turnieren). Gedruckt wird ein Blatt für jeden, unterschieden in der Fußzeile.</source>

@@ -97,16 +97,21 @@ QByteArray url(const UploadZugang &z, const QString &pfad, bool verzeichnis)
         .toUtf8();
 }
 
-// Pfad für einen Befehl (CURLOPT_QUOTE), in Anführungszeichen für SFTP.
-QByteArray befehlsPfad(const UploadZugang &z, const QString &pfad)
+// Absoluter Pfad für einen Befehl (CURLOPT_QUOTE), für SFTP in
+// Anführungszeichen. libcurl löst "/~/" in Anführungszeichen nicht auf, und
+// eine wiederverwendete FTP-Verbindung steht noch im Verzeichnis der letzten
+// Datei: relative Pfade deshalb hier mit dem Anmeldeverzeichnis ergänzen.
+QByteArray befehlsPfad(const UploadZugang &z, const QString &pfad, const QString &anmeldeverzeichnis)
 {
+    QString p = pfad;
+    if (!p.startsWith(QLatin1Char('/')))
+        p = anmeldeverzeichnis + (anmeldeverzeichnis.endsWith(QLatin1Char('/')) ? QString() : QStringLiteral("/")) + p;
     if (sftp(z)) {
-        QString p = pfad.startsWith(QLatin1Char('/')) ? pfad : QStringLiteral("/~/") + pfad;
         p.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
         p.replace(QLatin1Char('"'), QStringLiteral("\\\""));
         return (QLatin1Char('"') + p + QLatin1Char('"')).toUtf8();
     }
-    return pfad.toUtf8();
+    return p.toUtf8();
 }
 
 struct Lesen {
@@ -114,7 +119,7 @@ struct Lesen {
     qsizetype pos = 0;
 };
 
-size_t lies(char *ziel, size_t groesse, size_t anzahl, void *nutzer)
+size_t liesUpload(char *ziel, size_t groesse, size_t anzahl, void *nutzer)
 {
     auto *l = static_cast<Lesen *>(nutzer);
     const qsizetype rest = l->daten->size() - l->pos;
@@ -123,6 +128,18 @@ size_t lies(char *ziel, size_t groesse, size_t anzahl, void *nutzer)
         std::memcpy(ziel, l->daten->constData() + l->pos, static_cast<size_t>(n));
     l->pos += n;
     return static_cast<size_t>(n);
+}
+
+// Kleine Datei lesen; alles über der Grenze bricht die Übertragung ab.
+constexpr qsizetype kLesegrenze = 16 * 1024;
+size_t sammle(char *daten, size_t groesse, size_t anzahl, void *nutzer)
+{
+    auto *ziel = static_cast<QByteArray *>(nutzer);
+    const auto n = static_cast<qsizetype>(groesse * anzahl);
+    if (ziel->size() + n > kLesegrenze)
+        return 0;
+    ziel->append(daten, n);
+    return groesse * anzahl;
 }
 
 size_t verwerfe(char *, size_t groesse, size_t anzahl, void *) { return groesse * anzahl; }
@@ -230,6 +247,7 @@ struct CurlTransport::Impl {
     QString kennwort;
     QByteArray kennwortUtf8;
     QString fingerabdruck;
+    QString anmeldeverzeichnis; // absolut, nach verbinde()
     CURL *curl = nullptr;
     char puffer[CURL_ERROR_SIZE] = {};
 
@@ -354,7 +372,44 @@ bool CurlTransport::verbinde(UploadFehler &fehler)
     const QByteArray u = url(d->zugang, QString(), true); // Anmeldeverzeichnis
     curl_easy_setopt(d->curl, CURLOPT_URL, u.constData());
     curl_easy_setopt(d->curl, CURLOPT_NOBODY, 1L);
-    return d->fuehreAus(m_abbruch, fehler);
+    if (!d->fuehreAus(m_abbruch, fehler))
+        return false;
+    const char *start = nullptr;
+    if (curl_easy_getinfo(d->curl, CURLINFO_FTP_ENTRY_PATH, &start) == CURLE_OK && start)
+        d->anmeldeverzeichnis = QString::fromUtf8(start);
+    return true;
+}
+
+bool CurlTransport::lies(const QString &pfad, QByteArray &inhalt, bool &vorhanden, UploadFehler &fehler)
+{
+    inhalt.clear();
+    vorhanden = false;
+    if (!d->vorbereitet(fehler))
+        return false;
+    if (!pfadGueltig(pfad) || pfad.endsWith(QLatin1Char('/'))) {
+        fehler = {UploadFehler::Art::Konfiguration, QSATZ("Ungültiger Pfad auf dem Server."), {}};
+        return false;
+    }
+    if (m_abbruch) {
+        fehler = {UploadFehler::Art::Abgebrochen, QSATZ("Hochladen abgebrochen."), {}};
+        return false;
+    }
+    curl_easy_reset(d->curl);
+    d->grundeinstellungen(d->curl, &m_abbruch, false, nullptr);
+    const QByteArray u = url(d->zugang, pfad, false);
+    curl_easy_setopt(d->curl, CURLOPT_URL, u.constData());
+    curl_easy_setopt(d->curl, CURLOPT_WRITEFUNCTION, sammle);
+    curl_easy_setopt(d->curl, CURLOPT_WRITEDATA, &inhalt);
+    const CURLcode code = curl_easy_perform(d->curl);
+    if (code == CURLE_OK || code == CURLE_WRITE_ERROR) { // größer als die Grenze: jedenfalls vorhanden
+        vorhanden = true;
+        return true;
+    }
+    // Datei fehlt; bei FTP meldet ein fehlendes Verzeichnis „kein Zugriff“ (CWD).
+    if (code == CURLE_REMOTE_FILE_NOT_FOUND || (!sftp(d->zugang) && code == CURLE_REMOTE_ACCESS_DENIED))
+        return true;
+    fehler = fehlerAus(code, d->puffer, d->zugang, d->kennwort);
+    return false;
 }
 
 bool CurlTransport::legeAb(const QString &pfad, const QByteArray &inhalt, UploadFehler &fehler)
@@ -371,7 +426,7 @@ bool CurlTransport::legeAb(const QString &pfad, const QByteArray &inhalt, Upload
     Lesen l{&inhalt};
     curl_easy_setopt(d->curl, CURLOPT_URL, u.constData());
     curl_easy_setopt(d->curl, CURLOPT_UPLOAD, 1L);
-    curl_easy_setopt(d->curl, CURLOPT_READFUNCTION, lies);
+    curl_easy_setopt(d->curl, CURLOPT_READFUNCTION, liesUpload);
     curl_easy_setopt(d->curl, CURLOPT_READDATA, &l);
     curl_easy_setopt(d->curl, CURLOPT_INFILESIZE_LARGE, static_cast<curl_off_t>(inhalt.size()));
     curl_easy_setopt(d->curl, CURLOPT_FTP_CREATE_MISSING_DIRS, static_cast<long>(CURLFTP_CREATE_DIR));
@@ -386,11 +441,13 @@ bool CurlTransport::entferne(const QString &pfad, UploadFehler &fehler)
         fehler = {UploadFehler::Art::Konfiguration, QSATZ("Ungültiger Pfad auf dem Server."), {}};
         return false;
     }
+    if (d->anmeldeverzeichnis.isEmpty() && !pfad.startsWith(QLatin1Char('/')) && !verbinde(fehler))
+        return false;
     curl_easy_reset(d->curl);
     d->grundeinstellungen(d->curl, &m_abbruch, false, nullptr);
     const QByteArray u = url(d->zugang, QString(), true);
-    // "*": Fehler dieses Befehls nicht als Fehler werten (Datei schon weg).
-    const QByteArray befehl = (sftp(d->zugang) ? QByteArray("*rm ") : QByteArray("*DELE ")) + befehlsPfad(d->zugang, pfad);
+    const QByteArray befehl =
+        (sftp(d->zugang) ? QByteArray("rm ") : QByteArray("DELE ")) + befehlsPfad(d->zugang, pfad, d->anmeldeverzeichnis);
     curl_slist *liste = curl_slist_append(nullptr, befehl.constData());
     curl_easy_setopt(d->curl, CURLOPT_URL, u.constData());
     curl_easy_setopt(d->curl, CURLOPT_NOBODY, 1L);
@@ -398,7 +455,19 @@ bool CurlTransport::entferne(const QString &pfad, UploadFehler &fehler)
     const bool ok = d->fuehreAus(m_abbruch, fehler);
     curl_easy_setopt(d->curl, CURLOPT_QUOTE, nullptr);
     curl_slist_free_all(liste);
-    return ok;
+    if (ok)
+        return true;
+    // Abgelehnt: War die Datei schon weg, ist das Ziel erreicht; sonst ein Fehler.
+    if (fehler.art == UploadFehler::Art::Datei) {
+        QByteArray egal;
+        bool vorhanden = true;
+        UploadFehler pruefung;
+        if (lies(pfad, egal, vorhanden, pruefung) && !vorhanden) {
+            fehler = {};
+            return true;
+        }
+    }
+    return false;
 }
 
 QString CurlTransport::holeHostschluessel(const UploadZugang &zugang, UploadFehler &fehler, const std::atomic<bool> *abbruch)

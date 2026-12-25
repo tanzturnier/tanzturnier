@@ -8,6 +8,12 @@
 // jeder Rechner exportieren, der die Datei öffnet. Ohne Kennung (neue,
 // noch nie gespeicherte Veranstaltung) gibt es keinen automatischen Export.
 //
+// Ausgelöst wird er sofort nach einer entschiedenen Runde und beim Abschluss
+// (ausloesen), außerdem kurz nach jeder anderen Änderung, die auf den Seiten
+// sichtbar wäre: Korrektur, „Zurück“, Wiederöffnen, Ausfall, neue Meldungen
+// (aenderung). Scheitert das Hochladen vorübergehend, versucht es das
+// Programm von selbst erneut.
+//
 // Der automatische Export erzeugt die Inhalte im Thread der Oberfläche
 // (planeHtmlExport liest das Modell und die Regelwerks-Kataloge des Kerns,
 // die nicht für mehrere Threads gebaut sind) und schreibt die Dateien in
@@ -29,6 +35,7 @@
 
 #include <QObject>
 #include <QThreadPool>
+#include <QTimer>
 
 class QWidget;
 
@@ -63,8 +70,19 @@ void merkeZugang(const UploadZugang &z);
 bool exportEinstellungenMoeglich(const Veranstaltung &v);
 std::optional<ExportEinstellungen> ladeExportEinstellungen(const Veranstaltung &v);
 void speichereExportEinstellungen(const Veranstaltung &v, const ExportEinstellungen &e);
-// Ergebnis des letzten automatischen Exports als Satz (leer = noch keiner).
-QString letzterLiveExport(const Veranstaltung &v);
+// „Speichern unter“ vergibt eine neue Kennung: Einstellungen übernehmen, aber
+// ohne automatischen Export – die Kopie soll die echten Seiten nicht ersetzen.
+// true, wenn er bei der Vorlage eingeschaltet war.
+bool uebernimmExportEinstellungen(const std::string &alteKennung, const std::string &neueKennung);
+// Letzter Export dieser Veranstaltung, von Hand oder automatisch.
+struct Exportstand {
+    QString text;       // Ergebnis als Satz mit Datum und Uhrzeit (leer = noch keiner)
+    bool ok = true;     // letzter Lauf vollständig
+    bool server = false; // ging auf einen Server
+    QDateTime zuletztOk; // letzter vollständiger Lauf (ungültig = noch keiner)
+};
+Exportstand letzterExport(const Veranstaltung &v);
+void merkeExport(const std::string &kennung, const HtmlExportErgebnis &erg, const QString &text);
 
 class LiveExport : public QObject {
     Q_OBJECT
@@ -77,20 +95,32 @@ public:
     // Übersicht), wenn der automatische Export für die Veranstaltung an ist.
     // false: aus, nicht möglich oder ohne Zielordner (dann mit Meldung).
     bool ausloesen(int turnierId);
+    // Irgendetwas an der Veranstaltung hat sich geändert: nach kurzer Ruhe
+    // prüfen, ob sich dadurch eine Seite ändert, und nur dann exportieren.
+    void aenderung();
+    // Sofort die ganze Veranstaltung; `nurBeiAenderung` wie aenderung().
+    bool aktualisiere(bool nurBeiAenderung = false);
     // Wartet, bis ein laufender Schreibvorgang fertig ist (blockiert; Selbsttest).
     void warte();
     // Wie warte(), aber die Oberfläche bleibt bedienbar: nach kurzer Zeit
     // erscheint ein Fortschrittsdialog mit „Abbrechen“ (vor einem Export von Hand).
     void warteBedienbar(QWidget *eltern);
+    // Vor dem Schließen der Veranstaltung: holt eine anstehende Änderung nach
+    // und wartet bedienbar, bis alles geschrieben und hochgeladen ist.
+    void schliesseAb(QWidget *eltern);
     // Bricht einen laufenden Export ab (Hochladen endet binnen etwa einer Sekunde).
     void abbrechen();
     // Während eines Exports von Hand: Auslöser nur vormerken, danach nachholen.
     void pausiere(bool an);
     bool laeuft() const { return m_laeuft; }
+    // Wird das Hochladen von selbst erneut versucht?
+    bool wiederholt() const { return m_neuversuch.isActive(); }
     // Kein Export läuft und keiner wartet (Selbsttest, Aufräumen).
     bool untaetig() const { return !m_laeuft && m_warteschlange.empty(); }
 
 signals:
+    // Für die Daueranzeige: Lauf begonnen oder beendet.
+    void zustandGeaendert();
     // Export geplant und an den Arbeits-Thread übergeben (Selbsttest).
     void gestartet(int turnierId);
     void meldung(const QString &text, bool fehler);
@@ -102,6 +132,12 @@ private:
     const Veranstaltung &m_v;
     std::shared_ptr<ExportZiel> m_aktiv; // Ziel des laufenden Exports (für abbrechen())
     QThreadPool m_pool; // ein Thread: Schreibvorgänge nie gleichzeitig
+    void warteSchleife(QWidget *eltern, const QString &text, bool alles);
+    QTimer m_takt;       // Ruhe nach einer Änderung
+    QTimer m_neuversuch; // nach vorübergehend gescheitertem Hochladen
+    int m_fehlversuche = 0;
+    QByteArray m_abdruck; // Inhalt aller Seiten beim letzten Abgleich (ohne Zeitstempel)
+    std::string m_abdruckKennung;
     bool m_laeuft = false;
     bool m_pause = false;
     // Vorgemerkte Auslöser: Kennung der Veranstaltung und Turnier-ID. Wechselt

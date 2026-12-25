@@ -63,6 +63,83 @@ void startnummernFelder(FreieSeite &s, double oben, double breite, double hoehe,
     s.felder << feld(rand, y0, breite - 2 * rand, y1 - y0, QString::number(nummer), 0, true);
 }
 
+// Feste Startnummern-Vorlagen. WDSF: „WDSF Number Cards“ (Stand 2027-01-01,
+// Anhang zu Rule D.4). Maßgeblich sind die Millimeter
+// der Zeichnungen; die Punktgrößen im Text (320/380 pt) ergeben sie nicht.
+//   large 21 × 15 cm: Ziffern 125–135 hoch, 55–60 breit, 1 und 7 40–60
+//   small 17 × 13 cm: Ziffern 110–120 hoch, 45–50 breit, 1 und 7 35–50
+//   Abstand mindestens 6, Strichstärke 10–20 (ergibt sich aus der Schrift)
+// Mit Werbefläche kommen oben 30 bzw. 20 mm dazu (21 × 18, 17 × 15 cm).
+// „large“ liegt auf A5 quer (Rule D.4.4: höchstens DIN A5), zwei je A4-Blatt.
+struct Nummernvorlage {
+    double breite, hoehe; // Karte
+    double rand;          // links und rechts
+    Ziffernmass ziffern;
+    bool kopfUndFuss;     // auf WDSF-Karten steht nur die Nummer
+    double werbung = 0;   // Höhe der Werbefläche oben, in `hoehe` enthalten
+};
+
+Nummernvorlage nummernvorlage(const std::string &kennung)
+{
+    const Ziffernmass klein{115, 47.5, 45, 50, 35, 8, 6}, gross{130, 57.5, 55, 60, 40, 9, 6};
+    if (kennung == kNummerWdsfKinder)
+        return {170, 130, 5, klein, false};
+    if (kennung == kNummerWdsfKinderWerbung)
+        return {170, 150, 5, klein, false, 20};
+    if (kennung == kNummerWdsfWerbung)
+        return {kA4Breite, 180, 8, gross, false, 30};
+    return {kA4Breite, 148, 8, gross, kennung == kNummerStandard};
+}
+
+FreiesFeld schnittrahmen(double x, double y, double b, double h)
+{
+    FreiesFeld f;
+    f.x = x;
+    f.y = y;
+    f.b = b;
+    f.h = h;
+    f.rahmen = true;
+    f.strichMm = 0.1;
+    return f;
+}
+
+// Eine Karte mit der linken oberen Ecke (x, y); hoehe weicht bei halbem A4 von der Karte ab.
+void vorlagenFelder(FreieSeite &s, const Nummernvorlage &vl, double x, double y, double hoehe, int nummer,
+                    const QString &kopfText, const QString &fussText, const LayoutBild *werbebild)
+{
+    if (vl.werbung > 0) { // Bild, sonst Text; leer für vorbedrucktes Papier
+        const double oben = 5, unten = 1;
+        FreiesFeld w = feld(x + vl.rand, y + oben, vl.breite - 2 * vl.rand, vl.werbung - oben - unten, kopfText, 0, true);
+        if (werbebild) {
+            w.text.clear();
+            w.bild = QByteArray::fromBase64(QByteArray::fromStdString(werbebild->daten));
+        }
+        if (werbebild || !kopfText.isEmpty())
+            s.felder << w;
+        y += vl.werbung;
+        hoehe -= vl.werbung;
+    }
+    const bool kopfZeile = vl.kopfUndFuss && !kopfText.isEmpty(), fussZeile = vl.kopfUndFuss && !fussText.isEmpty();
+    const double b = vl.breite - 2 * vl.rand;
+    const double zeileRand = 4.5, zeile = 5.5;
+    if (kopfZeile)
+        s.felder << feld(x + vl.rand, y + zeileRand, b, zeile, kopfText, 0);
+    if (fussZeile)
+        s.felder << feld(x + vl.rand, y + hoehe - zeileRand - zeile, b, zeile, fussText, 0);
+    FreiesFeld f = feld(x + vl.rand, y, b, hoehe, QString::number(nummer), 0, true);
+    f.ziffern = vl.ziffern;
+    if (kopfZeile || fussZeile)
+        f.ziffern.hoehe = 125; // Platz für die Zeilen
+    s.felder << f;
+}
+
+// Startnummernwahl für den Auftrag: Auftrag, sonst Veranstaltung, sonst Standardvorlage.
+std::string startnummernWahl(const Veranstaltung &v, const Startnummernauftrag &a)
+{
+    const std::string wahl = a.layout.isEmpty() ? v.startnummernLayout : a.layout.toStdString();
+    return gueltigeStartnummernWahl(v.layouts, wahl) ? wahl : kNummerStandard;
+}
+
 // Das für den Auftrag geltende Layout oder nullptr (feste Ausgabe).
 const Layout *gewaehltesLayout(const Veranstaltung &v, const QString &auftrag, const std::string &vorgabe, LayoutArt art)
 {
@@ -286,6 +363,17 @@ std::vector<int> startnummernFuer(const Veranstaltung &v, const Startnummernauft
     return l;
 }
 
+std::vector<int> nummernAusserhalbWdsf(const Veranstaltung &v, const Startnummernauftrag &a)
+{
+    std::vector<int> aus;
+    const std::string wahl = startnummernWahl(v, a);
+    if (istWdsfVorlage(wahl))
+        for (int nr : startnummernFuer(v, a))
+            if (nr < 10 || nr > 999)
+                aus.push_back(nr);
+    return aus;
+}
+
 Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
 {
     const Sprachrahmen sprachrahmen(a.sprache);
@@ -309,7 +397,58 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
         return a.fuss.isEmpty() || b.vermerk.isEmpty() ? a.fuss + b.vermerk : a.fuss + QStringLiteral(" · ") + b.vermerk;
     };
     d.kennung = a.a5 ? QStringLiteral("startnummern-a5") : QStringLiteral("startnummern-a4");
-    if (const Layout *l = gewaehltesLayout(v, a.layout, v.startnummernLayout, LayoutArt::Startnummer)) {
+    const std::string wahl = startnummernWahl(v, a);
+    if (istStartnummernVorlage(wahl)) {
+        const Nummernvorlage vl = nummernvorlage(wahl);
+        d.kennung = wahl == kNummerStandard ? QStringLiteral("startnummern-a5")
+                    : QStringLiteral("startnummern-") + QString::fromStdString(wahl).section(QLatin1Char(':'), 1);
+        const LayoutBild *werbebild = findeLayoutBild(v.layoutBilder, v.startnummernWerbebild);
+        if (!a.a5) { // eine Karte je Blatt, Blatt in Kartengröße
+            d.seiteBreiteMm = vl.breite;
+            d.seiteHoeheMm = vl.hoehe;
+            d.querformat = true;
+            for (int nr : nummern) {
+                FreieSeite s;
+                vorlagenFelder(s, vl, 0, 0, vl.hoehe, nr, a.kopf, a.fuss, werbebild);
+                d.freieSeiten << s;
+            }
+            return d;
+        }
+        // Zwei Karten je A4 hoch: volle Blattbreite wird in der Mitte geschnitten, kleinere am Rahmen.
+        d.querformat = false;
+        const bool halbesBlatt = vl.breite > kA4Breite - 1;
+        if (vl.werbung > 0) { // zwei übereinander sind höher als A4: eine je Blatt
+            for (int nr : nummern) {
+                FreieSeite s;
+                const double y = halbesBlatt ? 0 : (kA4Hoehe - vl.hoehe) / 2;
+                if (halbesBlatt) {
+                    s.felder << linie(0, vl.hoehe, kA4Breite); // Schnittkante
+                } else {
+                    s.felder << schnittrahmen((kA4Breite - vl.breite) / 2, y, vl.breite, vl.hoehe);
+                }
+                vorlagenFelder(s, vl, (kA4Breite - vl.breite) / 2, y, vl.hoehe, nr, a.kopf, a.fuss, werbebild);
+                d.freieSeiten << s;
+            }
+            return d;
+        }
+        const double hoehe = halbesBlatt ? kA4Hoehe / 2 : vl.hoehe;
+        const double x = (kA4Breite - vl.breite) / 2;
+        for (std::size_t i = 0; i < nummern.size(); i += 2) {
+            FreieSeite s;
+            for (std::size_t k = i; k < std::min(i + 2, nummern.size()); ++k) {
+                const double y = static_cast<double>(k - i) * kA4Hoehe / 2 + (kA4Hoehe / 2 - hoehe) / 2;
+                if (!halbesBlatt) {
+                    s.felder << schnittrahmen(x, y, vl.breite, hoehe);
+                } else if (k > i) {
+                    s.felder << linie(0, kA4Hoehe / 2 + 0.5, kA4Breite); // Schnittkante
+                }
+                vorlagenFelder(s, vl, x, y, hoehe, nummern[k], a.kopf, a.fuss, werbebild);
+            }
+            d.freieSeiten << s;
+        }
+        return d;
+    }
+    if (const Layout *l = gewaehltesLayout(v, QString::fromStdString(wahl), {}, LayoutArt::Startnummer)) {
         double lb = 0, lh = 0;
         layoutSeitenmass(*l, lb, lh);
         auto blatt = [&](const Nummernblatt &b) {
