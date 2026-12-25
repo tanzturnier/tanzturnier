@@ -1100,6 +1100,8 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
                 continue;
             }
             if (z.status == Ergebnisstatus::Disqualifiziert) { // WDSF: Letzter der Runde, mit Platz, aber ebenso ohne Zahlen
+                zeile.rechts.clear(); // sonst stünde der Verein in den Zahlenspalten
+                zeile.rechtsUnten.clear();
                 alle.append(zeile);
                 continue;
             }
