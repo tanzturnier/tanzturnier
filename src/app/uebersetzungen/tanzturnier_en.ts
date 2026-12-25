@@ -16495,10 +16495,6 @@ Differences:
         <translation>WDSF ID</translation>
     </message>
     <message>
-        <source>Partner / Person</source>
-        <translation>Partner / person</translation>
-    </message>
-    <message>
         <source>Partnerin</source>
         <translation>Follower</translation>
     </message>
@@ -16521,10 +16517,6 @@ Differences:
     <message>
         <source>optional</source>
         <translation>optional</translation>
-    </message>
-    <message>
-        <source>Paar-/Team-ID</source>
-        <translation>Couple/team ID</translation>
     </message>
     <message>
         <source>Equality-Paar (DVET-Zulassung)</source>
@@ -16705,6 +16697,26 @@ Differences:
     <message>
         <source>Formationen/Teams</source>
         <translation>Formations/teams</translation>
+    </message>
+    <message>
+        <source>Partner</source>
+        <translation>Leader</translation>
+    </message>
+    <message>
+        <source>Paar-ID</source>
+        <translation>Couple ID</translation>
+    </message>
+    <message>
+        <source>Team-ID</source>
+        <translation>Team ID</translation>
+    </message>
+    <message>
+        <source>Starter-ID</source>
+        <translation>Entrant ID</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Person</translation>
     </message>
 </context>
 <context>
