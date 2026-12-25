@@ -1,7 +1,8 @@
 // Leiste der Wertungsrichterzettel im Schritt „Wertungen erfassen“: je
 // Wertungsrichter ein Knopf mit Zeichen für den Zustand und Kennung
-// (○ offen, ✓ vollständig, ⚠ vollständig mit abweichender Kreuzzahl). Ein
-// Klick wählt den Zettel. Reicht die Breite nicht, bricht die Leiste um.
+// (○ offen, ✓ vollständig, ⚠ abweichende Kreuzzahl oder doppelte/fehlende
+// Plätze). Ein Klick wählt den Zettel. Reicht die Breite nicht, bricht die
+// Leiste um.
 #pragma once
 
 #include "kern/auswertung.h"

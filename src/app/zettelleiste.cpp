@@ -18,7 +18,8 @@ QString zeichen(Zettelzustand z)
     switch (z) {
     case Zettelzustand::Offen: return QStringLiteral("○");
     case Zettelzustand::Fertig: return QStringLiteral("✓");
-    case Zettelzustand::Abweichend: return QStringLiteral("⚠");
+    case Zettelzustand::Abweichend:
+    case Zettelzustand::Fehlerhaft: return QStringLiteral("⚠");
     }
     return {};
 }
@@ -29,6 +30,7 @@ const char *schluessel(Zettelzustand z)
     case Zettelzustand::Offen: return "offen";
     case Zettelzustand::Fertig: return "fertig";
     case Zettelzustand::Abweichend: return "abweichend";
+    case Zettelzustand::Fehlerhaft: return "fehlerhaft";
     }
     return "";
 }
@@ -108,9 +110,10 @@ void ZettelLeiste::beschrifte(int index)
     const Eintrag &e = m_eintraege[index];
     QPushButton *k = m_knoepfe[index];
     k->setText(zeichen(e.zustand) + QLatin1Char(' ') + e.kennung);
-    const QString zustand = e.zustand == Zettelzustand::Offen    ? tr("Zettel offen")
-                            : e.zustand == Zettelzustand::Fertig ? tr("Zettel vollständig")
-                                                                 : tr("Zettel vollständig, Kreuzzahl weicht vom Soll ab");
+    const QString zustand = e.zustand == Zettelzustand::Offen        ? tr("Zettel offen")
+                            : e.zustand == Zettelzustand::Fertig     ? tr("Zettel vollständig")
+                            : e.zustand == Zettelzustand::Fehlerhaft ? tr("Plätze doppelt oder fehlend, bitte korrigieren")
+                                                                     : tr("Zettel vollständig, Kreuzzahl weicht vom Soll ab");
     const QString text = (e.kennung + QLatin1Char(' ') + e.name).trimmed() + QStringLiteral(": ") + zustand;
     k->setToolTip(text);
     k->setAccessibleName(text);

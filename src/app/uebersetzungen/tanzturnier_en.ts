@@ -1551,6 +1551,22 @@
         <translation>%1 entered – %2 %3 missing.</translation>
     </message>
     <message>
+        <source>%1 erfasst. %2.</source>
+        <translation>%1 entered. %2.</translation>
+    </message>
+    <message>
+        <source>%1 · %2 davon mit abweichender Kreuzzahl</source>
+        <translation>%1 · %2 of them with a different number of marks</translation>
+    </message>
+    <message>
+        <source>Zettel %1, %2 – %3</source>
+        <translation>Sheet %1, %2 – %3</translation>
+    </message>
+    <message>
+        <source>Plätze doppelt oder fehlend auf Zettel %1</source>
+        <translation>Places duplicated or missing on sheet %1</translation>
+    </message>
+    <message>
         <source>fehlt</source>
         <translation>still</translation>
     </message>
@@ -3291,6 +3307,18 @@
         <translation>place %1 given twice</translation>
     </message>
     <message>
+        <source>Platz %1 doppelt, Platz %2 fehlt</source>
+        <translation>place %1 duplicated, place %2 missing</translation>
+    </message>
+    <message>
+        <source>Platz %1 außerhalb 1..%2, Platz %3 fehlt</source>
+        <translation>place %1 outside 1..%2, place %3 missing</translation>
+    </message>
+    <message>
+        <source>Platz %1 außerhalb 1..%2, Platz %3 doppelt, Platz %4 fehlt</source>
+        <translation>place %1 outside 1..%2, place %3 duplicated, place %4 missing</translation>
+    </message>
+    <message>
         <source>%1 zu Runde %2</source>
         <translation>%1 for round %2</translation>
     </message>
@@ -4565,6 +4593,10 @@
     <message>
         <source>Wertung läuft, %1 von %2 Wertungsrichtern erfasst</source>
         <translation>Judging in progress, %1 of %2 adjudicators entered</translation>
+    </message>
+    <message>
+        <source>Wertung läuft, %1 von %2 Zetteln erfasst</source>
+        <translation>Judging in progress, %1 of %2 sheets entered</translation>
     </message>
     <message>
         <source>Endrunde</source>
@@ -6606,6 +6638,14 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Mark all open as present</translation>
     </message>
     <message>
+        <source>1 Paar als anwesend vermerken?</source>
+        <translation>Mark 1 couple as present?</translation>
+    </message>
+    <message>
+        <source>%1 Paare als anwesend vermerken?</source>
+        <translation>Mark %1 couples as present?</translation>
+    </message>
+    <message>
         <source>Paar nachmelden …</source>
         <translation>Add late entry …</translation>
     </message>
@@ -6702,8 +6742,12 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Judging devices …</translation>
     </message>
     <message>
-        <source>Zettel vollständig eingegeben</source>
-        <translation>Sheet entered completely</translation>
+        <source>Zettel vollständig (%1Eingabe)</source>
+        <translation>Sheet complete (%1Enter)</translation>
+    </message>
+    <message>
+        <source>%1Eingabe: nächster Zettel</source>
+        <translation>%1Enter: next sheet</translation>
     </message>
     <message>
         <source>Dieser Zettel ist noch nicht vollständig. Offene Felder: %1.</source>
@@ -7678,8 +7722,8 @@ This is recorded in the competition report. Continue?</translation>
         <translation>x, 1, + or space = mark · -, 0, / or Del = no mark</translation>
     </message>
     <message>
-        <source>⚠ Kreuzzahl weicht vom Soll %1 ab: %2.</source>
-        <translation>⚠ Number of marks differs from the required %1: %2.</translation>
+        <source>Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.</source>
+        <translation>There is no place %1 in this round, only 1 to %2.</translation>
     </message>
     <message>
         <source>&lt;b&gt;Angaben für den Turnierbericht&lt;/b&gt;</source>
@@ -7795,6 +7839,10 @@ This is recorded in the competition report. Continue?</translation>
     <message>
         <source>Zettel vollständig</source>
         <translation>Sheet complete</translation>
+    </message>
+    <message>
+        <source>Plätze doppelt oder fehlend, bitte korrigieren</source>
+        <translation>Places duplicated or missing, please correct</translation>
     </message>
     <message>
         <source>Zettel vollständig, Kreuzzahl weicht vom Soll ab</source>

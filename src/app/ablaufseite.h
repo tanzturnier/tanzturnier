@@ -15,6 +15,7 @@
 
 #include <functional>
 #include <string>
+#include <utility>
 
 class QCheckBox;
 class QComboBox;
@@ -39,7 +40,8 @@ enum class AjsDialogSeite;
 // Eingabe eines Wertungszettels: Zeilen = Paare, Spalten = Tänze.
 // Kreuzrunde: x, 1, + oder Leertaste setzen das Kreuz, -, 0, / oder Entf
 // löschen es. Endrunde: Ziffern tragen den Platz ein (ab 10 Paaren zwei
-// Ziffern oder Eingabetaste), L = Lift, Entf löscht. Danach geht es zum
+// Ziffern oder Eingabetaste), L = Lift, Entf löscht; einen Platz, den es
+// nicht gibt, nimmt die Tabelle nicht an. Danach geht es zum
 // nächsten Paar, nach dem letzten Paar zum ersten des nächsten Tanzes; am
 // letzten Feld des Zettels bleibt die Auswahl stehen.
 // B5: Strg+Eingabe = Zettel fertig, nächster Wertungsrichter (fertigUndWeiter);
@@ -60,6 +62,7 @@ signals:
     void fertigUndWeiter();
     void blaettern(int richtung);
     void amZettelende();
+    void ungueltigerPlatz(int platz); // nichts eingetragen, die Marke bleibt stehen
 
 protected:
     void keyPressEvent(QKeyEvent *e) override;
@@ -190,6 +193,7 @@ public:
     ZettelLeiste *zettelLeiste() const { return m_zettelLeiste; }
     QLabel *zettelName() const { return m_zettelName; }
     ZettelTabelle *zettel() const { return m_zettel; }
+    QPushButton *alleAnwesendKnopf() const { return m_alleAnwesend; }
     QCheckBox *zettelFertig() const { return m_zettelFertig; }
     QLabel *zettelStand() const { return m_zettelStand; }
     QCheckBox *genehmigtNachweis() const { return m_genehmigt; }
@@ -241,6 +245,7 @@ private:
     void testSchnitt();        // Testmodus: zulässigen Schnitt wählen
     bool testAjsFolgerunde();  // Testmodus: Folgerunde einer AJS-Runde ohne Dialog
     void fuelleWertung();
+    void beginneErfassung(); // Eintritt in den Schritt: erster offener Zettel, Fokus in die Tabelle
     void fuelleZettel();
     bool springeZumOffenenFeld(); // Platzierungsrunde: Hinweis auf offene Felder; false: keine
     void fuelleQualifikation();
@@ -262,6 +267,7 @@ private:
     void rolleGewaehlt(bool beisitzer);
 
     RundenSeite *m_runden;
+    QObject *m_radsperre; // Mausrad verstellt keine Felder in rollenden Listen und Seiten
     bool m_fuellt = false;
     std::function<bool(const QString &, const QString &)> m_frage;
     std::function<QString(const QString &, const QString &)> m_text;
@@ -310,6 +316,7 @@ private:
     // Check-in
     QTableWidget *m_checkin;
     QLabel *m_checkinRegel;
+    QPushButton *m_alleAnwesend = nullptr;
     QPushButton *m_nachmeldenKnopf = nullptr, *m_suchenKnopf = nullptr; // Texte mit Starterbezeichnung
     QLabel *m_ergebnisLegende = nullptr; // Text mit Starterbezeichnung
     // Rundenermittlung
@@ -334,6 +341,8 @@ private:
     QLabel *m_zettelName;         // gewählter Wertungsrichter
     ZettelTabelle *m_zettel;
     QCheckBox *m_zettelFertig;
+    QLabel *m_zettelTasten = nullptr; // Platzierungsrunde: Strg+Eingabe, sonst am Haken
+    std::pair<int, int> m_erfasst{-1, -1}; // Turnier und Runde, deren Erfassung begonnen ist
     QLabel *m_zettelStand;
     QTableWidget *m_summen;
     QListWidget *m_ausfaelle;

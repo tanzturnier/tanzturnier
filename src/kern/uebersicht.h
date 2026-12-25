@@ -49,7 +49,7 @@ struct Wertungsstand : Anteil {
         Zettel,      // Wertungszettel je Wertungsrichter
         Stichrunde,  // Wertungszettel der offenen Stichrunde
         Kreuzsummen, // Summen je Paar
-        Ajs,         // nur vollständig (1 von 1) oder nicht
+        Ajs,         // Zettel je Wertungsrichter und Tanz; gesamt 0: Festlegung unvollständig
         Unbekannt    // Wertungen da, Zettelstand nicht geführt (freie Rundenseite, alte Datei)
     };
     Art art = Art::Keine;

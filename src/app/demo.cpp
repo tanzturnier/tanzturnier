@@ -69,6 +69,7 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QShortcut>
+#include <QWheelEvent>
 #include <QPixmap>
 #include <QTabWidget>
 #include <QDialog>
@@ -1947,7 +1948,33 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                && a->statusKasten()->text().contains(QStringLiteral("WARTET"))
                && a->statusKasten()->text().contains(QStringLiteral("0 von %1 Paaren anwesend").arg(paare)),
            QStringLiteral("Ablauf: ohne anwesende Paare bleibt Weiter gesperrt (WARTET mit Zahl, nicht BLOCKIERT)"));
-    a->alleAnwesend();
+    {
+        // Mausrad über dem Auswahlfeld: nicht angenommen, also Sache der Liste; die Anwesenheit bleibt.
+        // (An die Liste reicht Qt nur Ereignisse des Fenstersystems weiter, das Rollen selbst ist hier nicht prüfbar.)
+        auto *feld = qobject_cast<QComboBox *>(a->checkinTabelle()->cellWidget(1, 3));
+        bool angenommen = true;
+        if (feld) {
+            const QPoint mitte = feld->rect().center();
+            QWheelEvent rad(mitte, feld->mapToGlobal(mitte), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier,
+                            Qt::NoScrollPhase, false);
+            QApplication::sendEvent(feld, &rad);
+            angenommen = rad.isAccepted();
+        }
+        pruefe(feld && !angenommen && feld->currentIndex() == 0 && checkinStand(t).offen() == paare,
+               QStringLiteral("Check-in: Mausrad über „Anwesenheit“ ändert nichts und geht an die Liste"));
+        // „Alle offenen anwesend“ fragt mit der Anzahl; „Nein“ ändert nichts.
+        QString gefragt;
+        a->setzeRueckfrage([&gefragt](const QString &, const QString &text) {
+            gefragt = text;
+            return false;
+        });
+        a->alleAnwesendKnopf()->click();
+        const bool abgelehnt = checkinStand(t).offen() == paare;
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->alleAnwesendKnopf()->click();
+        pruefe(abgelehnt && gefragt == QStringLiteral("%1 Paare als anwesend vermerken?").arg(paare) && checkinStand(t).fertig == paare,
+               QStringLiteral("Check-in: „Alle offenen anwesend“ erst nach Rückfrage (%1)").arg(gefragt));
+    }
     if (!schritt(QStringLiteral("erste Runde anlegen")))
         return;
     bool gleichstandGeprueft = false;
@@ -1990,6 +2017,18 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         bild(QStringLiteral("runde-%1-auslosung").arg(ri));
         if (!schritt(QStringLiteral("zur Wertung")))
             return;
+        {
+            // Eintritt: erster Zettel, erstes Feld, Fokus in der Tabelle; Auffrischen lässt die Wahl stehen.
+            ZettelTabelle *z = a->zettel();
+            const bool anfang = a->zettelLeiste()->index() == 0 && z->currentRow() == 0 && z->currentColumn() == 0
+                                && z->window()->focusWidget() == z;
+            a->blaettereWertungsrichter(1);
+            z->setCurrentCell(1, 0);
+            a->zeige(0);
+            const bool bleibt = a->zettelLeiste()->index() == 1 && z->currentRow() == 1;
+            pruefe(anfang && bleibt, QStringLiteral("Wertungen erfassen: Beginn beim ersten offenen Zettel mit Fokus im ersten Feld, "
+                                                    "Auffrischen behält Zettel und Feld"));
+        }
         pruefe(!a->weiter(), QStringLiteral("Ablauf: unvollständige Wertungen sperren Weiter"));
         const bool mitGleichstand = paare == 14 && ri == 1;
         const int n = static_cast<int>(r.startnummern.size());
@@ -2087,8 +2126,47 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                        && a->statusKasten()->text().contains(QStringLiteral("BEREIT")),
                    QStringLiteral("Endrunde: fehlender Platz öffnet den Zettel, Klick in der Leiste wählt, Strg+Eingabe springt zum "
                                   "offenen Feld, kein Haken nötig"));
+            // Doppelter Platz: sofort am Zettel, in der Leiste und im Statuskasten; Weiter bleibt gesperrt.
+            ZettelTabelle *z = a->zettel();
+            const QString tanz = anzeigeTanz(effektiveTaenze(t, r)[1]);
+            z->trageEin(0, 1, 2);
+            const bool amZettel = leiste->knopf(letzter)->property("zustand") == QLatin1String("fehlerhaft")
+                                  && leiste->knopf(letzter)->toolTip().contains(QStringLiteral("doppelt"))
+                                  && z->horizontalHeaderItem(1)->text() == QStringLiteral("⚠ ") + tanz
+                                  && !z->horizontalHeaderItem(0)->text().contains(QStringLiteral("⚠"))
+                                  && a->zettelStand()->isVisibleTo(a)
+                                  && a->zettelStand()->text().contains(tanz + QStringLiteral(": Platz 2 doppelt, Platz 1 fehlt"));
+            const QString kasten = a->statusKasten()->text();
+            const bool gesperrt = !a->weiterKnopf()->isEnabled() && kasten.contains(QStringLiteral("BLOCKIERT"))
+                                  && kasten.contains(QStringLiteral("%1 von %2 Zetteln erfasst").arg(letzter).arg(letzter + 1))
+                                  && kasten.contains(QStringLiteral("Zettel %1, %2 – Platz 2 doppelt, Platz 1 fehlt")
+                                                         .arg(leiste->eintraege()[letzter].kennung, tanz));
+            bild(QStringLiteral("runde-%1-wertung-fehlerhaft").arg(ri));
+            leiste->knopf(0)->click();
+            a->zettelFertigUndWeiter(); // zum einzigen fehlerhaften Zettel
+            const bool gesprungen2 = leiste->index() == letzter;
+            a->zettelFertigUndWeiter(); // bleibt, Marke im betroffenen Tanz
+            pruefe(amZettel && gesperrt && gesprungen2 && leiste->index() == letzter && z->currentColumn() == 1,
+                   QStringLiteral("Endrunde: doppelter Platz macht den Zettel fehlerhaft (⚠, Tanz, Zeile, Kennung im Kasten), "
+                                  "Weiter gesperrt (%1 | %2)").arg(a->zettelStand()->text(), kasten));
+            z->trageEin(0, 1, 1);
+            const bool wiederFrei = a->weiterKnopf()->isEnabled() && !a->zettelStand()->isVisibleTo(a)
+                                    && !z->horizontalHeaderItem(1)->text().contains(QStringLiteral("⚠"));
+            // Einen Platz, den es nicht gibt, nimmt die Tabelle nicht an.
+            z->setCurrentCell(1, 0);
+            taste(z, 9);
+            const bool steht = z->currentRow() == 1 && z->item(1, 0)->text() == QStringLiteral("2")
+                               && a->zettelStand()->isVisibleTo(a) && a->zettelStand()->text().contains(QStringLiteral("Platz 9"));
+            taste(z, 2);
+            pruefe(wiederFrei && steht && z->currentRow() == 2 && !a->zettelStand()->isVisibleTo(a),
+                   QStringLiteral("Endrunde: ungültiger Platz 9 bleibt stehen und wird genannt, danach geht die Eingabe weiter"));
         } else {
-            pruefe(a->zettelFertig()->isVisibleTo(a), QStringLiteral("Kreuzrunde: Haken „Zettel vollständig eingegeben“ sichtbar"));
+            if (mitGleichstand)
+                pruefe(!a->zettelStand()->isVisibleTo(a) && a->hinweise()->text().contains(QStringLiteral("wird wie abgegeben gewertet"))
+                           && a->statusKasten()->text().contains(QStringLiteral("davon mit abweichender Kreuzzahl")),
+                       QStringLiteral("Kreuzrunde: abweichende Kreuzzahl im Statuskasten und in einer Zeile unten (%1)")
+                           .arg(a->statusKasten()->text()));
+            pruefe(a->zettelFertig()->isVisibleTo(a), QStringLiteral("Kreuzrunde: Haken „Zettel vollständig“ sichtbar"));
             if (paare == 14 && ri == 0) {
                 // Großes Wertungsgericht: die Leiste bricht um, kein Knopf wird abgeschnitten.
                 ZettelLeiste *leiste = a->zettelLeiste();

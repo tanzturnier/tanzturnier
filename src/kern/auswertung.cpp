@@ -237,6 +237,9 @@ Zettelzustand zettelzustand(const Turnier &t, const Runde &r, int wertungsrichte
     if (erfassungsart(r) == Erfassungsart::Plaetze) {
         if (r.startnummern.empty() || r.wertungen.empty() || r.wertungen.size() != effektiveTaenze(t, r).size())
             return Zettelzustand::Offen;
+        if (!zettelmaengel(t, r, wertungsrichterId).empty())
+            return Zettelzustand::Fehlerhaft;
+        bool offen = false;
         for (std::size_t d = 0; d < r.wertungen.size(); ++d) {
             if (r.wertungen[d].size() != r.startnummern.size())
                 return Zettelzustand::Offen;
@@ -244,10 +247,10 @@ Zettelzustand zettelzustand(const Turnier &t, const Runde &r, int wertungsrichte
                 const auto &zeile = r.wertungen[d][s];
                 if ((spalte >= zeile.size() || zeile[spalte] == 0) && !feldDurchAusfall(r, static_cast<int>(d), static_cast<int>(s))
                     && !feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s), static_cast<int>(spalte)))
-                    return Zettelzustand::Offen;
+                    offen = true;
             }
         }
-        return Zettelzustand::Fertig;
+        return offen ? Zettelzustand::Offen : Zettelzustand::Fertig;
     }
     if (std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), wertungsrichterId) == r.erfassteZettel.end())
         return Zettelzustand::Offen;
@@ -260,6 +263,54 @@ Zettelzustand zettelzustand(const Turnier &t, const Runde &r, int wertungsrichte
                 return Zettelzustand::Abweichend;
         }
     return Zettelzustand::Fertig;
+}
+
+std::vector<Zettelmangel> zettelmaengel(const Turnier &t, const Runde &r, int wertungsrichterId)
+{
+    std::vector<Zettelmangel> l;
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto spalte = static_cast<std::size_t>(std::find(wr.begin(), wr.end(), wertungsrichterId) - wr.begin());
+    if (spalte == wr.size() || erfassungsart(r) != Erfassungsart::Plaetze)
+        return l;
+    for (std::size_t d = 0; d < r.wertungen.size(); ++d) {
+        if (r.wertungen[d].size() != r.startnummern.size())
+            continue;
+        std::vector<int> plaetze;
+        for (std::size_t s = 0; s < r.wertungen[d].size(); ++s) {
+            const auto &zeile = r.wertungen[d][s];
+            if (!feldDurchAusfall(r, static_cast<int>(d), static_cast<int>(s))
+                && !feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s), static_cast<int>(spalte)))
+                plaetze.push_back(spalte < zeile.size() ? zeile[spalte] : 0);
+        }
+        if (std::find(plaetze.begin(), plaetze.end(), 0) != plaetze.end())
+            continue; // Tanz noch in Arbeit
+        if (const Platzmaengel m = pruefePlaetze(plaetze); !m.leer())
+            l.push_back({m, static_cast<int>(d)});
+    }
+    return l;
+}
+
+std::string zettelmaengelText(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto &taenze = effektiveTaenze(t, r);
+    std::string einzeln, liste;
+    int stellen = 0;
+    for (std::size_t j = 0; j < wr.size(); ++j) {
+        const Wertungsrichter *x = findeWertungsrichter(v, wr[j]);
+        const std::string kennung = x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1);
+        std::string wo;
+        for (const Zettelmangel &m : zettelmaengel(t, r, wr[j])) {
+            const auto d = static_cast<std::size_t>(m.tanz);
+            const std::string tanz = d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1);
+            wo += (wo.empty() ? "" : ", ") + tanz;
+            if (++stellen == 1)
+                einzeln = satz("Zettel %1, %2 – %3", kennung, tanz, platzmaengelText(m));
+        }
+        if (!wo.empty())
+            liste += (liste.empty() ? "" : ", ") + kennung + " (" + wo + ")";
+    }
+    return stellen > 1 ? satz("Plätze doppelt oder fehlend auf Zettel %1", liste) : einzeln;
 }
 
 // --- Kreuzrunde ---------------------------------------------------------------

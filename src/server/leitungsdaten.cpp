@@ -104,7 +104,7 @@ Rundenstand standDer(const Turnier &t, const Runde &r)
     const auto &wr = effektiveWertungsrichter(t, r);
     s.wertungsrichter = zahl(wr.size());
     for (int id : wr)
-        s.erfasst += zettelErfasst(t, r, id) ? 1 : 0;
+        s.erfasst += zettelErfasst(t, r, id) ? 1 : 0; // nicht bei AJS
     // Baustein der Runde (kern/verfahren.h). Kreuzsummen sind immer verwendbar;
     // eine Kreuzrunde ist erst fertig, wenn alle Kreuze erfasst sind.
     const Rundenergebnis e = werteRunde(t, r);
@@ -113,6 +113,10 @@ Rundenstand standDer(const Turnier &t, const Runde &r)
         s.text = QSATZ("ausgewertet");
     else if (r.eingabeart == Eingabeart::Kreuzsumme && istKreuz(r))
         s.text = QSATZ("Wertung läuft (Kreuzsummen offen)");
+    else if (istAjsRunde(r)) { // ein Zettel je Wertungsrichter und Tanz, wie im Ablauf
+        const AjsZettelstand z = ajsZettelstandDerRunde(t, r);
+        s.text = QSATZ("Wertung läuft, %1 von %2 Zetteln erfasst").arg(z.ist).arg(z.soll);
+    }
     else
         s.text = QSATZ("Wertung läuft, %1 von %2 Wertungsrichtern erfasst").arg(s.erfasst).arg(s.wertungsrichter);
     return s;
@@ -372,8 +376,10 @@ QJsonObject teilWertung(const Veranstaltung &v, const Turnier &t, int ri)
     o["art"] = QStringLiteral("endrunde");
     const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
     if (!e.auswertbar) {
-        o["grund"] = e.vollstaendig && !e.fehler.empty() ? QSATZ("Eingaben fehlerhaft: %1").arg(q(e.fehler.front()))
-                                                          : s.text;
+        const std::string mangel = zettelmaengelText(v, t, r); // nennt die Kennung statt „WR 3“
+        o["grund"] = e.vollstaendig && !e.fehler.empty()
+                         ? QSATZ("Eingaben fehlerhaft: %1").arg(q(mangel.empty() ? e.fehler.front() : mangel))
+                         : s.text;
         return o;
     }
     QJsonArray zeilen;

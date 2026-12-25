@@ -52,8 +52,11 @@ Wertungsstand wertungsStand(const Turnier &t)
     const Runde &r = t.runden.back();
     if (istAjsRunde(r)) {
         a.art = Art::Ajs;
-        a.gesamt = 1;
-        a.fertig = werteAjsRunde(t, r).vollstaendig ? 1 : 0;
+        if (pruefeAjsFestlegung(t, r).empty()) { // sonst ist die Zahl der Zettel noch offen
+            const AjsZettelstand z = ajsZettelstandDerRunde(t, r);
+            a.gesamt = z.soll;
+            a.fertig = z.ist;
+        }
         return a;
     }
     if (r.eingabeart == Eingabeart::Kreuzsumme && erfassungsart(r) == Erfassungsart::Kreuze) {

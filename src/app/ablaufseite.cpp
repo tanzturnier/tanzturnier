@@ -69,6 +69,8 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <initializer_list>
+#include <utility>
 
 namespace tz {
 
@@ -107,6 +109,21 @@ QString anwesenheitText(Anwesenheit a)
     }
     return {};
 }
+
+// Das Mausrad rollt die Liste bzw. Seite, statt unbemerkt ein Feld darin zu verstellen.
+class Radsperre final : public QObject {
+public:
+    using QObject::QObject;
+
+protected:
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        if (e->type() != QEvent::Wheel)
+            return false;
+        e->ignore(); // weiter an das Elternfenster
+        return true;
+    }
+};
 
 // Unterlagen-Einträge: Liste (mit Runde) oder Sonderfälle.
 enum Sonder { kStartnummern = 1000, kUrkunden = 1001, kPaket = 1002 };
@@ -221,9 +238,12 @@ void ZettelTabelle::keyPressEvent(QKeyEvent *e)
         if (t.size() == 1 && t.at(0).isDigit()) {
             m_puffer = m_puffer * 10 + t.at(0).digitValue();
             if (m_paare < 10 || m_puffer * 10 > m_paare) {
-                if (m_puffer >= 1 && m_puffer <= m_paare)
-                    trageEin(z, s, m_puffer);
-                m_puffer = 0;
+                const int platz = std::exchange(m_puffer, 0);
+                if (platz < 1 || platz > m_paare) {
+                    emit ungueltigerPlatz(platz);
+                    return;
+                }
+                trageEin(z, s, platz);
                 weiter();
             }
             return;
@@ -248,6 +268,7 @@ void ZettelTabelle::keyPressEvent(QKeyEvent *e)
 AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     : Seite(k, eltern)
     , m_runden(runden)
+    , m_radsperre(new Radsperre(this))
 {
     auto *l = new QVBoxLayout(this);
     m_kopf = new QLabel(this);
@@ -540,7 +561,7 @@ QWidget *AblaufSeite::baueCheckin()
     m_checkin->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     m_checkin->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     auto *knoepfe = new QHBoxLayout;
-    auto *alle = knopf(tr("Alle offenen anwesend"), w);
+    auto *alle = m_alleAnwesend = knopf(tr("Alle offenen anwesend"), w);
     auto *nach = knopf(tr("Paar nachmelden …"), w);
     auto *suchen = knopf(tr("Paar suchen …"), w);
     m_nachmeldenKnopf = nach;
@@ -554,7 +575,17 @@ QWidget *AblaufSeite::baueCheckin()
     l->addWidget(m_checkinRegel);
     l->addWidget(m_checkin, 1);
     l->addLayout(knoepfe);
-    connect(alle, &QPushButton::clicked, this, &AblaufSeite::alleAnwesend);
+    connect(alle, &QPushButton::clicked, this, [this] {
+        const Turnier *t = turnier();
+        if (!t)
+            return;
+        const auto n = std::count_if(t->meldungen.begin(), t->meldungen.end(), [](const Meldung &m) {
+            return m.status != Meldestatus::Abgemeldet && m.anwesenheit == Anwesenheit::Offen;
+        });
+        if (n > 0 && frage(tr("Alle offenen anwesend"), n == 1 ? starterText(*m_k.v, *t, tr("1 Paar als anwesend vermerken?"))
+                                                               : starterText(*m_k.v, *t, tr("%1 Paare als anwesend vermerken?")).arg(n)))
+            alleAnwesend();
+    });
     connect(nach, &QPushButton::clicked, this, &AblaufSeite::nachmeldeDialog);
     connect(suchen, &QPushButton::clicked, this, [this] {
         if (m_k.checkin)
@@ -636,6 +667,9 @@ QWidget *AblaufSeite::baueRundenermittlung()
     nz->addStretch();
     l->addLayout(nz);
     l->addStretch();
+    // Der Schritt rollt als Ganzes.
+    for (QWidget *feld : std::initializer_list<QWidget *>{m_vorgabe, m_gruppen, m_wertungsverfahren, m_eingabeart})
+        feld->installEventFilter(m_radsperre);
     connect(m_wertungsverfahren, &QComboBox::activated, this, &AblaufSeite::waehleWertungsverfahren);
     connect(m_ajsFestlegung, &QPushButton::clicked, this, [this] { ajsDialog(AjsDialogSeite::Festlegung); });
     connect(m_vorgabe, &QSpinBox::valueChanged, this, [this](int n) {
@@ -751,7 +785,7 @@ QWidget *AblaufSeite::baueWertung()
     m_zettelLeiste = new ZettelLeiste(zw);
     m_zettelName = new QLabel(zw);
     m_zettelName->setObjectName(QStringLiteral("zettelname"));
-    m_zettelFertig = new QCheckBox(tr("Zettel vollständig eingegeben"), zw);
+    m_zettelFertig = new QCheckBox(tr("Zettel vollständig (%1Eingabe)").arg(strgPlus()), zw);
     // B21: Kürzel auch hier, nicht nur im Hilfe-Menü.
     m_zettelFertig->setToolTip(zettelKuerzel());
     kopf->addWidget(m_zettelLeiste);
@@ -759,6 +793,9 @@ QWidget *AblaufSeite::baueWertung()
     kopf->addWidget(m_zettelName);
     kopf->addStretch(1);
     kopf->addWidget(m_zettelFertig);
+    m_zettelTasten = new QLabel(tr("%1Eingabe: nächster Zettel").arg(strgPlus()), zw);
+    m_zettelTasten->setObjectName(QStringLiteral("hinweis"));
+    kopf->addWidget(m_zettelTasten);
     // Tastenhilfe auf Abruf statt als Dauertext unter dem Zettel (Text setzt fuelleZettel).
     m_tastenhilfe = knopf(QStringLiteral("?"), zw);
     m_tastenhilfe->setObjectName(QStringLiteral("tastenhilfe"));
@@ -817,6 +854,10 @@ QWidget *AblaufSeite::baueWertung()
     connect(m_zettel, &ZettelTabelle::fertigUndWeiter, this, &AblaufSeite::zettelFertigUndWeiter);
     connect(m_zettel, &ZettelTabelle::blaettern, this, &AblaufSeite::blaettereWertungsrichter);
     connect(m_zettel, &ZettelTabelle::amZettelende, this, &AblaufSeite::zettelEnde);
+    connect(m_zettel, &ZettelTabelle::ungueltigerPlatz, this, [this](int platz) {
+        m_zettelStand->setText(tr("Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.").arg(platz).arg(m_zettel->rowCount()));
+        m_zettelStand->setVisible(true);
+    });
     connect(m_zettelFertig, &QCheckBox::toggled, this, [this](bool an) {
         Runde *r = runde();
         if (m_fuellt || !r)
@@ -1331,6 +1372,27 @@ void AblaufSeite::aktualisiere()
     fuelleSchritt();
     fuelleUnterlagen();
     aktualisiereStatus();
+    const std::pair jetzt = t->ablauf.schritt == Ablaufschritt::Wertung ? std::pair(t->id, t->ablauf.runde) : std::pair(-1, -1);
+    const bool eintritt = jetzt != m_erfasst && jetzt.first >= 0;
+    m_erfasst = jetzt;
+    if (eintritt) // nicht bei jedem Auffrischen: die Wahl gehört dem Benutzer
+        beginneErfassung();
+}
+
+void AblaufSeite::beginneErfassung()
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    if (!t || !r || istAjsRunde(*r) || m_wertungStapel->currentIndex() != 0 || m_zettelLeiste->anzahl() == 0)
+        return;
+    int index = 0;
+    while (index < m_zettelLeiste->anzahl() && zettelErfasst(*t, *r, m_zettelLeiste->id(index)))
+        ++index;
+    m_zettelLeiste->waehle(index < m_zettelLeiste->anzahl() ? index : 0);
+    if (m_zettel->isVisible())
+        m_zettel->setzeAnfang();
+    else
+        m_zettel->setCurrentCell(0, 0); // anderer Reiter offen: Fokus dort lassen
 }
 
 void AblaufSeite::auffrischen()
@@ -2027,6 +2089,7 @@ void AblaufSeite::fuelleCheckin()
         const int nr = m.startnummer;
         connect(box, &QComboBox::activated, this,
                 [this, box, nr] { setzeAnwesenheit(nr, static_cast<Anwesenheit>(box->currentData().toInt())); });
+        box->installEventFilter(m_radsperre);
         m_checkin->setCellWidget(z, 3, box);
     }
     // Wie viele anwesend sind, sagt der Statuskasten.
@@ -2657,9 +2720,9 @@ void AblaufSeite::fuelleZettel()
     m_zettelFertig->setChecked(fertig);
     // Platzierungsrunde: vollständig folgt aus den Plätzen (kern/auswertung.h), kein Haken nötig.
     m_zettelFertig->setVisible(!platz);
+    m_zettelTasten->setVisible(platz);
     if (!platz) {
         // Kreuze je Tanz gegen das Soll stehen im Spaltenkopf, rot bei Abweichung.
-        QStringList weicht;
         for (int d = 0; d < static_cast<int>(taenze.size()) && d < 64; ++d) {
             auto *kopfzelle = m_zettel->horizontalHeaderItem(d);
             if (!kopfzelle)
@@ -2667,17 +2730,21 @@ void AblaufSeite::fuelleZettel()
             const bool ab = kreuzeJeTanz[d] != r->zuQualifizieren;
             kopfzelle->setText(tr("%1\n%2 von %3").arg(anzeigeTanz(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]).arg(r->zuQualifizieren));
             kopfzelle->setForeground(ab ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
-            if (ab)
-                weicht << anzeigeTanz(taenze[static_cast<size_t>(d)]);
         }
-        // Am fertigen Zettel fällt eine falsche Kreuzzahl auch in der Zeile darunter auf.
-        m_zettelStand->setText(fertig && !weicht.isEmpty()
-                                   ? tr("⚠ Kreuzzahl weicht vom Soll %1 ab: %2.").arg(r->zuQualifizieren).arg(weicht.join(QStringLiteral(", ")))
-                                   : QString());
+        m_zettelStand->setText(QString()); // die Abweichung steht im Statuskasten und in den Hinweisen unten
         m_tastenhilfe->setToolTip(tr("x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz") + QStringLiteral("\n")
                                   + zettelKuerzel());
     } else {
-        m_zettelStand->setText(QString());
+        QStringList maengel;
+        for (const Zettelmangel &m : zettelmaengel(*t, *r, wrId)) {
+            const QString tanz = anzeigeTanz(taenze[static_cast<size_t>(m.tanz)]);
+            maengel << QStringLiteral("%1: %2").arg(tanz, kernText(platzmaengelText(m)));
+            if (auto *kopfzelle = m_zettel->horizontalHeaderItem(m.tanz)) {
+                kopfzelle->setText(QStringLiteral("⚠ ") + tanz);
+                kopfzelle->setForeground(farbe(Farbrolle::Fehler));
+            }
+        }
+        m_zettelStand->setText(maengel.isEmpty() ? QString() : QStringLiteral("⚠ ") + maengel.join(QStringLiteral(" · ")));
         m_tastenhilfe->setToolTip(tr("Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht\n"
                                      "(A) = Ausfall, wird bei der Auswertung eingesetzt")
                                       .arg(r->startnummern.size())
@@ -2909,6 +2976,11 @@ void AblaufSeite::zettelFertigUndWeiter()
     }
     if (springeZumOffenenFeld()) // der gewählte ist der letzte offene Zettel
         return;
+    if (const auto maengel = zettelmaengel(*t, *r, m_zettelLeiste->gewaehlteId()); !maengel.empty()) {
+        m_zettel->setCurrentCell(0, maengel.front().tanz); // was fehlt, steht unter dem Zettel
+        m_zettel->setFocus();
+        return;
+    }
     // Alle erfasst: weiter mit dem Ablauf.
     m_zettelStand->setText(tr("Alle Zettel sind erfasst. Weiter mit „%1“ (%2→).")
                                .arg(m_weiter->text().remove(QStringLiteral(" ›")), strgPlus()));
@@ -2945,6 +3017,8 @@ void AblaufSeite::zettelEnde()
     Runde *r = runde();
     if (!t || !r || springeZumOffenenFeld())
         return;
+    if (!zettelmaengel(*t, *r, m_zettelLeiste->gewaehlteId()).empty())
+        return; // was zu korrigieren ist, steht unter dem Zettel; Strg+Eingabe geht trotzdem weiter
     const bool erfasst = zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId());
     if (erfasst && m_zettelLeiste->index() + 1 < m_zettelLeiste->anzahl()) {
         blaettereWertungsrichter(1);

@@ -819,13 +819,12 @@ void zettelstand(const Turnier &t, const Runde &r, std::size_t &ist, std::size_t
         ist += zettelErfasst(t, r, id);
 }
 
-// AJS: ein Zettel je Wertungsrichter und Tanz. `offen` nennt die Tänze mit offenen
-// Zetteln, bei wenigen auch die Wertungsrichter: „Tango (C, F), Slowfox“.
-void ajsZettelstandDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r, std::size_t &ist, std::size_t &soll,
-                            std::string &offen)
+// AJS: Tänze mit offenen Zetteln, bei wenigen auch die Wertungsrichter: „Tango (C, F), Slowfox“.
+std::string offeneAjsZettel(const Veranstaltung &v, const Turnier &t, const Runde &r)
 {
     const auto &taenze = effektiveTaenze(t, r);
     const auto &ids = effektiveWertungsrichter(t, r);
+    std::string offen;
     for (std::size_t d = 0; d < taenze.size(); ++d) {
         std::size_t hier = 0, fehlen = 0;
         std::string wer;
@@ -838,11 +837,10 @@ void ajsZettelstandDerRunde(const Veranstaltung &v, const Turnier &t, const Rund
             const Wertungsrichter *x = findeWertungsrichter(v, ids[j]);
             wer += (wer.empty() ? "" : ", ") + (x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1));
         }
-        soll += hier;
-        ist += hier - fehlen;
         if (fehlen > 0)
             offen += (offen.empty() ? "" : ", ") + taenze[d] + (fehlen < hier && fehlen <= 4 ? " (" + wer + ")" : "");
     }
+    return offen;
 }
 
 } // namespace
@@ -965,13 +963,20 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
                     return wartet(offen);
                 return wartet(zettelOffen());
             }
+            if (r->eingabeart == Eingabeart::Einzelkreuze) {
+                const auto &ids = effektiveWertungsrichter(t, *r);
+                const auto ab = std::count_if(ids.begin(), ids.end(),
+                                              [&](int id) { return zettelzustand(t, *r, id) == Zettelzustand::Abweichend; });
+                if (ab > 0)
+                    h.stand = satz("%1 · %2 davon mit abweichender Kreuzzahl", h.stand, ab);
+            }
             return h;
         }
         const Endrundenauswertung e = werteEndrundeImTurnier(t, *r);
         if (istAjsRunde(*r)) { // auch Zwischenrunden
-            ist = soll = 0;
-            std::string offen;
-            ajsZettelstandDerRunde(v, t, *r, ist, soll, offen);
+            const AjsZettelstand z = ajsZettelstandDerRunde(t, *r);
+            ist = static_cast<std::size_t>(z.ist);
+            soll = static_cast<std::size_t>(z.soll);
             if (e.auswertbar) {
                 h.stand = satz("%1 erfasst", vonText(ist, soll, false));
                 return h;
@@ -980,12 +985,17 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             if (!e.vollstaendig) {
                 if (const auto maengel = pruefeAjsFestlegung(t, *r); !maengel.empty())
                     return wartet(satz("AJS-Festlegung unvollständig: %1", maengel.front()));
-                return wartet(satz("%1: %2 erfasst. Offen: %3.", rundenName(t, ri), vonText(ist, soll, false), offen));
+                return wartet(satz("%1: %2 erfasst. Offen: %3.", rundenName(t, ri), vonText(ist, soll, false), offeneAjsZettel(v, t, *r)));
             }
             return blockiert(e.fehler.empty() ? satz("%1: Wertungen unvollständig", rundenName(t, ri)) : e.fehler.front());
         }
         if (e.auswertbar)
             return h;
+        // Doppelte oder fehlende Plätze gleich nennen, nicht erst nach dem letzten Zettel.
+        if (const std::string m = zettelmaengelText(v, t, *r); !m.empty()) {
+            const std::string text = satz("%1 erfasst. %2.", vonText(ist, soll, kreuzsummen), m);
+            return e.vollstaendig ? blockiert(text) : wartet(text);
+        }
         if (!e.vollstaendig && erfassungsart(*r) == Erfassungsart::Plaetze && ist < soll)
             return wartet(zettelOffen());
         if (!e.vollstaendig)

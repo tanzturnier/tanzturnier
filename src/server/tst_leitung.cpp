@@ -2,6 +2,7 @@
 // Widerruf, Ablauf, Veranstaltungswechsel), Leitungsdaten und die
 // eingeschränkte offene /api/veranstaltung. Alle Daten sind erfunden; der
 // Kopplungscode ist ein Testwert.
+#include "kern/ajs.h"
 #include "server/leitungsdaten.h"
 #include "server/leitungszugang.h"
 #include "server/webserver.h"
@@ -331,6 +332,22 @@ private slots:
         QCOMPARE(vor["zeilen"].toArray()[0].toObject()["partner"].toString(), QString("Pat101 Muster"));
         // Unbekannter Teil fällt auf die Starter zurück.
         QCOMPARE(leitungTeil(v, t, QStringLiteral("quatsch"), 7)["teil"].toString(), QString("starter"));
+    }
+
+    void ajsRundeZaehltZettelJeTanz()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[1];
+        t.runden.resize(1);
+        Runde &r = t.runden[0];
+        r.wertungen.clear();
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs.gruppen.assign(1, t.wertungsrichterIds);
+        const int zettel = static_cast<int>(t.wertungsrichterIds.size() * t.taenze.size());
+        for (int nr : r.startnummern)
+            setzeAjsWertung(r.ajs, 0, nr, t.wertungsrichterIds[0], 800);
+        const QJsonObject w = leitungTeil(v, t, QStringLiteral("wertung"), 0);
+        QCOMPARE(w["stand"].toString(), QString("Wertung läuft, 1 von %1 Zetteln erfasst").arg(zettel));
     }
 
     void laufendeKreuzrundeTeilweiseErfasst()

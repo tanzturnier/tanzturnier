@@ -10,6 +10,7 @@
 #include "kern/ajs.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
+#include "kern/uebersicht.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -783,6 +784,10 @@ private slots:
         QCOMPARE(stand(3, 1), std::pair(5, 6));
         QCOMPARE(stand(6, 1), std::pair(4, 6));
         QCOMPARE(grund().text, std::string("1. Zwischenrunde: 18 von 20 Zetteln erfasst. Offen: Tango (C, F)."));
+        // Übersicht zählt wie der Ablauf.
+        QCOMPARE(wertungsStand(t).art, Wertungsstand::Art::Ajs);
+        QCOMPARE(wertungsStand(t).fertig, 18);
+        QCOMPARE(wertungsStand(t).gesamt, 20);
         // Paar 2 zieht ab dem zweiten Tanz zurück: dort nichts mehr verlangt, wie in der Auswertung.
         x.ausfaelle.push_back({2, 1, Ausfallart::Aufgabe, false, {}});
         QCOMPARE(stand(3, 1), std::pair(4, 4));
@@ -797,6 +802,8 @@ private slots:
         // Ohne Toleranz ist die Festlegung das Hindernis.
         x.ajs.toleranz = 0;
         QVERIFY(grund().text.find("AJS-Festlegung unvollständig: Toleranz") == 0);
+        QCOMPARE(wertungsStand(t).gesamt, 0);
+        QVERIFY(!wertungsStand(t).vollstaendig());
         QCOMPARE(grund().art, Hindernisart::Wartet);
     }
 

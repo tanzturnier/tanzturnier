@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace tz;
@@ -519,6 +520,10 @@ private slots:
             QCOMPARE(zettelzustand(t, ab, wr), Zettelzustand::Fertig);
             ab.wertungen[0][0][0] = 0;
             QCOMPARE(zettelzustand(t, ab, wr), Zettelzustand::Abweichend);
+            std::swap(t.runden[0], ab);
+            QCOMPARE(weiterHindernis(v, t, k).stand, std::string("5 von 5 Zetteln erfasst · 1 davon mit abweichender Kreuzzahl"));
+            QVERIFY(weiterGesperrt(v, t, k).empty());
+            std::swap(t.runden[0], ab);
             setzeZettelErfasst(ab, wr, false);
             QCOMPARE(zettelzustand(t, ab, wr), Zettelzustand::Offen);
         }
@@ -554,17 +559,62 @@ private slots:
             QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Offen);
             QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Wartet);
             QCOMPARE(weiterGesperrt(v, t, k), std::string("4 von 5 Zetteln erfasst – 1 fehlt noch."));
+            // Lift und Ausfall gelten als eingegeben; die übrigen Plätze müssen dann ohne sie lückenlos sein.
             er.lifts.push_back({er.startnummern[2], effektiveTaenze(t, er)[0], wr});
-            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fertig); // Lift gilt als eingegeben
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fehlerhaft); // 1, 2, 4, 5, 6
+            for (size_t s = 3; s < 6; ++s)
+                --er.wertungen[0][s][1];
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fertig);
             er.lifts.clear();
             er.ausfaelle.push_back({er.startnummern[2], 0});
-            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fertig); // Ausfall ebenso
+            for (auto &tanz : er.wertungen)
+                for (size_t s = 3; &tanz != &er.wertungen[0] && s < 6; ++s)
+                    --tanz[s][1];
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fertig);
+            for (auto &tanz : er.wertungen)
+                for (size_t s = 3; s < 6; ++s)
+                    ++tanz[s][1];
             er.ausfaelle.clear();
             er.erfassteZettel.clear();
-            er.wertungen[0][2][1] = 2; // doppelter Platz: vollständig, aber gesperrt
-            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fertig);
+            er.wertungen[0][2][1] = 2; // doppelter Platz: ausgefüllt, aber fehlerhaft und gesperrt
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fehlerhaft);
+            QVERIFY(!zettelErfasst(t, er, wr));
+            QCOMPARE(zettelmaengel(t, er, wr).size(), size_t(1));
+            QCOMPARE(zettelmaengel(t, er, wr)[0].doppelt, std::vector<int>{2});
+            QCOMPARE(zettelmaengel(t, er, wr)[0].fehlt, std::vector<int>{3});
+            QVERIFY(zettelmaengel(t, er, t.wertungsrichterIds[0]).empty());
+            const std::string tanz0 = effektiveTaenze(t, er)[0], tanz1 = effektiveTaenze(t, er)[1];
+            const std::string kennung = findeWertungsrichter(v, wr)->kennung;
+            QVERIFY(!kennung.empty());
             QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Blockiert);
+            QCOMPARE(weiterGesperrt(v, t, k), "4 von 5 Zetteln erfasst. Zettel " + kennung + ", " + tanz0
+                                                  + " – Platz 2 doppelt, Platz 3 fehlt.");
+            // Ein offenes Feld in einem anderen Tanz verdeckt den Fehler nicht; im selben Tanz ist er noch keiner.
+            const int alt = std::exchange(er.wertungen[1][0][1], 0);
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Fehlerhaft);
+            QCOMPARE(weiterHindernis(v, t, k).art, Hindernisart::Wartet);
+            QVERIFY(weiterGesperrt(v, t, k).find("Platz 2 doppelt") != std::string::npos);
+            er.wertungen[1][0][1] = er.wertungen[1][1][1]; // zweite Stelle: nur noch Orte
+            QCOMPARE(weiterGesperrt(v, t, k), "4 von 5 Zetteln erfasst. Plätze doppelt oder fehlend auf Zettel " + kennung + " ("
+                                                  + tanz0 + ", " + tanz1 + ").");
+            er.wertungen[1][0][1] = alt;
+            er.wertungen[0][0][1] = 0;
+            QCOMPARE(zettelzustand(t, er, wr), Zettelzustand::Offen);
+            er.wertungen[0][0][1] = 1;
             er.wertungen[0][2][1] = 3;
+            QCOMPARE(weiterGesperrt(v, t, k), std::string());
+            // Ausfall und Lift zählen als schlechteste Wertung, die übrigen lückenlos ab 1.
+            const int letztes = static_cast<int>(er.startnummern.size()) - 1;
+            er.ausfaelle.push_back({er.startnummern[static_cast<size_t>(letztes)], 0});
+            QVERIFY(zettelmaengel(t, er, wr).empty());
+            er.ausfaelle.back().startnummer = er.startnummern[0];
+            QCOMPARE(platzmaengelText(zettelmaengel(t, er, wr).front()), std::string("Platz 6 außerhalb 1..5, Platz 1 fehlt"));
+            er.ausfaelle.clear();
+            er.lifts.push_back({er.startnummern[0], tanz0, wr});
+            QCOMPARE(zettelmaengel(t, er, wr).size(), size_t(1));
+            er.lifts[0].startnummer = er.startnummern[static_cast<size_t>(letztes)];
+            QVERIFY(zettelmaengel(t, er, wr).empty());
+            er.lifts.clear();
             QCOMPARE(weiterGesperrt(v, t, k), std::string());
         }
         schrittWeiter(t);

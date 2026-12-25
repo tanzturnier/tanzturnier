@@ -94,6 +94,13 @@ private slots:
         QCOMPARE(kernText(wartet), QStringLiteral("4 von 7 Zetteln erfasst – 3 fehlen noch."));
         richteSpracheEin(Oberflaechensprache::Englisch);
         QCOMPARE(kernText(wartet), QStringLiteral("4 of 7 sheets entered – 3 still missing."));
+        // Endrunde mit fehlerhaften Plätzen (zettelmaengelText)
+        QCOMPARE(kernText("4 von 5 Zetteln erfasst. Zettel C, Langsamer Walzer – Platz 3 doppelt, Platz 4 fehlt."),
+                 QStringLiteral("4 of 5 sheets entered. Sheet C, Waltz – place 3 duplicated, place 4 missing."));
+        QCOMPARE(kernText("3 von 5 Zetteln erfasst. Plätze doppelt oder fehlend auf Zettel C (Langsamer Walzer, Tango), E (Tango)."),
+                 QStringLiteral("3 of 5 sheets entered. Places duplicated or missing on sheet C (Waltz, Tango), E (Tango)."));
+        QCOMPARE(kernText("5 von 5 Zetteln erfasst · 2 davon mit abweichender Kreuzzahl"),
+                 QStringLiteral("5 of 5 sheets entered · 2 of them with a different number of marks"));
         // Runde und Tanz als Wert, Anführungszeichen, Bruchstücke davor und dahinter.
         QCOMPARE(kernText(satz("%1: Wertungen unvollständig", "2. Zwischenrunde")),
                  QStringLiteral("Intermediate round 2: marks incomplete"));

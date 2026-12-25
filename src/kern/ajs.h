@@ -117,6 +117,8 @@ struct AjsZettelstand {
     bool vollstaendig() const { return ist >= soll; }
 };
 AjsZettelstand ajsZettelstand(const Turnier &t, const Runde &r, int wertungsrichterId, int tanz);
+// Zettel der Runde (je Wertungsrichter und Tanz einer): vollständige und verlangte.
+AjsZettelstand ajsZettelstandDerRunde(const Turnier &t, const Runde &r);
 // Wertungen, die während einer Bearbeitung von `ziel` (begonnen mit dem Stand
 // `beginn`) in `aktuell` dazukamen oder sich änderten (Digi-Bögen), nach `ziel`
 // übernehmen. Was in `ziel` selbst geändert wurde, bleibt.

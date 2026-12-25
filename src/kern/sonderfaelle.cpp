@@ -50,6 +50,45 @@ void trageAusfallInEndrundeEin(std::vector<TanzWertungen> &w, int starter, int a
     }
 }
 
+Platzmaengel pruefePlaetze(const std::vector<int> &plaetze)
+{
+    Platzmaengel m;
+    m.paare = static_cast<int>(plaetze.size());
+    std::map<int, int> anzahl;
+    for (int p : plaetze) {
+        if (p < 1 || p > m.paare)
+            m.ausserhalb.push_back(p);
+        else
+            ++anzahl[p];
+    }
+    for (int p = 1; p <= m.paare; ++p) {
+        if (anzahl[p] == 0)
+            m.fehlt.push_back(p);
+        else if (anzahl[p] > 1)
+            m.doppelt.push_back(p);
+    }
+    return m;
+}
+
+std::string platzmaengelText(const Platzmaengel &m)
+{
+    if (m.leer())
+        return {};
+    auto liste = [](const std::vector<int> &l) {
+        std::string s;
+        for (int p : l)
+            s += (s.empty() ? "" : ", ") + zahl(p);
+        return s;
+    };
+    // Ein Platz außerhalb oder doppelt lässt immer einen anderen fehlen.
+    if (m.ausserhalb.empty())
+        return satz("Platz %1 doppelt, Platz %2 fehlt", liste(m.doppelt), liste(m.fehlt));
+    if (m.doppelt.empty())
+        return satz("Platz %1 außerhalb 1..%2, Platz %3 fehlt", liste(m.ausserhalb), m.paare, liste(m.fehlt));
+    return satz("Platz %1 außerhalb 1..%2, Platz %3 doppelt, Platz %4 fehlt", liste(m.ausserhalb), m.paare, liste(m.doppelt),
+                liste(m.fehlt));
+}
+
 std::vector<std::string> pruefeEndrundeMitAusfaellen(const std::vector<TanzWertungen> &w,
                                                      const std::vector<Endrundenausfall> &ausfaelle,
                                                      const std::vector<Endrundenlift> &lifts,
@@ -62,18 +101,16 @@ std::vector<std::string> pruefeEndrundeMitAusfaellen(const std::vector<TanzWertu
         for (const auto &a : ausfaelle)
             if (a.abTanz <= static_cast<int>(t) && a.starter >= 0 && a.starter < n)
                 aus.insert(a.starter);
-        const int frei = n - static_cast<int>(aus.size());
         std::size_t wr = 0;
         for (const auto &zeile : w[t])
             wr = std::max(wr, zeile.size());
         for (std::size_t j = 0; j < wr; ++j) {
             const std::string ort = satz("%1, WR %2: ", t < taenze.size() ? taenze[t] : satz("Tanz %1", t + 1), j + 1);
-            std::map<int, int> anzahl;
+            std::vector<int> plaetze;
             std::set<int> lift;
             for (const auto &l : lifts)
                 if (l.tanz == static_cast<int>(t) && l.wertungsrichter == static_cast<int>(j) && !aus.count(l.starter))
                     lift.insert(l.starter);
-            const int freiHier = frei - static_cast<int>(lift.size());
             for (int s = 0; s < n; ++s) {
                 const auto &zeile = w[t][static_cast<std::size_t>(s)];
                 const int p = j < zeile.size() ? zeile[j] : 0;
@@ -85,15 +122,15 @@ std::vector<std::string> pruefeEndrundeMitAusfaellen(const std::vector<TanzWertu
                                            zahl(n), (aus.count(s) ? "F I 6.7.5" : "F I 6.7.2")));
                     continue;
                 }
-                if (p < 1 || p > freiHier)
-                    h.push_back(ort + satz("Platz %1 außerhalb 1..%2", zahl(p), zahl(freiHier)));
-                else
-                    ++anzahl[p];
+                plaetze.push_back(p);
             }
-            for (int p = 1; p <= freiHier; ++p) {
-                if (anzahl[p] == 0)
+            const Platzmaengel m = pruefePlaetze(plaetze);
+            for (int p : m.ausserhalb)
+                h.push_back(ort + satz("Platz %1 außerhalb 1..%2", zahl(p), zahl(m.paare)));
+            for (int p = 1; p <= m.paare; ++p) {
+                if (std::count(m.fehlt.begin(), m.fehlt.end(), p))
                     h.push_back(ort + satz("Platz %1 fehlt", zahl(p)));
-                else if (anzahl[p] > 1)
+                else if (std::count(m.doppelt.begin(), m.doppelt.end(), p))
                     h.push_back(ort + satz("Platz %1 doppelt", zahl(p)));
             }
         }

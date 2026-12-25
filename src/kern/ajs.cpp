@@ -598,6 +598,18 @@ AjsZettelstand ajsZettelstand(const Turnier &t, const Runde &r, int id, int tanz
     return z;
 }
 
+AjsZettelstand ajsZettelstandDerRunde(const Turnier &t, const Runde &r)
+{
+    AjsZettelstand a;
+    for (int d = 0; d < static_cast<int>(effektiveTaenze(t, r).size()); ++d)
+        for (int id : effektiveWertungsrichter(t, r)) {
+            const AjsZettelstand z = ajsZettelstand(t, r, id, d);
+            a.soll += z.soll > 0;
+            a.ist += z.soll > 0 && z.vollstaendig();
+        }
+    return a;
+}
+
 void uebernehmeAjsWertungen(AjsRunde &ziel, const AjsRunde &beginn, const AjsRunde &aktuell)
 {
     using Schluessel = std::tuple<int, int, int>;

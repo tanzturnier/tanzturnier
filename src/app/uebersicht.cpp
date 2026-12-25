@@ -672,10 +672,15 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         z.zusatz = zusatz.join(QStringLiteral(" · "));
         switch (a.art) {
         case Art::Keine: z.wert = tr("im Check-in"); break;
+        case Art::Ajs:
+            if (a.gesamt == 0) {
+                z.wert = tr("unvollständig");
+                break;
+            }
+            [[fallthrough]];
         case Art::Zettel:
         case Art::Stichrunde: z.wert = tr("%1 von %2 Zetteln").arg(a.fertig).arg(a.gesamt); break;
         case Art::Kreuzsummen: z.wert = tr("%1 von %2 Summen").arg(a.fertig).arg(a.gesamt); break;
-        case Art::Ajs: z.wert = a.vollstaendig() ? tr("vollständig") : tr("unvollständig"); break;
         case Art::Unbekannt: z.wert = tr("Wertungen da"); break;
         }
         z.gesamt = a.gesamt;
