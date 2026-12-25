@@ -572,7 +572,7 @@ void kombiniertTest(Hauptfenster &f)
 
 // Zentrale Listen: Paar in zwei Turnieren, Startnummern in beiden Modi,
 // Wertungsrichter ankreuzen und Zuteilung kopieren, Speichern/Laden v2.
-void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &verzeichnis)
+void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &verzeichnis, const QString &bildPfad)
 {
     f.setzeVeranstaltung(demo);
     const Veranstaltung &v = f.veranstaltung();
@@ -678,6 +678,11 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
         d.wdsfWahl()->setChecked(true);
         const bool vorschau = d.vorschau()->text().contains(QStringLiteral("mit WDSF-Turnier (Nr. 10–"))
                               && d.vorschau()->text().contains(QStringLiteral("(Nr. 1000"));
+        if (!bildPfad.isEmpty()) {
+            const QDir ordner = QFileInfo(bildPfad).dir();
+            d.grab().save(ordner.filePath(QStringLiteral("oberflaeche-startnummern-vergeben.png")));
+            f.grab().save(ordner.filePath(QStringLiteral("oberflaeche-veranstaltung-startnummern.png")));
+        }
         const bool ok = f.veranstaltungSeite()->vergebeNummern(d.wdsfZuerst(), d.uebrigeAb());
         const Veranstaltung &n = f.veranstaltung();
         pruefe(ohneNot && vorschau && ok && n.startnummernWdsfZuerst
@@ -3978,7 +3983,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                && endrunde(*gt) && endrunde(*gt)->wertungen == demoRunde.wertungen,
            QStringLiteral("Speichern/Laden erhält Veranstaltung, Startliste, Wertungsrichter, Vor- und Endrunde"));
 
-    stammdatenTest(f, demo, dir.path());
+    stammdatenTest(f, demo, dir.path(), bildPfad);
     equalityTest(f, dir.path());
     doppelstartTest(f);
     kombiniertTest(f);

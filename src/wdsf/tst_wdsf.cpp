@@ -838,7 +838,7 @@ private slots:
         Turnier &turnier = v.turniere[0];
         melde(v, turnier, 1);
         melde(v, turnier, 2);
-        QCOMPARE(meldungVon(turnier, 1)->startnummer, 1);
+        QCOMPARE(meldungVon(turnier, 1)->startnummer, 10); // WDSF: zweistellig ab 10
 
         WdsfWettbewerbsdaten d;
         d.wettbewerb.id = 65310;
@@ -876,7 +876,7 @@ private slots:
         QCOMPARE(turnier.meldungen.size(), size_t(3));
         QString alles = b.hinweise.join(QLatin1Char('|'));
         QVERIFY2(alles.contains(QStringLiteral("Person 1 A (X)")), qPrintable(alles));
-        QVERIFY2(alles.contains(QStringLiteral("nicht in der Startliste der WDSF: 2 ")), qPrintable(alles));
+        QVERIFY2(alles.contains(QStringLiteral("nicht in der Startliste der WDSF: 11 ")), qPrintable(alles));
 
         // Zweiter Lauf: nichts Neues.
         WdsfImportbericht b2;

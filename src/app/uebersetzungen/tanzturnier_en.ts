@@ -4842,6 +4842,14 @@
         <source>Verein des Wertungsrichters %1 geändert: %2 → %3</source>
         <translation>Club of adjudicator %1 changed: %2 → %3</translation>
     </message>
+    <message>
+        <source>WDSF-Turnier: Startnummern müssen zwischen %1 und %2 liegen (WDSF Rules D.4.5). Zu ändern: %3.</source>
+        <translation>WDSF competition: start numbers must be between %1 and %2 (WDSF Rules D.4.5). To be changed: %3.</translation>
+    </message>
+    <message>
+        <source>%1 Starter tanzen WDSF-Turniere, das sind %2 mehr, als Nummern von %3 bis %4 frei sind.</source>
+        <translation>%1 starters dance WDSF competitions, %2 more than there are free numbers from %3 to %4.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -6474,6 +6482,14 @@ Please delete it by hand – it contains all data of the event.</translation>
         <source>Überschrift neben den Spaltenköpfen</source>
         <translation>Heading beside the column heads</translation>
     </message>
+    <message>
+        <source>Dreistellige Startnummern für WDSF</source>
+        <translation>Three-digit start numbers for WDSF</translation>
+    </message>
+    <message>
+        <source>Übrige Startnummern ab</source>
+        <translation>Other start numbers from</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -7330,14 +7346,6 @@ Add to the round? The decision is recorded in the competition report.</translati
         <translation>Warning</translation>
     </message>
     <message>
-        <source>Kreuze auf diesem Zettel (Soll %1): %2. Eingabe: x, 1, + oder Leertaste = Kreuz; -, 0, / oder Entf = kein Kreuz.</source>
-        <translation>Marks on this sheet (required %1): %2. Input: x, 1, + or space = mark; -, 0, / or Del = no mark.</translation>
-    </message>
-    <message>
-        <source>Plätze 1 bis %1 je Tanz; L = Lift (zählt als schlechteste Wertung); Entf löscht. (A) = Ausfall, wird bei der Auswertung eingesetzt.</source>
-        <translation>Places 1 to %1 per dance; L = lift (counts as the worst mark); Del deletes. (A) = withdrawal, filled in during evaluation.</translation>
-    </message>
-    <message>
         <source>Testmodus</source>
         <translation>Test mode</translation>
     </message>
@@ -8000,29 +8008,6 @@ Continue?</translation>
     <message>
         <source>nächste Runde</source>
         <translation>next round</translation>
-    </message>
-</context>
-<context>
-    <name>tz::ZettelLeiste</name>
-    <message>
-        <source>Zettel der Wertungsrichter</source>
-        <translation>Adjudicators’ sheets</translation>
-    </message>
-    <message>
-        <source>Zettel offen</source>
-        <translation>Sheet open</translation>
-    </message>
-    <message>
-        <source>Zettel vollständig</source>
-        <translation>Sheet complete</translation>
-    </message>
-    <message>
-        <source>Plätze doppelt oder fehlend, bitte korrigieren</source>
-        <translation>Places duplicated or missing, please correct</translation>
-    </message>
-    <message>
-        <source>Zettel vollständig, Kreuzzahl weicht vom Soll ab</source>
-        <translation>Sheet complete, number of marks differs from the required number</translation>
     </message>
 </context>
 <context>
@@ -15171,6 +15156,14 @@ Differences:
         <source>Trainer/in</source>
         <translation>Coach</translation>
     </message>
+    <message>
+        <source>je Turniertag – in der Startliste eines Turniers ändern</source>
+        <translation>per competition day – change it in the start list of a competition</translation>
+    </message>
+    <message>
+        <source>Art nicht geändert: Die Nummer trägt dort schon ein anderer Starter. Zuerst die Nummer ändern.</source>
+        <translation>Type not changed: another starter of that type already has this number. Change the number first.</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldBereich</name>
@@ -15591,6 +15584,10 @@ Differences:
         <source>Weltrangliste der WDSF: Platz %1 (Stand %2).</source>
         <translation>WDSF world ranking: rank %1 (as of %2).</translation>
     </message>
+    <message>
+        <source>Startnummer %1 ist an diesem Turniertag schon vergeben.</source>
+        <translation>Start number %1 is already taken on this competition day.</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartnummernDialog</name>
@@ -15681,6 +15678,97 @@ Differences:
     <message>
         <source>%1 Startnummern auf %2 Blatt</source>
         <translation>%1 start numbers on %2 sheets</translation>
+    </message>
+</context>
+<context>
+    <name>tz::StartnummernvergabeDialog</name>
+    <message>
+        <source>Startnummern vergeben</source>
+        <translation>Assign start numbers</translation>
+    </message>
+    <message>
+        <source>Ein Starter bekommt in allen Turnieren dieselbe Nummer.</source>
+        <translation>A starter gets the same number in all competitions.</translation>
+    </message>
+    <message>
+        <source>Jedes Turnier wird für sich nummeriert.</source>
+        <translation>Each competition is numbered separately.</translation>
+    </message>
+    <message>
+        <source>Ein Starter bekommt am selben Turniertag überall dieselbe Nummer.</source>
+        <translation>A starter gets the same number in all competitions of a day.</translation>
+    </message>
+    <message>
+        <source>Paare, Einzelstarter und Teams werden getrennt gezählt; ein Paar und ein Solist können dieselbe Nummer tragen.</source>
+        <translation>Couples, solo starters and teams are counted separately; a couple and a soloist may have the same number.</translation>
+    </message>
+    <message>
+        <source>Nummern bis %1 zuerst an Starter, die ein WDSF-Turnier tanzen</source>
+        <translation>Numbers up to %1 first to starters dancing a WDSF competition</translation>
+    </message>
+    <message>
+        <source>Nummern je Turnier: WDSF-Turniere beginnen bei %1.</source>
+        <translation>Numbers per competition: WDSF competitions start at %1.</translation>
+    </message>
+    <message>
+        <source>Zu einem WDSF-Turnier ist niemand gemeldet.</source>
+        <translation>Nobody is entered for a WDSF competition.</translation>
+    </message>
+    <message>
+        <source>In WDSF-Turnieren sind nur Nummern von %1 bis %2 zulässig. Es zählt die Meldung zu einem WDSF-Turnier, nicht die WDSF-Kennung.</source>
+        <translation>WDSF competitions only allow numbers from %1 to %2. What counts is the entry for a WDSF competition, not the WDSF ID.</translation>
+    </message>
+    <message>
+        <source>Ab 1000 bleiben alle dreistelligen Nummern für Nachmeldungen zu WDSF-Turnieren frei.</source>
+        <translation>From 1000 on, all three-digit numbers stay free for late entries to WDSF competitions.</translation>
+    </message>
+    <message>
+        <source>Alle übrigen Starter ab Nummer</source>
+        <translation>All other starters from number</translation>
+    </message>
+    <message>
+        <source>Die bisherigen Nummern werden ersetzt, auch die aus der ESV oder von der WDSF übernommenen. Eingecheckte Starter und Starter begonnener Turniere behalten ihre Nummer.</source>
+        <translation>Existing numbers are replaced, including those taken over from the ESV or the WDSF. Checked-in starters and starters of competitions already begun keep their number.</translation>
+    </message>
+    <message>
+        <source>Vergeben</source>
+        <translation>Assign</translation>
+    </message>
+    <message>
+        <source>Noch ist niemand gemeldet.</source>
+        <translation>Nobody is entered yet.</translation>
+    </message>
+    <message>
+        <source>Paare</source>
+        <translation>Couples</translation>
+    </message>
+    <message>
+        <source>Einzelstarter</source>
+        <translation>Solo starters</translation>
+    </message>
+    <message>
+        <source>Teams</source>
+        <translation>Teams</translation>
+    </message>
+    <message>
+        <source>%1 mit WDSF-Turnier (Nr. %2)</source>
+        <translation>%1 with a WDSF competition (no. %2)</translation>
+    </message>
+    <message>
+        <source>%1 übrige (Nr. %2)</source>
+        <translation>%1 others (no. %2)</translation>
+    </message>
+    <message>
+        <source>%1 Starter (Nr. %2)</source>
+        <translation>%1 starters (no. %2)</translation>
+    </message>
+    <message>
+        <source>%1 behalten ihre Nummer</source>
+        <translation>%1 keep their number</translation>
+    </message>
+    <message>
+        <source>Achtung: In %1 WDSF-Turnier(en) lägen Nummern außerhalb %2 bis %3.</source>
+        <translation>Warning: %1 WDSF competition(s) would have numbers outside %2 to %3.</translation>
     </message>
 </context>
 <context>
@@ -16890,10 +16978,6 @@ Click opens “%2”</translation>
         <translation>Export copy …</translation>
     </message>
     <message>
-        <source>Die vergebenen Nummern passen nicht zu „einheitlich“: Ein Starter hat in verschiedenen Turnieren verschiedene Nummern, oder eine Nummer gehört zwei Startern. Bitte zuerst die Startlisten angleichen.</source>
-        <translation>The numbers assigned do not fit “uniform”: an entrant has different numbers in different competitions, or a number belongs to two entrants. Please align the start lists first.</translation>
-    </message>
-    <message>
         <source>„%1“ (nicht geladen)</source>
         <translation>“%1” (not loaded)</translation>
     </message>
@@ -17020,6 +17104,58 @@ Notices:
     <message>
         <source>Das Enddatum lag vor dem Starttag und wurde auf %1 gesetzt.</source>
         <translation>The end date was before the start date and has been set to %1.</translation>
+    </message>
+    <message>
+        <source>je Turniertag – ein Starter hat am selben Tag überall dieselbe Nummer</source>
+        <translation>per day – a starter has the same number in all competitions of a day</translation>
+    </message>
+    <message>
+        <source>Startnummern vergeben …</source>
+        <translation>Assign start numbers …</translation>
+    </message>
+    <message>
+        <source>Alle gemeldeten Starter neu nummerieren, auf Wunsch mit dreistelligen Nummern zuerst für die Starter der WDSF-Turniere.</source>
+        <translation>Renumber all entered starters, optionally with three-digit numbers going first to starters of WDSF competitions.</translation>
+    </message>
+    <message>
+        <source>Ein Starter hat am selben Turniertag überall dieselbe Nummer.</source>
+        <translation>A starter has the same number in all competitions of a day.</translation>
+    </message>
+    <message>
+        <source>Je Turniertag</source>
+        <translation>Per day</translation>
+    </message>
+    <message>
+        <source>Alle gemeldeten Starter nummerieren</source>
+        <translation>Number all entered starters</translation>
+    </message>
+    <message>
+        <source>Vergeben …</source>
+        <translation>Assign …</translation>
+    </message>
+    <message>
+        <source>Die vergebenen Nummern passen nicht zu dieser Vergabe: Ein Starter hat mehrere Nummern, oder eine Nummer gehört zwei Startern. Umstellen und alle Startnummern neu vergeben?
+
+Eingecheckte Starter und Starter begonnener Turniere behalten ihre Nummer.</source>
+        <translation>The assigned numbers do not fit this scheme: a starter has several numbers, or one number belongs to two starters. Switch and reassign all start numbers?
+
+Checked-in starters and starters of competitions already begun keep their number.</translation>
+    </message>
+    <message>
+        <source>Die vergebenen Nummern passen nicht zu dieser Vergabe.</source>
+        <translation>The assigned numbers do not fit this scheme.</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.</source>
+        <translation>“%1” is being edited on %2; close it there first.</translation>
+    </message>
+    <message>
+        <source>Startnummern vergeben</source>
+        <translation>Assign start numbers</translation>
+    </message>
+    <message>
+        <source>Die vergebenen Nummern passen nicht zur gewählten Vergabe: Ein Starter hat mehrere Nummern, oder eine Nummer gehört zwei Startern.</source>
+        <translation>The assigned numbers do not fit the chosen scheme: a starter has several numbers, or one number belongs to two starters.</translation>
     </message>
 </context>
 <context>
@@ -21152,6 +21288,29 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Bei Turnieren über Standard und Latein in jeder Runde einmal. Steckt in der Dauer der Runde; je Tanz aufgeteilt ist sie ein eigener Block.</source>
         <translation>For competitions with both Standard and Latin, once in every round. It is part of the duration of the round; if split by dance it is a block of its own.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::ZettelLeiste</name>
+    <message>
+        <source>Zettel der Wertungsrichter</source>
+        <translation>Adjudicators’ sheets</translation>
+    </message>
+    <message>
+        <source>Zettel offen</source>
+        <translation>Sheet open</translation>
+    </message>
+    <message>
+        <source>Zettel vollständig</source>
+        <translation>Sheet complete</translation>
+    </message>
+    <message>
+        <source>Plätze doppelt oder fehlend, bitte korrigieren</source>
+        <translation>Places duplicated or missing, please correct</translation>
+    </message>
+    <message>
+        <source>Zettel vollständig, Kreuzzahl weicht vom Soll ab</source>
+        <translation>Sheet complete, number of marks differs from the required number</translation>
     </message>
 </context>
 </TS>
