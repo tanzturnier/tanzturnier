@@ -96,7 +96,7 @@ protected:
         int textBedarf = 0;
         for (const Balkenzeile &z : m_zeilen)
             textBedarf = std::max({textBedarf, fm.horizontalAdvance(z.text), QFontMetrics(klein).horizontalAdvance(z.zusatz)});
-        const int mindestBalken = std::max(110, static_cast<int>(width() * 0.2));
+        const int mindestBalken = std::max(72, static_cast<int>(width() * 0.15));
         const int textGrenze = width() - wertBreite - 20 - mindestBalken;
         const int textBreite = balken ? std::max(std::min(textBedarf + 22, textGrenze), std::min(static_cast<int>(width() * 0.46), textGrenze))
                                       : width() - wertBreite - 12;
