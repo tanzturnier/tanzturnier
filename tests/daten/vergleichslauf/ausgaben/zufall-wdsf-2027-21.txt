@@ -1362,25 +1362,26 @@ Stand: 01.12.2026, 12:00 Uhr
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
 <div class="leiste">
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <span aria-current="page">Alle Paare A–Z</span></nav>
-<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr <a href="paare.html">Neu laden</a></p>
 </div>
 <main>
 <h1>Alle Paare A–Z</h1>
+<p class="hinweis">Jedes Paar steht unter beiden Nachnamen.</p>
 <div class="rahmen" role="region" tabindex="0" aria-label="Alle Paare A–Z">
 <table class="liste">
 <caption>Alle Paare A–Z</caption>
 <thead>
-<tr><th scope="col" class="paar">Paar / Verein</th><th scope="col">Nr. und Turnier</th></tr>
+<tr><th scope="col" class="paar">Paar / Verein</th><th scope="col">Nr., Turnier und Stand</th></tr>
 </thead>
 <tbody>
-<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>103</strong> <a href="turnier-1.html#t1-nr-103">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>104</strong> <a href="turnier-1.html#t1-nr-104">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>105</strong> <a href="turnier-1.html#t1-nr-105">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>106</strong> <a href="turnier-1.html#t1-nr-106">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>107</strong> <a href="turnier-1.html#t1-nr-107">Zufall</a></td></tr>
+<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a> <span class="verein">Platz 8.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a> <span class="verein">noch im Turnier</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a> <span class="verein">Platz 7.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>103</strong> <a href="turnier-1.html#t1-nr-103">Zufall</a> <span class="verein">noch im Turnier</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>104</strong> <a href="turnier-1.html#t1-nr-104">Zufall</a> <span class="verein">noch im Turnier</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>105</strong> <a href="turnier-1.html#t1-nr-105">Zufall</a> <span class="verein">noch im Turnier</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>106</strong> <a href="turnier-1.html#t1-nr-106">Zufall</a> <span class="verein">noch im Turnier</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>107</strong> <a href="turnier-1.html#t1-nr-107">Zufall</a> <span class="verein">noch im Turnier</span></td></tr>
 </tbody>
 </table>
 </div>
@@ -1395,18 +1396,19 @@ Vergleichslauf
 
 Alle Paare A–Z
 ==============
+Jedes Paar steht unter beiden Nachnamen.
 
 Alle Paare A–Z
-Paar / Verein  Nr. und Turnier
--------------  ---------------
-               100 Zufall
-               101 Zufall
-               102 Zufall
-               103 Zufall
-               104 Zufall
-               105 Zufall
-               106 Zufall
-               107 Zufall
+Paar / Verein  Nr., Turnier und Stand
+-------------  --------------------------
+               100 Zufall Platz 8.
+               101 Zufall noch im Turnier
+               102 Zufall Platz 7.
+               103 Zufall noch im Turnier
+               104 Zufall noch im Turnier
+               105 Zufall noch im Turnier
+               106 Zufall noch im Turnier
+               107 Zufall noch im Turnier
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -1580,7 +1582,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <h1>Zufall</h1>
 <dl class="angaben">
 <div><dt>Stand</dt><dd><span class="zustand z-laeuft">läuft – Endrunde</span></dd></div>
-<div><dt>Klasse</dt><dd>Adult Standard</dd></div>
+<div><dt>Klasse</dt><dd>Adult, Standard</dd></div>
 <div><dt>Turnierform</dt><dd>WDSF Grand Slam</dd></div>
 <div><dt>Tänze</dt><dd>LW</dd></div>
 <div><dt>Paare</dt><dd>8 gemeldet, 8 gestartet</dd></div>
@@ -1613,7 +1615,7 @@ Stand: 01.12.2026, 12:00 Uhr
 </section>
 <section aria-labelledby="endrunde">
 <h2 id="endrunde">Endrunde</h2>
-<p class="hinweis">Die Endrunde läuft; das Ergebnis steht hier nach der Siegerehrung.</p>
+<p class="hinweis">Das Ergebnis steht hier nach der Siegerehrung.</p>
 </section>
 <section aria-labelledby="offizielle">
 <h2 id="offizielle">Turnierleitung und Wertungsrichter</h2>
@@ -1653,7 +1655,7 @@ Vergleichslauf
 Zufall
 ======
 Stand: läuft – Endrunde
-Klasse: Adult Standard
+Klasse: Adult, Standard
 Turnierform: WDSF Grand Slam
 Tänze: LW
 Paare: 8 gemeldet, 8 gestartet
@@ -1680,7 +1682,7 @@ Kreuze liegen nicht vor (Vorrunde): angegeben ist der gemeinsame Platzbereich de
 
 Endrunde
 --------
-Die Endrunde läuft; das Ergebnis steht hier nach der Siegerehrung.
+Das Ergebnis steht hier nach der Siegerehrung.
 
 Turnierleitung und Wertungsrichter
 ----------------------------------
@@ -2741,21 +2743,22 @@ Stand: 01.12.2026, 12:00 Uhr
 </div>
 <main>
 <h1>Alle Paare A–Z</h1>
+<p class="hinweis">Jedes Paar steht unter beiden Nachnamen.</p>
 <div class="rahmen" role="region" tabindex="0" aria-label="Alle Paare A–Z">
 <table class="liste">
 <caption>Alle Paare A–Z</caption>
 <thead>
-<tr><th scope="col" class="paar">Paar / Verein</th><th scope="col">Nr. und Turnier</th></tr>
+<tr><th scope="col" class="paar">Paar / Verein</th><th scope="col">Nr., Turnier und Stand</th></tr>
 </thead>
 <tbody>
-<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>103</strong> <a href="turnier-1.html#t1-nr-103">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>104</strong> <a href="turnier-1.html#t1-nr-104">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>105</strong> <a href="turnier-1.html#t1-nr-105">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>106</strong> <a href="turnier-1.html#t1-nr-106">Zufall</a></td></tr>
-<tr><td class="paar"></td><td class="ziele"><strong>107</strong> <a href="turnier-1.html#t1-nr-107">Zufall</a></td></tr>
+<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a> <span class="verein">Platz 8.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a> <span class="verein">Platz 6.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a> <span class="verein">Platz 7.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>103</strong> <a href="turnier-1.html#t1-nr-103">Zufall</a> <span class="verein">Platz 3.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>104</strong> <a href="turnier-1.html#t1-nr-104">Zufall</a> <span class="verein">Platz 1.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>105</strong> <a href="turnier-1.html#t1-nr-105">Zufall</a> <span class="verein">Platz 5.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>106</strong> <a href="turnier-1.html#t1-nr-106">Zufall</a> <span class="verein">Platz 2.</span></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>107</strong> <a href="turnier-1.html#t1-nr-107">Zufall</a> <span class="verein">Platz 4.</span></td></tr>
 </tbody>
 </table>
 </div>
@@ -2770,18 +2773,19 @@ Vergleichslauf
 
 Alle Paare A–Z
 ==============
+Jedes Paar steht unter beiden Nachnamen.
 
 Alle Paare A–Z
-Paar / Verein  Nr. und Turnier
--------------  ---------------
-               100 Zufall
-               101 Zufall
-               102 Zufall
-               103 Zufall
-               104 Zufall
-               105 Zufall
-               106 Zufall
-               107 Zufall
+Paar / Verein  Nr., Turnier und Stand
+-------------  ----------------------
+               100 Zufall Platz 8.
+               101 Zufall Platz 6.
+               102 Zufall Platz 7.
+               103 Zufall Platz 3.
+               104 Zufall Platz 1.
+               105 Zufall Platz 5.
+               106 Zufall Platz 2.
+               107 Zufall Platz 4.
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -2955,7 +2959,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <h1>Zufall</h1>
 <dl class="angaben">
 <div><dt>Stand</dt><dd><span class="zustand z-fertig">abgeschlossen</span></dd></div>
-<div><dt>Klasse</dt><dd>Adult Standard</dd></div>
+<div><dt>Klasse</dt><dd>Adult, Standard</dd></div>
 <div><dt>Turnierform</dt><dd>WDSF Grand Slam</dd></div>
 <div><dt>Tänze</dt><dd>LW</dd></div>
 <div><dt>Paare</dt><dd>8 gemeldet, 8 gestartet</dd></div>
@@ -3044,7 +3048,7 @@ Vergleichslauf
 Zufall
 ======
 Stand: abgeschlossen
-Klasse: Adult Standard
+Klasse: Adult, Standard
 Turnierform: WDSF Grand Slam
 Tänze: LW
 Paare: 8 gemeldet, 8 gestartet
