@@ -30,6 +30,7 @@
 #include "wdsfdialog.h"
 #include "zugangsdialog.h"
 #include "wdsflizenzen.h"
+#include "wdsfhochladen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
 #include "daten/sicherung.h"
@@ -65,6 +66,7 @@
 #include <QStyledItemDelegate>
 #include <QTime>
 #include <QTimer>
+#include <QResizeEvent>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QHBoxLayout>
@@ -182,6 +184,37 @@ public:
     }
 
 private:
+    int m_zusatz;
+};
+
+// Turnierliste: Ein Name, der nicht in die Spalte passt, bricht um; die Zeile wird so hoch wie nötig.
+class Namensumbruch final : public QStyledItemDelegate {
+public:
+    explicit Namensumbruch(QTreeWidget *baum, int zusatz = 8) : QStyledItemDelegate(baum), m_baum(baum), m_zusatz(zusatz) {}
+
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        QSize s = QStyledItemDelegate::sizeHint(option, index);
+        s.rheight() += m_zusatz;
+        if (index.column() != 0)
+            return s;
+        QStyleOptionViewItem o = option;
+        initStyleOption(&o, index);
+        int tiefe = 1;
+        for (QModelIndex e = index.parent(); e.isValid(); e = e.parent())
+            ++tiefe;
+        const int deko = o.icon.isNull() ? 0 : o.decorationSize.width() + 6;
+        const int breite = m_baum->header()->sectionSize(0) - tiefe * m_baum->indentation() - deko - 10;
+        if (breite < 40)
+            return s;
+        const QFontMetrics fm(o.font);
+        const int hoehe = fm.boundingRect(QRect(0, 0, breite, 10000), Qt::TextWordWrap, o.text).height();
+        s.setHeight(std::max(s.height(), hoehe + m_zusatz));
+        return s;
+    }
+
+private:
+    QTreeWidget *m_baum;
     int m_zusatz;
 };
 
@@ -769,6 +802,16 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_turnierNav->header()->setStretchLastSection(false);
     m_turnierNav->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_turnierNav->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    // Reicht die Breite nicht (die Seite rechts hat eine Mindestbreite), bricht ein langer
+    // Turniername in eine zweite Zeile um, statt mit „…“ abgeschnitten zu werden.
+    m_turnierNav->setUniformRowHeights(false);
+    m_turnierNav->setWordWrap(true);
+    m_turnierNav->setTextElideMode(Qt::ElideNone);
+    m_turnierNav->setItemDelegate(new Namensumbruch(m_turnierNav));
+    connect(m_turnierNav->header(), &QHeaderView::sectionResized, m_turnierNav, [this](int spalte) {
+        if (spalte == 0)
+            QTimer::singleShot(0, m_turnierNav, [this] { m_turnierNav->doItemsLayout(); });
+    });
     leisteLayout->addWidget(m_turnierNav, 1);
     auto gruppeGeklappt = [this](const QTreeWidgetItem *i) {
         if (i->parent())
@@ -777,6 +820,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         spiegeleNavigation();
     };
     connect(m_turnierNav, &QTreeWidget::itemExpanded, this, gruppeGeklappt);
+    connect(m_turnierNav, &QTreeWidget::itemExpanded, this, [this] { passeLeistenbreiteAn(); }, Qt::QueuedConnection);
     connect(m_turnierNav, &QTreeWidget::itemCollapsed, this, gruppeGeklappt);
     connect(m_turnierNav, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *i) {
         if (i->data(0, RolleArt).toInt() == static_cast<int>(Seitenart::Turnier))
@@ -1089,6 +1133,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
+    turnier->addAction(tr("WDSF: Ergebnisse &hochladen …"), this, &Hauptfenster::wdsfHochladen);
     turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
     turnier->addSeparator();
     QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
@@ -1473,6 +1518,13 @@ VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
 // ---------------------------------------------------------------------------
 // Nativer Rahmen
 // ---------------------------------------------------------------------------
+
+// Die Obergrenze der Seitenleiste hängt an der Fensterbreite: nach jeder Größenänderung neu prüfen.
+void Hauptfenster::resizeEvent(QResizeEvent *e)
+{
+    QMainWindow::resizeEvent(e);
+    QTimer::singleShot(0, this, [this] { passeLeistenbreiteAn(); });
+}
 
 void Hauptfenster::showEvent(QShowEvent *e)
 {
@@ -2077,7 +2129,44 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
         auswahl->parent()->setExpanded(true);
     m_turnierNav->doItemsLayout();
     m_turnierNav->verticalScrollBar()->setValue(rollstand);
+    passeLeistenbreiteAn();
     return auswahl;
+}
+
+// Die Liste zeigt Turniernamen ungekürzt: Die Seitenleiste wächst auf die Breite des längsten
+// sichtbaren Namens samt Kurzstand, höchstens auf gut ein Drittel des Fensters. Sie wird hier
+// nie schmaler, damit eine von Hand gezogene Breite bleibt.
+void Hauptfenster::passeLeistenbreiteAn()
+{
+    auto *split = qobject_cast<QSplitter *>(m_arbeit);
+    if (!split || split->count() < 2 || !m_turnierNav)
+        return;
+    QWidget *leiste = split->widget(0);
+    const int rand = leiste->width() - m_turnierNav->viewport()->width();
+    const QAbstractItemView *sicht = m_turnierNav; // sizeHintForColumn ist am Baum geschützt
+    // Der Hinweis des Baums rechnet nur schon ausgelegte Zeilen; die Namen selbst zählen deshalb mit.
+    int namen = sicht->sizeHintForColumn(0);
+    for (QTreeWidgetItemIterator it(m_turnierNav); *it; ++it) {
+        const QTreeWidgetItem *z = *it;
+        int tiefe = 1;
+        bool sichtbar = !z->isHidden();
+        for (const QTreeWidgetItem *e = z->parent(); e && sichtbar; e = e->parent(), ++tiefe)
+            sichtbar = !e->isHidden() && e->isExpanded();
+        if (!sichtbar)
+            continue;
+        const QFontMetrics fm(z->data(0, Qt::FontRole).isValid() ? z->font(0) : m_turnierNav->font());
+        namen = std::max(namen, tiefe * m_turnierNav->indentation() + m_turnierNav->iconSize().width() + 14
+                                    + fm.horizontalAdvance(z->text(0)));
+    }
+    const int bedarf = namen + sicht->sizeHintForColumn(1) + std::max(rand, 0) + 6;
+    const int grenze = std::max(260, split->width() * 38 / 100);
+    const int ziel = std::min(bedarf, grenze);
+    QList<int> g = split->sizes();
+    if (g.size() < 2 || ziel <= g[0])
+        return;
+    g[1] = std::max(g[1] - (ziel - g[0]), 1);
+    g[0] = ziel;
+    split->setSizes(g);
 }
 
 void Hauptfenster::fuelleTurnierFilter()
@@ -2799,6 +2888,26 @@ void Hauptfenster::wdsfLizenzen()
     if (geaendert > 0)
         m_kontext.struktur(gewaehltesTurnier());
     statusBar()->showMessage(tr("MIN und Paarkennungen aus dem WDSF-Bestand bei %1 Startern eingetragen.").arg(geaendert), 10000);
+}
+
+void Hauptfenster::wdsfHochladen()
+{
+    if (zeigtAuswahl() || m_nurAnsicht)
+        return;
+    const int index = gewaehltesTurnier();
+    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
+        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen."));
+        return;
+    }
+    QString token = ladeWdsfToken(true);
+    if (token.isEmpty()) {
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
+            return;
+        token = ladeWdsfToken(false);
+        if (token.isEmpty())
+            return;
+    }
+    WdsfHochladenDialog(token, m_veranstaltung, index, this).exec();
 }
 
 void Hauptfenster::wdsfRangliste()

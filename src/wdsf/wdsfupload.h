@@ -1,0 +1,74 @@
+// Ergebnisse eines Turniers an die WDSF: baut aus dem Modell, was gesendet
+// würde (reine Funktion, sendet nichts), und schickt einen solchen Plan auf
+// ausdrücklichen Aufruf Teilnehmer für Teilnehmer ab
+// (docs/schnittstelle-wdsf.md Abschnitt 7, „Ergebnisse hochladen“).
+//
+// Gegenrichtung zu uebernimmWdsfErgebnisse (wdsfergebnisse.cpp); die Abbildung
+// der Runden und Wertungen ist dieselbe.
+#pragma once
+
+#include "kern/modell.h"
+#include "wdsfclient.h"
+
+#include <QObject>
+
+namespace tz {
+
+struct WdsfUploadplan {
+    int wettbewerb = 0;
+    // Je gemeldetem Teilnehmer eine Änderung mit Startnummer, Status, Platz und
+    // allen vollständig gewerteten Runden. Leer, solange es Hindernisse gibt.
+    QList<WdsfTeilnehmeraenderung> teilnehmer;
+    QStringList schritte;    // eine lesbare Zeile je Eintrag in `teilnehmer`
+    QStringList runden;      // Namen der Runden bei der WDSF, z. B. 1, 2, F
+    QStringList hindernisse; // damit wird nichts gesendet
+    QStringList hinweise;    // vor dem Senden zu lesen
+    bool moeglich() const { return hindernisse.isEmpty() && !teilnehmer.isEmpty(); }
+};
+
+// Name des Tanzes bei der WDSF („Slowfox“ → „SLOW FOXTROT“); der eine Vortrag
+// einer Formation heißt dort wie die Disziplin. Leer = unbekannt.
+QString wdsfTanzname(const Turnier &t, const std::string &tanz);
+
+// Was würde gesendet? Gesendet werden nur Runden, die im Programm vollständig
+// gewertet sind; ein Paar bekommt seinen Platz, sobald es ausgeschieden ist.
+WdsfUploadplan planeWdsfUpload(const Veranstaltung &v, const Turnier &t);
+
+// Ergebnis eines Laufs.
+struct WdsfUploadergebnis {
+    int gesendet = 0;       // von der WDSF angenommen
+    int offen = 0;          // nicht mehr versucht, weil der Lauf vorher endete
+    QStringList fehler;     // eine Zeile je abgelehntem Teilnehmer
+    QString abbruch;        // Grund, wenn der Lauf vorzeitig endete
+    bool ganz() const { return fehler.isEmpty() && offen == 0; }
+};
+
+// Schickt einen Plan ab, einen Teilnehmer nach dem anderen. Der Client muss das
+// Schreiben erlaubt bekommen haben; diese Klasse schaltet es nicht selbst ein.
+// Lehnt die WDSF einen Teilnehmer ab, geht es mit dem nächsten weiter. Betrifft
+// der Fehler alle (Token, Netz, Wettbewerb abgeschlossen), endet der Lauf.
+class WdsfHochlader : public QObject {
+    Q_OBJECT
+public:
+    explicit WdsfHochlader(WdsfClient &client, QObject *eltern = nullptr);
+
+    void starte(const WdsfUploadplan &plan); // sendet nichts, wenn der Plan nicht möglich ist
+    void abbrechen(); // nach der laufenden Anfrage ist Schluss, dann kommt `fertig`
+    bool laeuft() const { return m_laeuft; }
+
+signals:
+    void fortschritt(int erledigt, int gesamt);
+    void fertig(const tz::WdsfUploadergebnis &ergebnis);
+
+private:
+    void naechster();
+    void beende(const QString &abbruch);
+
+    WdsfClient &m_client;
+    WdsfUploadplan m_plan;
+    WdsfUploadergebnis m_ergebnis;
+    qsizetype m_stelle = 0;
+    bool m_laeuft = false, m_stopp = false;
+};
+
+} // namespace tz

@@ -304,32 +304,32 @@
         <translation>adjudicator</translation>
     </message>
     <message>
-        <source>%1 ist hier nicht gemeldet</source>
-        <translation type="unfinished">%1 is not registered here</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
-        <translation type="unfinished">adjudicators are missing in the list of officials</translation>
-    </message>
-    <message>
         <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
-        <translation type="unfinished">Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
+        <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
     </message>
     <message>
         <source>die WDSF führt keine Endrunde</source>
-        <translation type="unfinished">the WDSF has no final</translation>
+        <translation>the WDSF has no final</translation>
     </message>
     <message>
         <source>die Endrunde ist nicht übernommen</source>
-        <translation type="unfinished">the final was not imported</translation>
+        <translation>the final was not imported</translation>
     </message>
     <message>
         <source>in der Endrunde fehlen Wertungen</source>
-        <translation type="unfinished">marks are missing in the final</translation>
+        <translation>marks are missing in the final</translation>
+    </message>
+    <message>
+        <source>%1 ist hier nicht gemeldet</source>
+        <translation>%1 is not registered here</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
+        <translation>adjudicators are missing in the list of officials</translation>
     </message>
     <message>
         <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
-        <translation type="unfinished">No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
+        <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
     </message>
 </context>
 <context>
@@ -8063,71 +8063,71 @@ Who decided to undo this? (name)</translation>
     </message>
     <message>
         <source>Eingabe am letzten Feld = Zettel übernehmen, wenn er stimmt · %1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
-        <translation type="unfinished">Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page down/up = browse sheets · %1→ = Next</translation>
+        <translation>Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page down/up = browse sheets · %1→ = Next</translation>
     </message>
     <message>
         <source>Start der Runde melden</source>
-        <translation type="unfinished">Report start of round</translation>
+        <translation>Report start of round</translation>
     </message>
     <message>
         <source>Als ausgefallen vermerken</source>
-        <translation type="unfinished">Record as cancelled</translation>
+        <translation>Record as cancelled</translation>
     </message>
     <message>
         <source>Check-in öffnen …</source>
-        <translation type="unfinished">Open check-in …</translation>
+        <translation>Open check-in …</translation>
     </message>
     <message>
         <source>Öffnet das Check-in-Fenster für dieses Turnier: suchen, scannen, einchecken</source>
-        <translation type="unfinished">Opens the check-in window for this competition: search, scan, check in</translation>
+        <translation>Opens the check-in window for this competition: search, scan, check in</translation>
     </message>
     <message>
         <source>Als anwesend vermerken</source>
-        <translation type="unfinished">Record as present</translation>
+        <translation>Record as present</translation>
     </message>
     <message>
         <source>Auslosung eingeben …</source>
-        <translation type="unfinished">Enter draw …</translation>
+        <translation>Enter draw …</translation>
     </message>
     <message>
         <source>Umstellen</source>
-        <translation type="unfinished">Switch</translation>
+        <translation>Switch</translation>
     </message>
     <message>
         <source>Seite des gedruckten Zettels (15 Startnummern je Seite)</source>
-        <translation type="unfinished">Page of the printed sheet (15 start numbers per page)</translation>
+        <translation>Page of the printed sheet (15 start numbers per page)</translation>
     </message>
     <message>
         <source>Kreuzsummen der Paare</source>
-        <translation type="unfinished">Mark totals of the couples</translation>
+        <translation>Mark totals of the couples</translation>
     </message>
     <message>
         <source>Vermerk entfernen …</source>
-        <translation type="unfinished">Remove note …</translation>
+        <translation>Remove note …</translation>
     </message>
     <message>
         <source>Keine gültige Kreuzsumme: erlaubt sind 0 bis %1.</source>
-        <translation type="unfinished">Not a valid mark total: 0 to %1 is allowed.</translation>
+        <translation>Not a valid mark total: 0 to %1 is allowed.</translation>
     </message>
     <message>
         <source>Nr. %1:</source>
-        <translation type="unfinished">No. %1:</translation>
+        <translation>No. %1:</translation>
     </message>
     <message>
         <source>Der Vermerk wegen Schrittbegrenzung für Nr. %1 wird entfernt.</source>
-        <translation type="unfinished">The note for figure restrictions for no. %1 will be removed.</translation>
+        <translation>The note for figure restrictions for no. %1 will be removed.</translation>
     </message>
     <message>
         <source>Entfernen</source>
-        <translation type="unfinished">Remove</translation>
+        <translation>Remove</translation>
     </message>
     <message>
         <source>Zurücknehmen</source>
-        <translation type="unfinished">Undo</translation>
+        <translation>Undo</translation>
     </message>
     <message>
         <source>Stichrunde ansetzen</source>
-        <translation type="unfinished">Schedule dance-off</translation>
+        <translation>Schedule dance-off</translation>
     </message>
     <message>
         <source>Platz 1 ist auch nach Regel 11 geteilt (Nr. %1).
@@ -8135,7 +8135,7 @@ Who decided to undo this? (name)</translation>
 Über Stichrunde oder geteilten Platz entscheidet: %2 (%3).
 
 Hat %2 eine Stichrunde angeordnet?</source>
-        <translation type="unfinished">1st place is still tied after rule 11 (no. %1).
+        <translation>1st place is still tied after rule 11 (no. %1).
 
 Dance-off or tied place is decided by: %2 (%3).
 
@@ -8143,11 +8143,11 @@ Has %2 ordered a dance-off?</translation>
     </message>
     <message>
         <source>&amp;Stichrunde ansetzen</source>
-        <translation type="unfinished">&amp;Schedule dance-off</translation>
+        <translation>&amp;Schedule dance-off</translation>
     </message>
     <message>
         <source>&amp;Platz bleibt geteilt</source>
-        <translation type="unfinished">&amp;Place stays tied</translation>
+        <translation>&amp;Place stays tied</translation>
     </message>
     <message>
         <source>Abbrechen</source>
@@ -8155,79 +8155,79 @@ Has %2 ordered a dance-off?</translation>
     </message>
     <message>
         <source>Start der Siegerehrung melden</source>
-        <translation type="unfinished">Report start of prize-giving</translation>
+        <translation>Report start of prize-giving</translation>
     </message>
     <message>
         <source>Blättert einen Schritt zurück. Auslosung und Wertungen bleiben erhalten.</source>
-        <translation type="unfinished">Goes back one step. Draw and marks are kept.</translation>
+        <translation>Goes back one step. Draw and marks are kept.</translation>
     </message>
     <message>
         <source>Rundenunterlagen (alles)</source>
-        <translation type="unfinished">Round documents (all)</translation>
+        <translation>Round documents (all)</translation>
     </message>
     <message>
         <source>Aufnehmen</source>
-        <translation type="unfinished">Add</translation>
+        <translation>Add</translation>
     </message>
     <message>
         <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz · Rücktaste = letzte Eingabe zurück
 Eingabe = nächstes Feld ohne Änderung · Pfeiltasten bewegen frei</source>
-        <translation type="unfinished">x, 1, + or space = mark · -, 0, / or Del = no mark · Backspace = undo last entry
+        <translation>x, 1, + or space = mark · -, 0, / or Del = no mark · Backspace = undo last entry
 Enter = next field without change · arrow keys move freely</translation>
     </message>
     <message>
         <source>Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht · Rücktaste = letzte Eingabe zurück
 (A) = Ausfall, wird bei der Auswertung eingesetzt</source>
-        <translation type="unfinished">Places 1 to %1 per dance · L = lift (counts as the lowest mark) · Del clears · Backspace = undo last entry
+        <translation>Places 1 to %1 per dance · L = lift (counts as the lowest mark) · Del clears · Backspace = undo last entry
 (A) = withdrawn, filled in when the round is calculated</translation>
     </message>
     <message>
         <source>Seite %1 von %2</source>
-        <translation type="unfinished">Page %1 of %2</translation>
+        <translation>Page %1 of %2</translation>
     </message>
     <message>
         <source>Alle Kreuze zusammen: %1 von %2 (%3 Wertungsrichter × %4 Tänze × %5 Kreuze)</source>
-        <translation type="unfinished">All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
+        <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
     </message>
     <message>
         <source>. Bitte die Summen nachsehen, wenn kein Zettel abweicht.</source>
-        <translation type="unfinished">. Please check the totals unless a sheet deviates.</translation>
+        <translation>. Please check the totals unless a sheet deviates.</translation>
     </message>
     <message>
         <source>%1 %2 statt %3</source>
-        <translation type="unfinished">%1 %2 instead of %3</translation>
+        <translation>%1 %2 instead of %3</translation>
     </message>
     <message>
         <source>⚠ Noch nicht übernommen, Kreuzzahl weicht ab: %1. Steht es so auf dem Papier, übernimmt %2Eingabe den Zettel.</source>
-        <translation type="unfinished">⚠ Not accepted yet, number of marks differs: %1. If the paper says the same, %2Enter accepts the sheet.</translation>
+        <translation>⚠ Not accepted yet, number of marks differs: %1. If the paper says the same, %2Enter accepts the sheet.</translation>
     </message>
     <message>
         <source>Aus dem Gericht nehmen</source>
-        <translation type="unfinished">Remove from panel</translation>
+        <translation>Remove from panel</translation>
     </message>
     <message>
         <source>Ersatz einsetzen</source>
-        <translation type="unfinished">Appoint replacement</translation>
+        <translation>Appoint replacement</translation>
     </message>
     <message>
         <source>Trotzdem einsetzen</source>
-        <translation type="unfinished">Appoint anyway</translation>
+        <translation>Appoint anyway</translation>
     </message>
     <message>
         <source>Schnitt prüfen</source>
-        <translation type="unfinished">Check the cut</translation>
+        <translation>Check the cut</translation>
     </message>
     <message>
         <source>Die Wertungen haben sich geändert. Gewählt sind %1 Paare für die nächste Runde, der Vorschlag ist jetzt %2.</source>
-        <translation type="unfinished">The marks have changed. %1 couples are selected for the next round; the suggestion is now %2.</translation>
+        <translation>The marks have changed. %1 couples are selected for the next round; the suggestion is now %2.</translation>
     </message>
     <message>
         <source>Mit der schon angelegten Runde unverändert weitermachen? Starterfeld, Auslosung und Wertungen bleiben, wie sie sind. Das wird im Turnierbericht vermerkt.</source>
-        <translation type="unfinished">Continue with the existing round unchanged? Field, draw and marks stay as they are. This is noted in the competition report.</translation>
+        <translation>Continue with the existing round unchanged? Field, draw and marks stay as they are. This is noted in the competition report.</translation>
     </message>
     <message>
         <source>Runde behalten</source>
-        <translation type="unfinished">Keep the round</translation>
+        <translation>Keep the round</translation>
     </message>
 </context>
 <context>
@@ -11584,6 +11584,14 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>weiter zum nächsten Feld; am letzten Feld: Zettel übernehmen, wenn Kreuzzahl bzw. Plätze stimmen, und zum nächsten Wertungsrichter</source>
         <translation>next field; in the last field: accept the sheet if the marks or places are correct, and go to the next adjudicator</translation>
+    </message>
+    <message>
+        <source>WDSF: Ergebnisse &amp;hochladen …</source>
+        <translation>WDSF: &amp;Upload results …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen.</source>
+        <translation>Please first select the competition on the left whose results should go to the WDSF.</translation>
     </message>
     <message>
         <source>Senden an die ESV: Programmlizenz fehlt</source>
@@ -19717,6 +19725,34 @@ On air it only applies from the next graphic.</translation>
         <source>Unter dieser Adresse antwortet etwas anderes als die WDSF.</source>
         <translation>Something other than the WDSF is answering at this address.</translation>
     </message>
+    <message>
+        <source>Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts gesendet.</source>
+        <translation>The WDSF certificate is not valid. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Die WDSF antwortet nicht. Ob die Daten angekommen sind, ist nicht sicher.</source>
+        <translation>The WDSF does not respond. It is not certain whether the data has arrived.</translation>
+    </message>
+    <message>
+        <source>Mit diesem Token erlaubt die WDSF diese Änderung nicht.</source>
+        <translation>The WDSF does not allow this change with this token.</translation>
+    </message>
+    <message>
+        <source>Die Adresse der WDSF leitet weiter. Die Daten wurden nicht übernommen.</source>
+        <translation>The WDSF address redirects. The data was not accepted.</translation>
+    </message>
+    <message>
+        <source>Das Senden an die WDSF ist abgeschaltet. Es wurde nichts gesendet.</source>
+        <translation>Sending to the WDSF is switched off. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Es fehlen Angaben für die WDSF. Es wurde nichts gesendet.</source>
+        <translation>Details for the WDSF are missing. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Die WDSF hat den Eintrag angenommen, aber keine Kennung genannt.</source>
+        <translation>The WDSF accepted the entry but did not return an identifier.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfLizenzDialog</name>
@@ -20292,10 +20328,6 @@ On air it only applies from the next graphic.</translation>
 <context>
     <name>tz::WdsfZugangSeite</name>
     <message>
-        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts.</source>
-        <translation>With the API token the program reads competitions, start lists, officials, persons, couples and world rankings from the WDSF. Nothing is sent to the WDSF with it.</translation>
-    </message>
-    <message>
         <source>Zugangsdaten WDSF-API</source>
         <translation>WDSF API credentials</translation>
     </message>
@@ -20338,6 +20370,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
         <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
+    </message>
+    <message>
+        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Ergebnisse überträgt es damit nur, wenn man sie im Menü „Turnier“ ausdrücklich hochlädt.</source>
+        <translation>With the API token the program reads competitions, starting lists, officials, persons, couples and world rankings from the WDSF. It only transmits results when you explicitly upload them in the “Competition” menu.</translation>
     </message>
 </context>
 <context>
