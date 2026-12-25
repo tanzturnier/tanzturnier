@@ -1002,8 +1002,8 @@
   rundreise gleich
 # Zufallsturnier 3: paare=24 wr=5 taenze=5 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 ziel=12
-    kreuze=22,5,0,0,11,25,18,16,16,12,0,0,6,0,18,25,25,0,17,25,4,4,25,22 reihenfolge=5,15,16,19,22,0,23,6,14,18,7,8,9,4,12,1,20,21,2,3,10,11,13,17 teiler=12 lage=24/0
-    naechste Z starter=5,15,16,19,22,0,23,6,14,18,7,8 gleichAmTeiler=0 schnitte=5,7,9,10,12,13,14,15,16,18,24 stichPflicht=0 stich=
+    kreuze=22,5,0,0,11,25,18,16,16,12,0,0,6,0,18,25,25,0,17,25,4,4,25,22 reihenfolge=5,15,16,19,22,0,23,6,14,18,7,8,9,4,12,1,20,21,3,10,11,13,17,2 teiler=12 lage=24/0
+    naechste Z starter=5,15,16,19,22,0,23,6,14,18,7,8 gleichAmTeiler=0 schnitte=5,7,9,10,12,13,14,15,16,18,23 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,105,106,107,108,114,115,116,118,119,122,123 ziel=6
     kreuze=1,20,25,25,19,25,0,25,6,4,0,0 reihenfolge=2,3,5,7,1,4,8,9,0,6,10,11 teiler=6 lage=24/1
@@ -1259,7 +1259,7 @@
     schnitt 12 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=102,104,105,106,108,110,114,117,118,119,121,125 ziel=6
     kreuze=0,7,0,0,2,2,7,7,2,6,5,0 reihenfolge=1,6,7,9,10,4,5,8,0,2,3,11 teiler=6 lage=27/2
-    naechste E starter=1,6,7,9,10 gleichAmTeiler=1 schnitte=3,4,5,8,12 stichPflicht=0 stich=
+    naechste E starter=1,6,7,9,10 gleichAmTeiler=1 schnitte=3,4,5,8,11 stichPflicht=0 stich=
     schnitt 5 -> E
   runde 3 art=E gl=0 ajs=0 nr=104,114,117,119,121 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -1365,7 +1365,7 @@
     schnitt 12 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,109,110,111,112 ziel=6
     kreuze=15,0,12,0,39,0,43,12,44,44,2,10 reihenfolge=8,9,6,4,0,2,7,11,10,1,3,5 teiler=6 lage=13/1
-    naechste E starter=8,9,6,4,0,2,7 gleichAmTeiler=1 schnitte=2,3,4,5,7,8,9,12 stichPflicht=0 stich=
+    naechste E starter=8,9,6,4,0,2,7 gleichAmTeiler=1 schnitte=2,3,4,5,7,8,9,11 stichPflicht=0 stich=
     schnitt 7 -> E
   runde 2 art=E gl=0 ajs=0 nr=100,102,104,106,107,109,110 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -1397,8 +1397,8 @@
   rundreise gleich
 # Zufallsturnier 11: paare=22 wr=3 taenze=5 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121 ziel=12
-    kreuze=8,15,15,14,15,6,13,15,0,0,0,0,15,0,0,15,14,2,5,0,15,13 reihenfolge=1,2,4,7,12,15,20,3,16,6,21,0,5,18,17,8,9,10,11,13,14,19 teiler=12 lage=22/0
-    naechste Z starter=1,2,4,7,12,15,20,3,16,6,21,0 gleichAmTeiler=0 schnitte=7,9,11,12,13,14,15,22 stichPflicht=0 stich=
+    kreuze=8,15,15,14,15,6,13,15,0,0,0,0,15,0,0,15,14,2,5,0,15,13 reihenfolge=1,2,4,7,12,15,20,3,16,6,21,0,5,18,17,8,9,10,13,14,19,11 teiler=12 lage=22/0
+    naechste Z starter=1,2,4,7,12,15,20,3,16,6,21,0 gleichAmTeiler=0 schnitte=7,9,11,12,13,14,15,21 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,101,102,103,104,106,107,112,115,116,120,121 ziel=6
     kreuze=15,4,15,0,15,4,13,15,5,4,0,0 reihenfolge=0,2,4,7,6,8,1,5,9,3,10,11 teiler=6 lage=22/1
@@ -1500,8 +1500,8 @@
     naechste Z starter=2,7,8,9,10,12,15,18,21,22,28,29,31,34,37,38,39,0,36,23,5,30,11,19,33 gleichAmTeiler=1 schnitte=17,18,19,20,22,25,26,27,29,31,32,41 stichPflicht=0 stich=
     schnitt 25 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,102,105,107,108,109,110,111,112,115,118,119,121,122,123,128,129,130,131,133,134,136,137,138,139 ziel=12
-    kreuze=18,12,22,19,0,0,22,0,0,9,19,13,9,0,13,0,22,0,22,0,0,1,0,22,19 reihenfolge=2,6,16,18,23,3,10,24,0,11,14,1,9,12,21,4,5,7,8,13,15,17,19,20,22 teiler=12 lage=41/1
-    naechste Z starter=2,6,16,18,23,3,10,24,0,11,14,1 gleichAmTeiler=0 schnitte=5,8,9,11,12,14,15,25 stichPflicht=0 stich=
+    kreuze=18,12,22,19,0,0,22,0,0,9,19,13,9,0,13,0,22,0,22,0,0,1,0,22,19 reihenfolge=2,6,16,18,23,3,10,24,0,11,14,1,9,12,21,4,5,7,8,13,15,19,20,22,17 teiler=12 lage=41/1
+    naechste Z starter=2,6,16,18,23,3,10,24,0,11,14,1 gleichAmTeiler=0 schnitte=5,8,9,11,12,14,15,24 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=100,102,105,107,110,118,119,123,129,131,138,139 ziel=6
     kreuze=0,4,0,20,22,5,17,7,5,16,15,21 reihenfolge=4,11,3,6,9,10,7,5,8,1,0,2 teiler=6 lage=41/2
@@ -1788,12 +1788,12 @@
   rundreise gleich
 # Zufallsturnier 20: paare=19 wr=7 taenze=2 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118 ziel=12
-    kreuze=8,0,14,13,7,0,4,14,2,4,10,1,14,14,7,14,0,14,14 reihenfolge=2,7,12,13,15,17,18,3,10,0,4,14,6,9,8,11,1,5,16 teiler=12 lage=19/0
-    naechste Z starter=2,7,12,13,15,17,18,3,10,0,4,14 gleichAmTeiler=0 schnitte=7,8,9,10,12,14,15,16,19 stichPflicht=0 stich=
+    kreuze=8,0,14,13,7,0,4,14,2,4,10,1,14,14,7,14,0,14,14 reihenfolge=2,7,12,13,15,17,18,3,10,0,4,14,6,9,8,11,5,16,1 teiler=12 lage=19/0
+    naechste Z starter=2,7,12,13,15,17,18,3,10,0,4,14 gleichAmTeiler=0 schnitte=7,8,9,10,12,14,15,16,18 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,102,103,104,107,110,112,113,114,115,117,118 ziel=6
-    kreuze=1,14,12,0,0,4,14,2,8,0,14,14 reihenfolge=1,6,10,11,2,8,5,7,0,3,4,9 teiler=6 lage=19/1
-    naechste E starter=1,6,10,11,2,8 gleichAmTeiler=0 schnitte=4,5,6,7,8,9,12 stichPflicht=0 stich=
+    kreuze=1,14,12,0,0,4,14,2,8,0,14,14 reihenfolge=1,6,10,11,2,8,5,7,0,3,9,4 teiler=6 lage=19/1
+    naechste E starter=1,6,10,11,2,8 gleichAmTeiler=0 schnitte=4,5,6,7,8,9,11 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 2 art=E gl=0 ajs=0 nr=102,103,112,114,117,118 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -1873,8 +1873,8 @@
   rundreise gleich
 # Zufallsturnier 23: paare=32 wr=11 taenze=1 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131 ziel=24
-    kreuze=0,5,11,11,11,11,6,11,11,4,7,11,11,8,8,11,10,11,0,11,0,11,2,2,0,11,11,6,11,11,8,11 reihenfolge=2,3,4,5,7,8,11,12,15,17,19,21,25,26,28,29,31,16,13,14,30,10,6,27,1,9,22,23,0,18,20,24 teiler=24 lage=32/0
-    naechste Z starter=2,3,4,5,7,8,11,12,15,17,19,21,25,26,28,29,31,16,13,14,30,10,6,27 gleichAmTeiler=0 schnitte=17,18,21,22,24,25,26,28,32 stichPflicht=0 stich=
+    kreuze=0,5,11,11,11,11,6,11,11,4,7,11,11,8,8,11,10,11,0,11,0,11,2,2,0,11,11,6,11,11,8,11 reihenfolge=2,3,4,5,7,8,11,12,15,17,19,21,25,26,28,29,31,16,13,14,30,10,6,27,1,9,22,23,18,20,24,0 teiler=24 lage=32/0
+    naechste Z starter=2,3,4,5,7,8,11,12,15,17,19,21,25,26,28,29,31,16,13,14,30,10,6,27 gleichAmTeiler=0 schnitte=17,18,21,22,24,25,26,28,31 stichPflicht=0 stich=
     schnitt 24 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=102,103,104,105,106,107,108,110,111,112,113,114,115,116,117,119,121,125,126,127,128,129,130,131 ziel=12
     kreuze=11,11,11,2,10,0,0,3,0,11,6,11,0,0,11,11,11,9,11,2,1,0,0,0 reihenfolge=0,1,2,9,11,14,15,16,18,4,17,10,7,3,19,20,5,6,8,12,13,21,22,23 teiler=12 lage=32/1
@@ -2070,7 +2070,7 @@
 # Zufallsturnier 27: paare=30 wr=11 taenze=4 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129 ziel=24
     kreuze=44,6,12,0,34,38,3,44,44,44,44,14,44,44,43,6,44,38,44,11,44,44,44,44,44,44,43,44,16,44 reihenfolge=0,7,8,9,10,12,13,16,18,20,21,22,23,24,25,27,29,14,26,5,17,4,28,11,2,19,1,15,6,3 teiler=24 lage=30/0
-    naechste Z starter=0,7,8,9,10,12,13,16,18,20,21,22,23,24,25,27,29,14,26,5,17,4,28,11 gleichAmTeiler=0 schnitte=17,19,21,22,23,24,25,26,28,29,30 stichPflicht=0 stich=
+    naechste Z starter=0,7,8,9,10,12,13,16,18,20,21,22,23,24,25,27,29,14,26,5,17,4,28,11 gleichAmTeiler=0 schnitte=17,19,21,22,23,24,25,26,28,29 stichPflicht=0 stich=
     schnitt 24 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,104,105,107,108,109,110,111,112,113,114,116,117,118,120,121,122,123,124,125,126,127,128,129 ziel=12
     kreuze=44,27,5,2,1,28,44,44,0,0,17,7,38,44,10,12,44,15,0,23,0,44,35,44 reihenfolge=0,6,7,13,16,21,23,12,22,5,1,19,10,17,15,14,11,2,3,4,8,9,18,20 teiler=12 lage=30/1
@@ -2142,8 +2142,8 @@
   rundreise gleich
 # Zufallsturnier 29: paare=23 wr=5 taenze=1 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122 ziel=12
-    kreuze=0,5,0,0,4,0,0,5,4,5,5,0,2,5,5,5,0,5,4,0,1,0,5 reihenfolge=1,7,9,10,13,14,15,17,22,4,8,18,12,20,0,2,3,5,6,11,16,19,21 teiler=12 lage=23/0
-    naechste Z starter=1,7,9,10,13,14,15,17,22,4,8,18 gleichAmTeiler=0 schnitte=9,12,13,14,23 stichPflicht=0 stich=
+    kreuze=0,5,0,0,4,0,0,5,4,5,5,0,2,5,5,5,0,5,4,0,1,0,5 reihenfolge=1,7,9,10,13,14,15,17,22,4,8,18,12,20,0,2,5,6,11,16,19,21,3 teiler=12 lage=23/0
+    naechste Z starter=1,7,9,10,13,14,15,17,22,4,8,18 gleichAmTeiler=0 schnitte=9,12,13,14,22 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=101,104,107,108,109,110,113,114,115,117,118,122 ziel=6
     kreuze=5,0,2,3,1,0,5,5,1,3,0,5 reihenfolge=0,6,7,11,3,9,2,4,8,1,5,10 teiler=6 lage=23/1
@@ -2186,11 +2186,11 @@
 # Zufallsturnier 30: paare=17 wr=9 taenze=2 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 ziel=12
     kreuze=16,10,18,4,18,1,18,18,11,0,18,18,6,7,8,9,18 reihenfolge=2,4,6,7,10,11,16,0,8,1,15,14,13,12,3,5,9 teiler=12 lage=17/0
-    naechste Z starter=2,4,6,7,10,11,16,0,8,1,15,14 gleichAmTeiler=0 schnitte=7,8,9,10,11,12,13,14,15,16,17 stichPflicht=0 stich=
+    naechste Z starter=2,4,6,7,10,11,16,0,8,1,15,14 gleichAmTeiler=0 schnitte=7,8,9,10,11,12,13,14,15,16 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,101,102,104,106,107,108,110,111,114,115,116 ziel=6
     kreuze=17,18,0,17,10,0,0,0,0,11,18,3 reihenfolge=1,10,0,3,9,4,11,2,5,6,7,8 teiler=6 lage=17/1
-    naechste E starter=1,10,0,3,9,4 gleichAmTeiler=0 schnitte=2,4,5,6,7,12 stichPflicht=0 stich=
+    naechste E starter=1,10,0,3,9,4 gleichAmTeiler=0 schnitte=2,4,5,6,7,11 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 2 art=E gl=0 ajs=0 nr=100,101,104,106,114,115 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -2337,7 +2337,7 @@
     schnitt 13 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=105,106,107,108,109,110,111,113,115,117,118,124,128 ziel=6
     kreuze=17,0,0,21,0,2,0,18,4,0,24,26,23 reihenfolge=11,10,12,3,7,0,8,5,1,2,4,6,9 teiler=6 lage=29/2
-    naechste E starter=11,10,12,3,7,0 gleichAmTeiler=0 schnitte=1,2,3,4,5,6,7,8,13 stichPflicht=0 stich=
+    naechste E starter=11,10,12,3,7,0 gleichAmTeiler=0 schnitte=1,2,3,4,5,6,7,8,12 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 3 art=E gl=0 ajs=0 nr=105,108,113,118,124,128 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -2511,11 +2511,11 @@
 # Zufallsturnier 37: paare=25 wr=7 taenze=2 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124 ziel=18
     kreuze=14,1,1,14,14,11,14,14,5,11,14,14,0,2,14,9,14,9,5,14,14,14,14,7,7 reihenfolge=0,3,4,6,7,10,11,14,16,19,20,21,22,5,9,15,17,23,24,8,18,13,1,2,12 teiler=18 lage=25/0
-    naechste Z starter=0,3,4,6,7,10,11,14,16,19,20,21,22,5,9,15,17,23,24 gleichAmTeiler=1 schnitte=13,15,17,19,21,22,24,25 stichPflicht=0 stich=
+    naechste Z starter=0,3,4,6,7,10,11,14,16,19,20,21,22,5,9,15,17,23,24 gleichAmTeiler=1 schnitte=13,15,17,19,21,22,24 stichPflicht=0 stich=
     schnitt 19 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,103,104,105,106,107,109,110,111,114,115,116,117,119,120,121,122,123,124 ziel=12
-    kreuze=6,0,1,10,14,5,7,14,14,14,13,14,14,0,14,0,0,14,11 reihenfolge=4,7,8,9,11,12,14,17,10,18,3,6,0,5,2,1,13,15,16 teiler=12 lage=25/1
-    naechste Z starter=4,7,8,9,11,12,14,17,10,18,3,6 gleichAmTeiler=0 schnitte=8,9,10,11,12,13,14,15,19 stichPflicht=0 stich=
+    kreuze=6,0,1,10,14,5,7,14,14,14,13,14,14,0,14,0,0,14,11 reihenfolge=4,7,8,9,11,12,14,17,10,18,3,6,0,5,2,1,13,16,15 teiler=12 lage=25/1
+    naechste Z starter=4,7,8,9,11,12,14,17,10,18,3,6 gleichAmTeiler=0 schnitte=8,9,10,11,12,13,14,15,18 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=105,106,109,110,111,114,115,116,117,120,123,124 ziel=6
     kreuze=9,13,4,0,0,14,14,6,14,3,7,0 reihenfolge=5,6,8,1,0,10,7,2,9,3,4,11 teiler=6 lage=25/2
@@ -2560,8 +2560,8 @@
   rundreise gleich
 # Zufallsturnier 38: paare=46 wr=5 taenze=3 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145 ziel=24
-    kreuze=14,5,9,0,6,14,15,0,0,15,1,0,7,15,15,1,0,14,15,9,8,0,0,15,13,15,0,14,0,15,0,0,0,6,12,12,15,15,0,0,6,15,15,14,0,15 reihenfolge=6,9,13,14,18,23,25,29,36,37,41,42,45,0,5,17,27,43,24,34,35,2,19,20,12,4,33,40,1,10,15,3,7,8,11,16,21,22,26,28,30,31,32,38,39,44 teiler=24 lage=46/0
-    naechste Z starter=6,9,13,14,18,23,25,29,36,37,41,42,45,0,5,17,27,43,24,34,35,2,19,20 gleichAmTeiler=0 schnitte=13,18,19,21,23,24,25,28,29,31,46 stichPflicht=0 stich=
+    kreuze=14,5,9,0,6,14,15,0,0,15,1,0,7,15,15,1,0,14,15,9,8,0,0,15,13,15,0,14,0,15,0,0,0,6,12,12,15,15,0,0,6,15,15,14,0,15 reihenfolge=6,9,13,14,18,23,25,29,36,37,41,42,45,0,5,17,27,43,24,34,35,2,19,20,12,4,33,40,1,10,15,3,7,8,11,16,21,22,26,28,31,32,38,39,44,30 teiler=24 lage=46/0
+    naechste Z starter=6,9,13,14,18,23,25,29,36,37,41,42,45,0,5,17,27,43,24,34,35,2,19,20 gleichAmTeiler=0 schnitte=13,18,19,21,23,24,25,28,29,31,45 stichPflicht=0 stich=
     schnitt 24 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,102,105,106,109,113,114,117,118,119,120,123,124,125,127,129,134,135,136,137,141,142,143,145 ziel=12
     kreuze=11,0,6,0,15,0,13,15,15,3,15,14,0,8,14,0,15,2,15,0,6,11,2,0 reihenfolge=4,7,8,10,16,18,11,14,6,0,21,13,2,20,9,17,22,1,3,5,12,15,19,23 teiler=12 lage=46/1
@@ -2569,7 +2569,7 @@
     schnitt 12 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=100,109,114,117,118,120,123,125,127,134,136,142 ziel=6
     kreuze=9,15,0,13,15,0,0,0,1,2,15,15 reihenfolge=1,4,10,11,3,0,9,8,2,5,6,7 teiler=6 lage=46/2
-    naechste E starter=1,4,10,11,3,0 gleichAmTeiler=0 schnitte=4,5,6,7,8,12 stichPflicht=0 stich=
+    naechste E starter=1,4,10,11,3,0 gleichAmTeiler=0 schnitte=4,5,6,7,8,11 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 3 art=E gl=0 ajs=0 nr=100,109,117,118,136,142 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -2662,8 +2662,8 @@
     naechste Z starter=0,4,5,6,10,13,14,15,18,9,16,19 gleichAmTeiler=0 schnitte=9,12,13,14,21 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,104,105,106,109,110,113,114,115,116,118,119 ziel=6
-    kreuze=2,0,5,5,3,1,0,5,0,0,5,0 reihenfolge=2,3,7,10,4,0,5,1,6,8,9,11 teiler=6 lage=21/1
-    naechste E starter=2,3,7,10,4,0 gleichAmTeiler=0 schnitte=4,5,6,7,12 stichPflicht=0 stich=
+    kreuze=2,0,5,5,3,1,0,5,0,0,5,0 reihenfolge=2,3,7,10,4,0,5,6,8,9,11,1 teiler=6 lage=21/1
+    naechste E starter=2,3,7,10,4,0 gleichAmTeiler=0 schnitte=4,5,6,7,11 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 2 art=E gl=0 ajs=0 nr=100,105,106,109,114,118 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -2716,7 +2716,7 @@
 # Zufallsturnier 42: paare=33 wr=5 taenze=4 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 ziel=24
     kreuze=20,14,1,20,20,3,20,7,20,20,20,20,4,20,20,3,1,20,20,20,20,20,18,20,20,15,0,20,11,5,5,20,13 reihenfolge=0,3,4,6,8,9,10,11,13,14,17,18,19,20,21,23,24,27,31,22,25,1,32,28,7,29,30,12,5,15,2,16,26 teiler=24 lage=33/0
-    naechste Z starter=0,3,4,6,8,9,10,11,13,14,17,18,19,20,21,23,24,27,31,22,25,1,32,28 gleichAmTeiler=0 schnitte=19,20,21,22,23,24,25,27,28,30,32,33 stichPflicht=0 stich=
+    naechste Z starter=0,3,4,6,8,9,10,11,13,14,17,18,19,20,21,23,24,27,31,22,25,1,32,28 gleichAmTeiler=0 schnitte=19,20,21,22,23,24,25,27,28,30,32 stichPflicht=0 stich=
     schnitt 24 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 ziel=12
     kreuze=0,20,20,5,0,6,9,16,17,8,20,20,1,10,0,0,20,3,20,4,20,0,20,1 reihenfolge=1,2,10,11,16,18,20,22,8,7,13,6,9,5,3,19,17,12,23,0,4,14,15,21 teiler=12 lage=33/1
@@ -2783,8 +2783,8 @@
     naechste Z starter=3,10,11,14,18,23,7,20,8,1,13,16 gleichAmTeiler=0 schnitte=6,7,8,9,12,13,14,15,17,24 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=103,106,110,111,114,116,119,123,126,128,130,136 ziel=6
-    kreuze=27,24,0,0,0,1,10,0,2,20,25,26 reihenfolge=0,11,10,1,9,6,8,5,2,3,4,7 teiler=6 lage=37/2
-    naechste E starter=0,11,10,1,9,6 gleichAmTeiler=0 schnitte=1,2,3,4,5,6,7,8,12 stichPflicht=0 stich=
+    kreuze=27,24,0,0,0,1,10,0,2,20,25,26 reihenfolge=0,11,10,1,9,6,8,5,3,4,7,2 teiler=6 lage=37/2
+    naechste E starter=0,11,10,1,9,6 gleichAmTeiler=0 schnitte=1,2,3,4,5,6,7,8,11 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 3 art=E gl=0 ajs=0 nr=103,106,119,128,130,136 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -2846,8 +2846,8 @@
     naechste Z starter=5,7,9,11,12,13,17,18,21,14,3,10 gleichAmTeiler=0 schnitte=9,10,11,12,14,15,24 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=108,112,120,122,123,124,125,127,128,136,137,141 ziel=6
-    kreuze=0,0,0,9,0,0,5,9,4,1,8,9 reihenfolge=3,7,11,10,6,8,9,0,1,2,4,5 teiler=6 lage=48/2
-    naechste E starter=3,7,11,10,6,8 gleichAmTeiler=0 schnitte=3,4,5,6,7,12 stichPflicht=0 stich=
+    kreuze=0,0,0,9,0,0,5,9,4,1,8,9 reihenfolge=3,7,11,10,6,8,9,1,2,4,5,0 teiler=6 lage=48/2
+    naechste E starter=3,7,11,10,6,8 gleichAmTeiler=0 schnitte=3,4,5,6,7,11 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 3 art=E gl=0 ajs=0 nr=122,125,127,128,137,141 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -2913,7 +2913,7 @@
 # Zufallsturnier 45: paare=8 wr=9 taenze=2 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107 ziel=6
     kreuze=16,18,6,10,18,0,18,18 reihenfolge=1,4,6,7,0,3,2,5 teiler=6 lage=8/0
-    naechste E starter=1,4,6,7,0,3 gleichAmTeiler=0 schnitte=4,5,6,7,8 stichPflicht=0 stich=
+    naechste E starter=1,4,6,7,0,3 gleichAmTeiler=0 schnitte=4,5,6,7 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 1 art=E gl=0 ajs=0 nr=100,101,103,104,106,107 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -2973,7 +2973,7 @@
 # Zufallsturnier 47: paare=19 wr=5 taenze=5 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118 ziel=12
     kreuze=7,25,9,0,7,2,18,25,25,25,24,25,1,11,20,0,25,25,25 reihenfolge=1,7,8,9,11,16,17,18,10,14,6,13,2,0,4,5,12,3,15 teiler=12 lage=19/0
-    naechste Z starter=1,7,8,9,11,16,17,18,10,14,6,13 gleichAmTeiler=0 schnitte=8,9,10,11,12,13,15,16,17,19 stichPflicht=0 stich=
+    naechste Z starter=1,7,8,9,11,16,17,18,10,14,6,13 gleichAmTeiler=0 schnitte=8,9,10,11,12,13,15,16,17,18 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=101,106,107,108,109,110,111,113,114,116,117,118 ziel=6
     kreuze=25,25,7,23,3,12,0,21,10,0,24,0 reihenfolge=0,1,10,3,7,5,8,2,4,6,9,11 teiler=6 lage=19/1
@@ -3083,7 +3083,7 @@
 # Zufallsturnier 49: paare=7 wr=5 taenze=4 form=OT
   runde 0 art=V gl=0 ajs=0 nr=100,101,102,103,104,105,106 ziel=6
     kreuze=18,0,20,20,2,20,20 reihenfolge=2,3,5,6,0,4,1 teiler=6 lage=7/0
-    naechste E starter=2,3,5,6,0,4 gleichAmTeiler=0 schnitte=4,5,6,7 stichPflicht=0 stich=
+    naechste E starter=2,3,5,6,0,4 gleichAmTeiler=0 schnitte=4,5,6 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 1 art=E gl=0 ajs=0 nr=100,102,103,104,105,106 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -3129,8 +3129,8 @@
     naechste Z starter=1,2,5,7,12,16,13,22,9,10,21,19 gleichAmTeiler=0 schnitte=6,8,9,10,11,12,13,15,16,24 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=102,103,106,109,113,116,120,121,124,130,133,134 ziel=6
-    kreuze=0,9,25,25,0,0,0,23,25,0,18,0 reihenfolge=2,3,8,7,10,1,0,4,5,6,9,11 teiler=6 lage=38/2
-    naechste E starter=2,3,8,7,10,1 gleichAmTeiler=0 schnitte=3,4,5,6,12 stichPflicht=0 stich=
+    kreuze=0,9,25,25,0,0,0,23,25,0,18,0 reihenfolge=2,3,8,7,10,1,4,5,6,9,11,0 teiler=6 lage=38/2
+    naechste E starter=2,3,8,7,10,1 gleichAmTeiler=0 schnitte=3,4,5,6,11 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 3 art=E gl=0 ajs=0 nr=103,106,109,121,124,133 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -3195,8 +3195,8 @@
     naechste Z starter=6,9,14,16,18,22,3,5,2,4,17,10 gleichAmTeiler=0 schnitte=6,8,9,10,11,12,13,14,15,16,17,18,25 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=105,106,107,108,109,112,113,118,121,122,124,129 ziel=6
-    kreuze=45,0,11,45,0,0,42,0,45,34,45,3 reihenfolge=0,3,8,10,6,9,2,11,1,4,5,7 teiler=6 lage=34/2
-    naechste E starter=0,3,8,10,6,9 gleichAmTeiler=0 schnitte=4,5,6,7,8,12 stichPflicht=0 stich=
+    kreuze=45,0,11,45,0,0,42,0,45,34,45,3 reihenfolge=0,3,8,10,6,9,2,11,1,4,7,5 teiler=6 lage=34/2
+    naechste E starter=0,3,8,10,6,9 gleichAmTeiler=0 schnitte=4,5,6,7,8,11 stichPflicht=0 stich=
     schnitt 6 -> E
   runde 3 art=E gl=0 ajs=0 nr=105,108,113,121,122,124 ziel=0
     endrunde vollstaendig=1 auswertbar=1
@@ -3446,8 +3446,8 @@
     naechste Z starter=4,9,11,18,23,25,27,28,35,36,39,41,44,37,34,45,24,40,12,17,1,19,26,10 gleichAmTeiler=0 schnitte=13,14,16,18,20,21,23,24,25,26,27,28,29,30,31,32,33,34,35,48 stichPflicht=0 stich=
     schnitt 24 -> Z
   runde 1 art=Z gl=0 ajs=0 nr=101,104,109,110,111,112,117,118,119,123,124,125,126,127,128,134,135,136,137,139,140,141,144,145 ziel=12
-    kreuze=55,11,0,42,25,55,0,55,30,4,0,48,6,54,3,47,0,55,0,1,11,55,13,35 reihenfolge=0,5,7,17,21,13,11,15,3,23,8,4,22,1,20,12,9,14,19,2,6,10,16,18 teiler=12 lage=48/1
-    naechste Z starter=0,5,7,17,21,13,11,15,3,23,8,4 gleichAmTeiler=0 schnitte=5,6,7,8,9,10,11,12,13,15,16,17,18,19,24 stichPflicht=0 stich=
+    kreuze=55,11,0,42,25,55,0,55,30,4,0,48,6,54,3,47,0,55,0,1,11,55,13,35 reihenfolge=0,5,7,17,21,13,11,15,3,23,8,4,22,1,20,12,9,14,19,2,10,16,18,6 teiler=12 lage=48/1
+    naechste Z starter=0,5,7,17,21,13,11,15,3,23,8,4 gleichAmTeiler=0 schnitte=5,6,7,8,9,10,11,12,13,15,16,17,18,19,23 stichPflicht=0 stich=
     schnitt 12 -> Z
   runde 2 art=Z gl=0 ajs=0 nr=101,110,111,112,118,119,125,127,134,136,141,145 ziel=6
     kreuze=0,49,0,7,54,0,55,55,55,0,0,55 reihenfolge=6,7,8,11,4,1,3,0,2,5,9,10 teiler=6 lage=48/2

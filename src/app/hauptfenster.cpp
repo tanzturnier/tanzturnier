@@ -608,31 +608,16 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         }
         return true;
     };
-    connect(&digi, &DigiDienst::bogenEntsperrt, this, [this, aktuelleRunde](int id, int ri, int wr, int tanz) {
-        auto *r = aktuelleRunde(id, ri);
-        if (!r)
-            return;
-        for (const auto &t : m_veranstaltung.turniere) {
-            if (t.id != id)
-                continue;
-            const auto &ids = effektiveWertungsrichter(t, *r);
-            const auto j = std::find(ids.begin(), ids.end(), wr) - ids.begin();
-            if (j == static_cast<int>(ids.size()))
-                return;
-            if (tanz >= 0) {
-                entferneAjsDigiWerte(*r, wr, tanz);
-            } else {
-                for (auto &zeilen : r->wertungen)
-                    for (auto &paar : zeilen)
-                        if (j < static_cast<int>(paar.size()))
-                            paar[j] = 0;
-                std::erase(r->erfassteZettel, wr);
-            }
-            bearbeitet();
-            m_abgleichQuellen.clear();
-            navigationGewaehlt();
-        }
-    });
+    connect(&digi, &DigiDienst::bogenEntsperrt, this,
+            [this, aktuelleRunde](int id, int ri, int wr, int tanz, const QString &begruendung, const QString &wer) {
+                if (!aktuelleRunde(id, ri))
+                    return;
+                nimmBogenHeraus(m_veranstaltung, id, ri, wr, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(),
+                                begruendung.toStdString(), wer.toStdString());
+                bearbeitet();
+                m_abgleichQuellen.clear();
+                navigationGewaehlt();
+            });
     m_kontext.v = &m_veranstaltung;
     m_kontext.regelwerk = &m_regelwerk;
     m_kontext.geaendert = [this] { bearbeitet(); };
@@ -3688,8 +3673,9 @@ QString Hauptfenster::tastenkuerzelText() const
     };
     QString html = tr("<h3>Menüs</h3>") + QStringLiteral("<table>") + zeilen.join(QString()) + QStringLiteral("</table>");
     html += tr("<h3>Wertungszettel erfassen</h3>") + QStringLiteral("<table>")
-            + zeile(tr("Leertaste, X"), tr("Kreuz setzen bzw. entfernen, weiter zum nächsten Feld"))
-            + zeile(tr("Entf"), tr("Eintrag löschen, weiter zum nächsten Feld"))
+            + zeile(tr("X, 1, +, Leertaste"), tr("Kreuz setzen, weiter zum nächsten Feld (im Reiter „Runden“ nimmt erneutes Drücken es weg)"))
+            + zeile(tr("-, 0, /, Entf"), tr("kein Kreuz bzw. Eintrag löschen, weiter zum nächsten Feld"))
+            + zeile(tr("Alt+Buchstabe"), tr("Ablauf: Zettel dieses Wertungsrichters öffnen"))
             + zeile(tr("Rücktaste"), tr("Ablauf: letzte Eingabe zurücknehmen und dorthin zurück"))
             + zeile(tr("Eingabe"), tr("weiter zum nächsten Feld; am letzten Feld: Zettel übernehmen, wenn Kreuzzahl "
                                       "bzw. Plätze stimmen, und zum nächsten Wertungsrichter"))

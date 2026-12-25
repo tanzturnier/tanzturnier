@@ -72,7 +72,8 @@ public:
     void trageEin(int zeile, int spalte, int wert);
     // Erstes Feld wählen, Fokus setzen, angefangene Zifferneingabe verwerfen. Auf einem halb
     // eingegebenen Platzzettel das erste leere Feld.
-    void setzeAnfang();
+    // `angefangen`: auf einem Kreuzzettel hinter das letzte Kreuz; liefert, ob es dort weitergeht.
+    bool setzeAnfang(bool angefangen = false);
     // Eingabe übernimmt aus jedem Feld (nach einer berichtigten Abweichung), nicht erst am letzten.
     void setzeUeberallUebernehmen(bool an) { m_ueberall = an; }
     // Anfangsbuchstaben der Wertungsrichter: Alt + Buchstabe holt den Zettel.
@@ -92,6 +93,7 @@ protected:
     bool event(QEvent *e) override; // Alt + Kennbuchstabe vor den Menükürzeln
     void keyPressEvent(QKeyEvent *e) override;
     void paintEvent(QPaintEvent *e) override; // Trennlinie zwischen den Zettelseiten
+    void resizeEvent(QResizeEvent *e) override; // eine Meldung unter dem Zettel verdeckt nie das gewählte Feld
 
 private:
     // Feld nach (richtung 1) oder vor (-1) dem gewählten in Zettelfolge; {-1, -1}: keins.
@@ -125,6 +127,7 @@ public:
 
     // Ersatz für Dialoge (Selbsttest): Rückfrage Ja/Nein, Texteingabe, Meldung, Uhr.
     void setzeRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_frage = std::move(f); }
+    bool testAjsFolgerunde();  // Testmodus: Folgerunde einer AJS-Runde ohne Dialog
     void setzeTexteingabe(std::function<QString(const QString &, const QString &)> f) { m_text = std::move(f); }
     // Turnierleiter umstellen wie in der Auswahl (Selbsttest); Rückfrage über setzeTexteingabe.
     QComboBox *turnierleiterWahl() const { return m_tl; }
@@ -153,6 +156,7 @@ public:
     void trageAusfallEin(const Rundenausfall &a);
     // Rückzug vor der Runde zurücknehmen (Rückfrage, Vermerk); false, wenn abgelehnt oder gesperrt.
     bool nimmRueckzugZurueckMitFrage(int startnummer);
+    bool nimmNachrueckenZurueckMitFrage(); // mit dem Knopf Nachgerückte (nicht für ein bestimmtes Paar)
     // Mehrplatzbetrieb: An einem anderen Rechner wird bearbeitet, hier nur ansehen und blättern.
     void setzeNurAnsicht(bool an);
     // Schrittbegrenzung (TSO F I 10) in der aktuellen Runde; ohne Dialog (Selbsttest).
@@ -314,7 +318,6 @@ private:
     void fuelleAjsStand();     // Stand je Wertungsrichter und Tanz
     bool testWertung();        // Testmodus: Wertungen füllen, bis ein Schnitt möglich ist
     void testSchnitt();        // Testmodus: zulässigen Schnitt wählen
-    bool testAjsFolgerunde();  // Testmodus: Folgerunde einer AJS-Runde ohne Dialog
     void fuelleWertung();
     void beginneErfassung(); // Eintritt in den Schritt: erster offener Zettel, Fokus in die Tabelle
     void fuelleZettel();
@@ -327,6 +330,9 @@ private:
     void zettelEnde();
     void pruefeNachEingabe(int spalte); // Ton und Text zum eben geänderten Zettel
     bool zettelLeer() const;
+    void beginneZettel();
+    bool zeigePlatzmangel(); // springt zum Tanz mit doppeltem oder unmöglichem Platz
+    void berichtsangabeGeaendert(); // Zuschauer, Vorkommnisse
     QStringList abweichungenText() const; // „Tango 5 statt 6“, je Tanz des gewählten Zettels
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
     void zeigeZettelseite();
@@ -351,6 +357,9 @@ private:
     bool gerichtswechselAbDieserRunde() const;
     QString wrWechselText() const; // letzter Ausfall oder Ersatz in Worten; leer = keiner
     void nachrueckDialog();
+    enum class Folgerunde { Ersetzen, Behalten, Abbruch };
+    Folgerunde frageFolgerunde(int rundenIndex, const std::vector<int> &soll); // Folgerunde passt nach einer Korrektur nicht mehr
+    void sperreSchritte();
     void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
@@ -426,7 +435,7 @@ private:
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;
-    QPushButton *m_losen, *m_extern, *m_nachruecken, *m_rueckzug, *m_rueckzugWeg;
+    QPushButton *m_losen, *m_extern, *m_nachruecken, *m_rueckzug, *m_rueckzugWeg, *m_nachrueckenWeg;
     QLabel *m_rueckzugListe;
     QPushButton *m_wrGruppen = nullptr;
     QGroupBox *m_losGruppe = nullptr;

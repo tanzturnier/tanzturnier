@@ -2383,8 +2383,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             tasteCode(z, Qt::Key_PageDown);
             const bool bildAb = a->zettelLeiste()->index() == 1 && amAnfang();
             tasteCode(z, Qt::Key_PageUp);
-            const bool bildAuf = a->zettelLeiste()->index() == 0 && amAnfang();
-            z->setCurrentCell(1, 0);
+            const bool bildAuf = a->zettelLeiste()->index() == 0 && z->currentRow() == 1 && z->currentColumn() == 0; // angefangen: hinter dem Kreuz
+            z->setCurrentCell(2, 0);
             tasteCode(z, Qt::Key_Return, QStringLiteral("\r"), Qt::ControlModifier); // meldet
             const bool gemeldet = !erfasst(id0) && a->zettelStand()->text().contains(QStringLiteral("Noch nicht übernommen"));
             z->setCurrentCell(0, 0);
@@ -2399,7 +2399,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             pruefe(bleibt && bildAb && bildAuf && strgEingabe && endeWeiter && leertaste,
                    QStringLiteral("Zettel per Tastatur: Eingabe am letzten Feld übernimmt einen Zettel mit falscher Kreuzzahl nicht, Bild ab/auf blättert, "
                                   "Strg+Eingabe vermerkt und wechselt, Eingabe am Ende eines vermerkten Zettels wechselt, "
-                                  "Leertaste unverändert"));
+                                  "Leertaste unverändert (%1)")
+                       .arg(QStringLiteral("%1%2%3%4%5%6").arg(bleibt).arg(bildAb).arg(bildAuf).arg(strgEingabe).arg(endeWeiter).arg(leertaste)));
             auto *kuerzel = a->findChild<QShortcut *>(QStringLiteral("weiterKuerzel"));
             const Ablaufschritt vorher = t.ablauf.schritt;
             if (kuerzel)
@@ -2469,7 +2470,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                    QStringLiteral("Endrunde: doppelter Platz macht den Zettel fehlerhaft (⚠, Tanz, Zeile, Kennung im Kasten), "
                                   "Weiter gesperrt (%1 | %2)").arg(a->zettelStand()->text(), kasten));
             z->trageEin(0, 1, 1);
-            const bool wiederFrei = a->weiterKnopf()->isEnabled() && !a->zettelStand()->isVisibleTo(a)
+            const bool wiederFrei = a->weiterKnopf()->isEnabled() && a->zettelStand()->text().startsWith(QStringLiteral("✓"))
                                     && !z->horizontalHeaderItem(1)->text().contains(QStringLiteral("⚠"));
             // Einen Platz, den es nicht gibt, nimmt die Tabelle nicht an.
             z->setCurrentCell(1, 0);
@@ -2477,7 +2478,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             const bool steht = z->currentRow() == 1 && z->item(1, 0)->text() == QStringLiteral("2")
                                && a->zettelStand()->isVisibleTo(a) && a->zettelStand()->text().contains(QStringLiteral("Platz 9"));
             taste(z, 2);
-            pruefe(wiederFrei && steht && z->currentRow() == 2 && !a->zettelStand()->isVisibleTo(a),
+            const bool frei = !a->zettelStand()->isVisibleTo(a) || a->zettelStand()->text().startsWith(QStringLiteral("✓"));
+            pruefe(wiederFrei && steht && z->currentRow() == 2 && frei,
                    QStringLiteral("Endrunde: ungültiger Platz 9 bleibt stehen und wird genannt, danach geht die Eingabe weiter"));
         } else {
             if (mitGleichstand)
@@ -2986,7 +2988,14 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             } else {
                 // Verbleibende Punkte lassen sich nur mit Begründung übergehen.
                 const bool ohneGrund = !a->schliesseTrotzdemAb(QStringLiteral("  "));
+                // Der Bericht liegt schon gedruckt vor: Ohne Begründung wäre er falsch, also gleich neu anbieten.
+                const auto alteVorschau = vorschauAbfangen();
+                int neu = 0;
+                vorschauAbfangen() = [&neu](const QList<Dokument> &) { ++neu; };
+                const bool warDa = t.ablauf.berichtErstellt;
                 const bool mitGrund = a->schliesseTrotzdemAb(QStringLiteral("Punkte außerhalb des Programms geklärt (Selbsttest)"));
+                vorschauAbfangen() = alteVorschau;
+                pruefe(neu == (warDa ? 1 : 0), QStringLiteral("Trotzdem abschließen: ein schon erstellter Turnierbericht wird neu angeboten"));
                 const bool vermerkt = !t.ablauf.vermerke.empty() && t.ablauf.vermerke.back().art == "Abschluss"
                                       && t.ablauf.vermerke.back().text.find("Selbsttest") != std::string::npos;
                 const Dokument ber = turnierbericht(f.veranstaltung(), 0);
@@ -3798,7 +3807,47 @@ void ajsTest()
         pruefe(zelle.startsWith(QStringLiteral("C – ")) && zelle.contains(QStringLiteral("Slowfox")) && gewaehlt.startsWith(QStringLiteral("A – "))
                    && gewaehlt.contains(QStringLiteral("Tango")),
                QStringLiteral("AJS-Wertung: Doppelklick öffnet den Zettel, der Knopf den ersten offenen (%1 / %2)").arg(zelle, gewaehlt));
-        r.ajs = vorher;
+        // Korrektur nach dem Anlegen der nächsten Runde: Bleibt das Feld gleich, bleibt auch die Runde mit allem, was darin steht.
+        {
+            Turnier &tt = v.turniere[0];
+            const Turnier davor = tt;
+            for (int d = 0; d < 5; ++d)
+                for (int p = 0; p < 8; ++p)
+                    for (int wr = 1; wr <= 10; ++wr)
+                        setzeAjsWertung(tt.runden[0].ajs, d, 101 + p, wr, 900 - 50 * p);
+            const bool angelegt = ablauf.testAjsFolgerunde() && tt.runden.size() == 2 && tt.ablauf.runde == 1;
+            const auto feld = angelegt ? tt.runden[1].startnummern : std::vector<int>();
+            if (angelegt)
+                tt.runden[1].bezeichnung = "Schon begonnen";
+            auto zurueck = [&] {
+                tt.ablauf.runde = 0;
+                tt.ablauf.schritt = Ablaufschritt::Wertung;
+                ablauf.zeige(0);
+            };
+            zurueck();
+            setzeAjsWertung(tt.runden[0].ajs, 0, 101, 1, 875);
+            const bool gleich = ablauf.testAjsFolgerunde() && tt.runden.size() == 2 && tt.runden[1].bezeichnung == "Schon begonnen"
+                                && tt.ablauf.runde == 1 && ajsWertung(tt.runden[0].ajs, 0, 101, 1)->wert1 == 875;
+            // Anderes Feld: erst fragen; abgelehnt bleibt alles stehen, nur die Korrektur gilt.
+            zurueck();
+            for (int d = 0; d < 5; ++d)
+                for (int wr = 1; wr <= 10; ++wr)
+                    setzeAjsWertung(tt.runden[0].ajs, d, 108, wr, 950);
+            int gefragt = 0;
+            bool ja = false;
+            ablauf.setzeRueckfrage([&](const QString &, const QString &) { ++gefragt; return ja; });
+            ablauf.testAjsFolgerunde();
+            const bool bleibt = gefragt >= 1 && tt.runden.size() == 2 && tt.runden[1].bezeichnung == "Schon begonnen" && tt.runden[1].startnummern == feld
+                                && tt.ablauf.runde == 0 && ajsWertung(tt.runden[0].ajs, 0, 108, 1)->wert1 == 950;
+            ja = true;
+            const bool neu = ablauf.testAjsFolgerunde() && tt.runden.size() == 2 && tt.runden[1].bezeichnung.empty()
+                             && std::find(tt.runden[1].startnummern.begin(), tt.runden[1].startnummern.end(), 108) != tt.runden[1].startnummern.end();
+            pruefe(angelegt && gleich && bleibt && neu,
+                   QStringLiteral("AJS: Korrektur löscht die schon angelegte Runde nicht ungefragt (%1 %2 %3 %4)").arg(angelegt).arg(gleich).arg(bleibt).arg(neu));
+            ablauf.setzeRueckfrage({});
+            tt = davor;
+        }
+        v.turniere[0].runden[0].ajs = vorher; // r gilt nach dem Neuanlegen nicht mehr
         ablauf.zeige(0);
     }
     // Reiter „Digis“ am Hauptrechner: AJS wird Tanz für Tanz freigegeben; Stand, Bogen und
@@ -4062,7 +4111,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         // B5: neue Kürzel stehen in der festen Liste im Menü „Hilfe → Tastenkürzel …“.
         const QString k = f.tastenkuerzelText();
         pruefe(k.contains(strgPlus() + QStringLiteral("Eingabe")) && k.contains(QStringLiteral("Bild ab, Bild auf"))
-                   && k.contains(strgPlus() + QStringLiteral("→")) && k.contains(QStringLiteral("Leertaste, X")),
+                   && k.contains(strgPlus() + QStringLiteral("→")) && k.contains(QStringLiteral("X, 1, +, Leertaste")) && k.contains(QStringLiteral("Alt+Buchstabe")),
                QStringLiteral("Hilfe → Tastenkürzel: Zettel fertig, Blättern und Weiter-Kürzel aufgeführt"));
     }
     wdsfCheckinTest();

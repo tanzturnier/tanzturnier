@@ -6,6 +6,7 @@
 #include "testregelwerk.h"
 #include "kern/ablauf.h"
 #include "kern/auslosung.h"
+#include "kern/auswertung.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -1283,6 +1284,92 @@ private slots:
         QVERIFY(feldNachKorrekturOffen(t, 0, regeln));
         t.runden[1].feldBehalten = {1, 2, 3, 4, 5, 9};  // mit Begründung behalten
         QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+    }
+
+    void nachrueckenZuruecknehmen()
+    {
+        Veranstaltung v;
+        Turnier t;
+        Runde vr;
+        vr.startnummern = {1, 2, 3, 4};
+        vr.schnitt = 2;
+        vr.beendet = "2026-12-25T10:00:00";
+        t.runden.push_back(vr);
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {1, 2, 3};
+        er.nachgerueckt = {{3, 0}};
+        er.auslosung.gruppen = {{{1, 3}, {2}}};
+        er.auslosung.herkunft = Losherkunft::Ausgelost;
+        t.runden.push_back(er);
+        Turnier u = t;
+        u.runden[1].ajs.wertungen.push_back({0, 3, 1, 700, -1});
+        QVERIFY(!nimmNachrueckenZurueck(u, 1, 3, false).empty()); // schon gewertet: bleibt
+        QCOMPARE(u.runden[1].startnummern.size(), std::size_t(3));
+        QVERIFY(!nimmNachrueckenZurueck(t, 1, 2, false).empty()); // nicht nachgerückt
+        QVERIFY(nimmNachrueckenZurueck(t, 1, 3, true).empty());
+        QCOMPARE(t.runden[1].startnummern.size(), std::size_t(3)); // nur geprüft
+        QVERIFY(nimmNachrueckenZurueck(t, 1, 3, false).empty());
+        QCOMPARE(t.runden[1].startnummern, (Liste{1, 2}));
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{1}, {2}}}));
+        QVERIFY(t.runden[1].nachgerueckt.empty());
+    }
+
+    // Zwei fallen nacheinander aus: Beim Zurücknehmen behält jeder seine eigenen Wertungen.
+    void zweiWertungsrichterZuruecknehmen()
+    {
+        Veranstaltung v;
+        Turnier t;
+        t.wertungsrichterIds = {11, 12, 13, 14, 15};
+        for (int id : t.wertungsrichterIds)
+            v.wertungsrichter.push_back({.id = id, .name = std::to_string(id)});
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {1, 2, 3, 4, 5};
+        er.taenze = {"Tango"};
+        er.wertungsrichterIds = t.wertungsrichterIds;
+        er.wertungen = {{{1, 2, 3, 4, 5}, {2, 3, 4, 5, 1}, {3, 4, 5, 1, 2}, {4, 5, 1, 2, 3}, {5, 1, 2, 3, 4}}};
+        const auto alle = er.wertungen;
+        t.runden.push_back(er);
+        t.ablauf.runde = 0;
+        for (int id : {14, 11}) {
+            QVERIFY(nimmWertungsrichterHeraus(t, id));
+            QVERIFY(streicheAusLaufenderRunde(t, 0, id));
+        }
+        QCOMPARE(t.runden[0].wertungen[0][0], (Liste{2, 3, 5}));
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2026-12-25T10:00:00", "Irrtum", {}));
+        QCOMPARE(t.runden[0].wertungen[0][0], (Liste{1, 2, 3, 5}));
+        QVERIFY(nimmGerichtswechselZurueck(v, t, "2026-12-25T10:01:00", "Irrtum", {}));
+        QCOMPARE(t.runden[0].wertungen, alle);
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (Liste{11, 12, 13, 14, 15}));
+    }
+
+    // Wer gar nicht antrat, steht hinter allen Angetretenen (auch hinter null Kreuzen) und kommt nie weiter.
+    void nichtAngetretenHinterNullKreuzen()
+    {
+        Turnier t;
+        t.wertungsrichterIds = {1, 2, 3};
+        Runde r;
+        r.zuQualifizieren = 2;
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.startnummern = {1, 2, 3, 4};
+        r.kreuzsummen = {-1, 0, 3, 3};
+        r.taenze = {"Tango"};
+        r.ausfaelle.push_back({1, 0, Ausfallart::NichtAngetreten, false, "krank", {}});
+        t.runden.push_back(r);
+        const Vorrundenergebnis e = vorrundenergebnis(t, 0);
+        QCOMPARE(e.abwesend, 1);
+        QCOMPARE(e.reihenfolge.back(), 0);
+        QVERIFY(std::find(e.moeglicheSchnitte.begin(), e.moeglicheSchnitte.end(), 4) == e.moeglicheSchnitte.end());
+        // Die Wertungsrichter vergeben trotzdem alle Kreuze: 3 × 2 = 6 stimmt, 5 fällt auf.
+        QVERIFY(!kreuzsummenkontrolle(t, t.runden[0]).weichtAb);
+        t.runden[0].kreuzsummen[3] = 2;
+        QVERIFY(kreuzsummenkontrolle(t, t.runden[0]).weichtAb);
+        // Scheidet es erst in der Runde aus, fehlen zu Recht Kreuze.
+        t.runden[0].ausfaelle[0].art = Ausfallart::Aufgabe;
+        t.runden[0].taenze = {"Tango", "Quickstep"};
+        t.runden[0].ausfaelle[0].abTanz = 1;
+        QVERIFY(!kreuzsummenkontrolle(t, t.runden[0]).weichtAb);
     }
 
     void wertungsrichterMittenInDerRunde()

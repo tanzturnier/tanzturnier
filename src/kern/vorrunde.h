@@ -10,6 +10,7 @@ struct Vorrundenergebnis {
     std::vector<int> reihenfolge;  // Starter-Indizes, meiste Kreuze zuerst
     // Anzahlen, bei denen der Schnitt keine Kreuzgleichheit trennt (aufsteigend).
     std::vector<int> moeglicheSchnitte;
+    int abwesend = 0; // so viele am Ende der Reihenfolge traten gar nicht an: platziert, aber nie über den Schnitt
     // Disqualifizierte (C 19.1): nicht in `reihenfolge`, nur für die Anzeige.
     std::vector<int> ausgeschlossen;
     // Kein „Vorschlag“ hier: wer weiterkommt, bestimmt bestimmeNaechsteRunde

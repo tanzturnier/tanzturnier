@@ -71,6 +71,7 @@ const TEXTE = {
     naechste: "Zur nächsten Runde",
     korrektur: "Der Turnierrechner hat die Wertung zur Korrektur freigegeben.",
     rundeGeaendert: "Die Runde wurde am Turnierrechner geändert. Bitte warten, bis sie neu freigegeben ist.",
+    nichtUebertragen: "Paare oder Tänze dieser Runde haben sich geändert. Was Sie vorher eingegeben haben und noch nicht übertragen war, gilt nicht mehr: bitte neu werten.",
     einstellungen: "Anzeige",
     schrift: "Schriftgröße",
     farben: "Farben",
@@ -163,6 +164,7 @@ const TEXTE = {
     naechste: "To the next round",
     korrektur: "The competition computer has released your marks for correction.",
     rundeGeaendert: "The round was changed at the competition computer. Please wait until it is released again.",
+    nichtUebertragen: "The couples or dances of this round have changed. What you entered before and had not been transferred yet no longer counts: please mark again.",
     einstellungen: "Display",
     schrift: "Text size",
     farben: "Colours",
@@ -281,7 +283,27 @@ function bogenVon(runde) {
   }
   return leererBogen(runde);
 }
-function speichereBogen(runde, b) { speicher.schreib(bogenSchluessel(runde.freigabe), b); }
+function abdruck(runde) {
+  return JSON.stringify([runde.art, runde.startnummern, runde.taenze.map((x) => x.name)]);
+}
+// Neu freigegeben, während hier noch etwas zu übertragen war: Der Bogen zieht zur neuen Kennung um.
+function uebernimmAlteBoegen() {
+  const da = new Set(runden().map((r) => r.freigabe));
+  for (const id of alleBoegen()) {
+    const schluessel = bogenSchluessel(id);
+    const alt = speicher.lies(schluessel, null);
+    if (da.has(id) || !alt || !alt.runde || !(alt.ausstehend || (!alt.abgesendet && alt.revision > alt.gesendet))) continue;
+    const neu = runden().find((r) => r.passt && r.turnierId === alt.runde.turnierId && r.runde === alt.runde.runde && (r.tanz === undefined ? null : r.tanz) === alt.runde.tanz);
+    if (!neu || speicher.lies(bogenSchluessel(neu.freigabe), null)) continue;
+    if (alt.runde.abdruck === abdruck(neu)) { alt.gesendet = 0; speichereBogen(neu, alt); }
+    else Z.hinweise[neu.freigabe] = "nichtUebertragen";
+    speicher.weg(schluessel);
+  }
+}
+function speichereBogen(runde, b) {
+  b.runde = { turnierId: runde.turnierId, runde: runde.runde, tanz: runde.tanz === undefined ? null : runde.tanz, abdruck: abdruck(runde) };
+  speicher.schreib(bogenSchluessel(runde.freigabe), b);
+}
 function alleBoegen() {
   const liste = [];
   try {
@@ -450,6 +472,7 @@ async function abgleich() {
     if (a.status !== 200) return;
     Z.auftrag = a.json;
     if (a.json.wertungsrichter) { Z.wr = a.json.wertungsrichter; speicher.schreib("tz-digi-wr", Z.wr); }
+    uebernimmAlteBoegen();
     for (const runde of runden()) {
       if (!runde.passt) { Z.hinweise[runde.freigabe] = "rundeGeaendert"; continue; }
       if (Z.hinweise[runde.freigabe] === "rundeGeaendert") delete Z.hinweise[runde.freigabe];

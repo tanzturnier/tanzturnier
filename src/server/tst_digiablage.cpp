@@ -4,11 +4,14 @@
 // Zeile, defekte Zustandsdatei. Alle Namen sind erfunden.
 #include "server/digidienst.h"
 
+#include "kern/ablauf.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -191,6 +194,36 @@ private slots:
         QCOMPARE(d.anmelden({{"token", token3}, {"geraet", "Tablet-3"}}, QHostAddress::LocalHost).status, 200);
         QVERIFY(d.pruefeProtokoll().ok);
         QVERIFY(arten(d).contains("ablage_geladen"));
+    }
+
+    // Nach dem Rundenende geöffnet und neu abgesendet: Grund und jeder geänderte Wert stehen im Turnierbericht.
+    void korrekturNachRundenendeImBericht()
+    {
+        Veranstaltung v = erfunden();
+        DigiDienst d;
+        d.setzeVeranstaltung(v);
+        const QString f = d.gibFrei(7, 0);
+        const QString s = sitzungVon(d, 1, "Tablet-1");
+        const QJsonArray erst = werte({{1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}});
+        QCOMPARE(d.sendeAb(s, f, {{"werte", erst}, {"revision", 1}}).status, 200);
+        QVERIFY(d.wendeAn(v));
+        Turnier &t = v.turniere[0];
+        QVERIFY(t.ablauf.vermerke.empty()); // während der Runde ist es Eingabe
+        t.runden[0].beendet = "2026-12-25T10:00:00";
+        d.setzeVeranstaltung(v);
+        QSignalSpy auf(&d, &DigiDienst::bogenEntsperrt);
+        QVERIFY(d.entsperreBogen(7, 0, 1, "Nr. 13 verwechselt", "Tina Leitung"));
+        QCOMPARE(auf.size(), 1);
+        nimmBogenHeraus(v, 7, 0, 1, auf[0][3].toInt(), "2026-12-25T10:05:00", auf[0][4].toString().toStdString(), auf[0][5].toString().toStdString());
+        const auto &l = t.ablauf.vermerke;
+        QVERIFY(l.front().text.find("Nr. 13 verwechselt") != std::string::npos && l.front().text.find("Tina Leitung") != std::string::npos);
+        QCOMPARE(l.size(), std::size_t(7));
+        QCOMPARE(t.runden[0].wertungen[0][0][0], 0);
+        QCOMPARE(d.sendeAb(s, f, {{"werte", werte({{1, 1, 0, 1, 0, 0}, {1, 1, 1, 0, 0, 0}})}, {"revision", 2}}).status, 200);
+        QVERIFY(d.wendeAn(v));
+        QCOMPARE(l.size(), std::size_t(3)); // Unverändertes verschwindet: Öffnung, Nr. 13 weg, Nr. 14 dazu
+        d.wendeAn(v);
+        QCOMPARE(l.size(), std::size_t(3));
     }
 
     void protokollInhalt()

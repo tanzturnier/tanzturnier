@@ -474,6 +474,36 @@ void belegeAjsVor(Turnier &t, int ri, const Regelwerk &regeln)
         stelleRundeAufAjsUm(t, ri, regeln);
 }
 
+static void holeAusgefalleneFuerAjs(Turnier &t, Runde &r, const AjsRegeln &g)
+{
+    if (g.wertungsrichter.empty())
+        return;
+    if (!r.wertungsrichterIds.empty()) { // zurückgestellt auf Kreuze (stelleRundeAufKreuzeUm): wieder das ganze Gericht
+        std::vector<int> ohne = t.wertungsrichterIds;
+        std::erase_if(ohne, [&](int id) { return enthaeltZahl(t.ablauf.ajsAusgefallen, id); });
+        if (r.wertungsrichterIds == ohne)
+            r.wertungsrichterIds.clear();
+    }
+    if (!r.wertungsrichterIds.empty())
+        return;
+    std::vector<int> voll = t.wertungsrichterIds, dazu;
+    auto &l = t.ablauf.gerichtswechsel;
+    for (auto w = l.rbegin(); w != l.rend() && !enthaeltZahl(g.wertungsrichter, static_cast<int>(voll.size())); ++w) {
+        if (w->neuId != 0 || enthaeltZahl(voll, w->altId))
+            continue;
+        const auto stelle = std::find(w->vorher.begin(), w->vorher.end(), w->altId) - w->vorher.begin();
+        voll.insert(voll.begin() + std::min<std::ptrdiff_t>(stelle, static_cast<std::ptrdiff_t>(voll.size())), w->altId);
+        dazu.push_back(w->altId);
+    }
+    if (dazu.empty() || !enthaeltZahl(g.wertungsrichter, static_cast<int>(voll.size())))
+        return;
+    const bool letzter = l.back().neuId == 0 && l.back().nachher == t.wertungsrichterIds && dazu.size() == 1;
+    setzeWertungsrichter(t, voll); // gewertete Runden behalten ihr Wertungsgericht
+    if (letzter)
+        l.back().nachher = voll; // bleibt so zurücknehmbar
+    t.ablauf.ajsAusgefallen.insert(t.ablauf.ajsAusgefallen.end(), dazu.begin(), dazu.end());
+}
+
 bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::string *fehler)
 {
     auto nicht = [fehler](const std::string &s) {
@@ -501,7 +531,13 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
     r.ajs.regelwerk = regeln.anzeigename;
     // Vorgabe nach Turnierform und Rundentyp (HB 4.2); 0 = Pflichtauswahl.
     r.ajs.toleranz = ajsToleranzvorgabe(g, t.turnierform, ajsRundentypImTurnier(g, t, ri)).hundertstel;
+    // Fiel vorher jemand ohne Ersatz aus und passt die Zahl deshalb nicht (11 statt 12): Er bleibt in seiner Gruppe und gilt als
+    // ausgefallen (Entscheidung AJS-A5), wie bei einem Ausfall mitten in der absoluten Wertung.
+    holeAusgefalleneFuerAjs(t, r, g);
     r.ajs.gruppen = schlageAjsGruppenVor(effektiveWertungsrichter(t, r), static_cast<int>(g.gruppen.size()));
+    for (int id : t.ablauf.ajsAusgefallen)
+        if (ajsGruppeVon(r.ajs, id) >= 0)
+            setzeAjsAusgefallen(r.ajs, id, true);
     r.ajs.tanzarten = tanzartenFuer(g, istPlatzierungsrunde(r), effektiveTaenze(t, r).size());
     return true;
 }
@@ -525,9 +561,18 @@ bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler)
                            "gewertet, wenn eine entsprechende Turnierform gewählt ist.");
         return false;
     }
+    bool ohneAusgefallene = false;
+    if (!t.ablauf.ajsAusgefallen.empty()) { // bei Kreuzen gäbe es für einen Ausgefallenen keinen Zettel
+        r.wertungsrichterIds = effektiveWertungsrichter(t, r);
+        std::erase_if(r.wertungsrichterIds, [&](int id) { return enthaeltZahl(t.ablauf.ajsAusgefallen, id); });
+        r.wertungen.clear();
+        ohneAusgefallene = true;
+    }
     r.verfahren = Wertungsverfahren::Kreuze;
     r.schnappschuss = {}; // Auswertung gewechselt: Schnappschuss neu (Schritt 6)
     r.ajs = AjsRunde{};
+    if (ohneAusgefallene)
+        normalisiere(t);
     return true;
 }
 
@@ -731,7 +776,7 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
     for (const auto &[nr, ab] : abTanz) {
         if (dq.count(nr))
             e.hinweise.push_back(
-                ab > 0
+                ab > 0 && ab < anzahlTaenze
                     ? satz("Paar %1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz %2 nicht gezählt).", nr, ab + 1)
                     : satz("Paar %1 disqualifiziert: letzter Platz der Runde.", nr));
         else if (ab == 0)

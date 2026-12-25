@@ -343,6 +343,9 @@ void NetzAnbindung::setzeBetrieb(Netzbetrieb *b)
         });
     verknuepfen();
     zustandAnzeigen();
+    if (b && m_fenster)
+        for (TurnierFenster *f : m_fenster->findChildren<TurnierFenster *>())
+            f->verbindeNetz();
 }
 
 void NetzAnbindung::verknuepfen()

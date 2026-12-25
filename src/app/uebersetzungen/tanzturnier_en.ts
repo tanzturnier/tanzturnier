@@ -5242,6 +5242,94 @@
         <source>Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst.</source>
         <translation>Something has already been entered in this round for No. %1 (moved up).</translation>
     </message>
+    <message>
+        <source>AJS: %1 Paare kommen weiter, die schon angelegte Runde bleibt</source>
+        <translation>AJS: %1 couples advance, the round already created stays</translation>
+    </message>
+    <message>
+        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zu dieser Runde zurück und entscheiden</source>
+        <translation>%1: After a correction the field no longer matches the result of the previous round. Go back to this round on the “Procedure” tab and decide</translation>
+    </message>
+    <message>
+        <source>Stichrunde(n) offen</source>
+        <translation>Dance-off(s) open</translation>
+    </message>
+    <message>
+        <source>Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen</source>
+        <translation>Signatures of competition management and assessor on the competition documents are missing</translation>
+    </message>
+    <message>
+        <source>%1: Digi-Zettel von %2 nach dem Rundenende zur Korrektur geöffnet (%3). Begründung: %4</source>
+        <translation>%1: digital sheet of %2 opened for correction after the end of the round (%3). Reason: %4</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist zur %2 doch nicht nachgerückt.</source>
+        <translation>No. %1 has not moved up to %2 after all.</translation>
+    </message>
+    <message>
+        <source>Ergebnisliste nicht erstellt</source>
+        <translation>Result list not created</translation>
+    </message>
+    <message>
+        <source>Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht</source>
+        <translation>Decisions of the competition management without a reason in the competition report</translation>
+    </message>
+    <message>
+        <source>Turnierleiter nicht benannt</source>
+        <translation>Tournament Director not named</translation>
+    </message>
+    <message>
+        <source>Disqualifikation(en) ohne Begründung</source>
+        <translation>disqualification(s) without a reason</translation>
+    </message>
+    <message>
+        <source>Wertungszettel zur Einsendung nicht vorbereitet</source>
+        <translation>Judging sheets not prepared for submission</translation>
+    </message>
+    <message>
+        <source>Letzte Runde ist keine Endrunde</source>
+        <translation>The last round is not a final</translation>
+    </message>
+    <message>
+        <source>%1: Ergebnis der Ausgeschiedenen nicht ausgehängt</source>
+        <translation>%1: result of the eliminated couples not posted</translation>
+    </message>
+    <message>
+        <source>%1: Teilnehmer der nächsten Runde nicht festgelegt</source>
+        <translation>%1: participants of the next round not determined</translation>
+    </message>
+    <message>
+        <source>Turnierbericht fehlt</source>
+        <translation>Competition report missing</translation>
+    </message>
+    <message>
+        <source>%1: Freigabe %2 an das geänderte Wertungsgericht angepasst</source>
+        <translation>%1: release %2 adapted to the changed adjudicating panel</translation>
+    </message>
+    <message>
+        <source>%1 nach der Runde</source>
+        <translation>%1 after the round</translation>
+    </message>
+    <message>
+        <source>Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben</source>
+        <translation>Only %1 adjudicators left (even number): majorities may remain tied</translation>
+    </message>
+    <message>
+        <source>%1: Qualifizierte nicht schriftlich bekanntgegeben</source>
+        <translation>%1: qualified couples not announced in writing</translation>
+    </message>
+    <message>
+        <source>Beisitzer nicht benannt</source>
+        <translation>Assessor not named</translation>
+    </message>
+    <message>
+        <source>Mit nur noch %1 Wertungsrichtern ist keine gültige Wertung möglich (mindestens %2): Weiterwerten mit den übrigen ist gesperrt</source>
+        <translation>With only %1 adjudicators left no valid judging is possible (at least %2): continuing with the others is blocked</translation>
+    </message>
+    <message>
+        <source>Weiterwerten mit den übrigen ist möglich; der Ausfall steht im Turnierbericht</source>
+        <translation>Judging can continue with the others; the withdrawal is recorded in the competition report</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7214,10 +7302,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Sheet complete (%1Enter)</translation>
     </message>
     <message>
-        <source>%1Eingabe: nächster Zettel</source>
-        <translation>%1Enter: next sheet</translation>
-    </message>
-    <message>
         <source>Dieser Zettel ist noch nicht vollständig. Offene Felder: %1.</source>
         <translation>This sheet is not complete yet. Open cells: %1.</translation>
     </message>
@@ -7690,16 +7774,6 @@ Really draw again?</translation>
     <message>
         <source>Es gibt kein ausgeschiedenes Paar zum Nachrücken.</source>
         <translation>There is no eliminated couple to call up.</translation>
-    </message>
-    <message>
-        <source>Nächstplatzierte ausgeschiedene Paare:
-%1
-
-In die Runde aufnehmen? Die Entscheidung wird im Turnierbericht vermerkt.</source>
-        <translation>Next-placed eliminated couples:
-%1
-
-Add to the round? The decision is recorded in the competition report.</translation>
     </message>
     <message>
         <source>Nr. %1: %2 ab %3%4</source>
@@ -8344,26 +8418,6 @@ Continue?</translation>
         <translation>next round</translation>
     </message>
     <message>
-        <source>Der Wechsel gilt ab dieser Runde (%1).
-Schon gedruckte Zettel neu drucken, eine Freigabe an Digis erneuern.</source>
-        <translation>The change applies from this round (%1).
-Reprint any sheets already printed and renew a release to judging devices.</translation>
-    </message>
-    <message>
-        <source>%1
-
-Das bisherige Wertungsgericht gilt wieder: %2.
-Schon gedruckte Zettel neu drucken, eine Freigabe an Digis erneuern.
-
-Zum Zurücknehmen bitte den Grund angeben, er steht im Turnierbericht:</source>
-        <translation>%1
-
-The previous panel of adjudicators applies again: %2.
-Reprint any sheets already printed and renew a release to judging devices.
-
-To undo the change, please give the reason; it appears in the competition report:</translation>
-    </message>
-    <message>
         <source>Den Ersatz hat die Chairperson %1 eingesetzt.
 Wer hat die Rücknahme entschieden? (Name)</source>
         <translation>The substitute was appointed by Chairperson %1.
@@ -8392,10 +8446,6 @@ Who decided to undo this? (name)</translation>
     <message>
         <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson, %1)</source>
         <translation>Appoint substitute adjudicator (decision of the Chairperson, %1)</translation>
-    </message>
-    <message>
-        <source>Eingabe am letzten Feld = Zettel übernehmen, wenn er stimmt · %1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
-        <translation>Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page down/up = browse sheets · %1→ = Next</translation>
     </message>
     <message>
         <source>Start der Runde melden</source>
@@ -8646,10 +8696,6 @@ Replace it with “%3”? This is recorded in the competition report.</translati
         <translation>Reason (appears in the competition report):</translation>
     </message>
     <message>
-        <source>Ohne Begründung bleibt es bei der Qualifikation.</source>
-        <translation>Without a reason the qualification step stays open.</translation>
-    </message>
-    <message>
         <source>Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.</source>
         <translation>This publishes the final result on the internet. Please wait until after the award ceremony.</translation>
     </message>
@@ -8714,10 +8760,6 @@ Reprint lists that have already been printed. This is recorded in the competitio
         <translation>Record drop-out</translation>
     </message>
     <message>
-        <source>Seine Wertungen der laufenden Runde werden gestrichen, sie wird ohne ihn zu Ende gewertet. Eine Freigabe an Digis erneuern.</source>
-        <translation>Their marks in the current round are struck out and the round is completed without them. Renew any release to the digital devices.</translation>
-    </message>
-    <message>
         <source>Die Kreuzsummen enthalten seine Kreuze: Sie werden geleert und sind ohne seinen Zettel neu einzugeben.</source>
         <translation>The total marks include their marks: they are cleared and must be entered again without their sheet.</translation>
     </message>
@@ -8732,6 +8774,128 @@ Reprint lists that have already been printed. This is recorded in the competitio
     <message>
         <source>Der Ersatz wertet ab der nächsten Runde.</source>
         <translation>The substitute judges from the next round on.</translation>
+    </message>
+    <message>
+        <source>Eingabe am letzten Feld = Zettel übernehmen, wenn er stimmt · %1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · Alt+Buchstabe = Zettel dieses Wertungsrichters · %1→ = Weiter</source>
+        <translation>Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page Down/Up = browse sheets · Alt+letter = this adjudicator’s sheet · %1→ = Next</translation>
+    </message>
+    <message>
+        <source>Nachrücken zurücknehmen …</source>
+        <translation>Undo moving up …</translation>
+    </message>
+    <message>
+        <source>Ohne Begründung bleibt es bei der bisherigen Runde; der nächste Schritt ist noch offen.</source>
+        <translation>Without a reason the existing round stays as it is; the next step is still open.</translation>
+    </message>
+    <message>
+        <source>✓ Nr. %1 nachgerückt</source>
+        <translation>✓ No. %1 moved up</translation>
+    </message>
+    <message>
+        <source> (Achtung, in der Runde davor vermerkt: %1)</source>
+        <translation> (note, recorded in the previous round: %1)</translation>
+    </message>
+    <message>
+        <source>Nächstplatzierte ausgeschiedene Paare:
+%1
+
+In die Runde aufnehmen? Sie kommen in die kleinste Gruppe, die übrige Auslosung bleibt. Die Entscheidung wird im Turnierbericht vermerkt.</source>
+        <translation>Next-placed eliminated couples:
+%1
+
+Add them to the round? They join the smallest heat; the rest of the draw stays. The decision is recorded in the competition report.</translation>
+    </message>
+    <message>
+        <source>Achtung: in der Runde davor vermerkt: %1. Vorher fragen, ob es antritt.</source>
+        <translation>Note: recorded in the previous round: %1. Ask first whether they will compete.</translation>
+    </message>
+    <message>
+        <source>Nachrücken zurücknehmen</source>
+        <translation>Undo moving up</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist doch nicht nachgerückt und tanzt diese Runde nicht. Die übrige Auslosung bleibt.
+
+Schon gedruckte Listen neu drucken. Das wird im Turnierbericht vermerkt.</source>
+        <translation>No. %1 has not moved up after all and does not dance this round. The rest of the draw stays.
+
+Reprint any lists already printed. This is recorded in the competition report.</translation>
+    </message>
+    <message>
+        <source>Nr. %1: %2 nach der Runde%3</source>
+        <translation>No. %1: %2 after the round%3</translation>
+    </message>
+    <message>
+        <source>Eingabe am Ende: nächster Zettel</source>
+        <translation>Enter at the end: next sheet</translation>
+    </message>
+    <message>
+        <source>Nr. %1 hat noch keine Summe. Pfeil ab lässt das Feld offen.</source>
+        <translation>No. %1 has no total yet. Arrow down leaves the field open.</translation>
+    </message>
+    <message>
+        <source>✓ Zettel stimmt. Eingabe übernimmt ihn.</source>
+        <translation>✓ The sheet is correct. Enter accepts it.</translation>
+    </message>
+    <message>
+        <source>Dieser Zettel ist angefangen. Es geht hinter dem letzten Kreuz weiter: Nr. %1, %2.</source>
+        <translation>This sheet has been started. Continue after the last mark: No. %1, %2.</translation>
+    </message>
+    <message>
+        <source>Nochmals %1Eingabe legt den Zettel zurück.</source>
+        <translation>%1Enter again puts the sheet aside.</translation>
+    </message>
+    <message>
+        <source>nach der Runde (alle Tänze gewertet)</source>
+        <translation>after the round (all dances judged)</translation>
+    </message>
+    <message>
+        <source>Der Wechsel gilt ab dieser Runde (%1).
+Schon gedruckte Zettel neu drucken; Digis übernehmen den Wechsel von selbst.</source>
+        <translation>The change applies from this round (%1).
+Reprint sheets already printed; judging tablets follow the change automatically.</translation>
+    </message>
+    <message>
+        <source>%1
+
+Das bisherige Wertungsgericht gilt wieder: %2.
+Schon gedruckte Zettel neu drucken; Digis übernehmen den Wechsel von selbst.
+
+Zum Zurücknehmen bitte den Grund angeben, er steht im Turnierbericht:</source>
+        <translation>%1
+
+The previous adjudicating panel applies again: %2.
+Reprint sheets already printed; judging tablets follow the change automatically.
+
+To undo, please give the reason; it goes into the competition report:</translation>
+    </message>
+    <message>
+        <source>Danach werten nur noch %1: gerade Zahl, Mehrheiten können unentschieden bleiben</source>
+        <translation>Only %1 will judge after this: even number, majorities may remain tied</translation>
+    </message>
+    <message>
+        <source>Danach werten nur noch %1</source>
+        <translation>Only %1 will judge after this</translation>
+    </message>
+    <message>
+        <source>Seine Wertungen der laufenden Runde werden gestrichen, sie wird ohne ihn zu Ende gewertet. Digis der übrigen werten weiter.</source>
+        <translation>Their marks in the current round are struck out; the round is completed without them. The tablets of the others keep judging.</translation>
+    </message>
+    <message>
+        <source>%1 (%2 ab %3)</source>
+        <translation>%1 (%2 from %3)</translation>
+    </message>
+    <message>
+        <source>Turnierbericht</source>
+        <translation>Competition report</translation>
+    </message>
+    <message>
+        <source>Die offenen Punkte und die Begründung stehen jetzt im Turnierbericht. Auf einem schon gedruckten fehlen sie.
+
+Jetzt neu anzeigen und drucken?</source>
+        <translation>The open items and the reason are now in the competition report. A copy already printed does not have them.
+
+Show and print it again now?</translation>
     </message>
 </context>
 <context>
@@ -9108,6 +9272,10 @@ Reprint lists that have already been printed. This is recorded in the competitio
     <message>
         <source>Ersetzen</source>
         <translation>Replace</translation>
+    </message>
+    <message>
+        <source>Hier fehlt noch die Wertung für Nr. %1. Mit den Pfeiltasten bleibt das Feld offen.</source>
+        <translation>The mark for No. %1 is still missing here. Use the arrow keys to leave the field open.</translation>
     </message>
 </context>
 <context>
@@ -11918,14 +12086,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>&lt;h3&gt;Entering marking sheets&lt;/h3&gt;</translation>
     </message>
     <message>
-        <source>Leertaste, X</source>
-        <translation>Space, X</translation>
-    </message>
-    <message>
-        <source>Kreuz setzen bzw. entfernen, weiter zum nächsten Feld</source>
-        <translation>Set or remove a mark, move to the next field</translation>
-    </message>
-    <message>
         <source>Eingabe</source>
         <translation>Entry</translation>
     </message>
@@ -12130,14 +12290,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>&amp;DTV/WDSF credentials …</translation>
     </message>
     <message>
-        <source>Entf</source>
-        <translation>Del</translation>
-    </message>
-    <message>
-        <source>Eintrag löschen, weiter zum nächsten Feld</source>
-        <translation>Clear the entry, move to the next field</translation>
-    </message>
-    <message>
         <source>Rücktaste</source>
         <translation>Backspace</translation>
     </message>
@@ -12300,6 +12452,30 @@ Replace the pages with the contents of the open file and update from it in futur
     <message>
         <source>Starterdaten und Startnummern, die für mehrere Turniere gelten, ändert nur der Hauptrechner (zentrale Starterliste); hier nur Meldungen dieses Turniers.</source>
         <translation>Entrant data and start numbers that apply to several competitions are changed on the main computer only (central entrant list); here only the entries of this competition.</translation>
+    </message>
+    <message>
+        <source>X, 1, +, Leertaste</source>
+        <translation>X, 1, +, space bar</translation>
+    </message>
+    <message>
+        <source>Kreuz setzen, weiter zum nächsten Feld (im Reiter „Runden“ nimmt erneutes Drücken es weg)</source>
+        <translation>Set the mark, move to the next field (on the “Rounds” tab, pressing again removes it)</translation>
+    </message>
+    <message>
+        <source>-, 0, /, Entf</source>
+        <translation>-, 0, /, Delete</translation>
+    </message>
+    <message>
+        <source>kein Kreuz bzw. Eintrag löschen, weiter zum nächsten Feld</source>
+        <translation>no mark or delete the entry, move to the next field</translation>
+    </message>
+    <message>
+        <source>Alt+Buchstabe</source>
+        <translation>Alt+letter</translation>
+    </message>
+    <message>
+        <source>Ablauf: Zettel dieses Wertungsrichters öffnen</source>
+        <translation>Procedure: open this adjudicator’s sheet</translation>
     </message>
 </context>
 <context>
@@ -17360,6 +17536,10 @@ Change to the free No. %5?</translation>
     <message>
         <source>Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, gekoppelte Geräte widerrufen</source>
         <translation>Pair a tablet for the officials (Tournament Director, Assessors): show address and pairing code, revoke paired devices</translation>
+    </message>
+    <message>
+        <source>Nur Ansicht: Das Turnier ist jetzt frei und lässt sich hier übernehmen.</source>
+        <translation>View only: the competition is now free and can be taken over here.</translation>
     </message>
 </context>
 <context>

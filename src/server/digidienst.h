@@ -127,6 +127,9 @@ void entferneAjsDigiWerte(Runde &r, int wertungsrichterId, int tanz);
 // dass Startnummern, Tänze und Wertungsrichter der Runde noch zum Bogen
 // passen; sonst bleibt die Veranstaltung unverändert und `fehler` sagt warum.
 // Mehrfaches Eintragen ändert nichts weiter (idempotent).
+// Zur Korrektur geöffneter Bogen: seine Werte wieder heraus; nach dem Rundenende mit Vermerk.
+void nimmBogenHeraus(Veranstaltung &v, int turnierId, int rundenIndex, int wertungsrichterId, int tanz, const std::string &zeit,
+                     const std::string &begruendung, const std::string &wer);
 bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler = nullptr);
 
 // Kommt die Anfrage vom Turnierrechner selbst (Loopback, auch als
@@ -278,7 +281,7 @@ signals:
     // `tanz`: AJS-Tanz des Bogens, -1 = ganze Runde (Empfänger mit drei
     // Parametern bleiben gültig).
     void entwurfGeaendert(int turnierId, int rundenIndex, int wertungsrichterId, int tanz);
-    void bogenEntsperrt(int turnierId, int rundenIndex, int wertungsrichterId, int tanz);
+    void bogenEntsperrt(int turnierId, int rundenIndex, int wertungsrichterId, int tanz, const QString &begruendung, const QString &wer);
     void bogenAbgesendet(int turnierId, int rundenIndex, int wertungsrichterId, int tanz);
     void protokollErweitert();
     // Neue Freigabe an die Wertungsrichter (Startsignal für den Zeitplan). `tanz`:

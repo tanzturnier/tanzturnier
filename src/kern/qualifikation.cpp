@@ -227,7 +227,7 @@ Schnittanalyse analysiereSchnitte(const Vorrundenergebnis &e, int teiler, const 
     lage.meisterschaftsplaetze = r.meisterschaftsplaetze;
     a.basis = bestimmeNaechsteRunde(e, teiler, lage, regeln);
     a.maxZwischenrunden = hoechstzahlZwischenrunden(r.paareImTurnier > 0 ? r.paareImTurnier : r.paareDerVorrunde, regeln);
-    const int n = static_cast<int>(e.reihenfolge.size());
+    const int n = static_cast<int>(e.reihenfolge.size()) - e.abwesend;
     for (int k : e.moeglicheSchnitte) {
         if (k <= kEndrunde + 1)
             a.optionen.push_back(bewerteEndrunde(k, n, teiler, e, r, rr));

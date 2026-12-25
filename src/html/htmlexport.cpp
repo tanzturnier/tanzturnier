@@ -804,8 +804,9 @@ private:
     std::map<int, QStringList> vermerke(const Turnier &t, const Lage &l) const
     {
         std::map<int, QStringList> m;
+        auto nochOffen = [&l](int ri) { return l.laufend >= 0 && ri >= l.laufend && l.zustand != Turnierzustand::Abgeschlossen; };
         for (const Ausfall &a : alleAusfaelle(t)) {
-            if (l.laufend >= 0 && a.runde >= l.laufend && l.zustand != Turnierzustand::Abgeschlossen)
+            if (nochOffen(a.runde))
                 continue;
             QString s;
             switch (a.art) {
@@ -822,7 +823,7 @@ private:
             s += QStringLiteral(" (%1)").arg(rundenName(t, a.runde));
             m[a.startnummer] << s;
         }
-        for (std::size_t i = 0; i < t.runden.size(); ++i)
+        for (std::size_t i = 0; i < t.runden.size() && !nochOffen(static_cast<int>(i)); ++i)
             for (const Schrittvermerk &x : t.runden[i].schrittvermerke)
                 if (x.disqualifikation)
                     m[x.startnummer] << T("disqualifiziert", "disqualified") + QStringLiteral(" (%1)").arg(rundenName(t, static_cast<int>(i)));
@@ -1693,8 +1694,8 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             s += QStringLiteral("<p class=\"hinweis\">%1</p>\n</section>\n")
                      .arg(beendet ? T("Das Ergebnis liegt nicht vor.", "The result is not available.")
                           : l.wartetAufAbschluss
-                              ? T("Das Ergebnis steht hier nach der Siegerehrung.",
-                                  "The result will be shown here after the award ceremony.")
+                              ? T("Das Ergebnis steht hier, sobald das Turnier abgeschlossen ist.",
+                                  "The result will be shown here once the competition is closed.")
                               : T("Das Ergebnis liegt noch nicht vor.", "No result yet."));
             break;
         }

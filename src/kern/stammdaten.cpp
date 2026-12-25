@@ -564,6 +564,8 @@ std::vector<int> ehemaligeWertungsrichter(const Turnier &t)
         sammle(r.wertungsrichterIds);
     for (const Stichrunde &s : t.stichrunden)
         sammle(s.wertungsrichterIds);
+    for (const Gerichtswechsel &w : t.ablauf.gerichtswechsel) // auch wer vor seiner ersten Wertung ausfiel
+        sammle({w.altId});
     return l;
 }
 
@@ -583,9 +585,17 @@ bool stichrundeGewertet(const Stichrunde &s)
     return false;
 }
 
+// Sind in der Runde Wertungen gestrichen, hat sie begonnen, auch wenn nun nichts mehr darin steht: Ein Ersatz wertet erst danach.
+static bool hatStreichung(const Turnier &t, int ri)
+{
+    return std::any_of(t.ablauf.gerichtswechsel.begin(), t.ablauf.gerichtswechsel.end(),
+                       [ri](const Gerichtswechsel &w) { return w.gestrichen.runde == ri; });
+}
+
 bool wertungsgerichtGesperrt(const Turnier &t)
 {
     return t.ablauf.zustand == Ablaufzustand::Abgeschlossen || std::any_of(t.runden.begin(), t.runden.end(), rundeGewertet)
+           || std::any_of(t.ablauf.gerichtswechsel.begin(), t.ablauf.gerichtswechsel.end(), [](const Gerichtswechsel &w) { return w.gestrichen.runde >= 0; })
            || std::any_of(t.stichrunden.begin(), t.stichrunden.end(), stichrundeGewertet);
 }
 
@@ -594,7 +604,7 @@ int gerichtswechselAbRunde(const Turnier &t)
     // Runden vor der laufenden sind vorbei, auch wenn (etwa nach einem Import) nichts erfasst ist.
     int ab = turnierHatBegonnen(t) ? std::max(0, t.ablauf.runde) : 0;
     for (int i = ab; i < static_cast<int>(t.runden.size()); ++i)
-        if (rundeGewertet(t.runden[static_cast<std::size_t>(i)]))
+        if (rundeGewertet(t.runden[static_cast<std::size_t>(i)]) || hatStreichung(t, i))
             ab = i + 1;
     return ab;
 }

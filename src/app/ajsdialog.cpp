@@ -672,6 +672,11 @@ void AjsRundenDialog::feldFertig(int zeile, int spalte)
         QApplication::beep();
         return;
     }
+    if (m_wr->currentData().toInt() >= 0 && i->text().isEmpty()) { // doppelt gedrückt? Sonst rutschten alle folgenden Werte
+        QApplication::beep();
+        m_erfStand->setText(tr("Hier fehlt noch die Wertung für Nr. %1. Mit den Pfeiltasten bleibt das Feld offen.").arg(m_erfassung->item(zeile, 0)->text()));
+        return;
+    }
     const auto naechste = [this](int z, int s) { // überspringt Paare, die nicht (mehr) tanzen
         while (z < m_erfassung->rowCount() && !(m_erfassung->item(z, s) && m_erfassung->item(z, s)->flags() & Qt::ItemIsEditable))
             ++z;

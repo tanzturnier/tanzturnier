@@ -911,7 +911,12 @@ Netzbetrieb::Bereitstellung Netzbetrieb::neuerKopplungscode()
 
 void Netzbetrieb::standGeaendert()
 {
-    if (m_modus == Modus::Hauptrechner)
+    if (m_modus != Modus::Hauptrechner)
+        return;
+    // Nach der letzten Änderung, bei durchgehender Eingabe aber spätestens nach zwei Sekunden.
+    if (!m_sendeTakt.isActive())
+        m_sendeWartet.start();
+    if (!m_sendeTakt.isActive() || m_sendeWartet.elapsed() < 2000)
         m_sendeTakt.start();
 }
 

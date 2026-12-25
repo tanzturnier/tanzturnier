@@ -3,6 +3,7 @@
 
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
+#include "kern/auslosung.h"
 #include "kern/stichrunde.h"
 
 #include "kern/annahmen.h"
@@ -267,7 +268,13 @@ Summenkontrolle kreuzsummenkontrolle(const Turnier &t, const Runde &r)
         fertig = fertig && (r.kreuzsummen[i] >= 0 || feldDurchAusfall(r, 0, static_cast<int>(i)));
         k.summe += std::max(0, r.kreuzsummen[i]);
     }
-    k.weichtAb = fertig && (r.ausfaelle.empty() ? k.summe != k.soll : k.summe > k.soll);
+    // Wer gar nicht antritt, bekommt kein Kreuz, die Wertungsrichter vergeben trotzdem alle: Die Summe muss stimmen.
+    // Erst ein Ausfall während der Runde lässt schon vergebene Kreuze wegfallen.
+    const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
+    const bool genau = std::all_of(r.ausfaelle.begin(), r.ausfaelle.end(), [taenze](const Rundenausfall &a) {
+                           return (a.art == Ausfallart::NichtAngetreten && a.abTanz <= 0) || a.abTanz >= taenze;
+                       }) && static_cast<int>(antretendePaare(r).size()) >= r.zuQualifizieren;
+    k.weichtAb = fertig && (r.ausfaelle.empty() || genau ? k.summe != k.soll : k.summe > k.soll);
     return k;
 }
 
@@ -758,7 +765,7 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
             ++l.stichrundenOffen;
         // C 16.3.2: Entscheidung des Turnierleiters mit Begründung
         if (const int folge = rundeDerGewaehlten(t, static_cast<int>(i)); folge >= 0) {
-            const int paare = static_cast<int>(t.runden[static_cast<std::size_t>(folge)].startnummern.size());
+            const int paare = paareOhneNachgerueckte(t.runden[static_cast<std::size_t>(folge)]);
             if (schnittBrauchtBegruendung(an, paare) && r.schnittBegruendung.empty())
                 l.entscheidungenBegruendet = false;
         }

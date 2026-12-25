@@ -8,7 +8,7 @@ void EingabeTabelle::keyPressEvent(QKeyEvent *e)
 {
     if (state() != QAbstractItemView::EditingState) {
         if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) {
-            if (currentRow() >= 0)
+            if (currentRow() >= 0 && !e->isAutoRepeat()) // gehaltene Taste läuft nicht durch die Tabelle
                 emit eingabe(currentRow(), currentColumn());
             return; // nicht an den Dialog: dort schlösse die Taste das Fenster
         }

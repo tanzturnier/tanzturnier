@@ -183,7 +183,7 @@ std::vector<std::string> pruefeAusfall(const Ausfall &a, int taenzeDerRunde)
         h.push_back(satz("Startnummer fehlt"));
     if (a.runde < 0)
         h.push_back(satz("Runde fehlt"));
-    if (a.abTanz < 0 || (taenzeDerRunde > 0 && a.abTanz >= taenzeDerRunde))
+    if (a.abTanz < 0 || (taenzeDerRunde > 0 && a.abTanz >= taenzeDerRunde + (a.art == Ausfallart::Disqualifikation ? 1 : 0))) // DQ auch nach allen Tänzen
         h.push_back(satz("Tanz %1 gibt es in der Runde nicht", zahl(a.abTanz + 1)));
     if (a.art == Ausfallart::Disqualifikation && a.begruendung.empty())
         h.push_back(satz("Disqualifikation ohne Begründung (TSO C 19.2)"));
@@ -279,6 +279,16 @@ std::vector<Pruefhinweis> pruefeWertungsrichterAusfall(int vorher, int ausgefall
 {
     std::vector<Pruefhinweis> h;
     const int rest = vorher - ausgefallen;
+    if (fassung.verband == "WDSF") { // keine TSO-Fundstellen
+        if (rest < kMindestWertungsrichter)
+            h.push_back(fehler(satz("Mit nur noch %1 Wertungsrichtern ist keine gültige Wertung möglich (mindestens %2): "
+                                    "Weiterwerten mit den übrigen ist gesperrt", zahl(rest), zahl(kMindestWertungsrichter))));
+        else
+            h.push_back(warnung(satz("Weiterwerten mit den übrigen ist möglich; der Ausfall steht im Turnierbericht")));
+        if (rest >= kMindestWertungsrichter && rest % 2 == 0)
+            h.push_back(warnung(satz("Nur noch %1 Wertungsrichter (gerade Zahl): Mehrheiten können unentschieden bleiben", zahl(rest))));
+        return h;
+    }
     const std::string kein = tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter);
     const std::string bericht = fundstelle(fassung, Fundstelle::Turnierbericht);
     h.push_back(warnung(

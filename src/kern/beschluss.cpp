@@ -210,7 +210,7 @@ std::string setzeAufstiegDurchBeschluss(Turnier &t, const Regelwerk &regeln, con
     m->beschluss.erfasst = true;
     m->beschluss.bemerkung = bemerkung;
     m->beschluss.erfasstUm = zeitpunkt;
-    t.ablauf.esvErstellt = false; // eine schon gespeicherte ESV-Datei ist veraltet
+    unterlagenVeraltet(t); // Ergebnisliste, Bericht und ESV-Datei nennen den Beschluss
     const Ergebniszeile *z = zeile(g, nr);
     vermerke(t, zeitpunkt, satz("Aufstieg durch Beschluss"),
              satz("Nr. %1 (Platz %2): Aufstieg durch Beschluss erfasst (%3)%4", nr, (z ? platzText(z->platz) : std::string()),
@@ -226,7 +226,7 @@ std::string nimmAufstiegDurchBeschlussZurueck(Turnier &t, int nr, const std::str
     if (!m || !m->beschluss.erfasst)
         return satz("Für Nr. %1 ist kein Aufstieg durch Beschluss erfasst.", nr);
     m->beschluss = {};
-    t.ablauf.esvErstellt = false;
+    unterlagenVeraltet(t); // Ergebnisliste, Bericht und ESV-Datei nennen den Beschluss
     vermerke(t, zeitpunkt, satz("Aufstieg durch Beschluss"),
              satz("Nr. %1: Aufstieg durch Beschluss zurückgenommen", nr));
     return {};

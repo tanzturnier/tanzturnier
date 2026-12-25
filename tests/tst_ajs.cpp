@@ -450,6 +450,32 @@ private slots:
         QVERIFY(istAjsRunde(t.runden[0]));
     }
 
+    // Einer von acht fiel vor dem Umstellen ohne Ersatz aus: sieben passen zu keiner Gruppenzahl, er bleibt als ausgefallen dabei.
+    void ausfallVorDemUmstellen()
+    {
+        Turnier t;
+        t.turnierform = "WDSF World Cup";
+        t.startgruppe = "Adult";
+        t.taenze = {"Samba", "Cha-Cha-Cha"};
+        t.wertungsrichterIds = {1, 2, 3, 4, 5, 6, 7, 8};
+        for (int nr = 1; nr <= 12; ++nr) {
+            Meldung m;
+            m.startnummer = nr;
+            t.meldungen.push_back(m);
+        }
+        std::string fehler;
+        QVERIFY2(legeErsteRundeAn(t, false, wdsf(), &fehler), fehler.c_str());
+        QVERIFY(!istAjsRunde(t.runden[0]));
+        QVERIFY(nimmWertungsrichterHeraus(t, 3));
+        QCOMPARE(aktiveWertungsrichter(t), 7);
+        QVERIFY2(stelleRundeAufAjsUm(t, 0, wdsf(), &fehler), fehler.c_str());
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]).size(), std::size_t(8));
+        QVERIFY(ajsAusgefallen(t.runden[0].ajs, 3));
+        QCOMPARE(aktiveWertungsrichter(t), 7);
+        QVERIFY(stelleRundeAufKreuzeUm(t, 0)); // für Kreuze zählt er nicht
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 4, 5, 6, 7, 8}));
+    }
+
     // Rundenablauf: AJS-Halbfinale nach Punkten, Finale mit Solotänzen,
     // Ausgeschiedene nach Gesamtpunkten platziert; Speichern und Laden.
     void rundenablaufUndSpeicher()

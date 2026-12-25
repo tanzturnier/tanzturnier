@@ -42,6 +42,24 @@ Zehn Prüfer (zusätzlich Wertungsrichter am Tablet, Moderation/Publikum, DTV-Ze
 | Q11 | stört | Stichrunde nur vollständig speicherbar. | Jeder Platz ist sofort gespeichert. |
 | Q12 | stört | Wer schnell tippte, schob das automatische Speichern immer weiter hinaus. | Gespeichert wird spätestens nach drei Sekunden. |
 
+## Befunde der dritten Runde
+
+| # | Schwere | Befund | Lösung |
+|---|---|---|---|
+| R1 | blockierend | Eine AJS-Korrektur löschte die schon angelegte nächste Runde ohne Rückfrage. | Bei gleichem Feld bleibt die Runde; sonst dieselbe Rückfrage mit Sicherung wie nach Kreuzrunden, auch „Runde behalten“ mit Begründung. |
+| R2 | blockierend | Fielen zwei Wertungsrichter nacheinander aus, landeten beim Zurücknehmen Wertungen in der falschen Spalte; ein Ersatz rutschte in die begonnene Runde. | Zuordnung nach Kennung; eine Runde mit gestrichenen Wertungen gilt als begonnen. |
+| R3 | blockierend | Nach dem Bereitstellen im Netz stand ein schon offenes Turnierfenster ohne Ausweg auf „Nur Ansicht“. | Das Fenster fordert das Bearbeiten neu an; Hinweis und „Bearbeiten übernehmen“ sind immer da, auch wenn das Turnier wieder frei ist. |
+| R4 | stört | Eingabe übersprang leere Felder bei Kreuzsummen und AJS; halb eingegebene Kreuzzettel begannen vorn. | Die Marke hält am leeren Feld (Pfeiltasten lassen es offen); ein angefangener Zettel geht hinter dem letzten Kreuz weiter. |
+| R5 | stört | Die Meldung unter dem Zettel verdeckte das gewählte Feld; die Tastenhilfe stimmte nicht. | Das gewählte Feld bleibt sichtbar; Hilfe mit allen Tasten, auch Alt+Buchstabe. |
+| R6 | stört | Nachrücken ließ sich nicht zurücknehmen; Auslosung und Nummernliste enthielten Paare, die nicht antreten. | „Nachrücken zurücknehmen …“; Auslosung nur mit antretenden Paaren. |
+| R7 | stört | Nicht angetretene Paare standen zwischen Paaren mit null Kreuzen und konnten über den Schnitt kommen; die Summenkontrolle schwieg, sobald jemand fehlte. | Sie stehen hinter allen Angetretenen; die Summe wird genau geprüft, wenn nur Nichtantritte vorliegen. |
+| R8 | stört | Disqualifikation nach dem letzten Tanz war nicht möglich, ein Rückzug überschrieb sie. | „nach der Runde“ als Auswahl; eine Disqualifikation bleibt stehen. |
+| R9 | stört | Digi-Korrekturen nach dem Rundenende fehlten im Turnierbericht; Beschlüsse und „Trotzdem abschließen“ machten einen gedruckten Bericht nicht ungültig. | Vermerk mit Grund, Person und jedem geänderten Wert; Unterlagen gelten als veraltet, der Bericht wird neu angeboten. |
+| R10 | stört | Fiel vor dem Umstellen auf AJS jemand aus, passte die Zahl der Wertungsrichter zu keiner Gruppe. | Die Person bleibt als ausgefallen in ihrer Gruppe (AJS-A5); zurück auf Kreuze zählt sie nicht. |
+| R11 | stört | WDSF-Turniere zeigten TSO-Fundstellen und leere Klammern. | Eigene Texte ohne TSO. |
+| R12 | stört | Digi: Ein geändertes Wertungsgericht verlangte eine neue Freigabe, angefangene Bögen gingen verloren. | Die Freigabe folgt dem Gericht, der angefangene Bogen zieht um. |
+| R13 | stört | Dauernde Eingabe hielt den Stand für die anderen Rechner zurück; „Zurück“ ging trotz „Nur Ansicht“. | Gesendet wird spätestens nach zwei Sekunden; „Zurück“ und alle Schritte sind gesperrt, Rollen geht. |
+
 ## Bewusst so
 
 - Die Erfassung folgt dem Zettel, den dieses Programm druckt: 15 Paare je Seite, Tanz für Tanz. Wer fremde Zettel verwendet, kann mit den

@@ -33,6 +33,7 @@ public:
     bool aktualisiere();
     QString titel() const;
     void aktualisiereStand();
+    void verbindeNetz(); // auch später, wenn der Netzbetrieb erst nach dem Öffnen beginnt
     QString standText() const; // „● läuft · VR: 36“ (Feld mit Eigenschaft „zustand“)
     // Wählt einen der Arbeitsreiter: 0 Ablauf, 1 Startliste, 2 Runden,
     // 3 Ergebnis, 4 Digis.
@@ -73,6 +74,9 @@ private:
     QPushButton *m_sperrErneut;
     QPointer<Netzbetrieb> m_netzbetrieb;
     QString m_sperrInhaber;
+    void fordereAn();
+    void zeigeNurAnsicht(const QString &text);
+    bool m_anfrageOffen = false; // Antwort auf „Bearbeiten“ steht aus
     bool m_schliesst = false;
 };
 

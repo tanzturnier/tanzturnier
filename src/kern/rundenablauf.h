@@ -171,6 +171,8 @@ struct Kreuzauswertung {
 Kreuzauswertung werteKreuzrunde(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
 
 // Startnummern, die bis einschließlich dieser Runde disqualifiziert sind (Ausfall oder Schrittbegrenzung).
+// So viele Paare kamen über den Schnitt in die Runde; Nachgerückte zählen nicht.
+int paareOhneNachgerueckte(const Runde &r);
 std::vector<int> disqualifizierteBis(const Turnier &t, int rundenIndex);
 // Kreuzsummen und Reihenfolge der Runde ohne die Disqualifizierten: Der Schnitt
 // wird ermittelt, als hätten sie nicht teilgenommen (C 19.1).

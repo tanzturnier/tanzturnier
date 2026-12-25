@@ -2,6 +2,7 @@
 #include "monitorfolge.h"
 
 #include "kern/qsatz.h"
+#include "kern/satz.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/formation.h"
@@ -182,6 +183,12 @@ QString kurzePruefsumme(const QString &pruefsumme)
            + QLatin1Char('-') + stellen.mid(12, 4);
 }
 
+// Absolute Wertung: Wer ausgefallen ist, bleibt in seiner Gruppe, wertet aber nicht mehr.
+static bool wertetNicht(const Runde *r, int wertungsrichterId)
+{
+    return r && istAjsRunde(*r) && ajsAusgefallen(r->ajs, wertungsrichterId);
+}
+
 std::string digiAjsAbdruck(const Runde &r)
 {
     if (!istAjsRunde(r))
@@ -228,6 +235,52 @@ void entferneAjsDigiWerte(Runde &r, int wertungsrichterId, int tanz)
     });
 }
 
+// Wortlaut wie bei der Erfassung vom Papier, damit eine Korrektur nach dem Rundenende einen Vermerk ergibt.
+static std::string digiWertText(const Runde &r, int wert)
+{
+    return istPlatzierungsrunde(r) ? platzwertText(wert) : kreuzText(wert > 0);
+}
+
+static std::string digiAjsText(int wert1, int wert2)
+{
+    const auto eins = [](int x) { return x < 0 ? satz("leer") : ajsWertText(x); };
+    return wert2 >= 0 ? eins(wert1) + " / " + eins(wert2) : eins(wert1);
+}
+
+void nimmBogenHeraus(Veranstaltung &v, int turnierId, int ri, int wertungsrichterId, int tanz, const std::string &zeit,
+                     const std::string &begruendung, const std::string &wer)
+{
+    Turnier *t = findeTurnier(v, turnierId);
+    if (!t || ri < 0 || ri >= static_cast<int>(t->runden.size()))
+        return;
+    Runde &r = t->runden[static_cast<std::size_t>(ri)];
+    const int j = spalte(effektiveWertungsrichter(*t, r), wertungsrichterId);
+    if (j < 0)
+        return;
+    if (!r.beendet.empty()) { // nach dem Rundenende ist es eine Korrektur: sie steht mit Grund im Turnierbericht
+        const Wertungsrichter *w = findeWertungsrichter(v, wertungsrichterId);
+        const std::string name = w ? w->kennung + " " + w->name : std::to_string(wertungsrichterId);
+        vermerke(*t, zeit, "Wertungsgericht", satz("%1: Digi-Zettel von %2 nach dem Rundenende zur Korrektur geöffnet (%3). Begründung: %4",
+                                                   rundenName(*t, ri), name, wer.empty() ? std::string("–") : wer, begruendung));
+        unterlagenVeraltet(*t);
+    }
+    if (tanz >= 0) {
+        for (std::size_t s = 0; s < r.startnummern.size(); ++s)
+            if (const AjsEintrag *e = ajsWertung(r.ajs, tanz, r.startnummern[s], wertungsrichterId))
+                vermerkeKorrektur(*t, ri, zeit, wertungsfeld(v, *t, r, j, tanz, static_cast<int>(s)), digiAjsText(e->wert1, e->wert2), satz("leer"));
+        entferneAjsDigiWerte(r, wertungsrichterId, tanz);
+        return;
+    }
+    for (std::size_t d = 0; d < r.wertungen.size(); ++d)
+        for (std::size_t s = 0; s < r.wertungen[d].size(); ++s)
+            if (j < static_cast<int>(r.wertungen[d][s].size())) {
+                int &feld = r.wertungen[d][s][static_cast<std::size_t>(j)];
+                vermerkeKorrektur(*t, ri, zeit, wertungsfeld(v, *t, r, j, static_cast<int>(d), static_cast<int>(s)), digiWertText(r, feld), digiWertText(r, 0));
+                feld = 0;
+            }
+    std::erase(r.erfassteZettel, wertungsrichterId);
+}
+
 bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
 {
     const auto melde = [fehler](const char *text) {
@@ -246,6 +299,7 @@ bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
     const int j = spalte(effektiveWertungsrichter(*t, r), b.wertungsrichterId);
     if (j < 0)
         return melde("Wertungsrichter gehört nicht mehr zur Runde");
+    const std::string zeit = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
     if (b.tanz >= 0) {
         // AJS: Bogen eines Tanzes, Werte über setzeAjsWertung (Hundertstel).
         if (!istAjsRunde(r))
@@ -262,6 +316,9 @@ bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
             const int w2 = solo && b.werte2.size() == 1 && s < b.werte2[0].size() ? b.werte2[0][s] : -1;
             if (w1 < 0 || aus.count(r.startnummern[s]))
                 continue;
+            const AjsEintrag *alt = ajsWertung(r.ajs, b.tanz, r.startnummern[s], b.wertungsrichterId);
+            vermerkeKorrektur(*t, b.rundenIndex, zeit, wertungsfeld(v, *t, r, j, b.tanz, static_cast<int>(s)),
+                              alt ? digiAjsText(alt->wert1, alt->wert2) : satz("leer"), digiAjsText(w1, solo ? w2 : -1));
             setzeAjsWertung(r.ajs, b.tanz, r.startnummern[s], b.wertungsrichterId, w1, solo ? w2 : -1);
         }
         return true;
@@ -280,8 +337,12 @@ bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
 
     unterlagenVeraltet(*t);
     for (std::size_t tanz = 0; tanz < b.werte.size(); ++tanz)
-        for (std::size_t s = 0; s < b.werte[tanz].size() && s < r.startnummern.size(); ++s)
-            r.wertungen[tanz][s][static_cast<std::size_t>(j)] = b.werte[tanz][s];
+        for (std::size_t s = 0; s < b.werte[tanz].size() && s < r.startnummern.size(); ++s) {
+            int &feld = r.wertungen[tanz][s][static_cast<std::size_t>(j)];
+            vermerkeKorrektur(*t, b.rundenIndex, zeit, wertungsfeld(v, *t, r, j, static_cast<int>(tanz), static_cast<int>(s)),
+                              digiWertText(r, feld), digiWertText(r, b.werte[tanz][s]));
+            feld = b.werte[tanz][s];
+        }
     if (std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), b.wertungsrichterId) == r.erfassteZettel.end())
         r.erfassteZettel.push_back(b.wertungsrichterId);
     return true;
@@ -415,6 +476,20 @@ void DigiDienst::setzeVeranstaltung(const Veranstaltung &v)
     ergaenzePins();
     bool geaendert = false;
     for (DigiFreigabe &f : m_freigaben) {
+        // Anderes Wertungsgericht, sonst dieselbe Runde: Die Freigabe folgt, alle übrigen werten ohne Unterbrechung weiter.
+        const Turnier *t = nullptr;
+        if (const Runde *r = findeRunde(m_veranstaltung, f.turnierId, f.rundenIndex, &t)) {
+            DigiFreigabe neu = f;
+            neu.wertungsrichterIds = effektiveWertungsrichter(*t, *r);
+            if (neu.wertungsrichterIds != f.wertungsrichterIds && !neu.wertungsrichterIds.empty() && passtNoch(neu)) {
+                f.wertungsrichterIds = neu.wertungsrichterIds;
+                geaendert = true;
+                QJsonObject d = rundenDaten(f.turnierId, f.rundenIndex, f.id);
+                d["wertungsrichter"] = alsJson(f.wertungsrichterIds);
+                protokolliere(QStringLiteral("freigabe_angepasst"),
+                              QSATZ("%1: Freigabe %2 an das geänderte Wertungsgericht angepasst").arg(rundenText(f.turnierId, f.rundenIndex), f.id), d);
+            }
+        }
         const bool p = passtNoch(f);
         geaendert = geaendert || p != f.passt;
         f.passt = p;
@@ -684,7 +759,7 @@ bool DigiDienst::entsperreBogen(int turnierId, int rundenIndex, int wertungsrich
                            wer.trimmed().isEmpty() ? QSATZ("(ohne Namen)") : wer.trimmed(), begruendung.trimmed()),
                   d);
     geaendert(true);
-    emit bogenEntsperrt(turnierId, rundenIndex, wertungsrichterId, tanz);
+    emit bogenEntsperrt(turnierId, rundenIndex, wertungsrichterId, tanz, begruendung.trimmed(), wer.trimmed());
     emit statusGeaendert();
     return true;
 }
@@ -965,6 +1040,8 @@ QJsonObject DigiDienst::status() const
         findeRunde(m_veranstaltung, f.turnierId, f.rundenIndex, &t);
         QJsonArray wrs;
         for (int id : f.wertungsrichterIds) {
+            if (wertetNicht(runde(f), id))
+                continue;
             QJsonObject o = geraetJson(id);
             const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, id, f.tanz);
             if (istAjs(f)) {
@@ -1026,7 +1103,7 @@ DigiRundenstand DigiDienst::rundenstand(int turnierId, int rundenIndex) const
         if (istAjs(*f)) {
             ++passendeFreigaben;
             for (int wr : f->wertungsrichterIds)
-                if (ajsGruppeVon(r->ajs, wr) >= 0) {
+                if (ajsGruppeVon(r->ajs, wr) >= 0 && !wertetNicht(r, wr)) {
                     ++stand.eingeteilt;
                     const DigiBogen *b = bogen(turnierId, rundenIndex, wr, f->tanz);
                     if (b && b->abgesendet && b->uebernommen)
@@ -1471,7 +1548,7 @@ DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laed
     }
     QJsonArray runden;
     for (const DigiFreigabe &f : m_freigaben)
-        if (spalte(f.wertungsrichterIds, wrId) >= 0)
+        if (spalte(f.wertungsrichterIds, wrId) >= 0 && !wertetNicht(runde(f), wrId))
             runden.append(rundeFuerGeraet(f, wrId));
     return {200, QJsonObject{{"version", kDigiSchnittstelle},
                              {"wertungsrichter", wrJson(wrId)},
@@ -1622,7 +1699,7 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     const DigiFreigabe *f = freigabe(freigabeId);
     if (!f)
         return fehlerAntwort(404, "freigabe_unbekannt", QSATZ("Die Runde ist nicht (mehr) zur Wertung freigegeben."));
-    if (spalte(f->wertungsrichterIds, wrId) < 0)
+    if (spalte(f->wertungsrichterIds, wrId) < 0 || wertetNicht(runde(*f), wrId))
         return fehlerAntwort(403, "nicht_eingeteilt", QSATZ("Sie sind für diese Runde nicht eingeteilt."));
     if (anfrage.contains("wertungsrichterId") && anfrage["wertungsrichterId"].toInt() != wrId)
         return fehlerAntwort(403, "fremde_spalte", QSATZ("Es kann nur die eigene Wertung abgegeben werden."));

@@ -1359,7 +1359,7 @@ Stand: 01.12.2026, 12:00 Uhr
 <p class="hinweis">Endrunde läuft; ein Zwischenstand liegt noch nicht vor.</p>
 <section aria-labelledby="endrunde">
 <h2 id="endrunde">Endrunde</h2>
-<p class="hinweis">Das Ergebnis steht hier nach der Siegerehrung.</p>
+<p class="hinweis">Das Ergebnis steht hier, sobald das Turnier abgeschlossen ist.</p>
 </section>
 <section aria-labelledby="offizielle">
 <h2 id="offizielle">Turnierleitung und Wertungsrichter</h2>
@@ -1403,7 +1403,7 @@ Endrunde läuft; ein Zwischenstand liegt noch nicht vor.
 
 Endrunde
 --------
-Das Ergebnis steht hier nach der Siegerehrung.
+Das Ergebnis steht hier, sobald das Turnier abgeschlossen ist.
 
 Turnierleitung und Wertungsrichter
 ----------------------------------

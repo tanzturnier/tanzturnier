@@ -950,7 +950,7 @@ bool RundenSeite::passeAuslosungAn()
                                             "ungültig.\n\nAuslosung anpassen?")))))
         return false;
     const int nt = static_cast<int>(effektiveTaenze(*t, *r).size());
-    r->auslosung.gruppen = tz::passeAuslosungAn(r->auslosung.gruppen, r->startnummern, nt);
+    r->auslosung.gruppen = tz::passeAuslosungAn(r->auslosung.gruppen, antretendePaare(*r), nt);
     r->auslosung.herkunft = Losherkunft::VonHand;
     r->auslosung.zeitpunkt = jetztIso();
     aktualisiereAuslosung();
@@ -985,7 +985,7 @@ bool RundenSeite::uebernehmeExtern(const QStringList &textJeTanz, bool alleGleic
     const Auslosung a = baueAuslosung(jeTanz, nt, alleGleich);
     if (hinweise.empty()) {
         std::vector<std::string> namen = alleGleich ? std::vector<std::string>(taenze.size(), "Alle Tänze") : taenze;
-        hinweise = pruefeAuslosung(a, r->startnummern, nt, namen);
+        hinweise = pruefeAuslosung(a, antretendePaare(*r), nt, namen);
         if (alleGleich && !hinweise.empty()) // Meldungen nicht je Tanz wiederholen
             hinweise.resize(hinweise.size() / static_cast<size_t>(std::max(1, nt)));
     }
@@ -1036,7 +1036,7 @@ void RundenSeite::externKnopf()
                                "muss je Tanz genau einmal vorkommen. Startnummern der Runde: %1")
                                 .arg([&] {
                                     QStringList s;
-                                    std::vector<int> n = r->startnummern;
+                                    std::vector<int> n = antretendePaare(*r);
                                     std::sort(n.begin(), n.end());
                                     for (int x : n)
                                         s << QString::number(x);

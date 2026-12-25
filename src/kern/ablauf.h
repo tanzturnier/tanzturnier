@@ -122,6 +122,8 @@ void zieheVorRundeZurueck(Turnier &t, int rundenIndex, int startnummer, bool ent
 // Das Paar tritt doch an: Ausfall weg, Nachrücker wieder heraus, Platz in der Auslosung wie vorher. Leer, wenn es
 // geht, sonst der Grund (für den Nachrücker ist schon etwas erfasst); `nur` prüft, ohne zu ändern.
 std::string nimmRueckzugZurueck(Turnier &t, int rundenIndex, int startnummer, bool nurPruefen = false);
+// Mit dem Knopf Nachgerückte (Nachruecker::fuer == 0) wieder heraus; die übrige Auslosung bleibt. Leer = ging, sonst der Grund.
+std::string nimmNachrueckenZurueck(Turnier &t, int rundenIndex, int startnummer, bool nurPruefen = false);
 // Fällt ein Wertungsrichter mitten in einer Runde aus: seine Wertungen dieser Runde streichen, die übrigen
 // werten sie zu Ende (Entscheidung der Turnierleitung). Bei Kreuzsummen werden die Summen geleert, sie enthalten seine
 // Kreuze; bei absoluter Wertung bleibt er als ausgefallen in seiner Gruppe. Der Wechsel des Gerichts merkt sich das
@@ -147,6 +149,8 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
 bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
 // Eine im Ablauf entschiedene Kreuzrunde wurde danach korrigiert, und ihre Folgerunde hat jetzt ein anderes Feld, als
 // die Wahl ergäbe: Das muss die Turnierleitung entscheiden (ersetzen oder mit Begründung behalten).
+// Passt das Feld der schon angelegten Runde zu `soll` (Nachgerückte und eine begründet behaltene Abweichung zählen mit)?
+bool feldPasst(const Runde &r, std::vector<int> soll);
 bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln);
 
 // Rundenart der Folgerunde für eine gewählte Paarzahl (Engine: Auswahlbaustein

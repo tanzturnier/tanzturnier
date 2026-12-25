@@ -4617,7 +4617,7 @@ Stand: 01.12.2026, 12:00 Uhr
 </section>
 <section aria-labelledby="endrunde">
 <h2 id="endrunde">Endrunde</h2>
-<p class="hinweis">Das Ergebnis steht hier nach der Siegerehrung.</p>
+<p class="hinweis">Das Ergebnis steht hier, sobald das Turnier abgeschlossen ist.</p>
 </section>
 <details class="erklaerung"><summary>So liest man diese Seite</summary>
 <p>In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.</p>
@@ -4710,7 +4710,7 @@ Ein Klick auf das Paar zeigt alle seine Wertungen.
 
 Endrunde
 --------
-Das Ergebnis steht hier nach der Siegerehrung.
+Das Ergebnis steht hier, sobald das Turnier abgeschlossen ist.
 In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
 In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
 „Paare geschlagen“ sagt, wie viele Paare dieses Turniers hinter dem Paar liegen.

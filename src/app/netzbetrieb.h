@@ -463,6 +463,7 @@ private:
     bool m_warAngemeldet = false;
 
     QTimer m_sendeTakt;
+    QElapsedTimer m_sendeWartet; // seit der ersten noch nicht gesendeten Änderung
     QTimer m_anwendeTakt;
     QTimer m_pruefTakt;
     QString m_uebersichtSignatur;

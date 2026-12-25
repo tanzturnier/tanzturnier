@@ -209,8 +209,10 @@ void auslosungsBildschirme(std::vector<Bildschirm> &aus, const Turnier &t, int r
         if (reihenfolge) {
             Monitorgruppe g;
             g.name = satz("Startreihenfolge");
+            const std::vector<int> da = antretendePaare(r); // Zurückgezogene behalten nur ihren Platz für die Rücknahme
             for (const auto &x : tanz)
-                g.nummern.push_back(x.front());
+                if (std::find(da.begin(), da.end(), x.front()) != da.end())
+                    g.nummern.push_back(x.front());
             gruppen.push_back(std::move(g));
         } else {
             for (std::size_t i = 0; i < tanz.size(); ++i)

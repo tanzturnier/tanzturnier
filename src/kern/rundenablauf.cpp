@@ -2,6 +2,7 @@
 #include "kern/satz.h"
 
 #include "kern/ajs.h"
+#include "kern/auswertung.h"
 #include "kern/begriffe.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
@@ -343,8 +344,8 @@ NaechsteRunde bestimmeNaechsteRunde(const Vorrundenergebnis &e, int teiler, cons
     const Endrundengleichstand &g = regeln.regeln.runden.gleichstand;
     NaechsteRunde x;
     x.moeglicheSchnitte = e.moeglicheSchnitte;
-    const int n = static_cast<int>(e.reihenfolge.size());
-    if (n == 0 || e.moeglicheSchnitte.empty())
+    const int n = static_cast<int>(e.reihenfolge.size()) - e.abwesend;
+    if (n <= 0 || e.moeglicheSchnitte.empty())
         return x; // nichts zu entscheiden
 
     const int t = std::clamp(teiler, 1, n);
@@ -422,6 +423,13 @@ int letzteKreuzrunde(const Turnier &t)
     return -1;
 }
 
+int paareOhneNachgerueckte(const Runde &r)
+{
+    return static_cast<int>(std::count_if(r.startnummern.begin(), r.startnummern.end(), [&r](int nr) {
+        return std::none_of(r.nachgerueckt.begin(), r.nachgerueckt.end(), [nr](const Nachruecker &n) { return n.startnummer == nr; });
+    }));
+}
+
 std::vector<int> disqualifizierteBis(const Turnier &t, int ri)
 {
     std::vector<int> d;
@@ -445,10 +453,14 @@ Vorrundenergebnis vorrundenergebnis(const Turnier &t, int ri)
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     const std::vector<int> summen = kreuzsummenDerRunde(r), dq = disqualifizierteBis(t, ri);
-    std::vector<int> index, kreuze, raus;
+    std::vector<int> index, kreuze, raus, abwesend;
     for (int i = 0; i < static_cast<int>(summen.size()); ++i) {
         if (std::binary_search(dq.begin(), dq.end(), r.startnummern[static_cast<std::size_t>(i)])) {
             raus.push_back(i);
+            continue;
+        }
+        if (feldDurchAusfall(r, 0, i)) {
+            abwesend.push_back(i);
             continue;
         }
         index.push_back(i);
@@ -458,6 +470,8 @@ Vorrundenergebnis vorrundenergebnis(const Turnier &t, int ri)
     e.kreuze = summen;
     for (int &i : e.reihenfolge)
         i = index[static_cast<std::size_t>(i)];
+    e.reihenfolge.insert(e.reihenfolge.end(), abwesend.begin(), abwesend.end());
+    e.abwesend = static_cast<int>(abwesend.size());
     e.ausgeschlossen = std::move(raus);
     return e;
 }

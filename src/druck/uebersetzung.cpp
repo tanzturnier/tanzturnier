@@ -228,6 +228,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"* kein Wert im Toleranzfenster: Mittel aller Werte der Gruppe",
          "* no score within the tolerance window: mean of all scores of the group"},
         {"ausg.", "out"},
+        {"Je Vortrag und Komponente ein Wert.", "One mark per performance and component."},
+        {"nach der Runde", "after the round"},
         {"[ ] = außerhalb des Toleranzfensters gestrichen; ausg. = für diese Runde ausgefallen",
          "[ ] = discarded, outside the tolerance window; out = dropped out in this round"},
         {"Stichrunden", "Dance-offs"},

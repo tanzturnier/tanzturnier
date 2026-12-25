@@ -10,6 +10,7 @@
 #include "netzdialoge.h"
 #include "ordner.h"
 #include "seiten.h"
+#include "turnierfenster.h"
 #include "server/qr/qrcode.h"
 
 #include "daten/speicher.h"
@@ -135,9 +136,18 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
     hrNetz->rueckfrage = [](const QString &, const QString &) { return true; };
     // Von selbst: gespeicherte, offene Veranstaltung wird ohne Menü bereitgestellt.
     hr->setzeAutomatikWarteMs(300);
+    TurnierFenster *vorher = f.oeffneTurnierfenster(0); // steht schon offen, wenn bereitgestellt wird
     hrNetz->setzeAutomatik(true);
     pruefe(warteBis([&] { return hr->modus() == Netzbetrieb::Modus::Hauptrechner; }, 5000) && !hr->codeVerlangt(),
            QStringLiteral("Gespeicherte Veranstaltung von selbst bereitgestellt, ohne Kopplungscode"));
+    if (vorher) {
+        auto *hinweis = vorher->findChild<QLabel *>(QStringLiteral("sperrhinweis"));
+        pruefe(hr->haeltSperre(vorher->turnierId()) && hinweis && !hinweis->isVisibleTo(vorher),
+               QStringLiteral("Offenes Turnierfenster bleibt nach dem Bereitstellen bearbeitbar"));
+        vorher->close();
+    } else {
+        pruefe(false, QStringLiteral("Turnierfenster vor dem Bereitstellen öffnet nicht"));
+    }
     pruefe(hrNetz->statusAnzeige()->isVisibleTo(&f) && hrNetz->statusAnzeige()->text().contains(QStringLiteral("Hauptrechner")),
            QStringLiteral("Ampel in der Statusleiste: %1").arg(hrNetz->statusAnzeige()->text()));
 

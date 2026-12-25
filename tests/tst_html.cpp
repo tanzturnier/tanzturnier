@@ -914,7 +914,7 @@ private slots:
         QCOMPARE(ersteZelle(lauf, "t9-nr-21"), QStringLiteral("7.–8."));
         QCOMPARE(ersteZelle(lauf, "t9-nr-22"), QStringLiteral("7.–8."));
         QVERIFY(lauf.contains(QStringLiteral("Kreuze liegen nicht vor (Vorrunde)")));
-        QVERIFY(lauf.contains(QStringLiteral("Das Ergebnis steht hier nach der Siegerehrung")));
+        QVERIFY(lauf.contains(QStringLiteral("Das Ergebnis steht hier, sobald das Turnier abgeschlossen ist")));
         const QString lvr = lies(dir.filePath("turnier-9-runde-1.html"));
         QVERIFY(lvr.contains(QStringLiteral("Die Wertungen dieser Runde liegen nicht vor.")));
         QVERIFY(!lvr.contains(QStringLiteral("Kreuze je Paar")));
@@ -1389,7 +1389,7 @@ private slots:
         QVERIFY(!QFile::exists(dir.filePath("turnier-9-endrunde.txt")));
         const QString t9 = lies(dir.filePath("turnier-9.txt"));
         QVERIFY(t9.contains(QStringLiteral("noch im Turnier")));
-        QVERIFY(t9.contains(QStringLiteral("Das Ergebnis steht hier nach der Siegerehrung")));
+        QVERIFY(t9.contains(QStringLiteral("Das Ergebnis steht hier, sobald das Turnier abgeschlossen ist")));
         // Als abgeschlossen markiert, aber ohne auswertbare Endrunde (Turnier 12).
         erg = live(12, gespeichert);
         QVERIFY(!QFile::exists(dir.filePath("turnier-12-endrunde.txt")));
@@ -1432,7 +1432,7 @@ private slots:
         QCOMPARE(QDir(dir.path()).entryList({"turnier-9*"}, QDir::Files).size(), static_cast<int>(vorher.size()));
         for (const auto &[f, inhalt] : vorher)
             QVERIFY2(liesRoh(dir.filePath(f)) == inhalt, qPrintable(f));
-        QVERIFY(lies(dir.filePath("turnier-9.html")).contains(QStringLiteral("nach der Siegerehrung")));
+        QVERIFY(lies(dir.filePath("turnier-9.html")).contains(QStringLiteral("sobald das Turnier abgeschlossen ist")));
         QVERIFY(!lies(dir.filePath("index.html")).contains(QStringLiteral("Paar17")));
         // Auch der Export von Hand hält es zurück; ausdrücklich abgeschaltet nicht.
         QTemporaryDir hand;
@@ -1669,6 +1669,14 @@ private slots:
             for (const Ergebniszeile &z : g.zeilen)
                 if (z.startnummer == m.startnummer && z.platz.von <= 3)
                     m.beschluss.erfasst = true;
+        Schrittvermerk schritt;
+        schritt.startnummer = t.runden.back().startnummern.front();
+        schritt.disqualifikation = true;
+        t.runden.back().schrittvermerke.push_back(schritt);
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        for (const auto &[n, inhalt] : vorher)
+            QVERIFY2(liesRoh(dir.filePath(n)) == inhalt, qPrintable(n));
+        t.runden.back().schrittvermerke.clear();
         t.runden.back().ausfaelle.push_back({t.runden.back().startnummern.back(), 0, Ausfallart::Disqualifikation, false, ""});
         QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
         for (const auto &[n, inhalt] : vorher)

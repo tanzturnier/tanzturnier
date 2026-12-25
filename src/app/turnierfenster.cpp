@@ -109,64 +109,84 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
             return;
         m_sperrHinweis->setText(tr("Bearbeiten wird beim Hauptrechner angefragt …"));
         m_sperrErneut->setEnabled(false);
-        m_netzbetrieb->sperreAnfordern(m_id);
+        fordereAn();
     });
     connect(m_reiter, &QTabWidget::currentChanged, this, &TurnierFenster::zeigeReiter);
     resize(1100, 760);
     aktualisiere();
 
-    // Ein Fenster ist zugleich der Bearbeitungsantrag. In einem Einzelplatz
-    // erteilt Netzbetrieb die Sperre sofort; ohne gestarteten Netzbetrieb
-    // bleibt das bisherige Einzelplatzverhalten erhalten.
-    if (auto *anbindung = parentWidget() ? parentWidget()->findChild<NetzAnbindung *>() : nullptr;
-        anbindung && anbindung->hatBetrieb()) {
-        m_netzbetrieb = anbindung->betrieb();
-        // Arbeitsquelle setzt NetzAnbindung (Modell des Hauptfensters, lebt länger als das Fenster).
-        connect(m_netzbetrieb, &Netzbetrieb::sperreErgebnis, this,
-                [this](int id, bool erteilt, const QString &inhaber) {
-                    if (id != m_id || m_schliesst)
-                        return;
-                    m_sperrInhaber = erteilt ? QString() : inhaber;
-                    setzeBearbeiten(erteilt, m_sperrInhaber);
-                    if (erteilt) {
-                        m_sperrHinweis->clear();
-                        m_sperrHinweis->hide();
-                        m_sperrErneut->hide();
-                    } else {
-                        m_sperrHinweis->setText(
-                            inhaber.isEmpty()
-                                ? tr("Nur Ansicht: Der Hauptrechner hat das Bearbeiten an diesem Rechner nicht freigegeben.")
-                                : tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(inhaber));
-                        m_sperrHinweis->show();
-                        m_sperrErneut->show();
-                        m_sperrErneut->setEnabled(true);
-                    }
-                    aktualisiereStand();
-                });
-        connect(m_netzbetrieb, &Netzbetrieb::sperrenGeaendert, this, [this] {
-            if (!m_schliesst && !m_netzbetrieb->haeltSperre(m_id)) {
-                m_sperrInhaber = m_netzbetrieb->sperreBei(m_id);
-                setzeBearbeiten(false, m_sperrInhaber);
-                aktualisiereStand();
-            }
-        });
-        connect(m_netzbetrieb, &Netzbetrieb::sperreVerloren, this,
-                [this](int id, const QString &grund, const QString &) {
-                    if (id != m_id || m_schliesst)
-                        return;
-                    m_sperrInhaber = m_netzbetrieb->sperreBei(m_id);
-                    setzeBearbeiten(false, m_sperrInhaber);
-                    m_sperrHinweis->setText(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(kernText(grund)));
-                    m_sperrHinweis->setToolTip(grund);
-                    m_sperrHinweis->show();
-                    m_sperrErneut->show();
-                    m_sperrErneut->setEnabled(true);
-                    m_stand->setToolTip(grund);
-                    aktualisiereStand();
-                });
-        setzeBearbeiten(false);
-        m_netzbetrieb->sperreAnfordern(m_id);
-    }
+    verbindeNetz();
+}
+
+// Ein Fenster ist zugleich der Bearbeitungsantrag. In einem Einzelplatz erteilt Netzbetrieb die Sperre sofort; ohne
+// gestarteten Netzbetrieb bleibt das bisherige Einzelplatzverhalten erhalten.
+void TurnierFenster::verbindeNetz()
+{
+    auto *anbindung = parentWidget() ? parentWidget()->findChild<NetzAnbindung *>() : nullptr;
+    if (m_netzbetrieb || m_schliesst || !anbindung || !anbindung->hatBetrieb())
+        return;
+    m_netzbetrieb = anbindung->betrieb();
+    // Arbeitsquelle setzt NetzAnbindung (Modell des Hauptfensters, lebt länger als das Fenster).
+    connect(m_netzbetrieb, &Netzbetrieb::sperreErgebnis, this, [this](int id, bool erteilt, const QString &inhaber) {
+        if (id != m_id || m_schliesst)
+            return;
+        m_anfrageOffen = false;
+        setzeBearbeiten(erteilt, erteilt ? QString() : inhaber);
+        if (erteilt) {
+            m_sperrHinweis->clear();
+            m_sperrHinweis->hide();
+            m_sperrErneut->hide();
+        } else {
+            zeigeNurAnsicht(inhaber.isEmpty() ? tr("Nur Ansicht: Der Hauptrechner hat das Bearbeiten an diesem Rechner nicht freigegeben.")
+                                              : tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(inhaber));
+        }
+        aktualisiereStand();
+    });
+    connect(m_netzbetrieb, &Netzbetrieb::sperrenGeaendert, this, [this] {
+        if (m_schliesst || m_anfrageOffen || m_netzbetrieb->haeltSperre(m_id))
+            return;
+        const QString vorher = m_sperrInhaber, jetzt = m_netzbetrieb->sperreBei(m_id);
+        setzeBearbeiten(false, jetzt);
+        if (!jetzt.isEmpty())
+            zeigeNurAnsicht(tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(jetzt));
+        else if (!vorher.isEmpty() || !m_sperrHinweis->isVisibleTo(this))
+            zeigeNurAnsicht(tr("Nur Ansicht: Das Turnier ist jetzt frei und lässt sich hier übernehmen."));
+        else
+            m_sperrErneut->setEnabled(true);
+        aktualisiereStand();
+    });
+    connect(m_netzbetrieb, &Netzbetrieb::sperreVerloren, this, [this](int id, const QString &grund, const QString &) {
+        if (id != m_id || m_schliesst)
+            return;
+        m_anfrageOffen = false;
+        setzeBearbeiten(false, m_netzbetrieb->sperreBei(m_id));
+        zeigeNurAnsicht(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(kernText(grund)));
+        m_sperrHinweis->setToolTip(grund);
+        m_stand->setToolTip(grund);
+        aktualisiereStand();
+    });
+    // Mit dem Bereitstellen beginnen alle Sperren neu: Offene Fenster melden sich wieder an, sonst stünden sie auf „Nur Ansicht“.
+    connect(m_netzbetrieb, &Netzbetrieb::zustandGeaendert, this, [this] {
+        if (!m_schliesst && !m_anfrageOffen && m_netzbetrieb->modus() == Netzbetrieb::Modus::Hauptrechner
+            && !m_netzbetrieb->haeltSperre(m_id) && m_netzbetrieb->sperreBei(m_id).isEmpty())
+            fordereAn();
+    });
+    setzeBearbeiten(false);
+    fordereAn();
+}
+
+void TurnierFenster::fordereAn()
+{
+    m_anfrageOffen = true; // die Antwort kann sofort kommen
+    m_netzbetrieb->sperreAnfordern(m_id);
+}
+
+void TurnierFenster::zeigeNurAnsicht(const QString &text)
+{
+    m_sperrHinweis->setText(text);
+    m_sperrHinweis->show();
+    m_sperrErneut->show();
+    m_sperrErneut->setEnabled(true);
 }
 
 int TurnierFenster::turnierIndex() const

@@ -13,6 +13,7 @@
 #include <QLocale>
 #include "intern.h"
 #include "kern/verfahren.h"
+#include "kern/ablauf.h"
 
 #include "kern/annahmen.h"
 #include "kern/ablaufdefinition.h"
@@ -90,6 +91,12 @@ Abschnitt angaben(const QString &ueberschrift, const QList<QStringList> &paare)
     return a;
 }
 
+// Absolute Wertung: Der Ausgefallene bleibt in seiner Gruppe und damit im Wertungsgericht stehen.
+bool istAusgefallen(const Turnier &t, int id)
+{
+    return std::find(t.ablauf.ajsAusgefallen.begin(), t.ablauf.ajsAusgefallen.end(), id) != t.ablauf.ajsAusgefallen.end();
+}
+
 Abschnitt wertungsgericht(const Veranstaltung &v, const Turnier &t)
 {
     Abschnitt a;
@@ -97,7 +104,7 @@ Abschnitt wertungsgericht(const Veranstaltung &v, const Turnier &t)
     a.spalten = {{tx("WR"), 0.5, false, true}, {tx("Name"), 3}, {tx("Verein"), 3}};
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            a.zeilen.append({{q(w->kennung), q(w->name), q(w->verein.name)}});
+            a.zeilen.append({{q(w->kennung), istAusgefallen(t, id) ? tx("%1 (ausgefallen)").arg(q(w->name)) : q(w->name), q(w->verein.name)}});
     // Ersetzte und ausgefallene Wertungsrichter: ihre Kennung steht noch in den früheren Runden.
     for (int id : ehemaligeWertungsrichter(t))
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
@@ -183,7 +190,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         const Runde &r = t.runden[i];
         const bool kreuz = istAuswahlrunde(r); // Ziel und Weiter nur bei Auswahlrunden
         const int folge = rundeDerGewaehlten(t, static_cast<int>(i));
-        const int weiter = folge >= 0 ? static_cast<int>(t.runden[static_cast<std::size_t>(folge)].startnummern.size()) : 0;
+        const int weiter = folge >= 0 ? paareOhneNachgerueckte(t.runden[static_cast<std::size_t>(folge)]) : 0; // wie entschieden
         runden.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(r.startnummern.size()),
                                kreuz ? QString::number(r.zuQualifizieren) : QStringLiteral("–"),
                                kreuz && weiter ? QString::number(weiter) : QStringLiteral("–"),
@@ -205,7 +212,7 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
             if (a.art == Ausfallart::NichtAngetreten)
                 art += a.entschuldigt ? tx(" (entsch.)") : tx(" (unentsch.)");
             aus.zeilen.append({{rundeName(t, static_cast<int>(i)), QString::number(a.startnummer), s ? paar(*s) : QString(),
-                                art, a.abTanz < static_cast<int>(taenze.size()) ? tanzName(taenze[static_cast<std::size_t>(a.abTanz)]) : QString(),
+                                art, a.abTanz < static_cast<int>(taenze.size()) ? tanzName(taenze[static_cast<std::size_t>(a.abTanz)]) : tx("nach der Runde"),
                                 q(a.begruendung)}});
         }
     }
@@ -556,7 +563,11 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         std::vector<std::size_t> idx(r.startnummern.size());
         for (std::size_t i = 0; i < idx.size(); ++i)
             idx[i] = i;
+        const std::vector<int> dq = disqualifizierteBis(t, ri);
+        const auto disqualifiziert = [&](std::size_t i) { return std::binary_search(dq.begin(), dq.end(), r.startnummern[i]); };
         std::stable_sort(idx.begin(), idx.end(), [&](std::size_t x, std::size_t y) {
+            if (const bool dx = disqualifiziert(x), dy = disqualifiziert(y); dx != dy)
+                return dy; // Disqualifizierte ohne Platz am Ende
             const int sx = x < summen.size() ? summen[x] : 0, sy = y < summen.size() ? summen[y] : 0;
             return sx != sy ? sx > sy : r.startnummern[x] < r.startnummern[y];
         });
@@ -638,12 +649,12 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
 
     Abschnitt gericht;
     gericht.zusammenhalten = true;
-    gericht.ueberschrift = tx("Wertungsrichter: (%1)").arg(t.wertungsrichterIds.size());
+    gericht.ueberschrift = tx("Wertungsrichter: (%1)").arg(aktiveWertungsrichter(t));
     gericht.spalten = {{tx("Kürzel"), 0.8, false, true}, {tx("Name"), 3},
                        {tx("Verein"), 3}, {tx("LTV"), 0.9}};
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            gericht.zeilen.append({{q(w->kennung) + u':', q(w->name), q(w->verein.name), q(w->verein.ltv)}});
+            gericht.zeilen.append({{q(w->kennung) + u':', istAusgefallen(t, id) ? tx("%1 (ausgefallen)").arg(q(w->name)) : q(w->name), q(w->verein.name), q(w->verein.ltv)}});
     for (int id : ehemaligeWertungsrichter(t))
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
             gericht.zeilen.append({{q(w->kennung) + u':', tx("%1 (ausgefallen)").arg(q(w->name)), q(w->verein.name), q(w->verein.ltv)}});
