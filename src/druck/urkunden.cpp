@@ -407,9 +407,9 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
             d.seiteBreiteMm = vl.breite;
             d.seiteHoeheMm = vl.hoehe;
             d.querformat = true;
-            for (int nr : nummern) {
+            for (const Nummernblatt &b : nummern) {
                 FreieSeite s;
-                vorlagenFelder(s, vl, 0, 0, vl.hoehe, nr, a.kopf, a.fuss, werbebild);
+                vorlagenFelder(s, vl, 0, 0, vl.hoehe, b.nummer, a.kopf, fuss(b), werbebild);
                 d.freieSeiten << s;
             }
             return d;
@@ -418,7 +418,7 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
         d.querformat = false;
         const bool halbesBlatt = vl.breite > kA4Breite - 1;
         if (vl.werbung > 0) { // zwei übereinander sind höher als A4: eine je Blatt
-            for (int nr : nummern) {
+            for (const Nummernblatt &b : nummern) {
                 FreieSeite s;
                 const double y = halbesBlatt ? 0 : (kA4Hoehe - vl.hoehe) / 2;
                 if (halbesBlatt) {
@@ -426,7 +426,7 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
                 } else {
                     s.felder << schnittrahmen((kA4Breite - vl.breite) / 2, y, vl.breite, vl.hoehe);
                 }
-                vorlagenFelder(s, vl, (kA4Breite - vl.breite) / 2, y, vl.hoehe, nr, a.kopf, a.fuss, werbebild);
+                vorlagenFelder(s, vl, (kA4Breite - vl.breite) / 2, y, vl.hoehe, b.nummer, a.kopf, fuss(b), werbebild);
                 d.freieSeiten << s;
             }
             return d;
@@ -442,7 +442,7 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
                 } else if (k > i) {
                     s.felder << linie(0, kA4Hoehe / 2 + 0.5, kA4Breite); // Schnittkante
                 }
-                vorlagenFelder(s, vl, x, y, hoehe, nummern[k], a.kopf, a.fuss, werbebild);
+                vorlagenFelder(s, vl, x, y, hoehe, nummern[k].nummer, a.kopf, fuss(nummern[k]), werbebild);
             }
             d.freieSeiten << s;
         }
