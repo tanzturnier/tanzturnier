@@ -105,7 +105,14 @@ bool auslosungPasst(const Turnier &t, const Runde &r)
     if (!hatAuslosung(r))
         return false;
     const int taenze = static_cast<int>((r.taenze.empty() ? t.taenze : r.taenze).size());
-    return pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty();
+    if (pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
+        return true;
+    // Vor der Runde zurückgezogen und in der Auslosung durch den Nachrücker ersetzt.
+    std::vector<int> aktiv = r.startnummern;
+    for (const Rundenausfall &a : r.ausfaelle)
+        if (a.abTanz <= 0)
+            std::erase(aktiv, a.startnummer);
+    return aktiv.size() < r.startnummern.size() && pruefeAuslosung(r.auslosung.gruppen, aktiv, taenze).empty();
 }
 
 Auslosung passeAuslosungAn(const Auslosung &alt, const std::vector<int> &startnummern, int taenze)

@@ -167,7 +167,7 @@ std::vector<int> folgefeld(const Turnier &t, int ri, int anzahl, const Regelwerk
 {
     const Runde &r = t.runden[static_cast<size_t>(ri)];
     Kreuzauswertung a;
-    a.ergebnis = ergebnisAusKreuzsummen(kreuzsummenDerRunde(r), r.zuQualifizieren);
+    a.ergebnis = vorrundenergebnis(t, ri);
     std::vector<int> neu = wdsfGesetzteInFolgerunde(t, ri, regeln);
     const auto sterne = sternchenInFolgerunde(t, ri, regeln); // F I 4.2.4, 4.4.4
     neu.insert(neu.end(), sterne.begin(), sterne.end());
@@ -244,6 +244,50 @@ void schliesseTurnierAb(Turnier &t, const std::string &jetzt)
         t.ablauf.ende = jetzt;
     t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
     t.ablauf.schritt = Ablaufschritt::Turnierende;
+}
+
+void unterlagenVeraltet(Turnier &t)
+{
+    t.ablauf.ergebnislisteErstellt = t.ablauf.berichtErstellt = t.ablauf.esvErstellt = t.ablauf.unterschrieben = false;
+}
+
+std::string wertungsfeld(const Veranstaltung &v, const Turnier &t, const Runde &r, int wr, int tanz, int starter)
+{
+    const auto &ids = effektiveWertungsrichter(t, r);
+    const auto &taenze = effektiveTaenze(t, r);
+    const Wertungsrichter *w = wr >= 0 && wr < static_cast<int>(ids.size()) ? findeWertungsrichter(v, ids[static_cast<size_t>(wr)]) : nullptr;
+    return satz("%1, %2, Nr. %3", w && !w->kennung.empty() ? w->kennung : wrKennung(wr),
+                tanz >= 0 && tanz < static_cast<int>(taenze.size()) ? taenze[static_cast<size_t>(tanz)] : std::string(),
+                starter >= 0 && starter < static_cast<int>(r.startnummern.size()) ? r.startnummern[static_cast<size_t>(starter)] : 0);
+}
+
+std::string kreuzText(bool kreuz) { return kreuz ? satz("Kreuz") : satz("kein Kreuz"); }
+
+std::string platzwertText(int platz) { return platz < 0 ? "L" : platz == 0 ? satz("leer") : std::to_string(platz); }
+
+void vermerkeKorrektur(Turnier &t, int ri, const std::string &jetzt, const std::string &feld, const std::string &alt,
+                       const std::string &neu)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || t.runden[static_cast<size_t>(ri)].beendet.empty() || alt == neu)
+        return; // vor dem Rundenende ist es Eingabe, keine Korrektur
+    const std::string runde = rundenName(t, ri);
+    auto &l = t.ablauf.vermerke;
+    // Mehrere Änderungen desselben Felds in einem Zug: ein Vermerk vom ersten auf den letzten Wert.
+    const std::string beginn = "Korrektur " + runde + ", " + feld + ": ", pfeil = " → ";
+    for (std::size_t i = l.size(); i-- > 0 && l[i].art == "Korrektur";) {
+        if (l[i].text.compare(0, beginn.size(), beginn) != 0)
+            continue;
+        const std::size_t p = l[i].text.find(pfeil, beginn.size());
+        if (p == std::string::npos)
+            break;
+        const std::string erster = l[i].text.substr(beginn.size(), p - beginn.size());
+        if (erster == neu)
+            l.erase(l.begin() + static_cast<std::ptrdiff_t>(i));
+        else
+            l[i] = {jetzt, "Korrektur", satz("Korrektur %1, %2: %3 → %4", runde, feld, erster, neu)};
+        return;
+    }
+    vermerke(t, jetzt, "Korrektur", satz("Korrektur %1, %2: %3 → %4", runde, feld, alt, neu));
 }
 
 bool schliesseTurnierTrotzdemAb(Turnier &t, const std::string &jetzt, const std::string &begruendung,
@@ -656,10 +700,12 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istKreuzrunde(t.runden[static_cast<size_t>(ri)]))
         return zeilen;
     const Runde &r = t.runden[static_cast<size_t>(ri)];
-    const Vorrundenergebnis e = ergebnisAusKreuzsummen(kreuzsummenDerRunde(r), r.zuQualifizieren);
+    const Vorrundenergebnis e = vorrundenergebnis(t, ri);
     std::vector<double> rang; // weniger ist besser, wie die Endplätze einer Endrunde
     for (int k : e.kreuze)
         rang.push_back(-k);
+    for (int i : e.ausgeschlossen)
+        rang[static_cast<size_t>(i)] = 1; // hinter allen Kreuzsummen
     const std::vector<Platzbereich> plaetze = plaetzeAusEndrunde(rang);
     const bool mehrheit = nachMehrheit(t, ri, regeln);
     for (int i : e.reihenfolge) {
@@ -672,8 +718,19 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
         z.gleichstandAmSchnitt = !mehrheit && p.von <= r.zuQualifizieren && r.zuQualifizieren < p.bis;
         zeilen.push_back(z);
     }
-    if (anzahl < 2)
+    auto haengeDisqualifizierteAn = [&] {
+        for (int i : e.ausgeschlossen) {
+            Qualifikationszeile z;
+            z.startnummer = r.startnummern[static_cast<size_t>(i)];
+            z.kreuze = e.kreuze[static_cast<size_t>(i)];
+            z.lage = Qualifikationszeile::Lage::Disqualifiziert;
+            zeilen.push_back(z);
+        }
+    };
+    if (anzahl < 2) {
+        haengeDisqualifizierteAn();
         return zeilen;
+    }
 
     // Felder der Folgerunden: eigener Ablauf aus der Engine (parallele Phasen), sonst wie beim Anlegen.
     std::vector<Schrittziel> ziele;
@@ -713,6 +770,7 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
                 z.runde = x.name;
             }
     }
+    haengeDisqualifizierteAn();
     return zeilen;
 }
 
@@ -911,7 +969,7 @@ void zettelstand(const Turnier &t, const Runde &r, std::size_t &ist, std::size_t
         kreuzsummen = true;
         soll = r.startnummern.size();
         for (std::size_t i = 0; i < r.startnummern.size(); ++i)
-            ist += i < r.kreuzsummen.size() && r.kreuzsummen[i] >= 0;
+            ist += (i < r.kreuzsummen.size() && r.kreuzsummen[i] >= 0) || feldDurchAusfall(r, 0, static_cast<int>(i));
         return;
     }
     kreuzsummen = false;
@@ -1679,6 +1737,47 @@ void rueckeNach(Turnier &t, int ri, const std::vector<int> &nummern)
     if (r.bezeichnung.empty()) // vom Ablauf gesetzte Phase (Schema 2) bleibt
         gibPhaseFrei(r); // Starterfeld geändert: neu ableiten (Schritt 6)
     normalisiere(t);
+}
+
+void rueckeFuerNach(Turnier &t, int ri, int zurueck, int nachruecker)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return;
+    Rundenauslosung alt = t.runden[static_cast<size_t>(ri)].auslosung;
+    rueckeNach(t, ri, {nachruecker});
+    for (auto &tanz : alt.gruppen)
+        for (auto &gruppe : tanz)
+            std::replace(gruppe.begin(), gruppe.end(), zurueck, nachruecker);
+    t.runden[static_cast<size_t>(ri)].auslosung = std::move(alt);
+}
+
+bool streicheAusLaufenderRunde(Turnier &t, int ri, int id)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return false;
+    Runde &r = t.runden[static_cast<size_t>(ri)];
+    std::vector<int> ids = effektiveWertungsrichter(t, r);
+    const auto it = std::find(ids.begin(), ids.end(), id);
+    if (it == ids.end() || ids.size() <= static_cast<std::size_t>(kMindestWertungsrichter))
+        return false;
+    const auto w = it - ids.begin();
+    ids.erase(it);
+    for (auto &tanz : r.wertungen)
+        for (auto &zeile : tanz)
+            if (w < static_cast<std::ptrdiff_t>(zeile.size()))
+                zeile.erase(zeile.begin() + w);
+    std::erase(r.erfassteZettel, id);
+    std::erase_if(r.lifts, [id](const Liftwertung &l) { return l.wertungsrichterId == id; });
+    std::erase_if(r.ajs.wertungen, [id](const AjsEintrag &e) { return e.wertungsrichterId == id; });
+    for (auto &g : r.ajs.gruppen)
+        std::erase(g, id);
+    for (Wrgruppe &g : r.wrGruppen)
+        std::erase(g.wertungsrichterIds, id);
+    r.wertungsrichterIds = std::move(ids);
+    if (auto &l = t.ablauf.gerichtswechsel; !l.empty() && l.back().altId == id)
+        l.back().abRunde = std::min(l.back().abRunde, ri); // Rücknahme erst, wenn in der Runde nichts mehr erfasst ist
+    normalisiere(t);
+    return true;
 }
 
 int minutenSeitRundenende(const Turnier &t, int ri, const std::string &jetzt)
