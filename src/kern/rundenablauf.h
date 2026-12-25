@@ -170,6 +170,12 @@ struct Kreuzauswertung {
 };
 Kreuzauswertung werteKreuzrunde(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
 
+// Startnummern, die bis einschließlich dieser Runde disqualifiziert sind (Ausfall oder Schrittbegrenzung).
+std::vector<int> disqualifizierteBis(const Turnier &t, int rundenIndex);
+// Kreuzsummen und Reihenfolge der Runde ohne die Disqualifizierten: Der Schnitt
+// wird ermittelt, als hätten sie nicht teilgenommen (C 19.1).
+Vorrundenergebnis vorrundenergebnis(const Turnier &t, int rundenIndex);
+
 // Index der letzten Vor-/Zwischenrunde, -1 wenn es keine gibt.
 int letzteKreuzrunde(const Turnier &t);
 
@@ -193,6 +199,8 @@ struct AusgeschiedenesPaar {
     // ist nur der durch die Rundenzugehörigkeit gesicherte Bereich bekannt,
     // alle Ausgeschiedenen der Runde teilen ihn; `kreuze` ist -1.
     bool ohneKreuze = false;
+    // Disqualifiziert (C 19.1): am Ende der Liste, im DTV ohne Platz (platzVon = platzBis = 0).
+    bool disqualifiziert = false;
 };
 // Liegen für die Kreuzrunde Kreuze vor (mindestens eine Wertung ≠ 0 bzw.
 // eine erfasste Kreuzsumme > 0)?

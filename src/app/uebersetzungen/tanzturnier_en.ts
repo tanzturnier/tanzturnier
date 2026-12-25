@@ -5047,8 +5047,76 @@
         <translation>Eliminated in the %1</translation>
     </message>
     <message>
-        <source>%1: angelegte Runde trotz abweichendem Starterfeld unverändert beibehalten.</source>
-        <translation>%1: existing round kept unchanged despite a different field.</translation>
+        <source>. Seine Wertungen in dieser Runde sind gestrichen; sie wird mit den verbliebenen %1 Wertungsrichtern zu Ende gewertet (Entscheidung der Turnierleitung; kein Austausch während des Turniers, %2).</source>
+        <translation>. Their marks in this round are deleted; it is completed with the remaining %1 adjudicators (decision of the chairperson; no replacement during the competition, %2).</translation>
+    </message>
+    <message>
+        <source>%1: Nach Korrektur der Wertungen %2 statt %3 Paare vorgeschlagen.</source>
+        <translation>%1: after correcting the marks, %2 instead of %3 couples proposed.</translation>
+    </message>
+    <message>
+        <source>Kreuz</source>
+        <translation>mark</translation>
+    </message>
+    <message>
+        <source>%1: Wertungen im Tanz %2 geleert.</source>
+        <translation>%1: marks in the dance %2 cleared.</translation>
+    </message>
+    <message>
+        <source>%1 trotz abweichendem Starterfeld beibehalten (zusätzlich dabei: %2; fehlen: %3). Begründung: %4</source>
+        <translation>%1 kept despite a different field (additional: %2; missing: %3). Reason: %4</translation>
+    </message>
+    <message>
+        <source>Die schon angelegte Runde nach der %1 wurde verworfen und neu angelegt.</source>
+        <translation>The round already created after the %1 was discarded and created again.</translation>
+    </message>
+    <message>
+        <source>%1, Nr. %2: Vermerk „%3“ ersetzt durch „%4“.</source>
+        <translation>%1, No. %2: note “%3” replaced with “%4”.</translation>
+    </message>
+    <message>
+        <source>Kreuzsumme Nr. %1</source>
+        <translation>Total of marks No. %1</translation>
+    </message>
+    <message>
+        <source>Nr. %1 zieht vor der %2 zurück.</source>
+        <translation>No. %1 withdraws before the %2.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 zieht vor der %2 zurück; Nr. %3 rückt nach und übernimmt den Platz in der Auslosung.</source>
+        <translation>No. %1 withdraws before the %2; No. %3 moves up and takes the place in the draw.</translation>
+    </message>
+    <message>
+        <source>%1, %2, Nr. %3</source>
+        <translation>%1, %2, No. %3</translation>
+    </message>
+    <message>
+        <source>leer</source>
+        <translation>empty</translation>
+    </message>
+    <message>
+        <source>Korrektur %1, %2: %3 → %4</source>
+        <translation>Correction %1, %2: %3 → %4</translation>
+    </message>
+    <message>
+        <source>Abzug, %1, Nr. %2</source>
+        <translation>Deduction, %1, No. %2</translation>
+    </message>
+    <message>
+        <source>kein Kreuz</source>
+        <translation>no mark</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung wird schon von einem anderen Rechner aus ins Netz gestellt. Damit sich die Rechner nicht gegenseitig überschreiben, wurde nichts übertragen.</source>
+        <translation>This event is already being published from another computer. Nothing was transferred, so that the computers do not overwrite each other.</translation>
+    </message>
+    <message>
+        <source>Im Zielverzeichnis liegt eine andere Veranstaltung. Damit sie erhalten bleibt, wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
+        <translation>The target directory contains another event. Nothing was transferred, so that it is preserved. Please choose a separate directory.</translation>
+    </message>
+    <message>
+        <source>Im Zielverzeichnis liegt schon eine index.html, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
+        <translation>The target directory already contains an index.html that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
     </message>
 </context>
 <context>
@@ -8322,10 +8390,6 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
     </message>
     <message>
-        <source>. Bitte die Summen nachsehen, wenn kein Zettel abweicht.</source>
-        <translation>. Please check the totals unless a sheet deviates.</translation>
-    </message>
-    <message>
         <source>Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. Bitte die nächste Runde von Hand anlegen.</source>
         <translation>Stopped: because of a tie on points at the cut, the usual number of couples is not possible. Please create the next round manually.</translation>
     </message>
@@ -8364,6 +8428,98 @@ Enter = next field without change · arrow keys move freely</translation>
     <message>
         <source>Runde behalten</source>
         <translation>Keep the round</translation>
+    </message>
+    <message>
+        <source>Paar zieht zurück …</source>
+        <translation>Couple withdraws …</translation>
+    </message>
+    <message>
+        <source>Auf diesem Zettel ist noch kein Kreuz eingetragen.</source>
+        <translation>This sheet has no mark entered yet.</translation>
+    </message>
+    <message>
+        <source>Bitte den Grund angeben, er steht im Turnierbericht.</source>
+        <translation>Please state the reason; it goes into the competition report.</translation>
+    </message>
+    <message>
+        <source>Stichrunde erfassen …</source>
+        <translation>Enter dance-off …</translation>
+    </message>
+    <message>
+        <source>Tritt zu dieser Runde nicht an: als nicht angetreten vermerken und auf Wunsch gleich nachrücken lassen</source>
+        <translation>Does not dance this round: record as not started and, if wanted, let the next couple move up</translation>
+    </message>
+    <message>
+        <source>Paar zieht zurück</source>
+        <translation>Couple withdraws</translation>
+    </message>
+    <message>
+        <source>Nr. %1 %2 rückt nach und übernimmt den Platz in der Auslosung</source>
+        <translation>No. %1 %2 moves up and takes the place in the draw</translation>
+    </message>
+    <message>
+        <source>Austragen</source>
+        <translation>Withdraw</translation>
+    </message>
+    <message>
+        <source>Eingabe am Ende: prüfen und übernehmen</source>
+        <translation>Enter at the end: check and accept</translation>
+    </message>
+    <message>
+        <source>Nr. %1: Kreuze ab %2 nicht mitzählen.</source>
+        <translation>No. %1: do not count marks from %2 onwards.</translation>
+    </message>
+    <message>
+        <source>. Bitte die Summen nachsehen, wenn kein Zettel abweicht. Stimmt es so: %1→ geht weiter.</source>
+        <translation>. Please check the totals unless a sheet deviates. If it is correct: %1→ continues.</translation>
+    </message>
+    <message>
+        <source>✓ Kreuzzahl stimmt. Eingabe übernimmt den Zettel.</source>
+        <translation>✓ Number of marks is correct. Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>Auf diesem Zettel ist noch kein Kreuz eingetragen. Bild ab geht zum nächsten Zettel.</source>
+        <translation>This sheet has no mark entered yet. Page Down goes to the next sheet.</translation>
+    </message>
+    <message>
+        <source>Vermerken</source>
+        <translation>Record</translation>
+    </message>
+    <message>
+        <source>Vermerk ersetzen</source>
+        <translation>Replace note</translation>
+    </message>
+    <message>
+        <source>Für Nr. %1 ist schon vermerkt: %2.
+
+Durch „%3“ ersetzen? Das wird im Turnierbericht vermerkt.</source>
+        <translation>No. %1 already has a note: %2.
+
+Replace it with “%3”? This is recorded in the competition report.</translation>
+    </message>
+    <message>
+        <source>Ersetzen</source>
+        <translation>Replace</translation>
+    </message>
+    <message>
+        <source>Auch in der laufenden Runde: dort schon erfasste Wertungen streichen</source>
+        <translation>Also in the current round: delete the marks already entered there</translation>
+    </message>
+    <message>
+        <source>Das gilt schon in der laufenden Runde: Seine Wertungen dieser Runde werden gelöscht, die Runde wird ohne ihn zu Ende gewertet.</source>
+        <translation>This applies to the current round already: the adjudicator’s marks of this round are deleted and the round is completed without them.</translation>
+    </message>
+    <message>
+        <source>disqualifiziert</source>
+        <translation>disqualified</translation>
+    </message>
+    <message>
+        <source>Begründung (steht im Turnierbericht):</source>
+        <translation>Reason (appears in the competition report):</translation>
+    </message>
+    <message>
+        <source>Ohne Begründung bleibt es bei der Qualifikation.</source>
+        <translation>Without a reason the qualification step stays open.</translation>
     </message>
 </context>
 <context>
@@ -8686,16 +8842,44 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>Only %1 qualify</translation>
     </message>
     <message>
-        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zur nächsten Zeile, am Ende zum nächsten offenen Zettel; Bild ab/auf blättert.</source>
-        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next row and, at the end, to the next open sheet; Page down/up browses.</translation>
-    </message>
-    <message>
         <source>Alle Zettel dieser Runde sind vollständig.</source>
         <translation>All sheets of this round are complete.</translation>
     </message>
     <message>
-        <source>Die seit dem Öffnen erfassten Wertungen werden verworfen. Fortfahren?</source>
-        <translation>The marks entered since opening will be discarded. Continue?</translation>
+        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Eingabe springt zur nächsten Zeile, am Ende zum nächsten Tanz, danach zum nächsten Wertungsrichter; Bild ab/auf blättert ebenso. Jeder Wert ist sofort gespeichert.</source>
+        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next row, at the end to the next dance, then to the next adjudicator; Page Down/Up moves the same way. Every value is saved at once.</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Zum Grund fehlen noch die Abzugspunkte; ohne Punkte wird er nicht gespeichert.</source>
+        <translation>The deduction points for this reason are missing; without points it is not saved.</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Zetteln vollständig</source>
+        <translation>%1 of %2 sheets complete</translation>
+    </message>
+    <message>
+        <source>%1 · zuletzt übernommen: ✓ %2</source>
+        <translation>%1 · last accepted: ✓ %2</translation>
+    </message>
+    <message>
+        <source>Nicht übernommen: %1</source>
+        <translation>Not applied: %1</translation>
+    </message>
+    <message>
+        <source>Die seit dem Öffnen gemachten Eingaben werden verworfen.</source>
+        <translation>The entries made since opening are discarded.</translation>
+    </message>
+    <message>
+        <source>Änderungen an Gruppen, Toleranz, Ausfällen oder der Folgerunde werden verworfen. Erfasste Wertungen bleiben gespeichert.</source>
+        <translation>Changes to groups, tolerance, withdrawals or the next round are discarded. Entered scores stay saved.</translation>
+    </message>
+    <message>
+        <source>Verwerfen</source>
+        <translation>Discard</translation>
     </message>
 </context>
 <context>
@@ -11705,6 +11889,74 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <source>Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen.</source>
         <translation>Please first select the competition on the left whose results should go to the WDSF.</translation>
     </message>
+    <message>
+        <source>Jetzt aktualisieren</source>
+        <translation>Update now</translation>
+    </message>
+    <message>
+        <source>Im Internet ansehen</source>
+        <translation>View online</translation>
+    </message>
+    <message>
+        <source>Link kopieren</source>
+        <translation>Copy link</translation>
+    </message>
+    <message>
+        <source>Einstellungen …</source>
+        <translation>Settings …</translation>
+    </message>
+    <message>
+        <source>Webseiten: werden aktualisiert …</source>
+        <translation>Web pages: updating …</translation>
+    </message>
+    <message>
+        <source>Webseiten: nicht aktualisiert!</source>
+        <translation>Web pages: not updated!</translation>
+    </message>
+    <message>
+        <source>Webseiten: nicht im Netz!</source>
+        <translation>Web pages: not online!</translation>
+    </message>
+    <message>
+        <source>Webseiten: im Netz noch Stand %1!</source>
+        <translation>Web pages: online version still from %1!</translation>
+    </message>
+    <message>
+        <source>Webseiten: noch kein Export</source>
+        <translation>Web pages: not exported yet</translation>
+    </message>
+    <message>
+        <source>Im Netz: Stand %1</source>
+        <translation>Online: as of %1</translation>
+    </message>
+    <message>
+        <source>Webseiten: Stand %1</source>
+        <translation>Web pages: as of %1</translation>
+    </message>
+    <message>
+        <source>Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.</source>
+        <translation>Saved. The web pages are not updated automatically from this copy; if needed, switch this on under “Export results as web pages …”.</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export fehlgeschlagen: %1</source>
+        <translation>TV graphics export failed: %1</translation>
+    </message>
+    <message>
+        <source>TV-&amp;Grafik-Export-Ordner festlegen …</source>
+        <translation>Set TV &amp;graphics export folder …</translation>
+    </message>
+    <message>
+        <source>Bitte die Veranstaltung zuerst speichern.</source>
+        <translation>Please save the event first.</translation>
+    </message>
+    <message>
+        <source>Ordner für den TV-Grafik-Export</source>
+        <translation>Folder for the TV graphics export</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export-Ordner gesetzt: %1</source>
+        <translation>TV graphics export folder set: %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -11853,14 +12105,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Automatic</translation>
     </message>
     <message>
-        <source>Nach jeder Runde automatisch exportieren</source>
-        <translation>Export automatically after every round</translation>
-    </message>
-    <message>
-        <source>Exportiert nach jeder entschiedenen Runde, nach dem Endrundenergebnis und beim Abschluss das Turnier mit diesen Einstellungen in den Zielordner (nur geänderte Seiten). Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner.</source>
-        <translation>Exports the competition with these settings to the destination folder after every decided round, after the result of the final and on completion (changed pages only). Nothing appears that a manual export would not show as well. Applies to this event on this computer.</translation>
-    </message>
-    <message>
         <source>Eigenes Layout</source>
         <translation>Custom layout</translation>
     </message>
@@ -11965,10 +12209,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Only possible once the event has been saved.</translation>
     </message>
     <message>
-        <source>Eingeschaltet für diese Veranstaltung auf diesem Rechner.</source>
-        <translation>Switched on for this event on this computer.</translation>
-    </message>
-    <message>
         <source>Zuletzt: %1</source>
         <translation>Last: %1</translation>
     </message>
@@ -12011,10 +12251,6 @@ Other files are left alone, but files with the same name (e.g. index.html) are o
     <message>
         <source>Fehler:</source>
         <translation>Error:</translation>
-    </message>
-    <message>
-        <source>Lädt den Export nach dem Schreiben in den Zielordner auf den Webserver des Vereins. Übertragen werden nur geänderte Dateien; nicht mehr erzeugte eigene Dateien werden auf dem Server entfernt, fremde bleiben unberührt. Gilt auch für den automatischen Export nach jeder Runde.</source>
-        <translation>After writing to the destination folder, uploads the export to the club&apos;s web server. Only changed files are transferred; the program&apos;s own files that are no longer generated are removed from the server, other files are left alone. Also applies to the automatic export after every round.</translation>
     </message>
     <message>
         <source>Nach dem Export hochladen</source>
@@ -12083,10 +12319,6 @@ Other files are left alone, but files with the same name (e.g. index.html) are o
     <message>
         <source>Zielverzeichnis</source>
         <translation>Destination directory</translation>
-    </message>
-    <message>
-        <source>Veranstaltungsname an Verzeichnis anhängen</source>
-        <translation>Append event name to directory</translation>
     </message>
     <message>
         <source>Vergessen …</source>
@@ -12239,10 +12471,6 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Connection OK.</translation>
     </message>
     <message>
-        <source>Verbindung und Anmeldung bei %1 in Ordnung (%2). Zielverzeichnis: %3 – es wird beim ersten Hochladen angelegt, falls es fehlt.</source>
-        <translation>Connection and login at %1 OK (%2). Destination directory: %3 – it is created on the first upload if it does not exist.</translation>
-    </message>
-    <message>
         <source>Anmeldeverzeichnis</source>
         <translation>Login directory</translation>
     </message>
@@ -12273,6 +12501,162 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>%1 Dateien nicht übertragen; der nächste Export holt sie nach.</source>
         <translation>%1 files not transferred; the next export catches up on them.</translation>
+    </message>
+    <message>
+        <source>Endergebnis erst nach Abschluss des Turniers zeigen (nach der Siegerehrung)</source>
+        <translation>Show the final result only once the competition is closed (after the award ceremony)</translation>
+    </message>
+    <message>
+        <source>Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde läuft. Ausgeschaltet erscheint das Ergebnis, sobald die Endrunde ausgewertet ist.</source>
+        <translation>Until the competition is closed, the pages only say that the final is in progress. When switched off, the result appears as soon as the final has been evaluated.</translation>
+    </message>
+    <message>
+        <source>In Suchmaschinen auffindbar</source>
+        <translation>Can be found in search engines</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf.</source>
+        <translation>When switched off, the pages ask search engines not to index them, so couples’ names do not stay in search results.</translation>
+    </message>
+    <message>
+        <source>Webseiten automatisch aktuell halten</source>
+        <translation>Keep web pages up to date automatically</translation>
+    </message>
+    <message>
+        <source>Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner.</source>
+        <translation>Exports after every decided round and when the competition is closed, and shortly after corrections and changes to the start list. Only changed pages are written; if “Upload after export” is switched on, they go online right away. Nothing appears that a manual export would not show as well. Applies to this event on this computer.</translation>
+    </message>
+    <message>
+        <source>Exportieren und hochladen</source>
+        <translation>Export and upload</translation>
+    </message>
+    <message>
+        <source>Hochladen läuft</source>
+        <translation>Upload in progress</translation>
+    </message>
+    <message>
+        <source>Die Seiten werden noch hochgeladen. Schließen bricht das ab; im Netz bliebe dann ein unvollständiger Stand, bis erneut hochgeladen wird.</source>
+        <translation>The pages are still being uploaded. Closing cancels this; the online version would then stay incomplete until the next upload.</translation>
+    </message>
+    <message>
+        <source>Trotzdem schließen</source>
+        <translation>Close anyway</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet für diese Veranstaltung auf diesem Rechner, mit Hochladen.</source>
+        <translation>Switched on for this event on this computer, with upload.</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet für diese Veranstaltung auf diesem Rechner, nur in den Zielordner (Hochladen: siehe Reiter „Hochladen“).</source>
+        <translation>Switched on for this event on this computer, target folder only (for uploading see the “Upload” tab).</translation>
+    </message>
+    <message>
+        <source>Seiten geschrieben, noch nicht im Netz.</source>
+        <translation>Pages written, not online yet.</translation>
+    </message>
+    <message>
+        <source>von Hand exportiert</source>
+        <translation>exported manually</translation>
+    </message>
+    <message>
+        <source>Export von Hand fehlgeschlagen</source>
+        <translation>manual export failed</translation>
+    </message>
+    <message>
+        <source>Lädt den Export nach dem Schreiben in den Zielordner auf den Webserver des Vereins. Die Zugangsdaten nennt der Anbieter der Vereinsseite, meist unter „FTP“ oder „SSH“. Bietet er beides an, nehmen Sie SFTP; steht dort nur „FTP“, nehmen Sie FTPES. Fremde Dateien auf dem Server bleiben unberührt. Gilt auch, wenn die Webseiten automatisch aktuell gehalten werden.</source>
+        <translation>Uploads the export to the club’s web server after writing it to the target folder. The provider of the club website lists the access data, usually under “FTP” or “SSH”. If both are offered, use SFTP; if only “FTP” is mentioned, use FTPES. Other files on the server are not touched. Also applies when the web pages are kept up to date automatically.</translation>
+    </message>
+    <message>
+        <source>Eigenes Unterverzeichnis für diese Veranstaltung (empfohlen)</source>
+        <translation>Separate subdirectory for this event (recommended)</translation>
+    </message>
+    <message>
+        <source>z. B. https://www.example.de/ergebnisse</source>
+        <translation>e.g. https://www.example.org/results</translation>
+    </message>
+    <message>
+        <source>Unter dieser Adresse ist das Zielverzeichnis im Internet zu sehen. Nur für „Ansehen“ und „Link kopieren“.</source>
+        <translation>The address at which the target directory can be seen online. Only used for “View” and “Copy link”.</translation>
+    </message>
+    <message>
+        <source>Ansehen</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <source>Link kopieren</source>
+        <translation>Copy link</translation>
+    </message>
+    <message>
+        <source>Adresse im Internet</source>
+        <translation>Web address</translation>
+    </message>
+    <message>
+        <source>Erweitert</source>
+        <translation>Advanced</translation>
+    </message>
+    <message>
+        <source>Vom Server nehmen …</source>
+        <translation>Remove from server …</translation>
+    </message>
+    <message>
+        <source>Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server.</source>
+        <translation>Removes the pages of this event that were uploaded from here from the server.</translation>
+    </message>
+    <message>
+        <source>Link kopiert.</source>
+        <translation>Link copied.</translation>
+    </message>
+    <message>
+        <source>Verbindung, Anmeldung und Schreibrecht bei %1 in Ordnung (%2). Zielverzeichnis: %3.</source>
+        <translation>Connection, login and write permission at %1 are fine (%2). Target directory: %3.</translation>
+    </message>
+    <message>
+        <source>Kein Schreibrecht.</source>
+        <translation>No write permission.</translation>
+    </message>
+    <message>
+        <source>Die Anmeldung klappt, aber im Zielverzeichnis lässt sich nichts ablegen. Bitte das Zielverzeichnis prüfen. %1</source>
+        <translation>Login works, but nothing can be stored in the target directory. Please check the target directory. %1</translation>
+    </message>
+    <message>
+        <source>Vom Server nehmen</source>
+        <translation>Remove from server</translation>
+    </message>
+    <message>
+        <source>Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien im Zielordner auf diesem Rechner bleiben. Das automatische Aktualisieren wird ausgeschaltet.</source>
+        <translation>Remove the pages of this event from the server? Old links will no longer work. The files in the target folder on this computer remain. Automatic updating is switched off.</translation>
+    </message>
+    <message>
+        <source>Entferne die Seiten von %1 …</source>
+        <translation>Removing the pages from %1 …</translation>
+    </message>
+    <message>
+        <source>Entfernen gescheitert: %1</source>
+        <translation>Removal failed: %1</translation>
+    </message>
+    <message>
+        <source>Von hier aus wurde dort noch nichts hochgeladen.</source>
+        <translation>Nothing has been uploaded there from here yet.</translation>
+    </message>
+    <message>
+        <source>%1 Dateien von %2 entfernt.</source>
+        <translation>%1 files removed from %2.</translation>
+    </message>
+    <message>
+        <source>von Hand hochgeladen nach %1</source>
+        <translation>uploaded manually to %1</translation>
+    </message>
+    <message>
+        <source>Zielverzeichnis gehört nicht zu diesem Export</source>
+        <translation>Target directory does not belong to this export</translation>
+    </message>
+    <message>
+        <source>Trotzdem überschreiben? Gleichnamige Dateien dort (z. B. index.html) gehen verloren.</source>
+        <translation>Overwrite anyway? Files of the same name there (e.g. index.html) will be lost.</translation>
+    </message>
+    <message>
+        <source>Trotzdem überschreiben</source>
+        <translation>Overwrite anyway</translation>
     </message>
 </context>
 <context>
@@ -12943,6 +13327,18 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     <message>
         <source>Automatischer Webseiten-Export fehlgeschlagen (%1, %2): %3</source>
         <translation>Automatic web page export failed (%1, %2): %3</translation>
+    </message>
+    <message>
+        <source>Die Webseiten werden noch aktualisiert. „Abbrechen“ lässt den alten Stand im Netz.</source>
+        <translation>The web pages are still being updated. “Cancel” leaves the old version online.</translation>
+    </message>
+    <message>
+        <source>ganze Veranstaltung</source>
+        <translation>whole event</translation>
+    </message>
+    <message>
+        <source>Neuer Versuch in %1 min.</source>
+        <translation>Next attempt in %1 min.</translation>
     </message>
 </context>
 <context>
@@ -15123,6 +15519,10 @@ The expected procedure is shown above. The majority of marks decides how many co
         <source>Trotzdem anlegen</source>
         <translation>Create anyway</translation>
     </message>
+    <message>
+        <source>disq.</source>
+        <translation>DSQ</translation>
+    </message>
 </context>
 <context>
     <name>tz::Seite</name>
@@ -16155,6 +16555,30 @@ Differences:
     <message>
         <source>Stichrunde um Platz %1</source>
         <translation>Dance-off for place %1</translation>
+    </message>
+    <message>
+        <source>Wertungszettel des ausgewählten Wertungsrichters</source>
+        <translation>Marking sheet of the selected adjudicator</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.</source>
+        <translation>There is no place %1 in this round, only 1 to %2.</translation>
+    </message>
+    <message>
+        <source>⚠ %1: Jeder Platz von 1 bis %2 muss genau einmal vorkommen.</source>
+        <translation>⚠ %1: every place from 1 to %2 must occur exactly once.</translation>
+    </message>
+    <message>
+        <source>Die eingegebenen Plätze sind noch nicht übernommen. Verwerfen?</source>
+        <translation>The places entered have not been accepted yet. Discard them?</translation>
+    </message>
+    <message>
+        <source>Verwerfen</source>
+        <translation>Discard</translation>
     </message>
 </context>
 <context>

@@ -1,7 +1,8 @@
 // Absolute Wertung (WDSF AJS) einer Runde: Gruppen und
 // Toleranz festlegen, Papierzettel erfassen, Ergebnis mit Aufschlüsselung,
-// Folgerunde anlegen (kern/ajs.h). Arbeitet auf einer Kopie des Turniers;
-// übernommen wird erst mit OK. Geöffnet über fuehreAus() (druckoptionen.h),
+// Folgerunde anlegen (kern/ajs.h). Arbeitet auf einer Kopie des Turniers:
+// Wertungen und Abzüge gehen Feld für Feld an den Sofortspeicher, alles andere
+// (Gruppen, Toleranz, Ausfälle, Folgerunde) erst mit „Übernehmen“. Geöffnet über fuehreAus() (druckoptionen.h),
 // damit der Selbsttest ersetzen kann.
 #pragma once
 
@@ -14,6 +15,7 @@
 class QComboBox;
 class QLabel;
 class QPlainTextEdit;
+class QPushButton;
 class QSpinBox;
 class QTabWidget;
 class QTableWidget;
@@ -62,7 +64,12 @@ public:
     QLabel *festlegungStand() const { return m_festStand; }
     QLabel *erfassungStand() const { return m_erfStand; }
 
-    void reject() override; // fragt, bevor erfasste Werte verworfen werden
+    void accept() override; // hält an, solange ein unzulässiger Wert im Zettel steht
+    void reject() override; // fragt, bevor nicht gespeicherte Änderungen verworfen werden
+    // Speichert ein Feld sofort in der Veranstaltung (wertungsrichterId -1 = Abzug); false: nicht gespeichert.
+    using Sofortspeicher = std::function<bool(const AjsRunde &stand, int tanz, int startnummer, int wertungsrichterId)>;
+    void setzeSofortspeicher(Sofortspeicher f) { m_speichere = std::move(f); }
+    QLabel *fortschritt() const { return m_fortschritt; }
     // Ersatz für die Rückfrage beim Abbrechen (Test).
     void setzeRueckfrage(std::function<bool()> f) { m_frage = std::move(f); }
 
@@ -73,7 +80,12 @@ private:
     void fuelleErfassung();
     void fuelleErgebnis();
     void feldFertig(int zeile, int spalte); // Eingabetaste: nächstes Feld, am Zettelende der nächste offene Zettel
-    bool naechsterOffenerZettel();          // Tanz für Tanz, wie die Zettel hereinkommen; false: keiner offen
+    bool naechsterOffenerZettel();          // wie gedruckt: alle Tänze eines Wertungsrichters; false: keiner offen
+    void blaettere(int richtung);
+    bool haltAnRotemFeld();                 // unzulässiger Wert im Zettel: dorthin, Signalton; false: keiner
+    void gespeichert(int tanz, int startnummer, int wertungsrichterId);
+    void zeigeFortschritt();
+    std::vector<int> nummernfolge() const;  // wie auf dem gedruckten Zettel
     void zeigeDetail(int zeile);
     void wertGeaendert(QTableWidgetItem *i);
     void frageAusfall();
@@ -87,7 +99,14 @@ private:
     int m_beginn = 0; // Runde beim Öffnen (m_ri wechselt mit der Folgerunde)
     std::vector<std::string> m_vermerke;
     bool m_fuellt = false;
-    bool m_eingegeben = false; // seit dem Öffnen etwas erfasst
+    bool m_eingegeben = false; // etwas erfasst, das noch nicht gespeichert ist
+    Sofortspeicher m_speichere;
+    AjsRunde m_start; // Festlegungen beim Öffnen (Rückfrage beim Abbrechen)
+    std::vector<int> m_nummern;             // Startnummer je Zeile der Erfassung
+    std::pair<int, int> m_gezeigt{-1, -1};  // Stand der beiden Auswahlfelder zum gezeigten Zettel
+    QString m_zuletzt;                      // zuletzt vollständig gewordener Zettel
+    QLabel *m_fortschritt = nullptr;
+    QPushButton *m_ok = nullptr;
     std::function<bool()> m_frage;
     QTabWidget *m_tabs = nullptr;
     QLabel *m_geltung = nullptr;

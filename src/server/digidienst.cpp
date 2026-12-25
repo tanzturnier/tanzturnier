@@ -2,6 +2,7 @@
 #include "monitorfolge.h"
 
 #include "kern/qsatz.h"
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/formation.h"
 #include "kern/auslosung.h"
@@ -254,6 +255,7 @@ bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
         if (ajsGruppeVon(r.ajs, b.wertungsrichterId) < 0)
             return melde("Wertungsrichter gehört keiner Gruppe der Runde an");
         const bool solo = ajsTanzart(r, b.tanz) == AjsTanzart::Solo;
+        unterlagenVeraltet(*t);
         const std::set<int> aus = ausgefalleneImTanz(r, b.tanz);
         for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
             const int w1 = b.werte[0][s];
@@ -276,6 +278,7 @@ bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler)
     if (!formPasst)
         normalisiere(*t);
 
+    unterlagenVeraltet(*t);
     for (std::size_t tanz = 0; tanz < b.werte.size(); ++tanz)
         for (std::size_t s = 0; s < b.werte[tanz].size() && s < r.startnummern.size(); ++s)
             r.wertungen[tanz][s][static_cast<std::size_t>(j)] = b.werte[tanz][s];

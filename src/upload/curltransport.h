@@ -32,6 +32,7 @@ public:
     bool verbinde(UploadFehler &fehler) override;
     bool legeAb(const QString &pfad, const QByteArray &inhalt, UploadFehler &fehler) override;
     bool entferne(const QString &pfad, UploadFehler &fehler) override;
+    bool lies(const QString &pfad, QByteArray &inhalt, bool &vorhanden, UploadFehler &fehler) override;
     void abbrechen() override { m_abbruch = true; }
 
     // Nur SFTP: Fingerabdruck des Hostschlüssels lesen, ohne sich anzumelden.

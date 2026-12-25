@@ -496,7 +496,6 @@
   -- Besondere Vorkommnisse
     k Keine.
     h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
-    h Wertungszettel mit abweichender Kreuzzahl werden wie abgegeben gewertet.
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to WDSF Competition Rules 2027 |  | hoch
@@ -543,7 +542,6 @@
   -- Special incidents
     k None.
     h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
-    h Marking sheets with a different number of marks are counted as submitted.
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach WDSF Competition Rules 2027 |  | hoch
@@ -1014,16 +1012,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
-<h1>Vergleichslauf</h1>
+<h1>Turniere und Ergebnisse</h1>
+<nav class="unterseiten" aria-label="Weitere Seiten"><ul><li><a href="paare.html">Alle Paare A–Z</a></li></ul></nav>
 <section>
-<h2>Ohne Datum</h2>
+<h2 id="tag-ohne">Ohne Datum</h2>
 <ul class="turniere">
-<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span></a></li>
+<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">10 am Start · Platz 1: </span></a></li>
 </ul>
 </section>
 </main>
@@ -1035,12 +1039,79 @@
 Vergleichslauf
 01.01.2027
 
-Vergleichslauf
-==============
+Turniere und Ergebnisse
+=======================
 
 Ohne Datum
 ----------
-  Zufall  abgeschlossen
+  Zufall  abgeschlossen  10 am Start · Platz 1:
+
+Stand: 01.12.2026, 12:00 Uhr
+
+=== html paare.html
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alle Paare A–Z – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="ergebnisse.css">
+</head>
+<body>
+<header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
+<nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <span aria-current="page">Alle Paare A–Z</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
+<main>
+<h1>Alle Paare A–Z</h1>
+<div class="rahmen" role="region" tabindex="0" aria-label="Alle Paare A–Z">
+<table class="liste">
+<caption>Alle Paare A–Z</caption>
+<thead>
+<tr><th scope="col" class="paar">Paar / Verein</th><th scope="col">Nr. und Turnier</th></tr>
+</thead>
+<tbody>
+<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>103</strong> <a href="turnier-1.html#t1-nr-103">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>104</strong> <a href="turnier-1.html#t1-nr-104">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>105</strong> <a href="turnier-1.html#t1-nr-105">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>106</strong> <a href="turnier-1.html#t1-nr-106">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>107</strong> <a href="turnier-1.html#t1-nr-107">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>108</strong> <a href="turnier-1.html#t1-nr-108">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>109</strong> <a href="turnier-1.html#t1-nr-109">Zufall</a></td></tr>
+</tbody>
+</table>
+</div>
+</main>
+<footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
+</body>
+</html>
+
+=== html paare.txt
+Vergleichslauf
+01.01.2027
+
+Alle Paare A–Z
+==============
+
+Alle Paare A–Z
+Paar / Verein  Nr. und Turnier
+-------------  ---------------
+               100 Zufall
+               101 Zufall
+               102 Zufall
+               103 Zufall
+               104 Zufall
+               105 Zufall
+               106 Zufall
+               107 Zufall
+               108 Zufall
+               109 Zufall
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -1051,27 +1122,32 @@ Stand: 01.12.2026, 12:00 Uhr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zufall – Wertungstabelle Endrunde – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Wertungstabelle Endrunde</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
 <h1>Zufall – Wertungstabelle Endrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><span aria-current="page">Wertungstabelle Endrunde</span></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><span aria-current="page">Wertungstabelle Endrunde</span></li></ul></nav>
 <div class="rahmen" role="region" tabindex="0" aria-label="LW">
 <table class="liste eng">
 <caption>LW</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="mitte"><abbr title="WR A">A</abbr></th><th scope="col" class="mitte"><abbr title="WR B">B</abbr></th><th scope="col" class="mitte"><abbr title="WR C">C</abbr></th><th scope="col" class="mitte"><abbr title="WR D">D</abbr></th><th scope="col" class="mitte"><abbr title="WR E">E</abbr></th><th scope="col" class="mitte"><abbr title="WR F">F</abbr></th><th scope="col" class="mitte"><abbr title="WR G">G</abbr></th><th scope="col" class="mitte"><abbr title="WR H">H</abbr></th><th scope="col" class="mitte"><abbr title="WR I">I</abbr></th><th scope="col" class="mitte"><abbr title="WR J">J</abbr></th><th scope="col" class="mitte skat">1</th><th scope="col" class="mitte skat">1–2</th><th scope="col" class="mitte skat">1–3</th><th scope="col" class="mitte skat">1–4</th><th scope="col" class="mitte skat">1–5</th><th scope="col" class="mitte skat">1–6</th><th scope="col" class="zahl">Platz</th></tr>
+<tr><th scope="col" class="f1 nr">Nr.</th><th scope="col" class="mitte"><abbr title="WR A">A</abbr></th><th scope="col" class="mitte"><abbr title="WR B">B</abbr></th><th scope="col" class="mitte"><abbr title="WR C">C</abbr></th><th scope="col" class="mitte"><abbr title="WR D">D</abbr></th><th scope="col" class="mitte"><abbr title="WR E">E</abbr></th><th scope="col" class="mitte"><abbr title="WR F">F</abbr></th><th scope="col" class="mitte"><abbr title="WR G">G</abbr></th><th scope="col" class="mitte"><abbr title="WR H">H</abbr></th><th scope="col" class="mitte"><abbr title="WR I">I</abbr></th><th scope="col" class="mitte"><abbr title="WR J">J</abbr></th><th scope="col" class="zahl platz">Platz</th><th scope="col" class="mitte skat">1</th><th scope="col" class="mitte skat">1–2</th><th scope="col" class="mitte skat">1–3</th><th scope="col" class="mitte skat">1–4</th><th scope="col" class="mitte skat">1–5</th><th scope="col" class="mitte skat">1–6</th></tr>
 </thead>
 <tbody>
-<tr id="t1-d1-103"><th scope="row" class="f1 zahl">103</th><td class="mitte">3</td><td class="mitte">3</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">3</td><td class="mitte">2</td><td class="mitte">2</td><td class="mitte">1</td><td class="mitte">2</td><td class="mitte">2</td><td class="mitte skat">1</td><td class="mitte skat">6</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="zahl">2.</td></tr>
-<tr id="t1-d1-104"><th scope="row" class="f1 zahl">104</th><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">6</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">1</td><td class="mitte skat">6 (23)</td><td class="mitte skat">9</td><td class="mitte skat"></td><td class="zahl">5.</td></tr>
-<tr id="t1-d1-105"><th scope="row" class="f1 zahl">105</th><td class="mitte">5</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">5</td><td class="mitte">3</td><td class="mitte skat">–</td><td class="mitte skat">2</td><td class="mitte skat">6</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="zahl">3.</td></tr>
-<tr id="t1-d1-106"><th scope="row" class="f1 zahl">106</th><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">5</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">1</td><td class="mitte skat">10</td><td class="zahl">6.</td></tr>
-<tr id="t1-d1-107"><th scope="row" class="f1 zahl">107</th><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">2</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte skat">9</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="zahl">1.</td></tr>
-<tr id="t1-d1-108"><th scope="row" class="f1 zahl">108</th><td class="mitte">2</td><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">2</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte skat">–</td><td class="mitte skat">2</td><td class="mitte skat">3</td><td class="mitte skat">6 (19)</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="zahl">4.</td></tr>
+<tr id="t1-d1-103"><th scope="row" class="f1 nr">103 <span class="kurz"></span></th><td class="mitte">3</td><td class="mitte">3</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">3</td><td class="mitte">2</td><td class="mitte">2</td><td class="mitte">1</td><td class="mitte">2</td><td class="mitte">2</td><td class="zahl platz">2</td><td class="mitte skat">1</td><td class="mitte skat">6</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td></tr>
+<tr id="t1-d1-104"><th scope="row" class="f1 nr">104 <span class="kurz"></span></th><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">6</td><td class="zahl platz">5</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">1</td><td class="mitte skat">6 (23)</td><td class="mitte skat">9</td><td class="mitte skat"></td></tr>
+<tr id="t1-d1-105"><th scope="row" class="f1 nr">105 <span class="kurz"></span></th><td class="mitte">5</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">5</td><td class="mitte">3</td><td class="zahl platz">3</td><td class="mitte skat">–</td><td class="mitte skat">2</td><td class="mitte skat">6</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td></tr>
+<tr id="t1-d1-106"><th scope="row" class="f1 nr">106 <span class="kurz"></span></th><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">5</td><td class="zahl platz">6</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">1</td><td class="mitte skat">10</td></tr>
+<tr id="t1-d1-107"><th scope="row" class="f1 nr">107 <span class="kurz"></span></th><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">2</td><td class="mitte">1</td><td class="mitte">1</td><td class="zahl platz">1</td><td class="mitte skat">9</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td></tr>
+<tr id="t1-d1-108"><th scope="row" class="f1 nr">108 <span class="kurz"></span></th><td class="mitte">2</td><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">2</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">4</td><td class="zahl platz">4</td><td class="mitte skat">–</td><td class="mitte skat">2</td><td class="mitte skat">3</td><td class="mitte skat">6 (19)</td><td class="mitte skat"></td><td class="mitte skat"></td></tr>
 </tbody>
 </table>
 </div>
@@ -1079,20 +1155,25 @@ Stand: 01.12.2026, 12:00 Uhr
 <table class="liste eng">
 <caption>Gesamt</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th><th scope="col" class="zahl">Platz</th><th scope="col">Regel</th></tr>
+<tr><th scope="col" class="f1 nr">Nr.</th><th scope="col" class="zahl platz">Platz</th><th scope="col" class="zahl">Summe</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th><th scope="col">Regel</th></tr>
 </thead>
 <tbody>
-<tr id="t1-g-107"><th scope="row" class="f1 zahl">107</th><td class="paar"></td><td class="zahl">1</td><td class="zahl">1</td><td class="zahl">1.</td><td></td></tr>
-<tr id="t1-g-103"><th scope="row" class="f1 zahl">103</th><td class="paar"></td><td class="zahl">2</td><td class="zahl">2</td><td class="zahl">2.</td><td></td></tr>
-<tr id="t1-g-105"><th scope="row" class="f1 zahl">105</th><td class="paar"></td><td class="zahl">3</td><td class="zahl">3</td><td class="zahl">3.</td><td></td></tr>
-<tr id="t1-g-108"><th scope="row" class="f1 zahl">108</th><td class="paar"></td><td class="zahl">4</td><td class="zahl">4</td><td class="zahl">4.</td><td></td></tr>
-<tr id="t1-g-104"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td class="zahl">5</td><td class="zahl">5</td><td class="zahl">5.</td><td></td></tr>
-<tr id="t1-g-106"><th scope="row" class="f1 zahl">106</th><td class="paar"></td><td class="zahl">6</td><td class="zahl">6</td><td class="zahl">6.</td><td></td></tr>
+<tr id="t1-g-107"><th scope="row" class="f1 nr">107 <span class="kurz"></span></th><td class="zahl platz">1.</td><td class="zahl">1</td><td class="zahl">1</td><td></td></tr>
+<tr id="t1-g-103"><th scope="row" class="f1 nr">103 <span class="kurz"></span></th><td class="zahl platz">2.</td><td class="zahl">2</td><td class="zahl">2</td><td></td></tr>
+<tr id="t1-g-105"><th scope="row" class="f1 nr">105 <span class="kurz"></span></th><td class="zahl platz">3.</td><td class="zahl">3</td><td class="zahl">3</td><td></td></tr>
+<tr id="t1-g-108"><th scope="row" class="f1 nr">108 <span class="kurz"></span></th><td class="zahl platz">4.</td><td class="zahl">4</td><td class="zahl">4</td><td></td></tr>
+<tr id="t1-g-104"><th scope="row" class="f1 nr">104 <span class="kurz"></span></th><td class="zahl platz">5.</td><td class="zahl">5</td><td class="zahl">5</td><td></td></tr>
+<tr id="t1-g-106"><th scope="row" class="f1 nr">106 <span class="kurz"></span></th><td class="zahl platz">6.</td><td class="zahl">6</td><td class="zahl">6</td><td></td></tr>
 </tbody>
 </table>
 </div>
-<p class="hinweis">Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J</p>
-<p class="hinweis">Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 6); in Klammern die Summe dieser Plätze bei gleicher Mehrheit. Gesamtplatz nach Skating-System (Regeln 9–11).</p>
+<p class="hinweis">LW = LW</p>
+<p class="hinweis">Wertungsrichter: A WR A; B WR B; C WR C; D WR D; E WR E; F WR F; G WR G; H WR H; I WR I; J WR J</p>
+<details class="erklaerung"><summary>So liest man diese Seite</summary>
+<p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
+<p>Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter das Paar auf diesen oder einen besseren Platz gesetzt haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze, ein Strich heißt: kein Wertungsrichter.</p>
+<p>R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel 10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.</p>
+</details>
 </main>
 <footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
 </body>
@@ -1106,27 +1187,30 @@ Zufall – Wertungstabelle Endrunde
 =================================
 
 LW
-Nr.  A  B  C  D  E  F  G  H  I  J  1  1–2  1–3     1–4  1–5  1–6  Platz
----  -  -  -  -  -  -  -  -  -  -  -  ---  ---  ------  ---  ---  -----
-103  3  3  2  3  3  2  2  1  2  2  1    6                            2.
-104  4  5  4  5  4  4  3  5  4  6  –    –    1  6 (23)    9          5.
-105  5  2  3  4  2  3  4  3  5  3  –    2    6                       3.
-106  6  6  6  6  6  6  6  6  6  5  –    –    –       –    1   10     6.
-107  1  1  1  1  1  1  1  2  1  1  9                                 1.
-108  2  4  5  2  5  5  5  4  3  4  –    2    3  6 (19)               4.
+Nr.  A  B  C  D  E  F  G  H  I  J  Platz  1  1–2  1–3     1–4  1–5  1–6
+---  -  -  -  -  -  -  -  -  -  -  -----  -  ---  ---  ------  ---  ---
+103  3  3  2  3  3  2  2  1  2  2      2  1    6
+104  4  5  4  5  4  4  3  5  4  6      5  –    –    1  6 (23)    9
+105  5  2  3  4  2  3  4  3  5  3      3  –    2    6
+106  6  6  6  6  6  6  6  6  6  5      6  –    –    –       –    1   10
+107  1  1  1  1  1  1  1  2  1  1      1  9
+108  2  4  5  2  5  5  5  4  3  4      4  –    2    3  6 (19)
 
 Gesamt
-Nr.  Paar  LW  Summe  Platz  Regel
----  ----  --  -----  -----  -----
-107         1      1     1.
-103         2      2     2.
-105         3      3     3.
-108         4      4     4.
-104         5      5     5.
-106         6      6     6.
+Nr.  Platz  Summe  LW  Regel
+---  -----  -----  --  -----
+107     1.      1   1
+103     2.      2   2
+105     3.      3   3
+108     4.      4   4
+104     5.      5   5
+106     6.      6   6
 
-Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J
-Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 6); in Klammern die Summe dieser Plätze bei gleicher Mehrheit. Gesamtplatz nach Skating-System (Regeln 9–11).
+LW = LW
+Wertungsrichter: A WR A; B WR B; C WR C; D WR D; E WR E; F WR F; G WR G; H WR H; I WR I; J WR J
+In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
+Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter das Paar auf diesen oder einen besseren Platz gesetzt haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze, ein Strich heißt: kein Wertungsrichter.
+R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel 10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -1137,14 +1221,19 @@ Stand: 01.12.2026, 12:00 Uhr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zufall – Vorrunde – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Vorrunde</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
 <h1>Zufall – Vorrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
 <div><dt>Paare</dt><dd>10</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>6 je Wertungsrichter und Tanz</dd></div>
@@ -1156,22 +1245,28 @@ Stand: 01.12.2026, 12:00 Uhr
 <table class="liste eng">
 <caption>Kreuze je Paar</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th><th scope="col">Weiter</th></tr>
+<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl">Kreuze</th><th scope="col" class="ausgang">Platz</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th></tr>
 </thead>
 <tbody>
-<tr id="t1-r1-105" class="weiter"><th scope="row" class="f1 zahl">105</th><td class="paar"></td><td class="zahl">10</td><td class="zahl">10</td><td>ja</td></tr>
-<tr id="t1-r1-107" class="weiter"><th scope="row" class="f1 zahl">107</th><td class="paar"></td><td class="zahl">10</td><td class="zahl">10</td><td>ja</td></tr>
-<tr id="t1-r1-106" class="weiter"><th scope="row" class="f1 zahl">106</th><td class="paar"></td><td class="zahl">9</td><td class="zahl">9</td><td>ja</td></tr>
-<tr id="t1-r1-108" class="weiter"><th scope="row" class="f1 zahl">108</th><td class="paar"></td><td class="zahl">9</td><td class="zahl">9</td><td>ja</td></tr>
-<tr id="t1-r1-103" class="weiter"><th scope="row" class="f1 zahl">103</th><td class="paar"></td><td class="zahl">7</td><td class="zahl">7</td><td>ja</td></tr>
-<tr id="t1-r1-104" class="weiter"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td class="zahl">3</td><td class="zahl">3</td><td>ja</td></tr>
-<tr id="t1-r1-109"><th scope="row" class="f1 zahl">109</th><td class="paar"></td><td class="zahl">2</td><td class="zahl">2</td><td></td></tr>
-<tr id="t1-r1-100"><th scope="row" class="f1 zahl">100</th><td class="paar"></td><td class="zahl">0</td><td class="zahl">0</td><td></td></tr>
-<tr id="t1-r1-101"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td class="zahl">0</td><td class="zahl">0</td><td></td></tr>
-<tr id="t1-r1-102"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td class="zahl">0</td><td class="zahl">0</td><td></td></tr>
+<tr class="gruppe"><th colspan="5" scope="colgroup"><span>weiter in die Endrunde</span></th></tr>
+<tr id="t1-r1-105" class="weiter"><th scope="row" class="f1 zahl">105</th><td class="paar"></td><td class="zahl">10</td><td class="ausgang">weiter</td><td class="zahl">10</td></tr>
+<tr id="t1-r1-107" class="weiter"><th scope="row" class="f1 zahl">107</th><td class="paar"></td><td class="zahl">10</td><td class="ausgang">weiter</td><td class="zahl">10</td></tr>
+<tr id="t1-r1-106" class="weiter"><th scope="row" class="f1 zahl">106</th><td class="paar"></td><td class="zahl">9</td><td class="ausgang">weiter</td><td class="zahl">9</td></tr>
+<tr id="t1-r1-108" class="weiter"><th scope="row" class="f1 zahl">108</th><td class="paar"></td><td class="zahl">9</td><td class="ausgang">weiter</td><td class="zahl">9</td></tr>
+<tr id="t1-r1-103" class="weiter"><th scope="row" class="f1 zahl">103</th><td class="paar"></td><td class="zahl">7</td><td class="ausgang">weiter</td><td class="zahl">7</td></tr>
+<tr id="t1-r1-104" class="weiter"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td class="zahl">3</td><td class="ausgang">weiter</td><td class="zahl">3</td></tr>
+<tr class="gruppe"><th colspan="5" scope="colgroup"><span>ausgeschieden</span></th></tr>
+<tr id="t1-r1-109" class="aus"><th scope="row" class="f1 zahl">109</th><td class="paar"></td><td class="zahl">2</td><td class="ausgang">7.</td><td class="zahl">2</td></tr>
+<tr id="t1-r1-100" class="aus"><th scope="row" class="f1 zahl">100</th><td class="paar"><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-101" class="aus"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-102" class="aus"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
 </tbody>
 </table>
 </div>
+<p class="hinweis">LW = LW</p>
+<details class="erklaerung"><summary>So liest man diese Seite</summary>
+<p>In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.</p>
+</details>
 <p class="hinweis">Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.</p>
 </section>
 <section aria-labelledby="einzel">
@@ -1180,41 +1275,24 @@ Stand: 01.12.2026, 12:00 Uhr
 <table class="liste eng">
 <caption>LW</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="mitte"><abbr title="WR A">A</abbr></th><th scope="col" class="mitte"><abbr title="WR B">B</abbr></th><th scope="col" class="mitte"><abbr title="WR C">C</abbr></th><th scope="col" class="mitte"><abbr title="WR D">D</abbr></th><th scope="col" class="mitte"><abbr title="WR E">E</abbr></th><th scope="col" class="mitte"><abbr title="WR F">F</abbr></th><th scope="col" class="mitte"><abbr title="WR G">G</abbr></th><th scope="col" class="mitte"><abbr title="WR H">H</abbr></th><th scope="col" class="mitte"><abbr title="WR I">I</abbr></th><th scope="col" class="mitte"><abbr title="WR J">J</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+<tr><th scope="col" class="f1 nr">Nr.</th><th scope="col" class="mitte"><abbr title="WR A">A</abbr></th><th scope="col" class="mitte"><abbr title="WR B">B</abbr></th><th scope="col" class="mitte"><abbr title="WR C">C</abbr></th><th scope="col" class="mitte"><abbr title="WR D">D</abbr></th><th scope="col" class="mitte"><abbr title="WR E">E</abbr></th><th scope="col" class="mitte"><abbr title="WR F">F</abbr></th><th scope="col" class="mitte"><abbr title="WR G">G</abbr></th><th scope="col" class="mitte"><abbr title="WR H">H</abbr></th><th scope="col" class="mitte"><abbr title="WR I">I</abbr></th><th scope="col" class="mitte"><abbr title="WR J">J</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row" class="f1 zahl">100</th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
-<tr><th scope="row" class="f1 zahl">101</th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
-<tr><th scope="row" class="f1 zahl">102</th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
-<tr><th scope="row" class="f1 zahl">103</th><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">7</td></tr>
-<tr><th scope="row" class="f1 zahl">104</th><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">3</td></tr>
-<tr><th scope="row" class="f1 zahl">105</th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">10</td></tr>
-<tr><th scope="row" class="f1 zahl">106</th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">9</td></tr>
-<tr><th scope="row" class="f1 zahl">107</th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">10</td></tr>
-<tr><th scope="row" class="f1 zahl">108</th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">9</td></tr>
-<tr><th scope="row" class="f1 zahl">109</th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="zahl">2</td></tr>
-<tr class="summe"><th scope="row" class="f1">Σ</th><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="zahl">50</td></tr>
+<tr><th scope="row" class="f1 nr">100 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
+<tr><th scope="row" class="f1 nr">101 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
+<tr><th scope="row" class="f1 nr">102 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
+<tr><th scope="row" class="f1 nr">103 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">7</td></tr>
+<tr><th scope="row" class="f1 nr">104 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">3</td></tr>
+<tr><th scope="row" class="f1 nr">105 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">10</td></tr>
+<tr><th scope="row" class="f1 nr">106 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">9</td></tr>
+<tr><th scope="row" class="f1 nr">107 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">10</td></tr>
+<tr><th scope="row" class="f1 nr">108 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">9</td></tr>
+<tr><th scope="row" class="f1 nr">109 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="zahl">2</td></tr>
+<tr class="summe"><th scope="row" class="f1 nr">Summe</th><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="zahl">50</td></tr>
 </tbody>
 </table>
 </div>
-<p class="hinweis">Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J</p>
-</section>
-<section aria-labelledby="ausgeschieden">
-<h2 id="ausgeschieden">Ausgeschiedene Paare</h2>
-<div class="rahmen" role="region" tabindex="0" aria-label="Ausgeschieden in der Vorrunde">
-<table class="liste">
-<caption>Ausgeschieden in der Vorrunde</caption>
-<thead>
-<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl">Kreuze</th></tr>
-</thead>
-<tbody>
-<tr id="t1-aus1-109"><td class="f1">7.</td><th scope="row" class="f2 zahl">109</th><td class="paar"></td><td class="zahl">2</td></tr>
-<tr id="t1-aus1-100"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"></td><td class="zahl">0</td></tr>
-<tr id="t1-aus1-101"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">101</th><td class="paar"></td><td class="zahl">0</td></tr>
-<tr id="t1-aus1-102"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">102</th><td class="paar"></td><td class="zahl">0</td></tr>
-</tbody>
-</table>
-</div>
+<p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J</p>
 </section>
 </main>
 <footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
@@ -1235,51 +1313,44 @@ Kreuze
 ------
 
 Kreuze je Paar
-Nr.  Paar / Verein  LW  Summe  Weiter
----  -------------  --  -----  ------
-105                 10     10  ja
-107                 10     10  ja
-106                  9      9  ja
-108                  9      9  ja
-103                  7      7  ja
-104                  3      3  ja
-109                  2      2
-100                  0      0
-101                  0      0
-102                  0      0
+Nr.  Paar / Verein                  Kreuze  Platz   LW
+---  -----------------------------  ------  ------  --
+— weiter in die Endrunde —
+105                                     10  weiter  10
+107                                     10  weiter  10
+106                                      9  weiter   9
+108                                      9  weiter   9
+103                                      7  weiter   7
+104                                      3  weiter   3
+— ausgeschieden —
+109                                      2  7.       2
+100  · nicht angetreten (Vorrunde)       0  8.–10.   0
+101                                      0  8.–10.   0
+102                                      0  8.–10.   0
 
+LW = LW
+In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
 Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.
 
 Kreuze je Wertungsrichter
 -------------------------
 
 LW
-Nr.  A  B  C  D  E  F  G  H  I  J  Summe
----  -  -  -  -  -  -  -  -  -  -  -----
-100                                    0
-101                                    0
-102                                    0
-103  ×     ×  ×        ×  ×  ×  ×      7
-104     ×           ×  ×               3
-105  ×  ×  ×  ×  ×  ×  ×  ×  ×  ×     10
-106  ×  ×  ×  ×  ×  ×     ×  ×  ×      9
-107  ×  ×  ×  ×  ×  ×  ×  ×  ×  ×     10
-108  ×  ×  ×  ×  ×  ×  ×     ×  ×      9
-109              ×        ×            2
-  Σ  5  5  5  5  5  5  5  5  5  5     50
+Nr.    A  B  C  D  E  F  G  H  I  J  Summe
+-----  -  -  -  -  -  -  -  -  -  -  -----
+100                                      0
+101                                      0
+102                                      0
+103    ×     ×  ×        ×  ×  ×  ×      7
+104       ×           ×  ×               3
+105    ×  ×  ×  ×  ×  ×  ×  ×  ×  ×     10
+106    ×  ×  ×  ×  ×  ×     ×  ×  ×      9
+107    ×  ×  ×  ×  ×  ×  ×  ×  ×  ×     10
+108    ×  ×  ×  ×  ×  ×  ×     ×  ×      9
+109                ×        ×            2
+Summe  5  5  5  5  5  5  5  5  5  5     50
 
-Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J
-
-Ausgeschiedene Paare
---------------------
-
-Ausgeschieden in der Vorrunde
-Platz   Nr.  Paar / Verein  Kreuze
-------  ---  -------------  ------
-7.      109                      2
-8.–10.  100                      0
-8.–10.  101                      0
-8.–10.  102                      0
+Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -1290,35 +1361,40 @@ Stand: 01.12.2026, 12:00 Uhr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zufall – Startliste – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Startliste</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
 <h1>Zufall – Startliste</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><span aria-current="page">Startliste</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><span aria-current="page">Startliste</span></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <div class="rahmen" role="region" tabindex="0" aria-label="Startliste">
 <table class="liste">
 <caption>Startliste</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col">Vermerk</th></tr>
+<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th></tr>
 </thead>
 <tbody>
-<tr id="t1-sl-100"><th scope="row" class="f1 zahl">100</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-101"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-102"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-103"><th scope="row" class="f1 zahl">103</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-104"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-105"><th scope="row" class="f1 zahl">105</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-106"><th scope="row" class="f1 zahl">106</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-107"><th scope="row" class="f1 zahl">107</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-108"><th scope="row" class="f1 zahl">108</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-109"><th scope="row" class="f1 zahl">109</th><td class="paar"></td><td></td></tr>
+<tr id="t1-sl-100"><th scope="row" class="f1 zahl">100</th><td class="paar"></td></tr>
+<tr id="t1-sl-101"><th scope="row" class="f1 zahl">101</th><td class="paar"></td></tr>
+<tr id="t1-sl-102"><th scope="row" class="f1 zahl">102</th><td class="paar"></td></tr>
+<tr id="t1-sl-103"><th scope="row" class="f1 zahl">103</th><td class="paar"></td></tr>
+<tr id="t1-sl-104"><th scope="row" class="f1 zahl">104</th><td class="paar"></td></tr>
+<tr id="t1-sl-105"><th scope="row" class="f1 zahl">105</th><td class="paar"></td></tr>
+<tr id="t1-sl-106"><th scope="row" class="f1 zahl">106</th><td class="paar"></td></tr>
+<tr id="t1-sl-107"><th scope="row" class="f1 zahl">107</th><td class="paar"></td></tr>
+<tr id="t1-sl-108"><th scope="row" class="f1 zahl">108</th><td class="paar"></td></tr>
+<tr id="t1-sl-109"><th scope="row" class="f1 zahl">109</th><td class="paar"></td></tr>
 </tbody>
 </table>
 </div>
-<p class="hinweis">10 Meldungen, davon 0 abgemeldet.</p>
+<p class="hinweis">10 Paare gemeldet.</p>
 </main>
 <footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
 </body>
@@ -1332,8 +1408,8 @@ Zufall – Startliste
 ===================
 
 Startliste
-Nr.  Paar / Verein  Vermerk
----  -------------  -------
+Nr.  Paar / Verein
+---  -------------
 100
 101
 102
@@ -1345,7 +1421,206 @@ Nr.  Paar / Verein  Vermerk
 108
 109
 
-10 Meldungen, davon 0 abgemeldet.
+10 Paare gemeldet.
+
+Stand: 01.12.2026, 12:00 Uhr
+
+=== html turnier-1-wertungen.html
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zufall – Wertungen je Paar – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="ergebnisse.css">
+</head>
+<body>
+<header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
+<nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Wertungen je Paar</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
+<main>
+<h1>Zufall – Wertungen je Paar</h1>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Wertungen je Paar</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten. Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.</p>
+<table class="liste karte" id="t1-w-107">
+<caption>Platz 1. · Nr. 107 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">1111111211</span></td><td class="zahl">1</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">ABCDEFGHIJ</span></td><td class="zahl">10</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-103">
+<caption>Platz 2. · Nr. 103 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">3323322122</span></td><td class="zahl">2</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDGHIJ</span></td><td class="zahl">7</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-105">
+<caption>Platz 3. · Nr. 105 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">5234234353</span></td><td class="zahl">3</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">ABCDEFGHIJ</span></td><td class="zahl">10</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-108">
+<caption>Platz 4. · Nr. 108 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">2452555434</span></td><td class="zahl">4</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFGIJ</span></td><td class="zahl">9</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-104">
+<caption>Platz 5. · Nr. 104 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">4545443546</span></td><td class="zahl">5</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BFG</span></td><td class="zahl">3</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-106">
+<caption>Platz 6. · Nr. 106 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">6666666665</span></td><td class="zahl">6</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFHIJ</span></td><td class="zahl">9</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-109">
+<caption>Platz 7. · Nr. 109 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">EH</span></td><td class="zahl">2</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-100">
+<caption>Platz 8.–10. · Nr. 100 ·  <span class="vermerk">(nicht angetreten (Vorrunde))</span></caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-101">
+<caption>Platz 8.–10. · Nr. 101 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-102">
+<caption>Platz 8.–10. · Nr. 102 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+</tbody>
+</table>
+<p class="hinweis">LW = LW</p>
+<p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J</p>
+<details class="erklaerung"><summary>So liest man diese Seite</summary>
+<p>In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.</p>
+<p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
+</details>
+</main>
+<footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
+</body>
+</html>
+
+=== html turnier-1-wertungen.txt
+Vergleichslauf
+01.01.2027
+
+Zufall – Wertungen je Paar
+==========================
+Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten. Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.
+
+Platz 1. · Nr. 107 ·
+Runde               LW  Summe
+-----  ---------------  -----
+ER      1 · 1111111211      1
+VR     10 · ABCDEFGHIJ     10
+
+Platz 2. · Nr. 103 ·
+Runde              LW  Summe
+-----  --------------  -----
+ER     2 · 3323322122      2
+VR        7 · ACDGHIJ      7
+
+Platz 3. · Nr. 105 ·
+Runde               LW  Summe
+-----  ---------------  -----
+ER      3 · 5234234353      3
+VR     10 · ABCDEFGHIJ     10
+
+Platz 4. · Nr. 108 ·
+Runde              LW  Summe
+-----  --------------  -----
+ER     4 · 2452555434      4
+VR      9 · ABCDEFGIJ      9
+
+Platz 5. · Nr. 104 ·
+Runde              LW  Summe
+-----  --------------  -----
+ER     5 · 4545443546      5
+VR            3 · BFG      3
+
+Platz 6. · Nr. 106 ·
+Runde              LW  Summe
+-----  --------------  -----
+ER     6 · 6666666665      6
+VR      9 · ABCDEFHIJ      9
+
+Platz 7. · Nr. 109 ·
+Runde      LW  Summe
+-----  ------  -----
+VR     2 · EH      2
+
+Platz 8.–10. · Nr. 100 · (nicht angetreten (Vorrunde))
+Runde   LW  Summe
+-----  ---  -----
+VR     0 ·      0
+
+Platz 8.–10. · Nr. 101 ·
+Runde   LW  Summe
+-----  ---  -----
+VR     0 ·      0
+
+Platz 8.–10. · Nr. 102 ·
+Runde   LW  Summe
+-----  ---  -----
+VR     0 ·      0
+
+LW = LW
+Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J
+In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
+In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -1356,45 +1631,51 @@ Stand: 01.12.2026, 12:00 Uhr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zufall – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <span aria-current="page">Zufall</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
 <h1>Zufall</h1>
 <dl class="angaben">
+<div><dt>Stand</dt><dd><span class="zustand z-fertig">abgeschlossen</span></dd></div>
 <div><dt>Klasse</dt><dd>Standard</dd></div>
 <div><dt>Turnierform</dt><dd>WDSF Open</dd></div>
-<div><dt>Regelwerk</dt><dd>WDSF Competition Rules 2027</dd></div>
 <div><dt>Tänze</dt><dd>LW</dd></div>
 <div><dt>Paare</dt><dd>10 gemeldet, 10 gestartet</dd></div>
-<div><dt>Stand</dt><dd><span class="zustand z-fertig">abgeschlossen</span></dd></div>
 </dl>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <section aria-labelledby="rangliste">
 <h2 id="rangliste">Ergebnis</h2>
 <div class="rahmen" role="region" tabindex="0" aria-label="Rangliste">
 <table class="liste">
 <caption>Rangliste</caption>
 <thead>
-<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col">Erreicht</th><th scope="col" class="zahl"><abbr title="Zahl der geschlagenen Teilnehmenden">Geschl.</abbr></th><th scope="col">Vermerk</th></tr>
+<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl umbruch">Paare geschlagen</th></tr>
 </thead>
 <tbody>
-<tr id="t1-nr-107"><td class="f1">1.</td><th scope="row" class="f2 zahl">107</th><td class="paar"></td><td>Endrunde</td><td class="zahl">9</td><td></td></tr>
-<tr id="t1-nr-103"><td class="f1">2.</td><th scope="row" class="f2 zahl">103</th><td class="paar"></td><td>Endrunde</td><td class="zahl">8</td><td></td></tr>
-<tr id="t1-nr-105"><td class="f1">3.</td><th scope="row" class="f2 zahl">105</th><td class="paar"></td><td>Endrunde</td><td class="zahl">7</td><td></td></tr>
-<tr id="t1-nr-108"><td class="f1">4.</td><th scope="row" class="f2 zahl">108</th><td class="paar"></td><td>Endrunde</td><td class="zahl">6</td><td></td></tr>
-<tr id="t1-nr-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="paar"></td><td>Endrunde</td><td class="zahl">5</td><td></td></tr>
-<tr id="t1-nr-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="paar"></td><td>Endrunde</td><td class="zahl">4</td><td></td></tr>
-<tr id="t1-nr-109"><td class="f1">7.</td><th scope="row" class="f2 zahl">109</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">3</td><td></td></tr>
-<tr id="t1-nr-100"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">0</td><td>nicht angetreten (Vorrunde)</td></tr>
-<tr id="t1-nr-101"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">101</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">0</td><td></td></tr>
-<tr id="t1-nr-102"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">102</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">0</td><td></td></tr>
+<tr class="gruppe"><th colspan="4" scope="colgroup"><span>Endrunde</span></th></tr>
+<tr id="t1-nr-107" class="platz1"><td class="f1">1.</td><th scope="row" class="f2 zahl">107</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-107"></a></td><td class="zahl">9</td></tr>
+<tr id="t1-nr-103" class="platz2"><td class="f1">2.</td><th scope="row" class="f2 zahl">103</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-103"></a></td><td class="zahl">8</td></tr>
+<tr id="t1-nr-105" class="platz3"><td class="f1">3.</td><th scope="row" class="f2 zahl">105</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-105"></a></td><td class="zahl">7</td></tr>
+<tr id="t1-nr-108"><td class="f1">4.</td><th scope="row" class="f2 zahl">108</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-108"></a></td><td class="zahl">6</td></tr>
+<tr id="t1-nr-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-104"></a></td><td class="zahl">5</td></tr>
+<tr id="t1-nr-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-106"></a></td><td class="zahl">4</td></tr>
+<tr class="gruppe"><th colspan="4" scope="colgroup"><span>ausgeschieden in der Vorrunde</span></th></tr>
+<tr id="t1-nr-109"><td class="f1">7.</td><th scope="row" class="f2 zahl">109</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-109"></a></td><td class="zahl">3</td></tr>
+<tr id="t1-nr-100"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-100"></a><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td></tr>
+<tr id="t1-nr-101"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">101</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-101"></a></td><td class="zahl">0</td></tr>
+<tr id="t1-nr-102"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">102</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-102"></a></td><td class="zahl">0</td></tr>
 </tbody>
 </table>
 </div>
-<p class="hinweis">Gleich viele Kreuze ergeben denselben Platzbereich.</p>
+<p class="hinweis">Ein Klick auf das Paar zeigt alle seine Wertungen.</p>
 </section>
 <section aria-labelledby="endrunde">
 <h2 id="endrunde">Endrunde</h2>
@@ -1402,22 +1683,26 @@ Stand: 01.12.2026, 12:00 Uhr
 <table class="liste eng">
 <caption>Plätze je Tanz</caption>
 <thead>
-<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="kurz">Paar</th><th scope="col" class="zahl">Summe</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th></tr>
 </thead>
 <tbody>
-<tr id="t1-er-107"><td class="f1">1.</td><th scope="row" class="f2 zahl">107</th><td class="paar"></td><td class="zahl">1</td><td class="zahl">1</td></tr>
-<tr id="t1-er-103"><td class="f1">2.</td><th scope="row" class="f2 zahl">103</th><td class="paar"></td><td class="zahl">2</td><td class="zahl">2</td></tr>
-<tr id="t1-er-105"><td class="f1">3.</td><th scope="row" class="f2 zahl">105</th><td class="paar"></td><td class="zahl">3</td><td class="zahl">3</td></tr>
-<tr id="t1-er-108"><td class="f1">4.</td><th scope="row" class="f2 zahl">108</th><td class="paar"></td><td class="zahl">4</td><td class="zahl">4</td></tr>
-<tr id="t1-er-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="paar"></td><td class="zahl">5</td><td class="zahl">5</td></tr>
-<tr id="t1-er-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="paar"></td><td class="zahl">6</td><td class="zahl">6</td></tr>
+<tr id="t1-er-107"><td class="f1">1.</td><th scope="row" class="f2 zahl">107</th><td class="kurz"></td><td class="zahl">1</td><td class="zahl">1</td></tr>
+<tr id="t1-er-103"><td class="f1">2.</td><th scope="row" class="f2 zahl">103</th><td class="kurz"></td><td class="zahl">2</td><td class="zahl">2</td></tr>
+<tr id="t1-er-105"><td class="f1">3.</td><th scope="row" class="f2 zahl">105</th><td class="kurz"></td><td class="zahl">3</td><td class="zahl">3</td></tr>
+<tr id="t1-er-108"><td class="f1">4.</td><th scope="row" class="f2 zahl">108</th><td class="kurz"></td><td class="zahl">4</td><td class="zahl">4</td></tr>
+<tr id="t1-er-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="kurz"></td><td class="zahl">5</td><td class="zahl">5</td></tr>
+<tr id="t1-er-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="kurz"></td><td class="zahl">6</td><td class="zahl">6</td></tr>
 </tbody>
 </table>
 </div>
 <p class="hinweis">LW = LW</p>
 </section>
+<details class="erklaerung"><summary>So liest man diese Seite</summary>
+<p>In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.</p>
+<p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
+</details>
 <section aria-labelledby="offizielle">
-<h2 id="offizielle">Offizielle</h2>
+<h2 id="offizielle">Turnierleitung und Wertungsrichter</h2>
 <div class="rahmen" role="region" tabindex="0" aria-label="Wertungsrichter">
 <table class="liste">
 <caption>Wertungsrichter</caption>
@@ -1439,6 +1724,7 @@ Stand: 01.12.2026, 12:00 Uhr
 </table>
 </div>
 </section>
+<p class="hinweis">Regelwerk: <span>WDSF Competition Rules 2027</span></p>
 </main>
 <footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
 </body>
@@ -1450,49 +1736,52 @@ Vergleichslauf
 
 Zufall
 ======
+Stand: abgeschlossen
 Klasse: Standard
 Turnierform: WDSF Open
-Regelwerk: WDSF Competition Rules 2027
 Tänze: LW
 Paare: 10 gemeldet, 10 gestartet
-Stand: abgeschlossen
 
 Ergebnis
 --------
 
 Rangliste
-Platz   Nr.  Paar / Verein  Erreicht  Geschl.  Vermerk
-------  ---  -------------  --------  -------  ---------------------------
-1.      107                 Endrunde        9
-2.      103                 Endrunde        8
-3.      105                 Endrunde        7
-4.      108                 Endrunde        6
-5.      104                 Endrunde        5
-6.      106                 Endrunde        4
-7.      109                 Vorrunde        3
-8.–10.  100                 Vorrunde        0  nicht angetreten (Vorrunde)
-8.–10.  101                 Vorrunde        0
-8.–10.  102                 Vorrunde        0
+Platz   Nr.  Paar / Verein                  Paare geschlagen
+------  ---  -----------------------------  ----------------
+— Endrunde —
+1.      107                                                9
+2.      103                                                8
+3.      105                                                7
+4.      108                                                6
+5.      104                                                5
+6.      106                                                4
+— ausgeschieden in der Vorrunde —
+7.      109                                                3
+8.–10.  100  · nicht angetreten (Vorrunde)                 0
+8.–10.  101                                                0
+8.–10.  102                                                0
 
-Gleich viele Kreuze ergeben denselben Platzbereich.
+Ein Klick auf das Paar zeigt alle seine Wertungen.
 
 Endrunde
 --------
 
 Plätze je Tanz
-Platz  Nr.  Paar / Verein  LW  Summe
------  ---  -------------  --  -----
-1.     107                  1      1
-2.     103                  2      2
-3.     105                  3      3
-4.     108                  4      4
-5.     104                  5      5
-6.     106                  6      6
+Platz  Nr.  Paar  Summe  LW
+-----  ---  ----  -----  --
+1.     107            1   1
+2.     103            2   2
+3.     105            3   3
+4.     108            4   4
+5.     104            5   5
+6.     106            6   6
 
 LW = LW
+In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
+In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
 
-Offizielle
-----------
+Turnierleitung und Wertungsrichter
+----------------------------------
 
 Wertungsrichter
 Kennung  Name  Verein
@@ -1507,6 +1796,8 @@ G        WR G
 H        WR H
 I        WR I
 J        WR J
+
+Regelwerk: WDSF Competition Rules 2027
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -2995,16 +3286,22 @@ Stand: 01.12.2026, 12:00 Uhr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
-<h1>Vergleichslauf</h1>
+<h1>Turniere und Ergebnisse</h1>
+<nav class="unterseiten" aria-label="Weitere Seiten"><ul><li><a href="paare.html">Alle Paare A–Z</a></li></ul></nav>
 <section>
-<h2>Ohne Datum</h2>
+<h2 id="tag-ohne">Ohne Datum</h2>
 <ul class="turniere">
-<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span></a></li>
+<li><a href="turnier-1.html"><span class="zeit"></span> <span class="name">Zufall</span> <span class="zustand z-fertig">abgeschlossen</span> <span class="info">10 am Start · Platz 1: </span></a></li>
 </ul>
 </section>
 </main>
@@ -3016,12 +3313,79 @@ Stand: 01.12.2026, 12:00 Uhr
 Vergleichslauf
 01.01.2027
 
-Vergleichslauf
-==============
+Turniere und Ergebnisse
+=======================
 
 Ohne Datum
 ----------
-  Zufall  abgeschlossen
+  Zufall  abgeschlossen  10 am Start · Platz 1:
+
+Stand: 01.12.2026, 12:00 Uhr
+
+=== html paare.html
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alle Paare A–Z – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="ergebnisse.css">
+</head>
+<body>
+<header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
+<nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <span aria-current="page">Alle Paare A–Z</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
+<main>
+<h1>Alle Paare A–Z</h1>
+<div class="rahmen" role="region" tabindex="0" aria-label="Alle Paare A–Z">
+<table class="liste">
+<caption>Alle Paare A–Z</caption>
+<thead>
+<tr><th scope="col" class="paar">Paar / Verein</th><th scope="col">Nr. und Turnier</th></tr>
+</thead>
+<tbody>
+<tr id="b-andere"><td class="paar"></td><td class="ziele"><strong>100</strong> <a href="turnier-1.html#t1-nr-100">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>101</strong> <a href="turnier-1.html#t1-nr-101">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>102</strong> <a href="turnier-1.html#t1-nr-102">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>103</strong> <a href="turnier-1.html#t1-nr-103">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>104</strong> <a href="turnier-1.html#t1-nr-104">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>105</strong> <a href="turnier-1.html#t1-nr-105">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>106</strong> <a href="turnier-1.html#t1-nr-106">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>107</strong> <a href="turnier-1.html#t1-nr-107">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>108</strong> <a href="turnier-1.html#t1-nr-108">Zufall</a></td></tr>
+<tr><td class="paar"></td><td class="ziele"><strong>109</strong> <a href="turnier-1.html#t1-nr-109">Zufall</a></td></tr>
+</tbody>
+</table>
+</div>
+</main>
+<footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
+</body>
+</html>
+
+=== html paare.txt
+Vergleichslauf
+01.01.2027
+
+Alle Paare A–Z
+==============
+
+Alle Paare A–Z
+Paar / Verein  Nr. und Turnier
+-------------  ---------------
+               100 Zufall
+               101 Zufall
+               102 Zufall
+               103 Zufall
+               104 Zufall
+               105 Zufall
+               106 Zufall
+               107 Zufall
+               108 Zufall
+               109 Zufall
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -3032,27 +3396,32 @@ Stand: 01.12.2026, 12:00 Uhr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zufall – Wertungstabelle Endrunde – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Wertungstabelle Endrunde</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
 <h1>Zufall – Wertungstabelle Endrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><span aria-current="page">Wertungstabelle Endrunde</span></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><span aria-current="page">Wertungstabelle Endrunde</span></li></ul></nav>
 <div class="rahmen" role="region" tabindex="0" aria-label="LW">
 <table class="liste eng">
 <caption>LW</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="mitte"><abbr title="WR A">A</abbr></th><th scope="col" class="mitte"><abbr title="WR B">B</abbr></th><th scope="col" class="mitte"><abbr title="WR C">C</abbr></th><th scope="col" class="mitte"><abbr title="WR D">D</abbr></th><th scope="col" class="mitte"><abbr title="WR E">E</abbr></th><th scope="col" class="mitte"><abbr title="WR F">F</abbr></th><th scope="col" class="mitte"><abbr title="WR G">G</abbr></th><th scope="col" class="mitte"><abbr title="WR H">H</abbr></th><th scope="col" class="mitte"><abbr title="WR I">I</abbr></th><th scope="col" class="mitte"><abbr title="WR J">J</abbr></th><th scope="col" class="mitte skat">1</th><th scope="col" class="mitte skat">1–2</th><th scope="col" class="mitte skat">1–3</th><th scope="col" class="mitte skat">1–4</th><th scope="col" class="mitte skat">1–5</th><th scope="col" class="mitte skat">1–6</th><th scope="col" class="zahl">Platz</th></tr>
+<tr><th scope="col" class="f1 nr">Nr.</th><th scope="col" class="mitte"><abbr title="WR A">A</abbr></th><th scope="col" class="mitte"><abbr title="WR B">B</abbr></th><th scope="col" class="mitte"><abbr title="WR C">C</abbr></th><th scope="col" class="mitte"><abbr title="WR D">D</abbr></th><th scope="col" class="mitte"><abbr title="WR E">E</abbr></th><th scope="col" class="mitte"><abbr title="WR F">F</abbr></th><th scope="col" class="mitte"><abbr title="WR G">G</abbr></th><th scope="col" class="mitte"><abbr title="WR H">H</abbr></th><th scope="col" class="mitte"><abbr title="WR I">I</abbr></th><th scope="col" class="mitte"><abbr title="WR J">J</abbr></th><th scope="col" class="zahl platz">Platz</th><th scope="col" class="mitte skat">1</th><th scope="col" class="mitte skat">1–2</th><th scope="col" class="mitte skat">1–3</th><th scope="col" class="mitte skat">1–4</th><th scope="col" class="mitte skat">1–5</th><th scope="col" class="mitte skat">1–6</th></tr>
 </thead>
 <tbody>
-<tr id="t1-d1-103"><th scope="row" class="f1 zahl">103</th><td class="mitte">3</td><td class="mitte">3</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">3</td><td class="mitte">2</td><td class="mitte">2</td><td class="mitte">1</td><td class="mitte">2</td><td class="mitte">2</td><td class="mitte skat">1</td><td class="mitte skat">6</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="zahl">2.</td></tr>
-<tr id="t1-d1-104"><th scope="row" class="f1 zahl">104</th><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">6</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">1</td><td class="mitte skat">6 (23)</td><td class="mitte skat">9</td><td class="mitte skat"></td><td class="zahl">5.</td></tr>
-<tr id="t1-d1-105"><th scope="row" class="f1 zahl">105</th><td class="mitte">5</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">5</td><td class="mitte">3</td><td class="mitte skat">–</td><td class="mitte skat">2</td><td class="mitte skat">6</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="zahl">3.</td></tr>
-<tr id="t1-d1-106"><th scope="row" class="f1 zahl">106</th><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">5</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">1</td><td class="mitte skat">10</td><td class="zahl">6.</td></tr>
-<tr id="t1-d1-107"><th scope="row" class="f1 zahl">107</th><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">2</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte skat">9</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="zahl">1.</td></tr>
-<tr id="t1-d1-108"><th scope="row" class="f1 zahl">108</th><td class="mitte">2</td><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">2</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte skat">–</td><td class="mitte skat">2</td><td class="mitte skat">3</td><td class="mitte skat">6 (19)</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="zahl">4.</td></tr>
+<tr id="t1-d1-103"><th scope="row" class="f1 nr">103 <span class="kurz"></span></th><td class="mitte">3</td><td class="mitte">3</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">3</td><td class="mitte">2</td><td class="mitte">2</td><td class="mitte">1</td><td class="mitte">2</td><td class="mitte">2</td><td class="zahl platz">2</td><td class="mitte skat">1</td><td class="mitte skat">6</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td></tr>
+<tr id="t1-d1-104"><th scope="row" class="f1 nr">104 <span class="kurz"></span></th><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">6</td><td class="zahl platz">5</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">1</td><td class="mitte skat">6 (23)</td><td class="mitte skat">9</td><td class="mitte skat"></td></tr>
+<tr id="t1-d1-105"><th scope="row" class="f1 nr">105 <span class="kurz"></span></th><td class="mitte">5</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte">2</td><td class="mitte">3</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">5</td><td class="mitte">3</td><td class="zahl platz">3</td><td class="mitte skat">–</td><td class="mitte skat">2</td><td class="mitte skat">6</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td></tr>
+<tr id="t1-d1-106"><th scope="row" class="f1 nr">106 <span class="kurz"></span></th><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">6</td><td class="mitte">5</td><td class="zahl platz">6</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">–</td><td class="mitte skat">1</td><td class="mitte skat">10</td></tr>
+<tr id="t1-d1-107"><th scope="row" class="f1 nr">107 <span class="kurz"></span></th><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">1</td><td class="mitte">2</td><td class="mitte">1</td><td class="mitte">1</td><td class="zahl platz">1</td><td class="mitte skat">9</td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td><td class="mitte skat"></td></tr>
+<tr id="t1-d1-108"><th scope="row" class="f1 nr">108 <span class="kurz"></span></th><td class="mitte">2</td><td class="mitte">4</td><td class="mitte">5</td><td class="mitte">2</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">4</td><td class="mitte">3</td><td class="mitte">4</td><td class="zahl platz">4</td><td class="mitte skat">–</td><td class="mitte skat">2</td><td class="mitte skat">3</td><td class="mitte skat">6 (19)</td><td class="mitte skat"></td><td class="mitte skat"></td></tr>
 </tbody>
 </table>
 </div>
@@ -3060,20 +3429,25 @@ Stand: 01.12.2026, 12:00 Uhr
 <table class="liste eng">
 <caption>Gesamt</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th><th scope="col" class="zahl">Platz</th><th scope="col">Regel</th></tr>
+<tr><th scope="col" class="f1 nr">Nr.</th><th scope="col" class="zahl platz">Platz</th><th scope="col" class="zahl">Summe</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th><th scope="col">Regel</th></tr>
 </thead>
 <tbody>
-<tr id="t1-g-107"><th scope="row" class="f1 zahl">107</th><td class="paar"></td><td class="zahl">1</td><td class="zahl">1</td><td class="zahl">1.</td><td></td></tr>
-<tr id="t1-g-103"><th scope="row" class="f1 zahl">103</th><td class="paar"></td><td class="zahl">2</td><td class="zahl">2</td><td class="zahl">2.</td><td></td></tr>
-<tr id="t1-g-105"><th scope="row" class="f1 zahl">105</th><td class="paar"></td><td class="zahl">3</td><td class="zahl">3</td><td class="zahl">3.</td><td></td></tr>
-<tr id="t1-g-108"><th scope="row" class="f1 zahl">108</th><td class="paar"></td><td class="zahl">4</td><td class="zahl">4</td><td class="zahl">4.</td><td></td></tr>
-<tr id="t1-g-104"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td class="zahl">5</td><td class="zahl">5</td><td class="zahl">5.</td><td></td></tr>
-<tr id="t1-g-106"><th scope="row" class="f1 zahl">106</th><td class="paar"></td><td class="zahl">6</td><td class="zahl">6</td><td class="zahl">6.</td><td></td></tr>
+<tr id="t1-g-107"><th scope="row" class="f1 nr">107 <span class="kurz"></span></th><td class="zahl platz">1.</td><td class="zahl">1</td><td class="zahl">1</td><td></td></tr>
+<tr id="t1-g-103"><th scope="row" class="f1 nr">103 <span class="kurz"></span></th><td class="zahl platz">2.</td><td class="zahl">2</td><td class="zahl">2</td><td></td></tr>
+<tr id="t1-g-105"><th scope="row" class="f1 nr">105 <span class="kurz"></span></th><td class="zahl platz">3.</td><td class="zahl">3</td><td class="zahl">3</td><td></td></tr>
+<tr id="t1-g-108"><th scope="row" class="f1 nr">108 <span class="kurz"></span></th><td class="zahl platz">4.</td><td class="zahl">4</td><td class="zahl">4</td><td></td></tr>
+<tr id="t1-g-104"><th scope="row" class="f1 nr">104 <span class="kurz"></span></th><td class="zahl platz">5.</td><td class="zahl">5</td><td class="zahl">5</td><td></td></tr>
+<tr id="t1-g-106"><th scope="row" class="f1 nr">106 <span class="kurz"></span></th><td class="zahl platz">6.</td><td class="zahl">6</td><td class="zahl">6</td><td></td></tr>
 </tbody>
 </table>
 </div>
-<p class="hinweis">Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J</p>
-<p class="hinweis">Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 6); in Klammern die Summe dieser Plätze bei gleicher Mehrheit. Gesamtplatz nach Skating-System (Regeln 9–11).</p>
+<p class="hinweis">LW = LW</p>
+<p class="hinweis">Wertungsrichter: A WR A; B WR B; C WR C; D WR D; E WR E; F WR F; G WR G; H WR H; I WR I; J WR J</p>
+<details class="erklaerung"><summary>So liest man diese Seite</summary>
+<p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
+<p>Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter das Paar auf diesen oder einen besseren Platz gesetzt haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze, ein Strich heißt: kein Wertungsrichter.</p>
+<p>R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel 10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.</p>
+</details>
 </main>
 <footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
 </body>
@@ -3087,27 +3461,30 @@ Zufall – Wertungstabelle Endrunde
 =================================
 
 LW
-Nr.  A  B  C  D  E  F  G  H  I  J  1  1–2  1–3     1–4  1–5  1–6  Platz
----  -  -  -  -  -  -  -  -  -  -  -  ---  ---  ------  ---  ---  -----
-103  3  3  2  3  3  2  2  1  2  2  1    6                            2.
-104  4  5  4  5  4  4  3  5  4  6  –    –    1  6 (23)    9          5.
-105  5  2  3  4  2  3  4  3  5  3  –    2    6                       3.
-106  6  6  6  6  6  6  6  6  6  5  –    –    –       –    1   10     6.
-107  1  1  1  1  1  1  1  2  1  1  9                                 1.
-108  2  4  5  2  5  5  5  4  3  4  –    2    3  6 (19)               4.
+Nr.  A  B  C  D  E  F  G  H  I  J  Platz  1  1–2  1–3     1–4  1–5  1–6
+---  -  -  -  -  -  -  -  -  -  -  -----  -  ---  ---  ------  ---  ---
+103  3  3  2  3  3  2  2  1  2  2      2  1    6
+104  4  5  4  5  4  4  3  5  4  6      5  –    –    1  6 (23)    9
+105  5  2  3  4  2  3  4  3  5  3      3  –    2    6
+106  6  6  6  6  6  6  6  6  6  5      6  –    –    –       –    1   10
+107  1  1  1  1  1  1  1  2  1  1      1  9
+108  2  4  5  2  5  5  5  4  3  4      4  –    2    3  6 (19)
 
 Gesamt
-Nr.  Paar  LW  Summe  Platz  Regel
----  ----  --  -----  -----  -----
-107         1      1     1.
-103         2      2     2.
-105         3      3     3.
-108         4      4     4.
-104         5      5     5.
-106         6      6     6.
+Nr.  Platz  Summe  LW  Regel
+---  -----  -----  --  -----
+107     1.      1   1
+103     2.      2   2
+105     3.      3   3
+108     4.      4   4
+104     5.      5   5
+106     6.      6   6
 
-Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J
-Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 6); in Klammern die Summe dieser Plätze bei gleicher Mehrheit. Gesamtplatz nach Skating-System (Regeln 9–11).
+LW = LW
+Wertungsrichter: A WR A; B WR B; C WR C; D WR D; E WR E; F WR F; G WR G; H WR H; I WR I; J WR J
+In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
+Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter das Paar auf diesen oder einen besseren Platz gesetzt haben. Wer zuerst die Mehrheit (6) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die Summe dieser Plätze, ein Strich heißt: kein Wertungsrichter.
+R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel 10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -3118,14 +3495,19 @@ Stand: 01.12.2026, 12:00 Uhr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zufall – Vorrunde – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Vorrunde</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
 <h1>Zufall – Vorrunde</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><span aria-current="page">Vorrunde</span></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <dl class="angaben">
 <div><dt>Paare</dt><dd>10</dd></div>
 <div><dt>Kreuzvorgabe</dt><dd>6 je Wertungsrichter und Tanz</dd></div>
@@ -3137,22 +3519,28 @@ Stand: 01.12.2026, 12:00 Uhr
 <table class="liste eng">
 <caption>Kreuze je Paar</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th><th scope="col">Weiter</th></tr>
+<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl">Kreuze</th><th scope="col" class="ausgang">Platz</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th></tr>
 </thead>
 <tbody>
-<tr id="t1-r1-105" class="weiter"><th scope="row" class="f1 zahl">105</th><td class="paar"></td><td class="zahl">10</td><td class="zahl">10</td><td>ja</td></tr>
-<tr id="t1-r1-107" class="weiter"><th scope="row" class="f1 zahl">107</th><td class="paar"></td><td class="zahl">10</td><td class="zahl">10</td><td>ja</td></tr>
-<tr id="t1-r1-106" class="weiter"><th scope="row" class="f1 zahl">106</th><td class="paar"></td><td class="zahl">9</td><td class="zahl">9</td><td>ja</td></tr>
-<tr id="t1-r1-108" class="weiter"><th scope="row" class="f1 zahl">108</th><td class="paar"></td><td class="zahl">9</td><td class="zahl">9</td><td>ja</td></tr>
-<tr id="t1-r1-103" class="weiter"><th scope="row" class="f1 zahl">103</th><td class="paar"></td><td class="zahl">7</td><td class="zahl">7</td><td>ja</td></tr>
-<tr id="t1-r1-104" class="weiter"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td class="zahl">3</td><td class="zahl">3</td><td>ja</td></tr>
-<tr id="t1-r1-109"><th scope="row" class="f1 zahl">109</th><td class="paar"></td><td class="zahl">2</td><td class="zahl">2</td><td></td></tr>
-<tr id="t1-r1-100"><th scope="row" class="f1 zahl">100</th><td class="paar"></td><td class="zahl">0</td><td class="zahl">0</td><td></td></tr>
-<tr id="t1-r1-101"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td class="zahl">0</td><td class="zahl">0</td><td></td></tr>
-<tr id="t1-r1-102"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td class="zahl">0</td><td class="zahl">0</td><td></td></tr>
+<tr class="gruppe"><th colspan="5" scope="colgroup"><span>weiter in die Endrunde</span></th></tr>
+<tr id="t1-r1-105" class="weiter"><th scope="row" class="f1 zahl">105</th><td class="paar"></td><td class="zahl">10</td><td class="ausgang">weiter</td><td class="zahl">10</td></tr>
+<tr id="t1-r1-107" class="weiter"><th scope="row" class="f1 zahl">107</th><td class="paar"></td><td class="zahl">10</td><td class="ausgang">weiter</td><td class="zahl">10</td></tr>
+<tr id="t1-r1-106" class="weiter"><th scope="row" class="f1 zahl">106</th><td class="paar"></td><td class="zahl">9</td><td class="ausgang">weiter</td><td class="zahl">9</td></tr>
+<tr id="t1-r1-108" class="weiter"><th scope="row" class="f1 zahl">108</th><td class="paar"></td><td class="zahl">9</td><td class="ausgang">weiter</td><td class="zahl">9</td></tr>
+<tr id="t1-r1-103" class="weiter"><th scope="row" class="f1 zahl">103</th><td class="paar"></td><td class="zahl">7</td><td class="ausgang">weiter</td><td class="zahl">7</td></tr>
+<tr id="t1-r1-104" class="weiter"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td class="zahl">3</td><td class="ausgang">weiter</td><td class="zahl">3</td></tr>
+<tr class="gruppe"><th colspan="5" scope="colgroup"><span>ausgeschieden</span></th></tr>
+<tr id="t1-r1-109" class="aus"><th scope="row" class="f1 zahl">109</th><td class="paar"></td><td class="zahl">2</td><td class="ausgang">7.</td><td class="zahl">2</td></tr>
+<tr id="t1-r1-100" class="aus"><th scope="row" class="f1 zahl">100</th><td class="paar"><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-101" class="aus"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
+<tr id="t1-r1-102" class="aus"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td class="zahl">0</td><td class="ausgang">8.–10.</td><td class="zahl">0</td></tr>
 </tbody>
 </table>
 </div>
+<p class="hinweis">LW = LW</p>
+<details class="erklaerung"><summary>So liest man diese Seite</summary>
+<p>In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.</p>
+</details>
 <p class="hinweis">Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.</p>
 </section>
 <section aria-labelledby="einzel">
@@ -3161,41 +3549,24 @@ Stand: 01.12.2026, 12:00 Uhr
 <table class="liste eng">
 <caption>LW</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="mitte"><abbr title="WR A">A</abbr></th><th scope="col" class="mitte"><abbr title="WR B">B</abbr></th><th scope="col" class="mitte"><abbr title="WR C">C</abbr></th><th scope="col" class="mitte"><abbr title="WR D">D</abbr></th><th scope="col" class="mitte"><abbr title="WR E">E</abbr></th><th scope="col" class="mitte"><abbr title="WR F">F</abbr></th><th scope="col" class="mitte"><abbr title="WR G">G</abbr></th><th scope="col" class="mitte"><abbr title="WR H">H</abbr></th><th scope="col" class="mitte"><abbr title="WR I">I</abbr></th><th scope="col" class="mitte"><abbr title="WR J">J</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+<tr><th scope="col" class="f1 nr">Nr.</th><th scope="col" class="mitte"><abbr title="WR A">A</abbr></th><th scope="col" class="mitte"><abbr title="WR B">B</abbr></th><th scope="col" class="mitte"><abbr title="WR C">C</abbr></th><th scope="col" class="mitte"><abbr title="WR D">D</abbr></th><th scope="col" class="mitte"><abbr title="WR E">E</abbr></th><th scope="col" class="mitte"><abbr title="WR F">F</abbr></th><th scope="col" class="mitte"><abbr title="WR G">G</abbr></th><th scope="col" class="mitte"><abbr title="WR H">H</abbr></th><th scope="col" class="mitte"><abbr title="WR I">I</abbr></th><th scope="col" class="mitte"><abbr title="WR J">J</abbr></th><th scope="col" class="zahl">Summe</th></tr>
 </thead>
 <tbody>
-<tr><th scope="row" class="f1 zahl">100</th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
-<tr><th scope="row" class="f1 zahl">101</th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
-<tr><th scope="row" class="f1 zahl">102</th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
-<tr><th scope="row" class="f1 zahl">103</th><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">7</td></tr>
-<tr><th scope="row" class="f1 zahl">104</th><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">3</td></tr>
-<tr><th scope="row" class="f1 zahl">105</th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">10</td></tr>
-<tr><th scope="row" class="f1 zahl">106</th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">9</td></tr>
-<tr><th scope="row" class="f1 zahl">107</th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">10</td></tr>
-<tr><th scope="row" class="f1 zahl">108</th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">9</td></tr>
-<tr><th scope="row" class="f1 zahl">109</th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="zahl">2</td></tr>
-<tr class="summe"><th scope="row" class="f1">Σ</th><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="zahl">50</td></tr>
+<tr><th scope="row" class="f1 nr">100 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
+<tr><th scope="row" class="f1 nr">101 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
+<tr><th scope="row" class="f1 nr">102 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">0</td></tr>
+<tr><th scope="row" class="f1 nr">103 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">7</td></tr>
+<tr><th scope="row" class="f1 nr">104 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="zahl">3</td></tr>
+<tr><th scope="row" class="f1 nr">105 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">10</td></tr>
+<tr><th scope="row" class="f1 nr">106 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">9</td></tr>
+<tr><th scope="row" class="f1 nr">107 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">10</td></tr>
+<tr><th scope="row" class="f1 nr">108 <span class="kurz"></span></th><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte">×</td><td class="mitte"></td><td class="mitte">×</td><td class="mitte">×</td><td class="zahl">9</td></tr>
+<tr><th scope="row" class="f1 nr">109 <span class="kurz"></span></th><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="mitte">×</td><td class="mitte"></td><td class="mitte"></td><td class="zahl">2</td></tr>
+<tr class="summe"><th scope="row" class="f1 nr">Summe</th><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="mitte">5</td><td class="zahl">50</td></tr>
 </tbody>
 </table>
 </div>
-<p class="hinweis">Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J</p>
-</section>
-<section aria-labelledby="ausgeschieden">
-<h2 id="ausgeschieden">Ausgeschiedene Paare</h2>
-<div class="rahmen" role="region" tabindex="0" aria-label="Ausgeschieden in der Vorrunde">
-<table class="liste">
-<caption>Ausgeschieden in der Vorrunde</caption>
-<thead>
-<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl">Kreuze</th></tr>
-</thead>
-<tbody>
-<tr id="t1-aus1-109"><td class="f1">7.</td><th scope="row" class="f2 zahl">109</th><td class="paar"></td><td class="zahl">2</td></tr>
-<tr id="t1-aus1-100"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"></td><td class="zahl">0</td></tr>
-<tr id="t1-aus1-101"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">101</th><td class="paar"></td><td class="zahl">0</td></tr>
-<tr id="t1-aus1-102"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">102</th><td class="paar"></td><td class="zahl">0</td></tr>
-</tbody>
-</table>
-</div>
+<p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J</p>
 </section>
 </main>
 <footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
@@ -3216,51 +3587,44 @@ Kreuze
 ------
 
 Kreuze je Paar
-Nr.  Paar / Verein  LW  Summe  Weiter
----  -------------  --  -----  ------
-105                 10     10  ja
-107                 10     10  ja
-106                  9      9  ja
-108                  9      9  ja
-103                  7      7  ja
-104                  3      3  ja
-109                  2      2
-100                  0      0
-101                  0      0
-102                  0      0
+Nr.  Paar / Verein                  Kreuze  Platz   LW
+---  -----------------------------  ------  ------  --
+— weiter in die Endrunde —
+105                                     10  weiter  10
+107                                     10  weiter  10
+106                                      9  weiter   9
+108                                      9  weiter   9
+103                                      7  weiter   7
+104                                      3  weiter   3
+— ausgeschieden —
+109                                      2  7.       2
+100  · nicht angetreten (Vorrunde)       0  8.–10.   0
+101                                      0  8.–10.   0
+102                                      0  8.–10.   0
 
+LW = LW
+In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
 Ausgefallene Paare erhalten ab dem betroffenen Tanz kein Kreuz.
 
 Kreuze je Wertungsrichter
 -------------------------
 
 LW
-Nr.  A  B  C  D  E  F  G  H  I  J  Summe
----  -  -  -  -  -  -  -  -  -  -  -----
-100                                    0
-101                                    0
-102                                    0
-103  ×     ×  ×        ×  ×  ×  ×      7
-104     ×           ×  ×               3
-105  ×  ×  ×  ×  ×  ×  ×  ×  ×  ×     10
-106  ×  ×  ×  ×  ×  ×     ×  ×  ×      9
-107  ×  ×  ×  ×  ×  ×  ×  ×  ×  ×     10
-108  ×  ×  ×  ×  ×  ×  ×     ×  ×      9
-109              ×        ×            2
-  Σ  5  5  5  5  5  5  5  5  5  5     50
+Nr.    A  B  C  D  E  F  G  H  I  J  Summe
+-----  -  -  -  -  -  -  -  -  -  -  -----
+100                                      0
+101                                      0
+102                                      0
+103    ×     ×  ×        ×  ×  ×  ×      7
+104       ×           ×  ×               3
+105    ×  ×  ×  ×  ×  ×  ×  ×  ×  ×     10
+106    ×  ×  ×  ×  ×  ×     ×  ×  ×      9
+107    ×  ×  ×  ×  ×  ×  ×  ×  ×  ×     10
+108    ×  ×  ×  ×  ×  ×  ×     ×  ×      9
+109                ×        ×            2
+Summe  5  5  5  5  5  5  5  5  5  5     50
 
-Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I, J WR J
-
-Ausgeschiedene Paare
---------------------
-
-Ausgeschieden in der Vorrunde
-Platz   Nr.  Paar / Verein  Kreuze
-------  ---  -------------  ------
-7.      109                      2
-8.–10.  100                      0
-8.–10.  101                      0
-8.–10.  102                      0
+Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -3271,35 +3635,40 @@ Stand: 01.12.2026, 12:00 Uhr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zufall – Startliste – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Startliste</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
 <h1>Zufall – Startliste</h1>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><span aria-current="page">Startliste</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><span aria-current="page">Startliste</span></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <div class="rahmen" role="region" tabindex="0" aria-label="Startliste">
 <table class="liste">
 <caption>Startliste</caption>
 <thead>
-<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col">Vermerk</th></tr>
+<tr><th scope="col" class="f1 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th></tr>
 </thead>
 <tbody>
-<tr id="t1-sl-100"><th scope="row" class="f1 zahl">100</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-101"><th scope="row" class="f1 zahl">101</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-102"><th scope="row" class="f1 zahl">102</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-103"><th scope="row" class="f1 zahl">103</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-104"><th scope="row" class="f1 zahl">104</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-105"><th scope="row" class="f1 zahl">105</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-106"><th scope="row" class="f1 zahl">106</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-107"><th scope="row" class="f1 zahl">107</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-108"><th scope="row" class="f1 zahl">108</th><td class="paar"></td><td></td></tr>
-<tr id="t1-sl-109"><th scope="row" class="f1 zahl">109</th><td class="paar"></td><td></td></tr>
+<tr id="t1-sl-100"><th scope="row" class="f1 zahl">100</th><td class="paar"></td></tr>
+<tr id="t1-sl-101"><th scope="row" class="f1 zahl">101</th><td class="paar"></td></tr>
+<tr id="t1-sl-102"><th scope="row" class="f1 zahl">102</th><td class="paar"></td></tr>
+<tr id="t1-sl-103"><th scope="row" class="f1 zahl">103</th><td class="paar"></td></tr>
+<tr id="t1-sl-104"><th scope="row" class="f1 zahl">104</th><td class="paar"></td></tr>
+<tr id="t1-sl-105"><th scope="row" class="f1 zahl">105</th><td class="paar"></td></tr>
+<tr id="t1-sl-106"><th scope="row" class="f1 zahl">106</th><td class="paar"></td></tr>
+<tr id="t1-sl-107"><th scope="row" class="f1 zahl">107</th><td class="paar"></td></tr>
+<tr id="t1-sl-108"><th scope="row" class="f1 zahl">108</th><td class="paar"></td></tr>
+<tr id="t1-sl-109"><th scope="row" class="f1 zahl">109</th><td class="paar"></td></tr>
 </tbody>
 </table>
 </div>
-<p class="hinweis">10 Meldungen, davon 0 abgemeldet.</p>
+<p class="hinweis">10 Paare gemeldet.</p>
 </main>
 <footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
 </body>
@@ -3313,8 +3682,8 @@ Zufall – Startliste
 ===================
 
 Startliste
-Nr.  Paar / Verein  Vermerk
----  -------------  -------
+Nr.  Paar / Verein
+---  -------------
 100
 101
 102
@@ -3326,7 +3695,206 @@ Nr.  Paar / Verein  Vermerk
 108
 109
 
-10 Meldungen, davon 0 abgemeldet.
+10 Paare gemeldet.
+
+Stand: 01.12.2026, 12:00 Uhr
+
+=== html turnier-1-wertungen.html
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zufall – Wertungen je Paar – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="ergebnisse.css">
+</head>
+<body>
+<header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
+<nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <a href="turnier-1.html">Zufall</a> › <span aria-current="page">Wertungen je Paar</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
+<main>
+<h1>Zufall – Wertungen je Paar</h1>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><a href="turnier-1.html">Ergebnis</a></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><span aria-current="page">Wertungen je Paar</span></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<p class="hinweis">Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten. Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.</p>
+<table class="liste karte" id="t1-w-107">
+<caption>Platz 1. · Nr. 107 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>1</strong><br><span class="einzeln">1111111211</span></td><td class="zahl">1</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">ABCDEFGHIJ</span></td><td class="zahl">10</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-103">
+<caption>Platz 2. · Nr. 103 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">3323322122</span></td><td class="zahl">2</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>7</strong><br><span class="einzeln">ACDGHIJ</span></td><td class="zahl">7</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-105">
+<caption>Platz 3. · Nr. 105 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">5234234353</span></td><td class="zahl">3</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>10</strong><br><span class="einzeln">ABCDEFGHIJ</span></td><td class="zahl">10</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-108">
+<caption>Platz 4. · Nr. 108 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>4</strong><br><span class="einzeln">2452555434</span></td><td class="zahl">4</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFGIJ</span></td><td class="zahl">9</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-104">
+<caption>Platz 5. · Nr. 104 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>5</strong><br><span class="einzeln">4545443546</span></td><td class="zahl">5</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>3</strong><br><span class="einzeln">BFG</span></td><td class="zahl">3</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-106">
+<caption>Platz 6. · Nr. 106 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Endrunde">ER</abbr></th><td class="mitte"><strong>6</strong><br><span class="einzeln">6666666665</span></td><td class="zahl">6</td></tr>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>9</strong><br><span class="einzeln">ABCDEFHIJ</span></td><td class="zahl">9</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-109">
+<caption>Platz 7. · Nr. 109 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>2</strong><br><span class="einzeln">EH</span></td><td class="zahl">2</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-100">
+<caption>Platz 8.–10. · Nr. 100 ·  <span class="vermerk">(nicht angetreten (Vorrunde))</span></caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-101">
+<caption>Platz 8.–10. · Nr. 101 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+</tbody>
+</table>
+<table class="liste karte" id="t1-w-102">
+<caption>Platz 8.–10. · Nr. 102 · </caption>
+<thead>
+<tr><th scope="col">Runde</th><th scope="col" class="mitte"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row"><abbr title="Vorrunde">VR</abbr></th><td class="mitte"><strong>0</strong><br><span class="einzeln"></span></td><td class="zahl">0</td></tr>
+</tbody>
+</table>
+<p class="hinweis">LW = LW</p>
+<p class="hinweis">Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J</p>
+<details class="erklaerung"><summary>So liest man diese Seite</summary>
+<p>In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.</p>
+<p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
+</details>
+</main>
+<footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
+</body>
+</html>
+
+=== html turnier-1-wertungen.txt
+Vergleichslauf
+01.01.2027
+
+Zufall – Wertungen je Paar
+==========================
+Kreuzrunden: Zahl der Kreuze, darunter die Wertungsrichter, die das Paar weiter sehen wollten. Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.
+
+Platz 1. · Nr. 107 ·
+Runde               LW  Summe
+-----  ---------------  -----
+ER      1 · 1111111211      1
+VR     10 · ABCDEFGHIJ     10
+
+Platz 2. · Nr. 103 ·
+Runde              LW  Summe
+-----  --------------  -----
+ER     2 · 3323322122      2
+VR        7 · ACDGHIJ      7
+
+Platz 3. · Nr. 105 ·
+Runde               LW  Summe
+-----  ---------------  -----
+ER      3 · 5234234353      3
+VR     10 · ABCDEFGHIJ     10
+
+Platz 4. · Nr. 108 ·
+Runde              LW  Summe
+-----  --------------  -----
+ER     4 · 2452555434      4
+VR      9 · ABCDEFGIJ      9
+
+Platz 5. · Nr. 104 ·
+Runde              LW  Summe
+-----  --------------  -----
+ER     5 · 4545443546      5
+VR            3 · BFG      3
+
+Platz 6. · Nr. 106 ·
+Runde              LW  Summe
+-----  --------------  -----
+ER     6 · 6666666665      6
+VR      9 · ABCDEFHIJ      9
+
+Platz 7. · Nr. 109 ·
+Runde      LW  Summe
+-----  ------  -----
+VR     2 · EH      2
+
+Platz 8.–10. · Nr. 100 · (nicht angetreten (Vorrunde))
+Runde   LW  Summe
+-----  ---  -----
+VR     0 ·      0
+
+Platz 8.–10. · Nr. 101 ·
+Runde   LW  Summe
+-----  ---  -----
+VR     0 ·      0
+
+Platz 8.–10. · Nr. 102 ·
+Runde   LW  Summe
+-----  ---  -----
+VR     0 ·      0
+
+LW = LW
+Wertungsrichter: A: WR A; B: WR B; C: WR C; D: WR D; E: WR E; F: WR F; G: WR G; H: WR H; I: WR I; J: WR J
+In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
+In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
 
 Stand: 01.12.2026, 12:00 Uhr
 
@@ -3337,45 +3905,51 @@ Stand: 01.12.2026, 12:00 Uhr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zufall – Vergleichslauf</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="robots" content="noindex">
 <link rel="stylesheet" href="ergebnisse.css">
 </head>
 <body>
 <header class="kopf"><div class="kopf-innen"><div><p class="kopf-titel"><a href="index.html">Vergleichslauf</a></p><p class="kopf-unter">01.01.2027</p></div></div></header>
+<div class="leiste">
 <nav class="brot" aria-label="Navigation"><a href="index.html">Übersicht</a> › <span aria-current="page">Zufall</span></nav>
+<p class="stand">Stand: 01.12.2026, 12:00 Uhr</p>
+</div>
 <main>
 <h1>Zufall</h1>
 <dl class="angaben">
+<div><dt>Stand</dt><dd><span class="zustand z-fertig">abgeschlossen</span></dd></div>
 <div><dt>Klasse</dt><dd>Standard</dd></div>
 <div><dt>Turnierform</dt><dd>WDSF Open</dd></div>
-<div><dt>Regelwerk</dt><dd>WDSF Competition Rules 2027</dd></div>
 <div><dt>Tänze</dt><dd>LW</dd></div>
 <div><dt>Paare</dt><dd>10 gemeldet, 10 gestartet</dd></div>
-<div><dt>Stand</dt><dd><span class="zustand z-fertig">abgeschlossen</span></dd></div>
 </dl>
-<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
+<nav class="unterseiten" aria-label="Seiten dieses Turniers"><ul><li><span aria-current="page">Ergebnis</span></li><li><a href="turnier-1-startliste.html">Startliste</a></li><li><a href="turnier-1-wertungen.html">Wertungen je Paar</a></li><li><a href="turnier-1-runde-1.html">Vorrunde</a></li><li><a href="turnier-1-endrunde.html">Wertungstabelle Endrunde</a></li></ul></nav>
 <section aria-labelledby="rangliste">
 <h2 id="rangliste">Ergebnis</h2>
 <div class="rahmen" role="region" tabindex="0" aria-label="Rangliste">
 <table class="liste">
 <caption>Rangliste</caption>
 <thead>
-<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col">Erreicht</th><th scope="col" class="zahl"><abbr title="Zahl der geschlagenen Teilnehmenden">Geschl.</abbr></th><th scope="col">Vermerk</th></tr>
+<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl umbruch">Paare geschlagen</th></tr>
 </thead>
 <tbody>
-<tr id="t1-nr-107"><td class="f1">1.</td><th scope="row" class="f2 zahl">107</th><td class="paar"></td><td>Endrunde</td><td class="zahl">9</td><td></td></tr>
-<tr id="t1-nr-103"><td class="f1">2.</td><th scope="row" class="f2 zahl">103</th><td class="paar"></td><td>Endrunde</td><td class="zahl">8</td><td></td></tr>
-<tr id="t1-nr-105"><td class="f1">3.</td><th scope="row" class="f2 zahl">105</th><td class="paar"></td><td>Endrunde</td><td class="zahl">7</td><td></td></tr>
-<tr id="t1-nr-108"><td class="f1">4.</td><th scope="row" class="f2 zahl">108</th><td class="paar"></td><td>Endrunde</td><td class="zahl">6</td><td></td></tr>
-<tr id="t1-nr-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="paar"></td><td>Endrunde</td><td class="zahl">5</td><td></td></tr>
-<tr id="t1-nr-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="paar"></td><td>Endrunde</td><td class="zahl">4</td><td></td></tr>
-<tr id="t1-nr-109"><td class="f1">7.</td><th scope="row" class="f2 zahl">109</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">3</td><td></td></tr>
-<tr id="t1-nr-100"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">0</td><td>nicht angetreten (Vorrunde)</td></tr>
-<tr id="t1-nr-101"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">101</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">0</td><td></td></tr>
-<tr id="t1-nr-102"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">102</th><td class="paar"></td><td>Vorrunde</td><td class="zahl">0</td><td></td></tr>
+<tr class="gruppe"><th colspan="4" scope="colgroup"><span>Endrunde</span></th></tr>
+<tr id="t1-nr-107" class="platz1"><td class="f1">1.</td><th scope="row" class="f2 zahl">107</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-107"></a></td><td class="zahl">9</td></tr>
+<tr id="t1-nr-103" class="platz2"><td class="f1">2.</td><th scope="row" class="f2 zahl">103</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-103"></a></td><td class="zahl">8</td></tr>
+<tr id="t1-nr-105" class="platz3"><td class="f1">3.</td><th scope="row" class="f2 zahl">105</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-105"></a></td><td class="zahl">7</td></tr>
+<tr id="t1-nr-108"><td class="f1">4.</td><th scope="row" class="f2 zahl">108</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-108"></a></td><td class="zahl">6</td></tr>
+<tr id="t1-nr-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-104"></a></td><td class="zahl">5</td></tr>
+<tr id="t1-nr-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-106"></a></td><td class="zahl">4</td></tr>
+<tr class="gruppe"><th colspan="4" scope="colgroup"><span>ausgeschieden in der Vorrunde</span></th></tr>
+<tr id="t1-nr-109"><td class="f1">7.</td><th scope="row" class="f2 zahl">109</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-109"></a></td><td class="zahl">3</td></tr>
+<tr id="t1-nr-100"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">100</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-100"></a><br><span class="vermerk">nicht angetreten (Vorrunde)</span></td><td class="zahl">0</td></tr>
+<tr id="t1-nr-101"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">101</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-101"></a></td><td class="zahl">0</td></tr>
+<tr id="t1-nr-102"><td class="f1">8.–10.</td><th scope="row" class="f2 zahl">102</th><td class="paar"><a href="turnier-1-wertungen.html#t1-w-102"></a></td><td class="zahl">0</td></tr>
 </tbody>
 </table>
 </div>
-<p class="hinweis">Gleich viele Kreuze ergeben denselben Platzbereich.</p>
+<p class="hinweis">Ein Klick auf das Paar zeigt alle seine Wertungen.</p>
 </section>
 <section aria-labelledby="endrunde">
 <h2 id="endrunde">Endrunde</h2>
@@ -3383,22 +3957,26 @@ Stand: 01.12.2026, 12:00 Uhr
 <table class="liste eng">
 <caption>Plätze je Tanz</caption>
 <thead>
-<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="paar">Paar / Verein</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th><th scope="col" class="zahl">Summe</th></tr>
+<tr><th scope="col" class="f1">Platz</th><th scope="col" class="f2 zahl">Nr.</th><th scope="col" class="kurz">Paar</th><th scope="col" class="zahl">Summe</th><th scope="col" class="zahl"><abbr title="LW">LW</abbr></th></tr>
 </thead>
 <tbody>
-<tr id="t1-er-107"><td class="f1">1.</td><th scope="row" class="f2 zahl">107</th><td class="paar"></td><td class="zahl">1</td><td class="zahl">1</td></tr>
-<tr id="t1-er-103"><td class="f1">2.</td><th scope="row" class="f2 zahl">103</th><td class="paar"></td><td class="zahl">2</td><td class="zahl">2</td></tr>
-<tr id="t1-er-105"><td class="f1">3.</td><th scope="row" class="f2 zahl">105</th><td class="paar"></td><td class="zahl">3</td><td class="zahl">3</td></tr>
-<tr id="t1-er-108"><td class="f1">4.</td><th scope="row" class="f2 zahl">108</th><td class="paar"></td><td class="zahl">4</td><td class="zahl">4</td></tr>
-<tr id="t1-er-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="paar"></td><td class="zahl">5</td><td class="zahl">5</td></tr>
-<tr id="t1-er-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="paar"></td><td class="zahl">6</td><td class="zahl">6</td></tr>
+<tr id="t1-er-107"><td class="f1">1.</td><th scope="row" class="f2 zahl">107</th><td class="kurz"></td><td class="zahl">1</td><td class="zahl">1</td></tr>
+<tr id="t1-er-103"><td class="f1">2.</td><th scope="row" class="f2 zahl">103</th><td class="kurz"></td><td class="zahl">2</td><td class="zahl">2</td></tr>
+<tr id="t1-er-105"><td class="f1">3.</td><th scope="row" class="f2 zahl">105</th><td class="kurz"></td><td class="zahl">3</td><td class="zahl">3</td></tr>
+<tr id="t1-er-108"><td class="f1">4.</td><th scope="row" class="f2 zahl">108</th><td class="kurz"></td><td class="zahl">4</td><td class="zahl">4</td></tr>
+<tr id="t1-er-104"><td class="f1">5.</td><th scope="row" class="f2 zahl">104</th><td class="kurz"></td><td class="zahl">5</td><td class="zahl">5</td></tr>
+<tr id="t1-er-106"><td class="f1">6.</td><th scope="row" class="f2 zahl">106</th><td class="kurz"></td><td class="zahl">6</td><td class="zahl">6</td></tr>
 </tbody>
 </table>
 </div>
 <p class="hinweis">LW = LW</p>
 </section>
+<details class="erklaerung"><summary>So liest man diese Seite</summary>
+<p>In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.</p>
+<p>In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.</p>
+</details>
 <section aria-labelledby="offizielle">
-<h2 id="offizielle">Offizielle</h2>
+<h2 id="offizielle">Turnierleitung und Wertungsrichter</h2>
 <div class="rahmen" role="region" tabindex="0" aria-label="Wertungsrichter">
 <table class="liste">
 <caption>Wertungsrichter</caption>
@@ -3420,6 +3998,7 @@ Stand: 01.12.2026, 12:00 Uhr
 </table>
 </div>
 </section>
+<p class="hinweis">Regelwerk: <span>WDSF Competition Rules 2027</span></p>
 </main>
 <footer class="fuss">Stand: 01.12.2026, 12:00 Uhr</footer>
 </body>
@@ -3431,49 +4010,52 @@ Vergleichslauf
 
 Zufall
 ======
+Stand: abgeschlossen
 Klasse: Standard
 Turnierform: WDSF Open
-Regelwerk: WDSF Competition Rules 2027
 Tänze: LW
 Paare: 10 gemeldet, 10 gestartet
-Stand: abgeschlossen
 
 Ergebnis
 --------
 
 Rangliste
-Platz   Nr.  Paar / Verein  Erreicht  Geschl.  Vermerk
-------  ---  -------------  --------  -------  ---------------------------
-1.      107                 Endrunde        9
-2.      103                 Endrunde        8
-3.      105                 Endrunde        7
-4.      108                 Endrunde        6
-5.      104                 Endrunde        5
-6.      106                 Endrunde        4
-7.      109                 Vorrunde        3
-8.–10.  100                 Vorrunde        0  nicht angetreten (Vorrunde)
-8.–10.  101                 Vorrunde        0
-8.–10.  102                 Vorrunde        0
+Platz   Nr.  Paar / Verein                  Paare geschlagen
+------  ---  -----------------------------  ----------------
+— Endrunde —
+1.      107                                                9
+2.      103                                                8
+3.      105                                                7
+4.      108                                                6
+5.      104                                                5
+6.      106                                                4
+— ausgeschieden in der Vorrunde —
+7.      109                                                3
+8.–10.  100  · nicht angetreten (Vorrunde)                 0
+8.–10.  101                                                0
+8.–10.  102                                                0
 
-Gleich viele Kreuze ergeben denselben Platzbereich.
+Ein Klick auf das Paar zeigt alle seine Wertungen.
 
 Endrunde
 --------
 
 Plätze je Tanz
-Platz  Nr.  Paar / Verein  LW  Summe
------  ---  -------------  --  -----
-1.     107                  1      1
-2.     103                  2      2
-3.     105                  3      3
-4.     108                  4      4
-5.     104                  5      5
-6.     106                  6      6
+Platz  Nr.  Paar  Summe  LW
+-----  ---  ----  -----  --
+1.     107            1   1
+2.     103            2   2
+3.     105            3   3
+4.     108            4   4
+5.     104            5   5
+6.     106            6   6
 
 LW = LW
+In Vor- und Zwischenrunden kreuzt jeder Wertungsrichter in jedem Tanz die Paare an, die er in der nächsten Runde sehen möchte. Die Paare mit den meisten Kreuzen kommen weiter. Gleich viele Kreuze ergeben einen geteilten Platz, zum Beispiel 7.–9.
+In der Endrunde setzt jeder Wertungsrichter die Paare in jedem Tanz auf die Plätze 1, 2, 3 und so weiter. Den Platz im Tanz entscheidet die Mehrheit der Wertungsrichter; 4,5 heißt: zwei Paare teilen sich Platz 4 und 5. Die Plätze aller Tänze werden zusammengezählt, die kleinste Summe gewinnt.
 
-Offizielle
-----------
+Turnierleitung und Wertungsrichter
+----------------------------------
 
 Wertungsrichter
 Kennung  Name  Verein
@@ -3488,6 +4070,8 @@ G        WR G
 H        WR H
 I        WR I
 J        WR J
+
+Regelwerk: WDSF Competition Rules 2027
 
 Stand: 01.12.2026, 12:00 Uhr
 

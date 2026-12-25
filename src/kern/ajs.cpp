@@ -180,6 +180,8 @@ int ajsWertAusEingabe(const std::string &roh)
     }
     if (!nurZiffern(e) || e.size() > 4)
         return -1;
+    if (e.size() > 1 && e.front() == '0')
+        return -1; // „05“: 0,5 oder 5? Lieber nachfragen als raten
     const int z = std::stoi(e);
     if (e.size() <= 2 && z <= 10)
         return z * 100;
