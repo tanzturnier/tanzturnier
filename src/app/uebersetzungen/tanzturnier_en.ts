@@ -303,6 +303,166 @@
         <source>Wertungsrichter</source>
         <translation>adjudicator</translation>
     </message>
+    <message>
+        <source>anwesend</source>
+        <translation>present</translation>
+    </message>
+    <message>
+        <source>fehlt entschuldigt</source>
+        <translation>absent, excused</translation>
+    </message>
+    <message>
+        <source>nicht erschienen</source>
+        <translation>did not appear</translation>
+    </message>
+    <message>
+        <source>zurückgezogen</source>
+        <translation>withdrawn</translation>
+    </message>
+    <message>
+        <source>disqualifiziert</source>
+        <translation>disqualified</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat keine WDSF-Nummer. Sie steht in den Turnierdaten.</source>
+        <translation>The competition has no WDSF number. It is part of the competition data.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist mit einem anderen kombiniert. Die Schnittstelle der WDSF kennt nur getrennte Wettbewerbe.</source>
+        <translation>The competition is combined with another one. The WDSF interface only knows separate competitions.</translation>
+    </message>
+    <message>
+        <source>Zu diesem Turnier fehlen die Kennungen der WDSF. Bitte zuerst „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ mit Offiziellen und Startliste ausführen.</source>
+        <translation>The WDSF identifiers for this competition are missing. Please first run “WDSF: import officials, start list and results …” with officials and start list.</translation>
+    </message>
+    <message>
+        <source>Die Kennungen der WDSF gehören zum Wettbewerb %1, das Turnier trägt die Nummer %2. Bitte Offizielle und Startliste neu übernehmen.</source>
+        <translation>The WDSF identifiers belong to competition %1, but the competition carries the number %2. Please take over officials and starting list again.</translation>
+    </message>
+    <message>
+        <source>%1: wird nicht gesendet, die WDSF führt diese Runde nicht.</source>
+        <translation>%1: is not sent, the WDSF does not keep this round.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat mehr als eine Endrunde. Die Schnittstelle der WDSF kennt nur eine.</source>
+        <translation>The competition has more than one final. The WDSF interface only knows one.</translation>
+    </message>
+    <message>
+        <source>%1: noch nicht vollständig gewertet, wird nicht gesendet.</source>
+        <translation>%1: not completely scored yet, is not sent.</translation>
+    </message>
+    <message>
+        <source>%1: Es sind nur Kreuzsummen erfasst. Die WDSF verlangt die Kreuze jedes Wertungsrichters.</source>
+        <translation>%1: Only mark totals have been entered. The WDSF requires the marks of each adjudicator.</translation>
+    </message>
+    <message>
+        <source>%1: wird erst gesendet, wenn die nächste Runde angelegt ist.</source>
+        <translation>%1: is only sent once the next round has been created.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat mehr als neun Runden vor der Endrunde. Die WDSF kennt dafür keinen Namen.</source>
+        <translation>The competition has more than nine rounds before the final. The WDSF has no name for that.</translation>
+    </message>
+    <message>
+        <source>Den Tanz „%1“ kann das Programm keinem Namen der WDSF zuordnen.</source>
+        <translation>The program cannot assign the dance “%1” to any WDSF name.</translation>
+    </message>
+    <message>
+        <source>Es gibt noch keine vollständig gewertete Runde.</source>
+        <translation>There is no completely scored round yet.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 ist bei der WDSF für diesen Wettbewerb nicht gemeldet oder noch nicht zugeordnet.</source>
+        <translation>Adjudicator %1 is not registered with the WDSF for this competition or has not been assigned yet.</translation>
+    </message>
+    <message>
+        <source>Nach der letzten Runde ist noch nicht entschieden, wer weiterkommt. Ihre Paare werden ohne Platz gesendet.</source>
+        <translation>After the last round it is not yet decided who advances. Its couples are sent without a place.</translation>
+    </message>
+    <message>
+        <source>Die Komponente „%1“ der absoluten Wertung kann das Programm der WDSF nicht zuordnen.</source>
+        <translation>The program cannot assign the component “%1” of the absolute judging system to the WDSF.</translation>
+    </message>
+    <message>
+        <source>%1: Es gibt Abzüge der Chairperson, sie ist aber keinem Offiziellen der WDSF zugeordnet.</source>
+        <translation>%1: There are reductions by the Chairperson, but the Chairperson is not assigned to any WDSF official.</translation>
+    </message>
+    <message>
+        <source>Abzüge der Chairperson gehen als eigene Wertung mit ihrer Kennung mit. Bitte auf der Seite der WDSF nachsehen.</source>
+        <translation>Reductions by the Chairperson are sent as a separate score with the Chairperson&apos;s identifier. Please check them on the WDSF website.</translation>
+    </message>
+    <message>
+        <source>Disqualifizierte Paare: Die WDSF löscht mit diesem Status Platz und Wertungen des Paares. Welchen Platz sie dort bekommen, beschreibt die Schnittstelle nicht.</source>
+        <translation>Disqualified couples: with this status the WDSF deletes the couple&apos;s place and scores. The interface does not describe which place they get there.</translation>
+    </message>
+    <message>
+        <source>%1 ist gemeldet, steht aber in keiner Runde; wird nicht gesendet.</source>
+        <translation>%1 is entered but is not in any round; is not sent.</translation>
+    </message>
+    <message>
+        <source>%1 hat bei der WDSF keine Kennung in diesem Wettbewerb. Bitte dort melden und die Startliste neu übernehmen.</source>
+        <translation>%1 has no WDSF identifier in this competition. Please register the starter there and take over the starting list again.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) hat bei der WDSF keine Kennung in diesem Wettbewerb; wird nicht gesendet.</source>
+        <translation>%1 (%2) has no WDSF identifier in this competition; is not sent.</translation>
+    </message>
+    <message>
+        <source>%1 teilt sich die Kennung der WDSF mit einem anderen Starter. Bitte die Startliste neu übernehmen.</source>
+        <translation>%1 shares its WDSF identifier with another starter. Please take over the starting list again.</translation>
+    </message>
+    <message>
+        <source>%1 (gesetzt)</source>
+        <translation>%1 (seeded)</translation>
+    </message>
+    <message>
+        <source>%1 ist in der Endrunde ausgefallen; gesendet werden ab dann die letzten Plätze, wie das Programm sie rechnet.</source>
+        <translation>%1 dropped out during the final; from then on the last places are sent, as calculated by the program.</translation>
+    </message>
+    <message>
+        <source>%1 ist in Runde %2 ausgefallen; für die Tänze ab dann werden keine Wertungen gesendet.</source>
+        <translation>%1 dropped out in round %2; no scores are sent for the dances from then on.</translation>
+    </message>
+    <message>
+        <source>Die Wertung „L“ (Lift) kennt die Schnittstelle nicht; gesendet wird der letzte Platz, wie das Programm ihn rechnet.</source>
+        <translation>The interface does not know the score “L” (lift); the last place is sent, as calculated by the program.</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2, Runden %3</source>
+        <translation>%1: place %2, rounds %3</translation>
+    </message>
+    <message>
+        <source>%1: noch ohne Platz, Runden %2</source>
+        <translation>%1: no place yet, rounds %2</translation>
+    </message>
+    <message>
+        <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
+        <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
+    </message>
+    <message>
+        <source>die WDSF führt keine Endrunde</source>
+        <translation>the WDSF has no final</translation>
+    </message>
+    <message>
+        <source>die Endrunde ist nicht übernommen</source>
+        <translation>the final was not imported</translation>
+    </message>
+    <message>
+        <source>in der Endrunde fehlen Wertungen</source>
+        <translation>marks are missing in the final</translation>
+    </message>
+    <message>
+        <source>%1 ist hier nicht gemeldet</source>
+        <translation>%1 is not registered here</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
+        <translation>adjudicators are missing in the list of officials</translation>
+    </message>
+    <message>
+        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
+        <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
+    </message>
 </context>
 <context>
     <name>Kern</name>
@@ -11546,6 +11706,14 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>next field; in the last field: accept the sheet if the marks or places are correct, and go to the next adjudicator</translation>
     </message>
     <message>
+        <source>WDSF: Ergebnisse &amp;hochladen …</source>
+        <translation>WDSF: &amp;Upload results …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen.</source>
+        <translation>Please first select the competition on the left whose results should go to the WDSF.</translation>
+    </message>
+    <message>
         <source>Jetzt aktualisieren</source>
         <translation>Update now</translation>
     </message>
@@ -19849,6 +20017,116 @@ On air it only applies from the next graphic.</translation>
         <source>Unter dieser Adresse antwortet etwas anderes als die WDSF.</source>
         <translation>Something other than the WDSF is answering at this address.</translation>
     </message>
+    <message>
+        <source>Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts gesendet.</source>
+        <translation>The WDSF certificate is not valid. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Die WDSF antwortet nicht. Ob die Daten angekommen sind, ist nicht sicher.</source>
+        <translation>The WDSF does not respond. It is not certain whether the data has arrived.</translation>
+    </message>
+    <message>
+        <source>Mit diesem Token erlaubt die WDSF diese Änderung nicht.</source>
+        <translation>The WDSF does not allow this change with this token.</translation>
+    </message>
+    <message>
+        <source>Die Adresse der WDSF leitet weiter. Die Daten wurden nicht übernommen.</source>
+        <translation>The WDSF address redirects. The data was not accepted.</translation>
+    </message>
+    <message>
+        <source>Das Senden an die WDSF ist abgeschaltet. Es wurde nichts gesendet.</source>
+        <translation>Sending to the WDSF is switched off. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Es fehlen Angaben für die WDSF. Es wurde nichts gesendet.</source>
+        <translation>Details for the WDSF are missing. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Die WDSF hat den Eintrag angenommen, aber keine Kennung genannt.</source>
+        <translation>The WDSF accepted the entry but did not return an identifier.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfHochladenDialog</name>
+    <message>
+        <source>Ergebnisse zur WDSF hochladen</source>
+        <translation>Upload results to the WDSF</translation>
+    </message>
+    <message>
+        <source>%1: Das Programm sendet je Paar Startnummer, Status, Platz und Wertungen und ersetzt damit, was bei der WDSF zu diesen Paaren steht. Der Wettbewerb wird nicht abgeschlossen.</source>
+        <translation>%1: For each couple the program sends start number, status, place and scores, replacing what the WDSF holds for these couples. The competition is not closed.</translation>
+    </message>
+    <message>
+        <source>Vorschau</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>Das Hochladen ist noch nicht möglich:</source>
+        <translation>Uploading is not possible yet:</translation>
+    </message>
+    <message>
+        <source>Bitte beachten:</source>
+        <translation>Please note:</translation>
+    </message>
+    <message>
+        <source>Das wird gesendet (Runden %1):</source>
+        <translation>This will be sent (rounds %1):</translation>
+    </message>
+    <message>
+        <source>Es gibt nichts zu senden.</source>
+        <translation>There is nothing to send.</translation>
+    </message>
+    <message>
+        <source>Ich habe die Vorschau geprüft; diese Angaben sollen zur WDSF.</source>
+        <translation>I have checked the preview; this data should go to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Zur WDSF senden</source>
+        <translation>Send to WDSF</translation>
+    </message>
+    <message>
+        <source>Ziel: %1, Wettbewerb %2</source>
+        <translation>Target: %1, competition %2</translation>
+    </message>
+    <message>
+        <source>Anhalten</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Sende …</source>
+        <translation>Sending …</translation>
+    </message>
+    <message>
+        <source>Fertig: Die WDSF hat alle %1 Einträge angenommen.</source>
+        <translation>Done: the WDSF accepted all %1 entries.</translation>
+    </message>
+    <message>
+        <source>Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Erneutes Senden ist gefahrlos möglich.</source>
+        <translation>Incomplete: the WDSF accepted %1 of %2 entries. It is safe to send again.</translation>
+    </message>
+    <message>
+        <source>… und %1 weitere</source>
+        <translation>… and %1 more</translation>
+    </message>
+    <message>
+        <source>Hält nach der laufenden Anfrage an …</source>
+        <translation>Stopping after the current request …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfHochlader</name>
+    <message>
+        <source>Es gibt nichts zu senden.</source>
+        <translation>There is nothing to send.</translation>
+    </message>
+    <message>
+        <source>Auf Wunsch abgebrochen.</source>
+        <translation>Stopped on request.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfLizenzDialog</name>
@@ -20378,36 +20656,8 @@ On air it only applies from the next graphic.</translation>
 <context>
     <name>tz::WdsfVeranstaltungslader</name>
     <message>
-        <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
-        <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
-    </message>
-    <message>
-        <source>%1 ist hier nicht gemeldet</source>
-        <translation>%1 is not registered here</translation>
-    </message>
-    <message>
-        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
-        <translation>adjudicators are missing in the list of officials</translation>
-    </message>
-    <message>
         <source>es fehlen Runden oder Wertungen</source>
         <translation>rounds or marks are missing</translation>
-    </message>
-    <message>
-        <source>die WDSF führt keine Endrunde</source>
-        <translation>the WDSF has no final</translation>
-    </message>
-    <message>
-        <source>die Endrunde ist nicht übernommen</source>
-        <translation>the final was not imported</translation>
-    </message>
-    <message>
-        <source>in der Endrunde fehlen Wertungen</source>
-        <translation>marks are missing in the final</translation>
-    </message>
-    <message>
-        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
-        <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
     </message>
     <message>
         <source>%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
@@ -20452,10 +20702,6 @@ On air it only applies from the next graphic.</translation>
 <context>
     <name>tz::WdsfZugangSeite</name>
     <message>
-        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts.</source>
-        <translation>With the API token the program reads competitions, start lists, officials, persons, couples and world rankings from the WDSF. Nothing is sent to the WDSF with it.</translation>
-    </message>
-    <message>
         <source>Zugangsdaten WDSF-API</source>
         <translation>WDSF API credentials</translation>
     </message>
@@ -20498,6 +20744,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
         <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
+    </message>
+    <message>
+        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Ergebnisse überträgt es damit nur, wenn man sie im Menü „Turnier“ ausdrücklich hochlädt.</source>
+        <translation>With the API token the program reads competitions, starting lists, officials, persons, couples and world rankings from the WDSF. It only transmits results when you explicitly upload them in the “Competition” menu.</translation>
     </message>
 </context>
 <context>
