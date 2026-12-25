@@ -5,10 +5,10 @@ qt.txt	Qt 6	LGPL-3.0-only	Linux, macOS, Windows
 qt-drittkomponenten.txt	Bestandteile von Qt (FreeType, HarfBuzz, PCRE2 …)	MIT, BSD, Zlib, FTL, Unicode-3.0 und andere	Linux, macOS, Windows
 LGPL-3.0.txt	GNU LGPL 3 (Qt, libidn2)	LGPL-3.0	Linux, macOS, Windows
 GPL-3.0.txt	GNU GPL 3 (Bezug der LGPL 3)	GPL-3.0	Linux, macOS, Windows
-openssl.txt	OpenSSL 3	Apache-2.0	macOS, Windows
-curl.txt	libcurl	curl	macOS, Windows
-libssh2.txt	libssh2	BSD-3-Clause	macOS, Windows
-zlib.txt	zlib	Zlib	macOS, Windows
+openssl.txt	OpenSSL 3	Apache-2.0	Linux, macOS, Windows
+curl.txt	libcurl	curl	Linux, macOS, Windows
+libssh2.txt	libssh2	BSD-3-Clause	Linux, macOS, Windows
+zlib.txt	zlib	Zlib	Linux, macOS, Windows
 nghttp2.txt	nghttp2	MIT	macOS, Windows
 nghttp3.txt	nghttp3	MIT	macOS
 ngtcp2.txt	ngtcp2	MIT	macOS

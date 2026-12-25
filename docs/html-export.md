@@ -227,7 +227,7 @@ Nach dem Export (von Hand oder automatisch nach jeder Runde) auf den Webserver d
 
 - FTPES gegen einen echten Server nicht erprobt (kein lokaler FTPS-Dienst ohne Zusatzinstallation); SFTP mit Kennwort (statt Schlüssel) nur über die Attrappe geprüft.
 - Bedienprüfung des Reiters „Hochladen“ am echten Bildschirm (Fingerabdruck-Dialog, Schlüsselbund-Abfrage beim ersten Lesen).
-- Linux: Das libcurl der Distribution muss SFTP über libssh2 können (manche Distributionen bauen es mit libssh; dann meldet das Programm „ohne SFTP über libssh2“ und lädt nicht hoch).
+- Linux: Das libcurl der Distribution muss SFTP über libssh2 können (manche Distributionen bauen es mit libssh; dann meldet das Programm „ohne SFTP über libssh2“ und lädt nicht hoch). `.rpm` und AppImage bringen ein passendes libcurl mit.
 - Hochladen von Hand während eines laufenden automatischen Exports ist ausgeschlossen (der Dialog wartet vorher).
 
 ## Aufbau des Exports

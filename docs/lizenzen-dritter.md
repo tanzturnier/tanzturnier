@@ -14,12 +14,15 @@ Vor einer Auslieferung den Paketinhalt (Bibliotheken im Ordner bzw. in `Contents
 | Bestandteil | Verwendung | Lizenz | Bemerkung |
 |---|---|---|---|
 | Qt 6 (Core, Gui, Widgets, PrintSupport, Network, WebSockets) | dynamisch gebunden, liegt den Paketen bei | LGPL 3 (oder kommerziell) | Lizenztext und Hinweis beilegen, Austausch der Bibliotheken möglich halten |
-| OpenSSL 3 | `src/netz`, Lizenzgenerator | Apache 2.0 | liegt den Paketen für macOS und Windows bei |
-| libcurl, libssh2 | Hochladen (optional) | curl-Lizenz, BSD-3-Clause | macOS und Windows mit zlib, nghttp2, unter macOS auch nghttp3, ngtcp2, zstd, Brotli, libidn2 (LGPL 3), gegebenenfalls librtmp (LGPL 2.1) |
+| OpenSSL 3 | `src/netz`, Lizenzgenerator | Apache 2.0 | liegt den Paketen für macOS und Windows bei, dem AppImage als Ersatz |
+| libcurl, libssh2 | Hochladen (optional) | curl-Lizenz, BSD-3-Clause | macOS und Windows mit zlib, nghttp2, unter macOS auch nghttp3, ngtcp2, zstd, Brotli, libidn2 (LGPL 3), gegebenenfalls librtmp (LGPL 2.1); `.rpm` und AppImage nur mit OpenSSL und zlib |
 | ICU, libb2, double-conversion, PCRE2, MD4C | Linux-Paket, mit Qt mitgenommen | Unicode-3.0, CC0, BSD-3-Clause, BSD-3-Clause, MIT | |
 | libjpeg-turbo | Linux-Paket, für das Qt-Bildformat JPEG | IJG und BSD-3-Clause | Text in `qt-drittkomponenten.txt` |
 | Microsoft-C++-Laufzeit | Windows | Microsoft Visual C++ Redistributable | Weitergabe erlaubt, kein eigener Hinweistext nötig |
-| libsecret | Passwortablage unter Linux (optional) | LGPL 2.1 oder neuer | kommt vom System |
+| libsecret | Passwortablage unter Linux (optional) | LGPL 2.1 oder neuer | kommt vom System, im AppImage als Ersatz |
+| Bibliotheken aus Debian 13 (glib, X11/xcb, CUPS, GnuTLS, Kerberos …) | nur AppImage, Ordner `ersatz/`, falls sie dem System fehlen | je Paket, meist LGPL oder MIT | Rechtehinweise der Debian-Pakete unter `Lizenzen/debian`, von `paket/linux/paket.sh` gesammelt; dynamisch gebunden |
+| Schrift Liberation Sans | nur AppImage, zum Drucken | SIL OFL 1.1 | Hinweis unter `Lizenzen/debian` |
+| libsquashfuse, Zstandard | Kopf des AppImage, statisch gebunden | BSD-2-Clause, BSD-3-Clause | LZO (GPL) ist bewusst nicht dabei |
 | Windows App SDK (WinUI 3) | Oberfläche unter Windows, Laufzeit liegt dem Paket bei | Lizenz von Microsoft | Bedingungen für die Weitergabe der Laufzeit beachten |
 | DeckLink-Kopfdateien | `src/extern/decklink` | siehe `src/extern/decklink/LIZENZ.txt` | Treiber wird zur Laufzeit geladen, liegt nicht bei |
 | NDI | `src/app/videondi.cpp`, Aufrufe nach den Kopfdateien des SDK | MIT (Kopfdateien) | Laufzeit liegt nicht bei. NDI ist eine Marke der Vizrt NDI AB |

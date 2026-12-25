@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Baut die Linux-Pakete: tanzturnier-<version>-linux-<arch>.tar.gz und, wo es
 # dpkg gibt, tanzturnier_<version>_<amd64|arm64>.deb (Debian 13, Ubuntu ab 25.04).
-# Stehen FTP-Daten in .env, geht das .deb für amd64 danach nach
-# download.tanzturnier.app und wird als Update angeboten (docs/updates.md);
+# Auf x86-64 dazu tanzturnier-<version>-1.x86_64.rpm (Fedora, openSUSE) und
+# tanzturnier-<version>-x86_64.AppImage, wo rpmbuild bzw. mksquashfs da sind.
+# Stehen FTP-Daten in .env, gehen .deb, .rpm und AppImage für amd64 danach nach
+# download.tanzturnier.app und werden als Update angeboten (docs/updates.md);
 # TANZTURNIER_HOCHLADEN=0 baut nur.
 #
 # Inhalt des .tar.gz: bin/tanzturnier, lib/ (Qt-Bibliotheken), plugins/ (Qt-Plugins),
@@ -12,6 +14,8 @@
 # libsecret vom System, wie OpenSSL für den Mehrplatzbetrieb: libcurl hat viele
 # eigene Abhängigkeiten (nghttp2/3, ngtcp2, libpsl, librtmp, LDAP, Kerberos …);
 # nur einen Teil mitzunehmen wäre brüchiger als keine. Debian 13: libcurl4t64.
+# .rpm und AppImage bringen dagegen ein schlankes libcurl mit libssh2 mit
+# (Dockerfile): Fedora und openSUSE bauen ihres ohne libssh2.
 #
 # Die Videoausgabe über die Grafikkarte nimmt OpenGL vom System; die nötigen
 # Qt-Plugins (xcbglintegrations, wayland-graphics-integration-client) sind dabei.
@@ -110,24 +114,16 @@ cp "$QUELLE/README.md" "$STAGE/README.md"
 ( cd "$BAU/stage" && tar --owner=0 --group=0 -czf "$ZIEL/$NAME.tar.gz" "$NAME" )
 echo "Paket: $ZIEL/$NAME.tar.gz ($(du -h "$ZIEL/$NAME.tar.gz" | cut -f1))"
 
-# --- .deb ------------------------------------------------------------------
+# --- Verzeichnisbaum für .deb und .rpm --------------------------------------
 # Gleicher Inhalt unter /usr/lib/tanzturnier, dazu Startbefehl, Menüeintrag und
 # Symbol. Qt bleibt im Paket: QRhi verlangt genau die Qt-Fassung des Baus.
-if ! command -v dpkg-deb >/dev/null || ! command -v dpkg-shlibdeps >/dev/null; then
-    echo "Kein .deb: dpkg-dev fehlt."
-    exit 0
-fi
-DEB_ARCH=$(dpkg --print-architecture)
-DEB="$ZIEL/tanzturnier_${VERSION}_$DEB_ARCH.deb"
-W="$BAU/stage/deb"
-P="$W/paket"
-mkdir -p "$W/debian" "$P/DEBIAN" "$P/usr/bin" "$P/usr/lib" "$P/usr/share/applications" \
-         "$P/usr/share/icons/hicolor/512x512/apps" "$P/usr/share/doc/tanzturnier"
-cp -a "$STAGE" "$P/usr/lib/tanzturnier"
-rm "$P/usr/lib/tanzturnier/tanzturnier" "$P/usr/lib/tanzturnier/README.md"
-ln -s ../lib/tanzturnier/bin/tanzturnier "$P/usr/bin/tanzturnier"
-cp "$QUELLE/paket/web/logo.png" "$P/usr/share/icons/hicolor/512x512/apps/tanzturnier.png"
-cat > "$P/usr/share/applications/tanzturnier.desktop" <<'EINTRAG'
+BAUM="$BAU/stage/baum"
+mkdir -p "$BAUM/usr/bin" "$BAUM/usr/lib" "$BAUM/usr/share/applications" "$BAUM/usr/share/icons/hicolor/512x512/apps"
+cp -a "$STAGE" "$BAUM/usr/lib/tanzturnier"
+rm "$BAUM/usr/lib/tanzturnier/tanzturnier" "$BAUM/usr/lib/tanzturnier/README.md"
+ln -s ../lib/tanzturnier/bin/tanzturnier "$BAUM/usr/bin/tanzturnier"
+cp "$QUELLE/paket/web/logo.png" "$BAUM/usr/share/icons/hicolor/512x512/apps/tanzturnier.png"
+cat > "$BAUM/usr/share/applications/tanzturnier.desktop" <<'EINTRAG'
 [Desktop Entry]
 Type=Application
 Name=Tanzturnier
@@ -138,51 +134,222 @@ Icon=tanzturnier
 Categories=Office;
 StartupWMClass=Tanzturnier
 EINTRAG
-cat > "$P/usr/share/doc/tanzturnier/copyright" <<'RECHTE'
+
+# Fertige Pakete: „<Ordner auf dem Server> <Datei>“. Hochgeladen wird erst, wenn
+# alle da sind, sonst stünden verschiedene Versionen auf der Download-Seite.
+FERTIG=()
+
+# --- .deb ------------------------------------------------------------------
+bau_deb() {
+    local DEB_ARCH DEB W P L DEPENDS SUGGESTS p
+    DEB_ARCH=$(dpkg --print-architecture)
+    DEB="$ZIEL/tanzturnier_${VERSION}_$DEB_ARCH.deb"
+    W="$BAU/stage/deb"
+    P="$W/paket"
+    mkdir -p "$W/debian" "$P/DEBIAN" "$P/usr"
+    cp -a "$BAUM/usr/." "$P/usr/"
+    mkdir -p "$P/usr/share/doc/tanzturnier"
+    cat > "$P/usr/share/doc/tanzturnier/copyright" <<'RECHTE'
 Tanzturnier steht unter der EUPL 1.2. Die Lizenztexte des Programms und der
 mitgelieferten Bestandteile liegen in /usr/lib/tanzturnier/Lizenzen.
 RECHTE
 
-# Abhängigkeiten aus den Binärdateien bestimmen. Das GTK-Design ist nur ein
-# Vorschlag, sonst zöge das Paket auf jedem System GTK nach.
-printf 'Source: tanzturnier\n\nPackage: tanzturnier\nArchitecture: any\n' > "$W/debian/control"
-L="$P/usr/lib/tanzturnier"
-mapfile -t PFLICHT < <(find "$L/bin/tanzturnier" "$L/lib" "$L/plugins" -type f \
-    \( -name tanzturnier -o -name '*.so*' \) -not -path '*/platformthemes/*')
-mapfile -t WAHL < <(find "$L/plugins" -type f -path '*/platformthemes/*.so')
-# Was im Paket liegt, darf es nicht vom System verlangen: libicu76 etwa gibt es
-# nur in Debian 13, damit wäre das Paket unter Ubuntu nicht installierbar.
-OHNE=()
-while read -r p; do OHNE+=("-x$p"); done < <(
-    for b in "$L"/lib/*.so*; do dpkg -S "*/$(basename "$b")" 2>/dev/null || true; done \
-        | sed 's/:.*//' | sort -u)
-( cd "$W" && dpkg-shlibdeps --ignore-missing-info "${OHNE[@]}" -l"$L/lib" -Tdebian/substvars \
-    -dDepends "${PFLICHT[@]}" -dSuggests "${WAHL[@]}" )
-feld() { sed -n "s/^shlibs:$1=//p" "$W/debian/substvars"; }
-DEPENDS=$(feld Depends)
-SUGGESTS=$(feld Suggests)
-[ -n "$DEPENDS" ] || { echo "Fehler: Abhängigkeiten des .deb nicht bestimmbar" >&2; exit 1; }
-{
-    echo "Package: tanzturnier"
-    echo "Version: $VERSION"
-    echo "Architecture: $DEB_ARCH"
-    echo "Maintainer: Tanzturnier (https://tanzturnier.app)"
-    echo "Installed-Size: $(du -sk "$P/usr" | cut -f1)"
-    # Gedruckt wird in Helvetica/Arial/Liberation Sans (docs/bauen.md).
-    echo "Depends: $DEPENDS, fonts-liberation, ca-certificates"
-    [ -z "$SUGGESTS" ] || echo "Suggests: $SUGGESTS"
-    echo "Section: misc"
-    echo "Priority: optional"
-    echo "Homepage: https://tanzturnier.app"
-    echo "Description: Turniersoftware für den Tanzsport"
-    echo " Veranstaltung, Check-in, Wertung, Skating und Druck nach TSO- und WDSF-Regelwerk."
-} > "$P/DEBIAN/control"
-dpkg-deb --root-owner-group --build "$P" "$DEB" >/dev/null
-echo "Paket: $DEB ($(du -h "$DEB" | cut -f1))"
+    # Abhängigkeiten aus den Binärdateien bestimmen. Das GTK-Design ist nur ein
+    # Vorschlag, sonst zöge das Paket auf jedem System GTK nach.
+    printf 'Source: tanzturnier\n\nPackage: tanzturnier\nArchitecture: any\n' > "$W/debian/control"
+    L="$P/usr/lib/tanzturnier"
+    mapfile -t PFLICHT < <(find "$L/bin/tanzturnier" "$L/lib" "$L/plugins" -type f \
+        \( -name tanzturnier -o -name '*.so*' \) -not -path '*/platformthemes/*')
+    mapfile -t WAHL < <(find "$L/plugins" -type f -path '*/platformthemes/*.so')
+    # Was im Paket liegt, darf es nicht vom System verlangen: libicu76 etwa gibt es
+    # nur in Debian 13, damit wäre das Paket unter Ubuntu nicht installierbar.
+    OHNE=()
+    while read -r p; do OHNE+=("-x$p"); done < <(
+        for b in "$L"/lib/*.so*; do dpkg -S "*/$(basename "$b")" 2>/dev/null || true; done \
+            | sed 's/:.*//' | sort -u)
+    ( cd "$W" && dpkg-shlibdeps --ignore-missing-info "${OHNE[@]}" -l"$L/lib" -Tdebian/substvars \
+        -dDepends "${PFLICHT[@]}" -dSuggests "${WAHL[@]}" )
+    DEPENDS=$(sed -n 's/^shlibs:Depends=//p' "$W/debian/substvars")
+    SUGGESTS=$(sed -n 's/^shlibs:Suggests=//p' "$W/debian/substvars")
+    [ -n "$DEPENDS" ] || { echo "Fehler: Abhängigkeiten des .deb nicht bestimmbar" >&2; exit 1; }
+    {
+        echo "Package: tanzturnier"
+        echo "Version: $VERSION"
+        echo "Architecture: $DEB_ARCH"
+        echo "Maintainer: Tanzturnier (https://tanzturnier.app)"
+        echo "Installed-Size: $(du -sk "$P/usr" | cut -f1)"
+        # Gedruckt wird in Helvetica/Arial/Liberation Sans (docs/bauen.md).
+        echo "Depends: $DEPENDS, fonts-liberation, ca-certificates"
+        [ -z "$SUGGESTS" ] || echo "Suggests: $SUGGESTS"
+        echo "Section: misc"
+        echo "Priority: optional"
+        echo "Homepage: https://tanzturnier.app"
+        echo "Description: Turniersoftware für den Tanzsport"
+        echo " Veranstaltung, Check-in, Wertung, Skating und Druck nach TSO- und WDSF-Regelwerk."
+    } > "$P/DEBIAN/control"
+    dpkg-deb --root-owner-group --build "$P" "$DEB" >/dev/null
+    echo "Paket: $DEB ($(du -h "$DEB" | cut -f1))"
+    FERTIG+=("linux-deb $DEB")
+}
+if command -v dpkg-deb >/dev/null && command -v dpkg-shlibdeps >/dev/null; then
+    bau_deb
+else
+    echo "Kein .deb: dpkg-dev fehlt."
+fi
+
+# --- Gemeinsames für .rpm und AppImage -------------------------------------
+CURL_SCHLANK=${CURL_SCHLANK:-/opt/curl-schlank/lib}
+
+# Schlankes libcurl und libssh2 in den lib-Ordner $1 legen.
+curl_dazu() {
+    cp -L "$CURL_SCHLANK/libcurl.so.4" "$1/libcurl.so.4"
+    cp -L "$(ldd "$CURL_SCHLANK/libcurl.so.4" | awk '$1 == "libssh2.so.1" {print $3}')" "$1/libssh2.so.1"
+    chmod 755 "$1/libcurl.so.4" "$1/libssh2.so.1"
+    strip --strip-unneeded "$1/libcurl.so.4" "$1/libssh2.so.1"
+    patchelf --set-rpath '$ORIGIN' "$1/libcurl.so.4" "$1/libssh2.so.1"
+}
+
+# Rechtehinweise der Debian-Pakete, aus denen die Dateien $2… stammen, nach $1.
+rechte_dazu() {
+    local ziel=$1 f p
+    shift
+    mkdir -p "$ziel"
+    for f in "$@"; do dpkg -S "*/$(basename "$f")" 2>/dev/null || true; done | sed 's/:.*//' | sort -u |
+        while read -r p; do
+            [ ! -e "/usr/share/doc/$p/copyright" ] || cp -L "/usr/share/doc/$p/copyright" "$ziel/$p.txt"
+        done
+}
+
+# Alle Binärdateien unter $1, ohne das GTK-Design (nur ein Vorschlag, siehe .deb).
+binaer() {
+    find "$1/bin/tanzturnier" "$1/lib" "$1/plugins" -type f \( -name tanzturnier -o -name '*.so*' \) \
+        -not -path '*/platformthemes/*'
+}
+
+# --- .rpm ------------------------------------------------------------------
+# Abhängigkeiten als SONAME (libX11.so.6()(64bit)): Diese Namen verstehen Fedora
+# und openSUSE gleich, Paketnamen unterscheiden sich. Selbst bestimmt statt von
+# rpmbuild: Das böte sonst das mitgelieferte Qt dem ganzen System an und verlangte
+# Symbolfassungen, die nur Debian vergibt.
+bau_rpm() {
+    local W="$BAU/stage/rpm" RPM="$ZIEL/tanzturnier-$VERSION-1.$ARCH.rpm" L
+    mkdir -p "$W/baum"
+    cp -a "$BAUM/usr" "$W/baum/"
+    L="$W/baum/usr/lib/tanzturnier"
+    curl_dazu "$L/lib"
+    rechte_dazu "$L/Lizenzen/debian" "$L"/lib/*.so*
+    mapfile -t BIN < <(binaer "$L")
+    {
+        echo "Name: tanzturnier"
+        echo "Version: $VERSION"
+        echo "Release: 1"
+        echo "Summary: Turniersoftware für den Tanzsport"
+        echo "License: EUPL-1.2"
+        echo "URL: https://tanzturnier.app"
+        echo "AutoReqProv: no"
+        # Gedruckt wird in Helvetica/Arial/Liberation Sans (docs/bauen.md);
+        # das Schriftpaket heißt bei Fedora anders als bei openSUSE.
+        echo "Requires: (liberation-sans-fonts or liberation-fonts)"
+        echo "Requires: ca-certificates"
+        for b in "${BIN[@]}"; do objdump -p "$b" | awk '/NEEDED/{print $2}'; done | sort -u |
+            while read -r so; do
+                case "$so" in ld-linux*) continue ;; esac
+                [ -e "$L/lib/$so" ] || echo "Requires: $so()(64bit)"
+            done
+        # Zu alte Systeme lehnt schon die Installation ab, nicht erst der Start.
+        for paar in GLIBC:libc.so.6 GLIBCXX:libstdc++.so.6 OPENSSL:libssl.so.3; do
+            f=$(for b in "${BIN[@]}"; do objdump -T "$b" 2>/dev/null; done | grep -v ' CURL_' |
+                grep -oE "\(${paar%%:*}_[0-9]+\.[0-9.]+\)" | tr -d '()' | sort -uV | tail -1)
+            [ -z "$f" ] || echo "Requires: ${paar#*:}($f)(64bit)"
+        done
+        echo "%description"
+        echo "Veranstaltung, Check-in, Wertung, Skating und Druck nach TSO- und WDSF-Regelwerk."
+        echo "%install"
+        echo "cp -a '$W/baum/.' '%{buildroot}/'"
+        echo "%files"
+        echo "%defattr(-,root,root,-)"
+        echo "/usr/bin/tanzturnier"
+        echo "/usr/lib/tanzturnier"
+        echo "/usr/share/applications/tanzturnier.desktop"
+        echo "/usr/share/icons/hicolor/512x512/apps/tanzturnier.png"
+    } > "$W/tanzturnier.spec"
+    rpmbuild -bb --quiet --target "$ARCH-linux" --define "_topdir $W" --define "_dbpath $W/db" --define "_rpmdir $W/aus" \
+        --define "__os_install_post %{nil}" --define "debug_package %{nil}" --define "_build_id_links none" \
+        --define "_binary_payload w19.zstdio" "$W/tanzturnier.spec"
+    cp "$W/aus/$ARCH/tanzturnier-$VERSION-1.$ARCH.rpm" "$RPM"
+    echo "Paket: $RPM ($(du -h "$RPM" | cut -f1))"
+    FERTIG+=("linux-rpm $RPM")
+}
+
+# --- AppImage ---------------------------------------------------------------
+# Kopf (appimage/laufzeit.c) + SquashFS. Bibliotheken, die das .deb vom System
+# verlangt, liegen unter ersatz/ und springen nur ein, wo sie fehlen
+# (appimage/apprun.c). Grafiktreiber (GL, EGL, DRM) kommen immer vom System.
+bau_appimage() {
+    local W="$BAU/stage/appimage" APP="$ZIEL/tanzturnier-$VERSION-$ARCH.AppImage" D lib so kennung
+    local WARN=(-O2 -Wall -Wextra -s)
+    D="$W/AppDir"
+    mkdir -p "$D/usr" "$D/ersatz" "$D/schriften"
+    cp -a "$BAUM/usr/lib/tanzturnier/." "$D/usr/"
+    # Ein Desktop-Programm läuft unter X11; die Treiber für Geräte ohne
+    # Fenstersystem zögen nur libinput, tslib und mehr nach.
+    rm -rf "$D/usr/plugins/generic"
+    rm -f "$D"/usr/plugins/platforms/lib{qeglfs,qlinuxfb,qvkkhrdisplay,qvnc,qminimalegl}.so "$D"/usr/lib/libQt6EglFS*
+    curl_dazu "$D/usr/lib"
+
+    mapfile -t BIN < <(binaer "$D/usr")
+    for b in "${BIN[@]}"; do ldd "$b" | awk '/=> \//{print $1, $3}'; done | sort -u |
+        grep -vE '^(ld-linux[^ ]*|lib(c|m|dl|rt|pthread|resolv|util|stdc\+\+|gcc_s|GL|GLX|GLdispatch|OpenGL|EGL|drm|gbm))\.so' |
+        while read -r so lib; do
+            [ ! -e "$D/usr/lib/$so" ] || continue
+            mkdir -p "$D/ersatz/$so"
+            cp -L "$lib" "$D/ersatz/$so/$so"
+        done
+    # libpxbackend sucht libproxy sonst nur in seinem eigenen Ordner.
+    find "$D/ersatz" -type f -exec patchelf --remove-rpath {} +
+
+    cp /usr/share/fonts/truetype/liberation/LiberationSans-*.ttf "$D/schriften/"
+    cat > "$D/schriften/fonts.conf" <<'SCHRIFT'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+  <dir prefix="relative">.</dir>
+  <cachedir prefix="xdg">fontconfig</cachedir>
+</fontconfig>
+SCHRIFT
+    rechte_dazu "$D/usr/Lizenzen/debian" "$D"/usr/lib/*.so* "$D"/ersatz/*/* "$D"/schriften/*.ttf libsquashfuse.a libzstd.a
+
+    cp "$BAUM/usr/share/applications/tanzturnier.desktop" "$D/"
+    cp "$QUELLE/paket/web/logo.png" "$D/tanzturnier.png"
+    ln -s tanzturnier.png "$D/.DirIcon"
+    gcc "${WARN[@]}" -o "$D/AppRun" "$QUELLE/paket/linux/appimage/apprun.c" -ldl
+
+    mksquashfs "$D" "$W/abbild" -noappend -all-root -no-xattrs -comp zstd -Xcompression-level 19 -b 256K \
+        -processors "$JOBS" -quiet -no-progress
+    kennung="$VERSION-$(sha256sum "$W/abbild" | cut -c1-16)"
+    gcc "${WARN[@]}" -DKENNUNG="\"$kennung\"" -o "$W/kopf" "$QUELLE/paket/linux/appimage/laufzeit.c" \
+        -Wl,-Bstatic -lsquashfuse -lzstd -Wl,-Bdynamic
+    # Kennzeichen „AI“, Typ 2: daran erkennen Dateimanager und AppImageLauncher das Format.
+    printf 'AI\002' | dd of="$W/kopf" bs=1 seek=8 conv=notrunc status=none
+    cat "$W/kopf" "$W/abbild" > "$APP"
+    chmod 755 "$APP"
+    echo "Paket: $APP ($(du -h "$APP" | cut -f1))"
+    FERTIG+=("linux-appimage $APP")
+}
 
 # Das Programm sucht unter Linux nur auf x86-64 nach Updates (updateSystem()).
-if [ "$DEB_ARCH" = amd64 ]; then
-    "$BAU/src/update/paketablage" --system linux-deb --version "$VERSION" "$DEB"
-else
-    echo "Hochladen: nur für amd64, das Paket bleibt auf diesem Rechner."
+if [ "$ARCH" != x86_64 ]; then
+    echo "Kein .rpm, kein AppImage, kein Hochladen: nur für x86-64."
+    exit 0
 fi
+if [ ! -e "$CURL_SCHLANK/libcurl.so.4" ]; then
+    echo "Kein .rpm und kein AppImage: schlankes libcurl fehlt (paket/linux/Dockerfile)."
+else
+    if command -v rpmbuild >/dev/null; then bau_rpm; else echo "Kein .rpm: rpmbuild fehlt."; fi
+    if command -v mksquashfs >/dev/null; then bau_appimage; else echo "Kein AppImage: squashfs-tools fehlt."; fi
+fi
+
+for f in "${FERTIG[@]}"; do
+    "$BAU/src/update/paketablage" --system "${f%% *}" --version "$VERSION" "${f#* }"
+done

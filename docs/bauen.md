@@ -7,7 +7,7 @@ Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
 | System | Bauen/Tests | Paket | Geprüft |
 |---|---|---|---|
 | macOS (arm64) | Preset `mac` | `paket/mac/paket.sh` → `.app` + DMG | ja |
-| Linux (Debian 13, aarch64 und x86_64, Container) | Preset `linux`, `paket/linux/pruefen.sh` | `paket/linux/paket.sh` → `.tar.gz`, `.deb` | ja, offscreen |
+| Linux (Debian 13, aarch64 und x86_64, Container) | Preset `linux`, `paket/linux/pruefen.sh` | `paket/linux/paket.sh` → `.tar.gz`, `.deb`, `.rpm`, AppImage | ja, offscreen und Xvfb |
 | Windows (MSVC / MinGW) | Presets `windows`, `windows-mingw` | `paket/windows/bauen.ps1` → ZIP | **nein** |
 | CI (GitHub Actions) | `.github/workflows/build.yml` | – | **nein** (nie ausgeführt) |
 
@@ -79,7 +79,7 @@ paket/linux/pruefen.sh paket amd64    # Pakete für x86_64, auf Apple Silicon em
 - Nur die Papiererfassung (Sekunden statt Minuten): `TANZTURNIER_SELBSTTEST_TEIL=erfassung` davor setzen; nur der Turnierablauf vom Start bis zum Abschluss mit 7 und 14 Paaren: `TANZTURNIER_SELBSTTEST_TEIL=ablauf`.
 - Läuft als normaler Benutzer. Als root scheitert der Selbsttest „Speichern in schreibgeschützten Ordner“, weil root dort schreiben darf; das ist kein Programmfehler.
 - Zweite Angabe `arm64` oder `amd64`, sonst die Architektur des Rechners.
-- `paket amd64` und `alles amd64` laden das `.deb` hoch, wenn FTP-Daten in `.env` stehen (`docs/updates.md`). Nur bauen: `TANZTURNIER_HOCHLADEN=0` davor.
+- `paket amd64` und `alles amd64` laden `.deb`, `.rpm` und AppImage hoch, sobald alle drei fertig sind, wenn FTP-Daten in `.env` stehen (`docs/updates.md`). Nur bauen: `TANZTURNIER_HOCHLADEN=0` davor.
 
 Paket:
 
@@ -94,10 +94,21 @@ paket/linux/paket.sh [Quelle] [Bauordner] [Zielordner]     # oder über pruefen.
   - Programm samt Qt unter `/usr/lib/tanzturnier`, Startbefehl `tanzturnier`, Menüeintrag und Symbol.
   - Abhängigkeiten bestimmt `dpkg-shlibdeps`. Was im Paket liegt (Qt, ICU, libjpeg …), verlangt es nicht vom System, sonst wäre es nur auf Debian 13 installierbar.
   - Ändert sich der Quellstand während des Baus, bricht `paket.sh` ab.
-- Kein AppImage: linuxdeploy müsste als fremdes Programm aus dem Netz geladen werden.
+- `.rpm` (2026-12-26, nur x86_64): `tanzturnier-<Version>-1.x86_64.rpm`, 28 MB, für Fedora und openSUSE. Gleicher Inhalt und gleiche Orte wie das `.deb`.
+  - Installieren: `sudo dnf install ./tanzturnier-….rpm` bzw. `sudo zypper install --allow-unsigned-rpm ./tanzturnier-….rpm`. Das Paket ist nicht unterschrieben.
+  - Abhängigkeiten stehen als Bibliotheksname im Paket (`libX11.so.6()(64bit)`), das lösen beide Distributionen auf. `paket.sh` bestimmt sie selbst; die Automatik von `rpmbuild` böte das mitgelieferte Qt dem ganzen System an.
+  - Mindestens glibc 2.38, libstdc++ aus GCC 13 und OpenSSL 3.2. Ältere Systeme lehnen die Installation ab.
+- AppImage (2026-12-26, nur x86_64): `tanzturnier-<Version>-x86_64.AppImage`, 47 MB. Ausführbar machen (`chmod +x`), starten. Mindestens glibc 2.38 und libstdc++ aus GCC 13 (z. B. Ubuntu 24.04, Mint 22).
+  - Entsteht nur mit Werkzeugen aus Debian (`mksquashfs`, `libsquashfuse`), ohne linuxdeploy und ohne die Laufzeit des AppImage-Projekts. Den Kopf der Datei bildet `paket/linux/appimage/laufzeit.c`.
+  - Statt sich einzuhängen (FUSE), packt es sich beim ersten Start nach `~/.cache/tanzturnier-appimage` aus (131 MB). Spätere Starts prüfen die Größe der Dateien und ersetzen fehlende. Fassungen, die nicht laufen, löscht der nächste Start einer anderen.
+  - `--appimage-extract` packt nach `./squashfs-root` aus, ohne zu starten.
+  - Bibliotheken, die das `.deb` vom System verlangt (glib, X11, CUPS, OpenSSL, libsecret …), liegen unter `ersatz/`. `AppRun` (`apprun.c`) nimmt daraus nur, was dem System fehlt; passt das nicht zusammen, alle. `TANZTURNIER_APPIMAGE_ZEIGEN=1` zeigt, welche. Grafiktreiber, glibc und libstdc++ kommen immer vom System.
+  - Liberation Sans zum Drucken ist dabei.
+- libcurl in `.rpm` und AppImage: Fedora baut es mit libssh, openSUSE ohne SSH, beides reicht nicht für SFTP. Das Dockerfile baut deshalb ein schlankes libcurl (OpenSSL, libssh2, zlib) aus dem Quelltextpaket von Debian; es liegt mit libssh2 im Paket. Sicherheitskorrekturen dafür kommen nur mit einer neuen Version von Tanzturnier. Das Docker-Image dazu neu bauen: `docker build --no-cache --platform linux/amd64 -t tanzturnier-linux-amd64 -f paket/linux/Dockerfile paket/linux`.
+- Geprüft 2026-12-26 in frischen Containern, x86_64 emuliert, je ein kurzer Start offscreen und unter Xvfb: `.rpm` auf Fedora 45, openSUSE Leap 16.1 und Tumbleweed; AppImage auf Ubuntu 24.04, Debian 13, Fedora 45 und openSUSE Leap 16.1, auch ohne Desktop-Bibliotheken. Nicht geprüft: SFTP gegen einen Server mit dem schlanken libcurl. Emuliert startet ein AppImage nur, wenn man die drei Kennbytes ab Stelle 8 nullt; das ist eine Grenze der Emulation.
 - Das Paket bringt Qt mit, nicht aber System­bibliotheken (Fenstersystem, Schrift, GL, libproxy, OpenSSL …). Auf einem normalen Desktop sind sie da; sonst genügen die Laufzeitpakete von Qt, z. B. Debian: `apt install libqt6gui6 libqt6widgets6 libqt6printsupport6 libqt6network6 libxkbcommon-x11-0 libxcb-cursor0`.
 - Geprüft: in einem frischen `debian:trixie-slim` (nur diese Laufzeitpakete, ohne Qt-Entwicklung) entpackt; `ldd` ohne „not found“, Qt-Bibliotheken kommen aus dem Paket, `--selbsttest` offscreen bestanden.
-- Nicht geprüft: Start mit echtem X11/Wayland-Fenster, Druck über CUPS, andere Distributionen. Die Bibliotheken stammen aus Debian 13; auf Systemen mit älterer glibc läuft das Paket nicht.
+- Nicht geprüft: Start auf echtem Bildschirm, Wayland (ohne Wayland-Plugin, also über XWayland), Druck über CUPS. Die Bibliotheken stammen aus Debian 13; auf Systemen mit älterer glibc läuft das Paket nicht.
 
 ## Windows (nicht geprüft)
 

@@ -87,7 +87,7 @@ Kennzeichnung in diesem Dokument:
 | Deutsche Bezeichner | Code, Kommentare und Oberfläche auf Deutsch, Namensraum `tz`. |
 | Fachkern ohne Qt | `src/kern` ist reines C++ ohne Qt-Abhängigkeit. |
 | OpenSSL ≥ 3.0 (libcrypto) | Pflicht seit 2026-12-19 für `src/netz`: erzeugt Schlüssel und Zertifikat für die verschlüsselte Mehrplatz-Verbindung (ADR-16). Fehlt es, bricht CMake mit Anleitung ab. macOS: Homebrew-Pfad über `brew --prefix openssl@3`. Lizenz: Apache 2.0; verträglich mit Qt unter LGPLv3/GPLv3. Beim Paketbau muss OpenSSL mitgeliefert werden: macOS `.app` mit `libcrypto`/`libssl` im Bundle (Qts TLS-Backend lädt `libssl` zur Laufzeit), Linux über die Systempakete oder im `.tar.gz`, Windows die OpenSSL-DLLs neben der `.exe`. Lizenztext und NOTICE beilegen. Noch nicht in `paket/` umgesetzt (R23). |
-| libcurl ≥ 7.84 mit libssh2 (optional) | Seit 2026-12-21 für das Hochladen der Webseiten (`src/upload`, ADR-20): SFTP über libssh2, FTPES über OpenSSL bzw. das TLS des Systems. CMake-Option `TANZTURNIER_UPLOAD` = `AUTO` (Vorgabe: mit, wenn ein libcurl mit SFTP und FTPS gefunden wird, sonst Warnung und ohne Hochladen), `ON` (Pflicht, sonst Abbruch mit Anleitung), `OFF`. macOS: System-curl kann kein SFTP, deshalb Homebrew `curl` (keg-only, `CURL_ROOT` wird automatisch gesetzt). Windows: vcpkg `curl[ssh,ssl]`. Linux: `libcurl4-openssl-dev`, `libssh2-1-dev`. Lizenzen: curl (MIT-artig), libssh2 (BSD-3); verträglich. Mitgeliefert: macOS im Bundle (macdeployqt, Prüfung in `paket/mac/paket.sh`), Windows DLLs neben der `.exe`, Linux vom System (Laufzeitpaket `libcurl4t64`, nicht im `.tar.gz`, weil libcurl viele eigene Bibliotheken nachzieht). Für Kennwörter zusätzlich Security.framework (macOS), `advapi32` (Windows), libsecret (Linux, optional). |
+| libcurl ≥ 7.84 mit libssh2 (optional) | Seit 2026-12-21 für das Hochladen der Webseiten (`src/upload`, ADR-20): SFTP über libssh2, FTPES über OpenSSL bzw. das TLS des Systems. CMake-Option `TANZTURNIER_UPLOAD` = `AUTO` (Vorgabe: mit, wenn ein libcurl mit SFTP und FTPS gefunden wird, sonst Warnung und ohne Hochladen), `ON` (Pflicht, sonst Abbruch mit Anleitung), `OFF`. macOS: System-curl kann kein SFTP, deshalb Homebrew `curl` (keg-only, `CURL_ROOT` wird automatisch gesetzt). Windows: vcpkg `curl[ssh,ssl]`. Linux: `libcurl4-openssl-dev`, `libssh2-1-dev`. Lizenzen: curl (MIT-artig), libssh2 (BSD-3); verträglich. Mitgeliefert: macOS im Bundle (macdeployqt, Prüfung in `paket/mac/paket.sh`), Windows DLLs neben der `.exe`, Linux vom System (Laufzeitpaket `libcurl4t64`, nicht im `.tar.gz` und `.deb`, weil libcurl viele eigene Bibliotheken nachzieht); `.rpm` und AppImage mit schlankem libcurl aus dem Debian-Quelltext, weil Fedora und openSUSE ohne libssh2 bauen. Für Kennwörter zusätzlich Security.framework (macOS), `advapi32` (Windows), libsecret (Linux, optional). |
 
 ### 2.2 Organisatorisch und rechtlich
 
@@ -525,7 +525,7 @@ flowchart LR
 | System | Paket | Stand |
 |---|---|---|
 | macOS (arm64) | `.app` + DMG, ad-hoc signiert, nicht notarisiert | [gebaut], Selbsttest aus gepackter App bestanden |
-| Linux (x86_64, aarch64) | `.deb` und `.tar.gz` mit Qt, kein AppImage | [gebaut 2026-12-25], im Container geprüft: x86_64 emuliert auf Debian 13 und Ubuntu 26.04, auch Start unter X11 (Xvfb). Echter Bildschirm, Wayland und CUPS nicht geprüft |
+| Linux (x86_64, aarch64) | `.deb` und `.tar.gz` mit Qt; für x86_64 auch `.rpm` und AppImage | [gebaut 2026-12-26], im Container geprüft: x86_64 emuliert, Start unter X11 (Xvfb). `.deb` auf Debian 13 und Ubuntu 26.04, `.rpm` auf Fedora 45 und openSUSE, AppImage auf Ubuntu 24.04, Debian 13, Fedora 45 und openSUSE. Das AppImage packt sich in den Cache des Benutzers aus und nimmt fehlende Systembibliotheken aus dem Paket (`paket/linux/appimage`). Echter Bildschirm, Wayland und CUPS nicht geprüft |
 | Windows (MSVC/MinGW) | ZIP über `paket/windows/bauen.ps1` | [geplant]: vorbereitet, nie gebaut |
 | CI | `.github/workflows/build.yml` (macOS, Ubuntu, Windows) | [geplant]: nie ausgeführt |
 
@@ -802,7 +802,7 @@ Alle ADRs mit Datum 2026-12-19 (Datum der Dokumentation; die Entscheidungen selb
 ### ADR-05: Eigener QR-Erzeuger
 
 - Entscheidung: QR-Codes mit eigenem Code in `src/server/qr/` (SVG/PNG).
-- Begründung: [offen], nicht ausdrücklich dokumentiert. Naheliegend: keine fremde Bibliothek nachladen (vgl. „kein AppImage, weil linuxdeploy aus dem Netz geladen werden müsste" in `docs/bauen.md`).
+- Begründung: [offen], nicht ausdrücklich dokumentiert. Naheliegend: keine fremde Bibliothek nachladen (vgl. AppImage ohne linuxdeploy in `docs/bauen.md`).
 - Folgen: Eigene Tests gegen Normtabellen und eingefrorene, extern dekodierte Muster (`tst_qrcode`).
 
 ### ADR-06: Statischer HTML-Export ohne Skripte
@@ -1354,3 +1354,4 @@ flowchart LR
 | 2026-12-25 | Werten im Browser abschaltbar, dann nur noch die Digi-App über TLS (8.7, Q11, R5; `digi-kommunikation.md` 6.3) | Nutzerauftrag |
 | 2026-12-25 | Digi-App Android: Wertungsmaske nativ, Neustart ohne Turnierrechner, Versionsprüfung (6.3, ADR-04 und ADR-31 ergänzt, ADR-32 neu; `digi-kommunikation.md`); Tests `WertungTest`, `ProbelaufTest`, `tests/digi-ablauf.json`. iOS folgt | Nutzerauftrag |
 | 2026-12-25 | Digi-App iOS: Wertungsmaske nativ, WebView entfernt, Anfragen über das Network-Framework (6.3, ADR-32; `digi-kommunikation.md`); Tests `WertungTests`, `app_texte`. In Xcode noch nicht gebaut | Nutzerauftrag |
+| 2026-12-26 | Linux-Pakete `.rpm` und AppImage (2.1, 7.1): schlankes libcurl mit libssh2 im Paket, eigener Kopf und `AppRun` für das AppImage, Hochladen erst, wenn alle Linux-Pakete fertig sind | Nutzerauftrag |

@@ -6,8 +6,8 @@
 # Aufruf (vom Projektordner):
 #   paket/linux/pruefen.sh [bauen|test|selbsttest|paket|alles] [arm64|amd64]
 # Ohne zweite Angabe: Architektur dieses Rechners. Die andere läuft emuliert (langsam).
-# Ergebnis des Pakets: build/plattform-linux/ (.tar.gz und .deb).
-# "paket" und "alles" laden das .deb für amd64 hoch, wenn FTP-Daten in .env stehen
+# Ergebnis des Pakets: build/plattform-linux/ (.tar.gz, .deb; für amd64 auch .rpm und AppImage).
+# "paket" und "alles" laden die Pakete für amd64 hoch, wenn FTP-Daten in .env stehen
 # (docs/updates.md); TANZTURNIER_HOCHLADEN=0 davor baut nur.
 set -euo pipefail
 

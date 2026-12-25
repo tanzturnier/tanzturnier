@@ -15,8 +15,9 @@ Beides liegt auf `srv01.rudolphmedia.de` (Plesk, eigenes Abonnement `tanzturnier
 | `mac` | DMG für Apple-Chip | [gebaut] |
 | `mac-intel` | DMG für Intel | kein Bau; der Ordner entsteht beim ersten Hochladen |
 | `windows-x64`, `windows-arm64` | Installer | [gebaut], auf Windows noch nicht gelaufen |
-| `linux-deb` | `.deb` für x86-64 (Debian 13, Ubuntu 26.04) | [gebaut], noch nicht hochgeladen |
-| `linux-rpm`, `linux-appimage` | Linux-Pakete | [geplant] |
+| `linux-deb` | `.deb` für x86-64 (Debian 13, Ubuntu 26.04) | [gebaut] |
+| `linux-rpm` | `.rpm` für x86-64 (Fedora, openSUSE) | [gebaut 2026-12-26] |
+| `linux-appimage` | AppImage für x86-64 | [gebaut 2026-12-26] |
 | `android` | Digi-App als APK | `mobil/android/paket.sh` (`docs/digi-app.md`) |
 | `ios` | Digi-App | [geplant], Verteilweg offen |
 
@@ -30,7 +31,7 @@ Die Paketskripte laden jede neue Version am Ende von selbst hoch **und bieten si
 - `paket/windows/erstbau.ps1`: wenn Bau und Installer in Ordnung sind; mit `-MitTests` müssen auch Tests und Selbsttest grün sein
 - `paket/windows/bauen.ps1`
 - `mobil/android/paket.sh`: APK der Digi-App; die App sucht nicht selbst nach Updates, die neue Fassung steht nur auf der Download-Seite
-- `paket/linux/pruefen.sh paket amd64` (oder `paket/linux/paket.sh` auf einem Debian-Rechner): nur das `.deb` für x86-64; das für ARM bleibt lokal, weil das Programm dort nicht nach Updates sucht
+- `paket/linux/pruefen.sh paket amd64` (oder `paket/linux/paket.sh` auf einem Debian-Rechner): `.deb`, `.rpm` und AppImage für x86-64, erst wenn alle drei gebaut sind; das `.deb` für ARM bleibt lokal, weil das Programm dort nicht nach Updates sucht
 
 Voraussetzung sind diese Einträge in `.env` (Vorlage `.env.beispiel`). Ohne FTP-Daten wird nur gebaut.
 
@@ -78,6 +79,6 @@ Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; di
 |---|---|---|
 | macOS | Programm neben das alte entpacken, Signatur prüfen, nach dem Beenden tauschen, neu starten | 2026-12-25 mit echtem Paket über den Server; `tst_update` |
 | Windows | Nach dem Beenden startet der Installer still (Windows fragt nach Administratorrechten), danach das Programm | **noch nicht auf Windows**; Skript nur auf Syntax geprüft |
-| Linux | nur Hinweis und Download-Seite | nein |
+| Linux | nur Hinweis und Download-Seite, je nach Paket mit eigenem Verzeichnis (`linux-deb`, `linux-rpm`, `linux-appimage`) | nein |
 
 Liegt das Programm in einem schreibgeschützten Ordner, noch in der DMG oder ohne Installer eingerichtet, öffnet es stattdessen die Download-Seite.
