@@ -343,7 +343,7 @@ Dokument zeitplan(const Veranstaltung &v)
                                             [&](const Turnier &x) { return x.id == p.turnierId; });
                 name = kurzTitel(*t, static_cast<int>(t - v.turniere.begin())) + QStringLiteral(" – ");
                 name += p.art == Positionsart::Siegerehrung ? tx("Siegerehrung")
-                                                            : rundeText(planrundenName(p.runde, z.generalLook), letzteVorEndrunde(p));
+                                                            : rundeText(planrundenName(v, *t, p.runde, z.generalLook), letzteVorEndrunde(p));
                 if (p.art == Positionsart::Tanz)
                     name += QStringLiteral(", ") + tanzName(z.taenze.front());
             }

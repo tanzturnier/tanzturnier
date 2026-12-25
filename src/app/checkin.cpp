@@ -1,4 +1,5 @@
 #include "checkin.h"
+#include "systemfarben.h"
 
 #include "anzeigenamen.h"
 #include "kern/equality.h"
@@ -175,7 +176,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     sb->addWidget(m_startbuchTabelle);
     sb->addWidget(m_startbuchHinweis);
     sb->addWidget(m_startbuchQuelle);
-    auto *alle = new QPushButton(tr("&Alle anwesend"), this);
+    auto *alle = new QPushButton(tr("&In allen gelisteten Turnieren anwesend"), this);
     auto *nachZeile = new QHBoxLayout;
     m_nachTurnier = new QComboBox(this);
     auto *nach = new QPushButton(tr("&Nachmelden"), this);
@@ -194,7 +195,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     m_kopien->setRange(1, 9);
     m_kopien->setValue(1);
     auto *kz = new QHBoxLayout;
-    kz->addWidget(new QLabel(tr("Startnummern je Nummer"), this));
+    kz->addWidget(new QLabel(tr("Ausdrucke je Startnummer"), this));
     kz->addWidget(m_kopien);
     kz->addStretch();
     m_meldung = new QLabel(this);
@@ -202,6 +203,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     m_meldung->setWordWrap(true);
     auto *knoepfe = new QDialogButtonBox(this);
     auto *drucken = knoepfe->addButton(tr("Speichern und Startnummer &drucken"), QDialogButtonBox::AcceptRole);
+    setzeDrucksymbol(drucken);
     auto *nurSpeichern = knoepfe->addButton(tr("Nur &speichern"), QDialogButtonBox::ApplyRole);
     knoepfe->addButton(QDialogButtonBox::Cancel);
     drucken->setDefault(true);

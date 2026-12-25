@@ -173,6 +173,7 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     connect(m_regeln, &QPushButton::clicked, this, &ZeitplanSeite::zeigeRegeln);
     kopf->addWidget(m_regeln);
     m_drucken = knopf(tr("Drucken …"), this);
+    setzeDrucksymbol(m_drucken);
     m_veroeffentlichen = knopf(tr("Veröffentlichen …"), this);
     m_veroeffentlichen->setToolTip(tr("Die geplanten Zeiten festschreiben. An ihnen wird am Turniertag die Verspätung gemessen."));
     m_displays = knopf(tr("Displays …"), this);
@@ -234,7 +235,7 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     befehl(tr("Aus dem Plan nehmen"), tr("Gewählte Positionen in den Vorrat zurücklegen"), QKeySequence::Delete,
            [this] { entferneAuswahl(); }, true);
     zeile->addSpacing(12);
-    m_start = befehl(tr("Läuft jetzt"), tr("Turniertag: Der gewählte Block hat gerade begonnen; der laufende Block der Fläche endet damit"), {},
+    m_start = befehl(tr("Start melden"), tr("Turniertag: Der gewählte Block hat gerade begonnen; der laufende Block der Fläche endet damit"), {},
                      [this] { if (m_auswahl.size() == 1) starte(m_auswahl.first()); }, false);
     m_ende = befehl(tr("Beendet"), tr("Turniertag: Der gewählte Block ist zu Ende, ohne dass schon der nächste beginnt"), {},
                     [this] { if (m_auswahl.size() == 1) beende(m_auswahl.first()); }, false);
@@ -574,7 +575,7 @@ QString ZeitplanSeite::positionsName(const Zeitplanposition &p, const Planzeit *
         return {};
     if (p.art == Positionsart::Siegerehrung)
         return tr("Siegerehrung");
-    QString n = anzeigePlanrunde(p.runde, z && z->generalLook);
+    QString n = anzeigePlanrunde(*m_k.v, p.turnierId, p.runde, z && z->generalLook);
     if (p.art == Positionsart::Tanz)
         n += QStringLiteral(" – ") + (z && !z->taenze.empty() ? anzeigeTanz(z->taenze.front()) : tr("Tanz %1").arg(p.tanz + 1));
     return n;
@@ -996,7 +997,7 @@ void ZeitplanSeite::fuelleVorrat()
         for (const Zeitplanposition &p : fehlt) {
             const auto r = std::find_if(runden.begin(), runden.end(), [&](const Planrunde &x) { return x.kennung == p.runde; });
             const bool runde = p.art == Positionsart::Runde && r != runden.end();
-            eintrag(oben, runde ? tr("%1, %2 Paare").arg(anzeigePlanrunde(p.runde, r->generalLook)).arg(r->paare) : tr("Siegerehrung"),
+            eintrag(oben, runde ? tr("%1, %2 Paare").arg(anzeigePlanrunde(v, t.id, p.runde, r->generalLook)).arg(r->paare) : tr("Siegerehrung"),
                     "r:" + nr + ":" + QByteArray::fromStdString(p.runde));
         }
         oben->setExpanded(!ganz);
@@ -1017,13 +1018,20 @@ void ZeitplanSeite::fuelleVorrat()
 
 QString ZeitplanSeite::verstossText(const Planverstoss &x) const
 {
-    const QString runde = x.runde.empty() ? tr("Siegerehrung") : anzeigePlanrunde(x.runde);
-    const Zeitplanposition *vor = findePosition(m_k.v->zeitplan, x.vorherigeId);
-    const QString vorher = vor ? anzeigePlanrunde(vor->runde) : tr("Runde davor");
+    const auto &ts = m_k.v->turniere;
+    const auto t = std::find_if(ts.begin(), ts.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
+    // Mit Artikel: „die Endrunde“, „das Halbfinale“.
+    const auto name = [&](const std::string &runde, bool dativ) {
+        return runde.empty() ? (dativ ? tr("der Siegerehrung") : tr("die Siegerehrung"))
+                             : anzeigeRundeMitArtikel(t == ts.end() ? planrundenName(runde) : planrundenName(*m_k.v, *t, runde), dativ);
+    };
     if (x.art == Planverstoss::Art::Pause)
-        return tr("%1: Vor der %2 liegen nur %3 von %4 Minuten Pflichtpause.")
-            .arg(turnierName(x.turnierId), runde).arg(x.istMinuten).arg(x.sollMinuten);
-    return tr("%1: Die %2 beginnt, bevor die %3 zu Ende ist.").arg(turnierName(x.turnierId), runde, vorher);
+        return tr("%1: Vor %2 liegen nur %3 von %4 Minuten Pflichtpause.")
+            .arg(turnierName(x.turnierId), name(x.runde, true)).arg(x.istMinuten).arg(x.sollMinuten);
+    const Zeitplanposition *vor = findePosition(m_k.v->zeitplan, x.vorherigeId);
+    QString runde = name(x.runde, false);
+    runde[0] = runde[0].toUpper();
+    return tr("%1: %2 beginnt, bevor %3 zu Ende ist.").arg(turnierName(x.turnierId), runde, vor ? name(vor->runde, false) : tr("die Runde davor"));
 }
 
 void ZeitplanSeite::fuelleHinweise()
@@ -1068,7 +1076,7 @@ void ZeitplanSeite::fuelleHinweise()
             m_hinweisliste[stelle.first].text += stelle.second == 1 ? tr(" (und an einer weiteren Stelle)")
                                                                     : tr(" (und an %1 weiteren Stellen)").arg(stelle.second);
     for (const Planabweichung &a : pruefeZeitplan(v)) {
-        const QString runde = a.runde.empty() ? tr("Siegerehrung") : anzeigePlanrunde(a.runde) + (a.tanz >= 0 ? tr(", Tanz %1").arg(a.tanz + 1) : QString());
+        const QString runde = a.runde.empty() ? tr("Siegerehrung") : anzeigePlanrunde(v, a.turnierId, a.runde) + (a.tanz >= 0 ? tr(", Tanz %1").arg(a.tanz + 1) : QString());
         const bool fehlt = a.art == Planabweichung::Art::Fehlt;
         m_hinweisliste.append({(fehlt ? tr("%1: Die Meldungen ergeben jetzt auch „%2“, im Plan fehlt sie.")
                                       : tr("%1: „%2“ entfällt nach den heutigen Meldungen."))
@@ -1605,7 +1613,7 @@ void ZeitplanSeite::zeigeMenue(int id, const QPoint &wo)
         uebernimmAuswahl({id});
     QMenu m(this);
     if (startHindernis(*m_k.v, id, jetzt()).empty())
-        m.addAction(tr("Läuft jetzt"), this, [this, id] { starte(id); });
+        m.addAction(tr("Start melden"), this, [this, id] { starte(id); });
     if (const Prognosezeit *l = lauf(id); l && l->stand == Prognosezeit::Stand::Laeuft)
         m.addAction(tr("Beendet"), this, [this, id] { beende(id); });
     if (const Istzeit *i = istzeitDerPosition(*m_k.v, id); i && !i->start.empty())

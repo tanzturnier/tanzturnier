@@ -334,11 +334,9 @@ void WertungsrichterSeite::entferne()
     if (z < 0 || z >= static_cast<int>(pool.size()))
         return;
     const Wertungsrichter &w = pool[static_cast<size_t>(z)];
-    // Gewertete Runden behalten ihr Wertungsgericht, auch gegen das Löschen aus der Liste.
-    if (wertungsrichterHatGewertet(*m_k.v, w.id)) {
-        Systemmeldung::information(this, tr("Wertungsrichter entfernen"),
-                                   tr("„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt "
-                                      "deshalb in der Liste.").arg(qs(w.name)));
+    // Laufende Turniere und gewertete Runden behalten ihr Wertungsgericht, auch gegen das Löschen aus der Liste.
+    if (const std::string sperre = wertungsrichterEntfernenGesperrt(*m_k.v, w.id); !sperre.empty()) {
+        Systemmeldung::information(this, tr("Wertungsrichter entfernen"), kernText(sperre));
         return;
     }
     QStringList turniere;

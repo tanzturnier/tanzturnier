@@ -61,7 +61,6 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     m_reiter->addTab(m_ergebnis, tr("Ergebnis"));
     auto *digis = new DigiSeite(m_k, m_id);
     m_reiter->addTab(digis, tr("Digis"));
-    connect(m_ablauf, &AblaufSeite::digisOeffnen, this, [this, digis] { m_reiter->setCurrentWidget(digis); });
     connect(digis, &DigiSeite::zumAblauf, this, [this] { m_reiter->setCurrentWidget(m_ablauf); });
     // Kopfzeile über den Reitern: Stand links, „Drucken …“ rechts (Dialog mit diesem
     // Turnier und der gezeigten Runde). B18: nicht mehr in der Eckzone der Reiterleiste,
@@ -85,9 +84,9 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     el->addStretch(1);
     // B6: Kopplung des Tablets der Turnierleitung auch hier, nicht nur im Reiter „Digis“
     // (wird auch bei Papierwertung gebraucht). Derselbe Dialog wie dort.
-    m_tablet = new QPushButton(tr("Tablet der Turnierleitung …"), ecke);
+    m_tablet = new QPushButton(tr("Tablet koppeln …"), ecke);
     m_tablet->setObjectName(QStringLiteral("tabletKnopf"));
-    m_tablet->setToolTip(tr("Tablet für Turnierleiter und Beisitzer koppeln: Adresse und Kopplungscode anzeigen, "
+    m_tablet->setToolTip(tr("Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, "
                             "gekoppelte Geräte widerrufen"));
     m_tablet->setVisible(m_k.server != nullptr);
     el->addWidget(m_tablet);
@@ -96,6 +95,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
             zeigeTabletDialog(*m_k.server, this);
     });
     m_drucken = new QPushButton(tr("Drucken …"), ecke);
+    setzeDrucksymbol(m_drucken);
     m_drucken->setToolTip(tr("Listen dieses Turniers drucken (mit Vorschau)"));
     el->addWidget(m_drucken);
     layout->addWidget(ecke);
@@ -180,7 +180,7 @@ int TurnierFenster::turnierIndex() const
 QString TurnierFenster::titel() const
 {
     const int i = turnierIndex();
-    return i < 0 ? QString() : anzeigeTitel(m_k.v->turniere[static_cast<size_t>(i)], i);
+    return i < 0 ? QString() : anzeigeTitelMitForm(*m_k.v, m_k.v->turniere[static_cast<size_t>(i)], i);
 }
 
 bool TurnierFenster::aktualisiere()

@@ -1,5 +1,5 @@
-// Dialog „WDSF-Zugang …“ im Menü „Turnier“: API-Token der WDSF eintragen und
-// prüfen (docs/schnittstelle-wdsf.md Abschnitt 7).
+// Reiter „WDSF“ im Dialog „Zugangsdaten DTV/WDSF“ (zugangsdialog.h): API-Token
+// der WDSF eintragen und prüfen (docs/schnittstelle-wdsf.md Abschnitt 7).
 //
 // Das Token gehört der Person am Rechner, nicht der Veranstaltung: Es liegt
 // nur im Geheimspeicher (upload/zugangsdaten.h), nie in der Datei und nie in
@@ -8,7 +8,7 @@
 
 #include "wdsf/wdsfclient.h"
 
-#include <QDialog>
+#include <QWidget>
 
 class QCheckBox;
 class QLabel;
@@ -21,11 +21,11 @@ namespace tz {
 // einen Dialog des Systems auslösen (Turnierablauf).
 QString ladeWdsfToken(bool rueckfrage);
 
-class WdsfDialog : public QDialog {
+class WdsfZugangSeite : public QWidget {
     Q_OBJECT
 public:
-    explicit WdsfDialog(QWidget *eltern = nullptr);
-    void accept() override; // speichert
+    explicit WdsfZugangSeite(QWidget *eltern = nullptr);
+    bool speichere(); // false: nicht gespeichert, der Grund steht auf der Seite
 
     // Für den Selbsttest
     void setzeEingabe(const QString &token) const;

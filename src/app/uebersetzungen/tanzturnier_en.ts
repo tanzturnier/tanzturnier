@@ -4827,14 +4827,6 @@
         <translation>Undo locked: something has already been entered with the changed panel of adjudicators (%1).</translation>
     </message>
     <message>
-        <source>Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder.</source>
-        <translation>Substitution of adjudicator %1 by %2 undone; the previous panel of adjudicators applies again.</translation>
-    </message>
-    <message>
-        <source>Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder.</source>
-        <translation>Dropout of adjudicator %1 undone; the previous panel of adjudicators applies again.</translation>
-    </message>
-    <message>
         <source>ohne Angabe</source>
         <translation>not specified</translation>
     </message>
@@ -4845,6 +4837,50 @@
     <message>
         <source>Verein des Wertungsrichters %1 geändert: %2 → %3</source>
         <translation>Club of adjudicator %1 changed: %2 → %3</translation>
+    </message>
+    <message>
+        <source>Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder</source>
+        <translation>Substitution of adjudicator %1 by %2 undone; the previous panel of adjudicators applies again</translation>
+    </message>
+    <message>
+        <source>Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder</source>
+        <translation>Dropout of adjudicator %1 undone; the previous panel of adjudicators applies again</translation>
+    </message>
+    <message>
+        <source>. Entschieden von: %1</source>
+        <translation>. Decided by: %1</translation>
+    </message>
+    <message>
+        <source>„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt deshalb in der Liste.</source>
+        <translation>“%1” belongs to the panel of a round in which marks have already been entered and therefore stays in the list.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. Zum Entfernen zuerst im Ablauf unter „Wertungsrichter fällt aus …“ den Wechsel zurücknehmen.</source>
+        <translation>“%1” is part of a recorded panel change in the competition “%2” and therefore stays in the list. To remove them, first undo the change in the Procedure under “Adjudicator drops out …”.</translation>
+    </message>
+    <message>
+        <source>„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall im Ablauf unter „Wertungsrichter fällt aus …“ eintragen.</source>
+        <translation>“%1” belongs to the panel of the running competition “%2” and therefore stays in the list. Enter a dropout in the Procedure under “Adjudicator drops out …”.</translation>
+    </message>
+    <message>
+        <source>Kennung des Wertungsrichters %1 geändert: %2 → %3</source>
+        <translation>Code letter of adjudicator %1 changed: %2 → %3</translation>
+    </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>without name</translation>
+    </message>
+    <message>
+        <source>nach dem %1 · %2</source>
+        <translation>after the %1 · %2</translation>
+    </message>
+    <message>
+        <source>Ausgeschieden im %1</source>
+        <translation>Eliminated in the %1</translation>
+    </message>
+    <message>
+        <source>%1: angelegte Runde trotz abweichendem Starterfeld unverändert beibehalten.</source>
+        <translation>%1: existing round kept unchanged despite a different field.</translation>
     </message>
     <message>
         <source>WDSF-Turnier: Startnummern müssen zwischen %1 und %2 liegen (WDSF Rules D.4.5). Zu ändern: %3.</source>
@@ -5310,6 +5346,18 @@ Bitte von Hand löschen – er enthält alle Daten der Veranstaltung.</source>
 %2
 
 Please delete it by hand – it contains all data of the event.</translation>
+    </message>
+    <message>
+        <source>Runde ersetzen</source>
+        <translation>Replace round</translation>
+    </message>
+    <message>
+        <source>Runden ersetzen</source>
+        <translation>Replace rounds</translation>
+    </message>
+    <message>
+        <source>Die Auslosung geht verloren; schon gedruckte Zettel und Listen gelten nicht mehr.</source>
+        <translation>The draw is lost; sheets and lists already printed are no longer valid.</translation>
     </message>
 </context>
 <context>
@@ -6523,6 +6571,10 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Heading beside the column heads</translation>
     </message>
     <message>
+        <source>Ausgeschieden im %1</source>
+        <translation>Eliminated: %1</translation>
+    </message>
+    <message>
         <source>Dreistellige Startnummern für WDSF</source>
         <translation>Three-digit start numbers for WDSF</translation>
     </message>
@@ -6558,20 +6610,12 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>eliminated</translation>
     </message>
     <message>
-        <source>%1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
-        <translation>%1Enter = sheet done, next adjudicator · Page Up/Down = browse sheets · %1→ = Next</translation>
-    </message>
-    <message>
         <source>Wertungsrichter zuteilen …</source>
         <translation>Assign adjudicators …</translation>
     </message>
     <message>
         <source>Öffnet die Turnierdaten mit der Zuteilung der Wertungsrichter</source>
         <translation>Opens the competition data with the adjudicator assignment</translation>
-    </message>
-    <message>
-        <source>Runde läuft</source>
-        <translation>Round in progress</translation>
     </message>
     <message>
         <source>Start zurücknehmen</source>
@@ -6770,10 +6814,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Add late entry …</translation>
     </message>
     <message>
-        <source>Paar suchen …</source>
-        <translation>Find couple …</translation>
-    </message>
-    <message>
         <source>Startnummern drucken …</source>
         <translation>Print start numbers …</translation>
     </message>
@@ -6822,10 +6862,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Draw</translation>
     </message>
     <message>
-        <source>Externe Auslosung übernehmen …</source>
-        <translation>Use external draw …</translation>
-    </message>
-    <message>
         <source>Paar nachrücken lassen …</source>
         <translation>Call up a couple …</translation>
     </message>
@@ -6856,10 +6892,6 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>Wertungen erfassen …</source>
         <translation>Enter marks …</translation>
-    </message>
-    <message>
-        <source>Digis …</source>
-        <translation>Judging devices …</translation>
     </message>
     <message>
         <source>Zettel vollständig (%1Eingabe)</source>
@@ -6956,18 +6988,6 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>%1 (Nr. %2) samt ihren Wertungen entfernen? Bitte den Grund angeben:</source>
         <translation>Remove %1 (no. %2) including its marks? Please state the reason:</translation>
-    </message>
-    <message>
-        <source>Platz 1 ist auch nach Regel 11 geteilt (Nr. %1).
-
-Über Stichrunde oder geteilten Platz entscheidet: %2 (%3).
-
-Hat %2 eine Stichrunde angeordnet? Nein = der Platz bleibt geteilt.</source>
-        <translation>1st place is still tied after rule 11 (no. %1).
-
-Whether there is a dance-off or a shared place is decided by: %2 (%3).
-
-Has %2 ordered a dance-off? No = the place remains shared.</translation>
     </message>
     <message>
         <source>Gleichstand über den letzten berechtigten Platz (Nr. %1, Platz %2, noch %3 berechtigt). Die Stichrunde ist Pflicht (%4). Jetzt ansetzen?</source>
@@ -7080,10 +7100,6 @@ Has %2 ordered a dance-off? No = the place remains shared.</translation>
     <message>
         <source>Runde</source>
         <translation>Round</translation>
-    </message>
-    <message>
-        <source>%1 läuft</source>
-        <translation>%1 in progress</translation>
     </message>
     <message>
         <source>Beginn der Siegerehrung für den Zeitplan festhalten</source>
@@ -7406,10 +7422,6 @@ Add to the round? The decision is recorded in the competition report.</translati
         <translation>All sheets have been entered. Continue with “%1” (%2→).</translation>
     </message>
     <message>
-        <source>Letztes Feld dieses Zettels. Ist er vollständig: %1Eingabe vermerkt ihn und wechselt zum nächsten Wertungsrichter.</source>
-        <translation>Last field of this sheet. If it is complete, %1Enter records it and moves on to the next adjudicator.</translation>
-    </message>
-    <message>
         <source>Ausfall / Disqualifikation</source>
         <translation>Withdrawal / disqualification</translation>
     </message>
@@ -7536,10 +7548,6 @@ Has it been uploaded to the ESV yet?</translation>
     <message>
         <source>Wertungsrichter fällt aus</source>
         <translation>Adjudicator drops out</translation>
-    </message>
-    <message>
-        <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson)</source>
-        <translation>Appoint a substitute adjudicator (decision of the Chairperson)</translation>
     </message>
     <message>
         <source>Ersatzwertungsrichter einsetzen</source>
@@ -7782,14 +7790,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>The withdrawal of no. %1 is revoked; the couple is marked again.</translation>
     </message>
     <message>
-        <source>
-
-Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
-        <translation>
-
-This is recorded in the competition report. Continue?</translation>
-    </message>
-    <message>
         <source>%1
 %2 von %3</source>
         <translation>%1
@@ -7804,12 +7804,6 @@ This is recorded in the competition report. Continue?</translation>
         <translation>Please click the note in the list first.</translation>
     </message>
     <message>
-        <source>Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht
-(A) = Ausfall, wird bei der Auswertung eingesetzt</source>
-        <translation>Places 1 to %1 per dance · L = lift (counts as the worst mark) · Del clears
-(A) = withdrawal, filled in during calculation</translation>
-    </message>
-    <message>
         <source>Sonderfall …</source>
         <translation>Special case …</translation>
     </message>
@@ -7820,10 +7814,6 @@ This is recorded in the competition report. Continue?</translation>
     <message>
         <source>Vermerke dieser Runde</source>
         <translation>Notes of this round</translation>
-    </message>
-    <message>
-        <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz</source>
-        <translation>x, 1, + or space = mark · -, 0, / or Del = no mark</translation>
     </message>
     <message>
         <source>Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.</source>
@@ -7954,12 +7944,6 @@ Appoint anyway? The violation will be recorded in the competition report.</trans
         <translation>View panel of adjudicators …</translation>
     </message>
     <message>
-        <source>Der Wechsel gilt ab dieser Runde (%1); in ihr ist noch nichts erfasst.
-Schon gedruckte Zettel dieser Runde neu drucken. Ist sie schon an Digis freigegeben, neu freigeben.</source>
-        <translation>The change applies from this round (%1); nothing has been entered in it yet.
-Reprint any sheets already printed for this round. If it has already been released to judging devices, release it again.</translation>
-    </message>
-    <message>
         <source>Der Wechsel gilt ab der nächsten Runde; die laufende Runde (%1) wird mit %2 zu Ende gewertet.</source>
         <translation>The change applies from the next round; the current round (%1) will be completed with %2.</translation>
     </message>
@@ -7968,16 +7952,10 @@ Reprint any sheets already printed for this round. If it has already been releas
         <translation>Adjudicator details …</translation>
     </message>
     <message>
-        <source>%1
-
-Das bisherige Wertungsgericht gilt wieder: %2.
-Schon gedruckte Zettel neu drucken; ist die Runde schon an Digis freigegeben, neu freigeben.
+        <source>
 
 Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
-        <translation>%1
-
-The previous panel of adjudicators applies again: %2.
-Reprint sheets that have already been printed; if the round has already been released to devices, release it again.
+        <translation>
 
 This is recorded in the competition report. Continue?</translation>
     </message>
@@ -8048,6 +8026,224 @@ Continue?</translation>
     <message>
         <source>nächste Runde</source>
         <translation>next round</translation>
+    </message>
+    <message>
+        <source>Der Wechsel gilt ab dieser Runde (%1).
+Schon gedruckte Zettel neu drucken, eine Freigabe an Digis erneuern.</source>
+        <translation>The change applies from this round (%1).
+Reprint any sheets already printed and renew a release to judging devices.</translation>
+    </message>
+    <message>
+        <source>%1
+
+Das bisherige Wertungsgericht gilt wieder: %2.
+Schon gedruckte Zettel neu drucken, eine Freigabe an Digis erneuern.
+
+Zum Zurücknehmen bitte den Grund angeben, er steht im Turnierbericht:</source>
+        <translation>%1
+
+The previous panel of adjudicators applies again: %2.
+Reprint any sheets already printed and renew a release to judging devices.
+
+To undo the change, please give the reason; it appears in the competition report:</translation>
+    </message>
+    <message>
+        <source>Den Ersatz hat die Chairperson %1 eingesetzt.
+Wer hat die Rücknahme entschieden? (Name)</source>
+        <translation>The substitute was appointed by Chairperson %1.
+Who decided to undo this? (name)</translation>
+    </message>
+    <message>
+        <source>Regeln zum Ausfall und Ersatz</source>
+        <translation>Rules on dropouts and substitutes</translation>
+    </message>
+    <message>
+        <source>Danach werten nur noch %1: gerade Zahl (%2)</source>
+        <translation>Only %1 will then be judging: even number (%2)</translation>
+    </message>
+    <message>
+        <source>Danach werten nur noch %1 statt %2: nur mit Genehmigung (%3)</source>
+        <translation>Only %1 instead of %2 will then be judging: only with approval (%3)</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen: gesperrt, keine Chairperson benannt (%1)</source>
+        <translation>Appoint substitute adjudicator: locked, no Chairperson named (%1)</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen: gesperrt, kein weiterer in der Liste</source>
+        <translation>Appoint substitute adjudicator: locked, no other adjudicator in the list</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson, %1)</source>
+        <translation>Appoint substitute adjudicator (decision of the Chairperson, %1)</translation>
+    </message>
+    <message>
+        <source>Eingabe am letzten Feld = Zettel übernehmen, wenn er stimmt · %1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
+        <translation>Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page down/up = browse sheets · %1→ = Next</translation>
+    </message>
+    <message>
+        <source>Start der Runde melden</source>
+        <translation>Report start of round</translation>
+    </message>
+    <message>
+        <source>Als ausgefallen vermerken</source>
+        <translation>Record as cancelled</translation>
+    </message>
+    <message>
+        <source>Check-in öffnen …</source>
+        <translation>Open check-in …</translation>
+    </message>
+    <message>
+        <source>Öffnet das Check-in-Fenster für dieses Turnier: suchen, scannen, einchecken</source>
+        <translation>Opens the check-in window for this competition: search, scan, check in</translation>
+    </message>
+    <message>
+        <source>Als anwesend vermerken</source>
+        <translation>Record as present</translation>
+    </message>
+    <message>
+        <source>Auslosung eingeben …</source>
+        <translation>Enter draw …</translation>
+    </message>
+    <message>
+        <source>Umstellen</source>
+        <translation>Switch</translation>
+    </message>
+    <message>
+        <source>Seite des gedruckten Zettels (15 Startnummern je Seite)</source>
+        <translation>Page of the printed sheet (15 start numbers per page)</translation>
+    </message>
+    <message>
+        <source>Kreuzsummen der Paare</source>
+        <translation>Mark totals of the couples</translation>
+    </message>
+    <message>
+        <source>Vermerk entfernen …</source>
+        <translation>Remove note …</translation>
+    </message>
+    <message>
+        <source>Keine gültige Kreuzsumme: erlaubt sind 0 bis %1.</source>
+        <translation>Not a valid mark total: 0 to %1 is allowed.</translation>
+    </message>
+    <message>
+        <source>Nr. %1:</source>
+        <translation>No. %1:</translation>
+    </message>
+    <message>
+        <source>Der Vermerk wegen Schrittbegrenzung für Nr. %1 wird entfernt.</source>
+        <translation>The note for figure restrictions for no. %1 will be removed.</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Zurücknehmen</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <source>Stichrunde ansetzen</source>
+        <translation>Schedule dance-off</translation>
+    </message>
+    <message>
+        <source>Platz 1 ist auch nach Regel 11 geteilt (Nr. %1).
+
+Über Stichrunde oder geteilten Platz entscheidet: %2 (%3).
+
+Hat %2 eine Stichrunde angeordnet?</source>
+        <translation>1st place is still tied after rule 11 (no. %1).
+
+Dance-off or tied place is decided by: %2 (%3).
+
+Has %2 ordered a dance-off?</translation>
+    </message>
+    <message>
+        <source>&amp;Stichrunde ansetzen</source>
+        <translation>&amp;Schedule dance-off</translation>
+    </message>
+    <message>
+        <source>&amp;Platz bleibt geteilt</source>
+        <translation>&amp;Place stays tied</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Start der Siegerehrung melden</source>
+        <translation>Report start of prize-giving</translation>
+    </message>
+    <message>
+        <source>Blättert einen Schritt zurück. Auslosung und Wertungen bleiben erhalten.</source>
+        <translation>Goes back one step. Draw and marks are kept.</translation>
+    </message>
+    <message>
+        <source>Rundenunterlagen (alles)</source>
+        <translation>Round documents (all)</translation>
+    </message>
+    <message>
+        <source>Aufnehmen</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz · Rücktaste = letzte Eingabe zurück
+Eingabe = nächstes Feld ohne Änderung · Pfeiltasten bewegen frei</source>
+        <translation>x, 1, + or space = mark · -, 0, / or Del = no mark · Backspace = undo last entry
+Enter = next field without change · arrow keys move freely</translation>
+    </message>
+    <message>
+        <source>Plätze 1 bis %1 je Tanz · L = Lift (zählt als schlechteste Wertung) · Entf löscht · Rücktaste = letzte Eingabe zurück
+(A) = Ausfall, wird bei der Auswertung eingesetzt</source>
+        <translation>Places 1 to %1 per dance · L = lift (counts as the lowest mark) · Del clears · Backspace = undo last entry
+(A) = withdrawn, filled in when the round is calculated</translation>
+    </message>
+    <message>
+        <source>Seite %1 von %2</source>
+        <translation>Page %1 of %2</translation>
+    </message>
+    <message>
+        <source>Alle Kreuze zusammen: %1 von %2 (%3 Wertungsrichter × %4 Tänze × %5 Kreuze)</source>
+        <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
+    </message>
+    <message>
+        <source>. Bitte die Summen nachsehen, wenn kein Zettel abweicht.</source>
+        <translation>. Please check the totals unless a sheet deviates.</translation>
+    </message>
+    <message>
+        <source>%1 %2 statt %3</source>
+        <translation>%1 %2 instead of %3</translation>
+    </message>
+    <message>
+        <source>⚠ Noch nicht übernommen, Kreuzzahl weicht ab: %1. Steht es so auf dem Papier, übernimmt %2Eingabe den Zettel.</source>
+        <translation>⚠ Not accepted yet, number of marks differs: %1. If the paper says the same, %2Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>Aus dem Gericht nehmen</source>
+        <translation>Remove from panel</translation>
+    </message>
+    <message>
+        <source>Ersatz einsetzen</source>
+        <translation>Appoint replacement</translation>
+    </message>
+    <message>
+        <source>Trotzdem einsetzen</source>
+        <translation>Appoint anyway</translation>
+    </message>
+    <message>
+        <source>Schnitt prüfen</source>
+        <translation>Check the cut</translation>
+    </message>
+    <message>
+        <source>Die Wertungen haben sich geändert. Gewählt sind %1 Paare für die nächste Runde, der Vorschlag ist jetzt %2.</source>
+        <translation>The marks have changed. %1 couples are selected for the next round; the suggestion is now %2.</translation>
+    </message>
+    <message>
+        <source>Mit der schon angelegten Runde unverändert weitermachen? Starterfeld, Auslosung und Wertungen bleiben, wie sie sind. Das wird im Turnierbericht vermerkt.</source>
+        <translation>Continue with the existing round unchanged? Field, draw and marks stay as they are. This is noted in the competition report.</translation>
+    </message>
+    <message>
+        <source>Runde behalten</source>
+        <translation>Keep the round</translation>
     </message>
 </context>
 <context>
@@ -8370,8 +8566,16 @@ Continue?</translation>
         <translation>Only %1 qualify</translation>
     </message>
     <message>
-        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zur nächsten Zeile.</source>
-        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next line.</translation>
+        <source>Eingabe ohne Komma möglich: 875 = 8,75; 9 = 9,00; 85 = 8,50. Enter springt zur nächsten Zeile, am Ende zum nächsten offenen Zettel; Bild ab/auf blättert.</source>
+        <translation>Entry without decimal point possible: 875 = 8.75; 9 = 9.00; 85 = 8.50. Enter moves to the next row and, at the end, to the next open sheet; Page down/up browses.</translation>
+    </message>
+    <message>
+        <source>Alle Zettel dieser Runde sind vollständig.</source>
+        <translation>All sheets of this round are complete.</translation>
+    </message>
+    <message>
+        <source>Die seit dem Öffnen erfassten Wertungen werden verworfen. Fortfahren?</source>
+        <translation>The marks entered since opening will be discarded. Continue?</translation>
     </message>
 </context>
 <context>
@@ -8525,10 +8729,6 @@ The file %3 can be restored from the bin.</translation>
         <translation>WDSF access missing</translation>
     </message>
     <message>
-        <source>Für den Abruf braucht das Programm das API-Token der WDSF. Es wird im nächsten Schritt eingetragen und lässt sich später unter Turnier → WDSF-Zugang … ändern.</source>
-        <translation>The program needs the WDSF API token to fetch data. You enter it in the next step and can change it later under Competition → WDSF access ….</translation>
-    </message>
-    <message>
         <source>Veranstaltung angelegt</source>
         <translation>Event created</translation>
     </message>
@@ -8547,10 +8747,6 @@ The file %3 can be restored from the bin.</translation>
     <message>
         <source>ESV-Zugang fehlt</source>
         <translation>ESV access missing</translation>
-    </message>
-    <message>
-        <source>Für den Abruf braucht das Programm die Adresse der ESV, die Zugangsdaten des Vereinsportals und den Kennschlüssel des Programms. Sie werden im nächsten Schritt eingetragen und lassen sich später unter Turnier → ESV-Zugang … ändern.</source>
-        <translation>To fetch data the program needs the address of the ESV, the credentials of the club portal and the program&apos;s software token. They are entered in the next step and can be changed later under Competition → ESV access ….</translation>
     </message>
     <message>
         <source>Übernommen: %1 Turniere, %2 Paare mit %3 Meldungen, %4 Wertungsrichter. Tänze, Turnierform und Wertungsgericht bitte je Turnier prüfen.</source>
@@ -8577,6 +8773,22 @@ Im zweiten Sicherungsziel bleiben %1 Sicherungen liegen:
 
 %1 backups remain in the second backup location:
 %2</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten DTV/WDSF …</source>
+        <translation>DTV/WDSF credentials …</translation>
+    </message>
+    <message>
+        <source>Zugang zur ESV des DTV und API-Token der WDSF eintragen, prüfen oder entfernen. Gilt für diesen Rechner und alle Veranstaltungen.</source>
+        <translation>Enter, check or remove the access to the ESV of the DTV and the WDSF API token. Applies to this computer and all events.</translation>
+    </message>
+    <message>
+        <source>Für den Abruf braucht das Programm die Adresse der ESV, die Zugangsdaten des Vereinsportals und den Kennschlüssel des Programms. Sie werden im nächsten Schritt eingetragen und lassen sich später über „Zugangsdaten DTV/WDSF …“ ändern.</source>
+        <translation>To fetch data the program needs the address of the ESV, the credentials of the club portal and the program&apos;s software token. They are entered in the next step and can be changed later under “DTV/WDSF credentials …”.</translation>
+    </message>
+    <message>
+        <source>Für den Abruf braucht das Programm das API-Token der WDSF. Es wird im nächsten Schritt eingetragen und lässt sich später über „Zugangsdaten DTV/WDSF …“ ändern.</source>
+        <translation>The program needs the WDSF API token to fetch data. You enter it in the next step and can change it later under “DTV/WDSF credentials …”.</translation>
     </message>
 </context>
 <context>
@@ -8931,10 +9143,6 @@ File: %1</translation>
         <translation>Lock round</translation>
     </message>
     <message>
-        <source>Tablet der Turnierleitung …</source>
-        <translation>Tablet for officials …</translation>
-    </message>
-    <message>
         <source>Wertungsrichter</source>
         <translation>Adjudicators</translation>
     </message>
@@ -8961,10 +9169,6 @@ File: %1</translation>
     <message>
         <source>Bogen</source>
         <translation>Sheet</translation>
-    </message>
-    <message>
-        <source>Ausgewählten Bogen korrigieren …</source>
-        <translation>Correct selected sheet …</translation>
     </message>
     <message>
         <source>WR-PIN-Liste drucken …</source>
@@ -9199,6 +9403,10 @@ No input from the device yet</translation>
     <message>
         <source>vollständig</source>
         <translation>complete</translation>
+    </message>
+    <message>
+        <source>Bogen korrigieren …</source>
+        <translation>Correct sheet …</translation>
     </message>
 </context>
 <context>
@@ -9791,10 +9999,6 @@ It is created from all entered and present couples in the start list.</translati
         <translation>The ESV accepts the result only from the start of the competition.</translation>
     </message>
     <message>
-        <source>Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter ESV-Zugang die andere Fassung wählen.</source>
-        <translation>The ESV does not support this version of the interface here (406). Choose the other version under ESV access.</translation>
-    </message>
-    <message>
         <source>Die ESV verlangt eine neuere Version des Programms.</source>
         <translation>The ESV requires a newer version of the program.</translation>
     </message>
@@ -9868,6 +10072,10 @@ It is created from all entered and present couples in the start list.</translati
     <message>
         <source>Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht (%1).</source>
         <translation>The ESV refuses the login: user name, password or software token is wrong (%1).</translation>
+    </message>
+    <message>
+        <source>Die ESV unterstützt diese Fassung der Schnittstelle hier nicht (406). Unter Zugangsdaten DTV/WDSF die andere Fassung wählen.</source>
+        <translation>The ESV does not support this version of the interface here (406). Choose the other version under DTV/WDSF credentials.</translation>
     </message>
 </context>
 <context>
@@ -10023,10 +10231,6 @@ Click to show the names.</translation>
         <translation>DTV ID missing (mandatory for DTV couples).</translation>
     </message>
     <message>
-        <source>„Datei speichern“ legt die Datei nur ab, es wird dabei &lt;b&gt;nichts gesendet&lt;/b&gt;. „An die ESV senden“ überträgt dieselben Daten mit dem Zugang aus Turnier → ESV-Zugang … an den Verband, nach einer Rückfrage.</source>
-        <translation>“Save file” only stores the file, &lt;b&gt;nothing is sent&lt;/b&gt;. “Send to the ESV” transmits the same data to the federation using the access from Competition → ESV access …, after a confirmation.</translation>
-    </message>
-    <message>
         <source>An die ESV senden …</source>
         <translation>Send to the ESV …</translation>
     </message>
@@ -10081,6 +10285,10 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Ob die Daten ankamen, ist offen; bitte im Portal nachsehen, bevor erneut gesendet wird.</source>
         <translation>Whether the data arrived is unknown; please check in the portal before sending again.</translation>
+    </message>
+    <message>
+        <source>„Datei speichern“ legt die Datei nur ab, es wird dabei &lt;b&gt;nichts gesendet&lt;/b&gt;. „An die ESV senden“ überträgt dieselben Daten mit dem Zugang aus Turnier → Zugangsdaten DTV/WDSF … an den Verband, nach einer Rückfrage.</source>
+        <translation>“Save file” only stores the file, &lt;b&gt;nothing is sent&lt;/b&gt;. “Send to the ESV” transmits the same data to the federation using the access from Competition → DTV/WDSF credentials …, after a confirmation.</translation>
     </message>
 </context>
 <context>
@@ -10294,19 +10502,7 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     </message>
 </context>
 <context>
-    <name>tz::EsvZugangDialog</name>
-    <message>
-        <source>Die Adresse der ESV ist noch nicht eingetragen (Turnier → ESV-Zugang …).</source>
-        <translation>The address of the ESV has not been entered yet (Competition → ESV access …).</translation>
-    </message>
-    <message>
-        <source>Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → ESV-Zugang …).</source>
-        <translation>The ESV credentials have not been entered completely yet (Competition → ESV access …).</translation>
-    </message>
-    <message>
-        <source>ESV-Zugang</source>
-        <translation>ESV access</translation>
-    </message>
+    <name>tz::EsvZugangSeite</name>
     <message>
         <source>Mit diesem Zugang liest das Programm bei der ESV des DTV Veranstaltungen, Startlisten und Lizenzträger und sendet auf Knopfdruck Ergebnisse und Ausfallmeldungen. Von selbst wird nichts gesendet.</source>
         <translation>With this access the program reads events, start lists and licence holders from the DTV&apos;s ESV and sends results and cancellation notices at the push of a button. Nothing is sent automatically.</translation>
@@ -10422,6 +10618,14 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Gesendet wird: User-Agent: %1</source>
         <translation>Sent as: User-Agent: %1</translation>
+    </message>
+    <message>
+        <source>Die Adresse der ESV ist noch nicht eingetragen (Turnier → Zugangsdaten DTV/WDSF …).</source>
+        <translation>The address of the ESV has not been entered yet (Competition → DTV/WDSF credentials …).</translation>
+    </message>
+    <message>
+        <source>Die Zugangsdaten der ESV sind noch nicht vollständig eingetragen (Turnier → Zugangsdaten DTV/WDSF …).</source>
+        <translation>The ESV credentials have not been entered completely yet (Competition → DTV/WDSF credentials …).</translation>
     </message>
 </context>
 <context>
@@ -11154,20 +11358,8 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Set or remove a mark, move to the next field</translation>
     </message>
     <message>
-        <source>Entf, Rücktaste</source>
-        <translation>Del, Backspace</translation>
-    </message>
-    <message>
-        <source>Eintrag löschen</source>
-        <translation>Delete entry</translation>
-    </message>
-    <message>
         <source>Eingabe</source>
         <translation>Entry</translation>
-    </message>
-    <message>
-        <source>weiter zum nächsten Feld; am letzten Feld eines als vollständig vermerkten Zettels: zum nächsten Wertungsrichter</source>
-        <translation>move to the next field; on the last field of a sheet recorded as complete: to the next adjudicator</translation>
     </message>
     <message>
         <source>Ziffern</source>
@@ -11298,10 +11490,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Third-Party &amp;Licences …</translation>
     </message>
     <message>
-        <source>&amp;WDSF-Zugang …</source>
-        <translation>&amp;WDSF access …</translation>
-    </message>
-    <message>
         <source>Kein Turnier gewählt</source>
         <translation>No competition selected</translation>
     </message>
@@ -11350,10 +11538,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>WDSF data updated</translation>
     </message>
     <message>
-        <source>ES&amp;V-Zugang …</source>
-        <translation>ES&amp;V access …</translation>
-    </message>
-    <message>
         <source>%1 Turniere aktualisiert, %2 neue Meldungen.</source>
         <translation>%1 competitions updated, %2 new entries.</translation>
     </message>
@@ -11380,6 +11564,30 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>MIN und Paarkennungen aus dem WDSF-Bestand bei %1 Startern eingetragen.</source>
         <translation>MINs and couple IDs from the WDSF database filled in for %1 competitors.</translation>
+    </message>
+    <message>
+        <source>&amp;Zugangsdaten DTV/WDSF …</source>
+        <translation>&amp;DTV/WDSF credentials …</translation>
+    </message>
+    <message>
+        <source>Entf</source>
+        <translation>Del</translation>
+    </message>
+    <message>
+        <source>Eintrag löschen, weiter zum nächsten Feld</source>
+        <translation>Clear the entry, move to the next field</translation>
+    </message>
+    <message>
+        <source>Rücktaste</source>
+        <translation>Backspace</translation>
+    </message>
+    <message>
+        <source>Ablauf: letzte Eingabe zurücknehmen und dorthin zurück</source>
+        <translation>Procedure: undo the last entry and go back to it</translation>
+    </message>
+    <message>
+        <source>weiter zum nächsten Feld; am letzten Feld: Zettel übernehmen, wenn Kreuzzahl bzw. Plätze stimmen, und zum nächsten Wertungsrichter</source>
+        <translation>next field; in the last field: accept the sheet if the marks or places are correct, and go to the next adjudicator</translation>
     </message>
     <message>
         <source>Starterdaten und Startnummern, die für mehrere Turniere gelten, ändert nur der Hauptrechner (zentrale Starterliste); hier nur Meldungen dieses Turniers.</source>
@@ -14169,10 +14377,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>Promotion limit</translation>
     </message>
     <message>
-        <source>&amp;Alle anwesend</source>
-        <translation>&amp;All present</translation>
-    </message>
-    <message>
         <source>&amp;Nachmelden</source>
         <translation>Add &amp;late entry</translation>
     </message>
@@ -14183,10 +14387,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Mittanzende Sieger und Aufsteiger sind als solche zu vermerken (TSO F I 6.6, C 16.3.4)</source>
         <translation>Winners dancing up and promoted couples must be recorded as such (TSO F I 6.6, C 16.3.4)</translation>
-    </message>
-    <message>
-        <source>Startnummern je Nummer</source>
-        <translation>Start number sheets per number</translation>
     </message>
     <message>
         <source>Speichern und Startnummer &amp;drucken</source>
@@ -14263,6 +14463,14 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>Nachmeldungen sind in den Check-in-Einstellungen nicht erlaubt.</source>
         <translation>The check-in settings do not allow late entries.</translation>
+    </message>
+    <message>
+        <source>Ausdrucke je Startnummer</source>
+        <translation>Copies per start number</translation>
+    </message>
+    <message>
+        <source>&amp;In allen gelisteten Turnieren anwesend</source>
+        <translation>Present &amp;in all listed competitions</translation>
     </message>
     <message>
         <source>Nr. %1 ist in „%2“ nicht zulässig (WDSF: %3 bis %4). Bitte in der Startliste ändern%5.</source>
@@ -14526,20 +14734,12 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>Remove couples that dropped out, append new couples; the other heats stay as they are.</translation>
     </message>
     <message>
-        <source>Externe Auslosung übernehmen …</source>
-        <translation>Use external draw …</translation>
-    </message>
-    <message>
         <source>Gruppeneinteilung oder Startreihenfolge, die außerhalb des Programms festgelegt wurde (z. B. bei Formationen), von Hand eingeben oder einfügen.</source>
         <translation>Enter or paste heats or a starting order determined outside the program (e.g. for formations).</translation>
     </message>
     <message>
         <source>Ersetzen</source>
         <translation>Replace</translation>
-    </message>
-    <message>
-        <source>Abbrechen</source>
-        <translation>Cancel</translation>
     </message>
     <message>
         <source>Runden – %1</source>
@@ -14576,10 +14776,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>%1 aus Startliste anlegen (%2 Paare)</source>
         <translation>Create %1 from start list (%2 couples)</translation>
-    </message>
-    <message>
-        <source>Neu beginnen …</source>
-        <translation>Start over …</translation>
     </message>
     <message>
         <source>Löscht alle Runden samt ihren Wertungen und legt die erste Runde neu an (mit Rückfrage).</source>
@@ -14722,10 +14918,6 @@ Auslosung anpassen?</source>
 Adjust draw?</translation>
     </message>
     <message>
-        <source>Externe Auslosung übernehmen</source>
-        <translation>Use external draw</translation>
-    </message>
-    <message>
         <source>Die bestehende Auslosung wird durch die eingegebene ersetzt; bereits gedruckte Zettel werden ungültig.
 
 Übernehmen?</source>
@@ -14788,6 +14980,26 @@ The expected procedure is shown above. The majority of marks decides how many co
     <message>
         <source>Das Turnier ist abgeschlossen. Änderungen nur nach „Korrektur: Turnier wieder öffnen …“.</source>
         <translation>The competition is closed. Changes only after “Correction: reopen competition …”.</translation>
+    </message>
+    <message>
+        <source>Auslosung eingeben …</source>
+        <translation>Enter draw …</translation>
+    </message>
+    <message>
+        <source>Alle Runden löschen und neu beginnen …</source>
+        <translation>Delete all rounds and start over …</translation>
+    </message>
+    <message>
+        <source>Auslosung eingeben</source>
+        <translation>Enter draw</translation>
+    </message>
+    <message>
+        <source>Löschen und neu beginnen</source>
+        <translation>Delete and start over</translation>
+    </message>
+    <message>
+        <source>Trotzdem anlegen</source>
+        <translation>Create anyway</translation>
     </message>
 </context>
 <context>
@@ -15229,20 +15441,16 @@ Differences:
         <translation>Coach</translation>
     </message>
     <message>
-        <source>je Turniertag – in der Startliste eines Turniers ändern</source>
-        <translation>per competition day – change it in the start list of a competition</translation>
-    </message>
-    <message>
-        <source>Art nicht geändert: Die Nummer trägt dort schon ein anderer Starter. Zuerst die Nummer ändern.</source>
-        <translation>Type not changed: another starter of that type already has this number. Change the number first.</translation>
-    </message>
-    <message>
         <source>Startnummern vergeben …</source>
         <translation>Assign start numbers …</translation>
     </message>
     <message>
         <source>Alle gemeldeten Starter neu nummerieren, mit Vorschau. Einheitlich, je Turnier oder je Turniertag stellen Sie unter „Veranstaltung“ ein.</source>
         <translation>Renumber all entrants, with preview. Choose uniform, per competition or per competition day under “Event”.</translation>
+    </message>
+    <message>
+        <source>Startnummern drucken …</source>
+        <translation>Print start numbers …</translation>
     </message>
     <message>
         <source>… und %1 weitere; siehe „Nach Turnieren“.</source>
@@ -15269,12 +15477,16 @@ Differences:
 %1</translation>
     </message>
     <message>
-        <source>Startnummern drucken …</source>
-        <translation>Print start numbers …</translation>
-    </message>
-    <message>
         <source>Startnummern vergeben: %1 neu, %2 behalten.</source>
         <translation>Start numbers assigned: %1 new, %2 kept.</translation>
+    </message>
+    <message>
+        <source>je Turniertag – in der Startliste eines Turniers ändern</source>
+        <translation>per competition day – change it in the start list of a competition</translation>
+    </message>
+    <message>
+        <source>Art nicht geändert: Die Nummer trägt dort schon ein anderer Starter. Zuerst die Nummer ändern.</source>
+        <translation>Type not changed: another starter of that type already has this number. Change the number first.</translation>
     </message>
 </context>
 <context>
@@ -15697,6 +15909,14 @@ Differences:
         <translation>WDSF world ranking: rank %1 (as of %2).</translation>
     </message>
     <message>
+        <source>Aus dem Turnier nehmen …</source>
+        <translation>Remove from competition …</translation>
+    </message>
+    <message>
+        <source>Streicht die Meldung aus diesem Turnier, samt schon erfassten Wertungen (mit Rückfrage). Für eine Abmeldung die Spalte „Meldung“ benutzen.</source>
+        <translation>Deletes the entry from this competition, including marks already entered (with confirmation). To withdraw an entry, use the “Entry” column.</translation>
+    </message>
+    <message>
         <source>Startnummer %1 ist an diesem Turniertag schon vergeben.</source>
         <translation>Start number %1 is already taken on this competition day.</translation>
     </message>
@@ -15811,36 +16031,16 @@ Differences:
         <translation>A starter gets the same number in all competitions.</translation>
     </message>
     <message>
+        <source>Jedes Turnier wird für sich nummeriert; WDSF-Turniere beginnen bei %1.</source>
+        <translation>Each competition is numbered separately; WDSF competitions start at %1.</translation>
+    </message>
+    <message>
         <source>Ein Starter bekommt am selben Turniertag überall dieselbe Nummer.</source>
         <translation>A starter gets the same number in all competitions of a day.</translation>
     </message>
     <message>
         <source>Paare, Einzelstarter und Teams werden getrennt gezählt; ein Paar und ein Solist können dieselbe Nummer tragen.</source>
         <translation>Couples, solo starters and teams are counted separately; a couple and a soloist may have the same number.</translation>
-    </message>
-    <message>
-        <source>Vergeben</source>
-        <translation>Assign</translation>
-    </message>
-    <message>
-        <source>Noch ist niemand gemeldet.</source>
-        <translation>Nobody is entered yet.</translation>
-    </message>
-    <message>
-        <source>Paare</source>
-        <translation>Couples</translation>
-    </message>
-    <message>
-        <source>Einzelstarter</source>
-        <translation>Solo starters</translation>
-    </message>
-    <message>
-        <source>Teams</source>
-        <translation>Teams</translation>
-    </message>
-    <message>
-        <source>Jedes Turnier wird für sich nummeriert; WDSF-Turniere beginnen bei %1.</source>
-        <translation>Each competition is numbered separately; WDSF competitions start at %1.</translation>
     </message>
     <message>
         <source>Nummern von %1 bis %2 bekommen zuerst die Starter der WDSF-Turniere, alle übrigen zählen ab %3.</source>
@@ -15863,12 +16063,32 @@ Differences:
         <translation>All previous numbers are replaced, including those taken over from the ESV or the WDSF. Start numbers and lists already printed are then no longer valid. Checked-in entrants and entrants of competitions already started keep their number.</translation>
     </message>
     <message>
+        <source>Vergeben</source>
+        <translation>Assign</translation>
+    </message>
+    <message>
         <source>So ist keine Vergabe möglich.</source>
         <translation>Numbers cannot be assigned like this.</translation>
     </message>
     <message>
+        <source>Noch ist niemand gemeldet.</source>
+        <translation>Nobody is entered yet.</translation>
+    </message>
+    <message>
         <source> (Nr. %1)</source>
         <translation> (No. %1)</translation>
+    </message>
+    <message>
+        <source>Paare</source>
+        <translation>Couples</translation>
+    </message>
+    <message>
+        <source>Einzelstarter</source>
+        <translation>Solo starters</translation>
+    </message>
+    <message>
+        <source>Teams</source>
+        <translation>Teams</translation>
     </message>
     <message>
         <source>%1 mit WDSF-Turnier</source>
@@ -15939,6 +16159,13 @@ Change to the free No. %5?</translation>
     </message>
 </context>
 <context>
+    <name>tz::Systemmeldung</name>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
     <name>tz::TurnierFenster</name>
     <message>
         <source>Zustand des Turniers</source>
@@ -15973,14 +16200,6 @@ Change to the free No. %5?</translation>
         <translation>Try again to take over editing of this competition on this computer. This only works if it is not open on any other computer.</translation>
     </message>
     <message>
-        <source>Tablet der Turnierleitung …</source>
-        <translation>Tablet for officials …</translation>
-    </message>
-    <message>
-        <source>Tablet für Turnierleiter und Beisitzer koppeln: Adresse und Kopplungscode anzeigen, gekoppelte Geräte widerrufen</source>
-        <translation>Pair a tablet for the Tournament Director and Assessors: show address and pairing code, revoke paired devices</translation>
-    </message>
-    <message>
         <source>Drucken …</source>
         <translation>Print …</translation>
     </message>
@@ -16011,6 +16230,14 @@ Change to the free No. %5?</translation>
     <message>
         <source> · wird an Rechner „%1“ bearbeitet</source>
         <translation> · being edited on computer “%1”</translation>
+    </message>
+    <message>
+        <source>Tablet koppeln …</source>
+        <translation>Pair tablet …</translation>
+    </message>
+    <message>
+        <source>Tablet der Turnierleitung (Turnierleiter, Beisitzer) koppeln: Adresse und Kopplungscode anzeigen, gekoppelte Geräte widerrufen</source>
+        <translation>Pair a tablet for the officials (Tournament Director, Assessors): show address and pairing code, revoke paired devices</translation>
     </message>
 </context>
 <context>
@@ -17258,14 +17485,6 @@ Notices:
         <translation>per day – a starter has the same number in all competitions of a day</translation>
     </message>
     <message>
-        <source>Ein Starter hat am selben Turniertag überall dieselbe Nummer.</source>
-        <translation>A starter has the same number in all competitions of a day.</translation>
-    </message>
-    <message>
-        <source>Je Turniertag</source>
-        <translation>Per day</translation>
-    </message>
-    <message>
         <source>Nummern bis %1 zuerst an Starter, die ein WDSF-Turnier tanzen</source>
         <translation>Numbers up to %1 first to starters dancing a WDSF competition</translation>
     </message>
@@ -17280,6 +17499,14 @@ Notices:
     <message>
         <source>alle übrigen Starter ab Nummer</source>
         <translation>all other entrants from number</translation>
+    </message>
+    <message>
+        <source>Ein Starter hat am selben Turniertag überall dieselbe Nummer.</source>
+        <translation>A starter has the same number in all competitions of a day.</translation>
+    </message>
+    <message>
+        <source>Je Turniertag</source>
+        <translation>Per day</translation>
     </message>
     <message>
         <source>Nummern bis 999 zuerst für WDSF-Turniere</source>
@@ -19727,61 +19954,6 @@ On air it only applies from the next graphic.</translation>
     </message>
 </context>
 <context>
-    <name>tz::WdsfDialog</name>
-    <message>
-        <source>WDSF-Zugang</source>
-        <translation>WDSF access</translation>
-    </message>
-    <message>
-        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts.</source>
-        <translation>With the API token the program reads competitions, start lists, officials, persons, couples and world rankings from the WDSF. Nothing is sent to the WDSF with it.</translation>
-    </message>
-    <message>
-        <source>Zugangsdaten WDSF-API</source>
-        <translation>WDSF API credentials</translation>
-    </message>
-    <message>
-        <source>Token im %1 speichern</source>
-        <translation>Save token in %1</translation>
-    </message>
-    <message>
-        <source>Token gilt nur, bis das Programm endet (kein Schlüsselspeicher vorhanden)</source>
-        <translation>Token is only valid until the program closes (no key store available)</translation>
-    </message>
-    <message>
-        <source>Verbindung prüfen</source>
-        <translation>Check connection</translation>
-    </message>
-    <message>
-        <source>Gespeichertes Token entfernen</source>
-        <translation>Remove saved token</translation>
-    </message>
-    <message>
-        <source>Das Token erzeugt man im eigenen WDSF-Profil (my.wdsf.org, „Tokens“).</source>
-        <translation>The token is created in your own WDSF profile (my.wdsf.org, “Tokens”).</translation>
-    </message>
-    <message>
-        <source>API-Token</source>
-        <translation>API token</translation>
-    </message>
-    <message>
-        <source>Bitte zuerst das Token eintragen.</source>
-        <translation>Please enter the token first.</translation>
-    </message>
-    <message>
-        <source>Das Token wird mit OK entfernt.</source>
-        <translation>The token will be removed with OK.</translation>
-    </message>
-    <message>
-        <source>gespeichert, leer lassen, um es zu behalten</source>
-        <translation>saved, leave empty to keep it</translation>
-    </message>
-    <message>
-        <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
-        <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
-    </message>
-</context>
-<context>
     <name>tz::WdsfLizenzDialog</name>
     <message>
         <source>WDSF: Bestand und Lizenzen</source>
@@ -20334,6 +20506,57 @@ On air it only applies from the next graphic.</translation>
     </message>
 </context>
 <context>
+    <name>tz::WdsfZugangSeite</name>
+    <message>
+        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts.</source>
+        <translation>With the API token the program reads competitions, start lists, officials, persons, couples and world rankings from the WDSF. Nothing is sent to the WDSF with it.</translation>
+    </message>
+    <message>
+        <source>Zugangsdaten WDSF-API</source>
+        <translation>WDSF API credentials</translation>
+    </message>
+    <message>
+        <source>Token im %1 speichern</source>
+        <translation>Save token in %1</translation>
+    </message>
+    <message>
+        <source>Token gilt nur, bis das Programm endet (kein Schlüsselspeicher vorhanden)</source>
+        <translation>Token is only valid until the program closes (no key store available)</translation>
+    </message>
+    <message>
+        <source>Verbindung prüfen</source>
+        <translation>Check connection</translation>
+    </message>
+    <message>
+        <source>Gespeichertes Token entfernen</source>
+        <translation>Remove saved token</translation>
+    </message>
+    <message>
+        <source>Das Token erzeugt man im eigenen WDSF-Profil (my.wdsf.org, „Tokens“).</source>
+        <translation>The token is created in your own WDSF profile (my.wdsf.org, “Tokens”).</translation>
+    </message>
+    <message>
+        <source>API-Token</source>
+        <translation>API token</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst das Token eintragen.</source>
+        <translation>Please enter the token first.</translation>
+    </message>
+    <message>
+        <source>Das Token wird mit OK entfernt.</source>
+        <translation>The token will be removed with OK.</translation>
+    </message>
+    <message>
+        <source>gespeichert, leer lassen, um es zu behalten</source>
+        <translation>saved, leave empty to keep it</translation>
+    </message>
+    <message>
+        <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
+        <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
+    </message>
+</context>
+<context>
     <name>tz::WertungsrichterSeite</name>
     <message>
         <source>Wertungsrichter der Veranstaltung</source>
@@ -20458,10 +20681,6 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld.</source>
         <translation>Licences according to the ESV at the last lookup. The day of the lookup is shown on the field.</translation>
-    </message>
-    <message>
-        <source>„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt deshalb in der Liste.</source>
-        <translation>“%1” belongs to the panel of a round in which marks have already been entered and therefore stays in the list.</translation>
     </message>
 </context>
 <context>
@@ -20593,10 +20812,6 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Gewählte Positionen in den Vorrat zurücklegen</source>
         <translation>Put the selected items back into the pool</translation>
-    </message>
-    <message>
-        <source>Läuft jetzt</source>
-        <translation>In progress now</translation>
     </message>
     <message>
         <source>Turniertag: Der gewählte Block hat gerade begonnen; der laufende Block der Fläche endet damit</source>
@@ -20921,18 +21136,6 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Vorrat</source>
         <translation>Pool</translation>
-    </message>
-    <message>
-        <source>Runde davor</source>
-        <translation>round before</translation>
-    </message>
-    <message>
-        <source>%1: Vor der %2 liegen nur %3 von %4 Minuten Pflichtpause.</source>
-        <translation>%1: there are only %3 of %4 minutes of mandatory break before the %2.</translation>
-    </message>
-    <message>
-        <source>%1: Die %2 beginnt, bevor die %3 zu Ende ist.</source>
-        <translation>%1: the %2 starts before the %3 has ended.</translation>
     </message>
     <message>
         <source>WR %1</source>
@@ -21374,6 +21577,30 @@ On air it only applies from the next graphic.</translation>
         <source>Optimieren</source>
         <translation>Optimise</translation>
     </message>
+    <message>
+        <source>%1: Vor %2 liegen nur %3 von %4 Minuten Pflichtpause.</source>
+        <translation>%1: there are only %3 of %4 minutes of mandatory break before %2.</translation>
+    </message>
+    <message>
+        <source>%1: %2 beginnt, bevor %3 zu Ende ist.</source>
+        <translation>%1: %2 starts before %3 has ended.</translation>
+    </message>
+    <message>
+        <source>die Runde davor</source>
+        <translation>the round before</translation>
+    </message>
+    <message>
+        <source>die Siegerehrung</source>
+        <translation>the prize-giving</translation>
+    </message>
+    <message>
+        <source>der Siegerehrung</source>
+        <translation>the prize-giving</translation>
+    </message>
+    <message>
+        <source>Start melden</source>
+        <translation>Report start</translation>
+    </message>
 </context>
 <context>
     <name>tz::ZeitvorgabenDialog</name>
@@ -21475,6 +21702,25 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Zettel vollständig, Kreuzzahl weicht vom Soll ab</source>
         <translation>Sheet complete, number of marks differs from the required number</translation>
+    </message>
+    <message>
+        <source>Bild ab/auf = Zettel blättern</source>
+        <translation>PgDn/PgUp = browse sheets</translation>
+    </message>
+</context>
+<context>
+    <name>tz::ZugangsDialog</name>
+    <message>
+        <source>Zugangsdaten DTV/WDSF</source>
+        <translation>DTV/WDSF credentials</translation>
+    </message>
+    <message>
+        <source>DTV (ESV)</source>
+        <translation>DTV (ESV)</translation>
+    </message>
+    <message>
+        <source>WDSF</source>
+        <translation>WDSF</translation>
     </message>
 </context>
 </TS>

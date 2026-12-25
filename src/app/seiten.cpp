@@ -11,6 +11,7 @@
 #include "daten/regelwerkdatei.h"
 #include "nativ/formspiegel.h"
 
+#include "kern/auslosung.h"
 #include "kern/satz.h"
 #include "kern/testmodus.h"
 #include "kern/ablauf.h"
@@ -149,6 +150,22 @@ QString anzeigeTitel(const Turnier &t, int index)
     return teile.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : anzeigeBezeichnung(teile.join(QLatin1Char(' ')));
 }
 
+QString anzeigeTitelMitForm(const Veranstaltung &v, const Turnier &t, int index)
+{
+    const QString titel = anzeigeTitel(t, index);
+    if (verbandDesTurniers(t) != Verband::WDSF || t.turnierform.empty())
+        return titel;
+    QString form = qs(t.turnierform);
+    for (const Wettbewerbsart &w : regelnDesTurniers(v, t).wettbewerbsarten)
+        if (const Turnierform *f = w.name == t.wettbewerbsart ? w.turnierform(t.turnierform) : nullptr)
+            form = qs(f->name);
+    QString kurz = form;
+    if (kurz.startsWith(QStringLiteral("WDSF ")))
+        kurz.remove(0, 5);
+    const bool genannt = titel.contains(kurz, Qt::CaseInsensitive) || titel.contains(qs(t.turnierform), Qt::CaseInsensitive);
+    return genannt ? titel : titel + QStringLiteral(" (%1)").arg(form);
+}
+
 QString paarName(const Starter &s)
 {
     const QString name = qs(anzeigename(s));
@@ -254,6 +271,8 @@ QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool erst
         text += QStringLiteral(" ") + (ersteRunde ? QObject::tr("Die erste Runde wird neu aus der Startliste angelegt.")
                                                   : runden == 1 ? QObject::tr("Sie wird neu angelegt.")
                                                                 : QObject::tr("Sie werden neu angelegt."));
+    if (std::any_of(t.runden.begin() + ab, t.runden.end(), [](const Runde &r) { return hatAuslosung(r); }))
+        text += QStringLiteral(" ") + QObject::tr("Die Auslosung geht verloren; schon gedruckte Zettel und Listen gelten nicht mehr.");
     if (wertungen > 0)
         text += QStringLiteral("\n\n") + sicherungVorErsetzenText(k);
     return text + QStringLiteral("\n\n") + QObject::tr("Fortfahren?");
@@ -268,8 +287,10 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
     if (text.isEmpty())
         return true;
     const bool ja = frage ? frage(titel, text)
-                          : Systemmeldung::warning(eltern, titel, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-                                == QMessageBox::Yes;
+                          : Systemmeldung::bestaetige(eltern, titel, text,
+                                                      static_cast<int>(t.runden.size()) - ab == 1 ? QObject::tr("Runde ersetzen")
+                                                                                                  : QObject::tr("Runden ersetzen"),
+                                                      QMessageBox::Warning);
     if (!ja)
         return false;
     bool wertungen = false;
@@ -339,6 +360,7 @@ QLabel *Seite::ueberschrift(const QString &text)
 QPushButton *Seite::druckKnopf(const QString &text, Liste liste)
 {
     auto *b = knopf(text, this);
+    setzeDrucksymbol(b);
     b->setToolTip(tr("Öffnet die Druckvorschau; von dort drucken oder als PDF speichern."));
     b->setProperty("druckListe", static_cast<int>(liste));
     connect(b, &QPushButton::clicked, this, [this, liste] {
@@ -1909,7 +1931,9 @@ StartlisteSeite::StartlisteSeite(Kontext &k, QWidget *eltern)
 
     auto *knoepfe = new QHBoxLayout;
     auto *plus = knopf(tr("Starter hinzufügen …"), this);
-    auto *minus = knopf(tr("Aus dem Turnier nehmen"), this);
+    auto *minus = knopf(tr("Aus dem Turnier nehmen …"), this);
+    minus->setToolTip(tr("Streicht die Meldung aus diesem Turnier, samt schon erfassten Wertungen (mit Rückfrage). "
+                         "Für eine Abmeldung die Spalte „Meldung“ benutzen."));
     knoepfe->addWidget(plus);
     knoepfe->addWidget(minus);
     // Testmodus (kern/testmodus.h): nur bei Veranstaltungen „Test: …“ sichtbar.
@@ -2285,15 +2309,15 @@ void StartlisteSeite::entferne()
     const bool inRunde = std::any_of(t->runden.begin(), t->runden.end(), [&](const Runde &r) {
         return std::find(r.startnummern.begin(), r.startnummern.end(), m.startnummer) != r.startnummern.end();
     });
-    if (Systemmeldung::question(this, tr("Aus dem Turnier nehmen"),
+    if (!Systemmeldung::bestaetige(this, tr("Aus dem Turnier nehmen"),
                               inRunde ? tr("Nr. %1 steht schon in einer Runde; seine Wertungen werden gelöscht. "
                                            "Trotzdem aus dem Turnier nehmen? (Der Starter bleibt in der zentralen "
                                            "Liste.)")
                                             .arg(m.startnummer)
                                       : tr("Nr. %1 aus diesem Turnier nehmen? Der Starter bleibt in der zentralen "
                                            "Liste.")
-                                            .arg(m.startnummer))
-        != QMessageBox::Yes)
+                                            .arg(m.startnummer),
+                                  tr("Aus dem Turnier nehmen")))
         return;
     entferneMeldung(*t, m.starterId);
     zeige(m_turnier);

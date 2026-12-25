@@ -517,6 +517,7 @@ struct Gerichtswechsel {
         bool operator==(const Gruppen &) const = default;
     };
     std::vector<Gruppen> gruppen;
+    std::string entschiedenVon; // Ersatz nach Turnierbeginn: Chairperson, die ihn eingesetzt hat; sonst leer
     bool operator==(const Gerichtswechsel &) const = default;
 };
 

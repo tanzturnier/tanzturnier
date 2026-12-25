@@ -580,6 +580,11 @@ private slots:
         vermerkeWertungsrichterangaben(v, alt, neu, "2027-03-01T20:00:00");
         QCOMPARE(t.ablauf.vermerke.size(), size_t(3));
         QCOMPARE(t.ablauf.vermerke[1].text, std::string("Name des Wertungsrichters A geändert: Anna Ahorn → Anna Birke"));
+        Wertungsrichter kennung = neu;
+        kennung.kennung = "K";
+        vermerkeWertungsrichterangaben(v, neu, kennung, "2027-03-01T20:00:00");
+        QCOMPARE(t.ablauf.vermerke.size(), size_t(4));
+        QCOMPARE(t.ablauf.vermerke[3].text, std::string("Kennung des Wertungsrichters Anna Birke geändert: A → K"));
     }
 
     // Ankreuzen in den Turnierdaten: frei, bis in einer Runde etwas erfasst ist, danach abgelehnt.
@@ -628,6 +633,8 @@ private slots:
         t = leer;
         t.runden[0].kreuzsummen = {-1, -1};
         QVERIFY(!wertungsgerichtGesperrt(t));
+        QVERIFY(!entferneWertungsrichter(v, 13)); // gehört zum Gericht des laufenden Turniers
+        QVERIFY(aendereZuteilung(t, {11}));
         QVERIFY(entferneWertungsrichter(v, 13));
         QCOMPARE(t.wertungsrichterIds, std::vector<int>{11});
     }

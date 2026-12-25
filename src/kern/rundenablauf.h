@@ -241,11 +241,14 @@ std::vector<int> weitergekommene(const Turnier &t, int rundenIndex);
 // einer Auswahl für zwei Finals das Große (das Kleine wird davor getanzt).
 // -1, solange keine Folgerunde angelegt ist.
 int rundeDerGewaehlten(const Turnier &t, int rundenIndex);
-// Rundenname im Satz (4. Fall): „die Endrunde“, „das Große Finale“.
-std::string rundeMitArtikel(const std::string &name);
+// Rundenname im Satz (1. und 4. Fall): „die Endrunde“, „das Große Finale“, „das Halbfinale“;
+// `dativ`: „der Endrunde“, „dem Großen Finale“.
+std::string rundeMitArtikel(const std::string &name, bool dativ = false);
 
 // Name nach der Lage im Turnier: erste Kreuzrunde „Vorrunde“, weitere
-// „n. Zwischenrunde“, Hoffnungsrunde „Hoffnungsrunde“, sonst „Endrunde“.
+// „n. Zwischenrunde“, Hoffnungsrunde „Hoffnungsrunde“, sonst „Endrunde“. In einem
+// WDSF-Turnier heißt die letzte Zwischenrunde vor der Endrunde „Halbfinale“, die davor
+// „Viertelfinale“. Nur zur Anzeige; Schlüssel ist der Rundenindex bzw. Planrunde::kennung.
 std::string rundenName(const Turnier &t, int rundenIndex);
 // Derselbe Name englisch (kern/begriffe.h); „Semi-final“ für die Zwischenrunde,
 // auf die laut Turnier oder Rundenplan die Endrunde folgt.

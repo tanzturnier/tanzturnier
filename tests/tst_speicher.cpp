@@ -851,7 +851,7 @@ private slots:
         t.ablauf.genehmigungDurch = "LTV-Sportwart, 10.12.2026"; // additiv (F1)
         t.ablauf.bestaetigtePunkte = {"Punkt A"};
         t.ablauf.vermerke.push_back({"2026-12-19T11:00:00", "Schnitt", "Begründung"});
-        t.ablauf.gerichtswechsel = {{3, 6, 1, {1, 2, 3}, {1, 2, 6}, {{1, {{1, 2}, {3}}, {{3}, {1, 2}}}}}, {2, 0, 1, {1, 2, 6}, {1, 6}, {}}};
+        t.ablauf.gerichtswechsel = {{3, 6, 1, {1, 2, 3}, {1, 2, 6}, {{1, {{1, 2}, {3}}, {{3}, {1, 2}}}}, "Bernd Ahlers"}, {2, 0, 1, {1, 2, 6}, {1, 6}, {}}};
         t.meisterschaftsplaetze = 3;
         t.stichrunden.push_back({0, {1, 2}, 1, {{{1, 2}, {2, 1}}}});
         {

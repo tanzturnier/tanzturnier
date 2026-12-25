@@ -3,13 +3,13 @@
 Turnierleiter und Beisitzer sehen auf einem Tablet am Flächenrand, was sie
 für den Ablauf brauchen: Starter und Anwesenheit, Auslosung, Zwischenstand,
 Wertungen und Ergebnis, außerdem eine Vorstellungsliste für die Moderation.
-Das Tablet zeigt an; einziger Eingriff ist der Zeitplan (seit 2026-12-24): „Läuft jetzt“
-bzw. „Runde läuft“ und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
+Das Tablet zeigt an; einziger Eingriff ist der Zeitplan (seit 2026-12-24): „Start melden“
+und „Start zurücknehmen“. Alles andere bleibt am Turnierrechner.
 
 ## Koppeln
 
-- Am Turnierrechner: im Turnierfenster oben rechts (neben „Drucken …“) oder auf
-  der Seite „Digitale Wertung“ (Reiter „Digis“) → „Tablet der Turnierleitung …“.
+- Am Turnierrechner: im Turnierfenster oben rechts (neben „Drucken …“)
+  „Tablet koppeln …“, in jedem Reiter erreichbar.
   Der Dialog zeigt die Adresse (`http://<rechner>:<port>/tablet`) und einen
   Kopplungscode mit 8 Zeichen.
 - Am Tablet die Adresse öffnen und den Code einmal eingeben (Groß-/Klein-

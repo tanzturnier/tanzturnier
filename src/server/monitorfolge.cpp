@@ -247,13 +247,15 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
         return;
     const std::string naechste = rundenName(t, rundeDerGewaehlten(t, k));
     const std::string diese = rundenName(t, k);
+    const bool finale = diese.ends_with("finale"); // WDSF: „Halbfinale“, „Viertelfinale“
     if (a.qualifizierte) {
         Bildschirm b;
         b.art = Bildschirmart::Qualifizierte;
         b.dauer = a.dauerQualifizierte;
         b.turnier = turnierTitel(t);
         b.ueberschrift = satz("Qualifiziert für %1", rundeMitArtikel(naechste));
-        b.untertitel = satz("nach der %1 · %2", diese, paareText(weiter.size()));
+        b.untertitel = finale ? satz("nach dem %1 · %2", diese, paareText(weiter.size()))
+                              : satz("nach der %1 · %2", diese, paareText(weiter.size()));
         haengeNummernAn(aus, b, weiter, a.zeilen * kNummernJeZeile);
     }
     if (a.ausgeschiedene) {
@@ -270,7 +272,7 @@ void qualifikationsBildschirme(std::vector<Bildschirm> &aus, const Veranstaltung
         b.art = Bildschirmart::Ausgeschiedene;
         b.dauer = a.dauerAusgeschiedene;
         b.turnier = turnierTitel(t);
-        b.ueberschrift = satz("Ausgeschieden in der %1", diese);
+        b.ueberschrift = finale ? satz("Ausgeschieden im %1", diese) : satz("Ausgeschieden in der %1", diese);
         b.untertitel = paareText(zeilen.size());
         haengeZeilenAn(aus, b, zeilen, a.zeilen);
     }

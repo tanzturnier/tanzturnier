@@ -1,6 +1,7 @@
 #include "systemmeldung.h"
 
 #include <QApplication>
+#include <QPushButton>
 #include <QLabel>
 #include <QLayout>
 
@@ -45,6 +46,16 @@ Systemmeldung::Knopf Systemmeldung::warning(QWidget *e, const QString &titel, co
 Systemmeldung::Knopf Systemmeldung::critical(QWidget *e, const QString &titel, const QString &text, Knoepfe k, Knopf v)
 {
     return stelle(QMessageBox::Critical, e, titel, text, k, v);
+}
+
+bool Systemmeldung::bestaetige(QWidget *e, const QString &titel, const QString &text, const QString &verb, QMessageBox::Icon symbol)
+{
+    QMessageBox box(symbol, titel, text, QMessageBox::Yes | QMessageBox::Cancel, e);
+    box.button(QMessageBox::Yes)->setText(QLatin1Char('&') + verb);
+    box.button(QMessageBox::Cancel)->setText(QCoreApplication::translate("tz::Systemmeldung", "Abbrechen"));
+    box.setDefaultButton(QMessageBox::Cancel);
+    box.setEscapeButton(QMessageBox::Cancel);
+    return zeige(box, titel) == QMessageBox::Yes;
 }
 
 int Systemmeldung::zeige(QMessageBox &box, const QString &titel)

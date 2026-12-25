@@ -145,8 +145,9 @@ void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt);
 // (Spalte bleibt gleich); Runden mit Wertungen behalten ihr Wertungsgericht.
 // Prüft nur die Ids; ob der Ersatz zulässig ist, entscheidet vorher
 // pruefeWertungsrichterErsatz. false: `altId` nicht im Wertungsgericht oder
-// `neuId` schon darin.
-bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId);
+// `neuId` schon darin. `entschiedenVon`: Chairperson, die den Ersatz nach
+// Turnierbeginn einsetzt; dann nennt auch die Rücknahme, wer entschieden hat.
+bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::string &entschiedenVon = {});
 // Ausfall ohne Ersatz, gleicher Geltungsbeginn. false (nichts geändert): `id` nicht im
 // Wertungsgericht oder es blieben weniger als kMindestWertungsrichter.
 bool nimmWertungsrichterHeraus(Turnier &t, int id);
@@ -156,8 +157,10 @@ const Gerichtswechsel *letzterGerichtswechsel(const Turnier &t);
 // geänderten Wertungsgericht schon etwas erfasst (oder es gibt keinen Wechsel).
 std::string gerichtswechselRuecknahmeGesperrt(const Turnier &t);
 // Stellt das Wertungsgericht vor dem letzten Wechsel wieder her, samt Spalten, AJS- und
-// WR-Gruppen, und vermerkt es unter „Wertungsgericht“. false = gesperrt.
-bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt);
+// WR-Gruppen, und vermerkt es samt Begründung unter „Wertungsgericht“. false (nichts geändert):
+// gesperrt, ohne Begründung oder bei einem Ersatz durch die Chairperson ohne `entschiedenVon`.
+bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt, const std::string &begruendung,
+                                const std::string &entschiedenVon = {});
 // Regelverstöße des Wertungsgerichts nach diesem Ersatz (D 8.3.3 u. a.), wie in
 // der Prüfung vor dem Start; leer = keine oder Ersatz nicht möglich.
 std::vector<std::string> verstoesseNachErsatz(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k, int altId, int neuId);

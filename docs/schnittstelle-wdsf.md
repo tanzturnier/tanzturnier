@@ -217,7 +217,7 @@ Erster Schritt der Anbindung: nur lesen, API v2. Quelle neben der Wiki ist das O
 - `src/wdsf/wdsftypen.h`: Strukturen der Antworten (`WdsfWettbewerb`, `WdsfTeilnehmer`, `WdsfOffizieller`, `WdsfPerson`, `WdsfPaar`, `WdsfTeam`, `WdsfRanglistenplatz`, `WdsfLand`, `WdsfAltersgruppe`, `WdsfStartpruefung`). Bezeichner der WDSF (Altersgruppe, Disziplin, Status) bleiben Text, weil die Listen ohne Ankündigung wachsen.
 - `src/wdsf/wdsfjson.*`: liest JSON in diese Strukturen. Zahlen kommen laut OpenAPI als Zahl oder als Text, beides wird gelesen. Namen werden von Zeilenumbrüchen und Steuerzeichen befreit.
 - `src/wdsf/wdsfclient.*`: `WdsfClient`, Qt Network. Die Klasse sendet an genau einer Stelle und dort nur GET. Schreibende Aufrufe kommen später in eine eigene Klasse.
-- `src/app/wdsfdialog.*`: Turnier → „WDSF-Zugang …“, Token eintragen, prüfen, entfernen.
+- `src/app/wdsfdialog.*`: Reiter „WDSF“ im Dialog „Zugangsdaten DTV/WDSF …“ (`src/app/zugangsdialog.*`; Menü Turnier und Knopf in der Veranstaltungsauswahl), Token eintragen, prüfen, entfernen.
 - Zum Ausprobieren, nur mit `BUILD_TESTING`, nicht im Paket: `wdsf_abfrage` (Abfragen von der Kommandozeile) und `wdsf_testserver` (Nachbau der API auf diesem Rechner).
 
 ### Zugangsdaten
@@ -276,7 +276,7 @@ Probe 2026-12-24 an einer abgeschlossenen Veranstaltung: eine Gruppe mit 9 Wettb
 
 ### Veranstaltung aus der WDSF-Datenbank anlegen
 
-In der Veranstaltungsauswahl steht neben „Neue Veranstaltung …“ der Knopf „Aus WDSF-Datenbank …“ (`app/wdsfveranstaltung.h`). Fehlt das Token, öffnet sich zuerst der Dialog „WDSF-Zugang“. Danach: Zeitraum und wahlweise Ort eingeben, suchen, eine Veranstaltung auswählen, Wettbewerbe an- oder abwählen, Titel prüfen, „Anlegen und öffnen“. Das Laden übernimmt `WdsfVeranstaltungslader`, die Abbildung ins Datenmodell `veranstaltungAusWdsf` (beide `wdsf/wdsfimport.h`, ohne Oberfläche testbar).
+In der Veranstaltungsauswahl steht neben „Neue Veranstaltung …“ der Knopf „Aus WDSF-Datenbank …“ (`app/wdsfveranstaltung.h`). Fehlt das Token, öffnet sich zuerst der Dialog „Zugangsdaten DTV/WDSF“ mit dem Reiter „WDSF“. Danach: Zeitraum und wahlweise Ort eingeben, suchen, eine Veranstaltung auswählen, Wettbewerbe an- oder abwählen, Titel prüfen, „Anlegen und öffnen“. Das Laden übernimmt `WdsfVeranstaltungslader`, die Abbildung ins Datenmodell `veranstaltungAusWdsf` (beide `wdsf/wdsfimport.h`, ohne Oberfläche testbar).
 
 Was übernommen wird:
 
