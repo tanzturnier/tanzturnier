@@ -232,7 +232,7 @@ void esvNetzTest(const Veranstaltung &fertig, const std::function<void(bool, con
             exportErsatz().rueckfrage = [&](const QString &, const QString &) { ++fragen; return true; };
             gesendet.clear();
             const bool los = d.sende() && d.sendet() && !d.sendeKnopf()->isEnabled();
-            const bool durch = warte([&] { return !d.sendet(); }) && d.gesendet() && d.statusText().contains(QStringLiteral("angenommen"));
+            const bool durch = warte([&] { return !d.sendet(); }) && d.gesendet() && d.angenommen() && d.statusText().contains(QStringLiteral("angenommen"));
             const bool kennung = agent == "Probeprogramm/0.9; Token=nur-im-speicher"; // auch beim Senden
             const bool kopf = !kennung ? false : alt ? inhaltstyp == "application/json" && summe == (soll.endergebnis ? soll.pruefsumme.toLatin1() : QByteArray())
                                   : inhaltstyp == "application/vnd.tanzsport.esv.v1.ergebnis.l2+json" && summe.isEmpty();

@@ -28,6 +28,7 @@ struct Standgruppe {
     int laufen = 0;
     int offen = 0;
     int ausgefallen = 0;
+    int ohneTurnierende = 0; // in `erledigt` enthalten: Ergebnis da, aber nicht abgeschlossen
     int gesamt() const { return erledigt + laufen + offen; }
 };
 
@@ -63,6 +64,7 @@ struct Uebersicht {
     std::vector<int> turniere;
     std::vector<int> laufende;
     std::vector<int> naechste;
+    std::vector<int> ohneTurnierende; // Ergebnis da (zählt als erledigt), „Turnier abschließen“ fehlt noch
     int erledigt = 0;
     int laufen = 0;
     int offen = 0;
