@@ -814,7 +814,9 @@ void StarterSeite::oeffneNummernvergabe()
     }
     const bool sichern = m_k.kannSichern && m_k.sichereVorErsetzen && m_k.kannSichern();
     StartnummernvergabeDialog d(*m_k.v,
-                                sichern ? sicherungVorErsetzenText(m_k)
+                                sichern ? sicherungVorErsetzenText(m_k) + QLatin1Char(' ')
+                                              + tr("Das Wiederherstellen setzt die ganze Veranstaltung auf diesen Stand zurück, auch "
+                                                   "alles, was danach eingegeben wurde.")
                                         : tr("Eine automatische Sicherung ist nicht möglich (Veranstaltung noch nicht gespeichert oder "
                                              "Sicherung ausgeschaltet); die bisherigen Nummern lassen sich dann nicht zurückholen."),
                                 this);

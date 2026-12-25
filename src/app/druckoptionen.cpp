@@ -361,10 +361,10 @@ void StartnummernDialog::aktualisiere()
         const size_t anzahl = startnummernFuer(m_v, auftrag()).size();
         QStringList zeilen{tr("%1 Startnummern auf %2 Blatt").arg(anzahl).arg(d.freieSeiten.size())};
         if (!ausserhalb.empty())
-            zeilen = {tr("WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1")
+            zeilen << tr("WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1")
                           .arg(ausserhalb.size() == 1
                                    ? QString::number(ausserhalb.front())
-                                   : tr("%1 und %2 weitere").arg(ausserhalb.front()).arg(ausserhalb.size() - 1))};
+                                   : tr("%1 und %2 weitere").arg(ausserhalb.front()).arg(ausserhalb.size() - 1));
         std::set<int> starter; // derselbe Starter an zwei Tagen ist kein Fall für den Hinweis
         for (const Turnier *t : turniere)
             for (const Meldung &m : t->meldungen)

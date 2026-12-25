@@ -369,7 +369,14 @@ std::vector<int> nummernAusserhalbWdsf(const Veranstaltung &v, const Startnummer
     const std::string wahl = startnummernWahl(v, a);
     if (istWdsfVorlage(wahl))
         for (int nr : startnummernFuer(v, a))
-            if (nr < 10 || nr > 999)
+            // Einstellige Nummern gelten nur, wenn sie aus einem von der WDSF übernommenen Turnier kommen.
+            if (nr > 999
+                || (nr < 10 && std::none_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) {
+                        return !t.wdsfNummer.empty()
+                               && (a.turnierIndex < 0 || &t == &v.turniere[static_cast<std::size_t>(a.turnierIndex)])
+                               && std::any_of(t.meldungen.begin(), t.meldungen.end(),
+                                              [nr](const Meldung &m) { return m.startnummer == nr; });
+                    })))
                 aus.push_back(nr);
     return aus;
 }

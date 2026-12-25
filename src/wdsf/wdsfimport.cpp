@@ -374,14 +374,31 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     QSet<int> inListe;
     QStringList nichtGemeldet;
     b.starterZuTeilnehmer.clear();
+    QStringList umgestellt; // „Name alt → neu“
+    const auto merkeUmgestellt = [&](const QString &name, int alt, int neu) {
+        ++b.nummernGeaendert;
+        umgestellt << QStringLiteral("%1 %2 → %3").arg(name).arg(alt).arg(neu);
+    };
+    // Nummer der WDSF gerade nicht frei: nach dem Melden noch einmal alle zugleich.
+    struct Offen {
+        int starter, nummer, bisher;
+        QString name;
+        bool gemeldet;
+    };
+    QList<Offen> offen;
     // Schon gemeldete Paare zuerst und alle zugleich: Die Nummern können untereinander getauscht sein.
     if (!begonnen) {
-        std::map<int, int> ziele;
+        std::map<int, int> ziele, alt;
+        std::map<int, QString> namen;
         for (const WdsfTeilnehmer &p : d.teilnehmer)
             if (const Starter *s = p.startnummer > 0 && p.startnummer <= kWdsfStartnummerBis ? findeStarterZu(p) : nullptr;
-                s && meldungVon(turnier, s->id) && !nummerStehtFest(v, turnier, s->id))
+                s && meldungVon(turnier, s->id) && !nummerStehtFest(v, turnier, s->id)) {
                 ziele.emplace(s->id, p.startnummer);
-        b.nummernGeaendert += static_cast<int>(setzeStartnummern(v, turnier, ziele).size());
+                alt.emplace(s->id, meldungVon(turnier, s->id)->startnummer);
+                namen.emplace(s->id, p.name);
+            }
+        for (int id : setzeStartnummern(v, turnier, ziele))
+            merkeUmgestellt(namen[id], alt[id], ziele[id]);
     }
     // Erst alle mit freier Nummer der WDSF, dann die übrigen: Eine vom Programm
     // vergebene Nummer darf keinem späteren Paar die seine nehmen.
@@ -456,9 +473,11 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             if (p.startnummer > 0 && gemeldet->startnummer != p.startnummer) {
                 const int alt = gemeldet->startnummer;
                 // Eingecheckt oder in einem anderen Turnier der Reichweite schon in einer Runde: Nummer bleibt.
-                if (!begonnen && nummerFrei && !nummerStehtFest(v, turnier, id)
-                    && setzeStartnummer(v, turnier, id, p.startnummer))
-                    ++b.nummernGeaendert;
+                const bool aenderbar = !begonnen && zulaessig && !nummerStehtFest(v, turnier, id);
+                if (aenderbar && nummerFrei && setzeStartnummer(v, turnier, id, p.startnummer))
+                    merkeUmgestellt(p.name, alt, p.startnummer);
+                else if (aenderbar)
+                    offen << Offen{id, p.startnummer, alt, p.name, true};
                 else
                     b.hinweise << L::tr("%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.")
                                       .arg(kurz, p.name).arg(p.startnummer).arg(alt);
@@ -483,6 +502,8 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         else if (nummerFrei)
             b.hinweise << L::tr("%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.")
                               .arg(kurz, p.name).arg(p.startnummer).arg(m.startnummer);
+        else if (p.startnummer > 0 && !nummerStehtFest(v, turnier, id))
+            offen << Offen{id, p.startnummer, bisher, p.name, false};
         else if (p.startnummer > 0)
             b.hinweise << L::tr("%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.")
                               .arg(kurz).arg(p.startnummer).arg(p.name).arg(m.startnummer);
@@ -510,6 +531,25 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     }
     for (const WdsfTeilnehmer *p : spaeter)
         uebernimm(*p, true);
+    std::map<int, int> ziele;
+    for (const Offen &o : std::as_const(offen))
+        ziele.emplace(o.starter, o.nummer);
+    const std::set<int> angeglichen = setzeStartnummern(v, turnier, ziele);
+    for (const Offen &o : std::as_const(offen)) {
+        const int jetzt = meldungVon(turnier, o.starter)->startnummer;
+        if (angeglichen.contains(o.starter)) {
+            if (o.bisher > 0)
+                merkeUmgestellt(o.name, o.bisher, jetzt);
+        } else if (jetzt != o.nummer) {
+            b.hinweise << (o.gemeldet ? L::tr("%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.")
+                                            .arg(kurz, o.name).arg(o.nummer).arg(jetzt)
+                                      : L::tr("%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.")
+                                            .arg(kurz).arg(o.nummer).arg(o.name).arg(jetzt));
+        }
+    }
+    if (!umgestellt.isEmpty())
+        b.hinweise << L::tr("%1: Startnummern an die WDSF angeglichen: %2. Schon gedruckte Startnummern austauschen.")
+                          .arg(kurz, umgestellt.join(QStringLiteral("; ")));
     if (d.wettbewerb.id > 0 && !d.teilnehmer.isEmpty()) {
         for (Meldung &m : turnier.meldungen) // wer bei der WDSF nicht mehr steht, hat dort auch keine Kennung
             m.wdsfTeilnehmer = 0;
