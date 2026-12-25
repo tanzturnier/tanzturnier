@@ -103,6 +103,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         const int starter = b.starterZuTeilnehmer.value(p.id);
         const Meldung *m = starter ? meldungVon(t, starter) : nullptr;
         if (!m) {
+            b.nichtZugeordnet = L::tr("%1 ist hier nicht gemeldet").arg(p.name);
             hinweis(L::tr("%1 hat bei der WDSF Wertungen, ist im Turnier aber nicht gemeldet; ohne dieses Paar sind die Runden "
                           "unvollständig. Ergebnisse nicht übernommen.").arg(p.name));
             return false;
@@ -270,9 +271,11 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                     else if (!richterDerRunde.contains(id))
                         richterDerRunde << id;
                 }
-        if (!unbekannt.isEmpty())
+        if (!unbekannt.isEmpty()) {
+            b.nichtZugeordnet = L::tr("Wertungsrichter fehlen in der Liste der Offiziellen");
             hinweis(L::tr("Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; "
                           "diese Wertungen fehlen, das Ergebnis kann abweichen.").arg(q.name).arg(unbekannt.size()));
+        }
         {
             Runde &r = t.runden[static_cast<std::size_t>(ri)];
             std::vector<int> ids;
