@@ -211,7 +211,8 @@ elseif(MSVC)
         VERBATIM)
     install(DIRECTORY "${WINUI_LAUFZEIT}/" DESTINATION bin)
 endif()
-target_compile_definitions(tanzturnier PRIVATE TANZTURNIER_VERSION="${PROJECT_VERSION}")
+# Nur an main.cpp: Die Nummer wechselt mit jedem Commit, am ganzen Ziel würde sonst alles neu übersetzt.
+set_property(SOURCE main.cpp APPEND PROPERTY COMPILE_DEFINITIONS TANZTURNIER_VERSION="${PROJECT_VERSION}")
 
 if(BUILD_TESTING)
     add_executable(tst_netzbetrieb tst_netzbetrieb.cpp)
