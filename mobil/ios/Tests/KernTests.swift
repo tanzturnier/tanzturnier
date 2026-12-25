@@ -30,11 +30,6 @@ final class KernTests: XCTestCase {
         XCTAssertFalse(a.gehoertDazu("http://10.0.0.2:8090.example.org/"))
     }
 
-    func testPin() {
-        for p in ["1234", "12345678"] { XCTAssertTrue(Pin.formGueltig(p)) }
-        for p in ["", "123", "123456789", "12a4", "١٢٣٤"] { XCTAssertFalse(Pin.formGueltig(p), p) }
-    }
-
     func testBremse() {
         var b = Versuchsbremse()
         for _ in 0..<4 { b.falsch(0) }

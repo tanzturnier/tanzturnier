@@ -1124,7 +1124,7 @@ async function halteWach() {
   } catch (e) { /* abgelehnt, z. B. Energiesparmodus */ }
 }
 // Die Digi-App (mobil/) hält den Bildschirm selbst wach und meldet den Akku über setzeAkku().
-const IN_APP = /\bTanzturnierDigi\//.test((globalThis.navigator || {}).userAgent || "");
+const IN_APP = /\bTanzturnierDigi\//.test(typeof navigator === "undefined" ? "" : navigator.userAgent);
 function setzeAkku(stand, laedt) { Z.akku = stand; Z.laedt = laedt; }
 async function beobachteAkku() {
   if (IN_APP || !navigator.getBattery) return; // ohne https meist nicht vorhanden
