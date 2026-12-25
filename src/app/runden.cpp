@@ -661,6 +661,11 @@ void RundenSeite::kreuzGeaendert(int tanz, int starter, int wr, bool an)
     Runde *r = runde();
     if (!r || abgeschlossen(false))
         return;
+    if (Turnier *t = turnier()) {
+        unterlagenVeraltet(*t);
+        vermerkeKorrektur(*t, m_runde, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(),
+                          wertungsfeld(*m_k.v, *t, *r, wr, tanz, starter), kreuzText(!an), kreuzText(an));
+    }
     r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(starter)][static_cast<size_t>(wr)] = an ? 1 : 0;
     markiere(tanz);
     aktualisiereAuswertung();
@@ -674,6 +679,12 @@ void RundenSeite::leereKreuzTanz(int tanz)
         return;
     if (abgeschlossen())
         return;
+    if (Turnier *t = turnier()) {
+        unterlagenVeraltet(*t);
+        if (!r->beendet.empty())
+            vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Korrektur",
+                     satz("%1: Wertungen im Tanz %2 geleert.", rundenName(*t, m_runde), effektiveTaenze(*t, *r)[static_cast<size_t>(tanz)]));
+    }
     for (auto &zeile : r->wertungen[static_cast<size_t>(tanz)])
         std::fill(zeile.begin(), zeile.end(), 0);
     if (KreuzTabelle *tab = kreuzTabelle(tanz))
@@ -773,6 +784,18 @@ void RundenSeite::aktualisiereAuswertung()
         m_auswertung->setItem(z, 4, festesItem(weiter ? QStringLiteral("✓") : QString(), Qt::AlignCenter));
         for (int c = 0; c < 5; ++c)
             m_auswertung->item(z, c)->setBackground(weiter ? QBrush(weiterFarbe()) : QBrush());
+    }
+
+    for (int s : e.ausgeschlossen) { // disqualifiziert: ohne Platz am Ende (C 19.1)
+        const int z = m_auswertung->rowCount();
+        m_auswertung->insertRow(z);
+        const int nr = r->startnummern[static_cast<size_t>(s)];
+        const Starter *st = starterMitNummer(*m_k.v, *t, nr);
+        m_auswertung->setItem(z, 0, festesItem(tr("disq."), Qt::AlignCenter));
+        m_auswertung->setItem(z, 1, festesItem(QString::number(nr), Qt::AlignCenter));
+        m_auswertung->setItem(z, 2, festesItem(st ? paarName(*st) : QString()));
+        m_auswertung->setItem(z, 3, festesItem(QString::number(e.kreuze[static_cast<size_t>(s)]), Qt::AlignCenter));
+        m_auswertung->setItem(z, 4, festesItem(QString(), Qt::AlignCenter));
     }
 
     // Entscheidung

@@ -130,6 +130,7 @@ std::optional<ExportEinstellungen> ladeExportEinstellungen(const Veranstaltung &
     o.ergebnisErstNachAbschluss = wert("ergebnisErstNachAbschluss", true).toBool();
     o.suchmaschinen = wert("suchmaschinen", false).toBool();
     o.zwischenstaende = wert("zwischenstaende", true).toBool();
+    o.phasen = htmlPhasenAusText(wert("phasen", QString()).toString());
     o.nichtDurchgefuehrteAlsAusgefallen = wert("nichtDurchgefuehrtAusgefallen", false).toBool();
     o.ausgefalleneNichtExportieren = wert("ausgefalleneWeglassen", false).toBool();
     o.sprache = static_cast<HtmlSprache>(wert("sprache", static_cast<int>(HtmlSprache::Deutsch)).toInt());
@@ -165,6 +166,7 @@ void speichereExportEinstellungen(const Veranstaltung &v, const ExportEinstellun
     setze("ergebnisErstNachAbschluss", o.ergebnisErstNachAbschluss);
     setze("suchmaschinen", o.suchmaschinen);
     setze("zwischenstaende", o.zwischenstaende);
+    setze("phasen", htmlPhasenText(o.phasen));
     setze("nichtDurchgefuehrtAusgefallen", o.nichtDurchgefuehrteAlsAusgefallen);
     setze("ausgefalleneWeglassen", o.ausgefalleneNichtExportieren);
     setze("sprache", static_cast<int>(o.sprache));
@@ -177,6 +179,22 @@ void speichereExportEinstellungen(const Veranstaltung &v, const ExportEinstellun
     setze("vorlageStilErsetzen", o.vorlage.stilErsetzen);
     setze("hochladen", e.hochladen);
     speichereZugang(s, p + QStringLiteral("upload/"), e.upload);
+}
+
+QString tvExportOrdner(const Veranstaltung &v)
+{
+    if (v.kennung.empty())
+        return {};
+    QSettings s;
+    return s.value(QStringLiteral("tvExport/veranstaltung/%1/ordner").arg(QString::fromStdString(v.kennung))).toString();
+}
+
+void speichereTvExportOrdner(const Veranstaltung &v, const QString &ordner)
+{
+    if (v.kennung.empty())
+        return;
+    QSettings s;
+    s.setValue(QStringLiteral("tvExport/veranstaltung/%1/ordner").arg(QString::fromStdString(v.kennung)), ordner.trimmed());
 }
 
 UploadZugang zuletztGenutzterZugang()

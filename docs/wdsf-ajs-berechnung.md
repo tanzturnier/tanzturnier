@@ -212,7 +212,7 @@ Viertelfinale, 12 WR, 26 Paare, T = 1,0: Auswirkung des Vorlagenfehlers auf die 
 
 ### 6.4 Erfassung
 
-- **Papier:** Je WR und Tanz ein Zettel. Gruppentanz: ein Feld je Startnummer. Solotanz: zwei Felder (TQ/PS bzw. MM/CP) je Startnummer, in Startfolge.
+- **Papier:** Je WR ein Zettel mit allen Tänzen als Spalten. Gruppentanz: ein Feld je Startnummer. Solotanz: zwei Felder (TQ/PS bzw. MM/CP) je Startnummer; Einzelvorträge in Startfolge. Die Erfassung folgt dem Zettel: Tanz für Tanz, dann der nächste WR; jeder Wert ist sofort gespeichert.
   - Erfassung wie in der Vorlage richterweise, nur Werte aus der erlaubten Liste.
   - Leere Felder sperren den Abschluss des Tanzes, statt sie als 0 zu zählen.
   - Doppelerfassung bzw. Vier-Augen-Prüfung wie bei Kreuzen.

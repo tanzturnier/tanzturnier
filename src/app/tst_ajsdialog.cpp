@@ -84,8 +84,9 @@ private slots:
             QCOMPARE(ajsWertung(a, 0, 201 + z, 1)->wert1, 875);
         QVERIFY(d.isVisible()); // die Eingabetaste schließt den Dialog nicht
         QCOMPARE(d.erfassung()->currentRow(), 0);
-        tippe("9"); // schon auf dem Zettel des nächsten Wertungsrichters
-        QVERIFY(ajsWertung(a, 0, 201, 2));
+        QVERIFY(d.fortschritt()->text().contains(QStringLiteral("1 von 40")) && d.fortschritt()->text().contains(QStringLiteral("✓")));
+        tippe("9"); // zweiter Tanz desselben Wertungsrichters, wie auf dem Papier
+        QVERIFY(ajsWertung(a, 1, 201, 1));
         // Lücke: am Ende des Zettels geht es zum fehlenden Feld.
         d.erfassung()->setCurrentCell(7, 1);
         tippe("9");
@@ -97,6 +98,45 @@ private slots:
         QVERIFY(d.isVisible());
         d.reject();
         QVERIFY(!d.isVisible() && gefragt == 2);
+    }
+
+    // Unzulässige Werte gelten nie als ausgefüllt; jeder gültige Wert ist sofort gespeichert.
+    void rotesFeldUndSofortspeicher()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        Veranstaltung v = beispiel();
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
+        int gespeichert = 0, gefragt = 0;
+        d.setzeSofortspeicher([&](const AjsRunde &, int, int, int) { return ++gespeichert > 0; });
+        d.setzeRueckfrage([&gefragt] { return ++gefragt > 0; });
+        d.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&d));
+        d.waehleZettel(1, 0);
+        for (int z = 0; z < 8; ++z)
+            d.tippe(z, 1, QStringLiteral("875"));
+        QCOMPARE(gespeichert, 8);
+        d.tippe(3, 1, QStringLiteral("830"));
+        QCOMPARE(gespeichert, 8);
+        d.erfassung()->setCurrentCell(7, 1);
+        QTest::keyClick(d.erfassung(), Qt::Key_PageDown); // hält am roten Feld
+        QCOMPARE(d.erfassung()->currentRow(), 3);
+        d.erfassung()->setCurrentCell(7, 1);
+        d.accept();
+        QVERIFY(d.isVisible() && d.erfassung()->currentRow() == 3);
+        d.tippe(3, 1, QStringLiteral("825"));
+        // Abzug: Umformung sichtbar, mehrdeutige Eingabe abgelehnt, der Grund bleibt beim Ändern der Punkte.
+        d.waehleZettel(-1, 0);
+        d.tippe(2, 2, QStringLiteral("Hebefigur"));
+        d.tippe(2, 1, QStringLiteral("05"));
+        QCOMPARE(ajsAbzug(d.turnier().runden[0].ajs, 0, 203), 0);
+        d.tippe(2, 1, QStringLiteral("0,5"));
+        QCOMPARE(d.erfassung()->item(2, 1)->text(), QStringLiteral("0,50"));
+        d.tippe(2, 1, QStringLiteral("1"));
+        QCOMPARE(d.turnier().runden[0].ajs.abzuege.front().grund, std::string("Hebefigur"));
+        d.reject(); // alles gespeichert: keine Rückfrage
+        QVERIFY(!d.isVisible() && gefragt == 0);
     }
 
     void tippenOhneAbsturz()

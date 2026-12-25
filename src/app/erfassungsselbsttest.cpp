@@ -133,7 +133,11 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     pruefe(stimmt(0) && a->zettelseite()->text() == QStringLiteral("Seite 4 von 4"),
            QStringLiteral("Papierzettel: %1 Paare in der Folge des Ausdrucks getippt (15 je Seite, Tanz für Tanz)").arg(paare));
     bild(QStringLiteral("zettel-getippt"));
+    ziffer(fenster, kreuz(taenze - 1, paare - 1) ? 0 : 1); // eine Taste zu viel
+    pruefe(stimmt(0) && a->zettelStand()->text().contains(QStringLiteral("Kreuzzahl stimmt")),
+           QStringLiteral("Papierzettel: eine Taste zu viel überschreibt das letzte Feld nicht"));
     eingabe(fenster);
+    eingabe(fenster); // versehentlich zweimal
     pruefe(erfasst(0) && leiste->index() == 1 && z->currentRow() == 0 && z->currentColumn() == 0 && fenster->focusWidget() == z,
            QStringLiteral("Papierzettel: stimmt die Kreuzzahl, übernimmt eine Eingabetaste und öffnet den nächsten Zettel"));
 
@@ -173,6 +177,17 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     pruefe(haelt && gehalten && erfasst(1) && leiste->index() == 2,
            QStringLiteral("Papierzettel: falsche Kreuzzahl hält an und nennt den Tanz, Strg+Eingabe übernimmt wie abgegeben (%1)")
                .arg(a->zettelStand()->text()));
+
+    // Abweichung gleich berichtigt: Eingabe übernimmt von dort aus, ohne den Zettel nochmals zu durchlaufen.
+    tippe([&](int d, int p) { return kreuz(d, p) && !(d == 1 && p == 0); });
+    eingabe(fenster);
+    const bool steht2 = leiste->index() == 2;
+    z->setCurrentCell(0, 1);
+    ziffer(fenster, 1);
+    const bool stimmtText = a->zettelStand()->text().contains(QStringLiteral("Kreuzzahl stimmt"));
+    eingabe(fenster);
+    pruefe(steht2 && stimmtText && erfasst(2) && leiste->index() == 3,
+           QStringLiteral("Papierzettel: berichtigter Zettel wird mit einer Eingabetaste übernommen"));
 
     while (leiste->index() >= 0 && !erfasst(leiste->index())) {
         tippe(kreuz);
@@ -244,8 +259,16 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     pruefe(fokus && ungueltig && runde(1).kreuzsummen.front() == 9 && runde(1).kreuzsummen[1] == 12
                && a->summenStand()->text().contains(QStringLiteral("Bitte die Summen nachsehen"))
                && std::none_of(runde(1).kreuzsummen.begin(), runde(1).kreuzsummen.end(), [](int n) { return n < 0; })
-               && fenster->focusWidget() == a->weiterKnopf(),
+               && fenster->focusWidget() == s,
            QStringLiteral("Papierzettel: Kreuzsummen nur mit Ziffernblock, unmögliche Summe wird nicht übernommen"));
+    // Berichtigt, bis die Summe aller Kreuze stimmt: dann führt die Eingabetaste zu „Weiter“.
+    const int hoechstens = leiste->anzahl() * taenze;
+    for (int p = 0; p < s->rowCount(); ++p)
+        summe(p < runde(1).zuQualifizieren ? hoechstens : 0);
+    pruefe(fenster->focusWidget() == a->weiterKnopf(),
+           QStringLiteral("Papierzettel: erst mit stimmender Kreuzsumme geht die Eingabetaste zu „Weiter“"));
+    pruefe(tf->minimumSizeHint().height() <= 760,
+           QStringLiteral("Turnierfenster passt auf ein Notebook (Mindesthöhe %1)").arg(tf->minimumSizeHint().height()));
     tf->close();
 }
 

@@ -105,6 +105,7 @@ struct Qualifikationszeile {
         Weiter,        // in der Folgerunde
         AndereRunde,   // nicht gewählt, tanzt aber in `runde` weiter (z. B. Kleines Finale)
         Ausgeschieden,
+        Disqualifiziert, // C 19.1: ohne Platz am Ende, zählt beim Schnitt nicht mit
     } lage = Lage::Offen;
     std::string runde;                 // nur AndereRunde: Name der Phase
     // Steht mit gleicher Kreuzzahl über den Teiler hinweg (F I 6.5.4.3); nicht
@@ -112,6 +113,24 @@ struct Qualifikationszeile {
     bool gleichstandAmSchnitt = false;
     int gleichstehende = 0;            // Paare mit dieser Kreuzzahl
 };
+// Rückzug vor der Runde: `nachruecker` übernimmt in der Auslosung den Platz von `zurueck`; das
+// zurückgezogene Paar bleibt mit seinem Ausfall in der Runde.
+void rueckeFuerNach(Turnier &t, int rundenIndex, int zurueck, int nachruecker);
+// Fällt ein Wertungsrichter mitten in einer Runde aus: seine Wertungen dieser Runde streichen, die übrigen
+// werten sie zu Ende (Entscheidung der Turnierleitung). false: nicht im Gericht oder zu wenige übrig.
+bool streicheAusLaufenderRunde(Turnier &t, int rundenIndex, int wertungsrichterId);
+// Ergebnis nachträglich geändert (Wertung, Ausfall, Schrittvermerk): Ergebnisliste, Turnierbericht,
+// ESV-Datei und Unterschriften gelten nicht mehr.
+void unterlagenVeraltet(Turnier &t);
+// Bausteine für vermerkeKorrektur: „B, Tango, Nr. 105“ (Indizes wie in Runde::wertungen) und die Werte.
+std::string wertungsfeld(const Veranstaltung &v, const Turnier &t, const Runde &r, int wr, int tanz, int starter);
+std::string kreuzText(bool kreuz);
+std::string platzwertText(int platz); // 0 = leer, -1 = Lift
+// Vermerk über eine geänderte Wertung nach dem Ende der Runde; `feld` z. B. „B, Tango, Nr. 105“.
+// Vorher: nichts. Mehrere Änderungen desselben Felds hintereinander ergeben einen Vermerk.
+void vermerkeKorrektur(Turnier &t, int rundenIndex, const std::string &jetzt, const std::string &feld,
+                       const std::string &alt, const std::string &neu);
+
 // Meiste Kreuze zuerst; leer, wenn `ri` keine Kreuzrunde ist.
 std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
 // Würde die Folgerunde von `ri` mit `anzahl` Paaren ein anderes Starterfeld

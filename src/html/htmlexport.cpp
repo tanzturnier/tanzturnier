@@ -316,7 +316,11 @@ private:
         switch (o_.umfang) {
         case HtmlUmfang::Veranstaltung: return true;
         case HtmlUmfang::Tag: return q(t.datum) == o_.tag;
-        case HtmlUmfang::Turnier: return t.id == o_.turnierId;
+        case HtmlUmfang::Turnier: {
+            // Kombiniertes Turnier: die mitgeführten gehören dazu, ihr Stand ist der des führenden.
+            const Turnier *f = fuehrendesTurnier(v_, t);
+            return t.id == o_.turnierId || (f && f->id == o_.turnierId);
+        }
         }
         return true;
     }
@@ -575,6 +579,9 @@ private:
         bool ergebnisFertig = false; // letzte Runde ist eine auswertbare Endrunde und das Ergebnis freigegeben
         bool wartetAufAbschluss = false; // Freigabe erst mit dem Abschluss (ergebnisErstNachAbschluss)
         int laufend = -1;            // Index der noch nicht entschiedenen letzten Runde
+        // Zwischenstand gilt nach der Runde davor. Wie `laufend`; solange das Ergebnis auf den
+        // Abschluss wartet, vor der ersten Endrunde (Kleines Finale zählt dann noch nicht).
+        int standVor = -1;
         bool seite = false;          // bekommt eine eigene Seite
         bool sichtbar = true;        // steht auf der Übersicht
         int phase = 0;               // 0 vor Start, 1 nach Start, 2 nach Ende (HtmlPhasen)
@@ -586,6 +593,7 @@ private:
         if (const Turnier *f = fuehrendesTurnier(v_, t)) {
             Lage l = lage(*f);
             l.laufend = -1;
+            l.standVor = -1;
             return l;
         }
         Lage l;
@@ -594,12 +602,17 @@ private:
         // jede Runde und nicht begonnen → fällt aus (am Ende der Veranstaltung).
         if (o_.nichtDurchgefuehrteAlsAusgefallen && t.runden.empty() && l.zustand == Turnierzustand::NichtBegonnen)
             l.zustand = Turnierzustand::Ausgefallen;
+        // Mit „Turnier beginnen“ läuft der Check-in, getanzt wird noch nicht: für die
+        // Webseiten beginnt das Turnier mit der ersten Runde (Startliste bleibt stehen).
+        if (l.zustand == Turnierzustand::Laeuft && t.runden.empty())
+            l.zustand = Turnierzustand::NichtBegonnen;
         if (!t.runden.empty()) {
             l.wartetAufAbschluss = o_.ergebnisErstNachAbschluss && l.zustand != Turnierzustand::Abgeschlossen;
             // Vor dem Abschluss sieht eine fertig gewertete Endrunde aus wie eine laufende.
             l.ergebnisFertig = platzierungAusgewertet(t) && !l.wartetAufAbschluss;
             if (!l.ergebnisFertig)
                 l.laufend = static_cast<int>(t.runden.size()) - 1;
+            l.standVor = l.wartetAufAbschluss ? std::min(l.laufend, ersteEndrunde(t)) : l.laufend;
         }
         l.phase = l.zustand == Turnierzustand::Abgeschlossen || l.ergebnisFertig ? 2
                   : t.runden.empty() && l.zustand == Turnierzustand::NichtBegonnen ? 0
@@ -609,12 +622,17 @@ private:
                   && (l.zustand == Turnierzustand::Ausgefallen || l.phase == 2 || o_.zwischenstaende);
         return l;
     }
+    // Index der ersten Platzierungsrunde, sonst Zahl der Runden.
+    static int ersteEndrunde(const Turnier &t)
+    {
+        return static_cast<int>(std::find_if(t.runden.begin(), t.runden.end(), istPlatzierungsrunde) - t.runden.begin());
+    }
     static bool zeigt(const Lage &l, const std::array<bool, 3> &phasen) { return phasen[static_cast<std::size_t>(l.phase)]; }
     bool endrundentabelleZeigen(const Turnier &t, const Lage &l, const Runde &r) const
     {
         // AJS: keine Einzelwertungen veröffentlichen (Rules E.8.6.3, Annahme AJS-A6).
         return o_.wertungenJeWertungsrichter && !istAjsRunde(r) && zeigt(l, o_.phasen.endrundentabelle)
-               && (l.ergebnisFertig || &r != &t.runden.back()) && werteRunde(t, r).auswertbar;
+               && !l.wartetAufAbschluss && (l.ergebnisFertig || &r != &t.runden.back()) && werteRunde(t, r).auswertbar;
     }
     QString zustandsText(const Turnier &t, const Lage &l) const
     {
@@ -653,14 +671,15 @@ private:
     // (gesamtergebnisImTurnier lässt eine nicht auswertbare Endrunde weg und
     // würde ihre Paare nach den Kreuzen der Vorrunde platzieren). Die Plätze
     // der laufenden Runde selbst werden nicht gezeigt.
-    static Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &regeln)
+    // `haelt`: auch frühere Endrunden (Kleines Finale) zählen nur als Teilnehmerliste.
+    static Gesamtergebnis zwischenergebnis(const Turnier &t, int laufend, const Regelwerk &regeln, bool haelt)
     {
         std::vector<Rundenteilnahme> runden;
         for (int i = 0; i <= laufend && i < static_cast<int>(t.runden.size()); ++i) {
             const Runde &r = t.runden[static_cast<std::size_t>(i)];
             Rundenteilnahme x;
             x.startnummern = r.startnummern;
-            if (i == laufend) {
+            if (i == laufend || (haelt && istPlatzierungsrunde(r))) {
                 x.kreuze.assign(r.startnummern.size(), 0);
             } else if (istPlatzierungsrunde(r)) {
                 // Plätze wie in der Endrundenanzeige (AJS: geteilter Platz als Mittelwert).
@@ -683,7 +702,13 @@ private:
             uebernehmePhase(x, t, i); // Platzbereich paralleler Platzierungsphasen (Schritt 3)
             runden.push_back(x);
         }
-        return setzeGesamtergebnis(runden, disqualifizierte(t), annahmen().endrundeDisqualifiziertBleibtLetzter,
+        std::vector<int> dq = disqualifizierte(t);
+        if (haelt) { // Disqualifikation in der Endrunde verriete die Reihenfolge der Zeilen
+            Turnier vorher = t;
+            vorher.runden.resize(static_cast<std::size_t>(ersteEndrunde(t)));
+            dq = disqualifizierte(vorher);
+        }
+        return setzeGesamtergebnis(runden, dq, annahmen().endrundeDisqualifiziertBleibtLetzter,
                                    regeln.regeln.schalter.dqPlatzEndrunde == "letzterDerRunde");
     }
     // Die eine Rangliste, aus der alle Seiten ihre Plätze nehmen: Endergebnis
@@ -691,9 +716,20 @@ private:
     Gesamtergebnis rangliste(const Turnier &t, const Lage &l) const
     {
         const Regelwerk &regeln = regelnDesTurniers(v_, t);
-        return l.ergebnisFertig ? gesamtergebnisImTurnier(t, regeln) : zwischenergebnis(t, l.laufend, regeln);
+        return l.ergebnisFertig ? gesamtergebnisImTurnier(t, regeln) : zwischenergebnis(t, l.laufend, regeln, l.wartetAufAbschluss);
     }
-    static bool ranglisteVorhanden(const Turnier &t, const Lage &l) { return !t.runden.empty() && (l.ergebnisFertig || l.laufend >= 1); }
+    // Starter, deren Platz noch nicht erscheint: die der laufenden Runde und,
+    // solange das Ergebnis auf den Abschluss wartet, die aller Endrunden.
+    static std::vector<int> nochOhnePlatz(const Turnier &t, const Lage &l)
+    {
+        std::vector<int> nr;
+        for (int ri = std::max(0, l.standVor); l.laufend >= 0 && ri <= l.laufend; ++ri) {
+            const auto &s = t.runden[static_cast<std::size_t>(ri)].startnummern;
+            nr.insert(nr.end(), s.begin(), s.end());
+        }
+        return nr;
+    }
+    static bool ranglisteVorhanden(const Turnier &t, const Lage &l) { return !t.runden.empty() && (l.ergebnisFertig || l.standVor >= 1); }
     // Kreuze einer Runde erst, wenn über die Folgerunde entschieden ist (oder
     // das Turnier abgeschlossen ist): vorher stünde der Ausgang im Netz, bevor
     // er im Saal angesagt ist.
@@ -703,10 +739,14 @@ private:
     }
 
     // Vermerke je Startnummer, neutral (ohne Begründung, Verletzung als Aufgabe).
-    std::map<int, QStringList> vermerke(const Turnier &t) const
+    // `haelt`: nichts aus den Endrunden, solange deren Ergebnis zurückgehalten wird.
+    std::map<int, QStringList> vermerke(const Turnier &t, bool haelt) const
     {
         std::map<int, QStringList> m;
         for (const Ausfall &a : alleAusfaelle(t)) {
+            if (haelt && a.runde >= 0 && a.runde < static_cast<int>(t.runden.size())
+                && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(a.runde)]))
+                continue;
             QString s;
             switch (a.art) {
             case Ausfallart::NichtAngetreten: s = T("nicht angetreten", "did not start"); break;
@@ -727,7 +767,7 @@ private:
         bool beschluss = false;
         for (const Meldung &me : t.meldungen)
             beschluss |= me.beschluss.erfasst;
-        if (beschluss) {
+        if (beschluss && !haelt) { // gibt es nur für vordere Plätze
             const Regelwerk &regeln = regelnDesTurniers(v_, t);
             const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
             for (const Meldung &me : t.meldungen)
@@ -1394,7 +1434,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         return seite(name, brot(nullptr, name), s + regelwerkZeile(t), htmlTurnierDatei(t), laeuft);
     }
 
-    const auto vm = vermerke(t);
+    const auto vm = vermerke(t, l.wartetAufAbschluss);
     const bool mitWertungen = html_ && wertungenZeigen(t, l);
     auto zuDenWertungen = [&](int nr) {
         return mitWertungen ? wertungenDatei(t) + QStringLiteral("#t%1-w-%2").arg(t.id).arg(nr) : QString();
@@ -1413,9 +1453,9 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             s += QStringLiteral("<p class=\"hinweis\">%1 <a href=\"%2\">%3</a></p>\n")
                      .arg(T("Das Turnier hat noch nicht begonnen.", "The competition has not started yet."), startlisteDatei(t),
                           T("Zur Startliste", "Go to the start list"));
-    } else if (!t.runden.empty() && (l.ergebnisFertig || l.laufend >= 1)) {
+    } else if (ranglisteVorhanden(t, l)) {
         const Gesamtergebnis g = rangliste(t, l);
-        const std::vector<int> *imTurnier = zwischenstand ? &t.runden[static_cast<std::size_t>(l.laufend)].startnummern : nullptr;
+        const std::vector<int> imTurnier = nochOhnePlatz(t, l);
         // Gegliedert nach der erreichten Runde. Letzte Spalte C 16.2.2 (TSO
         // 2027): Zahl der geschlagenen Teilnehmenden je Paar.
         const QString kopf = QStringLiteral("<tr>") + th(T("Platz", "Rank"), QStringLiteral("f1")) + th(T("Nr.", "No."), QStringLiteral("f2 zahl"))
@@ -1423,7 +1463,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
                              + QStringLiteral("</tr>\n");
         QString rumpf, gruppe;
         for (const Ergebniszeile &z : g.zeilen) {
-            const bool noch = imTurnier && std::find(imTurnier->begin(), imTurnier->end(), z.startnummer) != imTurnier->end();
+            const bool noch = std::find(imTurnier.begin(), imTurnier.end(), z.startnummer) != imTurnier.end();
             const bool endrunde = z.letzteRunde >= 0 && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(z.letzteRunde)]);
             const QString titel = !noch ? (endrunde ? rundenName(t, z.letzteRunde)
                                                     : T("ausgeschieden %1", "eliminated %1").arg(inRunde(t, z.letzteRunde)))
@@ -1445,7 +1485,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         s += QStringLiteral("<section aria-labelledby=\"rangliste\">\n<h2 id=\"rangliste\">%1</h2>\n")
                  .arg(!zwischenstand ? T("Ergebnis", "Result")
                       : beendet      ? T("Ergebnis (unvollständig)", "Result (incomplete)")
-                                     : T("Zwischenstand nach %1", "Standings after %1").arg(h(rundenName(t, l.laufend - 1))));
+                                     : T("Zwischenstand nach %1", "Standings after %1").arg(h(rundenName(t, l.standVor - 1))));
         s += tabelle(T("Rangliste", "Ranking"), kopf, rumpf);
         if (zwischenstand)
             s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
@@ -1468,7 +1508,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         s += QStringLiteral("</section>\n");
         if (!zwischenstand && t.kombination.gesetzt())
             s += teilTabellen(t, 0);
-    } else if (l.laufend == 0) {
+    } else if (l.laufend >= 0) {
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
                  .arg(beendet ? h(T("%1: Es liegt kein auswertbares Ergebnis vor.", "No valid result is available for the %1.").arg(rundenName(t, 0)))
                               : h(T("%1 läuft; ein Zwischenstand liegt noch nicht vor.", "%1 in progress; no standings yet.").arg(rundenName(t, 0))));
@@ -1667,7 +1707,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
         for (const Ergebniszeile &z : rangliste(t, l).zeilen)
             if (z.letzteRunde == ri)
                 plaetze[z.startnummer] = z.platz;
-    const auto vm = vermerke(t);
+    const auto vm = vermerke(t, l.wartetAufAbschluss);
 
     // Summe und Ausgang vor den Tänzen: auf dem Handy ohne Wischen sichtbar.
     const bool platzSpalte = weiterBekannt && !plaetze.empty();
@@ -1849,11 +1889,11 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                    "Endrunde: Platz im Tanz, darunter die Plätze der einzelnen Wertungsrichter in der Reihenfolge ihrer Kennungen.",
                    "Preliminary rounds: number of marks, below the adjudicators who marked the couple. Final: place in the dance, below "
                    "the places given by the adjudicators in the order of their codes."));
-    const auto vm = vermerke(t);
+    const auto vm = vermerke(t, l.wartetAufAbschluss);
     const Gesamtergebnis g = rangliste(t, l);
-    const std::vector<int> *imTurnier = l.ergebnisFertig ? nullptr : &t.runden[static_cast<std::size_t>(l.laufend)].startnummern;
+    const std::vector<int> imTurnier = nochOhnePlatz(t, l);
     for (const Ergebniszeile &z : g.zeilen) {
-        const bool noch = imTurnier && std::find(imTurnier->begin(), imTurnier->end(), z.startnummer) != imTurnier->end();
+        const bool noch = std::find(imTurnier.begin(), imTurnier.end(), z.startnummer) != imTurnier.end();
         const QString platz = noch ? (l.zustand == Turnierzustand::Abgeschlossen ? QStringLiteral("–") : T("noch im Turnier", "still competing"))
                               : z.platz.ohnePlatz() ? T("ohne Platz", "without rank")
                                                     : T("Platz %1", "Rank %1").arg(q(platzText(z.platz)));
@@ -2383,6 +2423,38 @@ std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
 }
 
 } // namespace
+
+namespace {
+template <class P> auto phasenzeilen(P &p) { return std::array{&p.deckblatt, &p.startliste, &p.ergebnis, &p.runden, &p.endrundentabelle}; }
+} // namespace
+
+QString htmlPhasenText(const HtmlPhasen &p)
+{
+    QStringList l;
+    for (const auto *zeile : phasenzeilen(p)) {
+        QString s;
+        for (bool an : *zeile)
+            s += an ? u'1' : u'0';
+        l << s;
+    }
+    return l.join(u'/');
+}
+
+HtmlPhasen htmlPhasenAusText(const QString &text)
+{
+    static const QRegularExpression muster(QStringLiteral("^[01]{3}(/[01]{3}){4}$"));
+    HtmlPhasen p;
+    if (!muster.match(text).hasMatch())
+        return p;
+    const QStringList l = text.split(u'/');
+    qsizetype z = 0;
+    for (auto *zeile : phasenzeilen(p)) {
+        for (std::size_t i = 0; i < 3; ++i)
+            (*zeile)[i] = l.at(z).at(static_cast<qsizetype>(i)) == u'1';
+        ++z;
+    }
+    return p;
+}
 
 QString htmlTurnierDatei(const Turnier &t) { return QStringLiteral("turnier-%1.html").arg(t.id); }
 
