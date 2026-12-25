@@ -62,8 +62,8 @@ synchron laufen.
 
 ### Phasen (`HtmlPhasen`)
 
-Phase eines Turniers: vor dem Start (keine Runde, nicht begonnen), nach dem
-Start (läuft, auch abgeschlossen ohne auswertbare letzte Runde wird wie
+Phase eines Turniers: vor dem Start (keine Runde; auch während des Check-ins
+nach „Turnier beginnen“), nach dem Start (ab der ersten Runde; auch abgeschlossen ohne auswertbare letzte Runde wird wie
 „beendet“ beschriftet), nach dem Ende (abgeschlossen oder Endrunde
 ausgewertet). Vorgabe (Endergebnis und Endrundentabelle zusätzlich erst nach Abschluss, siehe `ergebnisErstNachAbschluss`):
 
@@ -74,6 +74,14 @@ ausgewertet). Vorgabe (Endergebnis und Endrundentabelle zusätzlich erst nach Ab
 | (Zwischen-)Ergebnis und Endrunde auf der Turnierseite | – | ja | ja |
 | Kreuzrunden-Seiten | – | ja | ja |
 | Wertungstabelle Endrunde, Wertungen je Paar | – | ausgeschiedene Runden | ja |
+
+Einstellbar im Exportdialog (Gruppe „Inhalt“, Tabelle nach Turnierphase, 2026-12-25); gemerkt
+allgemein und je Veranstaltung (`phasen` als „111/111/011/011/001“, `htmlPhasenText`). Export von
+Hand und automatischer Export nutzen dieselbe Tabelle. Die Auswahl „‚Nach dem Ende‘ beginnt“ darunter
+setzt `ergebnisErstNachAbschluss` (allgemeine Vorgabe immer: erst mit „Turnier abschließen“).
+Solange das Ergebnis zurückgehalten wird, erscheint nichts aus einer Endrunde: keine Plätze (auch
+nicht aus dem Kleinen Finale), keine Vermerke aus der Endrunde, keine Beschlüsse, auch nicht über die
+Reihenfolge der Zeilen.
 
 Die Turnierseite mit Kopf und Zustand gibt es immer; vor dem Start verweist
 sie auf die Startliste. Die Übersicht (`index.html`, „Aufrufseite“) zeigt je
@@ -171,7 +179,7 @@ Schalter im Exportdialog: „Webseiten automatisch aktuell halten“.
 - **Neuversuch:** Scheitert das Hochladen vorübergehend (Netz weg, einzelne Datei abgelehnt), versucht es das Programm nach 1, 2, 4, 8 und dann alle 10 Minuten erneut. Nicht nach abgelehnter Anmeldung, geändertem Hostschlüssel oder fremdem Inhalt: da muss jemand entscheiden.
 - **Schließen der Veranstaltung** wartet auf einen laufenden Export und holt eine anstehende Änderung nach (mit „Abbrechen“).
 - **„Speichern unter“** übernimmt die Einstellungen für die Kopie, schaltet das automatische Aktualisieren dort aber aus.
-- **Umfang nach einer Runde:** nur das auslösende Turnier und die Übersicht, mit „nur geänderte“. Freigabe wie oben – der automatische Export zeigt nie mehr als ein Export von Hand mit denselben Einstellungen.
+- **Umfang nach einer Runde:** nur das auslösende Turnier (bei kombinierten samt mitgeführten) und die Übersicht, mit „nur geänderte“. Freigabe wie oben – der automatische Export zeigt nie mehr als ein Export von Hand mit denselben Einstellungen.
 - **Einstellungen:** je Veranstaltung auf diesem Rechner (QSettings unter `htmlExport/veranstaltung/<Kennung>/`): Zielordner, alle Dialogoptionen samt Titel, Untertitel, Formate und Vorlage, der Schalter selbst und das Ergebnis des letzten Laufs. Gespeichert beim Export aus dem Dialog, beim Umschalten und beim Schließen des Dialogs. **Nicht in der Veranstaltungsdatei:** der Zielordner ist ein Pfad dieses Rechners, und im Netzbetrieb würde sonst jeder Rechner exportieren, der die Datei öffnet. Ohne Kennung (Veranstaltung noch nie gespeichert) ist der Schalter gesperrt. Die allgemeinen Vorgaben des Dialogs (QSettings `htmlExport/…`) bleiben wie bisher und gelten, solange für eine Veranstaltung nichts gemerkt ist.
 - **Ablauf** (`src/app/liveexport.*`): Inhalte erzeugen im Thread der Oberfläche (der Kern ist nicht für mehrere Threads gebaut; das Erzeugen dauert Millisekunden), Schreiben in einem eigenen Arbeits-Thread über `ExportZiel` (langsame Netzlaufwerke blockieren den Turnierablauf nicht). Höchstens ein Export gleichzeitig; Auslöser während eines laufenden Exports warten in einer Schlange und werden danach neu geplant. Vor einem Export von Hand wartet das Programm auf einen laufenden automatischen (bedienbar, nach einer halben Sekunde mit Fortschrittsfenster und „Abbrechen“); solange der Dialog offen ist, werden Auslöser nur vorgemerkt und danach nachgeholt. Ist der Schalter an, übernimmt das Schließen des Dialogs geänderte Optionen auch ohne erneuten Export.
 - **Selbsttest** (`ablaufTest` mit 14 Paaren in `src/app/demo.cpp`): Auslösung erst nach angelegter Folgerunde, Seiten und Textdateien im Zielordner, Schreibfehler als Meldung. Der Test wartet signalgesteuert (`fertig`, `untaetig()`) statt mit fester Zeit, nutzt eine je Lauf eindeutige Kennung (QSettings sind für alle gleichzeitig laufenden Prozesse desselben Benutzers gemeinsam) und räumt auch bei vorzeitigem Ende auf (Export abwarten, Verbindungen lösen, Einstellungen entfernen).
@@ -282,7 +290,7 @@ Bewusst so gestaltet:
 
 ## Offene Punkte
 
-- Oberfläche: eingebunden; Logo-Datei und Phasen-Schalter sind im Dialog noch nicht einstellbar.
+- Oberfläche: eingebunden; die Logo-Datei ist im Dialog noch nicht einstellbar.
 - Hochladen: siehe Abschnitt „Hochladen“, offene Punkte dort.
 - Automatischer Export im Netzbetrieb: löst nur auf dem Rechner aus, auf dem die Runde entschieden wird, und nur, wenn dort der Schalter für die Veranstaltung an ist.
 - Weitere Exportarten (Pressebericht, XML) – nicht gebaut, siehe docs/offene-punkte.md. Text (UTF-8) ist gebaut.
