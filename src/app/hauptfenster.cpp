@@ -650,7 +650,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     };
     m_kontext.zeigeTurnier = [this](int turnier) { oeffneTurnierfenster(turnier); };
     m_kontext.starterGesperrt = [this] {
-        return m_nurAnsicht ? tr("Starterdaten und einheitliche Startnummern ändert nur der Hauptrechner (zentrale "
+        return m_nurAnsicht ? tr("Starterdaten und Startnummern, die für mehrere Turniere gelten, ändert nur der Hauptrechner (zentrale "
                                  "Starterliste); hier nur Meldungen dieses Turniers.")
                             : QString();
     };
@@ -659,6 +659,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_kontext.turnierBearbeitetVon = [this](int turnierId) {
         Netzbetrieb *nb = aktiverNetzbetrieb();
         return nb ? nb->sperreBei(turnierId) : QString();
+    };
+    m_kontext.verteile = [this] {
+        if (Netzbetrieb *nb = aktiverNetzbetrieb(); nb && nb->modus() == Netzbetrieb::Modus::Hauptrechner)
+            nb->standJetztSenden();
     };
     m_kontext.drucken = [this](Liste liste, int turnier) { druckeListe(liste, turnier); };
     m_kontext.druckDialog = [this](int turnier, int runde) { oeffneDruckDialog(turnier, runde); };
@@ -673,7 +677,11 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     connect(m_liveExport, &LiveExport::meldung, this,
             [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
     connect(this, &Hauptfenster::standGeaendert, m_liveExport, [this] {
+        // Bloßes Öffnen ist keine Änderung: Wer eine alte oder kopierte Datei nur
+        // ansieht, soll damit nicht die Seiten im Netz ersetzen.
         if (!m_nurAnsicht)
+            m_liveExport->setzeDatei(m_pfad);
+        if (!m_nurAnsicht && !m_wirdGeladen)
             m_liveExport->aenderung();
         zeigeWebStand();
     });
@@ -1061,6 +1069,14 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_wdsfKnopf->hide();
     statusBar()->addPermanentWidget(m_wdsfKnopf);
     connect(m_wdsfKnopf, &QPushButton::clicked, this, &Hauptfenster::wdsfAktualisieren);
+    m_lizenzKnopf = new QPushButton(tr("Senden an die ESV: Programmlizenz fehlt"));
+    m_lizenzKnopf->setObjectName(QStringLiteral("programmlizenzKnopf"));
+    m_lizenzKnopf->setToolTip(tr("Diese Veranstaltung enthält Turniere mit ESV-Nummer, und auf diesem Rechner ist keine Programmlizenz mit dem "
+                                 "Modul DTV eingetragen, die am Tag des Turniers gilt. Alles außer dem Senden an die ESV geht auch ohne."));
+    m_lizenzKnopf->setFlat(true);
+    m_lizenzKnopf->hide();
+    statusBar()->addPermanentWidget(m_lizenzKnopf);
+    connect(m_lizenzKnopf, &QPushButton::clicked, this, &Hauptfenster::zeigeLizenz);
     m_onlineStatus = new QLabel;
     m_onlineStatus->setObjectName(QStringLiteral("onlinestatus"));
     statusBar()->addPermanentWidget(m_onlineStatus);
@@ -1073,7 +1089,19 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_webStatus->setPopupMode(QToolButton::InstantPopup);
     m_webStatus->hide();
     auto *webMenue = new QMenu(m_webStatus);
-    webMenue->addAction(tr("Jetzt aktualisieren"), this, [this] { m_liveExport->aktualisiere(); });
+    webMenue->addAction(tr("Jetzt aktualisieren"), this, [this] {
+        if (m_liveExport->andereDatei()) {
+            if (!Systemmeldung::bestaetige(this, tr("Andere Datei"),
+                                           tr("Bisher kamen die Webseiten aus einer anderen Datei:\n%1\n\nGeöffnet ist:\n%2\n\n"
+                                              "Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr "
+                                              "aktualisieren?")
+                                               .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()), QDir::toNativeSeparators(m_pfad)),
+                                           tr("Seiten ersetzen")))
+                return;
+            m_liveExport->uebernimmDatei();
+        }
+        m_liveExport->aktualisiere();
+    });
     QAction *ansehen = webMenue->addAction(tr("Im Internet ansehen"), this, [this] {
         if (const auto e = ladeExportEinstellungen(m_veranstaltung))
             QDesktopServices::openUrl(QUrl(uploadWebadresse(e->upload, QString::fromStdString(m_veranstaltung.titel))));
@@ -1234,14 +1262,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     hilfe->addAction(tr("&Kurzanleitung …"), this, &Hauptfenster::zeigeKurzanleitung);
     hilfe->addAction(tr("&Tastenkürzel …"), this, &Hauptfenster::zeigeTastenkuerzel);
     hilfe->addSeparator();
-    QAction *lizenz = hilfe->addAction(tr("L&izenz …"), this, [this] {
-        LizenzDialog d(this);
-        alsSheet(&d);
-        d.exec();
-    });
+    QAction *lizenz = hilfe->addAction(tr("Programml&izenz …"), this, &Hauptfenster::zeigeLizenz);
     connect(hilfe, &QMenu::aboutToShow, lizenz, [lizenz] {
         const QString h = lizenzablaufHinweis(eingetrageneLizenz(), QDate::currentDate());
-        lizenz->setText(h.isEmpty() ? tr("L&izenz …") : tr("L&izenz (%1) …").arg(h));
+        lizenz->setText(h.isEmpty() ? tr("Programml&izenz …") : tr("Programml&izenz (%1) …").arg(h));
     });
     hilfe->addAction(tr("Lizenzen &Dritter …"), this, [this] {
         LizenzenDialog d(this);
@@ -1308,7 +1332,9 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     // einem Absturz fehlende abgesendete Bögen ins Modell nachholen.
     m_server.digi().setzeAblage(m_pfad);
     m_server.digi().meldeAbgesendeteNach();
+    m_wirdGeladen = true;
     emit standGeaendert();
+    m_wirdGeladen = false;
 }
 
 void Hauptfenster::bearbeitet()
@@ -1532,9 +1558,16 @@ CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
         return nullptr;
     }
     if (!m_checkin) {
-        m_checkin = new CheckinFenster(m_veranstaltung, m_kontext.geaendert, m_kontext.vorschau, this);
+        m_checkin = new CheckinFenster(
+            m_veranstaltung,
+            [this] {
+                m_kontext.geaendert();
+                m_kontext.verteile();
+            },
+            m_kontext.vorschau, this);
         m_checkin->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
+        m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
         // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
         m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
                                     Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),
@@ -1998,6 +2031,7 @@ bool Hauptfenster::starteServer()
 void Hauptfenster::baueNavigation(Seitenart art, int turnier, bool nutzer)
 {
     zeigeWdsfKnopf();
+    zeigeLizenzhinweis();
     if (fuelleNavigation(art, turnier)->isHidden() && nutzer) {
         hebeTurnierFilterAuf();
         fuelleNavigation(art, turnier);
@@ -2466,6 +2500,7 @@ void Hauptfenster::zeigeArbeitsbereich()
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(true);
     zeigeWdsfKnopf();
+    zeigeLizenzhinweis();
     if (m_videoAktion)
         m_videoAktion->setEnabled(true);
     schalteNebenAktionen();
@@ -2543,24 +2578,30 @@ void Hauptfenster::zeigeWebStand()
         m_webStatus->hide();
         return;
     }
-    const QDateTime &wann = stand.zuletztOk;
+    const QDateTime &wann = e->hochladen ? stand.imNetz : stand.zuletztOk;
     const QString zeit = !wann.isValid() ? QString()
                          : wann.date() == QDate::currentDate() ? QLocale().toString(wann.time(), QLocale::ShortFormat)
                                                                : QLocale().toString(wann, QLocale::ShortFormat);
     const bool fehler = !stand.ok && !m_liveExport->laeuft();
     QString text;
+    const bool angehalten = e->live && m_liveExport->andereDatei();
     if (m_liveExport->laeuft())
         text = tr("Webseiten: werden aktualisiert …");
+    else if (angehalten)
+        text = tr("Webseiten: angehalten (andere Datei)");
     else if (fehler)
         text = !e->hochladen ? tr("Webseiten: nicht aktualisiert!")
                : zeit.isEmpty() ? tr("Webseiten: nicht im Netz!")
                                 : tr("Webseiten: im Netz noch Stand %1!").arg(zeit);
     else if (zeit.isEmpty())
-        text = tr("Webseiten: noch kein Export");
+        text = e->hochladen ? tr("Webseiten: noch nicht im Netz") : tr("Webseiten: noch kein Export");
     else
         text = e->hochladen ? tr("Im Netz: Stand %1").arg(zeit) : tr("Webseiten: Stand %1").arg(zeit);
     m_webStatus->setText(text);
-    m_webStatus->setToolTip(stand.text);
+    m_webStatus->setToolTip(angehalten ? tr("Bisher kamen die Webseiten aus %1. Aus dieser Datei gehen sie erst nach „Jetzt "
+                                            "aktualisieren“ ins Netz.")
+                                             .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()))
+                                       : stand.text);
     setzeTextrolle(m_webStatus, fehler ? Farbrolle::Fehler : Farbrolle::Keine, fehler);
     m_webStatus->show();
 }
@@ -2568,8 +2609,25 @@ void Hauptfenster::zeigeWebStand()
 bool Hauptfenster::verlasseVeranstaltung()
 {
     // Webseiten zu Ende bringen, solange die Veranstaltung noch geladen ist.
-    if (!m_nurAnsicht)
-        m_liveExport->schliesseAb(this);
+    while (!m_nurAnsicht && m_liveExport->schliesseAb(this)) {
+        QMessageBox box(QMessageBox::Warning, tr("Webseiten nicht aktuell"),
+                        tr("Das letzte Hochladen ist gescheitert; im Netz steht noch der alte Stand. Von selbst holt das Programm "
+                           "das erst nach, wenn diese Veranstaltung wieder geöffnet ist und sich etwas ändert."),
+                        QMessageBox::NoButton, this);
+        QPushButton *nochmal = box.addButton(tr("Erneut versuchen"), QMessageBox::AcceptRole);
+        QPushButton *schliessen = box.addButton(tr("Trotzdem schließen"), QMessageBox::DestructiveRole);
+        QPushButton *abbrechen = box.addButton(tr("Abbrechen"), QMessageBox::RejectRole);
+        box.setDefaultButton(nochmal);
+        box.setEscapeButton(abbrechen);
+        Systemmeldung::zeige(box, tr("Webseiten nicht aktuell"));
+        if (box.clickedButton() == schliessen)
+            break;
+        if (box.clickedButton() != nochmal) {
+            m_liveExport->aenderung(); // bleibt geöffnet: bald wieder versuchen
+            return false;
+        }
+        m_liveExport->aktualisiere();
+    }
     seitenBereichAbgeben();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)
@@ -2618,6 +2676,7 @@ bool Hauptfenster::zeigeAuswahl()
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(false);
     zeigeWdsfKnopf();
+    zeigeLizenzhinweis();
     if (m_videoAktion)
         m_videoAktion->setEnabled(false);
     schalteNebenAktionen();
@@ -2868,6 +2927,8 @@ void Hauptfenster::oeffneHtmlExport(int turnier)
     m_liveExport->pausiere(true);
     m_liveExport->warteBedienbar(this);
     zeigeHtmlExport(m_veranstaltung, turnier, QApplication::activeWindow() ? QApplication::activeWindow() : this);
+    if (const auto e = ladeExportEinstellungen(m_veranstaltung); !e || !e->live)
+        m_liveExport->verwirf();
     m_liveExport->pausiere(false);
     m_liveExport->aktualisiere(true); // eben eingeschaltet oder Einstellungen geändert
     zeigeWebStand();
@@ -2910,6 +2971,7 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     const bool abgegeben = // gespeichert oder gesendet
         zeigeEsvDatei(m_veranstaltung, turnier, ausfall ? EsvDialog::Art::Ausfall : EsvDialog::Art::Ergebnis,
                       QApplication::activeWindow() ? QApplication::activeWindow() : this, korrigieren);
+    zeigeLizenzhinweis(); // im Dialog kann eine Lizenz eingetragen worden sein
     if (Turnier *x = endeId && !abgegeben ? zuId(endeId) : nullptr;
         x && x->ablauf.zustand == Ablaufzustand::Laeuft)
         x->ablauf.ende.clear();
@@ -2919,6 +2981,7 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
         && !m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt) {
         m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt = true;
         bearbeitet();
+        zeigeLizenzhinweis();
     }
 }
 
@@ -3063,6 +3126,20 @@ void Hauptfenster::zeigeWdsfKnopf()
         m_wdsfKnopf->setVisible(!zeigtAuswahl() && !m_nurAnsicht && !WdsfAktualisierenDialog::wdsfTurniere(m_veranstaltung).empty());
 }
 
+void Hauptfenster::zeigeLizenzhinweis()
+{
+    if (m_lizenzKnopf)
+        m_lizenzKnopf->setVisible(!zeigtAuswahl() && !m_nurAnsicht && esvVersandlizenzFehlt(m_veranstaltung));
+}
+
+void Hauptfenster::zeigeLizenz()
+{
+    LizenzDialog d(this);
+    alsSheet(&d);
+    d.exec();
+    zeigeLizenzhinweis();
+}
+
 void Hauptfenster::wdsfAktualisieren()
 {
     if (zeigtAuswahl() || m_nurAnsicht)
@@ -3161,7 +3238,8 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
 {
     const QString name = kernText(listenName(liste));
     const bool veranstaltungsweit = eintrag(liste).ebene == Ebene::Veranstaltung;
-    if (!veranstaltungsweit && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
+    const bool alleTurniere = liste == Liste::Startnummern && turnier < 0; // Auswahl im Dialog
+    if (!veranstaltungsweit && !alleTurniere && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
         Systemmeldung::information(this, name, tr("Bitte links zuerst ein Turnier wählen."));
         return;
     }

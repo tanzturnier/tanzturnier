@@ -100,6 +100,8 @@ struct HtmlExportOptionen {
     // Suchmaschinen: false schreibt auf jede Seite „noindex“ (Namen von
     // Teilnehmenden, auch Minderjährigen).
     bool suchmaschinen = false;
+    // „Alle Paare A–Z“ und „Nach Vereinen“: Namen, Vereine, Turniere und Stand je Paar.
+    bool paarlisten = true;
     HtmlPhasen phasen;
     HtmlUmfang umfang = HtmlUmfang::Veranstaltung;
     QString tag;                              // HtmlUmfang::Tag: ISO-Datum "2026-10-03"

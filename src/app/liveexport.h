@@ -80,9 +80,14 @@ struct Exportstand {
     bool ok = true;     // letzter Lauf vollständig
     bool server = false; // ging auf einen Server
     QDateTime zuletztOk; // letzter vollständiger Lauf (ungültig = noch keiner)
+    QDateTime imNetz;    // letztes vollständiges Hochladen, das noch im Netz steht
 };
 Exportstand letzterExport(const Veranstaltung &v);
 void merkeExport(const std::string &kennung, const HtmlExportErgebnis &erg, const QString &text);
+// Nach „Vom Server nehmen“: im Netz steht nichts mehr.
+void merkeZurueckgezogen(const std::string &kennung, const QString &text);
+// Unterverzeichnis nach dem ersten Hochladen festhalten (UploadZugang::unterverzeichnis).
+void merkeUnterverzeichnis(const Veranstaltung &v);
 
 // TV-/Grafik-Export (src/tvexport): Zielordner je Veranstaltung, rechnerlokal
 // in QSettings (wie der HTML-Export; im Netzbetrieb exportiert nur ein Rechner).
@@ -119,7 +124,17 @@ public:
     void warteBedienbar(QWidget *eltern);
     // Vor dem Schließen der Veranstaltung: holt eine anstehende Änderung nach
     // und wartet bedienbar, bis alles geschrieben und hochgeladen ist.
-    void schliesseAb(QWidget *eltern);
+    // true: das letzte Hochladen ist gescheitert, im Netz steht ein alter Stand.
+    bool schliesseAb(QWidget *eltern);
+    // Vorgemerktes und Neuversuche verwerfen (automatischer Export ausgeschaltet).
+    void verwirf();
+    // Geöffnete Datei. Eine Kopie oder Sicherung hat dieselbe Kennung wie das
+    // Original; gibt es dieses noch, hält der automatische Export an, bis
+    // uebernimmDatei() bestätigt, dass ab jetzt diese Datei gilt.
+    void setzeDatei(const QString &pfad);
+    bool andereDatei() const { return !m_bisherigeDatei.isEmpty(); }
+    QString bisherigeDatei() const { return m_bisherigeDatei; }
+    void uebernimmDatei();
     // Bricht einen laufenden Export ab (Hochladen endet binnen etwa einer Sekunde).
     void abbrechen();
     // Während eines Exports von Hand: Auslöser nur vormerken, danach nachholen.
@@ -148,6 +163,9 @@ private:
     QTimer m_takt;       // Ruhe nach einer Änderung
     QTimer m_neuversuch; // nach vorübergehend gescheitertem Hochladen
     int m_fehlversuche = 0;
+    bool m_hochladenGescheitert = false; // letzter Lauf dieser Veranstaltung
+    QString m_datei, m_bisherigeDatei;   // bisherige: Original, solange diese Datei nur eine Kopie ist
+    std::string m_dateiKennung;
     QByteArray m_abdruck; // Inhalt aller Seiten beim letzten Abgleich (ohne Zeitstempel)
     std::string m_abdruckKennung;
     bool m_laeuft = false;

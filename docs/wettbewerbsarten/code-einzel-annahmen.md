@@ -47,7 +47,7 @@ Stand: 2026-12-20. Nur gelesen, keine Codeänderung.
 
 - `src/kern/modell.h:98` `struct Meldung {starterId, startnummer, …}`: Die Startnummer gehört zur Meldung im Turnier. Für Formationen passt das.
   - ESV L2: „Meldung: `startNr` (ESV-vergeben, nur Formation/Gruppen)“ (`docs/schnittstelle-esv.md:111`). Die Nummer wäre beim Import zu übernehmen statt neu zu vergeben.
-- `src/kern/modell.h:394` `StartnummernModus {Einheitlich, JeTurnier}`. Bei „Einheitlich“ trägt ein Starter in allen Turnieren dieselbe Nummer.
+- `src/kern/modell.h:394` `StartnummernModus {Einheitlich, JeTurnier}`. Bei „Einheitlich“ trägt ein Starter in allen Turnieren dieselbe Nummer. Seit 2026-12-25 auch `JeTag`, Paare und Einzelstarter getrennt gezählt (`kern/startnummern.h`).
   - Ein Doppelstarter in zwei Paaren hat zwei Starter, also zwei Nummern. Das ist korrekt.
   - Eine Person in Paar und Formation ist bisher nicht verknüpft.
 - Runden sprechen Teilnehmer nur über die Startnummer an (`modell.h`, Kopfkommentar). Das ist neutral und für jede Starterart brauchbar.

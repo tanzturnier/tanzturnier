@@ -1351,12 +1351,68 @@ private slots:
         QVERIFY(!startnummern(w, sa).fehler.isEmpty()); // niemand als anwesend vermerkt
         w.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
         QCOMPARE(startnummern(w, sa).freieSeiten.size(), 1);
-        // Je Turnier vergebene Nummern: veranstaltungsweit abgelehnt
+        // Je Turnier vergebene Nummern: ein Blatt je Meldung, nach Turnieren geordnet
         Startnummernauftrag alle;
         w.startnummernModus = StartnummernModus::JeTurnier;
-        QVERIFY(startnummern(w, alle).fehler.contains(QStringLiteral("je Turnier")));
+        std::vector<int> einzeln;
+        for (int i = 0; i < static_cast<int>(w.turniere.size()); ++i) {
+            Startnummernauftrag eins;
+            eins.turnierIndex = i;
+            const std::vector<int> n1 = startnummernFuer(w, eins);
+            einzeln.insert(einzeln.end(), n1.begin(), n1.end());
+        }
+        QCOMPARE(startnummernFuer(w, alle), einzeln);
         w.startnummernModus = StartnummernModus::Einheitlich;
         QVERIFY(startnummern(w, alle).fehler.isEmpty());
+        // Getrennte Nummernkreise: Ein Solist mit der Nummer eines Paares bekommt sein eigenes Blatt.
+        {
+            Veranstaltung x = w;
+            const std::vector<int> vorher = startnummernFuer(x, alle);
+            Starter solo;
+            solo.id = naechsteId(x.starter);
+            solo.art = StarterArt::Einzel;
+            solo.partner.nachname = "Solist";
+            solo.globaleNummer = vorher.front();
+            x.starter.push_back(solo);
+            Turnier t;
+            t.id = naechsteId(x.turniere);
+            Meldung m;
+            m.starterId = solo.id;
+            m.startnummer = vorher.front();
+            t.meldungen.push_back(m);
+            x.turniere.push_back(t);
+            const std::vector<int> nachher = startnummernFuer(x, alle);
+            QCOMPARE(nachher.size(), vorher.size() + 1);
+            QCOMPARE(nachher.back(), vorher.front());
+            QCOMPARE(startnummernWerte(x, -1, vorher.front(), {}, {}, DruckSprache::Deutsch, solo.id).value(QStringLiteral("paar")),
+                     QStringLiteral("Solist"));
+            // Doppelte Nummer: Die Art steht auf beiden Blättern, auf den übrigen nichts.
+            const auto blaetterMit = [](const Dokument &d, const QString &wort) {
+                int n = 0;
+                for (const FreieSeite &s : d.freieSeiten)
+                    for (const FreiesFeld &f : s.felder)
+                        n += f.text.contains(wort);
+                return n;
+            };
+            Startnummernauftrag fest = alle;
+            fest.layout = kFesteAusgabe;
+            fest.kopf.clear();
+            QCOMPARE(blaetterMit(startnummern(x, fest), QStringLiteral("Einzel")), 1);
+            QCOMPARE(blaetterMit(startnummern(x, fest), QStringLiteral("Paar")), 1);
+            // Gesamtstartliste: Paare und Solisten getrennt.
+            const Dokument liste = erzeuge(x, {Liste::GesamteStartliste, -1});
+            QCOMPARE(liste.abschnitte.size(), 2);
+            QCOMPARE(liste.abschnitte.last().zeilen.size(), 1);
+            // Je Turniertag: Tag auf jedem Blatt, Auswahl nach Tag.
+            x.startnummernModus = StartnummernModus::JeTag;
+            for (Turnier &y : x.turniere)
+                y.datum = "2027-05-01";
+            x.turniere.back().datum = "2027-05-02";
+            QCOMPARE(blaetterMit(startnummern(x, fest), QStringLiteral("02.05.2027")), 1);
+            Startnummernauftrag sonntag = alle;
+            sonntag.tag = "2027-05-02";
+            QCOMPARE(startnummernFuer(x, sonntag), (std::vector<int>{vorher.front()}));
+        }
         // Urkunden: Auswahl und Vordruck
         Urkundenauftrag ua;
         const int alleUrkunden = static_cast<int>(urkunden(w, ua).freieSeiten.size());

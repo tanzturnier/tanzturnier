@@ -463,6 +463,14 @@
         <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
         <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
     </message>
+    <message>
+        <source>%1: %2 hat jetzt überall die Startnummer %3 der WDSF statt %4. Schon gedruckte Startnummer austauschen.</source>
+        <translation>%1: %2 now has the WDSF start number %3 everywhere instead of %4. Exchange a start number already printed.</translation>
+    </message>
+    <message>
+        <source>%1: Startnummer %2 von %3 liegt über %4 und ist in WDSF-Turnieren nicht zulässig; das Paar hat die Nummer %5.</source>
+        <translation>%1: start number %2 of %3 is above %4 and not allowed in WDSF competitions; the couple has number %5.</translation>
+    </message>
 </context>
 <context>
     <name>Kern</name>
@@ -5099,8 +5107,64 @@
         <translation>The target directory contains another event. Nothing was transferred, so that it is preserved. Please choose a separate directory.</translation>
     </message>
     <message>
-        <source>Im Zielverzeichnis liegt schon eine index.html, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
-        <translation>The target directory already contains an index.html that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
+        <source>Eine Seite im Zielordner ließ sich nicht lesen.</source>
+        <translation>A page in the target folder could not be read.</translation>
+    </message>
+    <message>
+        <source>Der Server nennt sein Anmeldeverzeichnis nicht; bitte das Zielverzeichnis mit „/“ am Anfang angeben.</source>
+        <translation>The server does not report its login directory; please enter the target directory with a leading “/”.</translation>
+    </message>
+    <message>
+        <source>Im Zielverzeichnis liegt schon eine Datei %1, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
+        <translation>The target directory already contains a file %1 that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
+    </message>
+    <message>
+        <source>WDSF-Turnier: Startnummern müssen zwischen %1 und %2 liegen (WDSF Rules D.4.5). Zu ändern: %3.</source>
+        <translation>WDSF competition: start numbers must be between %1 and %2 (WDSF Rules D.4.5). To be changed: %3.</translation>
+    </message>
+    <message>
+        <source>%1 Starter tanzen WDSF-Turniere, das sind %2 mehr, als Nummern von %3 bis %4 frei sind.</source>
+        <translation>%1 starters dance WDSF competitions, %2 more than there are free numbers from %3 to %4.</translation>
+    </message>
+    <message>
+        <source>Nächste freie Nummer: %1.</source>
+        <translation>Next free number: %1.</translation>
+    </message>
+    <message>
+        <source>Dort ist keine Nummer mehr frei.</source>
+        <translation>No number is left in that range.</translation>
+    </message>
+    <message>
+        <source>Startnummern passen am Turniertag nicht zusammen: %1. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben.</source>
+        <translation>Start numbers do not match on this competition day: %1. Change them in the starting list of the competition or reassign all of them under “Entrants”.</translation>
+    </message>
+    <message>
+        <source>Startnummern passen in der Veranstaltung nicht zusammen: %1. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben.</source>
+        <translation>Start numbers do not match within the event: %1. Change them in the starting list of the competition or reassign all of them under “Entrants”.</translation>
+    </message>
+    <message>
+        <source>%1 hat die Nummern %2</source>
+        <translation>%1 has the numbers %2</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tragen %2</source>
+        <translation>No. %1 is worn by %2</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tragen %2 und %3</source>
+        <translation>No. %1 is worn by %2 and %3</translation>
+    </message>
+    <message>
+        <source>Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: %1. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.</source>
+        <translation>The numbers of checked-in entrants and of competitions already started are kept, but they contradict each other: %1. Please align these numbers in the start list first, or assign “per competition”. Nothing was changed.</translation>
+    </message>
+    <message>
+        <source>Abhilfe: unter „Veranstaltung“ die Nummern je Turniertag oder je Turnier vergeben.</source>
+        <translation>Remedy: under “Event”, assign numbers per competition day or per competition.</translation>
+    </message>
+    <message>
+        <source>Abhilfe: unter „Veranstaltung“ die Nummern je Turnier vergeben.</source>
+        <translation>Remedy: under “Event”, assign numbers per competition.</translation>
     </message>
     <message>
         <source>%1: Platz %2 gibt es nicht, nur 1 bis %3.</source>
@@ -6826,6 +6890,14 @@ Please delete it by hand – it contains all data of the event.</translation>
         <source>Ausgeschieden im %1</source>
         <translation>Eliminated: %1</translation>
     </message>
+    <message>
+        <source>Dreistellige Startnummern für WDSF</source>
+        <translation>Three-digit start numbers for WDSF</translation>
+    </message>
+    <message>
+        <source>Übrige Startnummern ab</source>
+        <translation>Other start numbers from</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -8450,6 +8522,10 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
     </message>
     <message>
+        <source>Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. Bitte die nächste Runde von Hand anlegen.</source>
+        <translation>Stopped: because of a tie on points at the cut, the usual number of couples is not possible. Please create the next round manually.</translation>
+    </message>
+    <message>
         <source>%1 %2 statt %3</source>
         <translation>%1 %2 instead of %3</translation>
     </message>
@@ -8572,6 +8648,10 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     <message>
         <source>Ohne Begründung bleibt es bei der Qualifikation.</source>
         <translation>Without a reason the qualification step stays open.</translation>
+    </message>
+    <message>
+        <source>Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.</source>
+        <translation>This publishes the final result on the internet. Please wait until after the award ceremony.</translation>
     </message>
     <message>
         <source>Rückzug zurücknehmen …</source>
@@ -9420,6 +9500,26 @@ Im zweiten Sicherungsziel bleiben %1 Sicherungen liegen:
     <message>
         <source>Startnummer</source>
         <translation>Start number</translation>
+    </message>
+    <message>
+        <source>Art, Tag</source>
+        <translation>Type, day</translation>
+    </message>
+    <message>
+        <source>Einzel</source>
+        <translation>Individual</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Team</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2</source>
+        <translation>%1: No. %2</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Nr. %1 gibt es %2-mal.&lt;/b&gt;&lt;br&gt;Bitte Namen, Art und Tag vergleichen, mit den Pfeiltasten wählen und mit der Eingabetaste öffnen.</source>
+        <translation>&lt;b&gt;No. %1 exists %2 times.&lt;/b&gt;&lt;br&gt;Please compare name, type and day, select with the arrow keys and open with Enter.</translation>
     </message>
 </context>
 <context>
@@ -10726,6 +10826,38 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <source>„Datei speichern“ legt die Datei nur ab, es wird dabei &lt;b&gt;nichts gesendet&lt;/b&gt;. „An die ESV senden“ überträgt dieselben Daten mit dem Zugang aus Turnier → Zugangsdaten DTV/WDSF … an den Verband, nach einer Rückfrage.</source>
         <translation>“Save file” only stores the file, &lt;b&gt;nothing is sent&lt;/b&gt;. “Send to the ESV” transmits the same data to the federation using the access from Competition → DTV/WDSF credentials …, after a confirmation.</translation>
     </message>
+    <message>
+        <source>Herunterladen geht ohne Programmlizenz. Um später Ergebnisse an die ESV zu senden, brauchen Sie eine (Modul DTV, Hilfe → Programmlizenz …).</source>
+        <translation>Downloading works without a program licence. To send results to the ESV later, you need one (DTV module, Help → Program Licence …).</translation>
+    </message>
+    <message>
+        <source>Programmlizenz fehlt</source>
+        <translation>Program licence missing</translation>
+    </message>
+    <message>
+        <source>Zum Senden an die ESV brauchen Sie eine Programmlizenz mit dem Modul DTV, die am Tag des Turniers gilt (%1).</source>
+        <translation>To send to the ESV you need a program licence with the DTV module that is valid on the day of the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Ihre Daten bleiben erhalten. Die Datei können Sie auch ohne Lizenz speichern.</source>
+        <translation>Your data is kept. You can save the file without a licence.</translation>
+    </message>
+    <message>
+        <source>Eine Lizenz lässt sich auch nach dem Turnier noch erwerben, wenn sie den Turniertag einschließt.</source>
+        <translation>You can still obtain a licence after the competition, provided it covers the day of the competition.</translation>
+    </message>
+    <message>
+        <source>Lizenz eintragen …</source>
+        <translation>Enter Licence …</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul DTV für den Turniertag.</source>
+        <translation>Not sent: a program licence with the DTV module for the day of the competition is missing.</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvLizenzDialog</name>
@@ -11184,10 +11316,6 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
     <message>
         <source>Der Beginn lässt sich nicht mehr ändern.</source>
         <translation>The start can no longer be changed.</translation>
-    </message>
-    <message>
-        <source>Starterdaten und einheitliche Startnummern ändert nur der Hauptrechner (zentrale Starterliste); hier nur Meldungen dieses Turniers.</source>
-        <translation>Entrant data and uniform start numbers are only changed on the main computer (central list of entrants); here only entries of this competition.</translation>
     </message>
     <message>
         <source>Keine Sicherung eingerichtet.</source>
@@ -11910,14 +12038,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Online tool: waiting</translation>
     </message>
     <message>
-        <source>L&amp;izenz …</source>
-        <translation>L&amp;icence …</translation>
-    </message>
-    <message>
-        <source>L&amp;izenz (%1) …</source>
-        <translation>L&amp;icence (%1) …</translation>
-    </message>
-    <message>
         <source>&lt;p&gt;Kontakt, Lizenzen und Unterstützung:&lt;br/&gt;%1&lt;/p&gt;</source>
         <translation>&lt;p&gt;Contact, licences and support:&lt;br/&gt;%1&lt;/p&gt;</translation>
     </message>
@@ -12104,6 +12224,82 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>TV-Grafik-Export-Ordner gesetzt: %1</source>
         <translation>TV graphics export folder set: %1</translation>
+    </message>
+    <message>
+        <source>Andere Datei</source>
+        <translation>Different file</translation>
+    </message>
+    <message>
+        <source>Bisher kamen die Webseiten aus einer anderen Datei:
+%1
+
+Geöffnet ist:
+%2
+
+Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr aktualisieren?</source>
+        <translation>So far the web pages came from a different file:
+%1
+
+Currently open:
+%2
+
+Replace the pages with the contents of the open file and update from it in future?</translation>
+    </message>
+    <message>
+        <source>Seiten ersetzen</source>
+        <translation>Replace pages</translation>
+    </message>
+    <message>
+        <source>Webseiten: angehalten (andere Datei)</source>
+        <translation>Web pages: paused (different file)</translation>
+    </message>
+    <message>
+        <source>Webseiten: noch nicht im Netz</source>
+        <translation>Web pages: not online yet</translation>
+    </message>
+    <message>
+        <source>Bisher kamen die Webseiten aus %1. Aus dieser Datei gehen sie erst nach „Jetzt aktualisieren“ ins Netz.</source>
+        <translation>So far the web pages came from %1. From this file they only go online after “Update now”.</translation>
+    </message>
+    <message>
+        <source>Webseiten nicht aktuell</source>
+        <translation>Web pages not up to date</translation>
+    </message>
+    <message>
+        <source>Das letzte Hochladen ist gescheitert; im Netz steht noch der alte Stand. Von selbst holt das Programm das erst nach, wenn diese Veranstaltung wieder geöffnet ist und sich etwas ändert.</source>
+        <translation>The last upload failed; the old version is still online. The program will only catch up by itself once this event is open again and something changes.</translation>
+    </message>
+    <message>
+        <source>Erneut versuchen</source>
+        <translation>Try again</translation>
+    </message>
+    <message>
+        <source>Trotzdem schließen</source>
+        <translation>Close anyway</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Senden an die ESV: Programmlizenz fehlt</source>
+        <translation>Sending to the ESV: program licence missing</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung enthält Turniere mit ESV-Nummer, und auf diesem Rechner ist keine Programmlizenz mit dem Modul DTV eingetragen, die am Tag des Turniers gilt. Alles außer dem Senden an die ESV geht auch ohne.</source>
+        <translation>This event contains competitions with an ESV number, and no program licence with the DTV module that is valid on the day of the competition has been entered on this computer. Everything except sending to the ESV works without one.</translation>
+    </message>
+    <message>
+        <source>Programml&amp;izenz …</source>
+        <translation>Program L&amp;icence …</translation>
+    </message>
+    <message>
+        <source>Programml&amp;izenz (%1) …</source>
+        <translation>Program L&amp;icence (%1) …</translation>
+    </message>
+    <message>
+        <source>Starterdaten und Startnummern, die für mehrere Turniere gelten, ändert nur der Hauptrechner (zentrale Starterliste); hier nur Meldungen dieses Turniers.</source>
+        <translation>Entrant data and start numbers that apply to several competitions are changed on the main computer only (central entrant list); here only the entries of this competition.</translation>
     </message>
 </context>
 <context>
@@ -12339,10 +12535,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>Ordner öffnen</source>
         <translation>Open folder</translation>
-    </message>
-    <message>
-        <source>Im Browser öffnen</source>
-        <translation>Open in browser</translation>
     </message>
     <message>
         <source>Schließen</source>
@@ -12719,16 +12911,8 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Can be found in search engines</translation>
     </message>
     <message>
-        <source>Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf.</source>
-        <translation>When switched off, the pages ask search engines not to index them, so couples’ names do not stay in search results.</translation>
-    </message>
-    <message>
         <source>Webseiten automatisch aktuell halten</source>
         <translation>Keep web pages up to date automatically</translation>
-    </message>
-    <message>
-        <source>Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner.</source>
-        <translation>Exports after every decided round and when the competition is closed, and shortly after corrections and changes to the start list. Only changed pages are written; if “Upload after export” is switched on, they go online right away. Nothing appears that a manual export would not show as well. Applies to this event on this computer.</translation>
     </message>
     <message>
         <source>Exportieren und hochladen</source>
@@ -12799,10 +12983,6 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Advanced</translation>
     </message>
     <message>
-        <source>Vom Server nehmen …</source>
-        <translation>Remove from server …</translation>
-    </message>
-    <message>
         <source>Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server.</source>
         <translation>Removes the pages of this event that were uploaded from here from the server.</translation>
     </message>
@@ -12827,20 +13007,12 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Remove from server</translation>
     </message>
     <message>
-        <source>Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien im Zielordner auf diesem Rechner bleiben. Das automatische Aktualisieren wird ausgeschaltet.</source>
-        <translation>Remove the pages of this event from the server? Old links will no longer work. The files in the target folder on this computer remain. Automatic updating is switched off.</translation>
-    </message>
-    <message>
         <source>Entferne die Seiten von %1 …</source>
         <translation>Removing the pages from %1 …</translation>
     </message>
     <message>
         <source>Entfernen gescheitert: %1</source>
         <translation>Removal failed: %1</translation>
-    </message>
-    <message>
-        <source>Von hier aus wurde dort noch nichts hochgeladen.</source>
-        <translation>Nothing has been uploaded there from here yet.</translation>
     </message>
     <message>
         <source>%1 Dateien von %2 entfernt.</source>
@@ -12861,6 +13033,78 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>Trotzdem überschreiben</source>
         <translation>Overwrite anyway</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf. Textdateien (.txt) können diese Bitte nicht enthalten; die Seiten verlinken sie nicht.</source>
+        <translation>When off, the pages ask search engines not to index them, so couples’ names do not stay in search results. Text files (.txt) cannot carry this request; the pages do not link to them.</translation>
+    </message>
+    <message>
+        <source>Verzeichnisse „Alle Paare A–Z“ und „Nach Vereinen“</source>
+        <translation>Lists “All couples A–Z” and “By club”</translation>
+    </message>
+    <message>
+        <source>Zwei Seiten, auf denen Paare und Angehörige ihr Turnier und ihren Platz am schnellsten finden.</source>
+        <translation>Two pages where couples and their families find their competition and place most quickly.</translation>
+    </message>
+    <message>
+        <source>Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde: Wer weiterkommt, steht im Netz, sobald Sie die nächste Runde anlegen, der Sieger, sobald Sie das Turnier abschließen. Gilt für diese Veranstaltung auf diesem Rechner.</source>
+        <translation>Exports after every decided round and when a competition is closed, and shortly after corrections and changes to the start list. Only changed pages are written; if “Upload after export” is on, they go online immediately. Nothing appears that a manual export would not show: who advances is online as soon as you create the next round, the winner as soon as you close the competition. Applies to this event on this computer.</translation>
+    </message>
+    <message>
+        <source>Lokale Kopie ansehen</source>
+        <translation>View local copy</translation>
+    </message>
+    <message>
+        <source>Zeigt die Seiten aus dem Zielordner auf diesem Rechner, nicht die im Internet.</source>
+        <translation>Shows the pages from the target folder on this computer, not those on the internet.</translation>
+    </message>
+    <message>
+        <source>Entfernen läuft</source>
+        <translation>Removal in progress</translation>
+    </message>
+    <message>
+        <source>Die Seiten werden noch vom Server entfernt. Schließen bricht das ab; der Rest bleibt über alte Links erreichbar.</source>
+        <translation>The pages are still being removed from the server. Closing cancels this; the rest stays reachable through old links.</translation>
+    </message>
+    <message>
+        <source>Hochladen abgebrochen</source>
+        <translation>Upload cancelled</translation>
+    </message>
+    <message>
+        <source>Name des eigenen Unterverzeichnisses. Nach dem ersten Hochladen bleibt er fest, auch wenn sich der Titel der Veranstaltung ändert: Links und QR-Codes gelten weiter. Vor einer Änderung die alten Seiten vom Server nehmen.</source>
+        <translation>Name of the separate subdirectory. It stays fixed after the first upload even if the event title changes, so links and QR codes remain valid. Remove the old pages from the server before changing it.</translation>
+    </message>
+    <message>
+        <source>Unterverzeichnis</source>
+        <translation>Subdirectory</translation>
+    </message>
+    <message>
+        <source>Seiten wieder vom Server nehmen …</source>
+        <translation>Remove pages from the server …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst die Adresse im Internet eintragen.</source>
+        <translation>Please enter the web address first.</translation>
+    </message>
+    <message>
+        <source>Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien im Zielordner auf diesem Rechner bleiben. Das Hochladen und das automatische Aktualisieren werden ausgeschaltet.</source>
+        <translation>Remove this event’s pages from the server? Old links will then lead nowhere. The files in the target folder on this computer remain. Uploading and automatic updating will be switched off.</translation>
+    </message>
+    <message>
+        <source>Es stehen noch Seiten im Netz. Bitte erneut versuchen.</source>
+        <translation>Some pages are still online. Please try again.</translation>
+    </message>
+    <message>
+        <source>Aus diesem Zielordner wurde nach %1 noch nichts hochgeladen, deshalb wurde dort nichts entfernt. Stammen die Seiten von einem anderen Rechner oder Zielordner, bitte dort entfernen; sonst das Verzeichnis über die Verwaltung des Anbieters löschen.</source>
+        <translation>Nothing has been uploaded from this target folder to %1 yet, so nothing was removed there. If the pages come from another computer or target folder, please remove them there; otherwise delete the directory using your provider’s administration.</translation>
+    </message>
+    <message>
+        <source>Ob die Seiten im Internet zu sehen sind, zeigt nur der Browser: Tragen Sie unter „Hochladen“ die Adresse im Internet ein und wählen Sie „Ansehen“.</source>
+        <translation>Only the browser shows whether the pages are visible on the internet: enter the web address under “Upload” and choose “View”.</translation>
+    </message>
+    <message>
+        <source>Im Internet:</source>
+        <translation>On the internet:</translation>
     </message>
 </context>
 <context>
@@ -13600,10 +13844,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>expires in %1 days</translation>
     </message>
     <message>
-        <source>Lizenz</source>
-        <translation>Licence</translation>
-    </message>
-    <message>
         <source>Eingetragen</source>
         <translation>Current licence</translation>
     </message>
@@ -13636,10 +13876,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>%1: not yet included in this version of the program</translation>
     </message>
     <message>
-        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz. Eine Lizenz schaltet die Anbindung an Verbände frei (in Vorbereitung) und gibt Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
-        <translation>Preparing, scoring and printing competitions works without a licence. A licence unlocks the connection to federations (in preparation) and entitles you to support. It is checked without internet access.</translation>
-    </message>
-    <message>
         <source>Ein Lizenzschlüssel hat 25 Zeichen in fünf Gruppen, zum Beispiel K7Q2M-9XH4T-….</source>
         <translation>A licence key has 25 characters in five groups, for example K7Q2M-9XH4T-….</translation>
     </message>
@@ -13670,6 +13906,18 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     <message>
         <source>Lizenzschlüssel</source>
         <translation>Licence key</translation>
+    </message>
+    <message>
+        <source>Die eingetragene Lizenz enthält das Modul %1 nicht.</source>
+        <translation>The licence entered does not include the %1 module.</translation>
+    </message>
+    <message>
+        <source>Programmlizenz</source>
+        <translation>Program Licence</translation>
+    </message>
+    <message>
+        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und der WDSF. Eine Lizenz mit dem Modul DTV schaltet das Senden an die ESV frei; das Senden an die WDSF (Modul WDSF) ist in Vorbereitung. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
+        <translation>Preparing, scoring and printing competitions works without a licence, and so does downloading from the ESV and the WDSF. A licence with the DTV module unlocks sending to the ESV; sending to the WDSF (WDSF module) is in preparation. It also entitles you to support. It is checked without internet access.</translation>
     </message>
 </context>
 <context>
@@ -14499,6 +14747,10 @@ The file is moved to the folder “verworfen” and kept there.</translation>
         <source>„%1“</source>
         <translation>“%1”</translation>
     </message>
+    <message>
+        <source>Änderung nicht verteilt</source>
+        <translation>Change not distributed</translation>
+    </message>
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
@@ -14817,6 +15069,14 @@ Prüfen: beide Rechner im selben Netz, Firewall am Hauptrechner (Port %3/TCP erl
         <translation>The main computer “%1” at %2:%3 is not reachable. The program keeps trying in the background.
 
 Check: both computers on the same network, firewall on the main computer (allow port %3/TCP), correct address.</translation>
+    </message>
+    <message>
+        <source>Am Hauptrechner geändert</source>
+        <translation>Changed on the main computer</translation>
+    </message>
+    <message>
+        <source>Es wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort.</source>
+        <translation>It was changed on the main computer during the interruption. The version from there now applies.</translation>
     </message>
 </context>
 <context>
@@ -15209,6 +15469,26 @@ Check: both computers on the same network, firewall on the main computer (allow 
     <message>
         <source>&amp;In allen gelisteten Turnieren anwesend</source>
         <translation>Present &amp;in all listed competitions</translation>
+    </message>
+    <message>
+        <source>Nr. %1 ist in „%2“ nicht zulässig (WDSF: %3 bis %4). Bitte in der Startliste ändern%5.</source>
+        <translation>No. %1 is not allowed in “%2” (WDSF: %3 to %4). Please change it in the start list%5.</translation>
+    </message>
+    <message>
+        <source>, frei ist zum Beispiel Nr. %1</source>
+        <translation>, for example No. %1 is free</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet. Nichts gespeichert: bitte dort die Seite verlassen und hier noch einmal speichern.</source>
+        <translation>“%1” is being edited on %2. Nothing was saved: please leave the page there and save here again.</translation>
+    </message>
+    <message>
+        <source>Die Startnummer %1 ist inzwischen vergeben. Bitte den Dialog schließen und neu öffnen.</source>
+        <translation>Start number %1 has been taken in the meantime. Please close and reopen the dialog.</translation>
+    </message>
+    <message>
+        <source>Startnummer für WDSF-Turnier</source>
+        <translation>Start number for WDSF competition</translation>
     </message>
 </context>
 <context>
@@ -16170,6 +16450,62 @@ Differences:
         <source>Trainer/in</source>
         <translation>Coach</translation>
     </message>
+    <message>
+        <source>Startnummern vergeben …</source>
+        <translation>Assign start numbers …</translation>
+    </message>
+    <message>
+        <source>Alle gemeldeten Starter neu nummerieren, mit Vorschau. Einheitlich, je Turnier oder je Turniertag stellen Sie unter „Veranstaltung“ ein.</source>
+        <translation>Renumber all entrants, with preview. Choose uniform, per competition or per competition day under “Event”.</translation>
+    </message>
+    <message>
+        <source>Startnummern drucken …</source>
+        <translation>Print start numbers …</translation>
+    </message>
+    <message>
+        <source>… und %1 weitere; siehe „Nach Turnieren“.</source>
+        <translation>… and %1 more; see “By competition”.</translation>
+    </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.</source>
+        <translation>“%1” is being edited on %2; close it there first.</translation>
+    </message>
+    <message>
+        <source>Startnummern vergeben</source>
+        <translation>Assign start numbers</translation>
+    </message>
+    <message>
+        <source>Eine automatische Sicherung ist nicht möglich (Veranstaltung noch nicht gespeichert oder Sicherung ausgeschaltet); die bisherigen Nummern lassen sich dann nicht zurückholen.</source>
+        <translation>An automatic backup is not possible (event not saved yet or backup switched off); the previous numbers cannot be restored then.</translation>
+    </message>
+    <message>
+        <source>Einstellungen oder Meldungen haben sich inzwischen geändert. Es wurde nichts vergeben; bitte die Vorschau noch einmal prüfen.</source>
+        <translation>Settings or entries have changed in the meantime. Nothing was assigned; please check the preview again.</translation>
+    </message>
+    <message>
+        <source>Die Sicherung vor dem Vergeben ist fehlgeschlagen; die Nummern bleiben unverändert.
+
+%1</source>
+        <translation>The backup before assigning failed; the numbers remain unchanged.
+
+%1</translation>
+    </message>
+    <message>
+        <source>Startnummern vergeben: %1 neu, %2 behalten.</source>
+        <translation>Start numbers assigned: %1 new, %2 kept.</translation>
+    </message>
+    <message>
+        <source>je Turniertag – in der Startliste eines Turniers ändern</source>
+        <translation>per competition day – change it in the start list of a competition</translation>
+    </message>
+    <message>
+        <source>Art nicht geändert: Die Nummer trägt dort schon ein anderer Starter. Zuerst die Nummer ändern.</source>
+        <translation>Type not changed: another starter of that type already has this number. Change the number first.</translation>
+    </message>
+    <message>
+        <source>Teilnahme an den Turnieren</source>
+        <translation>Participation in the competitions</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartgeldBereich</name>
@@ -16598,6 +16934,14 @@ Differences:
         <source>Streicht die Meldung aus diesem Turnier, samt schon erfassten Wertungen (mit Rückfrage). Für eine Abmeldung die Spalte „Meldung“ benutzen.</source>
         <translation>Deletes the entry from this competition, including marks already entered (with confirmation). To withdraw an entry, use the “Entry” column.</translation>
     </message>
+    <message>
+        <source>„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.</source>
+        <translation>“%1” is being edited on %2; close it there first.</translation>
+    </message>
+    <message>
+        <source>Startnummer %1 ist an diesem Turniertag schon vergeben.</source>
+        <translation>Start number %1 is already taken on this competition day.</translation>
+    </message>
 </context>
 <context>
     <name>tz::StartnummernDialog</name>
@@ -16744,6 +17088,153 @@ Differences:
     <message>
         <source>Bild wählen …</source>
         <translation>Choose image …</translation>
+    </message>
+    <message>
+        <source>Alle Turniere am %1</source>
+        <translation>All competitions on %1</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen Turnieren). Gedruckt wird ein Blatt für jeden; auf WDSF-Karten steht nur die Nummer.</source>
+        <translation>No. %1 is worn by several entrants (couple and solo dancer, on different days or in different competitions). One sheet is printed for each; WDSF cards show the number only.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen Turnieren). Gedruckt wird ein Blatt für jeden, unterschieden in der Fußzeile.</source>
+        <translation>No. %1 is worn by several entrants (couple and solo dancer, on different days or in different competitions). One sheet is printed for each, told apart in the footer.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::StartnummernvergabeDialog</name>
+    <message>
+        <source>Startnummern vergeben</source>
+        <translation>Assign start numbers</translation>
+    </message>
+    <message>
+        <source>Ein Starter bekommt in allen Turnieren dieselbe Nummer.</source>
+        <translation>A starter gets the same number in all competitions.</translation>
+    </message>
+    <message>
+        <source>Jedes Turnier wird für sich nummeriert; WDSF-Turniere beginnen bei %1.</source>
+        <translation>Each competition is numbered separately; WDSF competitions start at %1.</translation>
+    </message>
+    <message>
+        <source>Ein Starter bekommt am selben Turniertag überall dieselbe Nummer.</source>
+        <translation>A starter gets the same number in all competitions of a day.</translation>
+    </message>
+    <message>
+        <source>Paare, Einzelstarter und Teams werden getrennt gezählt; ein Paar und ein Solist können dieselbe Nummer tragen.</source>
+        <translation>Couples, solo starters and teams are counted separately; a couple and a soloist may have the same number.</translation>
+    </message>
+    <message>
+        <source>Nummern von %1 bis %2 bekommen zuerst die Starter der WDSF-Turniere, alle übrigen zählen ab %3. Wo niemand ein WDSF-Turnier tanzt, beginnt die Zählung bei 1.</source>
+        <translation>Numbers from %1 to %2 go to the entrants of WDSF competitions first, all others count from %3. Where nobody dances a WDSF competition, counting starts at 1.</translation>
+    </message>
+    <message>
+        <source>WDSF-Turniere haben keinen Vorrang bei den dreistelligen Nummern.</source>
+        <translation>WDSF competitions have no priority for three-digit numbers.</translation>
+    </message>
+    <message>
+        <source>Nummeriert wird in der Reihenfolge der Starterliste.</source>
+        <translation>Numbers follow the order of the entrant list.</translation>
+    </message>
+    <message>
+        <source>Diese Einstellungen ändern Sie unter „Veranstaltung“, Zeile „Startnummern“.</source>
+        <translation>Change these settings under “Event”, row “Start numbers”.</translation>
+    </message>
+    <message>
+        <source>Alle bisherigen Nummern werden ersetzt, auch die aus der ESV oder von der WDSF übernommenen. Schon gedruckte Startnummern und Listen gelten dann nicht mehr. Eingecheckte Starter und Starter begonnener Turniere behalten ihre Nummer.</source>
+        <translation>All previous numbers are replaced, including those taken over from the ESV or the WDSF. Start numbers and lists already printed are then no longer valid. Checked-in entrants and entrants of competitions already started keep their number.</translation>
+    </message>
+    <message>
+        <source>Vergeben</source>
+        <translation>Assign</translation>
+    </message>
+    <message>
+        <source>So ist keine Vergabe möglich.</source>
+        <translation>Numbers cannot be assigned like this.</translation>
+    </message>
+    <message>
+        <source>Noch ist niemand gemeldet.</source>
+        <translation>Nobody is entered yet.</translation>
+    </message>
+    <message>
+        <source> (Nr. %1)</source>
+        <translation> (No. %1)</translation>
+    </message>
+    <message>
+        <source>Paare</source>
+        <translation>Couples</translation>
+    </message>
+    <message>
+        <source>Einzelstarter</source>
+        <translation>Solo starters</translation>
+    </message>
+    <message>
+        <source>Teams</source>
+        <translation>Teams</translation>
+    </message>
+    <message>
+        <source>%1 mit WDSF-Turnier</source>
+        <translation>%1 with a WDSF competition</translation>
+    </message>
+    <message>
+        <source>%1 übrige</source>
+        <translation>%1 others</translation>
+    </message>
+    <message>
+        <source>%1 Starter</source>
+        <translation>%1 entrants</translation>
+    </message>
+    <message>
+        <source>davon behalten %1 ihre Nummer</source>
+        <translation>%1 of them keep their number</translation>
+    </message>
+    <message>
+        <source>In %1 WDSF-Turnier(en) lägen Nummern außerhalb %2 bis %3; dort sind sie nicht zulässig.</source>
+        <translation>%1 WDSF competition(s) would have numbers outside %2 to %3, which are not allowed there.</translation>
+    </message>
+    <message>
+        <source>Das betrifft Starter, die ihre Nummer behalten. Ihre Nummern danach in der Startliste ändern.</source>
+        <translation>This concerns entrants who keep their number. Change their numbers in the start list afterwards.</translation>
+    </message>
+    <message>
+        <source>Abhilfe: Abbrechen und unter „Veranstaltung“ die Nummern bis %1 zuerst an die Starter der WDSF-Turniere vergeben.</source>
+        <translation>Remedy: cancel and, under “Event”, assign the numbers up to %1 to the entrants of WDSF competitions first.</translation>
+    </message>
+    <message>
+        <source>%1 hat die Nr. %2. In WDSF-Turnieren sind nur Nummern von %3 bis %4 zulässig.
+
+Auf die freie Nr. %5 umstellen?</source>
+        <translation>%1 has No. %2. In WDSF competitions only numbers %3 to %4 are allowed.
+
+Change to the free No. %5?</translation>
+    </message>
+    <message>
+        <source>Die neue Nummer gilt auch in: %1. Eine schon ausgegebene Startnummer bitte austauschen.</source>
+        <translation>The new number also applies in: %1. Please exchange a start number already handed out.</translation>
+    </message>
+    <message>
+        <source>Schon begonnen: %1. Wertungen bleiben beim Starter; Wertungsrichter und Leitung bitte informieren.</source>
+        <translation>Already started: %1. Marks stay with the entrant; please inform the adjudicators and the chairperson.</translation>
+    </message>
+    <message>
+        <source>Startnummer für WDSF-Turnier</source>
+        <translation>Start number for WDSF competition</translation>
+    </message>
+    <message>
+        <source>… und %1 weitere</source>
+        <translation>… and %1 more</translation>
+    </message>
+    <message>
+        <source>%1 Starter haben Nummern, die in WDSF-Turnieren nicht zulässig sind (nur %2 bis %3). Alle auf freie Nummern umstellen?</source>
+        <translation>%1 entrants have numbers that are not permitted in WDSF competitions (only %2 to %3). Change all of them to free numbers?</translation>
+    </message>
+    <message>
+        <source>Die neuen Nummern gelten auch in den übrigen Turnieren dieser Starter. Schon ausgegebene Startnummern bitte austauschen.</source>
+        <translation>The new numbers also apply in the other competitions of these entrants. Please exchange start numbers already handed out.</translation>
+    </message>
+    <message>
+        <source>Alle umstellen</source>
+        <translation>Change all</translation>
     </message>
 </context>
 <context>
@@ -17996,10 +18487,6 @@ Click opens “%2”</translation>
         <translation>Export copy …</translation>
     </message>
     <message>
-        <source>Die vergebenen Nummern passen nicht zu „einheitlich“: Ein Starter hat in verschiedenen Turnieren verschiedene Nummern, oder eine Nummer gehört zwei Startern. Bitte zuerst die Startlisten angleichen.</source>
-        <translation>The numbers assigned do not fit “uniform”: an entrant has different numbers in different competitions, or a number belongs to two entrants. Please align the start lists first.</translation>
-    </message>
-    <message>
         <source>„%1“ (nicht geladen)</source>
         <translation>“%1” (not loaded)</translation>
     </message>
@@ -18126,6 +18613,82 @@ Notices:
     <message>
         <source>Das Enddatum lag vor dem Starttag und wurde auf %1 gesetzt.</source>
         <translation>The end date was before the start date and has been set to %1.</translation>
+    </message>
+    <message>
+        <source>je Turniertag – ein Starter hat am selben Tag überall dieselbe Nummer</source>
+        <translation>per day – a starter has the same number in all competitions of a day</translation>
+    </message>
+    <message>
+        <source>Nummern bis %1 zuerst an Starter, die ein WDSF-Turnier tanzen</source>
+        <translation>Numbers up to %1 first to starters dancing a WDSF competition</translation>
+    </message>
+    <message>
+        <source>In WDSF-Turnieren sind nur Nummern von %1 bis %2 zulässig. Es zählt die Meldung zu einem WDSF-Turnier, nicht die WDSF-Kennung.</source>
+        <translation>WDSF competitions only allow numbers from %1 to %2. What counts is the entry for a WDSF competition, not the WDSF ID.</translation>
+    </message>
+    <message>
+        <source>Ab 1000 bleiben alle dreistelligen Nummern für Nachmeldungen zu WDSF-Turnieren frei. Wo niemand WDSF tanzt (etwa bei den Einzelstartern), beginnt die Zählung trotzdem bei 1.</source>
+        <translation>From 1000, all three-digit numbers stay free for late entries to WDSF competitions. Where nobody dances WDSF (for example singles), counting still starts at 1.</translation>
+    </message>
+    <message>
+        <source>alle übrigen Starter ab Nummer</source>
+        <translation>all other entrants from number</translation>
+    </message>
+    <message>
+        <source>Ein Starter hat am selben Turniertag überall dieselbe Nummer.</source>
+        <translation>A starter has the same number in all competitions of a day.</translation>
+    </message>
+    <message>
+        <source>Je Turniertag</source>
+        <translation>Per day</translation>
+    </message>
+    <message>
+        <source>Nummern bis 999 zuerst für WDSF-Turniere</source>
+        <translation>Numbers up to 999 for WDSF competitions first</translation>
+    </message>
+    <message>
+        <source>Alle übrigen Starter ab Nummer</source>
+        <translation>All other starters from number</translation>
+    </message>
+    <message>
+        <source>Die vergebenen Nummern passen nicht zu dieser Einstellung.</source>
+        <translation>The assigned numbers do not match this setting.</translation>
+    </message>
+    <message>
+        <source>Startnummern umstellen</source>
+        <translation>Change start numbering</translation>
+    </message>
+    <message>
+        <source>Die vergebenen Nummern passen nicht zu dieser Einstellung: Ein Starter hat mehrere Nummern, oder eine Nummer gehört zwei Startern.
+
+Trotzdem umstellen? Die Nummern bleiben zunächst, wie sie sind. Danach bitte unter „Starter“ auf „Startnummern vergeben …“ gehen.</source>
+        <translation>The assigned numbers do not match this setting: an entrant has several numbers, or a number belongs to two entrants.
+
+Change anyway? The numbers stay as they are for now. Afterwards please go to “Entrants”, “Assign start numbers …”.</translation>
+    </message>
+    <message>
+        <source>Umstellen</source>
+        <translation>Switch</translation>
+    </message>
+    <message>
+        <source>Vergeben werden die Nummern unter „Starter“, „Startnummern vergeben …“. Vorhandene Nummern bleiben bis dahin.</source>
+        <translation>Numbers are assigned under “Entrants”, “Assign start numbers …”. Existing numbers stay until then.</translation>
+    </message>
+    <message>
+        <source>WDSF-Turniere beginnen bei %1.</source>
+        <translation>WDSF competitions start at %1.</translation>
+    </message>
+    <message>
+        <source>Die vergebenen Nummern passen nicht zu dieser Einstellung: Ein Starter hat mehrere Nummern, oder eine Nummer gehört zwei Startern. Bitte unter „Starter“ neu vergeben.</source>
+        <translation>The assigned numbers do not match this setting: an entrant has several numbers, or a number belongs to two entrants. Please reassign under “Entrants”.</translation>
+    </message>
+    <message>
+        <source>In WDSF-Turnieren gibt es Nummern außerhalb %1 bis %2. Bitte unter „Starter“ ändern oder neu vergeben.</source>
+        <translation>WDSF competitions contain numbers outside %1 to %2. Please change or reassign them under “Entrants”.</translation>
+    </message>
+    <message>
+        <source>Es sind über 900 Starter gemeldet, die dreistelligen Nummern werden knapp. Empfehlung: Nummern bis %1 zuerst an Starter der WDSF-Turniere vergeben.</source>
+        <translation>More than 900 entrants are registered, three-digit numbers are running short. Recommendation: assign numbers up to %1 to entrants of WDSF competitions first.</translation>
     </message>
 </context>
 <context>
@@ -21147,10 +21710,6 @@ On air it only applies from the next graphic.</translation>
         <translation>Loading the competitions …</translation>
     </message>
     <message>
-        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
-        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF.</translation>
-    </message>
-    <message>
         <source>Lade Wertungsrichter und Starter. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
         <translation>Loading adjudicators and competitors. Each competitor is fetched individually; large fields take a while.</translation>
     </message>
@@ -21165,6 +21724,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Ergebnisse</source>
         <translation>Results</translation>
+    </message>
+    <message>
+        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet. Eine Programmlizenz ist dafür nicht nötig.</source>
+        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF. No program licence is needed for this.</translation>
     </message>
 </context>
 <context>

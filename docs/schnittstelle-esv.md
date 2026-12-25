@@ -655,7 +655,7 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 
 ### 9.6 Senden
 
-Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV senden …“. Vor jedem Senden kommt eine Rückfrage mit Turnier-ID, Adresse und Fassung; beim Endergebnis mit dem Hinweis, dass die ESV den Datensatz danach schließt (Code 602 bei erneutem Hochladen). Ohne ESV-Turniernummer oder ohne Zugang geht nichts hinaus. Bleibt die Antwort aus, sagt die Meldung, dass offen ist, ob die Daten ankamen.
+Im ESV-Dialog steht neben „Datei speichern …“ der Knopf „An die ESV senden …“. Er verlangt eine Programmlizenz mit dem Modul DTV für den Tag des Turniers (`lizenzschluessel.md`); ohne sie bleibt nur das Speichern der Datei. Vor jedem Senden kommt eine Rückfrage mit Turnier-ID, Adresse und Fassung; beim Endergebnis mit dem Hinweis, dass die ESV den Datensatz danach schließt (Code 602 bei erneutem Hochladen). Ohne ESV-Turniernummer oder ohne Zugang geht nichts hinaus. Bleibt die Antwort aus, sagt die Meldung, dass offen ist, ob die Daten ankamen.
 
 ### 9.8 Lizenzen und Stammdaten der Wertungsrichter und der Turnierleitung
 

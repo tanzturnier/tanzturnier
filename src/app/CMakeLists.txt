@@ -81,6 +81,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     entscheidungsdialog.cpp
     druckoptionen.h
     druckoptionen.cpp
+    startnummerndialog.h
+    startnummerndialog.cpp
     designer.h
     designer.cpp
     designerselbsttest.cpp
@@ -212,6 +214,12 @@ if(BUILD_TESTING)
     target_compile_definitions(tst_ajsdialog PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_ajsdialog COMMAND tst_ajsdialog)
     set_tests_properties(tst_ajsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Automatischer Webseiten-Export: zurückgenommenes Ergebnis, geöffnete Kopie.
+    add_executable(tst_liveexport tst_liveexport.cpp liveexport.h liveexport.cpp)
+    target_include_directories(tst_liveexport PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_liveexport PRIVATE kern daten htmlexport upload sprache Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_liveexport COMMAND tst_liveexport)
+    set_tests_properties(tst_liveexport PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Entscheidungsdialog der Turnierleitung (Regel-Engine Schritt 8).
     add_executable(tst_entscheidungsdialog tst_entscheidungsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_entscheidungsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

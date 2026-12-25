@@ -20,6 +20,7 @@
 #include "druckdialog.h"
 #include "vorschau.h"
 #include "displaysdialog.h"
+#include "startnummerndialog.h"
 #include "zeitplanseite.h"
 #include "sicherungsdialog.h"
 #include <QJsonObject>
@@ -574,7 +575,7 @@ void kombiniertTest(Hauptfenster &f)
 
 // Zentrale Listen: Paar in zwei Turnieren, Startnummern in beiden Modi,
 // Wertungsrichter ankreuzen und Zuteilung kopieren, Speichern/Laden v2.
-void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &verzeichnis)
+void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &verzeichnis, const QString &bildPfad)
 {
     f.setzeVeranstaltung(demo);
     const Veranstaltung &v = f.veranstaltung();
@@ -662,6 +663,78 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
                && findeStarter(f.veranstaltung(), 1)->globaleNummer == 11
                && findeStarter(f.veranstaltung(), 12)->globaleNummer == 22,
            QStringLiteral("Startnummern-Modus: je Turnier und zurück zu einheitlich übernimmt die Nummern"));
+
+    // Startnummern vergeben: dreistellige zuerst für das WDSF-Turnier, Rest ab 1000.
+    {
+        Veranstaltung w = demo;
+        w.turniere[1].turnierform = "WDSF Open";
+        for (Turnier &t : w.turniere) {
+            t.runden.clear();
+            for (Meldung &m : t.meldungen)
+                m.anwesenheit = Anwesenheit::Offen;
+        }
+        f.setzeVeranstaltung(w);
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        warte();
+        VeranstaltungSeite *vs = f.veranstaltungSeite();
+        const bool ohneNot = !vs->wdsfZuerstWahl()->isHidden() && !vs->wdsfZuerstWahl()->isChecked() && !vs->uebrigeAbFeld()->isEnabled();
+        vs->wdsfZuerstWahl()->setChecked(true);
+        const bool eingestellt = f.veranstaltung().startnummernWdsfZuerst && vs->uebrigeAbFeld()->isEnabled();
+        const QDir ordner = QFileInfo(bildPfad).dir();
+        if (!bildPfad.isEmpty())
+            f.grab().save(ordner.filePath(QStringLiteral("oberflaeche-veranstaltung-startnummern.png")));
+        StartnummernvergabeDialog d(f.veranstaltung(), QString());
+        const bool vorschau = eingestellt && d.vorschau()->text().contains(QStringLiteral("mit WDSF-Turnier (Nr. 10–"))
+                              && d.vorschau()->text().contains(QStringLiteral("(Nr. 1000")) && !d.vergebenKnopf()->isDefault();
+        f.zeigeSeite(Seitenart::Starter);
+        warte();
+        const bool ok = f.starterSeite()->vergebeNummern();
+        warte();
+        if (!bildPfad.isEmpty()) {
+            d.grab().save(ordner.filePath(QStringLiteral("oberflaeche-startnummern-vergeben.png")));
+            f.grab().save(ordner.filePath(QStringLiteral("oberflaeche-starter-startnummern.png")));
+        }
+        const Veranstaltung &n = f.veranstaltung();
+        pruefe(ohneNot && vorschau && ok && n.startnummernWdsfZuerst
+                   && std::all_of(n.turniere[1].meldungen.begin(), n.turniere[1].meldungen.end(),
+                                  [](const Meldung &m) { return m.startnummer >= 10 && m.startnummer <= 999; })
+                   && std::any_of(n.turniere[0].meldungen.begin(), n.turniere[0].meldungen.end(),
+                                  [](const Meldung &m) { return m.startnummer >= 1000; }),
+               QStringLiteral("Startnummern vergeben: WDSF-Turnier dreistellig, übrige ab 1000, Vorschau nennt beides"));
+        pruefe(!f.starterSeite()->nummernHinweisText()->isHidden()
+                   && f.starterSeite()->nummernHinweisText()->text().contains(QStringLiteral("Startnummern vergeben")),
+               QStringLiteral("Startnummern vergeben: Starterseite meldet das Ergebnis"));
+        // Vierstellige Nummer in der Startliste: Der Hinweis oben kommt sofort und verschwindet nach der Korrektur.
+        {
+            StarterSeite *st = f.starterSeite();
+            st->startliste()->zeige(1);
+            QTableWidget *tab = st->startliste()->tabelle();
+            const QString vorher = tab->item(0, 0)->text();
+            tab->item(0, 0)->setText(QStringLiteral("1500"));
+            const bool kommt = st->nummernHinweisText()->text().contains(QStringLiteral("1500"));
+            tab->item(0, 0)->setText(vorher);
+            const bool geht = !st->nummernHinweisText()->text().contains(QStringLiteral("1500"));
+            pruefe(kommt && geht, QStringLiteral("Startnummern: Hinweis der Starterseite folgt der Änderung in der Startliste"));
+        }
+        // Mehrere Starter mit vierstelliger Nummer im WDSF-Turnier werden gemeinsam umgestellt.
+        {
+            Veranstaltung x = f.veranstaltung();
+            std::vector<int> neu;
+            for (const Meldung &m : x.turniere[0].meldungen)
+                if (m.startnummer >= 1000 && neu.size() < 3)
+                    neu.push_back(m.starterId);
+            for (int id : neu)
+                melde(x, x.turniere[1], id);
+            QStringList zeilen;
+            const int n = stelleWdsfNummernUm(x, x.turniere[1], neu, &zeilen);
+            pruefe(n == 3 && zeilen.size() == 3 && zeilen.front().startsWith(QStringLiteral("1000 → "))
+                       && nummernHinweise(x).isEmpty(),
+                   QStringLiteral("Startnummern: drei Nachgemeldete auf freie WDSF-Nummern umgestellt (%1)").arg(zeilen.join(QStringLiteral("; "))));
+        }
+        f.zeigeSeite(Seitenart::Veranstaltung);
+        f.veranstaltungSeite()->modusGewaehlt(static_cast<int>(StartnummernModus::JeTag));
+        pruefe(f.veranstaltung().startnummernModus == StartnummernModus::JeTag, QStringLiteral("Startnummern-Modus je Turniertag gewählt"));
+    }
 
     // Wertungsrichter: ankreuzen und Zuteilung kopieren.
     f.setzeVeranstaltung(demo);
@@ -1718,6 +1791,27 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
         pruefe(gesehen, QStringLiteral("ESV %1: Dialog geöffnet").arg(name));
     }
     esvNetzTest(f.veranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
+
+    // Statuszeile: Turnier mit ESV-Nummer, aber keine Programmlizenz zum Senden
+    {
+        const auto alteLizenz = exportErsatz().lizenz;
+        bool frei = false;
+        exportErsatz().lizenz = [&](const QDate &) {
+            return frei ? Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("x"), {QStringLiteral("dtv")}, QDate(2026, 1, 1), {}}}
+                        : Lizenzpruefung{};
+        };
+        auto *knopf = f.findChild<QPushButton *>(QStringLiteral("programmlizenzKnopf"));
+        Veranstaltung va = demoVeranstaltung();
+        f.setzeVeranstaltung(va);
+        const bool ohneNummer = knopf && knopf->isHidden();
+        va.turniere[1].turnierNummer = "5102";
+        f.setzeVeranstaltung(va);
+        const bool fehlt = knopf && !knopf->isHidden();
+        frei = true;
+        f.setzeVeranstaltung(va);
+        pruefe(ohneNummer && fehlt && knopf->isHidden(), QStringLiteral("Programmlizenz: Hinweis in der Statuszeile nur bei ESV-Nummer ohne Lizenz"));
+        exportErsatz().lizenz = alteLizenz;
+    }
 
     // ESV-Ausfallmeldung
     {
@@ -3304,6 +3398,10 @@ void testmodusTest(const QString &bildPfad)
                 if (const auto platz = static_cast<std::size_t>(vorgabe[i]); platz <= punkte.size())
                     felder[i] = static_cast<int>(std::count_if(punkte.begin(), punkte.end(),
                                                                [grenze = punkte[platz - 1]](int p) { return p >= grenze; }));
+                // Ins Finale höchstens 7 (WDSF F.7): sonst kommt keine der gleichstehenden weiter.
+                if (i + 1 == felder.size() && felder[i] > 7)
+                    felder[i] = static_cast<int>(std::count_if(punkte.begin(), punkte.end(),
+                                                               [grenze = punkte[static_cast<std::size_t>(vorgabe[i]) - 1]](int p) { return p > grenze; }));
             }
             ajs = ajs && istAjsRunde(r) && r.einzelvortrag && r.ajs.gruppen.size() == 2;
         }
@@ -3316,6 +3414,46 @@ void testmodusTest(const QString &bildPfad)
         pruefe(durch && ist == felder && ajs && istPlatzierungsrunde(x.runden.back()),
                QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet (Felder %2, erwartet %3, Vorgabe %4) %5")
                    .arg(teams).arg(alsText(ist), alsText(felder), alsText(vorgabe), text.join(QStringLiteral(" | "))));
+        if (teams != 8 || x.runden.size() < 2)
+            continue;
+        // Gleichstand an der Finalgrenze von Hand: 2 Gleiche = 7 im Finale, 3 Gleiche = nur 5, 6 Gleiche = nichts
+        // davon zulässig. Nie darf dabei ein Dialog aufgehen: Er hielte den Durchlauf an.
+        const Turnier fertig = x;
+        const auto alterErsatz = druckoptionenAbfangen();
+        int dialoge = 0;
+        druckoptionenAbfangen() = [&dialoge](QDialog &) {
+            ++dialoge;
+            return false;
+        };
+        for (const auto &[besser, gleich, finale] : {std::tuple(5, 2, 7), std::tuple(5, 3, 5), std::tuple(2, 6, 0)}) {
+            x = fertig;
+            x.runden.resize(2);
+            x.ablauf.runde = 1;
+            x.ablauf.schritt = Ablaufschritt::Wertung;
+            Runde &r = x.runden[1];
+            r.beendet.clear();
+            r.schnitt = 0;
+            r.ajs.wertungen.clear();
+            const AjsRegeln &g = r.ajs.regeln;
+            for (int d = 0; d < static_cast<int>(effektiveTaenze(x, r).size()); ++d)
+                for (int id : effektiveWertungsrichter(x, r))
+                    for (int i = 0; i < static_cast<int>(r.startnummern.size()); ++i) {
+                        // Stufe 0 ist die beste; die Gleichen teilen sich eine Stufe.
+                        const int stufe = i < besser ? i : i < besser + gleich ? besser : i;
+                        const int wert = g.wertMax - (stufe + 1) * 2 * g.schritt;
+                        setzeAjsWertung(r.ajs, d, r.startnummern[static_cast<std::size_t>(i)], id, wert,
+                                        ajsTanzart(r, d) == AjsTanzart::Solo ? wert : -1);
+                    }
+            text.clear();
+            dialoge = 0;
+            s.zeige(0);
+            const bool lief = s.laufeBisEndrunde();
+            const int imFinale = x.runden.size() == 3 ? static_cast<int>(x.runden[2].startnummern.size()) : 0;
+            pruefe(dialoge == 0 && lief == (finale > 0) && imFinale == finale && text.isEmpty() == (finale > 0),
+                   QStringLiteral("WDSF-Formation: %1 Gleiche an der Finalgrenze, %2 im Finale, %3 Dialoge %4")
+                       .arg(gleich).arg(imFinale).arg(dialoge).arg(text.join(QStringLiteral(" | "))));
+        }
+        druckoptionenAbfangen() = alterErsatz;
     }
     if (!bildPfad.isEmpty()) {
         liste.resize(1200, 500);
@@ -4116,7 +4254,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                && endrunde(*gt) && endrunde(*gt)->wertungen == demoRunde.wertungen,
            QStringLiteral("Speichern/Laden erhält Veranstaltung, Startliste, Wertungsrichter, Vor- und Endrunde"));
 
-    stammdatenTest(f, demo, dir.path());
+    stammdatenTest(f, demo, dir.path(), bildPfad);
     equalityTest(f, dir.path());
     doppelstartTest(f);
     kombiniertTest(f);

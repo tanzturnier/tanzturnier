@@ -368,6 +368,8 @@ void NetzAnbindung::verknuepfen()
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::veranstaltungEmpfangen, this, &NetzAnbindung::empfangen);
+    connect(m_betrieb, &Netzbetrieb::hinweis, this,
+            [this](const QString &text) { melde(tr("Änderung nicht verteilt"), text, false); }, Qt::QueuedConnection);
     // Sperrbereiche der Seiten (2026-12-21): Hinweis live nachziehen.
     connect(m_betrieb, &Netzbetrieb::sperrenGeaendert, this, [this] { m_fenster->aktualisiereSeitenHinweis(); });
     connect(m_betrieb, &Netzbetrieb::bereichErgebnis, this,

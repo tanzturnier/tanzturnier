@@ -79,7 +79,7 @@ const char *kZahlart[] = {"bar", "ueberweisung", "sonstige"};
 Cent cent(const QJsonValue &w) { return static_cast<Cent>(w.toInteger(0)); }
 const char *kEingabe[] = {"papier", "digital"};
 const char *kLosherkunft[] = {"keine", "ausgelost", "von-hand", "extern"};
-const char *kModus[] = {"einheitlich", "jeTurnier"};
+const char *kModus[] = {"einheitlich", "jeTurnier", "jeTag"};
 const char *kAusfallart[] = {"nichtAngetreten", "aufgabe", "verletzung", "disqualifikation"};
 const char *kEingabeart[] = {"einzelkreuze", "kreuzsumme"};
 const char *kZustand[] = {"", "nichtBegonnen", "laeuft", "abgeschlossen", "ausgefallen"};
@@ -1478,6 +1478,10 @@ QJsonObject nachJson(const Veranstaltung &v)
     }
     if (v.zeitplan != Zeitplan{}) // Zeitplan (additiv 2026-12-24, docs/zeitplan.md)
         o["zeitplan"] = json(v.zeitplan);
+    if (v.startnummernWdsfZuerst) // nur abweichend von der Vorgabe (additiv 2026-12-25)
+        o["startnummernWdsfZuerst"] = true;
+    if (v.startnummernUebrigeAb != 1000)
+        o["startnummernUebrigeAb"] = v.startnummernUebrigeAb;
     layoutsInsJson(v, o); // Designer-Layouts (additiv 2026-12-20, daten/layoutdatei.h)
     if (!v.videovorlagen.empty() || !v.videovorlage.empty()) { // Videovorlagen (additiv 2026-12-24)
         QJsonArray vorlagen;
@@ -1557,6 +1561,8 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         return true;
     }
     v.startnummernModus = static_cast<StartnummernModus>(index(kModus, o["startnummernModus"].toString(), 0));
+    v.startnummernWdsfZuerst = o["startnummernWdsfZuerst"].toBool(false);
+    v.startnummernUebrigeAb = std::clamp(o["startnummernUebrigeAb"].toInt(1000), 1, kStartnummerMax);
     v.aufstiegBerechnen = o["aufstiegBerechnen"].toBool(false);
     if (o.contains("checkin")) {
         const auto c = o["checkin"].toObject();

@@ -2,6 +2,8 @@ add_library(kern STATIC
     modell.h
     stammdaten.h
     stammdaten.cpp
+    startnummern.h
+    startnummern.cpp
     regelwerk.h
     skating.h
     skating.cpp
