@@ -2122,6 +2122,19 @@ void StartlisteSeite::zeige(int index)
     m_hinweis->setText(hinweise.join(QLatin1Char('\n')));
 }
 
+QString nummerGesperrt(const Kontext &k, const Turnier &t, int starterId)
+{
+    if (k.turnierBearbeitetVon)
+        for (int i = 0; i < static_cast<int>(k.v->turniere.size()); ++i) {
+            const Turnier &x = k.v->turniere[static_cast<size_t>(i)];
+            if (x.id != t.id && (!gleicherNummernkreis(*k.v, x, t) || !meldungVon(x, starterId)))
+                continue;
+            if (const QString wer = k.turnierBearbeitetVon(x.id); !wer.isEmpty())
+                return StartlisteSeite::tr("„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.").arg(anzeigeTitel(x, i), wer);
+        }
+    return {};
+}
+
 void StartlisteSeite::geaendert()
 {
     m_k.geaendert();
@@ -2150,6 +2163,12 @@ void StartlisteSeite::zelleGeaendert(QTableWidgetItem *item)
     case 0: {
         bool ok = false;
         const int nr = item->text().trimmed().toInt(&ok);
+        if (const QString grund = nummerGesperrt(m_k, *t, m.starterId); !grund.isEmpty() && nr != m.startnummer) {
+            m_hinweis->setText(grund);
+            const QSignalBlocker b(m_tabelle);
+            item->setText(QString::number(m.startnummer));
+            return;
+        }
         if (!ok || !setzeStartnummer(*m_k.v, *t, m.starterId, nr)) {
             m_hinweis->setText(ok && nr > 0 ? (m_k.v->startnummernModus == StartnummernModus::Einheitlich
                                                    ? tr("Startnummer %1 ist in der Veranstaltung schon vergeben.").arg(nr)

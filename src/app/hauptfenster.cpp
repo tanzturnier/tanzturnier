@@ -655,6 +655,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         Netzbetrieb *nb = aktiverNetzbetrieb();
         return nb ? nb->sperreBei(turnierId) : QString();
     };
+    m_kontext.verteile = [this] {
+        if (Netzbetrieb *nb = aktiverNetzbetrieb(); nb && nb->modus() == Netzbetrieb::Modus::Hauptrechner)
+            nb->standJetztSenden();
+    };
     m_kontext.drucken = [this](Liste liste, int turnier) { druckeListe(liste, turnier); };
     m_kontext.druckDialog = [this](int turnier, int runde) { oeffneDruckDialog(turnier, runde); };
     m_kontext.vorschau = [this](const QList<Dokument> &d) { zeigeVorschau(d, this, QString(), druckOrdner()); };
@@ -1469,7 +1473,13 @@ CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
         return nullptr;
     }
     if (!m_checkin) {
-        m_checkin = new CheckinFenster(m_veranstaltung, m_kontext.geaendert, m_kontext.vorschau, this);
+        m_checkin = new CheckinFenster(
+            m_veranstaltung,
+            [this] {
+                m_kontext.geaendert();
+                m_kontext.verteile();
+            },
+            m_kontext.vorschau, this);
         m_checkin->setAttribute(Qt::WA_DeleteOnClose);
         connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
         m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);

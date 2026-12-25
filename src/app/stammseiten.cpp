@@ -820,6 +820,14 @@ void StarterSeite::oeffneNummernvergabe()
                                 this);
     if (d.exec() != QDialog::Accepted)
         return;
+    // Solange der Dialog offen war, können andere Rechner Einstellungen oder Meldungen geändert haben.
+    if (StartnummernvergabeDialog jetzt(*m_k.v, QString(), this); jetzt.inhalt() != d.inhalt()) {
+        Systemmeldung::information(this, tr("Startnummern vergeben"),
+                                   tr("Einstellungen oder Meldungen haben sich inzwischen geändert. Es wurde nichts vergeben; bitte die "
+                                      "Vorschau noch einmal prüfen."));
+        oeffneNummernvergabe();
+        return;
+    }
     if (QString fehler; !vergebeNummern(&fehler))
         Systemmeldung::warning(this, tr("Startnummern vergeben"), fehler);
 }
@@ -848,6 +856,8 @@ bool StarterSeite::vergebeNummern(QString *fehler)
     zeige(-1);
     zeigeNummernHinweise(tr("Startnummern vergeben: %1 neu, %2 behalten.").arg(alle - behalten).arg(behalten));
     m_k.geaendert();
+    if (m_k.verteile) // bevor ein Arbeitsplatz eine Startliste mit alten Nummern öffnet
+        m_k.verteile();
     return true;
 }
 
@@ -1131,6 +1141,14 @@ void StarterSeite::nummerGeaendert()
     if (m_fuellt || !s || m_k.v->startnummernModus != StartnummernModus::Einheitlich)
         return;
     const int nr = m_nummer->value();
+    for (const Turnier &t : m_k.v->turniere)
+        if (meldungVon(t, s->id))
+            if (const QString grund = nummerGesperrt(m_k, t, s->id); !grund.isEmpty()) {
+                m_nummerHinweis->setText(grund);
+                const QSignalBlocker b(m_nummer);
+                m_nummer->setValue(s->globaleNummer);
+                return;
+            }
     bool ok = true;
     if (nr == 0) {
         ok = std::none_of(m_k.v->turniere.begin(), m_k.v->turniere.end(),
@@ -1175,6 +1193,13 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
     if (ti < 0 || ti >= static_cast<int>(m_k.v->turniere.size()))
         return;
     Turnier &t = m_k.v->turniere[static_cast<size_t>(ti)];
+    if (const QString wer = m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(t.id) : QString(); !wer.isEmpty()) {
+        Systemmeldung::information(this, tr("Teilnahme an den Turnieren"),
+                                   tr("„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.").arg(anzeigeTitel(t, ti), wer));
+        const QSignalBlocker b(m_teilnahme);
+        item->setCheckState(meldungVon(t, s->id) ? Qt::Checked : Qt::Unchecked);
+        return;
+    }
     if (item->checkState() == Qt::Checked) {
         melde(*m_k.v, t, s->id);
         bieteWdsfNummernAn(this, m_k, t, {s->id});

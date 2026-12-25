@@ -78,6 +78,8 @@ struct Kontext {
     // Netzbetrieb (2026-12-21): Rechnername, wenn ein anderer Rechner das
     // Turnier (ID) gerade bearbeitet – dann darf es nicht gelöscht werden.
     std::function<QString(int turnierId)> turnierBearbeitetVon;
+    // Hauptrechner: Änderungen sofort an die Arbeitsplätze geben, nicht erst mit dem nächsten Takt.
+    std::function<void()> verteile;
     // Adresse des Webservers für Displays („http://…:8090“, leer = läuft nicht)
     // und: Logo oder Sponsoren der Displays neu gewählt.
     std::function<QString()> webadresse;
@@ -295,6 +297,10 @@ private:
 
 // Startliste eines Turniers = seine Meldungen. Namen und Verein gehören dem
 // Starter der zentralen Liste; Bearbeiten wirkt in allen Turnieren.
+// Ein anderer Rechner bearbeitet ein Turnier, in dem sich mit der Nummer des Starters auch
+// die Meldung in `t` ändern würde: Text mit Turnier und Rechner, sonst leer.
+QString nummerGesperrt(const Kontext &k, const Turnier &t, int starterId);
+
 class StartlisteSeite : public Seite {
     Q_OBJECT
 public:

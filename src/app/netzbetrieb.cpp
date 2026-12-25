@@ -1517,6 +1517,33 @@ void Netzbetrieb::anwenden()
                 *stelle = g.second;
         }
     }
+    // Ein gehaltenes Turnier kommt geändert zurück: Der Hauptrechner hat es bearbeitet, während die
+    // Sperre dort verfallen war. Der Stand hier ist überholt; sonst überschriebe die nächste Eingabe
+    // still, was dort inzwischen eingegeben wurde (z. B. neu vergebene Startnummern).
+    const QList<int> gehalten = m_halte.keys();
+    for (int id : gehalten) {
+        if (m_halte.value(id) != Halt::Gehalten || m_unterwegs.contains(id)) // unterwegs: wird als veraltet abgelehnt
+            continue;
+        const QByteArray jetzt = m_teile.contains(id) ? kompakt(m_teile.value(id)) : QByteArray();
+        if (!(voll || neu.contains(id)) || jetzt.isEmpty() || jetzt == m_gesendet.value(id))
+            continue;
+        QString pfad;
+        if (m_schmutzig.contains(id) && m_arbeit && m_arbeit())
+            for (const Turnier &x : m_arbeit()->turniere)
+                if (x.id == id)
+                    pfad = sichereEingabe(id, kompakt(turnierTeil(x)), tr("Am Hauptrechner geändert"));
+        m_halte.remove(id);
+        m_schmutzig.remove(id);
+        m_freigebenNach.remove(id);
+        m_gesendet.remove(id);
+        if (m_knoten->verbindung())
+            m_knoten->verbindung()->sperreFreigeben(netz::turnierSperrbereich(id));
+        const QString grund = tr("Es wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort.");
+        protokolliere(QStringLiteral("Sperre Turnier %1 verloren: %2").arg(id).arg(grund));
+        emit sperreVerloren(id, grund, pfad);
+        if (!neu.contains(id))
+            neu.append(id);
+    }
     m_letzteKopf = kopfNeu;
     m_letzteTurniere = neu;
     verdichtenWennNoetig(); // Kopie klein halten

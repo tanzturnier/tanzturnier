@@ -26,10 +26,13 @@ public:
     // Für den Selbsttest
     QLabel *vorschau() const { return m_vorschau; }
     QLabel *warnung() const { return m_warnung; }
+    // Regel und Ergebnis als Text: zum Vergleich, ob sich seit dem Öffnen etwas geändert hat.
+    QString inhalt() const;
     QPushButton *vergebenKnopf() const { return m_vergeben; }
 
 private:
     void zeige(Veranstaltung probe);
+    QString m_regel;
     QLabel *m_vorschau, *m_warnung;
     QPushButton *m_vergeben;
 };

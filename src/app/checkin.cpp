@@ -461,6 +461,29 @@ bool PaarCheckinDialog::speichere(QString *fehler)
             return false;
         }
     }
+    // Bearbeitet ein anderer Rechner ein betroffenes Turnier, ginge die Eingabe mit seinem nächsten Stand verloren.
+    if (m_bearbeitetVon) {
+        std::set<int> betroffen(m_nachmeldungen.begin(), m_nachmeldungen.end());
+        for (const Checkinzeile &c : m_zeilen)
+            if (const Meldung *m = meldungVon(m_v.turniere[static_cast<size_t>(c.turnier)], m_starter);
+                !m || m->anwesenheit != c.anwesenheit)
+                betroffen.insert(c.turnier);
+        for (const auto &[ziel, nummer] : m_umnummern)
+            for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
+                if (const Turnier &x = m_v.turniere[static_cast<size_t>(i)];
+                    gleicherNummernkreis(m_v, x, m_v.turniere[static_cast<size_t>(ziel)]) && meldungVon(x, m_starter))
+                    betroffen.insert(i);
+        for (int i : betroffen) {
+            const Turnier &x = m_v.turniere[static_cast<size_t>(i)];
+            if (const QString wer = m_bearbeitetVon(x.id); !wer.isEmpty()) {
+                if (fehler)
+                    *fehler = tr("„%1“ wird gerade an %2 bearbeitet. Nichts gespeichert: bitte dort die Seite verlassen und hier noch "
+                                 "einmal speichern.")
+                                  .arg(anzeigeTitel(x, i), wer);
+                return false;
+            }
+        }
+    }
     const std::string jetzt = jetztVon(m_uhr);
     for (int i : m_nachmeldungen) {
         std::string e;
