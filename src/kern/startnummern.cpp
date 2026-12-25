@@ -53,6 +53,12 @@ void ersetzeInRunden(Turnier &t, int alt, int neu)
 
 bool imWdsfBereich(int nummer) { return nummer >= kWdsfStartnummerVon && nummer <= kWdsfStartnummerBis; }
 
+// Einstellige Nummern vergibt die WDSF selbst (Formationen); in einem von dort übernommenen Turnier gelten sie.
+bool zulaessigIn(const Turnier &t, int nummer)
+{
+    return imWdsfBereich(nummer) || (!t.wdsfNummer.empty() && nummer > 0 && nummer < kWdsfStartnummerVon);
+}
+
 // Tanzt im Nummernkreis von `t` jemand dieser Art ein WDSF-Turnier?
 bool kreisHatWdsf(const Veranstaltung &v, const Turnier &t, StarterArt art)
 {
@@ -307,6 +313,11 @@ void entferneMeldung(Turnier &t, int starterId)
     const int nummer = it->startnummer;
     t.meldungen.erase(it);
     for (Runde &r : t.runden) {
+        // Sonst erbt sie, wer die Nummer danach bekommt.
+        const auto weg = [&](const auto &x) { return x.startnummer == nummer; };
+        std::erase_if(r.schrittvermerke, weg);
+        std::erase_if(r.ajs.wertungen, weg);
+        std::erase_if(r.ajs.abzuege, weg);
         const auto p = std::find(r.startnummern.begin(), r.startnummern.end(), nummer);
         if (p == r.startnummern.end())
             continue;
@@ -384,14 +395,14 @@ bool einheitlichMoeglich(const Veranstaltung &v) { return nummernPassenZu(v, Sta
 bool wdsfNummerUnzulaessig(const Veranstaltung &v, const Turnier &t, int starterId)
 {
     const Meldung *m = meldungVon(t, starterId);
-    return m && m->startnummer > 0 && !imWdsfBereich(m->startnummer) && wdsfMeldung(v, t, *m);
+    return m && m->startnummer > 0 && !zulaessigIn(t, m->startnummer) && wdsfMeldung(v, t, *m);
 }
 
 std::string wdsfNummernHinweis(const Veranstaltung &v, const Turnier &t)
 {
     std::map<int, int> falsch; // Nummer → Starter
     for (const Meldung &m : t.meldungen)
-        if (m.startnummer > 0 && !imWdsfBereich(m.startnummer) && wdsfMeldung(v, t, m))
+        if (m.startnummer > 0 && !zulaessigIn(t, m.startnummer) && wdsfMeldung(v, t, m))
             falsch.emplace(m.startnummer, m.starterId);
     if (falsch.empty())
         return {};

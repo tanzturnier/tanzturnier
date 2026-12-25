@@ -327,6 +327,10 @@
         <source>%1: Startnummer %2 von %3 liegt über %4 und ist in WDSF-Turnieren nicht zulässig; das Paar hat die Nummer %5.</source>
         <translation>%1: start number %2 of %3 is above %4 and not allowed in WDSF competitions; the couple has number %5.</translation>
     </message>
+    <message>
+        <source>%1: %2 hat jetzt überall die Startnummer %3 der WDSF statt %4. Schon gedruckte Startnummer austauschen.</source>
+        <translation>%1: %2 now has the WDSF start number %3 everywhere instead of %4. Exchange a start number already printed.</translation>
+    </message>
 </context>
 <context>
     <name>Kern</name>

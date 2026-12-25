@@ -424,6 +424,12 @@ private slots:
         QCOMPARE(meldungVon(v.turniere[0], 1)->startnummer, 11);
         QCOMPARE(wdsfNummernHinweis(v, v.turniere[1]), std::string());
 
+        // Einstellige Nummern: in einem von der WDSF übernommenen Turnier gelten sie.
+        QVERIFY(setzeStartnummer(v, v.turniere[1], 1, 5));
+        QVERIFY(wdsfNummerUnzulaessig(v, v.turniere[1], 1));
+        v.turniere[1].wdsfNummer = "61234";
+        QVERIFY(!wdsfNummerUnzulaessig(v, v.turniere[1], 1));
+
         // Auf einen anderen Tag verlegt: beide Turniere nennen die Nummern.
         Veranstaltung t = beispiel(StartnummernModus::JeTag);
         t.turniere[0].datum = "2027-05-01";
@@ -461,6 +467,9 @@ private slots:
         QCOMPARE(n.ajs.abzuege[0].startnummer, 55);
         QCOMPARE(n.schrittvermerke[0].startnummer, 55);
         QCOMPARE(n.ausfaelle[0].startnummer, 55);
+        // Abgemeldet: Wer die Nummer danach bekommt, erbt nichts.
+        entferneMeldung(t, 1);
+        QVERIFY(n.ajs.wertungen.empty() && n.ajs.abzuege.empty() && n.schrittvermerke.empty() && n.ausfaelle.empty());
     }
 
     void meldungEntfernen()

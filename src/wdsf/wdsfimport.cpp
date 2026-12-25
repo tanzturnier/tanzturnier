@@ -443,10 +443,19 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             }
             return true;
         }
+        // Nummer, die der Starter in einem anderen Turnier schon trägt (vielleicht gedruckt).
+        int bisher = 0;
+        for (const Turnier &x : v.turniere)
+            if (const Meldung *a = gleicherNummernkreis(v, x, turnier) ? meldungVon(x, id) : nullptr; a && a->startnummer > 0)
+                bisher = a->startnummer;
         Meldung &m = melde(v, turnier, id);
-        if (nummerFrei && (m.startnummer == p.startnummer || !nummerStehtFest(v, turnier, id)))
-            setzeStartnummer(v, turnier, id, p.startnummer);
-        else if (p.startnummer > 0 && !zulaessig)
+        if (nummerFrei && (m.startnummer == p.startnummer || !nummerStehtFest(v, turnier, id))) {
+            if (setzeStartnummer(v, turnier, id, p.startnummer) && bisher > 0 && bisher != p.startnummer) {
+                ++b.nummernGeaendert;
+                b.hinweise << L::tr("%1: %2 hat jetzt überall die Startnummer %3 der WDSF statt %4. Schon gedruckte Startnummer austauschen.")
+                                  .arg(kurz, p.name).arg(p.startnummer).arg(bisher);
+            }
+        } else if (p.startnummer > 0 && !zulaessig)
             b.hinweise << L::tr("%1: Startnummer %2 von %3 liegt über %4 und ist in WDSF-Turnieren nicht zulässig; das Paar hat die Nummer %5.")
                               .arg(kurz).arg(p.startnummer).arg(p.name).arg(kWdsfStartnummerBis).arg(m.startnummer);
         else if (nummerFrei)
