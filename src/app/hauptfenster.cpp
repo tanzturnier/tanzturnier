@@ -3116,11 +3116,11 @@ void Hauptfenster::oeffneDesigner(LayoutArt art)
     if (!fuehreAus(d))
         return;
     m_veranstaltung.layouts = d.layouts();
-    m_veranstaltung.layoutBilder = benutzteLayoutBilder(m_veranstaltung.layouts, d.bilder());
+    m_veranstaltung.layoutBilder = benutzteLayoutBilder(m_veranstaltung.layouts, d.bilder(), m_veranstaltung.startnummernWerbebild);
     // Welches Layout gedruckt wird, entscheidet weiter der Druckdialog. Nur ein
-    // gelöschtes Layout fällt hier auf die feste Ausgabe zurück.
+    // gelöschtes Layout fällt hier auf die Vorgabe zurück.
     std::string &wahl = urkunde ? m_veranstaltung.urkundenLayout : m_veranstaltung.startnummernLayout;
-    if (!findeLayout(m_veranstaltung.layouts, wahl))
+    if (urkunde ? !findeLayout(m_veranstaltung.layouts, wahl) : !gueltigeStartnummernWahl(m_veranstaltung.layouts, wahl))
         wahl.clear();
     m_kontext.geaendert();
 }
