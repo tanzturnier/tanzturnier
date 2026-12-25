@@ -2129,7 +2129,8 @@ QString nummerGesperrt(const Kontext &k, const Turnier &t, int starterId)
             if (x.id != t.id && (!gleicherNummernkreis(*k.v, x, t) || !meldungVon(x, starterId)))
                 continue;
             if (const QString wer = k.turnierBearbeitetVon(x.id); !wer.isEmpty())
-                return StartlisteSeite::tr("„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.").arg(anzeigeTitel(x, i), wer);
+                return StartlisteSeite::tr("„%1“ wird gerade an %2 bearbeitet. Bitte dort die Seite verlassen und "
+                    "hier noch einmal versuchen.").arg(anzeigeTitel(x, i), wer);
         }
     return {};
 }

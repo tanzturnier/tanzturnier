@@ -1025,9 +1025,14 @@ void Netzbetrieb::verteileTeile(const QJsonObject &doc, bool erzwingen)
             // das Turnier mit seinem nächsten Stand (Teil 1, dokumentiert).
             if (!m_hinweisGegeben.contains(it.key())) {
                 m_hinweisGegeben.insert(it.key());
+                // Ohne eigenen Titel heißt das Turnier wie in den Listen nach Startgruppe, Klasse und Art.
+                const auto feld = [&](const char *k) { return it.value().value(QLatin1String(k)).toString(); };
+                QString titel = feld("titel").trimmed();
+                if (titel.isEmpty())
+                    titel = QStringList{feld("startgruppe"), feld("startklasse"), feld("turnierart")}.join(QLatin1Char(' ')).simplified();
                 const QString text = tr("Eine Änderung am Turnier „%1“ wurde nicht verteilt: Es wird gerade an „%2“ "
                                         "bearbeitet. Bitte die Änderung nach dem Schließen dort wiederholen.")
-                                         .arg(it.value().value(QStringLiteral("titel")).toString(), inhaber);
+                                         .arg(titel, inhaber);
                 protokolliere(QStringLiteral("HINWEIS %1").arg(text));
                 emit hinweis(text);
             }

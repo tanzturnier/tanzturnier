@@ -400,6 +400,8 @@ private slots:
         v.turniere[0].meldungen[1].startnummer = 1000;
         a.layout = QString::fromLatin1(kNummerWdsf);
         QCOMPARE(nummernAusserhalbWdsf(v, a), (std::vector<int>{9, 1000}));
+        v.turniere[0].wdsfNummer = "65310"; // die WDSF vergibt selbst einstellige Nummern
+        QCOMPARE(nummernAusserhalbWdsf(v, a), std::vector<int>{1000});
         a.layout = QString::fromLatin1(kNummerStandard);
         QVERIFY(nummernAusserhalbWdsf(v, a).empty());
     }
