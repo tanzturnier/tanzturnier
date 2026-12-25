@@ -84,6 +84,12 @@ struct Exportstand {
 Exportstand letzterExport(const Veranstaltung &v);
 void merkeExport(const std::string &kennung, const HtmlExportErgebnis &erg, const QString &text);
 
+// TV-/Grafik-Export (src/tvexport): Zielordner je Veranstaltung, rechnerlokal
+// in QSettings (wie der HTML-Export; im Netzbetrieb exportiert nur ein Rechner).
+// Leer = kein automatischer TV-Export nach der Runde.
+QString tvExportOrdner(const Veranstaltung &v);
+void speichereTvExportOrdner(const Veranstaltung &v, const QString &ordner);
+
 class LiveExport : public QObject {
     Q_OBJECT
 public:

@@ -24,6 +24,7 @@
 #include "exportdialoge.h"
 #include "displaysdialog.h"
 #include "liveexport.h"
+#include "tvexport/tvexport.h"
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
@@ -681,7 +682,17 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_online->setzeErlaubnis([this] { return !m_nurAnsicht; });
     connect(this, &Hauptfenster::standGeaendert, m_online, &OnlineSender::aenderung);
     m_kontext.onlineTool = [this] { OnlineDialog(m_veranstaltung, *m_online, this).exec(); };
-    m_kontext.rundeAbgeschlossen = [this](int turnierId) { m_liveExport->ausloesen(turnierId); };
+    m_kontext.rundeAbgeschlossen = [this](int turnierId) {
+        m_liveExport->ausloesen(turnierId);
+        // TV-/Grafik-Export (src/tvexport): gleiche Auslösung, eigener Ordner,
+        // Altprogramm-kompatible CSV/XML-Dateien. Nur wenn ein Ordner gesetzt ist.
+        if (const QString o = tvExportOrdner(m_veranstaltung); !o.isEmpty()) {
+            TvExportOptionen opt;
+            opt.turnierId = turnierId;
+            if (const TvExportErgebnis erg = exportiereTv(m_veranstaltung, o, opt); !erg.ok)
+                statusBar()->showMessage(tr("TV-Grafik-Export fehlgeschlagen: %1").arg(erg.fehler.join(QStringLiteral("; "))), 20000);
+        }
+    };
     m_kontext.esvDatei = [this](int turnier, bool ausfall) { oeffneEsvDatei(turnier, ausfall); };
     m_kontext.wertungsrichterZuteilen = [this](int turnier) {
         zeigeSeite(Seitenart::Turnier, turnier);
@@ -1132,6 +1143,18 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     datei->addSeparator();
     m_arbeitsAktionen << datei->addAction(tr("Ergebnisse als &Webseiten exportieren …"), this,
                                           [this] { oeffneHtmlExport(-1); });
+    m_arbeitsAktionen << datei->addAction(tr("TV-&Grafik-Export-Ordner festlegen …"), this, [this] {
+        if (m_veranstaltung.kennung.empty()) {
+            statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
+            return;
+        }
+        const QString o = QFileDialog::getExistingDirectory(this, tr("Ordner für den TV-Grafik-Export"),
+                                                            tvExportOrdner(m_veranstaltung));
+        if (!o.isEmpty()) {
+            speichereTvExportOrdner(m_veranstaltung, o);
+            statusBar()->showMessage(tr("TV-Grafik-Export-Ordner gesetzt: %1").arg(o), 6000);
+        }
+    });
     datei->addSeparator();
     baueSprachmenue(datei, this);
     datei->addSeparator();
