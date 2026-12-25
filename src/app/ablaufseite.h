@@ -239,8 +239,12 @@ public:
 private:
     Ablaufkontext kontext() const;
     std::string jetzt() const;
-    // ja/nein = Beschriftung der Knöpfe, z. B. „Neu auslosen“ / „Abbrechen“; leer = Ja/Nein.
-    bool frage(const QString &titel, const QString &text, const QString &ja = {}, const QString &nein = {}) const;
+    // verb = Beschriftung des bestätigenden Knopfs, z. B. „Neu auslosen“ (daneben „Abbrechen“);
+    // leer = Ja/Nein, nur für echte Wissensfragen.
+    bool frage(const QString &titel, const QString &text, const QString &verb = {}) const;
+    // Gleichstand um Platz 1: beide Entscheidungen werden vermerkt, Abbruch nicht.
+    enum class Gleichstandwahl { Abbruch, Stichrunde, Geteilt };
+    Gleichstandwahl frageGleichstand(const QString &titel, const QString &text) const;
     void meldung(const QString &titel, const QString &text) const;
     Runde *runde() const;
 

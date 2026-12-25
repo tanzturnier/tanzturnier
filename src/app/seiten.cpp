@@ -266,8 +266,10 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
     if (text.isEmpty())
         return true;
     const bool ja = frage ? frage(titel, text)
-                          : Systemmeldung::warning(eltern, titel, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-                                == QMessageBox::Yes;
+                          : Systemmeldung::bestaetige(eltern, titel, text,
+                                                      static_cast<int>(t.runden.size()) - ab == 1 ? QObject::tr("Runde ersetzen")
+                                                                                                  : QObject::tr("Runden ersetzen"),
+                                                      QMessageBox::Warning);
     if (!ja)
         return false;
     bool wertungen = false;
@@ -2138,15 +2140,15 @@ void StartlisteSeite::entferne()
     const bool inRunde = std::any_of(t->runden.begin(), t->runden.end(), [&](const Runde &r) {
         return std::find(r.startnummern.begin(), r.startnummern.end(), m.startnummer) != r.startnummern.end();
     });
-    if (Systemmeldung::question(this, tr("Aus dem Turnier nehmen"),
+    if (!Systemmeldung::bestaetige(this, tr("Aus dem Turnier nehmen"),
                               inRunde ? tr("Nr. %1 steht schon in einer Runde; seine Wertungen werden gelöscht. "
                                            "Trotzdem aus dem Turnier nehmen? (Der Starter bleibt in der zentralen "
                                            "Liste.)")
                                             .arg(m.startnummer)
                                       : tr("Nr. %1 aus diesem Turnier nehmen? Der Starter bleibt in der zentralen "
                                            "Liste.")
-                                            .arg(m.startnummer))
-        != QMessageBox::Yes)
+                                            .arg(m.startnummer),
+                                  tr("Aus dem Turnier nehmen")))
         return;
     entferneMeldung(*t, m.starterId);
     zeige(m_turnier);

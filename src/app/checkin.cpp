@@ -175,7 +175,7 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     sb->addWidget(m_startbuchTabelle);
     sb->addWidget(m_startbuchHinweis);
     sb->addWidget(m_startbuchQuelle);
-    auto *alle = new QPushButton(tr("&In allen Turnieren anwesend"), this);
+    auto *alle = new QPushButton(tr("&In allen gelisteten Turnieren anwesend"), this);
     auto *nachZeile = new QHBoxLayout;
     m_nachTurnier = new QComboBox(this);
     auto *nach = new QPushButton(tr("&Nachmelden"), this);

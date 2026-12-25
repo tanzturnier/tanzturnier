@@ -1203,10 +1203,12 @@ void AblaufSeite::stichrunde(bool platzEins)
             durch = "Regelwerk";
         } else if (platzEins) {
             const QString wer = qs(zustaendigFuerPlatzEins(regeln));
-            if (!frage(titel, tr("Platz 1 ist auch nach Regel 11 geteilt (Nr. %1).\n\nÜber Stichrunde oder geteilten Platz "
+            const auto wahl = frageGleichstand(titel, tr("Platz 1 ist auch nach Regel 11 geteilt (Nr. %1).\n\nÜber Stichrunde oder geteilten Platz "
                                  "entscheidet: %2 (%3).\n\nHat %2 eine Stichrunde angeordnet?")
-                                  .arg(nr.join(QStringLiteral(", ")), wer, qs(tsoFundstelle(regeln, Fundstelle::GleichstandPlatzEins))),
-                       tr("Stichrunde ansetzen"), tr("Platz bleibt geteilt"))) {
+                                  .arg(nr.join(QStringLiteral(", ")), wer, qs(tsoFundstelle(regeln, Fundstelle::GleichstandPlatzEins))));
+            if (wahl == Gleichstandwahl::Abbruch)
+                return; // nur weggeklickt: keine Entscheidung, also auch kein Vermerk
+            if (wahl == Gleichstandwahl::Geteilt) {
                 vermerke(*t, jetzt(), "Stichrunde", gleichstandPlatzEinsVermerk(regeln));
                 geaendert();
                 aktualisiereStatus();
@@ -1467,16 +1469,31 @@ std::string AblaufSeite::jetzt() const
     return QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
 }
 
-bool AblaufSeite::frage(const QString &titel, const QString &text, const QString &ja, const QString &nein) const
+bool AblaufSeite::frage(const QString &titel, const QString &text, const QString &verb) const
 {
     if (m_frage)
         return m_frage(titel, text);
-    QMessageBox box(QMessageBox::Question, titel, text, QMessageBox::Yes | QMessageBox::No, const_cast<AblaufSeite *>(this));
-    if (!ja.isEmpty()) { // Knöpfe sagen, was geschieht; Vorgabe bleibt der Abbruch
-        box.button(QMessageBox::Yes)->setText(ja);
-        box.button(QMessageBox::No)->setText(nein.isEmpty() ? tr("Abbrechen") : nein);
+    auto *eltern = const_cast<AblaufSeite *>(this);
+    return verb.isEmpty() ? Systemmeldung::question(eltern, titel, text) == QMessageBox::Yes
+                          : Systemmeldung::bestaetige(eltern, titel, text, verb);
+}
+
+AblaufSeite::Gleichstandwahl AblaufSeite::frageGleichstand(const QString &titel, const QString &text) const
+{
+    if (m_frage)
+        return m_frage(titel, text) ? Gleichstandwahl::Stichrunde : Gleichstandwahl::Geteilt;
+    QMessageBox box(QMessageBox::Question, titel, text, QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel,
+                    const_cast<AblaufSeite *>(this));
+    box.button(QMessageBox::Yes)->setText(tr("&Stichrunde ansetzen"));
+    box.button(QMessageBox::No)->setText(tr("&Platz bleibt geteilt"));
+    box.button(QMessageBox::Cancel)->setText(tr("Abbrechen"));
+    box.setDefaultButton(QMessageBox::Cancel);
+    box.setEscapeButton(QMessageBox::Cancel);
+    switch (Systemmeldung::zeige(box, titel)) {
+    case QMessageBox::Yes: return Gleichstandwahl::Stichrunde;
+    case QMessageBox::No: return Gleichstandwahl::Geteilt;
+    default: return Gleichstandwahl::Abbruch;
     }
-    return Systemmeldung::zeige(box, titel) == QMessageBox::Yes;
 }
 
 void AblaufSeite::meldung(const QString &titel, const QString &text) const
@@ -4236,7 +4253,7 @@ bool AblaufSeite::weiter()
                                           m_meldung)) {
                 // Ohne diese Wahl gäbe es keinen Weg zurück in die laufende Runde (z. B. nach einem Nachrücken).
                 if (!frage(tr("Nächste Runde"), tr("Mit der schon angelegten Runde unverändert weitermachen? Starterfeld, Auslosung und Wertungen "
-                                                   "bleiben, wie sie sind. Das wird im Turnierbericht vermerkt."), tr("Runde behalten"), tr("Zurück zur Qualifikation")))
+                                                   "bleiben, wie sie sind. Das wird im Turnierbericht vermerkt."), tr("Runde behalten")))
                     return false;
                 vermerke(*t, jetzt(), "Schnitt", satz("%1: angelegte Runde trotz abweichendem Starterfeld unverändert beibehalten.",
                                                       rundenName(*t, ri + 1)));

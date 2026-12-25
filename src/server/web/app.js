@@ -242,7 +242,7 @@ function statusklasse(text) {
   return "bereit";
 }
 // Zeichen zum Zustand (Design-System: Farbe trägt nie allein), wie am Turnierrechner.
-const STATUSZEICHEN = { bereit: "○", laeuft: "●", wartet: "◷", blockiert: "!", erledigt: "✓", ausgefallen: "⊘" };
+const STATUSZEICHEN = { bereit: "○", laeuft: "●", wartet: "◷", blockiert: "⚠", erledigt: "✓", ausgefallen: "⊘" };
 function statuszeichen(text) { return STATUSZEICHEN[statusklasse(text)] + " "; }
 
 async function ladeTurnier(id) {

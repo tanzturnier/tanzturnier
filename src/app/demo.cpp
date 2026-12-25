@@ -2529,6 +2529,41 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                             er.wertungen[d][k][j] = k >= 2 ? static_cast<int>(k) + 1 : ((d * w + j) % 2 == 0) == (k == 0) ? 1 : 2;
                 tm.stichrunden.clear();
                 a->zeige(ti);
+                {
+                    // Echte Rückfrage: Esc und Eingabe brechen ab und vermerken nichts; erst der Knopf
+                    // „Platz bleibt geteilt“ hält die Entscheidung im Turnierbericht fest.
+                    const Turnier geteilt = tm;
+                    auto antworte = [&](int taste, const QString &knopf) {
+                        QTimer::singleShot(0, a, [&, taste, knopf] {
+                            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                            if (!box)
+                                return;
+                            if (taste) {
+                                QKeyEvent druck(QEvent::KeyPress, taste, Qt::NoModifier);
+                                QApplication::sendEvent(taste == Qt::Key_Escape ? static_cast<QWidget *>(box) : box->defaultButton(), &druck);
+                            }
+                            for (QAbstractButton *b : box->buttons())
+                                if (!knopf.isEmpty() && b->text().remove(u'&') == knopf)
+                                    b->click();
+                            if (box->isVisible())
+                                box->reject();
+                        });
+                        a->stichrundenKnopf()->click();
+                    };
+                    const std::size_t n = tm.ablauf.vermerke.size();
+                    a->setzeRueckfrage({});
+                    antworte(Qt::Key_Escape, {});
+                    const bool escLeer = tm.ablauf.vermerke.size() == n && tm.stichrunden.empty();
+                    antworte(Qt::Key_Return, {});
+                    const bool eingabeLeer = tm.ablauf.vermerke.size() == n && tm.stichrunden.empty();
+                    antworte(0, QStringLiteral("Platz bleibt geteilt"));
+                    const bool vermerkt = tm.ablauf.vermerke.size() == n + 1 && tm.stichrunden.empty();
+                    pruefe(escLeer && eingabeLeer && vermerkt,
+                           QStringLiteral("Ablauf: Rückfrage bei geteiltem Platz 1 – Abbruch vermerkt nichts, „Platz bleibt geteilt“ schon"));
+                    a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+                    tm = geteilt;
+                    a->zeige(ti);
+                }
                 const auto alterErsatz = druckoptionenAbfangen();
                 druckoptionenAbfangen() = [](QDialog &d) {
                     auto *sd = qobject_cast<StichrundenDialog *>(&d);
