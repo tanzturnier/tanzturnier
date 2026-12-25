@@ -1408,7 +1408,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         s.form = Videoform::Liste;
         if (!setzeSeite(s, alle, w.seite))
             return leereSzene(tr("Diese Seite gibt es nicht."));
-        s.titel = tr("Ausgeschieden in der %1").arg(rname);
+        s.titel = (rundenName(t, w.runde).ends_with("finale") ? tr("Ausgeschieden im %1") : tr("Ausgeschieden in der %1")).arg(rname);
         s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
         return s;
     }

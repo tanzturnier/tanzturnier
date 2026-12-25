@@ -359,6 +359,22 @@ std::string planrundenName(const std::string &kennung, bool generalLook)
     return name;
 }
 
+std::string planrundenName(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool generalLook)
+{
+    if (generalLook || !kennung.starts_with("zwischenrunde-") || verbandDesTurniers(t) != Verband::WDSF)
+        return planrundenName(kennung, generalLook);
+    const auto runden = planrunden(v, t);
+    const auto r = std::find_if(runden.begin(), runden.end(), [&](const Planrunde &x) { return x.kennung == kennung; });
+    if (r == runden.end())
+        return planrundenName(kennung);
+    if (r->rundenIndex >= 0)
+        return rundenName(t, r->rundenIndex);
+    int danach = 0; // weitere Zwischenrunden bis zur Endrunde
+    for (auto x = r + 1; x != runden.end() && phasentypDerArt(x->art) != Phasentyp::Platzierung; ++x)
+        danach += x->kennung.starts_with("zwischenrunde-");
+    return danach == 0 ? "Halbfinale" : danach == 1 ? "Viertelfinale" : planrundenName(kennung);
+}
+
 bool istLateintanz(const std::string &t)
 {
     static const std::set<std::string> namen{"Samba", "Cha-Cha-Cha", "Cha Cha Cha", "Rumba", "Paso Doble", "Jive", "SB", "SA", "CC", "RB", "RU", "PD", "JV", "JI"};

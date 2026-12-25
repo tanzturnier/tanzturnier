@@ -656,7 +656,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         const Wertungsstand a = wertungsStand(t);
         using Art = Wertungsstand::Art;
         Balkenzeile z;
-        z.text = anzeigeTitel(t, i);
+        z.text = anzeigeTitelMitForm(*m_k.v, t, i);
         const int letzte = static_cast<int>(t.runden.size()) - 1;
         QStringList zusatz;
         if (std::find(u.ohneTurnierende.begin(), u.ohneTurnierende.end(), i) != u.ohneTurnierende.end())
@@ -708,7 +708,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
         const Checkinstand a = checkinStand(t);
         Balkenzeile z;
-        z.text = anzeigeTitel(t, i);
+        z.text = anzeigeTitelMitForm(*m_k.v, t, i);
         QStringList zusatz;
         const QDateTime geplant(QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate),
                                 QTime::fromString(QString::fromStdString(t.uhrzeit), QStringLiteral("HH:mm")));

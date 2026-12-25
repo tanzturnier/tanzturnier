@@ -4835,14 +4835,6 @@
         <translation>Undo locked: something has already been entered with the changed panel of adjudicators (%1).</translation>
     </message>
     <message>
-        <source>Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder.</source>
-        <translation>Substitution of adjudicator %1 by %2 undone; the previous panel of adjudicators applies again.</translation>
-    </message>
-    <message>
-        <source>Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder.</source>
-        <translation>Dropout of adjudicator %1 undone; the previous panel of adjudicators applies again.</translation>
-    </message>
-    <message>
         <source>ohne Angabe</source>
         <translation>not specified</translation>
     </message>
@@ -4853,6 +4845,46 @@
     <message>
         <source>Verein des Wertungsrichters %1 geändert: %2 → %3</source>
         <translation>Club of adjudicator %1 changed: %2 → %3</translation>
+    </message>
+    <message>
+        <source>Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder</source>
+        <translation>Substitution of adjudicator %1 by %2 undone; the previous panel of adjudicators applies again</translation>
+    </message>
+    <message>
+        <source>Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder</source>
+        <translation>Dropout of adjudicator %1 undone; the previous panel of adjudicators applies again</translation>
+    </message>
+    <message>
+        <source>. Entschieden von: %1</source>
+        <translation>. Decided by: %1</translation>
+    </message>
+    <message>
+        <source>„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt deshalb in der Liste.</source>
+        <translation>“%1” belongs to the panel of a round in which marks have already been entered and therefore stays in the list.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. Zum Entfernen zuerst im Ablauf unter „Wertungsrichter fällt aus …“ den Wechsel zurücknehmen.</source>
+        <translation>“%1” is part of a recorded panel change in the competition “%2” and therefore stays in the list. To remove them, first undo the change in the Procedure under “Adjudicator drops out …”.</translation>
+    </message>
+    <message>
+        <source>„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall im Ablauf unter „Wertungsrichter fällt aus …“ eintragen.</source>
+        <translation>“%1” belongs to the panel of the running competition “%2” and therefore stays in the list. Enter a dropout in the Procedure under “Adjudicator drops out …”.</translation>
+    </message>
+    <message>
+        <source>Kennung des Wertungsrichters %1 geändert: %2 → %3</source>
+        <translation>Code letter of adjudicator %1 changed: %2 → %3</translation>
+    </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>without name</translation>
+    </message>
+    <message>
+        <source>nach dem %1 · %2</source>
+        <translation>after the %1 · %2</translation>
+    </message>
+    <message>
+        <source>Ausgeschieden im %1</source>
+        <translation>Eliminated in the %1</translation>
     </message>
     <message>
         <source>%1: angelegte Runde trotz abweichendem Starterfeld unverändert beibehalten.</source>
@@ -6502,6 +6534,10 @@ Please delete it by hand – it contains all data of the event.</translation>
         <source>Überschrift neben den Spaltenköpfen</source>
         <translation>Heading beside the column heads</translation>
     </message>
+    <message>
+        <source>Ausgeschieden im %1</source>
+        <translation>Eliminated: %1</translation>
+    </message>
 </context>
 <context>
     <name>tz::AblaufSeite</name>
@@ -7470,10 +7506,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>Adjudicator drops out</translation>
     </message>
     <message>
-        <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson)</source>
-        <translation>Appoint a substitute adjudicator (decision of the Chairperson)</translation>
-    </message>
-    <message>
         <source>Ersatzwertungsrichter einsetzen</source>
         <translation>Appoint substitute adjudicator</translation>
     </message>
@@ -7714,14 +7746,6 @@ Has it been uploaded to the ESV yet?</translation>
         <translation>The withdrawal of no. %1 is revoked; the couple is marked again.</translation>
     </message>
     <message>
-        <source>
-
-Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
-        <translation>
-
-This is recorded in the competition report. Continue?</translation>
-    </message>
-    <message>
         <source>%1
 %2 von %3</source>
         <translation>%1
@@ -7876,12 +7900,6 @@ Appoint anyway? The violation will be recorded in the competition report.</trans
         <translation>View panel of adjudicators …</translation>
     </message>
     <message>
-        <source>Der Wechsel gilt ab dieser Runde (%1); in ihr ist noch nichts erfasst.
-Schon gedruckte Zettel dieser Runde neu drucken. Ist sie schon an Digis freigegeben, neu freigeben.</source>
-        <translation>The change applies from this round (%1); nothing has been entered in it yet.
-Reprint any sheets already printed for this round. If it has already been released to judging devices, release it again.</translation>
-    </message>
-    <message>
         <source>Der Wechsel gilt ab der nächsten Runde; die laufende Runde (%1) wird mit %2 zu Ende gewertet.</source>
         <translation>The change applies from the next round; the current round (%1) will be completed with %2.</translation>
     </message>
@@ -7890,16 +7908,10 @@ Reprint any sheets already printed for this round. If it has already been releas
         <translation>Adjudicator details …</translation>
     </message>
     <message>
-        <source>%1
-
-Das bisherige Wertungsgericht gilt wieder: %2.
-Schon gedruckte Zettel neu drucken; ist die Runde schon an Digis freigegeben, neu freigeben.
+        <source>
 
 Die Rücknahme wird im Turnierbericht vermerkt. Fortfahren?</source>
-        <translation>%1
-
-The previous panel of adjudicators applies again: %2.
-Reprint sheets that have already been printed; if the round has already been released to devices, release it again.
+        <translation>
 
 This is recorded in the competition report. Continue?</translation>
     </message>
@@ -7971,6 +7983,59 @@ Continue?</translation>
         <source>nächste Runde</source>
         <translation>next round</translation>
     </message>
+    <message>
+        <source>Der Wechsel gilt ab dieser Runde (%1).
+Schon gedruckte Zettel neu drucken, eine Freigabe an Digis erneuern.</source>
+        <translation>The change applies from this round (%1).
+Reprint any sheets already printed and renew a release to judging devices.</translation>
+    </message>
+    <message>
+        <source>%1
+
+Das bisherige Wertungsgericht gilt wieder: %2.
+Schon gedruckte Zettel neu drucken, eine Freigabe an Digis erneuern.
+
+Zum Zurücknehmen bitte den Grund angeben, er steht im Turnierbericht:</source>
+        <translation>%1
+
+The previous panel of adjudicators applies again: %2.
+Reprint any sheets already printed and renew a release to judging devices.
+
+To undo the change, please give the reason; it appears in the competition report:</translation>
+    </message>
+    <message>
+        <source>Den Ersatz hat die Chairperson %1 eingesetzt.
+Wer hat die Rücknahme entschieden? (Name)</source>
+        <translation>The substitute was appointed by Chairperson %1.
+Who decided to undo this? (name)</translation>
+    </message>
+    <message>
+        <source>Regeln zum Ausfall und Ersatz</source>
+        <translation>Rules on dropouts and substitutes</translation>
+    </message>
+    <message>
+        <source>Danach werten nur noch %1: gerade Zahl (%2)</source>
+        <translation>Only %1 will then be judging: even number (%2)</translation>
+    </message>
+    <message>
+        <source>Danach werten nur noch %1 statt %2: nur mit Genehmigung (%3)</source>
+        <translation>Only %1 instead of %2 will then be judging: only with approval (%3)</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen: gesperrt, keine Chairperson benannt (%1)</source>
+        <translation>Appoint substitute adjudicator: locked, no Chairperson named (%1)</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen: gesperrt, kein weiterer in der Liste</source>
+        <translation>Appoint substitute adjudicator: locked, no other adjudicator in the list</translation>
+    </message>
+    <message>
+        <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson, %1)</source>
+        <translation>Appoint substitute adjudicator (decision of the Chairperson, %1)</translation>
+    </message>
+</context>
+<context>
+    <name>tz::ZettelLeiste</name>
     <message>
         <source>Start der Runde melden</source>
         <translation>Report start of round</translation>
@@ -20348,10 +20413,6 @@ On air it only applies from the next graphic.</translation>
         <source>Lizenzen laut ESV beim letzten Abruf. Der Tag des Abrufs steht am Feld.</source>
         <translation>Licences according to the ESV at the last lookup. The day of the lookup is shown on the field.</translation>
     </message>
-    <message>
-        <source>„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt deshalb in der Liste.</source>
-        <translation>“%1” belongs to the panel of a round in which marks have already been entered and therefore stays in the list.</translation>
-    </message>
 </context>
 <context>
     <name>tz::WrCheckinDialog</name>
@@ -20808,18 +20869,6 @@ On air it only applies from the next graphic.</translation>
         <translation>Pool</translation>
     </message>
     <message>
-        <source>Runde davor</source>
-        <translation>round before</translation>
-    </message>
-    <message>
-        <source>%1: Vor der %2 liegen nur %3 von %4 Minuten Pflichtpause.</source>
-        <translation>%1: there are only %3 of %4 minutes of mandatory break before the %2.</translation>
-    </message>
-    <message>
-        <source>%1: Die %2 beginnt, bevor die %3 zu Ende ist.</source>
-        <translation>%1: the %2 starts before the %3 has ended.</translation>
-    </message>
-    <message>
         <source>WR %1</source>
         <translation>Adj. %1</translation>
     </message>
@@ -21258,6 +21307,26 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Optimieren</source>
         <translation>Optimise</translation>
+    </message>
+    <message>
+        <source>%1: Vor %2 liegen nur %3 von %4 Minuten Pflichtpause.</source>
+        <translation>%1: there are only %3 of %4 minutes of mandatory break before %2.</translation>
+    </message>
+    <message>
+        <source>%1: %2 beginnt, bevor %3 zu Ende ist.</source>
+        <translation>%1: %2 starts before %3 has ended.</translation>
+    </message>
+    <message>
+        <source>die Runde davor</source>
+        <translation>the round before</translation>
+    </message>
+    <message>
+        <source>die Siegerehrung</source>
+        <translation>the prize-giving</translation>
+    </message>
+    <message>
+        <source>der Siegerehrung</source>
+        <translation>the prize-giving</translation>
     </message>
     <message>
         <source>Start melden</source>
