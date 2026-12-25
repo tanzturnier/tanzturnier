@@ -422,4 +422,19 @@ std::string stichrundenText(const Turnier &t, const Stichrunde &s, const Regelwe
     return x;
 }
 
+bool stichrundeUmPlatzEinsOffen(const Turnier &t)
+{
+    // Leeres Regelwerk: geprüft werden nur die Eingaben, wie in wendeStichrundenAn.
+    const bool offen = std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [&t](const Stichrunde &s) {
+        return s.zweck == Stichrundenzweck::PlatzEins
+            && (!werteStichrundeImTurnier(t, s, Regelwerk()).auswertbar || stichrundeUeberholt(t, s));
+    });
+    if (!offen || !platzierungAusgewertet(t))
+        return false;
+    // Hat eine Korrektur den Gleichstand aufgelöst, hält die alte Stichrunde nichts mehr auf.
+    const Gesamtergebnis g = gesamtergebnisImTurnier(t);
+    return std::any_of(g.zeilen.begin(), g.zeilen.end(),
+                       [](const Ergebniszeile &z) { return z.platz.von == 1 && z.platz.bis > 1; });
+}
+
 } // namespace tz

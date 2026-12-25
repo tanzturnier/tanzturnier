@@ -2675,8 +2675,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             }
             bild(QStringLiteral("ergebnis"));
             pruefe(a->statusKasten()->text().contains(QStringLiteral("BEREIT")) && !a->statusKasten()->text().contains(QStringLiteral("Endrunde"))
-                       && !tf->standFeld()->text().contains(QStringLiteral("ER:")) && tf->standText().contains(QStringLiteral("ER:")),
-                   QStringLiteral("Ablauf: Runde nur in der Überschrift, Kurzstand der Plakette nur in anderen Reitern"));
+                       && !tf->standFeld()->text().contains(QStringLiteral("ER:"))
+                       && tf->standFeld()->text().contains(QStringLiteral("fertig · Turnierende offen"))
+                       && t.ablauf.zustand == Ablaufzustand::Laeuft,
+                   QStringLiteral("Ablauf: mit dem Endergebnis „fertig · Turnierende offen“, der Ablauf läuft weiter (%1)").arg(tf->standFeld()->text()));
             if (!schritt(QStringLiteral("zum Turnierende")))
                 return;
             pruefe(!a->weiter(), QStringLiteral("Ablauf: offene Unterlagen verhindern Abschluss"));
@@ -4283,7 +4285,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         const QString alle = texte.join(QLatin1Char('|'));
         pruefe(alle.contains(QStringLiteral("✓   %1").arg(anzeigeTitel(demo.turniere[0], 0)))
                    && alle.contains(QStringLiteral("○   %1").arg(anzeigeTitel(demo.turniere[1], 1)))
-                   && alle.contains(QStringLiteral("1 von 2 abgeschlossen")),
+                   && alle.contains(QStringLiteral("1 von 2 erledigt")),
                QStringLiteral("„Turnier öffnen“: Tag mit Zustand je Turnier (%1)").arg(alle.left(160)));
         TurnierFenster *a = f.oeffneTurnierfenster(0);
         TurnierFenster *b = f.oeffneTurnierfenster(1);
