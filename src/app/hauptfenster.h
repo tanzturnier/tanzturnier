@@ -232,6 +232,7 @@ private:
     void zeigeArbeitsbereich();
     void oeffneCheckinHeute();
     void filtereTurniere();
+    void passeLeistenbreiteAn(); // Turniernamen der Liste ungekürzt, soweit das Fenster es hergibt
     void fuelleTurnierFilter();   // Auswahl für Tag und Fläche aus der Veranstaltung
     void hebeTurnierFilterAuf();  // Text, Tag und Fläche zurücksetzen
     bool turnierFilterAktiv() const;
@@ -372,6 +373,7 @@ private:
 protected:
     void closeEvent(QCloseEvent *e) override;
     void showEvent(QShowEvent *e) override;
+    void resizeEvent(QResizeEvent *e) override;
 };
 
 } // namespace tz
