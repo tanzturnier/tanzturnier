@@ -4,6 +4,7 @@
 #include "server/monitorfolge.h"
 #include "server/webserver.h"
 
+#include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
@@ -61,7 +62,8 @@ struct Rechner {
     Webserver server;
     qint64 uhr = 1000;
 
-    explicit Rechner(const QString &name)
+    // `identitaet`: Ordner mit Schlüssel und Zertifikat, leer = ein neuer Rechner.
+    explicit Rechner(const QString &name, const QString &identitaet = {})
     {
         for (int versuch = 0; versuch < 20 && !server.port(); ++versuch) {
             QTcpServer frei;
@@ -74,7 +76,7 @@ struct Rechner {
         server.setzeVeranstaltung(erfunden());
         server.setzeRechnername(name);
         QString fehler;
-        if (!server.starteApp(ordner.path(), &fehler))
+        if (!server.starteApp(identitaet.isEmpty() ? ordner.path() : identitaet, &fehler))
             qWarning() << fehler;
         server.verbindungen().setzeUhr([this] { return uhr; });
     }
@@ -95,6 +97,7 @@ struct App {
     QList<QJsonObject> eingang;
     QJsonObject daten{{"digi", "K7M4"}, {"system", "Test"}, {"zustand", "start"}, {"fest", QJsonValue()}, {"akku", 80}, {"signal", 60}};
     QString geheimnis = QStringLiteral("0123456789abcdef0123456789abcdef");
+    QString roh; // statt der abgeleiteten Kennung senden
 
     App()
     {
@@ -103,6 +106,12 @@ struct App {
                          [this](const QString &t) { eingang << QJsonDocument::fromJson(t.toUtf8()).object(); });
     }
     void sende(QJsonObject o) { ws.sendTextMessage(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact))); }
+    // Wie kennungFuer in der App: je Rechner eine andere.
+    QString kennungFuer(const Rechner &r) const
+    {
+        return QString::fromLatin1(QCryptographicHash::hash(("tzdigi-rechner|" + r.server.kennung() + "|" + geheimnis).toUtf8(),
+                                                            QCryptographicHash::Sha256).toHex());
+    }
     bool verbinde(Rechner &r)
     {
         ws.open(QUrl(QStringLiteral("wss://127.0.0.1:%1").arg(r.server.appPort() + 1)));
@@ -112,7 +121,7 @@ struct App {
         QJsonObject h = daten;
         h["art"] = "hallo";
         h["version"] = 1;
-        h["geraet"] = geheimnis;
+        h["geraet"] = roh.isEmpty() ? kennungFuer(r) : roh;
         sende(h);
         return !warte("puls").isEmpty();
     }
@@ -214,7 +223,7 @@ private slots:
         QCOMPARE(g.akku, 80);
         QCOMPARE(g.signal, 60);
         // Das Geheimnis der App steht weder in der Kennung noch in der Ablage.
-        QVERIFY(!g.geraet.contains(a.geheimnis));
+        QVERIFY(!g.geraet.contains(a.geheimnis) && !g.geraet.contains(a.kennungFuer(r)));
         QVERIFY(a.warte("stand")["turniere"].toArray().isEmpty());
 
         // Freigabe kommt von selbst an.
@@ -263,7 +272,7 @@ private slots:
     {
         Rechner r("Saal 1");
         App a;
-        a.geheimnis = "kurz";
+        a.roh = "kurz";
         QVERIFY(!a.verbinde(r));
         QVERIFY(r.verb().digis().isEmpty());
         QCOMPARE(a.ws.state(), QAbstractSocket::UnconnectedState);
@@ -356,21 +365,22 @@ private slots:
         App a1, a2; // dasselbe Digi, je Rechner eine Verbindung
         QVERIFY(a1.verbinde(eins) && a2.verbinde(zwei));
         const QString g = eins.digi("K7M4").geraet;
-        QCOMPARE(zwei.digi("K7M4").geraet, g);
+        const QString g2 = zwei.digi("K7M4").geraet;
+        QVERIFY(g2 != g); // jeder Rechner kennt es unter einer anderen Kennung
         QVERIFY(eins.verb().binde(g, "Test").isEmpty());
         const QJsonObject besitzer{{"kennung", eins.server.kennung()}, {"rechner", "Saal 1"}};
         a1.stand("fest", besitzer);
         a2.stand("fest", besitzer);
         QTRY_COMPARE(zwei.digi("K7M4").gehoert, QString("Saal 1"));
-        QVERIFY(zwei.verb().binde(g, "Test").contains("Saal 1"));
-        QVERIFY(zwei.verb().ordneZu(g, 1, "Test").contains("Saal 1"));
+        QVERIFY(zwei.verb().binde(g2, "Test").contains("Saal 1"));
+        QVERIFY(zwei.verb().ordneZu(g2, 1, "Test").contains("Saal 1"));
         QVERIFY(!zwei.digi("K7M4").fest);
         QVERIFY(eins.digi("K7M4").fest);
 
         // Beide haben zugleich beansprucht: Wer verliert, gibt auch die Zuordnung auf.
         a2.stand("fest", QJsonValue());
         QTRY_VERIFY(zwei.digi("K7M4").gehoert.isEmpty());
-        QVERIFY(zwei.verb().ordneZu(g, 1, "Test").isEmpty());
+        QVERIFY(zwei.verb().ordneZu(g2, 1, "Test").isEmpty());
         QCOMPARE(zwei.digi("K7M4").wertungsrichterId, 1);
         a2.stand("fest", besitzer);
         QTRY_VERIFY(!zwei.digi("K7M4").fest);
@@ -451,11 +461,11 @@ private slots:
 
     void bindungUeberstehtNeustart()
     {
-        QTemporaryDir ordner;
+        QTemporaryDir ordner, identitaet;
         const QString pfad = ordner.filePath("ball.json");
         QString g;
         {
-            Rechner r("Saal 1");
+            Rechner r("Saal 1", identitaet.path());
             r.dienst().setzeAblage(pfad);
             App a;
             QVERIFY(a.verbinde(r));
@@ -464,9 +474,10 @@ private slots:
             QVERIFY(r.verb().ordneZu(g, 2, "Test").isEmpty());
             QFile f(ordner.filePath("ball.digi"));
             QVERIFY(f.open(QIODevice::ReadOnly));
-            QVERIFY(!f.readAll().contains(a.geheimnis.toLatin1()));
+            const QByteArray inhalt = f.readAll();
+            QVERIFY(!inhalt.contains(a.geheimnis.toLatin1()) && !inhalt.contains(a.kennungFuer(r).toLatin1()));
         }
-        Rechner r("Saal 1");
+        Rechner r("Saal 1", identitaet.path());
         r.dienst().setzeAblage(pfad);
         const DigiGeraet d = r.digi("K7M4"); // gezeigt, obwohl noch nicht wieder da
         QCOMPARE(d.geraet, g);
@@ -476,6 +487,54 @@ private slots:
         // Andere Veranstaltung: Bindung und Zuordnung enden.
         r.dienst().zuruecksetzen();
         QVERIFY(r.verb().digis().isEmpty());
+    }
+
+    // DK-1: Ein falscher Rechner hört die Kennung mit und gibt sich damit beim
+    // richtigen als das fest zugeordnete Digi aus.
+    void gehoerteKennungGiltNurDort()
+    {
+        Rechner richtig("Saal 1"), falsch("Falsch");
+        App a, spion;
+        QVERIFY(a.verbinde(richtig));
+        QVERIFY(richtig.verb().ordneZu(richtig.digi("K7M4").geraet, 1, "Test").isEmpty());
+        richtig.dienst().setzePinFreigabe(7, true, "Test");
+        QVERIFY(a.werten()["gefunden"].toBool());
+        const QString mitgehoert = a.kennungFuer(falsch);
+        spion.ws.open(QUrl(QStringLiteral("wss://127.0.0.1:%1").arg(richtig.server.appPort() + 1)));
+        QTRY_COMPARE(spion.ws.state(), QAbstractSocket::ConnectedState);
+        spion.sende({{"art", "hallo"}, {"version", 1}, {"digi", "K7M4"}, {"zustand", "start"}, {"geraet", mitgehoert}});
+        QVERIFY(!spion.warte("puls").isEmpty());
+        QCOMPARE(spion.werten()["gefunden"].toBool(true), false);
+        QVERIFY(a.werten()["gefunden"].toBool());
+    }
+
+    // Ersatzrechner mit kopierter Veranstaltung: Dort heißt jedes Digi anders. Alte
+    // Bindungen dürfen die Wertungsrichter nicht aussperren, die Teilergebnisse bleiben.
+    void ersatzrechnerSperrtNiemandenAus()
+    {
+        QTemporaryDir ordner;
+        const QString pfad = ordner.filePath("ball.json");
+        {
+            Rechner r("Saal 1");
+            r.dienst().setzeAblage(pfad);
+            App a;
+            QVERIFY(a.verbinde(r));
+            QVERIFY(r.verb().ordneZu(r.digi("K7M4").geraet, 1, "Test").isEmpty());
+            const QString id = r.dienst().gibFrei(7, 0);
+            const QString s = melde(r, a.werten()["schein"].toString());
+            QCOMPARE(https(r, "PUT", "/api/digi/v1/runde/" + id + "/entwurf",
+                           {{"revision", 3}, {"werte", QJsonArray{QJsonArray{0, 1}}}}, s).status, 200);
+        }
+        Rechner r("Ersatz");
+        r.dienst().setzeAblage(pfad);
+        QVERIFY(!r.dienst().gebunden(1));
+        App a;
+        QVERIFY(a.verbinde(r));
+        const QString s = melde(r, a.fragePin(r.dienst().pin(1))["schein"].toString(), true);
+        QVERIFY(!s.isEmpty());
+        const QJsonObject bogen = https(r, "GET", "/api/digi/v1/auftrag", {}, s).json["runden"][0]["bogen"].toObject();
+        QCOMPARE(bogen["werte"].toArray(), QJsonArray{QJsonValue(QJsonArray{0, 1})});
+        QCOMPARE(bogen["eigen"].toBool(true), false);
     }
 };
 

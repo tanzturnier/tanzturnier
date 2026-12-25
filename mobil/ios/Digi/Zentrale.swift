@@ -204,7 +204,7 @@ final class Zentrale {
         x.gesendet = n as NSDictionary
         n["art"] = "hallo"
         n["version"] = 1
-        n["geraet"] = geheimnis
+        n["geraet"] = kennungFuer(geheimnis, r.k)
         u.sende(r, n)
     }
 

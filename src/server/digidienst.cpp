@@ -441,7 +441,12 @@ DigiDienst::DigiDienst(QObject *eltern)
     m_ablageTakt = new QTimer(this);
     m_ablageTakt->setSingleShot(true);
     m_ablageTakt->setInterval(250);
-    connect(m_ablageTakt, &QTimer::timeout, this, [this] { speichereAblage(); });
+    connect(m_ablageTakt, &QTimer::timeout, this, [this] {
+        const bool vorher = m_schreibfehler;
+        speichereAblage();
+        if (m_schreibfehler != vorher)
+            emit statusGeaendert(); // Warnung am Turnierrechner zeigen oder wegnehmen
+    });
 }
 
 DigiDienst::~DigiDienst()
@@ -492,6 +497,8 @@ void DigiDienst::zuruecksetzen()
     m_ablageTakt->stop();
     m_ablagePfad.clear();
     m_ablageFehler.clear();
+    m_schreibfehler = false;
+    m_digisVon = m_rechner;
     m_protokollBefund.clear();
     m_protokoll.leere();
     m_fehlversuche.clear();
@@ -1840,8 +1847,17 @@ DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laed
     }
     QJsonArray runden;
     for (const DigiFreigabe &f : m_freigaben)
-        if (spalte(f.wertungsrichterIds, wrId) >= 0 && !wertetNicht(runde(f), wrId))
-            runden.append(rundeFuerGeraet(f, wrId));
+        if (spalte(f.wertungsrichterIds, wrId) >= 0 && !wertetNicht(runde(f), wrId)) {
+            QJsonObject r = rundeFuerGeraet(f, wrId);
+            // Stammt der Stand von diesem Gerät? Sonst hat ein anderes weitergewertet
+            // (Tausch), und dessen Stand geht älteren Eingaben von hier vor.
+            if (const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wrId, f.tanz); b && r["bogen"].isObject()) {
+                QJsonObject o = r["bogen"].toObject();
+                o["eigen"] = b->geraet == s->geraet;
+                r["bogen"] = o;
+            }
+            runden.append(r);
+        }
     return {200, QJsonObject{{"version", kDigiSchnittstelle},
                              {"wertungsrichter", wrJson(wrId)},
                              {"veranstaltung", q(m_veranstaltung.titel)},
@@ -1938,6 +1954,7 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
     if (it == m_boegen.end())
         it = m_boegen.emplace(schluessel, DigiBogen{}).first;
     DigiBogen &b = it->second;
+    const DigiBogen vorher = b;
     b.freigabeId = f.id;
     b.turnierId = f.turnierId;
     b.rundenIndex = f.rundenIndex;
@@ -1963,6 +1980,8 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
     b.korrektur = false;
     QJsonObject bogenJson;
     b.pruefsumme = pruefsummeVon(b, &bogenJson);
+    if (!sichereAbgabe(b, vorher))
+        return fehlerAntwort(503, "nicht_gespeichert", QSATZ("Der Turnierrechner kann die Wertung nicht speichern."));
     QJsonObject d = rundenDaten(f.turnierId, f.rundenIndex, f.id);
     d["wertungsrichterId"] = s.wertungsrichterId;
     d["tanz"] = tanz;
@@ -1973,7 +1992,6 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
                   QSATZ("%1, %2: AJS-Bogen für Tanz %3 Rev. %4 – Prüfsumme %5")
                       .arg(rundenText(f.turnierId, f.rundenIndex), wrText(s.wertungsrichterId)).arg(tanz + 1).arg(b.revision)
                       .arg(kurzePruefsumme(b.pruefsumme)), d);
-    geaendert(true);
     trageBogenEin(m_veranstaltung, b);
     emit bogenAbgesendet(b.turnierId, b.rundenIndex, b.wertungsrichterId, tanz);
     emit statusGeaendert();
@@ -2090,6 +2108,7 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
                                                {"alt", alt},
                                                {"neu", werte[i][s2]}});
         }
+    const DigiBogen vorher = b;
     b.freigabeId = f->id;
     b.turnierId = f->turnierId;
     b.rundenIndex = f->rundenIndex;
@@ -2137,6 +2156,8 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     b.warnungBestaetigt = warnung;
     const bool korrektur = b.korrektur;
     b.korrektur = false;
+    if (!sichereAbgabe(b, vorher))
+        return fehlerAntwort(503, "nicht_gespeichert", QSATZ("Der Turnierrechner kann die Wertung nicht speichern."));
     // Vollständiger Bogen mit Prüfsumme über genau diese Angaben.
     QJsonObject bogenJson{{"freigabe", b.freigabeId},
                           {"turnierId", b.turnierId},
@@ -2164,7 +2185,6 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
                       .arg(b.revision)
                       .arg(warnung ? QSATZ(" (Abweichung bestätigt)") : QString(), zellen(), pruefsumme.left(19)),
                   d);
-    geaendert(true);
     const int turnierId = b.turnierId, rundenIndex = b.rundenIndex;
     trageBogenEin(m_veranstaltung, b);
     emit bogenAbgesendet(turnierId, rundenIndex, wrId, -1);

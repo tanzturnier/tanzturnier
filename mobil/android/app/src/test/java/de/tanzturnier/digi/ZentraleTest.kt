@@ -56,7 +56,9 @@ class ZentraleTest {
         z.nachricht(b, stand("X"), 0)
         assertEquals(2, z.startbild(0).turniere.size)
         assertEquals("start", u.an(a, "hallo").single()["zustand"])
-        assertEquals("geheimnis-eins-123", u.an(a, "hallo").single()["geraet"])
+        assertEquals("je Rechner eine andere Kennung", "2b313fcbd2e56902333288556371e8a00064ff952019446e84439f35d7d25b09", u.an(a, "hallo").single()["geraet"])
+        assertEquals("9d55be0b4f3f242a66de9528a376768cf78f89377cb7586e1501ee35507c74bf", u.an(b, "hallo").single()["geraet"])
+        assertFalse("das Geheimnis bleibt im Gerät", u.post.any { "geheimnis-eins-123" in it.second.toString() })
         assertFalse("nur im Hallo", u.an(a, "stand").any { "geraet" in it })
     }
 

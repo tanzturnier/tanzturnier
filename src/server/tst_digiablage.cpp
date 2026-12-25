@@ -461,6 +461,85 @@ private slots:
         QVERIFY(!d.pinsFrei(id));
     }
 
+    // DK-3: Quittiert wird nur, was auf der Platte liegt. Ein Verzeichnis unter dem
+    // Namen der Ablage lässt jedes Schreiben scheitern (auch für root).
+    void abgabeErstNachDemSpeichern()
+    {
+        QTemporaryDir dir;
+        const QString digi = dir.filePath("ball.digi");
+        DigiDienst d;
+        d.setzeVeranstaltung(erfunden());
+        d.setzeAblage(dir.filePath("ball.json"));
+        const QString id = d.gibFrei(7, 0);
+        const QString s = sitzungVon(d, 1, "g1");
+        QSignalSpy abgesendet(&d, &DigiDienst::bogenAbgesendet);
+        const QJsonObject bogen{{"revision", 5}, {"werte", werte({{1, 1, 1, 0, 0, 0}, {0, 0, 0, 1, 1, 1}})}};
+
+        QVERIFY(QFile::remove(digi));
+        QVERIFY(QDir().mkpath(digi + "/x"));
+        for (int i = 0; i < 2; ++i) {
+            const DigiDienst::Antwort a = d.sendeAb(s, id, bogen);
+            QCOMPARE(a.status, 503);
+            QCOMPARE(a.inhalt["fehler"].toString(), QString("nicht_gespeichert"));
+        }
+        QCOMPARE(abgesendet.size(), 0);
+        QVERIFY(!d.bogen(7, 0, 1)->abgesendet);
+        QCOMPARE(d.bogen(7, 0, 1)->werte[0][0], 1); // als Teilergebnis im Speicher
+        QVERIFY(!d.ablageFehler().isEmpty());
+        QCOMPARE(arten(d).count("abgabe_nicht_gespeichert"), 1);
+        QCOMPARE(arten(d).count("absendung"), 0);
+
+        QVERIFY(QDir(digi).removeRecursively());
+        QCOMPARE(d.sendeAb(s, id, bogen).status, 200);
+        QVERIFY(d.ablageFehler().isEmpty());
+        QCOMPARE(abgesendet.size(), 1);
+        // Ein Absturz gleich nach der Quittung: Der Bogen steht in der Datei.
+        const QJsonArray boegen = QJsonDocument::fromJson(lies(digi)).object()["boegen"].toArray();
+        QCOMPARE(boegen.size(), 1);
+        QVERIFY(boegen[0]["abgesendet"].toBool());
+    }
+
+    // Nach einem Schreibfehler schreibt der Rechner von selbst nach.
+    void teilergebnisWirdNachgeschrieben()
+    {
+        QTemporaryDir dir;
+        const QString digi = dir.filePath("ball.digi");
+        DigiDienst d;
+        d.setzeVeranstaltung(erfunden());
+        d.setzeAblage(dir.filePath("ball.json"));
+        const QString id = d.gibFrei(7, 0);
+        const QString s = sitzungVon(d, 1, "g1");
+        QVERIFY(QFile::remove(digi));
+        QVERIFY(QDir().mkpath(digi + "/x"));
+        QCOMPARE(d.speichereEntwurf(s, id, {{"revision", 1}, {"werte", werte({{1, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}})}}).status, 200);
+        QTRY_VERIFY(!d.ablageFehler().isEmpty());
+        QVERIFY(QDir(digi).removeRecursively());
+        QTRY_VERIFY_WITH_TIMEOUT(d.ablageFehler().isEmpty(), 5000);
+        QCOMPARE(QJsonDocument::fromJson(lies(digi)).object()["boegen"].toArray().size(), 1);
+    }
+
+    // Digi mitten in der Runde getauscht: Das neue bekommt den letzten Stand.
+    void getauschtesDigiMachtWeiter()
+    {
+        DigiDienst d;
+        d.setzeVeranstaltung(erfunden());
+        const QString id = d.gibFrei(7, 0);
+        const QString alt = sitzungVon(d, 1, "alt");
+        const QJsonArray teil = werte({{1, 1, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}});
+        QCOMPARE(d.speichereEntwurf(alt, id, {{"revision", 2}, {"werte", teil}}).status, 200);
+        const auto bogen = [&](const QString &s) { return d.auftrag(s, -1, -1).inhalt["runden"][0]["bogen"].toObject(); };
+        QCOMPARE(bogen(alt)["eigen"].toBool(), true);
+        const auto a = d.anmelden({{"pin", d.pin(1)}, {"geraet", "neu"}, {"ersetzen", true}}, QHostAddress::LocalHost);
+        const QString neu = a.inhalt["sitzung"].toString();
+        QCOMPARE(bogen(neu)["werte"].toArray(), teil);
+        QCOMPARE(bogen(neu)["revision"].toInt(), 2);
+        QCOMPARE(bogen(neu)["eigen"].toBool(true), false);
+        QCOMPARE(d.speichereEntwurf(neu, id, {{"revision", 3}, {"werte", werte({{1, 1, 1, 0, 0, 0}, {0, 0, 0, 0, 0, 0}})}}).status, 200);
+        // Das alte Digi hat wieder WLAN: Es kommt nicht mehr durch.
+        QCOMPARE(d.speichereEntwurf(alt, id, {{"revision", 9}, {"werte", teil}}).status, 401);
+        QCOMPARE(d.bogen(7, 0, 1)->werte[0][2], 1);
+    }
+
     void defekteZustandsdatei()
     {
         QTemporaryDir dir;

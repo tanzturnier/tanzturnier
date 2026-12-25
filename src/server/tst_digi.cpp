@@ -597,7 +597,9 @@ private slots:
                  200);
     }
 
-    void websocketMeldetStatus()
+    // Der WebSocket steht jedem im Netz offen: Er sagt, dass sich etwas geändert
+    // hat, aber nichts über Wertungsrichter und ihre Geräte.
+    void websocketVerraetNichts()
     {
         QWebSocket ws;
         QSignalSpy offen(&ws, &QWebSocket::connected);
@@ -605,10 +607,11 @@ private slots:
         QVERIFY(offen.wait(5000));
         QSignalSpy nachricht(&ws, &QWebSocket::textMessageReceived);
         freigeben(1);
+        QCOMPARE(m_server.digi().freigaben().size(), 2);
+        m_server.setzeVeranstaltung(erfunden());
         QVERIFY(!nachricht.isEmpty() || nachricht.wait(5000));
-        const QJsonObject o = QJsonDocument::fromJson(nachricht.first().first().toString().toUtf8()).object();
-        QCOMPARE(o["ereignis"].toString(), QString("digistatus"));
-        QCOMPARE(o["status"].toObject()["freigaben"].toArray().size(), 2);
+        for (const auto &n : std::as_const(nachricht))
+            QCOMPARE(n.first().toString(), QString("{\"ereignis\":\"geaendert\"}"));
     }
 
     // Ohne HTTP, mit gestellter Uhr: Verbindungsabbruch und Neuverbinden.

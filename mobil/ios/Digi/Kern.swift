@@ -56,6 +56,10 @@ private func istZiffer(_ z: Character) -> Bool { ("0"..."9").contains(z) && z.is
 
 func sha256(_ daten: Data) -> String { SHA256.hash(data: daten).map { String(format: "%02x", $0) }.joined() }
 
+/// Die geheime Gerätekennung für einen Rechner (`k`: Fingerabdruck seines Zertifikats). Jeder bekommt eine
+/// andere: Was ein falscher Turnierrechner im Netz erfährt, gilt beim richtigen nicht.
+func kennungFuer(_ geheimnis: String, _ k: String) -> String { sha256(Data("tzdigi-rechner|\(k)|\(geheimnis)".utf8)) }
+
 private let zeichen = Array("ABCDEFGHJKLMNPQRTUVWXY346789") // ohne 0/O, 1/I, 2/Z, 5/S
 
 /// Vier gut lesbare Zeichen aus der geheimen Gerätekennung, etwa „K7M4“.

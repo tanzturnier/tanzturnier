@@ -4399,8 +4399,16 @@
         <translation>Digital judging state not saved (%1): %2</translation>
     </message>
     <message>
-        <source>Digi-Zustand nicht gespeichert</source>
-        <translation>Digital judging state not saved</translation>
+        <source>%1, %2: Abgabe nicht angenommen, sie ließ sich nicht speichern – %3</source>
+        <translation>%1, %2: submission not accepted, it could not be saved – %3</translation>
+    </message>
+    <message>
+        <source>Der Turnierrechner kann die Wertung nicht speichern.</source>
+        <translation>The competition computer cannot save the marks.</translation>
+    </message>
+    <message>
+        <source>Ablage eines anderen Turnierrechners: feste Bindungen der Digi-Apps gelöst, bitte neu zuordnen</source>
+        <translation>Data from another competition computer: fixed assignments of the judging apps released, please assign them again</translation>
     </message>
     <message>
         <source>Digi-Zustand %1 war nicht lesbar und liegt jetzt unter %2.</source>

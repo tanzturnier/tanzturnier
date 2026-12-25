@@ -25,6 +25,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QTimer>
 
@@ -35,6 +36,8 @@ namespace tz {
 namespace {
 
 constexpr int kAblageVersion = 1;
+constexpr int kEntprelltMs = 250;
+constexpr int kNochmalMs = 2000; // nach einem Schreibfehler
 constexpr QFileDevice::Permissions kNurBesitzer = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
 
 QJsonArray zahlen(const std::vector<int> &v)
@@ -99,7 +102,53 @@ void DigiDienst::geaendert(bool sofort)
     if (sofort)
         speichereAblage();
     else if (!m_ablageTakt->isActive())
-        m_ablageTakt->start();
+        m_ablageTakt->start(kEntprelltMs);
+}
+
+bool DigiDienst::sichereAbgabe(DigiBogen &b, const DigiBogen &vorher)
+{
+    const bool schonGemeldet = m_schreibfehler;
+    if (speichereAblage())
+        return true;
+    b.abgesendet = false;
+    b.korrektur = vorher.korrektur;
+    b.warnungBestaetigt = vorher.warnungBestaetigt;
+    b.pruefsumme = vorher.pruefsumme;
+    if (!schonGemeldet) { // das Gerät wiederholt alle paar Sekunden, einmal genügt
+        QJsonObject d = rundenDaten(b.turnierId, b.rundenIndex, b.freigabeId);
+        d["wertungsrichterId"] = b.wertungsrichterId;
+        d["revision"] = b.revision;
+        protokolliere(QStringLiteral("abgabe_nicht_gespeichert"),
+                      QSATZ("%1, %2: Abgabe nicht angenommen, sie ließ sich nicht speichern – %3")
+                          .arg(rundenText(b.turnierId, b.rundenIndex), wrText(b.wertungsrichterId), m_ablageFehler), d);
+    }
+    emit entwurfGeaendert(b.turnierId, b.rundenIndex, b.wertungsrichterId, b.tanz);
+    emit statusGeaendert();
+    return false;
+}
+
+void DigiDienst::setzeRechnerkennung(const QString &k)
+{
+    m_rechner = k;
+    pruefeDigiHerkunft();
+}
+
+void DigiDienst::pruefeDigiHerkunft()
+{
+    if (m_rechner.isEmpty() || m_digisVon == m_rechner)
+        return;
+    m_digisVon = m_rechner;
+    // Bindungen aus dem Browser (andere Form der Kennung) gelten weiter.
+    static const QRegularExpression app(QStringLiteral("^[A-Z0-9]{1,8}-[0-9a-f]{16}$"));
+    const auto geloest = m_bindungen.removeIf([&](const auto &e) { return app.match(e->geraet).hasMatch(); });
+    if (geloest || !m_digis.isEmpty()) {
+        m_digis.clear();
+        protokolliere(QStringLiteral("digi_bindungen_geloest"),
+                      QSATZ("Ablage eines anderen Turnierrechners: feste Bindungen der Digi-Apps gelöst, bitte neu zuordnen"),
+                      QJsonObject{{"zuordnungen", int(geloest)}});
+        emit statusGeaendert();
+    }
+    geaendert();
 }
 
 QString DigiDienst::ablageFehler() const
@@ -224,6 +273,7 @@ QJsonObject DigiDienst::zustandAlsJson() const
                        {"pins", pins},
                        {"pinTurniere", pinTurniere}, // additiv 2026-12-25
                        {"digis", digis},             // additiv 2026-12-25
+                       {"rechner", m_digisVon},      // additiv 2026-12-25: für ihn gelten die Kennungen in digis
                        {"tokens", tokens},
                        {"sitzungen", sitzungen},
                        {"verdraengt", verdraengt},
@@ -299,6 +349,7 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
     for (const QJsonValue &v : o["digis"].toArray())
         if (const QString g = v["geraet"].toString(); !g.isEmpty())
             m_digis.insert(g, {v["digi"].toString(), v["name"].toString(), v["fest"].toBool()});
+    m_digisVon = o["rechner"].toString();
     if (!o.contains("pinTurniere")) // ältere Datei: wo schon gewertet wird, sind die PINs verteilt
         for (const DigiFreigabe &f : std::as_const(m_freigaben))
             m_pinTurniere.insert(f.turnierId);
@@ -352,11 +403,14 @@ bool DigiDienst::speichereAblage()
     const QByteArray inhalt = QJsonDocument(zustandAlsJson()).toJson(QJsonDocument::Indented);
     if (!f.open(QIODevice::WriteOnly) || f.write(inhalt) != inhalt.size() || !f.commit()) {
         m_ablageFehler = QSATZ("Digi-Zustand nicht gespeichert (%1): %2").arg(ziel, f.errorString());
+        m_schreibfehler = true;
+        m_ablageTakt->start(kNochmalMs);
         return false;
     }
     QFile::setPermissions(ziel, kNurBesitzer);
-    if (m_ablageFehler.startsWith(QSATZ("Digi-Zustand nicht gespeichert")))
+    if (m_schreibfehler)
         m_ablageFehler.clear();
+    m_schreibfehler = false;
     return true;
 }
 
@@ -421,6 +475,7 @@ void DigiDienst::setzeAblage(const QString &veranstaltungsPfad, bool mitnehmen)
             m_ablageFehler = QSATZ("Protokollprüfung beim Laden: %1").arg(pruefung.text);
         if (geladen) {
             ergaenzePins();
+            pruefeDigiHerkunft();
             for (DigiFreigabe &fr : m_freigaben)
                 fr.passt = passtNoch(fr);
             for (const auto &[schluessel, b] : m_boegen)

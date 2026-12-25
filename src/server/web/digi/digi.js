@@ -67,6 +67,8 @@ const TEXTE = {
     plaetzeUnvollstaendig: "Jeder Platz muss je Tanz genau einmal vergeben sein:",
     gesendet: "Wertung abgesendet",
     ausstehend: "Wird abgesendet, sobald die Verbindung steht …",
+    nichtGespeichert: "Der Turnierrechner kann die Wertung gerade nicht speichern. Bitte die Turnierleitung holen. Dieses Gerät sendet von selbst weiter.",
+    anderesGeraet: "Auf einem anderen Gerät wurde weitergewertet. Dessen Stand gilt; nicht gesendete Eingaben von diesem Gerät wurden ersetzt. Bitte prüfen.",
     fertig: "Fertig",
     zurueckIn: "Zurück zur Startseite in {0} s",
     scheinUngueltig: "Bitte die PIN noch einmal eingeben.",
@@ -163,6 +165,8 @@ const TEXTE = {
     plaetzeUnvollstaendig: "Every place must be given exactly once in each dance:",
     gesendet: "Marks submitted",
     ausstehend: "Will be submitted as soon as the connection is back …",
+    nichtGespeichert: "The competition computer cannot save your marks at the moment. Please call the organisers. This device keeps trying.",
+    anderesGeraet: "Judging continued on another device. Those marks apply; unsent entries from this device have been replaced. Please check.",
     fertig: "Done",
     zurueckIn: "Back to the start screen in {0} s",
     scheinUngueltig: "Please enter the PIN again.",
@@ -271,7 +275,8 @@ const Z = {
   laedt: null,
   grundsprache: speicher.lies("tz-digi-grundsprache", "de"), // vor der Anmeldung, vom Turnierrechner
   sprachwahl: speicher.lies("tz-digi-sprache", null), // {fuer, sprache}: Wahl am Gerät, siehe sprachlage()
-  hinweise: {},           // Freigabe-ID → Textschlüssel (korrektur, rundeGeaendert)
+  hinweise: {},           // Freigabe-ID → Textschlüssel (korrektur, rundeGeaendert, anderesGeraet)
+  serverFehler: false,    // Turnierrechner erreichbar, nimmt die Abgabe aber nicht an (5xx)
   gesendeteRunde: speicher.lies("tz-digi-gesendet", null), // {turnierId, runde, freigabe}: zuletzt in dieser Sitzung abgesendet
   rueckkehr: 0,           // nur in der App: Zeitpunkt der Rückkehr zur Startseite nach dem Rundenende
   ajsFokus: null,         // zuletzt fokussiertes AJS-Feld für die Gerätezifferntastatur
@@ -475,6 +480,7 @@ async function anmelden(daten, ersetzen) {
     Z.anmeldung = false;
     // Anderer Wertungsrichter als zuvor auf diesem Gerät: Auswahl zurücksetzen.
     if (!Z.wr || Z.wr.id !== a.json.wertungsrichter.id) { Z.aktiv = null; speicher.weg("tz-digi-aktiv"); }
+    Z.auftrag = null; // erst den Stand des Turnierrechners holen, dann weiterwerten
     Z.sitzung = a.json.sitzung;
     Z.wr = a.json.wertungsrichter;
     speicher.schreib("tz-digi-sitzung", Z.sitzung);
@@ -552,6 +558,13 @@ async function abgleich() {
       // Server kennt weniger, als er quittiert hat (Turnierrechner neu gestartet,
       // bevor der Stand auf Platte lag): diesen Entwurf erneut senden.
       if (!b.abgesendet && !b.ausstehend && b.gesendet > (s ? s.revision : 0)) b.gesendet = s ? s.revision : 0;
+      // Seit der letzten Quittung hat ein anderes Gerät weitergewertet (Tausch):
+      // Sein Stand gilt, auch wenn hier noch Älteres ungesendet liegt.
+      if (s && s.eigen === false && s.revision > b.gesendet) {
+        if (b.ausstehend || b.revision > b.gesendet) Z.hinweise[runde.freigabe] = "anderesGeraet";
+        b.ausstehend = false;
+        b.revision = b.gesendet;
+      }
       // Server weiß mehr (anderes Gerät, Neuinstallation): übernehmen.
       if (s && (s.revision >= b.revision || s.abgesendet) && !b.ausstehend) {
         b.werte = s.werte; b.revision = s.revision; b.gesendet = s.revision;
@@ -595,6 +608,10 @@ async function sendeAb(runde, b) {
                         bestaetigt: !!b.bestaetigt });
   if (a.netz) return false;
   if (a.status === 401) { sitzungVerloren(a); return false; }
+  // Nicht angenommen, aber auch nicht abgelehnt: Die Abgabe bleibt ausstehend.
+  const fehler = a.status >= 500;
+  if (fehler !== Z.serverFehler) { Z.serverFehler = fehler; if (fehler) zeichne(); }
+  if (fehler) return false;
   const neu = bogenVon(runde);
   neu.ausstehend = false;
   if (a.status === 200) {
@@ -836,7 +853,10 @@ function ansichtWarten() {
 function waehleRunde(freigabe, neuZeichnen) {
   Z.aktiv = freigabe;
   speicher.schreib("tz-digi-aktiv", freigabe);
-  Z.tanz = 0;
+  // Weiter beim ersten Tanz, der noch nicht fertig ist (Ersatzgerät, neu geladen).
+  const runde = aktiveRunde();
+  const b = runde && runde.passt && bogenVon(runde);
+  Z.tanz = b ? Math.max(0, runde.taenze.findIndex((_, i) => !tanzOk(runde, b, i))) : 0;
   Z.ansicht = "wertung";
   if (neuZeichnen) zeichne();
 }
@@ -1105,7 +1125,7 @@ function ansichtAbgesendet(runde, b) {
   const box = el("div", "erledigt");
   fuss(null);
   box.appendChild(el("div", "zeichen", b.abgesendet ? "✓" : "…"));
-  box.appendChild(el("h1", "", b.abgesendet ? t("gesendet") : t("ausstehend")));
+  box.appendChild(el("h1", "", b.abgesendet ? t("gesendet") : t(Z.serverFehler ? "nichtGespeichert" : "ausstehend")));
   if (b.abgesendet && b.kurz) box.appendChild(el("p", "pruefsumme", t("vergleich", b.kurz)));
   if (b.abgesendet) box.appendChild(el("p", "hinweis", t("gesendetHinweis")));
   if (Z.rueckkehr) {

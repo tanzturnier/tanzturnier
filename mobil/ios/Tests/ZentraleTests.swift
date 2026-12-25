@@ -64,7 +64,9 @@ final class ZentraleTests: XCTestCase {
         XCTAssertEqual(z.startbild(0).turniere.count, 2)
         XCTAssertEqual(u.an(a, "hallo").count, 1)
         XCTAssertEqual(u.an(a, "hallo").first?["zustand"] as? String, "start")
-        XCTAssertEqual(u.an(a, "hallo").first?["geraet"] as? String, "geheimnis-eins-123")
+        XCTAssertEqual(u.an(a, "hallo").first?["geraet"] as? String, "2b313fcbd2e56902333288556371e8a00064ff952019446e84439f35d7d25b09", "je Rechner eine andere Kennung")
+        XCTAssertEqual(u.an(b, "hallo").first?["geraet"] as? String, "9d55be0b4f3f242a66de9528a376768cf78f89377cb7586e1501ee35507c74bf")
+        XCTAssertFalse(u.post.contains { "\($0.n)".contains("geheimnis-eins-123") }, "das Geheimnis bleibt im Gerät")
         XCTAssertFalse(u.an(a, "stand").contains { $0["geraet"] != nil }, "nur im Hallo")
     }
 

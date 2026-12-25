@@ -25,7 +25,7 @@ Es gibt zwei Wege. Im Browser öffnet der Wertungsrichter die Adresse des Turnie
 
 | Rang | Ziel | Bedeutung für die Kommunikation |
 |---|---|---|
-| 1 | Keine Wertung geht verloren | Jede Eingabe liegt zuerst auf dem Gerät. Als gesichert gilt sie erst nach der Quittung des Turnierrechners. |
+| 1 | Keine Wertung geht verloren | Jede Eingabe liegt zuerst auf dem Gerät. Solange das WLAN steht, geht sie sofort als Teilergebnis an den Turnierrechner. Als gesichert gilt sie erst nach dessen Quittung. |
 | 2 | Keine Wertung landet falsch | Das Gerät bestimmt nie selbst, für wen es wertet. Eine geänderte Runde nimmt keine alten Bögen mehr an. |
 | 3 | Nachvollziehbarkeit | Anmeldung, Entwurf, Abgabe und Korrektur stehen in einem verketteten Protokoll. |
 | 4 | Betrieb ohne Internet und ohne Einrichtung | Weder Cloud noch Namensauflösung noch Zertifizierungsstelle werden gebraucht. |
@@ -86,12 +86,12 @@ P ist der HTTP-Port des Turnierrechners. Das Programm versucht 8090, dann 8092 u
 | Kanal | Port | Partner | Inhalt | Schutz |
 |---|---|---|---|---|
 | HTTP | TCP P (ab 8090) | Browser der Digis | Seite `/digi`, Schnittstelle `/api/digi/v1/…` | keiner |
-| WebSocket | TCP P+1 (ab 8091) | Monitore, Tablet der Turnierleitung | Meldungen `digistatus`, `geaendert`, `leitung` | keiner, auch keine Anmeldung |
+| WebSocket | TCP P+1 (ab 8091) | Monitore, Tablet der Turnierleitung | Meldungen `geaendert`, `leitung`, ohne weiteren Inhalt | keiner, auch keine Anmeldung |
 | HTTPS | TCP P+100 (ab 8190) | Wertungsseite in der App | dieselben Routen wie HTTP | TLS ab 1.2, Fingerabdruck |
 | WebSocket über TLS | TCP Port der App + 1 (ab 8191) | Digi-App | Lebenszeichen, Startseite, PIN-Frage, Bindung | TLS ab 1.2, Fingerabdruck |
 | mDNS | UDP 5353, Gruppe 224.0.0.251 | Digi-App | Dienst `_tanzdigi._tcp` mit Adresse, Port und Fingerabdruck | keiner, nicht unterschrieben |
 
-Weder die Seite `/digi` noch die Verwaltungsseite öffnet einen WebSocket. Beide fragen über HTTP nach, `/digi` auch in der App. Der Kanal auf P+1 ist hier aufgeführt, weil der Server darüber den Gerätestatus verteilt (DK-2).
+Weder die Seite `/digi` noch die Verwaltungsseite öffnet einen WebSocket. Beide fragen über HTTP nach, `/digi` auch in der App. Der Kanal auf P+1 gehört zu Monitoren und Tablet. Den Gerätestatus verteilt der Server dort nicht mehr (DK-2).
 
 ---
 
@@ -258,7 +258,7 @@ sequenceDiagram
     W->>D: POST absenden
     D->>H: pruefeAbgabe
     H-->>D: zulässig
-    D->>P: Bogen mit Prüfsumme sofort schreiben
+    D->>P: Bogen schreiben, danach Protokoll mit Prüfsumme
     D->>H: bogenAbgesendet
     H->>H: in die Veranstaltung übernehmen
     D-->>W: abgesendet
@@ -268,7 +268,11 @@ Je Runde läuft immer nur eine Übertragung von Entwürfen. Tippt der Wertungsri
 
 Weicht die Zahl der Kreuze von der Vorgabe ab, antwortet der Server mit 409 `warnung`; die Seite fragt nach und sendet mit `bestaetigt`. Fehlende oder doppelte Plätze lehnt er mit 422 `plaetze` ab, unvollständige AJS-Bögen mit 422 `unvollstaendig`. AJS-Runden werden je Tanz freigegeben und abgesendet.
 
-Die Quittung geht erst hinaus, nachdem Ablage und Übernahme durchlaufen sind, denn alles geschieht im selben Faden. Scheitert das Schreiben auf den Datenträger, quittiert der Rechner trotzdem und zeigt den Fehler im Reiter „Digis“ (DK-3).
+Jede Eingabe löst eine Übertragung aus, nicht erst der Wechsel des Tanzes oder das Absenden. Ausgenommen sind Zahlen, die der Wertungsrichter bei AJS von Hand ins Feld tippt: Sie gehen hinaus, sobald er das Feld verlässt. Bei stehendem WLAN liegt der Stand damit immer auch am Turnierrechner.
+
+Die Quittung einer Abgabe geht erst hinaus, wenn der Bogen auf dem Datenträger des Turnierrechners liegt. Scheitert das Schreiben, antwortet der Server mit 503 `nicht_gespeichert` und führt den Bogen als Teilergebnis im Speicher weiter. Das Gerät behält die Abgabe als ausstehend, versucht es alle drei Sekunden erneut und bittet den Wertungsrichter, die Turnierleitung zu holen. Der Reiter „Digis“ nennt den Grund. Der Rechner versucht das Schreiben zusätzlich alle zwei Sekunden selbst.
+
+Einen Entwurf quittiert der Server, sobald er ihn im Speicher hat. Stürzt der Rechner in den 250 ms bis zum Schreiben ab, sendet das Gerät ihn nach dem Neustart erneut (6.10).
 
 In der App kehrt die Seite zehn Sekunden nach der Quittung oder mit „Fertig“ zur Startseite zurück und meldet sich ab, bei AJS erst nach dem letzten Tanz. Solange für eine freigegebene Runde etwas ungesendet ist, bleibt sie stehen.
 
@@ -282,21 +286,23 @@ stateDiagram-v2
     Lokal --> Lokal: Netzfehler, nächster Versuch nach 3 s
     Lokal --> Ausstehend: Absenden
     Gesichert --> Ausstehend: Absenden
-    Ausstehend --> Ausstehend: Netzfehler, nächster Versuch nach 3 s
+    Ausstehend --> Ausstehend: Netzfehler oder 5xx, nächster Versuch nach 3 s
     Ausstehend --> Abgesendet: Quittung
     Ausstehend --> Lokal: Ablehnung mit Hinweis
     Abgesendet --> Gesichert: Turnierrechner öffnet zur Korrektur
 ```
 
-Eine Anfrage gilt nach sechs Sekunden ohne Antwort als gescheitert. Wiederholt wird nur nach Netzfehlern. Lehnt der Server ab, endet der Versuch mit einem Hinweis.
+Eine Anfrage gilt nach sechs Sekunden ohne Antwort als gescheitert. Wiederholt wird nach Netzfehlern und nach Fehlern des Servers (5xx). Lehnt der Server ab, endet der Versuch mit einem Hinweis.
 
 Geht nur die Quittung verloren, sendet das Gerät den Bogen noch einmal. Der Server erkennt gleiche Werte und antwortet mit `wiederholt: true`, ohne ein zweites Mal zu buchen. Ältere Entwürfe beantwortet er mit `veraltet: true`.
 
 ### 6.6 Digi fällt aus, Ersatzgerät übernimmt [gebaut]
 
-Der Wertungsrichter meldet sich auf einem anderen Gerät mit seiner PIN an. Der Server antwortet mit 409 `bereits_angemeldet`, die Seite fragt nach und wiederholt die Anmeldung mit `ersetzen: true`. Das alte Gerät bekommt beim nächsten Abgleich 401 `verdraengt`. Das neue lädt den letzten Entwurf, den der Turnierrechner quittiert hat. Eingaben, die nur auf dem alten Gerät lagen, fehlen dort.
+Der Wertungsrichter meldet sich auf einem anderen Gerät mit seiner PIN an. Der Server antwortet mit 409 `bereits_angemeldet`, die Seite fragt nach und wiederholt die Anmeldung mit `ersetzen: true`. Das alte Gerät bekommt beim nächsten Abgleich 401 `verdraengt`. Das neue lädt den letzten Stand vom Turnierrechner und öffnet den ersten Tanz, der noch nicht fertig ist. Bis dieser Stand da ist, lässt die Seite keine Eingabe zu. Eingaben, die das alte Gerät ohne WLAN nicht mehr senden konnte, fehlen dort.
 
-Ist der Wertungsrichter an ein bestimmtes Gerät gebunden, lehnt der Server ein anderes mit 409 `geraet_gebunden` ab. Die Bindung löst dann zuerst die Turnierleitung.
+Kommt das alte Gerät später wieder zum Einsatz, kann auf ihm noch Älteres ungesendet liegen, sogar mit höherer Revision. Der Auftrag nennt deshalb zu jedem Bogen, ob sein Stand von diesem Gerät stammt (`eigen`). Hat seit der letzten Quittung ein anderes weitergewertet, gilt dessen Stand, und die Seite weist darauf hin.
+
+Ist der Wertungsrichter an ein bestimmtes Gerät gebunden, lehnt der Server ein anderes mit 409 `geraet_gebunden` ab. Die Turnierleitung ordnet den Wertungsrichter dann dem neuen Digi zu oder löst die Bindung.
 
 ### 6.7 Korrektur eines abgesendeten Bogens [gebaut]
 
@@ -317,6 +323,8 @@ Hört die App 60 Sekunden nichts vom Besitzer, ist das Digi frei. Kommt er zurü
 ### 6.10 Turnierrechner startet neu [gebaut]
 
 Beim Öffnen der Veranstaltung lädt der Dienst `<name>.digi`. PINs, Sitzungen, Freigaben mit ihren Kennungen, Entwürfe und Bögen sind wieder da, die Geräte arbeiten ohne neue Anmeldung weiter. Fehlt am Rechner ein Entwurf, den er schon quittiert hatte, setzt das Gerät seinen Zähler zurück und sendet erneut. Abgesendete Bögen, die nicht mehr in die Veranstaltungsdatei gelangt sind, meldet der Dienst ein zweites Mal an das Hauptfenster.
+
+Übernimmt ein Ersatzrechner die Veranstaltung samt `<name>.digi`, sind auch dort alle Teilergebnisse da. Feste Bindungen der Apps gelten auf ihm nicht, weil sich jedes Digi bei jedem Rechner mit einer anderen Kennung meldet. Der Dienst löst sie beim Laden und vermerkt das im Protokoll. Die Wertungsrichter melden sich mit ihrer PIN an.
 
 Scheine überstehen den Neustart nicht. Ohne gespeicherte Veranstaltungsdatei ist auch der übrige Zustand verloren.
 
@@ -387,6 +395,7 @@ Fehler kommen als JSON mit `fehler` und deutschem `text`. Der Code steuert das V
 | 409 | `entwurf_verworfen` | leeren Bogen übernehmen |
 | 422 | `werte_ungueltig`, `plaetze`, `unvollstaendig` | Mängel anzeigen, zurück zur Wertung |
 | 429 | `zu_viele_versuche` | Wartezeit anzeigen |
+| 503 | `nicht_gespeichert` | Abgabe bleibt ausstehend, neuer Versuch nach 3 s |
 
 ### 8.2 Nachrichten der App
 
@@ -406,7 +415,7 @@ Fehler kommen als JSON mit `fehler` und deutschem `text`. Der Code steuert das V
 | 10 s | Rückkehr zur Startseite nach der Quittung | `RUECKKEHR_MS` |
 | 5 Fehler, 30 s | Sperre der Anmeldung je Adresse | `DigiDienst::anmelden` |
 | 10 Fehler in 60 s, 30 s | Sperre der PIN-Fragen je Adresse | `DigiDienst::fragePin` |
-| 250 ms | späteste Ablage eines Entwurfs | `m_ablageTakt` |
+| 250 ms / 2 s | späteste Ablage eines Entwurfs / neuer Versuch nach einem Schreibfehler | `kEntprelltMs`, `kNochmalMs` |
 | 300 ms | Übergabe von Modelländerungen an den Server | `m_serverTakt` |
 | 10 s / 1 s / 120 s | mDNS: eigene Meldung / Mindestabstand der Antworten / Gültigkeit | `digisuche.cpp` |
 | 300, 8 KiB | WebSockets der App je Rechner, Größe einer Nachricht | `digiverbindungen.cpp` |
@@ -421,8 +430,9 @@ Fehler kommen als JSON mit `fehler` und deutschem `text`. Der Code steuert das V
 | Schein | 24 Zeichen | 2 Minuten, einmalig | Übergabe von der App an die Seite |
 | Sitzung | 32 Zeichen | bis Abmeldung, Ersatz oder neuer PIN, kein zeitlicher Ablauf | `Authorization: Bearer` |
 | Freigabe-ID | 8 Zeichen | bis Sperre oder neuer Freigabe | Pfad der Aufrufe, Schlüssel im lokalen Speicher |
-| Geheimnis der App | Android: Hash der `ANDROID_ID`; iOS: UUID im Schlüsselbund | übersteht die Neuinstallation | weist das Digi im `hallo` aus |
-| Gerätekennung am Rechner | Kurzform und Teil eines SHA-256 über das Geheimnis | wie das Geheimnis | Bindung, Status, Protokoll |
+| Geheimnis der App | Android: Hash der `ANDROID_ID`; iOS: UUID im Schlüsselbund | übersteht die Neuinstallation | bleibt im Gerät |
+| Kennung je Rechner | SHA-256 über den Fingerabdruck des Rechners und das Geheimnis | wie beide | weist das Digi im `hallo` aus, nur bei diesem Rechner |
+| Gerätekennung am Rechner | Kurzform und Teil eines SHA-256 über die Kennung je Rechner | wie diese | Bindung, Status, Protokoll |
 | Digi-ID | 4 Zeichen aus dem Geheimnis | wie das Geheimnis | nur Anzeige |
 | Fingerabdruck | SHA-256 über das Zertifikat | bis zu neuen Schlüsseldateien, Zertifikat 10 Jahre gültig | erkennt den Turnierrechner |
 
@@ -450,9 +460,9 @@ Die Version steht im Pfad und im Feld `version`, zurzeit 1. Neue Felder kommen a
 |---|---|
 | `tst_digi`, `tst_digiajs` | Schnittstelle v1 von der Anmeldung bis ins Modell |
 | `tst_digisuche` | mDNS-Fragen und Antworten, defekte Pakete |
-| `tst_digiverbindungen` | WebSocket, PIN-Frage, Schein, Bindung zwischen zwei Rechnern, Neustart |
-| `tst_digiablage` | Neustart, Protokollkette, defekte Dateien |
-| `tests/digi-live.mjs` | schnelle Eingaben, Netzverlust und verlorene Quittung in der Wertungsseite; in CTest als `digi_live`, wenn Node vorhanden ist |
+| `tst_digiverbindungen` | WebSocket, PIN-Frage, Schein, Bindung zwischen zwei Rechnern, Neustart, mitgehörte Kennung, Ersatzrechner |
+| `tst_digiablage` | Neustart, Protokollkette, defekte Dateien, Abgabe bei Schreibfehler, Tausch eines Digis |
+| `tests/digi-live.mjs` | schnelle Eingaben, Netzverlust, verlorene Quittung, Tausch eines Digis und Schreibfehler am Rechner in der Wertungsseite; in CTest als `digi_live`, wenn Node vorhanden ist |
 | `ZentraleTest.kt`, `ZentraleTests.swift` | Regeln der App, auf beiden Systemen gleich |
 
 `digi_testserver` stellt mehrere Turnierrechner nach. Mit dem Zusatz `suche` antwortet er auch auf Bonjour-Anfragen echter Geräte.
@@ -481,12 +491,13 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 |---|---|---|---|
 | DK-Q1 | WLAN fällt mitten in der Runde aus | Wertung geht am Gerät weiter und wird nach der Rückkehr des Netzes beim nächsten Abgleich gesendet | [gebaut], `digi_live` |
 | DK-Q2 | Quittung einer Abgabe geht verloren | Zweites Senden bucht nicht doppelt | [gebaut], `tst_digi` |
-| DK-Q3 | Digi fällt aus | Ersatzgerät setzt mit dem letzten quittierten Entwurf fort | [teilweise], auf echten Geräten offen |
+| DK-Q3 | Digi fällt aus | Ersatzgerät setzt mit dem letzten quittierten Entwurf fort | [gebaut], `tst_digiablage`, `digi_live`; auf echten Geräten offen |
 | DK-Q4 | Turnierrechner startet neu | Geräte arbeiten ohne Anmeldung weiter | [gebaut], `tst_digiablage` |
 | DK-Q5 | Startnummern ändern sich nach der Freigabe | Kein Wert gelangt in eine falsche Zelle | [gebaut], `tst_digi` |
 | DK-Q6 | Zwei Säle im selben Netz | Eine PIN-Eingabe führt zum richtigen Rechner | [teilweise], im iOS-Simulator geprüft |
 | DK-Q7 | Jemand probiert PINs durch | Pause nach 5 Fehlern bei der Anmeldung, nach 10 bei der PIN-Frage | [gebaut], `tst_digi`, `tst_digiverbindungen` |
 | DK-Q8 | Jemand liest im WLAN mit | PIN und Wertung bleiben geheim | App [gebaut], Browser nicht erfüllt |
+| DK-Q10 | Turnierrechner kann nicht speichern | Keine Quittung, das Gerät sendet weiter | [gebaut], `tst_digiablage`, `digi_live` |
 | DK-Q9 | Viele Digis gleichzeitig | Bis zu 300 App-Verbindungen je Rechner sind zugelassen | [offen], kein Lasttest belegt |
 
 ---
@@ -498,9 +509,9 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 | R5 | Kein TLS im Browser; mDNS-Antworten sind nicht unterschrieben | Mitlesen im Browserweg. Ein falscher Turnierrechner kann eingegebene PINs abgreifen. | App nutzen, Zugang zum WLAN beschränken |
 | R6 | Auf echten Geräten kaum geprüft | Unerwartetes Verhalten von Suche und Energiesparen | Probe im Hallen-WLAN vor dem Turnier |
 | R22 | Geheimnisse im Klartext in `<name>.digi` | Wer die Datei hat, kann sich anmelden | Begleitdateien nicht weitergeben, danach neue PINs |
-| DK-1 | Die App schickt ihr Geheimnis im `hallo` an jeden gefundenen Rechner, auch bei fester Bindung | Ein falscher Turnierrechner könnte sich damit beim echten als dieses Digi ausgeben. Bei fester Zuordnung bekäme er ohne PIN einen Schein und könnte werten. Aus dem Quelltext abgeleitet, nicht erprobt. | Offen. Denkbar ist ein je Rechner anderes Geheimnis, abgeleitet aus Geheimnis und Fingerabdruck |
-| DK-2 | Der WebSocket auf P+1 verlangt keine Anmeldung und verteilt `digistatus` an alle Verbundenen | Jedes Gerät im Netz sieht Namen, Adressen, Akku und Fortschritt der Wertungsrichter, aber keine Wertungen und PINs | Offen. Im Quelltext wertet außer einem Test niemand `digistatus` aus, die Meldung könnte entfallen |
-| DK-3 | Der Rechner quittiert auch, wenn `<name>.digi` nicht geschrieben werden konnte | Nach einem Absturz kann ein Bogen fehlen, den das Gerät für abgesendet hält | Hinweis im Reiter „Digis“ beachten; der Bogen liegt dann noch im Speicher der Seite |
+| DK-1 | Die App schickte ihr Geheimnis an jeden gefundenen Rechner; ein falscher Turnierrechner hätte sich damit als dieses Digi ausgeben können | Behoben 2026-12-25 | Jeder Rechner bekommt eine andere Kennung, abgeleitet aus Geheimnis und Fingerabdruck. Nach der Aktualisierung der App feste Bindungen einmal neu zuordnen |
+| DK-2 | Der WebSocket auf P+1 verteilte Namen, Adressen und Akkustand der Wertungsrichter ohne Anmeldung | Behoben 2026-12-25 | Die Meldung `digistatus` ist entfallen. Unverschlüsselt bleibt der Weg über den Browser (DK-Q8) |
+| DK-3 | Der Rechner quittierte eine Abgabe auch dann, wenn `<name>.digi` nicht geschrieben werden konnte | Behoben 2026-12-25 | Quittung erst nach dem Speichern, sonst 503 und neuer Versuch (6.4) |
 | DK-4 | Multicast-Filter oder Client-Isolation im WLAN | Suche oder Verbindung scheitert | Eigener Access Point; bei reinem Multicast-Filter Adresse von Hand |
 | DK-5 | Version im `hallo` wird nicht ausgewertet | Eine unverträgliche Änderung fiele erst durch Fehlverhalten auf | Vor einer v2 Prüfung in Rechner und App ergänzen |
 | DK-6 | Sperren zählen je IP-Adresse | Mehrere Geräte hinter einer Adressumsetzung sperren sich gegenseitig | Access Point als Bridge betreiben, nicht als Router |
@@ -529,4 +540,5 @@ Zwei Festlegungen daraus sind im Quelltext leicht zu übersehen. Die Ports der A
 
 | Datum | Änderung | Anlass |
 |---|---|---|
+| 2026-12-25 | DK-1 bis DK-3 behoben: Kennung je Rechner, kein Gerätestatus auf P+1, Quittung erst nach dem Speichern; Rückkehr eines getauschten Digis (3.2, 6.4 bis 6.6, 6.10, 8) | Nutzerauftrag |
 | 2026-12-25 | Erstfassung, aus Quelltext und Fachdokumenten abgeleitet | Nutzerauftrag |

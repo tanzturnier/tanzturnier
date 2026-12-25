@@ -8,8 +8,8 @@ import { webcrypto } from "node:crypto";
 const code = readFileSync(new URL("../src/server/web/digi/digi.js", import.meta.url), "utf8");
 const daten = new Map(), anfragen = [];
 const text = {};
-const { Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, window } = runInNewContext(
-  code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, window });"), {
+const { Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, waehleRunde, anmelden, window } = runInNewContext(
+  code.replace(/start\(\);\s*$/, "zeichne = () => {}; ({ Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereBogen, pruefeRueckkehr, haeltFest, waehleRunde, anmelden, window });"), {
     window: {}, crypto: webcrypto, AbortController, setTimeout, clearTimeout,
     localStorage: {
       getItem: k => daten.get(k) ?? null, setItem: (k, v) => daten.set(k, v), removeItem: k => daten.delete(k),
@@ -18,7 +18,7 @@ const { Z, geaendert, bogenVon, abgleich, TEXTE, uebernimmAlteBoegen, speichereB
     document: { getElementById: () => ({ classList: { toggle() {} }, querySelector: () => text }) },
     fetch: (url, opts) => new Promise((resolve, reject) => anfragen.push({
       url, body: opts.body && JSON.parse(opts.body), reject,
-      antwort: json => resolve({ status: 200, json: async () => json }),
+      antwort: (json, status = 200) => resolve({ status, json: async () => json }),
     })),
   });
 const r = { freigabe: "abc", passt: true, taenze: [{}], startnummern: [1, 2] };
@@ -108,6 +108,69 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
   assert.equal(stelle(letzter), false, "im Browser bleibt die Seite stehen");
 }
 console.log("Rundenende bestanden");
+
+// Teilergebnisse gehen nicht verloren: Tausch, Rückkehr des alten Digis, Ablage am Rechner gestört.
+{
+  const runde = { freigabe: "x", passt: true, art: "kreuze", kreuzvorgabe: 1, taenze: [{ name: "LW" }, { name: "TG" }], startnummern: [1, 2] };
+  const auftrag = bogen => ({ veranstaltungskennung: "v", runden: [{ ...runde, bogen }] });
+  const neuesDigi = () => { daten.clear(); anfragen.length = 0; Object.assign(Z, { wr: { id: 1 }, sitzung: "s", auftrag: null, aktiv: null, tanz: 0, hinweise: {}, gesendeteRunde: null }); };
+  const hole = async bogen => { const a = abgleich(); anfragen.shift().antwort(auftrag(bogen)); await setImmediate(); return a; };
+  const stand = werte => ({ revision: 6, werte, abgesendet: false, eigen: false });
+
+  const gleich = (a, b, text) => assert.equal(JSON.stringify(a), JSON.stringify(b), text);
+
+  neuesDigi();
+  await hole(stand([[0, 1], [0, 0]]));
+  gleich(bogenVon(runde).werte, [[0, 1], [0, 0]], "letzter Stand vom Turnierrechner");
+  assert.equal(Z.tanz, 1, "weiter beim ersten offenen Tanz");
+  const b = bogenVon(runde); b.werte[1][0] = 1; geaendert(runde, b);
+  assert.equal(anfragen[0].body.revision, 7);
+  anfragen.shift().antwort({ revision: 7 });
+  await setImmediate();
+
+  // Das alte Digi kommt mit mehr, aber älteren Eingaben zurück.
+  for (const ausstehend of [false, true]) {
+    neuesDigi();
+    Z.auftrag = auftrag(null);
+    speichereBogen(runde, { werte: [[1, 0], [1, 0]], werte2: [], revision: 9, gesendet: 4, abgesendet: false, ausstehend });
+    await hole(stand([[0, 1], [0, 0]]));
+    gleich(bogenVon(runde).werte, [[0, 1], [0, 0]], "der neuere Stand gilt");
+    assert.equal(Z.hinweise.x, "anderesGeraet");
+    assert.equal(anfragen.length, 0, "Altes wird nicht gesendet");
+  }
+
+  // Nur die Quittung ging verloren (derselbe Absender): Die eigenen Eingaben gelten.
+  neuesDigi();
+  Z.auftrag = auftrag(null);
+  speichereBogen(runde, { werte: [[1, 0], [1, 0]], werte2: [], revision: 9, gesendet: 4, abgesendet: false, ausstehend: false });
+  let lauf = hole({ ...stand([[1, 0], [0, 0]]), eigen: true });
+  await setImmediate();
+  assert.equal(anfragen[0].body.revision, 9, "nach dem WLAN-Ausfall nachgesendet");
+  anfragen.shift().antwort({ revision: 9 });
+  await lauf;
+
+  // Der Rechner kann nicht speichern: Die Abgabe bleibt ausstehend und kommt wieder.
+  const c = bogenVon(runde); c.ausstehend = true; speichereBogen(runde, c);
+  for (const status of [503, 200]) {
+    lauf = hole({ ...stand([[1, 0], [1, 0]]), revision: 9, eigen: true });
+    await setImmediate();
+    assert.ok(anfragen[0].url.endsWith("/absenden"));
+    anfragen.shift().antwort(status === 503 ? { fehler: "nicht_gespeichert" } : { abgesendet: true, revision: 9 }, status);
+    await lauf;
+    assert.equal(bogenVon(runde).ausstehend, status === 503);
+    assert.equal(Z.serverFehler, status === 503);
+  }
+  assert.equal(bogenVon(runde).abgesendet, true);
+
+  // Nach der Anmeldung zählt erst der frische Stand, nicht die alte Anzeige.
+  const an = anmelden({ pin: "1" }, true);
+  anfragen.shift().antwort({ sitzung: "neu", wertungsrichter: { id: 1 } });
+  await an;
+  assert.equal(Z.auftrag, null);
+  anfragen.shift().reject(new Error("offline"));
+  await setImmediate();
+}
+console.log("Tausch und Nachsenden bestanden");
 
 // Sprachen: gleiche Schlüssel (f_… = Meldungen des Turnierrechners, die er
 // deutsch selbst schickt), gleiche Platzhalter, jeder benutzte Schlüssel da.

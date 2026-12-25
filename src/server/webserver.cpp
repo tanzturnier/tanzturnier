@@ -108,11 +108,7 @@ Webserver::Webserver(QObject *eltern)
     // Widerruf in der App: Tablets laden neu und fallen ohne Sitzung zur Code-Eingabe zurück.
     connect(&m_leitung, &Leitungszugang::geaendert, this,
             [this] { sendeAnAlle(QStringLiteral("{\"ereignis\":\"leitung\"}")); });
-    m_digi.setParent(this);
-    connect(&m_digi, &DigiDienst::statusGeaendert, this, [this] {
-        sendeAnAlle(QString::fromUtf8(QJsonDocument(QJsonObject{{"ereignis", "digistatus"}, {"status", m_digi.status()}})
-                                          .toJson(QJsonDocument::Compact)));
-    });
+    m_digi.setParent(this); // sein Status geht nie über diesen WebSocket: Er steht jedem im Netz offen
 }
 
 Webserver::~Webserver()
@@ -155,8 +151,10 @@ bool Webserver::starteApp(const QString &ordner, QString *fehler)
             break;
         if (!m_http.oeffneTls(QHostAddress::Any, static_cast<quint16>(port), tls))
             continue;
-        if (m_verbindungen.starte(static_cast<quint16>(port + 1), tls, m_kennung, rechner))
+        if (m_verbindungen.starte(static_cast<quint16>(port + 1), tls, m_kennung, rechner)) {
+            m_digi.setzeRechnerkennung(m_kennung);
             return true;
+        }
         m_http.schliesseTls();
     }
     if (fehler)

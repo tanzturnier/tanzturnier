@@ -182,8 +182,13 @@ public:
     QString ablagePfad() const { return m_ablagePfad; }
     QString protokollPfad() const { return m_protokoll.pfad(); }
     static QString begleitdatei(const QString &veranstaltungsPfad, const QString &endung);
-    // Sofort schreiben (sonst entprellt); liefert false bei Schreibfehler.
+    // Sofort schreiben (sonst entprellt); liefert false bei Schreibfehler und
+    // versucht es dann von selbst weiter.
     bool speichereAblage();
+    // Fingerabdruck des Rechners (Webserver::starteApp). Die Digi-App meldet sich
+    // bei jedem Rechner mit einer anderen Kennung: Kommt die Ablage von einem
+    // anderen Rechner (Ersatzrechner), gelten dessen App-Bindungen hier nicht.
+    void setzeRechnerkennung(const QString &k);
     // Letzter Fehler beim Lesen/Schreiben der Begleitdateien (leer: keiner).
     QString ablageFehler() const;
     const QList<QJsonObject> &protokoll() const { return m_protokoll.eintraege(); }
@@ -394,6 +399,11 @@ private:
     int kreuzvorgabe(const DigiFreigabe &f) const;
     // Ablage und Protokoll (digiablage.cpp)
     void geaendert(bool sofort = false);
+    // Vor der Quittung einer Abgabe: Der Bogen muss auf der Platte liegen. Gelingt
+    // das nicht, bleibt er als Entwurf stehen (`vorher`: Stand vor der Abgabe) und
+    // das Gerät bekommt 503, damit es die Abgabe wiederholt.
+    bool sichereAbgabe(DigiBogen &b, const DigiBogen &vorher);
+    void pruefeDigiHerkunft();
     QJsonObject zustandAlsJson() const;
     bool ladeZustand(const QJsonObject &o, QStringList *verworfen);
     void protokolliere(const QString &art, const QString &text, QJsonObject daten);
@@ -422,6 +432,9 @@ private:
     QTimer *m_ablageTakt = nullptr;
     QString m_ablagePfad;
     QString m_ablageFehler;
+    bool m_schreibfehler = false; // letzter Schreibversuch der Ablage gescheitert
+    QString m_rechner;            // Fingerabdruck dieses Rechners, leer = unbekannt
+    QString m_digisVon;           // Rechner, für den m_digis gilt (aus der Ablage)
     QString m_protokollBefund; // beim Laden festgestellte Kettenverletzung, bleibt stehen
     DigiProtokoll m_protokoll;
 };

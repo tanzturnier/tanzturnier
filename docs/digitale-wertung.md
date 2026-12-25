@@ -23,7 +23,7 @@ Sobald die Veranstaltung in einer Datei liegt, schreibt der Turnierrechner den D
 | `<name>.digi` | PINs, Einmal-Tokens, Sitzungen, Freigaben (ID + Fingerabdruck), Entwürfe mit Revision und Gerät, abgesendete Bögen mit Zeit und Gerät, Anker des Protokolls (letzte Nummer, letzter Hash) |
 | `<name>.digiprotokoll` | Protokoll der digitalen Wertung, nur anhängend (siehe unten) |
 
-- `.digi` wird atomar ersetzt (`QSaveFile`), entprellt höchstens 250 ms nach einer Änderung; Absenden, Freigabe, Sperre, Entsperren und neue PINs sofort. Beim Beenden und beim Veranstaltungswechsel wird Ausstehendes noch geschrieben.
+- `.digi` wird atomar ersetzt (`QSaveFile`), entprellt höchstens 250 ms nach einer Änderung; Absenden, Freigabe, Sperre, Entsperren und neue PINs sofort. Beim Beenden und beim Veranstaltungswechsel wird Ausstehendes noch geschrieben. Eine Abgabe wird erst quittiert, wenn sie in der Datei steht; nach einem Schreibfehler versucht es der Rechner alle 2 s erneut.
 - Neustart oder erneutes Öffnen: PINs, Freigaben (gleiche Freigabe-ID), Entwürfe, abgesendete Bögen und Sitzungen sind wieder da. Geräte arbeiten ohne neue Anmeldung weiter; ein Browser-Entwurf (localStorage, Schlüssel mit Freigabe-ID) wird automatisch wieder zugeordnet. Ein neuerer lokaler Entwurf gewinnt über die Revision, ein älterer wird abgelehnt (`veraltet`). Hat der Rechner einen Entwurf quittiert, aber vor dem Schreiben verloren, sendet das Gerät ihn beim nächsten Abgleich erneut.
 - Fehlt nach einem Absturz ein abgesendeter Bogen in der Veranstaltungsdatei, holt das Programm ihn beim Öffnen nach (gleiche Prüfungen wie beim Absenden, Eintrag `nachgeholt`).
 - Veranstaltungswechsel und Öffnen laden den Zustand der Veranstaltung. Speichern lädt nie: erstes Speichern und „Speichern unter“ nehmen Zustand und Protokoll an den Namen mit; vorhandene (auch verwaiste) Begleitdateien am Ziel werden in `*.ersetzt-<zeit>` umbenannt. „In den Papierkorb“ in der Auswahl nimmt `.digi` und `.digiprotokoll` mit.
@@ -44,6 +44,8 @@ Eine JSON-Zeile je Ereignis mit `nr` (laufend), `zeit` (ISO mit Millisekunden un
 | `absendung`, `korrektur` | vollständiger Bogen und `pruefsumme` (`sha256:` über den kompakten Bogen), bestätigte Abweichung |
 | `entsperrt` | `wer` (Name am Turnierrechner) und `begruendung` (Pflicht) |
 | `uebernahme`, `nachgeholt` | Übernahme ins Veranstaltungsmodell ja/nein |
+| `abgabe_nicht_gespeichert` | Abgabe wegen eines Schreibfehlers nicht angenommen, einmal je Störung |
+| `digi_bindungen_geloest` | Ablage stammt von einem anderen Rechner, Zahl der gelösten Zuordnungen |
 | `ablage_*`, `pins_neu`, `protokoll_abgerissen` | Anlegen/Laden/Umzug der Ablage samt Prüfergebnis, neue PINs, beim Absturz abgerissene Zeile (abgetrennt, Inhalt base64 aufbewahrt) |
 
 `pruefeDigiProtokoll(inhalt, ankerNr, ankerHash)` prüft die Kette: geänderte, entfernte oder eingefügte Zeilen fallen an der Folgezeile auf, ein abgeschnittenes oder geändertes Ende über den Anker in `.digi`. Geprüft wird beim Laden (ein Befund wird in `.digi` vermerkt und bleibt bei jeder späteren Prüfung sichtbar, auch nachdem stimmig weitergeschrieben wurde; eine beim Absturz abgerissene letzte Zeile gilt nicht als Befund), beim Öffnen des Protokolls und beim Drucken. Grenze: Wer beide Dateien gemeinsam neu schreibt, kann eine stimmige Kette erzeugen (keine Signatur, siehe arc42 R17).
@@ -110,14 +112,15 @@ Geräte authentisieren sich mit `Authorization: Bearer <sitzung>`.
 | POST | `/api/digi/v1/abmelden` | – | 200 |
 | GET | `/api/digi/v1/auftrag?akku=57&laedt=0` | – | 200 `{version, wertungsrichter, veranstaltung, runden:[Runde]}`; 401 `verdraengt`/`sitzung_unbekannt` |
 | PUT | `/api/digi/v1/runde/<freigabe>/entwurf` | `{revision, werte}` | 200 `{revision, fertig}` oder `{veraltet:true}`; 403 `nicht_eingeteilt`/`fremde_spalte`; 404 `freigabe_unbekannt`; 409 `abgesendet`/`runde_geaendert`; 422 `werte_ungueltig` |
-| POST | `/api/digi/v1/runde/<freigabe>/absenden` | `{revision, werte, bestaetigt?}` | 200 `{abgesendet:true}` (wiederholt mit gleichen Werten: `wiederholt:true`); 409 `warnung` `{warnungen:[…]}`; 422 `plaetze` `{meldungen:[…]}`; sonst wie Entwurf |
+| POST | `/api/digi/v1/runde/<freigabe>/absenden` | `{revision, werte, bestaetigt?}` | 200 `{abgesendet:true}` (wiederholt mit gleichen Werten: `wiederholt:true`); 409 `warnung` `{warnungen:[…]}`; 422 `plaetze` `{meldungen:[…]}`; 503 `nicht_gespeichert` (Gerät wiederholt); sonst wie Entwurf |
 
 `Runde`:
 
     {freigabe, turnierId, runde, passt, turnier, turnierEn, rundenName, rundenNameEn, art: "kreuze"|"plaetze", kreuzvorgabe,
      startnummern: [..],            // Reihenfolge der Spalten in "werte"
      taenze: [{name, nameEn, gruppen: [[nr..]..], ausgefallen: [nr..]}],
-     bogen: null | {revision, werte, abgesendet, fertig}}
+     bogen: null | {revision, werte, abgesendet, fertig,
+                    eigen}}       // Stand stammt von diesem Gerät; false: ein anderes hat weitergewertet
 
 `werte[tanz][starter]` folgt der Reihenfolge `startnummern`:
 - Kreuzrunde: 1 = Kreuz, 0 = keins.
@@ -138,7 +141,7 @@ Die Spalte (Wertungsrichter) ergibt sich allein aus der Sitzung. Ein mitgeschick
 | GET | `/api/digi/v1/verwaltung/qr?text=…[&format=png]` | QR-Code als SVG/PNG |
 
 - Schreibende Aufrufe brauchen zusätzlich den Kopf `X-Tz-Verwaltung: 1`. Das erzwingt bei fremden Webseiten im Browser des Rechners eine CORS-Vorabprüfung, die der Server nie beantwortet.
-- WebSocket (Port P+1): bei jeder Statusänderung `{"ereignis":"digistatus","status":{…}}`, neben dem bisherigen `{"ereignis":"geaendert"}`.
+- Der WebSocket auf Port P+1 meldet nur `{"ereignis":"geaendert"}` und `{"ereignis":"leitung"}`. Der Gerätestatus geht dort nicht hinaus, weil ihn jeder im Netz lesen könnte.
 
 Versionierung: Pfad `/api/digi/v<N>/` und Feld `version`. Inkompatible Änderungen nur mit neuer Version; v1 bleibt dann eine Zeit lang parallel.
 
@@ -180,7 +183,7 @@ Rechner → App:
 | `puls` | `fest` | Lebenszeichen, beansprucht zugleich das Digi oder gibt es frei |
 | `pin` | `nr`, `gefunden`, `schein`, `wr`, `turniere` bzw. `sekunden` | Antwort auf `pin` und `werten` |
 
-- `geraet` ist die geheime Gerätekennung (nie angezeigt), `digi` die daraus gebildete Kurzform mit vier Zeichen. Der Rechner speichert und protokolliert nur eine daraus abgeleitete Kennung.
+- `geraet` ist für jeden Rechner eine andere: SHA-256 (hex) über `tzdigi-rechner|<k>|<Geheimnis>`, `k` ist der Fingerabdruck des Rechners. Das Geheimnis selbst bleibt im Gerät. `digi` ist die daraus gebildete Kurzform mit vier Zeichen, überall gleich. Der Rechner speichert und protokolliert nur eine daraus abgeleitete Kennung.
 - `name` im `stand` des Rechners ist der dort vergebene Name („Tablet 3“). Die App speichert ihn und meldet ihn allen Rechnern.
 - `freigaben` ändert sich mit jeder Freigabe; die Wertungsseite holt dann sofort ihren Auftrag.
 

@@ -54,6 +54,12 @@ data class Adresse(val host: String, val port: Int) {
 
 fun sha256(daten: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(daten).joinToString("") { "%02x".format(it) }
 
+/**
+ * Die geheime Gerätekennung für einen Rechner (`k`: Fingerabdruck seines Zertifikats). Jeder bekommt eine
+ * andere: Was ein falscher Turnierrechner im Netz erfährt, gilt beim richtigen nicht.
+ */
+fun kennungFuer(geheimnis: String, k: String): String = sha256("tzdigi-rechner|$k|$geheimnis".toByteArray())
+
 private const val ZEICHEN = "ABCDEFGHJKLMNPQRTUVWXY346789" // ohne 0/O, 1/I, 2/Z, 5/S
 
 /** Vier gut lesbare Zeichen aus der geheimen Gerätekennung, etwa „K7M4“. */

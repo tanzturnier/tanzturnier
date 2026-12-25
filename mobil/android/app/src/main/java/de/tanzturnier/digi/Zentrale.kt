@@ -182,7 +182,7 @@ class Zentrale(
         x.kontakt = jetzt
         val stand = stand(jetzt)
         x.gesendet = stand
-        u.sende(r, stand + mapOf("art" to "hallo", "version" to 1, "geraet" to geheimnis))
+        u.sende(r, stand + mapOf("art" to "hallo", "version" to 1, "geraet" to kennungFuer(geheimnis, r.k)))
     }
 
     fun getrennt(r: Rechner, jetzt: Long) {
