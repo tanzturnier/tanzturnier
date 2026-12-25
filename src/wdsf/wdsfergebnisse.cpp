@@ -420,8 +420,9 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
             const Rundenergebnis e = werteRunde(t, t.runden.back());
             grund = e.fehler.empty() ? L::tr("in der Endrunde fehlen Wertungen") : QString::fromStdString(e.fehler.front());
         }
-        hinweis(L::tr("Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Fehlende Wertungen bitte im Reiter „Ablauf“ ergänzen "
-                      "und das Turnier dort abschließen.").arg(grund));
+        b.ohneEndergebnis = grund;
+        hinweis(L::tr("Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen "
+                      "ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.").arg(grund));
     }
     if (t.runden.empty())
         return false;
@@ -440,17 +441,13 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
     if (wdsfHatEndrunde)
         t.ablauf.beginn = beginnVorher;
     // Vorbei und mit Endergebnis: abgeschlossen.
-    if (endrundeDa && endergebnisSteht(t)) {
-        if (vorbei) {
-            t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
-            t.ablauf.schritt = Ablaufschritt::Turnierende;
-            // Frühere Fassungen trugen hier die Zeit der Übernahme ein; an einem anderen Tag hat das Turnier nicht begonnen.
-            if (t.ablauf.beginn.substr(0, 10) != t.datum.substr(0, 10))
-                t.ablauf.beginn.clear();
-            ++b.abgeschlossen;
-        } else {
-            hinweis(L::tr("Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei."));
-        }
+    if (endrundeDa && vorbei && endergebnisSteht(t)) {
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        // Frühere Fassungen trugen hier die Zeit der Übernahme ein; an einem anderen Tag hat das Turnier nicht begonnen.
+        if (!t.datum.empty() && t.ablauf.beginn.substr(0, 10) != t.datum.substr(0, 10))
+            t.ablauf.beginn.clear();
+        ++b.abgeschlossen;
     }
 
     // Plätze des Programms gegen die der WDSF, soweit das Turnier dort zu Ende ist.
