@@ -15,6 +15,9 @@ endif()
 add_executable(paketablage ablage/main.cpp)
 target_link_libraries(paketablage PRIVATE update)
 target_compile_definitions(paketablage PRIVATE TZ_QUELLE="${PROJECT_SOURCE_DIR}")
+if(TANZTURNIER_GEAENDERT) # cmake/Version.cmake
+    target_compile_definitions(paketablage PRIVATE TZ_GEAENDERT)
+endif()
 
 if(BUILD_TESTING)
     add_executable(tst_update tst_update.cpp)

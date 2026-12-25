@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
-# Versionsnummer = Zeitpunkt des Konfigurierens (Ortszeit), Schema JJ.MMTT.HHMM.
+# Versionsnummer = Zeitpunkt des Git-Commits (MEZ), Schema JJ.MMTT.HHMM.
 # Die Paketskripte konfigurieren vor jedem Bau neu; ein reines "cmake --build"
 # behaelt die Nummer des letzten Konfigurierens.
-string(TIMESTAMP TANZTURNIER_ZEITVERSION "%y.%m%d.%H%M")
+include(cmake/Version.cmake)
 project(Tanzturnier VERSION ${TANZTURNIER_ZEITVERSION} LANGUAGES CXX)
 message(STATUS "Tanzturnier-Version: ${PROJECT_VERSION}")
 

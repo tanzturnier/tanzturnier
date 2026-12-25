@@ -45,7 +45,13 @@ Als Umgebungsvariable vor dem Aufruf:
 
 Die Arbeit macht `paketablage` (`src/update/ablage`): Paket per FTPS unter vorläufigem Namen hochladen, umbenennen, über HTTPS zurücklesen und vergleichen, danach das Verzeichnis und die Seite aus `paket/web` samt Impressum und Datenschutzerklärung (`tanzturnier.app` verlinkt auf dieselben Dateien). Eine ältere Version ersetzt nie eine neuere. Das FTP-Konto sieht nur den Ordner des Download-Servers.
 
-Eine schlechte Version zurückziehen: eine neue, höhere Version bauen. Wer schon aktualisiert hat, bekommt nur so die Korrektur.
+Die Versionsnummer kommt vom Git-Commit (`docs/bauen.md`). Deshalb gilt:
+
+- **Erst einchecken, dann bauen.** Ein Paket mit nicht eingecheckten Änderungen lehnt `paketablage` ab; nur in einen Unterordner (`TANZTURNIER_FTP_ORDNER=test`) geht es zum Erproben. Es zählt nur, was ins Paket eingeht, nicht Doku und Tests.
+- Mac und Windows vom selben Commit bauen, dann tragen beide dieselbe Nummer.
+- Zwei Commits in derselben Minute haben dieselbe Nummer; der zweite erscheint nicht als Update.
+
+Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; die höhere Versionsnummer kommt vom neuen Commit. Ein erneuter Bau desselben Commits behält die Nummer und erscheint nicht als Update. Wer schon aktualisiert hat, bekommt nur so die Korrektur.
 
 ## Der Schlüssel
 

@@ -8,6 +8,7 @@
 //   TANZTURNIER_FTP_ORDNER       Unterordner auf dem Server, z. B. „test“ zum Erproben (Vorgabe: keiner)
 //   TANZTURNIER_UPDATE_HINWEISE  Änderungen, erscheinen in der Rückfrage des Programms
 //   TANZTURNIER_HOCHLADEN=0      nicht hochladen
+// Ein Paket mit nicht eingecheckten Änderungen geht nur in einen Unterordner (Erproben).
 // Ohne FTP-Angaben: Hinweis und Rückgabewert 0, der Bau gilt.
 //
 // Reihenfolge: Paket unter vorläufigem Namen, umbenennen, über HTTPS zurücklesen
@@ -126,6 +127,13 @@ int main(int argc, char *argv[])
     const QString name = QFileInfo(datei).fileName();
     if (!systeme.match(system).hasMatch() || !neuereVersion(version, QStringLiteral("0")) || !dateiname.match(name).hasMatch())
         return abbruch(QStringLiteral("System, Version oder Dateiname fehlt oder ist ungültig."));
+#ifdef TZ_GEAENDERT
+    // Es trüge die Nummer des letzten Commits: Es überschriebe dessen Paket, und
+    // wer das schon hat, bekäme es nie als Update angeboten.
+    if (wert(QStringLiteral("TANZTURNIER_FTP_ORDNER")).isEmpty())
+        return abbruch(QStringLiteral("Der Quellstand enthielt beim Bau nicht eingecheckte Änderungen. Erst einchecken, dann neu bauen. "
+                                      "Das Paket liegt nur auf diesem Rechner."));
+#endif
     const QByteArray schluessel = QByteArray::fromHex(wert(QStringLiteral("TANZTURNIER_UPDATE_SCHLUESSEL")).toLatin1());
     if (schluessel.size() != 32)
         return abbruch(QStringLiteral("TANZTURNIER_UPDATE_SCHLUESSEL fehlt (64 Hexziffern)."));
