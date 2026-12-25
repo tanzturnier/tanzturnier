@@ -169,6 +169,7 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 Zwei `digi_testserver` („Saal 1“, „Saal 2“), iPhone 17 Pro im Simulator (iOS 26.5) und Pixel 10 Pro im Emulator (Android 17):
 
 - iOS: beide Rechner per Bonjour gefunden, PIN dem richtigen Saal zugeordnet, Endrunde gewertet und abgesendet, Rückkehr nach 10 s, feste Zuordnung ohne PIN, Abweisung des zweiten Rechners, Neustart der App mitten in der Runde ohne Verlust (fest zugeordnetes Digi), gleiche Digi-ID nach Neuinstallation, frei nach 60 s ohne Rechner, Bindung gilt nach dessen Rückkehr wieder. Ein Rechner mit falschem Zertifikats-Fingerabdruck wird nicht verbunden.
+- iOS, zweiter Lauf am Abend mit den Gerätevorgaben der WDSF (Commit `a3f1638`, ein Testserver über die Notadresse): Endrunde mit Bestätigung je Tanz, Unterschrift und Prüfsumme; Rechner während der Wertung angehalten, Abgabe danach von selbst nachgesendet; AJS mit Zifferntastatur und Countdown; Gerätetausch mit Rückfrage, der neuere Stand des anderen Geräts gilt.
 - Android: Verbindung über die Notadresse, PIN, Wertung über https, Abgabe, Rückkehr, Korrektur mit neuer PIN-Eingabe, Bildschirm angeheftet.
 - Die Rechner waren dabei über den Bonjour-Dienst des Mac nur auf dem Mac selbst angemeldet. Die eigene Antwort des Programms wurde mit `dig` geprüft; außerdem fand die App im Simulator ein gleichzeitig laufendes Turnierprogramm auf demselben Mac.
 
