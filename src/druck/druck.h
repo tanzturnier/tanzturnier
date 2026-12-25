@@ -60,12 +60,16 @@ struct Spalte {
     double breite = 1;                // relativ zu den anderen Spalten
     bool rechtsbuendig = false;       // Zahlen rechts, Text links
     bool zentriert = false;
+    // Zweite Zeile unter der vorigen Spalte statt eigener Spalte (Verein unter
+    // dem Paar); die Daten bleiben eine eigene Zelle.
+    bool unterVoriger = false;
 };
 
 struct Zeile {
     QStringList zellen;
     bool hervorheben = false;         // fett, z. B. entscheidende Werte
     bool trenner = false;             // Zwischenzeile über die ganze Breite (erste Zelle), z. B. „Gruppe 2“
+    bool linieDavor = false;          // waagerechte Linie über der Zeile (Tabellen mit Spaltenlinien)
 };
 
 struct Abschnitt {
@@ -78,6 +82,8 @@ struct Abschnitt {
     bool zusammenhalten = false;      // passt er noch auf eine Seite, nicht umbrechen
     bool neueSeite = false;           // beginnt immer auf einer neuen Seite
     bool gitter = false;              // Zellen umrandet (Formular zum Ausfüllen)
+    bool spaltenlinien = false;       // senkrechte Linien zwischen den Spalten, unten abgeschlossen (Wertungstabellen)
+    bool schnittlinie = false;        // danach gestrichelte Linie über das Blatt (Streifen zum Abschneiden)
     double zeilenFaktor = 1.0;        // Zeilenhöhe relativ zur normalen (Formulare: höher)
     double hoechstBreiteMm = 0;       // > 0: Tabelle höchstens so breit (schmale Tabellen nicht strecken)
     bool gross = false;               // Überschrift sehr groß (Deckblatt)
@@ -131,15 +137,15 @@ struct FreieSeite {
     QByteArray bildDaten;             // dasselbe aus eingebetteten Daten (Layout-Hintergrund)
 };
 
-// Wertungsrichterzettel als Formular: ein Wertungsrichter, ein festes Raster
-// aus `zettelFelder` Startnummern (bei mehr Paaren weitere Zettel mit
+// Wertungsrichterzettel als Formular: ein Wertungsrichter, Blöcke mit festem Raster
+// aus `zettelFelder` Startnummern (passt das Feld nicht auf ein Blatt, weitere Zettel mit
 // fortlaufender Seite), je Tanz eine Zeile zum Eintragen.
 constexpr int zettelFelder = 15;
 struct WrZettel {
     QString kennzeile;                // "<Turniernummer> # <Rundenkürzel> # <Verbands-ID>", fehlende Teile leer
     QString datum, ort, klasse, runde;
     int seite = 1;                    // 1, 2 … je Wertungsrichter
-    QStringList nummern;              // höchstens zettelFelder; übrige Felder bleiben leer
+    QStringList nummern;              // in Blöcken zu zettelFelder untereinander; übrige Felder bleiben leer
     // Kreuzrunde mit Gruppen: gruppen[tanz][feld] = Gruppennummer als Text
     // (klein in der Feldecke). Leer: keine Gruppen.
     QList<QStringList> gruppen;
@@ -150,8 +156,14 @@ struct WrZettel {
     // statt „%1 Paare“ im Fußkasten; leer = wie bisher.
     QString paareText;
     int position = 0;                 // Aufstellung an Pos. (Reihenfolge im Wertungsgericht, ab 1)
-    QString vorgabe;                  // Kreuzrunde: "6 Kreuze je Tanz"; Endrunde: leer
+    QString vorgabe;                  // Kreuzrunde: "6 Kreuze"; Endrunde: leer
     QString hinweis;                  // klein links über dem Rahmen (z. B. Gruppeneinteilung)
+    // Kreuzrunde: unter jedem Block eine Zeile „Summe“ für die Kreuze je Paar.
+    bool summenzeile = false;
+    // Ausgefüllter Zettel: eintraege[tanz][feld] („X“, „-“ oder Platz), summen[feld]
+    // in der Summenzeile. Leer: Formular zum Ausfüllen.
+    QList<QStringList> eintraege;
+    QStringList summen;
 };
 
 struct Dokument {
@@ -162,8 +174,12 @@ struct Dokument {
     QString ort;                      // Turnierstätte, Ort
     QString turnier;                  // Turnierbezeichnung (leer bei veranstaltungsweiten Listen)
     QString runde;                    // "Vorrunde", "1. Zwischenrunde", … (leer: keine)
+    // Überschrift im Titelbalken, wenn sie nicht „Liste – Runde“ lauten soll
+    // („Wertungen der Vorrunde“, „Rundenauslosung für die Endrunde“).
+    QString titel;
     QString regelwerk;                // "nach TSO 2027" in der Fußzeile (leer: veranstaltungsweite Listen)
     bool querformat = false;
+    bool ohneKopf = false;            // ohne Rahmen, Titelbalken und Angabenkasten (Streifen je Paar)
     QString druckzeit;                // leer: beim Zeichnen die aktuelle Zeit
     QList<Abschnitt> abschnitte;
     QString fehler;                   // gesetzt: Liste kann nicht gedruckt werden
@@ -178,7 +194,7 @@ struct Dokument {
     QString angabenZusatz;
     // Gesetzt: Wertungsrichterzettel statt Abschnitten (ohne Listenkopf, mit Fuß).
     QList<WrZettel> zettel;
-    int zettelJeBlatt = 1;            // 1–3 Zettel untereinander je Blatt
+    int zettelJeBlatt = 1;            // 1–5 Zettel untereinander je Blatt (so viele, wie ganz darauf passen)
     // Sprache der Texte; auch Kopf, Fuß und Zettelbeschriftung beim Zeichnen.
     DruckSprache sprache = DruckSprache::Deutsch;
     // Freie Seiten in eigener Blattgröße (Layout, mm, schon ausgerichtet);
@@ -237,6 +253,13 @@ enum class Liste {
     StartgeldAbrechnung,              // Veranstaltung: Soll/bezahlt/offen je Turnier, Kasse, offene Starter, Journal
     // Zeitplan (kern/zeitplan.h, 2026-12-24)
     Zeitplan,                         // Veranstaltung: je Tag und Fläche alle Positionen, Stand Entwurf/veröffentlicht
+    // Wertungsunterlagen (wertungslisten.cpp, 2026-12-25)
+    IndividuelleWertungen,            // Turnier: je Paar ein Streifen mit allen Wertungen
+    VorlaeufigeWertungstabelle,       // Turnier: Wertungsrichter × Startnummern, Vor- und Zwischenrunden
+    WertungstabelleSkating,           // Turnier: Tanzplätze, Regel 10 und 11 der Endrunde
+    ErgebnisNachLtv,                  // Turnier: Ergebnis gruppiert nach Landestanzsportverband
+    AusgefuellteZettel,               // Runde: Wertungsrichterzettel mit den erfassten Wertungen
+    WdsfTurnierbericht,               // Turnier: Competition Report (immer englisch)
 };
 
 enum class Ebene { Veranstaltung, Turnier, Runde };
@@ -261,7 +284,7 @@ struct Druckauftrag {
     int turnierIndex = 0;             // Index in Veranstaltung::turniere (Veranstaltungslisten: egal)
     int rundenIndex = -1;             // Index in Turnier::runden; -1 = keine Runde
     Ausrichtung ausrichtung = Ausrichtung::Vorgabe;
-    int zettelJeBlatt = 1;            // Wertungsrichterzettel: 1–3 je Blatt
+    int zettelJeBlatt = 1;            // Wertungsrichterzettel: 1–5 je Blatt
     DruckSprache sprache = DruckSprache::Deutsch;
     // Siegerehrungsliste: false (Vorgabe) vom letzten Endrundenplatz zu Platz 1, true von Platz 1 abwärts.
     bool siegerehrungAbPlatzEins = false;

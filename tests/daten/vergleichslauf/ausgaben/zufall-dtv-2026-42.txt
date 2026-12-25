@@ -95,6 +95,12 @@
     h 33 couples entered.
 === turnier 0 de startliste-korrigiert
   kopf Korrigierte Startliste | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Startende Paare
     s Nr. | Paar | Verein | LTV
        100 |  |  | 
@@ -133,6 +139,12 @@
     h 33 von 33 gemeldeten Paaren starten.
 === turnier 0 en startliste-korrigiert
   kopf Corrected start list | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- Starting couples
     s No. | Couple | Club | Regional association
        100 |  |  | 
@@ -171,128 +183,145 @@
     h 33 of 33 entered couples are starting.
 === turnier 0 de ergebnisliste
   kopf Ergebnisliste | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe< Veranstalter: 
+  angabe< Ausrichter: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Endrunde
-    s Platz | Nr. | Paar | Verein | LW | TG | WW | SF | Summe | Regel | Geschl.
-       1. | 103 |  |  | 1 | 1 | 1 | 1 | 4 |  | 32
-       2. | 101 |  |  | 2 | 2 | 2 | 2 | 8 |  | 31
-       3. | 110 |  |  | 3 | 3 | 3 | 3 | 12 |  | 30
-       4. | 131 |  |  | 4 | 4 | 4 | 4 | 16 |  | 29
-       5. | 109 |  |  | 6 | 5 | 5 | 5 | 21 |  | 28
-       6. | 119 |  |  | 5 | 6 | 6 | 6 | 23 |  | 27
+    s Nr. | Paar | Verein | LW | TG | WW | SF | Summe | Regel | Platz | Geschl.
+       103 |  |  | 1 | 1 | 1 | 1 | 4 |  | 1. | 32
+       101 |  |  | 2 | 2 | 2 | 2 | 8 |  | 2. | 31
+       110 |  |  | 3 | 3 | 3 | 3 | 12 |  | 3. | 30
+       131 |  |  | 4 | 4 | 4 | 4 | 16 |  | 4. | 29
+       109 |  |  | 6 | 5 | 5 | 5 | 21 |  | 5. | 28
+       119 |  |  | 5 | 6 | 6 | 6 | 23 |  | 6. | 27
     h LW = LW, TG = TG, WW = WW, SF = SF
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
   -- Vor- und Zwischenrunden
-    s Platz | Nr. | Paar | Verein | Runde | Geschl.
-       7. | 111 |  |  | 2. Zwischenrunde | 26
-       8. | 124 |  |  | 2. Zwischenrunde | 25
-       9.–12. | 114 |  |  | 2. Zwischenrunde | 21
-       9.–12. | 117 |  |  | 2. Zwischenrunde | 21
-       9.–12. | 122 |  |  | 2. Zwischenrunde | 21
-       9.–12. | 127 |  |  | 2. Zwischenrunde | 21
-       13. | 113 |  |  | 1. Zwischenrunde | 20
-       14. | 108 |  |  | 1. Zwischenrunde | 19
-       15. | 104 |  |  | 1. Zwischenrunde | 18
-       16. | 125 |  |  | 1. Zwischenrunde | 17
-       17. | 123 |  |  | 1. Zwischenrunde | 16
-       18.–19. | 118 |  |  | 1. Zwischenrunde | 14
-       18.–19. | 132 |  |  | 1. Zwischenrunde | 14
-       20.–24. | 100 |  |  | 1. Zwischenrunde | 9
-       20.–24. | 106 |  |  | 1. Zwischenrunde | 9
-       20.–24. | 120 |  |  | 1. Zwischenrunde | 9
-       20.–24. | 121 |  |  | 1. Zwischenrunde | 9
-       20.–24. | 128 |  |  | 1. Zwischenrunde | 9
-       25. | 107 |  |  | Vorrunde | 8
-       26.–27. | 129 |  |  | Vorrunde | 6
-       26.–27. | 130 |  |  | Vorrunde | 6
-       28. | 112 |  |  | Vorrunde | 5
-       29.–30. | 105 |  |  | Vorrunde | 3
-       29.–30. | 115 |  |  | Vorrunde | 3
-       31.–32. | 102 |  |  | Vorrunde | 1
-       31.–32. | 116 |  |  | Vorrunde | 1
-       33. | 126 |  |  | Vorrunde | 0
+    s Nr. | Paar | Verein | Runde | Platz | Geschl.
+       111 |  |  | 2. Zwischenrunde | 7. | 26
+       124 |  |  | 2. Zwischenrunde | 8. | 25
+       114 |  |  | 2. Zwischenrunde | 9.–12. | 21
+       117 |  |  | 2. Zwischenrunde | 9.–12. | 21
+       122 |  |  | 2. Zwischenrunde | 9.–12. | 21
+       127 |  |  | 2. Zwischenrunde | 9.–12. | 21
+       113 |  |  | 1. Zwischenrunde | 13. | 20
+       108 |  |  | 1. Zwischenrunde | 14. | 19
+       104 |  |  | 1. Zwischenrunde | 15. | 18
+       125 |  |  | 1. Zwischenrunde | 16. | 17
+       123 |  |  | 1. Zwischenrunde | 17. | 16
+       118 |  |  | 1. Zwischenrunde | 18.–19. | 14
+       132 |  |  | 1. Zwischenrunde | 18.–19. | 14
+       100 |  |  | 1. Zwischenrunde | 20.–24. | 9
+       106 |  |  | 1. Zwischenrunde | 20.–24. | 9
+       120 |  |  | 1. Zwischenrunde | 20.–24. | 9
+       121 |  |  | 1. Zwischenrunde | 20.–24. | 9
+       128 |  |  | 1. Zwischenrunde | 20.–24. | 9
+       107 |  |  | Vorrunde | 25. | 8
+       129 |  |  | Vorrunde | 26.–27. | 6
+       130 |  |  | Vorrunde | 26.–27. | 6
+       112 |  |  | Vorrunde | 28. | 5
+       105 |  |  | Vorrunde | 29.–30. | 3
+       115 |  |  | Vorrunde | 29.–30. | 3
+       102 |  |  | Vorrunde | 31.–32. | 1
+       116 |  |  | Vorrunde | 31.–32. | 1
+       126 |  |  | Vorrunde | 33. | 0
     h Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben Platzbereich.
 === turnier 0 en ergebnisliste
   kopf Result list | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe< Organiser: 
+  angabe< Host: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- Final
-    s Place | No. | Couple | Club | LW | TG | WW | SF | Total | Rule | Beaten
-       1 | 103 |  |  | 1 | 1 | 1 | 1 | 4 |  | 32
-       2 | 101 |  |  | 2 | 2 | 2 | 2 | 8 |  | 31
-       3 | 110 |  |  | 3 | 3 | 3 | 3 | 12 |  | 30
-       4 | 131 |  |  | 4 | 4 | 4 | 4 | 16 |  | 29
-       5 | 109 |  |  | 6 | 5 | 5 | 5 | 21 |  | 28
-       6 | 119 |  |  | 5 | 6 | 6 | 6 | 23 |  | 27
+    s No. | Couple | Club | LW | TG | WW | SF | Total | Rule | Place | Beaten
+       103 |  |  | 1 | 1 | 1 | 1 | 4 |  | 1 | 32
+       101 |  |  | 2 | 2 | 2 | 2 | 8 |  | 2 | 31
+       110 |  |  | 3 | 3 | 3 | 3 | 12 |  | 3 | 30
+       131 |  |  | 4 | 4 | 4 | 4 | 16 |  | 4 | 29
+       109 |  |  | 6 | 5 | 5 | 5 | 21 |  | 5 | 28
+       119 |  |  | 5 | 6 | 6 | 6 | 23 |  | 6 | 27
     h LW = LW, TG = TG, WW = WW, SF = SF
     h Beaten = number of competitors beaten (provided by the program, not required by this version of the TSO); disqualified couples are not counted.
   -- First and intermediate rounds
-    s Place | No. | Couple | Club | Round | Beaten
-       7 | 111 |  |  | Semi-final | 26
-       8 | 124 |  |  | Semi-final | 25
-       9–12 | 114 |  |  | Semi-final | 21
-       9–12 | 117 |  |  | Semi-final | 21
-       9–12 | 122 |  |  | Semi-final | 21
-       9–12 | 127 |  |  | Semi-final | 21
-       13 | 113 |  |  | Intermediate round 1 | 20
-       14 | 108 |  |  | Intermediate round 1 | 19
-       15 | 104 |  |  | Intermediate round 1 | 18
-       16 | 125 |  |  | Intermediate round 1 | 17
-       17 | 123 |  |  | Intermediate round 1 | 16
-       18–19 | 118 |  |  | Intermediate round 1 | 14
-       18–19 | 132 |  |  | Intermediate round 1 | 14
-       20–24 | 100 |  |  | Intermediate round 1 | 9
-       20–24 | 106 |  |  | Intermediate round 1 | 9
-       20–24 | 120 |  |  | Intermediate round 1 | 9
-       20–24 | 121 |  |  | Intermediate round 1 | 9
-       20–24 | 128 |  |  | Intermediate round 1 | 9
-       25 | 107 |  |  | First round | 8
-       26–27 | 129 |  |  | First round | 6
-       26–27 | 130 |  |  | First round | 6
-       28 | 112 |  |  | First round | 5
-       29–30 | 105 |  |  | First round | 3
-       29–30 | 115 |  |  | First round | 3
-       31–32 | 102 |  |  | First round | 1
-       31–32 | 116 |  |  | First round | 1
-       33 | 126 |  |  | First round | 0
+    s No. | Couple | Club | Round | Place | Beaten
+       111 |  |  | Semi-final | 7 | 26
+       124 |  |  | Semi-final | 8 | 25
+       114 |  |  | Semi-final | 9–12 | 21
+       117 |  |  | Semi-final | 9–12 | 21
+       122 |  |  | Semi-final | 9–12 | 21
+       127 |  |  | Semi-final | 9–12 | 21
+       113 |  |  | Intermediate round 1 | 13 | 20
+       108 |  |  | Intermediate round 1 | 14 | 19
+       104 |  |  | Intermediate round 1 | 15 | 18
+       125 |  |  | Intermediate round 1 | 16 | 17
+       123 |  |  | Intermediate round 1 | 17 | 16
+       118 |  |  | Intermediate round 1 | 18–19 | 14
+       132 |  |  | Intermediate round 1 | 18–19 | 14
+       100 |  |  | Intermediate round 1 | 20–24 | 9
+       106 |  |  | Intermediate round 1 | 20–24 | 9
+       120 |  |  | Intermediate round 1 | 20–24 | 9
+       121 |  |  | Intermediate round 1 | 20–24 | 9
+       128 |  |  | Intermediate round 1 | 20–24 | 9
+       107 |  |  | First round | 25 | 8
+       129 |  |  | First round | 26–27 | 6
+       130 |  |  | First round | 26–27 | 6
+       112 |  |  | First round | 28 | 5
+       105 |  |  | First round | 29–30 | 3
+       115 |  |  | First round | 29–30 | 3
+       102 |  |  | First round | 31–32 | 1
+       116 |  |  | First round | 31–32 | 1
+       126 |  |  | First round | 33 | 0
     h Eliminated couples by marks; equal marks give the same range of places.
 === turnier 0 de wertungstabelle
   kopf Wertungstabelle Endrunde | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
   angabe< Turnier am: 01.06.2026
   angabe< in: 
+  angabe< Majorität bei: 3
   angabe> Form: OT
   angabe> Startgruppe: 
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- LW
     s Nr. | A | B | C | D | E | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 1 | 2 | 3 | 4 | 2 | 1 | 3 (5) |  |  |  |  | 2. | 12
-       103 | 0 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1. | 4
-       109 | 5 | 6 | 6 | 5 | 5 | – | – | – | – | 3 (15) | 5 | 6. | 27
-       110 | 2 | 3 | 2 | 2 | 3 | – | 3 (6) | 5 |  |  |  | 3. | 12
-       119 | 4 | 5 | 5 | 6 | 6 | – | – | – | 1 | 3 (14) |  | 5. | 26
-       131 | 3 | 4 | 4 | 3 | 4 | – | – | 2 | 5 |  |  | 4. | 18
+       101 | 1 | 2 | 3 | 4 | 2 | 1 | 3 (5) |  |  |  |  | 2. | 2
+       103 | 0 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1. | 1
+       109 | 5 | 6 | 6 | 5 | 5 | – | – | – | – | 3 (15) | 5 | 6. | 6
+       110 | 2 | 3 | 2 | 2 | 3 | – | 3 (6) | 5 |  |  |  | 3. | 3
+       119 | 4 | 5 | 5 | 6 | 6 | – | – | – | 1 | 3 (14) |  | 5. | 5
+       131 | 3 | 4 | 4 | 3 | 4 | – | – | 2 | 5 |  |  | 4. | 4
   -- TG
     s Nr. | A | B | C | D | E | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 3 | 1 | 3 | 2 | 3 | 1 | 2 | 5 |  |  |  | 2. | 12
-       103 | 1 | 2 | 1 | 1 | 1 | 4 |  |  |  |  |  | 1. | 6
-       109 | 5 | 5 | 5 | 5 | 4 | – | – | – | 1 | 5 |  | 5. | 24
-       110 | 2 | 3 | 4 | 3 | 2 | – | 2 | 4 |  |  |  | 3. | 14
-       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6. | 30
-       131 | 4 | 4 | 2 | 4 | 5 | – | 1 | 1 | 4 |  |  | 4. | 19
+       101 | 3 | 1 | 3 | 2 | 3 | 1 | 2 | 5 |  |  |  | 2. | 4
+       103 | 1 | 2 | 1 | 1 | 1 | 4 |  |  |  |  |  | 1. | 2
+       109 | 5 | 5 | 5 | 5 | 4 | – | – | – | 1 | 5 |  | 5. | 11
+       110 | 2 | 3 | 4 | 3 | 2 | – | 2 | 4 |  |  |  | 3. | 6
+       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6. | 11
+       131 | 4 | 4 | 2 | 4 | 5 | – | 1 | 1 | 4 |  |  | 4. | 8
   -- WW
     s Nr. | A | B | C | D | E | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 2 | 4 | 2 | 4 | 2 | – | 3 |  |  |  |  | 2. | 14
-       103 | 1 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1. | 5
-       109 | 5 | 3 | 5 | 5 | 4 | – | – | 1 | 2 | 5 |  | 5. | 22
-       110 | 3 | 2 | 3 | 3 | 3 | – | 1 | 5 |  |  |  | 3. | 14
-       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6. | 30
-       131 | 4 | 5 | 4 | 2 | 5 | – | 1 | 1 | 3 |  |  | 4. | 20
+       101 | 2 | 4 | 2 | 4 | 2 | – | 3 |  |  |  |  | 2. | 6
+       103 | 1 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1. | 3
+       109 | 5 | 3 | 5 | 5 | 4 | – | – | 1 | 2 | 5 |  | 5. | 16
+       110 | 3 | 2 | 3 | 3 | 3 | – | 1 | 5 |  |  |  | 3. | 9
+       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6. | 17
+       131 | 4 | 5 | 4 | 2 | 5 | – | 1 | 1 | 3 |  |  | 4. | 12
   -- SF
     s Nr. | A | B | C | D | E | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 1 | 3 | 2 | 2 | 3 | 1 | 3 |  |  |  |  | 2. | 11
-       103 | 2 | 2 | 1 | 1 | 1 | 3 |  |  |  |  |  | 1. | 7
-       109 | 5 | 5 | 6 | 5 | 5 | – | – | – | – | 4 |  | 5. | 26
+       101 | 1 | 3 | 2 | 2 | 3 | 1 | 3 |  |  |  |  | 2. | 8
+       103 | 2 | 2 | 1 | 1 | 1 | 3 |  |  |  |  |  | 1. | 4
+       109 | 5 | 5 | 6 | 5 | 5 | – | – | – | – | 4 |  | 5. | 21
        110 | 3 | 1 | 3 | 3 | 2 | 1 | 2 | 5 |  |  |  | 3. | 12
-       119 | 6 | 6 | 4 | 6 | 6 | – | – | – | 1 | 1 | 5 | 6. | 28
-       131 | 4 | 4 | 5 | 4 | 4 | – | – | – | 4 |  |  | 4. | 21
+       119 | 6 | 6 | 4 | 6 | 6 | – | – | – | 1 | 1 | 5 | 6. | 23
+       131 | 4 | 4 | 5 | 4 | 4 | – | – | – | 4 |  |  | 4. | 16
   -- Gesamtergebnis
     s Nr. | Paar | LW | TG | WW | SF | Summe | Platz | Regel
        103 |  | 1 | 1 | 1 | 1 | 4 | 1. | 
@@ -303,46 +332,48 @@
        119 |  | 5 | 6 | 6 | 6 | 23 | 6. | 
     h Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E
     h Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 3); in Klammern die Summe dieser Plätze bei gleicher Mehrheit.
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en wertungstabelle
   kopf Final marking sheet | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
   angabe< Competition on: 1 Jun 2026
   angabe< at: 
+  angabe< Majority at: 3
   angabe> Type: OT
   angabe> Age group: 
   angabe> Class: 
   angabe> Discipline: Standard
   -- LW
     s No. | A | B | C | D | E | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | Place | Total
-       101 | 1 | 2 | 3 | 4 | 2 | 1 | 3 (5) |  |  |  |  | 2 | 12
-       103 | 0 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1 | 4
-       109 | 5 | 6 | 6 | 5 | 5 | – | – | – | – | 3 (15) | 5 | 6 | 27
-       110 | 2 | 3 | 2 | 2 | 3 | – | 3 (6) | 5 |  |  |  | 3 | 12
-       119 | 4 | 5 | 5 | 6 | 6 | – | – | – | 1 | 3 (14) |  | 5 | 26
-       131 | 3 | 4 | 4 | 3 | 4 | – | – | 2 | 5 |  |  | 4 | 18
+       101 | 1 | 2 | 3 | 4 | 2 | 1 | 3 (5) |  |  |  |  | 2 | 2
+       103 | 0 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1 | 1
+       109 | 5 | 6 | 6 | 5 | 5 | – | – | – | – | 3 (15) | 5 | 6 | 6
+       110 | 2 | 3 | 2 | 2 | 3 | – | 3 (6) | 5 |  |  |  | 3 | 3
+       119 | 4 | 5 | 5 | 6 | 6 | – | – | – | 1 | 3 (14) |  | 5 | 5
+       131 | 3 | 4 | 4 | 3 | 4 | – | – | 2 | 5 |  |  | 4 | 4
   -- TG
     s No. | A | B | C | D | E | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | Place | Total
-       101 | 3 | 1 | 3 | 2 | 3 | 1 | 2 | 5 |  |  |  | 2 | 12
-       103 | 1 | 2 | 1 | 1 | 1 | 4 |  |  |  |  |  | 1 | 6
-       109 | 5 | 5 | 5 | 5 | 4 | – | – | – | 1 | 5 |  | 5 | 24
-       110 | 2 | 3 | 4 | 3 | 2 | – | 2 | 4 |  |  |  | 3 | 14
-       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6 | 30
-       131 | 4 | 4 | 2 | 4 | 5 | – | 1 | 1 | 4 |  |  | 4 | 19
+       101 | 3 | 1 | 3 | 2 | 3 | 1 | 2 | 5 |  |  |  | 2 | 4
+       103 | 1 | 2 | 1 | 1 | 1 | 4 |  |  |  |  |  | 1 | 2
+       109 | 5 | 5 | 5 | 5 | 4 | – | – | – | 1 | 5 |  | 5 | 11
+       110 | 2 | 3 | 4 | 3 | 2 | – | 2 | 4 |  |  |  | 3 | 6
+       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6 | 11
+       131 | 4 | 4 | 2 | 4 | 5 | – | 1 | 1 | 4 |  |  | 4 | 8
   -- WW
     s No. | A | B | C | D | E | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | Place | Total
-       101 | 2 | 4 | 2 | 4 | 2 | – | 3 |  |  |  |  | 2 | 14
-       103 | 1 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1 | 5
-       109 | 5 | 3 | 5 | 5 | 4 | – | – | 1 | 2 | 5 |  | 5 | 22
-       110 | 3 | 2 | 3 | 3 | 3 | – | 1 | 5 |  |  |  | 3 | 14
-       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6 | 30
-       131 | 4 | 5 | 4 | 2 | 5 | – | 1 | 1 | 3 |  |  | 4 | 20
+       101 | 2 | 4 | 2 | 4 | 2 | – | 3 |  |  |  |  | 2 | 6
+       103 | 1 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1 | 3
+       109 | 5 | 3 | 5 | 5 | 4 | – | – | 1 | 2 | 5 |  | 5 | 16
+       110 | 3 | 2 | 3 | 3 | 3 | – | 1 | 5 |  |  |  | 3 | 9
+       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6 | 17
+       131 | 4 | 5 | 4 | 2 | 5 | – | 1 | 1 | 3 |  |  | 4 | 12
   -- SF
     s No. | A | B | C | D | E | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | Place | Total
-       101 | 1 | 3 | 2 | 2 | 3 | 1 | 3 |  |  |  |  | 2 | 11
-       103 | 2 | 2 | 1 | 1 | 1 | 3 |  |  |  |  |  | 1 | 7
-       109 | 5 | 5 | 6 | 5 | 5 | – | – | – | – | 4 |  | 5 | 26
+       101 | 1 | 3 | 2 | 2 | 3 | 1 | 3 |  |  |  |  | 2 | 8
+       103 | 2 | 2 | 1 | 1 | 1 | 3 |  |  |  |  |  | 1 | 4
+       109 | 5 | 5 | 6 | 5 | 5 | – | – | – | – | 4 |  | 5 | 21
        110 | 3 | 1 | 3 | 3 | 2 | 1 | 2 | 5 |  |  |  | 3 | 12
-       119 | 6 | 6 | 4 | 6 | 6 | – | – | – | 1 | 1 | 5 | 6 | 28
-       131 | 4 | 4 | 5 | 4 | 4 | – | – | – | 4 |  |  | 4 | 21
+       119 | 6 | 6 | 4 | 6 | 6 | – | – | – | 1 | 1 | 5 | 6 | 23
+       131 | 4 | 4 | 5 | 4 | 4 | – | – | – | 4 |  |  | 4 | 16
   -- Overall result
     s No. | Couple | LW | TG | WW | SF | Total | Place | Rule
        103 |  | 1 | 1 | 1 | 1 | 4 | 1 | 
@@ -353,84 +384,109 @@
        119 |  | 5 | 6 | 6 | 6 | 23 | 6 | 
     h Adjudicators: A WR A, B WR B, C WR C, D WR D, E WR E
     h Columns 1, 1–2, …: number of adjudicators who placed the couple in this or a better place (majority: 3); in brackets the sum of these places for equal majorities.
+    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === runde 0/0 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.06.2026 |  | Zufall | Vorrunde | nach TSO 2026 |  | hoch
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | A WR A | pos 1 | 24 Kreuze je Tanz
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.2 | A WR A | pos 1 | 24 Kreuze je Tanz
-    nr 115,116,117,118,119,120,121,122,123,124,125,126,127,128,129 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.3 | A WR A | pos 1 | 24 Kreuze je Tanz
-    nr 130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | B WR B | pos 2 | 24 Kreuze je Tanz
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.2 | B WR B | pos 2 | 24 Kreuze je Tanz
-    nr 115,116,117,118,119,120,121,122,123,124,125,126,127,128,129 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.3 | B WR B | pos 2 | 24 Kreuze je Tanz
-    nr 130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | C WR C | pos 3 | 24 Kreuze je Tanz
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.2 | C WR C | pos 3 | 24 Kreuze je Tanz
-    nr 115,116,117,118,119,120,121,122,123,124,125,126,127,128,129 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.3 | C WR C | pos 3 | 24 Kreuze je Tanz
-    nr 130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | D WR D | pos 4 | 24 Kreuze je Tanz
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.2 | D WR D | pos 4 | 24 Kreuze je Tanz
-    nr 115,116,117,118,119,120,121,122,123,124,125,126,127,128,129 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.3 | D WR D | pos 4 | 24 Kreuze je Tanz
-    nr 130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | E WR E | pos 5 | 24 Kreuze je Tanz
-    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.2 | E WR E | pos 5 | 24 Kreuze je Tanz
-    nr 115,116,117,118,119,120,121,122,123,124,125,126,127,128,129 taenze LW,TG,WW,SF paare 33 hinweis 
-  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.3 | E WR E | pos 5 | 24 Kreuze je Tanz
-    nr 130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | A WR A | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | B WR B | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | C WR C | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | D WR D | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | E WR E | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis 
 === runde 0/1 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | A WR A | pos 1 | 12 Kreuze je Tanz
-    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120 taenze LW,TG,WW,SF paare 24 hinweis 
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.2 | A WR A | pos 1 | 12 Kreuze je Tanz
-    nr 121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | B WR B | pos 2 | 12 Kreuze je Tanz
-    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120 taenze LW,TG,WW,SF paare 24 hinweis 
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.2 | B WR B | pos 2 | 12 Kreuze je Tanz
-    nr 121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | C WR C | pos 3 | 12 Kreuze je Tanz
-    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120 taenze LW,TG,WW,SF paare 24 hinweis 
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.2 | C WR C | pos 3 | 12 Kreuze je Tanz
-    nr 121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | D WR D | pos 4 | 12 Kreuze je Tanz
-    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120 taenze LW,TG,WW,SF paare 24 hinweis 
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.2 | D WR D | pos 4 | 12 Kreuze je Tanz
-    nr 121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | E WR E | pos 5 | 12 Kreuze je Tanz
-    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120 taenze LW,TG,WW,SF paare 24 hinweis 
-  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.2 | E WR E | pos 5 | 12 Kreuze je Tanz
-    nr 121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | A WR A | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | B WR B | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | C WR C | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | D WR D | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | E WR E | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis 
 === runde 0/2 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.06.2026 |  | Zufall | 2. Zwischenrunde | nach TSO 2026 |  | hoch
-  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | A WR A | pos 1 | 6 Kreuze je Tanz
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | A WR A | pos 0 | 6 Kreuze
     nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis 
-  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | B WR B | pos 2 | 6 Kreuze je Tanz
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | B WR B | pos 0 | 6 Kreuze
     nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis 
-  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | C WR C | pos 3 | 6 Kreuze je Tanz
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | C WR C | pos 0 | 6 Kreuze
     nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis 
-  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | D WR D | pos 4 | 6 Kreuze je Tanz
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | D WR D | pos 0 | 6 Kreuze
     nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis 
-  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | E WR E | pos 5 | 6 Kreuze je Tanz
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | E WR E | pos 0 | 6 Kreuze
     nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis 
 === runde 0/3 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.06.2026 |  | Zufall | Endrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
-    nr 101,103,109,110,119,131 taenze LW,TG,WW,SF paare 6 hinweis 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis 
   zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
-    nr 101,103,109,110,119,131 taenze LW,TG,WW,SF paare 6 hinweis 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis 
   zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
-    nr 101,103,109,110,119,131 taenze LW,TG,WW,SF paare 6 hinweis 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis 
   zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
-    nr 101,103,109,110,119,131 taenze LW,TG,WW,SF paare 6 hinweis 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis 
   zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
-    nr 101,103,109,110,119,131 taenze LW,TG,WW,SF paare 6 hinweis 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis 
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis 
 === runde 0/0 auslosung-gruppen
   fehler Für die Runde liegt keine Auslosung vor (auf der Runden-Seite auslosen oder eine externe Auslosung übernehmen).
 === runde 0/1 auslosung-gruppen
@@ -449,6 +505,12 @@
   fehler Für die Runde liegt keine Auslosung vor (auf der Runden-Seite auslosen oder eine externe Auslosung übernehmen).
 === runde 0/0 qualifizierte
   kopf Qualifizierte Paare | Vergleichslauf | 01.06.2026 |  | Zufall | Vorrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Weiter in die 1. Zwischenrunde
     s Nr. | Paar | Verein | Kreuze
        100 |  |  | 20
@@ -478,6 +540,12 @@
     h 24 von 33 Paaren erreichen die 1. Zwischenrunde.
 === runde 0/1 qualifizierte
   kopf Qualifizierte Paare | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Weiter in die 2. Zwischenrunde
     s Nr. | Paar | Verein | Kreuze
        101 |  |  | 20
@@ -495,6 +563,12 @@
     h 12 von 24 Paaren erreichen die 2. Zwischenrunde.
 === runde 0/2 qualifizierte
   kopf Qualifizierte Paare | Vergleichslauf | 01.06.2026 |  | Zufall | 2. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Weiter in die Endrunde
     s Nr. | Paar | Verein | Kreuze
        101 |  |  | 15
@@ -508,54 +582,113 @@
   fehler Nach der Endrunde gibt es keine weitere Runde.
 === runde 0/0 ausgeschiedene
   kopf Ausgeschiedene Paare | Vergleichslauf | 01.06.2026 |  | Zufall | Vorrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
-    s Platz | Nr. | Paar | Verein | Kreuze | Geschl.
-       25. | 107 |  |  | 7 | 8
-       26.–27. | 129 |  |  | 5 | 6
-       26.–27. | 130 |  |  | 5 | 6
-       28. | 112 |  |  | 4 | 5
-       29.–30. | 105 |  |  | 3 | 3
-       29.–30. | 115 |  |  | 3 | 3
-       31.–32. | 102 |  |  | 1 | 1
-       31.–32. | 116 |  |  | 1 | 1
-       33. | 126 |  |  | 0 | 0
+    s Nr. | Paar | Verein | Kreuze | Platz | Geschl.
+       107 |  |  | 7 | 25. | 8
+       129 |  |  | 5 | 26.–27. | 6
+       130 |  |  | 5 | 26.–27. | 6
+       112 |  |  | 4 | 28. | 5
+       105 |  |  | 3 | 29.–30. | 3
+       115 |  |  | 3 | 29.–30. | 3
+       102 |  |  | 1 | 31.–32. | 1
+       116 |  |  | 1 | 31.–32. | 1
+       126 |  |  | 0 | 33. | 0
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
     h 9 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/1 ausgeschiedene
   kopf Ausgeschiedene Paare | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
-    s Platz | Nr. | Paar | Verein | Kreuze | Geschl.
-       13. | 113 |  |  | 8 | 20
-       14. | 108 |  |  | 6 | 19
-       15. | 104 |  |  | 5 | 18
-       16. | 125 |  |  | 4 | 17
-       17. | 123 |  |  | 3 | 16
-       18.–19. | 118 |  |  | 1 | 14
-       18.–19. | 132 |  |  | 1 | 14
-       20.–24. | 100 |  |  | 0 | 9
-       20.–24. | 106 |  |  | 0 | 9
-       20.–24. | 120 |  |  | 0 | 9
-       20.–24. | 121 |  |  | 0 | 9
-       20.–24. | 128 |  |  | 0 | 9
+    s Nr. | Paar | Verein | Kreuze | Platz | Geschl.
+       113 |  |  | 8 | 13. | 20
+       108 |  |  | 6 | 14. | 19
+       104 |  |  | 5 | 15. | 18
+       125 |  |  | 4 | 16. | 17
+       123 |  |  | 3 | 17. | 16
+       118 |  |  | 1 | 18.–19. | 14
+       132 |  |  | 1 | 18.–19. | 14
+       100 |  |  | 0 | 20.–24. | 9
+       106 |  |  | 0 | 20.–24. | 9
+       120 |  |  | 0 | 20.–24. | 9
+       121 |  |  | 0 | 20.–24. | 9
+       128 |  |  | 0 | 20.–24. | 9
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
     h 12 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/2 ausgeschiedene
   kopf Ausgeschiedene Paare | Vergleichslauf | 01.06.2026 |  | Zufall | 2. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
-    s Platz | Nr. | Paar | Verein | Kreuze | Geschl.
-       7. | 111 |  |  | 13 | 26
-       8. | 124 |  |  | 1 | 25
-       9.–12. | 114 |  |  | 0 | 21
-       9.–12. | 117 |  |  | 0 | 21
-       9.–12. | 122 |  |  | 0 | 21
-       9.–12. | 127 |  |  | 0 | 21
+    s Nr. | Paar | Verein | Kreuze | Platz | Geschl.
+       111 |  |  | 13 | 7. | 26
+       124 |  |  | 1 | 8. | 25
+       114 |  |  | 0 | 9.–12. | 21
+       117 |  |  | 0 | 9.–12. | 21
+       122 |  |  | 0 | 9.–12. | 21
+       127 |  |  | 0 | 9.–12. | 21
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
     h 6 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/3 ausgeschiedene
   fehler Nach der Endrunde gibt es keine weitere Runde.
 === runde 0/0 wertungen
   kopf Wertungen der Runde | Vergleichslauf | 01.06.2026 |  | Zufall | Vorrunde | nach TSO 2026 |  | hoch
-  -- Kreuze je Tanz
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Nr. | Paar | A | B | C | D | E | Summe
+       100 |  | 4 | 4 | 4 | 4 | 4 | 20
+       101 |  | 3 | 3 | 4 | 2 | 2 | 14
+       102 |  | 1 | 0 | 0 | 0 | 0 | 1
+       103 |  | 4 | 4 | 4 | 4 | 4 | 20
+       104 |  | 4 | 4 | 4 | 4 | 4 | 20
+       105 |  | 0 | 1 | 1 | 0 | 1 | 3
+       106 |  | 4 | 4 | 4 | 4 | 4 | 20
+       107 |  | 3 | 0 | 1 | 1 | 2 | 7
+       108 |  | 4 | 4 | 4 | 4 | 4 | 20
+       109 |  | 4 | 4 | 4 | 4 | 4 | 20
+       110 |  | 4 | 4 | 4 | 4 | 4 | 20
+       111 |  | 4 | 4 | 4 | 4 | 4 | 20
+       112 |  | 0 | 1 | 1 | 1 | 1 | 4
+       113 |  | 4 | 4 | 4 | 4 | 4 | 20
+       114 |  | 4 | 4 | 4 | 4 | 4 | 20
+       115 |  | 1 | 0 | 1 | 1 | 0 | 3
+       116 |  | 1 | 0 | 0 | 0 | 0 | 1
+       117 |  | 4 | 4 | 4 | 4 | 4 | 20
+       118 |  | 4 | 4 | 4 | 4 | 4 | 20
+       119 |  | 4 | 4 | 4 | 4 | 4 | 20
+       120 |  | 4 | 4 | 4 | 4 | 4 | 20
+       121 |  | 4 | 4 | 4 | 4 | 4 | 20
+       122 |  | 3 | 4 | 3 | 4 | 4 | 18
+       123 |  | 4 | 4 | 4 | 4 | 4 | 20
+       124 |  | 4 | 4 | 4 | 4 | 4 | 20
+       125 |  | 3 | 4 | 2 | 3 | 3 | 15
+       126 |  | 0 | 0 | 0 | 0 | 0 | 0
+       127 |  | 4 | 4 | 4 | 4 | 4 | 20
+       128 |  | 1 | 2 | 3 | 3 | 2 | 11
+       129 |  | 2 | 0 | 0 | 1 | 2 | 5
+       130 |  | 0 | 2 | 1 | 2 | 0 | 5
+       131 |  | 4 | 4 | 4 | 4 | 4 | 20
+       132 |  | 2 | 3 | 3 | 2 | 3 | 13
+  -- Kreuze je Tanz [neue Seite]
     s Nr. | Paar | LW | TG | WW | SF | Summe | weiter
     *  100 |  | 5 | 5 | 5 | 5 | 20 | ✓
     *  103 |  | 5 | 5 | 5 | 5 | 20 | ✓
@@ -739,7 +872,39 @@
     *  Σ | 24 | 24 | 24 | 24 | 24 | 120
 === runde 0/1 wertungen
   kopf Wertungen der Runde | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
-  -- Kreuze je Tanz
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Nr. | Paar | A | B | C | D | E | Summe
+       100 |  | 0 | 0 | 0 | 0 | 0 | 0
+       101 |  | 4 | 4 | 4 | 4 | 4 | 20
+       103 |  | 4 | 4 | 4 | 4 | 4 | 20
+       104 |  | 2 | 0 | 1 | 2 | 0 | 5
+       106 |  | 0 | 0 | 0 | 0 | 0 | 0
+       108 |  | 0 | 1 | 1 | 2 | 2 | 6
+       109 |  | 0 | 0 | 4 | 2 | 3 | 9
+       110 |  | 4 | 4 | 3 | 2 | 3 | 16
+       111 |  | 4 | 4 | 2 | 4 | 3 | 17
+       113 |  | 0 | 4 | 0 | 1 | 3 | 8
+       114 |  | 4 | 4 | 4 | 4 | 4 | 20
+       117 |  | 4 | 4 | 4 | 4 | 4 | 20
+       118 |  | 1 | 0 | 0 | 0 | 0 | 1
+       119 |  | 3 | 1 | 2 | 3 | 1 | 10
+       120 |  | 0 | 0 | 0 | 0 | 0 | 0
+       121 |  | 0 | 0 | 0 | 0 | 0 | 0
+       122 |  | 4 | 4 | 4 | 4 | 4 | 20
+       123 |  | 1 | 2 | 0 | 0 | 0 | 3
+       124 |  | 4 | 4 | 4 | 4 | 4 | 20
+       125 |  | 1 | 0 | 3 | 0 | 0 | 4
+       127 |  | 4 | 4 | 4 | 4 | 4 | 20
+       128 |  | 0 | 0 | 0 | 0 | 0 | 0
+       131 |  | 4 | 4 | 4 | 4 | 4 | 20
+       132 |  | 0 | 0 | 0 | 0 | 1 | 1
+  -- Kreuze je Tanz [neue Seite]
     s Nr. | Paar | LW | TG | WW | SF | Summe | weiter
     *  101 |  | 5 | 5 | 5 | 5 | 20 | ✓
     *  103 |  | 5 | 5 | 5 | 5 | 20 | ✓
@@ -877,7 +1042,27 @@
     *  Σ | 12 | 12 | 12 | 12 | 12 | 60
 === runde 0/2 wertungen
   kopf Wertungen der Runde | Vergleichslauf | 01.06.2026 |  | Zufall | 2. Zwischenrunde | nach TSO 2026 |  | hoch
-  -- Kreuze je Tanz
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Nr. | Paar | A | B | C | D | E | Summe
+       101 |  | 3 | 4 | 3 | 3 | 2 | 15
+       103 |  | 4 | 4 | 4 | 4 | 4 | 20
+       109 |  | 4 | 3 | 4 | 4 | 3 | 18
+       110 |  | 3 | 2 | 4 | 3 | 2 | 14
+       111 |  | 2 | 3 | 2 | 2 | 4 | 13
+       114 |  | 0 | 0 | 0 | 0 | 0 | 0
+       117 |  | 0 | 0 | 0 | 0 | 0 | 0
+       119 |  | 4 | 4 | 4 | 4 | 4 | 20
+       122 |  | 0 | 0 | 0 | 0 | 0 | 0
+       124 |  | 0 | 0 | 0 | 0 | 1 | 1
+       127 |  | 0 | 0 | 0 | 0 | 0 | 0
+       131 |  | 4 | 4 | 3 | 4 | 4 | 19
+  -- Kreuze je Tanz [neue Seite]
     s Nr. | Paar | LW | TG | WW | SF | Summe | weiter
     *  103 |  | 5 | 5 | 5 | 5 | 20 | ✓
     *  119 |  | 5 | 5 | 5 | 5 | 20 | ✓
@@ -957,42 +1142,43 @@
   kopf Wertungen der Runde | Vergleichslauf | 01.06.2026 |  | Zufall | Endrunde | nach TSO 2026 |  | hoch
   angabe< Turnier am: 01.06.2026
   angabe< in: 
+  angabe< Majorität bei: 3
   angabe> Form: OT
   angabe> Startgruppe: 
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- LW
     s Nr. | A | B | C | D | E | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 1 | 2 | 3 | 4 | 2 | 1 | 3 (5) |  |  |  |  | 2. | 12
-       103 | 0 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1. | 4
-       109 | 5 | 6 | 6 | 5 | 5 | – | – | – | – | 3 (15) | 5 | 6. | 27
-       110 | 2 | 3 | 2 | 2 | 3 | – | 3 (6) | 5 |  |  |  | 3. | 12
-       119 | 4 | 5 | 5 | 6 | 6 | – | – | – | 1 | 3 (14) |  | 5. | 26
-       131 | 3 | 4 | 4 | 3 | 4 | – | – | 2 | 5 |  |  | 4. | 18
+       101 | 1 | 2 | 3 | 4 | 2 | 1 | 3 (5) |  |  |  |  | 2. | 2
+       103 | 0 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1. | 1
+       109 | 5 | 6 | 6 | 5 | 5 | – | – | – | – | 3 (15) | 5 | 6. | 6
+       110 | 2 | 3 | 2 | 2 | 3 | – | 3 (6) | 5 |  |  |  | 3. | 3
+       119 | 4 | 5 | 5 | 6 | 6 | – | – | – | 1 | 3 (14) |  | 5. | 5
+       131 | 3 | 4 | 4 | 3 | 4 | – | – | 2 | 5 |  |  | 4. | 4
   -- TG
     s Nr. | A | B | C | D | E | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 3 | 1 | 3 | 2 | 3 | 1 | 2 | 5 |  |  |  | 2. | 12
-       103 | 1 | 2 | 1 | 1 | 1 | 4 |  |  |  |  |  | 1. | 6
-       109 | 5 | 5 | 5 | 5 | 4 | – | – | – | 1 | 5 |  | 5. | 24
-       110 | 2 | 3 | 4 | 3 | 2 | – | 2 | 4 |  |  |  | 3. | 14
-       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6. | 30
-       131 | 4 | 4 | 2 | 4 | 5 | – | 1 | 1 | 4 |  |  | 4. | 19
+       101 | 3 | 1 | 3 | 2 | 3 | 1 | 2 | 5 |  |  |  | 2. | 4
+       103 | 1 | 2 | 1 | 1 | 1 | 4 |  |  |  |  |  | 1. | 2
+       109 | 5 | 5 | 5 | 5 | 4 | – | – | – | 1 | 5 |  | 5. | 11
+       110 | 2 | 3 | 4 | 3 | 2 | – | 2 | 4 |  |  |  | 3. | 6
+       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6. | 11
+       131 | 4 | 4 | 2 | 4 | 5 | – | 1 | 1 | 4 |  |  | 4. | 8
   -- WW
     s Nr. | A | B | C | D | E | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 2 | 4 | 2 | 4 | 2 | – | 3 |  |  |  |  | 2. | 14
-       103 | 1 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1. | 5
-       109 | 5 | 3 | 5 | 5 | 4 | – | – | 1 | 2 | 5 |  | 5. | 22
-       110 | 3 | 2 | 3 | 3 | 3 | – | 1 | 5 |  |  |  | 3. | 14
-       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6. | 30
-       131 | 4 | 5 | 4 | 2 | 5 | – | 1 | 1 | 3 |  |  | 4. | 20
+       101 | 2 | 4 | 2 | 4 | 2 | – | 3 |  |  |  |  | 2. | 6
+       103 | 1 | 1 | 1 | 1 | 1 | 5 |  |  |  |  |  | 1. | 3
+       109 | 5 | 3 | 5 | 5 | 4 | – | – | 1 | 2 | 5 |  | 5. | 16
+       110 | 3 | 2 | 3 | 3 | 3 | – | 1 | 5 |  |  |  | 3. | 9
+       119 | 6 | 6 | 6 | 6 | 6 | – | – | – | – | – | 5 | 6. | 17
+       131 | 4 | 5 | 4 | 2 | 5 | – | 1 | 1 | 3 |  |  | 4. | 12
   -- SF
     s Nr. | A | B | C | D | E | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 1 | 3 | 2 | 2 | 3 | 1 | 3 |  |  |  |  | 2. | 11
-       103 | 2 | 2 | 1 | 1 | 1 | 3 |  |  |  |  |  | 1. | 7
-       109 | 5 | 5 | 6 | 5 | 5 | – | – | – | – | 4 |  | 5. | 26
+       101 | 1 | 3 | 2 | 2 | 3 | 1 | 3 |  |  |  |  | 2. | 8
+       103 | 2 | 2 | 1 | 1 | 1 | 3 |  |  |  |  |  | 1. | 4
+       109 | 5 | 5 | 6 | 5 | 5 | – | – | – | – | 4 |  | 5. | 21
        110 | 3 | 1 | 3 | 3 | 2 | 1 | 2 | 5 |  |  |  | 3. | 12
-       119 | 6 | 6 | 4 | 6 | 6 | – | – | – | 1 | 1 | 5 | 6. | 28
-       131 | 4 | 4 | 5 | 4 | 4 | – | – | – | 4 |  |  | 4. | 21
+       119 | 6 | 6 | 4 | 6 | 6 | – | – | – | 1 | 1 | 5 | 6. | 23
+       131 | 4 | 4 | 5 | 4 | 4 | – | – | – | 4 |  |  | 4. | 16
   -- Gesamtergebnis
     s Nr. | Paar | LW | TG | WW | SF | Summe | Platz | Regel
        103 |  | 1 | 1 | 1 | 1 | 4 | 1. | 
@@ -1003,8 +1189,15 @@
        119 |  | 5 | 6 | 6 | 6 | 23 | 6. | 
     h Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E
     h Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 3); in Klammern die Summe dieser Plätze bei gleicher Mehrheit.
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === runde 0/0 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.06.2026 |  | Zufall | Vorrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
        – | 33
@@ -1015,6 +1208,12 @@
     h 1 Vereine.
 === runde 0/1 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
        – | 24
@@ -1025,6 +1224,12 @@
     h 1 Vereine.
 === runde 0/2 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.06.2026 |  | Zufall | 2. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
        – | 12
@@ -1035,6 +1240,12 @@
     h 1 Vereine.
 === runde 0/3 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.06.2026 |  | Zufall | Endrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
        – | 6
@@ -1189,6 +1400,12 @@
     u Auswertung
 === turnier 0 de turnierbericht
   kopf Turnierbericht | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Allgemeine Angaben
     s Angabe | Wert
        Turnier | Zufall
@@ -1234,6 +1451,12 @@
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- General information
     s Item | Value
        Competition | Zufall
@@ -1279,6 +1502,12 @@
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein | Status | Platz | Erreicht | Geschl.
        100 |  |  | offen | 20.–24. | 1. Zwischenrunde | 9
@@ -1317,6 +1546,12 @@
     h Geschl. = Zahl der geschlagenen Teilnehmenden (Angabe des Programms, nach dieser TSO-Fassung keine Pflicht); disqualifizierte Paare zählen nicht mit.
 === turnier 0 en startliste-ergebnis
   kopf Start list with results | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- 
     s No. | Couple | Club | Status | Place | Reached | Beaten
        100 |  |  | open | 20–24 | Intermediate round 1 | 9
@@ -1354,193 +1589,195 @@
        132 |  |  | open | 18–19 | Intermediate round 1 | 14
     h Beaten = number of competitors beaten (provided by the program, not required by this version of the TSO); disqualified couples are not counted.
 === turnier 0 de wertungstabelle-gesamt
-  kopf Wertungstabelle gesamt | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | quer
-  -- Vorrunde
-    k Wertungsrichter: A B C D E
-    s Nr. | LW | TG | WW | SF | Summe
-    *  100 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  101 | A·CDE | ABCDE | ABC·· | ·BC·· | 14
-       102 | ····· | ····· | ····· | A···· | 1
-    *  103 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  104 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       105 | ·B··E | ··C·· | ····· | ····· | 3
-    *  106 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       107 | ····· | A··DE | A···· | A·C·E | 7
-    *  108 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  109 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  110 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  111 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       112 | ····· | ···D· | ··C·E | ·B··· | 4
-    *  113 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  114 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       115 | ····· | A·C·· | ···D· | ····· | 3
-       116 | ····· | ····· | A···· | ····· | 1
-    *  117 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  118 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  119 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  120 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  121 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  122 | ABCDE | ·B·DE | ABCDE | ABCDE | 18
-    *  123 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  124 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  125 | AB·DE | AB··E | ·BCD· | ABCDE | 15
-       126 | ····· | ····· | ····· | ····· | 0
-    *  127 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  128 | ·BCD· | ··C·· | ···DE | ABCDE | 11
-       129 | A···E | A··D· | ····E | ····· | 5
-       130 | ··C·· | ·B··· | ·B·D· | ···D· | 5
-    *  131 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  132 | ABCD· | ·BC·E | ABC·E | ···DE | 13
-    h Je Tanz die Kennungen der Wertungsrichter mit Kreuz (· = kein Kreuz); fett = weiter.
-  -- 1. Zwischenrunde
-    k Wertungsrichter: A B C D E
-    s Nr. | LW | TG | WW | SF | Summe
-       100 | ····· | ····· | ····· | ····· | 0
-    *  101 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  103 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       104 | ···D· | A·C·· | ····· | A··D· | 5
-       106 | ····· | ····· | ····· | ····· | 0
-       108 | ····E | ·B·D· | ··C·· | ···DE | 6
-    *  109 | ··CD· | ··C·E | ··CDE | ··C·E | 9
-    *  110 | ABC·E | ABCDE | AB·DE | ABC·· | 16
-    *  111 | ABCDE | AB·D· | AB·DE | ABCDE | 17
-       113 | ·B·DE | ·B··E | ·B··E | ·B··· | 8
-    *  114 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  117 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       118 | ····· | ····· | A···· | ····· | 1
-    *  119 | A···· | ··CD· | ABCD· | A··DE | 10
-       120 | ····· | ····· | ····· | ····· | 0
-       121 | ····· | ····· | ····· | ····· | 0
-    *  122 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       123 | AB··· | ····· | ····· | ·B··· | 3
-    *  124 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       125 | ··C·· | A···· | ··C·· | ··C·· | 4
-    *  127 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       128 | ····· | ····· | ····· | ····· | 0
-    *  131 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       132 | ····· | ····E | ····· | ····· | 1
-    h Je Tanz die Kennungen der Wertungsrichter mit Kreuz (· = kein Kreuz); fett = weiter.
-  -- 2. Zwischenrunde
-    k Wertungsrichter: A B C D E
-    s Nr. | LW | TG | WW | SF | Summe
-    *  101 | ABC·· | ·B·DE | ABCD· | ABCDE | 15
-    *  103 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  109 | ABCD· | ABCDE | A·CDE | ABCDE | 18
-    *  110 | A·CDE | A·CD· | ABC·E | ·BCD· | 14
-       111 | ·BCDE | ABC·E | ·B·DE | A···E | 13
-       114 | ····· | ····· | ····· | ····· | 0
-       117 | ····· | ····· | ····· | ····· | 0
-    *  119 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       122 | ····· | ····· | ····· | ····· | 0
-       124 | ····E | ····· | ····· | ····· | 1
-       127 | ····· | ····· | ····· | ····· | 0
-    *  131 | AB·DE | ABCDE | ABCDE | ABCDE | 19
-    h Je Tanz die Kennungen der Wertungsrichter mit Kreuz (· = kein Kreuz); fett = weiter.
-  -- Endrunde
-    k Wertungsrichter: A B C D E
-    s Nr. | LW | TG | WW | SF | Platz
-       101 | 12342 → 2 | 31323 → 2 | 24242 → 2 | 13223 → 2 | 2
-       103 | 61111 → 1 | 12111 → 1 | 11111 → 1 | 22111 → 1 | 1
-       109 | 56655 → 6 | 55554 → 5 | 53554 → 5 | 55655 → 5 | 5
-       110 | 23223 → 3 | 23432 → 3 | 32333 → 3 | 31332 → 3 | 3
-       119 | 45566 → 5 | 66666 → 6 | 66666 → 6 | 66466 → 6 | 6
-       131 | 34434 → 4 | 44245 → 4 | 45425 → 4 | 44544 → 4 | 4
-    h Je Tanz die Wertungen in WR-Reihenfolge und der Tanzplatz.
+  kopf Wertungstabelle gesamt | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe< Paare: 33
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Namen der Wertungsrichter | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114
+       A) WR A | 4 | 3 | 1 | 4 | 4 | 0 | 4 | 3 | 4 | 4 | 4 | 4 | 0 | 4 | 4
+       B) WR B | 4 | 3 | 0 | 4 | 4 | 1 | 4 | 0 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       C) WR C | 4 | 4 | 0 | 4 | 4 | 1 | 4 | 1 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       D) WR D | 4 | 2 | 0 | 4 | 4 | 0 | 4 | 1 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       E) WR E | 4 | 2 | 0 | 4 | 4 | 1 | 4 | 2 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       Ergebnis der Vorrunde | 20 | 14 | 1 | 20 | 20 | 3 | 20 | 7 | 20 | 20 | 20 | 20 | 4 | 20 | 20
+       Qual. für die 1. Zwischenrunde | X | X |  | X | X |  | X |  | X | X | X | X |  | X | X
+       A) WR A | 0 | 4 |  | 4 | 2 |  | 0 |  | 0 | 0 | 4 | 4 |  | 0 | 4
+       B) WR B | 0 | 4 |  | 4 | 0 |  | 0 |  | 1 | 0 | 4 | 4 |  | 4 | 4
+       C) WR C | 0 | 4 |  | 4 | 1 |  | 0 |  | 1 | 4 | 3 | 2 |  | 0 | 4
+       D) WR D | 0 | 4 |  | 4 | 2 |  | 0 |  | 2 | 2 | 2 | 4 |  | 1 | 4
+       E) WR E | 0 | 4 |  | 4 | 0 |  | 0 |  | 2 | 3 | 3 | 3 |  | 3 | 4
+       Ergebnis der 1. Zwischenrunde | 0 | 20 |  | 20 | 5 |  | 0 |  | 6 | 9 | 16 | 17 |  | 8 | 20
+       Qual. für die 2. Zwischenrunde |  | X |  | X |  |  |  |  |  | X | X | X |  |  | X
+       A) WR A |  | 3 |  | 4 |  |  |  |  |  | 4 | 3 | 2 |  |  | 0
+       B) WR B |  | 4 |  | 4 |  |  |  |  |  | 3 | 2 | 3 |  |  | 0
+       C) WR C |  | 3 |  | 4 |  |  |  |  |  | 4 | 4 | 2 |  |  | 0
+       D) WR D |  | 3 |  | 4 |  |  |  |  |  | 4 | 3 | 2 |  |  | 0
+       E) WR E |  | 2 |  | 4 |  |  |  |  |  | 3 | 2 | 4 |  |  | 0
+       Ergebnis der 2. Zwischenrunde |  | 15 |  | 20 |  |  |  |  |  | 18 | 14 | 13 |  |  | 0
+       Qual. für die Endrunde |  | X |  | X |  |  |  |  |  | X | X |  |  |  | 
+       Ergebnis der Endrunde |  | 8 |  | 4 |  |  |  |  |  | 21 | 12 |  |  |  | 
+       Platz von | 20 | 2 | 31 | 1 | 15 | 29 | 20 | 25 | 14 | 5 | 3 | 7 | 28 | 13 | 9
+       Platz bis | 24 |  | 32 |  |  | 30 | 24 |  |  |  |  |  |  |  | 12
+       Geschlagene Paare | 9 | 31 | 1 | 32 | 18 | 3 | 9 | 8 | 19 | 28 | 30 | 26 | 5 | 20 | 21
+  --  [neue Seite]
+    s Namen der Wertungsrichter | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129
+       A) WR A | 1 | 1 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2
+       B) WR B | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0
+       C) WR C | 1 | 0 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0
+       D) WR D | 1 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1
+       E) WR E | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2
+       Ergebnis der Vorrunde | 3 | 1 | 20 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5
+       Qual. für die 1. Zwischenrunde |  |  | X | X | X | X | X | X | X | X | X |  | X | X | 
+       A) WR A |  |  | 4 | 1 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 | 
+       B) WR B |  |  | 4 | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 | 
+       C) WR C |  |  | 4 | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 | 
+       D) WR D |  |  | 4 | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 | 
+       E) WR E |  |  | 4 | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 | 
+       Ergebnis der 1. Zwischenrunde |  |  | 20 | 1 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 | 
+       Qual. für die 2. Zwischenrunde |  |  | X |  | X |  |  | X |  | X |  |  | X |  | 
+       A) WR A |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       B) WR B |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       C) WR C |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       D) WR D |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       E) WR E |  |  | 0 |  | 4 |  |  | 0 |  | 1 |  |  | 0 |  | 
+       Ergebnis der 2. Zwischenrunde |  |  | 0 |  | 20 |  |  | 0 |  | 1 |  |  | 0 |  | 
+       Qual. für die Endrunde |  |  |  |  | X |  |  |  |  |  |  |  |  |  | 
+       Ergebnis der Endrunde |  |  |  |  | 23 |  |  |  |  |  |  |  |  |  | 
+       Platz von | 29 | 31 | 9 | 18 | 6 | 20 | 20 | 9 | 17 | 8 | 16 | 33 | 9 | 20 | 26
+       Platz bis | 30 | 32 | 12 | 19 |  | 24 | 24 | 12 |  |  |  |  | 12 | 24 | 27
+       Geschlagene Paare | 3 | 1 | 21 | 14 | 27 | 9 | 9 | 21 | 16 | 25 | 17 | 0 | 21 | 9 | 6
+  --  [neue Seite]
+    s Namen der Wertungsrichter | 130 | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  | 
+       A) WR A | 0 | 4 | 2
+       B) WR B | 2 | 4 | 3
+       C) WR C | 1 | 4 | 3
+       D) WR D | 2 | 4 | 2
+       E) WR E | 0 | 4 | 3
+       Ergebnis der Vorrunde | 5 | 20 | 13
+       Qual. für die 1. Zwischenrunde |  | X | X
+       A) WR A |  | 4 | 0
+       B) WR B |  | 4 | 0
+       C) WR C |  | 4 | 0
+       D) WR D |  | 4 | 0
+       E) WR E |  | 4 | 1
+       Ergebnis der 1. Zwischenrunde |  | 20 | 1
+       Qual. für die 2. Zwischenrunde |  | X | 
+       A) WR A |  | 4 | 
+       B) WR B |  | 4 | 
+       C) WR C |  | 3 | 
+       D) WR D |  | 4 | 
+       E) WR E |  | 4 | 
+       Ergebnis der 2. Zwischenrunde |  | 19 | 
+       Qual. für die Endrunde |  | X | 
+       Ergebnis der Endrunde |  | 16 | 
+       Platz von | 26 | 4 | 18
+       Platz bis | 27 |  | 19
+       Geschlagene Paare | 6 | 29 | 14
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en wertungstabelle-gesamt
-  kopf Complete marking sheet | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | quer
-  -- First round
-    k Adjudicators: A B C D E
-    s No. | LW | TG | WW | SF | Total
-    *  100 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  101 | A·CDE | ABCDE | ABC·· | ·BC·· | 14
-       102 | ····· | ····· | ····· | A···· | 1
-    *  103 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  104 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       105 | ·B··E | ··C·· | ····· | ····· | 3
-    *  106 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       107 | ····· | A··DE | A···· | A·C·E | 7
-    *  108 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  109 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  110 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  111 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       112 | ····· | ···D· | ··C·E | ·B··· | 4
-    *  113 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  114 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       115 | ····· | A·C·· | ···D· | ····· | 3
-       116 | ····· | ····· | A···· | ····· | 1
-    *  117 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  118 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  119 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  120 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  121 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  122 | ABCDE | ·B·DE | ABCDE | ABCDE | 18
-    *  123 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  124 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  125 | AB·DE | AB··E | ·BCD· | ABCDE | 15
-       126 | ····· | ····· | ····· | ····· | 0
-    *  127 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  128 | ·BCD· | ··C·· | ···DE | ABCDE | 11
-       129 | A···E | A··D· | ····E | ····· | 5
-       130 | ··C·· | ·B··· | ·B·D· | ···D· | 5
-    *  131 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  132 | ABCD· | ·BC·E | ABC·E | ···DE | 13
-    h Per dance the codes of the adjudicators who marked the couple (· = no mark); bold = qualified.
-  -- Intermediate round 1
-    k Adjudicators: A B C D E
-    s No. | LW | TG | WW | SF | Total
-       100 | ····· | ····· | ····· | ····· | 0
-    *  101 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  103 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       104 | ···D· | A·C·· | ····· | A··D· | 5
-       106 | ····· | ····· | ····· | ····· | 0
-       108 | ····E | ·B·D· | ··C·· | ···DE | 6
-    *  109 | ··CD· | ··C·E | ··CDE | ··C·E | 9
-    *  110 | ABC·E | ABCDE | AB·DE | ABC·· | 16
-    *  111 | ABCDE | AB·D· | AB·DE | ABCDE | 17
-       113 | ·B·DE | ·B··E | ·B··E | ·B··· | 8
-    *  114 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  117 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       118 | ····· | ····· | A···· | ····· | 1
-    *  119 | A···· | ··CD· | ABCD· | A··DE | 10
-       120 | ····· | ····· | ····· | ····· | 0
-       121 | ····· | ····· | ····· | ····· | 0
-    *  122 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       123 | AB··· | ····· | ····· | ·B··· | 3
-    *  124 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       125 | ··C·· | A···· | ··C·· | ··C·· | 4
-    *  127 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       128 | ····· | ····· | ····· | ····· | 0
-    *  131 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       132 | ····· | ····E | ····· | ····· | 1
-    h Per dance the codes of the adjudicators who marked the couple (· = no mark); bold = qualified.
-  -- Semi-final
-    k Adjudicators: A B C D E
-    s No. | LW | TG | WW | SF | Total
-    *  101 | ABC·· | ·B·DE | ABCD· | ABCDE | 15
-    *  103 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-    *  109 | ABCD· | ABCDE | A·CDE | ABCDE | 18
-    *  110 | A·CDE | A·CD· | ABC·E | ·BCD· | 14
-       111 | ·BCDE | ABC·E | ·B·DE | A···E | 13
-       114 | ····· | ····· | ····· | ····· | 0
-       117 | ····· | ····· | ····· | ····· | 0
-    *  119 | ABCDE | ABCDE | ABCDE | ABCDE | 20
-       122 | ····· | ····· | ····· | ····· | 0
-       124 | ····E | ····· | ····· | ····· | 1
-       127 | ····· | ····· | ····· | ····· | 0
-    *  131 | AB·DE | ABCDE | ABCDE | ABCDE | 19
-    h Per dance the codes of the adjudicators who marked the couple (· = no mark); bold = qualified.
-  -- Final
-    k Adjudicators: A B C D E
-    s No. | LW | TG | WW | SF | Place
-       101 | 12342 → 2 | 31323 → 2 | 24242 → 2 | 13223 → 2 | 2
-       103 | 61111 → 1 | 12111 → 1 | 11111 → 1 | 22111 → 1 | 1
-       109 | 56655 → 6 | 55554 → 5 | 53554 → 5 | 55655 → 5 | 5
-       110 | 23223 → 3 | 23432 → 3 | 32333 → 3 | 31332 → 3 | 3
-       119 | 45566 → 5 | 66666 → 6 | 66666 → 6 | 66466 → 6 | 6
-       131 | 34434 → 4 | 44245 → 4 | 45425 → 4 | 44544 → 4 | 4
-    h Per dance the marks in adjudicator order and the place in the dance.
+  kopf Complete marking sheet | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe< Couples: 33
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 
+    s Names of adjudicators | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114
+       A) WR A | 4 | 3 | 1 | 4 | 4 | 0 | 4 | 3 | 4 | 4 | 4 | 4 | 0 | 4 | 4
+       B) WR B | 4 | 3 | 0 | 4 | 4 | 1 | 4 | 0 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       C) WR C | 4 | 4 | 0 | 4 | 4 | 1 | 4 | 1 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       D) WR D | 4 | 2 | 0 | 4 | 4 | 0 | 4 | 1 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       E) WR E | 4 | 2 | 0 | 4 | 4 | 1 | 4 | 2 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       Result of the First round | 20 | 14 | 1 | 20 | 20 | 3 | 20 | 7 | 20 | 20 | 20 | 20 | 4 | 20 | 20
+       Qual. for the Intermediate round 1 | X | X |  | X | X |  | X |  | X | X | X | X |  | X | X
+       A) WR A | 0 | 4 |  | 4 | 2 |  | 0 |  | 0 | 0 | 4 | 4 |  | 0 | 4
+       B) WR B | 0 | 4 |  | 4 | 0 |  | 0 |  | 1 | 0 | 4 | 4 |  | 4 | 4
+       C) WR C | 0 | 4 |  | 4 | 1 |  | 0 |  | 1 | 4 | 3 | 2 |  | 0 | 4
+       D) WR D | 0 | 4 |  | 4 | 2 |  | 0 |  | 2 | 2 | 2 | 4 |  | 1 | 4
+       E) WR E | 0 | 4 |  | 4 | 0 |  | 0 |  | 2 | 3 | 3 | 3 |  | 3 | 4
+       Result of the Intermediate round 1 | 0 | 20 |  | 20 | 5 |  | 0 |  | 6 | 9 | 16 | 17 |  | 8 | 20
+       Qual. for the Semi-final |  | X |  | X |  |  |  |  |  | X | X | X |  |  | X
+       A) WR A |  | 3 |  | 4 |  |  |  |  |  | 4 | 3 | 2 |  |  | 0
+       B) WR B |  | 4 |  | 4 |  |  |  |  |  | 3 | 2 | 3 |  |  | 0
+       C) WR C |  | 3 |  | 4 |  |  |  |  |  | 4 | 4 | 2 |  |  | 0
+       D) WR D |  | 3 |  | 4 |  |  |  |  |  | 4 | 3 | 2 |  |  | 0
+       E) WR E |  | 2 |  | 4 |  |  |  |  |  | 3 | 2 | 4 |  |  | 0
+       Result of the Semi-final |  | 15 |  | 20 |  |  |  |  |  | 18 | 14 | 13 |  |  | 0
+       Qual. for the Final |  | X |  | X |  |  |  |  |  | X | X |  |  |  | 
+       Result of the Final |  | 8 |  | 4 |  |  |  |  |  | 21 | 12 |  |  |  | 
+       Place from | 20 | 2 | 31 | 1 | 15 | 29 | 20 | 25 | 14 | 5 | 3 | 7 | 28 | 13 | 9
+       Place to | 24 |  | 32 |  |  | 30 | 24 |  |  |  |  |  |  |  | 12
+       Couples beaten | 9 | 31 | 1 | 32 | 18 | 3 | 9 | 8 | 19 | 28 | 30 | 26 | 5 | 20 | 21
+  --  [neue Seite]
+    s Names of adjudicators | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129
+       A) WR A | 1 | 1 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2
+       B) WR B | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0
+       C) WR C | 1 | 0 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0
+       D) WR D | 1 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1
+       E) WR E | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2
+       Result of the First round | 3 | 1 | 20 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5
+       Qual. for the Intermediate round 1 |  |  | X | X | X | X | X | X | X | X | X |  | X | X | 
+       A) WR A |  |  | 4 | 1 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 | 
+       B) WR B |  |  | 4 | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 | 
+       C) WR C |  |  | 4 | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 | 
+       D) WR D |  |  | 4 | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 | 
+       E) WR E |  |  | 4 | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 | 
+       Result of the Intermediate round 1 |  |  | 20 | 1 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 | 
+       Qual. for the Semi-final |  |  | X |  | X |  |  | X |  | X |  |  | X |  | 
+       A) WR A |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       B) WR B |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       C) WR C |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       D) WR D |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       E) WR E |  |  | 0 |  | 4 |  |  | 0 |  | 1 |  |  | 0 |  | 
+       Result of the Semi-final |  |  | 0 |  | 20 |  |  | 0 |  | 1 |  |  | 0 |  | 
+       Qual. for the Final |  |  |  |  | X |  |  |  |  |  |  |  |  |  | 
+       Result of the Final |  |  |  |  | 23 |  |  |  |  |  |  |  |  |  | 
+       Place from | 29 | 31 | 9 | 18 | 6 | 20 | 20 | 9 | 17 | 8 | 16 | 33 | 9 | 20 | 26
+       Place to | 30 | 32 | 12 | 19 |  | 24 | 24 | 12 |  |  |  |  | 12 | 24 | 27
+       Couples beaten | 3 | 1 | 21 | 14 | 27 | 9 | 9 | 21 | 16 | 25 | 17 | 0 | 21 | 9 | 6
+  --  [neue Seite]
+    s Names of adjudicators | 130 | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  | 
+       A) WR A | 0 | 4 | 2
+       B) WR B | 2 | 4 | 3
+       C) WR C | 1 | 4 | 3
+       D) WR D | 2 | 4 | 2
+       E) WR E | 0 | 4 | 3
+       Result of the First round | 5 | 20 | 13
+       Qual. for the Intermediate round 1 |  | X | X
+       A) WR A |  | 4 | 0
+       B) WR B |  | 4 | 0
+       C) WR C |  | 4 | 0
+       D) WR D |  | 4 | 0
+       E) WR E |  | 4 | 1
+       Result of the Intermediate round 1 |  | 20 | 1
+       Qual. for the Semi-final |  | X | 
+       A) WR A |  | 4 | 
+       B) WR B |  | 4 | 
+       C) WR C |  | 3 | 
+       D) WR D |  | 4 | 
+       E) WR E |  | 4 | 
+       Result of the Semi-final |  | 19 | 
+       Qual. for the Final |  | X | 
+       Result of the Final |  | 16 | 
+       Place from | 26 | 4 | 18
+       Place to | 27 |  | 19
+       Couples beaten | 6 | 29 | 14
+    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de qualifikation
   kopf Qualifikationsübersicht | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Vorrunde → 1. Zwischenrunde
     k 33 Paare, Kreuzvorgabe 24, weiter: 24 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
@@ -1621,6 +1858,12 @@
        127 |  |  | 0 | ausgeschieden 9.–12.
 === turnier 0 en qualifikation
   kopf Qualification overview | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- First round → Intermediate round 1
     k 33 couples, marks required 24, qualified: 24 couples
     s No. | Couple | Club | Marks | Result
@@ -1701,6 +1944,12 @@
        127 |  |  | 0 | eliminated 9–12
 === turnier 0 de deckblatt
   kopf Deckblatt | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Standard
     k am Montag, dem 01.06.2026
     k Zufall
@@ -1730,6 +1979,12 @@
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en deckblatt
   kopf Cover sheet | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- Standard
     k on Monday, 1 Jun 2026
     k Zufall
@@ -1759,6 +2014,12 @@
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de urkunden
   kopf Urkunden | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   seite
     f Urkunde
     f Vergleichslauf
@@ -1992,6 +2253,12 @@
     f Turnierleiter
 === turnier 0 en urkunden
   kopf Certificates | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   seite
     f Certificate
     f Vergleichslauf
@@ -2225,6 +2492,12 @@
     f Tournament Director
 === turnier 0 de startnummern-a5
   kopf Startnummern | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   seite
     f 100
     f 101
@@ -2277,6 +2550,12 @@
     f 132
 === turnier 0 en startnummern-a5
   kopf Start numbers | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   seite
     f 100
     f 101
@@ -2351,6 +2630,12 @@
   fehler An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.
 === turnier 0 de siegerehrung
   kopf Siegerehrungsliste | Vergleichslauf | 01.06.2026 |  | Zufall | Endrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Platz | Nr. | Paar | Verein
        6. | 119 |  | 
@@ -2362,6 +2647,12 @@
     h Siegerehrung vom letzten Endrundenplatz zu Platz 1.
 === turnier 0 en siegerehrung
   kopf Award ceremony list | Vergleichslauf | 1 Jun 2026 |  | Zufall | Final | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- 
     s Place | No. | Couple | Club
        6 | 119 |  | 
@@ -2373,6 +2664,12 @@
     h Award ceremony from the last place in the final to 1st place.
 === runde 0/0 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.06.2026 |  | Zufall | Vorrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein
        100 |  | 
@@ -2410,6 +2707,12 @@
     h Reihenfolge nach Startnummer. 32 Paare. Ohne Wertungen und Plätze.
 === runde 0/1 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein
        100 |  | 
@@ -2439,6 +2742,12 @@
     h Reihenfolge nach Startnummer. 24 Paare. Ohne Wertungen und Plätze.
 === runde 0/2 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.06.2026 |  | Zufall | 2. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein
        101 |  | 
@@ -2456,6 +2765,12 @@
     h Reihenfolge nach Startnummer. 12 Paare. Ohne Wertungen und Plätze.
 === runde 0/3 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.06.2026 |  | Zufall | Endrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein
        101 |  | 
@@ -2494,6 +2809,974 @@
   -- Offene Beträge
     k Keine offenen Beträge.
     h Abrechnung ohne Unterschrift; maßgeblich sind die gespeicherten Buchungen.
+=== turnier 0 de individuelle-wertungen
+  kopf Individuelle Wertungen | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 100) 
+    k Zufall · 01.06.2026
+    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 9
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 101) 
+    k Zufall · 01.06.2026
+    k Platz: 2. von 33 Paaren · geschlagene Paare: 31
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxx- | -xxx | xxxx | xx-- | xx-- | 14
+       1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       2. Zwischenrunde |  | x-xx | xxxx | x-xx | -xxx | -x-x | 15
+       Endrunde | LW | 1 | 2 | 3 | 4 | 2 | 2
+        | TG | 3 | 1 | 3 | 2 | 3 | 2
+        | WW | 2 | 4 | 2 | 4 | 2 | 2
+        | SF | 1 | 3 | 2 | 2 | 3 | 2
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 102) 
+    k Zufall · 01.06.2026
+    k Platz: 31.–32. von 33 Paaren · geschlagene Paare: 1
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | ---x | ---- | ---- | ---- | ---- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 103) 
+    k Zufall · 01.06.2026
+    k Platz: 1. von 33 Paaren · geschlagene Paare: 32
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       2. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Endrunde | LW | 6 | 1 | 1 | 1 | 1 | 1
+        | TG | 1 | 2 | 1 | 1 | 1 | 1
+        | WW | 1 | 1 | 1 | 1 | 1 | 1
+        | SF | 2 | 2 | 1 | 1 | 1 | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 104) 
+    k Zufall · 01.06.2026
+    k Platz: 15. von 33 Paaren · geschlagene Paare: 18
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | -x-x | ---- | -x-- | x--x | ---- | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 105) 
+    k Zufall · 01.06.2026
+    k Platz: 29.–30. von 33 Paaren · geschlagene Paare: 3
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | ---- | x--- | -x-- | ---- | x--- | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 106) 
+    k Zufall · 01.06.2026
+    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 9
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 107) 
+    k Zufall · 01.06.2026
+    k Platz: 25. von 33 Paaren · geschlagene Paare: 8
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | -xxx | ---- | ---x | -x-- | -x-x | 7
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 108) 
+    k Zufall · 01.06.2026
+    k Platz: 14. von 33 Paaren · geschlagene Paare: 19
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | ---- | -x-- | --x- | -x-x | x--x | 6
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 109) 
+    k Zufall · 01.06.2026
+    k Platz: 5. von 33 Paaren · geschlagene Paare: 28
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | ---- | ---- | xxxx | x-x- | -xxx | 9
+       2. Zwischenrunde |  | xxxx | xx-x | xxxx | xxxx | -xxx | 18
+       Endrunde | LW | 5 | 6 | 6 | 5 | 5 | 6
+        | TG | 5 | 5 | 5 | 5 | 4 | 5
+        | WW | 5 | 3 | 5 | 5 | 4 | 5
+        | SF | 5 | 5 | 6 | 5 | 5 | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 110) 
+    k Zufall · 01.06.2026
+    k Platz: 3. von 33 Paaren · geschlagene Paare: 30
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | xxxx | xxxx | xx-x | -xx- | xxx- | 16
+       2. Zwischenrunde |  | xxx- | --xx | xxxx | xx-x | x-x- | 14
+       Endrunde | LW | 2 | 3 | 2 | 2 | 3 | 3
+        | TG | 2 | 3 | 4 | 3 | 2 | 3
+        | WW | 3 | 2 | 3 | 3 | 3 | 3
+        | SF | 3 | 1 | 3 | 3 | 2 | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 111) 
+    k Zufall · 01.06.2026
+    k Platz: 7. von 33 Paaren · geschlagene Paare: 26
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | xxxx | xxxx | x--x | xxxx | x-xx | 17
+       2. Zwischenrunde |  | -x-x | xxx- | xx-- | x-x- | xxxx | 13
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 112) 
+    k Zufall · 01.06.2026
+    k Platz: 28. von 33 Paaren · geschlagene Paare: 5
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | ---- | ---x | --x- | -x-- | --x- | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 113) 
+    k Zufall · 01.06.2026
+    k Platz: 13. von 33 Paaren · geschlagene Paare: 20
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | ---- | xxxx | ---- | x--- | xxx- | 8
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 114) 
+    k Zufall · 01.06.2026
+    k Platz: 9.–12. von 33 Paaren · geschlagene Paare: 21
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       2. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 115) 
+    k Zufall · 01.06.2026
+    k Platz: 29.–30. von 33 Paaren · geschlagene Paare: 3
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | -x-- | ---- | -x-- | --x- | ---- | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 116) 
+    k Zufall · 01.06.2026
+    k Platz: 31.–32. von 33 Paaren · geschlagene Paare: 1
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | --x- | ---- | ---- | ---- | ---- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 117) 
+    k Zufall · 01.06.2026
+    k Platz: 9.–12. von 33 Paaren · geschlagene Paare: 21
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       2. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 118) 
+    k Zufall · 01.06.2026
+    k Platz: 18.–19. von 33 Paaren · geschlagene Paare: 14
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | --x- | ---- | ---- | ---- | ---- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 119) 
+    k Zufall · 01.06.2026
+    k Platz: 6. von 33 Paaren · geschlagene Paare: 27
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | x-xx | --x- | -xx- | -xxx | ---x | 10
+       2. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Endrunde | LW | 4 | 5 | 5 | 6 | 6 | 5
+        | TG | 6 | 6 | 6 | 6 | 6 | 6
+        | WW | 6 | 6 | 6 | 6 | 6 | 6
+        | SF | 6 | 6 | 4 | 6 | 6 | 6
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 120) 
+    k Zufall · 01.06.2026
+    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 9
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 121) 
+    k Zufall · 01.06.2026
+    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 9
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 122) 
+    k Zufall · 01.06.2026
+    k Platz: 9.–12. von 33 Paaren · geschlagene Paare: 21
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | x-xx | xxxx | x-xx | xxxx | xxxx | 18
+       1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       2. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 123) 
+    k Zufall · 01.06.2026
+    k Platz: 17. von 33 Paaren · geschlagene Paare: 16
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | x--- | x--x | ---- | ---- | ---- | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 124) 
+    k Zufall · 01.06.2026
+    k Platz: 8. von 33 Paaren · geschlagene Paare: 25
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       2. Zwischenrunde |  | ---- | ---- | ---- | ---- | x--- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 125) 
+    k Zufall · 01.06.2026
+    k Platz: 16. von 33 Paaren · geschlagene Paare: 17
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xx-x | xxxx | --xx | x-xx | xx-x | 15
+       1. Zwischenrunde |  | -x-- | ---- | x-xx | ---- | ---- | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 126) 
+    k Zufall · 01.06.2026
+    k Platz: 33. von 33 Paaren · geschlagene Paare: 0
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 127) 
+    k Zufall · 01.06.2026
+    k Platz: 9.–12. von 33 Paaren · geschlagene Paare: 21
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       2. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 128) 
+    k Zufall · 01.06.2026
+    k Platz: 20.–24. von 33 Paaren · geschlagene Paare: 9
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | ---x | x--x | xx-x | x-xx | --xx | 11
+       1. Zwischenrunde |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 129) 
+    k Zufall · 01.06.2026
+    k Platz: 26.–27. von 33 Paaren · geschlagene Paare: 6
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xx-- | ---- | ---- | -x-- | x-x- | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 130) 
+    k Zufall · 01.06.2026
+    k Platz: 26.–27. von 33 Paaren · geschlagene Paare: 6
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | ---- | -xx- | x--- | --xx | ---- | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 131) 
+    k Zufall · 01.06.2026
+    k Platz: 4. von 33 Paaren · geschlagene Paare: 29
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       1. Zwischenrunde |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       2. Zwischenrunde |  | xxxx | xxxx | -xxx | xxxx | xxxx | 19
+       Endrunde | LW | 3 | 4 | 4 | 3 | 4 | 4
+        | TG | 4 | 4 | 2 | 4 | 5 | 4
+        | WW | 4 | 5 | 4 | 2 | 5 | 4
+        | SF | 4 | 4 | 5 | 4 | 4 | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 132) 
+    k Zufall · 01.06.2026
+    k Platz: 18.–19. von 33 Paaren · geschlagene Paare: 14
+    s Runde | Tanz | A | B | C | D | E | Summe
+       Vorrunde |  | x-x- | xxx- | xxx- | x--x | -xxx | 13
+       1. Zwischenrunde |  | ---- | ---- | ---- | ---- | -x-- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+=== turnier 0 en individuelle-wertungen
+  kopf Individual marks | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 100) 
+    k Zufall · 1 Jun 2026
+    k Place: 20–24 of 33 couples · couples beaten: 9
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 101) 
+    k Zufall · 1 Jun 2026
+    k Place: 2 of 33 couples · couples beaten: 31
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxx- | -xxx | xxxx | xx-- | xx-- | 14
+       Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Semi-final |  | x-xx | xxxx | x-xx | -xxx | -x-x | 15
+       Final | LW | 1 | 2 | 3 | 4 | 2 | 2
+        | TG | 3 | 1 | 3 | 2 | 3 | 2
+        | WW | 2 | 4 | 2 | 4 | 2 | 2
+        | SF | 1 | 3 | 2 | 2 | 3 | 2
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 102) 
+    k Zufall · 1 Jun 2026
+    k Place: 31–32 of 33 couples · couples beaten: 1
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | ---x | ---- | ---- | ---- | ---- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 103) 
+    k Zufall · 1 Jun 2026
+    k Place: 1 of 33 couples · couples beaten: 32
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Semi-final |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Final | LW | 6 | 1 | 1 | 1 | 1 | 1
+        | TG | 1 | 2 | 1 | 1 | 1 | 1
+        | WW | 1 | 1 | 1 | 1 | 1 | 1
+        | SF | 2 | 2 | 1 | 1 | 1 | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 104) 
+    k Zufall · 1 Jun 2026
+    k Place: 15 of 33 couples · couples beaten: 18
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | -x-x | ---- | -x-- | x--x | ---- | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 105) 
+    k Zufall · 1 Jun 2026
+    k Place: 29–30 of 33 couples · couples beaten: 3
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | ---- | x--- | -x-- | ---- | x--- | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 106) 
+    k Zufall · 1 Jun 2026
+    k Place: 20–24 of 33 couples · couples beaten: 9
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 107) 
+    k Zufall · 1 Jun 2026
+    k Place: 25 of 33 couples · couples beaten: 8
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | -xxx | ---- | ---x | -x-- | -x-x | 7
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 108) 
+    k Zufall · 1 Jun 2026
+    k Place: 14 of 33 couples · couples beaten: 19
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | ---- | -x-- | --x- | -x-x | x--x | 6
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 109) 
+    k Zufall · 1 Jun 2026
+    k Place: 5 of 33 couples · couples beaten: 28
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | ---- | ---- | xxxx | x-x- | -xxx | 9
+       Semi-final |  | xxxx | xx-x | xxxx | xxxx | -xxx | 18
+       Final | LW | 5 | 6 | 6 | 5 | 5 | 6
+        | TG | 5 | 5 | 5 | 5 | 4 | 5
+        | WW | 5 | 3 | 5 | 5 | 4 | 5
+        | SF | 5 | 5 | 6 | 5 | 5 | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 110) 
+    k Zufall · 1 Jun 2026
+    k Place: 3 of 33 couples · couples beaten: 30
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | xxxx | xxxx | xx-x | -xx- | xxx- | 16
+       Semi-final |  | xxx- | --xx | xxxx | xx-x | x-x- | 14
+       Final | LW | 2 | 3 | 2 | 2 | 3 | 3
+        | TG | 2 | 3 | 4 | 3 | 2 | 3
+        | WW | 3 | 2 | 3 | 3 | 3 | 3
+        | SF | 3 | 1 | 3 | 3 | 2 | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 111) 
+    k Zufall · 1 Jun 2026
+    k Place: 7 of 33 couples · couples beaten: 26
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | xxxx | xxxx | x--x | xxxx | x-xx | 17
+       Semi-final |  | -x-x | xxx- | xx-- | x-x- | xxxx | 13
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 112) 
+    k Zufall · 1 Jun 2026
+    k Place: 28 of 33 couples · couples beaten: 5
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | ---- | ---x | --x- | -x-- | --x- | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 113) 
+    k Zufall · 1 Jun 2026
+    k Place: 13 of 33 couples · couples beaten: 20
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | ---- | xxxx | ---- | x--- | xxx- | 8
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 114) 
+    k Zufall · 1 Jun 2026
+    k Place: 9–12 of 33 couples · couples beaten: 21
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Semi-final |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 115) 
+    k Zufall · 1 Jun 2026
+    k Place: 29–30 of 33 couples · couples beaten: 3
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | -x-- | ---- | -x-- | --x- | ---- | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 116) 
+    k Zufall · 1 Jun 2026
+    k Place: 31–32 of 33 couples · couples beaten: 1
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | --x- | ---- | ---- | ---- | ---- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 117) 
+    k Zufall · 1 Jun 2026
+    k Place: 9–12 of 33 couples · couples beaten: 21
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Semi-final |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 118) 
+    k Zufall · 1 Jun 2026
+    k Place: 18–19 of 33 couples · couples beaten: 14
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | --x- | ---- | ---- | ---- | ---- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 119) 
+    k Zufall · 1 Jun 2026
+    k Place: 6 of 33 couples · couples beaten: 27
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | x-xx | --x- | -xx- | -xxx | ---x | 10
+       Semi-final |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Final | LW | 4 | 5 | 5 | 6 | 6 | 5
+        | TG | 6 | 6 | 6 | 6 | 6 | 6
+        | WW | 6 | 6 | 6 | 6 | 6 | 6
+        | SF | 6 | 6 | 4 | 6 | 6 | 6
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 120) 
+    k Zufall · 1 Jun 2026
+    k Place: 20–24 of 33 couples · couples beaten: 9
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 121) 
+    k Zufall · 1 Jun 2026
+    k Place: 20–24 of 33 couples · couples beaten: 9
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 122) 
+    k Zufall · 1 Jun 2026
+    k Place: 9–12 of 33 couples · couples beaten: 21
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | x-xx | xxxx | x-xx | xxxx | xxxx | 18
+       Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Semi-final |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 123) 
+    k Zufall · 1 Jun 2026
+    k Place: 17 of 33 couples · couples beaten: 16
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | x--- | x--x | ---- | ---- | ---- | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 124) 
+    k Zufall · 1 Jun 2026
+    k Place: 8 of 33 couples · couples beaten: 25
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Semi-final |  | ---- | ---- | ---- | ---- | x--- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 125) 
+    k Zufall · 1 Jun 2026
+    k Place: 16 of 33 couples · couples beaten: 17
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xx-x | xxxx | --xx | x-xx | xx-x | 15
+       Intermediate round 1 |  | -x-- | ---- | x-xx | ---- | ---- | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 126) 
+    k Zufall · 1 Jun 2026
+    k Place: 33 of 33 couples · couples beaten: 0
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 127) 
+    k Zufall · 1 Jun 2026
+    k Place: 9–12 of 33 couples · couples beaten: 21
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Semi-final |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 128) 
+    k Zufall · 1 Jun 2026
+    k Place: 20–24 of 33 couples · couples beaten: 9
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | ---x | x--x | xx-x | x-xx | --xx | 11
+       Intermediate round 1 |  | ---- | ---- | ---- | ---- | ---- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 129) 
+    k Zufall · 1 Jun 2026
+    k Place: 26–27 of 33 couples · couples beaten: 6
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xx-- | ---- | ---- | -x-- | x-x- | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 130) 
+    k Zufall · 1 Jun 2026
+    k Place: 26–27 of 33 couples · couples beaten: 6
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | ---- | -xx- | x--- | --xx | ---- | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 131) 
+    k Zufall · 1 Jun 2026
+    k Place: 4 of 33 couples · couples beaten: 29
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Intermediate round 1 |  | xxxx | xxxx | xxxx | xxxx | xxxx | 20
+       Semi-final |  | xxxx | xxxx | -xxx | xxxx | xxxx | 19
+       Final | LW | 3 | 4 | 4 | 3 | 4 | 4
+        | TG | 4 | 4 | 2 | 4 | 5 | 4
+        | WW | 4 | 5 | 4 | 2 | 5 | 4
+        | SF | 4 | 4 | 5 | 4 | 4 | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+  -- 132) 
+    k Zufall · 1 Jun 2026
+    k Place: 18–19 of 33 couples · couples beaten: 14
+    s Round | Dance | A | B | C | D | E | Total
+       First round |  | x-x- | xxx- | xxx- | x--x | -xxx | 13
+       Intermediate round 1 |  | ---- | ---- | ---- | ---- | -x-- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E
+=== turnier 0 de wertungstabelle-vorlaeufig
+  kopf Vorläufige Wertungstabelle | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe< Paare: 33
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Namen der Wertungsrichter | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114
+       A) WR A | 4 | 3 | 1 | 4 | 4 | 0 | 4 | 3 | 4 | 4 | 4 | 4 | 0 | 4 | 4
+       B) WR B | 4 | 3 | 0 | 4 | 4 | 1 | 4 | 0 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       C) WR C | 4 | 4 | 0 | 4 | 4 | 1 | 4 | 1 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       D) WR D | 4 | 2 | 0 | 4 | 4 | 0 | 4 | 1 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       E) WR E | 4 | 2 | 0 | 4 | 4 | 1 | 4 | 2 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       Ergebnis der Vorrunde | 20 | 14 | 1 | 20 | 20 | 3 | 20 | 7 | 20 | 20 | 20 | 20 | 4 | 20 | 20
+       Qual. für die 1. Zwischenrunde | X | X |  | X | X |  | X |  | X | X | X | X |  | X | X
+       A) WR A | 0 | 4 |  | 4 | 2 |  | 0 |  | 0 | 0 | 4 | 4 |  | 0 | 4
+       B) WR B | 0 | 4 |  | 4 | 0 |  | 0 |  | 1 | 0 | 4 | 4 |  | 4 | 4
+       C) WR C | 0 | 4 |  | 4 | 1 |  | 0 |  | 1 | 4 | 3 | 2 |  | 0 | 4
+       D) WR D | 0 | 4 |  | 4 | 2 |  | 0 |  | 2 | 2 | 2 | 4 |  | 1 | 4
+       E) WR E | 0 | 4 |  | 4 | 0 |  | 0 |  | 2 | 3 | 3 | 3 |  | 3 | 4
+       Ergebnis der 1. Zwischenrunde | 0 | 20 |  | 20 | 5 |  | 0 |  | 6 | 9 | 16 | 17 |  | 8 | 20
+       Qual. für die 2. Zwischenrunde |  | X |  | X |  |  |  |  |  | X | X | X |  |  | X
+       A) WR A |  | 3 |  | 4 |  |  |  |  |  | 4 | 3 | 2 |  |  | 0
+       B) WR B |  | 4 |  | 4 |  |  |  |  |  | 3 | 2 | 3 |  |  | 0
+       C) WR C |  | 3 |  | 4 |  |  |  |  |  | 4 | 4 | 2 |  |  | 0
+       D) WR D |  | 3 |  | 4 |  |  |  |  |  | 4 | 3 | 2 |  |  | 0
+       E) WR E |  | 2 |  | 4 |  |  |  |  |  | 3 | 2 | 4 |  |  | 0
+       Ergebnis der 2. Zwischenrunde |  | 15 |  | 20 |  |  |  |  |  | 18 | 14 | 13 |  |  | 0
+  --  [neue Seite]
+    s Namen der Wertungsrichter | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129
+       A) WR A | 1 | 1 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2
+       B) WR B | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0
+       C) WR C | 1 | 0 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0
+       D) WR D | 1 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1
+       E) WR E | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2
+       Ergebnis der Vorrunde | 3 | 1 | 20 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5
+       Qual. für die 1. Zwischenrunde |  |  | X | X | X | X | X | X | X | X | X |  | X | X | 
+       A) WR A |  |  | 4 | 1 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 | 
+       B) WR B |  |  | 4 | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 | 
+       C) WR C |  |  | 4 | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 | 
+       D) WR D |  |  | 4 | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 | 
+       E) WR E |  |  | 4 | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 | 
+       Ergebnis der 1. Zwischenrunde |  |  | 20 | 1 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 | 
+       Qual. für die 2. Zwischenrunde |  |  | X |  | X |  |  | X |  | X |  |  | X |  | 
+       A) WR A |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       B) WR B |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       C) WR C |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       D) WR D |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       E) WR E |  |  | 0 |  | 4 |  |  | 0 |  | 1 |  |  | 0 |  | 
+       Ergebnis der 2. Zwischenrunde |  |  | 0 |  | 20 |  |  | 0 |  | 1 |  |  | 0 |  | 
+  --  [neue Seite]
+    s Namen der Wertungsrichter | 130 | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  | 
+       A) WR A | 0 | 4 | 2
+       B) WR B | 2 | 4 | 3
+       C) WR C | 1 | 4 | 3
+       D) WR D | 2 | 4 | 2
+       E) WR E | 0 | 4 | 3
+       Ergebnis der Vorrunde | 5 | 20 | 13
+       Qual. für die 1. Zwischenrunde |  | X | X
+       A) WR A |  | 4 | 0
+       B) WR B |  | 4 | 0
+       C) WR C |  | 4 | 0
+       D) WR D |  | 4 | 0
+       E) WR E |  | 4 | 1
+       Ergebnis der 1. Zwischenrunde |  | 20 | 1
+       Qual. für die 2. Zwischenrunde |  | X | 
+       A) WR A |  | 4 | 
+       B) WR B |  | 4 | 
+       C) WR C |  | 3 | 
+       D) WR D |  | 4 | 
+       E) WR E |  | 4 | 
+       Ergebnis der 2. Zwischenrunde |  | 19 | 
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+=== turnier 0 en wertungstabelle-vorlaeufig
+  kopf Preliminary marking sheet | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe< Couples: 33
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 
+    s Names of adjudicators | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114
+       A) WR A | 4 | 3 | 1 | 4 | 4 | 0 | 4 | 3 | 4 | 4 | 4 | 4 | 0 | 4 | 4
+       B) WR B | 4 | 3 | 0 | 4 | 4 | 1 | 4 | 0 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       C) WR C | 4 | 4 | 0 | 4 | 4 | 1 | 4 | 1 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       D) WR D | 4 | 2 | 0 | 4 | 4 | 0 | 4 | 1 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       E) WR E | 4 | 2 | 0 | 4 | 4 | 1 | 4 | 2 | 4 | 4 | 4 | 4 | 1 | 4 | 4
+       Result of the First round | 20 | 14 | 1 | 20 | 20 | 3 | 20 | 7 | 20 | 20 | 20 | 20 | 4 | 20 | 20
+       Qual. for the Intermediate round 1 | X | X |  | X | X |  | X |  | X | X | X | X |  | X | X
+       A) WR A | 0 | 4 |  | 4 | 2 |  | 0 |  | 0 | 0 | 4 | 4 |  | 0 | 4
+       B) WR B | 0 | 4 |  | 4 | 0 |  | 0 |  | 1 | 0 | 4 | 4 |  | 4 | 4
+       C) WR C | 0 | 4 |  | 4 | 1 |  | 0 |  | 1 | 4 | 3 | 2 |  | 0 | 4
+       D) WR D | 0 | 4 |  | 4 | 2 |  | 0 |  | 2 | 2 | 2 | 4 |  | 1 | 4
+       E) WR E | 0 | 4 |  | 4 | 0 |  | 0 |  | 2 | 3 | 3 | 3 |  | 3 | 4
+       Result of the Intermediate round 1 | 0 | 20 |  | 20 | 5 |  | 0 |  | 6 | 9 | 16 | 17 |  | 8 | 20
+       Qual. for the Semi-final |  | X |  | X |  |  |  |  |  | X | X | X |  |  | X
+       A) WR A |  | 3 |  | 4 |  |  |  |  |  | 4 | 3 | 2 |  |  | 0
+       B) WR B |  | 4 |  | 4 |  |  |  |  |  | 3 | 2 | 3 |  |  | 0
+       C) WR C |  | 3 |  | 4 |  |  |  |  |  | 4 | 4 | 2 |  |  | 0
+       D) WR D |  | 3 |  | 4 |  |  |  |  |  | 4 | 3 | 2 |  |  | 0
+       E) WR E |  | 2 |  | 4 |  |  |  |  |  | 3 | 2 | 4 |  |  | 0
+       Result of the Semi-final |  | 15 |  | 20 |  |  |  |  |  | 18 | 14 | 13 |  |  | 0
+  --  [neue Seite]
+    s Names of adjudicators | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129
+       A) WR A | 1 | 1 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 3 | 0 | 4 | 1 | 2
+       B) WR B | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 0 | 4 | 2 | 0
+       C) WR C | 1 | 0 | 4 | 4 | 4 | 4 | 4 | 3 | 4 | 4 | 2 | 0 | 4 | 3 | 0
+       D) WR D | 1 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 3 | 1
+       E) WR E | 0 | 0 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 3 | 0 | 4 | 2 | 2
+       Result of the First round | 3 | 1 | 20 | 20 | 20 | 20 | 20 | 18 | 20 | 20 | 15 | 0 | 20 | 11 | 5
+       Qual. for the Intermediate round 1 |  |  | X | X | X | X | X | X | X | X | X |  | X | X | 
+       A) WR A |  |  | 4 | 1 | 3 | 0 | 0 | 4 | 1 | 4 | 1 |  | 4 | 0 | 
+       B) WR B |  |  | 4 | 0 | 1 | 0 | 0 | 4 | 2 | 4 | 0 |  | 4 | 0 | 
+       C) WR C |  |  | 4 | 0 | 2 | 0 | 0 | 4 | 0 | 4 | 3 |  | 4 | 0 | 
+       D) WR D |  |  | 4 | 0 | 3 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 | 
+       E) WR E |  |  | 4 | 0 | 1 | 0 | 0 | 4 | 0 | 4 | 0 |  | 4 | 0 | 
+       Result of the Intermediate round 1 |  |  | 20 | 1 | 10 | 0 | 0 | 20 | 3 | 20 | 4 |  | 20 | 0 | 
+       Qual. for the Semi-final |  |  | X |  | X |  |  | X |  | X |  |  | X |  | 
+       A) WR A |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       B) WR B |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       C) WR C |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       D) WR D |  |  | 0 |  | 4 |  |  | 0 |  | 0 |  |  | 0 |  | 
+       E) WR E |  |  | 0 |  | 4 |  |  | 0 |  | 1 |  |  | 0 |  | 
+       Result of the Semi-final |  |  | 0 |  | 20 |  |  | 0 |  | 1 |  |  | 0 |  | 
+  --  [neue Seite]
+    s Names of adjudicators | 130 | 131 | 132 |  |  |  |  |  |  |  |  |  |  |  | 
+       A) WR A | 0 | 4 | 2
+       B) WR B | 2 | 4 | 3
+       C) WR C | 1 | 4 | 3
+       D) WR D | 2 | 4 | 2
+       E) WR E | 0 | 4 | 3
+       Result of the First round | 5 | 20 | 13
+       Qual. for the Intermediate round 1 |  | X | X
+       A) WR A |  | 4 | 0
+       B) WR B |  | 4 | 0
+       C) WR C |  | 4 | 0
+       D) WR D |  | 4 | 0
+       E) WR E |  | 4 | 1
+       Result of the Intermediate round 1 |  | 20 | 1
+       Qual. for the Semi-final |  | X | 
+       A) WR A |  | 4 | 
+       B) WR B |  | 4 | 
+       C) WR C |  | 3 | 
+       D) WR D |  | 4 | 
+       E) WR E |  | 4 | 
+       Result of the Semi-final |  | 19 | 
+    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+=== turnier 0 de wertungstabelle-skating
+  kopf Wertungstabelle Skating | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- Platz in Tanz
+    s Nr. | LW | TG | WW | SF | Summe | Platz
+       101 | 2 | 2 | 2 | 2 | 8 | 2
+       103 | 1 | 1 | 1 | 1 | 4 | 1
+       109 | 6 | 5 | 5 | 5 | 21 | 5
+       110 | 3 | 3 | 3 | 3 | 12 | 3
+       119 | 5 | 6 | 6 | 6 | 23 | 6
+       131 | 4 | 4 | 4 | 4 | 16 | 4
+    h Kein Gleichstand in der Summe; Regel 10 und 11 wurden nicht gebraucht.
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+=== turnier 0 en wertungstabelle-skating
+  kopf Skating table | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- Place in dance
+    s No. | LW | TG | WW | SF | Total | Place
+       101 | 2 | 2 | 2 | 2 | 8 | 2
+       103 | 1 | 1 | 1 | 1 | 4 | 1
+       109 | 6 | 5 | 5 | 5 | 21 | 5
+       110 | 3 | 3 | 3 | 3 | 12 | 3
+       119 | 5 | 6 | 6 | 6 | 23 | 6
+       131 | 4 | 4 | 4 | 4 | 16 | 4
+    h No tie in the total; rules 10 and 11 were not needed.
+    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+=== turnier 0 de ergebnis-ltv
+  kopf Ergebnis nach LTV | Vergleichslauf | 01.06.2026 |  | Zufall |  | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Nr. | Paar | Verein | Platz LTV | Platz gesamt
+     # Ohne LTV
+       103 |  |  | 1. | 1.
+       101 |  |  | 2. | 2.
+       110 |  |  | 3. | 3.
+       131 |  |  | 4. | 4.
+       109 |  |  | 5. | 5.
+       119 |  |  | 6. | 6.
+       111 |  |  | 7. | 7.
+       124 |  |  | 8. | 8.
+       114 |  |  | 9.–12. | 9.–12.
+       117 |  |  | 9.–12. | 9.–12.
+       122 |  |  | 9.–12. | 9.–12.
+       127 |  |  | 9.–12. | 9.–12.
+       113 |  |  | 13. | 13.
+       108 |  |  | 14. | 14.
+       104 |  |  | 15. | 15.
+       125 |  |  | 16. | 16.
+       123 |  |  | 17. | 17.
+       118 |  |  | 18.–19. | 18.–19.
+       132 |  |  | 18.–19. | 18.–19.
+       100 |  |  | 20.–24. | 20.–24.
+       106 |  |  | 20.–24. | 20.–24.
+       120 |  |  | 20.–24. | 20.–24.
+       121 |  |  | 20.–24. | 20.–24.
+       128 |  |  | 20.–24. | 20.–24.
+       107 |  |  | 25. | 25.
+       129 |  |  | 26.–27. | 26.–27.
+       130 |  |  | 26.–27. | 26.–27.
+       112 |  |  | 28. | 28.
+       105 |  |  | 29.–30. | 29.–30.
+       115 |  |  | 29.–30. | 29.–30.
+       102 |  |  | 31.–32. | 31.–32.
+       116 |  |  | 31.–32. | 31.–32.
+       126 |  |  | 33. | 33.
+    h Platz LTV: Reihenfolge der Paare desselben Verbands im Gesamtergebnis.
+=== turnier 0 en ergebnis-ltv
+  kopf Result by regional federation | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Competition on: 1 Jun 2026
+  angabe< at: 
+  angabe> Type: OT
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 
+    s No. | Couple | Club | Place in federation | Overall place
+     # No regional federation
+       103 |  |  | 1 | 1
+       101 |  |  | 2 | 2
+       110 |  |  | 3 | 3
+       131 |  |  | 4 | 4
+       109 |  |  | 5 | 5
+       119 |  |  | 6 | 6
+       111 |  |  | 7 | 7
+       124 |  |  | 8 | 8
+       114 |  |  | 9–12 | 9–12
+       117 |  |  | 9–12 | 9–12
+       122 |  |  | 9–12 | 9–12
+       127 |  |  | 9–12 | 9–12
+       113 |  |  | 13 | 13
+       108 |  |  | 14 | 14
+       104 |  |  | 15 | 15
+       125 |  |  | 16 | 16
+       123 |  |  | 17 | 17
+       118 |  |  | 18–19 | 18–19
+       132 |  |  | 18–19 | 18–19
+       100 |  |  | 20–24 | 20–24
+       106 |  |  | 20–24 | 20–24
+       120 |  |  | 20–24 | 20–24
+       121 |  |  | 20–24 | 20–24
+       128 |  |  | 20–24 | 20–24
+       107 |  |  | 25 | 25
+       129 |  |  | 26–27 | 26–27
+       130 |  |  | 26–27 | 26–27
+       112 |  |  | 28 | 28
+       105 |  |  | 29–30 | 29–30
+       115 |  |  | 29–30 | 29–30
+       102 |  |  | 31–32 | 31–32
+       116 |  |  | 31–32 | 31–32
+       126 |  |  | 33 | 33
+    h Place in federation: order of the couples of the same federation in the overall result.
+=== runde 0/0 wr-zettel-ausgefuellt
+  kopf Ausgefüllte Wertungsrichterzettel | Vergleichslauf | 01.06.2026 |  | Zufall | Vorrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | A WR A | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | B WR B | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | C WR C | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | D WR D | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.06.2026 | Standard | Vorrunde | S.1 | E WR E | pos 0 | 24 Kreuze
+    nr 100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132 taenze LW,TG,WW,SF paare 33 hinweis Ausgefüllt aus den erfassten Wertungen
+=== runde 0/1 wr-zettel-ausgefuellt
+  kopf Ausgefüllte Wertungsrichterzettel | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | A WR A | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | B WR B | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | C WR C | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | D WR D | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.06.2026 | Standard | 1. Zwischenrunde | S.1 | E WR E | pos 0 | 12 Kreuze
+    nr 100,101,103,104,106,108,109,110,111,113,114,117,118,119,120,121,122,123,124,125,127,128,131,132 taenze LW,TG,WW,SF paare 24 hinweis Ausgefüllt aus den erfassten Wertungen
+=== runde 0/2 wr-zettel-ausgefuellt
+  kopf Ausgefüllte Wertungsrichterzettel | Vergleichslauf | 01.06.2026 |  | Zufall | 2. Zwischenrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | A WR A | pos 0 | 6 Kreuze
+    nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | B WR B | pos 0 | 6 Kreuze
+    nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | C WR C | pos 0 | 6 Kreuze
+    nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | D WR D | pos 0 | 6 Kreuze
+    nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 3 #  | 01.06.2026 | Standard | 2. Zwischenrunde | S.1 | E WR E | pos 0 | 6 Kreuze
+    nr 101,103,109,110,111,114,117,119,122,124,127,131 taenze LW,TG,WW,SF paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+=== runde 0/3 wr-zettel-ausgefuellt
+  kopf Ausgefüllte Wertungsrichterzettel | Vergleichslauf | 01.06.2026 |  | Zufall | Endrunde | nach TSO 2026 |  | hoch
+  angabe< Turnier am: 01.06.2026
+  angabe< in: 
+  angabe> Form: OT
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,103,109,110,119,131 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,103,109,110,119,131 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,103,109,110,119,131 taenze WW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.06.2026 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,103,109,110,119,131 taenze SF paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+=== turnier 0 de wdsf-turnierbericht
+  kopf WDSF competition report | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Date & Location: 1 Jun 2026 - 
+  angabe< Competition: Zufall
+  angabe< Title: Vergleichslauf
+  angabe> Organizer: 
+  angabe> Executor: 
+  angabe> Chairperson: 
+  zusatz World DanceSport Federation
+  -- Adjudicators
+    s  | Name | Country
+       A) | WR A | 
+       B) | WR B | 
+       C) | WR C | 
+       D) | WR D | 
+       E) | WR E | 
+  -- Result of the Final
+    s Pl. | Couple | Country
+       1 |  | 
+       2 |  | 
+       3 |  | 
+       4 |  | 
+       5 |  | 
+       6 |  | 
+  -- Statistics
+    s Round | First round | Intermediate round 1 | Semi-final | Final
+       No. of couples danced | 33 | 24 | 12 | 6
+       No. of couples set | - | - | - | -
+=== turnier 0 en wdsf-turnierbericht
+  kopf WDSF competition report | Vergleichslauf | 1 Jun 2026 |  | Zufall |  | according to TSO 2026 |  | hoch
+  angabe< Date & Location: 1 Jun 2026 - 
+  angabe< Competition: Zufall
+  angabe< Title: Vergleichslauf
+  angabe> Organizer: 
+  angabe> Executor: 
+  angabe> Chairperson: 
+  zusatz World DanceSport Federation
+  -- Adjudicators
+    s  | Name | Country
+       A) | WR A | 
+       B) | WR B | 
+       C) | WR C | 
+       D) | WR D | 
+       E) | WR E | 
+  -- Result of the Final
+    s Pl. | Couple | Country
+       1 |  | 
+       2 |  | 
+       3 |  | 
+       4 |  | 
+       5 |  | 
+       6 |  | 
+  -- Statistics
+    s Round | First round | Intermediate round 1 | Semi-final | Final
+       No. of couples danced | 33 | 24 | 12 | 6
+       No. of couples set | - | - | - | -
 === html index.html
 <!DOCTYPE html>
 <html lang="de">
