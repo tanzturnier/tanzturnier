@@ -20181,6 +20181,14 @@ On air it only applies from the next graphic.</translation>
         <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
     </message>
     <message>
+        <source>%1 ist hier nicht gemeldet</source>
+        <translation>%1 is not registered here</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
+        <translation>adjudicators are missing in the list of officials</translation>
+    </message>
+    <message>
         <source>es fehlen Runden oder Wertungen</source>
         <translation>rounds or marks are missing</translation>
     </message>
