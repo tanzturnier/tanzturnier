@@ -236,6 +236,31 @@ private slots:
         QVERIFY(melde(v, v.turniere[1], 1).startnummer <= 999);
     }
 
+    void startnummernTauschen()
+    {
+        for (StartnummernModus modus : {StartnummernModus::Einheitlich, StartnummernModus::JeTurnier}) {
+            Veranstaltung v = beispiel(modus);
+            Turnier &t = v.turniere[0];
+            for (int id : {1, 2, 3})
+                melde(v, t, id);
+            melde(v, v.turniere[1], 1);
+            const auto nummern = [&] {
+                return std::vector<int>{meldungVon(t, 1)->startnummer, meldungVon(t, 2)->startnummer, meldungVon(t, 3)->startnummer};
+            };
+            QCOMPARE(nummern(), (std::vector<int>{1, 2, 3}));
+            // Ringtausch
+            QCOMPARE(setzeStartnummern(v, t, {{1, 2}, {2, 3}, {3, 1}}), (std::set<int>{1, 2, 3}));
+            QCOMPARE(nummern(), (std::vector<int>{2, 3, 1}));
+            QCOMPARE(meldungVon(v.turniere[1], 1)->startnummer, modus == StartnummernModus::Einheitlich ? 2 : 1);
+            // Kette, an deren Ende ein Unbeteiligter steht (Nr. 1 bleibt): niemand rückt nach.
+            QCOMPARE(setzeStartnummern(v, t, {{1, 3}, {2, 1}}), std::set<int>());
+            QCOMPARE(nummern(), (std::vector<int>{2, 3, 1}));
+            // Zwei mit demselben Ziel: einer bekommt es.
+            QCOMPARE(setzeStartnummern(v, t, {{1, 9}, {2, 9}}), std::set<int>{1});
+            QCOMPARE(nummern(), (std::vector<int>{9, 3, 1}));
+        }
+    }
+
     void starternummernUebernehmen()
     {
         Veranstaltung v = beispiel(StartnummernModus::JeTurnier);

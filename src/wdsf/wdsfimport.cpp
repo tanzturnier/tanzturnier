@@ -361,6 +361,15 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
     QSet<int> inListe;
     QStringList nichtGemeldet;
     b.starterZuTeilnehmer.clear();
+    // Schon gemeldete Paare zuerst und alle zugleich: Die Nummern können untereinander getauscht sein.
+    if (!begonnen) {
+        std::map<int, int> ziele;
+        for (const WdsfTeilnehmer &p : d.teilnehmer)
+            if (const Starter *s = p.startnummer > 0 && p.startnummer <= kWdsfStartnummerBis ? findeStarterZu(p) : nullptr;
+                s && meldungVon(turnier, s->id) && !nummerStehtFest(v, turnier, s->id))
+                ziele.emplace(s->id, p.startnummer);
+        b.nummernGeaendert += static_cast<int>(setzeStartnummern(v, turnier, ziele).size());
+    }
     // Erst alle mit freier Nummer der WDSF, dann die übrigen: Eine vom Programm
     // vergebene Nummer darf keinem späteren Paar die seine nehmen.
     const auto uebernimm = [&](const WdsfTeilnehmer &p, bool zweiterLauf) {

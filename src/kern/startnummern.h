@@ -14,8 +14,9 @@
 #pragma once
 
 #include "modell.h"
-
+#include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -53,6 +54,10 @@ Meldung &melde(Veranstaltung &v, Turnier &t, int starterId);
 // auch als globale Nummer) und zieht die Runden samt Wertungen, Ausfällen und
 // Vermerken nach. false, wenn die Nummer nicht frei ist.
 bool setzeStartnummer(Veranstaltung &v, Turnier &t, int starterId, int nummer);
+// Setzt mehrere Nummern zugleich (Starter → neue Nummer), auch im Tausch oder in
+// einer Kette. Wessen Nummer dabei nicht frei wird, der behält seine alte.
+// Liefert die Starter mit neuer Nummer.
+std::set<int> setzeStartnummern(Veranstaltung &v, Turnier &t, std::map<int, int> ziele);
 // Nimmt die Meldung zurück; Startnummer verschwindet auch aus den Runden.
 void entferneMeldung(Turnier &t, int starterId);
 // Wie entferneMeldung; je Turniertag bleibt die Nummer am Starter gemerkt, damit

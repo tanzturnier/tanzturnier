@@ -888,6 +888,32 @@ private slots:
         QCOMPARE(v.starter.size(), size_t(3));
         QCOMPARE(v.wertungsrichter.size(), size_t(2));
 
+        // Die WDSF führt die Nummern im Ring vertauscht: alle angeglichen, ohne Hinweis. Ein eingechecktes
+        // Paar behält seine Nummer; wer sie bekommen sollte, bleibt ebenfalls und steht im Bericht.
+        for (const bool eingecheckt : {false, true}) {
+            Veranstaltung vt = v;
+            Turnier &tt = vt.turniere[0];
+            WdsfWettbewerbsdaten dt = d;
+            dt.teilnehmer << paar(9, QStringLiteral("c"), 300, QStringLiteral("Rita"), QStringLiteral("Ring"));
+            WdsfImportbericht bt;
+            uebernimmWdsfWettbewerb(vt, tt, dt, {false, true, false}, bt, nation);
+            const int dritter = vt.starter.back().id;
+            QCOMPARE(meldungVon(tt, dritter)->startnummer, 9);
+            dt.teilnehmer[0].startnummer = 8;
+            dt.teilnehmer[1].startnummer = 9;
+            dt.teilnehmer[2].startnummer = 7;
+            if (eingecheckt)
+                meldungVon(tt, 1)->anwesenheit = Anwesenheit::Anwesend; // hat Nr. 7
+            WdsfImportbericht br;
+            uebernimmWdsfWettbewerb(vt, tt, dt, {false, true, false}, br, nation);
+            const QString text = br.hinweise.join(QLatin1Char('|'));
+            QCOMPARE(br.nummernGeaendert, eingecheckt ? 0 : 3);
+            QCOMPARE(meldungVon(tt, 1)->startnummer, eingecheckt ? 7 : 8);
+            QCOMPARE(meldungVon(tt, 3)->startnummer, eingecheckt ? 8 : 9);
+            QCOMPARE(meldungVon(tt, dritter)->startnummer, eingecheckt ? 9 : 7);
+            QCOMPARE(text.count(QStringLiteral("nicht geändert")), eingecheckt ? 3 : 0);
+        }
+
         // Nur die Startliste: die Offiziellen bleiben unberührt.
         WdsfWettbewerbsdaten nurListe = d;
         nurListe.offizielle = {offizieller(5, QStringLiteral("Adjudicator"), QStringLiteral("A"))};

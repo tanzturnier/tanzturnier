@@ -304,6 +304,49 @@ bool setzeStartnummer(Veranstaltung &v, Turnier &t, int starterId, int nummer)
     return true;
 }
 
+std::set<int> setzeStartnummern(Veranstaltung &v, Turnier &t, std::map<int, int> ziele)
+{
+    std::erase_if(ziele, [&](const auto &z) {
+        const Meldung *m = meldungVon(t, z.first);
+        return !m || z.second <= 0 || m->startnummer == z.second;
+    });
+    // Erst alle auf freie Zwischennummern, dann auf die Ziele. Liefert, wer sein Ziel nicht bekommt.
+    const auto setze = [&ziele](Veranstaltung &x, Turnier &y) {
+        int zwischen = 1000000;
+        for (const auto &[id, nummer] : ziele) {
+            while (!startnummerFrei(x, y, zwischen, id))
+                ++zwischen;
+            setzeStartnummer(x, y, id, zwischen++);
+        }
+        std::vector<int> offen;
+        for (const auto &[id, nummer] : ziele)
+            if (!setzeStartnummer(x, y, id, nummer))
+                offen.push_back(id);
+        return offen;
+    };
+    Veranstaltung basis; // nur, was die Nummern betrifft
+    basis.datumVon = v.datumVon;
+    basis.startnummernModus = v.startnummernModus;
+    basis.starter = v.starter;
+    basis.turniere = v.turniere;
+    for (Turnier &x : basis.turniere)
+        x.runden.clear();
+    const auto index = static_cast<std::size_t>(&t - v.turniere.data());
+    while (!ziele.empty()) {
+        Veranstaltung probe = basis;
+        const std::vector<int> offen = setze(probe, probe.turniere[index]);
+        if (offen.empty())
+            break;
+        for (int id : offen) // behält seine Nummer und kann damit andere sperren: noch einmal
+            ziele.erase(id);
+    }
+    setze(v, t);
+    std::set<int> neu;
+    for (const auto &[id, nummer] : ziele)
+        neu.insert(id);
+    return neu;
+}
+
 void entferneMeldung(Turnier &t, int starterId)
 {
     const auto it = std::find_if(t.meldungen.begin(), t.meldungen.end(),
