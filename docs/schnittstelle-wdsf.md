@@ -210,7 +210,7 @@ Fehlt im Modell insgesamt: WDSF-Wettbewerb-ID und Teilnehmer-/Offiziellen-IDs au
 
 ## 7 Zugriff im Programm (lesend gebaut 2026-12-24, schreibend 2026-12-25)
 
-Anbindung an die API v2: zuerst lesend, seit 2026-12-25 auch das Hochladen von Ergebnissen (Unterabschnitt „Ergebnisse hochladen“; nur gegen den Nachbau erprobt). Quelle neben der Wiki ist das OpenAPI-Dokument der WDSF (`https://api.wdsf.org/openapi/v2.json`, ohne Anmeldung abrufbar, Stand 2026-12-24); aus ihm stammen Pfade, Filter und Feldnamen. Die Tests laufen gegen einen Nachbau (`wdsfattrappe`). Am 2026-12-24 liefen dazu alle Aufrufe einmal lesend gegen die echte API, Ergebnis unter „Befund gegen die echte API“.
+Anbindung an die API v2: zuerst lesend, das Hochladen von Ergebnissen ist gebaut, aber in der Oberfläche abgeschaltet (Unterabschnitt „Ergebnisse hochladen“; nur gegen den Nachbau erprobt). Quelle neben der Wiki ist das OpenAPI-Dokument der WDSF (`https://api.wdsf.org/openapi/v2.json`, ohne Anmeldung abrufbar, Stand 2026-12-24); aus ihm stammen Pfade, Filter und Feldnamen. Die Tests laufen gegen einen Nachbau (`wdsfattrappe`). Am 2026-12-24 liefen dazu alle Aufrufe einmal lesend gegen die echte API, Ergebnis unter „Befund gegen die echte API“.
 
 ### Aufbau
 
@@ -404,6 +404,8 @@ Gebaut 2026-12-24: `src/wdsf/wdsfbestand.*` (`WdsfBestand`, `WdsfBestandLader`, 
 - Nicht gebaut: Formationen (der Bestand führt keine Teams), Prüfung von Altersgruppe und Staatsangehörigkeit, Beisitzer und Auswerter, Lizenzgrad der Wertungsrichter.
 
 ### Ergebnisse hochladen
+
+Stand 2026-12-25: in der Oberfläche abgeschaltet. Vorerst wird bei der WDSF nur abgerufen. `Hauptfenster::kWdsfHochladenFreigegeben` steht auf `false`: Es gibt keinen Menüeintrag, das Programm sendet nichts. Code, Nachbau und Tests bleiben; freigegeben wird erst nach einem mit der WDSF abgesprochenen Versuch.
 
 Gebaut 2026-12-25: `src/wdsf/wdsfupload.*` (`planeWdsfUpload`, `WdsfHochlader`), Dialog `src/app/wdsfhochladen.*`, Menü Turnier, „WDSF: Ergebnisse hochladen …“ für das gewählte Turnier. **Erprobt nur gegen den Nachbau (`wdsfattrappe`), noch nie gegen die echte API.**
 
