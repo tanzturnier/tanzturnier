@@ -2327,6 +2327,14 @@
         <translation> (dropped out)</translation>
     </message>
     <message>
+        <source>%1 von %2 Tänzen</source>
+        <translation>%1 of %2 dances</translation>
+    </message>
+    <message>
+        <source>Kreuzsumme Nr. %1 auf Zettel %2</source>
+        <translation>Total marks no. %1 on sheet %2</translation>
+    </message>
+    <message>
         <source>Solotänze: %1</source>
         <translation>Solo dances: %1</translation>
     </message>
@@ -7146,10 +7154,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Marks per adjudicator and dance = target size of the next round</translation>
     </message>
     <message>
-        <source>Einzelkreuze je Wertungsrichter (wie der Zettel)</source>
-        <translation>Individual marks per adjudicator (as on the sheet)</translation>
-    </message>
-    <message>
         <source>Nur Kreuzsumme je Paar</source>
         <translation>Only total marks per couple</translation>
     </message>
@@ -7372,6 +7376,10 @@ Please delete it by hand – it contains all data of the event.</translation>
     <message>
         <source>&lt;b&gt;Offene Punkte vor dem Abschluss&lt;/b&gt;</source>
         <translation>&lt;b&gt;Open points before completion&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Alle Zettel sind erfasst, die Kreuzzahl weicht wie bestätigt ab. Weiter mit „%1“ (%2→).</source>
+        <translation>All sheets have been entered; the number of marks differs as confirmed. Continue with “%1” (%2→).</translation>
     </message>
     <message>
         <source>Webseiten für dieses Turnier …</source>
@@ -7650,6 +7658,34 @@ Confirmed.</translation>
     <message>
         <source>Absolute Wertung (AJS)</source>
         <translation>Absolute Judging System (AJS)</translation>
+    </message>
+    <message>
+        <source>Einzelkreuze nach der Runde (Zettel für Zettel)</source>
+        <translation>Individual marks after the round (sheet by sheet)</translation>
+    </message>
+    <message>
+        <source>Einzelkreuze nach jedem Tanz</source>
+        <translation>Individual marks after each dance</translation>
+    </message>
+    <message>
+        <source>Kreuzsummen je Wertungsrichter nach der Runde</source>
+        <translation>Total marks per adjudicator after the round</translation>
+    </message>
+    <message>
+        <source>Plätze nach der Runde (Zettel für Zettel)</source>
+        <translation>Places after the round (sheet by sheet)</translation>
+    </message>
+    <message>
+        <source>Plätze nach jedem Tanz, verdeckt (Zettel für Zettel)</source>
+        <translation>Places after each dance, closed marking (sheet by sheet)</translation>
+    </message>
+    <message>
+        <source>Plätze nach jedem Tanz, offen (Paar für Paar, wie angesagt)</source>
+        <translation>Places after each dance, open marking (couple by couple, as announced)</translation>
+    </message>
+    <message>
+        <source>Offene Wertung ist bei diesem Turnier nicht erlaubt: Hier wird nach jedem Tanz verdeckt gewertet (TSO F I 6.7.5).</source>
+        <translation>Open marking is not allowed in this competition: marking after each dance is closed (TSO F I 6.7.5).</translation>
     </message>
     <message>
         <source>Die Endrunde tanzt ohne Gruppen.</source>
@@ -17285,6 +17321,131 @@ Change to the free No. %5?</translation>
     <message>
         <source>Abbrechen</source>
         <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Tanzmaske</name>
+    <message>
+        <source>Startnummern mit Kreuz</source>
+        <translation>Numbers with a mark</translation>
+    </message>
+    <message>
+        <source>Nummer und Eingabe: Kreuz setzen, nochmals: zurücknehmen · Eingabe im leeren Feld: Zettel übernehmen</source>
+        <translation>Number and Enter: set mark, again: remove it · Enter in the empty field: accept the sheet</translation>
+    </message>
+    <message>
+        <source>Wertungen aller Wertungsrichter</source>
+        <translation>Marks of all adjudicators</translation>
+    </message>
+    <message>
+        <source>Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.</source>
+        <translation>There is no place %1 in this round, only 1 to %2.</translation>
+    </message>
+    <message>
+        <source>Mehr als %1 Kreuze kann ein Wertungsrichter einem Paar in dieser Runde nicht geben.</source>
+        <translation>An adjudicator cannot give a couple more than %1 marks in this round.</translation>
+    </message>
+    <message>
+        <source>Kreuze</source>
+        <translation>Marks</translation>
+    </message>
+    <message>
+        <source>Kreuzsumme</source>
+        <translation>Total marks</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Summe</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>%1
+%2 von %3</source>
+        <translation>%1
+%2 of %3</translation>
+    </message>
+    <message>
+        <source>Nr. %1 %2</source>
+        <translation>No. %1 %2</translation>
+    </message>
+    <message>
+        <source>‹ Voriger Tanz</source>
+        <translation>‹ Previous dance</translation>
+    </message>
+    <message>
+        <source>‹ Voriger WR</source>
+        <translation>‹ Previous adj.</translation>
+    </message>
+    <message>
+        <source>Nächster Tanz ›</source>
+        <translation>Next dance ›</translation>
+    </message>
+    <message>
+        <source>Nächster WR ›</source>
+        <translation>Next adj. ›</translation>
+    </message>
+    <message>
+        <source>Eingabe geht weiter.</source>
+        <translation>Enter moves on.</translation>
+    </message>
+    <message>
+        <source>%1 Kreuze statt %2.</source>
+        <translation>%1 marks instead of %2.</translation>
+    </message>
+    <message>
+        <source>✓ Kreuzzahl stimmt. Eingabe übernimmt den Zettel.</source>
+        <translation>✓ Number of marks is correct. Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>x, 1, + oder * = Kreuz · -, 0 oder / = kein Kreuz · Bild ab/auf = nächster/voriger Wertungsrichter · Alt+Kennung holt einen Zettel</source>
+        <translation>x, 1, + or * = mark · -, 0 or / = no mark · Page Down/Up = next/previous adjudicator · Alt+letter opens a sheet</translation>
+    </message>
+    <message>
+        <source>✓ Summe stimmt. </source>
+        <translation>✓ Total is correct. </translation>
+    </message>
+    <message>
+        <source>Summe der Kreuze je Paar, wie sie auf dem Zettel steht (0 bis %1) · Bild ab/auf = nächster/voriger Wertungsrichter</source>
+        <translation>Total marks per couple as on the sheet (0 to %1) · Page Down/Up = next/previous adjudicator</translation>
+    </message>
+    <message>
+        <source>✓ Tanz vollständig. </source>
+        <translation>✓ Dance complete. </translation>
+    </message>
+    <message>
+        <source>Plätze 1 bis %1 · L = Lift · Rücktaste = letzte Eingabe zurück · Bild ab/auf = nächster/voriger Tanz</source>
+        <translation>Places 1 to %1 · L = lift · Backspace = undo last entry · Page Down/Up = next/previous dance</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tanzt in dieser Runde nicht. Es ist nichts eingetragen.</source>
+        <translation>No. %1 is not dancing in this round. Nothing has been entered.</translation>
+    </message>
+    <message>
+        <source> Steht es so auf dem Papier, übernimmt %1Eingabe den Zettel.</source>
+        <translation> If the paper says so, %1Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>Auf diesem Zettel ist noch kein Kreuz eingetragen. Bild ab geht zum nächsten Zettel.</source>
+        <translation>This sheet has no mark entered yet. Page Down goes to the next sheet.</translation>
+    </message>
+    <message>
+        <source>⚠ Noch nicht übernommen: %1 Kreuze statt %2.</source>
+        <translation>⚠ Not accepted yet: %1 marks instead of %2.</translation>
+    </message>
+    <message>
+        <source>Dieser Zettel ist noch nicht vollständig.</source>
+        <translation>This sheet is not complete yet.</translation>
+    </message>
+    <message>
+        <source>⚠ Zusammen %1 Kreuze statt %2 (%3 Tänze × %4). Bitte nachsehen.</source>
+        <translation>⚠ %1 marks in total instead of %2 (%3 dances × %4). Please check.</translation>
+    </message>
+    <message>
+        <source>Dieser Tanz ist noch nicht vollständig.</source>
+        <translation>This dance is not complete yet.</translation>
     </message>
 </context>
 <context>

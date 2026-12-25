@@ -215,6 +215,8 @@ QT_TRANSLATE_NOOP("Kern", "Abweichende Zahl von %1 Wertungsrichtern genehmigt (%
 QT_TRANSLATE_NOOP("Kern", "Bestätigung der Genehmigung der Wertungsrichterzahl zurückgenommen."),
 QT_TRANSLATE_NOOP("Kern", "%1 von %2 Kreuzsummen"),
 QT_TRANSLATE_NOOP("Kern", "%1 von %2 Zetteln"),
+QT_TRANSLATE_NOOP("Kern", "%1 von %2 Tänzen"),
+QT_TRANSLATE_NOOP("Kern", "Kreuzsumme Nr. %1 auf Zettel %2"),
 QT_TRANSLATE_NOOP("Kern", "Das Turnier fällt aus."),
 QT_TRANSLATE_NOOP("Kern", "Mit „%1“ kombiniert: gemeinsam getanzt wird dort, die Plätze kommen aus dem Teilergebnis."),
 QT_TRANSLATE_NOOP("Kern", "Es braucht mindestens drei Wertungsrichter."),

@@ -3,6 +3,7 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/eingabemaske.h"
 
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
@@ -569,7 +570,7 @@ std::vector<int> ehemaligeWertungsrichter(const Turnier &t)
 
 bool rundeGewertet(const Runde &r)
 {
-    return erfassteWertungen(r) > 0 || !r.erfassteZettel.empty() || !r.lifts.empty() || !r.beendet.empty();
+    return erfassteWertungen(r) > 0 || !r.erfassteZettel.empty() || !r.erfassteTanzzettel.empty() || !r.lifts.empty() || !r.beendet.empty();
 }
 
 bool stichrundeGewertet(const Stichrunde &s)
@@ -781,6 +782,7 @@ void normalisiere(Turnier &t)
         }
         if (r.eingabeart == Eingabeart::Kreuzsumme || !r.kreuzsummen.empty())
             r.kreuzsummen.resize(r.startnummern.size(), -1);
+        rechneZettelsummen(t, r);
     }
 }
 
@@ -809,6 +811,8 @@ int erfassteWertungen(const Runde &r)
         for (const auto &zeile : tanz)
             for (int w : zeile)
                 n += w != 0;
+    if (r.maske == Eingabemaske::Summenzettel)
+        return n + static_cast<int>(r.zettelsummen.size());
     for (int k : r.kreuzsummen)
         n += k >= 0;
     return n;

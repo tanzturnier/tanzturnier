@@ -38,6 +38,7 @@ class QTimer;
 namespace tz {
 
 class RundenSeite;
+class Tanzmaske;
 class ZettelLeiste;
 class AjsRundenDialog;
 enum class AjsDialogSeite;
@@ -263,6 +264,9 @@ public:
     QLabel *zettelseite() const { return m_zettelSeite; }
     QLabel *summenStand() const { return m_summenStand; }
     QComboBox *eingabeart() const { return m_eingabeart; }
+    // Eintrag der Auswahl „Eingabe“; -1, wenn es ihn in dieser Runde nicht gibt.
+    int eingabeIndex(Eingabeart art, Eingabemaske maske) const;
+    Tanzmaske *tanzmaske() const { return m_maske; }
     QComboBox *schnittWahl() const { return m_schnittWahl; }
     QLineEdit *begruendung() const { return m_begruendung; }
     QTableWidget *qualifikation() const { return m_quali; }
@@ -324,6 +328,9 @@ private:
     void geaendert();
 
     void zettelWert(int zeile, int spalte, int wert);
+    bool setzeWertung(int zeile, int tanz, int spalte, int wert); // ins Modell, mit Vermerk; false: nur Ansicht
+    void waehleEingabe(int index);
+    bool maskeOffen() const; // Tanzmaske statt Zettel oder Kreuzsummen
     void zettelEnde();
     void pruefeNachEingabe(int spalte); // Ton und Text zum eben geänderten Zettel
     bool zettelLeer() const;
@@ -447,6 +454,7 @@ private:
     QElapsedTimer m_schrittUhr; // seit dem letzten Schrittwechsel, gegen doppeltes Enter
     std::pair<int, int> m_erfasst{-1, -1}; // Turnier und Runde, deren Erfassung begonnen ist
     QLabel *m_zettelStand;
+    Tanzmaske *m_maske = nullptr;
     EingabeTabelle *m_summen;
     QLabel *m_summenStand = nullptr;
     QLabel *m_zettelSeite = nullptr; // „Seite 2 von 4“ des gedruckten Zettels

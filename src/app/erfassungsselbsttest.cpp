@@ -8,7 +8,9 @@
 #include "hauptfenster.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/eingabemaske.h"
 #include "kern/stammdaten.h"
+#include "tanzmaske.h"
 #include "turnierfenster.h"
 #include "zettelleiste.h"
 
@@ -19,6 +21,7 @@
 #include <QDir>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QTableWidget>
 
@@ -48,10 +51,256 @@ void eingabe(QWidget *fenster, Qt::KeyboardModifiers mod = Qt::KeypadModifier)
     druecke(fenster, Qt::Key_Enter, QStringLiteral("\r"), mod);
 }
 
+void warte() // länger als die Sperren gegen doppeltes Drücken
+{
+    QElapsedTimer u;
+    u.start();
+    while (u.elapsed() < 550)
+        QApplication::processEvents(QEventLoop::AllEvents, 20);
+}
+
+// Eingabe nach jedem Tanz und Kreuzsummen je Wertungsrichter (tanzmaske.h), Taste für Taste.
+void maskenTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe)
+{
+    qInfo("Eingabemasken tippen");
+    constexpr int paare = 9;
+    TurnierFenster *tf = nullptr;
+    auto bild = [&](const QString &name) {
+        if (bildPfad.isEmpty())
+            return;
+        QApplication::processEvents();
+        tf->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("maske-%1.png").arg(name)));
+    };
+    auto turnier = [&f]() -> const Turnier & { return f.veranstaltung().turniere.front(); };
+    auto oeffne = [&]() -> AblaufSeite * { // neue Veranstaltung, Vorrunde ausgelost
+        Veranstaltung v = demoVeranstaltung();
+        v.turniere.resize(1);
+        Turnier &t = v.turniere.front();
+        t.runden.clear();
+        t.meldungen.clear();
+        t.ablauf = {};
+        t.turnierform = "OT";
+        for (int i = 0; i < paare; ++i) {
+            Meldung m;
+            m.starterId = v.starter[static_cast<std::size_t>(i)].id;
+            m.startnummer = 101 + i;
+            t.meldungen.push_back(m);
+        }
+        f.setzeVeranstaltung(v);
+        tf = f.oeffneTurnierfenster(0);
+        tf->resize(1280, 760);
+        AblaufSeite *a = tf->ablauf();
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([](const QString &, const QString &text) { qInfo("Ablauf: %s", qPrintable(text)); });
+        a->setzeUhr([] { return std::string("2026-12-19T10:00:00"); });
+        a->weiter();
+        a->alleAnwesend();
+        a->weiter();
+        a->lose(2);
+        return a;
+    };
+    auto stelle = [](AblaufSeite *a, Eingabeart art, Eingabemaske maske) {
+        const int i = a->eingabeIndex(art, maske);
+        a->eingabeart()->setCurrentIndex(i);
+        emit a->eingabeart()->activated(i);
+        return i >= 0;
+    };
+    auto zahl = [&](int n) {
+        for (const QChar c : QString::number(n))
+            if (auto *feld = qobject_cast<QLineEdit *>(tf->focusWidget()))
+                feld->insert(c);
+            else
+                ziffer(tf, c.digitValue());
+    };
+
+    // --- Kreuze nach jedem Tanz -----------------------------------------------
+    AblaufSeite *a = oeffne();
+    const bool waehlbar = stelle(a, Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
+    pruefe(waehlbar && a->weiter() && turnier().ablauf.schritt == Ablaufschritt::Wertung && a->tanzmaske()->isVisibleTo(a),
+           QStringLiteral("Eingabemasken: Kreuze nach jedem Tanz gewählt, Maske offen"));
+    if (turnier().ablauf.schritt != Ablaufschritt::Wertung)
+        return;
+    Tanzmaske *m = a->tanzmaske();
+    MaskenTabelle *z = m->tabelle();
+    auto runde = [&]() -> const Runde & { return turnier().runden[static_cast<std::size_t>(turnier().ablauf.runde)]; };
+    const int nt = static_cast<int>(effektiveTaenze(turnier(), runde()).size()), nw = static_cast<int>(effektiveWertungsrichter(turnier(), runde()).size());
+    const int soll = runde().zuQualifizieren;
+    auto wert = [&](int d, int p, int w) { return runde().wertungen[static_cast<std::size_t>(d)][static_cast<std::size_t>(p)][static_cast<std::size_t>(w)]; };
+    auto id = [&](int w) { return effektiveWertungsrichter(turnier(), runde())[static_cast<std::size_t>(w)]; };
+    auto zustand = [&](int w, int d) { return tanzzettelzustand(turnier(), runde(), id(w), d); };
+
+    const bool fokus = tf->focusWidget() == m->schnelleingabe();
+    warte();
+    eingabe(tf); // leerer Zettel wird nicht übernommen
+    const bool leer = zustand(0, 0) == Zettelzustand::Offen && m->richter() == 0;
+    zahl(999);
+    eingabe(tf);
+    const bool unbekannt = m->stand()->text().contains(QStringLiteral("999")) && m->schnelleingabe()->text().isEmpty();
+    zahl(103);
+    eingabe(tf);
+    const bool gesetzt = wert(0, 2, 0) == 1;
+    zahl(103);
+    eingabe(tf);
+    pruefe(fokus && leer && unbekannt && gesetzt && wert(0, 2, 0) == 0,
+           QStringLiteral("Eingabemasken: Schnelleingabe setzt und löscht das Kreuz, meldet fremde Nummern und übernimmt keinen leeren Zettel"));
+    for (int p = 0; p < soll - 1; ++p) { // ein Kreuz zu wenig
+        zahl(101 + p);
+        eingabe(tf);
+    }
+    eingabe(tf);
+    const bool haelt = zustand(0, 0) == Zettelzustand::Offen && m->richter() == 0 && m->stand()->text().contains(QStringLiteral("statt"))
+                       && m->stand()->objectName() == QStringLiteral("warnung");
+    bild(QStringLiteral("kreuze-abweichung"));
+    zahl(101 + soll - 1);
+    eingabe(tf);
+    eingabe(tf);
+    eingabe(tf); // doppelt gedrückt
+    pruefe(haelt && zustand(0, 0) == Zettelzustand::Fertig && m->richter() == 1 && z->item(paare - 1, 0)->text() == QStringLiteral("–")
+               && tf->focusWidget() == m->schnelleingabe(),
+           QStringLiteral("Eingabemasken: falsche Kreuzzahl hält an, der volle Zettel geht mit leerer Eingabe zum nächsten Wertungsrichter"));
+
+    // Zweiter Zettel: Zeile für Zeile mit dem Ziffernblock, beginnend aus der Schnelleingabe.
+    warte();
+    druecke(tf, Qt::Key_Plus, QStringLiteral("+"), Qt::KeypadModifier);
+    const bool tabelle = tf->focusWidget() == z && z->currentRow() == 1 && wert(0, 0, 1) == 1;
+    druecke(tf, Qt::Key_Minus, QStringLiteral("-"), Qt::KeypadModifier);
+    const bool strich = z->item(1, 1)->text() == QStringLiteral("–") && z->currentRow() == 2;
+    druecke(tf, Qt::Key_Backspace);
+    druecke(tf, Qt::Key_Asterisk, QStringLiteral("*"), Qt::KeypadModifier);
+    const bool stern = wert(0, 1, 1) == 1;
+    for (int p = 2; p < paare; ++p)
+        ziffer(tf, p < soll ? 1 : 0);
+    bild(QStringLiteral("kreuze"));
+    eingabe(tf);
+    pruefe(tabelle && strich && stern && zustand(1, 0) == Zettelzustand::Fertig && m->richter() == 2 % nw && tf->focusWidget() == z,
+           QStringLiteral("Eingabemasken: Kreuz und Strich feldweise getippt, danach nächster Wertungsrichter"));
+    // Der Rest des Tanzes, danach geht es von selbst in den nächsten; der letzte Zettel führt zu „Weiter“.
+    bool folge = true;
+    for (int d = 0; d < nt; ++d)
+        for (int w = d == 0 ? 2 : 0; w < nw; ++w) {
+            folge = folge && m->tanz() == d && m->richter() == w;
+            for (int p = 0; p < paare; ++p)
+                ziffer(tf, p < soll ? 1 : 0);
+            warte();
+            eingabe(tf);
+        }
+    pruefe(folge && runde().erfassteZettel.size() == static_cast<std::size_t>(nw) && runde().erfassteTanzzettel.empty()
+               && a->weiterKnopf()->isEnabled() && tf->focusWidget() == a->weiterKnopf(),
+           QStringLiteral("Eingabemasken: Tanz für Tanz bis „Weiter“, alle Zettel gelten als erfasst"));
+    a->weiter();
+    a->waehleSchnitt(soll);
+    a->weiter();
+    pruefe(turnier().ablauf.schritt == Ablaufschritt::Rundenermittlung && turnier().ablauf.runde == 1 && runde().maske == Eingabemaske::Tanz,
+           QStringLiteral("Eingabemasken: die Endrunde folgt der Eingabe nach jedem Tanz"));
+    if (turnier().ablauf.runde != 1)
+        return;
+
+    // --- Endrunde, offen: Paar für Paar ---------------------------------------
+    const bool offen = stelle(a, Eingabeart::Einzelkreuze, Eingabemaske::TanzOffen);
+    bild(QStringLiteral("runde"));
+    a->weiter();
+    const int n = static_cast<int>(runde().startnummern.size());
+    bool quer = offen && tf->focusWidget() == z;
+    for (int p = 0; p < n; ++p)
+        for (int w = 0; w < nw; ++w) {
+            quer = quer && z->currentRow() == p && z->currentColumn() == w;
+            ziffer(tf, (p + (w == 0 ? 1 : 0)) % n + 1); // A wertet anders als die übrigen
+        }
+    bild(QStringLiteral("endrunde-offen"));
+    const Tanzrechnung x = rechneTanz(turnier(), runde(), 0);
+    pruefe(quer && tanzzustand(turnier(), runde(), 0) == Zettelzustand::Fertig && x.plaetze.size() == static_cast<std::size_t>(n) && x.plaetze.front() == 1
+               && z->item(0, nw + n)->text() == QStringLiteral("1") && z->item(0, nw + n + 1)->text() == QStringLiteral("1"),
+           QStringLiteral("Eingabemasken: offene Wertung läuft Paar für Paar, Platz und Summe stehen daneben"));
+    const Hindernis stand = weiterHindernis(f.veranstaltung(), turnier(), {});
+    pruefe(QString::fromStdString(stand.text).startsWith(QStringLiteral("1 von %1 Tänzen erfasst").arg(nt)) && m->stand()->objectName() == QStringLiteral("hinweis"),
+           QStringLiteral("Eingabemasken: der Stand oben zählt fertige Tänze (%1)").arg(QString::fromStdString(stand.text)));
+    eingabe(tf);
+    pruefe(m->tanz() == (nt > 1 ? 1 : 0), QStringLiteral("Eingabemasken: Eingabe nach dem letzten Feld öffnet den nächsten Tanz"));
+
+    // --- verdeckt: Zettel für Zettel, doppelter Platz ---------------------------
+    a->zurueck();
+    stelle(a, Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
+    const bool behalten = tanzzustand(turnier(), runde(), 0) == Zettelzustand::Fertig;
+    a->weiter();
+    bool runter = m->tanz() == 1;
+    for (int d = 1; d < nt; ++d)
+        for (int w = 0; w < nw; ++w)
+            for (int p = 0; p < n; ++p) {
+                runter = runter && m->tanz() == d && z->currentRow() == p && z->currentColumn() == w;
+                ziffer(tf, d == 1 && w == 0 && p == 1 ? 1 : p + 1); // Zettel A: Platz 1 doppelt
+                if (p == n - 1 && w == nw - 1) {
+                    warte();
+                    eingabe(tf);
+                    if (d == 1) {
+                        const bool steht = m->tanz() == 1 && z->currentColumn() == 0 && m->stand()->text().contains(QStringLiteral("doppelt"));
+                        bild(QStringLiteral("endrunde-doppelt"));
+                        z->setCurrentCell(1, 0);
+                        ziffer(tf, 2);
+                        pruefe(steht && tanzzustand(turnier(), runde(), 1) == Zettelzustand::Fertig,
+                               QStringLiteral("Eingabemasken: doppelter Platz hält den Tanz an und ist nach der Berichtigung erledigt"));
+                        eingabe(tf);
+                    }
+                }
+            }
+    pruefe(behalten && runter, QStringLiteral("Eingabemasken: verdeckte Wertung läuft Zettel für Zettel, Umstellen behält die Plätze"));
+    pruefe(a->weiterKnopf()->isEnabled() && tf->focusWidget() == a->weiterKnopf(), QStringLiteral("Eingabemasken: Endrunde vollständig, Fokus auf „Weiter“"));
+    // Ziffer außerhalb der Plätze und Nur-Ansicht ändern nichts.
+    m->waehleTanz(0);
+    const int vorher = wert(0, 0, 0);
+    ziffer(tf, 9);
+    const bool ungueltig = n < 9 && wert(0, 0, 0) == vorher && z->currentRow() == 0;
+    a->setzeNurAnsicht(true);
+    ziffer(tf, vorher == 1 ? 2 : 1);
+    a->setzeNurAnsicht(false);
+    pruefe(ungueltig && wert(0, 0, 0) == vorher, QStringLiteral("Eingabemasken: unmöglicher Platz und Nur Ansicht tragen nichts ein"));
+    pruefe(tf->minimumSizeHint().height() <= 760, QStringLiteral("Eingabemasken: passt auf ein Notebook (Mindesthöhe %1)").arg(tf->minimumSizeHint().height()));
+    tf->close();
+
+    // --- Kreuzsummen je Wertungsrichter ----------------------------------------
+    a = oeffne();
+    stelle(a, Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel);
+    a->weiter();
+    m = a->tanzmaske();
+    z = m->tabelle();
+    warte();
+    bool halt = false, summen = tf->focusWidget() == z;
+    for (int w = 0; w < nw; ++w) {
+        summen = summen && z->currentColumn() == w && z->currentRow() == 0;
+        if (w == 0)
+            ziffer(tf, 9); // mehr Kreuze als Tänze
+        for (int p = 0; p < paare; ++p) {
+            ziffer(tf, w == 0 && p == 0 ? nt - 1 : p < soll ? nt : 0);
+            if (nt > 9)
+                eingabe(tf);
+        }
+        warte();
+        eingabe(tf);
+        if (w == 0) {
+            halt = m->stand()->text().contains(QStringLiteral("statt")) && z->currentColumn() == 0;
+            bild(QStringLiteral("summenzettel"));
+            z->setCurrentCell(0, 0);
+            ziffer(tf, nt);
+            eingabe(tf);
+        }
+    }
+    pruefe(summen && halt && runde().kreuzsummen.front() == nt * nw && runde().kreuzsummen.back() == 0 && a->weiterKnopf()->isEnabled()
+               && tf->focusWidget() == a->weiterKnopf(),
+           QStringLiteral("Eingabemasken: Kreuzsummen je Wertungsrichter ergeben die Kreuzsumme, falsche Summe hält an"));
+    // Fällt ein Wertungsrichter aus, zählen die übrigen Zettel weiter.
+    a->setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Test"); });
+    const bool weg = a->wertungsrichterFaelltAus(id(0), QStringLiteral("Kreislauf"), true, true);
+    const int ohne = runde().kreuzsummen.front();
+    const bool zurueck = a->nimmWrWechselZurueck();
+    pruefe(weg && ohne == nt * (nw - 1) && zurueck && runde().kreuzsummen.front() == nt * nw,
+           QStringLiteral("Eingabemasken: Ausfall eines Wertungsrichters zieht nur seinen Summenzettel ab, Zurücknehmen stellt ihn wieder her"));
+    tf->close();
+}
+
 } // namespace
 
 void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe)
 {
+    maskenTest(f, bildPfad, pruefe);
     constexpr int paare = 48;
     qInfo("Papierzettel tippen (%d Paare)", paare);
     Veranstaltung v = demoVeranstaltung();
@@ -252,8 +501,9 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     bild(QStringLiteral("naechste-runde"));
     eingabe(fenster);
     const bool gelost = hatAuslosung(runde(1)) && fenster->focusWidget() == a->weiterKnopf();
-    a->eingabeart()->setCurrentIndex(1);
-    emit a->eingabeart()->activated(1);
+    const int nurSumme = a->eingabeIndex(Eingabeart::Kreuzsumme, Eingabemaske::Zettel);
+    a->eingabeart()->setCurrentIndex(nurSumme);
+    emit a->eingabeart()->activated(nurSumme);
     pause();
     a->weiterKnopf()->setFocus();
     eingabe(fenster);

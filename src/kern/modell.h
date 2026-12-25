@@ -258,6 +258,11 @@ struct Schrittvermerk {
 // Eingabe einer Kreuzrunde: Einzelkreuze je Wertungsrichter (wie der Zettel)
 // oder nur die Kreuzsumme je Paar.
 enum class Eingabeart { Einzelkreuze, Kreuzsumme };
+// Maske und Reihenfolge der Eingabe von Hand (docs/eingabemasken-vergleich.md).
+// Zettel: nach der Runde, ein Zettel je Wertungsrichter mit allen Tänzen (bei Kreuzsumme: eine Summe je Paar).
+// Tanz / TanzOffen: nach jedem Tanz alle Wertungsrichter; offen = Paar für Paar, wie angesagt (nur Platzierungsrunde).
+// Summenzettel (nur Kreuzsumme): die Kreuzsummen, die auf dem Zettel jedes Wertungsrichters stehen.
+enum class Eingabemaske { Zettel, Tanz, TanzOffen, Summenzettel };
 enum class Eingabeweg { Papier, Digital };
 
 // Woher die Auslosung einer Runde stammt.
@@ -425,6 +430,20 @@ struct Wrgruppe {
     bool operator==(const Wrgruppe &) const = default;
 };
 
+// Eingabe nach jedem Tanz: Zettel eines Wertungsrichters für einen Tanz, der übernommen ist.
+struct Tanzzettel {
+    int wertungsrichterId = 0;
+    std::string tanz;
+    bool operator==(const Tanzzettel &) const = default;
+};
+// Kreuzsumme eines Paares auf dem Zettel eines Wertungsrichters (Eingabemaske::Summenzettel).
+struct Zettelsumme {
+    int wertungsrichterId = 0;
+    int startnummer = 0;
+    int summe = 0;
+    bool operator==(const Zettelsumme &) const = default;
+};
+
 // Wertungen einer Runde: wertungen[tanz][starter][wertungsrichter].
 // Die Reihenfolge der Starter ist die von `startnummern`, die der Tänze und
 // Wertungsrichter die der effektiven Listen der Runde.
@@ -479,6 +498,11 @@ struct Runde {
     // Zeitplan (additiv 2026-12-24): ein Eintrag für die ganze Runde, bei einer
     // je Tanz aufgeteilten Runde einer je Tanz. Schreiben nur über kern/zeitplan.h.
     std::vector<Istzeit> istzeiten;
+    // --- Eingabemasken (additiv 2026-12-25) ---
+    Eingabemaske maske = Eingabemaske::Zettel;
+    // Kreuzrunde: übernommene Tanzzettel. Sind es alle Tänze, steht der Wertungsrichter in `erfassteZettel` und hier nichts mehr.
+    std::vector<Tanzzettel> erfassteTanzzettel;
+    std::vector<Zettelsumme> zettelsummen; // nur Summenzettel; `kreuzsummen` folgt daraus (kern/eingabemaske.h)
 };
 
 // Wozu eine Stichrunde getanzt wird.

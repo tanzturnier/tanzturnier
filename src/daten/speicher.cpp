@@ -82,6 +82,7 @@ const char *kLosherkunft[] = {"keine", "ausgelost", "von-hand", "extern"};
 const char *kModus[] = {"einheitlich", "jeTurnier", "jeTag"};
 const char *kAusfallart[] = {"nichtAngetreten", "aufgabe", "verletzung", "disqualifikation"};
 const char *kEingabeart[] = {"einzelkreuze", "kreuzsumme"};
+const char *kEingabemaske[] = {"zettel", "tanz", "tanz-offen", "summenzettel"};
 const char *kZustand[] = {"", "nichtBegonnen", "laeuft", "abgeschlossen", "ausgefallen"};
 const char *kSchritt[] = {"pruefung", "checkin", "rundenermittlung", "wertung", "qualifikation", "endrundenergebnis",
                           "turnierende"};
@@ -401,6 +402,20 @@ QJsonObject json(const Runde &r)
         o["eingabeart"] = kEingabeart[static_cast<int>(r.eingabeart)];
     if (!r.kreuzsummen.empty())
         o["kreuzsummen"] = json(r.kreuzsummen);
+    if (r.maske != Eingabemaske::Zettel)
+        o["eingabemaske"] = kEingabemaske[static_cast<int>(r.maske)];
+    if (!r.erfassteTanzzettel.empty()) {
+        QJsonArray a;
+        for (const auto &x : r.erfassteTanzzettel)
+            a.append(QJsonObject{{"wertungsrichter", x.wertungsrichterId}, {"tanz", q(x.tanz)}});
+        o["erfassteTanzzettel"] = a;
+    }
+    if (!r.zettelsummen.empty()) {
+        QJsonArray a;
+        for (const auto &x : r.zettelsummen)
+            a.append(QJsonArray{x.wertungsrichterId, x.startnummer, x.summe});
+        o["zettelsummen"] = a;
+    }
     if (!r.erfassteZettel.empty())
         o["erfassteZettel"] = json(r.erfassteZettel);
     if (r.zettelstandBekannt)
@@ -554,6 +569,11 @@ Runde runde(const QJsonValue &v, int format)
     }
     r.eingabeart = static_cast<Eingabeart>(index(kEingabeart, o["eingabeart"].toString(), 0));
     r.kreuzsummen = zahlen(o["kreuzsummen"]);
+    r.maske = static_cast<Eingabemaske>(index(kEingabemaske, o["eingabemaske"].toString(), 0));
+    for (const auto &e : o["erfassteTanzzettel"].toArray())
+        r.erfassteTanzzettel.push_back({e.toObject()["wertungsrichter"].toInt(), s(e.toObject()["tanz"])});
+    for (const auto &e : o["zettelsummen"].toArray())
+        r.zettelsummen.push_back({e.toArray().at(0).toInt(), e.toArray().at(1).toInt(), e.toArray().at(2).toInt(-1)});
     r.erfassteZettel = zahlen(o["erfassteZettel"]);
     r.zettelstandBekannt = o["zettelstandBekannt"].toBool();
     for (const auto &e : o["ausfaelle"].toArray()) {

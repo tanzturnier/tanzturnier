@@ -34,6 +34,8 @@
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 #include "systemmeldung.h"
+#include "tanzmaske.h"
+#include "kern/eingabemaske.h"
 #include "zettelleiste.h"
 
 #include <QAction>
@@ -365,6 +367,7 @@ void ZettelTabelle::keyPressEvent(QKeyEvent *e)
     }
     if (!m_platz) {
         if (t == QStringLiteral("x") || t == QStringLiteral("X") || t == QStringLiteral("1") || t == QStringLiteral("+")
+            || t == QStringLiteral("*")
             || e->key() == Qt::Key_Space) {
             eingetragen(1);
             return;
@@ -774,8 +777,6 @@ QWidget *AblaufSeite::baueRundenermittlung()
     m_vorgabe->setRange(0, 999);
     m_vorgabe->setToolTip(tr("Kreuze je Wertungsrichter und Tanz = Zielgröße der nächsten Runde"));
     m_eingabeart = new QComboBox(w);
-    m_eingabeart->addItem(tr("Einzelkreuze je Wertungsrichter (wie der Zettel)"));
-    m_eingabeart->addItem(tr("Nur Kreuzsumme je Paar"));
     for (QWidget *feld : std::initializer_list<QWidget *>{m_wertungsverfahren, m_vorgabe, m_eingabeart})
         feld->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed); // nur so breit wie nötig
     for (QComboBox *c : {m_wertungsverfahren, m_eingabeart})
@@ -875,28 +876,7 @@ QWidget *AblaufSeite::baueRundenermittlung()
             aktualisiereStatus();
         }
     });
-    connect(m_eingabeart, &QComboBox::activated, this, [this](int i) {
-        Runde *r = runde();
-        Turnier *t = turnier();
-        if (!r || !t)
-            return;
-        const auto neu = i == 1 ? Eingabeart::Kreuzsumme : Eingabeart::Einzelkreuze;
-        if (neu == r->eingabeart)
-            return;
-        if ((!ohneWertungen(*r) || std::any_of(r->kreuzsummen.begin(), r->kreuzsummen.end(), [](int x) { return x >= 0; }))
-            && !frage(tr("Eingabe umstellen"), tr("Bereits erfasste Kreuze dieser Runde werden verworfen. Umstellen?"), tr("Umstellen"))) {
-            fuelleRundenermittlung();
-            return;
-        }
-        r->eingabeart = neu;
-        for (auto &tanz : r->wertungen)
-            for (auto &zeile : tanz)
-                std::fill(zeile.begin(), zeile.end(), 0);
-        r->kreuzsummen.assign(r->startnummern.size(), -1);
-        r->erfassteZettel.clear();
-        geaendert();
-        aktualisiereStatus();
-    });
+    connect(m_eingabeart, &QComboBox::activated, this, &AblaufSeite::waehleEingabe);
     connect(m_losen, &QPushButton::clicked, this, [this] {
         if (lose(m_gruppen->value()))
             fokusNachSchritt();
@@ -1031,6 +1011,66 @@ QWidget *AblaufSeite::baueWertung()
     sl->addWidget(m_summen, 1);
     sl->addWidget(m_summenStand);
     m_wertungStapel->addWidget(sw);
+    // Alle Wertungsrichter nebeneinander: nach jedem Tanz, Kreuzsummen je Zettel
+    m_maske = new Tanzmaske([this] { return Tanzmaske::Daten{m_k.v, turnier(), runde()}; }, w);
+    m_wertungStapel->addWidget(m_maske);
+    connect(m_maske, &Tanzmaske::wertEingegeben, this, [this](int starter, int tanz, int spalte, int wert) {
+        if (!setzeWertung(starter, tanz, spalte, wert)) {
+            m_maske->zeige();
+            m_maske->melde(tr("Nur Ansicht: Dieses Turnier wird an einem anderen Rechner bearbeitet. Es ist nichts eingetragen."));
+            return;
+        }
+        m_maske->zeige();
+        aktualisiereStatus();
+    });
+    connect(m_maske, &Tanzmaske::summeEingegeben, this, [this](int starter, int spalte, int summe) {
+        Turnier *t = turnier();
+        Runde *r = runde();
+        if (!t || !r)
+            return;
+        if (m_nurAnsicht) {
+            QApplication::beep();
+            m_maske->melde(tr("Nur Ansicht: Dieses Turnier wird an einem anderen Rechner bearbeitet. Es ist nichts eingetragen."));
+            return;
+        }
+        const int id = effektiveWertungsrichter(*t, *r)[static_cast<size_t>(spalte)], nr = r->startnummern[static_cast<size_t>(starter)];
+        const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id);
+        auto text = [](int x) { return x < 0 ? satz("leer") : std::to_string(x); };
+        vermerkeKorrektur(*t, t->ablauf.runde, jetzt(), satz("Kreuzsumme Nr. %1 auf Zettel %2", nr, w && !w->kennung.empty() ? w->kennung : wrKennung(spalte)),
+                          text(zettelsumme(*r, id, nr)), text(summe));
+        setzeZettelsumme(*t, *r, id, nr, summe);
+        wertungGeaendert();
+        geaendert();
+        m_maske->zeige();
+        aktualisiereStatus();
+    });
+    connect(m_maske, &Tanzmaske::zettelUebernommen, this, [this](int wrId, int tanz) {
+        Turnier *t = turnier();
+        Runde *r = runde();
+        if (!t || !r)
+            return;
+        if (m_nurAnsicht) {
+            QApplication::beep();
+            m_maske->melde(tr("Nur Ansicht: Dieses Turnier wird an einem anderen Rechner bearbeitet. Es ist nichts eingetragen."));
+            return;
+        }
+        uebernehmeTanzzettel(*t, *r, wrId, tanz);
+        geaendert();
+        m_maske->zeige();
+        aktualisiereStatus();
+    });
+    connect(m_maske, &Tanzmaske::fertig, this, [this] {
+        const Runde *r = runde();
+        if (r && r->eingabeart == Eingabeart::Kreuzsumme && summenWeichenAb())
+            m_maske->melde(tr("Alle Zettel sind erfasst, die Kreuzzahl weicht wie bestätigt ab. Weiter mit „%1“ (%2→).")
+                               .arg(m_weiter->text().remove(QStringLiteral(" ›")), strgPlus()), false);
+        else
+            m_maske->melde(tr("Alle Zettel sind erfasst. Weiter mit „%1“ (%2→).").arg(m_weiter->text().remove(QStringLiteral(" ›")), strgPlus()), false);
+        if (m_weiter->isEnabled()) {
+            m_weiter->setFocus();
+            m_schrittUhr.start(); // die nächste Eingabetaste darf nicht versehentlich auswerten
+        }
+    });
     // Sonderfälle braucht man in den wenigsten Runden: ein Knopf mit Menü statt vier Knöpfen.
     // Die Liste der Vermerke und „Vermerk entfernen“ erscheinen erst mit dem ersten Vermerk.
     auto *knoepfe = new QHBoxLayout;
@@ -1790,6 +1830,12 @@ void AblaufSeite::beginneErfassung()
         return;
     if (istAjsRunde(*r)) {
         fokusAjs();
+        return;
+    }
+    if (maskeOffen()) {
+        m_maske->beginne();
+        if (m_maske->allesErfasst() && m_weiter->isEnabled() && m_maske->isVisible())
+            m_weiter->setFocus(); // zurückgekommen: eine Taste soll keinen fertigen Zettel ändern
         return;
     }
     if (m_wertungStapel->currentIndex() == 1) { // Kreuzsummen: erstes offene Paar
@@ -2703,13 +2749,30 @@ void AblaufSeite::fuelleRundenermittlung()
     m_rundenForm->setRowVisible(m_wertungstext, !waehlbar);
     m_rundenForm->setRowVisible(m_ajsFestlegung, ajs);
     m_rundenForm->setRowVisible(m_vorgabe, kreuz);
-    m_rundenForm->setRowVisible(m_eingabeart, kreuz);
+    m_rundenForm->setRowVisible(m_eingabeart, !ajs);
     // Runde und Zahl der Paare stehen schon in der Überschrift.
     m_rundeInfo->setText(tr("Startnummern: %1").arg(nummernText(r->startnummern, QStringLiteral(", "))));
     m_vorgabe->setEnabled(kreuz);
     m_vorgabe->setValue(r->zuQualifizieren);
-    m_eingabeart->setEnabled(kreuz);
-    m_eingabeart->setCurrentIndex(r->eingabeart == Eingabeart::Kreuzsumme ? 1 : 0);
+    m_eingabeart->clear();
+    auto eingabe = [this](const QString &text, Eingabeart art, Eingabemaske maske) {
+        m_eingabeart->addItem(text, static_cast<int>(art) * 10 + static_cast<int>(maske));
+    };
+    if (kreuz) {
+        eingabe(tr("Einzelkreuze nach der Runde (Zettel für Zettel)"), Eingabeart::Einzelkreuze, Eingabemaske::Zettel);
+        eingabe(tr("Einzelkreuze nach jedem Tanz"), Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
+        eingabe(tr("Kreuzsummen je Wertungsrichter nach der Runde"), Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel);
+        eingabe(starterText(*m_k.v, *t, tr("Nur Kreuzsumme je Paar")), Eingabeart::Kreuzsumme, Eingabemaske::Zettel);
+        m_eingabeart->setToolTip(QString());
+    } else {
+        eingabe(tr("Plätze nach der Runde (Zettel für Zettel)"), Eingabeart::Einzelkreuze, Eingabemaske::Zettel);
+        eingabe(tr("Plätze nach jedem Tanz, verdeckt (Zettel für Zettel)"), Eingabeart::Einzelkreuze, Eingabemaske::Tanz);
+        if (offeneWertungErlaubt(*t) || r->maske == Eingabemaske::TanzOffen)
+            eingabe(tr("Plätze nach jedem Tanz, offen (Paar für Paar, wie angesagt)"), Eingabeart::Einzelkreuze, Eingabemaske::TanzOffen);
+        m_eingabeart->setToolTip(offeneWertungErlaubt(*t) ? QString()
+                                                          : tr("Offene Wertung ist bei diesem Turnier nicht erlaubt: Hier wird nach jedem Tanz verdeckt gewertet (TSO F I 6.7.5)."));
+    }
+    m_eingabeart->setCurrentIndex(std::max(0, eingabeIndex(r->eingabeart, r->maske)));
     const bool vortrag = r->einzelvortrag; // Startfolge in jeder Runde, auch im Finale
     const bool losbar = vorrunde || vortrag;
     const bool gelost = losbar && hatAuslosung(*r);
@@ -2797,7 +2860,6 @@ void AblaufSeite::fuelleRundenermittlung()
                                        : starterText(*m_k.v, *t, tr("Treten qualifizierte Paare nicht an, bietet das Programm "
                                                                     "die nächstplatzierten ausgeschiedenen Paare an; der "
                                                                     "Turnierleiter entscheidet.")));
-    m_eingabeart->setItemText(1, starterText(*m_k.v, *t, tr("Nur Kreuzsumme je Paar")));
     QStringList zurueck;
     for (const Rundenausfall &a : r->ausfaelle)
         if (a.abTanz <= 0 && a.art != Ausfallart::Disqualifikation) {
@@ -2809,6 +2871,52 @@ void AblaufSeite::fuelleRundenermittlung()
     m_rueckzugListe->setVisible(!zurueck.isEmpty());
     m_rueckzugWeg->setVisible(!zurueck.isEmpty());
     m_fuellt = false;
+}
+
+int AblaufSeite::eingabeIndex(Eingabeart art, Eingabemaske maske) const
+{
+    return m_eingabeart->findData(static_cast<int>(art) * 10 + static_cast<int>(maske));
+}
+
+void AblaufSeite::waehleEingabe(int index)
+{
+    Runde *r = runde();
+    Turnier *t = turnier();
+    if (!r || !t || index < 0)
+        return;
+    const int wahl = m_eingabeart->itemData(index).toInt();
+    const auto art = static_cast<Eingabeart>(wahl / 10);
+    const auto maske = static_cast<Eingabemaske>(wahl % 10);
+    if (art == r->eingabeart && maske == r->maske)
+        return;
+    // Einzelkreuze und Plätze liegen in jeder Maske gleich. Aus Summen werden keine Einzelkreuze und umgekehrt;
+    // eine Gesamtsumme lässt sich auch nicht auf die Wertungsrichter verteilen (nur der andere Weg geht).
+    const bool verwerfen = art != r->eingabeart || (maske == Eingabemaske::Summenzettel && maske != r->maske);
+    if (verwerfen && erfassteWertungen(*r) > 0
+        && !frage(tr("Eingabe umstellen"), tr("Bereits erfasste Kreuze dieser Runde werden verworfen. Umstellen?"), tr("Umstellen"))) {
+        fuelleRundenermittlung();
+        return;
+    }
+    r->eingabeart = art;
+    r->maske = maske;
+    if (verwerfen) {
+        for (auto &tanz : r->wertungen)
+            for (auto &zeile : tanz)
+                std::fill(zeile.begin(), zeile.end(), 0);
+        if (erfassungsart(*r) == Erfassungsart::Kreuze)
+            r->kreuzsummen.assign(r->startnummern.size(), -1);
+        r->erfassteZettel.clear();
+        r->erfassteTanzzettel.clear();
+    }
+    if (verwerfen || maske != Eingabemaske::Summenzettel)
+        r->zettelsummen.clear();
+    geaendert();
+    aktualisiereStatus();
+}
+
+bool AblaufSeite::maskeOffen() const
+{
+    return m_wertungStapel->currentIndex() == 2;
 }
 
 void AblaufSeite::waehleWertungsverfahren()
@@ -3094,9 +3202,12 @@ void AblaufSeite::fuelleWertung()
         return;
     }
     const bool summe = erfassungsart(*r) == Erfassungsart::Kreuze && r->eingabeart == Eingabeart::Kreuzsumme; // AJS oben
-    m_wertungStapel->setCurrentIndex(summe ? 1 : 0);
+    const bool maske = r->maske != Eingabemaske::Zettel;
+    m_wertungStapel->setCurrentIndex(maske ? 2 : summe ? 1 : 0);
     m_fuellt = true;
-    if (summe) {
+    if (maske) {
+        m_maske->zeige();
+    } else if (summe) {
         m_summen->setRowCount(static_cast<int>(r->startnummern.size()));
         m_summen->horizontalHeaderItem(1)->setText(starterText(*m_k.v, *t, tr("Paar")));
         for (int z = 0; z < static_cast<int>(r->startnummern.size()); ++z) {
@@ -3147,7 +3258,7 @@ void AblaufSeite::fuelleWertung()
     if (m_ausfaelle->count() > 0)
         m_ausfaelle->setFixedHeight(std::min(m_ausfaelle->count(), 3) * m_ausfaelle->sizeHintForRow(0) + 2 * m_ausfaelle->frameWidth());
     m_fuellt = false;
-    if (!summe)
+    if (!summe && !maske)
         fuelleZettel();
 }
 
@@ -3412,6 +3523,8 @@ void AblaufSeite::fokusErfassung()
         return;
     if (istAjsRunde(*r))
         fokusAjs();
+    else if (maskeOffen())
+        m_maske->nimmFokus();
     else if (QTableWidget *ziel = m_wertungStapel->currentIndex() == 1 ? static_cast<QTableWidget *>(m_summen) : m_zettel; ziel->isVisible())
         ziel->setFocus();
 }
@@ -3457,6 +3570,10 @@ void AblaufSeite::fokusNachSchritt()
 void AblaufSeite::meldeNurAnsicht()
 {
     QApplication::beep();
+    if (maskeOffen()) {
+        m_maske->melde(tr("Nur Ansicht: Dieses Turnier wird an einem anderen Rechner bearbeitet. Es ist nichts eingetragen."));
+        return;
+    }
     m_zettelStand->setText(tr("Nur Ansicht: Dieses Turnier wird an einem anderen Rechner bearbeitet. Es ist nichts eingetragen."));
     m_zettelStand->setVisible(true);
 }
@@ -3467,46 +3584,55 @@ void AblaufSeite::setzeNurAnsicht(bool an)
     aktualisiereStatus();
 }
 
+bool AblaufSeite::setzeWertung(int zeile, int tanz, int spalte, int wert)
+{
+    Turnier *t = turnier();
+    Runde *r = runde();
+    if (!t || !r)
+        return false;
+    if (m_nurAnsicht) {
+        meldeNurAnsicht();
+        return false;
+    }
+    const auto &taenze = effektiveTaenze(*t, *r);
+    const auto &ids = effektiveWertungsrichter(*t, *r);
+    if (spalte < 0 || spalte >= static_cast<int>(ids.size()) || tanz < 0 || tanz >= static_cast<int>(r->wertungen.size()))
+        return false;
+    const size_t w = static_cast<size_t>(spalte);
+    const int wrId = ids[w];
+    auto &feld = r->wertungen[static_cast<size_t>(tanz)][static_cast<size_t>(zeile)][w];
+    const int nr = r->startnummern[static_cast<size_t>(zeile)];
+    const std::string name = taenze[static_cast<size_t>(tanz)];
+    auto &lifts = r->lifts;
+    const bool lift = feldIstLift(*t, *r, tanz, zeile, spalte);
+    const bool platzrunde = istPlatzierungsrunde(*r);
+    vermerkeKorrektur(*t, t->ablauf.runde, jetzt(), wertungsfeld(*m_k.v, *t, *r, spalte, tanz, zeile),
+                      platzrunde ? platzwertText(lift ? -1 : feld) : kreuzText(feld > 0), platzrunde ? platzwertText(wert) : kreuzText(wert > 0));
+    lifts.erase(std::remove_if(lifts.begin(), lifts.end(),
+                               [&](const Liftwertung &l) { return l.startnummer == nr && l.tanz == name && l.wertungsrichterId == wrId; }),
+                lifts.end());
+    if (platzrunde) {
+        feld = std::max(0, wert);
+        if (wert < 0)
+            lifts.push_back({nr, name, wrId});
+    } else {
+        feld = wert > 0 ? 1 : 0;
+    }
+    wertungGeaendert();
+    geaendert();
+    return true;
+}
+
 void AblaufSeite::zettelWert(int zeile, int spalte, int wert)
 {
     Turnier *t = turnier();
     Runde *r = runde();
     if (!t || !r)
         return;
-    if (m_nurAnsicht) {
-        meldeNurAnsicht();
-        return;
-    }
-    const auto &taenze = effektiveTaenze(*t, *r);
     const auto &ids = effektiveWertungsrichter(*t, *r);
-    const int wrId = m_zettelLeiste->gewaehlteId();
-    const auto it = std::find(ids.begin(), ids.end(), wrId);
-    if (it == ids.end() || spalte >= static_cast<int>(r->wertungen.size()))
+    const auto w = std::find(ids.begin(), ids.end(), m_zettelLeiste->gewaehlteId()) - ids.begin();
+    if (!setzeWertung(zeile, spalte, static_cast<int>(w), wert))
         return;
-    const size_t w = static_cast<size_t>(it - ids.begin());
-    auto &feld = r->wertungen[static_cast<size_t>(spalte)][static_cast<size_t>(zeile)][w];
-    const int nr = r->startnummern[static_cast<size_t>(zeile)];
-    const std::string tanz = taenze[static_cast<size_t>(spalte)];
-    auto &lifts = r->lifts;
-    const bool lift = feldIstLift(*t, *r, spalte, zeile, static_cast<int>(w));
-    const bool platzrunde = istPlatzierungsrunde(*r);
-    vermerkeKorrektur(*t, t->ablauf.runde, jetzt(), wertungsfeld(*m_k.v, *t, *r, static_cast<int>(w), spalte, zeile),
-                      platzrunde ? platzwertText(lift ? -1 : feld) : kreuzText(feld > 0), platzrunde ? platzwertText(wert) : kreuzText(wert > 0));
-    lifts.erase(std::remove_if(lifts.begin(), lifts.end(),
-                               [&](const Liftwertung &l) { return l.startnummer == nr && l.tanz == tanz && l.wertungsrichterId == wrId; }),
-                lifts.end());
-    if (istPlatzierungsrunde(*r)) {
-        if (wert < 0) {
-            feld = 0;
-            lifts.push_back({nr, tanz, wrId});
-        } else {
-            feld = wert;
-        }
-    } else {
-        feld = wert > 0 ? 1 : 0;
-    }
-    wertungGeaendert();
-    geaendert();
     fuelleZettel();
     m_zettel->setCurrentCell(zeile, spalte);
     // Tastatur: weiter springt die Tabelle selbst, hier nur die Auswahl halten.
@@ -4513,7 +4639,7 @@ void AblaufSeite::wrAusfallDialog()
     QString jetztSchon; // was in der laufenden Runde geschieht
     if (streichen->isVisibleTo(&d) && streichen->isChecked() && (nurLaufend() || !offen->isChecked())) {
         jetztSchon = tr("Seine Wertungen der laufenden Runde werden gestrichen, sie wird ohne ihn zu Ende gewertet. Eine Freigabe an Digis erneuern.");
-        if (r->eingabeart == Eingabeart::Kreuzsumme && erfassungsart(*r) == Erfassungsart::Kreuze)
+        if (r->eingabeart == Eingabeart::Kreuzsumme && r->maske != Eingabemaske::Summenzettel && erfassungsart(*r) == Erfassungsart::Kreuze)
             jetztSchon += QLatin1Char('\n') + tr("Die Kreuzsummen enthalten seine Kreuze: Sie werden geleert und sind ohne seinen Zettel neu einzugeben.");
         jetztSchon += QLatin1Char('\n') + tr("Zurücknehmen geht, solange die Runde nicht ausgewertet ist.");
     }
@@ -4567,7 +4693,7 @@ std::string AblaufSeite::streicheInDieserRunde(int wrId)
     Runde *r = runde();
     if (!t || !r)
         return {};
-    const bool summen = r->eingabeart == Eingabeart::Kreuzsumme && erfassungsart(*r) == Erfassungsart::Kreuze;
+    const bool summen = r->eingabeart == Eingabeart::Kreuzsumme && r->maske != Eingabemaske::Summenzettel && erfassungsart(*r) == Erfassungsart::Kreuze;
     if (!streicheAusLaufenderRunde(*t, t->ablauf.runde, wrId))
         return {};
     unterlagenVeraltet(*t);
@@ -4975,6 +5101,8 @@ bool AblaufSeite::weiter()
                     meldung(tr("Erste Runde"), f);
                 return false;
             }
+            for (Runde &x : t->runden)
+                x.maske = maskeWieZuletzt(*m_k.v, *t, x);
         }
         schrittWeiter(*t);
         break;
@@ -5047,6 +5175,9 @@ bool AblaufSeite::weiter()
                     meldung(tr("Nächste Runde"), kernText(f));
                 return false;
             }
+            for (std::size_t i = static_cast<std::size_t>(ri) + 1; i < t->runden.size(); ++i)
+                if (istPlatzierungsrunde(t->runden[i])) // Kreuzrunden folgen der Vorrunde
+                    t->runden[i].maske = maskeWieZuletzt(*m_k.v, *t, t->runden[i]);
             const Runde &rr = t->runden[static_cast<size_t>(ri)];
             if (vorhanden)
                 vermerke(*t, jetzt(), "Schnitt", satz("Die schon angelegte Runde nach der %1 wurde verworfen und neu angelegt.", rundenName(*t, ri)));
