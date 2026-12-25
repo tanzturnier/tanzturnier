@@ -88,7 +88,7 @@ Copy-Item (Join-Path $Wurzel 'README.md') $Stage
 Copy-Item (Join-Path (Split-Path $Exe) 'Lizenzen') $Stage -Recurse -Force
 # libcurl und Abhaengigkeiten aus vcpkg (Hochladen per SFTP/FTPES); NSIS packt den ganzen Ordner.
 if ($MitCurl) {
-    foreach ($m in 'libcurl*.dll', 'libssh2*.dll', 'libcrypto*.dll', 'libssl*.dll', 'zlib*.dll', 'nghttp2*.dll') {
+    foreach ($m in 'libcurl*.dll', 'libssh2*.dll', 'libcrypto*.dll', 'libssl*.dll', 'zlib*.dll', 'libz.dll', 'z.dll', 'nghttp2*.dll') {
         Get-ChildItem (Join-Path $CurlRoot 'bin') -Filter $m -ErrorAction SilentlyContinue | Copy-Item -Destination $Stage -Force
     }
     if (-not (Get-ChildItem $Stage -Filter 'libcurl*.dll')) { throw 'libcurl*.dll fehlt im Paket' }

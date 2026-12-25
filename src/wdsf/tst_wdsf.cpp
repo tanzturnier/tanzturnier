@@ -484,7 +484,7 @@ private slots:
     void abstaendeUndReihenfolge()
     {
         Aufbau a;
-        a.client.setzeAbstaende(400, 0, 0, 0, 5000);
+        a.client.setzeAbstaende(3000, 0, 0, 0, 5000); // reichlich: emuliert auf Windows für ARM dauern die Abrufe länger
         QStringList fertig;
         QElapsedTimer uhr;
         uhr.start();
@@ -498,9 +498,9 @@ private slots:
         a.client.personenExport({}, [&](const auto &) { fertig << "personen"; });
         a.client.person(10000001, [&](const auto &) { fertig << "person"; });
         QCOMPARE(a.client.wartend(), 4);
-        QTRY_COMPARE(fertig.size(), 4);
+        QTRY_COMPARE_WITH_TIMEOUT(fertig.size(), 4, 15000);
         QCOMPARE(fertig, (QStringList{"export1", "personen", "person", "export2"}));
-        QVERIFY2(zweiterExport >= 380, qPrintable(QString::number(zweiterExport)));
+        QVERIFY2(zweiterExport >= 2900, qPrintable(QString::number(zweiterExport)));
         QCOMPARE(a.client.wartend(), 0);
     }
 

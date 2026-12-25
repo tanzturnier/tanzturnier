@@ -27,7 +27,7 @@ Die Namen stehen im ausgelieferten Programm (`updateSystem()`) und lassen sich d
 Die Paketskripte laden jede neue Version am Ende von selbst hoch **und bieten sie damit allen Anwendern als Update an**:
 
 - `paket/mac/paket.sh`
-- `paket/windows/erstbau.ps1`: nur wenn Tests, Selbsttest und Installer in Ordnung sind
+- `paket/windows/erstbau.ps1`: wenn Bau und Installer in Ordnung sind; mit `-MitTests` müssen auch Tests und Selbsttest grün sein
 - `paket/windows/bauen.ps1`
 - `mobil/android/paket.sh`: APK der Digi-App; die App sucht nicht selbst nach Updates, die neue Fassung steht nur auf der Download-Seite
 - `paket/linux/pruefen.sh paket amd64` (oder `paket/linux/paket.sh` auf einem Debian-Rechner): nur das `.deb` für x86-64; das für ARM bleibt lokal, weil das Programm dort nicht nach Updates sucht
@@ -69,7 +69,7 @@ Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; di
 
 - Prüfung bei jedem Start, abschaltbar unter „Hilfe → Beim Start nach Updates suchen“. Ohne Internet oder ohne Neues erscheint nichts.
 - Von Hand: „Hilfe → Nach Updates suchen …“, auf dem Mac im Menü „Tanzturnier“.
-- Auf Wunsch lädt das Programm das Update, prüft es, installiert es und startet neu.
+- Auf Wunsch lädt das Programm das Update, prüft es, installiert es und startet neu. Beim Herunterladen zeigt es geladene und gesamte Datenmenge, Tempo (Mittel der letzten 5 Sekunden) und Restzeit.
 - **Nie während einer Veranstaltung:** Ist eine offen, gibt es nur einen Hinweis. Im Mehrplatzbetrieb sollen alle Rechner dieselbe Version haben.
 - Übertragen werden Version und System (`User-Agent`), wie bei jedem Abruf auch die Internetadresse.
 - Entwicklungsbauten prüfen, installieren aber nicht (`TANZTURNIER_PAKET` setzen nur die Paketskripte).

@@ -447,7 +447,8 @@ private slots:
         const auto runde = [&] { return https(r, "GET", "/api/digi/v1/auftrag", {}, sitzung).json["runden"][0].toObject(); };
         QCOMPARE(runde()["rundeFertig"].toBool(true), false);
         const QString id = runde()["freigabe"].toString();
-        const QJsonObject bogen{{"revision", 1}, {"werte", QJsonArray{QJsonArray{1, 0}}}};
+        // QJsonValue außen herum: MSVC nähme QJsonArray{QJsonArray{…}} sonst als Kopie statt als verschachtelte Liste.
+        const QJsonObject bogen{{"revision", 1}, {"werte", QJsonArray{QJsonValue(QJsonArray{1, 0})}}};
         QCOMPARE(https(r, "POST", "/api/digi/v1/runde/" + id + "/absenden", bogen, sitzung).status, 200);
         // Quittung verloren: Neu verbunden mit offener Wertungsseite bleibt die Sitzung bestehen.
         QVERIFY(a.verbinde(r));

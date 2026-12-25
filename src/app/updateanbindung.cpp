@@ -1,6 +1,7 @@
 #include "updateanbindung.h"
 
 #include "hauptfenster.h"
+#include "sprache.h"
 #include "systemmeldung.h"
 
 #include <QApplication>
@@ -10,7 +11,6 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QStatusBar>
-#include <QTimer>
 
 #include <utility>
 
@@ -19,6 +19,9 @@ namespace tz {
 namespace {
 constexpr auto kBeimStart = "update/beimStart";
 constexpr int kStartVerzoegerung = 2500; // ms: erst das Fenster, dann das Netz
+constexpr int kAnzeigetakt = 500;        // ms: Tempo und Restzeit bleiben lesbar
+
+QString menge(qint64 bytes) { return anzeigeLocale().formattedDataSize(bytes, 1, QLocale::DataSizeSIFormat); }
 } // namespace
 
 UpdateAnbindung::UpdateAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenster(fenster), m_dienst(this)
@@ -26,10 +29,14 @@ UpdateAnbindung::UpdateAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fe
     connect(&m_dienst, &Updatedienst::geprueft, this, &UpdateAnbindung::geprueft);
     connect(&m_dienst, &Updatedienst::fehlgeschlagen, this, &UpdateAnbindung::gescheitert);
     connect(&m_dienst, &Updatedienst::fortschritt, this, [this](qint64 n, qint64 gesamt) {
+        m_geladen = n;
         if (m_fortschritt && gesamt > 0)
             m_fortschritt->setValue(int(n * 100 / gesamt));
     });
+    m_takt.setInterval(kAnzeigetakt);
+    connect(&m_takt, &QTimer::timeout, this, &UpdateAnbindung::zeigeLadestand);
     connect(&m_dienst, &Updatedienst::geladen, this, [this](const QString &pfad) {
+        m_takt.stop();
         if (m_fortschritt) { // Entpacken: Dauer unbekannt, nicht mehr abbrechbar
             m_fortschritt->setLabelText(tr("Update wird vorbereitet …"));
             m_fortschritt->setCancelButton(nullptr);
@@ -143,7 +150,12 @@ void UpdateAnbindung::biete(const Updateangebot &a)
 
 void UpdateAnbindung::lade(const Updateangebot &a)
 {
-    m_fortschritt = new QProgressDialog(tr("Version %1 wird heruntergeladen …").arg(a.version), tr("Abbrechen"), 0, 100, m_fenster);
+    m_ladeversion = a.version;
+    m_geladen = 0;
+    m_gesamt = a.groesse;
+    m_tempo = {};
+    m_uhr.start();
+    m_fortschritt = new QProgressDialog(QString(), tr("Abbrechen"), 0, 100, m_fenster);
     m_fortschritt->setAttribute(Qt::WA_DeleteOnClose);
     m_fortschritt->setWindowTitle(tr("Update"));
     m_fortschritt->setWindowModality(Qt::ApplicationModal); // solange keine Veranstaltung öffnen
@@ -151,11 +163,38 @@ void UpdateAnbindung::lade(const Updateangebot &a)
     m_fortschritt->setAutoClose(false);
     m_fortschritt->setAutoReset(false);
     connect(m_fortschritt, &QProgressDialog::canceled, this, [this] {
-        if (!m_installation)
+        m_takt.stop();
+        if (!m_installation) {
             m_dienst.brichAb();
+            m_fortschritt->deleteLater(); // Abbrechen blendet nur aus; sonst ginge keine neue Suche
+        }
     });
+    zeigeLadestand();
+    m_takt.start();
     m_fortschritt->setValue(0);
     m_dienst.lade(a);
+}
+
+void UpdateAnbindung::zeigeLadestand()
+{
+    if (!m_fortschritt)
+        return;
+    m_tempo.melde(m_uhr.elapsed(), m_geladen);
+    const qint64 tempo = m_tempo.bytesJeSekunde(), rest = m_tempo.restSekunden(m_gesamt);
+    const QString stand = tempo < 0 ? tr("%1 von %2").arg(menge(m_geladen), menge(m_gesamt))
+                                    : tr("%1 von %2, %3/s").arg(menge(m_geladen), menge(m_gesamt), menge(tempo));
+    QString dauer;
+    if (rest < 0)
+        dauer = tempo < 0 ? tr("Restzeit wird berechnet …") : tr("Es kommen gerade keine Daten an.");
+    else if (rest < 60)
+        dauer = tr("Noch etwa %1 s").arg(rest);
+    else if (rest < 3600)
+        dauer = tr("Noch etwa %1 min %2 s").arg(rest / 60).arg(rest % 60);
+    else
+        dauer = tr("Noch etwa %1 h %2 min").arg(rest / 3600).arg(rest % 3600 / 60);
+    // Immer drei Zeilen, damit der Dialog nicht springt.
+    m_fortschritt->setLabelText(tr("Version %1 wird heruntergeladen …").arg(m_ladeversion) + QLatin1Char('\n') + stand
+                                + QLatin1Char('\n') + dauer);
 }
 
 void UpdateAnbindung::installiere()
@@ -178,6 +217,7 @@ void UpdateAnbindung::installiere()
 
 void UpdateAnbindung::gescheitert(const QString &fehler)
 {
+    m_takt.stop();
     if (m_fortschritt)
         m_fortschritt->close();
     if (m_installation)

@@ -9469,6 +9469,10 @@ Show and print it now?</translation>
         <translation>Choose event</translation>
     </message>
     <message>
+        <source>Version %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
         <source>Ordner ändern …</source>
         <translation>Change folder …</translation>
     </message>
@@ -18968,6 +18972,34 @@ Click opens “%2”</translation>
     <message>
         <source>Update nicht installiert</source>
         <translation>Update not installed</translation>
+    </message>
+    <message>
+        <source>%1 von %2</source>
+        <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>%1 von %2, %3/s</source>
+        <translation>%1 of %2, %3/s</translation>
+    </message>
+    <message>
+        <source>Restzeit wird berechnet …</source>
+        <translation>Calculating time remaining …</translation>
+    </message>
+    <message>
+        <source>Es kommen gerade keine Daten an.</source>
+        <translation>No data is arriving at the moment.</translation>
+    </message>
+    <message>
+        <source>Noch etwa %1 s</source>
+        <translation>About %1 s left</translation>
+    </message>
+    <message>
+        <source>Noch etwa %1 min %2 s</source>
+        <translation>About %1 min %2 s left</translation>
+    </message>
+    <message>
+        <source>Noch etwa %1 h %2 min</source>
+        <translation>About %1 h %2 min left</translation>
     </message>
 </context>
 <context>

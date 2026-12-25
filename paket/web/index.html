@@ -32,9 +32,10 @@ footer a{color:var(--gruen)}
 <header><img src="logo.png" alt="" width="88" height="88"><h1>Tanzturnier herunterladen</h1></header>
 <ul id="liste"><li><div>Versionen werden geladen …</div></li></ul>
 <noscript><p>Diese Seite braucht JavaScript, um die aktuellen Versionen anzuzeigen.</p></noscript>
-<h2>Beim ersten Start</h2>
+<h2>Herunterladen und erster Start</h2>
 <p><b>Mac:</b> Tanzturnier in den Ordner „Programme“ ziehen und öffnen. Blockiert macOS den Start, unter Systemeinstellungen → Datenschutz &amp; Sicherheit auf „Dennoch öffnen“ klicken.</p>
-<p><b>Windows:</b> Zeigt Windows „Der Computer wurde durch Windows geschützt“, auf „Weitere Informationen“ und dann „Trotzdem ausführen“ klicken.</p>
+<p><b>Windows, beim Herunterladen:</b> Meldet Edge, die Datei werde „nicht häufig heruntergeladen“, in der Download-Liste auf „…“ und dann „Behalten“ klicken. Im nächsten Fenster auf den Pfeil neben „Löschen“ und dann „Trotzdem behalten“. Die Meldung kommt, weil das Programm noch keine digitale Signatur hat. Bitte nur Dateien von dieser Seite so öffnen.</p>
+<p><b>Windows, beim Öffnen:</b> Zeigt Windows „Der Computer wurde durch Windows geschützt“, auf „Weitere Informationen“ und dann „Trotzdem ausführen“ klicken.</p>
 <p><b>Android:</b> Datei antippen und öffnen. Fragt Android nach, das Installieren aus dieser Quelle erlauben.</p>
 <footer><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></footer>
 </main>
@@ -42,8 +43,7 @@ footer a{color:var(--gruen)}
 (async () => {
   const systeme = [
     ["mac", "Mac", "mit Apple-Chip (M1 oder neuer), nicht für Intel-Macs"],
-    ["windows-x64", "Windows", "64 Bit, die meisten PCs"],
-    ["windows-arm64", "Windows auf ARM", "z. B. Snapdragon"],
+    ["windows-x64", "Windows", "64 Bit; auf ARM-PCs (z. B. Snapdragon) mit Windows 11"],
     ["linux-deb", "Linux", ".deb für Debian, Ubuntu, Mint"],
     ["linux-rpm", "Linux", ".rpm für Fedora, openSUSE"],
     ["linux-appimage", "Linux", "AppImage, läuft ohne Installation"],

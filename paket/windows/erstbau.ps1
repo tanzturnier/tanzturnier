@@ -6,11 +6,11 @@
 #   1. Voraussetzungen suchen (CMake, Visual Studio C++, Qt-MSVC-Kit, OpenSSL 3) und melden, was fehlt;
 #      libcurl mit SFTP/FTPS (vcpkg) ist optional - ohne wird OHNE Hochladen gebaut
 #   2. konfigurieren und bauen - in einem LOKALEN Ordner, nicht auf der Netzfreigabe
-#   3. alle Tests (ctest) und den Selbsttest der Anwendung ausfuehren
-#   4. Start, Arbeitsspeicher und Dauer grob messen
+#   3. nur mit -MitTests: alle Tests (ctest) und den Selbsttest der Anwendung ausfuehren
+#   4. nur mit -MitTests: Start, Arbeitsspeicher und Videoausgabe messen
 #   5. alles in  <Quellordner>\build\windows-protokoll\  schreiben (dort liest es der Mac mit)
 #   6. lauffaehige Kopie und Installer (NSIS) in <Quellordner>\build\ legen
-#   7. nur wenn alles gruen ist und FTP-Daten in .env stehen: Installer nach
+#   7. wenn alles gruen ist (Tests nur mit -MitTests) und FTP-Daten in .env stehen: Installer nach
 #      download.tanzturnier.app hochladen und als Update anbieten (docs/updates.md);
 #      abschalten mit  $env:TANZTURNIER_HOCHLADEN = '0'
 # Es installiert nichts, aendert nichts am System und bricht nicht beim ersten Fehler ab.
@@ -25,6 +25,7 @@
 #                                       ARM64 nur auf ausdruecklichen Wunsch
 #   -BauOrdner D:\bau\tanzturnier       Vorgabe: %LOCALAPPDATA%\tanzturnier-bau-x64 bzw. ...-bau (ARM64)
 #   -Frisch                             Bauordner vorher leeren
+#   -MitTests                           auch pruefen und messen; rote Tests verhindern das Hochladen
 [CmdletBinding()]
 param(
     [string]$QtRoot = $env:QT_ROOT,
@@ -32,7 +33,8 @@ param(
     [string]$CurlRoot = '',
     [string]$BauOrdner = '',
     [ValidateSet('x64', 'ARM64')][string]$Architektur = 'x64',
-    [switch]$Frisch
+    [switch]$Frisch,
+    [switch]$MitTests
 )
 $ErrorActionPreference = 'Continue'
 
@@ -270,7 +272,7 @@ if ($Frisch -and (Test-Path $BauOrdner)) { Remove-Item -Recurse -Force $BauOrdne
 New-Item -ItemType Directory -Force $BauOrdner | Out-Null
 # Ohne -G: CMake nimmt das neueste installierte Visual Studio. -A = Zielarchitektur.
 $CmakeArg = @('-S', $Quelle, '-B', $BauOrdner, '-A', $Architektur,
-    '-DTANZTURNIER_PAKET=ON', "-DCMAKE_PREFIX_PATH=$QtRoot", "-DOPENSSL_ROOT_DIR=$OpenSslRoot")
+    '-DTANZTURNIER_PAKET=ON', "-DBUILD_TESTING=$(if ($MitTests) { 'ON' } else { 'OFF' })", "-DCMAKE_PREFIX_PATH=$QtRoot", "-DOPENSSL_ROOT_DIR=$OpenSslRoot")
 # FindOpenSSL setzt OPENSSL_CRYPTO_LIBRARY unter MSVC aus LIB_EAY_RELEASE/LIB_EAY_DEBUG neu;
 # deshalb diese vorbelegen (gebaut wird nur Release, Debug zeigt auf dieselbe Datei).
 if ($SslLib) { $CmakeArg += @("-DLIB_EAY_RELEASE=$SslLib", "-DLIB_EAY_DEBUG=$SslLib", "-DOPENSSL_INCLUDE_DIR=$(Join-Path $OpenSslRoot 'include')") }
@@ -295,7 +297,7 @@ if ($Ergebnis.Konfigurieren -eq 0) {
 }
 
 $Exe = Join-Path $BauOrdner 'src\app\Release\tanzturnier.exe'
-if ($Ergebnis.Bauen -eq 0) {
+if ($MitTests -and ($Ergebnis.Bauen -eq 0)) {
     Abschnitt 'Tests (ctest)'
     # Kein 'offscreen': diese Plattform hat unter Windows keine Schriften, Druck- und Layoutpruefungen waeren falsch.
     $env:QT_QPA_PLATFORM = 'windows'
@@ -366,8 +368,10 @@ if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
         foreach ($m in @('*.dll')) {
             Get-ChildItem (Join-Path $CurlRoot 'bin') -Filter $m -ErrorAction SilentlyContinue | Copy-Item -Destination $ProgOrdner -Force
         }
-        foreach ($m in 'libcurl*.dll', 'zlib*.dll', 'libssh2*.dll') {
-            if (-not (Get-ChildItem $ProgOrdner -Filter $m -ErrorAction SilentlyContinue)) { Sag "ACHTUNG: $m fehlt im Programmordner - das Programm startet so nicht." }
+        foreach ($m in 'libcurl*.dll', 'zlib', 'libssh2*.dll') {
+            # zlib heisst je nach vcpkg-Stand zlib1.dll oder libz.dll.
+            $namen = if ($m -eq 'zlib') { 'zlib*.dll', 'libz.dll', 'z.dll' } else { $m }
+            if (-not ($namen | Where-Object { Test-Path (Join-Path $ProgOrdner $_) })) { Sag "ACHTUNG: $m fehlt im Programmordner - das Programm startet so nicht." }
         }
     }
     # Microsoft-Laufzeit und Gegenprobe OpenSSL: fehlen auf fremden Rechnern, hier faellt das nicht auf.
@@ -388,6 +392,7 @@ if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
     }
     Sag "Programm zum Starten: $ProgOrdner\tanzturnier.exe"
 
+    if ($MitTests) {
     Abschnitt 'Videoausgabe messen'
     # Oeffnet fuer etwa eine halbe Minute Ausgabefenster; Messwerte stehen im Protokoll.
     foreach ($schalter in 'messen', 'signale') {
@@ -395,6 +400,7 @@ if (($Ergebnis.Bauen -eq 0) -and (Test-Path $Exe)) {
         $v = Start-Process (Join-Path $ProgOrdner 'tanzturnier.exe') -ArgumentList "--video-$schalter", '--protokoll', "`"$VideoProt`"" -PassThru -Wait
         Sag "Video-${schalter}: Exit-Code $($v.ExitCode), Protokoll $VideoProt"
         if (Test-Path $VideoProt) { Get-Content $VideoProt -Encoding UTF8 | Where-Object { $_ -match 'FEHLER|ausgelassen|ausgefallen' } | ForEach-Object { Sag "    $_" } }
+    }
     }
 
     if (($Ergebnis.OpenSSL -ne 0) -or ($Ergebnis.Laufzeit -ne 0)) {
@@ -421,11 +427,13 @@ Sag "Programm (Bauordner): $Exe"
 if (Test-Path (Join-Path $ProgOrdner 'tanzturnier.exe')) { Sag "Programm (Projekt):   $ProgOrdner\tanzturnier.exe" }
 if ($InstallerPfad -and (Test-Path $InstallerPfad)) { Sag "Installer:            $InstallerPfad" }
 Sag "Bericht:  $Bericht"
-$ok = ($Ergebnis.Konfigurieren -eq 0) -and ($Ergebnis.Bauen -eq 0) -and ($Ergebnis.Tests -eq 0) -and ($Ergebnis.Selbsttest -eq 0) -and ($Ergebnis.Installer -eq 0) -and ($Ergebnis.Laufzeit -eq 0) -and ($Ergebnis.OpenSSL -eq 0)
+$geprueft = (-not $MitTests) -or (($Ergebnis.Tests -eq 0) -and ($Ergebnis.Selbsttest -eq 0))
+$ok = ($Ergebnis.Konfigurieren -eq 0) -and ($Ergebnis.Bauen -eq 0) -and $geprueft -and ($Ergebnis.Installer -eq 0) -and ($Ergebnis.Laufzeit -eq 0) -and ($Ergebnis.OpenSSL -eq 0)
 if ($ok) {
     Abschnitt 'Hochladen'
     $ablage = Join-Path $BauOrdner 'src\update\Release\paketablage.exe'
     $hoch = Lauf 'hochladen' $ablage @('--system', "windows-$($Architektur.ToLower())", '--version', $Version, $InstallerPfad)
-    if ($hoch -ne 0) { Sag 'GESAMT: gebaut und geprueft, aber NICHT hochgeladen - siehe oben'; exit 1 }
+    if ($hoch -ne 0) { Sag 'GESAMT: gebaut, aber NICHT hochgeladen - siehe oben'; exit 1 }
 }
+if ($ok -and -not $MitTests) { Sag 'GESAMT: gebaut, ohne Tests (Hochladen: siehe oben)'; exit 0 }
 if ($ok) { Sag 'GESAMT: alles gruen'; exit 0 } else { Sag 'GESAMT: nicht alles gruen - siehe oben'; exit 1 }

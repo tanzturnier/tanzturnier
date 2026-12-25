@@ -19,6 +19,7 @@
 #include <QTemporaryDir>
 #include <QUrl>
 
+#include <deque>
 #include <memory>
 
 class QNetworkReply;
@@ -53,6 +54,21 @@ QString updateSystem();
 bool neuereVersion(const QString &angebot, const QString &installiert);
 // Hülle für den Server erzeugen (Werkzeug paketablage). privat: 32 Byte. Leer bei Fehler.
 QByteArray unterschreibeVerzeichnis(const QByteArray &daten, const QByteArray &privat);
+
+// Tempo und Restzeit eines Downloads aus den letzten Sekunden. In festem Takt melden,
+// auch wenn nichts ankommt: Dann sinkt das Tempo bis auf 0, statt stehen zu bleiben.
+class Ladetempo {
+public:
+    void melde(qint64 ms, qint64 bytes); // ms: fortlaufende Uhr
+    qint64 bytesJeSekunde() const;       // -1: noch zu wenig gemessen
+    qint64 restSekunden(qint64 gesamt) const; // aufgerundet; -1: nicht absehbar
+
+private:
+    struct Messung {
+        qint64 ms, bytes;
+    };
+    std::deque<Messung> m_messungen;
+};
 
 class Updatedienst final : public QObject {
     Q_OBJECT

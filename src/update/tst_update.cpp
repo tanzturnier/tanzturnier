@@ -92,6 +92,30 @@ private slots:
         QCOMPARE(lies(huelle(verzeichnis({{"groesse", 9e15}}))).art, Art::Fehler);
     }
 
+    void tempo()
+    {
+        Ladetempo t;
+        QCOMPARE(t.bytesJeSekunde(), -1);
+        QCOMPARE(t.restSekunden(100), -1);
+        t.melde(0, 0);
+        t.melde(500, 1000);
+        QCOMPARE(t.bytesJeSekunde(), -1); // zu kurz für eine Aussage
+        t.melde(1000, 2000);
+        QCOMPARE(t.bytesJeSekunde(), 2000);
+        QCOMPARE(t.restSekunden(2000), 0);
+        QCOMPARE(t.restSekunden(5000), 2); // 1,5 s aufgerundet
+        for (int ms = 1500; ms <= 12000; ms += 500)
+            t.melde(ms, 2000 + (ms - 1000) * 10); // schneller: Der Anfang zählt nicht mehr
+        QCOMPARE(t.bytesJeSekunde(), 10000);
+        for (int ms = 12500; ms <= 14500; ms += 500)
+            t.melde(ms, 112000);
+        QCOMPARE(t.bytesJeSekunde(), 5000); // stockt
+        for (int ms = 15000; ms <= 17000; ms += 500)
+            t.melde(ms, 112000);
+        QCOMPARE(t.bytesJeSekunde(), 0);
+        QCOMPARE(t.restSekunden(200000), -1);
+    }
+
     void herunterladen_data()
     {
         QTest::addColumn<QByteArray>("kopf");

@@ -6,6 +6,7 @@ add_library(server STATIC webserver.h webserver.cpp monitorfolge.h monitorfolge.
     qr/qrcode.h qr/qrcode.cpp)
 target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(server PUBLIC kern texte daten http netz Qt6::Core Qt6::Network Qt6::WebSockets)
+tz_vorkompiliert(server STD CORE NETZ)
 
 # Weboberfläche für Tablets und Monitore, vollständig eingebettet (offline).
 qt_add_resources(server web
