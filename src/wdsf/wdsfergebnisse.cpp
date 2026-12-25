@@ -8,6 +8,7 @@
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
+#include <QDateTime>
 #include <QHash>
 #include <QSet>
 
@@ -102,6 +103,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         const int starter = b.starterZuTeilnehmer.value(p.id);
         const Meldung *m = starter ? meldungVon(t, starter) : nullptr;
         if (!m) {
+            b.nichtZugeordnet = L::tr("%1 ist hier nicht gemeldet").arg(p.name);
             hinweis(L::tr("%1 hat bei der WDSF Wertungen, ist im Turnier aber nicht gemeldet; ohne dieses Paar sind die Runden "
                           "unvollständig. Ergebnisse nicht übernommen.").arg(p.name));
             return false;
@@ -243,8 +245,10 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         {
             Runde &r = t.runden[static_cast<std::size_t>(ri)];
             // Art und Feld sind Tatsachen der WDSF; weicht der Plan ab, gilt die WDSF.
-            const bool platz = q.art == Art::Plaetze;
-            if (platz != (istPlatzierungsrunde(r) && !istAjsRunde(r)) && q.art != Art::Ajs) {
+            // Bei absoluter Wertung sagt nur der Name, ob die Runde die Plätze vergibt; Kreuze oder Plätze sagen es selbst.
+            const bool andereArt = q.art == Art::Ajs ? (lage(q.name) >= 1000) != istPlatzierungsrunde(r)
+                                                     : (q.art == Art::Plaetze) != (istPlatzierungsrunde(r) && !istAjsRunde(r));
+            if (andereArt) {
                 t.runden.pop_back();
                 legeRohAn(i, L::tr("andere Rundenart"));
             } else if (r.startnummern != q.feld) {
@@ -257,11 +261,21 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         }
         // Wertungsrichter dieser Runde: wer bei der WDSF gewertet hat.
         QList<int> richterDerRunde;
+        QSet<int> unbekannt; // Offiziellen-IDs ohne Person im Programm
         for (auto it = q.jeStarter.begin(); it != q.jeStarter.end(); ++it)
             for (const WdsfTanz &tanz : it.value()->taenze)
-                for (const WdsfWertung &w : tanz.wertungen)
-                    if (const int id = b.richterZuOffiziellem.value(w.wertungsrichter); id && !richterDerRunde.contains(id))
+                for (const WdsfWertung &w : tanz.wertungen) {
+                    const int id = b.richterZuOffiziellem.value(w.wertungsrichter);
+                    if (!id)
+                        unbekannt.insert(w.wertungsrichter);
+                    else if (!richterDerRunde.contains(id))
                         richterDerRunde << id;
+                }
+        if (!unbekannt.isEmpty()) {
+            b.nichtZugeordnet = L::tr("Wertungsrichter fehlen in der Liste der Offiziellen");
+            hinweis(L::tr("Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; "
+                          "diese Wertungen fehlen, das Ergebnis kann abweichen.").arg(q.name).arg(unbekannt.size()));
+        }
         {
             Runde &r = t.runden[static_cast<std::size_t>(ri)];
             std::vector<int> ids;
@@ -395,6 +409,24 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         }
         ++b.runden;
     }
+    // Vorbei ist der Wettbewerb, wenn die WDSF es sagt oder der Turniertag um ist. Der endet erst um 6 Uhr: Turniere laufen über Mitternacht.
+    const QDateTime zeitpunkt = QDateTime::fromString(QString::fromStdString(jetzt), Qt::ISODate);
+    const QDate turniertag = QDate::fromString(QString::fromStdString(t.datum.substr(0, 10)), Qt::ISODate);
+    const bool vorbei = d.wettbewerb.status.compare(QLatin1String("Closed"), Qt::CaseInsensitive) == 0
+                        || (turniertag.isValid() && zeitpunkt.isValid() && zeitpunkt.addSecs(-6 * 3600).date() > turniertag);
+    const bool wdsfHatEndrunde = lage(quelle.last().name) >= 1000;
+    const bool endrundeDa = static_cast<qsizetype>(t.runden.size()) == quelle.size() && wdsfHatEndrunde;
+    // Zu Ende, aber ohne vollständiges Ergebnis: Das bleibt offen, und der Bericht sagt, was zu tun ist.
+    if ((vorbei || wdsfHatEndrunde) && !(endrundeDa && endergebnisSteht(t))) {
+        QString grund = !wdsfHatEndrunde ? L::tr("die WDSF führt keine Endrunde") : L::tr("die Endrunde ist nicht übernommen");
+        if (endrundeDa) {
+            const Rundenergebnis e = werteRunde(t, t.runden.back());
+            grund = e.fehler.empty() ? L::tr("in der Endrunde fehlen Wertungen") : QString::fromStdString(e.fehler.front());
+        }
+        b.ohneEndergebnis = grund;
+        hinweis(L::tr("Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen "
+                      "ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.").arg(grund));
+    }
     if (t.runden.empty())
         return false;
 
@@ -402,13 +434,27 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
         hinweis(L::tr("Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der "
                       "nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen."));
     // Der Ablauf steht an der letzten Runde bei der Wertung: von dort geht es im Programm weiter.
+    const std::string beginnVorher = t.ablauf.beginn;
     beginneTurnier(t, jetzt);
     t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
     t.ablauf.schritt = Ablaufschritt::Wertung;
     begrenzeSchritt(t);
 
+    // Beginn und Ende kennt die WDSF nicht. Ist die Endrunde schon getanzt, wäre die Zeit der Übernahme als Beginn erfunden.
+    if (wdsfHatEndrunde)
+        t.ablauf.beginn = beginnVorher;
+    // Vorbei und mit Endergebnis: abgeschlossen.
+    if (endrundeDa && vorbei && endergebnisSteht(t)) {
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        // Frühere Fassungen trugen hier die Zeit der Übernahme ein; an einem anderen Tag hat das Turnier nicht begonnen.
+        if (!t.datum.empty() && t.ablauf.beginn.substr(0, 10) != t.datum.substr(0, 10))
+            t.ablauf.beginn.clear();
+        ++b.abgeschlossen;
+    }
+
     // Plätze des Programms gegen die der WDSF, soweit das Turnier dort zu Ende ist.
-    if (static_cast<qsizetype>(t.runden.size()) == quelle.size() && lage(quelle.last().name) >= 1000) {
+    if (endrundeDa && endergebnisSteht(t)) {
         const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
         QStringList anders;
         int verglichen = 0;

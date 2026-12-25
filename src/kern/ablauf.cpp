@@ -263,10 +263,19 @@ bool schliesseTurnierTrotzdemAb(Turnier &t, const std::string &jetzt, const std:
     return true;
 }
 
+namespace {
+// Es geht zurück an die Wertungen: Was aus dem bisherigen Ergebnis erstellt ist, gilt nicht mehr.
+void verwirfUnterlagenmerker(Turnier &t)
+{
+    t.ablauf.berichtErstellt = t.ablauf.ergebnislisteErstellt = t.ablauf.esvErstellt = t.ablauf.unterschrieben = false;
+}
+} // namespace
+
 void oeffneTurnierWieder(Turnier &t, const std::string &jetzt, const std::string &grund)
 {
     t.ablauf.zustand = Ablaufzustand::Laeuft;
     t.ablauf.schritt = Ablaufschritt::Turnierende;
+    verwirfUnterlagenmerker(t);
     vermerke(t, jetzt, "Korrektur", grund.empty() ? satz("Turnier zur Korrektur wieder geöffnet.")
                                                   : satz("Turnier zur Korrektur wieder geöffnet: %1", grund));
 }
@@ -1593,7 +1602,10 @@ void schrittZurueck(Turnier &t)
         break;
     case Ablaufschritt::Wertung: a.schritt = Ablaufschritt::Rundenermittlung; break;
     case Ablaufschritt::Qualifikation: a.schritt = Ablaufschritt::Wertung; break;
-    case Ablaufschritt::Endrundenergebnis: a.schritt = Ablaufschritt::Wertung; break;
+    case Ablaufschritt::Endrundenergebnis:
+        a.schritt = Ablaufschritt::Wertung;
+        verwirfUnterlagenmerker(t);
+        break;
     case Ablaufschritt::Turnierende: a.schritt = Ablaufschritt::Endrundenergebnis; break;
     }
 }
