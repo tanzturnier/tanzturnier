@@ -1095,6 +1095,16 @@ void ordnerTest(Hauptfenster &f, const std::function<void(const QString &)> &fot
 
     // Wechseln: speichert, Auswahl zeigt 3 Turniere; erneut öffnen.
     pruefe(f.zeigeAuswahl() && f.zeigtAuswahl() && f.pfad().isEmpty(), QStringLiteral("„Veranstaltung wechseln“ zeigt die Auswahl"));
+    // Die Zugänge zu den Verbänden gehören zum Rechner: ein Menüpunkt, auch ohne geöffnete Veranstaltung.
+    int zugangspunkte = 0;
+    bool zugangFrei = false;
+    for (const QAction *x : f.findChildren<QAction *>())
+        if (x->text().contains(QStringLiteral("Zugang"))) {
+            ++zugangspunkte;
+            zugangFrei = x->isEnabled();
+        }
+    pruefe(zugangspunkte == 1 && zugangFrei && a->knopfZugang()->isVisible() && a->knopfZugang()->isEnabled(),
+           QStringLiteral("Auswahl: Zugangsdaten DTV/WDSF über Knopf und einen Menüpunkt erreichbar"));
     Veranstaltung zurueck;
     const bool gelesen = lade(pfad, zurueck);
     int eintragTurniere = -1;
