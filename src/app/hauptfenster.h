@@ -344,6 +344,8 @@ private:
     QPointer<CheckinFenster> m_checkin;
     OnlineSender *m_online = nullptr;   // Zeitplan ans Online-Tool
     QLabel *m_onlineStatus = nullptr;
+    QToolButton *m_webStatus = nullptr; // Stand der Webseiten im Netz, mit Menü
+    void zeigeWebStand();
     LiveExport *m_liveExport = nullptr; // automatischer Webseiten-Export nach jeder Runde
     QPointer<VideoSteuerung> m_video;
     QAction *m_videoAktion = nullptr;
