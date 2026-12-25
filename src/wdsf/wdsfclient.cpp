@@ -1,7 +1,5 @@
 #include "wdsfclient.h"
 
-#include "wdsfjson.h"
-
 #include <QHostAddress>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -77,6 +75,7 @@ WdsfClient::~WdsfClient()
 void WdsfClient::setzeToken(const QString &token)
 {
     abbrechen();
+    m_schreibenErlaubt = false;
     m_token = token.trimmed();
     m_gemerkt.clear(); // Antworten gelten je Token
 }
@@ -86,6 +85,7 @@ bool WdsfClient::setzeBasis(const QUrl &basis)
     if (!wdsfBasis(basis.toString()).isValid())
         return false;
     abbrechen();
+    m_schreibenErlaubt = false;
     m_basis = wdsfBasis(basis.toString());
     m_gemerkt.clear();
     m_fruehestens.clear();
@@ -112,24 +112,22 @@ void WdsfClient::setzeAbstaende(int exportMs, int listeMs, int gefiltertMs, int 
     m_abstand[0] = exportMs;
     m_abstand[1] = listeMs;
     m_abstand[2] = gefiltertMs;
-    m_abstand[3] = einzelMs;
+    m_abstand[3] = m_abstand[4] = einzelMs;
     m_warteHoechstens = warteHoechstensMs;
 }
 
 // --- Anfragen -------------------------------------------------------------
 
+// Wie jede Antwort erst nach der Rückkehr des Aufrufers.
+void WdsfClient::antworteSpaeter(Fertig fertig, const WdsfFehler &fehler)
+{
+    QMetaObject::invokeMethod(this, [fertig = std::move(fertig), fehler] { fertig({fehler, {}, {}}); }, Qt::QueuedConnection);
+}
+
 void WdsfClient::hole(const QString &pfad, const Parameter &parameter, Klasse klasse, Fertig fertig)
 {
-    if (m_token.isEmpty()) {
-        // Wie jede Antwort erst nach der Rückkehr des Aufrufers.
-        QMetaObject::invokeMethod(
-            this,
-            [fertig = std::move(fertig)] {
-                fertig({{WdsfFehler::Art::KeinToken, 0, 0, tr("Es ist kein Token für die WDSF eingetragen.")}, {}, {}});
-            },
-            Qt::QueuedConnection);
-        return;
-    }
+    if (m_token.isEmpty())
+        return antworteSpaeter(std::move(fertig), {WdsfFehler::Art::KeinToken, 0, 0, tr("Es ist kein Token für die WDSF eingetragen.")});
     QUrl url = m_basis;
     url.setPath(m_basis.path() + pfad);
     QStringList teile;
@@ -137,9 +135,9 @@ void WdsfClient::hole(const QString &pfad, const Parameter &parameter, Klasse kl
         if (!wert.isEmpty())
             teile << name + QLatin1Char('=') + QString::fromLatin1(QUrl::toPercentEncoding(wert));
     url.setQuery(teile.join(QLatin1Char('&')), QUrl::StrictMode);
-    static const char *const namen[] = {"export", "liste", "gefiltert", "einzel"};
+    static const char *const namen[] = {"export", "liste", "gefiltert", "einzel", "schreiben"};
     const QString bremse = klasse == Klasse::Export ? QStringLiteral("export:") + pfad : QString::fromLatin1(namen[int(klasse)]);
-    m_schlange.push_back({url, klasse, bremse, std::move(fertig), 0});
+    m_schlange.push_back({url, klasse, bremse, std::move(fertig), 0, Methode::Get, {}, {}});
     emit wartendGeaendert();
     weiter();
 }
@@ -175,7 +173,15 @@ void WdsfClient::weiter()
     r.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
     r.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
     r.setTransferTimeout(auftrag.klasse == Klasse::Export ? kFristExport : kFrist);
-    QNetworkReply *a = m_netz.get(r); // die einzige Stelle, an der diese Klasse sendet
+    // Die einzige Stelle, an der diese Klasse sendet. Schreibende Aufträge kommen nur
+    // über `sende` in die Schlange, also nur mit Erlaubnis.
+    QNetworkReply *a = nullptr;
+    if (auftrag.methode == Methode::Get) {
+        a = m_netz.get(r);
+    } else {
+        r.setHeader(QNetworkRequest::ContentTypeHeader, auftrag.typ);
+        a = auftrag.methode == Methode::Post ? m_netz.post(r, auftrag.inhalt) : m_netz.put(r, auftrag.inhalt);
+    }
     m_laufend = a;
     connect(a, &QNetworkReply::downloadProgress, this, [a](qint64 da, qint64) {
         if (da > kMaxAntwort) {
@@ -194,12 +200,13 @@ void WdsfClient::beantworte(QNetworkReply *a, Auftrag auftrag)
 {
     m_laufend = nullptr;
     const int s = status(a);
+    const bool schreibend = auftrag.methode != Methode::Get;
     const QByteArray inhalt = a->readAll();
     Roh roh;
     if (a->error() == QNetworkReply::NoError && s >= 200 && s < 300) {
         roh.inhalt = inhalt;
         roh.medientyp = a->header(QNetworkRequest::ContentTypeHeader).toByteArray();
-    } else if (s == 429 && auftrag.versuche + 1 < kVersuche) {
+    } else if (s == 429 && auftrag.versuche + 1 < kVersuche && (!schreibend || m_schreibenErlaubt)) {
         bool ok = false;
         const qint64 sekunden = a->rawHeader("Retry-After").trimmed().toLongLong(&ok);
         const qint64 warten = ok && sekunden >= 0 ? sekunden * 1000 + 250 : 2000;
@@ -210,9 +217,9 @@ void WdsfClient::beantworte(QNetworkReply *a, Auftrag auftrag)
             weiter();
             return;
         }
-        roh.fehler = fehlerAus(a, inhalt);
+        roh.fehler = fehlerAus(a, inhalt, schreibend);
     } else {
-        roh.fehler = fehlerAus(a, inhalt);
+        roh.fehler = fehlerAus(a, inhalt, schreibend);
     }
     emit wartendGeaendert();
     const QPointer<WdsfClient> ich(this);
@@ -221,7 +228,7 @@ void WdsfClient::beantworte(QNetworkReply *a, Auftrag auftrag)
         weiter();
 }
 
-WdsfFehler WdsfClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt) const
+WdsfFehler WdsfClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreibend) const
 {
     using Art = WdsfFehler::Art;
     const int s = status(a);
@@ -231,7 +238,10 @@ WdsfFehler WdsfClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt) con
         return f(Art::Antwort, tr("Die Antwort der WDSF ist zu groß."));
     if (s == 0) {
         if (a->error() == QNetworkReply::SslHandshakeFailedError)
-            return f(Art::Zertifikat, tr("Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts abgerufen."));
+            return f(Art::Zertifikat, schreibend ? tr("Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts gesendet.")
+                                                 : tr("Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts abgerufen."));
+        if (schreibend)
+            return f(Art::Netz, tr("Die WDSF antwortet nicht. Ob die Daten angekommen sind, ist nicht sicher."));
         return f(Art::Netz, a->error() == QNetworkReply::OperationCanceledError || a->error() == QNetworkReply::TimeoutError
                                 ? tr("Die WDSF antwortet nicht.")
                                 : tr("Die WDSF ist nicht erreichbar. Besteht eine Verbindung zum Internet?"));
@@ -239,13 +249,14 @@ WdsfFehler WdsfClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt) con
     if (s == 401)
         return f(Art::Token, tr("Die WDSF nimmt das Token nicht an."));
     if (s == 403)
-        return f(Art::Verboten, tr("Mit diesem Token erlaubt die WDSF diesen Abruf nicht."));
+        return f(Art::Verboten, schreibend ? tr("Mit diesem Token erlaubt die WDSF diese Änderung nicht.") : tr("Mit diesem Token erlaubt die WDSF diesen Abruf nicht."));
     if (s == 404)
         return f(Art::NichtGefunden, tr("Die WDSF kennt diesen Eintrag nicht."));
     if (s == 429)
         return f(Art::ZuVieleAnfragen, tr("Die WDSF nimmt gerade keine weiteren Anfragen an. Bitte in einer Minute noch einmal versuchen."));
     if (s >= 300 && s < 400)
-        return f(Art::Antwort, tr("Die Adresse der WDSF leitet weiter. Es wurde nichts abgerufen."));
+        return f(Art::Antwort, schreibend ? tr("Die Adresse der WDSF leitet weiter. Die Daten wurden nicht übernommen.")
+                                          : tr("Die Adresse der WDSF leitet weiter. Es wurde nichts abgerufen."));
     if (s >= 500)
         return f(Art::Server, tr("Bei der WDSF ist ein Fehler aufgetreten (%1). Bitte später noch einmal versuchen.").arg(s));
     if (!st.text.isEmpty())
@@ -557,6 +568,98 @@ void WdsfClient::rangliste(const WdsfRanglistenFilter &f, WdsfRueckruf<QList<Wds
           {QStringLiteral("limit"), f.hoechstens > 0 ? QString::number(f.hoechstens) : QString()},
           {QStringLiteral("gender"), f.geschlecht}},
          Klasse::Gefiltert, lesend<QList<WdsfRanglistenplatz>>(std::move(antwort), liesWdsfRangliste));
+}
+
+// --- Schreiben --------------------------------------------------------------
+
+void WdsfClient::setzeSchreibenErlaubt(bool erlaubt)
+{
+    m_schreibenErlaubt = erlaubt;
+    if (erlaubt)
+        return;
+    // Was noch wartet, geht nicht mehr hinaus.
+    std::deque<Auftrag> bleibt;
+    std::vector<Fertig> gesperrt;
+    for (Auftrag &a : m_schlange) {
+        if (a.methode == Methode::Get)
+            bleibt.push_back(std::move(a));
+        else
+            gesperrt.push_back(std::move(a.fertig));
+    }
+    m_schlange = std::move(bleibt);
+    if (gesperrt.empty())
+        return;
+    for (Fertig &f : gesperrt)
+        antworteSpaeter(std::move(f), {WdsfFehler::Art::SchreibenGesperrt, 0, 0, tr("Das Senden an die WDSF ist abgeschaltet. Es wurde nichts gesendet.")});
+    emit wartendGeaendert();
+}
+
+void WdsfClient::sende(Methode methode, const QString &pfad, const QByteArray &typ, const QByteArray &inhalt, bool eingabeOk, Fertig fertig)
+{
+    using Art = WdsfFehler::Art;
+    if (!m_schreibenErlaubt)
+        return antworteSpaeter(std::move(fertig), {Art::SchreibenGesperrt, 0, 0, tr("Das Senden an die WDSF ist abgeschaltet. Es wurde nichts gesendet.")});
+    if (m_token.isEmpty())
+        return antworteSpaeter(std::move(fertig), {Art::KeinToken, 0, 0, tr("Es ist kein Token für die WDSF eingetragen.")});
+    if (!eingabeOk)
+        return antworteSpaeter(std::move(fertig), {Art::Eingabe, 0, 0, tr("Es fehlen Angaben für die WDSF. Es wurde nichts gesendet.")});
+    QUrl url = m_basis;
+    url.setPath(m_basis.path() + pfad);
+    m_schlange.push_back({url, Klasse::Schreiben, QStringLiteral("schreiben"), std::move(fertig), 0, methode, typ, inhalt});
+    emit wartendGeaendert();
+    weiter();
+}
+
+WdsfClient::Fertig WdsfClient::geaendert(WdsfRueckruf<WdsfStatus> antwort)
+{
+    return [antwort = std::move(antwort)](const Roh &r) {
+        WdsfErgebnis<WdsfStatus> e;
+        e.fehler = r.fehler;
+        if (!r.fehler)
+            e.wert = liesWdsfStatus(r.inhalt); // auch ohne lesbaren Inhalt gilt der HTTP-Status
+        antwort(e);
+    };
+}
+
+WdsfClient::Fertig WdsfClient::angelegt(WdsfRueckruf<int> antwort)
+{
+    return [antwort = std::move(antwort)](const Roh &r) {
+        WdsfErgebnis<int> e;
+        e.fehler = r.fehler;
+        if (!r.fehler) {
+            e.wert = liesWdsfStatus(r.inhalt).id;
+            if (e.wert <= 0) {
+                e.wert = 0;
+                e.fehler = {WdsfFehler::Art::Antwort, 200, 0, tr("Die WDSF hat den Eintrag angenommen, aber keine Kennung genannt.")};
+            }
+        }
+        antwort(e);
+    };
+}
+
+void WdsfClient::sendeTeilnehmer(const WdsfNeuerTeilnehmer &t, WdsfRueckruf<int> antwort)
+{
+    const bool wer = t.art == WdsfTeilnehmerart::Team ? t.team > 0 : t.art == WdsfTeilnehmerart::Einzel ? t.min > 0 : !t.paarId.isEmpty();
+    sende(Methode::Post, QStringLiteral("/participant"), wdsfTeilnehmertyp(t.art), schreibeWdsfTeilnehmer(t), wer && t.wettbewerb > 0,
+          angelegt(std::move(antwort)));
+}
+
+void WdsfClient::aendereTeilnehmer(const WdsfTeilnehmeraenderung &t, WdsfRueckruf<WdsfStatus> antwort)
+{
+    sende(Methode::Put, QStringLiteral("/participant/%1").arg(t.id), wdsfTeilnehmertyp(t.art), schreibeWdsfTeilnehmer(t),
+          t.id > 0 && t.wettbewerb > 0, geaendert(std::move(antwort)));
+}
+
+void WdsfClient::meldeOffiziellen(const WdsfNeuerOffizieller &o, WdsfRueckruf<int> antwort)
+{
+    sende(Methode::Post, QStringLiteral("/official"), "application/vnd.worlddancesport.official+json", schreibeWdsfOffiziellen(o),
+          o.wettbewerb > 0 && o.min > 0 && !o.aufgabe.isEmpty() && o.kennung.size() <= 2, angelegt(std::move(antwort)));
+}
+
+void WdsfClient::setzeWettbewerbStatus(int wettbewerb, const QString &status, WdsfRueckruf<WdsfStatus> antwort)
+{
+    sende(Methode::Put, QStringLiteral("/competition/%1").arg(wettbewerb), "application/vnd.worlddancesport.competition+json",
+          schreibeWdsfWettbewerbStatus(status), wettbewerb > 0 && !status.isEmpty(), geaendert(std::move(antwort)));
 }
 
 } // namespace tz
