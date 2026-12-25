@@ -449,7 +449,8 @@ private slots:
             for (const Abschnitt &a : einzeln.abschnitte)
                 if (a.ueberschrift.startsWith(QStringLiteral("%1)").arg(r.startnummern[0])))
                     QVERIFY(a.kopfzeilen.contains(QStringLiteral("Platz: ") + dq));
-            for (const Zeile &z : erzeuge(w, {Liste::ErgebnisNachLtv, 0, 0}).abschnitte[0].zeilen)
+            const Dokument nachLtv = erzeuge(w, {Liste::ErgebnisNachLtv, 0, 0}); // muss die Schleife überleben
+            for (const Zeile &z : nachLtv.abschnitte[0].zeilen)
                 if (z.zellen[0].toInt() == r.startnummern[0])
                     QCOMPARE(z.zellen.last(), dq);
             const QString hinweise = liste.abschnitte[0].hinweise.join(u' ');
