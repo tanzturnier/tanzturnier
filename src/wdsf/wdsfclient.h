@@ -1,9 +1,11 @@
-// Lesender Zugriff auf die WDSF-API v2 (https://api.wdsf.org/api/2,
+// Zugriff auf die WDSF-API v2 (https://api.wdsf.org/api/2,
 // docs/schnittstelle-wdsf.md Abschnitt 7).
 //
-// Nur lesen: Diese Klasse kennt ausschließlich GET. Melden, Ändern und
-// Hochladen von Ergebnissen kommen in einem späteren Schritt und bewusst
-// nicht hier hinein.
+// Lesen und Schreiben sind getrennt: Die lesenden Aufrufe senden nur GET. Die
+// schreibenden (Abschnitt „Schreiben“ unten) antworten mit einem eigenen Fehler
+// und senden nichts, solange der Aufrufer das Schreiben nicht ausdrücklich
+// erlaubt hat (setzeSchreibenErlaubt); Voreinstellung aus. Ein anderes Token
+// oder eine andere Adresse schaltet es wieder ab.
 //
 // Ablauf: Jeder Aufruf kehrt sofort zurück, die Antwort kommt später im
 // Thread der Oberfläche (Qt Network). Es läuft immer nur eine Anfrage; die
@@ -17,6 +19,7 @@
 // Weiterleitungen werden nicht befolgt, das Token steht nie in einer Meldung.
 #pragma once
 
+#include "wdsfjson.h"
 #include "wdsftypen.h"
 
 #include <QDate>
@@ -40,6 +43,8 @@ struct WdsfFehler {
     enum class Art {
         Keiner,
         KeinToken,       // nichts eingetragen, es wurde nichts gesendet
+        SchreibenGesperrt, // Schreiben ist nicht erlaubt (Schalter aus), es wurde nichts gesendet
+        Eingabe,         // Angaben unvollständig, es wurde nichts gesendet
         Netz,            // nicht erreichbar, Zeitüberschreitung
         Zertifikat,
         Token,           // 401
@@ -113,6 +118,7 @@ public:
 
     // Neues Token oder andere Adresse: Wartendes und Laufendes verfällt ohne Rückruf.
     void setzeToken(const QString &token);
+    QUrl basis() const { return m_basis; }
     bool setzeBasis(const QUrl &basis); // false: Adresse nicht zulässig, bleibt wie sie war
     bool hatToken() const { return !m_token.isEmpty(); }
     // Verwirft alles Wartende und Laufende; deren Rückrufe kommen nicht mehr.
@@ -163,7 +169,28 @@ public:
 
     void rangliste(const WdsfRanglistenFilter &filter, WdsfRueckruf<QList<WdsfRanglistenplatz>> antwort);
 
-    // Tests: Abstände in ms (Export, Liste ohne Filter, Liste mit Filter, Einzelabruf)
+    // --- Schreiben ------------------------------------------------------------
+    // Ohne Erlaubnis antwortet jeder dieser Aufrufe mit SchreibenGesperrt und
+    // sendet nichts. Wer die Erlaubnis zurücknimmt, stoppt auch die wartenden
+    // Aufträge; ein schon laufender geht zu Ende. Untereinander behalten
+    // schreibende Aufrufe ihre Reihenfolge, Abrufe können sie überholen.
+    //
+    // Fachliche Ablehnungen (409) kommen als `Abgewiesen` mit der messageId der
+    // WDSF in `nummer`. Bei `Netz` ist offen, ob die Daten angekommen sind; das
+    // Ändern lässt sich gefahrlos wiederholen, das Melden nicht.
+    void setzeSchreibenErlaubt(bool erlaubt);
+    bool schreibenErlaubt() const { return m_schreibenErlaubt; }
+    // Meldet einen Teilnehmer; Antwort ist seine Kennung im Wettbewerb.
+    void sendeTeilnehmer(const WdsfNeuerTeilnehmer &t, WdsfRueckruf<int> antwort);
+    // Ändert Startnummer, Status, Platz und Wertungen eines gemeldeten Teilnehmers.
+    void aendereTeilnehmer(const WdsfTeilnehmeraenderung &t, WdsfRueckruf<WdsfStatus> antwort);
+    // Meldet einen Offiziellen; Antwort ist seine Kennung im Wettbewerb.
+    void meldeOffiziellen(const WdsfNeuerOffizieller &o, WdsfRueckruf<int> antwort);
+    // Status in der Schreibweise der WDSF, z. B. InProgress. „Closed“ und
+    // „Canceled“ sind bei der WDSF endgültig.
+    void setzeWettbewerbStatus(int wettbewerb, const QString &status, WdsfRueckruf<WdsfStatus> antwort);
+
+    // Tests: Abstände in ms (Export, Liste ohne Filter, Liste mit Filter, Einzelabruf und Schreiben)
     // und längste Wartezeit, die bei 429 hingenommen wird.
     void setzeAbstaende(int exportMs, int listeMs, int gefiltertMs, int einzelMs, int warteHoechstensMs);
 
@@ -171,7 +198,8 @@ signals:
     void wartendGeaendert(); // für eine Fortschrittsanzeige
 
 private:
-    enum class Klasse { Export, Liste, Gefiltert, Einzel };
+    enum class Klasse { Export, Liste, Gefiltert, Einzel, Schreiben };
+    enum class Methode { Get, Post, Put };
     struct Roh {
         WdsfFehler fehler;
         QByteArray inhalt, medientyp;
@@ -184,12 +212,19 @@ private:
         QString bremse; // was gemeinsam gebremst wird
         Fertig fertig;
         int versuche = 0;
+        Methode methode = Methode::Get;
+        QByteArray typ, inhalt; // nur schreibend
     };
 
     void hole(const QString &pfad, const Parameter &parameter, Klasse klasse, Fertig fertig);
+    // Schreibender Auftrag; prüft zuerst die Erlaubnis. `eingabeOk` = false: Fehler Eingabe.
+    void sende(Methode methode, const QString &pfad, const QByteArray &typ, const QByteArray &inhalt, bool eingabeOk, Fertig fertig);
+    void antworteSpaeter(Fertig fertig, const WdsfFehler &fehler);
+    static Fertig angelegt(WdsfRueckruf<int> antwort);
+    static Fertig geaendert(WdsfRueckruf<WdsfStatus> antwort);
     void weiter();
     void beantworte(QNetworkReply *a, Auftrag auftrag);
-    WdsfFehler fehlerAus(QNetworkReply *a, const QByteArray &inhalt) const;
+    WdsfFehler fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreibend) const;
     // Eine Antwort lesen; `lies(inhalt, medientyp, &ok)` liefert den Wert.
     template <typename T, typename L>
     Fertig lesend(WdsfRueckruf<T> antwort, L lies);
@@ -220,7 +255,8 @@ private:
     QTimer m_wecker;
     QElapsedTimer m_uhr;
     QHash<QString, qint64> m_fruehestens; // je Bremse, in ms von m_uhr
-    int m_abstand[4] = {61000, 1100, 350, 60};
+    int m_abstand[5] = {61000, 1100, 350, 60, 60};
+    bool m_schreibenErlaubt = false;
     int m_warteHoechstens = 90000;
     struct Merker {
         qint64 um = -1;

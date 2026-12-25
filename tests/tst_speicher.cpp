@@ -130,6 +130,7 @@ Veranstaltung beispiel()
     t.turnierNummer = "123456";
     t.wdsfNummer = "65738";
     t.weltranglisteStand = "2026-12-01";
+    t.wdsfZuordnung = {65738, {{9001, 11, 0}, {9000, 0, 1}}};
     t.kuerzel = "HS";
     t.zulassung = "DTV offen";
     t.flaecheId = 3;
@@ -145,6 +146,7 @@ Veranstaltung beispiel()
     m1.anwesenheit = Anwesenheit::Anwesend;
     m1.gesetztFuerRunde = 2;
     m1.weltranglistenplatz = 17;
+    m1.wdsfTeilnehmer = 501;
     m1.meldedatum = "2026-11-30";
     Meldung m2;
     m2.starterId = 2;
@@ -1977,6 +1979,9 @@ private:
         QCOMPARE(t.meldungen[0].weltranglistenplatz, 17);
         QCOMPARE(t.meldungen[1].weltranglistenplatz, 0);
         QCOMPARE(t.weltranglisteStand, std::string("2026-12-01"));
+        QVERIFY(t.wdsfZuordnung == v.turniere[0].wdsfZuordnung);
+        QCOMPARE(t.meldungen[0].wdsfTeilnehmer, 501);
+        QCOMPARE(t.meldungen[1].wdsfTeilnehmer, 0);
         QCOMPARE(t.wdsfNummer, std::string("65738"));
         QCOMPARE(t.meldungen[0].meldedatum, std::string("2026-11-30"));
         QCOMPARE(t.meldungen[1].status, Meldestatus::Nachgemeldet);

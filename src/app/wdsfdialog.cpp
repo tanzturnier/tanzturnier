@@ -27,7 +27,8 @@ WdsfZugangSeite::WdsfZugangSeite(QWidget *eltern) : QWidget(eltern)
 {
     auto *layout = new QVBoxLayout(this);
     auto *was = new QLabel(tr("Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, "
-                              "Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts."),
+                              "Paare und Weltranglisten. Ergebnisse überträgt es damit nur, wenn man sie im Menü "
+                              "„Turnier“ ausdrücklich hochlädt."),
                            this);
     was->setWordWrap(true);
     layout->addWidget(was);
