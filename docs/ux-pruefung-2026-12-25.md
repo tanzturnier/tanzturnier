@@ -96,6 +96,7 @@ Zehn Prüfer, zwei Fehler im Regelkern (S1, S2), beide nur bei WDSF-Turnieren.
 | T8 | klein | Kreuzsummen kamen nach zwei gestrichenen Wertungsrichtern für das falsche Gericht zurück. | Sie kommen nur zurück, wenn wieder dieselben werten, sonst bleiben sie leer. |
 | T9 | klein | Absolute Wertung: Zurückgezogene galten als Gleichstand an der Grenze, die Folgerunde ließ sich nicht anlegen. | Es kommen höchstens die gewerteten Paare weiter. |
 | T10 | klein | WDSF-Bericht ohne Unterschriftslinie der Chairperson; TSO in zwei Kurzhinweisen. | Linie ergänzt, Hinweise ohne TSO. |
+| T11 | klein | Neustart der Bereitstellung: Ein „Nur Ansicht“-Fenster am Hauptrechner nahm dem anderen Rechner das Turnier weg; auf Startliste und Digis waren danach gesperrte Felder frei. | Es bleibt bei „Nur Ansicht“; die sichtbare Seite wird nach dem Stand des Turniers neu gefüllt. |
 
 ## Bewusst so
 

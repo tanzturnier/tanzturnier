@@ -78,6 +78,7 @@ private:
     void zeigeNurAnsicht(const QString &text);
     bool m_anfrageOffen = false; // Antwort auf „Bearbeiten“ steht aus
     bool m_hatte = false;        // dieses Fenster durfte zuletzt bearbeiten
+    bool m_nurWeilAus = false;   // Antrag aus „Nur Ansicht“, weil das Netz gerade aus ist
     bool m_bearbeiten = true;    // Felder sind frei (ohne Netz immer)
     QPointer<QWidget> m_fokusVorher;
     bool m_schliesst = false;
