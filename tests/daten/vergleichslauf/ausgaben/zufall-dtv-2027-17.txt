@@ -79,6 +79,12 @@
     h * seeded into intermediate round 1, ** into intermediate round 2 (star couples).
 === turnier 0 de startliste-korrigiert
   kopf Korrigierte Startliste | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Startende Paare
     s Nr. | Paar | Verein | LTV
        100 |  |  | 
@@ -108,6 +114,12 @@
     h 24 von 24 gemeldeten Paaren starten.
 === turnier 0 en startliste-korrigiert
   kopf Corrected start list | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- Starting couples
     s No. | Couple | Club | Regional association
        100 |  |  | 
@@ -137,96 +149,113 @@
     h 24 of 24 entered couples are starting.
 === turnier 0 de ergebnisliste
   kopf Ergebnisliste | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe< Veranstalter: 
+  angabe< Ausrichter: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Endrunde
-    s Platz | Nr. | Paar | Verein | LW | TG | Summe | Regel | Geschl.
-       1. | 113 |  |  | 1 | 1 | 2 |  | 23
-       2. | 107 |  |  | 2 | 3 | 5 | R11 | 22
-       3. | 104 |  |  | 3 | 2 | 5 | R11 | 21
-       4. | 101 |  |  | 4 | 4 | 8 |  | 20
-       5. | 117 |  |  | 5 | 5 | 10 |  | 19
-       6. | 122 |  |  | 6 | 6 | 12 |  | 18
+    s Nr. | Paar | Verein | LW | TG | Summe | Regel | Platz | Geschl.
+       113 |  |  | 1 | 1 | 2 |  | 1. | 23
+       107 |  |  | 2 | 3 | 5 | R11 | 2. | 22
+       104 |  |  | 3 | 2 | 5 | R11 | 3. | 21
+       101 |  |  | 4 | 4 | 8 |  | 4. | 20
+       117 |  |  | 5 | 5 | 10 |  | 5. | 19
+       122 |  |  | 6 | 6 | 12 |  | 6. | 18
     h LW = LW, TG = TG
     h R11: Platz nach Regel 11 entschieden (alle Wertungen der betroffenen Paare wie ein Tanz).
     h Geschl. = Zahl der geschlagenen Teilnehmenden (TSO C 16.2.2); disqualifizierte Paare zählen nicht mit.
   -- Vor- und Zwischenrunden
-    s Platz | Nr. | Paar | Verein | Runde | Geschl.
-       7. | 120 |  |  | 1. Zwischenrunde | 17
-       8. | 116 |  |  | 1. Zwischenrunde | 16
-       9.–12. | 100 |  |  | 1. Zwischenrunde | 12
-       9.–12. | 102 |  |  | 1. Zwischenrunde | 12
-       9.–12. | 105 |  |  | 1. Zwischenrunde | 12
-       9.–12. | 119 |  |  | 1. Zwischenrunde | 12
-       13. | 103 |  |  | Vorrunde | 11
-       14. | 106 |  |  | Vorrunde | 10
-       15. | 121 |  |  | Vorrunde | 9
-       16. | 109 |  |  | Vorrunde | 8
-       17.–18. | 110 |  |  | Vorrunde | 6
-       17.–18. | 112 |  |  | Vorrunde | 6
-       19.–24. | 108 |  |  | Vorrunde | 0
-       19.–24. | 111 |  |  | Vorrunde | 0
-       19.–24. | 114 |  |  | Vorrunde | 0
-       19.–24. | 115 |  |  | Vorrunde | 0
-       19.–24. | 118 |  |  | Vorrunde | 0
-       19.–24. | 123 |  |  | Vorrunde | 0
+    s Nr. | Paar | Verein | Runde | Platz | Geschl.
+       120 |  |  | 1. Zwischenrunde | 7. | 17
+       116 |  |  | 1. Zwischenrunde | 8. | 16
+       100 |  |  | 1. Zwischenrunde | 9.–12. | 12
+       102 |  |  | 1. Zwischenrunde | 9.–12. | 12
+       105 |  |  | 1. Zwischenrunde | 9.–12. | 12
+       119 |  |  | 1. Zwischenrunde | 9.–12. | 12
+       103 |  |  | Vorrunde | 13. | 11
+       106 |  |  | Vorrunde | 14. | 10
+       121 |  |  | Vorrunde | 15. | 9
+       109 |  |  | Vorrunde | 16. | 8
+       110 |  |  | Vorrunde | 17.–18. | 6
+       112 |  |  | Vorrunde | 17.–18. | 6
+       108 |  |  | Vorrunde | 19.–24. | 0
+       111 |  |  | Vorrunde | 19.–24. | 0
+       114 |  |  | Vorrunde | 19.–24. | 0
+       115 |  |  | Vorrunde | 19.–24. | 0
+       118 |  |  | Vorrunde | 19.–24. | 0
+       123 |  |  | Vorrunde | 19.–24. | 0
     h Ausgeschiedene Paare nach Kreuzen; gleich viele Kreuze ergeben denselben Platzbereich.
 === turnier 0 en ergebnisliste
   kopf Result list | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe< Organiser: 
+  angabe< Host: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- Final
-    s Place | No. | Couple | Club | LW | TG | Total | Rule | Beaten
-       1 | 113 |  |  | 1 | 1 | 2 |  | 23
-       2 | 107 |  |  | 2 | 3 | 5 | R11 | 22
-       3 | 104 |  |  | 3 | 2 | 5 | R11 | 21
-       4 | 101 |  |  | 4 | 4 | 8 |  | 20
-       5 | 117 |  |  | 5 | 5 | 10 |  | 19
-       6 | 122 |  |  | 6 | 6 | 12 |  | 18
+    s No. | Couple | Club | LW | TG | Total | Rule | Place | Beaten
+       113 |  |  | 1 | 1 | 2 |  | 1 | 23
+       107 |  |  | 2 | 3 | 5 | R11 | 2 | 22
+       104 |  |  | 3 | 2 | 5 | R11 | 3 | 21
+       101 |  |  | 4 | 4 | 8 |  | 4 | 20
+       117 |  |  | 5 | 5 | 10 |  | 5 | 19
+       122 |  |  | 6 | 6 | 12 |  | 6 | 18
     h LW = LW, TG = TG
     h R11: place decided by rule 11 (all marks of the couples concerned taken as one dance).
     h Beaten = number of competitors beaten (TSO C 16.2.2); disqualified couples are not counted.
   -- First and intermediate rounds
-    s Place | No. | Couple | Club | Round | Beaten
-       7 | 120 |  |  | Semi-final | 17
-       8 | 116 |  |  | Semi-final | 16
-       9–12 | 100 |  |  | Semi-final | 12
-       9–12 | 102 |  |  | Semi-final | 12
-       9–12 | 105 |  |  | Semi-final | 12
-       9–12 | 119 |  |  | Semi-final | 12
-       13 | 103 |  |  | First round | 11
-       14 | 106 |  |  | First round | 10
-       15 | 121 |  |  | First round | 9
-       16 | 109 |  |  | First round | 8
-       17–18 | 110 |  |  | First round | 6
-       17–18 | 112 |  |  | First round | 6
-       19–24 | 108 |  |  | First round | 0
-       19–24 | 111 |  |  | First round | 0
-       19–24 | 114 |  |  | First round | 0
-       19–24 | 115 |  |  | First round | 0
-       19–24 | 118 |  |  | First round | 0
-       19–24 | 123 |  |  | First round | 0
+    s No. | Couple | Club | Round | Place | Beaten
+       120 |  |  | Semi-final | 7 | 17
+       116 |  |  | Semi-final | 8 | 16
+       100 |  |  | Semi-final | 9–12 | 12
+       102 |  |  | Semi-final | 9–12 | 12
+       105 |  |  | Semi-final | 9–12 | 12
+       119 |  |  | Semi-final | 9–12 | 12
+       103 |  |  | First round | 13 | 11
+       106 |  |  | First round | 14 | 10
+       121 |  |  | First round | 15 | 9
+       109 |  |  | First round | 16 | 8
+       110 |  |  | First round | 17–18 | 6
+       112 |  |  | First round | 17–18 | 6
+       108 |  |  | First round | 19–24 | 0
+       111 |  |  | First round | 19–24 | 0
+       114 |  |  | First round | 19–24 | 0
+       115 |  |  | First round | 19–24 | 0
+       118 |  |  | First round | 19–24 | 0
+       123 |  |  | First round | 19–24 | 0
     h Eliminated couples by marks; equal marks give the same range of places.
 === turnier 0 de wertungstabelle
   kopf Wertungstabelle Endrunde | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
   angabe< in: 
+  angabe< Majorität bei: 5
   angabe> Form: DM
   angabe> Startgruppe: 
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- LW
     s Nr. | A | B | C | D | E | F | G | H | I | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 4 | 4 | 4 | 3 | 3 | 3 | 5 | 2 | 4 | – | 1 | 4 | 8 |  |  | 4. | 32
-       104 | 2 | 3 | 3 | 2 | 2 | 4 | 3 | 3 | 1 | 1 | 4 | 8 |  |  |  | 3. | 23
-       107 | 1 | 2 | 2 | 4 | 4 | 2 | 2 | 4 | 2 | 1 | 6 |  |  |  |  | 2. | 23
-       113 | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 3 | 7 |  |  |  |  |  | 1. | 13
-       117 | 5 | 5 | 5 | 5 | 5 | 6 | 4 | 5 | 5 | – | – | – | 1 | 8 |  | 5. | 45
-       122 | 6 | 6 | 6 | 6 | 6 | 5 | 6 | 6 | 6 | – | – | – | – | 1 | 9 | 6. | 53
+       101 | 4 | 4 | 4 | 3 | 3 | 3 | 5 | 2 | 4 | – | 1 | 4 | 8 |  |  | 4. | 4
+       104 | 2 | 3 | 3 | 2 | 2 | 4 | 3 | 3 | 1 | 1 | 4 | 8 |  |  |  | 3. | 3
+       107 | 1 | 2 | 2 | 4 | 4 | 2 | 2 | 4 | 2 | 1 | 6 |  |  |  |  | 2. | 2
+       113 | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 3 | 7 |  |  |  |  |  | 1. | 1
+       117 | 5 | 5 | 5 | 5 | 5 | 6 | 4 | 5 | 5 | – | – | – | 1 | 8 |  | 5. | 5
+       122 | 6 | 6 | 6 | 6 | 6 | 5 | 6 | 6 | 6 | – | – | – | – | 1 | 9 | 6. | 6
   -- TG
     s Nr. | A | B | C | D | E | F | G | H | I | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | – | – | – | 9 |  |  | 4. | 36
-       104 | 1 | 2 | 3 | 3 | 2 | 3 | 1 | 1 | 2 | 3 | 6 |  |  |  |  | 2. | 18
-       107 | 2 | 3 | 2 | 2 | 3 | 1 | 3 | 2 | 3 | 1 | 5 | 9 |  |  |  | 3. | 21
-       113 | 3 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 1 | 5 |  |  |  |  |  | 1. | 15
-       117 | 6 | 5 | 5 | 6 | 5 | 5 | 5 | 6 | 6 | – | – | – | – | 5 |  | 5. | 49
-       122 | 5 | 6 | 6 | 5 | 6 | 6 | 6 | 5 | 5 | – | – | – | – | 4 | 9 | 6. | 50
+       101 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | – | – | – | 9 |  |  | 4. | 8
+       104 | 1 | 2 | 3 | 3 | 2 | 3 | 1 | 1 | 2 | 3 | 6 |  |  |  |  | 2. | 5
+       107 | 2 | 3 | 2 | 2 | 3 | 1 | 3 | 2 | 3 | 1 | 5 | 9 |  |  |  | 3. | 5
+       113 | 3 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 1 | 5 |  |  |  |  |  | 1. | 2
+       117 | 6 | 5 | 5 | 6 | 5 | 5 | 5 | 6 | 6 | – | – | – | – | 5 |  | 5. | 10
+       122 | 5 | 6 | 6 | 5 | 6 | 6 | 6 | 5 | 5 | – | – | – | – | 4 | 9 | 6. | 12
   -- Gesamtergebnis
     s Nr. | Paar | LW | TG | Summe | Platz | Regel
        113 |  | 1 | 1 | 2 | 1. | 
@@ -238,30 +267,32 @@
     h Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I
     h Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 5); in Klammern die Summe dieser Plätze bei gleicher Mehrheit.
     h R11: Platz nach Regel 11 entschieden (alle Wertungen der betroffenen Paare wie ein Tanz).
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en wertungstabelle
   kopf Final marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
   angabe< Competition on: 1 Jan 2027
   angabe< at: 
+  angabe< Majority at: 5
   angabe> Type: DM
   angabe> Age group: 
   angabe> Class: 
   angabe> Discipline: Standard
   -- LW
     s No. | A | B | C | D | E | F | G | H | I | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | Place | Total
-       101 | 4 | 4 | 4 | 3 | 3 | 3 | 5 | 2 | 4 | – | 1 | 4 | 8 |  |  | 4 | 32
-       104 | 2 | 3 | 3 | 2 | 2 | 4 | 3 | 3 | 1 | 1 | 4 | 8 |  |  |  | 3 | 23
-       107 | 1 | 2 | 2 | 4 | 4 | 2 | 2 | 4 | 2 | 1 | 6 |  |  |  |  | 2 | 23
-       113 | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 3 | 7 |  |  |  |  |  | 1 | 13
-       117 | 5 | 5 | 5 | 5 | 5 | 6 | 4 | 5 | 5 | – | – | – | 1 | 8 |  | 5 | 45
-       122 | 6 | 6 | 6 | 6 | 6 | 5 | 6 | 6 | 6 | – | – | – | – | 1 | 9 | 6 | 53
+       101 | 4 | 4 | 4 | 3 | 3 | 3 | 5 | 2 | 4 | – | 1 | 4 | 8 |  |  | 4 | 4
+       104 | 2 | 3 | 3 | 2 | 2 | 4 | 3 | 3 | 1 | 1 | 4 | 8 |  |  |  | 3 | 3
+       107 | 1 | 2 | 2 | 4 | 4 | 2 | 2 | 4 | 2 | 1 | 6 |  |  |  |  | 2 | 2
+       113 | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 3 | 7 |  |  |  |  |  | 1 | 1
+       117 | 5 | 5 | 5 | 5 | 5 | 6 | 4 | 5 | 5 | – | – | – | 1 | 8 |  | 5 | 5
+       122 | 6 | 6 | 6 | 6 | 6 | 5 | 6 | 6 | 6 | – | – | – | – | 1 | 9 | 6 | 6
   -- TG
     s No. | A | B | C | D | E | F | G | H | I | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | Place | Total
-       101 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | – | – | – | 9 |  |  | 4 | 36
-       104 | 1 | 2 | 3 | 3 | 2 | 3 | 1 | 1 | 2 | 3 | 6 |  |  |  |  | 2 | 18
-       107 | 2 | 3 | 2 | 2 | 3 | 1 | 3 | 2 | 3 | 1 | 5 | 9 |  |  |  | 3 | 21
-       113 | 3 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 1 | 5 |  |  |  |  |  | 1 | 15
-       117 | 6 | 5 | 5 | 6 | 5 | 5 | 5 | 6 | 6 | – | – | – | – | 5 |  | 5 | 49
-       122 | 5 | 6 | 6 | 5 | 6 | 6 | 6 | 5 | 5 | – | – | – | – | 4 | 9 | 6 | 50
+       101 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | – | – | – | 9 |  |  | 4 | 8
+       104 | 1 | 2 | 3 | 3 | 2 | 3 | 1 | 1 | 2 | 3 | 6 |  |  |  |  | 2 | 5
+       107 | 2 | 3 | 2 | 2 | 3 | 1 | 3 | 2 | 3 | 1 | 5 | 9 |  |  |  | 3 | 5
+       113 | 3 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 1 | 5 |  |  |  |  |  | 1 | 2
+       117 | 6 | 5 | 5 | 6 | 5 | 5 | 5 | 6 | 6 | – | – | – | – | 5 |  | 5 | 10
+       122 | 5 | 6 | 6 | 5 | 6 | 6 | 6 | 5 | 5 | – | – | – | – | 4 | 9 | 6 | 12
   -- Overall result
     s No. | Couple | LW | TG | Total | Place | Rule
        113 |  | 1 | 1 | 2 | 1 | 
@@ -273,84 +304,103 @@
     h Adjudicators: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I
     h Columns 1, 1–2, …: number of adjudicators who placed the couple in this or a better place (majority: 5); in brackets the sum of these places for equal majorities.
     h R11: place decided by rule 11 (all marks of the couples concerned taken as one dance).
+    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === runde 0/0 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach TSO 2027 |  | hoch
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | A WR A | pos 1 | 10 Kreuze je Tanz
-    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | A WR A | pos 1 | 10 Kreuze je Tanz
-    nr 117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | B WR B | pos 2 | 10 Kreuze je Tanz
-    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | B WR B | pos 2 | 10 Kreuze je Tanz
-    nr 117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | C WR C | pos 3 | 10 Kreuze je Tanz
-    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | C WR C | pos 3 | 10 Kreuze je Tanz
-    nr 117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | D WR D | pos 4 | 10 Kreuze je Tanz
-    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | D WR D | pos 4 | 10 Kreuze je Tanz
-    nr 117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | E WR E | pos 5 | 10 Kreuze je Tanz
-    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | E WR E | pos 5 | 10 Kreuze je Tanz
-    nr 117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | F WR F | pos 6 | 10 Kreuze je Tanz
-    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | F WR F | pos 6 | 10 Kreuze je Tanz
-    nr 117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | G WR G | pos 7 | 10 Kreuze je Tanz
-    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | G WR G | pos 7 | 10 Kreuze je Tanz
-    nr 117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | H WR H | pos 8 | 10 Kreuze je Tanz
-    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | H WR H | pos 8 | 10 Kreuze je Tanz
-    nr 117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | I WR I | pos 9 | 10 Kreuze je Tanz
-    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116 taenze LW,TG paare 22 hinweis 
-  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.2 | I WR I | pos 9 | 10 Kreuze je Tanz
-    nr 117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | A WR A | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | B WR B | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | C WR C | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | D WR D | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | E WR E | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | F WR F | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | G WR G | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | H WR H | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | I WR I | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis 
 === runde 0/1 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | A WR A | pos 1 | 6 Kreuze je Tanz
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | A WR A | pos 0 | 6 Kreuze
     nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | B WR B | pos 2 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | B WR B | pos 0 | 6 Kreuze
     nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | C WR C | pos 3 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | C WR C | pos 0 | 6 Kreuze
     nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | D WR D | pos 4 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | D WR D | pos 0 | 6 Kreuze
     nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | E WR E | pos 5 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | E WR E | pos 0 | 6 Kreuze
     nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | F WR F | pos 6 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | F WR F | pos 0 | 6 Kreuze
     nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | G WR G | pos 7 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | G WR G | pos 0 | 6 Kreuze
     nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | H WR H | pos 8 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | H WR H | pos 0 | 6 Kreuze
     nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis 
-  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | I WR I | pos 9 | 6 Kreuze je Tanz
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | I WR I | pos 0 | 6 Kreuze
     nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis 
 === runde 0/2 wr-zettel
   kopf Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
-    nr 101,104,107,113,117,122 taenze LW,TG paare 6 hinweis 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis 
   zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
-    nr 101,104,107,113,117,122 taenze LW,TG paare 6 hinweis 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis 
   zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
-    nr 101,104,107,113,117,122 taenze LW,TG paare 6 hinweis 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis 
   zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
-    nr 101,104,107,113,117,122 taenze LW,TG paare 6 hinweis 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis 
   zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
-    nr 101,104,107,113,117,122 taenze LW,TG paare 6 hinweis 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis 
   zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | F WR F | pos 6 | 
-    nr 101,104,107,113,117,122 taenze LW,TG paare 6 hinweis 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | F WR F | pos 6 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis 
   zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | G WR G | pos 7 | 
-    nr 101,104,107,113,117,122 taenze LW,TG paare 6 hinweis 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | G WR G | pos 7 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis 
   zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | H WR H | pos 8 | 
-    nr 101,104,107,113,117,122 taenze LW,TG paare 6 hinweis 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | H WR H | pos 8 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis 
   zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | I WR I | pos 9 | 
-    nr 101,104,107,113,117,122 taenze LW,TG paare 6 hinweis 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis 
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | I WR I | pos 9 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis 
 === runde 0/0 auslosung-gruppen
   fehler Für die Runde liegt keine Auslosung vor (auf der Runden-Seite auslosen oder eine externe Auslosung übernehmen).
 === runde 0/1 auslosung-gruppen
@@ -365,6 +415,12 @@
   fehler Für die Runde liegt keine Auslosung vor (auf der Runden-Seite auslosen oder eine externe Auslosung übernehmen).
 === runde 0/0 qualifizierte
   kopf Qualifizierte Paare | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Weiter in die 1. Zwischenrunde
     s Nr. | Paar | Verein | Kreuze
        100 |  |  | 0
@@ -382,6 +438,12 @@
     h 12 von 22 Paaren erreichen die 1. Zwischenrunde.
 === runde 0/1 qualifizierte
   kopf Qualifizierte Paare | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Weiter in die Endrunde
     s Nr. | Paar | Verein | Kreuze
        101 |  |  | 14
@@ -395,39 +457,81 @@
   fehler Nach der Endrunde gibt es keine weitere Runde.
 === runde 0/0 ausgeschiedene
   kopf Ausgeschiedene Paare | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
-    s Platz | Nr. | Paar | Verein | Kreuze | Geschl.
-       13. | 103 |  |  | 10 | 11
-       14. | 106 |  |  | 7 | 10
-       15. | 121 |  |  | 6 | 9
-       16. | 109 |  |  | 4 | 8
-       17.–18. | 110 |  |  | 1 | 6
-       17.–18. | 112 |  |  | 1 | 6
-       19.–24. | 108 |  |  | 0 | 0
-       19.–24. | 111 |  |  | 0 | 0
-       19.–24. | 114 |  |  | 0 | 0
-       19.–24. | 115 |  |  | 0 | 0
-       19.–24. | 118 |  |  | 0 | 0
-       19.–24. | 123 |  |  | 0 | 0
+    s Nr. | Paar | Verein | Kreuze | Platz | Geschl.
+       103 |  |  | 10 | 13. | 11
+       106 |  |  | 7 | 14. | 10
+       121 |  |  | 6 | 15. | 9
+       109 |  |  | 4 | 16. | 8
+       110 |  |  | 1 | 17.–18. | 6
+       112 |  |  | 1 | 17.–18. | 6
+       108 |  |  | 0 | 19.–24. | 0
+       111 |  |  | 0 | 19.–24. | 0
+       114 |  |  | 0 | 19.–24. | 0
+       115 |  |  | 0 | 19.–24. | 0
+       118 |  |  | 0 | 19.–24. | 0
+       123 |  |  | 0 | 19.–24. | 0
     h Geschl. = Zahl der geschlagenen Teilnehmenden (TSO C 16.2.2); disqualifizierte Paare zählen nicht mit.
     h 12 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/1 ausgeschiedene
   kopf Ausgeschiedene Paare | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
-    s Platz | Nr. | Paar | Verein | Kreuze | Geschl.
-       7. | 120 |  |  | 4 | 17
-       8. | 116 |  |  | 3 | 16
-       9.–12. | 100 |  |  | 0 | 12
-       9.–12. | 102 |  |  | 0 | 12
-       9.–12. | 105 |  |  | 0 | 12
-       9.–12. | 119 |  |  | 0 | 12
+    s Nr. | Paar | Verein | Kreuze | Platz | Geschl.
+       120 |  |  | 4 | 7. | 17
+       116 |  |  | 3 | 8. | 16
+       100 |  |  | 0 | 9.–12. | 12
+       102 |  |  | 0 | 9.–12. | 12
+       105 |  |  | 0 | 9.–12. | 12
+       119 |  |  | 0 | 9.–12. | 12
     h Geschl. = Zahl der geschlagenen Teilnehmenden (TSO C 16.2.2); disqualifizierte Paare zählen nicht mit.
     h 6 Paare ausgeschieden; gleich viele Kreuze ergeben denselben Platzbereich.
 === runde 0/2 ausgeschiedene
   fehler Nach der Endrunde gibt es keine weitere Runde.
 === runde 0/0 wertungen
   kopf Wertungen der Runde | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach TSO 2027 |  | hoch
-  -- Kreuze je Tanz
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Nr. | Paar | A | B | C | D | E | F | G | H | I | Summe
+       102 |  | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 18
+       103 |  | 0 | 1 | 2 | 1 | 1 | 2 | 1 | 0 | 2 | 10
+       104 |  | 1 | 2 | 1 | 0 | 2 | 1 | 1 | 1 | 2 | 11
+       105 |  | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 18
+       106 |  | 1 | 2 | 1 | 0 | 0 | 1 | 1 | 1 | 0 | 7
+       107 |  | 2 | 2 | 1 | 2 | 2 | 2 | 2 | 1 | 2 | 16
+       108 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+       109 |  | 0 | 0 | 0 | 1 | 0 | 0 | 2 | 1 | 0 | 4
+       110 |  | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1
+       111 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+       112 |  | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1
+       113 |  | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 18
+       114 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+       115 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+       116 |  | 2 | 0 | 1 | 1 | 1 | 2 | 1 | 1 | 2 | 11
+       117 |  | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 2 | 1 | 14
+       118 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+       119 |  | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 18
+       120 |  | 2 | 1 | 2 | 0 | 2 | 1 | 0 | 2 | 2 | 12
+       121 |  | 0 | 1 | 1 | 2 | 0 | 1 | 0 | 1 | 0 | 6
+       122 |  | 2 | 2 | 1 | 2 | 2 | 1 | 2 | 2 | 1 | 15
+       123 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+  -- Kreuze je Tanz [neue Seite]
     s Nr. | Paar | LW | TG | Summe | weiter
     *  102 |  | 9 | 9 | 18 | ✓
     *  105 |  | 9 | 9 | 18 | ✓
@@ -505,7 +609,27 @@
     *  Σ | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 90
 === runde 0/1 wertungen
   kopf Wertungen der Runde | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
-  -- Kreuze je Tanz
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Nr. | Paar | A | B | C | D | E | F | G | H | I | Summe
+       100 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+       101 |  | 2 | 2 | 2 | 2 | 2 | 0 | 2 | 1 | 1 | 14
+       102 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+       104 |  | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 18
+       105 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+       107 |  | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 1 | 2 | 17
+       113 |  | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 18
+       116 |  | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 3
+       117 |  | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 18
+       119 |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+       120 |  | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 4
+       122 |  | 2 | 0 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 16
+  -- Kreuze je Tanz [neue Seite]
     s Nr. | Paar | LW | TG | Summe | weiter
     *  104 |  | 9 | 9 | 18 | ✓
     *  113 |  | 9 | 9 | 18 | ✓
@@ -555,26 +679,27 @@
   kopf Wertungen der Runde | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach TSO 2027 |  | hoch
   angabe< Turnier am: 01.01.2027
   angabe< in: 
+  angabe< Majorität bei: 5
   angabe> Form: DM
   angabe> Startgruppe: 
   angabe> Startklasse: 
   angabe> Turnierart: Standard
   -- LW
     s Nr. | A | B | C | D | E | F | G | H | I | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 4 | 4 | 4 | 3 | 3 | 3 | 5 | 2 | 4 | – | 1 | 4 | 8 |  |  | 4. | 32
-       104 | 2 | 3 | 3 | 2 | 2 | 4 | 3 | 3 | 1 | 1 | 4 | 8 |  |  |  | 3. | 23
-       107 | 1 | 2 | 2 | 4 | 4 | 2 | 2 | 4 | 2 | 1 | 6 |  |  |  |  | 2. | 23
-       113 | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 3 | 7 |  |  |  |  |  | 1. | 13
-       117 | 5 | 5 | 5 | 5 | 5 | 6 | 4 | 5 | 5 | – | – | – | 1 | 8 |  | 5. | 45
-       122 | 6 | 6 | 6 | 6 | 6 | 5 | 6 | 6 | 6 | – | – | – | – | 1 | 9 | 6. | 53
+       101 | 4 | 4 | 4 | 3 | 3 | 3 | 5 | 2 | 4 | – | 1 | 4 | 8 |  |  | 4. | 4
+       104 | 2 | 3 | 3 | 2 | 2 | 4 | 3 | 3 | 1 | 1 | 4 | 8 |  |  |  | 3. | 3
+       107 | 1 | 2 | 2 | 4 | 4 | 2 | 2 | 4 | 2 | 1 | 6 |  |  |  |  | 2. | 2
+       113 | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 3 | 7 |  |  |  |  |  | 1. | 1
+       117 | 5 | 5 | 5 | 5 | 5 | 6 | 4 | 5 | 5 | – | – | – | 1 | 8 |  | 5. | 5
+       122 | 6 | 6 | 6 | 6 | 6 | 5 | 6 | 6 | 6 | – | – | – | – | 1 | 9 | 6. | 6
   -- TG
     s Nr. | A | B | C | D | E | F | G | H | I | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz | Summe
-       101 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | – | – | – | 9 |  |  | 4. | 36
-       104 | 1 | 2 | 3 | 3 | 2 | 3 | 1 | 1 | 2 | 3 | 6 |  |  |  |  | 2. | 18
-       107 | 2 | 3 | 2 | 2 | 3 | 1 | 3 | 2 | 3 | 1 | 5 | 9 |  |  |  | 3. | 21
-       113 | 3 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 1 | 5 |  |  |  |  |  | 1. | 15
-       117 | 6 | 5 | 5 | 6 | 5 | 5 | 5 | 6 | 6 | – | – | – | – | 5 |  | 5. | 49
-       122 | 5 | 6 | 6 | 5 | 6 | 6 | 6 | 5 | 5 | – | – | – | – | 4 | 9 | 6. | 50
+       101 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | – | – | – | 9 |  |  | 4. | 8
+       104 | 1 | 2 | 3 | 3 | 2 | 3 | 1 | 1 | 2 | 3 | 6 |  |  |  |  | 2. | 5
+       107 | 2 | 3 | 2 | 2 | 3 | 1 | 3 | 2 | 3 | 1 | 5 | 9 |  |  |  | 3. | 5
+       113 | 3 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 1 | 5 |  |  |  |  |  | 1. | 2
+       117 | 6 | 5 | 5 | 6 | 5 | 5 | 5 | 6 | 6 | – | – | – | – | 5 |  | 5. | 10
+       122 | 5 | 6 | 6 | 5 | 6 | 6 | 6 | 5 | 5 | – | – | – | – | 4 | 9 | 6. | 12
   -- Gesamtergebnis
     s Nr. | Paar | LW | TG | Summe | Platz | Regel
        113 |  | 1 | 1 | 2 | 1. | 
@@ -586,8 +711,15 @@
     h Wertungsrichter: A WR A, B WR B, C WR C, D WR D, E WR E, F WR F, G WR G, H WR H, I WR I
     h Spalten 1, 1–2, …: Anzahl der Wertungsrichter, die das Paar auf diesen oder einen besseren Platz gesetzt haben (Mehrheit: 5); in Klammern die Summe dieser Plätze bei gleicher Mehrheit.
     h R11: Platz nach Regel 11 entschieden (alle Wertungen der betroffenen Paare wie ein Tanz).
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === runde 0/0 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
        – | 22
@@ -598,6 +730,12 @@
     h 1 Vereine.
 === runde 0/1 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
        – | 12
@@ -608,6 +746,12 @@
     h 1 Vereine.
 === runde 0/2 nationen-vereine
   kopf Nationen und Vereine | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Nationen
     s Nation | Paare
        – | 6
@@ -761,6 +905,12 @@
     u Auswertung
 === turnier 0 de turnierbericht
   kopf Turnierbericht | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Allgemeine Angaben
     s Angabe | Wert
        Turnier | Zufall
@@ -805,6 +955,12 @@
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en turnierbericht
   kopf Competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- General information
     s Item | Value
        Competition | Zufall
@@ -849,6 +1005,12 @@
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de startliste-ergebnis
   kopf Startliste mit Ergebnis | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein | Status | Platz | Erreicht | Geschl.
        100 |  |  | offen | 9.–12. | 1. Zwischenrunde | 12
@@ -878,6 +1040,12 @@
     h Geschl. = Zahl der geschlagenen Teilnehmenden (TSO C 16.2.2); disqualifizierte Paare zählen nicht mit.
 === turnier 0 en startliste-ergebnis
   kopf Start list with results | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- 
     s No. | Couple | Club | Status | Place | Reached | Beaten
        100 |  |  | open | 9–12 | Semi-final | 12
@@ -906,115 +1074,145 @@
        123 |  |  | open | 19–24 | First round | 0
     h Beaten = number of competitors beaten (TSO C 16.2.2); disqualified couples are not counted.
 === turnier 0 de wertungstabelle-gesamt
-  kopf Wertungstabelle gesamt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | quer
-  -- Vorrunde
-    k Wertungsrichter: A B C D E F G H I
-    s Nr. | LW | TG | Summe
-    *  102 | ABCDEFGHI | ABCDEFGHI | 18
-       103 | ··CD·F··I | ·BC·EFG·I | 10
-    *  104 | AB··EFG·I | ·BC·E··HI | 11
-    *  105 | ABCDEFGHI | ABCDEFGHI | 18
-       106 | ·B···FG·· | ABC····H· | 7
-    *  107 | ABCDEFGHI | AB·DEFG·I | 16
-       108 | ········· | ········· | 0
-       109 | ···D··GH· | ······G·· | 4
-       110 | ······G·· | ········· | 1
-       111 | ········· | ········· | 0
-       112 | ········· | ···D····· | 1
-    *  113 | ABCDEFGHI | ABCDEFGHI | 18
-       114 | ········· | ········· | 0
-       115 | ········· | ········· | 0
-    *  116 | A·C·EF··I | A··D·FGHI | 11
-    *  117 | ABCDE··HI | A·CDEFGH· | 14
-       118 | ········· | ········· | 0
-    *  119 | ABCDEFGHI | ABCDEFGHI | 18
-    *  120 | A·C·E··HI | ABC·EF·HI | 12
-       121 | ·BCD·F·H· | ···D····· | 6
-    *  122 | AB·DE·GH· | ABCDEFGHI | 15
-       123 | ········· | ········· | 0
-    h Je Tanz die Kennungen der Wertungsrichter mit Kreuz (· = kein Kreuz); fett = weiter.
-  -- 1. Zwischenrunde
-    k Wertungsrichter: A B C D E F G H I
-    s Nr. | LW | TG | Summe
-       100 | ········· | ········· | 0
-    *  101 | ABCDE·GH· | ABCDE·G·I | 14
-       102 | ········· | ········· | 0
-    *  104 | ABCDEFGHI | ABCDEFGHI | 18
-       105 | ········· | ········· | 0
-    *  107 | ABCDEFGHI | ABCDEFG·I | 17
-    *  113 | ABCDEFGHI | ABCDEFGHI | 18
-       116 | ·B···F··· | ·······H· | 3
-    *  117 | ABCDEFGHI | ABCDEFGHI | 18
-       119 | ········· | ········· | 0
-       120 | ········I | ·B···F·H· | 4
-    *  122 | A·CDEFGHI | A·CDEFGHI | 16
-    h Je Tanz die Kennungen der Wertungsrichter mit Kreuz (· = kein Kreuz); fett = weiter.
-  -- Endrunde
-    k Wertungsrichter: A B C D E F G H I
-    s Nr. | LW | TG | Platz
-       101 | 444333524 → 4 | 444444444 → 4 | 4
-       104 | 233224331 → 3 | 123323112 → 2 | 3
-       107 | 122442242 → 2 | 232231323 → 3 | 2
-       113 | 311111113 → 1 | 311112231 → 1 | 1
-       117 | 555556455 → 5 | 655655566 → 5 | 5
-       122 | 666665666 → 6 | 566566655 → 6 | 6
-    h Je Tanz die Wertungen in WR-Reihenfolge und der Tanzplatz.
+  kopf Wertungstabelle gesamt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe< Paare: 24
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Namen der Wertungsrichter | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114
+       A) WR A |  |  | 2 | 0 | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       B) WR B |  |  | 2 | 1 | 2 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       C) WR C |  |  | 2 | 2 | 1 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       D) WR D |  |  | 2 | 1 | 0 | 2 | 0 | 2 | 0 | 1 | 0 | 0 | 1 | 2 | 0
+       E) WR E |  |  | 2 | 1 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       F) WR F |  |  | 2 | 2 | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       G) WR G |  |  | 2 | 1 | 1 | 2 | 1 | 2 | 0 | 2 | 1 | 0 | 0 | 2 | 0
+       H) WR H |  |  | 2 | 0 | 1 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 2 | 0
+       I) WR I |  |  | 2 | 2 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       Ergebnis der Vorrunde |  |  | 18 | 10 | 11 | 18 | 7 | 16 | 0 | 4 | 1 | 0 | 1 | 18 | 0
+       Qual. für die 1. Zwischenrunde | X | X | X |  | X | X |  | X |  |  |  |  |  | X | 
+       A) WR A | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       B) WR B | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       C) WR C | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       D) WR D | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       E) WR E | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       F) WR F | 0 | 0 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       G) WR G | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       H) WR H | 0 | 1 | 0 |  | 2 | 0 |  | 1 |  |  |  |  |  | 2 | 
+       I) WR I | 0 | 1 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       Ergebnis der 1. Zwischenrunde | 0 | 14 | 0 |  | 18 | 0 |  | 17 |  |  |  |  |  | 18 | 
+       Qual. für die Endrunde |  | X |  |  | X |  |  | X |  |  |  |  |  | X | 
+       Ergebnis der Endrunde |  | 8 |  |  | 5 |  |  | 5 |  |  |  |  |  | 2 | 
+       Platz von | 9 | 4 | 9 | 13 | 3 | 9 | 14 | 2 | 19 | 16 | 17 | 19 | 17 | 1 | 19
+       Platz bis | 12 |  | 12 |  |  | 12 |  |  | 24 |  | 18 | 24 | 18 |  | 24
+       Geschlagene Paare | 12 | 20 | 12 | 11 | 21 | 12 | 10 | 22 | 0 | 8 | 6 | 0 | 6 | 23 | 0
+  --  [neue Seite]
+    s Namen der Wertungsrichter | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 |  |  |  |  |  | 
+       A) WR A | 0 | 2 | 2 | 0 | 2 | 2 | 0 | 2 | 0
+       B) WR B | 0 | 0 | 1 | 0 | 2 | 1 | 1 | 2 | 0
+       C) WR C | 0 | 1 | 2 | 0 | 2 | 2 | 1 | 1 | 0
+       D) WR D | 0 | 1 | 2 | 0 | 2 | 0 | 2 | 2 | 0
+       E) WR E | 0 | 1 | 2 | 0 | 2 | 2 | 0 | 2 | 0
+       F) WR F | 0 | 2 | 1 | 0 | 2 | 1 | 1 | 1 | 0
+       G) WR G | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 | 0
+       H) WR H | 0 | 1 | 2 | 0 | 2 | 2 | 1 | 2 | 0
+       I) WR I | 0 | 2 | 1 | 0 | 2 | 2 | 0 | 1 | 0
+       Ergebnis der Vorrunde | 0 | 11 | 14 | 0 | 18 | 12 | 6 | 15 | 0
+       Qual. für die 1. Zwischenrunde |  | X | X |  | X | X |  | X | 
+       A) WR A |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       B) WR B |  | 1 | 2 |  | 0 | 1 |  | 0 | 
+       C) WR C |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       D) WR D |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       E) WR E |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       F) WR F |  | 1 | 2 |  | 0 | 1 |  | 2 | 
+       G) WR G |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       H) WR H |  | 1 | 2 |  | 0 | 1 |  | 2 | 
+       I) WR I |  | 0 | 2 |  | 0 | 1 |  | 2 | 
+       Ergebnis der 1. Zwischenrunde |  | 3 | 18 |  | 0 | 4 |  | 16 | 
+       Qual. für die Endrunde |  |  | X |  |  |  |  | X | 
+       Ergebnis der Endrunde |  |  | 10 |  |  |  |  | 12 | 
+       Platz von | 19 | 8 | 5 | 19 | 9 | 7 | 15 | 6 | 19
+       Platz bis | 24 |  |  | 24 | 12 |  |  |  | 24
+       Geschlagene Paare | 0 | 16 | 19 | 0 | 12 | 17 | 9 | 18 | 0
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en wertungstabelle-gesamt
-  kopf Complete marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | quer
-  -- First round
-    k Adjudicators: A B C D E F G H I
-    s No. | LW | TG | Total
-    *  102 | ABCDEFGHI | ABCDEFGHI | 18
-       103 | ··CD·F··I | ·BC·EFG·I | 10
-    *  104 | AB··EFG·I | ·BC·E··HI | 11
-    *  105 | ABCDEFGHI | ABCDEFGHI | 18
-       106 | ·B···FG·· | ABC····H· | 7
-    *  107 | ABCDEFGHI | AB·DEFG·I | 16
-       108 | ········· | ········· | 0
-       109 | ···D··GH· | ······G·· | 4
-       110 | ······G·· | ········· | 1
-       111 | ········· | ········· | 0
-       112 | ········· | ···D····· | 1
-    *  113 | ABCDEFGHI | ABCDEFGHI | 18
-       114 | ········· | ········· | 0
-       115 | ········· | ········· | 0
-    *  116 | A·C·EF··I | A··D·FGHI | 11
-    *  117 | ABCDE··HI | A·CDEFGH· | 14
-       118 | ········· | ········· | 0
-    *  119 | ABCDEFGHI | ABCDEFGHI | 18
-    *  120 | A·C·E··HI | ABC·EF·HI | 12
-       121 | ·BCD·F·H· | ···D····· | 6
-    *  122 | AB·DE·GH· | ABCDEFGHI | 15
-       123 | ········· | ········· | 0
-    h Per dance the codes of the adjudicators who marked the couple (· = no mark); bold = qualified.
-  -- Semi-final
-    k Adjudicators: A B C D E F G H I
-    s No. | LW | TG | Total
-       100 | ········· | ········· | 0
-    *  101 | ABCDE·GH· | ABCDE·G·I | 14
-       102 | ········· | ········· | 0
-    *  104 | ABCDEFGHI | ABCDEFGHI | 18
-       105 | ········· | ········· | 0
-    *  107 | ABCDEFGHI | ABCDEFG·I | 17
-    *  113 | ABCDEFGHI | ABCDEFGHI | 18
-       116 | ·B···F··· | ·······H· | 3
-    *  117 | ABCDEFGHI | ABCDEFGHI | 18
-       119 | ········· | ········· | 0
-       120 | ········I | ·B···F·H· | 4
-    *  122 | A·CDEFGHI | A·CDEFGHI | 16
-    h Per dance the codes of the adjudicators who marked the couple (· = no mark); bold = qualified.
-  -- Final
-    k Adjudicators: A B C D E F G H I
-    s No. | LW | TG | Place
-       101 | 444333524 → 4 | 444444444 → 4 | 4
-       104 | 233224331 → 3 | 123323112 → 2 | 3
-       107 | 122442242 → 2 | 232231323 → 3 | 2
-       113 | 311111113 → 1 | 311112231 → 1 | 1
-       117 | 555556455 → 5 | 655655566 → 5 | 5
-       122 | 666665666 → 6 | 566566655 → 6 | 6
-    h Per dance the marks in adjudicator order and the place in the dance.
+  kopf Complete marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe< Couples: 24
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 
+    s Names of adjudicators | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114
+       A) WR A |  |  | 2 | 0 | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       B) WR B |  |  | 2 | 1 | 2 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       C) WR C |  |  | 2 | 2 | 1 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       D) WR D |  |  | 2 | 1 | 0 | 2 | 0 | 2 | 0 | 1 | 0 | 0 | 1 | 2 | 0
+       E) WR E |  |  | 2 | 1 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       F) WR F |  |  | 2 | 2 | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       G) WR G |  |  | 2 | 1 | 1 | 2 | 1 | 2 | 0 | 2 | 1 | 0 | 0 | 2 | 0
+       H) WR H |  |  | 2 | 0 | 1 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 2 | 0
+       I) WR I |  |  | 2 | 2 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       Result of the First round |  |  | 18 | 10 | 11 | 18 | 7 | 16 | 0 | 4 | 1 | 0 | 1 | 18 | 0
+       Qual. for the Semi-final | X | X | X |  | X | X |  | X |  |  |  |  |  | X | 
+       A) WR A | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       B) WR B | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       C) WR C | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       D) WR D | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       E) WR E | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       F) WR F | 0 | 0 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       G) WR G | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       H) WR H | 0 | 1 | 0 |  | 2 | 0 |  | 1 |  |  |  |  |  | 2 | 
+       I) WR I | 0 | 1 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       Result of the Semi-final | 0 | 14 | 0 |  | 18 | 0 |  | 17 |  |  |  |  |  | 18 | 
+       Qual. for the Final |  | X |  |  | X |  |  | X |  |  |  |  |  | X | 
+       Result of the Final |  | 8 |  |  | 5 |  |  | 5 |  |  |  |  |  | 2 | 
+       Place from | 9 | 4 | 9 | 13 | 3 | 9 | 14 | 2 | 19 | 16 | 17 | 19 | 17 | 1 | 19
+       Place to | 12 |  | 12 |  |  | 12 |  |  | 24 |  | 18 | 24 | 18 |  | 24
+       Couples beaten | 12 | 20 | 12 | 11 | 21 | 12 | 10 | 22 | 0 | 8 | 6 | 0 | 6 | 23 | 0
+  --  [neue Seite]
+    s Names of adjudicators | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 |  |  |  |  |  | 
+       A) WR A | 0 | 2 | 2 | 0 | 2 | 2 | 0 | 2 | 0
+       B) WR B | 0 | 0 | 1 | 0 | 2 | 1 | 1 | 2 | 0
+       C) WR C | 0 | 1 | 2 | 0 | 2 | 2 | 1 | 1 | 0
+       D) WR D | 0 | 1 | 2 | 0 | 2 | 0 | 2 | 2 | 0
+       E) WR E | 0 | 1 | 2 | 0 | 2 | 2 | 0 | 2 | 0
+       F) WR F | 0 | 2 | 1 | 0 | 2 | 1 | 1 | 1 | 0
+       G) WR G | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 | 0
+       H) WR H | 0 | 1 | 2 | 0 | 2 | 2 | 1 | 2 | 0
+       I) WR I | 0 | 2 | 1 | 0 | 2 | 2 | 0 | 1 | 0
+       Result of the First round | 0 | 11 | 14 | 0 | 18 | 12 | 6 | 15 | 0
+       Qual. for the Semi-final |  | X | X |  | X | X |  | X | 
+       A) WR A |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       B) WR B |  | 1 | 2 |  | 0 | 1 |  | 0 | 
+       C) WR C |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       D) WR D |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       E) WR E |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       F) WR F |  | 1 | 2 |  | 0 | 1 |  | 2 | 
+       G) WR G |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       H) WR H |  | 1 | 2 |  | 0 | 1 |  | 2 | 
+       I) WR I |  | 0 | 2 |  | 0 | 1 |  | 2 | 
+       Result of the Semi-final |  | 3 | 18 |  | 0 | 4 |  | 16 | 
+       Qual. for the Final |  |  | X |  |  |  |  | X | 
+       Result of the Final |  |  | 10 |  |  |  |  | 12 | 
+       Place from | 19 | 8 | 5 | 19 | 9 | 7 | 15 | 6 | 19
+       Place to | 24 |  |  | 24 | 12 |  |  |  | 24
+       Couples beaten | 0 | 16 | 19 | 0 | 12 | 17 | 9 | 18 | 0
+    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de qualifikation
   kopf Qualifikationsübersicht | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Vorrunde → 1. Zwischenrunde
     k 22 Paare, Kreuzvorgabe 10, weiter: 10 Paare
     s Nr. | Paar | Verein | Kreuze | Ergebnis
@@ -1057,6 +1255,12 @@
        119 |  |  | 0 | ausgeschieden 9.–12.
 === turnier 0 en qualifikation
   kopf Qualification overview | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- First round → Semi-final
     k 22 couples, marks required 10, qualified: 10 couples
     s No. | Couple | Club | Marks | Result
@@ -1099,6 +1303,12 @@
        119 |  |  | 0 | eliminated 9–12
 === turnier 0 de deckblatt
   kopf Deckblatt | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- Standard
     k am Freitag, dem 01.01.2027
     k Zufall
@@ -1132,6 +1342,12 @@
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en deckblatt
   kopf Cover sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- Standard
     k on Friday, 1 Jan 2027
     k Zufall
@@ -1165,6 +1381,12 @@
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de urkunden
   kopf Urkunden | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   seite
     f Urkunde
     f Vergleichslauf
@@ -1335,6 +1557,12 @@
     f Turnierleiter
 === turnier 0 en urkunden
   kopf Certificates | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   seite
     f Certificate
     f Vergleichslauf
@@ -1505,6 +1733,12 @@
     f Tournament Director
 === turnier 0 de startnummern-a5
   kopf Startnummern | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   seite
     f 100
     f 101
@@ -1543,6 +1777,12 @@
     f 123
 === turnier 0 en startnummern-a5
   kopf Start numbers | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   seite
     f 100
     f 101
@@ -1603,6 +1843,12 @@
   fehler An keinem Turniertag sind Paare gemeldet oder Wertungsrichter eingesetzt.
 === turnier 0 de siegerehrung
   kopf Siegerehrungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Platz | Nr. | Paar | Verein
        6. | 122 |  | 
@@ -1614,6 +1860,12 @@
     h Siegerehrung vom letzten Endrundenplatz zu Platz 1.
 === turnier 0 en siegerehrung
   kopf Award ceremony list | Vergleichslauf | 1 Jan 2027 |  | Zufall | Final | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
   -- 
     s Place | No. | Couple | Club
        6 | 122 |  | 
@@ -1625,6 +1877,12 @@
     h Award ceremony from the last place in the final to 1st place.
 === runde 0/0 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein
        102 |  | 
@@ -1652,6 +1910,12 @@
     h Reihenfolge nach Startnummer. 22 Paare. Ohne Wertungen und Plätze.
 === runde 0/1 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein
        100 |  | 
@@ -1669,6 +1933,12 @@
     h Reihenfolge nach Startnummer. 12 Paare. Ohne Wertungen und Plätze.
 === runde 0/2 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
   -- 
     s Nr. | Paar | Verein
        101 |  | 
@@ -1712,6 +1982,764 @@
   -- Offene Beträge
     k Keine offenen Beträge.
     h Abrechnung ohne Unterschrift; maßgeblich sind die gespeicherten Buchungen.
+=== turnier 0 de individuelle-wertungen
+  kopf Individuelle Wertungen | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 100) 
+    k Zufall · 01.01.2027
+    k Platz: 9.–12. von 24 Paaren · geschlagene Paare: 12
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       1. Zwischenrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 101) 
+    k Zufall · 01.01.2027
+    k Platz: 4. von 24 Paaren · geschlagene Paare: 20
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       1. Zwischenrunde |  | xx | xx | xx | xx | xx | -- | xx | x- | -x | 14
+       Endrunde | LW | 4 | 4 | 4 | 3 | 3 | 3 | 5 | 2 | 4 | 4
+        | TG | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 102) 
+    k Zufall · 01.01.2027
+    k Platz: 9.–12. von 24 Paaren · geschlagene Paare: 12
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       1. Zwischenrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 103) 
+    k Zufall · 01.01.2027
+    k Platz: 13. von 24 Paaren · geschlagene Paare: 11
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -x | xx | x- | -x | xx | -x | -- | xx | 10
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 104) 
+    k Zufall · 01.01.2027
+    k Platz: 3. von 24 Paaren · geschlagene Paare: 21
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | x- | xx | -x | -- | xx | x- | x- | -x | xx | 11
+       1. Zwischenrunde |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Endrunde | LW | 2 | 3 | 3 | 2 | 2 | 4 | 3 | 3 | 1 | 3
+        | TG | 1 | 2 | 3 | 3 | 2 | 3 | 1 | 1 | 2 | 2
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 105) 
+    k Zufall · 01.01.2027
+    k Platz: 9.–12. von 24 Paaren · geschlagene Paare: 12
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       1. Zwischenrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 106) 
+    k Zufall · 01.01.2027
+    k Platz: 14. von 24 Paaren · geschlagene Paare: 10
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -x | xx | -x | -- | -- | x- | x- | -x | -- | 7
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 107) 
+    k Zufall · 01.01.2027
+    k Platz: 2. von 24 Paaren · geschlagene Paare: 22
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | xx | xx | x- | xx | xx | xx | xx | x- | xx | 16
+       1. Zwischenrunde |  | xx | xx | xx | xx | xx | xx | xx | x- | xx | 17
+       Endrunde | LW | 1 | 2 | 2 | 4 | 4 | 2 | 2 | 4 | 2 | 2
+        | TG | 2 | 3 | 2 | 2 | 3 | 1 | 3 | 2 | 3 | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 108) 
+    k Zufall · 01.01.2027
+    k Platz: 19.–24. von 24 Paaren · geschlagene Paare: 0
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 109) 
+    k Zufall · 01.01.2027
+    k Platz: 16. von 24 Paaren · geschlagene Paare: 8
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -- | -- | x- | -- | -- | xx | x- | -- | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 110) 
+    k Zufall · 01.01.2027
+    k Platz: 17.–18. von 24 Paaren · geschlagene Paare: 6
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -- | -- | -- | -- | -- | x- | -- | -- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 111) 
+    k Zufall · 01.01.2027
+    k Platz: 19.–24. von 24 Paaren · geschlagene Paare: 0
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 112) 
+    k Zufall · 01.01.2027
+    k Platz: 17.–18. von 24 Paaren · geschlagene Paare: 6
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -- | -- | -x | -- | -- | -- | -- | -- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 113) 
+    k Zufall · 01.01.2027
+    k Platz: 1. von 24 Paaren · geschlagene Paare: 23
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       1. Zwischenrunde |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Endrunde | LW | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 3 | 1
+        | TG | 3 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 1 | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 114) 
+    k Zufall · 01.01.2027
+    k Platz: 19.–24. von 24 Paaren · geschlagene Paare: 0
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 115) 
+    k Zufall · 01.01.2027
+    k Platz: 19.–24. von 24 Paaren · geschlagene Paare: 0
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 116) 
+    k Zufall · 01.01.2027
+    k Platz: 8. von 24 Paaren · geschlagene Paare: 16
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | xx | -- | x- | -x | x- | xx | -x | -x | xx | 11
+       1. Zwischenrunde |  | -- | x- | -- | -- | -- | x- | -- | -x | -- | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 117) 
+    k Zufall · 01.01.2027
+    k Platz: 5. von 24 Paaren · geschlagene Paare: 19
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | xx | x- | xx | xx | xx | -x | -x | xx | x- | 14
+       1. Zwischenrunde |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Endrunde | LW | 5 | 5 | 5 | 5 | 5 | 6 | 4 | 5 | 5 | 5
+        | TG | 6 | 5 | 5 | 6 | 5 | 5 | 5 | 6 | 6 | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 118) 
+    k Zufall · 01.01.2027
+    k Platz: 19.–24. von 24 Paaren · geschlagene Paare: 0
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 119) 
+    k Zufall · 01.01.2027
+    k Platz: 9.–12. von 24 Paaren · geschlagene Paare: 12
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       1. Zwischenrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 120) 
+    k Zufall · 01.01.2027
+    k Platz: 7. von 24 Paaren · geschlagene Paare: 17
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | xx | -x | xx | -- | xx | -x | -- | xx | xx | 12
+       1. Zwischenrunde |  | -- | -x | -- | -- | -- | -x | -- | -x | x- | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 121) 
+    k Zufall · 01.01.2027
+    k Platz: 15. von 24 Paaren · geschlagene Paare: 9
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | x- | x- | xx | -- | x- | -- | x- | -- | 6
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 122) 
+    k Zufall · 01.01.2027
+    k Platz: 6. von 24 Paaren · geschlagene Paare: 18
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | xx | xx | -x | xx | xx | -x | xx | xx | -x | 15
+       1. Zwischenrunde |  | xx | -- | xx | xx | xx | xx | xx | xx | xx | 16
+       Endrunde | LW | 6 | 6 | 6 | 6 | 6 | 5 | 6 | 6 | 6 | 6
+        | TG | 5 | 6 | 6 | 5 | 6 | 6 | 6 | 5 | 5 | 6
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 123) 
+    k Zufall · 01.01.2027
+    k Platz: 19.–24. von 24 Paaren · geschlagene Paare: 0
+    s Runde | Tanz | A | B | C | D | E | F | G | H | I | Summe
+       Vorrunde |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+=== turnier 0 en individuelle-wertungen
+  kopf Individual marks | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 100) 
+    k Zufall · 1 Jan 2027
+    k Place: 9–12 of 24 couples · couples beaten: 12
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       Semi-final |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 101) 
+    k Zufall · 1 Jan 2027
+    k Place: 4 of 24 couples · couples beaten: 20
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       Semi-final |  | xx | xx | xx | xx | xx | -- | xx | x- | -x | 14
+       Final | LW | 4 | 4 | 4 | 3 | 3 | 3 | 5 | 2 | 4 | 4
+        | TG | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 102) 
+    k Zufall · 1 Jan 2027
+    k Place: 9–12 of 24 couples · couples beaten: 12
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Semi-final |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 103) 
+    k Zufall · 1 Jan 2027
+    k Place: 13 of 24 couples · couples beaten: 11
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -x | xx | x- | -x | xx | -x | -- | xx | 10
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 104) 
+    k Zufall · 1 Jan 2027
+    k Place: 3 of 24 couples · couples beaten: 21
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | x- | xx | -x | -- | xx | x- | x- | -x | xx | 11
+       Semi-final |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Final | LW | 2 | 3 | 3 | 2 | 2 | 4 | 3 | 3 | 1 | 3
+        | TG | 1 | 2 | 3 | 3 | 2 | 3 | 1 | 1 | 2 | 2
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 105) 
+    k Zufall · 1 Jan 2027
+    k Place: 9–12 of 24 couples · couples beaten: 12
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Semi-final |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 106) 
+    k Zufall · 1 Jan 2027
+    k Place: 14 of 24 couples · couples beaten: 10
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -x | xx | -x | -- | -- | x- | x- | -x | -- | 7
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 107) 
+    k Zufall · 1 Jan 2027
+    k Place: 2 of 24 couples · couples beaten: 22
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | xx | xx | x- | xx | xx | xx | xx | x- | xx | 16
+       Semi-final |  | xx | xx | xx | xx | xx | xx | xx | x- | xx | 17
+       Final | LW | 1 | 2 | 2 | 4 | 4 | 2 | 2 | 4 | 2 | 2
+        | TG | 2 | 3 | 2 | 2 | 3 | 1 | 3 | 2 | 3 | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 108) 
+    k Zufall · 1 Jan 2027
+    k Place: 19–24 of 24 couples · couples beaten: 0
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 109) 
+    k Zufall · 1 Jan 2027
+    k Place: 16 of 24 couples · couples beaten: 8
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -- | -- | x- | -- | -- | xx | x- | -- | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 110) 
+    k Zufall · 1 Jan 2027
+    k Place: 17–18 of 24 couples · couples beaten: 6
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -- | -- | -- | -- | -- | x- | -- | -- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 111) 
+    k Zufall · 1 Jan 2027
+    k Place: 19–24 of 24 couples · couples beaten: 0
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 112) 
+    k Zufall · 1 Jan 2027
+    k Place: 17–18 of 24 couples · couples beaten: 6
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -- | -- | -x | -- | -- | -- | -- | -- | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 113) 
+    k Zufall · 1 Jan 2027
+    k Place: 1 of 24 couples · couples beaten: 23
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Semi-final |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Final | LW | 3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 3 | 1
+        | TG | 3 | 1 | 1 | 1 | 1 | 2 | 2 | 3 | 1 | 1
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 114) 
+    k Zufall · 1 Jan 2027
+    k Place: 19–24 of 24 couples · couples beaten: 0
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 115) 
+    k Zufall · 1 Jan 2027
+    k Place: 19–24 of 24 couples · couples beaten: 0
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 116) 
+    k Zufall · 1 Jan 2027
+    k Place: 8 of 24 couples · couples beaten: 16
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | xx | -- | x- | -x | x- | xx | -x | -x | xx | 11
+       Semi-final |  | -- | x- | -- | -- | -- | x- | -- | -x | -- | 3
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 117) 
+    k Zufall · 1 Jan 2027
+    k Place: 5 of 24 couples · couples beaten: 19
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | xx | x- | xx | xx | xx | -x | -x | xx | x- | 14
+       Semi-final |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Final | LW | 5 | 5 | 5 | 5 | 5 | 6 | 4 | 5 | 5 | 5
+        | TG | 6 | 5 | 5 | 6 | 5 | 5 | 5 | 6 | 6 | 5
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 118) 
+    k Zufall · 1 Jan 2027
+    k Place: 19–24 of 24 couples · couples beaten: 0
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 119) 
+    k Zufall · 1 Jan 2027
+    k Place: 9–12 of 24 couples · couples beaten: 12
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | xx | xx | xx | xx | xx | xx | xx | xx | xx | 18
+       Semi-final |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 120) 
+    k Zufall · 1 Jan 2027
+    k Place: 7 of 24 couples · couples beaten: 17
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | xx | -x | xx | -- | xx | -x | -- | xx | xx | 12
+       Semi-final |  | -- | -x | -- | -- | -- | -x | -- | -x | x- | 4
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 121) 
+    k Zufall · 1 Jan 2027
+    k Place: 15 of 24 couples · couples beaten: 9
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | x- | x- | xx | -- | x- | -- | x- | -- | 6
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 122) 
+    k Zufall · 1 Jan 2027
+    k Place: 6 of 24 couples · couples beaten: 18
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | xx | xx | -x | xx | xx | -x | xx | xx | -x | 15
+       Semi-final |  | xx | -- | xx | xx | xx | xx | xx | xx | xx | 16
+       Final | LW | 6 | 6 | 6 | 6 | 6 | 5 | 6 | 6 | 6 | 6
+        | TG | 5 | 6 | 6 | 5 | 6 | 6 | 6 | 5 | 5 | 6
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+  -- 123) 
+    k Zufall · 1 Jan 2027
+    k Place: 19–24 of 24 couples · couples beaten: 0
+    s Round | Dance | A | B | C | D | E | F | G | H | I | Total
+       First round |  | -- | -- | -- | -- | -- | -- | -- | -- | -- | 0
+    h A: WR A, B: WR B, C: WR C, D: WR D, E: WR E, F: WR F, G: WR G, H: WR H, I: WR I
+=== turnier 0 de wertungstabelle-vorlaeufig
+  kopf Vorläufige Wertungstabelle | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe< Paare: 24
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Namen der Wertungsrichter | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114
+       A) WR A |  |  | 2 | 0 | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       B) WR B |  |  | 2 | 1 | 2 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       C) WR C |  |  | 2 | 2 | 1 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       D) WR D |  |  | 2 | 1 | 0 | 2 | 0 | 2 | 0 | 1 | 0 | 0 | 1 | 2 | 0
+       E) WR E |  |  | 2 | 1 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       F) WR F |  |  | 2 | 2 | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       G) WR G |  |  | 2 | 1 | 1 | 2 | 1 | 2 | 0 | 2 | 1 | 0 | 0 | 2 | 0
+       H) WR H |  |  | 2 | 0 | 1 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 2 | 0
+       I) WR I |  |  | 2 | 2 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       Ergebnis der Vorrunde |  |  | 18 | 10 | 11 | 18 | 7 | 16 | 0 | 4 | 1 | 0 | 1 | 18 | 0
+       Qual. für die 1. Zwischenrunde | X | X | X |  | X | X |  | X |  |  |  |  |  | X | 
+       A) WR A | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       B) WR B | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       C) WR C | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       D) WR D | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       E) WR E | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       F) WR F | 0 | 0 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       G) WR G | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       H) WR H | 0 | 1 | 0 |  | 2 | 0 |  | 1 |  |  |  |  |  | 2 | 
+       I) WR I | 0 | 1 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       Ergebnis der 1. Zwischenrunde | 0 | 14 | 0 |  | 18 | 0 |  | 17 |  |  |  |  |  | 18 | 
+  --  [neue Seite]
+    s Namen der Wertungsrichter | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 |  |  |  |  |  | 
+       A) WR A | 0 | 2 | 2 | 0 | 2 | 2 | 0 | 2 | 0
+       B) WR B | 0 | 0 | 1 | 0 | 2 | 1 | 1 | 2 | 0
+       C) WR C | 0 | 1 | 2 | 0 | 2 | 2 | 1 | 1 | 0
+       D) WR D | 0 | 1 | 2 | 0 | 2 | 0 | 2 | 2 | 0
+       E) WR E | 0 | 1 | 2 | 0 | 2 | 2 | 0 | 2 | 0
+       F) WR F | 0 | 2 | 1 | 0 | 2 | 1 | 1 | 1 | 0
+       G) WR G | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 | 0
+       H) WR H | 0 | 1 | 2 | 0 | 2 | 2 | 1 | 2 | 0
+       I) WR I | 0 | 2 | 1 | 0 | 2 | 2 | 0 | 1 | 0
+       Ergebnis der Vorrunde | 0 | 11 | 14 | 0 | 18 | 12 | 6 | 15 | 0
+       Qual. für die 1. Zwischenrunde |  | X | X |  | X | X |  | X | 
+       A) WR A |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       B) WR B |  | 1 | 2 |  | 0 | 1 |  | 0 | 
+       C) WR C |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       D) WR D |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       E) WR E |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       F) WR F |  | 1 | 2 |  | 0 | 1 |  | 2 | 
+       G) WR G |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       H) WR H |  | 1 | 2 |  | 0 | 1 |  | 2 | 
+       I) WR I |  | 0 | 2 |  | 0 | 1 |  | 2 | 
+       Ergebnis der 1. Zwischenrunde |  | 3 | 18 |  | 0 | 4 |  | 16 | 
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+=== turnier 0 en wertungstabelle-vorlaeufig
+  kopf Preliminary marking sheet | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe< Couples: 24
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 
+    s Names of adjudicators | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114
+       A) WR A |  |  | 2 | 0 | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       B) WR B |  |  | 2 | 1 | 2 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       C) WR C |  |  | 2 | 2 | 1 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       D) WR D |  |  | 2 | 1 | 0 | 2 | 0 | 2 | 0 | 1 | 0 | 0 | 1 | 2 | 0
+       E) WR E |  |  | 2 | 1 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       F) WR F |  |  | 2 | 2 | 1 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       G) WR G |  |  | 2 | 1 | 1 | 2 | 1 | 2 | 0 | 2 | 1 | 0 | 0 | 2 | 0
+       H) WR H |  |  | 2 | 0 | 1 | 2 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 2 | 0
+       I) WR I |  |  | 2 | 2 | 2 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0
+       Result of the First round |  |  | 18 | 10 | 11 | 18 | 7 | 16 | 0 | 4 | 1 | 0 | 1 | 18 | 0
+       Qual. for the Semi-final | X | X | X |  | X | X |  | X |  |  |  |  |  | X | 
+       A) WR A | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       B) WR B | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       C) WR C | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       D) WR D | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       E) WR E | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       F) WR F | 0 | 0 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       G) WR G | 0 | 2 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       H) WR H | 0 | 1 | 0 |  | 2 | 0 |  | 1 |  |  |  |  |  | 2 | 
+       I) WR I | 0 | 1 | 0 |  | 2 | 0 |  | 2 |  |  |  |  |  | 2 | 
+       Result of the Semi-final | 0 | 14 | 0 |  | 18 | 0 |  | 17 |  |  |  |  |  | 18 | 
+  --  [neue Seite]
+    s Names of adjudicators | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 |  |  |  |  |  | 
+       A) WR A | 0 | 2 | 2 | 0 | 2 | 2 | 0 | 2 | 0
+       B) WR B | 0 | 0 | 1 | 0 | 2 | 1 | 1 | 2 | 0
+       C) WR C | 0 | 1 | 2 | 0 | 2 | 2 | 1 | 1 | 0
+       D) WR D | 0 | 1 | 2 | 0 | 2 | 0 | 2 | 2 | 0
+       E) WR E | 0 | 1 | 2 | 0 | 2 | 2 | 0 | 2 | 0
+       F) WR F | 0 | 2 | 1 | 0 | 2 | 1 | 1 | 1 | 0
+       G) WR G | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 | 0
+       H) WR H | 0 | 1 | 2 | 0 | 2 | 2 | 1 | 2 | 0
+       I) WR I | 0 | 2 | 1 | 0 | 2 | 2 | 0 | 1 | 0
+       Result of the First round | 0 | 11 | 14 | 0 | 18 | 12 | 6 | 15 | 0
+       Qual. for the Semi-final |  | X | X |  | X | X |  | X | 
+       A) WR A |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       B) WR B |  | 1 | 2 |  | 0 | 1 |  | 0 | 
+       C) WR C |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       D) WR D |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       E) WR E |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       F) WR F |  | 1 | 2 |  | 0 | 1 |  | 2 | 
+       G) WR G |  | 0 | 2 |  | 0 | 0 |  | 2 | 
+       H) WR H |  | 1 | 2 |  | 0 | 1 |  | 2 | 
+       I) WR I |  | 0 | 2 |  | 0 | 1 |  | 2 | 
+       Result of the Semi-final |  | 3 | 18 |  | 0 | 4 |  | 16 | 
+    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+=== turnier 0 de wertungstabelle-skating
+  kopf Wertungstabelle Skating | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- Platz in Tanz
+    s Nr. | LW | TG | Summe | Platz
+       101 | 4 | 4 | 8 | 4
+       104 | 3 | 2 | 5 | 
+       107 | 2 | 3 | 5 | 
+       113 | 1 | 1 | 2 | 1
+       117 | 5 | 5 | 10 | 5
+       122 | 6 | 6 | 12 | 6
+  -- Regel 10 (Anzahl der Tanzplätze und deren Summe)
+    s Nr. | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz
+       101 |  |  |  |  |  |  | 
+       104 |  | 1 (2) |  |  |  |  | 
+       107 |  | 1 (2) |  |  |  |  | 
+       113 |  |  |  |  |  |  | 
+       117 |  |  |  |  |  |  | 
+       122 |  |  |  |  |  |  | 
+  -- Regel 11 (Anzahl der Einzelwertungen und deren Summe)
+    s Nr. | 1. | 1.–2. | 1.–3. | 1.–4. | 1.–5. | 1.–6. | Platz
+       101 |  |  |  |  |  |  | 
+       104 |  | 10 |  |  |  |  | 3
+       107 |  | 11 |  |  |  |  | 2
+       113 |  |  |  |  |  |  | 
+       117 |  |  |  |  |  |  | 
+       122 |  |  |  |  |  |  | 
+    h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
+=== turnier 0 en wertungstabelle-skating
+  kopf Skating table | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- Place in dance
+    s No. | LW | TG | Total | Place
+       101 | 4 | 4 | 8 | 4
+       104 | 3 | 2 | 5 | 
+       107 | 2 | 3 | 5 | 
+       113 | 1 | 1 | 2 | 1
+       117 | 5 | 5 | 10 | 5
+       122 | 6 | 6 | 12 | 6
+  -- Rule 10 (number of dance places and their sum)
+    s No. | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | Place
+       101 |  |  |  |  |  |  | 
+       104 |  | 1 (2) |  |  |  |  | 
+       107 |  | 1 (2) |  |  |  |  | 
+       113 |  |  |  |  |  |  | 
+       117 |  |  |  |  |  |  | 
+       122 |  |  |  |  |  |  | 
+  -- Rule 11 (number of individual marks and their sum)
+    s No. | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | Place
+       101 |  |  |  |  |  |  | 
+       104 |  | 10 |  |  |  |  | 3
+       107 |  | 11 |  |  |  |  | 2
+       113 |  |  |  |  |  |  | 
+       117 |  |  |  |  |  |  | 
+       122 |  |  |  |  |  |  | 
+    h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
+=== turnier 0 de ergebnis-ltv
+  kopf Ergebnis nach LTV | Vergleichslauf | 01.01.2027 |  | Zufall |  | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  -- 
+    s Nr. | Paar | Verein | Platz LTV | Platz gesamt
+     # Ohne LTV
+       113 |  |  | 1. | 1.
+       107 |  |  | 2. | 2.
+       104 |  |  | 3. | 3.
+       101 |  |  | 4. | 4.
+       117 |  |  | 5. | 5.
+       122 |  |  | 6. | 6.
+       120 |  |  | 7. | 7.
+       116 |  |  | 8. | 8.
+       100 |  |  | 9.–12. | 9.–12.
+       102 |  |  | 9.–12. | 9.–12.
+       105 |  |  | 9.–12. | 9.–12.
+       119 |  |  | 9.–12. | 9.–12.
+       103 |  |  | 13. | 13.
+       106 |  |  | 14. | 14.
+       121 |  |  | 15. | 15.
+       109 |  |  | 16. | 16.
+       110 |  |  | 17.–18. | 17.–18.
+       112 |  |  | 17.–18. | 17.–18.
+       108 |  |  | 19.–24. | 19.–24.
+       111 |  |  | 19.–24. | 19.–24.
+       114 |  |  | 19.–24. | 19.–24.
+       115 |  |  | 19.–24. | 19.–24.
+       118 |  |  | 19.–24. | 19.–24.
+       123 |  |  | 19.–24. | 19.–24.
+    h Platz LTV: Reihenfolge der Paare desselben Verbands im Gesamtergebnis.
+=== turnier 0 en ergebnis-ltv
+  kopf Result by regional federation | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Competition on: 1 Jan 2027
+  angabe< at: 
+  angabe> Type: DM
+  angabe> Age group: 
+  angabe> Class: 
+  angabe> Discipline: Standard
+  -- 
+    s No. | Couple | Club | Place in federation | Overall place
+     # No regional federation
+       113 |  |  | 1 | 1
+       107 |  |  | 2 | 2
+       104 |  |  | 3 | 3
+       101 |  |  | 4 | 4
+       117 |  |  | 5 | 5
+       122 |  |  | 6 | 6
+       120 |  |  | 7 | 7
+       116 |  |  | 8 | 8
+       100 |  |  | 9–12 | 9–12
+       102 |  |  | 9–12 | 9–12
+       105 |  |  | 9–12 | 9–12
+       119 |  |  | 9–12 | 9–12
+       103 |  |  | 13 | 13
+       106 |  |  | 14 | 14
+       121 |  |  | 15 | 15
+       109 |  |  | 16 | 16
+       110 |  |  | 17–18 | 17–18
+       112 |  |  | 17–18 | 17–18
+       108 |  |  | 19–24 | 19–24
+       111 |  |  | 19–24 | 19–24
+       114 |  |  | 19–24 | 19–24
+       115 |  |  | 19–24 | 19–24
+       118 |  |  | 19–24 | 19–24
+       123 |  |  | 19–24 | 19–24
+    h Place in federation: order of the couples of the same federation in the overall result.
+=== runde 0/0 wr-zettel-ausgefuellt
+  kopf Ausgefüllte Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Vorrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | A WR A | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | B WR B | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | C WR C | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | D WR D | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | E WR E | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | F WR F | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | G WR G | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | H WR H | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 1 #  | 01.01.2027 | Standard | Vorrunde | S.1 | I WR I | pos 0 | 10 Kreuze
+    nr 102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123 taenze LW,TG paare 22 hinweis Ausgefüllt aus den erfassten Wertungen
+=== runde 0/1 wr-zettel-ausgefuellt
+  kopf Ausgefüllte Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | A WR A | pos 0 | 6 Kreuze
+    nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | B WR B | pos 0 | 6 Kreuze
+    nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | C WR C | pos 0 | 6 Kreuze
+    nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | D WR D | pos 0 | 6 Kreuze
+    nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | E WR E | pos 0 | 6 Kreuze
+    nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | F WR F | pos 0 | 6 Kreuze
+    nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | G WR G | pos 0 | 6 Kreuze
+    nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | H WR H | pos 0 | 6 Kreuze
+    nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # 2 #  | 01.01.2027 | Standard | 1. Zwischenrunde | S.1 | I WR I | pos 0 | 6 Kreuze
+    nr 100,101,102,104,105,107,113,116,117,119,120,122 taenze LW,TG paare 12 hinweis Ausgefüllt aus den erfassten Wertungen
+=== runde 0/2 wr-zettel-ausgefuellt
+  kopf Ausgefüllte Wertungsrichterzettel | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach TSO 2027 |  | hoch
+  angabe< Turnier am: 01.01.2027
+  angabe< in: 
+  angabe> Form: DM
+  angabe> Startgruppe: 
+  angabe> Startklasse: 
+  angabe> Turnierart: Standard
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | A WR A | pos 1 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | B WR B | pos 2 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | C WR C | pos 3 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | D WR D | pos 4 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | E WR E | pos 5 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | F WR F | pos 6 | 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | F WR F | pos 6 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | G WR G | pos 7 | 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | G WR G | pos 7 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | H WR H | pos 8 | 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | H WR H | pos 8 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | I WR I | pos 9 | 
+    nr 101,104,107,113,117,122 taenze LW paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+  zettel  # F #  | 01.01.2027 | Standard | Endrunde | S.1 | I WR I | pos 9 | 
+    nr 101,104,107,113,117,122 taenze TG paare 6 hinweis Ausgefüllt aus den erfassten Wertungen
+=== turnier 0 de wdsf-turnierbericht
+  kopf WDSF competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Date & Location: 1 Jan 2027 - 
+  angabe< Competition: Zufall
+  angabe< Title: Vergleichslauf
+  angabe> Organizer: 
+  angabe> Executor: 
+  angabe> Chairperson: 
+  zusatz World DanceSport Federation
+  -- Adjudicators
+    s  | Name | Country
+       A) | WR A | 
+       B) | WR B | 
+       C) | WR C | 
+       D) | WR D | 
+       E) | WR E | 
+       F) | WR F | 
+       G) | WR G | 
+       H) | WR H | 
+       I) | WR I | 
+  -- Result of the Final
+    s Pl. | Couple | Country
+       1 |  | 
+       2 |  | 
+       3 |  | 
+       4 |  | 
+       5 |  | 
+       6 |  | 
+  -- Statistics
+    s Round | First round | Semi-final | Final
+       No. of couples danced | 22 | 12 | 6
+       No. of couples set | - | 2 | -
+=== turnier 0 en wdsf-turnierbericht
+  kopf WDSF competition report | Vergleichslauf | 1 Jan 2027 |  | Zufall |  | according to TSO 2027 |  | hoch
+  angabe< Date & Location: 1 Jan 2027 - 
+  angabe< Competition: Zufall
+  angabe< Title: Vergleichslauf
+  angabe> Organizer: 
+  angabe> Executor: 
+  angabe> Chairperson: 
+  zusatz World DanceSport Federation
+  -- Adjudicators
+    s  | Name | Country
+       A) | WR A | 
+       B) | WR B | 
+       C) | WR C | 
+       D) | WR D | 
+       E) | WR E | 
+       F) | WR F | 
+       G) | WR G | 
+       H) | WR H | 
+       I) | WR I | 
+  -- Result of the Final
+    s Pl. | Couple | Country
+       1 |  | 
+       2 |  | 
+       3 |  | 
+       4 |  | 
+       5 |  | 
+       6 |  | 
+  -- Statistics
+    s Round | First round | Semi-final | Final
+       No. of couples danced | 22 | 12 | 6
+       No. of couples set | - | 2 | -
 === html index.html
 <!DOCTYPE html>
 <html lang="de">
