@@ -38,6 +38,7 @@
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
+#include "updateanbindung.h"
 
 #include <QAction>
 #include <QApplication>
@@ -1261,6 +1262,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         LizenzenDialog d(this);
         d.exec();
     });
+    hilfe->addSeparator();
+    m_update = new UpdateAnbindung(this);
+    m_update->baueMenue(hilfe);
+    hilfe->addSeparator();
     QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, &Hauptfenster::zeigeUeber);
     ueber->setMenuRole(QAction::AboutRole); // macOS: im Programmmenü
     resize(1280, 800);

@@ -8,7 +8,10 @@
 # Ergebnis: DMG im Bauordner und als Kopie in build/ (neben dem Windows-Installer).
 # Umgebung: QT_PREFIX    Qt-Installation (Standard: $(brew --prefix qt))
 #           CURL_PREFIX  libcurl mit SFTP/FTPS (Standard: $(brew --prefix curl))
-#           PAKET_KOPIE=0  DMG nicht nach build/ kopieren (Probebau)
+#           PAKET_KOPIE=0  DMG nicht nach build/ kopieren und nicht hochladen (Probebau)
+#           TANZTURNIER_HOCHLADEN=0  nicht hochladen
+# Stehen FTP-Daten in .env, geht die DMG danach nach download.tanzturnier.app und
+# wird als Update angeboten (docs/updates.md).
 set -euo pipefail
 
 WURZEL=$(cd "$(dirname "$0")/../.." && pwd)
@@ -19,7 +22,7 @@ ARCH=$(uname -m)
 
 cmake -S "$WURZEL" -B "$BAU" -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_PREFIX_PATH="$QT_PREFIX" -DBUILD_TESTING=OFF \
-      -DTANZTURNIER_UPLOAD=ON -DCURL_ROOT="$CURL_PREFIX" \
+      -DTANZTURNIER_PAKET=ON -DTANZTURNIER_UPLOAD=ON -DCURL_ROOT="$CURL_PREFIX" \
       -DCMAKE_DISABLE_FIND_PACKAGE_WrapVulkanHeaders=ON   # Vulkan wird nicht benutzt
 cmake --build "$BAU"
 
@@ -152,3 +155,6 @@ if [ "${PAKET_KOPIE:-1}" = 0 ]; then exit 0; fi
 rm -f "$WURZEL"/build/tanzturnier-*-macos-"$ARCH".dmg
 cp "$DMG" "$WURZEL/build/"
 echo "Kopie: $WURZEL/build/$(basename "$DMG")"
+
+if [ "$ARCH" = arm64 ]; then SYSTEM=mac; else SYSTEM=mac-intel; fi
+"$BAU/src/update/paketablage" --system "$SYSTEM" --version "$VERSION" "$DMG"

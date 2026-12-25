@@ -214,6 +214,7 @@ flowchart BT
 | online | `src/online` | Zeitplan an das Online-Tool: ganzer Stand als JSON (`onlinePlan`), Übertragung mit Wiederholung (`OnlineSender`, Qt Network), nur vom Hauptrechner; Schnittstelle in `docs/online-tool.md`. Empfänger-Nachbau nur für Tests | kern, server, Qt Network |
 | wdsf | `src/wdsf` | WDSF-API v2 lesend: Antworten als Strukturen (`wdsftypen.h`, `wdsfjson`), `WdsfClient` (Qt Network, nur GET, Abstände je Token, Seiten, 429 mit Wiederholung). Token nur im Geheimspeicher, Dialog `src/app/wdsfdialog`. Nachbau `wdsfattrappe` und `wdsf_abfrage` nur für Tests. | `wdsfclient.h`, `wdsftypen.h` | [teilweise 2026-12-24]: nur lesend |
 | lizenz | `src/lizenz` | Lizenzschlüssel ohne Internet prüfen, Eintrag dieses Rechners; getrennt davon `lizenzausgabe` und das Programm `lizenzgenerator` zum Ausstellen (ADR-28, `docs/lizenzschluessel.md`) | `lizenz.h`, `lizenzablage.h`, `ausgabe.h` | [gebaut 2026-12-24]: noch keine Funktion, die ein Modul braucht |
+| update | `src/update` | Updates: unterschriebenes Verzeichnis lesen, Paket laden und prüfen, einspielen; dazu das Werkzeug `paketablage` zum Hochladen (ADR-30, `docs/updates.md`). Dialoge: `src/app/updateanbindung` | `update.h` | [gebaut 2026-12-25]: Einspielen unter Windows ungeprüft |
 | http | `src/http` | HTTP/1.1-Server für feste Routen mit Grenzen und Fristen (ADR-27); genutzt von `server`, der Video-Fernsteuerung und dem Empfänger-Nachbau in `online` | `httpserver.h` | [gebaut 2026-12-24] |
 | server | `src/server` | Eingebetteter HTTP-/WebSocket-Server, Digi-Dienst, eigener QR-Erzeuger, Web-Oberflächen (`web/`), Bildschirmfolge des Saalmonitors (`monitorfolge`, `docs/saalmonitor.md`), Tablet der Turnierleitung mit Kopplung (`leitungszugang`, `leitungsdaten`, `docs/tablet-turnierleitung.md`) | `webserver.h`, `digidienst.h`, `qr/qrcode.h`, `monitorfolge.h`, `leitungszugang.h`, `leitungsdaten.h` | [teilweise] |
 | netz | `src/netz` | Mehrplatzbetrieb: UDP-Ankündigung, Rollenautomat, Verbindung Arbeitsplatz ↔ Hauptrechner, Änderungsprotokoll, Turniersperren. Unabhängig von `kern`/`daten` (Nutzlast undurchsichtig). Konzept: `docs/architektur/mehrplatz.md` | `knoten.h`, `rollenautomat.h`, `aenderungsprotokoll.h`, `sperrverwaltung.h`, `verbindung.h`, `identitaet.h` (TLS über OpenSSL) | [teilweise]: gebaut und getestet (`tst_netzlogik`, `tst_netzverbindung`, `tst_netzudp`), seit Stufe 2a (2026-12-20) über `app/netzbetrieb.*` angebunden (Finden, Koppeln, Stand verteilen; Arbeitsplatz nur Ansicht) |
@@ -1209,6 +1210,21 @@ flowchart LR
   - Bilder und Schriften vergrößern die Veranstaltungsdatei und jede Übertragung im Mehrplatzbetrieb.
   - Neue Platzhalter und Elementarten lassen sich ergänzen, ohne `format` zu erhöhen, solange ältere Fassungen sie überlesen dürfen.
 
+### ADR-30: Updates über einen eigenen Server mit unterschriebenem Verzeichnis
+
+- **Status:** angenommen 2026-12-25 (Nutzerauftrag), gebaut. Unter macOS mit echtem Paket geprüft, unter Windows nicht.
+- **Kontext:** Das Programm soll beim Start und auf Wunsch nach neuen Versionen suchen, sie nach Rückfrage installieren und neu starten. Der Server trägt viele andere Seiten, und unter Windows läuft der Installer mit Administratorrechten: Wer den Server übernimmt, dürfte damit nicht jeden Turnierrechner übernehmen.
+- **Entscheidung:**
+  - Je System ein Verzeichnis `aktuell.json` mit Version, Dateiname, Größe und SHA-256, unterschrieben mit Ed25519. Der private Schlüssel liegt nur auf den Baurechnern (`.env`).
+  - Dateinamen gelten nur neben dem Verzeichnis, das System steht mit unter der Unterschrift, angeboten wird nur eine höhere Version.
+  - Die Paketskripte laden hoch und geben zugleich frei, sobald FTP-Daten in `.env` stehen (Nutzerauftrag).
+  - Installiert wird nur ohne offene Veranstaltung. **Annahme:** Am Turniertag ist ein gleichbleibender Stand auf allen Rechnern wichtiger als die neueste Version.
+- **Verworfen:** Sparkle und WinSparkle (zwei fremde Bibliotheken mit zwei Oberflächen), Qt Installer Framework (ersetzt DMG und NSIS), unbemerktes Installieren.
+- **Folgen:**
+  - Geht der Schlüssel verloren, müssen alle Anwender einmal von Hand neu installieren.
+  - Jeder Paketbau mit FTP-Daten erreicht alle Anwender. Probebauten brauchen `TANZTURNIER_HOCHLADEN=0`.
+  - Der Offline-Betrieb bleibt: Ohne Internet startet das Programm ohne Meldung und ohne Verzögerung.
+
 ## Änderungsverlauf
 
 | Datum | Änderung | Anlass |
@@ -1284,3 +1300,4 @@ flowchart LR
 | 2026-12-25 | Turnierstand: Mit dem Endergebnis gilt ein Turnier in Listen und Übersichten als „fertig“ und zählt als erledigt (`anzeigestand`, `endergebnisSteht`, `standText`; Kurzstand „Turnierende offen“ oder „Platz 1 geteilt“). „abgeschlossen“ heißt nur, was mit „Turnier abschließen“ beendet ist. `turnierstand` und `ablauf.zustand` bleiben maßgeblich für Digi-Freigabe, Korrektursperre, Saalmonitor, Tablet der Turnierleitung und Videoausgabe: Das Ergebnis geht erst mit „Turnier abschließen“ an den Saal. Der HTML-Export veröffentlicht wie bisher schon mit „Weiter“ aus dem Endrundenergebnis (`html-export.md`). ESV-Datei im Schritt Turnierende ist das Endergebnis (`endergebnisFuerUnterlagen`), vorher ein Zwischenstand. Die Übersicht nennt Turniere ohne Turnierende. WDSF-Übernahme vergangener Turniere mit Endrunde schließt ab | Nutzerauftrag |
 | 2026-12-25 | Startnummern (5.1): Vergabe je Turniertag, getrennte Nummernkreise für Paare, Einzelstarter und Teams, Seite „Starter“ mit „Startnummern vergeben“, Einstellungen unter „Veranstaltung“, dreistellige Nummern zuerst für Starter der WDSF-Turniere; Tag und Starterart auf mehrdeutigen Startnummern; `kern/startnummern.*`, `app/startnummerndialog.*`, Datei additiv (`"jeTag"`, `startnummernWdsfZuerst`, `startnummernUebrigeAb`), veranstaltungsweiter Druck mit einem Blatt je Starter | Nutzerauftrag, WDSF Rules D.4.5 |
 | 2026-12-25 | HTML-Export: Tabelle „was erscheint wann“ (Inhalt je Turnierphase) im Exportdialog, gemerkt je Veranstaltung; Endergebnis wahlweise erst mit „Turnier abschließen“ (`ergebnisErstNachAbschluss`), für Export von Hand und automatisch gleich | Nutzerauftrag |
+| 2026-12-25 | Updates (5.1, ADR-30): Modul `src/update`, Suche beim Start und im Menü, Einspielen mit Neustart, Hochladen per FTPS aus den Paketskripten, `download.tanzturnier.app`; Test `tst_update`, `docs/updates.md` | Nutzerauftrag |

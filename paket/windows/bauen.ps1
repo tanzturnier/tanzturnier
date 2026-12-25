@@ -49,7 +49,7 @@ if ($Kit -eq 'msvc') {
     $Exe = Join-Path $BinDir 'src\app\tanzturnier.exe'
 }
 
-if ($MitCurl) { cmake --preset $Preset "-DCURL_ROOT=$CurlRoot" -DTANZTURNIER_UPLOAD=ON } else { cmake --preset $Preset }
+if ($MitCurl) { cmake --preset $Preset -DTANZTURNIER_PAKET=ON "-DCURL_ROOT=$CurlRoot" -DTANZTURNIER_UPLOAD=ON } else { cmake --preset $Preset -DTANZTURNIER_PAKET=ON }
 if ($LASTEXITCODE) { throw 'Konfigurieren fehlgeschlagen' }
 
 if ($Konfig) { cmake --build --preset $Preset --config $Konfig } else { cmake --build --preset $Preset }
@@ -111,4 +111,8 @@ if ($true) {
     & $makensis /INPUTCHARSET UTF8 "/DAPP_DIR=$Stage" "/DOUT_FILE=$InstallerPfad" $Skript
     if ($LASTEXITCODE) { throw 'NSIS-Installer konnte nicht erzeugt werden' }
     "Installer: $InstallerPfad ({0:N1} MB)" -f ((Get-Item $InstallerPfad).Length / 1MB)
+    # Stehen FTP-Daten in .env: nach download.tanzturnier.app hochladen (docs/updates.md)
+    $Ablage = Join-Path $BinDir $(if ($Konfig) { "src\update\$Konfig\paketablage.exe" } else { 'src\update\paketablage.exe' })
+    & $Ablage --system windows-x64 --version $Version $InstallerPfad
+    if ($LASTEXITCODE) { throw 'Hochladen fehlgeschlagen, der Installer liegt nur auf diesem Rechner' }
 }

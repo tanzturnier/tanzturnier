@@ -52,6 +52,7 @@ class UebersichtSeite;
 class ZeitplanSeite;
 class NativRahmen;
 class NetzAnbindung;
+class UpdateAnbindung;
 class Netzbetrieb;
 class LiveExport;
 class OnlineSender;
@@ -76,6 +77,7 @@ public:
 
     // --- Mehrplatz, Stufe 2a (netzdialoge.h) ---------------------------------
     NetzAnbindung *netz() const { return m_netz; }
+    UpdateAnbindung *update() const { return m_update; }
     // Verdeckt QMainWindow::statusBar(): Mit nativem Rahmen steht die Zeile unter der Arbeitsseite.
     QStatusBar *statusBar() const { return m_statuszeile ? m_statuszeile : QMainWindow::statusBar(); }
     // Arbeitsplatz: nur Ansicht (alle Bearbeitungswege gesperrt, nichts wird
@@ -362,6 +364,7 @@ private:
     QAction *m_videoAktion = nullptr;
 
     NetzAnbindung *m_netz = nullptr;     // Mehrplatz Stufe 2a
+    UpdateAnbindung *m_update = nullptr;
     bool m_nurAnsicht = false;
     QToolBar *m_netzLeiste = nullptr;
     QLabel *m_netzHinweis = nullptr;

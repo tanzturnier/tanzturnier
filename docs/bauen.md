@@ -38,7 +38,7 @@ ctest --preset mac
 Paket (eigenständige App, ohne Entwickler-Signierung):
 
 ```
-paket/mac/paket.sh            # Ergebnis in build/plattform-mac-paket/
+paket/mac/paket.sh            # Ergebnis in build/plattform-mac-paket/; mit FTP-Daten in .env auch auf dem Download-Server (updates.md)
 ```
 
 - Baut Release, ruft `macdeployqt`, entfernt nicht benötigte Plugins/Frameworks, signiert ad-hoc, prüft per `otool -L`, dass nichts mehr auf `/opt/homebrew` oder `/Users` zeigt, erzeugt die DMG.

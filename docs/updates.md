@@ -1,0 +1,72 @@
+# Updates und Download-Server
+
+| Adresse | Zweck |
+|---|---|
+| `https://tanzturnier.app` | Webseite, zurzeit nur das Logo |
+| `https://download.tanzturnier.app` | Seite zum Weitergeben, zeigt je System die aktuelle Version |
+| `https://download.tanzturnier.app/<ordner>/aktuell.json` | Verzeichnis für das Programm, unterschrieben |
+
+Beides liegt auf `srv01.rudolphmedia.de` (Plesk, eigenes Abonnement `tanzturnier.app`). Zertifikate von Let's Encrypt, je eines für `tanzturnier.app` mit `www` und für `download.tanzturnier.app`.
+
+## Ordner
+
+| Ordner | Inhalt | Stand |
+|---|---|---|
+| `mac` | DMG für Apple-Chip | [gebaut] |
+| `mac-intel` | DMG für Intel | kein Bau; der Ordner entsteht beim ersten Hochladen |
+| `windows-x64`, `windows-arm64` | Installer | [gebaut], auf Windows noch nicht gelaufen |
+| `linux-deb`, `linux-rpm`, `linux-appimage` | Linux-Pakete | [geplant], `paket/linux/paket.sh` erzeugt bisher nur `.tar.gz` |
+| `android`, `ios` | Digi-App | [geplant] |
+
+Die Namen stehen im ausgelieferten Programm (`updateSystem()`) und lassen sich deshalb nicht mehr ändern. Alte Pakete bleiben liegen; aufgeräumt wird von Hand.
+
+## Hochladen
+
+Die Paketskripte laden jede neue Version am Ende von selbst hoch **und bieten sie damit allen Anwendern als Update an**:
+
+- `paket/mac/paket.sh`
+- `paket/windows/erstbau.ps1`: nur wenn Tests, Selbsttest und Installer in Ordnung sind
+- `paket/windows/bauen.ps1`
+
+Voraussetzung sind diese Einträge in `.env` (Vorlage `.env.beispiel`). Ohne FTP-Daten wird nur gebaut.
+
+```
+TANZTURNIER_FTP_HOST, TANZTURNIER_FTP_BENUTZER, TANZTURNIER_FTP_KENNWORT
+TANZTURNIER_UPDATE_SCHLUESSEL
+```
+
+Als Umgebungsvariable vor dem Aufruf:
+
+| Variable | Wirkung |
+|---|---|
+| `TANZTURNIER_HOCHLADEN=0` | nur bauen |
+| `TANZTURNIER_UPDATE_HINWEISE="…"` | Text zu den Änderungen, erscheint in der Rückfrage |
+| `TANZTURNIER_FTP_ORDNER=test` | in den Unterordner `test`; dort sucht das Programm mit `TANZTURNIER_UPDATE_URL=https://download.tanzturnier.app/test/` |
+
+Die Arbeit macht `paketablage` (`src/update/ablage`): Paket per FTPS unter vorläufigem Namen hochladen, umbenennen, über HTTPS zurücklesen und vergleichen, danach das Verzeichnis und die Seite aus `paket/web` samt Impressum und Datenschutzerklärung (`tanzturnier.app` verlinkt auf dieselben Dateien). Eine ältere Version ersetzt nie eine neuere. Das FTP-Konto sieht nur den Ordner des Download-Servers.
+
+Eine schlechte Version zurückziehen: eine neue, höhere Version bauen. Wer schon aktualisiert hat, bekommt nur so die Korrektur.
+
+## Der Schlüssel
+
+`TANZTURNIER_UPDATE_SCHLUESSEL` unterschreibt jedes Verzeichnis (Ed25519). Der öffentliche Teil steht in `src/update/update.cpp`.
+
+- **Sichern**, zum Beispiel im Passwortspeicher. Ohne ihn nimmt kein ausgeliefertes Programm mehr ein Update an; alle müssten von Hand neu installieren. Eine zweite Kopie liegt auf dem Mac unter `~/.config/tanzturnier/update-signatur.pem`.
+- Nie ins Repository. Wer ihn und den FTP-Zugang hat, kann allen Anwendern Programme unterschieben.
+
+## Im Programm
+
+- Prüfung bei jedem Start, abschaltbar unter „Hilfe → Beim Start nach Updates suchen“. Ohne Internet oder ohne Neues erscheint nichts.
+- Von Hand: „Hilfe → Nach Updates suchen …“, auf dem Mac im Menü „Tanzturnier“.
+- Auf Wunsch lädt das Programm das Update, prüft es, installiert es und startet neu.
+- **Nie während einer Veranstaltung:** Ist eine offen, gibt es nur einen Hinweis. Im Mehrplatzbetrieb sollen alle Rechner dieselbe Version haben.
+- Übertragen werden Version und System (`User-Agent`), wie bei jedem Abruf auch die Internetadresse.
+- Entwicklungsbauten prüfen, installieren aber nicht (`TANZTURNIER_PAKET` setzen nur die Paketskripte).
+
+| System | Ablauf | Geprüft |
+|---|---|---|
+| macOS | Programm neben das alte entpacken, Signatur prüfen, nach dem Beenden tauschen, neu starten | 2026-12-25 mit echtem Paket über den Server; `tst_update` |
+| Windows | Nach dem Beenden startet der Installer still (Windows fragt nach Administratorrechten), danach das Programm | **noch nicht auf Windows**; Skript nur auf Syntax geprüft |
+| Linux | nur Hinweis und Download-Seite | nein |
+
+Liegt das Programm in einem schreibgeschützten Ordner, noch in der DMG oder ohne Installer eingerichtet, öffnet es stattdessen die Download-Seite.

@@ -10,6 +10,7 @@
 #include "videoeditor.h"
 #include "videosignal.h"
 #include "systemmeldung.h"
+#include "updateanbindung.h"
 
 #include <QApplication>
 #include <QFile>
@@ -250,6 +251,7 @@ int main(int argc, char *argv[])
         fenster.zeigeSeite(tz::Seitenart::Runden, 0);
     } else if (!selbsttest) {
         fenster.zeigeAuswahl(); // Veranstaltung aus dem Veranstaltungsordner wählen
+        fenster.update()->pruefeBeimStart();
     }
     // Fotos der echten Fenster (mit Titelleiste und Systemmaterial) für die
     // Sichtprüfung auf macOS und Windows; nur zusammen mit --demo.

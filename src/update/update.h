@@ -1,0 +1,125 @@
+// Updates: signiertes Verzeichnis lesen, Paket herunterladen, einspielen
+// (ADR-30, docs/updates.md). Ohne Fenster; die Dialoge stehen in
+// app/updateanbindung.*.
+//
+// Je System liegt auf dem Server ein Verzeichnis <system>/aktuell.json: eine Hülle
+// {"daten","signatur"}, beides Base64: die Angaben und ihre Ed25519-Unterschrift. Ohne gültige Unterschrift
+// wird nichts angeboten; der Server allein kann also kein Paket unterschieben.
+#pragma once
+
+#include <QByteArray>
+#include <QCryptographicHash>
+#include <QFile>
+#include <QNetworkAccessManager>
+#include <QObject>
+#include <QPointer>
+#include <QProcess>
+#include <QString>
+#include <QTemporaryDir>
+#include <QUrl>
+
+#include <memory>
+
+class QNetworkReply;
+
+namespace tz {
+
+struct Updateangebot {
+    QString version;
+    QUrl url;
+    qint64 groesse = 0;
+    QByteArray sha256; // 32 Byte
+    QString hinweise;  // Änderungen als reiner Text, darf leer sein
+};
+
+struct Updateauskunft {
+    enum class Art {
+        Aktuell,
+        Neu,
+        KeinPaket, // für dieses System liegt nichts bereit
+        Fehler
+    };
+    Art art = Art::Fehler;
+    Updateangebot angebot; // bei Neu
+    QString fehler;        // bei Fehler, ein Satz für die Oberfläche
+};
+
+// Ordner auf dem Server: „mac“ (Apple-Chip), „mac-intel“, „windows-x64“, „windows-arm64“,
+// „linux-deb“, „linux-rpm“, „linux-appimage“. Unter macOS und Windows zählt die Bauart
+// dieses Programms, nicht die des Rechners. (Daneben: „android“, „ios“ für die Digi-App.)
+QString updateSystem();
+// Zahlenweise: 26.105.930 < 26.1225.1827. Unlesbares ist nie neuer.
+bool neuereVersion(const QString &angebot, const QString &installiert);
+// Hülle für den Server erzeugen (Werkzeug paketablage). privat: 32 Byte. Leer bei Fehler.
+QByteArray unterschreibeVerzeichnis(const QByteArray &daten, const QByteArray &privat);
+
+class Updatedienst final : public QObject {
+    Q_OBJECT
+public:
+    explicit Updatedienst(QObject *eltern = nullptr);
+    ~Updatedienst() override;
+
+    // TANZTURNIER_UPDATE_URL ersetzt den Grundordner (Erprobung); die Unterschrift gilt auch dort.
+    static QUrl verzeichnisUrl(const QString &system = updateSystem());
+    static QUrl downloadSeite();
+    static Updateauskunft lies(const QByteArray &huelle, const QUrl &quelle, const QString &system,
+                               const QString &installiert, const QByteArray &schluessel = {});
+
+    void pruefe(const QString &system = updateSystem()); // -> geprueft
+    void lade(const Updateangebot &a); // -> geladen oder fehlgeschlagen
+    void brichAb();                    // Download verwerfen, ohne Signal
+    // Nach starteTausch: Die Datei überlebt dieses Programm, aufräumen wird der Tausch.
+    void behalteDatei();
+    bool beschaeftigt() const { return m_antwort != nullptr; }
+
+signals:
+    void geprueft(const tz::Updateauskunft &auskunft);
+    void fortschritt(qint64 bytes, qint64 gesamt);
+    void geladen(const QString &pfad); // Größe und Prüfsumme stimmen
+    void fehlgeschlagen(const QString &fehler);
+
+private:
+    void schreibe();
+    void beendet();
+
+    QNetworkAccessManager m_netz;
+    QPointer<QNetworkReply> m_antwort;
+    std::unique_ptr<QTemporaryDir> m_ordner;
+    QFile m_datei;
+    QCryptographicHash m_summe{QCryptographicHash::Sha256};
+    Updateangebot m_angebot;
+};
+
+// Einspielen in zwei Schritten, damit ein Fehler noch bei laufendem Programm auffällt:
+//   bereiteVor  macOS: Programm aus der DMG neben das alte legen und prüfen
+//   starteTausch wartet in einem eigenen Prozess auf das Ende dieses Programms,
+//               tauscht (macOS) bzw. startet den Installer (Windows) und danach
+//               das Programm neu. Aufrufen, wenn das Fenster zu ist; danach beenden.
+class Updateinstallation final : public QObject {
+    Q_OBJECT
+public:
+    explicit Updateinstallation(QObject *eltern = nullptr);
+    ~Updateinstallation() override;
+
+    // Lässt sich das Programm an diesem Ort ersetzen? Sonst in `grund` ein Satz für die Oberfläche.
+    static bool moeglich(QString *grund);
+    // Testbar mit eigenem Ort: macOS Pfad der .app, Windows Programmordner.
+    static bool moeglich(const QString &ort, QString *grund);
+    static QString ort();
+
+    void bereiteVor(const QString &paket, const QString &ort = {}); // -> bereit oder fehlgeschlagen
+    bool starteTausch(QString *fehler, qint64 prozess = 0);
+
+signals:
+    void bereit();
+    void fehlgeschlagen(const QString &fehler);
+
+private:
+    bool schreibeSkript(QString *fehler);
+
+    QString m_paket, m_ort, m_neu, m_skript;
+    QPointer<QProcess> m_vorbereitung;
+    bool m_uebergeben = false;
+};
+
+} // namespace tz

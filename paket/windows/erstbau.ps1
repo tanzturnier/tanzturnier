@@ -10,6 +10,9 @@
 #   4. Start, Arbeitsspeicher und Dauer grob messen
 #   5. alles in  <Quellordner>\build\windows-protokoll\  schreiben (dort liest es der Mac mit)
 #   6. lauffaehige Kopie und Installer (NSIS) in <Quellordner>\build\ legen
+#   7. nur wenn alles gruen ist und FTP-Daten in .env stehen: Installer nach
+#      download.tanzturnier.app hochladen und als Update anbieten (docs/updates.md);
+#      abschalten mit  $env:TANZTURNIER_HOCHLADEN = '0'
 # Es installiert nichts, aendert nichts am System und bricht nicht beim ersten Fehler ab.
 #
 # Aufruf (PowerShell):
@@ -209,7 +212,7 @@ if ($Frisch -and (Test-Path $BauOrdner)) { Remove-Item -Recurse -Force $BauOrdne
 New-Item -ItemType Directory -Force $BauOrdner | Out-Null
 # Ohne -G: CMake nimmt das neueste installierte Visual Studio. -A = Zielarchitektur.
 $CmakeArg = @('-S', $Quelle, '-B', $BauOrdner, '-A', $Architektur,
-    "-DCMAKE_PREFIX_PATH=$QtRoot", "-DOPENSSL_ROOT_DIR=$OpenSslRoot")
+    '-DTANZTURNIER_PAKET=ON', "-DCMAKE_PREFIX_PATH=$QtRoot", "-DOPENSSL_ROOT_DIR=$OpenSslRoot")
 # FindOpenSSL setzt OPENSSL_CRYPTO_LIBRARY unter MSVC aus LIB_EAY_RELEASE/LIB_EAY_DEBUG neu;
 # deshalb diese vorbelegen (gebaut wird nur Release, Debug zeigt auf dieselbe Datei).
 if ($SslLib) { $CmakeArg += @("-DLIB_EAY_RELEASE=$SslLib", "-DLIB_EAY_DEBUG=$SslLib", "-DOPENSSL_INCLUDE_DIR=$(Join-Path $OpenSslRoot 'include')") }
@@ -358,4 +361,10 @@ if (Test-Path (Join-Path $ProgOrdner 'tanzturnier.exe')) { Sag "Programm (Projek
 if ($InstallerPfad -and (Test-Path $InstallerPfad)) { Sag "Installer:            $InstallerPfad" }
 Sag "Bericht:  $Bericht"
 $ok = ($Ergebnis.Konfigurieren -eq 0) -and ($Ergebnis.Bauen -eq 0) -and ($Ergebnis.Tests -eq 0) -and ($Ergebnis.Selbsttest -eq 0) -and ($Ergebnis.Installer -eq 0) -and ($Ergebnis.Laufzeit -eq 0) -and ($Ergebnis.OpenSSL -eq 0)
+if ($ok) {
+    Abschnitt 'Hochladen'
+    $ablage = Join-Path $BauOrdner 'src\update\Release\paketablage.exe'
+    $hoch = Lauf 'hochladen' $ablage @('--system', "windows-$($Architektur.ToLower())", '--version', $Version, $InstallerPfad)
+    if ($hoch -ne 0) { Sag 'GESAMT: gebaut und geprueft, aber NICHT hochgeladen - siehe oben'; exit 1 }
+}
 if ($ok) { Sag 'GESAMT: alles gruen'; exit 0 } else { Sag 'GESAMT: nicht alles gruen - siehe oben'; exit 1 }

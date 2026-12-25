@@ -18400,6 +18400,163 @@ Click opens “%2”</translation>
     </message>
 </context>
 <context>
+    <name>tz::UpdateAnbindung</name>
+    <message>
+        <source>Update wird vorbereitet …</source>
+        <translation>Preparing the update …</translation>
+    </message>
+    <message>
+        <source>Nach &amp;Updates suchen …</source>
+        <translation>Check for &amp;updates …</translation>
+    </message>
+    <message>
+        <source>&amp;Beim Start nach Updates suchen</source>
+        <translation>Check for updates at &amp;startup</translation>
+    </message>
+    <message>
+        <source>Suche nach Updates …</source>
+        <translation>Checking for updates …</translation>
+    </message>
+    <message>
+        <source>Update auf Version %1 verfügbar.</source>
+        <translation>Update to version %1 available.</translation>
+    </message>
+    <message>
+        <source>Updates</source>
+        <translation>Updates</translation>
+    </message>
+    <message>
+        <source>Für dieses System steht kein Update bereit.</source>
+        <translation>No update is available for this system.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier ist auf dem neuesten Stand (Version %1).</source>
+        <translation>Tanzturnier is up to date (version %1).</translation>
+    </message>
+    <message>
+        <source>Update verfügbar</source>
+        <translation>Update available</translation>
+    </message>
+    <message>
+        <source>Version %1 ist verfügbar. Installiert ist Version %2.</source>
+        <translation>Version %1 is available. Version %2 is installed.</translation>
+    </message>
+    <message>
+        <source>Zum Installieren zuerst die Veranstaltung schließen und dann noch einmal nach Updates suchen.</source>
+        <translation>To install it, close the event first and then check for updates again.</translation>
+    </message>
+    <message>
+        <source>Download-Seite öffnen</source>
+        <translation>Open download page</translation>
+    </message>
+    <message>
+        <source>Tanzturnier lädt das Update herunter, installiert es und startet neu. Arbeiten mehrere Rechner zusammen, bitte alle aktualisieren.</source>
+        <translation>Tanzturnier downloads the update, installs it and restarts. If several computers work together, please update all of them.</translation>
+    </message>
+    <message>
+        <source>Jetzt aktualisieren</source>
+        <translation>Update now</translation>
+    </message>
+    <message>
+        <source>Später</source>
+        <translation>Later</translation>
+    </message>
+    <message>
+        <source>Version %1 wird heruntergeladen …</source>
+        <translation>Downloading version %1 …</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Update</translation>
+    </message>
+    <message>
+        <source>Das Programm ließ sich nicht schließen. Bitte später erneut nach Updates suchen.</source>
+        <translation>The program could not be closed. Please check for updates again later.</translation>
+    </message>
+    <message>
+        <source>Update nicht installiert</source>
+        <translation>Update not installed</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Updatedienst</name>
+    <message>
+        <source>Die Antwort des Update-Servers ist nicht lesbar.</source>
+        <translation>The reply from the update server cannot be read.</translation>
+    </message>
+    <message>
+        <source>Die Angaben des Update-Servers sind nicht gültig unterschrieben. Es wird nichts installiert.</source>
+        <translation>The information from the update server is not validly signed. Nothing will be installed.</translation>
+    </message>
+    <message>
+        <source>Die Angaben des Update-Servers passen nicht zu diesem Programm.</source>
+        <translation>The information from the update server does not match this program.</translation>
+    </message>
+    <message>
+        <source>Die Angaben zum Update sind unvollständig.</source>
+        <translation>The update information is incomplete.</translation>
+    </message>
+    <message>
+        <source>Die Adresse des Update-Servers ist ungültig.</source>
+        <translation>The address of the update server is invalid.</translation>
+    </message>
+    <message>
+        <source>Der Update-Server ist nicht erreichbar. Besteht eine Internetverbindung?</source>
+        <translation>The update server cannot be reached. Is there an internet connection?</translation>
+    </message>
+    <message>
+        <source>Das Update lässt sich nicht speichern: %1</source>
+        <translation>The update cannot be saved: %1</translation>
+    </message>
+    <message>
+        <source>Das Herunterladen wurde unterbrochen. Bitte später erneut versuchen.</source>
+        <translation>The download was interrupted. Please try again later.</translation>
+    </message>
+    <message>
+        <source>Die heruntergeladene Datei ist beschädigt. Es wird nichts installiert.</source>
+        <translation>The downloaded file is damaged. Nothing will be installed.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Updateinstallation</name>
+    <message>
+        <source>Dieses Programm stammt nicht aus einem Paket und lässt sich deshalb nicht von selbst aktualisieren.</source>
+        <translation>This program was not installed from a package and therefore cannot update itself.</translation>
+    </message>
+    <message>
+        <source>Bitte Tanzturnier zuerst in den Ordner „Programme“ ziehen und von dort starten.</source>
+        <translation>Please drag Tanzturnier to the Applications folder first and start it from there.</translation>
+    </message>
+    <message>
+        <source>Der Ordner, in dem Tanzturnier liegt, ist für diesen Benutzer schreibgeschützt.</source>
+        <translation>The folder containing Tanzturnier is write-protected for this user.</translation>
+    </message>
+    <message>
+        <source>Tanzturnier wurde auf diesem Rechner nicht mit dem Installer eingerichtet.</source>
+        <translation>Tanzturnier was not set up with the installer on this computer.</translation>
+    </message>
+    <message>
+        <source>Unter Linux gibt es kein selbsttätiges Update.</source>
+        <translation>There is no automatic update on Linux.</translation>
+    </message>
+    <message>
+        <source>Das Update lässt sich nicht vorbereiten: %1</source>
+        <translation>The update cannot be prepared: %1</translation>
+    </message>
+    <message>
+        <source>Das Update lässt sich nicht entpacken. Die installierte Version bleibt unverändert.</source>
+        <translation>The update cannot be unpacked. The installed version remains unchanged.</translation>
+    </message>
+    <message>
+        <source>Das Update lässt sich nicht starten: %1</source>
+        <translation>The update cannot be started: %1</translation>
+    </message>
+</context>
+<context>
     <name>tz::UrkundenDialog</name>
     <message>
         <source>Urkunden drucken</source>
