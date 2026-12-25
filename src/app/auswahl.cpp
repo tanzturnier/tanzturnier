@@ -9,6 +9,7 @@
 #include "wdsfdialog.h"
 #include "wdsfturnier.h" // zeigeWdsfBericht()
 #include "wdsfveranstaltung.h"
+#include "zugangsdialog.h"
 
 #include "seiten.h" // knopf()
 
@@ -87,6 +88,12 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     auto *ordnerKnopf = knopf(tr("Ordner ändern …"), spalte);
     ordnerZeile->addWidget(m_ordnerText, 1);
     ordnerZeile->addWidget(ordnerKnopf);
+    // Wie der Ordner eine Einstellung dieses Rechners, deshalb hier oben.
+    m_zugang = knopf(tr("Zugangsdaten DTV/WDSF …"), spalte);
+    m_zugang->setToolTip(tr("Zugang zur ESV des DTV und API-Token der WDSF eintragen, prüfen oder entfernen. Gilt für diesen "
+                            "Rechner und alle Veranstaltungen."));
+    ordnerZeile->addWidget(m_zugang);
+    connect(m_zugang, &QPushButton::clicked, this, [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
     layout->addLayout(ordnerZeile);
     layout->addSpacing(4);
 
@@ -373,8 +380,8 @@ void AuswahlSeite::esvAnlegen()
         Systemmeldung::information(this, tr("ESV-Zugang fehlt"),
                                    tr("Für den Abruf braucht das Programm die Adresse der ESV, die Zugangsdaten des Vereinsportals und "
                                       "den Kennschlüssel des Programms. Sie werden im nächsten Schritt eingetragen und lassen sich "
-                                      "später unter Turnier → ESV-Zugang … ändern."));
-        EsvZugangDialog zugang(this);
+                                      "später über „Zugangsdaten DTV/WDSF …“ ändern."));
+        ZugangsDialog zugang(ZugangsDialog::Reiter::Esv, this);
         if (zugang.exec() != QDialog::Accepted || esvAdresse().isEmpty() || !ladeEsvZugang(false).vollstaendig())
             return;
     }
@@ -404,8 +411,8 @@ void AuswahlSeite::wdsfAnlegen()
     if (token.isEmpty()) {
         Systemmeldung::information(this, tr("WDSF-Zugang fehlt"),
                                    tr("Für den Abruf braucht das Programm das API-Token der WDSF. Es wird im nächsten Schritt "
-                                      "eingetragen und lässt sich später unter Turnier → WDSF-Zugang … ändern."));
-        WdsfDialog zugang(this);
+                                      "eingetragen und lässt sich später über „Zugangsdaten DTV/WDSF …“ ändern."));
+        ZugangsDialog zugang(ZugangsDialog::Reiter::Wdsf, this);
         if (zugang.exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);

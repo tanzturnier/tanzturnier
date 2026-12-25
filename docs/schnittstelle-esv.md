@@ -587,7 +587,7 @@ Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstell
 - `src/esv/esvclient.*`: `EsvClient`, Qt Network. Eine Anfrage zugleich, die übrigen warten. Nichts wird von selbst wiederholt.
 - `src/esv/esvimport.*`: `EsvVeranstaltungslader` und `veranstaltungAusEsv` bauen aus Veranstaltung und Startliste eine Veranstaltung des Programms.
 - Bibliothek `esvnetz` (Qt Network); `esv` selbst bleibt ohne Netz und erzeugt weiter die Dateien.
-- `src/app/esvzugang.*`: Turnier → „ESV-Zugang …“. `src/app/esvveranstaltung.*`: Auswahl → „Aus der ESV …“. Senden im ESV-Dialog (`exportdialoge.*`).
+- `src/app/esvzugang.*`: Reiter „DTV (ESV)“ im Dialog „Zugangsdaten DTV/WDSF …“ (`src/app/zugangsdialog.*`; Menü Turnier und Knopf in der Veranstaltungsauswahl). `src/app/esvveranstaltung.*`: Auswahl → „Aus der ESV …“. Senden im ESV-Dialog (`exportdialoge.*`).
 - Zum Ausprobieren, nur mit `BUILD_TESTING`, nicht im Paket: `esv_testserver` (Nachbau auf Port 8097, Zugang `test`/`test`, Kennschlüssel `test`) und `esv_abfrage` (Abfragen und Uploads von der Kommandozeile; Zugang über `ESV_BASIS`, `ESV_BENUTZER`, `ESV_KENNWORT`, `ESV_TOKEN`, Fassung mit `--fassung 1.6.2|2.0.0`).
 
 ### 9.2 Zugang
@@ -595,7 +595,7 @@ Das Programm liest und sendet jetzt selbst, in beiden Fassungen der Schnittstell
 - Die Doku nennt keinen Host. Die Adressen stammen vom Anwender (2026-12-24, aus einem anderen Programm):
   - Arbeitssystem `https://ev.tanzsport-portal.de` (`kEsvArbeitssystem`). Ohne Anmeldung antwortet `GET /api/v1/veranstaltungen` dort mit HTTP 403 und `{"code":403,"fehler":"Kein gültiges API-Token","detail":null}`; Host, Pfad und Antwortobjekt stimmen also.
   - Testsystem (QA) `https://dtv-esv-qa.azurewebsites.net` (`kEsvTestsystem`). Beim Bau von hier nicht erreichbar, unbestätigt.
-- Der Zugangsdialog bietet „Arbeitssystem“, „Testsystem (QA)“ und „Andere Adresse“. Ist noch nichts eingetragen, steht das Arbeitssystem als Vorschlag im Feld; gespeichert und benutzt wird eine Adresse erst nach OK. Eingetragen wird ohne `/api/v1` (ein angehängtes wird abgeschnitten).
+- Der Zugangsdialog bietet „Arbeitssystem“, „Testsystem (QA)“ und „Andere Adresse“. Ist noch nichts eingetragen, steht das Arbeitssystem als Vorschlag im Feld; gespeichert und benutzt wird eine Adresse erst nach OK. Wird mit OK nur das Token der WDSF eingetragen, bleibt der Vorschlag ungespeichert. Eingetragen wird ohne `/api/v1` (ein angehängtes wird abgeschnitten).
 - Die ESV meldet einen fehlenden oder falschen Kennschlüssel mit 403 und dem Wort „Token“ im Text, nicht nur mit 601. Der Client meldet das als abgelehnten Kennschlüssel und zeigt den Wortlaut der ESV.
 - Anmeldung: HTTP Basic mit den Zugangsdaten des Vereinsportals, dazu `User-Agent: <Kennung>; Token=<Kennschlüssel>`.
 - Kennung und Kennschlüssel sind vorerst beide Felder im Zugangsdialog, nichts davon ist im Programm fest hinterlegt. Die Kennung („Name/Version“) hat die Vorgabe `Tanzturnier/<Programmversion>` und steht in den Einstellungen (`esvNetz/userAgent`), der Kennschlüssel im Geheimspeicher. Der Dialog zeigt den Kopf so, wie er hinausgeht, mit verdecktem Kennschlüssel. Für `esv_abfrage`: `ESV_USERAGENT`.

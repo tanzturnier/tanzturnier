@@ -27,8 +27,8 @@
 #include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
-#include "esvzugang.h"
 #include "wdsfdialog.h"
+#include "zugangsdialog.h"
 #include "wdsflizenzen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
@@ -1087,15 +1087,17 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: &Offizielle, Startliste und Ergebnisse übernehmen …"), this, &Hauptfenster::wdsfUebernehmen);
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
-    turnier->addAction(tr("ES&V-Zugang …"), this, [this] { EsvZugangDialog(this).exec(); });
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
     turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
-    turnier->addAction(tr("&WDSF-Zugang …"), this, [this] { WdsfDialog(this).exec(); });
+    turnier->addSeparator();
+    QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
+                                               [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
     // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
     for (QAction *a : turnier->actions())
         // Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
-        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && !a->isSeparator())
+        // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
+        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != zugangAktion && !a->isSeparator())
             m_arbeitsAktionen << a;
     // Ohne geöffnete Veranstaltung täten beide wortlos nichts: dort ausgrauen.
     m_offenAktionen << checkinAktion << startgeldAktion;
@@ -2719,7 +2721,7 @@ void Hauptfenster::wdsfUebernehmen()
     const int turnierId = m_veranstaltung.turniere[index].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -2790,7 +2792,7 @@ void Hauptfenster::wdsfRangliste()
     const int turnierId = m_veranstaltung.turniere[static_cast<size_t>(index)].id;
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -2853,7 +2855,7 @@ void Hauptfenster::wdsfAktualisieren()
     }
     QString token = ladeWdsfToken(true);
     if (token.isEmpty()) {
-        if (WdsfDialog(this).exec() != QDialog::Accepted)
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
             return;
         token = ladeWdsfToken(false);
         if (token.isEmpty())
@@ -3388,9 +3390,10 @@ QString Hauptfenster::tastenkuerzelText() const
     QString html = tr("<h3>Menüs</h3>") + QStringLiteral("<table>") + zeilen.join(QString()) + QStringLiteral("</table>");
     html += tr("<h3>Wertungszettel erfassen</h3>") + QStringLiteral("<table>")
             + zeile(tr("Leertaste, X"), tr("Kreuz setzen bzw. entfernen, weiter zum nächsten Feld"))
-            + zeile(tr("Entf, Rücktaste"), tr("Eintrag löschen"))
-            + zeile(tr("Eingabe"), tr("weiter zum nächsten Feld; am letzten Feld eines als vollständig "
-                                      "vermerkten Zettels: zum nächsten Wertungsrichter"))
+            + zeile(tr("Entf"), tr("Eintrag löschen, weiter zum nächsten Feld"))
+            + zeile(tr("Rücktaste"), tr("Ablauf: letzte Eingabe zurücknehmen und dorthin zurück"))
+            + zeile(tr("Eingabe"), tr("weiter zum nächsten Feld; am letzten Feld: Zettel übernehmen, wenn Kreuzzahl "
+                                      "bzw. Plätze stimmen, und zum nächsten Wertungsrichter"))
             + zeile(tr("Ziffern"), tr("Endrunde: Platz eintragen (ab 10 Paaren zweistellig)"))
             + zeile(tr("L"), tr("Endrunde, Zettel eines Wertungsrichters: Liftwertung eintragen"))
             + zeile(strgPlus() + tr("Eingabe"), tr("Ablauf: Zettel als vollständig vermerken, weiter zum nächsten "

@@ -378,7 +378,7 @@ sequenceDiagram
 ```
 
 - „Zurück/Korrektur" ist reine Navigation. Gespeicherte Runden werden nur ersetzt, wenn sich ein anderes Starterfeld ergibt (Rückfrage). Die Rückfrage (Zahl der erfassten Wertungen, vorher Sicherung, Vorgabe „Nein“) ist eine gemeinsame Funktion für Ablauf und Reiter „Runden“ (`bestaetigeRundenErsetzen` in `src/app/seiten.h`).
-- Tastatur in der Zettelerfassung: `ZettelTabelle` meldet Strg+Eingabe, Bild ab/auf und Eingabe am letzten Feld als Signale; die Seite vermerkt den Zettel über denselben Haken wie per Maus. „Weiter“ hat das Kürzel Strg+→ (`QShortcut`, löst den Knopf aus, damit Sperren gelten).
+- Tastatur in der Zettelerfassung (2026-12-25): `ZettelTabelle` läuft in der Folge des gedruckten Zettels (15 Paare je Seite, darin Tanz für Tanz) und meldet Strg+Eingabe, Bild ab/auf und Eingabe am letzten Feld als Signale. Stimmt der Zettel, übernimmt ihn die Eingabetaste; bei abweichender Kreuzzahl braucht es Strg+Eingabe. Kreuzsummen und AJS-Zettel laufen über `EingabeTabelle` (`eingabetabelle.*`) weiter. Nach jedem Schritt hat die nächste Hauptaktion den Fokus; ein zweiter Druck binnen 500 ms gilt nicht. Prüfung mit echten Tastenfolgen: `erfassungsselbsttest.cpp`, einzeln mit `TANZTURNIER_SELBSTTEST_TEIL=erfassung`.
 - Durch den Oberflächen-Selbsttest mit zwei Szenarien geprüft: 7 Paare VR→ER und 14 Paare mit zwei Gruppen, Gleichstand am Schnitt, Aufgabe in der Endrunde.
 
 ### 6.2 Wertung einer Kreuzrunde mit Schnitt [gebaut]

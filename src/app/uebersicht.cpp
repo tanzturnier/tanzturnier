@@ -91,7 +91,15 @@ protected:
             wertBreite = std::max(wertBreite, fm.horizontalAdvance(z.wert));
             balken = balken || z.gesamt > 0;
         }
-        const int textBreite = balken ? static_cast<int>(width() * 0.46) : width() - wertBreite - 12;
+        // Lange Titel (z. B. „Adult Latein (WDSF World Championship)“) bekommen Platz vom Balken,
+        // solange diesem eine brauchbare Mindestbreite bleibt; erst danach wird gekürzt.
+        int textBedarf = 0;
+        for (const Balkenzeile &z : m_zeilen)
+            textBedarf = std::max({textBedarf, fm.horizontalAdvance(z.text), QFontMetrics(klein).horizontalAdvance(z.zusatz)});
+        const int mindestBalken = std::max(110, static_cast<int>(width() * 0.2));
+        const int textGrenze = width() - wertBreite - 20 - mindestBalken;
+        const int textBreite = balken ? std::max(std::min(textBedarf + 22, textGrenze), std::min(static_cast<int>(width() * 0.46), textGrenze))
+                                      : width() - wertBreite - 12;
         for (int i = 0; i < static_cast<int>(m_zeilen.size()); ++i) {
             const Balkenzeile &z = m_zeilen[static_cast<size_t>(i)];
             const QRect r(0, i * hoehe(), width(), hoehe());
@@ -651,7 +659,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         const Wertungsstand a = wertungsStand(t);
         using Art = Wertungsstand::Art;
         Balkenzeile z;
-        z.text = anzeigeTitel(t, i);
+        z.text = anzeigeTitelMitForm(*m_k.v, t, i);
         const int letzte = static_cast<int>(t.runden.size()) - 1;
         QStringList zusatz;
         // Nächster Schritt, wenn die Wertungen da sind.
@@ -701,7 +709,7 @@ QWidget *UebersichtSeite::baueTurniertag(const Uebersicht &u)
         const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
         const Checkinstand a = checkinStand(t);
         Balkenzeile z;
-        z.text = anzeigeTitel(t, i);
+        z.text = anzeigeTitelMitForm(*m_k.v, t, i);
         QStringList zusatz;
         const QDateTime geplant(QDate::fromString(QString::fromStdString(t.datum), Qt::ISODate),
                                 QTime::fromString(QString::fromStdString(t.uhrzeit), QStringLiteral("HH:mm")));
