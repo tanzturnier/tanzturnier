@@ -3009,7 +3009,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     return x.ueberschrift == QStringLiteral("Stichrunden") && !x.zeilen.isEmpty()
                            && x.zeilen.front().zellen.last().contains(QStringLiteral("Stichrunde um Platz 1"));
                 });
-                pruefe(zet.fehler.isEmpty() && zet.zettel.size() == static_cast<int>(w) && wer.fehler.isEmpty() && imBericht
+                pruefe(zet.fehler.isEmpty() && zet.zettel.size() == static_cast<int>(w * taenzeDerStichrunde(tm, tm.stichrunden.front()).size()) && wer.fehler.isEmpty() && imBericht
                            && a->stichrundenStand()->text().contains(QStringLiteral("Stichrunde um Platz 1")),
                        QStringLiteral("Ablauf: Stichrunde – Zettel, Wertung und Turnierbericht über die Vorschau verfügbar"));
                 bild(QStringLiteral("stichrunde"));
@@ -5062,11 +5062,11 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                    && dd->rundenListe()->item(0)->text() == QStringLiteral("Turnier gesamt"),
                QStringLiteral("Turnierfenster „Drucken …“: Dialog mit Turnier 1 und Vorrunde vorgewählt"));
         if (dd) {
-            // Listenangebot der Vorrunde: alle 8 Rundenlisten verfügbar (mit Vorstellungsliste)
+            // Listenangebot der Vorrunde: alle 9 Rundenlisten verfügbar (mit Vorstellungsliste und ausgefüllten Zetteln)
             int an = 0;
             for (int i = 0; i < dd->listenListe()->count(); ++i)
                 an += (dd->listenListe()->item(i)->flags() & Qt::ItemIsEnabled) ? 1 : 0;
-            pruefe(dd->listenListe()->count() == 8 && an == 8,
+            pruefe(dd->listenListe()->count() == 9 && an == 9,
                    QStringLiteral("Vorrunde: %1 von %2 Listen verfügbar").arg(an).arg(dd->listenListe()->count()));
             // Endrunde: Auslosungs- und Qualifikationslisten ausgegraut mit Grund
             dd->rundenListe()->setCurrentRow(2);
@@ -5258,7 +5258,8 @@ int schreibeDruckBeispiele(const QString &ordner, QStringList *bericht)
         a.turnierIndex = e.ebene == Ebene::Veranstaltung ? -1 : 0;
         if (e.ebene != Ebene::Runde) {
             schreibe(a, e.kennung);
-        } else if (e.liste == Liste::Wertungsrichterzettel || e.liste == Liste::Wertungen) {
+        } else if (e.liste == Liste::Wertungsrichterzettel || e.liste == Liste::Wertungen
+                   || e.liste == Liste::AusgefuellteZettel) {
             a.rundenIndex = kreuzrunde;
             schreibe(a, e.kennung + QStringLiteral("-kreuzrunde"));
             a.rundenIndex = endrunde_;

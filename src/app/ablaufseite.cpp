@@ -2334,11 +2334,16 @@ void AblaufSeite::fuelleUnterlagen()
         liste(Liste::QualifiziertePaare, ri);
         liste(Liste::AusgeschiedenePaare, ri);
         liste(Liste::Wertungen, ri);
+        if (!ajs) {
+            liste(Liste::VorlaeufigeWertungstabelle);
+            liste(Liste::AusgefuellteZettel, ri);
+        }
         liste(Liste::Qualifikationsuebersicht);
         break;
     case Ablaufschritt::Endrundenergebnis:
         liste(Liste::Ergebnisliste);
         liste(Liste::Wertungstabelle);
+        liste(Liste::WertungstabelleSkating);
         liste(Liste::Siegerehrungsliste);
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i) {
             liste(Liste::StichrundenZettel, i);
@@ -2353,6 +2358,8 @@ void AblaufSeite::fuelleUnterlagen()
         liste(Liste::Siegerehrungsliste);
         liste(Liste::StartlisteMitErgebnis);
         liste(Liste::WertungstabelleGesamt);
+        liste(Liste::IndividuelleWertungen);
+        liste(Liste::ErgebnisNachLtv);
         liste(Liste::Qualifikationsuebersicht);
         liste(Liste::Deckblatt);
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)

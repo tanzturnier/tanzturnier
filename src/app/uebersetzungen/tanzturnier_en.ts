@@ -695,6 +695,30 @@
         <translation>Entry fee statement</translation>
     </message>
     <message>
+        <source>Individuelle Wertungen</source>
+        <translation>Individual marks</translation>
+    </message>
+    <message>
+        <source>Vorläufige Wertungstabelle</source>
+        <translation>Preliminary marking sheet</translation>
+    </message>
+    <message>
+        <source>Wertungstabelle Skating</source>
+        <translation>Skating table</translation>
+    </message>
+    <message>
+        <source>Ergebnis nach LTV</source>
+        <translation>Result by regional federation</translation>
+    </message>
+    <message>
+        <source>Ausgefüllte Wertungsrichterzettel</source>
+        <translation>Completed adjudicator sheets</translation>
+    </message>
+    <message>
+        <source>WDSF-Turnierbericht</source>
+        <translation>WDSF competition report</translation>
+    </message>
+    <message>
         <source>Einzel</source>
         <translation>Individual</translation>
     </message>

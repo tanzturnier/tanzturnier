@@ -127,9 +127,11 @@ QStringList unterschriftenTurnierleitung(const Veranstaltung &v, const Turnier &
     return u;
 }
 
+} // namespace
+
 // TSO D 7.2: Unterschriftslinien nur bei papierhafter Durchführung. Sonst signieren
 // Turnierleiter und Beisitzer digital in der ESV; dann nur ein Hinweis mit den Namen.
-void setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, const Turnier &t)
+void druckintern::setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, const Turnier &t)
 {
     const QStringList namen = unterschriftenTurnierleitung(v, t);
     if (t.ablauf.papierhaft || verbandDesTurniers(t) == Verband::WDSF) // WDSF: keine ESV, also zum Unterschreiben
@@ -138,8 +140,6 @@ void setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, const Turnier &t)
         a.hinweise << namen.join(QStringLiteral(" · "))
                           + tx(" – Signatur digital in der ESV (TSO D 7.2)");
 }
-
-} // namespace
 
 // --- Turnierbericht ---------------------------------------------------------------
 
@@ -431,6 +431,7 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
     a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4.2}, {tx("Verein"), 3.2},
                  {tx("Status"), 1.7}, {tx("Platz"), 1.1, true}, {tx("Erreicht"), 2},
                  {tx("Geschl."), 1.0, true}};
+    vereinUnterPaar(a);
     for (const Meldung *m : ms) {
         const Starter *s = findeStarter(v, m->starterId);
         QString platz, erreicht, geschlagen;
@@ -447,7 +448,7 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
         if (m->status != Meldestatus::Abgemeldet
             && beschlussWirksam(t, regelnDesTurniers(v, t), g, m->startnummer, startnummernOhneAufstieg(v, t)))
             p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')'; // F I 7.2.4
-        a.zeilen.append({{QString::number(m->startnummer), p, s ? q(s->verein.name) : QString(), anwesenheitText(*m),
+        a.zeilen.append({{QString::number(m->startnummer), p, vereinUndLtv(s), anwesenheitText(*m),
                           platz, erreicht, geschlagen}});
     }
     if (g.zeilen.empty())
@@ -472,76 +473,7 @@ Dokument wertungstabelleGesamt(const Veranstaltung &v, int ti, DruckSprache spra
         d.fehler = QStringLiteral("Das Turnier hat noch keine Runden.");
         return d;
     }
-    for (std::size_t ri = 0; ri < t.runden.size(); ++ri) {
-        const Runde &r = t.runden[ri];
-        const auto &taenze = effektiveTaenze(t, r);
-        const auto &wrIds = effektiveWertungsrichter(t, r);
-        QStringList kennungen;
-        for (int id : wrIds) {
-            const Wertungsrichter *w = findeWertungsrichter(v, id);
-            kennungen << (w ? q(w->kennung) : QStringLiteral("?"));
-        }
-        Abschnitt a;
-        a.ueberschrift = rundeName(t, static_cast<int>(ri));
-        a.kopfzeilen << tx("Wertungsrichter: ") + kennungen.join(QStringLiteral(" "));
-        a.spalten = {{tx("Nr."), 0.6, true}};
-        for (const auto &tanz : taenze)
-            a.spalten.append({tanzKuerzel(tanz), 1.6, false, true});
-        // Kreuzspalten für Auswahlrunden, Plätze für die Platzierungsrunde (nach der
-        // Phase, nicht nach der Erfassung: AJS-Runden wie bisher; Schritt 8).
-        const bool kreuz = istAuswahlrunde(r);
-        if (kreuz) {
-            a.spalten.append({tx("Summe"), 0.9, true});
-            const auto summen = kreuzsummenDerRunde(r);
-            const auto w = effektiveKreuze(r);
-            const bool einzeln = r.eingabeart == Eingabeart::Einzelkreuze;
-            const auto spaeter = weitergekommene(t, static_cast<int>(ri)); // Schritt 3: ohne Feld aus den Übrigen
-            for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
-                Zeile z;
-                z.zellen << QString::number(r.startnummern[s]);
-                for (std::size_t ta = 0; ta < taenze.size(); ++ta) {
-                    QString zelle;
-                    if (einzeln && ta < w.size() && s < w[ta].size())
-                        for (std::size_t k = 0; k < w[ta][s].size() && k < static_cast<std::size_t>(kennungen.size()); ++k)
-                            zelle += w[ta][s][k] ? kennungen[static_cast<int>(k)] : QStringLiteral("·");
-                    z.zellen << (einzeln ? zelle : QStringLiteral("–"));
-                }
-                z.zellen << (s < summen.size() ? QString::number(summen[s]) : QString());
-                z.hervorheben = std::binary_search(spaeter.begin(), spaeter.end(), r.startnummern[s]);
-                a.zeilen << z;
-            }
-            a.hinweise << tx("Je Tanz die Kennungen der Wertungsrichter mit Kreuz (· = kein Kreuz); fett = weiter.");
-            if (!einzeln)
-                a.hinweise << tx("Erfasst wurden nur Kreuzsummen.");
-        } else {
-            a.spalten.append({tx("Platz"), 1, true});
-            const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
-            const Gesamtergebnis gesamt = gesamtergebnisOhneStichrunden(t, &regelnDesTurniers(v, t));
-            for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
-                Zeile z;
-                z.zellen << QString::number(r.startnummern[s]);
-                for (std::size_t ta = 0; ta < taenze.size(); ++ta) {
-                    QString zelle;
-                    if (ta < e.wertungen.size() && s < e.wertungen[ta].size())
-                        for (int x : e.wertungen[ta][s])
-                            zelle += x > 0 ? QString::number(x) : QStringLiteral("·");
-                    if (e.auswertbar && ta < e.ergebnis.tanzplaetze.size())
-                        zelle += QStringLiteral(" → ") + zahl(e.ergebnis.tanzplaetze[ta][s]);
-                    z.zellen << zelle;
-                }
-                QString platz = e.auswertbar ? zahl(e.ergebnis.plaetze[s].platz) : QString();
-                for (const Ergebniszeile &g : gesamt.zeilen)
-                    if (e.auswertbar && g.startnummer == r.startnummern[s] && (g.status == Ergebnisstatus::Disqualifiziert || !g.platz.ohnePlatz()))
-                        platz = g.status == Ergebnisstatus::Disqualifiziert ? platzZelle(g) : zahl((g.platz.von + g.platz.bis) / 2.0);
-                z.zellen << platz;
-                a.zeilen << z;
-            }
-            a.hinweise << tx("Je Tanz die Wertungen in WR-Reihenfolge und der Tanzplatz.");
-            if (!e.auswertbar)
-                a.hinweise << tx("Die Endrunde ist noch nicht auswertbar.");
-        }
-        d.abschnitte << a;
-    }
+    wertungsmatrix(d, v, t, true);
     return d;
 }
 
