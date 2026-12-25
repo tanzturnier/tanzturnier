@@ -4,6 +4,7 @@
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QNetworkProxy>
 #include <QPointer>
 #include <QSet>
 #include <QSslCipher>
@@ -116,6 +117,7 @@ HauptrechnerDienst::HauptrechnerDienst(QString veranstaltung, QString ich, QStri
       m_server(QStringLiteral("tanzturnier-hauptrechner"), QWebSocketServer::SecureMode)
 {
     setzeIdentitaet(identitaet);
+    m_server.setProxy(QNetworkProxy::NoProxy); // lokales Netz: nie über einen System-Proxy lauschen
     m_server.setMaxPendingConnections(64);
     connect(&m_server, &QWebSocketServer::newConnection, this, &HauptrechnerDienst::neueVerbindung);
     // Diagnose: jeder TLS-/Handshake-Fehler ins Protokoll und als Signal.
@@ -578,6 +580,7 @@ void ArbeitsplatzVerbindung::neuVerbinden()
     if (m_adresse.isEmpty() || m_port == 0)
         return;
     m_ws = new QWebSocket(QString(), QWebSocketProtocol::VersionLatest, this);
+    m_ws->setProxy(QNetworkProxy::NoProxy); // lokales Netz: ein System-Proxy erreicht den Hauptrechner nicht
     m_ws->setMaxAllowedIncomingMessageSize(kMaxNachricht);
     m_ws->setSslConfiguration(tlsGrundlage());
     m_fpAktuell.clear();
