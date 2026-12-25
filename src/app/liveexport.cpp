@@ -133,6 +133,7 @@ std::optional<ExportEinstellungen> ladeExportEinstellungen(const Veranstaltung &
     o.suchmaschinen = wert("suchmaschinen", false).toBool();
     o.paarlisten = wert("paarlisten", true).toBool();
     o.zwischenstaende = wert("zwischenstaende", true).toBool();
+    o.phasen = htmlPhasenAusText(wert("phasen", QString()).toString());
     o.nichtDurchgefuehrteAlsAusgefallen = wert("nichtDurchgefuehrtAusgefallen", false).toBool();
     o.ausgefalleneNichtExportieren = wert("ausgefalleneWeglassen", false).toBool();
     o.sprache = static_cast<HtmlSprache>(wert("sprache", static_cast<int>(HtmlSprache::Deutsch)).toInt());
@@ -169,6 +170,7 @@ void speichereExportEinstellungen(const Veranstaltung &v, const ExportEinstellun
     setze("suchmaschinen", o.suchmaschinen);
     setze("paarlisten", o.paarlisten);
     setze("zwischenstaende", o.zwischenstaende);
+    setze("phasen", htmlPhasenText(o.phasen));
     setze("nichtDurchgefuehrtAusgefallen", o.nichtDurchgefuehrteAlsAusgefallen);
     setze("ausgefalleneWeglassen", o.ausgefalleneNichtExportieren);
     setze("sprache", static_cast<int>(o.sprache));

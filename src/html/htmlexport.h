@@ -60,6 +60,11 @@ struct HtmlPhasen {
     std::array<bool, 3> endrundentabelle{false, false, true}; // Wertungstabelle der Endrunde (Skating)
 };
 
+// Phasen für die Einstellungen: je Inhalt drei Ziffern („111/111/011/011/001“,
+// Reihenfolge wie in HtmlPhasen). Unlesbar oder leer: Vorgabe.
+QString htmlPhasenText(const HtmlPhasen &p);
+HtmlPhasen htmlPhasenAusText(const QString &text);
+
 // Eigene Vorlage des Nutzers (docs/html-export.md, „Eigenes Layout“). Die
 // Schnipsel und das CSS werden ungeprüft und unmaskiert eingesetzt – sie
 // stammen vom Nutzer selbst; Platzhalter darin werden durch maskierte Werte

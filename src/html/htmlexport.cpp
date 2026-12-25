@@ -318,7 +318,11 @@ private:
         switch (o_.umfang) {
         case HtmlUmfang::Veranstaltung: return true;
         case HtmlUmfang::Tag: return q(t.datum) == o_.tag;
-        case HtmlUmfang::Turnier: return t.id == o_.turnierId;
+        case HtmlUmfang::Turnier: {
+            // Kombiniertes Turnier: die mitgeführten gehören dazu, ihr Stand ist der des führenden.
+            const Turnier *f = fuehrendesTurnier(v_, t);
+            return t.id == o_.turnierId || (f && f->id == o_.turnierId);
+        }
         }
         return true;
     }
@@ -614,6 +618,10 @@ private:
         // jede Runde und nicht begonnen → fällt aus (am Ende der Veranstaltung).
         if (o_.nichtDurchgefuehrteAlsAusgefallen && t.runden.empty() && l.zustand == Turnierzustand::NichtBegonnen)
             l.zustand = Turnierzustand::Ausgefallen;
+        // Mit „Turnier beginnen“ läuft der Check-in, getanzt wird noch nicht: für die
+        // Webseiten beginnt das Turnier mit der ersten Runde (Startliste bleibt stehen).
+        if (l.zustand == Turnierzustand::Laeuft && t.runden.empty())
+            l.zustand = Turnierzustand::NichtBegonnen;
         if (!t.runden.empty()) {
             l.wartetAufAbschluss = o_.ergebnisErstNachAbschluss && l.zustand != Turnierzustand::Abgeschlossen;
             // Vor dem Abschluss sieht eine fertig gewertete Endrunde aus wie eine laufende.
@@ -1556,7 +1564,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             s += QStringLiteral("<p class=\"hinweis\">%1 <a href=\"%2\">%3</a></p>\n")
                      .arg(T("Das Turnier hat noch nicht begonnen.", "The competition has not started yet."), startlisteDatei(t),
                           T("Zur Startliste", "Go to the start list"));
-    } else if (!t.runden.empty() && (l.ergebnisFertig || l.laufend >= 1)) {
+    } else if (ranglisteVorhanden(t, l)) {
         const Gesamtergebnis g = rangliste(t, l);
         const std::vector<int> imTurnier = nochImTurnier(t, l);
         // Gegliedert nach der erreichten Runde. Letzte Spalte C 16.2.2 (TSO
@@ -1611,7 +1619,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         s += QStringLiteral("</section>\n");
         if (!zwischenstand && t.kombination.gesetzt())
             s += teilTabellen(t, 0);
-    } else if (l.laufend == 0) {
+    } else if (l.laufend >= 0) {
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
                  .arg(beendet ? h(T("%1: Es liegt kein auswertbares Ergebnis vor.", "No valid result is available for the %1.").arg(rundenName(t, 0)))
                               : h(T(l.beginn.empty() ? "%1 läuft; ein Zwischenstand liegt noch nicht vor." : "Das Turnier hat noch nicht begonnen. Zuerst: %1.",
@@ -2623,6 +2631,38 @@ std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
 }
 
 } // namespace
+
+namespace {
+template <class P> auto phasenzeilen(P &p) { return std::array{&p.deckblatt, &p.startliste, &p.ergebnis, &p.runden, &p.endrundentabelle}; }
+} // namespace
+
+QString htmlPhasenText(const HtmlPhasen &p)
+{
+    QStringList l;
+    for (const auto *zeile : phasenzeilen(p)) {
+        QString s;
+        for (bool an : *zeile)
+            s += an ? u'1' : u'0';
+        l << s;
+    }
+    return l.join(u'/');
+}
+
+HtmlPhasen htmlPhasenAusText(const QString &text)
+{
+    static const QRegularExpression muster(QStringLiteral("^[01]{3}(/[01]{3}){4}$"));
+    HtmlPhasen p;
+    if (!muster.match(text).hasMatch())
+        return p;
+    const QStringList l = text.split(u'/');
+    qsizetype z = 0;
+    for (auto *zeile : phasenzeilen(p)) {
+        for (std::size_t i = 0; i < 3; ++i)
+            (*zeile)[i] = l.at(z).at(static_cast<qsizetype>(i)) == u'1';
+        ++z;
+    }
+    return p;
+}
 
 QString htmlTurnierDatei(const Turnier &t) { return QStringLiteral("turnier-%1.html").arg(t.id); }
 

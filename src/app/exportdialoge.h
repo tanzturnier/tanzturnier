@@ -26,6 +26,7 @@
 #include <QThreadPool>
 
 #include <atomic>
+#include <array>
 #include <functional>
 #include <memory>
 
@@ -77,6 +78,10 @@ public:
     QCheckBox *formatText() const { return m_formatText; }
     // „Nach jeder Runde automatisch exportieren“ (je Veranstaltung, dieser Rechner).
     QCheckBox *liveSchalter() const { return m_live; }
+    // Tabelle „was erscheint wann“: Zeile wie in HtmlPhasen, Spalte 0 vor Start, 1 nach Start, 2 nach Ende;
+    // nullptr = diesen Inhalt gibt es in dieser Phase nicht.
+    QCheckBox *phasenSchalter(int zeile, int phase) const { return m_phasen[static_cast<std::size_t>(zeile)][static_cast<std::size_t>(phase)]; }
+    QComboBox *endeWahl() const { return m_ende; }
     // „Nach dem Export hochladen“ (Reiter „Hochladen“).
     QGroupBox *hochladenSchalter() const { return m_hochladen; }
     // Läuft gerade ein Hochladen oder eine Verbindungsprüfung im Hintergrund?
@@ -95,6 +100,9 @@ private:
     void zeigeLiveStand();
     void waehleOrdner();
     QWidget *baueVorlage();
+    QWidget *bauePhasen(QWidget *eltern);
+    void setzePhasen(const HtmlPhasen &p, bool erstNachAbschluss);
+    HtmlPhasen phasen() const;
     // Reiter „Hochladen“ (exporthochladen.cpp)
     QWidget *baueHochladen();
     void ladeHochladen(bool jeVeranstaltung, bool an, const UploadZugang &z);
@@ -115,9 +123,11 @@ private:
     HtmlExportErgebnis m_ergebnis;
     QLineEdit *m_ordner, *m_titel, *m_untertitel, *m_farbe;
     QComboBox *m_umfang, *m_auswahl, *m_farbschema, *m_sprache;
-    QCheckBox *m_nurGeaenderte, *m_wertungen, *m_vereine, *m_nichtDurchgefuehrt, *m_ausgefalleneWeg, *m_nachAbschluss, *m_suchmaschinen, *m_paarlisten;
+    QCheckBox *m_nurGeaenderte, *m_wertungen, *m_vereine, *m_nichtDurchgefuehrt, *m_ausgefalleneWeg, *m_suchmaschinen, *m_paarlisten;
     QCheckBox *m_formatHtml, *m_formatText, *m_live;
     QLabel *m_liveStand;
+    std::array<std::array<QCheckBox *, 3>, 5> m_phasen{};
+    QComboBox *m_ende = nullptr;
     QGroupBox *m_vorlage;
     QLineEdit *m_vorlageOrdner, *m_vorlageCss;
     QPlainTextEdit *m_vorlageKopf, *m_vorlageFuss;
