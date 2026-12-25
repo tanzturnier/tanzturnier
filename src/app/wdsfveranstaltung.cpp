@@ -39,7 +39,8 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     auto *layout = new QVBoxLayout(this);
 
     auto *erklaerung = new QLabel(tr("Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: "
-                                     "Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet."),
+                                     "Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet. "
+                                     "Eine Programmlizenz ist dafür nicht nötig."),
                                   this);
     erklaerung->setWordWrap(true);
     layout->addWidget(erklaerung);

@@ -5115,8 +5115,16 @@
         <translation>The target directory contains another event. Nothing was transferred, so that it is preserved. Please choose a separate directory.</translation>
     </message>
     <message>
-        <source>Im Zielverzeichnis liegt schon eine index.html, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
-        <translation>The target directory already contains an index.html that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
+        <source>Eine Seite im Zielordner ließ sich nicht lesen.</source>
+        <translation>A page in the target folder could not be read.</translation>
+    </message>
+    <message>
+        <source>Der Server nennt sein Anmeldeverzeichnis nicht; bitte das Zielverzeichnis mit „/“ am Anfang angeben.</source>
+        <translation>The server does not report its login directory; please enter the target directory with a leading “/”.</translation>
+    </message>
+    <message>
+        <source>Im Zielverzeichnis liegt schon eine Datei %1, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
+        <translation>The target directory already contains a file %1 that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
     </message>
 </context>
 <context>
@@ -8390,6 +8398,10 @@ Enter = next field without change · arrow keys move freely</translation>
         <translation>All marks together: %1 of %2 (%3 adjudicators × %4 dances × %5 marks)</translation>
     </message>
     <message>
+        <source>Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. Bitte die nächste Runde von Hand anlegen.</source>
+        <translation>Stopped: because of a tie on points at the cut, the usual number of couples is not possible. Please create the next round manually.</translation>
+    </message>
+    <message>
         <source>%1 %2 statt %3</source>
         <translation>%1 %2 instead of %3</translation>
     </message>
@@ -8516,6 +8528,10 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     <message>
         <source>Ohne Begründung bleibt es bei der Qualifikation.</source>
         <translation>Without a reason the qualification step stays open.</translation>
+    </message>
+    <message>
+        <source>Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.</source>
+        <translation>This publishes the final result on the internet. Please wait until after the award ceremony.</translation>
     </message>
 </context>
 <context>
@@ -10574,6 +10590,38 @@ The ESV closes an accepted final result; it rejects a later upload.</translation
         <source>„Datei speichern“ legt die Datei nur ab, es wird dabei &lt;b&gt;nichts gesendet&lt;/b&gt;. „An die ESV senden“ überträgt dieselben Daten mit dem Zugang aus Turnier → Zugangsdaten DTV/WDSF … an den Verband, nach einer Rückfrage.</source>
         <translation>“Save file” only stores the file, &lt;b&gt;nothing is sent&lt;/b&gt;. “Send to the ESV” transmits the same data to the federation using the access from Competition → DTV/WDSF credentials …, after a confirmation.</translation>
     </message>
+    <message>
+        <source>Herunterladen geht ohne Programmlizenz. Um später Ergebnisse an die ESV zu senden, brauchen Sie eine (Modul DTV, Hilfe → Programmlizenz …).</source>
+        <translation>Downloading works without a program licence. To send results to the ESV later, you need one (DTV module, Help → Program Licence …).</translation>
+    </message>
+    <message>
+        <source>Programmlizenz fehlt</source>
+        <translation>Program licence missing</translation>
+    </message>
+    <message>
+        <source>Zum Senden an die ESV brauchen Sie eine Programmlizenz mit dem Modul DTV, die am Tag des Turniers gilt (%1).</source>
+        <translation>To send to the ESV you need a program licence with the DTV module that is valid on the day of the competition (%1).</translation>
+    </message>
+    <message>
+        <source>Ihre Daten bleiben erhalten. Die Datei können Sie auch ohne Lizenz speichern.</source>
+        <translation>Your data is kept. You can save the file without a licence.</translation>
+    </message>
+    <message>
+        <source>Eine Lizenz lässt sich auch nach dem Turnier noch erwerben, wenn sie den Turniertag einschließt.</source>
+        <translation>You can still obtain a licence after the competition, provided it covers the day of the competition.</translation>
+    </message>
+    <message>
+        <source>Lizenz eintragen …</source>
+        <translation>Enter Licence …</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Nicht gesendet: Es fehlt eine Programmlizenz mit dem Modul DTV für den Turniertag.</source>
+        <translation>Not sent: a program licence with the DTV module for the day of the competition is missing.</translation>
+    </message>
 </context>
 <context>
     <name>tz::EsvLizenzDialog</name>
@@ -11758,14 +11806,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Online tool: waiting</translation>
     </message>
     <message>
-        <source>L&amp;izenz …</source>
-        <translation>L&amp;icence …</translation>
-    </message>
-    <message>
-        <source>L&amp;izenz (%1) …</source>
-        <translation>L&amp;icence (%1) …</translation>
-    </message>
-    <message>
         <source>&lt;p&gt;Kontakt, Lizenzen und Unterstützung:&lt;br/&gt;%1&lt;/p&gt;</source>
         <translation>&lt;p&gt;Contact, licences and support:&lt;br/&gt;%1&lt;/p&gt;</translation>
     </message>
@@ -11932,6 +11972,98 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.</source>
         <translation>Saved. The web pages are not updated automatically from this copy; if needed, switch this on under “Export results as web pages …”.</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export fehlgeschlagen: %1</source>
+        <translation>TV graphics export failed: %1</translation>
+    </message>
+    <message>
+        <source>TV-&amp;Grafik-Export-Ordner festlegen …</source>
+        <translation>Set TV &amp;graphics export folder …</translation>
+    </message>
+    <message>
+        <source>Bitte die Veranstaltung zuerst speichern.</source>
+        <translation>Please save the event first.</translation>
+    </message>
+    <message>
+        <source>Ordner für den TV-Grafik-Export</source>
+        <translation>Folder for the TV graphics export</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export-Ordner gesetzt: %1</source>
+        <translation>TV graphics export folder set: %1</translation>
+    </message>
+    <message>
+        <source>Andere Datei</source>
+        <translation>Different file</translation>
+    </message>
+    <message>
+        <source>Bisher kamen die Webseiten aus einer anderen Datei:
+%1
+
+Geöffnet ist:
+%2
+
+Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr aktualisieren?</source>
+        <translation>So far the web pages came from a different file:
+%1
+
+Currently open:
+%2
+
+Replace the pages with the contents of the open file and update from it in future?</translation>
+    </message>
+    <message>
+        <source>Seiten ersetzen</source>
+        <translation>Replace pages</translation>
+    </message>
+    <message>
+        <source>Webseiten: angehalten (andere Datei)</source>
+        <translation>Web pages: paused (different file)</translation>
+    </message>
+    <message>
+        <source>Webseiten: noch nicht im Netz</source>
+        <translation>Web pages: not online yet</translation>
+    </message>
+    <message>
+        <source>Bisher kamen die Webseiten aus %1. Aus dieser Datei gehen sie erst nach „Jetzt aktualisieren“ ins Netz.</source>
+        <translation>So far the web pages came from %1. From this file they only go online after “Update now”.</translation>
+    </message>
+    <message>
+        <source>Webseiten nicht aktuell</source>
+        <translation>Web pages not up to date</translation>
+    </message>
+    <message>
+        <source>Das letzte Hochladen ist gescheitert; im Netz steht noch der alte Stand. Von selbst holt das Programm das erst nach, wenn diese Veranstaltung wieder geöffnet ist und sich etwas ändert.</source>
+        <translation>The last upload failed; the old version is still online. The program will only catch up by itself once this event is open again and something changes.</translation>
+    </message>
+    <message>
+        <source>Erneut versuchen</source>
+        <translation>Try again</translation>
+    </message>
+    <message>
+        <source>Trotzdem schließen</source>
+        <translation>Close anyway</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Senden an die ESV: Programmlizenz fehlt</source>
+        <translation>Sending to the ESV: program licence missing</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung enthält Turniere mit ESV-Nummer, und auf diesem Rechner ist keine Programmlizenz mit dem Modul DTV eingetragen, die am Tag des Turniers gilt. Alles außer dem Senden an die ESV geht auch ohne.</source>
+        <translation>This event contains competitions with an ESV number, and no program licence with the DTV module that is valid on the day of the competition has been entered on this computer. Everything except sending to the ESV works without one.</translation>
+    </message>
+    <message>
+        <source>Programml&amp;izenz …</source>
+        <translation>Program L&amp;icence …</translation>
+    </message>
+    <message>
+        <source>Programml&amp;izenz (%1) …</source>
+        <translation>Program L&amp;icence (%1) …</translation>
     </message>
 </context>
 <context>
@@ -12167,10 +12299,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>Ordner öffnen</source>
         <translation>Open folder</translation>
-    </message>
-    <message>
-        <source>Im Browser öffnen</source>
-        <translation>Open in browser</translation>
     </message>
     <message>
         <source>Schließen</source>
@@ -12547,16 +12675,8 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Can be found in search engines</translation>
     </message>
     <message>
-        <source>Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf.</source>
-        <translation>When switched off, the pages ask search engines not to index them, so couples’ names do not stay in search results.</translation>
-    </message>
-    <message>
         <source>Webseiten automatisch aktuell halten</source>
         <translation>Keep web pages up to date automatically</translation>
-    </message>
-    <message>
-        <source>Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner.</source>
-        <translation>Exports after every decided round and when the competition is closed, and shortly after corrections and changes to the start list. Only changed pages are written; if “Upload after export” is switched on, they go online right away. Nothing appears that a manual export would not show as well. Applies to this event on this computer.</translation>
     </message>
     <message>
         <source>Exportieren und hochladen</source>
@@ -12627,10 +12747,6 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Advanced</translation>
     </message>
     <message>
-        <source>Vom Server nehmen …</source>
-        <translation>Remove from server …</translation>
-    </message>
-    <message>
         <source>Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server.</source>
         <translation>Removes the pages of this event that were uploaded from here from the server.</translation>
     </message>
@@ -12655,20 +12771,12 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Remove from server</translation>
     </message>
     <message>
-        <source>Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien im Zielordner auf diesem Rechner bleiben. Das automatische Aktualisieren wird ausgeschaltet.</source>
-        <translation>Remove the pages of this event from the server? Old links will no longer work. The files in the target folder on this computer remain. Automatic updating is switched off.</translation>
-    </message>
-    <message>
         <source>Entferne die Seiten von %1 …</source>
         <translation>Removing the pages from %1 …</translation>
     </message>
     <message>
         <source>Entfernen gescheitert: %1</source>
         <translation>Removal failed: %1</translation>
-    </message>
-    <message>
-        <source>Von hier aus wurde dort noch nichts hochgeladen.</source>
-        <translation>Nothing has been uploaded there from here yet.</translation>
     </message>
     <message>
         <source>%1 Dateien von %2 entfernt.</source>
@@ -12689,6 +12797,78 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>Trotzdem überschreiben</source>
         <translation>Overwrite anyway</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf. Textdateien (.txt) können diese Bitte nicht enthalten; die Seiten verlinken sie nicht.</source>
+        <translation>When off, the pages ask search engines not to index them, so couples’ names do not stay in search results. Text files (.txt) cannot carry this request; the pages do not link to them.</translation>
+    </message>
+    <message>
+        <source>Verzeichnisse „Alle Paare A–Z“ und „Nach Vereinen“</source>
+        <translation>Lists “All couples A–Z” and “By club”</translation>
+    </message>
+    <message>
+        <source>Zwei Seiten, auf denen Paare und Angehörige ihr Turnier und ihren Platz am schnellsten finden.</source>
+        <translation>Two pages where couples and their families find their competition and place most quickly.</translation>
+    </message>
+    <message>
+        <source>Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde: Wer weiterkommt, steht im Netz, sobald Sie die nächste Runde anlegen, der Sieger, sobald Sie das Turnier abschließen. Gilt für diese Veranstaltung auf diesem Rechner.</source>
+        <translation>Exports after every decided round and when a competition is closed, and shortly after corrections and changes to the start list. Only changed pages are written; if “Upload after export” is on, they go online immediately. Nothing appears that a manual export would not show: who advances is online as soon as you create the next round, the winner as soon as you close the competition. Applies to this event on this computer.</translation>
+    </message>
+    <message>
+        <source>Lokale Kopie ansehen</source>
+        <translation>View local copy</translation>
+    </message>
+    <message>
+        <source>Zeigt die Seiten aus dem Zielordner auf diesem Rechner, nicht die im Internet.</source>
+        <translation>Shows the pages from the target folder on this computer, not those on the internet.</translation>
+    </message>
+    <message>
+        <source>Entfernen läuft</source>
+        <translation>Removal in progress</translation>
+    </message>
+    <message>
+        <source>Die Seiten werden noch vom Server entfernt. Schließen bricht das ab; der Rest bleibt über alte Links erreichbar.</source>
+        <translation>The pages are still being removed from the server. Closing cancels this; the rest stays reachable through old links.</translation>
+    </message>
+    <message>
+        <source>Hochladen abgebrochen</source>
+        <translation>Upload cancelled</translation>
+    </message>
+    <message>
+        <source>Name des eigenen Unterverzeichnisses. Nach dem ersten Hochladen bleibt er fest, auch wenn sich der Titel der Veranstaltung ändert: Links und QR-Codes gelten weiter. Vor einer Änderung die alten Seiten vom Server nehmen.</source>
+        <translation>Name of the separate subdirectory. It stays fixed after the first upload even if the event title changes, so links and QR codes remain valid. Remove the old pages from the server before changing it.</translation>
+    </message>
+    <message>
+        <source>Unterverzeichnis</source>
+        <translation>Subdirectory</translation>
+    </message>
+    <message>
+        <source>Seiten wieder vom Server nehmen …</source>
+        <translation>Remove pages from the server …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst die Adresse im Internet eintragen.</source>
+        <translation>Please enter the web address first.</translation>
+    </message>
+    <message>
+        <source>Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien im Zielordner auf diesem Rechner bleiben. Das Hochladen und das automatische Aktualisieren werden ausgeschaltet.</source>
+        <translation>Remove this event’s pages from the server? Old links will then lead nowhere. The files in the target folder on this computer remain. Uploading and automatic updating will be switched off.</translation>
+    </message>
+    <message>
+        <source>Es stehen noch Seiten im Netz. Bitte erneut versuchen.</source>
+        <translation>Some pages are still online. Please try again.</translation>
+    </message>
+    <message>
+        <source>Aus diesem Zielordner wurde nach %1 noch nichts hochgeladen, deshalb wurde dort nichts entfernt. Stammen die Seiten von einem anderen Rechner oder Zielordner, bitte dort entfernen; sonst das Verzeichnis über die Verwaltung des Anbieters löschen.</source>
+        <translation>Nothing has been uploaded from this target folder to %1 yet, so nothing was removed there. If the pages come from another computer or target folder, please remove them there; otherwise delete the directory using your provider’s administration.</translation>
+    </message>
+    <message>
+        <source>Ob die Seiten im Internet zu sehen sind, zeigt nur der Browser: Tragen Sie unter „Hochladen“ die Adresse im Internet ein und wählen Sie „Ansehen“.</source>
+        <translation>Only the browser shows whether the pages are visible on the internet: enter the web address under “Upload” and choose “View”.</translation>
+    </message>
+    <message>
+        <source>Im Internet:</source>
+        <translation>On the internet:</translation>
     </message>
 </context>
 <context>
@@ -13428,10 +13608,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>expires in %1 days</translation>
     </message>
     <message>
-        <source>Lizenz</source>
-        <translation>Licence</translation>
-    </message>
-    <message>
         <source>Eingetragen</source>
         <translation>Current licence</translation>
     </message>
@@ -13464,10 +13640,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
         <translation>%1: not yet included in this version of the program</translation>
     </message>
     <message>
-        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz. Eine Lizenz schaltet die Anbindung an Verbände frei (in Vorbereitung) und gibt Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
-        <translation>Preparing, scoring and printing competitions works without a licence. A licence unlocks the connection to federations (in preparation) and entitles you to support. It is checked without internet access.</translation>
-    </message>
-    <message>
         <source>Ein Lizenzschlüssel hat 25 Zeichen in fünf Gruppen, zum Beispiel K7Q2M-9XH4T-….</source>
         <translation>A licence key has 25 characters in five groups, for example K7Q2M-9XH4T-….</translation>
     </message>
@@ -13498,6 +13670,18 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     <message>
         <source>Lizenzschlüssel</source>
         <translation>Licence key</translation>
+    </message>
+    <message>
+        <source>Die eingetragene Lizenz enthält das Modul %1 nicht.</source>
+        <translation>The licence entered does not include the %1 module.</translation>
+    </message>
+    <message>
+        <source>Programmlizenz</source>
+        <translation>Program Licence</translation>
+    </message>
+    <message>
+        <source>Turniere vorbereiten, auswerten und drucken geht ohne Lizenz, ebenso das Herunterladen von der ESV und der WDSF. Eine Lizenz mit dem Modul DTV schaltet das Senden an die ESV frei; das Senden an die WDSF (Modul WDSF) ist in Vorbereitung. Dazu gibt sie Anspruch auf Unterstützung. Geprüft wird ohne Internet.</source>
+        <translation>Preparing, scoring and printing competitions works without a licence, and so does downloading from the ESV and the WDSF. A licence with the DTV module unlocks sending to the ESV; sending to the WDSF (WDSF module) is in preparation. It also entitles you to support. It is checked without internet access.</translation>
     </message>
 </context>
 <context>
@@ -20971,10 +21155,6 @@ On air it only applies from the next graphic.</translation>
         <translation>Loading the competitions …</translation>
     </message>
     <message>
-        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet.</source>
-        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF.</translation>
-    </message>
-    <message>
         <source>Lade Wertungsrichter und Starter. Jeder Starter wird einzeln abgerufen; bei großen Feldern dauert das etwas.</source>
         <translation>Loading adjudicators and competitors. Each competitor is fetched individually; large fields take a while.</translation>
     </message>
@@ -20989,6 +21169,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Ergebnisse</source>
         <translation>Results</translation>
+    </message>
+    <message>
+        <source>Sucht die Veranstaltungen im Kalender der WDSF und legt aus einer davon eine neue Veranstaltung an: Wettbewerbe, Wertungsrichter, gemeldete Paare und Formationen. Es wird nur gelesen, nichts an die WDSF gesendet. Eine Programmlizenz ist dafür nicht nötig.</source>
+        <translation>Searches the WDSF calendar and creates a new event from one of its entries: competitions, adjudicators, registered couples and formations. Data is only read, nothing is sent to the WDSF. No program licence is needed for this.</translation>
     </message>
 </context>
 <context>

@@ -1720,6 +1720,27 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
     }
     esvNetzTest(f.veranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
 
+    // Statuszeile: Turnier mit ESV-Nummer, aber keine Programmlizenz zum Senden
+    {
+        const auto alteLizenz = exportErsatz().lizenz;
+        bool frei = false;
+        exportErsatz().lizenz = [&](const QDate &) {
+            return frei ? Lizenzpruefung{Lizenzbefund::Gueltig, {QStringLiteral("x"), {QStringLiteral("dtv")}, QDate(2026, 1, 1), {}}}
+                        : Lizenzpruefung{};
+        };
+        auto *knopf = f.findChild<QPushButton *>(QStringLiteral("programmlizenzKnopf"));
+        Veranstaltung va = demoVeranstaltung();
+        f.setzeVeranstaltung(va);
+        const bool ohneNummer = knopf && knopf->isHidden();
+        va.turniere[1].turnierNummer = "5102";
+        f.setzeVeranstaltung(va);
+        const bool fehlt = knopf && !knopf->isHidden();
+        frei = true;
+        f.setzeVeranstaltung(va);
+        pruefe(ohneNummer && fehlt && knopf->isHidden(), QStringLiteral("Programmlizenz: Hinweis in der Statuszeile nur bei ESV-Nummer ohne Lizenz"));
+        exportErsatz().lizenz = alteLizenz;
+    }
+
     // ESV-Ausfallmeldung
     {
         Veranstaltung va = demoVeranstaltung();
@@ -3318,6 +3339,60 @@ void formationTestlauf(const Veranstaltung &vorlage)
         pruefe(fehler.isEmpty(),
                QStringLiteral("WDSF-Formation: %1 Formationen geführt bis zum Finale, jede Runde absolut gewertet (%2) %3")
                    .arg(teams).arg(felder.join(QStringLiteral(", ")), fehler.join(QStringLiteral("; "))));
+    }
+    // Dieselben Fälle im Durchlauf, mit schon eingetragenen Wertungen.
+    {
+        Veranstaltung w = formation(8);
+        Turnier &x = w.turniere[0];
+        Kontext kw;
+        kw.v = &w;
+        kw.geaendert = [] {};
+        AblaufSeite s(kw, nullptr);
+        QStringList text;
+        s.setzeRueckfrage([](const QString &, const QString &) { return true; });
+        s.setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Selbsttest"); });
+        s.setzeMeldung([&text](const QString &, const QString &m) { text << m; });
+        s.setzeStartwert(1);
+        s.zeige(0);
+        s.laufeBisEndrunde();
+        // Gleichstand an der Finalgrenze von Hand: 2 Gleiche = 7 im Finale, 3 Gleiche = nur 5, 6 Gleiche = nichts
+        // davon zulässig. Nie darf dabei ein Dialog aufgehen: Er hielte den Durchlauf an.
+        const Turnier fertig = x;
+        const auto alterErsatz = druckoptionenAbfangen();
+        int dialoge = 0;
+        druckoptionenAbfangen() = [&dialoge](QDialog &) {
+            ++dialoge;
+            return false;
+        };
+        for (const auto &[besser, gleich, finale] : {std::tuple(5, 2, 7), std::tuple(5, 3, 5), std::tuple(2, 6, 0)}) {
+            x = fertig;
+            x.runden.resize(2);
+            x.ablauf.runde = 1;
+            x.ablauf.schritt = Ablaufschritt::Wertung;
+            Runde &r = x.runden[1];
+            r.beendet.clear();
+            r.schnitt = 0;
+            r.ajs.wertungen.clear();
+            const AjsRegeln &g = r.ajs.regeln;
+            for (int d = 0; d < static_cast<int>(effektiveTaenze(x, r).size()); ++d)
+                for (int id : effektiveWertungsrichter(x, r))
+                    for (int i = 0; i < static_cast<int>(r.startnummern.size()); ++i) {
+                        // Stufe 0 ist die beste; die Gleichen teilen sich eine Stufe.
+                        const int stufe = i < besser ? i : i < besser + gleich ? besser : i;
+                        const int wert = g.wertMax - (stufe + 1) * 2 * g.schritt;
+                        setzeAjsWertung(r.ajs, d, r.startnummern[static_cast<std::size_t>(i)], id, wert,
+                                        ajsTanzart(r, d) == AjsTanzart::Solo ? wert : -1);
+                    }
+            text.clear();
+            dialoge = 0;
+            s.zeige(0);
+            const bool lief = s.laufeBisEndrunde();
+            const int imFinale = x.runden.size() == 3 ? static_cast<int>(x.runden[2].startnummern.size()) : 0;
+            pruefe(dialoge == 0 && lief == (finale > 0) && imFinale == finale && text.isEmpty() == (finale > 0),
+                   QStringLiteral("WDSF-Formation: %1 Gleiche an der Finalgrenze, %2 im Finale, %3 Dialoge %4")
+                       .arg(gleich).arg(imFinale).arg(dialoge).arg(text.join(QStringLiteral(" | "))));
+        }
+        druckoptionenAbfangen() = alterErsatz;
     }
     // Gleichstand vom 6. bis 8. Platz, hier mit gesetzten Punkten: Acht sind im Finale zu viele.
     Veranstaltung w = formation(8);

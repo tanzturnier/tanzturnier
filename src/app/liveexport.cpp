@@ -7,6 +7,7 @@
 #include "upload/curltransport.h"
 #endif
 
+#include <QFileInfo>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QEventLoop>
@@ -87,6 +88,7 @@ void ladeZugang(const QSettings &s, const QString &p, UploadZugang &z)
     z.benutzer = s.value(p + QStringLiteral("benutzer")).toString();
     z.verzeichnis = s.value(p + QStringLiteral("verzeichnis")).toString();
     z.veranstaltungAnhaengen = s.value(p + QStringLiteral("veranstaltungAnhaengen"), true).toBool();
+    z.unterverzeichnis = s.value(p + QStringLiteral("unterverzeichnis")).toString();
     z.webadresse = s.value(p + QStringLiteral("webadresse")).toString();
     z.schluesseldatei = s.value(p + QStringLiteral("schluesseldatei")).toString();
 }
@@ -99,6 +101,7 @@ void speichereZugang(QSettings &s, const QString &p, const UploadZugang &z)
     s.setValue(p + QStringLiteral("benutzer"), z.benutzer.trimmed());
     s.setValue(p + QStringLiteral("verzeichnis"), z.verzeichnis.trimmed());
     s.setValue(p + QStringLiteral("veranstaltungAnhaengen"), z.veranstaltungAnhaengen);
+    s.setValue(p + QStringLiteral("unterverzeichnis"), z.unterverzeichnis.trimmed());
     s.setValue(p + QStringLiteral("webadresse"), z.webadresse.trimmed());
     s.setValue(p + QStringLiteral("schluesseldatei"), z.schluesseldatei.trimmed());
 }
@@ -129,6 +132,7 @@ std::optional<ExportEinstellungen> ladeExportEinstellungen(const Veranstaltung &
     o.vereine = wert("vereine", true).toBool();
     o.ergebnisErstNachAbschluss = wert("ergebnisErstNachAbschluss", true).toBool();
     o.suchmaschinen = wert("suchmaschinen", false).toBool();
+    o.paarlisten = wert("paarlisten", true).toBool();
     o.zwischenstaende = wert("zwischenstaende", true).toBool();
     o.phasen = htmlPhasenAusText(wert("phasen", QString()).toString());
     o.nichtDurchgefuehrteAlsAusgefallen = wert("nichtDurchgefuehrtAusgefallen", false).toBool();
@@ -165,6 +169,7 @@ void speichereExportEinstellungen(const Veranstaltung &v, const ExportEinstellun
     setze("vereine", o.vereine);
     setze("ergebnisErstNachAbschluss", o.ergebnisErstNachAbschluss);
     setze("suchmaschinen", o.suchmaschinen);
+    setze("paarlisten", o.paarlisten);
     setze("zwischenstaende", o.zwischenstaende);
     setze("phasen", htmlPhasenText(o.phasen));
     setze("nichtDurchgefuehrtAusgefallen", o.nichtDurchgefuehrteAlsAusgefallen);
@@ -207,7 +212,9 @@ UploadZugang zuletztGenutzterZugang()
 void merkeZugang(const UploadZugang &z)
 {
     QSettings s;
-    speichereZugang(s, QStringLiteral("htmlExport/upload/"), z);
+    UploadZugang allgemein = z;
+    allgemein.unterverzeichnis.clear(); // gehört zu dieser einen Veranstaltung
+    speichereZugang(s, QStringLiteral("htmlExport/upload/"), allgemein);
 }
 
 bool hochladenVerfuegbar(QString *grund)
@@ -264,6 +271,7 @@ Exportstand letzterExport(const Veranstaltung &v)
     e.ok = s.value(p + QStringLiteral("letzterLaufOk"), true).toBool();
     e.server = s.value(p + QStringLiteral("letzterLaufServer"), false).toBool();
     e.zuletztOk = s.value(p + QStringLiteral("zuletztOk")).toDateTime();
+    e.imNetz = s.value(p + QStringLiteral("zuletztImNetz")).toDateTime();
     return e;
 }
 
@@ -280,6 +288,26 @@ void merkeExport(const std::string &kennung, const HtmlExportErgebnis &erg, cons
     s.setValue(p + QStringLiteral("letzterLaufServer"), !erg.server.isEmpty());
     if (erg.ok)
         s.setValue(p + QStringLiteral("zuletztOk"), QDateTime::currentDateTime());
+    if (erg.ok && !erg.server.isEmpty())
+        s.setValue(p + QStringLiteral("zuletztImNetz"), QDateTime::currentDateTime());
+}
+
+void merkeZurueckgezogen(const std::string &kennung, const QString &text)
+{
+    HtmlExportErgebnis erg;
+    erg.ok = true;
+    merkeExport(kennung, erg, text);
+    if (!kennung.empty())
+        QSettings().remove(praefix(kennung) + QStringLiteral("zuletztImNetz"));
+}
+
+void merkeUnterverzeichnis(const Veranstaltung &v)
+{
+    QSettings s;
+    const QString p = praefix(v) + QStringLiteral("upload/");
+    if (exportEinstellungenMoeglich(v) && s.value(p + QStringLiteral("veranstaltungAnhaengen"), true).toBool()
+        && s.contains(p + QStringLiteral("server")) && s.value(p + QStringLiteral("unterverzeichnis")).toString().isEmpty())
+        s.setValue(p + QStringLiteral("unterverzeichnis"), uploadVerzeichnisName(QString::fromStdString(v.titel)));
 }
 
 bool uebernimmExportEinstellungen(const std::string &alteKennung, const std::string &neueKennung)
@@ -292,7 +320,7 @@ bool uebernimmExportEinstellungen(const std::string &alteKennung, const std::str
     const QStringList namen = s.allKeys();
     s.endGroup();
     for (const QString &n : namen)
-        if (!n.startsWith(QStringLiteral("letzter")) && !n.startsWith(QStringLiteral("zuletzt")))
+        if (!n.startsWith(QStringLiteral("letzter")) && !n.startsWith(QStringLiteral("zuletzt")) && n != QStringLiteral("upload/unterverzeichnis"))
             s.setValue(neu + n, s.value(alt + n));
     const bool live = s.value(alt + QStringLiteral("live"), false).toBool();
     if (!namen.isEmpty())
@@ -307,7 +335,34 @@ LiveExport::LiveExport(const Veranstaltung &v, QObject *eltern) : QObject(eltern
     m_takt.setInterval(kRuhe);
     connect(&m_takt, &QTimer::timeout, this, [this] { aktualisiere(true); });
     m_neuversuch.setSingleShot(true);
-    connect(&m_neuversuch, &QTimer::timeout, this, [this] { aktualisiere(false); });
+    connect(&m_neuversuch, &QTimer::timeout, this, [this] {
+        // Inzwischen ausgeschaltet oder vom Server genommen: nicht von selbst zurückholen.
+        if (const auto e = ladeExportEinstellungen(m_v); e && (e->live || e->hochladen))
+            aktualisiere(false);
+    });
+}
+
+void LiveExport::setzeDatei(const QString &pfad)
+{
+    if (pfad == m_datei && m_dateiKennung == m_v.kennung)
+        return;
+    m_datei = pfad;
+    m_dateiKennung = m_v.kennung;
+    m_bisherigeDatei.clear();
+    if (pfad.isEmpty() || !exportEinstellungenMoeglich(m_v))
+        return;
+    // Ein verschobenes Original gibt es am alten Ort nicht mehr: dann ist dies die Datei.
+    const QString bisher = QSettings().value(praefix(m_v) + QStringLiteral("zuletztDatei")).toString();
+    if (!bisher.isEmpty() && QFileInfo::exists(bisher)
+        && QFileInfo(bisher).canonicalFilePath() != QFileInfo(pfad).canonicalFilePath())
+        m_bisherigeDatei = bisher;
+}
+
+void LiveExport::uebernimmDatei()
+{
+    m_bisherigeDatei.clear();
+    if (!m_datei.isEmpty() && exportEinstellungenMoeglich(m_v))
+        QSettings().setValue(praefix(m_v) + QStringLiteral("zuletztDatei"), m_datei);
 }
 
 void LiveExport::aenderung()
@@ -322,8 +377,9 @@ bool LiveExport::aktualisiere(bool nurBeiAenderung)
 {
     m_takt.stop();
     const auto e = ladeExportEinstellungen(m_v);
-    if (!e || e->ordner.trimmed().isEmpty() || (!e->live && nurBeiAenderung))
+    if (!e || e->ordner.trimmed().isEmpty() || (nurBeiAenderung && (!e->live || andereDatei())))
         return false;
+    QByteArray abdruck;
     if (nurBeiAenderung) {
         // Abdruck aller Seiten mit festem Zeitstempel: nur ein geänderter Inhalt zählt.
         HtmlExportOptionen o = optionenFuerAlles(e->optionen);
@@ -334,13 +390,21 @@ bool LiveExport::aktualisiere(bool nurBeiAenderung)
             h.addData(name.toUtf8());
             h.addData(inhalt);
         }
-        const QByteArray abdruck = h.result();
+        // Auch ein anderes Ziel ist eine Änderung (Hochladen eben eingeschaltet, neuer Server).
+        const UploadZugang &z = e->upload;
+        h.addData((e->ordner + QLatin1Char('|') + (e->hochladen ? z.konto() + QLatin1Char('|')
+                                                                      + uploadZielverzeichnis(z, QString::fromStdString(m_v.titel))
+                                                                : QString()))
+                      .toUtf8());
+        abdruck = h.result();
         if (abdruck == m_abdruck && m_abdruckKennung == m_v.kennung)
             return false;
-        m_abdruck = abdruck;
-        m_abdruckKennung = m_v.kennung;
     }
-    return ausloesen(0);
+    if (!ausloesen(0))
+        return false;
+    m_abdruck = abdruck; // nach ausloesen(): das verwirft den bisherigen
+    m_abdruckKennung = m_v.kennung;
+    return true;
 }
 
 LiveExport::~LiveExport()
@@ -355,12 +419,17 @@ LiveExport::~LiveExport()
 bool LiveExport::ausloesen(int turnierId)
 {
     const auto e = ladeExportEinstellungen(m_v);
-    if (!e || (!e->live && turnierId != 0))
+    if (!e || (turnierId != 0 && (!e->live || andereDatei())))
         return false;
     if (e->ordner.trimmed().isEmpty()) {
         emit meldung(tr("Automatischer Webseiten-Export: kein Zielordner eingestellt."), true);
         return false;
     }
+    // Was jetzt hinausgeht, kennt der Abdruck nicht: sonst gälte ein sofort wieder
+    // zurückgenommenes Ergebnis als „unverändert“ und bliebe im Netz.
+    m_abdruck.clear();
+    if (!andereDatei())
+        uebernimmDatei();
     if (m_laeuft || m_pause) {
         const std::pair<std::string, int> eintrag{m_v.kennung, turnierId};
         if (std::find(m_warteschlange.begin(), m_warteschlange.end(), eintrag) == m_warteschlange.end())
@@ -402,15 +471,31 @@ void LiveExport::warteBedienbar(QWidget *eltern)
         warteSchleife(eltern, tr("Der automatische Webseiten-Export läuft noch …"), false);
 }
 
-void LiveExport::schliesseAb(QWidget *eltern)
+void LiveExport::verwirf()
 {
-    if (m_takt.isActive())
-        aktualisiere(true);
-    if (!untaetig())
-        warteSchleife(eltern, tr("Die Webseiten werden noch aktualisiert. „Abbrechen“ lässt den alten Stand im Netz."), true);
+    m_warteschlange.clear();
     m_takt.stop();
     m_neuversuch.stop();
     m_fehlversuche = 0;
+    m_hochladenGescheitert = false;
+    m_abdruck.clear();
+}
+
+bool LiveExport::schliesseAb(QWidget *eltern)
+{
+    // Trifft beim Warten noch eine Änderung ein (Arbeitsplatz), geht auch sie mit.
+    for (int i = 0; i < 3 && (m_takt.isActive() || !untaetig()); ++i) {
+        if (m_takt.isActive())
+            aktualisiere(true);
+        if (!untaetig())
+            warteSchleife(eltern, tr("Die Webseiten werden noch aktualisiert. „Abbrechen“ lässt den alten Stand im Netz."), true);
+    }
+    const bool offen = m_hochladenGescheitert;
+    m_hochladenGescheitert = false;
+    m_takt.stop();
+    m_neuversuch.stop();
+    m_fehlversuche = 0;
+    return offen;
 }
 
 void LiveExport::warteSchleife(QWidget *eltern, const QString &text, bool alles)
@@ -422,7 +507,8 @@ void LiveExport::warteSchleife(QWidget *eltern, const QString &text, bool alles)
     QProgressDialog anzeige(text, tr("Abbrechen"), 0, 0, eltern);
     anzeige.setWindowTitle(tr("Webseiten-Export"));
     anzeige.setWindowModality(Qt::WindowModal);
-    anzeige.setMinimumDuration(500);
+    // Ohne Gesamtzahl erscheint der Dialog sonst erst nach vier Sekunden.
+    QTimer::singleShot(500, &anzeige, &QWidget::show);
     connect(&anzeige, &QProgressDialog::canceled, this, [this, alles] {
         if (alles)
             m_warteschlange.clear();
@@ -484,6 +570,12 @@ void LiveExport::abgeschlossen(const std::string &kennung, int turnierId, const 
     else
         text = tr("Automatischer Webseiten-Export fehlgeschlagen (%1, %2): %3")
                    .arg(name, zeit, kernText(erg.fehler.value(0, tr("unbekannter Fehler"))));
+    if (kennung == m_v.kennung)
+        m_hochladenGescheitert = !erg.ok && !erg.server.isEmpty();
+    if (!erg.ok)
+        m_abdruck.clear(); // auch ohne neue Änderung erneut versuchen, sobald sich eine Gelegenheit ergibt
+    if (erg.ok && !erg.server.isEmpty() && kennung == m_v.kennung)
+        merkeUnterverzeichnis(m_v);
     if (erg.ok) {
         m_fehlversuche = 0;
     } else if (erg.erneutVersuchen && kennung == m_v.kennung) {
