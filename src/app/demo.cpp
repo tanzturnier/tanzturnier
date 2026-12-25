@@ -1682,9 +1682,9 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
                                 && h->optionen().turnierId == f.veranstaltung().turniere.front().id;
             return true;
         };
-        if (auto *web = a->findChild<QAction *>(QStringLiteral("webseitenTurnier")))
-            web->trigger();
-        pruefe(turnierUmfang, QStringLiteral("Ablauf: „Weitere …“ → Webseiten öffnet Export mit Umfang dieses Turnier"));
+        if (auto *web = a->findChild<QPushButton *>(QStringLiteral("webseitenTurnier")))
+            web->click();
+        pruefe(turnierUmfang, QStringLiteral("Ablauf: Knopf „Webseiten …“ öffnet Export mit Umfang dieses Turnier"));
         bool esvOffen = false;
         druckoptionenAbfangen() = [&](QDialog &d) {
             esvOffen = dynamic_cast<EsvDialog *>(&d) != nullptr;
@@ -1695,8 +1695,8 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
 
         // Ablaufplan (2026-12-21): Knopf der Ablaufseite öffnet den Plan des Turniers,
         // Drucken nur über die Vorschau.
-        if (auto *aktion = a->findChild<QAction *>(QStringLiteral("ablaufplanTurnier")))
-            aktion->trigger();
+        if (auto *aktion = a->findChild<QPushButton *>(QStringLiteral("ablaufplanTurnier")))
+            aktion->click();
         auto *plan = a->findChild<AblaufplanAnsicht *>();
         bool planGedruckt = false;
         if (plan) {
@@ -1884,9 +1884,9 @@ void startwarnungTest(Hauptfenster &f, AblaufSeite *a, const std::function<void(
         knoepfe.first()->click();
     warte();
     vorschauAbfangen() = vorher;
-    pruefe(knoepfe.size() + a->weitereKnopf()->menu()->actions().size() - 3 == a->unterlagen().size() && gezeigt.size() == 1
+    pruefe(knoepfe.size() == a->unterlagen().size() && gezeigt.size() == 1
                && gezeigt.first().liste == listenName(Liste::Startliste),
-           QStringLiteral("Ablauf: %1 Unterlagen als Knopf, der Rest unter „Weitere …“, Klick öffnet die Vorschau").arg(knoepfe.size()));
+           QStringLiteral("Ablauf: alle %1 Unterlagen als Knopf, Klick öffnet die Vorschau").arg(knoepfe.size()));
 }
 
 void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)

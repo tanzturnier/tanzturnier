@@ -96,7 +96,7 @@ Zielgruppe des Reiters „Ablauf“ ist, wer Turniere kennt (Entscheidung 2026-1
 
 - Kein Text, der wiederholt, was Knopf, Überschrift oder Tabelle schon sagen. Erklärungen gehören in den Tooltip, Tasten in die Hilfe hinter `?`.
 - Sichtbar bleibt, was den nächsten Schritt sperrt, ein Regelverstoß oder eine Eingabe, die nicht stimmt, mit Zahl, Stelle und Fundstelle.
-- Unterlagen: nur die im Schritt üblichen als Knopf, der Rest im Menü „Weitere …“ (dort auch Ablaufplan und Webseiten).
+- Unterlagen: jede Liste des Schritts hat ihren sichtbaren Druckknopf, keine wandert in ein Menü (Entscheidung 2026-12-25).
 - Seltene Aktionen stehen im Menü „Sonderfall …“ neben „‹ Zurück“ und nur in den Schritten, in denen sie möglich sind (`aktualisiereSonderfaelle` in `src/app/ablaufseite.cpp`).
 - Rückfragen vor Folgenreichem bleiben ausführlich: dort wird entschieden, nicht erklärt.
 

@@ -8722,10 +8722,6 @@ Jetzt neu anzeigen und drucken?</source>
 Show and print it now?</translation>
     </message>
     <message>
-        <source>Weitere …</source>
-        <translation>More …</translation>
-    </message>
-    <message>
         <source>‹ Zurück</source>
         <translation>‹ Back</translation>
     </message>

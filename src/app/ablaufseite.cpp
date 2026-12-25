@@ -526,10 +526,25 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
     m_unterlagenFeld->setAccessibleName(tr("Unterlagen für den aktuellen Ablauf"));
     auto *felder = new QVBoxLayout(m_unterlagenFeld);
     felder->setContentsMargins(0, 0, 0, 0);
-    m_weitere = knopf(tr("Weitere …"), m_unterlagenFeld);
-    m_weitere->setObjectName(QStringLiteral("weitereUnterlagen"));
-    m_weitere->setMenu(new QMenu(m_weitere));
-    felder->addWidget(m_weitere);
+    // Unter den Listen: Ansicht und Export, kein Druck des Schritts.
+    felder->addSpacing(12);
+    m_ablaufplan = knopf(tr("Ablaufplan …"), m_unterlagenFeld);
+    m_ablaufplan->setObjectName(QStringLiteral("ablaufplanTurnier"));
+    connect(m_ablaufplan, &QPushButton::clicked, this, [this] {
+        if (!turnier())
+            return;
+        auto *d = new AblaufplanAnsicht(*m_k.v, m_turnier, this);
+        d->setAttribute(Qt::WA_DeleteOnClose);
+        d->show();
+    });
+    felder->addWidget(m_ablaufplan);
+    m_webseiten = knopf(tr("Webseiten für dieses Turnier …"), m_unterlagenFeld);
+    m_webseiten->setObjectName(QStringLiteral("webseitenTurnier"));
+    connect(m_webseiten, &QPushButton::clicked, this, [this] {
+        if (m_k.htmlExport && turnier())
+            m_k.htmlExport(m_turnier);
+    });
+    felder->addWidget(m_webseiten);
     felder->addStretch(1);
     rechts->addWidget(ul);
     rechts->addWidget(rollbar(m_unterlagenFeld), 1);
@@ -2201,14 +2216,12 @@ void AblaufSeite::fuelleUnterlagen()
     const int ri = t->ablauf.runde;
     const Runde *r = runde();
     const bool ajs = r && istAjsRunde(*r);
-    auto add = [&neu](const QString &name, int code, int runde, bool weitere = false) { neu << Unterlage{name, code, runde, weitere}; };
-    // liste: eigener Knopf; mehr: im Menü „Weitere …“
+    auto add = [&neu](const QString &name, int code, int runde) { neu << Unterlage{name, code, runde}; };
     auto liste = [&](Liste l, int runde = -1) { add(kernText(listenName(l)), static_cast<int>(l), runde); };
-    auto mehr = [&](Liste l, int runde = -1) { add(kernText(listenName(l)), static_cast<int>(l), runde, true); };
     switch (t->ablauf.schritt) {
     case Ablaufschritt::Pruefung:
         liste(Liste::Startliste);
-        mehr(Liste::Deckblatt);
+        liste(Liste::Deckblatt);
         // Partner eines kombinierten Turniers bleibt in „Prüfung“: Teilergebnis
         // (Ergebnisliste) und Turnierbericht von hier, mit Vorschau.
         if (fuehrendesTurnier(*m_k.v, *t)) {
@@ -2218,34 +2231,34 @@ void AblaufSeite::fuelleUnterlagen()
         break;
     case Ablaufschritt::Checkin:
         liste(Liste::Startliste);
-        mehr(Liste::KorrigierteStartliste);
+        liste(Liste::KorrigierteStartliste);
         add(tr("Startnummern …"), kStartnummern, -1);
         break;
     case Ablaufschritt::Rundenermittlung:
         add(tr("Rundenunterlagen (alles)"), kRundenpaket, ri); // eine Vorschau, ein Druck
         if (r && (istAuswahlrunde(*r) || r->einzelvortrag)) { // sonst wird nicht gelost
-            mehr(Liste::AuslosungGruppen, ri);
-            mehr(Liste::AuslosungPaare, ri);
+            liste(Liste::AuslosungGruppen, ri);
+            liste(Liste::AuslosungPaare, ri);
         }
-        mehr(ajs ? Liste::AjsZettel : Liste::Wertungsrichterzettel, ri);
-        mehr(Liste::Vorstellungsliste, ri);
+        liste(ajs ? Liste::AjsZettel : Liste::Wertungsrichterzettel, ri);
+        liste(Liste::Vorstellungsliste, ri);
         if (ri > 0)
             add(starterText(*m_k.v, *t, tr("Ausgeschiedene Paare (vorige Runde)")), static_cast<int>(Liste::AusgeschiedenePaare),
-                ri - 1, true);
+                ri - 1);
         break;
     case Ablaufschritt::Wertung:
         liste(ajs ? Liste::AjsEinzelwertungen : Liste::Wertungen, ri);
-        mehr(ajs ? Liste::AjsZettel : Liste::Wertungsrichterzettel, ri);
+        liste(ajs ? Liste::AjsZettel : Liste::Wertungsrichterzettel, ri);
         break;
     case Ablaufschritt::Qualifikation:
         liste(Liste::QualifiziertePaare, ri);
-        mehr(Liste::AusgeschiedenePaare, ri);
-        mehr(Liste::Wertungen, ri);
-        mehr(Liste::Qualifikationsuebersicht);
+        liste(Liste::AusgeschiedenePaare, ri);
+        liste(Liste::Wertungen, ri);
+        liste(Liste::Qualifikationsuebersicht);
         break;
     case Ablaufschritt::Endrundenergebnis:
         liste(Liste::Ergebnisliste);
-        mehr(Liste::Wertungstabelle);
+        liste(Liste::Wertungstabelle);
         liste(Liste::Siegerehrungsliste);
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i) {
             liste(Liste::StichrundenZettel, i);
@@ -2255,18 +2268,19 @@ void AblaufSeite::fuelleUnterlagen()
         break;
     case Ablaufschritt::Turnierende:
         add(tr("Unterlagenpaket (alles)"), kPaket, -1); // das Übliche zuerst, Einzelnes darunter
-        mehr(Liste::Turnierbericht);
-        mehr(Liste::Ergebnisliste);
-        mehr(Liste::Siegerehrungsliste);
-        mehr(Liste::StartlisteMitErgebnis);
-        mehr(Liste::WertungstabelleGesamt);
-        mehr(Liste::Qualifikationsuebersicht);
-        mehr(Liste::Deckblatt);
+        liste(Liste::Turnierbericht);
+        liste(Liste::Ergebnisliste);
+        liste(Liste::Siegerehrungsliste);
+        liste(Liste::StartlisteMitErgebnis);
+        liste(Liste::WertungstabelleGesamt);
+        liste(Liste::Qualifikationsuebersicht);
+        liste(Liste::Deckblatt);
         for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
-            mehr(Liste::Stichrundenwertung, i);
+            liste(Liste::Stichrundenwertung, i);
         add(tr("Urkunden …"), kUrkunden, -1);
         break;
     }
+    m_webseiten->setVisible(t->ablauf.schritt == Ablaufschritt::Turnierende);
     if (neu == m_unterlagen)
         return; // Knöpfe stehen lassen (Tastaturfokus)
     m_unterlagen = neu;
@@ -2276,14 +2290,8 @@ void AblaufSeite::fuelleUnterlagen()
         b->deleteLater();
     }
     auto *felder = static_cast<QVBoxLayout *>(m_unterlagenFeld->layout());
-    QMenu *menue = m_weitere->menu();
-    menue->clear();
     int stelle = 0;
     for (const Unterlage &u : std::as_const(m_unterlagen)) {
-        if (u.weitere) {
-            connect(menue->addAction(u.name), &QAction::triggered, this, [this, u] { druckeUnterlage(u); }, Qt::QueuedConnection);
-            continue;
-        }
         auto *b = knopf(u.name, m_unterlagenFeld);
         setzeDrucksymbol(b);
         b->setToolTip(tr("Öffnet die Vorschau; dort drucken oder als PDF speichern."));
@@ -2297,29 +2305,13 @@ void AblaufSeite::fuelleUnterlagen()
         felder->insertWidget(stelle++, b);
         b->show();
     }
-    if (!menue->isEmpty())
-        menue->addSeparator();
-    auto *plan = menue->addAction(tr("Ablaufplan …"));
-    plan->setObjectName(QStringLiteral("ablaufplanTurnier"));
-    connect(plan, &QAction::triggered, this, [this] {
-        if (!turnier())
-            return;
-        auto *d = new AblaufplanAnsicht(*m_k.v, m_turnier, this);
-        d->setAttribute(Qt::WA_DeleteOnClose);
-        d->show();
-    });
-    auto *web = menue->addAction(tr("Webseiten für dieses Turnier …"));
-    web->setObjectName(QStringLiteral("webseitenTurnier"));
-    connect(web, &QAction::triggered, this, [this] {
-        if (m_k.htmlExport && turnier())
-            m_k.htmlExport(m_turnier);
-    });
 }
 
 QList<QPushButton *> AblaufSeite::unterlagenKnoepfe() const
 {
     QList<QPushButton *> l = m_unterlagenFeld->findChildren<QPushButton *>(Qt::FindDirectChildrenOnly);
-    l.removeOne(m_weitere);
+    l.removeOne(m_ablaufplan);
+    l.removeOne(m_webseiten);
     return l;
 }
 

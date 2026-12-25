@@ -2,8 +2,8 @@
 // nach dem anderen von der Prüfung vor dem Start bis zum Turnierende, für ein
 // Einzelturnier mit Papierwertung. Oben Turnier, Runde und Schritt; unten
 // „Zurück“ (reine Navigation), „Sonderfall …“ (Menü mit allem Seltenen), der
-// Stand in einer Zeile und „Weiter“. Rechts die üblichen Unterlagen des
-// Schritts (jede öffnet die Vorschau), der Rest unter „Weitere …“. Die Steuerung steckt in kern/ablauf (ohne Oberfläche); die
+// Stand in einer Zeile und „Weiter“. Rechts alle Unterlagen des
+// Schritts (jede öffnet die Vorschau). Die Steuerung steckt in kern/ablauf (ohne Oberfläche); die
 // Seite zeigt sie an und fragt nach, wo etwas ersetzt würde. Der Stand liegt
 // im Turnier (Turnier::ablauf) und wird mit der Veranstaltung gespeichert.
 #pragma once
@@ -216,7 +216,6 @@ public:
         QString name;
         int code = 0;   // Liste oder Sonderfall (Startnummern, Urkunden, Paket)
         int runde = -1; // Runde bzw. Stichrunde, -1: Turnier
-        bool weitere = false; // im Menü „Weitere …“ statt als Knopf
         bool operator==(const Unterlage &) const = default;
     };
     void druckeUnterlage(const Unterlage &u);
@@ -251,8 +250,7 @@ public:
     QPushButton *laeuftKnopf() const { return m_laeuft; } // Startsignal für den Zeitplan
     QLabel *laufText() const { return m_laufText; }
     const QList<Unterlage> &unterlagen() const { return m_unterlagen; }
-    QList<QPushButton *> unterlagenKnoepfe() const; // ohne „Weitere …“
-    QPushButton *weitereKnopf() const { return m_weitere; }
+    QList<QPushButton *> unterlagenKnoepfe() const; // nur die Listen, ohne Ablaufplan und Webseiten
     QLabel *startwarnung() const { return m_warnung; } // roter Kasten (kern/ablauf.h, startwarnungen)
     QPushButton *wrEincheckenKnopf() const { return m_wrEinchecken; }
     QTableWidget *checkinTabelle() const { return m_checkin; }
@@ -384,7 +382,7 @@ private:
     std::optional<std::mt19937> m_losung; // nur mit setzeStartwert
 
     QLabel *m_kopf, *m_leiste, *m_status, *m_hinweise;
-    QPushButton *m_sonderfall = nullptr, *m_weitere = nullptr;
+    QPushButton *m_sonderfall = nullptr, *m_ablaufplan = nullptr, *m_webseiten = nullptr;
     QMenu *m_sonderMenue = nullptr;
     QAction *m_ausfall = nullptr; // „Turnier fällt aus …“ bzw. „Ausfall zurücknehmen …“
     QPushButton *m_wrZuteilen; // Reparaturaktion neben dem Blocker (B3)
