@@ -522,7 +522,7 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
         return nicht(satz("AJS-Verfahren „%1“ ist in diesem Programm nicht umgesetzt.", g.verfahren));
     if (istAjsRunde(r))
         return true;
-    if (!ohneWertungen(r) || std::any_of(r.kreuzsummen.begin(), r.kreuzsummen.end(), [](int summe) { return summe >= 0; }))
+    if (!ohneWertungen(r) || !r.zettelsummen.empty() || std::any_of(r.kreuzsummen.begin(), r.kreuzsummen.end(), [](int summe) { return summe >= 0; }))
         return nicht(satz("In der Runde sind schon Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden."));
     r.verfahren = Wertungsverfahren::Ajs;
     r.schnappschuss = {}; // Auswertung gewechselt: Schnappschuss neu (Schritt 6)

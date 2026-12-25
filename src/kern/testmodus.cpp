@@ -3,6 +3,7 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/eingabemaske.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
 #include "kern/stammdaten.h"
@@ -95,6 +96,30 @@ int fuelleAjs(Runde &r, int taenze, const std::vector<int> &richter, Zufallswert
     return neu;
 }
 
+int fuelleZettelsummen(Turnier &t, Runde &r, int taenze, const std::vector<int> &richter, Zufallswertung &z)
+{
+    int neu = 0;
+    for (int id : richter) {
+        std::vector<int> summen(r.startnummern.size(), 0);
+        for (int d = 0; d < taenze; ++d) {
+            std::vector<int> paare;
+            for (int s = 0; s < static_cast<int>(r.startnummern.size()); ++s)
+                if (!feldDurchAusfall(r, d, s))
+                    paare.push_back(s);
+            const auto folge = z.reihenfolge(paare);
+            for (std::size_t i = 0; i < folge.size() && static_cast<int>(i) < r.zuQualifizieren; ++i)
+                ++summen[static_cast<std::size_t>(folge[i])];
+        }
+        for (std::size_t s = 0; s < summen.size(); ++s)
+            if (zettelsumme(r, id, r.startnummern[s]) < 0) {
+                r.zettelsummen.push_back({id, r.startnummern[s], summen[s]});
+                ++neu;
+            }
+    }
+    rechneZettelsummen(t, r);
+    return neu;
+}
+
 int fuelleKreuzsummen(Runde &r, int taenze, int richter, Zufallswertung &z)
 {
     std::vector<int> summen(r.startnummern.size(), 0);
@@ -135,6 +160,8 @@ int fuelleRundeZufaellig(Turnier &t, int ri, unsigned startwert)
     if (art == Erfassungsart::AjsWerte)
         return fuelleAjs(r, static_cast<int>(taenze), richter, z);
     const bool kreuze = art == Erfassungsart::Kreuze;
+    if (kreuze && r.eingabeart == Eingabeart::Kreuzsumme && r.maske == Eingabemaske::Summenzettel)
+        return fuelleZettelsummen(t, r, static_cast<int>(taenze), richter, z);
     if (kreuze && r.eingabeart == Eingabeart::Kreuzsumme)
         return fuelleKreuzsummen(r, static_cast<int>(taenze), static_cast<int>(richter.size()), z);
 

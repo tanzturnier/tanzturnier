@@ -40,6 +40,8 @@ void ersetzeInRunden(Turnier &t, int alt, int neu)
             a.startnummer = a.startnummer == alt ? neu : a.startnummer;
         for (auto &l : r.lifts)
             l.startnummer = l.startnummer == alt ? neu : l.startnummer;
+        for (auto &z : r.zettelsummen)
+            z.startnummer = z.startnummer == alt ? neu : z.startnummer;
         for (auto &s : r.schrittvermerke)
             s.startnummer = s.startnummer == alt ? neu : s.startnummer;
         for (auto &w : r.ajs.wertungen)
@@ -359,6 +361,7 @@ void entferneMeldung(Turnier &t, int starterId)
         // Sonst erbt sie, wer die Nummer danach bekommt.
         const auto weg = [&](const auto &x) { return x.startnummer == nummer; };
         std::erase_if(r.schrittvermerke, weg);
+        std::erase_if(r.zettelsummen, weg);
         std::erase_if(r.ajs.wertungen, weg);
         std::erase_if(r.ajs.abzuege, weg);
         const auto p = std::find(r.startnummern.begin(), r.startnummern.end(), nummer);

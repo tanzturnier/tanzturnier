@@ -519,6 +519,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
                 continue;
             }
             if (std::ranges::count(r->erfassteZettel, wr)
+                || std::ranges::count(r->erfassteTanzzettel, wr, &Tanzzettel::wertungsrichterId)
                 || std::ranges::any_of(r->lifts, [wr](const auto &l) { return l.wertungsrichterId == wr; }))
                 return tr("Für diesen Zettel liegt bereits eine Wertung vor.");
             for (const auto &tanz : r->wertungen)
