@@ -1,4 +1,5 @@
 #include "ablaufseite.h"
+#include "app/liveexport.h"
 
 #include "anzeigenamen.h"
 #include "sprache.h"
@@ -1610,6 +1611,14 @@ bool AblaufSeite::frage(const QString &titel, const QString &text, const QString
     auto *eltern = const_cast<AblaufSeite *>(this);
     return verb.isEmpty() ? Systemmeldung::question(eltern, titel, text) == QMessageBox::Yes
                           : Systemmeldung::bestaetige(eltern, titel, text, verb);
+}
+
+QString AblaufSeite::netzhinweis() const
+{
+    const auto e = m_k.v ? ladeExportEinstellungen(*m_k.v) : std::nullopt;
+    if (!e || !e->live || !e->hochladen)
+        return {};
+    return QStringLiteral("\n\n") + tr("Das Endergebnis geht damit ins Internet. Bitte erst nach der Siegerehrung.");
 }
 
 AblaufSeite::Gleichstandwahl AblaufSeite::frageGleichstand(const QString &titel, const QString &text) const
@@ -3505,8 +3514,13 @@ bool AblaufSeite::testAjsFolgerunde()
     // Übliche Feldgrößen (ajsRundentyp): 24, 12, sonst Finale.
     const Phase *schnitt = punkteschnittphase(*t, t->ablauf.runde, regeln);
     const int ziel = schnitt ? punkteschnittVorschlag(*schnitt, n) : n > 28 ? 24 : n > 14 ? 12 : regeln.regeln.runden.endrundePaare;
-    AjsRundenDialog d(*m_k.v, *t, t->ablauf.runde, regeln, this, AjsDialogSeite::Ergebnis); // wird nicht angezeigt
-    return d.legeFolgerundeAn(std::min(ziel, n), 1) && uebernehmeAjs(d);
+    // Gleichstand an der Grenze: alle weiter; sprengt das die Höchstzahl im Finale, keines der gleichstehenden Paare.
+    for (const int alle : {1, 0}) {
+        AjsRundenDialog d(*m_k.v, *t, t->ablauf.runde, regeln, this, AjsDialogSeite::Ergebnis); // wird nicht angezeigt
+        if (d.legeFolgerundeAn(std::min(ziel, n), alle))
+            return uebernehmeAjs(d);
+    }
+    return false;
 }
 
 bool AblaufSeite::laufeBisEndrunde()
@@ -3544,8 +3558,14 @@ bool AblaufSeite::laufeBisEndrunde()
         case Ablaufschritt::Wertung:
             testWertung();
             r = runde();
-            if (r && istAjsRunde(*r) && weiterGesperrt(*m_k.v, *turnier(), kontext()).empty())
+            if (r && istAjsRunde(*r) && istAuswahlrunde(*r) && weiterGesperrt(*m_k.v, *turnier(), kontext()).empty()) {
                 weitergegangen = testAjsFolgerunde();
+                if (!weitergegangen) { // „Weiter“ öffnete hier den AJS-Dialog mitten im Durchlauf
+                    meldung(tr("Testmodus"), tr("Angehalten: Wegen Punktgleichheit an der Grenze ist die übliche Paarzahl nicht möglich. "
+                                                "Bitte die nächste Runde von Hand anlegen."));
+                    return false;
+                }
+            }
             break;
         case Ablaufschritt::Qualifikation:
             testSchnitt();
@@ -4757,7 +4777,7 @@ bool AblaufSeite::weiter()
         break;
     case Ablaufschritt::Turnierende:
         if (!frage(tr("Turnier abschließen"), tr("Das Turnier abschließen? Korrekturen sind danach nur über "
-                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk)."), tr("Turnier abschließen")))
+                                                 "„Turnier wieder öffnen“ möglich (mit Vermerk).") + netzhinweis(), tr("Turnier abschließen")))
             return false;
         schliesseTurnierAb(*t, jetzt());
         vermerke(*t, jetzt(), "Abschluss", satz("Turnier abgeschlossen."));
@@ -4783,7 +4803,7 @@ bool AblaufSeite::schliesseTrotzdemAb(const QString &begruendung)
                (offen.size() == 1 ? tr("1 Punkt ist noch offen.") : tr("%1 Punkte sind noch offen.").arg(offen.size()))
                    + QStringLiteral(" ")
                    + tr("Das Turnier trotzdem abschließen? Die offenen Punkte und die Begründung werden im "
-                        "Turnierbericht vermerkt; Korrekturen danach nur über „Turnier wieder öffnen“."),
+                        "Turnierbericht vermerkt; Korrekturen danach nur über „Turnier wieder öffnen“.") + netzhinweis(),
                tr("Trotzdem abschließen")))
         return false;
     if (!schliesseTurnierTrotzdemAb(*t, jetzt(), begruendung.toStdString(), offen))

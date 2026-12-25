@@ -123,7 +123,7 @@ private:
     HtmlExportErgebnis m_ergebnis;
     QLineEdit *m_ordner, *m_titel, *m_untertitel, *m_farbe;
     QComboBox *m_umfang, *m_auswahl, *m_farbschema, *m_sprache;
-    QCheckBox *m_nurGeaenderte, *m_wertungen, *m_vereine, *m_nichtDurchgefuehrt, *m_ausgefalleneWeg, *m_suchmaschinen;
+    QCheckBox *m_nurGeaenderte, *m_wertungen, *m_vereine, *m_nichtDurchgefuehrt, *m_ausgefalleneWeg, *m_suchmaschinen, *m_paarlisten;
     QCheckBox *m_formatHtml, *m_formatText, *m_live;
     QLabel *m_liveStand;
     std::array<std::array<QCheckBox *, 3>, 5> m_phasen{};
@@ -138,14 +138,14 @@ private:
     QGroupBox *m_hochladen = nullptr;
     QComboBox *m_protokoll = nullptr;
     QLineEdit *m_server = nullptr, *m_benutzer = nullptr, *m_kennwort = nullptr, *m_verzeichnis = nullptr,
-              *m_schluessel = nullptr, *m_webadresse = nullptr;
+              *m_schluessel = nullptr, *m_webadresse = nullptr, *m_unterverzeichnis = nullptr;
     QSpinBox *m_port = nullptr;
     QCheckBox *m_anhaengen = nullptr, *m_kennwortMerken = nullptr;
     QLabel *m_zielAnzeige = nullptr, *m_hostAnzeige = nullptr, *m_hochladenStand = nullptr;
     QWidget *m_schluesselZeile = nullptr;
     QWidget *m_erweitert = nullptr; // Port, Schlüsseldatei, Identität
     QPushButton *m_ansehen = nullptr, *m_linkKopieren = nullptr, *m_vomServer = nullptr;
-    bool m_laedtHoch = false;
+    bool m_laedtHoch = false, m_entfernt = false; // Hochladen bzw. „Vom Server nehmen“ läuft
     QPushButton *m_testen = nullptr, *m_hostVergessen = nullptr, *m_abbrechen = nullptr;
     QThreadPool m_pool;              // ein Thread für Netzarbeit, nie im Thread der Oberfläche
     std::atomic<bool> m_abbruch{false};
