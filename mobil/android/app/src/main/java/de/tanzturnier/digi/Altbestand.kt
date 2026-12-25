@@ -13,7 +13,7 @@ import org.json.JSONTokener
  * Was dort noch nicht übertragen war, zieht beim ersten Öffnen desselben Rechners einmal um. Gegenstück: mobil/ios/Digi/Altbestand.swift.
  */
 object Altbestand {
-    private const val WARTEN_MS = 4_000L
+    private const val WARTEN_MS = 20_000L // alte Geräte brauchen für den ersten Start der WebView über 5 s; danach beginnt die Wertung ohne den Altbestand
 
     /** Nur Ungesendetes; was die Dateiablage schon kennt, bleibt. Dazu die Sitzung, damit keine neue PIN nötig ist. */
     fun uebernimm(alt: Map<String, String>, ablage: Ablage, rechner: String): Int {
