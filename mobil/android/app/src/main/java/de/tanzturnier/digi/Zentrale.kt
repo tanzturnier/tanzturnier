@@ -104,7 +104,7 @@ interface Umgebung {
     fun merkeBindung(b: Besitzer?, geloest: Set<String>)
     fun merkeName(name: String)
     fun merkeWertung(r: Rechner?)
-    fun oeffneSeite(r: Rechner, schein: String?)
+    fun oeffneWertung(r: Rechner, schein: String?)
     fun zeigeStart()
     fun holeAuftrag()
     fun pinErgebnis(e: PinErgebnis)
@@ -146,7 +146,8 @@ class Zentrale(
     }
 
     val verbunden: Boolean get() = v.values.any { it.offen }
-    fun rechnername(r: Rechner): String = v[r.schluessel]?.name?.ifEmpty { null } ?: r.adresse
+    /** Unter welcher Adresse der Rechner zuletzt antwortete; sie kann sich während der Wertung ändern. */
+    fun aktuell(r: Rechner): Rechner = v[r.schluessel]?.rechner ?: r
 
     // --- Suche ----------------------------------------------------------------------
     fun gefunden(r: Rechner, jetzt: Long) {
@@ -336,10 +337,10 @@ class Zentrale(
             beende(s, y)
         }
         meldeStand(jetzt)
-        u.oeffneSeite(t.rechner, t.schein)
+        u.oeffneWertung(t.rechner, t.schein)
     }
 
-    /** Die Seite ist fertig (oder die Turnierleitung verlässt sie): wieder mit allen sprechen. */
+    /** Die Wertung ist fertig (oder die Turnierleitung verlässt sie): wieder mit allen sprechen. */
     fun zurueck(jetzt: Long) {
         if (wertung == null) return
         wertung = null

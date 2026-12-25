@@ -1,7 +1,6 @@
 package de.tanzturnier.digi
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -11,8 +10,6 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
-import android.net.http.SslCertificate
-import android.net.http.SslError
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -28,16 +25,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.webkit.JavascriptInterface
-import android.webkit.JsResult
-import android.webkit.RenderProcessGoneDetail
-import android.webkit.SslErrorHandler
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -51,39 +38,40 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import java.io.File
+import kotlin.math.roundToInt
 
-/** Startseite und Hülle um die Digi-Seite des Turnierrechners: verbinden, festhalten, wach halten. Gewertet wird in der Seite selbst. */
+/** Startseite, Sperre und Menü der Turnierleitung; verbindet Netz, [Zentrale], [Wertung] und [Maske]. */
 class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private lateinit var einstellungen: Einstellungen
     private lateinit var sperre: Sperre
     private lateinit var wurzel: FrameLayout
-    private var web: WebView? = null
-    private var decke: View? = null            // liegt über der Webseite: Startseite oder Verbindungsfehler
+    private var decke: View? = null            // die Startseite
+    internal var wertung: Wertung? = null; private set
+    private var maske: Maske? = null
+    private lateinit var ablage: Dateiablage
+    private lateinit var texte: Texte
     private var dialog: AlertDialog? = null
     private lateinit var netz: Netz
     internal lateinit var zentrale: Zentrale
-    private var schein: String? = null         // für die nächste Anmeldung der Seite, danach verbraucht
     private var gezeigt: Startbild? = null     // steht gerade auf der Startseite
     private lateinit var pinfeld: EditText     // bleibt beim Neuzeichnen erhalten: Es wird gerade getippt
     private lateinit var meldung: TextView
     private lateinit var fuss: TextView
     private var sucheAb = 0L
     private var freigegeben = false            // Turnierleitung hat die PIN eingegeben, bis „Zurück zur Wertung“
-    private var ladefehler = false
-    private var geladen = false
     private var imVordergrund = false
     private var akku: Pair<Double, Boolean>? = null
     private val bremse = Versuchsbremse()
     private val geste = Eckgeste()
     private val takt = Handler(Looper.getMainLooper())
-    private val nochmal = Runnable { lade() }
-    private val frist = Runnable { zentrale.wertung?.let { if (!geladen && !ladefehler) meldeFehler(getString(R.string.nicht_erreichbar_text, zentrale.rechnername(it))) } }
     private val puls = object : Runnable {
         override fun run() {
             takt.postDelayed(this, PULS_MS)
             // Manche Geräte suchen nach einer Weile still nicht mehr weiter.
             if (zentrale.verbunden) sucheAb = jetzt() else if (jetzt() - sucheAb > 30_000) { sucheAb = jetzt(); netz.sucheNeu() }
             zentrale.takt(jetzt())
+            wertung?.takt()
         }
     }
     private fun jetzt() = SystemClock.elapsedRealtime()
@@ -96,7 +84,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
             val voll = i.getIntExtra(BatteryManager.EXTRA_SCALE, 0)
             if (stand < 0 || voll <= 0) return
             akku = stand.toDouble() / voll to (i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
-            meldeAkku()
+            wertung?.akku = akku?.let { (it.first * 100).roundToInt() to it.second }
         }
     }
 
@@ -130,7 +118,10 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         fuss = text("", 14f)
         netz = Netz(this, takt, this)
         zentrale = Zentrale(this, einstellungen.geheimnis, einstellungen.name, einstellungen.besitzer, einstellungen.geloest, einstellungen.wertung, jetzt())
-        if (zentrale.wertung == null) zeigeStart() else lade()
+        texte = Texte(jsonKarte(assets.open("wertung.json").use { it.readBytes().toString(Charsets.UTF_8) }).orEmpty())
+        ablage = Dateiablage(File(filesDir, "wertung"))
+        ablage.raeumeAuf(System.currentTimeMillis())
+        zentrale.wertung.let { if (it == null) zeigeStart() else oeffneWertung(it, null) }
         netz.starte()
         einstellungen.vonHand?.let { zentrale.gefunden(it, jetzt()) }
         sucheAb = jetzt()
@@ -140,13 +131,11 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     override fun onResume() {
         super.onResume()
         imVordergrund = true
-        web?.onResume()
         haltFest()
     }
 
     override fun onPause() {
         imVordergrund = false
-        web?.onPause()
         super.onPause()
     }
 
@@ -155,8 +144,14 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         takt.removeCallbacksAndMessages(null)
         dialog?.dismiss()
         unregisterReceiver(akkuEmpfaenger)
-        web?.destroy()
+        wertung?.schliesse()
         super.onDestroy()
+    }
+
+    override fun onConfigurationChanged(neu: Configuration) {
+        super.onConfigurationChanged(neu)
+        wurzel.setBackgroundColor(if (nacht()) Color.BLACK else Color.WHITE)
+        maske?.zeichne()
     }
 
     /** Sperrt ab der ersten geglückten Verbindung, danach bei jedem Start der App. */
@@ -169,7 +164,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         if (e.actionMasked == MotionEvent.ACTION_DOWN) {
             val ecke = Eckgeste.ECKE_DP * resources.displayMetrics.density
             val drin = e.x < wurzel.paddingLeft + ecke && e.y < wurzel.paddingTop + ecke
-            // Erst nach dem Loslassen öffnen, sonst bekäme die Seite kein Ende des Tipps.
+            // Erst nach dem Loslassen öffnen, sonst bekäme die Maske kein Ende des Tipps.
             if (geste.tipp(drin, SystemClock.elapsedRealtime())) takt.post { oeffneMenue() }
         }
         return super.dispatchTouchEvent(e)
@@ -214,7 +209,6 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         val punkte = buildList<Pair<Int, () -> Unit>> {
             add((if (zentrale.wertung == null) R.string.m_zu else R.string.m_weiter) to { zurueckZurWertung() })
             if (zentrale.wertung != null) {
-                add(R.string.m_neuladen to { zurueckZurWertung(); lade() })
                 add(R.string.m_verlassen to { frageVerlassen() })
             }
             if (zentrale.bindung.besitzer != null) add(R.string.m_loesen to { zentrale.loeseBindung(jetzt()); zurueckZurWertung() })
@@ -247,7 +241,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
 
     private fun frageVerlassen() = zeige(
         AlertDialog.Builder(this).setTitle(R.string.m_verlassen).setMessage(R.string.verlassen_frage)
-            .setPositiveButton(R.string.verlassen) { _, _ -> zurueckZurWertung(); verlasseSeite("") }
+            .setPositiveButton(R.string.verlassen) { _, _ -> zurueckZurWertung(); verlasseWertung("") }
             .setNegativeButton(R.string.abbrechen) { _, _ -> zurueckZurWertung() }.create(),
     )
 
@@ -298,7 +292,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     override fun merkeBindung(b: Besitzer?, geloest: Set<String>) { einstellungen.besitzer = b; einstellungen.geloest = geloest }
     override fun merkeName(name: String) { einstellungen.name = name }
     override fun merkeWertung(r: Rechner?) { einstellungen.wertung = r }
-    override fun holeAuftrag() { if (geladen) web?.evaluateJavascript("if (typeof abgleich === 'function') { abgleich(); }", null) }
+    override fun holeAuftrag() { wertung?.gleicheAb() }
 
     override fun geraet(): Nachricht {
         val (wlan, signal) = netz.wlanStand()
@@ -308,13 +302,28 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         )
     }
 
-    override fun oeffneSeite(r: Rechner, schein: String?) {
+    override fun oeffneWertung(r: Rechner, schein: String?) {
         pinfeld.text.clear()
         meldung.text = ""
+        gezeigt = null
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(wurzel.windowToken, 0)
-        this.schein = schein
         entferneDecke()
-        lade()
+        val geraetesprache = resources.configuration.locales[0].language
+        val w = Wertung(object : Wertungsumgebung {
+            override fun jetzt() = this@MainActivity.jetzt()
+            override fun anfrage(methode: String, pfad: String, koerper: Nachricht?, sitzung: String?, fertig: (Antwort) -> Unit) =
+                netz.anfrage(zentrale.aktuell(r), methode, pfad, koerper, sitzung, fertig)
+            override fun zeichne() { maske?.zeichne() }
+            override fun frage(f: Rueckfrage) { maske?.frage(f) }
+            override fun zurStartseite(text: Satz?) {
+                val t = text?.let { texte.text(if (geraetesprache == "de") "de" else "en", it) }.orEmpty()
+                takt.post { verlasseWertung(t) } // die Wertung ist noch mitten in ihrer Arbeit
+            }
+        }, ablage, r.k, einstellungen.geheimnis, geraetesprache)
+        wertung = w
+        w.akku = akku?.let { (it.first * 100).roundToInt() to it.second }
+        maske = Maske(this, w, texte, einstellungen).also { wurzel.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
+        Altbestand.hole(this, zentrale.aktuell(r).ursprung, ablage, r.k) { if (wertung === w) w.starte(schein) }
     }
 
     override fun pinErgebnis(e: PinErgebnis) {
@@ -382,126 +391,15 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
         if (tippt && pinfeld.parent != null) pinfeld.requestFocus()
     }
 
-    private fun verlasseSeite(text: String) {
-        if (zentrale.wertung == null) return
-        takt.removeCallbacks(nochmal)
-        takt.removeCallbacks(frist)
-        geladen = false
-        ladefehler = false
-        schein = null
+    private fun verlasseWertung(text: String) {
+        val w = wertung ?: return
+        w.schliesse()
+        wertung = null
+        maske?.let { wurzel.removeView(it) }
+        maske = null
         gezeigt = null
-        web?.loadUrl("about:blank")
         meldung.text = text
         zentrale.zurueck(jetzt())
-    }
-
-    /** Ruft die Digi-Seite auf, sobald sie niemanden mehr angemeldet hat (digi.js, appBruecke). */
-    private inner class Bruecke {
-        @JavascriptInterface fun zurStartseite(text: String?) { takt.post { if (geladen) verlasseSeite(text.orEmpty()) } }
-    }
-
-    // --- Webseite --------------------------------------------------------------------
-    private fun lade() {
-        takt.removeCallbacks(nochmal)
-        val a = zentrale.wertung ?: return
-        ladefehler = false
-        geladen = false
-        if (decke == null || web == null) zeigeDecke(text(getString(R.string.verbinde, zentrale.rechnername(a)), 18f))
-        (web ?: baueWeb()).loadUrl(a.seite(System.currentTimeMillis(), schein))
-        takt.removeCallbacks(frist)
-        takt.postDelayed(frist, 12_000) // auch wenn das WebView gar nichts meldet, etwa bei blockierter Umleitung
-    }
-
-    private fun meldeFehler(text: String) {
-        if (zentrale.wertung == null) return
-        ladefehler = true
-        zeigeDecke(
-            text(getString(R.string.nicht_erreichbar), 24f, true),
-            text(text, 17f),
-            knopf(R.string.erneut) { lade() },
-            text(getString(R.string.menue_hinweis), 14f),
-        )
-        takt.removeCallbacks(nochmal)
-        takt.postDelayed(nochmal, 3000)
-    }
-
-    @SuppressLint("SetJavaScriptEnabled") // die Digi-Seite ist die App; fremde Adressen lädt das WebView nicht
-    private fun baueWeb(): WebView {
-        val w = WebView(this)
-        w.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true // Entwürfe und Sitzung überstehen Netzausfall und Neustart
-            allowFileAccess = false
-            allowContentAccess = false
-            setSupportZoom(false)
-            textZoom = 100 // die Seite hat eigene Schriftstufen
-            userAgentString = "$userAgentString TanzturnierDigi/${BuildConfig.VERSION_NAME} (Android)"
-        }
-        w.addJavascriptInterface(Bruecke(), "TanzturnierApp") // geladen wird nur der Turnierrechner mit dem erwarteten Zertifikat
-        w.isLongClickable = false
-        w.setOnLongClickListener { true }
-        w.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = zentrale.wertung?.gehoertDazu(r.url.toString()) != true
-
-            override fun onReceivedError(v: WebView, r: WebResourceRequest, f: WebResourceError) {
-                val a = zentrale.wertung ?: return
-                if (r.isForMainFrame) meldeFehler(getString(R.string.nicht_erreichbar_text, zentrale.rechnername(a)))
-            }
-
-            /** Das Zertifikat hat der Rechner selbst ausgestellt: nur weiter, wenn es genau das erwartete ist. */
-            @SuppressLint("WebViewClientOnReceivedSslError")
-            override fun onReceivedSslError(v: WebView, h: SslErrorHandler, f: SslError) {
-                val a = zentrale.wertung
-                val roh = if (Build.VERSION.SDK_INT >= 29) f.certificate.x509Certificate?.encoded
-                else SslCertificate.saveState(f.certificate)?.getByteArray("x509-certificate")
-                if (a != null && a.gehoertDazu(f.url) && roh != null && sha256(roh) == a.k) { h.proceed(); return }
-                h.cancel()
-                if (a != null) meldeFehler(getString(R.string.fremd, zentrale.rechnername(a)))
-            }
-
-            override fun onReceivedHttpError(v: WebView, r: WebResourceRequest, antwort: WebResourceResponse) {
-                val a = zentrale.wertung ?: return
-                if (r.isForMainFrame) meldeFehler(getString(R.string.kein_digi, zentrale.rechnername(a)))
-            }
-
-            override fun onPageFinished(v: WebView, url: String) {
-                val a = zentrale.wertung ?: return
-                if (ladefehler || geladen || !a.gehoertDazu(url)) return
-                // Kein Fehler, aber eine fremde Seite (z. B. Anmeldung eines Gast-WLANs)?
-                v.evaluateJavascript(PRUEFUNG) { digi ->
-                    if (ladefehler || zentrale.wertung != a) return@evaluateJavascript
-                    if (digi != "1") {
-                        meldeFehler(if (digi == "0") getString(R.string.webview_alt) else getString(R.string.kein_digi, zentrale.rechnername(a)))
-                        return@evaluateJavascript
-                    }
-                    geladen = true
-                    schein = null // verbraucht
-                    entferneDecke()
-                    meldeAkku()
-                }
-            }
-
-            override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
-                // Speicher knapp oder Absturz der Seite: neu aufbauen, die App selbst läuft weiter.
-                wurzel.removeView(v)
-                v.destroy()
-                web = null
-                takt.post { lade() }
-                return true
-            }
-        }
-        w.webChromeClient = object : WebChromeClient() {
-            // Neuladen ist hier immer gewollt, Entwürfe liegen im Speicher der Seite.
-            override fun onJsBeforeUnload(v: WebView, url: String, text: String, r: JsResult): Boolean { r.confirm(); return true }
-        }
-        web = w
-        wurzel.addView(w, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        return w
-    }
-
-    private fun meldeAkku() {
-        val (stand, laedt) = akku ?: return
-        if (geladen) web?.evaluateJavascript("if (typeof setzeAkku === 'function') setzeAkku($stand, $laedt)", null)
     }
 
     // --- Bausteine ---------------------------------------------------------------------
@@ -571,10 +469,5 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
     private fun tastatur(d: AlertDialog, feld: EditText) {
         feld.requestFocus()
         d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-    }
-
-    private companion object {
-        /** 1 = Digi-Seite, 0 = Digi-Seite, aber WebView zu alt (vor Chrome 86 bliebe sie leer), sonst fremde Seite. */
-        const val PRUEFUNG = "typeof abgleich === 'function' && document.getElementById('wurzel') ? (Element.prototype.replaceChildren ? 1 : 0) : -1"
     }
 }

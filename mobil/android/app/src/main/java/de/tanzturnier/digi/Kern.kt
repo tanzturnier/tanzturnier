@@ -12,9 +12,6 @@ data class Rechner(val k: String, val p: Int, val adresse: String) {
     /** Derselbe Rechner unter mehreren Adressen (Kabel und WLAN) bleibt einer. */
     val schluessel: String get() = "$k:$p"
     val ursprung: String get() = "https://$adresse:$p"
-    /** [lauf] macht die Adresse einmalig: sonst wäre ein neuer Schein nur ein Sprung in der offenen Seite. */
-    fun seite(lauf: Long, schein: String?): String = "$ursprung/digi?app=$lauf" + (schein?.let { "#s=$it" } ?: "")
-    fun gehoertDazu(url: String): Boolean = url == ursprung || url.startsWith("$ursprung/")
     /** Eine Zeile für die Einstellungen. */
     fun alsText(): String = "$k $p $adresse"
 

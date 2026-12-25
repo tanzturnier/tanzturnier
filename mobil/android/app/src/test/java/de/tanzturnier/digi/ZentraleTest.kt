@@ -19,7 +19,7 @@ class ZentraleTest {
         override fun merkeBindung(b: Besitzer?, geloest: Set<String>) { besitzer = b; this.geloest = geloest.toSet() }
         override fun merkeName(name: String) { log += "name $name" }
         override fun merkeWertung(r: Rechner?) { wertung = r }
-        override fun oeffneSeite(r: Rechner, schein: String?) { log += "seite ${r.adresse} $schein" }
+        override fun oeffneWertung(r: Rechner, schein: String?) { log += "seite ${r.adresse} $schein" }
         override fun zeigeStart() {}
         override fun holeAuftrag() { log += "auftrag" }
         override fun pinErgebnis(e: PinErgebnis) { pin = e }

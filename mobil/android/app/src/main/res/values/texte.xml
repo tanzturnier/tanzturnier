@@ -5,10 +5,7 @@
     <string name="verbinden">Verbinden</string>
     <string name="adresse_ungueltig">Das ist keine Adresse eines Turnierrechners. Erwartet wird etwas wie 192.168.1.20:8190.</string>
     <string name="verbinde">Verbinde mit %1$s …</string>
-    <string name="nicht_erreichbar">Digitale Wertung nicht verfügbar</string>
     <string name="nicht_erreichbar_text">%1$s antwortet nicht. WLAN prüfen. Die App versucht es von selbst weiter.</string>
-    <string name="kein_digi">Unter %1$s läuft keine digitale Wertung. Adresse prüfen.</string>
-    <string name="erneut">Jetzt versuchen</string>
     <string name="menue_hinweis">Turnierleitung: fünfmal kurz oben links tippen, um das Menü zu öffnen.</string>
     <string name="pin">PIN</string>
     <string name="pin_eingeben">Freigabe-PIN eingeben</string>
@@ -18,10 +15,8 @@
     <string name="abbrechen">Abbrechen</string>
     <string name="menue">Menü der Turnierleitung</string>
     <string name="m_weiter">Zurück zur Wertung</string>
-    <string name="m_neuladen">Seite neu laden</string>
     <string name="m_ohne">Sperre abschalten</string>
     <string name="m_mit">Sperre einschalten</string>
-    <string name="webview_alt">Die Komponente „Android System WebView“ auf diesem Gerät ist zu alt. Bitte im Play Store oder über ein Systemupdate aktualisieren.</string>
     <string name="m_beenden">App beenden</string>
     <string name="m_entfernen">Vereinsgerät-Einrichtung entfernen …</string>
     <string name="entfernen_frage">Danach kann die App das Gerät nicht mehr vollständig sperren und lässt sich normal deinstallieren. Zum erneuten Einrichten muss das Gerät wieder an einen Rechner.</string>
@@ -47,5 +42,4 @@
     <string name="fest_bei">Fest gebunden an %1$s</string>
     <string name="unbekannt">–</string>
     <string name="fuss">Digi %1$s\nIP %2$s · WLAN %3$s · Signal %4$s</string>
-    <string name="fremd">%1$s hat sich nicht als der erwartete Turnierrechner ausgewiesen. Bitte die Turnierleitung rufen.</string>
 </resources>

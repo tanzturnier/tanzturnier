@@ -400,6 +400,12 @@ void Webserver::routenDigi()
                      k.remove(QStringLiteral("_entwurf"));
                      return jsonAntwort(m_digi.sendeAb(sitzungAus(a), freigabe, k));
                  });
+    // Eine App, die eine andere Fassung der Schnittstelle spricht, erfährt die hiesige und kann sagen, welche Seite zu alt ist.
+    const auto andereVersion = [](const QString &, const HttpAnfrage &) {
+        return jsonAntwort({404, QJsonObject{{"fehler", "version"}, {"version", kDigiSchnittstelle}}});
+    };
+    m_http.route(QStringLiteral("/api/digi/<arg>/anmelden"), Methode::Post, andereVersion);
+    m_http.route(QStringLiteral("/api/digi/<arg>/auftrag"), Methode::Get, andereVersion);
 
     // Turnierrechner (nur lokal)
     m_http.route(QStringLiteral("/api/digi/v1/verwaltung/status"), Methode::Get, [this](const HttpAnfrage &a) {

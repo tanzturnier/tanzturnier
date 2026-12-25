@@ -1,0 +1,273 @@
+// Regeln einer Wertung ohne Android und ohne Netz: Runde und Bogen wie in /api/digi/v1/auftrag, gültige Kreuzzahl, Plätze,
+// Bestätigung, AJS, Unterschrift, Prüfsumme (docs/digitale-wertung.md). Vorlage: src/server/web/digi/digi.js.
+// Gegenstück: mobil/ios/Digi/Regeln.swift, gleiche Regeln; gemeinsame Testfälle: tests/digi-regeln.json.
+package de.tanzturnier.digi
+
+import java.security.MessageDigest
+import kotlin.math.hypot
+
+/** Ein Text der Wertungsmaske: Schlüssel aus mobil/gemeinsam/wertung.json, eingesetzte Werte, davor bei Bedarf der Tanz. */
+class Satz(val schluessel: String, vararg w: Any) {
+    val werte = w.toList()
+    var tanz: Tanz? = null; private set
+    fun bei(t: Tanz) = Satz(schluessel, *werte.toTypedArray()).also { it.tanz = t }
+    override fun equals(other: Any?) = other is Satz && schluessel == other.schluessel && werte == other.werte && tanz == other.tanz
+    override fun hashCode() = schluessel.hashCode()
+}
+
+// Lesen von JSON: Was fehlt oder nicht passt, wird leer.
+internal fun zahl(x: Any?): Int? = (x as? Number)?.toInt()
+internal fun wort(x: Any?): String = x as? String ?: ""
+internal fun liste(x: Any?): List<Any?> = x as? List<*> ?: emptyList<Any?>()
+internal fun zahlen(x: Any?): List<Int> = liste(x).mapNotNull { zahl(it) }
+internal fun tafel(x: Any?): List<List<Int>> = liste(x).map { zahlen(it) }
+@Suppress("UNCHECKED_CAST")
+internal fun karte(x: Any?): Nachricht? = x as? Nachricht
+
+data class Tanz(val name: String, val nameEn: String, val gruppen: List<List<Int>>, val ausgefallen: Set<Int>, val stand: Int?) {
+    constructor(n: Nachricht?) : this(wort(n?.get("name")), wort(n?.get("nameEn")), tafel(n?.get("gruppen")), zahlen(n?.get("ausgefallen")).toSet(), zahl(n?.get("stand")))
+}
+
+class AjsVorgabe(n: Nachricht) {
+    data class Komponente(val kuerzel: String, val name: String)
+    val verfahren = wort(n["verfahren"])
+    val min = zahl(n["min"]) ?: 0
+    val max = zahl(n["max"]) ?: 0
+    val schritt = zahl(n["schritt"]) ?: 0
+    val solo = n["solo"] == true
+    val nurPraesentation = n["nurPraesentation"] == true
+    /** Je Wert die Komponenten, die er umfasst. */
+    val komponenten: List<List<Komponente>> = liste(n["komponentenNamen"]).map { w -> liste(w).mapNotNull { karte(it) }.map { Komponente(wort(it["kuerzel"]), wort(it["name"])) } }
+        .ifEmpty { liste(n["komponenten"]).map { listOf(Komponente(wort(it), "")) } }
+}
+
+/** Eine freigegebene Runde, bei absoluter Wertung ein einzelner Tanz. */
+class Runde(n: Nachricht) {
+    val freigabe = wort(n["freigabe"])
+    val turnierId = zahl(n["turnierId"]) ?: 0
+    val runde = zahl(n["runde"]) ?: 0
+    val tanz = zahl(n["tanz"])
+    val passt = n["passt"] == true
+    val fertig = n["rundeFertig"] == true
+    val art = wort(n["art"])
+    val turnier = wort(n["turnier"])
+    val turnierEn = wort(n["turnierEn"])
+    val name = wort(n["rundenName"])
+    val nameEn = wort(n["rundenNameEn"])
+    val starter = wort(n["starter"])
+    val starterEn = wort(n["starterEn"])
+    val startnummern = zahlen(n["startnummern"])
+    val taenze = liste(n["taenze"]).map { Tanz(karte(it)) }
+    val kreuzvorgabe = zahl(n["kreuzvorgabe"]) ?: 0
+    val ajs = karte(n["ajs"])?.let { AjsVorgabe(it) }
+    val unterschrift = n["unterschrift"] == true
+    val taenzeGesamt = zahl(n["taenzeGesamt"]) ?: 0
+    val uhrRest = zahl(karte(n["uhr"])?.get("restMs"))
+    /** Stand des Bogens am Turnierrechner. */
+    val bogen = karte(n["bogen"])
+
+    val istAjs get() = art == "ajs"
+    val istPlaetze get() = art == "plaetze"
+    val istKreuze get() = art == "kreuze"
+
+    /** false: Diese Fassung der App kann die Runde nicht richtig anzeigen und zeigt sie deshalb gar nicht. */
+    val bekannt get() = startnummern.isNotEmpty() && taenze.isNotEmpty() && when (art) {
+        "kreuze", "plaetze" -> true
+        "ajs" -> ajs != null && ajs.verfahren == "ajs-3" && ajs.max > ajs.min && taenze.size == 1
+        else -> false
+    }
+
+    /** Dieselben Starter und Tänze in derselben Reihenfolge? */
+    val abdruck get() = "$art|${startnummern.joinToString(",")}|${taenze.joinToString(",") { it.name }}"
+    fun spalte(nr: Int) = startnummern.indexOf(nr)
+    fun leererBogen(): Bogen {
+        val zeilen = if (istAjs) 1 else taenze.size
+        fun leer(n: Int) = MutableList(n) { MutableList(startnummern.size) { if (istAjs) -1 else 0 } }
+        return Bogen(leer(zeilen), leer(if (ajs?.solo == true) 1 else 0))
+    }
+}
+
+/** Die eigene Wertung einer Runde, wie sie auf dem Gerät liegt. */
+class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<MutableList<Int>> = mutableListOf()) {
+    var revision = 0
+    var gesendet = 0            // zuletzt quittierte Revision
+    var abgesendet = false      // vom Turnierrechner quittiert
+    var ausstehend = false      // abgesendet, Quittung fehlt noch
+    var bestaetigt = false      // trotz abweichender Kreuzzahl
+    var verworfen = 0
+    var fest = listOf<Int>()    // Kreuze, Plätze: je Tanz der bestätigte Stand; AJS: je Starter 1
+    var unterschrift = listOf<List<Int>>()
+    var kurz = ""
+    var wdsf: Int? = null       // Prüfsumme des Turnierrechners
+    // Zu welcher Runde er gehört, falls sie unter neuer Kennung wiederkommt.
+    var turnierId = 0
+    var runde = 0
+    var tanz: Int? = null
+    var abdruck = ""
+
+    /** Etwas, das der Turnierrechner noch nicht hat. */
+    val offen get() = ausstehend || (!abgesendet && revision > gesendet)
+
+    fun gehoertZu(r: Runde) { turnierId = r.turnierId; runde = r.runde; tanz = r.tanz; abdruck = r.abdruck }
+    fun passtZu(r: Runde): Boolean {
+        fun gleich(t: List<List<Int>>, zeilen: Int) = t.size == zeilen && t.all { it.size == r.startnummern.size }
+        return gleich(werte, if (r.istAjs) 1 else r.taenze.size) && (r.ajs?.solo != true || gleich(werte2, 1))
+    }
+
+    fun alsJson(): Nachricht = mapOf(
+        "werte" to werte, "werte2" to werte2, "revision" to revision, "gesendet" to gesendet, "abgesendet" to abgesendet, "ausstehend" to ausstehend,
+        "bestaetigt" to bestaetigt, "verworfen" to verworfen, "fest" to fest, "unterschrift" to unterschrift, "kurz" to kurz, "wdsf" to wdsf,
+        "turnierId" to turnierId, "runde" to runde, "tanz" to tanz, "abdruck" to abdruck,
+    )
+
+    companion object {
+        fun lies(n: Nachricht): Bogen = Bogen(kopie(tafel(n["werte"])), kopie(tafel(n["werte2"]))).apply {
+            revision = zahl(n["revision"]) ?: 0
+            gesendet = zahl(n["gesendet"]) ?: 0
+            abgesendet = n["abgesendet"] == true
+            ausstehend = n["ausstehend"] == true
+            bestaetigt = n["bestaetigt"] == true
+            verworfen = zahl(n["verworfen"]) ?: 0
+            fest = zahlen(n["fest"])
+            unterschrift = tafel(n["unterschrift"])
+            kurz = wort(n["kurz"])
+            wdsf = zahl(n["wdsf"])
+            turnierId = zahl(n["turnierId"]) ?: 0
+            runde = zahl(n["runde"]) ?: 0
+            tanz = zahl(n["tanz"])
+            abdruck = wort(n["abdruck"])
+        }
+        private fun kopie(t: List<List<Int>>) = t.map { it.toMutableList() }.toMutableList()
+    }
+
+    /**
+     * Gleicht mit dem Stand des Turnierrechners ab. true: Er hat den abgesendeten Bogen zur Korrektur geöffnet.
+     * Was hier neuer ist oder gerade abgesendet wird, bleibt.
+     */
+    fun gleicheAb(r: Runde): Boolean {
+        val s = r.bogen
+        val sRevision = zahl(s?.get("revision")) ?: 0
+        // Der Rechner weiß weniger, als er quittiert hat (Neustart, bevor der Stand auf der Platte war): noch einmal senden.
+        if (!abgesendet && !ausstehend && gesendet > sRevision) gesendet = sRevision
+        if (s == null || ausstehend) return false
+        val sAbgesendet = s["abgesendet"] == true
+        val sVerworfen = zahl(s["verworfen"]) ?: 0
+        val neu = lies(s)
+        val leer = r.leererBogen()
+        fun nimm() {
+            val passt = neu.passtZu(r)
+            werte = if (passt) neu.werte else leer.werte // ohne Bogen schickt der Rechner bei AJS eine leere Zeile
+            werte2 = if (passt && neu.werte2.isNotEmpty()) neu.werte2 else leer.werte2
+            revision = sRevision
+            gesendet = sRevision
+        }
+        if (sRevision >= revision || sAbgesendet) { nimm(); if ("fest" in s) fest = neu.fest }
+        if (sVerworfen > verworfen) { nimm(); fest = emptyList(); verworfen = sVerworfen }
+        if (sAbgesendet) { abgesendet = true; return false }
+        if (!abgesendet) return false
+        abgesendet = false // alles wieder offen, danach neu unterschreiben
+        fest = emptyList()
+        unterschrift = emptyList()
+        return true
+    }
+}
+
+data class Kreuzstand(val n: Int, val v: Int) {
+    val ok get() = if (v > 0) n == v else n > 0
+    val abweichend get() = v > 0 && n != v
+    val zuViele get() = v > 0 && n > v
+}
+data class Platzstand(val n: Int, val vergeben: Int, val doppelt: List<Int>, val fehlt: List<Int>) {
+    val ok get() = doppelt.isEmpty() && fehlt.isEmpty()
+}
+/** Ein Eingabefeld der absoluten Wertung; [zweiter] = zweite Komponente im Solotanz. */
+data class AjsFeld(val nr: Int, val zweiter: Boolean = false)
+
+object Regeln {
+    const val FELD_B = 1000 // Unterschriftsfeld wie am Turnierrechner geprüft
+    const val FELD_H = 300
+    const val MAX_STRICHE = 150
+    const val MAX_ZAHLEN = 7000
+
+    fun kreuzStand(r: Runde, b: Bogen, i: Int) = Kreuzstand(b.werte[i].count { it == 1 }, r.kreuzvorgabe)
+
+    /** Ausgefallene bekommen keinen Platz; die übrigen teilen sich 1 bis n (wie am Turnierrechner). */
+    fun platzStand(r: Runde, b: Bogen, i: Int): Platzstand {
+        val aus = r.taenze[i].ausgefallen
+        val werte = b.werte[i].filterIndexed { s, _ -> r.startnummern[s] !in aus }
+        val alle = 1..r.startnummern.size
+        return Platzstand(werte.size, werte.count { it > 0 }, alle.filter { p -> werte.count { it == p } > 1 }, (1..werte.size).filter { it !in werte })
+    }
+
+    /** Bestätigte Tänze sind fest. Ändert sich der Stand des Tanzes am Rechner (Ausfall, andere Kreuzzahl), ist er wieder offen. */
+    fun istFest(r: Runde, b: Bogen, i: Int): Boolean {
+        val f = b.fest.getOrElse(i) { 0 }
+        return f != 0 && (r.taenze[i].stand == null || f == r.taenze[i].stand)
+    }
+    /** Nächster offener Tanz ab [ab], von vorn weiter; -1 = alle bestätigt. */
+    fun offenerTanz(r: Runde, b: Bogen, ab: Int): Int = r.taenze.indices.map { (ab + it) % r.taenze.size }.firstOrNull { !istFest(r, b, it) } ?: -1
+
+    fun heats(r: Runde, i: Int): List<List<Int>> =
+        r.taenze[i].gruppen.map { g -> g.filter { it in r.startnummern } }.filter { it.isNotEmpty() }.ifEmpty { listOf(r.startnummern) }
+
+    /** AJS: Paare, die in diesem Heat noch unbestätigt sind. */
+    fun ajsHeatOffen(r: Runde, b: Bogen, heat: List<Int>) = heat.any { it !in r.taenze[0].ausgefallen && b.fest.getOrElse(r.spalte(it)) { 0 } == 0 }
+    fun ajsHeat(r: Runde, b: Bogen) = heats(r, 0).indexOfFirst { ajsHeatOffen(r, b, it) }
+    /** Leere Felder eines Heats in Zeilenreihenfolge. */
+    fun ajsOffen(r: Runde, b: Bogen, heat: List<Int>): List<AjsFeld> = heat.filter { it !in r.taenze[0].ausgefallen }.flatMap { nr ->
+        val s = r.spalte(nr)
+        listOfNotNull(AjsFeld(nr).takeIf { b.werte[0][s] < 0 }, AjsFeld(nr, true).takeIf { r.ajs?.solo == true && b.werte2[0][s] < 0 })
+    }
+    /** Bruchteile der AJS-Tastatur (0, 25, 50, 75), leer = Raster passt nicht zu zwei Tippern. */
+    fun ajsTeile(a: AjsVorgabe): List<Int> =
+        if (a.schritt <= 0 || 100 % a.schritt != 0 || a.min % a.schritt != 0 || 100 / a.schritt > 10) emptyList() else List(100 / a.schritt) { it * a.schritt }
+
+    fun allesBestaetigt(r: Runde, b: Bogen) = (if (r.istAjs) ajsHeat(r, b) else offenerTanz(r, b, 0)) < 0
+
+    /** Was dem Absenden entgegensteht. */
+    fun maengel(r: Runde, b: Bogen): List<Satz> = when {
+        r.istAjs -> ajsOffen(r, b, r.startnummern).size.let { if (it > 0) listOf(Satz("ajsFehlend", it)) else emptyList() }
+        r.istPlaetze -> r.taenze.flatMapIndexed { i, t ->
+            val st = platzStand(r, b, i)
+            st.doppelt.map { Satz("platzDoppelt", it).bei(t) } + st.fehlt.map { Satz("platzFehlt", it).bei(t) }
+        }
+        else -> emptyList()
+    }
+    /** Tänze, deren Kreuzzahl von der Vorgabe abweicht: Warnung, kein Hindernis. */
+    fun abweichungen(r: Runde, b: Bogen): List<Satz> = if (!r.istKreuze) emptyList() else r.taenze.mapIndexedNotNull { i, t ->
+        val st = kreuzStand(r, b, i)
+        if (st.ok) null else if (st.v > 0) Satz("kreuze", st.n, st.v).bei(t) else Satz("kreuzeOhneVorgabe", st.n).bei(t)
+    }
+
+    /** Ein einzelner Tipper ist keine Unterschrift. */
+    fun unterschriftGueltig(striche: List<List<Int>>) =
+        striche.flatMap { s -> (2 until s.size step 2).map { hypot((s[it] - s[it - 2]).toDouble(), (s[it + 1] - s[it - 1]).toDouble()) } }.sum() >= 150
+
+    // --- WDSF-Prüfsumme -----------------------------------------------------------------
+    /** „Scoring checksum“: je Tanz SHA-1 über den Text der Wertung, dann SHA-1 darüber in der Reihenfolge der englischen Tanznamen. */
+    private fun pruefsumme(taenze: List<Pair<String, String>>): Int {
+        fun sha1(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b)
+        val h = sha1(taenze.sortedBy { it.first }.map { sha1(it.second.toByteArray()) }.fold(ByteArray(0)) { a, x -> a + x })
+        return ((h[18].toInt() and 255) * 256 + (h[19].toInt() and 255)) % 10000
+    }
+    /** 875 wird „8.75“, 850 „8.5“, 900 „9“: so schreibt es das Beispiel der WDSF. */
+    private fun ajsText(v: Int) = "${v / 100}" + "${v % 100}".padStart(2, '0').trimEnd('0').let { if (it.isEmpty()) "" else ".$it" }
+    private fun textDesTanzes(r: Runde, b: Bogen, i: Int): String {
+        val spalten = r.startnummern.indices.sortedBy { r.startnummern[it] }
+        val w = b.werte[i]
+        return when {
+            r.istPlaetze -> spalten.filter { w[it] > 0 }.sortedBy { w[it] }.joinToString("") { "${r.startnummern[it]}" }
+            r.istKreuze -> spalten.filter { w[it] == 1 }.joinToString("") { "${r.startnummern[it]}" }
+            else -> spalten.filter { w[it] >= 0 && r.startnummern[it] !in r.taenze[0].ausgefallen }.joinToString("") {
+                val zweiter = b.werte2.getOrNull(i)?.getOrNull(it) ?: -1
+                "${r.startnummern[it]}${ajsText(w[it])}${if (zweiter >= 0) ajsText(zweiter) else ""}"
+            }
+        }
+    }
+    /** Prüfsumme der Runde; null, solange nicht alles abgesendet ist. AJS: [boegen] aller Tänze, jeder eine eigene Freigabe. */
+    fun pruefsumme(boegen: List<Pair<Runde, Bogen>>): Int? {
+        val r = boegen.firstOrNull()?.first ?: return null
+        if (boegen.any { !it.second.abgesendet } || (r.istAjs && boegen.size != r.taenzeGesamt)) return null
+        return pruefsumme(boegen.flatMap { (x, b) -> x.taenze.mapIndexed { i, t -> t.nameEn.ifEmpty { t.name } to textDesTanzes(x, b, i) } })
+    }
+}

@@ -5,7 +5,7 @@ import android.content.Context
 import android.provider.Settings
 import java.util.UUID
 
-/** Dauerhafte Einstellungen. Wertungen liegen nicht hier, sondern wie im Browser im Speicher der Webseite. */
+/** Dauerhafte Einstellungen. Wertungen liegen in der Dateiablage. */
 class Einstellungen(private val kontext: Context) {
     private val p = kontext.getSharedPreferences("digi", Context.MODE_PRIVATE)
     private fun text(n: String): String? = p.getString(n, null)
@@ -37,10 +37,18 @@ class Einstellungen(private val kontext: Context) {
         get() = text("vonHand")?.let { Rechner.ausText(it) }
         set(w) = setze("vonHand", w?.alsText())
 
-    /** Laufende Wertung: Nach einem Absturz geht es auf derselben Seite weiter. */
+    /** Laufende Wertung: Nach einem Absturz geht es dort weiter. */
     var wertung: Rechner?
         get() = text("wertung")?.let { Rechner.ausText(it) }
         set(w) = setze("wertung", w?.alsText())
+
+    /** Anzeige der Wertungsmaske („Aa“): Schriftstufe 1 bis 3, Farben auto, hell oder dunkel. */
+    var schrift: Int
+        get() = p.getInt("schrift", 1).coerceIn(1, 3)
+        set(w) = p.edit().putInt("schrift", w).apply()
+    var schema: String
+        get() = text("schema") ?: "auto"
+        set(w) = setze("schema", w)
 
     var besitzer: Besitzer?
         get() = text("besitzer")?.let { Rechner.ausText(it) }?.let { Besitzer(it, text("besitzerName").orEmpty()) }

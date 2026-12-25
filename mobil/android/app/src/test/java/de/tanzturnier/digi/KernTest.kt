@@ -23,12 +23,7 @@ class KernTest {
     @Test fun rechner() {
         val k = "ab".repeat(32)
         val r = Rechner.lies(k, 8190, "10.0.0.2")!!
-        assertEquals("https://10.0.0.2:8190/digi?app=7#s=ABC", r.seite(7, "ABC"))
-        assertEquals("https://10.0.0.2:8190/digi?app=7", r.seite(7, null))
-        assertTrue(r.gehoertDazu("https://10.0.0.2:8190/digi?app=7"))
-        assertFalse(r.gehoertDazu("https://10.0.0.2:81901/digi"))
-        assertFalse(r.gehoertDazu("https://10.0.0.2:8190.example.org/"))
-        assertFalse(r.gehoertDazu("http://10.0.0.2:8190/digi"))
+        assertEquals("https://10.0.0.2:8190", r.ursprung)
         assertEquals(r, Rechner.ausText(r.alsText()))
         assertNull(Rechner.ausText("kaputt"))
         assertNull(Rechner.lies(k.uppercase(), 8190, "10.0.0.2"))

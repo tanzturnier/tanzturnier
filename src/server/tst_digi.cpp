@@ -208,6 +208,17 @@ private slots:
         m_server.setzeVeranstaltung(erfunden());
     }
 
+    // Eine spätere App fragt unter /v2: Sie muss erfahren, dass hier nur v1 läuft.
+    void andereVersion()
+    {
+        const auto a = sende("GET", "/api/digi/v2/auftrag");
+        QCOMPARE(a.status, 404);
+        QCOMPARE(a.json["fehler"].toString(), QString("version"));
+        QCOMPARE(a.json["version"].toInt(), 1);
+        QCOMPARE(sende("POST", "/api/digi/v2/anmelden", {}).json["version"].toInt(), 1);
+        QCOMPARE(sende("GET", "/api/digi/v1/auftrag").status, 401);
+    }
+
     // Digi-App: Turniere erscheinen erst mit der PIN-Freigabe. Die Startseite des
     // Browsers verrät davon nichts.
     void pinFreigabe()

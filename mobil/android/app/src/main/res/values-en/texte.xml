@@ -5,10 +5,7 @@
     <string name="verbinden">Connect</string>
     <string name="adresse_ungueltig">This is not the address of a competition computer. Expected something like 192.168.1.20:8190.</string>
     <string name="verbinde">Connecting to %1$s …</string>
-    <string name="nicht_erreichbar">Digital judging not available</string>
     <string name="nicht_erreichbar_text">%1$s does not respond. Check the Wi-Fi. The app keeps trying.</string>
-    <string name="kein_digi">There is no digital judging at %1$s. Check the address.</string>
-    <string name="erneut">Try now</string>
     <string name="menue_hinweis">Officials: tap the top left corner five times quickly to open the menu.</string>
     <string name="pin">PIN</string>
     <string name="pin_eingeben">Enter release PIN</string>
@@ -18,10 +15,8 @@
     <string name="abbrechen">Cancel</string>
     <string name="menue">Officials\' menu</string>
     <string name="m_weiter">Back to judging</string>
-    <string name="m_neuladen">Reload page</string>
     <string name="m_ohne">Turn lock off</string>
     <string name="m_mit">Turn lock on</string>
-    <string name="webview_alt">The component “Android System WebView” on this device is too old. Please update it in the Play Store or with a system update.</string>
     <string name="m_beenden">Quit app</string>
     <string name="m_entfernen">Remove club device set-up …</string>
     <string name="entfernen_frage">Afterwards the app can no longer lock the device completely and can be uninstalled normally. To set it up again the device must be connected to a computer.</string>
@@ -47,5 +42,4 @@
     <string name="fest_bei">Assigned to %1$s</string>
     <string name="unbekannt">–</string>
     <string name="fuss">Digi %1$s\nIP %2$s · Wi-Fi %3$s · Signal %4$s</string>
-    <string name="fremd">%1$s did not identify itself as the expected competition computer. Please call the officials.</string>
 </resources>

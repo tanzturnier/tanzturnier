@@ -47,6 +47,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    sourceSets["main"].assets.srcDir("../../gemeinsam") // Texte der Wertungsmaske, beide Apps
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 

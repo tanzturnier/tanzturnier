@@ -11,13 +11,17 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Handler
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
-import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.security.cert.CertificateException
@@ -139,19 +143,14 @@ class Netz(kontext: Context, private val takt: Handler, private val e: Ereigniss
     private val sockets = HashMap<Rechner, WebSocket>()
 
     fun verbinde(r: Rechner) {
-        val pruefer = Fingerabdruck(r.k)
-        val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(pruefer), null) }
-        val k = kunde.newBuilder().sslSocketFactory(tls.socketFactory, pruefer)
-            .hostnameVerifier { _, _ -> true } // der Fingerabdruck sagt mehr als der Name im selbst ausgestellten Zertifikat
-            .build()
         lateinit var s: WebSocket
         fun wenn(w: WebSocket, tu: () -> Unit) { takt.post { if (sockets[r] === w) tu() } }
-        s = k.newWebSocket(
+        s = kunde(r).newWebSocket(
             Request.Builder().url("wss://${r.adresse}:${r.p + 1}/").build(),
             object : WebSocketListener() {
                 override fun onOpen(w: WebSocket, a: Response) = wenn(w) { e.offen(r) }
                 override fun onMessage(w: WebSocket, text: String) {
-                    val n = try { alsMap(JSONObject(text)) } catch (x: org.json.JSONException) { return }
+                    val n = jsonKarte(text) ?: return
                     wenn(w) { e.nachricht(r, n) }
                 }
                 private fun ende(w: WebSocket) = wenn(w) { sockets.remove(r); e.getrennt(r) }
@@ -185,21 +184,40 @@ class Netz(kontext: Context, private val takt: Handler, private val e: Ereigniss
         takt.post { fertig(r) }
     }.start()
 
-    private fun alsMap(o: JSONObject): Nachricht = o.keys().asSequence().associateWith { wert(o.get(it)) }
-    private fun wert(x: Any?): Any? = when (x) {
-        JSONObject.NULL -> null
-        is JSONObject -> alsMap(x)
-        is JSONArray -> (0 until x.length()).map { wert(x.get(it)) }
-        else -> x
+    // --- Anfragen an die Schnittstelle der digitalen Wertung --------------------------------------
+    fun anfrage(r: Rechner, methode: String, pfad: String, koerper: Nachricht?, sitzung: String?, fertig: (Antwort) -> Unit) {
+        val a = Request.Builder().url("${r.ursprung}/api/digi/v$SCHNITTSTELLE/$pfad")
+        if (sitzung != null) a.header("Authorization", "Bearer $sitzung")
+        a.method(methode, if (methode == "GET") null else JSONObject(koerper.orEmpty()).toString().toRequestBody("application/json".toMediaType()))
+        // Umleitungen führen nur zu fremden Seiten, etwa der Anmeldung eines Gast-WLANs.
+        kunde(r).newBuilder().followRedirects(false).callTimeout(6, TimeUnit.SECONDS).build().newCall(a.build()).enqueue(object : Callback {
+            private fun melde(x: Antwort) { takt.post { fertig(x) } }
+            override fun onFailure(c: Call, e: IOException) = melde(Antwort(0, fremd = generateSequence<Throwable>(e) { it.cause }.any { it is FremderRechner }))
+            override fun onResponse(c: Call, a: Response) = melde(
+                try { a.use { Antwort(it.code, jsonKarte(it.body?.string().orEmpty()).orEmpty()) } } catch (e: IOException) { Antwort(0) },
+            )
+        })
+    }
+
+    /** Ein Client je Fingerabdruck: hält die Verbindung offen, statt für jeden Tipp neu zu verschlüsseln. */
+    private val kunden = HashMap<String, OkHttpClient>()
+    private fun kunde(r: Rechner) = kunden.getOrPut(r.k) {
+        val pruefer = Fingerabdruck(r.k)
+        val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(pruefer), null) }
+        kunde.newBuilder().sslSocketFactory(tls.socketFactory, pruefer)
+            .hostnameVerifier { _, _ -> true } // der Fingerabdruck sagt mehr als der Name im selbst ausgestellten Zertifikat
+            .build()
     }
 }
+
+private class FremderRechner : CertificateException("fremder Rechner")
 
 /** Kein Zertifikat des Turnierrechners ist öffentlich beglaubigt; es zählt allein der Fingerabdruck. null nur beim ersten Kontakt von Hand. */
 @SuppressLint("CustomX509TrustManager")
 private class Fingerabdruck(private val k: String?) : X509TrustManager {
     override fun checkClientTrusted(kette: Array<X509Certificate>, art: String) = throw CertificateException()
     override fun checkServerTrusted(kette: Array<X509Certificate>, art: String) {
-        if (kette.isEmpty() || (k != null && sha256(kette[0].encoded) != k)) throw CertificateException("fremder Rechner")
+        if (kette.isEmpty() || (k != null && sha256(kette[0].encoded) != k)) throw FremderRechner()
     }
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }
