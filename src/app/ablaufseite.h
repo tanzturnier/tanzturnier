@@ -81,7 +81,6 @@ public:
     AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
 
-    Q_SIGNAL void digisOeffnen();
 
     // „Weiter“ mit allen Übergängen (Turnier beginnen, Runden anlegen,
     // abschließen); false, wenn gesperrt oder abgelehnt.
@@ -221,7 +220,8 @@ public:
 private:
     Ablaufkontext kontext() const;
     std::string jetzt() const;
-    bool frage(const QString &titel, const QString &text) const;
+    // ja/nein = Beschriftung der Knöpfe, z. B. „Neu auslosen“ / „Abbrechen“; leer = Ja/Nein.
+    bool frage(const QString &titel, const QString &text, const QString &ja = {}, const QString &nein = {}) const;
     void meldung(const QString &titel, const QString &text) const;
     Runde *runde() const;
 
@@ -234,7 +234,7 @@ private:
     QWidget *baueEnde();
 
     void aktualisiere();       // alles neu aus dem Modell
-    void aktualisiereStart();  // „Runde läuft“ (docs/zeitplan.md)
+    void aktualisiereStart();  // „Start der Runde melden“ (docs/zeitplan.md)
     void aktualisiereStatus(); // nur Kopf, Hinweise, Sperrgrund
     void fuelleSchritt();
     void fuelleUnterlagen();
@@ -327,7 +327,7 @@ private:
     QTableWidget *m_checkin;
     QLabel *m_checkinRegel;
     QPushButton *m_alleAnwesend = nullptr;
-    QPushButton *m_nachmeldenKnopf = nullptr, *m_suchenKnopf = nullptr; // Texte mit Starterbezeichnung
+    QPushButton *m_nachmeldenKnopf = nullptr; // Text mit Starterbezeichnung
     QLabel *m_begruendungZeile = nullptr; // nur sichtbar, wo eine Begründung nötig oder eingetragen ist
     QLabel *m_ergebnisLegende = nullptr; // Text mit Starterbezeichnung
     // Rundenermittlung

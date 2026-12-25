@@ -387,7 +387,7 @@ RundenSeite::RundenSeite(Kontext &k, QWidget *eltern)
     m_losen = knopf(tr("Auslosen"), los);
     m_anpassen = knopf(tr("Anpassen …"), los);
     m_anpassen->setToolTip(tr("Entfallene Paare streichen, neue Paare anhängen; die übrige Einteilung bleibt."));
-    m_extern = knopf(tr("Externe Auslosung übernehmen …"), los);
+    m_extern = knopf(tr("Auslosung eingeben …"), los);
     m_extern->setToolTip(tr("Gruppeneinteilung oder Startreihenfolge, die außerhalb des Programms festgelegt "
                             "wurde (z. B. bei Formationen), von Hand eingeben oder einfügen."));
     lz->addWidget(m_losen);
@@ -501,9 +501,7 @@ void RundenSeite::zeigePlan()
                         : vorrunde ? rundenName(Rundenart::Vorrunde) : rundenName(Rundenart::Endrunde);
     const bool gewertet = std::any_of(t->runden.begin(), t->runden.end(), hatWertungen);
     m_erste->setText(t->runden.empty() ? starterText(*m_k.v, *t, tr("%1 aus Startliste anlegen (%2 Paare)")).arg(art).arg(startend)
-                                       : tr("Neu beginnen …"));
-    // Laufendes Turnier (Wertungen vorhanden): nicht als Hauptaktion zeigen.
-    m_erste->setFlat(gewertet);
+                                       : tr("Alle Runden löschen und neu beginnen …"));
     m_erste->setToolTip(gewertet ? tr("Löscht alle Runden samt ihren Wertungen und legt die erste Runde neu an "
                                       "(mit Rückfrage).")
                                  : starterText(*m_k.v, *t, tr("Legt die erste Runde aus allen gemeldeten und anwesenden Paaren an; "
