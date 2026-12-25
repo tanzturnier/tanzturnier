@@ -79,8 +79,8 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         immer.clear()
         zeiten.clear()
         val em = listOf(18f, 21f, 24f)[e.schrift - 1] * resources.configuration.fontScale.coerceIn(1f, 1.3f)
-        // Handy quer: Noch größere Schrift ließe zwischen Kopf und Tasten keinen Platz für die Paare.
-        s = Stil(dunkel(), (if (quer) minOf(em, maxOf(18f, hoch / 18)) else em) * dp, dp)
+        // Handy quer und AJS auf schmalen Handys: Noch größere Schrift ließe zwischen Kopf und Tasten keinen Platz für die Paare.
+        s = Stil(dunkel(), (if (quer) minOf(em, maxOf(18f, hoch / 18)) else if (w.ansicht == Ansicht.AJS) minOf(em, maxOf(18f, breit / 16)) else em) * dp, dp)
         removeAllViews()
         setBackgroundColor(s.papier)
         inhalt = spalte().apply { setPadding(s.e(if (breit < 480) 0.5 else 0.8), s.e(0.6), s.e(if (breit < 480) 0.5 else 0.8), s.e(1.2)) }
@@ -246,10 +246,9 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val rechts = heat ?: listOfNotNull(
             if (r.starter.isNotEmpty()) t("starter", n, texte.name(w.sprache, r.starter, r.starterEn)) else t("paare", n), if (r.kreuzvorgabe > 0) t("weiterkommen", r.kreuzvorgabe) else null,
         ).joinToString(" · ")
-        dazu(zeile(
-            ueberschrift(text(name(r.taenze[i]), if (heat == null) 1.35 else 1.2, s.tinte, true)) to LinearLayout.LayoutParams(0, WRAP, 1f),
-            text(rechts, if (heat == null) 1.0 else 1.1, if (heat == null) s.leise else s.tinte, heat != null) to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) },
-        ), 0.3)
+        val titel = ueberschrift(text(name(r.taenze[i]), if (heat == null) 1.35 else 1.2, s.tinte, true))
+        val daneben = text(rechts, if (heat == null) 1.0 else 1.1, if (heat == null) s.leise else s.tinte, heat != null)
+        dazu(if (width < s.e(18.0)) spalte(titel, daneben) else zeile(titel to LinearLayout.LayoutParams(0, WRAP, 1f), daneben to LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.6) }), 0.3)
     }
 
     private fun kreuze(r: Runde) {
@@ -348,9 +347,11 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
     private fun navigation(r: Runde, gruppen: Int, stand: () -> Zaehler) {
         val teile = mutableListOf<Pair<View, LinearLayout.LayoutParams>>()
         if (w.heat > 0) teile += knopf(t("zurueck"), NORMAL) { w.waehleHeat(w.heat - 1) }.apply { contentDescription = t("vorigeGruppe") } to LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = s.e(0.5) }
-        teile += zaehler(stand) to LinearLayout.LayoutParams(0, WRAP, 1f)
+        val z = zaehler(stand)
+        val eng = w.heat > 0 && width < s.e(18.0) // schmales Handy mit großer Schrift: der Zähler bekommt eine eigene Zeile
+        if (eng) fuss.addView(z, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = s.e(0.4) }) else teile += z to LinearLayout.LayoutParams(0, WRAP, 1f)
         teile += (if (w.heat < gruppen - 1) knopf(t("weiter"), HAUPT) { w.waehleHeat(w.heat + 1) } else knopf(t("tanzBestaetigen"), HAUPT) { w.bestaetige() }.also { k -> immer += { k.frei(w.kannBestaetigen) } }) to
-            LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = s.e(0.5) }
+            (if (eng) LinearLayout.LayoutParams(0, WRAP, 1f) else LinearLayout.LayoutParams(WRAP, WRAP)).apply { leftMargin = s.e(0.5) }
         fuss.addView(zeile(*teile.toTypedArray()), LinearLayout.LayoutParams(MATCH, WRAP))
     }
 

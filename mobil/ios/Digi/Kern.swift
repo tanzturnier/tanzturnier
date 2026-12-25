@@ -57,6 +57,11 @@ func sha256(_ daten: Data) -> String { SHA256.hash(data: daten).map { String(for
 /// andere: Was ein falscher Turnierrechner im Netz erfährt, gilt beim richtigen nicht.
 func kennungFuer(_ geheimnis: String, _ k: String) -> String { sha256(Data("tzdigi-rechner|\(k)|\(geheimnis)".utf8)) }
 
+/// Unter diesem Namen führt der Turnierrechner das Digi (digiKennung in digiverbindungen.cpp), nicht geheim. Gilt auch, wenn die PIN erst in der Wertung eingegeben wird.
+func geraetename(_ geheimnis: String, _ k: String) -> String {
+    "\(digiId(geheimnis))-\(sha256(Data("tzdigi|\(kennungFuer(geheimnis, k))".utf8)).prefix(16))"
+}
+
 private let zeichen = Array("ABCDEFGHJKLMNPQRTUVWXY346789") // ohne 0/O, 1/I, 2/Z, 5/S
 
 /// Vier gut lesbare Zeichen aus der geheimen Gerätekennung, etwa „K7M4“.

@@ -121,8 +121,20 @@ final class Netz {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { if antwort != nil { schluss(nil) } }
     }
 
+    // MARK: Anfragen an die Schnittstelle der digitalen Wertung
+
+    fileprivate struct Ziel: Hashable { let k: String, adresse: String, p: Int }
+    fileprivate var frei: [Ziel: [NWConnection]] = [:] // offen gehalten, statt für jeden Tipp neu zu verschlüsseln
+
+    func anfrage(_ r: Rechner, _ methode: String, _ pfad: String, _ koerper: Nachricht?, _ sitzung: String?, _ fertig: @escaping (Antwort) -> Void) {
+        Abruf(self, r, Http.anfrage(methode, pfad, r, koerper, sitzung), fertig).beginne()
+    }
+
+    /// Nach dem Hintergrund sind wartende Verbindungen tot.
+    func schliesseFreie() { frei.values.joined().forEach { $0.cancel() }; frei = [:] }
+
     /// Kein Zertifikat des Turnierrechners ist öffentlich beglaubigt; es zählt allein der Fingerabdruck. nil nur beim ersten Kontakt von Hand.
-    private func verbindung(_ ziel: NWEndpoint, erwartet: String?, ws: NWProtocolWebSocket.Options?, gesehen: @escaping (String) -> Void) -> NWConnection {
+    fileprivate func verbindung(_ ziel: NWEndpoint, erwartet: String?, ws: NWProtocolWebSocket.Options?, gesehen: @escaping (String) -> Void) -> NWConnection {
         let tls = NWProtocolTLS.Options()
         sec_protocol_options_set_verify_block(tls.securityProtocolOptions, { _, vertrauen, urteil in
             let k = fingerabdruck(sec_trust_copy_ref(vertrauen).takeRetainedValue())
@@ -159,6 +171,85 @@ final class Netz {
             if getnameinfo(adresse, socklen_t(adresse.pointee.sa_len), &text, socklen_t(text.count), nil, 0, NI_NUMERICHOST) == 0 { return String(cString: text) }
         }
         return ""
+    }
+}
+
+/// Eine Anfrage und ihre Antwort. Lebt, solange die Verbindung oder die Frist sie hält.
+private final class Abruf {
+    private static let frist = 6.0
+    private let netz: Netz
+    private let r: Rechner
+    private let ziel: Netz.Ziel
+    private let daten: Data
+    private var fertig: ((Antwort) -> Void)?
+    private var c: NWConnection?
+    private var frisch = false
+    private var fremd = false
+    private var bisher = Data()
+
+    init(_ netz: Netz, _ r: Rechner, _ daten: Data, _ fertig: @escaping (Antwort) -> Void) {
+        self.netz = netz
+        self.r = r
+        self.daten = daten
+        self.fertig = fertig
+        ziel = Netz.Ziel(k: r.k, adresse: r.adresse, p: r.p)
+    }
+
+    func beginne() {
+        if let alt = netz.frei[ziel]?.popLast() { c = alt; sende(alt) } else { oeffne() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.frist) { self.ende(Antwort(status: 0)) }
+    }
+
+    private func oeffne() {
+        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: r.p)) else { ende(Antwort(status: 0)); return }
+        frisch = true
+        let neu = netz.verbindung(.hostPort(host: NWEndpoint.Host(r.adresse), port: port), erwartet: r.k, ws: nil) { [weak self] k in
+            if let self { self.fremd = k != self.r.k }
+        }
+        c = neu
+        neu.stateUpdateHandler = { z in
+            guard self.c === neu else { return }
+            switch z {
+            case .ready: self.sende(neu)
+            case .failed, .waiting: self.ende(Antwort(status: 0, fremd: self.fremd)) // „waiting“: nicht erreichbar oder falsches Zertifikat
+            default: break
+            }
+        }
+        neu.start(queue: .main)
+    }
+
+    private func sende(_ x: NWConnection) {
+        x.stateUpdateHandler = { z in if case .failed = z { self.gescheitert(x) } }
+        x.send(content: daten, completion: .contentProcessed { f in if f != nil { self.gescheitert(x) } })
+        empfange(x)
+    }
+
+    private func empfange(_ x: NWConnection) {
+        x.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { d, _, zuEnde, fehler in
+            guard self.c === x else { return }
+            if let d { self.bisher.append(d) }
+            if fehler != nil || (zuEnde && self.bisher.isEmpty) { self.gescheitert(x); return }
+            if let e = Http.lies(self.bisher, zuEnde: zuEnde) { self.ende(e.antwort, bleibtOffen: e.bleibtOffen) } else { self.empfange(x) }
+        }
+    }
+
+    private func gescheitert(_ x: NWConnection) {
+        guard c === x else { return }
+        // Eine wartende Verbindung kann der Rechner inzwischen geschlossen haben: einmal frisch.
+        if frisch || !bisher.isEmpty { ende(Antwort(status: 0)); return }
+        x.stateUpdateHandler = nil
+        x.cancel()
+        oeffne()
+    }
+
+    private func ende(_ a: Antwort, bleibtOffen: Bool = false) {
+        guard let f = fertig else { return }
+        fertig = nil
+        let x = c
+        c = nil
+        x?.stateUpdateHandler = nil
+        if bleibtOffen, let x { netz.frei[ziel, default: []].append(x) } else { x?.cancel() }
+        f(a)
     }
 }
 

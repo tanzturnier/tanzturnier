@@ -235,6 +235,7 @@ final class Wertung {
                     self.auftrag = nil
                 }
                 self.wr = neu
+                self.holtStand = true
                 self.sitzung = wort(a.json["sitzung"])
                 self.gesendet = nil
                 self.sprachwahl = nil
@@ -316,6 +317,8 @@ final class Wertung {
 
     private var laeuft = false
     private var nochmal = false
+    private var holtStand = false     // frisch angemeldet: erst den Stand des Turnierrechners holen, dann weiterwerten
+    private var rechnerfehler = false
 
     /// Holt den Auftrag und sendet Entwürfe und Abgaben nach. Läuft alle drei Sekunden und bei jeder Meldung über den WebSocket.
     func gleicheAb() {
@@ -328,6 +331,7 @@ final class Wertung {
         u.anfrage("GET", "auftrag\(stand)", nil, s) { [weak self] a in
             guard let self, !self.zu else { return }
             self.netz(a)
+            if s == self.sitzung { self.holtStand = false }
             if s != self.sitzung { self.fertig() }
             else if a.status == 401 { self.sitzungVerloren(a); self.fertig() }
             else if self.pruefeVersion(a) || a.status != 200 { self.zeige(); self.fertig() }
@@ -379,8 +383,8 @@ final class Wertung {
             if !r.bekannt { continue }
             let b = bogen(r)
             let alt = jsonDaten(b.alsJson)
-            if b.gleicheAb(r) {
-                hinweise[r.freigabe] = "korrektur"
+            if let h = b.gleicheAb(r) {
+                hinweise[r.freigabe] = h
                 if r.freigabe == aktiv { striche = []; tanz = 0; heat = 0; uebersicht = false }
             }
             if jsonDaten(b.alsJson) != alt { speichere(r, b) }
@@ -413,6 +417,7 @@ final class Wertung {
             guard let self, !self.zu else { return }
             self.netz(a)
             if self.sitzung != s { danach(false); return }
+            self.rechnerfehler = a.status >= 500 // nicht angenommen, aber auch nicht abgelehnt: Die Abgabe bleibt ausstehend
             if a.spaeter { self.zeige(); danach(false); return }
             if a.status == 401 { self.sitzungVerloren(a); danach(false); return }
             b.ausstehend = false
@@ -704,7 +709,7 @@ final class Wertung {
     var ansicht: Ansicht {
         if sitzung == nil { return verdraengt ? .verdraengt : meldetAn ? .verbindet : .anmeldung }
         if versionsfehler != nil { return .version }
-        if auftrag == nil { return .verbindet }
+        if auftrag == nil || holtStand { return .verbindet }
         guard let r = gezeigteRunde else { return runden.count > 1 ? .auswahl : .warten }
         if !r.passt { return .geaendert }
         if !r.bekannt { return .unbekannt }
@@ -713,6 +718,8 @@ final class Wertung {
         if uebersicht || Regeln.allesBestaetigt(r, b) { return .uebersicht }
         return r.istAjs ? .ajs : r.istPlaetze ? .plaetze : .kreuze
     }
+    /// Überschrift, solange die Quittung fehlt.
+    var wartetext: Satz { Satz(rechnerfehler ? "nichtGespeichert" : "ausstehend") }
     var kannAbmelden: Bool { sitzung != nil }
     var versionstext: Satz? { versionsfehler.map { Satz($0) } }
     var andereRunden: Bool { runden.contains { $0.passt && $0.freigabe != gezeigteRunde?.freigabe } }

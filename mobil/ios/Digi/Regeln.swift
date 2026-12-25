@@ -149,13 +149,21 @@ final class Bogen {
         return gleich(werte, r.istAjs ? 1 : r.taenze.count) && (r.ajs?.solo != true || gleich(werte2, 1))
     }
 
-    /// Gleicht mit dem Stand des Turnierrechners ab. true: Er hat den abgesendeten Bogen zur Korrektur geöffnet.
-    /// Was hier neuer ist oder gerade abgesendet wird, bleibt.
-    func gleicheAb(_ r: Runde) -> Bool {
+    /// Gleicht mit dem Stand des Turnierrechners ab. Was hier neuer ist oder gerade abgesendet wird, bleibt.
+    /// Ergebnis ist der Hinweis dazu: „korrektur“ = abgesendeter Bogen wieder offen, „anderesGeraet“ = hier Ungesendetes ersetzt.
+    func gleicheAb(_ r: Runde) -> String? {
         let sRevision = zahl(r.bogen?["revision"]) ?? 0
         // Der Rechner weiß weniger, als er quittiert hat (Neustart, bevor der Stand auf der Platte war): noch einmal senden.
         if !abgesendet && !ausstehend && gesendet > sRevision { gesendet = sRevision }
-        guard let s = r.bogen, !ausstehend else { return false }
+        // Seit der letzten Quittung hat ein anderes Gerät weitergewertet (Tausch): Sein Stand gilt.
+        var hinweis: String?
+        if r.bogen?["eigen"] as? Bool == false && sRevision > gesendet {
+            if offen { hinweis = "anderesGeraet" }
+            ausstehend = false
+            unterschrift = []
+            revision = gesendet
+        }
+        guard let s = r.bogen, !ausstehend else { return hinweis }
         let neu = Bogen(s), leer = r.leererBogen()
         func nimm() {
             let passt = neu.passtZu(r)
@@ -166,12 +174,12 @@ final class Bogen {
         }
         if sRevision >= revision || neu.abgesendet { nimm(); if s["fest"] != nil { fest = neu.fest } }
         if neu.verworfen > verworfen { nimm(); fest = []; verworfen = neu.verworfen }
-        if neu.abgesendet { abgesendet = true; return false }
-        if !abgesendet { return false }
+        if neu.abgesendet { abgesendet = true; return hinweis }
+        if !abgesendet { return hinweis }
         abgesendet = false // alles wieder offen, danach neu unterschreiben
         fest = []
         unterschrift = []
-        return true
+        return "korrektur"
     }
 }
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Pflicht bei Apple: UserDefaults nur für eigene Einstellungen (CA92.1), systemUptime nur für Zeitabstände (35F9.1). -->
+<!-- Pflicht bei Apple: UserDefaults nur für eigene Einstellungen (CA92.1), systemUptime nur für Zeitabstände (35F9.1),
+     Änderungszeit nur von eigenen Dateien, um alte Bögen zu löschen (C617.1). -->
 <plist version="1.0"><dict>
 	<key>NSPrivacyTracking</key><false/>
 	<key>NSPrivacyTrackingDomains</key><array/>
@@ -13,6 +14,10 @@
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategorySystemBootTime</string>
 			<key>NSPrivacyAccessedAPITypeReasons</key><array><string>35F9.1</string></array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key><array><string>C617.1</string></array>
 		</dict>
 	</array>
 </dict></plist>

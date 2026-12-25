@@ -1,19 +1,21 @@
 import CoreLocation
 import UIKit
-import WebKit
 
 func text(_ schluessel: String, _ werte: CVarArg...) -> String {
     String(format: NSLocalizedString(schluessel, comment: ""), arguments: werte)
 }
 
-/// Startseite und Hülle um die Digi-Seite des Turnierrechners: verbinden, festhalten, wach halten. Gewertet wird in der Seite selbst.
-final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMessageHandler, UIGestureRecognizerDelegate, Umgebung {
+/// Startseite und Hülle um die Wertung: verbinden, festhalten, wach halten. Gewertet wird in der Maske (Maske.swift, Wertung.swift).
+final class HauptController: UIViewController, UIGestureRecognizerDelegate, Umgebung {
     private let einstellungen = Einstellungen()
-    private var web: WKWebView!
-    private var decke: UIView?         // liegt über der Webseite: Startseite oder Verbindungsfehler
+    private let ablage = Dateiablage(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("wertung"))
+    private let texte = Texte(Bundle.main.url(forResource: "wertung", withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data())
+    private var wertung: Wertung?
+    private var wirt: Wirt?
+    private var maske: Maske?
+    private var decke: UIView?         // Startseite
     private let netz = Netz()
     private var zentrale: Zentrale!
-    private var schein: String?        // für die nächste Anmeldung der Seite, danach verbraucht
     private var gezeigt: Startbild?    // steht gerade auf der Startseite
     private var pinfeld = UITextField() // bleibt beim Neuzeichnen erhalten: Es wird gerade getippt
     private var hinweis = UILabel()
@@ -22,13 +24,10 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
     private var sucheAb = 0.0
     private let standort = CLLocationManager()
     private var freigegeben = false    // Turnierleitung hat die PIN eingegeben, bis „Zurück zur Wertung“
-    private var geladen = false
-    private var ladefehler = false
     private var hinweisGezeigt = false // Geführter Zugriff: einmal je Start erklären
     private var bremse = Versuchsbremse()
     private var geste = Eckgeste()
-    private var nochmal: Timer?
-    private var frist: Timer?
+    private var takt: Timer?
     private var jetzt: Double { ProcessInfo.processInfo.systemUptime }
 
     // MARK: Aufbau
@@ -36,24 +35,6 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        let k = WKWebViewConfiguration()
-        let fassung = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        k.applicationNameForUserAgent = "TanzturnierDigi/\(fassung) (iOS)"
-        k.userContentController.add(self, name: "zurStartseite") // geladen wird nur der Turnierrechner mit dem erwarteten Zertifikat
-        web = WKWebView(frame: view.bounds, configuration: k)
-        web.navigationDelegate = self
-        web.allowsBackForwardNavigationGestures = false
-        web.allowsLinkPreview = false
-        web.isOpaque = false
-        web.backgroundColor = .systemBackground
-        web.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(web)
-        NSLayoutConstraint.activate([
-            web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-        ])
         let tipp = UITapGestureRecognizer(target: self, action: #selector(getippt))
         tipp.cancelsTouchesInView = false
         tipp.delegate = self
@@ -63,6 +44,7 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
         for n in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification] {
             nc.addObserver(self, selector: #selector(meldeAkku), name: n, object: nil)
         }
+        ablage.raeumeAuf(Date())
         hinweis = zeile("", .body)
         fuss = zeile("", .footnote)
         pinFeld(text("pin"))(pinfeld)
@@ -82,7 +64,7 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
             self.zentrale.offen(r, self.jetzt)
             if !self.einstellungen.eingerichtet { self.einstellungen.eingerichtet = true; self.haltFest() }
         }
-        if zentrale.wertung == nil { zeigeStart() } else { lade() }
+        if let r = zentrale.wertung { oeffneWertung(r, nil) } else { zeigeStart() } // nach einem Neustart auch ohne Turnierrechner weiter
         if let r = einstellungen.vonHand { zentrale.gefunden(r, jetzt) }
         puls = Timer.scheduledTimer(withTimeInterval: pulsZeit, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.schlage() } }
     }
@@ -90,12 +72,16 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
     // Wischen vom Rand wirkt erst beim zweiten Mal: Schutz vor dem versehentlichen Verlassen ohne Sperre.
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 
+    override var preferredStatusBarStyle: UIStatusBarStyle { maske.map { $0.dunkel ? .lightContent : .darkContent } ?? .default }
+
     func imVordergrund() {
         haltFest()
         // Im Hintergrund hält iOS alles an; die alten Verbindungen erkennt der nächste Takt als getrennt.
         sucheAb = jetzt
+        netz.schliesseFreie()
         netz.leseWlan()
         netz.sucheNeu()
+        wertung?.gleicheAb()
     }
 
     private func schlage() {
@@ -153,7 +139,6 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
         }
         punkt(zentrale.wertung == nil ? "m_zu" : "m_weiter") { [weak self] in self?.zurueckZurWertung() }
         if zentrale.wertung != nil {
-            punkt("m_neuladen") { [weak self] in self?.zurueckZurWertung(); self?.lade() }
             punkt("m_verlassen") { [weak self] in self?.frageVerlassen() }
         }
         if zentrale.bindung.besitzer != nil {
@@ -196,7 +181,7 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
     private func frageVerlassen() {
         let a = UIAlertController(title: text("m_verlassen"), message: text("verlassen_frage"), preferredStyle: .alert)
         a.addAction(UIAlertAction(title: text("abbrechen"), style: .cancel) { [weak self] _ in self?.zurueckZurWertung() })
-        a.addAction(UIAlertAction(title: text("verlassen"), style: .destructive) { [weak self] _ in self?.zurueckZurWertung(); self?.verlasseSeite("") })
+        a.addAction(UIAlertAction(title: text("verlassen"), style: .destructive) { [weak self] _ in self?.zurueckZurWertung(); self?.verlasseWertung("") })
         present(a, animated: true)
     }
 
@@ -237,7 +222,7 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
     func merkeBindung(_ b: Besitzer?, _ geloest: Set<String>) { einstellungen.besitzer = b; einstellungen.geloest = geloest }
     func merkeName(_ name: String) { einstellungen.name = name }
     func merkeWertung(_ r: Rechner?) { einstellungen.wertung = r }
-    func holeAuftrag() { if geladen { web.evaluateJavaScript("if (typeof abgleich === 'function') { abgleich(); } null") } }
+    func holeAuftrag() { wertung?.gleicheAb() }
 
     func geraet() -> Nachricht {
         let g = UIDevice.current
@@ -248,13 +233,46 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
         ]
     }
 
-    func oeffneSeite(_ r: Rechner, _ schein: String?) {
+    func oeffneWertung(_ r: Rechner, _ schein: String?) {
         pinfeld.text = ""
         pinfeld.resignFirstResponder()
         hinweis.text = ""
-        self.schein = schein
-        ladefehler = false
-        lade()
+        gezeigt = nil
+        entferneDecke()
+        let geraetesprache = Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "de"
+        let u = Wirt(self, r, geraetesprache == "de" ? "de" : "en")
+        let w = Wertung(u, ablage, rechner: r.k, geraet: geraetename(Einstellungen.geheimnis(), r.k), geraetesprache: geraetesprache)
+        let m = Maske(w, texte, einstellungen)
+        wirt = u
+        wertung = w
+        maske = m
+        m.frame = view.bounds
+        m.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(m)
+        meldeAkku()
+        let neu = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.wertung?.takt() } }
+        RunLoop.main.add(neu, forMode: .common) // auch beim Rollen
+        takt = neu
+        Altspeicher.hole(zentrale.aktuell(r), ablage) { [weak self] in if self?.wertung === w { w.starte(schein) } }
+    }
+
+    /// Die Seite der App für eine Wertung: Uhr, Netz, Bildschirm.
+    @MainActor private final class Wirt: Wertungsumgebung {
+        private weak var h: HauptController?
+        private let r: Rechner
+        private let sprache: String
+        init(_ h: HauptController, _ r: Rechner, _ sprache: String) { self.h = h; self.r = r; self.sprache = sprache }
+        var jetzt: Double { ProcessInfo.processInfo.systemUptime }
+        func anfrage(_ methode: String, _ pfad: String, _ koerper: Nachricht?, _ sitzung: String?, _ fertig: @escaping (Antwort) -> Void) {
+            guard let h else { return }
+            h.netz.anfrage(h.zentrale.aktuell(r), methode, pfad, koerper, sitzung, fertig)
+        }
+        func zeichne() { h?.maske?.zeichne() }
+        func frage(_ f: Rueckfrage) { h?.maske?.frage(f) }
+        func zurStartseite(_ satz: Satz?) {
+            let t = satz.flatMap { x in h?.texte.text(sprache, x) } ?? ""
+            DispatchQueue.main.async { [self] in if h?.wirt === self { h?.verlasseWertung(t) } } // die Wertung ist noch mitten in ihrer Arbeit
+        }
     }
 
     func pinErgebnis(_ e: PinErgebnis) {
@@ -323,109 +341,25 @@ final class HauptController: UIViewController, WKNavigationDelegate, WKScriptMes
         if tippt && pinfeld.window != nil { pinfeld.becomeFirstResponder() }
     }
 
-    private func verlasseSeite(_ meldung: String) {
-        guard zentrale.wertung != nil else { return }
-        nochmal?.invalidate()
-        frist?.invalidate()
-        geladen = false
-        ladefehler = false
-        schein = nil
+    private func verlasseWertung(_ meldung: String) {
+        guard let w = wertung else { return }
+        w.schliesse()
+        takt?.invalidate()
+        takt = nil
+        maske?.beende()
+        maske?.removeFromSuperview()
+        maske = nil
+        wertung = nil
+        wirt = nil
         gezeigt = nil
-        web.loadHTMLString("", baseURL: nil)
+        setNeedsStatusBarAppearanceUpdate()
         hinweis.text = meldung
         zentrale.zurueck(jetzt)
     }
 
-    /// Ruft die Digi-Seite auf, sobald sie niemanden mehr angemeldet hat (digi.js, appBruecke).
-    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
-        if geladen { verlasseSeite(m.body as? String ?? "") }
-    }
-
-    // MARK: Webseite
-
-    private func lade() {
-        nochmal?.invalidate()
-        frist?.invalidate()
-        guard let a = zentrale.wertung, let url = URL(string: a.seite(Int64(Date().timeIntervalSince1970 * 1000), schein)) else { return }
-        if !ladefehler { zeigeDecke([zeile(text("verbinde", zentrale.rechnername(a)), .title3)]) }
-        ladefehler = false
-        geladen = false
-        web.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8))
-        // Auch wenn WebKit gar nichts meldet, etwa bei blockierter Umleitung.
-        frist = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, !self.geladen, !self.ladefehler else { return }
-                self.meldeFehler(text("nicht_erreichbar_text", self.zentrale.rechnername(a)))
-            }
-        }
-    }
-
-    private func meldeFehler(_ grund: String) {
-        guard zentrale.wertung != nil else { return }
-        ladefehler = true
-        zeigeDecke([
-            zeile(text("nicht_erreichbar"), .title1),
-            zeile(grund, .body),
-            knopf(text("erneut"), true) { [weak self] in self?.lade() },
-            zeile(text("menue_hinweis"), .footnote),
-        ])
-        nochmal?.invalidate()
-        nochmal = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.lade() }
-        }
-    }
-
-    func webView(_ w: WKWebView, decidePolicyFor aktion: WKNavigationAction) async -> WKNavigationActionPolicy {
-        let url = aktion.request.url?.absoluteString ?? ""
-        return zentrale.wertung?.gehoertDazu(url) == true || url == "about:blank" ? .allow : .cancel
-    }
-
-    /// Das Zertifikat hat der Rechner selbst ausgestellt: nur weiter, wenn es genau das erwartete ist.
-    func webView(_ w: WKWebView, respondTo frage: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-        guard let trust = frage.protectionSpace.serverTrust, let a = zentrale.wertung else { return (.cancelAuthenticationChallenge, nil) }
-        if fingerabdruck(trust) == a.k { return (.useCredential, URLCredential(trust: trust)) }
-        meldeFehler(text("fremd", zentrale.rechnername(a)))
-        return (.cancelAuthenticationChallenge, nil)
-    }
-
-    func webView(_ w: WKWebView, decidePolicyFor antwort: WKNavigationResponse) async -> WKNavigationResponsePolicy {
-        guard antwort.isForMainFrame, let h = antwort.response as? HTTPURLResponse, h.statusCode >= 400, let a = zentrale.wertung else { return .allow }
-        meldeFehler(text("kein_digi", zentrale.rechnername(a)))
-        return .cancel
-    }
-
-    func webView(_ w: WKWebView, didFinish navigation: WKNavigation!) {
-        guard let a = zentrale.wertung, !ladefehler, !geladen else { return }
-        // Kein Fehler, aber eine fremde Seite (z. B. Anmeldung eines Gast-WLANs)?
-        w.evaluateJavaScript("typeof abgleich === 'function' && !!document.getElementById('wurzel')") { [weak self] digi, _ in
-            guard let self, !self.ladefehler, self.zentrale.wertung == a else { return }
-            guard digi as? Bool == true else { self.meldeFehler(text("kein_digi", self.zentrale.rechnername(a))); return }
-            self.geladen = true
-            self.schein = nil // verbraucht
-            self.entferneDecke()
-            self.meldeAkku()
-        }
-    }
-
-    func webView(_ w: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError fehler: Error) { gescheitert(fehler) }
-    func webView(_ w: WKWebView, didFail navigation: WKNavigation!, withError fehler: Error) { gescheitert(fehler) }
-
-    private func gescheitert(_ fehler: Error) {
-        let f = fehler as NSError
-        // Abgebrochen durch uns selbst: neues Laden oder decidePolicyFor.
-        if (f.domain == NSURLErrorDomain && f.code == NSURLErrorCancelled) || f.domain == "WebKitErrorDomain" { return }
-        guard let a = zentrale.wertung else { return }
-        meldeFehler(text("nicht_erreichbar_text", zentrale.rechnername(a)))
-    }
-
-    // Speicher knapp oder Absturz der Seite: neu laden, die App selbst läuft weiter.
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { lade() }
-
     @objc private func meldeAkku() {
         let g = UIDevice.current
-        guard geladen, g.batteryLevel >= 0 else { return }
-        let laedt = g.batteryState == .charging || g.batteryState == .full
-        web.evaluateJavaScript("if (typeof setzeAkku === 'function') setzeAkku(\(g.batteryLevel), \(laedt))")
+        wertung?.akku = g.batteryLevel < 0 ? nil : (Int((g.batteryLevel * 100).rounded()), g.batteryState == .charging || g.batteryState == .full)
     }
 
     // MARK: Bausteine

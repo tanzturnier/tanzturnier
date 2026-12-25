@@ -1,11 +1,7 @@
 "adresse_beispiel" = "e.g. 192.168.1.20:8190";
 "verbinden" = "Connect";
 "adresse_ungueltig" = "This is not the address of a competition computer. Expected something like 192.168.1.20:8190.";
-"verbinde" = "Connecting to %@ …";
-"nicht_erreichbar" = "Digital judging not available";
 "nicht_erreichbar_text" = "%@ does not respond. Check the Wi-Fi. The app keeps trying.";
-"kein_digi" = "There is no digital judging at %@. Check the address.";
-"erneut" = "Try now";
 "menue_hinweis" = "Officials: tap the top left corner five times quickly to open the menu.";
 "pin" = "PIN";
 "pin_eingeben" = "Enter release PIN";
@@ -15,7 +11,6 @@
 "abbrechen" = "Cancel";
 "menue" = "Officials' menu";
 "m_weiter" = "Back to judging";
-"m_neuladen" = "Reload page";
 "m_ohne" = "Turn lock off";
 "m_mit" = "Turn lock on";
 "ok" = "OK";
@@ -46,4 +41,3 @@
 "verbunden" = "Connected: %@";
 "fest_bei" = "Assigned to %@";
 "fuss" = "Digi %1$@\nIP %2$@ · Wi-Fi %3$@";
-"fremd" = "%@ did not identify itself as the expected competition computer. Please call the officials.";

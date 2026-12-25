@@ -34,6 +34,7 @@ class KernTest {
     @Test fun kennung() {
         assertEquals("TEAG", digiId("geheimnis-eins-123"))
         assertEquals("KVPU", digiId("geheimnis-zwei-456"))
+        assertEquals("TEAG-ac60e4fea499f74e", geraetename("geheimnis-eins-123", "ab".repeat(32))) // wie digiKennung am Turnierrechner
     }
 
     @Test fun signal() {

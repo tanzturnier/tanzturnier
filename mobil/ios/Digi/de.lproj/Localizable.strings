@@ -1,11 +1,7 @@
 "adresse_beispiel" = "z. B. 192.168.1.20:8190";
 "verbinden" = "Verbinden";
 "adresse_ungueltig" = "Das ist keine Adresse eines Turnierrechners. Erwartet wird etwas wie 192.168.1.20:8190.";
-"verbinde" = "Verbinde mit %@ …";
-"nicht_erreichbar" = "Digitale Wertung nicht verfügbar";
 "nicht_erreichbar_text" = "%@ antwortet nicht. WLAN prüfen. Die App versucht es von selbst weiter.";
-"kein_digi" = "Unter %@ läuft keine digitale Wertung. Adresse prüfen.";
-"erneut" = "Jetzt versuchen";
 "menue_hinweis" = "Turnierleitung: fünfmal kurz oben links tippen, um das Menü zu öffnen.";
 "pin" = "PIN";
 "pin_eingeben" = "Freigabe-PIN eingeben";
@@ -15,7 +11,6 @@
 "abbrechen" = "Abbrechen";
 "menue" = "Menü der Turnierleitung";
 "m_weiter" = "Zurück zur Wertung";
-"m_neuladen" = "Seite neu laden";
 "m_ohne" = "Sperre abschalten";
 "m_mit" = "Sperre einschalten";
 "ok" = "OK";
@@ -46,4 +41,3 @@
 "verbunden" = "Verbunden: %@";
 "fest_bei" = "Fest gebunden an %@";
 "fuss" = "Digi %1$@\nIP %2$@ · WLAN %3$@";
-"fremd" = "%@ hat sich nicht als der erwartete Turnierrechner ausgewiesen. Bitte die Turnierleitung rufen.";

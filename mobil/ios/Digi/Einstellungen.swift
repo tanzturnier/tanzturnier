@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Dauerhafte Einstellungen. Wertungen liegen nicht hier, sondern wie im Browser im Speicher der Webseite.
+/// Dauerhafte Einstellungen. Wertungen liegen nicht hier, sondern in der Dateiablage.
 struct Einstellungen {
     private let d = UserDefaults.standard
 
@@ -28,10 +28,20 @@ struct Einstellungen {
         nonmutating set { d.set(newValue?.alsText, forKey: "vonHand") }
     }
 
-    /// Laufende Wertung: Nach einem Absturz geht es auf derselben Seite weiter.
+    /// Laufende Wertung: Nach einem Absturz geht es dort weiter.
     var wertung: Rechner? {
         get { Rechner.ausText(d.string(forKey: "wertung")) }
         nonmutating set { d.set(newValue?.alsText, forKey: "wertung") }
+    }
+
+    /// Anzeige der Wertungsmaske („Aa“): Schriftstufe 1 bis 3, Farben auto, hell oder dunkel.
+    var schrift: Int {
+        get { min(3, max(1, d.integer(forKey: "schrift"))) }
+        nonmutating set { d.set(newValue, forKey: "schrift") }
+    }
+    var schema: String {
+        get { d.string(forKey: "schema") ?? "auto" }
+        nonmutating set { d.set(newValue, forKey: "schema") }
     }
 
     var besitzer: Besitzer? {

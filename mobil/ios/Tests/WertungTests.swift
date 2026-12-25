@@ -217,6 +217,7 @@ private final class Spiel: Wertungsumgebung {
         case "fest": ist = b?.fest
         case "revision": ist = b?.revision
         case "gesendet": ist = b?.gesendet
+        case "wartetext": ist = w.wartetext.schluessel
         case "abgesendet": ist = b?.abgesendet
         case "rest": ist = w.restBisRueckkehr
         case "summe": ist = r.flatMap { w.summe($0) } != nil
