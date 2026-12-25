@@ -304,6 +304,14 @@
         <translation>adjudicator</translation>
     </message>
     <message>
+        <source>%1 ist hier nicht gemeldet</source>
+        <translation>%1 is not registered here</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
+        <translation>adjudicators are missing in the list of officials</translation>
+    </message>
+    <message>
         <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
         <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
     </message>
@@ -320,12 +328,8 @@
         <translation>marks are missing in the final</translation>
     </message>
     <message>
-        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Fehlende Wertungen bitte im Reiter „Ablauf“ ergänzen und das Turnier dort abschließen.</source>
-        <translation>No complete final result (%1); the competition stays open. Please add the missing marks on the “Procedure” tab and complete the competition there.</translation>
-    </message>
-    <message>
-        <source>Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
-        <translation>The final result is available. Please complete the competition yourself on the “Procedure” tab: this releases the result in the hall.</translation>
+        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
+        <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
     </message>
 </context>
 <context>
@@ -4871,6 +4875,46 @@
         <translation>Club of adjudicator %1 changed: %2 → %3</translation>
     </message>
     <message>
+        <source>Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder</source>
+        <translation>Substitution of adjudicator %1 by %2 undone; the previous panel of adjudicators applies again</translation>
+    </message>
+    <message>
+        <source>Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder</source>
+        <translation>Dropout of adjudicator %1 undone; the previous panel of adjudicators applies again</translation>
+    </message>
+    <message>
+        <source>. Entschieden von: %1</source>
+        <translation>. Decided by: %1</translation>
+    </message>
+    <message>
+        <source>„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt deshalb in der Liste.</source>
+        <translation>“%1” belongs to the panel of a round in which marks have already been entered and therefore stays in the list.</translation>
+    </message>
+    <message>
+        <source>„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. Zum Entfernen zuerst im Ablauf unter „Wertungsrichter fällt aus …“ den Wechsel zurücknehmen.</source>
+        <translation>“%1” is part of a recorded panel change in the competition “%2” and therefore stays in the list. To remove them, first undo the change in the Procedure under “Adjudicator drops out …”.</translation>
+    </message>
+    <message>
+        <source>„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall im Ablauf unter „Wertungsrichter fällt aus …“ eintragen.</source>
+        <translation>“%1” belongs to the panel of the running competition “%2” and therefore stays in the list. Enter a dropout in the Procedure under “Adjudicator drops out …”.</translation>
+    </message>
+    <message>
+        <source>Kennung des Wertungsrichters %1 geändert: %2 → %3</source>
+        <translation>Code letter of adjudicator %1 changed: %2 → %3</translation>
+    </message>
+    <message>
+        <source>ohne Namen</source>
+        <translation>without name</translation>
+    </message>
+    <message>
+        <source>nach dem %1 · %2</source>
+        <translation>after the %1 · %2</translation>
+    </message>
+    <message>
+        <source>Ausgeschieden im %1</source>
+        <translation>Eliminated in the %1</translation>
+    </message>
+    <message>
         <source>. Seine Wertungen in dieser Runde sind gestrichen; sie wird mit den verbliebenen %1 Wertungsrichtern zu Ende gewertet (Entscheidung der Turnierleitung; kein Austausch während des Turniers, %2).</source>
         <translation>. Their marks in this round are deleted; it is completed with the remaining %1 adjudicators (decision of the chairperson; no replacement during the competition, %2).</translation>
     </message>
@@ -4929,46 +4973,6 @@
     <message>
         <source>kein Kreuz</source>
         <translation>no mark</translation>
-    </message>
-    <message>
-        <source>Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder</source>
-        <translation>Substitution of adjudicator %1 by %2 undone; the previous panel of adjudicators applies again</translation>
-    </message>
-    <message>
-        <source>Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder</source>
-        <translation>Dropout of adjudicator %1 undone; the previous panel of adjudicators applies again</translation>
-    </message>
-    <message>
-        <source>. Entschieden von: %1</source>
-        <translation>. Decided by: %1</translation>
-    </message>
-    <message>
-        <source>„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt deshalb in der Liste.</source>
-        <translation>“%1” belongs to the panel of a round in which marks have already been entered and therefore stays in the list.</translation>
-    </message>
-    <message>
-        <source>„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. Zum Entfernen zuerst im Ablauf unter „Wertungsrichter fällt aus …“ den Wechsel zurücknehmen.</source>
-        <translation>“%1” is part of a recorded panel change in the competition “%2” and therefore stays in the list. To remove them, first undo the change in the Procedure under “Adjudicator drops out …”.</translation>
-    </message>
-    <message>
-        <source>„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall im Ablauf unter „Wertungsrichter fällt aus …“ eintragen.</source>
-        <translation>“%1” belongs to the panel of the running competition “%2” and therefore stays in the list. Enter a dropout in the Procedure under “Adjudicator drops out …”.</translation>
-    </message>
-    <message>
-        <source>Kennung des Wertungsrichters %1 geändert: %2 → %3</source>
-        <translation>Code letter of adjudicator %1 changed: %2 → %3</translation>
-    </message>
-    <message>
-        <source>ohne Namen</source>
-        <translation>without name</translation>
-    </message>
-    <message>
-        <source>nach dem %1 · %2</source>
-        <translation>after the %1 · %2</translation>
-    </message>
-    <message>
-        <source>Ausgeschieden im %1</source>
-        <translation>Eliminated in the %1</translation>
     </message>
 </context>
 <context>
@@ -8699,7 +8703,7 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     </message>
     <message>
         <source>Übernehmen</source>
-        <translation>Accept</translation>
+        <translation>Import</translation>
     </message>
     <message>
         <source>Zum Grund fehlen noch die Abzugspunkte; ohne Punkte wird er nicht gespeichert.</source>
@@ -8715,7 +8719,7 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     </message>
     <message>
         <source>Nicht übernommen: %1</source>
-        <translation>Not accepted: %1</translation>
+        <translation>Not applied: %1</translation>
     </message>
     <message>
         <source>Die seit dem Öffnen gemachten Eingaben werden verworfen.</source>
@@ -16108,7 +16112,7 @@ Differences:
     </message>
     <message>
         <source>Übernehmen</source>
-        <translation>Accept</translation>
+        <translation>Import</translation>
     </message>
     <message>
         <source>Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.</source>
@@ -16953,15 +16957,15 @@ Click opens “%2”</translation>
     </message>
     <message>
         <source>%1 ohne Turnierende</source>
-        <translation>%1 not yet closed</translation>
+        <translation>%1 to be completed</translation>
     </message>
     <message>
         <source>Turnierende offen</source>
-        <translation>not yet closed</translation>
+        <translation>to be completed</translation>
     </message>
     <message>
         <source>Alle Turniere haben ein Ergebnis; Turnierende noch offen.</source>
-        <translation>All competitions have a result; some are not yet closed.</translation>
+        <translation>All competitions have a result; some are still to be completed.</translation>
     </message>
     <message>
         <source>Gerade läuft kein Turnier.</source>
@@ -20254,8 +20258,8 @@ On air it only applies from the next graphic.</translation>
     <message numerus="yes">
         <source>%n Turnier(e) mit Endergebnis als abgeschlossen übernommen.</source>
         <translation>
-            <numerusform>%n competition with a final result imported as finished.</numerusform>
-            <numerusform>%n competitions with a final result imported as finished.</numerusform>
+            <numerusform>%n competition with a final result imported as completed.</numerusform>
+            <numerusform>%n competitions with a final result imported as completed.</numerusform>
         </translation>
     </message>
     <message>
@@ -20398,6 +20402,14 @@ On air it only applies from the next graphic.</translation>
 <context>
     <name>tz::WdsfVeranstaltungslader</name>
     <message>
+        <source>es fehlen Runden oder Wertungen</source>
+        <translation>rounds or marks are missing</translation>
+    </message>
+    <message>
+        <source>%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
+        <translation>%1 %2: The final result is available. Please complete the competition yourself on the “Procedure” tab: this releases the result in the hall.</translation>
+    </message>
+    <message>
         <source>%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und das Ergebnis hier bleiben, wie sie sind.</source>
         <translation>%1 %2: The data of the WDSF cannot be imported completely (%3). The rounds and the result here stay as they are.</translation>
     </message>
@@ -20431,10 +20443,6 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem Tanz dieses Namens angelegt; Tänze, Runden und Wertungsverfahren bitte selbst festlegen.</source>
         <translation>The rules in the program do not cover these disciplines: %1. The competitions were created with one dance of that name; please define dances, rounds and judging system yourself.</translation>
-    </message>
-    <message>
-        <source>Wertungen fehlen</source>
-        <translation>marks missing</translation>
     </message>
 </context>
 <context>
