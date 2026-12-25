@@ -168,6 +168,8 @@ Gebaut und getestet in `tst_netzverbindung::hauptrechnerwechselVonHandUndRueckke
 
 Stern: Jeder Arbeitsplatz hält genau eine verschlüsselte WebSocket-Verbindung (`wss://`, TLS 1.2 oder neuer, im Test TLS 1.3) zum Hauptrechner seiner Veranstaltung.
 
+Alle Sockets des Mehrplatzbetriebs (UDP-Suche, Hauptrechnerdienst, Sondierung, Verbindung) und der eigene Webserver umgehen einen eingestellten System-Proxy (`QNetworkProxy::NoProxy`, 2026-12-25). Er gilt nur für Zugriffe ins Internet. Test: `proxyWirdImLokalenNetzUmgangen`.
+
 ```mermaid
 sequenceDiagram
     participant AP as Arbeitsplatz
