@@ -322,6 +322,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Wertungsgericht", "Adjudicators"},
         {"WR", "Adj."},
         {"WR %1", "Adj. %1"},
+        {"%1 (ausgefallen)", "%1 (withdrawn)"},
         {"Name", "Name"},
         {"Turnierleiter", "Tournament Director"},
         {"Beisitzer", "Assessor"},

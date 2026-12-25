@@ -318,6 +318,7 @@ private:
     QLabel *m_checkinRegel;
     QPushButton *m_alleAnwesend = nullptr;
     QPushButton *m_nachmeldenKnopf = nullptr, *m_suchenKnopf = nullptr; // Texte mit Starterbezeichnung
+    QLabel *m_begruendungZeile = nullptr; // nur sichtbar, wo eine Begründung nötig oder eingetragen ist
     QLabel *m_ergebnisLegende = nullptr; // Text mit Starterbezeichnung
     // Rundenermittlung
     QLabel *m_rundenHinweise, *m_rundeInfo, *m_losText, *m_wertungstext;

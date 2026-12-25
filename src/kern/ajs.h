@@ -91,6 +91,10 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
 bool stelleRundeAufKreuzeUm(Turnier &t, int ri, std::string *fehler = nullptr);
 // Vorschlag: WR abwechselnd auf die Gruppen verteilen (A, B, A, B …).
 std::vector<std::vector<int>> schlageAjsGruppenVor(const std::vector<int> &wertungsrichterIds, int gruppen);
+// Gruppen nach einem Wechsel des Wertungsgerichts von `alt` zu `neu`: Ein Ersatz
+// übernimmt den Platz; passen die Gruppen dann nicht mehr, ein neuer Vorschlag.
+std::vector<std::vector<int>> ajsGruppenImGericht(const std::vector<std::vector<int>> &gruppen, const std::vector<int> &alt,
+                                                  const std::vector<int> &neu);
 // Blockierende Mängel der Festlegung (Toleranz, Gruppen, WR-Zahl); leer = in Ordnung.
 std::vector<std::string> pruefeAjsFestlegung(const Turnier &t, const Runde &r);
 bool istAjsRunde(const Runde &r);

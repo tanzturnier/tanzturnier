@@ -1703,10 +1703,6 @@
         <translation>The start is before the scheduled time (%1). An earlier start is the decision of the Tournament Director; please note it.</translation>
     </message>
     <message>
-        <source>Seit dem Ende der vorigen Runde sind erst %1 Minuten vergangen (%2 %3 Minuten, %4).</source>
-        <translation>Only %1 minutes have passed since the end of the previous round (%2 %3 minutes, %4).</translation>
-    </message>
-    <message>
         <source>Pause mindestens</source>
         <translation>break of at least</translation>
     </message>
@@ -1767,10 +1763,6 @@
         <translation>Place 1 is tied. %1</translation>
     </message>
     <message>
-        <source>Platz 1 war geteilt; die Stichrunde ist angesetzt.</source>
-        <translation>Place 1 was tied; the dance-off is scheduled.</translation>
-    </message>
-    <message>
         <source>Mindestens ein Platz ist nach allen Skating-Regeln geteilt.</source>
         <translation>At least one place is tied after all Skating rules.</translation>
     </message>
@@ -1797,10 +1789,6 @@
     <message>
         <source>Beisitzer nicht benannt (TSO D 2.1, D 4.4)</source>
         <translation>Assessor not named (TSO D 2.1, D 4.4)</translation>
-    </message>
-    <message>
-        <source>Fehler im Wertungsgericht (TSO D 8)</source>
-        <translation>error(s) in the panel of adjudicators (TSO D 8)</translation>
     </message>
     <message>
         <source>Keine Runde getanzt</source>
@@ -4778,6 +4766,30 @@
         <source>%1: %2 erfasst. Offen: %3.</source>
         <translation>%1: %2 entered. Open: %3.</translation>
     </message>
+    <message>
+        <source>Diese Runde frühestens ab %1 Uhr (%2 %3 Minuten seit dem Ende der vorigen Runde, %4).</source>
+        <translation>This round no earlier than %1 (%2 %3 minutes since the end of the previous round, %4).</translation>
+    </message>
+    <message>
+        <source>%1, davon %2 Fehler (nicht mehr korrigierbar) – Eingabe prüfen, sonst mit Begründung über „Trotzdem abschließen …“.</source>
+        <translation>%1, of which %2 errors (can no longer be corrected) – check the entries, otherwise close with a reason via “Complete anyway …”.</translation>
+    </message>
+    <message>
+        <source>Platz %1 war geteilt; die Stichrunde ist angesetzt.</source>
+        <translation>Place %1 was tied; the dance-off is scheduled.</translation>
+    </message>
+    <message>
+        <source>Platz %1 bleibt auch nach der Stichrunde geteilt.</source>
+        <translation>Place %1 remains tied even after the dance-off.</translation>
+    </message>
+    <message>
+        <source>Platz %1 war geteilt; durch Stichrunde entschieden.</source>
+        <translation>Place %1 was tied; decided by the dance-off.</translation>
+    </message>
+    <message>
+        <source>. Trotz Regelverstoß eingesetzt – %1</source>
+        <translation>. Appointed despite a rule violation – %1</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -6802,10 +6814,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Reason</translation>
     </message>
     <message>
-        <source>Tanznamen stehen als Tooltip im Spaltenkopf. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
-        <translation>Dance names are shown in the column header tooltips. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
-    </message>
-    <message>
         <source>Stichrunde um Platz 1 …</source>
         <translation>Dance-off for 1st place …</translation>
     </message>
@@ -7824,6 +7832,22 @@ This is recorded in the competition report. Continue?</translation>
     <message>
         <source>%1, %2: %3 von %4 Werten. Doppelklick öffnet den Zettel.</source>
         <translation>%1, %2: %3 of %4 marks. Double-click opens the sheet.</translation>
+    </message>
+    <message>
+        <source>Stichrunde ansehen/ändern …</source>
+        <translation>View/change dance-off …</translation>
+    </message>
+    <message>
+        <source>Mit diesem Ersatz passt das Wertungsgericht nicht zu den Regeln:
+
+%1
+
+Trotzdem einsetzen? Der Verstoß wird im Turnierbericht vermerkt.</source>
+        <translation>With this substitute the panel of adjudicators does not comply with the rules:
+
+%1
+
+Appoint anyway? The violation will be recorded in the competition report.</translation>
     </message>
 </context>
 <context>
@@ -9241,10 +9265,6 @@ No input from the device yet</translation>
         <translation>Digit = place, moves to the next couple. Del deletes, Enter moves on.</translation>
     </message>
     <message>
-        <source>Tanznamen stehen als Tooltip im Spaltenkopf. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
-        <translation>Dance names are shown in the column header tooltips. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
-    </message>
-    <message>
         <source>Endrunde – %1</source>
         <translation>Final – %1</translation>
     </message>
@@ -9380,10 +9400,6 @@ It is created from all entered and present couples in the start list.</translati
         <translation>Print marks table …</translation>
     </message>
     <message>
-        <source>Tanznamen stehen als Tooltip im Spaltenkopf. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
-        <translation>Dance names are shown in the column header tooltips. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
-    </message>
-    <message>
         <source>Ergebnis – %1</source>
         <translation>Result – %1</translation>
     </message>
@@ -9513,6 +9529,14 @@ It is created from all entered and present couples in the start list.</translati
     <message>
         <source>SR</source>
         <translation>DO</translation>
+    </message>
+    <message>
+        <source>Der Tanzname erscheint, wenn der Mauszeiger auf dem Spaltenkopf steht. &lt;b&gt;Summe&lt;/b&gt; = Platzierungen über alle Tänze · &lt;b&gt;Regel&lt;/b&gt; = Skating-Regel · &lt;b&gt;Geschl.&lt;/b&gt; = geschlagene Paare</source>
+        <translation>The dance name appears when the mouse pointer rests on the column header. &lt;b&gt;Total&lt;/b&gt; = places over all dances · &lt;b&gt;Rule&lt;/b&gt; = skating rule · &lt;b&gt;Beaten&lt;/b&gt; = couples beaten</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;SR&lt;/b&gt; = durch Stichrunde entschieden</source>
+        <translation>&lt;b&gt;DO&lt;/b&gt; = decided by dance-off</translation>
     </message>
 </context>
 <context>

@@ -637,30 +637,45 @@ void setzeTaenze(Turnier &t, const std::vector<std::string> &neu)
     normalisiere(t);
 }
 
+std::vector<int> gruppeImNeuenGericht(const std::vector<int> &gruppe, const std::vector<int> &alt, const std::vector<int> &neu)
+{
+    std::vector<int> l;
+    for (int id : gruppe) {
+        const auto i = static_cast<std::size_t>(std::find(alt.begin(), alt.end(), id) - alt.begin());
+        if (std::find(neu.begin(), neu.end(), id) != neu.end())
+            l.push_back(id);
+        else if (alt.size() == neu.size() && i < neu.size() && std::find(alt.begin(), alt.end(), neu[i]) == alt.end())
+            l.push_back(neu[i]);
+    }
+    return l;
+}
+
+std::vector<int> ehemaligeWertungsrichter(const Turnier &t)
+{
+    std::vector<int> l;
+    auto sammle = [&](const std::vector<int> &ids) {
+        for (int id : ids)
+            if (std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), id) == t.wertungsrichterIds.end()
+                && std::find(l.begin(), l.end(), id) == l.end())
+                l.push_back(id);
+    };
+    for (const Runde &r : t.runden)
+        sammle(r.wertungsrichterIds);
+    for (const Stichrunde &s : t.stichrunden)
+        sammle(s.wertungsrichterIds);
+    return l;
+}
+
 void setzeWertungsrichter(Turnier &t, const std::vector<int> &neu)
 {
-    // WR-Gruppen (Formation): Wer an derselben Stelle ersetzt wird, gibt seinen
-    // Platz in der Gruppe weiter; wer ersatzlos entfällt, verlässt sie.
-    const auto &alt = t.wertungsrichterIds;
-    auto nachfolger = [&](int id) {
-        if (std::find(neu.begin(), neu.end(), id) != neu.end())
-            return id;
-        const auto i = static_cast<std::size_t>(std::find(alt.begin(), alt.end(), id) - alt.begin());
-        const bool ersetzt = alt.size() == neu.size() && i < neu.size()
-                             && std::find(alt.begin(), alt.end(), neu[i]) == alt.end();
-        return ersetzt ? neu[i] : 0;
-    };
     for (Runde &r : t.runden) {
         if (!r.wertungsrichterIds.empty())
             continue;
         for (auto &tanz : r.wertungen)
             for (auto &zeile : tanz)
                 zeile = umordnen(zeile, t.wertungsrichterIds, neu);
-        for (Wrgruppe &g : r.wrGruppen) {
-            for (int &id : g.wertungsrichterIds)
-                id = nachfolger(id);
-            std::erase(g.wertungsrichterIds, 0);
-        }
+        for (Wrgruppe &g : r.wrGruppen)
+            g.wertungsrichterIds = gruppeImNeuenGericht(g.wertungsrichterIds, t.wertungsrichterIds, neu);
     }
     t.wertungsrichterIds = neu;
     normalisiere(t);

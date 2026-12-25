@@ -98,6 +98,10 @@ Abschnitt wertungsgericht(const Veranstaltung &v, const Turnier &t)
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
             a.zeilen.append({{q(w->kennung), q(w->name), q(w->verein.name)}});
+    // Ersetzte und ausgefallene Wertungsrichter: ihre Kennung steht noch in den früheren Runden.
+    for (int id : ehemaligeWertungsrichter(t))
+        if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+            a.zeilen.append({{q(w->kennung), tx("%1 (ausgefallen)").arg(q(w->name)), q(w->verein.name)}});
     a.zusammenhalten = true;
     return a;
 }
@@ -613,6 +617,9 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
     for (int id : t.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
             gericht.zeilen.append({{q(w->kennung) + u':', q(w->name), q(w->verein.name), q(w->verein.ltv)}});
+    for (int id : ehemaligeWertungsrichter(t))
+        if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+            gericht.zeilen.append({{q(w->kennung) + u':', tx("%1 (ausgefallen)").arg(q(w->name)), q(w->verein.name), q(w->verein.ltv)}});
     d.abschnitte << gericht;
     Abschnitt inhalt;
     inhalt.ueberschrift = tx("Inhalt der Unterlagen");

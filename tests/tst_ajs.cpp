@@ -892,6 +892,45 @@ private slots:
         QCOMPARE(fin.ajs.toleranz, 100); // WM Finale (HB 4.2)
     }
 
+    // Ersatz und Ausfall eines Wertungsrichters gelten ab der Folgerunde, auch in den AJS-Gruppen.
+    void ersatzUndAusfallInDerFolgerunde()
+    {
+        Turnier t;
+        t.turnierform = "WDSF WM";
+        t.startgruppe = "Adult";
+        t.taenze = {"Samba", "Cha-Cha-Cha"};
+        for (int i = 1; i <= 8; ++i)
+            t.wertungsrichterIds.push_back(i);
+        Runde r;
+        r.art = Rundenart::Zwischenrunde;
+        r.startnummern = {1, 2, 3, 4};
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs = vierPaare();
+        r.ajs.toleranz = 120;
+        t.runden.push_back(r);
+        normalisiere(t);
+        const auto gruppen = t.runden[0].ajs.gruppen;
+        Turnier ohne = t;
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 9));
+        std::string fehler;
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 0, 3, Rundenart::Endrunde, wdsf(), &fehler), fehler.c_str());
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5, 6, 7, 8}));
+        QCOMPARE(t.runden[0].ajs.gruppen, gruppen);
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 9, 4, 5, 6, 7, 8}));
+        QCOMPARE(ajsGruppeVon(t.runden[1].ajs, 9), ajsGruppeVon(t.runden[0].ajs, 3)); // übernimmt den Platz
+        QVERIFY(ajsGruppeVon(t.runden[1].ajs, 3) < 0);
+        QVERIFY(pruefeAjsFestlegung(t, t.runden[1]).empty());
+        // Zwei fallen aus derselben Gruppe aus: neuer Vorschlag mit gleich großen Gruppen.
+        std::vector<int> rest = ohne.wertungsrichterIds;
+        std::erase(rest, gruppen[0][0]);
+        std::erase(rest, gruppen[0][1]);
+        aendereWertungsgerichtAbNaechsterRunde(ohne, rest);
+        QVERIFY2(legeFolgerundeNachAjsAn(ohne, 0, 3, Rundenart::Endrunde, wdsf(), &fehler), fehler.c_str());
+        QCOMPARE(effektiveWertungsrichter(ohne, ohne.runden[1]), rest);
+        QCOMPARE(ohne.runden[1].ajs.gruppen[0].size(), std::size_t(3));
+        QCOMPARE(ohne.runden[1].ajs.gruppen[1].size(), std::size_t(3));
+    }
+
     // Kleinfund 5a (Schritt 8): Ausgeschiedene einer AJS-Auswahlrunde mit DQ nach
     // Tanz 1 stehen hinten wie im Gesamtergebnis (nicht nach ihren Punkten), und
     // ein disqualifiziertes Paar wird nie als Nachrücker vorgeschlagen.

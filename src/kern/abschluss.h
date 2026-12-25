@@ -30,7 +30,8 @@ struct Abschlusslage {
     // Turnierleitung (D 2.1) und Wertungsgericht (D 8)
     bool turnierleiterBenannt = false;
     bool beisitzerBenannt = false;
-    int wertungsgerichtFehler = 0;        // Fehler aus pruefeWertungsgericht
+    std::vector<std::string> wertungsgerichtFehler; // Fehler aus pruefeWertungsgericht, Klartext
+    bool wertungsgerichtFest = false;     // Runden sind gewertet, das Gericht ist nicht mehr änderbar
     // Sonderfälle
     int stichrundenOffen = 0;             // F I 6.5.6.1
     int stichrundenWeiterGeteilt = 0;     // 6.5.6.3 – Entscheidung offen
@@ -75,6 +76,9 @@ struct Abschlusspunkt {
     // Fehler oder Regelverstoß (Wertungsgericht, Eingabefehler, keine Endrunde):
     // Hindernisart Blockiert. Sonst normale Restarbeit (Unterlagen, Bereitlegen): Wartet.
     bool fehler = false;
+    // false: im Programm nicht mehr zu beheben (Wertungsgericht nach gewerteten
+    // Runden); bleibt nur der Abschluss mit Begründung, wenn die Eingabe stimmt.
+    bool korrigierbar = true;
 };
 
 // Offene Punkte, je ein Satz mit Fundstelle und passender Aktion. Leer = abschlussfähig.

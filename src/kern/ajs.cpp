@@ -447,6 +447,25 @@ static std::vector<AjsTanzart> tanzartenFuer(const AjsRegeln &g, bool finale, st
     return l;
 }
 
+std::vector<std::vector<int>> ajsGruppenImGericht(const std::vector<std::vector<int>> &gruppen, const std::vector<int> &alt,
+                                                  const std::vector<int> &neu)
+{
+    if (gruppen.empty() || alt == neu)
+        return gruppen;
+    std::vector<std::vector<int>> l;
+    std::size_t zahl = 0, kleinste = neu.size(), groesste = 0;
+    for (const auto &g : gruppen) {
+        l.push_back(gruppeImNeuenGericht(g, alt, neu));
+        zahl += l.back().size();
+        kleinste = std::min(kleinste, l.back().size());
+        groesste = std::max(groesste, l.back().size());
+    }
+    // Jemand ohne Gruppe oder ungleiche Gruppen, die sich ausgleichen lassen: neuer Vorschlag.
+    return zahl == neu.size() && groesste - std::min(kleinste, groesste) <= 1
+               ? l
+               : schlageAjsGruppenVor(neu, static_cast<int>(gruppen.size()));
+}
+
 void belegeAjsVor(Turnier &t, int ri, const Regelwerk &regeln)
 {
     if (ajsVorgesehen(regeln, t, ri).vorgesehen)
@@ -929,7 +948,8 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     Runde neu;
     neu.art = rang ? rundenartDesTyps(zielphase.typ, false) : art;
     neu.taenze = alt.taenze;
-    neu.wertungsrichterIds = alt.wertungsrichterIds;
+    // Wertungsgericht des Turniers (leere Liste), nicht das der alten Runde: Ersatz
+    // und Ausfall gelten ab der nächsten Runde (setzeErsatzwertungsrichter).
     for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
         neu.startnummern.push_back(e.paare[e.rangfolge[i]].startnummer);
     std::sort(neu.startnummern.begin(), neu.startnummern.end());
@@ -938,7 +958,7 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     const AjsRegeln &g = geladen.vorhanden && geladen.fassung == alt.ajs.regeln.fassung ? geladen : alt.ajs.regeln;
     neu.ajs.regeln = g;
     neu.ajs.regelwerk = alt.ajs.regelwerk;
-    neu.ajs.gruppen = alt.ajs.gruppen;
+    neu.ajs.gruppen = ajsGruppenImGericht(alt.ajs.gruppen, effektiveWertungsrichter(t, alt), t.wertungsrichterIds);
     neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, alt).size());
     setzePhase(neu, zielphase, ri);
     setzeRundenangaben(neu, t, regeln);

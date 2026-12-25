@@ -695,6 +695,9 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
             const Rundenergebnis e = werteRunde(t, r);
             s.wertungenVollstaendig = e.vollstaendig;
             s.pruefhinweise = e.fehler;
+            // Mit der Kennung des Wertungsrichters statt der Spaltennummer.
+            if (const std::string m = zettelmaengelText(v, t, r); !m.empty() && !e.fehler.empty())
+                s.pruefhinweise = {m};
             if (erfassungsart(r) == Erfassungsart::AjsWerte)
                 s.naechsteRundeFestgelegt = s.endrunde || i + 1 < t.runden.size();
         }
@@ -711,7 +714,9 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
     l.turnierleiterBenannt = t.rollen.turnierleiterId != 0;
     l.beisitzerBenannt = !t.rollen.beisitzerIds.empty();
     for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
-        l.wertungsgerichtFehler += h.schwere == Pruefhinweis::Schwere::Fehler;
+        if (h.schwere == Pruefhinweis::Schwere::Fehler)
+            l.wertungsgerichtFehler.push_back(h.text);
+    l.wertungsgerichtFest = std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return erfassteWertungen(r) > 0; });
     for (std::size_t i = 0; i < t.runden.size(); ++i) {
         const Runde &r = t.runden[i];
         if (istPlatzierungsrunde(r))

@@ -62,6 +62,13 @@ long long minutenAus(const std::string &iso)
     return tage * 1440 + h * 60 + mi;
 }
 
+// „14:05“ aus Minuten seit 1970 (minutenAus).
+std::string uhrzeitAus(long long minuten)
+{
+    const auto zwei = [](long long x) { return (x < 10 ? "0" : "") + std::to_string(x); };
+    return zwei(minuten / 60 % 24) + ":" + zwei(minuten % 60);
+}
+
 std::string verbinde(const std::vector<std::string> &l, const char *trenner)
 {
     std::string s;
@@ -586,9 +593,9 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
             neu.zuQualifizieren = eigene > 0 ? eigene
                                              : zielgroesseFolgerunde(t, ri, static_cast<int>(neu.startnummern.size()), regeln);
         }
-        // Eingabeart und eigene Tänze/WR-Liste der Vorrunde übernehmen.
+        // Eingabeart der Vorrunde übernehmen. Gewertet wird vom Wertungsgericht des Turniers
+        // (leere Liste): Ersatz und Ausfall gelten ab der nächsten Runde (setzeErsatzwertungsrichter).
         neu.eingabeart = platzierung ? Eingabeart::Einzelkreuze : vorher.eingabeart;
-        neu.wertungsrichterIds = vorher.wertungsrichterIds;
         setzePhase(neu, z, ri);
         setzeRundenangaben(neu, t, regeln);
         neueRunden.push_back(std::move(neu));
@@ -755,18 +762,49 @@ std::string gleichstandPlatzEinsVermerk(const Regelwerk &fassung)
     return satz("Der Turnierleiter hat bei Gleichstand um Platz 1 den geteilten Platz gewählt.");
 }
 
+void halteWertungsgerichtFest(Turnier &t)
+{
+    // Letzte begonnene Runde; vor Turnierbeginn gibt es keine.
+    int laufend = turnierHatBegonnen(t) ? std::max(0, t.ablauf.runde) : -1;
+    for (int i = laufend + 1; i < static_cast<int>(t.runden.size()); ++i)
+        if (const Runde &r = t.runden[static_cast<std::size_t>(i)];
+            erfassteWertungen(r) > 0 || !r.erfassteZettel.empty() || !r.beendet.empty())
+            laufend = i;
+    for (int i = 0; i < static_cast<int>(t.runden.size()); ++i) {
+        Runde &r = t.runden[static_cast<std::size_t>(i)];
+        if (i <= laufend) {
+            if (r.wertungsrichterIds.empty())
+                r.wertungsrichterIds = t.wertungsrichterIds;
+        } else if (!r.wertungsrichterIds.empty()) {
+            // Schon angelegt, aber noch nicht begonnen (nach „Zurück“): folgt dem Turnier.
+            for (Wrgruppe &g : r.wrGruppen)
+                g.wertungsrichterIds = gruppeImNeuenGericht(g.wertungsrichterIds, r.wertungsrichterIds, t.wertungsrichterIds);
+            r.ajs.gruppen = ajsGruppenImGericht(r.ajs.gruppen, r.wertungsrichterIds, t.wertungsrichterIds);
+            r.wertungsrichterIds.clear();
+            r.wertungen.clear(); // leer angelegt; normalisiere stellt die Spalten her
+        }
+    }
+    normalisiere(t);
+}
+
+void aendereWertungsgerichtAbNaechsterRunde(Turnier &t, const std::vector<int> &neu)
+{
+    halteWertungsgerichtFest(t);
+    for (Runde &r : t.runden)
+        if (r.wertungsrichterIds.empty())
+            r.ajs.gruppen = ajsGruppenImGericht(r.ajs.gruppen, t.wertungsrichterIds, neu);
+    setzeWertungsrichter(t, neu);
+}
+
 bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId)
 {
-    auto &ids = t.wertungsrichterIds;
+    const auto &ids = t.wertungsrichterIds;
     const auto alt = std::find(ids.begin(), ids.end(), altId);
     if (alt == ids.end() || neuId <= 0 || std::find(ids.begin(), ids.end(), neuId) != ids.end())
         return false;
-    for (Runde &r : t.runden)
-        if (r.wertungsrichterIds.empty())
-            r.wertungsrichterIds = ids;
     std::vector<int> neu = ids;
     neu[static_cast<std::size_t>(alt - ids.begin())] = neuId;
-    setzeWertungsrichter(t, neu);
+    aendereWertungsgerichtAbNaechsterRunde(t, neu);
     return true;
 }
 
@@ -1054,7 +1092,12 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return h;
         const auto fehler = std::count_if(offen.begin(), offen.end(), [](const Abschlusspunkt &p) { return p.fehler; });
         if (fehler > 0)
-            return blockiert(satz("%1, davon %2 Fehler – erst korrigieren.", h.stand, fehler));
+            return blockiert(
+                std::any_of(offen.begin(), offen.end(), [](const Abschlusspunkt &p) { return p.fehler && p.korrigierbar; })
+                    ? satz("%1, davon %2 Fehler – erst korrigieren.", h.stand, fehler)
+                    : satz("%1, davon %2 Fehler (nicht mehr korrigierbar) – Eingabe prüfen, sonst mit Begründung über "
+                           "„Trotzdem abschließen …“.",
+                           h.stand, fehler));
         return wartet(h.stand);
     }
     }
@@ -1092,6 +1135,17 @@ std::string gerichtstext(const Pruefhinweis &p)
 
 } // namespace
 
+std::vector<std::string> verstoesseNachErsatz(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k, int altId, int neuId)
+{
+    Turnier danach = t;
+    std::vector<std::string> l;
+    if (setzeErsatzwertungsrichter(danach, altId, neuId))
+        for (const Pruefhinweis &p : gerichtshinweise(v, danach, k))
+            if (p.schwere == Pruefhinweis::Schwere::Fehler)
+                l.push_back(gerichtstext(p));
+    return l;
+}
+
 std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
 {
     std::vector<Startwarnung> w;
@@ -1109,6 +1163,31 @@ std::vector<Startwarnung> startwarnungen(const Veranstaltung &v, const Turnier &
                      satz("Noch kein Wertungsrichter als anwesend eingecheckt.")});
     return w;
 }
+
+namespace {
+
+// Stand der angesetzten Stichrunden um geteilte Plätze, je ein Satz: das
+// Ergebnis selbst steht darüber (stichrundenText).
+std::vector<std::string> stichrundenhinweise(const Turnier &t, const Regelwerk &regeln)
+{
+    std::vector<std::string> l;
+    for (const Stichrunde &s : t.stichrunden) {
+        if (s.zweck != Stichrundenzweck::PlatzEins)
+            continue;
+        const int platz = std::max(1, s.platzVon);
+        const Stichrundenauswertung a = werteStichrundeImTurnier(t, s, regeln);
+        const auto &rang = a.ergebnis.rang;
+        if (!a.auswertbar || stichrundeUeberholt(t, s))
+            l.push_back(satz("Platz %1 war geteilt; die Stichrunde ist angesetzt.", platz));
+        else if (std::any_of(rang.begin(), rang.end(), [](const Platzbereich &p) { return p.von == 1 && p.bis > 1; }))
+            l.push_back(satz("Platz %1 bleibt auch nach der Stichrunde geteilt.", platz));
+        else
+            l.push_back(satz("Platz %1 war geteilt; durch Stichrunde entschieden.", platz));
+    }
+    return l;
+}
+
+} // namespace
 
 std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k,
                                          const std::string &jetzt)
@@ -1237,7 +1316,8 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             const int m = minutenSeitRundenende(t, ri - 1, jetzt);
             const Pausenvorgabe p = pausenvorgabe(t, ri - 1, regelnDesTurniers(v, t));
             if (m >= 0 && m < p.minuten)
-                h.push_back(satz("Seit dem Ende der vorigen Runde sind erst %1 Minuten vergangen (%2 %3 Minuten, %4).", m,
+                h.push_back(satz("Diese Runde frühestens ab %1 Uhr (%2 %3 Minuten seit dem Ende der vorigen Runde, %4).",
+                                 uhrzeitAus(minutenAus(t.runden[static_cast<size_t>(ri) - 1].beendet) + p.minuten),
                                  (p.pflicht ? satz("Pause mindestens") : satz("empfohlene Pause")), p.minuten,
                                  tsoFundstelle(regelnDesTurniers(v, t), p.nachGeneralLook ? Fundstelle::GeneralLookPause
                                                                                           : Fundstelle::PauseZwischenRunden)));
@@ -1287,7 +1367,10 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             break;
         const Schnittanalyse a = schnittanalyse(t, ri, regelnDesTurniers(v, t));
         const bool wdsfOpen = nachWdsfPlan(t, regelnDesTurniers(v, t));
-        if (a.basis.platzgleichheitAmTeiler)
+        // Schreibt das Regelwerk den gewählten Schnitt vor, gibt es nichts zu entscheiden.
+        const int o = schnittoption(a, r->schnitt);
+        const bool vorgeschrieben = o >= 0 && a.optionen[static_cast<std::size_t>(o)].zulaessigkeit == Zulaessigkeit::Pflicht;
+        if (a.basis.platzgleichheitAmTeiler && !vorgeschrieben)
             h.push_back(
                 wdsfOpen ? satz("Platzgleichheit am Schnitt (WDSF E.8.1.2).")
                          : satz("Platzgleichheit am Teiler: mehr Paare als vorgesehen können weiterkommen (TSO F I 6.5.4.3)."));
@@ -1318,14 +1401,19 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             h.insert(h.end(), e.hinweise.begin(), e.hinweise.end());
             if (a.moeglich)
                 h.push_back(satz("Platz %1 ist geteilt: Das Regelwerk sieht eine Stichrunde vor.", platzText(a.platz)));
+            else if (const auto st = stichrundenhinweise(t, rw); !st.empty())
+                h.insert(h.end(), st.begin(), st.end());
             else if (std::any_of(e.ergebnis.plaetze.begin(), e.ergebnis.plaetze.end(), [](const Endplatz &p) { return p.geteilt; }))
                 h.push_back(satz("Mindestens ein Platz bleibt geteilt; eine Stichrunde sieht das Regelwerk dafür nicht vor."));
             break;
         }
-        if (ersten > 1)
-            h.push_back(t.stichrunden.empty() || stichrundeIndex(t, Stichrundenzweck::PlatzEins) < 0
-                            ? satz("Platz 1 ist geteilt. %1", gleichstandPlatzEinsHinweis(regelnDesTurniers(v, t)))
-                            : satz("Platz 1 war geteilt; die Stichrunde ist angesetzt."));
+        if (ersten > 1) {
+            const Regelwerk &rw = regelnDesTurniers(v, t);
+            if (const auto st = stichrundenhinweise(t, rw); !st.empty())
+                h.insert(h.end(), st.begin(), st.end());
+            else
+                h.push_back(satz("Platz 1 ist geteilt. %1", gleichstandPlatzEinsHinweis(rw)));
+        }
         for (const auto &p : e.ergebnis.plaetze)
             if (p.geteilt && p.platz >= 2.0) {
                 h.push_back(satz("Mindestens ein Platz ist nach allen Skating-Regeln geteilt."));

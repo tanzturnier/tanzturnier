@@ -959,6 +959,12 @@ QString Exporter::offizielle(const Turnier &t) const
                   .arg(h(w->kennung.empty() ? wrKennung(static_cast<int>(i)) : w->kennung), td(h(w->name)),
                        o_.vereine ? td(h(w->verein.name)) : QString());
     }
+    // Ersetzte und ausgefallene: ihre Kennung steht noch in den Tabellen der früheren Runden.
+    for (int id : ehemaligeWertungsrichter(t))
+        if (const Wertungsrichter *w = findeWertungsrichter(v_, id))
+            wr += QStringLiteral("<tr><th scope=\"row\">%1</th>%2%3</tr>\n")
+                      .arg(h(w->kennung), td(T("%1 (ausgefallen)", "%1 (withdrawn)").arg(h(w->name))),
+                           o_.vereine ? td(h(w->verein.name)) : QString());
     if (!wr.isEmpty())
         s += tabelle(T("Wertungsrichter", "Adjudicators"),
                      QStringLiteral("<tr>%1%2%3</tr>\n").arg(th(T("Kennung", "Code")), th(T("Name", "Name")),

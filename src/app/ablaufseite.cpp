@@ -939,7 +939,9 @@ QWidget *AblaufSeite::baueQualifikation()
     m_schnittInfo->setObjectName(QStringLiteral("hinweis"));
     m_schnittInfo->setWordWrap(true);
     form->addRow(tr("Nächste Runde"), m_schnittWahl);
-    form->addRow(tr("Begründung"), m_begruendung);
+    m_begruendungZeile = new QLabel(tr("Begründung"), w);
+    m_begruendungZeile->setBuddy(m_begruendung);
+    form->addRow(m_begruendungZeile, m_begruendung);
     l->addWidget(m_quali, 1);
     l->addLayout(form);
     l->addWidget(m_schnittInfo);
@@ -960,9 +962,7 @@ QWidget *AblaufSeite::baueErgebnis()
     auto *w = new QWidget(this);
     auto *l = new QVBoxLayout(w);
     m_ergebnis = new ErgebnisTabelle(w);
-    auto *legende = new QLabel(tr("Tanznamen stehen als Tooltip im Spaltenkopf. "
-                                  "<b>Summe</b> = Platzierungen über alle Tänze · <b>Regel</b> = Skating-Regel · "
-                                  "<b>Geschl.</b> = geschlagene Paare"), w);
+    auto *legende = new QLabel(w); // Text nach dem Füllen der Tabelle
     m_ergebnisLegende = legende;
     legende->setObjectName(QStringLiteral("hinweis"));
     legende->setWordWrap(true);
@@ -1088,11 +1088,12 @@ void AblaufSeite::stichrunde(bool platzEins)
         index = static_cast<int>(t->stichrunden.size()) - 1;
         geaendert();
     }
+    const std::string vorher = stichrundenText(*t, t->stichrunden[static_cast<std::size_t>(index)], regeln);
     StichrundenDialog d(*m_k.v, *t, t->stichrunden[static_cast<std::size_t>(index)], regeln, this);
     if (fuehreAus(d)) {
         t->stichrunden[static_cast<std::size_t>(index)] = d.stichrunde();
         const std::string erg = stichrundenText(*t, d.stichrunde(), regeln);
-        if (!erg.empty())
+        if (!erg.empty() && erg != vorher) // nur ansehen gibt keinen zweiten Vermerk
             vermerke(*t, jetzt(), "Stichrunde", erg);
         geaendert();
     }
@@ -1655,10 +1656,7 @@ void AblaufSeite::fuelleSchritt()
                                                    : QStringLiteral("<p><b>%1</b></p>").arg(tr("Teilergebnisse (TSO F I 7.1.10)")) + teil);
             m_teilErgebnis->setVisible(!teil.isEmpty());
         }
-        m_ergebnisLegende->setText(starterText(*m_k.v, *t, tr("Tanznamen stehen als Tooltip im Spaltenkopf. "
-                                                              "<b>Summe</b> = Platzierungen über alle Tänze · "
-                                                              "<b>Regel</b> = Skating-Regel · "
-                                                              "<b>Geschl.</b> = geschlagene Paare")));
+        m_ergebnisLegende->setText(m_ergebnis->legende(*m_k.v, *t));
         const Regelwerk &regeln = regelnDesTurniers(*m_k.v, *t);
         m_stichKnopf->setToolTip(kernText(gleichstandPlatzEinsHinweis(regeln)));
         // Nur, wenn ein Platz geteilt ist, um den das Regelwerk eine Stichrunde vorsieht
@@ -1666,7 +1664,13 @@ void AblaufSeite::fuelleSchritt()
         const bool eigener = !ablaufDesTurniers(*t, regeln, false).implizit;
         const Stichrundenanlass anlass = stichrundeUmPlatzEins(*t, regeln);
         const int angesetzt = stichrundeIndex(*t, Stichrundenzweck::PlatzEins);
-        m_stichKnopf->setText(tr("Stichrunde um Platz %1 …")
+        // Gewertet und keine weitere fällig: Der Knopf öffnet nur noch die vorhandene.
+        const bool gewertet = !anlass.moeglich && angesetzt >= 0
+                              && std::all_of(t->stichrunden.begin(), t->stichrunden.end(), [&](const Stichrunde &st) {
+                                     return st.zweck != Stichrundenzweck::PlatzEins || werteStichrundeImTurnier(*t, st, regeln).auswertbar;
+                                 });
+        m_stichKnopf->setText(gewertet ? tr("Stichrunde ansehen/ändern …")
+                                       : tr("Stichrunde um Platz %1 …")
                                   .arg(anlass.moeglich  ? anlass.platz.von
                                        : angesetzt >= 0 ? std::max(1, t->stichrunden[static_cast<size_t>(angesetzt)].platzVon)
                                                         : 1));
@@ -3186,13 +3190,12 @@ void AblaufSeite::aktualisiereBeschlussKnoepfe()
     QString tip = kernText(rahmen.text);
     if (!erfasst.isEmpty())
         tip += u'\n' + tr("Erfasst: Nr. %1").arg(erfasst.join(QStringLiteral(", ")));
+    // Nur zeigen, wo die Regel für dieses Turnier gilt oder schon etwas erfasst ist.
     for (QPushButton *k : {m_beschlussKnopf, m_beschlussEndeKnopf}) {
-        k->setEnabled(rahmen.erlaubt || !erfasst.isEmpty());
+        k->setVisible(rahmen.erlaubt || !erfasst.isEmpty());
         k->setToolTip(tip);
         k->setAccessibleDescription(tip);
     }
-    // Am Turnierende nur zeigen, wo die Regel gilt oder schon etwas erfasst ist.
-    m_beschlussEndeKnopf->setVisible(rahmen.erlaubt || !erfasst.isEmpty());
 }
 
 void AblaufSeite::beschlussDialog()
@@ -3429,6 +3432,19 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
     }
     const Wertungsrichter *alt = findeWertungsrichter(*m_k.v, altId);
     const Wertungsrichter *neu = findeWertungsrichter(*m_k.v, neuId);
+    // Das künftige Wertungsgericht wie vor dem Start prüfen (D 8.3.3 u. a.): Einsetzen bleibt möglich, mit Vermerk.
+    std::string verstoesse;
+    QStringList zeilen;
+    if (neu)
+        for (const std::string &x : verstoesseNachErsatz(*m_k.v, *t, kontext(), altId, neuId)) {
+            verstoesse += (verstoesse.empty() ? "" : "; ") + x;
+            zeilen << kernText(x);
+        }
+    if (!verstoesse.empty()
+        && !frage(tr("Ersatzwertungsrichter"), tr("Mit diesem Ersatz passt das Wertungsgericht nicht zu den Regeln:\n\n%1\n\n"
+                                                  "Trotzdem einsetzen? Der Verstoß wird im Turnierbericht vermerkt.")
+                                                   .arg(zeilen.join(u'\n'))))
+        return false;
     if (!neu || !setzeErsatzwertungsrichter(*t, altId, neuId)) {
         meldung(tr("Ersatzwertungsrichter"), tr("Dieser Ersatz ist nicht möglich (schon im Wertungsgericht?)."));
         return false;
@@ -3443,6 +3459,8 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
         text += " (" + tsoFundstelle(fassung, Fundstelle::ErsatzBeiTurnierbeginn) + ")";
     if (!begruendung.trimmed().isEmpty())
         text += satz(". Begründung: %1", begruendung.trimmed().toStdString());
+    if (!verstoesse.empty())
+        text += satz(". Trotz Regelverstoß eingesetzt – %1", verstoesse);
     vermerke(*t, jetzt(), e.regel == Ersatzregel::NurDurchChairperson ? "Chairperson" : "Wertungsgericht", text);
     geaendert();
     aktualisiereStatus();
@@ -3460,13 +3478,9 @@ void AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
     if (!begruendung.isEmpty())
         text += ": " + begruendung.toStdString();
     if (abNaechsterRundeOhne) {
-        // Gewertete Runden behalten ihr Wertungsgericht: eigene Liste festschreiben.
-        for (Runde &r : t->runden)
-            if (r.wertungsrichterIds.empty())
-                r.wertungsrichterIds = t->wertungsrichterIds;
         std::vector<int> neu = t->wertungsrichterIds;
         neu.erase(std::remove(neu.begin(), neu.end(), wrId), neu.end());
-        setzeWertungsrichter(*t, neu);
+        aendereWertungsgerichtAbNaechsterRunde(*t, neu); // begonnene Runden behalten ihres
         text += satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet "
                      "(kein Austausch während des Turniers, %2).",
                      neu.size(), tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter));
@@ -3545,6 +3559,10 @@ void AblaufSeite::fuelleQualifikation()
     }
     m_schnittWahl->setCurrentIndex(m_schnittWahl->findData(r->schnitt));
     m_begruendung->setText(qs(r->schnittBegruendung));
+    // Nur, wo eine Begründung verlangt oder schon eingetragen ist.
+    const bool begruenden = schnittBrauchtBegruendung(a, r->schnitt) || !r->schnittBegruendung.empty() || m_begruendung->hasFocus();
+    m_begruendung->setVisible(begruenden);
+    m_begruendungZeile->setVisible(begruenden);
     QString info;
     if (const int o = m_schnittWahl->currentIndex(); o >= 0)
         info = m_schnittWahl->itemData(o, Qt::ToolTipRole).toString();

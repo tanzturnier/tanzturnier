@@ -150,6 +150,12 @@ void vergebeKennungen(Veranstaltung &v);
 // die die Turnierliste erben, wandern mit ihrem Tanz/Wertungsrichter mit.
 void setzeTaenze(Turnier &t, const std::vector<std::string> &neu);
 void setzeWertungsrichter(Turnier &t, const std::vector<int> &neu);
+// WR-Gruppe nach einem Wechsel des Wertungsgerichts: Wer an derselben Stelle
+// ersetzt wird, gibt seinen Platz weiter; wer ersatzlos entfällt, verlässt sie.
+std::vector<int> gruppeImNeuenGericht(const std::vector<int> &gruppe, const std::vector<int> &alt, const std::vector<int> &neu);
+// Wertungsrichter, die nur noch in früheren Runden oder Stichrunden stehen
+// (nach Ersatz oder Ausfall nicht mehr im Wertungsgericht des Turniers).
+std::vector<int> ehemaligeWertungsrichter(const Turnier &t);
 // Kopiert die Wertungsrichter-Zuteilung eines Turniers in andere (Indizes).
 // Zielturniere, die schon begonnen haben, behalten ihr Wertungsgericht.
 void kopiereWertungsrichter(Veranstaltung &v, int vonTurnier, const std::vector<int> &nachTurnieren);

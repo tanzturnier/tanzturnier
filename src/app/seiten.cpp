@@ -1488,10 +1488,7 @@ void TurnierSeite::wrAngekreuzt(QTableWidgetItem *item)
                              satz("Ersatzwertungsrichter %1 ab der nächsten Runde",
                                   w ? w->kennung + " " + w->name : std::to_string(id)))
                         + satz(". Begründung: %1", grund.toStdString());
-        // Vorhandene Runden behalten ihr Wertungsgericht.
-        for (Runde &r : t->runden)
-            if (r.wertungsrichterIds.empty())
-                r.wertungsrichterIds = t->wertungsrichterIds;
+        halteWertungsgerichtFest(*t); // begonnene Runden behalten ihr Wertungsgericht
     }
     if (!an) {
         if (std::any_of(t->runden.begin(), t->runden.end(), hatWertungen)
@@ -2280,6 +2277,7 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     clear();
     setRowCount(0);
     setColumnCount(0);
+    m_mitStichrunde = false;
     auto nicht = [grund](const QString &text) {
         if (grund)
             *grund = text;
@@ -2322,6 +2320,16 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
     resizeColumnsToContents();
     horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     return true;
+}
+
+QString ErgebnisTabelle::legende(const Veranstaltung &v, const Turnier &t) const
+{
+    QString s = starterText(v, t, tr("Der Tanzname erscheint, wenn der Mauszeiger auf dem Spaltenkopf steht. "
+                                     "<b>Summe</b> = Platzierungen über alle Tänze · <b>Regel</b> = Skating-Regel · "
+                                     "<b>Geschl.</b> = geschlagene Paare"));
+    if (m_mitStichrunde)
+        s += QStringLiteral(" · ") + tr("<b>SR</b> = durch Stichrunde entschieden");
+    return s;
 }
 
 void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const Runde &runde, const Endrundenauswertung &a)
@@ -2403,6 +2411,7 @@ void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const R
             setItem(z, 3 + d, festesItem(zahlText(e.tanzplaetze[static_cast<size_t>(d)][i]), mitte));
         setItem(z, 3 + nt, festesItem(zahlText(p.summe), mitte));
         QString regel = QString::number(p.regel);
+        m_mitStichrunde |= entschieden;
         if (entschieden)
             regel = tr("SR");
         else if (p.geteilt)
@@ -2472,9 +2481,7 @@ EndrundeSeite::EndrundeSeite(Kontext &k, QWidget *eltern)
     m_ergebnisStatus->setObjectName(QStringLiteral("ablaufstatus"));
     m_ergebnisStatus->setWordWrap(true);
     untenLayout->addWidget(m_ergebnisStatus);
-    auto *legende = new QLabel(tr("Tanznamen stehen als Tooltip im Spaltenkopf. "
-                                  "<b>Summe</b> = Platzierungen über alle Tänze · <b>Regel</b> = Skating-Regel · "
-                                  "<b>Geschl.</b> = geschlagene Paare"), unten);
+    auto *legende = new QLabel(unten);
     m_legende = legende;
     legende->setObjectName(QStringLiteral("hinweis"));
     legende->setWordWrap(true);
@@ -2519,9 +2526,6 @@ void EndrundeSeite::zeige(int index)
                                                             "Entf löscht, Eingabetaste springt weiter.")
                                                        : tr("Ziffer = Platz, springt zum nächsten Paar. "
                                                             "Entf löscht, Eingabetaste springt weiter."));
-    m_legende->setText(starterText(*m_k.v, *t, tr("Tanznamen stehen als Tooltip im Spaltenkopf. "
-                                                  "<b>Summe</b> = Platzierungen über alle Tänze · <b>Regel</b> = Skating-Regel · "
-                                                  "<b>Geschl.</b> = geschlagene Paare")));
     const int teilnehmer = static_cast<int>(
         std::count_if(t->meldungen.begin(), t->meldungen.end(), [](const Meldung &m) { return startet(m); }));
 
@@ -2715,6 +2719,7 @@ void EndrundeSeite::aktualisiereAuswertung()
         new QListWidgetItem(kernText(h), m_meldungen);
     QString grund;
     const bool ok = m_ergebnis->zeige(*m_k.v, *t, &grund, r);
+    m_legende->setText(m_ergebnis->legende(*m_k.v, *t));
     m_ergebnisStatus->setText(ok ? tr("<b>Ergebnis</b> – wird bei jeder Eingabe neu berechnet") : kernText(grund));
 }
 
@@ -2845,9 +2850,7 @@ ErgebnisSeite::ErgebnisSeite(Kontext &k, QWidget *eltern)
     zeile->addWidget(druckKnopf(tr("Wertungstabelle drucken …"), Liste::Wertungstabelle));
     layout->addLayout(zeile);
     m_ergebnis = new ErgebnisTabelle(this);
-    auto *legende = new QLabel(tr("Tanznamen stehen als Tooltip im Spaltenkopf. "
-                                  "<b>Summe</b> = Platzierungen über alle Tänze · <b>Regel</b> = Skating-Regel · "
-                                  "<b>Geschl.</b> = geschlagene Paare"), this);
+    auto *legende = new QLabel(this);
     m_legende = legende;
     legende->setObjectName(QStringLiteral("hinweis"));
     legende->setWordWrap(true);
@@ -2862,11 +2865,9 @@ void ErgebnisSeite::zeige(int index)
     if (!t)
         return;
     m_kopf->setText(tr("Ergebnis – %1").arg(anzeigeTitel(*t, m_turnier)));
-    m_legende->setText(starterText(*m_k.v, *t, tr("Tanznamen stehen als Tooltip im Spaltenkopf. "
-                                                  "<b>Summe</b> = Platzierungen über alle Tänze · <b>Regel</b> = Skating-Regel · "
-                                                  "<b>Geschl.</b> = geschlagene Paare")));
     QString grund;
     const bool ok = m_ergebnis->zeige(*m_k.v, *t, &grund);
+    m_legende->setText(m_ergebnis->legende(*m_k.v, *t));
     m_status->setText(ok ? tr("Endergebnis nach dem Skatingsystem. Spalte „Regel“: 9 = Summe der "
                               "Tanzplätze, 10/11 = Gleichstand aufgelöst.")
                          : grund);

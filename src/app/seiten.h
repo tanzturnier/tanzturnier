@@ -338,9 +338,12 @@ public:
     // Wertet die Endrunde aus; false, wenn sie (noch) nicht auswertbar ist. Ohne
     // `nur` stehen weitere Finals (Kleines Finale) mit ihren Plätzen darunter.
     bool zeige(const Veranstaltung &v, const Turnier &t, QString *grund = nullptr, const Runde *nur = nullptr);
+    // Erklärung der Spalten nach `zeige`; „SR“ nur, wenn es in der Tabelle steht.
+    QString legende(const Veranstaltung &v, const Turnier &t) const;
 
 private:
     void haengeAn(const Veranstaltung &v, const Turnier &t, const Runde &r, const Endrundenauswertung &a);
+    bool m_mitStichrunde = false;
 };
 
 class EndrundeSeite : public Seite {

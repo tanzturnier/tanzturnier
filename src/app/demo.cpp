@@ -8,6 +8,7 @@
 #include "stichrundendialog.h"
 #include "ajsdialog.h"
 #include <QPlainTextEdit>
+#include "kern/beschluss.h"
 #include "kern/testmodus.h"
 #include "kern/ajs.h"
 #include "exportdialoge.h"
@@ -2188,18 +2189,45 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                        QStringLiteral("Zettelleiste: 13 Wertungsrichter passen vollständig in die Zeile (Umbruch)"));
             }
         }
+        if (ersatzId && ri > 0) {
+            // Der Ersatz „ab der nächsten Runde“ wertet hier; die Vorrunde behält C.
+            ZettelLeiste *leiste = a->zettelLeiste();
+            const auto &ids = effektiveWertungsrichter(t, r);
+            const int alt = t.runden[0].wertungsrichterIds.empty() ? 0 : t.runden[0].wertungsrichterIds.back();
+            const int ti = static_cast<int>(&t - &f.veranstaltung().turniere.front());
+            const Dokument zettel = erzeuge(f.veranstaltung(), {Liste::Wertungsrichterzettel, ti, ri});
+            const bool gedruckt = std::any_of(zettel.zettel.begin(), zettel.zettel.end(), [](const auto &z) {
+                return z.name.contains(QStringLiteral("Ersatz Selbsttest"));
+            });
+            pruefe(ids == t.wertungsrichterIds && ids.back() == ersatzId && alt != 0 && alt != ersatzId
+                       && leiste->eintraege().back().id == ersatzId && leiste->eintraege().back().kennung == QStringLiteral("Z") && gedruckt,
+                   QStringLiteral("Ablauf: Ersatz-WR Z steht in der Folgerunde in Zettelleiste und Druck, die Vorrunde behält ihr Gericht"));
+        }
         if (ersatzId && ri == 0) {
             // F2: nach Beginn Ersatz nur als bestätigte Entscheidung der Chairperson mit Begründung.
             const auto vorher = t.wertungsrichterIds;
             const int alt = vorher.back();
             const bool ohneBestaetigung = !a->ersetzeWertungsrichter(alt, ersatzId, QStringLiteral("Erkrankung"), false);
             const bool ohneGrund = !a->ersetzeWertungsrichter(alt, ersatzId, QString(), true);
+            // Der Ersatz kommt aus dem Verein von A: Rückfrage nennt den Verstoß, „Nein“ ändert nichts.
+            QString gefragt;
+            const size_t vermerkeVorher = t.ablauf.vermerke.size();
+            a->setzeRueckfrage([&gefragt](const QString &, const QString &text) {
+                gefragt = text;
+                return false;
+            });
+            const bool abgelehnt = !a->ersetzeWertungsrichter(alt, ersatzId, QStringLiteral("Erkrankung"), true);
+            a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+            pruefe(abgelehnt && t.wertungsrichterIds == vorher && t.ablauf.vermerke.size() == vermerkeVorher
+                       && gefragt.contains(QStringLiteral("D 8.3.3")),
+                   QStringLiteral("Ablauf: Ersatz-WR mit Regelverstoß im Wertungsgericht nur nach Rückfrage (%1)").arg(gefragt));
             const bool ersetzt = a->ersetzeWertungsrichter(alt, ersatzId, QStringLiteral("Erkrankung (Selbsttest)"), true);
             const bool spalte = t.wertungsrichterIds.size() == vorher.size() && t.wertungsrichterIds.back() == ersatzId;
             const bool rundeBleibt = effektiveWertungsrichter(t, t.runden[0]) == vorher;
             const bool vermerkt = t.ablauf.vermerke.back().art == "Chairperson"
                                   && t.ablauf.vermerke.back().text.find("D 6.2") != std::string::npos
-                                  && t.ablauf.vermerke.back().text.find("Erkrankung") != std::string::npos;
+                                  && t.ablauf.vermerke.back().text.find("Erkrankung") != std::string::npos
+                                  && t.ablauf.vermerke.back().text.find("D 8.3.3") != std::string::npos;
             pruefe(ohneBestaetigung && ohneGrund && ersetzt && spalte && rundeBleibt && vermerkt,
                    QStringLiteral("Ablauf: Ersatz-WR nach Beginn nur durch die Chairperson, gewertete Runde unverändert, "
                                   "Vermerk (TSO D 6.2, D 8.2)"));
@@ -2318,6 +2346,12 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         if (end) {
             pruefe(a->ergebnis()->rowCount() == n,
                    QStringLiteral("Ablauf: Endrundenergebnis enthält alle %1 Finalpaare").arg(n));
+            {
+                const Beschlussrahmen rahmen = beschlussrahmen(t, regelnDesTurniers(f.veranstaltung(), t));
+                auto *b = a->findChild<QPushButton *>(QStringLiteral("aufstiegDurchBeschluss"));
+                pruefe(b && b->isVisibleTo(a) == rahmen.erlaubt && !a->ergebnis()->legende(f.veranstaltung(), t).contains(QStringLiteral("SR")),
+                       QStringLiteral("Endrundenergebnis: „Aufstieg durch Beschluss …“ nur, wo die Regel gilt; „SR“ nur nach Stichrunde"));
+            }
             pruefe(!a->stichrundenKnopf()->isVisibleTo(a),
                    QStringLiteral("Ablauf %1 Paare: ohne geteilten Platz 1 kein Knopf „Stichrunde um Platz 1 …“").arg(paare));
             if (paare == 14) {
@@ -2386,6 +2420,12 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 const bool platz = tm.stichrunden.size() == 1 && !g.zeilen.empty() && g.zeilen[0].startnummer == er.startnummern[1]
                                    && g.zeilen[0].platz == (Platzbereich{1, 1}) && g.zeilen[1].platz == (Platzbereich{2, 2});
                 pruefe(platz, QStringLiteral("Ablauf: Stichrunde um Platz 1 angesetzt, gewertet, nur Platz 1/2 neu vergeben"));
+                pruefe(a->hinweise()->text().contains(QStringLiteral("durch Stichrunde entschieden"))
+                           && !a->hinweise()->text().contains(QStringLiteral("ist angesetzt"))
+                           && a->stichrundenKnopf()->text() == QStringLiteral("Stichrunde ansehen/ändern …")
+                           && a->ergebnis()->legende(f.veranstaltung(), tm).contains(QStringLiteral("SR")),
+                       QStringLiteral("Ablauf: gewertete Stichrunde als entschieden, Knopf zum Ansehen, „SR“ in der Legende (%1)")
+                           .arg(a->hinweise()->text()));
                 const Dokument zet = erzeuge(f.veranstaltung(), {Liste::StichrundenZettel, ti, 0});
                 const Dokument wer = erzeuge(f.veranstaltung(), {Liste::Stichrundenwertung, ti, 0});
                 const Dokument ber = turnierbericht(f.veranstaltung(), ti);
@@ -2473,6 +2513,12 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                                 if (b->text() == QStringLiteral("Wertungsgericht prüfen …"))
                                     wg = b;
                     pruefe(wg != nullptr, QStringLiteral("Turnierende: Knopf „Wertungsgericht prüfen …“ beim Fehler im Wertungsgericht"));
+                    bool klartext = false;
+                    for (int i = 0; i < ol->count(); ++i)
+                        klartext |= ol->item(i)->text().startsWith(QStringLiteral("Offen: Wertungsgericht: "))
+                                    && ol->item(i)->text().contains(QStringLiteral("D 8.3.3"));
+                    pruefe(klartext && text.contains(QStringLiteral("nicht mehr korrigierbar")) && !text.contains(QStringLiteral("erst korrigieren")),
+                           QStringLiteral("Turnierende: Verstoß im Wertungsgericht im Klartext, nach gewerteten Runden nicht „erst korrigieren“ (%1)").arg(text));
                 }
             }
             // B14: Nachweis „Abweichende Zahl … genehmigt“ nur, wenn eine Genehmigung nötig war, dann vorbelegt.
@@ -2571,6 +2617,16 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             gleichstandGeprueft = true;
         }
         a->waehleSchnitt(mitGleichstand ? 7 : r.zuQualifizieren);
+        {
+            // Begründung nur, wo verlangt; vorgeschriebener Schnitt ohne Hinweis auf „können weiterkommen“.
+            const Schnittanalyse an = schnittanalyse(t, ri, regelnDesTurniers(f.veranstaltung(), t));
+            const int o = schnittoption(an, r.schnitt);
+            const bool pflicht = o >= 0 && an.optionen[static_cast<size_t>(o)].zulaessigkeit == Zulaessigkeit::Pflicht;
+            pruefe(a->begruendung()->isVisibleTo(a) == schnittBrauchtBegruendung(an, r.schnitt)
+                       && !(pflicht && a->hinweise()->text().contains(QStringLiteral("können weiterkommen"))),
+                   QStringLiteral("Qualifikation: Begründung %1, Hinweis zum Teiler passt zur Wahl")
+                       .arg(a->begruendung()->isVisibleTo(a) ? QStringLiteral("verlangt") : QStringLiteral("nicht verlangt, Feld ausgeblendet")));
+        }
         a->begruendung()->setText(QStringLiteral("Gleichstand gemeinsam weiternehmen (Selbsttest)"));
         {
             // Plätze: gleiche Kreuzzahl = derselbe geteilte Platz; Ausgang je Zeile in Worten.

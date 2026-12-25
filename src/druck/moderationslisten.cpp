@@ -59,7 +59,7 @@ Endstand endstand(const Veranstaltung &v, const Turnier &t)
             e.fehler = QStringLiteral("Die AJS-Endrunde ist noch nicht auswertbar.");
             return e;
         }
-    } else if (const QString f = endrundeOffen(t); !f.isEmpty()) {
+    } else if (const QString f = endrundeOffen(v, t); !f.isEmpty()) {
         e.fehler = f; // dieselbe Prüfung wie die Ergebnisliste
         return e;
     }

@@ -213,6 +213,159 @@ private slots:
         QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5}));
         // Regel je Lage (Fassung 2026 wie 2027).
         QCOMPARE(pruefeWertungsrichterErsatz(turnierHatBegonnen(t), false, "2026").regel, Ersatzregel::Gesperrt);
+        // Die Folgerunde wertet das neue Gericht; Spalten, Zettel und Auswertung passen dazu.
+        t.runden[0].schnitt = 6;
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5}));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 6, 4, 5}));
+        plaetze(t, 1);
+        QVERIFY(werteEndrundeImTurnier(t, t.runden[1]).auswertbar);
+        QCOMPARE(zettelzustand(t, t.runden[1], 6), Zettelzustand::Fertig);
+        QCOMPARE(zettelzustand(t, t.runden[1], 3), Zettelzustand::Offen); // C gehört nicht mehr dazu
+        QCOMPARE(ehemaligeWertungsrichter(t), (std::vector<int>{3}));
+        // Zweiter Ersatz nach der Endrunde: beide gewerteten Runden bleiben, wie sie sind.
+        QVERIFY(setzeErsatzwertungsrichter(t, 1, 7));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5}));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 6, 4, 5}));
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{7, 2, 6, 4, 5}));
+        QVERIFY(werteEndrundeImTurnier(t, t.runden[1]).auswertbar);
+        QCOMPARE(ehemaligeWertungsrichter(t), (std::vector<int>{1, 3}));
+        // Folgerunde neu angelegt: wieder das Wertungsgericht des Turniers.
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{7, 2, 6, 4, 5}));
+    }
+
+    // Nach „Zurück“ in die Vorrunde steht die Endrunde schon da, ist aber nicht begonnen.
+    void ersatzGiltFuerAngelegteNichtBegonneneRunde()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = 0;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.runden[1].wertungsrichterIds = t.wertungsrichterIds; // eigene Liste, etwa aus einer älteren Datei
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 6));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5}));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 6, 4, 5}));
+        // In der laufenden, noch leeren Endrunde: erst ab der nächsten Runde (hier: Stichrunde).
+        t.ablauf.runde = 1;
+        QVERIFY(setzeErsatzwertungsrichter(t, 4, 7));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 6, 4, 5}));
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 2, 6, 7, 5}));
+        plaetze(t, 1);
+        Runde &r = t.runden[1];
+        for (size_t d = 0; d < 2; ++d)
+            for (size_t j = 0; j < 5; ++j) {
+                const bool a = (d * 5 + j) % 2 == 0;
+                r.wertungen[d][0][j] = a ? 1 : 2;
+                r.wertungen[d][1][j] = a ? 2 : 1;
+            }
+        const Stichrundenanlass a = stichrundeUmPlatzEins(t, tso("2027"));
+        QVERIFY(a.moeglich);
+        QVERIFY(legeStichrundeAn(t, a, "2027-03-01T20:00:00", "Veranstalter", tso("2027")));
+        QCOMPARE(richterDerStichrunde(t, t.stichrunden[0]), (std::vector<int>{1, 2, 6, 7, 5}));
+        t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+        auto hat = [&](const char *text) {
+            const auto h = schrittHinweise(v, t, {}, "2027-03-01T20:10:00");
+            return std::any_of(h.begin(), h.end(), [&](const std::string &x) { return x.find(text) != std::string::npos; });
+        };
+        QVERIFY(hat("die Stichrunde ist angesetzt"));
+        for (auto &tanz : t.stichrunden[0].wertungen)
+            for (std::size_t s = 0; s < 2; ++s)
+                for (int &x : tanz[s])
+                    x = static_cast<int>(s) + 1;
+        QVERIFY(hat("durch Stichrunde entschieden") && !hat("angesetzt"));
+    }
+
+    // „Wertungsrichter fällt aus“: weiter mit den übrigen ab der nächsten Runde.
+    void ausfallOhneErsatzAbNaechsterRunde()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        aendereWertungsgerichtAbNaechsterRunde(t, {1, 2, 4});
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), (std::vector<int>{1, 2, 3, 4, 5}));
+        QCOMPARE(t.runden[0].wertungen[0][0], (std::vector<int>{1, 1, 1, 1, 1}));
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 4}));
+        QCOMPARE(t.runden[1].wertungen[0][0].size(), size_t(3));
+        plaetze(t, 1);
+        QVERIFY(werteEndrundeImTurnier(t, t.runden[1]).auswertbar);
+    }
+
+    // Verstöße des Wertungsgerichts im Klartext: vor dem Einsetzen und am Turnierende.
+    void verstossImWertungsgerichtImKlartext()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        for (int id : {6, 7}) {
+            Wertungsrichter w = v.wertungsrichter[id == 6 ? 0 : 1];
+            w.id = id;
+            w.kennung = wrKennung(id - 1);
+            w.verein.name = id == 6 ? "TSC Erfunden 1" : "Verein 9";
+            v.wertungsrichter.push_back(w);
+        }
+        v.wertungsrichter[0].verein.name = "TSC Erfunden 1";
+        QVERIFY(verstoesseNachErsatz(v, t, {}, 3, 7).empty());
+        QVERIFY(verstoesseNachErsatz(v, t, {}, 9, 7).empty()); // Ersatz nicht möglich
+        const auto l = verstoesseNachErsatz(v, t, {}, 3, 6);
+        QCOMPARE(l.size(), size_t(1));
+        QVERIFY(l[0].find("Wertungsgericht: Zwei Wertungsrichter aus TSC Erfunden 1") == 0 && l[0].find("D 8.3.3") != std::string::npos);
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{1, 2, 3, 4, 5})); // nur geprüft
+
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 6));
+        QVERIFY(legeErsteRundeAn(t, false));
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Turnierende;
+        t.ablauf.runde = 0;
+        // Ohne gewertete Runde wäre das Gericht noch zu ändern, danach nicht mehr.
+        QVERIFY(weiterHindernis(v, t, {}).text.find("erst korrigieren") != std::string::npos);
+        plaetze(t, 0);
+        const Hindernis h = weiterHindernis(v, t, {});
+        QCOMPARE(h.art, Hindernisart::Blockiert);
+        QVERIFY(h.text.find("nicht mehr korrigierbar") != std::string::npos && h.text.find("erst korrigieren") == std::string::npos);
+        const auto offen = offenePunkteImTurnier(v, t, {});
+        QVERIFY(std::count(offen.begin(), offen.end(), l[0]) == 1);
+        QVERIFY(schliesseTurnierTrotzdemAb(t, "2026-12-19T16:00:00", "geklärt", offen));
+        QVERIFY(t.ablauf.vermerke.back().text.find(l[0]) != std::string::npos); // derselbe Text im Turnierbericht
+    }
+
+    // Eingabefehler der Endrunde nennen den Wertungsrichter mit Kennung, nicht mit Spaltennummer.
+    void eingabefehlerMitKennung()
+    {
+        Veranstaltung v = veranstaltung(4);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        plaetze(t, 0);
+        t.runden[0].wertungen[1][0][2] = 2;
+        const Abschlusslage l = abschlusslageImTurnier(v, t, {});
+        QCOMPARE(l.runden[0].pruefhinweise.size(), size_t(1));
+        QVERIFY2(l.runden[0].pruefhinweise[0].find("Zettel C, TG") == 0, l.runden[0].pruefhinweise[0].c_str());
+    }
+
+    // Pausenhinweis mit ansagbarer Uhrzeit, auch über Mitternacht; vorgeschriebener Schnitt ohne Teilerhinweis.
+    void pausenhinweisMitUhrzeit()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        QVERIFY(legeNaechsteRundeAn(t, 0, 6, Rundenart::Endrunde));
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.runde = 1;
+        t.runden[0].beendet = "2026-12-19T23:55:10";
+        const int pause = pausenvorgabe(t, 0, regelnDesTurniers(v, t)).minuten;
+        QVERIFY(pause >= 5 && pause < 60);
+        const std::string uhr = "ab 00:" + std::string(pause - 5 < 10 ? "0" : "") + std::to_string(pause - 5) + " Uhr";
+        auto h = schrittHinweise(v, t, {}, "2026-12-19T23:56:00");
+        QVERIFY(std::any_of(h.begin(), h.end(), [&](const std::string &x) { return x.find(uhr) != std::string::npos; }));
+        h = schrittHinweise(v, t, {}, "2026-12-20T01:00:00");
+        QVERIFY(std::none_of(h.begin(), h.end(), [](const std::string &x) { return x.find("frühestens") != std::string::npos; }));
     }
 
     // F7a: Zuständigkeit bei Gleichstand um Platz 1 je Fassung.
@@ -723,7 +876,7 @@ private slots:
         nurUnterlagen.turnierleiterBenannt = nurUnterlagen.beisitzerBenannt = true;
         for (const Abschlusspunkt &p : offeneAbschlusspunkte(nurUnterlagen))
             QVERIFY2(!p.fehler, p.text.c_str());
-        nurUnterlagen.wertungsgerichtFehler = 1;
+        nurUnterlagen.wertungsgerichtFehler = {"Kennung A doppelt"};
         const auto mitFehler = offeneAbschlusspunkte(nurUnterlagen);
         QVERIFY(std::any_of(mitFehler.begin(), mitFehler.end(), [](const Abschlusspunkt &p) {
             return p.fehler && p.aktion == Abschlussaktion::Wertungsgericht;

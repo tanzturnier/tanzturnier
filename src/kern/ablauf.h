@@ -141,12 +141,22 @@ void bestaetigeGenehmigungWrZahl(Turnier &t, const std::string &jetzt, const std
                                  const Regelwerk &regeln);
 void widerrufeGenehmigungWrZahl(Turnier &t, const std::string &jetzt);
 
+// Hält das heutige Wertungsgericht in den begonnenen Runden fest (bis zur
+// laufenden und alle mit Wertungen). Spätere Runden folgen dem Turnier.
+void halteWertungsgerichtFest(Turnier &t);
+// Neues Wertungsgericht ab der nächsten Runde (Ersatz, Ausfall): begonnene
+// Runden behalten ihres, jede spätere Runde und Stichrunde bekommt `neu`.
+void aendereWertungsgerichtAbNaechsterRunde(Turnier &t, const std::vector<int> &neu);
+
 // F2: Ersatzwertungsrichter `neuId` für `altId` ab der nächsten Runde
-// (Spalte bleibt gleich); vorhandene Runden behalten ihr Wertungsgericht.
+// (Spalte bleibt gleich); begonnene Runden behalten ihr Wertungsgericht.
 // Prüft nur die Ids; ob der Ersatz zulässig ist, entscheidet vorher
 // pruefeWertungsrichterErsatz. false: `altId` nicht im Wertungsgericht oder
 // `neuId` schon darin.
 bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId);
+// Regelverstöße des Wertungsgerichts nach diesem Ersatz (D 8.3.3 u. a.), wie in
+// der Prüfung vor dem Start; leer = keine oder Ersatz nicht möglich.
+std::vector<std::string> verstoesseNachErsatz(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k, int altId, int neuId);
 
 // F7a: Gleichstand um Platz 1 nach Skating. TSO 2027: der Veranstalter
 // entscheidet über Stichrunde oder geteilten Platz (Anhang 2 Regel 11); TSO
