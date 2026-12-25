@@ -313,7 +313,7 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
     const std::string wahl = startnummernWahl(v, a);
     if (istStartnummernVorlage(wahl)) {
         const Nummernvorlage vl = nummernvorlage(wahl);
-        d.kennung = wahl == kNummerStandard ? QStringLiteral("startnummern")
+        d.kennung = wahl == kNummerStandard ? QStringLiteral("startnummern-a5")
                     : wahl == kNummerWdsf   ? QStringLiteral("startnummern-wdsf")
                                             : QStringLiteral("startnummern-wdsf-kinder");
         if (!a.a5) { // eine Karte je Blatt, Blatt in Kartengröße

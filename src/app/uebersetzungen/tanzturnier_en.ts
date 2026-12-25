@@ -12632,8 +12632,26 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
         <translation>Fixed output (settings below)</translation>
     </message>
     <message>
-        <source>Feste Ausgabe</source>
-        <translation>Fixed output</translation>
+        <source>Feste Vorlage oder ein im Designer gestaltetes Layout.
+WDSF Kinder ist bei Juvenile I und II und Junior I Pflicht, WDSF Standard gilt ab Junior II.</source>
+        <translation>Fixed template or a layout made in the designer.
+WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard applies from Junior II.</translation>
+    </message>
+    <message>
+        <source>Standard – A5 quer, bis vier Ziffern</source>
+        <translation>Standard – A5 landscape, up to four digits</translation>
+    </message>
+    <message>
+        <source>WDSF Standard – A5 quer, zwei bis drei Ziffern</source>
+        <translation>WDSF Standard – A5 landscape, two to three digits</translation>
+    </message>
+    <message>
+        <source>WDSF Kinder – 17 × 13 cm, zwei bis drei Ziffern</source>
+        <translation>WDSF Children – 17 × 13 cm, two to three digits</translation>
+    </message>
+    <message>
+        <source>Formatfüllend – A5 oder A4 quer</source>
+        <translation>Full size – A5 or A4 landscape</translation>
     </message>
 </context>
 <context>
@@ -15873,6 +15891,22 @@ Differences:
     <message>
         <source>%1 Startnummern auf %2 Blatt</source>
         <translation>%1 start numbers on %2 sheets</translation>
+    </message>
+    <message>
+        <source>zwei je A4-Blatt</source>
+        <translation>two per A4 sheet</translation>
+    </message>
+    <message>
+        <source>einzeln, Blatt in Kartengröße</source>
+        <translation>single, sheet in card size</translation>
+    </message>
+    <message>
+        <source>WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1</source>
+        <translation>WDSF: start numbers have two to three digits. Not permitted: %1</translation>
+    </message>
+    <message>
+        <source>%1 und %2 weitere</source>
+        <translation>%1 and %2 more</translation>
     </message>
 </context>
 <context>
