@@ -328,6 +328,7 @@ Dokument medaillenspiegel(const Veranstaltung &v, DruckSprache sprache = DruckSp
 
 struct Startnummernauftrag {
     int turnierIndex = -1;            // -1: alle Starter der Veranstaltung (nicht bei Nummern je Turnier)
+    std::string tag;                  // nur bei turnierIndex -1: Turniere dieses Tages (ISO 8601); leer = alle
     bool a5 = true;                   // A5 quer, zwei je A4-Blatt; sonst A4 quer
     QString kopf;                     // kleine Kopfzeile, z. B. Veranstaltung
     QString fuss;                     // kleine Fußzeile, z. B. Sponsor
@@ -345,6 +346,8 @@ struct Startnummernauftrag {
 // Wert für Startnummern-/Urkundenauftrag::layout: feste Ausgabe ohne Layout.
 inline const QString kFesteAusgabe = QStringLiteral("-");
 // Je Startnummer genau ein Blatt (bzw. eine A5-Hälfte); die Nummer so groß wie möglich.
+// Gilt eine Nummer nur an einem Tag oder tragen sie zwei Starter verschiedener Art, stehen
+// Tag bzw. „Paar“, „Einzel“, „Team“ in der Fußzeile, damit niemand das falsche Blatt bekommt.
 Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a);
 // Die Startnummern, die der Auftrag drucken würde: je Turnier aufsteigend ohne Doppel, veranstaltungsweit
 // nach Tag (Nummern je Turniertag), Starterart und Nummer, eine je Starter.

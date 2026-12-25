@@ -61,7 +61,12 @@ public:
     int kopien() const;
     bool druckGewuenscht() const { return m_drucken; }
     // `art`: mittanzender Sieger / Aufsteiger (F I 6.6, C 16.3.4), sonst Keine.
+    // Hat der Starter eine Nummer, die im WDSF-Turnier nicht zulässig ist, fragt der Dialog,
+    // ob er eine freie von 10 bis 999 bekommt.
     bool nachmelden(int turnier, QString *fehler = nullptr, Sonderstart art = Sonderstart::Keine);
+    // Ersatz für die Rückfrage (Selbsttest).
+    void setzeRueckfrage(std::function<bool(const QString &)> f) { m_frage = std::move(f); }
+    QLabel *meldung() const { return m_meldung; }
     QComboBox *sonderstartWahl() const { return m_sonderart; }
     // Hinweis über der Knopfzeile (z. B. „keine Meldung im Arbeitsbereich“ nach einem Scan).
     void setzeHinweis(const QString &text);
@@ -87,6 +92,9 @@ private:
     Veranstaltung m_entwurf;
     std::vector<int> m_nachmeldungen;
     std::map<int, Sonderstart> m_sonderstarts; // Turnierindex → Art der Nachmeldung
+    std::map<int, int> m_umnummern;            // Turnierindex → neue Nummer
+    std::function<bool(const QString &)> m_frage;
+    QString wdsfHinweis() const;
     Checkinbereich m_bereich;
     int m_starter;
     std::vector<Checkinzeile> m_zeilen;

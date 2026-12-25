@@ -2,76 +2,50 @@
 
 #include "anzeigenamen.h"
 #include "seiten.h"
+#include "systemmeldung.h"
 #include "kern/stammdaten.h"
 
-#include <QCheckBox>
+#include <QCoreApplication>
 #include <QDialogButtonBox>
-#include <QFormLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QSpinBox>
 #include <QVBoxLayout>
 
 #include <algorithm>
 
 namespace tz {
 
-StartnummernvergabeDialog::StartnummernvergabeDialog(const Veranstaltung &v, QWidget *eltern)
+StartnummernvergabeDialog::StartnummernvergabeDialog(const Veranstaltung &v, const QString &sicherung, QWidget *eltern)
     : QDialog(eltern)
 {
-    // Ohne Layouts, Bilder und Videovorlagen: Die Vorschau rechnet bei jeder Eingabe neu.
-    m_probe.datumVon = v.datumVon;
-    m_probe.startnummernModus = v.startnummernModus;
-    m_probe.starter = v.starter;
-    m_probe.turniere = v.turniere;
-
     setWindowTitle(tr("Startnummern vergeben"));
     const bool jeTurnier = v.startnummernModus == StartnummernModus::JeTurnier;
     auto *l = new QVBoxLayout(this);
-    auto *erklaerung = new QLabel(
-        (v.startnummernModus == StartnummernModus::Einheitlich ? tr("Ein Starter bekommt in allen Turnieren dieselbe Nummer.")
-         : jeTurnier                                           ? tr("Jedes Turnier wird für sich nummeriert.")
-                                                               : tr("Ein Starter bekommt am selben Turniertag überall dieselbe Nummer."))
-            + (jeTurnier ? QString()
-                         : QLatin1Char(' ')
-                               + tr("Paare, Einzelstarter und Teams werden getrennt gezählt; ein Paar und ein Solist können dieselbe "
-                                    "Nummer tragen.")),
-        this);
-    erklaerung->setWordWrap(true);
-    l->addWidget(erklaerung);
-
-    // Wie viele tanzen wirklich ein WDSF-Turnier? Erst ab einem vierstelligen Kreis lohnt die Trennung.
-    const Nummernvergabe probe = [&] {
-        Veranstaltung p = m_probe;
-        return vergebeStartnummern(p);
-    }();
-    const bool mitWdsf = !jeTurnier && std::any_of(probe.kreise.begin(), probe.kreise.end(), [](const auto &k) { return k.wdsf.anzahl > 0; });
-    const bool gross = std::any_of(probe.kreise.begin(), probe.kreise.end(), [](const auto &k) {
-        return k.wdsf.anzahl > 0 && std::max(k.wdsf.bis, k.uebrige.bis) > kWdsfStartnummerBis;
-    });
-    m_wdsf = new QCheckBox(tr("Nummern bis %1 zuerst an Starter, die ein WDSF-Turnier tanzen").arg(kWdsfStartnummerBis), this);
-    m_wdsf->setEnabled(mitWdsf);
-    m_wdsf->setChecked(mitWdsf && (v.startnummernWdsfZuerst || gross));
-    l->addWidget(m_wdsf);
-    auto *wdsfHinweis = new QLabel(
-        jeTurnier  ? tr("Nummern je Turnier: WDSF-Turniere beginnen bei %1.").arg(kWdsfStartnummerVon)
-        : !mitWdsf ? tr("Zu einem WDSF-Turnier ist niemand gemeldet.")
-                   : tr("In WDSF-Turnieren sind nur Nummern von %1 bis %2 zulässig. Es zählt die Meldung zu einem WDSF-Turnier, "
-                        "nicht die WDSF-Kennung.")
-                         .arg(kWdsfStartnummerVon)
-                         .arg(kWdsfStartnummerBis),
-        this);
-    wdsfHinweis->setObjectName(QStringLiteral("hinweis"));
-    wdsfHinweis->setWordWrap(true);
-    l->addWidget(wdsfHinweis);
-    auto *form = new QFormLayout;
-    m_ab = new QSpinBox(this);
-    m_ab->setRange(kWdsfStartnummerVon, 9000);
-    m_ab->setValue(v.startnummernUebrigeAb);
-    m_ab->setToolTip(tr("Ab 1000 bleiben alle dreistelligen Nummern für Nachmeldungen zu WDSF-Turnieren frei."));
-    form->addRow(tr("Alle übrigen Starter ab Nummer"), m_ab);
-    l->addLayout(form);
+    const auto absatz = [&](const QString &text, const char *art) {
+        auto *a = new QLabel(text, this);
+        if (art)
+            a->setObjectName(QLatin1String(art));
+        a->setWordWrap(true);
+        l->addWidget(a);
+        return a;
+    };
+    QString regel = v.startnummernModus == StartnummernModus::Einheitlich
+                        ? tr("Ein Starter bekommt in allen Turnieren dieselbe Nummer.")
+                    : jeTurnier ? tr("Jedes Turnier wird für sich nummeriert; WDSF-Turniere beginnen bei %1.").arg(kWdsfStartnummerVon)
+                                : tr("Ein Starter bekommt am selben Turniertag überall dieselbe Nummer.");
+    if (!jeTurnier)
+        regel += QLatin1Char(' ')
+                 + tr("Paare, Einzelstarter und Teams werden getrennt gezählt; ein Paar und ein Solist können dieselbe Nummer tragen.")
+                 + QLatin1Char(' ')
+                 + (v.startnummernWdsfZuerst
+                        ? tr("Nummern von %1 bis %2 bekommen zuerst die Starter der WDSF-Turniere, alle übrigen zählen ab %3.")
+                              .arg(kWdsfStartnummerVon)
+                              .arg(kWdsfStartnummerBis)
+                              .arg(v.startnummernUebrigeAb)
+                        : tr("WDSF-Turniere haben keinen Vorrang bei den dreistelligen Nummern."));
+    absatz(regel + QLatin1Char(' ') + tr("Nummeriert wird in der Reihenfolge der Starterliste."), nullptr);
+    absatz(tr("Diese Einstellungen ändern Sie unter „Veranstaltung“, Zeile „Startnummern“."), "hinweis");
 
     m_vorschau = new QLabel(this);
     m_vorschau->setWordWrap(true);
@@ -82,38 +56,45 @@ StartnummernvergabeDialog::StartnummernvergabeDialog(const Veranstaltung &v, QWi
     rollen->setWidget(m_vorschau);
     rollen->setMinimumHeight(130);
     l->addWidget(rollen, 1);
+    m_warnung = absatz(QString(), "warnung");
 
-    auto *warnung = new QLabel(tr("Die bisherigen Nummern werden ersetzt, auch die aus der ESV oder von der WDSF übernommenen. "
-                                  "Eingecheckte Starter und Starter begonnener Turniere behalten ihre Nummer."),
-                               this);
-    warnung->setObjectName(QStringLiteral("hinweis"));
-    warnung->setWordWrap(true);
-    l->addWidget(warnung);
+    absatz(tr("Alle bisherigen Nummern werden ersetzt, auch die aus der ESV oder von der WDSF übernommenen. Schon gedruckte "
+              "Startnummern und Listen gelten dann nicht mehr. Eingecheckte Starter und Starter begonnener Turniere behalten ihre "
+              "Nummer.")
+               + QLatin1Char(' ') + sicherung,
+           "hinweis");
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     m_vergeben = knoepfe->button(QDialogButtonBox::Ok);
     m_vergeben->setText(tr("Vergeben"));
+    // Die Eingabetaste soll nicht aus Versehen alles neu nummerieren.
+    m_vergeben->setAutoDefault(false);
+    m_vergeben->setDefault(false);
+    knoepfe->button(QDialogButtonBox::Cancel)->setDefault(true);
     connect(knoepfe, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
     l->addWidget(knoepfe);
-    connect(m_wdsf, &QCheckBox::toggled, this, &StartnummernvergabeDialog::aktualisiere);
-    connect(m_ab, &QSpinBox::valueChanged, this, &StartnummernvergabeDialog::aktualisiere);
     resize(560, 460);
-    aktualisiere();
+
+    Veranstaltung probe; // nur, was die Vergabe braucht, ohne Layouts und Bilder
+    probe.datumVon = v.datumVon;
+    probe.startnummernModus = v.startnummernModus;
+    probe.startnummernWdsfZuerst = v.startnummernWdsfZuerst;
+    probe.startnummernUebrigeAb = v.startnummernUebrigeAb;
+    probe.starter = v.starter;
+    probe.turniere = v.turniere;
+    zeige(std::move(probe));
+    knoepfe->button(QDialogButtonBox::Cancel)->setFocus();
 }
 
-bool StartnummernvergabeDialog::wdsfZuerst() const { return m_wdsf->isChecked(); }
-int StartnummernvergabeDialog::uebrigeAb() const { return m_ab->value(); }
-
-void StartnummernvergabeDialog::aktualisiere()
+void StartnummernvergabeDialog::zeige(Veranstaltung p)
 {
-    m_ab->setEnabled(wdsfZuerst());
-    Veranstaltung p = m_probe;
-    p.startnummernWdsfZuerst = wdsfZuerst();
-    p.startnummernUebrigeAb = uebrigeAb();
     const Nummernvergabe e = vergebeStartnummern(p);
     m_vergeben->setEnabled(e.fehler.empty() && !e.kreise.empty());
+    m_warnung->hide();
     if (!e.fehler.empty()) {
-        m_vorschau->setText(kernText(e.fehler));
+        m_vorschau->setText(tr("So ist keine Vergabe möglich."));
+        m_warnung->setText(kernText(e.fehler));
+        m_warnung->show();
         return;
     }
     if (e.kreise.empty()) {
@@ -121,7 +102,9 @@ void StartnummernvergabeDialog::aktualisiere()
         return;
     }
     const auto bereich = [](const Nummernbereich &b) {
-        return b.von == b.bis ? QString::number(b.von) : QStringLiteral("%1–%2").arg(b.von).arg(b.bis);
+        return b.von == 0      ? QString()
+               : b.von == b.bis ? tr(" (Nr. %1)").arg(b.von)
+                                : tr(" (Nr. %1)").arg(QStringLiteral("%1–%2").arg(b.von).arg(b.bis));
     };
     QStringList zeilen;
     for (const Nummernkreisergebnis &k : e.kreise) {
@@ -133,22 +116,102 @@ void StartnummernvergabeDialog::aktualisiere()
             kopf = tagFilterText(k.tag) + QStringLiteral(", ") + kopf;
         QStringList teile;
         if (k.wdsf.anzahl > 0)
-            teile << tr("%1 mit WDSF-Turnier (Nr. %2)").arg(k.wdsf.anzahl).arg(bereich(k.wdsf));
+            teile << tr("%1 mit WDSF-Turnier").arg(k.wdsf.anzahl) + bereich(k.wdsf);
         if (k.uebrige.anzahl > 0)
-            teile << (k.wdsf.anzahl > 0 ? tr("%1 übrige (Nr. %2)") : tr("%1 Starter (Nr. %2)")).arg(k.uebrige.anzahl).arg(bereich(k.uebrige));
+            teile << (k.wdsf.anzahl > 0 ? tr("%1 übrige") : tr("%1 Starter")).arg(k.uebrige.anzahl) + bereich(k.uebrige);
         if (k.behalten > 0)
-            teile << tr("%1 behalten ihre Nummer").arg(k.behalten);
+            teile << tr("davon behalten %1 ihre Nummer").arg(k.behalten);
         zeilen << kopf + QStringLiteral(": ") + teile.join(QStringLiteral(", "));
     }
+    m_vorschau->setText(zeilen.join(QLatin1Char('\n')));
     int verstoesse = 0;
     for (const Turnier &t : p.turniere)
         verstoesse += wdsfNummernHinweis(p, t).empty() ? 0 : 1;
-    if (verstoesse > 0)
-        zeilen << QString() << tr("Achtung: In %1 WDSF-Turnier(en) lägen Nummern außerhalb %2 bis %3.")
-                                   .arg(verstoesse)
-                                   .arg(kWdsfStartnummerVon)
-                                   .arg(kWdsfStartnummerBis);
-    m_vorschau->setText(zeilen.join(QLatin1Char('\n')));
+    if (verstoesse == 0)
+        return;
+    QString text = tr("In %1 WDSF-Turnier(en) lägen Nummern außerhalb %2 bis %3; dort sind sie nicht zulässig.")
+                       .arg(verstoesse)
+                       .arg(kWdsfStartnummerVon)
+                       .arg(kWdsfStartnummerBis)
+                   + QLatin1Char(' ');
+    text += p.startnummernWdsfZuerst || p.startnummernModus == StartnummernModus::JeTurnier
+                ? tr("Das betrifft Starter, die ihre Nummer behalten. Ihre Nummern danach in der Startliste ändern.")
+                : tr("Abhilfe: Abbrechen und unter „Veranstaltung“ die Nummern bis %1 zuerst an die Starter der WDSF-Turniere vergeben.")
+                      .arg(kWdsfStartnummerBis);
+    m_warnung->setText(text);
+    m_warnung->show();
+}
+
+QStringList nummernHinweise(const Veranstaltung &v)
+{
+    QStringList zeilen;
+    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
+        const Turnier &t = v.turniere[static_cast<size_t>(i)];
+        for (const std::string &h : {nummernkonfliktHinweis(v, t), wdsfNummernHinweis(v, t)})
+            if (!h.empty())
+                zeilen << anzeigeTitel(t, i) + QStringLiteral(": ") + kernText(h);
+    }
+    return zeilen;
+}
+
+namespace {
+QString trd(const char *text) { return QCoreApplication::translate("tz::StartnummernvergabeDialog", text); }
+} // namespace
+
+QString wdsfUmnummernText(const Veranstaltung &v, const Turnier &t, int starterId, int neu)
+{
+    const Starter *s = findeStarter(v, starterId);
+    const Meldung *m = meldungVon(t, starterId);
+    QString text = trd(QT_TRANSLATE_NOOP("tz::StartnummernvergabeDialog",
+                                         "%1 hat die Nr. %2. In WDSF-Turnieren sind nur Nummern von %3 bis %4 zulässig.\n\n"
+                                         "Auf die freie Nr. %5 umstellen?"))
+                       .arg(s ? paarName(*s) : QString())
+                       .arg(m ? m->startnummer : 0)
+                       .arg(kWdsfStartnummerVon)
+                       .arg(kWdsfStartnummerBis)
+                       .arg(neu);
+    QStringList auch, begonnen;
+    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
+        const Turnier &x = v.turniere[static_cast<size_t>(i)];
+        if (&x == &t || !gleicherNummernkreis(v, x, t) || !meldungVon(x, starterId))
+            continue;
+        (x.runden.empty() ? auch : begonnen) << anzeigeTitel(x, i);
+    }
+    if (!auch.isEmpty() || !begonnen.isEmpty())
+        text += QStringLiteral("\n\n")
+                + trd(QT_TRANSLATE_NOOP("tz::StartnummernvergabeDialog",
+                                        "Die neue Nummer gilt auch in: %1. Eine schon ausgegebene Startnummer bitte austauschen."))
+                      .arg((auch + begonnen).join(QStringLiteral("; ")));
+    if (!begonnen.isEmpty())
+        text += QLatin1Char(' ')
+                + trd(QT_TRANSLATE_NOOP("tz::StartnummernvergabeDialog",
+                                        "Schon begonnen: %1. Wertungen bleiben beim Starter; Wertungsrichter und Leitung bitte informieren."))
+                      .arg(begonnen.join(QStringLiteral("; ")));
+    return text;
+}
+
+bool bieteWdsfNummernAn(QWidget *eltern, const Kontext &k, Turnier &t, const std::vector<int> &starterIds)
+{
+    Veranstaltung &v = *k.v;
+    const bool jeTurnier = v.startnummernModus == StartnummernModus::JeTurnier;
+    if (!jeTurnier && k.starterGesperrt && !k.starterGesperrt().isEmpty())
+        return false;
+    bool geaendert = false;
+    for (int id : starterIds) {
+        if (!wdsfNummerUnzulaessig(v, t, id))
+            continue;
+        const int neu = freieWdsfNummer(v, t, id);
+        const bool gesperrt = std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) {
+            return gleicherNummernkreis(v, x, t) && meldungVon(x, id) && k.turnierBearbeitetVon && !k.turnierBearbeitetVon(x.id).isEmpty();
+        });
+        if (neu == 0 || gesperrt)
+            continue; // der Hinweis in der Startliste nennt die Nummer
+        if (Systemmeldung::question(eltern, trd(QT_TRANSLATE_NOOP("tz::StartnummernvergabeDialog", "Startnummer für WDSF-Turnier")),
+                                    wdsfUmnummernText(v, t, id, neu))
+            == QMessageBox::Yes)
+            geaendert = setzeStartnummer(v, t, id, neu) || geaendert;
+    }
+    return geaendert;
 }
 
 } // namespace tz

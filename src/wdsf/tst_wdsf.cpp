@@ -894,6 +894,24 @@ private slots:
         QCOMPARE(v.wertungsrichter.size(), size_t(2));
         QCOMPARE(turnier.wertungsrichterIds, (std::vector<int>{1, 2}));
 
+        // Eingecheckt oder vierstellig: Die Nummer der WDSF gilt nicht, der Bericht sagt es.
+        {
+            Veranstaltung w = v;
+            Turnier &wt = w.turniere.front();
+            meldungVon(wt, 1)->anwesenheit = Anwesenheit::Anwesend;
+            WdsfWettbewerbsdaten neu = nurListe;
+            neu.teilnehmer = {paar(77, QStringLiteral("a"), 100, QStringLiteral("Max"), QStringLiteral("Muster")),
+                              paar(2500, QStringLiteral("z"), 900, QStringLiteral("Vera"), QStringLiteral("Vierstellig"))};
+            WdsfImportbericht bw;
+            uebernimmWdsfWettbewerb(w, wt, neu, {false, true}, bw, nation);
+            QCOMPARE(meldungVon(wt, 1)->startnummer, 7);
+            QCOMPARE(bw.nummernGeaendert, 0);
+            QVERIFY(wt.meldungen.back().startnummer <= 999);
+            const QString text = bw.hinweise.join(QLatin1Char('|'));
+            QVERIFY2(text.contains(QStringLiteral("Startnummer 77, im Programm 7; nicht geändert")), qPrintable(text));
+            QVERIFY2(text.contains(QStringLiteral("Startnummer 2500 von")), qPrintable(text));
+        }
+
         // Läuft das Turnier, ändert sich nichts mehr; der Bericht nennt die Abweichungen.
         turnier.runden.push_back(Runde{});
         WdsfWettbewerbsdaten spaet = d;

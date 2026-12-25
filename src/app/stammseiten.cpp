@@ -3,6 +3,7 @@
 #include "systemfarben.h"
 #include "esv/esvimport.h"
 #include "anzeigenamen.h"
+#include "startnummerndialog.h"
 #include "kern/startgeld.h"
 #include "kern/equality.h"
 #include "kern/doppelstart.h"
@@ -575,7 +576,25 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     }
     kopf->setSpacing(4);
     m_knopfAlle->setChecked(true);
+    kopf->addSpacing(12);
+    m_nummernKnopf = knopf(tr("Startnummern vergeben …"), this);
+    m_nummernKnopf->setToolTip(tr("Alle gemeldeten Starter neu nummerieren, mit Vorschau. Einheitlich, je Turnier oder je Turniertag "
+                                  "stellen Sie unter „Veranstaltung“ ein."));
+    connect(m_nummernKnopf, &QPushButton::clicked, this, &StarterSeite::oeffneNummernvergabe);
+    kopf->addWidget(m_nummernKnopf);
+    auto *nummernDruck = knopf(tr("Startnummern drucken …"), this);
+    connect(nummernDruck, &QPushButton::clicked, this, [this] {
+        if (m_k.drucken)
+            m_k.drucken(Liste::Startnummern, nachTurnieren() || m_k.v->startnummernModus == StartnummernModus::JeTurnier
+                                                 ? std::max(0, m_turnierWahl->currentIndex())
+                                                 : -1);
+    });
+    kopf->addWidget(nummernDruck);
     layout->addLayout(kopf);
+    m_nummernHinweise = new QLabel(this);
+    m_nummernHinweise->setWordWrap(true);
+    m_nummernHinweise->hide();
+    layout->addWidget(m_nummernHinweise);
     m_ansichten = new QStackedWidget(this);
     layout->addWidget(m_ansichten, 1);
     auto *split = new QSplitter(m_ansichten);
@@ -752,6 +771,84 @@ void StarterSeite::zeige(int)
     fuelleTurnierWahl();
     if (nachTurnieren())
         m_startliste->zeige(m_turnierWahl->currentIndex());
+    zeigeNummernHinweise();
+}
+
+// Rückmeldung der letzten Vergabe und was an den Nummern nicht stimmt.
+void StarterSeite::zeigeNummernHinweise(const QString &meldung)
+{
+    QStringList zeilen = nummernHinweise(*m_k.v);
+    const qsizetype alle = zeilen.size();
+    const bool warnung = alle > 0;
+    if (alle > 3) {
+        zeilen = zeilen.mid(0, 3);
+        zeilen << tr("… und %1 weitere; siehe „Nach Turnieren“.").arg(alle - 3);
+    }
+    if (!meldung.isEmpty())
+        zeilen.prepend(meldung);
+    m_nummernHinweise->setObjectName(warnung ? QStringLiteral("warnung") : QStringLiteral("hinweis"));
+    m_nummernHinweise->style()->unpolish(m_nummernHinweise);
+    m_nummernHinweise->style()->polish(m_nummernHinweise);
+    m_nummernHinweise->setText(zeilen.join(QLatin1Char('\n')));
+    m_nummernHinweise->setVisible(!zeilen.isEmpty());
+}
+
+QString StarterSeite::nummernvergabeGesperrt() const
+{
+    if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString(); !grund.isEmpty())
+        return grund;
+    if (m_k.turnierBearbeitetVon)
+        for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
+            const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
+            if (const QString wer = m_k.turnierBearbeitetVon(t.id); !wer.isEmpty())
+                return tr("„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.").arg(anzeigeTitel(t, i), wer);
+        }
+    return {};
+}
+
+void StarterSeite::oeffneNummernvergabe()
+{
+    if (const QString grund = nummernvergabeGesperrt(); !grund.isEmpty()) {
+        Systemmeldung::information(this, tr("Startnummern vergeben"), grund);
+        return;
+    }
+    const bool sichern = m_k.kannSichern && m_k.sichereVorErsetzen && m_k.kannSichern();
+    StartnummernvergabeDialog d(*m_k.v,
+                                sichern ? sicherungVorErsetzenText(m_k)
+                                        : tr("Eine automatische Sicherung ist nicht möglich (Veranstaltung noch nicht gespeichert oder "
+                                             "Sicherung ausgeschaltet); die bisherigen Nummern lassen sich dann nicht zurückholen."),
+                                this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    if (QString fehler; !vergebeNummern(&fehler))
+        Systemmeldung::warning(this, tr("Startnummern vergeben"), fehler);
+}
+
+bool StarterSeite::vergebeNummern(QString *fehler)
+{
+    const auto fehlt = [&](const QString &text) {
+        if (fehler)
+            *fehler = text;
+        return false;
+    };
+    // Während der Dialog offen war, kann ein anderer Rechner ein Turnier geöffnet haben.
+    if (const QString grund = nummernvergabeGesperrt(); !grund.isEmpty())
+        return fehlt(grund);
+    if (m_k.kannSichern && m_k.sichereVorErsetzen && m_k.kannSichern())
+        if (QString grund; !m_k.sichereVorErsetzen(&grund))
+            return fehlt(tr("Die Sicherung vor dem Vergeben ist fehlgeschlagen; die Nummern bleiben unverändert.\n\n%1").arg(grund));
+    const Nummernvergabe e = vergebeStartnummern(*m_k.v);
+    if (!e.fehler.empty())
+        return fehlt(kernText(e.fehler));
+    int alle = 0, behalten = 0;
+    for (const Nummernkreisergebnis &k : e.kreise) {
+        alle += k.wdsf.anzahl + k.uebrige.anzahl;
+        behalten += k.behalten;
+    }
+    zeige(-1);
+    zeigeNummernHinweise(tr("Startnummern vergeben: %1 neu, %2 behalten.").arg(alle - behalten).arg(behalten));
+    m_k.geaendert();
+    return true;
 }
 
 void StarterSeite::fuelleTurnierWahl()
@@ -837,14 +934,20 @@ void StarterSeite::fuelleListe()
     for (int z = 0; z < m_liste->rowCount(); ++z) {
         const Starter &s = v.starter[static_cast<size_t>(z)];
         int turniere = 0;
-        int nummer = v.startnummernModus == StartnummernModus::Einheitlich ? s.globaleNummer : 0;
+        // Je Turnier oder Turniertag kann er mehrere haben: alle zeigen, sonst findet ihn die Suche nicht.
+        QStringList nummern;
+        const auto dazu = [&](int n) {
+            if (n > 0 && !nummern.contains(QString::number(n)))
+                nummern << QString::number(n);
+        };
+        if (v.startnummernModus == StartnummernModus::Einheitlich)
+            dazu(s.globaleNummer);
         for (const Turnier &t : v.turniere)
             if (const Meldung *m = meldungVon(t, s.id)) {
                 ++turniere;
-                if (nummer == 0)
-                    nummer = m->startnummer;
+                dazu(m->startnummer);
             }
-        auto *nr = festesItem(nummer > 0 ? QString::number(nummer) : QString(), Qt::AlignRight | Qt::AlignVCenter);
+        auto *nr = festesItem(nummern.join(QStringLiteral(", ")), Qt::AlignRight | Qt::AlignVCenter);
         nr->setData(Qt::UserRole, s.id);
         m_liste->setItem(z, 0, nr);
         m_liste->setItem(z, 1, festesItem(listenName(v, s)));
@@ -1073,6 +1176,7 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
     Turnier &t = m_k.v->turniere[static_cast<size_t>(ti)];
     if (item->checkState() == Qt::Checked) {
         melde(*m_k.v, t, s->id);
+        bieteWdsfNummernAn(this, m_k, t, {s->id});
     } else if (const Meldung *m = meldungVon(t, s->id)) {
         const int nr = m->startnummer;
         const bool inRunde = std::any_of(t.runden.begin(), t.runden.end(), [nr](const Runde &r) {
@@ -1093,6 +1197,7 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
     }
     fuelleListe();
     zeigeDetail();
+    zeigeNummernHinweise();
     m_k.geaendert();
 }
 

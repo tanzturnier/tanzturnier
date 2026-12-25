@@ -41,15 +41,17 @@ bool starterartMoeglich(const Veranstaltung &v, int starterId, StarterArt art);
 // Nummer, die der Starter im Turnier bekäme: die in der Reichweite schon vergebene, sonst die
 // nächste freie seines Nummernkreises; für WDSF-Turniere, solange möglich, 10 bis 999.
 int naechsteStartnummer(const Veranstaltung &v, const Turnier &t, int starterId);
-// Hat der Starter in der Reichweite des Turniers noch keine Nummer (eine Meldung vergäbe eine neue)?
+// Freie Nummer von 10 bis 999 für den Starter, gültig in der ganzen Reichweite des Turniers; 0 = keine frei.
+int freieWdsfNummer(const Veranstaltung &v, const Turnier &t, int starterId);
+// Vergäbe eine Meldung zum Turnier eine neue Nummer (in der Reichweite noch keine, oder sie ist dort nicht frei)?
 bool brauchtNeueNummer(const Veranstaltung &v, const Turnier &t, int starterId);
 
 // Meldet den Starter zum Turnier (falls noch nicht gemeldet) und vergibt die
 // Startnummer. Liefert die Meldung.
 Meldung &melde(Veranstaltung &v, Turnier &t, int starterId);
 // Setzt die Nummer einer Meldung (in allen Turnieren der Reichweite, einheitlich
-// auch als globale Nummer) und zieht die Runden nach. false, wenn die Nummer
-// nicht frei ist.
+// auch als globale Nummer) und zieht die Runden samt Wertungen, Ausfällen und
+// Vermerken nach. false, wenn die Nummer nicht frei ist.
 bool setzeStartnummer(Veranstaltung &v, Turnier &t, int starterId, int nummer);
 // Nimmt die Meldung zurück; Startnummer verschwindet auch aus den Runden.
 void entferneMeldung(Turnier &t, int starterId);
@@ -58,13 +60,22 @@ void entferneMeldung(Turnier &t, int starterId);
 // eine Nummer, keine Nummer gehört dort zwei Startern derselben Art)?
 bool nummernPassenZu(const Veranstaltung &v, StartnummernModus modus);
 bool einheitlichMoeglich(const Veranstaltung &v);
+// Trägt der Starter in diesem Turnier eine Nummer außerhalb 10 bis 999, obwohl er dort für die WDSF gemeldet ist?
+bool wdsfNummerUnzulaessig(const Veranstaltung &v, const Turnier &t, int starterId);
 // Hinweis, wenn in einem WDSF-Turnier Nummern außerhalb 10 bis 999 vergeben sind; sonst leer.
 std::string wdsfNummernHinweis(const Veranstaltung &v, const Turnier &t);
+// Hinweis, wenn ein Starter dieses Turniers in der Reichweite noch eine andere Nummer trägt oder seine
+// Nummer dort auch einem anderen Starter derselben Art gehört (etwa nach dem Verlegen auf einen
+// anderen Tag oder dem Wechsel der Reichweite); sonst leer.
+std::string nummernkonfliktHinweis(const Veranstaltung &v, const Turnier &t);
+// Hat der Starter in der Reichweite des Turniers eine Nummer, die bei der Vergabe an alle bleibt
+// (anwesend vermerkt oder Turnier mit angelegter Runde)?
+bool nummerStehtFest(const Veranstaltung &v, const Turnier &t, int starterId);
 
 // --- Vergabe an alle Gemeldeten ---------------------------------------------
 struct Nummernbereich {
     int anzahl = 0;
-    int von = 0, bis = 0; // kleinste und größte vergebene Nummer
+    int von = 0, bis = 0; // kleinste und größte neu vergebene Nummer; 0 = alle behalten ihre
 };
 struct Nummernkreisergebnis {
     std::string tag;     // nur JeTag
@@ -83,7 +94,9 @@ struct Nummernvergabe {
 // (Einheitlich, JeTag) bekommen zuerst die Starter mit WDSF-Turnier die Nummern
 // 10 bis 999, alle übrigen des Kreises danach Nummern ab startnummernUebrigeAb.
 // Ein Kreis ohne WDSF-Turnier zählt ab 1. Wer anwesend vermerkt ist oder in einem
-// Turnier mit angelegter Runde steht, behält seine Nummer.
+// Turnier mit angelegter Runde steht, behält seine Nummer. Widersprechen sich solche
+// Nummern (ein Starter hat zwei, oder zwei Starter derselben Art haben dieselbe),
+// wird nichts geändert und `fehler` nennt die Starter.
 Nummernvergabe vergebeStartnummern(Veranstaltung &v);
 
 } // namespace tz

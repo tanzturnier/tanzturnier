@@ -611,7 +611,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     };
     m_kontext.zeigeTurnier = [this](int turnier) { oeffneTurnierfenster(turnier); };
     m_kontext.starterGesperrt = [this] {
-        return m_nurAnsicht ? tr("Starterdaten und einheitliche Startnummern ändert nur der Hauptrechner (zentrale "
+        return m_nurAnsicht ? tr("Starterdaten und Startnummern, die für mehrere Turniere gelten, ändert nur der Hauptrechner (zentrale "
                                  "Starterliste); hier nur Meldungen dieses Turniers.")
                             : QString();
     };
@@ -2915,7 +2915,8 @@ void Hauptfenster::druckeListe(Liste liste, int turnier)
 {
     const QString name = kernText(listenName(liste));
     const bool veranstaltungsweit = eintrag(liste).ebene == Ebene::Veranstaltung;
-    if (!veranstaltungsweit && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
+    const bool alleTurniere = liste == Liste::Startnummern && turnier < 0; // Auswahl im Dialog
+    if (!veranstaltungsweit && !alleTurniere && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
         Systemmeldung::information(this, name, tr("Bitte links zuerst ein Turnier wählen."));
         return;
     }

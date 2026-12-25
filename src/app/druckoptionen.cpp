@@ -4,6 +4,7 @@
 #include "designer.h"
 #include "starterbezeichnung.h"
 #include "kern/stammdaten.h"
+#include "seiten.h"
 
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -18,6 +19,9 @@
 #include <QSettings>
 #include <QSpinBox>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <set>
 
 namespace tz {
 
@@ -167,6 +171,18 @@ StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWid
     auto *form = new QFormLayout;
     m_turnier = new QComboBox(this);
     m_turnier->addItem(tr("Alle Turniere der Veranstaltung"), -1);
+    std::set<std::string> tage;
+    for (const Turnier &t : v.turniere)
+        tage.insert(nummerntag(v, t));
+    if (tage.size() > 1 && v.startnummernModus != StartnummernModus::JeTurnier)
+        for (const std::string &tag : tage) {
+            m_turnier->addItem(tr("Alle Turniere am %1").arg(tagFilterText(tag)), -1);
+            m_turnier->setItemData(m_turnier->count() - 1, qs(tag), Qt::UserRole + 1);
+        }
+    int hoechste = 1;
+    for (const Turnier &t : v.turniere)
+        for (const Meldung &m : t.meldungen)
+            hoechste = std::max(hoechste, m.startnummer);
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
         const Turnier &t = v.turniere[static_cast<size_t>(i)];
         m_turnier->addItem(qs(t.titel.empty() ? t.kuerzel : t.titel), i);
@@ -183,7 +199,7 @@ StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWid
     m_nummer = new QSpinBox(this);
     for (QSpinBox *s : {m_von, m_bis, m_nummer})
         s->setRange(1, 99999);
-    m_bis->setValue(999);
+    m_bis->setValue(hoechste);
     bereich->addWidget(new QLabel(tr("von"), this));
     bereich->addWidget(m_von);
     bereich->addWidget(new QLabel(tr("bis"), this));
@@ -210,6 +226,7 @@ StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWid
     form->addRow(tr("Sprache"), m_sprache);
     m_info = new QLabel(this);
     m_info->setObjectName(QStringLiteral("hinweis"));
+    m_info->setWordWrap(true);
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Vorschau …"));
     connect(knoepfe, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -231,6 +248,7 @@ Startnummernauftrag StartnummernDialog::auftrag() const
 {
     Startnummernauftrag a;
     a.turnierIndex = m_turnier->currentData().toInt();
+    a.tag = m_turnier->currentData(Qt::UserRole + 1).toString().toStdString();
     a.a5 = m_a5->isChecked();
     a.kopf = m_kopf->text().trimmed();
     a.fuss = m_fuss->text().trimmed();
@@ -251,8 +269,9 @@ void StartnummernDialog::aktualisiere()
     {
         std::vector<const Turnier *> turniere;
         const int ti = m_turnier->currentData().toInt();
+        const std::string tag = m_turnier->currentData(Qt::UserRole + 1).toString().toStdString();
         for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
-            if (ti < 0 || i == ti)
+            if (ti < 0 ? tag.empty() || nummerntag(m_v, m_v.turniere[static_cast<size_t>(i)]) == tag : i == ti)
                 turniere.push_back(&m_v.turniere[static_cast<size_t>(i)]);
         m_auswahl->setItemText(1, starterTextGemeinsam(m_v, turniere, tr("Nur anwesende Paare")));
     }
@@ -262,10 +281,16 @@ void StartnummernDialog::aktualisiere()
     const Dokument d = startnummern(m_v, auftrag());
     if (!d.fehler.isEmpty())
         m_info->setText(kernText(d.fehler));
-    else
-        m_info->setText(tr("%1 Startnummern auf %2 Blatt")
-                            .arg(startnummernFuer(m_v, auftrag()).size())
-                            .arg(d.freieSeiten.size()));
+    else {
+        const size_t anzahl = startnummernFuer(m_v, auftrag()).size();
+        QString text = tr("%1 Startnummern auf %2 Blatt").arg(anzahl).arg(d.freieSeiten.size());
+        if (art == 3 && anzahl > 1)
+            text += QLatin1Char('\n')
+                    + tr("Nr. %1 tragen mehrere Starter (Paar und Solist oder an verschiedenen Tagen). Gedruckt wird ein Blatt für "
+                         "jeden; Tag und Art stehen in der Fußzeile.")
+                          .arg(m_nummer->value());
+        m_info->setText(text);
+    }
 }
 
 // --- Urkunden -------------------------------------------------------------------

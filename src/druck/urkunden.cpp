@@ -211,12 +211,30 @@ namespace {
 struct Nummernblatt {
     int nummer = 0;
     int starterId = 0;
+    QString vermerk; // Tag und Starterart, wo die Nummer allein nicht eindeutig ist
 };
 std::vector<Nummernblatt> nummernblaetter(const Veranstaltung &v, const Startnummernauftrag &a)
 {
     std::map<std::tuple<std::string, int, int, int>, Nummernblatt> n;
-    std::set<std::pair<int, int>> gesehen;
     const bool alleTurniere = a.turnierIndex < 0;
+    const bool jeTag = v.startnummernModus == StartnummernModus::JeTag;
+    // Welche Starterarten tragen die Nummer (am Tag)?
+    std::map<std::pair<std::string, int>, std::set<StarterArt>> arten;
+    if (v.startnummernModus != StartnummernModus::JeTurnier)
+        for (const Turnier &t : v.turniere)
+            for (const Meldung &m : t.meldungen)
+                if (const Starter *s = findeStarter(v, m.starterId); s && m.status != Meldestatus::Abgemeldet)
+                    arten[{jeTag ? nummerntag(v, t) : std::string(), m.startnummer}].insert(s->art);
+    const auto blatt = [&](const Turnier &t, const Meldung &m) {
+        QStringList vermerk;
+        const std::string tag = jeTag ? nummerntag(v, t) : std::string();
+        if (jeTag)
+            vermerk << datum(tag);
+        const Starter *s = findeStarter(v, m.starterId);
+        if (const auto x = arten.find({tag, m.startnummer}); s && x != arten.end() && x->second.size() > 1)
+            vermerk << (s->art == StarterArt::Paar ? tx("Paar") : s->art == StarterArt::Einzel ? tx("Einzel") : tx("Team"));
+        return Nummernblatt{m.startnummer, m.starterId, vermerk.join(QStringLiteral(" · "))};
+    };
     auto nimm = [&](const Turnier &t) {
         for (const Meldung &m : t.meldungen) {
             if (m.startnummer <= 0 || m.status == Meldestatus::Abgemeldet)
@@ -228,25 +246,25 @@ std::vector<Nummernblatt> nummernblaetter(const Veranstaltung &v, const Startnum
             if (a.auswahl == Startnummernauftrag::Auswahl::Einzeln && m.startnummer != a.nummer)
                 continue;
             if (!alleTurniere) {
-                n.emplace(std::tuple(std::string(), 0, m.startnummer, 0), Nummernblatt{m.startnummer, m.starterId});
+                n.emplace(std::tuple(std::string(), 0, m.startnummer, 0), blatt(t, m));
                 continue;
             }
-            if (!gesehen.emplace(m.startnummer, m.starterId).second)
-                continue;
             const Starter *s = findeStarter(v, m.starterId);
-            const std::string tag = v.startnummernModus == StartnummernModus::JeTag ? nummerntag(v, t) : std::string();
-            n.emplace(std::tuple(tag, s ? static_cast<int>(s->art) : 0, m.startnummer, m.starterId),
-                      Nummernblatt{m.startnummer, m.starterId});
+            n.emplace(std::tuple(jeTag ? nummerntag(v, t) : std::string(), s ? static_cast<int>(s->art) : 0, m.startnummer,
+                                 m.starterId),
+                      blatt(t, m));
         }
     };
     if (alleTurniere)
-        for (const Turnier &t : v.turniere)
-            nimm(t);
+        for (const Turnier &t : v.turniere) {
+            if (a.tag.empty() || nummerntag(v, t) == a.tag)
+                nimm(t);
+        }
     else if (a.turnierIndex < static_cast<int>(v.turniere.size()))
         nimm(v.turniere[static_cast<std::size_t>(a.turnierIndex)]);
     std::vector<Nummernblatt> l;
-    for (const auto &[schluessel, blatt] : n)
-        l.push_back(blatt);
+    for (const auto &[schluessel, b] : n)
+        l.push_back(b);
     return l;
 }
 
@@ -283,13 +301,16 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
         d.fehler = QStringLiteral("Keine Startnummern für diese Auswahl.");
         return d;
     }
+    const auto fuss = [&](const Nummernblatt &b) {
+        return a.fuss.isEmpty() || b.vermerk.isEmpty() ? a.fuss + b.vermerk : a.fuss + QStringLiteral(" · ") + b.vermerk;
+    };
     d.kennung = a.a5 ? QStringLiteral("startnummern-a5") : QStringLiteral("startnummern-a4");
     if (const Layout *l = gewaehltesLayout(v, a.layout, v.startnummernLayout, LayoutArt::Startnummer)) {
         double lb = 0, lh = 0;
         layoutSeitenmass(*l, lb, lh);
         auto blatt = [&](const Nummernblatt &b) {
             return layoutSeite(*l, v.layoutBilder,
-                               startnummernWerte(v, a.turnierIndex, b.nummer, a.kopf, a.fuss, a.sprache, b.starterId), a.sprache);
+                               startnummernWerte(v, a.turnierIndex, b.nummer, a.kopf, fuss(b), a.sprache, b.starterId), a.sprache);
         };
         // Halbes A4 (A5 quer) mit „zwei je Blatt“: oben und unten auf A4 hoch, Schnittkante dazwischen.
         if (a.a5 && lb <= kA4Breite + 0.01 && lh <= kA4Hoehe / 2 + 0.01) {
@@ -330,17 +351,17 @@ Dokument startnummern(const Veranstaltung &v, const Startnummernauftrag &a)
     if (a.a5) {
         for (std::size_t i = 0; i < nummern.size(); i += 2) {
             FreieSeite s;
-            startnummernFelder(s, 0, kA4Breite, kA4Hoehe / 2, nummern[i].nummer, a.kopf, a.fuss);
+            startnummernFelder(s, 0, kA4Breite, kA4Hoehe / 2, nummern[i].nummer, a.kopf, fuss(nummern[i]));
             if (i + 1 < nummern.size()) {
                 s.felder << linie(0, kA4Hoehe / 2 + 0.5, kA4Breite); // Schnittkante
-                startnummernFelder(s, kA4Hoehe / 2, kA4Breite, kA4Hoehe / 2, nummern[i + 1].nummer, a.kopf, a.fuss);
+                startnummernFelder(s, kA4Hoehe / 2, kA4Breite, kA4Hoehe / 2, nummern[i + 1].nummer, a.kopf, fuss(nummern[i + 1]));
             }
             d.freieSeiten << s;
         }
     } else {
         for (const Nummernblatt &b : nummern) {
             FreieSeite s;
-            startnummernFelder(s, 0, kA4Hoehe, kA4Breite, b.nummer, a.kopf, a.fuss);
+            startnummernFelder(s, 0, kA4Hoehe, kA4Breite, b.nummer, a.kopf, fuss(b));
             d.freieSeiten << s;
         }
     }

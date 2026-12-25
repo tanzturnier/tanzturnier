@@ -7,6 +7,7 @@
 #include "druckoptionen.h"
 #include "netzdialoge.h"
 #include "seiten.h"
+#include "startnummerndialog.h"
 #include "starterbezeichnung.h"
 
 #include "daten/speicher.h"
@@ -256,7 +257,26 @@ PaarCheckinDialog::PaarCheckinDialog(Veranstaltung &v, const Checkinbereich &b, 
     for (int z = 0; z < static_cast<int>(m_zeilen.size()); ++z)
         if (m_zeilen[static_cast<size_t>(z)].anwesenheit == Anwesenheit::Offen)
             setzeZustand(z, Anwesenheit::Anwesend);
+    m_meldung->setText(wdsfHinweis());
     m_tabelle->setFocus();
+}
+
+// Unzulässige Nummer schon vor dem Ausdrucken nennen.
+QString PaarCheckinDialog::wdsfHinweis() const
+{
+    for (const Checkinzeile &c : m_zeilen) {
+        const Turnier &t = m_entwurf.turniere[static_cast<size_t>(c.turnier)];
+        if (!wdsfNummerUnzulaessig(m_entwurf, t, m_starter))
+            continue;
+        const int frei = freieWdsfNummer(m_entwurf, t, m_starter);
+        return tr("Nr. %1 ist in „%2“ nicht zulässig (WDSF: %3 bis %4). Bitte in der Startliste ändern%5.")
+            .arg(c.startnummer)
+            .arg(anzeigeTitel(t, c.turnier))
+            .arg(kWdsfStartnummerVon)
+            .arg(kWdsfStartnummerBis)
+            .arg(frei > 0 ? tr(", frei ist zum Beispiel Nr. %1").arg(frei) : QString());
+    }
+    return {};
 }
 
 void PaarCheckinDialog::fuelle()
@@ -446,6 +466,10 @@ bool PaarCheckinDialog::speichere(QString *fehler)
             for (Meldung &m : kandidat.turniere[static_cast<size_t>(i)].meldungen)
                 if (m.starterId == m_starter)
                     m.sonderstart = so->second;
+        const auto neu = m_umnummern.find(i);
+        if (e.empty() && neu != m_umnummern.end()
+            && !setzeStartnummer(kandidat, kandidat.turniere[static_cast<size_t>(i)], m_starter, neu->second))
+            f << tr("Die Startnummer %1 ist inzwischen vergeben. Bitte den Dialog schließen und neu öffnen.").arg(neu->second);
     }
     for (const Checkinzeile &c : m_zeilen) {
         const std::string e = checkeEin(kandidat, c.turnier, m_starter, c.anwesenheit, jetzt);
@@ -460,6 +484,7 @@ bool PaarCheckinDialog::speichere(QString *fehler)
     m_entwurf = m_v;
     m_nachmeldungen.clear();
     m_sonderstarts.clear();
+    m_umnummern.clear();
     m_zeilen = meldungenZumCheckin(m_v, m_bereich, m_starter);
     return true;
 }
@@ -474,6 +499,14 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
     }
     m_nachmeldungen.push_back(turnier);
     m_sonderstarts[turnier] = art;
+    Turnier &ziel = m_entwurf.turniere[static_cast<size_t>(turnier)];
+    if (wdsfNummerUnzulaessig(m_entwurf, ziel, m_starter))
+        if (const int neu = freieWdsfNummer(m_entwurf, ziel, m_starter); neu > 0) {
+            const QString text = wdsfUmnummernText(m_entwurf, ziel, m_starter, neu);
+            if ((m_frage ? m_frage(text) : Systemmeldung::question(this, tr("Startnummer für WDSF-Turnier"), text) == QMessageBox::Yes)
+                && setzeStartnummer(m_entwurf, ziel, m_starter, neu))
+                m_umnummern[turnier] = neu;
+        }
     for (Meldung &m : m_entwurf.turniere[static_cast<size_t>(turnier)].meldungen)
         if (m.starterId == m_starter)
             m.sonderstart = art;
@@ -485,6 +518,7 @@ bool PaarCheckinDialog::nachmelden(int turnier, QString *fehler, Sonderstart art
             if (a.turnier == z.turnier)
                 z.anwesenheit = a.anwesenheit;
     fuelle();
+    m_meldung->setText(wdsfHinweis());
     return true;
 }
 
@@ -493,14 +527,16 @@ int PaarCheckinDialog::kopien() const { return m_kopien->value(); }
 QList<Dokument> PaarCheckinDialog::startnummernDokumente() const
 {
     QList<Dokument> docs;
-    std::set<int> gedruckt;
+    std::set<std::pair<std::string, int>> gedruckt; // Tag (nur je Turniertag), Nummer
     for (const Checkinzeile &c : m_zeilen) {
         if (c.anwesenheit != Anwesenheit::Anwesend)
             continue;
-        // einheitliche Nummern: jede Nummer nur einmal
-        if (m_v.startnummernModus != StartnummernModus::JeTurnier && gedruckt.count(c.startnummer))
+        // Jede Nummer in ihrer Reichweite nur einmal
+        const std::string tag = m_v.startnummernModus == StartnummernModus::JeTag
+                                    ? nummerntag(m_v, m_v.turniere[static_cast<size_t>(c.turnier)])
+                                    : std::string();
+        if (!gedruckt.emplace(tag, c.startnummer).second && m_v.startnummernModus != StartnummernModus::JeTurnier)
             continue;
-        gedruckt.insert(c.startnummer);
         Startnummernauftrag a;
         a.turnierIndex = c.turnier;
         a.auswahl = Startnummernauftrag::Auswahl::Einzeln;
@@ -799,9 +835,10 @@ void CheckinFenster::suche(const QString &text)
     }
     m_suche->setPlaceholderText(tr("Nachname (Teil), Startnummer, Verbands-ID oder gescannter Code – Pfeil runter zu den "
                                    "Treffern, Eingabe öffnet"));
-    m_treffer->setColumnCount(6);
-    m_treffer->setHorizontalHeaderLabels(
-        {tr("Nr."), starterImBereich(tr("Paar")), tr("Verein"), tr("IDs"), tr("Check-in"), tr("Startgeld offen")});
+    m_treffer->setColumnCount(7);
+    m_treffer->setHorizontalHeaderLabels({tr("Nr."), starterImBereich(tr("Paar")), tr("Verein"), tr("IDs"), tr("Check-in"),
+                                          tr("Startgeld offen"), tr("Art, Tag")});
+    m_treffer->horizontalHeader()->setSectionResizeMode(6, QHeaderView::ResizeToContents);
     m_treffer->horizontalHeader()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
     const bool mitStartgeld = startgeldGenutzt(m_v);
     m_treffer->setColumnHidden(5, !mitStartgeld);
@@ -825,8 +862,7 @@ void CheckinFenster::suche(const QString &text)
             t.startnummern.erase(std::unique(t.startnummern.begin(), t.startnummern.end()), t.startnummern.end());
             treffer.push_back(t);
         }
-        std::sort(treffer.begin(), treffer.end(),
-                  [](const Checkintreffer &x, const Checkintreffer &y) { return x.startnummern.front() < y.startnummern.front(); });
+        sortiereTreffer(m_v, treffer);
     } else {
         treffer = sucheZumCheckin(m_v, b, text.toStdString());
     }
@@ -896,6 +932,30 @@ void CheckinFenster::suche(const QString &text)
             geld->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             m_treffer->setItem(z, 5, geld);
         }
+    }
+    // Dieselbe Nummer kann ein Paar und ein Solist tragen oder an zwei Tagen jemand anders:
+    // Art und Tag zeigen, sobald es im Bereich mehr als eine Art oder einen Tag gibt.
+    {
+        std::set<StarterArt> arten;
+        std::set<std::string> tage;
+        for (int z = 0; z < static_cast<int>(treffer.size()); ++z) {
+            const Checkintreffer &t = treffer[static_cast<size_t>(z)];
+            const Starter *s = t.starterId ? findeStarter(m_v, t.starterId) : nullptr;
+            if (!s)
+                continue;
+            arten.insert(s->art);
+            std::set<std::string> eigene;
+            for (const Checkinzeile &c : meldungenZumCheckin(m_v, b, t.starterId))
+                eigene.insert(nummerntag(m_v, m_v.turniere[static_cast<size_t>(c.turnier)]));
+            tage.insert(eigene.begin(), eigene.end());
+            QStringList teile{s->art == StarterArt::Paar ? tr("Paar") : s->art == StarterArt::Einzel ? tr("Einzel") : tr("Team")};
+            for (const std::string &tag : eigene)
+                teile << tagFilterText(tag);
+            m_treffer->setItem(z, 6, fest(teile.join(QStringLiteral(", "))));
+        }
+        m_treffer->setColumnHidden(6, arten.size() < 2 && tage.size() < 2);
+        if (arten.size() > 1)
+            m_treffer->horizontalHeaderItem(1)->setText(tr("Name"));
     }
     // B25: Spalte „IDs“ nur, wenn mindestens ein Wert vorhanden ist.
     {
@@ -1001,6 +1061,19 @@ void CheckinFenster::bestaetigeEingabe()
             oeffnePaar(t.front().starterId, kernText(t.front().hinweis));
         m_suche->clear();
         m_suche->setFocus();
+        return;
+    }
+    // Eine Startnummer, die zwei Startern gehört: nicht einfach den ersten öffnen.
+    if (bool zahl = false; !wrModus() && text.trimmed().toInt(&zahl) > 0 && zahl && m_treffer->rowCount() > 1) {
+        m_stand->setText(tr("<b>Nr. %1 gibt es %2-mal.</b><br>Bitte Namen, Art und Tag vergleichen, mit den Pfeiltasten wählen und mit der "
+                            "Eingabetaste öffnen.")
+                             .arg(text.trimmed().toHtmlEscaped())
+                             .arg(m_treffer->rowCount()));
+        m_stand->setProperty("zustand", QStringLiteral("wartet"));
+        m_stand->style()->unpolish(m_stand);
+        m_stand->style()->polish(m_stand);
+        m_treffer->setCurrentCell(0, 0);
+        m_treffer->setFocus();
         return;
     }
     if (m_treffer->rowCount() > 0)

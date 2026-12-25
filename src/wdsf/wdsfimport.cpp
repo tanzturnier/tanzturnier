@@ -370,7 +370,9 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
         const StarterArt art = p.art == WdsfTeilnehmerart::Team ? StarterArt::Team
                                : p.art == WdsfTeilnehmerart::Einzel || p.athleten.size() == 1 ? StarterArt::Einzel
                                                                                                : StarterArt::Paar;
-        const bool nummerFrei = startnummerFrei(v, turnier, p.startnummer, s ? s->id : 0, s ? s->art : art);
+        // Einstellige Nummern kommen von der WDSF selbst und gelten; vierstellige sind dort nicht zulässig.
+        const bool zulaessig = p.startnummer <= kWdsfStartnummerBis;
+        const bool nummerFrei = zulaessig && startnummerFrei(v, turnier, p.startnummer, s ? s->id : 0, s ? s->art : art);
         if (!zweiterLauf && !nummerFrei && !gemeldet)
             return false;
         if (!gemeldet && begonnen) {
@@ -428,7 +430,9 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             // Schon gemeldet: nur die Startnummer angleichen, solange nichts getanzt ist.
             if (p.startnummer > 0 && gemeldet->startnummer != p.startnummer) {
                 const int alt = gemeldet->startnummer;
-                if (!begonnen && nummerFrei && setzeStartnummer(v, turnier, id, p.startnummer))
+                // Eingecheckt oder in einem anderen Turnier der Reichweite schon in einer Runde: Nummer bleibt.
+                if (!begonnen && nummerFrei && !nummerStehtFest(v, turnier, id)
+                    && setzeStartnummer(v, turnier, id, p.startnummer))
                     ++b.nummernGeaendert;
                 else
                     b.hinweise << L::tr("%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.")
@@ -437,8 +441,14 @@ void uebernimmWdsfWettbewerb(Veranstaltung &v, Turnier &turnier, const WdsfWettb
             return true;
         }
         Meldung &m = melde(v, turnier, id);
-        if (nummerFrei)
+        if (nummerFrei && (m.startnummer == p.startnummer || !nummerStehtFest(v, turnier, id)))
             setzeStartnummer(v, turnier, id, p.startnummer);
+        else if (p.startnummer > 0 && !zulaessig)
+            b.hinweise << L::tr("%1: Startnummer %2 von %3 liegt über %4 und ist in WDSF-Turnieren nicht zulässig; das Paar hat die Nummer %5.")
+                              .arg(kurz).arg(p.startnummer).arg(p.name).arg(kWdsfStartnummerBis).arg(m.startnummer);
+        else if (nummerFrei)
+            b.hinweise << L::tr("%1: %2 hat bei der WDSF die Startnummer %3, im Programm %4; nicht geändert.")
+                              .arg(kurz, p.name).arg(p.startnummer).arg(m.startnummer);
         else if (p.startnummer > 0)
             b.hinweise << L::tr("%1: Startnummer %2 von %3 ist schon vergeben; das Paar hat die Nummer %4.")
                               .arg(kurz).arg(p.startnummer).arg(p.name).arg(m.startnummer);

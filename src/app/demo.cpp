@@ -673,17 +673,24 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
         f.setzeVeranstaltung(w);
         f.zeigeSeite(Seitenart::Veranstaltung);
         warte();
-        StartnummernvergabeDialog d(f.veranstaltung());
-        const bool ohneNot = d.wdsfWahl()->isEnabled() && !d.wdsfWahl()->isChecked();
-        d.wdsfWahl()->setChecked(true);
-        const bool vorschau = d.vorschau()->text().contains(QStringLiteral("mit WDSF-Turnier (Nr. 10–"))
-                              && d.vorschau()->text().contains(QStringLiteral("(Nr. 1000"));
-        if (!bildPfad.isEmpty()) {
-            const QDir ordner = QFileInfo(bildPfad).dir();
-            d.grab().save(ordner.filePath(QStringLiteral("oberflaeche-startnummern-vergeben.png")));
+        VeranstaltungSeite *vs = f.veranstaltungSeite();
+        const bool ohneNot = !vs->wdsfZuerstWahl()->isHidden() && !vs->wdsfZuerstWahl()->isChecked() && !vs->uebrigeAbFeld()->isEnabled();
+        vs->wdsfZuerstWahl()->setChecked(true);
+        const bool eingestellt = f.veranstaltung().startnummernWdsfZuerst && vs->uebrigeAbFeld()->isEnabled();
+        const QDir ordner = QFileInfo(bildPfad).dir();
+        if (!bildPfad.isEmpty())
             f.grab().save(ordner.filePath(QStringLiteral("oberflaeche-veranstaltung-startnummern.png")));
+        StartnummernvergabeDialog d(f.veranstaltung(), QString());
+        const bool vorschau = eingestellt && d.vorschau()->text().contains(QStringLiteral("mit WDSF-Turnier (Nr. 10–"))
+                              && d.vorschau()->text().contains(QStringLiteral("(Nr. 1000")) && !d.vergebenKnopf()->isDefault();
+        f.zeigeSeite(Seitenart::Starter);
+        warte();
+        const bool ok = f.starterSeite()->vergebeNummern();
+        warte();
+        if (!bildPfad.isEmpty()) {
+            d.grab().save(ordner.filePath(QStringLiteral("oberflaeche-startnummern-vergeben.png")));
+            f.grab().save(ordner.filePath(QStringLiteral("oberflaeche-starter-startnummern.png")));
         }
-        const bool ok = f.veranstaltungSeite()->vergebeNummern(d.wdsfZuerst(), d.uebrigeAb());
         const Veranstaltung &n = f.veranstaltung();
         pruefe(ohneNot && vorschau && ok && n.startnummernWdsfZuerst
                    && std::all_of(n.turniere[1].meldungen.begin(), n.turniere[1].meldungen.end(),
@@ -691,6 +698,10 @@ void stammdatenTest(Hauptfenster &f, const Veranstaltung &demo, const QString &v
                    && std::any_of(n.turniere[0].meldungen.begin(), n.turniere[0].meldungen.end(),
                                   [](const Meldung &m) { return m.startnummer >= 1000; }),
                QStringLiteral("Startnummern vergeben: WDSF-Turnier dreistellig, übrige ab 1000, Vorschau nennt beides"));
+        pruefe(!f.starterSeite()->nummernHinweisText()->isHidden()
+                   && f.starterSeite()->nummernHinweisText()->text().contains(QStringLiteral("Startnummern vergeben")),
+               QStringLiteral("Startnummern vergeben: Starterseite meldet das Ergebnis"));
+        f.zeigeSeite(Seitenart::Veranstaltung);
         f.veranstaltungSeite()->modusGewaehlt(static_cast<int>(StartnummernModus::JeTag));
         pruefe(f.veranstaltung().startnummernModus == StartnummernModus::JeTag, QStringLiteral("Startnummern-Modus je Turniertag gewählt"));
     }

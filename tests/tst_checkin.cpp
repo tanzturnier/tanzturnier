@@ -72,6 +72,27 @@ private slots:
         QCOMPARE(t.front().startnummern.size(), size_t(v.startnummernModus == StartnummernModus::JeTurnier ? 2 : 1));
     }
 
+    // Nr. 5 als Solist und als Paar: beide gefunden, Paar zuerst, unabhängig von der Listenfolge.
+    void schnellsucheNummerZweimal()
+    {
+        Veranstaltung v = veranstaltung();
+        v.startnummernModus = StartnummernModus::Einheitlich;
+        const int nr = meldungVon(v.turniere[0], 1)->startnummer;
+        Starter solo;
+        solo.id = 90;
+        solo.art = StarterArt::Einzel;
+        solo.partner.nachname = "Solo";
+        v.starter.insert(v.starter.begin(), solo);
+        Meldung m;
+        m.starterId = 90;
+        m.startnummer = nr;
+        v.turniere[2].meldungen.push_back(m);
+        const auto t = sucheZumCheckin(v, {"", -1}, std::to_string(nr));
+        QCOMPARE(t.size(), size_t(2));
+        QCOMPARE(t[0].starterId, 1);
+        QCOMPARE(t[1].starterId, 90);
+    }
+
     void anwesenheitJeTurnier()
     {
         Veranstaltung v = veranstaltung();

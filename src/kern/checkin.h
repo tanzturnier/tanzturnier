@@ -54,12 +54,15 @@ Checkincode leseCheckincode(const std::string &eingabe);
 //   schreibung egal, „*“ als Platzhalter wird ignoriert; enthält die Eingabe eine
 //   Kennung, die genau einer ID entspricht, zählt auch das.
 // Nur Starter mit mindestens einer (nicht abgemeldeten) Meldung im Bereich; sortiert
-// nach kleinster Startnummer.
+// nach kleinster Startnummer. Eine Nummer kann mehreren gehören (Paar und Solist, oder
+// an verschiedenen Tagen); dann stehen alle in der Liste, Paare zuerst.
 // Ein gedruckter Code (leseCheckincode) liefert genau seinen Starter bzw.
 // Wertungsrichter, auch ohne Meldung/Einsatz im Bereich (dann mit `hinweis`);
 // ein unbekannter Code liefert nichts (keine Namenssuche).
 std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checkinbereich &b,
                                             const std::string &eingabe);
+// Nach kleinster Startnummer, dann Starterart und ID.
+void sortiereTreffer(const Veranstaltung &v, std::vector<Checkintreffer> &treffer);
 
 // Eine Meldung des Paars im Bereich.
 struct Checkinzeile {

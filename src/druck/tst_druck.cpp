@@ -1378,6 +1378,32 @@ private slots:
             QCOMPARE(nachher.back(), vorher.front());
             QCOMPARE(startnummernWerte(x, -1, vorher.front(), {}, {}, DruckSprache::Deutsch, solo.id).value(QStringLiteral("paar")),
                      QStringLiteral("Solist"));
+            // Doppelte Nummer: Die Art steht auf beiden Blättern, auf den übrigen nichts.
+            const auto blaetterMit = [](const Dokument &d, const QString &wort) {
+                int n = 0;
+                for (const FreieSeite &s : d.freieSeiten)
+                    for (const FreiesFeld &f : s.felder)
+                        n += f.text.contains(wort);
+                return n;
+            };
+            Startnummernauftrag fest = alle;
+            fest.layout = kFesteAusgabe;
+            fest.kopf.clear();
+            QCOMPARE(blaetterMit(startnummern(x, fest), QStringLiteral("Einzel")), 1);
+            QCOMPARE(blaetterMit(startnummern(x, fest), QStringLiteral("Paar")), 1);
+            // Gesamtstartliste: Paare und Solisten getrennt.
+            const Dokument liste = erzeuge(x, {Liste::GesamteStartliste, -1});
+            QCOMPARE(liste.abschnitte.size(), 2);
+            QCOMPARE(liste.abschnitte.last().zeilen.size(), 1);
+            // Je Turniertag: Tag auf jedem Blatt, Auswahl nach Tag.
+            x.startnummernModus = StartnummernModus::JeTag;
+            for (Turnier &y : x.turniere)
+                y.datum = "2027-05-01";
+            x.turniere.back().datum = "2027-05-02";
+            QCOMPARE(blaetterMit(startnummern(x, fest), QStringLiteral("02.05.2027")), 1);
+            Startnummernauftrag sonntag = alle;
+            sonntag.tag = "2027-05-02";
+            QCOMPARE(startnummernFuer(x, sonntag), (std::vector<int>{vorher.front()}));
         }
         // Urkunden: Auswahl und Vordruck
         Urkundenauftrag ua;

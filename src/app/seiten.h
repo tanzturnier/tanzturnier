@@ -19,6 +19,7 @@
 #include <functional>
 #include <vector>
 
+class QCheckBox;
 class QComboBox;
 class QDateEdit;
 class QTimeEdit;
@@ -175,8 +176,9 @@ class VeranstaltungSeite : public Seite {
 public:
     explicit VeranstaltungSeite(Kontext &k, QWidget *eltern = nullptr);
     void zeige(int turnier) override;
-    // Startnummern-Modus umschalten; „einheitlich“ wird abgelehnt (mit Meldung),
-    // wenn die vergebenen Nummern nicht dazu passen. Öffentlich für den Selbsttest.
+    // Reichweite der Startnummern. Passen die vergebenen Nummern nicht dazu, mit Rückfrage;
+    // abgelehnt, wenn auch eine neue Vergabe nicht ginge. Vergeben wird auf der Seite
+    // „Starter“. Öffentlich für den Selbsttest.
     void modusGewaehlt(int index);
     // Regelwerksfassung (ADR 2026-12-19). Öffentlich für den Selbsttest.
     QComboBox *tsoWahl() const { return m_tso; }
@@ -186,9 +188,8 @@ public:
     QLabel *datumHinweis() const { return m_datumHinweis; }
     void fassungGewaehlt();
     // Eigene Regelwerke (ADR „Regelwerk als Daten“); öffentlich für den Selbsttest.
-    // Startnummern an alle Gemeldeten vergeben; ohne Dialog für den Selbsttest.
-    void oeffneNummernvergabe();
-    bool vergebeNummern(bool wdsfZuerst, int uebrigeAb, QString *fehler = nullptr);
+    QCheckBox *wdsfZuerstWahl() const { return m_wdsfZuerst; }
+    QLineEdit *uebrigeAbFeld() const { return m_uebrigeAb; }
     QLabel *nummernHinweis() const { return m_nummernHinweis; }
     bool spieleRegelwerkEin(const QString &pfad);
     bool exportiereRegelwerk(const QString &pfad);
@@ -213,10 +214,11 @@ private:
     QLineEdit *m_veranstalter, *m_veranstalterLtv, *m_ausrichter, *m_ausrichterLtv;
     QDateEdit *m_von, *m_bis;
     QComboBox *m_modus;
-    QPushButton *m_nummernVergeben = nullptr;
-    QLabel *m_nummernHinweis = nullptr;
-    void zeigeNummernHinweis();
-    QString nummernvergabeGesperrt() const; // Grund oder leer
+    QCheckBox *m_wdsfZuerst = nullptr;
+    QLineEdit *m_uebrigeAb = nullptr;
+    QLabel *m_uebrigeAbText = nullptr, *m_nummernHinweis = nullptr;
+    void nummernEinstellungGeaendert();
+    void zeigeNummernEinstellung();
     QLabel *m_zusammenfassung;
     FormSpiegel *m_spiegel = nullptr; // Anzeige in Systemelementen, sonst Qt-Felder
 };
@@ -262,6 +264,8 @@ private:
     void kopierenDialog();
     void panelMenue();
     void beginnUebernehmen();
+    void zeigeNummernHinweis();
+    QLabel *m_nummernHinweis = nullptr;
     void startgeldUebernehmen();
     static QString startgeldHinweisText();
     const Wettbewerbsart *wettbewerbsart() const;
