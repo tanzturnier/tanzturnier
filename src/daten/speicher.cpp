@@ -839,6 +839,8 @@ QJsonObject json(const Turnier &t)
             o["ursprung"] = m.ursprungTurnierId;
         if (m.weltranglistenplatz != 0) // WDSF-Weltrangliste (additiv 2026-12-24)
             o["weltranglistenplatz"] = m.weltranglistenplatz;
+        if (m.wdsfTeilnehmer != 0) // Kennung bei der WDSF (additiv 2026-12-25)
+            o["wdsfTeilnehmer"] = m.wdsfTeilnehmer;
         meldungen.append(o);
     }
     QJsonArray runden;
@@ -886,6 +888,18 @@ QJsonObject json(const Turnier &t)
             {"meisterschaftsplaetze", t.meisterschaftsplaetze}};
     if (!t.wdsfNummer.empty()) // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24)
         o["wdsfNummer"] = q(t.wdsfNummer);
+    if (t.wdsfZuordnung.wettbewerb != 0) { // Kennungen bei der WDSF (additiv 2026-12-25)
+        QJsonArray offizielle;
+        for (const WdsfOffizielleneintrag &e : t.wdsfZuordnung.offizielle) {
+            QJsonObject x{{"id", e.id}};
+            if (e.wertungsrichterId != 0)
+                x["wertungsrichter"] = e.wertungsrichterId;
+            if (e.funktionaerId != 0)
+                x["funktionaer"] = e.funktionaerId;
+            offizielle.append(x);
+        }
+        o["wdsfZuordnung"] = QJsonObject{{"wettbewerb", t.wdsfZuordnung.wettbewerb}, {"offizielle", offizielle}};
+    }
     if (!t.weltranglisteStand.empty()) // WDSF-Weltrangliste (additiv 2026-12-24)
         o["weltranglisteStand"] = q(t.weltranglisteStand);
     if (t.startgeld != 0 || t.nachmeldezuschlag != 0) // Startgeld in Cent (additiv 2026-12-20)
@@ -915,6 +929,12 @@ Turnier turnier(const QJsonValue &v)
     t.turnierNummer = s(o["turnierNummer"]);
     t.wdsfNummer = s(o["wdsfNummer"]); // fehlt in alten Dateien: leer
     t.weltranglisteStand = s(o["weltranglisteStand"]); // fehlt in alten Dateien: leer
+    const QJsonObject zuordnung = o["wdsfZuordnung"].toObject(); // fehlt in alten Dateien: nichts zugeordnet
+    t.wdsfZuordnung.wettbewerb = zuordnung["wettbewerb"].toInt();
+    for (const auto &e : zuordnung["offizielle"].toArray()) {
+        const auto j = e.toObject();
+        t.wdsfZuordnung.offizielle.push_back({j["id"].toInt(), j["wertungsrichter"].toInt(), j["funktionaer"].toInt()});
+    }
     t.kuerzel = s(o["kuerzel"]);
     t.zulassung = s(o["zulassung"]);
     t.flaecheId = o["flaeche"].toInt();
@@ -933,6 +953,7 @@ Turnier turnier(const QJsonValue &v)
             m.sonderstart = Sonderstart::Aufsteiger;
         m.eingechecktUm = s(j["eingechecktUm"]); // fehlt in alten Dateien: leer
         m.weltranglistenplatz = j["weltranglistenplatz"].toInt(); // fehlt: 0
+        m.wdsfTeilnehmer = j["wdsfTeilnehmer"].toInt();           // fehlt: 0
         if (const QJsonValue b = j["aufstiegDurchBeschluss"]; b.isObject()) { // fehlt in alten Dateien: keiner
             m.beschluss.erfasst = true;
             m.beschluss.bemerkung = s(b.toObject()["bemerkung"]);

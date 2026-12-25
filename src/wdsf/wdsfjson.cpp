@@ -284,7 +284,7 @@ QDate wdsfDatum(const QJsonValue &w)
 WdsfStatus liesWdsfStatus(const QByteArray &json)
 {
     const O o = QJsonDocument::fromJson(json).object();
-    return {wdsfZahl(o["code"]), wdsfZahl(o["messageId"]), text(o["message"]).left(300)};
+    return {wdsfZahl(o["code"]), wdsfZahl(o["messageId"]), text(o["message"]).left(300), wdsfZahl(o["id"])};
 }
 
 QList<WdsfLand> liesWdsfLaender(const QByteArray &json, bool *ok)
@@ -396,6 +396,130 @@ QList<WdsfRanglistenplatz> liesWdsfRangliste(const QByteArray &json, const QByte
         }
         return p;
     });
+}
+
+// --- Schreiben ----------------------------------------------------------------
+
+namespace {
+
+// Von Hand zusammengesetzt, weil QJsonObject die Felder nach dem Alphabet
+// ordnet; „kind“ stünde dann hinter „adjudicator“.
+QByteArray zeichenkette(const QString &s)
+{
+    const QByteArray a = QJsonDocument(QJsonArray{s}).toJson(QJsonDocument::Compact);
+    return a.mid(1, a.size() - 2);
+}
+QByteArray zahl(double d) { return QByteArray::number(d, 'g', 12); }
+
+class Objekt {
+public:
+    void feld(const char *name, const QByteArray &wert)
+    {
+        m_text += (m_text.isEmpty() ? "\"" : ",\"") + QByteArray(name) + "\":" + wert;
+    }
+    QByteArray fertig() const { return '{' + m_text + '}'; }
+
+private:
+    QByteArray m_text;
+};
+template <typename T, typename F>
+QByteArray feldliste(const QList<T> &l, F schreibe)
+{
+    QByteArrayList t;
+    for (const T &e : l)
+        t << schreibe(e);
+    return '[' + t.join(',') + ']';
+}
+
+QByteArray wertungstext(const WdsfWertung &w)
+{
+    Objekt o;
+    o.feld("kind", zeichenkette(w.art));
+    o.feld("adjudicator", QByteArray::number(w.wertungsrichter));
+    if (w.art == QLatin1String("final"))
+        o.feld("rank", QByteArray::number(w.platz));
+    else if (w.art == QLatin1String("mark") || w.gesetzt)
+        o.feld("set", w.gesetzt ? "true" : "false");
+    for (auto it = w.komponenten.cbegin(); it != w.komponenten.cend(); ++it)
+        o.feld(it.key().toLatin1().constData(), zahl(it.value()));
+    return o.fertig();
+}
+QByteArray rundentext(const WdsfRunde &r)
+{
+    Objekt o;
+    o.feld("name", zeichenkette(r.name));
+    if (r.maxAbweichung > 0)
+        o.feld("maxDeviation", zahl(r.maxAbweichung));
+    if (r.weiter > 0)
+        o.feld("recalls", QByteArray::number(r.weiter));
+    if (r.kreuzeVerlangt > 0)
+        o.feld("marksRequested", QByteArray::number(r.kreuzeVerlangt));
+    o.feld("dances", feldliste(r.taenze, [](const WdsfTanz &t) {
+               Objekt d;
+               d.feld("name", zeichenkette(t.name));
+               d.feld("isGroupDance", t.gruppentanz ? "true" : "false");
+               d.feld("scores", feldliste(t.wertungen, wertungstext));
+               return d.fertig();
+           }));
+    return o.fertig();
+}
+
+} // namespace
+
+QByteArray wdsfTeilnehmertyp(WdsfTeilnehmerart art)
+{
+    return QByteArray("application/vnd.worlddancesport.participant.")
+           + (art == WdsfTeilnehmerart::Team ? "team" : art == WdsfTeilnehmerart::Einzel ? "single" : "couple") + "+json";
+}
+
+QByteArray schreibeWdsfTeilnehmer(const WdsfNeuerTeilnehmer &t)
+{
+    Objekt o;
+    o.feld("competitionId", QByteArray::number(t.wettbewerb));
+    if (t.art == WdsfTeilnehmerart::Team)
+        o.feld("teamId", QByteArray::number(t.team));
+    else if (t.art == WdsfTeilnehmerart::Einzel)
+        o.feld("personId", QByteArray::number(t.min));
+    else
+        o.feld("coupleId", zeichenkette(t.paarId));
+    if (t.startnummer > 0)
+        o.feld("number", QByteArray::number(t.startnummer));
+    if (!t.status.isEmpty())
+        o.feld("status", zeichenkette(t.status));
+    return o.fertig();
+}
+
+QByteArray schreibeWdsfTeilnehmer(const WdsfTeilnehmeraenderung &t)
+{
+    Objekt o;
+    o.feld("competitionId", QByteArray::number(t.wettbewerb));
+    if (t.startnummer > 0)
+        o.feld("number", QByteArray::number(t.startnummer));
+    if (!t.status.isEmpty())
+        o.feld("status", zeichenkette(t.status));
+    if (t.platz) // die WDSF führt den Platz als Text
+        o.feld("rank", zeichenkette(QString::number(*t.platz)));
+    if (t.runden)
+        o.feld("rounds", feldliste(*t.runden, rundentext));
+    return o.fertig();
+}
+
+QByteArray schreibeWdsfOffiziellen(const WdsfNeuerOffizieller &p)
+{
+    Objekt o;
+    o.feld("competitionId", QByteArray::number(p.wettbewerb));
+    o.feld("min", QByteArray::number(p.min));
+    o.feld("task", zeichenkette(p.aufgabe));
+    if (!p.kennung.isEmpty())
+        o.feld("letter", zeichenkette(p.kennung));
+    return o.fertig();
+}
+
+QByteArray schreibeWdsfWettbewerbStatus(const QString &status)
+{
+    Objekt o;
+    o.feld("status", zeichenkette(status));
+    return o.fertig();
 }
 
 } // namespace tz
