@@ -25,10 +25,10 @@
 #   powershell -ExecutionPolicy Bypass -File <Pfad>\paket\windows\abhaengigkeiten.ps1
 # Optional:
 #   -NurPruefen        nichts installieren, nur zeigen, was fehlt
-#   -Architektur x64   Vorgabe: auto (ARM64 auf Windows fuer ARM, sonst x64)
+#   -Architektur ARM64   Vorgabe: x64, auch auf Windows fuer ARM
 [CmdletBinding()]
 param(
-    [ValidateSet('auto', 'x64', 'ARM64')][string]$Architektur = 'auto',
+    [ValidateSet('x64', 'ARM64')][string]$Architektur = 'x64',
     [switch]$NurPruefen
 )
 $ErrorActionPreference = 'Continue'
@@ -37,9 +37,6 @@ function Titel([string]$t) { Write-Host ''; Write-Host "==== $t ====" -Foregroun
 $os = Get-CimInstance Win32_OperatingSystem
 # Schreibweise vereinheitlichen: CMake unterscheidet -A arm64 und -A ARM64 (Bauordner)
 if ($Architektur -eq 'ARM64') { $Architektur = 'ARM64' } elseif ($Architektur -eq 'x64') { $Architektur = 'x64' }
-if ($Architektur -eq 'auto') {
-    $Architektur = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $os.OSArchitecture -match 'ARM') { 'ARM64' } else { 'x64' }
-}
 if ($Architektur -eq 'ARM64') {
     $QtKit = 'msvc*_arm64'; $VsKomp = 'Microsoft.VisualStudio.Component.VC.Tools.ARM64'
     $SslName = 'Win_arm64'; $QtDatei = 'qt-online-installer-windows-arm64-online.exe'; $QtKitName = 'MSVC 2022 ARM64'

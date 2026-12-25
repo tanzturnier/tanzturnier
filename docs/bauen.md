@@ -124,14 +124,15 @@ ctest --preset windows
 - Microsoft-Laufzeit (`msvcp140.dll`, `vcruntime140*.dll`) und OpenSSL (`libcrypto-3*.dll`) legen beide Skripte neben die `.exe` (`laufzeit.ps1`; aus dem Redist-Ordner von Visual Studio bzw. der beim Bau benutzten OpenSSL-Fassung). Fehlt etwas, bricht `bauen.ps1` ab, `erstbau.ps1` meldet es im Bericht. **Noch nicht auf Windows ausgeführt**; das Paket auf einem Rechner ohne Visual Studio probieren.
 - Installer: wird bei jedem Windows-Bau erzeugt (`bauen.ps1` neben dem ZIP, `erstbau.ps1` als `build\tanzturnier-<version>-windows-<arch>-Installer.exe`). Dafür muss NSIS installiert sein (`winget install --exact --id NSIS.NSIS`, auch über `abhaengigkeiten.ps1`); fehlt es, bauen beide Skripte nicht.
 - Hochladen (**nicht geprüft**): libcurl mit SSH und TLS über vcpkg, `abhaengigkeiten.ps1` erledigt das (Schritt 4, `vcpkg install curl[ssh,ssl]:<triplet>`, `%VCPKG_ROOT%` oder `C:\vcpkg`). `bauen.ps1`/`erstbau.ps1` finden `<vcpkg>\installed\<triplet>` von selbst (sonst `-CurlRoot`), setzen `TANZTURNIER_UPLOAD=ON` und legen `libcurl*.dll`, `libssh2*.dll`, `libcrypto*`, `libssl*`, `zlib*`, `nghttp2*` neben die `.exe`; der Installer packt den ganzen Ordner. `bauen.ps1` bricht ab, wenn libcurl fehlt; `erstbau.ps1` warnt und baut ohne Hochladen. FTPES prüft gegen den Zertifikatspeicher von Windows (`CURLSSLOPT_NATIVE_CA`). Kennwörter in der Anmeldeinformationsverwaltung („Tanzturnier Hochladen/…“).
+- Fortschritt: `erstbau.ps1` zeigt beim Bauen und Testen eine Zeile mit Balken, fertigen Zielen bzw. Tests, übersetzten Dateien, Laufzeit und aktueller Datei. Der Balken zählt Ziele, nicht Zeit; die volle Ausgabe steht weiter nur im Protokoll.
 - Lange Pfade: bei tief verschachteltem Projektordner `git config core.longpaths true` und Projekt nahe an `C:\` ablegen.
 - Die Anwendung ist ein GUI-Programm (`WIN32`): `--selbsttest` schreibt auf Windows nichts in die Konsole, nur der Exitcode zählt.
 
 ### x64 auf Windows für ARM (Parallels auf Apple Silicon)
 
-`erstbau.ps1` und `abhaengigkeiten.ps1` wählen auf Windows für ARM von selbst ARM64. Mit `-Architektur x64` wird in derselben VM das x64-Programm gebaut (Cross-Compile mit MSVC); Tests und Selbsttest laufen über die x64-Emulation von Windows 11.
+`erstbau.ps1` und `abhaengigkeiten.ps1` nehmen ohne Angabe immer x64, auch auf Windows für ARM (Cross-Compile mit MSVC); ARM64 nur mit `-Architektur ARM64`. Tests und Selbsttest laufen über die x64-Emulation von Windows 11.
 
-- Zusätzlich nötig: VS-Komponente „MSVC x64/x86-Buildtools“, Qt-Kit „MSVC 2022 64-bit“, OpenSSL Toolkit `Win_x64`. Prüfen und nachinstallieren: `abhaengigkeiten.ps1 -Architektur x64`.
+- Zusätzlich nötig: VS-Komponente „MSVC x64/x86-Buildtools“, Qt-Kit „MSVC 2022 64-bit“, OpenSSL Toolkit `Win_x64`. Prüfen und nachinstallieren: `abhaengigkeiten.ps1`.
 - Bauordner getrennt je Architektur: `%LOCALAPPDATA%\tanzturnier-bau` (ARM64), `...\tanzturnier-bau-x64` (x64).
 - Ergebnis: `build\windows-programm-x64\` neben `build\windows-programm-ARM64\`.
 - Grenze: Die Emulation ersetzt keinen Test auf echter x64-Hardware (Leistung, Grafiktreiber, Drucker).

@@ -21,9 +21,9 @@
 #   -QtRoot C:\Qt\6.8.3\msvc2022_64     Qt-Kit, falls nicht automatisch gefunden
 #   -OpenSslRoot C:\Qt\Tools\OpenSSLv3\Win_x64
 #   -CurlRoot C:\vcpkg\installed\x64-windows   libcurl mit libssh2 (Vorgabe: %VCPKG_ROOT% bzw. C:\vcpkg)
-#   -Architektur x64                    Vorgabe: auto (ARM64 auf Windows fuer ARM, sonst x64);
-#                                       x64 laesst sich auch auf Windows fuer ARM bauen und testen
-#   -BauOrdner D:\bau\tanzturnier       Vorgabe: %LOCALAPPDATA%\tanzturnier-bau (ARM64) bzw. ...-bau-x64
+#   -Architektur ARM64                  Vorgabe: x64, auch auf Windows fuer ARM (laeuft dort emuliert);
+#                                       ARM64 nur auf ausdruecklichen Wunsch
+#   -BauOrdner D:\bau\tanzturnier       Vorgabe: %LOCALAPPDATA%\tanzturnier-bau-x64 bzw. ...-bau (ARM64)
 #   -Frisch                             Bauordner vorher leeren
 [CmdletBinding()]
 param(
@@ -31,7 +31,7 @@ param(
     [string]$OpenSslRoot = $env:OPENSSL_ROOT_DIR,
     [string]$CurlRoot = '',
     [string]$BauOrdner = '',
-    [ValidateSet('auto', 'x64', 'ARM64')][string]$Architektur = 'auto',
+    [ValidateSet('x64', 'ARM64')][string]$Architektur = 'x64',
     [switch]$Frisch
 )
 $ErrorActionPreference = 'Continue'
@@ -45,12 +45,67 @@ $Ergebnis = [ordered]@{}
 
 function Sag([string]$t) { Add-Content -Path $Bericht -Value $t -Encoding UTF8; Write-Host $t }
 function Abschnitt([string]$t) { Sag ''; Sag "==== $t ===="; }
+# Fortschrittszeile in der Konsole (nicht im Bericht). Ein eigener Runspace zeichnet sie zweimal je
+# Sekunde, damit die Uhr auch weiterlaeuft, wenn das Programm minutenlang nichts ausgibt.
+$ZeichneFortschritt = {
+    param($s)
+    while (-not $s.Ende) {
+        $zeit = '{0:00}:{1:00}' -f [math]::Floor($s.Uhr.Elapsed.TotalMinutes), $s.Uhr.Elapsed.Seconds
+        if ($s.Gesamt -gt 0) {
+            $anteil = [math]::Min(1.0, $s.Fertig / $s.Gesamt)
+            $voll = [int][math]::Floor($anteil * 25)
+            $z = '[{0}{1}] {2,3:N0} %  {3}/{4} {5}' -f ('#' * $voll), ('-' * (25 - $voll)), [math]::Floor($anteil * 100), $s.Fertig, $s.Gesamt, $s.Einheit
+        } else { $z = $s.Name }
+        if ($s.Dateien -gt 0) { $z += "  $($s.Dateien) Dateien" }
+        $z += "  $zeit  $($s.Aktuell)"
+        try { $breite = [Console]::WindowWidth - 1 } catch { $breite = 79 }
+        if ($breite -lt 20) { $breite = 79 }
+        if ($z.Length -gt $breite) { $z = $z.Substring(0, $breite) }
+        [Console]::Write("`r" + $z.PadRight($breite))
+        Start-Sleep -Milliseconds 500
+    }
+    try { $breite = [Console]::WindowWidth - 1 } catch { $breite = 79 }
+    if ($breite -lt 20) { $breite = 79 }
+    [Console]::Write("`r" + (' ' * $breite) + "`r")
+}
+# Liest aus einer Ausgabezeile von MSBuild, CMake oder ctest den Stand ab.
+function Werte-Aus([string]$t, $s) {
+    if ($t -match '^\s*(\d+)/(\d+) Test\s+#') { $s.Fertig = [int]$Matches[1]; $s.Gesamt = [int]$Matches[2] }   # ctest
+    elseif ($t -match '^\s*Start\s+\d+: (\S+)') { $s.Aktuell = $Matches[1] }
+    elseif ($t -match '^\s*(?:\d+>)?(\S+)\.vcxproj -> ') { $s.Fertig++; $s.Aktuell = "$($Matches[1]) fertig" }   # MSBuild: Ziel fertig
+    elseif ($t -match '^\s*(?:\d+>)?([\w\-]+\.(?:cpp|cxx|cc|c|rc))\s*$') { $s.Dateien++; $s.Aktuell = $Matches[1] }
+    elseif ($t -match 'Automatic MOC for target (\S+)') { $s.Aktuell = "MOC $($Matches[1])" }
+    elseif ($t -match '^\s*-- (.+)$') { $s.Aktuell = "CMake: $($Matches[1])" }
+}
+# Anzahl der Ziele, fuer die MSBuild am Ende "name.vcxproj -> Datei" meldet (auch wenn sie schon aktuell sind).
+function Zaehle-Ziele([string]$Ordner) {
+    $alle = Join-Path $Ordner 'ALL_BUILD.vcxproj'
+    if (-not (Test-Path $alle)) { return 0 }
+    $n = 0
+    foreach ($m in (Select-String -Path $alle -Pattern '<ProjectReference Include="([^"]+)"')) {
+        $datei = $m.Matches[0].Groups[1].Value
+        if ((Test-Path $datei) -and -not (Select-String -Path $datei -Pattern '<ConfigurationType>Utility<' -Quiet)) { $n++ }
+    }
+    return $n
+}
 # Fuehrt ein Programm aus, schreibt die ganze Ausgabe in eine eigene Datei und die letzten Zeilen in den Bericht.
-function Lauf([string]$Name, [string]$Exe, [string[]]$Arg) {
+# Waehrenddessen steht der Fortschritt in der Konsole; $Gesamt = Anzahl der Ziele, 0 = unbekannt (nur Uhr und Taetigkeit).
+function Lauf([string]$Name, [string]$Exe, [string[]]$Arg, [int]$Gesamt = 0, [string]$Einheit = '') {
     $log = Join-Path $ProtOrdner "$Name-$Zeit.log"
     $uhr = [Diagnostics.Stopwatch]::StartNew()
-    & $Exe @Arg *> $log
-    $code = $LASTEXITCODE
+    $stand = [hashtable]::Synchronized(@{ Name = $Name; Gesamt = $Gesamt; Einheit = $Einheit; Fertig = 0; Dateien = 0; Aktuell = ''; Uhr = $uhr; Ende = $false })
+    $anzeige = $null
+    if (-not [Console]::IsOutputRedirected) {
+        $anzeige = [powershell]::Create().AddScript($ZeichneFortschritt).AddArgument($stand)
+        $lauf = $anzeige.BeginInvoke()
+    }
+    try {
+        & $Exe @Arg *>&1 | ForEach-Object { Werte-Aus "$_" $stand; $_ } | Out-File $log
+        $code = $LASTEXITCODE
+    } finally {
+        $stand.Ende = $true
+        if ($anzeige) { $null = $anzeige.EndInvoke($lauf); $anzeige.Dispose() }
+    }
     $uhr.Stop()
     Sag ("{0}: Exitcode {1}, {2:N0} s, Protokoll {3}" -f $Name, $code, $uhr.Elapsed.TotalSeconds, $log)
     Get-Content $log -Tail 25 | ForEach-Object { Sag "    $_" }
@@ -59,19 +114,17 @@ function Lauf([string]$Name, [string]$Exe, [string[]]$Arg) {
 
 Abschnitt 'System'
 $os = Get-CimInstance Win32_OperatingSystem
-$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+# Parallels meldet jeden Kern als eigenen Prozessor: ueber alle summieren, nicht nur den ersten nehmen.
+$cpu = @(Get-CimInstance Win32_Processor)
 Sag ("Windows: {0} (Build {1}, {2})" -f $os.Caption, $os.BuildNumber, $os.OSArchitecture)
-Sag ("Prozessor: {0}, {1} Kerne / {2} logische" -f $cpu.Name.Trim(), $cpu.NumberOfCores, $cpu.NumberOfLogicalProcessors)
+Sag ("Prozessor: {0}, {1} Kerne / {2} logische" -f $cpu[0].Name.Trim(), ($cpu | Measure-Object NumberOfCores -Sum).Sum, [Environment]::ProcessorCount)
 Sag ("Arbeitsspeicher: {0:N1} GB" -f ($os.TotalVisibleMemorySize / 1MB))
 Sag "PowerShell: $($PSVersionTable.PSVersion)"
 Sag "Quellordner: $Quelle"
 
-# Zielarchitektur: auf Windows fuer ARM (z. B. Parallels auf Apple-Silicon) ARM64, sonst x64
+# Zielarchitektur: x64, wenn nichts angegeben ist - dieses Paket laeuft auf allen Rechnern mit Windows 11.
 # Schreibweise vereinheitlichen: CMake unterscheidet -A arm64 und -A ARM64 (Bauordner)
 if ($Architektur -eq 'ARM64') { $Architektur = 'ARM64' } elseif ($Architektur -eq 'x64') { $Architektur = 'x64' }
-if ($Architektur -eq 'auto') {
-    $Architektur = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $os.OSArchitecture -match 'ARM') { 'ARM64' } else { 'x64' }
-}
 if ($Architektur -eq 'ARM64') { $QtKit = 'msvc*_arm64'; $VsKomp = 'Microsoft.VisualStudio.Component.VC.Tools.ARM64'; $SslName = 'Win_arm64' }
 else { $QtKit = 'msvc*_64'; $VsKomp = 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64'; $SslName = 'Win_x64' }
 Sag "Zielarchitektur: $Architektur (Qt-Kit $QtKit)"
@@ -227,7 +280,10 @@ $Ergebnis.Konfigurieren = Lauf 'konfigurieren' $cmake $CmakeArg
 
 if ($Ergebnis.Konfigurieren -eq 0) {
     Abschnitt 'Bauen (Release)'
-    $Ergebnis.Bauen = Lauf 'bauen' $cmake @('--build', $BauOrdner, '--config', 'Release', '--parallel', '--', '/v:minimal', '/clp:Summary')
+    # UseMultiToolTask: auch die Dateien innerhalb eines Ziels parallel uebersetzen (sonst laeuft tanzturnier.exe einzeln).
+    # EnforceProcessCountAcrossBuilds: insgesamt hoechstens so viele Compiler wie Kerne, sonst reicht der Speicher nicht.
+    $Ergebnis.Bauen = Lauf 'bauen' $cmake @('--build', $BauOrdner, '--config', 'Release', '--parallel', '--', '/v:minimal', '/clp:Summary',
+        '/p:UseMultiToolTask=true', '/p:EnforceProcessCountAcrossBuilds=true') (Zaehle-Ziele $BauOrdner) 'Ziele'
     # Fehler und Warnungen zusaetzlich gesammelt, damit sie am Mac schnell zu finden sind
     $baulog = Join-Path $ProtOrdner "bauen-$Zeit.log"
     $fehler = Select-String -Path $baulog -Pattern ': (fatal )?error ' | Select-Object -ExpandProperty Line -Unique
@@ -244,7 +300,7 @@ if ($Ergebnis.Bauen -eq 0) {
     # Kein 'offscreen': diese Plattform hat unter Windows keine Schriften, Druck- und Layoutpruefungen waeren falsch.
     $env:QT_QPA_PLATFORM = 'windows'
     $ctest = Join-Path (Split-Path $cmake) 'ctest.exe'
-    $Ergebnis.Tests = Lauf 'tests' $ctest @('--test-dir', $BauOrdner, '-C', 'Release', '--output-on-failure', '--timeout', '300')
+    $Ergebnis.Tests = Lauf 'tests' $ctest @('--test-dir', $BauOrdner, '-C', 'Release', '--output-on-failure', '--timeout', '300') 0 'Tests'
 
     Abschnitt 'Selbsttest der Anwendung'
     if (Test-Path $Exe) {
