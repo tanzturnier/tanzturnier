@@ -5,7 +5,6 @@
 #include "upload/zugangsdaten.h"
 
 #include <QCheckBox>
-#include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
@@ -24,9 +23,8 @@ QString ladeWdsfToken(bool rueckfrage)
     return geheimspeicher().lies(kKonto, rueckfrage).value_or(QString());
 }
 
-WdsfDialog::WdsfDialog(QWidget *eltern) : QDialog(eltern)
+WdsfZugangSeite::WdsfZugangSeite(QWidget *eltern) : QWidget(eltern)
 {
-    setWindowTitle(tr("WDSF-Zugang"));
     auto *layout = new QVBoxLayout(this);
     auto *was = new QLabel(tr("Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, "
                               "Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts."),
@@ -59,17 +57,13 @@ WdsfDialog::WdsfDialog(QWidget *eltern) : QDialog(eltern)
     f->addRow(QString(), m_pruefen);
     f->addRow(QString(), m_entfernen);
     layout->addWidget(kasten);
+    setFocusProxy(m_token);
 
     m_meldung = new QLabel(this);
     m_meldung->setWordWrap(true);
     m_meldung->hide();
     layout->addWidget(m_meldung);
     layout->addStretch(1);
-
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    connect(knoepfe, &QDialogButtonBox::accepted, this, &WdsfDialog::accept);
-    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    layout->addWidget(knoepfe);
 
     connect(m_pruefen, &QPushButton::clicked, this, [this] {
         const QString token = eingabe(true);
@@ -99,33 +93,33 @@ WdsfDialog::WdsfDialog(QWidget *eltern) : QDialog(eltern)
     aktualisiere();
 }
 
-void WdsfDialog::setzeEingabe(const QString &token) const
+void WdsfZugangSeite::setzeEingabe(const QString &token) const
 {
     m_token->setText(token);
 }
 
 // Leeres Feld = das gespeicherte Token.
-QString WdsfDialog::eingabe(bool rueckfrage) const
+QString WdsfZugangSeite::eingabe(bool rueckfrage) const
 {
     const QString t = m_token->text().trimmed();
     return !t.isEmpty() || m_entfernt ? t : ladeWdsfToken(rueckfrage);
 }
 
-void WdsfDialog::aktualisiere()
+void WdsfZugangSeite::aktualisiere()
 {
     const bool da = !m_entfernt && geheimspeicher().lies(kKonto, false).has_value();
     m_token->setPlaceholderText(da ? tr("gespeichert, leer lassen, um es zu behalten") : QString());
     m_entfernen->setEnabled(da);
 }
 
-void WdsfDialog::zeigeMeldung(bool ok, const QString &text)
+void WdsfZugangSeite::zeigeMeldung(bool ok, const QString &text)
 {
     m_meldung->setText(text);
     setzeTextrolle(m_meldung, ok ? Farbrolle::Erfolg : Farbrolle::Fehler);
     m_meldung->show();
 }
 
-void WdsfDialog::accept()
+bool WdsfZugangSeite::speichere()
 {
     const QString neu = m_token->text().trimmed();
     if (m_entfernt && neu.isEmpty()) {
@@ -137,10 +131,10 @@ void WdsfDialog::accept()
             zeigeMeldung(false, tr("Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.")
                                     .arg(kernText(geheimspeicher().name()), kernText(fehler)));
             m_merken->setChecked(false);
-            return;
+            return false;
         }
     }
-    QDialog::accept();
+    return true;
 }
 
 } // namespace tz

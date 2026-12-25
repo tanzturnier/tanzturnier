@@ -1,4 +1,4 @@
-// Dialog „ESV-Zugang …“ im Menü „Turnier“: Adresse der ESV, Zugangsdaten des
+// Reiter „DTV (ESV)“ im Dialog „Zugangsdaten DTV/WDSF“ (zugangsdialog.h): Adresse der ESV, Zugangsdaten des
 // Vereinsportals und Kennschlüssel des Programms eintragen und prüfen
 // (docs/schnittstelle-esv.md Abschnitt 9).
 //
@@ -9,7 +9,7 @@
 
 #include "esv/esvclient.h"
 
-#include <QDialog>
+#include <QWidget>
 
 class QCheckBox;
 class QComboBox;
@@ -34,11 +34,11 @@ QString esvKennungVorgabe();
 // wenn etwas fehlt; dann ist der Client nicht bereit.
 bool richteEsvEin(EsvClient &client, bool rueckfrage, QString *grund = nullptr);
 
-class EsvZugangDialog : public QDialog {
+class EsvZugangSeite : public QWidget {
     Q_OBJECT
 public:
-    explicit EsvZugangDialog(QWidget *eltern = nullptr);
-    void accept() override; // speichert
+    explicit EsvZugangSeite(QWidget *eltern = nullptr);
+    bool speichere(); // false: nicht gespeichert, der Grund steht auf der Seite
 
     // Für den Selbsttest
     void setzeEingabe(const QString &adresse, const QString &benutzer, const QString &kennwort, const QString &token) const;
