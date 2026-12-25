@@ -165,7 +165,7 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 
 ### Probelauf am 2026-12-25
 
-Beim iOS-Lauf zeigte die App noch die Webseite. Für die eigene Maske steht er aus.
+Bei beiden iOS-Läufen zeigte die App noch die Webseite. Für die eigene Maske steht der Lauf aus.
 
 Zwei `digi_testserver` („Saal 1“, „Saal 2“), iPhone 17 Pro im Simulator (iOS 26.5) und Pixel 10 Pro im Emulator (Android 17):
 
