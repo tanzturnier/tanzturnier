@@ -12,6 +12,7 @@
 #include "kern/ablaufdefinition.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/verfahren.h"
 #include "kern/engine.h"
 #include "kern/regelfassung.h"
 #include "kern/gesamtergebnis.h"
