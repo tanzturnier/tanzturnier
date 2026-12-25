@@ -60,8 +60,8 @@ synchron laufen.
 
 ### Phasen (`HtmlPhasen`)
 
-Phase eines Turniers: vor dem Start (keine Runde, nicht begonnen), nach dem
-Start (läuft, auch abgeschlossen ohne auswertbare letzte Runde wird wie
+Phase eines Turniers: vor dem Start (keine Runde; auch während des Check-ins
+nach „Turnier beginnen“), nach dem Start (ab der ersten Runde; auch abgeschlossen ohne auswertbare letzte Runde wird wie
 „beendet“ beschriftet), nach dem Ende (abgeschlossen oder Endrunde
 ausgewertet). Vorgabe:
 
@@ -79,10 +79,11 @@ von Hand und der automatische Export nach jeder Runde nutzen dieselbe Tabelle. D
 Export schreibt nur das auslösende Turnier neu: Nach einer Änderung der Tabelle einmal die ganze
 Veranstaltung exportieren.
 
-„Das Ende gilt“ (`endergebnisErstNachAbschluss`): sobald die Endrunde vollständig gewertet ist
+„‚Nach dem Ende‘ beginnt“ (`endergebnisErstNachAbschluss`): sobald die Endrunde vollständig gewertet ist
 (Vorgabe, wie bisher) oder erst mit „Turnier abschließen“. Im zweiten Fall steht das Turnier bis
-dahin da wie während der Endrunde: keine Plätze der Endrunde, keine Wertungstabelle, Hinweis „folgt
-nach dem Turnierende“. Das gilt auch für einen Export der ganzen Veranstaltung vor der Siegerehrung.
+dahin da wie während der Endrunde: keine Plätze aus einer Endrunde (auch Kleines Finale), keine
+Wertungstabelle, keine Vermerke aus der Endrunde und keine Beschlüsse, Zustand „Endrunde getanzt –
+Ergebnis folgt nach dem Turnierende“. Das gilt auch für einen Export der ganzen Veranstaltung vor der Siegerehrung.
 
 Die Turnierseite mit Kopf und Zustand gibt es immer; vor dem Start verweist
 sie auf die Startliste. Die Übersicht (`index.html`, „Aufrufseite“) zeigt je
@@ -169,9 +170,9 @@ Export wieder (eigene Dateien).
 Schalter im Exportdialog: „Nach jeder Runde automatisch exportieren“.
 
 - **Auslöser** (`Kontext::rundeAbgeschlossen`, gesetzt vom Hauptfenster, aufgerufen in `AblaufSeite`): „Weiter“ aus dem Schritt Qualifikation (Runde entschieden, nächste Runde angelegt), aus dem Schritt Endrundenergebnis, beim Abschluss des Turniers (auch „trotzdem abschließen“) und wenn der AJS-Dialog die nächste Runde anlegt. Nicht schon nach der Eingabe der Wertungen: dann stünde der Schnitt noch nicht fest.
-- **Umfang:** nur das auslösende Turnier und die Übersicht, mit „nur geänderte“. Freigabe wie oben – der automatische Export zeigt nie mehr als ein Export von Hand mit denselben Einstellungen.
+- **Umfang:** nur das auslösende Turnier (bei kombinierten samt mitgeführten) und die Übersicht, mit „nur geänderte“. Freigabe wie oben – der automatische Export zeigt nie mehr als ein Export von Hand mit denselben Einstellungen.
 - **Einstellungen:** je Veranstaltung auf diesem Rechner (QSettings unter `htmlExport/veranstaltung/<Kennung>/`): Zielordner, alle Dialogoptionen samt Titel, Untertitel, Formate und Vorlage, der Schalter selbst und das Ergebnis des letzten Laufs. Gespeichert beim Export aus dem Dialog und beim Umschalten. **Nicht in der Veranstaltungsdatei:** der Zielordner ist ein Pfad dieses Rechners, und im Netzbetrieb würde sonst jeder Rechner exportieren, der die Datei öffnet. Ohne Kennung (Veranstaltung noch nie gespeichert) ist der Schalter gesperrt. Die allgemeinen Vorgaben des Dialogs (QSettings `htmlExport/…`) bleiben wie bisher und gelten, solange für eine Veranstaltung nichts gemerkt ist.
-- **Ablauf** (`src/app/liveexport.*`): Inhalte erzeugen im Thread der Oberfläche (der Kern ist nicht für mehrere Threads gebaut; das Erzeugen dauert Millisekunden), Schreiben in einem eigenen Arbeits-Thread über `ExportZiel` (langsame Netzlaufwerke blockieren den Turnierablauf nicht). Höchstens ein Export gleichzeitig; Auslöser während eines laufenden Exports warten in einer Schlange und werden danach neu geplant. Vor einem Export von Hand wartet das Programm auf einen laufenden automatischen (bedienbar, nach einer halben Sekunde mit Fortschrittsfenster und „Abbrechen“); solange der Dialog offen ist, werden Auslöser nur vorgemerkt und danach nachgeholt. Ist der Schalter an, übernimmt das Schließen des Dialogs geänderte Optionen auch ohne erneuten Export.
+- **Ablauf** (`src/app/liveexport.*`): Inhalte erzeugen im Thread der Oberfläche (der Kern ist nicht für mehrere Threads gebaut; das Erzeugen dauert Millisekunden), Schreiben in einem eigenen Arbeits-Thread über `ExportZiel` (langsame Netzlaufwerke blockieren den Turnierablauf nicht). Höchstens ein Export gleichzeitig; Auslöser während eines laufenden Exports warten in einer Schlange und werden danach neu geplant. Vor einem Export von Hand wartet das Programm auf einen laufenden automatischen (bedienbar, nach einer halben Sekunde mit Fortschrittsfenster und „Abbrechen“); solange der Dialog offen ist, werden Auslöser nur vorgemerkt und danach nachgeholt. Das Schließen des Dialogs merkt geänderte Optionen für die Veranstaltung auch ohne erneuten Export.
 - **Selbsttest** (`ablaufTest` mit 14 Paaren in `src/app/demo.cpp`): Auslösung erst nach angelegter Folgerunde, Seiten und Textdateien im Zielordner, Schreibfehler als Meldung. Der Test wartet signalgesteuert (`fertig`, `untaetig()`) statt mit fester Zeit, nutzt eine je Lauf eindeutige Kennung (QSettings sind für alle gleichzeitig laufenden Prozesse desselben Benutzers gemeinsam) und räumt auch bei vorzeitigem Ende auf (Export abwarten, Verbindungen lösen, Einstellungen entfernen).
 - **Threads:** Der Arbeits-Thread erhält nur Kopien (Plan, Zielordner, zustandsloses `ExportZiel`); Rückmeldung per Queued-Aufruf. Die Warteschlange merkt sich Kennung und Turnier; Einträge einer anderen Veranstaltung verfallen. `~LiveExport` leert die Schlange, bricht ein laufendes Hochladen ab und wartet auf den Arbeits-Thread. Das Ziel (`LokalerOrdner` oder `ServerZiel`) wird je Lauf im Thread der Oberfläche gebaut (`exportZiel()`: Einstellungen, bestätigter Hostschlüssel, Kennwort ohne Rückfrage).
 - **Rückmeldung:** Statuszeile des Hauptfensters („Webseiten automatisch aktualisiert …“ bzw. „… fehlgeschlagen …“, Fehler 20 s sichtbar) und Zeile „Zuletzt: …“ im Exportdialog. Fehler halten den Ablauf nie an.

@@ -640,6 +640,10 @@ private slots:
         QTemporaryDir ohne;
         QVERIFY(exportiereHtml(fixture(), ohne.path(), festeZeit()).ok);
         QVERIFY(!lies(ohne.filePath("turnier-7.html")).contains(QStringLiteral("Teilergebnis")));
+        // Automatischer Export des führenden Turniers schreibt die mitgeführten mit.
+        QTemporaryDir live;
+        const HtmlExportErgebnis le = LokalerOrdner().uebernimm(planeHtmlExport(v, live.path(), liveExportOptionen({}, 7)));
+        QVERIFY(le.ok && le.dateien.contains(QStringLiteral("turnier-77.html")) && !le.dateien.contains(QStringLiteral("turnier-9.html")));
         // Partnerseite: alle Verweise zeigen auf vorhandene Dateien.
         static const QRegularExpression href(QStringLiteral("href=\"([^\"#]+)"));
         for (auto it = href.globalMatch(sp); it.hasNext();) {
@@ -881,6 +885,22 @@ private slots:
         // 5b: Der Turnierleiter heißt englisch nicht „Chairperson“ (das ist die Rolle nach TSO D 6).
         QVERIFY(t7.contains(QStringLiteral(">Tournament Director</th>")));
         QVERIFY(!t7.contains(QStringLiteral(">Chairperson</th>")));
+    }
+
+    // Check-in nach „Turnier beginnen“: noch keine Runde, also „vor dem Start“ – die Startliste bleibt online.
+    void checkinIstVorDemStart()
+    {
+        QTemporaryDir dir;
+        Veranstaltung v = fixture();
+        Turnier *t = nullptr;
+        for (Turnier &x : v.turniere)
+            if (x.runden.empty() && !x.meldungen.empty())
+                t = &x;
+        QVERIFY(t);
+        t->ablauf.zustand = Ablaufzustand::Laeuft;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        QVERIFY(QFile::exists(dir.filePath(QStringLiteral("turnier-%1-startliste.html").arg(t->id))));
+        QVERIFY(lies(dir.filePath(htmlTurnierDatei(*t))).contains(QStringLiteral("noch nicht begonnen")));
     }
 
     void phasenUndAusfall()
@@ -1220,9 +1240,56 @@ private slots:
             QVERIFY(erg.ok);
             QVERIFY(!QFile::exists(dir.filePath("turnier-9-endrunde.html")));
             const QString s = lies(dir.filePath("turnier-9.txt"));
-            QVERIFY(s.contains(QStringLiteral("noch im Turnier")) && !s.contains(QStringLiteral("Plätze je Tanz")));
+            QVERIFY(!s.contains(QStringLiteral("noch im Turnier")) && !s.contains(QStringLiteral("tanzen noch")) && !s.contains(QStringLiteral("Plätze je Tanz")));
             QVERIFY(s.contains(QStringLiteral("folgt nach dem Turnierende")));
-            QVERIFY(!lies(dir.filePath("index.txt")).contains(QStringLiteral("Ergebnis der Endrunde liegt vor")));
+            QVERIFY(lies(dir.filePath("index.txt")).contains(QStringLiteral("Endrunde getanzt – Ergebnis folgt nach dem Turnierende")));
+        }
+        // Kleines Finale, Disqualifikation in der Endrunde und Beschluss verraten vorher nichts:
+        // die Seite ist dieselbe, egal wie die Endrunden ausgegangen sind.
+        {
+            Veranstaltung w = v;
+            Turnier &kt = w.turniere[2];
+            const Runde &vor = kt.runden[0];
+            Runde klein = kt.runden[1];
+            const std::vector<int> gross = klein.startnummern;
+            std::vector<int> raus;
+            for (int nr : vor.startnummern)
+                if (std::find(gross.begin(), gross.end(), nr) == gross.end())
+                    raus.push_back(nr);
+            const std::size_t n = std::min(raus.size(), gross.size());
+            QVERIFY(n >= 2);
+            raus.resize(n);
+            klein.startnummern = raus;
+            for (auto &tanz : klein.wertungen)
+                tanz.resize(n);
+            klein.plaetze.ab = static_cast<int>(gross.size()) + 1;
+            kt.runden[1].plaetze.ab = 1;
+            kt.runden.insert(kt.runden.begin() + 1, klein);
+            QVERIFY(platzierungAusgewertet(kt));
+            QTemporaryDir vergleich;
+            HtmlExportOptionen o = festeZeit();
+            o.text = true;
+            o.endergebnisErstNachAbschluss = true;
+            QVERIFY(exportiereHtml(w, vergleich.path(), o).ok);
+            const QString vorher = lies(vergleich.filePath("turnier-9.html"));
+            QVERIFY(!vorher.contains(QStringLiteral("nach Endrunde")));
+            for (Runde *r : {&kt.runden[1], &kt.runden[2]}) {
+                for (auto &tanz : r->wertungen)
+                    std::reverse(tanz.begin(), tanz.end());
+                r->ausfaelle.push_back({r->startnummern.front(), 0, Ausfallart::Disqualifikation, false, ""});
+            }
+            for (Meldung &m : kt.meldungen)
+                m.beschluss.erfasst = true;
+            QVERIFY(exportiereHtml(w, vergleich.path(), o).ok);
+            QCOMPARE(lies(vergleich.filePath("turnier-9.html")), vorher);
+            // Großes Finale läuft noch: auch dann nichts aus dem Kleinen.
+            for (auto &tanz : kt.runden[2].wertungen)
+                for (auto &reihe : tanz)
+                    std::fill(reihe.begin(), reihe.end(), 0);
+            QVERIFY(exportiereHtml(w, vergleich.path(), o).ok);
+            const QString laeuft = lies(vergleich.filePath("turnier-9.html"));
+            QVERIFY(laeuft.contains(QStringLiteral("noch im Turnier")) && !laeuft.contains(QStringLiteral("disqualifiziert (Endrunde)")));
+            QVERIFY(!laeuft.contains(QStringLiteral("nach Endrunde")));
         }
         v.turniere[2].ablauf.zustand = Ablaufzustand::Abgeschlossen;
         erg = live(9, spaeter);

@@ -11540,6 +11540,22 @@ It stays unchanged in the file. Without loaded rules the program does not contin
 <context>
     <name>tz::HtmlExportDialog</name>
     <message>
+        <source>Schreibt nach jeder entschiedenen Runde nur dieses Turnier und die Übersicht, mit dem Inhalt aus der Tabelle oben. Für die Startlisten vor dem ersten Turnier und nach Änderungen an der Tabelle einmal „Exportieren“ für die ganze Veranstaltung wählen.</source>
+        <translation>After each decided round writes only this competition and the overview, with the contents from the table above. For the start lists before the first competition and after changes to the table, choose “Export” once for the whole event.</translation>
+    </message>
+    <message>
+        <source>Was je Turnier erscheint, abhängig vom Stand dieses Turniers:</source>
+        <translation>What appears for each competition, depending on its status:</translation>
+    </message>
+    <message>
+        <source>Ab der ersten Runde. Während des Check-ins gilt noch „Vor dem Start“.</source>
+        <translation>From the first round on. During check-in “Before the start” still applies.</translation>
+    </message>
+    <message>
+        <source>Braucht „Wertungen je Wertungsrichter zeigen“.</source>
+        <translation>Needs “Show marks of each adjudicator”.</translation>
+    </message>
+    <message>
         <source>Vor dem Start</source>
         <translation>Before the start</translation>
     </message>
@@ -11580,12 +11596,12 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>only with “Complete competition” (after the prize-giving)</translation>
     </message>
     <message>
-        <source>Bis dahin steht das Turnier online wie während der Endrunde, auch bei einem Export der ganzen Veranstaltung.</source>
-        <translation>Until then the competition appears online as during the final, also when the whole event is exported.</translation>
+        <source>Bis dahin steht das Turnier online wie während der Endrunde, auch bei einem Export der ganzen Veranstaltung. Der automatische Export schreibt das Endergebnis mit „Weiter“ aus dem Schritt Endrundenergebnis oder, bei der zweiten Wahl, mit „Turnier abschließen“.</source>
+        <translation>Until then the competition appears online as during the final, also when the whole event is exported. The automatic export writes the final result with “Next” from the step for the final result or, with the second choice, with “Complete competition”.</translation>
     </message>
     <message>
-        <source>Das Ende gilt</source>
-        <translation>The end applies</translation>
+        <source>„Nach dem Ende“ beginnt</source>
+        <translation>“After the end” begins</translation>
     </message>
     <message>
         <source>Ergebnisse als Webseiten exportieren</source>
