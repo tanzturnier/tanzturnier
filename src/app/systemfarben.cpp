@@ -253,7 +253,7 @@ QString statuszeichen(const QString &schluessel)
     if (schluessel == QLatin1String("wartet"))
         return QStringLiteral("◷ ");
     if (schluessel == QLatin1String("blockiert"))
-        return QStringLiteral("! ");
+        return QStringLiteral("⚠ ");
     if (schluessel == QLatin1String("erledigt"))
         return QStringLiteral("✓ ");
     if (schluessel == QLatin1String("hinweis"))

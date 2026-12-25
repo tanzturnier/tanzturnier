@@ -5263,6 +5263,14 @@ Bitte von Hand löschen – er enthält alle Daten der Veranstaltung.</source>
 
 Please delete it by hand – it contains all data of the event.</translation>
     </message>
+    <message>
+        <source>Runde ersetzen</source>
+        <translation>Replace round</translation>
+    </message>
+    <message>
+        <source>Runden ersetzen</source>
+        <translation>Replace rounds</translation>
+    </message>
 </context>
 <context>
     <name>tz</name>
@@ -8018,10 +8026,6 @@ Dance-off or tied place is decided by: %2 (%3).
 Has %2 ordered a dance-off?</translation>
     </message>
     <message>
-        <source>Platz bleibt geteilt</source>
-        <translation>Place stays tied</translation>
-    </message>
-    <message>
         <source>Abbrechen</source>
         <translation>Cancel</translation>
     </message>
@@ -8054,6 +8058,14 @@ Enter = next field without change · arrow keys move freely</translation>
     <message>
         <source>Trotzdem einsetzen</source>
         <translation>Appoint anyway</translation>
+    </message>
+    <message>
+        <source>&amp;Stichrunde ansetzen</source>
+        <translation>&amp;Schedule dance-off</translation>
+    </message>
+    <message>
+        <source>&amp;Platz bleibt geteilt</source>
+        <translation>&amp;Place stays tied</translation>
     </message>
 </context>
 <context>
@@ -14243,12 +14255,12 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>The check-in settings do not allow late entries.</translation>
     </message>
     <message>
-        <source>&amp;In allen Turnieren anwesend</source>
-        <translation>Present &amp;in all competitions</translation>
-    </message>
-    <message>
         <source>Ausdrucke je Startnummer</source>
         <translation>Copies per start number</translation>
+    </message>
+    <message>
+        <source>&amp;In allen gelisteten Turnieren anwesend</source>
+        <translation>Present &amp;in all listed competitions</translation>
     </message>
 </context>
 <context>
@@ -14504,10 +14516,6 @@ Check: both computers on the same network, firewall on the main computer (allow 
         <translation>Replace</translation>
     </message>
     <message>
-        <source>Abbrechen</source>
-        <translation>Cancel</translation>
-    </message>
-    <message>
         <source>Runden – %1</source>
         <translation>Rounds – %1</translation>
     </message>
@@ -14684,10 +14692,6 @@ Auslosung anpassen?</source>
 Adjust draw?</translation>
     </message>
     <message>
-        <source>Externe Auslosung übernehmen</source>
-        <translation>Use external draw</translation>
-    </message>
-    <message>
         <source>Die bestehende Auslosung wird durch die eingegebene ersetzt; bereits gedruckte Zettel werden ungültig.
 
 Übernehmen?</source>
@@ -14758,6 +14762,18 @@ The expected procedure is shown above. The majority of marks decides how many co
     <message>
         <source>Alle Runden löschen und neu beginnen …</source>
         <translation>Delete all rounds and start over …</translation>
+    </message>
+    <message>
+        <source>Auslosung eingeben</source>
+        <translation>Enter draw</translation>
+    </message>
+    <message>
+        <source>Löschen und neu beginnen</source>
+        <translation>Delete and start over</translation>
+    </message>
+    <message>
+        <source>Trotzdem anlegen</source>
+        <translation>Create anyway</translation>
     </message>
 </context>
 <context>
@@ -15735,6 +15751,13 @@ Differences:
     <message>
         <source>Stichrunde um Platz %1</source>
         <translation>Dance-off for place %1</translation>
+    </message>
+</context>
+<context>
+    <name>tz::Systemmeldung</name>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>

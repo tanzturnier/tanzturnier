@@ -24,6 +24,11 @@ struct Systemmeldung {
     static Knopf critical(QWidget *eltern, const QString &titel, const QString &text,
                           Knoepfe knoepfe = QMessageBox::Ok, Knopf vorgabe = QMessageBox::NoButton);
 
+    // Rückfrage, deren Knöpfe sagen, was geschieht: „Neu auslosen“ / „Abbrechen“. Der
+    // Anfangsbuchstabe des Verbs ist das Kürzel; Eingabe (Vorgabe) und Esc brechen ab.
+    static bool bestaetige(QWidget *eltern, const QString &titel, const QString &text, const QString &verb,
+                           QMessageBox::Icon symbol = QMessageBox::Question);
+
     // Fertig zusammengestellte Box (eigene Knöpfe) statt box.exec().
     // Titel gesondert: QMessageBox verwirft ihn auf dem Mac.
     static int zeige(QMessageBox &box, const QString &titel);
