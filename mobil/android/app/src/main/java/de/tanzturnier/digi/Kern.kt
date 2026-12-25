@@ -57,6 +57,9 @@ fun sha256(daten: ByteArray): String = MessageDigest.getInstance("SHA-256").dige
  */
 fun kennungFuer(geheimnis: String, k: String): String = sha256("tzdigi-rechner|$k|$geheimnis".toByteArray())
 
+/** Unter diesem Namen führt der Turnierrechner das Digi (digiKennung in digiverbindungen.cpp), nicht geheim. Gilt auch, wenn die PIN erst in der Wertung eingegeben wird. */
+fun geraetename(geheimnis: String, k: String) = "${digiId(geheimnis)}-${sha256("tzdigi|${kennungFuer(geheimnis, k)}".toByteArray()).take(16)}"
+
 private const val ZEICHEN = "ABCDEFGHJKLMNPQRTUVWXY346789" // ohne 0/O, 1/I, 2/Z, 5/S
 
 /** Vier gut lesbare Zeichen aus der geheimen Gerätekennung, etwa „K7M4“. */

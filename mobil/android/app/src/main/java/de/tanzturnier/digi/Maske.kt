@@ -199,7 +199,7 @@ class Maske(kontext: Context, private val w: Wertung, private val texte: Texte, 
         val b = w.bogen(r)
         erledigt {
             dazu(mitte(text(if (b.abgesendet) "✓" else "…", 3.5, s.gut, true)))
-            gross(t(if (b.abgesendet) "gesendet" else "ausstehend"))
+            gross(if (b.abgesendet) t("gesendet") else t(w.wartetext))
             w.summe(r)?.let { summe ->
                 leise(t("pruefsumme"), true)
                 dazu(mitte(text("$summe", 2.6, s.tinte, true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }))

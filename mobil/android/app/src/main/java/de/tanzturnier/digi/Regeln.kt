@@ -141,15 +141,23 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
     }
 
     /**
-     * Gleicht mit dem Stand des Turnierrechners ab. true: Er hat den abgesendeten Bogen zur Korrektur geöffnet.
-     * Was hier neuer ist oder gerade abgesendet wird, bleibt.
+     * Gleicht mit dem Stand des Turnierrechners ab. Was hier neuer ist oder gerade abgesendet wird, bleibt.
+     * Ergebnis ist der Hinweis dazu: „korrektur“ = abgesendeter Bogen wieder offen, „anderesGeraet“ = hier Ungesendetes ersetzt.
      */
-    fun gleicheAb(r: Runde): Boolean {
+    fun gleicheAb(r: Runde): String? {
         val s = r.bogen
         val sRevision = zahl(s?.get("revision")) ?: 0
         // Der Rechner weiß weniger, als er quittiert hat (Neustart, bevor der Stand auf der Platte war): noch einmal senden.
         if (!abgesendet && !ausstehend && gesendet > sRevision) gesendet = sRevision
-        if (s == null || ausstehend) return false
+        // Seit der letzten Quittung hat ein anderes Gerät weitergewertet (Tausch): Sein Stand gilt.
+        var hinweis: String? = null
+        if (s?.get("eigen") == false && sRevision > gesendet) {
+            if (offen) hinweis = "anderesGeraet"
+            ausstehend = false
+            unterschrift = emptyList()
+            revision = gesendet
+        }
+        if (s == null || ausstehend) return hinweis
         val sAbgesendet = s["abgesendet"] == true
         val sVerworfen = zahl(s["verworfen"]) ?: 0
         val neu = lies(s)
@@ -163,12 +171,12 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
         }
         if (sRevision >= revision || sAbgesendet) { nimm(); if ("fest" in s) fest = neu.fest }
         if (sVerworfen > verworfen) { nimm(); fest = emptyList(); verworfen = sVerworfen }
-        if (sAbgesendet) { abgesendet = true; return false }
-        if (!abgesendet) return false
+        if (sAbgesendet) { abgesendet = true; return hinweis }
+        if (!abgesendet) return hinweis
         abgesendet = false // alles wieder offen, danach neu unterschreiben
         fest = emptyList()
         unterschrift = emptyList()
-        return true
+        return "korrektur"
     }
 }
 

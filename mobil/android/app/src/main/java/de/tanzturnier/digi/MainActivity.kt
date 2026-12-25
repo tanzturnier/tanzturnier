@@ -319,7 +319,7 @@ class MainActivity : ComponentActivity(), Umgebung, Netz.Ereignisse {
                 val t = text?.let { texte.text(if (geraetesprache == "de") "de" else "en", it) }.orEmpty()
                 takt.post { verlasseWertung(t) } // die Wertung ist noch mitten in ihrer Arbeit
             }
-        }, ablage, r.k, einstellungen.geheimnis, geraetesprache)
+        }, ablage, r.k, geraetename(einstellungen.geheimnis, r.k), geraetesprache)
         wertung = w
         w.akku = akku?.let { (it.first * 100).roundToInt() to it.second }
         maske = Maske(this, w, texte, einstellungen).also { wurzel.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }

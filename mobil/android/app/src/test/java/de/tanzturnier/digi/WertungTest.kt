@@ -208,6 +208,7 @@ private class Spiel(private val runden: Nachricht, private val ablage: Ablage, p
             "dialog" -> dialog?.titel?.schluessel
             "hinweis" -> r?.let { w.hinweis(it) }?.schluessel
             "warnung" -> w.warnung?.schluessel
+            "wartetext" -> w.wartetext.schluessel
             "verbindung" -> w.verbindungstext.schluessel
             "meldung" -> w.meldung?.schluessel
             "version" -> w.versionstext?.schluessel

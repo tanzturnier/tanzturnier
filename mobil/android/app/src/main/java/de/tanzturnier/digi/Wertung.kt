@@ -186,6 +186,7 @@ class Wertung(
                     auftrag = null
                 }
                 wr = neu
+                holtStand = true
                 sitzung = wort(a.json["sitzung"])
                 gesendet = null
                 sprachwahl = null
@@ -267,6 +268,8 @@ class Wertung(
     }
 
     private var laeuft = false
+    private var holtStand = false     // frisch angemeldet: erst den Stand des Turnierrechners holen, dann weiterwerten
+    private var rechnerfehler = false
     private var nochmal = false
 
     /** Holt den Auftrag und sendet Entwürfe und Abgaben nach. Läuft alle drei Sekunden und bei jeder Meldung über den WebSocket. */
@@ -280,6 +283,7 @@ class Wertung(
         u.anfrage("GET", "auftrag$stand", null, s) { a ->
             if (zu) return@anfrage
             netz(a)
+            if (s == sitzung) holtStand = false
             when {
                 s != sitzung -> fertig()
                 a.status == 401 -> { sitzungVerloren(a); fertig() }
@@ -330,8 +334,8 @@ class Wertung(
             if (!r.bekannt) continue
             val b = bogen(r)
             val alt = b.alsJson()
-            if (b.gleicheAb(r)) {
-                hinweise[r.freigabe] = "korrektur"
+            b.gleicheAb(r)?.let {
+                hinweise[r.freigabe] = it
                 if (r.freigabe == aktiv) { striche = emptyList(); tanz = 0; heat = 0; uebersicht = false }
             }
             if (b.alsJson() != alt) speichere(r, b)
@@ -363,6 +367,7 @@ class Wertung(
             if (zu) return@anfrage
             netz(a)
             if (sitzung != s) return@anfrage danach(false)
+            rechnerfehler = a.status >= 500 // nicht angenommen, aber auch nicht abgelehnt: Die Abgabe bleibt ausstehend
             if (a.spaeter) { zeige(); return@anfrage danach(false) }
             if (a.status == 401) { sitzungVerloren(a); return@anfrage danach(false) }
             b.ausstehend = false
@@ -647,7 +652,7 @@ class Wertung(
     val ansicht: Ansicht get() {
         if (sitzung == null) return if (verdraengt) Ansicht.VERDRAENGT else if (meldetAn) Ansicht.VERBINDET else Ansicht.ANMELDUNG
         if (versionsfehler != null) return Ansicht.VERSION
-        if (auftrag == null) return Ansicht.VERBINDET
+        if (auftrag == null || holtStand) return Ansicht.VERBINDET
         val r = gezeigteRunde
         if (r == null) return if (runden.size > 1) Ansicht.AUSWAHL else Ansicht.WARTEN
         if (!r.passt) return Ansicht.GEAENDERT
@@ -660,6 +665,8 @@ class Wertung(
     val kannAbmelden get() = sitzung != null
     val versionstext: Satz? get() = versionsfehler?.let { Satz(it) }
     val andereRunden get() = runden.any { it.passt && it.freigabe != gezeigteRunde?.freigabe }
+    /** Überschrift, solange die Abgabe noch nicht quittiert ist. */
+    val wartetext: Satz get() = Satz(if (rechnerfehler) "nichtGespeichert" else "ausstehend")
     fun hinweis(r: Runde): Satz? = hinweise[r.freigabe]?.let { Satz(it) }
 
     /** Was über der Maske steht, weil es alle Eingaben betrifft. */

@@ -4,7 +4,7 @@ Stand 2026-12-25. Quelltext in `mobil/android` (Kotlin) und `mobil/ios` (Swift).
 
 ## Was die App macht
 
-Die App ist eine Hülle um die Digi-Seite des Turnierrechners (`/digi`, siehe `digitale-wertung.md`). Gewertet wird in der Seite, die Oberfläche passt damit immer zur Fassung des Turnierrechners und die App muss selten aktualisiert werden. Die App ergänzt:
+Die App findet den Turnierrechner, sperrt das Gerät und zeigt die Wertungsmaske. Unter Android ist die Maske Teil der App (ADR-32), vom Turnierrechner kommen nur Daten. Unter iOS zeigt sie bis zur Umstellung die Seite `/digi` des Turnierrechners. Im Einzelnen:
 
 - Suche: Sie findet alle Turnierrechner im Netz von selbst (Bonjour) und hält zu jedem eine verschlüsselte Verbindung. Kein QR-Scan, keine Adresseingabe. Technik: `digitale-wertung.md`, Abschnitt „Digi-App: Suche und Verbindung“
 - Startseite: freigegebene Turniere aller Säle mit einem gemeinsamen PIN-Feld, sonst das Logo; dazu Digi-ID, IP-Adresse, WLAN-Name und Signalstärke
@@ -12,8 +12,31 @@ Die App ist eine Hülle um die Digi-Seite des Turnierrechners (`/digi`, siehe `d
 - Sperre: App lässt sich nicht ohne Freigabe-PIN verlassen (Grenzen siehe unten)
 - Bildschirm bleibt an, Akkustand geht an den Turnierrechner (im Browser fehlt beides ohne https)
 - Wertung über https; die App prüft das Zertifikat des Turnierrechners gegen dessen Fingerabdruck
-- Ist der Turnierrechner weg, versucht sie es alle drei Sekunden erneut. Eine offene Seite bleibt bei einer Störung stehen, Eingaben liegen wie im Browser auf dem Gerät. Nach einem Neustart der App braucht die Seite den Turnierrechner wieder.
-- Geladen wird nur die Seite des Turnierrechners, der die PIN angenommen hat, fremde Seiten blockt sie.
+- Ist der Turnierrechner weg, wird weiter gewertet und danach von selbst nachgesendet. Android: Die Maske erscheint auch nach einem Neustart der App ohne Turnierrechner. iOS: Die Seite braucht ihn dann wieder.
+- iOS: Geladen wird nur die Seite des Turnierrechners, der die PIN angenommen hat, fremde Seiten blockt sie.
+
+## Wertungsmaske unter Android
+
+Vorlage ist `/digi`. Diese Funktionen und Sonderfälle der Seite sind übernommen:
+
+- Kreuze mit Gruppen, Plätze, AJS je Tanz mit zwei Tippern und Heats; Bestätigen je Tanz oder Heat, Übersicht, Unterschrift, WDSF-Prüfsumme, Countdown
+- Rückfrage bei abweichender Kreuzzahl, Mängel bei Plätzen, Ablehnungen des Rechners, ausgefallene Paare
+- Quittung, Rückkehr nach 10 s oder mit „Fertig“, bei AJS erst nach dem letzten Tanz; keine Rückkehr mit Ungesendetem
+- Korrektur, geänderte und zurückgezogene Runde, neue Freigabe mit Übernahme der Eingaben, verworfener Entwurf
+- Verdrängung und Übernahme eines Geräts, Tausch: Der neuere Stand eines anderen Geräts gilt, mit Hinweis
+- Turnierrechner kann nicht speichern: Die Abgabe bleibt ausstehend, die Maske bittet, die Turnierleitung zu holen
+- mehrere Runden zugleich, nächster AJS-Tanz von selbst, Schutz vor Doppeltipp
+- Deutsch und Englisch je Wertungsrichter, drei Schriftgrößen, hell und dunkel unter „Aa“
+
+Neu gegenüber der Seite:
+
+- Neustart ohne Turnierrechner, weil auch Auftrag und Sitzung auf dem Gerät liegen
+- Meldung, ob App oder Turnierrechner zu alt ist; unbekannte Rundenarten und AJS-Verfahren werden nicht angezeigt
+- Warnung, wenn das Gerät nicht speichern kann oder das Zertifikat nicht passt
+
+Eingaben liegen als Dateien unter `files/`, getrennt nach Turnierrechner (Fingerabdruck), Veranstaltung, Wertungsrichter und Freigabe. Übertragenes löscht die App nach 30 Tagen, Ungesendetes nie.
+
+**Update von einer älteren App:** Noch nicht übertragene Bögen und die Anmeldung aus dem Speicher der WebView zieht die App beim ersten Öffnen desselben Turnierrechners um (`Altbestand.kt`). Das geht nur, wenn er unter derselben Adresse erreichbar ist wie vorher, und nicht für Bögen aus sehr alten Fassungen, die keine Veranstaltung nennen. Sicherer ist es, vor dem Update alles abzusenden.
 
 ## Ablauf für Wertungsrichter
 
@@ -40,7 +63,7 @@ Die **Digi-ID** (etwa „K7M4“) steht auf der Startseite der App und in der Ü
 
 Ab der ersten geglückten Verbindung sperrt sich die App von selbst, danach bei jedem Start.
 
-**Menü öffnen: fünfmal kurz (innerhalb von drei Sekunden) in die Ecke oben links tippen, dann die Freigabe-PIN eingeben.** Das geht auch auf der Startseite. Dort: zurück, Seite neu laden, Wertung verlassen, feste Bindung lösen, Adresse des Turnierrechners (Notlösung, falls die Suche nichts findet; sie steht in der Digi-Übersicht), WLAN-Namen anzeigen, Sperre für dieses Gerät ab- oder einschalten, App beenden (iOS: freigeben). Nach fünf falschen PINs 30 Sekunden Pause.
+**Menü öffnen: fünfmal kurz (innerhalb von drei Sekunden) in die Ecke oben links tippen, dann die Freigabe-PIN eingeben.** Das geht auch auf der Startseite. Dort: zurück, Seite neu laden (nur iOS), Wertung verlassen, feste Bindung lösen, Adresse des Turnierrechners (Notlösung, falls die Suche nichts findet; sie steht in der Digi-Übersicht), WLAN-Namen anzeigen, Sperre für dieses Gerät ab- oder einschalten, App beenden (iOS: freigeben). Nach fünf falschen PINs 30 Sekunden Pause.
 
 Die Freigabe-PIN ist fest eingebaut und auf allen Geräten gleich (`FREIGABE_PIN` in `Kern.kt`, `freigabePin` in `Kern.swift`). Ändern heißt: beide Stellen anpassen und die Apps neu verteilen. Aus der APK lässt sie sich mit Fachkenntnis auslesen; sie schützt vor Versehen und Neugier, nicht vor Angreifern. Mit der PIN des Wertungsrichters hat sie nichts zu tun.
 
@@ -68,7 +91,7 @@ Beide Systeme behandeln den WLAN-Namen als Standort. Ohne Freigabe steht dort ei
 
 Einmalig je Gerät. Das Gerät muss frisch zurückgesetzt sein und darf **kein Google-Konto** haben, sonst lehnt Android ab.
 
-1. Einrichtungsassistent ohne Konto durchlaufen, WLAN der Veranstaltung eintragen. Auf älteren Geräten Systemupdates einspielen: Die Digi-Seite braucht „Android System WebView“ ab Fassung 86, ohne Konto aktualisiert der Play Store sie nicht. Die App meldet eine zu alte Fassung.
+1. Einrichtungsassistent ohne Konto durchlaufen, WLAN der Veranstaltung eintragen. Android 8 oder neuer genügt, auf die Fassung der „Android System WebView“ kommt es nicht mehr an.
 2. Entwickleroptionen und USB-Debugging einschalten, Gerät an den Rechner.
 3. App installieren und zum Geräteinhaber machen:
 
@@ -137,6 +160,8 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 ## Tests
 
 - `KernTest.kt`/`KernTests.swift` (Adressen, Digi-ID, Fehlversuche, Geste) und `ZentraleTest.kt`/`ZentraleTests.swift` (Bindung, 60-s-Regel, PIN-Frage, Startseite, Rückkehr): dieselben Fälle auf beiden Seiten. Änderungen immer in beiden nachziehen.
+- `WertungTest.kt`: Regeln und Ablauf der Wertung aus `tests/digi-regeln.json` und `tests/digi-ablauf.json`, Dateiablage, Übernahme alter Entwürfe, Texte. Neue Fälle kommen in die JSON-Dateien.
+- `ProbelaufTest.kt`: ganze App gegen zwei `digi_testserver` über TLS. Läuft nur mit `DIGI_TESTSERVER=<Pfad zum Programm>`; mit `BILDER=<Ordner>` legt er Bildschirmbilder ab.
 - `AblaufTest.kt`: Start sperrt, Zurück beendet nicht, nur Geste und PIN lösen, Einrichtung als Vereinsgerät.
 
 ### Probelauf am 2026-12-25

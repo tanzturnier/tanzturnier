@@ -1,7 +1,7 @@
 # Digitale Wertung („Digis“) – Machbarkeitsnachweis
 
 Stand 2026-12-19. Wertungsrichter werten auf dem eigenen Handy oder Tablet im Browser. Der Turnierrechner nimmt die Bögen an.
-Dieselbe Seite läuft auch in der App für Android und iOS mit Sperre gegen Verlassen (`digi-app.md`).
+Mit der App für Android und iOS geht es verschlüsselt und mit Sperre gegen Verlassen (`digi-app.md`). Android bringt dafür eine eigene Maske mit, iOS zeigt noch diese Seite.
 Architektur der Kommunikation zwischen Digi und Turnierrechner: `architektur/digi-kommunikation.md`.
 
 ## Im Turnierfenster
@@ -88,6 +88,8 @@ Das Digi schickt Änderungen sofort. Läuft noch eine Übertragung, folgt direkt
 
 ## Verhalten des Geräts
 
+Gilt für die Seite im Browser. Die Android-App verhält sich gleich, soweit `digi-app.md` nichts anderes nennt.
+
 - Jede Eingabe liegt sofort im `localStorage` des Browsers, je Wertungsrichter und Freigabe-ID.
   - Bei verfügbarem Browserspeicher kann dieselbe Freigabe nach dem Neuladen fortgesetzt werden.
   - Entwürfe gehen mit Revisionszähler an den Server, verspätete ältere Stände werden verworfen.
@@ -158,7 +160,7 @@ Gelten für Kreuze, Plätze und AJS, bei DTV- und WDSF-Turnieren. Alte Geräte o
 - AJS: `gruppen` nennt die Gruppen der Auslosung, `ajs.komponentenNamen` die Namen der Komponenten, `ajs.nurPraesentation` den Hinweis bei CP, `uhr: {restMs, dauerMs}` den laufenden Countdown.
 - Verwaltungsaktionen `uhr_starten` (mit `sekunden`, 5 bis 600) und `uhr_stoppen`.
 
-Versionierung: Pfad `/api/digi/v<N>/` und Feld `version`. Inkompatible Änderungen nur mit neuer Version; v1 bleibt dann eine Zeit lang parallel.
+Versionierung: Pfad `/api/digi/v<N>/` und Feld `version`. Inkompatible Änderungen nur mit neuer Version; v1 bleibt dann eine Zeit lang parallel. Unter `/api/digi/<andere Fassung>/anmelden` und `…/auftrag` antwortet der Rechner 404 `{fehler:"version", version:1}`; daran erkennt die App, welche Seite zu alt ist.
 
 ## Digi-App: Suche und Verbindung
 

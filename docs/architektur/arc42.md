@@ -156,7 +156,7 @@ flowchart LR
 | Datensicherheit | Eine Datei je Veranstaltung. Atomares Speichern über temporäre Datei. Entprelltes automatisches Speichern nach jeder Änderung. |
 | Bedienung unter Zeitdruck | Geführter Ablauf im Kern (`kern/ablauf.h`): Sperrgründe für „Weiter", Hinweise, Übergänge. Die Oberfläche zeigt nur an. |
 | Digitale Wertung ohne App-Installation | Eingebetteter Webserver. Wertungsrichter öffnen eine Web-App im Browser per QR-Code. |
-| Digitale Wertung mit Vereins- und Privatgeräten in mehreren Sälen | App als Hülle um dieselbe Web-App. Sie findet alle Turnierrechner selbst und hält zu jedem eine verschlüsselte Verbindung (ADR-31). |
+| Digitale Wertung mit Vereins- und Privatgeräten in mehreren Sälen | App mit eigener Wertungsmaske (Android; iOS zeigt bis zur Umstellung die Web-App). Sie findet alle Turnierrechner selbst und hält zu jedem eine verschlüsselte Verbindung (ADR-31). |
 | Schichtung | Abhängigkeiten zeigen nur nach innen: `kern` ← `daten`/`import`/`druck`/`esv`/`htmlexport` ← `server` ← `app`. |
 | Austausch mit Verband | Exporte als Datei (ESV, HTML). Netzversand erst nach Klärung von Zugang und Zertifizierung. |
 
@@ -460,7 +460,7 @@ sequenceDiagram
 - **Grenze:** Ohne gespeicherte Veranstaltungsdatei bleibt der Digi-Zustand im Speicher.
 - **Weg über die App [gebaut 2026-12-25]** (ADR-31): Nur Anfang und Ende unterscheiden sich vom Bild oben.
   1. Die App findet die Rechner und verbindet sich mit allen. Jeder meldet Turniere mit freigegebenen PINs, Zuordnung und Bindung; Lebenszeichen jede Sekunde, getrennt nach 5 s.
-  2. PIN-Eingabe: Die App fragt alle Rechner, der zuständige antwortet mit einem Schein (2 min, einmal gültig). Damit öffnet sie dessen Seite und trennt die übrigen Verbindungen.
+  2. PIN-Eingabe: Die App fragt alle Rechner, der zuständige antwortet mit einem Schein (2 min, einmal gültig). Damit öffnet sie die Wertung (Android: eigene Maske, iOS: dessen Seite) und trennt die übrigen Verbindungen.
   3. Nach der Quittung (bei AJS nach dem letzten Tanz) kehrt sie nach 10 s zurück und verbindet sich wieder mit allen. Liegt noch Ungesendetes auf dem Gerät, bleibt sie stehen.
   - Bindungen und Zuordnungen stehen in `<name>.digi`. Wem ein Digi gehört, entscheidet die App: Der erste Rechner behält es bis 60 s nach seinem letzten Lebenszeichen.
 - Ausführlich in eigenem arc42-Dokument: [`digi-kommunikation.md`](digi-kommunikation.md) (Kanäle, Abläufe bei Störungen, Fristen, Sicherheit).
@@ -796,7 +796,7 @@ Alle ADRs mit Datum 2026-12-19 (Datum der Dokumentation; die Entscheidungen selb
 ### ADR-04: Web-App im Browser statt nativer App für Digis (Machbarkeitsnachweis)
 
 - Entscheidung: Wertungsrichter werten im Browser des eigenen Geräts. Versionierte API `/api/digi/v1/`.
-- Begründung: keine Installation, beliebige Geräte. Eine spätere Android-App soll dieselbe API nutzen, die Web-App bleibt Rückfall. (Ergänzt durch ADR-31: Apps für Android und iOS zeigen dieselbe Web-App.)
+- Begründung: keine Installation, beliebige Geräte. Eine spätere Android-App soll dieselbe API nutzen, die Web-App bleibt Rückfall. (Ergänzt durch ADR-31 und ADR-32: In der App ersetzt eine eigene Maske die Web-App, im Browser bleibt sie.)
 - Folgen: Ohne TLS kein sicherer Kontext (kein Wake Lock, kein Akkustand). Ein reiner Browser reicht laut Abgleich mit den Verbandsanforderungen für den Echtbetrieb nicht sicher.
 
 ### ADR-05: Eigener QR-Erzeuger
@@ -1243,7 +1243,7 @@ flowchart LR
 - **Kontext:** Mehrere Turnierrechner in mehreren Sälen, Geräte wechseln zwischen ihnen. QR-Scan und Adresseingabe je Rechner sind am Turniertag zu umständlich. iOS erlaubt eigenes Multicast nur mit Sonderberechtigung von Apple, Bonjour dagegen ohne.
 - **Entscheidung:**
   - Suche per Bonjour/DNS-SD. Der Rechner antwortet mit eigenem kleinem mDNS-Teil (`digisuche.*`), nichts wird zusätzlich installiert.
-  - Je Rechner ein WebSocket über TLS; der Rechner meldet von sich aus. Die Wertungsmaske bleibt `/digi` in der WebView, der Browserweg bleibt.
+  - Je Rechner ein WebSocket über TLS; der Rechner meldet von sich aus. Die Wertungsmaske blieb zunächst `/digi` in der WebView; das ersetzt ADR-32. Der Browserweg bleibt.
   - PINs bleiben am Rechner. Die App fragt alle Rechner, der zuständige gibt einen Schein aus.
   - Die Regeln (Bindung, PIN-Frage, Startseite) stehen in beiden Apps in einer Klasse ohne Oberfläche und Netz (`Zentrale.kt`, `Zentrale.swift`) mit gleichen Testfällen.
   - Feste Ports (HTTP-Port + 100), weil die Seite Ungesendetes je Adresse und Port speichert.
@@ -1253,6 +1253,22 @@ flowchart LR
   - Der Rechner braucht UDP 5353 und zwei weitere TCP-Ports; die Firewall muss sie zulassen (unter Windows nicht geprüft).
   - WLANs, die Multicast filtern oder Geräte voneinander trennen, verhindern die Suche. Ausweg: Adresse im Menü der Turnierleitung.
   - Neu in der Android-App: OkHttp (Apache 2.0) statt der QR-Bibliothek.
+
+### ADR-32: Wertungsmaske in der App statt in der WebView
+
+- **Status:** angenommen 2026-12-25 (Nutzervorgabe). Android gebaut, iOS in Arbeit: Dort zeigt die App weiter `/digi`.
+- **Kontext:** Nach einem Neustart der App brauchte die Webseite den Turnierrechner, sonst blieb der Bildschirm leer. Auf Geräten ohne Google-Konto veraltet die WebView, und ihr Speicher hängt an Adresse und Port.
+- **Entscheidung:**
+  - Die ganze Oberfläche steckt in der App, vom Turnierrechner kommen nur Daten über `/api/digi/v1`. Einen Rückfall auf `/digi` gibt es in der App nicht: Zwei Speicher für dieselbe Wertung wären die größere Gefahr.
+  - Regeln (`Regeln.kt`) und Ablauf (`Wertung.kt`) stehen je in einer Klasse ohne Netz und Oberfläche. Die Testfälle liegen als JSON in `tests/` und gelten für alle Fassungen, die Texte in `mobil/gemeinsam/wertung.json`.
+  - Jede Eingabe geht zuerst in eine Datei, getrennt nach Fingerabdruck, Veranstaltung, Wertungsrichter und Freigabe. Auch Auftrag und Sitzung werden gespeichert.
+  - Ungesendetes aus dem Speicher der alten WebView übernimmt die App beim ersten Öffnen desselben Rechners.
+  - Die App vergleicht `version`. Der Rechner nennt seine Fassung auch unter fremden Pfaden (404 `version`).
+- **Verworfen:** WebView als Rückfall, Seite in der App mitliefern (gleiche Abhängigkeit von der WebView), Oberfläche mit einem Baukasten für beide Systeme (neue große Abhängigkeit für wenige Ansichten).
+- **Folgen:**
+  - Neue Rundenarten brauchen eine neue App. Bis dahin sperrt die alte sie mit einem Hinweis.
+  - Verhalten wird an zwei Stellen gepflegt, in `digi.js` und in der App; die gemeinsamen Testfälle halten sie zusammen.
+  - Keine neue Bibliothek.
 
 ## Änderungsverlauf
 
@@ -1335,3 +1351,4 @@ flowchart LR
 | 2026-12-25 | Digi-Kommunikation als eigenes arc42-Dokument `digi-kommunikation.md`, Verweis in 6.3 | Nutzerauftrag |
 | 2026-12-25 | Digi-Kommunikation: Abgabe wird erst nach dem Speichern quittiert, Tausch eines Digis ohne Rückfall auf ältere Eingaben, Kennung der App je Rechner, kein Gerätestatus mehr auf dem offenen WebSocket (`digi-kommunikation.md`, DK-1 bis DK-3) | Nutzerauftrag |
 | 2026-12-25 | Werten im Browser abschaltbar, dann nur noch die Digi-App über TLS (8.7, Q11, R5; `digi-kommunikation.md` 6.3) | Nutzerauftrag |
+| 2026-12-25 | Digi-App Android: Wertungsmaske nativ, Neustart ohne Turnierrechner, Versionsprüfung (6.3, ADR-04 und ADR-31 ergänzt, ADR-32 neu; `digi-kommunikation.md`); Tests `WertungTest`, `ProbelaufTest`, `tests/digi-ablauf.json`. iOS folgt | Nutzerauftrag |

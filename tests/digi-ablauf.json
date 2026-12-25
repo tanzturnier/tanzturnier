@@ -564,6 +564,76 @@
     ["kreuz", 11],
     ["abmelden"],
     ["soll", {"ansicht": "anmeldung", "start": "-"}]
+  ]},
+  {"name": "Gerätetausch: Ein anderes Gerät hat weitergewertet, dessen Stand gilt vor älteren ungesendeten Eingaben", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 3, "werte": [[1, 0, 0], [0, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [0, 0], "eigen": true}}]]}],
+    ["netz", "aus"],
+    ["kreuz", 12],
+    ["kreuz", 13],
+    ["kreuz", 13],
+    ["kreuz", 13],
+    ["soll", {"revision": 7, "gesendet": 3}],
+    ["netz", "an"],
+    ["zeit", 3001],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 6, "werte": [[0, 1, 1], [0, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [3, 0], "eigen": false}}]]}],
+    ["soll", {"werte": [[0, 1, 1], [0, 0, 0]], "revision": 6, "gesendet": 6, "tanz": 1, "hinweis": "anderesGeraet", "offen": []}]
+  ]},
+  {"name": "Gerätetausch: auch eine noch nicht quittierte Abgabe weicht dem neueren Stand", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": false, "verworfen": 0, "fest": [3, 3], "eigen": true}}]]}],
+    ["unterschreibe", [[10, 10, 400, 200]]],
+    ["netz", "aus"],
+    ["absenden"],
+    ["soll", {"ansicht": "abgesendet", "abgesendet": false}],
+    ["netz", "an"],
+    ["zeit", 3001],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 8, "werte": [[0, 1, 1], [0, 1, 1]], "abgesendet": false, "verworfen": 0, "fest": [3, 0], "eigen": false}}]]}],
+    ["soll", {"ansicht": "kreuze", "tanz": 1, "revision": 8, "hinweis": "anderesGeraet", "offen": []}]
+  ]},
+  {"name": "Quittung verloren, derselbe Absender: Die eigenen Eingaben gelten", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 3, "werte": [[1, 0, 0], [0, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [0, 0], "eigen": true}}]]}],
+    ["netz", "aus"],
+    ["kreuz", 12],
+    ["kreuz", 13],
+    ["netz", "an"],
+    ["zeit", 3001],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 4, "werte": [[1, 1, 0], [0, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [0, 0], "eigen": true}}]]}],
+    ["soll", {"werte": [[1, 1, 1], [0, 0, 0]], "revision": 5, "hinweis": null, "offen": ["PUT runde/k/entwurf"]}]
+  ]},
+  {"name": "Turnierrechner kann nicht speichern: Abgabe bleibt ausstehend und geht von selbst noch einmal hinaus", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": false, "verworfen": 0, "fest": [3, 3], "eigen": true}}]]}],
+    ["unterschreibe", [[10, 10, 400, 200]]],
+    ["absenden"],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": false, "verworfen": 0, "fest": [3, 3], "eigen": true}}]]}],
+    ["antwort", "absenden", 503, {"fehler": "nicht_gespeichert"}],
+    ["soll", {"ansicht": "abgesendet", "abgesendet": false, "wartetext": "nichtGespeichert", "start": "-", "offen": []}],
+    ["zeit", 3001],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 6, "werte": [[1, 1, 0], [0, 1, 1]], "abgesendet": false, "verworfen": 0, "fest": [3, 3], "eigen": true}}]]}],
+    ["antwort", "absenden", 200, {"abgesendet": true}],
+    ["soll", {"abgesendet": true}]
+  ]},
+  {"name": "Neu angemeldet: erst der Stand des Turnierrechners, dann weiterwerten", "schritte": [
+    ["start", "S1"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 3, "werte": [[1, 0, 0], [0, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [0, 0], "eigen": true}}]]}],
+    ["netz", "aus"],
+    ["kreuz", 12],
+    ["netz", "an"],
+    ["zeit", 3001],
+    ["antwort", "auftrag", 401, {"fehler": "verdraengt"}],
+    ["neuAnmelden"],
+    ["pin", "123456"],
+    ["antwort", "anmelden", 200, {"version": 1, "sitzung": "s1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}}],
+    ["soll", {"ansicht": "verbindet", "offen": ["GET auftrag"]}],
+    ["antwort", "auftrag", 200, {"version": 1, "veranstaltung": "Pokal", "veranstaltungskennung": "v1", "wertungsrichter": {"id": 4, "kennung": "A", "name": "Erika Muster", "sprache": "de"}, "runden": [["k", {"bogen": {"revision": 5, "werte": [[0, 1, 1], [0, 0, 0]], "abgesendet": false, "verworfen": 0, "fest": [0, 0], "eigen": false}}]]}],
+    ["soll", {"ansicht": "kreuze", "werte": [[0, 1, 1], [0, 0, 0]], "hinweis": "anderesGeraet"}]
   ]}
  ]
 }
