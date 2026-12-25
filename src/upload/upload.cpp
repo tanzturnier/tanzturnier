@@ -202,6 +202,7 @@ void ServerZiel::setzeHerkunft(const QString &veranstaltung, const QString &rech
 {
     m_veranstaltung = hashVon(QStringLiteral("veranstaltung|%1").arg(veranstaltung).toUtf8()).left(32).toLatin1();
     // Je Veranstaltung ein anderer Wert: sonst wären Seiten desselben Rechners verknüpfbar.
+    m_rechnerAlt = hashVon(QStringLiteral("rechner|%1").arg(rechner).toUtf8()).left(32).toLatin1();
     m_rechner = hashVon(QStringLiteral("rechner|%1|%2").arg(rechner, veranstaltung).toUtf8()).left(32).toLatin1();
 }
 
@@ -246,14 +247,18 @@ QByteArray ServerZiel::kennung() const
 
 // Gehört das Zielverzeichnis zu dieser Veranstaltung und diesem Rechner?
 // `eigene`: Namen, die geschrieben werden sollen. Schreibt nichts.
-bool ServerZiel::pruefeInhalt(UploadTransport &transport, const QStringList &eigene, bool eigenerStand, Dort &dort, UploadFehler &fehler)
+bool ServerZiel::pruefeInhalt(UploadTransport &transport, const QStringList &eigene, const std::map<QString, QString> &stand, Dort &dort, UploadFehler &fehler)
 {
+    const bool eigenerStand = !stand.empty();
     dort = Dort::Unveraendert;
     QByteArray inhalt;
     bool vorhanden = false;
     if (!transport.lies(verbinde(m_verzeichnis, kKennung), inhalt, vorhanden, fehler))
         return false;
-    if (vorhanden && inhalt == kennung())
+    m_kennungAktuell = vorhanden && inhalt == kennung();
+    // Leer oder gekürzt: der eigene letzte Lauf ist beim Schreiben der Kennung abgerissen.
+    if (vorhanden && (m_kennungAktuell || (eigenerStand && kennung().startsWith(inhalt))
+                      || inhalt == "Tanzturnier-Export\nveranstaltung " + m_veranstaltung + "\nrechner " + m_rechnerAlt + '\n'))
         return true;
     if (vorhanden) {
         const bool veranstaltungGleich = inhalt.contains("veranstaltung " + m_veranstaltung);
@@ -285,12 +290,14 @@ bool ServerZiel::pruefeInhalt(UploadTransport &transport, const QStringList &eig
         if (!n.startsWith(QStringLiteral("turnier-")) && n != QStringLiteral("index.html"))
             namen << n;
     for (const QString &n : namen) {
-        if (!fremd.isEmpty() || m_ueberschreiben || eigenerStand)
-            break; // eigener Stand: Übersicht fehlt, gleichnamige Reste sind von uns
+        if (!fremd.isEmpty() || m_ueberschreiben)
+            break;
         bool da = false;
         if (!transport.lies(verbinde(m_verzeichnis, n), inhalt, da, fehler))
             return false;
-        if (da)
+        // Übersicht und Kennung fehlen, aber diese Datei ist noch unsere?
+        const auto it = stand.find(n);
+        if (da && (it == stand.end() || (!it->second.isEmpty() && it->second != hashVon(inhalt))))
             fremd = n;
     }
     dort = Dort::AllesNeu;
@@ -363,8 +370,13 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
             a.offen << e.first;
         return a;
     }
-    if (hoch.empty() && weg.isEmpty())
+    // Gesperrte Datei (Virenscanner): nicht als vollständig melden.
+    const bool unlesbar = !a.offen.isEmpty();
+    if (hoch.empty() && weg.isEmpty()) {
+        if (unlesbar)
+            a.fehler = {UploadFehler::Art::Datei, QSATZ("Eine Seite im Zielordner ließ sich nicht lesen."), {}};
         return a;
+    }
 
     std::unique_ptr<UploadTransport> transport = m_fabrik ? m_fabrik() : nullptr;
     if (!transport) {
@@ -393,7 +405,7 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
             weiter = false;
         }
         Dort dort = Dort::Unveraendert;
-        if (weiter && !pruefeInhalt(*transport, QStringList(eigene.begin(), eigene.end()), !stand.empty(), dort, f)) {
+        if (weiter && !pruefeInhalt(*transport, QStringList(eigene.begin(), eigene.end()), stand, dort, f)) {
             a.fehler = f;
             weiter = false;
         }
@@ -408,7 +420,7 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
                 speichereAbgleich(ordner, schluessel, stand);
                 stelleZusammen();
             }
-            if (!transport->legeAb(verbinde(m_verzeichnis, kKennung), kennung(), f)) {
+            if (!m_kennungAktuell && !transport->legeAb(verbinde(m_verzeichnis, kKennung), kennung(), f)) {
                 a.fehler = f;
                 weiter = false;
             }
@@ -463,6 +475,8 @@ UploadAbgleich ServerZiel::gleicheAb(const QString &zielordner, const HtmlExport
         std::lock_guard<std::mutex> sperre(m_mutex);
         m_transport = nullptr;
     }
+    if (unlesbar && !a.fehler)
+        a.fehler = {UploadFehler::Art::Datei, QSATZ("Eine Seite im Zielordner ließ sich nicht lesen."), {}};
     if (!a.hochgeladen.isEmpty() || !a.entfernt.isEmpty())
         speichereAbgleich(ordner, schluessel, stand);
     return a;

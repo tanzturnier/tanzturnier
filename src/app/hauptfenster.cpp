@@ -673,6 +673,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     connect(this, &Hauptfenster::standGeaendert, m_liveExport, [this] {
         // Bloßes Öffnen ist keine Änderung: Wer eine alte oder kopierte Datei nur
         // ansieht, soll damit nicht die Seiten im Netz ersetzen.
+        if (!m_nurAnsicht)
+            m_liveExport->setzeDatei(m_pfad);
         if (!m_nurAnsicht && !m_wirdGeladen)
             m_liveExport->aenderung();
         zeigeWebStand();
@@ -1063,7 +1065,19 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_webStatus->setPopupMode(QToolButton::InstantPopup);
     m_webStatus->hide();
     auto *webMenue = new QMenu(m_webStatus);
-    webMenue->addAction(tr("Jetzt aktualisieren"), this, [this] { m_liveExport->aktualisiere(); });
+    webMenue->addAction(tr("Jetzt aktualisieren"), this, [this] {
+        if (m_liveExport->andereDatei()) {
+            if (!Systemmeldung::bestaetige(this, tr("Andere Datei"),
+                                           tr("Bisher kamen die Webseiten aus einer anderen Datei:\n%1\n\nGeöffnet ist:\n%2\n\n"
+                                              "Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr "
+                                              "aktualisieren?")
+                                               .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()), QDir::toNativeSeparators(m_pfad)),
+                                           tr("Seiten ersetzen")))
+                return;
+            m_liveExport->uebernimmDatei();
+        }
+        m_liveExport->aktualisiere();
+    });
     QAction *ansehen = webMenue->addAction(tr("Im Internet ansehen"), this, [this] {
         if (const auto e = ladeExportEinstellungen(m_veranstaltung))
             QDesktopServices::openUrl(QUrl(uploadWebadresse(e->upload, QString::fromStdString(m_veranstaltung.titel))));
@@ -2525,8 +2539,11 @@ void Hauptfenster::zeigeWebStand()
                                                                : QLocale().toString(wann, QLocale::ShortFormat);
     const bool fehler = !stand.ok && !m_liveExport->laeuft();
     QString text;
+    const bool angehalten = e->live && m_liveExport->andereDatei();
     if (m_liveExport->laeuft())
         text = tr("Webseiten: werden aktualisiert …");
+    else if (angehalten)
+        text = tr("Webseiten: angehalten (andere Datei)");
     else if (fehler)
         text = !e->hochladen ? tr("Webseiten: nicht aktualisiert!")
                : zeit.isEmpty() ? tr("Webseiten: nicht im Netz!")
@@ -2536,7 +2553,10 @@ void Hauptfenster::zeigeWebStand()
     else
         text = e->hochladen ? tr("Im Netz: Stand %1").arg(zeit) : tr("Webseiten: Stand %1").arg(zeit);
     m_webStatus->setText(text);
-    m_webStatus->setToolTip(stand.text);
+    m_webStatus->setToolTip(angehalten ? tr("Bisher kamen die Webseiten aus %1. Aus dieser Datei gehen sie erst nach „Jetzt "
+                                            "aktualisieren“ ins Netz.")
+                                             .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()))
+                                       : stand.text);
     setzeTextrolle(m_webStatus, fehler ? Farbrolle::Fehler : Farbrolle::Keine, fehler);
     m_webStatus->show();
 }
@@ -2557,8 +2577,10 @@ bool Hauptfenster::verlasseVeranstaltung()
         Systemmeldung::zeige(box, tr("Webseiten nicht aktuell"));
         if (box.clickedButton() == schliessen)
             break;
-        if (box.clickedButton() != nochmal)
+        if (box.clickedButton() != nochmal) {
+            m_liveExport->aenderung(); // bleibt geöffnet: bald wieder versuchen
             return false;
+        }
         m_liveExport->aktualisiere();
     }
     seitenBereichAbgeben();

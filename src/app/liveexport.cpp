@@ -7,6 +7,7 @@
 #include "upload/curltransport.h"
 #endif
 
+#include <QFileInfo>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QEventLoop>
@@ -318,9 +319,32 @@ LiveExport::LiveExport(const Veranstaltung &v, QObject *eltern) : QObject(eltern
     m_neuversuch.setSingleShot(true);
     connect(&m_neuversuch, &QTimer::timeout, this, [this] {
         // Inzwischen ausgeschaltet oder vom Server genommen: nicht von selbst zurückholen.
-        if (const auto e = ladeExportEinstellungen(m_v); e && e->live)
+        if (const auto e = ladeExportEinstellungen(m_v); e && (e->live || e->hochladen))
             aktualisiere(false);
     });
+}
+
+void LiveExport::setzeDatei(const QString &pfad)
+{
+    if (pfad == m_datei && m_dateiKennung == m_v.kennung)
+        return;
+    m_datei = pfad;
+    m_dateiKennung = m_v.kennung;
+    m_bisherigeDatei.clear();
+    if (pfad.isEmpty() || !exportEinstellungenMoeglich(m_v))
+        return;
+    // Ein verschobenes Original gibt es am alten Ort nicht mehr: dann ist dies die Datei.
+    const QString bisher = QSettings().value(praefix(m_v) + QStringLiteral("zuletztDatei")).toString();
+    if (!bisher.isEmpty() && QFileInfo::exists(bisher)
+        && QFileInfo(bisher).canonicalFilePath() != QFileInfo(pfad).canonicalFilePath())
+        m_bisherigeDatei = bisher;
+}
+
+void LiveExport::uebernimmDatei()
+{
+    m_bisherigeDatei.clear();
+    if (!m_datei.isEmpty() && exportEinstellungenMoeglich(m_v))
+        QSettings().setValue(praefix(m_v) + QStringLiteral("zuletztDatei"), m_datei);
 }
 
 void LiveExport::aenderung()
@@ -335,8 +359,9 @@ bool LiveExport::aktualisiere(bool nurBeiAenderung)
 {
     m_takt.stop();
     const auto e = ladeExportEinstellungen(m_v);
-    if (!e || e->ordner.trimmed().isEmpty() || (!e->live && nurBeiAenderung))
+    if (!e || e->ordner.trimmed().isEmpty() || (nurBeiAenderung && (!e->live || andereDatei())))
         return false;
+    QByteArray abdruck;
     if (nurBeiAenderung) {
         // Abdruck aller Seiten mit festem Zeitstempel: nur ein geänderter Inhalt zählt.
         HtmlExportOptionen o = optionenFuerAlles(e->optionen);
@@ -353,13 +378,15 @@ bool LiveExport::aktualisiere(bool nurBeiAenderung)
                                                                       + uploadZielverzeichnis(z, QString::fromStdString(m_v.titel))
                                                                 : QString()))
                       .toUtf8());
-        const QByteArray abdruck = h.result();
+        abdruck = h.result();
         if (abdruck == m_abdruck && m_abdruckKennung == m_v.kennung)
             return false;
-        m_abdruck = abdruck;
-        m_abdruckKennung = m_v.kennung;
     }
-    return ausloesen(0);
+    if (!ausloesen(0))
+        return false;
+    m_abdruck = abdruck; // nach ausloesen(): das verwirft den bisherigen
+    m_abdruckKennung = m_v.kennung;
+    return true;
 }
 
 LiveExport::~LiveExport()
@@ -374,12 +401,17 @@ LiveExport::~LiveExport()
 bool LiveExport::ausloesen(int turnierId)
 {
     const auto e = ladeExportEinstellungen(m_v);
-    if (!e || (!e->live && turnierId != 0))
+    if (!e || (turnierId != 0 && (!e->live || andereDatei())))
         return false;
     if (e->ordner.trimmed().isEmpty()) {
         emit meldung(tr("Automatischer Webseiten-Export: kein Zielordner eingestellt."), true);
         return false;
     }
+    // Was jetzt hinausgeht, kennt der Abdruck nicht: sonst gälte ein sofort wieder
+    // zurückgenommenes Ergebnis als „unverändert“ und bliebe im Netz.
+    m_abdruck.clear();
+    if (!andereDatei())
+        uebernimmDatei();
     if (m_laeuft || m_pause) {
         const std::pair<std::string, int> eintrag{m_v.kennung, turnierId};
         if (std::find(m_warteschlange.begin(), m_warteschlange.end(), eintrag) == m_warteschlange.end())
@@ -427,16 +459,21 @@ void LiveExport::verwirf()
     m_takt.stop();
     m_neuversuch.stop();
     m_fehlversuche = 0;
+    m_hochladenGescheitert = false;
     m_abdruck.clear();
 }
 
 bool LiveExport::schliesseAb(QWidget *eltern)
 {
-    if (m_takt.isActive())
-        aktualisiere(true);
-    if (!untaetig())
-        warteSchleife(eltern, tr("Die Webseiten werden noch aktualisiert. „Abbrechen“ lässt den alten Stand im Netz."), true);
-    const bool offen = m_neuversuch.isActive();
+    // Trifft beim Warten noch eine Änderung ein (Arbeitsplatz), geht auch sie mit.
+    for (int i = 0; i < 3 && (m_takt.isActive() || !untaetig()); ++i) {
+        if (m_takt.isActive())
+            aktualisiere(true);
+        if (!untaetig())
+            warteSchleife(eltern, tr("Die Webseiten werden noch aktualisiert. „Abbrechen“ lässt den alten Stand im Netz."), true);
+    }
+    const bool offen = m_hochladenGescheitert;
+    m_hochladenGescheitert = false;
     m_takt.stop();
     m_neuversuch.stop();
     m_fehlversuche = 0;
@@ -515,6 +552,8 @@ void LiveExport::abgeschlossen(const std::string &kennung, int turnierId, const 
     else
         text = tr("Automatischer Webseiten-Export fehlgeschlagen (%1, %2): %3")
                    .arg(name, zeit, kernText(erg.fehler.value(0, tr("unbekannter Fehler"))));
+    if (kennung == m_v.kennung)
+        m_hochladenGescheitert = !erg.ok && !erg.server.isEmpty();
     if (!erg.ok)
         m_abdruck.clear(); // auch ohne neue Änderung erneut versuchen, sobald sich eine Gelegenheit ergibt
     if (erg.ok && !erg.server.isEmpty() && kennung == m_v.kennung)

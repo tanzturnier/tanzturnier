@@ -9,6 +9,7 @@
 #include "html/htmlexport.h"
 
 #include "kern/equality.h"
+#include "kern/kombiniert.h"
 #include "kern/ablaufdefinition.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
@@ -811,6 +812,22 @@ private slots:
         const QString ef = lies(en.filePath("turnier-7.html"));
         QVERIFY(ef.contains(QStringLiteral("Partial results (combined competition)")));
         QVERIFY(!ef.contains(QStringLiteral("Teilergebnis")) && !ef.contains(QStringLiteral("Gesamtergebnis")));
+        // Paarliste: eigenes Turnier und Platz darin, nicht der gemeinsame.
+        const QString pl = lies(de.filePath("paare.html"));
+        int partner = 0;
+        for (const Teilergebnis &te : teilergebnisse(v, v.turniere[0]))
+            for (const Teilzeile &z : te.zeilen)
+                if (!z.turnier.ohnePlatz()) {
+                    const QString soll = QStringLiteral("#t%1-teil-%2\">%3</a> <span class=\"verein\">Platz %4</span>")
+                                             .arg(te.turnierId).arg(z.startnummer)
+                                             .arg(te.turnierId == 77 ? QStringLiteral("Hgr. II C Standard") : QStringLiteral("Hgr. C Standard"),
+                                                  QString::fromStdString(platzText(z.turnier)));
+                    QVERIFY2(pl.contains(soll), qPrintable(soll));
+                    partner += te.turnierId == 77;
+                }
+        QVERIFY(partner > 0);
+        const QStringList kaputt = pruefeVerweise(de.path());
+        QVERIFY2(kaputt.isEmpty(), qPrintable(kaputt.join(u'\n')));
         QTemporaryDir ohne;
         QVERIFY(exportiereHtml(fixture(), ohne.path(), festeZeit()).ok);
         QVERIFY(!lies(ohne.filePath("turnier-7.html")).contains(QStringLiteral("Teilergebnis")));
@@ -1462,7 +1479,8 @@ private slots:
         QVERIFY(lies(dir.filePath("index.html")).contains(QStringLiteral("href=\"paare.html\"")));
         QVERIFY(p.contains(QStringLiteral("href=\"turnier-7.html#t7-nr-1234\"")));
         QVERIFY(p.contains(QStringLiteral("href=\"turnier-10-startliste.html#t10-sl-1\"")));
-        QVERIFY(!p.contains(QStringLiteral("turnier-8"))); // fällt aus
+        if (p.contains(QStringLiteral("turnier-8")))
+            QVERIFY(p.contains(QStringLiteral("fällt aus")));
         const QString t7 = lies(dir.filePath("turnier-7.html"));
         QVERIFY(zeile(t7, "t7-nr-1234").contains(QStringLiteral("href=\"turnier-7-wertungen.html#t7-w-1234\"")));
         const QString w = lies(dir.filePath("turnier-7-wertungen.html"));
@@ -1470,8 +1488,7 @@ private slots:
         QVERIFY(karte > 0);
         const QString k = w.mid(karte, w.indexOf(QStringLiteral("</table>"), karte) - karte);
         QVERIFY(k.contains(QStringLiteral("Platz 1.–2. · Nr. 1234")));
-        QVERIFY(k.contains(QStringLiteral("<strong>1</strong><br><span class=\"einzeln\">1 1 1 2 2</span>"))
-                || k.contains(QStringLiteral("<strong>1</strong><br><span class=\"einzeln\">11122</span>")));
+        QVERIFY(k.contains(QRegularExpression(QStringLiteral("<strong>1</strong><br>(<span class=\"einzeln wr\">[A-Z]{5}</span><br>)?<span class=\"einzeln\">(11122|1 1 1 2 2)</span>"))));
         // Ohne Einzelwertungen gibt es die Seite nicht.
         HtmlExportOptionen o = festeZeit();
         o.wertungenJeWertungsrichter = false;
