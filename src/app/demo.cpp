@@ -1831,7 +1831,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
     // Selbsttests desselben Benutzers.
     QTemporaryDir liveOrdner;
     std::vector<std::size_t> liveRundenBeimStart;
-    int liveFertig = 0, liveFehler = 0;
+    int liveGestartet = 0, liveFertig = 0, liveFehler = 0;
     bool liveFehlerGemeldet = false;
     QList<QMetaObject::Connection> liveVerbindungen;
     const std::string liveKennung = "selbsttest-liveexport-" + QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
@@ -1872,8 +1872,10 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
     }
     f.setzeVeranstaltung(v);
     if (paare == 14) {
-        liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::gestartet, [&f, &liveRundenBeimStart](int) {
-            liveRundenBeimStart.push_back(f.veranstaltung().turniere.front().runden.size());
+        liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::gestartet, [&f, &liveRundenBeimStart, &liveGestartet](int id) {
+            ++liveGestartet;
+            if (id) // 0 = Abgleich nach sonstigen Änderungen, darf jederzeit kommen
+                liveRundenBeimStart.push_back(f.veranstaltung().turniere.front().runden.size());
         });
         liveVerbindungen << QObject::connect(f.liveExport(), &LiveExport::fertig, [&](const HtmlExportErgebnis &erg) {
             ++liveFertig;
@@ -2936,7 +2938,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         const bool ruhig = warteLive();
         const QDir d(liveOrdner.path());
         const QString id = QString::number(t.id);
-        pruefe(ruhig && liveRundenBeimStart.size() >= 3 && liveRundenBeimStart.front() >= 2 && liveFertig == static_cast<int>(liveRundenBeimStart.size())
+        pruefe(ruhig && liveRundenBeimStart.size() >= 3 && liveRundenBeimStart.front() >= 2 && liveFertig == liveGestartet
                    && liveFehler == 0,
                QStringLiteral("Automatischer Export: %1 Läufe (erster bei %2 Runden), %3 fertig, %4 Fehler")
                    .arg(liveRundenBeimStart.size())

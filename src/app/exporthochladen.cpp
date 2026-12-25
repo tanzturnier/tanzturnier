@@ -17,8 +17,12 @@
 #include "upload/curltransport.h"
 #endif
 
+#include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
+#include <QDesktopServices>
+#include <QDir>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -29,6 +33,8 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTextBrowser>
+#include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace tz {
@@ -66,9 +72,10 @@ QWidget *HtmlExportDialog::baueHochladen()
     auto *w = new QWidget(this);
     auto *l = new QVBoxLayout(w);
     auto *info = new QLabel(tr("Lädt den Export nach dem Schreiben in den Zielordner auf den Webserver des Vereins. "
-                               "Übertragen werden nur geänderte Dateien; nicht mehr erzeugte eigene Dateien werden "
-                               "auf dem Server entfernt, fremde bleiben unberührt. Gilt auch für den automatischen "
-                               "Export nach jeder Runde."),
+                               "Die Zugangsdaten nennt der Anbieter der Vereinsseite, meist unter „FTP“ oder „SSH“. "
+                               "Bietet er beides an, nehmen Sie SFTP; steht dort nur „FTP“, nehmen Sie FTPES. Fremde "
+                               "Dateien auf dem Server bleiben unberührt. Gilt auch, wenn die Webseiten automatisch "
+                               "aktuell gehalten werden."),
                             w);
     info->setWordWrap(true);
     l->addWidget(info);
@@ -92,8 +99,6 @@ QWidget *HtmlExportDialog::baueHochladen()
     m_port->setSpecialValueText(tr("Vorgabe"));
     m_port->setToolTip(tr("Vorgabe: 22 für SFTP, 21 für FTPES"));
     serverZeile->addWidget(m_server, 1);
-    serverZeile->addWidget(new QLabel(tr("Port"), m_hochladen));
-    serverZeile->addWidget(m_port);
     form->addRow(tr("Server"), serverZeile);
     m_benutzer = new QLineEdit(m_hochladen);
     form->addRow(tr("Benutzer"), m_benutzer);
@@ -114,17 +119,27 @@ QWidget *HtmlExportDialog::baueHochladen()
     auto *waehlen = new QPushButton(tr("Wählen …"), m_schluesselZeile);
     sz->addWidget(m_schluessel, 1);
     sz->addWidget(waehlen);
-    form->addRow(tr("Schlüsseldatei"), m_schluesselZeile);
 
     m_verzeichnis = new QLineEdit(m_hochladen);
     m_verzeichnis->setPlaceholderText(tr("z. B. htdocs/ergebnisse (leer = Anmeldeverzeichnis)"));
     form->addRow(tr("Zielverzeichnis"), m_verzeichnis);
-    m_anhaengen = new QCheckBox(tr("Veranstaltungsname an Verzeichnis anhängen"), m_hochladen);
+    m_anhaengen = new QCheckBox(tr("Eigenes Unterverzeichnis für diese Veranstaltung (empfohlen)"), m_hochladen);
     form->addRow(QString(), m_anhaengen);
     m_zielAnzeige = new QLabel(m_hochladen);
     setzeTextrolle(m_zielAnzeige, Farbrolle::Gedaempft);
     m_zielAnzeige->setWordWrap(true);
     form->addRow(QString(), m_zielAnzeige);
+    auto *adressZeile = new QHBoxLayout;
+    m_webadresse = new QLineEdit(m_hochladen);
+    m_webadresse->setPlaceholderText(tr("z. B. https://www.example.de/ergebnisse"));
+    m_webadresse->setToolTip(tr("Unter dieser Adresse ist das Zielverzeichnis im Internet zu sehen. Nur für „Ansehen“ und "
+                                "„Link kopieren“."));
+    m_ansehen = new QPushButton(tr("Ansehen"), m_hochladen);
+    m_linkKopieren = new QPushButton(tr("Link kopieren"), m_hochladen);
+    adressZeile->addWidget(m_webadresse, 1);
+    adressZeile->addWidget(m_ansehen);
+    adressZeile->addWidget(m_linkKopieren);
+    form->addRow(tr("Adresse im Internet"), adressZeile);
 
     auto *hostZeile = new QHBoxLayout;
     m_hostAnzeige = new QLabel(m_hochladen);
@@ -134,7 +149,6 @@ QWidget *HtmlExportDialog::baueHochladen()
     m_hostVergessen->setToolTip(tr("Bestätigten Hostschlüssel löschen; beim nächsten Test wird er neu angezeigt."));
     hostZeile->addWidget(m_hostAnzeige, 1);
     hostZeile->addWidget(m_hostVergessen);
-    form->addRow(tr("Identität"), hostZeile);
 
     auto *testZeile = new QHBoxLayout;
     m_testen = new QPushButton(tr("Verbindung testen"), m_hochladen);
@@ -144,6 +158,30 @@ QWidget *HtmlExportDialog::baueHochladen()
     testZeile->addWidget(m_testen);
     testZeile->addWidget(m_hochladenStand, 1);
     form->addRow(QString(), testZeile);
+
+    // Selten nötig, deshalb zugeklappt.
+    auto *mehr = new QToolButton(m_hochladen);
+    mehr->setText(tr("Erweitert"));
+    mehr->setCheckable(true);
+    mehr->setAutoRaise(true);
+    mehr->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    mehr->setArrowType(Qt::RightArrow);
+    form->addRow(mehr);
+    m_erweitert = new QWidget(m_hochladen);
+    auto *ef = new QFormLayout(m_erweitert);
+    ef->setContentsMargins(0, 0, 0, 0);
+    ef->addRow(tr("Port"), m_port);
+    ef->addRow(tr("Schlüsseldatei"), m_schluesselZeile);
+    ef->addRow(tr("Identität"), hostZeile);
+    m_vomServer = new QPushButton(tr("Vom Server nehmen …"), m_erweitert);
+    m_vomServer->setToolTip(tr("Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server."));
+    ef->addRow(QString(), m_vomServer);
+    m_erweitert->setVisible(false);
+    form->addRow(m_erweitert);
+    connect(mehr, &QToolButton::toggled, this, [this, mehr](bool an) {
+        m_erweitert->setVisible(an);
+        mehr->setArrowType(an ? Qt::DownArrow : Qt::RightArrow);
+    });
     l->addWidget(m_hochladen);
 
     QString grund;
@@ -164,6 +202,14 @@ QWidget *HtmlExportDialog::baueHochladen()
         if (!p.isEmpty())
             m_schluessel->setText(p);
     });
+    connect(m_ansehen, &QPushButton::clicked, this,
+            [this] { QDesktopServices::openUrl(QUrl(uploadWebadresse(zugang(), QString::fromStdString(m_v.titel)))); });
+    connect(m_linkKopieren, &QPushButton::clicked, this, [this] {
+        QApplication::clipboard()->setText(uploadWebadresse(zugang(), QString::fromStdString(m_v.titel)));
+        m_hochladenStand->setText(tr("Link kopiert."));
+    });
+    connect(m_webadresse, &QLineEdit::textChanged, this, &HtmlExportDialog::aktualisiereHochladen);
+    connect(m_vomServer, &QPushButton::clicked, this, &HtmlExportDialog::nimmVomServer);
     for (QLineEdit *e : {m_server, m_benutzer, m_verzeichnis, m_schluessel})
         connect(e, &QLineEdit::editingFinished, this, &HtmlExportDialog::aktualisiereHochladen);
     connect(m_protokoll, &QComboBox::currentIndexChanged, this, &HtmlExportDialog::aktualisiereHochladen);
@@ -207,6 +253,7 @@ void HtmlExportDialog::ladeHochladen(bool, bool an, const UploadZugang &z)
     m_verzeichnis->setText(z.verzeichnis);
     m_anhaengen->setChecked(z.veranstaltungAnhaengen);
     m_schluessel->setText(z.schluesseldatei);
+    m_webadresse->setText(z.webadresse);
 }
 
 UploadZugang HtmlExportDialog::zugang() const
@@ -218,6 +265,7 @@ UploadZugang HtmlExportDialog::zugang() const
     z.benutzer = m_benutzer->text().trimmed();
     z.verzeichnis = m_verzeichnis->text().trimmed();
     z.veranstaltungAnhaengen = m_anhaengen->isChecked();
+    z.webadresse = m_webadresse->text().trimmed();
     if (z.protokoll == UploadProtokoll::Sftp)
         z.schluesseldatei = m_schluessel->text().trimmed();
     return z;
@@ -252,6 +300,11 @@ void HtmlExportDialog::aktualisiereHochladen()
                                               : tr("Ziel: %1 %2:%3")
                                                     .arg(uploadProtokollName(z.protokoll), z.server,
                                                          ziel.isEmpty() ? tr("(Anmeldeverzeichnis)") : ziel));
+    const QString adresse = uploadWebadresse(z, QString::fromStdString(m_v.titel));
+    m_ansehen->setEnabled(!adresse.isEmpty());
+    m_linkKopieren->setEnabled(!adresse.isEmpty());
+    m_ansehen->setToolTip(adresse);
+    m_linkKopieren->setToolTip(adresse);
     zeigeHostschluessel();
 }
 
@@ -294,6 +347,9 @@ void HtmlExportDialog::setzeBeschaeftigt(bool an, const QString &text)
         m_abbrechenAktion = {};
     m_exportieren->setEnabled(!an);
     m_testen->setEnabled(!an);
+    m_vomServer->setEnabled(!an);
+    if (!an)
+        m_laedtHoch = false;
     m_abbrechen->setVisible(an);
     m_hochladenStand->setText(text);
 }
@@ -402,9 +458,10 @@ void HtmlExportDialog::pruefeAnmeldung()
     setzeBeschaeftigt(true, tr("Verbinde mit %1 …").arg(z.server));
     m_abbrechenAktion = [transport] { transport->abbrechen(); };
     imHintergrund(
-        [transport] {
+        [transport, verzeichnis = uploadZielverzeichnis(z, QString::fromStdString(m_v.titel))] {
             UploadFehler f;
-            transport->verbinde(f);
+            if (transport->verbinde(f))
+                pruefeSchreibrecht(*transport, verzeichnis, f);
             return f;
         },
         [this, z, fp](const UploadFehler &f) {
@@ -412,8 +469,8 @@ void HtmlExportDialog::pruefeAnmeldung()
             if (!f) {
                 const QString ziel = uploadZielverzeichnis(z, QString::fromStdString(m_v.titel));
                 m_hochladenStand->setText(tr("Verbindung in Ordnung."));
-                m_bericht->setHtml(normal(tr("Verbindung und Anmeldung bei %1 in Ordnung (%2). Zielverzeichnis: %3 – "
-                                             "es wird beim ersten Hochladen angelegt, falls es fehlt.")
+                m_bericht->setHtml(normal(tr("Verbindung, Anmeldung und Schreibrecht bei %1 in Ordnung (%2). "
+                                             "Zielverzeichnis: %3.")
                                               .arg(z.server, uploadProtokollName(z.protokoll),
                                                    ziel.isEmpty() ? tr("Anmeldeverzeichnis") : ziel)));
                 return;
@@ -422,13 +479,50 @@ void HtmlExportDialog::pruefeAnmeldung()
                 holeUndBestaetigeHostschluessel(fp, [this] { pruefeAnmeldung(); });
                 return;
             }
-            m_hochladenStand->setText(tr("Verbindung gescheitert."));
-            m_bericht->setHtml(rot(f.text));
+            const bool schreiben = f.art == UploadFehler::Art::Datei;
+            m_hochladenStand->setText(schreiben ? tr("Kein Schreibrecht.") : tr("Verbindung gescheitert."));
+            m_bericht->setHtml(rot(schreiben ? tr("Die Anmeldung klappt, aber im Zielverzeichnis lässt sich nichts ablegen. "
+                                                  "Bitte das Zielverzeichnis prüfen. %1")
+                                                   .arg(kernText(f.text))
+                                             : kernText(f.text)));
         });
 #endif
 }
 
-void HtmlExportDialog::starteHochladen(const QString &ordner)
+void HtmlExportDialog::nimmVomServer()
+{
+    if (m_beschaeftigt)
+        return;
+    const QString titel = tr("Vom Server nehmen");
+    const QString text = tr("Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien "
+                            "im Zielordner auf diesem Rechner bleiben. Das automatische Aktualisieren wird ausgeschaltet.");
+    if (exportErsatz().rueckfrage ? !exportErsatz().rueckfrage(titel, text)
+                                  : Systemmeldung::question(this, titel, text) != QMessageBox::Yes)
+        return;
+    merkeKennwort();
+    m_live->setChecked(false);
+    ExportEinstellungen e;
+    e.ordner = zielordner();
+    e.hochladen = true;
+    e.upload = zugang();
+    const std::shared_ptr<ServerZiel> ziel = std::dynamic_pointer_cast<ServerZiel>(exportZiel(m_v, e));
+    if (!ziel)
+        return;
+    setzeBeschaeftigt(true, tr("Entferne die Seiten von %1 …").arg(ziel->beschreibung()));
+    m_abbrechenAktion = [ziel] { ziel->abbrechen(); };
+    imHintergrund([ziel, ordner = e.ordner] { return ziel->nimmVomServer(ordner); },
+                  [this, ziel](const UploadAbgleich &a) {
+                      setzeBeschaeftigt(false, {});
+                      if (a.fehler)
+                          m_bericht->setHtml(rot(tr("Entfernen gescheitert: %1").arg(kernText(a.fehler.text))));
+                      else if (a.entfernt.isEmpty())
+                          m_bericht->setHtml(normal(tr("Von hier aus wurde dort noch nichts hochgeladen.")));
+                      else
+                          m_bericht->setHtml(normal(tr("%1 Dateien von %2 entfernt.").arg(a.entfernt.size()).arg(ziel->beschreibung())));
+                  });
+}
+
+void HtmlExportDialog::starteHochladen(const QString &ordner, bool ueberschreiben)
 {
     const UploadZugang z = zugang();
     merkeKennwort();
@@ -446,10 +540,12 @@ void HtmlExportDialog::starteHochladen(const QString &ordner)
     const std::shared_ptr<ServerZiel> ziel = std::dynamic_pointer_cast<ServerZiel>(exportZiel(m_v, e));
     if (!ziel)
         return;
+    ziel->setzeUeberschreiben(ueberschreiben);
     const HtmlExportErgebnis lokal = m_ergebnis;
     const QString fpVorher = z.protokoll == UploadProtokoll::Sftp ? bestaetigterHostschluessel(z.server, z.portOderVorgabe())
                                                                  : QString();
     setzeBeschaeftigt(true, tr("Lade hoch nach %1 …").arg(ziel->beschreibung()));
+    m_laedtHoch = true;
     m_abbrechenAktion = [ziel] { ziel->abbrechen(); };
     imHintergrund([ziel, ordner, lokal] { return ziel->gleicheAb(ordner, lokal); },
                   [this, ziel, ordner, fpVorher](const UploadAbgleich &a) {
@@ -457,6 +553,12 @@ void HtmlExportDialog::starteHochladen(const QString &ordner)
                       m_ergebnis.server = ziel->beschreibung();
                       m_ergebnis.hochgeladen = a.hochgeladen;
                       m_ergebnis.serverEntfernt = a.entfernt;
+                      HtmlExportErgebnis lauf = m_ergebnis;
+                      lauf.ok = lauf.ok && !a.fehler;
+                      merkeExport(m_v.kennung, lauf,
+                                  a.fehler ? tr("Hochladen nach %1 gescheitert: %2").arg(ziel->beschreibung(), kernText(a.fehler.text))
+                                           : tr("von Hand hochgeladen nach %1").arg(ziel->beschreibung()));
+                      zeigeLiveStand();
                       if (!a.fehler) {
                           m_hochladenStand->setText(tr("Hochgeladen."));
                           m_bericht->append(normal(tr("Hochgeladen nach %1: %2 Dateien übertragen, %3 auf dem Server "
@@ -474,6 +576,26 @@ void HtmlExportDialog::starteHochladen(const QString &ordner)
                       m_bericht->append(rot(text));
                       if (a.fehler.art == UploadFehler::Art::HostschluesselGeaendert)
                           holeUndBestaetigeHostschluessel(fpVorher, [this, ordner] { starteHochladen(ordner); });
+                      if (a.fehler.art == UploadFehler::Art::FremderInhalt) {
+                          const QString titel = tr("Zielverzeichnis gehört nicht zu diesem Export");
+                          const QString frage = kernText(a.fehler.text) + QStringLiteral("\n\n")
+                                                + tr("Trotzdem überschreiben? Gleichnamige Dateien dort (z. B. index.html) gehen verloren.");
+                          bool ja = false;
+                          if (exportErsatz().rueckfrage) {
+                              ja = exportErsatz().rueckfrage(titel, frage);
+                          } else {
+                              QMessageBox box(QMessageBox::Warning, titel, frage, QMessageBox::NoButton, this);
+                              QPushButton *jaKnopf = box.addButton(tr("Trotzdem überschreiben"), QMessageBox::DestructiveRole);
+                              QPushButton *nein = box.addButton(tr("Abbrechen"), QMessageBox::RejectRole);
+                              box.setDefaultButton(nein);
+                              box.setEscapeButton(nein);
+                              alsSheet(&box);
+                              Systemmeldung::zeige(box, titel);
+                              ja = box.clickedButton() == jaKnopf;
+                          }
+                          if (ja)
+                              starteHochladen(ordner, true);
+                      }
                   });
 }
 
