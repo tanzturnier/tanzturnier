@@ -14,6 +14,7 @@
 #include <QPageLayout>
 #include <QPagedPaintDevice>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPrinter>
 #include <QPdfWriter>
 
@@ -697,6 +698,59 @@ QPageLayout freiesLayout(const Dokument &d)
                        QMarginsF(0, 0, 0, 0), QPageLayout::Millimeter);
 }
 
+// Ziffern nach Maß (Ziffernmass): Umriss jeder Ziffer aus der Schrift, einzeln
+// auf Höhe und Breite gebracht. Als Fläche statt Text, damit die Millimeter
+// auch ohne Arial Narrow am Rechner stimmen.
+void zeichneZiffern(QPainter &p, const FreiesFeld &f, const QRectF &r, double mm, const QColor &farbe)
+{
+    const Ziffernmass &z = f.ziffern;
+    QFont schrift;
+    schrift.setFamilies({QStringLiteral("Arial Narrow"), QStringLiteral("Arial"), QStringLiteral("Helvetica"),
+                         QStringLiteral("Liberation Sans Narrow"), QStringLiteral("Liberation Sans"),
+                         QStringLiteral("Nimbus Sans")});
+    schrift.setStyleHint(QFont::SansSerif);
+    schrift.setBold(true);
+    schrift.setPixelSize(500);
+    schrift.setHintingPreference(QFont::PreferNoHinting);
+    auto umriss = [&](QChar c) {
+        QPainterPath w;
+        w.addText(0, 0, schrift, QString(c));
+        return w;
+    };
+    const double acht = umriss(QLatin1Char('8')).boundingRect().width();
+    if (acht <= 0)
+        return;
+    QList<QPainterPath> pfade;
+    QList<double> breiten;
+    double summe = 0;
+    for (const QChar c : f.text) {
+        const QPainterPath w = umriss(c);
+        const bool schmal = c == QLatin1Char('1') || c == QLatin1Char('7');
+        const double b = std::clamp(w.boundingRect().width() / acht * z.breite, schmal ? z.schmalMin : z.breiteMin,
+                                    z.breiteMax);
+        pfade << w;
+        breiten << b;
+        summe += b;
+    }
+    const double platz = r.width() / mm;
+    const double luecken = static_cast<double>(std::max<qsizetype>(1, pfade.size() - 1));
+    const double abstand = pfade.size() < 2 ? 0 : std::clamp((platz - summe) / luecken, z.abstandMin, z.abstand);
+    const double stauchung = std::min(1.0, (platz - abstand * luecken) / summe);
+    double x = r.center().x() - (summe * stauchung + abstand * static_cast<double>(pfade.size() - 1)) * mm / 2;
+    const double y = r.center().y() - z.hoehe * mm / 2;
+    for (qsizetype i = 0; i < pfade.size(); ++i) {
+        const QRectF u = pfade[i].boundingRect();
+        const double b = breiten[i] * stauchung * mm;
+        if (u.width() <= 0 || u.height() <= 0)
+            continue;
+        const QTransform t = QTransform::fromTranslate(x, y)
+                                 .scale(b / u.width(), z.hoehe * mm / u.height())
+                                 .translate(-u.x(), -u.y());
+        p.fillPath(t.map(pfade[i]), farbe);
+        x += b + abstand * mm;
+    }
+}
+
 // Ein frei gesetztes Feld; `mm` = Gerätepunkte je Millimeter. Felder mit
 // Schriftgröße 0 werden so groß gesetzt, wie Breite und Höhe es erlauben.
 void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &geraet)
@@ -767,6 +821,10 @@ void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &gera
     }
     if (f.text.isEmpty())
         return;
+    if (f.ziffern.hoehe > 0) {
+        zeichneZiffern(p, f, r, mm, farbe);
+        return;
+    }
     QFont schrift = druckintern::druckschrift(f.schrift);
     schrift.setBold(f.fett);
     schrift.setItalic(f.kursiv);

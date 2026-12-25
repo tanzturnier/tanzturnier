@@ -303,6 +303,166 @@
         <source>Wertungsrichter</source>
         <translation>adjudicator</translation>
     </message>
+    <message>
+        <source>anwesend</source>
+        <translation>present</translation>
+    </message>
+    <message>
+        <source>fehlt entschuldigt</source>
+        <translation>absent, excused</translation>
+    </message>
+    <message>
+        <source>nicht erschienen</source>
+        <translation>did not appear</translation>
+    </message>
+    <message>
+        <source>zurückgezogen</source>
+        <translation>withdrawn</translation>
+    </message>
+    <message>
+        <source>disqualifiziert</source>
+        <translation>disqualified</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat keine WDSF-Nummer. Sie steht in den Turnierdaten.</source>
+        <translation>The competition has no WDSF number. It is part of the competition data.</translation>
+    </message>
+    <message>
+        <source>Das Turnier ist mit einem anderen kombiniert. Die Schnittstelle der WDSF kennt nur getrennte Wettbewerbe.</source>
+        <translation>The competition is combined with another one. The WDSF interface only knows separate competitions.</translation>
+    </message>
+    <message>
+        <source>Zu diesem Turnier fehlen die Kennungen der WDSF. Bitte zuerst „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ mit Offiziellen und Startliste ausführen.</source>
+        <translation>The WDSF identifiers for this competition are missing. Please first run “WDSF: import officials, start list and results …” with officials and start list.</translation>
+    </message>
+    <message>
+        <source>Die Kennungen der WDSF gehören zum Wettbewerb %1, das Turnier trägt die Nummer %2. Bitte Offizielle und Startliste neu übernehmen.</source>
+        <translation>The WDSF identifiers belong to competition %1, but the competition carries the number %2. Please take over officials and starting list again.</translation>
+    </message>
+    <message>
+        <source>%1: wird nicht gesendet, die WDSF führt diese Runde nicht.</source>
+        <translation>%1: is not sent, the WDSF does not keep this round.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat mehr als eine Endrunde. Die Schnittstelle der WDSF kennt nur eine.</source>
+        <translation>The competition has more than one final. The WDSF interface only knows one.</translation>
+    </message>
+    <message>
+        <source>%1: noch nicht vollständig gewertet, wird nicht gesendet.</source>
+        <translation>%1: not completely scored yet, is not sent.</translation>
+    </message>
+    <message>
+        <source>%1: Es sind nur Kreuzsummen erfasst. Die WDSF verlangt die Kreuze jedes Wertungsrichters.</source>
+        <translation>%1: Only mark totals have been entered. The WDSF requires the marks of each adjudicator.</translation>
+    </message>
+    <message>
+        <source>%1: wird erst gesendet, wenn die nächste Runde angelegt ist.</source>
+        <translation>%1: is only sent once the next round has been created.</translation>
+    </message>
+    <message>
+        <source>Das Turnier hat mehr als neun Runden vor der Endrunde. Die WDSF kennt dafür keinen Namen.</source>
+        <translation>The competition has more than nine rounds before the final. The WDSF has no name for that.</translation>
+    </message>
+    <message>
+        <source>Den Tanz „%1“ kann das Programm keinem Namen der WDSF zuordnen.</source>
+        <translation>The program cannot assign the dance “%1” to any WDSF name.</translation>
+    </message>
+    <message>
+        <source>Es gibt noch keine vollständig gewertete Runde.</source>
+        <translation>There is no completely scored round yet.</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 ist bei der WDSF für diesen Wettbewerb nicht gemeldet oder noch nicht zugeordnet.</source>
+        <translation>Adjudicator %1 is not registered with the WDSF for this competition or has not been assigned yet.</translation>
+    </message>
+    <message>
+        <source>Nach der letzten Runde ist noch nicht entschieden, wer weiterkommt. Ihre Paare werden ohne Platz gesendet.</source>
+        <translation>After the last round it is not yet decided who advances. Its couples are sent without a place.</translation>
+    </message>
+    <message>
+        <source>Die Komponente „%1“ der absoluten Wertung kann das Programm der WDSF nicht zuordnen.</source>
+        <translation>The program cannot assign the component “%1” of the absolute judging system to the WDSF.</translation>
+    </message>
+    <message>
+        <source>%1: Es gibt Abzüge der Chairperson, sie ist aber keinem Offiziellen der WDSF zugeordnet.</source>
+        <translation>%1: There are reductions by the Chairperson, but the Chairperson is not assigned to any WDSF official.</translation>
+    </message>
+    <message>
+        <source>Abzüge der Chairperson gehen als eigene Wertung mit ihrer Kennung mit. Bitte auf der Seite der WDSF nachsehen.</source>
+        <translation>Reductions by the Chairperson are sent as a separate score with the Chairperson&apos;s identifier. Please check them on the WDSF website.</translation>
+    </message>
+    <message>
+        <source>Disqualifizierte Paare: Die WDSF löscht mit diesem Status Platz und Wertungen des Paares. Welchen Platz sie dort bekommen, beschreibt die Schnittstelle nicht.</source>
+        <translation>Disqualified couples: with this status the WDSF deletes the couple&apos;s place and scores. The interface does not describe which place they get there.</translation>
+    </message>
+    <message>
+        <source>%1 ist gemeldet, steht aber in keiner Runde; wird nicht gesendet.</source>
+        <translation>%1 is entered but is not in any round; is not sent.</translation>
+    </message>
+    <message>
+        <source>%1 hat bei der WDSF keine Kennung in diesem Wettbewerb. Bitte dort melden und die Startliste neu übernehmen.</source>
+        <translation>%1 has no WDSF identifier in this competition. Please register the starter there and take over the starting list again.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) hat bei der WDSF keine Kennung in diesem Wettbewerb; wird nicht gesendet.</source>
+        <translation>%1 (%2) has no WDSF identifier in this competition; is not sent.</translation>
+    </message>
+    <message>
+        <source>%1 teilt sich die Kennung der WDSF mit einem anderen Starter. Bitte die Startliste neu übernehmen.</source>
+        <translation>%1 shares its WDSF identifier with another starter. Please take over the starting list again.</translation>
+    </message>
+    <message>
+        <source>%1 (gesetzt)</source>
+        <translation>%1 (seeded)</translation>
+    </message>
+    <message>
+        <source>%1 ist in der Endrunde ausgefallen; gesendet werden ab dann die letzten Plätze, wie das Programm sie rechnet.</source>
+        <translation>%1 dropped out during the final; from then on the last places are sent, as calculated by the program.</translation>
+    </message>
+    <message>
+        <source>%1 ist in Runde %2 ausgefallen; für die Tänze ab dann werden keine Wertungen gesendet.</source>
+        <translation>%1 dropped out in round %2; no scores are sent for the dances from then on.</translation>
+    </message>
+    <message>
+        <source>Die Wertung „L“ (Lift) kennt die Schnittstelle nicht; gesendet wird der letzte Platz, wie das Programm ihn rechnet.</source>
+        <translation>The interface does not know the score “L” (lift); the last place is sent, as calculated by the program.</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2, Runden %3</source>
+        <translation>%1: place %2, rounds %3</translation>
+    </message>
+    <message>
+        <source>%1: noch ohne Platz, Runden %2</source>
+        <translation>%1: no place yet, rounds %2</translation>
+    </message>
+    <message>
+        <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
+        <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
+    </message>
+    <message>
+        <source>die WDSF führt keine Endrunde</source>
+        <translation>the WDSF has no final</translation>
+    </message>
+    <message>
+        <source>die Endrunde ist nicht übernommen</source>
+        <translation>the final was not imported</translation>
+    </message>
+    <message>
+        <source>in der Endrunde fehlen Wertungen</source>
+        <translation>marks are missing in the final</translation>
+    </message>
+    <message>
+        <source>%1 ist hier nicht gemeldet</source>
+        <translation>%1 is not registered here</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter fehlen in der Liste der Offiziellen</source>
+        <translation>adjudicators are missing in the list of officials</translation>
+    </message>
+    <message>
+        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Bitte im Reiter „Ablauf“ prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.</source>
+        <translation>No complete final result (%1); the competition stays open. Please check it on the “Procedure” tab, add missing marks or record the withdrawal and complete the competition there.</translation>
+    </message>
 </context>
 <context>
     <name>Kern</name>
@@ -4890,6 +5050,18 @@
         <source>%1: angelegte Runde trotz abweichendem Starterfeld unverändert beibehalten.</source>
         <translation>%1: existing round kept unchanged despite a different field.</translation>
     </message>
+    <message>
+        <source>Diese Veranstaltung wird schon von einem anderen Rechner aus ins Netz gestellt. Damit sich die Rechner nicht gegenseitig überschreiben, wurde nichts übertragen.</source>
+        <translation>This event is already being published from another computer. Nothing was transferred, so that the computers do not overwrite each other.</translation>
+    </message>
+    <message>
+        <source>Im Zielverzeichnis liegt eine andere Veranstaltung. Damit sie erhalten bleibt, wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
+        <translation>The target directory contains another event. Nothing was transferred, so that it is preserved. Please choose a separate directory.</translation>
+    </message>
+    <message>
+        <source>Im Zielverzeichnis liegt schon eine index.html, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
+        <translation>The target directory already contains an index.html that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -8033,9 +8205,10 @@ Who decided to undo this? (name)</translation>
         <source>Ersatzwertungsrichter einsetzen (Entscheidung der Chairperson, %1)</source>
         <translation>Appoint substitute adjudicator (decision of the Chairperson, %1)</translation>
     </message>
-</context>
-<context>
-    <name>tz::ZettelLeiste</name>
+    <message>
+        <source>Eingabe am letzten Feld = Zettel übernehmen, wenn er stimmt · %1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
+        <translation>Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page down/up = browse sheets · %1→ = Next</translation>
+    </message>
     <message>
         <source>Start der Runde melden</source>
         <translation>Report start of round</translation>
@@ -8065,8 +8238,24 @@ Who decided to undo this? (name)</translation>
         <translation>Switch</translation>
     </message>
     <message>
+        <source>Seite des gedruckten Zettels (15 Startnummern je Seite)</source>
+        <translation>Page of the printed sheet (15 start numbers per page)</translation>
+    </message>
+    <message>
+        <source>Kreuzsummen der Paare</source>
+        <translation>Mark totals of the couples</translation>
+    </message>
+    <message>
         <source>Vermerk entfernen …</source>
         <translation>Remove note …</translation>
+    </message>
+    <message>
+        <source>Keine gültige Kreuzsumme: erlaubt sind 0 bis %1.</source>
+        <translation>Not a valid mark total: 0 to %1 is allowed.</translation>
+    </message>
+    <message>
+        <source>Nr. %1:</source>
+        <translation>No. %1:</translation>
     </message>
     <message>
         <source>Der Vermerk wegen Schrittbegrenzung für Nr. %1 wird entfernt.</source>
@@ -8097,6 +8286,14 @@ Dance-off or tied place is decided by: %2 (%3).
 Has %2 ordered a dance-off?</translation>
     </message>
     <message>
+        <source>&amp;Stichrunde ansetzen</source>
+        <translation>&amp;Schedule dance-off</translation>
+    </message>
+    <message>
+        <source>&amp;Platz bleibt geteilt</source>
+        <translation>&amp;Place stays tied</translation>
+    </message>
+    <message>
         <source>Abbrechen</source>
         <translation>Cancel</translation>
     </message>
@@ -8109,52 +8306,12 @@ Has %2 ordered a dance-off?</translation>
         <translation>Goes back one step. Draw and marks are kept.</translation>
     </message>
     <message>
-        <source>Aufnehmen</source>
-        <translation>Add</translation>
-    </message>
-    <message>
-        <source>Aus dem Gericht nehmen</source>
-        <translation>Remove from panel</translation>
-    </message>
-    <message>
-        <source>Ersatz einsetzen</source>
-        <translation>Appoint replacement</translation>
-    </message>
-    <message>
-        <source>Trotzdem einsetzen</source>
-        <translation>Appoint anyway</translation>
-    </message>
-    <message>
-        <source>&amp;Stichrunde ansetzen</source>
-        <translation>&amp;Schedule dance-off</translation>
-    </message>
-    <message>
-        <source>&amp;Platz bleibt geteilt</source>
-        <translation>&amp;Place stays tied</translation>
-    </message>
-    <message>
-        <source>Eingabe am letzten Feld = Zettel übernehmen, wenn er stimmt · %1Eingabe = Zettel fertig, nächster Wertungsrichter · Bild ab/auf = Zettel blättern · %1→ = Weiter</source>
-        <translation>Enter in the last field = accept the sheet if it is correct · %1Enter = sheet done, next adjudicator · Page down/up = browse sheets · %1→ = Next</translation>
-    </message>
-    <message>
-        <source>Seite des gedruckten Zettels (15 Startnummern je Seite)</source>
-        <translation>Page of the printed sheet (15 start numbers per page)</translation>
-    </message>
-    <message>
-        <source>Kreuzsummen der Paare</source>
-        <translation>Mark totals of the couples</translation>
-    </message>
-    <message>
-        <source>Keine gültige Kreuzsumme: erlaubt sind 0 bis %1.</source>
-        <translation>Not a valid mark total: 0 to %1 is allowed.</translation>
-    </message>
-    <message>
-        <source>Nr. %1:</source>
-        <translation>No. %1:</translation>
-    </message>
-    <message>
         <source>Rundenunterlagen (alles)</source>
         <translation>Round documents (all)</translation>
+    </message>
+    <message>
+        <source>Aufnehmen</source>
+        <translation>Add</translation>
     </message>
     <message>
         <source>x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz · Rücktaste = letzte Eingabe zurück
@@ -8187,6 +8344,18 @@ Enter = next field without change · arrow keys move freely</translation>
     <message>
         <source>⚠ Noch nicht übernommen, Kreuzzahl weicht ab: %1. Steht es so auf dem Papier, übernimmt %2Eingabe den Zettel.</source>
         <translation>⚠ Not accepted yet, number of marks differs: %1. If the paper says the same, %2Enter accepts the sheet.</translation>
+    </message>
+    <message>
+        <source>Aus dem Gericht nehmen</source>
+        <translation>Remove from panel</translation>
+    </message>
+    <message>
+        <source>Ersatz einsetzen</source>
+        <translation>Appoint replacement</translation>
+    </message>
+    <message>
+        <source>Trotzdem einsetzen</source>
+        <translation>Appoint anyway</translation>
     </message>
     <message>
         <source>Schnitt prüfen</source>
@@ -11536,6 +11705,62 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <source>weiter zum nächsten Feld; am letzten Feld: Zettel übernehmen, wenn Kreuzzahl bzw. Plätze stimmen, und zum nächsten Wertungsrichter</source>
         <translation>next field; in the last field: accept the sheet if the marks or places are correct, and go to the next adjudicator</translation>
     </message>
+    <message>
+        <source>WDSF: Ergebnisse &amp;hochladen …</source>
+        <translation>WDSF: &amp;Upload results …</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen.</source>
+        <translation>Please first select the competition on the left whose results should go to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Jetzt aktualisieren</source>
+        <translation>Update now</translation>
+    </message>
+    <message>
+        <source>Im Internet ansehen</source>
+        <translation>View online</translation>
+    </message>
+    <message>
+        <source>Link kopieren</source>
+        <translation>Copy link</translation>
+    </message>
+    <message>
+        <source>Einstellungen …</source>
+        <translation>Settings …</translation>
+    </message>
+    <message>
+        <source>Webseiten: werden aktualisiert …</source>
+        <translation>Web pages: updating …</translation>
+    </message>
+    <message>
+        <source>Webseiten: nicht aktualisiert!</source>
+        <translation>Web pages: not updated!</translation>
+    </message>
+    <message>
+        <source>Webseiten: nicht im Netz!</source>
+        <translation>Web pages: not online!</translation>
+    </message>
+    <message>
+        <source>Webseiten: im Netz noch Stand %1!</source>
+        <translation>Web pages: online version still from %1!</translation>
+    </message>
+    <message>
+        <source>Webseiten: noch kein Export</source>
+        <translation>Web pages: not exported yet</translation>
+    </message>
+    <message>
+        <source>Im Netz: Stand %1</source>
+        <translation>Online: as of %1</translation>
+    </message>
+    <message>
+        <source>Webseiten: Stand %1</source>
+        <translation>Web pages: as of %1</translation>
+    </message>
+    <message>
+        <source>Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.</source>
+        <translation>Saved. The web pages are not updated automatically from this copy; if needed, switch this on under “Export results as web pages …”.</translation>
+    </message>
 </context>
 <context>
     <name>tz::HtmlExportDialog</name>
@@ -11684,14 +11909,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Automatic</translation>
     </message>
     <message>
-        <source>Nach jeder Runde automatisch exportieren</source>
-        <translation>Export automatically after every round</translation>
-    </message>
-    <message>
-        <source>Exportiert nach jeder entschiedenen Runde, nach dem Endrundenergebnis und beim Abschluss das Turnier mit diesen Einstellungen in den Zielordner (nur geänderte Seiten). Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner.</source>
-        <translation>Exports the competition with these settings to the destination folder after every decided round, after the result of the final and on completion (changed pages only). Nothing appears that a manual export would not show as well. Applies to this event on this computer.</translation>
-    </message>
-    <message>
         <source>Eigenes Layout</source>
         <translation>Custom layout</translation>
     </message>
@@ -11796,10 +12013,6 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Only possible once the event has been saved.</translation>
     </message>
     <message>
-        <source>Eingeschaltet für diese Veranstaltung auf diesem Rechner.</source>
-        <translation>Switched on for this event on this computer.</translation>
-    </message>
-    <message>
         <source>Zuletzt: %1</source>
         <translation>Last: %1</translation>
     </message>
@@ -11842,10 +12055,6 @@ Other files are left alone, but files with the same name (e.g. index.html) are o
     <message>
         <source>Fehler:</source>
         <translation>Error:</translation>
-    </message>
-    <message>
-        <source>Lädt den Export nach dem Schreiben in den Zielordner auf den Webserver des Vereins. Übertragen werden nur geänderte Dateien; nicht mehr erzeugte eigene Dateien werden auf dem Server entfernt, fremde bleiben unberührt. Gilt auch für den automatischen Export nach jeder Runde.</source>
-        <translation>After writing to the destination folder, uploads the export to the club&apos;s web server. Only changed files are transferred; the program&apos;s own files that are no longer generated are removed from the server, other files are left alone. Also applies to the automatic export after every round.</translation>
     </message>
     <message>
         <source>Nach dem Export hochladen</source>
@@ -11914,10 +12123,6 @@ Other files are left alone, but files with the same name (e.g. index.html) are o
     <message>
         <source>Zielverzeichnis</source>
         <translation>Destination directory</translation>
-    </message>
-    <message>
-        <source>Veranstaltungsname an Verzeichnis anhängen</source>
-        <translation>Append event name to directory</translation>
     </message>
     <message>
         <source>Vergessen …</source>
@@ -12070,10 +12275,6 @@ Only accept the new key if your provider has confirmed the change.</translation>
         <translation>Connection OK.</translation>
     </message>
     <message>
-        <source>Verbindung und Anmeldung bei %1 in Ordnung (%2). Zielverzeichnis: %3 – es wird beim ersten Hochladen angelegt, falls es fehlt.</source>
-        <translation>Connection and login at %1 OK (%2). Destination directory: %3 – it is created on the first upload if it does not exist.</translation>
-    </message>
-    <message>
         <source>Anmeldeverzeichnis</source>
         <translation>Login directory</translation>
     </message>
@@ -12104,6 +12305,162 @@ Only accept the new key if your provider has confirmed the change.</translation>
     <message>
         <source>%1 Dateien nicht übertragen; der nächste Export holt sie nach.</source>
         <translation>%1 files not transferred; the next export catches up on them.</translation>
+    </message>
+    <message>
+        <source>Endergebnis erst nach Abschluss des Turniers zeigen (nach der Siegerehrung)</source>
+        <translation>Show the final result only once the competition is closed (after the award ceremony)</translation>
+    </message>
+    <message>
+        <source>Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde läuft. Ausgeschaltet erscheint das Ergebnis, sobald die Endrunde ausgewertet ist.</source>
+        <translation>Until the competition is closed, the pages only say that the final is in progress. When switched off, the result appears as soon as the final has been evaluated.</translation>
+    </message>
+    <message>
+        <source>In Suchmaschinen auffindbar</source>
+        <translation>Can be found in search engines</translation>
+    </message>
+    <message>
+        <source>Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf.</source>
+        <translation>When switched off, the pages ask search engines not to index them, so couples’ names do not stay in search results.</translation>
+    </message>
+    <message>
+        <source>Webseiten automatisch aktuell halten</source>
+        <translation>Keep web pages up to date automatically</translation>
+    </message>
+    <message>
+        <source>Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein Export von Hand nicht auch zeigen würde. Gilt für diese Veranstaltung auf diesem Rechner.</source>
+        <translation>Exports after every decided round and when the competition is closed, and shortly after corrections and changes to the start list. Only changed pages are written; if “Upload after export” is switched on, they go online right away. Nothing appears that a manual export would not show as well. Applies to this event on this computer.</translation>
+    </message>
+    <message>
+        <source>Exportieren und hochladen</source>
+        <translation>Export and upload</translation>
+    </message>
+    <message>
+        <source>Hochladen läuft</source>
+        <translation>Upload in progress</translation>
+    </message>
+    <message>
+        <source>Die Seiten werden noch hochgeladen. Schließen bricht das ab; im Netz bliebe dann ein unvollständiger Stand, bis erneut hochgeladen wird.</source>
+        <translation>The pages are still being uploaded. Closing cancels this; the online version would then stay incomplete until the next upload.</translation>
+    </message>
+    <message>
+        <source>Trotzdem schließen</source>
+        <translation>Close anyway</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet für diese Veranstaltung auf diesem Rechner, mit Hochladen.</source>
+        <translation>Switched on for this event on this computer, with upload.</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet für diese Veranstaltung auf diesem Rechner, nur in den Zielordner (Hochladen: siehe Reiter „Hochladen“).</source>
+        <translation>Switched on for this event on this computer, target folder only (for uploading see the “Upload” tab).</translation>
+    </message>
+    <message>
+        <source>Seiten geschrieben, noch nicht im Netz.</source>
+        <translation>Pages written, not online yet.</translation>
+    </message>
+    <message>
+        <source>von Hand exportiert</source>
+        <translation>exported manually</translation>
+    </message>
+    <message>
+        <source>Export von Hand fehlgeschlagen</source>
+        <translation>manual export failed</translation>
+    </message>
+    <message>
+        <source>Lädt den Export nach dem Schreiben in den Zielordner auf den Webserver des Vereins. Die Zugangsdaten nennt der Anbieter der Vereinsseite, meist unter „FTP“ oder „SSH“. Bietet er beides an, nehmen Sie SFTP; steht dort nur „FTP“, nehmen Sie FTPES. Fremde Dateien auf dem Server bleiben unberührt. Gilt auch, wenn die Webseiten automatisch aktuell gehalten werden.</source>
+        <translation>Uploads the export to the club’s web server after writing it to the target folder. The provider of the club website lists the access data, usually under “FTP” or “SSH”. If both are offered, use SFTP; if only “FTP” is mentioned, use FTPES. Other files on the server are not touched. Also applies when the web pages are kept up to date automatically.</translation>
+    </message>
+    <message>
+        <source>Eigenes Unterverzeichnis für diese Veranstaltung (empfohlen)</source>
+        <translation>Separate subdirectory for this event (recommended)</translation>
+    </message>
+    <message>
+        <source>z. B. https://www.example.de/ergebnisse</source>
+        <translation>e.g. https://www.example.org/results</translation>
+    </message>
+    <message>
+        <source>Unter dieser Adresse ist das Zielverzeichnis im Internet zu sehen. Nur für „Ansehen“ und „Link kopieren“.</source>
+        <translation>The address at which the target directory can be seen online. Only used for “View” and “Copy link”.</translation>
+    </message>
+    <message>
+        <source>Ansehen</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <source>Link kopieren</source>
+        <translation>Copy link</translation>
+    </message>
+    <message>
+        <source>Adresse im Internet</source>
+        <translation>Web address</translation>
+    </message>
+    <message>
+        <source>Erweitert</source>
+        <translation>Advanced</translation>
+    </message>
+    <message>
+        <source>Vom Server nehmen …</source>
+        <translation>Remove from server …</translation>
+    </message>
+    <message>
+        <source>Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server.</source>
+        <translation>Removes the pages of this event that were uploaded from here from the server.</translation>
+    </message>
+    <message>
+        <source>Link kopiert.</source>
+        <translation>Link copied.</translation>
+    </message>
+    <message>
+        <source>Verbindung, Anmeldung und Schreibrecht bei %1 in Ordnung (%2). Zielverzeichnis: %3.</source>
+        <translation>Connection, login and write permission at %1 are fine (%2). Target directory: %3.</translation>
+    </message>
+    <message>
+        <source>Kein Schreibrecht.</source>
+        <translation>No write permission.</translation>
+    </message>
+    <message>
+        <source>Die Anmeldung klappt, aber im Zielverzeichnis lässt sich nichts ablegen. Bitte das Zielverzeichnis prüfen. %1</source>
+        <translation>Login works, but nothing can be stored in the target directory. Please check the target directory. %1</translation>
+    </message>
+    <message>
+        <source>Vom Server nehmen</source>
+        <translation>Remove from server</translation>
+    </message>
+    <message>
+        <source>Die Seiten dieser Veranstaltung vom Server entfernen? Alte Links führen danach ins Leere. Die Dateien im Zielordner auf diesem Rechner bleiben. Das automatische Aktualisieren wird ausgeschaltet.</source>
+        <translation>Remove the pages of this event from the server? Old links will no longer work. The files in the target folder on this computer remain. Automatic updating is switched off.</translation>
+    </message>
+    <message>
+        <source>Entferne die Seiten von %1 …</source>
+        <translation>Removing the pages from %1 …</translation>
+    </message>
+    <message>
+        <source>Entfernen gescheitert: %1</source>
+        <translation>Removal failed: %1</translation>
+    </message>
+    <message>
+        <source>Von hier aus wurde dort noch nichts hochgeladen.</source>
+        <translation>Nothing has been uploaded there from here yet.</translation>
+    </message>
+    <message>
+        <source>%1 Dateien von %2 entfernt.</source>
+        <translation>%1 files removed from %2.</translation>
+    </message>
+    <message>
+        <source>von Hand hochgeladen nach %1</source>
+        <translation>uploaded manually to %1</translation>
+    </message>
+    <message>
+        <source>Zielverzeichnis gehört nicht zu diesem Export</source>
+        <translation>Target directory does not belong to this export</translation>
+    </message>
+    <message>
+        <source>Trotzdem überschreiben? Gleichnamige Dateien dort (z. B. index.html) gehen verloren.</source>
+        <translation>Overwrite anyway? Files of the same name there (e.g. index.html) will be lost.</translation>
+    </message>
+    <message>
+        <source>Trotzdem überschreiben</source>
+        <translation>Overwrite anyway</translation>
     </message>
 </context>
 <context>
@@ -12644,8 +13001,34 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
         <translation>Fixed output (settings below)</translation>
     </message>
     <message>
-        <source>Feste Ausgabe</source>
-        <translation>Fixed output</translation>
+        <source>Feste Vorlage oder ein im Designer gestaltetes Layout.
+WDSF Kinder ist bei Juvenile I und II und Junior I Pflicht, WDSF Standard gilt ab Junior II.</source>
+        <translation>Fixed template or a layout made in the designer.
+WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard applies from Junior II.</translation>
+    </message>
+    <message>
+        <source>Standard – A5 quer, bis vier Ziffern</source>
+        <translation>Standard – A5 landscape, up to four digits</translation>
+    </message>
+    <message>
+        <source>WDSF Standard – A5 quer, zwei bis drei Ziffern</source>
+        <translation>WDSF Standard – A5 landscape, two to three digits</translation>
+    </message>
+    <message>
+        <source>WDSF Kinder – 17 × 13 cm, zwei bis drei Ziffern</source>
+        <translation>WDSF Children – 17 × 13 cm, two to three digits</translation>
+    </message>
+    <message>
+        <source>Formatfüllend – A5 oder A4 quer</source>
+        <translation>Full size – A5 or A4 landscape</translation>
+    </message>
+    <message>
+        <source>WDSF Standard mit Werbefläche – 21 × 18 cm</source>
+        <translation>WDSF Standard with advertising area – 21 × 18 cm</translation>
+    </message>
+    <message>
+        <source>WDSF Kinder mit Werbefläche – 17 × 15 cm</source>
+        <translation>WDSF Children with advertising area – 17 × 15 cm</translation>
     </message>
 </context>
 <context>
@@ -12748,6 +13131,18 @@ Click an object or insert one above. Dragging moves it, the handle at the bottom
     <message>
         <source>Automatischer Webseiten-Export fehlgeschlagen (%1, %2): %3</source>
         <translation>Automatic web page export failed (%1, %2): %3</translation>
+    </message>
+    <message>
+        <source>Die Webseiten werden noch aktualisiert. „Abbrechen“ lässt den alten Stand im Netz.</source>
+        <translation>The web pages are still being updated. “Cancel” leaves the old version online.</translation>
+    </message>
+    <message>
+        <source>ganze Veranstaltung</source>
+        <translation>whole event</translation>
+    </message>
+    <message>
+        <source>Neuer Versuch in %1 min.</source>
+        <translation>Next attempt in %1 min.</translation>
     </message>
 </context>
 <context>
@@ -15886,6 +16281,62 @@ Differences:
         <source>%1 Startnummern auf %2 Blatt</source>
         <translation>%1 start numbers on %2 sheets</translation>
     </message>
+    <message>
+        <source>zwei je A4-Blatt</source>
+        <translation>two per A4 sheet</translation>
+    </message>
+    <message>
+        <source>einzeln, Blatt in Kartengröße</source>
+        <translation>single, sheet in card size</translation>
+    </message>
+    <message>
+        <source>WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1</source>
+        <translation>WDSF: start numbers have two to three digits. Not permitted: %1</translation>
+    </message>
+    <message>
+        <source>%1 und %2 weitere</source>
+        <translation>%1 and %2 more</translation>
+    </message>
+    <message>
+        <source>Logo oder Banner für die Werbefläche der WDSF-Karten. Es wird ohne Verzerrung eingepasst und mit der Veranstaltung gespeichert.</source>
+        <translation>Logo or banner for the advertising area of the WDSF cards. It is fitted without distortion and saved with the event.</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Werbebild</source>
+        <translation>Advertising image</translation>
+    </message>
+    <message>
+        <source>Bild wählen</source>
+        <translation>Choose image</translation>
+    </message>
+    <message>
+        <source>Bilder (*.png *.jpg *.jpeg)</source>
+        <translation>Images (*.png *.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <source>Das Bild lässt sich nicht lesen.</source>
+        <translation>The image cannot be read.</translation>
+    </message>
+    <message>
+        <source>eine je A4-Blatt</source>
+        <translation>one per A4 sheet</translation>
+    </message>
+    <message>
+        <source>Werbetext</source>
+        <translation>Advertising text</translation>
+    </message>
+    <message>
+        <source>Anderes Bild …</source>
+        <translation>Other image …</translation>
+    </message>
+    <message>
+        <source>Bild wählen …</source>
+        <translation>Choose image …</translation>
+    </message>
 </context>
 <context>
     <name>tz::StichrundenDialog</name>
@@ -16732,15 +17183,15 @@ Click opens “%2”</translation>
     </message>
     <message>
         <source>%1 ohne Turnierende</source>
-        <translation>%1 not yet closed</translation>
+        <translation>%1 to be completed</translation>
     </message>
     <message>
         <source>Turnierende offen</source>
-        <translation>not yet closed</translation>
+        <translation>to be completed</translation>
     </message>
     <message>
         <source>Alle Turniere haben ein Ergebnis; Turnierende noch offen.</source>
-        <translation>All competitions have a result; some are not yet closed.</translation>
+        <translation>All competitions have a result; some are still to be completed.</translation>
     </message>
     <message>
         <source>Gerade läuft kein Turnier.</source>
@@ -19648,6 +20099,116 @@ On air it only applies from the next graphic.</translation>
         <source>Unter dieser Adresse antwortet etwas anderes als die WDSF.</source>
         <translation>Something other than the WDSF is answering at this address.</translation>
     </message>
+    <message>
+        <source>Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts gesendet.</source>
+        <translation>The WDSF certificate is not valid. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Die WDSF antwortet nicht. Ob die Daten angekommen sind, ist nicht sicher.</source>
+        <translation>The WDSF does not respond. It is not certain whether the data has arrived.</translation>
+    </message>
+    <message>
+        <source>Mit diesem Token erlaubt die WDSF diese Änderung nicht.</source>
+        <translation>The WDSF does not allow this change with this token.</translation>
+    </message>
+    <message>
+        <source>Die Adresse der WDSF leitet weiter. Die Daten wurden nicht übernommen.</source>
+        <translation>The WDSF address redirects. The data was not accepted.</translation>
+    </message>
+    <message>
+        <source>Das Senden an die WDSF ist abgeschaltet. Es wurde nichts gesendet.</source>
+        <translation>Sending to the WDSF is switched off. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Es fehlen Angaben für die WDSF. Es wurde nichts gesendet.</source>
+        <translation>Details for the WDSF are missing. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>Die WDSF hat den Eintrag angenommen, aber keine Kennung genannt.</source>
+        <translation>The WDSF accepted the entry but did not return an identifier.</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfHochladenDialog</name>
+    <message>
+        <source>Ergebnisse zur WDSF hochladen</source>
+        <translation>Upload results to the WDSF</translation>
+    </message>
+    <message>
+        <source>%1: Das Programm sendet je Paar Startnummer, Status, Platz und Wertungen und ersetzt damit, was bei der WDSF zu diesen Paaren steht. Der Wettbewerb wird nicht abgeschlossen.</source>
+        <translation>%1: For each couple the program sends start number, status, place and scores, replacing what the WDSF holds for these couples. The competition is not closed.</translation>
+    </message>
+    <message>
+        <source>Vorschau</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>Das Hochladen ist noch nicht möglich:</source>
+        <translation>Uploading is not possible yet:</translation>
+    </message>
+    <message>
+        <source>Bitte beachten:</source>
+        <translation>Please note:</translation>
+    </message>
+    <message>
+        <source>Das wird gesendet (Runden %1):</source>
+        <translation>This will be sent (rounds %1):</translation>
+    </message>
+    <message>
+        <source>Es gibt nichts zu senden.</source>
+        <translation>There is nothing to send.</translation>
+    </message>
+    <message>
+        <source>Ich habe die Vorschau geprüft; diese Angaben sollen zur WDSF.</source>
+        <translation>I have checked the preview; this data should go to the WDSF.</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Zur WDSF senden</source>
+        <translation>Send to WDSF</translation>
+    </message>
+    <message>
+        <source>Ziel: %1, Wettbewerb %2</source>
+        <translation>Target: %1, competition %2</translation>
+    </message>
+    <message>
+        <source>Anhalten</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Sende …</source>
+        <translation>Sending …</translation>
+    </message>
+    <message>
+        <source>Fertig: Die WDSF hat alle %1 Einträge angenommen.</source>
+        <translation>Done: the WDSF accepted all %1 entries.</translation>
+    </message>
+    <message>
+        <source>Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Erneutes Senden ist gefahrlos möglich.</source>
+        <translation>Incomplete: the WDSF accepted %1 of %2 entries. It is safe to send again.</translation>
+    </message>
+    <message>
+        <source>… und %1 weitere</source>
+        <translation>… and %1 more</translation>
+    </message>
+    <message>
+        <source>Hält nach der laufenden Anfrage an …</source>
+        <translation>Stopping after the current request …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::WdsfHochlader</name>
+    <message>
+        <source>Es gibt nichts zu senden.</source>
+        <translation>There is nothing to send.</translation>
+    </message>
+    <message>
+        <source>Auf Wunsch abgebrochen.</source>
+        <translation>Stopped on request.</translation>
+    </message>
 </context>
 <context>
     <name>tz::WdsfLizenzDialog</name>
@@ -20033,8 +20594,8 @@ On air it only applies from the next graphic.</translation>
     <message numerus="yes">
         <source>%n Turnier(e) mit Endergebnis als abgeschlossen übernommen.</source>
         <translation>
-            <numerusform>%n competition with a final result imported as finished.</numerusform>
-            <numerusform>%n competitions with a final result imported as finished.</numerusform>
+            <numerusform>%n competition with a final result imported as completed.</numerusform>
+            <numerusform>%n competitions with a final result imported as completed.</numerusform>
         </translation>
     </message>
     <message>
@@ -20177,28 +20738,12 @@ On air it only applies from the next graphic.</translation>
 <context>
     <name>tz::WdsfVeranstaltungslader</name>
     <message>
-        <source>Runde %1: Die WDSF nennt Wertungen von %2 Wertungsrichter(n), die nicht in ihrer Liste der Offiziellen stehen; diese Wertungen fehlen, das Ergebnis kann abweichen.</source>
-        <translation>Round %1: The WDSF reports marks from %2 adjudicator(s) who are not in its list of officials; these marks are missing, the result may differ.</translation>
+        <source>es fehlen Runden oder Wertungen</source>
+        <translation>rounds or marks are missing</translation>
     </message>
     <message>
-        <source>die WDSF führt keine Endrunde</source>
-        <translation>the WDSF has no final</translation>
-    </message>
-    <message>
-        <source>die Endrunde ist nicht übernommen</source>
-        <translation>the final was not imported</translation>
-    </message>
-    <message>
-        <source>in der Endrunde fehlen Wertungen</source>
-        <translation>marks are missing in the final</translation>
-    </message>
-    <message>
-        <source>Kein vollständiges Endergebnis (%1); das Turnier bleibt offen. Fehlende Wertungen bitte im Reiter „Ablauf“ ergänzen und das Turnier dort abschließen.</source>
-        <translation>No complete final result (%1); the competition stays open. Please add the missing marks on the “Procedure” tab and complete the competition there.</translation>
-    </message>
-    <message>
-        <source>Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
-        <translation>The final result is available. Please complete the competition yourself on the “Procedure” tab: this releases the result in the hall.</translation>
+        <source>%1 %2: Das Endergebnis liegt vor. Bitte im Reiter „Ablauf“ selbst abschließen: Das gibt das Ergebnis im Saal frei.</source>
+        <translation>%1 %2: The final result is available. Please complete the competition yourself on the “Procedure” tab: this releases the result in the hall.</translation>
     </message>
     <message>
         <source>%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und das Ergebnis hier bleiben, wie sie sind.</source>
@@ -20238,10 +20783,6 @@ On air it only applies from the next graphic.</translation>
 </context>
 <context>
     <name>tz::WdsfZugangSeite</name>
-    <message>
-        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Zur WDSF übertragen wird damit nichts.</source>
-        <translation>With the API token the program reads competitions, start lists, officials, persons, couples and world rankings from the WDSF. Nothing is sent to the WDSF with it.</translation>
-    </message>
     <message>
         <source>Zugangsdaten WDSF-API</source>
         <translation>WDSF API credentials</translation>
@@ -20285,6 +20826,10 @@ On air it only applies from the next graphic.</translation>
     <message>
         <source>Das Token ließ sich nicht im %1 speichern (%2). Es gilt nur, bis das Programm endet.</source>
         <translation>The token could not be saved in %1 (%2). It is only valid until the program closes.</translation>
+    </message>
+    <message>
+        <source>Mit dem API-Token liest das Programm bei der WDSF Wettbewerbe, Startlisten, Offizielle, Personen, Paare und Weltranglisten. Ergebnisse überträgt es damit nur, wenn man sie im Menü „Turnier“ ausdrücklich hochlädt.</source>
+        <translation>With the API token the program reads competitions, starting lists, officials, persons, couples and world rankings from the WDSF. It only transmits results when you explicitly upload them in the “Competition” menu.</translation>
     </message>
 </context>
 <context>

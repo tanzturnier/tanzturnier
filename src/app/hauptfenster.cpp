@@ -30,6 +30,7 @@
 #include "wdsfdialog.h"
 #include "zugangsdialog.h"
 #include "wdsflizenzen.h"
+#include "wdsfhochladen.h"
 #include "wdsfrangliste.h"
 #include "wdsfturnier.h"
 #include "daten/sicherung.h"
@@ -65,6 +66,7 @@
 #include <QStyledItemDelegate>
 #include <QTime>
 #include <QTimer>
+#include <QResizeEvent>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QHBoxLayout>
@@ -82,6 +84,9 @@
 #include <QSettings>
 #include <QScrollBar>
 #include <QTabBar>
+#include <QClipboard>
+#include <QDesktopServices>
+#include <QToolButton>
 #include <QToolBar>
 #include <QRegularExpression>
 #include <QDialog>
@@ -182,6 +187,37 @@ public:
     }
 
 private:
+    int m_zusatz;
+};
+
+// Turnierliste: Ein Name, der nicht in die Spalte passt, bricht um; die Zeile wird so hoch wie nötig.
+class Namensumbruch final : public QStyledItemDelegate {
+public:
+    explicit Namensumbruch(QTreeWidget *baum, int zusatz = 8) : QStyledItemDelegate(baum), m_baum(baum), m_zusatz(zusatz) {}
+
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        QSize s = QStyledItemDelegate::sizeHint(option, index);
+        s.rheight() += m_zusatz;
+        if (index.column() != 0)
+            return s;
+        QStyleOptionViewItem o = option;
+        initStyleOption(&o, index);
+        int tiefe = 1;
+        for (QModelIndex e = index.parent(); e.isValid(); e = e.parent())
+            ++tiefe;
+        const int deko = o.icon.isNull() ? 0 : o.decorationSize.width() + 6;
+        const int breite = m_baum->header()->sectionSize(0) - tiefe * m_baum->indentation() - deko - 10;
+        if (breite < 40)
+            return s;
+        const QFontMetrics fm(o.font);
+        const int hoehe = fm.boundingRect(QRect(0, 0, breite, 10000), Qt::TextWordWrap, o.text).height();
+        s.setHeight(std::max(s.height(), hoehe + m_zusatz));
+        return s;
+    }
+
+private:
+    QTreeWidget *m_baum;
     int m_zusatz;
 };
 
@@ -634,6 +670,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_liveExport = new LiveExport(m_veranstaltung, this);
     connect(m_liveExport, &LiveExport::meldung, this,
             [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
+    connect(this, &Hauptfenster::standGeaendert, m_liveExport, [this] {
+        if (!m_nurAnsicht)
+            m_liveExport->aenderung();
+        zeigeWebStand();
+    });
+    connect(m_liveExport, &LiveExport::zustandGeaendert, this, &Hauptfenster::zeigeWebStand);
     // Zeitplan ans Online-Tool, nur vom Hauptrechner (docs/online-tool.md).
     m_online = new OnlineSender(m_veranstaltung, this);
     m_online->setzeErlaubnis([this] { return !m_nurAnsicht; });
@@ -769,6 +811,16 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_turnierNav->header()->setStretchLastSection(false);
     m_turnierNav->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_turnierNav->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    // Reicht die Breite nicht (die Seite rechts hat eine Mindestbreite), bricht ein langer
+    // Turniername in eine zweite Zeile um, statt mit „…“ abgeschnitten zu werden.
+    m_turnierNav->setUniformRowHeights(false);
+    m_turnierNav->setWordWrap(true);
+    m_turnierNav->setTextElideMode(Qt::ElideNone);
+    m_turnierNav->setItemDelegate(new Namensumbruch(m_turnierNav));
+    connect(m_turnierNav->header(), &QHeaderView::sectionResized, m_turnierNav, [this](int spalte) {
+        if (spalte == 0)
+            QTimer::singleShot(0, m_turnierNav, [this] { m_turnierNav->doItemsLayout(); });
+    });
     leisteLayout->addWidget(m_turnierNav, 1);
     auto gruppeGeklappt = [this](const QTreeWidgetItem *i) {
         if (i->parent())
@@ -777,6 +829,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         spiegeleNavigation();
     };
     connect(m_turnierNav, &QTreeWidget::itemExpanded, this, gruppeGeklappt);
+    connect(m_turnierNav, &QTreeWidget::itemExpanded, this, [this] { passeLeistenbreiteAn(); }, Qt::QueuedConnection);
     connect(m_turnierNav, &QTreeWidget::itemCollapsed, this, gruppeGeklappt);
     connect(m_turnierNav, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *i) {
         if (i->data(0, RolleArt).toInt() == static_cast<int>(Seitenart::Turnier))
@@ -1002,6 +1055,32 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     connect(m_online, &OnlineSender::standGeaendert, this, &Hauptfenster::zeigeOnlineStand);
     zeigeOnlineStand();
 
+    m_webStatus = new QToolButton;
+    m_webStatus->setObjectName(QStringLiteral("webstatus"));
+    m_webStatus->setAutoRaise(true);
+    m_webStatus->setPopupMode(QToolButton::InstantPopup);
+    m_webStatus->hide();
+    auto *webMenue = new QMenu(m_webStatus);
+    webMenue->addAction(tr("Jetzt aktualisieren"), this, [this] { m_liveExport->aktualisiere(); });
+    QAction *ansehen = webMenue->addAction(tr("Im Internet ansehen"), this, [this] {
+        if (const auto e = ladeExportEinstellungen(m_veranstaltung))
+            QDesktopServices::openUrl(QUrl(uploadWebadresse(e->upload, QString::fromStdString(m_veranstaltung.titel))));
+    });
+    QAction *kopieren = webMenue->addAction(tr("Link kopieren"), this, [this] {
+        if (const auto e = ladeExportEinstellungen(m_veranstaltung))
+            QApplication::clipboard()->setText(uploadWebadresse(e->upload, QString::fromStdString(m_veranstaltung.titel)));
+    });
+    webMenue->addAction(tr("Einstellungen …"), this, [this] { oeffneHtmlExport(-1); });
+    connect(webMenue, &QMenu::aboutToShow, this, [this, ansehen, kopieren] {
+        const auto e = ladeExportEinstellungen(m_veranstaltung);
+        const bool adresse =
+            e && e->hochladen && !uploadWebadresse(e->upload, QString::fromStdString(m_veranstaltung.titel)).isEmpty();
+        ansehen->setEnabled(adresse);
+        kopieren->setEnabled(adresse);
+    });
+    m_webStatus->setMenu(webMenue);
+    statusBar()->addPermanentWidget(m_webStatus);
+
     // Änderungen gesammelt an den Server weiterreichen.
     m_serverTakt = new QTimer(this);
     m_serverTakt->setSingleShot(true);
@@ -1081,6 +1160,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
                        &Hauptfenster::wdsfAktualisieren);
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
+    // Abgeschaltet (2026-12-25): Vorerst wird bei der WDSF nur abgerufen. Das Hochladen ist gebaut, aber nur gegen
+    // den Nachbau erprobt; freigegeben wird es erst nach einem abgesprochenen Versuch (docs/schnittstelle-wdsf.md).
+    if (kWdsfHochladenFreigegeben)
+        turnier->addAction(tr("WDSF: Ergebnisse &hochladen …"), this, &Hauptfenster::wdsfHochladen);
     turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
     turnier->addSeparator();
     QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
@@ -1469,6 +1552,13 @@ VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
 // ---------------------------------------------------------------------------
 // Nativer Rahmen
 // ---------------------------------------------------------------------------
+
+// Die Obergrenze der Seitenleiste hängt an der Fensterbreite: nach jeder Größenänderung neu prüfen.
+void Hauptfenster::resizeEvent(QResizeEvent *e)
+{
+    QMainWindow::resizeEvent(e);
+    QTimer::singleShot(0, this, [this] { passeLeistenbreiteAn(); });
+}
 
 void Hauptfenster::showEvent(QShowEvent *e)
 {
@@ -2072,7 +2162,44 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
         auswahl->parent()->setExpanded(true);
     m_turnierNav->doItemsLayout();
     m_turnierNav->verticalScrollBar()->setValue(rollstand);
+    passeLeistenbreiteAn();
     return auswahl;
+}
+
+// Die Liste zeigt Turniernamen ungekürzt: Die Seitenleiste wächst auf die Breite des längsten
+// sichtbaren Namens samt Kurzstand, höchstens auf gut ein Drittel des Fensters. Sie wird hier
+// nie schmaler, damit eine von Hand gezogene Breite bleibt.
+void Hauptfenster::passeLeistenbreiteAn()
+{
+    auto *split = qobject_cast<QSplitter *>(m_arbeit);
+    if (!split || split->count() < 2 || !m_turnierNav)
+        return;
+    QWidget *leiste = split->widget(0);
+    const int rand = leiste->width() - m_turnierNav->viewport()->width();
+    const QAbstractItemView *sicht = m_turnierNav; // sizeHintForColumn ist am Baum geschützt
+    // Der Hinweis des Baums rechnet nur schon ausgelegte Zeilen; die Namen selbst zählen deshalb mit.
+    int namen = sicht->sizeHintForColumn(0);
+    for (QTreeWidgetItemIterator it(m_turnierNav); *it; ++it) {
+        const QTreeWidgetItem *z = *it;
+        int tiefe = 1;
+        bool sichtbar = !z->isHidden();
+        for (const QTreeWidgetItem *e = z->parent(); e && sichtbar; e = e->parent(), ++tiefe)
+            sichtbar = !e->isHidden() && e->isExpanded();
+        if (!sichtbar)
+            continue;
+        const QFontMetrics fm(z->data(0, Qt::FontRole).isValid() ? z->font(0) : m_turnierNav->font());
+        namen = std::max(namen, tiefe * m_turnierNav->indentation() + m_turnierNav->iconSize().width() + 14
+                                    + fm.horizontalAdvance(z->text(0)));
+    }
+    const int bedarf = namen + sicht->sizeHintForColumn(1) + std::max(rand, 0) + 6;
+    const int grenze = std::max(260, split->width() * 38 / 100);
+    const int ziel = std::min(bedarf, grenze);
+    QList<int> g = split->sizes();
+    if (g.size() < 2 || ziel <= g[0])
+        return;
+    g[1] = std::max(g[1] - (ziel - g[0]), 1);
+    g[0] = ziel;
+    split->setSizes(g);
 }
 
 void Hauptfenster::fuelleTurnierFilter()
@@ -2376,8 +2503,45 @@ void Hauptfenster::meldeSpeicherfehler(const QString &meldung)
     box->show();
 }
 
+// Daueranzeige: Was ist im Netz? Ein gescheitertes Hochladen bleibt sichtbar,
+// bis es geklappt hat.
+void Hauptfenster::zeigeWebStand()
+{
+    if (!m_webStatus)
+        return;
+    const auto e = zeigtAuswahl() || m_nurAnsicht ? std::nullopt : ladeExportEinstellungen(m_veranstaltung);
+    const Exportstand stand = letzterExport(m_veranstaltung);
+    if (!e || !(e->live || e->hochladen) || (!e->live && stand.text.isEmpty())) {
+        m_webStatus->hide();
+        return;
+    }
+    const QDateTime &wann = stand.zuletztOk;
+    const QString zeit = !wann.isValid() ? QString()
+                         : wann.date() == QDate::currentDate() ? QLocale().toString(wann.time(), QLocale::ShortFormat)
+                                                               : QLocale().toString(wann, QLocale::ShortFormat);
+    const bool fehler = !stand.ok && !m_liveExport->laeuft();
+    QString text;
+    if (m_liveExport->laeuft())
+        text = tr("Webseiten: werden aktualisiert …");
+    else if (fehler)
+        text = !e->hochladen ? tr("Webseiten: nicht aktualisiert!")
+               : zeit.isEmpty() ? tr("Webseiten: nicht im Netz!")
+                                : tr("Webseiten: im Netz noch Stand %1!").arg(zeit);
+    else if (zeit.isEmpty())
+        text = tr("Webseiten: noch kein Export");
+    else
+        text = e->hochladen ? tr("Im Netz: Stand %1").arg(zeit) : tr("Webseiten: Stand %1").arg(zeit);
+    m_webStatus->setText(text);
+    m_webStatus->setToolTip(stand.text);
+    setzeTextrolle(m_webStatus, fehler ? Farbrolle::Fehler : Farbrolle::Keine, fehler);
+    m_webStatus->show();
+}
+
 bool Hauptfenster::verlasseVeranstaltung()
 {
+    // Webseiten zu Ende bringen, solange die Veranstaltung noch geladen ist.
+    if (!m_nurAnsicht)
+        m_liveExport->schliesseAb(this);
     seitenBereichAbgeben();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)
@@ -2653,8 +2817,16 @@ bool Hauptfenster::speichernUnter()
     m_pfad = pfad;
     // Mehrplatz: „Speichern unter“ ist eine neue Veranstaltung mit neuer Kennung
     // (Konzept mehrplatz.md 3.3); eine Kopie im Dateisystem behält sie.
+    const std::string alteKennung = m_veranstaltung.kennung;
     m_veranstaltung.kennung = ordner::neueVeranstaltungskennung().toStdString();
-    return speichern();
+    const bool warLive = uebernimmExportEinstellungen(alteKennung, m_veranstaltung.kennung);
+    const bool ok = speichern();
+    zeigeWebStand();
+    if (ok && warLive)
+        statusBar()->showMessage(tr("Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; "
+                                    "bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten."),
+                                 15000);
+    return ok;
 }
 
 // ---------------------------------------------------------------------------
@@ -2669,6 +2841,8 @@ void Hauptfenster::oeffneHtmlExport(int turnier)
     m_liveExport->warteBedienbar(this);
     zeigeHtmlExport(m_veranstaltung, turnier, QApplication::activeWindow() ? QApplication::activeWindow() : this);
     m_liveExport->pausiere(false);
+    m_liveExport->aktualisiere(true); // eben eingeschaltet oder Einstellungen geändert
+    zeigeWebStand();
 }
 
 void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
@@ -2690,7 +2864,7 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
         activateWindow();
     };
     // Mit feststehendem Ergebnis im Schritt Turnierende ist die Datei das Endergebnis und
-    // braucht eine Endzeit; ohne Speichern bleibt sie offen.
+    // braucht eine Endzeit; ohne Speichern oder Senden bleibt sie offen.
     const auto zuId = [this](int id) -> Turnier * {
         const auto it = std::find_if(m_veranstaltung.turniere.begin(), m_veranstaltung.turniere.end(),
                                      [id](const Turnier &x) { return x.id == id; });
@@ -2705,15 +2879,15 @@ void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
     const int endeId = endergebnis && t->ablauf.ende.empty() && t->ablauf.zustand == Ablaufzustand::Laeuft ? t->id : 0;
     if (endeId)
         t->ablauf.ende = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-    const bool gespeichert =
+    const bool abgegeben = // gespeichert oder gesendet
         zeigeEsvDatei(m_veranstaltung, turnier, ausfall ? EsvDialog::Art::Ausfall : EsvDialog::Art::Ergebnis,
                       QApplication::activeWindow() ? QApplication::activeWindow() : this, korrigieren);
-    if (Turnier *x = endeId && !gespeichert ? zuId(endeId) : nullptr;
+    if (Turnier *x = endeId && !abgegeben ? zuId(endeId) : nullptr;
         x && x->ablauf.zustand == Ablaufzustand::Laeuft)
         x->ablauf.ende.clear();
     // Merker für die Abschlussliste: Ergebnisdatei liegt bereit (Upload und Signatur in der ESV).
     // Ein Zwischenstand erledigt den Punkt nicht.
-    if (gespeichert && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
+    if (abgegeben && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
         && !m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt) {
         m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt = true;
         bearbeitet();
@@ -2790,6 +2964,26 @@ void Hauptfenster::wdsfLizenzen()
     if (geaendert > 0)
         m_kontext.struktur(gewaehltesTurnier());
     statusBar()->showMessage(tr("MIN und Paarkennungen aus dem WDSF-Bestand bei %1 Startern eingetragen.").arg(geaendert), 10000);
+}
+
+void Hauptfenster::wdsfHochladen()
+{
+    if (!kWdsfHochladenFreigegeben || zeigtAuswahl() || m_nurAnsicht)
+        return;
+    const int index = gewaehltesTurnier();
+    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
+        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen."));
+        return;
+    }
+    QString token = ladeWdsfToken(true);
+    if (token.isEmpty()) {
+        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
+            return;
+        token = ladeWdsfToken(false);
+        if (token.isEmpty())
+            return;
+    }
+    WdsfHochladenDialog(token, m_veranstaltung, index, this).exec();
 }
 
 void Hauptfenster::wdsfRangliste()
@@ -3004,11 +3198,11 @@ void Hauptfenster::oeffneDesigner(LayoutArt art)
     if (!fuehreAus(d))
         return;
     m_veranstaltung.layouts = d.layouts();
-    m_veranstaltung.layoutBilder = benutzteLayoutBilder(m_veranstaltung.layouts, d.bilder());
+    m_veranstaltung.layoutBilder = benutzteLayoutBilder(m_veranstaltung.layouts, d.bilder(), m_veranstaltung.startnummernWerbebild);
     // Welches Layout gedruckt wird, entscheidet weiter der Druckdialog. Nur ein
-    // gelöschtes Layout fällt hier auf die feste Ausgabe zurück.
+    // gelöschtes Layout fällt hier auf die Vorgabe zurück.
     std::string &wahl = urkunde ? m_veranstaltung.urkundenLayout : m_veranstaltung.startnummernLayout;
-    if (!findeLayout(m_veranstaltung.layouts, wahl))
+    if (urkunde ? !findeLayout(m_veranstaltung.layouts, wahl) : !gueltigeStartnummernWahl(m_veranstaltung.layouts, wahl))
         wahl.clear();
     m_kontext.geaendert();
 }

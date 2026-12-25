@@ -132,6 +132,26 @@ struct Meldung {
     // Platz in der Weltrangliste der WDSF, 0 = keiner bekannt (additiv 2026-12-24).
     // Grundlage der Freilose; Stand der Rangliste: Turnier::weltranglisteStand.
     int weltranglistenplatz = 0;
+    // Kennung des Teilnehmers bei der WDSF, 0 = keine (additiv 2026-12-25). Gilt nur
+    // zusammen mit Turnier::wdsfZuordnung.wettbewerb; gebraucht zum Hochladen.
+    int wdsfTeilnehmer = 0;
+};
+
+// Offizieller eines Wettbewerbs bei der WDSF: Die Wertungen nennen seine Kennung,
+// nicht die MIN. Genau eine der beiden IDs des Programms ist gesetzt.
+struct WdsfOffizielleneintrag {
+    int id = 0; // Kennung des Offiziellen bei der WDSF, gilt nur in diesem Wettbewerb
+    int wertungsrichterId = 0;
+    int funktionaerId = 0; // z. B. Chairperson (Abzüge der absoluten Wertung)
+    bool operator==(const WdsfOffizielleneintrag &) const = default;
+};
+// Zuordnung zum Wettbewerb der WDSF, gefüllt bei der Übernahme (wdsf/wdsfimport.h,
+// additiv 2026-12-25). `wettbewerb` hält fest, zu welchem Wettbewerb die Kennungen
+// gehören: Ändert jemand die WDSF-Nummer des Turniers, passen sie nicht mehr.
+struct WdsfZuordnung {
+    int wettbewerb = 0; // 0 = nichts zugeordnet
+    std::vector<WdsfOffizielleneintrag> offizielle;
+    bool operator==(const WdsfZuordnung &) const = default;
 };
 
 // Was die ESV beim letzten Abruf zur DTV-ID einer Person geführt hat (additiv
@@ -572,6 +592,7 @@ struct Turnier {
     // Nummer des Wettbewerbs bei der WDSF (additiv 2026-12-24). Ein WDSF-Turnier in
     // Deutschland hat beide Nummern. Lesen über wdsfWettbewerbsnummer (wdsf/wdsfimport.h).
     std::string wdsfNummer;
+    WdsfZuordnung wdsfZuordnung; // Kennungen der Offiziellen, dazu Meldung::wdsfTeilnehmer (additiv 2026-12-25)
     std::string weltranglisteStand; // ISO-Datum der Rangliste hinter Meldung::weltranglistenplatz, leer = keine (additiv 2026-12-24)
     std::string kuerzel;
     std::string zulassung;   // z. B. "DTV offen"
@@ -705,11 +726,15 @@ struct Veranstaltung {
     Urkundeneinstellung urkunden;
     // Designer (kern/layout.h, additiv 2026-12-20): Layout-Profile für
     // Urkunden und Startnummern, ihre eingebetteten Bilder und das je Art
-    // gewählte Profil (Kennung; leer = feste Ausgabe wie bisher).
+    // gewählte Profil (Kennung; leer = Urkunde: feste Ausgabe, Startnummer:
+    // Standardvorlage; feste Startnummern-Vorlagen siehe kern/layout.h).
     std::vector<Layout> layouts;
     std::vector<LayoutBild> layoutBilder;
     std::string urkundenLayout;
     std::string startnummernLayout;
+    // Bild in der Werbefläche der WDSF-Startnummern (Kennung in layoutBilder;
+    // leer = Kopfzeile als Text). Additiv 2026-12-25.
+    std::string startnummernWerbebild;
     // Videovorlagen (app/videovorlage.h, additiv 2026-12-24): eigene Gestaltung
     // der Einblendungen samt Bildern und Schriften und die gewählte Vorlage
     // (Kennung; leer = Auslieferungszustand). Für den Kern nur Text.

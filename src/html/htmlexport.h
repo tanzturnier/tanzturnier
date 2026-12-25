@@ -54,7 +54,7 @@ enum class HtmlFarbschema { Blau, Gruen, Rot, Grau, Eigene };
 // Turniers mit Kopf und Zustand gibt es immer.
 struct HtmlPhasen {
     std::array<bool, 3> deckblatt{true, true, true};          // Turnierleitung und Wertungsrichter
-    std::array<bool, 3> startliste{true, false, false};       // eigene Seite
+    std::array<bool, 3> startliste{true, true, true};         // eigene Seite; bleibt stehen (Links aus dem Vorfeld)
     std::array<bool, 3> ergebnis{false, true, true};          // (Zwischen-)Ergebnis und Endrunde auf der Übersicht
     std::array<bool, 3> runden{false, true, true};            // je Kreuzrunde eine Seite mit Kreuzen
     std::array<bool, 3> endrundentabelle{false, false, true}; // Wertungstabelle der Endrunde (Skating)
@@ -87,6 +87,14 @@ struct HtmlExportOptionen {
     bool wertungenJeWertungsrichter = true;   // Einzelwertungen (Kreuze, Plätze) je Wertungsrichter
     bool vereine = true;                      // Spalte Verein
     bool zwischenstaende = true;              // false: nur abgeschlossene Turniere bekommen Seiten
+    // Endergebnis und Wertungstabelle der Endrunde erst, wenn das Turnier
+    // abgeschlossen ist (nach der Siegerehrung). Bis dahin zeigen die Seiten
+    // eine fertig gewertete Endrunde genau wie eine laufende – auch der Export
+    // von Hand. Dieselbe Regel wie am Saalmonitor (server/monitorfolge.h).
+    bool ergebnisErstNachAbschluss = true;
+    // Suchmaschinen: false schreibt auf jede Seite „noindex“ (Namen von
+    // Teilnehmenden, auch Minderjährigen).
+    bool suchmaschinen = false;
     HtmlPhasen phasen;
     HtmlUmfang umfang = HtmlUmfang::Veranstaltung;
     QString tag;                              // HtmlUmfang::Tag: ISO-Datum "2026-10-03"
@@ -115,6 +123,7 @@ struct HtmlExportErgebnis {
     QString server;           // Anzeige "SFTP server/verzeichnis", leer = nicht hochgeladen
     QStringList hochgeladen;
     QStringList serverEntfernt;
+    bool erneutVersuchen = false; // Hochladen vorübergehend gescheitert: später ohne Zutun neu versuchen
 };
 
 // Fertig erzeugter, noch nicht geschriebener Export. Enthält nur Bytes und

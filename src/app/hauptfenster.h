@@ -209,6 +209,10 @@ public:
     void wdsfAktualisieren(); // alle WDSF-Turniere der Veranstaltung
     void wdsfLizenzen();      // Bestand herunterladen, Lizenzen prüfen, im Bestand suchen
     void wdsfRangliste();     // Weltrangliste und Sternpaare zum gewählten Turnier
+    // Vorerst aus: Bei der WDSF wird nur abgerufen, nichts gesendet. Ohne diese Freigabe gibt es keinen
+    // Menüeintrag, und der Aufruf tut nichts.
+    static constexpr bool kWdsfHochladenFreigegeben = false;
+    void wdsfHochladen();     // Ergebnisse des gewählten Turniers zur WDSF, mit Vorschau und Bestätigung
     void zeigeWdsfKnopf();
     QPushButton *m_wdsfKnopf = nullptr;
     QString turnierlisteHalten();
@@ -231,6 +235,7 @@ private:
     void zeigeArbeitsbereich();
     void oeffneCheckinHeute();
     void filtereTurniere();
+    void passeLeistenbreiteAn(); // Turniernamen der Liste ungekürzt, soweit das Fenster es hergibt
     void fuelleTurnierFilter();   // Auswahl für Tag und Fläche aus der Veranstaltung
     void hebeTurnierFilterAuf();  // Text, Tag und Fläche zurücksetzen
     bool turnierFilterAktiv() const;
@@ -344,6 +349,8 @@ private:
     QPointer<CheckinFenster> m_checkin;
     OnlineSender *m_online = nullptr;   // Zeitplan ans Online-Tool
     QLabel *m_onlineStatus = nullptr;
+    QToolButton *m_webStatus = nullptr; // Stand der Webseiten im Netz, mit Menü
+    void zeigeWebStand();
     LiveExport *m_liveExport = nullptr; // automatischer Webseiten-Export nach jeder Runde
     QPointer<VideoSteuerung> m_video;
     QAction *m_videoAktion = nullptr;
@@ -371,6 +378,7 @@ private:
 protected:
     void closeEvent(QCloseEvent *e) override;
     void showEvent(QShowEvent *e) override;
+    void resizeEvent(QResizeEvent *e) override;
 };
 
 } // namespace tz
