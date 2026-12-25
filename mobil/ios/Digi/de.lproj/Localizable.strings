@@ -6,7 +6,7 @@
 "verbinden" = "Verbinden";
 "adresse_ungueltig" = "Das ist keine Adresse eines Turnierrechners. Erwartet wird etwas wie 192.168.1.20:8090.";
 "verbinde" = "Verbinde mit %@ …";
-"nicht_erreichbar" = "Turnierrechner nicht erreichbar";
+"nicht_erreichbar" = "Digitale Wertung nicht verfügbar";
 "nicht_erreichbar_text" = "%@ antwortet nicht. WLAN prüfen. Die App versucht es von selbst weiter.";
 "kein_digi" = "Unter %@ läuft keine digitale Wertung. Adresse prüfen.";
 "erneut" = "Jetzt versuchen";

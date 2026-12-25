@@ -9,7 +9,7 @@
     <string name="verbinden">Connect</string>
     <string name="adresse_ungueltig">This is not the address of a competition computer. Expected something like 192.168.1.20:8090.</string>
     <string name="verbinde">Connecting to %1$s …</string>
-    <string name="nicht_erreichbar">Competition computer not reachable</string>
+    <string name="nicht_erreichbar">Digital judging not available</string>
     <string name="nicht_erreichbar_text">%1$s does not respond. Check the Wi-Fi. The app keeps trying.</string>
     <string name="kein_digi">There is no digital judging at %1$s. Check the address.</string>
     <string name="erneut">Try now</string>

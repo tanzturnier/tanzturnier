@@ -9,7 +9,7 @@
     <string name="verbinden">Verbinden</string>
     <string name="adresse_ungueltig">Das ist keine Adresse eines Turnierrechners. Erwartet wird etwas wie 192.168.1.20:8090.</string>
     <string name="verbinde">Verbinde mit %1$s …</string>
-    <string name="nicht_erreichbar">Turnierrechner nicht erreichbar</string>
+    <string name="nicht_erreichbar">Digitale Wertung nicht verfügbar</string>
     <string name="nicht_erreichbar_text">%1$s antwortet nicht. WLAN prüfen. Die App versucht es von selbst weiter.</string>
     <string name="kein_digi">Unter %1$s läuft keine digitale Wertung. Adresse prüfen.</string>
     <string name="erneut">Jetzt versuchen</string>

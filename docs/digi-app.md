@@ -110,4 +110,4 @@ iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://develo
 
 - Kein TLS: Die App spricht wie der Browser Klartext im Hallennetz.
 - iOS ist noch nie mit Xcode gebaut worden (geschrieben unter Linux; geprüft: Syntax, Typen gegen nachgebaute Schnittstellen, Kern-Tests). Erster Lauf des Workflows steht aus, danach Probe auf einem echten iPhone mit und ohne Betreuung.
-- Android: Probe auf echten Geräten steht aus.
+- Android: Sperre als Vereinsgerät im Emulator geprüft (Android 9: Home, Übersicht, Zurück und fremde Apps blockiert, falsche und richtige PIN, Beenden). Probe auf echten Geräten steht aus, ebenso QR-Scan mit Kamera.

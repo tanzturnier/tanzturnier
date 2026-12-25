@@ -6,7 +6,7 @@
 "verbinden" = "Connect";
 "adresse_ungueltig" = "This is not the address of a competition computer. Expected something like 192.168.1.20:8090.";
 "verbinde" = "Connecting to %@ …";
-"nicht_erreichbar" = "Competition computer not reachable";
+"nicht_erreichbar" = "Digital judging not available";
 "nicht_erreichbar_text" = "%@ does not respond. Check the Wi-Fi. The app keeps trying.";
 "kein_digi" = "There is no digital judging at %@. Check the address.";
 "erneut" = "Try now";
