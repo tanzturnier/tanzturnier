@@ -2,6 +2,7 @@
 
 #include <QNetworkDatagram>
 #include <QNetworkInterface>
+#include <QNetworkProxy>
 #include <QSet>
 #include <QUdpSocket>
 
@@ -15,6 +16,7 @@ bool UdpKanal::starte(quint16 port, const QHostAddress &gruppe)
 {
     stoppe();
     m_socket = new QUdpSocket(this);
+    m_socket->setProxy(QNetworkProxy::NoProxy); // vor bind: mit SOCKS-Proxy schlüge es fehl
     if (!m_socket->bind(QHostAddress::AnyIPv4, port,
                         QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint)) {
         delete m_socket;
