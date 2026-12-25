@@ -178,7 +178,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC kern daten netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport upload online wdsf lizenz esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE kern daten druck server htmlexport tvexport upload online wdsf lizenz esv esvnetz netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(APPLE)
     target_link_libraries(tanzturnier PRIVATE rahmenmac "-framework IOKit" "-framework CoreFoundation") # wachhalten.cpp, DeckLink
