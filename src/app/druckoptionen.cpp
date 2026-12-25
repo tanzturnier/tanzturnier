@@ -361,7 +361,8 @@ void StartnummernDialog::aktualisiere()
         const size_t anzahl = startnummernFuer(m_v, auftrag()).size();
         QStringList zeilen{tr("%1 Startnummern auf %2 Blatt").arg(anzahl).arg(d.freieSeiten.size())};
         if (!ausserhalb.empty())
-            zeilen << tr("WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1")
+            zeilen << tr("WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1. Für diese Starter eine andere "
+                         "Vorlage wählen.")
                           .arg(ausserhalb.size() == 1
                                    ? QString::number(ausserhalb.front())
                                    : tr("%1 und %2 weitere").arg(ausserhalb.front()).arg(ausserhalb.size() - 1));

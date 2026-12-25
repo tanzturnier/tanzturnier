@@ -716,6 +716,7 @@ StarterSeite::StarterSeite(Kontext &k, QWidget *eltern)
     m_nummer->setKeyboardTracking(false);
     m_nummerHinweis = new QLabel(m_detail);
     m_nummerHinweis->setObjectName(QStringLiteral("hinweis"));
+    m_nummerHinweis->setWordWrap(true);
     auto *nummer = new QHBoxLayout;
     nummer->addWidget(m_nummer);
     nummer->addWidget(m_nummerHinweis, 1);
@@ -801,7 +802,8 @@ QString StarterSeite::nummernvergabeGesperrt() const
         for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
             const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
             if (const QString wer = m_k.turnierBearbeitetVon(t.id); !wer.isEmpty())
-                return tr("„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.").arg(anzeigeTitel(t, i), wer);
+                return tr("„%1“ wird gerade an %2 bearbeitet. Bitte dort die Seite verlassen und "
+                    "hier noch einmal versuchen.").arg(anzeigeTitel(t, i), wer);
         }
     return {};
 }
@@ -1197,7 +1199,8 @@ void StarterSeite::teilnahmeGeaendert(QListWidgetItem *item)
     Turnier &t = m_k.v->turniere[static_cast<size_t>(ti)];
     if (const QString wer = m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(t.id) : QString(); !wer.isEmpty()) {
         Systemmeldung::information(this, tr("Teilnahme an den Turnieren"),
-                                   tr("„%1“ wird gerade an %2 bearbeitet; dort zuerst schließen.").arg(anzeigeTitel(t, ti), wer));
+                                   tr("„%1“ wird gerade an %2 bearbeitet. Bitte dort die Seite verlassen und "
+                    "hier noch einmal versuchen.").arg(anzeigeTitel(t, ti), wer));
         const QSignalBlocker b(m_teilnahme);
         item->setCheckState(meldungVon(t, s->id) ? Qt::Checked : Qt::Unchecked);
         return;
