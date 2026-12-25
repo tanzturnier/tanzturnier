@@ -1,5 +1,5 @@
 // Paket nach download.tanzturnier.app hochladen und als Update freigeben
-// (docs/updates.md). Aufruf durch paket/mac/paket.sh und paket/windows/*.ps1:
+// (docs/updates.md). Aufruf durch paket/mac/paket.sh, paket/windows/*.ps1 und mobil/android/paket.sh:
 //
 //   paketablage --system mac --version 26.1225.1827 DATEI
 //
@@ -107,7 +107,7 @@ int main(int argc, char *argv[])
     QCommandLineParser k;
     k.addOptions({{QStringLiteral("system"), QStringLiteral("Ordner auf dem Server, z. B. mac, windows-x64"), QStringLiteral("system")},
                   {QStringLiteral("version"), QStringLiteral("Versionsnummer des Pakets"), QStringLiteral("version")}});
-    k.addPositionalArgument(QStringLiteral("datei"), QStringLiteral("DMG oder Installer"));
+    k.addPositionalArgument(QStringLiteral("datei"), QStringLiteral("DMG, Installer oder APK"));
     k.process(app);
     const QString system = k.value(QStringLiteral("system")).toLower(), version = k.value(QStringLiteral("version"));
     const QString datei = k.positionalArguments().value(0);
@@ -122,7 +122,7 @@ int main(int argc, char *argv[])
         sag(QStringLiteral("keine FTP-Daten in .env, das Paket bleibt nur auf diesem Rechner."));
         return 0;
     }
-    static const QRegularExpression systeme(QStringLiteral("^(mac|mac-intel|windows-x64|windows-arm64|linux-deb|linux-rpm|linux-appimage)$"));
+    static const QRegularExpression systeme(QStringLiteral("^(mac|mac-intel|windows-x64|windows-arm64|linux-deb|linux-rpm|linux-appimage|android|ios)$"));
     static const QRegularExpression dateiname(QStringLiteral("^[A-Za-z0-9_-][A-Za-z0-9._-]*$"));
     const QString name = QFileInfo(datei).fileName();
     if (!systeme.match(system).hasMatch() || !neuereVersion(version, QStringLiteral("0")) || !dateiname.match(name).hasMatch())

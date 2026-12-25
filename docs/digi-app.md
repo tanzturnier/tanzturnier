@@ -90,7 +90,7 @@ Von einer Test-APK auf die signierte Fassung zu wechseln geht nur mit Deinstalli
 
 ## Verteilen
 
-Android: `tanzturnier-digi.apk` auf den Spiegelserver legen (Typ `application/vnd.android.package-archive`). Jeder mit der Adresse kann sie installieren, Android fragt nach der Erlaubnis für unbekannte Quellen.
+Android: `mobil/android/paket.sh` baut die signierte APK und lädt sie auf den Download-Server (`updates.md`), danach steht sie auf `https://download.tanzturnier.app`. Braucht `~/digi.jks`, `.env`, JDK 21, Android SDK und Qt. Jeder mit der Adresse kann sie installieren, Android fragt nach der Erlaubnis für unbekannte Quellen.
 
 iOS, Stand der Seiten von Apple am 2026-12-25 ([Web Distribution](https://developer.apple.com/support/web-distribution-eu/), [Unlisted](https://developer.apple.com/support/unlisted-app-distribution/)):
 

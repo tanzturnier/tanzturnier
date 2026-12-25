@@ -16,7 +16,8 @@ Beides liegt auf `srv01.rudolphmedia.de` (Plesk, eigenes Abonnement `tanzturnier
 | `mac-intel` | DMG für Intel | kein Bau; der Ordner entsteht beim ersten Hochladen |
 | `windows-x64`, `windows-arm64` | Installer | [gebaut], auf Windows noch nicht gelaufen |
 | `linux-deb`, `linux-rpm`, `linux-appimage` | Linux-Pakete | [geplant], `paket/linux/paket.sh` erzeugt bisher nur `.tar.gz` |
-| `android`, `ios` | Digi-App | [geplant] |
+| `android` | Digi-App als APK | `mobil/android/paket.sh` (`docs/digi-app.md`) |
+| `ios` | Digi-App | [geplant], Verteilweg offen |
 
 Die Namen stehen im ausgelieferten Programm (`updateSystem()`) und lassen sich deshalb nicht mehr ändern. Alte Pakete bleiben liegen; aufgeräumt wird von Hand.
 
@@ -27,6 +28,7 @@ Die Paketskripte laden jede neue Version am Ende von selbst hoch **und bieten si
 - `paket/mac/paket.sh`
 - `paket/windows/erstbau.ps1`: nur wenn Tests, Selbsttest und Installer in Ordnung sind
 - `paket/windows/bauen.ps1`
+- `mobil/android/paket.sh`: APK der Digi-App; die App sucht nicht selbst nach Updates, die neue Fassung steht nur auf der Download-Seite
 
 Voraussetzung sind diese Einträge in `.env` (Vorlage `.env.beispiel`). Ohne FTP-Daten wird nur gebaut.
 

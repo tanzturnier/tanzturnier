@@ -7,8 +7,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Fassung aus der Bauzeit wie beim Hauptprogramm (JJ.MMTT.HHMM); der versionCode zählt Minuten und steigt damit immer.
-val bauzeit: LocalDateTime = LocalDateTime.now(ZoneOffset.UTC)
+// Fassung wie beim Hauptprogramm (JJ.MMTT.HHMM, immer UTC+1, cmake/Version.cmake): paket.sh übergibt die Nummer
+// des Commits, sonst zählt die Uhrzeit. Der versionCode zählt Minuten und steigt damit immer.
+val schema: DateTimeFormatter = DateTimeFormatter.ofPattern("yy.MMdd.HHmm")
+val bauzeit: LocalDateTime = (findProperty("digiVersion") as String?)?.let { LocalDateTime.parse(it, schema) }
+    ?: LocalDateTime.now(ZoneOffset.ofHours(1))
 val schluesseldatei: String? = System.getenv("DIGI_KEYSTORE")
 
 android {
@@ -20,7 +23,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (bauzeit.toEpochSecond(ZoneOffset.UTC) / 60).toInt()
-        versionName = bauzeit.format(DateTimeFormatter.ofPattern("yy.MMdd.HHmm"))
+        versionName = bauzeit.format(schema)
     }
 
     buildFeatures { buildConfig = true }
