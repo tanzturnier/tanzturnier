@@ -5382,6 +5382,18 @@
         <source>ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)</source>
         <translation>ESV result file not created (TSO D 7.2)</translation>
     </message>
+    <message>
+        <source>Platz %1 ist geteilt: Stichrunde noch nicht entschieden.</source>
+        <translation>Place %1 is tied: dance-off not decided yet.</translation>
+    </message>
+    <message>
+        <source>Platz 1 bleibt geteilt.</source>
+        <translation>Place 1 remains shared.</translation>
+    </message>
+    <message>
+        <source>Die Stichrunde ist noch nicht gewertet.</source>
+        <translation>The dance-off has not been judged yet.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -7542,10 +7554,6 @@ Please delete it by hand – it contains all data of the event.</translation>
         <translation>Define first round ›</translation>
     </message>
     <message>
-        <source>Wertung starten ›</source>
-        <translation>Start judging ›</translation>
-    </message>
-    <message>
         <source>Auswertung anzeigen ›</source>
         <translation>Show evaluation ›</translation>
     </message>
@@ -8324,10 +8332,6 @@ Who decided to undo this? (name)</translation>
         <translation>Record as cancelled</translation>
     </message>
     <message>
-        <source>Check-in öffnen …</source>
-        <translation>Open check-in …</translation>
-    </message>
-    <message>
         <source>Öffnet das Check-in-Fenster für dieses Turnier: suchen, scannen, einchecken</source>
         <translation>Opens the check-in window for this competition: search, scan, check in</translation>
     </message>
@@ -8876,6 +8880,38 @@ Show and print it now?</translation>
     <message>
         <source>%1 steht schon in der Liste und ist jetzt ausgewählt.</source>
         <translation>%1 is already in the list and is now selected.</translation>
+    </message>
+    <message>
+        <source>Paare einchecken …</source>
+        <translation>Check in couples …</translation>
+    </message>
+    <message>
+        <source>Trotzdem beginnen ›</source>
+        <translation>Start anyway ›</translation>
+    </message>
+    <message>
+        <source>Wertungen erfassen ›</source>
+        <translation>Enter marks ›</translation>
+    </message>
+    <message>
+        <source>Endrunde anlegen ›</source>
+        <translation>Create final ›</translation>
+    </message>
+    <message>
+        <source>Zwischenrunde anlegen ›</source>
+        <translation>Create intermediate round ›</translation>
+    </message>
+    <message>
+        <source>1 Paar ist noch offen. Runde mit %1 Paaren anlegen?</source>
+        <translation>1 couple is still open. Create the round with %1 couples?</translation>
+    </message>
+    <message>
+        <source>%1 Paare sind noch offen. Runde mit %2 Paaren anlegen?</source>
+        <translation>%1 couples are still open. Create the round with %2 couples?</translation>
+    </message>
+    <message>
+        <source>Runde anlegen</source>
+        <translation>Create round</translation>
     </message>
 </context>
 <context>

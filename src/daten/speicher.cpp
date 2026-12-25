@@ -757,6 +757,8 @@ QJsonObject json(const Turnierablauf &a)
             {"ergebnislisteErstellt", a.ergebnislisteErstellt},
             {"bestaetigtePunkte", json(a.bestaetigtePunkte)},
             {"vermerke", vermerke}};
+    if (!a.platzGeteilt.empty()) // Entscheidung bei Gleichstand (additiv 2026-12-25)
+        o["platzGeteilt"] = json(a.platzGeteilt);
     if (!a.gerichtswechsel.empty()) { // Rücknahme von Ausfall und Ersatz (additiv 2026-12-25)
         auto listen = [](const std::vector<std::vector<int>> &l) {
             QJsonArray x;
@@ -821,6 +823,7 @@ Turnierablauf ablauf(const QJsonValue &v)
         const auto j = e.toObject();
         a.vermerke.push_back({s(j["zeitpunkt"]), s(j["art"]), s(j["text"])});
     }
+    a.platzGeteilt = zahlen(o["platzGeteilt"]);
     a.ajsAusgefallen = zahlen(o["ajsAusgefallen"]);
     for (const auto &e : o["gerichtswechsel"].toArray()) {
         const auto j = e.toObject();

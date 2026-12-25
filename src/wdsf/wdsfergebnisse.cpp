@@ -433,12 +433,14 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
     if (istRedance(static_cast<qsizetype>(t.runden.size()) - 1))
         hinweis(L::tr("Die letzte übernommene Runde ist eine Redance. Das Regelwerk im Programm führt keine Redance mehr; das Feld der "
                       "nächsten Runde (Gesetzte, direkt Qualifizierte und Qualifizierte der Redance) bitte von Hand prüfen."));
-    // Der Ablauf steht an der letzten Runde bei der Wertung: von dort geht es im Programm weiter.
+    // Der Ablauf steht an der letzten Runde bei der Wertung, mit Endergebnis beim Ergebnis: von dort geht es im Programm weiter.
     const std::string beginnVorher = t.ablauf.beginn;
     beginneTurnier(t, jetzt);
     t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
     t.ablauf.schritt = Ablaufschritt::Wertung;
     begrenzeSchritt(t);
+    if (endrundeDa && endergebnisSteht(t))
+        t.ablauf.schritt = Ablaufschritt::Endrundenergebnis; // nichts mehr zu erfassen
 
     // Beginn und Ende kennt die WDSF nicht. Ist die Endrunde schon getanzt, wäre die Zeit der Übernahme als Beginn erfunden.
     if (wdsfHatEndrunde)

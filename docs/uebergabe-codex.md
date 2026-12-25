@@ -23,7 +23,7 @@ macOS-Build, 17/17 CTest-Programme, Qt-Selbsttest und `rtk node tests/digi-live.
 
 ## In dieser Fortsetzung erledigt
 
-- `src/app/checkin.*` in den Build aufgenommen; Menü **Turnier → Check-in …** öffnet ein nicht modales, wiederverwendetes Fenster. Im Ablauf führt **Check-in öffnen …** zum Check-in des aktuellen Turniers.
+- `src/app/checkin.*` in den Build aufgenommen; Menü **Turnier → Check-in …** öffnet ein nicht modales, wiederverwendetes Fenster. Im Ablauf führt **Paare einchecken …** zum Check-in des aktuellen Turniers.
 - Hauptfenster gleicht den Check-in nach Änderungen ab und schließt ihn beim Veranstaltungswechsel. Der gewählte Turnierbereich bleibt beim Umsortieren über die Turnier-ID erhalten.
 - Paar-Dialog führt Nachmeldungen zunächst als Entwurf. Abbrechen verwirft sie. Speichern prüft sämtliche Meldungen auf einer aktuellen Kopie, bevor Änderungen übernommen werden. Zwischenzeitlich umsortierte/gelöschte Turniere werden abgefangen. Änderungen anderer Bereiche werden nicht aus dem alten Dialogstand überschrieben.
 - **Speichern und Startnummer drucken** führt in die bestehende Vorschau. Einheitliche Nummern erscheinen einmal; die Kopienzahl wird berücksichtigt. Kein Autodruck.

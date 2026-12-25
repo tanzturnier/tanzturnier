@@ -2166,7 +2166,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         return;
     bild(QStringLiteral("checkin"));
     for (auto *b : a->findChildren<QPushButton *>())
-        if (b->text() == QStringLiteral("Check-in öffnen …"))
+        if (b->text() == QStringLiteral("Paare einchecken …"))
             b->click();
     CheckinFenster *checkin = nullptr;
     for (auto *c : f.findChildren<CheckinFenster *>())
@@ -2174,7 +2174,7 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             checkin = c;
     if (auto *c = checkin) {
         pruefe(c->isVisible() && c->bereichWahl()->currentText().startsWith(QStringLiteral("Turnier:")),
-               QStringLiteral("Ablauf: „Check-in öffnen“ öffnet das Fenster für dieses Turnier"));
+               QStringLiteral("Ablauf: „Paare einchecken …“ öffnet das Fenster für dieses Turnier"));
         c->close();
         warte();
     } else {
@@ -2205,8 +2205,26 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
         });
         a->alleAnwesendKnopf()->click();
         const bool abgelehnt = checkinStand(t).offen() == paare;
+        // Erst einige da: „Weiter“ geht nur nach Rückfrage und ist noch nicht die Hauptaktion.
+        auto &meldungen = const_cast<Turnier &>(t).meldungen;
+        const std::vector<Meldung> vorCheckin = meldungen;
+        for (std::size_t i = 0; i < 4; ++i)
+            meldungen[i].anwesenheit = Anwesenheit::Anwesend;
+        a->zeige(0);
+        QString offenGefragt;
+        a->setzeRueckfrage([&offenGefragt](const QString &, const QString &text) {
+            offenGefragt = text;
+            return false;
+        });
+        pruefe(a->weiterKnopf()->isEnabled() && !a->weiterKnopf()->property("hauptaktion").toBool() && !a->weiter() && t.runden.empty()
+                   && offenGefragt == QStringLiteral("%1 Paare sind noch offen. Runde mit 4 Paaren anlegen?").arg(paare - 4),
+               QStringLiteral("Check-in: mit offenen Paaren erst nach Rückfrage weiter (%1)").arg(offenGefragt));
+        bild(QStringLiteral("checkin-teilweise"));
+        meldungen = vorCheckin;
+        a->zeige(0);
         a->setzeRueckfrage([](const QString &, const QString &) { return true; });
         a->alleAnwesendKnopf()->click();
+        pruefe(a->weiterKnopf()->property("hauptaktion").toBool(), QStringLiteral("Check-in: alle da, „Weiter“ ist die Hauptaktion"));
         pruefe(abgelehnt && gefragt == QStringLiteral("%1 Paare als anwesend vermerken?").arg(paare) && checkinStand(t).fertig == paare,
                QStringLiteral("Check-in: „Alle offenen anwesend“ erst nach Rückfrage (%1)").arg(gefragt));
     }
@@ -2887,6 +2905,11 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                             er.wertungen[d][k][j] = k >= 2 ? static_cast<int>(k) + 1 : ((d * w + j) % 2 == 0) == (k == 0) ? 1 : 2;
                 tm.stichrunden.clear();
                 a->zeige(ti);
+                pruefe(!a->weiterKnopf()->isEnabled() && a->stichrundenKnopf()->property("hauptaktion").toBool()
+                           && a->statusZeile()->property("zustand").toString() == QStringLiteral("wartet"),
+                       QStringLiteral("Ablauf: offener Gleichstand um Platz 1 hält „Weiter“ auf, die Stichrunde ist die Hauptaktion"));
+                tf->aktualisiereStand();
+                bild(QStringLiteral("gleichstand"));
                 {
                     // Echte Rückfrage: Esc und Eingabe brechen ab und vermerken nichts; erst der Knopf
                     // „Platz bleibt geteilt“ hält die Entscheidung im Turnierbericht fest.
@@ -2916,6 +2939,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     const bool eingabeLeer = tm.ablauf.vermerke.size() == n && tm.stichrunden.empty();
                     antworte(0, QStringLiteral("Platz bleibt geteilt"));
                     const bool vermerkt = tm.ablauf.vermerke.size() == n + 1 && tm.stichrunden.empty();
+                    pruefe(a->weiterKnopf()->isEnabled() && !a->stichrundenKnopf()->property("hauptaktion").toBool(),
+                           QStringLiteral("Ablauf: nach „Platz bleibt geteilt“ geht es weiter"));
                     pruefe(escLeer && eingabeLeer && vermerkt,
                            QStringLiteral("Ablauf: Rückfrage bei geteiltem Platz 1 – Abbruch vermerkt nichts, „Platz bleibt geteilt“ schon"));
                     a->setzeRueckfrage([](const QString &, const QString &) { return true; });
@@ -2940,6 +2965,9 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 pruefe(tm.stichrunden.size() == 1 && tm.stichrunden.front().erfassteZettel.empty()
                            && a->stichrundenKnopf()->text() == QStringLiteral("Stichrunde erfassen …"),
                        QStringLiteral("Ablauf: Stichrunde wird erst angesetzt, die Zettel kommen danach"));
+                pruefe(!a->weiterKnopf()->isEnabled() && a->stichrundenKnopf()->property("hauptaktion").toBool(),
+                       QStringLiteral("Ablauf: eine angesetzte Stichrunde hält „Weiter“ auf, bis sie gewertet ist"));
+                bild(QStringLiteral("stichrunde-angesetzt"));
                 a->stichrundenKnopf()->click();
                 druckoptionenAbfangen() = alterErsatz;
                 pruefe(angeboten && a->stichrundenKnopf()->isVisibleTo(a),
@@ -3144,7 +3172,26 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             if (a->weiter()) {
                 pruefe(true, QStringLiteral("Ablauf %1 Paare: Turnier abschließen (alle Punkte erledigt)").arg(paare));
             } else {
-                // Verbleibende Punkte lassen sich nur mit Begründung übergehen.
+                // Verbleibende Punkte lassen sich nur mit Begründung übergehen; kann sie niemand mehr
+                // beheben, ist das die Hauptaktion und der gesperrte Knopf daneben verschwindet.
+                const auto rest = offeneAbschlusspunkte(abschlusslageImTurnier(f.veranstaltung(), t, Abschlussangaben{}));
+                const bool nurBegruendung = std::none_of(rest.begin(), rest.end(), [](const Abschlusspunkt &p) { return p.korrigierbar; });
+                pruefe(a->trotzdemKnopf()->property("hauptaktion").toBool() == nurBegruendung
+                           && a->weiterKnopf()->isVisibleTo(a) != nurBegruendung,
+                       QStringLiteral("Turnierende: „Trotzdem abschließen …“ ist die Hauptaktion, wenn nichts mehr zu beheben ist (%1)")
+                           .arg(nurBegruendung ? QStringLiteral("ja") : QStringLiteral("nein")));
+                bild(QStringLiteral("abschluss-rest"));
+                if (std::any_of(rest.begin(), rest.end(), [](const Abschlusspunkt &p) { return !p.korrigierbar; })) {
+                    // Alle Unterlagen da, nur der Verstoß im Wertungsgericht bleibt.
+                    auto &tm = const_cast<Turnier &>(t);
+                    const bool esvVorher = std::exchange(tm.ablauf.esvErstellt, true);
+                    a->zeige(0);
+                    pruefe(a->trotzdemKnopf()->property("hauptaktion").toBool() && !a->weiterKnopf()->isVisibleTo(a),
+                           QStringLiteral("Turnierende: nur noch ein nicht behebbarer Fehler, „Trotzdem abschließen …“ ist die Hauptaktion"));
+                    bild(QStringLiteral("abschluss-nur-begruendung"));
+                    tm.ablauf.esvErstellt = esvVorher;
+                    a->zeige(0);
+                }
                 const bool ohneGrund = !a->schliesseTrotzdemAb(QStringLiteral("  "));
                 // Der Bericht liegt schon gedruckt vor: Ohne Begründung wäre er falsch, also gleich neu anbieten.
                 const auto alteVorschau = vorschauAbfangen();
@@ -3168,6 +3215,8 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
             }
             pruefe(t.ablauf.zustand == Ablaufzustand::Abgeschlossen && !t.ablauf.ende.empty(),
                    QStringLiteral("Ablauf: Abschluss und Endzeit gespeichert"));
+            pruefe(!a->weiterKnopf()->isVisibleTo(a), QStringLiteral("Ablauf: abgeschlossen, kein „Turnier abschließen“ mehr"));
+            bild(QStringLiteral("abgeschlossen"));
             break;
         }
         if (mitGleichstand) {
@@ -3430,13 +3479,19 @@ void wdsfCheckinTest()
         AblaufSeite ablauf(kontext, nullptr);
         ablauf.zeige(0);
         ablauf.setzeMeldung([](const QString &, const QString &text) { qInfo("WDSF: %s", qPrintable(text)); });
+        QString gefragt; // fünf Paare sind noch offen
+        ablauf.setzeRueckfrage([&gefragt](const QString &, const QString &text) {
+            gefragt += text;
+            return true;
+        });
         // 86 anwesend, davon 12 mit Freilos: Tabelle 61–96 → erstes Ziel 48, also 74 Paare mit 36 Kreuzen.
         const bool weiter = ablauf.weiter();
         const auto &erste = t.runden.empty() ? std::vector<int>{} : t.runden.front().startnummern;
         pruefe(weiter && t.ablauf.schritt == Ablaufschritt::Rundenermittlung && t.runden.size() == 1
-                   && erste.size() == 74 && t.runden.front().zuQualifizieren == 36
+                   && erste.size() == 74 && gefragt == QStringLiteral("5 Paare sind noch offen. Runde mit 74 Paaren anlegen?")
+                   && t.runden.front().zuQualifizieren == 36
                    && std::none_of(erste.begin(), erste.end(), [](int nr) { return nr <= 12; }),
-               QStringLiteral("WDSF-Check-in: Open-Tabelle, 86 anwesend, 12 Freilose → 74 Paare, 36 Kreuze, ohne Rückfrage"));
+               QStringLiteral("WDSF-Check-in: Open-Tabelle, 86 anwesend, 12 Freilose → 74 Paare, 36 Kreuze, nur Rückfrage zu den offenen Paaren"));
     }
     Veranstaltung v = wdsfOpenMitMeldungen(200, 196, 0);
     Turnier &t = v.turniere.front();
@@ -3447,6 +3502,7 @@ void wdsfCheckinTest()
     AblaufSeite ablauf(kontext, nullptr);
     ablauf.zeige(0);
     ablauf.setzeMeldung([](const QString &, const QString &text) { qInfo("WDSF: %s", qPrintable(text)); });
+    ablauf.setzeRueckfrage([](const QString &, const QString &) { return true; }); // vier Paare noch offen
     bool dialogOffen = false;
     QTimer::singleShot(0, &ablauf, [&] {
         if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {

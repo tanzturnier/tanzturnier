@@ -392,6 +392,7 @@ private:
     QList<Unterlage> m_unterlagen;
     QWidget *m_unterlagenFeld;
     // Startwarnungen: Kasten mit Reparaturaktionen; pulst dreimal, wenn etwas neu auffällt.
+    QString folgerundenText(const Turnier &t) const; // Knopf „Weiter“ in der Qualifikation
     void zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen);
     void pulse(bool an);
     QLabel *m_warnung;

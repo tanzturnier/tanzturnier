@@ -269,7 +269,9 @@ Dokument medaillenspiegelInhalt(const Veranstaltung &v)
                                                                                    : Endstand{QStringLiteral("offen"), -1, {}, false};
         if (!e.fehler.isEmpty()) {
             // Ergebnis da, aber nicht abgeschlossen: vor der Siegerehrung nicht in die Moderation.
-            (anzeigestand(t).zustand == Turnierzustand::Abgeschlossen ? ohneEnde : offen) << legende;
+            const Turnierzustand stand = turnierstand(t).zustand;
+            const bool steht = stand == Turnierzustand::Abgeschlossen || (stand == Turnierzustand::Laeuft && endergebnisSteht(t));
+            (steht ? ohneEnde : offen) << legende;
             continue;
         }
         eingeflossen << legende;

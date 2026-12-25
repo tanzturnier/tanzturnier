@@ -98,6 +98,8 @@ Zielgruppe des Reiters „Ablauf“ ist, wer Turniere kennt (Entscheidung 2026-1
 - Sichtbar bleibt, was den nächsten Schritt sperrt, ein Regelverstoß oder eine Eingabe, die nicht stimmt, mit Zahl, Stelle und Fundstelle.
 - Unterlagen: jede Liste des Schritts hat ihre Zeile: links der Name, rechts bündig ein quadratischer Knopf nur mit Druckersymbol (32 px, Name als Tooltip und für Vorlesehilfen). Keine wandert in ein Menü (Entscheidung 2026-12-25).
 - Seltene Aktionen stehen im Menü „Sonderfall …“ neben „‹ Zurück“ und nur in den Schritten, in denen sie möglich sind (`aktualisiereSonderfaelle` in `src/app/ablaufseite.cpp`).
+- Blau ist nur der nächste Handgriff: beim Check-in „Erste Runde festlegen“ erst, wenn kein Paar mehr offen ist (vorher mit Rückfrage); bei offenem Gleichstand um Platz 1 „Stichrunde …“, „Weiter“ wartet auf die Entscheidung; am Turnierende „Trotzdem abschließen …“, wenn kein offener Punkt mehr zu beheben ist (Entscheidung 2026-12-25).
+- Der Knopf nennt das Ziel: „Endrunde anlegen“, „Zwischenrunde anlegen“, „Wertungen erfassen“.
 - Rückfragen vor Folgenreichem bleiben ausführlich: dort wird entschieden, nicht erklärt.
 
 ## Kernkomponente: Nächster Schritt / Blocker
@@ -140,6 +142,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 
 - Voll rot, ohne Überschrift: Regelverstoß im Wertungsgericht, z. B. zwei Wertungsrichter eines Vereins, für den ein Paar startet (TSO D 8.3.3), oder Wertungsrichter, die am Turniertag nicht eingecheckt sind.
 - Gelb, ohne Puls: am Turniertag ist noch gar kein Wertungsrichter eingecheckt. Wer den Check-in der Wertungsrichter nicht nutzt, bekommt keinen roten Kasten.
+- Beim roten Kasten heißt der Startknopf „Trotzdem beginnen“.
 - Der rote Kasten pulst dreimal im Sekundentakt, wenn er auftaucht oder sich sein Inhalt ändert, und bleibt dann ruhig stehen. Kein Dauerblinken.
 - Daneben die Reparaturaktion: „Wertungsrichter einchecken …“ bzw. „Wertungsgericht ändern …“. Der Text steht nicht noch einmal in den Hinweisen unten.
 
@@ -154,7 +157,7 @@ Auffälligkeiten, die den Start nicht sperren, aber gesehen werden müssen, steh
 - Nur Symbol: allein bei allgemein bekannten Werkzeugen (`?`, `−`, `+`) und beim Drucker in der Spalte „Unterlagen“, dort mit dem Namen der Liste davor; immer mit Tooltip und zugänglichem Namen.
 - Ein Knopf klingt nie wie ein Zustand: `Start der Runde melden` statt `Runde läuft`. Ein Knopf, der nur einen sichtbaren Reiter öffnet, entfällt.
 - Rückfragen im Ablauf antworten mit dem Verb der Aktion (`Neu auslosen` / `Abbrechen`), nicht mit Ja/Nein (`Systemmeldung::bestaetige`); Vorgabe und Esc sind der Abbruch, und der Abbruch ändert und vermerkt nichts. Ja/Nein bleibt nur bei echten Wissensfragen.
-- Ganz rechts unten steht immer die Hauptaktion; Ausnahmewege (`Trotzdem abschließen …`) stehen links daneben.
+- Ganz rechts unten steht immer die Hauptaktion; Ausnahmewege (`Trotzdem abschließen …`) stehen links daneben, solange der normale Weg offen ist.
 - Deaktivierte Buttons erhalten eine sichtbare Begründung in der Nähe.
 - Drucken: je Liste ein eigener Knopf, der direkt die Vorschau öffnet (Spalte „Unterlagen“ im Ablauf, Zeilen im Dialog „Listen drucken“). Keine Auswahl in einer Liste mit gemeinsamem Knopf darunter; nur mehrere Listen zusammen laufen über Haken und „Angehakte zusammen …“.
 

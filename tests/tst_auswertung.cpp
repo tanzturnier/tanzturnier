@@ -343,16 +343,24 @@ private slots:
         for (size_t s = 0; s < 3; ++s)
             QCOMPARE(e.ergebnis.plaetze[s].platz, 2.0);
         auto h = [&] { return schrittHinweise(v, t, {}, "2027-03-01T20:10:00"); };
-        QVERIFY(enthaelt(h(), "Platz 1 ist geteilt") && !enthaelt(h(), "Mindestens ein Platz"));
+        // Der offene Gleichstand hält „Weiter“ auf, bis jemand entschieden hat.
+        QCOMPARE(weiterHindernis(v, t, {}).art, Hindernisart::Wartet);
+        QVERIFY(weiterGesperrt(v, t, {}).find("Stichrunde noch nicht entschieden") != std::string::npos);
+        t.ablauf.platzGeteilt = stichrundeUmPlatzEins(t, regelnDesTurniers(v, t)).startnummern;
+        QCOMPARE(weiterGesperrt(v, t, {}), std::string());
+        QVERIFY(enthaelt(h(), "Platz 1 bleibt geteilt") && !enthaelt(h(), "Mindestens ein Platz"));
         const Regelwerk &rw = regelnDesTurniers(v, t);
         const Stichrundenanlass a = stichrundeUmPlatzEins(t, rw);
         QCOMPARE(a.startnummern.size(), size_t(3));
         QVERIFY(legeStichrundeAn(t, a, "2027-03-01T20:00:00", "Veranstalter", rw));
         QVERIFY(enthaelt(h(), "die Stichrunde ist angesetzt"));
+        QVERIFY(t.ablauf.platzGeteilt.empty()); // die Ansetzung ersetzt die Entscheidung
+        QVERIFY(weiterGesperrt(v, t, {}).find("noch nicht gewertet") != std::string::npos);
         for (auto &tanz : t.stichrunden[0].wertungen)
             for (size_t s = 0; s < 3; ++s)
                 tanz[s].assign(5, static_cast<int>(s) + 1);
         QVERIFY(enthaelt(h(), "durch Stichrunde entschieden"));
+        QCOMPARE(weiterGesperrt(v, t, {}), std::string());
         // Gegenprobe: drei auf Platz 2 bis 4 (Mittelwert 3,0) teilen nicht Platz 1.
         t.stichrunden.clear();
         for (size_t d = 0; d < 3; ++d) {

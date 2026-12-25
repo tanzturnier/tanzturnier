@@ -760,7 +760,7 @@ QWidget *AblaufSeite::baueCheckin()
     auto *knoepfe = new QHBoxLayout;
     auto *alle = m_alleAnwesend = knopf(tr("Alle offenen anwesend"), w);
     auto *nach = knopf(tr("Paar nachmelden …"), w);
-    auto *suchen = knopf(tr("Check-in öffnen …"), w);
+    auto *suchen = knopf(tr("Paare einchecken …"), w);
     suchen->setToolTip(tr("Öffnet das Check-in-Fenster für dieses Turnier: suchen, scannen, einchecken"));
     m_nachmeldenKnopf = nach;
     knoepfe->addWidget(alle);
@@ -794,7 +794,7 @@ QWidget *AblaufSeite::baueRundenermittlung()
     auto *w = new QWidget(this);
     auto *l = new QVBoxLayout(w);
     // Hinweise dieses Schritts (vor allem die Pause seit der vorigen Runde): im Kasten
-    // oben statt in der Fußzeile, sie entscheiden über „Wertung starten“.
+    // oben statt in der Fußzeile, sie entscheiden über den Beginn der Wertung.
     m_rundenHinweise = new QLabel(w);
     m_rundenHinweise->setObjectName(QStringLiteral("ablaufstatus"));
     m_rundenHinweise->setProperty("zustand", QStringLiteral("hinweis")); // sperrt nichts
@@ -1368,9 +1368,10 @@ void AblaufSeite::stichrunde(bool platzEins)
                 return; // nur weggeklickt: keine Entscheidung, also auch kein Vermerk
             if (wahl == Gleichstandwahl::Geteilt) {
                 vermerke(*t, jetzt(), "Stichrunde", gleichstandPlatzEinsVermerk(regeln));
+                t->ablauf.platzGeteilt = a.startnummern;
                 unterlagenVeraltet(*t); // im gedruckten Bericht fehlt die Entscheidung
                 geaendert();
-                aktualisiereStatus();
+                aktualisiere();
                 return;
             }
             durch = wer.toStdString();
@@ -1636,12 +1637,13 @@ QWidget *AblaufSeite::baueEnde()
     m_trotzdem->setToolTip(tr("Abschluss trotz offener Punkte. Verlangt eine Begründung; sie steht mit den "
                               "offenen Punkten im Turnierbericht."));
     m_trotzdem->setVisible(false);
-    // Die Hauptsache zuerst: was vor dem Abschluss noch offen ist. Angaben zum Turnierbericht
-    // und Nachweise folgen darunter.
-    l->addWidget(m_offen);
-    l->addSpacing(8);
+    // Reihenfolge der Arbeit: erst die Angaben, die in den Turnierbericht gehören, dann die offenen Punkte.
+    // Nach dem Drucken geändert, wäre der Bericht wieder offen.
     l->addLayout(form);
     l->addWidget(m_papierhaft);
+    l->addSpacing(8);
+    l->addWidget(m_offen);
+    l->addSpacing(8);
     l->addWidget(m_unterschrieben);
     l->addWidget(m_eingesandt);
     l->addWidget(m_genehmigt);
@@ -1980,6 +1982,17 @@ void AblaufSeite::aktualisiereStatus()
     const bool ende = t->ablauf.zustand == Ablaufzustand::Abgeschlossen || t->ablauf.zustand == Ablaufzustand::Ausgefallen;
     m_weiter->setEnabled(grund.empty() && !m_nurAnsicht);
     m_trotzdem->setVisible(t->ablauf.schritt == Ablaufschritt::Turnierende && !ende && !grund.empty());
+    // Bleiben nur Punkte, die im Programm niemand mehr beheben kann, ist die Begründung der einzige Weg.
+    bool nurMitBegruendung = false;
+    if (!m_trotzdem->isHidden()) {
+        const auto punkte = offeneAbschlusspunkte(abschlusslageImTurnier(*m_k.v, *t, k.abschluss));
+        nurMitBegruendung = !punkte.empty() && std::none_of(punkte.begin(), punkte.end(), [](const Abschlusspunkt &p) { return p.korrigierbar; });
+    }
+    setzeHauptaktion(m_trotzdem, nurMitBegruendung);
+    m_weiter->setVisible(!nurMitBegruendung && !ende);
+    // Blau ist nur, was jetzt dran ist: Beim Check-in erst, wenn kein Paar mehr offen ist.
+    setzeHauptaktion(m_weiter, !(t->ablauf.schritt == Ablaufschritt::Checkin && t->runden.empty() && annahmen().nurAnwesendeInErsteRunde
+                                 && offeneAnwesenheiten(*t, regelnDesTurniers(*m_k.v, *t)) > 0));
     // Abgeschlossen: Zurück führte in die Erfassung, Änderungen blieben ohne Vermerk (TSO C 16.3.2).
     const bool zu = t->ablauf.zustand == Ablaufzustand::Abgeschlossen;
     m_zurueck->setEnabled(t->ablauf.schritt != Ablaufschritt::Pruefung && !zu && !m_nurAnsicht);
@@ -1988,11 +2001,14 @@ void AblaufSeite::aktualisiereStatus()
     m_ausfall->setText(t->ablauf.zustand == Ablaufzustand::Ausgefallen ? tr("Ausfall zurücknehmen …")
                                                                       : tr("Turnier fällt aus …"));
     switch (t->ablauf.schritt) {
-    case Ablaufschritt::Pruefung: m_weiter->setText(tr("Turnier beginnen ›")); break;
+    case Ablaufschritt::Pruefung: m_weiter->setText(std::any_of(warnungen.begin(), warnungen.end(),
+                                                                [](const Startwarnung &w) { return w.schwere == Pruefhinweis::Schwere::Fehler; })
+                                                        ? tr("Trotzdem beginnen ›")
+                                                        : tr("Turnier beginnen ›")); break;
     case Ablaufschritt::Checkin: m_weiter->setText(tr("Erste Runde festlegen ›")); break;
-    case Ablaufschritt::Rundenermittlung: m_weiter->setText(tr("Wertung starten ›")); break;
+    case Ablaufschritt::Rundenermittlung: m_weiter->setText(tr("Wertungen erfassen ›")); break;
     case Ablaufschritt::Wertung: m_weiter->setText(tr("Auswertung anzeigen ›")); break;
-    case Ablaufschritt::Qualifikation: m_weiter->setText(tr("Nächste Runde anlegen ›")); break;
+    case Ablaufschritt::Qualifikation: m_weiter->setText(folgerundenText(*t)); break;
     case Ablaufschritt::Endrundenergebnis: {
         // Danach noch das Große Finale (Formation)? Dann dorthin.
         Turnier folge = *t;
@@ -2112,6 +2128,27 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_sonderfall->setEnabled(!m_nurAnsicht);
 }
 
+QString AblaufSeite::folgerundenText(const Turnier &t) const
+{
+    const Regelwerk &regeln = regelnDesTurniers(*m_k.v, t);
+    const int ri = t.ablauf.runde;
+    const int schnitt = ri >= 0 && ri < static_cast<int>(t.runden.size()) ? t.runden[static_cast<size_t>(ri)].schnitt : 0;
+    // Ohne Schnitt oder mit eigenem Ablauf (Kleines Finale, Hoffnungsrunde …) steht das Ziel noch nicht als End-/Zwischenrunde fest.
+    if (schnitt < 2 || !ablaufDesTurniers(t, regeln, false).implizit)
+        return tr("Nächste Runde anlegen ›");
+    if (ri + 1 < static_cast<int>(t.runden.size()) && !folgerundeWeichtAb(t, ri, schnitt, regeln))
+        return tr("Weiter zu: %1 ›").arg(anzeigeRunde(t, ri + 1)); // schon angelegt
+    // Ziel wie in der Auswahl daneben: beste Einstufung dieser Paarzahl.
+    const Schnittanalyse a = schnittanalyse(t, ri, regeln);
+    const Schnittoption *beste = nullptr;
+    for (const Schnittoption &o : a.optionen)
+        if (o.paare == schnitt && (!beste || o.zulaessigkeit < beste->zulaessigkeit))
+            beste = &o;
+    if (!beste)
+        return tr("Nächste Runde anlegen ›");
+    return beste->ziel == Rundenziel::Endrunde ? tr("Endrunde anlegen ›") : tr("Zwischenrunde anlegen ›");
+}
+
 void AblaufSeite::zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen)
 {
     auto gibt = [&](auto pruefe) { return std::any_of(warnungen.begin(), warnungen.end(), pruefe); };
@@ -2198,6 +2235,8 @@ void AblaufSeite::fuelleSchritt()
                                        : angesetzt >= 0 ? std::max(1, t->stichrunden[static_cast<size_t>(angesetzt)].platzVon)
                                                         : 1));
         m_stichKnopf->setVisible(anlass.moeglich || angesetzt >= 0);
+        // Solange der Gleichstand offen ist, ist die Stichrunde der nächste Handgriff.
+        setzeHauptaktion(m_stichKnopf, anlass.moeglich ? !bleibtGeteilt(*t, anlass) : angesetzt >= 0 && !gewertet);
         if (eigener)
             m_stichKnopf->setToolTip(tr("Das Regelwerk sieht bei geteiltem Platz in dieser Turnierform eine Stichrunde vor."));
         m_meisterStichKnopf->setVisible(t->meisterschaftsplaetze > 0);
@@ -3478,7 +3517,7 @@ void AblaufSeite::fuelleZettel()
         m_zettel->setzeKennungen(buchstaben);
     }
     if (!platz) {
-        // Kreuze je Tanz gegen das Soll stehen im Spaltenkopf. Rot erst, wenn es falsch ist:
+        // Kreuze je Tanz gegen das Soll stehen im Spaltenkopf. Farbig erst, wenn es abweicht:
         // zu viele Kreuze oder ein als vollständig vermerkter Zettel mit Abweichung.
         for (int d = 0; d < static_cast<int>(taenze.size()) && d < 64; ++d) {
             auto *kopfzelle = m_zettel->horizontalHeaderItem(d);
@@ -3486,7 +3525,7 @@ void AblaufSeite::fuelleZettel()
                 continue;
             const bool ab = kreuzeJeTanz[d] > r->zuQualifizieren || (fertig && kreuzeJeTanz[d] != r->zuQualifizieren);
             kopfzelle->setText(tr("%1\n%2 von %3").arg(anzeigeTanz(taenze[static_cast<size_t>(d)])).arg(kreuzeJeTanz[d]).arg(r->zuQualifizieren));
-            kopfzelle->setForeground(ab ? QBrush(farbe(Farbrolle::Fehler)) : QBrush());
+            kopfzelle->setForeground(ab ? QBrush(farbe(Farbrolle::Wartet)) : QBrush());
         }
         m_zettelStand->setText(QString()); // die Abweichung steht in der Statuszeile und in den Hinweisen unten
         m_tastenhilfe->setToolTip(tr("x, 1, + oder Leertaste = Kreuz · -, 0, / oder Entf = kein Kreuz · Rücktaste = letzte Eingabe zurück\n"
@@ -3890,7 +3929,7 @@ void AblaufSeite::pruefeNachEingabe(int spalte)
     m_zettel->setzeUeberallUebernehmen(m_abweichungGemeldet && wo.isEmpty());
     for (const Kreuzabweichung &x : kreuzabweichungen(*t, *r, m_zettelLeiste->gewaehlteId()))
         if (auto *kopfzelle = m_zettel->horizontalHeaderItem(x.tanz))
-            kopfzelle->setForeground(farbe(Farbrolle::Fehler));
+            kopfzelle->setForeground(farbe(Farbrolle::Wartet));
     m_zettelStand->setText(wo.isEmpty() ? tr("✓ Kreuzzahl stimmt · Eingabe übernimmt")
                                         : tr("⚠ Noch nicht übernommen: %1 · %2Eingabe übernimmt trotzdem")
                                               .arg(wo.join(QStringLiteral(" · ")), strgPlus()));
@@ -5376,6 +5415,13 @@ bool AblaufSeite::weiter()
         const bool nurAnwesende = annahmen().nurAnwesendeInErsteRunde;
         const auto nummern = nummernErsteRunde(*t, nurAnwesende);
         const bool neu = t->runden.empty();
+        const int starter = static_cast<int>(starterfeldErsteRunde(*t, nurAnwesende, regelnDesTurniers(*m_k.v, *t)).size());
+        if (const int offen = nurAnwesende ? offeneAnwesenheiten(*t, regelnDesTurniers(*m_k.v, *t)) : 0; neu && offen > 0
+            && !frage(tr("Erste Runde"),
+                      starterText(*m_k.v, *t, offen == 1 ? tr("1 Paar ist noch offen. Runde mit %1 Paaren anlegen?").arg(starter)
+                                                         : tr("%1 Paare sind noch offen. Runde mit %2 Paaren anlegen?").arg(offen).arg(starter)),
+                      tr("Runde anlegen")))
+            return false;
         if (neu || t->runden.front().startnummern != nummern) {
             // Wie im Reiter „Runden“: Zahl der Wertungen nennen, vorher sichern, Vorgabe „Nein“.
             if (!neu

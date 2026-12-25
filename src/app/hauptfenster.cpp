@@ -302,7 +302,9 @@ QString hauptStil()
              .arg(flaeche, rand, text);
     s += QStringLiteral("QPushButton#zettelwahl[zustand=\"fertig\"] { background: %1; border-color: %2; color: %3; }\n")
              .arg(fl(Farbrolle::Erfolg), rd(Farbrolle::Erfolg), f(Farbrolle::Erfolg));
-    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"abweichend\"], QPushButton#zettelwahl[zustand=\"fehlerhaft\"] { background: %1; border-color: %2; color: %3; }\n")
+    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"abweichend\"] { background: %1; border-color: %2; color: %3; }\n") // sperrt nichts
+             .arg(fl(Farbrolle::Wartet), rd(Farbrolle::Wartet), f(Farbrolle::Wartet));
+    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"fehlerhaft\"] { background: %1; border-color: %2; color: %3; }\n")
              .arg(fl(Farbrolle::Fehler), rd(Farbrolle::Fehler), f(Farbrolle::Fehler));
     s += QStringLiteral("QPushButton#zettelwahl:hover, QPushButton#zettelwahl:focus { border-color: %1; }\n"
                         "QPushButton#zettelwahl:checked { border: 2px solid %1; font-weight: 700; }\n"

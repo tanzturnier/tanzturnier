@@ -347,7 +347,10 @@ bool endergebnisSteht(const Turnier &t) { return platzierungAusgewertet(t) && !s
 Turnierstand anzeigestand(const Turnier &t)
 {
     Turnierstand st = turnierstand(t);
-    if (st.zustand == Turnierzustand::Laeuft && endergebnisSteht(t)) {
+    // Solange in der Erfassung noch korrigiert wird (Schritt Wertung), ist nichts „fertig“.
+    // Ohne geführten Ablauf (ältere Dateien) sagt der Schritt nichts.
+    const bool inErfassung = t.ablauf.zustand == Ablaufzustand::Laeuft && t.ablauf.schritt < Ablaufschritt::Endrundenergebnis;
+    if (st.zustand == Turnierzustand::Laeuft && !inErfassung && endergebnisSteht(t)) {
         st.zustand = Turnierzustand::Abgeschlossen;
         st.endeOffen = true;
         // Ob eine Stichrunde getanzt wird, entscheidet ein Mensch: Das Ergebnis steht, der Gleichstand wird genannt.

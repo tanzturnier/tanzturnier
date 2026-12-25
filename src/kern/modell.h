@@ -588,6 +588,9 @@ struct Turnierablauf {
     std::vector<std::string> bestaetigtePunkte; // veraltet: früher abgehakte Abschlusspunkte; nur noch gelesen/geschrieben, wirkt nicht mehr
     std::vector<Vermerk> vermerke;
     std::vector<Gerichtswechsel> gerichtswechsel;
+    // Gleichstand um den ersten Platz: für genau diese Startnummern bleibt er geteilt (keine Stichrunde).
+    // Ändert eine Korrektur den Gleichstand, passt die Liste nicht mehr und die Entscheidung ist neu fällig.
+    std::vector<int> platzGeteilt;
     std::vector<int> ajsAusgefallen; // absolute Wertung: für den Rest des Turniers ausgefallen (bleibt in seiner Gruppe)
 };
 

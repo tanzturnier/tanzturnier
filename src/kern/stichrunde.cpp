@@ -232,6 +232,7 @@ bool legeStichrundeAn(Turnier &t, const Stichrundenanlass &a, const std::string 
     s.wertungen.assign(s.taenze.size(),
                        std::vector<std::vector<int>>(s.startnummern.size(), std::vector<int>(s.wertungsrichterIds.size(), 0)));
     t.stichrunden.push_back(s);
+    t.ablauf.platzGeteilt.clear(); // die Stichrunde ersetzt die frühere Entscheidung
     std::string text;
     if (a.zweck == Stichrundenzweck::PlatzEins)
         text = satz("%1 angesetzt (Gleichstand nach Skating, %2; Entscheidung: %3, %4): %5, in allen Turniertänzen (Annahme). "
@@ -422,6 +423,11 @@ std::string stichrundenText(const Turnier &t, const Stichrunde &s, const Regelwe
               "folgende Ziffer).",
               platzText(b.imErgebnis), b.fundstelleGeteilt);
     return x;
+}
+
+bool bleibtGeteilt(const Turnier &t, const Stichrundenanlass &a)
+{
+    return a.moeglich && t.ablauf.platzGeteilt == a.startnummern; // beide aufsteigend
 }
 
 bool stichrundeUmPlatzEinsOffen(const Turnier &t)

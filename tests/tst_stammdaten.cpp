@@ -864,6 +864,9 @@ private slots:
         t.ablauf.zustand = Ablaufzustand::Laeuft;
         QCOMPARE(turnierstand(t).zustand, Turnierzustand::Laeuft);
         QVERIFY(endergebnisSteht(t));
+        t.ablauf.schritt = Ablaufschritt::Wertung; // noch in der Erfassung: nicht „fertig“
+        QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Laeuft);
+        t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
         QCOMPARE(anzeigestand(t).zustand, Turnierzustand::Abgeschlossen);
         QCOMPARE(anzeigestand(t).kurz, std::string("Turnierende offen"));
         QCOMPARE(standText(anzeigestand(t)), "fertig");

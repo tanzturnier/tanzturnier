@@ -153,6 +153,10 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
 bool feldPasst(const Runde &r, std::vector<int> soll);
 bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln);
 
+// Paare, deren Anwesenheit vor der ersten Runde noch offen ist (ohne Sternchenpaare
+// und Freilose, die erst in einer späteren Runde einsteigen).
+int offeneAnwesenheiten(const Turnier &t, const Regelwerk &regeln);
+
 // Rundenart der Folgerunde für eine gewählte Paarzahl (Engine: Auswahlbaustein
 // der Phase, Einzel: beste Einstufung der Schnittanalyse).
 Rundenart zielFuerSchnitt(const Turnier &t, int ri, int paare, const Regelwerk &regeln);

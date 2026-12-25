@@ -830,6 +830,14 @@ std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, 
     return zeilen;
 }
 
+int offeneAnwesenheiten(const Turnier &t, const Regelwerk &regeln)
+{
+    const auto feld = starterfeldErsteRunde(t, false, regeln); // aufsteigend
+    return static_cast<int>(std::count_if(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) {
+        return startet(m) && m.anwesenheit == Anwesenheit::Offen && std::binary_search(feld.begin(), feld.end(), m.startnummer);
+    }));
+}
+
 Rundenart zielFuerSchnitt(const Turnier &t, int ri, int paare, const Regelwerk &regeln)
 {
     // Engine (Schritt 5): Auswahlbaustein der Phase (Einzel: einzel-tso-schnitt@1,
@@ -1287,6 +1295,20 @@ Hindernis weiterHindernis(const Veranstaltung &v, const Turnier &t, const Ablauf
             return blockiert(satz("Keine Endrunde."));
         if (!werteEndrundeImTurnier(t, *r).auswertbar)
             return blockiert(satz("Die Endrunde ist nicht auswertbar."));
+        // Über einen Gleichstand, den eine Stichrunde lösen kann, entscheidet jemand, bevor es weitergeht.
+        if (const Stichrundenanlass a = stichrundeUmPlatzEins(t, regelnDesTurniers(v, t)); a.moeglich && !bleibtGeteilt(t, a))
+            return wartet(satz("Platz %1 ist geteilt: Stichrunde noch nicht entschieden.", a.platz.von));
+        else
+            for (const Stichrunde &s : t.stichrunden) {
+                if (s.zweck != Stichrundenzweck::PlatzEins)
+                    continue;
+                if (stichrundeUeberholt(t, s)) {
+                    if (stichrundeUmPlatzEinsOffen(t))
+                        return wartet(a.grund);
+                } else if (!werteStichrundeImTurnier(t, s, regelnDesTurniers(v, t)).auswertbar) {
+                    return wartet(satz("Die Stichrunde ist noch nicht gewertet."));
+                }
+            }
         h.stand = satz("Das Ergebnis liegt vor");
         return h;
     case Ablaufschritt::Turnierende: {
@@ -1454,11 +1476,9 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
         break;
     }
     case Ablaufschritt::Checkin: {
-        int offen = 0, anwesend = 0;
-        for (const Meldung &m : t.meldungen) {
-            offen += startet(m) && m.anwesenheit == Anwesenheit::Offen;
-            anwesend += startet(m) && m.anwesenheit == Anwesenheit::Anwesend;
-        }
+        const int offen = offeneAnwesenheiten(t, regelnDesTurniers(v, t));
+        const bool anwesend = std::any_of(t.meldungen.begin(), t.meldungen.end(),
+                                          [](const Meldung &m) { return startet(m) && m.anwesenheit == Anwesenheit::Anwesend; });
         for (const std::string &x : sonderstartDoppelmeldungen(v, t))
             h.push_back(x);
         for (const std::string &n : {wdsfNummernHinweis(v, t), nummernkonfliktHinweis(v, t)})
@@ -1633,7 +1653,10 @@ std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &
             const Regelwerk &rw = regelnDesTurniers(v, t);
             if (const auto st = stichrundenhinweise(t, rw); !st.empty())
                 h.insert(h.end(), st.begin(), st.end());
-            else
+            else if (const Stichrundenanlass a = stichrundeUmPlatzEins(t, rw); a.moeglich) {
+                if (bleibtGeteilt(t, a)) // sonst sagt es das Hindernis vor „Weiter“
+                    h.push_back(satz("Platz 1 bleibt geteilt."));
+            } else
                 h.push_back(satz("Platz 1 ist geteilt. %1", gleichstandPlatzEinsHinweis(rw)));
         }
         for (const Ergebniszeile &z : ohneStich.zeilen)

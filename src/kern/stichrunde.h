@@ -51,6 +51,8 @@ std::string stichrundenName(const Stichrunde &s);
 // geteilte Platz zuerst; schon angesetzte Stichrunden zählen als erledigt.
 // (Beim Einzel ist das der Gleichstand um Platz 1 nach Skating, daher der Name.)
 Stichrundenanlass stichrundeUmPlatzEins(const Turnier &t, const Regelwerk &regeln);
+// Der Gleichstand des Anlasses bleibt nach Entscheidung geteilt (Turnierablauf::platzGeteilt).
+bool bleibtGeteilt(const Turnier &t, const Stichrundenanlass &a);
 // Gleichstand über den letzten Meisterschaftsplatz (Turnier::meisterschaftsplaetze)?
 Stichrundenanlass stichrundeZurMeisterschaft(const Turnier &t, const Regelwerk &regeln);
 
