@@ -144,6 +144,22 @@ QString anzeigeTitel(const Turnier &t, int index)
     return teile.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : anzeigeBezeichnung(teile.join(QLatin1Char(' ')));
 }
 
+QString anzeigeTitelMitForm(const Veranstaltung &v, const Turnier &t, int index)
+{
+    const QString titel = anzeigeTitel(t, index);
+    if (verbandDesTurniers(t) != Verband::WDSF || t.turnierform.empty())
+        return titel;
+    QString form = qs(t.turnierform);
+    for (const Wettbewerbsart &w : regelnDesTurniers(v, t).wettbewerbsarten)
+        if (const Turnierform *f = w.name == t.wettbewerbsart ? w.turnierform(t.turnierform) : nullptr)
+            form = qs(f->name);
+    QString kurz = form;
+    if (kurz.startsWith(QStringLiteral("WDSF ")))
+        kurz.remove(0, 5);
+    const bool genannt = titel.contains(kurz, Qt::CaseInsensitive) || titel.contains(qs(t.turnierform), Qt::CaseInsensitive);
+    return genannt ? titel : titel + QStringLiteral(" (%1)").arg(form);
+}
+
 QString paarName(const Starter &s)
 {
     const QString name = qs(anzeigename(s));

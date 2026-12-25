@@ -42,6 +42,9 @@ struct Planrunde {
 std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t);
 // Anzeigename zur Kennung, "1. Zwischenrunde"; Schreibweise wie rundenName.
 std::string planrundenName(const std::string &kennung, bool generalLook = false);
+// Dasselbe im Turnier: Bei der WDSF heißen die letzten Zwischenrunden wie in rundenName
+// „Halbfinale“ und „Viertelfinale“.
+std::string planrundenName(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool generalLook = false);
 
 // Vorgaben der Veranstaltung mit den Abweichungen des Turniers. Paare je Gruppe:
 // Turnier vor Fläche (Flaeche::maxPaare) vor Veranstaltung; eine Position kann

@@ -5,6 +5,7 @@
 #include "ablaufplanansicht.h"
 #include "digiseite.h"
 #include "druckoptionen.h"
+#include "stammseiten.h"
 #include "stichrundendialog.h"
 #include "ajsdialog.h"
 #include <QPlainTextEdit>
@@ -2036,13 +2037,17 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                     auto *wer = d->findChild<QComboBox *>(QStringLiteral("wrAusfallWer"));
                     auto *ok = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
                     auto *weiterOhne = d->findChild<QRadioButton *>(QStringLiteral("wrAusfallWeiter"));
+                    auto *ersetzen = d->findChild<QRadioButton *>(QStringLiteral("wrAusfallErsatz"));
+                    const QString regeln = d->findChild<QPushButton *>(QStringLiteral("wrAusfallRegeln"))->toolTip();
                     const QList<QLabel *> texte = d->findChildren<QLabel *>();
                     leer = wer->currentIndex() < 0 && !ok->isEnabled();
                     regelgerecht = weiterOhne->isEnabled() == genug && weiterOhne->isChecked() == genug
                                    && weiterOhne->text().contains(QStringLiteral("gesperrt")) != genug
-                                   && std::none_of(texte.begin(), texte.end(), [&](QLabel *l) {
-                                          return !genug && l->text().contains(QStringLiteral("Weiterwerten mit den übrigen ist möglich"));
-                                      });
+                                   && ersetzen->text().contains(QStringLiteral("gesperrt")) != ersetzen->isEnabled()
+                                   && regeln.contains(QStringLiteral("Weiterwerten mit den übrigen ist möglich")) == genug
+                                   && regeln.contains(QStringLiteral("nicht zulässig")) // Wortlaut nur hinter „?“, oben höchstens zwei Zeilen
+                                   && imDialog.count(u'\n') <= 1
+                                   && std::none_of(texte.begin(), texte.end(), [](QLabel *l) { return l->text().contains(QStringLiteral("zulässig")); });
                     if (ri > 0 && !bildPfad.isEmpty())
                         d->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-ablauf-%1-wr-ausfall.png").arg(paare)));
                     d->close();
@@ -2078,6 +2083,51 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 const bool abgelehnt = !a->wertungsrichterFaelltAus(weg, QStringLiteral("Selbsttest"), true);
                 pruefe(abgelehnt && t.wertungsrichterIds == vorher.wertungsrichterIds && t.ablauf.vermerke.size() == vorher.ablauf.vermerke.size(),
                        QStringLiteral("Wertungsrichter fällt aus: Weiterwerten mit weniger als drei abgelehnt"));
+                if (const Gerichtswechsel *w = letzterGerichtswechsel(t); w && !w->entschiedenVon.empty()) {
+                    // Ersatz durch die Chairperson: Die Rücknahme fragt nach Grund und Name, ohne Namen bleibt alles stehen.
+                    // Der eingesetzte Ersatz lässt sich in der Liste nicht löschen; die Meldung nennt den Weg.
+                    {
+                        const int neuId = w->neuId;
+                        Veranstaltung kopie = f.veranstaltung();
+                        const auto &pool = kopie.wertungsrichter;
+                        Kontext k;
+                        k.v = &kopie;
+                        k.geaendert = [] {};
+                        WertungsrichterSeite liste(k);
+                        liste.zeige(-1);
+                        const auto z = std::find_if(pool.begin(), pool.end(), [&](const Wertungsrichter &x) { return x.id == neuId; });
+                        liste.tabelle()->setCurrentCell(static_cast<int>(z - pool.begin()), 1);
+                        const size_t anzahl = pool.size();
+                        QString meldung;
+                        QTimer::singleShot(0, [&meldung] {
+                            if (auto *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                                meldung = m->text();
+                                m->reject();
+                            }
+                        });
+                        for (QPushButton *b : liste.findChildren<QPushButton *>())
+                            if (b->text() == QStringLiteral("Entfernen …"))
+                                b->click();
+                        pruefe(pool.size() == anzahl && meldung.contains(QStringLiteral("den Wechsel zurücknehmen")),
+                               QStringLiteral("Wertungsrichterliste: eingesetzter Ersatz nicht löschbar, mit Weg (%1)").arg(meldung));
+                    }
+                    const QString chair = QString::fromStdString(w->entschiedenVon);
+                    const std::vector<int> davor = w->vorher;
+                    QStringList gefragt;
+                    bool mitName = false;
+                    a->setzeTexteingabe([&](const QString &, const QString &x) {
+                        gefragt << x;
+                        return !x.contains(QStringLiteral("Wer hat")) ? QStringLiteral("Irrtum (Selbsttest)") : mitName ? QStringLiteral("Kim Muster") : QString();
+                    });
+                    const bool ohne = !a->nimmWrWechselZurueck() && t.wertungsrichterIds == vorher.wertungsrichterIds;
+                    mitName = true;
+                    const bool mit = a->nimmWrWechselZurueck() && t.wertungsrichterIds == davor;
+                    const QString vermerk = QString::fromStdString(t.ablauf.vermerke.back().text);
+                    a->setzeTexteingabe({});
+                    pruefe(ohne && mit && gefragt.size() == 4 && gefragt.back().contains(chair)
+                               && vermerk.contains(QStringLiteral("Entschieden von: Kim Muster. Begründung: Irrtum (Selbsttest)")),
+                           QStringLiteral("Wertungsrichter fällt aus: Rücknahme eines Ersatzes der Chairperson mit Name und Begründung (%1)").arg(vermerk));
+                }
             }
             const auto &ids = effektiveWertungsrichter(t, t.runden[static_cast<size_t>(ri)]);
             const bool gilt = !genug
@@ -2107,11 +2157,16 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 imDialogZurueck(false);
                 const bool gesperrt = !a->nimmWrWechselZurueck();
                 tm.runden[static_cast<size_t>(ri)].erfassteZettel.clear();
+                a->setzeTexteingabe([](const QString &, const QString &) { return QString(); });
+                const bool ohneGrund = !a->nimmWrWechselZurueck() && t.wertungsrichterIds != vorher.wertungsrichterIds;
+                a->setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Verwechslung (Selbsttest)"); });
                 imDialogZurueck(true);
-                pruefe(zu && gesperrt && frei && t.wertungsrichterIds == vorher.wertungsrichterIds
+                a->setzeTexteingabe({});
+                pruefe(zu && gesperrt && ohneGrund && frei && t.wertungsrichterIds == vorher.wertungsrichterIds
                            && effektiveWertungsrichter(t, t.runden[static_cast<size_t>(ri)]) == vorher.wertungsrichterIds
-                           && t.ablauf.vermerke.back().text.find("zurückgenommen") != std::string::npos,
-                       QStringLiteral("Wertungsrichter fällt aus: im Dialog zurückgenommen, mit Erfassung gesperrt"));
+                           && t.ablauf.vermerke.back().text.find("zurückgenommen") != std::string::npos
+                           && t.ablauf.vermerke.back().text.find("Begründung: Verwechslung") != std::string::npos,
+                       QStringLiteral("Wertungsrichter fällt aus: im Dialog zurückgenommen, nur mit Begründung, mit Erfassung gesperrt"));
             }
             tm = vorher;
             a->zeige(0);

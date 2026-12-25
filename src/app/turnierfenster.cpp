@@ -180,7 +180,7 @@ int TurnierFenster::turnierIndex() const
 QString TurnierFenster::titel() const
 {
     const int i = turnierIndex();
-    return i < 0 ? QString() : anzeigeTitel(m_k.v->turniere[static_cast<size_t>(i)], i);
+    return i < 0 ? QString() : anzeigeTitelMitForm(*m_k.v, m_k.v->turniere[static_cast<size_t>(i)], i);
 }
 
 bool TurnierFenster::aktualisiere()

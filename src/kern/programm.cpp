@@ -1,4 +1,5 @@
 #include "programm.h"
+#include "kern/begriffe.h"
 
 #include <algorithm>
 #include <chrono>
@@ -62,6 +63,13 @@ std::string programmrundenName(const std::string &kennung, bool generalLook, boo
     return kennung.starts_with(zr) ? "Intermediate round " + kennung.substr(zr.size()) : kennung;
 }
 
+std::string programmrundenName(const Veranstaltung &v, const Turnier &t, const std::string &kennung, bool generalLook, bool englisch)
+{
+    const std::string name = planrundenName(v, t, kennung, generalLook);
+    return englisch && name != planrundenName(kennung, generalLook) ? englischerRundenname(name)
+                                                                    : programmrundenName(kennung, generalLook, englisch);
+}
+
 std::vector<std::string> programmtage(const Veranstaltung &v)
 {
     std::set<std::string> tage;
@@ -99,6 +107,11 @@ Programm berechneProgramm(const Veranstaltung &v, const std::string &tag, const 
         if (t.tag != tag || (flaecheId != 0 && t.flaecheId != flaecheId))
             return;
         Programmflaeche f{t.flaecheId, name, {}, false, 0};
+        const auto rundenname = [&](const Zeitplanposition &p, const Planzeit &z) {
+            const auto x = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &u) { return u.id == p.turnierId; });
+            return x == v.turniere.end() ? programmrundenName(p.runde, z.generalLook, englisch)
+                                         : programmrundenName(v, *x, p.runde, z.generalLook, englisch);
+        };
         for (const Zeitplanposition &p : t.positionen) {
             const Planzeit *z = plan.zeit(p.id);
             // Vor dem Tag nur, was veröffentlicht ist. Am Tag selbst alles: Ein
@@ -112,9 +125,9 @@ Programm berechneProgramm(const Veranstaltung &v, const std::string &tag, const 
             switch (p.art) {
             case Positionsart::FreierBlock: x.text = blockTitel(p.titel, englisch); break;
             case Positionsart::Siegerehrung: x.text = englisch ? "Prize-giving" : "Siegerehrung"; break;
-            case Positionsart::Runde: x.text = programmrundenName(p.runde, z->generalLook, englisch); break;
+            case Positionsart::Runde: x.text = rundenname(p, *z); break;
             case Positionsart::Tanz:
-                x.text = programmrundenName(p.runde, z->generalLook, englisch) + " – "
+                x.text = rundenname(p, *z) + " – "
                          + (z->taenze.empty() ? (englisch ? "Dance " : "Tanz ") + std::to_string(p.tanz + 1) : z->taenze.front());
                 break;
             }

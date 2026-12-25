@@ -936,13 +936,13 @@ private slots:
             const auto davor = x.runden[1].ajs.gruppen;
             QVERIFY(nimmWertungsrichterHeraus(x, davor[0][0]) && nimmWertungsrichterHeraus(x, davor[0][1]));
             QVERIFY(x.runden[1].ajs.gruppen != davor);
-            QVERIFY(nimmGerichtswechselZurueck(leer, x, "") && nimmGerichtswechselZurueck(leer, x, ""));
+            QVERIFY(nimmGerichtswechselZurueck(leer, x, "", "Test") && nimmGerichtswechselZurueck(leer, x, "", "Test"));
             QCOMPARE(x.runden[1].ajs.gruppen, davor);
-            QVERIFY(nimmGerichtswechselZurueck(leer, x, ""));
+            QVERIFY(nimmGerichtswechselZurueck(leer, x, "", "Test"));
             QCOMPARE(effektiveWertungsrichter(x, x.runden[1]), (std::vector<int>{1, 2, 9, 4, 5, 6, 7, 8}));
             QCOMPARE(ajsGruppeVon(x.runden[1].ajs, 5), gruppe);
             // Der Ersatz 9 für 3 stand vor dem Anlegen der Runde fest: Einteilung der Vorgängerrunde.
-            QVERIFY(nimmGerichtswechselZurueck(leer, x, ""));
+            QVERIFY(nimmGerichtswechselZurueck(leer, x, "", "Test"));
             QCOMPARE(x.runden[1].ajs.gruppen, gruppen);
         }
         // Ab dem ersten AJS-Wert (auch aus einem Digi-Bogen) bleibt das Gericht der Runde samt Gruppen.

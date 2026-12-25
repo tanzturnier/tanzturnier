@@ -51,6 +51,7 @@ const std::map<std::string, std::string> &tabelle()
         {"Hoffnungsrunde", "Re-dance"},
         {"Stichrunde", "Dance-off"},
         {"Halbfinale", "Semi-final"},
+        {"Viertelfinale", "Quarter-final"},
         // Rollen
         {"Wertungsrichter", "Adjudicator"},
         {"Turnierleiter", "Tournament Director"},
