@@ -7,7 +7,7 @@ Stand: macOS und Linux gebaut und geprüft, Windows nur vorbereitet.
 | System | Bauen/Tests | Paket | Geprüft |
 |---|---|---|---|
 | macOS (arm64) | Preset `mac` | `paket/mac/paket.sh` → `.app` + DMG | ja |
-| Linux (Debian 13, aarch64, Container) | Preset `linux`, `paket/linux/pruefen.sh` | `paket/linux/paket.sh` → `.tar.gz` | ja, offscreen |
+| Linux (Debian 13, aarch64 und x86_64, Container) | Preset `linux`, `paket/linux/pruefen.sh` | `paket/linux/paket.sh` → `.tar.gz`, `.deb` | ja, offscreen |
 | Windows (MSVC / MinGW) | Presets `windows`, `windows-mingw` | `paket/windows/bauen.ps1` → ZIP | **nein** |
 | CI (GitHub Actions) | `.github/workflows/build.yml` | – | **nein** (nie ausgeführt) |
 
@@ -54,7 +54,7 @@ paket/mac/paket.sh            # Ergebnis in build/plattform-mac-paket/; mit FTP-
 Direkt (Distribution mit Qt ≥ 6.8, z. B. Debian 13, Fedora 41+, Ubuntu 25.04):
 
 ```
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-l10n-tools qt6-websockets-dev libgl-dev libcups2-dev \
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-l10n-tools qt6-translations-l10n qt6-websockets-dev libgl-dev libcups2-dev \
                  libcurl4-openssl-dev libssh2-1-dev libsecret-1-dev
 cmake --preset linux
 cmake --build --preset linux
@@ -72,12 +72,14 @@ Im Container (für Rechner ohne Linux, benötigt Docker):
 ```
 paket/linux/pruefen.sh alles          # bauen, ctest, Selbsttest, Paket
 paket/linux/pruefen.sh test           # nur bauen + ctest
+paket/linux/pruefen.sh paket amd64    # Pakete für x86_64, auf Apple Silicon emuliert
 ```
 
-- Image `paket/linux/Dockerfile` (Debian 13, Qt 6.8.2), Quellbaum nur lesend eingehängt, Build im Docker-Volume `tanzturnier-linux-build`.
+- Image `paket/linux/Dockerfile` (Debian 13, Qt 6.8.2), Quellbaum nur lesend eingehängt, Build je Architektur im Docker-Volume `tanzturnier-linux-build-<arm64|amd64>`.
 - Nur die Papiererfassung (Sekunden statt Minuten): `TANZTURNIER_SELBSTTEST_TEIL=erfassung` davor setzen; nur der Turnierablauf vom Start bis zum Abschluss mit 7 und 14 Paaren: `TANZTURNIER_SELBSTTEST_TEIL=ablauf`.
 - Läuft als normaler Benutzer. Als root scheitert der Selbsttest „Speichern in schreibgeschützten Ordner“, weil root dort schreiben darf; das ist kein Programmfehler.
-- Auf Apple Silicon ist das Image `aarch64`; ein x86-64-Paket entsteht so nicht (dafür `--platform linux/amd64`, läuft emuliert langsam; nicht geprüft).
+- Zweite Angabe `arm64` oder `amd64`, sonst die Architektur des Rechners.
+- `paket amd64` und `alles amd64` laden das `.deb` hoch, wenn FTP-Daten in `.env` stehen (`docs/updates.md`). Nur bauen: `TANZTURNIER_HOCHLADEN=0` davor.
 
 Paket:
 
@@ -88,6 +90,10 @@ paket/linux/paket.sh [Quelle] [Bauordner] [Zielordner]     # oder über pruefen.
 - Ergebnis: `tanzturnier-<Version>-linux-<Arch>.tar.gz`, 26,6 MB.
 - Inhalt: `tanzturnier` (Startskript), `bin/`, `lib/` (Qt 6, ICU u. a.), `plugins/`, `qt.conf`. Entpacken, `./tanzturnier` starten.
 - Hochladen (2026-12-21, **nicht geprüft**, Docker lief nicht): libcurl, libssh2 und libsecret kommen wie OpenSSL **vom System**, nicht aus dem Paket (libcurl zieht viele eigene Bibliotheken nach; ein Teil davon im Paket wäre brüchiger als keine). Das Programm ist fest gegen `libcurl.so.4` gebunden: ohne libcurl startet es nicht. Laufzeitpakete Debian 13 zusätzlich: `apt install libcurl4t64 libsecret-1-0` (libcurl4t64 bringt libssh2 mit; auf Desktops meist schon da). Kann das libcurl des Systems kein SFTP über libssh2, meldet der Reiter „Hochladen“ das. Zertifikate für FTPES: Pfad von libcurl, sonst die üblichen Orte (`/etc/ssl/certs/ca-certificates.crt`, `/etc/pki/tls/certs/ca-bundle.crt` …).
+- `.deb` (2026-12-25): `tanzturnier_<Version>_<amd64|arm64>.deb`, 26 MB. Installieren mit `sudo apt install ./tanzturnier_….deb`; fehlende Systembibliotheken holt apt nach.
+  - Programm samt Qt unter `/usr/lib/tanzturnier`, Startbefehl `tanzturnier`, Menüeintrag und Symbol.
+  - Abhängigkeiten bestimmt `dpkg-shlibdeps`. Was im Paket liegt (Qt, ICU, libjpeg …), verlangt es nicht vom System, sonst wäre es nur auf Debian 13 installierbar.
+  - Ändert sich der Quellstand während des Baus, bricht `paket.sh` ab.
 - Kein AppImage: linuxdeploy müsste als fremdes Programm aus dem Netz geladen werden.
 - Das Paket bringt Qt mit, nicht aber System­bibliotheken (Fenstersystem, Schrift, GL, libproxy, OpenSSL …). Auf einem normalen Desktop sind sie da; sonst genügen die Laufzeitpakete von Qt, z. B. Debian: `apt install libqt6gui6 libqt6widgets6 libqt6printsupport6 libqt6network6 libxkbcommon-x11-0 libxcb-cursor0`.
 - Geprüft: in einem frischen `debian:trixie-slim` (nur diese Laufzeitpakete, ohne Qt-Entwicklung) entpackt; `ldd` ohne „not found“, Qt-Bibliotheken kommen aus dem Paket, `--selbsttest` offscreen bestanden.

@@ -15,7 +15,8 @@ Beides liegt auf `srv01.rudolphmedia.de` (Plesk, eigenes Abonnement `tanzturnier
 | `mac` | DMG für Apple-Chip | [gebaut] |
 | `mac-intel` | DMG für Intel | kein Bau; der Ordner entsteht beim ersten Hochladen |
 | `windows-x64`, `windows-arm64` | Installer | [gebaut], auf Windows noch nicht gelaufen |
-| `linux-deb`, `linux-rpm`, `linux-appimage` | Linux-Pakete | [geplant], `paket/linux/paket.sh` erzeugt bisher nur `.tar.gz` |
+| `linux-deb` | `.deb` für x86-64 (Debian 13, Ubuntu 26.04) | [gebaut], noch nicht hochgeladen |
+| `linux-rpm`, `linux-appimage` | Linux-Pakete | [geplant] |
 | `android` | Digi-App als APK | `mobil/android/paket.sh` (`docs/digi-app.md`) |
 | `ios` | Digi-App | [geplant], Verteilweg offen |
 
@@ -29,6 +30,7 @@ Die Paketskripte laden jede neue Version am Ende von selbst hoch **und bieten si
 - `paket/windows/erstbau.ps1`: nur wenn Tests, Selbsttest und Installer in Ordnung sind
 - `paket/windows/bauen.ps1`
 - `mobil/android/paket.sh`: APK der Digi-App; die App sucht nicht selbst nach Updates, die neue Fassung steht nur auf der Download-Seite
+- `paket/linux/pruefen.sh paket amd64` (oder `paket/linux/paket.sh` auf einem Debian-Rechner): nur das `.deb` für x86-64; das für ARM bleibt lokal, weil das Programm dort nicht nach Updates sucht
 
 Voraussetzung sind diese Einträge in `.env` (Vorlage `.env.beispiel`). Ohne FTP-Daten wird nur gebaut.
 
@@ -50,7 +52,8 @@ Die Arbeit macht `paketablage` (`src/update/ablage`): Paket per FTPS unter vorl�
 Die Versionsnummer kommt vom Git-Commit (`docs/bauen.md`). Deshalb gilt:
 
 - **Erst einchecken, dann bauen.** Ein Paket mit nicht eingecheckten Änderungen lehnt `paketablage` ab; nur in einen Unterordner (`TANZTURNIER_FTP_ORDNER=test`) geht es zum Erproben. Es zählt nur, was ins Paket eingeht, nicht Doku und Tests.
-- Mac und Windows vom selben Commit bauen, dann tragen beide dieselbe Nummer.
+- Mac, Windows und Linux vom selben Commit bauen, dann tragen alle dieselbe Nummer.
+- Während des Baus nichts am Quellstand ändern, auch kein `git pull`: Das Paket mischt sonst alten und neuen Code. Das Linux-Skript erkennt das und bricht ab, Mac und Windows nicht.
 - Zwei Commits in derselben Minute haben dieselbe Nummer; der zweite erscheint nicht als Update.
 
 Eine schlechte Version zurückziehen: die Korrektur einchecken und neu bauen; die höhere Versionsnummer kommt vom neuen Commit. Ein erneuter Bau desselben Commits behält die Nummer und erscheint nicht als Update. Wer schon aktualisiert hat, bekommt nur so die Korrektur.

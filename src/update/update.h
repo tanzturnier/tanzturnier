@@ -11,6 +11,7 @@
 #include <QCryptographicHash>
 #include <QFile>
 #include <QNetworkAccessManager>
+#include <QNetworkReply> // vollständig: QPointer braucht das bis Qt 6.8
 #include <QObject>
 #include <QPointer>
 #include <QProcess>

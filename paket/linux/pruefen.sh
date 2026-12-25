@@ -6,7 +6,9 @@
 # Aufruf (vom Projektordner):
 #   paket/linux/pruefen.sh [bauen|test|selbsttest|paket|alles] [arm64|amd64]
 # Ohne zweite Angabe: Architektur dieses Rechners. Die andere läuft emuliert (langsam).
-# Ergebnis des Pakets: build/plattform-linux/tanzturnier-*-linux-*.tar.gz
+# Ergebnis des Pakets: build/plattform-linux/ (.tar.gz und .deb).
+# "paket" und "alles" laden das .deb für amd64 hoch, wenn FTP-Daten in .env stehen
+# (docs/updates.md); TANZTURNIER_HOCHLADEN=0 davor baut nur.
 set -euo pipefail
 
 WURZEL=$(cd "$(dirname "$0")/../.." && pwd)
@@ -25,7 +27,8 @@ docker volume inspect "$VOLUME" >/dev/null 2>&1 || docker volume create "$VOLUME
 mkdir -p "$WURZEL/build/plattform-linux"
 
 lauf() {
-    docker run --rm --platform "$PLATTFORM" -e TANZTURNIER_LIZENZ_GEHEIMNIS -v "$WURZEL":/src:ro -v "$VOLUME":/build \
+    docker run --rm --platform "$PLATTFORM" -e TANZTURNIER_LIZENZ_GEHEIMNIS -e TANZTURNIER_HOCHLADEN \
+        -e TANZTURNIER_FTP_ORDNER -e TANZTURNIER_UPDATE_HINWEISE -v "$WURZEL":/src:ro -v "$VOLUME":/build \
         -v "$WURZEL/build/plattform-linux":/out "$IMAGE" bash -euo pipefail -c "$1"
 }
 
@@ -38,10 +41,10 @@ case "$SCHRITT" in
 bauen)      lauf "$KONF; $BAUEN" ;;
 test)       lauf "$KONF; $BAUEN; ctest --test-dir /build --output-on-failure" ;;
 selbsttest) lauf "$KONF; $BAUEN; /build/src/app/tanzturnier --selbsttest" ;;
-paket)      lauf "/src/paket/linux/paket.sh /src /tmp/paketbau /out" ;;
+paket)      lauf "/src/paket/linux/paket.sh /src /build/paket /out" ;;
 alles)
     lauf "$KONF; $BAUEN; ctest --test-dir /build --output-on-failure; /build/src/app/tanzturnier --selbsttest"
-    lauf "/src/paket/linux/paket.sh /src /tmp/paketbau /out"
+    lauf "/src/paket/linux/paket.sh /src /build/paket /out"
     ;;
 *) echo "Unbekannter Schritt: $SCHRITT" >&2; exit 2 ;;
 esac

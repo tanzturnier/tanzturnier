@@ -1,5 +1,6 @@
 // Paket nach download.tanzturnier.app hochladen und als Update freigeben
-// (docs/updates.md). Aufruf durch paket/mac/paket.sh, paket/windows/*.ps1 und mobil/android/paket.sh:
+// (docs/updates.md). Aufruf durch paket/mac/paket.sh, paket/linux/paket.sh, paket/windows/*.ps1
+// und mobil/android/paket.sh:
 //
 //   paketablage --system mac --version 26.1225.1827 DATEI
 //

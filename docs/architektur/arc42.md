@@ -515,7 +515,7 @@ flowchart LR
 | System | Paket | Stand |
 |---|---|---|
 | macOS (arm64) | `.app` + DMG, ad-hoc signiert, nicht notarisiert | [gebaut], Selbsttest aus gepackter App bestanden |
-| Linux (Debian 13, aarch64) | `.tar.gz` mit Qt, kein AppImage | [gebaut], offscreen im Container geprüft. Echtes X11/Wayland und CUPS nicht geprüft |
+| Linux (x86_64, aarch64) | `.deb` und `.tar.gz` mit Qt, kein AppImage | [gebaut 2026-12-25], im Container geprüft: x86_64 emuliert auf Debian 13 und Ubuntu 26.04, auch Start unter X11 (Xvfb). Echter Bildschirm, Wayland und CUPS nicht geprüft |
 | Windows (MSVC/MinGW) | ZIP über `paket/windows/bauen.ps1` | [geplant]: vorbereitet, nie gebaut |
 | CI | `.github/workflows/build.yml` (macOS, Ubuntu, Windows) | [geplant]: nie ausgeführt |
 
@@ -1301,3 +1301,4 @@ flowchart LR
 | 2026-12-25 | Startnummern (5.1): Vergabe je Turniertag, getrennte Nummernkreise für Paare, Einzelstarter und Teams, Seite „Starter“ mit „Startnummern vergeben“, Einstellungen unter „Veranstaltung“, dreistellige Nummern zuerst für Starter der WDSF-Turniere; Tag und Starterart auf mehrdeutigen Startnummern; `kern/startnummern.*`, `app/startnummerndialog.*`, Datei additiv (`"jeTag"`, `startnummernWdsfZuerst`, `startnummernUebrigeAb`), veranstaltungsweiter Druck mit einem Blatt je Starter | Nutzerauftrag, WDSF Rules D.4.5 |
 | 2026-12-25 | HTML-Export: Tabelle „was erscheint wann“ (Inhalt je Turnierphase) im Exportdialog, gemerkt je Veranstaltung; Endergebnis wahlweise erst mit „Turnier abschließen“ (`ergebnisErstNachAbschluss`), für Export von Hand und automatisch gleich | Nutzerauftrag |
 | 2026-12-25 | Updates (5.1, ADR-30): Modul `src/update`, Suche beim Start und im Menü, Einspielen mit Neustart, Hochladen per FTPS aus den Paketskripten, `download.tanzturnier.app`; Test `tst_update`, `docs/updates.md` | Nutzerauftrag |
+| 2026-12-25 | Linux-Paket `.deb` (7.1): Qt bleibt im Paket, übrige Bibliotheken als Abhängigkeiten; x86-64 geht über `paketablage` als `linux-deb` auf den Download-Server (ADR-30); Architektur in `pruefen.sh` wählbar; Abbruch, wenn sich der Quellstand während des Baus ändert | Nutzerauftrag |
