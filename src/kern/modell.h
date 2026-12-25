@@ -230,6 +230,14 @@ struct Rundenausfall {
     Ausfallart art = Ausfallart::NichtAngetreten;
     bool entschuldigt = false; // nur NichtAngetreten
     std::string begruendung;   // Pflicht bei Disqualifikation (C 19.2)
+    std::vector<int> gruppen;  // je Tanz die Gruppe, aus der ein Rückzug das Paar genommen hat (-1 = keine)
+};
+
+// In die Runde nachgerückt; `fuer` = zurückgezogenes Paar, dessen Platz in der Auslosung er übernimmt (0 = keins).
+struct Nachruecker {
+    int startnummer = 0;
+    int fuer = 0;
+    bool operator==(const Nachruecker &) const = default;
 };
 
 // Wertung „L“ (Lift) eines Wertungsrichters in der Endrunde (F I 6.7.2).
@@ -443,6 +451,8 @@ struct Runde {
     // TSO die Entscheidung ihm überlässt oder er vom Vorschlag abweicht.
     int schnitt = 0;
     std::string schnittBegruendung;
+    std::vector<Nachruecker> nachgerueckt;
+    std::vector<int> feldBehalten;       // Feld nach der Runde davor, trotz dem diese Runde so geblieben ist („Runde behalten“)
     int schnittVorschlag = 0;            // Vorschlag bei dieser Wahl (0 = unbekannt); weicht er später ab, wurde korrigiert
     std::string beendet;                 // ISO 8601, Zeitpunkt des Rundenendes (Pausenhinweis)
     // --- Absolute Wertung (additiv 2026-12-20) ---
@@ -539,6 +549,20 @@ struct Gerichtswechsel {
     };
     std::vector<Gruppen> gruppen;
     std::string entschiedenVon; // Ersatz nach Turnierbeginn: Chairperson, die ihn eingesetzt hat; sonst leer
+    // In der damals laufenden Runde gestrichene Wertungen, für die Rücknahme (runde -1: nichts gestrichen).
+    struct Gestrichen {
+        int runde = -1;
+        std::vector<int> wertungsrichterIds;    // Gericht der Runde vorher
+        std::vector<int> startnummern;
+        std::vector<std::vector<int>> werte;    // [Tanz][Paar]
+        std::vector<std::string> liftTanz;      // Lifts, dazu gleich lang:
+        std::vector<int> liftPaar;
+        std::vector<int> kreuzsummen;           // nur Eingabeart::Kreuzsumme: die geleerten Summen
+        std::vector<int> wrGruppen;             // Indizes der Gruppen, in denen er stand
+        bool erfasst = false;
+        bool ajs = false;                       // absolute Wertung: nur als ausgefallen markiert
+        bool operator==(const Gestrichen &) const = default;
+    } gestrichen;
     bool operator==(const Gerichtswechsel &) const = default;
 };
 
@@ -564,6 +588,7 @@ struct Turnierablauf {
     std::vector<std::string> bestaetigtePunkte; // veraltet: früher abgehakte Abschlusspunkte; nur noch gelesen/geschrieben, wirkt nicht mehr
     std::vector<Vermerk> vermerke;
     std::vector<Gerichtswechsel> gerichtswechsel;
+    std::vector<int> ajsAusgefallen; // absolute Wertung: für den Rest des Turniers ausgefallen (bleibt in seiner Gruppe)
 };
 
 // Kombiniertes Turnier (TSO F I 6.1/6.2; additiv 2026-12-21): steht nur am

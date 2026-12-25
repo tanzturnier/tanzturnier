@@ -1401,7 +1401,9 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         for (const AusgeschiedenesPaar &a : raus) {
             Videozeile z = zeileFuer(starterMitNummer(v, t, a.startnummer), t, s);
             z.links = QString::number(a.startnummer);
-            if (a.platzVon > 0) // erreichter Platz statt des Lands; dafür steht die Flagge
+            if (a.platzVon <= 0)
+                z.rechtsUnten = tr("ohne Platz");
+            else // erreichter Platz statt des Lands; dafür steht die Flagge
                 z.rechtsUnten = a.platzBis > a.platzVon ? tr("Platz %1–%2").arg(a.platzVon).arg(a.platzBis) : tr("Platz %1").arg(a.platzVon);
             alle.append(z);
         }

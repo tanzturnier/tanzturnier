@@ -23,6 +23,25 @@ UX, Turnierleiter, Beisitzer/Chairperson, Skating, WDSF), alle zunächst nicht e
 Nebenbefund: Verbindungen im Saalnetz liefen über den Internet-Proxy des Rechners, wenn einer eingetragen war, und kamen dann nicht zustande.
 Sie umgehen ihn jetzt.
 
+## Befunde der zweiten Runde
+
+Zehn Prüfer (zusätzlich Wertungsrichter am Tablet, Moderation/Publikum, DTV-Zertifizierung, Netzbetrieb).
+
+| # | Schwere | Befund | Lösung |
+|---|---|---|---|
+| Q1 | blockierend | Nach Disqualifikationen stimmten Plätze der Ausgeschiedenen nicht; bei der WDSF ging es ohne genug Paare nicht weiter. | Disqualifizierte zählen je Runde, stehen für sich am Ende; bleiben weniger Paare als vorgesehen, kommen alle weiter. |
+| Q2 | blockierend | ESV-Datei ordnete Werte nach einem Wertungsrichterwechsel der falschen Person zu. | Zuordnung über die Kennung; wer eine Runde nicht gewertet hat, steht dort mit null. Disqualifikationen und Wechsel stehen in den Vorkommnissen. |
+| Q3 | blockierend | Ausfall eines Wertungsrichters mitten in der Runde: Kreuzsummen enthielten seine Kreuze, Streichen war endgültig, mit Ersatz gar nicht möglich, bei absoluter Wertung brach die Einteilung. | Summen werden geleert; das Gestrichene wird gemerkt und mit der Rücknahme wiederhergestellt; bei absoluter Wertung bleibt er als ausgefallen in seiner Gruppe, auch in den folgenden Runden. |
+| Q4 | blockierend | Rückzug vor der Runde ließ sich nicht zurücknehmen; Nachrücken galt danach als abweichendes Feld. | „Rückzug zurücknehmen …“ mit altem Platz in der Auslosung; Nachgerückte und mit Begründung behaltene Felder gelten als entschieden. |
+| Q5 | blockierend | Korrekturvermerke gingen beim Übernehmen des AJS-Dialogs verloren. | Der Ablauf des Turniers bleibt der aktuelle, der Dialog liefert nur die Runde. |
+| Q6 | blockierend | Netzbetrieb: Zettel nahmen in „Nur Ansicht“ Eingaben an; danach ließen sich Kreuzsummen nicht mehr tippen; ein anderswo gelöschtes Turnier verschob die Seite auf das nächste. | Sperre gilt auch für Zettel und „Weiter“; jede Tabelle bekommt ihre Eingabeart zurück; Seiten merken sich die Turnierkennung; Stand wird vor der Freigabe verteilt. |
+| Q7 | stört | Korrektur einer früheren Runde änderte unbemerkt, wer weiterkommt. | Hinweis im Reiter „Runden“ und offener Punkt vor dem Abschluss. |
+| Q8 | stört | Digi-Endrunde mit ausgefallenem Paar verlangte dessen Platz. | Plätze 1 bis n nur für die Paare, die den Tanz tanzen; gesetzte Kreuze bleiben löschbar. |
+| Q9 | stört | Tastatur: Fokus nach Dialogen weg, Ende des Stapels sprang zum ersten Feld, Eingabe nach dem letzten Zettel lief in die Auswertung. | Fokus zurück auf den Zettel; Ton am Stapelende; 400 ms Sperre auch vor „Weiter“; halbe Zettel öffnen am ersten leeren Feld; Tab geht wie Eingabe weiter. |
+| Q10 | stört | Dialoge mit Vorauswahl oder ohne Rückfrage beim Ersetzen (Schrittbegrenzung, AJS-Ausfall, „ab Tanz“); Rücknahme einer Disqualifikation ohne Begründung. | Nichts vorgewählt, Rückfrage beim Ersetzen, Begründung ist Pflicht. |
+| Q11 | stört | Stichrunde nur vollständig speicherbar. | Jeder Platz ist sofort gespeichert. |
+| Q12 | stört | Wer schnell tippte, schob das automatische Speichern immer weiter hinaus. | Gespeichert wird spätestens nach drei Sekunden. |
+
 ## Bewusst so
 
 - Die Erfassung folgt dem Zettel, den dieses Programm druckt: 15 Paare je Seite, Tanz für Tanz. Wer fremde Zettel verwendet, kann mit den

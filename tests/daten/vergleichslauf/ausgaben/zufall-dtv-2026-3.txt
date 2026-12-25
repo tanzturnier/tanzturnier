@@ -957,7 +957,7 @@
        1. Zwischenrunde | Auswertung: kreuzsumme@1; Planung: einzel-tso-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
        Endrunde | Auswertung: skating@1; Planung: einzel-tso-runden@1
   -- Besondere Vorkommnisse
-    k Keine.
+    k Keine weiteren als die oben genannten.
     h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en turnierbericht
@@ -1000,7 +1000,7 @@
        Semi-final | Scoring: kreuzsumme@1; Planning: einzel-tso-runden@1; Running order: gruppen-gelost@1; Selection: einzel-tso-schnitt@1; Placing: platz-nach-rangschluessel@1
        Final | Scoring: skating@1; Planning: einzel-tso-runden@1
   -- Special incidents
-    k None.
+    k None other than those listed above.
     h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de startliste-ergebnis
@@ -1785,7 +1785,6 @@
     s Nr. | Paar | Verein
        100 |  | 
        101 |  | 
-       102 |  | 
        103 |  | 
        104 |  | 
        105 |  | 
@@ -1807,7 +1806,7 @@
        121 |  | 
        122 |  | 
        123 |  | 
-    h Reihenfolge nach Startnummer. 24 Paare. Ohne Wertungen und Plätze.
+    h Reihenfolge nach Startnummer. 23 Paare. Ohne Wertungen und Plätze.
 === runde 0/1 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.06.2026 |  | Zufall | 1. Zwischenrunde | nach TSO 2026 |  | hoch
   -- 

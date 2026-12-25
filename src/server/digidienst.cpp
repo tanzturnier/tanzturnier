@@ -914,14 +914,23 @@ QJsonArray DigiDienst::pinListe() const
 
 int DigiDienst::fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vector<int>> &werte) const
 {
+    const Runde *r = runde(f);
     const bool endrunde = istEndrunde(f);
     const int vorgabe = kreuzvorgabe(f);
     const int n = static_cast<int>(f.startnummern.size());
-    int fertig = 0;
+    int fertig = 0, d = -1;
     for (const auto &tanz : werte) {
-        if (endrunde) {
-            std::set<int> plaetze(tanz.begin(), tanz.end());
-            fertig += (static_cast<int>(plaetze.size()) == n && !plaetze.count(0)) ? 1 : 0;
+        ++d;
+        if (endrunde) { // Plätze nur für die Paare, die diesen Tanz noch tanzen
+            const std::set<int> aus = r ? ausgefalleneImTanz(*r, d) : std::set<int>{};
+            std::set<int> plaetze;
+            int paare = 0;
+            for (std::size_t s = 0; s < tanz.size() && s < f.startnummern.size(); ++s)
+                if (!aus.count(f.startnummern[s])) {
+                    plaetze.insert(tanz[s]);
+                    ++paare;
+                }
+            fertig += (static_cast<int>(tanz.size()) == n && static_cast<int>(plaetze.size()) == paare && !plaetze.count(0) && *plaetze.rbegin() == paare) ? 1 : 0;
         } else {
             const int kreuze = static_cast<int>(std::count(tanz.begin(), tanz.end(), 1));
             fertig += (vorgabe > 0 ? kreuze == vorgabe : kreuze > 0) ? 1 : 0;
@@ -1626,6 +1635,16 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     QString text;
     if (!leseWerte(*f, anfrage, &werte, &text))
         return fehlerAntwort(422, "werte_ungueltig", text);
+    // Endrunde: Wer den Tanz nicht mehr tanzt, bekommt keinen Platz; die übrigen teilen sich 1 bis n (F I 6.7.5).
+    std::vector<int> paareImTanz(werte.size(), static_cast<int>(f->startnummern.size()));
+    if (istEndrunde(*f))
+        if (const Runde *lr = runde(*f))
+            for (std::size_t i = 0; i < werte.size(); ++i)
+                for (int nr : ausgefalleneImTanz(*lr, static_cast<int>(i)))
+                    if (const int s = spalte(f->startnummern, nr); s >= 0) {
+                        werte[i][static_cast<std::size_t>(s)] = 0;
+                        --paareImTanz[i];
+                    }
 
     const Schluessel schluessel{f->turnierId, f->rundenIndex, wrId, -1};
     auto it = m_boegen.find(schluessel);
@@ -1642,11 +1661,14 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
     bool warnung = false;
     if (!nurEntwurf) {
         QJsonArray meldungen;
-        const int n = static_cast<int>(f->startnummern.size());
         const int vorgabe = kreuzvorgabe(*f);
         for (std::size_t i = 0; i < werte.size(); ++i) {
             const QString tanz = q(f->taenze[i]);
+            const int n = paareImTanz[i];
             if (istEndrunde(*f)) {
+                for (int x : werte[i])
+                    if (x > n)
+                        meldungen.append(QSATZ("%1: Platz %2 gibt es nicht, nur 1 bis %3.").arg(tanz).arg(x).arg(n));
                 for (int platz = 1; platz <= n; ++platz) {
                     const auto k = std::count(werte[i].begin(), werte[i].end(), platz);
                     if (k != 1)

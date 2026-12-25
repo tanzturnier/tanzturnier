@@ -58,6 +58,7 @@ public:
     bool hebeAusfallAuf(int startnummer);
     void zeigeErgebnisFuerTest();
     void zeigeErfassungsstand();
+    void zumErstenOffenen(); // erstes leere Feld des Zettels
     QTableWidget *erfassung() const;
     QTableWidget *ergebnis() const { return m_ergebnis; }
     QPlainTextEdit *aufschluesselung() const { return m_detail; }

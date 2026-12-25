@@ -39,6 +39,8 @@ class ZettelLeiste;
 class AjsRundenDialog;
 enum class AjsDialogSeite;
 
+const char *ausfallName(Ausfallart a); // Kernsatz, anzeigen mit kernText
+
 // Eingabe eines Wertungszettels: Zeilen = Paare, Spalten = Tänze.
 // Kreuzrunde: x, 1, + oder Leertaste setzen das Kreuz, -, 0, / oder Entf
 // löschen es. Endrunde: Ziffern tragen den Platz ein (ab 10 Paaren zwei
@@ -65,12 +67,14 @@ public:
     int zettelseiten() const;
     // Für Tastatur und Selbsttest: Wert eintragen (-1 = Lift, 0 = leer).
     void trageEin(int zeile, int spalte, int wert);
-    // Erstes Feld wählen, Fokus setzen, angefangene Zifferneingabe verwerfen.
+    // Erstes Feld wählen, Fokus setzen, angefangene Zifferneingabe verwerfen. Auf einem halb
+    // eingegebenen Platzzettel das erste leere Feld.
     void setzeAnfang();
     // Eingabe übernimmt aus jedem Feld (nach einer berichtigten Abweichung), nicht erst am letzten.
     void setzeUeberallUebernehmen(bool an) { m_ueberall = an; }
     // Anfangsbuchstaben der Wertungsrichter: Alt + Buchstabe holt den Zettel.
     void setzeKennungen(const QString &buchstaben) { m_kennungen = buchstaben; }
+    void setzeLiftErlaubt(bool an) { m_lift = an; } // Stichrunde: kein Lift
 
 signals:
     void wertGeaendert(int zeile, int spalte, int wert);
@@ -98,6 +102,7 @@ private:
     std::pair<int, int> m_pufferFeld{-1, -1};
     bool m_voll = false;     // letztes Feld getippt: eine Taste zu viel darf es nicht überschreiben
     bool m_ueberall = false;
+    bool m_lift = true;
     QString m_kennungen;
     QElapsedTimer m_gewechselt; // läuft ab dem Zettelwechsel bis zur ersten Eingabe
     std::pair<int, int> m_nachEingabe{-1, -1}; // Feld, in das die letzte Eingabe weitergesprungen ist
@@ -143,6 +148,10 @@ public:
     void alleAnwesend();
     bool lose(int gruppen);
     void trageAusfallEin(const Rundenausfall &a);
+    // Rückzug vor der Runde zurücknehmen (Rückfrage, Vermerk); false, wenn abgelehnt oder gesperrt.
+    bool nimmRueckzugZurueckMitFrage(int startnummer);
+    // Mehrplatzbetrieb: An einem anderen Rechner wird bearbeitet, hier nur ansehen und blättern.
+    void setzeNurAnsicht(bool an);
     // Schrittbegrenzung (TSO F I 10) in der aktuellen Runde; ohne Dialog (Selbsttest).
     void trageSchrittvermerkEin(int startnummer, bool disqualifikation);
     void entferneSchrittvermerkFuer(int startnummer);
@@ -154,7 +163,9 @@ public:
     // F2: Ersatzwertungsrichter nach pruefeWertungsrichterErsatz (vor Beginn
     // Turnierleiter, danach nur mit bestätigter Entscheidung der Chairperson
     // und Begründung; ohne Chairperson gesperrt). false = abgelehnt (Meldung).
-    bool ersetzeWertungsrichter(int altId, int neuId, const QString &begruendung, bool chairpersonBestaetigt);
+    bool ersetzeWertungsrichter(int altId, int neuId, const QString &begruendung, bool chairpersonBestaetigt, bool auchLaufendeRunde = false);
+    // Der Wechsel gilt schon, der Ausgefallene wertet aber noch diese Runde: auch dort streichen.
+    bool streicheWertungsrichter(int wrId, const QString &begruendung);
     // Ab welcher Runde ein Ausfall oder Ersatz jetzt gilt, wie im Dialog „Wertungsrichter fällt aus“.
     QString gerichtswechselText() const;
     QPushButton *wrAusfallKnopf() const { return m_wrAusfall; }
@@ -311,6 +322,9 @@ private:
     void summeWeiter(int zeile); // Kreuzsummen: nächstes Paar, nach dem letzten das erste offene oder „Weiter“
     // Nach einer geänderten Wertung: gedruckte Ergebnisliste und Bericht gelten nicht mehr als erstellt.
     void wertungGeaendert();
+    void fokusErfassung(); // nach einem Dialog zurück auf den Zettel
+    void meldeNurAnsicht();
+    std::string streicheInDieserRunde(int wrId); // streicht und liefert den Satz für den Vermerk; leer: nicht möglich
     void fokusAjs(); // „Wertungen erfassen …“, wenn alles da ist „Weiter“
     int schnittvorschlag() const; // Paare des Vorschlags, 0 = keiner
     // Nach dem Schrittwechsel: Fokus auf die nächste Hauptaktion; ein zweiter Druck im selben Zug gilt nicht.
@@ -332,6 +346,8 @@ private:
 
     bool m_zettelGeaendert = false;    // seit der Zettel offen ist
     bool m_abweichungGemeldet = false; // Meldung steht, bis alle Tänze stimmen
+    QStringList m_gemeldet;            // Abweichungen der letzten Meldung
+    bool m_nurAnsicht = false;
     bool m_strgUebernimmt = false;     // Abweichung gemeldet und seither nichts geändert
     RundenSeite *m_runden;
     QObject *m_radsperre; // Mausrad verstellt keine Felder in rollenden Listen und Seiten
@@ -395,7 +411,8 @@ private:
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;
-    QPushButton *m_losen, *m_extern, *m_nachruecken, *m_rueckzug;
+    QPushButton *m_losen, *m_extern, *m_nachruecken, *m_rueckzug, *m_rueckzugWeg;
+    QLabel *m_rueckzugListe;
     QPushButton *m_wrGruppen = nullptr;
     QGroupBox *m_losGruppe = nullptr;
     // Wertung

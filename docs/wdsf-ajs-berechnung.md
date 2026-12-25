@@ -260,7 +260,7 @@ Umgesetzt nach Abschnitt 3 mit der richtigen Regel (Toleranz um den eigenen Medi
 | AJS-A2 | Punktgleichheit = geteilter Platz; an der Weiterkommensgrenze kommen alle weiter, nur beim Schnitt ins Finale darf die Chairperson „keines“ wählen | `werteAjs`, `ajsWeiterkommende` |
 | AJS-A3 | Finaltanzfolge Gruppe, Solo, Gruppe, Solo, Gruppe als Liste in den Daten | `finaleTanzfolge` |
 | AJS-A4 | Abzug der Chairperson je Paar und Tanz, Vorgabe 0, vom Tanzergebnis abgezogen, auf dem Ausdruck vermerkt | `AjsAbzug`, `ajsVermerke` |
-| AJS-A5 | Fehlende Wertung zählt nicht als 0; Runde erst auswertbar, wenn alles da ist oder der WR für die Runde als ausgefallen markiert ist (dann über die vorhandenen Werte, mit Vermerk) | `werteAjs` |
+| AJS-A5 | Fehlende Wertung zählt nicht als 0; Runde erst auswertbar, wenn alles da ist oder der WR für die Runde als ausgefallen markiert ist (dann über die vorhandenen Werte, mit Vermerk). Fällt er ohne Ersatz aus, gilt das auch für die folgenden Runden; die Gruppen bleiben | `werteAjs`, `nimmWertungsrichterHeraus` |
 | AJS-A6 | HTML-Export zeigt nur Platz und Punkte, keine Einzelwertungen | `htmlexport.cpp` |
 | AJS-A7 | Tastatureingabe ohne Komma („875“ = 8,75; „9“ = 9,00; „85“ = 8,50) | `ajsWertAusEingabe` |
 | AJS-A8 | Rundentyp aus Paarzahl und Runde; zusätzlich 25–28 Paare als Viertelfinale bzw. 13–14 als Halbfinale nach Gleichstand an der Grenze | `ajsRundentypImTurnier`, `ajsVorgesehen` |

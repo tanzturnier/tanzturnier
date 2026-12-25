@@ -52,6 +52,15 @@ std::vector<std::vector<int>> teile(std::vector<int> folge, int gruppen, Zufall 
 
 } // namespace
 
+std::vector<int> antretendePaare(const Runde &r)
+{
+    std::vector<int> n = r.startnummern;
+    for (const Rundenausfall &a : r.ausfaelle)
+        if (a.abTanz <= 0)
+            std::erase(n, a.startnummer);
+    return n;
+}
+
 Auslosung loseGruppen(const std::vector<int> &startnummern, int taenze, int gruppen,
                       std::uint64_t startwert, bool jeTanzNeu)
 {
@@ -107,12 +116,19 @@ bool auslosungPasst(const Turnier &t, const Runde &r)
     const int taenze = static_cast<int>((r.taenze.empty() ? t.taenze : r.taenze).size());
     if (pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
         return true;
-    // Vor der Runde zurückgezogen und in der Auslosung durch den Nachrücker ersetzt.
+    // Vor der Runde zurückgezogen: in der Auslosung durch den Nachrücker ersetzt, herausgenommen oder noch eingeteilt.
     std::vector<int> aktiv = r.startnummern;
+    Auslosung gruppen = r.auslosung.gruppen;
     for (const Rundenausfall &a : r.ausfaelle)
-        if (a.abTanz <= 0)
+        if (a.abTanz <= 0) {
             std::erase(aktiv, a.startnummer);
-    return aktiv.size() < r.startnummern.size() && pruefeAuslosung(r.auslosung.gruppen, aktiv, taenze).empty();
+            for (auto &tanz : gruppen)
+                for (auto &g : tanz)
+                    std::erase(g, a.startnummer);
+        }
+    for (auto &tanz : gruppen)
+        std::erase_if(tanz, [](const auto &g) { return g.empty(); });
+    return aktiv.size() < r.startnummern.size() && pruefeAuslosung(gruppen, aktiv, taenze).empty();
 }
 
 Auslosung passeAuslosungAn(const Auslosung &alt, const std::vector<int> &startnummern, int taenze)

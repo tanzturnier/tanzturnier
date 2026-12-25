@@ -567,17 +567,20 @@ function kreuzStand(runde, werte) {
   const v = runde.kreuzvorgabe || 0;
   return { n, v, ok: v ? n === v : n > 0, abweichend: v ? n !== v : false };
 }
-function platzStand(runde, werte) {
-  const n = runde.startnummern.length;
-  const zaehl = new Array(n + 1).fill(0);
+function platzStand(runde, alle, i) {
+  // Ausgefallene bekommen keinen Platz; die übrigen teilen sich 1 bis n (wie am Server).
+  const aus = new Set(runde.taenze[i].ausgefallen || []);
+  const werte = alle.filter((p, s) => !aus.has(runde.startnummern[s]));
+  const n = werte.length;
+  const zaehl = new Array(runde.startnummern.length + 1).fill(0);
   werte.forEach((p) => { if (p > 0) zaehl[p] += 1; });
   const doppelt = [], fehlt = [];
-  for (let p = 1; p <= n; ++p) { if (zaehl[p] > 1) doppelt.push(p); if (zaehl[p] === 0) fehlt.push(p); }
+  for (let p = 1; p < zaehl.length; ++p) { if (zaehl[p] > 1) doppelt.push(p); if (p <= n && zaehl[p] === 0) fehlt.push(p); }
   return { n, vergeben: werte.filter((p) => p > 0).length, doppelt, fehlt, ok: !doppelt.length && !fehlt.length };
 }
 function tanzOk(runde, b, i) {
   if (runde.art === "ajs") return ajsStand(runde, b).fehlend === 0;
-  return runde.art === "plaetze" ? platzStand(runde, b.werte[i]).ok : kreuzStand(runde, b.werte[i]).ok;
+  return runde.art === "plaetze" ? platzStand(runde, b.werte[i], i).ok : kreuzStand(runde, b.werte[i]).ok;
 }
 
 // Was dem Absenden entgegensteht, als Texte (Plätze doppelt/fehlend, AJS-Werte offen).
@@ -588,7 +591,7 @@ function maengel(runde, b) {
     if (n) liste.push(t("ajsFehlend", n));
   } else if (runde.art === "plaetze") {
     runde.taenze.forEach((tz, i) => {
-      const st = platzStand(runde, b.werte[i]);
+      const st = platzStand(runde, b.werte[i], i);
       st.doppelt.forEach((p) => liste.push(bezeichne(tz, "name") + ": " + t("platzDoppelt", p)));
       st.fehlt.forEach((p) => liste.push(bezeichne(tz, "name") + ": " + t("platzFehlt", p)));
     });
@@ -854,7 +857,7 @@ function ansichtKreuze(runde, b) {
         zeichne();
       });
       k.setAttribute("aria-pressed", b.werte[i][s] === 1 ? "true" : "false");
-      if (aus) k.disabled = true;
+      if (aus && b.werte[i][s] !== 1) k.disabled = true; // ein schon gesetztes Kreuz darf weg und neu vergeben werden
       raster.appendChild(k);
     }
     box.appendChild(raster);
@@ -870,14 +873,16 @@ function ansichtKreuze(runde, b) {
 function ansichtPlaetze(runde, b) {
   const box = el("div", "platzliste");
   const i = Z.tanz;
-  const st = platzStand(runde, b.werte[i]);
-  const n = runde.startnummern.length;
+  const st = platzStand(runde, b.werte[i], i);
+  const n = st.n;
+  const aus = new Set(runde.taenze[i].ausgefallen || []);
   const sortiert = runde.startnummern.slice().sort((x, y) => x - y);
   for (const nr of sortiert) {
     const s = runde.startnummern.indexOf(nr);
     const eigener = b.werte[i][s];
-    const zeile = el("div", "platzzeile" + (eigener && st.doppelt.includes(eigener) ? " doppelt" : ""));
+    const zeile = el("div", "platzzeile" + (eigener && !aus.has(nr) && st.doppelt.includes(eigener) ? " doppelt" : ""));
     zeile.appendChild(el("div", "nr", nr));
+    if (aus.has(nr)) { zeile.classList.add("aus"); zeile.appendChild(el("span", "hinweis", t("ausgefallen"))); box.appendChild(zeile); continue; }
     const knoepfe = el("div", "platzknoepfe");
     // Bis 7 Plätze in einer Zeile, sonst zwei gleich lange Zeilen (per CSSOM, CSP-verträglich).
     knoepfe.style.gridTemplateColumns = "repeat(" + (n <= 7 ? n : Math.ceil(n / 2)) + ", minmax(0, 1fr))";
@@ -931,7 +936,7 @@ function ansichtUebersicht(runde, b) {
     if (runde.art === "ajs") {
       const st = ajsStand(runde, b); klasse = st.fertig ? "gut" : "fehler"; stand = st.fertig ? "✓" : t("ajsFehlend", st.fehlend);
     } else if (runde.art === "plaetze") {
-      const st = platzStand(runde, b.werte[i]);
+      const st = platzStand(runde, b.werte[i], i);
       klasse = st.ok ? "gut" : "fehler";
       stand = st.ok ? "✓" : st.doppelt.map((p) => t("platzDoppelt", p)).concat(st.fehlt.map((p) => t("platzFehlt", p))).join(", ");
     } else {

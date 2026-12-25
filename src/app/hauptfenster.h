@@ -21,6 +21,7 @@
 #include "videoausgabe.h"
 #include "server/webserver.h"
 
+#include <QElapsedTimer>
 #include <QList>
 #include <map>
 #include <QPointer>
@@ -322,6 +323,7 @@ private:
     FlaechenSeite *m_flaechen = nullptr;
     PanelSeite *m_panels = nullptr;
     QTimer *m_speicherTakt = nullptr;
+    QElapsedTimer m_offenSeit; // erste noch nicht gespeicherte Änderung
     QLabel *m_speicherStatus = nullptr;
     bool m_speicherFehlerGemeldet = false;
     QList<QAction *> m_arbeitsAktionen;

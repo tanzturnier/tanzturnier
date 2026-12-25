@@ -350,7 +350,9 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
     // bei der Ausgabe und nur, wenn verknüpft.
     const std::string kombiVermerk = kombinationsvermerk(v, t, englisch());
     if (!t.ablauf.vorkommnisse.empty() || kombiVermerk.empty())
-        schluss.kopfzeilen << (t.ablauf.vorkommnisse.empty() ? tx("Keine.") : q(t.ablauf.vorkommnisse));
+        schluss.kopfzeilen << (!t.ablauf.vorkommnisse.empty()                          ? q(t.ablauf.vorkommnisse)
+                               : verm.zeilen.isEmpty() && alleAusfaelle(t).empty() ? tx("Keine.")
+                                                                                  : tx("Keine weiteren als die oben genannten."));
     if (!kombiVermerk.empty())
         schluss.kopfzeilen << q(kombiVermerk);
     const Annahmen &an = annahmen();
@@ -362,8 +364,14 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
         QStringList zettel;
         for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
             const Runde &r = t.runden[static_cast<std::size_t>(ri)];
-            if (erfassungsart(r) != Erfassungsart::Kreuze || r.eingabeart != Eingabeart::Einzelkreuze)
+            if (erfassungsart(r) != Erfassungsart::Kreuze)
                 continue;
+            if (r.eingabeart == Eingabeart::Kreuzsumme) {
+                if (const Summenkontrolle k = kreuzsummenkontrolle(t, r); k.weichtAb)
+                    schluss.hinweise << tx("%1: Alle Kreuze zusammen %2 statt %3, gewertet wie eingegeben.")
+                                            .arg(rundeText(t, ri, regelnDesTurniers(v, t))).arg(k.summe).arg(k.soll);
+                continue;
+            }
             const auto &ids = effektiveWertungsrichter(t, r);
             for (std::size_t w = 0; w < ids.size(); ++w) {
                 if (!zettelErfasst(t, r, ids[w]))

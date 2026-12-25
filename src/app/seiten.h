@@ -154,6 +154,35 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
                               const std::function<bool(const QString &, const QString &)> &frage,
                               const std::function<void(const QString &, const QString &)> &meldung = {});
 
+// Turnier einer Seite: Position in der Liste, gemerkt mit der Kennung. Wird anderswo ein Turnier gelöscht oder
+// verschoben, zeigt die Seite weiter auf dasselbe Turnier; ist es weg, auf keines (-1).
+class Turnierbezug {
+public:
+    explicit Turnierbezug(Kontext &k) : m_k(k) {}
+    Turnierbezug &operator=(int index)
+    {
+        m_index = index;
+        const auto &l = m_k.v->turniere;
+        m_id = index >= 0 && index < static_cast<int>(l.size()) ? l[static_cast<size_t>(index)].id : 0;
+        return *this;
+    }
+    operator int() const
+    {
+        const auto &l = m_k.v->turniere;
+        if (m_index < 0 || m_id == 0 || (m_index < static_cast<int>(l.size()) && l[static_cast<size_t>(m_index)].id == m_id))
+            return m_index;
+        for (size_t i = 0; i < l.size(); ++i)
+            if (l[i].id == m_id)
+                return static_cast<int>(i);
+        return -1;
+    }
+
+private:
+    Kontext &m_k;
+    int m_index = -1;
+    int m_id = 0;
+};
+
 class Seite : public QWidget {
     Q_OBJECT
 public:
@@ -170,7 +199,7 @@ protected:
     // Knopf „… “ für eine Liste: öffnet die Druckvorschau (von dort drucken oder PDF).
     QPushButton *druckKnopf(const QString &text, Liste liste);
     Kontext &m_k;
-    int m_turnier = -1;
+    Turnierbezug m_turnier{m_k};
 };
 
 class VeranstaltungSeite : public Seite {

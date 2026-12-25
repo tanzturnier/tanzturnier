@@ -2,7 +2,6 @@
 
 #include "ablaufseite.h"
 #include "anzeigenamen.h"
-#include "systemmeldung.h"
 
 #include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
@@ -50,6 +49,9 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     m_ok = bb->button(QDialogButtonBox::Ok);
     m_ok->setText(tr("Übernehmen"));
+    bb->button(QDialogButtonBox::Cancel)->setText(tr("Schließen"));
+    bb->button(QDialogButtonBox::Cancel)->setToolTip(tr("Eingetragene Plätze sind schon gespeichert; später geht es hier weiter."));
+    m_tabelle->setzeLiftErlaubt(false);
     l->addWidget(bb);
     connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -70,12 +72,10 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
     }
     connect(m_wr, &QComboBox::currentIndexChanged, this, [this] { fuelle(); });
     connect(m_tabelle, &ZettelTabelle::wertGeaendert, this, [this](int zeile, int spalte, int wert) {
-        if (wert < 0) {
-            QApplication::beep(); // Lift gibt es in der Stichrunde nicht
-            return;
-        }
         m_geaendert = true;
         setzePlatz(m_wr->currentIndex(), spalte, zeile, wert);
+        if (m_speichere)
+            m_speichere(m_s);
         m_tabelle->setCurrentCell(zeile, spalte);
     });
     connect(m_tabelle, &ZettelTabelle::ungueltigerPlatz, this, [this](int platz) {
@@ -85,7 +85,12 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
     connect(m_tabelle, &ZettelTabelle::amZettelende, this, &StichrundenDialog::zettelEnde);
     connect(m_tabelle, &ZettelTabelle::fertigUndWeiter, this, &StichrundenDialog::zettelEnde);
     connect(m_tabelle, &ZettelTabelle::blaettern, this, [this](int richtung) {
-        m_wr->setCurrentIndex(std::clamp(m_wr->currentIndex() + richtung, 0, m_wr->count() - 1));
+        const int ziel = std::clamp(m_wr->currentIndex() + richtung, 0, m_wr->count() - 1);
+        if (ziel == m_wr->currentIndex()) {
+            QApplication::beep();
+            return;
+        }
+        m_wr->setCurrentIndex(ziel);
         m_tabelle->setzeAnfang();
     });
     connect(m_wr, &QComboBox::activated, this, [this] { m_tabelle->setzeAnfang(); });
@@ -137,15 +142,6 @@ void StichrundenDialog::zettelEnde()
             return;
         }
     m_ok->setFocus(); // alle Zettel da
-}
-
-void StichrundenDialog::reject()
-{
-    if (m_geaendert
-        && !Systemmeldung::bestaetige(this, windowTitle(), tr("Die eingegebenen Plätze sind noch nicht übernommen. Verwerfen?"),
-                                      tr("Verwerfen"), QMessageBox::Warning))
-        return;
-    QDialog::reject();
 }
 
 int StichrundenDialog::richterZahl() const { return static_cast<int>(richterDerStichrunde(m_t, m_s).size()); }

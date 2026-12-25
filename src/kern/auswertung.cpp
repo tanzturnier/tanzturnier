@@ -1,6 +1,7 @@
 #include "auswertung.h"
 #include "kern/satz.h"
 
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/stichrunde.h"
 
@@ -257,6 +258,19 @@ Zettelzustand zettelzustand(const Turnier &t, const Runde &r, int wertungsrichte
     return kreuzabweichungen(t, r, wertungsrichterId).empty() ? Zettelzustand::Fertig : Zettelzustand::Abweichend;
 }
 
+Summenkontrolle kreuzsummenkontrolle(const Turnier &t, const Runde &r)
+{
+    Summenkontrolle k;
+    k.soll = static_cast<int>(effektiveWertungsrichter(t, r).size() * effektiveTaenze(t, r).size()) * r.zuQualifizieren;
+    bool fertig = r.kreuzsummen.size() >= r.startnummern.size();
+    for (std::size_t i = 0; i < r.startnummern.size() && i < r.kreuzsummen.size(); ++i) {
+        fertig = fertig && (r.kreuzsummen[i] >= 0 || feldDurchAusfall(r, 0, static_cast<int>(i)));
+        k.summe += std::max(0, r.kreuzsummen[i]);
+    }
+    k.weichtAb = fertig && (r.ausfaelle.empty() ? k.summe != k.soll : k.summe > k.soll);
+    return k;
+}
+
 std::vector<Kreuzabweichung> kreuzabweichungen(const Turnier &t, const Runde &r, int wertungsrichterId)
 {
     std::vector<Kreuzabweichung> l;
@@ -265,7 +279,8 @@ std::vector<Kreuzabweichung> kreuzabweichungen(const Turnier &t, const Runde &r,
     if (spalte == wr.size() || erfassungsart(r) != Erfassungsart::Kreuze || r.eingabeart != Eingabeart::Einzelkreuze)
         return l;
     int d = 0;
-    for (const auto &tanz : effektiveKreuze(r)) {
+    // Wie abgegeben: Fällt ein angekreuztes Paar später aus, hat der Wertungsrichter trotzdem richtig gekreuzt.
+    for (const auto &tanz : r.wertungen) {
         int kreuze = 0;
         for (const auto &zeile : tanz)
             kreuze += spalte < zeile.size() && zeile[spalte] ? 1 : 0;
@@ -379,7 +394,8 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     if (nachWdsfPlan(t, regeln)) {
         Schnittanalyse a;
         const auto &rr = regeln.regeln.runden;
-        const int ziel = r.zuQualifizieren;
+        // Nach Disqualifikationen können weniger Paare übrig sein, als weiterkommen sollten: dann alle.
+        const int vorgabe = r.zuQualifizieren, ziel = std::min(vorgabe, static_cast<int>(e.reihenfolge.size()));
         if (ziel < 2)
             return a;
         a.basis = bestimmeNaechsteRunde(e, ziel, {}, regeln);
@@ -391,7 +407,8 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
             return a;
         if (!finale || *abZiel == ziel) {
             a.optionen.push_back({*abZiel, art, Zulaessigkeit::Pflicht,
-                                  *abZiel == ziel
+                                  ziel < vorgabe ? satz("Nach den Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.")
+                                  : *abZiel == ziel
                                       ? satz("Kreuzvorgabe erreicht (WDSF E.8.1.2).")
                                       : satz("Alle am Schnitt gleichplatzierten Paare kommen weiter (WDSF E.8.1.2).")});
             a.vorschlag = 0;
@@ -733,6 +750,8 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
         if (istPlatzierungsrunde(r))
             continue; // Schnitt und Stichrunde nur nach Auswahlrunden
         const Schnittanalyse an = schnittanalyse(t, static_cast<int>(i), regelnDesTurniers(v, t));
+        if (feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
+            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1));
         if (an.basis.stichrundePflicht
             && std::none_of(t.stichrunden.begin(), t.stichrunden.end(),
                             [&](const Stichrunde &x) { return x.nachRunde == static_cast<int>(i); }))

@@ -250,7 +250,17 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaareAlt(const Turnier &t, int ri
             return a.kreuze > b.kreuze;
         return a.startnummer < b.startnummer;
     });
-    const int erster = static_cast<int>(spaeter.size()) + 1;
+    // Seit 2026-12-25 neu: Wer später in einer Auswahlrunde disqualifiziert wurde, hat im DTV keinen Platz; dahinter rückt auf.
+    int spaeterOhnePlatz = 0;
+    if (verbandDesTurniers(t) != Verband::WDSF) {
+        int letzteAuswahl = -1;
+        for (std::size_t j = 0; j < t.runden.size(); ++j)
+            if (!istPlatzierungsrundeAlt(t.runden[j]))
+                letzteAuswahl = static_cast<int>(j);
+        for (int nr : disqualifizierteBis(t, letzteAuswahl))
+            spaeterOhnePlatz += std::binary_search(spaeter.begin(), spaeter.end(), nr);
+    }
+    const int erster = static_cast<int>(spaeter.size()) - spaeterOhnePlatz + 1;
     for (std::size_t i = 0; i < aus.size();) {
         std::size_t j = i;
         while (j < aus.size() && aus[j].kreuze == aus[i].kreuze)

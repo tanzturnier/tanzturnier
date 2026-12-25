@@ -111,7 +111,9 @@ const Phase *mehrheitsphase(const Turnier &t, int ri, const Regelwerk &regeln)
 
 std::vector<int> aktiveStarter(const Turnier &t, const Runde &r)
 {
-    std::vector<int> weg = disqualifizierte(t);
+    // Wer erst später disqualifiziert wurde, war in dieser Runde dabei: das Feld ändert sich nicht rückwirkend.
+    const auto it = std::find_if(t.runden.begin(), t.runden.end(), [&r](const Runde &x) { return &x == &r; });
+    std::vector<int> weg = it == t.runden.end() ? disqualifizierte(t) : disqualifizierteBis(t, static_cast<int>(it - t.runden.begin()));
     for (const Rundenausfall &a : r.ausfaelle)
         weg.push_back(a.startnummer);
     std::vector<int> l;

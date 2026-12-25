@@ -407,14 +407,26 @@ QJsonObject json(const Runde &r)
         o["zettelstandBekannt"] = true;
     if (!r.ausfaelle.empty()) {
         QJsonArray a;
-        for (const auto &x : r.ausfaelle)
-            a.append(QJsonObject{{"startnummer", x.startnummer},
-                                 {"abTanz", x.abTanz},
-                                 {"art", kAusfallart[static_cast<int>(x.art)]},
-                                 {"entschuldigt", x.entschuldigt},
-                                 {"begruendung", q(x.begruendung)}});
+        for (const auto &x : r.ausfaelle) {
+            QJsonObject j{{"startnummer", x.startnummer},
+                          {"abTanz", x.abTanz},
+                          {"art", kAusfallart[static_cast<int>(x.art)]},
+                          {"entschuldigt", x.entschuldigt},
+                          {"begruendung", q(x.begruendung)}};
+            if (!x.gruppen.empty())
+                j["gruppen"] = json(x.gruppen);
+            a.append(j);
+        }
         o["ausfaelle"] = a;
     }
+    if (!r.nachgerueckt.empty()) {
+        QJsonArray a;
+        for (const auto &x : r.nachgerueckt)
+            a.append(QJsonObject{{"startnummer", x.startnummer}, {"fuer", x.fuer}});
+        o["nachgerueckt"] = a;
+    }
+    if (!r.feldBehalten.empty())
+        o["feldBehalten"] = json(r.feldBehalten);
     if (!r.lifts.empty()) {
         QJsonArray a;
         for (const auto &x : r.lifts)
@@ -548,8 +560,11 @@ Runde runde(const QJsonValue &v, int format)
         const auto j = e.toObject();
         r.ausfaelle.push_back({j["startnummer"].toInt(), j["abTanz"].toInt(),
                                static_cast<Ausfallart>(index(kAusfallart, j["art"].toString(), 0)),
-                               j["entschuldigt"].toBool(), s(j["begruendung"])});
+                               j["entschuldigt"].toBool(), s(j["begruendung"]), zahlen(j["gruppen"])});
     }
+    for (const auto &e : o["nachgerueckt"].toArray())
+        r.nachgerueckt.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["fuer"].toInt()});
+    r.feldBehalten = zahlen(o["feldBehalten"]);
     for (const auto &e : o["lifts"].toArray()) {
         const auto j = e.toObject();
         r.lifts.push_back({j["startnummer"].toInt(), s(j["tanz"]), j["wertungsrichter"].toInt()});
@@ -762,10 +777,21 @@ QJsonObject json(const Turnierablauf &a)
                           {"gruppen", gruppen}};
             if (!w.entschiedenVon.empty())
                 x["entschiedenVon"] = q(w.entschiedenVon);
+            if (const auto &g = w.gestrichen; g.runde >= 0) {
+                QJsonArray lt;
+                for (const auto &tanz : g.liftTanz)
+                    lt.append(q(tanz));
+                x["gestrichen"] = QJsonObject{{"runde", g.runde}, {"wertungsrichter", json(g.wertungsrichterIds)}, {"startnummern", json(g.startnummern)},
+                                              {"werte", listen(g.werte)}, {"liftTanz", lt}, {"liftPaar", json(g.liftPaar)},
+                                              {"kreuzsummen", json(g.kreuzsummen)}, {"wrGruppen", json(g.wrGruppen)},
+                                              {"erfasst", g.erfasst}, {"ajs", g.ajs}};
+            }
             wechsel.append(x);
         }
         o["gerichtswechsel"] = wechsel;
     }
+    if (!a.ajsAusgefallen.empty())
+        o["ajsAusgefallen"] = json(a.ajsAusgefallen);
     return o;
 }
 Turnierablauf ablauf(const QJsonValue &v)
@@ -795,6 +821,7 @@ Turnierablauf ablauf(const QJsonValue &v)
         const auto j = e.toObject();
         a.vermerke.push_back({s(j["zeitpunkt"]), s(j["art"]), s(j["text"])});
     }
+    a.ajsAusgefallen = zahlen(o["ajsAusgefallen"]);
     for (const auto &e : o["gerichtswechsel"].toArray()) {
         const auto j = e.toObject();
         auto listen = [](const QJsonValue &l) {
@@ -803,7 +830,10 @@ Turnierablauf ablauf(const QJsonValue &v)
                 x.push_back(zahlen(g));
             return x;
         };
-        Gerichtswechsel w{j["alt"].toInt(), j["neu"].toInt(), std::max(0, j["abRunde"].toInt()), zahlen(j["vorher"]), zahlen(j["nachher"]), {}, s(j["entschiedenVon"])};
+        Gerichtswechsel w{j["alt"].toInt(), j["neu"].toInt(), std::max(0, j["abRunde"].toInt()), zahlen(j["vorher"]), zahlen(j["nachher"]), {}, s(j["entschiedenVon"]), {}};
+        if (const auto g = j["gestrichen"].toObject(); !g.isEmpty())
+            w.gestrichen = {g["runde"].toInt(-1), zahlen(g["wertungsrichter"]), zahlen(g["startnummern"]), listen(g["werte"]), texte(g["liftTanz"]),
+                            zahlen(g["liftPaar"]), zahlen(g["kreuzsummen"]), zahlen(g["wrGruppen"]), g["erfasst"].toBool(), g["ajs"].toBool()};
         for (const auto &g : j["gruppen"].toArray())
             w.gruppen.push_back({g.toObject()["runde"].toInt(), listen(g.toObject()["ajs"]), listen(g.toObject()["wr"])});
         a.gerichtswechsel.push_back(std::move(w));

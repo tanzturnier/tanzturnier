@@ -162,6 +162,8 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Turnier fällt aus", "Competition cancelled"},
         {" – fällt aus", " – cancelled"},
         {"Keine.", "None."},
+        {"Keine weiteren als die oben genannten.", "None other than those listed above."},
+        {"%1: Alle Kreuze zusammen %2 statt %3, gewertet wie eingegeben.", "%1: %2 marks in total instead of %3, counted as entered."},
 
         // --- Skating, Endrunde ------------------------------------------------------
         {"R10: Platz bei gleicher Summe nach Regel 10 entschieden (Mehrheit des umstrittenen Platzes).",

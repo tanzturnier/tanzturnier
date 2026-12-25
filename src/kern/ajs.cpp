@@ -961,6 +961,9 @@ bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, cons
     neu.ajs.regeln = g;
     neu.ajs.regelwerk = alt.ajs.regelwerk;
     neu.ajs.gruppen = ajsGruppenImGericht(alt.ajs.gruppen, effektiveWertungsrichter(t, alt), t.wertungsrichterIds);
+    for (int id : t.ablauf.ajsAusgefallen)
+        if (ajsGruppeVon(neu.ajs, id) >= 0)
+            setzeAjsAusgefallen(neu.ajs, id, true);
     neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, alt).size());
     setzePhase(neu, zielphase, ri);
     setzeRundenangaben(neu, t, regeln);

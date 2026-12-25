@@ -596,6 +596,40 @@ private slots:
         QVERIFY(esv::erzeugeErgebnis(testturnier(true), 0, {esv::Version::V2_0_0, false}).fehlerfrei());
     }
 
+    // Wertungsrichter fällt nach der Vorrunde aus, ein Ersatz wertet ab der Zwischenrunde: Die Werte stehen unter dem
+    // Richtigen, wer eine Runde nicht gewertet hat, steht dort mit null.
+    void wertungsrichterwechsel()
+    {
+        Veranstaltung v = testturnier(false);
+        Turnier &t = v.turniere[0];
+        Wertungsrichter neu = v.wertungsrichter[1];
+        neu.id = 9;
+        neu.kennung = "X";
+        neu.verbandsId = "77777";
+        v.wertungsrichter.push_back(neu);
+        t.runden[0].wertungsrichterIds = {1, 2, 3};
+        t.wertungsrichterIds = {1, 9, 3};
+        t.runden[2].wertungen[0][0] = {1, 2, 3}; // Tanz 1, Nr. 1
+        t.runden[2].wertungen[0][1] = {2, 1, 2};
+        t.runden[2].wertungen[0][2] = {3, 3, 1};
+        t.ablauf.vermerke.push_back({"2026-12-19T15:00:00", "Wertungsgericht", "Ersatz X für B"});
+        const auto d = esv::erzeugeErgebnis(v, 0, {esv::Version::V2_0_0, true});
+        QVERIFY2(d.fehlerfrei(), qPrintable(fehlertexte(d.befunde).join(QLatin1Char('\n'))));
+        const QStringList s = pruefer().pruefe(d.dokument.object(), pruefer().definition(QStringLiteral("ergebnis-l2")));
+        QVERIFY2(s.isEmpty(), qPrintable(s.join('\n')));
+        const QJsonObject doc = d.dokument.object();
+        QCOMPARE(doc.value("wr").toArray().size(), 4); // 1, 9, 3 und der Ausgefallene
+        const QJsonArray w = starterMitNr(doc, 1).value("wertung").toArray();
+        QCOMPARE(w[0].toArray()[1].toArray()[0], QJsonValue(QJsonValue::Null)); // X hat die Vorrunde nicht gewertet
+        QCOMPARE(w[0].toArray()[3].toArray()[0], QJsonValue(1));
+        const QJsonArray lw = w[2].toArray()[0].toArray();
+        QCOMPARE(lw[0], QJsonValue(1));
+        QCOMPARE(lw[1], QJsonValue(2));
+        QCOMPARE(lw[2], QJsonValue(3));
+        QCOMPARE(lw[3], QJsonValue(QJsonValue::Null)); // B war in der Endrunde nicht mehr dabei
+        QVERIFY(doc.value("vorkommnisse").toString().contains("Ersatz X für B"));
+    }
+
     // Skatingtabelle reproduziert das offizielle Beispiel
     // common-ergebnis-skatingtabelle-valid.json (3 Paare, 5 WR, 4 Tänze;
     // Wertungen dazu selbst konstruiert).

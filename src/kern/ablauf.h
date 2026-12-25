@@ -116,8 +116,16 @@ struct Qualifikationszeile {
 // Rückzug vor der Runde: `nachruecker` übernimmt in der Auslosung den Platz von `zurueck`; das
 // zurückgezogene Paar bleibt mit seinem Ausfall in der Runde.
 void rueckeFuerNach(Turnier &t, int rundenIndex, int zurueck, int nachruecker);
+// Trägt den Rückzug vor der Runde ein (nicht angetreten ab dem ersten Tanz) und nimmt das Paar aus der Auslosung;
+// mit `nachruecker` > 0 übernimmt der dessen Platz.
+void zieheVorRundeZurueck(Turnier &t, int rundenIndex, int startnummer, bool entschuldigt, int nachruecker);
+// Das Paar tritt doch an: Ausfall weg, Nachrücker wieder heraus, Platz in der Auslosung wie vorher. Leer, wenn es
+// geht, sonst der Grund (für den Nachrücker ist schon etwas erfasst); `nur` prüft, ohne zu ändern.
+std::string nimmRueckzugZurueck(Turnier &t, int rundenIndex, int startnummer, bool nurPruefen = false);
 // Fällt ein Wertungsrichter mitten in einer Runde aus: seine Wertungen dieser Runde streichen, die übrigen
-// werten sie zu Ende (Entscheidung der Turnierleitung). false: nicht im Gericht oder zu wenige übrig.
+// werten sie zu Ende (Entscheidung der Turnierleitung). Bei Kreuzsummen werden die Summen geleert, sie enthalten seine
+// Kreuze; bei absoluter Wertung bleibt er als ausgefallen in seiner Gruppe. Der Wechsel des Gerichts merkt sich das
+// Gestrichene für die Rücknahme. false: nicht im Gericht oder zu wenige übrig.
 bool streicheAusLaufenderRunde(Turnier &t, int rundenIndex, int wertungsrichterId);
 // Ergebnis nachträglich geändert (Wertung, Ausfall, Schrittvermerk): Ergebnisliste, Turnierbericht,
 // ESV-Datei und Unterschriften gelten nicht mehr.
@@ -134,8 +142,12 @@ void vermerkeKorrektur(Turnier &t, int rundenIndex, const std::string &jetzt, co
 // Meiste Kreuze zuerst; leer, wenn `ri` keine Kreuzrunde ist.
 std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
 // Würde die Folgerunde von `ri` mit `anzahl` Paaren ein anderes Starterfeld
-// ergeben als die vorhandene? (false, wenn es keine Folgerunde gibt.)
+// ergeben als die vorhandene? Nachgerückte zählen nicht als Abweichung, ein schon mit Begründung behaltenes Feld auch
+// nicht. (false, wenn es keine Folgerunde gibt.)
 bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln);
+// Eine im Ablauf entschiedene Kreuzrunde wurde danach korrigiert, und ihre Folgerunde hat jetzt ein anderes Feld, als
+// die Wahl ergäbe: Das muss die Turnierleitung entscheiden (ersetzen oder mit Begründung behalten).
+bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln);
 
 // Rundenart der Folgerunde für eine gewählte Paarzahl (Engine: Auswahlbaustein
 // der Phase, Einzel: beste Einstufung der Schnittanalyse).
@@ -170,6 +182,8 @@ bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::str
 // Ausfall ohne Ersatz, gleicher Geltungsbeginn. false (nichts geändert): `id` nicht im
 // Wertungsgericht oder es blieben weniger als kMindestWertungsrichter.
 bool nimmWertungsrichterHeraus(Turnier &t, int id);
+// Wertungsrichter des Turniers ohne die bei absoluter Wertung als ausgefallen vermerkten.
+int aktiveWertungsrichter(const Turnier &t);
 // Letzter Ausfall oder Ersatz, der noch das heutige Wertungsgericht bestimmt; sonst nullptr.
 const Gerichtswechsel *letzterGerichtswechsel(const Turnier &t);
 // Leer = Rücknahme möglich, sonst der Grund: In einer Runde oder Stichrunde ist mit dem

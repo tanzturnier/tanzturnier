@@ -66,6 +66,14 @@ struct Kreuzabweichung {
     int tanz = 0;
     int kreuze = 0;
 };
+// Alle Kreuzsummen der Runde gegen Wertungsrichter × Tänze × Kreuze. Mit Ausfällen fehlen zu Recht Kreuze, dann fällt
+// nur ein Zuviel auf. `weichtAb` erst, wenn alle Paare eingegeben sind.
+struct Summenkontrolle {
+    int summe = 0;
+    int soll = 0;
+    bool weichtAb = false;
+};
+Summenkontrolle kreuzsummenkontrolle(const Turnier &t, const Runde &r);
 std::vector<Kreuzabweichung> kreuzabweichungen(const Turnier &t, const Runde &r, int wertungsrichterId);
 // Alle Zettel der Runde: „Zettel C, Tango – Platz 3 doppelt, Platz 4 fehlt“; bei mehreren
 // Stellen nur, wo sie sind. Leer ohne Mängel.

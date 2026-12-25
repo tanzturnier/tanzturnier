@@ -534,21 +534,32 @@ std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
             p.ohneKreuze = true;
         }
         p.disqualifiziert = std::binary_search(dq.begin(), dq.end(), nr);
-        if (p.disqualifiziert && dqMitPlatz && !ohneKreuze)
-            p.kreuze = hintersterSchluessel(richtung);
         aus.push_back(p);
     }
-    std::sort(aus.begin(), aus.end(), [richtung, dqMitPlatz](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
-        if (a.disqualifiziert != b.disqualifiziert && !dqMitPlatz)
+    std::sort(aus.begin(), aus.end(), [richtung](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
+        if (a.disqualifiziert != b.disqualifiziert)
             return b.disqualifiziert;
+        if (a.disqualifiziert) // untereinander gleich, gleich wie viele Kreuze
+            return a.startnummer < b.startnummer;
         if (a.kreuze != b.kreuze)
             return schluesselBesser(a.kreuze, b.kreuze, richtung);
         return a.startnummer < b.startnummer;
     });
-    const int erster = static_cast<int>(spaeter.size()) + 1;
+    // Im DTV hat keinen Platz, wer später in einer Auswahlrunde disqualifiziert wurde (in der Endrunde bleibt er Letzter):
+    // die hinter ihm rücken auf, wie im Gesamtergebnis.
+    int ohnePlatz = 0;
+    if (!dqMitPlatz) {
+        int letzteAuswahl = -1;
+        for (int j = 0; j < static_cast<int>(t.runden.size()); ++j)
+            if (!istPlatzierungsrunde(t.runden[static_cast<std::size_t>(j)]))
+                letzteAuswahl = j;
+        for (int nr : disqualifizierteBis(t, letzteAuswahl))
+            ohnePlatz += std::binary_search(spaeter.begin(), spaeter.end(), nr);
+    }
+    const int erster = static_cast<int>(spaeter.size()) - ohnePlatz + 1;
     for (std::size_t i = 0; i < aus.size();) {
         std::size_t j = i;
-        while (j < aus.size() && aus[j].kreuze == aus[i].kreuze && (dqMitPlatz || aus[j].disqualifiziert == aus[i].disqualifiziert))
+        while (j < aus.size() && aus[j].disqualifiziert == aus[i].disqualifiziert && (aus[i].disqualifiziert || aus[j].kreuze == aus[i].kreuze))
             ++j;
         for (std::size_t k = i; k < j; ++k) {
             if (aus[k].disqualifiziert && !dqMitPlatz)
@@ -640,7 +651,7 @@ bool folgerundeOhneBeste(const Turnier &t, int ri)
     if (!istAuswahlrunde(r))
         return false;
     const std::vector<int> weiter = weitergekommene(t, ri); // aufsteigend
-    const std::vector<int> summen = kreuzsummenDerRunde(r);
+    const std::vector<int> summen = kreuzsummenDerRunde(r), dq = disqualifizierteBis(t, ri);
     int besteWeiter = 0;
     for (std::size_t i = 0; i < summen.size(); ++i)
         if (std::binary_search(weiter.begin(), weiter.end(), r.startnummern[i]))
@@ -648,11 +659,9 @@ bool folgerundeOhneBeste(const Turnier &t, int ri)
     int bessere = 0;
     for (std::size_t i = 0; i < summen.size(); ++i) {
         const int nr = r.startnummern[i];
-        const bool ausfall = std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
-                                         [nr](const Rundenausfall &a) {
-                                             return a.startnummer == nr
-                                                 && (a.abTanz == 0 || a.art == Ausfallart::Disqualifikation);
-                                         });
+        const bool ausfall = std::binary_search(dq.begin(), dq.end(), nr)
+                             || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
+                                            [nr](const Rundenausfall &a) { return a.startnummer == nr && a.abTanz == 0; });
         if (!ausfall && summen[i] > besteWeiter && !std::binary_search(weiter.begin(), weiter.end(), nr))
             ++bessere;
     }

@@ -93,7 +93,7 @@
     </message>
     <message>
         <source>Runde %1: Abzüge der Chairperson übernommen; bitte prüfen.</source>
-        <translation>Round %1: reductions by the chairperson imported; please check.</translation>
+        <translation>Round %1: deductions by the chairperson imported; please check.</translation>
     </message>
     <message>
         <source>Runde %1: Die absolute Wertung ist im Programm noch nicht auswertbar (%2).</source>
@@ -385,11 +385,11 @@
     </message>
     <message>
         <source>%1: Es gibt Abzüge der Chairperson, sie ist aber keinem Offiziellen der WDSF zugeordnet.</source>
-        <translation>%1: There are reductions by the Chairperson, but the Chairperson is not assigned to any WDSF official.</translation>
+        <translation>%1: There are deductions by the Chairperson, but the Chairperson is not assigned to any WDSF official.</translation>
     </message>
     <message>
         <source>Abzüge der Chairperson gehen als eigene Wertung mit ihrer Kennung mit. Bitte auf der Seite der WDSF nachsehen.</source>
-        <translation>Reductions by the Chairperson are sent as a separate score with the Chairperson&apos;s identifier. Please check them on the WDSF website.</translation>
+        <translation>Deductions by the Chairperson are sent as a separate score with the Chairperson&apos;s identifier. Please check them on the WDSF website.</translation>
     </message>
     <message>
         <source>Disqualifizierte Paare: Die WDSF löscht mit diesem Status Platz und Wertungen des Paares. Welchen Platz sie dort bekommen, beschreibt die Schnittstelle nicht.</source>
@@ -1249,10 +1249,6 @@
     <message>
         <source>Runde %1: Kreuzvorgabe fehlt, übertragen als null.</source>
         <translation>Round %1: number of marks required missing, sent as null.</translation>
-    </message>
-    <message>
-        <source>Runde %1: eigene Wertungsrichterliste weicht vom Turnier ab – im Ergebnis gibt es nur eine WR-Liste.</source>
-        <translation>Round %1: its own panel differs from that of the competition – the result file has only one list of adjudicators.</translation>
     </message>
     <message>
         <source>Startnummer %1: Kreuzsumme fehlt.</source>
@@ -4911,14 +4907,6 @@
         <translation>Group %1: %2</translation>
     </message>
     <message>
-        <source>Disqualifikation von Nr. %1 zurückgenommen.</source>
-        <translation>Disqualification of no. %1 withdrawn.</translation>
-    </message>
-    <message>
-        <source>Ausfall von Nr. %1 zurückgenommen.</source>
-        <translation>Withdrawal of no. %1 revoked.</translation>
-    </message>
-    <message>
         <source>%1: %2 erfasst. Offen: %3.</source>
         <translation>%1: %2 entered. Open: %3.</translation>
     </message>
@@ -5047,10 +5035,6 @@
         <translation>Eliminated in the %1</translation>
     </message>
     <message>
-        <source>. Seine Wertungen in dieser Runde sind gestrichen; sie wird mit den verbliebenen %1 Wertungsrichtern zu Ende gewertet (Entscheidung der Turnierleitung; kein Austausch während des Turniers, %2).</source>
-        <translation>. Their marks in this round are deleted; it is completed with the remaining %1 adjudicators (decision of the chairperson; no replacement during the competition, %2).</translation>
-    </message>
-    <message>
         <source>%1: Nach Korrektur der Wertungen %2 statt %3 Paare vorgeschlagen.</source>
         <translation>%1: after correcting the marks, %2 instead of %3 couples proposed.</translation>
     </message>
@@ -5117,6 +5101,82 @@
     <message>
         <source>Im Zielverzeichnis liegt schon eine index.html, die nicht von diesem Export stammt (vielleicht die Startseite des Vereins). Es wurde nichts übertragen. Bitte ein eigenes Verzeichnis wählen.</source>
         <translation>The target directory already contains an index.html that does not come from this export (perhaps the club’s home page). Nothing was transferred. Please choose a separate directory.</translation>
+    </message>
+    <message>
+        <source>%1: Platz %2 gibt es nicht, nur 1 bis %3.</source>
+        <translation>%1: Place %2 does not exist, only 1 to %3.</translation>
+    </message>
+    <message>
+        <source>. Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.</source>
+        <translation>. From this round on, judging continues with the remaining %1 adjudicators.</translation>
+    </message>
+    <message>
+        <source>Runde %1: %2 hat hier nicht gewertet, übertragen als null.</source>
+        <translation>Round %1: %2 did not judge here, transferred as null.</translation>
+    </message>
+    <message>
+        <source>. Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.</source>
+        <translation>. From the next round on, judging continues with the remaining %1 adjudicators.</translation>
+    </message>
+    <message>
+        <source>Rücknahme gesperrt: %1 ist mit dem geänderten Wertungsgericht schon ausgewertet.</source>
+        <translation>Cannot be undone: %1 has already been evaluated with the changed panel.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tritt zur %2 doch an; Nr. %3 ist nicht mehr nachgerückt.</source>
+        <translation>No. %1 competes in %2 after all; No. %3 no longer moves up.</translation>
+    </message>
+    <message>
+        <source>%1: Disqualifikation von Nr. %2 (%3) zurückgenommen. Begründung: %4</source>
+        <translation>%1: Disqualification of No. %2 (%3) withdrawn. Reason: %4</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2 disqualifiziert. Begründung: %3</source>
+        <translation>%1: No. %2 disqualified. Reason: %3</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter %1 fällt auch in der laufenden Runde aus</source>
+        <translation>Adjudicator %1 also drops out of the current round</translation>
+    </message>
+    <message>
+        <source>%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zur Qualifikation zurück und entscheiden (TSO %2)</source>
+        <translation>%1: After a correction the field no longer matches the result of the previous round. Go back to the qualification on the “Procedure” tab and decide (TSO %2)</translation>
+    </message>
+    <message>
+        <source>. Seine Wertungen in dieser Runde (%1) sind gestrichen; sie wird mit den verbliebenen %2 Wertungsrichtern zu Ende gewertet (Entscheidung der Turnierleitung).</source>
+        <translation>. Their marks in this round (%1) have been struck out; it is completed with the remaining %2 adjudicators (decision of the competition management).</translation>
+    </message>
+    <message>
+        <source>%1: Ausfall von Nr. %2 zurückgenommen.</source>
+        <translation>%1: Withdrawal of No. %2 undone.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tritt zur %2 doch an.</source>
+        <translation>No. %1 competes in %2 after all.</translation>
+    </message>
+    <message>
+        <source>%1 ab %2</source>
+        <translation>%1 from %2</translation>
+    </message>
+    <message>
+        <source> Die Kreuzsummen dieser Runde wurden geleert und ohne seinen Zettel neu eingegeben.</source>
+        <translation> The total marks of this round were cleared and entered again without their sheet.</translation>
+    </message>
+    <message>
+        <source>Nach den Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.</source>
+        <translation>After the disqualifications no more couples are left: all of them advance.</translation>
+    </message>
+    <message>
+        <source>entschuldigt</source>
+        <translation>excused</translation>
+    </message>
+    <message>
+        <source>%1: Nr. %2 disqualifiziert wegen Schrittbegrenzung.</source>
+        <translation>%1: No. %2 disqualified for a restricted-figures violation.</translation>
+    </message>
+    <message>
+        <source>Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst.</source>
+        <translation>Something has already been entered in this round for No. %1 (moved up).</translation>
     </message>
 </context>
 <context>
@@ -5856,7 +5916,7 @@ Please delete it by hand – it contains all data of the event.</translation>
     </message>
     <message>
         <source>Abzug</source>
-        <translation>Reduction</translation>
+        <translation>Deduction</translation>
     </message>
     <message>
         <source>Gesamt</source>
@@ -8502,10 +8562,6 @@ Replace it with “%3”? This is recorded in the competition report.</translati
         <translation>Also in the current round: delete the marks already entered there</translation>
     </message>
     <message>
-        <source>Das gilt schon in der laufenden Runde: Seine Wertungen dieser Runde werden gelöscht, die Runde wird ohne ihn zu Ende gewertet.</source>
-        <translation>This applies to the current round already: the adjudicator’s marks of this round are deleted and the round is completed without them.</translation>
-    </message>
-    <message>
         <source>disqualifiziert</source>
         <translation>disqualified</translation>
     </message>
@@ -8516,6 +8572,86 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     <message>
         <source>Ohne Begründung bleibt es bei der Qualifikation.</source>
         <translation>Without a reason the qualification step stays open.</translation>
+    </message>
+    <message>
+        <source>Rückzug zurücknehmen …</source>
+        <translation>Undo withdrawal …</translation>
+    </message>
+    <message>
+        <source>Rückzug zurücknehmen</source>
+        <translation>Undo withdrawal</translation>
+    </message>
+    <message>
+        <source>Ohne Begründung bleibt die Disqualifikation bestehen.</source>
+        <translation>Without a reason the disqualification remains in place.</translation>
+    </message>
+    <message>
+        <source>Tritt zu dieser Runde nicht an: als nicht angetreten vermerken. Bei der WDSF rückt niemand nach.</source>
+        <translation>Does not compete in this round: record as did not start. In WDSF competitions nobody moves up.</translation>
+    </message>
+    <message>
+        <source>✓ Nr. %1 zurückgezogen, Nr. %2 rückt nach</source>
+        <translation>✓ No. %1 withdrawn, No. %2 moves up</translation>
+    </message>
+    <message>
+        <source>✓ Nr. %1 zurückgezogen</source>
+        <translation>✓ No. %1 withdrawn</translation>
+    </message>
+    <message>
+        <source>Zum Nachrücken stehen mehrere gleich platziert (Nr. %1). Danach „%2“ wählen.</source>
+        <translation>Several couples are tied for moving up (No. %1). Choose “%2” afterwards.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tritt doch an und bekommt den Platz in der Auslosung zurück. Nr. %2 ist nicht mehr dabei.
+
+Schon gedruckte Listen neu drucken. Das wird im Turnierbericht vermerkt.</source>
+        <translation>No. %1 competes after all and gets their place in the draw back. No. %2 is no longer included.
+
+Reprint lists that have already been printed. This is recorded in the competition report.</translation>
+    </message>
+    <message>
+        <source>Nr. %1 tritt doch an und bekommt den Platz in der Auslosung zurück.
+
+Schon gedruckte Listen neu drucken. Das wird im Turnierbericht vermerkt.</source>
+        <translation>No. %1 competes after all and gets their place in the draw back.
+
+Reprint lists that have already been printed. This is recorded in the competition report.</translation>
+    </message>
+    <message>
+        <source>Nur Ansicht: Dieses Turnier wird an einem anderen Rechner bearbeitet. Es ist nichts eingetragen.</source>
+        <translation>View only: this competition is being edited on another computer. Nothing has been entered.</translation>
+    </message>
+    <message>
+        <source>%1 (nur noch in der laufenden Runde)</source>
+        <translation>%1 (current round only)</translation>
+    </message>
+    <message>
+        <source>Ausweg: Ersatzwertungsrichter einsetzen. Steht keiner bereit, nur vermerken; über den Fortgang entscheidet die Turnierleitung.</source>
+        <translation>Way out: appoint a substitute adjudicator. If none is available, only record it; the competition management decides how to continue.</translation>
+    </message>
+    <message>
+        <source>Ausfall eintragen</source>
+        <translation>Record drop-out</translation>
+    </message>
+    <message>
+        <source>Seine Wertungen der laufenden Runde werden gestrichen, sie wird ohne ihn zu Ende gewertet. Eine Freigabe an Digis erneuern.</source>
+        <translation>Their marks in the current round are struck out and the round is completed without them. Renew any release to the digital devices.</translation>
+    </message>
+    <message>
+        <source>Die Kreuzsummen enthalten seine Kreuze: Sie werden geleert und sind ohne seinen Zettel neu einzugeben.</source>
+        <translation>The total marks include their marks: they are cleared and must be entered again without their sheet.</translation>
+    </message>
+    <message>
+        <source>Zurücknehmen geht, solange die Runde nicht ausgewertet ist.</source>
+        <translation>This can be undone until the round has been evaluated.</translation>
+    </message>
+    <message>
+        <source>Aus der Runde nehmen</source>
+        <translation>Remove from the round</translation>
+    </message>
+    <message>
+        <source>Der Ersatz wertet ab der nächsten Runde.</source>
+        <translation>The substitute judges from the next round on.</translation>
     </message>
 </context>
 <context>
@@ -8737,7 +8873,7 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     </message>
     <message>
         <source>Abzüge (Chairperson)</source>
-        <translation>Reductions (Chairperson)</translation>
+        <translation>Deductions (Chairperson)</translation>
     </message>
     <message>
         <source> (Solo)</source>
@@ -8749,7 +8885,7 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     </message>
     <message>
         <source>Abzug (Punkte)</source>
-        <translation>Reduction (points)</translation>
+        <translation>Deduction (points)</translation>
     </message>
     <message>
         <source>Grund</source>
@@ -8765,7 +8901,7 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     </message>
     <message>
         <source>Abzug der Chairperson je Paar und Tanz (Vorgabe 0); wird vom Tanzergebnis abgezogen.</source>
-        <translation>Reduction by the Chairperson per couple and dance (default 0); deducted from the dance result.</translation>
+        <translation>Deduction by the Chairperson per couple and dance (default 0); deducted from the dance result.</translation>
     </message>
     <message>
         <source>%1 Feld(er) dieses Zettels offen. Erlaubt: %2 bis %3 in Schritten von %4.</source>
@@ -8777,7 +8913,7 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     </message>
     <message>
         <source>Abzug „%1“ nicht lesbar.</source>
-        <translation>Reduction “%1” not readable.</translation>
+        <translation>Deduction “%1” not readable.</translation>
     </message>
     <message>
         <source>„%1“ ist keine Wertung.</source>
@@ -8823,7 +8959,7 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     </message>
     <message>
         <source>  Abzug der Chairperson: −%1</source>
-        <translation>  Reduction by the Chairperson: −%1</translation>
+        <translation>  Deduction by the Chairperson: −%1</translation>
     </message>
     <message>
         <source>[ ] = außerhalb des Toleranzfensters gestrichen</source>
@@ -8847,7 +8983,7 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     </message>
     <message>
         <source>Übernehmen</source>
-        <translation>Import</translation>
+        <translation>Apply</translation>
     </message>
     <message>
         <source>Zum Grund fehlen noch die Abzugspunkte; ohne Punkte wird er nicht gespeichert.</source>
@@ -8876,6 +9012,22 @@ Replace it with “%3”? This is recorded in the competition report.</translati
     <message>
         <source>Verwerfen</source>
         <translation>Discard</translation>
+    </message>
+    <message>
+        <source>Für Nr. %1 ist schon vermerkt: %2. Ersetzen? Das wird im Turnierbericht vermerkt.</source>
+        <translation>Already recorded for No. %1: %2. Replace it? This is recorded in the competition report.</translation>
+    </message>
+    <message>
+        <source>Disqualifikation</source>
+        <translation>Disqualification</translation>
+    </message>
+    <message>
+        <source>Rückzug</source>
+        <translation>Withdrawal</translation>
+    </message>
+    <message>
+        <source>Ersetzen</source>
+        <translation>Replace</translation>
     </message>
 </context>
 <context>
@@ -11932,6 +12084,26 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.</source>
         <translation>Saved. The web pages are not updated automatically from this copy; if needed, switch this on under “Export results as web pages …”.</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export fehlgeschlagen: %1</source>
+        <translation>TV graphics export failed: %1</translation>
+    </message>
+    <message>
+        <source>TV-&amp;Grafik-Export-Ordner festlegen …</source>
+        <translation>Set TV &amp;graphics export folder …</translation>
+    </message>
+    <message>
+        <source>Bitte die Veranstaltung zuerst speichern.</source>
+        <translation>Please save the event first.</translation>
+    </message>
+    <message>
+        <source>Ordner für den TV-Grafik-Export</source>
+        <translation>Folder for the TV graphics export</translation>
+    </message>
+    <message>
+        <source>TV-Grafik-Export-Ordner gesetzt: %1</source>
+        <translation>TV graphics export folder set: %1</translation>
     </message>
 </context>
 <context>
@@ -15555,6 +15727,10 @@ The expected procedure is shown above. The majority of marks decides how many co
         <source>disq.</source>
         <translation>DSQ</translation>
     </message>
+    <message>
+        <source>⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung entscheidet im Reiter „Ablauf“: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.</source>
+        <translation>⚠ With this result other couples would advance than in the next round already created. The competition management decides on the “Procedure” tab: “Back” to the qualification, then “Create next round”.</translation>
+    </message>
 </context>
 <context>
     <name>tz::Seite</name>
@@ -16594,7 +16770,7 @@ Differences:
     </message>
     <message>
         <source>Übernehmen</source>
-        <translation>Import</translation>
+        <translation>Apply</translation>
     </message>
     <message>
         <source>Platz %1 gibt es in dieser Runde nicht, nur 1 bis %2.</source>
@@ -16605,12 +16781,12 @@ Differences:
         <translation>⚠ %1: every place from 1 to %2 must occur exactly once.</translation>
     </message>
     <message>
-        <source>Die eingegebenen Plätze sind noch nicht übernommen. Verwerfen?</source>
-        <translation>The places entered have not been accepted yet. Discard them?</translation>
+        <source>Schließen</source>
+        <translation>Close</translation>
     </message>
     <message>
-        <source>Verwerfen</source>
-        <translation>Discard</translation>
+        <source>Eingetragene Plätze sind schon gespeichert; später geht es hier weiter.</source>
+        <translation>Places entered are already saved; you can continue here later.</translation>
     </message>
 </context>
 <context>

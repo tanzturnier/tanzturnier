@@ -931,20 +931,38 @@ private slots:
         QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), (std::vector<int>{1, 2, 9, 4, 10, 6, 7, 8}));
         QCOMPARE(ajsGruppeVon(t.runden[1].ajs, 10), gruppe);
         QVERIFY(pruefeAjsFestlegung(t, t.runden[1]).empty());
-        // Rücknahme: wieder 5 in seiner Gruppe; ebenso nach einem Ausfall, der die Gruppen neu bildet.
+        // Rücknahme: wieder 5 in seiner Gruppe. Ein Ausfall ohne Ersatz ändert die Gruppen nicht (AJS-A5), auch nicht
+        // in den folgenden Runden: 7 Wertungsrichter ergäben keine zulässige Besetzung.
         {
             Veranstaltung leer;
             Turnier x = t;
             const auto davor = x.runden[1].ajs.gruppen;
             QVERIFY(nimmWertungsrichterHeraus(x, davor[0][0]) && nimmWertungsrichterHeraus(x, davor[0][1]));
-            QVERIFY(x.runden[1].ajs.gruppen != davor);
+            QCOMPARE(x.runden[1].ajs.gruppen, davor);
+            QVERIFY(ajsAusgefallen(x.runden[1].ajs, davor[0][0]) && ajsAusgefallen(x.runden[1].ajs, davor[0][1]));
+            QCOMPARE(aktiveWertungsrichter(x), 6);
+            QVERIFY(pruefeAjsFestlegung(x, x.runden[1]).empty());
             QVERIFY(nimmGerichtswechselZurueck(leer, x, "", "Test") && nimmGerichtswechselZurueck(leer, x, "", "Test"));
             QCOMPARE(x.runden[1].ajs.gruppen, davor);
+            QVERIFY(x.runden[1].ajs.ausgefallen.empty() && aktiveWertungsrichter(x) == 8);
             QVERIFY(nimmGerichtswechselZurueck(leer, x, "", "Test"));
             QCOMPARE(effektiveWertungsrichter(x, x.runden[1]), (std::vector<int>{1, 2, 9, 4, 5, 6, 7, 8}));
             QCOMPARE(ajsGruppeVon(x.runden[1].ajs, 5), gruppe);
             // Der Ersatz 9 für 3 stand vor dem Anlegen der Runde fest: Einteilung der Vorgängerrunde.
             QVERIFY(nimmGerichtswechselZurueck(leer, x, "", "Test"));
+            QCOMPARE(x.runden[1].ajs.gruppen, gruppen);
+        }
+        // Fällt einer mitten in der Runde aus, gilt das auch für die nächste.
+        {
+            Turnier x = ohne;
+            x.ablauf.runde = 0;
+            x.ablauf.schritt = Ablaufschritt::Wertung;
+            QVERIFY(nimmWertungsrichterHeraus(x, 3));
+            QVERIFY(streicheAusLaufenderRunde(x, 0, 3));
+            QCOMPARE(x.runden[0].ajs.gruppen, gruppen);
+            QVERIFY(ajsAusgefallen(x.runden[0].ajs, 3));
+            QVERIFY2(legeFolgerundeNachAjsAn(x, 0, 3, Rundenart::Endrunde, wdsf(), &fehler), fehler.c_str());
+            QVERIFY(ajsAusgefallen(x.runden[1].ajs, 3));
             QCOMPARE(x.runden[1].ajs.gruppen, gruppen);
         }
         // Ab dem ersten AJS-Wert (auch aus einem Digi-Bogen) bleibt das Gericht der Runde samt Gruppen.

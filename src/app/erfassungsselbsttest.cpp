@@ -164,6 +164,21 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     pruefe(z->currentRow() == zettelFelder - 1 && z->item(zettelFelder - 1, 0)->text().isEmpty(),
            QStringLiteral("Papierzettel: Rücktaste leert ein angesteuertes Feld selbst"));
 
+    // Anfang des Stapels: Bild auf lässt Zettel und Feld stehen.
+    leiste->knopf(0)->click();
+    z->setCurrentCell(3, 1);
+    druecke(fenster, Qt::Key_PageUp);
+    pruefe(leiste->index() == 0 && z->currentRow() == 3 && z->currentColumn() == 1,
+           QStringLiteral("Papierzettel: Bild auf am ersten Zettel ändert nichts"));
+    // An einem anderen Rechner gesperrt: keine Taste trägt etwas ein, danach geht es normal weiter.
+    a->setzeNurAnsicht(true);
+    ziffer(fenster, kreuz(1, 3) ? 0 : 1);
+    const bool nichts = stimmt(0) && !a->weiterKnopf()->isEnabled();
+    a->setzeNurAnsicht(false);
+    pruefe(nichts, QStringLiteral("Papierzettel: Nur Ansicht nimmt keine Wertung an"));
+    leiste->knopf(1)->click();
+    z->setFocus();
+
     // Kreuz übersehen: Eingabe übernimmt nicht und nennt den Tanz; Strg+Eingabe übernimmt wie abgegeben.
     z->setCurrentCell(0, 0);
     tippe([&](int d, int p) { return kreuz(d, p) && !(d == 1 && p == 0); });
@@ -193,19 +208,22 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
         tippe(kreuz);
         eingabe(fenster);
     }
-    const bool alle = a->weiterKnopf()->isEnabled() && fenster->focusWidget() == a->weiterKnopf();
-    eingabe(fenster);
-    const bool auswertung = t.ablauf.schritt == Ablaufschritt::Qualifikation;
-    eingabe(fenster); // doppelt gedrückt
-    druecke(fenster, Qt::Key_Enter, QStringLiteral("\r"), Qt::KeypadModifier, true); // und gehalten
-    pruefe(alle && auswertung && t.ablauf.schritt == Ablaufschritt::Qualifikation && t.runden.size() == 1,
-           QStringLiteral("Papierzettel: nach dem letzten Zettel führt die Eingabetaste zur Auswertung, doppelt gedrückt legt sie keine Runde an"));
     auto pause = [] { // länger als die Sperre gegen doppeltes Drücken
         QElapsedTimer u;
         u.start();
         while (u.elapsed() < 550)
             QApplication::processEvents(QEventLoop::AllEvents, 20);
     };
+    const bool alle = a->weiterKnopf()->isEnabled() && fenster->focusWidget() == a->weiterKnopf();
+    eingabe(fenster); // gleich hinterher: wertet noch nicht aus
+    const bool zuSchnell = t.ablauf.schritt == Ablaufschritt::Wertung;
+    pause();
+    eingabe(fenster);
+    const bool auswertung = zuSchnell && t.ablauf.schritt == Ablaufschritt::Qualifikation;
+    eingabe(fenster); // doppelt gedrückt
+    druecke(fenster, Qt::Key_Enter, QStringLiteral("\r"), Qt::KeypadModifier, true); // und gehalten
+    pruefe(alle && auswertung && t.ablauf.schritt == Ablaufschritt::Qualifikation && t.runden.size() == 1,
+           QStringLiteral("Papierzettel: nach dem letzten Zettel führt die Eingabetaste zur Auswertung, doppelt gedrückt legt sie keine Runde an"));
     bild(QStringLiteral("qualifikation"));
 
     // Korrektur, bevor es weitergeht: der vorbelegte Schnitt folgt dem neuen Vorschlag.
@@ -241,6 +259,33 @@ void erfassungTest(Hauptfenster &f, const QString &bildPfad, const std::function
     eingabe(fenster);
     pruefe(angelegt && gelost && t.ablauf.schritt == Ablaufschritt::Wertung,
            QStringLiteral("Papierzettel: Runde anlegen, auslosen und Wertung starten je mit einer Eingabetaste"));
+
+    // Ein Wertungsrichter fällt mitten in der Runde aus: Summen geleert, Rücknahme stellt sie wieder her.
+    a->setzeTexteingabe([](const QString &, const QString &) { return QStringLiteral("Test"); });
+    {
+        auto &r = const_cast<Runde &>(runde(1));
+        r.kreuzsummen.assign(r.startnummern.size(), 4);
+        const auto vorher = effektiveWertungsrichter(t, runde(1));
+        const bool weg = a->wertungsrichterFaelltAus(vorher.front(), QStringLiteral("Kreislauf"), true, true);
+        const bool leer = std::all_of(runde(1).kreuzsummen.begin(), runde(1).kreuzsummen.end(), [](int n) { return n < 0; })
+                          && effektiveWertungsrichter(t, runde(1)).size() + 1 == vorher.size();
+        const bool zurueck = a->nimmWrWechselZurueck();
+        pruefe(weg && leer && zurueck && effektiveWertungsrichter(t, runde(1)) == vorher && runde(1).kreuzsummen.front() == 4,
+               QStringLiteral("Papierzettel: Ausfall eines Wertungsrichters leert die Kreuzsummen, Zurücknehmen stellt sie wieder her"));
+        const_cast<Runde &>(runde(1)).kreuzsummen.assign(runde(1).startnummern.size(), -1);
+        a->auffrischen();
+        a->zurueck();
+        const int nr = runde(1).startnummern[1];
+        const std::size_t feld = runde(1).startnummern.size();
+        const auto lose = runde(1).auslosung.gruppen;
+        a->zieheZurueck(nr, false, 0);
+        const bool ohne = auslosungPasst(t, runde(1)) && runde(1).ausfaelle.size() == 1;
+        const bool dabei = a->nimmRueckzugZurueckMitFrage(nr);
+        pruefe(ohne && dabei && runde(1).ausfaelle.empty() && runde(1).startnummern.size() == feld && auslosungPasst(t, runde(1))
+                   && runde(1).auslosung.gruppen.size() == lose.size(),
+               QStringLiteral("Papierzettel: Rückzug vor der Runde lässt sich zurücknehmen, die Auslosung bleibt"));
+        a->weiter();
+    }
 
     // Kreuzsummen: Zahl und Eingabetaste, ungültige bleiben stehen.
     auto summe = [&](int n) {

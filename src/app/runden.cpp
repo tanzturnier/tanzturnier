@@ -720,6 +720,10 @@ void RundenSeite::aktualisiereAuswertung()
         if (abw.size() > zeigen)
             abwText += tr(" … und %1 weitere").arg(abw.size() - zeigen);
     }
+    if (feldNachKorrekturOffen(*t, m_runde, regelnDesTurniers(*m_k.v, *t)))
+        abwText += (abwText.isEmpty() ? QString() : QStringLiteral("\n"))
+                   + tr("⚠ Nach diesem Ergebnis kämen andere Paare weiter als in der schon angelegten nächsten Runde. Die Turnierleitung "
+                        "entscheidet im Reiter „Ablauf“: mit „Zurück“ bis zur Qualifikation, dann „Nächste Runde anlegen“.");
     m_abweichung->setText(abwText);
 
     const Kreuzauswertung a = werteKreuzrunde(*t, m_runde, regelnDesTurniers(*m_k.v, *t));
@@ -920,7 +924,7 @@ bool RundenSeite::lose()
         return true;
     }
     const int nt = static_cast<int>(effektiveTaenze(*t, *r).size());
-    r->auslosung.gruppen = loseGruppen(r->startnummern, nt, m_gruppenzahl->value(),
+    r->auslosung.gruppen = loseGruppen(antretendePaare(*r), nt, m_gruppenzahl->value(),
                                        static_cast<std::uint64_t>(m_startwert->value()));
     r->auslosung.herkunft = Losherkunft::Ausgelost;
     r->auslosung.jeTanz = true;

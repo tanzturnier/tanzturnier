@@ -253,6 +253,7 @@ bool entferneStichrunde(Turnier &t, int index, const std::string &jetzt, const s
         return false;
     const Stichrunde s = t.stichrunden[static_cast<std::size_t>(index)];
     t.stichrunden.erase(t.stichrunden.begin() + index);
+    unterlagenVeraltet(t);
     vermerke(t, jetzt, "Stichrunde",
              satz("%1 entfernt%2.", stichrundenName(s), (grund.empty() ? "" : ": " + grund)));
     return true;

@@ -3,6 +3,7 @@
 // kommen aus kern/auswertung.h, damit Datei und Ausdrucke übereinstimmen.
 #include "esv/esv.h"
 #include "kern/qsatz.h"
+#include "kern/satz.h"
 #include "esv/zuordnung.h"
 
 #include "kern/equality.h"
@@ -278,7 +279,7 @@ QJsonArray platzwertung(const std::vector<std::optional<std::vector<int>>> &jeTa
         laufend += pz;
         QJsonArray z;
         for (int m : *jeTanzWr[d])
-            z.append(m);
+            z.append(m < 0 ? QJsonValue(QJsonValue::Null) : QJsonValue(m)); // -1 = hat diese Runde nicht gewertet
         z.append(zahl(pz));
         z.append(zahl(laufend));
         a.append(z);
@@ -458,7 +459,14 @@ private:
     bool endergebnis_ = false;
     QString wettbewerbsart_;
     QStringList taenze_;              // ESV-Kürzel
-    std::vector<int> wrIds_;          // Spaltenfolge im Ergebnis
+    std::vector<int> wrIds_;          // Spaltenfolge im Ergebnis: Wertungsgericht und wer nur frühere Runden gewertet hat
+    // Spalte von wrIds_[w] in der Runde, -1 = hat sie nicht gewertet (Ausfall, Ersatz).
+    int spalteInRunde(const Runde &r, std::size_t w) const
+    {
+        const auto &ids = effektiveWertungsrichter(t_, r);
+        const auto it = std::find(ids.begin(), ids.end(), wrIds_[w]);
+        return it == ids.end() ? -1 : static_cast<int>(it - ids.begin());
+    }
     Gesamtergebnis gesamt_;
     std::vector<int> disqualifiziert_;
     std::map<int, Endrundenauswertung> endrunden_; // Rundenindex → Auswertung
@@ -581,10 +589,13 @@ QJsonValue Erzeuger::ablauf()
                 o.insert(QStringLiteral("kreuzvorgabe"), nullWert());
             }
         }
-        const auto &eigene = r.wertungsrichterIds;
-        if (!eigene.empty() && eigene != wrIds_)
-            fehler(QSATZ("Runde %1: eigene Wertungsrichterliste weicht vom Turnier ab – im Ergebnis gibt es nur eine WR-Liste.")
-                       .arg(i + 1));
+        QStringList fehlen;
+        for (std::size_t w = 0; w < wrIds_.size(); ++w)
+            if (spalteInRunde(r, w) < 0)
+                if (const Wertungsrichter *x = findeWertungsrichter(v_, wrIds_[w]))
+                    fehlen << QString::fromStdString(x->kennung);
+        if (!fehlen.isEmpty())
+            hinweis(QSATZ("Runde %1: %2 hat hier nicht gewertet, übertragen als null.").arg(i + 1).arg(fehlen.join(QStringLiteral(", "))));
         a.append(o);
     }
     return a;
@@ -634,10 +645,12 @@ QJsonValue Erzeuger::kreuzrunde(const Runde &r, int idx, int startnummer)
     if (r.eingabeart == Eingabeart::Kreuzsumme) {
         for (size_t w = 0; w < wrIds_.size(); ++w)
             jeWr.push_back({std::vector<std::optional<double>>(t_.taenze.size()), std::nullopt});
+        // Gerechnet wird wie im Programm: Wer nicht antritt, darf leer bleiben und zählt 0.
         const int s = idx < static_cast<int>(r.kreuzsummen.size()) ? r.kreuzsummen[idx] : -1;
-        if (s < 0)
+        if (s < 0 && abTanz > 0)
             fehler(QSATZ("Startnummer %1: Kreuzsumme fehlt.").arg(startnummer));
-        gesamt = std::max(s, 0);
+        const auto summen = kreuzsummenDerRunde(r);
+        gesamt = idx < static_cast<int>(summen.size()) ? std::max(summen[static_cast<std::size_t>(idx)], 0) : 0;
         return kreuzwertung(jeWr, gesamt);
     }
     const auto ek = effektiveKreuze(r);
@@ -645,15 +658,16 @@ QJsonValue Erzeuger::kreuzrunde(const Runde &r, int idx, int startnummer)
         WrKreuze z;
         double summe = 0;
         bool etwas = false;
+        const int spalte = spalteInRunde(r, w);
         for (const std::string &tanz : t_.taenze) {
             const auto it = std::find(rt.begin(), rt.end(), tanz);
             const int j = it == rt.end() ? -1 : static_cast<int>(it - rt.begin());
-            if (j < 0 || j >= abTanz || j >= static_cast<int>(ek.size()) || idx >= static_cast<int>(ek[j].size())
-                || w >= ek[j][idx].size()) {
+            if (spalte < 0 || j < 0 || j >= abTanz || j >= static_cast<int>(ek.size()) || idx >= static_cast<int>(ek[j].size())
+                || spalte >= static_cast<int>(ek[j][idx].size())) {
                 z.taenze.push_back(std::nullopt);
                 continue;
             }
-            const double x = ek[j][idx][w];
+            const double x = ek[j][idx][static_cast<std::size_t>(spalte)];
             z.taenze.push_back(x);
             summe += x;
             etwas = true;
@@ -682,7 +696,13 @@ QJsonValue Erzeuger::endrunde(int rundenIndex, int idx)
             continue;
         }
         const int j = static_cast<int>(it - rt.begin());
-        jeTanz.push_back(e.wertungen[j][idx]);
+        std::vector<int> zeile;
+        for (std::size_t w = 0; w < wrIds_.size(); ++w) {
+            const int spalte = spalteInRunde(r, w);
+            const auto &werte = e.wertungen[j][idx];
+            zeile.push_back(spalte >= 0 && spalte < static_cast<int>(werte.size()) ? werte[static_cast<std::size_t>(spalte)] : spalte < 0 ? -1 : 0);
+        }
+        jeTanz.push_back(std::move(zeile));
         pz.push_back(e.ergebnis.tanzplaetze[j][idx]);
     }
     return platzwertung(jeTanz, pz);
@@ -1004,6 +1024,11 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
         fehler(QSATZ("Mehr als 10 Tänze."));
 
     wrIds_ = t_.wertungsrichterIds;
+    for (const Runde &r : t_.runden) // nur, wer dort auch gewertet hat; eine leere Folgerunde bringt niemanden dazu
+        if (rundeGewertet(r))
+            for (int id : effektiveWertungsrichter(t_, r))
+                if (std::find(wrIds_.begin(), wrIds_.end(), id) == wrIds_.end())
+                    wrIds_.push_back(id);
     disqualifiziert_ = disqualifizierte(t_);
     if (!t_.runden.empty())
         gesamt_ = gesamtergebnisImTurnier(t_, regelnDesTurniers(v_, t_));
@@ -1067,6 +1092,19 @@ Ergebnisdatei Erzeuger::erzeuge(Version version)
         if (kombiniert_)
             if (const std::string k = kombinationsvermerk(v_, t_); !k.empty())
                 vk += (vk.empty() ? "" : "\n") + k;
+        // Disqualifikationen mit Begründung (C 19.2) und Änderungen am Wertungsgericht (D 6.2) gehören dazu.
+        for (const Ausfall &a : alleAusfaelle(t_))
+            if (a.art == Ausfallart::Disqualifikation)
+                vk += (vk.empty() ? "" : "\n")
+                      + satz("%1: Nr. %2 disqualifiziert. Begründung: %3", rundenName(t_, a.runde), a.startnummer, a.begruendung.empty() ? "–" : a.begruendung);
+        for (const Runde &r : t_.runden)
+            for (const Schrittvermerk &x : r.schrittvermerke)
+                if (x.disqualifikation)
+                    vk += (vk.empty() ? "" : "\n")
+                          + satz("%1: Nr. %2 disqualifiziert wegen Schrittbegrenzung.", rundenName(t_, static_cast<int>(&r - t_.runden.data())), x.startnummer);
+        for (const Vermerk &m : t_.ablauf.vermerke)
+            if (m.art == "Wertungsgericht" || m.art == "Chairperson")
+                vk += (vk.empty() ? "" : "\n") + m.text;
         root.insert(QStringLiteral("vorkommnisse"), textOderNull(vk));
     }
 

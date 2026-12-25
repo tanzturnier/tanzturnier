@@ -762,6 +762,10 @@ private:
             s += QStringLiteral(" (%1)").arg(rundenName(t, a.runde));
             m[a.startnummer] << s;
         }
+        for (std::size_t i = 0; i < t.runden.size(); ++i)
+            for (const Schrittvermerk &x : t.runden[i].schrittvermerke)
+                if (x.disqualifikation)
+                    m[x.startnummer] << T("disqualifiziert", "disqualified") + QStringLiteral(" (%1)").arg(rundenName(t, static_cast<int>(i)));
         // TSO 2027 F I 7.2.4: nur erfasste und weiterhin zulässige Beschlüsse
         // (wie in der ESV-Datei; erfasst wird erst nach dem Endrundenergebnis).
         bool beschluss = false;

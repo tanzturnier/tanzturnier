@@ -8,6 +8,8 @@
 
 #include <QDialog>
 
+#include <functional>
+
 class QComboBox;
 class QLabel;
 class QPushButton;
@@ -29,7 +31,9 @@ public:
     int richterZahl() const;
     ZettelTabelle *zettel() const { return m_tabelle; }
     QComboBox *richterwahl() const { return m_wr; }
-    void reject() override;
+    // Speichert jeden Platz sofort in der Veranstaltung, wie beim Wertungszettel.
+    void setzeSofortspeicher(std::function<void(const Stichrunde &)> f) { m_speichere = std::move(f); }
+    bool geaendert() const { return m_geaendert; }
 
 private:
     void fuelle();
@@ -47,6 +51,7 @@ private:
     QLabel *m_stand = nullptr;
     bool m_fuellt = false;
     bool m_geaendert = false;
+    std::function<void(const Stichrunde &)> m_speichere;
 };
 
 } // namespace tz

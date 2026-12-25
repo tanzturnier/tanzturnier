@@ -467,6 +467,26 @@ private slots:
         QCOMPARE(r.erfassteZettel, std::vector<int>{2});
     }
 
+    // Ein Paar ist ausgefallen: Die übrigen bekommen 1 bis n, das ausgefallene keinen Platz.
+    void endrundeMitAusfall()
+    {
+        Veranstaltung v = erfunden();
+        v.turniere[0].runden[1].ausfaelle.push_back({v.turniere[0].runden[1].startnummern[2], 1, Ausfallart::Aufgabe, false, {}});
+        m_server.setzeVeranstaltung(v);
+        const QString freigabe = freigeben(1);
+        QVERIFY(!freigabe.isEmpty());
+        const QString a = anmelden(1, "gA");
+        const QString pfad = "/api/digi/v1/runde/" + freigabe + "/absenden";
+        Http h = sende("POST", pfad, {{"werte", matrix({{2, 1, 3}, {1, 3, 0}})}}, a);
+        QCOMPARE(h.status, 422); // Tanz 2: nur noch zwei Paare, Platz 3 gibt es nicht
+        h = sende("POST", pfad, {{"werte", matrix({{2, 1, 3}, {2, 1, 0}})}}, a);
+        QCOMPARE(h.status, 200);
+        const Runde &r = m_server.digi().veranstaltung().turniere[0].runden[1];
+        QCOMPARE(r.wertungen[1][0][0], 2);
+        QCOMPARE(r.wertungen[1][2][0], 0);
+        QCOMPARE(std::count(r.erfassteZettel.begin(), r.erfassteZettel.end(), 1), 1);
+    }
+
     void rundeGeaendert()
     {
         const QString b = anmelden(2, "gB");

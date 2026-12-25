@@ -31,6 +31,8 @@ private:
 // weniger als 1 Gruppe gilt als 1. Bei `jeTanzNeu = false` gilt die Einteilung
 // des ersten Tanzes für alle Tänze.
 using Auslosung = std::vector<std::vector<std::vector<int>>>;
+// Paare der Runde ohne die vor ihr zurückgezogenen: Nur sie werden gelost.
+std::vector<int> antretendePaare(const Runde &r);
 Auslosung loseGruppen(const std::vector<int> &startnummern, int taenze, int gruppen,
                       std::uint64_t startwert, bool jeTanzNeu = true);
 

@@ -252,9 +252,16 @@ void TurnierFenster::setzeBearbeiten(bool erlaubt, const QString &inhaber)
 {
     m_sperrInhaber = inhaber;
     for (QWidget *w : findChildren<QWidget *>()) {
-        if (auto *t = qobject_cast<QTableWidget *>(w))
-            t->setEditTriggers(erlaubt ? QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed
-                                       : QAbstractItemView::NoEditTriggers);
+        if (auto *t = qobject_cast<QTableWidget *>(w)) {
+            constexpr const char *kGemerkt = "eigeneBearbeitung"; // jede Tabelle hat ihre eigene Art zu tippen
+            if (!erlaubt && !t->property(kGemerkt).isValid()) {
+                t->setProperty(kGemerkt, static_cast<int>(t->editTriggers()));
+                t->setEditTriggers(QAbstractItemView::NoEditTriggers);
+            } else if (erlaubt && t->property(kGemerkt).isValid()) {
+                t->setEditTriggers(QAbstractItemView::EditTriggers::fromInt(t->property(kGemerkt).toInt()));
+                t->setProperty(kGemerkt, QVariant());
+            }
+        }
         if (qobject_cast<QAbstractButton *>(w) || qobject_cast<QComboBox *>(w)
             || qobject_cast<QAbstractSpinBox *>(w) || qobject_cast<QLineEdit *>(w))
             w->setEnabled(erlaubt);
@@ -263,6 +270,7 @@ void TurnierFenster::setzeBearbeiten(bool erlaubt, const QString &inhaber)
     m_drucken->setEnabled(true);
     m_sperrErneut->setEnabled(!erlaubt);
     m_reiter->setEnabled(true);
+    m_ablauf->setzeNurAnsicht(!erlaubt); // zuletzt: stellt auch „Weiter“ wieder nach dem Stand des Ablaufs
 }
 
 void TurnierFenster::changeEvent(QEvent *e)

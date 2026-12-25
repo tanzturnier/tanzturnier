@@ -1251,7 +1251,7 @@
        2. Zwischenrunde | Auswertung: kreuzsumme@1; Planung: einzel-tso-runden@1; Startfolge: gruppen-gelost@1; Auswahl: einzel-tso-schnitt@1; Platzierung: platz-nach-rangschluessel@1
        Endrunde | Auswertung: skating@1; Planung: einzel-tso-runden@1
   -- Besondere Vorkommnisse
-    k Keine.
+    k Keine weiteren als die oben genannten.
     h Disqualifizierte oder ausgefallene Paare der Endrunde bleiben Letzte; die Plätze der übrigen bleiben wie gerechnet (Festlegung des Veranstalters).
     h Turnierleiter: – · Beisitzer: – – Signatur digital in der ESV (TSO D 7.2)
 === turnier 0 en turnierbericht
@@ -1297,7 +1297,7 @@
        Semi-final | Scoring: kreuzsumme@1; Planning: einzel-tso-runden@1; Running order: gruppen-gelost@1; Selection: einzel-tso-schnitt@1; Placing: platz-nach-rangschluessel@1
        Final | Scoring: skating@1; Planning: einzel-tso-runden@1
   -- Special incidents
-    k None.
+    k None other than those listed above.
     h Disqualified couples or couples who dropped out of the final remain last; the places of the others remain as calculated (organiser's decision).
     h Tournament Director: – · Assessor: – – signed digitally in the ESV (TSO D 7.2)
 === turnier 0 de startliste-ergebnis
@@ -2418,7 +2418,6 @@
        113 |  | 
        114 |  | 
        115 |  | 
-       116 |  | 
        117 |  | 
        118 |  | 
        119 |  | 
@@ -2435,7 +2434,7 @@
        130 |  | 
        131 |  | 
        132 |  | 
-    h Reihenfolge nach Startnummer. 33 Paare. Ohne Wertungen und Plätze.
+    h Reihenfolge nach Startnummer. 32 Paare. Ohne Wertungen und Plätze.
 === runde 0/1 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | 1. Zwischenrunde | nach TSO 2027 |  | hoch
   -- 
@@ -2476,12 +2475,11 @@
        109 |  | 
        112 |  | 
        113 |  | 
-       118 |  | 
        121 |  | 
        123 |  | 
        126 |  | 
        130 |  | 
-    h Reihenfolge nach Startnummer. 12 Paare. Ohne Wertungen und Plätze.
+    h Reihenfolge nach Startnummer. 11 Paare. Ohne Wertungen und Plätze.
 === runde 0/3 vorstellung
   kopf Vorstellungsliste | Vergleichslauf | 01.01.2027 |  | Zufall | Endrunde | nach TSO 2027 |  | hoch
   -- 

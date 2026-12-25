@@ -50,6 +50,9 @@ Vorstellung vorstellung(const Turnier &t, int rundenIndex)
     if (r) {
         v.endrunde = istPlatzierungsrunde(*r);
         v.startnummern = r->startnummern;
+        for (const Rundenausfall &a : r->ausfaelle) // tritt nicht an: nicht ansagen
+            if (a.abTanz <= 0 && a.art != Ausfallart::Disqualifikation)
+                std::erase(v.startnummern, a.startnummer);
     } else {
         for (const Meldung &m : t.meldungen)
             if (startet(m))

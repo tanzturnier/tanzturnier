@@ -1216,6 +1216,75 @@ private slots:
         QVERIFY(auslosungPasst(t, t.runden[1]));
     }
 
+    void rueckzugUndZurueck()
+    {
+        Turnier t;
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.zuQualifizieren = 4;
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        vr.startnummern = {1, 2, 3, 4, 5, 6};
+        vr.kreuzsummen = {9, 8, 7, 6, 5, 1};
+        vr.taenze = {"Tango"};
+        t.runden.push_back(vr);
+        Runde zr = vr;
+        zr.art = Rundenart::Zwischenrunde;
+        zr.kreuzsummen.clear();
+        zr.startnummern = {1, 2, 3, 4};
+        zr.auslosung.gruppen = {{{4, 1}, {3, 2}}};
+        zr.auslosung.herkunft = Losherkunft::Ausgelost;
+        t.runden.push_back(zr);
+        // Ohne Nachrücker: Das Paar steht in keiner Gruppe mehr und kommt in dieselbe zurück.
+        zieheVorRundeZurueck(t, 1, 3, false, 0);
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {2}}}));
+        QVERIFY(auslosungPasst(t, t.runden[1]));
+        QVERIFY(nimmRueckzugZurueck(t, 1, 3).empty());
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {2, 3}}}));
+        QVERIFY(t.runden[1].ausfaelle.empty());
+        // Mit Nachrücker: Er übernimmt den Platz und gibt ihn wieder her.
+        zieheVorRundeZurueck(t, 1, 3, true, 5);
+        QCOMPARE(t.runden[1].startnummern, (Liste{1, 2, 3, 4, 5}));
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {2, 5}}}));
+        QVERIFY(nimmRueckzugZurueck(t, 1, 3).empty());
+        QCOMPARE(t.runden[1].startnummern, (Liste{1, 2, 3, 4}));
+        QCOMPARE(t.runden[1].auslosung.gruppen, (Auslosung{{{4, 1}, {2, 3}}}));
+        QVERIFY(t.runden[1].nachgerueckt.empty());
+        // Hat der Nachrücker schon Wertungen, bleibt es dabei.
+        zieheVorRundeZurueck(t, 1, 3, true, 5);
+        t.runden[1].kreuzsummen = {-1, -1, -1, -1, 4};
+        QVERIFY(!nimmRueckzugZurueck(t, 1, 3).empty());
+        QCOMPARE(t.runden[1].startnummern.size(), std::size_t(5));
+    }
+
+    void nachgerueckteSindKeineAbweichung()
+    {
+        Veranstaltung v;
+        Turnier t;
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        vr.zuQualifizieren = 4;
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        vr.startnummern = {1, 2, 3, 4, 5, 6, 7, 8, 9};
+        vr.kreuzsummen = {9, 8, 7, 6, 5, 4, 3, 2, 1};
+        vr.taenze = {"Tango"};
+        vr.schnitt = 6;
+        vr.beendet = "2026-12-25T10:00:00";
+        t.runden.push_back(vr);
+        Runde er;
+        er.art = Rundenart::Endrunde;
+        er.startnummern = {1, 2, 3, 4, 5, 6};
+        er.taenze = {"Tango"};
+        t.runden.push_back(er);
+        const Regelwerk &regeln = regelnDesTurniers(v, t);
+        QVERIFY(!folgerundeWeichtAb(t, 0, 6, regeln));
+        zieheVorRundeZurueck(t, 1, 6, false, 7);
+        QVERIFY(!folgerundeWeichtAb(t, 0, 6, regeln)); // Nr. 7 ist nachgerückt
+        t.runden[0].kreuzsummen[8] = 10;                // Korrektur: Nr. 9 statt Nr. 6 weiter
+        QVERIFY(feldNachKorrekturOffen(t, 0, regeln));
+        t.runden[1].feldBehalten = {1, 2, 3, 4, 5, 9};  // mit Begründung behalten
+        QVERIFY(!feldNachKorrekturOffen(t, 0, regeln));
+    }
+
     void wertungsrichterMittenInDerRunde()
     {
         Turnier t;
@@ -1234,6 +1303,25 @@ private slots:
         QVERIFY(t.runden[0].erfassteZettel.empty());
         QVERIFY(streicheAusLaufenderRunde(t, 0, 15));
         QVERIFY(!streicheAusLaufenderRunde(t, 0, 14)); // mindestens drei
+        // Mit gemerktem Wechsel lässt es sich zurücknehmen; was die übrigen inzwischen abgeben, bleibt.
+        {
+            Veranstaltung v;
+            for (int id : {11, 12, 13, 14, 15})
+                v.wertungsrichter.push_back({.id = id, .name = std::to_string(id)});
+            Turnier u;
+            u.wertungsrichterIds = {11, 12, 13, 14, 15};
+            u.runden.push_back(er);
+            u.ablauf.runde = 0;
+            QVERIFY(nimmWertungsrichterHeraus(u, 12));
+            QVERIFY(streicheAusLaufenderRunde(u, 0, 12));
+            u.runden[0].wertungen[0][0][3] = 2;
+            u.runden[0].wertungen[0][1][3] = 1;
+            QVERIFY(nimmGerichtswechselZurueck(v, u, "2026-12-25T10:00:00", "Irrtum", {}));
+            QCOMPARE(u.runden[0].wertungen[0][0], (Liste{1, 2, 1, 1, 2}));
+            QCOMPARE(u.runden[0].wertungen[0][1], (Liste{2, 1, 2, 2, 1}));
+            QCOMPARE(effektiveWertungsrichter(u, u.runden[0]), (Liste{11, 12, 13, 14, 15}));
+            QCOMPARE(u.runden[0].erfassteZettel, (Liste{12}));
+        }
         QCOMPARE(t.runden[0].wertungsrichterIds.size(), std::size_t(3));
     }
 

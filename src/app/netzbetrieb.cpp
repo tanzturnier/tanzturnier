@@ -1620,6 +1620,8 @@ void Netzbetrieb::turnierFreigeben(int turnierId)
     m_halte.remove(turnierId);
     m_gesendet.remove(turnierId);
     m_freigebenNach.remove(turnierId);
+    if (m_modus == Modus::Hauptrechner)
+        standJetztSenden(); // erst verteilen, dann freigeben: Der nächste Rechner beginnt nicht mit einem alten Stand
     if (m_knoten && m_knoten->nimmtTeil())
         m_knoten->sperreFreigeben(turnierId);
     protokolliere(QStringLiteral("Sperre Turnier %1 freigegeben").arg(turnierId));

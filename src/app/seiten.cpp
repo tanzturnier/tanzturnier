@@ -1236,8 +1236,9 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             != QMessageBox::Yes)
             return;
         auto &liste = m_k.v->turniere;
-        liste.erase(liste.begin() + m_turnier);
-        m_k.struktur(std::min(m_turnier, static_cast<int>(liste.size()) - 1));
+        const int platz = m_turnier;
+        liste.erase(liste.begin() + platz);
+        m_k.struktur(std::min(platz, static_cast<int>(liste.size()) - 1));
     });
 }
 

@@ -283,24 +283,35 @@ void AjsRundenDialog::frageAusfall()
     const Runde &r = runde();
     if (!istAjsRunde(r) || r.startnummern.empty())
         return;
-    QStringList paare;
-    for (int nr : r.startnummern)
-        paare << QString::number(nr);
+    QStringList paare{tr("– bitte wählen –")}; // nichts vorgewählt: ein schnelles OK trifft kein falsches Paar
+    for (int nr : r.startnummern) {
+        const Starter *s = starterMitNummer(m_v, m_t, nr);
+        paare << QStringLiteral("%1 %2").arg(nr).arg(s ? qs(anzeigename(*s)) : QString());
+    }
     bool ok = false;
     const QString p = QInputDialog::getItem(this, windowTitle(), starterText(m_v, m_t, tr("Paar (Startnummer)")), paare, 0, false, &ok);
-    if (!ok)
+    const int nr = p.section(QLatin1Char(' '), 0, 0).toInt();
+    if (!ok || nr <= 0)
         return;
-    const int nr = p.toInt();
-    const QStringList arten{tr("Rückzug vor der Runde (Letzter, niemand rückt nach)"), tr("Rückzug ab einem Tanz"),
+    const QStringList arten{tr("– bitte wählen –"), tr("Rückzug vor der Runde (Letzter, niemand rückt nach)"), tr("Rückzug ab einem Tanz"),
                             tr("Disqualifikation (Letzter der Runde)"), tr("Rückzug/Disqualifikation zurücknehmen")};
     const QString a = QInputDialog::getItem(this, windowTitle(), tr("Was ist geschehen?"), arten, 0, false, &ok);
     if (!ok)
         return;
-    const int i = static_cast<int>(arten.indexOf(a));
+    const int i = static_cast<int>(arten.indexOf(a)) - 1;
+    if (i < 0)
+        return;
     if (i == 3) {
         hebeAusfallAuf(nr);
         return;
     }
+    for (const Rundenausfall &x : r.ausfaelle) // eine Disqualifikation verschwindet nie stillschweigend
+        if (x.startnummer == nr
+            && !Systemmeldung::bestaetige(this, windowTitle(),
+                                          tr("Für Nr. %1 ist schon vermerkt: %2. Ersetzen? Das wird im Turnierbericht vermerkt.")
+                                              .arg(nr).arg((x.art == Ausfallart::Disqualifikation ? tr("Disqualifikation") : tr("Rückzug")) + (x.begruendung.empty() ? QString() : QStringLiteral(" (%1)").arg(qs(x.begruendung)))),
+                                          tr("Ersetzen"), QMessageBox::Warning))
+            return;
     int ab = 0;
     if (i == 1) {
         QStringList tn;
@@ -491,6 +502,14 @@ void AjsRundenDialog::fuelleErfassung()
             continue;
         }
         const AjsEintrag *e = ajsWertung(r.ajs, tanz, nr, id);
+        if (feldDurchAusfall(r, tanz, static_cast<int>(std::find(r.startnummern.begin(), r.startnummern.end(), nr) - r.startnummern.begin()))) {
+            for (int s = 0; s < spalten; ++s) { // tanzt hier nicht (mehr): kein Feld zum Ausfüllen
+                auto *aus = festesItem(QStringLiteral("–"));
+                aus->setForeground(farbe(Farbrolle::Gedaempft));
+                m_erfassung->setItem(z, 1 + s, aus);
+            }
+            continue;
+        }
         for (int s = 0; s < spalten; ++s) {
             const int w = !e ? -1 : s == 0 ? e->wert1 : e->wert2;
             fehlend += w < 0;
@@ -627,7 +646,18 @@ void AjsRundenDialog::blaettere(int richtung)
     if (n == 0 || k < 0 || k >= m_wr->count() * n)
         return;
     waehleZettel(m_wr->itemData(k / n).toInt(), m_tanz->itemData(k % n).toInt());
+    zumErstenOffenen();
+}
+
+void AjsRundenDialog::zumErstenOffenen()
+{
     m_erfassung->setCurrentCell(0, 1);
+    for (int s = 1; s < m_erfassung->columnCount(); ++s)
+        for (int z = 0; z < m_erfassung->rowCount(); ++z)
+            if (const auto *x = m_erfassung->item(z, s); m_wr->currentData().toInt() >= 0 && x && x->text().isEmpty()) {
+                m_erfassung->setCurrentCell(z, s);
+                return;
+            }
 }
 
 QTableWidget *AjsRundenDialog::erfassung() const
@@ -642,17 +672,20 @@ void AjsRundenDialog::feldFertig(int zeile, int spalte)
         QApplication::beep();
         return;
     }
-    if (zeile + 1 < m_erfassung->rowCount()) {
-        m_erfassung->setCurrentCell(zeile + 1, std::max(1, spalte));
+    const auto naechste = [this](int z, int s) { // überspringt Paare, die nicht (mehr) tanzen
+        while (z < m_erfassung->rowCount() && !(m_erfassung->item(z, s) && m_erfassung->item(z, s)->flags() & Qt::ItemIsEditable))
+            ++z;
+        if (z < m_erfassung->rowCount())
+            m_erfassung->setCurrentCell(z, s);
+        return z < m_erfassung->rowCount();
+    };
+    if (naechste(zeile + 1, std::max(1, spalte)))
         return;
-    }
     const int id = m_wr->currentData().toInt();
     if (id < 0)
         return; // Abzüge: kein Zettel, der vollständig würde
-    if (spalte + 1 < m_erfassung->columnCount()) {
-        m_erfassung->setCurrentCell(0, spalte + 1);
+    if (spalte + 1 < m_erfassung->columnCount() && naechste(0, spalte + 1))
         return;
-    }
     for (int s = 1; s < m_erfassung->columnCount(); ++s)
         for (int z = 0; z < m_erfassung->rowCount(); ++z)
             if (const auto *x = m_erfassung->item(z, s); x && (x->text().isEmpty() || !x->toolTip().isEmpty())) {
@@ -680,7 +713,7 @@ bool AjsRundenDialog::naechsterOffenerZettel()
         const int id = ids[static_cast<std::size_t>(k / taenze)];
         if (ajsGruppeVon(r.ajs, id) >= 0 && !ajsAusgefallen(r.ajs, id) && !ajsZettelstand(m_t, r, id, k % taenze).vollstaendig()) {
             waehleZettel(id, k % taenze);
-            m_erfassung->setCurrentCell(0, 1);
+            zumErstenOffenen();
             m_erfassung->setFocus();
             return true;
         }
@@ -722,8 +755,10 @@ void AjsRundenDialog::zeigeErfassungsstand()
     }
     const int spalten = ajsTanzart(r, tanz) == AjsTanzart::Solo ? 2 : 1;
     int fehlend = 0;
-    for (int nr : r.startnummern) {
-        const AjsEintrag *e = ajsWertung(r.ajs, tanz, nr, id);
+    for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
+        if (feldDurchAusfall(r, tanz, static_cast<int>(i)))
+            continue;
+        const AjsEintrag *e = ajsWertung(r.ajs, tanz, r.startnummern[i], id);
         fehlend += !e || e->wert1 < 0;
         fehlend += spalten == 2 && (!e || e->wert2 < 0);
     }

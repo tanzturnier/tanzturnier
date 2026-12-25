@@ -225,6 +225,7 @@ private:
 constexpr quint16 kStartPort = 8090;
 constexpr int kPortVersuche = 20;
 constexpr int kSpeicherVerzoegerung = 1000; // ms nach der letzten Änderung
+constexpr int kSpeicherHoechstens = 2000;   // danach schiebt eine weitere Änderung das Speichern nicht mehr auf
 
 QString lokaleAdresse()
 {
@@ -1346,6 +1347,10 @@ void Hauptfenster::bearbeitet()
     }
     m_serverTakt->start();
     if (!m_pfad.isEmpty())
+        if (!m_speicherTakt->isActive() || !m_offenSeit.isValid())
+            m_offenSeit.start();
+    // Wer zügig tippt, darf das Speichern nicht immer weiter hinausschieben.
+    if (!m_pfad.isEmpty() && (!m_speicherTakt->isActive() || m_offenSeit.elapsed() < kSpeicherHoechstens))
         m_speicherTakt->start();
     if (m_quelleJetzt)
         m_abgleichQuellen.insert(m_quelleJetzt);

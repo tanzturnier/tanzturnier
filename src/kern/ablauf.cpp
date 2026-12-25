@@ -670,6 +670,19 @@ bool legeNaechsteRundeAnMit(Turnier &t, int ri, int anzahl, Rundenart art, const
 
 } // namespace
 
+// Hat die Runde das Feld `soll` (aufsteigend)? Wer nachgerückt ist, gehört dazu; ein Feld, trotz dem sie mit
+// Begründung behalten wurde, ist entschieden.
+static bool feldPasst(const Runde &r, std::vector<int> soll)
+{
+    if (!r.feldBehalten.empty() && r.feldBehalten == soll)
+        return true;
+    for (const Nachruecker &n : r.nachgerueckt)
+        if (std::find(soll.begin(), soll.end(), n.startnummer) == soll.end())
+            soll.push_back(n.startnummer);
+    std::sort(soll.begin(), soll.end());
+    return soll == r.startnummern;
+}
+
 bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
 {
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
@@ -686,12 +699,21 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
             return true;
         for (std::size_t i = 0; i < ziele.size(); ++i) {
             const Runde &r = t.runden[static_cast<size_t>(ri) + 1 + i];
-            if (r.phase != ziele[i].phase || r.startnummern != ziele[i].starter)
+            if (r.phase != ziele[i].phase || !feldPasst(r, ziele[i].starter))
                 return true;
         }
         return false;
     }
-    return folgefeld(t, ri, anzahl, regeln) != t.runden[static_cast<size_t>(ri) + 1].startnummern;
+    return !feldPasst(t.runden[static_cast<size_t>(ri) + 1], folgefeld(t, ri, anzahl, regeln));
+}
+
+bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
+        return false;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    return istKreuzrunde(r) && r.schnitt >= 2 && !r.beendet.empty() && !istHoffnungsrunde(t, ri) && !istHoffnungsrunde(t, ri + 1)
+           && folgerundeWeichtAb(t, ri, r.schnitt, regeln);
 }
 
 std::vector<Qualifikationszeile> qualifikationszeilen(const Turnier &t, int ri, int anzahl, const Regelwerk &regeln)
@@ -829,6 +851,15 @@ std::string gleichstandPlatzEinsVermerk(const Regelwerk &fassung)
     return satz("Der Turnierleiter hat bei Gleichstand um Platz 1 den geteilten Platz gewählt.");
 }
 
+static void stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechsel::Gestrichen &g, int id);
+
+int aktiveWertungsrichter(const Turnier &t)
+{
+    const auto &aus = t.ablauf.ajsAusgefallen;
+    return static_cast<int>(std::count_if(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(),
+                                          [&](int id) { return std::find(aus.begin(), aus.end(), id) == aus.end(); }));
+}
+
 // Wechsel ab gerichtswechselAbRunde, gemerkt für die Rücknahme.
 static void wechsleGericht(Turnier &t, int altId, int neuId, const std::vector<int> &neu, const std::string &entschiedenVon = {})
 {
@@ -865,6 +896,21 @@ bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::str
 
 bool nimmWertungsrichterHeraus(Turnier &t, int id)
 {
+    if (const int ri = t.ablauf.runde; ri >= 0 && ri < static_cast<int>(t.runden.size()) && istAjsRunde(t.runden[static_cast<std::size_t>(ri)])) {
+        // Absolute Wertung: Er bleibt in seiner Gruppe und gilt als ausgefallen (Entscheidung AJS-A5), auch in den
+        // folgenden Runden. Ohne ihn ergäben die Gruppen keine zulässige Besetzung.
+        const auto &ids = t.wertungsrichterIds;
+        if (std::find(ids.begin(), ids.end(), id) == ids.end() || aktiveWertungsrichter(t) <= kMindestWertungsrichter)
+            return false;
+        if (std::find(t.ablauf.ajsAusgefallen.begin(), t.ablauf.ajsAusgefallen.end(), id) != t.ablauf.ajsAusgefallen.end())
+            return false;
+        wechsleGericht(t, id, 0, std::vector<int>(ids));
+        t.ablauf.ajsAusgefallen.push_back(id);
+        for (std::size_t i = static_cast<std::size_t>(t.ablauf.gerichtswechsel.back().abRunde); i < t.runden.size(); ++i)
+            if (istAjsRunde(t.runden[i]))
+                setzeAjsAusgefallen(t.runden[i].ajs, id, true);
+        return true;
+    }
     std::vector<int> neu = t.wertungsrichterIds;
     if (std::erase(neu, id) == 0 || neu.size() < static_cast<std::size_t>(kMindestWertungsrichter))
         return false;
@@ -883,6 +929,9 @@ std::string gerichtswechselRuecknahmeGesperrt(const Turnier &t)
     const Gerichtswechsel *w = letzterGerichtswechsel(t);
     if (!w)
         return satz("Es gibt keinen Ausfall oder Ersatz, der sich zurücknehmen lässt.");
+    if (const int g = w->gestrichen.runde; g >= 0 && g < static_cast<int>(t.runden.size())
+        && (t.ablauf.runde != g || !t.runden[static_cast<std::size_t>(g)].beendet.empty()))
+        return satz("Rücknahme gesperrt: %1 ist mit dem geänderten Wertungsgericht schon ausgewertet.", rundenName(t, g));
     if (gerichtswechselAbRunde(t) > w->abRunde)
         return satz("Rücknahme gesperrt: Mit dem geänderten Wertungsgericht ist schon etwas erfasst (%1).",
                     rundenName(t, w->abRunde));
@@ -917,6 +966,11 @@ bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::s
                 r.ajs.gruppen = ajsGruppenImGericht(davor.ajs.gruppen, effektiveWertungsrichter(t, davor), w.vorher);
         }
     }
+    if (!w.neuId && std::erase(t.ablauf.ajsAusgefallen, w.altId) > 0)
+        for (std::size_t i = static_cast<std::size_t>(std::max(0, w.abRunde)); i < t.runden.size(); ++i)
+            if (istAjsRunde(t.runden[i]))
+                setzeAjsAusgefallen(t.runden[i].ajs, w.altId, false);
+    stelleGestrichenesWiederHer(t, w.gestrichen, w.altId);
     auto name = [&v](int id) {
         const Wertungsrichter *x = findeWertungsrichter(v, id);
         return x ? x->kennung + " " + x->name : std::to_string(id);
@@ -1678,11 +1732,10 @@ std::vector<int> nachrueckKandidaten(const Turnier &t, int ri)
     // WDSF HB 1.22: Bei einem Rückzug rückt niemand nach. Die TSO-Hilfe F5
     // bleibt für DTV und für WDSF-Fälle ohne Rückzug verfügbar.
     if (verbandDesTurniers(t) == Verband::WDSF) {
-        const Runde &vorher = t.runden[static_cast<std::size_t>(ri) - 1];
-        for (const Rundenausfall &a : vorher.ausfaelle)
-            if (a.art == Ausfallart::NichtAngetreten || a.art == Ausfallart::Aufgabe
-                || a.art == Ausfallart::Verletzung)
-                return k;
+        for (int i : {ri - 1, ri}) // „Paar zieht zurück“ vermerkt den Rückzug in der Runde selbst
+            for (const Rundenausfall &a : t.runden[static_cast<std::size_t>(i)].ausfaelle)
+                if (a.art != Ausfallart::Disqualifikation)
+                    return k;
     }
     const auto aus = ausgeschiedenePaare(t, ri - 1);
     const auto &feld = t.runden[static_cast<size_t>(ri)].startnummern;
@@ -1708,8 +1761,10 @@ void rueckeNach(Turnier &t, int ri, const std::vector<int> &nummern)
     Runde &r = t.runden[static_cast<size_t>(ri)];
     std::vector<int> neu = r.startnummern;
     for (int n : nummern)
-        if (std::find(neu.begin(), neu.end(), n) == neu.end())
+        if (std::find(neu.begin(), neu.end(), n) == neu.end()) {
             neu.push_back(n);
+            r.nachgerueckt.push_back({n, 0});
+        }
     std::sort(neu.begin(), neu.end());
     // Wertungen und Kreuzsummen nach Startnummer umsortieren.
     std::map<int, size_t> alt;
@@ -1745,10 +1800,84 @@ void rueckeFuerNach(Turnier &t, int ri, int zurueck, int nachruecker)
         return;
     Rundenauslosung alt = t.runden[static_cast<size_t>(ri)].auslosung;
     rueckeNach(t, ri, {nachruecker});
+    for (Nachruecker &n : t.runden[static_cast<size_t>(ri)].nachgerueckt)
+        if (n.startnummer == nachruecker)
+            n.fuer = zurueck;
     for (auto &tanz : alt.gruppen)
         for (auto &gruppe : tanz)
             std::replace(gruppe.begin(), gruppe.end(), zurueck, nachruecker);
     t.runden[static_cast<size_t>(ri)].auslosung = std::move(alt);
+}
+
+void zieheVorRundeZurueck(Turnier &t, int ri, int startnummer, bool entschuldigt, int nachruecker)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return;
+    Runde &r = t.runden[static_cast<size_t>(ri)];
+    std::erase_if(r.ausfaelle, [startnummer](const Rundenausfall &x) { return x.startnummer == startnummer; });
+    Rundenausfall a{startnummer, 0, Ausfallart::NichtAngetreten, entschuldigt, {}, {}};
+    if (nachruecker <= 0 && hatAuslosung(r) && !r.einzelvortrag)
+        for (auto &tanz : r.auslosung.gruppen) {
+            int stand = -1;
+            for (std::size_t g = 0; g < tanz.size(); ++g)
+                if (tanz[g].size() > 1 && std::erase(tanz[g], startnummer) > 0) // eine Gruppe wird nie leer
+                    stand = static_cast<int>(g);
+            a.gruppen.push_back(stand);
+        }
+    r.ausfaelle.push_back(std::move(a));
+    if (nachruecker > 0)
+        rueckeFuerNach(t, ri, startnummer, nachruecker);
+}
+
+std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPruefen)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return satz("Runde fehlt");
+    Runde &r = t.runden[static_cast<size_t>(ri)];
+    const auto a = std::find_if(r.ausfaelle.begin(), r.ausfaelle.end(), [startnummer](const Rundenausfall &x) { return x.startnummer == startnummer; });
+    if (a == r.ausfaelle.end())
+        return satz("Startnummer fehlt");
+    const auto n = std::find_if(r.nachgerueckt.begin(), r.nachgerueckt.end(), [startnummer](const Nachruecker &x) { return x.fuer == startnummer; });
+    const int ersatz = n == r.nachgerueckt.end() ? 0 : n->startnummer;
+    const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), ersatz) - r.startnummern.begin());
+    if (ersatz > 0 && i < r.startnummern.size()) {
+        bool erfasst = i < r.kreuzsummen.size() && r.kreuzsummen[i] >= 0;
+        for (const auto &tanz : r.wertungen)
+            erfasst = erfasst || (i < tanz.size() && std::any_of(tanz[i].begin(), tanz[i].end(), [](int w) { return w != 0; }));
+        for (const Rundenausfall &x : r.ausfaelle)
+            erfasst = erfasst || x.startnummer == ersatz;
+        if (erfasst)
+            return satz("Für Nr. %1 (nachgerückt) ist in dieser Runde schon etwas erfasst.", ersatz);
+    }
+    if (nurPruefen)
+        return {};
+    const std::vector<int> gruppen = a->gruppen;
+    const bool vorRunde = a->abTanz <= 0;
+    r.ausfaelle.erase(a);
+    if (ersatz > 0 && i < r.startnummern.size()) {
+        r.nachgerueckt.erase(n);
+        for (auto &tanz : r.auslosung.gruppen)
+            for (auto &g : tanz)
+                std::replace(g.begin(), g.end(), ersatz, startnummer);
+        r.startnummern.erase(r.startnummern.begin() + static_cast<std::ptrdiff_t>(i));
+        for (auto &tanz : r.wertungen)
+            if (i < tanz.size())
+                tanz.erase(tanz.begin() + static_cast<std::ptrdiff_t>(i));
+        if (i < r.kreuzsummen.size())
+            r.kreuzsummen.erase(r.kreuzsummen.begin() + static_cast<std::ptrdiff_t>(i));
+    }
+    if (vorRunde && hatAuslosung(r)) {
+        for (std::size_t d = 0; d < r.auslosung.gruppen.size() && d < gruppen.size(); ++d)
+            if (const int g = gruppen[d]; g >= 0 && g < static_cast<int>(r.auslosung.gruppen[d].size()))
+                r.auslosung.gruppen[d][static_cast<std::size_t>(g)].push_back(startnummer);
+        // Inzwischen neu gelost: in die kleinste Gruppe, die übrigen bleiben stehen.
+        const std::vector<int> dabei = antretendePaare(r);
+        const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
+        if (!r.einzelvortrag && !pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
+            r.auslosung.gruppen = passeAuslosungAn(r.auslosung.gruppen, dabei, taenze);
+    }
+    normalisiere(t);
+    return {};
 }
 
 bool streicheAusLaufenderRunde(Turnier &t, int ri, int id)
@@ -1758,26 +1887,89 @@ bool streicheAusLaufenderRunde(Turnier &t, int ri, int id)
     Runde &r = t.runden[static_cast<size_t>(ri)];
     std::vector<int> ids = effektiveWertungsrichter(t, r);
     const auto it = std::find(ids.begin(), ids.end(), id);
-    if (it == ids.end() || ids.size() <= static_cast<std::size_t>(kMindestWertungsrichter))
+    if (it == ids.end())
         return false;
-    const auto w = it - ids.begin();
-    ids.erase(it);
-    for (auto &tanz : r.wertungen)
-        for (auto &zeile : tanz)
-            if (w < static_cast<std::ptrdiff_t>(zeile.size()))
-                zeile.erase(zeile.begin() + w);
-    std::erase(r.erfassteZettel, id);
-    std::erase_if(r.lifts, [id](const Liftwertung &l) { return l.wertungsrichterId == id; });
-    std::erase_if(r.ajs.wertungen, [id](const AjsEintrag &e) { return e.wertungsrichterId == id; });
-    for (auto &g : r.ajs.gruppen)
-        std::erase(g, id);
-    for (Wrgruppe &g : r.wrGruppen)
-        std::erase(g.wertungsrichterIds, id);
-    r.wertungsrichterIds = std::move(ids);
-    if (auto &l = t.ablauf.gerichtswechsel; !l.empty() && l.back().altId == id)
-        l.back().abRunde = std::min(l.back().abRunde, ri); // Rücknahme erst, wenn in der Runde nichts mehr erfasst ist
+    Gerichtswechsel::Gestrichen g;
+    g.runde = ri;
+    g.wertungsrichterIds = ids;
+    if (istAjsRunde(r)) {
+        // Die Gruppen bleiben, wie sie sind; gerechnet wird mit den übrigen der Gruppe (Entscheidung AJS-A5).
+        g.ajs = true;
+        setzeAjsAusgefallen(r.ajs, id, true);
+        r.wertungsrichterIds = std::move(ids);
+    } else {
+        if (ids.size() <= static_cast<std::size_t>(kMindestWertungsrichter))
+            return false;
+        const auto w = it - ids.begin();
+        ids.erase(it);
+        g.startnummern = r.startnummern;
+        for (auto &tanz : r.wertungen) {
+            std::vector<int> spalte;
+            for (auto &zeile : tanz) {
+                const bool da = w < static_cast<std::ptrdiff_t>(zeile.size());
+                spalte.push_back(da ? zeile[static_cast<std::size_t>(w)] : 0);
+                if (da)
+                    zeile.erase(zeile.begin() + w);
+            }
+            g.werte.push_back(std::move(spalte));
+        }
+        if (r.eingabeart == Eingabeart::Kreuzsumme) { // seine Kreuze stecken in jeder Summe
+            g.kreuzsummen = r.kreuzsummen;
+            std::fill(r.kreuzsummen.begin(), r.kreuzsummen.end(), -1);
+        }
+        g.erfasst = std::erase(r.erfassteZettel, id) > 0;
+        std::erase_if(r.lifts, [&](const Liftwertung &l) {
+            if (l.wertungsrichterId != id)
+                return false;
+            g.liftTanz.push_back(l.tanz);
+            g.liftPaar.push_back(l.startnummer);
+            return true;
+        });
+        for (std::size_t k = 0; k < r.wrGruppen.size(); ++k)
+            if (std::erase(r.wrGruppen[k].wertungsrichterIds, id) > 0)
+                g.wrGruppen.push_back(static_cast<int>(k));
+        r.wertungsrichterIds = std::move(ids);
+    }
+    auto &l = t.ablauf.gerichtswechsel;
+    if (const auto x = std::find_if(l.rbegin(), l.rend(), [id](const Gerichtswechsel &e) { return e.altId == id; }); x != l.rend())
+        x->gestrichen = std::move(g);
     normalisiere(t);
     return true;
+}
+
+// Gegenstück zu streicheAusLaufenderRunde: Was die übrigen inzwischen abgegeben haben, bleibt.
+static void stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechsel::Gestrichen &g, int id)
+{
+    if (g.runde < 0 || g.runde >= static_cast<int>(t.runden.size()))
+        return;
+    Runde &r = t.runden[static_cast<std::size_t>(g.runde)];
+    if (g.ajs) {
+        setzeAjsAusgefallen(r.ajs, id, false);
+        return;
+    }
+    const auto w = static_cast<std::size_t>(std::find(g.wertungsrichterIds.begin(), g.wertungsrichterIds.end(), id) - g.wertungsrichterIds.begin());
+    for (std::size_t d = 0; d < r.wertungen.size() && d < g.werte.size(); ++d)
+        for (std::size_t s = 0; s < r.wertungen[d].size() && s < r.startnummern.size(); ++s) {
+            const auto paar = static_cast<std::size_t>(std::find(g.startnummern.begin(), g.startnummern.end(), r.startnummern[s]) - g.startnummern.begin());
+            const int wert = paar < g.werte[d].size() ? g.werte[d][paar] : 0;
+            auto &zeile = r.wertungen[d][s];
+            if (zeile.size() + 1 == g.wertungsrichterIds.size())
+                zeile.insert(zeile.begin() + static_cast<std::ptrdiff_t>(w), wert);
+            else if (w < zeile.size()) // sonst war nichts erfasst, die Runde folgt schon wieder dem alten Gericht
+                zeile[w] = wert;
+        }
+    r.wertungsrichterIds = g.wertungsrichterIds;
+    if (g.kreuzsummen.size() == r.kreuzsummen.size() && !g.kreuzsummen.empty())
+        r.kreuzsummen = g.kreuzsummen;
+    if (g.erfasst)
+        r.erfassteZettel.push_back(id);
+    for (std::size_t i = 0; i < g.liftTanz.size() && i < g.liftPaar.size(); ++i)
+        r.lifts.push_back({g.liftPaar[i], g.liftTanz[i], id});
+    for (int k : g.wrGruppen)
+        if (k >= 0 && k < static_cast<int>(r.wrGruppen.size()))
+            if (auto &ids = r.wrGruppen[static_cast<std::size_t>(k)].wertungsrichterIds; std::find(ids.begin(), ids.end(), id) == ids.end())
+                ids.push_back(id);
+    normalisiere(t);
 }
 
 int minutenSeitRundenende(const Turnier &t, int ri, const std::string &jetzt)

@@ -51,6 +51,9 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
             neu(satz("%1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO %2)", name, fs(Fundstelle::ErgebnisAusgeschiedene)));
     }
 
+    for (const std::string &name : l.feldAbweichend)
+        neu(satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Im Reiter „Ablauf“ zur "
+                 "Qualifikation zurück und entscheiden (TSO %2)", name, fs(Fundstelle::Turnierbericht)));
     if (l.stichrundenOffen > 0)
         neu(anzahl(l.stichrundenOffen, satz("Stichrunde(n) offen (TSO %1)", fs(Fundstelle::StichrundePflicht))));
     if (l.stichrundenWeiterGeteilt > 0)
